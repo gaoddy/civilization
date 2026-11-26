@@ -8,6 +8,7 @@ const RESULT_SCENE := "res://pages/result/result.tscn"
 
 func _ready() -> void:
     await _check_leaderboard()
+    await _check_leaderboard_scroll()
     await _check_profile_visible()
     await _check_profile_hidden()
     await _check_result_promoted()
@@ -34,6 +35,53 @@ func _check_leaderboard() -> void:
         _expect(str(list.get_child(0).text) == expected, "排行榜首行不符：%s" % list.get_child(0).text)
     var status = instance.find_child("LeaderboardStatus", true, false)
     _expect(status != null and not status.visible, "有数据时不显示空态")
+    instance.queue_free()
+    await get_tree().process_frame
+
+
+## 排行榜行可点击，但按下必须继续冒泡到滚动区；触屏拖拽靠 ScrollContainer 收到同一次按下起手。
+## 条目不带 playerId，行按钮不接跳转，只验证输入分发。
+func _check_leaderboard_scroll() -> void:
+    var entries := []
+    for index in 30:
+        entries.append({
+            "rank": index + 1,
+            "displayName": "玩家%d" % (index + 1),
+            "tier": "gold",
+            "rating": 1300 - index,
+        })
+    GameStore.leaderboard = entries
+    var instance := await _check_scene(LEADERBOARD_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+    var scroll := instance.find_child("LeaderboardScroll", true, false) as ScrollContainer
+    var list := instance.find_child("LeaderboardList", true, false) as VBoxContainer
+    _expect(scroll != null and list != null and list.get_child_count() == 30, "排行榜应渲染 30 行")
+    if scroll == null or list == null or list.get_child_count() == 0:
+        instance.queue_free()
+        await get_tree().process_frame
+        return
+    var press_reached := [false]
+    scroll.gui_input.connect(
+        func(event: InputEvent) -> void:
+            if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+                press_reached[0] = true
+    )
+    var row := list.get_child(1) as LeaderboardRow
+    var activated := [false]
+    row.activated.connect(func() -> void: activated[0] = true)
+    await _push_click(instance, row.get_global_rect().get_center())
+    _expect(press_reached[0], "排行榜行按下应继续冒泡到滚动区，触屏拖拽才能滚动")
+    _expect(activated[0], "轻点排行榜行应发出点击")
+    # 已在顶部时向下拖动，滚动区无法移动内容；行不能把这次拖动误判为点击。
+    activated[0] = false
+    var point := row.get_global_rect().get_center()
+    await _push_motion(instance, point)
+    await _push_button(instance, point, true)
+    await _push_motion_held(instance, point + Vector2(0, 16), Vector2(0, 16))
+    await _push_button(instance, point + Vector2(0, 16), false)
+    _expect(not activated[0], "顶部小幅拖拽不应触发行点击")
     instance.queue_free()
     await get_tree().process_frame
 

@@ -26,13 +26,17 @@ static func label(text: String, size := -1, wrap := true) -> Label:
     return node
 
 
+## 普通按钮的展开高度：桌面固定 34，触控端按主操作命中尺寸抬升。
+static func button_height() -> int:
+    if ScreenProfile.is_touch():
+        return UITheme.hit_primary()
+    return 34
+
+
 static func button(text: String) -> Button:
     var node := Button.new()
     node.text = text
-    var height := 34
-    if ScreenProfile.is_touch():
-        height = UITheme.hit_primary()
-    node.custom_minimum_size = Vector2(0, height)
+    node.custom_minimum_size = Vector2(0, button_height())
     return node
 
 
