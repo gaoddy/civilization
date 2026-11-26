@@ -323,8 +323,10 @@ pub struct GameTask {
 
 /// 解析 `BOT_SEARCH` 系列取值。
 ///
-/// 模式取 `off` / `rerank` / `puct`，未知值回退 `off`；预算与罚项非法时回退默认值。
-/// 独立成纯函数便于测试，环境变量只在 [`search_config_from_env`] 里读。
+/// 模式取 `off` / `rerank` / `puct`；未设置时默认 `rerank`，未知值回退 `off`。
+/// 重排预算默认 `top_k=2`：实测放宽到 16 会让价值头把无关候选排上来。
+/// 预算与罚项非法时回退默认值。独立成纯函数便于测试，环境变量只在
+/// [`search_config_from_env`] 里读。
 fn search_config_from_values(
     mode: Option<&str>,
     top_k: Option<&str>,
@@ -333,14 +335,14 @@ fn search_config_from_values(
 ) -> bot_ai::search::SearchConfig {
     use bot_ai::search::{SearchConfig, SearchMode};
 
-    let top_k = top_k.and_then(|value| value.parse().ok()).unwrap_or(16);
+    let top_k = top_k.and_then(|value| value.parse().ok()).unwrap_or(2);
     let simulations = simulations
         .and_then(|value| value.parse().ok())
         .unwrap_or(64);
     let end_turn_penalty = end_turn_penalty
         .and_then(|value| value.parse().ok())
         .unwrap_or(0.0);
-    let mode = match mode.unwrap_or("off") {
+    let mode = match mode.unwrap_or("rerank") {
         "rerank" => SearchMode::Rerank { top_k },
         "puct" => SearchMode::Puct { simulations },
         _ => SearchMode::Off,
@@ -2373,7 +2375,12 @@ mod tests {
         ));
         assert!(matches!(
             search_config_from_values(Some("rerank"), Some("x"), None, None).mode,
-            SearchMode::Rerank { top_k: 16 }
+            SearchMode::Rerank { top_k: 2 }
+        ));
+        // BOT_SEARCH 未设置时神经策略默认走重排（top_k=2：实测 16 会把无关候选排上来）。
+        assert!(matches!(
+            search_config_from_values(None, None, None, None).mode,
+            SearchMode::Rerank { top_k: 2 }
         ));
         assert_eq!(
             search_config_from_values(Some("rerank"), None, None, Some("1.5")).end_turn_penalty,
