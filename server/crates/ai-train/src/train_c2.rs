@@ -846,6 +846,14 @@ mod tests {
         .expect("模型");
         let mut rng = RandomPolicy::new(cfg.seed);
         let rearrange_kind = Action::Rearrange { from: 0, to: 0 }.kind_index();
+        // 把类别头压向站位：否则初始策略可能整局都不选站位，用例就成了随机数运气的检验。
+        let mut bias = ai_model::Weights::default();
+        let mut kind_bias = vec![0.0f32; ai_core::ACTION_KIND_SLOTS];
+        kind_bias[usize::from(rearrange_kind)] = 1000.0;
+        // 先站住棋盘：只偏好站位的话棋盘是空的，站位根本不会出现在候选里。
+        kind_bias[usize::from(Action::Buy { slot: 0 }.kind_index())] = 900.0;
+        bias.set("kind.bias", kind_bias);
+        model.load_matching(&bias).expect("偏好站位的权重");
 
         let mut counts: BTreeMap<(u8, u8), usize> = BTreeMap::new();
         for episode in 0..4usize {

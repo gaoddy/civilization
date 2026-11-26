@@ -156,6 +156,48 @@ fn training_forward_matches_inference_forward() {
     }
 }
 
+/// 同一类别有多个候选（组内 softmax）且候选数超过 1（自注意力生效）时，
+/// 训练侧与推理侧仍须逐值一致。
+#[test]
+fn attention_and_group_head_agree_with_inference() {
+    let cfg = model_config();
+    let model = TrainModel::new(&cfg, 5, 4, 3, 17).expect("建模型");
+    let weights = model.weights().expect("导出权重");
+    let mut obs = zero_obs();
+    obs.hero = 2;
+    let candidates: Vec<ActionFeatures> = (0..5)
+        .map(|position| {
+            let kind = if position < 3 { 7u8 } else { 2u8 };
+            let mut values = [0.0; ACTION_FEATURE_DIM];
+            values[usize::from(kind)] = 1.0;
+            values[position + 16] = 0.1 * position as f32;
+            ActionFeatures {
+                kind,
+                card: position as i32,
+                target_card: if position % 2 == 0 { 1 } else { -1 },
+                skill: -1,
+                hero: -1,
+                values,
+            }
+        })
+        .collect();
+    let (trained_logits, trained_value) = model.logits(&obs, &candidates).expect("训练侧前向");
+    let (inference_logits, inference_value) =
+        ai_model::forward(&weights, &cfg, &obs, &candidates).expect("推理侧前向");
+    assert_eq!(trained_logits.len(), candidates.len());
+    for (position, (trained, inference)) in trained_logits.iter().zip(&inference_logits).enumerate()
+    {
+        assert!(
+            (trained - inference).abs() < 1e-5,
+            "第 {position} 个 logit 不一致：训练侧 {trained}，推理侧 {inference}"
+        );
+    }
+    assert!(
+        (trained_value - inference_value).abs() < 1e-5,
+        "价值不一致：训练侧 {trained_value}，推理侧 {inference_value}"
+    );
+}
+
 /// 4 个候选英雄的特征，`PickHero` 位点亮。
 fn pick_hero_features() -> Vec<ActionFeatures> {
     (0..4)
@@ -230,5 +272,104 @@ fn mixed_batch_forward_matches_single_decisions() {
             "第 {index} 个候选：混合批次 {} vs 逐条 {expected}",
             logits[index]
         );
+    }
+}
+
+/// 层级 log 概率就是「先选类别、再选组内」的分解形式：把 `logits` 直接软最大化，
+/// 必须等于 `softmax(类别) × softmax(组内)`，否则训练信号与推理概率会分叉。
+#[test]
+fn hierarchical_log_prob_matches_declared_decomposition() {
+    let cfg = model_config();
+    let model = TrainModel::new(&cfg, 5, 4, 3, 23).expect("建模型");
+    let weights = model.weights().expect("导出权重");
+    let obs = zero_obs();
+    let candidates: Vec<ActionFeatures> = (0..5)
+        .map(|position| {
+            let kind = if position < 3 { 7u8 } else { 2u8 };
+            let mut values = [0.0; ACTION_FEATURE_DIM];
+            values[usize::from(kind)] = 1.0;
+            values[16 + position] = 0.05 * position as f32;
+            ActionFeatures {
+                kind,
+                card: position as i32,
+                target_card: -1,
+                skill: -1,
+                hero: -1,
+                values,
+            }
+        })
+        .collect();
+    let scored = ai_model::forward_scored(&weights, &cfg, &obs, &candidates).expect("推理侧前向");
+    let mask = vec![true; candidates.len()];
+    let probs = masked_probs(&scored.logits, &mask);
+
+    let mut present: Vec<usize> = scored
+        .groups
+        .iter()
+        .map(|kind| usize::from(*kind))
+        .collect();
+    present.sort_unstable();
+    present.dedup();
+    let kind_values: Vec<f32> = present
+        .iter()
+        .map(|kind| scored.kind_logits[*kind])
+        .collect();
+    let kind_probs = masked_probs(&kind_values, &vec![true; kind_values.len()]);
+    for (position, feature) in candidates.iter().enumerate() {
+        let slot = present
+            .iter()
+            .position(|kind| *kind == usize::from(feature.kind))
+            .expect("类别在场");
+        let siblings: Vec<usize> = (0..candidates.len())
+            .filter(|index| candidates[*index].kind == feature.kind)
+            .collect();
+        let group_values: Vec<f32> = siblings
+            .iter()
+            .map(|index| scored.group_logits[*index])
+            .collect();
+        let group_probs = masked_probs(&group_values, &vec![true; group_values.len()]);
+        let sibling_slot = siblings
+            .iter()
+            .position(|index| *index == position)
+            .expect("自己在组内");
+        let expected = kind_probs[slot] * group_probs[sibling_slot];
+        assert!(
+            (probs[position] - expected).abs() < 1e-5,
+            "候选 {position}：平坦概率 {} 与分解概率 {expected} 不一致",
+            probs[position]
+        );
+        assert!(
+            (log_prob(&scored.logits, &mask, position) - expected.max(1e-12).ln()).abs() < 1e-4,
+            "候选 {position} 的 log_prob 与分解形式不一致"
+        );
+    }
+}
+
+/// 一次更新必须同时改到类别头与组内头：只训练其中一半会让两层分解失效。
+#[test]
+fn training_step_updates_kind_and_group_heads() {
+    let cfg = model_config();
+    let mut model = TrainModel::new(&cfg, 2, 1, 1, 29).expect("建模型");
+    let before = model.weights().expect("权重");
+    let obs = zero_obs();
+    let candidates = vec![feature(0), feature(1), feature(0)];
+    let (logits, value) = model.logits(&obs, &candidates).expect("前向");
+    let mask = vec![true; candidates.len()];
+    let action = 2;
+    let batch = Batch {
+        obs: vec![obs],
+        actions: vec![action],
+        masks: vec![mask.clone()],
+        logps: vec![log_prob(&logits, &mask, action)],
+        values: vec![value],
+        rewards: vec![1.0],
+        dones: vec![true],
+        candidates: vec![candidates],
+    };
+    train_step(&mut model, &batch, &PpoConfig::default()).expect("训练步");
+    let after = model.weights().expect("权重");
+    for name in ["kind.weight", "group.1.weight"] {
+        let changed = before.get(name) != after.get(name);
+        assert!(changed, "{name} 在训练步后没有变化");
     }
 }

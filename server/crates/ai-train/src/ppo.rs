@@ -7,7 +7,10 @@
 use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
 use ai_model::{ModelConfig, Weights};
 use candle_core::{DType, Device, Tensor};
-use candle_nn::{AdamW, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap};
+use candle_nn::{
+    AdamW, LayerNorm, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap, layer_norm,
+    ops::softmax,
+};
 
 use crate::model::{extract_weights, seed_weights};
 use crate::random_policy::RandomPolicy;
@@ -86,7 +89,14 @@ pub struct TrainModel {
     value_hidden: Linear,
     value_out: Linear,
     candidate_hidden: Linear,
-    candidate_out: Linear,
+    attn_ln: LayerNorm,
+    attn_q: Linear,
+    attn_k: Linear,
+    attn_v: Linear,
+    attn_o: Linear,
+    kind: Linear,
+    group_hidden: Linear,
+    group_out: Linear,
     hero_head_hidden: Linear,
     hero_head_out: Linear,
     card: Tensor,
@@ -120,7 +130,14 @@ impl TrainModel {
             value_hidden: layers.value_hidden,
             value_out: layers.value_out,
             candidate_hidden: layers.candidate_hidden,
-            candidate_out: layers.candidate_out,
+            attn_ln: layers.attn_ln,
+            attn_q: layers.attn_q,
+            attn_k: layers.attn_k,
+            attn_v: layers.attn_v,
+            attn_o: layers.attn_o,
+            kind: layers.kind,
+            group_hidden: layers.group_hidden,
+            group_out: layers.group_out,
             hero_head_hidden: layers.hero_head_hidden,
             hero_head_out: layers.hero_head_out,
             card: layers.card,
@@ -194,7 +211,14 @@ impl TrainModel {
         self.value_hidden = layers.value_hidden;
         self.value_out = layers.value_out;
         self.candidate_hidden = layers.candidate_hidden;
-        self.candidate_out = layers.candidate_out;
+        self.attn_ln = layers.attn_ln;
+        self.attn_q = layers.attn_q;
+        self.attn_k = layers.attn_k;
+        self.attn_v = layers.attn_v;
+        self.attn_o = layers.attn_o;
+        self.kind = layers.kind;
+        self.group_hidden = layers.group_hidden;
+        self.group_out = layers.group_out;
         self.hero_head_hidden = layers.hero_head_hidden;
         self.hero_head_out = layers.hero_head_out;
         self.card = layers.card;
@@ -294,7 +318,6 @@ impl TrainModel {
             values.extend_from_slice(&feature.values);
         }
         let values = Tensor::from_vec(values, (total, ACTION_FEATURE_DIM), device)?;
-        // 英雄头要用英雄嵌入与主干行，这里先克隆，避免被候选头的拼接消费掉。
         let input = Tensor::cat(
             &[
                 card_rows,
@@ -306,60 +329,128 @@ impl TrainModel {
             ],
             1,
         )?;
-        // 选英雄的决策走独立头（设计 D2）；批次里可以混有选英雄与招募决策，
-        // 按决策分组打分后再按原顺序拼回去，梯度才能落到对应头的参数上。
-        let mut hero_positions = Vec::new();
-        let mut other_positions = Vec::new();
+        let tokens = self.candidate_hidden.forward(&input)?.relu()?;
+
+        // 自注意力只在同一决策的候选之间做，所以逐决策循环；每局决策数在数百量级，
+        // 单个决策的候选不超过几十，逐决策计算比补齐掩码实现更容易对齐推理端。
+        let mut pieces: Vec<Tensor> = Vec::with_capacity(batch);
         for decision in 0..batch {
             let (start, end) = (offsets[decision], offsets[decision + 1]);
-            let hero_choice = end > start
-                && (start..end)
-                    .all(|position| candidates[position].kind == ai_core::Action::PICK_HERO_KIND);
-            for position in start..end {
-                if hero_choice {
-                    hero_positions.push(position as i64);
-                } else {
-                    other_positions.push(position as i64);
+            let count = end.saturating_sub(start);
+            if count == 0 {
+                continue;
+            }
+            let index = Tensor::from_vec(
+                (start..end)
+                    .map(|position| position as i64)
+                    .collect::<Vec<_>>(),
+                count,
+                device,
+            )?;
+            let hero_choice = candidates[start].kind == ai_core::Action::PICK_HERO_KIND;
+            let logits = if hero_choice {
+                let heroes = hero_rows.index_select(&index, 0)?;
+                let trunks = trunk_rows.index_select(&index, 0)?;
+                let selected = Tensor::cat(&[heroes, trunks], 1)?;
+                let scored = self.hero_head_hidden.forward(&selected)?.relu()?;
+                self.hero_head_out.forward(&scored)?.squeeze(1)?
+            } else {
+                self.decision_logits(&tokens, &trunk_rows, &index, &candidates[start..end], start)?
+            };
+            pieces.push(logits);
+        }
+        let logits = if pieces.is_empty() {
+            Tensor::zeros(0, DType::F32, device)?
+        } else {
+            Tensor::cat(&pieces, 0)?
+        };
+        Ok((logits, value))
+    }
+
+    /// 单个决策的候选 logit：一层候选自注意力 + 类别/组内两层头。
+    ///
+    /// 输出与 `ai_model::forward_scored` 的 `logits` 同一口径：层级 log 概率。
+    fn decision_logits(
+        &self,
+        tokens: &Tensor,
+        trunk_rows: &Tensor,
+        index: &Tensor,
+        features: &[ActionFeatures],
+        start: usize,
+    ) -> candle_core::Result<Tensor> {
+        let count = features.len();
+        let device = tokens.device();
+        let hidden = self.cfg.hidden;
+        let heads = ai_model::ATTN_HEADS;
+        let head_dim = hidden / heads;
+        if head_dim == 0 {
+            return Err(candle_core::Error::Msg(format!(
+                "隐藏宽度 {hidden} 不能被注意力头数 {heads} 整除"
+            )));
+        }
+        let selected = tokens.index_select(index, 0)?;
+        let normed = self.attn_ln.forward(&selected)?;
+        let split = |projected: Tensor| -> candle_core::Result<Tensor> {
+            projected
+                .reshape((count, heads, head_dim))?
+                .transpose(0, 1)?
+                .contiguous()
+        };
+        let query = split(self.attn_q.forward(&normed)?)?;
+        let key = split(self.attn_k.forward(&normed)?)?;
+        let value = split(self.attn_v.forward(&normed)?)?;
+        let scale = 1.0 / (head_dim as f64).sqrt();
+        let scores = query.matmul(&key.transpose(1, 2)?)?.affine(scale, 0.0)?;
+        let weights = softmax(&scores, 2)?;
+        let context = weights
+            .matmul(&value)?
+            .transpose(0, 1)?
+            .contiguous()?
+            .reshape((count, hidden))?;
+        let attended = (&selected + self.attn_o.forward(&context)?)?;
+        let group_hidden = self.group_hidden.forward(&attended)?.relu()?;
+        let group_logits = self.group_out.forward(&group_hidden)?.squeeze(1)?;
+
+        let kind_logits = self
+            .kind
+            .forward(&trunk_rows.narrow(0, start, 1)?)?
+            .squeeze(0)?;
+        let kinds: Vec<usize> = features
+            .iter()
+            .map(|feature| usize::from(feature.kind))
+            .collect();
+        let slots = ai_core::ACTION_KIND_SLOTS;
+        let mut present = vec![false; slots];
+        for kind in &kinds {
+            present[*kind] = true;
+        }
+        let mask: Vec<f32> = present
+            .iter()
+            .map(|present| if *present { 0.0 } else { f32::NEG_INFINITY })
+            .collect();
+        let mask = Tensor::from_vec(mask, slots, device)?;
+        let kind_lse = log_sum_exp(&kind_logits.broadcast_add(&mask)?, 0)?;
+        let kind_index = Tensor::from_vec(
+            kinds.iter().map(|kind| *kind as i64).collect::<Vec<_>>(),
+            count,
+            device,
+        )?;
+        let kind_logp = kind_logits
+            .index_select(&kind_index, 0)?
+            .broadcast_sub(&kind_lse)?;
+        let mut group_mask = vec![0.0f32; count * count];
+        for row in 0..count {
+            for column in 0..count {
+                if kinds[row] != kinds[column] {
+                    group_mask[row * count + column] = f32::NEG_INFINITY;
                 }
             }
         }
-        let candidate_logits = |rows: &[i64]| -> candle_core::Result<Tensor> {
-            let index = Tensor::from_vec(rows.to_vec(), rows.len(), device)?;
-            let selected = input.index_select(&index, 0)?;
-            let scored = self.candidate_hidden.forward(&selected)?.relu()?;
-            self.candidate_out.forward(&scored)?.squeeze(1)
-        };
-        let hero_head_logits = |rows: &[i64]| -> candle_core::Result<Tensor> {
-            let index = Tensor::from_vec(rows.to_vec(), rows.len(), device)?;
-            let heroes = hero_rows.index_select(&index, 0)?;
-            let trunks = trunk_rows.index_select(&index, 0)?;
-            let selected = Tensor::cat(&[heroes, trunks], 1)?;
-            let scored = self.hero_head_hidden.forward(&selected)?.relu()?;
-            self.hero_head_out.forward(&scored)?.squeeze(1)
-        };
-
-        let logits = if hero_positions.is_empty() {
-            candidate_logits(&other_positions)?
-        } else if other_positions.is_empty() {
-            hero_head_logits(&hero_positions)?
-        } else {
-            let merged = Tensor::cat(
-                &[
-                    candidate_logits(&other_positions)?,
-                    hero_head_logits(&hero_positions)?,
-                ],
-                0,
-            )?;
-            let mut order = vec![0i64; total];
-            for (rank, slot) in other_positions.iter().enumerate() {
-                order[*slot as usize] = rank as i64;
-            }
-            for (rank, slot) in hero_positions.iter().enumerate() {
-                order[*slot as usize] = (other_positions.len() + rank) as i64;
-            }
-            merged.index_select(&Tensor::from_vec(order, total, device)?, 0)?
-        };
-        Ok((logits, value))
+        let group_mask = Tensor::from_vec(group_mask, (count, count), device)?;
+        let group_matrix = group_logits.broadcast_as((count, count))?;
+        let group_lse = log_sum_exp(&group_matrix.broadcast_add(&group_mask)?, 1)?.squeeze(1)?;
+        let with_group = kind_logp.add(&group_logits)?;
+        with_group.broadcast_sub(&group_lse)
     }
 
     /// 单条决策的 logit 与价值，供采样侧使用。
@@ -382,7 +473,14 @@ struct Layers {
     value_hidden: Linear,
     value_out: Linear,
     candidate_hidden: Linear,
-    candidate_out: Linear,
+    attn_ln: LayerNorm,
+    attn_q: Linear,
+    attn_k: Linear,
+    attn_v: Linear,
+    attn_o: Linear,
+    kind: Linear,
+    group_hidden: Linear,
+    group_out: Linear,
     hero_head_hidden: Linear,
     hero_head_out: Linear,
     card: Tensor,
@@ -409,8 +507,15 @@ fn build_layers(
     }
     let value_hidden = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("value.0"))?;
     let value_out = candle_nn::linear(cfg.hidden, 1, vb.pp("value.1"))?;
-    let candidate_hidden = candle_nn::linear(cfg.candidate_input(), cfg.hidden, vb.pp("cand.0"))?;
-    let candidate_out = candle_nn::linear(cfg.hidden, 1, vb.pp("cand.1"))?;
+    let candidate_hidden = candle_nn::linear(cfg.candidate_token(), cfg.hidden, vb.pp("cand.0"))?;
+    let attn_ln = layer_norm(cfg.hidden, 1e-5, vb.pp("attn.ln"))?;
+    let attn_q = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.q"))?;
+    let attn_k = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.k"))?;
+    let attn_v = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.v"))?;
+    let attn_o = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.o"))?;
+    let kind = candle_nn::linear(cfg.hidden, ai_core::ACTION_KIND_SLOTS, vb.pp("kind"))?;
+    let group_hidden = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("group.0"))?;
+    let group_out = candle_nn::linear(cfg.hidden, 1, vb.pp("group.1"))?;
     let hero_head_hidden =
         candle_nn::linear(cfg.card_emb + cfg.hidden, cfg.hidden, vb.pp("hero_head.0"))?;
     let hero_head_out = candle_nn::linear(cfg.hidden, 1, vb.pp("hero_head.1"))?;
@@ -422,13 +527,27 @@ fn build_layers(
         value_hidden,
         value_out,
         candidate_hidden,
-        candidate_out,
+        attn_ln,
+        attn_q,
+        attn_k,
+        attn_v,
+        attn_o,
+        kind,
+        group_hidden,
+        group_out,
         hero_head_hidden,
         hero_head_out,
         card,
         hero,
         skill,
     })
+}
+
+/// 对指定维度做 log-sum-exp，保持维度。
+fn log_sum_exp(tensor: &Tensor, dim: usize) -> candle_core::Result<Tensor> {
+    let max = tensor.max_keepdim(dim)?;
+    let sum = tensor.broadcast_sub(&max)?.exp()?.sum_keepdim(dim)?;
+    sum.log()? + max
 }
 
 /// 某候选所属的决策下标。
