@@ -16,6 +16,7 @@ use rule_engine::intent::{Intent, Reject, RejectCode};
 use rule_engine::state::{GameState, MinionInstance, PendingChoice, Phase, PlayerState, Seat};
 
 pub mod neural;
+pub mod search;
 
 /// AI 决策的单局上下文；启发式不需要，默认忽略。
 pub struct DecisionContext<'a> {

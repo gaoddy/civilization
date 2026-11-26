@@ -1,0 +1,289 @@
+//! 搜索解码：价值重排与 PUCT 的等价性、确定性与边界行为。
+
+use std::collections::BTreeMap;
+
+use ai_core::{CardIndex, Encoder, History, OBS_DIM};
+use ai_model::{ModelConfig, Weights};
+use bot_ai::search::{SearchConfig, SearchContext, SearchMode, choose};
+use rule_engine::data::Catalog;
+use rule_engine::engine::Engine;
+use rule_engine::intent::Intent;
+use rule_engine::playstyles;
+use rule_engine::rng::seed_from_u64;
+use rule_engine::state::{GameState, Seat};
+
+fn catalog() -> Catalog {
+    Catalog::from_json(
+        include_str!("../../../data/v0.1/cards.json"),
+        include_str!("../../../data/v0.1/heroes.json"),
+        include_str!("../../../data/v0.1/skills.json"),
+        include_str!("../../../data/v0.1/config.json"),
+        include_str!("../../../data/v0.1/taxonomy.json"),
+    )
+    .expect("卡表")
+}
+
+fn model_config() -> ModelConfig {
+    ModelConfig {
+        obs_dim: OBS_DIM,
+        card_emb: 16,
+        hidden: 64,
+        layers: 2,
+    }
+}
+
+/// 全零权重：所有候选 logit 相同、价值恒为 0，用来测边界与罚项。
+fn zero_weights(catalog: &Catalog) -> Weights {
+    let cfg = model_config();
+    let index = CardIndex::build(catalog);
+    let hidden = cfg.hidden;
+    let candidate_input = cfg.candidate_input();
+    let mut tensors = BTreeMap::new();
+    let mut put = |name: &str, len: usize| {
+        tensors.insert(name.to_string(), vec![0.0f32; len]);
+    };
+    put("trunk.0.weight", hidden * cfg.obs_dim);
+    put("trunk.0.bias", hidden);
+    put("trunk.1.weight", hidden * hidden);
+    put("trunk.1.bias", hidden);
+    put("value.0.weight", hidden * hidden);
+    put("value.0.bias", hidden);
+    put("value.1.weight", hidden);
+    put("value.1.bias", 1);
+    put("cand.0.weight", hidden * candidate_input);
+    put("cand.0.bias", hidden);
+    put("cand.1.weight", hidden);
+    put("cand.1.bias", 1);
+    put("card.emb", index.card_count() * cfg.card_emb);
+    put("hero.emb", index.hero_count() * cfg.card_emb);
+    put("skill.emb", index.skill_count() * cfg.card_emb);
+    Weights {
+        tensors,
+        card_count: index.card_count(),
+        hero_count: index.hero_count(),
+        skill_count: index.skill_count(),
+    }
+}
+
+/// 确定性的非零权重：logit 与价值都随候选变化，但完全可复现。
+fn pseudo_weights(catalog: &Catalog) -> Weights {
+    let mut weights = zero_weights(catalog);
+    for (name, values) in weights.tensors.iter_mut() {
+        for (position, value) in values.iter_mut().enumerate() {
+            let mixed = (position as u64 + name.len() as u64).wrapping_mul(2654435761);
+            *value = ((mixed % 2001) as f32 - 1000.0) / 20_000.0;
+        }
+    }
+    weights
+}
+
+fn started_state(catalog: &Catalog) -> (Engine, GameState) {
+    let engine = Engine::from_catalog(catalog.clone());
+    let mut state = engine.initial_state(seed_from_u64(7), playstyles::draw(7));
+    let heroes: BTreeMap<Seat, String> = catalog
+        .heroes
+        .keys()
+        .take(8)
+        .enumerate()
+        .map(|(index, hero)| (index as Seat, hero.clone()))
+        .collect();
+    engine.start_game(&mut state, &heroes).expect("开局");
+    (engine, state)
+}
+
+fn decoder(catalog: &Catalog) -> Encoder {
+    Encoder::new(CardIndex::build(catalog))
+}
+
+fn context<'a>(
+    weights: &'a Weights,
+    model: &'a ModelConfig,
+    encoder: &'a Encoder,
+    engine: &'a Engine,
+    history: &'a History,
+) -> SearchContext<'a> {
+    SearchContext {
+        weights,
+        model,
+        encoder,
+        engine,
+        history,
+    }
+}
+
+#[test]
+fn rerank_with_top_k_one_matches_argmax() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let off = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Off,
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Off 应有动作");
+    let one = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Rerank { top_k: 1 },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Rerank 应有动作");
+    assert_eq!(off, one, "top_k=1 必须与贪心一致");
+}
+
+#[test]
+fn search_is_deterministic() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let cfg = SearchConfig {
+        mode: SearchMode::Rerank { top_k: 8 },
+        end_turn_penalty: 0.0,
+    };
+    let first = choose(&ctx, &state, 0, &[], &cfg);
+    let second = choose(&ctx, &state, 0, &[], &cfg);
+    assert_eq!(first, second, "同一状态必须给出同一意图");
+}
+
+#[test]
+fn rejected_candidate_is_skipped() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let cfg = SearchConfig {
+        mode: SearchMode::Rerank { top_k: 8 },
+        end_turn_penalty: 0.0,
+    };
+    let greedy = choose(&ctx, &state, 0, &[], &cfg).expect("应有动作");
+    let blocked = vec![greedy.clone()];
+    let chosen = choose(&ctx, &state, 0, &blocked, &cfg).expect("屏蔽后仍应有动作");
+    assert_ne!(chosen, greedy, "被屏蔽的候选不应被选中");
+}
+
+#[test]
+fn end_turn_uses_penalty() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = zero_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let cfg = SearchConfig {
+        mode: SearchMode::Rerank { top_k: 64 },
+        end_turn_penalty: 1.0,
+    };
+    let chosen = choose(&ctx, &state, 0, &[], &cfg).expect("应有动作");
+    assert!(
+        !matches!(chosen, Intent::EndRecruit),
+        "结束回合要扣罚项，不应在还有其它候选时被选中"
+    );
+}
+
+#[test]
+fn puct_with_one_simulation_matches_rerank_top_one() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let rerank = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Rerank { top_k: 1 },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Rerank 应有动作");
+    let puct = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Puct { simulations: 1 },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Puct 应有动作");
+    assert_eq!(rerank, puct, "一次模拟应退化为 top-1 重排");
+}
+
+#[test]
+fn puct_is_deterministic() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let cfg = SearchConfig {
+        mode: SearchMode::Puct { simulations: 16 },
+        end_turn_penalty: 0.0,
+    };
+    let first = choose(&ctx, &state, 0, &[], &cfg);
+    let second = choose(&ctx, &state, 0, &[], &cfg);
+    assert_eq!(first, second, "同一预算下必须给出同一意图");
+}
+
+#[test]
+fn puct_with_zero_simulations_matches_argmax() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let greedy = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Off,
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Off 应有动作");
+    let empty = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Puct { simulations: 0 },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Puct 应有动作");
+    assert_eq!(greedy, empty, "零预算应退化为贪心");
+}
