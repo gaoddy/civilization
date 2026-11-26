@@ -1,0 +1,81 @@
+import re
+import tomllib
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / ".yongchun" / "worktree-merge-queue.toml"
+MAKEFILES = [ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk"))]
+
+MAKE_TARGET_RE = re.compile(r"\bmake\s+([A-Za-z0-9_.-]+)")
+TARGET_DEFINITION_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*):", re.MULTILINE)
+
+
+def load_config():
+    return tomllib.loads(CONFIG.read_text())
+
+
+def makefile_targets():
+    return {
+        target
+        for path in MAKEFILES
+        for target in TARGET_DEFINITION_RE.findall(path.read_text())
+    }
+
+
+def make_targets_in(value):
+    if isinstance(value, str):
+        return MAKE_TARGET_RE.findall(value)
+    if isinstance(value, list):
+        return [target for item in value for target in MAKE_TARGET_RE.findall(item)]
+    return []
+
+
+class DeliveryConfigTests(unittest.TestCase):
+    def setUp(self):
+        self.config = load_config()
+        self.targets = makefile_targets()
+
+    def test_project_identity_and_stages(self):
+        self.assertEqual(1, self.config["version"])
+        self.assertEqual("civilization", self.config["project"]["name"])
+        self.assertEqual("develop", self.config["project"]["base_branch"])
+        self.assertEqual("feature/", self.config["project"]["branch_prefix"])
+        self.assertTrue(self.config["queue"]["enabled"])
+        self.assertEqual(["verified", "root-merged"], self.config["queue"]["stages"])
+
+    def test_queue_stages_match_makefile_default(self):
+        match = re.search(
+            r"^MERGE_QUEUE_STAGES \?= (.*)$",
+            (ROOT / "make" / "deliver.mk").read_text(),
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(match)
+        self.assertEqual(",".join(self.config["queue"]["stages"]), match.group(1).strip())
+
+    def test_declared_commands_reference_existing_makefile_targets(self):
+        for section in ("worktree", "queue", "delivery"):
+            for key, value in self.config[section].items():
+                for target in make_targets_in(value):
+                    with self.subTest(section=section, key=key, target=target):
+                        self.assertIn(target, self.targets)
+
+    def test_repos_cover_module_paths_and_have_single_root(self):
+        names = [repo["name"] for repo in self.config["repos"]]
+        self.assertEqual(["root"], names)
+        roots = [repo for repo in self.config["repos"] if repo["role"] == "root"]
+        self.assertEqual(1, len(roots))
+        self.assertEqual(".", roots[0]["path"])
+        self.assertTrue(roots[0]["merge_base"])
+        self.assertFalse(roots[0]["push_base"])
+        self.assertTrue((ROOT / roots[0]["path"]).is_dir())
+
+    def test_root_verification_uses_deliver_verify(self):
+        root = next(repo for repo in self.config["repos"] if repo["role"] == "root")
+        self.assertEqual(["make deliver-verify"], root["verify"])
+        self.assertIn("deliver-verify", self.targets)
+
+
+if __name__ == "__main__":
+    unittest.main()

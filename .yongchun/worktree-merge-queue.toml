@@ -1,0 +1,37 @@
+version = 1
+
+[project]
+name = "civilization"
+base_branch = "develop"
+branch_prefix = "feature/"
+
+[worktree]
+create = "make worktree-create BRANCH={branch}"
+clean = "make worktree-clean BRANCH={branch}"
+list = "make worktree-list"
+verify = "make worktree-test"
+
+[queue]
+enabled = true
+status = "make merge-queue-status"
+enqueue = "make merge-queue-enqueue BRANCH={branch}"
+claim = "make merge-queue-claim BRANCH={branch}"
+require_active = "make merge-queue-require-active BRANCH={branch}"
+advance = "make merge-queue-advance BRANCH={branch} STAGE={stage}"
+require_stage = "make merge-queue-require-stage BRANCH={branch} STAGE={stage}"
+release_after_merge = "make merge-queue-release-after-merge BRANCH={branch} COMMIT={commit} MANIFEST={manifest}"
+drop = "make merge-queue-drop BRANCH={branch}"
+stages = ["verified", "root-merged"]
+
+[delivery]
+merge_base = "git merge --ff-only {branch}"
+push_base = "git push origin {base_branch}"
+push_commit = "git push origin {commit}:refs/heads/{base_branch}"
+
+[[repos]]
+name = "root"
+path = "."
+role = "root"
+verify = ["make deliver-verify"]
+merge_base = true
+push_base = false
