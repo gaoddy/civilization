@@ -27,9 +27,10 @@ impl Default for C0Config {
             steps: 20_000,
             batch: 64,
             lr: 0.001,
-            hidden: 64,
-            layers: 2,
-            card_emb: 16,
+            // v3 结构：必须与 C1/C2 的默认模型一致，C1 才能直接接管 C0 的主干与价值头。
+            hidden: 256,
+            layers: 3,
+            card_emb: 32,
             seed: 0,
             held_out: 0.2,
         }

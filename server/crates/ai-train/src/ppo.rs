@@ -18,9 +18,6 @@ use crate::random_policy::RandomPolicy;
 /// 价值损失权重；计划未把它放进配置，这里固定。
 pub const VALUE_COEF: f32 = 0.5;
 
-/// 观测头部中英雄所在的列。
-const HERO_COLUMN: usize = 3;
-
 /// PPO 超参数。
 #[derive(Debug, Clone)]
 pub struct PpoConfig {
@@ -243,9 +240,13 @@ impl TrainModel {
     /// 批量前向：`obs` 为 `[batch, OBS_DIM]`，`offsets` 长 `batch + 1`。
     ///
     /// 返回每个候选的 logit（扁平、按决策顺序）与每个决策的状态价值。
+    /// `heroes` 是每个决策的座位英雄索引，与 `obs` 的行一一对应。
+    ///
+    /// 不能从观测向量里反读：英雄在观测里是归一化后的特征，不是索引。
     pub fn forward(
         &self,
         obs: &Tensor,
+        heroes: &[i32],
         candidates: &[ActionFeatures],
         offsets: &[usize],
     ) -> candle_core::Result<(Tensor, Tensor)> {
@@ -254,6 +255,12 @@ impl TrainModel {
             return Err(candle_core::Error::Msg(format!(
                 "候选分段与批次不符：batch {batch}、offsets {offsets:?}、候选 {}",
                 candidates.len()
+            )));
+        }
+        if heroes.len() != batch {
+            return Err(candle_core::Error::Msg(format!(
+                "英雄列表长度 {} 与批次 {batch} 不符",
+                heroes.len()
             )));
         }
         let device = obs.device();
@@ -282,10 +289,6 @@ impl TrainModel {
         let row_ids = Tensor::from_vec(row_ids, total, device)?;
         let trunk_rows = hidden.index_select(&row_ids, 0)?;
 
-        let obs_hero: Vec<f32> = obs
-            .narrow(1, HERO_COLUMN, 1)?
-            .flatten_all()?
-            .to_vec1::<f32>()?;
         let hero_indices: Vec<i32> = candidates
             .iter()
             .enumerate()
@@ -294,7 +297,7 @@ impl TrainModel {
                     feature.hero
                 } else {
                     let decision = decision_of(offsets, position);
-                    obs_hero[decision] as i32
+                    heroes[decision]
                 }
             })
             .collect();
@@ -463,7 +466,7 @@ impl TrainModel {
         let input = Tensor::from_vec(obs.to_vec(), (1, OBS_DIM), &device)?;
         let mut offsets = vec![0usize];
         offsets.push(candidates.len());
-        let (logits, value) = self.forward(&input, candidates, &offsets)?;
+        let (logits, value) = self.forward(&input, &[obs.hero], candidates, &offsets)?;
         Ok((logits.to_vec1::<f32>()?, value.to_vec1::<f32>()?[0]))
     }
 }
@@ -700,6 +703,11 @@ pub fn train_step(
         offsets.push(candidates.len());
     }
 
+    let heroes: Vec<i32> = batch
+        .obs
+        .iter()
+        .map(|observation| observation.hero)
+        .collect();
     let mut metrics = Metrics {
         policy_loss: 0.0,
         value_loss: 0.0,
@@ -707,7 +715,7 @@ pub fn train_step(
         clip_fraction: 0.0,
     };
     for _ in 0..cfg.epochs.max(1) {
-        let (logits, values) = model.forward(&obs, &candidates, &offsets)?;
+        let (logits, values) = model.forward(&obs, &heroes, &candidates, &offsets)?;
         let logps = gather_logps(&logits, batch, &offsets, &device)?;
         let entropy = gather_entropy(&logits, batch, &offsets, &device)?;
         let ratio = logps.broadcast_sub(&old_logps)?.exp()?;

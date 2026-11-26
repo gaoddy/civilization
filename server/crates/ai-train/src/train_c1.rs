@@ -20,8 +20,7 @@ const EPISODE_GUARD: usize = 20_000;
 
 /// C1 训练配置。
 ///
-/// 默认结构与 C0 产物一致（64×2、嵌入 16），才能把 C0 的主干与价值头
-/// 直接带进来；放大结构属于后续单独的实验。
+/// 默认结构与 C0 产物一致（256×3、嵌入 32），才能把 C0 的主干与价值头直接带进来。
 #[derive(Debug, Clone)]
 pub struct C1Config {
     pub model: ModelConfig,

@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use ai_core::{Action, BOARD_SLOTS, CardIndex, Encoder, History, OBS_DIM, SEATS, SHOP_SLOTS};
+use ai_core::{
+    Action, BOARD_SLOTS, CardIndex, DISCOVER_SLOTS, Encoder, History, OBS_DIM, Observation, SEATS,
+    SHOP_SLOTS, Slot,
+};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::legal::legal_actions;
@@ -108,13 +111,68 @@ fn observation_layout_is_stable() {
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 431);
-    assert_eq!(ai_core::SCHEMA_VERSION, 4);
+    assert_eq!(ai_core::OBS_DIM, 443);
+    assert_eq!(ai_core::SCHEMA_VERSION, 5);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
-    assert_eq!(fnv(&values), 0x3d3a_a15c_bc52_4da1);
+    assert_eq!(fnv(&values), 0xbf84_a24a_f0bf_00c1);
+}
+
+/// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，
+/// 掩码可达 8191、卡索引可达 431，主干第一层直接被几千量级的输入打爆
+/// （实测初始类别 logit 跨 ±18，策略一开局就退化成单一动作类别）。
+#[test]
+#[allow(clippy::field_reassign_with_default)] // 逐字段制造极端观测，先取默认再覆盖最直观
+fn observation_inputs_stay_within_unit_range() {
+    let mut obs = Observation::default();
+    obs.hero = 31;
+    obs.playstyles = u16::MAX;
+    obs.shop[0] = Slot {
+        card: 431,
+        valid: 1.0,
+        ..Slot::default()
+    };
+    obs.players[1].hero = 31;
+    obs.players[1].last_board = [431; BOARD_SLOTS];
+    obs.hero_powers[0].skill = 261;
+    obs.board_abilities[0].skill = 261;
+    obs.discover = [431; DISCOVER_SLOTS];
+
+    let values = obs.to_vec();
+    let (max_index, max) =
+        values
+            .iter()
+            .copied()
+            .enumerate()
+            .fold((0usize, f32::MIN), |best, (index, value)| {
+                if value > best.1 { (index, value) } else { best }
+            });
+    assert!(
+        max <= 1.0,
+        "观测最大输入应为 1，实际 {max}（下标 {max_index}）"
+    );
+    let min = values.iter().copied().fold(f32::MAX, f32::min);
+    assert!(min >= -1.0, "观测最小输入应为 -1（缺失哨兵），实际 {min}");
+}
+
+/// 玩法掩码按位 one-hot 写出，不是一个把位权当数值的整数。
+#[test]
+#[allow(clippy::field_reassign_with_default)] // 与上一条同因
+fn playstyles_are_encoded_as_bits() {
+    use ai_core::observe::{PLAYSTYLE_BASE, PLAYSTYLE_BITS};
+
+    let mut obs = Observation::default();
+    obs.playstyles = 0b1_0000_0000_0101;
+    let values = obs.to_vec();
+    let bits = &values[PLAYSTYLE_BASE..PLAYSTYLE_BASE + PLAYSTYLE_BITS];
+    assert_eq!(bits.len(), PLAYSTYLE_BITS);
+    assert!(
+        bits.iter().all(|bit| *bit == 0.0 || *bit == 1.0),
+        "玩法位必须是 0/1：{bits:?}"
+    );
+    assert_eq!(bits.iter().filter(|bit| **bit == 1.0).count(), 3);
 }
 
 /// 观测只能来自公开信息：改动其它座位的手牌与金币后，同一个座位的观测必须不变。
@@ -286,12 +344,12 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     assert_eq!(obs.discover_count, 2);
     assert_eq!(obs.opponent_seat, 5);
 
-    // 新增段的顺序与位置固定：250 起商店可买，429 起对手座位。
+    // 新增段的顺序与位置固定：262 起商店可买，441 起对手座位。
     let values = obs.to_vec();
-    assert_eq!(values[250], 1.0);
-    assert_eq!(values[255], 0.0);
-    assert_eq!(values[429], 1.0);
-    assert_eq!(values[430], 5.0 / 7.0);
+    assert_eq!(values[262], 1.0);
+    assert_eq!(values[267], 0.0);
+    assert_eq!(values[441], 1.0);
+    assert_eq!(values[442], 5.0 / 7.0);
 }
 
 #[test]
@@ -318,5 +376,5 @@ fn target_pending_carries_only_the_candidate_count() {
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[428], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[440], 2.0 / 23.0);
 }

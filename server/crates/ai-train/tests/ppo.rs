@@ -260,7 +260,7 @@ fn mixed_batch_forward_matches_single_decisions() {
     .expect("拼批次");
     let candidates: Vec<ActionFeatures> = heroes.iter().chain(recruits.iter()).copied().collect();
     let (logits, _) = model
-        .forward(&batch, &candidates, &[0, 4, 6])
+        .forward(&batch, &[first.hero, second.hero], &candidates, &[0, 4, 6])
         .expect("混合批次前向");
     let logits = logits.to_vec1::<f32>().expect("logits");
 

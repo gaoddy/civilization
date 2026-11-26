@@ -19,8 +19,18 @@ pub const SEATS: usize = 8;
 pub const SLOT_FEATURES: usize = 6;
 /// 每个座位摘要的特征数：存活、血量、时代、上阵数、英雄、名次。
 pub const PLAYER_FEATURES: usize = 6;
-/// 框头特征数：座位、回合、阶段、英雄、玩法掩码、血量、金币、时代。
-pub const HEADER_FEATURES: usize = 8;
+/// 玩法位数：观测里按位 one-hot 写出，位序同 [`Playstyle::ALL`]。
+pub const PLAYSTYLE_BITS: usize = Playstyle::ALL.len();
+/// 玩法位在框头里的起始下标。
+pub const PLAYSTYLE_BASE: usize = 4;
+/// 框头特征数：座位、回合、阶段、英雄、玩法位、血量、金币、时代。
+pub const HEADER_FEATURES: usize = 8 - 1 + PLAYSTYLE_BITS;
+/// 卡牌索引的归一化分母：卡表 432 张，留一倍余量。
+pub const CARD_INDEX_DIVISOR: f32 = 512.0;
+/// 英雄索引的归一化分母：英雄 32 个，留一倍余量。
+pub const HERO_INDEX_DIVISOR: f32 = 64.0;
+/// 技能索引的归一化分母：技能 262 个，留一倍余量。
+pub const SKILL_INDEX_DIVISOR: f32 = 512.0;
 /// 商店可购买性特征数：每槽 1 位。
 pub const SHOP_AFFORD_FEATURES: usize = SHOP_SLOTS;
 /// 关键词基名位数，位序见 [`rule_engine::keyword::ALL`]。
@@ -145,7 +155,7 @@ pub struct Observation {
     /// 阶段编码：0 Lobby、1 Recruit、2 Combat、3 Settle、4 GameOver。
     pub phase: u8,
     pub hero: i32,
-    /// 本局 5 个玩法的位掩码，位序同 [`Playstyle::ALL`]。
+    /// 本局启用的玩法位（每局最多 5 个，位序同 [`Playstyle::ALL`]）。
     pub playstyles: u16,
     pub hp: i32,
     pub gold: u8,
@@ -231,8 +241,10 @@ impl Observation {
         out.push(f32::from(self.seat));
         out.push(f32::from(self.turn) / 20.0);
         out.push(f32::from(self.phase));
-        out.push(self.hero as f32);
-        out.push(f32::from(self.playstyles));
+        out.push(index_feature(self.hero, HERO_INDEX_DIVISOR));
+        for bit in 0..PLAYSTYLE_BITS {
+            out.push(f32::from(u8::from(self.playstyles & (1 << bit) != 0)));
+        }
         out.push(self.hp as f32 / 40.0);
         out.push(f32::from(self.gold) / 10.0);
         out.push(f32::from(self.era) / 7.0);
@@ -251,12 +263,12 @@ impl Observation {
             out.push(player.hp / 40.0);
             out.push(player.era / 7.0);
             out.push(player.board_count / 7.0);
-            out.push(player.hero as f32);
+            out.push(index_feature(player.hero, HERO_INDEX_DIVISOR));
             out.push(player.rank / 8.0);
         }
         for player in &self.players {
             for card in &player.last_board {
-                out.push(*card as f32);
+                out.push(index_feature(*card, CARD_INDEX_DIVISOR));
             }
         }
         for buyable in &self.shop_buyable {
@@ -267,19 +279,19 @@ impl Observation {
             out.extend_from_slice(layers);
         }
         for power in &self.hero_powers {
-            out.push(power.skill as f32);
+            out.push(index_feature(power.skill, SKILL_INDEX_DIVISOR));
             out.push(power.uses);
             out.push(power.can_use);
         }
         out.push(f32::from(self.hero_power_count));
         for ability in &self.board_abilities {
             out.push(ability.has);
-            out.push(ability.skill as f32);
+            out.push(index_feature(ability.skill, SKILL_INDEX_DIVISOR));
             out.push(ability.uses);
             out.push(ability.can_use);
         }
         for card in &self.discover {
-            out.push(*card as f32);
+            out.push(index_feature(*card, CARD_INDEX_DIVISOR));
         }
         out.push(f32::from(self.discover_count));
         out.push(f32::from(self.target_candidates) / MAX_TARGET_CANDIDATES);
@@ -295,12 +307,24 @@ impl Observation {
 }
 
 fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
-    out.push(slot.card as f32);
+    out.push(index_feature(slot.card, CARD_INDEX_DIVISOR));
     out.push(slot.attack / 50.0);
     out.push(slot.health / 50.0);
     out.push(slot.golden);
     out.push(slot.frozen);
     out.push(slot.valid);
+}
+
+/// 索引特征：存在时为 `(index + 1) / divisor`，落在 `(0, 1]`；缺失为 0。
+///
+/// 索引原是原始整数直接写出（卡到 431、玩法掩码到 8191），主干第一层会被
+/// 几千量级的输入打爆，初始策略退化成单一动作类别。
+fn index_feature(index: i32, divisor: f32) -> f32 {
+    if index < 0 {
+        0.0
+    } else {
+        (index as f32 + 1.0) / divisor
+    }
 }
 
 /// 把视图编码成观测。

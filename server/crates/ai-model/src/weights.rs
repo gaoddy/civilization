@@ -17,7 +17,8 @@ use crate::ModelError;
 /// 2：观测维度 250 → 431（补齐商店可购买性、关键词、技能次数、待选与对手座位）。
 /// 3：候选特征 24 → 40 且动作头改为「候选自注意力 + 类别/组内两层头」，
 ///    `cand.1` 由 `kind.*`、`group.*`、`attn.*` 取代。
-pub const WEIGHTS_VERSION: u32 = 3;
+/// 4：观测输入归一化（索引/玩法位），`OBS_DIM` 431 → 443，`trunk.0.*` 输入维度随之变化。
+pub const WEIGHTS_VERSION: u32 = 4;
 
 /// 一份模型权重。
 #[derive(Debug, Clone, Default, PartialEq)]
