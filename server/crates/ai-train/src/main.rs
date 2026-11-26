@@ -547,6 +547,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "layers": cfg.model.layers,
         "card_emb": cfg.model.card_emb,
         "episodes": output.episodes,
+        "transitions": output.transitions,
         "c1_mix": cfg.c1_mix,
         "league_size": cfg.league_size,
         "snapshot_every": cfg.snapshot_every,
@@ -577,8 +578,12 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C2 训练完成：{} 局，平均名次 {:.2}，平均回报 {:.3}，快照 {}",
-        output.episodes, output.mean_placement, output.mean_return, output.snapshots
+        "C2 训练完成：{} 局（{} 条决策进梯度），平均名次 {:.2}，平均回报 {:.3}，快照 {}",
+        output.episodes,
+        output.transitions,
+        output.mean_placement,
+        output.mean_return,
+        output.snapshots
     );
     Ok(())
 }
@@ -599,7 +604,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut learner_seats = 8usize;
     let mut anchor_path: Option<std::path::PathBuf> = None;
     let mut decode_name = "greedy".to_string();
-    let mut top_k = 16usize;
+    // 与线上 BOT_SEARCH_TOP_K 默认值一致：评测必须按线上真实解码方式跑。
+    let mut top_k = 2usize;
     let mut simulations = 64usize;
     let mut end_turn_penalty = 0.0f32;
     let mut iter = args.iter();
@@ -691,7 +697,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     for path in checkpoints {
         let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
         let cfg = EvalConfig {
-            // 与训练种子池（0..10_000）不相交，避免在训练过的种子上评测。
+            // 与训练种子池（0..100_000）不相交，避免在训练过的种子上评测。
             seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
             learner_seats,
             anchors: anchors.clone(),

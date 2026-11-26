@@ -21,8 +21,9 @@ use crate::env_recruit::{RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::ppo::{
-    Batch, Metrics, Objective, PpoConfig, TrainModel, annealed_entropy, cosine_lr, grpo_advantages,
-    log_prob, masked_probs, sample_action, train_step,
+    Batch, BatchObjective, Metrics, Objective, PpoConfig, TrainModel, annealed_entropy, cosine_lr,
+    gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns,
+    normalise_advantages, sample_action, train_step,
 };
 use crate::random_policy::RandomPolicy;
 
@@ -150,6 +151,8 @@ impl Default for C2Config {
 pub struct C2Output {
     pub weights: Weights,
     pub episodes: usize,
+    /// 实际进过梯度更新的决策数；远小于「局数 × 决策数」说明批次在丢样本。
+    pub transitions: usize,
     pub mean_placement: f32,
     pub mean_return: f32,
     pub snapshots: usize,
@@ -307,7 +310,7 @@ fn empty_batch() -> Batch {
         rewards: Vec::new(),
         dones: Vec::new(),
         candidates: Vec::new(),
-        advantages: None,
+        objective: None,
     }
 }
 
@@ -472,27 +475,81 @@ pub fn shaping_reward(before: f32, after: f32, gamma: f32, done: bool) -> f32 {
     if done { 0.0 } else { gamma * after - before }
 }
 
-/// 同一开局里由当前策略控制的座位轨迹成一组，写回组内相对优势。
+/// 把本局所有受控座位的轨迹并进本轮批次，并写好这一批的优势与价值目标。
 ///
-/// 组里只有一份轨迹时没有可比较的对象，保持 `None` 让 `train_step` 走 GAE。
-fn assign_grpo_advantages(traces: &mut [SeatTrace]) {
-    let members: Vec<usize> = traces
+/// 座位轨迹必须每局并完就清空：否则下一次更新只剩最后一局的轨迹，前面的局被静默丢样本。
+fn finish_c2_episode(traces: &mut [SeatTrace], cfg: &PpoConfig, target: &mut Batch) {
+    // 组员信息要在清空轨迹前收集：座位的局回报与决策数。
+    let members: Vec<(f32, usize)> = traces
         .iter()
-        .enumerate()
-        .filter(|(_, trace)| !trace.batch.is_empty())
-        .map(|(seat, _)| seat)
+        .filter(|trace| !trace.batch.is_empty())
+        .map(|trace| (trace.episode_return, trace.batch.len()))
         .collect();
-    if members.len() < 2 {
+    let mut episode = empty_batch();
+    for trace in traces.iter_mut() {
+        let batch = std::mem::replace(&mut trace.batch, empty_batch());
+        append_batch(&mut episode, batch);
+    }
+    if episode.is_empty() {
         return;
     }
-    let returns: Vec<f32> = members
-        .iter()
-        .map(|seat| traces[*seat].episode_return)
-        .collect();
-    for (seat, advantage) in members.iter().zip(grpo_advantages(&returns)) {
-        let len = traces[*seat].batch.len();
-        traces[*seat].batch.advantages = Some(vec![advantage; len]);
+    episode.objective = Some(episode_objective(&members, &episode, cfg));
+    append_batch(target, episode);
+}
+
+/// 一局的优势与价值目标。
+///
+/// GRPO 按同一开局里受控座位的组内相对回报；组里只有一份轨迹时没有可比较的对象，
+/// 与 PPO 一样走 GAE（并单独归一化，保证量级与其他局一致）。
+fn episode_objective(members: &[(f32, usize)], batch: &Batch, cfg: &PpoConfig) -> BatchObjective {
+    if cfg.objective == Objective::Grpo && members.len() >= 2 {
+        let returns: Vec<f32> = members
+            .iter()
+            .map(|(episode_return, _)| *episode_return)
+            .collect();
+        let advantages: Vec<f32> = members
+            .iter()
+            .zip(grpo_advantages(&returns))
+            .flat_map(|((_, len), advantage)| std::iter::repeat_n(advantage, *len))
+            .collect();
+        return BatchObjective {
+            advantages,
+            returns: monte_carlo_returns(batch, cfg),
+        };
     }
+    let mut objective = gae_objective(batch, cfg);
+    objective.advantages = normalise_advantages(&objective.advantages);
+    objective
+}
+
+/// 把 `source` 追加到 `target`；外部优势与价值目标同步拼接。
+fn append_batch(target: &mut Batch, mut source: Batch) {
+    if source.is_empty() {
+        return;
+    }
+    if target.is_empty() {
+        *target = source;
+        return;
+    }
+    if let Some(source_objective) = source.objective.take() {
+        match &mut target.objective {
+            Some(target_objective) => {
+                target_objective
+                    .advantages
+                    .extend(source_objective.advantages);
+                target_objective.returns.extend(source_objective.returns);
+            }
+            None => target.objective = Some(source_objective),
+        }
+    }
+    target.obs.append(&mut source.obs);
+    target.actions.append(&mut source.actions);
+    target.masks.append(&mut source.masks);
+    target.logps.append(&mut source.logps);
+    target.values.append(&mut source.values);
+    target.rewards.append(&mut source.rewards);
+    target.dones.append(&mut source.dones);
+    target.candidates.append(&mut source.candidates);
 }
 
 /// 跑一局 C2 完整对局，学习者座位轮换，其余座位按联盟对手出招。
@@ -777,10 +834,13 @@ pub fn train_c2(
         clip_fraction: 0.0,
     };
     let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
-    let mut c1_batch = empty_batch();
+    let mut transitions = 0usize;
     let shaping = c0.map(|weights| (weights, &cfg.model));
     while episodes < cfg.episodes {
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
+        // 批次属于本轮更新：C1 样本不能跨更新累积，否则旧策略数据被反复重训。
+        let mut c1_batch = empty_batch();
+        let mut c2_batch = empty_batch();
         for _ in 0..wanted {
             let seed = cfg.seeds.start + (episodes as u64 % span);
             let (episode_return, completed) = match mix.pick() {
@@ -812,9 +872,7 @@ pub fn train_c2(
                         cfg.max_steps_per_episode,
                         cfg.max_rearrange,
                     )?;
-                    if cfg.ppo.objective == Objective::Grpo {
-                        assign_grpo_advantages(&mut traces);
-                    }
+                    finish_c2_episode(&mut traces, &cfg.ppo, &mut c2_batch);
                     match placement {
                         Some(place) => {
                             placements.push(f32::from(place));
@@ -834,11 +892,16 @@ pub fn train_c2(
             }
             episodes += 1;
         }
-        let mut batches: Vec<&mut Batch> = traces
-            .iter_mut()
-            .map(|trace| &mut trace.batch)
-            .filter(|batch| !batch.is_empty())
-            .collect();
+        // PPO 的优势跨本轮全部轨迹统一归一化（GRPO 的组内优势已经标准化）。
+        if cfg.ppo.objective == Objective::Ppo
+            && let Some(objective) = &mut c2_batch.objective
+        {
+            objective.advantages = normalise_advantages(&objective.advantages);
+        }
+        let mut batches: Vec<&mut Batch> = Vec::new();
+        if !c2_batch.is_empty() {
+            batches.push(&mut c2_batch);
+        }
         if !c1_batch.is_empty() {
             batches.push(&mut c1_batch);
         }
@@ -851,11 +914,12 @@ pub fn train_c2(
             let mut ppo = cfg.ppo.clone();
             ppo.lr = cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress);
             ppo.entropy = annealed_entropy(cfg.ppo.entropy, cfg.entropy_final, progress);
-            // 每个受控座位（以及 C1 局）都是一条独立轨迹，GAE 必须分开算，
-            // 因此逐条调用 train_step；优化器状态跨调用保留。
+            // C2 局按轨迹各自算好优势后并成本轮一批，C1 局单独一批；
+            // 两次 train_step 的优化器状态跨调用保留。
             let mut metrics = [0.0f32; 4];
             let mut count = 0usize;
             for batch in batches {
+                transitions += batch.len();
                 let step = train_step(&mut model, batch, &ppo)?;
                 metrics[0] += step.policy_loss;
                 metrics[1] += step.value_loss;
@@ -909,6 +973,7 @@ pub fn train_c2(
     Ok(C2Output {
         weights: model.weights()?,
         episodes,
+        transitions,
         mean_placement: mean(&placements),
         mean_return: mean(&returns),
         snapshots: env.league().snapshot_count(),
@@ -1268,7 +1333,15 @@ mod shaping_tests {
 mod grpo_tests {
     use super::*;
 
-    /// 同一开局里由当前策略控制的座位成一组：组内相对优势写回每条决策。
+    fn grpo_config() -> PpoConfig {
+        PpoConfig {
+            objective: Objective::Grpo,
+            ..PpoConfig::default()
+        }
+    }
+
+    /// 同一开局里由当前策略控制的座位成一组：组内相对优势铺到每条决策，
+    /// 并完一遍后各座位轨迹清空（否则下一次更新只剩最后一局）。
     #[test]
     fn grpo_groups_current_seats_per_opening() {
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
@@ -1276,36 +1349,80 @@ mod grpo_tests {
         traces[0].batch.obs = vec![Observation::default(); 2];
         traces[5].episode_return = 1.0;
         traces[5].batch.obs = vec![Observation::default(); 3];
+        let mut target = empty_batch();
 
-        assign_grpo_advantages(&mut traces);
+        finish_c2_episode(&mut traces, &grpo_config(), &mut target);
 
-        let first = traces[0].batch.advantages.as_ref().expect("应写入优势");
-        assert_eq!(first.len(), 2, "每个决策都带同一条组内优势");
-        let second = traces[5].batch.advantages.as_ref().expect("应写入优势");
-        assert_eq!(second.len(), 3);
+        let objective = target.objective.as_ref().expect("应写入优势");
+        assert_eq!(objective.advantages.len(), 5, "两个座位的决策都进批次");
         assert!(
-            first[0] > 0.0 && second[0] < 0.0,
-            "回报高的座位优势为正：{} vs {}",
-            first[0],
-            second[0]
+            traces.iter().all(|trace| trace.batch.is_empty()),
+            "并完必须清空"
+        );
+        let first = objective.advantages[0];
+        let second = objective.advantages[2];
+        assert!(
+            (objective.advantages[0] - objective.advantages[1]).abs() < 1e-6
+                && (objective.advantages[2] - objective.advantages[4]).abs() < 1e-6,
+            "同一座位的每条决策共享一条组内优势"
         );
         assert!(
-            (first[0] + second[0]).abs() < 1e-6,
+            first > 0.0 && second < 0.0,
+            "回报高的座位优势为正：{first} vs {second}"
+        );
+        assert!(
+            (first + second).abs() < 1e-6,
             "组内优势均值为 0，实际 {}",
-            first[0] + second[0]
+            first + second
         );
-        assert!(traces[1].batch.advantages.is_none(), "空轨迹不写优势");
     }
 
-    /// 组里只有一份轨迹时没有可比较的对象，继续走 GAE（不写外部优势）。
+    /// 组里只有一份轨迹时没有可比较的对象，继续走 GAE（并单独归一化）。
     #[test]
     fn single_member_group_stays_on_gae() {
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
         traces[2].episode_return = 0.5;
         traces[2].batch.obs = vec![Observation::default(); 1];
+        traces[2].batch.values = vec![0.5];
+        traces[2].batch.rewards = vec![1.0];
+        traces[2].batch.dones = vec![true];
+        let mut target = empty_batch();
+        let cfg = PpoConfig {
+            gamma: 1.0,
+            lambda: 1.0,
+            ..grpo_config()
+        };
 
-        assign_grpo_advantages(&mut traces);
+        finish_c2_episode(&mut traces, &cfg, &mut target);
 
-        assert!(traces[2].batch.advantages.is_none());
+        let objective = target.objective.as_ref().expect("GAE 也要写优势");
+        assert_eq!(objective.advantages.len(), 1);
+        // 单样本不做归一化，优势就是这一条的 GAE；价值目标仍是 GAE 回报 1.0。
+        assert!(
+            (objective.advantages[0] - 0.5).abs() < 1e-6,
+            "优势 {}",
+            objective.advantages[0]
+        );
+        assert!(
+            (objective.returns[0] - 1.0).abs() < 1e-6,
+            "回报 {}",
+            objective.returns[0]
+        );
+    }
+
+    /// 多局并进同一批时，前几局的轨迹不能丢：整轮批次的决策数等于各局之和。
+    #[test]
+    fn batch_merging_keeps_earlier_episodes() {
+        let mut target = empty_batch();
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+        let cfg = PpoConfig::default();
+        for length in [2usize, 3] {
+            for trace in traces.iter_mut() {
+                *trace = SeatTrace::new();
+            }
+            traces[0].batch.obs = vec![Observation::default(); length];
+            finish_c2_episode(&mut traces, &cfg, &mut target);
+        }
+        assert_eq!(target.len(), 5, "两局 2 + 3 条决策都要保留");
     }
 }

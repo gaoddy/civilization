@@ -21,7 +21,7 @@ use crate::random_policy::RandomPolicy;
 /// 单局最多推进的决策数；超过视为异常并报错，避免评测挂死。
 const GUARD: usize = 200_000;
 
-/// 评测种子起点：与训练种子池（`C2Config::seeds`，默认 `0..10_000`）不相交，
+/// 评测种子起点：与训练种子池（`C2Config::seeds`，默认 `0..100_000`）不相交，
 /// 避免「在训练过的种子上评测」。
 pub const EVAL_SEED_BASE: u64 = 1_000_000;
 

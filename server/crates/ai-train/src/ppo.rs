@@ -21,7 +21,7 @@ pub const VALUE_COEF: f32 = 0.5;
 /// 训练目标。
 ///
 /// `Ppo` 用 GAE 优势；`Grpo` 用组内相对优势（同一开局的多个座位轨迹成组），
-/// 由训练循环把组内优势写进 `Batch::advantages`。
+/// 由训练循环把组内优势写进 `Batch::objective`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Objective {
     #[default]
@@ -100,8 +100,44 @@ pub struct Batch {
     pub dones: Vec<bool>,
     /// 每次决策的候选特征；训练侧按这份列表逐个打分。
     pub candidates: Vec<Vec<ActionFeatures>>,
-    /// 外部给定的优势（GRPO 的组内相对优势）；`None` 表示按 GAE 现算。
-    pub advantages: Option<Vec<f32>>,
+    /// 外部给定的优势与价值目标；`None` 表示按 GAE 现算。
+    ///
+    /// 训练循环按「一条轨迹」分别算好再拼进整轮批次，这样既保留每条轨迹
+    /// 独立的 GAE/组内优势，又能合并成一次 `train_step`。
+    pub objective: Option<BatchObjective>,
+}
+
+/// 一批决策的外部优势与价值目标，长度与 `Batch` 等长。
+#[derive(Debug, Clone, PartialEq)]
+pub struct BatchObjective {
+    pub advantages: Vec<f32>,
+    pub returns: Vec<f32>,
+}
+
+/// λ=1 的价值目标（蒙特卡洛回报），GRPO 用。
+pub fn monte_carlo_returns(batch: &Batch, cfg: &PpoConfig) -> Vec<f32> {
+    gae_objective(
+        batch,
+        &PpoConfig {
+            lambda: 1.0,
+            ..cfg.clone()
+        },
+    )
+    .returns
+}
+
+/// 按轨迹算 GAE 优势与 λ-回报（不归一化）。
+pub fn gae_objective(batch: &Batch, cfg: &PpoConfig) -> BatchObjective {
+    let advantages = gae(&batch.values, &batch.rewards, &batch.dones, cfg);
+    let returns = advantages
+        .iter()
+        .zip(&batch.values)
+        .map(|(advantage, value)| advantage + value)
+        .collect();
+    BatchObjective {
+        advantages,
+        returns,
+    }
 }
 
 impl Batch {
@@ -745,29 +781,20 @@ pub fn train_step(
     let device = Device::Cpu;
     let count = batch.len();
 
-    let normalised = match &batch.advantages {
-        // GRPO 的组内优势已经标准化过，不再做整批归一化。
-        Some(advantages) => {
-            assert_eq!(advantages.len(), count, "外部优势长度与批次不符");
-            advantages.clone()
+    let (normalised, returns) = match &batch.objective {
+        Some(objective) => {
+            assert_eq!(objective.advantages.len(), count, "外部优势长度与批次不符");
+            assert_eq!(objective.returns.len(), count, "价值目标长度与批次不符");
+            (objective.advantages.clone(), objective.returns.clone())
         }
-        None => normalise_advantages(&gae(&batch.values, &batch.rewards, &batch.dones, cfg)),
-    };
-    // GRPO 没有优势基线，价值目标改用蒙特卡洛回报（λ=1 的 GAE 加回旧价值）；
-    // PPO 沿用 GAE 回报。
-    let return_cfg = if batch.advantages.is_some() {
-        PpoConfig {
-            lambda: 1.0,
-            ..cfg.clone()
+        None => {
+            let objective = gae_objective(batch, cfg);
+            (
+                normalise_advantages(&objective.advantages),
+                objective.returns,
+            )
         }
-    } else {
-        cfg.clone()
     };
-    let returns: Vec<f32> = gae(&batch.values, &batch.rewards, &batch.dones, &return_cfg)
-        .iter()
-        .zip(&batch.values)
-        .map(|(advantage, value)| advantage + value)
-        .collect();
     let advantage_tensor = Tensor::from_vec(normalised.clone(), count, &device)?;
     let return_tensor = Tensor::from_vec(returns, count, &device)?;
     let old_logps = Tensor::from_vec(batch.logps.clone(), count, &device)?;
@@ -999,7 +1026,7 @@ mod tests {
             rewards: vec![0.0; count],
             dones: vec![false; count],
             candidates: vec![Vec::new(); count],
-            advantages: None,
+            objective: None,
         }
     }
 

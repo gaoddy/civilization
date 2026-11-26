@@ -71,7 +71,7 @@ fn ppo_learns_two_armed_bandit() {
             rewards: vec![if action == 1 { 1.0 } else { 0.0 }],
             dones: vec![true],
             candidates: vec![candidates.clone()],
-            advantages: None,
+            objective: None,
         };
         let metrics = train_step(&mut model, &batch, &ppo).expect("训练步");
         assert!(
@@ -369,7 +369,7 @@ fn training_step_updates_kind_and_group_heads() {
         rewards: vec![1.0],
         dones: vec![true],
         candidates: vec![candidates],
-        advantages: None,
+        objective: None,
     };
     train_step(&mut model, &batch, &PpoConfig::default()).expect("训练步");
     let after = model.weights().expect("权重");

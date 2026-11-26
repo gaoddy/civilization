@@ -165,3 +165,123 @@ fn training_writes_periodic_checkpoints() {
 
     std::fs::remove_dir_all(&dir).expect("清理");
 }
+
+/// 一轮更新必须收下该轮所有 C2 局的轨迹。
+///
+/// 曾经 `traces` 在一轮里共享、每局开局被重置，8 局一轮时只有最后一局的样本
+/// 进入更新，其余被静默丢弃；这里用「8 局一轮 vs 1 局一轮的决策条数」把它钉住。
+#[test]
+fn every_c2_episode_in_a_batch_contributes_transitions() {
+    let catalog = tiny_catalog();
+    let base = C2Config {
+        c1_mix: 0.0,
+        league_size: 2,
+        seeds: 0..64,
+        seed: 5,
+        model: small_model(),
+        ..C2Config::default()
+    };
+    let one = train_c2(
+        &catalog,
+        &[],
+        None,
+        None,
+        &C2Config {
+            episodes: 1,
+            batch_episodes: 1,
+            ..base.clone()
+        },
+    )
+    .expect("1 局训练");
+    let eight = train_c2(
+        &catalog,
+        &[],
+        None,
+        None,
+        &C2Config {
+            episodes: 8,
+            batch_episodes: 8,
+            ..base
+        },
+    )
+    .expect("8 局训练");
+
+    assert!(one.transitions > 0, "单局训练应有样本");
+    assert!(
+        eight.transitions > 4 * one.transitions,
+        "8 局一轮的样本应远多于 1 局：{} vs {}",
+        eight.transitions,
+        one.transitions
+    );
+}
+
+/// C1 批次必须逐轮重置：跨轮累加会把历史 C1 局连同旧 logps 反复训练，
+/// 总样本量按轮数平方增长，后期更新会被 C1 主导。
+#[test]
+fn c1_batch_resets_between_updates() {
+    use ai_train::data_c0::BoardSample;
+    use rule_engine::state::MinionInstance;
+
+    let catalog = tiny_catalog();
+    let card = catalog
+        .cards
+        .values()
+        .find(|card| card.in_shop_pool)
+        .expect("卡表应有可购买卡")
+        .id
+        .clone();
+    let hero = catalog.heroes.keys().next().expect("英雄").clone();
+    let distribution = vec![BoardSample {
+        hero,
+        playstyles: rule_engine::playstyles::draw(0)
+            .iter()
+            .fold(0u16, |mask, playstyle| {
+                let bit = rule_engine::data::Playstyle::ALL
+                    .iter()
+                    .position(|candidate| candidate.id() == playstyle.id())
+                    .expect("玩法位");
+                mask | (1 << bit)
+            }),
+        board: vec![MinionInstance::new(&catalog, 1, &card, false)],
+    }];
+    let base = C2Config {
+        c1_mix: 1.0,
+        league_size: 2,
+        seeds: 0..64,
+        seed: 5,
+        model: small_model(),
+        ..C2Config::default()
+    };
+    let one = train_c2(
+        &catalog,
+        &distribution,
+        None,
+        None,
+        &C2Config {
+            episodes: 8,
+            batch_episodes: 8,
+            ..base.clone()
+        },
+    )
+    .expect("一轮 C1 训练");
+    let two = train_c2(
+        &catalog,
+        &distribution,
+        None,
+        None,
+        &C2Config {
+            episodes: 16,
+            batch_episodes: 8,
+            ..base
+        },
+    )
+    .expect("两轮 C1 训练");
+
+    assert!(one.transitions > 0, "C1 训练应有样本");
+    assert!(
+        two.transitions < one.transitions * 5 / 2,
+        "两轮样本应约为单轮的两倍；若接近三倍说明 C1 批次跨轮累加：{} vs {}",
+        two.transitions,
+        one.transitions
+    );
+}
