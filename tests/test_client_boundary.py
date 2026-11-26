@@ -99,5 +99,49 @@ class ClientBoundaryTest(unittest.TestCase):
         self.assertLess(target_branch, discover_branch, "目标待选分支必须先于发现分支")
 
 
+class ClientExportPackagingTest(unittest.TestCase):
+    """导出分包边界：桌面包不带移动背景，移动包带 phone 与 pad。"""
+
+    DESKTOP_PRESETS = ("macOS", "Steam", "macOS Local Debug")
+    MOBILE_PRESETS = ("iOS", "Android", "Android AAB")
+
+    def _exclude_filters(self):
+        presets = {}
+        current = None
+        for line in (CLIENT / "export_presets.cfg").read_text(encoding="utf-8").splitlines():
+            header = re.match(r"^\[preset\.(\d+)\]$", line)
+            if header:
+                current = {}
+                presets[header.group(1)] = current
+                continue
+            if current is None:
+                continue
+            pair = re.match(r"^([a-z_]+)=(.*)$", line)
+            if pair and pair.group(1) not in current:
+                value = pair.group(2)
+                current[pair.group(1)] = value[1:-1] if value.startswith('"') and value.endswith('"') else value
+        return {
+            entry["name"]: {s.strip() for s in entry.get("exclude_filter", "").split(",") if s.strip()}
+            for entry in presets.values()
+            if "name" in entry
+        }
+
+    def test_desktop_presets_exclude_mobile_backgrounds(self):
+        filters = self._exclude_filters()
+        for name in self.DESKTOP_PRESETS:
+            self.assertIn(name, filters, f"缺少导出预设 {name}")
+            self.assertIn("assets/phone/*", filters[name], name)
+            self.assertIn("assets/pad/*", filters[name], name)
+            self.assertNotIn("assets/desktop/*", filters[name], name)
+
+    def test_mobile_presets_exclude_desktop_backgrounds(self):
+        filters = self._exclude_filters()
+        for name in self.MOBILE_PRESETS:
+            self.assertIn(name, filters, f"缺少导出预设 {name}")
+            self.assertIn("assets/desktop/*", filters[name], name)
+            self.assertNotIn("assets/phone/*", filters[name], name)
+            self.assertNotIn("assets/pad/*", filters[name], name)
+
+
 if __name__ == "__main__":
     unittest.main()

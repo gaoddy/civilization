@@ -50,6 +50,7 @@
 - `pad/`：9 个页面各一张 1280×720，当前是 `desktop/` 的副本。
 - `phone/`：目前只有大厅与对局两张 960×540；其余页面回退到 `pad/` 的同名 1280×720 图。
 - 设备回退顺序：`phone` → `pad` → `common`，`tablet` → `pad` → `common`，`desktop` → `desktop` → `common`。
+- 因此移动包必须同时带 `phone/` 与 `pad/`：`pad/` 是 `phone` 未单独出图的 7 个页面的框架图回退源，移动预设只排除 `assets/desktop/*`。
 - 全部缺失时 `PageBackgrounds.surface()` 返回空串，`UIControls.page_surface("")` 回退统一语义面板。
 
 | 页面 | 资源 | 像素尺寸 |
