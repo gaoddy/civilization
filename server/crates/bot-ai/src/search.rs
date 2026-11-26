@@ -105,6 +105,7 @@ pub fn choose(
             state,
             seat,
             encoder.index(),
+            engine,
         ));
     }
     if features.is_empty() {

@@ -219,6 +219,7 @@ impl NeuralPolicy {
                 state,
                 seat,
                 self.encoder.index(),
+                engine,
             ));
         }
         if features.is_empty() {

@@ -24,12 +24,13 @@ pub use observe::{
 ///
 /// 2：补齐商店可购买性、关键词与层数、英雄/随从技能次数、待选候选与本回合对手座位。
 /// 3：修正 `History` 的语义——按观察者分份，槽位是对手座位；维度不变，旧检查点需重训。
-pub const SCHEMA_VERSION: u32 = 3;
+/// 4：候选特征加 16 位效果摘要（应用后的盘面差值），`ACTION_FEATURE_DIM` 24→40。
+pub const SCHEMA_VERSION: u32 = 4;
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn schema_version_matches_observation_layout() {
-        assert_eq!(super::SCHEMA_VERSION, 3);
+        assert_eq!(super::SCHEMA_VERSION, 4);
     }
 }

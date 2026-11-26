@@ -129,8 +129,13 @@ impl Env {
         self.legal(seat)
             .into_iter()
             .map(|action| {
-                let features =
-                    ActionFeatures::from_action(&action, &self.state, seat, self.encoder.index());
+                let features = ActionFeatures::from_action(
+                    &action,
+                    &self.state,
+                    seat,
+                    self.encoder.index(),
+                    &self.engine,
+                );
                 (action, features)
             })
             .collect()

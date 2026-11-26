@@ -3,14 +3,17 @@
 //! 候选由调用方从 `legal_actions` 逐条构造，只把合法动作送进模型；
 //! 特征的实体、目标与技能都用 [`CardIndex`] 的整数编号表示，模型负责查表嵌入。
 
+use std::collections::BTreeSet;
+
 use rule_engine::effects::{TargetRef, Zone};
+use rule_engine::engine::Engine;
 use rule_engine::state::{GameState, HandCard, InstanceId, MinionInstance, PendingChoice, Seat};
 
 use crate::action::Action;
 use crate::catalog::CardIndex;
 
-/// 数值特征长度。
-pub const ACTION_FEATURE_DIM: usize = 24;
+/// 数值特征长度：16 位类别 one-hot + 8 位原特征 + 16 位效果摘要。
+pub const ACTION_FEATURE_DIM: usize = 40;
 /// 动作类别 one-hot 占用的前 16 位。
 pub const ACTION_KIND_SLOTS: usize = 16;
 /// 位置特征：`position / BOARD_POSITION_DIVISOR`。
@@ -35,6 +38,59 @@ pub const FEATURE_ENTITY_ATTACK: usize = ACTION_KIND_SLOTS + 5;
 pub const FEATURE_ENTITY_HEALTH: usize = ACTION_KIND_SLOTS + 6;
 /// 实体是否金色。
 pub const FEATURE_ENTITY_GOLDEN: usize = ACTION_KIND_SLOTS + 7;
+
+/// 效果摘要的起始位：此后的 16 位都描述「应用该动作后本座位状态的变化」。
+///
+/// 原特征只说「动作是什么」，效果摘要说「做完之后盘面变了多少」：价值头只给
+/// 终止回报打分时，这些差值候选能让策略头看见一步的即时收益。
+pub const FEATURE_EFFECT_BASE: usize = ACTION_KIND_SLOTS + 8;
+/// 棋盘攻击力总和的变化。
+pub const FEATURE_EFFECT_BOARD_ATTACK: usize = FEATURE_EFFECT_BASE;
+/// 棋盘生命值总和的变化。
+pub const FEATURE_EFFECT_BOARD_HEALTH: usize = FEATURE_EFFECT_BASE + 1;
+/// 棋盘随从数的变化。
+pub const FEATURE_EFFECT_BOARD_COUNT: usize = FEATURE_EFFECT_BASE + 2;
+/// 手牌数的变化。
+pub const FEATURE_EFFECT_HAND: usize = FEATURE_EFFECT_BASE + 3;
+/// 商店在售槽位数的变化。
+pub const FEATURE_EFFECT_SHOP: usize = FEATURE_EFFECT_BASE + 4;
+/// 金币的变化。
+pub const FEATURE_EFFECT_GOLD: usize = FEATURE_EFFECT_BASE + 5;
+/// 冻结槽位数的变化。
+pub const FEATURE_EFFECT_FROZEN: usize = FEATURE_EFFECT_BASE + 6;
+/// 棋盘金色随从数的变化。
+pub const FEATURE_EFFECT_GOLDEN: usize = FEATURE_EFFECT_BASE + 7;
+/// 棋盘随从已获关键词层数的变化。
+pub const FEATURE_EFFECT_GRANTED: usize = FEATURE_EFFECT_BASE + 8;
+/// 棋盘族群种数的变化。
+pub const FEATURE_EFFECT_BREEDS: usize = FEATURE_EFFECT_BASE + 9;
+/// 英雄技能本回合已用次数的变化。
+pub const FEATURE_EFFECT_HERO_USES: usize = FEATURE_EFFECT_BASE + 10;
+/// 随从主动技能本回合已用次数的变化。
+pub const FEATURE_EFFECT_MINION_USES: usize = FEATURE_EFFECT_BASE + 11;
+/// 时代序号的变化。
+pub const FEATURE_EFFECT_ERA: usize = FEATURE_EFFECT_BASE + 12;
+/// 本座位待选数量的变化。
+pub const FEATURE_EFFECT_PENDING: usize = FEATURE_EFFECT_BASE + 13;
+/// 本回合是否已结束招募。
+pub const FEATURE_EFFECT_RECRUIT_DONE: usize = FEATURE_EFFECT_BASE + 14;
+/// 生命值的变化。
+pub const FEATURE_EFFECT_HP: usize = FEATURE_EFFECT_BASE + 15;
+
+/// 效果摘要各分量的归一化分母；差值除以分母后夹到 `[-1, 1]`。
+pub const BOARD_STAT_DIVISOR: f32 = 50.0;
+pub const BOARD_COUNT_DIVISOR: f32 = 7.0;
+pub const HAND_COUNT_DIVISOR: f32 = 10.0;
+pub const SHOP_COUNT_DIVISOR: f32 = 7.0;
+pub const GOLD_DIVISOR: f32 = 10.0;
+pub const FROZEN_COUNT_DIVISOR: f32 = 7.0;
+pub const GOLDEN_COUNT_DIVISOR: f32 = 7.0;
+pub const GRANTED_COUNT_DIVISOR: f32 = 10.0;
+pub const BREED_COUNT_DIVISOR: f32 = 5.0;
+pub const USES_DIVISOR: f32 = 15.0;
+pub const ERA_DIVISOR: f32 = 6.0;
+pub const PENDING_COUNT_DIVISOR: f32 = 8.0;
+pub const HP_DIVISOR: f32 = 100.0;
 
 /// 这批候选是否整批都是选英雄。
 ///
@@ -93,8 +149,17 @@ impl ActionFeatures {
         features
     }
 
-    /// 结合状态解析实体、目标与技能编号。
-    pub fn from_action(action: &Action, state: &GameState, seat: Seat, index: &CardIndex) -> Self {
+    /// 结合状态解析实体、目标与技能编号，并模拟应用后写出效果摘要。
+    ///
+    /// 效果摘要需要一份克隆的状态：每个候选多一次 `GameState` 克隆与一次结算。
+    /// 训练与评测里这是主要开销，只在候选特征上花，不进入引擎热路径。
+    pub fn from_action(
+        action: &Action,
+        state: &GameState,
+        seat: Seat,
+        index: &CardIndex,
+        engine: &Engine,
+    ) -> Self {
         let mut features = Self::of(action);
         match action {
             Action::Buy { slot } => {
@@ -167,7 +232,187 @@ impl ActionFeatures {
             Action::Freeze { slot: None } | Action::Unfreeze { slot: None } => {}
             Action::Reroll | Action::Upgrade | Action::End | Action::AbandonTarget => {}
         }
+        fill_effects(&mut features, action, state, seat, engine);
         features
+    }
+}
+
+/// 本座位在某状态下的效果摘要原始值；差值才是特征。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct EffectStats {
+    board_attack: i32,
+    board_health: i32,
+    board: i32,
+    hand: i32,
+    shop: i32,
+    gold: i32,
+    frozen: i32,
+    golden: i32,
+    granted: i32,
+    breeds: i32,
+    hero_uses: i32,
+    minion_uses: i32,
+    era: i32,
+    pending: i32,
+    recruit_done: i32,
+    hp: i32,
+}
+
+/// 模拟应用一条动作，把本座位的状态差值写进效果摘要。
+///
+/// 结束回合与选英雄不产生摘要：前者没有可比较的后状态，后者发生在招募之外。
+fn fill_effects(
+    features: &mut ActionFeatures,
+    action: &Action,
+    state: &GameState,
+    seat: Seat,
+    engine: &Engine,
+) {
+    if matches!(
+        action,
+        Action::End | Action::PickHero { .. } | Action::AbandonTarget
+    ) {
+        return;
+    }
+    let Some(intent) = action.to_intent() else {
+        return;
+    };
+    let Some(before) = effect_stats(state, seat) else {
+        return;
+    };
+    let mut next = state.clone();
+    if engine.apply(&mut next, seat, intent).is_err() {
+        return;
+    }
+    let Some(after) = effect_stats(&next, seat) else {
+        return;
+    };
+    write_effects(features, &before, &after);
+}
+
+fn effect_stats(state: &GameState, seat: Seat) -> Option<EffectStats> {
+    let player = state.players.get(usize::from(seat))?;
+    let mut stats = EffectStats {
+        board: player.board.len() as i32,
+        hand: player.hand.len() as i32,
+        shop: player.shop.iter().filter(|slot| slot.is_some()).count() as i32,
+        gold: i32::from(player.gold),
+        frozen: player
+            .shop
+            .iter()
+            .filter(|slot| slot.as_ref().is_some_and(|slot| slot.frozen))
+            .count() as i32,
+        hero_uses: player.hero_uses.values().map(|uses| i32::from(*uses)).sum(),
+        minion_uses: player
+            .minion_uses
+            .values()
+            .map(|uses| i32::from(*uses))
+            .sum(),
+        era: player.era as i32,
+        recruit_done: i32::from(player.recruit_done),
+        hp: player.hp,
+        ..EffectStats::default()
+    };
+    let mut breeds = BTreeSet::new();
+    for minion in &player.board {
+        stats.board_attack += minion.attack();
+        stats.board_health += minion.health();
+        if minion.golden {
+            stats.golden += 1;
+        }
+        stats.granted += minion.granted.len() as i32;
+        if minion.breed >= 0 {
+            breeds.insert(minion.breed);
+        }
+    }
+    stats.breeds = breeds.len() as i32;
+    stats.pending = state
+        .pending
+        .iter()
+        .filter(|pending| pending_seat(pending) == Some(seat))
+        .count() as i32;
+    Some(stats)
+}
+
+fn write_effects(features: &mut ActionFeatures, before: &EffectStats, after: &EffectStats) {
+    let mut put = |slot: usize, delta: i32, divisor: f32| {
+        features.values[slot] = (delta as f32 / divisor).clamp(-1.0, 1.0);
+    };
+    put(
+        FEATURE_EFFECT_BOARD_ATTACK,
+        after.board_attack - before.board_attack,
+        BOARD_STAT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_BOARD_HEALTH,
+        after.board_health - before.board_health,
+        BOARD_STAT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_BOARD_COUNT,
+        after.board - before.board,
+        BOARD_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_HAND,
+        after.hand - before.hand,
+        HAND_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_SHOP,
+        after.shop - before.shop,
+        SHOP_COUNT_DIVISOR,
+    );
+    put(FEATURE_EFFECT_GOLD, after.gold - before.gold, GOLD_DIVISOR);
+    put(
+        FEATURE_EFFECT_FROZEN,
+        after.frozen - before.frozen,
+        FROZEN_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_GOLDEN,
+        after.golden - before.golden,
+        GOLDEN_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_GRANTED,
+        after.granted - before.granted,
+        GRANTED_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_BREEDS,
+        after.breeds - before.breeds,
+        BREED_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_HERO_USES,
+        after.hero_uses - before.hero_uses,
+        USES_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_MINION_USES,
+        after.minion_uses - before.minion_uses,
+        USES_DIVISOR,
+    );
+    put(FEATURE_EFFECT_ERA, after.era - before.era, ERA_DIVISOR);
+    put(
+        FEATURE_EFFECT_PENDING,
+        after.pending - before.pending,
+        PENDING_COUNT_DIVISOR,
+    );
+    put(
+        FEATURE_EFFECT_RECRUIT_DONE,
+        after.recruit_done - before.recruit_done,
+        1.0,
+    );
+    put(FEATURE_EFFECT_HP, after.hp - before.hp, HP_DIVISOR);
+}
+
+fn pending_seat(pending: &PendingChoice) -> Option<Seat> {
+    match pending {
+        PendingChoice::Discover { seat, .. }
+        | PendingChoice::Evolve { seat, .. }
+        | PendingChoice::Target { seat, .. } => Some(*seat),
     }
 }
 

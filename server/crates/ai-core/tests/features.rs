@@ -100,7 +100,8 @@ fn state_aware_features_resolve_entities() {
     let (attack, health) = (minion.attack(), minion.health());
     state.players[0].board.push(minion);
 
-    let sell = ActionFeatures::from_action(&Action::Sell { minion: 4242 }, &state, 0, &index);
+    let sell =
+        ActionFeatures::from_action(&Action::Sell { minion: 4242 }, &state, 0, &index, &engine);
     assert_eq!(sell.card, index.card(&card_id));
     assert_eq!(sell.values[FEATURE_ENTITY_ATTACK], attack as f32 / 50.0);
     assert_eq!(sell.values[FEATURE_ENTITY_HEALTH], health as f32 / 50.0);
@@ -109,7 +110,8 @@ fn state_aware_features_resolve_entities() {
         zone: rule_engine::effects::Zone::Board,
         id: 4242,
     };
-    let choose = ActionFeatures::from_action(&Action::ChooseTarget { target }, &state, 0, &index);
+    let choose =
+        ActionFeatures::from_action(&Action::ChooseTarget { target }, &state, 0, &index, &engine);
     assert_eq!(choose.target_card, index.card(&card_id));
     assert_eq!(choose.values[FEATURE_HAS_TARGET], 1.0);
 }
@@ -147,6 +149,7 @@ fn discover_candidates_carry_their_card_index() {
             &state,
             0,
             &index,
+            &engine,
         );
         assert_eq!(
             features.card,
@@ -202,11 +205,72 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
             &state,
             0,
             &index,
+            &engine,
         );
         assert_eq!(
             last.values[FEATURE_CHOICE], 1.0,
             "候选数 {count} 时最后一个选项应为 1.0"
         );
+    }
+}
+
+/// 效果摘要必须来自「应用这条动作之后」的真实结算：买随从要扣金币、加手牌，
+/// 摘要里的变化量与直接应用后的差值逐位一致。
+#[test]
+fn effect_features_capture_buy_delta() {
+    use ai_core::features::{
+        FEATURE_EFFECT_GOLD, FEATURE_EFFECT_HAND, GOLD_DIVISOR, HAND_COUNT_DIVISOR,
+    };
+    use rule_engine::intent::Intent;
+
+    let catalog = catalog();
+    let engine = Engine::from_catalog(catalog.clone());
+    let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+    engine
+        .start_game(&mut state, &heroes(&catalog))
+        .expect("开局");
+    let index = CardIndex::build(&catalog);
+    let before = state.players[0].clone();
+
+    let action = Action::Buy { slot: 0 };
+    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine);
+
+    let mut after = state.clone();
+    engine
+        .apply(&mut after, 0, Intent::BuyMinion { slot: 0 })
+        .expect("引擎接受");
+    let gold_delta = i32::from(after.players[0].gold) - i32::from(before.gold);
+    let hand_delta = after.players[0].hand.len() as i32 - before.hand.len() as i32;
+    assert!(gold_delta < 0, "买随从应扣金币");
+    assert_eq!(hand_delta, 1, "买随从应增加一张手牌");
+    assert_eq!(
+        features.values[FEATURE_EFFECT_GOLD],
+        gold_delta as f32 / GOLD_DIVISOR,
+        "金币变化要与真实结算一致"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_HAND],
+        hand_delta as f32 / HAND_COUNT_DIVISOR,
+        "手牌变化要与真实结算一致"
+    );
+}
+
+/// 结束回合不产生效果摘要：没有后状态可模拟。
+#[test]
+fn end_action_has_zero_effect_features() {
+    use ai_core::features::{ACTION_FEATURE_DIM, FEATURE_EFFECT_BASE};
+
+    let catalog = catalog();
+    let engine = Engine::from_catalog(catalog.clone());
+    let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+    engine
+        .start_game(&mut state, &heroes(&catalog))
+        .expect("开局");
+    let index = CardIndex::build(&catalog);
+
+    let features = ActionFeatures::from_action(&Action::End, &state, 0, &index, &engine);
+    for slot in FEATURE_EFFECT_BASE..ACTION_FEATURE_DIM {
+        assert_eq!(features.values[slot], 0.0, "结束回合第 {slot} 位应为 0");
     }
 }
 
