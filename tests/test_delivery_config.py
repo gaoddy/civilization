@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".yongchun" / "worktree-merge-queue.toml"
 MAKEFILES = [ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk"))]
 
-MAKE_TARGET_RE = re.compile(r"\bmake\s+([A-Za-z0-9_.-]+)")
+MAKE_TARGET_RE = re.compile(r"\bmake\s+(?:-[A-Za-z]+\s+\S+\s+)*([A-Za-z0-9][A-Za-z0-9_.-]*)")
 TARGET_DEFINITION_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*):", re.MULTILINE)
 
 
@@ -63,18 +63,28 @@ class DeliveryConfigTests(unittest.TestCase):
 
     def test_repos_cover_module_paths_and_have_single_root(self):
         names = [repo["name"] for repo in self.config["repos"]]
-        self.assertEqual(["root"], names)
+        self.assertEqual(["protocol", "server", "client", "content", "docs", "root"], names)
         roots = [repo for repo in self.config["repos"] if repo["role"] == "root"]
         self.assertEqual(1, len(roots))
         self.assertEqual(".", roots[0]["path"])
         self.assertTrue(roots[0]["merge_base"])
         self.assertFalse(roots[0]["push_base"])
-        self.assertTrue((ROOT / roots[0]["path"]).is_dir())
+        for repo in self.config["repos"]:
+            with self.subTest(repo=repo["name"]):
+                self.assertTrue((ROOT / repo["path"]).is_dir())
+                self.assertFalse(repo.get("merge_base", False) and repo["role"] != "root")
 
-    def test_root_verification_uses_deliver_verify(self):
+    def test_root_verification_runs_deliver_test(self):
         root = next(repo for repo in self.config["repos"] if repo["role"] == "root")
-        self.assertEqual(["make deliver-verify"], root["verify"])
-        self.assertIn("deliver-verify", self.targets)
+        self.assertEqual(["make deliver-test"], root["verify"])
+        self.assertIn("deliver-test", self.targets)
+
+    def test_client_verification_generates_all_wireframes(self):
+        client = next(repo for repo in self.config["repos"] if repo["name"] == "client")
+        self.assertIn("make -C .. ui-wireframe-all", client["verify"])
+        self.assertIn("make -C .. deliver-wireframes", client["verify"])
+        self.assertIn("ui-wireframe-all", self.targets)
+        self.assertIn("deliver-wireframes", self.targets)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ MERGE_QUEUE_ARGS := --stages $(MERGE_QUEUE_STAGES) $(if $(MERGE_QUEUE_STATE_FILE
 .PHONY: merge-queue-status merge-queue-enqueue merge-queue-claim merge-queue-require-active
 .PHONY: merge-queue-require-stage merge-queue-advance merge-queue-mark-root-merged
 .PHONY: merge-queue-root-merged-checklist merge-queue-finish merge-queue-drop merge-queue-release-after-merge
-.PHONY: deliver-verify
+.PHONY: deliver-verify deliver-test deliver-wireframes
 
 worktree-create:
 	@branch="$(BRANCH)"; \
@@ -207,15 +207,23 @@ merge-queue-release-after-merge:
 	@$(MERGE_QUEUE_SCRIPT) $(MERGE_QUEUE_ARGS) release-after-merge \
 		--branch "$(BRANCH)" --commit "$(COMMIT)" --manifest "$(MANIFEST)" --base-branch "$(BASE)"
 
-# 合并门禁：全量检查 + 客户端检查 + 三档线框图，产物复制到主检出后再合并。
+# 合并门禁（手动全量）：全量检查 + 客户端检查 + 三档线框图，并把产物复制到主检出。
 deliver-verify:
 	$(MAKE) --no-print-directory check
 	$(MAKE) --no-print-directory client-check
 	$(MAKE) --no-print-directory ui-wireframe-all
+	$(MAKE) --no-print-directory deliver-wireframes
+
+# 交付自检：Python 侧配置、队列、脚本与文档测试；Rust 由 server 模块覆盖。
+deliver-test:
+	$(PYTHON) -m unittest discover -s tests
+
+# 把当前任务 worktree 的线框图复制到主检出，worktree 清理后仍可查看。
+deliver-wireframes:
 	@branch="$$(git symbolic-ref --short HEAD)"; \
 	main="$$(cd "$$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"; \
 	dst="$$main/output/wireframes-$$(printf '%s' "$$branch" | tr / -)"; \
 	rm -rf "$$dst"; \
 	mkdir -p "$$dst"; \
-	cp -R output/wireframes/. "$$dst"/; \
+	cp -R "$(CURDIR)/output/wireframes/." "$$dst"/; \
 	echo "wireframes -> $$dst"

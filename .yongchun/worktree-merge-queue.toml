@@ -29,9 +29,39 @@ push_base = "git push origin {base_branch}"
 push_commit = "git push origin {commit}:refs/heads/{base_branch}"
 
 [[repos]]
+name = "protocol"
+path = "protocol"
+role = "protocol"
+verify = ["make -C .. protocol-rs-check", "make -C .. protocol-check"]
+
+[[repos]]
+name = "server"
+path = "server"
+role = "server"
+verify = ["make -C .. test", "make -C .. lint", "make -C .. sim-determinism"]
+
+[[repos]]
+name = "client"
+path = "client"
+role = "client"
+verify = ["make -C .. client-check", "make -C .. ui-wireframe-all", "make -C .. deliver-wireframes"]
+
+[[repos]]
+name = "content"
+path = "docs/current/product/content"
+role = "content"
+verify = ["make -C .. data-check"]
+
+[[repos]]
+name = "docs"
+path = "docs"
+role = "docs"
+verify = ["make -C .. data-check"]
+
+[[repos]]
 name = "root"
 path = "."
 role = "root"
-verify = ["make deliver-verify"]
+verify = ["make deliver-test"]
 merge_base = true
 push_base = false
