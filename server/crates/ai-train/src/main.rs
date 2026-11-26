@@ -654,7 +654,7 @@ fn eval(args: &[String]) -> Result<(), String> {
         Some(path) => {
             let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
             league.set_anchor(weights);
-            vec![Anchor::Weights(PolicyId::Anchor)]
+            vec![Anchor::Weights(PolicyId::Anchor(0))]
         }
         None => vec![Anchor::Heuristic],
     };

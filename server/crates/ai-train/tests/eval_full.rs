@@ -57,7 +57,7 @@ fn eval_is_deterministic_and_reports_confidence_interval() {
     let cfg = EvalConfig {
         seeds: (0..8).collect(),
         learner_seats: 4,
-        anchors: vec![Anchor::Weights(PolicyId::Anchor)],
+        anchors: vec![Anchor::Weights(PolicyId::Anchor(0))],
         max_decisions_per_turn: 16,
         max_steps_per_game: 200_000,
         ..EvalConfig::default()

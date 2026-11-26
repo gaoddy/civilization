@@ -138,7 +138,7 @@ fn resolve_opponent(league: &League, anchor: Anchor) -> Result<Opponent, EvalErr
     Ok(match policy {
         // 当前策略的权重不在联盟里，评测侧没有训练模型，只能落到随机兜底。
         PolicyId::Current | PolicyId::Random => Opponent::Random,
-        PolicyId::Snapshot(_) | PolicyId::Anchor => Opponent::weights(
+        PolicyId::Snapshot(_) | PolicyId::Anchor(_) => Opponent::weights(
             league
                 .weights(policy)
                 .ok_or_else(|| EvalError::NoData(format!("联盟缺少对手 {policy:?} 的权重")))?,

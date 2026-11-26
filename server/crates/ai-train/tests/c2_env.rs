@@ -105,7 +105,7 @@ fn league_sample_covers_anchor_and_snapshots() {
     for index in 0..10 {
         league.add_snapshot(weights(index));
     }
-    assert_eq!(league.snapshots().len(), 8);
+    assert_eq!(league.snapshot_count(), 8);
     league.set_anchor(weights(99));
 
     let mut seen_snapshots = BTreeSet::new();
@@ -118,7 +118,10 @@ fn league_sample_covers_anchor_and_snapshots() {
                 assert!(index < 8, "快照下标在容量内");
                 seen_snapshots.insert(index);
             }
-            PolicyId::Anchor => seen_anchor += 1,
+            PolicyId::Anchor(index) => {
+                assert_eq!(index, 0, "只有一个锚点");
+                seen_anchor += 1;
+            }
             PolicyId::Random => panic!("已有锚点与快照时不该落到随机兜底"),
         }
     }

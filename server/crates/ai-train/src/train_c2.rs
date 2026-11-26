@@ -121,7 +121,7 @@ impl Default for C2Config {
     fn default() -> Self {
         Self {
             c1_mix: 0.3,
-            league_size: 8,
+            league_size: 32,
             snapshot_every: 20,
             checkpoint_dir: None,
             checkpoint_every: 0,
@@ -263,7 +263,7 @@ fn resolve_opponent(env: &FullEnv, policy: PolicyId) -> Result<Opponent, C2Error
     Ok(match policy {
         PolicyId::Current => Opponent::Current,
         PolicyId::Random => Opponent::Random,
-        PolicyId::Snapshot(_) | PolicyId::Anchor => {
+        PolicyId::Snapshot(_) | PolicyId::Anchor(_) => {
             let weights = env
                 .league()
                 .weights(policy)
@@ -496,11 +496,13 @@ fn run_c2_episode(
     let mut controlled = [false; PLAYER_COUNT];
     controlled[usize::from(learner)] = true;
     let mut opponents: Vec<Option<Opponent>> = (0..PLAYER_COUNT).map(|_| None).collect();
+    let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
     for seat in 0..PLAYER_COUNT as Seat {
         if seat == learner {
             continue;
         }
         let policy = env.sample_policy(seat);
+        seat_policies[usize::from(seat)] = policy;
         if policy == PolicyId::Current {
             controlled[usize::from(seat)] = true;
         } else {
@@ -643,6 +645,19 @@ fn run_c2_episode(
                 true,
                 features,
             );
+        }
+    }
+    // PFSP 记账：学习座位名次优于某个对手座位就算「我们赢了它」。
+    if let Some(learner_place) = env.placement(learner) {
+        for seat in 0..PLAYER_COUNT as Seat {
+            let policy = seat_policies[usize::from(seat)];
+            if !matches!(policy, PolicyId::Snapshot(_) | PolicyId::Anchor(_)) {
+                continue;
+            }
+            if let Some(place) = env.placement(seat) {
+                env.league_mut()
+                    .record_outcome(policy, learner_place < place);
+            }
         }
     }
     Ok((
@@ -869,7 +884,7 @@ pub fn train_c2(
         episodes,
         mean_placement: mean(&placements),
         mean_return: mean(&returns),
-        snapshots: env.league().snapshots().len(),
+        snapshots: env.league().snapshot_count(),
         truncated_episodes,
         last_metrics,
     })
