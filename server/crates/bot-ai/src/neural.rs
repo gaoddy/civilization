@@ -16,6 +16,7 @@ use rule_engine::legal::legal_actions;
 use rule_engine::state::{GameState, PendingChoice, Phase, Seat};
 use rule_engine::view::view;
 
+use crate::search::{SearchConfig, SearchContext, SearchMode, choose as search_choose};
 use crate::{DecisionContext, Policy};
 
 /// 神经策略的加载与结构错误。
@@ -54,6 +55,8 @@ pub struct NeuralPolicy {
     weights: Weights,
     model: ModelConfig,
     encoder: Encoder,
+    /// 解码配置；默认 `Off`，与未接入搜索时的贪心路径一致。
+    search: SearchConfig,
 }
 
 impl NeuralPolicy {
@@ -79,6 +82,10 @@ impl NeuralPolicy {
             weights,
             model,
             encoder: Encoder::new(index),
+            search: SearchConfig {
+                mode: SearchMode::Off,
+                end_turn_penalty: 0.0,
+            },
         })
     }
 
@@ -135,6 +142,17 @@ impl Policy for Arc<NeuralPolicy> {
 }
 
 impl NeuralPolicy {
+    /// 换一套解码配置；`Off` 保持贪心，其余走 [`crate::search`]。
+    pub fn with_search(mut self, search: SearchConfig) -> Self {
+        self.search = search;
+        self
+    }
+
+    /// 当前解码配置。
+    pub fn search(&self) -> SearchConfig {
+        self.search
+    }
+
     /// 用给定的单局上下文推理；`plan` 用空历史调用它。
     fn plan_inner(
         &self,
@@ -146,6 +164,16 @@ impl NeuralPolicy {
     ) -> Option<Intent> {
         if state.phase != Phase::Recruit {
             return None;
+        }
+        if self.search.mode != SearchMode::Off {
+            let context = SearchContext {
+                weights: &self.weights,
+                model: &self.model,
+                encoder: &self.encoder,
+                engine,
+                history,
+            };
+            return search_choose(&context, state, seat, blocked, &self.search);
         }
         let seat_view = view(engine, state, seat)?;
         let obs = self.encoder.encode(&seat_view, history);

@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use ai_core::{CardIndex, Encoder, History, OBS_DIM};
 use ai_model::{ModelConfig, Weights};
+use bot_ai::Policy;
+use bot_ai::neural::NeuralPolicy;
 use bot_ai::search::{SearchConfig, SearchContext, SearchMode, choose};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
@@ -323,4 +325,40 @@ fn puct_covering_all_candidates_matches_full_rerank() {
     )
     .expect("Puct 应有动作");
     assert_eq!(full, puct, "全量展开时两种模式必须一致");
+}
+
+/// 搜索模式必须仍给出引擎可接受的意图。
+#[test]
+fn neural_policy_with_search_returns_legal_intent() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let policy = NeuralPolicy::from_weights(pseudo_weights(&catalog), &catalog)
+        .expect("策略")
+        .with_search(SearchConfig {
+            mode: SearchMode::Rerank { top_k: 8 },
+            end_turn_penalty: 0.0,
+        });
+    let intent = policy.plan(&state, 0, &engine, &[]).expect("应有动作");
+    let mut next = state.clone();
+    engine.apply(&mut next, 0, intent).expect("引擎接受");
+}
+
+/// `Off` 与未配置搜索的策略逐位一致。
+#[test]
+fn neural_policy_off_mode_matches_baseline() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let baseline = NeuralPolicy::from_weights(weights.clone(), &catalog).expect("策略");
+    let off = NeuralPolicy::from_weights(weights, &catalog)
+        .expect("策略")
+        .with_search(SearchConfig {
+            mode: SearchMode::Off,
+            end_turn_penalty: 0.0,
+        });
+    assert_eq!(
+        baseline.plan(&state, 0, &engine, &[]),
+        off.plan(&state, 0, &engine, &[]),
+        "Off 必须与旧贪心一致"
+    );
 }
