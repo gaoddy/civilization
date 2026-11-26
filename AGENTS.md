@@ -48,9 +48,12 @@
 
 ### 命令与验证
 
-- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）。
+- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`deliver.mk`（任务 worktree 与合并队列）。
 - 全量检查：`make check`（协议生成物、文档数据、测试、静态检查、确定性）；基础检查 `make check-core`（不含协议生成物）；客户端另有 `make client-check`、`make client-smoke`（`TESTS=<模块>`、`SMOKE=<场景>` 只跑单项，逗号分隔可多选）。
-- 页面线框图：`make ui-wireframe PAGE=gallery`（`ALL=1` 出全部页面，`DEVICE=phone` 出手机档位），无头解算真实布局后写到 `output/wireframes/`（忽略目录）。
+- 页面线框图：`make ui-wireframe PAGE=gallery`（`ALL=1` 出全部页面，`DEVICE=phone` 出手机档位），无头解算真实布局后写到 `output/wireframes/`（忽略目录）；`make ui-wireframe-all` 依次出 `desktop`/`tablet`/`phone` 三档全页面。日常改动不逐次重生成，只在合并到 `develop` 时由合并队列触发。
+- 任务 worktree：`make worktree-create BRANCH=<完整分支名> [BASE=develop]`（前缀限 `feature/`、`fix/`，路径 `.worktrees/<分支名 / 换成 ->`）、`make worktree-clean BRANCH=<完整分支名>`（仅分支已并入基线时清理）、`make worktree-list`。
+- 合并队列：配置在 `.yongchun/worktree-merge-queue.toml`，日常查看用 `make merge-queue-status`，正式合并走 `python3 <插件根>/skills/delivery/delivery-merge-queue/scripts/delivery_helper.py plan|run --config .yongchun/worktree-merge-queue.toml --branch <分支> --root <worktree 绝对路径>`。队列按改动路径选择模块验证：`protocol`、`server`、`client`、`content`、`docs`、`root`。
+- 合并门禁：`client` 模块验证跑 `make -C .. client-check`、`make -C .. ui-wireframe-all`、`make -C .. deliver-wireframes`，三档线框复制到 `output/wireframes-<分支名>/`；`root` 模块跑轻量 `make deliver-test`；手动全量门禁用 `make deliver-verify`。
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
 - 服务端测试：`make test`（Python unittest + `cargo test --workspace`）；静态检查：`make lint`。
@@ -69,7 +72,7 @@
 ### 本地产物目录 output/
 
 - `output/` 是纯缓存目录：任何内容都可随时整体删除，不保证下次还在。真源（素材源、发布记录、实验结论）一律不放这里。
-- 固定路径只由 `make` 目标写入，不手改：`client/`（直接产物 `Civilization-<平台>-<构建号>.{app,zip,ipa,apk,aab}`、中间产物 `build/<平台>/<构建号>/`、戳记 `stamps/`）、`wireframes/`、`logs/<分支>/`、`loadtest-*.json`、`sim-batch.json`。
+- 固定路径只由 `make` 目标写入，不手改：`client/`（直接产物 `Civilization-<平台>-<构建号>.{app,zip,ipa,apk,aab}`、中间产物 `build/<平台>/<构建号>/`、戳记 `stamps/`）、`wireframes/`、`wireframes-<分支名>/`、`logs/<分支>/`、`loadtest-*.json`、`sim-batch.json`、`merge-queue/state.json`。
 - 客户端构建号 = `<git 短号>[-dirty]-<环境>`；`make export-*` / `run-ios-*` 比对产物戳记，源码与配置未变时直接复用，不重复导出；`run-ios-*` 命中时连导入一并跳过，直接安装已有产物。
 - 日志统一写 `output/logs/<当前分支>/`（分支名中的 `/` 换成 `-`；detached HEAD 用短提交号，取不到时回落 `local`）：`ui_smoke_<场景>.log`、`ui_preview.log`、`sim-report.log`、`loadtest-server.log`，以及 `client-e2e/`、`dev-bots/` 子目录；切分支后日志互不覆盖。
 - 一次性探针、截图与临时数据统一放 `output/scratch/<日期>-<主题>/`；任务结束前要么迁到真源位置，要么删除。
