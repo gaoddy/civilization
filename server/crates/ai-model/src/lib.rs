@@ -9,7 +9,7 @@ pub mod weights;
 use std::fmt;
 
 pub use config::ModelConfig;
-pub use forward::{board_value, forward, forward_hero};
+pub use forward::{ATTN_HEADS, Scores, board_value, forward, forward_hero, forward_scored};
 pub use weights::{WEIGHTS_VERSION, Weights};
 
 /// 加载或前向过程中的错误。
@@ -62,6 +62,6 @@ mod tests {
     /// 版本必须递增，否则加载端会按错位维度静默读错权重。
     #[test]
     fn weights_version_tracks_observation_layout() {
-        assert_eq!(super::WEIGHTS_VERSION, 2);
+        assert_eq!(super::WEIGHTS_VERSION, 3);
     }
 }

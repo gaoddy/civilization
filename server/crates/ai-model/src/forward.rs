@@ -1,11 +1,41 @@
-//! 纯 Rust 前向：主干 + per-candidate 头 + 价值头。
+//! 纯 Rust 前向：主干 + 候选自注意力 + 两层动作头 + 价值头。
 //!
 //! 与训练侧（candle）保持同一套张量命名与计算顺序，推理不依赖任何 ML 运行时。
+//!
+//! v3 结构（权重版本 3）：
+//! 1. 主干把观测压成 `hidden` 维；
+//! 2. 每个候选由「实体/目标/技能/英雄嵌入 + 数值特征 + 主干」构成 token；
+//! 3. 一层多头自注意力让候选互相看见（1 层 `ATTN_HEADS` 头，残差连接）；
+//! 4. 动作头分两层：类别头（主干 → 16 个类别 logit）与组内头（attended token → 标量）；
+//!    候选 logit = `log softmax(类别) + log softmax(组内 over k)`，两个 softmax 都只在
+//!    本批出现的候选上归一，因此 `softmax(logits)` 就是「先选类别、再选组内候选」的联合分布。
+//!
+//! 训练侧用同一表达式算 `log p` 与策略损失，两层头与平坦 softmax 不会漂移。
 
 use crate::ModelError;
 use crate::config::ModelConfig;
 use crate::weights::Weights;
 use ai_core::{ActionFeatures, Observation};
+
+/// 候选自注意力的头数；`hidden` 必须能被它整除。
+pub const ATTN_HEADS: usize = 4;
+/// 层归一化的稳定项，与 candle `LayerNorm` 的默认值一致。
+pub const LAYER_NORM_EPS: f32 = 1e-5;
+
+/// 一次前向的完整读数。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scores {
+    /// 每个候选的层级 log 概率；`softmax(logits)` 即候选的联合概率。
+    pub logits: Vec<f32>,
+    /// 16 个动作类别的 logit（由主干决定，与候选无关）。
+    pub kind_logits: Vec<f32>,
+    /// 每个候选所属类别下标；选英雄整批时为空。
+    pub groups: Vec<u8>,
+    /// 每个候选的组内 logit；选英雄整批时为空。
+    pub group_logits: Vec<f32>,
+    /// 状态价值。
+    pub value: f32,
+}
 
 /// 前向一次：返回每个候选动作的 logit 与状态价值。
 ///
@@ -16,6 +46,17 @@ pub fn forward(
     obs: &Observation,
     features: &[ActionFeatures],
 ) -> Result<(Vec<f32>, f32), ModelError> {
+    let scores = forward_scored(weights, cfg, obs, features)?;
+    Ok((scores.logits, scores.value))
+}
+
+/// 前向一次并返回两层动作头的分解读数，供训练损失使用。
+pub fn forward_scored(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    obs: &Observation,
+    features: &[ActionFeatures],
+) -> Result<Scores, ModelError> {
     let obs_vec = obs.to_vec();
     if obs_vec.len() != cfg.obs_dim {
         return Err(ModelError::Shape(format!(
@@ -33,45 +74,38 @@ pub fn forward(
             .iter()
             .map(|feature| hero_index(obs, feature))
             .collect();
-        return Ok((hero_head_scores(weights, cfg, &trunk, &heroes)?, value));
+        return Ok(Scores {
+            logits: hero_head_scores(weights, cfg, &trunk, &heroes)?,
+            kind_logits: Vec::new(),
+            groups: Vec::new(),
+            group_logits: Vec::new(),
+            value,
+        });
     }
 
-    let card_table = tensor(weights, "card.emb")?;
-    let hero_table = tensor(weights, "hero.emb")?;
-    let skill_table = tensor(weights, "skill.emb")?;
-    let emb = cfg.card_emb;
-    let candidate_weight = tensor(weights, "cand.0.weight")?;
-    let candidate_bias = tensor(weights, "cand.0.bias")?;
-    let output_weight = tensor(weights, "cand.1.weight")?;
-    let output_bias = tensor(weights, "cand.1.bias")?;
-    let inner = cfg.candidate_input();
-    expect_len(candidate_weight, cfg.hidden * inner, "cand.0.weight")?;
-    expect_len(candidate_bias, cfg.hidden, "cand.0.bias")?;
-    expect_len(output_weight, cfg.hidden, "cand.1.weight")?;
-    expect_len(output_bias, 1, "cand.1.bias")?;
-
-    let mut input = Vec::with_capacity(inner);
-    let mut logits = Vec::with_capacity(features.len());
-    for feature in features {
-        input.clear();
-        input.extend(embedding(card_table, emb, feature.card, "card.emb")?);
-        input.extend(embedding(
-            hero_table,
-            emb,
-            hero_index(obs, feature),
-            "hero.emb",
-        )?);
-        input.extend(embedding(skill_table, emb, feature.skill, "skill.emb")?);
-        input.extend(embedding(card_table, emb, feature.target_card, "card.emb")?);
-        input.extend_from_slice(&feature.values);
-        input.extend_from_slice(&trunk);
-        debug_assert_eq!(input.len(), inner);
-
-        let hidden = relu_layer(candidate_weight, candidate_bias, &input, cfg.hidden, inner);
-        let logit = dot(&hidden, output_weight) + output_bias[0];
-        logits.push(logit);
+    let kind_logits = kind_head(weights, cfg, &trunk)?;
+    if features.is_empty() {
+        return Ok(Scores {
+            logits: Vec::new(),
+            kind_logits,
+            groups: Vec::new(),
+            group_logits: Vec::new(),
+            value,
+        });
     }
-    Ok((logits, value))
+
+    let tokens = candidate_tokens(weights, cfg, obs, &trunk, features)?;
+    let attended = candidate_attention(weights, cfg, &tokens)?;
+    let group_logits = group_head(weights, cfg, &attended)?;
+    let groups: Vec<u8> = features.iter().map(|feature| feature.kind).collect();
+    let logits = hierarchical_logits(&kind_logits, &group_logits, &groups);
+    Ok(Scores {
+        logits,
+        kind_logits,
+        groups,
+        group_logits,
+        value,
+    })
 }
 
 /// 只要状态价值：C0 的单棋盘强度 `s(board, hero)` 与 critic 初始化都走这里。
@@ -107,6 +141,211 @@ pub fn forward_hero(
     hero_head_scores(weights, cfg, &trunk, heroes)
 }
 
+/// 每个候选的 token：四路嵌入 + 数值特征 + 主干。
+fn candidate_tokens(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    obs: &Observation,
+    trunk: &[f32],
+    features: &[ActionFeatures],
+) -> Result<Vec<Vec<f32>>, ModelError> {
+    let card_table = tensor(weights, "card.emb")?;
+    let hero_table = tensor(weights, "hero.emb")?;
+    let skill_table = tensor(weights, "skill.emb")?;
+    let emb = cfg.card_emb;
+    let weight = tensor(weights, "cand.0.weight")?;
+    let bias = tensor(weights, "cand.0.bias")?;
+    let inner = cfg.candidate_token();
+    expect_len(weight, cfg.hidden * inner, "cand.0.weight")?;
+    expect_len(bias, cfg.hidden, "cand.0.bias")?;
+
+    let mut input = Vec::with_capacity(inner);
+    let mut tokens = Vec::with_capacity(features.len());
+    for feature in features {
+        input.clear();
+        input.extend(embedding(card_table, emb, feature.card, "card.emb")?);
+        input.extend(embedding(
+            hero_table,
+            emb,
+            hero_index(obs, feature),
+            "hero.emb",
+        )?);
+        input.extend(embedding(skill_table, emb, feature.skill, "skill.emb")?);
+        input.extend(embedding(card_table, emb, feature.target_card, "card.emb")?);
+        input.extend_from_slice(&feature.values);
+        input.extend_from_slice(trunk);
+        debug_assert_eq!(input.len(), inner);
+        tokens.push(relu_layer(weight, bias, &input, cfg.hidden, inner));
+    }
+    Ok(tokens)
+}
+
+/// 一层多头自注意力：残差连接，预归一化。
+///
+/// 所有候选互相关注（候选本来就是同一状态下的合法动作，不需要掩码）。
+fn candidate_attention(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    tokens: &[Vec<f32>],
+) -> Result<Vec<Vec<f32>>, ModelError> {
+    let hidden = cfg.hidden;
+    if !hidden.is_multiple_of(ATTN_HEADS) {
+        return Err(ModelError::Shape(format!(
+            "隐藏宽度 {hidden} 不能被注意力头数 {ATTN_HEADS} 整除"
+        )));
+    }
+    let head_dim = hidden / ATTN_HEADS;
+    let scale = 1.0 / (head_dim as f32).sqrt();
+    let query_weight = tensor(weights, "attn.q.weight")?;
+    let query_bias = tensor(weights, "attn.q.bias")?;
+    let key_weight = tensor(weights, "attn.k.weight")?;
+    let key_bias = tensor(weights, "attn.k.bias")?;
+    let value_weight = tensor(weights, "attn.v.weight")?;
+    let value_bias = tensor(weights, "attn.v.bias")?;
+    let out_weight = tensor(weights, "attn.o.weight")?;
+    let out_bias = tensor(weights, "attn.o.bias")?;
+    let norm_weight = tensor(weights, "attn.ln.weight")?;
+    let norm_bias = tensor(weights, "attn.ln.bias")?;
+    for (data, name) in [
+        (query_weight, "attn.q.weight"),
+        (key_weight, "attn.k.weight"),
+        (value_weight, "attn.v.weight"),
+        (out_weight, "attn.o.weight"),
+    ] {
+        expect_len(data, hidden * hidden, name)?;
+    }
+    for (data, name) in [
+        (query_bias, "attn.q.bias"),
+        (key_bias, "attn.k.bias"),
+        (value_bias, "attn.v.bias"),
+        (out_bias, "attn.o.bias"),
+        (norm_weight, "attn.ln.weight"),
+        (norm_bias, "attn.ln.bias"),
+    ] {
+        expect_len(data, hidden, name)?;
+    }
+
+    let normed: Vec<Vec<f32>> = tokens
+        .iter()
+        .map(|token| layer_norm(token, norm_weight, norm_bias))
+        .collect();
+    let queries: Vec<Vec<f32>> = normed
+        .iter()
+        .map(|x| linear(query_weight, query_bias, x, hidden, hidden))
+        .collect();
+    let keys: Vec<Vec<f32>> = normed
+        .iter()
+        .map(|x| linear(key_weight, key_bias, x, hidden, hidden))
+        .collect();
+    let values: Vec<Vec<f32>> = normed
+        .iter()
+        .map(|x| linear(value_weight, value_bias, x, hidden, hidden))
+        .collect();
+
+    let mut attended = Vec::with_capacity(tokens.len());
+    for (position, token) in tokens.iter().enumerate() {
+        let mut context = vec![0.0; hidden];
+        for head in 0..ATTN_HEADS {
+            let range = head * head_dim..(head + 1) * head_dim;
+            let mut scores: Vec<f32> = keys
+                .iter()
+                .map(|key| dot(&queries[position][range.clone()], &key[range.clone()]) * scale)
+                .collect();
+            softmax_in_place(&mut scores);
+            for (source, weight) in scores.iter().enumerate() {
+                for (offset, value) in values[source][range.clone()].iter().enumerate() {
+                    context[range.start + offset] += weight * value;
+                }
+            }
+        }
+        let projected = linear(out_weight, out_bias, &context, hidden, hidden);
+        attended.push(
+            token
+                .iter()
+                .zip(&projected)
+                .map(|(residual, update)| residual + update)
+                .collect(),
+        );
+    }
+    Ok(attended)
+}
+
+/// 类别头：主干 → 16 个类别 logit。
+fn kind_head(weights: &Weights, cfg: &ModelConfig, trunk: &[f32]) -> Result<Vec<f32>, ModelError> {
+    let slots = ai_core::ACTION_KIND_SLOTS;
+    let weight = tensor(weights, "kind.weight")?;
+    let bias = tensor(weights, "kind.bias")?;
+    expect_len(weight, slots * cfg.hidden, "kind.weight")?;
+    expect_len(bias, slots, "kind.bias")?;
+    Ok(linear(weight, bias, trunk, slots, cfg.hidden))
+}
+
+/// 层级 log 概率：`log p(候选) = log softmax(类别) + log softmax(组内)`。
+///
+/// 两个 softmax 都只在**本批出现的候选**上归一：候选集就是全部合法动作，
+/// 没出现的类别或在某个类别里没出现的候选，概率质量本来就是 0。
+/// 这样 `softmax(logits)` 恰好等于「先选类别、再选组内候选」的联合分布，
+/// 训练侧用同一表达式算 `log p`，两侧不会漂移。
+fn hierarchical_logits(kind_logits: &[f32], group_logits: &[f32], groups: &[u8]) -> Vec<f32> {
+    let mut present = Vec::new();
+    for group in groups {
+        let group = usize::from(*group);
+        if !present.contains(&group) {
+            present.push(group);
+        }
+    }
+    let kind_lse = log_sum_exp(present.iter().map(|group| kind_logits[*group]));
+    groups
+        .iter()
+        .enumerate()
+        .map(|(position, group)| {
+            let group = usize::from(*group);
+            let group_lse = log_sum_exp(
+                groups
+                    .iter()
+                    .zip(group_logits)
+                    .filter(|(sibling, _)| usize::from(**sibling) == group)
+                    .map(|(_, logit)| *logit),
+            );
+            kind_logits[group] - kind_lse + (group_logits[position] - group_lse)
+        })
+        .collect()
+}
+
+fn log_sum_exp(values: impl Iterator<Item = f32>) -> f32 {
+    let values: Vec<f32> = values.collect();
+    let max = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    if !max.is_finite() {
+        return max;
+    }
+    let total: f32 = values.iter().map(|value| (value - max).exp()).sum();
+    max + total.ln()
+}
+
+/// 组内头：attended token → 一层隐藏层 → 标量。
+fn group_head(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    attended: &[Vec<f32>],
+) -> Result<Vec<f32>, ModelError> {
+    let hidden = cfg.hidden;
+    let weight = tensor(weights, "group.0.weight")?;
+    let bias = tensor(weights, "group.0.bias")?;
+    let out_weight = tensor(weights, "group.1.weight")?;
+    let out_bias = tensor(weights, "group.1.bias")?;
+    expect_len(weight, hidden * hidden, "group.0.weight")?;
+    expect_len(bias, hidden, "group.0.bias")?;
+    expect_len(out_weight, hidden, "group.1.weight")?;
+    expect_len(out_bias, 1, "group.1.bias")?;
+    Ok(attended
+        .iter()
+        .map(|token| {
+            let hidden_layer = relu_layer(weight, bias, token, hidden, hidden);
+            dot(&hidden_layer, out_weight) + out_bias[0]
+        })
+        .collect())
+}
+
 /// 英雄头本体：输入为「英雄嵌入 + 主干」，逐候选打分。
 fn hero_head_scores(
     weights: &Weights,
@@ -139,6 +378,9 @@ fn hero_head_scores(
 
 /// 主干：`layers` 个「线性 + ReLU」隐藏层。
 fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &[f32]) -> Result<Vec<f32>, ModelError> {
+    if cfg.layers == 0 {
+        return Err(ModelError::Shape("主干至少一层".to_string()));
+    }
     let mut current = obs.to_vec();
     let mut width = cfg.obs_dim;
     for layer in 0..cfg.layers {
@@ -148,9 +390,6 @@ fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &[f32]) -> Result<Vec<f32>, 
         expect_len(bias, cfg.hidden, "trunk.bias")?;
         current = relu_layer(weight, bias, &current, cfg.hidden, width);
         width = cfg.hidden;
-    }
-    if cfg.layers == 0 {
-        return Err(ModelError::Shape("主干至少一层".to_string()));
     }
     Ok(current)
 }
@@ -171,17 +410,48 @@ fn value(weights: &Weights, cfg: &ModelConfig, trunk: &[f32]) -> Result<f32, Mod
 
 /// `relu(W x + b)`；`weight` 为行主序 `rows × cols`。
 fn relu_layer(weight: &[f32], bias: &[f32], x: &[f32], rows: usize, cols: usize) -> Vec<f32> {
+    linear(weight, bias, x, rows, cols)
+        .into_iter()
+        .map(|value| value.max(0.0))
+        .collect()
+}
+
+/// `W x + b`；`weight` 为行主序 `rows × cols`。
+fn linear(weight: &[f32], bias: &[f32], x: &[f32], rows: usize, cols: usize) -> Vec<f32> {
     let mut out = Vec::with_capacity(rows);
     for (row, bias) in bias.iter().enumerate().take(rows) {
         let start = row * cols;
-        let sum: f32 = weight[start..start + cols]
-            .iter()
-            .zip(x)
-            .map(|(weight, value)| weight * value)
-            .sum();
-        out.push((sum + bias).max(0.0));
+        out.push(dot(&weight[start..start + cols], x) + bias);
     }
     out
+}
+
+/// 层归一化：总体方差、`LAYER_NORM_EPS` 稳定项，再乘缩放加偏置。
+fn layer_norm(x: &[f32], weight: &[f32], bias: &[f32]) -> Vec<f32> {
+    let count = x.len() as f32;
+    let mean = x.iter().sum::<f32>() / count;
+    let variance = x
+        .iter()
+        .map(|value| (value - mean) * (value - mean))
+        .sum::<f32>()
+        / count;
+    let denominator = (variance + LAYER_NORM_EPS).sqrt();
+    x.iter()
+        .enumerate()
+        .map(|(index, value)| (value - mean) / denominator * weight[index] + bias[index])
+        .collect()
+}
+
+fn softmax_in_place(values: &mut [f32]) {
+    let max = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let mut total = 0.0;
+    for value in values.iter_mut() {
+        *value = (*value - max).exp();
+        total += *value;
+    }
+    for value in values.iter_mut() {
+        *value /= total;
+    }
 }
 
 fn dot(a: &[f32], b: &[f32]) -> f32 {

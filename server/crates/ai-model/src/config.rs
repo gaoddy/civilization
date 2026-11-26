@@ -18,9 +18,14 @@ pub struct ModelConfig {
 }
 
 impl ModelConfig {
-    /// 候选头输入宽度：实体、目标、技能、英雄四路嵌入 + 数值特征 + 主干。
-    pub fn candidate_input(&self) -> usize {
+    /// 候选 token 宽度：实体、目标、技能、英雄四路嵌入 + 数值特征 + 主干。
+    pub fn candidate_token(&self) -> usize {
         4 * self.card_emb + ai_core::ACTION_FEATURE_DIM + self.hidden
+    }
+
+    /// 旧名兼容：v3 的候选 token 就是候选头的输入。
+    pub fn candidate_input(&self) -> usize {
+        self.candidate_token()
     }
 
     /// 从权重张量的形状反推结构参数。

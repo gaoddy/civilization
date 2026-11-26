@@ -52,8 +52,18 @@ fn zero_weights(catalog: &Catalog) -> Weights {
     put("value.1.bias", 1);
     put("cand.0.weight", hidden * candidate_input);
     put("cand.0.bias", hidden);
-    put("cand.1.weight", hidden);
-    put("cand.1.bias", 1);
+    for name in ["q", "k", "v", "o"] {
+        put(&format!("attn.{name}.weight"), hidden * hidden);
+        put(&format!("attn.{name}.bias"), hidden);
+    }
+    put("attn.ln.weight", hidden);
+    put("attn.ln.bias", hidden);
+    put("kind.weight", ai_core::ACTION_KIND_SLOTS * hidden);
+    put("kind.bias", ai_core::ACTION_KIND_SLOTS);
+    put("group.0.weight", hidden * hidden);
+    put("group.0.bias", hidden);
+    put("group.1.weight", hidden);
+    put("group.1.bias", 1);
     put("card.emb", index.card_count() * cfg.card_emb);
     put("hero.emb", index.hero_count() * cfg.card_emb);
     put("skill.emb", index.skill_count() * cfg.card_emb);

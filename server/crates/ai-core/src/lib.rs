@@ -10,7 +10,7 @@ pub mod observe;
 
 pub use action::{Action, MAX_REARRANGE_PER_TURN, rearrange_within_budget, rearrange_within_limit};
 pub use catalog::{CardIndex, catalog_hash};
-pub use features::{ACTION_FEATURE_DIM, ActionFeatures};
+pub use features::{ACTION_FEATURE_DIM, ACTION_KIND_SLOTS, ActionFeatures};
 pub use history::{BoardSnapshot, History};
 pub use observe::{
     ABILITY_FEATURES, Ability, BOARD_KEYWORD_FEATURES, BOARD_SLOTS, DISCOVER_FEATURES,
