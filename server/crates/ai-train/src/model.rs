@@ -2,9 +2,10 @@
 
 use ai_core::OBS_DIM;
 use ai_model::{ModelConfig, Weights};
-use candle_core::{DType, Device, Tensor};
+use candle_core::{DType, Tensor};
 use candle_nn::{AdamW, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap};
 
+use crate::device::train_device;
 use crate::random_policy::RandomPolicy;
 
 /// C0 训练配置。
@@ -96,7 +97,7 @@ pub fn fit(
     a_wins: &[bool],
     cfg: &C0Config,
 ) -> Result<Weights, candle_core::Error> {
-    let device = Device::Cpu;
+    let device = train_device()?;
     let var_map = VarMap::new();
     let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
     let net = C0Net::build(vb, cfg)?;
@@ -136,7 +137,7 @@ pub fn fit(
 /// candle 的默认初始化取全局随机源，同一份配置两次训练会得到不同权重；
 /// 这里按名字排序后逐个用 `RandomPolicy` 生成 `±1/√fan_in` 的均匀分布。
 pub(crate) fn seed_weights(var_map: &VarMap, seed: u64) -> candle_core::Result<()> {
-    let device = Device::Cpu;
+    let device = train_device()?;
     let mut rng = RandomPolicy::new(seed ^ 0x5DEE_D1CE_2026);
     let mut data = var_map.data().lock().expect("VarMap 锁");
     let mut names: Vec<String> = data.keys().cloned().collect();

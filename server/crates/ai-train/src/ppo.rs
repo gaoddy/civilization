@@ -6,12 +6,10 @@
 
 use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
 use ai_model::{ModelConfig, Weights};
-use candle_core::{DType, Device, Tensor};
-use candle_nn::{
-    AdamW, LayerNorm, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap, layer_norm,
-    ops::softmax,
-};
+use candle_core::{D, DType, Device, Tensor};
+use candle_nn::{AdamW, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap, ops::softmax};
 
+use crate::device::train_device;
 use crate::model::{extract_weights, seed_weights};
 use crate::random_policy::RandomPolicy;
 
@@ -150,6 +148,27 @@ impl Batch {
     }
 }
 
+/// 层归一化的基础算子实现。
+///
+/// candle 0.11 的 Metal 后端没有接线 `layer-norm`，这里用均值/方差/sqrt 组合，
+/// 与 `candle_nn::LayerNorm`（总体方差）和推理侧 `ai_model` 的实现数学等价。
+struct Norm {
+    weight: Tensor,
+    bias: Tensor,
+}
+
+impl Norm {
+    fn forward(&self, x: &Tensor) -> candle_core::Result<Tensor> {
+        let mean = x.mean_keepdim(D::Minus1)?;
+        let centered = x.broadcast_sub(&mean)?;
+        let variance = centered.sqr()?.mean_keepdim(D::Minus1)?;
+        let normed = centered.broadcast_div(&(variance + 1e-5)?.sqrt()?)?;
+        normed
+            .broadcast_mul(&self.weight)?
+            .broadcast_add(&self.bias)
+    }
+}
+
 /// 训练侧策略网络：主干 + 价值头 + 候选头 + 三张嵌入表。
 pub struct TrainModel {
     var_map: VarMap,
@@ -158,7 +177,7 @@ pub struct TrainModel {
     value_hidden: Linear,
     value_out: Linear,
     candidate_hidden: Linear,
-    attn_ln: LayerNorm,
+    attn_ln: Norm,
     attn_q: Linear,
     attn_k: Linear,
     attn_v: Linear,
@@ -171,6 +190,7 @@ pub struct TrainModel {
     card: Tensor,
     hero: Tensor,
     skill: Tensor,
+    device: Device,
     cfg: ModelConfig,
     card_count: usize,
     hero_count: usize,
@@ -185,7 +205,7 @@ impl TrainModel {
         skill_count: usize,
         seed: u64,
     ) -> candle_core::Result<Self> {
-        let device = Device::Cpu;
+        let device = train_device()?;
         let var_map = VarMap::new();
         let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
         build_layers(vb, cfg, card_count, hero_count, skill_count)?;
@@ -212,6 +232,7 @@ impl TrainModel {
             card: layers.card,
             hero: layers.hero,
             skill: layers.skill,
+            device,
             cfg: *cfg,
             card_count,
             hero_count,
@@ -239,7 +260,7 @@ impl TrainModel {
     where
         F: Fn(&str) -> bool,
     {
-        let device = Device::Cpu;
+        let device = self.device.clone();
         let mut loaded = 0usize;
         {
             let mut data = self.var_map.data().lock().expect("VarMap 锁");
@@ -267,7 +288,7 @@ impl TrainModel {
 
     /// 变量被原地修改后重建模块引用（`Linear` 持有的是旧存储的克隆）。
     fn rebuild(&mut self) -> candle_core::Result<()> {
-        let device = Device::Cpu;
+        let device = self.device.clone();
         let vb = VarBuilder::from_varmap(&self.var_map, DType::F32, &device);
         let layers = build_layers(
             vb,
@@ -534,7 +555,7 @@ impl TrainModel {
         obs: &Observation,
         candidates: &[ActionFeatures],
     ) -> candle_core::Result<(Vec<f32>, f32)> {
-        let device = Device::Cpu;
+        let device = self.device.clone();
         let input = Tensor::from_vec(obs.to_vec(), (1, OBS_DIM), &device)?;
         let mut offsets = vec![0usize];
         offsets.push(candidates.len());
@@ -548,7 +569,7 @@ struct Layers {
     value_hidden: Linear,
     value_out: Linear,
     candidate_hidden: Linear,
-    attn_ln: LayerNorm,
+    attn_ln: Norm,
     attn_q: Linear,
     attn_k: Linear,
     attn_v: Linear,
@@ -583,7 +604,10 @@ fn build_layers(
     let value_hidden = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("value.0"))?;
     let value_out = candle_nn::linear(cfg.hidden, 1, vb.pp("value.1"))?;
     let candidate_hidden = candle_nn::linear(cfg.candidate_token(), cfg.hidden, vb.pp("cand.0"))?;
-    let attn_ln = layer_norm(cfg.hidden, 1e-5, vb.pp("attn.ln"))?;
+    let attn_ln = Norm {
+        weight: vb.get(cfg.hidden, "attn.ln.weight")?,
+        bias: vb.get(cfg.hidden, "attn.ln.bias")?,
+    };
     let attn_q = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.q"))?;
     let attn_k = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.k"))?;
     let attn_v = candle_nn::linear(cfg.hidden, cfg.hidden, vb.pp("attn.v"))?;
@@ -778,7 +802,7 @@ pub fn train_step(
         // 学习率每次更新按调度重设；优化器状态（动量矩）跨更新保留。
         optimizer.set_learning_rate(f64::from(cfg.lr));
     }
-    let device = Device::Cpu;
+    let device = model.device.clone();
     let count = batch.len();
 
     let (normalised, returns) = match &batch.objective {

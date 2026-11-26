@@ -14,6 +14,8 @@ path = "src/main.rs"
 [features]
 default = []
 train = ["dep:candle-core", "dep:candle-nn"]
+# Apple GPU 训练（调研/实验用）：candle 的 metal 后端。
+metal = ["train", "candle-core/metal"]
 
 [dependencies]
 ai-core = { path = "../ai-core" }

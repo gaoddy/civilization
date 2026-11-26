@@ -4,6 +4,7 @@
 //! 二进制始终可编译，只有训练子命令需要 `--features train`。
 
 pub mod data_c0;
+pub mod device;
 pub mod env;
 pub mod env_full;
 pub mod env_recruit;
