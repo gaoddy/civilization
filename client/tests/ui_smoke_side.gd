@@ -321,7 +321,7 @@ func _check_portrait() -> void:
     portrait.setup("售货员", "售", UITheme.playstyle_color("neutral"), false)
     await get_tree().process_frame
     _expect(portrait.find_child("PortraitName", true, false) == null, "不显示名字时不应创建名字条")
-    var seller_art := "res://assets/characters/avatars/seller_ava.png"
+    var seller_art := "res://assets/common/characters/avatars/seller_ava.png"
     portrait.setup("售货员", "售", UITheme.playstyle_color("neutral"), true, seller_art)
     await get_tree().process_frame
     var art := portrait.find_child("AvatarFrameArt", true, false) as TextureRect

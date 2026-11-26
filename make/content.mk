@@ -4,7 +4,7 @@
 ASSET_COMPRESS_DIR := tools/asset-compress
 ASSET_COMPRESS_QUALITY ?= standard
 ASSET_COMPRESS_BACKEND ?= auto
-ASSET_MAP ?= client/assets/characters/portraits/asset_map.json
+ASSET_MAP ?= client/assets/common/characters/portraits/asset_map.json
 ASSET_COVERS ?= output/effect-covers/generated
 FONT_SOURCE ?= output/fonts/NotoSansSC[wght].ttf
 FONT_SOURCE_URL ?= https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf
@@ -46,21 +46,21 @@ docs-render:
 assets:
 	@[ -f "$(ASSET_MAP)" ] || { echo "assets 需要映射文件 $(ASSET_MAP)（card_id → 源立绘文件名）" >&2; exit 1; }
 	$(PYTHON) scripts/process_assets.py --map "$(ASSET_MAP)" \
-		--portraits client/assets/characters/portraits \
-		--avatars client/assets/characters/avatars \
-		--faces client/assets/cards/faces \
-		--manifest client/assets/asset_manifest.json \
+		--portraits client/assets/common/characters/portraits \
+		--avatars client/assets/common/characters/avatars \
+		--faces client/assets/common/cards/faces \
+		--manifest client/assets/common/asset_manifest.json \
 		$(if $(JOBS),--jobs $(JOBS),)
 
 # 效果牌封面后处理：对 <card_id>/*.png 去水印，缩放到 448×584 写入客户端卡面。
 assets-covers:
 	@[ -d "$(ASSET_COVERS)" ] || { echo "assets-covers 需要封面目录 $(ASSET_COVERS)（<card_id>/*.png）" >&2; exit 1; }
 	$(PYTHON) scripts/process_assets.py --covers "$(ASSET_COVERS)" \
-		--faces client/assets/cards/faces \
-		--manifest client/assets/asset_manifest.json \
+		--faces client/assets/common/cards/faces \
+		--manifest client/assets/common/asset_manifest.json \
 		$(if $(JOBS),--jobs $(JOBS),)
 
-# 默认占位音效：合成波形写入 client/assets/audio/，逐卡覆盖不在此生成。
+# 默认占位音效：合成波形写入 client/assets/common/audio/，逐卡覆盖不在此生成。
 sfx:
 	$(PYTHON) scripts/gen_sfx.py
 
@@ -85,7 +85,7 @@ font-subset: font-source
 		fi; \
 	fi; \
 	"$$py" scripts/subset_font.py --csv client/text/zh_CN.csv \
-		--source "$(FONT_SOURCE)" --output client/assets/fonts/NotoSansSC-Regular-subset.ttf
+		--source "$(FONT_SOURCE)" --output client/assets/common/fonts/NotoSansSC-Regular-subset.ttf
 
 balance-check:
 	$(PYTHON) scripts/balance_report.py --check
@@ -116,5 +116,5 @@ asset-compress:
 # 工具自身的测试、静态检查与 60 张卡面的 BC7 质量门禁。
 asset-compress-check:
 	cd $(ASSET_COMPRESS_DIR) && cargo test --release && cargo clippy -- -D warnings
-	cd $(ASSET_COMPRESS_DIR) && cargo run --release -- --input ../../client/assets/cards/faces \
+	cd $(ASSET_COMPRESS_DIR) && cargo run --release -- --input ../../client/assets/common/cards/faces \
 	  --quality standard --backend gpu --check

@@ -1,21 +1,22 @@
 # 客户端图片素材索引
 
 > 状态：已实现
-> 范围：本文登记卡面、售货员头像、英雄头像与立绘之外的 23 张客户端图片，按「页面位置 / 文件名 / 尺寸 / 画面目的 / 构图与裁切 / 重新生成方式」给出整包重出所需的全部信息。纹理槽位、铺图组件与自动校验以 [纹理登记册](textures.md) 为准；卡面、售货员头像与英雄头像见 [纹理登记册](textures.md) §1 与 [卡片封面美术生成](card-cover-art.md)。§2.5 另登记导出与商店素材规格，这些素材不进入客户端包。
+> 范围：本文登记卡面、售货员头像、英雄头像与立绘之外的 50 张客户端图片，按「页面位置 / 文件名 / 尺寸 / 画面目的 / 构图与裁切 / 重新生成方式」给出整包重出所需的全部信息。纹理槽位、铺图组件与自动校验以 [纹理登记册](textures.md) 为准；卡面、售货员头像与英雄头像见 [纹理登记册](textures.md) §1 与 [卡片封面美术生成](card-cover-art.md)。§2.5 另登记导出与商店素材规格，这些素材不进入客户端包。
 
 ## 1. 总览
 
 | 名称 | 文件 | 尺寸 | 使用页面与位置 | 画面目的 |
 | --- | --- | --- | --- | --- |
-| 软件背景 | `client/assets/ui/bg/bg_main.png` | 512×512 RGB | 全部页面最底层 `PageBackground` 的通用回退，铺满整个视口 | 统一底色，填充内容框外的背景带 |
-| 页面氛围背景（9 张） | `client/assets/ui/bg/bg_<page>.png` | 512×512 RGB | 各页 `PageBackground`，路径见 [纹理登记册](textures.md) §1.1 | 每页独有的身份氛围 |
-| 页面结构框架（11 张） | `client/assets/ui/bg/bg_<page>_surface.png`、`bg_lobby_surface_phone.png` | 1280×720 或 960×540 RGB | 各页 `PageSurface`，路径见 [纹理登记册](textures.md) §1.2 | 每页独有的 16:9 结构分区 |
-| 对局分区背景（桌面） | `client/assets/ui/bg/bg_game_desktop.png` | 1280×720 RGB | 对局页 `PageSurface`，桌面与 iPad 档位 | 对局页的分区空间框架 |
-| 对局分区背景（手机） | `client/assets/ui/bg/bg_game_phone.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 同一分区框架的紧凑版 |
-| 大厅主视觉 | `client/assets/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 |
+| 软件背景 | `client/assets/common/ui/bg/bg_main.png` | 512×512 RGB | 全部页面最底层 `PageBackground` 的通用回退，铺满整个视口 | 统一底色，填充内容框外的背景带 |
+| 页面氛围背景（27 张） | `client/assets/<平台>/ui/bg/bg_<page>.png` | 512×512 RGB | 各页 `PageBackground`，路径见 [纹理登记册](textures.md) §1.1 | 每页独有的身份氛围；phone / pad / desktop 各一份 |
+| 页面结构框架（20 张） | `client/assets/desktop/ui/bg/bg_<page>_surface.png`、`client/assets/pad/ui/bg/bg_<page>_surface.png`、phone 的大厅与对局两张 | 1280×720 或 960×540 RGB | 各页 `PageSurface`，路径见 [纹理登记册](textures.md) §1.2 | 每页独有的 16:9 结构分区 |
+| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，桌面档位 | 对局页的分区空间框架 |
+| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，iPad 档位 | 当前为桌面版副本 |
+| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 同一分区框架的紧凑版 |
+| 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` |
 
-- 尺寸为像素实际尺寸；五张均为不透明 RGB，不带 alpha 通道。
+- 尺寸为像素实际尺寸；这些图片均为不透明 RGB，不带 alpha 通道。
 - 页面位置只列为「使用页面 + 节点」，节点创建与铺图参数见 [纹理登记册](textures.md) §2、§3。
 
 ## 2. 逐图说明
@@ -32,7 +33,7 @@
 
 ### 2.1.1 页面专属两层背景
 
-**页面位置**：每个页面的 `PageBackground`（整窗 cover 的外层氛围图）与 `PageSurface`（设计画布内的 16:9 结构框架图）；取图入口见 [纹理登记册](textures.md) §1.1 与 §1.2。
+**页面位置**：每个页面的 `PageBackground`（整窗 cover 的外层氛围图）与 `PageSurface`（设计画布内的 16:9 结构框架图）；取图入口见 [纹理登记册](textures.md) §1.1 与 §1.2。图按平台放在 `client/assets/{desktop,phone,pad}/ui/bg/`，同名文件在不同平台目录各一份。
 
 **画面目的**：外层给页面身份、在超宽与 4:3 窗口的内容框外可见；内层给出该页的分区结构，让顶栏、侧栏、主区与底栏在视觉上成区。
 
@@ -40,7 +41,7 @@
 
 **外层构图**：512×512，均匀分布的微弱星点与星座线，四周亮度一致；无主体、无边框、无罗盘、无方向性结构，任意位置与比例裁切都成立。
 
-**内层构图**：精确 1280×720（大厅与对局的手机档位 960×540），分区边界按该页真实控件矩形绘制，整张拉伸不裁切；不写文字、不画控件、不放高对比主体。
+**内层构图**：精确 1280×720（桌面与 iPad；大厅与对局的手机档位 960×540），分区边界按该页真实控件矩形绘制，整张拉伸不裁切；不写文字、不画控件、不放高对比主体。
 
 | 页面 | 外层母题 | 内层分区 |
 | --- | --- | --- |
@@ -54,11 +55,11 @@
 | 个人主页 | 仙后座 | 顶部 6% 头部 + 3% 状态条 + 内容区 |
 | 账号 | 南十字 | 顶部 6% 头部 + 中央 62% 表单列 |
 
-**重新生成**：外层与内层均用 EvoLink `doubao-seedream-5.5` 出图（外层 1:1 2K、内层 16:9 2K），提示词写死上述分区比例，原文与筛选规则见[页面背景出图记录](page-background-prompts.md)；出图后按目标尺寸缩放并人工筛选，不合格重出。AI 出图不可确定性复现，成品图即真源，同名覆盖后执行 `make asset-compress` 与 `make client-import`。内层图重出后用 `make ui-wireframe PAGE=<页面>` 的实测矩形核对分区，偏移超过约 2% 时重新出图或在提示词中调整比例。
+**重新生成**：外层与内层均用 EvoLink `doubao-seedream-5.5` 出图（外层 1:1 2K、内层 16:9 2K），提示词写死上述分区比例，原文与筛选规则见[页面背景出图记录](page-background-prompts.md)；出图后按目标尺寸缩放并人工筛选，不合格重出。AI 出图不可确定性复现，成品图即真源，同名覆盖后执行 `make asset-compress` 与 `make client-import`。桌面、手机、平板目录是独立副本，替换其中一份不会自动同步到另外两份。内层图重出后用 `make ui-wireframe PAGE=<页面>` 的实测矩形核对分区，偏移超过约 2% 时重新出图或在提示词中调整比例。
 
 ### 2.2 对局分区背景（桌面）
 
-**页面位置**：对局页 `PageSurface`，随 `ContentRoot` 缩放到 1280×720 内容框，桌面与 iPad 档位使用（`game.gd::_page_texture()`）。铺法是整张拉伸（`STRETCH_SCALE`），不 cover、不 contain，底图坐标与页面画布坐标一一对应。
+**页面位置**：对局页 `PageSurface`，随 `ContentRoot` 缩放到 1280×720 内容框，桌面档位使用（`game.gd::_page_texture()`）；iPad 使用 `pad/` 下的同名副本。铺法是整张拉伸（`STRETCH_SCALE`），不 cover、不 contain，底图坐标与页面画布坐标一一对应。
 
 **画面目的**：把一局对局的纵向分区画在底图上，让左栏、中央舞台与底部区域在视觉上各自成区；控件与卡面叠在上面，底图只提供结构线与氛围。
 
@@ -159,10 +160,10 @@
 
 | 图片 | 数量与路径 | 说明文档 |
 | --- | --- | --- |
-| 卡面 | 每张卡 `client/assets/cards/faces/card_<id>_face.png`，448×584 | [纹理登记册](textures.md) §1、[卡片封面美术生成](card-cover-art.md) |
-| 售货员头像 | `client/assets/characters/avatars/seller_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
-| 英雄头像 | 每个英雄 `client/assets/characters/avatars/ch_<id>_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
-| 英雄立绘 | 每个英雄 `client/assets/characters/portraits/ch_<id>_full.png`，1024×1536 | [纹理登记册](textures.md) §1（派生源，运行时不渲染） |
+| 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，448×584 | [纹理登记册](textures.md) §1、[卡片封面美术生成](card-cover-art.md) |
+| 售货员头像 | `client/assets/common/characters/avatars/seller_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
+| 英雄头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
+| 英雄立绘 | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，1024×1536 | [纹理登记册](textures.md) §1（派生源，运行时不渲染） |
 
 ## 4. 整包重新生成
 

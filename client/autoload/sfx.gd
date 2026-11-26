@@ -2,9 +2,9 @@ extends Node
 ## 对局音效：多路播放池、资源路径约定与卡牌音效回落。
 ##
 ## 资源约定：
-## - 场景音效：`res://assets/audio/sfx/<cue>.wav`；
-## - 卡牌音效：`res://assets/audio/cards/<cardId>/<cue>.wav`，
-##   文件缺失时回落到 `res://assets/audio/cards/default/<cue>.wav`。
+## - 场景音效：`res://assets/common/audio/sfx/<cue>.wav`；
+## - 卡牌音效：`res://assets/common/audio/cards/<cardId>/<cue>.wav`，
+##   文件缺失时回落到 `res://assets/common/audio/cards/default/<cue>.wav`。
 ##
 ## 逐卡音效只需按目录放入文件并重新导入，不改代码；缺资源时静默，不报错。
 ## `cue_log` 记录每次播放尝试，供无头冒烟断言事件到音效的映射。
@@ -19,8 +19,8 @@ const CUE_CARD_BUY := "buy"
 const CUE_CARD_ATTACK := "attack"
 const CUE_CARD_DEATH := "death"
 
-const SFX_ROOT := "res://assets/audio/sfx/"
-const CARD_ROOT := "res://assets/audio/cards/"
+const SFX_ROOT := "res://assets/common/audio/sfx/"
+const CARD_ROOT := "res://assets/common/audio/cards/"
 const CARD_DEFAULT_DIR := "default"
 
 ## 播放池大小：覆盖同帧多张卡阵亡、攻击与刷新叠加。

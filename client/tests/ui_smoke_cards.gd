@@ -573,7 +573,7 @@ func _check_era_glyph() -> void:
 ## 页面背景：纹理已导入、节点名固定、不拦截鼠标。
 func _check_page_background() -> void:
     _expect(
-        ResourceLoader.exists("res://assets/ui/bg/bg_main.png"),
+        ResourceLoader.exists("res://assets/common/ui/bg/bg_main.png"),
         "页面背景纹理应已导入",
     )
     var background := UIControls.background()
@@ -604,10 +604,10 @@ func _check_page_surface() -> void:
     panel.free()
 
     _expect(
-        ResourceLoader.exists("res://assets/ui/bg/bg_game_desktop.png"),
+        ResourceLoader.exists("res://assets/desktop/ui/bg/bg_game_surface.png"),
         "对局分区背景纹理应已导入",
     )
-    var surface := UIControls.page_surface("res://assets/ui/bg/bg_game_desktop.png")
+    var surface := UIControls.page_surface("res://assets/desktop/ui/bg/bg_game_surface.png")
     _expect(surface is TextureRect, "有纹理时页面容器背景应使用 TextureRect")
     if surface is TextureRect:
         var rect := surface as TextureRect
@@ -616,18 +616,39 @@ func _check_page_surface() -> void:
     surface.free()
 
 
-## 页面背景映射：每个页面都有专属氛围图与结构框架图，路径真实存在。
+## 页面背景映射：三档设备下每个页面都有氛围图与结构框架图，且落在对应平台目录。
 func _check_page_background_map() -> void:
-    for page_key in PageBackgrounds.AMBIENT:
-        _expect(
-            PageBackgrounds.ambient(str(page_key)) != "",
-            "页面 %s 应登记专属氛围背景" % page_key,
-        )
-    for page_key in PageBackgrounds.SURFACE:
-        _expect(
-            PageBackgrounds.surface(str(page_key)) != "",
-            "页面 %s 应登记结构框架背景" % page_key,
-        )
+    for kind in ["phone", "tablet", "desktop"]:
+        ScreenProfile.set_device_for_test(kind)
+        for page_key in PageBackgrounds.PAGES:
+            _expect(
+                PageBackgrounds.ambient(page_key) != "",
+                "%s 档位 %s 应有氛围背景" % [kind, page_key],
+            )
+            _expect(
+                PageBackgrounds.surface(page_key) != "",
+                "%s 档位 %s 应有结构框架背景" % [kind, page_key],
+            )
+    ScreenProfile.set_device_for_test("phone")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/phone/"),
+        "phone 对局框架应取 phone/",
+    )
+    _expect(
+        PageBackgrounds.surface("login").begins_with("res://assets/pad/"),
+        "phone 缺页框架应回退 pad/",
+    )
+    ScreenProfile.set_device_for_test("tablet")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/pad/"),
+        "iPad 对局框架应取 pad/",
+    )
+    ScreenProfile.set_device_for_test("desktop")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/desktop/"),
+        "桌面对局框架应取 desktop/",
+    )
+    ScreenProfile.set_device_for_test("")
 
 
 ## 手牌介绍不被截断：信息区向上扩展，字号缩到能放下全文；介绍不压名称与角标。

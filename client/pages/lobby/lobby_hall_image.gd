@@ -4,7 +4,7 @@ extends PanelContainer
 ##
 ## 图未生成时保留凹陷面板底色，不占位报错；纹理按 cover 等比裁切，不留信箱边。
 
-const HALL_PATH := "res://assets/ui/lobby/lobby_hall.png"
+const HALL_PATH := "res://assets/common/ui/lobby/lobby_hall.png"
 
 
 func _init() -> void:

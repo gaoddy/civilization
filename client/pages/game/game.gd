@@ -136,12 +136,7 @@ func _on_hero_confirmed(card_id: String) -> void:
 
 ## 对局页页面容器背景：按设备档位取分区构图，坐标对齐设计画布内的真实控件矩形。
 func _page_texture() -> String:
-	var mapped := PageBackgrounds.surface("game")
-	if mapped != "":
-		return mapped
-	if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE:
-		return "res://assets/ui/bg/bg_game_phone.png"
-	return "res://assets/ui/bg/bg_game_desktop.png"
+	return PageBackgrounds.surface("game")
 
 
 func _build() -> void:

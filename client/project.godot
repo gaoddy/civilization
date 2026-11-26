@@ -45,7 +45,7 @@ import/use_multiple_threads=true
 
 [gui]
 
-theme/custom_font="res://assets/fonts/NotoSansSC-Regular-subset.ttf"
+theme/custom_font="res://assets/common/fonts/NotoSansSC-Regular-subset.ttf"
 
 [input_devices]
 

@@ -2,10 +2,10 @@
 """生成 v0.1 默认占位音效（合成波形，可随时替换为正式素材）。
 
 输出：
-- client/assets/audio/sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav
-- client/assets/audio/cards/default/{buy,attack,death}.wav
+- client/assets/common/audio/sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav
+- client/assets/common/audio/cards/default/{buy,attack,death}.wav
 
-逐卡音效放在 client/assets/audio/cards/<card_id>/<cue>.wav，运行时优先使用；
+逐卡音效放在 client/assets/common/audio/cards/<card_id>/<cue>.wav，运行时优先使用；
 本脚本只负责默认公共音效与占位素材，不做逐卡覆盖。
 """
 
@@ -18,7 +18,7 @@ import wave
 RATE = 44100
 PEAK = 0.45
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-AUDIO = ROOT / "client" / "assets" / "audio"
+AUDIO = ROOT / "client" / "assets" / "common" / "audio"
 
 
 def _samples(duration: float) -> int:

@@ -59,7 +59,7 @@ static func panel() -> PanelContainer:
 
 ## 软件背景：铺满整个窗口的深底纹理；纹理缺失时退回纯色，不留空白页。
 ## 页面传入自己的氛围图（`PageBackgrounds.ambient(page)`），不传时用共用底图。
-static func background(path := "res://assets/ui/bg/bg_main.png") -> Control:
+static func background(path := "res://assets/common/ui/bg/bg_main.png") -> Control:
     if ResourceLoader.exists(path):
         var texture := ResourceLoader.load(path) as Texture2D
         if texture != null:

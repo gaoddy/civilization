@@ -66,13 +66,13 @@ no outer margin, the frame runs to the edges; one large empty framed area occupy
 
 对局页分区最多，提示词单独成文：抬头由 `a dark strategy game menu` 改为 `a dark strategy game board`，保留 `LAYOUT, strictly observed` 与其后的禁止项，尾句 `The artwork must read as a quiet structural frame behind dense UI.` 省略。两张同批提交（合并报价 2 张，合计 $0.032 / 2.176 积分）。
 
-桌面（`bg_game_desktop.png`，1280×720）：
+桌面（`client/assets/desktop/ui/bg/bg_game_surface.png`，1280×720；`pad/` 下同名副本）：
 
 ```text
 Flat page background for a dark strategy game board, exact 16:9 composition. Deep indigo navy nautical chart paper (#0a1524 to #122a42), faint engraved latitude and longitude grid across the whole surface, thin muted cyan and antique gold hairlines, subtle watercolor staining, aged paper texture. LAYOUT, strictly observed: a narrow vertical strip on the far left from 1.5 to 8 percent of the width, running from 2 to 97 percent of the height, framed by a thin double gold rule and carrying a column of small circular medallions; a wide central column from 9 to 99 percent of the width, split by thin gold rules into five stacked bands: a tall upper band from 2 to 34 percent of the height, a narrow strip from 35 to 41 percent, a framed arena band from 42 to 62 percent, a short band from 64 to 75 percent, and a deep bottom band from 76 to 99 percent; a slim utility bar across the top from 1.5 to 5 percent of the height with a small octagonal emblem at its centre. A few tiny constellation dots and small compass motifs in empty corners. Very low contrast, muted, quiet. NO text, NO letters, NO numbers, NO characters, NO creatures, NO UI buttons, NO icons, NO bright highlights, NO glowing center, NO vignette.
 ```
 
-手机（`bg_game_phone.png`，960×540）：
+手机（`client/assets/phone/ui/bg/bg_game_surface.png`，960×540）：
 
 ```text
 Flat page background for a dark strategy game board, exact 16:9 composition. Deep indigo navy nautical chart paper (#0a1524 to #122a42), faint engraved latitude and longitude grid across the whole surface, thin muted cyan and antique gold hairlines, subtle watercolor staining, aged paper texture. LAYOUT, strictly observed: a slim utility bar across the top from 1 to 7 percent of the height; a narrow vertical strip on the far left from 0.5 to 10 percent of the width, running from 8 to 99 percent of the height, framed by a thin double gold rule with a column of small circular medallions; a wide central column from 10.5 to 99 percent of the width, split by thin gold rules into five stacked bands: a tall upper band from 9 to 41 percent of the height, a narrow strip from 42 to 47 percent, a framed arena band from 48 to 67 percent, a short band from 68 to 82 percent, and a bottom hand band from 83 to 99 percent. A few tiny constellation dots and small compass motifs in empty corners. Very low contrast, muted, quiet. NO text, NO letters, NO numbers, NO characters, NO creatures, NO UI buttons, NO icons, NO bright highlights, NO glowing center, NO vignette.
@@ -83,7 +83,7 @@ Flat page background for a dark strategy game board, exact 16:9 composition. Dee
 1. 下载原图后用 `sips -z <高> <宽>` 缩放到目标尺寸，不裁切。
 2. 外层图逐张检查：无主体、无边框、无罗盘、四角亮度一致；出现边缘主体时重出。
 3. 内层图与 `make ui-wireframe PAGE=<页面>` 的实测矩形对照，偏差超过约 2% 时重出或在提示词中调整比例；用 `make ui-preview PAGE=<页面>` 看真实窗口。
-4. 出图后执行 `make asset-compress` 与 `make client-import`，`.import`/`.md5` 由压缩工具生成，不手改。
+4. 出图后执行 `make asset-compress` 与 `make client-import`，`.import`/`.md5` 由压缩工具生成，不手改。成品图按平台放到 `client/assets/{desktop,phone,pad}/ui/bg/`；三个目录是独立副本，替换一份不会自动同步。
 
 ## 5. 已知偏差
 
