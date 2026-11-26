@@ -75,17 +75,17 @@ func _render() -> void:
     for entry in list:
         if not (entry is Dictionary):
             continue
-        var row := UIControls.button(tr("ui.leaderboard.row") % [
+        var row := LeaderboardRow.new()
+        row.text = tr("ui.leaderboard.row") % [
             _int_of(entry, "rank"),
             str(entry.get("displayName", "")),
             UIWording.tier_text(str(entry.get("tier", ""))),
             _int_of(entry, "rating"),
-        ])
+        ]
         row.name = "LeaderboardRow"
-        row.alignment = HORIZONTAL_ALIGNMENT_LEFT
         var player_id := str(entry.get("playerId", ""))
         if player_id != "":
-            row.pressed.connect(func(): _open_profile(player_id))
+            row.activated.connect(func(): _open_profile(player_id))
         _list.add_child(row)
 
 
