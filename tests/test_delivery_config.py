@@ -39,12 +39,17 @@ class DeliveryConfigTests(unittest.TestCase):
         self.targets = makefile_targets()
 
     def test_project_identity_and_stages(self):
-        self.assertEqual(1, self.config["version"])
         self.assertEqual("civilization", self.config["project"]["name"])
         self.assertEqual("develop", self.config["project"]["base_branch"])
-        self.assertEqual("feature/", self.config["project"]["branch_prefix"])
+        self.assertNotIn("branch_prefix", self.config["project"])
         self.assertTrue(self.config["queue"]["enabled"])
         self.assertEqual(["verified", "root-merged"], self.config["queue"]["stages"])
+
+    def test_worktree_creation_uses_guard_script(self):
+        create = self.config["worktree"]["create"]
+        self.assertIn("worktree_create.sh", create)
+        self.assertIn("{branch}", create)
+        self.assertIn("{base_branch}", create)
 
     def test_queue_stages_match_makefile_default(self):
         match = re.search(

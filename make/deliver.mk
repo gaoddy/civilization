@@ -7,13 +7,14 @@ BRANCH ?=
 STAGE ?=
 COMMIT ?=
 MANIFEST ?=
-WORKTREES_DIR ?= ./.worktrees
-TASK_BRANCH_PREFIXES ?= feature/ fix/
+# YongChun 插件根：worktree 创建与校验脚本从这里取。
+YONGCHUN_ROOT ?= $(HOME)/Projects/YongChun
+WORKTREE_CREATE := $(YONGCHUN_ROOT)/skills/worktree/worktree-guard/scripts/worktree_create.sh
 MERGE_QUEUE_STAGES ?= verified,root-merged
 MERGE_QUEUE_SCRIPT := $(PYTHON) ./.yongchun/scripts/merge_queue.py
 MERGE_QUEUE_ARGS := --stages $(MERGE_QUEUE_STAGES) $(if $(MERGE_QUEUE_STATE_FILE),--state-file $(MERGE_QUEUE_STATE_FILE),)
 
-.PHONY: worktree-create worktree-clean worktree-list worktree-test
+.PHONY: worktree-create worktree-clean worktree-list worktree-verify
 .PHONY: merge-queue-status merge-queue-enqueue merge-queue-claim merge-queue-require-active
 .PHONY: merge-queue-require-stage merge-queue-advance merge-queue-mark-root-merged
 .PHONY: merge-queue-root-merged-checklist merge-queue-finish merge-queue-drop merge-queue-release-after-merge
@@ -26,38 +27,12 @@ worktree-create:
 		echo "BRANCH is required"; \
 		exit 1; \
 	fi; \
-	current_branch="$$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"; \
-	current_root="$$(git rev-parse --show-toplevel 2>/dev/null || true)"; \
-	current_is_task=0; \
-	for prefix in $(TASK_BRANCH_PREFIXES); do \
-		case "$$current_branch" in \
-			"$$prefix"*) current_is_task=1 ;; \
-		esac; \
-	done; \
-	if [ "$$current_is_task" -eq 1 ] && [ "$$current_branch" != "$$branch" ]; then \
-		echo "already in task worktree ($$current_branch): $$current_root"; \
-		echo "reuse it instead of creating $$branch"; \
+	if [ ! -f "$(WORKTREE_CREATE)" ]; then \
+		echo "worktree_create.sh not found: $(WORKTREE_CREATE)"; \
+		echo "set YONGCHUN_ROOT to the YongChun plugin root"; \
 		exit 1; \
 	fi; \
-	registered="$$(git worktree list --porcelain | awk -v b="refs/heads/$$branch" '/^worktree /{p=substr($$0,10)} /^branch /{if ($$2==b) print p}' | head -1)"; \
-	if [ -n "$$registered" ]; then \
-		echo "worktree already exists: $$registered"; \
-		exit 0; \
-	fi; \
-	slug="$$(printf '%s' "$$branch" | tr / -)"; \
-	path="$(WORKTREES_DIR)/$$slug"; \
-	mkdir -p "$(WORKTREES_DIR)"; \
-	abs_path="$$(cd "$(WORKTREES_DIR)" && pwd)/$$slug"; \
-	if [ -e "$$path" ]; then \
-		echo "path already exists and is not a registered worktree: $$path"; \
-		exit 1; \
-	fi; \
-	if git show-ref --verify --quiet "refs/heads/$$branch"; then \
-		git worktree add "$$path" "$$branch"; \
-	else \
-		git worktree add "$$path" -b "$$branch" "$$base"; \
-	fi; \
-	echo "worktree created: $$abs_path"
+	sh "$(WORKTREE_CREATE)" "$$branch" "$$base"
 
 worktree-clean:
 	@worktree="$(WORKTREE)"; \
@@ -110,14 +85,8 @@ worktree-clean:
 	fi; \
 	git worktree remove "$$worktree"; \
 	git worktree prune; \
-	branch_is_task=0; \
-	for prefix in $(TASK_BRANCH_PREFIXES); do \
-		case "$$branch" in \
-			"$$prefix"*) branch_is_task=1 ;; \
-		esac; \
-	done; \
-	if [ "$$branch_is_task" -ne 1 ]; then \
-		echo "branch cleanup skipped (not a task branch): $$branch"; \
+	if [ "$$branch" = "$$base" ]; then \
+		echo "branch cleanup skipped (base branch): $$branch"; \
 		exit 0; \
 	fi; \
 	if git show-ref --verify --quiet "refs/heads/$$branch"; then \
@@ -127,10 +96,32 @@ worktree-clean:
 worktree-list:
 	@git worktree list
 
-worktree-test:
-	@git rev-parse --git-common-dir >/dev/null
-	@git worktree list >/dev/null
-	@echo "worktree support ready"
+# 创建脚本不覆盖的补充校验：分支只有一个 worktree，且位于 <主仓库>/.worktrees/ 下。
+worktree-verify:
+	@branch="$(BRANCH)"; \
+	if [ -z "$$branch" ]; then \
+		echo "BRANCH is required"; \
+		exit 1; \
+	fi; \
+	paths="$$(git worktree list --porcelain | awk -v b="refs/heads/$$branch" '/^worktree /{p=substr($$0,10)} /^branch /{if ($$2==b) print p}')"; \
+	count="$$(printf '%s\n' "$$paths" | grep -c . || true)"; \
+	if [ "$$count" -eq 0 ]; then \
+		echo "worktree not registered for branch: $$branch"; \
+		exit 1; \
+	fi; \
+	if [ "$$count" -gt 1 ]; then \
+		echo "multiple worktrees registered for branch: $$branch"; \
+		exit 1; \
+	fi; \
+	main="$$(cd "$$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"; \
+	case "$$paths" in \
+		"$$main"/.worktrees/*) ;; \
+		*) \
+			echo "worktree path is outside .worktrees/: $$paths"; \
+			exit 1; \
+			;; \
+	esac; \
+	echo "worktree verified: $$paths"
 
 merge-queue-status:
 	@$(MERGE_QUEUE_SCRIPT) $(MERGE_QUEUE_ARGS) status

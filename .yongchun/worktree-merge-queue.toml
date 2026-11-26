@@ -1,15 +1,13 @@
-version = 1
-
 [project]
 name = "civilization"
 base_branch = "develop"
-branch_prefix = "feature/"
 
 [worktree]
-create = "make worktree-create BRANCH={branch}"
+# 创建只走 YongChun 的 worktree_create.sh；分支前缀白名单由脚本维护。
+create = "sh $HOME/Projects/YongChun/skills/worktree/worktree-guard/scripts/worktree_create.sh {branch} {base_branch}"
 clean = "make worktree-clean BRANCH={branch}"
 list = "make worktree-list"
-verify = "make worktree-test"
+verify = "make worktree-verify BRANCH={branch}"
 
 [queue]
 enabled = true
