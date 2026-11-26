@@ -8,7 +8,7 @@ fn assets_dir() -> PathBuf {
 }
 
 fn first_card() -> (Vec<u8>, u32, u32) {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(assets_dir().join("cards/faces"))
+    let mut files: Vec<PathBuf> = std::fs::read_dir(assets_dir().join("common/cards/faces"))
         .unwrap()
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|x| x == "png"))

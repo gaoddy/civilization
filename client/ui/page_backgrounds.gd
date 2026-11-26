@@ -1,54 +1,42 @@
 class_name PageBackgrounds
 extends RefCounted
-## 页面背景图映射：外层氛围图与内容区结构框架图按页面名集中登记。
+## 页面背景图：按设备分组从 client/assets/<平台>/ui/bg/ 取图。
 ##
-## 外层图整窗 cover，只提供氛围，不承载结构；内容区图是 16:9 结构框架，
-## 必须与该页控件矩形对齐。图片缺失时返回空串，调用方回退到统一底图与语义面板。
-## 手机档位布局比例另有差异的页面登记到 PHONE_SURFACE，未登记时复用桌面图。
+## 氛围图整窗 cover，只提供氛围；内容区图是 16:9 结构框架，必须与控件矩形对齐。
+## 设备目录：phone 取 phone/，iPad（tablet）取 pad/，桌面取 desktop/；
+## 氛围图全落空回退 common/bg_main.png，框架图全落空返回空串由调用方回退语义面板。
+## phone 未单独出图的页面回退 pad 的同名图，保持手机档位复用 1280×720 构图的行为。
 
-const AMBIENT := {
-    "login": "res://assets/ui/bg/bg_login.png",
-    "lobby": "res://assets/ui/bg/bg_lobby.png",
-    "room": "res://assets/ui/bg/bg_room.png",
-    "game": "res://assets/ui/bg/bg_game.png",
-    "result": "res://assets/ui/bg/bg_result.png",
-    "gallery": "res://assets/ui/bg/bg_gallery.png",
-    "leaderboard": "res://assets/ui/bg/bg_leaderboard.png",
-    "profile": "res://assets/ui/bg/bg_profile.png",
-    "account": "res://assets/ui/bg/bg_account.png",
-}
-
-const SURFACE := {
-    "login": "res://assets/ui/bg/bg_login_surface.png",
-    "lobby": "res://assets/ui/bg/bg_lobby_surface.png",
-    "room": "res://assets/ui/bg/bg_room_surface.png",
-    "game": "res://assets/ui/bg/bg_game_desktop.png",
-    "result": "res://assets/ui/bg/bg_result_surface.png",
-    "gallery": "res://assets/ui/bg/bg_gallery_surface.png",
-    "leaderboard": "res://assets/ui/bg/bg_leaderboard_surface.png",
-    "profile": "res://assets/ui/bg/bg_profile_surface.png",
-    "account": "res://assets/ui/bg/bg_account_surface.png",
-}
-
-const PHONE_SURFACE := {
-    "lobby": "res://assets/ui/bg/bg_lobby_surface_phone.png",
-    "game": "res://assets/ui/bg/bg_game_phone.png",
-}
+const PAGES := [
+    "login", "lobby", "room", "game", "result",
+    "gallery", "leaderboard", "profile", "account",
+]
+const BACKGROUND_ROOT := "res://assets/%s/ui/bg/"
+const FALLBACK_BG := "res://assets/common/ui/bg/bg_main.png"
 
 
 static func ambient(page: String) -> String:
-    return _existing(String(AMBIENT.get(page, "")))
+    var path := _find("bg_%s.png" % page)
+    return path if path != "" else FALLBACK_BG
 
 
 static func surface(page: String) -> String:
-    if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE:
-        var phone := _existing(String(PHONE_SURFACE.get(page, "")))
-        if phone != "":
-            return phone
-    return _existing(String(SURFACE.get(page, "")))
+    return _find("bg_%s_surface.png" % page)
 
 
-static func _existing(path: String) -> String:
-    if path != "" and ResourceLoader.exists(path):
-        return path
+static func _find(file_name: String) -> String:
+    for dir in _platform_dirs():
+        var path := (BACKGROUND_ROOT % dir) + file_name
+        if ResourceLoader.exists(path):
+            return path
     return ""
+
+
+static func _platform_dirs() -> PackedStringArray:
+    match ScreenProfile.device_kind():
+        ScreenProfile.DEVICE_PHONE:
+            return PackedStringArray(["phone", "pad", "common"])
+        ScreenProfile.DEVICE_TABLET:
+            return PackedStringArray(["pad", "common"])
+        _:
+            return PackedStringArray(["desktop", "common"])

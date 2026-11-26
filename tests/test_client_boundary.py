@@ -20,7 +20,7 @@ class ClientBoundaryTest(unittest.TestCase):
             self.assertRegex(project, rf"(?m)^{name}=\"")
 
     def test_sfx_default_assets_exist(self):
-        audio = CLIENT / "assets" / "audio"
+        audio = CLIENT / "assets" / "common" / "audio"
         for relative in (
             "sfx/reroll.wav",
             "sfx/freeze.wav",

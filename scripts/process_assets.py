@@ -12,17 +12,17 @@ Cover mode (--covers):
   - remove the same watermark with the cover geometry
   - scale to 448x584 -> card_<id>_face.png; register card_face only
 
-Also writes client/assets/asset_manifest.json mapping id -> asset paths/sizes.
+Also writes client/assets/common/asset_manifest.json mapping id -> asset paths/sizes.
 
 Usage:
   python3 scripts/process_assets.py --map <json> \
-      --portraits client/assets/characters/portraits \
-      --avatars client/assets/characters/avatars \
-      --faces client/assets/cards/faces \
-      --manifest client/assets/asset_manifest.json
+      --portraits client/assets/common/characters/portraits \
+      --avatars client/assets/common/characters/avatars \
+      --faces client/assets/common/cards/faces \
+      --manifest client/assets/common/asset_manifest.json
   python3 scripts/process_assets.py --covers output/effect-covers/generated \
-      --faces client/assets/cards/faces \
-      --manifest client/assets/asset_manifest.json
+      --faces client/assets/common/cards/faces \
+      --manifest client/assets/common/asset_manifest.json
 
 The --map json is a dict {card_id: source_portrait_filename}.
 
@@ -166,9 +166,9 @@ def process_portrait(
     return (
         card_id,
         {
-            "portrait": f"res://assets/characters/portraits/ch_{card_id}_full.png",
-            "avatar": f"res://assets/characters/avatars/ch_{card_id}_ava.png",
-            "card_face": f"res://assets/cards/faces/card_{card_id}_face.png",
+            "portrait": f"res://assets/common/characters/portraits/ch_{card_id}_full.png",
+            "avatar": f"res://assets/common/characters/avatars/ch_{card_id}_ava.png",
+            "card_face": f"res://assets/common/cards/faces/card_{card_id}_face.png",
             "display": {
                 "portrait": "200x280",
                 "avatar": "22/30/38",
@@ -200,7 +200,7 @@ def process_cover(task: tuple[str, str, str]) -> tuple[str, str, str, str]:
     clean.resize(CARD_SIZE, Image.LANCZOS).save(out)
     return (
         card_id,
-        f"res://assets/cards/faces/{out.name}",
+        f"res://assets/common/cards/faces/{out.name}",
         f"cover {card_id} <- {src_path.name}",
         "",
     )

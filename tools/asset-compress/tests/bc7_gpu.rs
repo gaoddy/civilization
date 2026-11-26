@@ -40,7 +40,7 @@ fn gpu_bc7_meets_gate_on_cards() {
     let mut sum = 0.0;
     let mut min = f64::INFINITY;
     let mut n = 0.0;
-    for f in first_n(&assets_dir().join("cards/faces"), 60) {
+    for f in first_n(&assets_dir().join("common/cards/faces"), 60) {
         let img = image::open(&f).unwrap().to_rgba8();
         let (w, h) = (img.width(), img.height());
         let blocks = gpu.encode(img.as_raw(), w, h, Format::Bc7).unwrap();
@@ -60,7 +60,7 @@ fn gpu_bc7_meets_gate_on_cards() {
 #[test]
 fn batched_output_equals_single_output() {
     let gpu = GpuEncoder::new().unwrap();
-    let items: Vec<(Vec<u8>, u32, u32)> = first_n(&assets_dir().join("characters/avatars"), 3)
+    let items: Vec<(Vec<u8>, u32, u32)> = first_n(&assets_dir().join("common/characters/avatars"), 3)
         .iter()
         .map(|f| {
             let i = image::open(f).unwrap().to_rgba8();

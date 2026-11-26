@@ -106,7 +106,7 @@ class ManifestMergeTest(unittest.TestCase):
                     "version": 1,
                     "assets": {
                         "agi": {
-                            "card_face": "res://assets/cards/faces/card_agi_face.png",
+                            "card_face": "res://assets/common/cards/faces/card_agi_face.png",
                             "display": {"card_face": "112x146"},
                         }
                     },
@@ -123,7 +123,7 @@ class ManifestMergeTest(unittest.TestCase):
         assets = json.loads(manifest.read_text())["assets"]
         self.assertIn("marie-curie", assets)
         self.assertEqual(
-            assets["agi"]["card_face"], "res://assets/cards/faces/card_agi_face.png"
+            assets["agi"]["card_face"], "res://assets/common/cards/faces/card_agi_face.png"
         )
 
     def test_writes_manifest_when_absent(self):
@@ -137,7 +137,7 @@ class ManifestMergeTest(unittest.TestCase):
         assets = json.loads((self.root / "asset_manifest.json").read_text())["assets"]
         self.assertEqual(
             assets["marie-curie"]["card_face"],
-            "res://assets/cards/faces/card_marie-curie_face.png",
+            "res://assets/common/cards/faces/card_marie-curie_face.png",
         )
 
 
@@ -169,7 +169,7 @@ class CoverPipelineTest(unittest.TestCase):
             assets["aolinpike-jidian"],
             {
                 "card_face": (
-                    "res://assets/cards/faces/card_aolinpike-jidian_face.png"
+                    "res://assets/common/cards/faces/card_aolinpike-jidian_face.png"
                 ),
                 "display": {"card_face": "112x146"},
             },
@@ -206,7 +206,7 @@ class CoverPipelineTest(unittest.TestCase):
         self.assertEqual(entry["avatar"], "res://a.png")
         self.assertEqual(
             entry["card_face"],
-            "res://assets/cards/faces/card_aolinpike-jidian_face.png",
+            "res://assets/common/cards/faces/card_aolinpike-jidian_face.png",
         )
         self.assertEqual(entry["display"]["portrait"], "200x280")
         self.assertEqual(entry["display"]["avatar"], "22/30/38")
@@ -329,7 +329,7 @@ class ParallelProcessingTest(unittest.TestCase):
 
 class AssetMapTest(unittest.TestCase):
     def test_map_covers_every_committed_portrait(self):
-        portraits = ROOT / "client" / "assets" / "characters" / "portraits"
+        portraits = ROOT / "client" / "assets" / "common" / "characters" / "portraits"
         mapping = json.loads((portraits / "asset_map.json").read_text())
         ids = {p.stem[3:-5] for p in portraits.glob("ch_*_full.png")}
         self.assertEqual(set(mapping), ids)

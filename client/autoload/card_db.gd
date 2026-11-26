@@ -55,7 +55,7 @@ const ERA_IDS := {
 
 
 func _ready() -> void:
-    _load_art("res://assets/asset_manifest.json")
+    _load_art("res://assets/common/asset_manifest.json")
     var override_dir := OS.get_environment(CONTENT_DIR_ENV).strip_edges()
     if override_dir != "":
         _load_from_dir(override_dir)
