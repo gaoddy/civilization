@@ -18,6 +18,34 @@ use crate::random_policy::RandomPolicy;
 /// 价值损失权重；计划未把它放进配置，这里固定。
 pub const VALUE_COEF: f32 = 0.5;
 
+/// 训练目标。
+///
+/// `Ppo` 用 GAE 优势；`Grpo` 用组内相对优势（同一开局的多个座位轨迹成组），
+/// 由训练循环把组内优势写进 `Batch::advantages`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Objective {
+    #[default]
+    Ppo,
+    Grpo,
+}
+
+impl Objective {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "ppo" => Some(Self::Ppo),
+            "grpo" => Some(Self::Grpo),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ppo => "ppo",
+            Self::Grpo => "grpo",
+        }
+    }
+}
+
 /// PPO 超参数。
 #[derive(Debug, Clone)]
 pub struct PpoConfig {
@@ -29,6 +57,8 @@ pub struct PpoConfig {
     pub epochs: usize,
     /// 价值裁剪半径；`0` 表示不裁剪。
     pub value_clip: f32,
+    /// 优势口径。
+    pub objective: Objective,
 }
 
 impl Default for PpoConfig {
@@ -41,6 +71,7 @@ impl Default for PpoConfig {
             entropy: 0.01,
             epochs: 4,
             value_clip: 0.2,
+            objective: Objective::Ppo,
         }
     }
 }
@@ -69,6 +100,8 @@ pub struct Batch {
     pub dones: Vec<bool>,
     /// 每次决策的候选特征；训练侧按这份列表逐个打分。
     pub candidates: Vec<Vec<ActionFeatures>>,
+    /// 外部给定的优势（GRPO 的组内相对优势）；`None` 表示按 GAE 现算。
+    pub advantages: Option<Vec<f32>>,
 }
 
 impl Batch {
@@ -667,6 +700,28 @@ pub fn gae(values: &[f32], rewards: &[f32], dones: &[bool], cfg: &PpoConfig) -> 
     advantages
 }
 
+/// GRPO 的组内相对优势：`(回报 − 组均值) / 组标准差`。
+///
+/// 组内回报完全相同时优势为 0——没有可比较的差异就不该造出梯度。
+pub fn grpo_advantages(returns: &[f32]) -> Vec<f32> {
+    let count = returns.len();
+    if count == 0 {
+        return Vec::new();
+    }
+    let count_f = count as f32;
+    let mean = returns.iter().sum::<f32>() / count_f;
+    let variance = returns
+        .iter()
+        .map(|value| (value - mean) * (value - mean))
+        .sum::<f32>()
+        / count_f;
+    let std = variance.sqrt();
+    if std < 1e-6 {
+        return vec![0.0; count];
+    }
+    returns.iter().map(|value| (value - mean) / std).collect()
+}
+
 /// 用一批决策更新策略；自适应优化器的状态在模型上跨调用保留。
 pub fn train_step(
     model: &mut TrainModel,
@@ -690,12 +745,29 @@ pub fn train_step(
     let device = Device::Cpu;
     let count = batch.len();
 
-    let advantages = gae(&batch.values, &batch.rewards, &batch.dones, cfg);
-    let mut returns = Vec::with_capacity(count);
-    for (advantage, value) in advantages.iter().zip(&batch.values) {
-        returns.push(advantage + value);
-    }
-    let normalised = normalise_advantages(&advantages);
+    let normalised = match &batch.advantages {
+        // GRPO 的组内优势已经标准化过，不再做整批归一化。
+        Some(advantages) => {
+            assert_eq!(advantages.len(), count, "外部优势长度与批次不符");
+            advantages.clone()
+        }
+        None => normalise_advantages(&gae(&batch.values, &batch.rewards, &batch.dones, cfg)),
+    };
+    // GRPO 没有优势基线，价值目标改用蒙特卡洛回报（λ=1 的 GAE 加回旧价值）；
+    // PPO 沿用 GAE 回报。
+    let return_cfg = if batch.advantages.is_some() {
+        PpoConfig {
+            lambda: 1.0,
+            ..cfg.clone()
+        }
+    } else {
+        cfg.clone()
+    };
+    let returns: Vec<f32> = gae(&batch.values, &batch.rewards, &batch.dones, &return_cfg)
+        .iter()
+        .zip(&batch.values)
+        .map(|(advantage, value)| advantage + value)
+        .collect();
     let advantage_tensor = Tensor::from_vec(normalised.clone(), count, &device)?;
     let return_tensor = Tensor::from_vec(returns, count, &device)?;
     let old_logps = Tensor::from_vec(batch.logps.clone(), count, &device)?;
@@ -927,7 +999,28 @@ mod tests {
             rewards: vec![0.0; count],
             dones: vec![false; count],
             candidates: vec![Vec::new(); count],
+            advantages: None,
         }
+    }
+
+    /// GRPO：优势是组内相对值（回报减组均值再除以组标准差），组均值本身不进梯度。
+    #[test]
+    fn grpo_advantage_uses_group_mean() {
+        let advantages = grpo_advantages(&[1.0, 2.0, 3.0]);
+        let sum: f32 = advantages.iter().sum();
+        assert!(sum.abs() < 1e-5, "组内优势均值为 0，实际 {sum}");
+        assert!(
+            advantages[0] < 0.0 && advantages[2] > 0.0,
+            "优势应按回报排序：{advantages:?}"
+        );
+        assert!(
+            advantages[1].abs() < 1e-6,
+            "居中样本优势为 0，实际 {}",
+            advantages[1]
+        );
+        // 完全相同的一组没有可比较的差异，优势必须是 0，否则会凭空造出梯度。
+        assert_eq!(grpo_advantages(&[2.0, 2.0, 2.0]), vec![0.0; 3]);
+        assert!(grpo_advantages(&[]).is_empty());
     }
 
     #[test]

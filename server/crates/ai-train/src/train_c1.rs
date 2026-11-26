@@ -153,6 +153,7 @@ pub fn train_c1(
             rewards: Vec::new(),
             dones: Vec::new(),
             candidates: Vec::new(),
+            advantages: None,
         };
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
         for _ in 0..wanted {

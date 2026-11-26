@@ -3,7 +3,7 @@
 use ai_core::{ACTION_FEATURE_DIM, Action, ActionFeatures, OBS_DIM, Observation};
 use ai_model::ModelConfig;
 use ai_train::ppo::{
-    Batch, PpoConfig, TrainModel, annealed_entropy, cosine_lr, log_prob, masked_probs,
+    Batch, Objective, PpoConfig, TrainModel, annealed_entropy, cosine_lr, log_prob, masked_probs,
     normalise_advantages, sample_action, train_step, value_loss_tensor,
 };
 use ai_train::random_policy::RandomPolicy;
@@ -54,6 +54,7 @@ fn ppo_learns_two_armed_bandit() {
         entropy: 0.0,
         epochs: 4,
         value_clip: 0.2,
+        objective: Objective::Ppo,
     };
     let mut rng = RandomPolicy::new(3);
     for step in 0..200 {
@@ -70,6 +71,7 @@ fn ppo_learns_two_armed_bandit() {
             rewards: vec![if action == 1 { 1.0 } else { 0.0 }],
             dones: vec![true],
             candidates: vec![candidates.clone()],
+            advantages: None,
         };
         let metrics = train_step(&mut model, &batch, &ppo).expect("训练步");
         assert!(
@@ -367,6 +369,7 @@ fn training_step_updates_kind_and_group_heads() {
         rewards: vec![1.0],
         dones: vec![true],
         candidates: vec![candidates],
+        advantages: None,
     };
     train_step(&mut model, &batch, &PpoConfig::default()).expect("训练步");
     let after = model.weights().expect("权重");

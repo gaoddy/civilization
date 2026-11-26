@@ -28,7 +28,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--c1-mix 0.3] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]"
         );
         std::process::exit(2);
     }
@@ -442,6 +442,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut max_rearrange = ai_core::MAX_REARRANGE_PER_TURN;
     let mut lr_floor = 0.1f32;
     let mut entropy_final = 0.0f32;
+    let mut objective = ai_train::ppo::Objective::Ppo;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -493,6 +494,10 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--entropy-final 不是小数：{value}"))?;
             }
+            "--objective" => {
+                objective = ai_train::ppo::Objective::parse(&value)
+                    .ok_or_else(|| format!("--objective 只支持 ppo 或 grpo：{value}"))?;
+            }
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -520,6 +525,10 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         max_rearrange,
         lr_floor,
         entropy_final,
+        ppo: ai_train::ppo::PpoConfig {
+            objective,
+            ..ai_train::ppo::PpoConfig::default()
+        },
         ..C2Config::default()
     };
     let output =
@@ -548,6 +557,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "entropy": cfg.ppo.entropy,
         "entropy_final": cfg.entropy_final,
         "value_clip": cfg.ppo.value_clip,
+        "objective": cfg.ppo.objective.as_str(),
         "snapshots": output.snapshots,
         "seed": cfg.seed,
         "distribution": pool.len(),

@@ -21,8 +21,8 @@ use crate::env_recruit::{RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::ppo::{
-    Batch, Metrics, PpoConfig, TrainModel, annealed_entropy, cosine_lr, log_prob, masked_probs,
-    sample_action, train_step,
+    Batch, Metrics, Objective, PpoConfig, TrainModel, annealed_entropy, cosine_lr, grpo_advantages,
+    log_prob, masked_probs, sample_action, train_step,
 };
 use crate::random_policy::RandomPolicy;
 
@@ -307,6 +307,7 @@ fn empty_batch() -> Batch {
         rewards: Vec::new(),
         dones: Vec::new(),
         candidates: Vec::new(),
+        advantages: None,
     }
 }
 
@@ -469,6 +470,29 @@ fn potential(shaping: Option<(&Weights, &ModelConfig)>, obs: &Observation) -> Re
 /// 终局没有后继状态，塑形必须为 0，否则会把「对局结束」当成一次势函数跳变。
 pub fn shaping_reward(before: f32, after: f32, gamma: f32, done: bool) -> f32 {
     if done { 0.0 } else { gamma * after - before }
+}
+
+/// 同一开局里由当前策略控制的座位轨迹成一组，写回组内相对优势。
+///
+/// 组里只有一份轨迹时没有可比较的对象，保持 `None` 让 `train_step` 走 GAE。
+fn assign_grpo_advantages(traces: &mut [SeatTrace]) {
+    let members: Vec<usize> = traces
+        .iter()
+        .enumerate()
+        .filter(|(_, trace)| !trace.batch.is_empty())
+        .map(|(seat, _)| seat)
+        .collect();
+    if members.len() < 2 {
+        return;
+    }
+    let returns: Vec<f32> = members
+        .iter()
+        .map(|seat| traces[*seat].episode_return)
+        .collect();
+    for (seat, advantage) in members.iter().zip(grpo_advantages(&returns)) {
+        let len = traces[*seat].batch.len();
+        traces[*seat].batch.advantages = Some(vec![advantage; len]);
+    }
 }
 
 /// 跑一局 C2 完整对局，学习者座位轮换，其余座位按联盟对手出招。
@@ -788,6 +812,9 @@ pub fn train_c2(
                         cfg.max_steps_per_episode,
                         cfg.max_rearrange,
                     )?;
+                    if cfg.ppo.objective == Objective::Grpo {
+                        assign_grpo_advantages(&mut traces);
+                    }
                     match placement {
                         Some(place) => {
                             placements.push(f32::from(place));
@@ -1234,5 +1261,51 @@ mod shaping_tests {
             (negative + 1.5).abs() < 1e-6,
             "势函数下降应为负，实际 {negative}"
         );
+    }
+}
+
+#[cfg(test)]
+mod grpo_tests {
+    use super::*;
+
+    /// 同一开局里由当前策略控制的座位成一组：组内相对优势写回每条决策。
+    #[test]
+    fn grpo_groups_current_seats_per_opening() {
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+        traces[0].episode_return = 3.0;
+        traces[0].batch.obs = vec![Observation::default(); 2];
+        traces[5].episode_return = 1.0;
+        traces[5].batch.obs = vec![Observation::default(); 3];
+
+        assign_grpo_advantages(&mut traces);
+
+        let first = traces[0].batch.advantages.as_ref().expect("应写入优势");
+        assert_eq!(first.len(), 2, "每个决策都带同一条组内优势");
+        let second = traces[5].batch.advantages.as_ref().expect("应写入优势");
+        assert_eq!(second.len(), 3);
+        assert!(
+            first[0] > 0.0 && second[0] < 0.0,
+            "回报高的座位优势为正：{} vs {}",
+            first[0],
+            second[0]
+        );
+        assert!(
+            (first[0] + second[0]).abs() < 1e-6,
+            "组内优势均值为 0，实际 {}",
+            first[0] + second[0]
+        );
+        assert!(traces[1].batch.advantages.is_none(), "空轨迹不写优势");
+    }
+
+    /// 组里只有一份轨迹时没有可比较的对象，继续走 GAE（不写外部优势）。
+    #[test]
+    fn single_member_group_stays_on_gae() {
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+        traces[2].episode_return = 0.5;
+        traces[2].batch.obs = vec![Observation::default(); 1];
+
+        assign_grpo_advantages(&mut traces);
+
+        assert!(traces[2].batch.advantages.is_none());
     }
 }
