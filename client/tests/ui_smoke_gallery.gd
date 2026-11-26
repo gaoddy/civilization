@@ -77,10 +77,10 @@ func _check_lobby_page() -> void:
         header != null and header.get_global_rect().end.x <= instance.get_viewport_rect().size.x,
         "图鉴头部不应横向溢出视口",
     )
-    var header_height := float(UITheme.metric("toolbar-button-height"))
+    var header_height := float(UITheme.pill_button_height())
     _expect(
-        is_equal_approx(header_height, 26.0),
-        "工具行按钮高度应为 26，实际：%d" % int(header_height),
+        is_equal_approx(header_height, 32.0),
+        "桌面胶囊按钮高度应为 32，实际：%d" % int(header_height),
     )
     _expect(
         header != null and is_equal_approx(header.size.y, header_height),
@@ -533,10 +533,10 @@ func _check_tablet_layout() -> void:
         await get_tree().process_frame
 
     var header := page.find_child("GalleryHeader", true, false) as Control
-    var toolbar_height := float(UITheme.metric("toolbar-button-height"))
+    var pill_height := float(UITheme.pill_button_height())
     _expect(
-        is_equal_approx(toolbar_height, float(UITheme.metric("toolbar-button-height"))),
-        "触控工具行按钮高度应与视觉一致，实际：%d" % int(toolbar_height),
+        pill_height >= float(UITheme.metric("pill-button-height")),
+        "触控胶囊按钮高度不应低于全局高度，实际：%d" % int(pill_height),
     )
     var touch_style := UITheme.pill_button_style("neutral", "normal")
     _expect(
@@ -546,8 +546,8 @@ func _check_tablet_layout() -> void:
         % [str(touch_style.expand_margin_top), str(touch_style.expand_margin_bottom)],
     )
     _expect(
-        header != null and is_equal_approx(header.size.y, toolbar_height),
-        "平板头部高度应与工具行按钮同高，实际：%s" % (str(header.size) if header != null else "无"),
+        header != null and is_equal_approx(header.size.y, pill_height),
+        "平板头部高度应与胶囊按钮同高，实际：%s" % (str(header.size) if header != null else "无"),
     )
     var rows := page.find_child("GalleryGridRows", true, false) as GridContainer
     _expect(rows != null, "平板图鉴缺少网格")
@@ -592,8 +592,8 @@ func _check_tablet_layout() -> void:
     )
     if minion != null:
         _expect(
-            is_equal_approx(minion.size.y, toolbar_height),
-            "触控分段高度应等于工具行高度，实际：%s" % str(minion.size),
+            is_equal_approx(minion.size.y, pill_height),
+            "触控分段高度应等于胶囊按钮高度，实际：%s" % str(minion.size),
         )
         for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
             var style := minion.get_theme_stylebox(state)

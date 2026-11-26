@@ -177,11 +177,11 @@ const SEMANTIC_OPACITY := {
 
 const SCENARIO := {
 	"rail-width": 88,
-	"pill-button-height": 26,
+	# 胶囊按钮高度：桌面与 iPad 32，iPhone 经 `pill_button_height()` 抬到 44。
+	"pill-button-height": 32,
 	# 操作按钮视觉高度：桌面 30、手机 44；由控件工厂按传值固定，不按触控命中抬升。
 	"action-button-height": 30,
 	"action-button-height-compact": 44,
-	"toolbar-button-height": 26,
 	"status-dialog-width": 360,
 	"river-height": 44,
 	"river-gold-width": 72,
@@ -251,7 +251,6 @@ const SCENARIO := {
 	"river-gold-height-compact": 20,
 	"recruit-shop-gap-compact": 4,
 	"opponent-hp-width-compact": 64,
-	"pill-button-height-compact": 24,
 	"status-dialog-width-compact": 280,
 	"portrait-size-compact": 48,
 	# 左栏 8 席需在 960×540 下一屏放下，座位行按紧凑值收缩。
@@ -378,6 +377,15 @@ static func stage_metric(name: String) -> int:
 ## 比例只取 `card-width` / `card-height`，不读 compact 值，避免手机端紧凑尺寸改变比例。
 static func card_face_height(width: int) -> int:
 	return roundi(float(width) * float(metric("card-height")) / float(metric("card-width")))
+
+
+## 胶囊按钮高度：全局取 `pill-button-height`，触控端抬到次要操作命中下限。
+## 组件与依赖按钮高度的布局都从这里取值，不各自固定高度。
+static func pill_button_height() -> int:
+	var height := stage_metric("pill-button-height")
+	if ScreenProfile.is_touch():
+		height = maxi(height, hit_small())
+	return height
 
 
 ## 触控端主操作命中高度：44pt 换算为画布单位；桌面端保持 44。

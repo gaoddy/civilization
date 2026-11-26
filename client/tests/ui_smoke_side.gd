@@ -71,7 +71,7 @@ func _check_shared_layer() -> void:
     _expect(UITheme.metric("hero-card-size") == 84, "英雄卡边长应为 84")
     _expect(UITheme.metric("shop-icon-size") == 56, "商店图标按钮应为 56")
     _expect(UITheme.metric("river-height") == 44, "河道高应为 44")
-    _expect(UITheme.metric("pill-button-height") == 26, "胶囊按钮高应为 26")
+    _expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
     _expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
     _expect(UITheme.metric("opponent-hp-width") == 84, "对手血条宽应为 84")
     _expect(UITheme.metric("river-gold-width") == 72, "河道金币宽应为 72")

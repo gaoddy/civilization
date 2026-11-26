@@ -89,9 +89,8 @@
 | 令牌 | 取值 | 用途 |
 | --- | --- | --- |
 | `rail-width` | 88 | 左栏座位列宽度 |
-| `pill-button-height` | 26 | 胶囊按钮高度；触控端不低于次要操作命中高度 |
+| `pill-button-height` | 32 | 胶囊按钮高度，经 `UITheme.pill_button_height()` 读取；触控端不低于次要操作命中高度（iPhone 44），依赖胶囊高度的布局（图鉴头部）同样从这里取值 |
 | `action-button-height` | 30 | 操作按钮视觉高度（弹窗、房间操作栏、选英雄确认、新手引导、图鉴重试、账号绑定）；手机 44，三端按令牌固定、不按触控命中抬升 |
-| `toolbar-button-height` | 26 | 头部工具行次级按钮高度，桌面与触控端一致，命中区与视觉一致、不外扩；上下内容边距只留 `space-2xs` |
 | `status-dialog-width` | 360 | 对局状态模态的提示面板宽度 |
 | `river-height` | 44 | 对局页河道行高度，商店与棋盘、双方棋盘之间 |
 | `river-gold-width` | 72 | 河道左端金币胶囊宽度；手机 64 |
@@ -180,7 +179,6 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `hero-card-size-compact` | 64 | iPhone 英雄卡、售货员与对手英雄卡边长；英雄行高于 64 时保持正方形居中 |
 | `shop-icon-size-compact` | 48 | iPhone 商店升时代、刷新、冻结与英雄技能图标按钮边长 |
 | `opponent-hp-width-compact` | 64 | iPhone 对手身份列与血量条宽度 |
-| `pill-button-height-compact` | 24 | iPhone 胶囊按钮高度 |
 | `status-dialog-width-compact` | 280 | iPhone 对局状态模态的提示面板宽度 |
 | `portrait-size-compact` | 48 | iPhone `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长 |
 | `room-hero-detail-width-compact` | 200 | 旧房间英雄详情宽度；当前实现不使用，保留令牌 |
