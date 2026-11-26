@@ -5,6 +5,7 @@
 #   make/server.mk   服务端测试、模拟器、压测与本地联调
 #   make/ai.mk       RL 训练、评测与检查
 #   make/deploy.mk   服务端部署
+#   make/deliver.mk  任务 worktree 与合并队列
 # 命令说明见 AGENTS.md 与 docs/current/technical/。
 
 PYTHON ?= python3
@@ -25,6 +26,7 @@ include make/content.mk
 include make/server.mk
 include make/ai.mk
 include make/deploy.mk
+include make/deliver.mk
 
 .PHONY: check-core check
 
