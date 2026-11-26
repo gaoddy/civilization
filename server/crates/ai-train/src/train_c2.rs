@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use ai_core::{Action, ActionFeatures, CardIndex, Observation};
-use ai_model::{ModelConfig, Weights, forward};
+use ai_model::{ModelConfig, Weights, board_value, forward};
 use rule_engine::candidates::allocate_candidates;
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
@@ -125,7 +125,7 @@ impl Default for C2Config {
             snapshot_every: 20,
             checkpoint_dir: None,
             checkpoint_every: 0,
-            seeds: 0..10_000,
+            seeds: 0..100_000,
             max_steps_per_episode: EPISODE_GUARD,
             max_rearrange: ai_core::MAX_REARRANGE_PER_TURN,
             lr_floor: 0.1,
@@ -436,16 +436,56 @@ fn run_c1_episode(
 /// 学习者一步采样的完整记录：观测、动作下标、掩码、对数概率、价值与动作特征。
 type LearnerSample = (Observation, usize, Vec<bool>, f32, f32, Vec<ActionFeatures>);
 
+/// 一个受当前策略控制的座位在一局里的记账。
+struct SeatTrace {
+    batch: Batch,
+    episode_return: f32,
+    /// 该座位最后一次采样；对局在别人手里结束时，要用它补一条终局 transition。
+    last_sample: Option<LearnerSample>,
+    recorded_done: bool,
+}
+
+impl SeatTrace {
+    fn new() -> Self {
+        Self {
+            batch: empty_batch(),
+            episode_return: 0.0,
+            last_sample: None,
+            recorded_done: false,
+        }
+    }
+}
+
+/// C0 势函数：`Φ(s)` 就是 C0 价值头的棋盘强度读数。
+fn potential(shaping: Option<(&Weights, &ModelConfig)>, obs: &Observation) -> Result<f32, C2Error> {
+    match shaping {
+        Some((weights, model)) => Ok(board_value(weights, model, obs)?),
+        None => Ok(0.0),
+    }
+}
+
+/// 势函数塑形项：`γΦ(s') − Φ(s)`。
+///
+/// 终局没有后继状态，塑形必须为 0，否则会把「对局结束」当成一次势函数跳变。
+pub fn shaping_reward(before: f32, after: f32, gamma: f32, done: bool) -> f32 {
+    if done { 0.0 } else { gamma * after - before }
+}
+
 /// 跑一局 C2 完整对局，学习者座位轮换，其余座位按联盟对手出招。
+///
+/// 当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入批次；
+/// 开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
 #[allow(clippy::too_many_arguments)]
 fn run_c2_episode(
     catalog: &Catalog,
     env: &mut FullEnv,
     model: &mut TrainModel,
+    shaping: Option<(&Weights, &ModelConfig)>,
+    gamma: f32,
     episode_index: usize,
     seed: u64,
     rng: &mut RandomPolicy,
-    batch: &mut Batch,
+    traces: &mut [SeatTrace],
     max_steps: usize,
     max_rearrange: usize,
 ) -> Result<(f32, Option<u8>), C2Error> {
@@ -453,65 +493,66 @@ fn run_c2_episode(
     env.reset(seed, &candidates)?;
     let learner = (episode_index % PLAYER_COUNT) as Seat;
 
+    let mut controlled = [false; PLAYER_COUNT];
+    controlled[usize::from(learner)] = true;
     let mut opponents: Vec<Option<Opponent>> = (0..PLAYER_COUNT).map(|_| None).collect();
     for seat in 0..PLAYER_COUNT as Seat {
         if seat == learner {
             continue;
         }
         let policy = env.sample_policy(seat);
-        opponents[usize::from(seat)] = Some(resolve_opponent(env, policy)?);
+        if policy == PolicyId::Current {
+            controlled[usize::from(seat)] = true;
+        } else {
+            opponents[usize::from(seat)] = Some(resolve_opponent(env, policy)?);
+        }
+    }
+    for trace in traces.iter_mut() {
+        *trace = SeatTrace::new();
     }
 
-    let mut episode_return = 0.0f32;
     let mut steps = 0usize;
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
     let mut rearrange_used = vec![0usize; PLAYER_COUNT];
-    // 学习者最后一次采样；若对局在别人手里结束，要用它补一条终局 transition。
-    let mut learner_sample: Option<LearnerSample> = None;
-    let mut learner_recorded_done = false;
     while !env.is_done() && steps < max_steps {
         let Some(seat) = env.current_seat() else {
             break;
         };
+        let index = usize::from(seat);
         if env.turn() != turn {
             turn = env.turn();
             per_turn = vec![0usize; PLAYER_COUNT];
             rearrange_used = vec![0usize; PLAYER_COUNT];
         }
-        let index = usize::from(seat);
         let obs = env.observe(seat);
-        let candidates: Vec<(Action, ActionFeatures)> = env
+        let options: Vec<(Action, ActionFeatures)> = env
             .action_candidates(seat)
             .into_iter()
             .filter(|(action, _)| {
                 ai_core::rearrange_within_limit(action, rearrange_used[index], max_rearrange)
             })
             .collect();
-        if candidates.is_empty() {
+        if options.is_empty() {
             break;
         }
-        let features: Vec<ActionFeatures> =
-            candidates.iter().map(|(_, feature)| *feature).collect();
+        let features: Vec<ActionFeatures> = options.iter().map(|(_, feature)| *feature).collect();
         let forced = if per_turn[index] >= DECISIONS_PER_TURN {
-            candidates
+            options
                 .iter()
                 .position(|(candidate, _)| matches!(candidate, Action::End))
         } else {
             None
         };
 
-        let (choice, recorded) = if seat == learner {
+        let (choice, pending) = if controlled[index] {
             let mask = vec![true; features.len()];
             let (logits, value) = model.logits(&obs, &features)?;
             check_decision(
                 &obs,
                 &logits,
                 value,
-                &format!(
-                    "C2 第 {episode_index} 局座位 {learner} 第 {} 回合",
-                    env.turn()
-                ),
+                &format!("C2 第 {episode_index} 局座位 {seat} 第 {} 回合", env.turn()),
             )?;
             let choice =
                 forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), rng));
@@ -524,26 +565,44 @@ fn run_c2_episode(
             let choice = opponent_choice(opponent, &obs, &features, model, forced, rng)?;
             (choice, None)
         };
-        let action = candidates[choice].0.clone();
+
+        let action = options[choice].0.clone();
         let is_end = matches!(action, Action::End);
         let is_rearrange = action.is_rearrange();
+        let before = if pending.is_some() {
+            potential(shaping, &obs)?
+        } else {
+            0.0
+        };
         let stepped = env.step(action)?;
         if is_rearrange {
             rearrange_used[index] += 1;
         }
-        let reward = if stepped.done {
-            stepped.terminal_reward[index]
-        } else {
-            0.0
-        };
-        if let Some((mask, logp, value)) = recorded {
-            // 对局回报只统计学习者自己的奖励；最后行动者的名次奖励与学习者无关。
-            let reward = decision_reward(reward, is_end);
-            episode_return += reward;
-            learner_recorded_done = stepped.done;
-            learner_sample = Some((obs, choice, mask.clone(), logp, value, features.clone()));
+
+        if let Some((mask, logp, value)) = pending {
+            let terminal = if stepped.done {
+                stepped.terminal_reward[index]
+            } else {
+                0.0
+            };
+            let base_reward = decision_reward(terminal, is_end);
+            let trace = &mut traces[index];
+            // 对局回报只统计售卖与名次本身，塑形只进训练奖励，保证跨轮次可比。
+            trace.episode_return += base_reward;
+            let reward = if shaping.is_some() {
+                let after = if stepped.done {
+                    0.0
+                } else {
+                    potential(shaping, &env.observe(seat))?
+                };
+                base_reward + shaping_reward(before, after, gamma, stepped.done)
+            } else {
+                base_reward
+            };
+            trace.recorded_done = stepped.done;
+            trace.last_sample = Some((obs, choice, mask.clone(), logp, value, features.clone()));
             record(
-                batch,
+                &mut trace.batch,
                 obs,
                 choice,
                 mask,
@@ -554,23 +613,42 @@ fn run_c2_episode(
                 features,
             );
         }
+
         steps += 1;
         per_turn[index] += 1;
     }
-    // 学习者多半不是最后一个行动者：对局结束后必须为它补一条带名次奖励的
-    // 终局 transition，否则它的轨迹永远 `done = false`，GAE 会跨局 bootstrap，
-    // 名次奖励也从不进入损失。
-    if env.is_done()
-        && !learner_recorded_done
-        && let Some((obs, choice, mask, logp, value, features)) = learner_sample
-    {
-        let reward = env.placement(learner).map(placement_reward).unwrap_or(0.0);
-        episode_return += reward;
-        record(
-            batch, obs, choice, mask, logp, value, reward, true, features,
-        );
+    // 受控座位多半不是最后一个行动者：对局结束后必须为每个座位补一条带名次奖励的
+    // 终局 transition，否则它的轨迹永远 `done = false`，GAE 会跨局 bootstrap。
+    if env.is_done() {
+        for (index, trace) in traces.iter_mut().enumerate() {
+            if trace.recorded_done {
+                continue;
+            }
+            let Some((obs, choice, mask, logp, value, features)) = trace.last_sample.take() else {
+                continue;
+            };
+            let reward = env
+                .placement(index as Seat)
+                .map(placement_reward)
+                .unwrap_or(0.0);
+            trace.episode_return += reward;
+            record(
+                &mut trace.batch,
+                obs,
+                choice,
+                mask,
+                logp,
+                value,
+                reward,
+                true,
+                features,
+            );
+        }
     }
-    Ok((episode_return, env.placement(learner)))
+    Ok((
+        traces[usize::from(learner)].episode_return,
+        env.placement(learner),
+    ))
 }
 
 fn opponent_choice(
@@ -659,8 +737,10 @@ pub fn train_c2(
         entropy: 0.0,
         clip_fraction: 0.0,
     };
+    let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+    let mut c1_batch = empty_batch();
+    let shaping = c0.map(|weights| (weights, &cfg.model));
     while episodes < cfg.episodes {
-        let mut batch = empty_batch();
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
         for _ in 0..wanted {
             let seed = cfg.seeds.start + (episodes as u64 % span);
@@ -674,7 +754,7 @@ pub fn train_c2(
                         episodes,
                         seed,
                         &mut rng,
-                        &mut batch,
+                        &mut c1_batch,
                         cfg.max_rearrange,
                     )?,
                     true,
@@ -684,10 +764,12 @@ pub fn train_c2(
                         catalog,
                         &mut env,
                         &mut model,
+                        shaping,
+                        cfg.ppo.gamma,
                         episodes,
                         seed,
                         &mut rng,
-                        &mut batch,
+                        &mut traces,
                         cfg.max_steps_per_episode,
                         cfg.max_rearrange,
                     )?;
@@ -710,7 +792,15 @@ pub fn train_c2(
             }
             episodes += 1;
         }
-        if !batch.is_empty() {
+        let mut batches: Vec<&mut Batch> = traces
+            .iter_mut()
+            .map(|trace| &mut trace.batch)
+            .filter(|batch| !batch.is_empty())
+            .collect();
+        if !c1_batch.is_empty() {
+            batches.push(&mut c1_batch);
+        }
+        if !batches.is_empty() {
             let progress = if total_updates <= 1 {
                 1.0
             } else {
@@ -719,7 +809,25 @@ pub fn train_c2(
             let mut ppo = cfg.ppo.clone();
             ppo.lr = cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress);
             ppo.entropy = annealed_entropy(cfg.ppo.entropy, cfg.entropy_final, progress);
-            last_metrics = train_step(&mut model, &batch, &ppo)?;
+            // 每个受控座位（以及 C1 局）都是一条独立轨迹，GAE 必须分开算，
+            // 因此逐条调用 train_step；优化器状态跨调用保留。
+            let mut metrics = [0.0f32; 4];
+            let mut count = 0usize;
+            for batch in batches {
+                let step = train_step(&mut model, batch, &ppo)?;
+                metrics[0] += step.policy_loss;
+                metrics[1] += step.value_loss;
+                metrics[2] += step.entropy;
+                metrics[3] += step.clip_fraction;
+                count += 1;
+            }
+            let count_f = count.max(1) as f32;
+            last_metrics = Metrics {
+                policy_loss: metrics[0] / count_f,
+                value_loss: metrics[1] / count_f,
+                entropy: metrics[2] / count_f,
+                clip_fraction: metrics[3] / count_f,
+            };
             updates += 1;
             check_weights(&model.weights()?, &format!("第 {updates} 次更新"))?;
             let mean_placement = if placements.is_empty() {
@@ -888,36 +996,44 @@ mod tests {
         bias.set("kind.bias", kind_bias);
         model.load_matching(&bias).expect("偏好站位的权重");
 
-        let mut counts: BTreeMap<(u8, u8), usize> = BTreeMap::new();
+        // 站位预算是「每座位每回合」的，所以每个座位必须单独计数，且逐局清零。
+        let mut counted = false;
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
         for episode in 0..4usize {
-            let mut batch = empty_batch();
             run_c2_episode(
                 &catalog,
                 &mut env,
                 &mut model,
+                None,
+                cfg.ppo.gamma,
                 episode,
                 episode as u64,
                 &mut rng,
-                &mut batch,
+                &mut traces,
                 cfg.max_steps_per_episode,
                 cfg.max_rearrange,
             )
             .expect("对局应能跑完");
-            for (row, choice) in batch.actions.iter().enumerate() {
-                if batch.candidates[row][*choice].kind != rearrange_kind {
-                    continue;
+            let mut counts: BTreeMap<(u8, u8), usize> = BTreeMap::new();
+            for trace in &traces {
+                let batch = &trace.batch;
+                for (row, choice) in batch.actions.iter().enumerate() {
+                    if batch.candidates[row][*choice].kind != rearrange_kind {
+                        continue;
+                    }
+                    let key = (batch.obs[row].turn, batch.obs[row].seat);
+                    *counts.entry(key).or_default() += 1;
                 }
-                let key = (batch.obs[row].turn, batch.obs[row].seat);
-                *counts.entry(key).or_default() += 1;
+            }
+            for ((turn, seat), count) in counts {
+                counted = true;
+                assert!(
+                    count <= ai_core::MAX_REARRANGE_PER_TURN,
+                    "回合 {turn} 座位 {seat} 站位 {count} 次，超过预算"
+                );
             }
         }
-        assert!(!counts.is_empty(), "短训练应出现站位决策");
-        for ((turn, seat), count) in counts {
-            assert!(
-                count <= ai_core::MAX_REARRANGE_PER_TURN,
-                "回合 {turn} 座位 {seat} 站位 {count} 次，超过预算"
-            );
-        }
+        assert!(counted, "短训练应出现站位决策");
     }
 
     /// 学习者不是最后行动者时，也必须恰有一条带名次奖励的终局 transition，
@@ -942,53 +1058,166 @@ mod tests {
         .expect("模型");
         let mut rng = RandomPolicy::new(cfg.seed);
 
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
         for episode in 0..8usize {
-            let mut batch = empty_batch();
             let (episode_return, placement) = run_c2_episode(
                 &catalog,
                 &mut env,
                 &mut model,
+                None,
+                cfg.ppo.gamma,
                 episode,
                 episode as u64,
                 &mut rng,
-                &mut batch,
+                &mut traces,
                 cfg.max_steps_per_episode,
                 cfg.max_rearrange,
             )
             .expect("对局应能跑完");
-            let dones: Vec<usize> = batch
-                .dones
-                .iter()
-                .enumerate()
-                .filter(|(_, done)| **done)
-                .map(|(row, _)| row)
-                .collect();
-            assert_eq!(dones.len(), 1, "第 {episode} 局应恰有一条终局 transition");
-            assert_eq!(dones[0], batch.len() - 1, "终局 transition 应在最末");
             let place = placement.expect("终局应有名次");
             let expected = (PLAYER_COUNT as f32 - f32::from(place)) / (PLAYER_COUNT as f32 - 1.0);
-            // 终局奖励就是名次奖励；若这一手不是 End，还要扣一次时间成本。
-            let terminal = batch.rewards[dones[0]];
-            assert!(
-                (terminal - expected).abs() < 1e-6
-                    || (terminal - (expected - STEP_COST)).abs() < 1e-6,
-                "终局奖励应为名次奖励（或再扣一次时间成本）：{terminal} vs {expected}"
-            );
-            // 非终局决策只带时间成本：要么 0，要么 −STEP_COST。
-            for reward in batch.rewards.iter().take(batch.len() - 1) {
+            // 空联盟下所有座位都归当前策略，每一份轨迹都要独立收尾。
+            let mut nonempty = 0;
+            for (seat, trace) in traces.iter().enumerate() {
+                let batch = &trace.batch;
+                if batch.is_empty() {
+                    continue;
+                }
+                nonempty += 1;
+                let dones: Vec<usize> = batch
+                    .dones
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, done)| **done)
+                    .map(|(row, _)| row)
+                    .collect();
+                assert_eq!(
+                    dones.len(),
+                    1,
+                    "第 {episode} 局座位 {seat} 应恰有一条终局 transition"
+                );
+                assert_eq!(
+                    dones[0],
+                    batch.len() - 1,
+                    "座位 {seat} 的终局 transition 应在最末"
+                );
+                let seat_place = env.placement(seat as Seat);
+                let seat_expected = seat_place
+                    .map(|place| {
+                        (PLAYER_COUNT as f32 - f32::from(place)) / (PLAYER_COUNT as f32 - 1.0)
+                    })
+                    .unwrap_or(0.0);
+                // 终局奖励就是名次奖励；若这一手不是 End，还要扣一次时间成本。
+                let terminal = batch.rewards[dones[0]];
                 assert!(
-                    reward.abs() < 1e-6 || (*reward + STEP_COST).abs() < 1e-6,
-                    "非终局决策的奖励只能是 0 或 −{STEP_COST}，实际 {reward}"
+                    (terminal - seat_expected).abs() < 1e-6
+                        || (terminal - (seat_expected - STEP_COST)).abs() < 1e-6,
+                    "座位 {seat} 的终局奖励应为名次奖励（或再扣一次时间成本）：{terminal} vs {seat_expected}"
+                );
+                // 非终局决策只带时间成本：要么 0，要么 −STEP_COST。
+                for reward in batch.rewards.iter().take(batch.len() - 1) {
+                    assert!(
+                        reward.abs() < 1e-6 || (*reward + STEP_COST).abs() < 1e-6,
+                        "座位 {seat} 非终局决策的奖励只能是 0 或 −{STEP_COST}，实际 {reward}"
+                    );
+                }
+                assert!(
+                    trace.episode_return <= seat_expected + 1e-6,
+                    "座位 {seat} 的对局回报不应高于终局奖励：{} vs {seat_expected}",
+                    trace.episode_return
+                );
+                assert!(
+                    trace.episode_return >= seat_expected - STEP_COST * batch.len() as f32 - 1e-6,
+                    "座位 {seat} 的对局回报最多扣掉每个决策的时间成本：{} vs {seat_expected}",
+                    trace.episode_return
                 );
             }
+            assert!(nonempty > 1, "空联盟下应有多个座位同时受控");
+
             assert!(
-                episode_return <= terminal + 1e-6,
-                "对局回报不应高于终局奖励：{episode_return} vs {terminal}"
-            );
-            assert!(
-                episode_return >= terminal - STEP_COST * batch.len() as f32 - 1e-6,
-                "对局回报最多扣掉每个决策的时间成本：{episode_return} vs {terminal}"
+                episode_return <= expected + 1e-6,
+                "学习者回报不应高于终局奖励：{episode_return} vs {expected}"
             );
         }
+    }
+
+    /// 空联盟里的每个座位都抽到 `Current`：它们都在用同一份策略出招，
+    /// 这些轨迹必须全部进 batch，否则样本量白白丢了一大半。
+    #[test]
+    fn all_current_policy_seats_contribute() {
+        let catalog = catalog();
+        let cfg = C2Config {
+            seeds: 0..8,
+            model: small_model(),
+            ..C2Config::default()
+        };
+        let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
+        let index = ai_core::CardIndex::build(&catalog);
+        let mut model = TrainModel::new(
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        )
+        .expect("模型");
+        let mut rng = RandomPolicy::new(cfg.seed);
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+
+        run_c2_episode(
+            &catalog,
+            &mut env,
+            &mut model,
+            None,
+            cfg.ppo.gamma,
+            0,
+            0,
+            &mut rng,
+            &mut traces,
+            cfg.max_steps_per_episode,
+            cfg.max_rearrange,
+        )
+        .expect("对局应能跑完");
+
+        let contributing: Vec<usize> = traces
+            .iter()
+            .enumerate()
+            .filter(|(_, trace)| !trace.batch.is_empty())
+            .map(|(seat, _)| seat)
+            .collect();
+        assert!(
+            contributing.len() > 1,
+            "空联盟下应有多个座位贡献样本，实际 {contributing:?}"
+        );
+        for seat in contributing {
+            let dones = traces[seat]
+                .batch
+                .dones
+                .iter()
+                .filter(|done| **done)
+                .count();
+            assert_eq!(dones, 1, "座位 {seat} 的轨迹应恰有一条终局 transition");
+        }
+    }
+}
+
+#[cfg(test)]
+mod shaping_tests {
+    use super::*;
+
+    /// 终局没有后继状态，塑形项必须为 0；非终局才是 `γΦ(s') − Φ(s)`。
+    #[test]
+    fn shaping_reward_is_zero_for_terminal_states() {
+        assert_eq!(shaping_reward(1.0, 2.0, 0.9, true), 0.0);
+        let shaped = shaping_reward(1.0, 2.0, 0.9, false);
+        assert!(
+            (shaped - 0.8).abs() < 1e-6,
+            "非终局塑形应为 0.8，实际 {shaped}"
+        );
+        let negative = shaping_reward(2.0, 1.0, 0.5, false);
+        assert!(
+            (negative + 1.5).abs() < 1e-6,
+            "势函数下降应为负，实际 {negative}"
+        );
     }
 }

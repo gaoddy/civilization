@@ -295,7 +295,7 @@ impl RecruitEnv {
                         &board_observation(opponent, self.encoder.index(), &self.catalog),
                     )
                     .unwrap_or(0.0);
-                    own_score - opponent_score
+                    value_reward(own_score, opponent_score)
                 }
                 _ => 0.0,
             },
@@ -317,6 +317,45 @@ impl RecruitEnv {
     }
 }
 
+/// 价值头胜负 logit 转胜率（σ）。
+fn win_probability(logit: f32) -> f32 {
+    1.0 / (1.0 + (-logit).exp())
+}
+
+/// C1 的势函数奖励：己方与对手的胜率差，落在 `[-1, 1]`。
+///
+/// 直接相减两个胜负 logit 会得到几十量级的奖励，和 C2 的 `[0, 1]` 名次奖励
+/// 混在同一个 critic 里，价值损失被 C1 项主导（实测 261 → 2822），策略梯度也
+/// 被 C1 压倒。取 σ 差后两种奖励同尺度，方向不变。
+pub fn value_reward(own: f32, opponent: f32) -> f32 {
+    win_probability(own) - win_probability(opponent)
+}
+
 fn rules_view<'a>(engine: &'a Engine, state: &'a GameState) -> rule_engine::view::SeatView {
     rule_engine::view::view(engine, state, LEARNING_SEAT).expect("学习座位应存在")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// C0 价值头输出的是胜负 logit，跨局可达 ±20，逐回合累加成回报后就是几十到几百；
+    /// C2 的名次奖励只有 [0, 1]。同一个 critic 吃两种尺度的回报学不动（实测价值损失
+    /// 从 261 涨到 2822），所以 C1 的奖励也压到 [-1, 1]：取胜率差，方向不变。
+    #[test]
+    fn value_reward_is_bounded_and_ordered() {
+        assert!(value_reward(50.0, 50.0).abs() < 1e-6, "势均力敌应为 0");
+        let edge = value_reward(50.0, -50.0);
+        assert!((0.99..=1.0).contains(&edge), "碾压局应接近 +1，实际 {edge}");
+        let edge = value_reward(-50.0, 50.0);
+        assert!(
+            (-1.0..=-0.99).contains(&edge),
+            "被碾压应接近 −1，实际 {edge}"
+        );
+        let small = value_reward(1.0, 0.0);
+        assert!(
+            small > 0.0 && small < 1.0,
+            "小优势应在 (0,1) 内，实际 {small}"
+        );
+    }
 }
