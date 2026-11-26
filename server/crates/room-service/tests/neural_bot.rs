@@ -204,27 +204,56 @@ fn policy_returning_none_falls_back_to_heuristic() {
     );
 }
 
+/// v3 网络（主干 256×3、嵌入 32、候选自注意力）下的决策延迟。
+///
+/// 线上默认解码是 `Rerank { top_k: 2 }`，所以两种解码都测：贪心给出前向成本下限，
+/// 重排给出线上真实单决策成本。权重全零，延迟只与结构有关。
 #[test]
 fn neural_decision_latency_p99_under_20ms() {
+    use bot_ai::search::{SearchConfig, SearchMode};
+
     let catalog = catalog();
     let (engine, state) = started_game(&catalog);
-    let policy = bot_ai::neural::NeuralPolicy::from_weights(zero_weights(&catalog), &catalog)
-        .expect("零权重策略");
+    let weights = zero_weights(&catalog);
     use bot_ai::Policy;
 
-    let mut samples = Vec::with_capacity(1000);
-    for _ in 0..1000 {
-        let start = Instant::now();
-        let _ = policy.plan(&state, 0, &engine, &[]);
-        samples.push(start.elapsed().as_secs_f64() * 1000.0);
-    }
-    samples.sort_by(f64::total_cmp);
-    let p50 = samples[samples.len() / 2];
-    let p99 = samples[samples.len() * 99 / 100];
-    println!("NeuralPolicy 决策延迟：p50 {p50:.2}ms，p99 {p99:.2}ms");
-    // 生产为 release 构建；debug 下前向慢 20 倍以上，只打印不设门禁。
-    if !cfg!(debug_assertions) {
-        assert!(p99 < 20.0, "p99 {p99:.2}ms 超过 20ms");
+    for (label, config) in [
+        (
+            "greedy",
+            SearchConfig {
+                mode: SearchMode::Off,
+                end_turn_penalty: 0.0,
+            },
+        ),
+        (
+            "rerank",
+            SearchConfig {
+                mode: SearchMode::Rerank { top_k: 2 },
+                end_turn_penalty: 0.0,
+            },
+        ),
+    ] {
+        let policy = bot_ai::neural::NeuralPolicy::from_weights(weights.clone(), &catalog)
+            .expect("零权重策略")
+            .with_search(config);
+
+        let mut samples = Vec::with_capacity(1000);
+        for _ in 0..1000 {
+            let start = Instant::now();
+            let _ = policy.plan(&state, 0, &engine, &[]);
+            samples.push(start.elapsed().as_secs_f64() * 1000.0);
+        }
+        samples.sort_by(f64::total_cmp);
+        let p50 = samples[samples.len() / 2];
+        let p99 = samples[samples.len() * 99 / 100];
+        println!("NeuralPolicy（v3，{label}）决策延迟：p50 {p50:.2}ms，p99 {p99:.2}ms");
+        // 生产为 release 构建；debug 下前向慢一个数量级以上，只打印不设门禁。
+        if !cfg!(debug_assertions) {
+            assert!(
+                p99 < 20.0,
+                "{label} 的 p99 {p99:.2}ms 超过 20ms（p50 {p50:.2}ms）"
+            );
+        }
     }
 }
 
@@ -243,11 +272,12 @@ fn started_game(catalog: &Catalog) -> (rule_engine::engine::Engine, rule_engine:
 /// 全零权重：logits 全 0，argmax 取第一个合法动作；延迟测量与数值无关。
 fn zero_weights(catalog: &Catalog) -> ai_model::Weights {
     use ai_model::ModelConfig;
+    // 与训练默认结构一致：主干 256×3、嵌入 32，延迟门禁才有线上意义。
     let cfg = ModelConfig {
         obs_dim: ai_core::OBS_DIM,
-        card_emb: 16,
-        hidden: 64,
-        layers: 2,
+        card_emb: 32,
+        hidden: 256,
+        layers: 3,
     };
     let index = ai_core::CardIndex::build(catalog);
     let hidden = cfg.hidden;
@@ -257,8 +287,10 @@ fn zero_weights(catalog: &Catalog) -> ai_model::Weights {
     };
     put("trunk.0.weight", hidden * cfg.obs_dim);
     put("trunk.0.bias", hidden);
-    put("trunk.1.weight", hidden * hidden);
-    put("trunk.1.bias", hidden);
+    for layer in 1..cfg.layers {
+        put(&format!("trunk.{layer}.weight"), hidden * hidden);
+        put(&format!("trunk.{layer}.bias"), hidden);
+    }
     put("value.0.weight", hidden * hidden);
     put("value.0.bias", hidden);
     put("value.1.weight", hidden);
@@ -277,6 +309,11 @@ fn zero_weights(catalog: &Catalog) -> ai_model::Weights {
     put("group.0.bias", hidden);
     put("group.1.weight", hidden);
     put("group.1.bias", 1);
+    let hero_inner = cfg.card_emb + hidden;
+    put("hero_head.0.weight", hidden * hero_inner);
+    put("hero_head.0.bias", hidden);
+    put("hero_head.1.weight", hidden);
+    put("hero_head.1.bias", 1);
     put("card.emb", index.card_count() * cfg.card_emb);
     put("hero.emb", index.hero_count() * cfg.card_emb);
     put("skill.emb", index.skill_count() * cfg.card_emb);
