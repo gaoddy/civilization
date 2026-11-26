@@ -40,11 +40,12 @@ pub struct C1Config {
 impl Default for C1Config {
     fn default() -> Self {
         Self {
+            // v3 结构：主干 256×3、嵌入 32、候选自注意力 1 层 4 头。
             model: ModelConfig {
                 obs_dim: ai_core::OBS_DIM,
-                card_emb: 16,
-                hidden: 64,
-                layers: 2,
+                card_emb: 32,
+                hidden: 256,
+                layers: 3,
             },
             ppo: PpoConfig::default(),
             episodes: 200,

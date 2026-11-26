@@ -36,6 +36,16 @@ fn model() -> ModelConfig {
     }
 }
 
+/// 只用小模型跑训练循环：默认规模（256×3）在单测里太慢。
+fn small_model() -> ModelConfig {
+    ModelConfig {
+        obs_dim: ai_core::OBS_DIM,
+        card_emb: 4,
+        hidden: 16,
+        layers: 1,
+    }
+}
+
 #[test]
 fn missing_tensor_fails_with_clear_error() {
     let catalog = catalog();
@@ -100,6 +110,7 @@ fn train_c2_runs_a_short_budget_and_returns_weights() {
         snapshot_every: 1,
         seeds: 0..64,
         seed: 3,
+        model: small_model(),
         ..C2Config::default()
     };
     let output = train_c2(&catalog, &[], None, None, &cfg).expect("C2 训练");
@@ -127,6 +138,7 @@ fn training_writes_periodic_checkpoints() {
         seed: 3,
         checkpoint_dir: Some(dir.clone()),
         checkpoint_every: 1,
+        model: small_model(),
         ..C2Config::default()
     };
 

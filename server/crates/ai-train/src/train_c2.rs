@@ -125,11 +125,12 @@ impl Default for C2Config {
             max_rearrange: ai_core::MAX_REARRANGE_PER_TURN,
             episodes: 1000,
             batch_episodes: 8,
+            // v3 结构：主干 256×3、嵌入 32、候选自注意力 1 层 4 头。
             model: ModelConfig {
                 obs_dim: ai_core::OBS_DIM,
-                card_emb: 16,
-                hidden: 64,
-                layers: 2,
+                card_emb: 32,
+                hidden: 256,
+                layers: 3,
             },
             ppo: PpoConfig::default(),
             seed: 0,
@@ -753,6 +754,16 @@ pub fn train_c2(
 mod tests {
     use super::*;
 
+    /// 单元测试用小模型：默认规模只留给真实训练。
+    fn small_model() -> ModelConfig {
+        ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 4,
+            hidden: 16,
+            layers: 1,
+        }
+    }
+
     fn catalog() -> Catalog {
         Catalog::from_json(
             include_str!("../../../data/v0.1/cards.json"),
@@ -767,7 +778,10 @@ mod tests {
     /// C0 只提供价值头；装载 C0 权重不得把演员（C1）主干覆盖成 C0 的随机主干。
     #[test]
     fn load_critic_keeps_actor_trunk() {
-        let cfg = C2Config::default();
+        let cfg = C2Config {
+            model: small_model(),
+            ..C2Config::default()
+        };
         let index = ai_core::CardIndex::build(&catalog());
         let mut model = TrainModel::new(
             &cfg.model,
@@ -815,6 +829,7 @@ mod tests {
             batch_episodes: 2,
             c1_mix: 0.0,
             max_steps_per_episode: 1,
+            model: small_model(),
             ..C2Config::default()
         };
         let output = train_c2(&catalog, &[], None, None, &cfg).expect("训练应能跑完");
@@ -832,6 +847,7 @@ mod tests {
         let catalog = catalog();
         let cfg = C2Config {
             seeds: 0..8,
+            model: small_model(),
             ..C2Config::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
@@ -894,6 +910,7 @@ mod tests {
         let catalog = catalog();
         let cfg = C2Config {
             seeds: 0..8,
+            model: small_model(),
             ..C2Config::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
