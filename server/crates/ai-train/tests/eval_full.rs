@@ -60,6 +60,7 @@ fn eval_is_deterministic_and_reports_confidence_interval() {
         anchors: vec![Anchor::Weights(PolicyId::Anchor)],
         max_decisions_per_turn: 16,
         max_steps_per_game: 200_000,
+        ..EvalConfig::default()
     };
 
     let first = eval_full(&catalog, &learner, &league, &cfg).expect("第一次评测");
@@ -83,6 +84,7 @@ fn heuristic_anchor_plays_whole_games_and_reports_paired_advantage() {
         anchors: vec![Anchor::Heuristic],
         max_decisions_per_turn: 16,
         max_steps_per_game: 200_000,
+        ..EvalConfig::default()
     };
 
     let first = eval_full(&catalog, &learner, &league, &cfg).expect("启发式锚点评测");
@@ -125,6 +127,7 @@ fn truncated_games_are_skipped_and_counted() {
         anchors: vec![Anchor::Heuristic],
         max_decisions_per_turn: 16,
         max_steps_per_game: 4,
+        ..EvalConfig::default()
     };
 
     let error = eval_full(&catalog, &learner, &league, &cfg).expect_err("全部截断应报错");
@@ -146,6 +149,7 @@ fn report_counts_learner_rearrange_decisions() {
         anchors: vec![Anchor::Heuristic],
         max_decisions_per_turn: 16,
         max_steps_per_game: 200_000,
+        ..EvalConfig::default()
     };
 
     let report = eval_full(&catalog, &learner, &league, &cfg).expect("评测");
@@ -154,4 +158,37 @@ fn report_counts_learner_rearrange_decisions() {
         report.rearrange_decisions <= report.decisions,
         "站位决策不能多于总决策"
     );
+}
+
+/// 解码模式：`Rerank { top_k: 1 }` 与贪心在固定种子集上必须给出同一份报告。
+#[test]
+fn rerank_top_one_matches_greedy_decode() {
+    use bot_ai::search::{SearchConfig, SearchMode};
+
+    let catalog = tiny_catalog();
+    let learner = weights_for(&catalog, 5);
+    let league = League::new(0, 0);
+    let base = EvalConfig {
+        seeds: (0..8).collect(),
+        learner_seats: 4,
+        max_decisions_per_turn: 16,
+        ..EvalConfig::default()
+    };
+    let greedy = EvalConfig {
+        decode: SearchConfig {
+            mode: SearchMode::Off,
+            end_turn_penalty: 0.0,
+        },
+        ..base.clone()
+    };
+    let rerank = EvalConfig {
+        decode: SearchConfig {
+            mode: SearchMode::Rerank { top_k: 1 },
+            end_turn_penalty: 0.0,
+        },
+        ..base
+    };
+    let greedy_report = eval_full(&catalog, &learner, &league, &greedy).expect("贪心评测");
+    let rerank_report = eval_full(&catalog, &learner, &league, &rerank).expect("重排评测");
+    assert_eq!(greedy_report, rerank_report, "top_k=1 必须与贪心等价");
 }

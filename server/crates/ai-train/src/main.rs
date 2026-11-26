@@ -562,12 +562,17 @@ fn train_c2(_args: &[String]) -> Result<(), String> {
 fn eval(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, eval_full};
     use ai_train::league::{League, PolicyId};
+    use bot_ai::search::{SearchConfig, SearchMode};
 
     let root = repo_root();
     let mut dir = root.join("output/models/c2");
     let mut seeds = 2000usize;
     let mut learner_seats = 8usize;
     let mut anchor_path: Option<std::path::PathBuf> = None;
+    let mut decode_name = "greedy".to_string();
+    let mut top_k = 16usize;
+    let mut simulations = 64usize;
+    let mut end_turn_penalty = 0.0f32;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -587,9 +592,42 @@ fn eval(args: &[String]) -> Result<(), String> {
                     .map_err(|_| format!("--learner-seats 不是整数：{value}"))?;
             }
             "--anchor" => anchor_path = Some(value.into()),
+            "--decode" => decode_name = value,
+            "--top-k" => {
+                top_k = value
+                    .parse()
+                    .map_err(|_| format!("--top-k 不是整数：{value}"))?;
+            }
+            "--sims" => {
+                simulations = value
+                    .parse()
+                    .map_err(|_| format!("--sims 不是整数：{value}"))?;
+            }
+            "--end-turn-penalty" => {
+                end_turn_penalty = value
+                    .parse()
+                    .map_err(|_| format!("--end-turn-penalty 不是浮点数：{value}"))?;
+            }
             other => return Err(format!("未知参数：{other}")),
         }
     }
+
+    let decode = match decode_name.as_str() {
+        "greedy" | "off" => SearchConfig {
+            mode: SearchMode::Off,
+            end_turn_penalty,
+        },
+        "rerank" => SearchConfig {
+            mode: SearchMode::Rerank { top_k },
+            end_turn_penalty,
+        },
+        "puct" => SearchConfig {
+            mode: SearchMode::Puct { simulations },
+            end_turn_penalty,
+        },
+        other => return Err(format!("未知解码模式：{other}（greedy/rerank/puct）")),
+    };
+    println!("解码：{decode_name}（top_k={top_k}，sims={simulations}，罚项 {end_turn_penalty}）");
 
     let catalog = catalog();
     let mut league = League::new(0, 0);
@@ -628,6 +666,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
             learner_seats,
             anchors: anchors.clone(),
+            decode,
             ..EvalConfig::default()
         };
         let report =
@@ -668,6 +707,12 @@ fn eval(args: &[String]) -> Result<(), String> {
         "seeds": seeds,
         "seed_base": EVAL_SEED_BASE,
         "learner_seats": learner_seats,
+        "decode": {
+            "mode": decode_name,
+            "top_k": top_k,
+            "simulations": simulations,
+            "end_turn_penalty": end_turn_penalty,
+        },
         "anchors": anchors.len(),
         "checkpoints": rows,
         "best": best_path.display().to_string(),

@@ -44,6 +44,11 @@ impl FullEnv {
         self.env.observe(seat)
     }
 
+    /// 该座位亲眼见过的对手棋盘，供搜索解码编码观测。
+    pub fn history(&self, seat: Seat) -> &ai_core::History {
+        self.env.history(seat)
+    }
+
     pub fn legal(&self, seat: Seat) -> Vec<Action> {
         self.env.legal(seat)
     }

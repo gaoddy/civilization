@@ -3,7 +3,7 @@
 //! 同一份权重、同一组种子必须逐字段复现；所有随机都从种子派生，不读时钟。
 //! 默认锚点是启发式机器人，报告学习者相对锚点的名次优势（配对差的 95% 置信区间）。
 
-use ai_core::{Action, ActionFeatures};
+use ai_core::{Action, ActionFeatures, CardIndex, Encoder};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::{SEAT_COUNT, allocate_candidates};
 use rule_engine::data::Catalog;
@@ -46,6 +46,8 @@ pub struct EvalConfig {
     pub max_decisions_per_turn: usize,
     /// 单局最多推进的决策数；超过视为截断，该局跳过并计入 `truncated`。
     pub max_steps_per_game: usize,
+    /// 学习者的解码配置；默认 `Off`，即沿用贪心 argmax。
+    pub decode: bot_ai::search::SearchConfig,
 }
 
 impl Default for EvalConfig {
@@ -56,6 +58,10 @@ impl Default for EvalConfig {
             anchors: Vec::new(),
             max_decisions_per_turn: DECISIONS_PER_TURN,
             max_steps_per_game: GUARD,
+            decode: bot_ai::search::SearchConfig {
+                mode: bot_ai::search::SearchMode::Off,
+                end_turn_penalty: 0.0,
+            },
         }
     }
 }
@@ -164,6 +170,14 @@ fn heuristic_choice(
         .unwrap_or(0)
 }
 
+/// 候选中「结束回合」的下标；找不到时退回 0。
+fn end_index(candidates: &[(Action, ActionFeatures)]) -> usize {
+    candidates
+        .iter()
+        .position(|(candidate, _)| matches!(candidate, Action::End))
+        .unwrap_or(0)
+}
+
 /// 用固定种子集评测一份权重。
 pub fn eval_full(
     catalog: &Catalog,
@@ -181,6 +195,7 @@ pub fn eval_full(
         )));
     }
     let learner_model = ModelConfig::from_weights(weights)?;
+    let encoder = Encoder::new(CardIndex::build(catalog));
     let mut anchors: Vec<Opponent> = cfg
         .anchors
         .iter()
@@ -235,8 +250,33 @@ pub fn eval_full(
             let choice = match forced {
                 Some(choice) => choice,
                 None if seat == learner => {
-                    let (logits, _) = forward(weights, &learner_model, &obs, &features)?;
-                    argmax(&logits)
+                    if matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
+                        let (logits, _) = forward(weights, &learner_model, &obs, &features)?;
+                        argmax(&logits)
+                    } else {
+                        let context = bot_ai::search::SearchContext {
+                            weights,
+                            model: &learner_model,
+                            encoder: &encoder,
+                            engine: env.engine(),
+                            history: env.history(seat),
+                        };
+                        match bot_ai::search::choose(&context, env.state(), seat, &[], &cfg.decode)
+                        {
+                            Some(intent) => candidates
+                                .iter()
+                                .position(|(candidate, _)| {
+                                    candidate.to_intent().as_ref() == Some(&intent)
+                                })
+                                .unwrap_or_else(|| end_index(&candidates)),
+                            // 选英雄等搜索不处理的阶段退回贪心，与线上回退启发式同义。
+                            None => {
+                                let (logits, _) =
+                                    forward(weights, &learner_model, &obs, &features)?;
+                                argmax(&logits)
+                            }
+                        }
+                    }
                 }
                 None => {
                     let opponent = &anchors[(seed_index + index) % anchors.len()];
