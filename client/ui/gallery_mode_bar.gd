@@ -32,7 +32,7 @@ func set_state(mode: String, hero_available: bool) -> void:
 
 
 func _build_button(node_name: String, text: String) -> Button:
-    var button := PillButton.new(text, "neutral", UITheme.metric("toolbar-button-height"))
+    var button := PillButton.new(text)
     button.name = node_name
     button.custom_minimum_size.x = 56
     button.toggle_mode = true

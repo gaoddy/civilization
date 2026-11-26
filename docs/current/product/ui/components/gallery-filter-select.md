@@ -15,7 +15,7 @@
 
 - `_init(node_name, dimension)`：`node_name` 为节点名（如 `GalleryEraSelect`），`dimension` 为维度展示名（如「时代」）。
 - 文字格式固定为 `"%s · %s ▾"`，例如「时代 · 全部 ▾」「玩法 · 哺乳纲 ▾」。
-- 使用全局胶囊按钮的 `neutral` 样式（`UITheme.pill_button_style`），高度取工具行令牌（`toolbar-button-height`，26，桌面与触控端一致），`font-body-sm`。
+- 继承 `PillButton`，沿用 `neutral` 样式、`font-body-sm` 与 `UITheme.pill_button_height()` 高度；不再自行复制样式或固定高度。
 - 未激活时文字为 `color-text`；已选非「全部」的条目时转为 `color-accent`。
 
 ## 变体与状态
