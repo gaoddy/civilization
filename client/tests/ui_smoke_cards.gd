@@ -140,15 +140,21 @@ func _ready() -> void:
     _expect(hero_face.find_child("CardDesc", true, false) == null, "英雄卡不应显示技能文本")
     hero_face.queue_free()
 
-    # 棋盘卡：有卡框，无时代象形；空身材不出现底牌装饰（文字仍为「—」）。
+    # 棋盘卡：有卡框与时代象形；空身材不出现底牌装饰（文字仍为「—」）。
     var board_face := BoardCardFace.build({
         "cardId": "aolinpike-jidian", "attack": 2, "health": 3,
         "golden": false, "stealth": false,
     })
     add_child(board_face)
+    board_face.size = Vector2(
+        UITheme.metric("card-width"), UITheme.metric("card-height")
+    )
     await get_tree().process_frame
     _expect(board_face.find_child("CardFrame", true, false) is CardFrame, "棋盘卡应有卡框")
-    _expect(board_face.find_child("EraGlyph", true, false) == null, "棋盘卡不应有时代象形")
+    var board_glyph := board_face.find_child("EraGlyph", true, false)
+    _expect(board_glyph is EraGlyph, "棋盘卡应有时代象形")
+    if board_glyph is EraGlyph:
+        _expect((board_glyph as EraGlyph).era_id == "classical", "棋盘卡时代象形应取卡表 era id")
     var effect_plate := StatPlate.create(StatPlate.ATTACK, "—", UITheme.font_size("font-title"), "CardAttack")
     _expect(effect_plate.get_child(0).text == "—", "效果牌身材文字应保持「—」")
     effect_plate.free()
@@ -507,6 +513,7 @@ func _ready() -> void:
     await _check_avatar_frame()
     _check_page_background()
     _check_page_surface()
+    _check_page_background_map()
     recruit.queue_free()
     _finish()
 
@@ -566,7 +573,7 @@ func _check_era_glyph() -> void:
 ## 页面背景：纹理已导入、节点名固定、不拦截鼠标。
 func _check_page_background() -> void:
     _expect(
-        ResourceLoader.exists("res://assets/ui/bg/bg_main.png"),
+        ResourceLoader.exists("res://assets/common/ui/bg/bg_main.png"),
         "页面背景纹理应已导入",
     )
     var background := UIControls.background()
@@ -597,16 +604,51 @@ func _check_page_surface() -> void:
     panel.free()
 
     _expect(
-        ResourceLoader.exists("res://assets/ui/bg/bg_game_desktop.png"),
+        ResourceLoader.exists("res://assets/desktop/ui/bg/bg_game_surface.png"),
         "对局分区背景纹理应已导入",
     )
-    var surface := UIControls.page_surface("res://assets/ui/bg/bg_game_desktop.png")
+    var surface := UIControls.page_surface("res://assets/desktop/ui/bg/bg_game_surface.png")
     _expect(surface is TextureRect, "有纹理时页面容器背景应使用 TextureRect")
     if surface is TextureRect:
         var rect := surface as TextureRect
         _expect(rect.expand_mode == TextureRect.EXPAND_IGNORE_SIZE, "页面容器背景应忽略纹理原始尺寸")
         _expect(rect.stretch_mode == TextureRect.STRETCH_SCALE, "页面容器背景应按容器尺寸拉伸")
     surface.free()
+
+
+## 页面背景映射：三档设备下每个页面都有氛围图与结构框架图，且落在对应平台目录。
+func _check_page_background_map() -> void:
+    for kind in ["phone", "tablet", "desktop"]:
+        ScreenProfile.set_device_for_test(kind)
+        for page_key in PageBackgrounds.PAGES:
+            _expect(
+                PageBackgrounds.ambient(page_key) != "",
+                "%s 档位 %s 应有氛围背景" % [kind, page_key],
+            )
+            _expect(
+                PageBackgrounds.surface(page_key) != "",
+                "%s 档位 %s 应有结构框架背景" % [kind, page_key],
+            )
+    ScreenProfile.set_device_for_test("phone")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/phone/"),
+        "phone 对局框架应取 phone/",
+    )
+    _expect(
+        PageBackgrounds.surface("login").begins_with("res://assets/pad/"),
+        "phone 缺页框架应回退 pad/",
+    )
+    ScreenProfile.set_device_for_test("tablet")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/pad/"),
+        "iPad 对局框架应取 pad/",
+    )
+    ScreenProfile.set_device_for_test("desktop")
+    _expect(
+        PageBackgrounds.surface("game").begins_with("res://assets/desktop/"),
+        "桌面对局框架应取 desktop/",
+    )
+    ScreenProfile.set_device_for_test("")
 
 
 ## 手牌介绍不被截断：信息区向上扩展，字号缩到能放下全文；介绍不压名称与角标。

@@ -14,16 +14,18 @@
 ## 2. 结构层级
 
 ```text
-软件背景 PageBackground
+软件背景 PageBackground（bg_leaderboard.png，整窗 cover）
+└─ 页面容器 PageBody → PageSurface（结构框架 bg_leaderboard_surface.png，设计画布尺寸）
 └─ 外边距 space-2xl
    └─ 纵向根容器（间距 space-lg）
       ├─ 头部：标题「全服排行榜」 + 弹性空隙 + BackButton「返回大厅」
       ├─ LeaderboardStatus：加载 / 空态提示
       └─ LeaderboardScroll（纵向滚动，禁用横向滚动）
-         └─ LeaderboardList：每个上榜玩家一个 Button 行
+         └─ LeaderboardList：每个上榜玩家一个 LeaderboardRow（Button 行）
 ```
 
 - 行文案为「第 N 名  昵称 · 段位 · M 分」；点击行调用 `GameStore.open_profile()` 并以本页为返回页导航个人主页。
+- 触屏在列表任意位置（含行内）按住拖动即滚动；按下后位移超过 12 像素按滚动处理，不进入个人主页，轻点才跳转。
 - 页面进入时先发 `RequestLeaderboard`；收到 `Leaderboard` 后重建列表，不在本地排序或算分。
 
 ## 3. 状态清单

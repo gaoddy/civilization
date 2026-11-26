@@ -2,7 +2,7 @@
 
 只生成一个产物：
 
-  client/assets/ui/bg/bg_main.png    512x512 RGB，整屏拉伸，不平铺
+  client/assets/common/ui/bg/bg_main.png    512x512 RGB，整屏拉伸，不平铺
 
 近纯深底 + 中心极淡的椭圆径向提亮 + 纸张颗粒。纯标准库（zlib + struct），
 不依赖 Pillow；固定算法，重跑字节级一致。
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BG_SIZE = 512
-OUT = ROOT / "client" / "assets" / "ui" / "bg" / "bg_main.png"
+OUT = ROOT / "client" / "assets" / "common" / "ui" / "bg" / "bg_main.png"
 
 # 色值取自 client/ui/theme.gd：ink-950 #070a0f 为底。
 BASE = (0x07, 0x0A, 0x0F)

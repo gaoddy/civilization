@@ -225,7 +225,7 @@ func _ready() -> void:
 - **内容框居中**：1280×800（16:10）与 1280×960（4:3）下内容框 contain 居中
 - **非 16:9 覆盖层**：超宽视口下瞄准层源矩形落在内容框局部坐标
 - **安全区背景**：六个页面 `PageBackground` 留在安全区外
-- **页面容器**：六个页面都有设计画布尺寸的 `PageBody` 与唯一 `PageSurface`，重复调用 `safe_area` 不重复创建；对局页 `PageSurface` 按档位使用 `bg_game_desktop.png` / `bg_game_phone.png`
+- **页面容器**：六个页面都有设计画布尺寸的 `PageBody` 与唯一 `PageSurface`，重复调用 `safe_area` 不重复创建；对局页 `PageSurface` 按档位取 `client/assets/desktop/ui/bg/bg_game_surface.png`（桌面）、`client/assets/pad/ui/bg/bg_game_surface.png`（iPad）与 `client/assets/phone/ui/bg/bg_game_surface.png`（iPhone）
 
 #### 真机验收
 

@@ -9,7 +9,7 @@ var _received := false
 
 
 func _ready() -> void:
-    UILayout.safe_area(self)
+    UILayout.safe_area(self, PageBackgrounds.surface("leaderboard"))
     _build()
     FrameMaterial.dress_page(self)
     GameStore.leaderboard_changed.connect(_on_leaderboard_changed)
@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-    add_child(UIControls.background())
+    add_child(UIControls.background(PageBackgrounds.ambient("leaderboard")))
 
     var margin := MarginContainer.new()
     margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -75,17 +75,17 @@ func _render() -> void:
     for entry in list:
         if not (entry is Dictionary):
             continue
-        var row := UIControls.button(tr("ui.leaderboard.row") % [
+        var row := LeaderboardRow.new()
+        row.text = tr("ui.leaderboard.row") % [
             _int_of(entry, "rank"),
             str(entry.get("displayName", "")),
             UIWording.tier_text(str(entry.get("tier", ""))),
             _int_of(entry, "rating"),
-        ])
+        ]
         row.name = "LeaderboardRow"
-        row.alignment = HORIZONTAL_ALIGNMENT_LEFT
         var player_id := str(entry.get("playerId", ""))
         if player_id != "":
-            row.pressed.connect(func(): _open_profile(player_id))
+            row.activated.connect(func(): _open_profile(player_id))
         _list.add_child(row)
 
 

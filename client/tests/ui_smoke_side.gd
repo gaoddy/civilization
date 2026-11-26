@@ -71,7 +71,7 @@ func _check_shared_layer() -> void:
     _expect(UITheme.metric("hero-card-size") == 84, "英雄卡边长应为 84")
     _expect(UITheme.metric("shop-icon-size") == 56, "商店图标按钮应为 56")
     _expect(UITheme.metric("river-height") == 44, "河道高应为 44")
-    _expect(UITheme.metric("pill-button-height") == 26, "胶囊按钮高应为 26")
+    _expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
     _expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
     _expect(UITheme.metric("opponent-hp-width") == 84, "对手血条宽应为 84")
     _expect(UITheme.metric("river-gold-width") == 72, "河道金币宽应为 72")
@@ -321,7 +321,7 @@ func _check_portrait() -> void:
     portrait.setup("售货员", "售", UITheme.playstyle_color("neutral"), false)
     await get_tree().process_frame
     _expect(portrait.find_child("PortraitName", true, false) == null, "不显示名字时不应创建名字条")
-    var seller_art := "res://assets/characters/avatars/seller_ava.png"
+    var seller_art := "res://assets/common/characters/avatars/seller_ava.png"
     portrait.setup("售货员", "售", UITheme.playstyle_color("neutral"), true, seller_art)
     await get_tree().process_frame
     var art := portrait.find_child("AvatarFrameArt", true, false) as TextureRect
@@ -475,6 +475,8 @@ func _check_recruit_river() -> void:
     var gold: Label = river.find_child("RecruitGoldTile", true, false)
     _expect(turn != null and flip != null and timer != null and end_button != null, "招募河道节点应齐全")
     _expect(gold != null and gold.text.contains("6"), "招募河道左侧应显示金币")
+    _expect_plate(timer, "RecruitTimerLabel")
+    _expect_plate(gold, "RecruitGoldTile")
     if turn == null or flip == null or timer == null or end_button == null:
         river.queue_free()
         await get_tree().process_frame
@@ -1440,3 +1442,18 @@ func _check_ghost_stage() -> void:
         )
 
     await _unmount(instance)
+
+
+## 数字表面：胶囊与名次角标应带铺满自身的底板，文字仍压在底板之上。
+func _expect_plate(control: Control, node_name: String) -> void:
+    _expect(control != null, "%s 应存在" % node_name)
+    if control == null:
+        return
+    var plate := control.find_child(FrameMaterial.PLATE_OVERLAY_NAME, true, false) as Control
+    _expect(plate != null, "%s 应带数字底板" % node_name)
+    if plate == null:
+        return
+    _expect(
+        plate.size.is_equal_approx(control.size),
+        "%s 数字底板应铺满控件，实际 %s / %s" % [node_name, str(plate.size), str(control.size)],
+    )
