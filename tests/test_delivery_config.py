@@ -9,6 +9,7 @@ CONFIG = ROOT / ".yongchun" / "worktree-merge-queue.toml"
 MAKEFILES = [ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk"))]
 
 MAKE_TARGET_RE = re.compile(r"\bmake\s+(?:-[A-Za-z]+\s+\S+\s+)*([A-Za-z0-9][A-Za-z0-9_.-]*)")
+MAKE_CHDIR_RE = re.compile(r"\bmake\s+-C\s+(\S+)\s+([A-Za-z0-9][A-Za-z0-9_.-]*)")
 TARGET_DEFINITION_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*):", re.MULTILINE)
 
 
@@ -85,6 +86,17 @@ class DeliveryConfigTests(unittest.TestCase):
         self.assertIn("make -C .. deliver-wireframes", client["verify"])
         self.assertIn("ui-wireframe-all", self.targets)
         self.assertIn("deliver-wireframes", self.targets)
+
+    def test_relative_make_targets_resolve_to_a_makefile(self):
+        for repo in self.config["repos"]:
+            for command in repo.get("verify", []):
+                for match in MAKE_CHDIR_RE.finditer(command):
+                    with self.subTest(repo=repo["name"], command=command):
+                        workdir = (ROOT / repo["path"] / match.group(1)).resolve()
+                        self.assertTrue(
+                            (workdir / "Makefile").is_file(),
+                            f"{workdir} 下没有 Makefile，{command} 无法执行",
+                        )
 
 
 if __name__ == "__main__":

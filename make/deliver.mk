@@ -89,7 +89,13 @@ worktree-clean:
 			esac; \
 		fi; \
 	else \
-		entry=$$(printf '%s\n' "$$registered" | grep -F "|refs/heads/$$branch" | head -1); \
+		matched=$$(printf '%s\n' "$$registered" | awk -F'|' -v b="refs/heads/$$branch" '$$2==b{print $$1}'); \
+		count=$$(printf '%s\n' "$$matched" | grep -c .); \
+		if [ "$$count" -gt 1 ]; then \
+			echo "multiple worktrees registered for branch: $$branch"; \
+			exit 1; \
+		fi; \
+		entry=$$(printf '%s\n' "$$matched" | awk 'NF{print $$0"|refs/heads/'"$$branch"'"; exit}'); \
 	fi; \
 	if [ -z "$$entry" ]; then \
 		echo "worktree not registered: $${worktree:-$$branch}"; \

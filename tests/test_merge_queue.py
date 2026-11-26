@@ -238,8 +238,8 @@ class MergeQueueCliTests(unittest.TestCase):
             self.assertIn("released", result.stdout)
             self.assertEqual([], json.loads(state_file.read_text())["items"])
 
-    def test_release_rejects_wrong_owner_commit_manifest_and_live_worktree(self):
-        for failure in ("owner", "commit", "manifest", "worktree"):
+    def test_release_rejects_wrong_commit_manifest_and_live_worktree(self):
+        for failure in ("commit", "manifest", "worktree"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temp_dir:
                 root, task, branch, base_sha, task_sha = self.make_release_repo(temp_dir)
                 state_file = Path(temp_dir) / "queue.json"
@@ -249,19 +249,75 @@ class MergeQueueCliTests(unittest.TestCase):
                                  "branch": branch, "base_branch": "develop",
                                  "repos": [{"name": "root", "source": str(root), "commit": task_sha}]}
                 manifest.write_text(json.dumps(manifest_data))
-                cli_branch, cli_commit = branch, task_sha
-                if failure == "owner":
-                    subprocess.run([sys.executable, str(SCRIPT), "--state-file", str(state_file), "--stages", STAGES,
-                                    "enqueue", "--branch", "feature/other"], check=True, capture_output=True)
-                    cli_branch = "feature/other"
-                elif failure == "commit":
+                cli_commit = task_sha
+                expected = "task worktree still exists for branch: feature/task"
+                if failure == "commit":
                     cli_commit = base_sha
+                    expected = "manifest root commit does not match --commit"
                 elif failure == "manifest":
-                    manifest_data["repos"][0]["commit"] = base_sha
+                    manifest_data["base_branch"] = "main"
                     manifest.write_text(json.dumps(manifest_data))
+                    expected = "manifest version, status, branch, or base_branch does not match arguments"
                 else:
                     subprocess.run(["git", "-C", str(root), "merge", "--ff-only", task_sha], check=True, capture_output=True)
-                self.run_release_cli(state_file, root, cli_branch, cli_commit, manifest, expect_ok=False)
+                result = self.run_release_cli(state_file, root, branch, cli_commit, manifest, expect_ok=False)
+                self.assertIn(expected, result.stderr)
+
+    def test_release_rejects_manifest_metadata_mismatch(self):
+        for field, value in (
+            ("version", 2),
+            ("status", "ready"),
+            ("branch", "feature/other"),
+            ("base_branch", "main"),
+        ):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temp_dir:
+                root, task, branch, _, task_sha = self.make_release_repo(temp_dir)
+                state_file = Path(temp_dir) / "queue.json"
+                self.prepare_active_item(state_file, branch)
+                manifest_data = {"version": 1, "id": "test", "status": "awaiting-release",
+                                 "branch": branch, "base_branch": "develop",
+                                 "repos": [{"name": "root", "source": str(root), "commit": task_sha}]}
+                manifest_data[field] = value
+                manifest = Path(temp_dir) / "manifest.json"
+                manifest.write_text(json.dumps(manifest_data))
+                subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(task)], check=True)
+                result = self.run_release_cli(state_file, root, branch, task_sha, manifest, expect_ok=False)
+                self.assertIn(
+                    "manifest version, status, branch, or base_branch does not match arguments",
+                    result.stderr,
+                )
+                self.assertEqual(1, len(json.loads(state_file.read_text())["items"]))
+
+    def test_release_rejects_local_base_sha_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root, task, branch, base_sha, task_sha = self.make_release_repo(temp_dir)
+            state_file = Path(temp_dir) / "queue.json"
+            self.prepare_active_item(state_file, branch)
+            manifest = Path(temp_dir) / "manifest.json"
+            manifest.write_text(json.dumps({"version": 1, "id": "test", "status": "awaiting-release",
+                                            "branch": branch, "base_branch": "develop",
+                                            "repos": [{"name": "root", "source": str(root), "commit": task_sha}]}))
+            subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(task)], check=True)
+            subprocess.run(["git", "-C", str(root), "reset", "--hard", base_sha], check=True, capture_output=True)
+            result = self.run_release_cli(state_file, root, branch, task_sha, manifest, expect_ok=False)
+            self.assertIn("local base branch SHA does not match --commit", result.stderr)
+            self.assertEqual(1, len(json.loads(state_file.read_text())["items"]))
+
+    def test_release_rejects_non_active_queue_item_with_valid_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root, task, branch, _, task_sha = self.make_release_repo(temp_dir)
+            state_file = Path(temp_dir) / "queue.json"
+            self.prepare_active_item(state_file, "feature/other")
+            common = [sys.executable, str(SCRIPT), "--state-file", str(state_file), "--stages", STAGES]
+            subprocess.run(common + ["enqueue", "--branch", branch], check=True, capture_output=True)
+            manifest = Path(temp_dir) / "manifest.json"
+            manifest.write_text(json.dumps({"version": 1, "id": "test", "status": "awaiting-release",
+                                            "branch": branch, "base_branch": "develop",
+                                            "repos": [{"name": "root", "source": str(root), "commit": task_sha}]}))
+            subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(task)], check=True)
+            result = self.run_release_cli(state_file, root, branch, task_sha, manifest, expect_ok=False)
+            self.assertIn(f"branch is not active: {branch}", result.stderr)
+            self.assertEqual("feature/other", json.loads(state_file.read_text())["items"][0]["branch"])
 
     def test_release_rejects_wrong_status_and_duplicate_root_repositories(self):
         for failure in ("status", "duplicate-root"):

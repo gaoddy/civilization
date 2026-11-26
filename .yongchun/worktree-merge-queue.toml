@@ -50,7 +50,7 @@ verify = ["make -C .. client-check", "make -C .. ui-wireframe-all", "make -C .. 
 name = "content"
 path = "docs/current/product/content"
 role = "content"
-verify = ["make -C .. data-check"]
+verify = ["make -C ../../../.. data-check"]
 
 [[repos]]
 name = "docs"
