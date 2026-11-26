@@ -3,7 +3,8 @@
 use ai_core::{ACTION_FEATURE_DIM, Action, ActionFeatures, OBS_DIM, Observation};
 use ai_model::ModelConfig;
 use ai_train::ppo::{
-    Batch, PpoConfig, TrainModel, log_prob, masked_probs, sample_action, train_step,
+    Batch, PpoConfig, TrainModel, annealed_entropy, cosine_lr, log_prob, masked_probs,
+    normalise_advantages, sample_action, train_step, value_loss_tensor,
 };
 use ai_train::random_policy::RandomPolicy;
 use candle_core::{Device, Tensor};
@@ -52,6 +53,7 @@ fn ppo_learns_two_armed_bandit() {
         lr: 0.01,
         entropy: 0.0,
         epochs: 4,
+        value_clip: 0.2,
     };
     let mut rng = RandomPolicy::new(3);
     for step in 0..200 {
@@ -372,4 +374,88 @@ fn training_step_updates_kind_and_group_heads() {
         let changed = before.get(name) != after.get(name);
         assert!(changed, "{name} 在训练步后没有变化");
     }
+}
+
+/// 优势进损失前必须标准化：均值 ~0、标准差 ~1；常数优势没有方向，标准化后全 0 而不是 NaN。
+#[test]
+fn advantages_are_normalized() {
+    let normalized = normalise_advantages(&[1.0, 2.0, 3.0, 4.0]);
+    let mean: f32 = normalized.iter().sum::<f32>() / 4.0;
+    let variance: f32 = normalized
+        .iter()
+        .map(|value| (value - mean).powi(2))
+        .sum::<f32>()
+        / 4.0;
+    assert!(mean.abs() < 1e-6, "标准化后均值应为 0，实际 {mean}");
+    assert!(
+        (variance.sqrt() - 1.0).abs() < 1e-5,
+        "标准化后标准差应为 1，实际 {}",
+        variance.sqrt()
+    );
+    assert!(
+        normalise_advantages(&[2.0; 5])
+            .iter()
+            .all(|value| *value == 0.0),
+        "常数优势应标准化成全 0"
+    );
+}
+
+/// 熵系数线性退火：起点是基准值，最后一次更新为 0，全程不回升。
+#[test]
+fn entropy_schedule_reaches_zero_at_last_update() {
+    let base = 0.01;
+    assert!((annealed_entropy(base, 0.0, 0.0) - base).abs() < 1e-9);
+    assert_eq!(annealed_entropy(base, 0.0, 1.0), 0.0);
+    let mut previous = f32::INFINITY;
+    for step in 0..=10 {
+        let value = annealed_entropy(base, 0.0, step as f32 / 10.0);
+        assert!(
+            value <= previous + 1e-9,
+            "熵系数应单调不增：{value} > {previous}"
+        );
+        previous = value;
+    }
+}
+
+/// 学习率余弦退火：第一个更新是基准值，最后一个更新降到下限倍率。
+#[test]
+fn cosine_lr_ends_at_floor() {
+    let base = 3e-4;
+    assert!((cosine_lr(base, 0.1, 0.0) - base).abs() < 1e-9);
+    assert!((cosine_lr(base, 0.1, 1.0) - base * 0.1).abs() < 1e-9);
+    let mut previous = f32::INFINITY;
+    for step in 0..=10 {
+        let value = cosine_lr(base, 0.1, step as f32 / 10.0);
+        assert!(
+            value <= previous + 1e-12,
+            "学习率应单调不增：{value} > {previous}"
+        );
+        previous = value;
+    }
+}
+
+/// 价值裁剪取「原始损失」与「裁剪后损失」中更差的一个；
+/// 旧值 0、新值 1、目标 1 时，裁剪到 0.2 必须把损失抬到 0.64（另存 0.36 的惩罚）。
+#[test]
+fn value_clipping_caps_worse_updates() {
+    let device = Device::Cpu;
+    let values = Tensor::from_vec(vec![1.0], 1, &device).expect("张量");
+    let old = Tensor::from_vec(vec![0.0], 1, &device).expect("张量");
+    let returns = Tensor::from_vec(vec![1.0], 1, &device).expect("张量");
+    let clipped = value_loss_tensor(&values, &old, &returns, 0.2)
+        .expect("裁剪损失")
+        .to_scalar::<f32>()
+        .expect("标量");
+    assert!(
+        (clipped - 0.64).abs() < 1e-6,
+        "裁剪后的价值损失应为 0.64，实际 {clipped}"
+    );
+    let raw = value_loss_tensor(&values, &old, &returns, 0.0)
+        .expect("原始损失")
+        .to_scalar::<f32>()
+        .expect("标量");
+    assert!(
+        (raw).abs() < 1e-6,
+        "不裁剪且预测正确时损失应为 0，实际 {raw}"
+    );
 }

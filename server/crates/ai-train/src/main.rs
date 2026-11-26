@@ -440,6 +440,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut seed = 0u64;
     let mut checkpoint_every = 20usize;
     let mut max_rearrange = ai_core::MAX_REARRANGE_PER_TURN;
+    let mut lr_floor = 0.1f32;
+    let mut entropy_final = 0.0f32;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -481,6 +483,16 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--checkpoint-every 不是整数：{value}"))?;
             }
+            "--lr-floor" => {
+                lr_floor = value
+                    .parse()
+                    .map_err(|_| format!("--lr-floor 不是小数：{value}"))?;
+            }
+            "--entropy-final" => {
+                entropy_final = value
+                    .parse()
+                    .map_err(|_| format!("--entropy-final 不是小数：{value}"))?;
+            }
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -506,6 +518,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
         checkpoint_every,
         max_rearrange,
+        lr_floor,
+        entropy_final,
         ..C2Config::default()
     };
     let output =
@@ -529,6 +543,11 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "snapshot_every": cfg.snapshot_every,
         "checkpoint_every": cfg.checkpoint_every,
         "max_rearrange": cfg.max_rearrange,
+        "lr": cfg.ppo.lr,
+        "lr_floor": cfg.lr_floor,
+        "entropy": cfg.ppo.entropy,
+        "entropy_final": cfg.entropy_final,
+        "value_clip": cfg.ppo.value_clip,
         "snapshots": output.snapshots,
         "seed": cfg.seed,
         "distribution": pool.len(),

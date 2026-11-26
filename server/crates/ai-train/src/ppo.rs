@@ -27,6 +27,8 @@ pub struct PpoConfig {
     pub lr: f32,
     pub entropy: f32,
     pub epochs: usize,
+    /// 价值裁剪半径；`0` 表示不裁剪。
+    pub value_clip: f32,
 }
 
 impl Default for PpoConfig {
@@ -38,6 +40,7 @@ impl Default for PpoConfig {
             lr: 3e-4,
             entropy: 0.01,
             epochs: 4,
+            value_clip: 0.2,
         }
     }
 }
@@ -680,6 +683,9 @@ pub fn train_step(
             },
         )?;
         model.optimizer = Some(optimizer);
+    } else if let Some(optimizer) = model.optimizer.as_mut() {
+        // 学习率每次更新按调度重设；优化器状态（动量矩）跨更新保留。
+        optimizer.set_learning_rate(f64::from(cfg.lr));
     }
     let device = Device::Cpu;
     let count = batch.len();
@@ -689,7 +695,7 @@ pub fn train_step(
     for (advantage, value) in advantages.iter().zip(&batch.values) {
         returns.push(advantage + value);
     }
-    let normalised = normalise(&advantages);
+    let normalised = normalise_advantages(&advantages);
     let advantage_tensor = Tensor::from_vec(normalised.clone(), count, &device)?;
     let return_tensor = Tensor::from_vec(returns, count, &device)?;
     let old_logps = Tensor::from_vec(batch.logps.clone(), count, &device)?;
@@ -724,7 +730,8 @@ pub fn train_step(
         let clipped_objective = clipped.broadcast_mul(&advantage_tensor)?;
         let objective = unclipped_objective.minimum(&clipped_objective)?;
         let policy_loss = objective.mean_all()?.neg()?;
-        let value_loss = values.broadcast_sub(&return_tensor)?.sqr()?.mean_all()?;
+        let old_values = Tensor::from_vec(batch.values.clone(), count, &device)?;
+        let value_loss = value_loss_tensor(&values, &old_values, &return_tensor, cfg.value_clip)?;
         let entropy_mean = entropy.mean_all()?;
         let weighted_value = value_loss.affine(f64::from(VALUE_COEF), 0.0)?;
         let weighted_entropy = entropy_mean.affine(f64::from(cfg.entropy), 0.0)?;
@@ -849,7 +856,7 @@ fn validate(batch: &Batch) -> candle_core::Result<()> {
 }
 
 /// 批次内标准化优势；单条批次不标准化（标准化会把唯一优势压成 0）。
-fn normalise(values: &[f32]) -> Vec<f32> {
+pub fn normalise_advantages(values: &[f32]) -> Vec<f32> {
     let count = values.len() as f32;
     if values.len() < 2 {
         return values.to_vec();
@@ -869,6 +876,40 @@ fn normalise(values: &[f32]) -> Vec<f32> {
             .map(|value| (value - mean) / deviation)
             .collect()
     }
+}
+
+/// 学习率余弦退火：`progress` 从 0 到 1，从 `base` 降到 `base * floor_ratio`。
+pub fn cosine_lr(base: f32, floor_ratio: f32, progress: f32) -> f32 {
+    let progress = progress.clamp(0.0, 1.0);
+    let floor = floor_ratio.clamp(0.0, 1.0);
+    let ratio = floor + (1.0 - floor) * (0.5 + 0.5 * (std::f32::consts::PI * progress).cos());
+    base * ratio
+}
+
+/// 熵系数线性退火：`progress` 从 0 到 1，从 `base` 降到 `final_coefficient`。
+pub fn annealed_entropy(base: f32, final_coefficient: f32, progress: f32) -> f32 {
+    let progress = progress.clamp(0.0, 1.0);
+    base + (final_coefficient - base) * progress
+}
+
+/// 价值损失：PPO 的价值裁剪取「原始损失」与「裁剪后损失」中更大的一个。
+///
+/// `clip <= 0` 表示不裁剪。裁剪只惩罚「朝更差方向走得过远」的更新，
+/// 让价值头不会一批之内被极端回报带飞。
+pub fn value_loss_tensor(
+    values: &Tensor,
+    old_values: &Tensor,
+    returns: &Tensor,
+    clip: f32,
+) -> candle_core::Result<Tensor> {
+    let raw = values.broadcast_sub(returns)?.sqr()?;
+    if clip <= 0.0 {
+        return raw.mean_all()?.to_dtype(DType::F32);
+    }
+    let delta = values.broadcast_sub(old_values)?.clamp(-clip, clip)?;
+    let clipped_values = old_values.broadcast_add(&delta)?;
+    let clipped = clipped_values.broadcast_sub(returns)?.sqr()?;
+    raw.maximum(&clipped)?.mean_all()?.to_dtype(DType::F32)
 }
 
 #[cfg(test)]

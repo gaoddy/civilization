@@ -21,7 +21,8 @@ use crate::env_recruit::{RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::ppo::{
-    Batch, Metrics, PpoConfig, TrainModel, log_prob, masked_probs, sample_action, train_step,
+    Batch, Metrics, PpoConfig, TrainModel, annealed_entropy, cosine_lr, log_prob, masked_probs,
+    sample_action, train_step,
 };
 use crate::random_policy::RandomPolicy;
 
@@ -105,6 +106,10 @@ pub struct C2Config {
     pub max_steps_per_episode: usize,
     /// 训练采样时每座位每回合允许的站位次数，见 `ai_core::MAX_REARRANGE_PER_TURN`。
     pub max_rearrange: usize,
+    /// 学习率余弦退火的下限倍率：最后一个更新降到 `lr * lr_floor`。
+    pub lr_floor: f32,
+    /// 熵系数的终点：最后一个更新降到该值（默认 0，即不再探索）。
+    pub entropy_final: f32,
     pub episodes: usize,
     pub batch_episodes: usize,
     pub model: ModelConfig,
@@ -123,6 +128,8 @@ impl Default for C2Config {
             seeds: 0..10_000,
             max_steps_per_episode: EPISODE_GUARD,
             max_rearrange: ai_core::MAX_REARRANGE_PER_TURN,
+            lr_floor: 0.1,
+            entropy_final: 0.0,
             episodes: 1000,
             batch_episodes: 8,
             // v3 结构：主干 256×3、嵌入 32、候选自注意力 1 层 4 头。
@@ -643,6 +650,8 @@ pub fn train_c2(
     let mut placements = Vec::new();
     let mut episodes = 0usize;
     let mut updates = 0usize;
+    // 调度按「计划中的更新总数」算进度，截断局不会让退火提前结束。
+    let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics {
         policy_loss: 0.0,
@@ -702,7 +711,15 @@ pub fn train_c2(
             episodes += 1;
         }
         if !batch.is_empty() {
-            last_metrics = train_step(&mut model, &batch, &cfg.ppo)?;
+            let progress = if total_updates <= 1 {
+                1.0
+            } else {
+                (updates as f32 / (total_updates - 1) as f32).clamp(0.0, 1.0)
+            };
+            let mut ppo = cfg.ppo.clone();
+            ppo.lr = cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress);
+            ppo.entropy = annealed_entropy(cfg.ppo.entropy, cfg.entropy_final, progress);
+            last_metrics = train_step(&mut model, &batch, &ppo)?;
             updates += 1;
             check_weights(&model.weights()?, &format!("第 {updates} 次更新"))?;
             let mean_placement = if placements.is_empty() {
