@@ -27,9 +27,10 @@ client/
   text/
     zh_CN.csv                # 唯一的运行时中文文本表（生成物 + 人工 key）
   assets/
-    fonts/NotoSansSC-Regular-subset.ttf  # 默认主题字体（中文子集）；美术素材见 §10
-    audio/sfx/                           # 场景音效：刷新、冻结、解冻、商店入场、战斗开始/结束；见 §11
-    audio/cards/default/                 # 卡牌默认音效：购入、攻击、死亡；逐卡覆盖见 §11
+    common/                              # 三端共用：卡面、头像、立绘、音频、字体、软件背景、大厅主视觉
+    desktop/                             # 桌面专属：ui/bg/ 下的氛围图与 1280×720 结构框架
+    phone/                               # 手机专属：ui/bg/ 下的氛围图与 960×540 结构框架
+    pad/                                 # iPad 专属：ui/bg/ 下的 1280×720 结构框架（当前为桌面副本）
   ui/
     theme.gd                 # 三层视觉令牌与 StyleBox 工厂（class_name UITheme）
     safe_area.gd             # 页面安全区包裹（class_name SafeAreaMargin），触控端叠加键盘边距；整屏背景留在包裹层外
@@ -181,7 +182,7 @@ client/
 - `skill_name(id)`：取 `skill.<id>.name`，空 id 或缺键返回空串，避免内部技能 id 泄露到界面；卡牌详情与图鉴详情据此跳过没有展示名的技能。
 - `heroes.json` 单独载入 `CardDB.heroes`，不与 `cards` 合并：英雄与同名随从卡 id 相同但分属两个集合。`CardDB.hero(id)` / `hero_text(id)` 只读英雄池；英雄卡没有 `card_type`、`taxon`、时代与数值，界面按需只展示介绍、玩法、关联与技能。
 - `cards.json` 含 `categories`（`[{kind, value}]`，`kind` 为 `play` / `prey` / `host`）、`taxon` 与 `in_shop_pool`，不再含 `is_hero`；`in_shop_pool: true` 的卡至少 1 条 `play:`，没有 `neutral`；非池卡允许没有 `play:`，`card_type` 按玩法需要取 `minion` 或 `effect`，卡面照常展示名称、分类与数值。
-- `Sfx`：8 路 `AudioStreamPlayer` 轮转播放，场景音效按 cue 读 `assets/audio/sfx/`，卡牌音效优先读 `assets/audio/cards/<cardId>/` 并回落 `assets/audio/cards/default/`；缺失资源静默，不阻塞对局。`cue_log` 只供无头冒烟断言，不参与运行时逻辑。资源与触发规则见 §11。
+- `Sfx`：8 路 `AudioStreamPlayer` 轮转播放，场景音效按 cue 读 `assets/common/audio/sfx/`，卡牌音效优先读 `assets/common/audio/cards/<cardId>/` 并回落 `assets/common/audio/cards/default/`；缺失资源静默，不阻塞对局。`cue_log` 只供无头冒烟断言，不参与运行时逻辑。资源与触发规则见 §11。
 
 ## 3. 六个场景
 
@@ -223,7 +224,7 @@ client/
 - 拖放冒泡依赖控件的鼠标过滤：Godot 在「`_can_drop_data` 为假且 `mouse_filter == STOP`」的控件上中止沿父链的落点查找。棋盘随从卡（`BoardCard`）与商店槽位（`ShopCard`）设 `PASS`，保留自身点击/拖拽起手与悬停详情，同时把落点交给父级 `BoardDrop` / `SellDrop`。购买落点用独立控件 `HandDrop`（`STOP`）承载卡带空白区域；手牌卡子自身接住落在卡上的拖拽并转发给 `GameHandRow`。新增落点控件或改其鼠标过滤时必须保证落点仍能到达父级。
 - 时代文案由 `CardDB.era_name` 把 1–7 映射为英文 id（`prehistoric`…`future`）后按 `enum.era.<id>` 取文本；玩法、卡牌类型、进化选项与攻防分层同理走 `UIWording.enum_text(group, id)`；对手身份块的英雄行与座位详情统一显示「时代 X」，英雄卡不再显示时代。
 - 左栏固定宽 88，8 个座位行是 `SelectableBox`（`INLINE` 描边、`radius-md` 圆角、2px 边框、内容边距 2），边长取 `PlayersRail` 内宽与人均可用高度的较小值（布局前回退 `avatar-rail` = 44 / compact 40；桌面受栏内宽 64 限制），`PlayersRail` 是普通 `Control`，行按边长手动定位、整组在栏内上下左右居中、间距取 `seat-row-gap`，行最小尺寸保持 0，不参与左栏最小高度（避免行高反过来把页面撑出画布），不使用 `ScrollContainer`；头像为 `Avatar` 铺满行内容区，边长 = 行边长 − 4，`Avatar.create` 的 `border_color` 传透明色，外框由行底板绘制（本人行 accent 12% 背景与 accent 描边，普通行 surface 背景与 border 描边），悬停时描边换成 `color-border-strong`，不做选中态；名次角标（`rank` 为 `null` 时不渲染）收在头像内左上、圆形深色半透明底白字，血量条叠在头像底部内侧（左右与底部各内缩 `space-2xs` = 2、宽 `头像边长 - 4`、高 6、圆角取高度一半的胶囊，按 `hp / hpCap` 比例填充，无数字），不额外占用行高；`PlayersRail` 监听自身 `resized`，边长变化时下一帧整体重建；iPhone 基准改用 `seat-hp-bar-height-compact` = 4、`seat-row-gap-compact` = 2，座位行边长随可用高度约 58（头像 54，含 Home 指示条安全区时），8 席一屏放下且不滚动；行顺序按 `players[].rank` 升序（第 1 名在最上，`rank` 为 `null` 垫底、同序按座位号），每次视图重建重排，客户端不推导名次；已淘汰行经 `UIControls.apply_dim` 整体压暗但保留名次且仍可悬停。座位行不接点击：悬停时经 `detail.track` 把 `player`、`hpCap` 与整份 `view` 交给详情层，由 `SeatDetailSection` 渲染「名字 + 名次 / 英雄 · 时代 · 随从 N / 生命条（当前/上限数字叠在条上） / 对战记录（无标题）」，身份元信息压成一行，不再单列「生命」字样与存活、招募状态；详情生命条取 `seat-detail-hp-bar-height`（16），`HpBar` 的 `label_text` 用白字加 1px 深色阴影居中叠在条上；面板宽度按 `DetailLayer.DETAIL_WIDTHS` 取 `seat-detail-width`（236），其余详情仍用 `detail-panel-width`。对战记录按 `participantIds` 过滤 `view.combatLog`，一行一条，胜负分段着色，对手名过长省略，无条目显示「无战报」；服务端按回合升序下发并只保留最近 5 回合，客户端展示时按回合倒序（最近一场在最上）。
-- 招募舞台的身份只由商店操作行承担：`SellerTile` 复用 `GameHeroCard`（桌面 84×84、手机 64×64，只显示立绘、不显示名字条），与我方英雄卡同组件、同尺寸；左侧 `UpgradeButton`、右侧 `RerollButton` 与 `FreezeButton` 均为 `shop-icon-size` 边长（桌面 56、手机 48）的 `GameIconButton`，费用角标在右上，随 `affordances` 门控；营业说明只在悬停时由 `DetailLayer` 的 `seller` 详情显示，不再有「已淘汰观战」身份拦截。`GameHeroCard.present_portrait(display_name, glyph, tint, art_path)` 设置封面/描边/贴图/首字并隐藏生命牌，`SellerTile` 传入 `GameShopView.SELLER_ART`（`res://assets/characters/avatars/seller_ava.png`，256² 方形头像，源立绘 `characters/portraits/seller_full.png`）；资源存在时叠加 `AvatarFrameArt`（位于头像框裁切层索引 0、忽略鼠标）并隐藏首字，路径为空或缺图时回退首字色块。
+- 招募舞台的身份只由商店操作行承担：`SellerTile` 复用 `GameHeroCard`（桌面 84×84、手机 64×64，只显示立绘、不显示名字条），与我方英雄卡同组件、同尺寸；左侧 `UpgradeButton`、右侧 `RerollButton` 与 `FreezeButton` 均为 `shop-icon-size` 边长（桌面 56、手机 48）的 `GameIconButton`，费用角标在右上，随 `affordances` 门控；营业说明只在悬停时由 `DetailLayer` 的 `seller` 详情显示，不再有「已淘汰观战」身份拦截。`GameHeroCard.present_portrait(display_name, glyph, tint, art_path)` 设置封面/描边/贴图/首字并隐藏生命牌，`SellerTile` 传入 `GameShopView.SELLER_ART`（`res://assets/common/characters/avatars/seller_ava.png`，256² 方形头像，源立绘 `common/characters/portraits/seller_full.png`）；资源存在时叠加 `AvatarFrameArt`（位于头像框裁切层索引 0、忽略鼠标）并隐藏首字，路径为空或缺图时回退首字色块。
 - 河道行分两种模式：招募河道 `RecruitRiver` 左端是金币胶囊 `RecruitGoldTile`（桌面 72×24、手机 64×20，淘汰后隐藏），中央是回合数 `RecruitTurnLabel`，右端 `RecruitCountdownFlip` 内为金色胶囊 `RecruitTimerLabel`「剩余 N 秒」，悬停翻成 `RecruitEndButton`「结束招募」，移出恢复，点击只发一次 `EndRecruit`；归零时 `RecruitTimerLabel` 显示「等待结算」并禁用翻转。战斗河道 `CombatRiver` 左端是 `CombatGoldTile`，中央是 `CombatTurnLabel`（始终只显示「第 N 回合」），右端是 `CombatStatusPill`「战斗中」；战斗阶段金币保持可见且静态。两套节点名不重名，避免 `find_child` 命中隐藏实例。
 - 我方英雄在英雄行：`HeroCard` 为 84×84 方形，继承 `AvatarFrame`，整块头像按 cover 铺满并由框的圆角裁切，玩法色 2px 圆角描边叠在头像之上（无素材回退玩法色与首字），右下角只叠当前生命数字，生命牌挂在内容叠层、不被裁切，生命取服务端当前值；右侧 `HeroSide` 列自上而下为 `HeroMeta` 行（仅 `HeroPassives` 被动标记，行高取 `hero-meta-row-height`）和 `HeroPowers` 横排。主动技能对应 `HeroPowerButton<下标>`（费用角标右上、剩余次数角标左上，剩 1 次时隐藏次数、0 次时置灰），按 `self.heroPowers` 顺序重建，tooltip 首行为技能名；被动技能取 `CardDB.hero(heroId).skills` 中 `cost` 为空的项，按卡面顺序生成 `HeroPassive<下标>`，只读、不可点击、不置灰，tooltip 为「被动技能：名称 + 效果」，英雄切换时整组重建。本人淘汰后英雄行改显示「已淘汰 · 观战中」并隐藏英雄卡与技能列；战斗阶段隐藏 `HeroPowers` 按钮，英雄卡与被动标记保留。玩法、时代、介绍与技能文本只在悬停时由 `hero` 详情显示。
 - 战斗舞台的对手身份由 `GameOpponentView` 渲染：普通战为 84×84 `GameHeroCard` + 84 宽身份列（展示名/名次、HP 行与血量条），英雄名由英雄卡 tooltip 与 `hero` 悬停详情承担；幽灵战英雄卡隐藏生命牌，身份列加「幽灵」角标与时代/随从数、不显示血量条，整块压暗；`opponentPlayerId` 为空时显示「等待配对」。整行宽 84 + 8 + 84 = 176，与我方英雄行镜像。身份只随战斗视图出现，招募阶段不渲染。
@@ -268,10 +269,10 @@ client/
 | `make protocol-check` | 校验协议样例，并比对两处 GDScript 生成物漂移 |
 | `make data` | 生成服务端数据（含 `taxonomy.json`）、客户端下发内容 `server/data/v0.1/client-content.json` 与文本表 `client/text/zh_CN.csv` |
 | `make data-check` | 比对服务端与客户端生成数据、文本表漂移，运行效果审计 |
-| `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
-| `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
-| `make sfx` | 生成 9 个默认合成占位音效到 `client/assets/audio/`；逐卡覆盖见 §11 |
-| `make font-subset` | 由文本表 + ASCII + GB2312 生成内置中文字体子集 `client/assets/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
+| `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/common/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
+| `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/common/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
+| `make sfx` | 生成 9 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |
+| `make font-subset` | 由文本表 + ASCII + GB2312 生成内置中文字体子集 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
 | `make client-import` | 导入客户端工程，默认用 `godot --headless --path client --import`（CPU 压缩）；`CLIENT_IMPORT_GPU=1` 改走非无头导入（仅 S3TC/HDR 纹理能用 GPU 压缩），`auto` 按图形会话自动判断。PNG 纹理导入本身走线程池，见 §10 |
 | `make client-cache-copy` | 从主检出复制 `client/.godot/imported` 与源文件仍存在的 `*.import` 旁车到当前 worktree；`client-import` 已在新 worktree 首次运行时自动播种，本目标保留严格语义：在主检出执行时为空跑，主检出缺缓存时失败并提示先执行 `client-import`，见 §10 |
 | `make client-run` | 先导入再启动桌面客户端；新增或改名 `class_name` 脚本后必须走这个入口，否则沿用旧全局类缓存。`DEVICE` 取 `phone`、`tablet`、`desktop` 时按该设备档位运行，取 `iphone`、`ipad` 时同时套用验收机横屏尺寸；同时传 `WIDTH=<宽> HEIGHT=<高>` 时按指定像素开窗并覆盖预设尺寸。显式传入 `DEVICE` 且环境为 `local` 时默认内嵌启动本机服务端与 7 个机器人（`LOCAL_SERVER=1`），`dev`/`prod` 与不传 `DEVICE` 时保持关闭；也可用 `LOCAL_SERVER=0/1` 显式覆盖。运行前按 `ENV`/`env` 写入连接地址：`local` 为空配置，`dev`/`prod` 临时写入对应 `BuildConfig.SERVER_URL` 并在退出后恢复。`PLATFORM=ios` 改为导出并安装到真机，见 §5、§9 |
@@ -396,7 +397,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - **前置条件**：修改 CSV 或任何实体文本后必须运行 `make client-import`（或任何以它为前提的目标，如 `client-run`、`client-smoke`、`client-e2e`），让 Godot 重新导入并生成 `.translation`；只在编辑器外改 CSV 而不导入，运行时仍读旧翻译。`make client-check` 已包含 `client-import`。
 - **服务端错误**：`ErrorMessage.messageId` 默认 `error.<CODE>`，`messageParams` 按 `%s` 填充；客户端状态栏先按 `code` 取 `error.<CODE>`，悬停详情优先用 `messageId`/`messageParams`，`message` 仅面向日志。
 - **新增语言**：一个语言一个文件。新增语言需要：新增 `client/text/<locale>.csv`，并扩展 `scripts/gen_text.py` 以支持按语言文件读写与产出（每个语言文件独立生成内容 key 与枚举 key）；用 `make client-import` 导入后把对应 `.translation` 加入 `[internationalization]` 的 `locale/translations`。业务代码（`CardDB`、`UIWording` / `UIControls`、`tr()` 调用）与实体文档、协议均无需改动。
-- **内置字体**：`client/assets/fonts/NotoSansSC-Regular-subset.ttf`（Noto Sans SC 子集，OFL 许可见同目录 `OFL.txt`）由 `project.godot` 的 `gui/theme/custom_font` 设为默认主题字体，所有文本不再依赖系统字体回退；iOS 真机因此不再缺字。子集把垂直度量对齐 PingFang SC（`hhea` 1060/−340、`OS/2` typo 860/−140/400），切换前后行高一致，现有布局不需要按字体调整。
+- **内置字体**：`client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`（Noto Sans SC 子集，OFL 许可见同目录 `OFL.txt`）由 `project.godot` 的 `gui/theme/custom_font` 设为默认主题字体，所有文本不再依赖系统字体回退；iOS 真机因此不再缺字。子集把垂直度量对齐 PingFang SC（`hhea` 1060/−340、`OS/2` typo 860/−140/400），切换前后行高一致，现有布局不需要按字体调整。
 - **字体生成**：`make font-subset` 取 `client/text/zh_CN.csv` 全部字符 + 可打印 ASCII + GB2312 常用字（覆盖玩家自填显示名），输出上述子集。源字体由目标按需下载到 `FONT_SOURCE`（默认 `output/fonts/NotoSansSC[wght].ttf`，Google Fonts 的 Noto Sans SC 变量字体，URL 可用 `FONT_SOURCE_URL` 覆盖）；缺少 fontTools 时自动创建 `output/fonttools-venv` 并安装，`PYTHON` 已装 fontTools 则直接复用。文案出现子集外生僻字时重跑该目标；`client/tests/ui_smoke_text.gd` 断言子集覆盖文本表全部字符。
 
 ## 7. 与设计的偏差
@@ -496,19 +497,20 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 
 ## 10. 美术素材层
 
-- 位置与清单：素材在 `client/assets/`，`asset_manifest.json` 按卡牌 id 登记 `portrait`、`avatar`、`card_face` 三类路径与展示尺寸；页面背景、大厅图与售货员头像不经过清单。各槽位的资源、尺寸、使用组件与回退见[纹理登记册](textures.md)。
+- 位置与清单：三端共用的素材在 `client/assets/common/`，页面背景按平台放在 `client/assets/{desktop,phone,pad}/ui/bg/`；`client/assets/common/asset_manifest.json` 按卡牌 id 登记 `portrait`、`avatar`、`card_face` 三类路径与展示尺寸；页面背景、大厅图与售货员头像不经过清单。各槽位的资源、尺寸、使用组件与回退见[纹理登记册](textures.md)。
 - 加载：`CardDB` 启动时读取清单到 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`；清单缺失或条目缺字段时返回空串，不报错。
 - 回退：`UIArt.texture()` / `UIArt.layer()` 统一取图与铺层，路径为空、资源缺失或加载失败时返回空，由调用方回退程序化绘制；逐组件的纹理节点与回退规则见[纹理登记册](textures.md)。
 - 取图范围：图鉴网格与详情、选英雄覆盖层候选卡取 `card_face`；对局英雄卡、座位头像、战斗开场与售货员取 `avatar`；对局英雄详情与选英雄覆盖层悬停详情（`HeroPickDetailLayer`）不显示图片。
-- 生成：`make assets` 调用 `scripts/process_assets.py`，按 `ASSET_MAP`（`client/assets/characters/portraits/asset_map.json`，随仓库提交，内容为 `card_id → characters/portraits/ 下的立绘文件名`）处理源立绘，并更新清单中对应条目；清单内不在映射中的条目（如直接生成的随从封面）原样保留。映射文件缺失时目标直接失败。效果牌封面走 `make assets-covers`：取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584，清单只写入 `card_face` 与 `display.card_face`，保留条目已有的 `portrait` / `avatar`。逐张处理按 `--jobs`（默认 CPU 数、上限 8）分给子进程并行执行，清单条目与日志顺序仍按串行顺序产出，`--jobs 1` 退回串行。运行前需安装 Pillow（`python3 -m pip install pillow`）。封面生成风格、prompt 模板、主题符号映射与去水印约束见 [卡片封面美术生成](card-cover-art.md)。
+- 生成：`make assets` 调用 `scripts/process_assets.py`，按 `ASSET_MAP`（`client/assets/common/characters/portraits/asset_map.json`，随仓库提交，内容为 `card_id → common/characters/portraits/ 下的立绘文件名`）处理源立绘，并更新清单中对应条目；清单内不在映射中的条目（如直接生成的随从封面）原样保留。映射文件缺失时目标直接失败。效果牌封面走 `make assets-covers`：取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584，清单只写入 `card_face` 与 `display.card_face`，保留条目已有的 `portrait` / `avatar`。逐张处理按 `--jobs`（默认 CPU 数、上限 8）分给子进程并行执行，清单条目与日志顺序仍按串行顺序产出，`--jobs 1` 退回串行。运行前需安装 Pillow（`python3 -m pip install pillow`）。封面生成风格、prompt 模板、主题符号映射与去水印约束见 [卡片封面美术生成](card-cover-art.md)。
 - 批次：英雄与已生成的随从、效果牌封面随仓库提交，统一按卡面 112:146 展示；尚无封面的卡牌继续走程序化绘制，由玩法色与首字回退。
-- 离线产物：纹理压缩产物由 `tools/asset-compress` 生成（`make asset-compress`），不依赖 Godot。BC7 走 GPU（wgpu/Metal，`standard` 档：60 张卡面 mean 44.05 dB、min 39.58 dB），ASTC 4x4 走 CPU astcenc `PRESET_MEDIUM`（与 Godot 同档，单张产物与 Godot 逐字节一致）；写出 `.ctex`、`.import`、`.md5` 后，`make client-import` 不会重导（实测 540 张 0 变更）。质量门禁用 `make asset-compress-check`。全量 540 张在 M1 Max 上约 50s，瓶颈是 ASTC 的 CPU 编码。
+- 平台分包：`client/assets/common/` 三端共用；`desktop/`、`phone/`、`pad/` 只放页面背景（氛围图与结构框架）。`client/export_presets.cfg` 让 macOS / Steam / macOS Local Debug 排除 `assets/phone/*` 与 `assets/pad/*`，iOS / Android / Android AAB 排除 `assets/desktop/*`；移动包仍同时带 phone 与 pad，运行时按设备档位取图，回退顺序见[纹理登记册](textures.md) §1.2。
+- 离线产物：纹理压缩产物由 `tools/asset-compress` 生成（`make asset-compress`），不依赖 Godot。BC7 走 GPU（wgpu/Metal，`standard` 档：60 张卡面 mean 44.05 dB、min 39.58 dB），ASTC 4x4 走 CPU astcenc `PRESET_MEDIUM`（与 Godot 同档，单张产物与 Godot 逐字节一致）；写出 `.ctex`、`.import`、`.md5` 后，`make client-import` 不会重导（实测 540 张 0 变更）。质量门禁用 `make asset-compress-check`。全量 588 张在 M1 Max 上约 1 分钟，瓶颈是 ASTC 的 CPU 编码。
 - 渲染后端：`client/project.godot` 的 `rendering_method` 为 `forward_plus`（macOS 走 Metal），`rendering_method.mobile` 为 `gl_compatibility`。桌面 OpenGL 3.3 不提供 BPTC，GLES3 会把 BC7 纹理逐张解码成 RGBA8 并输出 `BPTC_RGBA not supported by hardware` 警告；Forward+ 直接使用 BC7，移动端的 GLES3 使用 ASTC。
 - 导入：图片 `.import` 由 Godot 生成并被 `client/.gitignore` 忽略；`client/project.godot` 的 `[importer_defaults]` 为 `texture` 统一设置 `compress/mode=2`（VRAM 压缩）与 `compress/high_quality=true`，桌面（Forward+）走 BPTC、iOS 走 ASTC；`[editor]` 的 `import/use_multiple_threads=true` 显式固定线程池导入（引擎默认即为 true，PNG 由 `ResourceImporterTexture` 处理并支持线程导入）。448×584 卡面单张冷加载由约 6ms 降到约 0.2ms，图鉴一批 27 张的解码停顿从约 160ms 降到个位毫秒数。改图后运行 `make client-import`；调整导入默认值后需先删除对应的 `.png.import` 或 `client/.godot`，否则已有 `.import` 里的旧参数仍生效。新 worktree 首次运行 `make client-import` 时自动从主检出播种 `client/.godot/imported` 与源文件仍存在的 `*.import` 旁车（优先 clonefile/reflink，不支持时回退普通复制），随后只做增量导入；日常运行的跳过提示默认静默，`CLIENT_CACHE_COPY=0` 可关闭播种以验证冷导入。不在 git 仓库内（如源码归档）或主检出缺缓存时只告警并跳过播种，显式 `make client-cache-copy` 仍严格失败。缓存按源图 md5 校验，worktree 内改过的资源仍会重导。
 
 ## 11. 音效层
 
-- 位置：`client/assets/audio/`。场景音效 `sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav`；卡牌默认音效 `cards/default/{buy,attack,death}.wav`；逐卡覆盖为 `cards/<cardId>/{buy,attack,death}.wav`。
+- 位置：`client/assets/common/audio/`。场景音效 `sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav`；卡牌默认音效 `cards/default/{buy,attack,death}.wav`；逐卡覆盖为 `cards/<cardId>/{buy,attack,death}.wav`。
 - 播放：`Sfx` 自动加载单例，8 路播放池轮转、统一 `-6 dB`；`play_cue(cue)` 播场景音效，`play_card(cardId, cue)` 播卡牌音效。卡牌音效先查逐卡路径，缺失回落默认目录；所有路径按需加载并缓存，文件缺失时静默跳过。
 - 触发：`game.gd` 监听 `GameStore.events_received`，同批含 `TurnStarted` 播商店入场、否则 `ShopRolled` 播刷新、每条 `MinionBought` 按 `cardId` 播购入；冻结/解冻由视图 `frozen` 变化判断，带重抽事件的批次不误判。`game_combat_view.gd` 在应用 `attack` / `death` 动作时按随从实例反查卡牌 id，播放攻击/死亡音效；战斗装载时按 `startedAt` 算出 `elapsed_ms`，小于 `PACE_MS` 才播开始音，结果横幅首次出现时播结束音并置本场标志；`seek()` 续播不补播旧动作，每场开始与 `reset()` 清零结束标志。
 - 资源：当前 9 个默认音效由 `make sfx` 调用 `scripts/gen_sfx.py` 合成，作为占位素材随源提交；正式素材可直接替换同名文件。`.import` 被 `client/.gitignore` 忽略，替换后运行 `make client-import`。

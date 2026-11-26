@@ -15,11 +15,11 @@
 ## 2. 结构层级
 
 ```text
-软件背景 PageBackground（bg_game.png，整窗 cover）
+软件背景 PageBackground（平台目录下的 bg_game.png，整窗 cover）
 └─ 内容框 ContentFrame（16:9 contain 居中）
    └─ 逻辑画布 ContentRoot（设计基准尺寸，整体缩放）
       └─ 页面容器 PageBody（设计画布尺寸）
-         ├─ 页面背景 PageSurface（桌面/iPad 用 bg_game_desktop.png，iPhone 用 bg_game_phone.png）
+         ├─ 页面背景 PageSurface（desktop/ 与 pad/ 用 bg_game_surface.png 1280×720，phone/ 用同名的 960×540）
          └─ 外边距（左/右 16，上 12，下 8）
             └─ 主体 BodyRow（横向，间距 12）
                ├─ PlayersRail（88）

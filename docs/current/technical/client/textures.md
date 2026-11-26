@@ -6,54 +6,63 @@
 
 ## 1. 纹理槽
 
+客户端资源按平台分桶：三端共用的资源在 `client/assets/common/`，页面背景按 `desktop` / `phone` / `pad` 分目录；导出预设只打进目标平台需要的目录。
+
 | 槽位 | 资源 | 像素尺寸 | 取用入口 | 无图回退 |
 | --- | --- | --- | --- | --- |
-| 软件背景 | `client/assets/ui/bg/bg_main.png` | 512×512 | `UIControls.background()` | `color-bg` 纯色 |
-| 对局分区背景（桌面） | `client/assets/ui/bg/bg_game_desktop.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)` | 统一语义面板 `panel_style("page")` |
-| 对局分区背景（手机） | `client/assets/ui/bg/bg_game_phone.png` | 960×540 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_PHONE` 时取此图 | 同上 |
-| 大厅主视觉 | `client/assets/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
-| 卡面 | 每张卡 `client/assets/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
-| 头像 | 每个英雄 `client/assets/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
-| 售货员头像 | `client/assets/characters/avatars/seller_ava.png` | 256×256 | `GameShopView.SELLER_ART` | 玩法色封面 + 首字 |
-| 立绘（不渲染） | 每个英雄 `client/assets/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
+| 软件背景 | `client/assets/common/ui/bg/bg_main.png` | 512×512 | `UIControls.background()` | `color-bg` 纯色 |
+| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)` | 统一语义面板 `panel_style("page")` |
+| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/` | 同上 |
+| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/` | 同上 |
+| 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
+| 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
+| 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
+| 售货员头像 | `client/assets/common/characters/avatars/seller_ava.png` | 256×256 | `GameShopView.SELLER_ART` | 玩法色封面 + 首字 |
+| 立绘（不渲染） | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
 
-- 卡面与头像的路径和展示尺寸登记在 `client/assets/asset_manifest.json`，`CardDB` 启动时加载为 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`。
+- 卡面与头像的路径和展示尺寸登记在 `client/assets/common/asset_manifest.json`，`CardDB` 启动时加载为 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`。
 - `portrait` 是派生源而非运行时纹理：当前没有组件调用 `art_path(id, "portrait")`；替换源立绘后重跑 `make assets` 即可更新头像与卡面。
 - 卡面展示框宽高比固定 112:146，只给宽度时高度由 `UITheme.card_face_height(width)` 计算；头像位不参与卡面比例，方形头像统一由 `AvatarFrame` 按 `radius-md` 裁切。
 
 ### 1.1 页面氛围背景
 
-整窗 cover 的最外层图，只给页面身份，不放主体、任意裁切成立；取用入口统一为 `PageBackgrounds.ambient(page)`（`client/ui/page_backgrounds.gd`），图片缺失时回退 `bg_main.png`。
+整窗 cover 的最外层图，只给页面身份，不放主体、任意裁切成立。每个页面在 `desktop/`、`phone/`、`pad/` 各有一份同名图 `bg_<page>.png`；当前三份内容相同，之后可以分别替换。
+
+取用入口统一为 `PageBackgrounds.ambient(page)`（`client/ui/page_backgrounds.gd`），路径按设备档位解析：`phone` 取 `phone/`，iPad（`tablet`）取 `pad/`，桌面取 `desktop/`；全部缺失时回退 `client/assets/common/ui/bg/bg_main.png`。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
-| 登录 | `client/assets/ui/bg/bg_login.png` | 512×512 |
-| 大厅 | `client/assets/ui/bg/bg_lobby.png` | 512×512 |
-| 房间等待区 | `client/assets/ui/bg/bg_room.png` | 512×512 |
-| 对局 | `client/assets/ui/bg/bg_game.png` | 512×512 |
-| 结算 | `client/assets/ui/bg/bg_result.png` | 512×512 |
-| 卡牌图鉴 | `client/assets/ui/bg/bg_gallery.png` | 512×512 |
-| 排行榜 | `client/assets/ui/bg/bg_leaderboard.png` | 512×512 |
-| 个人主页 | `client/assets/ui/bg/bg_profile.png` | 512×512 |
-| 账号 | `client/assets/ui/bg/bg_account.png` | 512×512 |
+| 登录 | `client/assets/<平台>/ui/bg/bg_login.png` | 512×512 |
+| 大厅 | `client/assets/<平台>/ui/bg/bg_lobby.png` | 512×512 |
+| 房间等待区 | `client/assets/<平台>/ui/bg/bg_room.png` | 512×512 |
+| 对局 | `client/assets/<平台>/ui/bg/bg_game.png` | 512×512 |
+| 结算 | `client/assets/<平台>/ui/bg/bg_result.png` | 512×512 |
+| 卡牌图鉴 | `client/assets/<平台>/ui/bg/bg_gallery.png` | 512×512 |
+| 排行榜 | `client/assets/<平台>/ui/bg/bg_leaderboard.png` | 512×512 |
+| 个人主页 | `client/assets/<平台>/ui/bg/bg_profile.png` | 512×512 |
+| 账号 | `client/assets/<平台>/ui/bg/bg_account.png` | 512×512 |
 
 ### 1.2 页面结构框架
 
-设计画布内的 16:9 结构框架图，分区边界与页面控件矩形对齐，按容器尺寸整张拉伸；取用入口统一为 `PageBackgrounds.surface(page)`，图片缺失时回退统一语义面板。
+设计画布内的 16:9 结构框架图，分区边界与页面控件矩形对齐，按容器尺寸整张拉伸。取用入口统一为 `PageBackgrounds.surface(page)`，路径按设备档位解析，文件名固定 `bg_<page>_surface.png`。
+
+- `desktop/`：9 个页面各一张 1280×720。
+- `pad/`：9 个页面各一张 1280×720，当前是 `desktop/` 的副本。
+- `phone/`：目前只有大厅与对局两张 960×540；其余页面回退到 `pad/` 的同名 1280×720 图。
+- 设备回退顺序：`phone` → `pad` → `common`，`tablet` → `pad` → `common`，`desktop` → `desktop` → `common`。
+- 全部缺失时 `PageBackgrounds.surface()` 返回空串，`UIControls.page_surface("")` 回退统一语义面板。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
-| 登录 | `client/assets/ui/bg/bg_login_surface.png` | 1280×720 |
-| 大厅 | `client/assets/ui/bg/bg_lobby_surface.png` | 1280×720 |
-| 大厅（手机档位） | `client/assets/ui/bg/bg_lobby_surface_phone.png` | 960×540 |
-| 房间等待区 | `client/assets/ui/bg/bg_room_surface.png` | 1280×720 |
-| 对局 | `client/assets/ui/bg/bg_game_desktop.png` | 1280×720 |
-| 对局（手机档位） | `client/assets/ui/bg/bg_game_phone.png` | 960×540 |
-| 结算 | `client/assets/ui/bg/bg_result_surface.png` | 1280×720 |
-| 卡牌图鉴 | `client/assets/ui/bg/bg_gallery_surface.png` | 1280×720 |
-| 排行榜 | `client/assets/ui/bg/bg_leaderboard_surface.png` | 1280×720 |
-| 个人主页 | `client/assets/ui/bg/bg_profile_surface.png` | 1280×720 |
-| 账号 | `client/assets/ui/bg/bg_account_surface.png` | 1280×720 |
+| 登录 | `client/assets/<平台>/ui/bg/bg_login_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 大厅 | `client/assets/<平台>/ui/bg/bg_lobby_surface.png` | desktop / pad 1280×720，phone 960×540 |
+| 房间等待区 | `client/assets/<平台>/ui/bg/bg_room_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 对局 | `client/assets/<平台>/ui/bg/bg_game_surface.png` | desktop / pad 1280×720，phone 960×540 |
+| 结算 | `client/assets/<平台>/ui/bg/bg_result_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 卡牌图鉴 | `client/assets/<平台>/ui/bg/bg_gallery_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 排行榜 | `client/assets/<平台>/ui/bg/bg_leaderboard_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 个人主页 | `client/assets/<平台>/ui/bg/bg_profile_surface.png` | desktop / pad 1280×720，phone 回退 pad |
+| 账号 | `client/assets/<平台>/ui/bg/bg_account_surface.png` | desktop / pad 1280×720，phone 回退 pad |
 
 ## 2. 组件登记
 
@@ -62,7 +71,7 @@
 | 共享取图 | `UIArt.texture` / `UIArt.layer` | 全部 | 由调用方命名 | 由调用方指定 | `client/ui/art.gd` | 下列所有组件 |
 | 软件背景 | `UIControls.background` | 软件背景 | `PageBackground` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/controls.gd` | 登录、大厅、房间、对局、图鉴、结算、排行榜、账号、个人资料共 9 个页面，路径由 `PageBackgrounds.ambient(page)` 提供 |
 | 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
-| 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口，图片缺失时返回空串 |
+| 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
 | 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
 | 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/gallery_detail.gd` | 图鉴详情浮层 |
@@ -87,10 +96,11 @@
 
 ## 4. 替换与新增
 
-1. 换页面氛围背景、页面结构框架或大厅主视觉：替换 `client/assets/ui/bg/` 下对应 `bg_<page>*.png` 或 `lobby_hall.png` → `make asset-compress` → `make client-import`，再按第 2 节对应的使用位置检查。结构框架图的分区边界必须与该页控件矩形一致，重新出图后按 `output/wireframes/<page>.json` 的实测矩形核对。
-2. 换卡面：人物与随从走 `make assets`，效果牌走 `make assets-covers`，两者都会重写 `asset_manifest.json` 与 PNG；随后 `make asset-compress`、`make client-import`。
-3. 换头像：替换 `characters/avatars/ch_<id>_ava.png`，或替换源立绘后重跑 `make assets`。
-4. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
+1. 换页面氛围背景或页面结构框架：替换 `client/assets/{desktop,phone,pad}/ui/bg/` 下对应 `bg_<page>*.png` → `make asset-compress` → `make client-import`，再按第 2 节对应的使用位置检查。`phone/` 与 `pad/` 是独立副本，替换 `desktop/` 不会自动同步，需要按平台分别覆盖。结构框架图的分区边界必须与该页控件矩形一致，重新出图后按 `output/wireframes/<page>.json` 的实测矩形核对。
+2. 换大厅主视觉：替换 `client/assets/common/ui/lobby/lobby_hall.png`，随后 `make asset-compress`、`make client-import`。
+3. 换卡面：人物与随从走 `make assets`，效果牌走 `make assets-covers`，两者都会重写 `client/assets/common/asset_manifest.json` 与 PNG；随后 `make asset-compress`、`make client-import`。
+4. 换头像：替换 `client/assets/common/characters/avatars/ch_<id>_ava.png`，或替换源立绘后重跑 `make assets`。
+5. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
 
 ## 5. 自动校验
 
@@ -101,6 +111,8 @@
 - 清单槽位：`CardDB.art_path(id, "<kind>")` 的 `kind`。
 
 任一源码路径、资源路径或槽位名未出现在本文，脚本以非零退出码结束并列出缺失项；本文登记的源码路径与静态资源路径必须真实存在。`client/tests/` 下的测试与预览脚本不参与登记。
+
+页面背景用模板拼路径，不在代码里写逐张 `.png` 字面量；这部分由 `client/tests/ui_smoke_cards.gd` 的冒烟断言覆盖：遍历 `phone` / `tablet` / `desktop` 三档设备，要求 9 个页面的 `ambient` 与 `surface` 都能解析到真实文件，并校验 phone 缺页回退 `pad/`、iPad 取 `pad/`、桌面取 `desktop/`。
 
 ## 相关文档
 
