@@ -29,7 +29,7 @@ CLIENT_BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 	client-env-check client-export-templates client-export client-export-platform-check \
 	_client-export-macos _client-export-local _client-export-steam _client-export-ios \
 	_client-export-android _client-export-invalid client-export-android-check client-notarize steam-upload \
-	ui-wireframe ui-preview ui-preview-check \
+	ui-wireframe ui-wireframe-all ui-preview ui-preview-check \
 	run export run-iphone run-ipad run-phone run-tablet run-desktop run-ios \
 	export-macos export-local export-steam export-ios export-android export-aab \
 	export-macos-local export-macos-dev export-macos-prod \
@@ -218,6 +218,12 @@ ui-wireframe: client-import
 	fi
 	$(CLIENT_CONTENT_ENV) $(PYTHON) scripts/ui_wireframe.py --godot "$(GODOT)" \
 		$(if $(PAGE),--page $(PAGE),) $(if $(ALL),--all,) $(if $(DEVICE),--device $(DEVICE),)
+
+# 全平台线框图：desktop / tablet / phone 三档全页面依次生成。
+ui-wireframe-all: client-import
+	@for device in desktop tablet phone; do \
+	  $(MAKE) --no-print-directory ui-wireframe ALL=1 DEVICE=$$device || exit 1; \
+	done
 
 # 运行态视图预览：真实窗口装载页面/场景并注入夹具；不截图，窗口保持打开。
 # PAGE 取 client/pages 下的页面名；SCENE 直接给 res:// 场景；FOCUS 高亮同名子节点；
