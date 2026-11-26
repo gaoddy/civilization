@@ -4,6 +4,7 @@
 //! 二进制始终可编译，只有训练子命令需要 `--features train`。
 
 pub mod data_c0;
+#[cfg(feature = "train")]
 pub mod device;
 pub mod env;
 pub mod env_full;
