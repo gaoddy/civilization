@@ -362,3 +362,11 @@ fn neural_policy_off_mode_matches_baseline() {
         "Off 必须与旧贪心一致"
     );
 }
+
+/// 默认解码配置：重排只比较最前两个候选（更宽的 top-k 实测会崩）。
+#[test]
+fn search_config_defaults_to_top_two_rerank() {
+    let cfg = SearchConfig::default();
+    assert_eq!(cfg.mode, SearchMode::Rerank { top_k: 2 });
+    assert_eq!(cfg.end_turn_penalty, 0.0);
+}

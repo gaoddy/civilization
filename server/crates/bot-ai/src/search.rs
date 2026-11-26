@@ -50,7 +50,9 @@ pub struct SearchConfig {
 impl Default for SearchConfig {
     fn default() -> Self {
         Self {
-            mode: SearchMode::Rerank { top_k: 16 },
+            // 实测：top-k 放宽到 16 会让价值头把无关候选排上来（名次 6.03），
+            // 只在最前两个候选之间比较时收益为正（500 种子 3.57 vs 贪心 3.75）。
+            mode: SearchMode::Rerank { top_k: 2 },
             end_turn_penalty: 0.0,
         }
     }
