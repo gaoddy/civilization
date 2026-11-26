@@ -287,3 +287,40 @@ fn puct_with_zero_simulations_matches_argmax() {
     .expect("Puct 应有动作");
     assert_eq!(greedy, empty, "零预算应退化为贪心");
 }
+
+/// 展开预算覆盖全部候选时，PUCT 与全量重排必须给出同一意图。
+#[test]
+fn puct_covering_all_candidates_matches_full_rerank() {
+    let catalog = catalog();
+    let (engine, state) = started_state(&catalog);
+    let weights = pseudo_weights(&catalog);
+    let encoder = decoder(&catalog);
+    let model = model_config();
+    let history = History::new();
+    let ctx = context(&weights, &model, &encoder, &engine, &history);
+    let full = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Rerank { top_k: usize::MAX },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Rerank 应有动作");
+    let puct = choose(
+        &ctx,
+        &state,
+        0,
+        &[],
+        &SearchConfig {
+            mode: SearchMode::Puct {
+                simulations: usize::MAX,
+            },
+            end_turn_penalty: 0.0,
+        },
+    )
+    .expect("Puct 应有动作");
+    assert_eq!(full, puct, "全量展开时两种模式必须一致");
+}
