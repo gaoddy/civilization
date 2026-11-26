@@ -48,7 +48,7 @@ impl From<ModelError> for PolicyError {
 }
 
 /// 进程级共享缓存：键为（权重目录，卡表指纹）。
-type SharedCache = Mutex<HashMap<(PathBuf, String), Arc<NeuralPolicy>>>;
+type SharedCache = Mutex<HashMap<(PathBuf, String, String), Arc<NeuralPolicy>>>;
 
 /// 由训练产物驱动的策略。
 pub struct NeuralPolicy {
@@ -104,14 +104,37 @@ impl NeuralPolicy {
     /// 缓存不失效：换了权重文件需要重启进程才会重读。进程内的所有对局共用
     /// 一份只读策略，避免每个 `GameTask` 各加载一次。
     pub fn load_shared(dir: &Path, catalog: &Catalog) -> Result<Arc<Self>, PolicyError> {
+        Self::load_shared_with_search(
+            dir,
+            catalog,
+            SearchConfig {
+                mode: SearchMode::Off,
+                end_turn_penalty: 0.0,
+            },
+        )
+    }
+
+    /// 同 [`load_shared`]，但按给定的解码配置构造并缓存。
+    ///
+    /// 缓存键包含解码配置：同一份权重可以同时有贪心与搜索两种实例，
+    /// 互不复用，避免一个房间的配置影响另一个房间。
+    pub fn load_shared_with_search(
+        dir: &Path,
+        catalog: &Catalog,
+        search: SearchConfig,
+    ) -> Result<Arc<Self>, PolicyError> {
         static CACHE: OnceLock<SharedCache> = OnceLock::new();
-        let key = (dir.to_path_buf(), ai_core::catalog_hash(catalog));
+        let key = (
+            dir.to_path_buf(),
+            ai_core::catalog_hash(catalog),
+            format!("{search:?}"),
+        );
         let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
         let mut guard = cache.lock().expect("神经策略缓存锁");
         if let Some(policy) = guard.get(&key) {
             return Ok(policy.clone());
         }
-        let policy = Arc::new(Self::load(dir, catalog)?);
+        let policy = Arc::new(Self::load(dir, catalog)?.with_search(search));
         guard.insert(key, policy.clone());
         Ok(policy)
     }

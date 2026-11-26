@@ -321,16 +321,67 @@ pub struct GameTask {
     pending_forfeits: BTreeSet<Seat>,
 }
 
+/// 解析 `BOT_SEARCH` 系列取值。
+///
+/// 模式取 `off` / `rerank` / `puct`，未知值回退 `off`；预算与罚项非法时回退默认值。
+/// 独立成纯函数便于测试，环境变量只在 [`search_config_from_env`] 里读。
+fn search_config_from_values(
+    mode: Option<&str>,
+    top_k: Option<&str>,
+    simulations: Option<&str>,
+    end_turn_penalty: Option<&str>,
+) -> bot_ai::search::SearchConfig {
+    use bot_ai::search::{SearchConfig, SearchMode};
+
+    let top_k = top_k.and_then(|value| value.parse().ok()).unwrap_or(16);
+    let simulations = simulations
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(64);
+    let end_turn_penalty = end_turn_penalty
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0.0);
+    let mode = match mode.unwrap_or("off") {
+        "rerank" => SearchMode::Rerank { top_k },
+        "puct" => SearchMode::Puct { simulations },
+        _ => SearchMode::Off,
+    };
+    SearchConfig {
+        mode,
+        end_turn_penalty,
+    }
+}
+
+/// 从环境变量读解码配置。
+fn search_config_from_env() -> bot_ai::search::SearchConfig {
+    let mode = std::env::var("BOT_SEARCH").ok();
+    let top_k = std::env::var("BOT_SEARCH_TOP_K").ok();
+    let simulations = std::env::var("BOT_SEARCH_SIMS").ok();
+    let penalty = std::env::var("BOT_SEARCH_END_TURN_PENALTY").ok();
+    search_config_from_values(
+        mode.as_deref(),
+        top_k.as_deref(),
+        simulations.as_deref(),
+        penalty.as_deref(),
+    )
+}
+
 /// 按环境变量构造机器人策略。
 ///
-/// `BOT_POLICY=neural` 时从 `BOT_MODEL_DIR`（默认 `output/models/c2`）加载；
+/// `BOT_POLICY=neural` 时从 `BOT_MODEL_DIR`（默认 `output/models/c2`）加载，
+/// 解码方式由 `BOT_SEARCH`（`off` / `rerank` / `puct`）决定；
 /// 加载失败或取值未知时记录日志并回退启发式，保证房间照常推进。
 pub fn bot_policy_from_env(catalog: &Catalog) -> Box<dyn bot_ai::Policy + Send + Sync> {
     let mode = std::env::var("BOT_POLICY").unwrap_or_else(|_| "heuristic".to_string());
     if mode == "neural" {
         let dir = std::env::var("BOT_MODEL_DIR").unwrap_or_else(|_| "output/models/c2".to_string());
-        // 进程级共享：同一权重目录只读一次，后续对局复用同一份只读策略。
-        match bot_ai::neural::NeuralPolicy::load_shared(Path::new(&dir), catalog) {
+        let search = search_config_from_env();
+        println!("room-service: 解码 {:?}", search.mode);
+        // 进程级共享：同一（权重目录，解码配置）只读一次，后续对局复用同一份只读策略。
+        match bot_ai::neural::NeuralPolicy::load_shared_with_search(
+            Path::new(&dir),
+            catalog,
+            search,
+        ) {
             Ok(policy) => return Box::new(policy),
             Err(error) => println!("room-service: 神经策略加载失败 dir={dir}: {error}；回退启发式"),
         }
@@ -2268,7 +2319,10 @@ mod tests {
     use rule_engine::state::{MinionInstance, Pairing, Phase, Seat};
     use tokio::sync::mpsc;
 
-    use super::{RECONNECT_GRACE_MS, RoomCommand, UpdateKind, combat_deadline, recruit_seconds};
+    use super::{
+        RECONNECT_GRACE_MS, RoomCommand, UpdateKind, combat_deadline, recruit_seconds,
+        search_config_from_values,
+    };
     use crate::clock::FixedClock;
     use crate::envelope::SeatChannel;
     use crate::game::GameTask;
@@ -2294,6 +2348,41 @@ mod tests {
 
     fn task() -> GameTask {
         task_at(FixedClock::new(1_000_000))
+    }
+
+    /// `BOT_SEARCH` 取值映射；未知模式回退 `off`，非法数字回退默认预算。
+    #[test]
+    fn bot_search_values_map_to_search_config() {
+        use bot_ai::search::SearchMode;
+
+        assert!(matches!(
+            search_config_from_values(Some("off"), None, None, None).mode,
+            SearchMode::Off
+        ));
+        assert!(matches!(
+            search_config_from_values(Some("rerank"), Some("8"), None, None).mode,
+            SearchMode::Rerank { top_k: 8 }
+        ));
+        assert!(matches!(
+            search_config_from_values(Some("puct"), None, Some("32"), None).mode,
+            SearchMode::Puct { simulations: 32 }
+        ));
+        assert!(matches!(
+            search_config_from_values(Some("tuning"), None, None, None).mode,
+            SearchMode::Off
+        ));
+        assert!(matches!(
+            search_config_from_values(Some("rerank"), Some("x"), None, None).mode,
+            SearchMode::Rerank { top_k: 16 }
+        ));
+        assert_eq!(
+            search_config_from_values(Some("rerank"), None, None, Some("1.5")).end_turn_penalty,
+            1.5
+        );
+        assert_eq!(
+            search_config_from_values(None, None, None, Some("no")).end_turn_penalty,
+            0.0
+        );
     }
 
     #[test]
