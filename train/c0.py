@@ -6,12 +6,16 @@
 只训练主干 `trunk.*` 与价值头 `value.*`、动作头(嵌入、候选、注意力、类别与
 组内头、英雄头)原样保留在 `deploy.safetensors` 里、供 C1 用
 `load_matching_filtered` 只接管主干与价值头。
+
+训练只用分层训练子集; Brier/ECE 只在留出的确定性子集上计算, 口径与 Rust
+`ai-train train-c0` 的 `split_pairs` + `calibrate` 一致。
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -41,6 +45,8 @@ DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 1e-3
 DEFAULT_LOG_EVERY = 100
 DEFAULT_EVAL_BATCH = 1024
+#: 分层留出比例; 与 Rust `C0Config::held_out` 默认值一致。
+DEFAULT_HELD_OUT = 0.2
 
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "c0.json"
@@ -61,6 +67,9 @@ class Dataset:
     a_wins: npt.NDArray[np.float32]
     obs_a: npt.NDArray[np.int64]
     obs_b: npt.NDArray[np.int64]
+    #: 每对的 `(a.hero, a.playstyles, b.hero, b.playstyles)`;
+    #: 与 Rust `split_pairs` 的排序键一致、用于确定性分层留出。
+    strata: tuple[tuple[str, int, str, int], ...]
 
     @property
     def pairs(self) -> int:
@@ -75,6 +84,8 @@ class TrainingResult:
     brier: float
     ece: float
     final_loss: float
+    train_pairs: int
+    held_out_pairs: int
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +192,7 @@ def load_dataset(root: str | Path) -> Dataset:
     obs_a = np.empty(pairs, dtype=np.int64)
     obs_b = np.empty(pairs, dtype=np.int64)
     a_wins = np.empty(pairs, dtype=np.float32)
+    strata: list[tuple[str, int, str, int]] = []
     for index, row in enumerate(rows):
         first = _row_int(row, "obs_a", index)
         second = _row_int(row, "obs_b", index)
@@ -193,7 +205,25 @@ def load_dataset(root: str | Path) -> Dataset:
         obs_b[index] = second
         a_wins[index] = 1.0 if _row_bool(row, "a_wins", index) else 0.0
 
-    return Dataset(header=header, obs=obs, a_wins=a_wins, obs_a=obs_a, obs_b=obs_b)
+        sample_a = _row_sample(row, "a", index)
+        sample_b = _row_sample(row, "b", index)
+        strata.append(
+            (
+                _sample_str(sample_a, "hero", index, "a"),
+                _sample_int(sample_a, "playstyles", index, "a"),
+                _sample_str(sample_b, "hero", index, "b"),
+                _sample_int(sample_b, "playstyles", index, "b"),
+            )
+        )
+
+    return Dataset(
+        header=header,
+        obs=obs,
+        a_wins=a_wins,
+        obs_a=obs_a,
+        obs_b=obs_b,
+        strata=tuple(strata),
+    )
 
 
 def _read_rows(lines: Sequence[str], path: Path) -> list[dict[str, Any]]:
@@ -232,6 +262,49 @@ def _row_bool(row: Mapping[str, Any], key: str, index: int) -> bool:
     if not isinstance(value, bool):
         raise ValueError(f"第 {index} 对字段 {key} 应为布尔值、实际为 {value!r}")
     return value
+
+
+def _row_sample(row: Mapping[str, Any], key: str, index: int) -> dict[str, Any]:
+    value = row.get(key)
+    if not isinstance(value, dict):
+        raise ValueError(f"第 {index} 对字段 {key} 应为对象、实际为 {value!r}")
+    return cast(dict[str, Any], value)
+
+
+def _sample_str(sample: Mapping[str, Any], key: str, index: int, side: str) -> str:
+    value = sample.get(key)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"第 {index} 对 {side}.{key} 应为非空字符串、实际为 {value!r}")
+    return value
+
+
+def _sample_int(sample: Mapping[str, Any], key: str, index: int, side: str) -> int:
+    value = sample.get(key)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"第 {index} 对 {side}.{key} 应为整数、实际为 {value!r}")
+    return value
+
+
+def split_indices(
+    dataset: Dataset, held_out: float = DEFAULT_HELD_OUT
+) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+    """按分层键稳定排序后等距抽取留出, 返回 `(train, held)` 下标。
+
+    与 Rust `split_pairs` 同口径: 按 `(a.hero, a.playstyles, b.hero,
+    b.playstyles)` 稳定排序, `step = round(1 / held_out).max(2)`, 排序后第
+    `position % step == 0` 位进入留出; 若一侧为空且样本至少 2 对, 退回按
+    原始顺序等距抽取。留出样本不参与训练、只用于 Brier/ECE。
+    """
+    if not math.isfinite(held_out) or held_out <= 0.0 or held_out >= 1.0:
+        raise ValueError(f"held_out 必须在 (0, 1) 内、实际为 {held_out!r}")
+    step = max(2, math.floor(1.0 / held_out + 0.5))
+    order = sorted(range(dataset.pairs), key=lambda index: dataset.strata[index])
+    train = [index for position, index in enumerate(order) if position % step != 0]
+    held = [index for position, index in enumerate(order) if position % step == 0]
+    if (not train or not held) and dataset.pairs >= 2:
+        train = [index for index in range(dataset.pairs) if index % step != 0]
+        held = [index for index in range(dataset.pairs) if index % step == 0]
+    return np.asarray(train, dtype=np.int64), np.asarray(held, dtype=np.int64)
 
 
 # ---------------------------------------------------------------------------
@@ -296,9 +369,10 @@ def train_model(
     batch_size: int = DEFAULT_BATCH_SIZE,
     lr: float = DEFAULT_LR,
     log_every: int = DEFAULT_LOG_EVERY,
+    held_out: float = DEFAULT_HELD_OUT,
     log_path: str | Path | None = None,
 ) -> TrainingResult:
-    """做 `steps` 次全量/小批量 Bradley-Terry 更新并返回评估指标。"""
+    """做 `steps` 次小批量 Bradley-Terry 更新并返回留出集指标。"""
     if steps < 1:
         raise ValueError("steps 至少为 1")
     if batch_size < 1:
@@ -307,6 +381,11 @@ def train_model(
         raise ValueError("log_every 至少为 1")
     if dataset.pairs < 1:
         raise ValueError("数据集没有棋盘对")
+
+    train_indices, held_indices = split_indices(dataset, held_out)
+    if train_indices.size == 0:
+        # 与 Rust `train_c0` 一致：少于两对时退回全量训练。
+        train_indices = np.arange(dataset.pairs, dtype=np.int64)
 
     rng = np.random.default_rng(seed)
     obs = mx.array(dataset.obs)
@@ -320,10 +399,13 @@ def train_model(
     final_loss = float("nan")
     try:
         for step in range(steps):
-            picked = rng.integers(0, dataset.pairs, size=min(batch_size, dataset.pairs))
-            batch_a = obs[mx.array(obs_a_indices[picked])]
-            batch_b = obs[mx.array(obs_b_indices[picked])]
-            batch_wins = mx.array(labels[picked])
+            picked = rng.integers(
+                0, train_indices.size, size=min(batch_size, train_indices.size)
+            )
+            batch_pairs = train_indices[picked]
+            batch_a = obs[mx.array(obs_a_indices[batch_pairs])]
+            batch_b = obs[mx.array(obs_b_indices[batch_pairs])]
+            batch_wins = mx.array(labels[batch_pairs])
 
             loss, grads = loss_and_grad(model, batch_a, batch_b, batch_wins)
             # 先同步、再记录 loss 与更新参数。
@@ -341,12 +423,15 @@ def train_model(
         if handle is not None:
             handle.close()
 
-    probabilities = _pair_probabilities(model, dataset)
+    probabilities = pair_probabilities(model, dataset, held_indices)
+    held_labels = labels[held_indices]
     return TrainingResult(
         steps=steps,
-        brier=brier(probabilities, labels),
-        ece=ece(probabilities, labels),
+        brier=brier(probabilities, held_labels),
+        ece=ece(probabilities, held_labels),
         final_loss=final_loss,
+        train_pairs=int(train_indices.size),
+        held_out_pairs=int(held_indices.size),
     )
 
 
@@ -361,10 +446,10 @@ def _apply_trainable_update(
     }
     # 优化器按传入树的扁平顺序维护状态。这里保持与 `flat_params` 相同的顺序。
     trainable_grads = {name: flat_grads[name] for name in trainable}
-    optimizer.update(trainable, trainable_grads)
-    mx.eval(list(trainable.values()))
-    for name, array in trainable.items():
-        flat_params[name] = array
+    # 显式应用梯度: `apply_gradients` 返回更新后的参数树, 键与梯度树一致。
+    updated = optimizer.apply_gradients(trainable_grads, trainable)
+    mx.eval(list(updated.values()))
+    flat_params.update(updated)
     model.update(mlx_utils.tree_unflatten(list(flat_params.items())), strict=True)
 
 
@@ -375,13 +460,17 @@ def _flat(tree: Any) -> dict[str, mx.array]:
     )
 
 
-def _pair_probabilities(model: Policy, dataset: Dataset) -> npt.NDArray[np.float64]:
+def pair_probabilities(
+    model: Policy, dataset: Dataset, indices: npt.NDArray[np.int64]
+) -> npt.NDArray[np.float64]:
+    """对 `indices` 指定的棋盘对返回 `sigmoid(v_a - v_b)`。"""
     obs = mx.array(dataset.obs)
-    probabilities = np.empty(dataset.pairs, dtype=np.float64)
-    for start in range(0, dataset.pairs, DEFAULT_EVAL_BATCH):
-        stop = min(start + DEFAULT_EVAL_BATCH, dataset.pairs)
-        first = value_batch(model, obs[mx.array(dataset.obs_a[start:stop])])
-        second = value_batch(model, obs[mx.array(dataset.obs_b[start:stop])])
+    probabilities = np.empty(indices.size, dtype=np.float64)
+    for start in range(0, indices.size, DEFAULT_EVAL_BATCH):
+        stop = min(start + DEFAULT_EVAL_BATCH, indices.size)
+        chunk = indices[start:stop]
+        first = value_batch(model, obs[mx.array(dataset.obs_a[chunk])])
+        second = value_batch(model, obs[mx.array(dataset.obs_b[chunk])])
         batch = mx.sigmoid(first - second)
         mx.eval(batch)
         probabilities[start:stop] = np.array(batch, dtype=np.float64)
@@ -433,6 +522,8 @@ def write_summary(
     payload = {
         "brier": result.brier,
         "ece": result.ece,
+        "train_pairs": result.train_pairs,
+        "held_out_pairs": result.held_out_pairs,
         "steps": result.steps,
         "strategy_version": _header_str(header, "strategy_version"),
     }
@@ -457,6 +548,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=DEFAULT_LR)
     parser.add_argument("--log-every", type=int, default=DEFAULT_LOG_EVERY)
+    parser.add_argument(
+        "--held-out",
+        type=float,
+        default=DEFAULT_HELD_OUT,
+        help="分层留出比例, 只用于 Brier/ECE (默认 0.2)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -472,6 +569,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             batch_size=args.batch_size,
             lr=args.lr,
             log_every=args.log_every,
+            held_out=args.held_out,
             log_path=out / METRICS_FILE,
         )
         save_deploy(model, dataset.header, out, result)
@@ -481,7 +579,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     print(
-        f"训练完成：{result.steps} 步、brier={result.brier:.6f} "
+        f"训练完成：{result.steps} 步、训练 {result.train_pairs} 对、"
+        f"留出 {result.held_out_pairs} 对、brier={result.brier:.6f} "
         f"ece={result.ece:.6f}、产物写入 {Path(args.out)}"
     )
     return 0

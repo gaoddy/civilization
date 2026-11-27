@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -15,15 +16,20 @@ from safetensors.numpy import load_file
 
 from train.c0 import (
     CARD_EMB,
+    DEFAULT_HELD_OUT,
     FEATURE_DIM,
     HIDDEN,
     LAYERS,
+    Dataset,
+    _logistic_loss,
     bradley_terry_loss,
     brier,
     build_model,
     ece,
     load_dataset,
     main,
+    pair_probabilities,
+    split_indices,
     train_model,
     value_batch,
 )
@@ -76,6 +82,7 @@ def _write_dataset(
     hero_count: int = 3,
     skill_count: int = 11,
     seed: int = 0,
+    heroes: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """写一份最小 C0 数据集、返回表头。"""
     rng = np.random.default_rng(seed)
@@ -98,11 +105,16 @@ def _write_dataset(
     }
     lines = [json.dumps(header)]
     for index in range(pairs):
+        hero = heroes[index] if heroes is not None else f"h{index}"
         lines.append(
             json.dumps(
                 {
-                    "a": {},
-                    "b": {},
+                    "a": {"hero": hero, "playstyles": index % 3, "board": []},
+                    "b": {
+                        "hero": f"{hero}b",
+                        "playstyles": (index + 1) % 3,
+                        "board": [],
+                    },
                     "a_wins": index % 2 == 0,
                     "obs_a": index * 2,
                     "obs_b": index * 2 + 1,
@@ -127,6 +139,28 @@ def _is_trained(name: str) -> bool:
 def _small_model(obs_dim: int = 6) -> Policy:
     cfg = ModelConfig(hidden=8, layers=2, card_emb=4, obs_dim=obs_dim, feature_dim=FEATURE_DIM)
     return Policy(cfg)
+
+
+def _dataset(
+    strata: Sequence[tuple[str, int, str, int]],
+    wins: Sequence[float] | None = None,
+) -> Dataset:
+    """按分层键直接构造一份最小 Dataset、供切分测试使用。"""
+    pairs = len(strata)
+    header: dict[str, Any] = {"obs_dim": 4}
+    return Dataset(
+        header=header,
+        obs=np.zeros((pairs * 2, 4), dtype=np.float32),
+        a_wins=np.asarray(
+            wins
+            if wins is not None
+            else [1.0 if index % 2 == 0 else 0.0 for index in range(pairs)],
+            dtype=np.float32,
+        ),
+        obs_a=np.arange(pairs * 2, dtype=np.int64)[::2],
+        obs_b=np.arange(pairs * 2, dtype=np.int64)[1::2],
+        strata=tuple(strata),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -197,6 +231,56 @@ def test_load_dataset_rejects_truncated_obs(tmp_path: Path) -> None:
         load_dataset(tmp_path)
 
 
+def test_load_dataset_reads_strata_keys(tmp_path: Path) -> None:
+    _write_dataset(tmp_path, pairs=2, heroes=["alpha", "beta"])
+    dataset = load_dataset(tmp_path)
+    assert dataset.strata[0] == ("alpha", 0, "alphab", 1)
+    assert dataset.strata[1] == ("beta", 1, "betab", 2)
+
+
+# ---------------------------------------------------------------------------
+# 留出切分(与 Rust `split_pairs` 同口径)
+# ---------------------------------------------------------------------------
+
+
+def test_split_indices_is_deterministic_and_covers_all_pairs() -> None:
+    dataset = _dataset([("a", 0, "b", 0)] * 20)
+    first_train, first_held = split_indices(dataset)
+    second_train, second_held = split_indices(dataset)
+    np.testing.assert_array_equal(first_train, second_train)
+    np.testing.assert_array_equal(first_held, second_held)
+
+    assert DEFAULT_HELD_OUT == 0.2
+    # 20 对、0.2 → step=5, 第 0/5/10/15 位(排序后)留出。
+    assert first_held.size == 4
+    assert first_train.size == 16
+    assert set(first_train.tolist()).isdisjoint(first_held.tolist())
+    assert sorted(first_train.tolist() + first_held.tolist()) == list(range(20))
+
+
+def test_split_indices_stratifies_by_hero_before_row_order() -> None:
+    strata = [("z", 0, "a", 0), ("a", 0, "z", 0), ("m", 0, "b", 0), ("b", 0, "m", 0)]
+    dataset = _dataset(strata)
+    _, held = split_indices(dataset, 0.5)
+    # 稳定排序后顺序为 1(a),3(b),2(m),0(z); step=2 取第 0、2 位。
+    np.testing.assert_array_equal(held, np.array([1, 2]))
+
+
+def test_split_indices_orders_equal_heroes_by_playstyles() -> None:
+    strata = [("a", 9, "x", 0), ("a", 1, "x", 0), ("a", 5, "x", 0), ("a", 3, "x", 0)]
+    dataset = _dataset(strata)
+    _, held = split_indices(dataset, 0.5)
+    # 按 playstyles 排序为 1(1),3(3),2(5),0(9); 取第 0、2 位。
+    np.testing.assert_array_equal(held, np.array([1, 2]))
+
+
+@pytest.mark.parametrize("held_out", [0.0, -0.1, 1.0, 1.5, float("nan")])
+def test_split_indices_rejects_invalid_ratio(held_out: float) -> None:
+    dataset = _dataset([("a", 0, "b", 0)] * 4)
+    with pytest.raises(ValueError, match="held_out"):
+        split_indices(dataset, held_out)
+
+
 # ---------------------------------------------------------------------------
 # 模型配置与数值实现
 # ---------------------------------------------------------------------------
@@ -233,6 +317,22 @@ def test_value_batch_matches_forward_scored_value(tmp_path: Path) -> None:
         [],
     )["value"]
     np.testing.assert_allclose(np.array(batched), np.array(single), rtol=1e-6, atol=1e-6)
+
+
+def test_mx_logistic_loss_matches_numpy_reference(tmp_path: Path) -> None:
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+    obs_a = mx.array(dataset.obs[dataset.obs_a[:4]])
+    obs_b = mx.array(dataset.obs[dataset.obs_b[:4]])
+    wins = mx.array(dataset.a_wins[:4])
+
+    got = float(_logistic_loss(model, obs_a, obs_b, wins))
+    diff = np.array(value_batch(model, obs_a), dtype=np.float64) - np.array(
+        value_batch(model, obs_b), dtype=np.float64
+    )
+    expected = bradley_terry_loss(diff, dataset.a_wins[:4])
+    assert got == pytest.approx(expected, rel=1e-5, abs=1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -282,12 +382,77 @@ def test_train_model_updates_trunk_and_value_but_not_action_heads(tmp_path: Path
         assert np.isfinite(record["loss"])
 
 
+def test_train_model_reports_metrics_on_held_out_pairs(tmp_path: Path) -> None:
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+
+    result = train_model(model, dataset, steps=5, seed=0, batch_size=4)
+    train_indices, held_indices = split_indices(dataset)
+    assert result.train_pairs == train_indices.size
+    assert result.held_out_pairs == held_indices.size
+
+    probabilities = pair_probabilities(model, dataset, held_indices)
+    assert result.brier == pytest.approx(brier(probabilities, dataset.a_wins[held_indices]))
+    assert result.ece == pytest.approx(ece(probabilities, dataset.a_wins[held_indices]))
+
+
+def test_train_model_does_not_train_on_held_out_pairs(tmp_path: Path) -> None:
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    _, held_indices = split_indices(dataset)
+
+    # 只翻转留出对的标签: 训练批次若全在训练子集, 参数应与原数据集逐步一致。
+    flipped_wins = dataset.a_wins.copy()
+    flipped_wins[held_indices] = 1.0 - flipped_wins[held_indices]
+    flipped = Dataset(
+        header=dataset.header,
+        obs=dataset.obs,
+        a_wins=flipped_wins,
+        obs_a=dataset.obs_a,
+        obs_b=dataset.obs_b,
+        strata=dataset.strata,
+    )
+
+    mx.random.seed(0)
+    first = _small_model(dataset.header["obs_dim"])
+    mx.random.seed(0)
+    second = _small_model(dataset.header["obs_dim"])
+
+    train_model(first, dataset, steps=3, seed=0, batch_size=4)
+    train_model(second, flipped, steps=3, seed=0, batch_size=4)
+
+    first_params = _flat(first)
+    second_params = _flat(second)
+    assert set(first_params) == set(second_params)
+    for name, array in first_params.items():
+        np.testing.assert_array_equal(
+            np.array(array), np.array(second_params[name]), err_msg=name
+        )
+
+
 def test_main_writes_deploy_metadata_from_header_and_c0_json(tmp_path: Path) -> None:
     data = tmp_path / "data"
     out = tmp_path / "out"
     header = _write_dataset(data)
 
-    assert main(["--data", str(data), "--out", str(out), "--steps", "1", "--batch-size", "4"]) == 0
+    assert (
+        main(
+            [
+                "--data",
+                str(data),
+                "--out",
+                str(out),
+                "--steps",
+                "1",
+                "--batch-size",
+                "4",
+                "--held-out",
+                "0.5",
+            ]
+        )
+        == 0
+    )
 
     weights_path = out / "deploy.safetensors"
     summary_path = out / "c0.json"
@@ -317,5 +482,7 @@ def test_main_writes_deploy_metadata_from_header_and_c0_json(tmp_path: Path) -> 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["steps"] == 1
     assert summary["strategy_version"] == header["strategy_version"]
+    assert summary["train_pairs"] == 4
+    assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
     assert np.isfinite(summary["ece"])
