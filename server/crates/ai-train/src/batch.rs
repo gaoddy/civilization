@@ -507,7 +507,7 @@ pub struct BatchView<'a> {
 }
 
 impl fmt::Debug for BatchView<'_> {
-    /// 只打印元数据：视图持有整槽 `&[u8]`（生产约 48 MB），派生 `Debug`
+    /// 只打印元数据：视图持有整槽 `&[u8]`（生产约 228 MB），派生 `Debug`
     /// 会把整个缓冲区打进日志。
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -874,11 +874,21 @@ mod tests {
 
     #[test]
     fn production_layout_fits_i32_candidate_counts() {
-        let layout = Layout::production(4500, 45);
+        // 生产布局：4500 决策 × 256 候选。单槽按列宽公式重算：
+        // header 32
+        // + obs 4500·560·4 = 10_080_000
+        // + features 4500·256·42·4 = 193_536_000
+        // + logps/values/advantages/returns 4·4500·4 = 72_000
+        // + cards/heroes/skills/targets/kinds 5·4500·256·4 = 23_040_000
+        // + offsets (4500+1)·4 = 18_004
+        // + actions 4500·4 = 18_000
+        // + masks 4500·256 = 1_152_000
+        // = 227_916_036；已是 4 的倍数，无尾部 padding。
+        let layout = Layout::production(4500, 256);
         assert!(layout.n_cap * layout.m_cap <= i32::MAX as usize);
-        assert!(layout.byte_len() < 64 * 1024 * 1024, "单槽应约 48 MB");
-        // 钉住报告中的生产偏移（Python reader 硬编码对拍）。
-        assert_eq!(layout.byte_len(), 48_460_536);
+        assert!(layout.byte_len() < 256 * 1024 * 1024, "单槽应约 228 MB");
+        // 钉住生产布局的字节数（Python reader 按 hello 对拍）。
+        assert_eq!(layout.byte_len(), 227_916_036);
     }
 
     #[test]

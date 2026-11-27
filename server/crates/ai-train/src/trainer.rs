@@ -25,10 +25,12 @@ pub const BATCH_DECISIONS: usize = 4500;
 
 /// 单槽每决策候选容量。
 ///
-/// 依据：12 局 C2 采样（20748 条决策）实测每决策候选数上限 77，其中开启
-/// 「预算 2 次站位 + 结果棋盘去重」后为 73；取 96 留出余量，且是 4 的倍数，
-/// 与批次列的 4 字节对齐一致。超出时 [`Trainer::submit`] 直接报错，不静默截断。
-pub const BATCH_CANDIDATES: usize = 96;
+/// 依据：教师演示 18829 条决策实测每决策候选数上限 122（其中 124 行超过旧值
+/// 96）；C2 12 局采样（20748 条决策）实测上限 77。候选数只由状态的
+/// `legal_actions` 决定，任何训练轨迹都可能进入宽状态，因此取 256（约 2×
+/// 实测上限），且是 4 的倍数，与批次列的 4 字节对齐一致。超出时
+/// [`Trainer::submit`] 仍显式报 `TooManyCandidates`，不静默截断。
+pub const BATCH_CANDIDATES: usize = 256;
 
 /// Python worker 的初始权重文件名；布局与推理权重一致。
 pub const INIT_FILE: &str = "init.safetensors";
@@ -353,6 +355,7 @@ mod tests {
     use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
     use ai_model::ModelConfig;
 
+    use crate::batch::BatchWriter;
     use crate::ppo::BatchObjective;
     use crate::weights_init::seeded_weights;
 
@@ -426,6 +429,17 @@ mod tests {
         }
     }
 
+    fn wide_candidate(seed: i32) -> ActionFeatures {
+        ActionFeatures {
+            kind: u8::try_from(seed).expect("kind 非负"),
+            card: seed,
+            target_card: -1,
+            skill: seed + 100,
+            hero: seed + 200,
+            values: [seed as f32; ACTION_FEATURE_DIM],
+        }
+    }
+
     fn batch(decisions: usize) -> Batch {
         Batch {
             obs: vec![Observation::default(); decisions],
@@ -446,11 +460,75 @@ mod tests {
     /// 生产布局必须与 Python reader 对拍：改容量时同步更新这个钉住值。
     #[test]
     fn production_layout_size_is_pinned() {
+        // 单槽字节数按列宽公式重算：
+        // header 32
+        // + obs 4500·560·4 = 10_080_000
+        // + features 4500·256·42·4 = 193_536_000
+        // + logps/values/advantages/returns 4·4500·4 = 72_000
+        // + cards/heroes/skills/targets/kinds 5·4500·256·4 = 23_040_000
+        // + offsets (4500+1)·4 = 18_004
+        // + actions 4500·4 = 18_000
+        // + masks 4500·256 = 1_152_000
+        // = 227_916_036；已是 4 的倍数，无尾部 padding。
         let layout = production_layout();
         assert_eq!(layout.n_cap, 4500);
-        assert_eq!(layout.m_cap, 96);
-        assert_eq!(layout.byte_len(), 91_836_036, "单槽字节数变化需同步 Python");
-        assert_eq!(2 * layout.byte_len(), 183_672_072, "双缓冲总字节数");
+        assert_eq!(layout.m_cap, 256);
+        assert_eq!(
+            layout.byte_len(),
+            227_916_036,
+            "单槽字节数变化需同步 Python"
+        );
+        assert_eq!(2 * layout.byte_len(), 455_832_072, "双缓冲总字节数");
+    }
+
+    /// `byte_len()` 必须与 `batch.rs` 的列宽公式一致（防止容量与列序漂移）。
+    #[test]
+    fn production_layout_matches_column_formula() {
+        let layout = production_layout();
+        assert_eq!(layout.n_cap, 4500);
+        assert_eq!(layout.m_cap, 256);
+        let n = layout.n_cap;
+        let m = layout.m_cap;
+        let summed = crate::batch::HEADER_LEN
+            + 4 * (n * layout.obs_dim)
+            + 4 * (n * m * layout.feature_dim)
+            + 4 * (4 * n)
+            + 4 * (5 * n * m)
+            + 4 * (n + 1)
+            + 4 * n
+            + n * m;
+        let expected = (summed + 3) & !3;
+        assert_eq!(layout.byte_len(), expected);
+    }
+
+    /// 教师演示 18829 条决策实测每决策候选上限 122；256 容量必须能原样写入读回。
+    #[test]
+    fn wide_decision_with_122_candidates_round_trips() {
+        let layout = Layout::production(1, production_layout().m_cap);
+        let mut buf = vec![0u8; layout.byte_len()];
+        let mut writer = BatchWriter::new(&mut buf, layout);
+        let candidates: Vec<ActionFeatures> = (0..122).map(wide_candidate).collect();
+        writer.push(
+            &vec![0.25f32; layout.obs_dim],
+            &candidates,
+            121,
+            -0.5,
+            0.75,
+            0.1,
+            0.9,
+            false,
+        );
+        let view = writer.finish();
+        assert_eq!(view.n_decisions, 1);
+        assert_eq!(view.n_candidates, 122);
+        assert_eq!(view.offsets(), [0, 122]);
+        assert_eq!(view.feature(0, 0), candidates[0].values.to_vec());
+        assert_eq!(view.feature(0, 121), candidates[121].values.to_vec());
+        assert_eq!(view.card(0, 121), 121);
+        assert_eq!(view.skill(0, 121), 221);
+        assert_eq!(view.kind(0, 121), 121);
+        assert_eq!(view.mask(0, 121), 1);
+        assert_eq!(view.mask(0, 122), 0);
     }
 
     /// 已有检查点但未传 `--resume`：必须报错，不能静默把新初始权重丢掉。
