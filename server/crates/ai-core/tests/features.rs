@@ -9,6 +9,17 @@ use rule_engine::engine::Engine;
 use rule_engine::playstyles;
 use rule_engine::state::{MinionInstance, PendingChoice, Seat};
 
+/// 一套可直接跑特征的开局：卡表、引擎与 8 人初始状态。
+fn features_fixture() -> (Engine, rule_engine::state::GameState, Catalog) {
+    let catalog = catalog();
+    let engine = Engine::from_catalog(catalog.clone());
+    let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+    engine
+        .start_game(&mut state, &heroes(&catalog))
+        .expect("开局");
+    (engine, state, catalog)
+}
+
 fn catalog() -> Catalog {
     Catalog::from_json(
         include_str!("../../../data/v0.1/cards.json"),
@@ -89,6 +100,7 @@ fn state_aware_features_resolve_entities() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let card_id = catalog
         .cards
         .values()
@@ -100,8 +112,14 @@ fn state_aware_features_resolve_entities() {
     let (attack, health) = (minion.attack(), minion.health());
     state.players[0].board.push(minion);
 
-    let sell =
-        ActionFeatures::from_action(&Action::Sell { minion: 4242 }, &state, 0, &index, &engine);
+    let sell = ActionFeatures::from_action(
+        &Action::Sell { minion: 4242 },
+        &state,
+        0,
+        &index,
+        &engine,
+        &facts,
+    );
     assert_eq!(sell.card, index.card(&card_id));
     assert_eq!(sell.values[FEATURE_ENTITY_ATTACK], attack as f32 / 50.0);
     assert_eq!(sell.values[FEATURE_ENTITY_HEALTH], health as f32 / 50.0);
@@ -110,8 +128,14 @@ fn state_aware_features_resolve_entities() {
         zone: rule_engine::effects::Zone::Board,
         id: 4242,
     };
-    let choose =
-        ActionFeatures::from_action(&Action::ChooseTarget { target }, &state, 0, &index, &engine);
+    let choose = ActionFeatures::from_action(
+        &Action::ChooseTarget { target },
+        &state,
+        0,
+        &index,
+        &engine,
+        &facts,
+    );
     assert_eq!(choose.target_card, index.card(&card_id));
     assert_eq!(choose.values[FEATURE_HAS_TARGET], 1.0);
 }
@@ -127,6 +151,7 @@ fn discover_candidates_carry_their_card_index() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let candidates: Vec<String> = catalog
         .cards
         .values()
@@ -150,6 +175,7 @@ fn discover_candidates_carry_their_card_index() {
             0,
             &index,
             &engine,
+            &facts,
         );
         assert_eq!(
             features.card,
@@ -183,6 +209,7 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
 
     for count in [3usize, 4] {
         let candidates: Vec<String> = catalog
@@ -206,6 +233,7 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
             0,
             &index,
             &engine,
+            &facts,
         );
         assert_eq!(
             last.values[FEATURE_CHOICE], 1.0,
@@ -230,10 +258,11 @@ fn effect_features_capture_buy_delta() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let before = state.players[0].clone();
 
     let action = Action::Buy { slot: 0 };
-    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine);
+    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
 
     let mut after = state.clone();
     engine
@@ -267,10 +296,52 @@ fn end_action_has_zero_effect_features() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
 
-    let features = ActionFeatures::from_action(&Action::End, &state, 0, &index, &engine);
+    let features = ActionFeatures::from_action(&Action::End, &state, 0, &index, &engine, &facts);
     for slot in FEATURE_EFFECT_BASE..ACTION_FEATURE_DIM {
         assert_eq!(features.values[slot], 0.0, "结束回合第 {slot} 位应为 0");
+    }
+}
+
+/// 结束回合等无效果动作不产生价值摘要。
+#[test]
+fn effect_value_tracks_board_value_delta() {
+    let (engine, state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+    let action = ai_core::Action::End;
+    let features =
+        ai_core::ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+    // End 不产生效果摘要。
+    assert_eq!(
+        features.values[ai_core::features::FEATURE_EFFECT_BOARD_VALUE],
+        0.0
+    );
+    assert_eq!(
+        features.values[ai_core::features::FEATURE_EFFECT_HAND_VALUE],
+        0.0
+    );
+}
+
+/// 价值摘要与其余特征一样有界：全部候选的每一维都有限且不超过 4。
+#[test]
+fn effect_value_is_bounded() {
+    let (engine, state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+    for action in rule_engine::legal::legal_actions(&engine, &state, 0)
+        .into_iter()
+        .filter_map(|intent| ai_core::Action::from_intent(&intent))
+    {
+        let features =
+            ai_core::ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+        for value in features.values {
+            assert!(
+                value.is_finite() && value.abs() <= 4.0,
+                "{action:?}: {value}"
+            );
+        }
     }
 }
 

@@ -176,6 +176,7 @@ impl RecruitEnv {
                     LEARNING_SEAT,
                     self.encoder.index(),
                     &self.engine,
+                    self.encoder.facts(),
                 );
                 (action, features)
             })

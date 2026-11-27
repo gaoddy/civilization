@@ -135,6 +135,7 @@ impl Env {
                     seat,
                     self.encoder.index(),
                     &self.engine,
+                    self.encoder.facts(),
                 );
                 (action, features)
             })

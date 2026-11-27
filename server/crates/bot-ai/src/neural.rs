@@ -220,6 +220,7 @@ impl NeuralPolicy {
                 seat,
                 self.encoder.index(),
                 engine,
+                self.encoder.facts(),
             ));
         }
         if features.is_empty() {
