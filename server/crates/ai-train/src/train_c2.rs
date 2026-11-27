@@ -258,10 +258,13 @@ impl PythonRound {
 }
 
 impl TimingReport {
-    /// 打印分段表：五段 Rust + 每轮 submit + 三段 Python，各带样本数与 p50/p95（微秒）。
+    /// 打印分段表：五段 Rust + 每轮 submit_transport/submit_wait + 三段 Python，
+    /// 各带样本数与 p50/p95（微秒）。
     ///
     /// Rust 样本是纳秒，Python 样本本来就是微秒；两条路径先统一到微秒再格式化，
-    /// 不能对 Python 再除一次 1000。`submit` 是每轮一条，不是逐决策样本。
+    /// 不能对 Python 再除一次 1000。两个提交段都是每轮一条，不是逐决策样本：
+    /// `submit_transport` 只含 `write_chunk + flush`，`submit_wait` 是含 Python
+    /// 更新的墙钟等待，和 `python_*` 重叠，表注里明确不可相加。
     pub fn table(&self) -> String {
         let mut out = String::from("segment                 count        p50_us        p95_us\n");
         let mut row = |name: &str, samples: &[u64], divisor: f64| {
@@ -273,16 +276,31 @@ impl TimingReport {
                 p95 as f64 / divisor
             ));
         };
-        for segment in Segment::ALL {
-            let label = match segment {
-                Segment::Submit => "submit(每轮)",
-                other => other.as_str(),
-            };
-            row(label, self.rust.samples(segment), 1000.0);
+        for segment in [
+            Segment::Encode,
+            Segment::Candidates,
+            Segment::Forward,
+            Segment::Apply,
+            Segment::Batch,
+        ] {
+            row(segment.as_str(), self.rust.samples(segment), 1000.0);
         }
+        row(
+            Segment::SubmitTransport.as_str(),
+            self.rust.samples(Segment::SubmitTransport),
+            1000.0,
+        );
+        row(
+            Segment::SubmitWait.as_str(),
+            self.rust.samples(Segment::SubmitWait),
+            1000.0,
+        );
         row("python_forward", &self.python_forward_us, 1.0);
         row("python_backward", &self.python_backward_us, 1.0);
         row("python_optimizer", &self.python_optimizer_us, 1.0);
+        out.push_str(
+            "注：submit_transport 只含 write_chunk + flush；submit_wait 含 Python forward/backward/optimizer 与队列等待，和 python_* 重叠，不可相加。\n",
+        );
         out
     }
 }
@@ -1720,11 +1738,15 @@ pub fn train_c2(
             let mut metrics = [0.0f32; 4];
             let mut count = 0usize;
             let mut skipped_chunks = 0usize;
-            // `submit` 是每轮一条样本：包住本轮全部提交（含等待 `done`），
-            // 与逐决策段分开，避免每轮只有两三个样本的传输成本被平均掉。
-            let submit_started = timing_sink.as_ref().map(|_| Instant::now());
+            // 两个提交段都是每轮一条样本：transport 只累加 write_chunk + flush，
+            // wait 累加 worker.submit 的阻塞时间（含 Python 更新），两者分开出表，
+            // 避免把 Python 时间误归到传输成本。
+            let mut submit_transport_ns = 0u64;
+            let mut submit_wait_ns = 0u64;
             for batch in batches {
                 let submit = trainer.submit(batch, options)?;
+                submit_transport_ns += submit.transport_ns;
+                submit_wait_ns += submit.wait_ns;
                 skipped_chunks += submit.skipped_updates;
                 transitions += submit.trained_decisions;
                 if let Some(timing) = submit.python_timing {
@@ -1741,10 +1763,10 @@ pub fn train_c2(
                 metrics[3] += submit.metrics.clip_fraction;
                 count += 1;
             }
-            if let (Some(start), Some(sink)) = (submit_started, timing_sink.as_ref()) {
-                sink.lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .push(Segment::Submit, elapsed_ns(start));
+            if let Some(sink) = timing_sink.as_ref() {
+                let mut sink = sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                sink.push(Segment::SubmitTransport, submit_transport_ns);
+                sink.push(Segment::SubmitWait, submit_wait_ns);
             }
             let mean_placement = if placements.is_empty() {
                 0.0
@@ -2551,25 +2573,37 @@ mod grpo_tests {
         );
     }
 
-    /// `submit` 是每轮一条的传输成本，表头要能看出量级来自最近一次每轮提交。
+    /// 提交的两个部分必须分行：transport 是 Rust 传输，wait 含 Python 时间。
     #[test]
-    fn timing_table_labels_submit_as_per_round() {
+    fn timing_table_separates_submit_transport_and_wait() {
         let mut rust = Segments::default();
-        rust.push(Segment::Submit, 2_500_000);
+        rust.push(Segment::SubmitTransport, 2_500_000);
+        rust.push(Segment::SubmitWait, 30_000_000);
         let report = TimingReport {
             rust,
             ..TimingReport::default()
         };
-        let submit = report
-            .table()
-            .lines()
-            .find(|line| line.starts_with("submit"))
-            .expect("应有 submit 行")
-            .to_string();
-        assert!(submit.starts_with("submit(每轮)"), "{submit}");
+        let table = report.table();
+        let line = |prefix: &str| {
+            table
+                .lines()
+                .find(|line| line.starts_with(prefix))
+                .unwrap_or_else(|| panic!("缺少 {prefix} 行：\n{table}"))
+                .to_string()
+        };
         assert!(
-            submit.contains("2500.0"),
-            "submit 纳秒应折算成微秒：{submit}"
+            line("submit_transport").contains("2500.0"),
+            "{}",
+            line("submit_transport")
+        );
+        assert!(
+            line("submit_wait").contains("30000.0"),
+            "{}",
+            line("submit_wait")
+        );
+        assert!(
+            table.contains("submit_wait 含 Python"),
+            "表注必须说明 wait 与 python_* 重叠：\n{table}"
         );
     }
 

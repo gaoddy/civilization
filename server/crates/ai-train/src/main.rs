@@ -1367,28 +1367,43 @@ fn profile(args: &[String]) -> Result<(), String> {
         ));
     }
     let run_dir = out_dir.join("run");
-    // 检查点由 hello 的 `checkpoint_every=usize::MAX` 关闭；存在即说明关闭没有生效。
-    let checkpoint = run_dir.join(ai_train::bridge::CHECKPOINT_FILE);
-    if checkpoint.exists() {
-        return Err(format!(
-            "profile 不应写 worker 检查点，但 {} 存在；worker_checkpoint_every 未生效",
-            checkpoint.display()
-        ));
-    }
     // 推理布局权重是 worker 每轮的正常产物，profile 不需要留档，跑完即删。
     let run_weights = run_dir.join(ai_train::bridge::WEIGHTS_FILE);
-    match std::fs::remove_file(&run_weights) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => {
-            return Err(format!("删除 {} 失败：{error}", run_weights.display()));
+    if let Err(error) = std::fs::remove_file(&run_weights)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(format!("删除 {} 失败：{error}", run_weights.display()));
+    }
+    // 白名单替代逐个否定断言：运行目录只允许批次、初始权重与指标文件；
+    // 检查点或残留权重都会在这里以文件名报出来。
+    const ALLOWED: [&str; 3] = [
+        ai_train::bridge::BATCH_FILE,
+        ai_train::trainer::INIT_FILE,
+        "metrics.jsonl",
+    ];
+    let entries = std::fs::read_dir(&run_dir)
+        .map_err(|error| format!("读取 {} 失败：{error}", run_dir.display()))?;
+    let mut present = std::collections::BTreeSet::new();
+    let mut unexpected = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|error| format!("读取运行目录项失败：{error}"))?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if ALLOWED.contains(&name.as_str()) {
+            present.insert(name);
+        } else {
+            unexpected.push(name);
         }
     }
-    if run_weights.exists() {
+    if !unexpected.is_empty() {
         return Err(format!(
-            "profile 跑完后仍存在 {}，删除未生效",
-            run_weights.display()
+            "profile 运行目录出现非预期产物：{}；只允许 {ALLOWED:?}",
+            unexpected.join("、")
         ));
+    }
+    for name in ALLOWED {
+        if !present.contains(name) {
+            return Err(format!("profile 运行目录缺少 {name}"));
+        }
     }
     if output.updates != updates {
         return Err(format!(
@@ -1407,10 +1422,10 @@ fn profile(args: &[String]) -> Result<(), String> {
         timing_log.display()
     );
     print!("{}", report.table());
-    // 口径说明：Rust 段按决策采样（submit 每轮一条）；Python forward 是单次前向探针，
-    // backward / optimizer 是各 epoch 累加，submit 是本轮全部块提交之和。
+    // 计数口径：submit_transport 是 Rust 侧写块与刷盘，submit_wait 是含 Python
+    // 更新的墙钟等待，两者分开且后者不能与 python_* 相加。
     println!(
-        "说明：Rust 段按决策采样（submit 每轮一条）；Python forward 为每次提交的单次前向探针，backward/optimizer 为各 epoch 累加，submit 为本轮全部块之和。"
+        "说明：Rust 逐决策段按决策采样；submit_transport 为本轮各块 write_chunk+flush 之和，submit_wait 为各块 worker.submit（含 Python 更新与队列等待）之和；submit_wait 与 python_* 重叠，不可相加。Python forward 为单次前向探针，backward/optimizer 为各 epoch 累加。"
     );
     println!(
         "说明：timing.jsonl 的 round 是采样批次序号（从 0 递增），不是更新序号；被跳过的批次同样消耗序号。"

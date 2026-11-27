@@ -8,6 +8,7 @@
 //! 后续采样一定使用 Python 刚写完的策略，而不是 Rust 侧过期的副本。
 
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use ai_model::{ModelError, Weights};
 
@@ -17,6 +18,7 @@ use crate::bridge::{
     Worker,
 };
 use crate::ppo::{Batch, Metrics};
+use crate::timing::elapsed_ns;
 
 /// 单槽决策容量。
 ///
@@ -105,6 +107,11 @@ pub struct SubmitOutcome {
     pub trained_decisions: usize,
     /// worker 报告的 Python 三段耗时；未开启计时或全部块跳过时为 `None`。
     pub python_timing: Option<PythonTiming>,
+    /// 本轮各块 `write_chunk + buffer.flush` 之和（纳秒）；未开启计时为 0。
+    pub transport_ns: u64,
+    /// 本轮各块 `worker.submit` 阻塞时间之和（纳秒，含 Python 更新）；未开启
+    /// 计时为 0。该值覆盖 `python_timing`，归因时不得与 Python 三段相加。
+    pub wait_ns: u64,
 }
 
 /// 编排错误。
@@ -284,14 +291,21 @@ impl Trainer {
         let mut trained_decisions = 0usize;
         let mut python_timing: Option<PythonTiming> = None;
         let mut metrics = Metrics::default();
+        let mut transport_ns = 0u64;
+        let mut wait_ns = 0u64;
         let mut optimizer_step = self.optimizer_step;
         while offset < batch.len() {
             let end = (offset + self.layout.n_cap).min(batch.len());
             let decisions = end - offset;
+            let transport_started = options.timing.then(Instant::now);
             let (n_decisions, n_candidates) = self.write_chunk(batch, objective, offset, end)?;
             self.buffer.flush()?;
+            if let Some(start) = transport_started {
+                transport_ns += elapsed_ns(start);
+            }
             let round = u32::try_from(self.round)
                 .map_err(|_| TrainerError::Protocol(format!("训练轮次 {} 超出 u32", self.round)))?;
+            let wait_started = options.timing.then(Instant::now);
             let result = self.worker.submit(TrainRequest {
                 round: u64::from(round),
                 slot: (self.round % 2) as u8,
@@ -303,6 +317,9 @@ impl Trainer {
                 stats: options.stats,
                 timing: options.timing,
             })?;
+            if let Some(start) = wait_started {
+                wait_ns += elapsed_ns(start);
+            }
             if let Some(found) = PythonTiming::from_metrics(&result.metrics) {
                 python_timing
                     .get_or_insert_with(PythonTiming::default)
@@ -351,6 +368,8 @@ impl Trainer {
             skipped_updates,
             trained_decisions,
             python_timing,
+            transport_ns,
+            wait_ns,
         })
     }
 
@@ -678,6 +697,56 @@ mod tests {
         assert_eq!(trained.trained_decisions, 512);
         assert!(trained.optimizer_step >= 1);
         assert_eq!(trainer.optimizer_step(), trained.optimizer_step);
+
+        trainer.shutdown().expect("停止 worker");
+    }
+
+    /// `submit_wait` 覆盖 Python 更新等待，`submit_transport` 只含写块与刷盘。
+    ///
+    /// 把 wait 误归到 transport 时，`transport_ns < python_ns` 会失败；这条测试
+    /// 就是防止 `submit` 行再次退化成不可归因的墙钟总量。
+    #[test]
+    fn submit_timing_keeps_python_wait_out_of_transport() {
+        let python = real_python();
+        let dir = TempDir::new();
+        let run_dir = dir.path().join("run");
+        let hello = test_hello();
+        let layout = hello.layout();
+        let mut trainer = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            false,
+        )
+        .expect("启动训练 worker");
+
+        let outcome = trainer
+            .submit(
+                &batch(600),
+                SubmitOptions {
+                    timing: true,
+                    ..SubmitOptions::default()
+                },
+            )
+            .expect("提交计时批次");
+        let timing = outcome.python_timing.expect("计时应返回 Python 三段");
+        let python_ns =
+            ((timing.forward_us + timing.backward_us + timing.optimizer_us) * 1000.0) as u64;
+        assert!(python_ns > 0, "构造批次应产生真实 Python 耗时");
+        assert!(
+            outcome.wait_ns >= python_ns,
+            "wait {} 应覆盖 Python {}",
+            outcome.wait_ns,
+            python_ns
+        );
+        assert!(
+            outcome.transport_ns < python_ns,
+            "transport {} 不应包含 Python 等待 {}",
+            outcome.transport_ns,
+            python_ns
+        );
 
         trainer.shutdown().expect("停止 worker");
     }

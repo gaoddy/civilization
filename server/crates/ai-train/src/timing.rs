@@ -9,7 +9,7 @@
 
 use std::time::Instant;
 
-/// 五个逐决策计时段 + 一个每轮提交段。
+/// 五个逐决策计时段 + 两个每轮提交段（传输 / 等待）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Segment {
     /// `env.observe` / 观测编码。
@@ -22,11 +22,14 @@ pub enum Segment {
     Apply,
     /// 写入批次记账（`record` / 轨迹收集）。
     Batch,
-    /// 一次提交的完整传输成本：`write_chunk + flush + worker.submit`（含等待 done）。
+    /// 每轮各块 `write_chunk + buffer.flush` 之和：只含 Rust 侧序列化与刷盘，
+    /// 不含 worker 执行。
+    SubmitTransport,
+    /// 每轮各块 `worker.submit` 阻塞时间之和：含 Python forward/backward/optimizer
+    /// 与队列等待，是墙钟总量。
     ///
-    /// 这是每轮一条的样本，不是每决策样本；与其它段一起放进同一个 `Segments`
-    /// 便于一次合并、一次出表。
-    Submit,
+    /// 它与 `python_*` 三段重叠，**不能相加**；表注与 JSON 都按此口径输出。
+    SubmitWait,
 }
 
 impl Segment {
@@ -38,25 +41,27 @@ impl Segment {
             Self::Forward => "forward",
             Self::Apply => "apply",
             Self::Batch => "batch",
-            Self::Submit => "submit",
+            Self::SubmitTransport => "submit_transport",
+            Self::SubmitWait => "submit_wait",
         }
     }
 
-    /// 五个逐决策段 + 一个每轮 `submit` 段；JSON 与表格都用它。
-    pub const ALL: [Self; 6] = [
+    /// 五个逐决策段 + 两个每轮提交段；JSON 与表格都用它。
+    pub const ALL: [Self; 7] = [
         Self::Encode,
         Self::Candidates,
         Self::Forward,
         Self::Apply,
         Self::Batch,
-        Self::Submit,
+        Self::SubmitTransport,
+        Self::SubmitWait,
     ];
 }
 
 /// 一组按段分开的计时样本。
 ///
-/// `count` 是 `push` 调用次数（一次决策会为经过的每个段各加一，`submit`
-/// 每轮再加一），不是决策数；表与 JSON 都用各段自己的样本数。
+/// `count` 是 `push` 调用次数（一次决策会为经过的每个段各加一，两个提交段
+/// 每轮各加一），不是决策数；表与 JSON 都用各段自己的样本数。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Segments {
     pub encode_ns: Vec<u64>,
@@ -64,7 +69,8 @@ pub struct Segments {
     pub forward_ns: Vec<u64>,
     pub apply_ns: Vec<u64>,
     pub batch_ns: Vec<u64>,
-    pub submit_ns: Vec<u64>,
+    pub submit_transport_ns: Vec<u64>,
+    pub submit_wait_ns: Vec<u64>,
     pub count: usize,
 }
 
@@ -95,7 +101,8 @@ impl Segments {
             Segment::Forward => &self.forward_ns,
             Segment::Apply => &self.apply_ns,
             Segment::Batch => &self.batch_ns,
-            Segment::Submit => &self.submit_ns,
+            Segment::SubmitTransport => &self.submit_transport_ns,
+            Segment::SubmitWait => &self.submit_wait_ns,
         }
     }
 
@@ -106,7 +113,8 @@ impl Segments {
             Segment::Forward => &mut self.forward_ns,
             Segment::Apply => &mut self.apply_ns,
             Segment::Batch => &mut self.batch_ns,
-            Segment::Submit => &mut self.submit_ns,
+            Segment::SubmitTransport => &mut self.submit_transport_ns,
+            Segment::SubmitWait => &mut self.submit_wait_ns,
         }
     }
 
@@ -117,7 +125,9 @@ impl Segments {
         self.forward_ns.append(&mut other.forward_ns);
         self.apply_ns.append(&mut other.apply_ns);
         self.batch_ns.append(&mut other.batch_ns);
-        self.submit_ns.append(&mut other.submit_ns);
+        self.submit_transport_ns
+            .append(&mut other.submit_transport_ns);
+        self.submit_wait_ns.append(&mut other.submit_wait_ns);
         self.count += other.count;
         other.count = 0;
     }
@@ -223,18 +233,23 @@ mod tests {
         assert_eq!(left.segment_p50_p95(Segment::Encode), (10, 20));
     }
 
-    /// submit 是每轮样本，单独一段，不与逐决策段混在一起。
+    /// 两个提交段都是每轮样本，且传输与等待必须分开存放。
     #[test]
     fn submit_samples_are_kept_separate_and_counted() {
         let mut segments = Segments::default();
-        segments.push(Segment::Submit, 2_000_000);
-        segments.push(Segment::Submit, 4_000_000);
+        segments.push(Segment::SubmitTransport, 2_000_000);
+        segments.push(Segment::SubmitWait, 30_000_000);
         assert_eq!(segments.count, 2);
-        assert_eq!(segments.submit_ns, vec![2_000_000, 4_000_000]);
+        assert_eq!(segments.submit_transport_ns, vec![2_000_000]);
+        assert_eq!(segments.submit_wait_ns, vec![30_000_000]);
         assert!(segments.encode_ns.is_empty());
         assert_eq!(
-            segments.segment_p50_p95(Segment::Submit),
-            (2_000_000, 4_000_000)
+            segments.segment_p50_p95(Segment::SubmitTransport),
+            (2_000_000, 2_000_000)
+        );
+        assert_eq!(
+            segments.segment_p50_p95(Segment::SubmitWait),
+            (30_000_000, 30_000_000)
         );
     }
 }
