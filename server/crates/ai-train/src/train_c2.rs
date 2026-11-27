@@ -31,7 +31,7 @@ use crate::league::{League, PolicyId};
 use crate::ppo::{
     Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, annealing_progress,
     cosine_lr, gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns,
-    sample_action,
+    sample_action, total_planned_optimizer_steps,
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
@@ -187,11 +187,15 @@ impl Default for C2Config {
     }
 }
 
-/// 本轮训练的退火计划：以优化器步数为单位的名义预算。
+/// 本次会话的退火计划：以优化器步数为单位的名义预算。
 ///
 /// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新按 `c1_mix` 可能提交
 /// C2、C1 两批。批次按容量切块时一次逻辑更新会用掉更多优化步，退火会相应
-/// 提前到达下限——这是「按实际优化步退火」的预期行为，续训进度也不会回退。
+/// 提前到达下限——这是「按实际优化步退火」的预期行为。
+///
+/// 这个值只是**本次会话**的计划；续训时的全局分母由
+/// [`total_planned_optimizer_steps`] 加上检查点起点步数得到，否则续训首个
+/// 更新的进度会被算成「本次会话已完成」。
 pub fn planned_optimizer_steps(total_updates: usize, c1_mix: f32, epochs: usize) -> u64 {
     let submissions = if c1_mix > 0.0 { 2u64 } else { 1u64 };
     (total_updates as u64)
@@ -1626,8 +1630,15 @@ pub fn train_c2(
     let mut updates = 0usize;
     // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
     // 跳过的块不推进它，因此退火不会回到 0，也不会被跳过块虚增。
+    //
+    // 分母必须是**全局累计计划**（检查点起点步数 + 本次会话计划），不能只用本次
+    // episodes：否则续训首个更新会把进度算成「本次已完成比例」，LR 与熵瞬间跳到
+    // 终点。本次会话计划与上次不同时，按新的全局总计划归一，允许一次性跳变。
+    let start_optimizer_step = trainer.optimizer_step();
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
-    let planned_steps = planned_optimizer_steps(total_updates, cfg.c1_mix, cfg.ppo.epochs);
+    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.c1_mix, cfg.ppo.epochs);
+    let total_planned_steps =
+        total_planned_optimizer_steps(start_optimizer_step, session_planned_steps);
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
@@ -1720,7 +1731,7 @@ pub fn train_c2(
             batches.push(&mut c1_batch);
         }
         if !batches.is_empty() {
-            let progress = annealing_progress(trainer.optimizer_step(), planned_steps);
+            let progress = annealing_progress(trainer.optimizer_step(), total_planned_steps);
             let options = SubmitOptions {
                 checkpoint_every: None,
                 lr: Some(cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress)),

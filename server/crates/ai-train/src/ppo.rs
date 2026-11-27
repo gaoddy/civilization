@@ -329,15 +329,30 @@ pub fn annealed_entropy(base: f32, final_coefficient: f32, progress: f32) -> f32
     base + (final_coefficient - base) * progress
 }
 
-/// 退火进度：用 worker 报告的**优化器实际步数**除以计划步数，截断到 `[0, 1]`。
+/// 退火进度：用 worker 报告的**优化器实际步数**除以**全局累计计划步数**，
+/// 截断到 `[0, 1]`。
 ///
-/// 续训时 `optimizer_step` 从检查点恢复，因此进度不会回到 0；被跳过的更新不
-/// 推进优化器步数，进度也自然停在原处。计划步数为 0 时视为已完成。
+/// 续训时 `optimizer_step` 从检查点恢复，分母也必须包含检查点起点步数
+/// （见 [`total_planned_optimizer_steps`]），否则首个更新会被算成「本次会话已
+/// 全部完成」，LR 与熵瞬间跳到终点。被跳过的更新不推进优化器步数，进度也自然
+/// 停在原处。计划步数为 0 时视为已完成。
 pub fn annealing_progress(optimizer_step: u64, planned_steps: u64) -> f32 {
     if planned_steps == 0 {
         return 1.0;
     }
     (optimizer_step.min(planned_steps) as f32 / planned_steps as f32).clamp(0.0, 1.0)
+}
+
+/// 全局退火计划：检查点已有的优化器步数 + 本次会话的计划步数。
+///
+/// spec §5.4 E1 要求 LR/熵退火只由 `step / total_updates` 的确定性函数重算，
+/// 因此续训的分母必须是全局累计口径：起点步数来自检查点（无检查点为 0），
+/// 本次计划由 `planned_optimizer_steps` 即时算出，不新增检查点字段。
+///
+/// 本次会话的 episodes/配置与上次不同时，按新的全局总计划归一，进度允许一次性
+/// 跳变；这是用户显式改变计划的结果，不是续训回退。
+pub fn total_planned_optimizer_steps(start_optimizer_step: u64, session_planned_steps: u64) -> u64 {
+    start_optimizer_step.saturating_add(session_planned_steps)
 }
 
 #[cfg(test)]
@@ -474,6 +489,51 @@ mod tests {
         let resumed = annealing_progress(40, 160);
         assert!(resumed > 0.0, "续训进度不应从 0 重启：{resumed}");
         assert!((resumed - 0.25).abs() < 1e-6);
+    }
+
+    /// 续训时退火分母必须是「检查点起点步数 + 本次会话计划」。
+    ///
+    /// 训练到一半保存检查点、再用相同计划续训时，续训首个更新（尚未推进优化器）
+    /// 的 LR 与熵目标，必须等于不中断训练在同一全局 step 上的值。分母漏掉起点
+    /// 步数（退化成本次会话计划）会把这个更新直接推到终点。
+    #[test]
+    fn resumed_schedule_matches_uninterrupted_run() {
+        let base_lr = 3e-4;
+        let floor = 0.1;
+        let entropy_base = 0.01;
+        let start_step = 50;
+        let session_planned = 50;
+
+        let total = total_planned_optimizer_steps(start_step, session_planned);
+        assert_eq!(total, 100, "全局计划应含检查点起点步数");
+
+        // 不中断路径在全局 step 50 的进度；续训首个更新也用 step 50 求进度。
+        let uninterrupted = annealing_progress(start_step, 100);
+        let resumed = annealing_progress(start_step, total);
+        assert_eq!(resumed, uninterrupted);
+        assert_eq!(
+            cosine_lr(base_lr, floor, resumed),
+            cosine_lr(base_lr, floor, uninterrupted),
+            "续训首个更新的 LR 必须与不中断路径同一步一致"
+        );
+        assert_eq!(
+            annealed_entropy(entropy_base, 0.0, resumed),
+            annealed_entropy(entropy_base, 0.0, uninterrupted),
+            "续训首个更新的熵目标必须与不中断路径同一步一致"
+        );
+
+        // 分母漏掉起点步数时，首个更新会被算成「本次会话已全部完成」。
+        let broken = annealing_progress(start_step, session_planned);
+        assert_eq!(broken, 1.0, "不含起点步数时分母只剩余本次计划，进度到终点");
+        assert_ne!(
+            cosine_lr(base_lr, floor, broken),
+            cosine_lr(base_lr, floor, uninterrupted),
+            "起点步数被置 0 时这条断言必须变红"
+        );
+        // 没有检查点的新训练，行为不变。
+        assert_eq!(total_planned_optimizer_steps(0, 50), 50);
+        // 本次计划与上次不同时，按新的全局总计划归一，允许一次性跳变。
+        assert_eq!(total_planned_optimizer_steps(50, 100), 150);
     }
 
     /// 学习率余弦退火：第一个更新是基准值，最后一个更新降到下限倍率。
