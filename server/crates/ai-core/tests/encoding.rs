@@ -123,13 +123,56 @@ fn observation_layout_is_stable() {
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 558);
+    assert_eq!(ai_core::OBS_DIM, 560);
     assert_eq!(ai_core::SCHEMA_VERSION, 5);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
-    assert_eq!(fnv(&values), 0xb6a7_7ea6_0823_3a48);
+    // 对手压力两维插在 header 之后，全向量后移两格，哈希随任务 6 更新。
+    assert_eq!(fnv(&values), 0x0e5b_df41_5881_a340);
+}
+
+#[test]
+fn opponent_pressure_is_capped_and_relative_to_self() {
+    let (engine, state, catalog) = started();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view(&engine, &state, 0).expect("视图");
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 2;
+            summary.board_count = 1;
+        } else {
+            summary.era = 6;
+            summary.board_count = 7;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, 4.0 / 7.0);
+    assert_eq!(obs.opponent_board_pressure, 6.0 / 7.0);
+}
+
+#[test]
+fn opponent_pressure_is_clamped() {
+    let (engine, state, catalog) = started();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view(&engine, &state, 0).expect("视图");
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 7;
+            summary.board_count = 7;
+        } else {
+            // 时代合法取值是 1..=7，最大差为 -6（/7 后 -6/7，到不了 -1）；
+            // 夹具取 0 构造 -7 的差值，才能验证下界夹取。
+            summary.era = 0;
+            summary.board_count = 0;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, -1.0);
+    assert_eq!(obs.opponent_board_pressure, -1.0);
 }
 
 /// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，
@@ -356,12 +399,12 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     assert_eq!(obs.discover_count, 2);
     assert_eq!(obs.opponent_seat, 5);
 
-    // 新增段的顺序与位置固定：377 起商店可买，556 起对手座位。
+    // 新增段的顺序与位置固定：header 之后是对手压力两维，379 起商店可买，558 起对手座位。
     let values = obs.to_vec();
-    assert_eq!(values[377], 1.0);
-    assert_eq!(values[382], 0.0);
-    assert_eq!(values[556], 1.0);
-    assert_eq!(values[557], 5.0 / 7.0);
+    assert_eq!(values[379], 1.0);
+    assert_eq!(values[384], 0.0);
+    assert_eq!(values[558], 1.0);
+    assert_eq!(values[559], 5.0 / 7.0);
 }
 
 /// 手工拼一张手牌视图；只测编码，不依赖对局推进。
@@ -616,5 +659,5 @@ fn target_pending_carries_only_the_candidate_count() {
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[555], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[557], 2.0 / 23.0);
 }

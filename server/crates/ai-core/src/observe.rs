@@ -59,6 +59,8 @@ pub const DISCOVER_FEATURES: usize = DISCOVER_SLOTS + 1;
 pub const TARGET_FEATURES: usize = 1;
 /// 本回合对手特征：是否有对手 + 座位。
 pub const OPPONENT_SEAT_FEATURES: usize = 2;
+/// 观测级对手压力特征：时代差、棋盘规模差。
+pub const OPPONENT_PRESSURE_FEATURES: usize = 2;
 /// 剩余次数的归一化分母：数据中 `uses_per_turn` 上限为 2。
 pub const MAX_USES_PER_TURN: f32 = 2.0;
 /// 目标候选数的归一化分母：棋盘 7 + 手牌 10 + 商店 6。
@@ -203,6 +205,11 @@ pub struct Observation {
     pub target_candidates: u8,
     /// 本回合对手座位；未知为 `-1`。
     pub opponent_seat: i8,
+    /// 存活对手中最高的时代与本人时代之差 `/ 7`，夹到 `[-1, 1]`；无存活对手为 0。
+    pub opponent_era_pressure: f32,
+    /// 存活对手中最大的棋盘规模与本人棋盘规模之差 `/ 7`，夹到 `[-1, 1]`；
+    /// 无存活对手为 0。
+    pub opponent_board_pressure: f32,
 }
 
 impl Default for Observation {
@@ -231,6 +238,8 @@ impl Default for Observation {
             discover_count: 0,
             target_candidates: 0,
             opponent_seat: -1,
+            opponent_era_pressure: 0.0,
+            opponent_board_pressure: 0.0,
         }
     }
 }
@@ -248,7 +257,8 @@ pub const OBS_DIM: usize = HEADER_FEATURES
     + BOARD_SLOTS * ABILITY_FEATURES
     + DISCOVER_FEATURES
     + TARGET_FEATURES
-    + OPPONENT_SEAT_FEATURES;
+    + OPPONENT_SEAT_FEATURES
+    + OPPONENT_PRESSURE_FEATURES;
 
 impl Observation {
     /// 展平成固定顺序的向量；归一化常数见 [`Encoder`]。
@@ -264,6 +274,8 @@ impl Observation {
         out.push(self.hp as f32 / 40.0);
         out.push(f32::from(self.gold) / 10.0);
         out.push(f32::from(self.era) / 7.0);
+        out.push(self.opponent_era_pressure);
+        out.push(self.opponent_board_pressure);
 
         for slot in &self.shop {
             push_slot(&mut out, slot);
@@ -396,6 +408,34 @@ pub fn dominant_playstyle<'a>(
         return None;
     }
     counts.iter().position(|count| *count == best)
+}
+
+/// 对手压力：存活对手中最高的时代/棋盘规模与本人的差值，各自除以 7 后夹到 [-1, 1]。
+///
+/// 自身口径与对手同源，都取 `view.players` 里按座位索引的公开摘要；找不到本人
+/// 摘要时时代回退 `self_view.era`、棋盘回退 0。没有存活对手时两维为 0。
+fn opponent_pressure(view: &SeatView) -> (f32, f32) {
+    let mut self_era = view.self_view.era;
+    let mut self_board = 0u8;
+    let mut era = None::<u8>;
+    let mut board = None::<u8>;
+    for summary in &view.players {
+        if summary.seat == view.seat {
+            self_era = summary.era;
+            self_board = summary.board_count;
+            continue;
+        }
+        if !summary.alive {
+            continue;
+        }
+        era = Some(era.map_or(summary.era, |value| value.max(summary.era)));
+        board = Some(board.map_or(summary.board_count, |value| value.max(summary.board_count)));
+    }
+    let era_gap = era.map_or(0.0, |value| (f32::from(value) - f32::from(self_era)) / 7.0);
+    let board_gap = board.map_or(0.0, |value| {
+        (f32::from(value) - f32::from(self_board)) / 7.0
+    });
+    (era_gap.clamp(-1.0, 1.0), board_gap.clamp(-1.0, 1.0))
 }
 
 /// 索引特征：存在时为 `(index + 1) / divisor`，落在 `(0, 1]`；缺失为 0。
@@ -624,6 +664,8 @@ impl Encoder {
             Some(PendingChoiceView::Evolve { .. }) | None => {}
         }
 
+        let (opponent_era_pressure, opponent_board_pressure) = opponent_pressure(view);
+
         Observation {
             seat: view.seat,
             turn: view.turn,
@@ -652,6 +694,8 @@ impl Encoder {
             discover_count,
             target_candidates,
             opponent_seat: view.opponent_seat.map(|seat| seat as i8).unwrap_or(-1),
+            opponent_era_pressure,
+            opponent_board_pressure,
         }
     }
 }
