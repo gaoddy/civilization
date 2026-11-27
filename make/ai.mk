@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-data train-c0 train-c1 train-c2 ai-eval
+.PHONY: ai-test ai-check ai-data train-c0 train-c1 train-c2 ai-eval ai-bench
 
 # 训练产物根目录；targets 在 server/ 下执行，因此按仓库根相对路径写。
 AI_MODELS ?= ../output/models
@@ -44,3 +44,8 @@ train-c2:
 
 ai-eval:
 	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)
+
+# 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
+ai-bench:
+	@mkdir -p $(OUTPUT_LOG_DIR)
+	(cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- bench --iters $(or $(ITERS),10000)) | tee $(OUTPUT_LOG_DIR)/ai_bench.log
