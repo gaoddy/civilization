@@ -84,6 +84,27 @@ def test_layout_aligns_masks_tail_to_four_bytes():
     assert layout.byte_len() % 4 == 0
 
 
+def test_production_layout_matches_rust_pin():
+    """生产布局字节数必须与 Rust `trainer.rs` 的 pin 一致.
+
+    对应 Rust 测试 `production_layout_size_is_pinned`: 单槽
+    227_916_036 字节, 双缓冲 455_832_072 字节. 这里只用纯计算复算,
+    不分配内存; 公式漂移(列宽, 容量, 对齐)都会在这里变红. 生产布局末列
+    恰好 4 字节对齐, 非对齐特例由 `test_layout_aligns_masks_tail_to_four_bytes`
+    覆盖.
+    """
+    layout = BatchLayout(
+        n_cap=4500,
+        m_cap=256,
+        obs_dim=560,
+        feature_dim=42,
+        kind_slots=16,
+    )
+    assert layout.byte_len() == 227_916_036
+    assert layout.byte_len() * 2 == 455_832_072
+    assert layout.spans()[-1][2] % 4 == 0
+
+
 def _hello() -> dict[str, object]:
     return {
         "type": "hello",
