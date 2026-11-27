@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use ai_core::{
-    Action, BOARD_SLOTS, CardIndex, DISCOVER_SLOTS, Encoder, History, OBS_DIM, Observation, SEATS,
-    SHOP_SLOTS, Slot,
+    Action, BOARD_SLOTS, CardFacts, CardIndex, DISCOVER_SLOTS, Encoder, History, OBS_DIM,
+    Observation, SEATS, SHOP_SLOTS, Slot,
 };
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
@@ -59,10 +59,21 @@ fn card_index_is_stable_and_complete() {
 }
 
 #[test]
+fn encoder_keeps_card_facts() {
+    let catalog = catalog();
+    let encoder = Encoder::new(
+        CardIndex::build(&catalog),
+        ai_core::CardFacts::build(&catalog),
+    );
+    assert_eq!(encoder.facts().len(), catalog.cards.len());
+}
+
+#[test]
 fn observation_uses_only_public_information() {
     let (engine, state, catalog) = started();
     let seat_view = view(&engine, &state, 0).expect("视图");
-    let obs = Encoder::new(CardIndex::build(&catalog)).encode(&seat_view, &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&seat_view, &History::new());
 
     assert_eq!(obs.shop.len(), SHOP_SLOTS);
     assert_eq!(obs.players.len(), SEATS);
@@ -85,7 +96,8 @@ fn history_only_fills_the_recorded_opponent() {
     let mut history = History::new();
     history.record(3, &[bisheng, -1, -1, -1, -1, -1, -1]);
 
-    let obs = Encoder::new(index).encode(&view(&engine, &state, 0).expect("视图"), &history);
+    let obs = Encoder::new(index, CardFacts::build(&catalog))
+        .encode(&view(&engine, &state, 0).expect("视图"), &history);
     assert_eq!(obs.players[3].last_board[0], bisheng);
     assert!(
         obs.players[2].last_board.iter().all(|card| *card == -1),
@@ -107,7 +119,7 @@ fn every_legal_action_round_trips() {
 #[test]
 fn observation_layout_is_stable() {
     let (engine, state, catalog) = started();
-    let obs = Encoder::new(CardIndex::build(&catalog))
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
@@ -181,7 +193,7 @@ fn observation_ignores_hidden_state_of_other_seats() {
     use rule_engine::state::{HandCard, MinionInstance};
 
     let (engine, state, catalog) = started();
-    let encoder = Encoder::new(CardIndex::build(&catalog));
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
     let history = History::new();
     let before = encoder.encode(&view(&engine, &state, 0).expect("视图"), &history);
 
@@ -310,8 +322,8 @@ fn view_stub(catalog: &Catalog) -> rule_engine::view::SeatView {
 fn encoder_reads_public_shop_keyword_and_skill_state() {
     let catalog = catalog();
     let index = CardIndex::build(&catalog);
-    let obs =
-        Encoder::new(CardIndex::build(&catalog)).encode(&view_stub(&catalog), &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&view_stub(&catalog), &History::new());
 
     // 可购买性来自引擎 affordance，不是金币自行推算。
     assert_eq!(obs.shop_buyable[0], 1.0);
@@ -372,7 +384,8 @@ fn target_pending_carries_only_the_candidate_count() {
             },
         ],
     }];
-    let obs = Encoder::new(CardIndex::build(&catalog)).encode(&view, &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&view, &History::new());
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);

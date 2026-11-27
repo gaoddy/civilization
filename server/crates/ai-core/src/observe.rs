@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::CardIndex;
 use crate::history::History;
+use crate::value::CardFacts;
 
 pub const SHOP_SLOTS: usize = 6;
 pub const HAND_SLOTS: usize = 10;
@@ -331,15 +332,20 @@ fn index_feature(index: i32, divisor: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub struct Encoder {
     index: CardIndex,
+    facts: CardFacts,
 }
 
 impl Encoder {
-    pub fn new(index: CardIndex) -> Self {
-        Self { index }
+    pub fn new(index: CardIndex, facts: CardFacts) -> Self {
+        Self { index, facts }
     }
 
     pub fn index(&self) -> &CardIndex {
         &self.index
+    }
+
+    pub fn facts(&self) -> &CardFacts {
+        &self.facts
     }
 
     pub fn encode(&self, view: &SeatView, history: &History) -> Observation {

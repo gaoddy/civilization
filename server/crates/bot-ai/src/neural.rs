@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, History};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History};
 use ai_model::{ModelConfig, ModelError, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
@@ -81,7 +81,7 @@ impl NeuralPolicy {
         Ok(Self {
             weights,
             model,
-            encoder: Encoder::new(index),
+            encoder: Encoder::new(index, CardFacts::build(catalog)),
             search: SearchConfig {
                 mode: SearchMode::Off,
                 end_turn_penalty: 0.0,

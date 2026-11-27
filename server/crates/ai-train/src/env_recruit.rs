@@ -4,7 +4,7 @@
 //! `EndRecruit` 后直接对采样棋盘模拟一场战斗。其余座位在开局前标记为出局，
 //! 商店与牌池只由学习座位消耗，等价于单人池。
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, History, Observation};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History, Observation};
 use ai_model::{ModelConfig, Weights, board_value};
 use rule_engine::combat::{self, CombatLog, CombatSetup};
 use rule_engine::data::Catalog;
@@ -93,7 +93,7 @@ impl RecruitEnv {
         Self {
             engine,
             state,
-            encoder: Encoder::new(CardIndex::build(catalog)),
+            encoder: Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog)),
             history: History::new(),
             catalog: catalog.clone(),
             model,

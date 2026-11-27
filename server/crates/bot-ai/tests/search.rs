@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use ai_core::{CardIndex, Encoder, History, OBS_DIM};
+use ai_core::{CardFacts, CardIndex, Encoder, History, OBS_DIM};
 use ai_model::{ModelConfig, Weights};
 use bot_ai::Policy;
 use bot_ai::neural::NeuralPolicy;
@@ -104,7 +104,7 @@ fn started_state(catalog: &Catalog) -> (Engine, GameState) {
 }
 
 fn decoder(catalog: &Catalog) -> Encoder {
-    Encoder::new(CardIndex::build(catalog))
+    Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog))
 }
 
 fn context<'a>(

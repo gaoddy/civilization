@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, History, Observation};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History, Observation};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::error::EngineError;
@@ -63,7 +63,7 @@ impl Env {
     pub fn new(catalog: &Catalog) -> Self {
         let engine = Engine::from_catalog(catalog.clone());
         let state = engine.initial_state([0; 32], playstyles::draw(0));
-        let encoder = Encoder::new(CardIndex::build(catalog));
+        let encoder = Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog));
         Self {
             engine,
             state,
