@@ -10,6 +10,7 @@ era: future
 attack: 4
 health: 9
 skills: [keyword-reborn, aura-school-mammal-1]
+aura_core: true
 ---
 
 # 克隆羊多莉

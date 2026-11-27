@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 11
 skills: [aura-other-plus-0-plus-2]
+aura_core: true
 ---
 
 # 孔子

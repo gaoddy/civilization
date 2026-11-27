@@ -10,6 +10,7 @@ era: modern
 attack: 12
 health: 10
 skills: [aura-school-fish-2, deathrattle-summon-fish-fry-2]
+aura_core: true
 ---
 
 # 鲸鲨

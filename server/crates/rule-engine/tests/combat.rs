@@ -41,6 +41,7 @@ fn add_card_with(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            aura_core: false,
             taxon: "hominidae".to_string(),
             categories: categories_for(playstyle),
             subtype: None,

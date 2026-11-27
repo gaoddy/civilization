@@ -7,6 +7,7 @@ fn card(categories: Vec<(&str, &str)>) -> Card {
         id: "test-card".into(),
         card_type: CardType::Effect,
         in_shop_pool: true,
+        aura_core: false,
         taxon: "biology".into(),
         categories: categories
             .into_iter()

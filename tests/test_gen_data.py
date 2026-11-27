@@ -48,6 +48,18 @@ class GenCardDataTest(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "scripts/gen_card_data.py", "--check"],
                          cwd=ROOT).returncode, 0)
 
+    def test_card_entry_carries_aura_core(self):
+        entry = gen_card_data.card_entry({
+            "id": "x", "card_type": "minion", "taxon": "t", "level": 1,
+            "era": "primitive", "attack": 1, "health": 1,
+        })
+        self.assertIs(entry["aura_core"], False)
+        entry = gen_card_data.card_entry({
+            "id": "y", "card_type": "minion", "taxon": "t", "level": 1,
+            "era": "primitive", "attack": 1, "health": 1, "aura_core": True,
+        })
+        self.assertIs(entry["aura_core"], True)
+
     def test_config_matches_economy_doc(self):
         cfg = json.loads(gen_card_data.build(ROOT)["config.json"])
         text = (ROOT / "docs/current/product/systems/economy-and-numbers.md").read_text()

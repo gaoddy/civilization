@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 6
 skills: [aura-other-protozoa-plus-1-attack, deathrattle-summon-amoeba-larva-1]
+aura_core: true
 ---
 
 # 眼虫

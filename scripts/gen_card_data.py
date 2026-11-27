@@ -386,6 +386,7 @@ def card_entry(doc):
         "health": doc.get("health"),
         "skills": doc.get("skills", []),
         "cost": doc.get("cost"),
+        "aura_core": doc.get("aura_core", False),
     }
 
 

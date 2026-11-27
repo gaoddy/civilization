@@ -30,5 +30,37 @@ class SourceSectionTest(unittest.TestCase):
         self.assertEqual(vd.source_section(text), "考据一句。")
 
 
+class AuraCoreTest(unittest.TestCase):
+    def test_aura_core_requires_aura_skill(self):
+        doc = {"id": "x", "card_type": "minion", "skills": ["plain-skill"], "aura_core": True}
+        skill_map = {"plain-skill": {"effects": [{"trigger": "on_play"}]}}
+        messages = vd.aura_core_errors(doc, skill_map)
+        self.assertTrue(messages)
+
+    def test_aura_core_absent_without_aura_skill_is_fine(self):
+        doc = {"id": "x", "card_type": "minion", "skills": ["plain-skill"]}
+        skill_map = {"plain-skill": {"effects": [{"trigger": "on_play"}]}}
+        self.assertEqual(vd.aura_core_errors(doc, skill_map), [])
+
+    def test_aura_skill_without_declaration_fails(self):
+        doc = {"id": "x", "card_type": "minion", "skills": ["aura-skill"]}
+        skill_map = {"aura-skill": {"effects": [{"trigger": "aura"}]}}
+        self.assertTrue(vd.aura_core_errors(doc, skill_map))
+
+    def test_conditional_aura_requires_declaration(self):
+        doc = {"id": "x", "card_type": "minion", "skills": ["cond-skill"]}
+        skill_map = {"cond-skill": {"effects": [{"trigger": "conditional_aura"}]}}
+        self.assertTrue(vd.aura_core_errors(doc, skill_map))
+
+    def test_declared_aura_core_with_aura_skill_is_fine(self):
+        doc = {"id": "x", "card_type": "minion", "skills": ["aura-skill"], "aura_core": True}
+        skill_map = {"aura-skill": {"effects": [{"trigger": "aura"}]}}
+        self.assertEqual(vd.aura_core_errors(doc, skill_map), [])
+
+    def test_aura_core_must_be_bool(self):
+        doc = {"id": "x", "card_type": "minion", "skills": [], "aura_core": "yes"}
+        self.assertTrue(vd.aura_core_errors(doc, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

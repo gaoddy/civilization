@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 6
 skills: [aura-school-fish-1, deathrattle-summon-fish-fry-2]
+aura_core: true
 ---
 
 # 鳗鲡

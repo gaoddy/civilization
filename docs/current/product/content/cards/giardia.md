@@ -10,6 +10,7 @@ era: classical
 attack: 6
 health: 7
 skills: [devour-3, aura-other-protozoa-plus-1-attack]
+aura_core: true
 ---
 
 # 贾第虫

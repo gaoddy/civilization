@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 21
 skills: [aura-plant-plus-2-plus-2]
+aura_core: true
 ---
 
 # 袁隆平

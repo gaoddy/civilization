@@ -10,6 +10,7 @@ era: prehistoric
 attack: 7
 health: 9
 skills: [devour-4, aura-other-protozoa-plus-1-attack]
+aura_core: true
 ---
 
 # 有孔虫

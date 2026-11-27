@@ -10,6 +10,7 @@ era: primitive
 attack: 0
 health: 10
 skills: [aura-all-plus-0-plus-1]
+aura_core: true
 ---
 
 # 亚里士多德

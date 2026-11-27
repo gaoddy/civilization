@@ -34,6 +34,7 @@ fn add_skill_card(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            aura_core: false,
             taxon: "hominidae".to_string(),
             categories: Vec::new(),
             subtype: subtype.map(str::to_string),

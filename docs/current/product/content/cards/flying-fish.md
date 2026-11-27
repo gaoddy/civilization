@@ -10,6 +10,7 @@ era: classical
 attack: 4
 health: 5
 skills: [keyword-ignore-taunt, aura-school-fish-2]
+aura_core: true
 ---
 
 # 飞鱼

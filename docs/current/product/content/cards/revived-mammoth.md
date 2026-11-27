@@ -10,6 +10,7 @@ era: future
 attack: 11
 health: 10
 skills: [keyword-evolve, aura-school-mammal]
+aura_core: true
 ---
 
 # 复活猛犸

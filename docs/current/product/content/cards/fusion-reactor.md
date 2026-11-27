@@ -10,6 +10,7 @@ era: future
 attack: 9
 health: 12
 skills: [aura-mech-plus-2-plus-2]
+aura_core: true
 ---
 
 # 聚变反应堆

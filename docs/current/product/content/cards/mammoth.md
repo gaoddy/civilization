@@ -10,6 +10,7 @@ era: prehistoric
 attack: 12
 health: 10
 skills: [aura-school-mammal, shout]
+aura_core: true
 ---
 
 # 真猛犸

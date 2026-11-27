@@ -242,6 +242,8 @@ pub struct Card {
     pub health: Option<i32>,
     pub skills: Vec<SkillId>,
     pub cost: Option<u8>,
+    /// 技能是否带光环触发，供观察特征标记光环源卡。
+    pub aura_core: bool,
 }
 
 /// 英雄卡：只保留身份与技能字段，与随从卡分属不同集合。
@@ -269,6 +271,8 @@ struct RawCard {
     health: Option<i32>,
     skills: Vec<String>,
     cost: Option<u8>,
+    #[serde(default)]
+    aura_core: bool,
 }
 
 /// `heroes.json` 的原始条目。
@@ -408,6 +412,7 @@ impl Catalog {
                         health: raw.health,
                         skills,
                         cost: raw.cost,
+                        aura_core: raw.aura_core,
                     },
                 ))
             })

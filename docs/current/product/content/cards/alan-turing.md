@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 20
 skills: [aura-mech-optimal-attack]
+aura_core: true
 ---
 
 # 艾伦·图灵

@@ -22,6 +22,22 @@ fn loads_all_committed_data() {
     );
 }
 
+#[test]
+fn loads_aura_core_flags() {
+    let catalog = test_catalog();
+    assert_eq!(
+        catalog.cards.values().filter(|card| card.aura_core).count(),
+        40
+    );
+}
+
+#[test]
+fn cards_without_aura_core_default_false() {
+    let cards = card_json("hominidae", r#"[{"kind":"play","value":"mammal"}]"#);
+    let catalog = load_cards(&cards).expect("没有 aura_core 的旧数据必须能加载");
+    assert!(!catalog.cards["x"].aura_core);
+}
+
 /// 最小合法卡牌夹具；只替换 `taxon` 与 `categories`。
 fn card_json(taxon: &str, categories: &str) -> String {
     format!(
