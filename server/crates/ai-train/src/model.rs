@@ -160,7 +160,8 @@ pub(crate) fn seed_weights(
                 (unit * 2.0 - 1.0) * bound
             })
             .collect();
-        var.set(&Tensor::from_vec(values, dims, device)?)?;
+        // 训练精度可能不是 f32（f16/bf16），初始化值要转成变量自身的 dtype。
+        var.set(&Tensor::from_vec(values, dims, device)?.to_dtype(var.dtype())?)?;
     }
     Ok(())
 }
@@ -182,7 +183,12 @@ pub fn extract_weights(var_map: &VarMap) -> Result<Weights, candle_core::Error> 
     let mut weights = Weights::default();
     let data = var_map.data().lock().expect("VarMap 锁");
     for (name, var) in data.iter() {
-        let values: Vec<f32> = var.as_tensor().flatten_all()?.to_vec1()?;
+        // 权重格式固定 f32：f16/bf16 训练模型导出时先转回 f32，推理侧与权重文件不变。
+        let values: Vec<f32> = var
+            .as_tensor()
+            .to_dtype(DType::F32)?
+            .flatten_all()?
+            .to_vec1()?;
         weights.set(name, values);
     }
     Ok(weights)

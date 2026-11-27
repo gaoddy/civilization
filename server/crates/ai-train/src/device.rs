@@ -5,7 +5,7 @@
 //! Metal 后端缺 `layer-norm`/`sigmoid`（candle 0.11 未接线），训练侧已改用基础
 //! 算子组合实现，推理侧本来就是纯 Rust 同构实现。
 
-use candle_core::{Device, Result};
+use candle_core::{DType, Device, Result};
 
 /// 是否启用 Metal 后端。
 pub const METAL_ENABLED: bool = cfg!(feature = "metal");
@@ -36,6 +36,25 @@ pub fn train_device() -> Result<Device> {
         Err(std::env::VarError::NotPresent) => Ok(Device::Cpu),
         Err(error) => Err(candle_core::Error::Msg(format!(
             "读取 AI_TRAIN_DEVICE 失败：{error}"
+        ))),
+    }
+}
+
+/// 训练精度：`AI_TRAIN_DTYPE=f32|f16|bf16`，未设置时 f32。
+///
+/// 非 f32 精度只在 Metal 上有意义：CPU 上 f16 算子可用但明显更慢，且取标量前
+/// 必须先转 f32；设备校验在 `TrainModel::new_on` 里做。
+pub fn train_dtype() -> Result<DType> {
+    match std::env::var("AI_TRAIN_DTYPE").as_deref() {
+        Ok("f32") => Ok(DType::F32),
+        Ok("f16") => Ok(DType::F16),
+        Ok("bf16") => Ok(DType::BF16),
+        Ok(other) => Err(candle_core::Error::Msg(format!(
+            "AI_TRAIN_DTYPE 只支持 f32 / f16 / bf16：{other}"
+        ))),
+        Err(std::env::VarError::NotPresent) => Ok(DType::F32),
+        Err(error) => Err(candle_core::Error::Msg(format!(
+            "读取 AI_TRAIN_DTYPE 失败：{error}"
         ))),
     }
 }

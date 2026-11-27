@@ -7,7 +7,7 @@ use ai_train::ppo::{
     normalise_advantages, sample_action, train_step, value_loss_tensor,
 };
 use ai_train::random_policy::RandomPolicy;
-use candle_core::{Device, Tensor};
+use candle_core::{DType, Device, Tensor};
 
 fn model_config() -> ModelConfig {
     ModelConfig {
@@ -462,4 +462,84 @@ fn value_clipping_caps_worse_updates() {
         (raw).abs() < 1e-6,
         "不裁剪且预测正确时损失应为 0，实际 {raw}"
     );
+}
+
+/// f16 训练只支持 Metal：CPU 上必须显式报错，不允许静默降级。
+#[test]
+fn f16_training_on_cpu_is_rejected() {
+    let error = match TrainModel::new_on(Device::Cpu, DType::F16, &model_config(), 5, 4, 3, 17) {
+        Ok(_) => panic!("CPU 上 f16 必须报错"),
+        Err(error) => error,
+    };
+    assert!(
+        format!("{error}").contains("Metal"),
+        "错误信息应说明只支持 Metal：{error}"
+    );
+}
+
+/// Metal 上 f16 前向与 f32 同权重数值接近，且能完成一步 PPO 更新。
+#[cfg(all(feature = "metal", target_os = "macos"))]
+#[test]
+fn f16_forward_matches_f32_and_trains() {
+    let Ok(metal) = Device::new_metal(0) else {
+        return;
+    };
+    let cfg = model_config();
+    let f32_model =
+        TrainModel::new_on(metal.clone(), DType::F32, &cfg, 5, 4, 3, 17).expect("建 f32 模型");
+    let mut f16_model =
+        TrainModel::new_on(metal.clone(), DType::F16, &cfg, 5, 4, 3, 17).expect("建 f16 模型");
+
+    let obs = zero_obs();
+    let candidates = vec![feature(0), feature(1), feature(2)];
+    let obs_tensor = Tensor::from_vec(obs.to_vec(), (1, OBS_DIM), &metal).expect("观测张量");
+    let offsets = vec![0usize, candidates.len()];
+    let (logits32, value32) = f32_model
+        .forward(&obs_tensor, &[0], &candidates, &offsets)
+        .expect("f32 前向");
+    let (logits16, value16) = f16_model
+        .forward(&obs_tensor, &[0], &candidates, &offsets)
+        .expect("f16 前向");
+    let a = logits32.to_vec1::<f32>().expect("logits32");
+    let b = logits16.to_vec1::<f32>().expect("logits16");
+    let diff = a
+        .iter()
+        .zip(&b)
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0f32, f32::max);
+    assert!(diff < 0.05, "f16 与 f32 logits 偏差 {diff}");
+    let dv = (value32.to_vec1::<f32>().expect("value32")[0]
+        - value16.to_vec1::<f32>().expect("value16")[0])
+        .abs();
+    assert!(dv < 0.05, "f16 与 f32 价值偏差 {dv}");
+
+    let batch = Batch {
+        obs: vec![obs],
+        actions: vec![1],
+        masks: vec![vec![true; candidates.len()]],
+        logps: vec![0.0],
+        values: vec![0.0],
+        rewards: vec![1.0],
+        dones: vec![true],
+        candidates: vec![candidates],
+        objective: None,
+    };
+    let ppo = PpoConfig {
+        epochs: 1,
+        ..PpoConfig::default()
+    };
+    let metrics = train_step(&mut f16_model, &batch, &ppo).expect("f16 训练步");
+    assert!(
+        metrics.policy_loss.is_finite() && metrics.value_loss.is_finite(),
+        "f16 训练损失非有限：{metrics:?}"
+    );
+
+    // 采样侧固定 CPU f32：f16 训练权重必须能导出成 f32 并装进采样模型。
+    let weights = f16_model.weights().expect("导出 f16 权重");
+    let mut sampler =
+        TrainModel::new_on(Device::Cpu, DType::F32, &cfg, 5, 4, 3, 17).expect("建 CPU 采样模型");
+    let loaded = sampler
+        .load_matching(&weights)
+        .expect("f32 采样模型装载 f16 权重");
+    assert!(loaded > 0, "f16 权重没有装进采样模型");
 }

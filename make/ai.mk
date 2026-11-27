@@ -18,7 +18,9 @@ AI_FEATURES ?= train
 AI_TEST_FEATURES ?= ai-train/train
 endif
 AI_DEVICE ?= cpu
-AI_ENV := AI_TRAIN_DEVICE=$(AI_DEVICE)
+# 训练精度：f32 默认；f16/bf16 只在 Metal 上可用，需同时 AI_DEVICE=metal。
+AI_DTYPE ?= f32
+AI_ENV := AI_TRAIN_DEVICE=$(AI_DEVICE) AI_TRAIN_DTYPE=$(AI_DTYPE)
 
 ai-test:
 	cd server && $(AI_ENV) cargo test -p ai-core -p ai-model -p ai-train --features $(AI_TEST_FEATURES)

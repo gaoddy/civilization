@@ -9,7 +9,7 @@ use ai_model::{ModelConfig, Weights};
 use candle_core::{D, DType, Device, Tensor};
 use candle_nn::{AdamW, Linear, Module, Optimizer, ParamsAdamW, VarBuilder, VarMap, ops::softmax};
 
-use crate::device::train_device;
+use crate::device::{train_device, train_dtype};
 use crate::model::{extract_weights, seed_weights};
 use crate::random_policy::RandomPolicy;
 
@@ -191,6 +191,7 @@ pub struct TrainModel {
     hero: Tensor,
     skill: Tensor,
     device: Device,
+    dtype: DType,
     cfg: ModelConfig,
     card_count: usize,
     hero_count: usize,
@@ -207,6 +208,7 @@ impl TrainModel {
     ) -> candle_core::Result<Self> {
         Self::new_on(
             train_device()?,
+            train_dtype()?,
             cfg,
             card_count,
             hero_count,
@@ -215,20 +217,29 @@ impl TrainModel {
         )
     }
 
-    /// 在指定设备上建模型；采样模型固定用 CPU，不受训练设备影响。
+    /// 在指定设备与精度上建模型；采样模型固定用 CPU + f32，不受训练设置影响。
+    ///
+    /// 非 f32 精度只支持 Metal：CPU 上 f16 算子可用但明显更慢（手工 norm 约 12 倍），
+    /// 且取标量前必须先转 f32，不作为训练路径开放。
     pub fn new_on(
         device: Device,
+        dtype: DType,
         cfg: &ModelConfig,
         card_count: usize,
         hero_count: usize,
         skill_count: usize,
         seed: u64,
     ) -> candle_core::Result<Self> {
+        if dtype != DType::F32 && device.is_cpu() {
+            return Err(candle_core::Error::Msg(format!(
+                "训练精度 {dtype:?} 只支持 Metal 设备；CPU 请用 f32"
+            )));
+        }
         let var_map = VarMap::new();
-        let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
+        let vb = VarBuilder::from_varmap(&var_map, dtype, &device);
         build_layers(vb, cfg, card_count, hero_count, skill_count)?;
         seed_weights(&var_map, seed, &device)?;
-        let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
+        let vb = VarBuilder::from_varmap(&var_map, dtype, &device);
         let layers = build_layers(vb, cfg, card_count, hero_count, skill_count)?;
         Ok(Self {
             var_map,
@@ -251,6 +262,7 @@ impl TrainModel {
             hero: layers.hero,
             skill: layers.skill,
             device,
+            dtype,
             cfg: *cfg,
             card_count,
             hero_count,
@@ -296,7 +308,8 @@ impl TrainModel {
                         values.len()
                     )));
                 }
-                var.set(&Tensor::from_vec(values.clone(), dims, &device)?)?;
+                // 权重文件恒为 f32；训练精度非 f32 时装入前转成变量自身的 dtype。
+                var.set(&Tensor::from_vec(values.clone(), dims, &device)?.to_dtype(var.dtype())?)?;
                 loaded += 1;
             }
         }
@@ -307,7 +320,7 @@ impl TrainModel {
     /// 变量被原地修改后重建模块引用（`Linear` 持有的是旧存储的克隆）。
     fn rebuild(&mut self) -> candle_core::Result<()> {
         let device = self.device.clone();
-        let vb = VarBuilder::from_varmap(&self.var_map, DType::F32, &device);
+        let vb = VarBuilder::from_varmap(&self.var_map, self.dtype, &device);
         let layers = build_layers(
             vb,
             &self.cfg,
@@ -384,6 +397,7 @@ impl TrainModel {
         }
         let device = obs.device();
         let (hidden, value) = self.trunk_value(obs)?;
+        let value = value.to_dtype(DType::F32)?;
 
         let total = candidates.len();
         if total == 0 {
@@ -419,14 +433,19 @@ impl TrainModel {
         let logits = if pieces.is_empty() {
             Tensor::zeros(0, DType::F32, device)?
         } else {
-            Tensor::cat(&pieces, 0)?
+            Tensor::cat(&pieces, 0)?.to_dtype(DType::F32)?
         };
         Ok((logits, value))
     }
 
     /// 主干与价值头；返回 `[batch, hidden]` 与 `[batch]`。
     fn trunk_value(&self, obs: &Tensor) -> candle_core::Result<(Tensor, Tensor)> {
-        let mut hidden = obs.clone();
+        // 外部观测恒为 f32；训练精度非 f32 时在这里转一次，之后全程按模型精度算。
+        let mut hidden = if obs.dtype() == self.dtype {
+            obs.clone()
+        } else {
+            obs.to_dtype(self.dtype)?
+        };
         for layer in &self.trunk {
             hidden = layer.forward(&hidden)?.relu()?;
         }
@@ -448,6 +467,7 @@ impl TrainModel {
         heroes: &[i32],
     ) -> candle_core::Result<Tensor> {
         let device = hidden.device();
+        let mask_neg = self.mask_neg();
         let rows = chunk.len * chunk.max_c;
         let mut card_indices = Vec::with_capacity(rows);
         let mut hero_indices = Vec::with_capacity(rows);
@@ -500,10 +520,12 @@ impl TrainModel {
         let hero_rows = embed(&self.hero, &hero_indices, "hero.emb")?;
         let skill_rows = embed(&self.skill, &skill_indices, "skill.emb")?;
         let target_rows = embed(&self.card, &target_indices, "card.emb")?;
-        let values = Tensor::from_vec(values, (rows, ACTION_FEATURE_DIM), device)?;
+        let values =
+            Tensor::from_vec(values, (rows, ACTION_FEATURE_DIM), device)?.to_dtype(self.dtype)?;
         let trunk_ids = Tensor::from_vec(trunk_ids, rows, device)?;
         let trunk_rows = hidden.index_select(&trunk_ids, 0)?;
-        let valid = Tensor::from_vec(valid, (chunk.len, chunk.max_c), device)?;
+        let valid =
+            Tensor::from_vec(valid, (chunk.len, chunk.max_c), device)?.to_dtype(self.dtype)?;
 
         if chunk.hero {
             let selected = Tensor::cat(&[hero_rows, trunk_rows], 1)?;
@@ -558,10 +580,11 @@ impl TrainModel {
         for local in 0..chunk.len {
             let count = offsets[chunk.first + local + 1] - offsets[chunk.first + local];
             for slot in 0..chunk.max_c {
-                key_mask.push(if slot < count { 0.0 } else { MASK_NEG });
+                key_mask.push(if slot < count { 0.0 } else { mask_neg });
             }
         }
-        let key_mask = Tensor::from_vec(key_mask, (chunk.len, 1, 1, chunk.max_c), device)?;
+        let key_mask = Tensor::from_vec(key_mask, (chunk.len, 1, 1, chunk.max_c), device)?
+            .to_dtype(self.dtype)?;
         let scored = scores.broadcast_add(&key_mask)?.reshape((
             chunk.len * heads,
             chunk.max_c,
@@ -590,10 +613,11 @@ impl TrainModel {
             for kind in 0..slots {
                 let present =
                     (0..count).any(|slot| kinds[local * chunk.max_c + slot] as usize == kind);
-                presence[local * slots + kind] = if present { 0.0 } else { MASK_NEG };
+                presence[local * slots + kind] = if present { 0.0 } else { mask_neg };
             }
         }
-        let presence = Tensor::from_vec(presence, (chunk.len, slots), device)?;
+        let presence =
+            Tensor::from_vec(presence, (chunk.len, slots), device)?.to_dtype(self.dtype)?;
         let kind_masked = kind_logits.broadcast_add(&presence)?;
         let kind_max = kind_masked.max_keepdim(1)?;
         let kind_sum = kind_masked
@@ -608,7 +632,7 @@ impl TrainModel {
 
         // 组内 LSE：按 (决策, 类别) 分组求和。类别只有 16 个，用 one-hot 掩码避免
         // `[len, C, C]` 的二次方张量，也避开 Metal 上 1D scatter_add 的单线程退化。
-        let mut offmask = vec![MASK_NEG; chunk.len * chunk.max_c * slots];
+        let mut offmask = vec![mask_neg; chunk.len * chunk.max_c * slots];
         for local in 0..chunk.len {
             let count = offsets[chunk.first + local + 1] - offsets[chunk.first + local];
             for slot in 0..count {
@@ -616,7 +640,8 @@ impl TrainModel {
                 offmask[(local * chunk.max_c + slot) * slots + kind] = 0.0;
             }
         }
-        let offmask = Tensor::from_vec(offmask, (chunk.len, chunk.max_c, slots), device)?;
+        let offmask = Tensor::from_vec(offmask, (chunk.len, chunk.max_c, slots), device)?
+            .to_dtype(self.dtype)?;
         let group_masked = group_logits.unsqueeze(2)?.broadcast_add(&offmask)?;
         let group_max = group_masked.max_keepdim(1)?;
         let group_sum = group_masked
@@ -624,7 +649,7 @@ impl TrainModel {
             .exp()?
             .sum_keepdim(1)?;
         // 不存在的组 sum=0：加极小正数，避免 log(0) 的反向产生 NaN；这些组不会被 gather 命中。
-        let group_lse = (group_sum.affine(1.0, 1e-30)?.log()? + group_max)?;
+        let group_lse = (group_sum.affine(1.0, self.group_eps())?.log()? + group_max)?;
         let group_lse = group_lse.reshape((chunk.len, slots))?;
         let group_lse = group_lse.gather(&kind_indices, 1)?;
 
@@ -647,11 +672,16 @@ impl TrainModel {
         device: &Device,
     ) -> candle_core::Result<(Tensor, Tensor, Tensor)> {
         let (hidden, value) = self.trunk_value(obs)?;
+        let value = value.to_dtype(DType::F32)?;
         let mut logps = Vec::with_capacity(chunks.len());
         let mut entropies = Vec::with_capacity(chunks.len());
         for chunk in chunks {
             let hidden_chunk = hidden.narrow(0, chunk.first, chunk.len)?;
-            let logits = self.chunk_logits(&hidden_chunk, candidates, offsets, chunk, heroes)?;
+            // log 概率、熵与 PPO 目标统一在 f32 上算：这几步张量小，精度比吞吐重要；
+            // 反传会穿过这条 cast 进入 f16 的注意力与主干。
+            let logits = self
+                .chunk_logits(&hidden_chunk, candidates, offsets, chunk, heroes)?
+                .to_dtype(DType::F32)?;
             let mut penalty: Vec<f32> = Vec::with_capacity(chunk.len * chunk.max_c);
             let mut actions = Vec::with_capacity(chunk.len);
             for local in 0..chunk.len {
@@ -799,7 +829,8 @@ fn embed(table: &Tensor, indices: &[i32], name: &str) -> candle_core::Result<Ten
         }
     }
     let rows = table.index_select(&Tensor::from_vec(clamped, indices.len(), device)?, 0)?;
-    let mask = Tensor::from_vec(present, (indices.len(), 1), device)?;
+    // 存在性掩码跟随嵌入表精度：f16 表上不能乘 f32 掩码。
+    let mask = Tensor::from_vec(present, (indices.len(), 1), device)?.to_dtype(table.dtype())?;
     rows.broadcast_mul(&mask)
 }
 
@@ -1044,6 +1075,31 @@ const CHUNK_ROW_BUDGET: usize = 4096;
 
 /// 掩码用的有限大负数：避免 −inf 参与减法产生 NaN，也避免 log(0) 的反传。
 const MASK_NEG: f32 = -1e30;
+
+impl TrainModel {
+    /// 训练精度；采样模型恒为 f32。
+    pub fn dtype(&self) -> DType {
+        self.dtype
+    }
+
+    /// 掩码用的有限大负数：f16 上限约 65504，`-1e30` 会溢出成 -inf。
+    fn mask_neg(&self) -> f32 {
+        if self.dtype == DType::F16 {
+            -1e4
+        } else {
+            MASK_NEG
+        }
+    }
+
+    /// 组内 LSE 的防 log(0) 极小数；f16 下 `1e-30` 下溢为 0。
+    fn group_eps(&self) -> f64 {
+        if self.dtype == DType::F16 {
+            1e-2
+        } else {
+            1e-30
+        }
+    }
+}
 
 /// 每个决策是否「选英雄」。
 fn hero_flags(counts: &[usize], candidates: &[ActionFeatures], offsets: &[usize]) -> Vec<bool> {

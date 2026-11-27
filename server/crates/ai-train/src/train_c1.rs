@@ -149,6 +149,7 @@ impl<'a> C1Worker<'a> {
         let index = CardIndex::build(catalog);
         let mut sampler = TrainModel::new_on(
             candle_core::Device::Cpu,
+            candle_core::DType::F32,
             &cfg.model,
             index.card_count(),
             index.hero_count(),

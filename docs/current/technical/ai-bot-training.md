@@ -63,13 +63,23 @@
 
 ### 训练设备与吞吐（v3 管线）
 
-- **设备选择**：`AI_TRAIN_DEVICE` 决定训练与优化器所在设备。`metal` / `gpu` 要求编译时启用 `metal` feature，未启用直接报错，不静默降级；`cpu` 或不设置时用 CPU。`make ai-test` / `train-*` 在 macOS 上编译 `train,metal`，并传 `AI_TRAIN_DEVICE=cpu`（`AI_DEVICE=metal` 可切换），因为当前 candle 0.11 的 Metal f32 反向实测慢于 CPU（见下）。权重初始化按名字用确定性 RNG 生成，并显式写到 `VarMap` 所在设备。
-- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, ...)`），每轮更新后同步一次权重；权重 JSON/bin 格式与推理侧不变。
+- **设备选择**：`AI_TRAIN_DEVICE` 决定训练与优化器所在设备。`metal` / `gpu` 要求编译时启用 `metal` feature，未启用直接报错，不静默降级；`cpu` 或不设置时用 CPU。`make ai-test` / `train-*` 在 macOS 上编译 `train,metal`，并传 `AI_TRAIN_DEVICE=cpu`（`AI_DEVICE=metal` 可切换）。默认保持 CPU：小/中批次 Metal 更快，但大批次会因中间缓冲暴涨而不可用（见下），且默认链路不依赖 GPU。权重初始化按名字用确定性 RNG 生成，并显式写到 `VarMap` 所在设备。
+- **训练精度**：`AI_TRAIN_DTYPE` 取 `f32`（默认）/ `f16` / `bf16`，非 f32 只支持 Metal——CPU 上 f16 算子虽可执行但明显更慢（rows=20480 实测手工 norm 3.5→41.3ms、softmax 4.4→11.9ms），且取标量前必须先转 f32；`TrainModel::new_on` 对 CPU + 非 f32 直接报错。精度泛化覆盖主干、候选注意力、类别头与组内 LSE：输入观测与嵌入掩码在边界转成模型精度，掩码负数按精度取 `-1e30`（f32/bf16）或 `-1e4`（f16），组内 LSE 的防 log(0) 极小数取 `1e-2`；log 概率、熵、价值与 PPO 目标统一在 f32 上算（张量小，精度优先），反传穿过这条 cast 回到模型精度。标量不能从 f16 张量直接 `to_scalar::<f32>()`，取标量前先转 f32。f16 下权重、梯度与 Adam 动量都是 f16，尚无 loss scaling，属于测量用开关，不作为默认训练设置。
+- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, DType::F32, ...)`），每轮更新后同步一次权重；权重 JSON/bin 格式与推理侧不变。
 - **批量前向**：训练前向不再逐决策启动小算子。决策按「选英雄 / 普通招募」两种模式分组，再按 `len × max_c ≤ 4096` 的行预算切块；块内候选补齐到同一 `max_c`，自注意力、类别头与组内 LSE 都是整块张量运算。补齐位置用有限大负数 `-1e30` 掩码（避免 −inf 参与减法产生 NaN），无效位输出收敛为有限值 0。组内 LSE 用 `[len, C, 16]` one-hot 掩码替代 `[len, C, C]`，同时避开 Metal 上 1D `scatter_add` 的单线程路径。
 - **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与 CPU 采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
-- **吞吐实测**（M1 Max，release，4 epoch，batch 为决策数；基准桩验证后已删除）：
-  - `train_step` CPU：500 → 3.0s（原 10.4s）、2000 → 11.3s（原 74.0s）、8000 → 57.9s（原 683.8s）；
-  - `train_step` Metal f32：500 → 2.5s、2000 → 22.2s、8000 → 317.3s，即 batch 越大越慢于 CPU；candle 0.11 的 Metal f32 GEMM/反向不是本项目的可行加速路径，默认不启用；若后续切换到 f16/bf16 或 candle 更新后再重新评估；
+- **吞吐实测**（M1 Max，release，4 epoch，batch 为决策数，每决策约 45 个候选；基准桩验证后已删除）：
+
+  | batch | CPU f32 | Metal f32 | Metal f16 |
+  | --- | --- | --- | --- |
+  | 500 | 4.5s | 1.4s | 2.6s |
+  | 2000 | 16.7s | 5.4s | 5.3s |
+  | 4000 | 34.8s | 13.2s | 13.2s |
+  | 8000 | 82.5s | 中间缓冲涨到约 52GB，卡在命令缓冲创建，15 分钟不返回 | — |
+
+  - Metal 在小/中批次比 CPU 快 2.5–3 倍；8000 档的退化来自单张图的规模，不是块数——4000 决策拆成 4 步与一步的总耗时相差不到 5%；
+  - f16 与 f32 端到端持平：微算子层面 f16 更快（embed 13.8→2.2ms、softmax 14.6→6.7ms、matmul 5.7→4.8ms、手工 norm 20.0→17.7ms），但训练时间由反向与图规模主导，且 log 概率/熵/价值仍按 f32 计算；
+  - 上一版文档记录的 Metal 数字（2000 → 22.2s、8000 → 317.3s）与本次同档位测量不一致，疑为未预热与候选数分布不同；以本次含预热、同口径的测量为准，「Metal f32 一律慢于 CPU」的结论作废；
   - 逐决策采样（CPU candle）约 0.95ms/次，纯 Rust `ai_model` 约 5.1ms/次，因此 rollout 用 CPU candle 模型。
 - **可复现性变化**：采样改到独立的 CPU 模型、每局独立随机流并并行执行后，同一 seed 的浮点轨迹与旧实现不再逐位一致；同设备、同线程数下仍然可复现（并行度不影响结果）。
 
@@ -97,6 +107,7 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
 | `AI_DEVICE` | `cpu` | 训练设备 `AI_TRAIN_DEVICE`：`cpu` / `metal`（`metal` 需 Darwin 构建） |
 | `AI_FEATURES` | Darwin `train,metal`，其余 `train` | 训练相关 cargo feature |
+| `AI_DTYPE` | `f32` | 训练精度 `AI_TRAIN_DTYPE`：`f32` / `f16` / `bf16`（f16/bf16 只支持 `AI_DEVICE=metal`） |
 | `MAX_REARRANGE` | `2` | C2 训练采样的站位预算（`ai_core::MAX_REARRANGE_PER_TURN`），只作用于训练 rollout |
 | `SEEDS` | `2000` | `ai-eval` 的固定种子数 |
 | `RUN` | 空 | `ai-eval --run <dir>`，把评测指向某个检查点目录 |
