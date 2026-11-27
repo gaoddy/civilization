@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from typing import cast
 
@@ -15,12 +16,13 @@ import mlx.utils as mlx_utils
 import numpy as np
 import pytest
 
-from train.model import ModelConfig, Policy
+from train.model import PICK_HERO_KIND, ModelConfig, Policy
 from train.ppo import (
     FEATURE_DIM,
     EntropyGuard,
     PpoBatch,
     PpoConfig,
+    clip_gradients,
     entropy_target,
     normalise_advantages,
     ppo_loss,
@@ -105,6 +107,13 @@ def _eval_metrics(loss: mx.array, metrics: dict[str, mx.array]) -> dict[str, flo
 
 def _scalar(value: mx.array) -> float:
     return float(cast(float, value.item()))
+
+
+def _as_float(metrics: dict[str, float | bool | None], name: str) -> float:
+    """读回 `update` 的数值指标;失败/跳过路径为 None 或 bool 时直接断言失败。"""
+    value = metrics[name]
+    assert isinstance(value, float)
+    return value
 
 
 def _params(model: Policy) -> list[np.ndarray]:
@@ -201,6 +210,31 @@ def test_ppo_loss_entropy_matches_hierarchical_reference() -> None:
     assert math.isfinite(values["loss"])
 
 
+def test_ppo_loss_pick_hero_branch_uses_hero_head() -> None:
+    """选英雄整批(kind=14)走独立头:logp 与熵来自其原始分数的 log-softmax。"""
+    model = _model()
+    batch = _batch([3], kinds=[[PICK_HERO_KIND] * 3])
+    loss, metrics = ppo_loss(model, batch, PpoConfig())
+    values = _eval_metrics(loss, metrics)
+    scores = model(
+        batch.obs[0],
+        batch.features[0, :3],
+        batch.cards[0, :3],
+        batch.heroes[0, :3],
+        batch.skills[0, :3],
+        batch.targets[0, :3],
+        batch.kinds[0, :3],
+    )
+    logits = np.asarray(scores["logits"], dtype=np.float64)
+    shifted = logits - logits.max()
+    logp = shifted - math.log(float(np.sum(np.exp(shifted))))
+    expected = float(-np.sum(np.exp(logp) * logp))
+    assert values["entropy"] == pytest.approx(expected, rel=1e-5, abs=1e-6)
+    assert values["entropy"] > 0.0
+    assert math.isfinite(values["loss"])
+    assert math.isfinite(values["policy_loss"])
+
+
 # ---------------------------------------------------------------------------
 # 每批内优势归一化：缩放原始优势不改变损失
 # ---------------------------------------------------------------------------
@@ -226,9 +260,13 @@ def test_update_skips_below_min_update_decisions() -> None:
     optimizer = optim.AdamW(learning_rate=3e-4)
     batch = _batch([1, 1])
     before = _params(model)
-    metrics = update(model, optimizer, batch, PpoConfig(min_update_decisions=512), 1.0)
+    metrics = update(model, optimizer, batch, PpoConfig(min_update_decisions=512), 0.01)
     assert metrics["skipped"] is True
     assert metrics["decision_count"] == 2.0
+    # 没跑更新就没有测量值;None 可安全 JSON 序列化。
+    assert metrics["loss"] is None
+    assert metrics["entropy"] is None
+    json.dumps(metrics, allow_nan=False)
     assert int(optimizer.state["step"].item()) == 0
     for expected, actual in zip(before, _params(model), strict=True):
         np.testing.assert_array_equal(expected, actual)
@@ -239,18 +277,64 @@ def test_update_skips_below_min_update_decisions() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_clip_gradients_scales_by_global_norm_and_preserves_direction() -> None:
+    # 5 与 12 正交拼成全局范数 13;阈值 1.0 应缩放 1/13。
+    grads = [
+        mx.array([[3.0, 0.0], [0.0, 4.0]], dtype=mx.float32),
+        mx.array([12.0], dtype=mx.float32),
+    ]
+    scaled, before, after, clipped = clip_gradients(grads, 1.0)
+    mx.eval(*scaled, before, after)
+    assert clipped is True
+    assert _scalar(before) == pytest.approx(13.0, rel=1e-6)
+    # 关键:R17 要求的「真的按全局范数等比缩放」。
+    assert _scalar(after) == pytest.approx(1.0, rel=1e-5)
+    original = np.concatenate([np.asarray(g, dtype=np.float64).ravel() for g in grads])
+    actual = np.concatenate([np.asarray(g, dtype=np.float64).ravel() for g in scaled])
+    np.testing.assert_allclose(actual, original * (1.0 / 13.0), rtol=1e-5, atol=1e-7)
+    # 方向不变:缩放前后向量成比例(余弦相似度为 1)。
+    cosine = float(actual @ original / (np.linalg.norm(actual) * np.linalg.norm(original)))
+    assert cosine == pytest.approx(1.0, rel=1e-6)
+
+
+def test_clip_gradients_leaves_small_norm_unchanged() -> None:
+    grads = [mx.array([0.3, 0.4], dtype=mx.float32)]
+    scaled, before, after, clipped = clip_gradients(grads, 1.0)
+    mx.eval(*scaled, before, after)
+    assert clipped is False
+    assert _scalar(before) == pytest.approx(0.5, rel=1e-6)
+    assert _scalar(after) == pytest.approx(0.5, rel=1e-6)
+    np.testing.assert_array_equal(np.asarray(scaled[0]), np.asarray(grads[0]))
+
+
 def test_update_clips_gradients_by_global_norm() -> None:
     model = _model()
     cfg = PpoConfig(min_update_decisions=1, epochs=1, grad_clip=1e-12, lr=1e-3)
     optimizer = optim.AdamW(learning_rate=cfg.lr)
     batch = _batch([1, 1])
-    metrics = update(model, optimizer, batch, cfg, 1.0)
+    metrics = update(model, optimizer, batch, cfg, 0.01)
     assert metrics["skipped"] is False
     assert metrics["clipped"] is True
-    assert float(metrics["grad_norm"]) > cfg.grad_clip
-    assert float(metrics["grad_norm_after"]) <= cfg.grad_clip * (1.0 + 1e-6)
-    assert float(metrics["nan_count"]) == 0.0
+    before = _as_float(metrics, "grad_norm")
+    after = _as_float(metrics, "grad_norm_after")
+    assert before > cfg.grad_clip
+    # `grad_norm_after` 必须是缩放后的实测范数:删除缩放会等于 before 而失败。
+    assert after <= cfg.grad_clip * (1.0 + 1e-5)
+    assert after == pytest.approx(cfg.grad_clip, rel=1e-3)
+    assert _as_float(metrics, "nan_count") == 0.0
     assert int(optimizer.state["step"].item()) == 1
+    assert all(np.isfinite(array).all() for array in _params(model))
+
+
+def test_update_default_epochs_runs_four_steps() -> None:
+    model = _model()
+    config = PpoConfig(min_update_decisions=1)  # epochs 默认 4。
+    optimizer = optim.AdamW(learning_rate=config.lr)
+    batch = _batch([2, 2])
+    metrics = update(model, optimizer, batch, config, 0.01)
+    assert metrics["skipped"] is False
+    assert int(optimizer.state["step"].item()) == 4
+    assert _as_float(metrics, "nan_count") == 0.0
     assert all(np.isfinite(array).all() for array in _params(model))
 
 
@@ -266,9 +350,15 @@ def test_update_skips_update_on_non_finite_gradients() -> None:
     batch = _batch([1, 1], advantages=np.array([np.nan, 1.0], dtype=np.float32))
     before = _params(model)
     before_lr = _scalar(optimizer.state["learning_rate"])
-    metrics = update(model, optimizer, batch, config, 1.0)
+    metrics = update(model, optimizer, batch, config, 0.01)
     assert metrics["skipped"] is True
-    assert float(metrics["nan_count"]) > 0.0
+    assert _as_float(metrics, "nan_count") > 0.0
+    # 失败路径的数值指标不得是 NaN:写 None,标准 JSON 可序列化。
+    assert metrics["loss"] is None
+    assert metrics["policy_loss"] is None
+    assert metrics["value_loss"] is None
+    assert metrics["entropy"] is None
+    json.dumps(metrics, allow_nan=False)
     assert int(optimizer.state["step"].item()) == 0
     # 失败路径不能改学习率,否则检查点里的 optimizer 状态会被污染。
     assert _scalar(optimizer.state["learning_rate"]) == before_lr
@@ -283,15 +373,31 @@ def test_update_skips_update_on_non_finite_gradients() -> None:
 
 
 def test_entropy_target_uses_relative_floor() -> None:
+    # `initial_entropy` 是初始熵奖励系数;退火值高于系数下限时取退火值。
     config = PpoConfig(entropy=0.01, entropy_floor_ratio=0.1)
-    # 退火系数高于下限时取退火值。
-    assert entropy_target(config, 0.02) == pytest.approx(0.01)
-    # 退火系数低于下限时取初始熵的 10%。
-    assert entropy_target(config, 7.0) == pytest.approx(0.7)
+    assert entropy_target(config, 0.01) == pytest.approx(0.01)
+    # 退火到 0 时用初始系数的 10%(默认 0.01 -> 0.001)。
+    decayed = PpoConfig(entropy=0.0, entropy_floor_ratio=0.1)
+    assert entropy_target(decayed, 0.01) == pytest.approx(0.001)
+    # 初始系数更大时下限随之放大。
+    assert entropy_target(decayed, 0.5) == pytest.approx(0.05)
+
+
+def test_entropy_guard_records_first_observation_as_baseline() -> None:
+    guard = EntropyGuard(alert_ratio=0.05)
+    # 首轮实测熵成为基准 H0,不参与告警。
+    assert guard.observe(2.0) is False
+    assert guard.entropy_baseline == 2.0
+    assert guard.low_streak == 0
+    # 阈值是 0.05 * H0 = 0.1;3 次低于阈值才告警。
+    assert guard.observe(0.2) is False
+    assert guard.observe(0.05) is False
+    assert guard.observe(0.05) is False
+    assert guard.observe(0.05) is True
 
 
 def test_entropy_guard_alarms_after_three_consecutive_low_updates() -> None:
-    guard = EntropyGuard(initial_entropy=10.0, alert_ratio=0.05)
+    guard = EntropyGuard(entropy_baseline=10.0, alert_ratio=0.05)
     assert guard.observe(0.1) is False
     assert guard.observe(0.1) is False
     assert guard.observe(0.1) is True
@@ -302,16 +408,38 @@ def test_entropy_guard_alarms_after_three_consecutive_low_updates() -> None:
     assert guard.alarm is False
 
 
-def test_update_reports_entropy_alarm_after_three_low_updates() -> None:
+def test_update_seeds_guard_entropy_baseline_from_first_measurement() -> None:
     model = _model()
     config = PpoConfig(min_update_decisions=1, epochs=1)
     optimizer = optim.AdamW(learning_rate=config.lr)
-    # 单候选决策的熵恒为 0,低于 5% * 3.0 = 0.15。
+    batch = _batch([3], kinds=[[0, 0, 1]])
+    guard = EntropyGuard()
+    result = update(model, optimizer, batch, config, 0.01, guard)
+    measured = _as_float(result, "entropy")
+    assert measured > 0.0
+    # H0 是实测 nats,由 guard 自己记录,不是 `initial_entropy` 系数。
+    assert guard.entropy_baseline == pytest.approx(measured)
+    assert result["entropy_alarm"] is False
+
+
+def test_update_reports_entropy_alarm_after_three_low_updates() -> None:
+    model = _model()
+    # entropy=0 让系数下限生效:max(0.1 * 0.01, 0) = 0.001。
+    config = PpoConfig(min_update_decisions=1, epochs=1, entropy=0.0)
+    optimizer = optim.AdamW(learning_rate=config.lr)
+    # 单候选决策的观测熵恒为 0;显式给 guard 一个 H0=3.0 的基准,阈值 0.15。
     batch = _batch([1, 1])
-    guard = EntropyGuard(initial_entropy=3.0)
-    results = [update(model, optimizer, batch, config, 3.0, guard) for _ in range(3)]
-    assert [float(result["entropy_low_streak"]) for result in results] == [1.0, 2.0, 3.0]
+    guard = EntropyGuard(entropy_baseline=3.0)
+    results = [update(model, optimizer, batch, config, 0.01, guard) for _ in range(3)]
+    assert [_as_float(result, "entropy_low_streak") for result in results] == [
+        1.0,
+        2.0,
+        3.0,
+    ]
     assert results[0]["entropy_alarm"] is False
     assert results[1]["entropy_alarm"] is False
     assert results[2]["entropy_alarm"] is True
-    assert float(results[0]["entropy_target"]) == pytest.approx(0.3)
+    # 三个字段的语义分开:实测 nats、系数下限、本步实际系数。
+    assert _as_float(results[0], "entropy") == pytest.approx(0.0)
+    assert _as_float(results[0], "entropy_target") == pytest.approx(0.001)
+    assert _as_float(results[0], "entropy_coef") == pytest.approx(0.001)

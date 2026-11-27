@@ -46,6 +46,22 @@ Task 9 的 ``read_batch`` 要按 ``offsets`` 把扁平列切成 N 段、每段�
 
 层级 logits 复用 `train.model.hierarchical_logits`(选英雄整批则由策略的独立头
 打分后做一次 log-softmax),Python 不重算 GAE、不重算优势的时序结构。
+
+熵口径(R14/R18)
+===============
+
+`update` 的 `initial_entropy` 参数是**初始熵奖励系数**(训练起点的 `cfg.entropy`,
+默认 0.01),不是观测熵。两个量不要混用：
+
+- `entropy_target`：熵奖励系数的**下限**,`max(entropy_floor_ratio * initial_entropy,
+  cfg.entropy)`,默认即 `>= 0.001`;`cfg.entropy` 是编排侧退火后的系数。
+- `entropy_coef`：本步**实际使用**的系数,当前等于 `entropy_target`(下限已包含
+  退火值),分开命名只为日志里能区分「下限」与「实际值」。
+- `entropy`：本步**实测**平均观测熵,单位为 nats。R18 的「低于 5% 连续 3 次」
+  比较的是观测熵,基准 H0 是首轮实测熵,由 `EntropyGuard` 自己记录。
+
+失败路径(非有限梯度或损失)不做参数更新,数值指标写 `None`(JSON null),
+Task 13 可直接 `json.dumps`,不会产生 `NaN`/`Infinity` 这类非标准 JSON。
 """
 
 from __future__ import annotations
@@ -70,6 +86,8 @@ VALUE_COEF = 0.5
 ENTROPY_ALERT_RATIO = 0.05
 #: R18 连续低熵告警所需的更新次数。
 ENTROPY_ALERT_STREAK = 3
+#: `update` 的返回指标;失败/跳过路径未测量的数值项为 `None`(JSON null)。
+UpdateResult = dict[str, float | bool | None]
 
 
 @dataclass(frozen=True)
@@ -78,10 +96,11 @@ class PpoConfig:
 
     clip: float = 0.2
     value_clip: float = 0.2
+    #: 编排侧按进度退火后的熵奖励系数;Task 13 每轮传入。
     entropy: float = 0.01
-    #: R18：熵奖励系数不低于「初始熵 x 该比例」。
+    #: R18：熵奖励系数下限 = 初始系数 x 该比例(默认 0.01 x 0.1 = 0.001)。
     entropy_floor_ratio: float = 0.1
-    #: R18：观测熵低于「初始熵 x 该比例」视为低熵;连续 3 次告警。
+    #: R18：观测熵(nats)低于首轮实测熵 H0 的这个比例视为低熵;连续 3 次告警。
     entropy_alert_ratio: float = ENTROPY_ALERT_RATIO
     lr: float = 3e-4
     epochs: int = 4
@@ -112,20 +131,27 @@ class PpoBatch:
 
 @dataclass
 class EntropyGuard:
-    """跨更新累计低熵次数;R18 的「连续 3 次」不能靠单次返回判定。
+    """跨更新累计**观测熵**(单位 nats)的低熵次数;R18 的「连续 3 次」不能靠单次返回判定。
 
+    首轮 `observe` 把实测平均熵记为基准 H0(不参与告警),之后把观测熵与
+    `alert_ratio * H0` 比较。基准由 guard 自己记录,调用方不需要另传初始观测熵。
     Task 9/13 在训练循环里持有一个实例,每次 `update` 复用;不传时 `update`
-    只返回单次状态,连续告警由调用方累计。
+    本次新建一个,只能记录单次状态。
     """
 
-    initial_entropy: float
+    entropy_baseline: float | None = None
     alert_ratio: float = ENTROPY_ALERT_RATIO
     low_streak: int = 0
     alarm: bool = False
 
     def observe(self, entropy: float) -> bool:
-        """记录一次观测熵,返回是否已达到连续低熵告警。"""
-        if entropy < self.alert_ratio * self.initial_entropy:
+        """记录一次实测观测熵(nats),返回是否已达到连续低熵告警。"""
+        if self.entropy_baseline is None:
+            self.entropy_baseline = entropy
+            self.low_streak = 0
+            self.alarm = False
+            return False
+        if entropy < self.alert_ratio * self.entropy_baseline:
             self.low_streak += 1
         else:
             self.low_streak = 0
@@ -173,11 +199,11 @@ def normalise_advantages(values: np.ndarray | list[float]) -> np.ndarray:
 
 
 def entropy_target(cfg: PpoConfig, initial_entropy: float) -> float:
-    """R18 熵奖励系数：退火值与相对下限取大。
+    """R18 熵奖励系数的下限：初始系数 x `entropy_floor_ratio`,且不低于退火值。
 
-    `cfg.entropy` 是编排侧按进度退火后的系数(Task 13 每轮传入);下限是
-    初始熵的 `entropy_floor_ratio`。`update` 用这个值替换 `cfg.entropy` 后
-    再算损失,避免退火到 0 后策略锐化。
+    `initial_entropy` 是**初始熵奖励系数**(训练起点的 `cfg.entropy`,默认 0.01),
+    不是观测熵;`cfg.entropy` 是编排侧按进度退火后的系数(Task 13 每轮传入)。
+    返回 `max(floor_ratio * initial_entropy, cfg.entropy)`,默认 `>= 0.001`。
     """
     return max(cfg.entropy_floor_ratio * initial_entropy, cfg.entropy)
 
@@ -381,9 +407,76 @@ def _scalar(value: mx.array) -> float:
     return float(cast(float, value.item()))
 
 
+def _finite_or_none(value: float) -> float | None:
+    """JSON 安全读数：非有限值写成 `None`(`json.dumps` 不接受 NaN/Infinity)。"""
+    return value if math.isfinite(value) else None
+
+
+def global_grad_norm(grads: Any) -> mx.array:
+    """梯度树所有叶子平方和的平方根(全局 L2 范数)。"""
+    total = mx.array(0.0, dtype=mx.float32)
+    for gradient in _flat(grads):
+        total = total + mx.sum(gradient * gradient)
+    return mx.sqrt(total)
+
+
+def clip_gradients(grads: Any, clip: float) -> tuple[Any, mx.array, mx.array, bool]:
+    """R17：按全局 L2 范数等比缩放梯度树。
+
+    返回 `(缩放后的梯度树, 裁剪前范数, 裁剪后范数, 是否裁剪)`。裁剪后范数由
+    **缩放后的梯度重新计算**,不是把 `clip` 直接当成范数写回;缩放前后向量严格
+    成比例,方向不变。`clip <= 0` 表示不裁剪;范数为 0 时不缩放(避免除零)。
+    """
+    norm_before = global_grad_norm(grads)
+    before_value = _scalar(norm_before)
+    clipped = clip > 0 and before_value > clip and before_value > 0
+    if clipped:
+        scale = clip / norm_before
+        grads = mlx_utils.tree_map(lambda gradient: gradient * scale, grads)
+    norm_after = global_grad_norm(grads)
+    return grads, norm_before, norm_after, clipped
+
+
 # ---------------------------------------------------------------------------
 # 一次参数更新
 # ---------------------------------------------------------------------------
+
+
+def _update_result(
+    *,
+    skipped: bool,
+    decision_count: int,
+    nan_count: float,
+    grad_norm: float | None,
+    grad_norm_after: float | None,
+    clipped: bool,
+    loss: float | None,
+    policy_loss: float | None,
+    value_loss: float | None,
+    clip_fraction: float | None,
+    entropy: float | None,
+    entropy_target: float,
+    entropy_coef: float,
+    guard: EntropyGuard,
+) -> UpdateResult:
+    """组装 `update` 的返回指标;统一键集合与 JSON 安全约定。"""
+    return {
+        "skipped": skipped,
+        "decision_count": float(decision_count),
+        "nan_count": nan_count,
+        "grad_norm": grad_norm,
+        "grad_norm_after": grad_norm_after,
+        "clipped": clipped,
+        "loss": loss,
+        "policy_loss": policy_loss,
+        "value_loss": value_loss,
+        "clip_fraction": clip_fraction,
+        "entropy": entropy,
+        "entropy_target": entropy_target,
+        "entropy_coef": entropy_coef,
+        "entropy_low_streak": float(guard.low_streak),
+        "entropy_alarm": guard.alarm,
+    }
 
 
 def update(
@@ -393,39 +486,45 @@ def update(
     cfg: PpoConfig,
     initial_entropy: float,
     guard: EntropyGuard | None = None,
-) -> dict[str, float | bool]:
-    """跑 `cfg.epochs` 次 PPO 更新并返回指标(R17-R19、R21)。
+) -> UpdateResult:
+    """跑 `cfg.epochs` 次 PPO 更新并返回指标(R14、R17-R19、R21)。
+
+    `initial_entropy` 是**初始熵奖励系数**(训练起点的 `cfg.entropy`,默认 0.01),
+    用来算系数下限 `entropy_target`;它不参与 R18 告警。告警比较的是实测观测熵
+    (nats)与首轮基准 H0 的 `entropy_alert_ratio`,H0 由 `guard` 自己记录
+    (不传则本次新建,只能记录单次状态)。
 
     稳定性顺序：
     1. R19：决策数不足 `min_update_decisions` 时立即返回,不碰模型/优化器;
     2. 反传后求全局梯度范数(R17),超过 `grad_clip` 等比缩放;
-    3. 梯度或损失非有限时不步进,返回 `nan_count`(R21);该路径也不改学习率;
-    4. 每轮观测熵低于初始熵的 `entropy_alert_ratio` 时累计,连续 3 次告警(R18)。
+    3. 梯度或损失非有限时不步进,返回 `nan_count`(R21);该路径也不改学习率,
+       数值指标写 `None`,保证可 JSON 序列化;
+    4. 本步实测平均熵低于首轮基准的 `entropy_alert_ratio` 时累计,连续 3 次告警(R18)。
 
-    `grad_norm` / `grad_norm_after` 取各 epoch 裁剪前 / 裁剪后范数的最大值,
-    便于回查一次更新里最陡的那一步。
+    `grad_norm` / `grad_norm_after` 取各 epoch 裁剪前 / 裁剪后**实测**范数的最大值;
+    裁剪后范数由缩放后的梯度重新计算,不是把阈值直接写回。
     """
     _validate(batch)
     decisions = int(batch.obs.shape[0])
     target = entropy_target(cfg, initial_entropy)
-    monitor = guard if guard is not None else EntropyGuard(initial_entropy=initial_entropy)
+    monitor = guard if guard is not None else EntropyGuard()
     if decisions < cfg.min_update_decisions:
-        return {
-            "skipped": True,
-            "decision_count": float(decisions),
-            "nan_count": 0.0,
-            "grad_norm": 0.0,
-            "grad_norm_after": 0.0,
-            "clipped": False,
-            "loss": 0.0,
-            "policy_loss": 0.0,
-            "value_loss": 0.0,
-            "clip_fraction": 0.0,
-            "entropy": 0.0,
-            "entropy_target": target,
-            "entropy_low_streak": float(monitor.low_streak),
-            "entropy_alarm": monitor.alarm,
-        }
+        return _update_result(
+            skipped=True,
+            decision_count=decisions,
+            nan_count=0.0,
+            grad_norm=0.0,
+            grad_norm_after=0.0,
+            clipped=False,
+            loss=None,
+            policy_loss=None,
+            value_loss=None,
+            clip_fraction=None,
+            entropy=None,
+            entropy_target=target,
+            entropy_coef=target,
+            guard=monitor,
+        )
 
     effective = replace(cfg, entropy=target)
     loss_and_grad = value_and_grad(model, _loss_only)
@@ -433,51 +532,59 @@ def update(
     grad_norm_after = 0.0
     clipped_any = False
     nan_count = 0.0
-    last_loss = math.nan
     for _ in range(max(1, cfg.epochs)):
         loss, grads = loss_and_grad(model, batch, effective)
         flat = _flat(grads)
-        squared = [mx.sum(gradient * gradient) for gradient in flat]
-        total = squared[0] if squared else mx.array(0.0)
-        for term in squared[1:]:
-            total = total + term
-        norm = mx.sqrt(total)
         non_finite = [
             int(gradient.size) - mx.sum(mx.isfinite(gradient)) for gradient in flat
         ]
-        mx.eval(loss, norm, *non_finite)
-        last_loss = _scalar(loss)
-        epoch_norm = _scalar(norm)
+        mx.eval(loss, *non_finite)
+        loss_value = _scalar(loss)
         nan_count = float(sum(int(_scalar(count)) for count in non_finite))
-        if not math.isfinite(last_loss) or not math.isfinite(epoch_norm):
+        if not math.isfinite(loss_value):
             nan_count = max(nan_count, 1.0)
         if nan_count > 0:
             # 不步进、也不改学习率：优化器状态保持上一次成功更新的样子。
-            return {
-                "skipped": True,
-                "decision_count": float(decisions),
-                "nan_count": nan_count,
-                "grad_norm": grad_norm,
-                "grad_norm_after": grad_norm_after,
-                "clipped": False,
-                "loss": last_loss,
-                "policy_loss": math.nan,
-                "value_loss": math.nan,
-                "clip_fraction": 0.0,
-                "entropy": 0.0,
-                "entropy_target": target,
-                "entropy_low_streak": float(monitor.low_streak),
-                "entropy_alarm": monitor.alarm,
-            }
-        clipped = cfg.grad_clip > 0 and epoch_norm > cfg.grad_clip
-        epoch_after = cfg.grad_clip if clipped else epoch_norm
+            return _update_result(
+                skipped=True,
+                decision_count=decisions,
+                nan_count=nan_count,
+                grad_norm=_finite_or_none(grad_norm),
+                grad_norm_after=_finite_or_none(grad_norm_after),
+                clipped=False,
+                loss=None,
+                policy_loss=None,
+                value_loss=None,
+                clip_fraction=None,
+                entropy=None,
+                entropy_target=target,
+                entropy_coef=target,
+                guard=monitor,
+            )
+        grads, norm_before, norm_after, clipped = clip_gradients(grads, cfg.grad_clip)
+        mx.eval(norm_before, norm_after)
+        epoch_norm = _scalar(norm_before)
+        epoch_after = _scalar(norm_after)
+        if not math.isfinite(epoch_norm) or not math.isfinite(epoch_after):
+            nan_count = max(nan_count, 1.0)
+            return _update_result(
+                skipped=True,
+                decision_count=decisions,
+                nan_count=nan_count,
+                grad_norm=_finite_or_none(grad_norm),
+                grad_norm_after=_finite_or_none(grad_norm_after),
+                clipped=False,
+                loss=None,
+                policy_loss=None,
+                value_loss=None,
+                clip_fraction=None,
+                entropy=None,
+                entropy_target=target,
+                entropy_coef=target,
+                guard=monitor,
+            )
         grad_norm = max(grad_norm, epoch_norm)
         grad_norm_after = max(grad_norm_after, epoch_after)
-        if clipped:
-            scale = cfg.grad_clip / epoch_norm
-            grads = mlx_utils.tree_map(
-                lambda gradient, factor=scale: gradient * factor, grads
-            )
         clipped_any = clipped_any or clipped
         optimizer.learning_rate = effective.lr
         optimizer.update(model, grads)
@@ -488,19 +595,19 @@ def update(
     mx.eval(final_loss, *metrics.values())
     entropy_value = _scalar(metrics["entropy"])
     monitor.observe(entropy_value)
-    return {
-        "skipped": False,
-        "decision_count": float(decisions),
-        "nan_count": nan_count,
-        "grad_norm": grad_norm,
-        "grad_norm_after": grad_norm_after,
-        "clipped": clipped_any,
-        "loss": _scalar(final_loss),
-        "policy_loss": _scalar(metrics["policy_loss"]),
-        "value_loss": _scalar(metrics["value_loss"]),
-        "clip_fraction": _scalar(metrics["clip_fraction"]),
-        "entropy": entropy_value,
-        "entropy_target": target,
-        "entropy_low_streak": float(monitor.low_streak),
-        "entropy_alarm": monitor.alarm,
-    }
+    return _update_result(
+        skipped=False,
+        decision_count=decisions,
+        nan_count=nan_count,
+        grad_norm=_finite_or_none(grad_norm),
+        grad_norm_after=_finite_or_none(grad_norm_after),
+        clipped=clipped_any,
+        loss=_finite_or_none(_scalar(final_loss)),
+        policy_loss=_finite_or_none(_scalar(metrics["policy_loss"])),
+        value_loss=_finite_or_none(_scalar(metrics["value_loss"])),
+        clip_fraction=_finite_or_none(_scalar(metrics["clip_fraction"])),
+        entropy=_finite_or_none(entropy_value),
+        entropy_target=target,
+        entropy_coef=target,
+        guard=monitor,
+    )
