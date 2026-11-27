@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use ai_core::OBS_DIM;
-use ai_model::{ModelConfig, Weights};
+use ai_model::{ModelConfig, WEIGHTS_FILE, Weights};
 use bot_ai::Policy;
 use bot_ai::neural::{NeuralPolicy, PolicyError};
 use rule_engine::data::Catalog;
@@ -104,7 +104,7 @@ fn neural_policy_loads_weights_from_dir() {
     let dir = std::env::temp_dir().join(format!("bot-ai-neural-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("建目录");
     zero_weights(&catalog)
-        .save(&dir.join("weights.json"))
+        .save(&dir.join(WEIGHTS_FILE))
         .expect("写权重");
     let policy = NeuralPolicy::load(&dir, &catalog).expect("加载");
     let (engine, state) = started_state(&catalog);
@@ -130,7 +130,7 @@ fn load_rejects_weights_from_another_catalog() {
     let dir = std::env::temp_dir().join(format!("bot-ai-catalog-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("建目录");
     zero_weights(&catalog)
-        .save(&dir.join("weights.json"))
+        .save(&dir.join(WEIGHTS_FILE))
         .expect("写权重");
     let manifest = dir.join("manifest.json");
 
@@ -197,7 +197,7 @@ fn shared_load_reuses_one_instance_per_directory_and_catalog() {
     let dir = std::env::temp_dir().join(format!("bot-ai-shared-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("建目录");
     zero_weights(&catalog)
-        .save(&dir.join("weights.json"))
+        .save(&dir.join(WEIGHTS_FILE))
         .expect("写权重");
 
     let first = NeuralPolicy::load_shared(&dir, &catalog).expect("第一次加载");

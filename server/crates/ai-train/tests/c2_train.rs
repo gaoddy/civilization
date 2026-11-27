@@ -3,7 +3,7 @@
 #![cfg(feature = "train")]
 
 use ai_core::CardIndex;
-use ai_model::ModelConfig;
+use ai_model::{ModelConfig, WEIGHTS_FILE};
 use ai_train::ppo::TrainModel;
 use ai_train::train_c2::{
     C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, train_c2,
@@ -158,8 +158,8 @@ fn training_writes_periodic_checkpoints() {
     assert_eq!(steps.len(), 2, "每批次一个检查点，实际 {steps:?}");
     for step in &steps {
         assert!(
-            dir.join(step).join("weights.json").is_file(),
-            "检查点 {step} 应有 weights.json"
+            dir.join(step).join(WEIGHTS_FILE).is_file(),
+            "检查点 {step} 应有 deploy.safetensors"
         );
     }
 

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History};
-use ai_model::{ModelConfig, ModelError, Weights, forward};
+use ai_model::{ModelConfig, ModelError, WEIGHTS_FILE, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
@@ -89,13 +89,13 @@ impl NeuralPolicy {
         })
     }
 
-    /// 从目录下的 `weights.json` 加载。
+    /// 从目录下的 `deploy.safetensors` 加载。
     ///
     /// 同时校验同目录 `manifest.json` 的 `catalog_hash`：权重是旧卡表训出来的
     /// 时候直接拒绝，避免把嵌入查错。清单缺失或没有该字段时跳过校验（旧产物）。
     pub fn load(dir: &Path, catalog: &Catalog) -> Result<Self, PolicyError> {
         verify_catalog_hash(dir, catalog)?;
-        let weights = Weights::load(&dir.join("weights.json"))?;
+        let weights = Weights::load(&dir.join(WEIGHTS_FILE))?;
         Self::from_weights(weights, catalog)
     }
 

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
-use ai_model::{ModelConfig, Weights};
+use ai_model::{ModelConfig, WEIGHTS_FILE, Weights};
 use ai_train::data_c0::BoardSample;
 use ai_train::eval::eval_c1;
 use ai_train::ppo::TrainModel;
@@ -111,7 +111,7 @@ fn checkpoint_round_trips() {
 
     let directory = unique_dir();
     fs::create_dir_all(&directory).expect("建目录");
-    let path = directory.join("weights.json");
+    let path = directory.join(WEIGHTS_FILE);
     weights.save(&path).expect("保存");
     let loaded = Weights::load(&path).expect("读取");
     assert_eq!(loaded.tensors, weights.tensors);

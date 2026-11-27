@@ -102,7 +102,7 @@ pub struct C2Config {
     pub sample_threads: usize,
     /// 每多少次 PPO 更新写一份检查点；0 表示不落盘。
     ///
-    /// 只存权重（`<dir>/<更新次数>/weights.json`），不存优化器状态：崩了以后
+    /// 只存权重（`<dir>/<更新次数>/deploy.safetensors`），不存优化器状态：崩了以后
     /// 可以从最近检查点接着评测或继续训练，但不是一个逐位可复现的续训点。
     pub checkpoint_every: usize,
     /// 对局种子池；按对局序号循环取用。
@@ -1207,9 +1207,10 @@ pub fn train_c2(
                 && cfg.checkpoint_every > 0
                 && updates.is_multiple_of(cfg.checkpoint_every)
             {
-                model
-                    .weights()?
-                    .save(&dir.join(format!("{updates:05}")).join("weights.json"))?;
+                model.weights()?.save(
+                    &dir.join(format!("{updates:05}"))
+                        .join(ai_model::WEIGHTS_FILE),
+                )?;
             }
         }
     }

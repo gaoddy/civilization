@@ -368,7 +368,7 @@ mod tests {
     #[test]
     fn rejects_legacy_json_weights_with_reexport_hint() {
         let dir = tempdir().expect("临时目录");
-        let path = dir.path().join("weights.json");
+        let path = dir.path().join(WEIGHTS_FILE);
         std::fs::write(
             &path,
             br#"{"version":5,"card_count":0,"hero_count":0,"skill_count":0,"tensors":{}}"#,
