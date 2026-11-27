@@ -31,7 +31,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo] [--candidate-prune on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -464,6 +464,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut lr_floor = 0.1f32;
     let mut entropy_final = 0.0f32;
     let mut objective = ai_train::ppo::Objective::Ppo;
+    let mut candidate_prune = false;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
@@ -521,6 +522,15 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                 objective = ai_train::ppo::Objective::parse(&value)
                     .ok_or_else(|| format!("--objective 只支持 ppo 或 grpo：{value}"))?;
             }
+            "--candidate-prune" => {
+                candidate_prune = match value.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    other => {
+                        return Err(format!("--candidate-prune 只支持 on 或 off：{other}"));
+                    }
+                };
+            }
             "--batch-episodes" => {
                 batch_episodes = Some(
                     value
@@ -560,6 +570,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
         checkpoint_every,
         max_rearrange,
+        candidate_prune,
         batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
@@ -592,6 +603,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "snapshot_every": cfg.snapshot_every,
         "checkpoint_every": cfg.checkpoint_every,
         "max_rearrange": cfg.max_rearrange,
+        "candidate_prune": cfg.candidate_prune,
         "lr": cfg.ppo.lr,
         "lr_floor": cfg.lr_floor,
         "entropy": cfg.ppo.entropy,

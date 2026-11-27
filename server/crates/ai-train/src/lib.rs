@@ -3,6 +3,7 @@
 //! `candle` 依赖放在可选 feature `train` 后，`cargo test --workspace` 默认不编译它；
 //! 二进制始终可编译，只有训练子命令需要 `--features train`。
 
+pub mod candidates;
 pub mod data_c0;
 #[cfg(feature = "train")]
 pub mod device;

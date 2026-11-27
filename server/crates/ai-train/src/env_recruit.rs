@@ -15,6 +15,7 @@ use rule_engine::playstyles;
 use rule_engine::rng::{RngStreams, seed_from_u64};
 use rule_engine::state::{GameState, MinionInstance, Phase, Seat};
 
+use crate::candidates::{CandidateFilter, KeepAll};
 use crate::data_c0::BoardSample;
 use crate::data_c0::board_observation;
 use crate::env::PLAYER_COUNT;
@@ -167,8 +168,17 @@ impl RecruitEnv {
 
     /// 当前合法动作与各自的候选特征；训练与评测共用同一份打分输入。
     pub fn action_candidates(&self) -> Vec<(Action, ActionFeatures)> {
+        self.action_candidates_filtered(&KeepAll)
+    }
+
+    /// 过滤后的候选：过滤在 `legal_actions` 之后、特征构造之前。
+    pub fn action_candidates_filtered(
+        &self,
+        filter: &dyn CandidateFilter,
+    ) -> Vec<(Action, ActionFeatures)> {
         self.legal()
             .into_iter()
+            .filter(|action| filter.keep(&self.state, LEARNING_SEAT, action))
             .map(|action| {
                 let features = ActionFeatures::from_action(
                     &action,
