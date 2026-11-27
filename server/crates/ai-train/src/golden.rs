@@ -5,10 +5,12 @@
 //! - `fixture.safetensors`：`ai_model::Weights::save` 写出的 33 个张量与
 //!   schema/weights 版本 metadata；
 //! - `fixture.json`：`cfg`、扁平观测 `obs`、结构化观测 `observation`、
-//!   二维候选特征 `features`、四路嵌入索引（`cards`/`heroes`/`skills`/
-//!   `targets`）与 `kinds`。Python 只读扁平形态，Rust 测试用结构化形态
+//!   通用批次的二维候选特征 `features`、四路嵌入索引（`cards`/`heroes`/
+//!   `skills`/`targets`）与 `kinds`；另有 `hero` 嵌套批次（全 `kind=14`），
+//!   复用同一 `obs`，字段同上。Python 只读扁平形态，Rust 测试用结构化形态
 //!   还原 `Observation` 并断言两者一致；
-//! - `expected.json`：Rust 前向结果；由 `train/gen_golden.py` 用 MLX 重算后覆盖。
+//! - `expected.json`：Rust 前向结果（`producer = "rust"`）；由
+//!   `train/gen_golden.py` 用 MLX 重算后覆盖，并写 `producer = "mlx"`。
 //!
 //! 所有数值来自固定种子的线性同余生成器，不读时钟、不依赖环境与随机源：
 //! `fixture.json` 逐字节一致，`fixture.safetensors` 的 33 个张量逐位一致。
@@ -18,7 +20,8 @@
 use std::fs;
 use std::path::Path;
 
-use ai_core::{Ability, ActionFeatures, HeroPower, Observation, Slot};
+use ai_core::features::is_hero_choice_batch;
+use ai_core::{Ability, Action, ActionFeatures, HeroPower, Observation, Slot};
 use ai_model::{ModelConfig, Weights, forward_scored};
 use serde::Serialize;
 
@@ -239,6 +242,44 @@ pub fn fixture_case() -> (Observation, Vec<ActionFeatures>) {
     (obs, features)
 }
 
+/// 选英雄整批：全 `kind=14`，复用 [`fixture_case`] 的观测。
+///
+/// 英雄下标覆盖 0、与观测英雄 5 不同的显式值，以及最后的 `-1`：它走
+/// `hero_index` 回落，验证 Rust 与 Python 在英雄头路径上的回落约定一致。
+/// 数值特征用独立种子生成，通用批次的夹具数值不受影响。
+pub fn fixture_hero_case() -> Vec<ActionFeatures> {
+    let mut lcg = Lcg::new(0x5eed_4e70);
+    // (hero, card, target_card, skill)：选英雄候选没有实体、目标与技能。
+    let specs: [(i32, i32, i32, i32); 6] = [
+        (0, -1, -1, -1),
+        (2, -1, -1, -1),
+        (5, -1, -1, -1),
+        (7, -1, -1, -1),
+        (11, -1, -1, -1),
+        (-1, -1, -1, -1),
+    ];
+    let features: Vec<ActionFeatures> = specs
+        .iter()
+        .map(|&(hero, card, target_card, skill)| {
+            let mut values = [0.0f32; ai_core::ACTION_FEATURE_DIM];
+            values[usize::from(Action::PICK_HERO_KIND)] = 1.0;
+            for value in &mut values[ai_core::ACTION_KIND_SLOTS..] {
+                *value = lcg.symmetric(0.5);
+            }
+            ActionFeatures {
+                kind: Action::PICK_HERO_KIND,
+                card,
+                target_card,
+                skill,
+                hero,
+                values,
+            }
+        })
+        .collect();
+    debug_assert!(is_hero_choice_batch(&features));
+    features
+}
+
 fn slot(card: i32, attack: f32, health: f32, golden: bool) -> Slot {
     Slot {
         card,
@@ -262,7 +303,20 @@ struct FixtureJson<'a> {
     skills: Vec<i32>,
     targets: Vec<i32>,
     kinds: Vec<u8>,
+    /// 选英雄整批，复用同一观测；全部 `kind = 14`。
+    hero: HeroBatchJson,
     notes: &'static str,
+}
+
+/// `fixture.json.hero`：选英雄批次的输入；字段含义与顶层同名批次一致。
+#[derive(Serialize)]
+struct HeroBatchJson {
+    features: Vec<Vec<f32>>,
+    cards: Vec<i32>,
+    heroes: Vec<i32>,
+    skills: Vec<i32>,
+    targets: Vec<i32>,
+    kinds: Vec<u8>,
 }
 
 /// `expected.json` 的落盘形态：`value` 是标量（裁决 R12）。
@@ -272,10 +326,15 @@ struct ExpectedJson {
     kind_logits: Vec<f32>,
     group_logits: Vec<f32>,
     value: f32,
+    /// 选英雄批次的英雄头输出。
+    hero_logits: Vec<f32>,
+    /// 来源标记：Rust 导出写 `"rust"`，`train/gen_golden.py` 覆盖为 `"mlx"`。
+    producer: &'static str,
 }
 
 const NOTES: &str = "features[2].hero = -1 按 obs[3] = (hero + 1) / 64 回落到观测英雄 5；\
-features[1]/[3] 显式使用英雄 3，features[5] 显式使用英雄 7。";
+features[1]/[3] 显式使用英雄 3，features[5] 显式使用英雄 7。hero 批次全部 kind=14，\
+heroes 最后一个 -1 同样回落到观测英雄 5；该批次共享顶层 obs。";
 
 /// 生成夹具并写入 `out`：Rust 前向结果先写入 `expected.json`，
 /// 随后由 `train/gen_golden.py` 用 MLX 重算覆盖。
@@ -285,6 +344,18 @@ pub fn export(out: &Path) -> Result<(), String> {
     let (obs, features) = fixture_case();
     let scores = forward_scored(&weights, &cfg, &obs, &features)
         .map_err(|error| format!("前向失败：{error}"))?;
+
+    // 选英雄整批必须命中独立头：`kind_logits`/`group_logits` 为空、`logits`
+    // 由 `hero_head.*` 产出。这里显式校验，避免夹具退化后静默走通用头。
+    let hero_features = fixture_hero_case();
+    let hero_scores = forward_scored(&weights, &cfg, &obs, &hero_features)
+        .map_err(|error| format!("选英雄前向失败：{error}"))?;
+    if !is_hero_choice_batch(&hero_features)
+        || !hero_scores.kind_logits.is_empty()
+        || !hero_scores.group_logits.is_empty()
+    {
+        return Err("选英雄批次未命中英雄头".to_string());
+    }
 
     fs::create_dir_all(out).map_err(|error| format!("创建目录失败：{error}"))?;
     weights
@@ -304,6 +375,20 @@ pub fn export(out: &Path) -> Result<(), String> {
         skills: features.iter().map(|feature| feature.skill).collect(),
         targets: features.iter().map(|feature| feature.target_card).collect(),
         kinds: features.iter().map(|feature| feature.kind).collect(),
+        hero: HeroBatchJson {
+            features: hero_features
+                .iter()
+                .map(|feature| feature.values.to_vec())
+                .collect(),
+            cards: hero_features.iter().map(|feature| feature.card).collect(),
+            heroes: hero_features.iter().map(|feature| feature.hero).collect(),
+            skills: hero_features.iter().map(|feature| feature.skill).collect(),
+            targets: hero_features
+                .iter()
+                .map(|feature| feature.target_card)
+                .collect(),
+            kinds: hero_features.iter().map(|feature| feature.kind).collect(),
+        },
         notes: NOTES,
     };
     fs::write(
@@ -317,6 +402,8 @@ pub fn export(out: &Path) -> Result<(), String> {
         kind_logits: scores.kind_logits,
         group_logits: scores.group_logits,
         value: scores.value,
+        hero_logits: hero_scores.logits,
+        producer: "rust",
     };
     fs::write(
         out.join(EXPECTED_JSON),
@@ -325,9 +412,10 @@ pub fn export(out: &Path) -> Result<(), String> {
     .map_err(|error| format!("写入 {EXPECTED_JSON} 失败：{error}"))?;
 
     println!(
-        "写入 golden 夹具到 {}：{} 个候选，value {:.6}",
+        "写入 golden 夹具到 {}：{} 个通用候选 + {} 个选英雄候选，value {:.6}",
         out.display(),
         expected.logits.len(),
+        expected.hero_logits.len(),
         expected.value
     );
     Ok(())
@@ -370,5 +458,26 @@ mod tests {
             feature.values.len() == ai_core::ACTION_FEATURE_DIM
                 && feature.values[usize::from(feature.kind)] == 1.0
         }));
+    }
+
+    /// 选英雄批次整批 `kind=14`，含显式英雄与 `-1` 回落，且可复现。
+    #[test]
+    fn fixture_hero_batch_is_pick_hero_and_deterministic() {
+        let heroes = fixture_hero_case();
+        assert_eq!(heroes, fixture_hero_case());
+        assert_eq!(heroes.len(), 6);
+        assert!(is_hero_choice_batch(&heroes));
+        assert!(heroes.iter().all(|feature| {
+            feature.kind == Action::PICK_HERO_KIND
+                && feature.values[usize::from(Action::PICK_HERO_KIND)] == 1.0
+                && feature.values.len() == ai_core::ACTION_FEATURE_DIM
+        }));
+        assert_eq!(heroes.last().map(|feature| feature.hero), Some(-1));
+        assert!(
+            heroes
+                .iter()
+                .any(|feature| feature.hero >= 0 && feature.hero != 5),
+            "选英雄批次必须包含与观测英雄不同的显式英雄"
+        );
     }
 }

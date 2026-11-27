@@ -49,16 +49,39 @@ def write_expected(fixture_dir: Path) -> None:
     group_logits = [float(value) for value in cast(list[float], out["group_logits"].tolist())]
     # 裁决 R12：Rust 侧按 f32 标量比较,这里把 `(1,)` 解包成单个数字。
     value = float(cast(float, out["value"].reshape((-1,))[0].item()))
+
+    # 选英雄整批：同一观测、全 kind=14, 必须命中 `hero_head.*` 独立头。
+    hero: dict[str, Any] = meta["hero"]
+    hero_out = forward_scored(
+        model,
+        mx.array(meta["obs"]),
+        mx.array(hero["features"]),
+        hero["cards"],
+        hero["heroes"],
+        hero["skills"],
+        hero["targets"],
+        hero["kinds"],
+    )
+    if int(hero_out["kind_logits"].size) != 0 or int(hero_out["group_logits"].size) != 0:
+        raise ValueError("选英雄批次未命中英雄头：kind_logits/group_logits 应为空")
+    hero_logits = [
+        float(value)
+        for value in cast(list[float], hero_out["logits"].tolist())
+    ]
+
     expected: dict[str, object] = {
         "logits": logits,
         "kind_logits": kind_logits,
         "group_logits": group_logits,
         "value": value,
+        "hero_logits": hero_logits,
+        "producer": "mlx",
     }
     target = fixture_dir / "expected.json"
     target.write_text(json.dumps(expected, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(
-        f"写入 {target}：{len(logits)} 个候选 logit,"
+        f"写入 {target}：{len(logits)} 个通用候选 logit、"
+        f"{len(hero_logits)} 个选英雄 logit,"
         f"设备 {mx.default_device()},value {value:.6f}"
     )
 
