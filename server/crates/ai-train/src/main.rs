@@ -65,6 +65,7 @@ fn strategy_version(
 
 /// `--timing` 只属于 `profile`；`train-*` 传了直接报错，避免误以为正式训练
 /// 也开了分段计时（正式训练不承担时钟与锁的开销）。
+#[cfg(feature = "train")]
 fn reject_timing(args: &[String]) -> Result<(), String> {
     if args.iter().any(|value| value == "--timing") {
         return Err("--timing 只用于 profile 子命令；train-c0/c1/c2 固定不开分段计时".to_string());
