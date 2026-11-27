@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import cast
 
 import mlx.core as mx
@@ -227,3 +228,34 @@ def test_resume_equals_continuous_training(tmp_path):
     assert set(actual) == set(expected)
     worst = max(float(np.max(np.abs(actual[name] - expected[name]))) for name in expected)
     assert worst <= 1e-6, f"续训与连续训练的偏差 {worst} 超过容差"
+
+
+def test_round_checkpoint_skips_round_zero_and_disabled_interval(
+    tmp_path: Path,
+) -> None:
+    """round 0 不写检查点;极大间隔关闭检查点,两者都不能留下文件。"""
+    from train.worker import CHECKPOINT_FILE, save_round_checkpoint
+
+    hello = {
+        "schema_version": 1,
+        "weights_version": 4,
+        "card_count": 8,
+        "hero_count": 16,
+        "skill_count": 8,
+        "catalog_hash": "test",
+    }
+    model = _model()
+    optimizer = _optimizer(model)
+    path = tmp_path / CHECKPOINT_FILE
+
+    save_round_checkpoint(model, optimizer, tmp_path, hello, 0, 20)
+    assert not path.exists(), "round 0 不应写检查点"
+
+    save_round_checkpoint(model, optimizer, tmp_path, hello, 20, 20)
+    assert path.is_file(), "到达间隔的轮次应写检查点"
+    path.unlink()
+
+    huge = 2**63 - 1
+    save_round_checkpoint(model, optimizer, tmp_path, hello, 0, huge)
+    save_round_checkpoint(model, optimizer, tmp_path, hello, 1, huge)
+    assert not path.exists(), "极大间隔应关闭检查点"

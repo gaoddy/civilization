@@ -146,6 +146,10 @@ pub struct C2Config {
     pub timing_log: Option<PathBuf>,
     /// 达到该更新次数后提前停止；`None` 表示跑完 `episodes`。
     pub max_updates: Option<usize>,
+    /// worker 自己的检查点频率（`run_dir/checkpoint.safetensors`）；`None` 表示用
+    /// Python 默认。`profile` 只关心计时，不该在运行目录留下检查点，因此设为
+    /// `usize::MAX` 关闭；这不是正式训练的续训开关。
+    pub worker_checkpoint_every: Option<usize>,
 }
 
 impl Default for C2Config {
@@ -178,6 +182,7 @@ impl Default for C2Config {
             shaping: ShapingKind::Learned,
             timing_log: None,
             max_updates: None,
+            worker_checkpoint_every: None,
         }
     }
 }
@@ -199,6 +204,9 @@ pub fn planned_optimizer_steps(total_updates: usize, c1_mix: f32, epochs: usize)
 pub struct C2Output {
     pub weights: Weights,
     pub episodes: usize,
+    /// 实际完成的更新轮数（至少有一个提交产生了梯度更新）；跳过轮不计。
+    /// `max_updates` 是上限，不保证达到：局数预算先耗尽时会在下面报错。
+    pub updates: usize,
     /// 实际进过梯度更新的决策数；远小于「局数 × 决策数」说明批次在丢样本。
     pub transitions: usize,
     pub mean_placement: f32,
@@ -250,24 +258,31 @@ impl PythonRound {
 }
 
 impl TimingReport {
-    /// 打印分段表：五段 Rust + 三段 Python，各带样本数与 p50/p95（微秒）。
+    /// 打印分段表：五段 Rust + 每轮 submit + 三段 Python，各带样本数与 p50/p95（微秒）。
+    ///
+    /// Rust 样本是纳秒，Python 样本本来就是微秒；两条路径先统一到微秒再格式化，
+    /// 不能对 Python 再除一次 1000。`submit` 是每轮一条，不是逐决策样本。
     pub fn table(&self) -> String {
         let mut out = String::from("segment                 count        p50_us        p95_us\n");
-        let mut row = |name: &str, samples: &[u64]| {
+        let mut row = |name: &str, samples: &[u64], divisor: f64| {
             let (p50, p95) = percentile_pair(samples);
             out.push_str(&format!(
                 "{name:<20} {:>8} {:>12.1} {:>12.1}\n",
                 samples.len(),
-                p50 as f64 / 1000.0,
-                p95 as f64 / 1000.0
+                p50 as f64 / divisor,
+                p95 as f64 / divisor
             ));
         };
         for segment in Segment::ALL {
-            row(segment.as_str(), self.rust.samples(segment));
+            let label = match segment {
+                Segment::Submit => "submit(每轮)",
+                other => other.as_str(),
+            };
+            row(label, self.rust.samples(segment), 1000.0);
         }
-        row("python_forward", &self.python_forward_us);
-        row("python_backward", &self.python_backward_us);
-        row("python_optimizer", &self.python_optimizer_us);
+        row("python_forward", &self.python_forward_us, 1.0);
+        row("python_backward", &self.python_backward_us, 1.0);
+        row("python_optimizer", &self.python_optimizer_us, 1.0);
         out
     }
 }
@@ -1157,7 +1172,9 @@ fn run_c2_episode_planned(
             gates[index].record(key);
         }
 
-        let clock = Clock::start(timing.is_some());
+        // 只有受控决策会写入批次；非受控座位不采样 batch 段，否则会给这一
+        // 段灌进大量接近 0 的样本，把 p50 拉到没有意义的量级。
+        let clock = Clock::start(timing.is_some() && pending.is_some());
         if let Some((mask, logp, value)) = pending {
             let terminal = if stepped.done {
                 stepped.terminal_reward[index]
@@ -1504,8 +1521,8 @@ fn hello_for(cfg: &C2Config, catalog: &Catalog, index: &CardIndex) -> Hello {
         hero_count: index.hero_count(),
         skill_count: index.skill_count(),
         // 落盘检查点由 Rust 按 `checkpoint_dir` 自己写；run_dir 里的
-        // worker 检查点只用于续训，取 Python 默认频率。
-        checkpoint_every: None,
+        // worker 检查点只用于续训，默认取 Python 频率，`profile` 可显式关闭。
+        checkpoint_every: cfg.worker_checkpoint_every,
         clip: Some(cfg.ppo.clip),
         value_clip: Some(cfg.ppo.value_clip),
         epochs: Some(cfg.ppo.epochs),
@@ -1703,6 +1720,9 @@ pub fn train_c2(
             let mut metrics = [0.0f32; 4];
             let mut count = 0usize;
             let mut skipped_chunks = 0usize;
+            // `submit` 是每轮一条样本：包住本轮全部提交（含等待 `done`），
+            // 与逐决策段分开，避免每轮只有两三个样本的传输成本被平均掉。
+            let submit_started = timing_sink.as_ref().map(|_| Instant::now());
             for batch in batches {
                 let submit = trainer.submit(batch, options)?;
                 skipped_chunks += submit.skipped_updates;
@@ -1720,6 +1740,11 @@ pub fn train_c2(
                 metrics[2] += submit.metrics.entropy;
                 metrics[3] += submit.metrics.clip_fraction;
                 count += 1;
+            }
+            if let (Some(start), Some(sink)) = (submit_started, timing_sink.as_ref()) {
+                sink.lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push(Segment::Submit, elapsed_ns(start));
             }
             let mean_placement = if placements.is_empty() {
                 0.0
@@ -1779,9 +1804,19 @@ pub fn train_c2(
     }
     let weights = trainer.weights().clone();
     trainer.shutdown()?;
+    // `max_updates` 只是上限：局数预算可能先耗尽（跳过的轮次同样消耗局数），
+    // 此时不能把「少跑了若干次更新」静默当成成功。
+    if let Some(max_updates) = cfg.max_updates
+        && updates < max_updates
+    {
+        return Err(C2Error::NoData(format!(
+            "更新预算未达成：实际完成 {updates} 次，要求 {max_updates} 次；局数预算 {episodes} 已用完"
+        )));
+    }
     Ok(C2Output {
         weights,
         episodes,
+        updates,
         transitions,
         mean_placement: mean(&placements),
         mean_return: mean(&returns),
@@ -2315,6 +2350,31 @@ mod tests {
             "规则型与学习型的奖励流不应完全相同"
         );
     }
+
+    /// profile 通过 `worker_checkpoint_every` 关掉 worker 检查点；正式训练仍用默认频率。
+    #[test]
+    fn hello_for_uses_configured_worker_checkpoint_frequency() {
+        let catalog = catalog();
+        let index = ai_core::CardIndex::build(&catalog);
+        let profile_cfg = C2Config {
+            model: small_model(),
+            worker_checkpoint_every: Some(usize::MAX),
+            ..C2Config::default()
+        };
+        assert_eq!(
+            hello_for(&profile_cfg, &catalog, &index).checkpoint_every,
+            Some(usize::MAX)
+        );
+        let training_cfg = C2Config {
+            model: small_model(),
+            ..C2Config::default()
+        };
+        assert_eq!(
+            hello_for(&training_cfg, &catalog, &index).checkpoint_every,
+            None,
+            "正式训练不应改变 worker 的默认检查点频率"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -2449,5 +2509,172 @@ mod grpo_tests {
             finish_c2_episode(&mut traces, &cfg, &mut target);
         }
         assert_eq!(target.len(), 5, "两局 2 + 3 条决策都要保留");
+    }
+
+    /// C1 的 Python 样本本来就是微秒：表格再除 1000 会把 3.9 秒的更新显示成 3.9 毫秒。
+    /// 用真实 profile 的量级锁住单位，避免再次静默回归。
+    #[test]
+    fn timing_table_keeps_python_microseconds_without_rescaling() {
+        let report = TimingReport {
+            rust: Segments::from_samples(&[3_942_904]),
+            python_forward_us: vec![3_942_904],
+            python_backward_us: vec![26_328_733],
+            python_optimizer_us: vec![26_930],
+        };
+        let table = report.table();
+        let line = |prefix: &str| {
+            table
+                .lines()
+                .find(|line| line.starts_with(prefix))
+                .unwrap_or_else(|| panic!("缺少 {prefix} 行：\n{table}"))
+                .to_string()
+        };
+        assert!(
+            line("python_forward").contains("3942904.0"),
+            "forward 应按微秒原样显示：{}",
+            line("python_forward")
+        );
+        assert!(
+            line("python_backward").contains("26328733.0"),
+            "backward 应按微秒原样显示：{}",
+            line("python_backward")
+        );
+        assert!(
+            line("python_optimizer").contains("26930.0"),
+            "optimizer 应按微秒原样显示：{}",
+            line("python_optimizer")
+        );
+        assert!(
+            line("batch").contains("3942.9"),
+            "Rust 纳秒应折算成微秒：{}",
+            line("batch")
+        );
+    }
+
+    /// `submit` 是每轮一条的传输成本，表头要能看出量级来自最近一次每轮提交。
+    #[test]
+    fn timing_table_labels_submit_as_per_round() {
+        let mut rust = Segments::default();
+        rust.push(Segment::Submit, 2_500_000);
+        let report = TimingReport {
+            rust,
+            ..TimingReport::default()
+        };
+        let submit = report
+            .table()
+            .lines()
+            .find(|line| line.starts_with("submit"))
+            .expect("应有 submit 行")
+            .to_string();
+        assert!(submit.starts_with("submit(每轮)"), "{submit}");
+        assert!(
+            submit.contains("2500.0"),
+            "submit 纳秒应折算成微秒：{submit}"
+        );
+    }
+
+    fn round_outcome(
+        kind: EnvMix,
+        placement: Option<u8>,
+        placements: Vec<Option<u8>>,
+        learner: Option<Seat>,
+        rearranges: usize,
+        no_op_rearranges: usize,
+    ) -> EpisodeOutcome {
+        EpisodeOutcome {
+            kind,
+            batch: empty_batch(),
+            episode_return: 0.0,
+            completed: placement.is_some(),
+            placement,
+            outcomes: Vec::new(),
+            stats: SampleStats {
+                decisions: rearranges,
+                rearranges,
+                no_op_rearranges,
+            },
+            placements,
+            learner,
+        }
+    }
+
+    fn close(actual: Option<f64>, expected: f64) -> bool {
+        actual.is_some_and(|value| (value - expected).abs() < 1e-6)
+    }
+
+    /// 本轮只有 C1 局时，四项 C2 统计都必须是 `None`，不能编造 0。
+    #[test]
+    fn round_stats_are_null_for_c1_only_round() {
+        let mut accumulator = RoundStatsAccumulator::default();
+        accumulator.observe(&round_outcome(EnvMix::C1, Some(1), Vec::new(), None, 2, 1));
+        let stats = accumulator.stats();
+        assert_eq!(stats.truncation_rate, None);
+        assert_eq!(stats.no_op_rearrange_rate, None);
+        assert_eq!(stats.opponent_rank_spread, None);
+        assert_eq!(stats.rank_advantage, None);
+        assert_eq!(accumulator.c2_episodes, 0);
+    }
+
+    /// 截断只统计 C2 局；C1 局没有名次也不算截断。
+    #[test]
+    fn round_stats_count_truncation_only_for_c2() {
+        let mut accumulator = RoundStatsAccumulator::default();
+        accumulator.observe(&round_outcome(EnvMix::C1, None, Vec::new(), None, 0, 0));
+        accumulator.observe(&round_outcome(
+            EnvMix::C2,
+            None,
+            vec![None; PLAYER_COUNT],
+            Some(0),
+            0,
+            0,
+        ));
+        let stats = accumulator.stats();
+        assert!(
+            close(stats.truncation_rate, 1.0),
+            "{:?}",
+            stats.truncation_rate
+        );
+        assert_eq!(stats.opponent_rank_spread, None);
+        assert_eq!(stats.rank_advantage, None);
+    }
+
+    /// 没有站位动作时比率为 `None`，不能把 0/0 写成 0。
+    #[test]
+    fn round_stats_have_null_no_op_rate_without_rearranges() {
+        let mut accumulator = RoundStatsAccumulator::default();
+        accumulator.observe(&round_outcome(
+            EnvMix::C2,
+            Some(2),
+            vec![Some(1), Some(2), Some(3), Some(4)],
+            Some(1),
+            0,
+            0,
+        ));
+        let stats = accumulator.stats();
+        assert_eq!(stats.no_op_rearrange_rate, None);
+        assert!(close(stats.truncation_rate, 0.0));
+        assert!(close(stats.opponent_rank_spread, 1.247_219), "{stats:?}");
+        assert!(close(stats.rank_advantage, 0.666_666_7), "{stats:?}");
+    }
+
+    /// 手算一组固定名次与站位：总体标准差、名次优势、空转率都要逐项对上。
+    #[test]
+    fn round_stats_match_hand_computed_values() {
+        let mut accumulator = RoundStatsAccumulator::default();
+        accumulator.observe(&round_outcome(
+            EnvMix::C2,
+            Some(3),
+            vec![Some(1), Some(3), Some(5), Some(7)],
+            Some(1),
+            4,
+            1,
+        ));
+        let stats = accumulator.stats();
+        assert!(close(stats.truncation_rate, 0.0), "{stats:?}");
+        assert!(close(stats.no_op_rearrange_rate, 0.25), "{stats:?}");
+        // 对手名次 [1, 5, 7]：均值 13/3，总体方差 56/9，标准差 2.494438。
+        assert!(close(stats.opponent_rank_spread, 2.494_438), "{stats:?}");
+        // 对手均值 13/3 − 学习者 3 = 4/3。
+        assert!(close(stats.rank_advantage, 1.333_333_3), "{stats:?}");
     }
 }

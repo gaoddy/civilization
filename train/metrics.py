@@ -88,6 +88,7 @@ def update_row(
     """把一轮 PPO 指标与 Rust 当轮统计合并成固定键序的一行。"""
     clipped = metrics.get("clipped")
     skipped = metrics.get("skipped")
+    is_skipped = skipped is True
     row: dict[str, Any] = {
         "kind": "update",
         "round": round_no,
@@ -95,12 +96,14 @@ def update_row(
         "lr": _finite_number(lr),
         "entropy": _finite_number(metrics.get("entropy")),
         "entropy_target": _finite_number(metrics.get("entropy_target")),
-        "grad_norm": _finite_number(metrics.get("grad_norm")),
+        # 跳过轮没有做梯度更新,R19 的占位 0 不是实测值;写 null 才不会让汇总
+        # 与曲线把「没训练」误读成 grad_norm=0。
+        "grad_norm": None if is_skipped else _finite_number(metrics.get("grad_norm")),
         "clipped": clipped if isinstance(clipped, bool) else None,
-        "skipped_updates": 1 if skipped is True else 0,
+        "skipped_updates": 1 if is_skipped else 0,
         "truncation_rate": _stats_number(stats, "truncation_rate"),
         "no_op_rearrange_rate": _stats_number(stats, "no_op_rearrange_rate"),
-        "nan_count": _finite_number(metrics.get("nan_count")),
+        "nan_count": None if is_skipped else _finite_number(metrics.get("nan_count")),
         "opponent_rank_spread": _stats_number(stats, "opponent_rank_spread"),
         "rank_advantage": _stats_number(stats, "rank_advantage"),
     }
@@ -254,8 +257,14 @@ def resolve_metrics_path(value: str | Path, branch: str, root: Path) -> Path:
     if named is not None:
         return named
     for pattern in (f"*/{candidate}/run/metrics.jsonl", f"*/{candidate}/metrics.jsonl"):
-        for found in sorted(base.glob(pattern)):
-            return found
+        # 同名配置会被多次 sweep;旧代码取排序后的第一条,导致曲线总看最老的一次。
+        # 取 mtime 最新的那条,时间相同再用路径做稳定兜底。
+        matches = [path for path in base.glob(pattern) if path.is_file()]
+        if matches:
+            return max(
+                matches,
+                key=lambda path: (path.stat().st_mtime_ns, str(path)),
+            )
     raise FileNotFoundError(f"找不到 {value} 对应的 metrics.jsonl(分支 {branch})")
 
 
@@ -289,7 +298,18 @@ def summary_row(run_dir: str | Path, config: str) -> list[str]:
             manifest = cast(dict[str, Any], parsed)
     metrics_path = _run_dir_metrics(directory)
     rows = read_rows(metrics_path) if metrics_path is not None else []
-    last = rows[-1] if rows else {}
+    # 最后一行可能是跳过轮：R21 把它写成 skipped_updates=1,稳定性指标为 null。
+    # 汇总要取最近一条真正训练过的行,而不是字面上的最后一行。
+    last = next(
+        (
+            row
+            for row in reversed(rows)
+            if row.get("skipped_updates") == 0
+            and _finite_number(row.get("entropy")) is not None
+            and _finite_number(row.get("grad_norm")) is not None
+        ),
+        {},
+    )
 
     def text(value: object) -> str:
         if value is None:

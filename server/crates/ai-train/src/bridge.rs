@@ -631,6 +631,8 @@ pub struct Worker {
     child: Option<Child>,
     stream: UnixStream,
     run_dir: PathBuf,
+    /// 控制 socket 的短路径；子进程退出后由 `shutdown` / `Drop` 删除。
+    socket_path: PathBuf,
     response_timeout: Duration,
     last_round: Option<u64>,
     /// 握手时 worker 恢复到的训练轮次（新训练为 0）。
@@ -707,6 +709,7 @@ impl Worker {
             child: Some(child),
             stream,
             run_dir,
+            socket_path: socket_path.clone(),
             response_timeout: DEFAULT_RESPONSE_TIMEOUT,
             last_round: None,
             start_step: 0,
@@ -742,11 +745,17 @@ impl Worker {
 
     /// 测试用：直接包一个已有的控制连接，不启动子进程。
     #[cfg(test)]
-    fn for_test(stream: UnixStream, run_dir: PathBuf, response_timeout: Duration) -> Self {
+    fn for_test(
+        stream: UnixStream,
+        run_dir: PathBuf,
+        socket_path: PathBuf,
+        response_timeout: Duration,
+    ) -> Self {
         Self {
             child: None,
             stream,
             run_dir,
+            socket_path,
             response_timeout,
             last_round: None,
             start_step: 0,
@@ -835,6 +844,14 @@ impl Worker {
 
     /// 发送 `stop` 并等待子进程正常退出；超时则强杀。
     pub fn shutdown(&mut self) -> Result<(), BridgeError> {
+        let result = self.stop_child();
+        // 子进程退出后 socket 文件仍留在临时目录；成功、失败与重复调用都清理，
+        // 避免 `/tmp` 里堆积 `ai-train-<pid>-<hash>.sock`。
+        let _ = remove_socket(&self.socket_path);
+        result
+    }
+
+    fn stop_child(&mut self) -> Result<(), BridgeError> {
         let Some(mut child) = self.child.take() else {
             return Ok(());
         };
@@ -1031,6 +1048,35 @@ mod tests {
             socket.display()
         );
         assert_ne!(socket, socket_path_for(Path::new("output/models/c2/run")));
+    }
+
+    /// 同一 run_dir 重复启动时 socket 路径可稳定复用作清理目标；名字里带进程号，
+    /// 不同进程的 worker 不会撞到同一个文件。
+    #[test]
+    fn worker_socket_path_is_deterministic_and_pid_scoped() {
+        let run_dir = Path::new("output/models/c2/run");
+        let first = socket_path_for(run_dir);
+        assert_eq!(first, socket_path_for(run_dir));
+        let name = first.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with("ai-train-"), "{name}");
+        assert!(name.contains(&std::process::id().to_string()), "{name}");
+    }
+
+    /// worker 关闭时必须删掉自己的控制 socket，不能把文件留在系统临时目录。
+    #[test]
+    fn worker_shutdown_removes_its_socket_file() {
+        let dir = TempDir::new();
+        let socket = dir.path().join(SOCKET_FILE);
+        fs::write(&socket, b"stale").expect("伪造 socket 文件");
+        let (client, _server) = UnixStream::pair().expect("socketpair");
+        let mut worker = Worker::for_test(
+            client,
+            dir.path().to_path_buf(),
+            socket.clone(),
+            Duration::from_millis(10),
+        );
+        worker.shutdown().expect("没有子进程时 shutdown 仍应成功");
+        assert!(!socket.exists(), "shutdown 应删除 {}", socket.display());
     }
 
     struct TempDir(PathBuf);
@@ -1332,8 +1378,12 @@ mod tests {
             assert_eq!(message["type"], "train");
             std::thread::sleep(Duration::from_millis(300));
         });
-        let mut worker =
-            Worker::for_test(client, dir.path().to_path_buf(), Duration::from_millis(80));
+        let mut worker = Worker::for_test(
+            client,
+            dir.path().to_path_buf(),
+            dir.path().join(SOCKET_FILE),
+            Duration::from_millis(80),
+        );
         let error = worker
             .submit(TrainRequest {
                 round: 0,
@@ -1365,7 +1415,7 @@ mod tests {
                 DoubleBuffer::create(run_dir.join(BATCH_FILE), layout).expect("创建双缓冲");
             {
                 let mut writer = BatchWriter::new(buffer.slot(0), layout);
-                writer.set_round(0);
+                writer.set_round(1);
                 for decision in 0..layout.n_cap {
                     let obs = vec![0.01 * (decision as f32 + 1.0); OBS_DIM];
                     let candidates = [candidate(0), candidate(1)];
@@ -1393,7 +1443,7 @@ mod tests {
         assert_eq!(startup.card_count, 32);
         let result = worker
             .submit(TrainRequest {
-                round: 0,
+                round: 1,
                 slot: 0,
                 n_decisions: 512,
                 n_candidates: 1024,
@@ -1404,8 +1454,8 @@ mod tests {
                 timing: false,
             })
             .expect("训练一轮");
-        assert_eq!(result.round, 0);
-        assert_eq!(result.step, 0);
+        assert_eq!(result.round, 1);
+        assert_eq!(result.step, 1);
         assert_eq!(result.metrics["skipped"], json!(false));
         assert!(
             result.metrics["loss"].as_f64().is_some_and(f64::is_finite),
@@ -1433,7 +1483,7 @@ mod tests {
 
         let duplicate = worker
             .submit(TrainRequest {
-                round: 0,
+                round: 1,
                 slot: 0,
                 n_decisions: 512,
                 n_candidates: 1024,
@@ -1451,7 +1501,7 @@ mod tests {
         // 重启：worker 应从检查点恢复，并在 `ready` 里报告恢复到的轮次与优化器步。
         let mut resumed = Worker::spawn(&python, &run_dir, &hello, &layout)
             .expect("同一 run 目录应能从检查点重启");
-        assert_eq!(resumed.start_step(), 0, "第 0 轮写入的检查点");
+        assert_eq!(resumed.start_step(), 1, "第 1 轮写入的检查点");
         assert!(
             resumed.optimizer_step() > 0,
             "续训握手必须报告恢复的优化器步：{}",

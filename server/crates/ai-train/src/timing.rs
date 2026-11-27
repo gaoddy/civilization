@@ -9,7 +9,7 @@
 
 use std::time::Instant;
 
-/// 五个计时段。
+/// 五个逐决策计时段 + 一个每轮提交段。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Segment {
     /// `env.observe` / 观测编码。
@@ -22,6 +22,11 @@ pub enum Segment {
     Apply,
     /// 写入批次记账（`record` / 轨迹收集）。
     Batch,
+    /// 一次提交的完整传输成本：`write_chunk + flush + worker.submit`（含等待 done）。
+    ///
+    /// 这是每轮一条的样本，不是每决策样本；与其它段一起放进同一个 `Segments`
+    /// 便于一次合并、一次出表。
+    Submit,
 }
 
 impl Segment {
@@ -33,21 +38,25 @@ impl Segment {
             Self::Forward => "forward",
             Self::Apply => "apply",
             Self::Batch => "batch",
+            Self::Submit => "submit",
         }
     }
 
-    /// 五个段按固定顺序排列；JSON 与表格都用它，避免输出顺序随插入顺序漂移。
-    pub const ALL: [Self; 5] = [
+    /// 五个逐决策段 + 一个每轮 `submit` 段；JSON 与表格都用它。
+    pub const ALL: [Self; 6] = [
         Self::Encode,
         Self::Candidates,
         Self::Forward,
         Self::Apply,
         Self::Batch,
+        Self::Submit,
     ];
 }
 
-/// 一组按段分开的计时样本；`count` 是已记录的决策数（样本条数可能少于它，
-/// 因为 batch 段只在受控决策上记录）。
+/// 一组按段分开的计时样本。
+///
+/// `count` 是 `push` 调用次数（一次决策会为经过的每个段各加一，`submit`
+/// 每轮再加一），不是决策数；表与 JSON 都用各段自己的样本数。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Segments {
     pub encode_ns: Vec<u64>,
@@ -55,6 +64,7 @@ pub struct Segments {
     pub forward_ns: Vec<u64>,
     pub apply_ns: Vec<u64>,
     pub batch_ns: Vec<u64>,
+    pub submit_ns: Vec<u64>,
     pub count: usize,
 }
 
@@ -71,9 +81,10 @@ impl Segments {
         }
     }
 
-    /// 追加一个样本；`count` 由调用方按决策数单独记录。
+    /// 追加一个样本；`count` 同步自增（push 调用次数，不是决策数）。
     pub fn push(&mut self, segment: Segment, ns: u64) {
         self.samples_mut(segment).push(ns);
+        self.count += 1;
     }
 
     /// 某段的样本切片。
@@ -84,6 +95,7 @@ impl Segments {
             Segment::Forward => &self.forward_ns,
             Segment::Apply => &self.apply_ns,
             Segment::Batch => &self.batch_ns,
+            Segment::Submit => &self.submit_ns,
         }
     }
 
@@ -94,6 +106,7 @@ impl Segments {
             Segment::Forward => &mut self.forward_ns,
             Segment::Apply => &mut self.apply_ns,
             Segment::Batch => &mut self.batch_ns,
+            Segment::Submit => &mut self.submit_ns,
         }
     }
 
@@ -104,6 +117,7 @@ impl Segments {
         self.forward_ns.append(&mut other.forward_ns);
         self.apply_ns.append(&mut other.apply_ns);
         self.batch_ns.append(&mut other.batch_ns);
+        self.submit_ns.append(&mut other.submit_ns);
         self.count += other.count;
         other.count = 0;
     }
@@ -195,19 +209,32 @@ mod tests {
         let mut left = Segments::default();
         left.push(Segment::Encode, 10);
         left.push(Segment::Forward, 30);
-        left.count = 2;
         let mut right = Segments::default();
         right.push(Segment::Encode, 20);
         right.push(Segment::Batch, 5);
-        right.count = 1;
 
         left.merge(&mut right);
         assert_eq!(left.encode_ns, vec![10, 20]);
         assert_eq!(left.forward_ns, vec![30]);
         assert_eq!(left.batch_ns, vec![5]);
-        assert_eq!(left.count, 3);
+        assert_eq!(left.count, 4, "push 次数随合并累计");
         assert!(right.encode_ns.is_empty() && right.batch_ns.is_empty());
         assert_eq!(right.count, 0);
         assert_eq!(left.segment_p50_p95(Segment::Encode), (10, 20));
+    }
+
+    /// submit 是每轮样本，单独一段，不与逐决策段混在一起。
+    #[test]
+    fn submit_samples_are_kept_separate_and_counted() {
+        let mut segments = Segments::default();
+        segments.push(Segment::Submit, 2_000_000);
+        segments.push(Segment::Submit, 4_000_000);
+        assert_eq!(segments.count, 2);
+        assert_eq!(segments.submit_ns, vec![2_000_000, 4_000_000]);
+        assert!(segments.encode_ns.is_empty());
+        assert_eq!(
+            segments.segment_p50_p95(Segment::Submit),
+            (2_000_000, 4_000_000)
+        );
     }
 }

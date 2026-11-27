@@ -594,8 +594,13 @@ def save_round_checkpoint(
     round_no: int,
     every: int,
 ) -> None:
-    """每 `every` 轮写一次检查点;`step` 是训练轮次,另记更新次数。"""
-    if every <= 0 or round_no % every != 0:
+    """每 `every` 轮写一次检查点;`step` 是训练轮次,另记更新次数。
+
+    round 0 不写:它发生在第一次更新之后,续训时仍会从 round 0 重放,
+    没有恢复价值;周期检查点从第一个完整间隔开始。这样 `every` 取极大值
+    (profile 关闭检查点)时也不会因为 `0 % 极大值 == 0` 误写一份。
+    """
+    if every <= 0 or round_no == 0 or round_no % every != 0:
         return
     metadata = _metadata(hello, round_no)
     metadata["optimizer_step"] = str(_optimizer_step(optimizer))

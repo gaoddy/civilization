@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from train.metrics import (
@@ -10,7 +11,9 @@ from train.metrics import (
     append_update,
     read_rows,
     render_svg,
+    resolve_metrics_path,
     run_id_for,
+    summary_row,
     update_row,
 )
 
@@ -70,16 +73,21 @@ def test_update_row_without_stats_writes_all_null() -> None:
 
 
 def test_skipped_update_marks_skipped_updates_and_null_metrics() -> None:
+    # R19 跳过时 worker 仍会带 grad_norm=0.0 / nan_count=0.0 的占位值;
+    # 它们不是实测值,必须写成 null,否则汇总会读成「训练了但梯度为 0」。
     row = update_row(
         round_no=2,
         step=2,
         lr=0.0003,
-        metrics=_metrics(skipped=True, entropy=None, grad_norm=None, clipped=False),
+        metrics=_metrics(
+            skipped=True, entropy=None, grad_norm=0.0, nan_count=0.0, clipped=False
+        ),
         stats=None,
     )
     assert row["skipped_updates"] == 1
     assert row["entropy"] is None
     assert row["grad_norm"] is None
+    assert row["nan_count"] is None
 
 
 def test_append_and_read_rows_round_trip(tmp_path: Path) -> None:
@@ -131,3 +139,48 @@ def test_run_id_for_uses_run_directory_name() -> None:
         == "c2-baseline"
     )
     assert run_id_for("output/ai-runs/dev/seed-0/metrics.jsonl") == "seed-0"
+
+
+def test_summary_uses_last_trained_row_not_skipped_tail(tmp_path: Path) -> None:
+    run_dir = tmp_path / "c2-baseline" / "run"
+    run_dir.mkdir(parents=True)
+    (run_dir.parent / "manifest.json").write_text(
+        json.dumps({"episodes": 10, "seed": 0, "mean_placement": 3.5}),
+        encoding="utf-8",
+    )
+    trained = update_row(
+        round_no=1,
+        step=4,
+        lr=0.0003,
+        metrics=_metrics(entropy=1.25, grad_norm=0.5),
+        stats=None,
+    )
+    skipped = update_row(
+        round_no=2,
+        step=4,
+        lr=0.0003,
+        metrics=_metrics(
+            skipped=True, entropy=None, grad_norm=0.0, nan_count=0.0, clipped=False
+        ),
+        stats=None,
+    )
+    append_update(run_dir / "metrics.jsonl", trained)
+    append_update(run_dir / "metrics.jsonl", skipped)
+
+    row = summary_row(run_dir.parent, "c2-baseline")
+    assert row[0] == "c2-baseline"
+    assert row[5] == "1.25", "熵应取最后一条真正训练过的行"
+    assert row[6] == "0.5", "grad_norm 不该取跳过轮的 0"
+
+
+def test_resolve_metrics_path_prefers_newest_same_name_run(tmp_path: Path) -> None:
+    base = tmp_path / "output" / "ai-runs" / "dev"
+    old = base / "sweep-1" / "c2-baseline" / "run" / "metrics.jsonl"
+    new = base / "sweep-2" / "c2-baseline" / "run" / "metrics.jsonl"
+    for path in (old, new):
+        path.parent.mkdir(parents=True)
+        path.write_text('{"kind":"update","round":1}\n', encoding="utf-8")
+    os.utime(old, ns=(1_000_000_000, 1_000_000_000))
+    os.utime(new, ns=(2_000_000_000, 2_000_000_000))
+
+    assert resolve_metrics_path("c2-baseline", "dev", tmp_path) == new

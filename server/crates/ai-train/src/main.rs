@@ -178,6 +178,40 @@ impl C2Settings {
             seed: cli.seed.or(config.run.seed).unwrap_or(0),
         }
     }
+
+    /// 配置文件的语法校验拦不住 0 与越界比例；这里对结算后的最终值做一次范围校验，
+    /// 覆盖「默认 < 文件 < CLI」的任一来源，避免把明显无效的值送进训练。
+    fn validate(&self) -> Result<(), String> {
+        for (name, value) in [
+            ("hidden", self.hidden),
+            ("layers", self.layers),
+            ("card_emb", self.card_emb),
+            ("min_update_decisions", self.min_update_decisions),
+            ("episodes", self.episodes),
+        ] {
+            if value == 0 {
+                return Err(format!("{name} 必须大于 0"));
+            }
+        }
+        if !(self.lr.is_finite() && self.lr > 0.0) {
+            return Err(format!("lr 必须是大于 0 的有限小数，当前为 {}", self.lr));
+        }
+        for (name, value) in [
+            ("clip", self.clip),
+            ("entropy_floor_ratio", self.entropy_floor_ratio),
+        ] {
+            if !(0.0..=1.0).contains(&value) {
+                return Err(format!("{name} 必须在 [0, 1] 内，当前为 {value}"));
+            }
+        }
+        if !(self.grad_clip.is_finite() && self.grad_clip >= 0.0) {
+            return Err(format!(
+                "grad_clip 必须是非负有限小数，当前为 {}",
+                self.grad_clip
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(feature = "train")]
@@ -1088,11 +1122,9 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         None => FileConfig::default(),
     };
     let settings = C2Settings::resolve(&file_config, &overrides);
+    settings.validate()?;
     let episodes = settings.episodes;
     let seed = settings.seed;
-    if episodes == 0 {
-        return Err("episodes 必须大于 0".to_string());
-    }
 
     let catalog = catalog();
     let pairs =
@@ -1310,6 +1342,9 @@ fn profile(args: &[String]) -> Result<(), String> {
         seed,
         checkpoint_dir: None,
         checkpoint_every: 0,
+        // profile 只产出计时数据：worker 的续训检查点也关掉，运行目录里不该出现
+        // `checkpoint.safetensors`（频率取 `usize::MAX`，实际不会命中取模）。
+        worker_checkpoint_every: Some(usize::MAX),
         timing_log: Some(timing_log.clone()),
         max_updates: Some(updates),
         ..C2Config::default()
@@ -1331,17 +1366,55 @@ fn profile(args: &[String]) -> Result<(), String> {
             deploy.display()
         ));
     }
+    let run_dir = out_dir.join("run");
+    // 检查点由 hello 的 `checkpoint_every=usize::MAX` 关闭；存在即说明关闭没有生效。
+    let checkpoint = run_dir.join(ai_train::bridge::CHECKPOINT_FILE);
+    if checkpoint.exists() {
+        return Err(format!(
+            "profile 不应写 worker 检查点，但 {} 存在；worker_checkpoint_every 未生效",
+            checkpoint.display()
+        ));
+    }
+    // 推理布局权重是 worker 每轮的正常产物，profile 不需要留档，跑完即删。
+    let run_weights = run_dir.join(ai_train::bridge::WEIGHTS_FILE);
+    match std::fs::remove_file(&run_weights) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(format!("删除 {} 失败：{error}", run_weights.display()));
+        }
+    }
+    if run_weights.exists() {
+        return Err(format!(
+            "profile 跑完后仍存在 {}，删除未生效",
+            run_weights.display()
+        ));
+    }
+    if output.updates != updates {
+        return Err(format!(
+            "profile 目标 {updates} 次更新，实际完成 {} 次",
+            output.updates
+        ));
+    }
     let report = output
         .timing
         .as_ref()
         .ok_or("profile 未产生计时报告（内部错误：计时日志已配置）")?;
     println!(
-        "profile 完成：{} 局、{} 次更新，计时明细 {}",
+        "profile 完成：{} 局、{} 次更新（目标 {updates}），计时明细 {}",
         output.episodes,
-        updates,
+        output.updates,
         timing_log.display()
     );
     print!("{}", report.table());
+    // 口径说明：Rust 段按决策采样（submit 每轮一条）；Python forward 是单次前向探针，
+    // backward / optimizer 是各 epoch 累加，submit 是本轮全部块提交之和。
+    println!(
+        "说明：Rust 段按决策采样（submit 每轮一条）；Python forward 为每次提交的单次前向探针，backward/optimizer 为各 epoch 累加，submit 为本轮全部块之和。"
+    );
+    println!(
+        "说明：timing.jsonl 的 round 是采样批次序号（从 0 递增），不是更新序号；被跳过的批次同样消耗序号。"
+    );
     Ok(())
 }
 
@@ -1789,6 +1862,69 @@ mod tests {
         let text = "[model]\nhidden = 1\n[ppo]\nlr = abc\n[run]\nseed = 0\n";
         let error = parse_config(text).expect_err("小数键写文本应报错");
         assert!(error.contains("lr"), "{error}");
+    }
+
+    /// 语法正确但范围无效的配置必须在训练前被拒绝；CLI 覆盖后的值同样校验。
+    #[test]
+    fn settings_validate_rejects_out_of_range_values() {
+        let valid = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        valid.validate().expect("默认配置应有效");
+
+        let broken = [
+            (C2Settings { hidden: 0, ..valid }, "hidden"),
+            (C2Settings { layers: 0, ..valid }, "layers"),
+            (
+                C2Settings {
+                    card_emb: 0,
+                    ..valid
+                },
+                "card_emb",
+            ),
+            (C2Settings { lr: 0.0, ..valid }, "lr"),
+            (C2Settings { lr: -0.1, ..valid }, "lr"),
+            (C2Settings { clip: 1.5, ..valid }, "clip"),
+            (
+                C2Settings {
+                    entropy_floor_ratio: -0.1,
+                    ..valid
+                },
+                "entropy_floor_ratio",
+            ),
+            (
+                C2Settings {
+                    grad_clip: -1.0,
+                    ..valid
+                },
+                "grad_clip",
+            ),
+            (
+                C2Settings {
+                    min_update_decisions: 0,
+                    ..valid
+                },
+                "min_update_decisions",
+            ),
+            (
+                C2Settings {
+                    episodes: 0,
+                    ..valid
+                },
+                "episodes",
+            ),
+        ];
+        for (settings, needle) in broken {
+            let error = settings.validate().expect_err("越界值应被拒绝");
+            assert!(error.contains(needle), "{error}");
+        }
+
+        let text = "[model]\nhidden = 0\nlayers = 1\ncard_emb = 1\n\
+                    [ppo]\nlr = 0.1\nclip = 0.1\nentropy_floor_ratio = 0.1\n\
+                    grad_clip = 0.1\nmin_update_decisions = 1\n\
+                    [run]\nepisodes = 1\nseed = 0\n";
+        let file = parse_config(text).expect("语法应通过");
+        let from_file = C2Settings::resolve(&file, &C2Overrides::default());
+        let error = from_file.validate().expect_err("文件里的 0 也要拒绝");
+        assert!(error.contains("hidden"), "{error}");
     }
 
     /// `--timing` 只属于 profile；三个训练子命令都必须在读文件之前拒绝。
