@@ -1,0 +1,491 @@
+"""C0 监督训练：在 Rust `ai-train data-c0` 的棋盘对上做 Bradley-Terry。
+
+数据由 Rust 生成、Python 不重算观测：`pairs.jsonl` 首行是表头、其余每行给出
+两个观测行号与胜负。`obs.bin` 是按 `a0,b0,a1,b1,...` 排列的小端 f32。
+
+只训练主干 `trunk.*` 与价值头 `value.*`、动作头(嵌入、候选、注意力、类别与
+组内头、英雄头)原样保留在 `deploy.safetensors` 里、供 C1 用
+`load_matching_filtered` 只接管主干与价值头。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
+
+import mlx.core as mx
+import mlx.optimizers as optim
+import mlx.utils as mlx_utils
+import numpy as np
+import numpy.typing as npt
+from mlx.nn.utils import value_and_grad
+
+from train.model import ModelConfig, Policy, save_safetensors
+
+#: 设计固定结构(spec §5.6)。不从 CLI 读取、避免产物形状漂移。
+HIDDEN = 512
+LAYERS = 4
+CARD_EMB = 32
+#: 观测特征之外的动作特征宽度。C0 不用候选头、仅用于构造同构模型。
+FEATURE_DIM = 42
+#: Rust `ai_train::DATA_SCHEMA_VERSION`。
+DATA_SCHEMA_VERSION = 2
+
+DEFAULT_STEPS = 20_000
+DEFAULT_BATCH_SIZE = 512
+DEFAULT_LR = 1e-3
+DEFAULT_LOG_EVERY = 100
+DEFAULT_EVAL_BATCH = 1024
+
+DEPLOY_FILE = "deploy.safetensors"
+SUMMARY_FILE = "c0.json"
+METRICS_FILE = "metrics.jsonl"
+
+#: 只更新这些前缀下的张量。其余张量原样导出。
+TRAINED_PREFIXES = ("trunk.", "value.")
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """一份已校验的 C0 棋盘对数据。"""
+
+    header: dict[str, Any]
+    #: `(samples, obs_dim)` 的观测矩阵。
+    obs: npt.NDArray[np.float32]
+    #: `(pairs,)`。1 表示 `obs_a` 一方获胜。
+    a_wins: npt.NDArray[np.float32]
+    obs_a: npt.NDArray[np.int64]
+    obs_b: npt.NDArray[np.int64]
+
+    @property
+    def pairs(self) -> int:
+        return int(self.a_wins.size)
+
+
+@dataclass(frozen=True)
+class TrainingResult:
+    """一次 C0 训练的评估结果。"""
+
+    steps: int
+    brier: float
+    ece: float
+    final_loss: float
+
+
+# ---------------------------------------------------------------------------
+# 损失与校准
+# ---------------------------------------------------------------------------
+
+
+def bradley_terry_loss(diff: npt.ArrayLike, wins: npt.ArrayLike) -> float:
+    """`sigmoid(diff)` 对 `wins` 的 BCE(带 logits 的稳定写法)。"""
+    diff_array = np.asarray(diff, dtype=np.float64)
+    wins_array = np.asarray(wins, dtype=np.float64)
+    values = (
+        np.maximum(diff_array, 0.0)
+        - diff_array * wins_array
+        + np.log1p(np.exp(-np.abs(diff_array)))
+    )
+    return float(np.mean(values))
+
+
+def brier(probs: npt.ArrayLike, labels: npt.ArrayLike) -> float:
+    """Brier 分数：`mean((p - y)^2)`、取值 [0, 1](标签为 0/1 时)。"""
+    probabilities = np.asarray(probs, dtype=np.float64)
+    targets = np.asarray(labels, dtype=np.float64)
+    return float(np.mean((probabilities - targets) ** 2))
+
+
+def ece(probs: npt.ArrayLike, labels: npt.ArrayLike, bins: int = 10) -> float:
+    """期望校准误差：按预测概率分桶、加权桶内 |平均预测 - 平均标签|。"""
+    probabilities = np.asarray(probs, dtype=np.float64)
+    targets = np.asarray(labels, dtype=np.float64)
+    if probabilities.size == 0:
+        return 0.0
+    if bins < 1:
+        raise ValueError("bins 至少为 1")
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    # 内边界决定归属、1.0 落入最后一桶。
+    indices = np.clip(np.digitize(probabilities, edges[1:-1]), 0, bins - 1)
+    total = float(probabilities.size)
+    value = 0.0
+    for bucket in range(bins):
+        mask = indices == bucket
+        count = float(np.count_nonzero(mask))
+        if count == 0.0:
+            continue
+        gap = abs(float(probabilities[mask].mean()) - float(targets[mask].mean()))
+        value += count / total * gap
+    return float(value)
+
+
+# ---------------------------------------------------------------------------
+# 数据读取
+# ---------------------------------------------------------------------------
+
+
+def load_dataset(root: str | Path) -> Dataset:
+    """读取并校验 `<root>/pairs.jsonl` 与 `<root>/obs.bin`。
+
+    `schema != 2`、`obs_dim` 与观测行长度不符、行号错位或字节数不整除时
+    抛 `ValueError`、避免训练读到错位的观测。
+    """
+    directory = Path(root)
+    pairs_path = directory / "pairs.jsonl"
+    obs_path = directory / "obs.bin"
+    if not pairs_path.is_file():
+        raise ValueError(f"缺少数据集文件：{pairs_path}")
+    if not obs_path.is_file():
+        raise ValueError(f"缺少数据集文件：{obs_path}")
+
+    lines = [
+        line for line in pairs_path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    if not lines:
+        raise ValueError(f"{pairs_path} 是空文件")
+    header_value: Any = json.loads(lines[0])
+    if not isinstance(header_value, dict) or header_value.get("kind") != "header":
+        raise ValueError(f"{pairs_path} 首行不是表头(kind != header)")
+    header = cast(dict[str, Any], header_value)
+
+    schema = _header_int(header, "schema")
+    if schema != DATA_SCHEMA_VERSION:
+        raise ValueError(f"数据 schema 版本不符：文件为 {schema}、当前要求 {DATA_SCHEMA_VERSION}")
+    pairs = _header_int(header, "pairs")
+    if pairs <= 0:
+        raise ValueError(f"表头 pairs 必须为正、实际为 {pairs}")
+    samples = _header_int(header, "samples")
+    if samples != pairs * 2:
+        raise ValueError(f"表头 samples 不符：samples={samples}、pairs={pairs} 应为 {pairs * 2}")
+    obs_dim = _header_int(header, "obs_dim")
+    if obs_dim <= 0:
+        raise ValueError(f"表头 obs_dim 必须为正、实际为 {obs_dim}")
+
+    raw = np.fromfile(obs_path, dtype="<f4")
+    if raw.size % samples != 0 or raw.size // samples != obs_dim:
+        row_length = raw.size // samples if samples else 0
+        raise ValueError(
+            f"obs.bin 的 obs_dim 不符：表头 {obs_dim}、实际每行 {row_length} 个 float"
+        )
+    obs = raw.reshape(samples, obs_dim)
+
+    rows = _read_rows(lines[1:], pairs_path)
+    if len(rows) != pairs:
+        raise ValueError(f"数据行数与表头不符：表头 pairs={pairs}、实际 {len(rows)}")
+
+    obs_a = np.empty(pairs, dtype=np.int64)
+    obs_b = np.empty(pairs, dtype=np.int64)
+    a_wins = np.empty(pairs, dtype=np.float32)
+    for index, row in enumerate(rows):
+        first = _row_int(row, "obs_a", index)
+        second = _row_int(row, "obs_b", index)
+        if first != index * 2 or second != index * 2 + 1:
+            raise ValueError(
+                f"第 {index} 对行号错位：obs_a={first} obs_b={second}、"
+                f"应为 obs_a={index * 2} obs_b={index * 2 + 1}"
+            )
+        obs_a[index] = first
+        obs_b[index] = second
+        a_wins[index] = 1.0 if _row_bool(row, "a_wins", index) else 0.0
+
+    return Dataset(header=header, obs=obs, a_wins=a_wins, obs_a=obs_a, obs_b=obs_b)
+
+
+def _read_rows(lines: Sequence[str], path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for number, line in enumerate(lines, start=2):
+        value: Any = json.loads(line)
+        if not isinstance(value, dict):
+            raise ValueError(f"{path} 第 {number} 行不是 JSON 对象")
+        rows.append(cast(dict[str, Any], value))
+    return rows
+
+
+def _header_int(header: Mapping[str, Any], key: str) -> int:
+    value = header.get(key)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"表头字段 {key} 应为整数、实际为 {value!r}")
+    return value
+
+
+def _header_str(header: Mapping[str, Any], key: str) -> str:
+    value = header.get(key)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"表头字段 {key} 应为非空字符串、实际为 {value!r}")
+    return value
+
+
+def _row_int(row: Mapping[str, Any], key: str, index: int) -> int:
+    value = row.get(key)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"第 {index} 对字段 {key} 应为整数、实际为 {value!r}")
+    return value
+
+
+def _row_bool(row: Mapping[str, Any], key: str, index: int) -> bool:
+    value = row.get(key)
+    if not isinstance(value, bool):
+        raise ValueError(f"第 {index} 对字段 {key} 应为布尔值、实际为 {value!r}")
+    return value
+
+
+# ---------------------------------------------------------------------------
+# 模型与训练
+# ---------------------------------------------------------------------------
+
+
+def build_model(header: Mapping[str, Any], seed: int = 0) -> Policy:
+    """按固定 512x4/32 结构与表头计数构造策略网络。"""
+    cfg = ModelConfig(
+        hidden=HIDDEN,
+        layers=LAYERS,
+        card_emb=CARD_EMB,
+        obs_dim=_header_int(header, "obs_dim"),
+        feature_dim=FEATURE_DIM,
+    )
+    mx.random.seed(seed)
+    model = Policy(cfg)
+    # 占位嵌入表只有一行。按表头条目数重建、metadata 与张量才一致。
+    model.card.emb = _embedding_table(_header_int(header, "card_count"), CARD_EMB)
+    model.hero.emb = _embedding_table(_header_int(header, "hero_count"), CARD_EMB)
+    model.skill.emb = _embedding_table(_header_int(header, "skill_count"), CARD_EMB)
+    return model
+
+
+def _embedding_table(rows: int, dim: int) -> mx.array:
+    if rows < 0:
+        raise ValueError(f"嵌入表行数不能为负：{rows}")
+    return (mx.random.normal((rows, dim)) * 0.02).astype(mx.float32)
+
+
+def value_batch(model: Policy, obs: mx.array) -> mx.array:
+    """批量走主干与价值头、返回 `(batch,)`。
+
+    与 `Policy._trunk` / `Policy._value` 同计算顺序。单独实现是为了让
+    `mlx.nn.utils.value_and_grad` 的图只经过 `trunk.*` 与 `value.*`、动作头不参与。
+    """
+    if obs.ndim != 2 or int(obs.shape[1]) != model.cfg.obs_dim:
+        raise ValueError(f"观测形状 {tuple(obs.shape)} 应为 (batch, {model.cfg.obs_dim})")
+    current = obs
+    for layer in model.trunk:
+        current = mx.maximum(current @ layer.weight.T + layer.bias, 0.0)
+    hidden = mx.maximum(current @ model.value[0].weight.T + model.value[0].bias, 0.0)
+    return (hidden @ model.value[1].weight.T + model.value[1].bias).reshape(-1)
+
+
+def _logistic_loss(
+    model: Policy, obs_a: mx.array, obs_b: mx.array, wins: mx.array
+) -> mx.array:
+    diff = value_batch(model, obs_a) - value_batch(model, obs_b)
+    # BCEWithLogits 的数值稳定写法。
+    losses = mx.maximum(diff, 0.0) - diff * wins + mx.log1p(mx.exp(-mx.abs(diff)))
+    return mx.mean(losses)
+
+
+def train_model(
+    model: Policy,
+    dataset: Dataset,
+    *,
+    steps: int,
+    seed: int = 0,
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    lr: float = DEFAULT_LR,
+    log_every: int = DEFAULT_LOG_EVERY,
+    log_path: str | Path | None = None,
+) -> TrainingResult:
+    """做 `steps` 次全量/小批量 Bradley-Terry 更新并返回评估指标。"""
+    if steps < 1:
+        raise ValueError("steps 至少为 1")
+    if batch_size < 1:
+        raise ValueError("batch_size 至少为 1")
+    if log_every < 1:
+        raise ValueError("log_every 至少为 1")
+    if dataset.pairs < 1:
+        raise ValueError("数据集没有棋盘对")
+
+    rng = np.random.default_rng(seed)
+    obs = mx.array(dataset.obs)
+    obs_a_indices = dataset.obs_a
+    obs_b_indices = dataset.obs_b
+    labels = dataset.a_wins
+    loss_and_grad = value_and_grad(model, _logistic_loss)
+    optimizer = optim.Adam(learning_rate=lr)
+
+    handle = _open_log(log_path)
+    final_loss = float("nan")
+    try:
+        for step in range(steps):
+            picked = rng.integers(0, dataset.pairs, size=min(batch_size, dataset.pairs))
+            batch_a = obs[mx.array(obs_a_indices[picked])]
+            batch_b = obs[mx.array(obs_b_indices[picked])]
+            batch_wins = mx.array(labels[picked])
+
+            loss, grads = loss_and_grad(model, batch_a, batch_b, batch_wins)
+            # 先同步、再记录 loss 与更新参数。
+            mx.eval(loss, grads)
+            final_loss = float(loss.item())
+            _apply_trainable_update(model, optimizer, grads)
+            mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+
+            if handle is not None and ((step + 1) % log_every == 0 or step + 1 == steps):
+                handle.write(
+                    json.dumps({"kind": "step", "step": step + 1, "loss": final_loss}) + "\n"
+                )
+                handle.flush()
+    finally:
+        if handle is not None:
+            handle.close()
+
+    probabilities = _pair_probabilities(model, dataset)
+    return TrainingResult(
+        steps=steps,
+        brier=brier(probabilities, labels),
+        ece=ece(probabilities, labels),
+        final_loss=final_loss,
+    )
+
+
+def _apply_trainable_update(
+    model: Policy, optimizer: optim.Adam, grads: Any
+) -> None:
+    """只把 `trunk.*` / `value.*` 的梯度交给优化器、其余张量不更新。"""
+    flat_params = _flat(model.parameters())  # type: ignore[no-untyped-call]
+    flat_grads = _flat(grads)
+    trainable = {
+        name: flat_params[name] for name in flat_params if name.startswith(TRAINED_PREFIXES)
+    }
+    # 优化器按传入树的扁平顺序维护状态。这里保持与 `flat_params` 相同的顺序。
+    trainable_grads = {name: flat_grads[name] for name in trainable}
+    optimizer.update(trainable, trainable_grads)
+    mx.eval(list(trainable.values()))
+    for name, array in trainable.items():
+        flat_params[name] = array
+    model.update(mlx_utils.tree_unflatten(list(flat_params.items())), strict=True)
+
+
+def _flat(tree: Any) -> dict[str, mx.array]:
+    return cast(
+        dict[str, mx.array],
+        dict(mlx_utils.tree_flatten(tree)),
+    )
+
+
+def _pair_probabilities(model: Policy, dataset: Dataset) -> npt.NDArray[np.float64]:
+    obs = mx.array(dataset.obs)
+    probabilities = np.empty(dataset.pairs, dtype=np.float64)
+    for start in range(0, dataset.pairs, DEFAULT_EVAL_BATCH):
+        stop = min(start + DEFAULT_EVAL_BATCH, dataset.pairs)
+        first = value_batch(model, obs[mx.array(dataset.obs_a[start:stop])])
+        second = value_batch(model, obs[mx.array(dataset.obs_b[start:stop])])
+        batch = mx.sigmoid(first - second)
+        mx.eval(batch)
+        probabilities[start:stop] = np.array(batch, dtype=np.float64)
+    return probabilities
+
+
+def _open_log(path: str | Path | None) -> Any:
+    if path is None:
+        return None
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target.open("w", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# 产物
+# ---------------------------------------------------------------------------
+
+
+def deploy_metadata(
+    header: Mapping[str, Any], result: TrainingResult
+) -> dict[str, str]:
+    """Rust `Weights::load` 要求的 metadata(全部为字符串)。"""
+    return {
+        "schema_version": str(_header_int(header, "schema_version")),
+        "weights_version": str(_header_int(header, "weights_version")),
+        "card_count": str(_header_int(header, "card_count")),
+        "hero_count": str(_header_int(header, "hero_count")),
+        "skill_count": str(_header_int(header, "skill_count")),
+        "strategy_version": _header_str(header, "strategy_version"),
+        "brier": f"{result.brier:.6f}",
+        "ece": f"{result.ece:.6f}",
+        "step": str(result.steps),
+    }
+
+
+def save_deploy(
+    model: Policy, header: Mapping[str, Any], out_dir: str | Path, result: TrainingResult
+) -> Path:
+    target = Path(out_dir) / DEPLOY_FILE
+    save_safetensors(model, target, deploy_metadata(header, result))
+    return target
+
+
+def write_summary(
+    header: Mapping[str, Any], out_dir: str | Path, result: TrainingResult
+) -> Path:
+    target = Path(out_dir) / SUMMARY_FILE
+    payload = {
+        "brier": result.brier,
+        "ece": result.ece,
+        "steps": result.steps,
+        "strategy_version": _header_str(header, "strategy_version"),
+    }
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+# ---------------------------------------------------------------------------
+# 入口
+# ---------------------------------------------------------------------------
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m train.c0",
+        description="在 Rust data-c0 的棋盘对上做 Bradley-Terry 监督训练。",
+    )
+    parser.add_argument("--data", required=True, type=Path, help="pairs.jsonl + obs.bin 所在目录")
+    parser.add_argument("--out", required=True, type=Path, help="产物目录")
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
+    parser.add_argument("--lr", type=float, default=DEFAULT_LR)
+    parser.add_argument("--log-every", type=int, default=DEFAULT_LOG_EVERY)
+    args = parser.parse_args(argv)
+
+    try:
+        dataset = load_dataset(args.data)
+        model = build_model(dataset.header, args.seed)
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        result = train_model(
+            model,
+            dataset,
+            steps=args.steps,
+            seed=args.seed,
+            batch_size=args.batch_size,
+            lr=args.lr,
+            log_every=args.log_every,
+            log_path=out / METRICS_FILE,
+        )
+        save_deploy(model, dataset.header, out, result)
+        write_summary(dataset.header, out, result)
+    except (OSError, ValueError) as error:
+        print(f"错误：{error}", file=sys.stderr)
+        return 1
+
+    print(
+        f"训练完成：{result.steps} 步、brier={result.brier:.6f} "
+        f"ece={result.ece:.6f}、产物写入 {Path(args.out)}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
