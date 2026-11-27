@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod features;
 pub mod history;
 pub mod observe;
+pub mod value;
 
 pub use action::{Action, MAX_REARRANGE_PER_TURN, rearrange_within_budget, rearrange_within_limit};
 pub use catalog::{CardIndex, catalog_hash};
@@ -19,6 +20,7 @@ pub use observe::{
     OPPONENT_SEAT_FEATURES, Observation, SEATS, SHOP_AFFORD_FEATURES, SHOP_SLOTS, Slot,
     TARGET_FEATURES, encode_keywords, playstyle_mask,
 };
+pub use value::{CardFact, CardFacts, normalize_value, raw_card_value};
 
 /// 观测/动作编码的 schema 版本；字段顺序或语义变更时递增。
 ///
