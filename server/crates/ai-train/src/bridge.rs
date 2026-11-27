@@ -8,13 +8,23 @@
 //! 单槽长度取 [`Layout::byte_len`]（已向上补齐到 4 的倍数），因此
 //! `index * slot_len` 恒为 4 的倍数，第二个槽的 f32 列相对映射基址同样对齐。
 
+use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
-use std::io;
-use std::path::Path;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStderr, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
+use ai_core::{ACTION_FEATURE_DIM, ACTION_KIND_SLOTS, OBS_DIM};
+use ai_model::Weights;
 use memmap2::MmapMut;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
-use crate::batch::Layout;
+use crate::batch::{LAYOUT_VERSION, Layout};
 
 /// 双缓冲共享内存。
 #[derive(Debug)]
@@ -97,13 +107,763 @@ impl DoubleBuffer {
     }
 }
 
+// ---------------------------------------------------------------------------
+// UDS 控制协议与 Python 子进程（Task 9）
+// ---------------------------------------------------------------------------
+
+/// 训练 worker 的控制 socket 文件名（位于 `run_dir` 下）。
+pub const SOCKET_FILE: &str = "worker.sock";
+/// 双缓冲批次文件名（与 [`DoubleBuffer`] 共用）。
+pub const BATCH_FILE: &str = "batch.bin";
+/// 每轮推理布局权重文件名（无 `model.` 前缀，可被 [`Weights::load`] 读取）。
+pub const WEIGHTS_FILE: &str = "weights.safetensors";
+/// 按轮次落盘的检查点文件名（带 `model.` / `optimizer.` 前缀）。
+pub const CHECKPOINT_FILE: &str = "checkpoint.safetensors";
+/// 错误信息里保留的 stderr 末尾行数。
+pub const STDERR_TAIL_LINES: usize = 50;
+/// 单帧 JSON 最大字节数；控制消息都是小对象，超限视为协议错误。
+pub const MAX_FRAME_BYTES: usize = 1 << 20;
+/// 等待一轮训练结果的默认超时。
+pub const DEFAULT_RESPONSE_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// 握手的默认超时；Python 导入 MLX 需要一点时间。
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
+/// 发送 `stop` 后等待子进程退出的时间。
+const STOP_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// 控制协议、子进程与权重读取错误。
+#[derive(Debug)]
+pub enum BridgeError {
+    /// 控制通道读写失败。
+    Io(io::Error),
+    /// 控制帧 JSON 编解码失败。
+    Json(serde_json::Error),
+    /// 协议内容不符（缺字段、帧长错误、轮次非单调等）。
+    Protocol(String),
+    /// 等待响应超时。
+    Timeout {
+        /// 正在等待的操作。
+        operation: &'static str,
+        /// 超时毫秒数。
+        millis: u128,
+    },
+    /// 子进程已退出；`stderr` 是末尾 [`STDERR_TAIL_LINES`] 行。
+    ChildExited {
+        /// 退出码；被信号终止时为 `None`。
+        status: Option<i32>,
+        /// stderr 末尾若干行。
+        stderr: Vec<String>,
+    },
+    /// Python worker 主动返回了 `error` 帧。
+    Worker(String),
+    /// 握手版本不符。
+    Version {
+        /// 字段名。
+        field: &'static str,
+        /// 期望值。
+        expected: u64,
+        /// 实际值。
+        found: u64,
+    },
+    /// 读取推理权重失败。
+    Model(ai_model::ModelError),
+}
+
+impl std::fmt::Display for BridgeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => write!(formatter, "控制通道读写失败：{error}"),
+            Self::Json(error) => write!(formatter, "控制帧 JSON 解析失败：{error}"),
+            Self::Protocol(message) => write!(formatter, "{message}"),
+            Self::Timeout { operation, millis } => {
+                write!(formatter, "{operation} 超时（{millis} 毫秒）")
+            }
+            Self::ChildExited { status, stderr } => {
+                let status =
+                    status.map_or_else(|| "被信号终止".to_string(), |code| code.to_string());
+                writeln!(
+                    formatter,
+                    "训练子进程已退出（状态 {status}）；stderr 末尾 {} 行：",
+                    stderr.len()
+                )?;
+                for line in stderr {
+                    writeln!(formatter, "{line}")?;
+                }
+                Ok(())
+            }
+            Self::Worker(message) => write!(formatter, "训练 worker 报错：{message}"),
+            Self::Version {
+                field,
+                expected,
+                found,
+            } => write!(formatter, "{field} 不符：期望 {expected}，实际 {found}"),
+            Self::Model(error) => write!(formatter, "读取训练权重失败：{error}"),
+        }
+    }
+}
+
+impl std::error::Error for BridgeError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            Self::Json(error) => Some(error),
+            Self::Model(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+impl From<io::Error> for BridgeError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for BridgeError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
+    }
+}
+
+impl From<ai_model::ModelError> for BridgeError {
+    fn from(error: ai_model::ModelError) -> Self {
+        Self::Model(error)
+    }
+}
+
+/// 把一条 JSON 消息编码成「4 字节小端长度 + JSON」帧。
+pub fn encode_frame(message: &Value) -> Vec<u8> {
+    let body = serde_json::to_vec(message).expect("JSON 值序列化不会失败");
+    assert!(
+        body.len() <= MAX_FRAME_BYTES,
+        "控制帧 {} 字节超过上限 {MAX_FRAME_BYTES}",
+        body.len()
+    );
+    let length = u32::try_from(body.len()).expect("控制帧长度必须能用 u32 表示");
+    let mut frame = Vec::with_capacity(4 + body.len());
+    frame.extend_from_slice(&length.to_le_bytes());
+    frame.extend_from_slice(&body);
+    frame
+}
+
+/// 解析「4 字节小端长度 + JSON」帧，要求帧长严格匹配且内容是 JSON 对象。
+pub fn decode_frame(bytes: &[u8]) -> Result<Value, BridgeError> {
+    if bytes.len() < 4 {
+        return Err(BridgeError::Protocol(format!(
+            "控制帧短于 4 字节长度前缀：{} 字节",
+            bytes.len()
+        )));
+    }
+    let length = u32::from_le_bytes(bytes[..4].try_into().expect("4 字节前缀")) as usize;
+    if length == 0 {
+        return Err(BridgeError::Protocol("控制帧长度为 0".to_string()));
+    }
+    if length > MAX_FRAME_BYTES {
+        return Err(BridgeError::Protocol(format!(
+            "控制帧 {length} 字节超过上限 {MAX_FRAME_BYTES}"
+        )));
+    }
+    let payload = bytes.len() - 4;
+    if payload != length {
+        return Err(BridgeError::Protocol(format!(
+            "控制帧声明 {length} 字节，实际 {payload} 字节"
+        )));
+    }
+    let value: Value = serde_json::from_slice(&bytes[4..])?;
+    if !value.is_object() {
+        return Err(BridgeError::Protocol(
+            "控制消息必须是 JSON 对象".to_string(),
+        ));
+    }
+    Ok(value)
+}
+
+fn write_frame(stream: &mut UnixStream, message: &Value) -> Result<(), BridgeError> {
+    stream.write_all(&encode_frame(message))?;
+    stream.flush()?;
+    Ok(())
+}
+
+fn read_frame(
+    stream: &mut UnixStream,
+    operation: &'static str,
+    timeout: Duration,
+) -> Result<Value, BridgeError> {
+    stream.set_read_timeout(Some(timeout))?;
+    let mut header = [0u8; 4];
+    read_exact(stream, &mut header, operation, timeout)?;
+    let length = u32::from_le_bytes(header) as usize;
+    if length == 0 || length > MAX_FRAME_BYTES {
+        return Err(BridgeError::Protocol(format!(
+            "控制帧长度 {length} 不在 (0, {MAX_FRAME_BYTES}] 内"
+        )));
+    }
+    let mut body = vec![0u8; length];
+    read_exact(stream, &mut body, operation, timeout)?;
+    let mut frame = Vec::with_capacity(4 + length);
+    frame.extend_from_slice(&header);
+    frame.extend_from_slice(&body);
+    decode_frame(&frame)
+}
+
+fn read_exact(
+    stream: &mut UnixStream,
+    buffer: &mut [u8],
+    operation: &'static str,
+    timeout: Duration,
+) -> Result<(), BridgeError> {
+    match stream.read_exact(buffer) {
+        Ok(()) => Ok(()),
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+            ) =>
+        {
+            Err(BridgeError::Timeout {
+                operation,
+                millis: timeout.as_millis(),
+            })
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// `hello` 消息：Rust 在启动 worker 后发送，Python 据此构造模型与批次布局。
+///
+/// 除简报列出的字段外，还携带三张嵌入表的条目数（`card_count` /
+/// `hero_count` / `skill_count`）。Rust `Weights::load` 强制校验这三项，
+/// Python 必须用它们重建嵌入表并写进 `weights.safetensors` metadata。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Hello {
+    /// 批次布局版本；与 [`crate::batch::LAYOUT_VERSION`] 一致。
+    pub layout_version: u32,
+    /// 观测/动作 schema 版本；与 `ai_core::SCHEMA_VERSION` 一致。
+    pub schema_version: u32,
+    /// 权重布局版本；与 `ai_model::WEIGHTS_VERSION` 一致。
+    pub weights_version: u32,
+    /// 观测宽度。
+    pub obs_dim: usize,
+    /// 每候选特征宽度。
+    pub feature_dim: usize,
+    /// 动作类别数。
+    pub kind_slots: usize,
+    /// 隐藏宽度。
+    pub hidden: usize,
+    /// 主干层数。
+    pub layers: usize,
+    /// 嵌入宽度。
+    pub card_emb: usize,
+    /// 目录指纹；Python 原样写入产物 metadata，不解释。
+    pub catalog_hash: String,
+    /// 每批决策容量。
+    pub n_cap: usize,
+    /// 每决策候选容量。
+    pub m_cap: usize,
+    /// 卡牌嵌入表条目数。
+    pub card_count: usize,
+    /// 英雄嵌入表条目数。
+    pub hero_count: usize,
+    /// 技能嵌入表条目数。
+    pub skill_count: usize,
+    /// 检查点频率（轮）；缺省由 Python 取 20。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint_every: Option<usize>,
+}
+
+impl Default for Hello {
+    fn default() -> Self {
+        Self {
+            layout_version: LAYOUT_VERSION,
+            schema_version: ai_core::SCHEMA_VERSION,
+            weights_version: ai_model::WEIGHTS_VERSION,
+            obs_dim: OBS_DIM,
+            feature_dim: ACTION_FEATURE_DIM,
+            kind_slots: ACTION_KIND_SLOTS,
+            hidden: 512,
+            layers: 4,
+            card_emb: 32,
+            catalog_hash: String::new(),
+            n_cap: 0,
+            m_cap: 0,
+            card_count: 0,
+            hero_count: 0,
+            skill_count: 0,
+            checkpoint_every: None,
+        }
+    }
+}
+
+impl Hello {
+    /// 批次布局参数；容量与维度都来自握手。
+    pub fn layout(&self) -> Layout {
+        Layout {
+            n_cap: self.n_cap,
+            m_cap: self.m_cap,
+            obs_dim: self.obs_dim,
+            feature_dim: self.feature_dim,
+            kind_slots: self.kind_slots,
+        }
+    }
+
+    /// 校验版本、生产常量与调用方传入的布局。
+    ///
+    /// 版本不符时错误信息同时带期望值与实际值；Python 侧会做同样的检查，
+    /// 两边都不接受不一致的握手。
+    pub fn validate(&self, layout: &Layout) -> Result<(), BridgeError> {
+        check_version(
+            "schema_version",
+            self.schema_version,
+            ai_core::SCHEMA_VERSION,
+        )?;
+        check_version(
+            "weights_version",
+            self.weights_version,
+            ai_model::WEIGHTS_VERSION,
+        )?;
+        check_version("layout_version", self.layout_version, LAYOUT_VERSION)?;
+        check_exact("obs_dim", self.obs_dim, OBS_DIM)?;
+        check_exact("feature_dim", self.feature_dim, ACTION_FEATURE_DIM)?;
+        check_exact("kind_slots", self.kind_slots, ACTION_KIND_SLOTS)?;
+        for (field, value) in [
+            ("hidden", self.hidden),
+            ("layers", self.layers),
+            ("card_emb", self.card_emb),
+            ("n_cap", self.n_cap),
+            ("m_cap", self.m_cap),
+            ("card_count", self.card_count),
+            ("hero_count", self.hero_count),
+            ("skill_count", self.skill_count),
+        ] {
+            if value == 0 {
+                return Err(BridgeError::Protocol(format!("hello {field} 必须为正")));
+            }
+        }
+        if self.catalog_hash.trim().is_empty() {
+            return Err(BridgeError::Protocol(
+                "hello catalog_hash 不能为空".to_string(),
+            ));
+        }
+        if let Some(every) = self.checkpoint_every
+            && every == 0
+        {
+            return Err(BridgeError::Protocol(
+                "hello checkpoint_every 必须为正".to_string(),
+            ));
+        }
+        check_exact("layout.obs_dim", layout.obs_dim, self.obs_dim)?;
+        check_exact("layout.feature_dim", layout.feature_dim, self.feature_dim)?;
+        check_exact("layout.kind_slots", layout.kind_slots, self.kind_slots)?;
+        check_exact("layout.n_cap", layout.n_cap, self.n_cap)?;
+        check_exact("layout.m_cap", layout.m_cap, self.m_cap)?;
+        Ok(())
+    }
+}
+
+fn check_version(field: &'static str, found: u32, expected: u32) -> Result<(), BridgeError> {
+    if found == expected {
+        Ok(())
+    } else {
+        Err(BridgeError::Version {
+            field,
+            expected: u64::from(expected),
+            found: u64::from(found),
+        })
+    }
+}
+
+fn check_exact(field: &'static str, found: usize, expected: usize) -> Result<(), BridgeError> {
+    if found == expected {
+        Ok(())
+    } else {
+        Err(BridgeError::Protocol(format!(
+            "{field} 不符：期望 {expected}，实际 {found}"
+        )))
+    }
+}
+
+/// 一轮训练请求；由采样侧在写满槽位后提交。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrainRequest {
+    /// 训练轮次；必须严格大于上一轮。
+    pub round: u64,
+    /// 批次所在槽位（`0` 或 `1`）。
+    pub slot: u8,
+    /// 本批决策数。
+    pub n_decisions: usize,
+    /// 本批有效候选总数。
+    pub n_candidates: usize,
+    /// 本轮检查点频率覆盖（轮）；`None` 时用 hello 的值或默认 20。
+    pub checkpoint_every: Option<usize>,
+}
+
+/// 一轮训练的返回值。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoundResult {
+    /// 训练轮次。
+    pub round: u64,
+    /// 训练轮次（与 `round` 相同；`done.step` 的原样透传）。
+    pub step: u64,
+    /// PPO 指标；数值项在失败/跳过路径可能是 `null`。
+    pub metrics: Value,
+}
+
+#[derive(Debug)]
+struct StderrTail {
+    lines: Arc<Mutex<VecDeque<String>>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl StderrTail {
+    fn spawn(stderr: ChildStderr) -> Self {
+        let lines = Arc::new(Mutex::new(VecDeque::new()));
+        let target = Arc::clone(&lines);
+        let thread = std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines() {
+                let Ok(line) = line else { break };
+                let mut tail = target
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                if tail.len() == STDERR_TAIL_LINES {
+                    tail.pop_front();
+                }
+                tail.push_back(line);
+            }
+        });
+        Self {
+            lines,
+            thread: Some(thread),
+        }
+    }
+
+    /// 等待读线程结束并返回当前末尾行。
+    ///
+    /// 只能在子进程已经退出（管道 EOF）后调用，否则会阻塞。
+    fn tail(&mut self) -> Vec<String> {
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+        self.lines
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .iter()
+            .cloned()
+            .collect()
+    }
+}
+
+/// 一个正在运行的 Python 训练 worker。
+#[derive(Debug)]
+pub struct Worker {
+    child: Option<Child>,
+    stream: UnixStream,
+    run_dir: PathBuf,
+    response_timeout: Duration,
+    last_round: Option<u64>,
+    stderr: Option<StderrTail>,
+}
+
+impl Worker {
+    /// 启动 `python -m train.worker --run-dir <run_dir>` 并完成握手。
+    ///
+    /// `PYTHONPATH` 固定为仓库根，socket 为 `<run_dir>/worker.sock`（启动前
+    /// 删除旧文件）。握手失败、版本不符或子进程退出都直接返回错误，不会
+    /// 留下一个看似可用但未握手的 worker。
+    pub fn spawn(
+        python: impl AsRef<Path>,
+        run_dir: impl AsRef<Path>,
+        hello: &Hello,
+    ) -> Result<Self, BridgeError> {
+        hello.validate(&hello.layout())?;
+        let run_dir = run_dir.as_ref().to_path_buf();
+        std::fs::create_dir_all(&run_dir)?;
+        let socket_path = run_dir.join(SOCKET_FILE);
+        remove_socket(&socket_path)?;
+
+        let mut child = Command::new(python.as_ref())
+            .args(["-m", "train.worker", "--run-dir"])
+            .arg(&run_dir)
+            .env("PYTHONPATH", repo_root())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|error| {
+                BridgeError::Protocol(format!(
+                    "启动 Python worker 失败（{}）：{error}",
+                    python.as_ref().display()
+                ))
+            })?;
+        let mut stderr = child.stderr.take().map(StderrTail::spawn);
+
+        let deadline = Instant::now() + HANDSHAKE_TIMEOUT;
+        let stream = loop {
+            match UnixStream::connect(&socket_path) {
+                Ok(stream) => break stream,
+                Err(error) => {
+                    if let Some(status) = child.try_wait()? {
+                        let lines = stderr.as_mut().map(StderrTail::tail).unwrap_or_default();
+                        return Err(BridgeError::ChildExited {
+                            status: status.code(),
+                            stderr: lines,
+                        });
+                    }
+                    if Instant::now() >= deadline {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        return Err(BridgeError::Protocol(format!(
+                            "连接 {} 超时：{error}",
+                            socket_path.display()
+                        )));
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            }
+        };
+
+        let mut worker = Self {
+            child: Some(child),
+            stream,
+            run_dir,
+            response_timeout: DEFAULT_RESPONSE_TIMEOUT,
+            last_round: None,
+            stderr,
+        };
+        let mut message = serde_json::to_value(hello)?;
+        message["type"] = json!("hello");
+        worker.write_message(&message)?;
+        let response = worker.read_response("握手", HANDSHAKE_TIMEOUT)?;
+        match response["type"].as_str() {
+            Some("ready") => Ok(worker),
+            Some("error") => Err(BridgeError::Worker(worker_message(&response))),
+            other => Err(BridgeError::Protocol(format!(
+                "握手响应类型不符：{other:?}"
+            ))),
+        }
+    }
+
+    /// 测试用：直接包一个已有的控制连接，不启动子进程。
+    #[cfg(test)]
+    fn for_test(stream: UnixStream, run_dir: PathBuf, response_timeout: Duration) -> Self {
+        Self {
+            child: None,
+            stream,
+            run_dir,
+            response_timeout,
+            last_round: None,
+            stderr: None,
+        }
+    }
+
+    /// 本轮目录。
+    pub fn run_dir(&self) -> &Path {
+        &self.run_dir
+    }
+
+    /// 提交一轮训练并阻塞等待 `done`。
+    ///
+    /// 轮次必须严格递增；重复或回退的轮次在发送前就被拒绝。超时返回
+    /// [`BridgeError::Timeout`]，worker 返回 `error` 时透传消息。
+    pub fn submit(&mut self, request: TrainRequest) -> Result<RoundResult, BridgeError> {
+        if let Some(last) = self.last_round
+            && request.round <= last
+        {
+            return Err(BridgeError::Protocol(format!(
+                "轮次 {} 非单调：上一轮为 {last}",
+                request.round
+            )));
+        }
+        let mut message = json!({
+            "type": "train",
+            "round": request.round,
+            "slot": request.slot,
+            "n_decisions": request.n_decisions,
+            "n_candidates": request.n_candidates,
+        });
+        if let Some(every) = request.checkpoint_every {
+            message["checkpoint_every"] = json!(every);
+        }
+        self.write_message(&message)?;
+        let response = self.read_control("训练轮次")?;
+        match response["type"].as_str() {
+            Some("done") => {
+                let round = response["round"]
+                    .as_u64()
+                    .ok_or_else(|| BridgeError::Protocol("done 缺少 round".to_string()))?;
+                if round != request.round {
+                    return Err(BridgeError::Protocol(format!(
+                        "done round={round} 与请求 {} 不符",
+                        request.round
+                    )));
+                }
+                let step = response["step"].as_u64().unwrap_or(request.round);
+                self.last_round = Some(round);
+                Ok(RoundResult {
+                    round,
+                    step,
+                    metrics: response.get("metrics").cloned().unwrap_or(Value::Null),
+                })
+            }
+            Some("error") => Err(BridgeError::Worker(worker_message(&response))),
+            other => Err(BridgeError::Protocol(format!(
+                "训练响应类型不符：{other:?}"
+            ))),
+        }
+    }
+
+    /// 读取 worker 每轮写出的推理布局权重。
+    pub fn weights(&self) -> Result<Weights, BridgeError> {
+        Ok(Weights::load(&self.run_dir.join(WEIGHTS_FILE))?)
+    }
+
+    /// 发送 `stop` 并等待子进程正常退出；超时则强杀。
+    pub fn shutdown(&mut self) -> Result<(), BridgeError> {
+        let Some(mut child) = self.child.take() else {
+            return Ok(());
+        };
+        let _ = self.write_message(&json!({"type": "stop"}));
+        let deadline = Instant::now() + STOP_TIMEOUT;
+        loop {
+            match child.try_wait()? {
+                Some(status) => {
+                    let stderr = self
+                        .stderr
+                        .as_mut()
+                        .map(StderrTail::tail)
+                        .unwrap_or_default();
+                    if status.success() {
+                        return Ok(());
+                    }
+                    return Err(BridgeError::ChildExited {
+                        status: status.code(),
+                        stderr,
+                    });
+                }
+                None if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                None => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let stderr = self
+                        .stderr
+                        .as_mut()
+                        .map(StderrTail::tail)
+                        .unwrap_or_default();
+                    return Err(BridgeError::ChildExited {
+                        status: None,
+                        stderr,
+                    });
+                }
+            }
+        }
+    }
+
+    fn write_message(&mut self, message: &Value) -> Result<(), BridgeError> {
+        write_frame(&mut self.stream, message)
+    }
+
+    fn read_response(
+        &mut self,
+        operation: &'static str,
+        timeout: Duration,
+    ) -> Result<Value, BridgeError> {
+        match read_frame(&mut self.stream, operation, timeout) {
+            Ok(value) => Ok(value),
+            Err(BridgeError::Io(error)) if error.kind() == io::ErrorKind::UnexpectedEof => {
+                Err(self.connection_lost())
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn read_control(&mut self, operation: &'static str) -> Result<Value, BridgeError> {
+        let timeout = self.response_timeout;
+        self.read_response(operation, timeout)
+    }
+
+    fn connection_lost(&mut self) -> BridgeError {
+        let mut status = self
+            .child
+            .as_mut()
+            .and_then(|child| child.try_wait().ok().flatten());
+        // 管道 EOF 与子进程被回收之间可能有一个很短的窗口；稍等再判定，
+        // 避免把明确的崩溃报成「进程仍在运行」而丢掉 stderr 末尾。
+        if status.is_none() && self.child.is_some() {
+            let deadline = Instant::now() + Duration::from_millis(500);
+            while Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(10));
+                status = self
+                    .child
+                    .as_mut()
+                    .and_then(|child| child.try_wait().ok().flatten());
+                if status.is_some() {
+                    break;
+                }
+            }
+        }
+        match status {
+            Some(status) => {
+                let stderr = self
+                    .stderr
+                    .as_mut()
+                    .map(StderrTail::tail)
+                    .unwrap_or_default();
+                BridgeError::ChildExited {
+                    status: status.code(),
+                    stderr,
+                }
+            }
+            None if self.child.is_none() => {
+                BridgeError::Protocol("控制连接已关闭（无子进程）".to_string())
+            }
+            None => BridgeError::Protocol("训练 worker 关闭了控制连接（进程仍在运行）".to_string()),
+        }
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        let _ = self.shutdown();
+    }
+}
+
+fn remove_socket(path: &Path) -> Result<(), BridgeError> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn worker_message(response: &Value) -> String {
+    response
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("worker 未提供错误信息")
+        .to_string()
+}
+
+/// 仓库根：`CARGO_MANIFEST_DIR` 是 `server/crates/ai-train`。
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("ai-train 位于 <repo>/server/crates/ai-train")
+        .to_path_buf()
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::io::{Read, Write};
+    use std::os::unix::fs::PermissionsExt;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
 
-    use ai_core::{ACTION_FEATURE_DIM, ActionFeatures};
+    use ai_core::{ACTION_FEATURE_DIM, ACTION_KIND_SLOTS, ActionFeatures, OBS_DIM};
+    use serde_json::json;
 
     use super::*;
     use crate::batch::{BatchView, BatchWriter};
@@ -238,5 +998,279 @@ mod tests {
         let path = dir.path().join("batch.bin");
         fs::write(&path, [0u8; 4]).expect("写短文件");
         DoubleBuffer::open(&path, layout()).expect_err("长度不足必须报错");
+    }
+
+    // -----------------------------------------------------------------
+    // Task 9：控制协议、握手校验、子进程与端到端冒烟
+    // -----------------------------------------------------------------
+
+    fn hello() -> Hello {
+        Hello {
+            obs_dim: OBS_DIM,
+            feature_dim: ACTION_FEATURE_DIM,
+            kind_slots: ACTION_KIND_SLOTS,
+            hidden: 16,
+            layers: 1,
+            card_emb: 8,
+            catalog_hash: "test-catalog".to_string(),
+            n_cap: 512,
+            m_cap: 2,
+            card_count: 32,
+            hero_count: 32,
+            skill_count: 32,
+            checkpoint_every: Some(1),
+            ..Hello::default()
+        }
+    }
+
+    /// 端到端测试需要带 MLX 的训练环境；缺失时明确失败，不静默跳过。
+    fn real_python() -> PathBuf {
+        if let Some(path) = std::env::var_os("AI_TRAIN_PYTHON") {
+            return PathBuf::from(path);
+        }
+        let path = repo_root().join("output/ai-venv/bin/python");
+        assert!(
+            path.is_file(),
+            "端到端测试需要 {}；先运行 make ai-python-setup（或设置 AI_TRAIN_PYTHON）",
+            path.display()
+        );
+        path
+    }
+
+    #[test]
+    fn frame_round_trips() {
+        let message = json!({"type": "hello", "obs_dim": 560});
+        let bytes = encode_frame(&message);
+        let decoded = decode_frame(&bytes).expect("解析");
+        assert_eq!(decoded["obs_dim"], 560);
+    }
+
+    #[test]
+    fn frame_prefix_is_little_endian_length() {
+        let bytes = encode_frame(&json!({"type": "ready"}));
+        let length = u32::from_le_bytes(bytes[..4].try_into().expect("帧头")) as usize;
+        assert_eq!(length, bytes.len() - 4);
+        assert_eq!(
+            decode_frame(&bytes).expect("解析"),
+            json!({"type": "ready"})
+        );
+    }
+
+    #[test]
+    fn decode_frame_rejects_truncated_and_inconsistent_frames() {
+        assert!(decode_frame(&[]).is_err());
+        assert!(decode_frame(&[1, 0, 0]).is_err());
+        assert!(decode_frame(&[5, 0, 0, 0, b'{', b'}']).is_err());
+        assert!(decode_frame(&[0, 0, 0, 0]).is_err());
+        let mut trailing = encode_frame(&json!({"type": "ready"}));
+        trailing.push(0);
+        assert!(decode_frame(&trailing).is_err());
+    }
+
+    #[test]
+    fn rejects_mismatched_schema() {
+        let hello = Hello {
+            schema_version: 5,
+            ..Hello::default()
+        };
+        let error = hello.validate(&Layout::default()).expect_err("必须拒绝");
+        let message = error.to_string();
+        assert!(message.contains("schema"), "{message}");
+        assert!(message.contains('5'), "{message}");
+        assert!(
+            message.contains(&ai_core::SCHEMA_VERSION.to_string()),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn accepts_production_hello() {
+        let hello = hello();
+        hello
+            .validate(&hello.layout())
+            .expect("生产 hello 必须通过");
+    }
+
+    #[test]
+    fn rejects_mismatched_weights_and_layout_versions() {
+        let weights = Hello {
+            weights_version: ai_model::WEIGHTS_VERSION + 1,
+            ..hello()
+        };
+        let message = weights
+            .validate(&weights.layout())
+            .expect_err("权重版本必须拒绝")
+            .to_string();
+        assert!(message.contains("weights_version"), "{message}");
+
+        let layout_version = Hello {
+            layout_version: crate::batch::LAYOUT_VERSION + 1,
+            ..hello()
+        };
+        let message = layout_version
+            .validate(&layout_version.layout())
+            .expect_err("布局版本必须拒绝")
+            .to_string();
+        assert!(message.contains("layout_version"), "{message}");
+    }
+
+    #[test]
+    fn rejects_hello_layout_mismatch() {
+        let hello = hello();
+        let mut other = hello.layout();
+        other.obs_dim += 1;
+        let message = hello
+            .validate(&other)
+            .expect_err("维度不符必须拒绝")
+            .to_string();
+        assert!(message.contains("obs_dim"), "{message}");
+    }
+
+    #[test]
+    fn spawn_reports_child_exit_with_stderr_tail() {
+        let dir = TempDir::new();
+        let script = dir.path().join("fake-python");
+        let mut file = fs::File::create(&script).expect("创建假解释器");
+        writeln!(file, "#!/usr/bin/env python3").expect("shebang");
+        writeln!(file, "import sys").expect("import");
+        for index in 1..=60 {
+            writeln!(file, "print('stderr line {index}', file=sys.stderr)").expect("写 stderr");
+        }
+        writeln!(file, "sys.exit(3)").expect("退出码");
+        drop(file);
+        let mut permissions = fs::metadata(&script).expect("元数据").permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&script, permissions).expect("可执行权限");
+
+        let error = Worker::spawn(&script, dir.path().join("run"), &hello())
+            .expect_err("子进程退出必须报错");
+        match error {
+            BridgeError::ChildExited { status, stderr } => {
+                assert_eq!(status, Some(3));
+                assert_eq!(stderr.len(), STDERR_TAIL_LINES);
+                assert_eq!(stderr.first().map(String::as_str), Some("stderr line 11"));
+                assert_eq!(stderr.last().map(String::as_str), Some("stderr line 60"));
+            }
+            other => panic!("应为 ChildExited，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn submit_times_out_without_response() {
+        let dir = TempDir::new();
+        let (client, mut server) = UnixStream::pair().expect("socketpair");
+        let server_thread = std::thread::spawn(move || {
+            let mut frame = Vec::new();
+            let mut header = [0u8; 4];
+            server.read_exact(&mut header).expect("帧头");
+            frame.extend_from_slice(&header);
+            let length = u32::from_le_bytes(header) as usize;
+            let mut body = vec![0u8; length];
+            server.read_exact(&mut body).expect("帧体");
+            frame.extend_from_slice(&body);
+            let message = decode_frame(&frame).expect("train 帧");
+            assert_eq!(message["type"], "train");
+            std::thread::sleep(Duration::from_millis(300));
+        });
+        let mut worker =
+            Worker::for_test(client, dir.path().to_path_buf(), Duration::from_millis(80));
+        let error = worker
+            .submit(TrainRequest {
+                round: 0,
+                slot: 0,
+                n_decisions: 1,
+                n_candidates: 1,
+                checkpoint_every: None,
+            })
+            .expect_err("必须超时");
+        assert!(matches!(error, BridgeError::Timeout { .. }), "{error:?}");
+        drop(worker);
+        server_thread.join().expect("服务线程");
+    }
+
+    #[test]
+    fn worker_end_to_end_one_round() {
+        let python = real_python();
+        let dir = TempDir::new();
+        let run_dir = dir.path().join("run");
+        fs::create_dir_all(&run_dir).expect("创建运行目录");
+        let hello = hello();
+        let layout = hello.layout();
+        {
+            let mut buffer =
+                DoubleBuffer::create(run_dir.join(BATCH_FILE), layout).expect("创建双缓冲");
+            {
+                let mut writer = BatchWriter::new(buffer.slot(0), layout);
+                writer.set_round(0);
+                for decision in 0..layout.n_cap {
+                    let obs = vec![0.01 * (decision as f32 + 1.0); OBS_DIM];
+                    let candidates = [candidate(0), candidate(1)];
+                    writer.push(
+                        &obs,
+                        &candidates,
+                        (decision % 2) as i32,
+                        -0.5,
+                        0.2,
+                        0.1,
+                        0.3,
+                        false,
+                    );
+                }
+                let view = writer.finish();
+                assert_eq!(view.n_decisions, 512);
+                assert_eq!(view.n_candidates, 1024);
+            }
+            buffer.flush().expect("刷盘");
+        }
+
+        let mut worker = Worker::spawn(&python, &run_dir, &hello).expect("启动 Python worker");
+        let result = worker
+            .submit(TrainRequest {
+                round: 0,
+                slot: 0,
+                n_decisions: 512,
+                n_candidates: 1024,
+                checkpoint_every: Some(1),
+            })
+            .expect("训练一轮");
+        assert_eq!(result.round, 0);
+        assert_eq!(result.step, 0);
+        assert_eq!(result.metrics["skipped"], json!(false));
+        assert!(
+            result.metrics["loss"].as_f64().is_some_and(f64::is_finite),
+            "loss 必须为有限值：{:?}",
+            result.metrics
+        );
+        assert!(
+            result.metrics["optimizer_step"]
+                .as_f64()
+                .is_some_and(|value| value > 0.0),
+            "应报告优化器更新次数：{:?}",
+            result.metrics
+        );
+
+        let weights = worker.weights().expect("读回推理权重");
+        assert_eq!(weights.card_count, 32);
+        assert_eq!(weights.hero_count, 32);
+        assert_eq!(weights.skill_count, 32);
+        assert!(weights.get("trunk.0.weight").is_some(), "缺少主干权重");
+        assert!(weights.get("card.emb").is_some(), "缺少卡牌嵌入");
+        assert!(
+            run_dir.join(CHECKPOINT_FILE).is_file(),
+            "checkpoint_every=1 时应写检查点"
+        );
+
+        let duplicate = worker
+            .submit(TrainRequest {
+                round: 0,
+                slot: 0,
+                n_decisions: 512,
+                n_candidates: 1024,
+                checkpoint_every: None,
+            })
+            .expect_err("重复轮次必须拒绝");
+        assert!(duplicate.to_string().contains("轮次"), "{duplicate}");
+
+        worker.shutdown().expect("正常停止 worker");
     }
 }
