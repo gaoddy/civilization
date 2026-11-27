@@ -9,12 +9,12 @@
 
 | crate | 职责 |
 | --- | --- |
-| `ai-core` | 观测与动作编码：`Observation`（`OBS_DIM = 443`，`SCHEMA_VERSION = 5`）、`Action`（15 种，含 `PickHero`）、`ActionFeatures`、`CardIndex`、`History`、`Encoder`；`legal_actions` 在 `rule-engine`，这里是唯一的编码口径 |
-| `ai-model` | 权重格式与纯 Rust 推理：`Weights`（`weights.json` 清单 + `weights.bin` 扁平 `f32`）、`ModelConfig::from_weights`（从张量形状反推结构）、`forward` / `board_value` / `forward_hero`；不依赖任何 ML 运行时 |
+| `ai-core` | 观测与动作编码：`Observation`（`OBS_DIM = 560`，`SCHEMA_VERSION = 6`）、`Action`（15 种，含 `PickHero`）、`ActionFeatures`、`CardIndex`、`History`、`Encoder`；`legal_actions` 在 `rule-engine`，这里是唯一的编码口径 |
+| `ai-model` | 权重格式与纯 Rust 推理：`Weights`（单个 `deploy.safetensors`，张量统一 `f32`、一维 `[len]`，metadata 记录版本与嵌入表条目数）、`ModelConfig::from_weights`（从张量形状反推结构）、`forward` / `board_value` / `forward_hero`；不依赖任何 ML 运行时 |
 | `ai-train` | 数据与训练：`data_c0`（棋盘对生成）、`env`（8 人完整对局）、`env_recruit`（C1 单座位局）、`env_full` + `league`（C2 联盟）、`ppo`（`TrainModel` 与 PPO 更新）、`train_c0` / `train_c1` / `train_c2`、`eval_c1` / `eval_full`；`candle` 依赖只在 `train` feature 后 |
 | `bot-ai` | 对局策略：现有启发式 `plan`、`Policy` trait、`HeuristicPolicy`、`NeuralPolicy`（用 `ai-model` 推理，不引入 `candle`） |
 
-网络结构（v3）：主干 256×3（`trunk.*`）、价值头（`value.*`）、候选打分头（`cand.*`，4 张嵌入 + 40 维候选特征 + 主干拼成 token）、1 层 4 头自注意力（`attn.q/k/v/o` + `attn.ln`，pre-norm + 残差、无 FFN）、两层动作头（`kind.*` 类别 logit + `group.0/.1` 组内 logit）、选英雄的独立头（`hero_head.*`），三张嵌入表（`card.emb` / `hero.emb` / `skill.emb`，宽度 32）。结构由权重形状反推，调用方不另配。
+网络结构（v3）：主干 256×3（`trunk.*`）、价值头（`value.*`）、候选打分头（`cand.*`，4 张嵌入 + 42 维候选特征 + 主干拼成 token）、1 层 4 头自注意力（`attn.q/k/v/o` + `attn.ln`，pre-norm + 残差、无 FFN）、两层动作头（`kind.*` 类别 logit + `group.0/.1` 组内 logit）、选英雄的独立头（`hero_head.*`），三张嵌入表（`card.emb` / `hero.emb` / `skill.emb`，宽度 32）。结构由权重形状反推，调用方不另配。
 
 动作头是层级归一化的：`kind_logit[k] − LSE(本批出现的类别) + group_logit[i] − LSE(同类候选)`，`softmax(logits)` 与「先选类别再选组内」的联合分布严格相等；训练与推理共用同一表达式（`candle` 侧对照测试阈值 1e-5）。
 
@@ -52,7 +52,7 @@
 
 ### 训练算法要点（v3 管线）
 
-- **观测输入归一化**（`SCHEMA_VERSION = 5`）：卡/英雄/技能索引按 `(index + 1) / divisor` 写出（分母 512 / 64 / 512），缺失为 0；玩法掩码改成 13 位 one-hot（框头 8 → 20 维）。此前索引按原始整数写出（玩法掩码最高 8191），主干第一层被几千量级输入打爆，策略开局就退化成单一动作类别。
+- **观测输入归一化**（`SCHEMA_VERSION = 6`）：卡/英雄/技能索引按 `(index + 1) / divisor` 写出（分母 512 / 64 / 512），缺失为 0；玩法掩码改成 13 位 one-hot（框头 8 → 20 维）。此前索引按原始整数写出（玩法掩码最高 8191），主干第一层被几千量级输入打爆，策略开局就退化成单一动作类别。
 - **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2（原始与裁剪后平方误差取大）、学习率余弦退火（最后一个更新降到 `lr × 0.1`）、熵系数从 0.01 线性退火到 0；AdamW 状态跨更新保留，学习率每次按调度重设。
 - **势函数塑形**：每个受控座位的训练奖励再加 `γΦ(s') − Φ(s)`，`Φ` 取 C0 价值头的棋盘读数；终局塑形恒 0。只进训练奖励，不改评测口径。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的其余座位）全部入 batch，平均每局约 4 个座位。每局的每条座位轨迹独立算 GAE 优势与 λ-回报，再并进本轮批次（`Batch::objective` 携带优势与价值目标，跨局拼接），整轮批次统一归一化后一次 `train_step`；C1 局另成一批，同样每轮重置，不跨更新累积。
@@ -65,7 +65,7 @@
 
 - **设备选择**：`AI_TRAIN_DEVICE` 决定训练与优化器所在设备。`metal` / `gpu` 要求编译时启用 `metal` feature，未启用直接报错，不静默降级；`cpu` 或不设置时用 CPU。`make ai-test` / `train-*` 在 macOS 上编译 `train,metal`，并传 `AI_TRAIN_DEVICE=cpu`（`AI_DEVICE=metal` 可切换）。默认保持 CPU：小/中批次 Metal 更快，但大批次会因中间缓冲暴涨而不可用（见下），且默认链路不依赖 GPU。权重初始化按名字用确定性 RNG 生成，并显式写到 `VarMap` 所在设备。
 - **训练精度**：`AI_TRAIN_DTYPE` 取 `f32`（默认）/ `f16` / `bf16`，非 f32 只支持 Metal——CPU 上 f16 算子虽可执行但明显更慢（rows=20480 实测手工 norm 3.5→41.3ms、softmax 4.4→11.9ms），且取标量前必须先转 f32；`TrainModel::new_on` 对 CPU + 非 f32 直接报错。精度泛化覆盖主干、候选注意力、类别头与组内 LSE：输入观测与嵌入掩码在边界转成模型精度，掩码负数按精度取 `-1e30`（f32/bf16）或 `-1e4`（f16），组内 LSE 的防 log(0) 极小数取 `1e-2`；log 概率、熵、价值与 PPO 目标统一在 f32 上算（张量小，精度优先），反传穿过这条 cast 回到模型精度。标量不能从 f16 张量直接 `to_scalar::<f32>()`，取标量前先转 f32。f16 下权重、梯度与 Adam 动量都是 f16，尚无 loss scaling，属于测量用开关，不作为默认训练设置。
-- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, DType::F32, ...)`），每轮更新后同步一次权重；权重 JSON/bin 格式与推理侧不变。
+- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, DType::F32, ...)`），每轮更新后同步一次权重；权重格式与推理侧不变。
 - **批量前向**：训练前向不再逐决策启动小算子。决策按「选英雄 / 普通招募」两种模式分组，再按 `len × max_c ≤ 4096` 的行预算切块；块内候选补齐到同一 `max_c`，自注意力、类别头与组内 LSE 都是整块张量运算。补齐位置用有限大负数 `-1e30` 掩码（避免 −inf 参与减法产生 NaN），无效位输出收敛为有限值 0。组内 LSE 用 `[len, C, 16]` one-hot 掩码替代 `[len, C, C]`，同时避开 Metal 上 1D `scatter_add` 的单线程路径。
 - **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与 CPU 采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
 - **吞吐实测**（M1 Max，release，4 epoch，batch 为决策数，每决策约 45 个候选；基准桩验证后已删除）：
@@ -133,7 +133,7 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 | `SIMS` | `64` | `ai-eval` 的模拟次数（`puct` 时生效） |
 | `END_TURN_PENALTY` | `0` | `ai-eval` 结束回合的固定罚项 |
 
-阶段顺序固定：C0 产出的 `pairs.jsonl` 与 `weights.json` 是 C1 的输入，C1 的 `weights.json` 是 C2 的演员初始化；C2 缺 C1 权重时允许从随机初始化开始（冒烟用）。
+阶段顺序固定：C0 产出的 `pairs.jsonl` 与 `deploy.safetensors` 是 C1 的输入，C1 的 `deploy.safetensors` 是 C2 的演员初始化；C2 缺 C1 权重时允许从随机初始化开始（冒烟用）。
 
 训练代码全部在 `train` feature 后，`cargo test --workspace` 与 `make lint` 默认不编译它们；`make check` 额外并行跑 `ai-test` 与 `ai-check`，`make check-core` 不跑（基础门禁保持轻量）。
 
@@ -141,16 +141,16 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 
 ```
 output/models/c0/pairs.jsonl        # 棋盘对数据（含 catalog_hash）
-output/models/c0/weights.json(.bin) # C0 估值网络
-output/models/c1/weights.json(.bin) # C1 策略
-output/models/c2/weights.json(.bin) # C2 策略
+output/models/c0/deploy.safetensors # C0 估值网络
+output/models/c1/deploy.safetensors # C1 策略
+output/models/c2/deploy.safetensors # C2 策略
 output/models/<phase>/manifest.json # schema、weights_version、catalog_hash、结构参数、seed、配置与训练指标
 output/models/c1/eval.json          # C1 冻结分布评测（胜率、均差）
-output/models/c2/snapshots/<更新次数>/weights.json # train-c2 的周期检查点（--checkpoint-every，默认每 20 次更新）
+output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的周期检查点（--checkpoint-every，默认每 20 次更新）
 output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 ```
 
-`output/` 是纯缓存，可整体删除；真源是卡表与训练代码，重跑命令即可重建。`weights.json` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
+`output/` 是纯缓存，可整体删除；真源是卡表与训练代码，重跑命令即可重建。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
 
 ## 5. 线上接入与回退
 
@@ -159,7 +159,7 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 | 变量 | 默认 | 取值 |
 | --- | --- | --- |
 | `BOT_POLICY` | `heuristic` | `heuristic` / `neural` |
-| `BOT_MODEL_DIR` | `output/models/c2` | 含 `weights.json` 的目录 |
+| `BOT_MODEL_DIR` | `output/models/c2` | 含 `deploy.safetensors` 的目录 |
 | `BOT_SEARCH` | `rerank`（`BOT_POLICY=neural` 时） | `off` / `rerank` / `puct` |
 | `BOT_SEARCH_TOP_K` | `2` | 重排的候选预算 |
 | `BOT_SEARCH_SIMS` | `64` | `puct` 的模拟次数 |
@@ -177,7 +177,7 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 
 `Observation` 已覆盖 spec §5.1 的全部字段：框头（座位、回合、阶段、英雄、玩法掩码、血量、金币、时代）、商店/手牌/棋盘槽位、其余 7 人与本人亲自见过的最近棋盘、商店可购买性（引擎 affordance 口径）、棋盘关键词 16 位 multi-hot 与 `breed`/`assemble`/`armor` 层数、英雄与随从主动技能的剩余次数与可用性、发现候选卡索引与目标待选候选数、本回合对手座位。
 
-观测布局变化会改 `OBS_DIM`（`observation_layout_is_stable` 的金样本基准），必须同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION` 并重训；旧权重因版本不匹配被拒绝加载。当前版本：`OBS_DIM = 443`、`SCHEMA_VERSION = 5`、`WEIGHTS_VERSION = 4`。
+观测布局变化会改 `OBS_DIM`（`observation_layout_is_stable` 的金样本基准），必须同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION` 并重训；旧权重因版本不匹配被拒绝加载。当前版本：`OBS_DIM = 560`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 5`。
 
 `History` 的语义修正（见下）只改这 56 维的取值，不改维度与权重格式，因此加载端不会拒绝旧检查点；`output/models` 下的旧 C2 权重与新口径不再对应，必须重训后才能作为线上神经策略使用。
 
