@@ -23,6 +23,7 @@ fn main() {
         Some("train-c2") => train_c2(&args[1..]),
         Some("eval") => eval(&args[1..]),
         Some("golden-export") => golden_export(&args[1..]),
+        Some("teacher-demos") => teacher_demos(&args[1..]),
         Some("bench") => bench_command(&args[1..]),
         Some(other) => Err(format!("未知子命令：{other}")),
         None => Err("缺少子命令".to_string()),
@@ -30,7 +31,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -878,6 +879,52 @@ fn golden_export(args: &[String]) -> Result<(), String> {
 #[cfg(not(feature = "train"))]
 fn golden_export(_args: &[String]) -> Result<(), String> {
     Err("golden-export 需要 --features train".to_string())
+}
+
+/// 导出启发式教师演示（R9）：默认写仓库根 `output/models/demos.jsonl`。
+#[cfg(feature = "train")]
+fn teacher_demos(args: &[String]) -> Result<(), String> {
+    let root = repo_root();
+    let mut out = root.join("output/models/demos.jsonl");
+    let mut episodes = 20usize;
+    let mut seed = 0u64;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--out" => out = value.into(),
+            "--episodes" => {
+                episodes = value
+                    .parse()
+                    .map_err(|_| format!("--episodes 不是整数：{value}"))?;
+            }
+            "--seed" => {
+                seed = value
+                    .parse()
+                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+            }
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let catalog = catalog();
+    let version = strategy_version(None, None, seed).to_string();
+    let stats = ai_train::teacher::export(&catalog, &out, episodes, seed, &version)?;
+    println!(
+        "教师演示完成：{} 局、{} 条决策，写入 {}（{}）",
+        stats.episodes,
+        stats.decisions,
+        out.display(),
+        version
+    );
+    Ok(())
+}
+
+#[cfg(not(feature = "train"))]
+fn teacher_demos(_args: &[String]) -> Result<(), String> {
+    Err("teacher-demos 需要 --features train".to_string())
 }
 
 /// 固定夹具上的微基准：stdout 只输出一行 JSON，诊断走 stderr。

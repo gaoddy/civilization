@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data train-c0 train-c1 train-c2 ai-eval ai-bench
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-eval ai-bench
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -37,6 +37,10 @@ ai-python-check:
 # C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
 ai-data:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)
+
+# R9 教师演示：启发式 bot 出整局，供 `python -m train.bc` 行为克隆。
+ai-demos:
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.jsonl --episodes $(or $(EPISODES),20) --seed $(SEED)
 
 train-c0: ai-python-setup
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --out-dir $(AI_MODELS)/c0 --seed $(SEED)
