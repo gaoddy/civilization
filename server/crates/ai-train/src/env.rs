@@ -10,6 +10,7 @@ use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::error::EngineError;
 use rule_engine::hash::state_hash;
+use rule_engine::intent::{Intent, Reject};
 use rule_engine::legal::legal_actions;
 use rule_engine::playstyles;
 use rule_engine::rng::seed_from_u64;
@@ -27,6 +28,16 @@ pub const PLAYER_COUNT: usize = 8;
 /// 两条路径用同一公式，名次目标才不会因出口不同而缩放不一致。
 pub fn placement_reward(place: u8) -> f32 {
     (PLAYER_COUNT as f32 - f32::from(place)) / (PLAYER_COUNT as f32 - 1.0)
+}
+
+/// 教师驱动用的意图执行结果：区分「已执行」与「引擎拒绝」。
+///
+/// 拒绝不改变状态；调用方（教师演示）可像 `sim::run_turn` 一样把该意图加入
+/// `blocked` 后重规划。推进失败仍用 [`EngineError`]，与拒绝分开。
+#[derive(Debug, Clone, PartialEq)]
+pub enum IntentOutcome {
+    Applied(Step),
+    Rejected(Reject),
 }
 
 /// 一次 `step` 的结果。
@@ -236,6 +247,43 @@ impl Env {
         Ok(self.result())
     }
 
+    /// 以意图执行一步，并把引擎拒绝原样返回给调用方。
+    ///
+    /// 只用于已开局的招募阶段：教师演示需要与 `sim::run_turn` 相同的
+    /// 「先 apply、被规划拒绝后才 blocked」顺序，而不是先查 `legal_actions`。
+    pub fn apply_intent(
+        &mut self,
+        seat: Seat,
+        intent: Intent,
+    ) -> Result<IntentOutcome, EngineError> {
+        if !self.started {
+            return Err(EngineError("对局尚未开局，不能执行招募意图".to_string()));
+        }
+        match self.engine.apply(&mut self.state, seat, intent) {
+            Ok(_) => {
+                self.advance_if_complete()?;
+                Ok(IntentOutcome::Applied(self.result()))
+            }
+            Err(reject) => Ok(IntentOutcome::Rejected(reject)),
+        }
+    }
+
+    /// 与 `sim` 的超时路径同义：本座位未消费的待选视为放弃。
+    ///
+    /// `sim::run_turn` 在教师返回 `EndRecruit` 且仍有待选时直接跳出该座位，
+    /// 由回合末 `finish_recruit` 统一清空待选。这里标记本座位结束，等全员
+    /// 结束后由 [`Env::advance_if_complete`] 走同一个 `finish_recruit`。
+    pub fn timeout_seat(&mut self, seat: Seat) -> Result<Step, EngineError> {
+        let player = self
+            .state
+            .players
+            .get_mut(usize::from(seat))
+            .ok_or_else(|| EngineError(format!("座位 {seat} 不存在")))?;
+        player.recruit_done = true;
+        self.advance_if_complete()?;
+        Ok(self.result())
+    }
+
     /// 开局选英雄：只接受候选内的 `PickHero`；全员选完后开局。
     fn pick_hero(&mut self, seat: Seat, action: Action) -> Result<Step, EngineError> {
         let Action::PickHero { hero } = action else {
@@ -335,7 +383,7 @@ impl Env {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rule_engine::state::{MinionInstance, Pairing};
+    use rule_engine::state::{MinionInstance, Pairing, PendingChoice};
 
     fn catalog() -> Catalog {
         Catalog::from_json(
@@ -398,5 +446,34 @@ mod tests {
             env.histories[2].board(1).iter().all(|card| *card == -1),
             "未参战座位不应看到别人的战斗"
         );
+    }
+
+    /// 超时结束座位：未消费待选在回合末统一放弃，整轮仍能推进。
+    #[test]
+    fn timeout_seat_abandons_pending_and_finishes_recruit() {
+        let catalog = catalog();
+        let mut env = Env::new(&catalog);
+        env.reset(3, &heroes(&catalog)).expect("重置");
+        env.state.pending.push_back(PendingChoice::Discover {
+            seat: 0,
+            candidates: vec!["bruce-lee".to_string()],
+            source: 0,
+        });
+
+        let mut last = env.timeout_seat(0).expect("座位 0 超时结束");
+        assert!(!last.done);
+        assert!(env.state.players[0].recruit_done);
+        for seat in 1..PLAYER_COUNT as Seat {
+            match env
+                .apply_intent(seat, Intent::EndRecruit)
+                .expect("结束招募")
+            {
+                IntentOutcome::Applied(step) => last = step,
+                IntentOutcome::Rejected(reject) => panic!("EndRecruit 被拒绝：{reject:?}"),
+            }
+        }
+        assert!(!last.done);
+        assert!(env.state.pending.is_empty(), "回合末应放弃全部待选");
+        assert!(env.current_seat().is_some(), "应进入下一回合招募");
     }
 }

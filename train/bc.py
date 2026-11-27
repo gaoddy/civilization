@@ -5,8 +5,12 @@
 一致(`hierarchical_logits` 只改变归一化范围、不改变顺序)、因此损失直接用
 ``-log softmax(logits)[chosen]``。
 
-只训练主干、候选头与候选嵌入、价值头与选英雄头保持 `--init` 的原值。
-``deploy.safetensors`` 写成推理布局(无 `model.` 前缀)、metadata 原样保留
+只训练动作分支(候选、注意力、类别与组内头以及三张嵌入); 主干 `trunk.*`、
+价值头 `value.*` 与选英雄头 `hero_head.*` 原样保留自 `--init`。C1/C2 从 C0 取
+主干与价值头作 critic, 一旦 BC 改动主干, 冻结的价值头就会配到漂移后的主干上,
+价值奖励与评论家静默失真。因此 `deploy.safetensors` 可以把 BC 目录直接作为
+`train-c1 --c0` 传入, 同时提供策略热启动与未漂移的 critic。
+`deploy.safetensors` 写成推理布局(无 `model.` 前缀)、metadata 原样保留
 R11 要求的 5 个键、供 Rust `ai_model::Weights::load` 读回。
 """
 
@@ -41,14 +45,17 @@ DEFAULT_EPOCHS = 3
 DEFAULT_BATCH_SIZE = 256
 DEFAULT_LR = 3e-4
 DEFAULT_EVAL_BATCH = 512
+#: 演示文件硬上限; 超过直接拒绝, 避免 GB 级输入把内存吃穿。
+DEFAULT_MAX_DEMOS_BYTES = 512 * 1024 * 1024
+#: 超过该体积先告警, 提示演示数据已到需要压缩/分批的规模。
+WARN_DEMOS_BYTES = 128 * 1024 * 1024
 
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "bc.json"
 METRICS_FILE = "metrics.jsonl"
 
-#: 只更新这些前缀下的张量、其余(`value.*`、`hero_head.*`)保持 init 原值。
+#: 只更新这些前缀下的张量、其余(`trunk.*`、`value.*`、`hero_head.*`)保持 init 原值。
 TRAINED_PREFIXES = (
-    "trunk.",
     "cand.",
     "attn.",
     "kind.",
@@ -114,12 +121,26 @@ class BCResult:
 # ---------------------------------------------------------------------------
 
 
-def load_demos(path: str | Path) -> DemoDataset:
-    """读取 JSONL 演示并校验字段长度、下标范围与版本一致性。"""
+def load_demos(
+    path: str | Path, *, max_bytes: int = DEFAULT_MAX_DEMOS_BYTES
+) -> DemoDataset:
+    """流式读取 JSONL 演示并校验字段长度、下标范围与版本一致性。
+
+    逐行解析、不把整个文件读成字符串; `max_bytes` 是文件体积硬上限。
+    """
     target = Path(path)
-    lines = [line for line in target.read_text(encoding="utf-8").splitlines() if line.strip()]
-    if not lines:
-        raise ValueError(f"演示文件为空：{target}")
+    size = target.stat().st_size
+    if size > max_bytes:
+        raise ValueError(
+            f"演示文件 {target} 体积 {size} 字节超过上限 {max_bytes}; "
+            "请压缩或分批生成"
+        )
+    if size > WARN_DEMOS_BYTES:
+        print(
+            f"警告：演示文件 {target} 体积 {size / (1024 * 1024):.1f} MB, "
+            "已进入需要分批/压缩的规模",
+            file=sys.stderr,
+        )
 
     obs_rows: list[npt.NDArray[np.float32]] = []
     feature_rows: list[npt.NDArray[np.float32]] = []
@@ -132,74 +153,81 @@ def load_demos(path: str | Path) -> DemoDataset:
     versions: set[str] = set()
     obs_dim: int | None = None
     feature_dim: int | None = None
+    number = 0
 
-    for number, line in enumerate(lines, start=1):
-        value: Any = json.loads(line)
-        if not isinstance(value, dict):
-            raise ValueError(f"{target} 第 {number} 行不是 JSON 对象")
-        row = cast(dict[str, Any], value)
+    with target.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            number += 1
+            value: Any = json.loads(line)
+            if not isinstance(value, dict):
+                raise ValueError(f"{target} 第 {number} 行不是 JSON 对象")
+            row = cast(dict[str, Any], value)
 
-        observation = _float_list(row.get("obs"), "obs", number)
-        if obs_dim is None:
-            obs_dim = len(observation)
-        elif len(observation) != obs_dim:
-            raise ValueError(
-                f"第 {number} 行 obs 长度 {len(observation)} 与首行 {obs_dim} 不符"
-            )
-
-        features_value = row.get("features")
-        if not isinstance(features_value, list) or not features_value:
-            raise ValueError(f"第 {number} 行 features 应为非空数组")
-        features: list[list[float]] = []
-        for position, candidate in enumerate(features_value):
-            features.append(_float_list(candidate, f"features[{position}]", number))
-        if feature_dim is None:
-            feature_dim = len(features[0])
-            if feature_dim == 0:
-                raise ValueError(f"第 {number} 行 features 的候选宽度为 0")
-        if any(len(values) != feature_dim for values in features):
-            raise ValueError(f"第 {number} 行 features 的候选宽度不一致")
-
-        count = len(features)
-        cards = _int_list(row.get("cards"), "cards", number)
-        heroes = _int_list(row.get("heroes"), "heroes", number)
-        skills = _int_list(row.get("skills"), "skills", number)
-        targets = _int_list(row.get("targets"), "targets", number)
-        kinds = _int_list(row.get("kinds"), "kinds", number)
-        for name, values in (
-            ("cards", cards),
-            ("heroes", heroes),
-            ("skills", skills),
-            ("targets", targets),
-            ("kinds", kinds),
-        ):
-            if len(values) != count:
+            observation = _float_list(row.get("obs"), "obs", number)
+            if obs_dim is None:
+                obs_dim = len(observation)
+            elif len(observation) != obs_dim:
                 raise ValueError(
-                    f"第 {number} 行 {name} 长度 {len(values)} 与候选数 {count} 不符"
+                    f"第 {number} 行 obs 长度 {len(observation)} 与首行 {obs_dim} 不符"
                 )
-        if any(kind < 0 or kind >= ACTION_KIND_SLOTS for kind in kinds):
-            raise ValueError(f"第 {number} 行 kinds 超出 [0, {ACTION_KIND_SLOTS})")
 
-        chosen_value = row.get("chosen")
-        if isinstance(chosen_value, bool) or not isinstance(chosen_value, int):
-            raise ValueError(f"第 {number} 行 chosen 应为整数")
-        if not 0 <= chosen_value < count:
-            raise ValueError(f"第 {number} 行 chosen={chosen_value} 超出候选数 {count}")
+            features_value = row.get("features")
+            if not isinstance(features_value, list) or not features_value:
+                raise ValueError(f"第 {number} 行 features 应为非空数组")
+            features: list[list[float]] = []
+            for position, candidate in enumerate(features_value):
+                features.append(_float_list(candidate, f"features[{position}]", number))
+            if feature_dim is None:
+                feature_dim = len(features[0])
+                if feature_dim == 0:
+                    raise ValueError(f"第 {number} 行 features 的候选宽度为 0")
+            if any(len(values) != feature_dim for values in features):
+                raise ValueError(f"第 {number} 行 features 的候选宽度不一致")
 
-        version = row.get("strategy_version")
-        if not isinstance(version, str) or not version:
-            raise ValueError(f"第 {number} 行 strategy_version 应为非空字符串")
-        versions.add(version)
+            count = len(features)
+            cards = _int_list(row.get("cards"), "cards", number)
+            heroes = _int_list(row.get("heroes"), "heroes", number)
+            skills = _int_list(row.get("skills"), "skills", number)
+            targets = _int_list(row.get("targets"), "targets", number)
+            kinds = _int_list(row.get("kinds"), "kinds", number)
+            for name, values in (
+                ("cards", cards),
+                ("heroes", heroes),
+                ("skills", skills),
+                ("targets", targets),
+                ("kinds", kinds),
+            ):
+                if len(values) != count:
+                    raise ValueError(
+                        f"第 {number} 行 {name} 长度 {len(values)} 与候选数 {count} 不符"
+                    )
+            if any(kind < 0 or kind >= ACTION_KIND_SLOTS for kind in kinds):
+                raise ValueError(f"第 {number} 行 kinds 超出 [0, {ACTION_KIND_SLOTS})")
 
-        obs_rows.append(np.asarray(observation, dtype=np.float32))
-        feature_rows.append(np.asarray(features, dtype=np.float32))
-        card_rows.append(np.asarray(cards, dtype=np.int32))
-        hero_rows.append(np.asarray(heroes, dtype=np.int32))
-        skill_rows.append(np.asarray(skills, dtype=np.int32))
-        target_rows.append(np.asarray(targets, dtype=np.int32))
-        kind_rows.append(np.asarray(kinds, dtype=np.int32))
-        chosen.append(chosen_value)
+            chosen_value = row.get("chosen")
+            if isinstance(chosen_value, bool) or not isinstance(chosen_value, int):
+                raise ValueError(f"第 {number} 行 chosen 应为整数")
+            if not 0 <= chosen_value < count:
+                raise ValueError(f"第 {number} 行 chosen={chosen_value} 超出候选数 {count}")
 
+            version = row.get("strategy_version")
+            if not isinstance(version, str) or not version:
+                raise ValueError(f"第 {number} 行 strategy_version 应为非空字符串")
+            versions.add(version)
+
+            obs_rows.append(np.asarray(observation, dtype=np.float32))
+            feature_rows.append(np.asarray(features, dtype=np.float32))
+            card_rows.append(np.asarray(cards, dtype=np.int32))
+            hero_rows.append(np.asarray(heroes, dtype=np.int32))
+            skill_rows.append(np.asarray(skills, dtype=np.int32))
+            target_rows.append(np.asarray(targets, dtype=np.int32))
+            kind_rows.append(np.asarray(kinds, dtype=np.int32))
+            chosen.append(chosen_value)
+
+    if number == 0:
+        raise ValueError(f"演示文件为空：{target}")
     if len(versions) != 1:
         raise ValueError(f"演示的 strategy_version 不一致：{sorted(versions)}")
     if obs_dim is None or obs_dim == 0:
@@ -374,6 +402,8 @@ def _sample_loss(model: Policy, dataset: DemoDataset, index: int) -> mx.array:
 
 
 def _batch_loss(model: Policy, dataset: DemoDataset, indices: Sequence[int]) -> mx.array:
+    # Policy.forward_scored 一次只接受一份观测与一组候选(无 batch/segment 维),
+    # 候选数又逐决策不同, 因此这里逐样本前向; 批量前向列为后续项。
     if not indices:
         return mx.array(0.0, dtype=mx.float32)
     losses = [_sample_loss(model, dataset, int(index)) for index in indices]
@@ -592,10 +622,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=DEFAULT_LR)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--max-demos-mb",
+        type=int,
+        default=DEFAULT_MAX_DEMOS_BYTES // (1024 * 1024),
+        help="演示文件体积上限(MB); 默认 512",
+    )
     args = parser.parse_args(argv)
 
     try:
-        dataset = load_demos(args.demos)
+        dataset = load_demos(args.demos, max_bytes=args.max_demos_mb * 1024 * 1024)
         model, config, init_metadata = load_init(args.init)
         if dataset.obs_dim != config.obs_dim:
             raise ValueError(

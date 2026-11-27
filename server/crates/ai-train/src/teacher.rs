@@ -5,6 +5,10 @@
 //! `features` 逐条生成一个 logit，`hierarchical_logits` 只改变归一化范围
 //! （先按 kind 再按 kind 内候选），不改变候选顺序；Python BC 的交叉熵因此
 //! 直接用 `logits[chosen]`。它不是「kind 组内下标」。
+//!
+//! 驱动顺序镜像 `sim::run_turn`：先 `plan`、再让引擎 `apply`，只有被引擎拒绝
+//! 且属于规划拒绝时才把意图加入 `blocked` 重规划。`EndRecruit` 遇到本座位仍有
+//! 待选时与 sim 一样走超时路径：不执行该意图，放弃待选并结束本座位。
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -18,7 +22,7 @@ use rule_engine::playstyles;
 use rule_engine::state::Seat;
 use serde::{Deserialize, Serialize};
 
-use crate::env::Env;
+use crate::env::{Env, IntentOutcome};
 
 /// 一行教师演示：一条决策的观测、候选与教师选择。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,32 +49,74 @@ pub struct DemoStats {
     pub decisions: usize,
 }
 
-/// 为当前座位选一条教师动作，并构造演示行。
+/// 教师对一个座位的单步结果；动作已在返回前执行。
+#[derive(Debug, Clone, PartialEq)]
+pub enum TeacherDecision {
+    /// 教师执行了一个可记录的决策。
+    Recorded {
+        row: Box<DemoRow>,
+        action: Action,
+        done: bool,
+    },
+    /// 本座位仍有待选而教师已无可用意图：与 sim 超时路径一致，放弃待选并结束本座位。
+    TimedOut { done: bool },
+}
+
+/// 为当前座位选一条教师动作、执行它，并构造演示行。
 ///
-/// 与 `sim` 的整局驱动同口径：启发式第一次给出的意图可能被引擎拒绝
-/// (例如手牌随从暂时打不出)、`legal_actions` 也把它排除在候选外。
-/// 这里把不可枚举的意图加入 `blocked` 重新规划，直到得到候选内的动作。
-pub fn decide(env: &Env, seat: Seat, version: &str) -> Result<(DemoRow, Action), String> {
+/// 与 `sim::run_turn` 同口径：不预先检查 `legal_actions`，而是把教师意图交给
+/// 引擎；只有引擎以规划类错误拒绝时才加入 `blocked` 重规划。发现/进化预检
+/// 全失败导致候选为空时，教师会返回 `EndRecruit`，本函数走超时路径而不是中止。
+pub fn decide(env: &mut Env, seat: Seat, version: &str) -> Result<TeacherDecision, String> {
+    let obs = env.observe(seat);
     let candidates = env.action_candidates(seat);
-    if candidates.is_empty() {
-        return Err(format!("座位 {seat} 没有合法候选"));
-    }
+    // `blocked` / `replans` 是单次决策内的局部状态：成功即返回，因此等价于
+    // `sim::run_turn` 在每次 apply 成功后 `blocked.clear()` 并重置计数。
     let mut blocked: Vec<Intent> = Vec::new();
+    let mut replans = 0usize;
     loop {
         let intent = bot_ai::plan(env.state(), seat, env.engine(), &blocked)
             .ok_or_else(|| format!("座位 {seat} 没有教师决策"))?;
+        if matches!(intent, Intent::EndRecruit) && bot_ai::has_pending_choice(env.state(), seat) {
+            let step = env
+                .timeout_seat(seat)
+                .map_err(|error| format!("座位 {seat} 放弃待选失败：{error}"))?;
+            return Ok(TeacherDecision::TimedOut { done: step.done });
+        }
         let action = Action::from_intent(&intent)
             .ok_or_else(|| format!("教师意图 {intent:?} 无法转成动作"))?;
-        if candidates.iter().any(|(candidate, _)| candidate == &action) {
-            let row = row_from_candidates(&env.observe(seat), &action, &candidates, version)?;
-            return Ok((row, action));
+        match env
+            .apply_intent(seat, intent.clone())
+            .map_err(|error| format!("座位 {seat} 执行意图失败：{error}"))?
+        {
+            IntentOutcome::Applied(step) => {
+                let row = row_from_candidates(&obs, &action, &candidates, version)?;
+                return Ok(TeacherDecision::Recorded {
+                    row: Box::new(row),
+                    action,
+                    done: step.done,
+                });
+            }
+            IntentOutcome::Rejected(reject) => {
+                if !bot_ai::planning_reject(reject.code) {
+                    return Err(format!(
+                        "座位 {seat} 的意图 {intent:?} 被拒绝：{} {}",
+                        reject.code.as_str(),
+                        reject.message
+                    ));
+                }
+                replans += 1;
+                if replans > bot_ai::MAX_REPLANS_PER_SEAT_TURN {
+                    return Err(format!(
+                        "座位 {seat} 重规划次数超过 {}，最后拒绝：{} {}",
+                        bot_ai::MAX_REPLANS_PER_SEAT_TURN,
+                        reject.code.as_str(),
+                        reject.message
+                    ));
+                }
+                blocked.push(intent);
+            }
         }
-        if blocked.contains(&intent) {
-            return Err(format!(
-                "座位 {seat} 的教师意图无法映射到合法候选：{intent:?}"
-            ));
-        }
-        blocked.push(intent);
     }
 }
 
@@ -107,20 +153,24 @@ pub fn export(
             let seat = env
                 .current_seat()
                 .ok_or_else(|| format!("第 {index} 局没有待决策座位"))?;
-            let (row, action) = decide(&env, seat, version)
+            let decision = decide(&mut env, seat, version)
                 .map_err(|error| format!("第 {index} 局座位 {seat}：{error}"))?;
-            writeln!(
-                writer,
-                "{}",
-                serde_json::to_string(&row).map_err(|error| format!("序列化失败：{error}"))?
-            )
-            .map_err(|error| format!("写入失败：{error}"))?;
-            decisions += 1;
+            let done = match decision {
+                TeacherDecision::Recorded { row, done, .. } => {
+                    writeln!(
+                        writer,
+                        "{}",
+                        serde_json::to_string(&row)
+                            .map_err(|error| format!("序列化失败：{error}"))?
+                    )
+                    .map_err(|error| format!("写入失败：{error}"))?;
+                    decisions += 1;
+                    done
+                }
+                TeacherDecision::TimedOut { done } => done,
+            };
             steps += 1;
-            let stepped = env
-                .step(action)
-                .map_err(|error| format!("第 {index} 局执行动作失败：{error}"))?;
-            if stepped.done {
+            if done {
                 break;
             }
         }
@@ -190,7 +240,33 @@ fn row_from_candidates(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use rule_engine::data::Catalog;
+
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    struct TempDir(std::path::PathBuf);
+
+    impl TempDir {
+        fn new() -> Self {
+            let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir()
+                .join(format!("ai-train-teacher-{}-{counter}", std::process::id()));
+            fs::create_dir_all(&dir).expect("创建测试目录");
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
 
     fn catalog() -> Catalog {
         Catalog::from_json(
@@ -209,6 +285,13 @@ mod tests {
         let mut env = Env::new(catalog);
         env.reset(seed, &heroes).expect("开局");
         env
+    }
+
+    fn recorded(decision: TeacherDecision) -> (DemoRow, Action, bool) {
+        match decision {
+            TeacherDecision::Recorded { row, action, done } => (*row, action, done),
+            TeacherDecision::TimedOut { .. } => panic!("期望教师做出决策、实际走了超时路径"),
+        }
     }
 
     /// `chosen` 是整条候选列表的下标，不是同 kind 组内下标。
@@ -232,12 +315,13 @@ mod tests {
     #[test]
     fn decide_records_candidate_layout_for_first_decision() {
         let catalog = catalog();
-        let env = env_with_heroes(&catalog, 0);
+        let mut env = env_with_heroes(&catalog, 0);
         let seat = env.current_seat().expect("应有待决策座位");
-        let (row, action) = decide(&env, seat, "v-test").expect("教师决策");
         let candidates = env.action_candidates(seat);
         let count = candidates.len();
+        let (row, action, done) = recorded(decide(&mut env, seat, "v-test").expect("教师决策"));
 
+        assert!(!done);
         assert_eq!(row.obs.len(), ai_core::OBS_DIM);
         assert_eq!(row.features.len(), count);
         assert_eq!(row.cards.len(), count);
@@ -252,6 +336,7 @@ mod tests {
         );
         assert!(row.chosen < count);
         assert_eq!(candidates[row.chosen].0, action);
+        assert!(candidates.iter().any(|(candidate, _)| candidate == &action));
         assert_eq!(
             row.kinds[row.chosen],
             i32::from(candidates[row.chosen].1.kind)
@@ -261,6 +346,99 @@ mod tests {
             candidates[row.chosen].1.values.to_vec()
         );
         assert_eq!(row.strategy_version, "v-test");
+    }
+
+    /// 教师首意图被引擎拒绝时必须 `blocked` 重规划，而不是中止或按候选预筛。
+    #[test]
+    fn decide_replans_when_teacher_intent_is_rejected() {
+        let catalog = catalog();
+        let mut saw_replan = false;
+        'search: for seed in 0..32u64 {
+            let mut env = env_with_heroes(&catalog, seed);
+            for step in 0..500 {
+                let Some(seat) = env.current_seat() else {
+                    break;
+                };
+                let first = bot_ai::plan(env.state(), seat, env.engine(), &[]).expect("教师首意图");
+                let mut probe = env.state().clone();
+                let rejected = env.engine().apply(&mut probe, seat, first.clone()).is_err();
+                let candidates: Vec<Action> = env
+                    .action_candidates(seat)
+                    .into_iter()
+                    .map(|(action, _)| action)
+                    .collect();
+                let decision = decide(&mut env, seat, "v-test").expect("教师决策");
+                if let TeacherDecision::Recorded { action, done, .. } = decision {
+                    assert!(
+                        candidates.contains(&action),
+                        "seed {seed} 第 {step} 步的动作不在候选内"
+                    );
+                    if rejected {
+                        saw_replan = true;
+                        assert!(!done);
+                        break 'search;
+                    }
+                    if done {
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(
+            saw_replan,
+            "32 个种子、500 步内未找到首意图被引擎拒绝的状态"
+        );
+    }
+
+    /// 整局导出：每一行的教师动作都来自该决策的候选列表。
+    #[test]
+    fn export_writes_every_teacher_action_from_its_candidate_list() {
+        let catalog = catalog();
+        let dir = TempDir::new();
+        let out = dir.path().join("demos.jsonl");
+        let stats = export(&catalog, &out, 1, 0, "v-test").expect("导出");
+        assert!(stats.decisions > 0);
+        let text = fs::read_to_string(&out).expect("读取演示");
+        let rows: Vec<DemoRow> = text
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("演示行"))
+            .collect();
+        assert_eq!(rows.len(), stats.decisions);
+
+        let game_seed = sim::derive_seed(0, 0);
+        let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
+        let heroes = sim::assign_heroes(&catalog, &enabled).expect("分配英雄");
+        let mut env = Env::new(&catalog);
+        env.reset(game_seed, &heroes).expect("开局");
+        let mut index = 0usize;
+        let mut steps = 0usize;
+        while env.current_seat().is_some() {
+            assert!(steps < sim::MAX_STEPS_PER_GAME, "重走步数超限");
+            let seat = env.current_seat().expect("待决策座位");
+            let candidates: Vec<Action> = env
+                .action_candidates(seat)
+                .into_iter()
+                .map(|(action, _)| action)
+                .collect();
+            let done = match decide(&mut env, seat, "v-test").expect("教师决策") {
+                TeacherDecision::Recorded { row, action, done } => {
+                    let chosen = candidates
+                        .iter()
+                        .position(|candidate| candidate == &action)
+                        .expect("教师动作必须在候选内");
+                    assert_eq!(row.chosen, chosen, "第 {index} 行的 chosen 不是候选下标");
+                    assert_eq!(*row, rows[index], "第 {index} 行与导出不一致");
+                    index += 1;
+                    done
+                }
+                TeacherDecision::TimedOut { done } => done,
+            };
+            steps += 1;
+            if done {
+                break;
+            }
+        }
+        assert_eq!(index, rows.len());
     }
 
     /// JSONL 往返：字段名与类型固定。

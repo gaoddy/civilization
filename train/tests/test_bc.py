@@ -24,7 +24,7 @@ from train.bc import (
     main,
     train_model,
 )
-from train.model import ModelConfig, Policy, save_safetensors
+from train.model import ModelConfig, Policy, forward_scored, save_safetensors
 
 FEATURE_DIM = 42
 OBS_DIM = 6
@@ -74,6 +74,8 @@ EXPECTED_TENSORS = {
 
 #: 只读参数：价值头与英雄头不参与 BC。
 FROZEN_PREFIXES = ("value.", "hero_head.")
+#: critic 路径：主干、价值头、英雄头都必须与 `--init` 逐位相同。
+FROZEN_CRITIC_PREFIXES = ("trunk.", "value.", "hero_head.")
 
 
 def _small_model(seed: int = 0) -> Policy:
@@ -136,12 +138,31 @@ def _write_demos(
     path: Path,
     *,
     count: int = 64,
+    chosen: int = 2,
+    kinds: Sequence[int] = (1, 1, 1, 1),
     strategy_version: str = "demo-v",
 ) -> None:
     lines = [
-        json.dumps(_demo_row(index, strategy_version=strategy_version)) for index in range(count)
+        json.dumps(
+            _demo_row(index, chosen=chosen, kinds=kinds, strategy_version=strategy_version)
+        )
+        for index in range(count)
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _value_output(model: Policy, dataset: DemoDataset, index: int) -> np.ndarray:
+    scores = forward_scored(
+        model,
+        dataset.obs[index],
+        dataset.features[index],
+        dataset.cards[index],
+        dataset.heroes[index],
+        dataset.skills[index],
+        dataset.targets[index],
+        dataset.kinds[index],
+    )
+    return np.array(scores["value"])
 
 
 def _flat(model: Policy) -> dict[str, mx.array]:
@@ -202,6 +223,13 @@ def test_load_demos_rejects_empty_file(tmp_path: Path) -> None:
     path.write_text("", encoding="utf-8")
     with pytest.raises(ValueError, match="空"):
         load_demos(path)
+
+
+def test_load_demos_rejects_file_above_size_limit(tmp_path: Path) -> None:
+    path = tmp_path / "demos.jsonl"
+    _write_demos(path, count=2)
+    with pytest.raises(ValueError, match="上限"):
+        load_demos(path, max_bytes=8)
 
 
 # ---------------------------------------------------------------------------
@@ -285,6 +313,49 @@ def test_train_keeps_value_and_hero_heads_untouched(tmp_path: Path) -> None:
         if not name.startswith(FROZEN_PREFIXES) and not np.array_equal(after[name], array)
     ]
     assert changed, "主干或候选头至少应有一个张量发生变化"
+
+
+def test_train_keeps_critic_trunk_and_value_outputs_bit_identical(tmp_path: Path) -> None:
+    """BC 只训练动作分支：critic 的主干/价值头与价值输出都必须不动。"""
+    init = tmp_path / "init.safetensors"
+    _write_init(init)
+    demos = tmp_path / "demos.jsonl"
+    _write_demos(demos)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+    before = {name: np.array(array) for name, array in _flat(model).items()}
+    values_before = [_value_output(model, dataset, index) for index in range(8)]
+
+    train_model(model, dataset, epochs=3, batch_size=16, lr=1e-2, seed=0)
+
+    after = {name: np.array(array) for name, array in _flat(model).items()}
+    for name, array in before.items():
+        if name.startswith(FROZEN_CRITIC_PREFIXES):
+            np.testing.assert_array_equal(after[name], array, err_msg=name)
+    for index, value in enumerate(values_before):
+        np.testing.assert_array_equal(
+            _value_output(model, dataset, index), value, err_msg=f"value[{index}]"
+        )
+
+
+def test_train_targets_flat_candidate_index_with_mixed_kinds(tmp_path: Path) -> None:
+    """`chosen=3` 在 kinds=[1,1,2,2] 里的组内下标是 1; 训练必须指向扁平下标 3。"""
+    init = tmp_path / "init.safetensors"
+    _write_init(init)
+    demos = tmp_path / "demos.jsonl"
+    _write_demos(demos, kinds=(1, 1, 2, 2), chosen=3)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    initial_accuracy, initial_loss = evaluate(model, dataset)
+    result = train_model(model, dataset, epochs=30, batch_size=16, lr=1e-2, seed=0)
+    final_accuracy, final_loss = evaluate(model, dataset)
+
+    assert initial_accuracy < 0.5
+    assert final_accuracy > 0.5
+    assert final_accuracy > initial_accuracy
+    assert final_loss < initial_loss
+    assert result.accuracy == pytest.approx(final_accuracy)
 
 
 # ---------------------------------------------------------------------------
