@@ -51,6 +51,10 @@ train-c0: ai-python-setup
 # 运行目录只含批次缓冲、权重、检查点与 metrics，删它不会动 deploy/manifest。
 train-c1: ai-python-setup
 	@cd server && \
+	if [ -n "$(RESUME)" ] && [ -n "$(CLEAN)" ]; then \
+		echo "RESUME=1 与 CLEAN=1 不能同时使用：CLEAN 会先删掉待续训的 run/ 目录" >&2; \
+		exit 2; \
+	fi; \
 	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
 		checkpoint=$(AI_MODELS)/c1/run/checkpoint.safetensors; \
 		if [ -f "$$checkpoint" ]; then \
@@ -59,12 +63,16 @@ train-c1: ai-python-setup
 		fi; \
 	fi; \
 	if [ -n "$(CLEAN)" ]; then \
-		rm -rf $(AI_MODELS)/c1/run; \
+		rm -rf "$(AI_MODELS)/c1/run"; \
 	fi
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)
 
 train-c2: ai-python-setup
 	@cd server && \
+	if [ -n "$(RESUME)" ] && [ -n "$(CLEAN)" ]; then \
+		echo "RESUME=1 与 CLEAN=1 不能同时使用：CLEAN 会先删掉待续训的 run/ 目录" >&2; \
+		exit 2; \
+	fi; \
 	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
 		checkpoint=$(AI_MODELS)/c2/run/checkpoint.safetensors; \
 		if [ -f "$$checkpoint" ]; then \
@@ -73,7 +81,7 @@ train-c2: ai-python-setup
 		fi; \
 	fi; \
 	if [ -n "$(CLEAN)" ]; then \
-		rm -rf $(AI_MODELS)/c2/run; \
+		rm -rf "$(AI_MODELS)/c2/run"; \
 	fi
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
 
