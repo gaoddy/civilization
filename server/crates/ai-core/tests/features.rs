@@ -263,7 +263,7 @@ fn effect_features_capture_buy_delta() {
     let before = state.players[0].clone();
     let bought = state.players[0]
         .shop
-        .get(0)
+        .first()
         .and_then(|slot| slot.as_ref())
         .expect("商店第 0 槽应有牌")
         .card_id
