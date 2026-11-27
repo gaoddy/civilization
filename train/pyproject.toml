@@ -1,0 +1,39 @@
+[project]
+name = "civilization-train"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "mlx==0.32.5",
+  "safetensors==0.8.0",
+  "numpy==2.5.5",
+]
+
+[dependency-groups]
+dev = ["ruff==0.14.0", "mypy==1.18.2", "pytest==8.4.2"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# 中文提示文案里的全角标点是正常写法，不按 confusable 处理。
+allowed-confusables = ["："]
+
+[tool.ruff.lint.isort]
+known-first-party = ["train"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["train"]
+
+[[tool.mypy.overrides]]
+module = ["train.tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+# rootdir 为 train/（pyproject 所在目录），因此路径都相对 train/。
+# pythonpath 用 ".." 把仓库根加入 sys.path，测试才能 `from train import versions`。
+testpaths = ["tests"]
+pythonpath = [".."]

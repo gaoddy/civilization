@@ -1,4 +1,9 @@
-.PHONY: ai-test ai-check ai-data train-c0 train-c1 train-c2 ai-eval ai-bench
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data train-c0 train-c1 train-c2 ai-eval ai-bench
+
+# Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
+# 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
+AI_VENV := $(CURDIR)/output/ai-venv
+AI_UV := UV_PROJECT_ENVIRONMENT=$(AI_VENV) uv
 
 # 训练产物根目录；targets 在 server/ 下执行，因此按仓库根相对路径写。
 AI_MODELS ?= ../output/models
@@ -28,6 +33,16 @@ ai-test:
 # 与 `make lint` 同一口径（格式 + clippy 全目标 + 警告即错误），feature 同样要显式开启。
 ai-check:
 	cd server && cargo fmt --check && $(AI_ENV) cargo clippy -p ai-train --features $(AI_FEATURES) --all-targets -- -D warnings
+
+# Python 训练环境：按 train/uv.lock 固定安装到 output/ai-venv（--frozen 不允许改锁）。
+ai-python-setup:
+	$(AI_UV) sync --project train --frozen
+
+# Python 训练栈静态检查与单测：ruff / mypy / pytest 共用同一个 venv。
+ai-python-check:
+	$(AI_UV) run --project train ruff check train
+	$(AI_UV) run --project train mypy --config-file train/pyproject.toml train
+	$(AI_UV) run --project train pytest -q train/tests
 
 # C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
 ai-data:
