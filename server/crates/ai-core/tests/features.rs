@@ -7,7 +7,7 @@ use ai_core::{Action, CardIndex};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::playstyles;
-use rule_engine::state::{MinionInstance, PendingChoice, Seat};
+use rule_engine::state::{HandCard, MinionInstance, PendingChoice, Seat};
 
 /// 一套可直接跑特征的开局：卡表、引擎与 8 人初始状态。
 fn features_fixture() -> (Engine, rule_engine::state::GameState, Catalog) {
@@ -345,6 +345,54 @@ fn effect_value_tracks_board_value_delta() {
     assert_eq!(
         features.values[ai_core::features::FEATURE_EFFECT_HAND_VALUE],
         0.0
+    );
+}
+
+/// 真实打出一张随从上棋盘：棋盘价值维等于该卡规则价值，手牌价值维同额减少。
+#[test]
+fn effect_value_tracks_played_minion_delta() {
+    use ai_core::features::{FEATURE_EFFECT_BOARD_VALUE, FEATURE_EFFECT_HAND_VALUE};
+
+    let (engine, mut state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+
+    // 只挑无技能的商店随从：避免战吼/进化在打出时改动其他手牌或棋盘，
+    // 让价值差只由这一张牌贡献。
+    let card_id = catalog
+        .cards
+        .values()
+        .find(|card| {
+            card.in_shop_pool
+                && card.card_type == rule_engine::data::CardType::Minion
+                && card.skills.is_empty()
+        })
+        .expect("卡表应有可稳定构造的无技能随从")
+        .id
+        .clone();
+    let hand_index = state.players[0].hand.len() as u8;
+    state.players[0]
+        .hand
+        .push(HandCard::Minion(MinionInstance::new(
+            &catalog, 4242, &card_id, false,
+        )));
+
+    let action = Action::PlayCard {
+        hand: hand_index,
+        position: None,
+        target: None,
+    };
+    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+
+    let expected = facts.value(&card_id).clamp(-1.0, 1.0);
+    assert_ne!(expected, 0.0, "夹具打出的 {card_id} 应有非零规则价值");
+    assert_eq!(
+        features.values[FEATURE_EFFECT_BOARD_VALUE], expected,
+        "打出 {card_id} 后棋盘价值应等于该卡的规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_HAND_VALUE], -expected,
+        "同一次打出后手牌价值应减少同一张卡的价值"
     );
 }
 

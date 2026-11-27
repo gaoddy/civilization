@@ -111,7 +111,24 @@ impl Weights {
     /// `path` 可以是文件，也可以是目录（目录下取 `deploy.safetensors`）。
     pub fn load(path: &Path) -> Result<Self, ModelError> {
         let path = resolve_read_path(path);
-        let bytes = fs::read(&path)?;
+        let bytes = fs::read(&path).map_err(|error| {
+            let mut message = format!("读取权重文件 {} 失败：{error}", display_path(&path));
+            // 目录被改写成 deploy.safetensors 后，旧产物目录只剩 weights.json：
+            // 只报「文件不存在」会让人以为路径没找对，必须点名旧格式。
+            if error.kind() == std::io::ErrorKind::NotFound
+                && let Some(legacy) = path
+                    .parent()
+                    .map(|parent| parent.join("weights.json"))
+                    .filter(|legacy| legacy.is_file())
+            {
+                message.push_str(&format!(
+                    "；同目录存在 {}。旧版权重为 weights.json，格式已改，需重新导出",
+                    legacy.display()
+                ));
+            }
+            // 保留原 IO 错误的 kind，调用方仍能按 NotFound 等语义判断。
+            ModelError::Io(std::io::Error::new(error.kind(), message))
+        })?;
         if looks_like_json(&bytes) {
             return Err(ModelError::Format(format!(
                 "{} 是旧版 JSON 权重，当前只支持 safetensors，需要重新导出",
@@ -229,6 +246,14 @@ fn resolve_read_path(path: &Path) -> PathBuf {
     } else {
         path.to_path_buf()
     }
+}
+
+/// 错误信息里的完整路径；相对路径转绝对，失败时回退原样。
+fn display_path(path: &Path) -> String {
+    std::path::absolute(path)
+        .unwrap_or_else(|_| path.to_path_buf())
+        .display()
+        .to_string()
 }
 
 /// safetensors 以 8 字节小端头长开头；JSON 清单则以 `{`/`[` 开头。
@@ -377,6 +402,34 @@ mod tests {
 
         let error = Weights::load(&path).expect_err("旧格式必须拒绝");
         assert!(error.to_string().contains("重新导出"), "{error}");
+    }
+
+    /// 目录里的旧版权重不再是读取目标：错误必须指出实际查找的路径，并提示
+    /// 旧格式需要重新导出；IO 错误类型不能被错误信息包装吞掉。
+    #[test]
+    fn missing_weights_reports_resolved_path_and_legacy_hint() {
+        let dir = tempdir().expect("临时目录");
+        let model = dir.path().join("model");
+        std::fs::create_dir_all(&model).expect("建目录");
+        std::fs::write(model.join("weights.json"), b"{}").expect("写旧权重");
+
+        let error = Weights::load(&model).expect_err("缺 deploy.safetensors 必须失败");
+        match &error {
+            ModelError::Io(source) => assert_eq!(
+                source.kind(),
+                std::io::ErrorKind::NotFound,
+                "应保留原有 IO 错误类型"
+            ),
+            other => panic!("应保留 IO 错误变体，实际 {other:?}"),
+        }
+        let message = error.to_string();
+        assert!(message.contains("deploy.safetensors"), "{message}");
+        assert!(
+            message.contains(&model.display().to_string()),
+            "错误信息应带完整的查找路径：{message}"
+        );
+        assert!(message.contains("weights.json"), "{message}");
+        assert!(message.contains("重新导出"), "{message}");
     }
 
     /// 没有 metadata 的文件无法确认布局版本，同样拒绝。

@@ -23,7 +23,10 @@ impl CandidateFilter for KeepAll {
     }
 }
 
-/// 棋盘未满时丢弃卖牌：卖出只在需要腾位时才有意义。
+/// 仅在棋盘已满时保留卖牌，这是有意的训练启发式取舍：棋盘未满时卖牌换金币
+/// 不参与训练候选。
+///
+/// S5 归因时须写明该假设，避免把策略退化误读为特征无效。
 pub struct BoardFullSellOnly;
 
 impl CandidateFilter for BoardFullSellOnly {
