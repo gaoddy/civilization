@@ -571,6 +571,13 @@ impl SeatTrace {
     }
 }
 
+/// 按配置选出本轮的势函数。
+///
+/// 生产路径的唯一入口：只从 `cfg.shaping` 取实现，避免调用点各自写死。
+fn shaping_for<'a>(cfg: &'a C2Config, weights: Option<&'a Weights>) -> Box<dyn Shaping + 'a> {
+    select(cfg.shaping, weights, &cfg.model)
+}
+
 /// 势函数塑形项：`γΦ(s') − Φ(s)`。
 ///
 /// 终局没有后继状态，塑形必须为 0，否则会把「对局结束」当成一次势函数跳变。
@@ -1269,7 +1276,7 @@ pub fn train_c2(
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
-    let shaping = select(cfg.shaping, c0, &cfg.model);
+    let shaping = shaping_for(cfg, c0);
     while episodes < cfg.episodes {
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
         // 先按局序固定每局的环境类型、种子与座位策略：联盟抽样只发生在主线程，
@@ -1431,7 +1438,7 @@ pub fn train_c2(
 mod tests {
     use super::*;
     use crate::candidates::KeepAll;
-    use crate::shaping::NoShaping;
+    use crate::shaping::{NoShaping, ShapingKind};
 
     /// 单元测试用小模型：默认规模只留给真实训练。
     fn small_model() -> ModelConfig {
@@ -1892,6 +1899,61 @@ mod tests {
         assert!(
             traces.iter().any(|trace| !trace.batch.is_empty()),
             "回退后仍应有决策进入批次"
+        );
+    }
+
+    /// `cfg.shaping` 必须真正决定奖励流。
+    ///
+    /// 同一 seed 下动作采样与 `select` 无关，两种模式只应差塑形项；若 `shaping_for`
+    /// 写死学习型（或忽略 `cfg.shaping`），两条奖励流会逐项相同，本用例失败。
+    #[test]
+    fn config_shaping_kind_reaches_reward_stream() {
+        let catalog = catalog();
+        let learned_cfg = C2Config {
+            seeds: 0..1,
+            model: small_model(),
+            c1_mix: 0.0,
+            ..C2Config::default()
+        };
+        let rule_cfg = C2Config {
+            shaping: ShapingKind::Rule,
+            ..learned_cfg.clone()
+        };
+        let weights = initial_weights(&learned_cfg, &catalog);
+
+        let rewards = |cfg: &C2Config| {
+            let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
+            let mut rng = RandomPolicy::new(cfg.seed);
+            let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+            run_c2_episode(
+                &catalog,
+                &mut env,
+                &weights,
+                &cfg.model,
+                &KeepAll,
+                shaping_for(cfg, Some(&weights)).as_ref(),
+                cfg.ppo.gamma,
+                0,
+                0,
+                &mut rng,
+                &mut traces,
+                cfg.max_steps_per_episode,
+                cfg.max_rearrange,
+                cfg.rearrange_dedupe,
+            )
+            .expect("对局应能跑完");
+            traces
+                .iter()
+                .flat_map(|trace| trace.batch.rewards.iter().copied())
+                .collect::<Vec<f32>>()
+        };
+
+        let learned = rewards(&learned_cfg);
+        let rule = rewards(&rule_cfg);
+        assert_eq!(learned.len(), rule.len(), "同一 seed 下决策数应一致");
+        assert!(
+            learned.iter().zip(&rule).any(|(a, b)| (a - b).abs() > 1e-6),
+            "规则型与学习型的奖励流不应完全相同"
         );
     }
 }
