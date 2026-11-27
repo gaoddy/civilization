@@ -24,6 +24,7 @@ fn main() {
         Some("train-c1") => train_c1(&args[1..]),
         Some("train-c2") => train_c2(&args[1..]),
         Some("eval") => eval(&args[1..]),
+        Some("golden-export") => golden_export(&args[1..]),
         Some("bench") => bench_command(&args[1..]),
         Some(other) => Err(format!("未知子命令：{other}")),
         None => Err("缺少子命令".to_string()),
@@ -31,7 +32,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -683,6 +684,30 @@ fn train_c2(args: &[String]) -> Result<(), String> {
 #[cfg(not(feature = "train"))]
 fn train_c2(_args: &[String]) -> Result<(), String> {
     Err("train-c2 需要 --features train".to_string())
+}
+
+/// 导出 Rust/Python 前向对照用的确定性夹具。
+#[cfg(feature = "train")]
+fn golden_export(args: &[String]) -> Result<(), String> {
+    let mut out: Option<String> = None;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--out" => out = Some(value),
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let out = out.ok_or("缺少 --out")?;
+    ai_train::golden::export(Path::new(&out))
+}
+
+#[cfg(not(feature = "train"))]
+fn golden_export(_args: &[String]) -> Result<(), String> {
+    Err("golden-export 需要 --features train".to_string())
 }
 
 /// 固定夹具上的微基准：stdout 只输出一行 JSON，诊断走 stderr。

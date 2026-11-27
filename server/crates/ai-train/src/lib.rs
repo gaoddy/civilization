@@ -12,6 +12,8 @@ pub mod env_full;
 pub mod env_recruit;
 pub mod eval;
 pub mod eval_full;
+#[cfg(feature = "train")]
+pub mod golden;
 pub mod league;
 #[cfg(feature = "train")]
 pub mod model;
