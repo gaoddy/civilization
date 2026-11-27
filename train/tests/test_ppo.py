@@ -443,3 +443,21 @@ def test_update_reports_entropy_alarm_after_three_low_updates() -> None:
     assert _as_float(results[0], "entropy") == pytest.approx(0.0)
     assert _as_float(results[0], "entropy_target") == pytest.approx(0.001)
     assert _as_float(results[0], "entropy_coef") == pytest.approx(0.001)
+
+
+def test_update_reports_python_timings_when_requested() -> None:
+    model = _model()
+    config = PpoConfig(min_update_decisions=512, epochs=1)
+    optimizer = optim.AdamW(learning_rate=config.lr)
+    batch = _batch([2] * 600)
+    timings: dict[str, float] = {}
+    result = update(model, optimizer, batch, config, 0.01, timings=timings)
+    assert result["skipped"] is False
+    for key in (
+        "python_forward_us",
+        "python_backward_us",
+        "python_optimizer_us",
+    ):
+        value = timings.get(key)
+        assert isinstance(value, float), f"{key} 缺失"
+        assert value >= 0.0

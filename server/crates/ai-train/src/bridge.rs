@@ -111,7 +111,7 @@ impl DoubleBuffer {
 // UDS 控制协议与 Python 子进程（Task 9）
 // ---------------------------------------------------------------------------
 
-/// 训练 worker 的控制 socket 文件名（位于 `run_dir` 下）。
+/// 训练 worker 的控制 socket 文件名；没有显式 `--socket` 时位于 `run_dir` 下。
 pub const SOCKET_FILE: &str = "worker.sock";
 /// 双缓冲批次文件名（与 [`DoubleBuffer`] 共用）。
 pub const BATCH_FILE: &str = "batch.bin";
@@ -384,6 +384,15 @@ pub struct Hello {
     /// 初始熵奖励系数；缺省由 Python 取 0.01。每轮可在 `train` 消息里覆盖。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entropy: Option<f32>,
+    /// 熵奖励系数下限比例；缺省由 Python 取 0.1（R18）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entropy_floor_ratio: Option<f32>,
+    /// 全局梯度范数裁剪阈值；缺省由 Python 取 0.5（R17）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grad_clip: Option<f32>,
+    /// 一次更新的最小决策数；不足时跳过参数更新（R19）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_update_decisions: Option<usize>,
 }
 
 impl Default for Hello {
@@ -410,6 +419,9 @@ impl Default for Hello {
             epochs: None,
             lr: None,
             entropy: None,
+            entropy_floor_ratio: None,
+            grad_clip: None,
+            min_update_decisions: None,
         }
     }
 }
@@ -519,6 +531,22 @@ fn check_exact(field: &'static str, found: usize, expected: usize) -> Result<(),
     }
 }
 
+/// 一轮采样的稳定性统计（R20）；由编排侧填，缺失项写 `null`。
+///
+/// 该对象只出现在 ai-train ⇄ worker 的内部 `train` 消息里，不进
+/// `protocol/schema/v1/`。Python 侧兼容整个对象缺失，四项都写 `null`。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct UpdateStats {
+    /// 本轮 C2 截断局 / C2 局数；本轮没有 C2 局时为 `None`。
+    pub truncation_rate: Option<f64>,
+    /// 被选中的站位决策里不改变棋盘的比例；没有站位决策时为 `None`。
+    pub no_op_rearrange_rate: Option<f64>,
+    /// 本轮对手最终名次的标准差；没有可用的 C2 名次时为 `None`。
+    pub opponent_rank_spread: Option<f64>,
+    /// 对手平均名次减学习者名次（正数表示学习者排名更靠前）。
+    pub rank_advantage: Option<f64>,
+}
+
 /// 一轮训练请求；由采样侧在写满槽位后提交。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TrainRequest {
@@ -536,6 +564,10 @@ pub struct TrainRequest {
     pub lr: Option<f32>,
     /// 本轮熵奖励系数覆盖（已完成退火的绝对值）；`None` 时用 hello 的值或默认。
     pub entropy: Option<f32>,
+    /// 本轮稳定性统计；`None` 时 Python 把四个字段都写 `null`。
+    pub stats: Option<UpdateStats>,
+    /// 请求 Python 返回 forward / backward / optimizer 三段耗时；正式训练为假。
+    pub timing: bool,
 }
 
 /// 一轮训练的返回值。
@@ -609,12 +641,13 @@ pub struct Worker {
 }
 
 impl Worker {
-    /// 启动 `python -m train.worker --run-dir <run_dir>` 并完成握手。
+    /// 启动 `python -m train.worker --run-dir <run_dir> --socket <path>` 并完成握手。
     ///
     /// `layout` 是调用方实际用于 `DoubleBuffer` 的布局，与 hello 交叉校验，
-    /// 避免握手通过、读写槽位却错位。`PYTHONPATH` 固定为仓库根，socket 为
-    /// `<run_dir>/worker.sock`（启动前删除旧文件）。握手失败、版本不符或子
-    /// 进程退出都直接返回错误，不会留下一个看似可用但未握手的 worker。
+    /// 避免握手通过、读写槽位却错位。`PYTHONPATH` 固定为仓库根。socket 放在
+    /// 系统临时目录：`output/ai-runs/<分支>/sweep-...` 这类长路径会超过
+    /// macOS 的 104 字节 UDS 上限，而训练产物仍留在 run_dir。握手失败、版本
+    /// 不符或子进程退出都直接返回错误，不会留下一个看似可用但未握手的 worker。
     pub fn spawn(
         python: impl AsRef<Path>,
         run_dir: impl AsRef<Path>,
@@ -624,12 +657,14 @@ impl Worker {
         hello.validate(layout)?;
         let run_dir = run_dir.as_ref().to_path_buf();
         std::fs::create_dir_all(&run_dir)?;
-        let socket_path = run_dir.join(SOCKET_FILE);
+        let socket_path = socket_path_for(&run_dir);
         remove_socket(&socket_path)?;
 
         let mut child = Command::new(python.as_ref())
             .args(["-m", "train.worker", "--run-dir"])
             .arg(&run_dir)
+            .arg("--socket")
+            .arg(&socket_path)
             .env("PYTHONPATH", repo_root())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -753,6 +788,12 @@ impl Worker {
         }
         if let Some(entropy) = request.entropy {
             message["entropy"] = json!(entropy);
+        }
+        if let Some(stats) = request.stats {
+            message["stats"] = serde_json::to_value(stats)?;
+        }
+        if request.timing {
+            message["timing"] = json!(true);
         }
         self.write_message(&message)?;
         let response = self.read_control("训练轮次")?;
@@ -904,6 +945,21 @@ impl Drop for Worker {
     }
 }
 
+/// 控制 socket 的短路径：临时目录 + 进程号 + run_dir 哈希。
+///
+/// Unix domain socket 路径有长度上限（macOS 104 字节），按分支分层的训练目录
+/// 很容易超限，因此 socket 不落在 run_dir；哈希只用于避免同进程多 worker 碰撞。
+fn socket_path_for(run_dir: &Path) -> PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    run_dir.hash(&mut hasher);
+    std::env::temp_dir().join(format!(
+        "ai-train-{}-{:016x}.sock",
+        std::process::id(),
+        hasher.finish()
+    ))
+}
+
 fn remove_socket(path: &Path) -> Result<(), BridgeError> {
     match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
@@ -961,6 +1017,21 @@ mod tests {
     use crate::batch::{BatchView, BatchWriter};
 
     static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    /// 按分支分层的 run_dir 会超过 macOS 104 字节 UDS 上限，socket 必须另放短路径。
+    #[test]
+    fn worker_socket_path_stays_within_unix_limit() {
+        let run_dir = Path::new(
+            "output/ai-runs/feature-ai-train-python-stack/sweep-20261128-034232/c2-baseline/run",
+        );
+        let socket = socket_path_for(run_dir);
+        assert!(
+            socket.as_os_str().len() < 104,
+            "socket 路径过长：{}",
+            socket.display()
+        );
+        assert_ne!(socket, socket_path_for(Path::new("output/models/c2/run")));
+    }
 
     struct TempDir(PathBuf);
 
@@ -1272,6 +1343,8 @@ mod tests {
                 checkpoint_every: None,
                 lr: None,
                 entropy: None,
+                stats: None,
+                timing: false,
             })
             .expect_err("必须超时");
         assert!(matches!(error, BridgeError::Timeout { .. }), "{error:?}");
@@ -1327,6 +1400,8 @@ mod tests {
                 checkpoint_every: Some(1),
                 lr: None,
                 entropy: None,
+                stats: None,
+                timing: false,
             })
             .expect("训练一轮");
         assert_eq!(result.round, 0);
@@ -1365,6 +1440,8 @@ mod tests {
                 checkpoint_every: None,
                 lr: None,
                 entropy: None,
+                stats: None,
+                timing: false,
             })
             .expect_err("重复轮次必须拒绝");
         assert!(duplicate.to_string().contains("轮次"), "{duplicate}");

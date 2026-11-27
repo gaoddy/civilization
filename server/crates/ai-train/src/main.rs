@@ -21,6 +21,7 @@ fn main() {
         Some("train-c0") => train_c0(&args[1..]),
         Some("train-c1") => train_c1(&args[1..]),
         Some("train-c2") => train_c2(&args[1..]),
+        Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
         Some("golden-export") => golden_export(&args[1..]),
         Some("teacher-demos") => teacher_demos(&args[1..]),
@@ -31,7 +32,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -60,6 +61,259 @@ fn strategy_version(
 ) -> ai_train::strategy_version::StrategyVersion {
     let run_id = run_id.unwrap_or_else(|| format!("seed-{seed}"));
     ai_train::strategy_version::StrategyVersion::current(&run_id, parent.as_deref())
+}
+
+/// `--timing` 只属于 `profile`；`train-*` 传了直接报错，避免误以为正式训练
+/// 也开了分段计时（正式训练不承担时钟与锁的开销）。
+fn reject_timing(args: &[String]) -> Result<(), String> {
+    if args.iter().any(|value| value == "--timing") {
+        return Err("--timing 只用于 profile 子命令；train-c0/c1/c2 固定不开分段计时".to_string());
+    }
+    Ok(())
+}
+
+/// R24 配置文件：只接受 `[model]`、`[ppo]`、`[run]` 三节与任务书列出的键。
+///
+/// 这是刻意的严格子集：未知节、未知键、重复节、重复键、类型不符都报错，
+/// 防止配置里的拼写错误被静默忽略后又靠 CLI 默认值“看起来能跑”。文件里缺
+/// 某个键时用内置默认值；CLI 显式传入的值优先于配置文件。
+#[cfg(feature = "train")]
+#[derive(Debug, Default, Clone, PartialEq)]
+struct FileConfig {
+    model: ModelSection,
+    ppo: PpoSection,
+    run: RunSection,
+}
+
+#[cfg(feature = "train")]
+#[derive(Debug, Default, Clone, PartialEq)]
+struct ModelSection {
+    hidden: Option<usize>,
+    layers: Option<usize>,
+    card_emb: Option<usize>,
+}
+
+#[cfg(feature = "train")]
+#[derive(Debug, Default, Clone, PartialEq)]
+struct PpoSection {
+    lr: Option<f32>,
+    clip: Option<f32>,
+    entropy: Option<f32>,
+    entropy_floor_ratio: Option<f32>,
+    grad_clip: Option<f32>,
+    min_update_decisions: Option<usize>,
+}
+
+#[cfg(feature = "train")]
+#[derive(Debug, Default, Clone, PartialEq)]
+struct RunSection {
+    episodes: Option<usize>,
+    seed: Option<u64>,
+}
+
+/// CLI 显式参数；`None` 表示没有覆盖，最终值按「默认 < 文件 < CLI」取值。
+#[cfg(feature = "train")]
+#[derive(Debug, Default, Clone, PartialEq)]
+struct C2Overrides {
+    hidden: Option<usize>,
+    layers: Option<usize>,
+    card_emb: Option<usize>,
+    lr: Option<f32>,
+    clip: Option<f32>,
+    entropy: Option<f32>,
+    entropy_floor_ratio: Option<f32>,
+    grad_clip: Option<f32>,
+    min_update_decisions: Option<usize>,
+    episodes: Option<usize>,
+    seed: Option<u64>,
+}
+
+/// 解析后的最终配置；配置优先级已在这里结算，训练路径不再各自回退。
+#[cfg(feature = "train")]
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct C2Settings {
+    hidden: usize,
+    layers: usize,
+    card_emb: usize,
+    lr: f32,
+    clip: f32,
+    entropy: f32,
+    entropy_floor_ratio: f32,
+    grad_clip: f32,
+    min_update_decisions: usize,
+    episodes: usize,
+    seed: u64,
+}
+
+#[cfg(feature = "train")]
+impl C2Settings {
+    /// 优先级：内置默认值 < 配置文件 < CLI 显式参数。
+    fn resolve(config: &FileConfig, cli: &C2Overrides) -> Self {
+        let model = ai_train::train_c2::C2Config::default().model;
+        let ppo = ai_train::ppo::PpoConfig::default();
+        let pick = |cli: Option<usize>, file: Option<usize>, default: usize| {
+            cli.or(file).unwrap_or(default)
+        };
+        let pick_f32 =
+            |cli: Option<f32>, file: Option<f32>, default: f32| cli.or(file).unwrap_or(default);
+        Self {
+            hidden: pick(cli.hidden, config.model.hidden, model.hidden),
+            layers: pick(cli.layers, config.model.layers, model.layers),
+            card_emb: pick(cli.card_emb, config.model.card_emb, model.card_emb),
+            lr: pick_f32(cli.lr, config.ppo.lr, ppo.lr),
+            clip: pick_f32(cli.clip, config.ppo.clip, ppo.clip),
+            entropy: pick_f32(cli.entropy, config.ppo.entropy, ppo.entropy),
+            entropy_floor_ratio: pick_f32(
+                cli.entropy_floor_ratio,
+                config.ppo.entropy_floor_ratio,
+                ppo.entropy_floor_ratio,
+            ),
+            grad_clip: pick_f32(cli.grad_clip, config.ppo.grad_clip, ppo.grad_clip),
+            min_update_decisions: pick(
+                cli.min_update_decisions,
+                config.ppo.min_update_decisions,
+                ppo.min_update_decisions,
+            ),
+            episodes: pick(cli.episodes, config.run.episodes, 1000),
+            seed: cli.seed.or(config.run.seed).unwrap_or(0),
+        }
+    }
+}
+
+#[cfg(feature = "train")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConfigSection {
+    Model,
+    Ppo,
+    Run,
+}
+
+#[cfg(feature = "train")]
+impl ConfigSection {
+    fn parse(name: &str, line: usize) -> Result<Self, String> {
+        match name {
+            "model" => Ok(Self::Model),
+            "ppo" => Ok(Self::Ppo),
+            "run" => Ok(Self::Run),
+            other => Err(format!(
+                "第 {line} 行：未知配置节 [{other}]，只支持 [model]、[ppo]、[run]"
+            )),
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Model => "model",
+            Self::Ppo => "ppo",
+            Self::Run => "run",
+        }
+    }
+}
+
+/// 读取并严格解析 R24 配置文件。
+#[cfg(feature = "train")]
+fn parse_config(text: &str) -> Result<FileConfig, String> {
+    let mut config = FileConfig::default();
+    let mut section: Option<ConfigSection> = None;
+    let mut sections = std::collections::BTreeSet::new();
+    let mut keys = std::collections::BTreeSet::new();
+    for (index, raw) in text.lines().enumerate() {
+        let line_no = index + 1;
+        // 配置只含数字，`#` 之后整体是注释，无需处理字符串内的井号。
+        let line = raw.split('#').next().unwrap_or_default().trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with('[') {
+            let name = line
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix(']'))
+                .ok_or_else(|| format!("第 {line_no} 行：配置节头缺少右括号：{line}"))?
+                .trim();
+            let parsed = ConfigSection::parse(name, line_no)?;
+            if !sections.insert(parsed.name()) {
+                return Err(format!("第 {line_no} 行：配置节 [{name}] 重复"));
+            }
+            section = Some(parsed);
+            continue;
+        }
+        let parsed = section.ok_or_else(|| {
+            format!("第 {line_no} 行：键值必须写在 [model]、[ppo]、[run] 某节内：{line}")
+        })?;
+        let (key, value) = line
+            .split_once('=')
+            .ok_or_else(|| format!("第 {line_no} 行：配置项必须是 key = value 形式：{line}"))?;
+        let key = key.trim();
+        let value = value.trim();
+        if key.is_empty() || value.is_empty() {
+            return Err(format!("第 {line_no} 行：配置项的键和值都不能为空"));
+        }
+        if !keys.insert((parsed.name(), key.to_string())) {
+            return Err(format!(
+                "第 {line_no} 行：配置项 [{}({key})] 重复",
+                parsed.name()
+            ));
+        }
+        let unsigned = |kind: &str| -> Result<u64, String> {
+            value.parse::<u64>().map_err(|_| {
+                format!(
+                    "第 {line_no} 行：[{}.{key}] 需要{kind}，当前为 {value}",
+                    parsed.name()
+                )
+            })
+        };
+        let decimal = |kind: &str| -> Result<f32, String> {
+            value
+                .parse::<f32>()
+                .ok()
+                .filter(|number| number.is_finite())
+                .ok_or_else(|| {
+                    format!(
+                        "第 {line_no} 行：[{}.{key}] 需要{kind}，当前为 {value}",
+                        parsed.name()
+                    )
+                })
+        };
+        match (parsed, key) {
+            (ConfigSection::Model, "hidden") => {
+                config.model.hidden = Some(unsigned("非负整数")? as usize);
+            }
+            (ConfigSection::Model, "layers") => {
+                config.model.layers = Some(unsigned("非负整数")? as usize);
+            }
+            (ConfigSection::Model, "card_emb") => {
+                config.model.card_emb = Some(unsigned("非负整数")? as usize);
+            }
+            (ConfigSection::Ppo, "lr") => config.ppo.lr = Some(decimal("有限小数")?),
+            (ConfigSection::Ppo, "clip") => config.ppo.clip = Some(decimal("有限小数")?),
+            (ConfigSection::Ppo, "entropy") => config.ppo.entropy = Some(decimal("有限小数")?),
+            (ConfigSection::Ppo, "entropy_floor_ratio") => {
+                config.ppo.entropy_floor_ratio = Some(decimal("有限小数")?);
+            }
+            (ConfigSection::Ppo, "grad_clip") => {
+                config.ppo.grad_clip = Some(decimal("有限小数")?);
+            }
+            (ConfigSection::Ppo, "min_update_decisions") => {
+                config.ppo.min_update_decisions = Some(unsigned("非负整数")? as usize);
+            }
+            (ConfigSection::Run, "episodes") => {
+                config.run.episodes = Some(unsigned("非负整数")? as usize);
+            }
+            (ConfigSection::Run, "seed") => config.run.seed = Some(unsigned("非负整数")?),
+            _ => {
+                return Err(format!(
+                    "第 {line_no} 行：[{}] 不支持配置项 {key}",
+                    parsed.name()
+                ));
+            }
+        }
+    }
+    for required in [ConfigSection::Model, ConfigSection::Ppo, ConfigSection::Run] {
+        if !sections.contains(required.name()) {
+            return Err(format!("配置缺少 [{}] 节", required.name()));
+        }
+    }
+    Ok(config)
 }
 
 fn data_c0(args: &[String]) -> Result<(), String> {
@@ -314,6 +568,7 @@ fn c0_python_args(
 fn train_c0(args: &[String]) -> Result<(), String> {
     use ai_train::train_c0::{C0Config, calibrate, read_pairs, split_pairs};
 
+    reject_timing(args)?;
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
     let mut out_dir = root.join("output/models/c0");
@@ -434,6 +689,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     use ai_train::eval::eval_c1;
     use ai_train::train_c1::{C1Config, train_c1 as train};
 
+    reject_timing(args)?;
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
     let mut c0_path = root.join("output/models/c0");
@@ -624,15 +880,16 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     use ai_train::shaping::ShapingKind;
     use ai_train::train_c2::{C2Config, train_c2 as train};
 
+    reject_timing(args)?;
     let root = repo_root();
+    let mut config_path: Option<PathBuf> = None;
+    let mut overrides = C2Overrides::default();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
     let mut c0_path = root.join("output/models/c0");
     let mut c1_path = root.join("output/models/c1");
     let mut out_dir = root.join("output/models/c2");
-    let mut episodes = 1000usize;
     let mut c1_mix = 0.3f32;
     let mut distribution = 200usize;
-    let mut seed = 0u64;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
     let mut checkpoint_every = 20usize;
@@ -657,14 +914,17 @@ fn train_c2(args: &[String]) -> Result<(), String> {
             .ok_or_else(|| format!("{flag} 缺少取值"))?
             .clone();
         match flag.as_str() {
+            "--config" => config_path = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
             "--c0" => c0_path = value.into(),
             "--c1" => c1_path = value.into(),
             "--out-dir" => out_dir = value.into(),
             "--episodes" => {
-                episodes = value
-                    .parse()
-                    .map_err(|_| format!("--episodes 不是整数：{value}"))?;
+                overrides.episodes = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--episodes 不是整数：{value}"))?,
+                );
             }
             "--c1-mix" => {
                 c1_mix = value
@@ -677,9 +937,74 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     .map_err(|_| format!("--distribution 不是整数：{value}"))?;
             }
             "--seed" => {
-                seed = value
-                    .parse()
-                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+                overrides.seed = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--seed 不是整数：{value}"))?,
+                );
+            }
+            "--hidden" => {
+                overrides.hidden = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--hidden 不是整数：{value}"))?,
+                );
+            }
+            "--layers" => {
+                overrides.layers = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--layers 不是整数：{value}"))?,
+                );
+            }
+            "--card-emb" => {
+                overrides.card_emb = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--card-emb 不是整数：{value}"))?,
+                );
+            }
+            "--lr" => {
+                overrides.lr = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--lr 不是小数：{value}"))?,
+                );
+            }
+            "--clip" => {
+                overrides.clip = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--clip 不是小数：{value}"))?,
+                );
+            }
+            "--entropy" => {
+                overrides.entropy = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--entropy 不是小数：{value}"))?,
+                );
+            }
+            "--entropy-floor-ratio" => {
+                overrides.entropy_floor_ratio = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--entropy-floor-ratio 不是小数：{value}"))?,
+                );
+            }
+            "--grad-clip" => {
+                overrides.grad_clip = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--grad-clip 不是小数：{value}"))?,
+                );
+            }
+            "--min-update-decisions" => {
+                overrides.min_update_decisions = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--min-update-decisions 不是整数：{value}"))?,
+                );
             }
             "--run-id" => run_id = Some(value),
             "--parent-version" => parent = Some(value),
@@ -747,6 +1072,28 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         }
     }
 
+    let file_config = match &config_path {
+        Some(path) => {
+            // 任务习惯从仓库根写 `train/configs/...`；make 在 server/ 下执行，
+            // 相对路径先按当前目录找，找不到再按仓库根解析。
+            let path = if path.is_relative() && !path.exists() {
+                root.join(path)
+            } else {
+                path.clone()
+            };
+            let text = fs::read_to_string(&path)
+                .map_err(|error| format!("读取配置失败（{}）：{error}", path.display()))?;
+            parse_config(&text)?
+        }
+        None => FileConfig::default(),
+    };
+    let settings = C2Settings::resolve(&file_config, &overrides);
+    let episodes = settings.episodes;
+    let seed = settings.seed;
+    if episodes == 0 {
+        return Err("episodes 必须大于 0".to_string());
+    }
+
     let catalog = catalog();
     let pairs =
         ai_train::train_c0::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
@@ -776,8 +1123,20 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         lr_floor,
         entropy_final,
         resume,
+        model: ai_model::ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: settings.card_emb,
+            hidden: settings.hidden,
+            layers: settings.layers,
+        },
         ppo: ai_train::ppo::PpoConfig {
             objective,
+            lr: settings.lr,
+            clip: settings.clip,
+            entropy: settings.entropy,
+            entropy_floor_ratio: settings.entropy_floor_ratio,
+            grad_clip: settings.grad_clip,
+            min_update_decisions: settings.min_update_decisions,
             ..ai_train::ppo::PpoConfig::default()
         },
         ..C2Config::default()
@@ -821,6 +1180,9 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "lr_floor": cfg.lr_floor,
         "entropy": cfg.ppo.entropy,
         "entropy_final": cfg.entropy_final,
+        "entropy_floor_ratio": cfg.ppo.entropy_floor_ratio,
+        "grad_clip": cfg.ppo.grad_clip,
+        "min_update_decisions": cfg.ppo.min_update_decisions,
         "value_clip": cfg.ppo.value_clip,
         "objective": cfg.ppo.objective.as_str(),
         "snapshots": output.snapshots,
@@ -855,6 +1217,137 @@ fn train_c2(args: &[String]) -> Result<(), String> {
 #[cfg(not(feature = "train"))]
 fn train_c2(_args: &[String]) -> Result<(), String> {
     Err("train-c2 需要 --features train".to_string())
+}
+
+/// R28 `profile`：固定 N 次更新、开分段计时、打印分段表、不写模型。
+///
+/// 与 `train-c2` 的区别只在编排：计时日志固定打开，检查点关闭，更新次数用
+/// `max_updates` 截断；`deploy.safetensors` 必须不存在，否则说明编排有误。
+#[cfg(feature = "train")]
+fn profile(args: &[String]) -> Result<(), String> {
+    use ai_train::train_c2::{C2Config, train_c2 as train};
+
+    let root = repo_root();
+    let mut updates = 20usize;
+    let mut out_dir = root.join("output/ai-profile");
+    let mut timing_log: Option<PathBuf> = None;
+    let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
+    let mut c0_path = root.join("output/models/c0");
+    let mut c1_path = root.join("output/models/c1");
+    let mut distribution = 200usize;
+    let mut batch_episodes = C2Config::default().batch_episodes;
+    let mut sample_threads = 0usize;
+    let mut seed = 0u64;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--updates" => {
+                updates = value
+                    .parse()
+                    .map_err(|_| format!("--updates 不是整数：{value}"))?;
+            }
+            "--out-dir" => out_dir = value.into(),
+            "--log" => timing_log = Some(value.into()),
+            "--pairs" => pairs_path = value.into(),
+            "--c0" => c0_path = value.into(),
+            "--c1" => c1_path = value.into(),
+            "--distribution" => {
+                distribution = value
+                    .parse()
+                    .map_err(|_| format!("--distribution 不是整数：{value}"))?;
+            }
+            "--batch-episodes" => {
+                batch_episodes = value
+                    .parse()
+                    .map_err(|_| format!("--batch-episodes 不是整数：{value}"))?;
+            }
+            "--sample-threads" => {
+                sample_threads = value
+                    .parse()
+                    .map_err(|_| format!("--sample-threads 不是整数：{value}"))?;
+            }
+            "--seed" => {
+                seed = value
+                    .parse()
+                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+            }
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    if updates == 0 {
+        return Err("--updates 必须大于 0".to_string());
+    }
+    if batch_episodes == 0 {
+        return Err("--batch-episodes 必须大于 0".to_string());
+    }
+    let timing_log = timing_log.unwrap_or_else(|| out_dir.join("timing.jsonl"));
+
+    let catalog = catalog();
+    let pairs =
+        ai_train::train_c0::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
+    let c0 = ai_model::Weights::load(&c0_path).map_err(|error| error.to_string())?;
+    let c1 = ai_model::Weights::load(&c1_path).ok();
+    if c1.is_none() {
+        eprintln!(
+            "没有读到 C1 权重（{}），演员从随机初始化开始",
+            c1_path.display()
+        );
+    }
+    let pool = distribution_boards(&pairs, distribution);
+    let cfg = C2Config {
+        // 跳过更新时循环会再采一批，因此局数上限留一倍余量；`max_updates`
+        // 保证成功更新恰好 N 次后停止。
+        episodes: updates
+            .saturating_mul(batch_episodes)
+            .saturating_mul(2)
+            .max(batch_episodes),
+        batch_episodes,
+        sample_threads,
+        seed,
+        checkpoint_dir: None,
+        checkpoint_every: 0,
+        timing_log: Some(timing_log.clone()),
+        max_updates: Some(updates),
+        ..C2Config::default()
+    };
+    let output = train(
+        &catalog,
+        &pool,
+        Some(&c0),
+        c1.as_ref(),
+        &cfg,
+        &ai_train::bridge::python_interpreter(),
+        &out_dir.join("run"),
+    )
+    .map_err(|error| error.to_string())?;
+    let deploy = out_dir.join(ai_model::WEIGHTS_FILE);
+    if deploy.exists() {
+        return Err(format!(
+            "profile 不应写模型，但 {} 存在；请先清理输出目录",
+            deploy.display()
+        ));
+    }
+    let report = output
+        .timing
+        .as_ref()
+        .ok_or("profile 未产生计时报告（内部错误：计时日志已配置）")?;
+    println!(
+        "profile 完成：{} 局、{} 次更新，计时明细 {}",
+        output.episodes,
+        updates,
+        timing_log.display()
+    );
+    print!("{}", report.table());
+    Ok(())
+}
+
+#[cfg(not(feature = "train"))]
+fn profile(_args: &[String]) -> Result<(), String> {
+    Err("profile 需要 --features train".to_string())
 }
 
 /// 导出 Rust/Python 前向对照用的确定性夹具。
@@ -1214,6 +1707,100 @@ mod tests {
             "--held-out 0.25",
         ] {
             assert!(joined.contains(expected), "缺少 {expected}：{joined}");
+        }
+    }
+
+    /// 任务书里的基线配置必须能原样解析，并与文件值逐项一致。
+    #[test]
+    fn bundled_baseline_config_parses_exact_values() {
+        let config = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+            .expect("基线配置应可解析");
+        assert_eq!(config.model.hidden, Some(512));
+        assert_eq!(config.model.layers, Some(4));
+        assert_eq!(config.model.card_emb, Some(32));
+        assert_eq!(config.ppo.lr, Some(0.0003));
+        assert_eq!(config.ppo.clip, Some(0.2));
+        assert_eq!(config.ppo.entropy, Some(0.01));
+        assert_eq!(config.ppo.entropy_floor_ratio, Some(0.1));
+        assert_eq!(config.ppo.grad_clip, Some(0.5));
+        assert_eq!(config.ppo.min_update_decisions, Some(512));
+        assert_eq!(config.run.episodes, Some(1000));
+        assert_eq!(config.run.seed, Some(0));
+    }
+
+    /// 优先级写死为「默认 < 配置文件 < CLI 显式参数」。
+    #[test]
+    fn config_priority_is_default_then_file_then_cli() {
+        let file = parse_config(
+            "[model]\nhidden = 256\nlayers = 2\ncard_emb = 16\n\
+             [ppo]\nlr = 0.001\nclip = 0.1\nentropy = 0.02\n\
+             entropy_floor_ratio = 0.2\ngrad_clip = 0.3\nmin_update_decisions = 128\n\
+             [run]\nepisodes = 10\nseed = 7\n",
+        )
+        .expect("文件配置应可解析");
+        let defaults = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        let from_file = C2Settings::resolve(&file, &C2Overrides::default());
+        assert_eq!(defaults.hidden, 512, "没有配置时用内置默认值");
+        assert_eq!(from_file.hidden, 256, "配置文件覆盖默认值");
+        assert_eq!(from_file.episodes, 10);
+        assert_eq!(from_file.seed, 7);
+        let cli = C2Overrides {
+            hidden: Some(64),
+            lr: Some(0.5),
+            episodes: Some(3),
+            ..C2Overrides::default()
+        };
+        let merged = C2Settings::resolve(&file, &cli);
+        assert_eq!(merged.hidden, 64, "CLI 覆盖配置文件");
+        assert_eq!(merged.lr, 0.5, "CLI 覆盖配置文件");
+        assert_eq!(merged.episodes, 3, "CLI 覆盖配置文件");
+        assert_eq!(merged.layers, 2, "CLI 未传的项保留配置文件值");
+        assert_eq!(merged.seed, 7, "CLI 未传的项保留配置文件值");
+    }
+
+    #[test]
+    fn config_rejects_unknown_duplicate_and_missing_sections() {
+        let full = "[model]\nhidden = 1\n[ppo]\nlr = 0.1\n[run]\nseed = 1\n";
+        let error = parse_config(&full.replace("hidden = 1", "hidden = 1\nwidth = 2"))
+            .expect_err("未知键应报错");
+        assert!(error.contains("width"), "{error}");
+
+        let error = parse_config(&full.replace("hidden = 1", "hidden = 1\nhidden = 2"))
+            .expect_err("重复键应报错");
+        assert!(error.contains("重复"), "{error}");
+
+        let error =
+            parse_config(&format!("{full}[model]\nhidden = 2\n")).expect_err("重复节应报错");
+        assert!(error.contains("重复"), "{error}");
+
+        let error = parse_config(&format!("{full}[extra]\nfoo = 1\n")).expect_err("未知节应报错");
+        assert!(error.contains("extra"), "{error}");
+
+        let error =
+            parse_config("[model]\nhidden = 1\n[ppo]\nlr = 0.1\n").expect_err("缺 [run] 应报错");
+        assert!(error.contains("[run]"), "{error}");
+    }
+
+    #[test]
+    fn config_rejects_type_mismatch() {
+        let text = "[model]\nhidden = 1.5\n[ppo]\nlr = 0.1\n[run]\nseed = 0\n";
+        let error = parse_config(text).expect_err("整数键写小数应报错");
+        assert!(error.contains("hidden"), "{error}");
+        let text = "[model]\nhidden = 1\n[ppo]\nlr = abc\n[run]\nseed = 0\n";
+        let error = parse_config(text).expect_err("小数键写文本应报错");
+        assert!(error.contains("lr"), "{error}");
+    }
+
+    /// `--timing` 只属于 profile；三个训练子命令都必须在读文件之前拒绝。
+    #[test]
+    fn train_subcommands_reject_timing_flag() {
+        let args = vec!["--timing".to_string(), "1".to_string()];
+        for error in [
+            train_c0(&args).expect_err("train-c0 应拒绝 --timing"),
+            train_c1(&args).expect_err("train-c1 应拒绝 --timing"),
+            train_c2(&args).expect_err("train-c2 应拒绝 --timing"),
+        ] {
+            assert!(error.contains("--timing"), "{error}");
         }
     }
 }

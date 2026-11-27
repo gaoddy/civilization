@@ -28,6 +28,8 @@ pub mod strategy_version;
 #[cfg(feature = "train")]
 pub mod teacher;
 #[cfg(feature = "train")]
+pub mod timing;
+#[cfg(feature = "train")]
 pub mod train_c0;
 #[cfg(feature = "train")]
 pub mod train_c1;

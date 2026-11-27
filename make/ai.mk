@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-eval ai-bench
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-sweep ai-curves ai-eval ai-bench
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -30,9 +30,9 @@ ai-python-setup:
 
 # Python 训练栈静态检查与单测：ruff / mypy / pytest 共用同一个 venv。
 ai-python-check:
-	$(AI_UV) run --project train ruff check train
-	$(AI_UV) run --project train mypy --config-file train/pyproject.toml train
-	$(AI_UV) run --project train pytest -q train/tests
+	$(AI_UV) run --locked --project train ruff check train
+	$(AI_UV) run --locked --project train mypy --config-file train/pyproject.toml train
+	$(AI_UV) run --locked --project train pytest -q train/tests
 
 # C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
 ai-data:
@@ -50,6 +50,43 @@ train-c1: ai-python-setup
 
 train-c2: ai-python-setup
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
+
+# R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
+# 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
+# 用正式训练的 batch 8 会把一次 profile 拖到半小时以上。
+AI_PROFILE_BATCH ?= 2
+AI_PROFILE_OUT := $(CURDIR)/output/ai-profile
+AI_PROFILE_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_profile.log
+ai-profile: ai-python-setup
+	@rm -rf $(AI_PROFILE_OUT)
+	@mkdir -p $(dir $(AI_PROFILE_LOG))
+	@rm -f $(AI_PROFILE_LOG)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- profile --updates 20 --batch-episodes $(AI_PROFILE_BATCH) --out-dir $(AI_PROFILE_OUT) --log $(AI_PROFILE_LOG) --pairs $(CURDIR)/output/models/c0/pairs.jsonl --c0 $(CURDIR)/output/models/c0 --c1 $(CURDIR)/output/models/c1 --seed $(SEED) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),)
+
+# R24/R25 扫参：串行跑 train/configs/*.toml，结果与汇总都按分支落盘。
+# `EPISODES=<N>` 只用于冒烟，会覆盖配置里的 episodes；默认尊重配置文件。
+ai-sweep: ai-python-setup
+	@set -e; \
+	root=$(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH); \
+	sweep=$$root/sweep-$$(date +%Y%m%d-%H%M%S); \
+	mkdir -p $$sweep; \
+	summary=$$sweep/summary.tsv; \
+	printf 'config\tepisodes\tseed\tmean_placement\tmean_return\tlast_entropy\tlast_grad_norm\tlast_truncation_rate\tmetrics\n' > $$summary; \
+	for config in $(CURDIR)/train/configs/*.toml; do \
+		name=$$(basename $$config .toml); \
+		out=$$sweep/$$name; \
+		echo "== sweep $$name =="; \
+		(cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --config $$config --out-dir $$out $(if $(EPISODES),--episodes $(EPISODES),) $(if $(SWEEP_SEED),--seed $(SWEEP_SEED),)); \
+		PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.metrics summary --run-dir $$out --config $$name >> $$summary; \
+	done; \
+	echo "sweep 汇总：$$summary"
+
+# R25 曲线：RUN 可以传 run-id、metrics.jsonl 或运行目录；文件名按 run-id 生成。
+AI_CURVES_DIR := $(CURDIR)/output/ai-curves/$(OUTPUT_LOG_BRANCH)
+ai-curves: ai-python-setup
+	@test -n "$(RUN)" || (echo "用法：make ai-curves RUN=<run-id|metrics.jsonl|运行目录>" >&2; exit 2)
+	@mkdir -p $(AI_CURVES_DIR)
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.metrics curves --metrics "$(RUN)" --out-dir $(AI_CURVES_DIR) --branch $(OUTPUT_LOG_BRANCH)
 
 ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)

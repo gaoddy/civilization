@@ -53,6 +53,7 @@ from train.checkpoint import (
     load_checkpoint,
     save_checkpoint,
 )
+from train.metrics import append_update, update_row
 from train.model import (
     ACTION_KIND_SLOTS,
     ModelConfig,
@@ -78,6 +79,8 @@ BATCH_FILE = "batch.bin"
 WEIGHTS_FILE = "weights.safetensors"
 #: 检查点文件名。
 CHECKPOINT_FILE = "checkpoint.safetensors"
+#: R21/R25 指标文件;本进程是唯一写入者。
+METRICS_FILE = "metrics.jsonl"
 #: 握手给出的初始权重文件名(可选)。
 INIT_WEIGHTS_FILE = "init.safetensors"
 #: 缺省检查点频率(轮)。
@@ -265,7 +268,7 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
         isinstance(epochs, bool) or not isinstance(epochs, int) or epochs <= 0
     ):
         raise ValueError(f"epochs 必须为正整数,实际为 {epochs!r}")
-    for key in ("clip", "value_clip", "lr", "entropy"):
+    for key in ("clip", "value_clip", "lr", "entropy", "entropy_floor_ratio", "grad_clip"):
         value = hello.get(key)
         if value is None:
             continue
@@ -275,13 +278,25 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
             raise ValueError(f"{key} 必须是有限数值,实际为 {value!r}")
         if float(value) < 0.0 or (key == "lr" and float(value) == 0.0):
             raise ValueError(f"{key} 必须为非负数(lr 为正),实际为 {value!r}")
+    decisions = hello.get("min_update_decisions")
+    if decisions is not None and (
+        isinstance(decisions, bool) or not isinstance(decisions, int) or decisions <= 0
+    ):
+        raise ValueError(f"min_update_decisions 必须为正整数,实际为 {decisions!r}")
 
 
 def _ppo_config(hello: Mapping[str, Any]) -> PpoConfig:
     """按 hello 的可选字段覆盖 PPO 超参数;缺省值来自 `PpoConfig`。"""
     config = PpoConfig()
     changes: dict[str, Any] = {}
-    for key in ("clip", "value_clip", "lr", "entropy"):
+    for key in (
+        "clip",
+        "value_clip",
+        "lr",
+        "entropy",
+        "entropy_floor_ratio",
+        "grad_clip",
+    ):
         value = hello.get(key)
         if value is not None:
             changes[key] = float(value)
@@ -289,6 +304,9 @@ def _ppo_config(hello: Mapping[str, Any]) -> PpoConfig:
     epochs = hello.get("epochs")
     if epochs is not None:
         config = replace(config, epochs=int(epochs))
+    min_decisions = hello.get("min_update_decisions")
+    if min_decisions is not None:
+        config = replace(config, min_update_decisions=int(min_decisions))
     return config
 
 
@@ -609,14 +627,19 @@ def _checkpoint_every(hello: Mapping[str, Any], message: Mapping[str, Any]) -> i
 # ---------------------------------------------------------------------------
 
 
-def run(run_dir: Path) -> int:
+def run(run_dir: Path, socket_path: Path | None = None) -> int:
     """服务一轮或多轮训练,直到收到 `stop`;异常时向 Rust 回 `error` 并退出。"""
-    socket_path = run_dir / SOCKET_FILE
+    if socket_path is None:
+        socket_path = run_dir / SOCKET_FILE
     connection: socket.socket | None = None
     try:
         connection = serve(socket_path)
         hello = recv_frame(connection)
         validate_hello(hello)
+        # 非续训运行必须丢掉旧指标,否则两条训练曲线的 round 会混在一起。
+        metrics_path = run_dir / METRICS_FILE
+        if not (run_dir / CHECKPOINT_FILE).is_file():
+            metrics_path.unlink(missing_ok=True)
         model, optimizer, start_step = init_model(hello, run_dir)
         _check_embedding_counts(model, hello)
         config = _ppo_config(hello)
@@ -653,13 +676,17 @@ def run(run_dir: Path) -> int:
                 expected_decisions=_int_field(message, "n_decisions"),
                 expected_candidates=_int_field(message, "n_candidates"),
             )
+            round_config = _round_overrides(config, message)
+            timing_requested = message.get("timing") is True
+            timings: dict[str, float] | None = {} if timing_requested else None
             metrics = update(
                 model,
                 optimizer,
                 batch,
-                _round_overrides(config, message),
+                round_config,
                 initial_entropy,
                 guard,
+                timings,
             )
             save_weights(model, run_dir, hello, round_no)
             save_round_checkpoint(
@@ -670,8 +697,24 @@ def run(run_dir: Path) -> int:
                 round_no,
                 _checkpoint_every(hello, message),
             )
+            stats = message.get("stats")
+            if stats is not None and not isinstance(stats, Mapping):
+                raise ValueError(f"stats 必须是 JSON 对象,实际为 {stats!r}")
             payload = dict(metrics)
-            payload["optimizer_step"] = float(_optimizer_step(optimizer))
+            step = _optimizer_step(optimizer)
+            payload["optimizer_step"] = float(step)
+            if timings is not None:
+                payload.update(timings)
+            append_update(
+                metrics_path,
+                update_row(
+                    round_no=round_no,
+                    step=step,
+                    lr=round_config.lr,
+                    metrics=payload,
+                    stats=cast(Mapping[str, Any] | None, stats),
+                ),
+            )
             send_frame(
                 connection,
                 {
@@ -701,11 +744,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m train.worker",
         description="UDS 控制协议下的 MLX 训练 worker。",
     )
-    parser.add_argument("--run-dir", required=True, type=Path, help="批次、权重与 socket 所在目录")
+    parser.add_argument("--run-dir", required=True, type=Path, help="批次、权重与指标所在目录")
+    parser.add_argument(
+        "--socket",
+        type=Path,
+        help="控制 socket 路径;缺省为 <run-dir>/worker.sock",
+    )
     args = parser.parse_args(argv)
     try:
         versions.expect_versions()
-        return run(args.run_dir)
+        return run(args.run_dir, args.socket)
     except Exception as error:
         traceback.print_exc()
         print(f"错误：{error}", file=sys.stderr)

@@ -50,6 +50,12 @@ pub struct PpoConfig {
     pub epochs: usize,
     /// 价值裁剪半径；`0` 表示不裁剪。
     pub value_clip: f32,
+    /// R18：熵奖励系数下限比例（Python worker 使用）。
+    pub entropy_floor_ratio: f32,
+    /// R17：全局梯度范数裁剪阈值；`<= 0` 表示不裁剪（Python worker 使用）。
+    pub grad_clip: f32,
+    /// R19：一次更新的最小决策数；不足时跳过（Python worker 使用）。
+    pub min_update_decisions: usize,
     /// 优势口径。
     pub objective: Objective,
 }
@@ -64,6 +70,9 @@ impl Default for PpoConfig {
             entropy: 0.01,
             epochs: 4,
             value_clip: 0.2,
+            entropy_floor_ratio: 0.1,
+            grad_clip: 0.5,
+            min_update_decisions: 512,
             objective: Objective::Ppo,
         }
     }

@@ -4,10 +4,13 @@
 //! 其余座位由联盟抽对手（当前策略 / 快照 / 锚点 / 随机）。采样打分走
 //! `ai_model::forward`，优势按局算好后由 Python/MLX worker 更新参数。
 
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use ai_core::{Action, ActionFeatures, CardIndex, Observation};
 use ai_model::{ModelConfig, Weights, forward};
@@ -17,7 +20,7 @@ use rule_engine::error::EngineError;
 use rule_engine::playstyles;
 use rule_engine::state::{MinionInstance, Seat};
 
-use crate::bridge::Hello;
+use crate::bridge::{Hello, UpdateStats};
 use crate::candidates::{CandidateFilter, select_filter};
 use crate::data_c0::BoardSample;
 use crate::env::{PLAYER_COUNT, placement_reward};
@@ -31,9 +34,10 @@ use crate::ppo::{
     sample_action,
 };
 use crate::random_policy::RandomPolicy;
-use crate::rearrange::{RearrangeGate, keep_flags, resulting_key};
+use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
 use crate::shaping::{Shaping, ShapingKind, select};
-use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
+use crate::timing::{Segment, Segments, elapsed_ns, percentile_pair};
+use crate::trainer::{PythonTiming, SubmitOptions, Trainer, TrainerError, production_layout};
 use crate::weights_init::seeded_weights;
 
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
@@ -137,6 +141,11 @@ pub struct C2Config {
     pub resume: bool,
     /// 势函数实现；默认学习型（C0 价值头），规则型供 R8 消融对照。
     pub shaping: ShapingKind,
+    /// 分段计时日志；`Some` 时打开 R28 计时并把每轮 p50/p95 追加到该文件。
+    /// 只有 `profile` 子命令设置，正式训练保持 `None`。
+    pub timing_log: Option<PathBuf>,
+    /// 达到该更新次数后提前停止；`None` 表示跑完 `episodes`。
+    pub max_updates: Option<usize>,
 }
 
 impl Default for C2Config {
@@ -167,6 +176,8 @@ impl Default for C2Config {
             sample_threads: 0,
             resume: false,
             shaping: ShapingKind::Learned,
+            timing_log: None,
+            max_updates: None,
         }
     }
 }
@@ -196,6 +207,250 @@ pub struct C2Output {
     /// 被步数上限截断、未跑完的对局数；这些局不计入 `mean_placement` 与 `mean_return`。
     pub truncated_episodes: usize,
     pub last_metrics: Metrics,
+    /// R28 计时汇总；未开启计时时为 `None`。
+    pub timing: Option<TimingReport>,
+}
+
+/// 一次 profile 运行累计的 Rust 五段与 Python 三段计时。
+#[derive(Debug, Clone, Default)]
+pub struct TimingReport {
+    pub rust: Segments,
+    pub python_forward_us: Vec<u64>,
+    pub python_backward_us: Vec<u64>,
+    pub python_optimizer_us: Vec<u64>,
+}
+
+/// 一轮内各次 worker 提交的 Python 三段耗时；按提交保留样本，不预先求和。
+#[derive(Debug, Clone, Default)]
+struct PythonRound {
+    forward_us: Vec<u64>,
+    backward_us: Vec<u64>,
+    optimizer_us: Vec<u64>,
+}
+
+impl PythonRound {
+    fn push(&mut self, timing: PythonTiming) {
+        // 被 R19 跳过的块 worker 会回三个 0；那不是耗时样本，混进百分位会把
+        // p50 拉到 0。只要有一段非零就说明真的做了更新。
+        if timing.forward_us.max(0.0) == 0.0
+            && timing.backward_us.max(0.0) == 0.0
+            && timing.optimizer_us.max(0.0) == 0.0
+        {
+            return;
+        }
+        let round = |value: f64| value.max(0.0).round() as u64;
+        self.forward_us.push(round(timing.forward_us));
+        self.backward_us.push(round(timing.backward_us));
+        self.optimizer_us.push(round(timing.optimizer_us));
+    }
+
+    fn is_empty(&self) -> bool {
+        self.forward_us.is_empty() && self.backward_us.is_empty() && self.optimizer_us.is_empty()
+    }
+}
+
+impl TimingReport {
+    /// 打印分段表：五段 Rust + 三段 Python，各带样本数与 p50/p95（微秒）。
+    pub fn table(&self) -> String {
+        let mut out = String::from("segment                 count        p50_us        p95_us\n");
+        let mut row = |name: &str, samples: &[u64]| {
+            let (p50, p95) = percentile_pair(samples);
+            out.push_str(&format!(
+                "{name:<20} {:>8} {:>12.1} {:>12.1}\n",
+                samples.len(),
+                p50 as f64 / 1000.0,
+                p95 as f64 / 1000.0
+            ));
+        };
+        for segment in Segment::ALL {
+            row(segment.as_str(), self.rust.samples(segment));
+        }
+        row("python_forward", &self.python_forward_us);
+        row("python_backward", &self.python_backward_us);
+        row("python_optimizer", &self.python_optimizer_us);
+        out
+    }
+}
+
+/// 每局采样侧统计：只统计受控（进梯度）的决策。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct SampleStats {
+    decisions: usize,
+    rearranges: usize,
+    no_op_rearranges: usize,
+}
+
+impl SampleStats {
+    /// 记录一条已选中动作的决策；站位是否空转按「执行后棋盘行为键不变」判定。
+    fn observe(&mut self, action: &Action, board: &[MinionInstance]) {
+        self.decisions += 1;
+        if let Action::Rearrange { from, to } = action {
+            self.rearranges += 1;
+            if resulting_key(board, usize::from(*from), usize::from(*to)) == board_key(board) {
+                self.no_op_rearranges += 1;
+            }
+        }
+    }
+}
+
+/// 只在开启计时时启动的单调时钟；热路径不多做一次 `Instant::now`。
+struct Clock(Option<Instant>);
+
+impl Clock {
+    fn start(active: bool) -> Self {
+        Self(active.then(Instant::now))
+    }
+
+    fn stop(self, timing: &mut Option<&mut Segments>, segment: Segment) {
+        if let (Some(start), Some(segments)) = (self.0, timing.as_deref_mut()) {
+            segments.push(segment, elapsed_ns(start));
+        }
+    }
+}
+
+/// 一轮采样的 R20 统计累计器；只统计本轮 C2 局的名次与受控决策。
+#[derive(Debug, Default)]
+struct RoundStatsAccumulator {
+    c2_episodes: usize,
+    truncated: usize,
+    rearranges: usize,
+    no_op_rearranges: usize,
+    learner_placements: Vec<f32>,
+    opponent_placements: Vec<f32>,
+}
+
+impl RoundStatsAccumulator {
+    fn observe(&mut self, outcome: &EpisodeOutcome) {
+        if outcome.kind != EnvMix::C2 {
+            return;
+        }
+        self.c2_episodes += 1;
+        if outcome.placement.is_none() {
+            self.truncated += 1;
+        }
+        self.rearranges += outcome.stats.rearranges;
+        self.no_op_rearranges += outcome.stats.no_op_rearranges;
+        let Some(place) = outcome.placement else {
+            return;
+        };
+        self.learner_placements.push(f32::from(place));
+        let Some(learner) = outcome.learner else {
+            return;
+        };
+        for (index, opponent) in outcome.placements.iter().enumerate() {
+            if index != usize::from(learner)
+                && let Some(place) = opponent
+            {
+                self.opponent_placements.push(f32::from(*place));
+            }
+        }
+    }
+
+    fn stats(&self) -> UpdateStats {
+        let rate = |numerator: usize, denominator: usize| {
+            (denominator > 0).then(|| numerator as f64 / denominator as f64)
+        };
+        let mean = |values: &[f32]| values.iter().copied().sum::<f32>() / values.len() as f32;
+        let spread = if self.opponent_placements.is_empty() {
+            None
+        } else {
+            let average = mean(&self.opponent_placements) as f64;
+            let variance = self
+                .opponent_placements
+                .iter()
+                .map(|value| {
+                    let delta = f64::from(*value) - average;
+                    delta * delta
+                })
+                .sum::<f64>()
+                / self.opponent_placements.len() as f64;
+            Some(variance.sqrt())
+        };
+        UpdateStats {
+            truncation_rate: rate(self.truncated, self.c2_episodes),
+            no_op_rearrange_rate: rate(self.no_op_rearranges, self.rearranges),
+            opponent_rank_spread: spread,
+            rank_advantage: if self.learner_placements.is_empty()
+                || self.opponent_placements.is_empty()
+            {
+                None
+            } else {
+                Some(f64::from(
+                    mean(&self.opponent_placements) - mean(&self.learner_placements),
+                ))
+            },
+        }
+    }
+}
+
+/// 把本轮 Rust 计时样本与 Python 三段耗时写成一行 timing JSON，并并入累计报告。
+fn flush_timing(
+    log: &Path,
+    round: &mut usize,
+    sink: &Arc<Mutex<Segments>>,
+    report: &mut TimingReport,
+    python: &mut Option<PythonRound>,
+) -> Result<(), C2Error> {
+    let mut segments =
+        std::mem::take(&mut *sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner()));
+    let mut timing = python.take().unwrap_or_default();
+    let has_rust = Segment::ALL
+        .iter()
+        .any(|segment| !segments.samples(*segment).is_empty());
+    // 首轮采样之前与空轮不写行：全零 p50/p95 不是可用的分段样本。
+    if !has_rust && timing.is_empty() {
+        return Ok(());
+    }
+    let mut p50 = serde_json::Map::new();
+    let mut p95 = serde_json::Map::new();
+    for segment in Segment::ALL {
+        let (middle, tail) = segments.segment_p50_p95(segment);
+        p50.insert(
+            segment.as_str().to_string(),
+            serde_json::json!(middle as f64 / 1000.0),
+        );
+        p95.insert(
+            segment.as_str().to_string(),
+            serde_json::json!(tail as f64 / 1000.0),
+        );
+    }
+    let mut insert_python = |name: &str, samples: &[u64]| {
+        let (middle, tail) = percentile_pair(samples);
+        let value = |micros: u64| {
+            if samples.is_empty() {
+                serde_json::Value::Null
+            } else {
+                serde_json::json!(micros)
+            }
+        };
+        p50.insert(name.to_string(), value(middle));
+        p95.insert(name.to_string(), value(tail));
+    };
+    insert_python("python_forward", &timing.forward_us);
+    insert_python("python_backward", &timing.backward_us);
+    insert_python("python_optimizer", &timing.optimizer_us);
+    let line = serde_json::json!({
+        "kind": "timing",
+        "round": *round,
+        "p50_us": serde_json::Value::Object(p50),
+        "p95_us": serde_json::Value::Object(p95),
+    });
+    if let Some(parent) = log.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
+    }
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)
+        .map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
+    writeln!(file, "{line}").map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
+    report.rust.merge(&mut segments);
+    report.python_forward_us.append(&mut timing.forward_us);
+    report.python_backward_us.append(&mut timing.backward_us);
+    report.python_optimizer_us.append(&mut timing.optimizer_us);
+    *round += 1;
+    Ok(())
 }
 
 /// C2 训练错误。
@@ -450,11 +705,13 @@ fn run_c1_episode(
     batch: &mut Batch,
     max_rearrange: usize,
     rearrange_dedupe: bool,
-) -> Result<f32, C2Error> {
+    mut timing: Option<&mut Segments>,
+) -> Result<(f32, SampleStats), C2Error> {
     let opponent = &distribution[episode_index % distribution.len()];
     let hero = heroes[rng.below(heroes.len() as u64) as usize].clone();
     env.reset(seed.wrapping_add(episode_index as u64), &hero, opponent)?;
 
+    let mut stats = SampleStats::default();
     let mut episode_return = 0.0f32;
     let mut steps = 0usize;
     let mut turn = env.turn();
@@ -469,7 +726,10 @@ fn run_c1_episode(
             rearrange_used = 0;
             gate.reset(&env.state().players[learning_seat].board);
         }
+        let clock = Clock::start(timing.is_some());
         let obs = env.observe();
+        clock.stop(&mut timing, Segment::Encode);
+        let clock = Clock::start(timing.is_some());
         let board = &env.state().players[learning_seat].board;
         let mut candidates = prepare_candidates(
             env.action_candidates_filtered(filter),
@@ -490,12 +750,15 @@ fn run_c1_episode(
                 rearrange_dedupe,
             );
         }
+        clock.stop(&mut timing, Segment::Candidates);
         if candidates.is_empty() {
             break;
         }
         let features: Vec<ActionFeatures> =
             candidates.iter().map(|(_, feature)| *feature).collect();
+        let clock = Clock::start(timing.is_some());
         let (logits, value) = forward(weights, model, &obs, &features)?;
+        clock.stop(&mut timing, Segment::Forward);
         check_decision(
             &obs,
             &logits,
@@ -522,7 +785,10 @@ fn run_c1_episode(
             }
             _ => None,
         };
+        stats.observe(&action, board);
+        let clock = Clock::start(timing.is_some());
         let stepped = env.step(action)?;
+        clock.stop(&mut timing, Segment::Apply);
         if is_rearrange {
             rearrange_used += 1;
         }
@@ -531,6 +797,7 @@ fn run_c1_episode(
         }
         let reward = decision_reward(stepped.reward, is_end);
         episode_return += reward;
+        let clock = Clock::start(timing.is_some());
         record(
             batch,
             obs,
@@ -542,10 +809,11 @@ fn run_c1_episode(
             stepped.done,
             features,
         );
+        clock.stop(&mut timing, Segment::Batch);
         steps += 1;
         per_turn += 1;
     }
-    Ok(episode_return)
+    Ok((episode_return, stats))
 }
 
 /// 学习者一步采样的完整记录：观测、动作下标、掩码、对数概率、价值与动作特征。
@@ -714,7 +982,7 @@ fn run_c2_episode(
     rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), C2Error> {
     let plan = plan_c2_episode(env, episode_index)?;
-    let (episode_return, placement, outcomes) = run_c2_episode_planned(
+    let (episode_return, placement, outcomes, _stats) = run_c2_episode_planned(
         catalog,
         env,
         weights,
@@ -730,6 +998,7 @@ fn run_c2_episode(
         max_rearrange,
         rearrange_dedupe,
         &plan,
+        None,
     )?;
     // PFSP 记账留在抽样线程：worker 只跑对局，不碰共享联盟统计。
     for (policy, won) in outcomes {
@@ -738,10 +1007,10 @@ fn run_c2_episode(
     Ok((episode_return, placement))
 }
 
-/// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负。
-type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>);
+/// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
+type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>, SampleStats);
 
-/// 按预先抽好的座位策略跑一局；返回回报、名次与 PFSP 逐对手胜负。
+/// 按预先抽好的座位策略跑一局；返回回报、名次、PFSP 逐对手胜负与决策统计。
 #[allow(clippy::too_many_arguments)]
 fn run_c2_episode_planned(
     catalog: &Catalog,
@@ -759,6 +1028,7 @@ fn run_c2_episode_planned(
     max_rearrange: usize,
     rearrange_dedupe: bool,
     plan: &C2Plan,
+    mut timing: Option<&mut Segments>,
 ) -> Result<EpisodeResult, C2Error> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), catalog);
     env.reset(seed, &candidates)?;
@@ -775,6 +1045,7 @@ fn run_c2_episode_planned(
     }
 
     let mut steps = 0usize;
+    let mut stats = SampleStats::default();
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
     let mut rearrange_used = vec![0usize; PLAYER_COUNT];
@@ -798,7 +1069,10 @@ fn run_c2_episode_planned(
                 gate.reset(&player.board);
             }
         }
+        let clock = Clock::start(timing.is_some());
         let obs = env.observe(seat);
+        clock.stop(&mut timing, Segment::Encode);
+        let clock = Clock::start(timing.is_some());
         let board = &env.state().players[index].board;
         let mut options = prepare_candidates(
             env.action_candidates_filtered(seat, filter),
@@ -819,6 +1093,7 @@ fn run_c2_episode_planned(
                 rearrange_dedupe,
             );
         }
+        clock.stop(&mut timing, Segment::Candidates);
         if options.is_empty() {
             break;
         }
@@ -831,6 +1106,7 @@ fn run_c2_episode_planned(
             None
         };
 
+        let clock = Clock::start(timing.is_some());
         let (choice, pending) = if controlled[index] {
             let mask = vec![true; features.len()];
             let (logits, value) = forward(weights, model, &obs, &features)?;
@@ -851,6 +1127,7 @@ fn run_c2_episode_planned(
             let choice = opponent_choice(opponent, &obs, &features, weights, model, forced, rng)?;
             (choice, None)
         };
+        clock.stop(&mut timing, Segment::Forward);
 
         let action = options[choice].0.clone();
         let is_end = matches!(action, Action::End);
@@ -867,7 +1144,12 @@ fn run_c2_episode_planned(
         } else {
             0.0
         };
+        if pending.is_some() {
+            stats.observe(&action, board);
+        }
+        let clock = Clock::start(timing.is_some());
         let stepped = env.step(action)?;
+        clock.stop(&mut timing, Segment::Apply);
         if is_rearrange {
             rearrange_used[index] += 1;
         }
@@ -875,6 +1157,7 @@ fn run_c2_episode_planned(
             gates[index].record(key);
         }
 
+        let clock = Clock::start(timing.is_some());
         if let Some((mask, logp, value)) = pending {
             let terminal = if stepped.done {
                 stepped.terminal_reward[index]
@@ -906,6 +1189,7 @@ fn run_c2_episode_planned(
                 features,
             );
         }
+        clock.stop(&mut timing, Segment::Batch);
 
         steps += 1;
         per_turn[index] += 1;
@@ -955,6 +1239,7 @@ fn run_c2_episode_planned(
         traces[usize::from(learner)].episode_return,
         env.placement(learner),
         outcomes,
+        stats,
     ))
 }
 
@@ -1003,6 +1288,12 @@ struct EpisodeOutcome {
     completed: bool,
     placement: Option<u8>,
     outcomes: Vec<(PolicyId, bool)>,
+    /// 受控决策统计（R20）；C1 只有学习者一个座位。
+    stats: SampleStats,
+    /// C2 才有：按座位索引的最终名次（未完成时为空）。
+    placements: Vec<Option<u8>>,
+    /// C2 才有：学习者座位，用于把对手名次与学习者名次分开。
+    learner: Option<Seat>,
 }
 
 /// 采样 worker：独立环境、独立随机流、独立的权重快照。
@@ -1021,9 +1312,14 @@ struct SampleWorker<'a> {
     c1_env: RecruitEnv,
     weights: Weights,
     traces: Vec<SeatTrace>,
+    /// 本 worker 的计时样本；每局结束后并入 `timing_sink`。
+    timing: Option<Segments>,
+    timing_sink: Option<Arc<Mutex<Segments>>>,
 }
 
 impl<'a> SampleWorker<'a> {
+    /// 构造参数与 worker 持有的共享数据一一对应；拆成结构体只会多一层无意义包装。
+    #[allow(clippy::too_many_arguments)]
     fn new(
         catalog: &'a Catalog,
         distribution: &'a [BoardSample],
@@ -1032,6 +1328,7 @@ impl<'a> SampleWorker<'a> {
         cfg: &'a C2Config,
         shaping: &'a dyn Shaping,
         weights: &Weights,
+        timing_sink: Option<Arc<Mutex<Segments>>>,
     ) -> Result<Self, C2Error> {
         let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
         if c0.is_some() {
@@ -1048,16 +1345,18 @@ impl<'a> SampleWorker<'a> {
             c1_env,
             weights: weights.clone(),
             traces: (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect(),
+            timing: timing_sink.as_ref().map(|_| Segments::default()),
+            timing_sink,
         })
     }
 
     fn run(&mut self, task: &EpisodeTask) -> Result<EpisodeOutcome, C2Error> {
         // 每局独立随机流：同一 seed 下结果与线程数、调度顺序无关。
         let mut rng = RandomPolicy::new(self.cfg.seed ^ task.episode_index as u64);
-        match task.kind {
+        let outcome = match task.kind {
             EnvMix::C1 => {
                 let mut batch = empty_batch();
-                let episode_return = run_c1_episode(
+                let (episode_return, stats) = run_c1_episode(
                     &mut self.c1_env,
                     &self.weights,
                     &self.cfg.model,
@@ -1070,22 +1369,26 @@ impl<'a> SampleWorker<'a> {
                     &mut batch,
                     self.cfg.max_rearrange,
                     self.cfg.rearrange_dedupe,
+                    self.timing.as_mut(),
                 )?;
-                Ok(EpisodeOutcome {
+                EpisodeOutcome {
                     kind: EnvMix::C1,
                     batch,
                     episode_return,
                     completed: true,
                     placement: None,
                     outcomes: Vec::new(),
-                })
+                    stats,
+                    placements: Vec::new(),
+                    learner: None,
+                }
             }
             EnvMix::C2 => {
                 let plan = task
                     .plan
                     .as_ref()
                     .ok_or_else(|| C2Error::NoData("C2 任务缺少座位计划".to_string()))?;
-                let (episode_return, placement, outcomes) = run_c2_episode_planned(
+                let (episode_return, placement, outcomes, stats) = run_c2_episode_planned(
                     self.catalog,
                     &mut self.c2_env,
                     &self.weights,
@@ -1101,19 +1404,31 @@ impl<'a> SampleWorker<'a> {
                     self.cfg.max_rearrange,
                     self.cfg.rearrange_dedupe,
                     plan,
+                    self.timing.as_mut(),
                 )?;
                 let mut batch = empty_batch();
                 finish_c2_episode(&mut self.traces, &self.cfg.ppo, &mut batch);
-                Ok(EpisodeOutcome {
+                let placements = (0..PLAYER_COUNT)
+                    .map(|index| self.c2_env.placement(index as Seat))
+                    .collect();
+                EpisodeOutcome {
                     kind: EnvMix::C2,
                     batch,
                     episode_return,
                     completed: placement.is_some(),
                     placement,
                     outcomes,
-                })
+                    stats,
+                    placements,
+                    learner: Some(plan.learner),
+                }
             }
+        };
+        if let (Some(local), Some(sink)) = (self.timing.as_mut(), &self.timing_sink) {
+            let mut shared = sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            shared.merge(local);
         }
+        Ok(outcome)
     }
 }
 
@@ -1128,6 +1443,7 @@ fn run_episodes_parallel(
     shaping: &dyn Shaping,
     tasks: &[EpisodeTask],
     weights: &Weights,
+    timing_sink: Option<Arc<Mutex<Segments>>>,
 ) -> Result<Vec<EpisodeOutcome>, C2Error> {
     let threads = crate::ppo::sample_threads(cfg.sample_threads, tasks.len());
     let next = AtomicUsize::new(0);
@@ -1145,6 +1461,7 @@ fn run_episodes_parallel(
                         cfg,
                         shaping,
                         weights,
+                        timing_sink.clone(),
                     )?;
                     loop {
                         let index = next.fetch_add(1, Ordering::Relaxed);
@@ -1194,6 +1511,9 @@ fn hello_for(cfg: &C2Config, catalog: &Catalog, index: &CardIndex) -> Hello {
         epochs: Some(cfg.ppo.epochs),
         lr: Some(cfg.ppo.lr),
         entropy: Some(cfg.ppo.entropy),
+        entropy_floor_ratio: Some(cfg.ppo.entropy_floor_ratio),
+        grad_clip: Some(cfg.ppo.grad_clip),
+        min_update_decisions: Some(cfg.ppo.min_update_decisions),
         ..Hello::default()
     }
 }
@@ -1277,7 +1597,27 @@ pub fn train_c2(
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
     let shaping = shaping_for(cfg, c0);
-    while episodes < cfg.episodes {
+    // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
+    let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
+        .timing_log
+        .as_ref()
+        .map(|_| Arc::new(Mutex::new(Segments::default())));
+    let mut timing_report = cfg.timing_log.as_ref().map(|_| TimingReport::default());
+    let mut timing_round = 0usize;
+    let mut pending_python: Option<PythonRound> = None;
+    while episodes < cfg.episodes
+        && cfg
+            .max_updates
+            .is_none_or(|max_updates| updates < max_updates)
+    {
+        // 上一轮的样本在本轮开始时落盘：跳过的轮次也能留下计时行。
+        if let (Some(log), Some(sink), Some(report)) = (
+            cfg.timing_log.as_deref(),
+            timing_sink.as_ref(),
+            timing_report.as_mut(),
+        ) {
+            flush_timing(log, &mut timing_round, sink, report, &mut pending_python)?;
+        }
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
         // 先按局序固定每局的环境类型、种子与座位策略：联盟抽样只发生在主线程，
         // worker 只读预先算好的计划，随机序列与线程数无关。
@@ -1308,11 +1648,14 @@ pub fn train_c2(
             shaping.as_ref(),
             &tasks,
             &snapshot,
+            timing_sink.clone(),
         )?;
         // 批次属于本轮更新：C1 样本不能跨更新累积，否则旧策略数据被反复重训。
         let mut c1_batch = empty_batch();
         let mut c2_batch = empty_batch();
+        let mut round_stats = RoundStatsAccumulator::default();
         for outcome in outcomes {
+            round_stats.observe(&outcome);
             match outcome.kind {
                 EnvMix::C1 => append_batch(&mut c1_batch, outcome.batch),
                 EnvMix::C2 => {
@@ -1351,6 +1694,8 @@ pub fn train_c2(
                     cfg.entropy_final,
                     progress,
                 )),
+                stats: Some(round_stats.stats()),
+                timing: timing_sink.is_some(),
             };
             // C2 局按轨迹各自算好优势后并成本轮一批，C1 局单独一批；
             // 两次提交共享 worker 里的优化器状态。跳过块不计入指标平均、
@@ -1362,6 +1707,11 @@ pub fn train_c2(
                 let submit = trainer.submit(batch, options)?;
                 skipped_chunks += submit.skipped_updates;
                 transitions += submit.trained_decisions;
+                if let Some(timing) = submit.python_timing {
+                    pending_python
+                        .get_or_insert_with(PythonRound::default)
+                        .push(timing);
+                }
                 if submit.updates == 0 {
                     continue;
                 }
@@ -1420,6 +1770,13 @@ pub fn train_c2(
             values.iter().sum::<f32>() / values.len() as f32
         }
     };
+    if let (Some(log), Some(sink), Some(report)) = (
+        cfg.timing_log.as_deref(),
+        timing_sink.as_ref(),
+        timing_report.as_mut(),
+    ) {
+        flush_timing(log, &mut timing_round, sink, report, &mut pending_python)?;
+    }
     let weights = trainer.weights().clone();
     trainer.shutdown()?;
     Ok(C2Output {
@@ -1431,6 +1788,7 @@ pub fn train_c2(
         snapshots: env.league().snapshot_count(),
         truncated_episodes,
         last_metrics,
+        timing: timing_report,
     })
 }
 
@@ -1768,6 +2126,7 @@ mod tests {
             &NoShaping,
             &tasks,
             weights,
+            None,
         )
         .expect("采样应能跑完")
     }
@@ -2058,6 +2417,22 @@ mod grpo_tests {
             "回报 {}",
             objective.returns[0]
         );
+    }
+
+    /// 跳过块的三个 0 不是耗时样本，不能把 Python 百分位拉到 0。
+    #[test]
+    fn skipped_python_timing_is_not_recorded_as_sample() {
+        let mut round = PythonRound::default();
+        round.push(PythonTiming::default());
+        assert!(round.is_empty(), "全 0 的跳过块不应留下样本");
+        round.push(PythonTiming {
+            forward_us: 1.5,
+            backward_us: 2.5,
+            optimizer_us: 0.4,
+        });
+        assert_eq!(round.forward_us, vec![2]);
+        assert_eq!(round.backward_us, vec![3]);
+        assert_eq!(round.optimizer_us, vec![0]);
     }
 
     /// 多局并进同一批时，前几局的轨迹不能丢：整轮批次的决策数等于各局之和。

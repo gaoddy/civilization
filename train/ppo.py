@@ -67,6 +67,7 @@ Task 13 可直接 `json.dumps`,不会产生 `NaN`/`Infinity` 这类非标准 JSO
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
@@ -486,6 +487,7 @@ def update(
     cfg: PpoConfig,
     initial_entropy: float,
     guard: EntropyGuard | None = None,
+    timings: dict[str, float] | None = None,
 ) -> UpdateResult:
     """跑 `cfg.epochs` 次 PPO 更新并返回指标(R14、R17-R19、R21)。
 
@@ -493,6 +495,13 @@ def update(
     用来算系数下限 `entropy_target`;它不参与 R18 告警。告警比较的是实测观测熵
     (nats)与首轮基准 H0 的 `entropy_alert_ratio`,H0 由 `guard` 自己记录
     (不传则本次新建,只能记录单次状态)。
+
+    `timings` 非 `None` 时(R28 profile)写入三段耗时,单位微秒:
+
+    - `python_forward_us`：一次独立前向(纯 loss 图,`mx.eval` 后读钟);
+    - `python_backward_us`：`value_and_grad` 的图 `mx.eval` 耗时;MLX 把前向与
+      反传融在同一张图里,这一段是「前向 + 反传」,不要再与前一项相加当总时长;
+    - `python_optimizer_us`：`optimizer.update` + 参数 `mx.eval`。
 
     稳定性顺序：
     1. R19：决策数不足 `min_update_decisions` 时立即返回,不碰模型/优化器;
@@ -504,6 +513,10 @@ def update(
     `grad_norm` / `grad_norm_after` 取各 epoch 裁剪前 / 裁剪后**实测**范数的最大值;
     裁剪后范数由缩放后的梯度重新计算,不是把阈值直接写回。
     """
+    if timings is not None:
+        timings["python_forward_us"] = 0.0
+        timings["python_backward_us"] = 0.0
+        timings["python_optimizer_us"] = 0.0
     _validate(batch)
     decisions = int(batch.obs.shape[0])
     target = entropy_target(cfg, initial_entropy)
@@ -527,18 +540,27 @@ def update(
         )
 
     effective = replace(cfg, entropy=target)
+    if timings is not None:
+        # 独立前向：只评估 loss 图,不含反传;MLX 惰性求值,必须 eval 后读钟。
+        started = time.perf_counter()
+        probe_loss, _ = ppo_loss(model, batch, effective)
+        mx.eval(probe_loss)
+        timings["python_forward_us"] += (time.perf_counter() - started) * 1e6
     loss_and_grad = value_and_grad(model, _loss_only)
     grad_norm = 0.0
     grad_norm_after = 0.0
     clipped_any = False
     nan_count = 0.0
     for _ in range(max(1, cfg.epochs)):
+        backward_started = time.perf_counter()
         loss, grads = loss_and_grad(model, batch, effective)
         flat = _flat(grads)
         non_finite = [
             int(gradient.size) - mx.sum(mx.isfinite(gradient)) for gradient in flat
         ]
         mx.eval(loss, *non_finite)
+        if timings is not None:
+            timings["python_backward_us"] += (time.perf_counter() - backward_started) * 1e6
         loss_value = _scalar(loss)
         nan_count = float(sum(int(_scalar(count)) for count in non_finite))
         if not math.isfinite(loss_value):
@@ -587,9 +609,12 @@ def update(
         grad_norm_after = max(grad_norm_after, epoch_after)
         clipped_any = clipped_any or clipped
         optimizer.learning_rate = effective.lr
+        optimizer_started = time.perf_counter()
         optimizer.update(model, grads)
         # 先同步参数再进入下一轮/读指标(计时与数值都以 eval 后为准)。
         mx.eval(loss, model.parameters())  # type: ignore[no-untyped-call]
+        if timings is not None:
+            timings["python_optimizer_us"] += (time.perf_counter() - optimizer_started) * 1e6
 
     final_loss, metrics = ppo_loss(model, batch, effective)
     mx.eval(final_loss, *metrics.values())

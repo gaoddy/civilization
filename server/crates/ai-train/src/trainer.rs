@@ -13,7 +13,8 @@ use ai_model::{ModelError, Weights};
 
 use crate::batch::{BatchError, BatchWriter, Layout};
 use crate::bridge::{
-    BATCH_FILE, BridgeError, CHECKPOINT_FILE, DoubleBuffer, Hello, TrainRequest, Worker,
+    BATCH_FILE, BridgeError, CHECKPOINT_FILE, DoubleBuffer, Hello, TrainRequest, UpdateStats,
+    Worker,
 };
 use crate::ppo::{Batch, Metrics};
 
@@ -49,6 +50,42 @@ pub struct SubmitOptions {
     pub lr: Option<f32>,
     /// 本轮熵奖励系数（已完成退火的绝对值）。
     pub entropy: Option<f32>,
+    /// 本轮稳定性统计（R20）；`None` 时 worker 把四项写 `null`。
+    pub stats: Option<UpdateStats>,
+    /// 请求 worker 返回 Python 三段耗时（R28）；只有 profile 打开。
+    pub timing: bool,
+}
+
+/// Python 侧一次更新（可能含多个 epoch）的三段耗时，单位微秒。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PythonTiming {
+    pub forward_us: f64,
+    pub backward_us: f64,
+    pub optimizer_us: f64,
+}
+
+impl PythonTiming {
+    fn add(&mut self, other: Self) {
+        self.forward_us += other.forward_us;
+        self.backward_us += other.backward_us;
+        self.optimizer_us += other.optimizer_us;
+    }
+
+    /// 从 `done.metrics` 读取三个可选键；全部缺失时返回 `None`。
+    fn from_metrics(metrics: &serde_json::Value) -> Option<Self> {
+        let read = |key: &str| metrics.get(key).and_then(serde_json::Value::as_f64);
+        let forward = read("python_forward_us");
+        let backward = read("python_backward_us");
+        let optimizer = read("python_optimizer_us");
+        if forward.is_none() && backward.is_none() && optimizer.is_none() {
+            return None;
+        }
+        Some(Self {
+            forward_us: forward.unwrap_or(0.0),
+            backward_us: backward.unwrap_or(0.0),
+            optimizer_us: optimizer.unwrap_or(0.0),
+        })
+    }
 }
 
 /// 一次 [`Trainer::submit`] 的汇总结果。
@@ -66,6 +103,8 @@ pub struct SubmitOutcome {
     pub skipped_updates: usize,
     /// 实际进入梯度更新的决策数；跳过块的决策不计入。
     pub trained_decisions: usize,
+    /// worker 报告的 Python 三段耗时；未开启计时或全部块跳过时为 `None`。
+    pub python_timing: Option<PythonTiming>,
 }
 
 /// 编排错误。
@@ -243,6 +282,7 @@ impl Trainer {
         let mut skipped_updates = 0usize;
         let mut skipped = false;
         let mut trained_decisions = 0usize;
+        let mut python_timing: Option<PythonTiming> = None;
         let mut metrics = Metrics::default();
         let mut optimizer_step = self.optimizer_step;
         while offset < batch.len() {
@@ -260,7 +300,14 @@ impl Trainer {
                 checkpoint_every: options.checkpoint_every,
                 lr: options.lr,
                 entropy: options.entropy,
+                stats: options.stats,
+                timing: options.timing,
             })?;
+            if let Some(found) = PythonTiming::from_metrics(&result.metrics) {
+                python_timing
+                    .get_or_insert_with(PythonTiming::default)
+                    .add(found);
+            }
             let step_skipped = result
                 .metrics
                 .get("skipped")
@@ -303,6 +350,7 @@ impl Trainer {
             updates,
             skipped_updates,
             trained_decisions,
+            python_timing,
         })
     }
 
