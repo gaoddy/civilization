@@ -1,7 +1,8 @@
 # AI 机器人与训练
 
 > 状态：训练管线已实现（C0/C1/C2 训练与评测入口、神经策略接入）；C2 门槛已过（v2 管线、训练侧站位预算 2 次、2000 个留出种子上名次优势 +0.80 ±0.08；v3 管线重训中），C1 门槛未过、C3 待跑
-> 代码：`server/crates/ai-core`、`server/crates/ai-model`、`server/crates/ai-train`、`server/crates/bot-ai`、`make/ai.mk`
+> 代码：`server/crates/ai-core`、`server/crates/ai-model`、`server/crates/ai-train`、`server/crates/bot-ai`、`make/ai.mk`、`train/`
+> 文档状态：本文先按迁移后的 AI 栈做最小修正；S6 将完整重写（清理旧 candle 测量、补当前吞吐与调参口径）。
 
 本文记录已实现的 AI 训练与接入现状：crate 职责、训练阶段与门槛、命令、产物落点、线上接入与重训方式；不描述产品难度表与后续里程碑规划。
 
@@ -11,12 +12,14 @@
 | --- | --- |
 | `ai-core` | 观测与动作编码：`Observation`（`OBS_DIM = 560`，`SCHEMA_VERSION = 6`）、`Action`（15 种，含 `PickHero`）、`ActionFeatures`、`CardIndex`、`History`、`Encoder`；`legal_actions` 在 `rule-engine`，这里是唯一的编码口径 |
 | `ai-model` | 权重格式与纯 Rust 推理：`Weights`（单个 `deploy.safetensors`，张量统一 `f32`、一维 `[len]`，metadata 记录版本与嵌入表条目数）、`ModelConfig::from_weights`（从张量形状反推结构）、`forward` / `board_value` / `forward_hero`；不依赖任何 ML 运行时 |
-| `ai-train` | 数据与训练：`data_c0`（棋盘对生成）、`env`（8 人完整对局）、`env_recruit`（C1 单座位局）、`env_full` + `league`（C2 联盟）、`ppo`（`TrainModel` 与 PPO 更新）、`train_c0` / `train_c1` / `train_c2`、`eval_c1` / `eval_full`；`candle` 依赖只在 `train` feature 后 |
-| `bot-ai` | 对局策略：现有启发式 `plan`、`Policy` trait、`HeuristicPolicy`、`NeuralPolicy`（用 `ai-model` 推理，不引入 `candle`） |
+| `ai-train` | 数据与训练编排：`data_c0`（棋盘对生成）、`env`（8 人完整对局）、`env_recruit`（C1 单座位局）、`env_full` + `league`（C2 联盟）、`ppo`（GAE/GRPO 目标与退火调度）、`train_c0` / `train_c1` / `train_c2`、`eval_c1` / `eval_full`；采样与批次拼装在 Rust，参数更新委托 `train/` Python 包（MLX）。 |
+| `bot-ai` | 对局策略：现有启发式 `plan`、`Policy` trait、`HeuristicPolicy`、`NeuralPolicy`（用 `ai-model` 推理，不依赖 Python/MLX） |
 
-网络结构（v3）：主干 256×3（`trunk.*`）、价值头（`value.*`）、候选打分头（`cand.*`，4 张嵌入 + 42 维候选特征 + 主干拼成 token）、1 层 4 头自注意力（`attn.q/k/v/o` + `attn.ln`，pre-norm + 残差、无 FFN）、两层动作头（`kind.*` 类别 logit + `group.0/.1` 组内 logit）、选英雄的独立头（`hero_head.*`），三张嵌入表（`card.emb` / `hero.emb` / `skill.emb`，宽度 32）。结构由权重形状反推，调用方不另配。
+网络结构（v3）：主干 512×4（`trunk.*`）、价值头（`value.*`）、候选打分头（`cand.*`，4 张嵌入 + 42 维候选特征 + 主干拼成 token）、1 层 4 头自注意力（`attn.q/k/v/o` + `attn.ln`，pre-norm + 残差、无 FFN）、两层动作头（`kind.*` 类别 logit + `group.0/.1` 组内 logit）、选英雄的独立头（`hero_head.*`），三张嵌入表（`card.emb` / `hero.emb` / `skill.emb`，宽度 32）。结构由权重形状反推，调用方不另配。
 
-动作头是层级归一化的：`kind_logit[k] − LSE(本批出现的类别) + group_logit[i] − LSE(同类候选)`，`softmax(logits)` 与「先选类别再选组内」的联合分布严格相等；训练与推理共用同一表达式（`candle` 侧对照测试阈值 1e-5）。
+**当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存双缓冲（固定 32 字节头部 + 定长行候选列），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。Python 环境由 `make ai-python-setup` 安装到 `output/ai-venv`。
+
+动作头是层级归一化的：`kind_logit[k] − LSE(本批出现的类别) + group_logit[i] − LSE(同类候选)`，`softmax(logits)` 与「先选类别再选组内」的联合分布严格相等；训练与推理共用同一表达式（`ai-model/tests/golden` 的 Python→Rust 对照夹具，rtol 1e-4、atol 1e-5）。
 
 选英雄的独立头是设计 D2 的实现：一批候选整批都是 `PickHero` 时走 `hero_head.*`，其余走 `cand.*`；训练与推理用同一个判据（`ai_core::features::is_hero_choice_batch`），混合批次里按决策分组打分再按原顺序拼回。旧检查点没有 `hero_head.*` 张量，选英雄时会推理失败并回退启发式，需要用当前代码重训。
 
@@ -61,51 +64,19 @@
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
 - **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。
 
-### 训练设备与吞吐（v3 管线）
+### 训练栈与吞吐（迁移后）
 
-- **设备选择**：`AI_TRAIN_DEVICE` 决定训练与优化器所在设备。`metal` / `gpu` 要求编译时启用 `metal` feature，未启用直接报错，不静默降级；`cpu` 或不设置时用 CPU。`make ai-test` / `train-*` 在 macOS 上编译 `train,metal`，并传 `AI_TRAIN_DEVICE=cpu`（`AI_DEVICE=metal` 可切换）。默认保持 CPU：小/中批次 Metal 更快，但大批次会因中间缓冲暴涨而不可用（见下），且默认链路不依赖 GPU。权重初始化按名字用确定性 RNG 生成，并显式写到 `VarMap` 所在设备。
-- **训练精度**：`AI_TRAIN_DTYPE` 取 `f32`（默认）/ `f16` / `bf16`，非 f32 只支持 Metal——CPU 上 f16 算子虽可执行但明显更慢（rows=20480 实测手工 norm 3.5→41.3ms、softmax 4.4→11.9ms），且取标量前必须先转 f32；`TrainModel::new_on` 对 CPU + 非 f32 直接报错。精度泛化覆盖主干、候选注意力、类别头与组内 LSE：输入观测与嵌入掩码在边界转成模型精度，掩码负数按精度取 `-1e30`（f32/bf16）或 `-1e4`（f16），组内 LSE 的防 log(0) 极小数取 `1e-2`；log 概率、熵、价值与 PPO 目标统一在 f32 上算（张量小，精度优先），反传穿过这条 cast 回到模型精度。标量不能从 f16 张量直接 `to_scalar::<f32>()`，取标量前先转 f32。f16 下权重、梯度与 Adam 动量都是 f16，尚无 loss scaling，属于测量用开关，不作为默认训练设置。
-- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, DType::F32, ...)`），每轮更新后同步一次权重；权重格式与推理侧不变。
-- **批量前向**：训练前向不再逐决策启动小算子。决策按「选英雄 / 普通招募」两种模式分组，再按 `len × max_c ≤ 4096` 的行预算切块；块内候选补齐到同一 `max_c`，自注意力、类别头与组内 LSE 都是整块张量运算。补齐位置用有限大负数 `-1e30` 掩码（避免 −inf 参与减法产生 NaN），无效位输出收敛为有限值 0。组内 LSE 用 `[len, C, 16]` one-hot 掩码替代 `[len, C, C]`，同时避开 Metal 上 1D `scatter_add` 的单线程路径。
-- **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与 CPU 采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
-- **吞吐实测**（M1 Max，release，4 epoch，batch 为决策数，每决策约 45 个候选；基准桩验证后已删除）：
-
-  | batch | CPU f32 | Metal f32 | Metal f16 |
-  | --- | --- | --- | --- |
-  | 500 | 4.5s | 1.4s | 2.6s |
-  | 2000 | 16.7s | 5.4s | 5.3s |
-  | 4000 | 34.8s | 13.2s | 13.2s |
-  | 8000 | 82.5s | 中间缓冲涨到约 52GB，卡在命令缓冲创建，15 分钟不返回 | — |
-
-  - Metal 在小/中批次比 CPU 快 2.5–3 倍；8000 档的退化来自单张图的规模，不是块数——4000 决策拆成 4 步与一步的总耗时相差不到 5%；
-  - f16 与 f32 端到端持平：微算子层面 f16 更快（embed 13.8→2.2ms、softmax 14.6→6.7ms、matmul 5.7→4.8ms、手工 norm 20.0→17.7ms），但训练时间由反向与图规模主导，且 log 概率/熵/价值仍按 f32 计算；
-  - 上一版文档记录的 Metal 数字（2000 → 22.2s、8000 → 317.3s）与本次同档位测量不一致，疑为未预热与候选数分布不同；以本次含预热、同口径的测量为准，「Metal f32 一律慢于 CPU」的结论作废；
-  - 逐决策采样（CPU candle）约 0.95ms/次，纯 Rust `ai_model` 约 5.1ms/次，因此 rollout 用 CPU candle 模型。
-- **反传组成**（4000 决策、每决策 45 候选，按真实形状逐组件建图，前向 + 反传减去纯前向，3 次取最小；单位秒/epoch）：
-
-  | 组件 | Metal 前向 | Metal 反传 | CPU 前向 | CPU 反传 |
-  | --- | --- | --- | --- | --- |
-  | 候选自注意力（含手工 norm） | 0.36 | 0.71 | 0.82 | 2.54 |
-  | 嵌入查表 + index_select + cat | 0.07 | 0.37 | 0.05 | 0.02 |
-  | 候选 MLP（424→256） | 0.04 | 0.18 | 0.08 | 0.41 |
-  | 组头（256→256→1） | 0.08 | 0.10 | 0.09 | 0.38 |
-  | 主干 / 价值 / 类别头 / 组内 LSE | ≈0.01 | ≈0.01 | ≈0.01 | ≈0.01 |
-
-  - 反传预算由候选自注意力主导（Metal 测到部分的 52%，CPU 74%）；块数、块行预算不是主要矛盾（此前 16384 行预算无变化），候选数 `C` 才是注意力成本的线性因子；
-  - Metal 上嵌入查表反向异常贵（0.37s，占测到反传的 27%），CPU 只有 0.02s——差异来自 Metal 的 scatter_add 退化路径；四路嵌入（card/hero/skill/target）合并为单表一次查表是明确的优化点，估计可省 Metal 约 0.28s/epoch；
-  - 组内 LSE 的 `[len, C, 16]` one-hot 中间量反传实测 ≈0，不是瓶颈；把 log 概率/熵改回 f16 收益可忽略；
-  - 真实 `train_step` 分阶段计时（4000 决策、每决策 45 候选、4 epoch）：Metal 前向稳定在 0.31s/epoch，损失计算与 AdamW 更新合计不到 0.02s；反传从第 1 轮 1.74s 涨到第 4 轮 2.77s。CPU 前向 1.6–1.8s/epoch、反传 4.6–6.5s，优化器同样可忽略；
-  - 因此组件合计与实测反传的缺口不是优化器或损失路径，而是 Metal 反传随 epoch 次数增长的内存/缓冲累积（同一进程内逐轮变慢），也是大批次时缓冲区涨到数十 GB 的先兆。
-
-- **可复现性变化**：采样改到独立的 CPU 模型、每局独立随机流并并行执行后，同一 seed 的浮点轨迹与旧实现不再逐位一致；同设备、同线程数下仍然可复现（并行度不影响结果）。
+- **训练设备与精度**：由 `train/` Python/MLX worker 决定；Rust 侧已没有 `AI_TRAIN_DEVICE`、`AI_DEVICE`、`AI_DTYPE` 等设备/精度开关，`AI_FEATURES` 默认为 `train`（不再是 `train,metal`）。
+- **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
+- **分段耗时**：用 `make ai-profile` 采集 Rust 侧 encode / candidates / forward / apply / batch / submit 与 Python 侧 forward / backward / optimizer 分段。旧的 candle 时代 Metal/CPU 吞吐与反传组成测量已不适用于当前栈，S6 重写本文时按 512×4 与新栈重新测量。
 
 ## 3. 命令
 
 ```bash
 make ai-data             # 生成 C0 棋盘对（重训前先跑一次）
 make train-c0            # 训练估值网络并校准
-make train-c1            # 用 C0 权重初始化，训练单座位构筑
-make train-c2            # 8 人自博弈混训（release；EPISODES 可调）
+make train-c1            # 用 C0 权重初始化，训练单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
+make train-c2            # 8 人自博弈混训（release；EPISODES 可调，RESUME/CLEAN 同上）
 make ai-eval             # 固定种子评测检查点并挑最佳（SEEDS、RUN 可调）
 make ai-test             # ai-core / ai-model / ai-train 测试（开启 train feature）
 make ai-check            # format + clippy（开启 train feature，警告即错误）
@@ -121,9 +92,9 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 | `EPISODES` | `1000` | C2 总对局数 |
 | `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
-| `AI_DEVICE` | `cpu` | 训练设备 `AI_TRAIN_DEVICE`：`cpu` / `metal`（`metal` 需 Darwin 构建） |
-| `AI_FEATURES` | Darwin `train,metal`，其余 `train` | 训练相关 cargo feature |
-| `AI_DTYPE` | `f32` | 训练精度 `AI_TRAIN_DTYPE`：`f32` / `f16` / `bf16`（f16/bf16 只支持 `AI_DEVICE=metal`） |
+| `AI_FEATURES` | `train` | 训练相关 cargo feature（Python/MLX 更新在运行期，不需要设备 feature） |
+| `RESUME` | 空 | C1/C2 从 `run/checkpoint.safetensors` 续训（`--resume`） |
+| `CLEAN` | 空 | C1/C2 跑前删除 `run/` 运行目录后重跑；与 `RESUME` 不要同时使用 |
 | `MAX_REARRANGE` | `2` | C2 训练采样的站位预算（`ai_core::MAX_REARRANGE_PER_TURN`），只作用于训练 rollout |
 | `SEEDS` | `2000` | `ai-eval` 的固定种子数 |
 | `RUN` | 空 | `ai-eval --run <dir>`，把评测指向某个检查点目录 |
@@ -146,7 +117,9 @@ output/models/c1/deploy.safetensors # C1 策略
 output/models/c2/deploy.safetensors # C2 策略
 output/models/<phase>/manifest.json # schema、weights_version、catalog_hash、结构参数、seed、配置与训练指标
 output/models/c1/eval.json          # C1 冻结分布评测（胜率、均差）
-output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的周期检查点（--checkpoint-every，默认每 20 次更新）
+output/models/c1/run/checkpoint.safetensors # C1 训练检查点（含 model.*/optimizer.*，可 --resume 续训）
+output/models/c2/run/checkpoint.safetensors # C2 训练检查点（同上；run/ 另有 batch.bin、weights.safetensors、metrics.jsonl）
+output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的联盟快照（--checkpoint-every，默认每 20 次更新）
 output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 ```
 
@@ -185,11 +158,11 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 
 C3（接入房间服务后的真实对局复核）仍未实跑：本分支只有单元测试覆盖「配对按槽位写入」「上下文传到策略」两条路径，真实房间里的策略表现需要按 C3 口径复测。在 C3 完成前，神经策略仍只作为非默认选项，默认仍是启发式。
 
-延迟实测（10 核机器、release、v3 结构 256×3/嵌入 32，开局满合法动作，1000 次；测量时另有两个训练任务并行占 CPU，属偏保守值）：贪心 p50 4.40 ms、p99 14.65 ms；重排（`top_k = 2`）p50 4.82 ms、p99 12.47 ms。门禁在 release 下断言两种解码的 p99 < 20 ms（`server/crates/room-service/tests/neural_bot.rs`），debug 构建只打印。
+延迟实测（10 核机器、release、**迁移前结构 256×3**/嵌入 32，开局满合法动作，1000 次；测量时另有两个训练任务并行占 CPU，属偏保守值）：贪心 p50 4.40 ms、p99 14.65 ms；重排（`top_k = 2`）p50 4.82 ms、p99 12.47 ms。当前默认结构为 512×4，延迟需在 S6 重测；门禁在 release 下断言两种解码的 p99 < 20 ms（`server/crates/room-service/tests/neural_bot.rs`），debug 构建只打印。
 
 ## 6. 重训
 
-1. 卡表或规则变化后按 `make ai-data` → C0 → C1 → C2 顺序重跑；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。`train-c2` 每 `--checkpoint-every`（默认 20）次更新把权重写到 `output/models/c2/snapshots/`，崩溃后可从最近检查点继续评测或作为续训初始化；检查点只含权重，不含优化器状态，因此不是逐位可复现的断点续训。
+1. 卡表或规则变化后按 `make ai-data` → C0 → C1 → C2 顺序重跑；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训；LR/熵退火按全局优化器步数接续，不会跳回起点或瞬间跳到终点。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
 2. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → C1 → C2 重训。
 3. 训练可复现：初始化种子化（`seed_weights`），同一 seed 与步数得到同一份权重。
 4. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
