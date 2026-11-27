@@ -29,12 +29,14 @@ pub use value::{CardFact, CardFacts, normalize_value, raw_card_value};
 /// 4：候选特征加 16 位效果摘要（应用后的盘面差值），`ACTION_FEATURE_DIM` 24→40。
 /// 5：观测输入归一化——卡/英雄/技能索引与玩法掩码不再按原始整数写出，
 ///    玩法位 one-hot，`OBS_DIM` 431→443。
-pub const SCHEMA_VERSION: u32 = 5;
+/// 6：效果层 R1–R6——槽位份数/三连/光环核心/边际价值/玩法匹配，
+///    观测级对手压力；`OBS_DIM` 443 → 560，`ACTION_FEATURE_DIM` 40 → 42。
+pub const SCHEMA_VERSION: u32 = 6;
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn schema_version_matches_observation_layout() {
-        assert_eq!(super::SCHEMA_VERSION, 5);
+        assert_eq!(super::SCHEMA_VERSION, 6);
     }
 }

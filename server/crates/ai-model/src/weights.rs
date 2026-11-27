@@ -18,7 +18,8 @@ use crate::ModelError;
 /// 3：候选特征 24 → 40 且动作头改为「候选自注意力 + 类别/组内两层头」，
 ///    `cand.1` 由 `kind.*`、`group.*`、`attn.*` 取代。
 /// 4：观测输入归一化（索引/玩法位），`OBS_DIM` 431 → 443，`trunk.0.*` 输入维度随之变化。
-pub const WEIGHTS_VERSION: u32 = 4;
+/// 5：效果层 R1–R6 带来的观测/候选布局变化。
+pub const WEIGHTS_VERSION: u32 = 5;
 
 /// 一份模型权重。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -145,4 +146,38 @@ fn data_path(path: &Path) -> PathBuf {
     let mut path = path.to_path_buf();
     path.set_extension("bin");
     path
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 一份非空的小权重，覆盖清单 + 数据的完整写读路径。
+    fn sample_weights() -> Weights {
+        let mut weights = Weights::default();
+        weights.set("trunk.0.weight", vec![0.0, 0.5, -0.25]);
+        weights
+    }
+
+    /// 旧版本权重必须被拒绝：布局变了却按旧偏移量读张量，加载端会静默错位。
+    #[test]
+    fn rejects_older_weights_version() {
+        let dir = std::env::temp_dir().join(format!(
+            "ai-model-rejects-older-version-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        let path = dir.join("weights.json");
+        sample_weights().save(&path).expect("写入");
+
+        let text = fs::read_to_string(&path).expect("读清单");
+        let mut manifest: serde_json::Value = serde_json::from_str(&text).expect("清单");
+        manifest["version"] = serde_json::json!(WEIGHTS_VERSION - 1);
+        fs::write(&path, serde_json::to_vec(&manifest).expect("序列化")).expect("写回");
+
+        let error = Weights::load(&path).expect_err("旧版本必须拒绝");
+        assert!(error.to_string().contains("版本"), "{error}");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

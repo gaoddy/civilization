@@ -247,7 +247,8 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
 #[test]
 fn effect_features_capture_buy_delta() {
     use ai_core::features::{
-        FEATURE_EFFECT_GOLD, FEATURE_EFFECT_HAND, GOLD_DIVISOR, HAND_COUNT_DIVISOR,
+        FEATURE_EFFECT_BOARD_VALUE, FEATURE_EFFECT_GOLD, FEATURE_EFFECT_HAND,
+        FEATURE_EFFECT_HAND_VALUE, GOLD_DIVISOR, HAND_COUNT_DIVISOR,
     };
     use rule_engine::intent::Intent;
 
@@ -260,6 +261,13 @@ fn effect_features_capture_buy_delta() {
     let index = CardIndex::build(&catalog);
     let facts = ai_core::CardFacts::build(&catalog);
     let before = state.players[0].clone();
+    let bought = state.players[0]
+        .shop
+        .get(0)
+        .and_then(|slot| slot.as_ref())
+        .expect("商店第 0 槽应有牌")
+        .card_id
+        .clone();
 
     let action = Action::Buy { slot: 0 };
     let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
@@ -281,6 +289,22 @@ fn effect_features_capture_buy_delta() {
         features.values[FEATURE_EFFECT_HAND],
         hand_delta as f32 / HAND_COUNT_DIVISOR,
         "手牌变化要与真实结算一致"
+    );
+
+    // 买入是「手牌 +1」：手牌价值维必须等于买进那张卡的规则价值，方向为正；
+    // 棋盘没动，棋盘价值维必须为 0。两维写反或差值取反都会在这里失败。
+    let expected_hand_value = facts.value(&bought).clamp(-1.0, 1.0);
+    assert_ne!(
+        expected_hand_value, 0.0,
+        "夹具买到的 {bought} 应有非零规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_HAND_VALUE], expected_hand_value,
+        "买入手牌的价值变化应等于该卡的规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_BOARD_VALUE], 0.0,
+        "买入只进手牌，棋盘价值不应变化"
     );
 }
 
@@ -330,12 +354,15 @@ fn effect_value_is_bounded() {
     let (engine, state, catalog) = features_fixture();
     let index = ai_core::CardIndex::build(&catalog);
     let facts = ai_core::CardFacts::build(&catalog);
-    for action in rule_engine::legal::legal_actions(&engine, &state, 0)
+    let actions: Vec<_> = rule_engine::legal::legal_actions(&engine, &state, 0)
         .into_iter()
         .filter_map(|intent| ai_core::Action::from_intent(&intent))
-    {
+        .collect();
+    // 夹具一旦不再产出候选，下面的循环会静默空转，有界性就形同虚设。
+    assert!(!actions.is_empty(), "开局应至少产出一条合法候选");
+    for action in &actions {
         let features =
-            ai_core::ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+            ai_core::ActionFeatures::from_action(action, &state, 0, &index, &engine, &facts);
         for value in features.values {
             assert!(
                 value.is_finite() && value.abs() <= 4.0,

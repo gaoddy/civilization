@@ -124,7 +124,7 @@ fn observation_layout_is_stable() {
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
     assert_eq!(ai_core::OBS_DIM, 560);
-    assert_eq!(ai_core::SCHEMA_VERSION, 5);
+    assert_eq!(ai_core::SCHEMA_VERSION, 6);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
