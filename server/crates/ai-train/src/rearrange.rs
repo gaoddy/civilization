@@ -1,25 +1,86 @@
 //! 站位候选去重：按「结果棋盘行为键」丢掉等价或无效的 `Rearrange`。
 //!
 //! 站位只改顺序，不改任何随从属性；同一回合内大量候选会落到同一个棋盘上：
-//! 原地不动、两张同卡同身材互换、以及棋盘中已有相同随从时不同下标得到同一排列。
-//! 这里用纯下标模拟计算「执行后棋盘」的行为键，只做候选过滤，不新增动作、
+//! 原地不动、两张完全相同的随从互换、以及棋盘中已有相同随从时不同下标得到同一
+//! 排列。这里用纯下标模拟计算「执行后棋盘」的行为键，只做候选过滤，不新增动作、
 //! 不调用引擎、不消耗随机流。
+//!
+//! 行为键必须能区分「战斗行为不同」的棋盘：除卡与攻防外，还包含已授予关键词与
+//! 逐实例战斗状态（护盾/复生/潜行/复苏/潜伏/攻击次数/禁攻等）。宁可少去重，
+//! 也不丢弃会改变战斗结果的合法站位。
 
 use std::collections::BTreeSet;
 
 use ai_core::Action;
+use rule_engine::effects::Duration;
 use rule_engine::state::MinionInstance;
 
-/// 棋盘行为键：按顺序的 `(card_id, golden, attack, health)`，不含实例编号。
-pub type BoardKey = Vec<(String, bool, i32, i32)>;
+/// 单个随从的行为签名；不含实例编号。
+///
+/// `attack` / `health` 取 `StatComponent::current` 原始值，而不是截断到 0 的
+/// `attack()` / `health()` 访问器，因此 `-1` 与 `0` 不会被当成同一状态。
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct MinionKey {
+    pub card_id: String,
+    pub golden: bool,
+    pub attack: i32,
+    pub health: i32,
+    /// 已授予关键词的 `(id, 时长档位)`，排序后入键，忽略原顺序差异。
+    pub granted: Vec<(String, u8)>,
+    pub shield_used: bool,
+    pub reborn_used: bool,
+    pub stealth_broken: bool,
+    pub revive_used: bool,
+    pub latent_used: bool,
+    pub attacks_left: u8,
+    pub cannot_attack: bool,
+    pub delayed_battlecry_used: bool,
+    pub breed: i32,
+    pub breed_applied: i32,
+    pub contagion: i32,
+}
 
-fn minion_key(minion: &MinionInstance) -> (String, bool, i32, i32) {
-    (
-        minion.card_id.clone(),
-        minion.golden,
-        minion.attack(),
-        minion.health(),
-    )
+/// 棋盘行为键：按顺序的随从行为签名，不含实例编号。
+pub type BoardKey = Vec<MinionKey>;
+
+/// `Duration` 没有 `Ord`，映射成稳定档位后再排序。
+///
+/// 引擎的 `granted` 记录的是持续时间类别（不是剩余回合数）；档位只是排序用的
+/// 稳定编码，`Instant < Combat < Permanent < Aura`。
+fn duration_rank(duration: Duration) -> u8 {
+    match duration {
+        Duration::Instant => 0,
+        Duration::Combat => 1,
+        Duration::Permanent => 2,
+        Duration::Aura => 3,
+    }
+}
+
+fn minion_key(minion: &MinionInstance) -> MinionKey {
+    let mut granted: Vec<(String, u8)> = minion
+        .granted
+        .iter()
+        .map(|(keyword, duration)| (keyword.clone(), duration_rank(*duration)))
+        .collect();
+    granted.sort();
+    MinionKey {
+        card_id: minion.card_id.clone(),
+        golden: minion.golden,
+        attack: minion.stats.attack.current,
+        health: minion.stats.health.current,
+        granted,
+        shield_used: minion.shield_used,
+        reborn_used: minion.reborn_used,
+        stealth_broken: minion.stealth_broken,
+        revive_used: minion.revive_used,
+        latent_used: minion.latent_used,
+        attacks_left: minion.attacks_left,
+        cannot_attack: minion.cannot_attack,
+        delayed_battlecry_used: minion.delayed_battlecry_used,
+        breed: minion.breed,
+        breed_applied: minion.breed_applied,
+        contagion: minion.contagion,
+    }
 }
 
 /// 当前棋盘的行为键。
@@ -118,6 +179,7 @@ pub fn filter_rearrange(
 mod tests {
     use super::*;
     use rule_engine::data::Catalog;
+    use rule_engine::effects::Duration;
     use rule_engine::state::InstanceId;
 
     fn catalog() -> Catalog {
@@ -214,6 +276,91 @@ mod tests {
     fn all_keys_are_order_and_identity_free() {
         let board = sample_board_with_two_identical();
         assert_eq!(board_key(&board), resulting_key(&board, 0, 0));
+    }
+
+    /// 两张同名同身材、仅一张带 `granted taunt` 的互换会改变战斗行为，必须保留。
+    #[test]
+    fn granted_keyword_difference_is_not_treated_as_no_op() {
+        let mut board = sample_board_with_two_identical();
+        board[0]
+            .granted
+            .push(("taunt".to_string(), Duration::Combat));
+        let gate = RearrangeGate::new(&board);
+
+        assert_ne!(resulting_key(&board, 0, 1), board_key(&board));
+        assert_ne!(resulting_key(&board, 1, 0), board_key(&board));
+
+        let kept = filter_rearrange(
+            vec![
+                Action::Rearrange { from: 0, to: 1 },
+                Action::Rearrange { from: 1, to: 0 },
+            ],
+            &board,
+            &gate,
+        );
+        // 两个方向得到同一结果键，同批只留第一个；但绝不能整批丢弃。
+        assert_eq!(kept, vec![Action::Rearrange { from: 0, to: 1 }]);
+    }
+
+    /// `granted` 排序后入键：原顺序不同不算不同，时长档位不同必须区分。
+    #[test]
+    fn granted_signature_is_order_insensitive() {
+        let mut first = sample_board();
+        first[0].granted = vec![
+            ("taunt".to_string(), Duration::Combat),
+            ("poison".to_string(), Duration::Permanent),
+        ];
+        let mut second = first.clone();
+        second[0].granted.reverse();
+        assert_eq!(
+            board_key(&first),
+            board_key(&second),
+            "granted 顺序不同不应造成假不同"
+        );
+
+        second[0].granted[0].1 = Duration::Instant;
+        assert_ne!(
+            board_key(&first),
+            board_key(&second),
+            "同一关键词的时长档位不同必须区分"
+        );
+    }
+
+    /// 逐实例战斗状态必须进键；只差其中一个字段的互换不能被当成空操作。
+    #[test]
+    fn per_instance_combat_state_is_part_of_key() {
+        fn assert_distinguishes(mutate: impl Fn(&mut MinionInstance)) {
+            let base_board = sample_board_with_two_identical();
+            let base = board_key(&base_board);
+            let mut changed = base_board;
+            mutate(&mut changed[0]);
+            assert_ne!(board_key(&changed), base);
+        }
+
+        assert_distinguishes(|minion| minion.shield_used = true);
+        assert_distinguishes(|minion| minion.reborn_used = true);
+        assert_distinguishes(|minion| minion.stealth_broken = true);
+        assert_distinguishes(|minion| minion.revive_used = true);
+        assert_distinguishes(|minion| minion.latent_used = true);
+        assert_distinguishes(|minion| minion.attacks_left = 1);
+        assert_distinguishes(|minion| minion.cannot_attack = true);
+        assert_distinguishes(|minion| minion.delayed_battlecry_used = true);
+        assert_distinguishes(|minion| minion.breed = 1);
+        assert_distinguishes(|minion| minion.breed_applied = 1);
+        assert_distinguishes(|minion| minion.contagion = 1);
+    }
+
+    /// 原始攻防参与建键：`-1` 与 `0` 的战斗含义不同，截断到非负会误判等价。
+    #[test]
+    fn raw_stats_distinguish_negative_from_zero() {
+        let mut zeroed = sample_board();
+        for minion in &mut zeroed {
+            minion.stats.attack.current = 0;
+            minion.stats.health.current = 0;
+        }
+        let mut negative = zeroed.clone();
+        negative[0].stats.health.current = -1;
+        assert_ne!(board_key(&zeroed), board_key(&negative), "-1 与 0 不能同键");
     }
 
     /// 越界与空棋盘都必须安全：返回当前棋盘键而不是 panic。
