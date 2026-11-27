@@ -30,7 +30,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -620,6 +620,7 @@ fn board_key(sample: &BoardSample) -> (u16, Vec<(String, bool, i32, i32)>) {
 
 #[cfg(feature = "train")]
 fn train_c2(args: &[String]) -> Result<(), String> {
+    use ai_train::shaping::ShapingKind;
     use ai_train::train_c2::{C2Config, train_c2 as train};
 
     let root = repo_root();
@@ -640,6 +641,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut objective = ai_train::ppo::Objective::Ppo;
     let mut candidate_prune = false;
     let mut rearrange_dedupe = true;
+    let mut shaping = ShapingKind::Learned;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
@@ -722,6 +724,10 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     }
                 };
             }
+            "--shaping" => {
+                shaping = ShapingKind::parse(&value)
+                    .ok_or_else(|| format!("--shaping 只支持 learned 或 rule：{value}"))?;
+            }
             "--batch-episodes" => {
                 batch_episodes = Some(
                     value
@@ -763,6 +769,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         max_rearrange,
         candidate_prune,
         rearrange_dedupe,
+        shaping,
         batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
@@ -808,6 +815,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "max_rearrange": cfg.max_rearrange,
         "candidate_prune": cfg.candidate_prune,
         "rearrange_dedupe": cfg.rearrange_dedupe,
+        "shaping": cfg.shaping.as_str(),
         "lr": cfg.ppo.lr,
         "lr_floor": cfg.lr_floor,
         "entropy": cfg.ppo.entropy,

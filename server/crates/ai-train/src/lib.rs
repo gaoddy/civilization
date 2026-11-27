@@ -23,6 +23,7 @@ pub mod league;
 pub mod ppo;
 pub mod random_policy;
 pub mod rearrange;
+pub mod shaping;
 pub mod strategy_version;
 #[cfg(feature = "train")]
 pub mod train_c0;

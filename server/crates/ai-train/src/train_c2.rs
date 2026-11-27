@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{Action, ActionFeatures, CardIndex, Observation};
-use ai_model::{ModelConfig, Weights, board_value, forward};
+use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::allocate_candidates;
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
@@ -32,6 +32,7 @@ use crate::ppo::{
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, keep_flags, resulting_key};
+use crate::shaping::{Shaping, ShapingKind, select};
 use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
 use crate::weights_init::seeded_weights;
 
@@ -134,6 +135,8 @@ pub struct C2Config {
     pub seed: u64,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
     pub resume: bool,
+    /// 势函数实现；默认学习型（C0 价值头），规则型供 R8 消融对照。
+    pub shaping: ShapingKind,
 }
 
 impl Default for C2Config {
@@ -163,6 +166,7 @@ impl Default for C2Config {
             seed: 0,
             sample_threads: 0,
             resume: false,
+            shaping: ShapingKind::Learned,
         }
     }
 }
@@ -567,14 +571,6 @@ impl SeatTrace {
     }
 }
 
-/// C0 势函数：`Φ(s)` 就是 C0 价值头的棋盘强度读数。
-fn potential(shaping: Option<(&Weights, &ModelConfig)>, obs: &Observation) -> Result<f32, C2Error> {
-    match shaping {
-        Some((weights, model)) => Ok(board_value(weights, model, obs)?),
-        None => Ok(0.0),
-    }
-}
-
 /// 势函数塑形项：`γΦ(s') − Φ(s)`。
 ///
 /// 终局没有后继状态，塑形必须为 0，否则会把「对局结束」当成一次势函数跳变。
@@ -700,7 +696,7 @@ fn run_c2_episode(
     weights: &Weights,
     model: &ModelConfig,
     filter: &dyn CandidateFilter,
-    shaping: Option<(&Weights, &ModelConfig)>,
+    shaping: &dyn Shaping,
     gamma: f32,
     episode_index: usize,
     seed: u64,
@@ -746,7 +742,7 @@ fn run_c2_episode_planned(
     weights: &Weights,
     model: &ModelConfig,
     filter: &dyn CandidateFilter,
-    shaping: Option<(&Weights, &ModelConfig)>,
+    shaping: &dyn Shaping,
     gamma: f32,
     episode_index: usize,
     seed: u64,
@@ -860,7 +856,7 @@ fn run_c2_episode_planned(
             _ => None,
         };
         let before = if pending.is_some() {
-            potential(shaping, &obs)?
+            shaping.potential(&obs)?
         } else {
             0.0
         };
@@ -882,16 +878,13 @@ fn run_c2_episode_planned(
             let trace = &mut traces[index];
             // 对局回报只统计售卖与名次本身，塑形只进训练奖励，保证跨轮次可比。
             trace.episode_return += base_reward;
-            let reward = if shaping.is_some() {
-                let after = if stepped.done {
-                    0.0
-                } else {
-                    potential(shaping, &env.observe(seat))?
-                };
-                base_reward + shaping_reward(before, after, gamma, stepped.done)
+            // 势函数塑形；终局不取后继势（`shaping_reward` 在 done 时恒为 0）。
+            let after = if stepped.done {
+                0.0
             } else {
-                base_reward
+                shaping.potential(&env.observe(seat))?
             };
+            let reward = base_reward + shaping_reward(before, after, gamma, stepped.done);
             trace.recorded_done = stepped.done;
             trace.last_sample = Some((obs, choice, mask.clone(), logp, value, features.clone()));
             record(
@@ -1016,7 +1009,7 @@ struct SampleWorker<'a> {
     cfg: &'a C2Config,
     /// 候选过滤器；由配置的开关在 worker 创建时固定，worker 内只读。
     filter: Box<dyn CandidateFilter>,
-    shaping: Option<(&'a Weights, &'a ModelConfig)>,
+    shaping: &'a dyn Shaping,
     c2_env: FullEnv,
     c1_env: RecruitEnv,
     weights: Weights,
@@ -1030,7 +1023,7 @@ impl<'a> SampleWorker<'a> {
         heroes: &'a [String],
         c0: Option<&Weights>,
         cfg: &'a C2Config,
-        shaping: Option<(&'a Weights, &'a ModelConfig)>,
+        shaping: &'a dyn Shaping,
         weights: &Weights,
     ) -> Result<Self, C2Error> {
         let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
@@ -1125,7 +1118,7 @@ fn run_episodes_parallel(
     heroes: &[String],
     c0: Option<&Weights>,
     cfg: &C2Config,
-    shaping: Option<(&Weights, &ModelConfig)>,
+    shaping: &dyn Shaping,
     tasks: &[EpisodeTask],
     weights: &Weights,
 ) -> Result<Vec<EpisodeOutcome>, C2Error> {
@@ -1237,6 +1230,8 @@ pub fn train_c2(
             "关闭"
         }
     );
+    // 势函数选择直接改变训练奖励口径，必须写进日志与 manifest，便于消融归因。
+    println!("势函数：{}", cfg.shaping.as_str());
     let index = CardIndex::build(catalog);
     let mut weights = seeded_weights(
         &cfg.model,
@@ -1274,7 +1269,7 @@ pub fn train_c2(
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
-    let shaping = c0.map(|weights| (weights, &cfg.model));
+    let shaping = select(cfg.shaping, c0, &cfg.model);
     while episodes < cfg.episodes {
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
         // 先按局序固定每局的环境类型、种子与座位策略：联盟抽样只发生在主线程，
@@ -1303,7 +1298,7 @@ pub fn train_c2(
             &heroes,
             c0,
             cfg,
-            shaping,
+            shaping.as_ref(),
             &tasks,
             &snapshot,
         )?;
@@ -1436,6 +1431,7 @@ pub fn train_c2(
 mod tests {
     use super::*;
     use crate::candidates::KeepAll;
+    use crate::shaping::NoShaping;
 
     /// 单元测试用小模型：默认规模只留给真实训练。
     fn small_model() -> ModelConfig {
@@ -1524,7 +1520,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                None,
+                &NoShaping,
                 cfg.ppo.gamma,
                 episode,
                 episode as u64,
@@ -1586,7 +1582,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                None,
+                &NoShaping,
                 cfg.ppo.gamma,
                 episode,
                 episode as u64,
@@ -1692,7 +1688,7 @@ mod tests {
             &weights,
             &cfg.model,
             &KeepAll,
-            None,
+            &NoShaping,
             cfg.ppo.gamma,
             0,
             0,
@@ -1756,8 +1752,17 @@ mod tests {
                 plan: Some(plan),
             });
         }
-        run_episodes_parallel(catalog, &[], &heroes, None, cfg, None, &tasks, weights)
-            .expect("采样应能跑完")
+        run_episodes_parallel(
+            catalog,
+            &[],
+            &heroes,
+            None,
+            cfg,
+            &NoShaping,
+            &tasks,
+            weights,
+        )
+        .expect("采样应能跑完")
     }
 
     fn assert_same_samples(first: &[EpisodeOutcome], second: &[EpisodeOutcome]) {
@@ -1872,7 +1877,7 @@ mod tests {
             &weights,
             &cfg.model,
             &DropAll,
-            None,
+            &NoShaping,
             cfg.ppo.gamma,
             0,
             0,
