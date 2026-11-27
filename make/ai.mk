@@ -45,10 +45,36 @@ ai-demos:
 train-c0: ai-python-setup
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --out-dir $(AI_MODELS)/c0 --seed $(SEED)
 
+# C1/C2 的默认运行目录（`<out-dir>/run`）里已有检查点时，Trainer 会拒绝重跑。
+# 卡口放在 make 层，执行 cargo 前就给可操作提示：`RESUME=1` 续训，
+# `CLEAN=1` 先删本次运行目录再重跑。Rust 的 Trainer 错误语义保持不变。
+# 运行目录只含批次缓冲、权重、检查点与 metrics，删它不会动 deploy/manifest。
 train-c1: ai-python-setup
+	@cd server && \
+	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
+		checkpoint=$(AI_MODELS)/c1/run/checkpoint.safetensors; \
+		if [ -f "$$checkpoint" ]; then \
+			echo "$${checkpoint#../} 已存在：make train-c1 RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
+			exit 2; \
+		fi; \
+	fi; \
+	if [ -n "$(CLEAN)" ]; then \
+		rm -rf $(AI_MODELS)/c1/run; \
+	fi
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)
 
 train-c2: ai-python-setup
+	@cd server && \
+	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
+		checkpoint=$(AI_MODELS)/c2/run/checkpoint.safetensors; \
+		if [ -f "$$checkpoint" ]; then \
+			echo "$${checkpoint#../} 已存在：make train-c2 RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
+			exit 2; \
+		fi; \
+	fi; \
+	if [ -n "$(CLEAN)" ]; then \
+		rm -rf $(AI_MODELS)/c2/run; \
+	fi
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
