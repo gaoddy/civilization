@@ -149,7 +149,7 @@ fn opponent_pressure_is_capped_and_relative_to_self() {
         }
     }
     let obs = encoder.encode(&view, &History::new());
-    assert_eq!(obs.opponent_era_pressure, 4.0 / 7.0);
+    assert_eq!(obs.opponent_era_pressure, 4.0 / 6.0);
     assert_eq!(obs.opponent_board_pressure, 6.0 / 7.0);
 }
 
@@ -158,14 +158,14 @@ fn opponent_pressure_is_clamped() {
     let (engine, state, catalog) = started();
     let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
     let mut view = view(&engine, &state, 0).expect("视图");
+
+    // 合法数据下界：本人 era 7 / board 7，对手 era 1 / board 0 ⇒ 两维 -1。
     for summary in &mut view.players {
         if summary.seat == 0 {
             summary.era = 7;
             summary.board_count = 7;
         } else {
-            // 时代合法取值是 1..=7，最大差为 -6（/7 后 -6/7，到不了 -1）；
-            // 夹具取 0 构造 -7 的差值，才能验证下界夹取。
-            summary.era = 0;
+            summary.era = 1;
             summary.board_count = 0;
             summary.alive = true;
         }
@@ -173,6 +173,21 @@ fn opponent_pressure_is_clamped() {
     let obs = encoder.encode(&view, &History::new());
     assert_eq!(obs.opponent_era_pressure, -1.0);
     assert_eq!(obs.opponent_board_pressure, -1.0);
+
+    // 合法数据上界：本人 era 1 / board 0，对手 era 7 / board 7 ⇒ 两维 +1。
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 1;
+            summary.board_count = 0;
+        } else {
+            summary.era = 7;
+            summary.board_count = 7;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, 1.0);
+    assert_eq!(obs.opponent_board_pressure, 1.0);
 }
 
 /// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，

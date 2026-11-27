@@ -410,8 +410,10 @@ pub fn dominant_playstyle<'a>(
     counts.iter().position(|count| *count == best)
 }
 
-/// 对手压力：存活对手中最高的时代/棋盘规模与本人的差值，各自除以 7 后夹到 [-1, 1]。
+/// 对手压力：存活对手中最高的时代/棋盘规模与本人的差值，归一化后夹到 [-1, 1]。
 ///
+/// 时代合法域 `1..=7`，最大跨度为 6，故时代差 `/ 6`；棋盘 `0..=7`，最大跨度为
+/// 7，故棋盘规模差 `/ 7`。两者都能在合法数据下吃满 `[-1, 1]`。
 /// 自身口径与对手同源，都取 `view.players` 里按座位索引的公开摘要；找不到本人
 /// 摘要时时代回退 `self_view.era`、棋盘回退 0。没有存活对手时两维为 0。
 fn opponent_pressure(view: &SeatView) -> (f32, f32) {
@@ -431,7 +433,7 @@ fn opponent_pressure(view: &SeatView) -> (f32, f32) {
         era = Some(era.map_or(summary.era, |value| value.max(summary.era)));
         board = Some(board.map_or(summary.board_count, |value| value.max(summary.board_count)));
     }
-    let era_gap = era.map_or(0.0, |value| (f32::from(value) - f32::from(self_era)) / 7.0);
+    let era_gap = era.map_or(0.0, |value| (f32::from(value) - f32::from(self_era)) / 6.0);
     let board_gap = board.map_or(0.0, |value| {
         (f32::from(value) - f32::from(self_board)) / 7.0
     });
