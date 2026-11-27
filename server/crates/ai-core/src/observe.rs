@@ -18,8 +18,9 @@ pub const SHOP_SLOTS: usize = 6;
 pub const HAND_SLOTS: usize = 10;
 pub const BOARD_SLOTS: usize = 7;
 pub const SEATS: usize = 8;
-/// 每槽位特征数：卡索引、攻击、生命、金色、冻结、有效、份数、三连、光环核心。
-pub const SLOT_FEATURES: usize = 9;
+/// 每槽位特征数：卡索引、攻击、生命、金色、冻结、有效、份数、三连、光环核心、
+/// 边际价值、主导玩法匹配。
+pub const SLOT_FEATURES: usize = 11;
 /// 份数的归一化分母：三份合一，按 `/3` 压到 `[0, 1]`。
 pub const COPIES_DIVISOR: f32 = 3.0;
 /// 每个座位摘要的特征数：存活、血量、时代、上阵数、英雄、名次。
@@ -82,6 +83,10 @@ pub struct Slot {
     pub triple_ready: f32,
     /// 卡牌内容标记的光环来源。
     pub aura_core: f32,
+    /// 卡牌规则价值（R3），已归一化到 `[-1, 1]`；缺失卡为 0。
+    pub value: f32,
+    /// 1 表示该卡命中棋盘当前的主导玩法（R4）。
+    pub playstyle_match: f32,
 }
 
 /// 一个座位的公开摘要。
@@ -327,18 +332,22 @@ fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
     out.push(slot.copies);
     out.push(slot.triple_ready);
     out.push(slot.aura_core);
+    out.push(slot.value);
+    out.push(slot.playstyle_match);
 }
 
-/// 槽位的扩展特征：有效位、份数、三连组件与光环核心。
+/// 槽位的扩展特征：有效位、份数、三连组件、光环核心、边际价值与主导玩法匹配。
 ///
 /// `count` 是全部可见区域内同名卡的总份数（含该槽自身），`triple_count` 是
-/// 其中可参与三连的副本数（非金色且属于商店池，含该槽自身）。空卡返回全零；
+/// 其中可参与三连的副本数（非金色且属于商店池，含该槽自身）。`dominant` 是
+/// 棋盘当前的主导玩法下标；为空时所有槽位的玩法匹配位都写 0。空卡返回全零；
 /// 未知卡 `valid = 1`、其余扩展为 0。C0 棋盘编码与在线观测共用，避免口径漂移。
 pub fn slot_extended(
     card_id: &str,
     golden: bool,
     count: u32,
     triple_count: u32,
+    dominant: Option<usize>,
     facts: &CardFacts,
 ) -> Slot {
     if card_id.is_empty() {
@@ -358,8 +367,35 @@ pub fn slot_extended(
             fact.minion && fact.pool && !golden && triple_count >= 2,
         )),
         aura_core: f32::from(u8::from(fact.aura_core)),
+        value: fact.value,
+        playstyle_match: f32::from(u8::from(
+            dominant.is_some_and(|position| fact.matches(position)),
+        )),
         ..Slot::default()
     }
+}
+
+/// 棋盘上 `play:` 归属出现次数最多的玩法下标；并列取枚举序靠前者。
+/// 棋盘没有带玩法的随从时返回 `None`。
+pub fn dominant_playstyle<'a>(
+    cards: impl IntoIterator<Item = &'a str>,
+    facts: &CardFacts,
+) -> Option<usize> {
+    let mut counts = [0u32; Playstyle::ALL.len()];
+    for card_id in cards {
+        if let Some(fact) = facts.get(card_id) {
+            for (position, count) in counts.iter_mut().enumerate() {
+                if fact.matches(position) {
+                    *count += 1;
+                }
+            }
+        }
+    }
+    let best = counts.iter().copied().max().unwrap_or(0);
+    if best == 0 {
+        return None;
+    }
+    counts.iter().position(|count| *count == best)
 }
 
 /// 索引特征：存在时为 `(index + 1) / divisor`，落在 `(0, 1]`；缺失为 0。
@@ -428,6 +464,11 @@ impl Encoder {
         }
         let count_of = |card_id: &str| counts.get(card_id).copied().unwrap_or(0);
         let triple_count_of = |card_id: &str| triple_counts.get(card_id).copied().unwrap_or(0);
+        // 主导玩法只看本人棋盘；商店与手牌的玩法匹配位都按它计算。
+        let dominant = dominant_playstyle(
+            me.board.iter().map(|slot| slot.card_id.as_str()),
+            &self.facts,
+        );
 
         let mut shop = [Slot::default(); SHOP_SLOTS];
         for (target, slot) in shop.iter_mut().zip(&me.shop) {
@@ -437,6 +478,7 @@ impl Encoder {
                     false,
                     count_of(card_id),
                     triple_count_of(card_id),
+                    dominant,
                     &self.facts,
                 );
                 *target = Slot {
@@ -446,6 +488,8 @@ impl Encoder {
                     copies: extended.copies,
                     triple_ready: extended.triple_ready,
                     aura_core: extended.aura_core,
+                    value: extended.value,
+                    playstyle_match: extended.playstyle_match,
                     ..Slot::default()
                 };
             }
@@ -458,6 +502,7 @@ impl Encoder {
                 slot.golden,
                 count_of(&slot.card_id),
                 triple_count_of(&slot.card_id),
+                dominant,
                 &self.facts,
             );
             *target = Slot {
@@ -470,6 +515,8 @@ impl Encoder {
                 copies: extended.copies,
                 triple_ready: extended.triple_ready,
                 aura_core: extended.aura_core,
+                value: extended.value,
+                playstyle_match: extended.playstyle_match,
             };
         }
 
@@ -480,6 +527,7 @@ impl Encoder {
                 slot.golden,
                 count_of(&slot.card_id),
                 triple_count_of(&slot.card_id),
+                dominant,
                 &self.facts,
             );
             *target = Slot {
@@ -492,6 +540,8 @@ impl Encoder {
                 copies: extended.copies,
                 triple_ready: extended.triple_ready,
                 aura_core: extended.aura_core,
+                value: extended.value,
+                playstyle_match: extended.playstyle_match,
             };
         }
 

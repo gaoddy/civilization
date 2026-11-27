@@ -123,13 +123,13 @@ fn observation_layout_is_stable() {
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 512);
+    assert_eq!(ai_core::OBS_DIM, 558);
     assert_eq!(ai_core::SCHEMA_VERSION, 5);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
-    assert_eq!(fnv(&values), 0x8489_920a_b1d5_4701);
+    assert_eq!(fnv(&values), 0xb6a7_7ea6_0823_3a48);
 }
 
 /// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，
@@ -356,12 +356,12 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     assert_eq!(obs.discover_count, 2);
     assert_eq!(obs.opponent_seat, 5);
 
-    // 新增段的顺序与位置固定：331 起商店可买，510 起对手座位。
+    // 新增段的顺序与位置固定：377 起商店可买，556 起对手座位。
     let values = obs.to_vec();
-    assert_eq!(values[331], 1.0);
-    assert_eq!(values[336], 0.0);
-    assert_eq!(values[510], 1.0);
-    assert_eq!(values[511], 5.0 / 7.0);
+    assert_eq!(values[377], 1.0);
+    assert_eq!(values[382], 0.0);
+    assert_eq!(values[556], 1.0);
+    assert_eq!(values[557], 5.0 / 7.0);
 }
 
 /// 手工拼一张手牌视图；只测编码，不依赖对局推进。
@@ -519,6 +519,59 @@ fn aura_core_marks_aura_cards() {
 }
 
 #[test]
+fn slot_value_comes_from_card_facts() {
+    let catalog = catalog();
+    let facts = CardFacts::build(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), facts.clone());
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 1, "eel")];
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].value, facts.get("eel").expect("鳗鱼").value);
+}
+
+#[test]
+fn playstyle_match_follows_dominant_board_playstyle() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.hand.clear();
+    // 两张哺乳、一张鱼：主导玩法为哺乳，按枚举序不会落到并列分支。
+    view.self_view.board[0].card_id = "mammoth".to_string();
+    let mut second = view.self_view.board[0].clone();
+    second.index = 1;
+    second.minion_id = 8;
+    let mut fish = view.self_view.board[0].clone();
+    fish.index = 2;
+    fish.minion_id = 9;
+    fish.card_id = "carp".to_string();
+    view.self_view.board = vec![view.self_view.board[0].clone(), second, fish];
+
+    let obs = encoder.encode(&view, &History::new());
+    // 哺乳主导时，哺乳卡为 1、鱼卡为 0。
+    assert_eq!(obs.board[0].playstyle_match, 1.0);
+    assert_eq!(obs.board[1].playstyle_match, 1.0);
+    assert_eq!(obs.board[2].playstyle_match, 0.0);
+}
+
+#[test]
+fn no_board_cards_means_no_playstyle_match() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    for slot in &mut view.self_view.board {
+        slot.card_id.clear();
+    }
+    view.self_view.hand.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    assert!(obs.board.iter().all(|slot| slot.playstyle_match == 0.0));
+    assert!(obs.hand.iter().all(|slot| slot.playstyle_match == 0.0));
+}
+
+#[test]
 fn empty_slots_have_zero_extended_features() {
     let catalog = catalog();
     let minion = first_minion(&catalog);
@@ -563,5 +616,5 @@ fn target_pending_carries_only_the_candidate_count() {
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[509], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[555], 2.0 / 23.0);
 }

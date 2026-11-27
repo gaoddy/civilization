@@ -8,7 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ai_core::{
-    BOARD_SLOTS, CardFacts, CardIndex, Observation, Slot, playstyle_mask, slot_extended,
+    BOARD_SLOTS, CardFacts, CardIndex, Observation, Slot, dominant_playstyle, playstyle_mask,
+    slot_extended,
 };
 use rule_engine::combat;
 use rule_engine::data::{CardType, Catalog};
@@ -240,11 +241,16 @@ pub fn board_observation(
             *triple_counts.entry(card_id).or_default() += 1;
         }
     }
+    // 主导玩法只看本份棋盘，与在线观测同口径。
+    let dominant = dominant_playstyle(
+        sample.board.iter().map(|minion| minion.card_id.as_str()),
+        facts,
+    );
     for (slot, minion) in obs.board.iter_mut().zip(&sample.board) {
         let card_id = minion.card_id.as_str();
         let count = counts.get(card_id).copied().unwrap_or(0);
         let triple_count = triple_counts.get(card_id).copied().unwrap_or(0);
-        let extended = slot_extended(card_id, minion.golden, count, triple_count, facts);
+        let extended = slot_extended(card_id, minion.golden, count, triple_count, dominant, facts);
         *slot = Slot {
             card: index.card(&minion.card_id),
             attack: minion.attack() as f32,
@@ -255,6 +261,8 @@ pub fn board_observation(
             copies: extended.copies,
             triple_ready: extended.triple_ready,
             aura_core: extended.aura_core,
+            value: extended.value,
+            playstyle_match: extended.playstyle_match,
         };
     }
     // 关键词与 C1/C2 用同一份编码，C0 的价值头才与后续阶段同口径。

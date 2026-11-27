@@ -18,7 +18,7 @@ pub use observe::{
     DISCOVER_FEATURES, DISCOVER_SLOTS, Encoder, HAND_SLOTS, HERO_POWER_FEATURES, HERO_POWER_SLOTS,
     HeroPower, KEYWORD_BITS, KEYWORD_LAYERS, MAX_TARGET_CANDIDATES, MAX_USES_PER_TURN, OBS_DIM,
     OPPONENT_SEAT_FEATURES, Observation, SEATS, SHOP_AFFORD_FEATURES, SHOP_SLOTS, Slot,
-    TARGET_FEATURES, encode_keywords, playstyle_mask, slot_extended,
+    TARGET_FEATURES, dominant_playstyle, encode_keywords, playstyle_mask, slot_extended,
 };
 pub use value::{CardFact, CardFacts, normalize_value, raw_card_value};
 
