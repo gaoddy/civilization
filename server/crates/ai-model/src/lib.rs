@@ -1,6 +1,6 @@
 //! 纯 Rust 模型：结构配置、权重格式与前向计算。
 //!
-//! 训练侧用 candle 复现同一套张量；推理侧只用本 crate，不引入 ML 运行时。
+//! 训练侧用同一套张量；推理侧只用本 crate，不引入 ML 运行时。
 
 pub mod config;
 pub mod forward;

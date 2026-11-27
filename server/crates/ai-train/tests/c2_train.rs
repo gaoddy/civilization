@@ -1,13 +1,14 @@
-//! C2 训练：演员加载的报错口径、C1 混训配比与短预算冒烟。
+//! C2 训练的纯逻辑：时间成本、C1 混训配比与演员装载的报错口径。
+//!
+//! 完整训练循环需要启动 Python/MLX worker，放在 `make ai-test` 的端到端
+//! 冒烟之外；本文件只覆盖不依赖训练后端的确定性部分。
 
 #![cfg(feature = "train")]
 
 use ai_core::CardIndex;
-use ai_model::{ModelConfig, WEIGHTS_FILE};
-use ai_train::ppo::TrainModel;
-use ai_train::train_c2::{
-    C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, train_c2,
-};
+use ai_model::ModelConfig;
+use ai_train::train_c2::{C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor};
+use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
 
 fn catalog() -> Catalog {
@@ -21,12 +22,6 @@ fn catalog() -> Catalog {
     .expect("卡表")
 }
 
-fn tiny_catalog() -> Catalog {
-    let mut catalog = catalog();
-    catalog.config.turn_limit = 2;
-    catalog
-}
-
 fn model() -> ModelConfig {
     ModelConfig {
         obs_dim: ai_core::OBS_DIM,
@@ -36,32 +31,21 @@ fn model() -> ModelConfig {
     }
 }
 
-/// 只用小模型跑训练循环：默认规模（256×3）在单测里太慢。
-fn small_model() -> ModelConfig {
-    ModelConfig {
-        obs_dim: ai_core::OBS_DIM,
-        card_emb: 4,
-        hidden: 16,
-        layers: 1,
-    }
-}
-
 #[test]
 fn missing_tensor_fails_with_clear_error() {
     let catalog = catalog();
     let index = CardIndex::build(&catalog);
-    let mut train = TrainModel::new(
+    let weights = seeded_weights(
         &model(),
         index.card_count(),
         index.hero_count(),
         index.skill_count(),
         0,
-    )
-    .expect("模型");
-    let mut weights = train.weights().expect("权重");
-    assert!(weights.tensors.remove("trunk.0.weight").is_some());
+    );
+    let mut actor = weights.clone();
+    actor.tensors.remove("trunk.0.weight");
 
-    let error = load_actor(&mut train, &weights).expect_err("缺张量必须报错");
+    let error = load_actor(&mut weights.clone(), &actor).expect_err("缺张量必须报错");
     assert!(
         error.to_string().contains("trunk.0.weight"),
         "报错要指出张量名：{error}"
@@ -99,189 +83,11 @@ fn c1_mix_ratio_is_honored() {
     assert!((ratio - 0.3).abs() <= 0.02, "C1 占比应为 0.3，实际 {ratio}");
 }
 
+/// 默认结构固定为 512×4，C0/C1/C2 三阶段才能直接互装权重。
 #[test]
-fn train_c2_runs_a_short_budget_and_returns_weights() {
-    let catalog = tiny_catalog();
-    let cfg = C2Config {
-        episodes: 2,
-        batch_episodes: 2,
-        c1_mix: 0.0,
-        league_size: 2,
-        snapshot_every: 1,
-        seeds: 0..64,
-        seed: 3,
-        model: small_model(),
-        ..C2Config::default()
-    };
-    let output = train_c2(&catalog, &[], None, None, &cfg).expect("C2 训练");
-    assert_eq!(output.episodes, 2);
-    assert!(!output.weights.tensors.is_empty(), "产出权重");
-    assert!(
-        (1.0..=8.0).contains(&output.mean_placement),
-        "名次均值应在 1..=8：{}",
-        output.mean_placement
-    );
-}
-
-/// 长时间训练要在训练中把权重落盘：崩了还能从最近的检查点接着评测。
-#[test]
-fn training_writes_periodic_checkpoints() {
-    let catalog = tiny_catalog();
-    let dir = std::env::temp_dir().join(format!("c2-checkpoints-{}", std::process::id()));
-    let cfg = C2Config {
-        episodes: 2,
-        batch_episodes: 1,
-        c1_mix: 0.0,
-        league_size: 2,
-        snapshot_every: 1,
-        seeds: 0..64,
-        seed: 3,
-        checkpoint_dir: Some(dir.clone()),
-        checkpoint_every: 1,
-        model: small_model(),
-        ..C2Config::default()
-    };
-
-    train_c2(&catalog, &[], None, None, &cfg).expect("C2 训练");
-
-    let mut steps: Vec<String> = std::fs::read_dir(&dir)
-        .expect("检查点目录应存在")
-        .map(|entry| {
-            entry
-                .expect("目录项")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
-    steps.sort();
-    assert_eq!(steps.len(), 2, "每批次一个检查点，实际 {steps:?}");
-    for step in &steps {
-        assert!(
-            dir.join(step).join(WEIGHTS_FILE).is_file(),
-            "检查点 {step} 应有 deploy.safetensors"
-        );
-    }
-
-    std::fs::remove_dir_all(&dir).expect("清理");
-}
-
-/// 一轮更新必须收下该轮所有 C2 局的轨迹。
-///
-/// 曾经 `traces` 在一轮里共享、每局开局被重置，8 局一轮时只有最后一局的样本
-/// 进入更新，其余被静默丢弃；这里用「8 局一轮 vs 1 局一轮的决策条数」把它钉住。
-#[test]
-fn every_c2_episode_in_a_batch_contributes_transitions() {
-    let catalog = tiny_catalog();
-    let base = C2Config {
-        c1_mix: 0.0,
-        league_size: 2,
-        seeds: 0..64,
-        seed: 5,
-        model: small_model(),
-        ..C2Config::default()
-    };
-    let one = train_c2(
-        &catalog,
-        &[],
-        None,
-        None,
-        &C2Config {
-            episodes: 1,
-            batch_episodes: 1,
-            ..base.clone()
-        },
-    )
-    .expect("1 局训练");
-    let eight = train_c2(
-        &catalog,
-        &[],
-        None,
-        None,
-        &C2Config {
-            episodes: 8,
-            batch_episodes: 8,
-            ..base
-        },
-    )
-    .expect("8 局训练");
-
-    assert!(one.transitions > 0, "单局训练应有样本");
-    assert!(
-        eight.transitions > 4 * one.transitions,
-        "8 局一轮的样本应远多于 1 局：{} vs {}",
-        eight.transitions,
-        one.transitions
-    );
-}
-
-/// C1 批次必须逐轮重置：跨轮累加会把历史 C1 局连同旧 logps 反复训练，
-/// 总样本量按轮数平方增长，后期更新会被 C1 主导。
-#[test]
-fn c1_batch_resets_between_updates() {
-    use ai_train::data_c0::BoardSample;
-    use rule_engine::state::MinionInstance;
-
-    let catalog = tiny_catalog();
-    let card = catalog
-        .cards
-        .values()
-        .find(|card| card.in_shop_pool)
-        .expect("卡表应有可购买卡")
-        .id
-        .clone();
-    let hero = catalog.heroes.keys().next().expect("英雄").clone();
-    let distribution = vec![BoardSample {
-        hero,
-        playstyles: rule_engine::playstyles::draw(0)
-            .iter()
-            .fold(0u16, |mask, playstyle| {
-                let bit = rule_engine::data::Playstyle::ALL
-                    .iter()
-                    .position(|candidate| candidate.id() == playstyle.id())
-                    .expect("玩法位");
-                mask | (1 << bit)
-            }),
-        board: vec![MinionInstance::new(&catalog, 1, &card, false)],
-    }];
-    let base = C2Config {
-        c1_mix: 1.0,
-        league_size: 2,
-        seeds: 0..64,
-        seed: 5,
-        model: small_model(),
-        ..C2Config::default()
-    };
-    let one = train_c2(
-        &catalog,
-        &distribution,
-        None,
-        None,
-        &C2Config {
-            episodes: 8,
-            batch_episodes: 8,
-            ..base.clone()
-        },
-    )
-    .expect("一轮 C1 训练");
-    let two = train_c2(
-        &catalog,
-        &distribution,
-        None,
-        None,
-        &C2Config {
-            episodes: 16,
-            batch_episodes: 8,
-            ..base
-        },
-    )
-    .expect("两轮 C1 训练");
-
-    assert!(one.transitions > 0, "C1 训练应有样本");
-    assert!(
-        two.transitions < one.transitions * 5 / 2,
-        "两轮样本应约为单轮的两倍；若接近三倍说明 C1 批次跨轮累加：{} vs {}",
-        two.transitions,
-        one.transitions
-    );
+fn default_model_matches_c0_shape() {
+    let cfg = C2Config::default();
+    assert_eq!(cfg.model.hidden, 512);
+    assert_eq!(cfg.model.layers, 4);
+    assert_eq!(cfg.model.card_emb, 32);
 }

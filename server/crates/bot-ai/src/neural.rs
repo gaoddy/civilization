@@ -1,6 +1,6 @@
 //! 纯 Rust 神经策略：编码观测 → 对合法动作逐个打分 → 取 argmax。
 //!
-//! 不依赖 candle：训练产物是扁平 `f32` 权重，推理走 [`ai_model::forward`]。
+//! 不依赖任何 ML 运行时：训练产物是扁平 `f32` 权重，推理走 [`ai_model::forward`]。
 //! 任何推理失败或候选为空都返回 `None`，由调用方回退启发式策略。
 
 use std::collections::HashMap;

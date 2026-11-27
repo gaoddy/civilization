@@ -281,13 +281,12 @@ fn write_dataset(
 /// 目录内容哈希：FNV-1a 覆盖卡牌、英雄与技能 id。
 #[cfg(feature = "train")]
 fn train_c0(args: &[String]) -> Result<(), String> {
-    use ai_train::model::C0Config;
-    use ai_train::train_c0::{calibrate, read_pairs, split_pairs, train_c0 as train};
+    use ai_train::train_c0::{C0Config, calibrate, read_pairs, split_pairs};
 
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
     let mut out_dir = root.join("output/models/c0");
-    let mut steps = 20000usize;
+    let mut steps = C0Config::default().steps;
     let mut seed = 0u64;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
@@ -315,6 +314,17 @@ fn train_c0(args: &[String]) -> Result<(), String> {
             other => return Err(format!("未知参数：{other}")),
         }
     }
+    if pairs_path.file_name().and_then(|name| name.to_str()) != Some("pairs.jsonl") {
+        return Err(format!(
+            "--pairs 必须指向 <目录>/pairs.jsonl：Python C0 按目录读取同一份 obs.bin（当前 {}）",
+            pairs_path.display()
+        ));
+    }
+    let data_dir = pairs_path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
 
     let catalog = catalog();
     let index = ai_core::CardIndex::build(&catalog);
@@ -324,12 +334,36 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         seed,
         ..C0Config::default()
     };
-    let weights = train(&pairs, &index, &catalog, &cfg).map_err(|error| error.to_string())?;
+
+    // 监督训练由 Python/MLX 承担；Rust 只读回产物做留出集校准与 manifest。
+    let python = ai_train::bridge::python_interpreter();
+    let status = std::process::Command::new(&python)
+        .args(["-m", "train.c0", "--data"])
+        .arg(&data_dir)
+        .arg("--out")
+        .arg(&out_dir)
+        .arg("--steps")
+        .arg(steps.to_string())
+        .arg("--seed")
+        .arg(seed.to_string())
+        .env("PYTHONPATH", &root)
+        .status()
+        .map_err(|error| {
+            format!(
+                "启动 Python C0 训练失败（{}）：{error}；先运行 make ai-python-setup",
+                python.display()
+            )
+        })?;
+    if !status.success() {
+        return Err(format!("Python C0 训练失败（状态 {status}）"));
+    }
+
+    let weights = ai_model::Weights::load(&out_dir).map_err(|error| error.to_string())?;
+    weights
+        .validate(&index)
+        .map_err(|error| error.to_string())?;
     let (train_pairs, held) = split_pairs(&pairs, cfg.held_out);
     let calibration = calibrate(&weights, &cfg, &index, &catalog, &held);
-    weights
-        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
-        .map_err(|error| error.to_string())?;
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -441,7 +475,15 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         sample_threads: sample_threads.unwrap_or(0),
         ..C1Config::default()
     };
-    let output = train(&catalog, &pool, Some(&c0), &cfg).map_err(|error| error.to_string())?;
+    let output = train(
+        &catalog,
+        &pool,
+        Some(&c0),
+        &cfg,
+        &ai_train::bridge::python_interpreter(),
+        &out_dir.join("run"),
+    )
+    .map_err(|error| error.to_string())?;
     output
         .weights
         .save(&out_dir.join(ai_model::WEIGHTS_FILE))
@@ -693,8 +735,16 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         },
         ..C2Config::default()
     };
-    let output =
-        train(&catalog, &pool, Some(&c0), c1.as_ref(), &cfg).map_err(|error| error.to_string())?;
+    let output = train(
+        &catalog,
+        &pool,
+        Some(&c0),
+        c1.as_ref(),
+        &cfg,
+        &ai_train::bridge::python_interpreter(),
+        &out_dir.join("run"),
+    )
+    .map_err(|error| error.to_string())?;
     output
         .weights
         .save(&out_dir.join(ai_model::WEIGHTS_FILE))

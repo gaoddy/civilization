@@ -1,21 +1,67 @@
-//! C0：棋盘对训练、校准与数据读入。
+//! C0：棋盘对数据、分层切分、校准与配置。
+//!
+//! 监督训练本身由 Python/MLX（`python -m train.c0`）承担；本模块保留 Rust
+//! 侧仍需使用的数据读取、切分与留出集校准，以及两处共享的模型配置。
 
 use std::fs;
 use std::path::Path;
 
-use ai_core::{CardFacts, CardIndex};
-use ai_model::{Weights, board_value};
+use ai_core::{CardFacts, CardIndex, OBS_DIM};
+use ai_model::{ModelConfig, Weights, board_value};
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
 use serde::Deserialize;
 
 use crate::data_c0::{BoardPair, BoardSample};
-use crate::model::{C0Config, board_observation, fit};
 
-/// 训练与数据读入的错误。
+pub use crate::data_c0::board_observation;
+
+/// C0 训练配置。
+///
+/// 结构固定为 spec §5.6 的 512×4 / 嵌入 32，与 Python C0 产物一致；Rust 侧
+/// 只用它做留出集校准与 manifest，不参与参数更新。
+#[derive(Debug, Clone)]
+pub struct C0Config {
+    pub steps: usize,
+    pub batch: usize,
+    pub lr: f64,
+    pub hidden: usize,
+    pub layers: usize,
+    pub card_emb: usize,
+    pub seed: u64,
+    /// 留出比例：按分层顺序每 `1 / held_out` 对取一对。
+    pub held_out: f64,
+}
+
+impl Default for C0Config {
+    fn default() -> Self {
+        Self {
+            steps: 20_000,
+            batch: 64,
+            lr: 0.001,
+            hidden: 512,
+            layers: 4,
+            card_emb: 32,
+            seed: 0,
+            held_out: 0.2,
+        }
+    }
+}
+
+impl C0Config {
+    pub fn model_config(&self) -> ModelConfig {
+        ModelConfig {
+            obs_dim: OBS_DIM,
+            card_emb: self.card_emb,
+            hidden: self.hidden,
+            layers: self.layers,
+        }
+    }
+}
+
+/// 数据读取与校准的错误。
 #[derive(Debug)]
 pub enum TrainError {
-    Candle(candle_core::Error),
     Io(std::io::Error),
     Json(serde_json::Error),
     NoData(String),
@@ -24,7 +70,6 @@ pub enum TrainError {
 impl std::fmt::Display for TrainError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Candle(error) => write!(f, "训练失败：{error}"),
             Self::Io(error) => write!(f, "读写失败：{error}"),
             Self::Json(error) => write!(f, "数据解析失败：{error}"),
             Self::NoData(message) => write!(f, "没有可用样本：{message}"),
@@ -33,12 +78,6 @@ impl std::fmt::Display for TrainError {
 }
 
 impl std::error::Error for TrainError {}
-
-impl From<candle_core::Error> for TrainError {
-    fn from(error: candle_core::Error) -> Self {
-        Self::Candle(error)
-    }
-}
 
 impl From<std::io::Error> for TrainError {
     fn from(error: std::io::Error) -> Self {
@@ -98,31 +137,6 @@ pub fn split_pairs(pairs: &[BoardPair], held_out: f64) -> (Vec<BoardPair>, Vec<B
         }
     }
     (train, held)
-}
-
-/// 训练 C0 估值；留出集按 [`split_pairs`] 切分，实际只用训练集。
-pub fn train_c0(
-    pairs: &[BoardPair],
-    index: &CardIndex,
-    catalog: &Catalog,
-    cfg: &C0Config,
-) -> Result<Weights, TrainError> {
-    if pairs.is_empty() {
-        return Err(TrainError::NoData("棋盘对为空".to_string()));
-    }
-    let (train, _) = split_pairs(pairs, cfg.held_out);
-    let data = if train.is_empty() { pairs } else { &train };
-    let facts = CardFacts::build(catalog);
-    let obs_a: Vec<Vec<f32>> = data
-        .iter()
-        .map(|pair| board_observation(&pair.a, index, &facts, catalog).to_vec())
-        .collect();
-    let obs_b: Vec<Vec<f32>> = data
-        .iter()
-        .map(|pair| board_observation(&pair.b, index, &facts, catalog).to_vec())
-        .collect();
-    let a_wins: Vec<bool> = data.iter().map(|pair| pair.a_wins).collect();
-    Ok(fit(&obs_a, &obs_b, &a_wins, cfg)?)
 }
 
 /// 留出集上的 Brier 与 ECE（10 个等宽分箱）。

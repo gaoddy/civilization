@@ -26,13 +26,14 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import math
 import mmap
 import socket
 import struct
 import sys
 import traceback
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -255,6 +256,71 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
     every = hello.get("checkpoint_every")
     if every is not None and (isinstance(every, bool) or not isinstance(every, int) or every <= 0):
         raise ValueError(f"checkpoint_every 必须为正整数,实际为 {every!r}")
+    epochs = hello.get("epochs")
+    if epochs is not None and (
+        isinstance(epochs, bool) or not isinstance(epochs, int) or epochs <= 0
+    ):
+        raise ValueError(f"epochs 必须为正整数,实际为 {epochs!r}")
+    for key in ("clip", "value_clip", "lr", "entropy"):
+        value = hello.get(key)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{key} 必须是有限数值,实际为 {value!r}")
+        if not math.isfinite(float(value)):
+            raise ValueError(f"{key} 必须是有限数值,实际为 {value!r}")
+        if float(value) < 0.0 or (key == "lr" and float(value) == 0.0):
+            raise ValueError(f"{key} 必须为非负数(lr 为正),实际为 {value!r}")
+
+
+def _ppo_config(hello: Mapping[str, Any]) -> PpoConfig:
+    """按 hello 的可选字段覆盖 PPO 超参数;缺省值来自 `PpoConfig`。"""
+    config = PpoConfig()
+    changes: dict[str, Any] = {}
+    for key in ("clip", "value_clip", "lr", "entropy"):
+        value = hello.get(key)
+        if value is not None:
+            changes[key] = float(value)
+    config = replace(config, **changes)
+    epochs = hello.get("epochs")
+    if epochs is not None:
+        config = replace(config, epochs=int(epochs))
+    return config
+
+
+def _round_overrides(
+    config: PpoConfig, message: Mapping[str, Any]
+) -> PpoConfig:
+    """按本轮消息覆盖学习率与熵系数;缺省沿用 hello。"""
+    overrides: dict[str, Any] = {}
+    for key in ("lr", "entropy"):
+        value = message.get(key)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{key} 必须是有限数值,实际为 {value!r}")
+        if not math.isfinite(float(value)):
+            raise ValueError(f"{key} 必须是有限数值,实际为 {value!r}")
+        if float(value) < 0.0 or (key == "lr" and float(value) == 0.0):
+            raise ValueError(f"{key} 必须为非负数(lr 为正),实际为 {value!r}")
+        overrides[key] = float(value)
+    return replace(config, **overrides) if overrides else config
+
+
+def _check_embedding_counts(model: Policy, hello: Mapping[str, Any]) -> None:
+    """初始权重/检查点的嵌入行数必须与 hello 一致,避免自相矛盾的权重。"""
+    for attribute, key in (
+        ("card", "card_count"),
+        ("hero", "hero_count"),
+        ("skill", "skill_count"),
+    ):
+        expected = _int_field(hello, key)
+        found = int(getattr(model, attribute).emb.shape[0])
+        if found != expected:
+            raise ValueError(
+                f"{attribute} 嵌入表 {found} 行与 hello {key}={expected} 不符;"
+                "检查 init.safetensors / checkpoint.safetensors 是否来自同一份目录"
+            )
 
 
 def _column(
@@ -547,11 +613,15 @@ def run(run_dir: Path) -> int:
         connection = serve(socket_path)
         hello = recv_frame(connection)
         validate_hello(hello)
-        send_frame(connection, {"type": "ready"})
-        model, optimizer, _ = init_model(hello, run_dir)
-        config = PpoConfig()
+        model, optimizer, start_step = init_model(hello, run_dir)
+        _check_embedding_counts(model, hello)
+        config = _ppo_config(hello)
         guard = EntropyGuard(alert_ratio=config.entropy_alert_ratio)
         initial_entropy = config.entropy
+        # 启动即写一份推理权重:Rust 握手后直接读取,不必等第一轮提交。
+        # 必须先落盘再回 ready,否则 Rust 收到 ready 时文件可能还不存在。
+        save_weights(model, run_dir, hello, start_step)
+        send_frame(connection, {"type": "ready"})
         last_round: int | None = None
         while True:
             message = recv_frame(connection)
@@ -576,7 +646,7 @@ def run(run_dir: Path) -> int:
                 model,
                 optimizer,
                 batch,
-                config,
+                _round_overrides(config, message),
                 initial_entropy,
                 guard,
             )

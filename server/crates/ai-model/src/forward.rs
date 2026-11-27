@@ -1,6 +1,6 @@
 //! 纯 Rust 前向：主干 + 候选自注意力 + 两层动作头 + 价值头。
 //!
-//! 与训练侧（candle）保持同一套张量命名与计算顺序，推理不依赖任何 ML 运行时。
+//! 与训练侧保持同一套张量命名与计算顺序，推理不依赖任何 ML 运行时。
 //!
 //! v3 结构（权重版本 3）：
 //! 1. 主干把观测压成 `hidden` 维；
@@ -19,7 +19,7 @@ use ai_core::{ActionFeatures, Observation};
 
 /// 候选自注意力的头数；`hidden` 必须能被它整除。
 pub const ATTN_HEADS: usize = 4;
-/// 层归一化的稳定项，与 candle `LayerNorm` 的默认值一致。
+/// 层归一化的稳定项，与训练侧 `LayerNorm` 的默认值一致。
 pub const LAYER_NORM_EPS: f32 = 1e-5;
 
 /// 一次前向的完整读数。

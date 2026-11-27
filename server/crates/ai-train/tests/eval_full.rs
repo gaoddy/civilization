@@ -7,7 +7,7 @@ use ai_core::CardIndex;
 use ai_model::{ModelConfig, Weights};
 use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, eval_full};
 use ai_train::league::{League, PolicyId};
-use ai_train::ppo::TrainModel;
+use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
 
 fn catalog() -> Catalog {
@@ -35,16 +35,13 @@ fn weights_for(catalog: &Catalog, seed: u64) -> Weights {
         hidden: 64,
         layers: 2,
     };
-    TrainModel::new(
+    seeded_weights(
         &model,
         index.card_count(),
         index.hero_count(),
         index.skill_count(),
         seed,
     )
-    .expect("模型")
-    .weights()
-    .expect("权重")
 }
 
 #[test]

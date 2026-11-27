@@ -334,7 +334,7 @@ fn read_exact(
 /// 除简报列出的字段外，还携带三张嵌入表的条目数（`card_count` /
 /// `hero_count` / `skill_count`）。Rust `Weights::load` 强制校验这三项，
 /// Python 必须用它们重建嵌入表并写进 `weights.safetensors` metadata。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Hello {
     /// 批次布局版本；与 [`crate::batch::LAYOUT_VERSION`] 一致。
     pub layout_version: u32,
@@ -369,6 +369,21 @@ pub struct Hello {
     /// 检查点频率（轮）；缺省由 Python 取 20。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checkpoint_every: Option<usize>,
+    /// PPO 裁剪半径；缺省由 Python 取 0.2。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<f32>,
+    /// 价值裁剪半径；缺省由 Python 取 0.2。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_clip: Option<f32>,
+    /// 每次 PPO 更新的 epoch 数；缺省由 Python 取 4。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub epochs: Option<usize>,
+    /// 初始学习率；缺省由 Python 取 3e-4。每轮可在 `train` 消息里覆盖。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lr: Option<f32>,
+    /// 初始熵奖励系数；缺省由 Python 取 0.01。每轮可在 `train` 消息里覆盖。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entropy: Option<f32>,
 }
 
 impl Default for Hello {
@@ -390,6 +405,11 @@ impl Default for Hello {
             hero_count: 0,
             skill_count: 0,
             checkpoint_every: None,
+            clip: None,
+            value_clip: None,
+            epochs: None,
+            lr: None,
+            entropy: None,
         }
     }
 }
@@ -451,6 +471,23 @@ impl Hello {
                 "hello checkpoint_every 必须为正".to_string(),
             ));
         }
+        if let Some(epochs) = self.epochs
+            && epochs == 0
+        {
+            return Err(BridgeError::Protocol("hello epochs 必须为正".to_string()));
+        }
+        for (field, value) in [
+            ("clip", self.clip),
+            ("value_clip", self.value_clip),
+            ("lr", self.lr),
+            ("entropy", self.entropy),
+        ] {
+            if let Some(value) = value
+                && !value.is_finite()
+            {
+                return Err(BridgeError::Protocol(format!("hello {field} 必须是有限值")));
+            }
+        }
         check_exact("layout.obs_dim", layout.obs_dim, self.obs_dim)?;
         check_exact("layout.feature_dim", layout.feature_dim, self.feature_dim)?;
         check_exact("layout.kind_slots", layout.kind_slots, self.kind_slots)?;
@@ -483,7 +520,7 @@ fn check_exact(field: &'static str, found: usize, expected: usize) -> Result<(),
 }
 
 /// 一轮训练请求；由采样侧在写满槽位后提交。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TrainRequest {
     /// 训练轮次；必须严格大于上一轮。
     pub round: u64,
@@ -495,6 +532,10 @@ pub struct TrainRequest {
     pub n_candidates: usize,
     /// 本轮检查点频率覆盖（轮）；`None` 时用 hello 的值或默认 20。
     pub checkpoint_every: Option<usize>,
+    /// 本轮学习率覆盖（已完成余弦退火的绝对值）；`None` 时用 hello 的值或默认。
+    pub lr: Option<f32>,
+    /// 本轮熵奖励系数覆盖（已完成退火的绝对值）；`None` 时用 hello 的值或默认。
+    pub entropy: Option<f32>,
 }
 
 /// 一轮训练的返回值。
@@ -566,15 +607,17 @@ pub struct Worker {
 impl Worker {
     /// 启动 `python -m train.worker --run-dir <run_dir>` 并完成握手。
     ///
-    /// `PYTHONPATH` 固定为仓库根，socket 为 `<run_dir>/worker.sock`（启动前
-    /// 删除旧文件）。握手失败、版本不符或子进程退出都直接返回错误，不会
-    /// 留下一个看似可用但未握手的 worker。
+    /// `layout` 是调用方实际用于 `DoubleBuffer` 的布局，与 hello 交叉校验，
+    /// 避免握手通过、读写槽位却错位。`PYTHONPATH` 固定为仓库根，socket 为
+    /// `<run_dir>/worker.sock`（启动前删除旧文件）。握手失败、版本不符或子
+    /// 进程退出都直接返回错误，不会留下一个看似可用但未握手的 worker。
     pub fn spawn(
         python: impl AsRef<Path>,
         run_dir: impl AsRef<Path>,
         hello: &Hello,
+        layout: &Layout,
     ) -> Result<Self, BridgeError> {
-        hello.validate(&hello.layout())?;
+        hello.validate(layout)?;
         let run_dir = run_dir.as_ref().to_path_buf();
         std::fs::create_dir_all(&run_dir)?;
         let socket_path = run_dir.join(SOCKET_FILE);
@@ -682,6 +725,12 @@ impl Worker {
         });
         if let Some(every) = request.checkpoint_every {
             message["checkpoint_every"] = json!(every);
+        }
+        if let Some(lr) = request.lr {
+            message["lr"] = json!(lr);
+        }
+        if let Some(entropy) = request.entropy {
+            message["entropy"] = json!(entropy);
         }
         self.write_message(&message)?;
         let response = self.read_control("训练轮次")?;
@@ -851,6 +900,22 @@ fn repo_root() -> PathBuf {
         .nth(3)
         .expect("ai-train 位于 <repo>/server/crates/ai-train")
         .to_path_buf()
+}
+
+/// 训练栈使用的 Python 解释器。
+///
+/// 优先 `AI_TRAIN_PYTHON`，否则取 `make ai-python-setup` 建好的
+/// `<仓库根>/output/ai-venv/bin/python`。只返回路径，不负责安装环境。
+pub fn python_interpreter() -> PathBuf {
+    if let Some(path) = std::env::var_os("AI_TRAIN_PYTHON") {
+        return PathBuf::from(path);
+    }
+    repo_root().join("output/ai-venv/bin/python")
+}
+
+/// 仓库根目录（供 CLI 解析默认产物路径）。
+pub fn repository_root() -> PathBuf {
+    repo_root()
 }
 
 #[cfg(test)]
@@ -1025,10 +1090,7 @@ mod tests {
 
     /// 端到端测试需要带 MLX 的训练环境；缺失时明确失败，不静默跳过。
     fn real_python() -> PathBuf {
-        if let Some(path) = std::env::var_os("AI_TRAIN_PYTHON") {
-            return PathBuf::from(path);
-        }
-        let path = repo_root().join("output/ai-venv/bin/python");
+        let path = python_interpreter();
         assert!(
             path.is_file(),
             "端到端测试需要 {}；先运行 make ai-python-setup（或设置 AI_TRAIN_PYTHON）",
@@ -1142,7 +1204,7 @@ mod tests {
         permissions.set_mode(0o755);
         fs::set_permissions(&script, permissions).expect("可执行权限");
 
-        let error = Worker::spawn(&script, dir.path().join("run"), &hello())
+        let error = Worker::spawn(&script, dir.path().join("run"), &hello(), &hello().layout())
             .expect_err("子进程退出必须报错");
         match error {
             BridgeError::ChildExited { status, stderr } => {
@@ -1181,6 +1243,8 @@ mod tests {
                 n_decisions: 1,
                 n_candidates: 1,
                 checkpoint_every: None,
+                lr: None,
+                entropy: None,
             })
             .expect_err("必须超时");
         assert!(matches!(error, BridgeError::Timeout { .. }), "{error:?}");
@@ -1223,7 +1287,10 @@ mod tests {
             buffer.flush().expect("刷盘");
         }
 
-        let mut worker = Worker::spawn(&python, &run_dir, &hello).expect("启动 Python worker");
+        let mut worker =
+            Worker::spawn(&python, &run_dir, &hello, &layout).expect("启动 Python worker");
+        let startup = worker.weights().expect("握手完成时权重必须已落盘");
+        assert_eq!(startup.card_count, 32);
         let result = worker
             .submit(TrainRequest {
                 round: 0,
@@ -1231,6 +1298,8 @@ mod tests {
                 n_decisions: 512,
                 n_candidates: 1024,
                 checkpoint_every: Some(1),
+                lr: None,
+                entropy: None,
             })
             .expect("训练一轮");
         assert_eq!(result.round, 0);
@@ -1267,6 +1336,8 @@ mod tests {
                 n_decisions: 512,
                 n_candidates: 1024,
                 checkpoint_every: None,
+                lr: None,
+                entropy: None,
             })
             .expect_err("重复轮次必须拒绝");
         assert!(duplicate.to_string().contains("轮次"), "{duplicate}");

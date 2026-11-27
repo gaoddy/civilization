@@ -1,29 +1,32 @@
 //! C1 训练：单座位构筑环境 + PPO。
 //!
-//! 每批采集若干整局，按候选动作采样并记录；训练与采样解耦，奖励由
-//! `RecruitEnv` 给出（C0 棋盘强度差或战斗结果）。
+//! 每批采集若干整局，按候选动作采样并记录；采样打分走 `ai_model::forward`，
+//! 优势由 Rust 算好写进共享内存，参数更新由 Python/MLX worker 承担。
+//! 奖励由 `RecruitEnv` 给出（C0 棋盘强度差或战斗结果）。
 
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{ActionFeatures, CardIndex};
-use ai_model::{ModelConfig, Weights};
+use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 
+use crate::bridge::Hello;
 use crate::data_c0::BoardSample;
 use crate::env_recruit::{RecruitEnv, RewardMode};
-use crate::ppo::{
-    Batch, Metrics, PpoConfig, TrainModel, log_prob, masked_probs, sample_action, train_step,
-};
+use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
+use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
+use crate::weights_init::{copy_matching, seeded_weights};
 
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
 const EPISODE_GUARD: usize = 20_000;
 
 /// C1 训练配置。
 ///
-/// 默认结构与 C0 产物一致（256×3、嵌入 32），才能把 C0 的主干与价值头直接带进来。
+/// 默认结构与 C0 产物一致（512×4、嵌入 32），才能把 C0 的主干与价值头直接带进来。
 #[derive(Debug, Clone)]
 pub struct C1Config {
     pub model: ModelConfig,
@@ -44,12 +47,11 @@ pub struct C1Config {
 impl Default for C1Config {
     fn default() -> Self {
         Self {
-            // v3 结构：主干 256×3、嵌入 32、候选自注意力 1 层 4 头。
             model: ModelConfig {
                 obs_dim: ai_core::OBS_DIM,
                 card_emb: 32,
-                hidden: 256,
-                layers: 3,
+                hidden: 512,
+                layers: 4,
             },
             ppo: PpoConfig::default(),
             episodes: 200,
@@ -74,16 +76,18 @@ pub struct C1Output {
 /// C1 训练错误。
 #[derive(Debug)]
 pub enum C1Error {
-    Candle(candle_core::Error),
+    Trainer(TrainerError),
     Engine(EngineError),
+    Model(ai_model::ModelError),
     NoData(String),
 }
 
 impl std::fmt::Display for C1Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Candle(error) => write!(f, "训练失败：{error}"),
+            Self::Trainer(error) => write!(f, "训练失败：{error}"),
             Self::Engine(error) => write!(f, "环境失败：{}", error.0),
+            Self::Model(error) => write!(f, "模型失败：{error}"),
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
         }
     }
@@ -91,15 +95,21 @@ impl std::fmt::Display for C1Error {
 
 impl std::error::Error for C1Error {}
 
-impl From<candle_core::Error> for C1Error {
-    fn from(error: candle_core::Error) -> Self {
-        Self::Candle(error)
+impl From<TrainerError> for C1Error {
+    fn from(error: TrainerError) -> Self {
+        Self::Trainer(error)
     }
 }
 
 impl From<EngineError> for C1Error {
     fn from(error: EngineError) -> Self {
         Self::Engine(error)
+    }
+}
+
+impl From<ai_model::ModelError> for C1Error {
+    fn from(error: ai_model::ModelError) -> Self {
+        Self::Model(error)
     }
 }
 
@@ -128,10 +138,11 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
     target.candidates.append(&mut source.candidates);
 }
 
-/// 单座位采样 worker：独立环境、独立 CPU 采样模型与独立随机流。
+/// 单座位采样 worker：独立环境、同一份权重快照与独立随机流。
 struct C1Worker<'a> {
     env: RecruitEnv,
-    sampler: TrainModel,
+    weights: Weights,
+    model: ModelConfig,
     distribution: &'a [BoardSample],
     heroes: &'a [String],
     seed: u64,
@@ -146,17 +157,6 @@ impl<'a> C1Worker<'a> {
         cfg: &C1Config,
         weights: &Weights,
     ) -> Result<Self, C1Error> {
-        let index = CardIndex::build(catalog);
-        let mut sampler = TrainModel::new_on(
-            candle_core::Device::Cpu,
-            candle_core::DType::F32,
-            &cfg.model,
-            index.card_count(),
-            index.hero_count(),
-            index.skill_count(),
-            cfg.seed,
-        )?;
-        sampler.load_matching(weights)?;
         let mut env = RecruitEnv::new(catalog, value_weights.cloned(), cfg.model);
         env.set_reward_mode(if cfg.value_reward {
             RewardMode::Value
@@ -165,7 +165,8 @@ impl<'a> C1Worker<'a> {
         });
         Ok(Self {
             env,
-            sampler,
+            weights: weights.clone(),
+            model: cfg.model,
             distribution,
             heroes,
             seed: cfg.seed,
@@ -196,7 +197,7 @@ impl<'a> C1Worker<'a> {
             let candidates = self.env.action_candidates();
             let features: Vec<ActionFeatures> =
                 candidates.iter().map(|(_, feature)| *feature).collect();
-            let (logits, value) = self.sampler.logits(&obs, &features)?;
+            let (logits, value) = forward(&self.weights, &self.model, &obs, &features)?;
             let mask = vec![true; features.len()];
             let forced = if per_turn >= crate::eval::DECISIONS_PER_TURN {
                 candidates
@@ -273,11 +274,37 @@ fn run_c1_batch(
     Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
 }
 
+/// C1 的 hello：结构、目录计数与批次容量都来自本次配置。
+fn hello_for(cfg: &C1Config, catalog: &Catalog, index: &CardIndex) -> Hello {
+    let layout = production_layout();
+    Hello {
+        hidden: cfg.model.hidden,
+        layers: cfg.model.layers,
+        card_emb: cfg.model.card_emb,
+        catalog_hash: ai_core::catalog_hash(catalog),
+        n_cap: layout.n_cap,
+        m_cap: layout.m_cap,
+        card_count: index.card_count(),
+        hero_count: index.hero_count(),
+        skill_count: index.skill_count(),
+        checkpoint_every: None,
+        clip: Some(cfg.ppo.clip),
+        value_clip: Some(cfg.ppo.value_clip),
+        epochs: Some(cfg.ppo.epochs),
+        lr: Some(cfg.ppo.lr),
+        entropy: Some(cfg.ppo.entropy),
+        ..Hello::default()
+    }
+}
+
+/// 训练 C1 策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
 pub fn train_c1(
     catalog: &Catalog,
     distribution: &[BoardSample],
     c0: Option<&Weights>,
     cfg: &C1Config,
+    python: &Path,
+    run_dir: &Path,
 ) -> Result<C1Output, C1Error> {
     if distribution.is_empty() {
         return Err(C1Error::NoData("棋盘分布为空".to_string()));
@@ -287,33 +314,33 @@ pub fn train_c1(
         return Err(C1Error::NoData("目录里没有英雄".to_string()));
     }
     let index = CardIndex::build(catalog);
-    let mut model = TrainModel::new(
+    let mut weights = seeded_weights(
         &cfg.model,
         index.card_count(),
         index.hero_count(),
         index.skill_count(),
         cfg.seed,
-    )?;
+    );
     if cfg.init_from_c0
         && let Some(c0) = c0
     {
-        model.load_matching(c0)?;
+        copy_matching(&mut weights, c0);
     }
     let value_weights = if cfg.value_reward { c0.cloned() } else { None };
     if cfg.value_reward && value_weights.is_none() {
         return Err(C1Error::NoData("价值奖励需要 C0 权重".to_string()));
     }
+
+    let hello = hello_for(cfg, catalog, &index);
+    let layout = production_layout();
+    let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout)?;
+
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut episodes = 0usize;
-    let mut last_metrics = Metrics {
-        policy_loss: 0.0,
-        value_loss: 0.0,
-        entropy: 0.0,
-        clip_fraction: 0.0,
-    };
+    let mut last_metrics = Metrics::default();
     while episodes < cfg.episodes {
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
-        let weights = model.weights()?;
+        let snapshot = trainer.weights().clone();
         let indices: Vec<usize> = (episodes..episodes + wanted).collect();
         let outcomes = run_c1_batch(
             catalog,
@@ -321,7 +348,7 @@ pub fn train_c1(
             &heroes,
             value_weights.as_ref(),
             cfg,
-            &weights,
+            &snapshot,
             &indices,
         )?;
         let mut batch = empty_batch();
@@ -331,7 +358,9 @@ pub fn train_c1(
         }
         episodes += wanted;
         if !batch.is_empty() {
-            last_metrics = train_step(&mut model, &batch, &cfg.ppo)?;
+            batch.objective = Some(gae_objective(&batch, &cfg.ppo));
+            let outcome = trainer.submit(&batch, SubmitOptions::default())?;
+            last_metrics = outcome.metrics;
         }
     }
 
@@ -340,8 +369,10 @@ pub fn train_c1(
     } else {
         returns.iter().sum::<f32>() / returns.len() as f32
     };
+    let weights = trainer.weights().clone();
+    trainer.shutdown()?;
     Ok(C1Output {
-        weights: model.weights()?,
+        weights,
         episodes,
         mean_return,
         last_metrics,

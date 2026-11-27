@@ -7,7 +7,7 @@ use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
 use ai_model::{ModelConfig, WEIGHTS_FILE, Weights};
 use ai_train::data_c0::BoardSample;
 use ai_train::eval::eval_c1;
-use ai_train::ppo::TrainModel;
+use ai_train::weights_init;
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
 
@@ -69,15 +69,13 @@ fn model_config() -> ModelConfig {
 
 fn seeded_weights(catalog: &Catalog) -> Weights {
     let index = ai_core::CardIndex::build(catalog);
-    let model = TrainModel::new(
+    weights_init::seeded_weights(
         &model_config(),
         index.card_count(),
         index.hero_count(),
         index.skill_count(),
         5,
     )
-    .expect("建模型");
-    model.weights().expect("导出")
 }
 
 /// 同一权重、同一 seeds、同一分布必须给出同一份评测。
