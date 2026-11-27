@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 use ai_model::{ModelError, Weights};
 
 use crate::batch::{BatchError, BatchWriter, Layout};
-use crate::bridge::{BATCH_FILE, BridgeError, DoubleBuffer, Hello, TrainRequest, Worker};
+use crate::bridge::{
+    BATCH_FILE, BridgeError, CHECKPOINT_FILE, DoubleBuffer, Hello, TrainRequest, Worker,
+};
 use crate::ppo::{Batch, Metrics};
 
 /// 单槽决策容量。
@@ -23,8 +25,9 @@ pub const BATCH_DECISIONS: usize = 4500;
 
 /// 单槽每决策候选容量。
 ///
-/// 实测训练候选上限 73（预算 2 次站位 + 结果棋盘去重，12 局 20748 条决策），
-/// 原始上限 77；96 留出余量。超出时 [`Trainer::submit`] 直接报错，不静默截断。
+/// 依据：12 局 C2 采样（20748 条决策）实测每决策候选数上限 77，其中开启
+/// 「预算 2 次站位 + 结果棋盘去重」后为 73；取 96 留出余量，且是 4 的倍数，
+/// 与批次列的 4 字节对齐一致。超出时 [`Trainer::submit`] 直接报错，不静默截断。
 pub const BATCH_CANDIDATES: usize = 96;
 
 /// Python worker 的初始权重文件名；布局与推理权重一致。
@@ -49,14 +52,18 @@ pub struct SubmitOptions {
 /// 一次 [`Trainer::submit`] 的汇总结果。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SubmitOutcome {
-    /// 各块指标的平均值；跳过路径的 `null` 按 0 计。
+    /// 成功更新块的平均指标；跳过块不参与平均（没有成功块时全为 0）。
     pub metrics: Metrics,
     /// 任一块被 worker 跳过（决策数不足或梯度非有限）。
     pub skipped: bool,
     /// worker 报告的优化器更新次数（最后一块之后）。
     pub optimizer_step: u64,
-    /// 实际提交的块数。
+    /// 实际产生优化器更新的块数；跳过块不计入。
     pub updates: usize,
+    /// 被跳过的块数（决策数不足或梯度非有限，未推进优化器）。
+    pub skipped_updates: usize,
+    /// 实际进入梯度更新的决策数；跳过块的决策不计入。
+    pub trained_decisions: usize,
 }
 
 /// 编排错误。
@@ -117,26 +124,57 @@ pub struct Trainer {
     weights: Weights,
     run_dir: PathBuf,
     round: u64,
+    optimizer_step: u64,
 }
 
 impl Trainer {
     /// 写初始权重、创建双缓冲并启动 worker，随后读取 worker 的当前权重。
     ///
-    /// worker 若发现 `run_dir/checkpoint.safetensors` 会优先续训，此时
-    /// `init` 只是首次启动的起点；返回的权重始终以 worker 为准。
+    /// Python worker 发现 `run_dir/checkpoint.safetensors` 时会优先续训，因此
+    /// 是否有检查点必须由这里显式控制：`resume == false` 且已有检查点直接报错，
+    /// 避免新传入的初始权重被静默忽略；`resume == true` 时要求检查点存在，并且
+    /// 不再写 `init.safetensors`。续训后 LR/熵退火进度由 worker 报告的
+    /// [`Self::optimizer_step`] 初始化，不使用进程内轮次。
     pub fn start(
         python: &Path,
         run_dir: &Path,
         hello: &Hello,
         init: &Weights,
         layout: Layout,
+        resume: bool,
     ) -> Result<Self, TrainerError> {
         hello.validate(&layout)?;
         std::fs::create_dir_all(run_dir)?;
-        init.save(&run_dir.join(INIT_FILE))?;
+        let checkpoint = run_dir.join(CHECKPOINT_FILE);
+        let has_checkpoint = checkpoint.is_file();
+        if has_checkpoint && !resume {
+            return Err(TrainerError::Protocol(format!(
+                "运行目录 {} 已有检查点 {}；默认不续训。要接着上次训练请显式传 --resume，\
+                 或换一个 --out-dir 重新开始",
+                run_dir.display(),
+                checkpoint.display()
+            )));
+        }
+        if resume && !has_checkpoint {
+            return Err(TrainerError::Protocol(format!(
+                "指定了 --resume，但运行目录 {} 没有 {}，没有可恢复的训练状态",
+                run_dir.display(),
+                checkpoint.display()
+            )));
+        }
+        if !resume {
+            init.save(&run_dir.join(INIT_FILE))?;
+        }
         let buffer = DoubleBuffer::create(run_dir.join(BATCH_FILE), layout)?;
         let worker = Worker::spawn(python, run_dir, hello, &layout)?;
         let weights = worker.weights()?;
+        let optimizer_step = worker.optimizer_step();
+        if resume {
+            println!(
+                "从检查点续训：训练轮次 {}，优化器步 {optimizer_step}",
+                worker.start_step()
+            );
+        }
         Ok(Self {
             worker,
             buffer,
@@ -144,7 +182,13 @@ impl Trainer {
             weights,
             run_dir: run_dir.to_path_buf(),
             round: 0,
+            optimizer_step,
         })
+    }
+
+    /// worker 报告的优化器实际更新次数；续训时从检查点恢复。
+    pub fn optimizer_step(&self) -> u64 {
+        self.optimizer_step
     }
 
     /// 当前策略权重（来自最近一次提交后的 `weights.safetensors`）。
@@ -194,11 +238,14 @@ impl Trainer {
 
         let mut offset = 0usize;
         let mut updates = 0usize;
+        let mut skipped_updates = 0usize;
         let mut skipped = false;
+        let mut trained_decisions = 0usize;
         let mut metrics = Metrics::default();
-        let mut optimizer_step = 0u64;
+        let mut optimizer_step = self.optimizer_step;
         while offset < batch.len() {
             let end = (offset + self.layout.n_cap).min(batch.len());
+            let decisions = end - offset;
             let (n_decisions, n_candidates) = self.write_chunk(batch, objective, offset, end)?;
             self.buffer.flush()?;
             let round = u32::try_from(self.round)
@@ -212,20 +259,31 @@ impl Trainer {
                 lr: options.lr,
                 entropy: options.entropy,
             })?;
-            let step = Metrics::from_json(&result.metrics);
-            metrics.policy_loss += step.policy_loss;
-            metrics.value_loss += step.value_loss;
-            metrics.entropy += step.entropy;
-            metrics.clip_fraction += step.clip_fraction;
-            skipped |= result.metrics["skipped"].as_bool().unwrap_or(false);
+            let step_skipped = result
+                .metrics
+                .get("skipped")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false);
+            skipped |= step_skipped;
             optimizer_step = result
                 .metrics
                 .get("optimizer_step")
                 .and_then(serde_json::Value::as_f64)
                 .map_or(optimizer_step, |value| value.max(0.0) as u64);
+            if step_skipped {
+                // 跳过块没有推进优化器：不计入更新数、指标平均与梯度决策数。
+                skipped_updates += 1;
+            } else {
+                let step = Metrics::from_json(&result.metrics);
+                metrics.policy_loss += step.policy_loss;
+                metrics.value_loss += step.value_loss;
+                metrics.entropy += step.entropy;
+                metrics.clip_fraction += step.clip_fraction;
+                trained_decisions += decisions;
+                updates += 1;
+            }
             self.weights = self.worker.weights()?;
             self.round += 1;
-            updates += 1;
             offset = end;
         }
         if updates > 1 {
@@ -235,11 +293,14 @@ impl Trainer {
             metrics.entropy /= count;
             metrics.clip_fraction /= count;
         }
+        self.optimizer_step = optimizer_step;
         Ok(SubmitOutcome {
             metrics,
             skipped,
             optimizer_step,
             updates,
+            skipped_updates,
+            trained_decisions,
         })
     }
 
@@ -280,5 +341,218 @@ impl Trainer {
     /// 停止 worker；`Drop` 也会兜底调用，这里显式调用以便上报错误。
     pub fn shutdown(&mut self) -> Result<(), TrainerError> {
         Ok(self.worker.shutdown()?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
+    use ai_model::ModelConfig;
+
+    use crate::ppo::BatchObjective;
+    use crate::weights_init::seeded_weights;
+
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new() -> Self {
+            let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir()
+                .join(format!("ai-train-trainer-{}-{counter}", std::process::id()));
+            fs::create_dir_all(&dir).expect("创建测试目录");
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn test_hello() -> Hello {
+        Hello {
+            hidden: 16,
+            layers: 1,
+            card_emb: 8,
+            catalog_hash: "test-catalog".to_string(),
+            n_cap: 600,
+            m_cap: 2,
+            card_count: 4,
+            hero_count: 2,
+            skill_count: 2,
+            epochs: Some(1),
+            ..Hello::default()
+        }
+    }
+
+    fn model_config() -> ModelConfig {
+        ModelConfig {
+            obs_dim: OBS_DIM,
+            card_emb: 8,
+            hidden: 16,
+            layers: 1,
+        }
+    }
+
+    fn init_weights(hello: &Hello) -> Weights {
+        seeded_weights(
+            &model_config(),
+            hello.card_count,
+            hello.hero_count,
+            hello.skill_count,
+            0,
+        )
+    }
+
+    fn candidate() -> ActionFeatures {
+        ActionFeatures {
+            kind: 0,
+            card: 0,
+            target_card: -1,
+            skill: 0,
+            hero: 0,
+            values: [0.0; ACTION_FEATURE_DIM],
+        }
+    }
+
+    fn batch(decisions: usize) -> Batch {
+        Batch {
+            obs: vec![Observation::default(); decisions],
+            actions: vec![0; decisions],
+            masks: vec![vec![true; 2]; decisions],
+            logps: vec![0.0; decisions],
+            values: vec![0.0; decisions],
+            rewards: vec![0.0; decisions],
+            dones: vec![false; decisions],
+            candidates: vec![vec![candidate(); 2]; decisions],
+            objective: Some(BatchObjective {
+                advantages: vec![0.0; decisions],
+                returns: vec![0.0; decisions],
+            }),
+        }
+    }
+
+    /// 生产布局必须与 Python reader 对拍：改容量时同步更新这个钉住值。
+    #[test]
+    fn production_layout_size_is_pinned() {
+        let layout = production_layout();
+        assert_eq!(layout.n_cap, 4500);
+        assert_eq!(layout.m_cap, 96);
+        assert_eq!(layout.byte_len(), 91_836_036, "单槽字节数变化需同步 Python");
+        assert_eq!(2 * layout.byte_len(), 183_672_072, "双缓冲总字节数");
+    }
+
+    /// 已有检查点但未传 `--resume`：必须报错，不能静默把新初始权重丢掉。
+    #[test]
+    fn start_rejects_existing_checkpoint_without_resume() {
+        let dir = TempDir::new();
+        fs::write(dir.path().join(CHECKPOINT_FILE), b"stub").expect("写检查点占位");
+        let hello = test_hello();
+        let layout = hello.layout();
+        let error = Trainer::start(
+            Path::new("/nonexistent/python"),
+            dir.path(),
+            &hello,
+            &init_weights(&hello),
+            layout,
+            false,
+        )
+        .expect_err("已有检查点且未续训必须报错");
+        let message = error.to_string();
+        assert!(
+            message.contains("--resume"),
+            "报错要提示 --resume：{message}"
+        );
+        assert!(
+            message.contains(CHECKPOINT_FILE),
+            "报错要指出检查点：{message}"
+        );
+    }
+
+    /// 传了 `--resume` 但没有检查点：明确报错，不能悄悄从新权重开始。
+    #[test]
+    fn start_requires_checkpoint_when_resume_requested() {
+        let dir = TempDir::new();
+        let hello = test_hello();
+        let layout = hello.layout();
+        let error = Trainer::start(
+            Path::new("/nonexistent/python"),
+            dir.path(),
+            &hello,
+            &init_weights(&hello),
+            layout,
+            true,
+        )
+        .expect_err("--resume 无检查点必须报错");
+        let message = error.to_string();
+        assert!(message.contains("--resume"), "{message}");
+        assert!(message.contains(CHECKPOINT_FILE), "{message}");
+    }
+
+    /// 端到端测试需要带 MLX 的训练环境；缺失时明确失败，不静默跳过。
+    fn real_python() -> PathBuf {
+        let path = crate::bridge::python_interpreter();
+        assert!(
+            path.is_file(),
+            "端到端测试需要 {}；先运行 make ai-python-setup（或设置 AI_TRAIN_PYTHON）",
+            path.display()
+        );
+        path
+    }
+
+    /// 被 worker 跳过的块不推进优化器步数、不参与指标平均，也不计梯度决策数。
+    #[test]
+    fn skipped_round_does_not_advance_optimizer_step() {
+        let python = real_python();
+        let dir = TempDir::new();
+        let run_dir = dir.path().join("run");
+        let hello = test_hello();
+        let layout = hello.layout();
+        let mut trainer = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            false,
+        )
+        .expect("启动训练 worker");
+        assert_eq!(trainer.optimizer_step(), 0);
+
+        // 2 < min_update_decisions(512)：worker 跳过，不碰模型与优化器。
+        let skipped = trainer
+            .submit(&batch(2), SubmitOptions::default())
+            .expect("提交跳过批次");
+        assert!(skipped.skipped);
+        assert_eq!(skipped.updates, 0);
+        assert_eq!(skipped.skipped_updates, 1);
+        assert_eq!(skipped.trained_decisions, 0);
+        assert_eq!(skipped.optimizer_step, 0);
+        assert_eq!(skipped.metrics, Metrics::default());
+        assert_eq!(trainer.optimizer_step(), 0);
+        assert_eq!(trainer.round(), 1, "跳过块仍消耗一个 worker 轮次");
+
+        let trained = trainer
+            .submit(&batch(512), SubmitOptions::default())
+            .expect("提交足量批次");
+        assert!(!trained.skipped);
+        assert_eq!(trained.updates, 1);
+        assert_eq!(trained.skipped_updates, 0);
+        assert_eq!(trained.trained_decisions, 512);
+        assert!(trained.optimizer_step >= 1);
+        assert_eq!(trainer.optimizer_step(), trained.optimizer_step);
+
+        trainer.shutdown().expect("停止 worker");
     }
 }

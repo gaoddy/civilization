@@ -132,19 +132,133 @@ pub fn seeded_weights(
     weights
 }
 
-/// 把 `source` 中与 `target` 同名且等长的张量复制过去；返回复制的张量数。
-///
-/// 只用于 C1 从 C0 热启动这类「有则覆盖、无则跳过」的场景；严格装载用
-/// `train_c2::load_actor` / `load_critic`。
-pub fn copy_matching(target: &mut Weights, source: &Weights) -> usize {
-    let mut copied = 0;
-    for (name, values) in &source.tensors {
-        if let Some(existing) = target.tensors.get(name)
-            && existing.len() == values.len()
-        {
-            target.tensors.insert(name.clone(), values.clone());
-            copied += 1;
+/// 热启动复制失败：不允许静默半初始化。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CopyError {
+    /// 同名张量长度不一致；通常是 C0 来自不同目录或模型宽度。
+    Shape {
+        /// 张量名。
+        name: String,
+        /// 目标模型要求的长度。
+        expected: usize,
+        /// 源权重的长度。
+        found: usize,
+    },
+    /// 源权重与目标没有任何同名张量，热启动不会产生任何效果。
+    Empty,
+}
+
+impl std::fmt::Display for CopyError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Shape {
+                name,
+                expected,
+                found,
+            } => write!(
+                formatter,
+                "张量 {name} 长度 {found} 与目标模型 {expected} 不符：C0 权重可能来自不同的目录或模型宽度"
+            ),
+            Self::Empty => write!(
+                formatter,
+                "源权重与目标没有任何同名张量，热启动未复制任何参数"
+            ),
         }
     }
-    copied
+}
+
+impl std::error::Error for CopyError {}
+
+/// 把 `source` 中与 `target` 同名的张量复制过去；返回复制的张量数。
+///
+/// 只用于 C1 从 C0 热启动这类「有则覆盖」的场景：目标里不存在的名字跳过，
+/// 同名但长度不符立即报错，避免主干/价值头照常复制、嵌入表静默跳过导致半随机
+/// 初始化；一个张量都没复制时同样报错，说明热启动实际无效。先整体校验再复制，
+/// 出错时目标保持原样。
+pub fn copy_matching(target: &mut Weights, source: &Weights) -> Result<usize, CopyError> {
+    let mut copied = 0;
+    for (name, values) in &source.tensors {
+        let Some(existing) = target.tensors.get(name) else {
+            continue;
+        };
+        if existing.len() != values.len() {
+            return Err(CopyError::Shape {
+                name: name.clone(),
+                expected: existing.len(),
+                found: values.len(),
+            });
+        }
+        copied += 1;
+    }
+    if copied == 0 {
+        return Err(CopyError::Empty);
+    }
+    for (name, values) in &source.tensors {
+        if target.tensors.contains_key(name) {
+            target.tensors.insert(name.clone(), values.clone());
+        }
+    }
+    Ok(copied)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    fn weights(tensors: &[(&str, usize)]) -> Weights {
+        Weights {
+            tensors: tensors
+                .iter()
+                .map(|(name, len)| ((*name).to_string(), vec![0.0; *len]))
+                .collect::<BTreeMap<_, _>>(),
+            card_count: 1,
+            hero_count: 1,
+            skill_count: 1,
+        }
+    }
+
+    /// 同名等长复制，目标独有的名字跳过；返回值就是复制数。
+    #[test]
+    fn copies_matching_names_and_skips_target_only_names() {
+        let mut target = weights(&[("trunk.0.weight", 4), ("value.0.bias", 1)]);
+        let source = weights(&[("trunk.0.weight", 4), ("card.emb", 3)]);
+        let copied = copy_matching(&mut target, &source).expect("应复制成功");
+        assert_eq!(copied, 1);
+        assert_eq!(target.tensors["trunk.0.weight"], vec![0.0; 4]);
+        assert!(
+            !target.tensors.contains_key("card.emb"),
+            "目标没有的名字应跳过"
+        );
+    }
+
+    /// 同名但长度不同必须报错，且目标保持原样（不允许半初始化）。
+    #[test]
+    fn rejects_same_name_with_different_length() {
+        let mut target = weights(&[("card.emb", 4)]);
+        let source = weights(&[("card.emb", 6)]);
+        let error = copy_matching(&mut target, &source).expect_err("长度不符必须报错");
+        assert_eq!(
+            error,
+            CopyError::Shape {
+                name: "card.emb".to_string(),
+                expected: 4,
+                found: 6,
+            }
+        );
+        assert_eq!(
+            target.tensors["card.emb"],
+            vec![0.0; 4],
+            "失败时目标不得被改写"
+        );
+    }
+
+    /// 没有任何同名张量说明热启动实际无效，必须报错而不是静默返回 0。
+    #[test]
+    fn rejects_empty_overlap() {
+        let mut target = weights(&[("trunk.0.weight", 4)]);
+        let source = weights(&[("card.emb", 3)]);
+        let error = copy_matching(&mut target, &source).expect_err("零复制必须报错");
+        assert_eq!(error, CopyError::Empty);
+    }
 }

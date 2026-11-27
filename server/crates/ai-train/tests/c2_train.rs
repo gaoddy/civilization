@@ -7,7 +7,9 @@
 
 use ai_core::CardIndex;
 use ai_model::ModelConfig;
-use ai_train::train_c2::{C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor};
+use ai_train::train_c2::{
+    C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, planned_optimizer_steps,
+};
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
 
@@ -49,6 +51,22 @@ fn missing_tensor_fails_with_clear_error() {
     assert!(
         error.to_string().contains("trunk.0.weight"),
         "报错要指出张量名：{error}"
+    );
+}
+
+/// 退火分母按「逻辑更新 × 提交批数 × epochs」换算成优化器步数。
+#[test]
+fn planned_optimizer_steps_counts_epochs_and_submissions() {
+    assert_eq!(planned_optimizer_steps(10, 0.0, 4), 40);
+    assert_eq!(
+        planned_optimizer_steps(10, 0.3, 4),
+        80,
+        "开启 C1 混训时一次逻辑更新会提交两批"
+    );
+    assert_eq!(
+        planned_optimizer_steps(10, 0.0, 0),
+        10,
+        "epochs 至少按 1 算"
     );
 }
 

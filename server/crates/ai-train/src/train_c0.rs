@@ -37,7 +37,9 @@ impl Default for C0Config {
     fn default() -> Self {
         Self {
             steps: 20_000,
-            batch: 64,
+            // 与 Python `train.c0.DEFAULT_BATCH_SIZE` 一致：Rust 显式传给 Python，
+            // 两边默认值不能再各说各话。
+            batch: 512,
             lr: 0.001,
             hidden: 512,
             layers: 4,

@@ -26,8 +26,9 @@ use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::ppo::{
-    Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, cosine_lr,
-    gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns, sample_action,
+    Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, annealing_progress,
+    cosine_lr, gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns,
+    sample_action,
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, keep_flags, resulting_key};
@@ -131,6 +132,8 @@ pub struct C2Config {
     pub model: ModelConfig,
     pub ppo: PpoConfig,
     pub seed: u64,
+    /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
+    pub resume: bool,
 }
 
 impl Default for C2Config {
@@ -159,8 +162,21 @@ impl Default for C2Config {
             ppo: PpoConfig::default(),
             seed: 0,
             sample_threads: 0,
+            resume: false,
         }
     }
+}
+
+/// 本轮训练的退火计划：以优化器步数为单位的名义预算。
+///
+/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新按 `c1_mix` 可能提交
+/// C2、C1 两批。批次按容量切块时一次逻辑更新会用掉更多优化步，退火会相应
+/// 提前到达下限——这是「按实际优化步退火」的预期行为，续训进度也不会回退。
+pub fn planned_optimizer_steps(total_updates: usize, c1_mix: f32, epochs: usize) -> u64 {
+    let submissions = if c1_mix > 0.0 { 2u64 } else { 1u64 };
+    (total_updates as u64)
+        .saturating_mul(submissions)
+        .saturating_mul(epochs.max(1) as u64)
 }
 
 /// 训练产物。
@@ -1244,15 +1260,17 @@ pub fn train_c2(
 
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
-    let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout)?;
+    let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
 
     let mut mix = MixSampler::new(cfg.c1_mix);
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut placements = Vec::new();
     let mut episodes = 0usize;
     let mut updates = 0usize;
-    // 调度按「计划中的逻辑更新总数」算进度；分块提交只影响单批大小。
+    // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
+    // 跳过的块不推进它，因此退火不会回到 0，也不会被跳过块虚增。
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
+    let planned_steps = planned_optimizer_steps(total_updates, cfg.c1_mix, cfg.ppo.epochs);
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
@@ -1322,11 +1340,7 @@ pub fn train_c2(
             batches.push(&mut c1_batch);
         }
         if !batches.is_empty() {
-            let progress = if total_updates <= 1 {
-                1.0
-            } else {
-                (updates as f32 / (total_updates - 1) as f32).clamp(0.0, 1.0)
-            };
+            let progress = annealing_progress(trainer.optimizer_step(), planned_steps);
             let options = SubmitOptions {
                 checkpoint_every: None,
                 lr: Some(cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress)),
@@ -1337,19 +1351,36 @@ pub fn train_c2(
                 )),
             };
             // C2 局按轨迹各自算好优势后并成本轮一批，C1 局单独一批；
-            // 两次提交共享 worker 里的优化器状态。
+            // 两次提交共享 worker 里的优化器状态。跳过块不计入指标平均、
+            // 梯度决策数与更新计数，退火进度也不会因它推进。
             let mut metrics = [0.0f32; 4];
             let mut count = 0usize;
+            let mut skipped_chunks = 0usize;
             for batch in batches {
-                transitions += batch.len();
                 let submit = trainer.submit(batch, options)?;
+                skipped_chunks += submit.skipped_updates;
+                transitions += submit.trained_decisions;
+                if submit.updates == 0 {
+                    continue;
+                }
                 metrics[0] += submit.metrics.policy_loss;
                 metrics[1] += submit.metrics.value_loss;
                 metrics[2] += submit.metrics.entropy;
                 metrics[3] += submit.metrics.clip_fraction;
                 count += 1;
             }
-            let count_f = count.max(1) as f32;
+            let mean_placement = if placements.is_empty() {
+                0.0
+            } else {
+                placements.iter().sum::<f32>() / placements.len() as f32
+            };
+            if count == 0 {
+                println!(
+                    "更新跳过：局 {episodes}，跳过的块 {skipped_chunks}（决策数不足或梯度非有限）"
+                );
+                continue;
+            }
+            let count_f = count as f32;
             last_metrics = Metrics {
                 policy_loss: metrics[0] / count_f,
                 value_loss: metrics[1] / count_f,
@@ -1358,13 +1389,8 @@ pub fn train_c2(
             };
             updates += 1;
             check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
-            let mean_placement = if placements.is_empty() {
-                0.0
-            } else {
-                placements.iter().sum::<f32>() / placements.len() as f32
-            };
             println!(
-                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}",
+                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，跳过块 {skipped_chunks}",
                 last_metrics.policy_loss,
                 last_metrics.value_loss,
                 last_metrics.entropy,

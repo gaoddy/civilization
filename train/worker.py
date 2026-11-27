@@ -13,12 +13,16 @@
 - 检查点：每 N 轮把带 `model.` / `optimizer.` 前缀的检查点写到
   `run_dir/checkpoint.safetensors`;metadata `step` 是训练轮次,`optimizer.step`
   是更新次数,两者分开记录。
+- `ready` 回报 `step`(恢复到的训练轮次)与 `optimizer_step`(恢复到的 AdamW
+  更新次数);Rust 用后者初始化 LR/熵退火进度,续训不会从 0 重启。
 
 Round 语义
 ==========
 
 `train.round` 必须严格递增。`done.step` 原样回传训练轮次,`metrics.optimizer_step`
-给出 AdamW 已应用的更新次数;Rust 侧用前者做 LR/熵退火,用后者做续训核对。
+给出 AdamW 已应用的更新次数。续训是否允许由 Rust 侧显式控制(`--resume`)：
+本 worker 发现检查点就优先恢复,这是续训的唯一入口,默认路径下 Rust 会先拒绝
+已有检查点的运行目录。
 """
 
 from __future__ import annotations
@@ -621,7 +625,14 @@ def run(run_dir: Path) -> int:
         # 启动即写一份推理权重:Rust 握手后直接读取,不必等第一轮提交。
         # 必须先落盘再回 ready,否则 Rust 收到 ready 时文件可能还不存在。
         save_weights(model, run_dir, hello, start_step)
-        send_frame(connection, {"type": "ready"})
+        send_frame(
+            connection,
+            {
+                "type": "ready",
+                "step": start_step,
+                "optimizer_step": _optimizer_step(optimizer),
+            },
+        )
         last_round: int | None = None
         while True:
             message = recv_frame(connection)

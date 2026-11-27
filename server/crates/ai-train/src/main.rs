@@ -30,7 +30,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -278,6 +278,36 @@ fn write_dataset(
     Ok(())
 }
 
+/// Python C0 训练命令参数。
+///
+/// Rust 的 `C0Config` 是唯一配置来源：步数、批大小、学习率与留出比例都要显式
+/// 传给 Python，否则 manifest 记录的配置可能和实际训练用的口径漂移。
+#[cfg(feature = "train")]
+fn c0_python_args(
+    data_dir: &Path,
+    out_dir: &Path,
+    cfg: &ai_train::train_c0::C0Config,
+) -> Vec<String> {
+    vec![
+        "-m".to_string(),
+        "train.c0".to_string(),
+        "--data".to_string(),
+        data_dir.display().to_string(),
+        "--out".to_string(),
+        out_dir.display().to_string(),
+        "--steps".to_string(),
+        cfg.steps.to_string(),
+        "--seed".to_string(),
+        cfg.seed.to_string(),
+        "--batch-size".to_string(),
+        cfg.batch.to_string(),
+        "--lr".to_string(),
+        cfg.lr.to_string(),
+        "--held-out".to_string(),
+        cfg.held_out.to_string(),
+    ]
+}
+
 /// 目录内容哈希：FNV-1a 覆盖卡牌、英雄与技能 id。
 #[cfg(feature = "train")]
 fn train_c0(args: &[String]) -> Result<(), String> {
@@ -337,15 +367,9 @@ fn train_c0(args: &[String]) -> Result<(), String> {
 
     // 监督训练由 Python/MLX 承担；Rust 只读回产物做留出集校准与 manifest。
     let python = ai_train::bridge::python_interpreter();
+    let python_args = c0_python_args(&data_dir, &out_dir, &cfg);
     let status = std::process::Command::new(&python)
-        .args(["-m", "train.c0", "--data"])
-        .arg(&data_dir)
-        .arg("--out")
-        .arg(&out_dir)
-        .arg("--steps")
-        .arg(steps.to_string())
-        .arg("--seed")
-        .arg(seed.to_string())
+        .args(&python_args)
         .env("PYTHONPATH", &root)
         .status()
         .map_err(|error| {
@@ -374,7 +398,9 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         "hidden": cfg.hidden,
         "layers": cfg.layers,
         "steps": cfg.steps,
+        "batch": cfg.batch,
         "lr": cfg.lr,
+        "held_out_ratio": cfg.held_out,
         "seed": cfg.seed,
         "pairs": pairs.len(),
         "train": train_pairs.len(),
@@ -418,8 +444,13 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let mut parent: Option<String> = None;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
+    let mut resume = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
+        if flag == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = iter
             .next()
             .ok_or_else(|| format!("{flag} 缺少取值"))?
@@ -473,6 +504,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         seed,
         batch_episodes: batch_episodes.unwrap_or(C1Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
+        resume,
         ..C1Config::default()
     };
     let output = train(
@@ -502,6 +534,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "layers": cfg.model.layers,
         "card_emb": cfg.model.card_emb,
         "episodes": output.episodes,
+        "c0_copied_tensors": output.c0_copied,
         "seed": cfg.seed,
         "distribution": pool.len(),
         "mean_return": output.mean_return,
@@ -609,8 +642,13 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut rearrange_dedupe = true;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
+    let mut resume = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
+        if flag == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = iter
             .next()
             .ok_or_else(|| format!("{flag} 缺少取值"))?
@@ -729,6 +767,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
         entropy_final,
+        resume,
         ppo: ai_train::ppo::PpoConfig {
             objective,
             ..ai_train::ppo::PpoConfig::default()
@@ -1095,5 +1134,31 @@ mod tests {
             "重复棋盘（仅英雄与实例编号不同）应被跳过"
         );
         assert_eq!(distribution_boards(&pairs, 2).len(), 2, "取满即止");
+    }
+
+    /// manifest 里写的 C0 配置必须全部显式传给 Python，不能靠两边默认值对齐。
+    #[test]
+    fn c0_python_args_pass_rust_config_explicitly() {
+        let cfg = ai_train::train_c0::C0Config {
+            steps: 7,
+            batch: 11,
+            lr: 0.02,
+            held_out: 0.25,
+            seed: 3,
+            ..ai_train::train_c0::C0Config::default()
+        };
+        let args = c0_python_args(Path::new("data"), Path::new("out"), &cfg);
+        let joined = args.join(" ");
+        for expected in [
+            "--data data",
+            "--out out",
+            "--steps 7",
+            "--seed 3",
+            "--batch-size 11",
+            "--lr 0.02",
+            "--held-out 0.25",
+        ] {
+            assert!(joined.contains(expected), "缺少 {expected}：{joined}");
+        }
     }
 }

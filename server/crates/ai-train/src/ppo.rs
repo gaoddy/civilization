@@ -320,6 +320,17 @@ pub fn annealed_entropy(base: f32, final_coefficient: f32, progress: f32) -> f32
     base + (final_coefficient - base) * progress
 }
 
+/// 退火进度：用 worker 报告的**优化器实际步数**除以计划步数，截断到 `[0, 1]`。
+///
+/// 续训时 `optimizer_step` 从检查点恢复，因此进度不会回到 0；被跳过的更新不
+/// 推进优化器步数，进度也自然停在原处。计划步数为 0 时视为已完成。
+pub fn annealing_progress(optimizer_step: u64, planned_steps: u64) -> f32 {
+    if planned_steps == 0 {
+        return 1.0;
+    }
+    (optimizer_step.min(planned_steps) as f32 / planned_steps as f32).clamp(0.0, 1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -440,6 +451,20 @@ mod tests {
             );
             previous = value;
         }
+    }
+
+    /// 续训后进度必须由恢复的优化器步数算出，而不是进程内从 0 开始。
+    #[test]
+    fn annealing_progress_uses_absolute_optimizer_step() {
+        assert_eq!(annealing_progress(0, 100), 0.0);
+        assert!((annealing_progress(25, 100) - 0.25).abs() < 1e-6);
+        assert_eq!(annealing_progress(100, 100), 1.0);
+        assert_eq!(annealing_progress(250, 100), 1.0, "超出计划时截断到 1");
+        assert_eq!(annealing_progress(0, 0), 1.0, "没有计划步数视为已完成");
+        // 恢复到的步数非零时，首个更新的退火值不应是起点。
+        let resumed = annealing_progress(40, 160);
+        assert!(resumed > 0.0, "续训进度不应从 0 重启：{resumed}");
+        assert!((resumed - 0.25).abs() < 1e-6);
     }
 
     /// 学习率余弦退火：第一个更新是基准值，最后一个更新降到下限倍率。

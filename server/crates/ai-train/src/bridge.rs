@@ -601,6 +601,10 @@ pub struct Worker {
     run_dir: PathBuf,
     response_timeout: Duration,
     last_round: Option<u64>,
+    /// 握手时 worker 恢复到的训练轮次（新训练为 0）。
+    start_step: u64,
+    /// 握手时 worker 恢复到的优化器更新次数（新训练为 0）。
+    optimizer_step: u64,
     stderr: Option<StderrTail>,
 }
 
@@ -670,6 +674,8 @@ impl Worker {
             run_dir,
             response_timeout: DEFAULT_RESPONSE_TIMEOUT,
             last_round: None,
+            start_step: 0,
+            optimizer_step: 0,
             stderr,
         };
         let mut message = serde_json::to_value(hello)?;
@@ -677,12 +683,26 @@ impl Worker {
         worker.write_message(&message)?;
         let response = worker.read_response("握手", HANDSHAKE_TIMEOUT)?;
         match response["type"].as_str() {
-            Some("ready") => Ok(worker),
+            Some("ready") => {
+                worker.start_step = response["step"].as_u64().unwrap_or(0);
+                worker.optimizer_step = response["optimizer_step"].as_u64().unwrap_or(0);
+                Ok(worker)
+            }
             Some("error") => Err(BridgeError::Worker(worker_message(&response))),
             other => Err(BridgeError::Protocol(format!(
                 "握手响应类型不符：{other:?}"
             ))),
         }
+    }
+
+    /// 握手时 worker 恢复到的训练轮次；新训练为 0。
+    pub fn start_step(&self) -> u64 {
+        self.start_step
+    }
+
+    /// worker 报告的最新优化器更新次数；新训练握手后为 0。
+    pub fn optimizer_step(&self) -> u64 {
+        self.optimizer_step
     }
 
     /// 测试用：直接包一个已有的控制连接，不启动子进程。
@@ -694,6 +714,8 @@ impl Worker {
             run_dir,
             response_timeout,
             last_round: None,
+            start_step: 0,
+            optimizer_step: 0,
             stderr: None,
         }
     }
@@ -746,11 +768,16 @@ impl Worker {
                     )));
                 }
                 let step = response["step"].as_u64().unwrap_or(request.round);
+                let metrics = response.get("metrics").cloned().unwrap_or(Value::Null);
+                if let Some(optimizer_step) = metrics.get("optimizer_step").and_then(Value::as_f64)
+                {
+                    self.optimizer_step = optimizer_step.max(0.0) as u64;
+                }
                 self.last_round = Some(round);
                 Ok(RoundResult {
                     round,
                     step,
-                    metrics: response.get("metrics").cloned().unwrap_or(Value::Null),
+                    metrics,
                 })
             }
             Some("error") => Err(BridgeError::Worker(worker_message(&response))),
@@ -1343,5 +1370,16 @@ mod tests {
         assert!(duplicate.to_string().contains("轮次"), "{duplicate}");
 
         worker.shutdown().expect("正常停止 worker");
+
+        // 重启：worker 应从检查点恢复，并在 `ready` 里报告恢复到的轮次与优化器步。
+        let mut resumed = Worker::spawn(&python, &run_dir, &hello, &layout)
+            .expect("同一 run 目录应能从检查点重启");
+        assert_eq!(resumed.start_step(), 0, "第 0 轮写入的检查点");
+        assert!(
+            resumed.optimizer_step() > 0,
+            "续训握手必须报告恢复的优化器步：{}",
+            resumed.optimizer_step()
+        );
+        resumed.shutdown().expect("停止续训 worker");
     }
 }

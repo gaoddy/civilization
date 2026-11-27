@@ -42,6 +42,8 @@ pub struct C1Config {
     pub init_from_c0: bool,
     /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
     pub sample_threads: usize,
+    /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
+    pub resume: bool,
 }
 
 impl Default for C1Config {
@@ -60,6 +62,7 @@ impl Default for C1Config {
             value_reward: true,
             init_from_c0: true,
             sample_threads: 0,
+            resume: false,
         }
     }
 }
@@ -71,6 +74,8 @@ pub struct C1Output {
     pub episodes: usize,
     pub mean_return: f32,
     pub last_metrics: Metrics,
+    /// 从 C0 热启动时实际复制的张量数；未热启动为 0。
+    pub c0_copied: usize,
 }
 
 /// C1 训练错误。
@@ -79,6 +84,7 @@ pub enum C1Error {
     Trainer(TrainerError),
     Engine(EngineError),
     Model(ai_model::ModelError),
+    Weights(crate::weights_init::CopyError),
     NoData(String),
 }
 
@@ -88,6 +94,7 @@ impl std::fmt::Display for C1Error {
             Self::Trainer(error) => write!(f, "训练失败：{error}"),
             Self::Engine(error) => write!(f, "环境失败：{}", error.0),
             Self::Model(error) => write!(f, "模型失败：{error}"),
+            Self::Weights(error) => write!(f, "权重初始化失败：{error}"),
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
         }
     }
@@ -110,6 +117,12 @@ impl From<EngineError> for C1Error {
 impl From<ai_model::ModelError> for C1Error {
     fn from(error: ai_model::ModelError) -> Self {
         Self::Model(error)
+    }
+}
+
+impl From<crate::weights_init::CopyError> for C1Error {
+    fn from(error: crate::weights_init::CopyError) -> Self {
+        Self::Weights(error)
     }
 }
 
@@ -321,11 +334,19 @@ pub fn train_c1(
         index.skill_count(),
         cfg.seed,
     );
-    if cfg.init_from_c0
-        && let Some(c0) = c0
-    {
-        copy_matching(&mut weights, c0);
-    }
+    // 续训时 worker 以检查点为准，初始权重不参与；此时不去做 C0 复制，
+    // 避免旧目录与新 C0 形状不一致时把一次合法续训卡在无关的初始化上。
+    let c0_copied = if cfg.init_from_c0 && !cfg.resume {
+        let source = c0.ok_or_else(|| C1Error::NoData("热启动需要 C0 权重".to_string()))?;
+        let copied = copy_matching(&mut weights, source)?;
+        println!("从 C0 热启动：复制 {copied} 个张量");
+        copied
+    } else {
+        if cfg.resume {
+            println!("续训：忽略 C0 初始权重，以检查点为准");
+        }
+        0
+    };
     let value_weights = if cfg.value_reward { c0.cloned() } else { None };
     if cfg.value_reward && value_weights.is_none() {
         return Err(C1Error::NoData("价值奖励需要 C0 权重".to_string()));
@@ -333,7 +354,7 @@ pub fn train_c1(
 
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
-    let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout)?;
+    let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
 
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut episodes = 0usize;
@@ -360,7 +381,9 @@ pub fn train_c1(
         if !batch.is_empty() {
             batch.objective = Some(gae_objective(&batch, &cfg.ppo));
             let outcome = trainer.submit(&batch, SubmitOptions::default())?;
-            last_metrics = outcome.metrics;
+            if outcome.updates > 0 {
+                last_metrics = outcome.metrics;
+            }
         }
     }
 
@@ -376,5 +399,6 @@ pub fn train_c1(
         episodes,
         mean_return,
         last_metrics,
+        c0_copied,
     })
 }
