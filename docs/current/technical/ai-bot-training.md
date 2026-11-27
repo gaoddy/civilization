@@ -89,7 +89,7 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 | `AI_MODELS` | `../output/models`（相对 `server/`） | 训练产物根目录 |
 | `SEED` | `0` | 各阶段随机种子（C0/C1/C2 共用） |
 | `GAMES` | `2000` | `ai-data` 生成的棋盘对数 |
-| `EPISODES` | `1000` | C2 总对局数 |
+| `EPISODES` | `1000` | C2 本次会话对局数（续训时按原始计划退火，见 §6） |
 | `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature（Python/MLX 更新在运行期，不需要设备 feature） |
@@ -119,6 +119,7 @@ output/models/<phase>/manifest.json # schema、weights_version、catalog_hash、
 output/models/c1/eval.json          # C1 冻结分布评测（胜率、均差）
 output/models/c1/run/checkpoint.safetensors # C1 训练检查点（含 model.*/optimizer.*，可 --resume 续训）
 output/models/c2/run/checkpoint.safetensors # C2 训练检查点（同上；run/ 另有 batch.bin、weights.safetensors、metrics.jsonl）
+output/models/c2/run/plan.json      # C2 首次运行的全局退火计划（续训读取，换计划需新起运行或删掉）
 output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的联盟快照（--checkpoint-every，默认每 20 次更新）
 output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 ```
@@ -162,7 +163,7 @@ C3（接入房间服务后的真实对局复核）仍未实跑：本分支只有
 
 ## 6. 重训
 
-1. 卡表或规则变化后按 `make ai-data` → C0 → C1 → C2 顺序重跑；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训；LR/熵退火按全局优化器步数接续，不会跳回起点或瞬间跳到终点。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
+1. 卡表或规则变化后按 `make ai-data` → C0 → C1 → C2 顺序重跑；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训。C1 每轮用配置里的固定 LR/熵，没有退火计划；C2 首次运行把全局退火计划写入 `run/plan.json`，续训沿用该原始计划按 `step / 原始总计划` 重算 LR/熵，不会把本次会话计划再加到起点上；要换计划（例如改 `EPISODES`）需显式新起运行目录或删除 `plan.json`。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
 2. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → C1 → C2 重训。
 3. 训练可复现：初始化种子化（`seed_weights`），同一 seed 与步数得到同一份权重。
 4. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。

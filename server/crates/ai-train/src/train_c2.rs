@@ -203,6 +203,64 @@ pub fn planned_optimizer_steps(total_updates: usize, c1_mix: f32, epochs: usize)
         .saturating_mul(epochs.max(1) as u64)
 }
 
+/// 首次运行写入、续训读取的全局退火计划文件名。
+pub const PLAN_FILE: &str = "plan.json";
+
+/// 解析本次运行的全局退火计划。
+///
+/// 首次（非续训）运行把本次计划写入 `run/plan.json`；续训读取原始计划，使退火
+/// 始终按 `step / 原始总计划` 重算，而不是把本次会话计划再加到起点上——否则默认
+/// `make train-cX RESUME=1`（本次计划仍等于原计划）会把进度压到约一半，多次中断
+/// 续训会一直卡住。旧运行目录没有该文件时回退到「起点步数 + 本次计划」并告警。
+fn resolve_annealing_plan(
+    run_dir: &Path,
+    resume: bool,
+    start_optimizer_step: u64,
+    session_planned_steps: u64,
+) -> Result<u64, C2Error> {
+    let path = run_dir.join(PLAN_FILE);
+    if !resume {
+        let body = serde_json::json!({ "planned_optimizer_steps": session_planned_steps });
+        let encoded = serde_json::to_vec(&body)
+            .map_err(|error| C2Error::Io(format!("序列化 {} 失败：{error}", path.display())))?;
+        // 先写临时文件再改名，避免中断留下半截 plan.json。
+        let tmp = run_dir.join(format!("{PLAN_FILE}.tmp"));
+        std::fs::write(&tmp, encoded)
+            .and_then(|()| std::fs::rename(&tmp, &path))
+            .map_err(|error| C2Error::Io(format!("写入 {} 失败：{error}", path.display())))?;
+        return Ok(session_planned_steps);
+    }
+    match std::fs::read_to_string(&path) {
+        Ok(text) => {
+            let value: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|error| C2Error::Io(format!("解析 {} 失败：{error}", path.display())))?;
+            value
+                .get("planned_optimizer_steps")
+                .and_then(serde_json::Value::as_u64)
+                .ok_or_else(|| {
+                    C2Error::Io(format!(
+                        "{} 缺少 planned_optimizer_steps 或不是非负整数",
+                        path.display()
+                    ))
+                })
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let fallback =
+                total_planned_optimizer_steps(start_optimizer_step, session_planned_steps);
+            println!(
+                "续训未找到 {}：按「起点步数 {start_optimizer_step} + 本次计划 \
+                 {session_planned_steps}」计算退火分母；原始全局计划可能已丢失",
+                path.display()
+            );
+            Ok(fallback)
+        }
+        Err(error) => Err(C2Error::Io(format!(
+            "读取 {} 失败：{error}",
+            path.display()
+        ))),
+    }
+}
+
 /// 训练产物。
 #[derive(Debug)]
 pub struct C2Output {
@@ -502,6 +560,8 @@ pub enum C2Error {
     NoData(String),
     /// 训练中途出现 NaN/无穷：观测、logit 或权重。
     NonFinite(String),
+    /// 运行目录读写失败（如退火计划文件）。
+    Io(String),
 }
 
 impl std::fmt::Display for C2Error {
@@ -514,6 +574,7 @@ impl std::fmt::Display for C2Error {
             Self::Shape(message) => write!(f, "张量形状不符：{message}"),
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
             Self::NonFinite(message) => write!(f, "出现非有限值：{message}"),
+            Self::Io(message) => write!(f, "文件操作失败：{message}"),
         }
     }
 }
@@ -1631,14 +1692,18 @@ pub fn train_c2(
     // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
     // 跳过的块不推进它，因此退火不会回到 0，也不会被跳过块虚增。
     //
-    // 分母必须是**全局累计计划**（检查点起点步数 + 本次会话计划），不能只用本次
-    // episodes：否则续训首个更新会把进度算成「本次已完成比例」，LR 与熵瞬间跳到
-    // 终点。本次会话计划与上次不同时，按新的全局总计划归一，允许一次性跳变。
+    // 分母是首次运行写入 `run/plan.json` 的全局计划；续训直接沿用该值，不能把
+    // 本次会话计划再加到起点上，否则默认 `RESUME=1` 会把进度压到约一半。
+    // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
     let start_optimizer_step = trainer.optimizer_step();
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
     let session_planned_steps = planned_optimizer_steps(total_updates, cfg.c1_mix, cfg.ppo.epochs);
-    let total_planned_steps =
-        total_planned_optimizer_steps(start_optimizer_step, session_planned_steps);
+    let total_planned_steps = resolve_annealing_plan(
+        run_dir,
+        cfg.resume,
+        start_optimizer_step,
+        session_planned_steps,
+    )?;
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let mut transitions = 0usize;
@@ -2407,6 +2472,153 @@ mod tests {
             None,
             "正式训练不应改变 worker 的默认检查点频率"
         );
+    }
+
+    fn unique_run_dir(tag: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("系统时钟")
+            .as_nanos();
+        std::env::temp_dir().join(format!("ai-train-c2-{tag}-{}-{nanos}", std::process::id()))
+    }
+
+    fn real_python() -> PathBuf {
+        let path = crate::bridge::python_interpreter();
+        assert!(
+            path.is_file(),
+            "端到端测试需要 {}；先运行 make ai-python-setup（或设置 AI_TRAIN_PYTHON）",
+            path.display()
+        );
+        path
+    }
+
+    fn metrics_rows(run_dir: &Path) -> Vec<serde_json::Value> {
+        let path = run_dir.join("metrics.jsonl");
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("读取 {} 失败：{error}", path.display()));
+        text.lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| serde_json::from_str(line).expect("metrics 行应为 JSON"))
+            .collect()
+    }
+
+    /// plan.json 首次写入、续训读取；旧运行缺文件时才回退到起点加本次计划。
+    #[test]
+    fn annealing_plan_prefers_original_plan_file() {
+        let dir = unique_run_dir("plan-file");
+        std::fs::create_dir_all(&dir).expect("创建测试目录");
+        assert_eq!(
+            resolve_annealing_plan(&dir, false, 0, 7).expect("首次运行写计划"),
+            7
+        );
+        let text = std::fs::read_to_string(dir.join(PLAN_FILE)).expect("plan.json 应已写入");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("plan.json 是 JSON");
+        assert_eq!(value["planned_optimizer_steps"], serde_json::json!(7));
+        assert_eq!(
+            resolve_annealing_plan(&dir, true, 3, 999).expect("续训应读原始计划"),
+            7,
+            "续训必须忽略本次会话计划"
+        );
+
+        let old = unique_run_dir("plan-old");
+        std::fs::create_dir_all(&old).expect("创建测试目录");
+        assert_eq!(
+            resolve_annealing_plan(&old, true, 5, 6).expect("旧运行应回退"),
+            11,
+            "缺 plan.json 时回退到「起点步数 + 本次计划」"
+        );
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::remove_dir_all(&old).ok();
+    }
+
+    /// 默认命令带 `RESUME=1` 时，退火必须沿用首次运行写下的全局计划。
+    ///
+    /// 场景：首次跑 `episodes=4` 但在 `max_updates=2` 处停下（模拟训练到一半），
+    /// 用同一份配置续训。原始全局计划 P=4，续训首个 update 的进度应是
+    /// `start / P`，而不是「本次计划再加到起点」得到的 `start / (start + P)`。
+    /// 若 `train_c2` 退回只用本次会话计划，这条 LR 断言会变红。
+    #[test]
+    fn resume_keeps_original_annealing_plan() {
+        let python = real_python();
+        let root = unique_run_dir("plan");
+        let run_dir = root.join("run");
+        let catalog = catalog();
+        // 4 局、每轮 1 局、1 epoch：首次运行的全局计划就是 4 个优化步。
+        let cfg = C2Config {
+            episodes: 4,
+            batch_episodes: 1,
+            c1_mix: 0.0,
+            league_size: 2,
+            snapshot_every: 0,
+            seeds: 0..16,
+            sample_threads: 1,
+            model: small_model(),
+            // 只验证编排与退火口径；把单局截短，避免每轮 1000+ 决策的采样成本。
+            max_steps_per_episode: 64,
+            max_updates: Some(2),
+            worker_checkpoint_every: Some(1),
+            ppo: PpoConfig {
+                epochs: 1,
+                min_update_decisions: 1,
+                ..PpoConfig::default()
+            },
+            ..C2Config::default()
+        };
+        train_c2(&catalog, &[], None, None, &cfg, &python, &run_dir)
+            .expect("首次训练应跑完更新预算");
+
+        let plan_text = std::fs::read_to_string(run_dir.join("plan.json"))
+            .expect("首次运行必须写 run/plan.json");
+        let plan: serde_json::Value = serde_json::from_str(&plan_text).expect("plan.json 是 JSON");
+        assert_eq!(
+            plan["planned_optimizer_steps"],
+            serde_json::json!(4),
+            "首次运行应记录原始全局计划"
+        );
+
+        let before = metrics_rows(&run_dir);
+        let start_step = before
+            .last()
+            .and_then(|row| row["step"].as_u64())
+            .expect("metrics 行应带优化器步数");
+        assert!(start_step >= 2, "检查点应至少推进两个优化步");
+        let expected = cosine_lr(cfg.ppo.lr, cfg.lr_floor, start_step as f32 / 4.0);
+        let session_only = cosine_lr(
+            cfg.ppo.lr,
+            cfg.lr_floor,
+            start_step as f32 / (start_step + 4) as f32,
+        );
+        assert_ne!(
+            expected, session_only,
+            "测试场景必须能区分原始计划与「本次计划再加起点」"
+        );
+
+        let resumed_cfg = C2Config {
+            resume: true,
+            ..cfg.clone()
+        };
+        train_c2(&catalog, &[], None, None, &resumed_cfg, &python, &run_dir)
+            .expect("续训应跑完更新预算");
+        let after = metrics_rows(&run_dir);
+        let resumed_row = after.get(before.len()).expect("续训应追加 metrics 行");
+        let observed = resumed_row["lr"].as_f64().expect("metrics 行应带 lr") as f32;
+        assert!(
+            (observed - expected).abs() < 1e-7,
+            "续训首个 update 的 LR 应按原始计划 {expected}，实际 {observed}；\
+             只用本次计划会得到 {session_only}"
+        );
+        assert!(
+            (observed - session_only).abs() > 1e-6,
+            "LR 不能等于只用本次会话计划的口径 {session_only}"
+        );
+        // 真实续训的数值留档：start/P、原始计划 LR 与「本次计划再加起点」LR。
+        println!(
+            "续训退火：start={start_step}, plan=4, progress={}, expected_lr={expected}, \
+             session_only_lr={session_only}, observed_lr={observed}",
+            start_step as f32 / 4.0
+        );
+
+        std::fs::remove_dir_all(&root).ok();
     }
 }
 
