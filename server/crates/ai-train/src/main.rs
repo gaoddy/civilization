@@ -28,7 +28,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]"
         );
         std::process::exit(2);
     }
@@ -286,6 +286,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let mut episodes = 200usize;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut batch_episodes: Option<usize> = None;
+    let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -311,6 +313,20 @@ fn train_c1(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--batch-episodes" => {
+                batch_episodes = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--batch-episodes 不是整数：{value}"))?,
+                );
+            }
+            "--sample-threads" => {
+                sample_threads = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--sample-threads 不是整数：{value}"))?,
+                );
+            }
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -323,6 +339,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let cfg = C1Config {
         episodes,
         seed,
+        batch_episodes: batch_episodes.unwrap_or(C1Config::default().batch_episodes),
+        sample_threads: sample_threads.unwrap_or(0),
         ..C1Config::default()
     };
     let output = train(&catalog, &pool, Some(&c0), &cfg).map_err(|error| error.to_string())?;
@@ -443,6 +461,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut lr_floor = 0.1f32;
     let mut entropy_final = 0.0f32;
     let mut objective = ai_train::ppo::Objective::Ppo;
+    let mut batch_episodes: Option<usize> = None;
+    let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -498,6 +518,20 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                 objective = ai_train::ppo::Objective::parse(&value)
                     .ok_or_else(|| format!("--objective 只支持 ppo 或 grpo：{value}"))?;
             }
+            "--batch-episodes" => {
+                batch_episodes = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--batch-episodes 不是整数：{value}"))?,
+                );
+            }
+            "--sample-threads" => {
+                sample_threads = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--sample-threads 不是整数：{value}"))?,
+                );
+            }
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -523,6 +557,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
         checkpoint_every,
         max_rearrange,
+        batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
+        sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
         entropy_final,
         ppo: ai_train::ppo::PpoConfig {

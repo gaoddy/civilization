@@ -7,25 +7,38 @@ AI_MODELS ?= ../output/models
 SEED ?= 0
 
 # 训练代码全在 `train` feature 后，默认 workspace 测试不会编译它们，必须显式开启。
+# macOS 额外编入 `metal` 后端，使 `AI_DEVICE=metal` 可在同一二进制上切换。
+# 训练设备默认 CPU：candle 0.11 的 Metal f32 反向实测慢于 CPU（见
+# docs/current/technical/ai-bot-training.md）；`AI_DEVICE=metal` 显式切换。
+ifeq ($(shell uname -s),Darwin)
+AI_FEATURES ?= train,metal
+AI_TEST_FEATURES ?= ai-train/train,ai-train/metal
+else
+AI_FEATURES ?= train
+AI_TEST_FEATURES ?= ai-train/train
+endif
+AI_DEVICE ?= cpu
+AI_ENV := AI_TRAIN_DEVICE=$(AI_DEVICE)
+
 ai-test:
-	cd server && cargo test -p ai-core -p ai-model -p ai-train --features ai-train/train
+	cd server && $(AI_ENV) cargo test -p ai-core -p ai-model -p ai-train --features $(AI_TEST_FEATURES)
 
 # 与 `make lint` 同一口径（格式 + clippy 全目标 + 警告即错误），feature 同样要显式开启。
 ai-check:
-	cd server && cargo fmt --check && cargo clippy -p ai-train --features train --all-targets -- -D warnings
+	cd server && cargo fmt --check && $(AI_ENV) cargo clippy -p ai-train --features $(AI_FEATURES) --all-targets -- -D warnings
 
 # C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
 ai-data:
-	cd server && cargo run --release -p ai-train --features train -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)
+	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)
 
 train-c0:
-	cd server && cargo run --release -p ai-train --features train -- train-c0 --out-dir $(AI_MODELS)/c0 --seed $(SEED)
+	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --out-dir $(AI_MODELS)/c0 --seed $(SEED)
 
 train-c1:
-	cd server && cargo run --release -p ai-train --features train -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED)
+	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),)
 
 train-c2:
-	cd server && cargo run --release -p ai-train --features train -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),)
+	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),)
 
 ai-eval:
-	cd server && cargo run --release -p ai-train --features train -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)
+	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)

@@ -254,10 +254,11 @@ fn mixed_batch_forward_matches_single_decisions() {
     ];
     let first = zero_obs();
     let second = zero_obs();
+    let device = model.device();
     let batch = Tensor::cat(
         &[
-            Tensor::from_vec(first.to_vec(), (1, ai_core::OBS_DIM), &Device::Cpu).expect("观测"),
-            Tensor::from_vec(second.to_vec(), (1, ai_core::OBS_DIM), &Device::Cpu).expect("观测"),
+            Tensor::from_vec(first.to_vec(), (1, ai_core::OBS_DIM), device).expect("观测"),
+            Tensor::from_vec(second.to_vec(), (1, ai_core::OBS_DIM), device).expect("观测"),
         ],
         0,
     )

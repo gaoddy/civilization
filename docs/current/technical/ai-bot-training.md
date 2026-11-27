@@ -61,6 +61,18 @@
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
 - **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。
 
+### 训练设备与吞吐（v3 管线）
+
+- **设备选择**：`AI_TRAIN_DEVICE` 决定训练与优化器所在设备。`metal` / `gpu` 要求编译时启用 `metal` feature，未启用直接报错，不静默降级；`cpu` 或不设置时用 CPU。`make ai-test` / `train-*` 在 macOS 上编译 `train,metal`，并传 `AI_TRAIN_DEVICE=cpu`（`AI_DEVICE=metal` 可切换），因为当前 candle 0.11 的 Metal f32 反向实测慢于 CPU（见下）。权重初始化按名字用确定性 RNG 生成，并显式写到 `VarMap` 所在设备。
+- **采样模型固定在 CPU**：Metal 后端要求 `candle` 的 `layer-norm`/`sigmoid` 由基础算子拼出来，逐决策推理还会让每次小算子都走一遍 GPU 调度。因此 rollout 改用独立的 CPU `TrainModel`（`TrainModel::new_on(Device::Cpu, ...)`），每轮更新后同步一次权重；权重 JSON/bin 格式与推理侧不变。
+- **批量前向**：训练前向不再逐决策启动小算子。决策按「选英雄 / 普通招募」两种模式分组，再按 `len × max_c ≤ 4096` 的行预算切块；块内候选补齐到同一 `max_c`，自注意力、类别头与组内 LSE 都是整块张量运算。补齐位置用有限大负数 `-1e30` 掩码（避免 −inf 参与减法产生 NaN），无效位输出收敛为有限值 0。组内 LSE 用 `[len, C, 16]` one-hot 掩码替代 `[len, C, C]`，同时避开 Metal 上 1D `scatter_add` 的单线程路径。
+- **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与 CPU 采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
+- **吞吐实测**（M1 Max，release，4 epoch，batch 为决策数；基准桩验证后已删除）：
+  - `train_step` CPU：500 → 3.0s（原 10.4s）、2000 → 11.3s（原 74.0s）、8000 → 57.9s（原 683.8s）；
+  - `train_step` Metal f32：500 → 2.5s、2000 → 22.2s、8000 → 317.3s，即 batch 越大越慢于 CPU；candle 0.11 的 Metal f32 GEMM/反向不是本项目的可行加速路径，默认不启用；若后续切换到 f16/bf16 或 candle 更新后再重新评估；
+  - 逐决策采样（CPU candle）约 0.95ms/次，纯 Rust `ai_model` 约 5.1ms/次，因此 rollout 用 CPU candle 模型。
+- **可复现性变化**：采样改到独立的 CPU 模型、每局独立随机流并并行执行后，同一 seed 的浮点轨迹与旧实现不再逐位一致；同设备、同线程数下仍然可复现（并行度不影响结果）。
+
 ## 3. 命令
 
 ```bash
@@ -81,6 +93,10 @@ make ai-check            # format + clippy（开启 train feature，警告即错
 | `SEED` | `0` | 各阶段随机种子（C0/C1/C2 共用） |
 | `GAMES` | `2000` | `ai-data` 生成的棋盘对数 |
 | `EPISODES` | `1000` | C2 总对局数 |
+| `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
+| `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
+| `AI_DEVICE` | `cpu` | 训练设备 `AI_TRAIN_DEVICE`：`cpu` / `metal`（`metal` 需 Darwin 构建） |
+| `AI_FEATURES` | Darwin `train,metal`，其余 `train` | 训练相关 cargo feature |
 | `MAX_REARRANGE` | `2` | C2 训练采样的站位预算（`ai_core::MAX_REARRANGE_PER_TURN`），只作用于训练 rollout |
 | `SEEDS` | `2000` | `ai-eval` 的固定种子数 |
 | `RUN` | 空 | `ai-eval --run <dir>`，把评测指向某个检查点目录 |

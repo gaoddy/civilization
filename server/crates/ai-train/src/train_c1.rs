@@ -3,6 +3,9 @@
 //! 每批采集若干整局，按候选动作采样并记录；训练与采样解耦，奖励由
 //! `RecruitEnv` 给出（C0 棋盘强度差或战斗结果）。
 
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use ai_core::{ActionFeatures, CardIndex};
 use ai_model::{ModelConfig, Weights};
 use rule_engine::data::Catalog;
@@ -34,6 +37,8 @@ pub struct C1Config {
     pub value_reward: bool,
     /// 用 C0 权重初始化主干与价值头。
     pub init_from_c0: bool,
+    /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
+    pub sample_threads: usize,
 }
 
 impl Default for C1Config {
@@ -52,6 +57,7 @@ impl Default for C1Config {
             seed: 0,
             value_reward: true,
             init_from_c0: true,
+            sample_threads: 0,
         }
     }
 }
@@ -97,6 +103,175 @@ impl From<EngineError> for C1Error {
     }
 }
 
+fn empty_batch() -> Batch {
+    Batch {
+        obs: Vec::new(),
+        actions: Vec::new(),
+        masks: Vec::new(),
+        logps: Vec::new(),
+        values: Vec::new(),
+        rewards: Vec::new(),
+        dones: Vec::new(),
+        candidates: Vec::new(),
+        objective: None,
+    }
+}
+
+fn append_batch(target: &mut Batch, mut source: Batch) {
+    target.obs.append(&mut source.obs);
+    target.actions.append(&mut source.actions);
+    target.masks.append(&mut source.masks);
+    target.logps.append(&mut source.logps);
+    target.values.append(&mut source.values);
+    target.rewards.append(&mut source.rewards);
+    target.dones.append(&mut source.dones);
+    target.candidates.append(&mut source.candidates);
+}
+
+/// 单座位采样 worker：独立环境、独立 CPU 采样模型与独立随机流。
+struct C1Worker<'a> {
+    env: RecruitEnv,
+    sampler: TrainModel,
+    distribution: &'a [BoardSample],
+    heroes: &'a [String],
+    seed: u64,
+}
+
+impl<'a> C1Worker<'a> {
+    fn new(
+        catalog: &Catalog,
+        distribution: &'a [BoardSample],
+        heroes: &'a [String],
+        value_weights: Option<&Weights>,
+        cfg: &C1Config,
+        weights: &Weights,
+    ) -> Result<Self, C1Error> {
+        let index = CardIndex::build(catalog);
+        let mut sampler = TrainModel::new_on(
+            candle_core::Device::Cpu,
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        )?;
+        sampler.load_matching(weights)?;
+        let mut env = RecruitEnv::new(catalog, value_weights.cloned(), cfg.model);
+        env.set_reward_mode(if cfg.value_reward {
+            RewardMode::Value
+        } else {
+            RewardMode::Combat
+        });
+        Ok(Self {
+            env,
+            sampler,
+            distribution,
+            heroes,
+            seed: cfg.seed,
+        })
+    }
+
+    fn run(&mut self, episode_index: usize) -> Result<(f32, Batch), C1Error> {
+        // 每局独立随机流：结果与线程数、调度顺序无关。
+        let mut rng = RandomPolicy::new(self.seed ^ 0x51EE_D1CE ^ episode_index as u64);
+        let opponent = &self.distribution[episode_index % self.distribution.len()];
+        let hero = self.heroes[rng.below(self.heroes.len() as u64) as usize].clone();
+        self.env.reset(
+            self.seed.wrapping_add(episode_index as u64),
+            &hero,
+            opponent,
+        )?;
+        let mut batch = empty_batch();
+        let mut episode_return = 0.0f32;
+        let mut steps = 0usize;
+        let mut turn = self.env.turn();
+        let mut per_turn = 0usize;
+        while !self.env.is_done() && steps < EPISODE_GUARD {
+            if self.env.turn() != turn {
+                turn = self.env.turn();
+                per_turn = 0;
+            }
+            let obs = self.env.observe();
+            let candidates = self.env.action_candidates();
+            let features: Vec<ActionFeatures> =
+                candidates.iter().map(|(_, feature)| *feature).collect();
+            let (logits, value) = self.sampler.logits(&obs, &features)?;
+            let mask = vec![true; features.len()];
+            let forced = if per_turn >= crate::eval::DECISIONS_PER_TURN {
+                candidates
+                    .iter()
+                    .position(|(candidate, _)| matches!(candidate, ai_core::Action::End))
+            } else {
+                None
+            };
+            let choice =
+                forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), &mut rng));
+            let logp = log_prob(&logits, &mask, choice);
+            let action = candidates[choice].0.clone();
+            let stepped = self.env.step(action)?;
+            episode_return += stepped.reward;
+            batch.obs.push(obs);
+            batch.actions.push(choice);
+            batch.masks.push(mask);
+            batch.logps.push(logp);
+            batch.values.push(value);
+            batch.rewards.push(stepped.reward);
+            batch.dones.push(stepped.done);
+            batch.candidates.push(features);
+            steps += 1;
+            per_turn += 1;
+        }
+        Ok((episode_return, batch))
+    }
+}
+
+/// 并行跑一批 C1 局，结果按局序返回。
+fn run_c1_batch(
+    catalog: &Catalog,
+    distribution: &[BoardSample],
+    heroes: &[String],
+    value_weights: Option<&Weights>,
+    cfg: &C1Config,
+    weights: &Weights,
+    indices: &[usize],
+) -> Result<Vec<(f32, Batch)>, C1Error> {
+    let threads = crate::ppo::sample_threads(cfg.sample_threads, indices.len());
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::with_capacity(indices.len()));
+    let failure = Mutex::new(None);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                let worker = || -> Result<(), C1Error> {
+                    let mut worker =
+                        C1Worker::new(catalog, distribution, heroes, value_weights, cfg, weights)?;
+                    loop {
+                        let slot = next.fetch_add(1, Ordering::Relaxed);
+                        if slot >= indices.len() {
+                            break;
+                        }
+                        let outcome = worker.run(indices[slot])?;
+                        results.lock().expect("结果锁").push((slot, outcome));
+                    }
+                    Ok(())
+                };
+                if let Err(error) = worker() {
+                    let mut slot = failure.lock().expect("错误锁");
+                    if slot.is_none() {
+                        *slot = Some(error);
+                    }
+                }
+            });
+        }
+    });
+    if let Some(error) = failure.into_inner().expect("错误锁") {
+        return Err(error);
+    }
+    let mut collected = results.into_inner().expect("结果锁");
+    collected.sort_by_key(|(slot, _)| *slot);
+    Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
+}
+
 pub fn train_c1(
     catalog: &Catalog,
     distribution: &[BoardSample],
@@ -127,14 +302,6 @@ pub fn train_c1(
     if cfg.value_reward && value_weights.is_none() {
         return Err(C1Error::NoData("价值奖励需要 C0 权重".to_string()));
     }
-    let mut env = RecruitEnv::new(catalog, value_weights, cfg.model);
-    env.set_reward_mode(if cfg.value_reward {
-        RewardMode::Value
-    } else {
-        RewardMode::Combat
-    });
-
-    let mut rng = RandomPolicy::new(cfg.seed ^ 0x51EE_D1CE);
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut episodes = 0usize;
     let mut last_metrics = Metrics {
@@ -144,64 +311,24 @@ pub fn train_c1(
         clip_fraction: 0.0,
     };
     while episodes < cfg.episodes {
-        let mut batch = Batch {
-            obs: Vec::new(),
-            actions: Vec::new(),
-            masks: Vec::new(),
-            logps: Vec::new(),
-            values: Vec::new(),
-            rewards: Vec::new(),
-            dones: Vec::new(),
-            candidates: Vec::new(),
-            objective: None,
-        };
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
-        for _ in 0..wanted {
-            let opponent = &distribution[episodes % distribution.len()];
-            let hero = heroes[rng.below(heroes.len() as u64) as usize].clone();
-            env.reset(cfg.seed.wrapping_add(episodes as u64), &hero, opponent)?;
-            episodes += 1;
-            let mut episode_return = 0.0f32;
-            let mut steps = 0usize;
-            let mut turn = env.turn();
-            let mut per_turn = 0usize;
-            while !env.is_done() && steps < EPISODE_GUARD {
-                if env.turn() != turn {
-                    turn = env.turn();
-                    per_turn = 0;
-                }
-                let obs = env.observe();
-                let candidates = env.action_candidates();
-                let features: Vec<ActionFeatures> =
-                    candidates.iter().map(|(_, feature)| *feature).collect();
-                let (logits, value) = model.logits(&obs, &features)?;
-                let mask = vec![true; features.len()];
-                let forced = if per_turn >= crate::eval::DECISIONS_PER_TURN {
-                    candidates
-                        .iter()
-                        .position(|(candidate, _)| matches!(candidate, ai_core::Action::End))
-                } else {
-                    None
-                };
-                let choice = forced
-                    .unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), &mut rng));
-                let logp = log_prob(&logits, &mask, choice);
-                let action = candidates[choice].0.clone();
-                let stepped = env.step(action)?;
-                episode_return += stepped.reward;
-                batch.obs.push(obs);
-                batch.actions.push(choice);
-                batch.masks.push(mask);
-                batch.logps.push(logp);
-                batch.values.push(value);
-                batch.rewards.push(stepped.reward);
-                batch.dones.push(stepped.done);
-                batch.candidates.push(features);
-                steps += 1;
-                per_turn += 1;
-            }
+        let weights = model.weights()?;
+        let indices: Vec<usize> = (episodes..episodes + wanted).collect();
+        let outcomes = run_c1_batch(
+            catalog,
+            distribution,
+            &heroes,
+            value_weights.as_ref(),
+            cfg,
+            &weights,
+            &indices,
+        )?;
+        let mut batch = empty_batch();
+        for (episode_return, part) in outcomes {
+            append_batch(&mut batch, part);
             returns.push(episode_return);
         }
+        episodes += wanted;
         if !batch.is_empty() {
             last_metrics = train_step(&mut model, &batch, &cfg.ppo)?;
         }

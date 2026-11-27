@@ -5,6 +5,8 @@
 
 use std::ops::Range;
 use std::path::PathBuf;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{Action, ActionFeatures, CardIndex, Observation};
 use ai_model::{ModelConfig, Weights, board_value, forward};
@@ -96,6 +98,8 @@ pub struct C2Config {
     pub snapshot_every: usize,
     /// 检查点根目录；`None` 表示不落盘。
     pub checkpoint_dir: Option<PathBuf>,
+    /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
+    pub sample_threads: usize,
     /// 每多少次 PPO 更新写一份检查点；0 表示不落盘。
     ///
     /// 只存权重（`<dir>/<更新次数>/weights.json`），不存优化器状态：崩了以后
@@ -142,6 +146,7 @@ impl Default for C2Config {
             },
             ppo: PpoConfig::default(),
             seed: 0,
+            sample_threads: 0,
         }
     }
 }
@@ -262,13 +267,12 @@ enum Opponent {
     Random,
 }
 
-fn resolve_opponent(env: &FullEnv, policy: PolicyId) -> Result<Opponent, C2Error> {
+fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, C2Error> {
     Ok(match policy {
         PolicyId::Current => Opponent::Current,
         PolicyId::Random => Opponent::Random,
         PolicyId::Snapshot(_) | PolicyId::Anchor(_) => {
-            let weights = env
-                .league()
+            let weights = league
                 .weights(policy)
                 .cloned()
                 .ok_or_else(|| C2Error::NoData(format!("联盟缺少对手 {policy:?}")))?;
@@ -360,7 +364,7 @@ fn check_weights(weights: &Weights, context: &str) -> Result<(), C2Error> {
 #[allow(clippy::too_many_arguments)]
 fn run_c1_episode(
     env: &mut RecruitEnv,
-    model: &mut TrainModel,
+    sampler: &TrainModel,
     distribution: &[BoardSample],
     heroes: &[String],
     episode_index: usize,
@@ -394,7 +398,7 @@ fn run_c1_episode(
             .collect();
         let features: Vec<ActionFeatures> =
             candidates.iter().map(|(_, feature)| *feature).collect();
-        let (logits, value) = model.logits(&obs, &features)?;
+        let (logits, value) = sampler.logits(&obs, &features)?;
         check_decision(
             &obs,
             &logits,
@@ -552,15 +556,47 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
     target.candidates.append(&mut source.candidates);
 }
 
+/// 一局 C2 的固定输入：由主线程按局序从联盟抽样，保证并行执行的随机序列
+/// 与线程数无关。
+struct C2Plan {
+    learner: Seat,
+    seat_policies: [PolicyId; PLAYER_COUNT],
+    opponents: Vec<Option<Opponent>>,
+}
+
+/// 主线程抽样：学习者座位与每个座位的对手策略。
+fn plan_c2_episode(env: &mut FullEnv, episode_index: usize) -> Result<C2Plan, C2Error> {
+    let learner = (episode_index % PLAYER_COUNT) as Seat;
+    let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
+    let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
+    for seat in 0..PLAYER_COUNT as Seat {
+        if seat == learner {
+            continue;
+        }
+        let policy = env.sample_policy(seat);
+        seat_policies[usize::from(seat)] = policy;
+        if policy != PolicyId::Current {
+            opponents[usize::from(seat)] = Some(resolve_opponent(env.league(), policy)?);
+        }
+    }
+    Ok(C2Plan {
+        learner,
+        seat_policies,
+        opponents,
+    })
+}
+
 /// 跑一局 C2 完整对局，学习者座位轮换，其余座位按联盟对手出招。
 ///
 /// 当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入批次；
 /// 开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
+/// 单局入口；并行训练走 `run_c2_episode_planned`，这里保留给单测。
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn run_c2_episode(
     catalog: &Catalog,
     env: &mut FullEnv,
-    model: &mut TrainModel,
+    sampler: &TrainModel,
     shaping: Option<(&Weights, &ModelConfig)>,
     gamma: f32,
     episode_index: usize,
@@ -570,24 +606,55 @@ fn run_c2_episode(
     max_steps: usize,
     max_rearrange: usize,
 ) -> Result<(f32, Option<u8>), C2Error> {
+    let plan = plan_c2_episode(env, episode_index)?;
+    let (episode_return, placement, outcomes) = run_c2_episode_planned(
+        catalog,
+        env,
+        sampler,
+        shaping,
+        gamma,
+        episode_index,
+        seed,
+        rng,
+        traces,
+        max_steps,
+        max_rearrange,
+        &plan,
+    )?;
+    // PFSP 记账留在抽样线程：worker 只跑对局，不碰共享联盟统计。
+    for (policy, won) in outcomes {
+        env.league_mut().record_outcome(policy, won);
+    }
+    Ok((episode_return, placement))
+}
+
+/// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负。
+type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>);
+
+/// 按预先抽好的座位策略跑一局；返回回报、名次与 PFSP 逐对手胜负。
+#[allow(clippy::too_many_arguments)]
+fn run_c2_episode_planned(
+    catalog: &Catalog,
+    env: &mut FullEnv,
+    sampler: &TrainModel,
+    shaping: Option<(&Weights, &ModelConfig)>,
+    gamma: f32,
+    episode_index: usize,
+    seed: u64,
+    rng: &mut RandomPolicy,
+    traces: &mut [SeatTrace],
+    max_steps: usize,
+    max_rearrange: usize,
+    plan: &C2Plan,
+) -> Result<EpisodeResult, C2Error> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), catalog);
     env.reset(seed, &candidates)?;
-    let learner = (episode_index % PLAYER_COUNT) as Seat;
+    let learner = plan.learner;
 
     let mut controlled = [false; PLAYER_COUNT];
-    controlled[usize::from(learner)] = true;
-    let mut opponents: Vec<Option<Opponent>> = (0..PLAYER_COUNT).map(|_| None).collect();
-    let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
-    for seat in 0..PLAYER_COUNT as Seat {
-        if seat == learner {
-            continue;
-        }
-        let policy = env.sample_policy(seat);
-        seat_policies[usize::from(seat)] = policy;
-        if policy == PolicyId::Current {
-            controlled[usize::from(seat)] = true;
-        } else {
-            opponents[usize::from(seat)] = Some(resolve_opponent(env, policy)?);
+    for (seat, policy) in plan.seat_policies.iter().enumerate() {
+        if usize::from(learner) == seat || *policy == PolicyId::Current {
+            controlled[seat] = true;
         }
     }
     for trace in traces.iter_mut() {
@@ -630,7 +697,7 @@ fn run_c2_episode(
 
         let (choice, pending) = if controlled[index] {
             let mask = vec![true; features.len()];
-            let (logits, value) = model.logits(&obs, &features)?;
+            let (logits, value) = sampler.logits(&obs, &features)?;
             check_decision(
                 &obs,
                 &logits,
@@ -642,10 +709,10 @@ fn run_c2_episode(
             let logp = log_prob(&logits, &mask, choice);
             (choice, Some((mask, logp, value)))
         } else {
-            let opponent = opponents[index]
+            let opponent = plan.opponents[index]
                 .as_ref()
                 .ok_or_else(|| C2Error::NoData("对手未初始化".to_string()))?;
-            let choice = opponent_choice(opponent, &obs, &features, model, forced, rng)?;
+            let choice = opponent_choice(opponent, &obs, &features, sampler, forced, rng)?;
             (choice, None)
         };
 
@@ -728,22 +795,23 @@ fn run_c2_episode(
             );
         }
     }
-    // PFSP 记账：学习座位名次优于某个对手座位就算「我们赢了它」。
+    // PFSP 记账数据：学习座位名次优于某个对手座位就算「我们赢了它」。
+    let mut outcomes = Vec::new();
     if let Some(learner_place) = env.placement(learner) {
         for seat in 0..PLAYER_COUNT as Seat {
-            let policy = seat_policies[usize::from(seat)];
+            let policy = plan.seat_policies[usize::from(seat)];
             if !matches!(policy, PolicyId::Snapshot(_) | PolicyId::Anchor(_)) {
                 continue;
             }
             if let Some(place) = env.placement(seat) {
-                env.league_mut()
-                    .record_outcome(policy, learner_place < place);
+                outcomes.push((policy, learner_place < place));
             }
         }
     }
     Ok((
         traces[usize::from(learner)].episode_return,
         env.placement(learner),
+        outcomes,
     ))
 }
 
@@ -751,7 +819,7 @@ fn opponent_choice(
     opponent: &Opponent,
     obs: &Observation,
     features: &[ActionFeatures],
-    model: &mut TrainModel,
+    sampler: &TrainModel,
     forced: Option<usize>,
     rng: &mut RandomPolicy,
 ) -> Result<usize, C2Error> {
@@ -760,7 +828,7 @@ fn opponent_choice(
     }
     Ok(match opponent {
         Opponent::Current => {
-            let (logits, _) = model.logits(obs, features)?;
+            let (logits, _) = sampler.logits(obs, features)?;
             let mask = vec![true; features.len()];
             sample_action(&masked_probs(&logits, &mask), rng)
         }
@@ -772,6 +840,194 @@ fn opponent_choice(
         }
         Opponent::Random => rng.below(features.len() as u64) as usize,
     })
+}
+
+/// 一局采样的固定输入，主线程按局序生成。
+struct EpisodeTask {
+    kind: EnvMix,
+    episode_index: usize,
+    seed: u64,
+    /// C2 才有：座位策略与对手在抽样阶段就固定下来。
+    plan: Option<C2Plan>,
+}
+
+/// 一局采样的产物；合并顺序与线程调度无关。
+struct EpisodeOutcome {
+    kind: EnvMix,
+    batch: Batch,
+    episode_return: f32,
+    completed: bool,
+    placement: Option<u8>,
+    outcomes: Vec<(PolicyId, bool)>,
+}
+
+/// 采样 worker：独立环境、独立随机流、独立的 CPU 采样模型。
+///
+/// 训练模型只在主线程更新；worker 每批从一份快照权重建模型，保证采样时
+/// 不会与训练线程共享任何可变状态。
+struct SampleWorker<'a> {
+    catalog: &'a Catalog,
+    distribution: &'a [BoardSample],
+    heroes: &'a [String],
+    cfg: &'a C2Config,
+    shaping: Option<(&'a Weights, &'a ModelConfig)>,
+    c2_env: FullEnv,
+    c1_env: RecruitEnv,
+    sampler: TrainModel,
+    traces: Vec<SeatTrace>,
+}
+
+impl<'a> SampleWorker<'a> {
+    fn new(
+        catalog: &'a Catalog,
+        distribution: &'a [BoardSample],
+        heroes: &'a [String],
+        c0: Option<&Weights>,
+        cfg: &'a C2Config,
+        shaping: Option<(&'a Weights, &'a ModelConfig)>,
+        weights: &Weights,
+    ) -> Result<Self, C2Error> {
+        let index = CardIndex::build(catalog);
+        let mut sampler = TrainModel::new_on(
+            candle_core::Device::Cpu,
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        )?;
+        sampler.load_matching(weights)?;
+        let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
+        if c0.is_some() {
+            c1_env.set_reward_mode(RewardMode::Value);
+        }
+        Ok(Self {
+            catalog,
+            distribution,
+            heroes,
+            cfg,
+            shaping,
+            c2_env: FullEnv::new(catalog, League::new(0, 0)),
+            c1_env,
+            sampler,
+            traces: (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect(),
+        })
+    }
+
+    fn run(&mut self, task: &EpisodeTask) -> Result<EpisodeOutcome, C2Error> {
+        // 每局独立随机流：同一 seed 下结果与线程数、调度顺序无关。
+        let mut rng = RandomPolicy::new(self.cfg.seed ^ task.episode_index as u64);
+        match task.kind {
+            EnvMix::C1 => {
+                let mut batch = empty_batch();
+                let episode_return = run_c1_episode(
+                    &mut self.c1_env,
+                    &self.sampler,
+                    self.distribution,
+                    self.heroes,
+                    task.episode_index,
+                    task.seed,
+                    &mut rng,
+                    &mut batch,
+                    self.cfg.max_rearrange,
+                )?;
+                Ok(EpisodeOutcome {
+                    kind: EnvMix::C1,
+                    batch,
+                    episode_return,
+                    completed: true,
+                    placement: None,
+                    outcomes: Vec::new(),
+                })
+            }
+            EnvMix::C2 => {
+                let plan = task
+                    .plan
+                    .as_ref()
+                    .ok_or_else(|| C2Error::NoData("C2 任务缺少座位计划".to_string()))?;
+                let (episode_return, placement, outcomes) = run_c2_episode_planned(
+                    self.catalog,
+                    &mut self.c2_env,
+                    &self.sampler,
+                    self.shaping,
+                    self.cfg.ppo.gamma,
+                    task.episode_index,
+                    task.seed,
+                    &mut rng,
+                    &mut self.traces,
+                    self.cfg.max_steps_per_episode,
+                    self.cfg.max_rearrange,
+                    plan,
+                )?;
+                let mut batch = empty_batch();
+                finish_c2_episode(&mut self.traces, &self.cfg.ppo, &mut batch);
+                Ok(EpisodeOutcome {
+                    kind: EnvMix::C2,
+                    batch,
+                    episode_return,
+                    completed: placement.is_some(),
+                    placement,
+                    outcomes,
+                })
+            }
+        }
+    }
+}
+
+/// 并行跑完一批对局，结果按局序返回。
+#[allow(clippy::too_many_arguments)]
+fn run_episodes_parallel(
+    catalog: &Catalog,
+    distribution: &[BoardSample],
+    heroes: &[String],
+    c0: Option<&Weights>,
+    cfg: &C2Config,
+    shaping: Option<(&Weights, &ModelConfig)>,
+    tasks: &[EpisodeTask],
+    weights: &Weights,
+) -> Result<Vec<EpisodeOutcome>, C2Error> {
+    let threads = crate::ppo::sample_threads(cfg.sample_threads, tasks.len());
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::with_capacity(tasks.len()));
+    let failure = Mutex::new(None);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                let worker = || -> Result<(), C2Error> {
+                    let mut worker = SampleWorker::new(
+                        catalog,
+                        distribution,
+                        heroes,
+                        c0,
+                        cfg,
+                        shaping,
+                        weights,
+                    )?;
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        if index >= tasks.len() {
+                            break;
+                        }
+                        let outcome = worker.run(&tasks[index])?;
+                        results.lock().expect("结果锁").push((index, outcome));
+                    }
+                    Ok(())
+                };
+                if let Err(error) = worker() {
+                    let mut slot = failure.lock().expect("错误锁");
+                    if slot.is_none() {
+                        *slot = Some(error);
+                    }
+                }
+            });
+        }
+    });
+    if let Some(error) = failure.into_inner().expect("错误锁") {
+        return Err(error);
+    }
+    let mut collected = results.into_inner().expect("结果锁");
+    collected.sort_by_key(|(index, _)| *index);
+    Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
 }
 
 /// 训练 C2 策略。
@@ -807,10 +1063,6 @@ pub fn train_c2(
     if let Some(c0) = c0 {
         load_critic(&mut model, c0)?;
     }
-    let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
-    if c0.is_some() {
-        c1_env.set_reward_mode(RewardMode::Value);
-    }
 
     let mut league = League::new(cfg.seed ^ 0x1EA6_0E01, cfg.league_size);
     if let Some(c1) = c1 {
@@ -818,7 +1070,6 @@ pub fn train_c2(
     }
     let mut env = FullEnv::new(catalog, league);
 
-    let mut rng = RandomPolicy::new(cfg.seed ^ 0x51EE_D1CE);
     let mut mix = MixSampler::new(cfg.c1_mix);
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut placements = Vec::new();
@@ -833,64 +1084,63 @@ pub fn train_c2(
         entropy: 0.0,
         clip_fraction: 0.0,
     };
-    let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
     let mut transitions = 0usize;
     let shaping = c0.map(|weights| (weights, &cfg.model));
     while episodes < cfg.episodes {
         let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
+        // 先按局序固定每局的环境类型、种子与座位策略：联盟抽样只发生在主线程，
+        // worker 只读预先算好的计划，随机序列与线程数无关。
+        let mut tasks = Vec::with_capacity(wanted);
+        for offset in 0..wanted {
+            let episode_index = episodes + offset;
+            let seed = cfg.seeds.start + (episode_index as u64 % span);
+            let kind = mix.pick();
+            let plan = match kind {
+                EnvMix::C1 => None,
+                EnvMix::C2 => Some(plan_c2_episode(&mut env, episode_index)?),
+            };
+            tasks.push(EpisodeTask {
+                kind,
+                episode_index,
+                seed,
+                plan,
+            });
+        }
+        episodes += wanted;
+        let weights = model.weights()?;
+        let outcomes = run_episodes_parallel(
+            catalog,
+            distribution,
+            &heroes,
+            c0,
+            cfg,
+            shaping,
+            &tasks,
+            &weights,
+        )?;
         // 批次属于本轮更新：C1 样本不能跨更新累积，否则旧策略数据被反复重训。
         let mut c1_batch = empty_batch();
         let mut c2_batch = empty_batch();
-        for _ in 0..wanted {
-            let seed = cfg.seeds.start + (episodes as u64 % span);
-            let (episode_return, completed) = match mix.pick() {
-                EnvMix::C1 => (
-                    run_c1_episode(
-                        &mut c1_env,
-                        &mut model,
-                        distribution,
-                        &heroes,
-                        episodes,
-                        seed,
-                        &mut rng,
-                        &mut c1_batch,
-                        cfg.max_rearrange,
-                    )?,
-                    true,
-                ),
+        for outcome in outcomes {
+            match outcome.kind {
+                EnvMix::C1 => append_batch(&mut c1_batch, outcome.batch),
                 EnvMix::C2 => {
-                    let (episode_return, placement) = run_c2_episode(
-                        catalog,
-                        &mut env,
-                        &mut model,
-                        shaping,
-                        cfg.ppo.gamma,
-                        episodes,
-                        seed,
-                        &mut rng,
-                        &mut traces,
-                        cfg.max_steps_per_episode,
-                        cfg.max_rearrange,
-                    )?;
-                    finish_c2_episode(&mut traces, &cfg.ppo, &mut c2_batch);
-                    match placement {
-                        Some(place) => {
-                            placements.push(f32::from(place));
-                            (episode_return, true)
-                        }
-                        // 截断局没有名次，也没有终点奖励：回报与名次都不计入均值，
-                        // 只记数，避免统计被半局样本拉低。
-                        None => {
-                            truncated_episodes += 1;
-                            (0.0, false)
-                        }
+                    append_batch(&mut c2_batch, outcome.batch);
+                    for (policy, won) in outcome.outcomes {
+                        env.league_mut().record_outcome(policy, won);
                     }
                 }
-            };
-            if completed {
-                returns.push(episode_return);
             }
-            episodes += 1;
+            if outcome.completed {
+                returns.push(outcome.episode_return);
+            }
+            match outcome.placement {
+                Some(place) => placements.push(f32::from(place)),
+                // 截断局没有名次，也没有终点奖励：回报与名次都不计入均值，
+                // 只记数，避免统计被半局样本拉低。
+                None if outcome.kind == EnvMix::C2 => truncated_episodes += 1,
+                None => {}
+            }
         }
         // PPO 的优势跨本轮全部轨迹统一归一化（GRPO 的组内优势已经标准化）。
         if cfg.ppo.objective == Objective::Ppo
@@ -1110,7 +1360,7 @@ mod tests {
             run_c2_episode(
                 &catalog,
                 &mut env,
-                &mut model,
+                &model,
                 None,
                 cfg.ppo.gamma,
                 episode,
@@ -1155,7 +1405,7 @@ mod tests {
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let index = ai_core::CardIndex::build(&catalog);
-        let mut model = TrainModel::new(
+        let model = TrainModel::new(
             &cfg.model,
             index.card_count(),
             index.hero_count(),
@@ -1170,7 +1420,7 @@ mod tests {
             let (episode_return, placement) = run_c2_episode(
                 &catalog,
                 &mut env,
-                &mut model,
+                &model,
                 None,
                 cfg.ppo.gamma,
                 episode,
@@ -1260,7 +1510,7 @@ mod tests {
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let index = ai_core::CardIndex::build(&catalog);
-        let mut model = TrainModel::new(
+        let model = TrainModel::new(
             &cfg.model,
             index.card_count(),
             index.hero_count(),
@@ -1274,7 +1524,7 @@ mod tests {
         run_c2_episode(
             &catalog,
             &mut env,
-            &mut model,
+            &model,
             None,
             cfg.ppo.gamma,
             0,
@@ -1305,6 +1555,45 @@ mod tests {
                 .count();
             assert_eq!(dones, 1, "座位 {seat} 的轨迹应恰有一条终局 transition");
         }
+    }
+
+    /// 采样并行度只影响速度：同一 seed 下 1 线程与 4 线程必须得到完全相同的权重。
+    ///
+    /// 每局用自己的随机流、联盟抽样固定在主线程，worker 之间没有共享可变状态，
+    /// 所以合并顺序与调度顺序都不影响结果。
+    #[test]
+    fn parallel_sampling_is_thread_count_invariant() {
+        let catalog = catalog();
+        let base = C2Config {
+            seeds: 0..2,
+            episodes: 2,
+            batch_episodes: 2,
+            c1_mix: 0.0,
+            model: small_model(),
+            sample_threads: 1,
+            ..C2Config::default()
+        };
+        let single = train_c2(&catalog, &[], None, None, &base).expect("单线程训练");
+        let multi = train_c2(
+            &catalog,
+            &[],
+            None,
+            None,
+            &C2Config {
+                sample_threads: 4,
+                ..base.clone()
+            },
+        )
+        .expect("多线程训练");
+        assert_eq!(
+            single.weights.tensors, multi.weights.tensors,
+            "并行采样不得改变训练结果"
+        );
+        assert_eq!(
+            single.mean_return.to_bits(),
+            multi.mean_return.to_bits(),
+            "并行采样不得改变回报"
+        );
     }
 }
 

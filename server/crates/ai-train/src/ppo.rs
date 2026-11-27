@@ -205,11 +205,29 @@ impl TrainModel {
         skill_count: usize,
         seed: u64,
     ) -> candle_core::Result<Self> {
-        let device = train_device()?;
+        Self::new_on(
+            train_device()?,
+            cfg,
+            card_count,
+            hero_count,
+            skill_count,
+            seed,
+        )
+    }
+
+    /// 在指定设备上建模型；采样模型固定用 CPU，不受训练设备影响。
+    pub fn new_on(
+        device: Device,
+        cfg: &ModelConfig,
+        card_count: usize,
+        hero_count: usize,
+        skill_count: usize,
+        seed: u64,
+    ) -> candle_core::Result<Self> {
         let var_map = VarMap::new();
         let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
         build_layers(vb, cfg, card_count, hero_count, skill_count)?;
-        seed_weights(&var_map, seed)?;
+        seed_weights(&var_map, seed, &device)?;
         let vb = VarBuilder::from_varmap(&var_map, DType::F32, &device);
         let layers = build_layers(vb, cfg, card_count, hero_count, skill_count)?;
         Ok(Self {
@@ -321,6 +339,11 @@ impl TrainModel {
         &self.cfg
     }
 
+    /// 模型所在设备。
+    pub fn device(&self) -> &Device {
+        &self.device
+    }
+
     /// 导出为推理侧权重。
     pub fn weights(&self) -> Result<Weights, candle_core::Error> {
         let mut weights = extract_weights(&self.var_map)?;
@@ -336,6 +359,9 @@ impl TrainModel {
     /// `heroes` 是每个决策的座位英雄索引，与 `obs` 的行一一对应。
     ///
     /// 不能从观测向量里反读：英雄在观测里是归一化后的特征，不是索引。
+    ///
+    /// 实现按「候选数分块 + 补 padding」一次算完整块，不再逐决策启动小算子；
+    /// 训练热路径用 [`TrainModel::chunk_terms`] 直接拿块内 log 概率，不经过这里的扁平化。
     pub fn forward(
         &self,
         obs: &Tensor,
@@ -357,15 +383,7 @@ impl TrainModel {
             )));
         }
         let device = obs.device();
-
-        let mut hidden = obs.clone();
-        for layer in &self.trunk {
-            hidden = layer.forward(&hidden)?.relu()?;
-        }
-        let value = self
-            .value_out
-            .forward(&self.value_hidden.forward(&hidden)?.relu()?)?
-            .squeeze(1)?;
+        let (hidden, value) = self.trunk_value(obs)?;
 
         let total = candidates.len();
         if total == 0 {
@@ -373,87 +391,30 @@ impl TrainModel {
             return Ok((logits, value));
         }
 
-        let mut row_ids = Vec::with_capacity(total);
-        for decision in 0..batch {
-            for _ in offsets[decision]..offsets[decision + 1] {
-                row_ids.push(decision as i64);
-            }
-        }
-        let row_ids = Tensor::from_vec(row_ids, total, device)?;
-        let trunk_rows = hidden.index_select(&row_ids, 0)?;
+        let counts: Vec<usize> = (0..batch)
+            .map(|decision| offsets[decision + 1] - offsets[decision])
+            .collect();
+        let hero_flags = hero_flags(&counts, candidates, offsets);
+        let chunks = plan_chunks(&counts, &hero_flags);
 
-        let hero_indices: Vec<i32> = candidates
-            .iter()
-            .enumerate()
-            .map(|(position, feature)| {
-                if feature.hero >= 0 {
-                    feature.hero
-                } else {
-                    let decision = decision_of(offsets, position);
-                    heroes[decision]
+        let mut pieces = Vec::with_capacity(chunks.len());
+        for chunk in &chunks {
+            let hidden_chunk = hidden.narrow(0, chunk.first, chunk.len)?;
+            let logits = self.chunk_logits(&hidden_chunk, candidates, offsets, chunk, heroes)?;
+            let mut positions = Vec::new();
+            for local in 0..chunk.len {
+                let decision = chunk.first + local;
+                for slot in 0..counts[decision] {
+                    positions.push((local * chunk.max_c + slot) as i64);
                 }
-            })
-            .collect();
-        let card_indices: Vec<i32> = candidates.iter().map(|feature| feature.card).collect();
-        let target_indices: Vec<i32> = candidates
-            .iter()
-            .map(|feature| feature.target_card)
-            .collect();
-        let skill_indices: Vec<i32> = candidates.iter().map(|feature| feature.skill).collect();
-
-        let card_table = self.card.clone();
-        let hero_table = self.hero.clone();
-        let skill_table = self.skill.clone();
-        let card_rows = embed(&card_table, &card_indices, "card.emb")?;
-        let hero_rows = embed(&hero_table, &hero_indices, "hero.emb")?;
-        let skill_rows = embed(&skill_table, &skill_indices, "skill.emb")?;
-        let target_rows = embed(&card_table, &target_indices, "card.emb")?;
-
-        let mut values = Vec::with_capacity(total * ACTION_FEATURE_DIM);
-        for feature in candidates {
-            values.extend_from_slice(&feature.values);
-        }
-        let values = Tensor::from_vec(values, (total, ACTION_FEATURE_DIM), device)?;
-        let input = Tensor::cat(
-            &[
-                card_rows,
-                hero_rows.clone(),
-                skill_rows,
-                target_rows,
-                values,
-                trunk_rows.clone(),
-            ],
-            1,
-        )?;
-        let tokens = self.candidate_hidden.forward(&input)?.relu()?;
-
-        // 自注意力只在同一决策的候选之间做，所以逐决策循环；每局决策数在数百量级，
-        // 单个决策的候选不超过几十，逐决策计算比补齐掩码实现更容易对齐推理端。
-        let mut pieces: Vec<Tensor> = Vec::with_capacity(batch);
-        for decision in 0..batch {
-            let (start, end) = (offsets[decision], offsets[decision + 1]);
-            let count = end.saturating_sub(start);
-            if count == 0 {
+            }
+            if positions.is_empty() {
                 continue;
             }
-            let index = Tensor::from_vec(
-                (start..end)
-                    .map(|position| position as i64)
-                    .collect::<Vec<_>>(),
-                count,
-                device,
-            )?;
-            let hero_choice = candidates[start].kind == ai_core::Action::PICK_HERO_KIND;
-            let logits = if hero_choice {
-                let heroes = hero_rows.index_select(&index, 0)?;
-                let trunks = trunk_rows.index_select(&index, 0)?;
-                let selected = Tensor::cat(&[heroes, trunks], 1)?;
-                let scored = self.hero_head_hidden.forward(&selected)?.relu()?;
-                self.hero_head_out.forward(&scored)?.squeeze(1)?
-            } else {
-                self.decision_logits(&tokens, &trunk_rows, &index, &candidates[start..end], start)?
-            };
-            pieces.push(logits);
+            let flat = logits.flatten_all()?;
+            let length = positions.len();
+            let positions = Tensor::from_vec(positions, length, device)?;
+            pieces.push(flat.index_select(&positions, 0)?);
         }
         let logits = if pieces.is_empty() {
             Tensor::zeros(0, DType::F32, device)?
@@ -463,90 +424,264 @@ impl TrainModel {
         Ok((logits, value))
     }
 
-    /// 单个决策的候选 logit：一层候选自注意力 + 类别/组内两层头。
+    /// 主干与价值头；返回 `[batch, hidden]` 与 `[batch]`。
+    fn trunk_value(&self, obs: &Tensor) -> candle_core::Result<(Tensor, Tensor)> {
+        let mut hidden = obs.clone();
+        for layer in &self.trunk {
+            hidden = layer.forward(&hidden)?.relu()?;
+        }
+        let value = self
+            .value_out
+            .forward(&self.value_hidden.forward(&hidden)?.relu()?)?;
+        Ok((hidden, value.squeeze(1)?))
+    }
+
+    /// 一个块的候选 logit：`[chunk.len, max_c]`，无效 padding 位置为有限值 0。
     ///
-    /// 输出与 `ai_model::forward_scored` 的 `logits` 同一口径：层级 log 概率。
-    fn decision_logits(
+    /// 块内所有决策同属「选英雄」或「普通招募」一种模式，因此不需要跨模式回填。
+    fn chunk_logits(
         &self,
-        tokens: &Tensor,
-        trunk_rows: &Tensor,
-        index: &Tensor,
-        features: &[ActionFeatures],
-        start: usize,
+        hidden: &Tensor,
+        candidates: &[ActionFeatures],
+        offsets: &[usize],
+        chunk: &Chunk,
+        heroes: &[i32],
     ) -> candle_core::Result<Tensor> {
-        let count = features.len();
-        let device = tokens.device();
-        let hidden = self.cfg.hidden;
+        let device = hidden.device();
+        let rows = chunk.len * chunk.max_c;
+        let mut card_indices = Vec::with_capacity(rows);
+        let mut hero_indices = Vec::with_capacity(rows);
+        let mut skill_indices = Vec::with_capacity(rows);
+        let mut target_indices = Vec::with_capacity(rows);
+        let mut trunk_ids = Vec::with_capacity(rows);
+        let mut kinds = Vec::with_capacity(rows);
+        let mut valid: Vec<f32> = Vec::with_capacity(rows);
+        let mut values = Vec::with_capacity(rows * ACTION_FEATURE_DIM);
+        for local in 0..chunk.len {
+            let decision = chunk.first + local;
+            let start = offsets[decision];
+            let end = offsets[decision + 1];
+            let count = end - start;
+            let fallback = if count > 0 {
+                candidates[start]
+            } else {
+                ActionFeatures {
+                    kind: 0,
+                    card: -1,
+                    target_card: -1,
+                    skill: -1,
+                    hero: -1,
+                    values: [0.0; ACTION_FEATURE_DIM],
+                }
+            };
+            for slot in 0..chunk.max_c {
+                let present = slot < count;
+                let feature = if present {
+                    candidates[start + slot]
+                } else {
+                    fallback
+                };
+                card_indices.push(feature.card);
+                hero_indices.push(if feature.hero >= 0 {
+                    feature.hero
+                } else {
+                    heroes[decision]
+                });
+                skill_indices.push(feature.skill);
+                target_indices.push(feature.target_card);
+                trunk_ids.push(local as i64);
+                kinds.push(usize::from(feature.kind) as i64);
+                valid.push(if present { 1.0 } else { 0.0 });
+                values.extend_from_slice(&feature.values);
+            }
+        }
+
+        let card_rows = embed(&self.card, &card_indices, "card.emb")?;
+        let hero_rows = embed(&self.hero, &hero_indices, "hero.emb")?;
+        let skill_rows = embed(&self.skill, &skill_indices, "skill.emb")?;
+        let target_rows = embed(&self.card, &target_indices, "card.emb")?;
+        let values = Tensor::from_vec(values, (rows, ACTION_FEATURE_DIM), device)?;
+        let trunk_ids = Tensor::from_vec(trunk_ids, rows, device)?;
+        let trunk_rows = hidden.index_select(&trunk_ids, 0)?;
+        let valid = Tensor::from_vec(valid, (chunk.len, chunk.max_c), device)?;
+
+        if chunk.hero {
+            let selected = Tensor::cat(&[hero_rows, trunk_rows], 1)?;
+            let scored = self.hero_head_hidden.forward(&selected)?.relu()?;
+            let logits = self
+                .hero_head_out
+                .forward(&scored)?
+                .squeeze(1)?
+                .reshape((chunk.len, chunk.max_c))?;
+            return logits.broadcast_mul(&valid);
+        }
+
+        let input = Tensor::cat(
+            &[
+                card_rows,
+                hero_rows,
+                skill_rows,
+                target_rows,
+                values,
+                trunk_rows.clone(),
+            ],
+            1,
+        )?;
+        let hidden_width = self.cfg.hidden;
+        let tokens = self.candidate_hidden.forward(&input)?.relu()?.reshape((
+            chunk.len,
+            chunk.max_c,
+            hidden_width,
+        ))?;
         let heads = ai_model::ATTN_HEADS;
-        let head_dim = hidden / heads;
+        let head_dim = hidden_width / heads;
         if head_dim == 0 {
             return Err(candle_core::Error::Msg(format!(
-                "隐藏宽度 {hidden} 不能被注意力头数 {heads} 整除"
+                "隐藏宽度 {hidden_width} 不能被注意力头数 {heads} 整除"
             )));
         }
-        let selected = tokens.index_select(index, 0)?;
-        let normed = self.attn_ln.forward(&selected)?;
+        let normed = self.attn_ln.forward(&tokens)?;
         let split = |projected: Tensor| -> candle_core::Result<Tensor> {
             projected
-                .reshape((count, heads, head_dim))?
-                .transpose(0, 1)?
+                .reshape((chunk.len, chunk.max_c, heads, head_dim))?
+                .transpose(1, 2)?
                 .contiguous()
         };
         let query = split(self.attn_q.forward(&normed)?)?;
         let key = split(self.attn_k.forward(&normed)?)?;
-        let value = split(self.attn_v.forward(&normed)?)?;
+        let projected_value = split(self.attn_v.forward(&normed)?)?;
         let scale = 1.0 / (head_dim as f64).sqrt();
-        let scores = query.matmul(&key.transpose(1, 2)?)?.affine(scale, 0.0)?;
-        let weights = softmax(&scores, 2)?;
-        let context = weights
-            .matmul(&value)?
-            .transpose(0, 1)?
-            .contiguous()?
-            .reshape((count, hidden))?;
-        let attended = (&selected + self.attn_o.forward(&context)?)?;
-        let group_hidden = self.group_hidden.forward(&attended)?.relu()?;
-        let group_logits = self.group_out.forward(&group_hidden)?.squeeze(1)?;
-
-        let kind_logits = self
-            .kind
-            .forward(&trunk_rows.narrow(0, start, 1)?)?
-            .squeeze(0)?;
-        let kinds: Vec<usize> = features
-            .iter()
-            .map(|feature| usize::from(feature.kind))
-            .collect();
-        let slots = ai_core::ACTION_KIND_SLOTS;
-        let mut present = vec![false; slots];
-        for kind in &kinds {
-            present[*kind] = true;
-        }
-        let mask: Vec<f32> = present
-            .iter()
-            .map(|present| if *present { 0.0 } else { f32::NEG_INFINITY })
-            .collect();
-        let mask = Tensor::from_vec(mask, slots, device)?;
-        let kind_lse = log_sum_exp(&kind_logits.broadcast_add(&mask)?, 0)?;
-        let kind_index = Tensor::from_vec(
-            kinds.iter().map(|kind| *kind as i64).collect::<Vec<_>>(),
-            count,
-            device,
-        )?;
-        let kind_logp = kind_logits
-            .index_select(&kind_index, 0)?
-            .broadcast_sub(&kind_lse)?;
-        let mut group_mask = vec![0.0f32; count * count];
-        for row in 0..count {
-            for column in 0..count {
-                if kinds[row] != kinds[column] {
-                    group_mask[row * count + column] = f32::NEG_INFINITY;
-                }
+        let scores = query.matmul(&key.transpose(2, 3)?)?.affine(scale, 0.0)?;
+        // 只屏蔽无效 key：无效 query 行是同一决策合法候选的副本，键集合非空，softmax 不会全 −inf。
+        // candle 的 softmax 按末维实现，这里展平成 `[len*heads, C, C]` 算完再还原。
+        let mut key_mask = Vec::with_capacity(chunk.len * chunk.max_c);
+        for local in 0..chunk.len {
+            let count = offsets[chunk.first + local + 1] - offsets[chunk.first + local];
+            for slot in 0..chunk.max_c {
+                key_mask.push(if slot < count { 0.0 } else { MASK_NEG });
             }
         }
-        let group_mask = Tensor::from_vec(group_mask, (count, count), device)?;
-        let group_matrix = group_logits.broadcast_as((count, count))?;
-        let group_lse = log_sum_exp(&group_matrix.broadcast_add(&group_mask)?, 1)?.squeeze(1)?;
-        let with_group = kind_logp.add(&group_logits)?;
-        with_group.broadcast_sub(&group_lse)
+        let key_mask = Tensor::from_vec(key_mask, (chunk.len, 1, 1, chunk.max_c), device)?;
+        let scored = scores.broadcast_add(&key_mask)?.reshape((
+            chunk.len * heads,
+            chunk.max_c,
+            chunk.max_c,
+        ))?;
+        let weights = softmax(&scored, 2)?;
+        let context = weights
+            .reshape((chunk.len, heads, chunk.max_c, chunk.max_c))?
+            .matmul(&projected_value)?
+            .transpose(1, 2)?
+            .contiguous()?
+            .reshape((chunk.len, chunk.max_c, hidden_width))?;
+        let attended = (&tokens + self.attn_o.forward(&context)?)?;
+        let group_hidden = self.group_hidden.forward(&attended)?.relu()?;
+        let group_logits = self
+            .group_out
+            .forward(&group_hidden)?
+            .squeeze(1)?
+            .reshape((chunk.len, chunk.max_c))?;
+
+        let slots = ai_core::ACTION_KIND_SLOTS;
+        let kind_logits = self.kind.forward(hidden)?;
+        let mut presence = vec![0.0f32; chunk.len * slots];
+        for local in 0..chunk.len {
+            let count = offsets[chunk.first + local + 1] - offsets[chunk.first + local];
+            for kind in 0..slots {
+                let present =
+                    (0..count).any(|slot| kinds[local * chunk.max_c + slot] as usize == kind);
+                presence[local * slots + kind] = if present { 0.0 } else { MASK_NEG };
+            }
+        }
+        let presence = Tensor::from_vec(presence, (chunk.len, slots), device)?;
+        let kind_masked = kind_logits.broadcast_add(&presence)?;
+        let kind_max = kind_masked.max_keepdim(1)?;
+        let kind_sum = kind_masked
+            .broadcast_sub(&kind_max)?
+            .exp()?
+            .sum_keepdim(1)?;
+        let kind_lse = (kind_sum.log()? + kind_max)?;
+        let kind_indices = Tensor::from_vec(kinds.clone(), (chunk.len, chunk.max_c), device)?;
+        let kind_logp = kind_logits
+            .gather(&kind_indices, 1)?
+            .broadcast_sub(&kind_lse)?;
+
+        // 组内 LSE：按 (决策, 类别) 分组求和。类别只有 16 个，用 one-hot 掩码避免
+        // `[len, C, C]` 的二次方张量，也避开 Metal 上 1D scatter_add 的单线程退化。
+        let mut offmask = vec![MASK_NEG; chunk.len * chunk.max_c * slots];
+        for local in 0..chunk.len {
+            let count = offsets[chunk.first + local + 1] - offsets[chunk.first + local];
+            for slot in 0..count {
+                let kind = kinds[local * chunk.max_c + slot] as usize;
+                offmask[(local * chunk.max_c + slot) * slots + kind] = 0.0;
+            }
+        }
+        let offmask = Tensor::from_vec(offmask, (chunk.len, chunk.max_c, slots), device)?;
+        let group_masked = group_logits.unsqueeze(2)?.broadcast_add(&offmask)?;
+        let group_max = group_masked.max_keepdim(1)?;
+        let group_sum = group_masked
+            .broadcast_sub(&group_max)?
+            .exp()?
+            .sum_keepdim(1)?;
+        // 不存在的组 sum=0：加极小正数，避免 log(0) 的反向产生 NaN；这些组不会被 gather 命中。
+        let group_lse = (group_sum.affine(1.0, 1e-30)?.log()? + group_max)?;
+        let group_lse = group_lse.reshape((chunk.len, slots))?;
+        let group_lse = group_lse.gather(&kind_indices, 1)?;
+
+        let logits = kind_logp.add(&group_logits)?.broadcast_sub(&group_lse)?;
+        logits.broadcast_mul(&valid)
+    }
+
+    /// 训练热路径：块内直接算 `[batch]` 的 log 概率、熵与价值。
+    ///
+    /// 逻辑等价于 `forward` 后再逐决策取动作 log 概率，但只对块内张量操作。
+    #[allow(clippy::too_many_arguments)]
+    fn chunk_terms(
+        &self,
+        obs: &Tensor,
+        heroes: &[i32],
+        candidates: &[ActionFeatures],
+        offsets: &[usize],
+        chunks: &[Chunk],
+        batch: &Batch,
+        device: &Device,
+    ) -> candle_core::Result<(Tensor, Tensor, Tensor)> {
+        let (hidden, value) = self.trunk_value(obs)?;
+        let mut logps = Vec::with_capacity(chunks.len());
+        let mut entropies = Vec::with_capacity(chunks.len());
+        for chunk in chunks {
+            let hidden_chunk = hidden.narrow(0, chunk.first, chunk.len)?;
+            let logits = self.chunk_logits(&hidden_chunk, candidates, offsets, chunk, heroes)?;
+            let mut penalty: Vec<f32> = Vec::with_capacity(chunk.len * chunk.max_c);
+            let mut actions = Vec::with_capacity(chunk.len);
+            for local in 0..chunk.len {
+                let decision = chunk.first + local;
+                let count = batch.candidates[decision].len();
+                for slot in 0..chunk.max_c {
+                    penalty.push(if slot < count && batch.masks[decision][slot] {
+                        0.0
+                    } else {
+                        -1e9
+                    });
+                }
+                actions.push(batch.actions[decision] as i64);
+            }
+            let penalty = Tensor::from_vec(penalty, (chunk.len, chunk.max_c), device)?;
+            let log_soft = masked_log_softmax(&logits, &penalty)?;
+            let actions = Tensor::from_vec(actions, (chunk.len, 1), device)?;
+            logps.push(log_soft.gather(&actions, 1)?.squeeze(1)?);
+            let probabilities = log_soft.exp()?;
+            entropies.push(
+                probabilities
+                    .broadcast_mul(&log_soft)?
+                    .sum_keepdim(1)?
+                    .neg()?
+                    .squeeze(1)?,
+            );
+        }
+        let logps = Tensor::cat(&logps, 0)?;
+        let entropies = Tensor::cat(&entropies, 0)?;
+        Ok((logps, entropies, value))
     }
 
     /// 单条决策的 logit 与价值，供采样侧使用。
@@ -640,20 +775,6 @@ fn build_layers(
         hero,
         skill,
     })
-}
-
-/// 对指定维度做 log-sum-exp，保持维度。
-fn log_sum_exp(tensor: &Tensor, dim: usize) -> candle_core::Result<Tensor> {
-    let max = tensor.max_keepdim(dim)?;
-    let sum = tensor.broadcast_sub(&max)?.exp()?.sum_keepdim(dim)?;
-    sum.log()? + max
-}
-
-/// 某候选所属的决策下标。
-fn decision_of(offsets: &[usize], position: usize) -> usize {
-    offsets
-        .partition_point(|start| *start <= position)
-        .saturating_sub(1)
 }
 
 /// 嵌入查表：负索引取零向量，越界报错。
@@ -837,6 +958,14 @@ pub fn train_step(
         .iter()
         .map(|observation| observation.hero)
         .collect();
+    let counts: Vec<usize> = batch
+        .candidates
+        .iter()
+        .map(|decisions| decisions.len())
+        .collect();
+    let flags = hero_flags(&counts, &candidates, &offsets);
+    // 分块计划与 epoch 无关，循环外构一次；epoch 内只重复前向与反传。
+    let chunks = plan_chunks(&counts, &flags);
     let mut metrics = Metrics {
         policy_loss: 0.0,
         value_loss: 0.0,
@@ -844,9 +973,15 @@ pub fn train_step(
         clip_fraction: 0.0,
     };
     for _ in 0..cfg.epochs.max(1) {
-        let (logits, values) = model.forward(&obs, &heroes, &candidates, &offsets)?;
-        let logps = gather_logps(&logits, batch, &offsets, &device)?;
-        let entropy = gather_entropy(&logits, batch, &offsets, &device)?;
+        let (logps, entropy, values) = model.chunk_terms(
+            &obs,
+            &heroes,
+            &candidates,
+            &offsets,
+            &chunks,
+            batch,
+            &device,
+        )?;
         let ratio = logps.broadcast_sub(&old_logps)?.exp()?;
         let clipped = ratio.clamp(f64::from(1.0 - cfg.clip), f64::from(1.0 + cfg.clip))?;
         let unclipped_objective = ratio.broadcast_mul(&advantage_tensor)?;
@@ -879,62 +1014,88 @@ pub fn train_step(
     Ok(metrics)
 }
 
-fn gather_logps(
-    logits: &Tensor,
-    batch: &Batch,
-    offsets: &[usize],
-    device: &Device,
-) -> candle_core::Result<Tensor> {
-    let mut logps = Vec::with_capacity(batch.len());
-    for decision in 0..batch.len() {
-        let start = offsets[decision];
-        let length = offsets[decision + 1] - start;
-        let log_soft = masked_log_softmax(logits, batch, decision, start, length, device)?;
-        logps.push(log_soft.narrow(0, batch.actions[decision], 1)?.squeeze(0)?);
-    }
-    Tensor::stack(&logps, 0)
+/// 采样线程数：`requested=0` 用可用并行度；不超过本批局数。
+pub(crate) fn sample_threads(requested: usize, episodes: usize) -> usize {
+    let base = if requested > 0 {
+        requested
+    } else {
+        std::thread::available_parallelism()
+            .map(|count| count.get())
+            .unwrap_or(1)
+    };
+    base.min(episodes).max(1)
 }
 
-fn gather_entropy(
-    logits: &Tensor,
-    batch: &Batch,
-    offsets: &[usize],
-    device: &Device,
-) -> candle_core::Result<Tensor> {
-    let mut entropies = Vec::with_capacity(batch.len());
-    for decision in 0..batch.len() {
-        let start = offsets[decision];
-        let length = offsets[decision + 1] - start;
-        let log_soft = masked_log_softmax(logits, batch, decision, start, length, device)?;
-        let probabilities = log_soft.exp()?;
-        let entropy = probabilities.broadcast_mul(&log_soft)?.sum_all()?.neg()?;
-        entropies.push(entropy);
-    }
-    Tensor::stack(&entropies, 0)
+/// 一个前向块的决策区间：`[first, first + len)`，块内统一补齐到 `max_c` 列。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Chunk {
+    first: usize,
+    len: usize,
+    max_c: usize,
+    /// 是否「选英雄」块：英雄块走独立头，不经过候选自注意力。
+    hero: bool,
 }
 
-/// 一段候选的掩码 log-softmax；被屏蔽项为 −1e9，保证概率严格为 0。
-fn masked_log_softmax(
-    logits: &Tensor,
-    batch: &Batch,
-    decision: usize,
-    start: usize,
-    length: usize,
-    device: &Device,
-) -> candle_core::Result<Tensor> {
-    let segment = logits.narrow(0, start, length)?;
-    let penalty: Vec<f32> = batch.masks[decision]
+/// 单块候选行的上限预算（`len × max_c`）。
+///
+/// 真实候选数可达上百，全批共用全局 `max_c` 会按最大值补齐整批；按行预算切块
+/// 把 padding 浪费和单次显存控制在常数级。
+const CHUNK_ROW_BUDGET: usize = 4096;
+
+/// 掩码用的有限大负数：避免 −inf 参与减法产生 NaN，也避免 log(0) 的反传。
+const MASK_NEG: f32 = -1e30;
+
+/// 每个决策是否「选英雄」。
+fn hero_flags(counts: &[usize], candidates: &[ActionFeatures], offsets: &[usize]) -> Vec<bool> {
+    counts
         .iter()
-        .map(|valid| if *valid { 0.0 } else { -1e9 })
-        .collect();
-    let penalty = Tensor::from_vec(penalty, length, device)?;
-    let masked = segment.broadcast_add(&penalty)?;
-    // 减掉最大值再算 logsumexp：不减的话 logit 一旦超过 exp 的 f32 上界（约 88.7），
-    // `exp` 溢出成 inf、`log` 仍是 inf，整段 log-softmax 变成 −inf，反传即 NaN。
-    // 最大值按常量处理（detach），不参与梯度，和标准实现一致。
-    let max = masked.max_all()?.detach();
+        .enumerate()
+        .map(|(decision, count)| {
+            *count > 0 && candidates[offsets[decision]].kind == ai_core::Action::PICK_HERO_KIND
+        })
+        .collect()
+}
+
+/// 把连续决策切成前向块：先按英雄/普通模式分组，再按行预算拆分。
+fn plan_chunks(counts: &[usize], flags: &[bool]) -> Vec<Chunk> {
+    let mut chunks = Vec::new();
+    let mut start = 0usize;
+    while start < counts.len() {
+        if counts[start] == 0 {
+            start += 1;
+            continue;
+        }
+        let hero = flags[start];
+        let mut end = start;
+        let mut max_c = 0usize;
+        while end < counts.len() && counts[end] > 0 && flags[end] == hero {
+            let next_max = max_c.max(counts[end]);
+            if end > start && next_max * (end + 1 - start) > CHUNK_ROW_BUDGET {
+                break;
+            }
+            max_c = next_max;
+            end += 1;
+        }
+        chunks.push(Chunk {
+            first: start,
+            len: end - start,
+            max_c,
+            hero,
+        });
+        start = end;
+    }
+    chunks
+}
+
+/// 一段候选的掩码 log-softmax：`logits` 与 `penalty` 均为 `[n, C]`。
+///
+/// 被屏蔽项按 `−1e9` 惩罚，概率严格为 0；每行先减自己的最大值（detach）再算
+/// logsumexp，logit 超过 `exp` 的 f32 上界时也不会溢出成 inf。
+fn masked_log_softmax(logits: &Tensor, penalty: &Tensor) -> candle_core::Result<Tensor> {
+    let masked = logits.broadcast_add(penalty)?;
+    let max = masked.max_keepdim(1)?.detach();
     let shifted = masked.broadcast_sub(&max)?;
-    let log_normaliser = shifted.exp()?.sum_all()?.log()?;
+    let log_normaliser = shifted.exp()?.sum_keepdim(1)?.log()?;
     shifted.broadcast_sub(&log_normaliser)
 }
 
@@ -1039,19 +1200,10 @@ pub fn value_loss_tensor(
 mod tests {
     use super::*;
 
-    fn batch_with_masks(masks: Vec<Vec<bool>>) -> Batch {
-        let count = masks.len();
-        Batch {
-            obs: vec![Observation::default(); count],
-            actions: vec![0; count],
-            masks,
-            logps: vec![0.0; count],
-            values: vec![0.0; count],
-            rewards: vec![0.0; count],
-            dones: vec![false; count],
-            candidates: vec![Vec::new(); count],
-            objective: None,
-        }
+    fn penalty(mask: &[bool]) -> Vec<f32> {
+        mask.iter()
+            .map(|valid| if *valid { 0.0 } else { -1e9 })
+            .collect()
     }
 
     /// GRPO：优势是组内相对值（回报减组均值再除以组标准差），组均值本身不进梯度。
@@ -1079,11 +1231,14 @@ mod tests {
         let device = Device::Cpu;
         // 200 超过 exp 的 f32 上界（约 88.7）：不减最大值时 exp(200) 即 inf，
         // log(inf) 也是 inf，整个 log-softmax 变成非有限值并污染梯度。
-        let logits = Tensor::from_vec(vec![200.0f32, 199.0], 2, &device).expect("logit");
-        let batch = batch_with_masks(vec![vec![true, true]]);
-        let log_soft =
-            masked_log_softmax(&logits, &batch, 0, 0, 2, &device).expect("掩码 log-softmax");
-        let values = log_soft.to_vec1::<f32>().expect("取值");
+        let logits = Tensor::from_vec(vec![200.0f32, 199.0], (1, 2), &device).expect("logit");
+        let penalty = Tensor::from_vec(penalty(&[true, true]), (1, 2), &device).expect("penalty");
+        let log_soft = masked_log_softmax(&logits, &penalty).expect("掩码 log-softmax");
+        let values = log_soft
+            .flatten_all()
+            .expect("展平")
+            .to_vec1::<f32>()
+            .expect("取值");
         assert!(
             values.iter().all(|value| value.is_finite()),
             "log 概率必须是有限值：{values:?}"
@@ -1095,11 +1250,14 @@ mod tests {
     #[test]
     fn masked_log_softmax_zeroes_masked_candidates() {
         let device = Device::Cpu;
-        let logits = Tensor::from_vec(vec![0.0f32, 1000.0], 2, &device).expect("logit");
-        let batch = batch_with_masks(vec![vec![true, false]]);
-        let log_soft =
-            masked_log_softmax(&logits, &batch, 0, 0, 2, &device).expect("掩码 log-softmax");
-        let values = log_soft.to_vec1::<f32>().expect("取值");
+        let logits = Tensor::from_vec(vec![0.0f32, 1000.0], (1, 2), &device).expect("logit");
+        let penalty = Tensor::from_vec(penalty(&[true, false]), (1, 2), &device).expect("penalty");
+        let log_soft = masked_log_softmax(&logits, &penalty).expect("掩码 log-softmax");
+        let values = log_soft
+            .flatten_all()
+            .expect("展平")
+            .to_vec1::<f32>()
+            .expect("取值");
         assert!(
             (values[0]).abs() < 1e-6,
             "唯一可选动作概率应为 1：{values:?}"
