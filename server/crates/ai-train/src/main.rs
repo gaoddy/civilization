@@ -239,7 +239,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let (train_pairs, held) = split_pairs(&pairs, cfg.held_out);
     let calibration = calibrate(&weights, &cfg, &index, &catalog, &held);
     weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -284,7 +284,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
 
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0/weights.json");
+    let mut c0_path = root.join("output/models/c0");
     let mut out_dir = root.join("output/models/c1");
     let mut episodes = 200usize;
     let mut distribution = 200usize;
@@ -349,7 +349,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let output = train(&catalog, &pool, Some(&c0), &cfg).map_err(|error| error.to_string())?;
     output
         .weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
     let seeds: Vec<u64> = (0..32).collect();
@@ -452,8 +452,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
 
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0/weights.json");
-    let mut c1_path = root.join("output/models/c1/weights.json");
+    let mut c0_path = root.join("output/models/c0");
+    let mut c1_path = root.join("output/models/c1");
     let mut out_dir = root.join("output/models/c2");
     let mut episodes = 1000usize;
     let mut c1_mix = 0.3f32;
@@ -574,7 +574,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         train(&catalog, &pool, Some(&c0), c1.as_ref(), &cfg).map_err(|error| error.to_string())?;
     output
         .weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
     let manifest = serde_json::json!({
@@ -741,13 +741,13 @@ fn eval(args: &[String]) -> Result<(), String> {
     };
 
     let mut checkpoints = Vec::new();
-    let root_weights = dir.join("weights.json");
+    let root_weights = dir.join(ai_model::WEIGHTS_FILE);
     if root_weights.is_file() {
         checkpoints.push(root_weights);
     }
     for entry in fs::read_dir(&dir).map_err(|error| format!("读取目录失败：{error}"))? {
         let path = entry.map_err(|error| error.to_string())?.path();
-        let candidate = path.join("weights.json");
+        let candidate = path.join(ai_model::WEIGHTS_FILE);
         if candidate.is_file() {
             checkpoints.push(candidate);
         }

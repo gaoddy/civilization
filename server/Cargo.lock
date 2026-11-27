@@ -40,8 +40,10 @@ dependencies = [
  "ai-core",
  "matrixmultiply",
  "rule-engine",
+ "safetensors",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

@@ -10,14 +10,19 @@ use std::fmt;
 
 pub use config::ModelConfig;
 pub use forward::{ATTN_HEADS, Scores, board_value, forward, forward_hero, forward_scored};
-pub use weights::{WEIGHTS_VERSION, Weights};
+pub use weights::{WEIGHTS_FILE, WEIGHTS_VERSION, Weights};
 
 /// 加载或前向过程中的错误。
 #[derive(Debug)]
 pub enum ModelError {
     Io(std::io::Error),
     Json(serde_json::Error),
+    /// 权重布局版本不符。
     Version(u32),
+    /// 观测/候选 schema 版本不符：权重布局与当前目录不兼容。
+    SchemaVersion(u32),
+    /// 文件不是合法的 safetensors（例如旧版 JSON 清单）。
+    Format(String),
     MissingTensor(String),
     Shape(String),
     Index {
@@ -33,7 +38,17 @@ impl fmt::Display for ModelError {
         match self {
             Self::Io(error) => write!(f, "读写失败：{error}"),
             Self::Json(error) => write!(f, "清单解析失败：{error}"),
-            Self::Version(version) => write!(f, "权重版本 {version} 不受支持"),
+            Self::Version(version) => write!(
+                f,
+                "权重版本 {version} 不受支持（当前 {}），需要重新导出",
+                crate::WEIGHTS_VERSION
+            ),
+            Self::SchemaVersion(version) => write!(
+                f,
+                "权重 schema 版本 {version} 不受支持（当前 {}），需要重新导出",
+                ai_core::SCHEMA_VERSION
+            ),
+            Self::Format(message) => write!(f, "{message}"),
             Self::MissingTensor(name) => write!(f, "缺少张量 {name}"),
             Self::Shape(message) => write!(f, "形状不匹配：{message}"),
             Self::Index { table, index } => write!(f, "{table} 索引越界：{index}"),

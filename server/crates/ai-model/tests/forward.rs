@@ -199,7 +199,7 @@ fn weights_round_trip_and_reject_catalog_mismatch() {
     weights.set("cand.0.bias", vec![0.1, 0.2, 0.3, 0.4]);
 
     let path: PathBuf = std::env::temp_dir().join(format!("ai-model-{}", std::process::id()));
-    let manifest = path.join("weights.json");
+    let manifest = path.join("deploy.safetensors");
     weights.save(&manifest).expect("保存");
     let loaded = Weights::load(&manifest).expect("加载");
     assert_eq!(loaded, weights);
