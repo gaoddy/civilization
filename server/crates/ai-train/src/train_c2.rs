@@ -14,12 +14,13 @@ use rule_engine::candidates::allocate_candidates;
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 use rule_engine::playstyles;
-use rule_engine::state::Seat;
+use rule_engine::state::{MinionInstance, Seat};
 
+use crate::candidates::{CandidateFilter, select_filter};
 use crate::data_c0::BoardSample;
 use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
-use crate::env_recruit::{RecruitEnv, RewardMode};
+use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::ppo::{
@@ -28,6 +29,7 @@ use crate::ppo::{
     normalise_advantages, sample_action, train_step,
 };
 use crate::random_policy::RandomPolicy;
+use crate::rearrange::{RearrangeGate, keep_flags, resulting_key};
 
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
 const EPISODE_GUARD: usize = 200_000;
@@ -102,7 +104,7 @@ pub struct C2Config {
     pub sample_threads: usize,
     /// 每多少次 PPO 更新写一份检查点；0 表示不落盘。
     ///
-    /// 只存权重（`<dir>/<更新次数>/weights.json`），不存优化器状态：崩了以后
+    /// 只存权重（`<dir>/<更新次数>/deploy.safetensors`），不存优化器状态：崩了以后
     /// 可以从最近检查点接着评测或继续训练，但不是一个逐位可复现的续训点。
     pub checkpoint_every: usize,
     /// 对局种子池；按对局序号循环取用。
@@ -111,6 +113,12 @@ pub struct C2Config {
     pub max_steps_per_episode: usize,
     /// 训练采样时每座位每回合允许的站位次数，见 `ai_core::MAX_REARRANGE_PER_TURN`。
     pub max_rearrange: usize,
+    /// 是否剪掉「棋盘未满时的卖牌」候选；默认关闭，开启后只影响候选集合。
+    pub candidate_prune: bool,
+    /// 是否按「结果棋盘行为键」去重站位候选；默认开启。
+    ///
+    /// 只影响站位候选的保留与丢弃：非站位原样保留，关闭时轨迹与改动前逐位一致。
+    pub rearrange_dedupe: bool,
     /// 学习率余弦退火的下限倍率：最后一个更新降到 `lr * lr_floor`。
     pub lr_floor: f32,
     /// 熵系数的终点：最后一个更新降到该值（默认 0，即不再探索）。
@@ -133,6 +141,8 @@ impl Default for C2Config {
             seeds: 0..100_000,
             max_steps_per_episode: EPISODE_GUARD,
             max_rearrange: ai_core::MAX_REARRANGE_PER_TURN,
+            candidate_prune: false,
+            rearrange_dedupe: true,
             lr_floor: 0.1,
             entropy_final: 0.0,
             episodes: 1000,
@@ -318,6 +328,37 @@ fn empty_batch() -> Batch {
     }
 }
 
+/// 站位预算过滤 + 结果棋盘去重，作用在候选上、不进引擎。
+///
+/// 开关关闭时只做原有的预算过滤，顺序与数量都不变；开启时再按结果棋盘行为键
+/// 去掉同批重复与已访问结果，只保留第一个。
+fn prepare_candidates(
+    candidates: Vec<(Action, ActionFeatures)>,
+    board: &[MinionInstance],
+    gate: &RearrangeGate,
+    used: usize,
+    max_rearrange: usize,
+    dedupe: bool,
+) -> Vec<(Action, ActionFeatures)> {
+    let candidates: Vec<(Action, ActionFeatures)> = candidates
+        .into_iter()
+        .filter(|(action, _)| ai_core::rearrange_within_limit(action, used, max_rearrange))
+        .collect();
+    if !dedupe {
+        return candidates;
+    }
+    let actions: Vec<Action> = candidates
+        .iter()
+        .map(|(action, _)| action.clone())
+        .collect();
+    let keep = keep_flags(&actions, board, gate);
+    candidates
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(candidate, keep)| keep.then_some(candidate))
+        .collect()
+}
+
 /// 决策输入与打分结果必须是有限值。
 ///
 /// NaN 一旦进入前向就会污染整批梯度，最终全体权重变 NaN；在这里按决策拦截，
@@ -365,6 +406,7 @@ fn check_weights(weights: &Weights, context: &str) -> Result<(), C2Error> {
 fn run_c1_episode(
     env: &mut RecruitEnv,
     sampler: &TrainModel,
+    filter: &dyn CandidateFilter,
     distribution: &[BoardSample],
     heroes: &[String],
     episode_index: usize,
@@ -372,6 +414,7 @@ fn run_c1_episode(
     rng: &mut RandomPolicy,
     batch: &mut Batch,
     max_rearrange: usize,
+    rearrange_dedupe: bool,
 ) -> Result<f32, C2Error> {
     let opponent = &distribution[episode_index % distribution.len()];
     let hero = heroes[rng.below(heroes.len() as u64) as usize].clone();
@@ -382,20 +425,39 @@ fn run_c1_episode(
     let mut turn = env.turn();
     let mut per_turn = 0usize;
     let mut rearrange_used = 0usize;
+    let learning_seat = usize::from(LEARNING_SEAT);
+    let mut gate = RearrangeGate::new(&env.state().players[learning_seat].board);
     while !env.is_done() && steps < EPISODE_GUARD {
         if env.turn() != turn {
             turn = env.turn();
             per_turn = 0;
             rearrange_used = 0;
+            gate.reset(&env.state().players[learning_seat].board);
         }
         let obs = env.observe();
-        let candidates: Vec<(Action, ActionFeatures)> = env
-            .action_candidates()
-            .into_iter()
-            .filter(|(action, _)| {
-                ai_core::rearrange_within_limit(action, rearrange_used, max_rearrange)
-            })
-            .collect();
+        let board = &env.state().players[learning_seat].board;
+        let mut candidates = prepare_candidates(
+            env.action_candidates_filtered(filter),
+            board,
+            &gate,
+            rearrange_used,
+            max_rearrange,
+            rearrange_dedupe,
+        );
+        if candidates.is_empty() {
+            // 剪枝把候选清空时回退到不剪枝：无动作可选会让采样除零。
+            candidates = prepare_candidates(
+                env.action_candidates(),
+                board,
+                &gate,
+                rearrange_used,
+                max_rearrange,
+                rearrange_dedupe,
+            );
+        }
+        if candidates.is_empty() {
+            break;
+        }
         let features: Vec<ActionFeatures> =
             candidates.iter().map(|(_, feature)| *feature).collect();
         let (logits, value) = sampler.logits(&obs, &features)?;
@@ -418,9 +480,19 @@ fn run_c1_episode(
         let action = candidates[choice].0.clone();
         let is_end = matches!(action, Action::End);
         let is_rearrange = action.is_rearrange();
+        // 只在动作真实执行时记结果键；强制路径只会选 `End`，不会误记站位。
+        let rearrange_key = match &action {
+            Action::Rearrange { from, to } if rearrange_dedupe => {
+                Some(resulting_key(board, usize::from(*from), usize::from(*to)))
+            }
+            _ => None,
+        };
         let stepped = env.step(action)?;
         if is_rearrange {
             rearrange_used += 1;
+        }
+        if let Some(key) = rearrange_key {
+            gate.record(key);
         }
         let reward = decision_reward(stepped.reward, is_end);
         episode_return += reward;
@@ -597,6 +669,7 @@ fn run_c2_episode(
     catalog: &Catalog,
     env: &mut FullEnv,
     sampler: &TrainModel,
+    filter: &dyn CandidateFilter,
     shaping: Option<(&Weights, &ModelConfig)>,
     gamma: f32,
     episode_index: usize,
@@ -605,12 +678,14 @@ fn run_c2_episode(
     traces: &mut [SeatTrace],
     max_steps: usize,
     max_rearrange: usize,
+    rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), C2Error> {
     let plan = plan_c2_episode(env, episode_index)?;
     let (episode_return, placement, outcomes) = run_c2_episode_planned(
         catalog,
         env,
         sampler,
+        filter,
         shaping,
         gamma,
         episode_index,
@@ -619,6 +694,7 @@ fn run_c2_episode(
         traces,
         max_steps,
         max_rearrange,
+        rearrange_dedupe,
         &plan,
     )?;
     // PFSP 记账留在抽样线程：worker 只跑对局，不碰共享联盟统计。
@@ -637,6 +713,7 @@ fn run_c2_episode_planned(
     catalog: &Catalog,
     env: &mut FullEnv,
     sampler: &TrainModel,
+    filter: &dyn CandidateFilter,
     shaping: Option<(&Weights, &ModelConfig)>,
     gamma: f32,
     episode_index: usize,
@@ -645,6 +722,7 @@ fn run_c2_episode_planned(
     traces: &mut [SeatTrace],
     max_steps: usize,
     max_rearrange: usize,
+    rearrange_dedupe: bool,
     plan: &C2Plan,
 ) -> Result<EpisodeResult, C2Error> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), catalog);
@@ -665,6 +743,13 @@ fn run_c2_episode_planned(
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
     let mut rearrange_used = vec![0usize; PLAYER_COUNT];
+    // 每个座位一份站位记录；回合开始（全员同时）按各自棋盘重置。
+    let mut gates: Vec<RearrangeGate> = env
+        .state()
+        .players
+        .iter()
+        .map(|player| RearrangeGate::new(&player.board))
+        .collect();
     while !env.is_done() && steps < max_steps {
         let Some(seat) = env.current_seat() else {
             break;
@@ -674,15 +759,31 @@ fn run_c2_episode_planned(
             turn = env.turn();
             per_turn = vec![0usize; PLAYER_COUNT];
             rearrange_used = vec![0usize; PLAYER_COUNT];
+            for (gate, player) in gates.iter_mut().zip(env.state().players.iter()) {
+                gate.reset(&player.board);
+            }
         }
         let obs = env.observe(seat);
-        let options: Vec<(Action, ActionFeatures)> = env
-            .action_candidates(seat)
-            .into_iter()
-            .filter(|(action, _)| {
-                ai_core::rearrange_within_limit(action, rearrange_used[index], max_rearrange)
-            })
-            .collect();
+        let board = &env.state().players[index].board;
+        let mut options = prepare_candidates(
+            env.action_candidates_filtered(seat, filter),
+            board,
+            &gates[index],
+            rearrange_used[index],
+            max_rearrange,
+            rearrange_dedupe,
+        );
+        if options.is_empty() {
+            // 剪枝把候选清空时回退到不剪枝：无动作可选会让采样除零。
+            options = prepare_candidates(
+                env.action_candidates(seat),
+                board,
+                &gates[index],
+                rearrange_used[index],
+                max_rearrange,
+                rearrange_dedupe,
+            );
+        }
         if options.is_empty() {
             break;
         }
@@ -719,6 +820,13 @@ fn run_c2_episode_planned(
         let action = options[choice].0.clone();
         let is_end = matches!(action, Action::End);
         let is_rearrange = action.is_rearrange();
+        // 只在动作真实执行时记结果键；强制路径只会选 `End`，不会误记站位。
+        let rearrange_key = match &action {
+            Action::Rearrange { from, to } if rearrange_dedupe => {
+                Some(resulting_key(board, usize::from(*from), usize::from(*to)))
+            }
+            _ => None,
+        };
         let before = if pending.is_some() {
             potential(shaping, &obs)?
         } else {
@@ -727,6 +835,9 @@ fn run_c2_episode_planned(
         let stepped = env.step(action)?;
         if is_rearrange {
             rearrange_used[index] += 1;
+        }
+        if let Some(key) = rearrange_key {
+            gates[index].record(key);
         }
 
         if let Some((mask, logp, value)) = pending {
@@ -870,6 +981,8 @@ struct SampleWorker<'a> {
     distribution: &'a [BoardSample],
     heroes: &'a [String],
     cfg: &'a C2Config,
+    /// 候选过滤器；由配置的开关在 worker 创建时固定，worker 内只读。
+    filter: Box<dyn CandidateFilter>,
     shaping: Option<(&'a Weights, &'a ModelConfig)>,
     c2_env: FullEnv,
     c1_env: RecruitEnv,
@@ -907,6 +1020,7 @@ impl<'a> SampleWorker<'a> {
             distribution,
             heroes,
             cfg,
+            filter: select_filter(cfg.candidate_prune),
             shaping,
             c2_env: FullEnv::new(catalog, League::new(0, 0)),
             c1_env,
@@ -924,6 +1038,7 @@ impl<'a> SampleWorker<'a> {
                 let episode_return = run_c1_episode(
                     &mut self.c1_env,
                     &self.sampler,
+                    self.filter.as_ref(),
                     self.distribution,
                     self.heroes,
                     task.episode_index,
@@ -931,6 +1046,7 @@ impl<'a> SampleWorker<'a> {
                     &mut rng,
                     &mut batch,
                     self.cfg.max_rearrange,
+                    self.cfg.rearrange_dedupe,
                 )?;
                 Ok(EpisodeOutcome {
                     kind: EnvMix::C1,
@@ -950,6 +1066,7 @@ impl<'a> SampleWorker<'a> {
                     self.catalog,
                     &mut self.c2_env,
                     &self.sampler,
+                    self.filter.as_ref(),
                     self.shaping,
                     self.cfg.ppo.gamma,
                     task.episode_index,
@@ -958,6 +1075,7 @@ impl<'a> SampleWorker<'a> {
                     &mut self.traces,
                     self.cfg.max_steps_per_episode,
                     self.cfg.max_rearrange,
+                    self.cfg.rearrange_dedupe,
                     plan,
                 )?;
                 let mut batch = empty_batch();
@@ -1050,6 +1168,24 @@ pub fn train_c2(
     if heroes.is_empty() {
         return Err(C2Error::NoData("目录里没有英雄".to_string()));
     }
+    // 剪枝只影响候选集合；日志与 manifest 都要能看出本次是否开启，便于归因。
+    println!(
+        "候选剪枝：{}",
+        if cfg.candidate_prune {
+            "开启（棋盘未满不卖牌）"
+        } else {
+            "关闭"
+        }
+    );
+    // 站位去重同样只影响候选集合；日志与 manifest 记录开关，便于归因。
+    println!(
+        "站位去重：{}",
+        if cfg.rearrange_dedupe {
+            "开启（按结果棋盘行为键）"
+        } else {
+            "关闭"
+        }
+    );
     let index = CardIndex::build(catalog);
     let mut model = TrainModel::new(
         &cfg.model,
@@ -1207,9 +1343,10 @@ pub fn train_c2(
                 && cfg.checkpoint_every > 0
                 && updates.is_multiple_of(cfg.checkpoint_every)
             {
-                model
-                    .weights()?
-                    .save(&dir.join(format!("{updates:05}")).join("weights.json"))?;
+                model.weights()?.save(
+                    &dir.join(format!("{updates:05}"))
+                        .join(ai_model::WEIGHTS_FILE),
+                )?;
             }
         }
     }
@@ -1236,6 +1373,7 @@ pub fn train_c2(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::candidates::KeepAll;
 
     /// 单元测试用小模型：默认规模只留给真实训练。
     fn small_model() -> ModelConfig {
@@ -1362,6 +1500,7 @@ mod tests {
                 &catalog,
                 &mut env,
                 &model,
+                &KeepAll,
                 None,
                 cfg.ppo.gamma,
                 episode,
@@ -1370,6 +1509,7 @@ mod tests {
                 &mut traces,
                 cfg.max_steps_per_episode,
                 cfg.max_rearrange,
+                cfg.rearrange_dedupe,
             )
             .expect("对局应能跑完");
             let mut counts: BTreeMap<(u8, u8), usize> = BTreeMap::new();
@@ -1422,6 +1562,7 @@ mod tests {
                 &catalog,
                 &mut env,
                 &model,
+                &KeepAll,
                 None,
                 cfg.ppo.gamma,
                 episode,
@@ -1430,6 +1571,7 @@ mod tests {
                 &mut traces,
                 cfg.max_steps_per_episode,
                 cfg.max_rearrange,
+                cfg.rearrange_dedupe,
             )
             .expect("对局应能跑完");
             let place = placement.expect("终局应有名次");
@@ -1526,6 +1668,7 @@ mod tests {
             &catalog,
             &mut env,
             &model,
+            &KeepAll,
             None,
             cfg.ppo.gamma,
             0,
@@ -1534,6 +1677,7 @@ mod tests {
             &mut traces,
             cfg.max_steps_per_episode,
             cfg.max_rearrange,
+            cfg.rearrange_dedupe,
         )
         .expect("对局应能跑完");
 
@@ -1594,6 +1738,114 @@ mod tests {
             single.mean_return.to_bits(),
             multi.mean_return.to_bits(),
             "并行采样不得改变回报"
+        );
+    }
+
+    /// 剪枝是纯过滤：同一 seed 下两次训练结果必须逐位一致，剪枝本身不引入随机性。
+    #[test]
+    fn candidate_prune_is_deterministic() {
+        let catalog = catalog();
+        let cfg = C2Config {
+            seeds: 0..2,
+            episodes: 2,
+            batch_episodes: 2,
+            c1_mix: 0.0,
+            model: small_model(),
+            sample_threads: 1,
+            candidate_prune: true,
+            ..C2Config::default()
+        };
+        let first = train_c2(&catalog, &[], None, None, &cfg).expect("剪枝训练");
+        let second = train_c2(&catalog, &[], None, None, &cfg).expect("剪枝训练");
+        assert_eq!(
+            first.weights.tensors, second.weights.tensors,
+            "同一 seed 下剪枝结果必须确定"
+        );
+        assert_eq!(
+            first.mean_return.to_bits(),
+            second.mean_return.to_bits(),
+            "同一 seed 下剪枝后的回报必须确定"
+        );
+    }
+
+    /// 站位去重是纯过滤：同一 seed 下两次训练结果必须逐位一致，开关本身不引入随机性。
+    #[test]
+    fn rearrange_dedupe_is_deterministic() {
+        let catalog = catalog();
+        for dedupe in [true, false] {
+            let cfg = C2Config {
+                seeds: 0..2,
+                episodes: 2,
+                batch_episodes: 2,
+                c1_mix: 0.0,
+                model: small_model(),
+                sample_threads: 1,
+                rearrange_dedupe: dedupe,
+                ..C2Config::default()
+            };
+            let first = train_c2(&catalog, &[], None, None, &cfg).expect("站位去重训练");
+            let second = train_c2(&catalog, &[], None, None, &cfg).expect("站位去重训练");
+            assert_eq!(
+                first.weights.tensors, second.weights.tensors,
+                "同一 seed 下站位去重（{dedupe}）结果必须确定"
+            );
+            assert_eq!(
+                first.mean_return.to_bits(),
+                second.mean_return.to_bits(),
+                "同一 seed 下站位去重（{dedupe}）回报必须确定"
+            );
+        }
+    }
+
+    /// 过滤器把候选清空时回退到不剪枝：不得 panic，也不得空转。
+    #[test]
+    fn empty_candidates_fall_back_to_unpruned() {
+        struct DropAll;
+        impl CandidateFilter for DropAll {
+            fn keep(&self, _: &rule_engine::state::GameState, _: Seat, _: &Action) -> bool {
+                false
+            }
+        }
+
+        let catalog = catalog();
+        let cfg = C2Config {
+            seeds: 0..2,
+            model: small_model(),
+            ..C2Config::default()
+        };
+        let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
+        let index = ai_core::CardIndex::build(&catalog);
+        let model = TrainModel::new(
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        )
+        .expect("模型");
+        let mut rng = RandomPolicy::new(cfg.seed);
+        let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+
+        run_c2_episode(
+            &catalog,
+            &mut env,
+            &model,
+            &DropAll,
+            None,
+            cfg.ppo.gamma,
+            0,
+            0,
+            &mut rng,
+            &mut traces,
+            cfg.max_steps_per_episode,
+            cfg.max_rearrange,
+            cfg.rearrange_dedupe,
+        )
+        .expect("全丢弃过滤器应回退到不剪枝并跑完");
+
+        assert!(
+            traces.iter().any(|trace| !trace.batch.is_empty()),
+            "回退后仍应有决策进入批次"
         );
     }
 }

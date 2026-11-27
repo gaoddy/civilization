@@ -3,7 +3,7 @@
 //! 同一份权重、同一组种子必须逐字段复现；所有随机都从种子派生，不读时钟。
 //! 默认锚点是启发式机器人，报告学习者相对锚点的名次优势（配对差的 95% 置信区间）。
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::{SEAT_COUNT, allocate_candidates};
 use rule_engine::data::Catalog;
@@ -195,7 +195,7 @@ pub fn eval_full(
         )));
     }
     let learner_model = ModelConfig::from_weights(weights)?;
-    let encoder = Encoder::new(CardIndex::build(catalog));
+    let encoder = Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog));
     let mut anchors: Vec<Opponent> = cfg
         .anchors
         .iter()

@@ -5,9 +5,12 @@
 //! 标签用 [`rule_engine::combat::simulate`] 逐对模拟，随机流按对种子新建，
 //! 不使用对局 `state.rng`。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use ai_core::{BOARD_SLOTS, CardIndex, Observation, Slot, playstyle_mask};
+use ai_core::{
+    BOARD_SLOTS, CardFacts, CardIndex, Observation, Slot, dominant_playstyle, playstyle_mask,
+    slot_extended,
+};
 use rule_engine::combat;
 use rule_engine::data::{CardType, Catalog};
 use rule_engine::engine::Engine;
@@ -208,6 +211,7 @@ impl TurnPolicy for RecordingPolicy {
 pub fn board_observation(
     sample: &BoardSample,
     index: &CardIndex,
+    facts: &CardFacts,
     catalog: &Catalog,
 ) -> Observation {
     let mut obs = Observation {
@@ -220,14 +224,45 @@ pub fn board_observation(
         board: [empty_slot(); BOARD_SLOTS],
         ..Observation::default()
     };
+    // 份数按同卡全量计数；三连只统计非金色且属于商店池的副本，与在线观测同口径。
+    let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut triple_counts: BTreeMap<&str, u32> = BTreeMap::new();
+    for minion in &sample.board {
+        let card_id = minion.card_id.as_str();
+        if card_id.is_empty() {
+            continue;
+        }
+        *counts.entry(card_id).or_default() += 1;
+        let eligible = !minion.golden
+            && facts
+                .get(card_id)
+                .is_some_and(|fact| fact.minion && fact.pool);
+        if eligible {
+            *triple_counts.entry(card_id).or_default() += 1;
+        }
+    }
+    // 主导玩法只看本份棋盘，与在线观测同口径。
+    let dominant = dominant_playstyle(
+        sample.board.iter().map(|minion| minion.card_id.as_str()),
+        facts,
+    );
     for (slot, minion) in obs.board.iter_mut().zip(&sample.board) {
+        let card_id = minion.card_id.as_str();
+        let count = counts.get(card_id).copied().unwrap_or(0);
+        let triple_count = triple_counts.get(card_id).copied().unwrap_or(0);
+        let extended = slot_extended(card_id, minion.golden, count, triple_count, dominant, facts);
         *slot = Slot {
             card: index.card(&minion.card_id),
             attack: minion.attack() as f32,
             health: minion.health() as f32,
             golden: if minion.golden { 1.0 } else { 0.0 },
             frozen: 0.0,
-            valid: 1.0,
+            valid: extended.valid,
+            copies: extended.copies,
+            triple_ready: extended.triple_ready,
+            aura_core: extended.aura_core,
+            value: extended.value,
+            playstyle_match: extended.playstyle_match,
         };
     }
     // 关键词与 C1/C2 用同一份编码，C0 的价值头才与后续阶段同口径。

@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 6
 skills: [aura-other-biology-plus-1-attack]
+aura_core: true
 ---
 
 # 狼群首领

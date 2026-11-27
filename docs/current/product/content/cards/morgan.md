@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 16
 skills: [aura-biology-plus-0-plus-1]
+aura_core: true
 ---
 
 # 摩尔根

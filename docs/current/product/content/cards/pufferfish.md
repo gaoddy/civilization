@@ -10,6 +10,7 @@ era: feudal
 attack: 6
 health: 4
 skills: [keyword-taunt, aura-school-fish-1]
+aura_core: true
 ---
 
 # 河豚

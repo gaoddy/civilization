@@ -10,6 +10,7 @@ era: prehistoric
 attack: 7
 health: 10
 skills: [deathrattle-all-enemies-damage-2, aura-other-protozoa-plus-1-attack]
+aura_core: true
 ---
 
 # 放射虫

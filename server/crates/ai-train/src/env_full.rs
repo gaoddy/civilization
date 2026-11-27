@@ -9,6 +9,7 @@ use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 use rule_engine::state::{Phase, Seat};
 
+use crate::candidates::CandidateFilter;
 use crate::env::{Env, Step};
 use crate::league::{League, PolicyId};
 
@@ -55,6 +56,15 @@ impl FullEnv {
 
     pub fn action_candidates(&self, seat: Seat) -> Vec<(Action, ActionFeatures)> {
         self.env.action_candidates(seat)
+    }
+
+    /// 过滤后的候选；过滤在 `legal_actions` 之后、特征构造之前。
+    pub fn action_candidates_filtered(
+        &self,
+        seat: Seat,
+        filter: &dyn CandidateFilter,
+    ) -> Vec<(Action, ActionFeatures)> {
+        self.env.action_candidates_filtered(seat, filter)
     }
 
     /// 只读对局状态，供启发式锚点直接下棋（评测用）。

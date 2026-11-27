@@ -43,6 +43,7 @@ fn add_card(engine: &mut Engine, id: &str, attack: i32, health: i32, keywords: &
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            aura_core: false,
             taxon: "hominidae".to_string(),
             categories: categories_for(Playstyle::Mammal),
             subtype: None,

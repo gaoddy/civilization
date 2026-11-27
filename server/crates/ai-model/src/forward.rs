@@ -159,25 +159,28 @@ fn candidate_tokens(
     expect_len(weight, cfg.hidden * inner, "cand.0.weight")?;
     expect_len(bias, cfg.hidden, "cand.0.bias")?;
 
-    let mut input = Vec::with_capacity(inner);
-    let mut tokens = Vec::with_capacity(features.len());
+    let mut inputs = Vec::with_capacity(features.len() * inner);
     for feature in features {
-        input.clear();
-        input.extend(embedding(card_table, emb, feature.card, "card.emb")?);
-        input.extend(embedding(
+        let start = inputs.len();
+        inputs.extend(embedding(card_table, emb, feature.card, "card.emb")?);
+        inputs.extend(embedding(
             hero_table,
             emb,
             hero_index(obs, feature),
             "hero.emb",
         )?);
-        input.extend(embedding(skill_table, emb, feature.skill, "skill.emb")?);
-        input.extend(embedding(card_table, emb, feature.target_card, "card.emb")?);
-        input.extend_from_slice(&feature.values);
-        input.extend_from_slice(trunk);
-        debug_assert_eq!(input.len(), inner);
-        tokens.push(relu_layer(weight, bias, &input, cfg.hidden, inner));
+        inputs.extend(embedding(skill_table, emb, feature.skill, "skill.emb")?);
+        inputs.extend(embedding(card_table, emb, feature.target_card, "card.emb")?);
+        inputs.extend_from_slice(&feature.values);
+        inputs.extend_from_slice(trunk);
+        debug_assert_eq!(inputs.len() - start, inner);
     }
-    Ok(tokens)
+    // 行主序 `count × inner` 一次算完，再按 `hidden` 切行做 ReLU。
+    let flat = matmul_rows(weight, bias, cfg.hidden, inner, &inputs, features.len());
+    Ok(flat
+        .chunks(cfg.hidden)
+        .map(|row| row.iter().map(|value| value.max(0.0)).collect())
+        .collect())
 }
 
 /// 一层多头自注意力：残差连接，预归一化。
@@ -337,13 +340,15 @@ fn group_head(
     expect_len(bias, hidden, "group.0.bias")?;
     expect_len(out_weight, hidden, "group.1.weight")?;
     expect_len(out_bias, 1, "group.1.bias")?;
-    Ok(attended
-        .iter()
-        .map(|token| {
-            let hidden_layer = relu_layer(weight, bias, token, hidden, hidden);
-            dot(&hidden_layer, out_weight) + out_bias[0]
-        })
-        .collect())
+    let count = attended.len();
+    let mut inputs = Vec::with_capacity(count * hidden);
+    for token in attended {
+        debug_assert_eq!(token.len(), hidden);
+        inputs.extend_from_slice(token);
+    }
+    let layer = matmul_rows(weight, bias, hidden, hidden, &inputs, count);
+    let layer: Vec<f32> = layer.into_iter().map(|value| value.max(0.0)).collect();
+    Ok(matmul_rows(out_weight, out_bias, 1, hidden, &layer, count))
 }
 
 /// 英雄头本体：输入为「英雄嵌入 + 主干」，逐候选打分。
@@ -364,16 +369,19 @@ fn hero_head_scores(
     expect_len(out_weight, cfg.hidden, "hero_head.1.weight")?;
     expect_len(out_bias, 1, "hero_head.1.bias")?;
 
-    let mut input = Vec::with_capacity(inner);
-    let mut logits = Vec::with_capacity(heroes.len());
+    let count = heroes.len();
+    let mut inputs = Vec::with_capacity(count * inner);
     for hero in heroes {
-        input.clear();
-        input.extend(embedding(table, cfg.card_emb, *hero, "hero.emb")?);
-        input.extend_from_slice(trunk);
-        let hidden = relu_layer(weight, bias, &input, cfg.hidden, inner);
-        logits.push(dot(&hidden, out_weight) + out_bias[0]);
+        let start = inputs.len();
+        inputs.extend(embedding(table, cfg.card_emb, *hero, "hero.emb")?);
+        inputs.extend_from_slice(trunk);
+        debug_assert_eq!(inputs.len() - start, inner);
     }
-    Ok(logits)
+    let layer = matmul_rows(weight, bias, cfg.hidden, inner, &inputs, count);
+    let layer: Vec<f32> = layer.into_iter().map(|value| value.max(0.0)).collect();
+    Ok(matmul_rows(
+        out_weight, out_bias, 1, cfg.hidden, &layer, count,
+    ))
 }
 
 /// 主干：`layers` 个「线性 + ReLU」隐藏层。
@@ -414,6 +422,65 @@ fn relu_layer(weight: &[f32], bias: &[f32], x: &[f32], rows: usize, cols: usize)
         .into_iter()
         .map(|value| value.max(0.0))
         .collect()
+}
+
+/// 批量 `W · Xᵀ + b`：`weight` 行主序 `rows × cols`，`inputs` 行主序 `count × cols`，
+/// 输出行主序 `count × rows`。`count == 0` 或 `rows == 0` 时返回空向量。
+fn matmul_rows(
+    weight: &[f32],
+    bias: &[f32],
+    rows: usize,
+    cols: usize,
+    inputs: &[f32],
+    count: usize,
+) -> Vec<f32> {
+    let mut out = vec![0.0f32; count * rows];
+    if count == 0 {
+        // 没有候选时不做任何指针运算，`weight` 的形状也随之无意义
+        // （调用方仍可传空切片，见 `batched_matmul_handles_zero_candidates`）。
+        return out;
+    }
+    debug_assert_eq!(weight.len(), rows * cols, "weight 必须是 rows × cols");
+    debug_assert_eq!(inputs.len(), count * cols, "inputs 必须是 count × cols");
+    debug_assert!(bias.len() <= rows, "bias 长度不能超过 rows");
+
+    if rows == 0 {
+        return out;
+    }
+    // SAFETY: 上面的 debug_assert 已校验切片长度与形状一致（release 由调用方保证）。
+    // sgemm 计算 `C = alpha · A · B + beta · C`，这里 `m = count`、`k = cols`、`n = rows`：
+    // - A = inputs，按行主序 `count × cols` 读取：`rsa = cols`、`csa = 1`；
+    // - B = weight 的转置 `Wᵀ`（`cols × rows`）。weight 本身行主序 `rows × cols`，
+    //   故以列主序解释（`rsb = 1`、`csb = cols`），即 `B[i][j] = weight[j * cols + i]`；
+    // - C = out，按行主序 `count × rows` 写入：`rsc = rows`、`csc = 1`。
+    // A 读 `0..count*cols`、B 读 `0..rows*cols`、C 写 `0..count*rows`，均落在各自切片内；
+    // `out` 是独立分配，与 A/B 不别名，且 C 的行/列步长非零。
+    unsafe {
+        matrixmultiply::sgemm(
+            count,
+            cols,
+            rows,
+            1.0,
+            inputs.as_ptr(),
+            cols as isize,
+            1,
+            weight.as_ptr(),
+            1,
+            cols as isize,
+            0.0,
+            out.as_mut_ptr(),
+            rows as isize,
+            1,
+        );
+    }
+    // 与 `linear` 一致：bias 短于 rows 时尾部不加偏置。
+    for candidate in 0..count {
+        let row = &mut out[candidate * rows..(candidate + 1) * rows];
+        for (value, bias) in row.iter_mut().zip(bias) {
+            *value += bias;
+        }
+    }
+    out
 }
 
 /// `W x + b`；`weight` 为行主序 `rows × cols`。
@@ -493,5 +560,66 @@ fn hero_index(obs: &Observation, feature: &ActionFeatures) -> i32 {
         feature.hero
     } else {
         obs.hero
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{linear, matmul_rows};
+
+    /// 批量 GEMM 与标量参考实现的浮点归约顺序不同，用组合容差比较。
+    fn assert_close(got: f32, want: f32) {
+        assert!(
+            (got - want).abs() <= 1e-5 + 1e-4 * want.abs(),
+            "got {got} want {want}"
+        );
+    }
+
+    #[test]
+    fn batched_matmul_matches_scalar_reference() {
+        let rows = 37;
+        let cols = 53;
+        let count = 11;
+        let weight: Vec<f32> = (0..rows * cols)
+            .map(|i| ((i * 17 % 101) as f32 - 50.0) / 50.0)
+            .collect();
+        let bias: Vec<f32> = (0..rows).map(|i| (i as f32) / 10.0).collect();
+        let inputs: Vec<f32> = (0..count * cols)
+            .map(|i| ((i * 29 % 97) as f32 - 48.0) / 48.0)
+            .collect();
+        let batched = matmul_rows(&weight, &bias, rows, cols, &inputs, count);
+        assert_eq!(batched.len(), count * rows);
+        for row in 0..count {
+            let reference = linear(
+                &weight,
+                &bias,
+                &inputs[row * cols..(row + 1) * cols],
+                rows,
+                cols,
+            );
+            for (got, want) in batched[row * rows..(row + 1) * rows].iter().zip(&reference) {
+                assert_close(*got, *want);
+            }
+        }
+    }
+
+    #[test]
+    fn batched_matmul_handles_zero_candidates() {
+        assert!(matmul_rows(&[], &[], 4, 3, &[], 0).is_empty());
+    }
+
+    #[test]
+    fn batched_matmul_handles_single_candidate() {
+        let weight = vec![1.0, 2.0, 3.0, 4.0];
+        let bias = vec![0.5, -0.5];
+        let inputs = vec![1.0, 0.0];
+        let batched = matmul_rows(&weight, &bias, 2, 2, &inputs, 1);
+        assert_eq!(batched, vec![1.5, 2.5]);
+    }
+
+    #[test]
+    fn batched_matmul_handles_zero_rows() {
+        let inputs = vec![1.0, 2.0, 3.0, 4.0];
+        assert!(matmul_rows(&[], &[], 0, 2, &inputs, 2).is_empty());
     }
 }

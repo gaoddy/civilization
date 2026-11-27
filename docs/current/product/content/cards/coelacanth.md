@@ -10,6 +10,7 @@ era: modern
 attack: 9
 health: 8
 skills: [keyword-reborn, aura-school-fish-2]
+aura_core: true
 ---
 
 # 腔棘鱼

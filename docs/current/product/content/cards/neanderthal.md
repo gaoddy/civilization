@@ -10,6 +10,7 @@ era: prehistoric
 attack: 4
 health: 7
 skills: [aura-adjacent-mammal, shout]
+aura_core: true
 ---
 
 # 尼安德特人

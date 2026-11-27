@@ -4,7 +4,7 @@
 //! `EndRecruit` 后直接对采样棋盘模拟一场战斗。其余座位在开局前标记为出局，
 //! 商店与牌池只由学习座位消耗，等价于单人池。
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, History, Observation};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History, Observation};
 use ai_model::{ModelConfig, Weights, board_value};
 use rule_engine::combat::{self, CombatLog, CombatSetup};
 use rule_engine::data::Catalog;
@@ -15,6 +15,7 @@ use rule_engine::playstyles;
 use rule_engine::rng::{RngStreams, seed_from_u64};
 use rule_engine::state::{GameState, MinionInstance, Phase, Seat};
 
+use crate::candidates::{CandidateFilter, KeepAll};
 use crate::data_c0::BoardSample;
 use crate::data_c0::board_observation;
 use crate::env::PLAYER_COUNT;
@@ -93,7 +94,7 @@ impl RecruitEnv {
         Self {
             engine,
             state,
-            encoder: Encoder::new(CardIndex::build(catalog)),
+            encoder: Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog)),
             history: History::new(),
             catalog: catalog.clone(),
             model,
@@ -167,8 +168,17 @@ impl RecruitEnv {
 
     /// 当前合法动作与各自的候选特征；训练与评测共用同一份打分输入。
     pub fn action_candidates(&self) -> Vec<(Action, ActionFeatures)> {
+        self.action_candidates_filtered(&KeepAll)
+    }
+
+    /// 过滤后的候选：过滤在 `legal_actions` 之后、特征构造之前。
+    pub fn action_candidates_filtered(
+        &self,
+        filter: &dyn CandidateFilter,
+    ) -> Vec<(Action, ActionFeatures)> {
         self.legal()
             .into_iter()
+            .filter(|action| filter.keep(&self.state, LEARNING_SEAT, action))
             .map(|action| {
                 let features = ActionFeatures::from_action(
                     &action,
@@ -176,6 +186,7 @@ impl RecruitEnv {
                     LEARNING_SEAT,
                     self.encoder.index(),
                     &self.engine,
+                    self.encoder.facts(),
                 );
                 (action, features)
             })
@@ -286,13 +297,23 @@ impl RecruitEnv {
                     let own_score = board_value(
                         weights,
                         &self.model,
-                        &board_observation(&own, self.encoder.index(), &self.catalog),
+                        &board_observation(
+                            &own,
+                            self.encoder.index(),
+                            self.encoder.facts(),
+                            &self.catalog,
+                        ),
                     )
                     .unwrap_or(0.0);
                     let opponent_score = board_value(
                         weights,
                         &self.model,
-                        &board_observation(opponent, self.encoder.index(), &self.catalog),
+                        &board_observation(
+                            opponent,
+                            self.encoder.index(),
+                            self.encoder.facts(),
+                            &self.catalog,
+                        ),
                     )
                     .unwrap_or(0.0);
                     value_reward(own_score, opponent_score)

@@ -11,6 +11,8 @@ use ai_train::data_c0::{BoardPair, BoardSample, generate_pairs};
 use rule_engine::data::Catalog;
 use serde::Serialize;
 
+mod bench;
+
 /// C0 数据文件的 schema 版本；字段变更时递增。
 const DATA_SCHEMA_VERSION: u32 = 1;
 
@@ -22,13 +24,14 @@ fn main() {
         Some("train-c1") => train_c1(&args[1..]),
         Some("train-c2") => train_c2(&args[1..]),
         Some("eval") => eval(&args[1..]),
+        Some("bench") => bench_command(&args[1..]),
         Some(other) => Err(format!("未知子命令：{other}")),
         None => Err("缺少子命令".to_string()),
     };
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -46,6 +49,17 @@ fn repo_root() -> std::path::PathBuf {
         .nth(3)
         .expect("仓库根应存在")
         .to_path_buf()
+}
+
+/// 产物版本：显式 `--run-id` 优先，否则按种子生成 `seed-<seed>`；
+/// `--parent-version` 缺省表示没有父产物。
+fn strategy_version(
+    run_id: Option<String>,
+    parent: Option<String>,
+    seed: u64,
+) -> ai_train::strategy_version::StrategyVersion {
+    let run_id = run_id.unwrap_or_else(|| format!("seed-{seed}"));
+    ai_train::strategy_version::StrategyVersion::current(&run_id, parent.as_deref())
 }
 
 fn data_c0(args: &[String]) -> Result<(), String> {
@@ -201,6 +215,8 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let mut out_dir = root.join("output/models/c0");
     let mut steps = 20000usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -220,6 +236,8 @@ fn train_c0(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -236,10 +254,12 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let (train_pairs, held) = split_pairs(&pairs, cfg.held_out);
     let calibration = calibrate(&weights, &cfg, &index, &catalog, &held);
     weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": ai_core::OBS_DIM,
@@ -281,11 +301,13 @@ fn train_c1(args: &[String]) -> Result<(), String> {
 
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0/weights.json");
+    let mut c0_path = root.join("output/models/c0");
     let mut out_dir = root.join("output/models/c1");
     let mut episodes = 200usize;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
@@ -313,6 +335,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             "--batch-episodes" => {
                 batch_episodes = Some(
                     value
@@ -346,13 +370,15 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let output = train(&catalog, &pool, Some(&c0), &cfg).map_err(|error| error.to_string())?;
     output
         .weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
     let seeds: Vec<u64> = (0..32).collect();
     let report = eval_c1(&catalog, &output.weights, &pool, &seeds);
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
@@ -449,18 +475,22 @@ fn train_c2(args: &[String]) -> Result<(), String> {
 
     let root = repo_root();
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0/weights.json");
-    let mut c1_path = root.join("output/models/c1/weights.json");
+    let mut c0_path = root.join("output/models/c0");
+    let mut c1_path = root.join("output/models/c1");
     let mut out_dir = root.join("output/models/c2");
     let mut episodes = 1000usize;
     let mut c1_mix = 0.3f32;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut checkpoint_every = 20usize;
     let mut max_rearrange = ai_core::MAX_REARRANGE_PER_TURN;
     let mut lr_floor = 0.1f32;
     let mut entropy_final = 0.0f32;
     let mut objective = ai_train::ppo::Objective::Ppo;
+    let mut candidate_prune = false;
+    let mut rearrange_dedupe = true;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
@@ -494,6 +524,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             "--max-rearrange" => {
                 max_rearrange = value
                     .parse()
@@ -517,6 +549,24 @@ fn train_c2(args: &[String]) -> Result<(), String> {
             "--objective" => {
                 objective = ai_train::ppo::Objective::parse(&value)
                     .ok_or_else(|| format!("--objective 只支持 ppo 或 grpo：{value}"))?;
+            }
+            "--candidate-prune" => {
+                candidate_prune = match value.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    other => {
+                        return Err(format!("--candidate-prune 只支持 on 或 off：{other}"));
+                    }
+                };
+            }
+            "--rearrange-dedupe" => {
+                rearrange_dedupe = match value.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    other => {
+                        return Err(format!("--rearrange-dedupe 只支持 on 或 off：{other}"));
+                    }
+                };
             }
             "--batch-episodes" => {
                 batch_episodes = Some(
@@ -557,6 +607,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
         checkpoint_every,
         max_rearrange,
+        candidate_prune,
+        rearrange_dedupe,
         batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
@@ -571,11 +623,13 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         train(&catalog, &pool, Some(&c0), c1.as_ref(), &cfg).map_err(|error| error.to_string())?;
     output
         .weights
-        .save(&out_dir.join("weights.json"))
+        .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
@@ -589,6 +643,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "snapshot_every": cfg.snapshot_every,
         "checkpoint_every": cfg.checkpoint_every,
         "max_rearrange": cfg.max_rearrange,
+        "candidate_prune": cfg.candidate_prune,
+        "rearrange_dedupe": cfg.rearrange_dedupe,
         "lr": cfg.ppo.lr,
         "lr_floor": cfg.lr_floor,
         "entropy": cfg.ppo.entropy,
@@ -629,6 +685,32 @@ fn train_c2(_args: &[String]) -> Result<(), String> {
     Err("train-c2 需要 --features train".to_string())
 }
 
+/// 固定夹具上的微基准：stdout 只输出一行 JSON，诊断走 stderr。
+fn bench_command(args: &[String]) -> Result<(), String> {
+    let mut iters = 10000usize;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--iters" => {
+                iters = value
+                    .parse()
+                    .map_err(|_| format!("--iters 不是整数：{value}"))?;
+            }
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let output = bench::run(iters)?;
+    println!(
+        "{}",
+        serde_json::to_string(&output).map_err(|error| format!("序列化失败：{error}"))?
+    );
+    Ok(())
+}
+
 fn eval(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, eval_full};
     use ai_train::league::{League, PolicyId};
@@ -644,6 +726,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut top_k = 2usize;
     let mut simulations = 64usize;
     let mut end_turn_penalty = 0.0f32;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -679,6 +763,8 @@ fn eval(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--end-turn-penalty 不是浮点数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -712,13 +798,13 @@ fn eval(args: &[String]) -> Result<(), String> {
     };
 
     let mut checkpoints = Vec::new();
-    let root_weights = dir.join("weights.json");
+    let root_weights = dir.join(ai_model::WEIGHTS_FILE);
     if root_weights.is_file() {
         checkpoints.push(root_weights);
     }
     for entry in fs::read_dir(&dir).map_err(|error| format!("读取目录失败：{error}"))? {
         let path = entry.map_err(|error| error.to_string())?.path();
-        let candidate = path.join("weights.json");
+        let candidate = path.join(ai_model::WEIGHTS_FILE);
         if candidate.is_file() {
             checkpoints.push(candidate);
         }
@@ -773,8 +859,10 @@ fn eval(args: &[String]) -> Result<(), String> {
         .as_ref()
         .map(|(_, path)| path.clone())
         .expect("至少一个检查点");
+    let version = strategy_version(run_id, parent, EVAL_SEED_BASE);
     let summary = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "seeds": seeds,
         "seed_base": EVAL_SEED_BASE,
         "learner_seats": learner_seats,

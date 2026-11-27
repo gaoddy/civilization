@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use ai_core::{
-    Action, BOARD_SLOTS, CardIndex, DISCOVER_SLOTS, Encoder, History, OBS_DIM, Observation, SEATS,
-    SHOP_SLOTS, Slot,
+    Action, BOARD_SLOTS, CardFacts, CardIndex, DISCOVER_SLOTS, Encoder, History, OBS_DIM,
+    Observation, SEATS, SHOP_SLOTS, Slot,
 };
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
@@ -59,10 +59,21 @@ fn card_index_is_stable_and_complete() {
 }
 
 #[test]
+fn encoder_keeps_card_facts() {
+    let catalog = catalog();
+    let encoder = Encoder::new(
+        CardIndex::build(&catalog),
+        ai_core::CardFacts::build(&catalog),
+    );
+    assert_eq!(encoder.facts().len(), catalog.cards.len());
+}
+
+#[test]
 fn observation_uses_only_public_information() {
     let (engine, state, catalog) = started();
     let seat_view = view(&engine, &state, 0).expect("视图");
-    let obs = Encoder::new(CardIndex::build(&catalog)).encode(&seat_view, &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&seat_view, &History::new());
 
     assert_eq!(obs.shop.len(), SHOP_SLOTS);
     assert_eq!(obs.players.len(), SEATS);
@@ -85,7 +96,8 @@ fn history_only_fills_the_recorded_opponent() {
     let mut history = History::new();
     history.record(3, &[bisheng, -1, -1, -1, -1, -1, -1]);
 
-    let obs = Encoder::new(index).encode(&view(&engine, &state, 0).expect("视图"), &history);
+    let obs = Encoder::new(index, CardFacts::build(&catalog))
+        .encode(&view(&engine, &state, 0).expect("视图"), &history);
     assert_eq!(obs.players[3].last_board[0], bisheng);
     assert!(
         obs.players[2].last_board.iter().all(|card| *card == -1),
@@ -107,17 +119,75 @@ fn every_legal_action_round_trips() {
 #[test]
 fn observation_layout_is_stable() {
     let (engine, state, catalog) = started();
-    let obs = Encoder::new(CardIndex::build(&catalog))
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 443);
-    assert_eq!(ai_core::SCHEMA_VERSION, 5);
+    assert_eq!(ai_core::OBS_DIM, 560);
+    assert_eq!(ai_core::SCHEMA_VERSION, 6);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
-    assert_eq!(fnv(&values), 0xbf84_a24a_f0bf_00c1);
+    // 对手压力两维插在 header 之后，全向量后移两格，哈希随任务 6 更新。
+    assert_eq!(fnv(&values), 0x0e5b_df41_5881_a340);
+}
+
+#[test]
+fn opponent_pressure_is_capped_and_relative_to_self() {
+    let (engine, state, catalog) = started();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view(&engine, &state, 0).expect("视图");
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 2;
+            summary.board_count = 1;
+        } else {
+            summary.era = 6;
+            summary.board_count = 7;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, 4.0 / 6.0);
+    assert_eq!(obs.opponent_board_pressure, 6.0 / 7.0);
+}
+
+#[test]
+fn opponent_pressure_is_clamped() {
+    let (engine, state, catalog) = started();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view(&engine, &state, 0).expect("视图");
+
+    // 合法数据下界：本人 era 7 / board 7，对手 era 1 / board 0 ⇒ 两维 -1。
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 7;
+            summary.board_count = 7;
+        } else {
+            summary.era = 1;
+            summary.board_count = 0;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, -1.0);
+    assert_eq!(obs.opponent_board_pressure, -1.0);
+
+    // 合法数据上界：本人 era 1 / board 0，对手 era 7 / board 7 ⇒ 两维 +1。
+    for summary in &mut view.players {
+        if summary.seat == 0 {
+            summary.era = 1;
+            summary.board_count = 0;
+        } else {
+            summary.era = 7;
+            summary.board_count = 7;
+            summary.alive = true;
+        }
+    }
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.opponent_era_pressure, 1.0);
+    assert_eq!(obs.opponent_board_pressure, 1.0);
 }
 
 /// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，
@@ -181,7 +251,7 @@ fn observation_ignores_hidden_state_of_other_seats() {
     use rule_engine::state::{HandCard, MinionInstance};
 
     let (engine, state, catalog) = started();
-    let encoder = Encoder::new(CardIndex::build(&catalog));
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
     let history = History::new();
     let before = encoder.encode(&view(&engine, &state, 0).expect("视图"), &history);
 
@@ -310,8 +380,8 @@ fn view_stub(catalog: &Catalog) -> rule_engine::view::SeatView {
 fn encoder_reads_public_shop_keyword_and_skill_state() {
     let catalog = catalog();
     let index = CardIndex::build(&catalog);
-    let obs =
-        Encoder::new(CardIndex::build(&catalog)).encode(&view_stub(&catalog), &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&view_stub(&catalog), &History::new());
 
     // 可购买性来自引擎 affordance，不是金币自行推算。
     assert_eq!(obs.shop_buyable[0], 1.0);
@@ -344,12 +414,239 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     assert_eq!(obs.discover_count, 2);
     assert_eq!(obs.opponent_seat, 5);
 
-    // 新增段的顺序与位置固定：262 起商店可买，441 起对手座位。
+    // 新增段的顺序与位置固定：header 之后是对手压力两维，379 起商店可买，558 起对手座位。
     let values = obs.to_vec();
-    assert_eq!(values[262], 1.0);
-    assert_eq!(values[267], 0.0);
-    assert_eq!(values[441], 1.0);
-    assert_eq!(values[442], 5.0 / 7.0);
+    assert_eq!(values[379], 1.0);
+    assert_eq!(values[384], 0.0);
+    assert_eq!(values[558], 1.0);
+    assert_eq!(values[559], 5.0 / 7.0);
+}
+
+/// 手工拼一张手牌视图；只测编码，不依赖对局推进。
+fn hand_card(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::HandCardView {
+    use rule_engine::view::HandCardView;
+    HandCardView {
+        index,
+        instance_id,
+        card_id: card_id.to_string(),
+        golden: false,
+        attack: Some(1),
+        health: Some(1),
+        reward_level: None,
+        requires_target: false,
+        target_candidates: Vec::new(),
+    }
+}
+
+fn first_minion(catalog: &Catalog) -> String {
+    use rule_engine::data::CardType;
+    catalog
+        .cards
+        .values()
+        .find(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+        .expect("卡表应有商店池随从")
+        .id
+        .clone()
+}
+
+fn first_token(catalog: &Catalog) -> String {
+    use rule_engine::data::CardType;
+    catalog
+        .cards
+        .values()
+        .find(|card| card.card_type == CardType::Minion && !card.in_shop_pool)
+        .expect("卡表应有召唤物")
+        .id
+        .clone()
+}
+
+fn golden_hand_card(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::HandCardView {
+    let mut card = hand_card(index, instance_id, card_id);
+    card.golden = true;
+    card
+}
+
+fn shop_slot(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::ShopSlotView {
+    use rule_engine::view::ShopSlotView;
+    ShopSlotView {
+        index,
+        instance_id: Some(instance_id),
+        card_id: Some(card_id.to_string()),
+        frozen: false,
+    }
+}
+
+#[test]
+fn duplicate_cards_report_copies_and_triple_progress() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.hand = vec![hand_card(0, 101, &minion), hand_card(1, 102, &minion)];
+    view.self_view.board[0].card_id = minion;
+    view.self_view.board[0].golden = true;
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
+    assert_eq!(obs.board[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.board[0].triple_ready, 0.0, "金色随从不再是三连组件");
+}
+
+#[test]
+fn shop_duplicates_count_toward_copies_and_triple() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop = vec![shop_slot(0, 201, &minion), shop_slot(1, 202, &minion)];
+    view.self_view.hand = vec![hand_card(0, 203, &minion)];
+    view.self_view.board.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    // 两份商店 + 一份手牌：三区同名计数。
+    assert_eq!(obs.shop[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.shop[1].copies, 2.0 / 3.0);
+    assert_eq!(obs.hand[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.shop[0].triple_ready, 1.0);
+    assert_eq!(obs.shop[1].triple_ready, 1.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
+}
+
+#[test]
+fn golden_and_token_copies_are_not_triple_ready() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let token = first_token(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+
+    // 1 普通 + 1 金色同名：份数照算，可参与三连的副本只有 1。
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![
+        hand_card(0, 301, &minion),
+        golden_hand_card(1, 302, &minion),
+    ];
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 1.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 0.0, "金色副本不计入三连");
+    assert_eq!(obs.hand[1].triple_ready, 0.0);
+
+    // 两张同名召唤物（非商店池）：同样不是三连组件。
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 401, &token), hand_card(1, 402, &token)];
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 1.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 0.0, "召唤物不参与三连");
+    assert_eq!(obs.hand[1].triple_ready, 0.0);
+}
+
+#[test]
+fn copies_saturate_at_one() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = (0..4)
+        .map(|index| hand_card(index, u64::from(index) + 500, &minion))
+        .collect();
+
+    let obs = encoder.encode(&view, &History::new());
+    // 四份同卡：其他份数 3 / 3 截断为 1.0。
+    assert_eq!(obs.hand[0].copies, 1.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
+}
+
+#[test]
+fn aura_core_marks_aura_cards() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 1, "eel")];
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].aura_core, 1.0);
+}
+
+#[test]
+fn slot_value_comes_from_card_facts() {
+    let catalog = catalog();
+    let facts = CardFacts::build(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), facts.clone());
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 1, "eel")];
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].value, facts.get("eel").expect("鳗鱼").value);
+}
+
+#[test]
+fn playstyle_match_follows_dominant_board_playstyle() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.hand.clear();
+    // 两张哺乳、一张鱼：主导玩法为哺乳，按枚举序不会落到并列分支。
+    view.self_view.board[0].card_id = "mammoth".to_string();
+    let mut second = view.self_view.board[0].clone();
+    second.index = 1;
+    second.minion_id = 8;
+    let mut fish = view.self_view.board[0].clone();
+    fish.index = 2;
+    fish.minion_id = 9;
+    fish.card_id = "carp".to_string();
+    view.self_view.board = vec![view.self_view.board[0].clone(), second, fish];
+
+    let obs = encoder.encode(&view, &History::new());
+    // 哺乳主导时，哺乳卡为 1、鱼卡为 0。
+    assert_eq!(obs.board[0].playstyle_match, 1.0);
+    assert_eq!(obs.board[1].playstyle_match, 1.0);
+    assert_eq!(obs.board[2].playstyle_match, 0.0);
+}
+
+#[test]
+fn no_board_cards_means_no_playstyle_match() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    for slot in &mut view.self_view.board {
+        slot.card_id.clear();
+    }
+    view.self_view.hand.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    assert!(obs.board.iter().all(|slot| slot.playstyle_match == 0.0));
+    assert!(obs.hand.iter().all(|slot| slot.playstyle_match == 0.0));
+}
+
+#[test]
+fn empty_slots_have_zero_extended_features() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = (0..4)
+        .map(|index| hand_card(index, u64::from(index) + 10, &minion))
+        .collect();
+    view.self_view.hand[3].card_id.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[3].valid, 0.0);
+    assert_eq!(obs.hand[3].copies, 0.0);
+    assert_eq!(obs.hand[3].triple_ready, 0.0);
+    assert_eq!(obs.hand[3].aura_core, 0.0);
 }
 
 #[test]
@@ -372,9 +669,10 @@ fn target_pending_carries_only_the_candidate_count() {
             },
         ],
     }];
-    let obs = Encoder::new(CardIndex::build(&catalog)).encode(&view, &History::new());
+    let obs = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog))
+        .encode(&view, &History::new());
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[440], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[557], 2.0 / 23.0);
 }

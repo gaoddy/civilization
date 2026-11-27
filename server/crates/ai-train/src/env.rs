@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, History, Observation};
+use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History, Observation};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::error::EngineError;
@@ -15,6 +15,8 @@ use rule_engine::playstyles;
 use rule_engine::rng::seed_from_u64;
 use rule_engine::state::{GameState, Phase, Seat};
 use rule_engine::view::{placement_of, view};
+
+use crate::candidates::{CandidateFilter, KeepAll};
 
 /// 固定 8 人对局。
 pub const PLAYER_COUNT: usize = 8;
@@ -63,7 +65,7 @@ impl Env {
     pub fn new(catalog: &Catalog) -> Self {
         let engine = Engine::from_catalog(catalog.clone());
         let state = engine.initial_state([0; 32], playstyles::draw(0));
-        let encoder = Encoder::new(CardIndex::build(catalog));
+        let encoder = Encoder::new(CardIndex::build(catalog), CardFacts::build(catalog));
         Self {
             engine,
             state,
@@ -126,8 +128,20 @@ impl Env {
     /// 指定座位当前全部合法动作，顺序与 `legal_actions` 一致。
     /// 指定座位当前的合法动作及其特征，顺序与 [`Env::legal`] 一致。
     pub fn action_candidates(&self, seat: Seat) -> Vec<(Action, ActionFeatures)> {
+        self.action_candidates_filtered(seat, &KeepAll)
+    }
+
+    /// 过滤后的候选：过滤发生在 `legal_actions` 之后、特征构造之前。
+    ///
+    /// 动作枚举仍由 [`Env::legal`] 唯一提供；过滤器只做保留或丢弃。
+    pub fn action_candidates_filtered(
+        &self,
+        seat: Seat,
+        filter: &dyn CandidateFilter,
+    ) -> Vec<(Action, ActionFeatures)> {
         self.legal(seat)
             .into_iter()
+            .filter(|action| filter.keep(&self.state, seat, action))
             .map(|action| {
                 let features = ActionFeatures::from_action(
                     &action,
@@ -135,6 +149,7 @@ impl Env {
                     seat,
                     self.encoder.index(),
                     &self.engine,
+                    self.encoder.facts(),
                 );
                 (action, features)
             })

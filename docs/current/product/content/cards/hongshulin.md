@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 11
 skills: [keyword-sow, keyword-breed-2, aura-plant-taunt]
+aura_core: true
 ---
 
 # 红树林

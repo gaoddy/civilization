@@ -49,6 +49,7 @@ fn add_card_at(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            aura_core: false,
             taxon: taxon.to_string(),
             categories: categories_for(Playstyle::Fungus),
             subtype: None,

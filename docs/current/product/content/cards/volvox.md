@@ -10,6 +10,7 @@ era: prehistoric
 attack: 15
 health: 14
 skills: [deathrattle-summon-4-volvox-cells, aura-other-protozoa-plus-1-attack]
+aura_core: true
 ---
 
 # 团藻

@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 2
 skills: [trigger-2-humans-self-plus-1-plus-1]
+aura_core: true
 ---
 
 # 部落战士

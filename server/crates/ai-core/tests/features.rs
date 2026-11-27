@@ -7,7 +7,18 @@ use ai_core::{Action, CardIndex};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::playstyles;
-use rule_engine::state::{MinionInstance, PendingChoice, Seat};
+use rule_engine::state::{HandCard, MinionInstance, PendingChoice, Seat};
+
+/// 一套可直接跑特征的开局：卡表、引擎与 8 人初始状态。
+fn features_fixture() -> (Engine, rule_engine::state::GameState, Catalog) {
+    let catalog = catalog();
+    let engine = Engine::from_catalog(catalog.clone());
+    let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+    engine
+        .start_game(&mut state, &heroes(&catalog))
+        .expect("开局");
+    (engine, state, catalog)
+}
 
 fn catalog() -> Catalog {
     Catalog::from_json(
@@ -89,6 +100,7 @@ fn state_aware_features_resolve_entities() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let card_id = catalog
         .cards
         .values()
@@ -100,8 +112,14 @@ fn state_aware_features_resolve_entities() {
     let (attack, health) = (minion.attack(), minion.health());
     state.players[0].board.push(minion);
 
-    let sell =
-        ActionFeatures::from_action(&Action::Sell { minion: 4242 }, &state, 0, &index, &engine);
+    let sell = ActionFeatures::from_action(
+        &Action::Sell { minion: 4242 },
+        &state,
+        0,
+        &index,
+        &engine,
+        &facts,
+    );
     assert_eq!(sell.card, index.card(&card_id));
     assert_eq!(sell.values[FEATURE_ENTITY_ATTACK], attack as f32 / 50.0);
     assert_eq!(sell.values[FEATURE_ENTITY_HEALTH], health as f32 / 50.0);
@@ -110,8 +128,14 @@ fn state_aware_features_resolve_entities() {
         zone: rule_engine::effects::Zone::Board,
         id: 4242,
     };
-    let choose =
-        ActionFeatures::from_action(&Action::ChooseTarget { target }, &state, 0, &index, &engine);
+    let choose = ActionFeatures::from_action(
+        &Action::ChooseTarget { target },
+        &state,
+        0,
+        &index,
+        &engine,
+        &facts,
+    );
     assert_eq!(choose.target_card, index.card(&card_id));
     assert_eq!(choose.values[FEATURE_HAS_TARGET], 1.0);
 }
@@ -127,6 +151,7 @@ fn discover_candidates_carry_their_card_index() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let candidates: Vec<String> = catalog
         .cards
         .values()
@@ -150,6 +175,7 @@ fn discover_candidates_carry_their_card_index() {
             0,
             &index,
             &engine,
+            &facts,
         );
         assert_eq!(
             features.card,
@@ -183,6 +209,7 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
 
     for count in [3usize, 4] {
         let candidates: Vec<String> = catalog
@@ -206,6 +233,7 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
             0,
             &index,
             &engine,
+            &facts,
         );
         assert_eq!(
             last.values[FEATURE_CHOICE], 1.0,
@@ -219,7 +247,8 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
 #[test]
 fn effect_features_capture_buy_delta() {
     use ai_core::features::{
-        FEATURE_EFFECT_GOLD, FEATURE_EFFECT_HAND, GOLD_DIVISOR, HAND_COUNT_DIVISOR,
+        FEATURE_EFFECT_BOARD_VALUE, FEATURE_EFFECT_GOLD, FEATURE_EFFECT_HAND,
+        FEATURE_EFFECT_HAND_VALUE, GOLD_DIVISOR, HAND_COUNT_DIVISOR,
     };
     use rule_engine::intent::Intent;
 
@@ -230,10 +259,18 @@ fn effect_features_capture_buy_delta() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
     let before = state.players[0].clone();
+    let bought = state.players[0]
+        .shop
+        .get(0)
+        .and_then(|slot| slot.as_ref())
+        .expect("商店第 0 槽应有牌")
+        .card_id
+        .clone();
 
     let action = Action::Buy { slot: 0 };
-    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine);
+    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
 
     let mut after = state.clone();
     engine
@@ -253,6 +290,22 @@ fn effect_features_capture_buy_delta() {
         hand_delta as f32 / HAND_COUNT_DIVISOR,
         "手牌变化要与真实结算一致"
     );
+
+    // 买入是「手牌 +1」：手牌价值维必须等于买进那张卡的规则价值，方向为正；
+    // 棋盘没动，棋盘价值维必须为 0。两维写反或差值取反都会在这里失败。
+    let expected_hand_value = facts.value(&bought).clamp(-1.0, 1.0);
+    assert_ne!(
+        expected_hand_value, 0.0,
+        "夹具买到的 {bought} 应有非零规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_HAND_VALUE], expected_hand_value,
+        "买入手牌的价值变化应等于该卡的规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_BOARD_VALUE], 0.0,
+        "买入只进手牌，棋盘价值不应变化"
+    );
 }
 
 /// 结束回合不产生效果摘要：没有后状态可模拟。
@@ -267,10 +320,103 @@ fn end_action_has_zero_effect_features() {
         .start_game(&mut state, &heroes(&catalog))
         .expect("开局");
     let index = CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
 
-    let features = ActionFeatures::from_action(&Action::End, &state, 0, &index, &engine);
+    let features = ActionFeatures::from_action(&Action::End, &state, 0, &index, &engine, &facts);
     for slot in FEATURE_EFFECT_BASE..ACTION_FEATURE_DIM {
         assert_eq!(features.values[slot], 0.0, "结束回合第 {slot} 位应为 0");
+    }
+}
+
+/// 结束回合等无效果动作不产生价值摘要。
+#[test]
+fn effect_value_tracks_board_value_delta() {
+    let (engine, state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+    let action = ai_core::Action::End;
+    let features =
+        ai_core::ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+    // End 不产生效果摘要。
+    assert_eq!(
+        features.values[ai_core::features::FEATURE_EFFECT_BOARD_VALUE],
+        0.0
+    );
+    assert_eq!(
+        features.values[ai_core::features::FEATURE_EFFECT_HAND_VALUE],
+        0.0
+    );
+}
+
+/// 真实打出一张随从上棋盘：棋盘价值维等于该卡规则价值，手牌价值维同额减少。
+#[test]
+fn effect_value_tracks_played_minion_delta() {
+    use ai_core::features::{FEATURE_EFFECT_BOARD_VALUE, FEATURE_EFFECT_HAND_VALUE};
+
+    let (engine, mut state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+
+    // 只挑无技能的商店随从：避免战吼/进化在打出时改动其他手牌或棋盘，
+    // 让价值差只由这一张牌贡献。
+    let card_id = catalog
+        .cards
+        .values()
+        .find(|card| {
+            card.in_shop_pool
+                && card.card_type == rule_engine::data::CardType::Minion
+                && card.skills.is_empty()
+        })
+        .expect("卡表应有可稳定构造的无技能随从")
+        .id
+        .clone();
+    let hand_index = state.players[0].hand.len() as u8;
+    state.players[0]
+        .hand
+        .push(HandCard::Minion(MinionInstance::new(
+            &catalog, 4242, &card_id, false,
+        )));
+
+    let action = Action::PlayCard {
+        hand: hand_index,
+        position: None,
+        target: None,
+    };
+    let features = ActionFeatures::from_action(&action, &state, 0, &index, &engine, &facts);
+
+    let expected = facts.value(&card_id).clamp(-1.0, 1.0);
+    assert_ne!(expected, 0.0, "夹具打出的 {card_id} 应有非零规则价值");
+    assert_eq!(
+        features.values[FEATURE_EFFECT_BOARD_VALUE], expected,
+        "打出 {card_id} 后棋盘价值应等于该卡的规则价值"
+    );
+    assert_eq!(
+        features.values[FEATURE_EFFECT_HAND_VALUE], -expected,
+        "同一次打出后手牌价值应减少同一张卡的价值"
+    );
+}
+
+/// 价值摘要与其余特征一样有界：全部候选的每一维都有限且不超过 4。
+#[test]
+fn effect_value_is_bounded() {
+    let (engine, state, catalog) = features_fixture();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+    let actions: Vec<_> = rule_engine::legal::legal_actions(&engine, &state, 0)
+        .into_iter()
+        .filter_map(|intent| ai_core::Action::from_intent(&intent))
+        .collect();
+    // 夹具一旦不再产出候选，下面的循环会静默空转，有界性就形同虚设。
+    assert!(!actions.is_empty(), "开局应至少产出一条合法候选");
+    for action in &actions {
+        let features =
+            ai_core::ActionFeatures::from_action(action, &state, 0, &index, &engine, &facts);
+        for value in features.values {
+            assert!(
+                value.is_finite() && value.abs() <= 4.0,
+                "{action:?}: {value}"
+            );
+        }
     }
 }
 

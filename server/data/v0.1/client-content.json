@@ -2,6 +2,7 @@
   "cards": [
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -24,6 +25,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -50,6 +52,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -73,6 +76,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -95,6 +99,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -118,6 +123,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -141,6 +147,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -161,6 +168,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -183,6 +191,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -203,6 +212,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -223,6 +233,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -243,6 +254,7 @@
     },
     {
       "attack": 3,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -265,6 +277,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -291,6 +304,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -317,6 +331,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -339,6 +354,7 @@
     },
     {
       "attack": 14,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -362,6 +378,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -385,6 +402,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -407,6 +425,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -430,6 +449,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -453,6 +473,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -476,6 +497,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -496,6 +518,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -516,6 +539,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -539,6 +563,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -565,6 +590,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -587,6 +613,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -609,6 +636,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -631,6 +659,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -654,6 +683,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -676,6 +706,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -698,6 +729,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -720,6 +752,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -742,6 +775,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -769,6 +803,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -795,6 +830,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -818,6 +854,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -841,6 +878,7 @@
     },
     {
       "attack": 5,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -864,6 +902,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -886,6 +925,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -909,6 +949,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -935,6 +976,7 @@
     },
     {
       "attack": 3,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -957,6 +999,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -980,6 +1023,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1002,6 +1046,7 @@
     },
     {
       "attack": 2,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -1024,6 +1069,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1046,6 +1092,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1068,6 +1115,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1090,6 +1138,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1112,6 +1161,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1139,6 +1189,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1161,6 +1212,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1183,6 +1235,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1205,6 +1258,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1228,6 +1282,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1250,6 +1305,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1273,6 +1329,7 @@
     },
     {
       "attack": 9,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -1296,6 +1353,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1319,6 +1377,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1341,6 +1400,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1361,6 +1421,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1384,6 +1445,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1404,6 +1466,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1427,6 +1490,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1450,6 +1514,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1480,6 +1545,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1502,6 +1568,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1524,6 +1591,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -1571,6 +1639,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1597,6 +1666,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1620,6 +1690,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1643,6 +1714,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1666,6 +1738,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1689,6 +1762,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1711,6 +1785,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1737,6 +1812,7 @@
     },
     {
       "attack": 4,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -1764,6 +1840,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1786,6 +1863,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1812,6 +1890,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1835,6 +1914,7 @@
     },
     {
       "attack": 15,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -1858,6 +1938,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1880,6 +1961,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -1902,6 +1984,7 @@
     },
     {
       "attack": 13,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1925,6 +2008,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1947,6 +2031,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1974,6 +2059,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -1996,6 +2082,7 @@
     },
     {
       "attack": 5,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2019,6 +2106,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2046,6 +2134,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2066,6 +2155,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2089,6 +2179,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2115,6 +2206,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2138,6 +2230,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2160,6 +2253,7 @@
     },
     {
       "attack": 3,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2183,6 +2277,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2206,6 +2301,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2232,6 +2328,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2254,6 +2351,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2276,6 +2374,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2303,6 +2402,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2329,6 +2429,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2356,6 +2457,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2382,6 +2484,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2405,6 +2508,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2427,6 +2531,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2453,6 +2558,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2473,6 +2579,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2495,6 +2602,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2517,6 +2625,7 @@
     },
     {
       "attack": 4,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2540,6 +2649,7 @@
     },
     {
       "attack": 7,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2563,6 +2673,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2585,6 +2696,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2611,6 +2723,7 @@
     },
     {
       "attack": 9,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2633,6 +2746,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2663,6 +2777,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -2685,6 +2800,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2707,6 +2823,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2729,6 +2846,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2751,6 +2869,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2773,6 +2892,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2795,6 +2915,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2818,6 +2939,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2841,6 +2963,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2864,6 +2987,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2887,6 +3011,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2910,6 +3035,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -2932,6 +3058,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2955,6 +3082,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -2978,6 +3106,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3000,6 +3129,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3023,6 +3153,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3045,6 +3176,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3068,6 +3200,7 @@
     },
     {
       "attack": 9,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -3091,6 +3224,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3117,6 +3251,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3139,6 +3274,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3165,6 +3301,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3192,6 +3329,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3218,6 +3356,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3244,6 +3383,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3266,6 +3406,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3293,6 +3434,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3316,6 +3458,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3336,6 +3479,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3362,6 +3506,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3389,6 +3534,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3411,6 +3557,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3433,6 +3580,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3456,6 +3604,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -3480,6 +3629,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3506,6 +3656,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3532,6 +3683,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3555,6 +3707,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3578,6 +3731,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3604,6 +3758,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3627,6 +3782,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3649,6 +3805,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3675,6 +3832,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3697,6 +3855,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3723,6 +3882,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3749,6 +3909,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3775,6 +3936,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3801,6 +3963,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3827,6 +3990,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3853,6 +4017,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3879,6 +4044,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3901,6 +4067,7 @@
     },
     {
       "attack": 15,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3924,6 +4091,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -3950,6 +4118,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3972,6 +4141,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -3995,6 +4165,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4017,6 +4188,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4043,6 +4215,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4069,6 +4242,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4091,6 +4265,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4113,6 +4288,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4135,6 +4311,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4157,6 +4334,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4180,6 +4358,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4202,6 +4381,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4225,6 +4405,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4248,6 +4429,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -4274,6 +4456,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4300,6 +4483,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4322,6 +4506,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4344,6 +4529,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4390,6 +4576,7 @@
     },
     {
       "attack": 2,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -4416,6 +4603,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -4438,6 +4626,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4464,6 +4653,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4486,6 +4676,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4508,6 +4699,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4534,6 +4726,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4560,6 +4753,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -4582,6 +4776,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4628,6 +4823,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4650,6 +4846,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4672,6 +4869,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4694,6 +4892,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4716,6 +4915,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4739,6 +4939,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4761,6 +4962,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4784,6 +4986,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4806,6 +5009,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4832,6 +5036,7 @@
     },
     {
       "attack": 12,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -4855,6 +5060,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4877,6 +5083,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4904,6 +5111,7 @@
     },
     {
       "attack": 14,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4927,6 +5135,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4949,6 +5158,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4972,6 +5182,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -4999,6 +5210,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5025,6 +5237,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5047,6 +5260,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5069,6 +5283,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5091,6 +5306,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5113,6 +5329,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5139,6 +5356,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5161,6 +5379,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -5207,6 +5426,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5233,6 +5453,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5255,6 +5476,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5277,6 +5499,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5300,6 +5523,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5322,6 +5546,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5345,6 +5570,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5371,6 +5597,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5394,6 +5621,7 @@
     },
     {
       "attack": 12,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5417,6 +5645,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5440,6 +5669,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5462,6 +5692,7 @@
     },
     {
       "attack": 4,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -5485,6 +5716,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5508,6 +5740,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [],
       "cost": null,
@@ -5523,6 +5756,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5545,6 +5779,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5567,6 +5802,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5593,6 +5829,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -5616,6 +5853,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5643,6 +5881,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5665,6 +5904,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5688,6 +5928,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5710,6 +5951,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5732,6 +5974,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5752,6 +5995,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5775,6 +6019,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5798,6 +6043,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5824,6 +6070,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5846,6 +6093,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5868,6 +6116,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5890,6 +6139,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5913,6 +6163,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5936,6 +6187,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -5958,6 +6210,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -5980,6 +6233,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6002,6 +6256,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6025,6 +6280,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6047,6 +6303,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6069,6 +6326,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -6091,6 +6349,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6114,6 +6373,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6137,6 +6397,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6160,6 +6421,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -6183,6 +6445,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6205,6 +6468,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6227,6 +6491,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6249,6 +6514,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6271,6 +6537,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6297,6 +6564,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6320,6 +6588,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6346,6 +6615,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6368,6 +6638,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6394,6 +6665,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6417,6 +6689,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6440,6 +6713,7 @@
     },
     {
       "attack": 12,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6462,6 +6736,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6484,6 +6759,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6506,6 +6782,7 @@
     },
     {
       "attack": 7,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -6529,6 +6806,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6553,6 +6831,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6575,6 +6854,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -6597,6 +6877,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6619,6 +6900,7 @@
     },
     {
       "attack": 11,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -6642,6 +6924,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6668,6 +6951,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6690,6 +6974,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6716,6 +7001,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -6742,6 +7028,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6764,6 +7051,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6787,6 +7075,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6809,6 +7098,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6832,6 +7122,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6852,6 +7143,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6879,6 +7171,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6901,6 +7194,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6924,6 +7218,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6944,6 +7239,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6964,6 +7260,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -6987,6 +7284,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7009,6 +7307,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -7031,6 +7330,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7053,6 +7353,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -7079,6 +7380,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -7101,6 +7403,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7123,6 +7426,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7145,6 +7449,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7167,6 +7472,7 @@
     },
     {
       "attack": 8,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -7190,6 +7496,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7216,6 +7523,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7238,6 +7546,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7260,6 +7569,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7283,6 +7593,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7305,6 +7616,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7327,6 +7639,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7349,6 +7662,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -7371,6 +7685,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -7397,6 +7712,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7419,6 +7735,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7441,6 +7758,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7463,6 +7781,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7485,6 +7804,7 @@
     },
     {
       "attack": 6,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -7507,6 +7827,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7533,6 +7854,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7556,6 +7878,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7579,6 +7902,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7602,6 +7926,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7622,6 +7947,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7642,6 +7968,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7662,6 +7989,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7684,6 +8012,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7706,6 +8035,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7728,6 +8058,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7750,6 +8081,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7772,6 +8104,7 @@
     },
     {
       "attack": 8,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -7794,6 +8127,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7816,6 +8150,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7838,6 +8173,7 @@
     },
     {
       "attack": 3,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -7860,6 +8196,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7883,6 +8220,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7906,6 +8244,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7926,6 +8265,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7948,6 +8288,7 @@
     },
     {
       "attack": 9,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7971,6 +8312,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -7998,6 +8340,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8020,6 +8363,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8042,6 +8386,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8065,6 +8410,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8085,6 +8431,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8111,6 +8458,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8133,6 +8481,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8159,6 +8508,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8181,6 +8531,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8203,6 +8554,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8225,6 +8577,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8251,6 +8604,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8273,6 +8627,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8295,6 +8650,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8321,6 +8677,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8343,6 +8700,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8365,6 +8723,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8387,6 +8746,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8410,6 +8770,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8432,6 +8793,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8455,6 +8817,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8478,6 +8841,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8501,6 +8865,7 @@
     },
     {
       "attack": 15,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -8524,6 +8889,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8544,6 +8910,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8570,6 +8937,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8592,6 +8960,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8614,6 +8983,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -8636,6 +9006,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8662,6 +9033,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8684,6 +9056,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8706,6 +9079,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8732,6 +9106,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8754,6 +9129,7 @@
     },
     {
       "attack": 12,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -8777,6 +9153,7 @@
     },
     {
       "attack": 11,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8800,6 +9177,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8820,6 +9198,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8840,6 +9219,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8863,6 +9243,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8885,6 +9266,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8907,6 +9289,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8929,6 +9312,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8955,6 +9339,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -8977,6 +9362,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -8999,6 +9385,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9021,6 +9408,7 @@
     },
     {
       "attack": 15,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9044,6 +9432,7 @@
     },
     {
       "attack": 7,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9066,6 +9455,7 @@
     },
     {
       "attack": 2,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9088,6 +9478,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9114,6 +9505,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9136,6 +9528,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9158,6 +9551,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9180,6 +9574,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9202,6 +9597,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9228,6 +9624,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9251,6 +9648,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9277,6 +9675,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9299,6 +9698,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9325,6 +9725,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9347,6 +9748,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9373,6 +9775,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9396,6 +9799,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9422,6 +9826,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9444,6 +9849,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9466,6 +9872,7 @@
     },
     {
       "attack": 0,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -9488,6 +9895,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9510,6 +9918,7 @@
     },
     {
       "attack": 1,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9532,6 +9941,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9554,6 +9964,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9576,6 +9987,7 @@
     },
     {
       "attack": 10,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9598,6 +10010,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9620,6 +10033,7 @@
     },
     {
       "attack": 0,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9646,6 +10060,7 @@
     },
     {
       "attack": 8,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9668,6 +10083,7 @@
     },
     {
       "attack": 5,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9690,6 +10106,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9712,6 +10129,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9738,6 +10156,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9760,6 +10179,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9782,6 +10202,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9808,6 +10229,7 @@
     },
     {
       "attack": 4,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9830,6 +10252,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9852,6 +10275,7 @@
     },
     {
       "attack": 15,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9874,6 +10298,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9896,6 +10321,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9922,6 +10348,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -9944,6 +10371,7 @@
     },
     {
       "attack": 6,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9966,6 +10394,7 @@
     },
     {
       "attack": 3,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -9989,6 +10418,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -10015,6 +10445,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -10037,6 +10468,7 @@
     },
     {
       "attack": null,
+      "aura_core": false,
       "card_type": "effect",
       "categories": [
         {
@@ -18325,5 +18757,5 @@
       "machine"
     ]
   },
-  "version": "157923a0a3946e35"
+  "version": "861f2d51d232badb"
 }

@@ -18,6 +18,7 @@
 | `card_type` | 枚举 | `minion` / `effect` | 随从站场，效果不站场；仅用于卡牌池，英雄卡不带该字段；非池卡同样区分两类 |
 | `name` | 字符串 | 进池卡内唯一 | 卡名；优先使用素材原名。仅 `in_shop_pool: true` 的卡要求名称唯一，非池卡允许与池内卡重名（如多份「变形虫幼体」）。front matter 是文本来源，运行时由文本表 `card.<id>.name` 承载 |
 | `in_shop_pool` | 布尔 | `true` / `false` | 缺省 `true`；只有 `true` 的卡进入商店卡池、共享牌池、三连与发现；`false` 为衍生物或生成卡（三连奖励），不可购买、不扣池，由技能召唤或规则发放 |
+| `aura_core` | 布尔 | `true` / `false` | 缺省 `false`；技能列表含光环触发（`aura` / `conditional_aura`）时必须写 `true`，没有光环技能时不得写 `true`，由校验脚本双向核对；运行时供观察特征标记光环源卡 |
 | `taxon` | 字符串 | 分类树叶子 id | 必填；卡牌唯一的科学分类子叶。效果牌按题材取科学、人文、社会或造物下的学科/技术分类叶子；取值见 [分类树与玩法](taxonomy.md) §1 |
 | `categories` | 列表 | `play:<玩法 id>` / `prey:<分类节点 id>` / `host:<分类节点 id>` | `in_shop_pool: true` 的卡必填且至少 1 条 `play:`，可多条，每条独立参与图鉴、卡池与对局筛选；非池卡允许没有 `play:`；`prey:` / `host:` 可 0 条，只允许生物卡。条目不重复，按玩法顺序、分类树顺序排列，见 §1.1 |
 | `subtype` | 字符串 | 小写英文 slug，匹配 `^[a-z][a-z0-9-]*$` | **仅随从**；学科或类别，不参与玩法与分类判定（如 `economics`、`animal`）；展示名由文本表 `enum.subtype.<subtype>` 提供 |

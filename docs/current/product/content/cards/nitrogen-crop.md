@@ -10,6 +10,7 @@ era: future
 attack: 6
 health: 13
 skills: [aura-plant-plus-1-plus-1, keyword-breed-3]
+aura_core: true
 ---
 
 # 固氮作物

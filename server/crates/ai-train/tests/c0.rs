@@ -1,6 +1,6 @@
 #![cfg(feature = "train")]
 
-use ai_core::{CardIndex, OBS_DIM};
+use ai_core::{CardFacts, CardIndex, OBS_DIM};
 use ai_model::board_value;
 use ai_train::data_c0::{BoardPair, BoardSample};
 use ai_train::model::{C0Config, C0Net, bce_with_logits, board_observation, extract_weights};
@@ -170,7 +170,7 @@ fn candle_and_handwritten_forward_agree() {
     let weights = extract_weights(&var_map).expect("导出");
 
     let sample = board(&catalog, &minion_card(&catalog), 7, 9);
-    let obs = board_observation(&sample, &index, &catalog);
+    let obs = board_observation(&sample, &index, &CardFacts::build(&catalog), &catalog);
     let input = Tensor::from_vec(obs.to_vec(), (1, OBS_DIM), &device).expect("输入");
     let candle_value = net
         .forward(&input)

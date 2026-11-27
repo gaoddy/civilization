@@ -10,6 +10,7 @@ era: prehistoric
 attack: 15
 health: 14
 skills: [deathrattle-summon-fish-fry-3, aura-school-fish-1]
+aura_core: true
 ---
 
 # 邓氏鱼

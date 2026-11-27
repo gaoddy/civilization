@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 3
 skills: [aura-other-fish-plus-0-plus-1]
+aura_core: true
 ---
 
 # 鲤鱼

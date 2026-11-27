@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 17
 skills: [aura-biology-plus-1-plus-1, evolution-discovery]
+aura_core: true
 ---
 
 # 达尔文

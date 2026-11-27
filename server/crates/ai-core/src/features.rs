@@ -11,9 +11,10 @@ use rule_engine::state::{GameState, HandCard, InstanceId, MinionInstance, Pendin
 
 use crate::action::Action;
 use crate::catalog::CardIndex;
+use crate::value::CardFacts;
 
-/// 数值特征长度：16 位类别 one-hot + 8 位原特征 + 16 位效果摘要。
-pub const ACTION_FEATURE_DIM: usize = 40;
+/// 数值特征长度：16 位类别 one-hot + 8 位原特征 + 18 位效果摘要。
+pub const ACTION_FEATURE_DIM: usize = 42;
 /// 动作类别 one-hot 占用的前 16 位。
 pub const ACTION_KIND_SLOTS: usize = 16;
 /// 位置特征：`position / BOARD_POSITION_DIVISOR`。
@@ -39,7 +40,7 @@ pub const FEATURE_ENTITY_HEALTH: usize = ACTION_KIND_SLOTS + 6;
 /// 实体是否金色。
 pub const FEATURE_ENTITY_GOLDEN: usize = ACTION_KIND_SLOTS + 7;
 
-/// 效果摘要的起始位：此后的 16 位都描述「应用该动作后本座位状态的变化」。
+/// 效果摘要的起始位：此后的 18 位都描述「应用该动作后本座位状态的变化」。
 ///
 /// 原特征只说「动作是什么」，效果摘要说「做完之后盘面变了多少」：价值头只给
 /// 终止回报打分时，这些差值候选能让策略头看见一步的即时收益。
@@ -76,6 +77,10 @@ pub const FEATURE_EFFECT_PENDING: usize = FEATURE_EFFECT_BASE + 13;
 pub const FEATURE_EFFECT_RECRUIT_DONE: usize = FEATURE_EFFECT_BASE + 14;
 /// 生命值的变化。
 pub const FEATURE_EFFECT_HP: usize = FEATURE_EFFECT_BASE + 15;
+/// 棋盘价值总和的变化（按卡牌价值折算）。
+pub const FEATURE_EFFECT_BOARD_VALUE: usize = FEATURE_EFFECT_BASE + 16;
+/// 手牌价值总和的变化。
+pub const FEATURE_EFFECT_HAND_VALUE: usize = FEATURE_EFFECT_BASE + 17;
 
 /// 效果摘要各分量的归一化分母；差值除以分母后夹到 `[-1, 1]`。
 pub const BOARD_STAT_DIVISOR: f32 = 50.0;
@@ -159,6 +164,7 @@ impl ActionFeatures {
         seat: Seat,
         index: &CardIndex,
         engine: &Engine,
+        facts: &CardFacts,
     ) -> Self {
         let mut features = Self::of(action);
         match action {
@@ -232,7 +238,7 @@ impl ActionFeatures {
             Action::Freeze { slot: None } | Action::Unfreeze { slot: None } => {}
             Action::Reroll | Action::Upgrade | Action::End | Action::AbandonTarget => {}
         }
-        fill_effects(&mut features, action, state, seat, engine);
+        fill_effects(&mut features, action, state, seat, engine, facts);
         features
     }
 }
@@ -267,6 +273,7 @@ fn fill_effects(
     state: &GameState,
     seat: Seat,
     engine: &Engine,
+    facts: &CardFacts,
 ) {
     if matches!(
         action,
@@ -288,6 +295,38 @@ fn fill_effects(
         return;
     };
     write_effects(features, &before, &after);
+    let board_delta = board_value_sum(&next, seat, facts) - board_value_sum(state, seat, facts);
+    features.values[FEATURE_EFFECT_BOARD_VALUE] = board_delta.clamp(-1.0, 1.0);
+    let hand_delta = hand_value_sum(&next, seat, facts) - hand_value_sum(state, seat, facts);
+    features.values[FEATURE_EFFECT_HAND_VALUE] = hand_delta.clamp(-1.0, 1.0);
+}
+
+fn board_value_sum(state: &GameState, seat: Seat, facts: &CardFacts) -> f32 {
+    state
+        .players
+        .get(usize::from(seat))
+        .map(|player| {
+            player
+                .board
+                .iter()
+                .map(|minion| facts.value(&minion.card_id))
+                .sum()
+        })
+        .unwrap_or(0.0)
+}
+
+fn hand_value_sum(state: &GameState, seat: Seat, facts: &CardFacts) -> f32 {
+    state
+        .players
+        .get(usize::from(seat))
+        .map(|player| {
+            player
+                .hand
+                .iter()
+                .map(|card| facts.value(card.card_id()))
+                .sum()
+        })
+        .unwrap_or(0.0)
 }
 
 fn effect_stats(state: &GameState, seat: Seat) -> Option<EffectStats> {

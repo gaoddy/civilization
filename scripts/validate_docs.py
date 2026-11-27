@@ -36,6 +36,8 @@ AURA_RE = re.compile(r"^你的(其他)?(人类|人科|机械|生物|动物|植�
 AURA_VALUE_RE = re.compile(
     r"^(?:\+\d+/\+\d+|\+\d+ 攻击力|\+\d+ 生命值|无视嘲讽|嘲讽|护盾|复生|连击)$"
 )
+# 光环技能触发：卡牌声明 `aura_core` 时必须与技能里的触发一致。
+AURA_TRIGGERS = {"aura", "conditional_aura"}
 TAXONOMY_FILE = ROOT / "taxonomy.md"
 # 分类树层级：中文编辑值 → 生成物 rank。
 TAXONOMY_RANKS = {"界": "kingdom", "门": "phylum", "纲": "class", "目": "order",
@@ -1470,6 +1472,41 @@ def distribution_stats(minions):
     return stats
 
 
+def _skill_effects(skill):
+    """技能效果：生成物里是结构化列表，校验器加载的是渲染后的 `_rendered_effects` 文本。"""
+    effects = skill.get("effects")
+    if isinstance(effects, list):
+        return effects
+    rendered = skill.get("_rendered_effects")
+    if isinstance(rendered, str):
+        parsed, _ = parse_effects(rendered)
+        return parsed
+    return []
+
+
+def _trigger_id(trigger):
+    """`ConditionalAura` → `conditional_aura`，与生成物里的触发 id 对齐。"""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", str(trigger)).lower()
+
+
+def aura_core_errors(doc, skill_map):
+    """`aura_core` 必须与技能里的光环触发一致，防止陈旧标记。"""
+    errors = []
+    declared = doc.get("aura_core", False)
+    if not isinstance(declared, bool):
+        return [f"{doc.get('id')}: aura_core 必须是布尔值"]
+    derived = any(
+        _trigger_id(effect.get("trigger")) in AURA_TRIGGERS
+        for skill_id in doc.get("skills", [])
+        for effect in _skill_effects(skill_map.get(skill_id, {}))
+    )
+    if declared and not derived:
+        errors.append(f"{doc.get('id')}: aura_core 为 true 但没有光环技能")
+    if derived and not declared:
+        errors.append(f"{doc.get('id')}: 有光环技能但缺少 aura_core: true")
+    return errors
+
+
 def check_cards(skill_map):
     raw = load("cards", ["id", "name", "card_type", "level", "taxon"])
     for doc in raw:
@@ -1494,6 +1531,8 @@ def check_cards(skill_map):
         if "is_hero" in doc:
             fail(f"{doc['_file']}: 残留 is_hero，英雄卡应放在 heroes 目录")
         for message in skill_ref_errors(doc, skill_map):
+            fail(message)
+        for message in aura_core_errors(doc, skill_map):
             fail(message)
         for message in mechanism_errors(doc, skill_map):
             fail(message)

@@ -10,6 +10,7 @@ era: industrial
 attack: 8
 health: 9
 skills: [aura-other-mech-plus-1-plus-1]
+aura_core: true
 ---
 
 # 史蒂芬孙

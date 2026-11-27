@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 3
 skills: [aura-other-insect-plus-0-plus-1]
+aura_core: true
 ---
 
 # 蚂蚁

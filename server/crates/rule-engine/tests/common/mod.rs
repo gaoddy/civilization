@@ -173,6 +173,7 @@ pub fn token_card(id: &str, attack: i32, health: i32) -> rule_engine::data::Card
         id: id.to_string(),
         card_type: CardType::Minion,
         in_shop_pool: false,
+        aura_core: false,
         taxon: "biology".to_string(),
         categories: Vec::new(),
         subtype: None,
