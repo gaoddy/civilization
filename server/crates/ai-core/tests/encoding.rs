@@ -385,10 +385,37 @@ fn first_minion(catalog: &Catalog) -> String {
     catalog
         .cards
         .values()
-        .find(|card| card.card_type == CardType::Minion)
-        .expect("卡表应有随从")
+        .find(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+        .expect("卡表应有商店池随从")
         .id
         .clone()
+}
+
+fn first_token(catalog: &Catalog) -> String {
+    use rule_engine::data::CardType;
+    catalog
+        .cards
+        .values()
+        .find(|card| card.card_type == CardType::Minion && !card.in_shop_pool)
+        .expect("卡表应有召唤物")
+        .id
+        .clone()
+}
+
+fn golden_hand_card(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::HandCardView {
+    let mut card = hand_card(index, instance_id, card_id);
+    card.golden = true;
+    card
+}
+
+fn shop_slot(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::ShopSlotView {
+    use rule_engine::view::ShopSlotView;
+    ShopSlotView {
+        index,
+        instance_id: Some(instance_id),
+        card_id: Some(card_id.to_string()),
+        frozen: false,
+    }
 }
 
 #[test]
@@ -407,6 +434,75 @@ fn duplicate_cards_report_copies_and_triple_progress() {
     assert_eq!(obs.hand[0].triple_ready, 1.0);
     assert_eq!(obs.board[0].copies, 2.0 / 3.0);
     assert_eq!(obs.board[0].triple_ready, 0.0, "金色随从不再是三连组件");
+}
+
+#[test]
+fn shop_duplicates_count_toward_copies_and_triple() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop = vec![shop_slot(0, 201, &minion), shop_slot(1, 202, &minion)];
+    view.self_view.hand = vec![hand_card(0, 203, &minion)];
+    view.self_view.board.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    // 两份商店 + 一份手牌：三区同名计数。
+    assert_eq!(obs.shop[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.shop[1].copies, 2.0 / 3.0);
+    assert_eq!(obs.hand[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.shop[0].triple_ready, 1.0);
+    assert_eq!(obs.shop[1].triple_ready, 1.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
+}
+
+#[test]
+fn golden_and_token_copies_are_not_triple_ready() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let token = first_token(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+
+    // 1 普通 + 1 金色同名：份数照算，可参与三连的副本只有 1。
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![
+        hand_card(0, 301, &minion),
+        golden_hand_card(1, 302, &minion),
+    ];
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 1.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 0.0, "金色副本不计入三连");
+    assert_eq!(obs.hand[1].triple_ready, 0.0);
+
+    // 两张同名召唤物（非商店池）：同样不是三连组件。
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 401, &token), hand_card(1, 402, &token)];
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 1.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 0.0, "召唤物不参与三连");
+    assert_eq!(obs.hand[1].triple_ready, 0.0);
+}
+
+#[test]
+fn copies_saturate_at_one() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = (0..4)
+        .map(|index| hand_card(index, u64::from(index) + 500, &minion))
+        .collect();
+
+    let obs = encoder.encode(&view, &History::new());
+    // 四份同卡：其他份数 3 / 3 截断为 1.0。
+    assert_eq!(obs.hand[0].copies, 1.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
 }
 
 #[test]

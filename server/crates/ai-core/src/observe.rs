@@ -331,9 +331,16 @@ fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
 
 /// 槽位的扩展特征：有效位、份数、三连组件与光环核心。
 ///
-/// `count` 是同名卡在全部可见区域的总份数（含该槽自身）；空卡或未知卡
-/// 的扩展特征全为 0。C0 棋盘编码与在线观测共用，避免两边口径漂移。
-pub fn slot_extended(card_id: &str, golden: bool, count: u32, facts: &CardFacts) -> Slot {
+/// `count` 是全部可见区域内同名卡的总份数（含该槽自身），`triple_count` 是
+/// 其中可参与三连的副本数（非金色且属于商店池，含该槽自身）。空卡返回全零；
+/// 未知卡 `valid = 1`、其余扩展为 0。C0 棋盘编码与在线观测共用，避免口径漂移。
+pub fn slot_extended(
+    card_id: &str,
+    golden: bool,
+    count: u32,
+    triple_count: u32,
+    facts: &CardFacts,
+) -> Slot {
     if card_id.is_empty() {
         return Slot::default();
     }
@@ -347,7 +354,9 @@ pub fn slot_extended(card_id: &str, golden: bool, count: u32, facts: &CardFacts)
     Slot {
         valid: 1.0,
         copies: (others as f32 / COPIES_DIVISOR).min(1.0),
-        triple_ready: f32::from(u8::from(fact.minion && !golden && others >= 1)),
+        triple_ready: f32::from(u8::from(
+            fact.minion && fact.pool && !golden && triple_count >= 2,
+        )),
         aura_core: f32::from(u8::from(fact.aura_core)),
         ..Slot::default()
     }
@@ -388,24 +397,48 @@ impl Encoder {
     pub fn encode(&self, view: &SeatView, history: &History) -> Observation {
         let me = &view.self_view;
 
-        // 同名卡计数覆盖商店 + 手牌 + 棋盘；空 id 不计入。
+        // 份数按同卡全量计数；三连只统计非金色且属于商店池的副本（规则引擎口径）。
         let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
-        for card_id in me
+        let mut triple_counts: BTreeMap<&str, u32> = BTreeMap::new();
+        let shop_ids = me
             .shop
             .iter()
-            .filter_map(|slot| slot.card_id.as_deref())
-            .chain(me.hand.iter().map(|slot| slot.card_id.as_str()))
-            .chain(me.board.iter().map(|slot| slot.card_id.as_str()))
-            .filter(|card_id| !card_id.is_empty())
-        {
+            .filter_map(|slot| slot.card_id.as_deref().map(|card_id| (card_id, false)));
+        let hand_ids = me
+            .hand
+            .iter()
+            .map(|slot| (slot.card_id.as_str(), slot.golden));
+        let board_ids = me
+            .board
+            .iter()
+            .map(|slot| (slot.card_id.as_str(), slot.golden));
+        for (card_id, golden) in shop_ids.chain(hand_ids).chain(board_ids) {
+            if card_id.is_empty() {
+                continue;
+            }
             *counts.entry(card_id).or_default() += 1;
+            let eligible = !golden
+                && self
+                    .facts
+                    .get(card_id)
+                    .is_some_and(|fact| fact.minion && fact.pool);
+            if eligible {
+                *triple_counts.entry(card_id).or_default() += 1;
+            }
         }
         let count_of = |card_id: &str| counts.get(card_id).copied().unwrap_or(0);
+        let triple_count_of = |card_id: &str| triple_counts.get(card_id).copied().unwrap_or(0);
 
         let mut shop = [Slot::default(); SHOP_SLOTS];
         for (target, slot) in shop.iter_mut().zip(&me.shop) {
             if let Some(card_id) = slot.card_id.as_deref() {
-                let extended = slot_extended(card_id, false, count_of(card_id), &self.facts);
+                let extended = slot_extended(
+                    card_id,
+                    false,
+                    count_of(card_id),
+                    triple_count_of(card_id),
+                    &self.facts,
+                );
                 *target = Slot {
                     card: self.index.card(card_id),
                     frozen: f32::from(u8::from(slot.frozen)),
@@ -424,6 +457,7 @@ impl Encoder {
                 &slot.card_id,
                 slot.golden,
                 count_of(&slot.card_id),
+                triple_count_of(&slot.card_id),
                 &self.facts,
             );
             *target = Slot {
@@ -445,6 +479,7 @@ impl Encoder {
                 &slot.card_id,
                 slot.golden,
                 count_of(&slot.card_id),
+                triple_count_of(&slot.card_id),
                 &self.facts,
             );
             *target = Slot {

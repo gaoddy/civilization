@@ -223,16 +223,28 @@ pub fn board_observation(
         board: [empty_slot(); BOARD_SLOTS],
         ..Observation::default()
     };
-    // 份数/三连按同一棋盘内的同名计数，与在线观测同口径。
+    // 份数按同卡全量计数；三连只统计非金色且属于商店池的副本，与在线观测同口径。
     let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut triple_counts: BTreeMap<&str, u32> = BTreeMap::new();
     for minion in &sample.board {
-        if !minion.card_id.is_empty() {
-            *counts.entry(minion.card_id.as_str()).or_default() += 1;
+        let card_id = minion.card_id.as_str();
+        if card_id.is_empty() {
+            continue;
+        }
+        *counts.entry(card_id).or_default() += 1;
+        let eligible = !minion.golden
+            && facts
+                .get(card_id)
+                .is_some_and(|fact| fact.minion && fact.pool);
+        if eligible {
+            *triple_counts.entry(card_id).or_default() += 1;
         }
     }
     for (slot, minion) in obs.board.iter_mut().zip(&sample.board) {
-        let count = counts.get(minion.card_id.as_str()).copied().unwrap_or(0);
-        let extended = slot_extended(&minion.card_id, minion.golden, count, facts);
+        let card_id = minion.card_id.as_str();
+        let count = counts.get(card_id).copied().unwrap_or(0);
+        let triple_count = triple_counts.get(card_id).copied().unwrap_or(0);
+        let extended = slot_extended(card_id, minion.golden, count, triple_count, facts);
         *slot = Slot {
             card: index.card(&minion.card_id),
             attack: minion.attack() as f32,
