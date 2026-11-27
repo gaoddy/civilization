@@ -13,7 +13,7 @@
 //!
 //! | 偏移 | 长度 | 类型 | 字段 | 说明 |
 //! | --- | --- | --- | --- | --- |
-//! | 0 | 8 | u64 | `magic` | `0x4349_5642_4154_4348`，LE 字节 `48 43 41 54 42 56 49 43` |
+//! | 0 | 8 | u64 | `magic` | `0x4349_5642_4154_4348`，LE 字节 `48 43 54 41 42 56 49 43` |
 //! | 8 | 2 | u16 | `layout_version` | 当前 [`LAYOUT_VERSION`]（1） |
 //! | 10 | 2 | u16 | `kind_slots` | 动作类别数（[`ACTION_KIND_SLOTS`] = 16） |
 //! | 12 | 4 | u32 | `round` | 训练轮次，双缓冲按 `round % 2` 选槽 |
@@ -41,8 +41,14 @@
 //! | 12 | `actions` | i32 | `N` | 动作在**组内**候选列表中的下标；`count_i == 0` 时 -1 |
 //! | 13 | `masks` | u8 | `N * M` | 已写候选为 1；未写/无效为 0 |
 //!
-//! 写成顺序即上表顺序，[`Layout::spans`] 返回头部与各列的 `(start..end)`，
-//! 便于 Python 侧硬编码对拍。
+//! 写成顺序即上表顺序，[`Layout::spans`] 返回头部与各列的 `(start..end)`。
+//! [`Layout::byte_len`] 把末列 `masks` 的结束偏移向上补齐到 4 的倍数，作为
+//! 单槽长度，保证双缓冲第二槽起点也满足 `align_of::<f32>()`；补齐的尾部
+//! padding 不属于任何列（`spans().last().end <= byte_len()`）。
+//!
+//! 跨语言校验约定：Python 侧**必须**用
+//! `struct.unpack("<Q", header[:8])[0] == 0x4349564241544348` 比较常量，
+//! 不要硬编码上面的 LE 字节串；本表的字节串仅供人工核对。
 //!
 //! 与设计 §5.2 的差异：`kinds` 用 i32（-1 表示无效槽位）而不是 `u8`，
 //! 与 Python 契约 `[N, M] i32` 对齐；`masks` 与其它候选列同形
@@ -57,7 +63,10 @@ use ai_core::{ACTION_FEATURE_DIM, ACTION_KIND_SLOTS, ActionFeatures, OBS_DIM};
 pub const HEADER_LEN: usize = 32;
 /// 布局版本；与 [`ai_core::SCHEMA_VERSION`] 一起演进。
 pub const LAYOUT_VERSION: u32 = 1;
-/// 头部魔数；小端写出后的字节序列为 `48 43 41 54 42 56 49 43`。
+/// 头部魔数；小端写出后的字节序列为 `48 43 54 41 42 56 49 43`。
+///
+/// Python 侧应按常量 `0x4349564241544348` 校验（`struct.unpack("<Q", …)`），
+/// 不要硬编码字节串。
 pub const MAGIC: u64 = 0x4349_5642_4154_4348;
 
 /// 批次布局参数（容量与维度）。
@@ -99,9 +108,13 @@ impl Layout {
         }
     }
 
-    /// 单槽字节数。
+    /// 单槽字节数：末列结束偏移向上补齐到 4 的倍数。
+    ///
+    /// `n_cap * m_cap` 不必是 4 的倍数，`masks` 末列可能停在非对齐偏移；
+    /// 补齐让双缓冲第二个槽起点仍按 4 字节对齐（全局约束为所有数组按
+    /// `align_of::<f32>()` 对齐）。
     pub fn byte_len(&self) -> usize {
-        self.fields().masks.end
+        align4(self.fields().masks.end)
     }
 
     /// 头部与各列的 `(start..end)`，按写入顺序；首段是头部。
@@ -171,10 +184,15 @@ struct Columns {
 }
 
 fn take(cursor: &mut usize, len: usize) -> Range<usize> {
-    let start = (*cursor + 3) & !3;
+    let start = align4(*cursor);
     let end = start + len;
     *cursor = end;
     start..end
+}
+
+/// 向上补齐到 4 的倍数。
+fn align4(value: usize) -> usize {
+    (value + 3) & !3
 }
 
 /// 批次写入/解析错误。`push` 把错误转成 panic（编程错误），`try_push`
@@ -475,7 +493,6 @@ impl<'a> BatchWriter<'a> {
 }
 
 /// 一个槽位的只读视图。
-#[derive(Debug)]
 pub struct BatchView<'a> {
     buf: &'a [u8],
     /// 调用方提供的容量布局（`n_cap`/`m_cap` 来自 `hello`）。
@@ -487,6 +504,21 @@ pub struct BatchView<'a> {
     /// 本批有效候选总数。
     pub n_candidates: usize,
     columns: Columns,
+}
+
+impl fmt::Debug for BatchView<'_> {
+    /// 只打印元数据：视图持有整槽 `&[u8]`（生产约 48 MB），派生 `Debug`
+    /// 会把整个缓冲区打进日志。
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("BatchView")
+            .field("n_decisions", &self.n_decisions)
+            .field("n_candidates", &self.n_candidates)
+            .field("obs_dim", &self.layout.obs_dim)
+            .field("feature_dim", &self.layout.feature_dim)
+            .field("kind_slots", &self.layout.kind_slots)
+            .finish()
+    }
 }
 
 impl<'a> BatchView<'a> {
@@ -774,7 +806,36 @@ mod tests {
         for window in spans.windows(2) {
             assert!(window[0].end <= window[1].start, "列区间重叠: {window:?}");
         }
-        assert_eq!(spans.last().expect("末段").end, layout.byte_len());
+        let last_end = spans.last().expect("末段").end;
+        assert!(last_end <= layout.byte_len());
+        assert_eq!(
+            last_end,
+            layout.byte_len(),
+            "候选数被 4 整除时无尾部 padding"
+        );
+        assert_eq!(layout.byte_len() % 4, 0);
+    }
+
+    #[test]
+    fn byte_len_rounds_up_for_unaligned_candidate_count() {
+        // `2 * 3 = 6` 个候选：masks 末列止于 282，单槽补齐到 284。
+        let layout = layout(2, 3);
+        let masks_end = layout.spans().last().expect("末段").end;
+        assert_eq!(masks_end, 282);
+        assert_eq!(layout.byte_len(), 284);
+        assert_eq!(layout.byte_len() % 4, 0);
+        // 双缓冲两槽起点都 4 字节对齐。
+        for slot in 0..2 {
+            assert_eq!((slot * layout.byte_len()) % 4, 0);
+        }
+    }
+
+    #[test]
+    fn magic_le_bytes_are_documented() {
+        assert_eq!(
+            MAGIC.to_le_bytes(),
+            [0x48, 0x43, 0x54, 0x41, 0x42, 0x56, 0x49, 0x43]
+        );
     }
 
     #[test]
@@ -818,6 +879,30 @@ mod tests {
         assert!(layout.byte_len() < 64 * 1024 * 1024, "单槽应约 48 MB");
         // 钉住报告中的生产偏移（Python reader 硬编码对拍）。
         assert_eq!(layout.byte_len(), 48_460_536);
+    }
+
+    #[test]
+    fn debug_prints_metadata_not_payload() {
+        let layout = layout(2, 3);
+        let mut buf = buffer(layout);
+        let mut writer = BatchWriter::new(&mut buf, layout);
+        writer.push(
+            &[0.5, 0.25, 1.0],
+            &[candidate(1), candidate(2)],
+            1,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            false,
+        );
+        let view = writer.finish();
+        let debug = format!("{view:?}");
+        assert_eq!(
+            debug,
+            "BatchView { n_decisions: 1, n_candidates: 2, obs_dim: 3, feature_dim: 2, kind_slots: 16 }"
+        );
+        assert!(debug.len() < 128, "Debug 不应打印整槽缓冲区: {debug}");
     }
 
     #[test]

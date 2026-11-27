@@ -4,6 +4,9 @@
 //! 槽位。两个槽位互不覆盖，写入第 `r` 轮不会破坏第 `r - 1` 轮的数据。
 //! 控制协议（Task 9）的 `train` 消息携带 `round` 与 `slot`，本模块只负责
 //! 内存映射与槽位选择。
+//!
+//! 单槽长度取 [`Layout::byte_len`]（已向上补齐到 4 的倍数），因此
+//! `index * slot_len` 恒为 4 的倍数，第二个槽的 f32 列相对映射基址同样对齐。
 
 use std::fs::{File, OpenOptions};
 use std::io;
@@ -215,6 +218,18 @@ mod tests {
         let _buffer = DoubleBuffer::create(&path, layout).expect("创建双缓冲");
         let len = fs::metadata(&path).expect("文件元数据").len();
         assert_eq!(len, (2 * layout.byte_len()) as u64);
+    }
+
+    #[test]
+    fn slot_len_is_four_byte_aligned() {
+        let dir = TempDir::new();
+        let path = dir.path().join("batch.bin");
+        let layout = layout();
+        let buffer = DoubleBuffer::create(&path, layout).expect("创建双缓冲");
+        assert_eq!(buffer.slot_len(), 284);
+        assert_eq!(buffer.slot_len() % 4, 0);
+        let len = fs::metadata(&path).expect("文件元数据").len();
+        assert_eq!(len, 568);
     }
 
     #[test]
