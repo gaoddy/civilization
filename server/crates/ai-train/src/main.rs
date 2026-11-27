@@ -5,16 +5,14 @@
 
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use ai_train::DATA_SCHEMA_VERSION;
 use ai_train::data_c0::{BoardPair, BoardSample, generate_pairs};
 use rule_engine::data::Catalog;
 use serde::Serialize;
 
 mod bench;
-
-/// C0 数据文件的 schema 版本；字段变更时递增。
-const DATA_SCHEMA_VERSION: u32 = 1;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -32,7 +30,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -65,6 +63,7 @@ fn strategy_version(
 
 fn data_c0(args: &[String]) -> Result<(), String> {
     let mut out = None;
+    let mut obs_out = None;
     let mut games = 2000usize;
     let mut seed = 0u64;
     let mut iter = args.iter();
@@ -75,6 +74,7 @@ fn data_c0(args: &[String]) -> Result<(), String> {
             .clone();
         match flag.as_str() {
             "--out" => out = Some(value),
+            "--obs-out" => obs_out = Some(value),
             "--games" => {
                 games = value
                     .parse()
@@ -88,10 +88,23 @@ fn data_c0(args: &[String]) -> Result<(), String> {
             other => return Err(format!("未知参数：{other}")),
         }
     }
-    let out = out.ok_or("缺少 --out")?;
+    let out = PathBuf::from(out.ok_or("缺少 --out")?);
+    let obs_out = match obs_out {
+        Some(value) => PathBuf::from(value),
+        None => default_obs_path(&out),
+    };
     let catalog = catalog();
     let pairs = generate_pairs(&catalog, games, seed);
-    write_pairs(Path::new(&out), &catalog, games, seed, &pairs)
+    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs)
+}
+
+/// `--obs-out` 缺省值：与 `pairs.jsonl` 同目录的 `obs.bin`。
+fn default_obs_path(pairs_path: &Path) -> PathBuf {
+    pairs_path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .join("obs.bin")
 }
 
 fn catalog() -> Catalog {
@@ -113,6 +126,19 @@ struct Header<'a> {
     games: usize,
     seed: u64,
     pairs: usize,
+    /// 观测向量维度，读取端必须等于 `ai_core::OBS_DIM`。
+    obs_dim: usize,
+    /// 观测行数，等于 `pairs * 2`。
+    samples: usize,
+    /// 数据产物版本；Python C0 训练写进权重元数据。
+    strategy_version: String,
+    /// 观测/动作编码版本；与 `ai_core::SCHEMA_VERSION` 同源。
+    schema_version: u32,
+    /// 权重格式版本；与 `ai_model::WEIGHTS_VERSION` 同源。
+    weights_version: u32,
+    card_count: usize,
+    hero_count: usize,
+    skill_count: usize,
 }
 
 #[derive(Serialize)]
@@ -135,6 +161,10 @@ struct PairJson {
     a: SampleJson,
     b: SampleJson,
     a_wins: bool,
+    /// `a` 在 `obs.bin` 中的行号。
+    obs_a: usize,
+    /// `b` 在 `obs.bin` 中的行号。
+    obs_b: usize,
 }
 
 impl SampleJson {
@@ -156,20 +186,48 @@ impl SampleJson {
     }
 }
 
-fn write_pairs(
-    path: &Path,
+fn write_dataset(
+    pairs_path: &Path,
+    obs_path: &Path,
     catalog: &Catalog,
     games: usize,
     seed: u64,
     pairs: &[BoardPair],
 ) -> Result<(), String> {
-    if let Some(parent) = path
+    let index = ai_core::CardIndex::build(catalog);
+    let facts = ai_core::CardFacts::build(catalog);
+
+    // 观测先行落盘：`pairs.jsonl` 出现即代表观测完整，读取端不必处理半成品。
+    if let Some(parent) = obs_path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
     {
         fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
-    let file = File::create(path).map_err(|error| format!("创建文件失败：{error}"))?;
+    let obs_file = File::create(obs_path).map_err(|error| format!("创建文件失败：{error}"))?;
+    let mut obs_writer = BufWriter::new(obs_file);
+    for pair in pairs {
+        for sample in [&pair.a, &pair.b] {
+            let vector =
+                ai_train::data_c0::board_observation(sample, &index, &facts, catalog).to_vec();
+            for value in vector {
+                obs_writer
+                    .write_all(&value.to_le_bytes())
+                    .map_err(|error| format!("写入失败：{error}"))?;
+            }
+        }
+    }
+    obs_writer
+        .flush()
+        .map_err(|error| format!("刷新失败：{error}"))?;
+
+    if let Some(parent) = pairs_path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
+    }
+    let file = File::create(pairs_path).map_err(|error| format!("创建文件失败：{error}"))?;
     let mut writer = BufWriter::new(file);
     let header = Header {
         kind: "header",
@@ -178,6 +236,14 @@ fn write_pairs(
         games,
         seed,
         pairs: pairs.len(),
+        obs_dim: ai_core::OBS_DIM,
+        samples: pairs.len() * 2,
+        strategy_version: strategy_version(None, None, seed).to_string(),
+        schema_version: ai_core::SCHEMA_VERSION,
+        weights_version: ai_model::WEIGHTS_VERSION,
+        card_count: index.card_count(),
+        hero_count: index.hero_count(),
+        skill_count: index.skill_count(),
     };
     writeln!(
         writer,
@@ -185,11 +251,13 @@ fn write_pairs(
         serde_json::to_string(&header).map_err(|error| format!("序列化失败：{error}"))?
     )
     .map_err(|error| format!("写入失败：{error}"))?;
-    for pair in pairs {
+    for (row, pair) in pairs.iter().enumerate() {
         let line = PairJson {
             a: SampleJson::from_sample(&pair.a),
             b: SampleJson::from_sample(&pair.b),
             a_wins: pair.a_wins,
+            obs_a: row * 2,
+            obs_b: row * 2 + 1,
         };
         writeln!(
             writer,
@@ -201,7 +269,12 @@ fn write_pairs(
     writer
         .flush()
         .map_err(|error| format!("刷新失败：{error}"))?;
-    println!("写入 {} 对棋盘到 {}", pairs.len(), path.display());
+    println!(
+        "写入 {} 对棋盘到 {}（观测 {}）",
+        pairs.len(),
+        pairs_path.display(),
+        obs_path.display()
+    );
     Ok(())
 }
 
