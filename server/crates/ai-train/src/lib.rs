@@ -19,6 +19,7 @@ pub mod model;
 pub mod ppo;
 pub mod random_policy;
 pub mod rearrange;
+pub mod strategy_version;
 #[cfg(feature = "train")]
 pub mod train_c0;
 #[cfg(feature = "train")]

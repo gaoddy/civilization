@@ -31,7 +31,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -49,6 +49,17 @@ fn repo_root() -> std::path::PathBuf {
         .nth(3)
         .expect("仓库根应存在")
         .to_path_buf()
+}
+
+/// 产物版本：显式 `--run-id` 优先，否则按种子生成 `seed-<seed>`；
+/// `--parent-version` 缺省表示没有父产物。
+fn strategy_version(
+    run_id: Option<String>,
+    parent: Option<String>,
+    seed: u64,
+) -> ai_train::strategy_version::StrategyVersion {
+    let run_id = run_id.unwrap_or_else(|| format!("seed-{seed}"));
+    ai_train::strategy_version::StrategyVersion::current(&run_id, parent.as_deref())
 }
 
 fn data_c0(args: &[String]) -> Result<(), String> {
@@ -204,6 +215,8 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let mut out_dir = root.join("output/models/c0");
     let mut steps = 20000usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -223,6 +236,8 @@ fn train_c0(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -241,8 +256,10 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     weights
         .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": ai_core::OBS_DIM,
@@ -289,6 +306,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let mut episodes = 200usize;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut iter = args.iter();
@@ -316,6 +335,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             "--batch-episodes" => {
                 batch_episodes = Some(
                     value
@@ -354,8 +375,10 @@ fn train_c1(args: &[String]) -> Result<(), String> {
 
     let seeds: Vec<u64> = (0..32).collect();
     let report = eval_c1(&catalog, &output.weights, &pool, &seeds);
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
@@ -459,6 +482,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     let mut c1_mix = 0.3f32;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut checkpoint_every = 20usize;
     let mut max_rearrange = ai_core::MAX_REARRANGE_PER_TURN;
     let mut lr_floor = 0.1f32;
@@ -499,6 +524,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             "--max-rearrange" => {
                 max_rearrange = value
                     .parse()
@@ -599,8 +626,10 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
+    let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
@@ -697,6 +726,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut top_k = 2usize;
     let mut simulations = 64usize;
     let mut end_turn_penalty = 0.0f32;
+    let mut run_id: Option<String> = None;
+    let mut parent: Option<String> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -732,6 +763,8 @@ fn eval(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--end-turn-penalty 不是浮点数：{value}"))?;
             }
+            "--run-id" => run_id = Some(value),
+            "--parent-version" => parent = Some(value),
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -826,8 +859,10 @@ fn eval(args: &[String]) -> Result<(), String> {
         .as_ref()
         .map(|(_, path)| path.clone())
         .expect("至少一个检查点");
+    let version = strategy_version(run_id, parent, EVAL_SEED_BASE);
     let summary = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
+        "strategy_version": version.to_string(),
         "seeds": seeds,
         "seed_base": EVAL_SEED_BASE,
         "learner_seats": learner_seats,
