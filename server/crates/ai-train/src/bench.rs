@@ -8,8 +8,10 @@
 //!   观测向量化 `Observation::to_vec()` 单独计，诊断走 stderr。
 //! - `forward_us`：`ai_model::forward_scored` 的完整前向（含内部每轮新建的
 //!   候选 token 缓冲、`to_vec`、主干、自注意力与动作头）。
-//! - `forward_reuse_us`：候选 token 输入矩阵（嵌入 + 数值特征 + 主干）写进
-//!   预先分配的 `Vec<f32>` 的平均耗时；只测构造，不做缓冲池改造。
+//! - `forward_reuse_us`：候选 token 的全量构造（嵌入 + 数值特征 + 主干拼装，
+//!   再做 `cand.0` 批量投影 + ReLU）写进预分配输入/输出缓冲的平均耗时。投影是
+//!   本地标量实现（不改 `ai-model`、不新增依赖），与生产 sgemm 的归约顺序不同，
+//!   因此只表示「候选构造」的量级，不能与 `forward_us` 直接相减。
 //! - `candidates`：前向使用的候选数量。
 //!
 //! 计时一律用 `std::time::Instant`，每项先预热 [`WARMUP`] 次。
@@ -84,17 +86,26 @@ pub fn run(iters: usize) -> Result<BenchOutput, String> {
         black_box(forward_scored(&weights, &cfg, &obs, &features).expect("前向"));
     });
 
-    // 候选构造复用预分配缓冲：主干只需算一次，缓冲容量按候选数一次给足。
+    // 候选 token 全量构造复用预分配缓冲：主干只需算一次，输入/输出缓冲一次给足。
     let trunk = trunk(&weights, &cfg, &obs);
     let inner = cfg.candidate_token();
-    let mut buffer = Vec::with_capacity(features.len() * inner);
+    let mut inputs = Vec::with_capacity(features.len() * inner);
+    let mut tokens = Vec::with_capacity(features.len() * HIDDEN);
     let forward_reuse_us = measure(iters, || {
-        fill_candidate_inputs(&weights, &cfg, &obs, &features, &trunk, &mut buffer);
-        black_box(buffer.as_slice());
+        build_candidate_tokens(
+            &weights,
+            &cfg,
+            &obs,
+            &features,
+            &trunk,
+            &mut inputs,
+            &mut tokens,
+        );
+        black_box(tokens.as_slice());
     });
 
     eprintln!(
-        "bench：iters={iters}，候选={}，obs_dim={OBS_DIM}，hidden={HIDDEN}，emb={CARD_EMB}，layers={LAYERS}，to_vec={to_vec_us:.3}us",
+        "bench：iters={iters}，候选={}，obs_dim={OBS_DIM}，hidden={HIDDEN}，emb={CARD_EMB}，layers={LAYERS}，to_vec={to_vec_us:.3}us；forward_reuse 含拼装+cand.0 标量投影+ReLU，不含主干/注意力/动作头，不能与 forward_us 直接相减",
         features.len()
     );
 
@@ -303,6 +314,24 @@ fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &Observation) -> Vec<f32> {
     current
 }
 
+/// 候选 token 的全量构造，写入预分配的输入与输出缓冲。
+///
+/// 顺序与 `ai_model::candidate_tokens` 一致：先把「卡 / 英雄 / 技能 / 目标卡
+/// 四路嵌入 + 数值特征 + 主干」拼成行主序输入矩阵，再用 `cand.0` 做批量投影
+/// 并逐元素 ReLU。投影为本地标量实现，与生产 sgemm 的归约顺序不同。
+fn build_candidate_tokens(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    obs: &Observation,
+    features: &[ActionFeatures],
+    trunk: &[f32],
+    inputs: &mut Vec<f32>,
+    tokens: &mut Vec<f32>,
+) {
+    fill_candidate_inputs(weights, cfg, obs, features, trunk, inputs);
+    project_candidates(weights, cfg, inputs, tokens);
+}
+
 /// 把候选 token 的输入行写进已分配的缓冲，顺序与 `candidate_tokens` 一致：
 /// 卡 / 英雄 / 技能 / 目标卡四路嵌入 + 数值特征 + 主干。
 fn fill_candidate_inputs(
@@ -331,6 +360,30 @@ fn fill_candidate_inputs(
         push_embedding(buffer, card_table, emb, feature.target_card);
         buffer.extend_from_slice(&feature.values);
         buffer.extend_from_slice(trunk);
+    }
+}
+
+/// `cand.0` 的批量投影 + ReLU，结果写进预分配输出缓冲。
+///
+/// 与 `ai_model::candidate_tokens` 的 `matmul_rows` 同义：
+/// `token[i][j] = ReLU(Σ_k input[i][k] · weight[j][k] + bias[j])`。
+fn project_candidates(weights: &Weights, cfg: &ModelConfig, inputs: &[f32], tokens: &mut Vec<f32>) {
+    let weight = weights.get("cand.0.weight").expect("候选投影权重");
+    let bias = weights.get("cand.0.bias").expect("候选投影偏置");
+    let hidden = cfg.hidden;
+    let inner = cfg.candidate_token();
+
+    tokens.clear();
+    for input in inputs.chunks_exact(inner) {
+        for (row, bias) in bias.iter().enumerate().take(hidden) {
+            let start = row * inner;
+            let sum: f32 = weight[start..start + inner]
+                .iter()
+                .zip(input)
+                .map(|(weight, value)| weight * value)
+                .sum();
+            tokens.push((sum + bias).max(0.0));
+        }
     }
 }
 

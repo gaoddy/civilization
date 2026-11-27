@@ -46,6 +46,9 @@ ai-eval:
 	cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
+# `pipefail` 保证 cargo/bench 的失败码不会被 tee 吞掉。
+AI_BENCH_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_bench.log
+
 ai-bench:
-	@mkdir -p $(OUTPUT_LOG_DIR)
-	(cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- bench --iters $(or $(ITERS),10000)) | tee $(OUTPUT_LOG_DIR)/ai_bench.log
+	@mkdir -p $(dir $(AI_BENCH_LOG))
+	@bash -c 'set -o pipefail; cd server && $(AI_ENV) cargo run --release -p ai-train --features $(AI_FEATURES) -- bench --iters $(or $(ITERS),10000) | tee $(AI_BENCH_LOG)'
