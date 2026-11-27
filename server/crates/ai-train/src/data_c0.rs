@@ -5,9 +5,11 @@
 //! 标签用 [`rule_engine::combat::simulate`] 逐对模拟，随机流按对种子新建，
 //! 不使用对局 `state.rng`。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use ai_core::{BOARD_SLOTS, CardIndex, Observation, Slot, playstyle_mask};
+use ai_core::{
+    BOARD_SLOTS, CardFacts, CardIndex, Observation, Slot, playstyle_mask, slot_extended,
+};
 use rule_engine::combat;
 use rule_engine::data::{CardType, Catalog};
 use rule_engine::engine::Engine;
@@ -208,6 +210,7 @@ impl TurnPolicy for RecordingPolicy {
 pub fn board_observation(
     sample: &BoardSample,
     index: &CardIndex,
+    facts: &CardFacts,
     catalog: &Catalog,
 ) -> Observation {
     let mut obs = Observation {
@@ -220,14 +223,26 @@ pub fn board_observation(
         board: [empty_slot(); BOARD_SLOTS],
         ..Observation::default()
     };
+    // 份数/三连按同一棋盘内的同名计数，与在线观测同口径。
+    let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+    for minion in &sample.board {
+        if !minion.card_id.is_empty() {
+            *counts.entry(minion.card_id.as_str()).or_default() += 1;
+        }
+    }
     for (slot, minion) in obs.board.iter_mut().zip(&sample.board) {
+        let count = counts.get(minion.card_id.as_str()).copied().unwrap_or(0);
+        let extended = slot_extended(&minion.card_id, minion.golden, count, facts);
         *slot = Slot {
             card: index.card(&minion.card_id),
             attack: minion.attack() as f32,
             health: minion.health() as f32,
             golden: if minion.golden { 1.0 } else { 0.0 },
             frozen: 0.0,
-            valid: 1.0,
+            valid: extended.valid,
+            copies: extended.copies,
+            triple_ready: extended.triple_ready,
+            aura_core: extended.aura_core,
         };
     }
     // 关键词与 C1/C2 用同一份编码，C0 的价值头才与后续阶段同口径。

@@ -2,6 +2,8 @@
 //!
 //! 明确不进入观测：`state.rng`、对手手牌、对手商店、共享牌池余量、未来随机数。
 
+use std::collections::BTreeMap;
+
 use rule_engine::data::Playstyle;
 use rule_engine::keyword::{Keyword, parse_keyword};
 use rule_engine::state::{Phase, Seat};
@@ -16,8 +18,10 @@ pub const SHOP_SLOTS: usize = 6;
 pub const HAND_SLOTS: usize = 10;
 pub const BOARD_SLOTS: usize = 7;
 pub const SEATS: usize = 8;
-/// 每槽位特征数：卡索引、攻击、生命、金色、冻结、有效。
-pub const SLOT_FEATURES: usize = 6;
+/// 每槽位特征数：卡索引、攻击、生命、金色、冻结、有效、份数、三连、光环核心。
+pub const SLOT_FEATURES: usize = 9;
+/// 份数的归一化分母：三份合一，按 `/3` 压到 `[0, 1]`。
+pub const COPIES_DIVISOR: f32 = 3.0;
 /// 每个座位摘要的特征数：存活、血量、时代、上阵数、英雄、名次。
 pub const PLAYER_FEATURES: usize = 6;
 /// 玩法位数：观测里按位 one-hot 写出，位序同 [`Playstyle::ALL`]。
@@ -72,6 +76,12 @@ pub struct Slot {
     pub frozen: f32,
     /// 1 表示该槽位存在。
     pub valid: f32,
+    /// 同名卡在全部可见区域的其他份数 `/ 3`（不含自己），上限 1。
+    pub copies: f32,
+    /// 同卡总数 ≥2 且该槽自身非金色：1 表示可参与三连。
+    pub triple_ready: f32,
+    /// 卡牌内容标记的光环来源。
+    pub aura_core: f32,
 }
 
 /// 一个座位的公开摘要。
@@ -314,6 +324,33 @@ fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
     out.push(slot.golden);
     out.push(slot.frozen);
     out.push(slot.valid);
+    out.push(slot.copies);
+    out.push(slot.triple_ready);
+    out.push(slot.aura_core);
+}
+
+/// 槽位的扩展特征：有效位、份数、三连组件与光环核心。
+///
+/// `count` 是同名卡在全部可见区域的总份数（含该槽自身）；空卡或未知卡
+/// 的扩展特征全为 0。C0 棋盘编码与在线观测共用，避免两边口径漂移。
+pub fn slot_extended(card_id: &str, golden: bool, count: u32, facts: &CardFacts) -> Slot {
+    if card_id.is_empty() {
+        return Slot::default();
+    }
+    let Some(fact) = facts.get(card_id) else {
+        return Slot {
+            valid: 1.0,
+            ..Slot::default()
+        };
+    };
+    let others = count.saturating_sub(1);
+    Slot {
+        valid: 1.0,
+        copies: (others as f32 / COPIES_DIVISOR).min(1.0),
+        triple_ready: f32::from(u8::from(fact.minion && !golden && others >= 1)),
+        aura_core: f32::from(u8::from(fact.aura_core)),
+        ..Slot::default()
+    }
 }
 
 /// 索引特征：存在时为 `(index + 1) / divisor`，落在 `(0, 1]`；缺失为 0。
@@ -350,13 +387,32 @@ impl Encoder {
 
     pub fn encode(&self, view: &SeatView, history: &History) -> Observation {
         let me = &view.self_view;
+
+        // 同名卡计数覆盖商店 + 手牌 + 棋盘；空 id 不计入。
+        let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+        for card_id in me
+            .shop
+            .iter()
+            .filter_map(|slot| slot.card_id.as_deref())
+            .chain(me.hand.iter().map(|slot| slot.card_id.as_str()))
+            .chain(me.board.iter().map(|slot| slot.card_id.as_str()))
+            .filter(|card_id| !card_id.is_empty())
+        {
+            *counts.entry(card_id).or_default() += 1;
+        }
+        let count_of = |card_id: &str| counts.get(card_id).copied().unwrap_or(0);
+
         let mut shop = [Slot::default(); SHOP_SLOTS];
         for (target, slot) in shop.iter_mut().zip(&me.shop) {
             if let Some(card_id) = slot.card_id.as_deref() {
+                let extended = slot_extended(card_id, false, count_of(card_id), &self.facts);
                 *target = Slot {
                     card: self.index.card(card_id),
                     frozen: f32::from(u8::from(slot.frozen)),
-                    valid: 1.0,
+                    valid: extended.valid,
+                    copies: extended.copies,
+                    triple_ready: extended.triple_ready,
+                    aura_core: extended.aura_core,
                     ..Slot::default()
                 };
             }
@@ -364,25 +420,43 @@ impl Encoder {
 
         let mut hand = [Slot::default(); HAND_SLOTS];
         for (target, slot) in hand.iter_mut().zip(&me.hand) {
+            let extended = slot_extended(
+                &slot.card_id,
+                slot.golden,
+                count_of(&slot.card_id),
+                &self.facts,
+            );
             *target = Slot {
                 card: self.index.card(&slot.card_id),
                 attack: slot.attack.unwrap_or(0) as f32,
                 health: slot.health.unwrap_or(0) as f32,
                 golden: f32::from(u8::from(slot.golden)),
                 frozen: 0.0,
-                valid: 1.0,
+                valid: extended.valid,
+                copies: extended.copies,
+                triple_ready: extended.triple_ready,
+                aura_core: extended.aura_core,
             };
         }
 
         let mut board = [Slot::default(); BOARD_SLOTS];
         for (target, slot) in board.iter_mut().zip(&me.board) {
+            let extended = slot_extended(
+                &slot.card_id,
+                slot.golden,
+                count_of(&slot.card_id),
+                &self.facts,
+            );
             *target = Slot {
                 card: self.index.card(&slot.card_id),
                 attack: slot.attack as f32,
                 health: slot.health as f32,
                 golden: f32::from(u8::from(slot.golden)),
                 frozen: 0.0,
-                valid: 1.0,
+                valid: extended.valid,
+                copies: extended.copies,
+                triple_ready: extended.triple_ready,
+                aura_core: extended.aura_core,
             };
         }
 

@@ -123,13 +123,13 @@ fn observation_layout_is_stable() {
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 443);
+    assert_eq!(ai_core::OBS_DIM, 512);
     assert_eq!(ai_core::SCHEMA_VERSION, 5);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
-    assert_eq!(fnv(&values), 0xbf84_a24a_f0bf_00c1);
+    assert_eq!(fnv(&values), 0x8489_920a_b1d5_4701);
 }
 
 /// 观测输入必须同尺度：卡/英雄/技能索引与玩法掩码此前按原始整数写出，
@@ -356,12 +356,90 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     assert_eq!(obs.discover_count, 2);
     assert_eq!(obs.opponent_seat, 5);
 
-    // 新增段的顺序与位置固定：262 起商店可买，441 起对手座位。
+    // 新增段的顺序与位置固定：331 起商店可买，510 起对手座位。
     let values = obs.to_vec();
-    assert_eq!(values[262], 1.0);
-    assert_eq!(values[267], 0.0);
-    assert_eq!(values[441], 1.0);
-    assert_eq!(values[442], 5.0 / 7.0);
+    assert_eq!(values[331], 1.0);
+    assert_eq!(values[336], 0.0);
+    assert_eq!(values[510], 1.0);
+    assert_eq!(values[511], 5.0 / 7.0);
+}
+
+/// 手工拼一张手牌视图；只测编码，不依赖对局推进。
+fn hand_card(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::HandCardView {
+    use rule_engine::view::HandCardView;
+    HandCardView {
+        index,
+        instance_id,
+        card_id: card_id.to_string(),
+        golden: false,
+        attack: Some(1),
+        health: Some(1),
+        reward_level: None,
+        requires_target: false,
+        target_candidates: Vec::new(),
+    }
+}
+
+fn first_minion(catalog: &Catalog) -> String {
+    use rule_engine::data::CardType;
+    catalog
+        .cards
+        .values()
+        .find(|card| card.card_type == CardType::Minion)
+        .expect("卡表应有随从")
+        .id
+        .clone()
+}
+
+#[test]
+fn duplicate_cards_report_copies_and_triple_progress() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.hand = vec![hand_card(0, 101, &minion), hand_card(1, 102, &minion)];
+    view.self_view.board[0].card_id = minion;
+    view.self_view.board[0].golden = true;
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0);
+    assert_eq!(obs.board[0].copies, 2.0 / 3.0);
+    assert_eq!(obs.board[0].triple_ready, 0.0, "金色随从不再是三连组件");
+}
+
+#[test]
+fn aura_core_marks_aura_cards() {
+    let catalog = catalog();
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = vec![hand_card(0, 1, "eel")];
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[0].aura_core, 1.0);
+}
+
+#[test]
+fn empty_slots_have_zero_extended_features() {
+    let catalog = catalog();
+    let minion = first_minion(&catalog);
+    let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
+    let mut view = view_stub(&catalog);
+    view.self_view.shop.clear();
+    view.self_view.board.clear();
+    view.self_view.hand = (0..4)
+        .map(|index| hand_card(index, u64::from(index) + 10, &minion))
+        .collect();
+    view.self_view.hand[3].card_id.clear();
+
+    let obs = encoder.encode(&view, &History::new());
+    assert_eq!(obs.hand[3].valid, 0.0);
+    assert_eq!(obs.hand[3].copies, 0.0);
+    assert_eq!(obs.hand[3].triple_ready, 0.0);
+    assert_eq!(obs.hand[3].aura_core, 0.0);
 }
 
 #[test]
@@ -389,5 +467,5 @@ fn target_pending_carries_only_the_candidate_count() {
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[440], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[509], 2.0 / 23.0);
 }

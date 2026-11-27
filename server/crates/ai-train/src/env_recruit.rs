@@ -286,13 +286,23 @@ impl RecruitEnv {
                     let own_score = board_value(
                         weights,
                         &self.model,
-                        &board_observation(&own, self.encoder.index(), &self.catalog),
+                        &board_observation(
+                            &own,
+                            self.encoder.index(),
+                            self.encoder.facts(),
+                            &self.catalog,
+                        ),
                     )
                     .unwrap_or(0.0);
                     let opponent_score = board_value(
                         weights,
                         &self.model,
-                        &board_observation(opponent, self.encoder.index(), &self.catalog),
+                        &board_observation(
+                            opponent,
+                            self.encoder.index(),
+                            self.encoder.facts(),
+                            &self.catalog,
+                        ),
                     )
                     .unwrap_or(0.0);
                     value_reward(own_score, opponent_score)
