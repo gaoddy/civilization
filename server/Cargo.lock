@@ -55,6 +55,7 @@ dependencies = [
  "bot-ai",
  "candle-core",
  "candle-nn",
+ "memmap2",
  "rule-engine",
  "serde",
  "serde_json",

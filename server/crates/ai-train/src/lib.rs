@@ -4,6 +4,10 @@
 //! 二进制始终可编译，只有训练子命令需要 `--features train`。
 
 #[cfg(feature = "train")]
+pub mod batch;
+#[cfg(feature = "train")]
+pub mod bridge;
+#[cfg(feature = "train")]
 pub mod c1_data;
 pub mod candidates;
 pub mod data_c0;
