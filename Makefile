@@ -28,7 +28,7 @@ include make/ai.mk
 include make/deploy.mk
 include make/deliver.mk
 
-.PHONY: check-core check
+.PHONY: check-core test-with-train check
 
 # 基础验收：文档数据、服务端测试、静态检查与模拟器确定性。
 check-core:
@@ -38,8 +38,15 @@ check-core:
 		"$(MAKE) --no-print-directory lint" \
 		"$(MAKE) --no-print-directory sim-determinism"
 
+# `test` 与 `ai-test` 用不同 feature 构建同一个 ai-train 测试二进制，
+# 并行会互相覆盖 target/debug 下的产物；在 check 中串行执行。
+test-with-train:
+	$(MAKE) --no-print-directory test
+	$(MAKE) --no-print-directory ai-test
+
 # 全量验收：协议生成物、文档数据、测试、静态检查与确定性，外加训练 feature
 # 下的 AI 测试与静态检查（默认 workspace 目标不编译训练代码）。
+# `test` 与 `ai-test` 串行（test-with-train），其余目标仍并行。
 # e2e 由 `make test` 的 `cargo test --workspace` 覆盖，不在此单独再跑：
 # 那会用真实 WebSocket 起 8 个 bot 跑两次。
 check:
@@ -47,9 +54,8 @@ check:
 		"$(MAKE) --no-print-directory protocol-rs-check" \
 		"$(MAKE) --no-print-directory protocol-check" \
 		"$(MAKE) --no-print-directory data-check" \
-		"$(MAKE) --no-print-directory test" \
+		"$(MAKE) --no-print-directory test-with-train" \
 		"$(MAKE) --no-print-directory lint" \
-		"$(MAKE) --no-print-directory ai-test" \
 		"$(MAKE) --no-print-directory ai-check" \
 		"$(MAKE) --no-print-directory ai-python-check" \
 		"$(MAKE) --no-print-directory sim-determinism"

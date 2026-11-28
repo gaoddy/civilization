@@ -175,7 +175,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 
 阶段顺序固定：C0 产出的 `pairs.jsonl` 与 `deploy.safetensors` 是 BC / C1 的输入，BC 的 `deploy.safetensors` 作为 C1 的 `--c0`，C1 的 `deploy.safetensors` 是 C2 的演员初始化；C2 缺 C1 权重时允许从随机初始化开始（冒烟用）。
 
-训练代码全部在 `train` feature 后，`cargo test --workspace` 与 `make lint` 默认不编译它们；`make check` 额外并行跑 `ai-test`、`ai-check` 与 `ai-python-check`，`make check-core` 不跑（基础门禁保持轻量）。
+训练代码全部在 `train` feature 后，`cargo test --workspace` 与 `make lint` 默认不编译它们；`make check` 并行跑各验收目标，但 `test` 与 `ai-test` 由 `test-with-train` 串行执行（两者用不同 feature 构建同一个 `ai-train` 测试二进制，并行会互相覆盖），`make check-core` 不跑 AI 专项检查（基础门禁保持轻量）。
 
 ## 4. 产物
 
