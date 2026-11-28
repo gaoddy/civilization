@@ -9,6 +9,7 @@
 //! 实际取用的轮次由 `primary_anchor`/`primary_games` 标明。
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{Action, ActionFeatures, CardIndex, Encoder, dominant_playstyle};
 use ai_model::{ModelConfig, Weights, forward};
@@ -384,11 +385,38 @@ impl PassStats {
 }
 
 /// 用固定种子集评测一份权重。
+///
+/// 逐局循环按 `seed_index % threads` 分片并行；线程数取机器可用并行度。
+/// 结果与线程数无关：同一 `(seed, learner)` 的每局只由种子派生随机，合并时
+/// 按 `seed_index` 升序写回后再累计，见 [`eval_full_sharded`]。
 pub fn eval_full(
     catalog: &Catalog,
     weights: &Weights,
     league: &League,
     cfg: &EvalConfig,
+) -> Result<EvalReport, EvalError> {
+    eval_full_sharded(catalog, weights, league, cfg, default_eval_threads())
+}
+
+/// 默认评测线程数：`available_parallelism()`，取不到时 1。
+fn default_eval_threads() -> usize {
+    std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+}
+
+/// 用固定种子集评测一份权重，并显式指定逐局并行的线程数。
+///
+/// 分片规则为 `seed_index % threads`；每片内部按 `seed_index` 升序返回本片
+/// `GameOutcome`，主线程按 `seed_index` 升序写回预分配槽位，再按同一顺序
+/// `PassStats::record`。这样浮点累计顺序与串行完全一致，报告逐位相等。
+/// `threads == 0` 按 1 处理；线程数超过种子数时多余分片为空。
+pub fn eval_full_sharded(
+    catalog: &Catalog,
+    weights: &Weights,
+    league: &League,
+    cfg: &EvalConfig,
+    threads: usize,
 ) -> Result<EvalReport, EvalError> {
     if cfg.seeds.is_empty() {
         return Err(EvalError::NoData("评测种子为空".to_string()));
@@ -413,22 +441,20 @@ pub fn eval_full(
         .map(|anchor| resolve_opponent(league, *anchor))
         .collect::<Result<_, _>>()?;
 
-    let mut env = FullEnv::new(catalog, League::new(0, 0));
     let mut passes: Vec<PassStats> = Vec::with_capacity(opponents.len());
     for opponent in &opponents {
+        let outcomes = eval_pass_sharded(
+            catalog,
+            weights,
+            &learner_model,
+            &encoder,
+            opponent,
+            cfg,
+            threads,
+        )?;
         let mut stats = PassStats::default();
-        for (seed_index, seed) in cfg.seeds.iter().copied().enumerate() {
-            let learner = (seed_index % cfg.learner_seats) as Seat;
-            let outcome = eval_game(
-                &mut env,
-                weights,
-                &learner_model,
-                &encoder,
-                seed,
-                learner,
-                opponent,
-                cfg,
-            )?;
+        // 槽位已按种子序填好，这里保持串行累计顺序。
+        for outcome in outcomes {
             stats.record(outcome);
         }
         passes.push(stats);
@@ -471,6 +497,99 @@ pub fn eval_full(
         total_games,
         truncated,
     ))
+}
+
+/// 跑一个锚点轮次：按 `seed_index % threads` 分片并行，返回按种子序排列的
+/// 单局结果。
+///
+/// 每个分片线程自建 [`FullEnv`]；`catalog`、`weights`、`Encoder`、`Opponent`
+/// 与 `cfg` 都是只读借用，经 [`std::thread::scope`] 跨线程共享。分片只返回
+/// 本片结果，合并与累计全部由主线程完成。
+#[allow(clippy::too_many_arguments)]
+fn eval_pass_sharded(
+    catalog: &Catalog,
+    weights: &Weights,
+    learner_model: &ModelConfig,
+    encoder: &Encoder,
+    opponent: &Opponent,
+    cfg: &EvalConfig,
+    threads: usize,
+) -> Result<Vec<GameOutcome>, EvalError> {
+    let seed_count = cfg.seeds.len();
+    let threads = threads.max(1).min(seed_count.max(1));
+    // 每片首个失败种子的下标；线程只写自己的槽位，合并后用来按种子序选错误。
+    let error_indices: Vec<AtomicUsize> =
+        (0..threads).map(|_| AtomicUsize::new(usize::MAX)).collect();
+    let shard_results: Vec<Result<Vec<GameOutcome>, EvalError>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|shard| {
+                let error_index = &error_indices[shard];
+                scope.spawn(move || {
+                    let mut env = FullEnv::new(catalog, League::new(0, 0));
+                    let mut games = Vec::new();
+                    let mut seed_index = shard;
+                    while seed_index < seed_count {
+                        let seed = cfg.seeds[seed_index];
+                        let learner = (seed_index % cfg.learner_seats) as Seat;
+                        match eval_game(
+                            &mut env,
+                            weights,
+                            learner_model,
+                            encoder,
+                            seed,
+                            learner,
+                            opponent,
+                            cfg,
+                        ) {
+                            Ok(outcome) => games.push(outcome),
+                            Err(error) => {
+                                error_index.store(seed_index, Ordering::Relaxed);
+                                return Err(error);
+                            }
+                        }
+                        seed_index += threads;
+                    }
+                    Ok(games)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(result) => result,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+
+    let mut slots: Vec<Option<GameOutcome>> = (0..seed_count).map(|_| None).collect();
+    let mut first_error: Option<(usize, EvalError)> = None;
+    for (shard, result) in shard_results.into_iter().enumerate() {
+        match result {
+            Ok(games) => {
+                for (offset, outcome) in games.into_iter().enumerate() {
+                    slots[shard + offset * threads] = Some(outcome);
+                }
+            }
+            Err(error) => {
+                let index = error_indices[shard].load(Ordering::Relaxed);
+                let earlier = match &first_error {
+                    None => true,
+                    Some((first, _)) => index < *first,
+                };
+                if earlier {
+                    first_error = Some((index, error));
+                }
+            }
+        }
+    }
+    if let Some((_, error)) = first_error {
+        return Err(error);
+    }
+    Ok(slots
+        .into_iter()
+        .map(|outcome| outcome.expect("分片覆盖全部种子"))
+        .collect())
 }
 
 /// 跑一局：同一轮次内 7 个对手座位都使用 `opponent`。
@@ -797,6 +916,72 @@ mod tests {
             ..EvalConfig::default()
         };
         eval_full(&catalog, &learner, &league, &cfg).expect("多锚点评测")
+    }
+
+    /// 用显式线程数跑同一夹具；除线程数外参数与 [`eval_fixture_with_anchors`] 一致。
+    fn eval_fixture_with_threads(anchors: &[Anchor], threads: usize) -> EvalReport {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let cfg = EvalConfig {
+            seeds: (0..8).collect(),
+            learner_seats: 8,
+            anchors: anchors.to_vec(),
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        eval_full_sharded(&catalog, &learner, &league, &cfg, threads).expect("分片评测")
+    }
+
+    /// 共享给分片线程的只读输入必须可跨线程共享；任一类型退化为非 `Sync`
+    /// 时这里会直接编译失败，而不是等到线上才发现。
+    #[test]
+    fn shared_eval_inputs_are_sync() {
+        fn assert_sync<T: Sync>() {}
+        assert_sync::<Catalog>();
+        assert_sync::<Encoder>();
+        assert_sync::<Weights>();
+        assert_sync::<ModelConfig>();
+        assert_sync::<Opponent>();
+        assert_sync::<EvalConfig>();
+    }
+
+    /// 同种子、同锚点下，4 线程与 1 线程的报告必须逐字段（含浮点位）相等。
+    /// 覆盖启发式与弱贪心：后者的浮点均值对累计顺序更敏感。
+    #[test]
+    fn sharded_eval_matches_serial_exactly() {
+        for anchor in [Anchor::Heuristic, Anchor::WeakGreedy] {
+            let serial = eval_fixture_with_threads(&[anchor], 1);
+            let parallel = eval_fixture_with_threads(&[anchor], 4);
+            assert_eq!(serial, parallel, "分片评测必须与串行逐字段一致：{anchor:?}");
+        }
+    }
+
+    /// `threads = 0` 按 1 处理，结果与显式串行相同。
+    #[test]
+    fn sharded_zero_threads_is_serial() {
+        let serial = eval_fixture_with_threads(&[Anchor::WeakGreedy], 1);
+        let zero = eval_fixture_with_threads(&[Anchor::WeakGreedy], 0);
+        assert_eq!(serial, zero, "threads=0 必须等同 threads=1");
+    }
+
+    /// 线程数多于种子数时，多出的分片为空，结果仍与串行一致。
+    #[test]
+    fn sharded_more_threads_than_seeds_matches_serial() {
+        let serial = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
+        let wide = eval_fixture_with_threads(&[Anchor::Heuristic], 16);
+        assert_eq!(serial, wide, "线程数超过种子数也必须与串行一致");
+    }
+
+    /// 多锚点时每个锚点轮单独分片并按种子序合并，1 线程与 4 线程仍全等。
+    #[test]
+    fn sharded_multi_anchor_matches_serial() {
+        let anchors = [Anchor::Heuristic, Anchor::WeakGreedy];
+        let serial = eval_fixture_with_threads(&anchors, 1);
+        let parallel = eval_fixture_with_threads(&anchors, 4);
+        assert_eq!(serial.anchors.len(), 2);
+        assert_eq!(serial, parallel, "多锚点轮次不得被并行打乱");
     }
 
     /// 每个锚点单独累计优势与胜负；报告顺序与传入顺序一致，games 是全部轮次合计。
