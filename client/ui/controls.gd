@@ -40,6 +40,14 @@ static func button(text: String) -> Button:
     return node
 
 
+## 返回按钮：全项目统一为方角工具栏按钮，页面只传文案与回退动作。
+## `node_name` 供测试定位，默认 `BackButton`；图鉴头部沿用 `GalleryClose`。
+static func back_button(text: String, node_name := "BackButton") -> Button:
+    var node := ToolbarButton.new(text)
+    node.name = node_name
+    return node
+
+
 ## 输入框：桌面与按钮同高，触控端按主操作命中尺寸抬升；宽度由调用方按场景给出。
 static func line_edit(placeholder := "", min_width := 0) -> LineEdit:
     var node := LineEdit.new()

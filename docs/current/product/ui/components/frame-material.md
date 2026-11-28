@@ -46,6 +46,7 @@
 | 卡面 `CardFace`（手牌、棋盘、商店、图鉴、详情、结算） | `CardFaceBase.add_frame` | 时代合金 + 三连金框 | 由卡面 `card_id` 与 `golden` 自动取值 |
 | 按钮 `UIControls.styled_button` 及复用 `apply_button_style` 的按钮子类 | `UIControls.apply_button_style` | 基础框 + 引导流光 | 所有可操作按钮默认带流光 |
 | 胶囊按钮 `PillButton` | `PillButton._apply_styles` | 基础框 + 引导流光 | 与 `styled_button` 一致 |
+| 方角工具栏按钮 `ToolbarButton` | `ToolbarButton._apply_styles` | 基础框（方角）+ 无流光 | 返回按钮与图鉴头部默认静态，偏好写入 meta |
 | 面板 `UIControls.panel`、`UIControls.card_panel` | 控件工厂 | 基础框 | 弹窗、抽屉、区块面板统一走工厂 |
 | 页面静态面板（页面内直接 `new` 的 `PanelContainer` / `Panel`） | `FrameMaterial.dress_page(page)` | 基础框 | 页面 `_ready()` 构建完成后调用一次 |
 | 运行期新建的裸面板 | 组件内 `FrameMaterial.apply(control)` | 基础框 | 不经过工厂与卡面时由组件自行接入 |

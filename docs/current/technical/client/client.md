@@ -40,6 +40,7 @@ client/
     format.gd                # RFC3339 时间格式化（class_name UIFormat）
     controls.gd              # 共用控件构造：label、button、panel、margin、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
     pill_button.gd           # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
+    toolbar_button.gd        # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
     popup_layer.gd           # 弹出层外壳：遮罩、居中/锚点/四向贴边定位与点击遮罩关闭（class_name PopupLayer）
     art.gd                   # 图片取用与铺层（class_name UIArt）
     connection_dialog.gd     # 断线弹窗：说明、重新连接与重连中（class_name ConnectionDialog）
@@ -448,7 +449,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - `UILayout.safe_area(page, page_texture)` 在页面 `_ready()` 第一句调用，把页面内容移入 `ContentFrame → ContentRoot → PageBody → SafeAreaMargin`；调用后新增的子节点按创建顺序自动移入安全区：`ContentFrame` 是 16:9 居中框，`ContentRoot` 以设计基准尺寸布局、按内容框高度缩放；`PageBody` 与设计画布同尺寸，`PageSurface` 是它承载的页面背景（`page_texture` 非空时按容器尺寸拉伸，否则为 `panel_style("page")` 语义面板）；`SafeAreaMargin` 内桌面四边为零，触控端取安全区四边，底部取安全区与键盘高度的较大值。整屏软件背景（`PageBackground`）留在包裹层外并置底，铺满视口，安全区只约束内容控件；图鉴页自带整屏背景时关闭 `CardGallery` 的组件背景。键盘边距只在页面内 `LineEdit` 获得焦点期间逐帧读取。`UILayout.safe_layer(page)` 供对局内图鉴覆盖层等动态全屏节点挂载。覆盖层（详情、瞄准）随 `ContentRoot` 整体缩放，输入坐标先经画布与全局变换换算到内容框局部，再按层缩放换算矩形尺寸。
 - `UITheme.hit_primary()` / `hit_small()` 把 44pt / 32pt 换算为画布单位；`UIControls.button` 与 `UIControls.styled_button` 在触控端按此抬升最小高度，桌面端保留原值；`UIControls.line_edit` 桌面高 34，触控端同样按 `hit_primary()` 抬升。
 - 图鉴在 iPhone 基准下按可用宽度分列（960 宽为 7 列，安全区收窄时按实际宽度减少），列距 `space-md`，卡宽按列数平分并等比放大、整行贴满，每批 12 张；详情为贴右整高抽屉（宽 400、右侧留 16），抽屉内边距 `space-md`、属性标题列 52，封面宽 `stage_metric("gallery-preview-width")` = 112（高度随 `card_face_height`）。头部仍为一行的两段视图、时代 / 玩法 / 类型下拉、计数与返回；筛选面板宽 `gallery-filter-panel-width` = 240，挂在触发按钮下沿。桌面与 iPad 基准 9 列、440 抽屉与 160 封面。
-- 对局页与内部组件统一用 `UITheme.stage_metric(name)` 取场景令牌：iPhone 优先取 `<name>-compact`（手牌卡 70×91、随从卡 78×102、英雄行 76、河道 30、商店操作行 64、头像 48、图标按钮 48、座位行头像兜底 40（实际按行高解算）等），其余设备取原值；胶囊按钮另由 `UITheme.pill_button_height()` 统一取值，桌面与 iPad 32、iPhone 抬到触控次要命中 44，组件与图鉴头部都从这里读高度；卡面紧凑值保持桌面 112:146 的卡形，只缩尺寸不改比例；页面边距与舞台间距在 iPhone 下同步收紧。桌面与 iPad 的舞台按窗口高度扩展（基准 720 高），iPhone 固定 540 高，纵向顺序与操作不变。
+- 对局页与内部组件统一用 `UITheme.stage_metric(name)` 取场景令牌：iPhone 优先取 `<name>-compact`（手牌卡 70×91、随从卡 78×102、英雄行 76、河道 30、商店操作行 64、头像 48、图标按钮 48、座位行头像兜底 40（实际按行高解算）等），其余设备取原值；工具按钮（胶囊与方角）另由 `UITheme.pill_button_height()` 统一取值，桌面与 iPad 32、iPhone 抬到触控次要命中 44，组件与图鉴头部、排行榜标题栏都从这里读高度；卡面紧凑值保持桌面 112:146 的卡形，只缩尺寸不改比例；页面边距与舞台间距在 iPhone 下同步收紧。桌面与 iPad 的舞台按窗口高度扩展（基准 720 高），iPhone 固定 540 高，纵向顺序与操作不变。
 
 ### 触控交互
 

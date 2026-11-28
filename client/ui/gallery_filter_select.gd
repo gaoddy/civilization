@@ -1,9 +1,9 @@
 class_name GalleryFilterSelect
-extends PillButton
+extends ToolbarButton
 ## 图鉴筛选触发器：显示「维度 · 当前值」，点击由页面打开筛选面板。
 ##
 ## 只呈现当前值与激活态，不保存筛选条件；条目、计数与选中项由页面给出。
-## 外观与高度全部沿用胶囊按钮，不再单独复制定高与样式。
+## 外观与高度全部沿用方角工具按钮，不再单独复制定高与样式。
 
 var _dimension := ""
 

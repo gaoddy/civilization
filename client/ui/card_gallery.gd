@@ -107,8 +107,7 @@ func _init() -> void:
     _count_label.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
     header.add_child(_count_label)
 
-    _close_button = PillButton.new("")
-    _close_button.name = "GalleryClose"
+    _close_button = UIControls.back_button("", "GalleryClose")
     _close_button.pressed.connect(_on_close)
     header.add_child(_close_button)
 

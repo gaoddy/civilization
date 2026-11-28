@@ -6,7 +6,9 @@
 
 ## 1. 用途
 
-全局共享的圆角药丸按钮：对局右上角工具组、状态模态的「知道了」与图鉴头部工具行。单行文本，只发出继承的 `pressed` 信号，不构造业务意图。
+全局共享的圆角药丸按钮：对局右上角工具组与状态模态的「知道了」。单行文本，只发出继承的 `pressed` 信号，不构造业务意图。
+
+> 图鉴头部工具行与各页返回按钮改用方角工具按钮 [toolbar-button.md](toolbar-button.md)，不再使用本组件。
 
 ## 2. 属性
 
@@ -38,7 +40,7 @@
 
 - `GameToolButtons` 的图鉴、提示与退出对局。
 - `GameStatusModal` 的「知道了」。
-- 图鉴头部工具行：视图分段与返回按钮为 `PillButton`；筛选下拉 `GalleryFilterSelect` 继承 `PillButton`，三者同高。
+- 图鉴头部工具行与各页返回按钮统一走 `ToolbarButton`，见 [toolbar-button.md](toolbar-button.md)。
 
 ## 7. 验证
 

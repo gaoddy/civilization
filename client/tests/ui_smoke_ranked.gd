@@ -35,6 +35,19 @@ func _check_leaderboard() -> void:
         _expect(str(list.get_child(0).text) == expected, "排行榜首行不符：%s" % list.get_child(0).text)
     var status = instance.find_child("LeaderboardStatus", true, false)
     _expect(status != null and not status.visible, "有数据时不显示空态")
+    var header := instance.find_child("LeaderboardHeader", true, false) as Control
+    var title := instance.find_child("LeaderboardTitle", true, false) as Control
+    _expect(header != null and title != null, "排行榜应有标题与标题栏")
+    if header != null and title != null:
+        _expect(
+            is_equal_approx(
+                title.get_global_rect().get_center().x,
+                header.get_global_rect().get_center().x,
+            ),
+            "排行榜标题应在标题栏水平居中",
+        )
+    var back := instance.find_child("BackButton", true, false)
+    _expect(back is ToolbarButton, "排行榜返回按钮应使用统一的方角工具按钮")
     instance.queue_free()
     await get_tree().process_frame
 

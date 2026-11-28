@@ -79,6 +79,7 @@ const PRIMITIVE_SPACE := {
 }
 
 const PRIMITIVE_RADIUS := {
+	"0": 0,
 	"4": 4,
 	"8": 8,
 	"12": 12,
@@ -151,6 +152,7 @@ const SEMANTIC_SPACE := {
 }
 
 const SEMANTIC_RADIUS := {
+	"radius-none": "0",
 	"radius-sm": "4",
 	"radius-md": "8",
 	"radius-lg": "12",
@@ -536,8 +538,18 @@ static func ready_dot_style(side: int, ready: bool) -> StyleBoxFlat:
 
 
 static func pill_button_style(variant: String, state: String) -> StyleBoxFlat:
+	return _tool_button_style(radius("radius-pill"), variant, state)
+
+
+## 方角工具按钮：图鉴头部工具行与各页返回按钮共用，圆角为 0。
+static func toolbar_button_style(variant: String, state: String) -> StyleBoxFlat:
+	return _tool_button_style(radius("radius-none"), variant, state)
+
+
+## 胶囊与方角工具栏共用一套底色、描边与状态表现，只在圆角上区分。
+static func _tool_button_style(corner: int, variant: String, state: String) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.set_corner_radius_all(radius("radius-pill"))
+	box.set_corner_radius_all(corner)
 	box.content_margin_left = space("space-lg")
 	box.content_margin_right = space("space-lg")
 	box.content_margin_top = space("space-2xs")

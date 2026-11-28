@@ -80,7 +80,7 @@
 | `space-lg` | 12 | | | |
 | `space-xl` | 16 | | | |
 | `space-2xl` | 24 | | | |
-| `space-3xl` | 32 | | | |
+| `space-3xl` | 32 | | `radius-none` | 0 |
 
 语义透明度：`opacity-dim` = 0.45，用于被淘汰的座位行、幽灵身份块与禁用图标，经 `UIControls.apply_dim` 或 `alpha("color-white", ...)` 应用；`freeze-overlay-alpha` = 0.22，用于冻结蒙层自身，经 `self_modulate.a` 应用，不向下压暗冰晶与「冻」字；`preview-dim` = 0.7，用于卡面预览压暗；遮罩透明度 `scrim-alpha` = 0.55、`scrim-alpha-friends` = 0.58、`scrim-alpha-strong` = 0.6、`scrim-alpha-gallery` = 0.62、`scrim-alpha-choice` = 0.72，按弹层场景取值；页面容器语义面板 `page-surface-alpha` = 0.92，经 `alpha("color-surface", opacity("page-surface-alpha"))` 应用；大厅装饰透明度 `lobby-rank-ring-alpha` = 0.08（段位卡淡金环）、`lobby-room-ready-dot-halo` = 0.12（已准备圆点光晕），只作装饰，不承载状态。
 
@@ -89,7 +89,7 @@
 | 令牌 | 取值 | 用途 |
 | --- | --- | --- |
 | `rail-width` | 88 | 左栏座位列宽度 |
-| `pill-button-height` | 32 | 胶囊按钮高度，经 `UITheme.pill_button_height()` 读取；触控端不低于次要操作命中高度（iPhone 44），依赖胶囊高度的布局（图鉴头部）同样从这里取值 |
+| `pill-button-height` | 32 | 工具按钮高度（胶囊与方角），经 `UITheme.pill_button_height()` 读取；触控端不低于次要操作命中高度（iPhone 44），依赖该高度的布局（图鉴头部、排行榜标题栏）同样从这里取值 |
 | `action-button-height` | 30 | 操作按钮视觉高度（弹窗、房间操作栏、选英雄确认、新手引导、图鉴重试、账号绑定）；手机 44，三端按令牌固定、不按触控命中抬升 |
 | `status-dialog-width` | 360 | 对局状态模态的提示面板宽度 |
 | `river-height` | 44 | 对局页河道行高度，商店与棋盘、双方棋盘之间 |

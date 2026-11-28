@@ -41,8 +41,7 @@ func _build() -> void:
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(spacer)
-    var back := UIControls.button(tr("ui.profile.back"))
-    back.name = "BackButton"
+    var back := UIControls.back_button(tr("ui.profile.back"))
     back.pressed.connect(_on_back_pressed)
     header.add_child(back)
 

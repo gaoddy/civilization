@@ -18,12 +18,14 @@
 └─ 页面容器 PageBody → PageSurface（结构框架 bg_leaderboard_surface.png，设计画布尺寸）
 └─ 外边距 space-2xl
    └─ 纵向根容器（间距 space-lg）
-      ├─ 头部：标题「全服排行榜」 + 弹性空隙 + BackButton「返回大厅」
+      ├─ 头部：BackButton「返回大厅」右对齐，标题「全服排行榜」在标题栏水平居中
       ├─ LeaderboardStatus：加载 / 空态提示
       └─ LeaderboardScroll（纵向滚动，禁用横向滚动）
          └─ LeaderboardList：每个上榜玩家一个 LeaderboardRow（Button 行）
 ```
 
+- 返回按钮与图鉴头部统一为方角工具栏按钮（`ToolbarButton`，方角、无引导流光），见 [toolbar-button.md](../components/toolbar-button.md)。
+- 标题绝对居中：返回按钮由右侧覆盖层承接，不参与标题的水平排布，标题始终位于标题栏正中。
 - 行文案为「第 N 名  昵称 · 段位 · M 分」；点击行调用 `GameStore.open_profile()` 并以本页为返回页导航个人主页。
 - 触屏在列表任意位置（含行内）按住拖动即滚动；按下后位移超过 12 像素按滚动处理，不进入个人主页，轻点才跳转。
 - 页面进入时先发 `RequestLeaderboard`；收到 `Leaderboard` 后重建列表，不在本地排序或算分。

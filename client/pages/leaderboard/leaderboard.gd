@@ -30,17 +30,37 @@ func _build() -> void:
     layout.add_theme_constant_override("separation", UITheme.space("space-lg"))
     margin.add_child(layout)
 
-    var header := HBoxContainer.new()
-    header.add_theme_constant_override("separation", UITheme.space("space-lg"))
+    var header := Control.new()
+    header.name = "LeaderboardHeader"
+    header.custom_minimum_size = Vector2(0, UITheme.pill_button_height())
     layout.add_child(header)
-    header.add_child(UIControls.label(tr("ui.leaderboard.title"), UITheme.font_size("font-hero"), false))
-    var spacer := Control.new()
-    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    header.add_child(spacer)
-    var back := UIControls.button(tr("ui.leaderboard.back"))
-    back.name = "BackButton"
+
+    # 标题绝对居中：返回按钮由右侧覆盖条承接，不参与标题的水平排布。
+    var title_center := CenterContainer.new()
+    title_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    title_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    header.add_child(title_center)
+    var title := UIControls.label(
+        tr("ui.leaderboard.title"), UITheme.font_size("font-hero"), false
+    )
+    title.name = "LeaderboardTitle"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title_center.add_child(title)
+    # 头部高度跟随标题行高与工具按钮的较大者，标题文字与返回按钮垂直对齐。
+    header.custom_minimum_size.y = maxi(
+        UITheme.pill_button_height(), int(title.get_combined_minimum_size().y)
+    )
+
+    var right_bar := HBoxContainer.new()
+    right_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    right_bar.alignment = BoxContainer.ALIGNMENT_END
+    right_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    header.add_child(right_bar)
+    var back := UIControls.back_button(tr("ui.leaderboard.back"))
+    back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     back.pressed.connect(_on_back_pressed)
-    header.add_child(back)
+    right_bar.add_child(back)
 
     _status = UIControls.label(tr("ui.leaderboard.loading"), UITheme.font_size("font-body"))
     _status.name = "LeaderboardStatus"

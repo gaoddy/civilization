@@ -101,6 +101,18 @@ func _check_lobby_page() -> void:
             "头部控件应与工具行按钮同高：%s，实际：%s"
             % [node_name, str(control.size) if control != null else "无"],
         )
+        _expect(control is ToolbarButton, "头部控件应为方角工具按钮：%s" % node_name)
+        if control != null:
+            var box := control.get_theme_stylebox("normal") as StyleBoxFlat
+            _expect(
+                box != null and box.corner_radius_top_left == 0,
+                "头部控件不应使用圆角：%s" % node_name,
+            )
+            _expect(
+                control.has_meta(FrameMaterial.GUIDE_META)
+                    and not bool(control.get_meta(FrameMaterial.GUIDE_META)),
+                "头部控件默认不带引导流光：%s" % node_name,
+            )
     _expect(
         _filtered_count(instance) == 432,
         "大厅图鉴应有 432 张，实际：%d" % _filtered_count(instance),

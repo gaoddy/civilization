@@ -32,7 +32,7 @@ func set_state(mode: String, hero_available: bool) -> void:
 
 
 func _build_button(node_name: String, text: String) -> Button:
-    var button := PillButton.new(text)
+    var button := ToolbarButton.new(text)
     button.name = node_name
     button.custom_minimum_size.x = 56
     button.toggle_mode = true
@@ -45,4 +45,4 @@ func _build_button(node_name: String, text: String) -> Button:
 
 
 func _apply_style(button: Button, active: bool) -> void:
-    (button as PillButton).set_variant("primary" if active else "neutral")
+    (button as ToolbarButton).set_variant("primary" if active else "neutral")

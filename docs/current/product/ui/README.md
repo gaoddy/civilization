@@ -52,6 +52,7 @@
 | 数值胶囊 | `UIControls.pill_label` | [components/pill.md](components/pill.md) |
 | 按钮变体 | `UIControls.styled_button` | [components/button.md](components/button.md) |
 | 胶囊按钮 | `PillButton`（`client/ui/pill_button.gd`） | [components/pill-button.md](components/pill-button.md) |
+| 方角工具栏按钮 | `ToolbarButton`（`client/ui/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
 | 卡片容器 | `UIControls.card_panel` | [components/card-panel.md](components/card-panel.md) |
 | 可选项框 | `SelectableBox`（`client/ui/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
 | 弹出层外壳 | `PopupLayer`（`client/ui/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
