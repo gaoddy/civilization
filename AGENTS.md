@@ -35,7 +35,7 @@
 
 ### 仓库与入口
 
-- 服务端：`server/`，Rust workspace（`protocol`、`protocol-gen`、`rule-engine`、`room-service`、`sim`），房间服务入口 `server/crates/room-service/src/main.rs`，默认监听 `127.0.0.1:8080`。
+- 服务端：`server/`，Rust workspace（`protocol`、`protocol-gen`、`rule-engine`、`room-service`、`sim`、`bot-ai`、`ai-core`、`ai-model`、`ai-train`），房间服务入口 `server/crates/room-service/src/main.rs`，默认监听 `127.0.0.1:8080`。
 - 客户端：`client/`，Godot 4.7.2 + GDScript，入口场景 `client/pages/login/login.tscn`。
 - 客户端美术资源：`client/assets/{common,desktop,phone,pad}` 按平台分层，三端共用资源在 `common/`，页面背景按平台目录存放。导出预设据此分包：桌面包排除 `assets/phone/*` 与 `assets/pad/*`，移动包排除 `assets/desktop/*`；移动端仍是单包，包内带 phone 与 pad（pad 是 phone 未单独出图页面的框架图回退源），运行时按设备档位取图。
 - 客户端引擎补丁版本固定 `4.7.2`（`make/client.mk` 的 `GODOT_VERSION`）；`make client-import` 与导出目标先校验本机引擎，版本不符直接失败。
