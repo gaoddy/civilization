@@ -49,6 +49,16 @@ class ClipTest(unittest.TestCase):
         svg = render(node("Background", "TextureRect", (0, 0, 1280, 720)))
         self.assertNotIn("Background", svg)
 
+    def test_page_surface_is_rendered_as_background_layer(self):
+        svg = render(node("PageSurface", "TextureRect", (0, 0, 1280, 720), depth=4))
+        self.assertIn(wireframe.COLOR["surface_stroke"], svg)
+        self.assertIn(wireframe.SURFACE_LABEL, svg)
+
+    def test_other_texture_rects_do_not_become_background_layer(self):
+        svg = render(node("CoverArt", "TextureRect", (28, 68, 118, 155), depth=15))
+        self.assertNotIn(wireframe.COLOR["surface_stroke"], svg)
+        self.assertNotIn(wireframe.SURFACE_LABEL, svg)
+
 
 class LabelTest(unittest.TestCase):
     def test_auto_named_leaf_keeps_its_text(self):
@@ -80,6 +90,12 @@ class StructureTest(unittest.TestCase):
     def test_uses_reported_canvas_size(self):
         root = svg_root(render(size=(960, 540)))
         self.assertEqual((root.get("width"), root.get("height")), ("960", "540"))
+
+
+class PngSizeTest(unittest.TestCase):
+    def test_png_keeps_canvas_pixels(self):
+        self.assertEqual(wireframe.png_size((1280, 720)), (1280, 720))
+        self.assertEqual(wireframe.png_size((960, 540)), (960, 540))
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 
 调用无头探针（`client/tests/wireframe_probe.tscn`）装载页面，取出引擎解算后的
 控件矩形，再画成 SVG；PNG 交给本机无头浏览器截图，没有浏览器时退回引擎栅格化。
+SVG 与 PNG 都按设计画布 1:1 输出，便于与同尺寸背景图叠加对照。
 
 用法：
     python3 scripts/ui_wireframe.py --godot <godot> --page gallery [--device phone]
@@ -27,10 +28,11 @@ PROBE_SCENE = "res://tests/wireframe_probe.tscn"
 TIMEOUT_SECONDS = 120
 
 LEAF_CLASSES = {"Label", "Button", "RichTextLabel", "LineEdit", "CheckBox", "OptionButton"}
-# 背景图与纯装饰节点不进线框。
+# 背景图与纯装饰节点不进线框；内容区结构框架图只占位，不嵌入原始位图。
 SKIP_CLASSES = {"TextureRect"}
+PAGE_SURFACE_NAME = "PageSurface"
+SURFACE_LABEL = "内容区背景图"
 CONTAINER_LABEL_DEPTH = 4
-PNG_WIDTH = 1600
 MAX_TEXT = 28
 
 COLOR = {
@@ -39,6 +41,9 @@ COLOR = {
     "button_fill": "#e4e4e1",
     "leaf_stroke": "#9a9a98",
     "container_stroke": "#c6c6c3",
+    "surface_fill": "#f6f6f2",
+    "surface_stroke": "#b0b0ab",
+    "surface_label": "#a8a8a4",
     "text": "#3a3a38",
     "label": "#9a9a96",
 }
@@ -88,9 +93,15 @@ def _run(command: list[str], label: str) -> None:
 
 def render_svg(layout: dict) -> str:
     width, height = layout["size"]
-    nodes = [n for n in layout["nodes"] if n["class"] not in SKIP_CLASSES]
+    # 内容区背景图只画占位层，不嵌入原始位图；其余 TextureRect 仍跳过。
+    nodes = [
+        n
+        for n in layout["nodes"]
+        if n["class"] not in SKIP_CLASSES or n["name"] == PAGE_SURFACE_NAME
+    ]
     body: list[str] = []
     labels: list[tuple[int, float, float, str, int, str]] = []  # 优先级, x, y, 文本, 字号, 颜色
+    surface_rects: list[tuple[float, float, float, float]] = []
     for node in nodes:
         x, y, node_w, node_h = node["rect"]
         # 滚动区里的内容会排到画布外，这里统一裁到画布内；兜底栅格化不处理 clip-path。
@@ -102,7 +113,11 @@ def render_svg(layout: dict) -> str:
         name = node["name"]
         depth = node.get("depth", 99)
         is_leaf = node["class"] in LEAF_CLASSES
-        if is_leaf:
+        is_surface = name == PAGE_SURFACE_NAME
+        if is_surface:
+            fill = COLOR["surface_fill"]
+            stroke, dash = COLOR["surface_stroke"], ' stroke-dasharray="10 5"'
+        elif is_leaf:
             fill = COLOR["button_fill"] if node["class"] == "Button" else COLOR["leaf_fill"]
             stroke, dash = COLOR["leaf_stroke"], ""
         else:
@@ -114,6 +129,9 @@ def render_svg(layout: dict) -> str:
             f'height="{max(node_h, 1):.1f}" fill="{fill}" stroke="{stroke}" '
             f'stroke-width="0.8"{dash}/>'
         )
+        if is_surface:
+            surface_rects.append((x, y, node_w, node_h))
+            continue
         # Godot 自动命名的节点（@Label@4）没有可读名字，只保留容器标注以外的文字。
         if name.startswith("@") and not is_leaf:
             continue
@@ -146,6 +164,12 @@ def render_svg(layout: dict) -> str:
         rendered.append(
             f'<text x="{x:.1f}" y="{y + size + 1:.1f}" font-size="{size}" '
             f'fill="{color}">{escape(text)}</text>'
+        )
+    # 背景图层的标注放右下角，不抢页面标题的位置。
+    for x, y, node_w, node_h in surface_rects:
+        rendered.append(
+            f'<text x="{x + node_w - 8:.1f}" y="{y + node_h - 8:.1f}" text-anchor="end" '
+            f'font-size="8" fill="{COLOR["surface_label"]}">{escape(SURFACE_LABEL)}</text>'
         )
 
     return "\n".join(
@@ -185,14 +209,19 @@ def find_browser() -> str | None:
     return None
 
 
+def png_size(canvas: tuple[float, float]) -> tuple[int, int]:
+    """PNG 按设计画布 1:1 输出，保证与同尺寸背景图素材可直接叠加。"""
+    width, height = canvas
+    return max(1, round(width)), max(1, round(height))
+
+
 def render_png(godot: str, svg: Path, canvas: tuple[float, float]) -> Path | None:
     """SVG 转 PNG。浏览器截图保留文字；引擎自带的 ThorVG 不渲染文本，只作兜底。"""
     width, height = canvas
     if width <= 0:
         return None
     png_path = svg.with_suffix(".png")
-    png_width = PNG_WIDTH
-    png_height = max(1, round(PNG_WIDTH * height / width))
+    png_width, png_height = png_size(canvas)
     browser = find_browser()
     if browser is not None:
         wrapper = svg.with_name(svg.stem + ".preview.html")

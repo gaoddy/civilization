@@ -90,7 +90,8 @@
 ## 6. 线框图与运行态预览
 
 - 入口：`make ui-wireframe PAGE=gallery`；`ALL=1` 生成全部页面，`DEVICE=phone` 按手机档位（960×540）生成，产物在 `output/wireframes/<页面>[-<设备>].{json,svg,png}`，该目录不提交。
-- 做法：`client/tests/wireframe_probe.tscn` 作为主场景装载页面，等布局解算后导出每个可见 Control 的 `get_global_rect()`；`scripts/ui_wireframe.py` 画成 SVG，再交给本机浏览器截图出 PNG（没有浏览器时退回引擎栅格化，只有框线没有文字）。
+- 尺寸：SVG 与 PNG 都按设计画布 1:1 输出（桌面/平板 1280×720，手机 960×540），不缩放；PNG 可与同尺寸背景图直接叠加核对。
+- 做法：`client/tests/wireframe_probe.tscn` 作为主场景装载页面，等布局解算后导出每个可见 Control 的 `get_global_rect()`；`scripts/ui_wireframe.py` 画成 SVG，再交给本机浏览器截图出 PNG（没有浏览器时退回引擎栅格化，只有框线没有文字）。内容区背景图（`PageSurface`）只画占位层与右下角标注，不嵌入原始位图；氛围图与装饰 `TextureRect` 不进线框。
 - 运行态预览：`make ui-preview PAGE=game FIXTURE=game` 用真实窗口装载页面，不截图；`FOCUS=PlayersPanel` 高亮左栏积分榜并打印矩形，`DEVICE=phone` 切手机档位。窗口保持打开，关闭窗口即退出。
 - 任意场景与组件：`SCENE=res://...` 直接装载任意场景；没有 `.tscn` 的组件用 `SETUP=res://tests/previews/<名称>.gd` 构建，例如左栏单视图 `make ui-preview SETUP=res://tests/previews/game_rail.gd`。
 - 自检：`make ui-preview-check PAGE=game FIXTURE=game FOCUS=PlayersPanel EXPECT=SeatRow=8` 自动退出并按 `VIEW_PREVIEW_OK` / `VIEW_PREVIEW_FAIL` 判定；需要 GUI，不接入 CI。
