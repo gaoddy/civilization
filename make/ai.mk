@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-sweep ai-curves ai-eval ai-bench
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-sweep ai-curves ai-eval ai-bench ai-bc ai-report ai-all
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -7,6 +7,15 @@ AI_UV := UV_PROJECT_ENVIRONMENT=$(AI_VENV) uv
 
 # 训练产物根目录；targets 在 server/ 下执行，因此按仓库根相对路径写。
 AI_MODELS ?= ../output/models
+
+# 一次重训的全部产物目录：c0/bc/c1/c2 与 report.md 落在同一个 run 下。
+# 用绝对路径，避免 Rust 目标 `cd server` 后把缺省路径落到 output/models。
+# `:=` 立即展开，保证同一次 make 内各阶段引用的是同一个目录。
+AI_RUN := $(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
+
+# `$(or ...)` 无法表达带逗号的缺省值，锚点单独给默认。
+comma := ,
+ANCHOR ?= heuristic,weak
 
 # 各阶段共用的随机种子。
 SEED ?= 0
@@ -65,7 +74,7 @@ train-c1: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/c1/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)
 
 train-c2: ai-python-setup
 	@cd server && \
@@ -83,7 +92,7 @@ train-c2: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/c2/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C0),--c0 $(C0),) $(if $(C1),--c1 $(C1),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -122,8 +131,31 @@ ai-curves: ai-python-setup
 	@mkdir -p $(AI_CURVES_DIR)
 	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.metrics curves --metrics "$(RUN)" --out-dir $(AI_CURVES_DIR) --branch $(OUTPUT_LOG_BRANCH)
 
+# 逗号分隔的锚点列表（如 `heuristic,weak`）→ 多次 `--anchor`；留空时由 Rust 默认。
+AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
+
 ai-eval:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)
+
+# BC 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 C1 的 `--c0`。
+ai-bc: ai-python-setup
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.jsonl --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)
+
+# 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
+ai-report: ai-python-setup
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.report --run $(AI_RUN) --out $(AI_RUN)/report.md
+
+# 全链重训：每步失败即停。所有阶段显式传绝对路径，不依赖 Rust 的 repo_root 缺省值。
+ai-all:
+	@echo "ai-all 产物目录：$(AI_RUN)"
+	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)
+	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) SEED=$(SEED)
+	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)
+	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)
+	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)
+	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED) ABLATE_FEATURES=$(ABLATE_FEATURES)
+	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(ANCHOR)
+	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
 # `pipefail` 保证 cargo/bench 的失败码不会被 tee 吞掉。
