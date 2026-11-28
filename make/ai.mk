@@ -152,8 +152,9 @@ ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # BC 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 C1 的 `--c0`。
+# 演示文件体积上限由调用方显式给；未设置时沿用 `train.bc` 的 512 MiB 缺省。
 ai-bc: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.jsonl --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.jsonl --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)$(if $(BC_MAX_DEMOS_MB), --max-demos-mb $(BC_MAX_DEMOS_MB))
 
 # 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
 ai-report: ai-python-setup
@@ -165,7 +166,7 @@ ai-all:
 	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl SEED=$(SEED)
 	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)
+	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED) BC_MAX_DEMOS_MB=$(BC_MAX_DEMOS_MB)
 	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
