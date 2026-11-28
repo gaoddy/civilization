@@ -1664,6 +1664,12 @@ fn eval(args: &[String]) -> Result<(), String> {
         };
         let report =
             eval_full(&catalog, &weights, &league, &cfg).map_err(|error| error.to_string())?;
+        if report.primary_anchor != "heuristic" {
+            eprintln!(
+                "警告：顶层统计回退到锚点 {}（未提供强启发式锚点或其轮次全部截断），验收门槛口径不适用",
+                report.primary_anchor
+            );
+        }
         println!(
             "{}：{} 局，平均名次 {:.2} ±{:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}，站位 {}/{}",
             path.display(),
@@ -1678,15 +1684,21 @@ fn eval(args: &[String]) -> Result<(), String> {
             report.rearrange_decisions,
             report.decisions
         );
+        println!(
+            "  总计 {} 局（截断 {}），主锚点 {} 计 {} 局",
+            report.games, report.truncated, report.primary_anchor, report.primary_games
+        );
         for anchor in &report.anchors {
             println!(
-                "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}",
+                "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}（{} 局，截断 {}）",
                 anchor.anchor,
                 anchor.mean,
                 anchor.advantage,
                 anchor.advantage_ci95,
                 anchor.wins,
-                anchor.losses
+                anchor.losses,
+                anchor.games,
+                anchor.truncated
             );
         }
         let better = best

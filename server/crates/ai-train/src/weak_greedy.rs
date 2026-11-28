@@ -63,6 +63,9 @@ fn board_has_space(state: &GameState, seat: Seat, engine: &Engine) -> bool {
 
 /// 商店槽位的实际买入价，与 `recruit::buy_cost` 同口径：
 /// 随从固定 3 金币（机器轰鸣触发当回合 2），效果牌取卡面费用。
+///
+/// 价格规则与 `recruit::buy_cost` 同源、逐分支复制；引擎调价时这里必须同步，
+/// 否则弱贪心会按旧价挑「最便宜」。
 fn shop_cost(engine: &Engine, state: &GameState, seat: Seat, slot: u8) -> u8 {
     let Some(player) = state.players.get(usize::from(seat)) else {
         return u8::MAX;

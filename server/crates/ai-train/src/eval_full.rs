@@ -5,7 +5,8 @@
 //!
 //! 多个锚点按「一个锚点一轮」评测：每轮内 7 个对手座位使用同一个锚点，种子集与
 //! 学习者座位轮换完全一致。这样每个锚点的优势都只与自己的对手配对，不与别的锚点
-//! 混算；顶层 `anchor_mean`/`advantage` 取强启发式那一段（验收门槛口径不变）。
+//! 混算；顶层 `anchor_mean`/`advantage` 取强启发式那一段（验收门槛口径不变），
+//! 实际取用的轮次由 `primary_anchor`/`primary_games` 标明。
 
 use std::collections::BTreeMap;
 
@@ -93,7 +94,15 @@ impl Default for EvalConfig {
 pub struct AnchorReport {
     /// 锚点标识：`heuristic`、`weak_greedy` 或联盟下标（`anchor-0` 等）。
     pub anchor: String,
+    /// 该轮未被截断的局数；整轮都截断时为 0，用来区分「均值 0」与「没有完成局」。
+    pub games: usize,
+    /// 该轮被步数上限截断、未计入名次的局数。
+    pub truncated: usize,
     /// 该锚点座位在各局的平均名次。
+    ///
+    /// 这是按局配对的座位均值，不是锚点绝对强度：每局 7 个锚点座位共享同一局，
+    /// 名次和恒为 `36 - 学习者名次`，对手越强本值越小，只能与同一评测里的学习者
+    /// 名次比较。
     pub mean: f32,
     /// 名次优势：`mean - 学习者平均名次`，按局配对。
     pub advantage: f32,
@@ -108,7 +117,7 @@ pub struct AnchorReport {
 /// 评测报告。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EvalReport {
-    /// 全部锚点轮次完成后、未被截断的对局总数。
+    /// 全部锚点轮次合计的未截断局数；顶层名次统计的分母是 `primary_games`，两者可能不同。
     pub games: usize,
     /// 学习者平均名次；取强启发式锚点那一轮（没有启发式锚点时取第一轮）。
     pub mean_placement: f32,
@@ -128,6 +137,12 @@ pub struct EvalReport {
     pub anchor_losses: usize,
     /// 被步数上限截断、未计入名次统计的局数（全部锚点轮次合计）。
     pub truncated: usize,
+    /// 顶层名次统计所用轮次的锚点 label。正常为 `heuristic`；没有启发式锚点或该轮
+    /// 全部截断时，退回第一条有效轮次并如实填写其 label（`main.rs` 会向 stderr 警告）。
+    pub primary_anchor: String,
+    /// 顶层名次统计所用轮次的未截断局数，即 `mean_placement`/`ci95`/`win_rate`/
+    /// `top4_rate`/`anchor_mean`/`advantage` 的分母。
+    pub primary_games: usize,
     /// 学习者的决策总数（强启发式锚点轮次）。
     pub decisions: usize,
     /// 学习者选择站位的决策数；用来观察站位候选的数量偏置。
@@ -136,16 +151,30 @@ pub struct EvalReport {
     pub anchors: Vec<AnchorReport>,
     /// 按学习者最终棋盘的主导玩法聚合的前四率；键为玩法 id。
     ///
-    /// 取强启发式锚点轮次（没有该轮时取第一条有效轮次）。主导玩法由
-    /// `ai_core::dominant_playstyle` 计算（并列取 `Playstyle::ALL` 序第一个命中的）；
-    /// 棋盘没有带玩法归属的随从时不进入任何桶。
+    /// 取顶层实际使用的轮次（正常为强启发式）。主导玩法由
+    /// `ai_core::dominant_playstyle` 在最终棋盘上取众数：统计每张卡的全部 `play:`
+    /// 归属、不按本局启用玩法集合过滤，并列取 `Playstyle::ALL` 序第一个命中的；
+    /// 棋盘没有带玩法归属的随从（含空棋盘、纯中立）时不进入任何桶。
     pub playstyle_top4: BTreeMap<String, f32>,
-    /// 学习者达到最高时代（`Era::Future`）的局，首次达到时的平均回合（强启发式轮次）；
-    /// 没有局达到时按 0 处理。
+    /// 学习者达到最高时代（`Era::Future`）的局，首次达到时的平均回合；
+    /// 从未达到的局不计入平均（与规格 §5.5.2 的 `avg_era_max_turn` 口径一致），
+    /// 没有局达到时为 0。
     pub max_era_mean_turn: f32,
-    /// 结束时学习者商店空槽数均值（强启发式轮次）。
+    /// `GameOver` 时学习者商店空槽数的均值，只统计存活到结束的局。
+    ///
+    /// 口径为规格 §5.5.2「`GameOver` 时存活座位的商店空槽」：被淘汰局的商店已由
+    /// `return_shop_to_pool` 归还牌池，不计入分子分母（见 `empty_shop_games`）；
+    /// 分母为 0 时本字段为 0。
     pub empty_shop_slots_end: f32,
-    /// 商店没有当前时代星级卡时，学习者仍重抽的次数均值（强启发式轮次）。
+    /// `empty_shop_slots_end` 的分母：学习者存活到 `GameOver` 的局数。
+    pub empty_shop_games: usize,
+    /// 代理量：学习者选择重抽时，商店里没有任何当前时代星级卡（卡面
+    /// `level == player.era as u8`）的次数均值，按顶层轮次的完成局求平均。
+    ///
+    /// 规格 §5.5.2 的 `empty_star_rerolls` 要求的是 `rule-engine` `draw_shop_card`
+    /// 内部「按星级抽不到卡、内部重抽」、不参与状态哈希与事件流的计数器
+    /// （`EMPTY_STAR_RETRIES`）；本任务未实现规则层插桩，本字段只是学习者重抽行为的
+    /// 代理，不能区分「池里确实没有当前星级」与「模型放弃购买后重抽」。
     pub empty_level_rerolls: f32,
 }
 
@@ -260,9 +289,9 @@ struct GameOutcome {
     dominant_playstyle: Option<&'static str>,
     /// 学习者首次达到 `Era::Future` 的回合。
     max_era_turn: Option<u8>,
-    /// 结束时学习者商店的空槽数。
-    empty_shop_slots_end: usize,
-    /// 学习者「商店没有当前时代星级卡却仍重抽」的次数。
+    /// `GameOver` 时学习者商店的空槽数；学习者已被淘汰（商店已归还牌池）时为 `None`。
+    empty_shop_slots_end: Option<usize>,
+    /// 学习者「商店没有当前时代星级卡却仍重抽」的次数（代理量，见 `EvalReport` 注释）。
     empty_level_rerolls: usize,
 }
 
@@ -279,7 +308,8 @@ struct PassStats {
     /// 玩法 id → (前四局数, 总局数)。
     playstyle_top4: BTreeMap<&'static str, (usize, usize)>,
     max_era_turns: Vec<f32>,
-    empty_shop_slots_sum: usize,
+    /// 存活到 `GameOver` 的学习者商店空槽数（只收 `Some`）。
+    empty_shop_slots: Vec<usize>,
     empty_level_rerolls_sum: usize,
 }
 
@@ -311,7 +341,9 @@ impl PassStats {
         if let Some(turn) = outcome.max_era_turn {
             self.max_era_turns.push(f32::from(turn));
         }
-        self.empty_shop_slots_sum += outcome.empty_shop_slots_end;
+        if let Some(empty) = outcome.empty_shop_slots_end {
+            self.empty_shop_slots.push(empty);
+        }
         self.empty_level_rerolls_sum += outcome.empty_level_rerolls;
     }
 
@@ -324,6 +356,8 @@ impl PassStats {
             .collect();
         AnchorReport {
             anchor: anchor.label(),
+            games: self.placements.len(),
+            truncated: self.truncated,
             mean: mean_or_zero(&self.anchor_means),
             advantage: mean_or_zero(&diffs),
             advantage_ci95: half_ci95(&diffs),
@@ -409,7 +443,8 @@ pub fn eval_full(
     }
 
     // 顶层名次口径固定取强启发式锚点那一轮；没有该锚点（或该轮全被截断）时退回
-    // 第一条有有效对局的轮次，避免除零。
+    // 第一条有有效对局的轮次，避免除零。实际使用的轮次写进 `primary_anchor`，
+    // `main.rs` 在回退到非启发式时向 stderr 警告。
     let primary = passes
         .iter()
         .enumerate()
@@ -431,6 +466,7 @@ pub fn eval_full(
         .collect();
     Ok(report(
         &passes[primary],
+        anchor_list[primary],
         anchor_reports,
         total_games,
         truncated,
@@ -558,7 +594,7 @@ fn eval_game(
             rearrange_decisions,
             dominant_playstyle: None,
             max_era_turn,
-            empty_shop_slots_end: 0,
+            empty_shop_slots_end: None,
             empty_level_rerolls,
         });
     };
@@ -573,7 +609,13 @@ fn eval_game(
         Some(anchor_placements.iter().sum::<f32>() / anchor_placements.len() as f32)
     };
     let player = &env.state().players[usize::from(learner)];
-    let empty_shop_slots_end = player.shop.iter().filter(|slot| slot.is_none()).count();
+    // 规格 §5.5.2：结束空槽只统计存活座位。被淘汰者的商店已由
+    // `return_shop_to_pool` 清空，记 `None`，不进分子分母。
+    let empty_shop_slots_end = if player.eliminated {
+        None
+    } else {
+        Some(player.shop.iter().filter(|slot| slot.is_none()).count())
+    };
     let board_cards: Vec<&str> = player
         .board
         .iter()
@@ -644,8 +686,13 @@ fn mean_or_zero(samples: &[f32]) -> f32 {
     }
 }
 
+/// 把主轮次累计与逐锚点报告组装成 `EvalReport`。
+///
+/// `primary` 是顶层名次统计所用的轮次；`games`/`truncated` 是全部轮次的合计，
+/// 顶层名次类字段的分母是 `primary.placements.len()`（即 `primary_games`）。
 fn report(
     primary: &PassStats,
+    primary_anchor: Anchor,
     anchors: Vec<AnchorReport>,
     games: usize,
     truncated: usize,
@@ -675,13 +722,25 @@ fn report(
         anchor_wins: primary.wins,
         anchor_losses: primary.losses,
         truncated,
+        primary_anchor: primary_anchor.label(),
+        primary_games: n,
         decisions: primary.decisions,
         rearrange_decisions: primary.rearrange_decisions,
         anchors,
         playstyle_top4: primary.playstyle_top4_rates(),
         max_era_mean_turn: mean_or_zero(&primary.max_era_turns),
-        empty_shop_slots_end: primary.empty_shop_slots_sum as f32 / n as f32,
+        empty_shop_slots_end: mean_usize_or_zero(&primary.empty_shop_slots),
+        empty_shop_games: primary.empty_shop_slots.len(),
         empty_level_rerolls: primary.empty_level_rerolls_sum as f32 / n as f32,
+    }
+}
+
+/// `usize` 样本均值；空样本返回 0。
+fn mean_usize_or_zero(samples: &[usize]) -> f32 {
+    if samples.is_empty() {
+        0.0
+    } else {
+        samples.iter().sum::<usize>() as f32 / samples.len() as f32
     }
 }
 
@@ -749,14 +808,15 @@ mod tests {
         assert_eq!(report.anchors[1].anchor, "weak_greedy");
         for anchor in &report.anchors {
             assert!(anchor.advantage.is_finite());
-            assert!(anchor.wins + anchor.losses <= report.games);
+            assert_eq!(anchor.games, 4, "每个锚点各跑 4 个种子");
+            assert_eq!(anchor.truncated, 0, "tiny_catalog 下不应被步数上限截断");
+            assert!(anchor.wins + anchor.losses <= anchor.games);
         }
         assert_eq!(report.games, 8, "两个锚点各跑 4 个种子");
         assert_eq!(report.truncated, 0, "tiny_catalog 下不应被步数上限截断");
-        assert_eq!(
-            report.advantage, report.anchors[0].advantage,
-            "顶层优势必须取强启发式锚点"
-        );
+        assert_eq!(report.primary_anchor, "heuristic");
+        assert_eq!(report.primary_games, 4);
+        assert_eq!(report.advantage, report.anchors[0].advantage);
         assert_eq!(report.anchor_mean, report.anchors[0].mean);
         assert_eq!(report.anchor_wins, report.anchors[0].wins);
         assert_eq!(report.anchor_losses, report.anchors[0].losses);
@@ -774,6 +834,29 @@ mod tests {
         assert_eq!(both.games, 8);
     }
 
+    /// 顶层统计选强启发式轮次，与它在 `--anchor` 里的位置无关；主锚点与分母如实报告。
+    #[test]
+    fn primary_anchor_uses_heuristic_regardless_of_order() {
+        let report = eval_fixture_with_anchors(&[Anchor::WeakGreedy, Anchor::Heuristic]);
+        assert_eq!(report.anchors[0].anchor, "weak_greedy");
+        assert_eq!(report.anchors[1].anchor, "heuristic");
+        assert_eq!(report.primary_anchor, "heuristic");
+        assert_eq!(report.primary_games, report.anchors[1].games);
+        assert_eq!(report.advantage, report.anchors[1].advantage);
+        assert_eq!(report.anchor_mean, report.anchors[1].mean);
+        assert_eq!(report.anchor_wins, report.anchors[1].wins);
+        assert_eq!(report.anchor_losses, report.anchors[1].losses);
+        assert_eq!(
+            report.games,
+            report.anchors[0].games + report.anchors[1].games,
+            "顶层 games 是全部锚点轮次合计"
+        );
+        assert!(
+            report.empty_shop_games <= report.primary_games,
+            "存活局分母不能超过主轮次局数"
+        );
+    }
+
     /// 新增报告字段都有合法取值范围。
     #[test]
     fn extended_report_fields_are_in_range() {
@@ -788,5 +871,124 @@ mod tests {
         assert!(report.empty_shop_slots_end >= 0.0);
         assert!(report.empty_shop_slots_end <= 6.0);
         assert!(report.empty_level_rerolls >= 0.0);
+    }
+
+    /// 直接构造单局结果，测 `PassStats::record` + `report` 的精确取值。
+    fn outcome(
+        placement: Option<u8>,
+        anchor_mean: Option<f32>,
+        playstyle: Option<&'static str>,
+        max_era_turn: Option<u8>,
+        empty_shop_slots_end: Option<usize>,
+        empty_level_rerolls: usize,
+    ) -> GameOutcome {
+        GameOutcome {
+            placement,
+            anchor_mean,
+            decisions: 0,
+            rearrange_decisions: 0,
+            dominant_playstyle: playstyle,
+            max_era_turn,
+            empty_shop_slots_end,
+            empty_level_rerolls,
+        }
+    }
+
+    fn report_for(stats: &PassStats) -> EvalReport {
+        let games = stats.placements.len() + stats.truncated;
+        report(
+            stats,
+            Anchor::Heuristic,
+            vec![stats.anchor_report(Anchor::Heuristic)],
+            games,
+            stats.truncated,
+        )
+    }
+
+    /// 两局同玩法、一局前四一局非前四 → 前四率 0.5。
+    #[test]
+    fn playstyle_top4_uses_exact_fractions() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(
+            Some(1),
+            Some(4.0),
+            Some("mammal"),
+            None,
+            Some(0),
+            0,
+        ));
+        stats.record(outcome(
+            Some(5),
+            Some(4.0),
+            Some("mammal"),
+            None,
+            Some(0),
+            0,
+        ));
+        let report = report_for(&stats);
+        assert_eq!(report.playstyle_top4.get("mammal"), Some(&0.5));
+    }
+
+    /// 只对达到最高时代的局求平均：12 / 20 两局 → 16.0，未达到的局不拉低均值。
+    #[test]
+    fn max_era_mean_turn_averages_reached_games_only() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(Some(3), Some(4.0), None, Some(12), Some(0), 0));
+        stats.record(outcome(Some(4), Some(4.0), None, Some(20), Some(0), 0));
+        stats.record(outcome(Some(6), Some(4.0), None, None, Some(0), 0));
+        let report = report_for(&stats);
+        assert_eq!(report.max_era_mean_turn, 16.0);
+    }
+
+    /// 结束空槽只算存活局：2 / 4 两局存活、一局被淘汰 → 3.0，分母 2。
+    #[test]
+    fn empty_shop_slots_end_uses_alive_games_only() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(Some(1), Some(4.0), None, None, Some(2), 0));
+        stats.record(outcome(Some(2), Some(4.0), None, None, Some(4), 0));
+        stats.record(outcome(Some(8), Some(4.0), None, None, None, 0));
+        let report = report_for(&stats);
+        assert_eq!(report.empty_shop_slots_end, 3.0);
+        assert_eq!(report.empty_shop_games, 2);
+    }
+
+    /// 全部被淘汰（没有存活局）时字段为 0、分母为 0。
+    #[test]
+    fn empty_shop_slots_end_is_zero_when_no_game_survives() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(Some(8), Some(4.0), None, None, None, 0));
+        stats.record(outcome(Some(7), Some(4.0), None, None, None, 0));
+        let report = report_for(&stats);
+        assert_eq!(report.empty_shop_slots_end, 0.0);
+        assert_eq!(report.empty_shop_games, 0);
+    }
+
+    /// 空星级重抽按完成局求均值：1 / 3 两局 → 2.0。
+    #[test]
+    fn empty_level_rerolls_averages_per_game() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(Some(1), Some(4.0), None, None, Some(0), 1));
+        stats.record(outcome(Some(2), Some(4.0), None, None, Some(0), 3));
+        let report = report_for(&stats);
+        assert_eq!(report.empty_level_rerolls, 2.0);
+    }
+
+    /// 锚点报告带本轮局数与截断数；整轮截断时 games=0、均值保持 0 可消歧。
+    #[test]
+    fn anchor_report_carries_games_and_truncation() {
+        let mut stats = PassStats::default();
+        stats.record(outcome(Some(3), Some(4.0), None, None, Some(0), 0));
+        stats.record(outcome(Some(4), Some(4.0), None, None, Some(0), 0));
+        stats.record(outcome(None, None, None, None, None, 0));
+        let anchor = stats.anchor_report(Anchor::Heuristic);
+        assert_eq!(anchor.games, 2);
+        assert_eq!(anchor.truncated, 1);
+        assert_eq!(report_for(&stats).primary_games, 2);
+
+        let empty = PassStats::default().anchor_report(Anchor::WeakGreedy);
+        assert_eq!(empty.games, 0);
+        assert_eq!(empty.truncated, 0);
+        assert_eq!(empty.mean, 0.0);
+        assert_eq!(empty.advantage, 0.0);
     }
 }
