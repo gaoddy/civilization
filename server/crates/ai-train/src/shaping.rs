@@ -13,6 +13,14 @@ use ai_model::{ModelConfig, ModelError, Weights, board_value};
 /// 实现必须 `Send + Sync`，以便采样线程共享同一份塑形器。
 pub trait Shaping: Send + Sync {
     fn potential(&self, obs: &Observation) -> Result<f32, ModelError>;
+
+    /// 是否需要未消融的观测。
+    ///
+    /// 学习型与网络输入同口径，消融开启时读消融观测；规则型直接累加
+    /// `Slot::value`，而该字段正是消融面，必须始终读未消融观测，否则势恒为 0。
+    fn uses_unablated_observation(&self) -> bool {
+        false
+    }
 }
 
 /// 学习型势函数：C0 价值头的棋盘强度读数。
@@ -38,6 +46,10 @@ pub struct RuleShaping;
 impl Shaping for RuleShaping {
     fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
         Ok(obs.board.iter().map(|slot| slot.value).sum())
+    }
+
+    fn uses_unablated_observation(&self) -> bool {
+        true
     }
 }
 

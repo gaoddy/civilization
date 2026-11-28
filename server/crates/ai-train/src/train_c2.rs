@@ -1110,12 +1110,17 @@ fn run_c2_episode(
     Ok((episode_return, placement))
 }
 
-/// 塑形势函数读取的观测：与喂给网络的观测同一口径。
+/// 塑形势函数读取的观测：按塑形类型选择口径。
 ///
-/// C0 价值头在消融数据上训练，开启消融后塑形也必须用消融观测；关闭时
-/// `observe` 与未消融观测逐位相同，行为不变。
-fn shaping_observation(env: &FullEnv, seat: Seat) -> Observation {
-    env.observe(seat)
+/// 学习型价值头在消融数据上训练，开臂必须用消融观测；规则型累加
+/// `Slot::value`，该字段在消融面内，必须始终用未消融观测，否则势恒为 0。
+/// 关闭消融时 `observe` 与未消融观测逐位相同，两者都与改动前一致。
+fn shaping_observation(env: &FullEnv, seat: Seat, shaping: &dyn Shaping) -> Observation {
+    if shaping.uses_unablated_observation() {
+        env.observe_unablated(seat)
+    } else {
+        env.observe(seat)
+    }
 }
 
 /// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
@@ -1253,7 +1258,7 @@ fn run_c2_episode_planned(
         let before = if pending.is_some() {
             // 势函数与网络输入同一口径：消融开启时读消融观测，因为价值头是在
             // 消融数据上训练的，未消融输入会成为分布外；关闭时与改动前逐位一致。
-            shaping.potential(&shaping_observation(env, seat))?
+            shaping.potential(&shaping_observation(env, seat, shaping))?
         } else {
             0.0
         };
@@ -1287,7 +1292,7 @@ fn run_c2_episode_planned(
             let after = if stepped.done {
                 0.0
             } else {
-                shaping.potential(&shaping_observation(env, seat))?
+                shaping.potential(&shaping_observation(env, seat, shaping))?
             };
             let reward = base_reward + shaping_reward(before, after, gamma, stepped.done);
             trace.recorded_done = stepped.done;
@@ -2976,7 +2981,7 @@ mod grpo_tests {
 #[cfg(test)]
 mod ablate_tests {
     use super::*;
-    use crate::shaping::NoShaping;
+    use crate::shaping::{LearnedShaping, NoShaping, RuleShaping};
 
     fn catalog() -> Catalog {
         Catalog::from_json(
@@ -3024,9 +3029,9 @@ mod ablate_tests {
         }
     }
 
-    /// 塑形输入与网络输入同口径：开启消融时等于 `observe`，关闭时等于未消融观测。
+    /// 塑形输入按类型分流：规则型读未消融观测，学习型与网络同口径读消融观测。
     #[test]
-    fn shaping_observation_follows_ablation() {
+    fn shaping_observation_follows_ablation_per_kind() {
         let catalog = catalog();
         let seed = 5u64;
         let candidates = allocate_candidates(seed, &playstyles::draw(seed), &catalog);
@@ -3038,23 +3043,96 @@ mod ablate_tests {
             let hero = candidates[&seat].first().expect("候选英雄").clone();
             env.step(Action::PickHero { hero }).expect("选英雄");
         }
-        let obs = shaping_observation(&env, 0);
-        assert_eq!(
-            obs.to_vec(),
-            env.observe(0).to_vec(),
-            "开启消融时塑形输入应等于网络观测"
-        );
-        assert!(crate::ablation::is_ablated(&obs), "塑形输入应已消融");
+        // 空棋盘上规则势天然为 0；推进到 0 号座位有一张带规则价值的随从。
+        let mut steps = 0;
+        while steps < 500 {
+            if env
+                .observe_unablated(0)
+                .board
+                .iter()
+                .any(|slot| slot.value != 0.0)
+            {
+                break;
+            }
+            let Some(seat) = env.current_seat() else {
+                break;
+            };
+            let options = env.action_candidates(seat);
+            if options.is_empty() {
+                break;
+            }
+            let choice = options
+                .iter()
+                .position(|(action, _)| matches!(action, Action::PlayCard { .. }))
+                .or_else(|| {
+                    options
+                        .iter()
+                        .position(|(action, _)| matches!(action, Action::Buy { .. }))
+                })
+                .or_else(|| {
+                    options
+                        .iter()
+                        .position(|(action, _)| matches!(action, Action::End))
+                })
+                .expect("至少能结束回合");
+            env.step(options[choice].0.clone()).expect("推进对局");
+            steps += 1;
+        }
+        let ablated = env.observe(0);
+        let unablated = env.observe_unablated(0);
+        assert!(crate::ablation::is_ablated(&ablated), "网络观测应已消融");
         assert!(
-            !crate::ablation::is_ablated(&env.observe_unablated(0)),
+            !crate::ablation::is_ablated(&unablated),
             "夹具应带扩展特征，否则等价断言是空对空"
         );
 
-        env.set_ablation(false);
+        // 规则型读 `Slot::value`，该字段在消融面内；开臂必须读未消融观测。
+        let rule = RuleShaping;
+        let rule_obs = shaping_observation(&env, 0, &rule);
         assert_eq!(
-            shaping_observation(&env, 0).to_vec(),
-            env.observe_unablated(0).to_vec(),
-            "关闭消融时塑形输入应与改动前逐位一致"
+            rule_obs.to_vec(),
+            unablated.to_vec(),
+            "规则型开臂必须读未消融观测"
+        );
+        let before = rule.potential(&rule_obs).expect("规则势");
+        assert_eq!(
+            before,
+            rule.potential(&unablated).expect("未消融规则势"),
+            "规则型 before/after 必须与未消融观测一致"
+        );
+        assert!(
+            rule_obs.board.iter().any(|slot| slot.value != 0.0),
+            "夹具棋盘应带规则价值"
+        );
+        assert!(before != 0.0, "规则型势不应退化为恒 0");
+
+        // 学习型价值头在消融数据上训练，开臂仍读消融观测。
+        let model = small_model();
+        let index = CardIndex::build(&catalog);
+        let weights = seeded_weights(
+            &model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            1,
+        );
+        let learned = LearnedShaping {
+            weights: &weights,
+            cfg: &model,
+        };
+        assert_eq!(
+            shaping_observation(&env, 0, &learned).to_vec(),
+            ablated.to_vec(),
+            "学习型开臂仍用消融观测"
+        );
+
+        // 关闭消融时两种塑形都与改动前的未消融观测逐位一致。
+        env.set_ablation(false);
+        let plain = env.observe_unablated(0);
+        assert_eq!(shaping_observation(&env, 0, &rule).to_vec(), plain.to_vec());
+        assert_eq!(
+            shaping_observation(&env, 0, &learned).to_vec(),
+            plain.to_vec()
         );
     }
 
