@@ -1818,6 +1818,24 @@ mod tests {
         assert_eq!(config.run.seed, Some(0));
     }
 
+    /// `train-c2` 未显式传模型参数时，结算结果必须同时等于 `C2Config::default`
+    /// 与基线配置：改默认结构时三处要一起动。
+    #[test]
+    fn cli_model_defaults_match_c2config_and_baseline() {
+        let model = ai_train::train_c2::C2Config::default().model;
+        let defaults = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        assert_eq!(defaults.hidden, model.hidden);
+        assert_eq!(defaults.layers, model.layers);
+        assert_eq!(defaults.card_emb, model.card_emb);
+
+        let baseline = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+            .expect("基线配置应可解析");
+        let from_baseline = C2Settings::resolve(&baseline, &C2Overrides::default());
+        assert_eq!(from_baseline.hidden, model.hidden);
+        assert_eq!(from_baseline.layers, model.layers);
+        assert_eq!(from_baseline.card_emb, model.card_emb);
+    }
+
     /// 优先级写死为「默认 < 配置文件 < CLI 显式参数」。
     #[test]
     fn config_priority_is_default_then_file_then_cli() {

@@ -1931,6 +1931,16 @@ mod tests {
     use crate::candidates::KeepAll;
     use crate::shaping::{NoShaping, ShapingKind};
 
+    /// 默认结构锁在 512x4x32：CLI、配置与真实训练都以这一份默认值为起点，
+    /// 改动默认结构时必须同步三处，这个测试负责先报错。
+    #[test]
+    fn default_model_is_512_by_4() {
+        let cfg = C2Config::default();
+        assert_eq!(cfg.model.hidden, 512);
+        assert_eq!(cfg.model.layers, 4);
+        assert_eq!(cfg.model.card_emb, 32);
+    }
+
     /// 单元测试用小模型：默认规模只留给真实训练。
     fn small_model() -> ModelConfig {
         ModelConfig {
