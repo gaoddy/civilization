@@ -13,9 +13,12 @@ AI_MODELS ?= ../output/models
 # `:=` 立即展开，保证同一次 make 内各阶段引用的是同一个目录。
 AI_RUN := $(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
 
-# `$(or ...)` 无法表达带逗号的缺省值，锚点单独给默认。
+# `$(or ...)` 无法表达带逗号的缺省值，锚点默认单独给。
+# 独立的 `make ai-eval` 保持改前行为（不传 `--anchor`，由 Rust 只跑启发式）；
+# 只有 `ai-all` 通过 `AI_ALL_ANCHOR` 注入多锚点。
 comma := ,
-ANCHOR ?= heuristic,weak
+ANCHOR ?=
+AI_ALL_ANCHOR ?= heuristic,weak
 
 # 各阶段共用的随机种子。
 SEED ?= 0
@@ -51,8 +54,12 @@ ai-data:
 ai-demos:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.jsonl --episodes $(or $(EPISODES),20) --seed $(SEED)
 
+# C0 棋盘对的输入路径；Rust 缺省固定为 `output/models/c0/pairs.jsonl`，
+# 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
+PAIRS ?= $(AI_MODELS)/c0/pairs.jsonl
+
 train-c0: ai-python-setup
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --out-dir $(AI_MODELS)/c0 --seed $(SEED)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --pairs $(PAIRS) --out-dir $(AI_MODELS)/c0 --seed $(SEED)
 
 # C1/C2 的默认运行目录（`<out-dir>/run`）里已有检查点时，Trainer 会拒绝重跑。
 # 卡口放在 make 层，执行 cargo 前就给可操作提示：`RESUME=1` 续训，
@@ -133,7 +140,6 @@ ai-curves: ai-python-setup
 
 # 逗号分隔的锚点列表（如 `heuristic,weak`）→ 多次 `--anchor`；留空时由 Rust 默认。
 AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
-
 ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)
 
@@ -149,12 +155,12 @@ ai-report: ai-python-setup
 ai-all:
 	@echo "ai-all 产物目录：$(AI_RUN)"
 	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)
-	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) SEED=$(SEED)
+	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl SEED=$(SEED)
 	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)
 	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)
 	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)
 	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED) ABLATE_FEATURES=$(ABLATE_FEATURES)
-	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(ANCHOR)
+	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
