@@ -1,7 +1,7 @@
 """训练 run 汇总报告：只读各阶段产物、生成一份 markdown。
 
 读取 `<run>/c0`、`<run>/bc`、`<run>/c1`、`<run>/c2` 下的
-`manifest.json`(BC 阶段为 `bc.json`)、`c2/eval.json` 与
+`manifest.json`(BC 阶段为 `bc.json`)、`c1/eval.json`、`c2/eval.json` 与
 `c2/run/metrics.jsonl`, 原样汇总; 不重算评测口径、不改写任何产物。
 """
 

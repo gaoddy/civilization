@@ -265,7 +265,7 @@ C3（接入房间服务后的真实对局复核）仍未实跑：本分支只有
 1. 卡表或规则变化后按 `make ai-data` → C0 → 教师演示 → BC → C1 → C2 顺序重跑，或直接 `make ai-all RUN_ID=<id>`；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训。C1 每轮用配置里的固定 LR/熵，没有退火计划；C2 首次运行把全局退火计划写入 `run/plan.json`，续训沿用该原始计划按 `step / 原始总计划` 重算 LR/熵，不会把本次会话计划再加到起点上；要换计划（例如改 `EPISODES`）需显式新起运行目录或删除 `plan.json`。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
 2. Python worker 与 Rust 的续训语义：`run/checkpoint.safetensors` 的 metadata `step` 是训练轮次、`optimizer.step` 是 AdamW 更新次数；`ready` 会把两者回报给 Rust，Rust 用 `optimizer_step` 初始化 LR/熵退火进度，续训不会从 0 重启。round 必须严格递增；发现检查点时 worker 优先恢复，但只有 Rust 显式传 `--resume` 才允许已有检查点的运行目录继续。
 3. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → BC → C1 → C2 重训。
-4. 训练可复现：Rust 侧采样与步进在相同 seed、相同线程数下逐位一致（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位相等）；MLX 权重不承诺逐位一致，只承诺评测指标在容差内可复现。
+4. 训练可复现：Rust 侧采样与步进在相同 seed、相同线程数下逐位一致（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的采样轨迹逐位相等）；MLX 权重不承诺逐位一致，只承诺评测指标在容差内可复现。
 5. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
 6. 选英雄独立头启用后，C1/C2 的旧权重需要重训（缺 `hero_head.*`）；C1/C2 的全局分布对手来自 `distribution_boards`，按「玩法 + 随从集合（卡、金色、当前攻血）」去重，只在英雄或实例编号上不同的棋盘算同一份对手。
 7. `History` 语义修正把 `SCHEMA_VERSION` 升到 3：观测维度与权重格式都没变，加载端不会拒绝旧检查点，实测同一份旧 C2 权重按新口径评测 4.01（改动前 4.00），差别在噪声内。但旧权重是从「对手棋盘写进自己槽位 + 8 座位共用一份」的数据里学出来的，与线上新口径不完全对应，上线神经策略前应按当前代码重跑 C2。当前 v3 权重已按新口径重训（见 §2 实测）。
