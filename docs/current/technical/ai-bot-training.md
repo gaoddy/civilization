@@ -1,23 +1,31 @@
 # AI 机器人与训练
 
-> 状态：训练管线已实现（C0/C1/C2 训练与评测入口、神经策略接入）；C2 门槛已过（v2 管线、训练侧站位预算 2 次、2000 个留出种子上名次优势 +0.80 ±0.08；v3 管线重训中），C1 门槛未过、C3 待跑
+> 状态：训练栈已迁移到 Rust 编排 + Python/MLX，并按 512×4 完成全链重训；C2 门槛两臂都过（对启发式平均名次优势 +2.80 / +3.12，对弱贪心 +3.21 / +3.76），C0 Brier 过但 ECE 未达 0.03，C1 仅特征整组置零臂过 55%，C3 待跑
 > 代码：`server/crates/ai-core`、`server/crates/ai-model`、`server/crates/ai-train`、`server/crates/bot-ai`、`make/ai.mk`、`train/`
-> 文档状态：本文先按迁移后的 AI 栈做最小修正；S6 将完整重写（清理旧 candle 测量、补当前吞吐与调参口径）。
+> 文档状态：记录已实现的训练与接入现状。文中的实测数值来自 `output/ai-runs/feature-ai-train-retrain-eval/s5-*`；`output/` 是纯缓存，数值随重训变化。
 
-本文记录已实现的 AI 训练与接入现状：crate 职责、训练阶段与门槛、命令、产物落点、线上接入与重训方式；不描述产品难度表与后续里程碑规划。
+本文记录已实现的 AI 训练与接入现状：Rust/Python 分工、训练阶段与门槛、命令、产物落点、线上接入与重训方式；不描述产品难度表与后续里程碑规划。
 
 ## 1. 工程结构
 
-| crate | 职责 |
+| 位置 | 职责 |
 | --- | --- |
 | `ai-core` | 观测与动作编码：`Observation`（`OBS_DIM = 560`，`SCHEMA_VERSION = 6`）、`Action`（15 种，含 `PickHero`）、`ActionFeatures`、`CardIndex`、`History`、`Encoder`；`legal_actions` 在 `rule-engine`，这里是唯一的编码口径 |
 | `ai-model` | 权重格式与纯 Rust 推理：`Weights`（单个 `deploy.safetensors`，张量统一 `f32`、一维 `[len]`，metadata 记录版本与嵌入表条目数）、`ModelConfig::from_weights`（从张量形状反推结构）、`forward` / `board_value` / `forward_hero`；不依赖任何 ML 运行时 |
-| `ai-train` | 数据与训练编排：`data_c0`（棋盘对生成）、`env`（8 人完整对局）、`env_recruit`（C1 单座位局）、`env_full` + `league`（C2 联盟）、`ppo`（GAE/GRPO 目标与退火调度）、`train_c0` / `train_c1` / `train_c2`、`eval_c1` / `eval_full`；采样与批次拼装在 Rust，参数更新委托 `train/` Python 包（MLX）。 |
+| `ai-train` | 数据与训练编排：`data_c0`（棋盘对生成）、`env`（8 人完整对局）、`env_recruit`（C1 单座位局）、`env_full` + `league`（C2 联盟）、`ppo`（GAE/GRPO 目标与退火调度）、`train_c0` / `train_c1` / `train_c2`、`eval_c1` / `eval_full`、`profile` / `bench`；采样与批次拼装在 Rust，参数更新委托 `train/` Python 包（MLX） |
+| `train/` | Python 3.13 + MLX 训练包：`worker`（UDS 控制协议、共享内存批次读取、PPO/AdamW 更新）、`model`（MLX 网络、safetensors 读写、前向对照）、`c0`、`bc`、`ppo`、`checkpoint`、`metrics`、`report`、`versions`；只承担参数更新与离线训练、评测汇总，不参与线上推理 |
 | `bot-ai` | 对局策略：现有启发式 `plan`、`Policy` trait、`HeuristicPolicy`、`NeuralPolicy`（用 `ai-model` 推理，不依赖 Python/MLX） |
 
 网络结构（v3）：主干 512×4（`trunk.*`）、价值头（`value.*`）、候选打分头（`cand.*`，4 张嵌入 + 42 维候选特征 + 主干拼成 token）、1 层 4 头自注意力（`attn.q/k/v/o` + `attn.ln`，pre-norm + 残差、无 FFN）、两层动作头（`kind.*` 类别 logit + `group.0/.1` 组内 logit）、选英雄的独立头（`hero_head.*`），三张嵌入表（`card.emb` / `hero.emb` / `skill.emb`，宽度 32）。结构由权重形状反推，调用方不另配。
 
-**当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存双缓冲（固定 32 字节头部 + 定长行候选列），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。Python 环境由 `make ai-python-setup` 安装到 `output/ai-venv`。
+### Python 训练包（`train/`）与环境
+
+- 版本由 `train/uv.lock` 锁定：Python `3.13`（`train/.python-version` 为 3.13.12）、MLX 0.32.5、safetensors 0.8.0、numpy 2.5.5；开发工具 ruff 0.14.0、mypy 1.18.2、pytest 8.4.2。
+- `make ai-python-setup` 执行 `uv sync --project train --frozen`，环境装到 `output/ai-venv/`（忽略目录，可删后重建）；`--frozen` 不允许改动锁文件。
+- `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`mypy --config-file train/pyproject.toml train`、`pytest -q train/tests`。
+- `train/configs/` 存 C2 扫参配置（`c2-baseline.toml`、`c2-ablate-on.toml`、`c2-ablate-off.toml`）；`train/tests/` 是 Python 单测。
+
+**当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存双缓冲（固定 32 字节头部 + 定长行候选列），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。
 
 动作头是层级归一化的：`kind_logit[k] − LSE(本批出现的类别) + group_logit[i] − LSE(同类候选)`，`softmax(logits)` 与「先选类别再选组内」的联合分布严格相等；训练与推理共用同一表达式（`ai-model/tests/golden` 的 Python→Rust 对照夹具，rtol 1e-4、atol 1e-5）。
 
@@ -25,14 +33,38 @@
 
 ## 2. 训练阶段
 
+全链顺序：`ai-data` → `train-c0` → `ai-demos` → `ai-bc` → `train-c1` → `train-c2` → `ai-eval` → `ai-report`（`make ai-all` 一次跑完）。
+
 | 阶段 | 目标 | 门槛（初始值） |
 | --- | --- | --- |
 | C0 | 棋盘强度估值 `s(board, hero)` | 留出棋盘对 Brier ≤ 0.25、ECE ≤ 0.03 |
+| BC | 用启发式教师演示做行为克隆，热启动策略并保留 C0 的主干与价值头 | 无独立门槛；产物作为 C1 的 `--c0` 初始化 |
 | C1 | 单座位构筑（招募决策） | 对冻结棋盘分布胜率 ≥ 55%，三次评测点单调上升 |
 | C2 | 8 人完整对局（自博弈 + 联盟） | 2000 个留出种子上平均名次比启发式锚点好 ≥ 0.3，95% 置信区间不跨 0 |
 | C3 | 接入房间服务后的真实对局复核 | 与 C2 同口径，在房间服务驱动路径上复测 |
 
-**v2 管线（旧模型 64×2、旧观测）的实测**（`output/` 为缓存，数值随重训变化；v3 管线重训完成后在此补新数值）：C0（20000 步、release）Brier 0.0614、ECE 0.0241；C1（200 局训练、32 局评测）胜率 0.19、均差 −0.59（同配置换种子在 0.09–0.41 之间跳，短训练 + 小评测集，方差大）；C2（1000 局训练、2000 个留出种子，训练采样带站位预算、解码不限流）平均名次 3.80 ±0.07，启发式锚点 4.60，名次优势 +0.80 ±0.08（95% 置信区间不跨 0），吃鸡率 5%、前四率 71%——C2 门槛（优势 ≥ 0.3 且置信区间不跨 0）已过。C1 门槛（55%）未过。
+### v2 管线（256×3、旧观测）的实测
+
+历史对照，保留用于说明迁移前后的量级：C0（20000 步、release）Brier 0.0614、ECE 0.0241；C1（200 局训练、32 局评测）胜率 0.19、均差 −0.59（同配置换种子在 0.09–0.41 之间跳，短训练 + 小评测集，方差大）；C2（1000 局训练、2000 个留出种子，训练采样带站位预算、解码不限流）平均名次 3.80 ±0.07，启发式锚点 4.60，名次优势 +0.80 ±0.08（95% 置信区间不跨 0），吃鸡率 5%、前四率 71%——C2 门槛（优势 ≥ 0.3 且置信区间不跨 0）已过；C1 门槛（55%）未过。该组数值属于旧结构、旧观测，不能与 v3 直接比较。
+
+### v3 管线（512×4）的实测
+
+两臂来自 `make ai-all`：特征开启臂 `s5-on`，特征整组置零臂 `s5-off`（`ABLATE_FEATURES=on`）。C0 两臂都跑 20000 步、53927 个棋盘对（留出 10786）；C1 训练 200 局、评测 32 局；C2 每臂 2000 个留出种子、`heuristic` 与 `weak_greedy` 两个锚点各 2000 局。数值来源：`output/ai-runs/feature-ai-train-retrain-eval/s5-on/{c0/manifest.json,bc/bc.json,c1/eval.json,c2/eval.json}` 与 `s5-off/` 同名文件。
+
+| 指标 | 特征开启（`s5-on`） | 特征整组置零（`s5-off`） |
+| --- | --- | --- |
+| C0 Brier | 0.0580 | 0.0577 |
+| C0 ECE | 0.0571（未达 0.03） | 0.0559（未达 0.03） |
+| BC 准确率 | 0.5725 | 0.5801 |
+| C1 `win_rate`（32 局） | 0.281（均差 −0.375） | 0.625（均差 +0.375，过 0.55） |
+| C2 平均名次 | 2.05 | 1.77 |
+| C2 对启发式名次优势 | +2.80 ±0.07 | +3.12 ±0.06 |
+| C2 对弱贪心名次优势 | +3.21 ±0.06 | +3.76 ±0.03 |
+
+- **C0**：两臂 Brier 都远低于 0.25，但 ECE 分别为 0.0571 与 0.0559，均未达 0.03 门槛。
+- **C1**：只有特征整组置零臂过 55%（0.625）；特征开启臂 0.281，未过门槛。评测集只有 32 局，单次结果波动大。
+- **C2**：两臂都显著超过「名次优势 ≥ 0.3 且 95% 置信区间不跨 0」的门槛；特征开启臂吃鸡率 45.1%、前四率 94.1%，置零臂吃鸡率 56.5%、前四率 97.2%。
+- **特征消融结论只到方向**：整组置零臂在 C0（Brier）、BC（准确率）、C1（胜率）、C2（平均名次与两个锚点优势）四个阶段方向一致地更好。但只有 1 个训练 seed，且两臂并非严格同配置：`s5-on` 的 C2 `episodes` 为 520，`s5-off` 为 1000；两臂 C0 记录来自不同代码提交（`strategy_version` 分别为 `b409e46d-seed-0` 与 `bc590bc8-seed-0`）。因此这组对照只能作为方向证据，不能当作统计上排他的特征贡献结论，也不据此改产品决策。
 
 站位候选的数量偏置（本版本已定口径）：贪心解码下策略把大半决策花在 `Rearrange` 上（旧诊断：16 局 10900 次决策里 9029 次站位，298 个回合里 244 个打满 `DECISIONS_PER_TURN`）。站位候选是「把某个随从移到某个位置」的全排列，同一类别里的候选数远多于其他动作，在这么多候选里取 argmax 会偏向这一类。本版本按实测把处理方式定死：
 
@@ -47,74 +79,116 @@
 
 动作空间不变量：`legal_actions` 只枚举真正推进状态的动作——冻结只枚举会改变冻结标记的槽位（已经冻结的不再冻结），解冻完全不进候选，目标待选有候选时不枚举「放弃目标」。解冻与放弃目标都只是客户端的「撤销误点」，意图层照旧接受（客户端重复点击不报错），但 AI 要冻结子集直接逐槽冻结、要指定目标直接选目标即可。只过滤空操作不够：冻结某槽再解冻同槽、不带目标出牌再放弃目标，每一步都真的改变状态，策略照样能在两个状态之间无限切换（实测 C2 训练里整回合都在轮换解冻、后期又在「出牌 → 放弃目标」之间打转），所以这类可逆动作整体退出候选。`ai-train` 的 `DECISIONS_PER_TURN = 40` 只是兜底上限：正常回合十几次决策就结束，打满即强制结束招募。
 
+C1 与 C2 的动作空间有一处口径差：`env_recruit`（C1 单座位环境）直接使用 `legal_actions`，不含「声明需目标、但当前目标池为空」的落空出牌；`Env`（C2 与教师演示）在 `legal_actions` 之后由 `append_fizzling_effect_plays` 补上这类引擎确实接受的动作。该差异在两臂中一致地存在（两臂的 C1 都走 `env_recruit`），不影响两臂之间的比较。
+
 时间成本：站位（`Rearrange`）、刷新这类零成本可逆动作仍然留在候选里——它们是真实战略动作，不能删。代价是策略会在一个回合里反复挪位置，实测 C2 每回合 40 次决策里八成是 `Rearrange`，训练数据被无效动作淹没。因此学习者的每个非 `End` 决策扣 `STEP_COST = 0.0005`（`train_c2::decision_reward`，C1/C2 两个采样循环同口径）：正常回合十几次决策、打转回合四十次，一局约差 0.2 回报，相当于一到两个名次档，小到不会改变「买牌优于不买」这类真实偏好。这是训练侧的奖励，推理侧不需要任何配套机制。
 
 权重数值门槛：`Weights::save` 与 `Weights::load` 都拒绝非有限值。训练发散得到的 NaN 权重不会被落盘、也不会被当成模型加载——推理侧的 ReLU 会把 NaN 吃成 0，让无效权重给出一个看似正常的评测分数。训练中途还有一道更早的拦截：每个决策校验观测、logit 与价值，每次更新校验全部权重，报错带上局号、座位、回合或更新序号；同时按更新打印名次、策略损失、价值损失、熵与 clip 比例，避免整轮训练静默跑完才发现坏权重。PPO 侧另有一个数值前提：掩码 log-softmax 必须先减最大值再算 logsumexp，否则 logit 超过 f32 指数上界（约 88.7）时 `exp` 溢出成 inf，反传得到 NaN。
 
-`make ai-eval` 的评测口径对应 C2 门槛：每局 1 个学习者座位 + 7 个锚点座位（默认启发式机器人），贪心策略、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势 `anchor_mean − mean_placement` 及其 95% 置信区间，以及学习者的决策总数 `decisions` 与其中站位决策数 `rearrange_decisions`（观察站位循环用）。评测种子从 `EVAL_SEED_BASE = 1_000_000` 起，与训练种子池（`C2Config::seeds`，默认 `0..100_000`）不相交，避免在训练过的种子上评测。单局超过 `max_steps_per_game` 视为截断：跳过该局、计入报告的 `truncated`，全部截断时报错而不是返回空报告。C2 训练同理：`C2Config::max_steps_per_episode` 截断的对局只计入 `truncated_episodes`，不进入 `mean_placement` 与 `mean_return`。
+`make ai-eval` 的评测口径对应 C2 门槛：每局 1 个学习者座位 + 7 个锚点座位（默认启发式机器人），贪心策略、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势 `anchor_mean − mean_placement` 及其 95% 置信区间，以及学习者的决策总数 `decisions` 与其中站位决策数 `rearrange_decisions`（观察站位循环用）。`ai-all` 默认评测 `heuristic,weak` 两个锚点（`AI_ALL_ANCHOR`，可用 `ANCHOR` 覆盖）；单独 `make ai-eval` 不传 `--anchor`，只跑启发式锚点。评测种子从 `EVAL_SEED_BASE = 1_000_000` 起，与训练种子池（`C2Config::seeds`，默认 `0..100_000`）不相交，避免在训练过的种子上评测。单局超过 `max_steps_per_game` 视为截断：跳过该局、计入报告的 `truncated`，全部截断时报错而不是返回空报告。C2 训练同理：`C2Config::max_steps_per_episode` 截断的对局只计入 `truncated_episodes`，不进入 `mean_placement` 与 `mean_return`。评测按种子并行：结果与线程数、调度顺序无关（R23）。
 
 ### 训练算法要点（v3 管线）
 
 - **观测输入归一化**（`SCHEMA_VERSION = 6`）：卡/英雄/技能索引按 `(index + 1) / divisor` 写出（分母 512 / 64 / 512），缺失为 0；玩法掩码改成 13 位 one-hot（框头 8 → 20 维）。此前索引按原始整数写出（玩法掩码最高 8191），主干第一层被几千量级输入打爆，策略开局就退化成单一动作类别。
 - **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2（原始与裁剪后平方误差取大）、学习率余弦退火（最后一个更新降到 `lr × 0.1`）、熵系数从 0.01 线性退火到 0；AdamW 状态跨更新保留，学习率每次按调度重设。
-- **势函数塑形**：每个受控座位的训练奖励再加 `γΦ(s') − Φ(s)`，`Φ` 取 C0 价值头的棋盘读数；终局塑形恒 0。只进训练奖励，不改评测口径。
+- **势函数塑形**：每个受控座位的训练奖励再加 `γΦ(s') − Φ(s)`，`Φ` 取 C0 价值头的棋盘读数；终局塑形恒 0。只进训练奖励，不改评测口径。开关是 `--shaping learned|rule`（`SHAPING`，默认 `learned`）。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的其余座位）全部入 batch，平均每局约 4 个座位。每局的每条座位轨迹独立算 GAE 优势与 λ-回报，再并进本轮批次（`Batch::objective` 携带优势与价值目标，跨局拼接），整轮批次统一归一化后一次 `train_step`；C1 局另成一批，同样每轮重置，不跨更新累积。
 - **C1 混训奖励同尺度**：C1 局每回合奖励是 `σ(己方估值) − σ(对手估值)`（胜率差，落在 `[-1, 1]`），不再直接相减两个胜负 logit。后者逐回合累加是几十到几百量级，与 C2 的 `[0, 1]` 名次奖励共用一个 critic 时价值损失被 C1 主导（实测 261 → 2822）。
 - **PFSP 联盟**：当前策略固定 50%，其余按「对每个对手的历史胜率」高斯加权（σ = 0.25、下限 5%）从「快照池（容量 32）+ 锚点集合」中抽样；胜率按快照写入时的稳定 id 记账，淘汰时同步清理；空对手池回落到当前策略。
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
 - **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。
 
-### 训练栈与吞吐（迁移后）
+### 特征消融
 
-- **训练设备与精度**：由 `train/` Python/MLX worker 决定；Rust 侧已没有 `AI_TRAIN_DEVICE`、`AI_DEVICE`、`AI_DTYPE` 等设备/精度开关，`AI_FEATURES` 默认为 `train`（不再是 `train,metal`）。
+- `--ablate-features on`（make 变量 `ABLATE_FEATURES=on`）把新增的观测/候选特征整组置零：shop/hand/board 槽位的 `copies`、`triple_ready`、`aura_core`、`value`、`playstyle_match`，观测级 `opponent_era_pressure`、`opponent_board_pressure`，以及候选里两个效果价值位。向量维度不变，规则引擎、奖励与状态推进都不受影响；关闭时路径与未引入消融逐位一致。
+- 消融只改变「喂给网络」的输入，但势函数塑形要按实现区分：`LearnedShaping` 与网络输入同口径，读消融观测；`RuleShaping` 直接累加 `Slot::value`，而该字段正是消融面，因此它始终读未消融观测（`uses_unablated_observation() == true`），否则规则型势在消融下恒为 0。
+- 消融开关贯穿 `ai-data`、`ai-demos`、`train-c1`、`train-c2` 与 `ai-eval`；`ai-profile` 不支持消融，传入 `ABLATE_FEATURES` 会在起 Python 环境前直接失败。
+
+### 训练栈与吞吐
+
+- **训练设备与精度**：由 `train/` Python/MLX worker 决定；Rust 侧没有设备或精度开关，`AI_FEATURES` 默认为 `train`。
 - **并行采样**：一批里的每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker（`SAMPLE_THREADS` / `--sample-threads` 可固定）。联盟抽样与座位对手解析固定在主线程按局序完成，worker 只读计划、各自持有环境与采样模型；每局随机流为 `seed ^ episode_index`，合并按局序进行，因此结果与线程数、调度顺序无关（单测 `parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位一致）。
-- **分段耗时**：用 `make ai-profile` 采集 Rust 侧 encode / candidates / forward / apply / batch / submit 与 Python 侧 forward / backward / optimizer 分段。旧的 candle 时代 Metal/CPU 吞吐与反传组成测量已不适用于当前栈，S6 重写本文时按 512×4 与新栈重新测量。
+- **分段耗时**：`make ai-profile` 固定 20 次更新、默认每轮 2 局（`AI_PROFILE_BATCH`），只计时不写模型；它采集 Rust 侧 encode / candidates / forward / apply / batch / submit 与 Python 侧 forward / backward / optimizer 分段，日志写到 `output/logs/<分支>/ai_profile.log`。
+- **微基准**：`make ai-bench` 在 release 下用固定夹具（真实卡表开局的座位 0 观测、前 7 个合法候选、小模型）输出一行 JSON：`encode_us`（`Encoder::encode` 平均耗时）、`forward_us`（完整 `forward_scored`）、`forward_reuse_us`（候选 token 构造与 `cand.0` 投影复用缓冲）、`candidates`（候选数）；结果同时 tee 到 `output/logs/<分支>/ai_bench.log`。
 
 ## 3. 命令
 
 ```bash
+# 环境与检查
+make ai-python-setup     # 按 train/uv.lock 安装 Python 环境到 output/ai-venv
+make ai-python-check     # ruff + mypy + pytest（同一 venv）
+make ai-test             # ai-core / ai-model / ai-train 测试（开启 train feature）
+make ai-check            # Rust format + clippy（开启 train feature，警告即错误）
+
+# 数据、演示与分阶段训练
 make ai-data             # 生成 C0 棋盘对（重训前先跑一次）
 make train-c0            # 训练估值网络并校准
-make train-c1            # 用 C0 权重初始化，训练单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
-make train-c2            # 8 人自博弈混训（release；EPISODES 可调，RESUME/CLEAN 同上）
-make ai-eval             # 固定种子评测检查点并挑最佳（SEEDS、RUN 可调）
-make ai-test             # ai-core / ai-model / ai-train 测试（开启 train feature）
-make ai-check            # format + clippy（开启 train feature，警告即错误）
+make ai-demos            # 启发式教师演示，供 BC 使用
+make ai-bc               # 行为克隆热启动（读取同一 RUN_ID 的 c0/ 与 demos.jsonl，产物作 C1 的 --c0）
+make train-c1            # 单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
+make train-c2            # 8 人自博弈混训（EPISODES 可调，RESUME/CLEAN 同上）
+make ai-eval             # 固定种子评测检查点并挑最佳
+
+# 全链、扫描与分析
+make ai-all              # 全链：data → C0 → demos → BC → C1 → C2 → 多锚点评测 → 报告
+make ai-sweep            # 串行跑 train/configs/*.toml，汇总到 sweep 目录的 summary.tsv
+make ai-curves RUN=<run-id|metrics.jsonl|运行目录>  # 由 metrics.jsonl 生成 SVG 曲线
+make ai-profile          # 固定 20 次更新的分段计时（不写模型）
+make ai-bench            # release 微基准，stdout 一行 JSON
+make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
 参数：
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
-| `AI_MODELS` | `../output/models`（相对 `server/`） | 训练产物根目录 |
+| `AI_MODELS` | `../output/models`（相对 `server/`） | 分阶段训练产物根目录 |
+| `RUN_ID` | 空（用时间戳） | `ai-all` 本次 run 的子目录名；产物落在 `output/ai-runs/<分支>/<RUN_ID>/` |
 | `SEED` | `0` | 各阶段随机种子（C0/C1/C2 共用） |
 | `GAMES` | `2000` | `ai-data` 生成的棋盘对数 |
-| `EPISODES` | `1000` | C2 本次会话对局数（续训时按原始计划退火，见 §6） |
+| `DEMO_EPISODES` | `200` | `ai-demos` 的教师演示局数 |
+| `BC_EPOCHS` | `3` | `ai-bc` 训练轮数 |
+| `BC_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `ai-bc` 透传 `--max-demos-mb`；演示文件超过上限直接拒绝（`train.bc` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
+| `EPISODES` | C1 `200` / C2 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
 | `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
-| `AI_FEATURES` | `train` | 训练相关 cargo feature（Python/MLX 更新在运行期，不需要设备 feature） |
+| `AI_FEATURES` | `train` | 训练相关 cargo feature |
+| `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零；贯穿 data/demos/C1/C2/eval |
+| `SHAPING` | `learned` | C2 `--shaping`：`learned` / `rule` |
+| `MAX_REARRANGE` | `2` | C2 训练采样的站位预算（`ai_core::MAX_REARRANGE_PER_TURN`），只作用于训练 rollout |
 | `RESUME` | 空 | C1/C2 从 `run/checkpoint.safetensors` 续训（`--resume`） |
 | `CLEAN` | 空 | C1/C2 跑前删除 `run/` 运行目录后重跑；与 `RESUME` 不要同时使用 |
-| `MAX_REARRANGE` | `2` | C2 训练采样的站位预算（`ai_core::MAX_REARRANGE_PER_TURN`），只作用于训练 rollout |
 | `SEEDS` | `2000` | `ai-eval` 的固定种子数 |
-| `RUN` | 空 | `ai-eval --run <dir>`，把评测指向某个检查点目录 |
+| `RUN` | 空 | `ai-eval --run <dir>` 或 `ai-curves` 的运行目录 / metrics 路径 |
+| `DIR` | 空 | `ai-eval --dir` 直接指定阶段目录 |
+| `ANCHOR` | 空 | 评测锚点列表（逗号分隔，如 `heuristic,weak`）；空时只跑启发式 |
+| `AI_ALL_ANCHOR` | `heuristic,weak` | `ai-all` 注入的多锚点；`ANCHOR` 优先 |
 | `OBJECTIVE` | `ppo` | `train-c2 --objective`：`ppo` / `grpo` |
 | `DECODE` | `greedy` | `ai-eval --decode`：`greedy` / `rerank` / `puct` |
 | `TOP_K` | `2` | `ai-eval` 重排的解码预算（`rerank` 时生效） |
 | `SIMS` | `64` | `ai-eval` 的模拟次数（`puct` 时生效） |
 | `END_TURN_PENALTY` | `0` | `ai-eval` 结束回合的固定罚项 |
+| `SWEEP` | 空 | 显式指定 `ai-sweep` 的配置列表；空时跑 `train/configs/*.toml`（排除 `*-ablate-on/off.toml`） |
+| `SWEEP_SEED` | 空 | `ai-sweep` 各配置统一种子 |
+| `AI_PROFILE_BATCH` | `2` | `ai-profile` 每轮局数 |
+| `ITERS` | `10000` | `ai-bench` 每项迭代次数 |
 
-阶段顺序固定：C0 产出的 `pairs.jsonl` 与 `deploy.safetensors` 是 C1 的输入，C1 的 `deploy.safetensors` 是 C2 的演员初始化；C2 缺 C1 权重时允许从随机初始化开始（冒烟用）。
+阶段顺序固定：C0 产出的 `pairs.jsonl` 与 `deploy.safetensors` 是 BC / C1 的输入，BC 的 `deploy.safetensors` 作为 C1 的 `--c0`，C1 的 `deploy.safetensors` 是 C2 的演员初始化；C2 缺 C1 权重时允许从随机初始化开始（冒烟用）。
 
-训练代码全部在 `train` feature 后，`cargo test --workspace` 与 `make lint` 默认不编译它们；`make check` 额外并行跑 `ai-test` 与 `ai-check`，`make check-core` 不跑（基础门禁保持轻量）。
+训练代码全部在 `train` feature 后，`cargo test --workspace` 与 `make lint` 默认不编译它们；`make check` 额外并行跑 `ai-test`、`ai-check` 与 `ai-python-check`，`make check-core` 不跑（基础门禁保持轻量）。
 
 ## 4. 产物
+
+`output/` 是纯缓存，可整体删除；真源是卡表与训练代码，重跑命令即可重建。
+
+分阶段入口使用 `AI_MODELS`（默认 `output/models`）：
 
 ```
 output/models/c0/pairs.jsonl        # 棋盘对数据（含 catalog_hash）
 output/models/c0/deploy.safetensors # C0 估值网络
 output/models/c1/deploy.safetensors # C1 策略
 output/models/c2/deploy.safetensors # C2 策略
+output/models/demos.jsonl           # 启发式教师演示
 output/models/<phase>/manifest.json # schema、weights_version、catalog_hash、结构参数、seed、配置与训练指标
 output/models/c1/eval.json          # C1 冻结分布评测（胜率、均差）
 output/models/c1/run/checkpoint.safetensors # C1 训练检查点（含 model.*/optimizer.*，可 --resume 续训）
@@ -124,7 +198,26 @@ output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的联�
 output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 ```
 
-`output/` 是纯缓存，可整体删除；真源是卡表与训练代码，重跑命令即可重建。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
+全链入口使用 `AI_RUN`，落在 `output/ai-runs/<当前分支>/<RUN_ID 或时间戳>/`：
+
+```
+output/ai-runs/<分支>/<run>/c0/              # pairs.jsonl、deploy.safetensors、manifest.json
+output/ai-runs/<分支>/<run>/demos.jsonl      # 教师演示
+output/ai-runs/<分支>/<run>/bc/              # deploy.safetensors、bc.json
+output/ai-runs/<分支>/<run>/c1/              # deploy.safetensors、manifest.json、eval.json、run/
+output/ai-runs/<分支>/<run>/c2/              # deploy.safetensors、manifest.json、eval.json、run/、snapshots/
+output/ai-runs/<分支>/<run>/report.md        # ai-report 汇总
+output/ai-runs/<分支>/sweep-<时间戳>/        # ai-sweep：各配置子目录 + summary.tsv
+output/ai-curves/<分支>/                     # ai-curves 生成的 SVG
+output/ai-profile/                           # ai-profile 的临时运行目录（每次先清）
+output/ai-venv/                              # ai-python-setup 安装的 Python 环境
+```
+
+`ai-bc` 无论单独调用还是经 `ai-all` 调用，都写 `AI_RUN` 下的 `bc/`，并读取同一次 run 的 `c0/` 与 `demos.jsonl`；单独跑 BC 前需要先准备同一个 run 目录。
+
+分支名中的 `/` 换成 `-`。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
+
+日志与其它缓存：`ai-profile` 写 `output/logs/<分支>/ai_profile.log`，`ai-bench` 写 `output/logs/<分支>/ai_bench.log`。
 
 ## 5. 线上接入与回退
 
@@ -138,6 +231,8 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 | `BOT_SEARCH_TOP_K` | `2` | 重排的候选预算 |
 | `BOT_SEARCH_SIMS` | `64` | `puct` 的模拟次数 |
 | `BOT_SEARCH_END_TURN_PENALTY` | `0` | 结束回合的固定罚项 |
+
+回退边界：`BOT_POLICY=heuristic`（默认值）始终可用，不依赖 Python 环境、MLX、`output/ai-venv` 或任何训练产物；线上推理只由纯 Rust 的 `ai-model` 读取 `deploy.safetensors`，不需要启动 `train/`。
 
 回退规则：
 
@@ -153,19 +248,20 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 
 观测布局变化会改 `OBS_DIM`（`observation_layout_is_stable` 的金样本基准），必须同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION` 并重训；旧权重因版本不匹配被拒绝加载。当前版本：`OBS_DIM = 560`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 5`。
 
-`History` 的语义修正（见下）只改这 56 维的取值，不改维度与权重格式，因此加载端不会拒绝旧检查点；`output/models` 下的旧 C2 权重与新口径不再对应，必须重训后才能作为线上神经策略使用。
+`History` 的语义修正只改 56 维的取值，不改维度与权重格式，因此加载端不会拒绝旧检查点；`output/models` 下的旧 C2 权重与新口径不再对应，必须重训后才能作为线上神经策略使用。
 
 **`History` 已在房间服务侧重建**：观测里有「本人亲自对战过的对手最近一次棋盘」（`History`，56 维），槽位是对手座位。原先只有训练环境记录它，房间服务始终传全 `-1`，这 56 维在线上是训练分布外的常数。现在 `GameTask` 按座位维护 `History`，在每次真实配对结算前（`enter_combat`，与训练环境同一位置）把双方战前棋盘写进对方的槽位；幽灵战没有实体棋盘，跳过。`drive_bots` 每次决策通过 `bot_ai::DecisionContext` 把该座位的 `History` 与本回合已用站位次数传给策略，`NeuralPolicy` 用它编码观测。同时修正了训练环境的两处键位错误：原先把对手棋盘写进观察者自己的槽位，且 8 个座位共用一份 `History`；现在是按观察者分份、槽位是对手座位（`Env::history(seat)`）。
 
 C3（接入房间服务后的真实对局复核）仍未实跑：本分支只有单元测试覆盖「配对按槽位写入」「上下文传到策略」两条路径，真实房间里的策略表现需要按 C3 口径复测。在 C3 完成前，神经策略仍只作为非默认选项，默认仍是启发式。
 
-延迟实测（10 核机器、release、**迁移前结构 256×3**/嵌入 32，开局满合法动作，1000 次；测量时另有两个训练任务并行占 CPU，属偏保守值）：贪心 p50 4.40 ms、p99 14.65 ms；重排（`top_k = 2`）p50 4.82 ms、p99 12.47 ms。当前默认结构为 512×4，延迟需在 S6 重测；门禁在 release 下断言两种解码的 p99 < 20 ms（`server/crates/room-service/tests/neural_bot.rs`），debug 构建只打印。
+延迟门禁：release 下 `server/crates/room-service/tests/neural_bot.rs` 断言贪心与重排（`top_k = 2`）两种解码的 p99 < 20 ms，debug 构建只打印不设门禁。测试夹具用零权重，延迟只与网络结构有关；该夹具的主干结构仍是 256×3，不是当前训练的 512×4，因此它守住的是决策路径的量级上限，不代表 512×4 的线上实测值。
 
 ## 6. 重训
 
-1. 卡表或规则变化后按 `make ai-data` → C0 → C1 → C2 顺序重跑；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训。C1 每轮用配置里的固定 LR/熵，没有退火计划；C2 首次运行把全局退火计划写入 `run/plan.json`，续训沿用该原始计划按 `step / 原始总计划` 重算 LR/熵，不会把本次会话计划再加到起点上；要换计划（例如改 `EPISODES`）需显式新起运行目录或删除 `plan.json`。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
-2. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → C1 → C2 重训。
-3. 训练可复现：初始化种子化（`seed_weights`），同一 seed 与步数得到同一份权重。
-4. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
-5. 选英雄独立头启用后，C1/C2 的旧权重需要重训（缺 `hero_head.*`）；C1/C2 的全局分布对手来自 `distribution_boards`，按「玩法 + 随从集合（卡、金色、当前攻血）」去重，只在英雄或实例编号上不同的棋盘算同一份对手。
-6. `History` 语义修正把 `SCHEMA_VERSION` 升到 3：观测维度与权重格式都没变，加载端不会拒绝旧检查点，实测同一份旧 C2 权重按新口径评测 4.01（改动前 4.00），差别在噪声内。但旧权重是从「对手棋盘写进自己槽位 + 8 座位共用一份」的数据里学出来的，与线上新口径不完全对应，上线神经策略前应按本分支代码重跑 C2（本版本已按新口径重跑，见第 2 节实测）。
+1. 卡表或规则变化后按 `make ai-data` → C0 → 教师演示 → BC → C1 → C2 顺序重跑，或直接 `make ai-all RUN_ID=<id>`；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训。C1 每轮用配置里的固定 LR/熵，没有退火计划；C2 首次运行把全局退火计划写入 `run/plan.json`，续训沿用该原始计划按 `step / 原始总计划` 重算 LR/熵，不会把本次会话计划再加到起点上；要换计划（例如改 `EPISODES`）需显式新起运行目录或删除 `plan.json`。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
+2. Python worker 与 Rust 的续训语义：`run/checkpoint.safetensors` 的 metadata `step` 是训练轮次、`optimizer.step` 是 AdamW 更新次数；`ready` 会把两者回报给 Rust，Rust 用 `optimizer_step` 初始化 LR/熵退火进度，续训不会从 0 重启。round 必须严格递增；发现检查点时 worker 优先恢复，但只有 Rust 显式传 `--resume` 才允许已有检查点的运行目录继续。
+3. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → BC → C1 → C2 重训。
+4. 训练可复现：初始化种子化（`seed_weights`），同一 seed 与步数得到同一份权重。
+5. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
+6. 选英雄独立头启用后，C1/C2 的旧权重需要重训（缺 `hero_head.*`）；C1/C2 的全局分布对手来自 `distribution_boards`，按「玩法 + 随从集合（卡、金色、当前攻血）」去重，只在英雄或实例编号上不同的棋盘算同一份对手。
+7. `History` 语义修正把 `SCHEMA_VERSION` 升到 3：观测维度与权重格式都没变，加载端不会拒绝旧检查点，实测同一份旧 C2 权重按新口径评测 4.01（改动前 4.00），差别在噪声内。但旧权重是从「对手棋盘写进自己槽位 + 8 座位共用一份」的数据里学出来的，与线上新口径不完全对应，上线神经策略前应按当前代码重跑 C2。当前 v3 权重已按新口径重训（见 §2 实测）。
