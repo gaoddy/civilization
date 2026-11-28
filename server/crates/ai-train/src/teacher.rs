@@ -443,6 +443,20 @@ mod tests {
         assert_eq!(index, rows.len());
     }
 
+    /// 回归：`seed = 0` 的第 46 局（`derive_seed(0, 46) = 46`）里教师会打出
+    /// 「声明需目标、但当前无合法目标」的效果牌。引擎接受这次落空出牌，候选必须
+    /// 收录它，否则整局导出在 `chosen` 下标处失败。
+    #[test]
+    fn export_records_game_with_fizzling_effect_play() {
+        let catalog = catalog();
+        let dir = TempDir::new();
+        let out = dir.path().join("demos.jsonl");
+        let stats =
+            export(&catalog, &out, 1, 46, "v-test", false).expect("含落空出牌的整局应能导出");
+        assert!(stats.decisions > 0, "整局应产出演示行");
+        assert_eq!(stats.decisions, read_rows(&out).len(), "写入行数与统计一致");
+    }
+
     /// JSONL 往返：字段名与类型固定。
     #[test]
     fn demo_row_round_trips_json() {
