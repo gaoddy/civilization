@@ -37,6 +37,7 @@ pub mod train_c1;
 pub mod train_c2;
 #[cfg(feature = "train")]
 pub mod trainer;
+pub mod weak_greedy;
 #[cfg(feature = "train")]
 pub mod weights_init;
 

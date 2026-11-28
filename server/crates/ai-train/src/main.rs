@@ -32,7 +32,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor 权重路径] [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -1545,7 +1545,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut dir = root.join("output/models/c2");
     let mut seeds = 2000usize;
     let mut learner_seats = 8usize;
-    let mut anchor_path: Option<std::path::PathBuf> = None;
+    let mut anchor_specs: Vec<String> = Vec::new();
     let mut decode_name = "greedy".to_string();
     // 与线上 BOT_SEARCH_TOP_K 默认值一致：评测必须按线上真实解码方式跑。
     let mut top_k = 2usize;
@@ -1571,7 +1571,7 @@ fn eval(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--learner-seats 不是整数：{value}"))?;
             }
-            "--anchor" => anchor_path = Some(value.into()),
+            "--anchor" => anchor_specs.push(value),
             "--decode" => decode_name = value,
             "--top-k" => {
                 top_k = value
@@ -1613,14 +1613,25 @@ fn eval(args: &[String]) -> Result<(), String> {
 
     let catalog = catalog();
     let mut league = League::new(0, 0);
-    let anchors = match anchor_path {
-        Some(path) => {
-            let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
-            league.set_anchor(weights);
-            vec![Anchor::Weights(PolicyId::Anchor(0))]
+    let mut anchors = Vec::new();
+    for spec in anchor_specs {
+        match spec.as_str() {
+            "heuristic" => anchors.push(Anchor::Heuristic),
+            "weak" | "weak_greedy" => anchors.push(Anchor::WeakGreedy),
+            other => {
+                // 兼容旧用法 `--anchor <权重路径>`；新写法为 `weights:<路径>`。
+                let path = other.strip_prefix("weights:").unwrap_or(other);
+                let weights = ai_model::Weights::load(std::path::Path::new(path))
+                    .map_err(|error| format!("加载锚点权重 {path} 失败：{error}"))?;
+                let index = league.anchors().len();
+                league.add_anchor(weights);
+                anchors.push(Anchor::Weights(PolicyId::Anchor(index)));
+            }
         }
-        None => vec![Anchor::Heuristic],
-    };
+    }
+    if anchors.is_empty() {
+        anchors.push(Anchor::Heuristic);
+    }
 
     let mut checkpoints = Vec::new();
     let root_weights = dir.join(ai_model::WEIGHTS_FILE);
@@ -1667,6 +1678,17 @@ fn eval(args: &[String]) -> Result<(), String> {
             report.rearrange_decisions,
             report.decisions
         );
+        for anchor in &report.anchors {
+            println!(
+                "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}",
+                anchor.anchor,
+                anchor.mean,
+                anchor.advantage,
+                anchor.advantage_ci95,
+                anchor.wins,
+                anchor.losses
+            );
+        }
         let better = best
             .as_ref()
             .map(|(mean, _)| report.mean_placement < *mean)
