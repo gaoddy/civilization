@@ -151,6 +151,31 @@ fn baseline_report_matches_committed_eval_json() {
         as_usize(committed_anchor, "games"),
         "锚点完成局数必须与已提交基线一致"
     );
+    assert_eq!(
+        report.anchor_mean,
+        as_f32(committed, "anchor_mean"),
+        "锚点平均名次必须与已提交基线逐位一致"
+    );
+    assert_eq!(
+        report.advantage,
+        as_f32(committed, "advantage"),
+        "名次优势必须与已提交基线逐位一致"
+    );
+    assert_eq!(
+        report.advantage_ci95,
+        as_f32(committed, "advantage_ci95"),
+        "名次优势置信区间必须与已提交基线逐位一致"
+    );
+    assert_eq!(
+        report.primary_anchor,
+        committed["primary_anchor"].as_str().expect("主锚点标识"),
+        "主锚点必须与已提交基线一致"
+    );
+    assert_eq!(
+        report.primary_games,
+        as_usize(committed, "primary_games"),
+        "主锚点计分局数必须与已提交基线一致"
+    );
 }
 
 /// `baseline-export` 必须是确定性的：重新导出到临时目录后，按 `Weights::load`

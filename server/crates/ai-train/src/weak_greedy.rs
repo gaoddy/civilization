@@ -92,7 +92,7 @@ mod tests {
 
     use rule_engine::data::Catalog;
     use rule_engine::playstyles;
-    use rule_engine::state::{HandCard, MinionInstance};
+    use rule_engine::state::{HandCard, MinionInstance, ShopSlot};
 
     use super::*;
 
@@ -131,7 +131,57 @@ mod tests {
         MinionInstance::new(catalog, instance_id, &card.id, false)
     }
 
-    /// 有可买时先买，且买的是最低价档；全程不站位、不升级、不重抽。
+    /// 引擎实际执行的买入价：克隆状态执行一次 `BuyMinion`，取金币差。
+    ///
+    /// 这是 `recruit::buy_cost` 的可观测口径，测试不复制价格规则，也不拿
+    /// `shop_cost` 自证。
+    fn executed_price(engine: &Engine, state: &GameState, seat: Seat, slot: u8) -> u8 {
+        let mut probe = state.clone();
+        let before = probe.players[usize::from(seat)].gold;
+        engine
+            .apply(&mut probe, seat, Intent::BuyMinion { slot })
+            .expect("合法买入必须可执行");
+        before - probe.players[usize::from(seat)].gold
+    }
+
+    /// 从卡表找一张商店随从；`machine` 指定是否要求机械玩法。
+    fn shop_minion(catalog: &Catalog, machine: bool) -> String {
+        catalog
+            .cards
+            .values()
+            .find(|card| {
+                card.card_type == CardType::Minion
+                    && card.in_shop_pool
+                    && card_has_playstyle(card, Playstyle::Machine) == machine
+            })
+            .expect("卡表里应有对应玩法商店随从")
+            .id
+            .clone()
+    }
+
+    /// 构造一个两槽商店：槽 0 普通随从、槽 1 机械随从，机械折扣当回合生效。
+    fn discounted_shop(engine: &Engine, state: &mut GameState) {
+        let plain = shop_minion(&engine.catalog, false);
+        let machine = shop_minion(&engine.catalog, true);
+        let mut shop = vec![None; engine.catalog.config.shop_slots];
+        shop[0] = Some(ShopSlot {
+            instance_id: state.next_instance_id,
+            card_id: plain,
+            frozen: false,
+        });
+        shop[1] = Some(ShopSlot {
+            instance_id: state.next_instance_id + 1,
+            card_id: machine,
+            frozen: false,
+        });
+        state.next_instance_id += 2;
+        state.players[0].shop = shop;
+        state.players[0].gold = 10;
+        state.players[0].hand.clear();
+        state.players[0].achievements.machine_discount_turn = Some(state.turn);
+    }
+
+    /// 有可买时先买，且买的是引擎实际价格最低的一档；全程不站位、不升级、不重抽。
     #[test]
     fn buys_cheapest_and_never_rearranges_upgrades_or_rerolls() {
         let catalog = catalog();
@@ -150,21 +200,70 @@ mod tests {
             "弱贪心不应站位/升级/重抽/卖牌：{chosen:?}"
         );
 
-        let cheapest = legal_actions(&engine, &state, 0)
+        // 前置：开局必须有可买随从，否则下面的价格断言没有意义。
+        let buy_slots: Vec<u8> = legal_actions(&engine, &state, 0)
             .iter()
             .filter_map(|intent| match intent {
-                Intent::BuyMinion { slot } => Some(shop_cost(&engine, &state, 0, *slot)),
+                Intent::BuyMinion { slot } => Some(*slot),
                 _ => None,
             })
-            .min();
-        if let Some(cheapest) = cheapest {
-            let Intent::BuyMinion { slot } = chosen else {
-                panic!("有可买卡时应优先购买，实际选择 {chosen:?}");
-            };
+            .collect();
+        assert!(!buy_slots.is_empty(), "前置：开局应有可买随从");
+
+        let cheapest = buy_slots
+            .iter()
+            .map(|&slot| executed_price(&engine, &state, 0, slot))
+            .min()
+            .expect("至少一个可买槽位");
+        let Intent::BuyMinion { slot } = chosen else {
+            panic!("有可买卡时应优先购买，实际选择 {chosen:?}");
+        };
+        assert_eq!(
+            executed_price(&engine, &state, 0, slot),
+            cheapest,
+            "应购买引擎实际价格最低的一档"
+        );
+        for &candidate in &buy_slots {
+            assert_eq!(
+                shop_cost(&engine, &state, 0, candidate),
+                executed_price(&engine, &state, 0, candidate),
+                "弱贪心价格必须与引擎可执行口径一致"
+            );
+        }
+    }
+
+    /// 机器轰鸣当回合：机械随从引擎价 2，应优先于普通随从的 3。
+    #[test]
+    fn buys_discounted_machine_minion_at_engine_price() {
+        let catalog = catalog();
+        let (engine, mut state) = started(&catalog, 13);
+        discounted_shop(&engine, &mut state);
+
+        let buy_slots: Vec<u8> = legal_actions(&engine, &state, 0)
+            .iter()
+            .filter_map(|intent| match intent {
+                Intent::BuyMinion { slot } => Some(*slot),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            buy_slots.contains(&0) && buy_slots.contains(&1),
+            "前置：两槽都应可买，实际 {buy_slots:?}"
+        );
+
+        let chosen = choose(&state, 0, &engine).expect("应有可执行意图");
+        assert_eq!(
+            chosen,
+            Intent::BuyMinion { slot: 1 },
+            "折扣机械随从（引擎价 2）应优先于普通随从（3）"
+        );
+        assert_eq!(executed_price(&engine, &state, 0, 1), 2, "机械折扣价为 2");
+        assert_eq!(executed_price(&engine, &state, 0, 0), 3, "普通随从价为 3");
+        for slot in [0, 1] {
             assert_eq!(
                 shop_cost(&engine, &state, 0, slot),
-                cheapest,
-                "应购买价格最低的一档"
+                executed_price(&engine, &state, 0, slot),
+                "弱贪心价格必须与引擎可执行口径一致"
             );
         }
     }

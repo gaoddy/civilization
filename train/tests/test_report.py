@@ -36,7 +36,11 @@ def _full_run(root: Path) -> Path:
     _write_json(run / "bc" / "bc.json", {"accuracy": 0.9, "samples": 512, "epochs": 3})
     _write_json(
         run / "c1" / "manifest.json",
-        {"episodes": 200, "mean_return": 3.5, "win_rate": 0.5},
+        {"episodes": 200, "mean_return": 3.5},
+    )
+    _write_json(
+        run / "c1" / "eval.json",
+        {"win_rate": 0.5, "mean_margin": 0.25, "games": 32, "seeds": 32},
     )
     _write_json(run / "c2" / "manifest.json", {"episodes": 1000, "mean_placement": 2.5})
     _write_json(
@@ -85,6 +89,8 @@ def test_full_run_lists_every_stage(tmp_path: Path) -> None:
     assert "BC 行为克隆" in text
     assert '"accuracy": 0.9' in text
     assert "C1 策略梯度" in text
+    assert '"win_rate": 0.5' in text
+    assert '"mean_margin": 0.25' in text
     assert "C2 PPO" in text
     assert "多锚点评测" in text
     assert "heuristic" in text
@@ -130,6 +136,44 @@ def test_ablation_mode_is_reported_and_missing_marked(tmp_path: Path) -> None:
         {"episodes": 1000, "mean_placement": 2.5, "ablate_features": False},
     )
     assert "特征消融：关闭" in render(run)
+
+
+def test_c1_win_rate_comes_from_real_eval_json(tmp_path: Path) -> None:
+    """真实产物形态: manifest 不含胜率, 只有 c1/eval.json 有; 报告仍须输出胜率。"""
+    run = _full_run(tmp_path)
+    manifest = json.loads((run / "c1" / "manifest.json").read_text(encoding="utf-8"))
+    assert "win_rate" not in manifest
+    assert "mean_margin" not in manifest
+    text = render(run)
+    c1_eval = text.split("### `c1/eval.json`", 1)[1].split("###", 1)[0]
+    assert '"win_rate": 0.5' in c1_eval
+    assert '"mean_margin": 0.25' in c1_eval
+    assert '"games": 32' in c1_eval
+    assert '"seeds": 32' in c1_eval
+
+
+def test_ablation_non_bool_is_unjudgeable(tmp_path: Path) -> None:
+    run = _full_run(tmp_path)
+    _write_json(run / "c2" / "manifest.json", {"ablate_features": "on"})
+    assert "特征消融：未记录/无法判定" in render(run)
+
+
+def test_ablation_conflicting_sources_are_listed(tmp_path: Path) -> None:
+    run = _full_run(tmp_path)
+    _write_json(run / "c1" / "manifest.json", {"ablate_features": True})
+    _write_json(run / "c2" / "manifest.json", {"ablate_features": False})
+    text = render(run)
+    assert "特征消融：不一致" in text
+    assert "c1/manifest.json=开启" in text
+    assert "c2/manifest.json=关闭" in text
+
+
+def test_invalid_utf8_is_treated_as_missing(tmp_path: Path) -> None:
+    run = tmp_path / "run"
+    path = run / "c0" / "manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\xff\xfe\x00")
+    assert "不是合法 JSON 对象" in render(run)
 
 
 def test_main_writes_report(tmp_path: Path) -> None:

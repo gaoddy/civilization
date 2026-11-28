@@ -413,7 +413,7 @@ fn default_eval_threads() -> usize {
 /// 分片规则为 `seed_index % threads`；每片内部按 `seed_index` 升序返回本片
 /// `GameOutcome`，主线程按 `seed_index` 升序写回预分配槽位，再按同一顺序
 /// `PassStats::record`。这样浮点累计顺序与串行完全一致，报告逐位相等。
-/// `threads == 0` 按 1 处理；线程数超过种子数时多余分片为空。
+/// `threads == 0` 按 1 处理；线程数按种子数截断，不存在空分片。
 pub fn eval_full_sharded(
     catalog: &Catalog,
     weights: &Weights,
@@ -978,12 +978,12 @@ mod tests {
         assert_eq!(serial, zero, "threads=0 必须等同 threads=1");
     }
 
-    /// 线程数多于种子数时，多出的分片为空，结果仍与串行一致。
+    /// 线程数按种子数截断，不存在空分片；结果仍与串行一致。
     #[test]
-    fn sharded_more_threads_than_seeds_matches_serial() {
+    fn sharded_excess_threads_are_truncated_matches_serial() {
         let serial = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
         let wide = eval_fixture_with_threads(&[Anchor::Heuristic], 16);
-        assert_eq!(serial, wide, "线程数超过种子数也必须与串行一致");
+        assert_eq!(serial, wide, "线程数按种子数截断后也必须与串行一致");
     }
 
     /// 多锚点时每个锚点轮单独分片并按种子序合并，1 线程与 4 线程仍全等。

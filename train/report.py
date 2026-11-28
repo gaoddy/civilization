@@ -19,7 +19,7 @@ MISSING = "缺失"
 STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("c0", "C0 监督训练", ("manifest.json", "c0.json")),
     ("bc", "BC 行为克隆", ("bc.json", "manifest.json")),
-    ("c1", "C1 策略梯度", ("manifest.json",)),
+    ("c1", "C1 策略梯度", ("manifest.json", "eval.json")),
     ("c2", "C2 PPO", ("manifest.json",)),
 )
 
@@ -47,7 +47,7 @@ def _load_json(path: Path) -> dict[str, Any] | None:
     """读取 JSON 对象; 文件不存在或不是合法对象时返回 `None`。"""
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return None
     try:
         parsed = json.loads(text)
@@ -105,13 +105,41 @@ def _missing(message: str) -> list[str]:
     return [f"- 状态：{MISSING}({message})", ""]
 
 
+#: 消融开关的记录来源, 按优先级列出; 多来源不一致时逐个列出。
+ABLATION_SOURCES: tuple[str, ...] = (
+    "c2/manifest.json",
+    "c1/manifest.json",
+    "c2/eval.json",
+)
+
+
+def _ablation_state(value: object) -> str:
+    """单个来源的消融状态; 非布尔值明确写「未记录/无法判定」。"""
+    if isinstance(value, bool):
+        return "开启" if value else "关闭"
+    return "未记录/无法判定"
+
+
 def _ablation_label(run: Path) -> str:
-    """读 manifest / eval 里的 `ablate_features`, 缺失时明确写「未记录」。"""
-    for relative in ("c2/manifest.json", "c1/manifest.json", "c2/eval.json"):
+    """汇总 manifest / eval 里的 `ablate_features`。
+
+    无来源写「未记录」; 各来源一致时写单一状态; 不一致时列出每个来源的值,
+    不静默取第一个。
+    """
+    recorded: list[tuple[str, object]] = []
+    for relative in ABLATION_SOURCES:
         summary = _load_json(run / relative)
         if summary is not None and "ablate_features" in summary:
-            return "开启" if summary["ablate_features"] is True else "关闭"
-    return "未记录"
+            recorded.append((relative, summary["ablate_features"]))
+    if not recorded:
+        return "未记录"
+    states = {_ablation_state(value) for _, value in recorded}
+    if len(states) == 1:
+        return next(iter(states))
+    detail = "; ".join(
+        f"{relative}={_ablation_state(value)}" for relative, value in recorded
+    )
+    return f"不一致: {detail}"
 
 
 def _input_section(run: Path) -> list[str]:

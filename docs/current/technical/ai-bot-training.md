@@ -49,7 +49,7 @@
 
 ### v3 管线（512×4）的实测
 
-两臂来自 2026-11-29 的 S5 实测（`make ai-all`）：特征开启臂 `s5-on`，特征整组置零臂 `s5-off`（`ABLATE_FEATURES=on`）；参数为 `SEED=0`、`GAMES=2000`、`DEMO_EPISODES=200`、`EPISODES` 按默认（C1 200、C2 1000；特征开启臂 C2 实际 520，见下）、`SEEDS=2000`，评测锚点 `heuristic,weak`。C0 两臂都跑 20000 步、53927 个棋盘对（留出 10786）；C1 训练 200 局、评测 32 局；C2 每臂 2000 个留出种子、两个锚点各 2000 局。`output/` 只是缓存，删除后按本节命令以相同参数重跑即可复现。
+两臂来自 2026-11-29 的 S5 实测（`make ai-all`）：特征开启臂 `s5-on`，特征整组置零臂 `s5-off`（`ABLATE_FEATURES=on`）；参数为 `SEED=0`、`GAMES=2000`、`DEMO_EPISODES=200`、`BC_MAX_DEMOS_MB=3072`、`EPISODES` 按默认（C1 200、C2 1000；特征开启臂 C2 实际 520，见下）、`SEEDS=2000`，评测锚点 `heuristic,weak`。C0 两臂都跑 20000 步、53927 个棋盘对（留出 10786）；C1 训练 200 局、评测 32 局；C2 每臂 2000 个留出种子、两个锚点各 2000 局。`output/` 只是缓存，删除后除 C0 两臂外可按本节参数重跑复现（C0 两臂记录来自不同提交，见下）。
 
 | 指标 | 特征开启（`s5-on`） | 特征整组置零（`s5-off`） |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
-`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 200，映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 读 `EPISODES`，默认 20。
+`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 200，映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 读 `EPISODES`，默认 20。200 局演示约 2.3 GB，超过 `train.bc` 的 512 MiB 默认护栏，因此 `ai-all` 内部给 `ai-bc` 默认传 `BC_MAX_DEMOS_MB=3072`（可用同名变量覆盖）；单独 `make ai-bc` 仍沿用 512 MiB 护栏。
 
 参数：
 
@@ -150,7 +150,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `GAMES` | `2000` | `ai-data` 生成的棋盘对数 |
 | `DEMO_EPISODES` | `200` | `ai-all` 的教师演示局数（内部映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 用 `EPISODES`，默认 20 |
 | `BC_EPOCHS` | `3` | `ai-bc` 训练轮数 |
-| `BC_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `ai-bc` 透传 `--max-demos-mb`；演示文件超过上限直接拒绝（`train.bc` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
+| `BC_MAX_DEMOS_MB` | 空（单独 `ai-bc` 沿用 Python 缺省 512；`ai-all` 内部默认 3072） | `ai-bc` 透传 `--max-demos-mb`；演示文件超过上限直接拒绝（`train.bc` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`）。200 局演示约 2.3 GB |
 | `EPISODES` | C1 `200` / C2 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
 | `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
@@ -199,6 +199,8 @@ output/models/c2/run/plan.json      # C2 首次运行的全局退火计划（续
 output/models/c2/snapshots/<更新次数>/deploy.safetensors # train-c2 的联盟快照（--checkpoint-every，默认每 20 次更新）
 output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 ```
+
+`ai-eval` 按目录里的 `deploy.safetensors` 评测：`eval --dir <run>/c2` 只评测最终部署权重；要比较 `train-c2` 写出的联盟快照，传 `DIR=<run>/c2/snapshots`。
 
 全链入口使用 `AI_RUN`，落在 `output/ai-runs/<当前分支>/<RUN_ID 或时间戳>/`：
 
@@ -263,7 +265,7 @@ C3（接入房间服务后的真实对局复核）仍未实跑：本分支只有
 1. 卡表或规则变化后按 `make ai-data` → C0 → 教师演示 → BC → C1 → C2 顺序重跑，或直接 `make ai-all RUN_ID=<id>`；`catalog_hash` 变化即说明旧权重与旧棋盘对都不再对应。C1/C2 的运行目录（默认 `output/models/<阶段>/run`）保存 `checkpoint.safetensors`，内含 `model.*` 与 `optimizer.*`（AdamW 状态与更新次数），用 `make train-cX RESUME=1` 续训。C1 每轮用配置里的固定 LR/熵，没有退火计划；C2 首次运行把全局退火计划写入 `run/plan.json`，续训沿用该原始计划按 `step / 原始总计划` 重算 LR/熵，不会把本次会话计划再加到起点上；要换计划（例如改 `EPISODES`）需显式新起运行目录或删除 `plan.json`。重跑同一目录用 `make train-cX CLEAN=1` 先删 `run/`。`train-c2` 另有 `--checkpoint-every`（默认 20）控制的联盟快照写到 `output/models/c2/snapshots/`，只含推理权重，用于评测或联盟池恢复，不是断点续训。
 2. Python worker 与 Rust 的续训语义：`run/checkpoint.safetensors` 的 metadata `step` 是训练轮次、`optimizer.step` 是 AdamW 更新次数；`ready` 会把两者回报给 Rust，Rust 用 `optimizer_step` 初始化 LR/熵退火进度，续训不会从 0 重启。round 必须严格递增；发现检查点时 worker 优先恢复，但只有 Rust 显式传 `--resume` 才允许已有检查点的运行目录继续。
 3. 权重格式或观测布局变化时递增 `ai-model::WEIGHTS_VERSION`（观测布局同时递增 `ai_core::SCHEMA_VERSION`），加载端按版本拒绝；`OBS_DIM` 改变后 `output/models` 下的旧权重全部作废，必须按 C0 → BC → C1 → C2 重训。
-4. 训练可复现：初始化种子化（`seed_weights`），同一 seed 与步数得到同一份权重。
+4. 训练可复现：Rust 侧采样与步进在相同 seed、相同线程数下逐位一致（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程的权重逐位相等）；MLX 权重不承诺逐位一致，只承诺评测指标在容差内可复现。
 5. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
 6. 选英雄独立头启用后，C1/C2 的旧权重需要重训（缺 `hero_head.*`）；C1/C2 的全局分布对手来自 `distribution_boards`，按「玩法 + 随从集合（卡、金色、当前攻血）」去重，只在英雄或实例编号上不同的棋盘算同一份对手。
 7. `History` 语义修正把 `SCHEMA_VERSION` 升到 3：观测维度与权重格式都没变，加载端不会拒绝旧检查点，实测同一份旧 C2 权重按新口径评测 4.01（改动前 4.00），差别在噪声内。但旧权重是从「对手棋盘写进自己槽位 + 8 座位共用一份」的数据里学出来的，与线上新口径不完全对应，上线神经策略前应按当前代码重跑 C2。当前 v3 权重已按新口径重训（见 §2 实测）。

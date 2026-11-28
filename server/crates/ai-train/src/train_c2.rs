@@ -130,7 +130,8 @@ pub struct C2Config {
     pub rearrange_dedupe: bool,
     /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
     ///
-    /// 只作用于喂给网络的观测与候选特征；塑形奖励始终读未置零的观测。
+    /// 只作用于喂给网络的观测与候选特征；消融不改变基础名次奖励，
+    /// 网络输入、`LearnedShaping` 与 C1 价值奖励读消融观测，`RuleShaping` 读未消融观测。
     pub ablate_features: bool,
     /// 学习率余弦退火的下限倍率：最后一个更新降到 `lr * lr_floor`。
     pub lr_floor: f32,
@@ -1256,8 +1257,9 @@ fn run_c2_episode_planned(
             _ => None,
         };
         let before = if pending.is_some() {
-            // 势函数与网络输入同一口径：消融开启时读消融观测，因为价值头是在
-            // 消融数据上训练的，未消融输入会成为分布外；关闭时与改动前逐位一致。
+            // 塑形观测按实现选择口径（`shaping_observation`）：网络输入与
+            // `LearnedShaping` 读消融观测，`RuleShaping` 读未消融观测；
+            // 消融不改变基础名次奖励。
             shaping.potential(&shaping_observation(env, seat, shaping))?
         } else {
             0.0

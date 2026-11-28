@@ -272,7 +272,9 @@ impl Env {
         }
     }
 
-    /// 未消融的完整观测；塑形等奖励路径使用，保证消融不改变奖励。
+    /// 未消融的完整观测；`RuleShaping` 等需要未消融特征的奖励路径使用。
+    ///
+    /// 消融不改变基础名次奖励；网络输入、`LearnedShaping` 与 C1 价值奖励读消融观测。
     pub fn observe_unablated(&self, seat: Seat) -> Observation {
         let seat_view = view(&self.engine, &self.state, seat).expect("观测座位应存在");
         self.encoder

@@ -1,6 +1,7 @@
 //! R9 教师演示导出：用启发式 bot 跑整局、把每个决策写成行为克隆样本。
 //!
-//! `chosen` 是动作在该决策候选列表（`legal_actions` 顺序）中的下标。这与
+//! `chosen` 是动作在该决策候选列表（`Env::legal`：`legal_actions` 顺序，
+//! 末尾追加落空效果牌出牌）中的下标。这与
 //! `ai-model::forward_scored` 的 `logits` 下标一致：`forward_scored` 对传入的
 //! `features` 逐条生成一个 logit，`hierarchical_logits` 只改变归一化范围
 //! （先按 kind 再按 kind 内候选），不改变候选顺序；Python BC 的交叉熵因此
@@ -29,7 +30,8 @@ use crate::env::{Env, IntentOutcome};
 pub struct DemoRow {
     /// 观测向量（`ai_core::OBS_DIM` 维）。
     pub obs: Vec<f32>,
-    /// 候选数值特征，每行 `ACTION_FEATURE_DIM` 维，顺序与 `legal_actions` 一致。
+    /// 候选数值特征，每行 `ACTION_FEATURE_DIM` 维，顺序与 `Env::legal` 一致
+    /// （`legal_actions` + 末尾追加的落空效果牌出牌）。
     pub features: Vec<Vec<f32>>,
     pub cards: Vec<i32>,
     pub heroes: Vec<i32>,

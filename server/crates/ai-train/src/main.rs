@@ -1746,8 +1746,12 @@ fn eval(args: &[String]) -> Result<(), String> {
             report.decisions
         );
         println!(
-            "  总计 {} 局（截断 {}），主锚点 {} 计 {} 局",
-            report.games, report.truncated, report.primary_anchor, report.primary_games
+            "  完成 {} 局，截断 {} 局（合计 {}），主锚点 {} 计 {} 局",
+            report.games,
+            report.truncated,
+            report.games + report.truncated,
+            report.primary_anchor,
+            report.primary_games
         );
         for anchor in &report.anchors {
             println!(
