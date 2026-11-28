@@ -23,6 +23,7 @@ fn main() {
         Some("train-c2") => train_c2(&args[1..]),
         Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
+        Some("baseline-export") => baseline_export(&args[1..]),
         Some("golden-export") => golden_export(&args[1..]),
         Some("teacher-demos") => teacher_demos(&args[1..]),
         Some("bench") => bench_command(&args[1..]),
@@ -32,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--run-id <id>] [--parent-version <id>]\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -1742,6 +1743,71 @@ fn eval(args: &[String]) -> Result<(), String> {
     .map_err(|error| format!("写入失败：{error}"))?;
     println!("最佳检查点：{}", best_path.display());
     Ok(())
+}
+
+/// 基线夹具权重的固定种子。改动它会让已提交的 `tests/baseline` 夹具失效。
+#[cfg(feature = "train")]
+const BASELINE_SEED: u64 = 0;
+
+/// 基线夹具的小模型结构：hidden 32 / 2 层 / 嵌入 8，产物在百 KB 级。
+#[cfg(feature = "train")]
+fn baseline_model_config() -> ai_model::ModelConfig {
+    ai_model::ModelConfig {
+        obs_dim: ai_core::OBS_DIM,
+        card_emb: 8,
+        hidden: 32,
+        layers: 2,
+    }
+}
+
+/// 导出评测基线夹具权重到 `--out <目录>/deploy.safetensors`。
+///
+/// 只生成权重，不跑评测、不写 `eval.json`；评测基线由 `ai-train eval --dir` 单独生成。
+#[cfg(feature = "train")]
+fn baseline_export(args: &[String]) -> Result<(), String> {
+    use ai_core::CardIndex;
+    use ai_train::weights_init::seeded_weights;
+
+    let mut out: Option<PathBuf> = None;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--out" => out = Some(value.into()),
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let out = out.ok_or_else(|| "baseline-export 需要 --out <目录>".to_string())?;
+
+    let catalog = catalog();
+    let index = CardIndex::build(&catalog);
+    let weights = seeded_weights(
+        &baseline_model_config(),
+        index.card_count(),
+        index.hero_count(),
+        index.skill_count(),
+        BASELINE_SEED,
+    );
+    weights
+        .save(&out)
+        .map_err(|error| format!("写入 {} 失败：{error}", out.display()))?;
+    println!(
+        "基线夹具权重：{}（{} 张量，{} 卡 / {} 英雄 / {} 技能）",
+        out.join(ai_model::WEIGHTS_FILE).display(),
+        weights.tensors.len(),
+        weights.card_count,
+        weights.hero_count,
+        weights.skill_count,
+    );
+    Ok(())
+}
+
+#[cfg(not(feature = "train"))]
+fn baseline_export(_args: &[String]) -> Result<(), String> {
+    Err("baseline-export 需要 --features train".to_string())
 }
 
 #[cfg(all(test, feature = "train"))]

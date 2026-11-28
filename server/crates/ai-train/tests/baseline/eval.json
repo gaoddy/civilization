@@ -1,0 +1,54 @@
+{
+  "anchors": 1,
+  "best": "crates/ai-train/tests/baseline/deploy.safetensors",
+  "checkpoints": [
+    {
+      "path": "crates/ai-train/tests/baseline/deploy.safetensors",
+      "report": {
+        "advantage": -3.885714292526245,
+        "advantage_ci95": 0.15416736900806427,
+        "anchor_losses": 20,
+        "anchor_mean": 4.014285564422607,
+        "anchor_wins": 0,
+        "anchors": [
+          {
+            "advantage": -3.885714292526245,
+            "advantage_ci95": 0.15416736900806427,
+            "anchor": "heuristic",
+            "games": 20,
+            "losses": 20,
+            "mean": 4.014285564422607,
+            "truncated": 0,
+            "wins": 0
+          }
+        ],
+        "ci95": 0.1348964422941208,
+        "decisions": 242,
+        "empty_level_rerolls": 0.0,
+        "empty_shop_games": 0,
+        "empty_shop_slots_end": 0.0,
+        "games": 20,
+        "max_era_mean_turn": 0.0,
+        "mean_placement": 7.900000095367432,
+        "playstyle_top4": {},
+        "primary_anchor": "heuristic",
+        "primary_games": 20,
+        "rearrange_decisions": 0,
+        "top4_rate": 0.0,
+        "truncated": 0,
+        "win_rate": 0.0
+      }
+    }
+  ],
+  "decode": {
+    "end_turn_penalty": 0.0,
+    "mode": "greedy",
+    "simulations": 64,
+    "top_k": 2
+  },
+  "learner_seats": 8,
+  "schema": 2,
+  "seed_base": 1000000,
+  "seeds": 20,
+  "strategy_version": "8279d780-seed-1000000"
+}
