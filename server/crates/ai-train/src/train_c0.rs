@@ -6,12 +6,13 @@
 use std::fs;
 use std::path::Path;
 
-use ai_core::{CardFacts, CardIndex, OBS_DIM};
+use ai_core::{CardFacts, CardIndex, OBS_DIM, Observation};
 use ai_model::{ModelConfig, Weights, board_value};
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
 use serde::Deserialize;
 
+use crate::ablation::zero_extended;
 use crate::data_c0::{BoardPair, BoardSample};
 
 pub use crate::data_c0::board_observation;
@@ -141,21 +142,40 @@ pub fn split_pairs(pairs: &[BoardPair], held_out: f64) -> (Vec<BoardPair>, Vec<B
     (train, held)
 }
 
+/// 校准输入的棋盘观测；数据本身是消融口径时同步置零扩展特征。
+fn calibrated_observation(
+    sample: &BoardSample,
+    index: &CardIndex,
+    facts: &CardFacts,
+    catalog: &Catalog,
+    ablate: bool,
+) -> Observation {
+    let mut observation = board_observation(sample, index, facts, catalog);
+    if ablate {
+        zero_extended(&mut observation);
+    }
+    observation
+}
+
 /// 留出集上的 Brier 与 ECE（10 个等宽分箱）。
+///
+/// `ablate` 必须与 `data-c0` 生成数据时的开关一致：Python 在消融后的
+/// `obs.bin` 上训练，Rust 校准也要用同一口径重新编码棋盘。
 pub fn calibrate(
     weights: &Weights,
     cfg: &C0Config,
     index: &CardIndex,
     catalog: &Catalog,
     pairs: &[BoardPair],
+    ablate: bool,
 ) -> Calibration {
     let model = cfg.model_config();
     let facts = CardFacts::build(catalog);
     let mut brier = 0.0f64;
     let mut bins = [(0.0f64, 0.0f64, 0usize); 10];
     for pair in pairs {
-        let a = board_observation(&pair.a, index, &facts, catalog);
-        let b = board_observation(&pair.b, index, &facts, catalog);
+        let a = calibrated_observation(&pair.a, index, &facts, catalog, ablate);
+        let b = calibrated_observation(&pair.b, index, &facts, catalog, ablate);
         let diff = f64::from(board_value(weights, &model, &a).unwrap_or(0.0))
             - f64::from(board_value(weights, &model, &b).unwrap_or(0.0));
         let probability = 1.0 / (1.0 + (-diff).exp());
@@ -248,5 +268,72 @@ fn sample_from_line(line: &SampleLine, catalog: &Catalog, next_id: &mut u64) -> 
         hero: line.hero.clone(),
         playstyles: line.playstyles,
         board,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn catalog() -> Catalog {
+        Catalog::from_json(
+            include_str!("../../../data/v0.1/cards.json"),
+            include_str!("../../../data/v0.1/heroes.json"),
+            include_str!("../../../data/v0.1/skills.json"),
+            include_str!("../../../data/v0.1/config.json"),
+            include_str!("../../../data/v0.1/taxonomy.json"),
+        )
+        .expect("卡表")
+    }
+
+    /// 两张同名随从：`copies` 非零，扩展特征不会全为零。
+    fn duplicate_sample(catalog: &Catalog) -> BoardSample {
+        let hero = catalog.heroes.keys().next().expect("英雄").clone();
+        let card = catalog
+            .cards
+            .values()
+            .find(|card| card.in_shop_pool && card.attack.is_some())
+            .expect("商店随从")
+            .id
+            .clone();
+        let board = (1..=2)
+            .map(|id| {
+                let mut minion = MinionInstance::new(catalog, id, &card, false);
+                minion.stats = MinionStats::new(2, 2);
+                minion
+            })
+            .collect();
+        BoardSample {
+            hero,
+            playstyles: 1,
+            board,
+        }
+    }
+
+    #[test]
+    fn calibration_observation_follows_header_ablation() {
+        let catalog = catalog();
+        let index = CardIndex::build(&catalog);
+        let facts = CardFacts::build(&catalog);
+        let sample = duplicate_sample(&catalog);
+        let plain = board_observation(&sample, &index, &facts, &catalog);
+        assert!(
+            plain.board.iter().any(|slot| slot.copies != 0.0),
+            "夹具应带扩展特征，否则消融断言是空对空"
+        );
+
+        let off = calibrated_observation(&sample, &index, &facts, &catalog, false);
+        assert_eq!(
+            off.to_vec(),
+            plain.to_vec(),
+            "关闭消融时校准输入必须与改动前逐位一致"
+        );
+
+        let on = calibrated_observation(&sample, &index, &facts, &catalog, true);
+        assert_eq!(on.to_vec().len(), OBS_DIM);
+        assert!(crate::ablation::is_ablated(&on), "开启消融时扩展特征应为 0");
+        assert_eq!(on.board[0].card, plain.board[0].card, "卡索引不在清零面");
+        assert_eq!(on.board[0].attack, plain.board[0].attack, "攻击不在清零面");
+        assert_eq!(on.board[0].health, plain.board[0].health, "生命不在清零面");
     }
 }

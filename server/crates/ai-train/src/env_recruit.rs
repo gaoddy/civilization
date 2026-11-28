@@ -320,28 +320,12 @@ impl RecruitEnv {
             RewardMode::Value => match (&self.weights, &self.opponent) {
                 (Some(weights), Some(opponent)) => {
                     let own = self.own_sample();
-                    let own_score = board_value(
-                        weights,
-                        &self.model,
-                        &board_observation(
-                            &own,
-                            self.encoder.index(),
-                            self.encoder.facts(),
-                            &self.catalog,
-                        ),
-                    )
-                    .unwrap_or(0.0);
-                    let opponent_score = board_value(
-                        weights,
-                        &self.model,
-                        &board_observation(
-                            opponent,
-                            self.encoder.index(),
-                            self.encoder.facts(),
-                            &self.catalog,
-                        ),
-                    )
-                    .unwrap_or(0.0);
+                    let own_score =
+                        board_value(weights, &self.model, &self.reward_observation(&own))
+                            .unwrap_or(0.0);
+                    let opponent_score =
+                        board_value(weights, &self.model, &self.reward_observation(opponent))
+                            .unwrap_or(0.0);
                     value_reward(own_score, opponent_score)
                 }
                 _ => 0.0,
@@ -352,6 +336,23 @@ impl RecruitEnv {
                 None => 0.0,
             },
         }
+    }
+
+    /// 价值奖励输入：消融开启时必须与训练价值头的观测口径一致。
+    ///
+    /// C0 在消融数据上训练，价值头没见过扩展特征；继续喂未消融观测会落在
+    /// 训练分布外。关闭消融时与改动前逐位相同。
+    fn reward_observation(&self, sample: &BoardSample) -> Observation {
+        let mut observation = board_observation(
+            sample,
+            self.encoder.index(),
+            self.encoder.facts(),
+            &self.catalog,
+        );
+        if self.ablate {
+            zero_extended(&mut observation);
+        }
+        observation
     }
 
     /// 学习座位当前棋盘，编码成与 C0 样本同形的结构。
@@ -404,5 +405,67 @@ mod tests {
             small > 0.0 && small < 1.0,
             "小优势应在 (0,1) 内，实际 {small}"
         );
+    }
+
+    fn catalog() -> Catalog {
+        Catalog::from_json(
+            include_str!("../../../data/v0.1/cards.json"),
+            include_str!("../../../data/v0.1/heroes.json"),
+            include_str!("../../../data/v0.1/skills.json"),
+            include_str!("../../../data/v0.1/config.json"),
+            include_str!("../../../data/v0.1/taxonomy.json"),
+        )
+        .expect("卡表")
+    }
+
+    fn duplicate_sample(catalog: &Catalog) -> BoardSample {
+        let hero = catalog.heroes.keys().next().expect("英雄").clone();
+        let card = catalog
+            .cards
+            .values()
+            .find(|card| card.in_shop_pool && card.attack.is_some())
+            .expect("商店随从")
+            .id
+            .clone();
+        let board = (1..=2)
+            .map(|id| {
+                let mut minion = MinionInstance::new(catalog, id, &card, false);
+                minion.stats = rule_engine::state::MinionStats::new(2, 2);
+                minion
+            })
+            .collect();
+        BoardSample {
+            hero,
+            playstyles: 1,
+            board,
+        }
+    }
+
+    /// 价值奖励的输入必须跟训练价值头同一口径：关时逐位不变，开时扩展特征清零。
+    #[test]
+    fn value_reward_observation_follows_ablation() {
+        let catalog = catalog();
+        let model = ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 4,
+            hidden: 8,
+            layers: 1,
+        };
+        let mut env = RecruitEnv::new(&catalog, None, model);
+        let sample = duplicate_sample(&catalog);
+        let plain = board_observation(&sample, env.encoder.index(), env.encoder.facts(), &catalog);
+        assert!(
+            plain.board.iter().any(|slot| slot.copies != 0.0),
+            "夹具应带扩展特征"
+        );
+
+        let off = env.reward_observation(&sample);
+        assert_eq!(off.to_vec(), plain.to_vec(), "关闭时与改动前逐位一致");
+
+        env.set_ablation(true);
+        let on = env.reward_observation(&sample);
+        assert!(crate::ablation::is_ablated(&on), "开启时扩展特征应为 0");
+        assert_eq!(on.board[0].card, plain.board[0].card);
+        assert_eq!(on.board[0].attack, plain.board[0].attack);
     }
 }

@@ -693,6 +693,9 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let catalog = catalog();
     let index = ai_core::CardIndex::build(&catalog);
     let pairs = read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
+    // Python 训练读的是 `obs.bin`；校准必须与数据同一消融口径。
+    let ablate =
+        ai_train::c1_data::read_ablate_features(&data_dir).map_err(|error| error.to_string())?;
     let cfg = C0Config {
         steps,
         seed,
@@ -721,7 +724,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         .validate(&index)
         .map_err(|error| error.to_string())?;
     let (train_pairs, held) = split_pairs(&pairs, cfg.held_out);
-    let calibration = calibrate(&weights, &cfg, &index, &catalog, &held);
+    let calibration = calibrate(&weights, &cfg, &index, &catalog, &held, ablate);
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -736,6 +739,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         "lr": cfg.lr,
         "held_out_ratio": cfg.held_out,
         "seed": cfg.seed,
+        "ablate_features": ablate,
         "pairs": pairs.len(),
         "train": train_pairs.len(),
         "held_out": held.len(),

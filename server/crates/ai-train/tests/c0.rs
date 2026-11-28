@@ -120,7 +120,7 @@ fn calibration_is_finite_for_seeded_weights() {
         index.skill_count(),
         cfg.seed,
     );
-    let calibration = calibrate(&weights, &cfg, &index, &catalog, &pairs);
+    let calibration = calibrate(&weights, &cfg, &index, &catalog, &pairs, false);
     assert!(calibration.brier.is_finite() && (0.0..=1.0).contains(&calibration.brier));
     assert!(calibration.ece.is_finite() && (0.0..=1.0).contains(&calibration.ece));
     // 观测路径必须能用这份权重跑通，避免校准悄悄退化成常数 0.5。

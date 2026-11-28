@@ -430,6 +430,14 @@ pub fn eval_full_sharded(
             cfg.learner_seats
         )));
     }
+    // 搜索解码在 bot-ai 内部自行编码观测与候选特征，没有消融入口；
+    // 开启消融却走搜索会静默使用未消融特征，直接拒绝以免归因实验失真。
+    if cfg.ablate_features && !matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
+        return Err(EvalError::NoData(format!(
+            "消融只支持贪心解码（decode=off），当前为 {:?}",
+            cfg.decode.mode
+        )));
+    }
     let learner_model = ModelConfig::from_weights(weights)?;
     let encoder = Encoder::new(
         CardIndex::build(catalog),
@@ -1079,6 +1087,45 @@ mod tests {
             ablated, plain,
             "消融开关必须到达评测环境并改变喂给网络的输入"
         );
+    }
+
+    /// 消融只支持贪心解码：搜索解码走 bot-ai 自己的编码路径，必须显式拒绝。
+    #[test]
+    fn ablated_eval_rejects_search_decodes() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        for mode in [
+            bot_ai::search::SearchMode::Rerank { top_k: 2 },
+            bot_ai::search::SearchMode::Puct { simulations: 4 },
+        ] {
+            let cfg = EvalConfig {
+                seeds: vec![EVAL_SEED_BASE],
+                anchors: vec![Anchor::Heuristic],
+                ablate_features: true,
+                decode: bot_ai::search::SearchConfig {
+                    mode,
+                    end_turn_penalty: 0.0,
+                },
+                ..EvalConfig::default()
+            };
+            let error =
+                eval_full(&catalog, &learner, &league, &cfg).expect_err("消融 + 搜索解码必须拒绝");
+            let message = error.to_string();
+            assert!(
+                message.contains("消融只支持贪心解码") && message.contains("decode=off"),
+                "{message}"
+            );
+        }
+
+        // 同为消融开启，贪心解码仍应正常跑完。
+        let cfg = EvalConfig {
+            seeds: vec![EVAL_SEED_BASE],
+            anchors: vec![Anchor::Heuristic],
+            ablate_features: true,
+            ..EvalConfig::default()
+        };
+        assert!(eval_full(&catalog, &learner, &league, &cfg).is_ok());
     }
 
     /// 新增报告字段都有合法取值范围。

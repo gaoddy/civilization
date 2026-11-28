@@ -65,6 +65,57 @@ pub fn zero_candidate_value(features: &mut ActionFeatures) {
     features.values[FEATURE_EFFECT_HAND_VALUE] = 0.0;
 }
 
+/// 扩展特征在观测向量里的全部下标；仅供测试定位消融位。
+#[cfg(test)]
+#[cfg_attr(not(feature = "train"), allow(dead_code))]
+pub(crate) fn extended_feature_indices() -> Vec<usize> {
+    let mut obs = Observation {
+        opponent_era_pressure: 1.0,
+        opponent_board_pressure: 1.0,
+        ..Observation::default()
+    };
+    for slot in obs
+        .shop
+        .iter_mut()
+        .chain(obs.hand.iter_mut())
+        .chain(obs.board.iter_mut())
+    {
+        // `Slot::default()` 的卡索引是 0；卡索引不在清零面，置 -1 后编码为 0。
+        slot.card = -1;
+        slot.copies = 1.0;
+        slot.triple_ready = 1.0;
+        slot.aura_core = 1.0;
+        slot.value = 1.0;
+        slot.playstyle_match = 1.0;
+    }
+    // 其余非扩展位在默认观测里都是 0（`opponent_seat` 的未知编码为 -1），
+    // 只取正值，正好得到消融面的下标。
+    obs.to_vec()
+        .iter()
+        .enumerate()
+        .filter(|(_, value)| **value > 0.0)
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// 观测里所有消融位都为 0；供集成测试断言采样/导出结果。
+#[cfg(test)]
+pub(crate) fn is_ablated(obs: &Observation) -> bool {
+    obs.shop
+        .iter()
+        .chain(obs.hand.iter())
+        .chain(obs.board.iter())
+        .all(|slot| {
+            slot.copies == 0.0
+                && slot.triple_ready == 0.0
+                && slot.aura_core == 0.0
+                && slot.value == 0.0
+                && slot.playstyle_match == 0.0
+        })
+        && obs.opponent_era_pressure == 0.0
+        && obs.opponent_board_pressure == 0.0
+}
+
 #[cfg(test)]
 mod tests {
     use ai_core::{
@@ -100,6 +151,10 @@ mod tests {
             hp: 22,
             gold: 8,
             era: 4,
+            pending: 3,
+            discover_count: ai_core::DISCOVER_SLOTS as u8,
+            target_candidates: 2,
+            opponent_seat: 4,
             opponent_era_pressure: 0.75,
             opponent_board_pressure: -0.5,
             ..Observation::default()
@@ -112,6 +167,40 @@ mod tests {
         }
         for (index, slot) in obs.board.iter_mut().enumerate() {
             *slot = fixture_slot(200 + index as i32);
+        }
+        // 以下字段都不在清零面，填非零值才能证明清零函数没有误伤。
+        for (index, player) in obs.players.iter_mut().enumerate() {
+            player.alive = 1.0;
+            player.hp = 20.0 + index as f32;
+            player.era = 3.0;
+            player.board_count = 1.0;
+            player.hero = 10 + index as i32;
+            player.rank = 1.0;
+            player.last_board = [index as i32 + 1; ai_core::BOARD_SLOTS];
+        }
+        for (index, buyable) in obs.shop_buyable.iter_mut().enumerate() {
+            *buyable = 1.0 - index as f32 / 10.0;
+        }
+        for (index, keywords) in obs.board_keywords.iter_mut().enumerate() {
+            keywords[index % ai_core::KEYWORD_BITS] = 1.0;
+        }
+        for (index, layers) in obs.board_keyword_layers.iter_mut().enumerate() {
+            layers[index % ai_core::KEYWORD_LAYERS] = 0.5;
+        }
+        for (index, power) in obs.hero_powers.iter_mut().enumerate() {
+            power.skill = 20 + index as i32;
+            power.uses = 0.5;
+            power.can_use = 1.0;
+        }
+        obs.hero_power_count = ai_core::HERO_POWER_SLOTS as u8;
+        for (index, ability) in obs.board_abilities.iter_mut().enumerate() {
+            ability.has = 1.0;
+            ability.skill = 30 + index as i32;
+            ability.uses = 0.5;
+            ability.can_use = 1.0;
+        }
+        for (index, card) in obs.discover.iter_mut().enumerate() {
+            *card = 40 + index as i32;
         }
         obs
     }
@@ -151,6 +240,39 @@ mod tests {
     #[test]
     fn zeroing_clears_only_new_features() {
         let before = fixture_obs();
+        // 先确认「不清」的字段确实非零，否则后面的相等断言只是 0 == 0。
+        assert!(before.players.iter().all(|player| player.alive != 0.0
+            && player.hp != 0.0
+            && player.last_board.iter().all(|card| *card >= 0)));
+        assert!(before.shop_buyable.iter().all(|value| *value != 0.0));
+        assert!(
+            before
+                .board_keywords
+                .iter()
+                .all(|keywords| keywords.iter().any(|value| *value != 0.0))
+        );
+        assert!(
+            before
+                .board_keyword_layers
+                .iter()
+                .all(|layers| layers.iter().any(|value| *value != 0.0))
+        );
+        assert!(
+            before
+                .hero_powers
+                .iter()
+                .all(|power| power.skill >= 0 && power.uses != 0.0)
+        );
+        assert!(
+            before
+                .board_abilities
+                .iter()
+                .all(|ability| ability.skill >= 0 && ability.has != 0.0)
+        );
+        assert!(before.discover.iter().all(|card| *card >= 0));
+        assert!(before.pending != 0 && before.discover_count != 0);
+        assert!(before.target_candidates != 0 && before.opponent_seat >= 0);
+
         let mut after = before;
         zero_extended(&mut after);
 

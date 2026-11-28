@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-sweep ai-curves ai-eval ai-bench ai-bc ai-report ai-all
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench ai-bc ai-report ai-all
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -107,7 +107,12 @@ train-c2: ai-python-setup
 AI_PROFILE_BATCH ?= 2
 AI_PROFILE_OUT := $(CURDIR)/output/ai-profile
 AI_PROFILE_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_profile.log
-ai-profile: ai-python-setup
+
+# profile 不含消融路径；ABLATE_FEATURES 非空时在起 Python 环境前直接失败。
+ai-no-ablate:
+	@test -z "$(ABLATE_FEATURES)" || { echo "ai-profile 不支持特征消融（ABLATE_FEATURES=$(ABLATE_FEATURES)）" >&2; exit 2; }
+
+ai-profile: ai-no-ablate ai-python-setup
 	@rm -rf $(AI_PROFILE_OUT)
 	@mkdir -p $(dir $(AI_PROFILE_LOG))
 	@rm -f $(AI_PROFILE_LOG)
@@ -115,6 +120,9 @@ ai-profile: ai-python-setup
 
 # R24/R25 扫参：串行跑 train/configs/*.toml，结果与汇总都按分支落盘。
 # `EPISODES=<N>` 只用于冒烟，会覆盖配置里的 episodes；默认尊重配置文件。
+# 消融对照配置只在显式 `SWEEP=<配置路径列表>` 时参与，避免默认扫参混入不同口径。
+AI_SWEEP_CONFIGS := $(filter-out %-ablate-on.toml %-ablate-off.toml,$(wildcard $(CURDIR)/train/configs/*.toml))
+SWEEP_CONFIGS := $(if $(SWEEP),$(SWEEP),$(AI_SWEEP_CONFIGS))
 ai-sweep: ai-python-setup
 	@set -e; \
 	root=$(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH); \
@@ -122,7 +130,7 @@ ai-sweep: ai-python-setup
 	mkdir -p $$sweep; \
 	summary=$$sweep/summary.tsv; \
 	printf 'config\tepisodes\tseed\tmean_placement\tmean_return\tlast_entropy\tlast_grad_norm\tlast_truncation_rate\tmetrics\n' > $$summary; \
-	for config in $(CURDIR)/train/configs/*.toml; do \
+	for config in $(SWEEP_CONFIGS); do \
 		name=$$(basename $$config .toml); \
 		out=$$sweep/$$name; \
 		echo "== sweep $$name =="; \

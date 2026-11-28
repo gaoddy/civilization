@@ -474,4 +474,51 @@ mod tests {
             .expect_err("0 局必须拒绝");
         assert!(error.contains("局数"), "{error}");
     }
+
+    fn read_rows(path: &Path) -> Vec<DemoRow> {
+        fs::read_to_string(path)
+            .expect("读取演示")
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("演示行"))
+            .collect()
+    }
+
+    /// 教师导出的 `obs`/`features` 也走消融：开关打开后扩展位全为 0。
+    #[test]
+    fn export_with_ablation_zeroes_obs_and_candidate_values() {
+        let catalog = catalog();
+        let dir = TempDir::new();
+        let plain_path = dir.path().join("demos-plain.jsonl");
+        let ablated_path = dir.path().join("demos-ablated.jsonl");
+        export(&catalog, &plain_path, 1, 0, "v-test", false).expect("导出未消融演示");
+        export(&catalog, &ablated_path, 1, 0, "v-test", true).expect("导出消融演示");
+
+        let plain = read_rows(&plain_path);
+        let ablated = read_rows(&ablated_path);
+        assert_eq!(plain.len(), ablated.len(), "消融不应改变教师决策数");
+        assert!(!plain.is_empty());
+
+        let extended = crate::ablation::extended_feature_indices();
+        assert!(!extended.is_empty(), "消融下标不应为空");
+        assert!(
+            plain
+                .iter()
+                .any(|row| extended.iter().any(|index| row.obs[*index] != 0.0)),
+            "未消融演示应带扩展观测特征，否则清零断言是空对空"
+        );
+        for row in &ablated {
+            for index in &extended {
+                assert_eq!(row.obs[*index], 0.0, "obs 第 {index} 位应清零");
+            }
+            for features in &row.features {
+                assert_eq!(features[ai_core::features::FEATURE_EFFECT_BOARD_VALUE], 0.0);
+                assert_eq!(features[ai_core::features::FEATURE_EFFECT_HAND_VALUE], 0.0);
+            }
+        }
+        // 未消融行与消融行决策一致，只有特征不同；确保导出确实用了同一批状态。
+        assert_eq!(
+            plain.iter().map(|row| row.chosen).collect::<Vec<_>>(),
+            ablated.iter().map(|row| row.chosen).collect::<Vec<_>>()
+        );
+    }
 }

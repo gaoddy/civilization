@@ -1110,6 +1110,14 @@ fn run_c2_episode(
     Ok((episode_return, placement))
 }
 
+/// 塑形势函数读取的观测：与喂给网络的观测同一口径。
+///
+/// C0 价值头在消融数据上训练，开启消融后塑形也必须用消融观测；关闭时
+/// `observe` 与未消融观测逐位相同，行为不变。
+fn shaping_observation(env: &FullEnv, seat: Seat) -> Observation {
+    env.observe(seat)
+}
+
 /// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
 type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>, SampleStats);
 
@@ -1243,13 +1251,9 @@ fn run_c2_episode_planned(
             _ => None,
         };
         let before = if pending.is_some() {
-            // 消融只作用于喂给网络的观测，不改变奖励；塑形始终读未置零的观测。
-            let shaping_obs = if env.ablation() {
-                env.observe_unablated(seat)
-            } else {
-                obs
-            };
-            shaping.potential(&shaping_obs)?
+            // 势函数与网络输入同一口径：消融开启时读消融观测，因为价值头是在
+            // 消融数据上训练的，未消融输入会成为分布外；关闭时与改动前逐位一致。
+            shaping.potential(&shaping_observation(env, seat))?
         } else {
             0.0
         };
@@ -1282,10 +1286,8 @@ fn run_c2_episode_planned(
             // 势函数塑形；终局不取后继势（`shaping_reward` 在 done 时恒为 0）。
             let after = if stepped.done {
                 0.0
-            } else if env.ablation() {
-                shaping.potential(&env.observe_unablated(seat))?
             } else {
-                shaping.potential(&env.observe(seat))?
+                shaping.potential(&shaping_observation(env, seat))?
             };
             let reward = base_reward + shaping_reward(before, after, gamma, stepped.done);
             trace.recorded_done = stepped.done;
@@ -2968,5 +2970,161 @@ mod grpo_tests {
         assert!(close(stats.opponent_rank_spread, 2.494_438), "{stats:?}");
         // 对手均值 13/3 − 学习者 3 = 4/3。
         assert!(close(stats.rank_advantage, 1.333_333_3), "{stats:?}");
+    }
+}
+
+#[cfg(test)]
+mod ablate_tests {
+    use super::*;
+    use crate::shaping::NoShaping;
+
+    fn catalog() -> Catalog {
+        Catalog::from_json(
+            include_str!("../../../data/v0.1/cards.json"),
+            include_str!("../../../data/v0.1/heroes.json"),
+            include_str!("../../../data/v0.1/skills.json"),
+            include_str!("../../../data/v0.1/config.json"),
+            include_str!("../../../data/v0.1/taxonomy.json"),
+        )
+        .expect("卡表")
+    }
+
+    fn small_model() -> ModelConfig {
+        ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 4,
+            hidden: 16,
+            layers: 1,
+        }
+    }
+
+    fn initial_weights(cfg: &C2Config, catalog: &Catalog) -> Weights {
+        let index = CardIndex::build(catalog);
+        seeded_weights(
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        )
+    }
+
+    fn assert_candidates_ablated(candidates: &[ActionFeatures]) {
+        for features in candidates {
+            assert_eq!(
+                features.values[ai_core::features::FEATURE_EFFECT_BOARD_VALUE],
+                0.0,
+                "候选棋盘价值效果位应清零"
+            );
+            assert_eq!(
+                features.values[ai_core::features::FEATURE_EFFECT_HAND_VALUE],
+                0.0,
+                "候选手牌价值效果位应清零"
+            );
+        }
+    }
+
+    /// 塑形输入与网络输入同口径：开启消融时等于 `observe`，关闭时等于未消融观测。
+    #[test]
+    fn shaping_observation_follows_ablation() {
+        let catalog = catalog();
+        let seed = 5u64;
+        let candidates = allocate_candidates(seed, &playstyles::draw(seed), &catalog);
+        let mut env = FullEnv::new(&catalog, League::new(0, 0));
+        env.set_ablation(true);
+        env.reset(seed, &candidates).expect("完整环境重置");
+        while !env.started() {
+            let seat = env.current_seat().expect("选英雄阶段应有待决策座位");
+            let hero = candidates[&seat].first().expect("候选英雄").clone();
+            env.step(Action::PickHero { hero }).expect("选英雄");
+        }
+        let obs = shaping_observation(&env, 0);
+        assert_eq!(
+            obs.to_vec(),
+            env.observe(0).to_vec(),
+            "开启消融时塑形输入应等于网络观测"
+        );
+        assert!(crate::ablation::is_ablated(&obs), "塑形输入应已消融");
+        assert!(
+            !crate::ablation::is_ablated(&env.observe_unablated(0)),
+            "夹具应带扩展特征，否则等价断言是空对空"
+        );
+
+        env.set_ablation(false);
+        assert_eq!(
+            shaping_observation(&env, 0).to_vec(),
+            env.observe_unablated(0).to_vec(),
+            "关闭消融时塑形输入应与改动前逐位一致"
+        );
+    }
+
+    /// 配置里的消融开关必须到达 C1/C2 两个采样环境，采样批次也应带清零特征。
+    #[test]
+    fn ablate_config_reaches_sample_worker() {
+        let catalog = catalog();
+        let cfg = C2Config {
+            model: small_model(),
+            seed: 7,
+            sample_threads: 1,
+            ablate_features: true,
+            ..C2Config::default()
+        };
+        let weights = initial_weights(&cfg, &catalog);
+        let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
+        let distribution = vec![BoardSample {
+            hero: heroes[0].clone(),
+            playstyles: 0,
+            board: Vec::new(),
+        }];
+        let shaping = NoShaping;
+        let mut worker = SampleWorker::new(
+            &catalog,
+            &distribution,
+            &heroes,
+            None,
+            &cfg,
+            &shaping,
+            &weights,
+            None,
+        )
+        .expect("构造采样 worker");
+        assert!(worker.c1_env.ablation(), "C1 环境应开启消融");
+        assert!(worker.c2_env.ablation(), "C2 环境应开启消融");
+
+        // C1 混合局走 worker 内的 c1_env。
+        let c1 = worker
+            .run(&EpisodeTask {
+                kind: EnvMix::C1,
+                episode_index: 0,
+                seed: 0,
+                plan: None,
+            })
+            .expect("C1 采样");
+        assert!(!c1.batch.obs.is_empty(), "应采样到决策");
+        for obs in &c1.batch.obs {
+            assert!(crate::ablation::is_ablated(obs), "C1 观测应已消融");
+        }
+        for candidates in &c1.batch.candidates {
+            assert_candidates_ablated(candidates);
+        }
+
+        // C2 完整局走 worker 内的 c2_env。
+        let mut env = FullEnv::new(&catalog, League::new(0, 0));
+        let plan = plan_c2_episode(&mut env, 0).expect("座位计划");
+        let c2 = worker
+            .run(&EpisodeTask {
+                kind: EnvMix::C2,
+                episode_index: 0,
+                seed: 0,
+                plan: Some(plan),
+            })
+            .expect("C2 采样");
+        assert!(!c2.batch.obs.is_empty(), "C2 应采样到决策");
+        for obs in &c2.batch.obs {
+            assert!(crate::ablation::is_ablated(obs), "C2 观测应已消融");
+        }
+        for candidates in &c2.batch.candidates {
+            assert_candidates_ablated(candidates);
+        }
     }
 }

@@ -406,3 +406,81 @@ pub fn train_c1(
         c0_copied,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn catalog() -> Catalog {
+        Catalog::from_json(
+            include_str!("../../../data/v0.1/cards.json"),
+            include_str!("../../../data/v0.1/heroes.json"),
+            include_str!("../../../data/v0.1/skills.json"),
+            include_str!("../../../data/v0.1/config.json"),
+            include_str!("../../../data/v0.1/taxonomy.json"),
+        )
+        .expect("卡表")
+    }
+
+    fn assert_candidates_ablated(candidates: &[ActionFeatures]) {
+        for features in candidates {
+            assert_eq!(
+                features.values[ai_core::features::FEATURE_EFFECT_BOARD_VALUE],
+                0.0,
+                "候选棋盘价值效果位应清零"
+            );
+            assert_eq!(
+                features.values[ai_core::features::FEATURE_EFFECT_HAND_VALUE],
+                0.0,
+                "候选手牌价值效果位应清零"
+            );
+        }
+    }
+
+    /// `C1Config::ablate_features` 必须到达 worker 的采样环境。
+    #[test]
+    fn ablate_config_reaches_c1_worker() {
+        let catalog = catalog();
+        let index = CardIndex::build(&catalog);
+        let hero = catalog.heroes.keys().next().expect("英雄").clone();
+        let cfg = C1Config {
+            model: ModelConfig {
+                obs_dim: ai_core::OBS_DIM,
+                card_emb: 4,
+                hidden: 8,
+                layers: 1,
+            },
+            seed: 3,
+            ablate_features: true,
+            value_reward: false,
+            init_from_c0: false,
+            episodes: 1,
+            ..C1Config::default()
+        };
+        let distribution = vec![BoardSample {
+            hero: hero.clone(),
+            playstyles: 0,
+            board: Vec::new(),
+        }];
+        let heroes = vec![hero];
+        let weights = seeded_weights(
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        );
+        let mut worker = C1Worker::new(&catalog, &distribution, &heroes, None, &cfg, &weights)
+            .expect("构造 C1 worker");
+        assert!(worker.env.ablation(), "采样环境应开启消融");
+
+        let (_, batch) = worker.run(0).expect("C1 采样");
+        assert!(!batch.obs.is_empty(), "应采样到决策");
+        for obs in &batch.obs {
+            assert!(crate::ablation::is_ablated(obs), "C1 观测应已消融");
+        }
+        for candidates in &batch.candidates {
+            assert_candidates_ablated(candidates);
+        }
+    }
+}

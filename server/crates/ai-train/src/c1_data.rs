@@ -31,6 +31,9 @@ struct Header {
     pairs: usize,
     obs_dim: usize,
     samples: usize,
+    /// 观测是否在扩展特征上做过消融；旧数据集没有该字段，按关闭处理。
+    #[serde(default)]
+    ablate_features: bool,
 }
 
 #[derive(Deserialize)]
@@ -131,6 +134,28 @@ pub fn read_c0(root: &Path) -> Result<(Vec<PairRow>, Vec<f32>), TrainError> {
         .collect();
 
     Ok((pairs, obs))
+}
+
+/// 只读取 C0 数据集表头里的特征消融标记。
+///
+/// `train-c0` 校准会用未消融的棋盘重新编码观测；若数据本身是消融口径，
+/// 校准输入也必须同样置零，才能与 Python 在 `obs.bin` 上训练的口径一致。
+pub fn read_ablate_features(root: &Path) -> Result<bool, TrainError> {
+    let pairs_path = root.join("pairs.jsonl");
+    let text = fs::read_to_string(&pairs_path)?;
+    let header_line = text
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .ok_or_else(|| TrainError::NoData(format!("{} 缺少表头", pairs_path.display())))?;
+    let header: Header = serde_json::from_str(header_line)?;
+    if header.kind != "header" {
+        return Err(TrainError::NoData(format!(
+            "{} 首行不是表头（kind={}）",
+            pairs_path.display(),
+            header.kind
+        )));
+    }
+    Ok(header.ablate_features)
 }
 
 #[cfg(test)]
@@ -276,5 +301,30 @@ mod tests {
         );
         let error = read_c0(fixture.path()).expect_err("行号错位应报错");
         assert!(error.to_string().contains("obs_a"), "{error}");
+    }
+
+    #[test]
+    fn reads_ablation_flag_from_header_with_default_off() {
+        let fixture = Fixture::new();
+        let with_flag = format!(
+            "{{\"kind\":\"header\",\"schema\":{DATA_SCHEMA_VERSION},\"pairs\":0,\"obs_dim\":{OBS_DIM},\"samples\":0,\"ablate_features\":true}}"
+        );
+        write(fixture.path(), &with_flag, &[], &[]);
+        assert!(
+            read_ablate_features(fixture.path()).expect("读取消融标记"),
+            "header 里的 true 应被读出"
+        );
+
+        // 旧数据集没有该字段，必须按关闭处理。
+        write(
+            fixture.path(),
+            &header(DATA_SCHEMA_VERSION, 0, OBS_DIM, 0),
+            &[],
+            &[],
+        );
+        assert!(
+            !read_ablate_features(fixture.path()).expect("读取缺省消融标记"),
+            "缺省必须是关闭"
+        );
     }
 }
