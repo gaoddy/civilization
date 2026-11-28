@@ -17,6 +17,7 @@ use rule_engine::rng::seed_from_u64;
 use rule_engine::state::{GameState, Phase, Seat};
 use rule_engine::view::{placement_of, view};
 
+use crate::ablation::{zero_candidate_value, zero_extended};
 use crate::candidates::{CandidateFilter, KeepAll};
 
 /// 固定 8 人对局。
@@ -70,6 +71,8 @@ pub struct Env {
     encoder: Encoder,
     candidates: BTreeMap<Seat, Vec<String>>,
     started: bool,
+    /// 是否置零 R1–R6 扩展观测特征（消融实验）。
+    ablate: bool,
 }
 
 impl Env {
@@ -84,7 +87,18 @@ impl Env {
             encoder,
             candidates: BTreeMap::new(),
             started: true,
+            ablate: false,
         }
+    }
+
+    /// 设置是否置零扩展观测/候选特征；默认关闭。
+    pub fn set_ablation(&mut self, enabled: bool) {
+        self.ablate = enabled;
+    }
+
+    /// 当前消融开关。
+    pub fn ablation(&self) -> bool {
+        self.ablate
     }
 
     /// 以候选英雄重置：先逐个座位选英雄，全部选完后才发英雄并进入第 1 回合。
@@ -154,7 +168,7 @@ impl Env {
             .into_iter()
             .filter(|action| filter.keep(&self.state, seat, action))
             .map(|action| {
-                let features = ActionFeatures::from_action(
+                let mut features = ActionFeatures::from_action(
                     &action,
                     &self.state,
                     seat,
@@ -162,6 +176,9 @@ impl Env {
                     &self.engine,
                     self.encoder.facts(),
                 );
+                if self.ablate {
+                    zero_candidate_value(&mut features);
+                }
                 (action, features)
             })
             .collect()
@@ -186,10 +203,19 @@ impl Env {
             .collect()
     }
 
-    pub fn observe(&self, seat: Seat) -> Observation {
+    /// 未消融的完整观测；塑形等奖励路径使用，保证消融不改变奖励。
+    pub fn observe_unablated(&self, seat: Seat) -> Observation {
         let seat_view = view(&self.engine, &self.state, seat).expect("观测座位应存在");
         self.encoder
             .encode(&seat_view, &self.histories[usize::from(seat)])
+    }
+
+    pub fn observe(&self, seat: Seat) -> Observation {
+        let mut obs = self.observe_unablated(seat);
+        if self.ablate {
+            zero_extended(&mut obs);
+        }
+        obs
     }
 
     /// 该座位亲眼见过的对手棋盘；槽位是对手座位。

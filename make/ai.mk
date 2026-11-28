@@ -48,11 +48,11 @@ ai-python-check:
 
 # C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
 ai-data:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R9 教师演示：启发式 bot 出整局，供 `python -m train.bc` 行为克隆。
 ai-demos:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.jsonl --episodes $(or $(EPISODES),20) --seed $(SEED)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.jsonl --episodes $(or $(EPISODES),20) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # C0 棋盘对的输入路径；Rust 缺省固定为 `output/models/c0/pairs.jsonl`，
 # 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
@@ -81,7 +81,7 @@ train-c1: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/c1/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 train-c2: ai-python-setup
 	@cd server && \
@@ -99,7 +99,7 @@ train-c2: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/c2/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C0),--c0 $(C0),) $(if $(C1),--c1 $(C1),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C0),--c0 $(C0),) $(if $(C1),--c1 $(C1),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -141,7 +141,7 @@ ai-curves: ai-python-setup
 # 逗号分隔的锚点列表（如 `heuristic,weak`）→ 多次 `--anchor`；留空时由 Rust 默认。
 AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
 ai-eval:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # BC 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 C1 的 `--c0`。
 ai-bc: ai-python-setup
@@ -154,13 +154,13 @@ ai-report: ai-python-setup
 # 全链重训：每步失败即停。所有阶段显式传绝对路径，不依赖 Rust 的 repo_root 缺省值。
 ai-all:
 	@echo "ai-all 产物目录：$(AI_RUN)"
-	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)
+	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl SEED=$(SEED)
-	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)
+	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)
-	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)
-	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED) ABLATE_FEATURES=$(ABLATE_FEATURES)
-	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))
+	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。

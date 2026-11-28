@@ -115,6 +115,23 @@ def test_empty_metrics_reports_no_updates(tmp_path: Path) -> None:
     assert "缺失" not in text
 
 
+def test_ablation_mode_is_reported_and_missing_marked(tmp_path: Path) -> None:
+    run = _full_run(tmp_path)
+    assert "特征消融：未记录" in render(run)
+
+    _write_json(
+        run / "c2" / "manifest.json",
+        {"episodes": 1000, "mean_placement": 2.5, "ablate_features": True},
+    )
+    assert "特征消融：开启" in render(run)
+
+    _write_json(
+        run / "c2" / "manifest.json",
+        {"episodes": 1000, "mean_placement": 2.5, "ablate_features": False},
+    )
+    assert "特征消融：关闭" in render(run)
+
+
 def test_main_writes_report(tmp_path: Path) -> None:
     run = _full_run(tmp_path)
     out = tmp_path / "report" / "report.md"

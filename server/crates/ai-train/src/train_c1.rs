@@ -44,6 +44,8 @@ pub struct C1Config {
     pub sample_threads: usize,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
     pub resume: bool,
+    /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
+    pub ablate_features: bool,
 }
 
 impl Default for C1Config {
@@ -63,6 +65,7 @@ impl Default for C1Config {
             init_from_c0: true,
             sample_threads: 0,
             resume: false,
+            ablate_features: false,
         }
     }
 }
@@ -171,6 +174,7 @@ impl<'a> C1Worker<'a> {
         weights: &Weights,
     ) -> Result<Self, C1Error> {
         let mut env = RecruitEnv::new(catalog, value_weights.cloned(), cfg.model);
+        env.set_ablation(cfg.ablate_features);
         env.set_reward_mode(if cfg.value_reward {
             RewardMode::Value
         } else {

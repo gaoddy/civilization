@@ -45,6 +45,21 @@ impl FullEnv {
         self.env.observe(seat)
     }
 
+    /// 未消融的完整观测，供塑形等奖励路径使用。
+    pub fn observe_unablated(&self, seat: Seat) -> Observation {
+        self.env.observe_unablated(seat)
+    }
+
+    /// 设置是否置零扩展观测/候选特征；默认关闭。
+    pub fn set_ablation(&mut self, enabled: bool) {
+        self.env.set_ablation(enabled);
+    }
+
+    /// 当前消融开关。
+    pub fn ablation(&self) -> bool {
+        self.env.ablation()
+    }
+
     /// 该座位亲眼见过的对手棋盘，供搜索解码编码观测。
     pub fn history(&self, seat: Seat) -> &ai_core::History {
         self.env.history(seat)

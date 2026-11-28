@@ -127,6 +127,7 @@ pub fn export(
     episodes: usize,
     seed: u64,
     version: &str,
+    ablate: bool,
 ) -> Result<DemoStats, String> {
     if episodes == 0 {
         return Err("局数必须为正".to_string());
@@ -142,6 +143,7 @@ pub fn export(
         let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
         let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
         let mut env = Env::new(catalog);
+        env.set_ablation(ablate);
         env.reset(game_seed, &heroes)
             .map_err(|error| format!("第 {index} 局开局失败：{error}"))?;
 
@@ -396,7 +398,7 @@ mod tests {
         let catalog = catalog();
         let dir = TempDir::new();
         let out = dir.path().join("demos.jsonl");
-        let stats = export(&catalog, &out, 1, 0, "v-test").expect("导出");
+        let stats = export(&catalog, &out, 1, 0, "v-test", false).expect("导出");
         assert!(stats.decisions > 0);
         let text = fs::read_to_string(&out).expect("读取演示");
         let rows: Vec<DemoRow> = text
@@ -468,7 +470,7 @@ mod tests {
     /// 0 局直接拒绝，避免写出空文件。
     #[test]
     fn export_rejects_zero_episodes() {
-        let error = export(&catalog(), Path::new("unused.jsonl"), 0, 0, "v-test")
+        let error = export(&catalog(), Path::new("unused.jsonl"), 0, 0, "v-test", false)
             .expect_err("0 局必须拒绝");
         assert!(error.contains("局数"), "{error}");
     }

@@ -33,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -62,6 +62,15 @@ fn strategy_version(
 ) -> ai_train::strategy_version::StrategyVersion {
     let run_id = run_id.unwrap_or_else(|| format!("seed-{seed}"));
     ai_train::strategy_version::StrategyVersion::current(&run_id, parent.as_deref())
+}
+
+/// 解析 `--ablate-features on|off`，返回是否开启消融。
+///
+/// 只接受 `on` / `off`；其他取值直接报错，避免拼写错误被当成关闭。
+fn parse_ablate_flag(flag: &str, value: &str) -> Result<bool, String> {
+    ai_train::ablation::Ablation::parse(value)
+        .map(|ablation| ablation.extended)
+        .ok_or_else(|| format!("{flag} 只支持 on 或 off：{value}"))
 }
 
 /// `--timing` 只属于 `profile`；`train-*` 传了直接报错，避免误以为正式训练
@@ -111,6 +120,8 @@ struct PpoSection {
 struct RunSection {
     episodes: Option<usize>,
     seed: Option<u64>,
+    /// 是否置零 R1–R6 扩展特征；缺省关闭。
+    ablate_features: Option<bool>,
 }
 
 /// CLI 显式参数；`None` 表示没有覆盖，最终值按「默认 < 文件 < CLI」取值。
@@ -128,6 +139,8 @@ struct C2Overrides {
     min_update_decisions: Option<usize>,
     episodes: Option<usize>,
     seed: Option<u64>,
+    /// 是否消融扩展特征；`None` 表示 CLI 未覆盖。
+    ablate_features: Option<bool>,
 }
 
 /// 解析后的最终配置；配置优先级已在这里结算，训练路径不再各自回退。
@@ -145,6 +158,8 @@ struct C2Settings {
     min_update_decisions: usize,
     episodes: usize,
     seed: u64,
+    /// 是否置零 R1–R6 扩展特征（消融实验）；默认关闭。
+    ablate_features: bool,
 }
 
 #[cfg(feature = "train")]
@@ -178,6 +193,10 @@ impl C2Settings {
             ),
             episodes: pick(cli.episodes, config.run.episodes, 1000),
             seed: cli.seed.or(config.run.seed).unwrap_or(0),
+            ablate_features: cli
+                .ablate_features
+                .or(config.run.ablate_features)
+                .unwrap_or(false),
         }
     }
 
@@ -310,6 +329,16 @@ fn parse_config(text: &str) -> Result<FileConfig, String> {
                     )
                 })
         };
+        let boolean = |kind: &str| -> Result<bool, String> {
+            match value {
+                "true" => Ok(true),
+                "false" => Ok(false),
+                _ => Err(format!(
+                    "第 {line_no} 行：[{}.{key}] 需要{kind}，当前为 {value}",
+                    parsed.name()
+                )),
+            }
+        };
         match (parsed, key) {
             (ConfigSection::Model, "hidden") => {
                 config.model.hidden = Some(unsigned("非负整数")? as usize);
@@ -336,6 +365,9 @@ fn parse_config(text: &str) -> Result<FileConfig, String> {
                 config.run.episodes = Some(unsigned("非负整数")? as usize);
             }
             (ConfigSection::Run, "seed") => config.run.seed = Some(unsigned("非负整数")?),
+            (ConfigSection::Run, "ablate_features") => {
+                config.run.ablate_features = Some(boolean("true 或 false")?);
+            }
             _ => {
                 return Err(format!(
                     "第 {line_no} 行：[{}] 不支持配置项 {key}",
@@ -357,6 +389,7 @@ fn data_c0(args: &[String]) -> Result<(), String> {
     let mut obs_out = None;
     let mut games = 2000usize;
     let mut seed = 0u64;
+    let mut ablate = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -376,6 +409,7 @@ fn data_c0(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -386,7 +420,7 @@ fn data_c0(args: &[String]) -> Result<(), String> {
     };
     let catalog = catalog();
     let pairs = generate_pairs(&catalog, games, seed);
-    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs)
+    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
 }
 
 /// `--obs-out` 缺省值：与 `pairs.jsonl` 同目录的 `obs.bin`。
@@ -430,6 +464,8 @@ struct Header<'a> {
     card_count: usize,
     hero_count: usize,
     skill_count: usize,
+    /// 观测编码时是否置零 R1–R6 扩展特征；只写入 header，读取端不做消融。
+    ablate_features: bool,
 }
 
 #[derive(Serialize)]
@@ -484,6 +520,7 @@ fn write_dataset(
     games: usize,
     seed: u64,
     pairs: &[BoardPair],
+    ablate: bool,
 ) -> Result<(), String> {
     let index = ai_core::CardIndex::build(catalog);
     let facts = ai_core::CardFacts::build(catalog);
@@ -499,8 +536,12 @@ fn write_dataset(
     let mut obs_writer = BufWriter::new(obs_file);
     for pair in pairs {
         for sample in [&pair.a, &pair.b] {
-            let vector =
-                ai_train::data_c0::board_observation(sample, &index, &facts, catalog).to_vec();
+            let mut observation =
+                ai_train::data_c0::board_observation(sample, &index, &facts, catalog);
+            if ablate {
+                ai_train::ablation::zero_extended(&mut observation);
+            }
+            let vector = observation.to_vec();
             for value in vector {
                 obs_writer
                     .write_all(&value.to_le_bytes())
@@ -535,6 +576,7 @@ fn write_dataset(
         card_count: index.card_count(),
         hero_count: index.hero_count(),
         skill_count: index.skill_count(),
+        ablate_features: ablate,
     };
     writeln!(
         writer,
@@ -722,7 +764,7 @@ fn train_c0(_args: &[String]) -> Result<(), String> {
 
 #[cfg(feature = "train")]
 fn train_c1(args: &[String]) -> Result<(), String> {
-    use ai_train::eval::eval_c1;
+    use ai_train::eval::eval_c1_with_ablation;
     use ai_train::train_c1::{C1Config, train_c1 as train};
 
     reject_timing(args)?;
@@ -738,6 +780,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
+    let mut ablate = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -783,6 +826,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
                         .map_err(|_| format!("--sample-threads 不是整数：{value}"))?,
                 );
             }
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -798,6 +842,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         batch_episodes: batch_episodes.unwrap_or(C1Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         resume,
+        ablate_features: ablate,
         ..C1Config::default()
     };
     let output = train(
@@ -815,7 +860,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
 
     let seeds: Vec<u64> = (0..32).collect();
-    let report = eval_c1(&catalog, &output.weights, &pool, &seeds);
+    let report = eval_c1_with_ablation(&catalog, &output.weights, &pool, &seeds, ablate);
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -829,6 +874,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "episodes": output.episodes,
         "c0_copied_tensors": output.c0_copied,
         "seed": cfg.seed,
+        "ablate_features": cfg.ablate_features,
         "distribution": pool.len(),
         "mean_return": output.mean_return,
         "last_metrics": {
@@ -1086,6 +1132,9 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                     }
                 };
             }
+            "--ablate-features" => {
+                overrides.ablate_features = Some(parse_ablate_flag(flag, &value)?);
+            }
             "--shaping" => {
                 shaping = ShapingKind::parse(&value)
                     .ok_or_else(|| format!("--shaping 只支持 learned 或 rule：{value}"))?;
@@ -1152,6 +1201,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         candidate_prune,
         rearrange_dedupe,
         shaping,
+        ablate_features: settings.ablate_features,
         batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
@@ -1209,6 +1259,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "max_rearrange": cfg.max_rearrange,
         "candidate_prune": cfg.candidate_prune,
         "rearrange_dedupe": cfg.rearrange_dedupe,
+        "ablate_features": cfg.ablate_features,
         "shaping": cfg.shaping.as_str(),
         "lr": cfg.ppo.lr,
         "lr_floor": cfg.lr_floor,
@@ -1472,6 +1523,7 @@ fn teacher_demos(args: &[String]) -> Result<(), String> {
     let mut out = root.join("output/models/demos.jsonl");
     let mut episodes = 20usize;
     let mut seed = 0u64;
+    let mut ablate = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -1490,12 +1542,13 @@ fn teacher_demos(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--seed 不是整数：{value}"))?;
             }
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
     }
     let catalog = catalog();
     let version = strategy_version(None, None, seed).to_string();
-    let stats = ai_train::teacher::export(&catalog, &out, episodes, seed, &version)?;
+    let stats = ai_train::teacher::export(&catalog, &out, episodes, seed, &version, ablate)?;
     println!(
         "教师演示完成：{} 局、{} 条决策，写入 {}（{}）",
         stats.episodes,
@@ -1554,6 +1607,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut end_turn_penalty = 0.0f32;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
+    let mut ablate = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -1591,6 +1645,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             }
             "--run-id" => run_id = Some(value),
             "--parent-version" => parent = Some(value),
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -1661,6 +1716,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             learner_seats,
             anchors: anchors.clone(),
             decode,
+            ablate_features: ablate,
             ..EvalConfig::default()
         };
         let report =
@@ -1726,6 +1782,7 @@ fn eval(args: &[String]) -> Result<(), String> {
         "seeds": seeds,
         "seed_base": EVAL_SEED_BASE,
         "learner_seats": learner_seats,
+        "ablate_features": ablate,
         "decode": {
             "mode": decode_name,
             "top_k": top_k,
@@ -1934,6 +1991,123 @@ mod tests {
         assert_eq!(from_baseline.hidden, model.hidden);
         assert_eq!(from_baseline.layers, model.layers);
         assert_eq!(from_baseline.card_emb, model.card_emb);
+    }
+
+    /// `data-c0` 的消融必须写进表头，并让 `obs.bin` 的字节确实变化。
+    #[test]
+    fn data_c0_ablation_marks_header_and_changes_obs_bytes() {
+        let catalog = catalog();
+        let facts = ai_core::CardFacts::build(&catalog);
+        let card = catalog
+            .cards
+            .values()
+            .find(|card| {
+                card.card_type == rule_engine::data::CardType::Minion
+                    && card.in_shop_pool
+                    && facts
+                        .get(&card.id)
+                        .is_some_and(|fact| fact.value.abs() > 0.0)
+            })
+            .expect("需要一张带非零价值的商店随从")
+            .id
+            .clone();
+        let hero = catalog.heroes.keys().next().expect("至少一个英雄").clone();
+        let sample = BoardSample {
+            hero,
+            playstyles: 0,
+            board: vec![
+                MinionInstance::new(&catalog, 1, &card, false),
+                MinionInstance::new(&catalog, 2, &card, false),
+            ],
+        };
+        let pairs = vec![BoardPair {
+            a: sample.clone(),
+            b: sample,
+            a_wins: true,
+        }];
+
+        let dir =
+            std::env::temp_dir().join(format!("ai-train-data-c0-ablate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("创建临时目录");
+        let off_pairs = dir.join("off").join("pairs.jsonl");
+        let off_obs = dir.join("off").join("obs.bin");
+        let on_pairs = dir.join("on").join("pairs.jsonl");
+        let on_obs = dir.join("on").join("obs.bin");
+        write_dataset(&off_pairs, &off_obs, &catalog, 1, 0, &pairs, false).expect("关闭消融");
+        write_dataset(&on_pairs, &on_obs, &catalog, 1, 0, &pairs, true).expect("开启消融");
+
+        let header = |path: &std::path::Path| -> serde_json::Value {
+            let text = std::fs::read_to_string(path).expect("读表头");
+            serde_json::from_str(text.lines().next().expect("表头行")).expect("解析表头")
+        };
+        assert_eq!(header(&off_pairs)["ablate_features"], false);
+        assert_eq!(header(&on_pairs)["ablate_features"], true);
+
+        let off_bytes = std::fs::read(&off_obs).expect("读 off obs");
+        let on_bytes = std::fs::read(&on_obs).expect("读 on obs");
+        assert_eq!(off_bytes.len(), on_bytes.len(), "消融不能改变观测字节数");
+        assert_ne!(off_bytes, on_bytes, "开启消融后 obs.bin 必须变化");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 消融配置除 `[run] ablate_features` 外必须与基线逐字段一致。
+    #[test]
+    fn bundled_ablation_configs_parse_exactly() {
+        let baseline = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+            .expect("基线配置应可解析");
+        let on = parse_config(include_str!("../../../../train/configs/c2-ablate-on.toml"))
+            .expect("开启消融的配置应可解析");
+        let off = parse_config(include_str!("../../../../train/configs/c2-ablate-off.toml"))
+            .expect("关闭消融的配置应可解析");
+
+        assert_eq!(on.run.ablate_features, Some(true));
+        assert_eq!(off.run.ablate_features, Some(false));
+
+        let mut expected_on = baseline.clone();
+        expected_on.run.ablate_features = Some(true);
+        assert_eq!(on, expected_on, "开启消融的配置只能多出该键");
+        let mut expected_off = baseline;
+        expected_off.run.ablate_features = Some(false);
+        assert_eq!(off, expected_off, "关闭消融的配置只能多出该键");
+    }
+
+    /// CLI 只接受 on/off；显式 off 与不传等价，且 CLI 覆盖 TOML。
+    #[test]
+    fn cli_ablation_flag_rejects_unknown_and_off_equals_absent() {
+        assert!(parse_ablate_flag("--ablate-features", "on").expect("on"));
+        assert!(!parse_ablate_flag("--ablate-features", "off").expect("off"));
+        let error = parse_ablate_flag("--ablate-features", "yes").expect_err("非法值应报错");
+        assert!(error.contains("on") && error.contains("off"), "{error}");
+
+        let absent = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        let explicit_off = C2Settings::resolve(
+            &FileConfig::default(),
+            &C2Overrides {
+                ablate_features: Some(false),
+                ..C2Overrides::default()
+            },
+        );
+        assert_eq!(absent.ablate_features, explicit_off.ablate_features);
+        assert!(!absent.ablate_features, "缺省必须关闭");
+
+        let on_file = parse_config(include_str!("../../../../train/configs/c2-ablate-on.toml"))
+            .expect("开启消融的配置应可解析");
+        assert!(
+            C2Settings::resolve(&on_file, &C2Overrides::default()).ablate_features,
+            "TOML 的 ablate_features=true 应生效"
+        );
+        assert!(
+            !C2Settings::resolve(
+                &on_file,
+                &C2Overrides {
+                    ablate_features: Some(false),
+                    ..C2Overrides::default()
+                }
+            )
+            .ablate_features,
+            "CLI 显式值应覆盖 TOML"
+        );
     }
 
     /// 优先级写死为「默认 < 配置文件 < CLI 显式参数」。

@@ -15,6 +15,7 @@ use rule_engine::playstyles;
 use rule_engine::rng::{RngStreams, seed_from_u64};
 use rule_engine::state::{GameState, MinionInstance, Phase, Seat};
 
+use crate::ablation::{zero_candidate_value, zero_extended};
 use crate::candidates::{CandidateFilter, KeepAll};
 use crate::data_c0::BoardSample;
 use crate::data_c0::board_observation;
@@ -80,6 +81,8 @@ pub struct RecruitEnv {
     playstyles: u16,
     episode_seed: u64,
     done: bool,
+    /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）。
+    ablate: bool,
 }
 
 impl RecruitEnv {
@@ -105,7 +108,18 @@ impl RecruitEnv {
             playstyles: 0,
             episode_seed: 0,
             done: false,
+            ablate: false,
         }
+    }
+
+    /// 设置是否置零扩展观测/候选特征；默认关闭。
+    pub fn set_ablation(&mut self, enabled: bool) {
+        self.ablate = enabled;
+    }
+
+    /// 当前消融开关。
+    pub fn ablation(&self) -> bool {
+        self.ablate
     }
 
     pub fn set_reward_mode(&mut self, mode: RewardMode) {
@@ -153,9 +167,18 @@ impl RecruitEnv {
         Ok(())
     }
 
-    pub fn observe(&self) -> Observation {
+    /// 未消融的完整观测；供需要原始扩展特征的路径与测试使用。
+    pub fn observe_unablated(&self) -> Observation {
         let seat_view = rules_view(&self.engine, &self.state);
         self.encoder.encode(&seat_view, &self.history)
+    }
+
+    pub fn observe(&self) -> Observation {
+        let mut obs = self.observe_unablated();
+        if self.ablate {
+            zero_extended(&mut obs);
+        }
+        obs
     }
 
     /// 学习座位当前全部合法动作。
@@ -180,7 +203,7 @@ impl RecruitEnv {
             .into_iter()
             .filter(|action| filter.keep(&self.state, LEARNING_SEAT, action))
             .map(|action| {
-                let features = ActionFeatures::from_action(
+                let mut features = ActionFeatures::from_action(
                     &action,
                     &self.state,
                     LEARNING_SEAT,
@@ -188,6 +211,9 @@ impl RecruitEnv {
                     &self.engine,
                     self.encoder.facts(),
                 );
+                if self.ablate {
+                    zero_candidate_value(&mut features);
+                }
                 (action, features)
             })
             .collect()

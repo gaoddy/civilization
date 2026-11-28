@@ -72,6 +72,8 @@ pub struct EvalConfig {
     pub max_steps_per_game: usize,
     /// 学习者的解码配置；默认 `Off`，即沿用贪心 argmax。
     pub decode: bot_ai::search::SearchConfig,
+    /// 是否置零 R1–R6 扩展观测/候选特征；必须与训练时的开关一致。
+    pub ablate_features: bool,
 }
 
 impl Default for EvalConfig {
@@ -86,6 +88,7 @@ impl Default for EvalConfig {
                 mode: bot_ai::search::SearchMode::Off,
                 end_turn_penalty: 0.0,
             },
+            ablate_features: false,
         }
     }
 }
@@ -526,6 +529,7 @@ fn eval_pass_sharded(
                 let error_index = &error_indices[shard];
                 scope.spawn(move || {
                     let mut env = FullEnv::new(catalog, League::new(0, 0));
+                    env.set_ablation(cfg.ablate_features);
                     let mut games = Vec::new();
                     let mut seed_index = shard;
                     while seed_index < seed_count {
@@ -1039,6 +1043,41 @@ mod tests {
         assert!(
             report.empty_shop_games <= report.primary_games,
             "存活局分母不能超过主轮次局数"
+        );
+    }
+
+    /// 开启消融后整条评测路径仍能跑完，且输入确实改变（报告不再与关闭时相同）。
+    ///
+    /// 观测置零本身由 `ablation.rs` 的 `Env`/`FullEnv` 用例逐字段断言；这里验证
+    /// `EvalConfig::ablate_features` 真的到达评测线程里的 `FullEnv`，模型前向不报错。
+    #[test]
+    fn ablated_eval_runs_and_changes_reported_results() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let base = EvalConfig {
+            seeds: (0..4).collect(),
+            learner_seats: 8,
+            anchors: vec![Anchor::Heuristic],
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        let plain = eval_full(&catalog, &learner, &league, &base).expect("关闭消融的评测");
+        let ablated = eval_full(
+            &catalog,
+            &learner,
+            &league,
+            &EvalConfig {
+                ablate_features: true,
+                ..base
+            },
+        )
+        .expect("开启消融的评测");
+        assert_eq!(ablated.primary_games, plain.primary_games);
+        assert_ne!(
+            ablated, plain,
+            "消融开关必须到达评测环境并改变喂给网络的输入"
         );
     }
 

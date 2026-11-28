@@ -36,6 +36,17 @@ pub fn eval_c1(
     distribution: &[BoardSample],
     seeds: &[u64],
 ) -> EvalReport {
+    eval_c1_with_ablation(catalog, weights, distribution, seeds, false)
+}
+
+/// 与 [`eval_c1`] 相同，但可开启扩展特征消融；`ablate` 必须与训练时的开关一致。
+pub fn eval_c1_with_ablation(
+    catalog: &Catalog,
+    weights: &Weights,
+    distribution: &[BoardSample],
+    seeds: &[u64],
+    ablate: bool,
+) -> EvalReport {
     if distribution.is_empty() || seeds.is_empty() {
         return EvalReport {
             win_rate: 0.0,
@@ -45,6 +56,7 @@ pub fn eval_c1(
     }
     let model = ModelConfig::from_weights(weights).expect("权重应能反推结构");
     let mut env = RecruitEnv::new(catalog, Some(weights.clone()), model);
+    env.set_ablation(ablate);
     env.set_reward_mode(RewardMode::Combat);
     let mut wins = 0usize;
     let mut margin = 0.0f64;

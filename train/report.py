@@ -105,6 +105,15 @@ def _missing(message: str) -> list[str]:
     return [f"- 状态：{MISSING}({message})", ""]
 
 
+def _ablation_label(run: Path) -> str:
+    """读 manifest / eval 里的 `ablate_features`, 缺失时明确写「未记录」。"""
+    for relative in ("c2/manifest.json", "c1/manifest.json", "c2/eval.json"):
+        summary = _load_json(run / relative)
+        if summary is not None and "ablate_features" in summary:
+            return "开启" if summary["ablate_features"] is True else "关闭"
+    return "未记录"
+
+
 def _input_section(run: Path) -> list[str]:
     rows: list[list[object]] = []
     for relative, label in INPUTS:
@@ -217,6 +226,7 @@ def render(run: Path) -> str:
         "# 训练 run 报告",
         "",
         f"- 运行目录：`{run}`",
+        f"- 特征消融：{_ablation_label(run)}",
         "- 训练链：ai-data → train-c0 → ai-demos → ai-bc → "
         "train-c1 → train-c2 → ai-eval → ai-report",
         "",

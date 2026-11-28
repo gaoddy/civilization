@@ -128,6 +128,10 @@ pub struct C2Config {
     ///
     /// 只影响站位候选的保留与丢弃：非站位原样保留，关闭时轨迹与改动前逐位一致。
     pub rearrange_dedupe: bool,
+    /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
+    ///
+    /// 只作用于喂给网络的观测与候选特征；塑形奖励始终读未置零的观测。
+    pub ablate_features: bool,
     /// 学习率余弦退火的下限倍率：最后一个更新降到 `lr * lr_floor`。
     pub lr_floor: f32,
     /// 熵系数的终点：最后一个更新降到该值（默认 0，即不再探索）。
@@ -165,6 +169,7 @@ impl Default for C2Config {
             max_rearrange: ai_core::MAX_REARRANGE_PER_TURN,
             candidate_prune: false,
             rearrange_dedupe: true,
+            ablate_features: false,
             lr_floor: 0.1,
             entropy_final: 0.0,
             episodes: 1000,
@@ -1238,7 +1243,13 @@ fn run_c2_episode_planned(
             _ => None,
         };
         let before = if pending.is_some() {
-            shaping.potential(&obs)?
+            // 消融只作用于喂给网络的观测，不改变奖励；塑形始终读未置零的观测。
+            let shaping_obs = if env.ablation() {
+                env.observe_unablated(seat)
+            } else {
+                obs
+            };
+            shaping.potential(&shaping_obs)?
         } else {
             0.0
         };
@@ -1271,6 +1282,8 @@ fn run_c2_episode_planned(
             // 势函数塑形；终局不取后继势（`shaping_reward` 在 done 时恒为 0）。
             let after = if stepped.done {
                 0.0
+            } else if env.ablation() {
+                shaping.potential(&env.observe_unablated(seat))?
             } else {
                 shaping.potential(&env.observe(seat))?
             };
@@ -1431,9 +1444,12 @@ impl<'a> SampleWorker<'a> {
         timing_sink: Option<Arc<Mutex<Segments>>>,
     ) -> Result<Self, C2Error> {
         let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
+        c1_env.set_ablation(cfg.ablate_features);
         if c0.is_some() {
             c1_env.set_reward_mode(RewardMode::Value);
         }
+        let mut c2_env = FullEnv::new(catalog, League::new(0, 0));
+        c2_env.set_ablation(cfg.ablate_features);
         Ok(Self {
             catalog,
             distribution,
@@ -1441,7 +1457,7 @@ impl<'a> SampleWorker<'a> {
             cfg,
             filter: select_filter(cfg.candidate_prune),
             shaping,
-            c2_env: FullEnv::new(catalog, League::new(0, 0)),
+            c2_env,
             c1_env,
             weights: weights.clone(),
             traces: (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect(),
@@ -1659,6 +1675,15 @@ pub fn train_c2(
     );
     // 势函数选择直接改变训练奖励口径，必须写进日志与 manifest，便于消融归因。
     println!("势函数：{}", cfg.shaping.as_str());
+    // 特征消融只改变网络输入，打印出来便于在长日志里确认本次训练口径。
+    println!(
+        "特征消融：{}",
+        if cfg.ablate_features {
+            "开启（R1–R6 扩展特征置零）"
+        } else {
+            "关闭"
+        }
+    );
     let index = CardIndex::build(catalog);
     let mut weights = seeded_weights(
         &cfg.model,

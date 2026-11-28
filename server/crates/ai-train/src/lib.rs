@@ -3,6 +3,7 @@
 //! 参数更新由 Python/MLX worker 承担，本 crate 只保留环境、采样、优势计算与
 //! 进程编排；`train` feature 门控这些需要启动子进程的模块。
 
+pub mod ablation;
 #[cfg(feature = "train")]
 pub mod batch;
 #[cfg(feature = "train")]
