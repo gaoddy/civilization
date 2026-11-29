@@ -147,6 +147,11 @@ pub struct EvalReport {
     /// 顶层名次统计所用轮次的未截断局数，即 `mean_placement`/`ci95`/`win_rate`/
     /// `top4_rate`/`anchor_mean`/`advantage` 的分母。
     pub primary_games: usize,
+    /// 主轮次逐种子名次（`1..=8`），按种子下标升序。
+    ///
+    /// 同一次评测的多个检查点共享同一组种子与座位轮换，可直接算两两平均名次的
+    /// 配对差；2000 局约 2 KB 原始数据，JSON 数组约 4–8 KB。
+    pub placements: Vec<u8>,
     /// 学习者的决策总数（强启发式锚点轮次）。
     pub decisions: usize,
     /// 学习者选择站位的决策数；用来观察站位候选的数量偏置。
@@ -164,6 +169,13 @@ pub struct EvalReport {
     /// 从未达到的局不计入平均（与规格 §5.5.2 的 `avg_era_max_turn` 口径一致），
     /// 没有局达到时为 0。
     pub max_era_mean_turn: f32,
+    /// 完成局里学习者终局时代分布；键为 `Era` 的 serde 名（`prehistoric`…`future`）。
+    ///
+    /// 时代单调推进，终局时代即本局达到的最高时代。未截断局才计入（与名次口径一致）。
+    pub era_arrivals: BTreeMap<String, usize>,
+    /// 达到最高时代（`Era::Future`）的完成局数；`max_era_mean_turn` 为 0 时用它区分
+    /// 「没有局到达」与「到达局数为 0 以外」的情况。
+    pub max_era_games: usize,
     /// `GameOver` 时学习者商店空槽数的均值，只统计存活到结束的局。
     ///
     /// 口径为规格 §5.5.2「`GameOver` 时存活座位的商店空槽」：被淘汰局的商店已由
@@ -293,6 +305,9 @@ struct GameOutcome {
     dominant_playstyle: Option<&'static str>,
     /// 学习者首次达到 `Era::Future` 的回合。
     max_era_turn: Option<u8>,
+    /// 学习者终局时代序号（`Era` 的 `repr(u8)`，1–7）；时代单调推进，
+    /// 即本局达到的最高时代。
+    final_era: u8,
     /// `GameOver` 时学习者商店的空槽数；学习者已被淘汰（商店已归还牌池）时为 `None`。
     empty_shop_slots_end: Option<usize>,
     /// 学习者「商店没有当前时代星级卡却仍重抽」的次数（代理量，见 `EvalReport` 注释）。
@@ -312,6 +327,8 @@ struct PassStats {
     /// 玩法 id → (前四局数, 总局数)。
     playstyle_top4: BTreeMap<&'static str, (usize, usize)>,
     max_era_turns: Vec<f32>,
+    /// 时代序号（1–7）→ 终局停在该时代的完成局数。
+    era_counts: [usize; 7],
     /// 存活到 `GameOver` 的学习者商店空槽数（只收 `Some`）。
     empty_shop_slots: Vec<usize>,
     empty_level_rerolls_sum: usize,
@@ -344,6 +361,9 @@ impl PassStats {
         }
         if let Some(turn) = outcome.max_era_turn {
             self.max_era_turns.push(f32::from(turn));
+        }
+        if (1..=7).contains(&outcome.final_era) {
+            self.era_counts[usize::from(outcome.final_era) - 1] += 1;
         }
         if let Some(empty) = outcome.empty_shop_slots_end {
             self.empty_shop_slots.push(empty);
@@ -725,6 +745,7 @@ fn eval_game(
             rearrange_decisions,
             dominant_playstyle: None,
             max_era_turn,
+            final_era: env.state().players[usize::from(learner)].era as u8,
             empty_shop_slots_end: None,
             empty_level_rerolls,
         });
@@ -761,6 +782,7 @@ fn eval_game(
         rearrange_decisions,
         dominant_playstyle: dominant,
         max_era_turn,
+        final_era: player.era as u8,
         empty_shop_slots_end,
         empty_level_rerolls,
     })
@@ -841,6 +863,13 @@ fn report(
         .collect();
     let win_rate = placements.iter().filter(|place| **place == 1.0).count() as f32 / n as f32;
     let top4_rate = placements.iter().filter(|place| **place <= 4.0).count() as f32 / n as f32;
+    let era_arrivals: BTreeMap<String, usize> = primary
+        .era_counts
+        .iter()
+        .enumerate()
+        .filter(|(_, count)| **count > 0)
+        .map(|(index, count)| (era_label(index as u8 + 1).to_string(), *count))
+        .collect();
     EvalReport {
         games,
         mean_placement: mean,
@@ -855,14 +884,31 @@ fn report(
         truncated,
         primary_anchor: primary_anchor.label(),
         primary_games: n,
+        placements: placements.iter().map(|place| *place as u8).collect(),
         decisions: primary.decisions,
         rearrange_decisions: primary.rearrange_decisions,
         anchors,
         playstyle_top4: primary.playstyle_top4_rates(),
         max_era_mean_turn: mean_or_zero(&primary.max_era_turns),
+        era_arrivals,
+        max_era_games: primary.max_era_turns.len(),
         empty_shop_slots_end: mean_usize_or_zero(&primary.empty_shop_slots),
         empty_shop_games: primary.empty_shop_slots.len(),
         empty_level_rerolls: primary.empty_level_rerolls_sum as f32 / n as f32,
+    }
+}
+
+/// 时代序号到报告标签；与 `Era` 的 serde 命名一致。
+fn era_label(era: u8) -> &'static str {
+    match era {
+        1 => "prehistoric",
+        2 => "primitive",
+        3 => "classical",
+        4 => "feudal",
+        5 => "industrial",
+        6 => "modern",
+        7 => "future",
+        _ => "unknown",
     }
 }
 
@@ -1160,6 +1206,11 @@ mod tests {
             rearrange_decisions: 0,
             dominant_playstyle: playstyle,
             max_era_turn,
+            final_era: if max_era_turn.is_some() {
+                Era::Future as u8
+            } else {
+                Era::Prehistoric as u8
+            },
             empty_shop_slots_end,
             empty_level_rerolls,
         }
@@ -1209,6 +1260,50 @@ mod tests {
         stats.record(outcome(Some(6), Some(4.0), None, None, Some(0), 0));
         let report = report_for(&stats);
         assert_eq!(report.max_era_mean_turn, 16.0);
+    }
+
+    /// 终局时代分布只统计完成局；截断局不计入。
+    #[test]
+    fn era_arrivals_counts_completed_games_by_final_era() {
+        let mut stats = PassStats::default();
+        let mut modern = outcome(Some(1), Some(4.0), None, None, Some(0), 0);
+        modern.final_era = Era::Modern as u8;
+        stats.record(modern);
+        let mut future = outcome(Some(2), Some(4.0), None, Some(15), Some(0), 0);
+        future.final_era = Era::Future as u8;
+        stats.record(future);
+        let mut truncated = outcome(None, None, None, Some(9), None, 0);
+        truncated.final_era = Era::Future as u8;
+        stats.record(truncated);
+
+        let report = report_for(&stats);
+        assert_eq!(report.era_arrivals.get("modern"), Some(&1));
+        assert_eq!(report.era_arrivals.get("future"), Some(&1));
+        assert!(
+            !report.era_arrivals.contains_key("prehistoric"),
+            "没有局的终局时代不得出现在分布里"
+        );
+        assert_eq!(report.max_era_games, 1);
+    }
+
+    /// 逐种子名次按种子序输出，可直接与另一次评测配对。
+    #[test]
+    fn placements_are_reported_in_seed_order() {
+        let mut stats = PassStats::default();
+        for place in [3u8, 5, 1] {
+            stats.record(outcome(Some(place), Some(4.0), None, None, Some(0), 0));
+        }
+        let report = report_for(&stats);
+        assert_eq!(report.placements, vec![3, 5, 1]);
+    }
+
+    /// 同一 eval 重跑，逐种子名次一致；长度等于主轮次完成局数。
+    #[test]
+    fn repeat_eval_keeps_per_seed_placements() {
+        let first = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
+        let again = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
+        assert_eq!(first.placements, again.placements);
+        assert_eq!(first.placements.len(), first.primary_games);
     }
 
     /// 结束空槽只算存活局：2 / 4 两局存活、一局被淘汰 → 3.0，分母 2。

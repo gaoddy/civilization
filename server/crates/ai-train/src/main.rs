@@ -1802,13 +1802,22 @@ fn eval(args: &[String]) -> Result<(), String> {
             report.decisions
         );
         println!(
-            "  完成 {} 局，截断 {} 局（合计 {}），主锚点 {} 计 {} 局",
+            "  完成 {} 局，截断 {} 局（合计 {}），主锚点 {} 计 {} 局，最高时代 {} 局",
             report.games,
             report.truncated,
             report.games + report.truncated,
             report.primary_anchor,
-            report.primary_games
+            report.primary_games,
+            report.max_era_games
         );
+        if !report.era_arrivals.is_empty() {
+            let eras: Vec<String> = report
+                .era_arrivals
+                .iter()
+                .map(|(era, count)| format!("{era} {count}"))
+                .collect();
+            println!("  终局时代：{}", eras.join("，"));
+        }
         for anchor in &report.anchors {
             println!(
                 "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}（{} 局，截断 {}）",
