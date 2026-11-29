@@ -16,9 +16,9 @@ use rule_engine::rng::{RngStreams, seed_from_u64};
 use rule_engine::state::{GameState, MinionInstance, Phase, Seat};
 
 use crate::ablation::{zero_candidate_value, zero_extended};
-use crate::candidates::{CandidateFilter, KeepAll};
 use crate::board_pairs::BoardSample;
 use crate::board_pairs::board_observation;
+use crate::candidates::{CandidateFilter, KeepAll};
 use crate::env::PLAYER_COUNT;
 
 /// 学习座位固定为 0。

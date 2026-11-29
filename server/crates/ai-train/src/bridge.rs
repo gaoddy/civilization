@@ -1241,7 +1241,10 @@ mod tests {
             "socket 路径过长：{}",
             socket.display()
         );
-        assert_ne!(socket, socket_path_for(Path::new("output/models/full-game/run")));
+        assert_ne!(
+            socket,
+            socket_path_for(Path::new("output/models/full-game/run"))
+        );
     }
 
     /// 同一 run_dir 重复启动时 socket 路径可稳定复用作清理目标；名字里带进程号，

@@ -6,12 +6,12 @@
 pub mod ablation;
 #[cfg(feature = "train")]
 pub mod batch;
+pub mod board_pairs;
+#[cfg(feature = "train")]
+pub mod board_value;
 #[cfg(feature = "train")]
 pub mod bridge;
-#[cfg(feature = "train")]
-pub mod pairs_dataset;
 pub mod candidates;
-pub mod board_pairs;
 #[cfg(feature = "train")]
 pub mod demos_bin;
 pub mod env;
@@ -23,6 +23,8 @@ pub mod eval_full;
 pub mod golden;
 pub mod league;
 #[cfg(feature = "train")]
+pub mod pairs_dataset;
+#[cfg(feature = "train")]
 pub mod ppo;
 pub mod random_policy;
 pub mod rearrange;
@@ -33,11 +35,9 @@ pub mod teacher;
 #[cfg(feature = "train")]
 pub mod timing;
 #[cfg(feature = "train")]
-pub mod board_value;
+pub mod train_full_game;
 #[cfg(feature = "train")]
 pub mod train_recruit;
-#[cfg(feature = "train")]
-pub mod train_full_game;
 #[cfg(feature = "train")]
 pub mod trainer;
 pub mod weak_greedy;

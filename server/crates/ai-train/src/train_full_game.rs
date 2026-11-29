@@ -20,9 +20,9 @@ use rule_engine::error::EngineError;
 use rule_engine::playstyles;
 use rule_engine::state::{MinionInstance, Seat};
 
+use crate::board_pairs::BoardSample;
 use crate::bridge::{Hello, UpdateStats};
 use crate::candidates::{CandidateFilter, select_filter};
-use crate::board_pairs::BoardSample;
 use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
 use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
@@ -227,8 +227,9 @@ fn resolve_annealing_plan(
     let path = run_dir.join(PLAN_FILE);
     if !resume {
         let body = serde_json::json!({ "planned_optimizer_steps": session_planned_steps });
-        let encoded = serde_json::to_vec(&body)
-            .map_err(|error| FullGameError::Io(format!("序列化 {} 失败：{error}", path.display())))?;
+        let encoded = serde_json::to_vec(&body).map_err(|error| {
+            FullGameError::Io(format!("序列化 {} 失败：{error}", path.display()))
+        })?;
         // 先写临时文件再改名，避免中断留下半截 plan.json。
         let tmp = run_dir.join(format!("{PLAN_FILE}.tmp"));
         std::fs::write(&tmp, encoded)
@@ -238,8 +239,9 @@ fn resolve_annealing_plan(
     }
     match std::fs::read_to_string(&path) {
         Ok(text) => {
-            let value: serde_json::Value = serde_json::from_str(&text)
-                .map_err(|error| FullGameError::Io(format!("解析 {} 失败：{error}", path.display())))?;
+            let value: serde_json::Value = serde_json::from_str(&text).map_err(|error| {
+                FullGameError::Io(format!("解析 {} 失败：{error}", path.display()))
+            })?;
             value
                 .get("planned_optimizer_steps")
                 .and_then(serde_json::Value::as_u64)
@@ -777,7 +779,9 @@ fn check_decision(
         )));
     }
     if !value.is_finite() {
-        return Err(FullGameError::NonFinite(format!("{context} 价值 = {value}")));
+        return Err(FullGameError::NonFinite(format!(
+            "{context} 价值 = {value}"
+        )));
     }
     Ok(())
 }
@@ -1042,7 +1046,10 @@ struct FullGamePlan {
 }
 
 /// 主线程抽样：学习者座位与每个座位的对手策略。
-fn plan_full_game_episode(env: &mut FullEnv, episode_index: usize) -> Result<FullGamePlan, FullGameError> {
+fn plan_full_game_episode(
+    env: &mut FullEnv,
+    episode_index: usize,
+) -> Result<FullGamePlan, FullGameError> {
     let learner = (episode_index % PLAYER_COUNT) as Seat;
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
     let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
@@ -1232,7 +1239,10 @@ fn run_full_game_episode_planned(
                 &obs,
                 &logits,
                 value,
-                &format!("八人完整对局第 {episode_index} 局座位 {seat} 第 {} 回合", env.turn()),
+                &format!(
+                    "八人完整对局第 {episode_index} 局座位 {seat} 第 {} 回合",
+                    env.turn()
+                ),
             )?;
             let choice =
                 forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), rng));
@@ -1510,10 +1520,9 @@ impl<'a> SampleWorker<'a> {
                 }
             }
             EnvMix::FullGame => {
-                let plan = task
-                    .plan
-                    .as_ref()
-                    .ok_or_else(|| FullGameError::NoData("八人完整对局任务缺少座位计划".to_string()))?;
+                let plan = task.plan.as_ref().ok_or_else(|| {
+                    FullGameError::NoData("八人完整对局任务缺少座位计划".to_string())
+                })?;
                 let (episode_return, placement, outcomes, stats) = run_full_game_episode_planned(
                     self.catalog,
                     &mut self.full_game_env,
@@ -1659,7 +1668,9 @@ pub fn train_full_game(
         return Err(FullGameError::NoData("种子池为空".to_string()));
     }
     if cfg.recruit_mix > 0.0 && distribution.is_empty() {
-        return Err(FullGameError::NoData("单座位构筑混训需要棋盘分布".to_string()));
+        return Err(FullGameError::NoData(
+            "单座位构筑混训需要棋盘分布".to_string(),
+        ));
     }
     let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
     if heroes.is_empty() {
@@ -1732,7 +1743,8 @@ pub fn train_full_game(
     // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
     let start_optimizer_step = trainer.optimizer_step();
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
-    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.recruit_mix, cfg.ppo.epochs);
+    let session_planned_steps =
+        planned_optimizer_steps(total_updates, cfg.recruit_mix, cfg.ppo.epochs);
     let total_planned_steps = resolve_annealing_plan(
         run_dir,
         cfg.resume,
@@ -2079,7 +2091,10 @@ mod tests {
             "装载棋盘估值价值头不得覆盖演员主干"
         );
         for name in ["value.0.weight", "value.1.bias"] {
-            assert_eq!(actor.tensors[name], board_value.tensors[name], "{name} 应来自棋盘估值");
+            assert_eq!(
+                actor.tensors[name], board_value.tensors[name],
+                "{name} 应来自棋盘估值"
+            );
         }
     }
 
@@ -2583,7 +2598,10 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .expect("系统时钟")
             .as_nanos();
-        std::env::temp_dir().join(format!("ai-train-full_game-{tag}-{}-{nanos}", std::process::id()))
+        std::env::temp_dir().join(format!(
+            "ai-train-full_game-{tag}-{}-{nanos}",
+            std::process::id()
+        ))
     }
 
     fn real_python() -> PathBuf {
@@ -2967,7 +2985,14 @@ mod grpo_tests {
     #[test]
     fn round_stats_are_null_for_recruit_only_round() {
         let mut accumulator = RoundStatsAccumulator::default();
-        accumulator.observe(&round_outcome(EnvMix::Recruit, Some(1), Vec::new(), None, 2, 1));
+        accumulator.observe(&round_outcome(
+            EnvMix::Recruit,
+            Some(1),
+            Vec::new(),
+            None,
+            2,
+            1,
+        ));
         let stats = accumulator.stats();
         assert_eq!(stats.truncation_rate, None);
         assert_eq!(stats.no_op_rearrange_rate, None);
@@ -2980,7 +3005,14 @@ mod grpo_tests {
     #[test]
     fn round_stats_count_truncation_only_for_c2() {
         let mut accumulator = RoundStatsAccumulator::default();
-        accumulator.observe(&round_outcome(EnvMix::Recruit, None, Vec::new(), None, 0, 0));
+        accumulator.observe(&round_outcome(
+            EnvMix::Recruit,
+            None,
+            Vec::new(),
+            None,
+            0,
+            0,
+        ));
         accumulator.observe(&round_outcome(
             EnvMix::FullGame,
             None,
@@ -3229,7 +3261,10 @@ mod ablate_tests {
         )
         .expect("构造采样 worker");
         assert!(worker.recruit_env.ablation(), "单座位构筑环境应开启消融");
-        assert!(worker.full_game_env.ablation(), "八人完整对局环境应开启消融");
+        assert!(
+            worker.full_game_env.ablation(),
+            "八人完整对局环境应开启消融"
+        );
 
         // 单座位构筑混合局走 worker 内的 recruit_env。
         let recruit = worker

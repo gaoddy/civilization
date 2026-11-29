@@ -13,8 +13,8 @@ use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 
-use crate::bridge::Hello;
 use crate::board_pairs::BoardSample;
+use crate::bridge::Hello;
 use crate::env_recruit::{RecruitEnv, RewardMode};
 use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
@@ -298,8 +298,14 @@ fn run_recruit_batch(
         for _ in 0..threads {
             scope.spawn(|| {
                 let worker = || -> Result<(), RecruitError> {
-                    let mut worker =
-                        RecruitWorker::new(catalog, distribution, heroes, value_weights, cfg, weights)?;
+                    let mut worker = RecruitWorker::new(
+                        catalog,
+                        distribution,
+                        heroes,
+                        value_weights,
+                        cfg,
+                        weights,
+                    )?;
                     loop {
                         let slot = next.fetch_add(1, Ordering::Relaxed);
                         if slot >= indices.len() {
@@ -378,7 +384,8 @@ pub fn train_recruit(
     // 续训时 worker 以检查点为准，初始权重不参与；此时不去做棋盘估值复制，
     // 避免旧目录与新棋盘估值形状不一致时把一次合法续训卡在无关的初始化上。
     let board_value_copied = if cfg.init_from_board_value && !cfg.resume {
-        let source = board_value.ok_or_else(|| RecruitError::NoData("热启动需要棋盘估值权重".to_string()))?;
+        let source = board_value
+            .ok_or_else(|| RecruitError::NoData("热启动需要棋盘估值权重".to_string()))?;
         let copied = copy_matching(&mut weights, source)?;
         println!("从棋盘估值热启动：复制 {copied} 个张量");
         copied
@@ -388,7 +395,11 @@ pub fn train_recruit(
         }
         0
     };
-    let value_weights = if cfg.value_reward { board_value.cloned() } else { None };
+    let value_weights = if cfg.value_reward {
+        board_value.cloned()
+    } else {
+        None
+    };
     if cfg.value_reward && value_weights.is_none() {
         return Err(RecruitError::NoData("价值奖励需要棋盘估值权重".to_string()));
     }

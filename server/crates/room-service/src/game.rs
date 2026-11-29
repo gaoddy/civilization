@@ -380,7 +380,8 @@ fn search_config_from_env() -> bot_ai::search::SearchConfig {
 pub fn bot_policy_from_env(catalog: &Catalog) -> Box<dyn bot_ai::Policy + Send + Sync> {
     let mode = std::env::var("BOT_POLICY").unwrap_or_else(|_| "heuristic".to_string());
     if mode == "neural" {
-        let dir = std::env::var("BOT_MODEL_DIR").unwrap_or_else(|_| "output/models/full-game".to_string());
+        let dir = std::env::var("BOT_MODEL_DIR")
+            .unwrap_or_else(|_| "output/models/full-game".to_string());
         let search = search_config_from_env();
         println!("room-service: 解码 {:?}", search.mode);
         // 进程级共享：同一（权重目录，解码配置）只读一次，后续对局复用同一份只读策略。

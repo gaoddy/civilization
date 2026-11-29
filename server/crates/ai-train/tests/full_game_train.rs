@@ -8,7 +8,8 @@
 use ai_core::CardIndex;
 use ai_model::ModelConfig;
 use ai_train::train_full_game::{
-    FullGameConfig, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, planned_optimizer_steps,
+    EnvMix, FullGameConfig, MixSampler, STEP_COST, decision_reward, load_actor,
+    planned_optimizer_steps,
 };
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
@@ -98,7 +99,10 @@ fn recruit_mix_ratio_is_honored() {
         }
     }
     let ratio = recruit as f32 / ROUNDS as f32;
-    assert!((ratio - 0.3).abs() <= 0.02, "单座位构筑占比应为 0.3，实际 {ratio}");
+    assert!(
+        (ratio - 0.3).abs() <= 0.02,
+        "单座位构筑占比应为 0.3，实际 {ratio}"
+    );
 }
 
 /// 默认结构固定为 512×4，棋盘估值/单座位构筑/八人完整对局三阶段才能直接互装权重。

@@ -180,8 +180,10 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
-            let dir = std::env::temp_dir()
-                .join(format!("ai-train-pairs-dataset-{}-{counter}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!(
+                "ai-train-pairs-dataset-{}-{counter}",
+                std::process::id()
+            ));
             fs::create_dir_all(&dir).expect("创建测试目录");
             Self { dir }
         }

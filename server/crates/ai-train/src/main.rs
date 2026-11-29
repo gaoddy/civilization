@@ -78,7 +78,10 @@ fn parse_ablate_flag(flag: &str, value: &str) -> Result<bool, String> {
 #[cfg(feature = "train")]
 fn reject_timing(args: &[String]) -> Result<(), String> {
     if args.iter().any(|value| value == "--timing") {
-        return Err("--timing 只用于 profile 子命令；train-board-value/recruit/full-game 固定不开分段计时".to_string());
+        return Err(
+            "--timing 只用于 profile 子命令；train-board-value/recruit/full-game 固定不开分段计时"
+                .to_string(),
+        );
     }
     Ok(())
 }
@@ -694,8 +697,8 @@ fn board_value(args: &[String]) -> Result<(), String> {
     let index = ai_core::CardIndex::build(&catalog);
     let pairs = read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
     // Python 训练读的是 `obs.bin`；校准必须与数据同一消融口径。
-    let ablate =
-        ai_train::pairs_dataset::read_ablate_features(&data_dir).map_err(|error| error.to_string())?;
+    let ablate = ai_train::pairs_dataset::read_ablate_features(&data_dir)
+        .map_err(|error| error.to_string())?;
     let cfg = BoardValueConfig {
         steps,
         seed,
@@ -871,9 +874,10 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     }
 
     let catalog = catalog();
-    let pairs =
-        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
+    let pairs = ai_train::board_value::read_pairs(&pairs_path, &catalog)
+        .map_err(|error| error.to_string())?;
+    let board_value =
+        ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
     let pool = distribution_boards(&pairs, distribution);
     let cfg = RecruitConfig {
         episodes,
@@ -1232,9 +1236,10 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let seed = settings.seed;
 
     let catalog = catalog();
-    let pairs =
-        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
+    let pairs = ai_train::board_value::read_pairs(&pairs_path, &catalog)
+        .map_err(|error| error.to_string())?;
+    let board_value =
+        ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
     // 单座位构筑权重缺失时允许从随机初始化开始，便于只跑八人完整对局的冒烟。
     let recruit = ai_model::Weights::load(&recruit_path).ok();
     if recruit.is_none() {
@@ -1426,9 +1431,10 @@ fn profile(args: &[String]) -> Result<(), String> {
     let timing_log = timing_log.unwrap_or_else(|| out_dir.join("timing.jsonl"));
 
     let catalog = catalog();
-    let pairs =
-        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
+    let pairs = ai_train::board_value::read_pairs(&pairs_path, &catalog)
+        .map_err(|error| error.to_string())?;
+    let board_value =
+        ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
     let recruit = ai_model::Weights::load(&recruit_path).ok();
     if recruit.is_none() {
         eprintln!(
@@ -2018,8 +2024,10 @@ mod tests {
     /// 任务书里的基线配置必须能原样解析，并与文件值逐项一致。
     #[test]
     fn bundled_baseline_config_parses_exact_values() {
-        let config = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
-            .expect("基线配置应可解析");
+        let config = parse_config(include_str!(
+            "../../../../train/configs/full-game-baseline.toml"
+        ))
+        .expect("基线配置应可解析");
         assert_eq!(config.model.hidden, Some(512));
         assert_eq!(config.model.layers, Some(4));
         assert_eq!(config.model.card_emb, Some(32));
@@ -2038,13 +2046,16 @@ mod tests {
     #[test]
     fn cli_model_defaults_match_full_game_config_and_baseline() {
         let model = ai_train::train_full_game::FullGameConfig::default().model;
-        let defaults = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let defaults =
+            FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         assert_eq!(defaults.hidden, model.hidden);
         assert_eq!(defaults.layers, model.layers);
         assert_eq!(defaults.card_emb, model.card_emb);
 
-        let baseline = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
-            .expect("基线配置应可解析");
+        let baseline = parse_config(include_str!(
+            "../../../../train/configs/full-game-baseline.toml"
+        ))
+        .expect("基线配置应可解析");
         let from_baseline = FullGameSettings::resolve(&baseline, &FullGameOverrides::default());
         assert_eq!(from_baseline.hidden, model.hidden);
         assert_eq!(from_baseline.layers, model.layers);
@@ -2084,8 +2095,10 @@ mod tests {
             a_wins: true,
         }];
 
-        let dir =
-            std::env::temp_dir().join(format!("ai-train-board-pairs-ablate-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "ai-train-board-pairs-ablate-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建临时目录");
         let off_pairs = dir.join("off").join("pairs.jsonl");
@@ -2112,12 +2125,18 @@ mod tests {
     /// 消融配置除 `[run] ablate_features` 外必须与基线逐字段一致。
     #[test]
     fn bundled_ablation_configs_parse_exactly() {
-        let baseline = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
-            .expect("基线配置应可解析");
-        let on = parse_config(include_str!("../../../../train/configs/full-game-ablate-on.toml"))
-            .expect("开启消融的配置应可解析");
-        let off = parse_config(include_str!("../../../../train/configs/full-game-ablate-off.toml"))
-            .expect("关闭消融的配置应可解析");
+        let baseline = parse_config(include_str!(
+            "../../../../train/configs/full-game-baseline.toml"
+        ))
+        .expect("基线配置应可解析");
+        let on = parse_config(include_str!(
+            "../../../../train/configs/full-game-ablate-on.toml"
+        ))
+        .expect("开启消融的配置应可解析");
+        let off = parse_config(include_str!(
+            "../../../../train/configs/full-game-ablate-off.toml"
+        ))
+        .expect("关闭消融的配置应可解析");
 
         assert_eq!(on.run.ablate_features, Some(true));
         assert_eq!(off.run.ablate_features, Some(false));
@@ -2138,7 +2157,8 @@ mod tests {
         let error = parse_ablate_flag("--ablate-features", "yes").expect_err("非法值应报错");
         assert!(error.contains("on") && error.contains("off"), "{error}");
 
-        let absent = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let absent =
+            FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         let explicit_off = FullGameSettings::resolve(
             &FileConfig::default(),
             &FullGameOverrides {
@@ -2149,8 +2169,10 @@ mod tests {
         assert_eq!(absent.ablate_features, explicit_off.ablate_features);
         assert!(!absent.ablate_features, "缺省必须关闭");
 
-        let on_file = parse_config(include_str!("../../../../train/configs/full-game-ablate-on.toml"))
-            .expect("开启消融的配置应可解析");
+        let on_file = parse_config(include_str!(
+            "../../../../train/configs/full-game-ablate-on.toml"
+        ))
+        .expect("开启消融的配置应可解析");
         assert!(
             FullGameSettings::resolve(&on_file, &FullGameOverrides::default()).ablate_features,
             "TOML 的 ablate_features=true 应生效"
@@ -2178,7 +2200,8 @@ mod tests {
              [run]\nepisodes = 10\nseed = 7\n",
         )
         .expect("文件配置应可解析");
-        let defaults = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let defaults =
+            FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         let from_file = FullGameSettings::resolve(&file, &FullGameOverrides::default());
         assert_eq!(defaults.hidden, 512, "没有配置时用内置默认值");
         assert_eq!(from_file.hidden, 256, "配置文件覆盖默认值");
@@ -2234,7 +2257,8 @@ mod tests {
     /// 语法正确但范围无效的配置必须在训练前被拒绝；CLI 覆盖后的值同样校验。
     #[test]
     fn settings_validate_rejects_out_of_range_values() {
-        let valid = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let valid =
+            FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         valid.validate().expect("默认配置应有效");
 
         let broken = [
