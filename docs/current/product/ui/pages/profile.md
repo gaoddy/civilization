@@ -26,7 +26,7 @@
             ├─ ProfileStatusWrap / ProfileStatus：加载态提示
             └─ ProfileColumns（桌面横向两栏，手机纵向单列，间距 space-lg）
                ├─ ProfileIdentityCard（raised，桌面吸收左栏整高）
-               │  ├─ ProfileAvatar：昵称首字，桌面 76 / 手机 56
+               │  ├─ ProfileAvatar：玩家头像，桌面 76 / 手机 56
                │  ├─ ProfileName：显示名
                │  └─ 「当前段位」+ ProfileTier：段位名，金字强调
                └─ ProfileMain（纵向，吸收剩余高度）
@@ -65,6 +65,7 @@
 | --- | --- |
 | 目标玩家 | `GameStore.profile_target`；为空时服务端按本人返回 |
 | 昵称、积分、段位、最高段位 | `PlayerProfile.displayName`、`rating`、`tier`、`highestTier` |
+| 头像 | `PlayerProfile.avatarId`，按 id 取本地素材，缺失回退默认头像（[头像块](../components/user-avatar.md)） |
 | 最近战绩可见性 | `PlayerProfile.recentVisible` |
 | 前 4 名比例 | `PlayerProfile.top4Ratio`（0–1），页面按百分数展示 |
 | 最近战绩 | `PlayerProfile.recent[]`：`placement`、`ratingDelta`、`ratingAfter`、`finishedAt`（页面展示前三项） |

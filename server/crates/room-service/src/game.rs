@@ -144,6 +144,8 @@ pub enum RoomCommand {
     StartGame { player_id: String },
     /// 房主切换机器人补位；由连接层在大厅阶段处理。
     SetBotFill { player_id: String, enabled: bool },
+    /// 玩家头像已更新；由连接层持久化后转发，仅大厅座位行需要刷新。
+    SetAvatar { player_id: String, avatar_id: String },
     /// 招募意图；`client_intent_id` 用于幂等去重。
     Intent {
         player_id: String,
@@ -923,6 +925,8 @@ impl GameTask {
                 // 已进入对局，开始与补位开关都只在大厅阶段有效。
                 self.player_error(&player_id, None, ErrorCode::InvalidStage, "对局已开始")
             }
+            // 对局内座位行展示英雄头像；玩家头像变更不影响本局视图。
+            RoomCommand::SetAvatar { .. } => Vec::new(),
             RoomCommand::RequestSnapshot { player_id } => self.snapshot_for_player(&player_id),
             RoomCommand::Reconnect {
                 player_id,
@@ -2474,6 +2478,7 @@ mod tests {
             .map(|seat| PlayerSlot {
                 player_id: format!("p{seat}"),
                 display_name: format!("玩家{seat}"),
+                avatar_id: String::new(),
                 ready: true,
                 is_bot: false,
                 channel: SeatChannel::new(),

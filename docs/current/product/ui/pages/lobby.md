@@ -26,7 +26,7 @@
       │     │  ├─ LobbyHallImage：大厅图，占满剩余高度，cover 裁切
       │     │  └─ LobbyLeftActions：好友入口（图标 + 在线数）· 卡牌图鉴 · 排行榜 · 账号（仅 Steam 构建）
       │     └─ LobbyRight（3）
-      │        ├─ LobbyPlayerCard：头像缩写 + 名字 + 玩家长编号，整块可点，进入本人个人主页
+      │        ├─ LobbyPlayerCard：玩家头像 + 名字 + 玩家长编号，整块可点，进入本人个人主页
       │        ├─ LobbyMiddle：占满剩余高度
       │        │  ├─ LobbyRankCard：段位与积分（默认模式）
       │        │  └─ LobbyQueueCard：等待时长与排队人数（排队中替换段位卡）

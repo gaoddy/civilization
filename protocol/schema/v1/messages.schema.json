@@ -222,10 +222,11 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["playerId", "displayName", "ready", "isHost", "seat"],
+            "required": ["playerId", "displayName", "ready", "isHost", "seat", "avatarId"],
             "properties": {
               "playerId": { "type": "string" },
               "displayName": { "type": "string" },
+              "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
               "ready": { "type": "boolean" },
               "isHost": { "type": "boolean" },
               "seat": { "type": "integer", "minimum": 0, "maximum": 7 }
@@ -545,11 +546,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["playerId", "playerCode", "displayName", "status"],
+            "required": ["playerId", "playerCode", "displayName", "status", "avatarId"],
             "properties": {
               "playerId": { "type": "string" },
               "playerCode": { "type": "string", "description": "6 位玩家编号" },
               "displayName": { "type": "string" },
+              "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
               "status": { "type": "string", "enum": ["online", "inGame", "offline"] }
             }
           }
@@ -563,11 +565,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["playerId", "playerCode", "displayName", "sentAt"],
+            "required": ["playerId", "playerCode", "displayName", "sentAt", "avatarId"],
             "properties": {
               "playerId": { "type": "string" },
               "playerCode": { "type": "string" },
               "displayName": { "type": "string" },
+              "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
               "sentAt": { "type": "string", "format": "date-time" }
             }
           }
@@ -577,11 +580,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["playerId", "playerCode", "displayName", "relation"],
+            "required": ["playerId", "playerCode", "displayName", "relation", "avatarId"],
             "properties": {
               "playerId": { "type": "string" },
               "playerCode": { "type": "string" },
               "displayName": { "type": "string" },
+              "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
               "relation": { "type": "string", "enum": ["none", "friend", "incoming", "outgoing"] }
             }
           }
@@ -591,11 +595,12 @@
     "FriendRequestItem": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["playerId", "playerCode", "displayName", "sentAt"],
+      "required": ["playerId", "playerCode", "displayName", "sentAt", "avatarId"],
       "properties": {
         "playerId": { "type": "string" },
         "playerCode": { "type": "string" },
         "displayName": { "type": "string" },
+        "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
         "sentAt": { "type": "string", "format": "date-time" }
       }
     },
@@ -654,6 +659,19 @@
         "code": { "type": "string", "description": "短信验证码" }
       }
     },
+    "SetAvatar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avatarId"],
+      "properties": {
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "头像 id；须在服务端内容头像清单内"
+        }
+      }
+    },
     "CreateRoomInvite": {
       "type": "object",
       "additionalProperties": false,
@@ -673,12 +691,13 @@
       "additionalProperties": false,
       "required": [
         "playerId", "playerCode", "displayName", "steamBound", "phoneBound",
-        "rating", "tier", "highestTier"
+        "rating", "tier", "highestTier", "avatarId"
       ],
       "properties": {
         "playerId": { "type": "string", "description": "内部不透明标识，不向玩家展示" },
         "playerCode": { "type": "string", "description": "6 位玩家编号" },
         "displayName": { "type": "string" },
+        "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
         "steamBound": { "type": "boolean", "description": "账号是否绑定 Steam 身份" },
         "phoneBound": { "type": "boolean", "description": "账号是否绑定手机号" },
         "maskedPhone": { "type": ["string", "null"], "description": "前 3 位与后 4 位保留，其余用 *；未绑定为 null" },
@@ -743,11 +762,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["rank", "playerId", "displayName", "tier", "rating"],
+            "required": ["rank", "playerId", "displayName", "tier", "rating", "avatarId"],
             "properties": {
               "rank": { "type": "integer", "minimum": 1, "maximum": 100 },
               "playerId": { "type": "string", "description": "内部不透明标识，用于跳转个人主页" },
               "displayName": { "type": "string" },
+              "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
               "tier": { "type": "string", "description": "段位 id" },
               "rating": { "type": "integer", "minimum": 0 }
             }
@@ -760,11 +780,12 @@
       "additionalProperties": false,
       "required": [
         "playerId", "displayName", "rating", "tier", "highestTier",
-        "recentVisible", "top4Ratio", "recent"
+        "recentVisible", "top4Ratio", "recent", "avatarId"
       ],
       "properties": {
         "playerId": { "type": "string", "description": "内部不透明标识，不向玩家展示" },
         "displayName": { "type": "string" },
+        "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
         "rating": { "type": "integer", "minimum": 0 },
         "tier": { "type": "string", "description": "当前段位 id" },
         "highestTier": { "type": "string", "description": "历史最高段位 id" },

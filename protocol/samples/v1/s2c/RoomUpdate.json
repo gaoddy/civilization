@@ -14,6 +14,7 @@
       {
         "playerId": "p_00",
         "displayName": "Ada",
+        "avatarId": "davinci",
         "ready": true,
         "isHost": true,
         "seat": 0

@@ -14,6 +14,7 @@ const CORNER_INSET := "space-sm"
 var seat := 0
 var player_id := ""
 var display_name := ""
+var avatar_id := ""
 var is_self := false
 var occupied := false
 var is_host := false
@@ -36,6 +37,7 @@ func setup(seat_number: int, player: Dictionary, self_seat: bool) -> void:
     display_name = "" if not occupied else str(player.get("displayName", player_id))
     if occupied and display_name == "":
         display_name = player_id
+    avatar_id = "" if not occupied else str(player.get("avatarId", ""))
     is_self = self_seat
     is_host = occupied and bool(player.get("isHost", false))
     is_ready = occupied and bool(player.get("ready", false))
@@ -129,46 +131,47 @@ func _content() -> Control:
     return column
 
 
-func _avatar() -> PanelContainer:
-    var side := UITheme.stage_metric("room-seat-avatar-size")
-    var avatar := PanelContainer.new()
-    avatar.name = "SeatAvatar"
-    avatar.custom_minimum_size = Vector2(side, side)
-    avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    avatar.add_theme_stylebox_override("panel", _avatar_style(side))
+func _avatar() -> Control:
+    var side := int(UITheme.stage_metric("room-seat-avatar-size"))
+    if occupied:
+        var ring := (
+            UITheme.color("color-accent")
+            if is_self
+            else UITheme.color("color-border-strong")
+        )
+        var avatar := UserAvatar.create(avatar_id, side, ring)
+        avatar.name = "SeatAvatar"
+        avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        return avatar
 
-    var initial := "+" if not occupied else display_name.substr(0, 1)
-    var text := UIControls.label(initial, UITheme.font_size("font-title"), false)
+    var empty := PanelContainer.new()
+    empty.name = "SeatAvatar"
+    empty.custom_minimum_size = Vector2(side, side)
+    empty.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    empty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    empty.add_theme_stylebox_override("panel", _empty_avatar_style(side))
+
+    var text := UIControls.label("+", UITheme.font_size("font-title"), false)
     text.name = "SeatAvatarText"
     text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    if not occupied:
-        text.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
-    elif is_self:
-        text.add_theme_color_override("font_color", UITheme.color("color-accent"))
-    else:
-        text.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
-    avatar.add_child(text)
-    return avatar
+    text.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
+    empty.add_child(text)
+    return empty
 
 
-func _avatar_style(side: int) -> StyleBoxFlat:
+## 空位头像底板：透明底 + 细描边，圆角取边长一半。
+func _empty_avatar_style(side: int) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
     style.set_corner_radius_all(side / 2)
     style.set_content_margin_all(0)
     style.set_border_width_all(1)
-    if not occupied:
-        style.bg_color = UITheme.color("color-transparent")
-        style.border_color = UITheme.color("color-border")
-    elif is_self:
-        style.bg_color = UITheme.alpha("color-accent", 0.12)
-        style.border_color = UITheme.color("color-accent")
-    else:
-        style.bg_color = UITheme.color("color-surface-sunken")
-        style.border_color = UITheme.color("color-border-strong")
+    style.bg_color = UITheme.color("color-transparent")
+    style.border_color = UITheme.color("color-border")
     return style
 
 

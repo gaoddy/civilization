@@ -59,6 +59,8 @@ pub type RoomId = String;
 pub struct PlayerSlot {
     pub player_id: String,
     pub display_name: String,
+    /// 玩家头像 id；机器人座位为空串。
+    pub avatar_id: String,
     pub ready: bool,
     /// 是否是开局时补入的机器人；机器人不参与离开、踢人、断线宽限与房主转移。
     pub is_bot: bool,
@@ -75,6 +77,7 @@ impl PlayerSlot {
         Self {
             player_id: session.player_id.clone(),
             display_name: session.display_name.clone(),
+            avatar_id: session.avatar_id.clone(),
             ready: false,
             is_bot: false,
             channel: SeatChannel::new(),
@@ -88,6 +91,7 @@ impl PlayerSlot {
         Self {
             player_id: format!("bot:{room_id}:{seat}"),
             display_name: format!("机器人 {n}"),
+            avatar_id: String::new(),
             ready: true,
             is_bot: true,
             channel: SeatChannel::new(),
@@ -636,6 +640,22 @@ impl RoomRegistry {
         Ok(())
     }
 
+    /// 更新大厅座位上的玩家头像；只改展示字段，不影响准备状态。
+    pub fn set_avatar(
+        &mut self,
+        room_id: &str,
+        player_id: &str,
+        avatar_id: &str,
+    ) -> Result<(), RoomError> {
+        let room = self.rooms.get_mut(room_id).ok_or(RoomError::NotFound)?;
+        if room.phase != Phase::Lobby {
+            return Err(RoomError::WrongPhase);
+        }
+        let slot = room.slot_mut(player_id).ok_or(RoomError::NotInRoom)?;
+        slot.avatar_id = avatar_id.to_string();
+        Ok(())
+    }
+
     /// 标记座位离线但保留座位，用于大厅断线宽限。
     pub fn mark_disconnected(
         &mut self,
@@ -843,6 +863,10 @@ impl RoomRegistry {
                 .filter(|(_, slot)| !slot.is_bot)
                 .map(|(&seat, slot)| RoomUpdatePlayersItem {
                     display_name: slot.display_name.clone(),
+                    avatar_id: slot
+                        .avatar_id
+                        .parse()
+                        .expect("头像 id 来自账号，长度不超过协议上限"),
                     is_host: slot.player_id == room.host_id,
                     player_id: slot.player_id.clone(),
                     ready: slot.ready,

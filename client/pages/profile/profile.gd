@@ -170,26 +170,15 @@ func _identity_card(profile: Dictionary, fill_height: bool) -> PanelContainer:
     return card
 
 
-## 头像块：昵称首字，颜色与大厅玩家卡一致。
-func _avatar(profile: Dictionary) -> PanelContainer:
-    var avatar := PanelContainer.new()
+## 头像块：玩家头像，取 PlayerProfile.avatarId，缺失时回退默认头像。
+func _avatar(profile: Dictionary) -> UserAvatar:
+    var side := int(UITheme.stage_metric("profile-avatar-size"))
+    var avatar := UserAvatar.create(
+        str(profile.get("avatarId", "")), side, UITheme.color("color-accent")
+    )
     avatar.name = "ProfileAvatar"
-    var side := UITheme.stage_metric("profile-avatar-size")
-    avatar.custom_minimum_size = Vector2(side, side)
     avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    avatar.add_theme_stylebox_override("panel", UITheme.panel_style("accent"))
-
-    var center := CenterContainer.new()
-    avatar.add_child(center)
-    var display_name := str(profile.get("displayName", ""))
-    var initial := UIControls.label(
-        display_name.substr(0, 1) if display_name != "" else "?",
-        UITheme.font_size("font-display"),
-        false,
-    )
-    initial.add_theme_color_override("font_color", UITheme.color("color-accent"))
-    center.add_child(initial)
     return avatar
 
 

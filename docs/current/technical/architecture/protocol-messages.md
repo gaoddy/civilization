@@ -163,6 +163,12 @@
 | --- | --- | --- | --- |
 | `cardId` | string | 是 |  |
 
+### SetAvatar
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `avatarId` | string | 是 | 头像 id；须在服务端内容头像清单内 |
+
 ### SetBotFill
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -183,6 +189,7 @@
 | `playerId` | string | 是 | 内部不透明标识，不向玩家展示 |
 | `playerCode` | string | 是 | 6 位玩家编号 |
 | `displayName` | string | 是 |  |
+| `avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `steamBound` | boolean | 是 | 账号是否绑定 Steam 身份 |
 | `phoneBound` | boolean | 是 | 账号是否绑定手机号 |
 | `maskedPhone` | string | null | 否 | 前 3 位与后 4 位保留，其余用 *；未绑定为 null |
@@ -279,17 +286,20 @@
 | `friends[].playerId` | string | 是 |  |
 | `friends[].playerCode` | string | 是 | 6 位玩家编号 |
 | `friends[].displayName` | string | 是 |  |
+| `friends[].avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `friends[].status` | enum | 是 |  |
 | `incoming` | array<FriendRequestItem> | 是 |  |
 | `outgoing` | array<object> | 是 |  |
 | `outgoing[].playerId` | string | 是 |  |
 | `outgoing[].playerCode` | string | 是 |  |
 | `outgoing[].displayName` | string | 是 |  |
+| `outgoing[].avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `outgoing[].sentAt` | string | 是 |  |
 | `recent` | array<object> | 是 |  |
 | `recent[].playerId` | string | 是 |  |
 | `recent[].playerCode` | string | 是 |  |
 | `recent[].displayName` | string | 是 |  |
+| `recent[].avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `recent[].relation` | enum | 是 |  |
 
 ### GameOver
@@ -342,6 +352,7 @@
 | `entries[].rank` | integer | 是 |  |
 | `entries[].playerId` | string | 是 | 内部不透明标识，用于跳转个人主页 |
 | `entries[].displayName` | string | 是 |  |
+| `entries[].avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `entries[].tier` | string | 是 | 段位 id |
 | `entries[].rating` | integer | 是 |  |
 
@@ -372,6 +383,7 @@
 | --- | --- | --- | --- |
 | `playerId` | string | 是 | 内部不透明标识，不向玩家展示 |
 | `displayName` | string | 是 |  |
+| `avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `rating` | integer | 是 |  |
 | `tier` | string | 是 | 当前段位 id |
 | `highestTier` | string | 是 | 历史最高段位 id |
@@ -416,6 +428,7 @@
 | `players` | array<object> | 是 |  |
 | `players[].playerId` | string | 是 |  |
 | `players[].displayName` | string | 是 |  |
+| `players[].avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `players[].ready` | boolean | 是 |  |
 | `players[].isHost` | boolean | 是 |  |
 | `players[].seat` | integer | 是 |  |
@@ -458,6 +471,7 @@
 | `playerId` | string | 是 |  |
 | `playerCode` | string | 是 |  |
 | `displayName` | string | 是 |  |
+| `avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `sentAt` | string | 是 |  |
 
 ### SelfStats

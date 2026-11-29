@@ -1645,6 +1645,53 @@ async fn join_room_twice_reports_already_in_room() {
     assert_eq!(guest.recv_error().await, ErrorCode::AlreadyInRoom);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn set_avatar_updates_account_and_room() {
+    let addr = common::start_server().await;
+    let mut host = WsClient::connect(addr).await;
+    let (code, host_id) = create_room_ws(&mut host, "avatar-host").await;
+
+    host.send("SetAvatar", json!({ "avatarId": "davinci" }))
+        .await;
+    let view = loop {
+        if let ServerMessage::AccountView(view) = host.recv_room().await {
+            break view;
+        }
+    };
+    assert_eq!(view.avatar_id.to_string(), "davinci");
+
+    let update = host.recv_room_update().await;
+    let host_entry = update
+        .players
+        .iter()
+        .find(|player| player.player_id == host_id)
+        .expect("房主座位仍在");
+    assert_eq!(
+        host_entry.avatar_id.to_string(),
+        "davinci",
+        "头像变更应广播到房间"
+    );
+
+    host.send("SetAvatar", json!({ "avatarId": "not-an-avatar" }))
+        .await;
+    assert_eq!(host.recv_error().await, ErrorCode::BadPayload);
+
+    let mut guest = WsClient::connect(addr).await;
+    authenticate_ws(&mut guest, "avatar-guest").await;
+    guest.send("JoinRoom", json!({ "code": code })).await;
+    let joined = guest.recv_room_update().await;
+    let host_entry = joined
+        .players
+        .iter()
+        .find(|player| player.player_id == host_id)
+        .expect("房主座位仍在");
+    assert_eq!(
+        host_entry.avatar_id.to_string(),
+        "davinci",
+        "同房间其他玩家应看到对方头像"
+    );
+}
+
 #[test]
 fn invite_token_expires_and_requires_lobby() {
     let clock = FixedClock::new(1_000_000);
@@ -1844,4 +1891,26 @@ fn create_match_fills_eight_seats_and_advances_to_recruit() {
             "座位 {seat} 应写入候选"
         );
     }
+}
+
+#[test]
+fn room_update_carries_player_avatar() {
+    let (mut registry, room_id, _code, players) = lobby_room();
+    let host_id = players[0].player_id.clone();
+    let before = registry.room_update(&room_id).expect("房间存在");
+    assert!(
+        before.players.iter().all(|player| player.avatar_id.to_string() == ""),
+        "未设置头像时下发空串"
+    );
+
+    registry
+        .set_avatar(&room_id, &host_id, "davinci")
+        .expect("更新大厅座位头像成功");
+    let after = registry.room_update(&room_id).expect("房间存在");
+    let host = after
+        .players
+        .iter()
+        .find(|player| player.player_id == host_id)
+        .expect("房主座位仍在");
+    assert_eq!(host.avatar_id.to_string(), "davinci");
 }

@@ -33,6 +33,8 @@ pub const RECENT_MATCHES: usize = 20;
 pub struct Profile {
     pub player_code: String,
     pub display_name: String,
+    /// 玩家头像 id；未选择时为空串。
+    pub avatar_id: String,
 }
 
 /// 好友在线状态；声明顺序即列表排序顺序。
@@ -60,6 +62,7 @@ pub struct FriendEntry {
     pub player_id: String,
     pub player_code: String,
     pub display_name: String,
+    pub avatar_id: String,
     pub status: FriendStatus,
 }
 
@@ -69,6 +72,7 @@ pub struct RequestEntry {
     pub player_id: String,
     pub player_code: String,
     pub display_name: String,
+    pub avatar_id: String,
     pub sent_at_ms: u64,
 }
 
@@ -99,6 +103,7 @@ pub struct RecentEntry {
     pub player_id: String,
     pub player_code: String,
     pub display_name: String,
+    pub avatar_id: String,
     pub relation: Relation,
 }
 
@@ -249,6 +254,7 @@ impl SocialStore {
                 &account.account_id,
                 &account.player_code,
                 &account.display_name,
+                &account.avatar_id,
             );
         }
         for friendship in stored.friendships {
@@ -314,7 +320,13 @@ impl SocialStore {
     }
 
     /// 登记或更新玩家资料；续登时编号不变。
-    pub fn register(&mut self, player_id: &str, player_code: &str, display_name: &str) {
+    pub fn register(
+        &mut self,
+        player_id: &str,
+        player_code: &str,
+        display_name: &str,
+        avatar_id: &str,
+    ) {
         if let Some(old) = self.profiles.get(player_id)
             && old.player_code != player_code
         {
@@ -327,8 +339,16 @@ impl SocialStore {
             Profile {
                 player_code: player_code.to_string(),
                 display_name: display_name.to_string(),
+                avatar_id: avatar_id.to_string(),
             },
         );
+    }
+
+    /// 更新已登记玩家的头像；未登记时不做任何事（登录时会补齐）。
+    pub fn set_avatar(&mut self, player_id: &str, avatar_id: &str) {
+        if let Some(profile) = self.profiles.get_mut(player_id) {
+            profile.avatar_id = avatar_id.to_string();
+        }
     }
 
     /// 按玩家编号查资料。
@@ -585,6 +605,7 @@ impl SocialStore {
                     player_id: friend_id.clone(),
                     player_code: profile.player_code.clone(),
                     display_name: profile.display_name.clone(),
+                    avatar_id: profile.avatar_id.clone(),
                     status: status_of(&friend_id),
                 })
             })
@@ -622,6 +643,7 @@ impl SocialStore {
                             player_id: id.clone(),
                             player_code: profile.player_code.clone(),
                             display_name: profile.display_name.clone(),
+                            avatar_id: profile.avatar_id.clone(),
                             relation: self.relation(player_id, id),
                         })
                     })
@@ -749,6 +771,7 @@ impl SocialStore {
                     player_id,
                     player_code: profile.player_code.clone(),
                     display_name: profile.display_name.clone(),
+                    avatar_id: profile.avatar_id.clone(),
                     sent_at_ms,
                 })
             })

@@ -40,6 +40,8 @@ pub struct Session {
     pub token: String,
     /// 展示名；缺省时为 `玩家N`。
     pub display_name: String,
+    /// 玩家头像 id；未选择时为空串。
+    pub avatar_id: String,
     /// 过期时刻（Unix epoch 毫秒）。
     expires_at_ms: u64,
 }
@@ -52,6 +54,7 @@ impl fmt::Debug for Session {
             .field("player_code", &self.player_code)
             .field("token", &"<redacted>")
             .field("display_name", &self.display_name)
+            .field("avatar_id", &self.avatar_id)
             .field("expires_at_ms", &self.expires_at_ms)
             .finish()
     }
@@ -182,6 +185,7 @@ impl SessionStore {
                             player_code: self.allocate_code(&player_id),
                             player_id,
                             display_name,
+                            avatar_id: String::new(),
                             phone: None,
                             steam_id: None,
                         }
@@ -237,6 +241,7 @@ impl SessionStore {
             player_code: account.player_code,
             token: Uuid::new_v4().simple().to_string(),
             display_name: account.display_name,
+            avatar_id: account.avatar_id,
             expires_at_ms: clock.now_ms().saturating_add(SESSION_TTL_MS),
         };
 
@@ -245,6 +250,13 @@ impl SessionStore {
         self.by_player
             .insert(session.player_id.clone(), session.clone());
         session
+    }
+
+    /// 同步在线会话的头像；会话不存在时返回 `None`（离线账号只落库）。
+    pub fn set_avatar(&mut self, player_id: &str, avatar_id: &str) -> Option<Session> {
+        let session = self.by_player.get_mut(player_id)?;
+        session.avatar_id = avatar_id.to_string();
+        Some(session.clone())
     }
 
     /// 清除所有已过期会话，返回清除的会话条数。

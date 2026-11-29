@@ -12,6 +12,7 @@ func _ready() -> void:
     await _check_load_failure()
     await _check_send_code_countdown()
     await _check_bind_failure_keeps_input()
+    await _check_avatar_picker()
     await _check_lobby_entry_visibility()
     Platform.clear_backend_for_test()
     GameStore.reset_session()
@@ -19,7 +20,7 @@ func _ready() -> void:
     _finish()
 
 
-func _seed_account(phone_bound: bool, masked_phone := "") -> void:
+func _seed_account(phone_bound: bool, masked_phone := "", avatar := "") -> void:
     GameStore.reset_session()
     GameStore.handle(
         Protocol.MSG_ACCOUNT_VIEW,
@@ -27,6 +28,7 @@ func _seed_account(phone_bound: bool, masked_phone := "") -> void:
             "playerId": "p1",
             "playerCode": "100001",
             "displayName": "甲",
+            "avatarId": avatar,
             "steamBound": true,
             "phoneBound": phone_bound,
             "maskedPhone": masked_phone,
@@ -129,6 +131,86 @@ func _check_bind_failure_keeps_input() -> void:
     _expect(
         str(instance.find_child("AccountStatus", true, false).text) == UIWording.error_text("CODE_INVALID"),
         "绑定失败显示错误文案",
+    )
+    instance.queue_free()
+    await get_tree().process_frame
+
+
+func _check_avatar_picker() -> void:
+    _seed_account(true, "138****0000", "davinci")
+    var instance = await _check_scene(ACCOUNT_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+    var section = instance.find_child("AvatarSection", true, false)
+    _expect(section != null and section.visible, "账号加载后显示头像板块")
+    _expect(instance.find_child("CurrentAvatar", true, false) != null, "显示当前头像")
+    _expect(
+        str(instance.find_child("AvatarName", true, false).text)
+        == CardDB.user_avatar_name("davinci"),
+        "显示当前头像名称",
+    )
+
+    var change = instance.find_child("ChangeAvatarButton", true, false)
+    change.pressed.emit()
+    await get_tree().process_frame
+    _expect(instance.find_child("AvatarPickerOverlay", true, false) != null, "打开头像弹窗")
+    var tiles = instance.find_children("AvatarTile_*", "Button", true, false)
+    _expect(
+        tiles.size() == CardDB.user_avatar_ids().size(),
+        "弹窗列出全部 %d 个头像" % CardDB.user_avatar_ids().size(),
+    )
+    instance.find_child("CancelPickButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    _expect(
+        instance.find_child("AvatarPickerOverlay", true, false) == null, "取消后关闭弹窗不改动"
+    )
+
+    # 保存成功：服务端回 AccountView，弹窗关闭并刷新当前头像。
+    change.pressed.emit()
+    await get_tree().process_frame
+    instance.find_child("AvatarTile_tesla", true, false).pressed.emit()
+    instance.find_child("SavePickButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    _expect(
+        instance.find_child("AvatarPickerOverlay", true, false) != null, "保存中保留弹窗"
+    )
+    GameStore.handle(
+        Protocol.MSG_ACCOUNT_VIEW,
+        {
+            "playerId": "p1",
+            "playerCode": "100001",
+            "displayName": "甲",
+            "avatarId": "tesla",
+            "steamBound": true,
+            "phoneBound": true,
+            "maskedPhone": "138****0000",
+        },
+    )
+    await get_tree().process_frame
+    _expect(instance.find_child("AvatarPickerOverlay", true, false) == null, "保存成功关闭弹窗")
+    _expect(
+        str(instance.find_child("AvatarName", true, false).text) == CardDB.user_avatar_name("tesla"),
+        "保存后刷新当前头像",
+    )
+
+    # 保存失败：保留原头像并提示。
+    change.pressed.emit()
+    await get_tree().process_frame
+    instance.find_child("AvatarTile_edison", true, false).pressed.emit()
+    instance.find_child("SavePickButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    GameStore.handle(Protocol.MSG_ERROR, {"code": "BAD_PAYLOAD"})
+    await get_tree().process_frame
+    _expect(instance.find_child("AvatarPickerOverlay", true, false) == null, "失败关闭弹窗")
+    _expect(
+        str(instance.find_child("AvatarName", true, false).text) == CardDB.user_avatar_name("tesla"),
+        "失败保留原头像",
+    )
+    _expect(
+        str(instance.find_child("AccountStatus", true, false).text)
+        == tr("ui.account.avatar_failed"),
+        "失败提示",
     )
     instance.queue_free()
     await get_tree().process_frame

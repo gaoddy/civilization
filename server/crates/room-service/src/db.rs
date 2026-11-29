@@ -35,6 +35,8 @@ pub struct StoredAccount {
     pub steam_id: Option<String>,
     pub player_code: String,
     pub display_name: String,
+    /// 玩家头像 id；未选择时为空串，客户端回退默认头像。
+    pub avatar_id: String,
     pub ordinal: i64,
 }
 
@@ -266,7 +268,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn load_accounts(&self) -> DbResult<Vec<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
              FROM account ORDER BY ordinal",
         )
         .fetch_all(&self.pool)
@@ -317,7 +319,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account(&self, phone: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
              FROM account WHERE phone = $1",
         )
         .bind(phone)
@@ -332,7 +334,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account_by_steam(&self, steam_id: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
              FROM account WHERE steam_id = $1",
         )
         .bind(steam_id)
@@ -389,7 +391,7 @@ impl Db {
             "INSERT INTO account
                  (account_id, phone, steam_id, player_code, display_name, created_at, updated_at)
              VALUES ($1, $2, $3, nextval('player_code_seq')::text, $4, $5, $5)
-             RETURNING account_id, phone, steam_id, player_code, display_name, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
         )
         .bind(&account_id)
         .bind(phone)
@@ -444,7 +446,7 @@ impl Db {
     ) -> DbResult<BindPhoneOutcome> {
         let mut tx = self.pool.begin().await?;
         let existing = sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
              FROM account WHERE account_id = $1 FOR UPDATE",
         )
         .bind(account_id)
@@ -476,7 +478,7 @@ impl Db {
 
         let updated = sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET phone = $2, updated_at = $3 WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
         )
         .bind(account_id)
         .bind(phone)
@@ -497,6 +499,28 @@ impl Db {
                 }
             }
         }
+    }
+
+    /// 写入账号头像；账号不存在时返回 `None`。
+    ///
+    /// # Errors
+    ///
+    /// 写入失败时返回错误。
+    pub async fn set_avatar(
+        &self,
+        account_id: &str,
+        avatar_id: &str,
+        at: DateTime<Utc>,
+    ) -> DbResult<Option<StoredAccount>> {
+        sqlx::query_as::<_, StoredAccount>(
+            "UPDATE account SET avatar_id = $2, updated_at = $3 WHERE account_id = $1
+             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
+        )
+        .bind(account_id)
+        .bind(avatar_id)
+        .bind(at)
+        .fetch_optional(&self.pool)
+        .await
     }
 
     /// 载入未过期的社交数据，并顺手清理过期申请、发送记录与邀请。
@@ -959,7 +983,7 @@ where
     E: Executor<'e, Database = sqlx::Postgres>,
 {
     sqlx::query_as::<_, StoredAccount>(
-        "SELECT account_id, phone, steam_id, player_code, display_name, ordinal
+        "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
          FROM account WHERE phone = $1 OR steam_id = $2
          LIMIT 1",
     )

@@ -17,10 +17,23 @@ var _send_code_button: Button
 var _bind_button: Button
 var _retry_button: Button
 
+var _avatar_section: VBoxContainer
+var _avatar_current: UserAvatar
+var _avatar_name: Label
+var _change_avatar_button: Button
+var _save_avatar_button: Button
+var _avatar_overlay: Control
+## 弹窗内 `id -> UserAvatar`，用于刷新选中描边。
+var _avatar_tiles: Dictionary = {}
+
 var _awaiting_account := false
 var _load_failed := false
 var _busy := false
 var _countdown_left := 0.0
+
+## 头像弹窗：待保存的 id 与保存中状态；保存中禁止关闭，结果由 AccountView / Error 驱动。
+var _avatar_pending := ""
+var _avatar_saving := false
 
 
 func _ready() -> void:
@@ -82,6 +95,10 @@ func _build() -> void:
     _name_value = _add_row(column, tr("ui.account.display_name"), "AccountName")
     _code_value = _add_row(column, tr("ui.account.player_code"), "AccountCode")
 
+    column.add_child(HSeparator.new())
+    _build_avatar_section(column)
+    column.add_child(HSeparator.new())
+
     _phone_status = UIControls.label("", UITheme.font_size("font-body"))
     _phone_status.name = "PhoneStatus"
     column.add_child(_phone_status)
@@ -138,6 +155,185 @@ func _add_row(parent: VBoxContainer, title: String, node_name: String) -> Label:
     return value
 
 
+## 头像板块：当前头像 + 名称 + 打开选择弹窗的入口。
+func _build_avatar_section(parent: VBoxContainer) -> void:
+    _avatar_section = VBoxContainer.new()
+    _avatar_section.name = "AvatarSection"
+    _avatar_section.add_theme_constant_override("separation", UITheme.space("space-sm"))
+    parent.add_child(_avatar_section)
+
+    _avatar_section.add_child(
+        UIControls.label(tr("ui.account.avatar_title"), UITheme.font_size("font-body-sm"), false)
+    )
+
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", UITheme.space("space-lg"))
+    _avatar_section.add_child(row)
+
+    _avatar_current = UserAvatar.create("", 64, UITheme.color("color-accent"))
+    _avatar_current.name = "CurrentAvatar"
+    row.add_child(_avatar_current)
+
+    var info := VBoxContainer.new()
+    info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    info.alignment = BoxContainer.ALIGNMENT_CENTER
+    info.add_theme_constant_override("separation", UITheme.space("space-2xs"))
+    _avatar_name = UIControls.label("", UITheme.font_size("font-title"), false)
+    _avatar_name.name = "AvatarName"
+    info.add_child(_avatar_name)
+    row.add_child(info)
+
+    _change_avatar_button = UIControls.styled_button(
+        tr("ui.account.change_avatar"), "default", UITheme.stage_metric("action-button-height")
+    )
+    _change_avatar_button.name = "ChangeAvatarButton"
+    _change_avatar_button.pressed.connect(_open_avatar_picker)
+    row.add_child(_change_avatar_button)
+
+
+## 打开选择弹窗：待选值从当前头像开始，取消不改动。
+func _open_avatar_picker() -> void:
+    if _avatar_overlay != null:
+        return
+    _avatar_pending = GameStore.avatar_id
+    _build_avatar_overlay()
+
+
+func _build_avatar_overlay() -> void:
+    _avatar_overlay = Control.new()
+    _avatar_overlay.name = "AvatarPickerOverlay"
+    _avatar_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+    _avatar_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    _avatar_overlay.z_index = 20
+    add_child(_avatar_overlay)
+
+    var dim := ColorRect.new()
+    dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+    var tint := UITheme.color("color-black")
+    tint.a = UITheme.opacity("scrim-alpha-gallery")
+    dim.color = tint
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _avatar_overlay.add_child(dim)
+
+    var center := CenterContainer.new()
+    center.set_anchors_preset(Control.PRESET_FULL_RECT)
+    _avatar_overlay.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised"))
+    center.add_child(panel)
+
+    var body := VBoxContainer.new()
+    body.add_theme_constant_override("separation", UITheme.space("space-md"))
+    panel.add_child(UIControls.margin(body, UITheme.space("space-lg")))
+
+    body.add_child(
+        UIControls.label(
+            tr("ui.account.avatar_picker_title"), UITheme.font_size("font-title"), false
+        )
+    )
+
+    var grid := GridContainer.new()
+    grid.name = "PickerGrid"
+    grid.columns = 5
+    grid.add_theme_constant_override("h_separation", UITheme.space("space-sm"))
+    grid.add_theme_constant_override("v_separation", UITheme.space("space-sm"))
+    for id in CardDB.user_avatar_ids():
+        grid.add_child(_avatar_tile(id))
+    body.add_child(grid)
+
+    var footer := HBoxContainer.new()
+    footer.alignment = BoxContainer.ALIGNMENT_END
+    footer.add_theme_constant_override("separation", UITheme.space("space-md"))
+    body.add_child(footer)
+
+    var cancel := UIControls.styled_button(
+        tr("ui.account.avatar_cancel"), "default", UITheme.stage_metric("action-button-height")
+    )
+    cancel.name = "CancelPickButton"
+    cancel.pressed.connect(_close_avatar_overlay)
+    footer.add_child(cancel)
+
+    _save_avatar_button = UIControls.styled_button(
+        tr("ui.account.avatar_save"), "primary", UITheme.stage_metric("action-button-height")
+    )
+    _save_avatar_button.name = "SavePickButton"
+    _save_avatar_button.pressed.connect(_save_avatar)
+    footer.add_child(_save_avatar_button)
+
+
+## 单个头像格：选中项金色描边；按下只更新待选值，保存时才发送。
+func _avatar_tile(id: String) -> Button:
+    var button := UIControls.button("")
+    button.name = "AvatarTile_%s" % id
+    button.flat = true
+    button.focus_mode = Control.FOCUS_NONE
+    button.custom_minimum_size = Vector2(56, 56)
+    button.tooltip_text = CardDB.user_avatar_name(id)
+    button.pressed.connect(_pick_avatar.bind(id))
+    var frame := UserAvatar.create(id, 56)
+    frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    button.add_child(frame)
+    _avatar_tiles[id] = frame
+    return button
+
+
+func _pick_avatar(id: String) -> void:
+    if _avatar_saving:
+        return
+    _avatar_pending = id
+    _refresh_avatar_tiles()
+
+
+func _refresh_avatar_tiles() -> void:
+    for id in _avatar_tiles:
+        var frame: UserAvatar = _avatar_tiles[id]
+        var ring := (
+            UITheme.color("color-accent")
+            if id == _avatar_pending
+            else UITheme.color("color-border-strong")
+        )
+        frame.configure(UITheme.color("color-surface-raised"), ring)
+
+
+func _save_avatar() -> void:
+    if _avatar_saving:
+        return
+    if _avatar_pending == GameStore.avatar_id:
+        _close_avatar_overlay()
+        return
+    _avatar_saving = true
+    _save_avatar_button.disabled = true
+    _save_avatar_button.text = tr("ui.account.avatar_saving")
+    GameStore.set_avatar(_avatar_pending)
+
+
+func _close_avatar_overlay() -> void:
+    if _avatar_saving or _avatar_overlay == null:
+        return
+    _avatar_overlay.queue_free()
+    _avatar_overlay = null
+    _avatar_tiles.clear()
+    _save_avatar_button = null
+
+
+## 保存失败：撤下弹窗，保留原头像并在账号状态行提示。
+func _finish_avatar_save(succeeded: bool) -> void:
+    _avatar_saving = false
+    if _avatar_overlay != null:
+        _avatar_overlay.queue_free()
+        _avatar_overlay = null
+        _avatar_tiles.clear()
+        _save_avatar_button = null
+    if succeeded:
+        _render()
+        _status.text = ""
+    else:
+        _render()
+        _status.text = tr("ui.account.avatar_failed")
+
+
 ## 四种状态：加载中、加载失败、未绑定（显示表单）、已绑定（只显示掩码）。
 func _render() -> void:
     var has_account := not GameStore.account.is_empty()
@@ -152,6 +348,10 @@ func _render() -> void:
     _form.visible = has_account and not phone_bound and not _load_failed
     _retry_button.visible = _load_failed
     _bind_button.disabled = _busy
+    _avatar_section.visible = has_account and not _load_failed
+    if has_account:
+        _avatar_current.set_art(UserAvatar.path_for(GameStore.avatar_id))
+        _avatar_name.text = CardDB.user_avatar_name(GameStore.avatar_id)
     _update_code_button()
     if _load_failed:
         if _status.text == "":
@@ -175,6 +375,9 @@ func _on_account_changed() -> void:
     _awaiting_account = false
     _load_failed = false
     _busy = false
+    if _avatar_saving:
+        _finish_avatar_save(true)
+        return
     _status.text = ""
     _render()
 
@@ -188,6 +391,9 @@ func _on_code_sent() -> void:
 
 func _on_error() -> void:
     var code := str(GameStore.last_error.get("code", ""))
+    if _avatar_saving:
+        _finish_avatar_save(false)
+        return
     if _awaiting_account:
         _awaiting_account = false
         _load_failed = true

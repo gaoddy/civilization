@@ -76,6 +76,7 @@ fn all_bot_task() -> (GameTask, FixedClock) {
         .map(|seat| PlayerSlot {
             player_id: format!("p{seat}"),
             display_name: format!("玩家{seat}"),
+            avatar_id: String::new(),
             ready: true,
             is_bot: true,
             channel: SeatChannel::new(),

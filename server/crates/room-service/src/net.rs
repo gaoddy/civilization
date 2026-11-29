@@ -544,6 +544,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                             &authorized.player_id,
                             &authorized.player_code,
                             &authorized.display_name,
+                            &authorized.avatar_id,
                         );
                         let replaced = state.connections.lock().await.insert(
                             authorized.player_id.clone(),
@@ -730,6 +731,46 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 match bound {
                     Ok(mut view) => {
                         apply_rank_to_account_view(&state, &authorized.player_id, &mut view).await;
+                        send_payload(&out_tx, &mut direct, &floor, "AccountView", &view);
+                    }
+                    Err(error) => send_payload(&out_tx, &mut direct, &floor, "Error", &error),
+                }
+            }
+            ClientMessage::SetAvatar(request) => {
+                let Some(authorized) = session.clone() else {
+                    send_error(&out_tx, &mut direct, &floor, "AUTH_FAILED", "请先认证", false);
+                    continue;
+                };
+                let now = state.clock.now_ms();
+                let updated = state
+                    .accounts
+                    .lock()
+                    .await
+                    .set_avatar(&authorized.player_id, &request.avatar_id, now)
+                    .await;
+                match updated {
+                    Ok(mut view) => {
+                        apply_rank_to_account_view(&state, &authorized.player_id, &mut view).await;
+                        // 会话与社交资料同步，房间广播与好友列表立即读到新头像。
+                        state
+                            .sessions
+                            .lock()
+                            .await
+                            .set_avatar(&authorized.player_id, &request.avatar_id);
+                        state
+                            .social
+                            .lock()
+                            .await
+                            .set_avatar(&authorized.player_id, &request.avatar_id);
+                        if let Some(current) = session.as_mut() {
+                            current.avatar_id = request.avatar_id.to_string();
+                        }
+                        if let Some((_, tx, _)) = room.clone() {
+                            let _ = tx.send(RoomMessage::Command(RoomCommand::SetAvatar {
+                                player_id: authorized.player_id.clone(),
+                                avatar_id: request.avatar_id.to_string(),
+                            }));
+                        }
                         send_payload(&out_tx, &mut direct, &floor, "AccountView", &view);
                     }
                     Err(error) => send_payload(&out_tx, &mut direct, &floor, "Error", &error),
@@ -1037,12 +1078,16 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     .enumerate()
                     .filter_map(|(index, (player_id, rating, tier))| {
                         let display_name = accounts.display_name(&player_id)?.to_string();
+                        let avatar_id = accounts.avatar_id(&player_id).unwrap_or_default().to_string();
                         Some(LeaderboardEntriesItem {
                             rank: std::num::NonZeroU64::new(
                                 u64::try_from(index + 1).ok()?,
                             )?,
                             player_id,
                             display_name,
+                            avatar_id: avatar_id
+                                .parse()
+                                .expect("头像 id 来自账号，长度不超过协议上限"),
                             tier,
                             rating: u64::try_from(rating).unwrap_or(0),
                         })
@@ -1077,6 +1122,13 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     send_error(&out_tx, &mut direct, &floor, "FRIEND_NOT_FOUND", "玩家不存在", false);
                     continue;
                 };
+                let avatar_id = state
+                    .accounts
+                    .lock()
+                    .await
+                    .avatar_id(&target)
+                    .unwrap_or_default()
+                    .to_string();
                 let is_friend = {
                     let social = state.social.lock().await;
                     social.is_friend(&authorized.player_id, &target)
@@ -1136,6 +1188,9 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     &PlayerProfile {
                         player_id: target,
                         display_name,
+                        avatar_id: avatar_id
+                            .parse()
+                            .expect("头像 id 来自账号，长度不超过协议上限"),
                         rating: u64::try_from(rating).unwrap_or(0),
                         tier,
                         highest_tier,
@@ -1754,6 +1809,7 @@ fn map_room_message(
         | ClientMessage::RequestAccount(_)
         | ClientMessage::RequestPhoneCode(_)
         | ClientMessage::BindPhone(_)
+        | ClientMessage::SetAvatar(_)
         | ClientMessage::CreateRoomInvite(_)
         | ClientMessage::RedeemRoomInvite(_)
         | ClientMessage::RequestLeaderboard(_)
@@ -1888,6 +1944,10 @@ fn to_protocol_update(snapshot: SocialSnapshot) -> FriendUpdateMessage {
             .into_iter()
             .map(|entry| FriendUpdateFriendsItem {
                 display_name: entry.display_name,
+                avatar_id: entry
+                    .avatar_id
+                    .parse()
+                    .expect("头像 id 来自账号，长度不超过协议上限"),
                 player_code: entry.player_code,
                 player_id: entry.player_id,
                 status: match entry.status {
@@ -1902,6 +1962,10 @@ fn to_protocol_update(snapshot: SocialSnapshot) -> FriendUpdateMessage {
             .into_iter()
             .map(|entry| FriendRequestItem {
                 display_name: entry.display_name,
+                avatar_id: entry
+                    .avatar_id
+                    .parse()
+                    .expect("头像 id 来自账号，长度不超过协议上限"),
                 player_code: entry.player_code,
                 player_id: entry.player_id,
                 sent_at: utc(entry.sent_at_ms),
@@ -1912,6 +1976,10 @@ fn to_protocol_update(snapshot: SocialSnapshot) -> FriendUpdateMessage {
             .into_iter()
             .map(|entry| FriendUpdateOutgoingItem {
                 display_name: entry.display_name,
+                avatar_id: entry
+                    .avatar_id
+                    .parse()
+                    .expect("头像 id 来自账号，长度不超过协议上限"),
                 player_code: entry.player_code,
                 player_id: entry.player_id,
                 sent_at: utc(entry.sent_at_ms),
@@ -1922,6 +1990,10 @@ fn to_protocol_update(snapshot: SocialSnapshot) -> FriendUpdateMessage {
             .into_iter()
             .map(|entry| FriendUpdateRecentItem {
                 display_name: entry.display_name,
+                avatar_id: entry
+                    .avatar_id
+                    .parse()
+                    .expect("头像 id 来自账号，长度不超过协议上限"),
                 player_code: entry.player_code,
                 player_id: entry.player_id,
                 relation: match entry.relation {
@@ -2600,6 +2672,19 @@ impl RoomTask {
                         let message = error.to_string();
                         self.send_lobby_error(&player_id, &code, &message).await;
                     }
+                }
+            }
+            RoomCommand::SetAvatar {
+                player_id,
+                avatar_id,
+            } => {
+                let result = {
+                    let mut rooms = self.state.rooms.lock().await;
+                    rooms.set_avatar(&self.room_id, &player_id, &avatar_id)
+                };
+                // 头像已持久化，房间刷新失败不向客户端报错。
+                if result.is_ok() {
+                    self.broadcast_room_update().await;
                 }
             }
             RoomCommand::SelectHero { player_id, .. } => {

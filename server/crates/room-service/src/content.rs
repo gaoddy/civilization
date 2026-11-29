@@ -14,6 +14,27 @@ pub const CONTENT_JSON: &str = include_str!("../../../data/v0.1/client-content.j
 
 static VERSION: OnceLock<String> = OnceLock::new();
 
+static AVATAR_IDS: OnceLock<Vec<String>> = OnceLock::new();
+
+/// 可选玩家头像 id 清单；生成物缺失该段时为空，所有设置请求都会被拒绝。
+pub fn avatar_ids() -> &'static [String] {
+    AVATAR_IDS.get_or_init(|| {
+        serde_json::from_str::<serde_json::Value>(CONTENT_JSON)
+            .ok()
+            .and_then(|value| {
+                value.get("avatars").and_then(|items| {
+                    items.as_array().map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|item| item.as_str().map(str::to_owned))
+                            .collect()
+                    })
+                })
+            })
+            .unwrap_or_default()
+    })
+}
+
 /// 内容版本：bundle 内 `version` 字段，生成时由四段内容哈希得到。
 ///
 /// 解析失败或字段缺失时返回空串，客户端每次都会重新下载；生成物正确性由单测保证。
@@ -84,6 +105,10 @@ mod tests {
                 .as_array()
                 .is_some_and(|nodes| !nodes.is_empty()),
             "taxonomy.nodes 不得为空"
+        );
+        assert!(
+            super::avatar_ids().iter().any(|id| id == "default"),
+            "头像清单必须包含默认头像"
         );
     }
 }

@@ -43,6 +43,8 @@ var player_id := ""
 var player_code := ""
 var token := ""
 var display_name := ""
+## 本人玩家头像 id；未选择时为空串，展示层回退默认头像。
+var avatar_id := ""
 ## 服务端下发的本人账号视图；未登录时为空字典。
 var account: Dictionary = {}
 ## 绑定验证码过期时间；只用于账号页倒计时。
@@ -126,6 +128,7 @@ func handle(type: String, payload: Dictionary) -> void:
             account = payload
             player_code = str(payload.get("playerCode", player_code))
             display_name = str(payload.get("displayName", display_name))
+            avatar_id = str(payload.get("avatarId", avatar_id))
             account_changed.emit()
         Protocol.MSG_PHONE_CODE_SENT:
             phone_code_expires_at = str(payload.get("expiresAt", ""))
@@ -401,6 +404,7 @@ func reset_session() -> void:
     player_code = ""
     token = ""
     display_name = ""
+    avatar_id = ""
     account = {}
     leaderboard = []
     profile = {}
@@ -453,6 +457,11 @@ func _flush_pending_steam_invite() -> void:
 
 func request_account() -> void:
     Net.send(Protocol.MSG_REQUEST_ACCOUNT, {})
+
+
+## 更换玩家头像；结果经 `AccountView` 写回 `avatar_id` 并触发 `account_changed`。
+func set_avatar(value: String) -> void:
+    Net.send(Protocol.MSG_SET_AVATAR, {"avatarId": value})
 
 
 ## 请求全服排行榜；结果经 `MSG_LEADERBOARD` 写入 `leaderboard`。

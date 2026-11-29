@@ -7,6 +7,7 @@
   "payload": {
     "playerId": "p_03",
     "displayName": "Ada",
+    "avatarId": "davinci",
     "rating": 1122,
     "tier": "silver",
     "highestTier": "gold",

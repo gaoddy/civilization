@@ -13,6 +13,7 @@ func _init(friend: Dictionary) -> void:
     var player_id := str(friend.get("playerId", ""))
     _player_id = player_id
     var status := UIWording.enum_text("friend_status", str(friend.get("status", "offline")))
+    add_child(UserAvatar.create(str(friend.get("avatarId", "")), 28))
     add_child(
         UIControls.label(
             tr("ui.lobby.friend_row") % [
@@ -46,5 +47,5 @@ func set_invite_handler(handler: Callable, enabled: bool) -> void:
                     handler.call(_player_id)
         )
         add_child(_invite_button)
-        move_child(_invite_button, 1)
+        move_child(_invite_button, 2)
     _invite_button.disabled = not enabled

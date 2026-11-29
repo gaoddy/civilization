@@ -1,6 +1,6 @@
 class_name LobbyPlayerCard
 extends PanelContainer
-## 右栏顶部玩家卡：头像缩写、显示名与编号；整块可点，进入本人个人主页。
+## 右栏顶部玩家卡：玩家头像、显示名与编号；整块可点，进入本人个人主页。
 
 ## 左键在卡内按下并在阈值内松开时发出；触屏拖拽等超阈位移不算点击。
 signal activated
@@ -8,7 +8,7 @@ signal activated
 ## 点击判定阈值：按下与松开的画布坐标位移不超过该值才算点击。
 const TAP_SLOP := 12.0
 
-var _initial: Label
+var _avatar: UserAvatar
 var _name: Label
 var _code: Label
 var _pressed_canvas := Vector2.ZERO
@@ -28,20 +28,11 @@ func _init() -> void:
     row.add_theme_constant_override("separation", UITheme.space("space-md"))
     add_child(row)
 
-    var avatar := PanelContainer.new()
-    avatar.name = "PlayerAvatar"
-    avatar.custom_minimum_size = Vector2(
-        UITheme.stage_metric("lobby-player-avatar"), UITheme.stage_metric("lobby-player-avatar")
-    )
-    avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    avatar.add_theme_stylebox_override("panel", UITheme.panel_style("accent"))
-    row.add_child(avatar)
-
-    var center := CenterContainer.new()
-    avatar.add_child(center)
-    _initial = UIControls.label("", UITheme.font_size("font-title-lg"), false)
-    _initial.add_theme_color_override("font_color", UITheme.color("color-accent"))
-    center.add_child(_initial)
+    var avatar_size := UITheme.stage_metric("lobby-player-avatar")
+    _avatar = UserAvatar.create("", avatar_size, UITheme.color("color-accent"))
+    _avatar.name = "PlayerAvatar"
+    _avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    row.add_child(_avatar)
 
     var info := VBoxContainer.new()
     info.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -57,8 +48,8 @@ func _init() -> void:
     info.add_child(_code)
 
 
-func set_identity(display_name: String, player_code: String) -> void:
-    _initial.text = display_name.substr(0, 1) if display_name != "" else "?"
+func set_identity(display_name: String, player_code: String, avatar_id := "") -> void:
+    _avatar.set_art(UserAvatar.path_for(avatar_id))
     _name.text = display_name
     _code.text = player_code
 

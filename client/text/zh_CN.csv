@@ -1491,10 +1491,17 @@ skill.universal-manuscript.text,复制一张你手牌中的随从牌
 skill.virus-growth-once.name,培养
 skill.virus-growth-once.text,使一个友方病毒随从获得一次成长
 skill.virus-growth-once.text.golden,使一个友方病毒随从获得两次成长
+ui.account.avatar_cancel,取消
+ui.account.avatar_failed,头像保存失败，请重试
+ui.account.avatar_picker_title,选择头像
+ui.account.avatar_save,保存
+ui.account.avatar_saving,保存中…
+ui.account.avatar_title,头像
 ui.account.back,返回大厅
 ui.account.bind,绑定
 ui.account.binding,绑定中…
 ui.account.bound_note,手机号绑定后不可更换
+ui.account.change_avatar,更换头像
 ui.account.code_sent,验证码已发送
 ui.account.display_name,显示名
 ui.account.load_failed,账号加载失败
@@ -1509,6 +1516,7 @@ ui.account.send_code,获取验证码
 ui.account.send_code_wait,%d 秒后可重发
 ui.account.sending_code,发送中…
 ui.account.title,账号
+ui.avatar.default_name,默认头像
 ui.common.got_it,知道了
 ui.common.no_hero,未选英雄
 ui.content.failed,内容加载失败

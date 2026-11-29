@@ -6,6 +6,7 @@
 | 组件 | 入口 | 文档 |
 | --- | --- | --- |
 | 头像块 | `Avatar.create`（`client/ui/avatar.gd`） | [avatar.md](avatar.md) |
+| 玩家头像 | `UserAvatar.create`（`client/ui/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
 | 框体材质 | `FrameMaterial`（`client/ui/frame_material.gd`） | [frame-material.md](frame-material.md) |
 | 头像框 | `AvatarFrame`（`client/ui/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
 | 数值胶囊 | `UIControls.pill_label`（`client/ui/controls.gd`） | [pill.md](pill.md) |
@@ -47,6 +48,7 @@
 - 长按判定由 `LongPressTracker`（`client/ui/long_press.gd`）承担，详情层与选英雄覆盖层共用同一套 450ms 阈值与 8 画布单位的位移取消距离。
 - 可选项框由 `SelectableBox`（`client/ui/selectable_box.gd`）承担内容承载、常态 / 悬停 / 选中三态描边与框内点击；`HeroPickCard` 与 `GalleryCardTile` 继承它，分别使用外扩与内联两种选中描边。
 - 头像框由 `AvatarFrame`（`client/ui/avatar_frame.gd`）承担圆角头像裁切、头像之上的圆角描边与首字回退；`GameHeroCard` 继承它，业务内容（生命牌）挂在 `content()`；`Avatar` 与 `GamePortrait` 同样基于它，满宽贴底的名字条挂在 `clipped_content()`。
+- 玩家头像由 `UserAvatar`（`client/ui/user_avatar.gd`）承担：按头像 id 取 `ua_<id>.png`，空 id 或缺失回退默认头像，不显示名字首字；账号页、大厅玩家卡、房间座位、个人主页、排行榜与社交列表共用。
 - 弹出层外壳由 `PopupLayer`（`client/ui/popup_layer.gd`）承担遮罩、居中 / 锚点 / 四向贴边定位与点击遮罩关闭；`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 与图鉴筛选面板 `GalleryFilterPanel` 继承它，内容仍由各自构建。
 - `FriendsButton`（`client/ui/social/friends_button.gd`）是大厅好友入口：左侧代码绘制的好友图标，右侧在线好友数；只发 `open_requested`，不携带待处理申请数。
 - `FriendsPanel`（`client/ui/social/friends_panel.gd`）是公共好友抽屉：`EDGE_LEFT` 贴左整高，宽度贴合内容，以 `lobby-friends-drawer-width` 为上限并夹紧在视口内，点遮罩关闭；普通模式管理好友与申请，邀请模式由房主从大厅座位列表打开，给在线好友出现邀请按钮；没有待处理申请时不显示申请区，添加好友与状态行固定在抽屉底部。`FriendRow`、`FriendRequestRow` 与 `RecentPlayerRow` 只服务该抽屉。

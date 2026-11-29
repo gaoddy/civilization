@@ -31,6 +31,8 @@ var taxonomy: Dictionary = {}
 var playstyles: Array = []
 ## 美术资源清单：card_id → {portrait, avatar, card_face, display}。缺图时回退程序化绘制。
 var art: Dictionary = {}
+## 可选玩家头像 id，按服务端下发顺序；默认头像 `default` 在清单内。
+var user_avatars: Array[String] = []
 
 var _state := State.LOADING
 var _version := ""
@@ -192,7 +194,10 @@ func _apply(text: String) -> bool:
     var hero_list = bundle.get("heroes")
     var skill_list = bundle.get("skills")
     var taxonomy_data = bundle.get("taxonomy")
+    var avatar_list = bundle.get("avatars", [])
     if not (card_list is Array and hero_list is Array and skill_list is Array):
+        return false
+    if not (avatar_list is Array):
         return false
     if not (taxonomy_data is Dictionary):
         return false
@@ -217,6 +222,10 @@ func _apply(text: String) -> bool:
     for entry in taxonomy_data.get("playstyles", []):
         if entry is String:
             playstyles.append(entry)
+    user_avatars.clear()
+    for entry in avatar_list:
+        if entry is String:
+            user_avatars.append(entry)
 
     _version = str(bundle.get("version", ""))
     _state = State.READY
@@ -354,6 +363,18 @@ func display_name(id: String) -> String:
     var key := "card.%s.name" % id
     var text := tr(key)
     return id if text == key else text
+
+
+## 可选玩家头像 id；内容未加载时为空。
+func user_avatar_ids() -> Array[String]:
+    return user_avatars
+
+
+## 玩家头像展示名：默认头像取专用文案，其余复用卡牌名。
+func user_avatar_name(id: String) -> String:
+    if id == "" or id == "default":
+        return tr("ui.avatar.default_name")
+    return display_name(id)
 
 
 ## 英雄介绍：取 `card.<id>.introduction`；缺键返回空串。

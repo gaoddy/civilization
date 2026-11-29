@@ -45,6 +45,7 @@
 | --- | --- |
 | 榜单条目 | `GameStore.leaderboard`，来自 `Leaderboard.entries` |
 | 名次、昵称、段位、积分 | 条目字段 `rank`、`displayName`、`tier`、`rating`；段位经 `ui.tier.<id>` 取展示名 |
+| 头像 | 条目字段 `avatarId`，行内文字左侧 24px 显示，缺失回退默认头像 |
 | 目标玩家 | 条目字段 `playerId` |
 
 - 排序、前 100 截断、段位与积分全部由服务端决定，客户端只做字段搬运。

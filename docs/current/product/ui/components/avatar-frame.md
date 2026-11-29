@@ -40,5 +40,6 @@
 ## 使用者
 
 - [头像块](avatar.md)：`Avatar.create` 基于本组件，座位行使用；玩法色封面 + 玩法色 2px 描边；座位行的 `Avatar.create` 传透明描边色，外框改由座位可选框底板绘制。
+- [玩家头像](user-avatar.md)：`UserAvatar.create` 基于本组件，按头像 id 取本地素材，空 id 或缺失回退默认头像，不显示首字；账号页、大厅、房间座位、个人主页、排行榜与社交列表使用。
 - 对局页的 `GamePortrait`（战斗开场）：基于本组件，名字条挂在 `clipped_content()`，随头像收进圆角。
 - [对局页](../pages/game.md) 的英雄卡：`GameHeroCard` 继承本组件，头像取英雄 `avatar`，描边取玩法色，生命牌挂在 `content()`；我方英雄、对手英雄与售货员复用同一组件与 `hero-card-size`，售货员经 `present_portrait` 隐藏生命牌。

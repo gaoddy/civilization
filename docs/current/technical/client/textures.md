@@ -18,6 +18,7 @@
 | 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
 | 售货员头像 | `client/assets/common/characters/avatars/seller_ava.png` | 256×256 | `GameShopView.SELLER_ART` | 玩法色封面 + 首字 |
+| 玩家头像 | 每个可选头像 `client/assets/common/characters/user_avatars/ua_<id>.png`，id 清单随 `client-content.json` 下发 | 256×256 | `UserAvatar.path_for(avatar_id)` | 空 id 或文件缺失时回退 `ua_default.png` |
 | 立绘（不渲染） | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
 | 时代纹样 | `client/assets/common/patterns/era_1_pattern.png`、`client/assets/common/patterns/era_2_pattern.png`、`client/assets/common/patterns/era_3_pattern.png`、`client/assets/common/patterns/era_4_pattern.png`、`client/assets/common/patterns/era_5_pattern.png`、`client/assets/common/patterns/era_6_pattern.png`、`client/assets/common/patterns/era_7_pattern.png` | 512×512 | `FrameMaterial.ERA_PATTERNS`，按 `era_index` 取用 | 不铺纹样，只保留时代主色描边 |
 
@@ -83,11 +84,12 @@
 | 对局英雄卡 | `GameHeroCard.refresh` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_hero_card.gd` | 英雄行、战斗对手身份块 |
 | 对局头像块 | `GamePortrait.setup` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_portrait.gd` | 战斗开场两侧、商店售货员 |
 | 售货员入口 | `GameShopView.SELLER_ART` | 售货员头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_shop_view.gd` | 商店操作行 |
+| 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
 - 战斗开场侧栏在 `client/pages/game/combat_intro.gd` 取 `avatar` 并调用 `GamePortrait.setup`。
-- 房间座位格与大厅玩家卡只显示名字首字，不消费纹理，不在登记范围。
+- 玩家头像由 `UserAvatar.create` 拼 `ua_<id>.png` 后走同一条 `AvatarFrame.set_art` 路径；缺图回退 `ua_default.png`，不显示名字首字。
 
 ## 3. 页面挂载点
 
@@ -102,7 +104,8 @@
 2. 换大厅主视觉：替换 `client/assets/common/ui/lobby/lobby_hall.png`，随后 `make asset-compress`、`make client-import`。
 3. 换卡面：人物与随从走 `make assets`，效果牌走 `make assets-covers`，两者都会重写 `client/assets/common/asset_manifest.json` 与 PNG；随后 `make asset-compress`、`make client-import`。
 4. 换头像：替换 `client/assets/common/characters/avatars/ch_<id>_ava.png`，或替换源立绘后重跑 `make assets`。
-5. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
+5. 换玩家头像：替换 `client/assets/common/characters/user_avatars/ua_<id>.png`；增删头像文件后重跑 `make content` 更新 `client-content.json` 的 `avatars` 清单，再 `make asset-compress`、`make client-import`。
+6. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
 
 ## 5. 自动校验
 

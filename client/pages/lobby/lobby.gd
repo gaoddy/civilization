@@ -132,6 +132,7 @@ func _connect_signals() -> void:
     GameStore.error_received.connect(_on_error)
     GameStore.auth_changed.connect(_on_auth_changed)
     GameStore.account_changed.connect(_render_rank)
+    GameStore.account_changed.connect(_render_identity)
     GameStore.social_changed.connect(_render_friends)
     GameStore.queue_changed.connect(_apply_mode)
     GameStore.match_found.connect(_on_match_found)
@@ -143,7 +144,7 @@ func _connect_signals() -> void:
 
 
 func _render_identity() -> void:
-    _player.set_identity(GameStore.display_name, GameStore.player_code)
+    _player.set_identity(GameStore.display_name, GameStore.player_code, GameStore.avatar_id)
 
 
 ## 段位与积分随账号视图刷新；未收到账号视图时显示空段位。

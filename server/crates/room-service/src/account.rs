@@ -24,7 +24,10 @@ pub const MAX_DISPLAY_NAME_CHARS: usize = 20;
 pub struct Account {
     pub player_id: String,
     pub player_code: String,
+    /// 展示名。
     pub display_name: String,
+    /// 玩家头像 id；未选择时为空串。
+    pub avatar_id: String,
     /// 已绑定的手机号；未绑定为 `None`。
     pub phone: Option<String>,
     /// 已绑定的 SteamID；非 Steam 账号为 `None`。
@@ -260,6 +263,46 @@ impl AccountStore {
         }
     }
 
+    /// 设置账号头像；`avatar_id` 必须在内容下发清单内。
+    ///
+    /// 内存模式下只写缓存；数据库模式下先落库再更新缓存。
+    ///
+    /// # Errors
+    ///
+    /// 非法头像 id 为 `INVALID_REQUEST`；账号不存在或数据库写入失败为 `INTERNAL_ERROR`。
+    pub async fn set_avatar(
+        &mut self,
+        player_id: &str,
+        avatar_id: &str,
+        now_ms: u64,
+    ) -> Result<AccountView, ErrorMessage> {
+        if !crate::content::avatar_ids().iter().any(|id| id == avatar_id) {
+            return Err(error_message("BAD_PAYLOAD", "头像不存在", false));
+        }
+        let Some(account) = self.by_id.get(player_id).cloned() else {
+            return Err(error_message("INTERNAL_ERROR", "账号不存在", false));
+        };
+        let Some(db) = self.db.clone() else {
+            let mut updated = account;
+            updated.avatar_id = avatar_id.to_string();
+            self.cache_insert(updated.clone());
+            return Ok(account_view(&updated));
+        };
+        let row = db
+            .set_avatar(player_id, avatar_id, ms_to_utc(now_ms))
+            .await
+            .map_err(|err| storage_error(&err))?
+            .ok_or_else(|| error_message("INTERNAL_ERROR", "账号不存在", false))?;
+        Ok(account_view(&self.cache_from_row(row)))
+    }
+
+    /// 账号头像 id；账号不存在返回 `None`。
+    pub fn avatar_id(&self, player_id: &str) -> Option<&str> {
+        self.by_id
+            .get(player_id)
+            .map(|account| account.avatar_id.as_str())
+    }
+
     /// 内存模式下的账号创建，编号与序号语义与持久化模式一致。
     fn create_in_memory(
         &mut self,
@@ -276,6 +319,7 @@ impl AccountStore {
             player_id: format!("p_{}", Uuid::new_v4().simple()),
             player_code: self.allocate_code(),
             display_name,
+            avatar_id: String::new(),
             phone: phone.map(str::to_string),
             steam_id: steam_id.map(str::to_string),
         };
@@ -304,6 +348,7 @@ impl AccountStore {
             player_id: row.account_id,
             player_code: row.player_code,
             display_name: row.display_name,
+            avatar_id: row.avatar_id,
             phone: row.phone,
             steam_id: row.steam_id,
         };
@@ -337,6 +382,10 @@ fn account_view(account: &Account) -> AccountView {
         player_id: account.player_id.clone(),
         player_code: account.player_code.clone(),
         display_name: account.display_name.clone(),
+        avatar_id: account
+            .avatar_id
+            .parse()
+            .expect("账号头像来自内容清单，长度不超过协议上限"),
         steam_bound: account.steam_id.is_some(),
         phone_bound: account.phone.is_some(),
         masked_phone: account.phone.as_deref().map(mask_phone),
@@ -403,6 +452,41 @@ mod tests {
                 .unlock_achievement("p_missing", "genetics", 3)
                 .await
                 .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn avatar_requires_known_id_and_updates_view() {
+        let mut store = AccountStore::new();
+        let account = store
+            .login("13800000002", None, 0)
+            .await
+            .expect("内存账号应创建成功");
+        assert_eq!(
+            store.view(&account.player_id).expect("账号存在").avatar_id.to_string(),
+            ""
+        );
+
+        let view = store
+            .set_avatar(&account.player_id, "davinci", 1)
+            .await
+            .expect("内容清单内的头像应写入成功");
+        assert_eq!(view.avatar_id.to_string(), "davinci");
+        assert_eq!(
+            store.avatar_id(&account.player_id),
+            Some("davinci"),
+            "缓存应同步更新"
+        );
+
+        let error = store
+            .set_avatar(&account.player_id, "not-an-avatar", 2)
+            .await
+            .expect_err("未知头像 id 应被拒绝");
+        assert_eq!(error.code, protocol::ErrorCode::BadPayload);
+        assert_eq!(
+            store.avatar_id(&account.player_id),
+            Some("davinci"),
+            "拒绝后保留原头像"
         );
     }
 

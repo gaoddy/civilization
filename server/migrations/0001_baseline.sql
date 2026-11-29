@@ -10,6 +10,7 @@ CREATE TABLE account (
     steam_id TEXT UNIQUE,
     player_code TEXT NOT NULL UNIQUE CHECK (player_code ~ '^[0-9]{6}$'),
     display_name TEXT NOT NULL CHECK (display_name <> ''),
+    avatar_id TEXT NOT NULL DEFAULT '',
     ordinal BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
     created_at TIMESTAMPTZ(3) NOT NULL,
     updated_at TIMESTAMPTZ(3) NOT NULL,

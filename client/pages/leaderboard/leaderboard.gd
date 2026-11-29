@@ -102,6 +102,7 @@ func _render() -> void:
         if not (entry is Dictionary):
             continue
         var row := LeaderboardRow.new()
+        row.icon = UserAvatar.texture_for(str(entry.get("avatarId", "")), 24)
         row.text = tr("ui.leaderboard.row") % [
             _int_of(entry, "rank"),
             str(entry.get("displayName", "")),

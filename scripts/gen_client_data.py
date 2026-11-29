@@ -4,8 +4,8 @@
 与 `gen_card_data.py` 使用同一份生成结果，只额外附加展示费用 `display_cost`，
 其余字段原样下发。文本仍由客户端本地文本表提供，客户端不做规则计算。
 
-bundle 结构：`{"version", "cards", "heroes", "skills", "taxonomy"}`；
-版本为四段确定性 JSON 内容的 SHA-256 前 16 位，供客户端缓存比对与 ETag。
+bundle 结构：`{"version", "cards", "heroes", "skills", "taxonomy", "avatars"}`；
+版本为五段确定性 JSON 内容的 SHA-256 前 16 位，供客户端缓存比对与 ETag。
 """
 
 import argparse
@@ -21,8 +21,13 @@ import gen_card_data  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = ROOT / "server" / "data" / "v0.1"
 FILE = "client-content.json"
-SECTIONS = ("cards", "heroes", "skills", "taxonomy")
+TABLE_SECTIONS = ("cards", "heroes", "skills", "taxonomy")
 VERSION_LENGTH = 16
+
+# 玩家头像源目录：文件名 `ua_<id>.png`，id 直接作为可选头像 id。
+AVATAR_DIR = ROOT / "client" / "assets" / "common" / "characters" / "user_avatars"
+AVATAR_PREFIX = "ua_"
+AVATAR_SUFFIX = ".png"
 
 # 与 rule-engine 的随从购买费用一致；客户端仅用于展示，不参与判定。
 MINION_DISPLAY_COST = 3
@@ -44,11 +49,23 @@ def content_version(sections):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:VERSION_LENGTH]
 
 
+def _avatar_ids():
+    """扫描头像目录得到 id 清单；目录缺失时为空，由调用方决定是否报错。"""
+    if not AVATAR_DIR.is_dir():
+        return []
+    return sorted(
+        path.name[len(AVATAR_PREFIX) : -len(AVATAR_SUFFIX)]
+        for path in AVATAR_DIR.iterdir()
+        if path.name.startswith(AVATAR_PREFIX) and path.name.endswith(AVATAR_SUFFIX)
+    )
+
+
 def build(root):
     """返回文件名到确定性 JSON 文本的映射。"""
     tables = gen_card_data.build(root)
-    sections = {name: json.loads(tables[f"{name}.json"]) for name in SECTIONS}
+    sections = {name: json.loads(tables[f"{name}.json"]) for name in TABLE_SECTIONS}
     sections["cards"] = [_display_card(card) for card in sections["cards"]]
+    sections["avatars"] = _avatar_ids()
     bundle = {"version": content_version(sections), **sections}
     return {FILE: gen_card_data.dumps(bundle)}
 

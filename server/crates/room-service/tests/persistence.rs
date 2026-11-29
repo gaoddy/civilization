@@ -695,3 +695,56 @@ async fn ranked_settlement_survives_restart() {
 
     store.cleanup().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn avatar_survives_restart() {
+    let Some(store) = test_db().await else {
+        skip("avatar_survives_restart");
+        return;
+    };
+
+    let mut accounts = AccountStore::load(store.db.clone())
+        .await
+        .expect("账号应能载入");
+    let account = accounts
+        .login("13800000099", Some("头像"), NOW)
+        .await
+        .expect("账号应能创建");
+    assert_eq!(
+        accounts
+            .view(&account.player_id)
+            .expect("账号存在")
+            .avatar_id
+            .to_string(),
+        ""
+    );
+
+    accounts
+        .set_avatar(&account.player_id, "davinci", NOW)
+        .await
+        .expect("合法头像应写入");
+    drop(accounts);
+
+    let mut reloaded = AccountStore::load(store.db.clone())
+        .await
+        .expect("账号应能重新载入");
+    assert_eq!(
+        reloaded
+            .view(&account.player_id)
+            .expect("账号存在")
+            .avatar_id
+            .to_string(),
+        "davinci",
+        "重启后头像保持"
+    );
+    let error = reloaded
+        .set_avatar(&account.player_id, "not-an-avatar", NOW)
+        .await
+        .expect_err("未知头像 id 应被拒绝");
+    assert_eq!(error.code, ErrorCode::BadPayload);
+    assert_eq!(
+        reloaded.avatar_id(&account.player_id),
+        Some("davinci"),
+        "拒绝后保留原头像"
+    );
+}

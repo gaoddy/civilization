@@ -78,6 +78,7 @@
 | `R-DOC-DOCS-046` | 第四版版本文档 | 已确认 | 待定 | 无 | [docs-v04-version-docs.md](docs-v04-version-docs.md) |
 | `R-DOC-DOCS-047` | 登录页文档 | 已确认 | 待定 | 无 | [docs-login-page.md](docs-login-page.md) |
 | `R-OPS-OPER-048` | Demo | 待确认 | 待定 | 1 项 | [ops-demo.md](ops-demo.md) |
+| `R-SOC-ACCT-049` | 玩家头像 | 已确认 | v0.1 | 无 | [user-avatar.md](user-avatar.md) |
 | `R-OPS-OPER-049` | Steam 新品节 | 待确认 | 待定 | 1 项 | [ops-steam-next-fest.md](ops-steam-next-fest.md) |
 | `R-OPS-OPER-050` | 愿望单 | 待确认 | 待定 | 1 项 | [ops-wishlist.md](ops-wishlist.md) |
 | `R-OPS-OPER-051` | 宣发账号 | 待确认 | 待定 | 1 项 | [ops-marketing-accounts.md](ops-marketing-accounts.md) |

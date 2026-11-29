@@ -1,4 +1,31 @@
 {
+  "avatars": [
+    "alan-turing",
+    "aristotle",
+    "beethoven",
+    "bruce-lee",
+    "darwin",
+    "davinci",
+    "default",
+    "edison",
+    "einstein",
+    "homer",
+    "kongzi",
+    "luban",
+    "marie-curie",
+    "neanderthal",
+    "pythagoras",
+    "sagan",
+    "shakespeare",
+    "shannon",
+    "shenkuo",
+    "sibadayongshi",
+    "tesla",
+    "von-neumann",
+    "zhangheng",
+    "zhangzhongjing",
+    "zhenghe"
+  ],
   "cards": [
     {
       "attack": 6,
@@ -18757,5 +18784,5 @@
       "machine"
     ]
   },
-  "version": "060e15c220b3ac75"
+  "version": "05ca9402d21681c5"
 }

@@ -10,6 +10,7 @@ signal responded(player_id: String, accept: bool)
 func _init(request: Dictionary) -> void:
     add_theme_constant_override("separation", UITheme.space("space-md"))
     var player_id := str(request.get("playerId", ""))
+    add_child(UserAvatar.create(str(request.get("avatarId", "")), 28))
     add_child(
         UIControls.label(
             tr("ui.lobby.request_incoming") % [

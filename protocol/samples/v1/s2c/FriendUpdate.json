@@ -10,6 +10,7 @@
         "playerId": "p_04",
         "playerCode": "204815",
         "displayName": "Ada",
+        "avatarId": "davinci",
         "status": "online"
       }
     ],
@@ -18,6 +19,7 @@
         "playerId": "p_05",
         "playerCode": "204816",
         "displayName": "Bob",
+        "avatarId": "tesla",
         "sentAt": "2026-11-15T09:58:00Z"
       }
     ],
@@ -26,6 +28,7 @@
         "playerId": "p_06",
         "playerCode": "204817",
         "displayName": "Cid",
+        "avatarId": "default",
         "sentAt": "2026-11-15T09:57:00Z"
       }
     ],
@@ -34,6 +37,7 @@
         "playerId": "p_04",
         "playerCode": "204815",
         "displayName": "Ada",
+        "avatarId": "davinci",
         "relation": "friend"
       }
     ]

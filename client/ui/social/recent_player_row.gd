@@ -8,6 +8,7 @@ signal add_requested(player_code: String)
 func _init(player: Dictionary) -> void:
     add_theme_constant_override("separation", UITheme.space("space-md"))
     var player_id := str(player.get("playerId", ""))
+    add_child(UserAvatar.create(str(player.get("avatarId", "")), 28))
     add_child(
         UIControls.label(
             tr("ui.lobby.recent_row") % [

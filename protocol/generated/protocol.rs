@@ -39,6 +39,7 @@ pub mod error {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "highestTier",
 ///    "phoneBound",
@@ -49,6 +50,11 @@ pub mod error {
 ///    "tier"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -96,6 +102,9 @@ pub mod error {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct AccountView {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: AccountViewAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     ///历史最高段位 id，按最高积分与当前配置计算
@@ -128,6 +137,84 @@ pub struct AccountView {
 impl ::std::convert::From<&AccountView> for AccountView {
     fn from(value: &AccountView) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct AccountViewAvatarId(::std::string::String);
+impl ::std::ops::Deref for AccountViewAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<AccountViewAvatarId> for ::std::string::String {
+    fn from(value: AccountViewAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&AccountViewAvatarId> for AccountViewAvatarId {
+    fn from(value: &AccountViewAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for AccountViewAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for AccountViewAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for AccountViewAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AccountViewAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for AccountViewAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`AchievementState`
@@ -2810,12 +2897,18 @@ impl ::std::convert::From<&FriendRequest> for FriendRequest {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "playerCode",
 ///    "playerId",
 ///    "sentAt"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -2837,6 +2930,9 @@ impl ::std::convert::From<&FriendRequest> for FriendRequest {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FriendRequestItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: FriendRequestItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     #[serde(rename = "playerCode")]
@@ -2849,6 +2945,84 @@ pub struct FriendRequestItem {
 impl ::std::convert::From<&FriendRequestItem> for FriendRequestItem {
     fn from(value: &FriendRequestItem) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct FriendRequestItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for FriendRequestItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<FriendRequestItemAvatarId> for ::std::string::String {
+    fn from(value: FriendRequestItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&FriendRequestItemAvatarId> for FriendRequestItemAvatarId {
+    fn from(value: &FriendRequestItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for FriendRequestItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for FriendRequestItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for FriendRequestItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for FriendRequestItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for FriendRequestItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`FriendRespond`
@@ -2907,12 +3081,18 @@ impl ::std::convert::From<&FriendRespond> for FriendRespond {
 ///      "items": {
 ///        "type": "object",
 ///        "required": [
+///          "avatarId",
 ///          "displayName",
 ///          "playerCode",
 ///          "playerId",
 ///          "status"
 ///        ],
 ///        "properties": {
+///          "avatarId": {
+///            "description": "玩家头像 id；未选择为空串",
+///            "type": "string",
+///            "maxLength": 64
+///          },
 ///          "displayName": {
 ///            "type": "string"
 ///          },
@@ -2946,12 +3126,18 @@ impl ::std::convert::From<&FriendRespond> for FriendRespond {
 ///      "items": {
 ///        "type": "object",
 ///        "required": [
+///          "avatarId",
 ///          "displayName",
 ///          "playerCode",
 ///          "playerId",
 ///          "sentAt"
 ///        ],
 ///        "properties": {
+///          "avatarId": {
+///            "description": "玩家头像 id；未选择为空串",
+///            "type": "string",
+///            "maxLength": 64
+///          },
 ///          "displayName": {
 ///            "type": "string"
 ///          },
@@ -2974,12 +3160,18 @@ impl ::std::convert::From<&FriendRespond> for FriendRespond {
 ///      "items": {
 ///        "type": "object",
 ///        "required": [
+///          "avatarId",
 ///          "displayName",
 ///          "playerCode",
 ///          "playerId",
 ///          "relation"
 ///        ],
 ///        "properties": {
+///          "avatarId": {
+///            "description": "玩家头像 id；未选择为空串",
+///            "type": "string",
+///            "maxLength": 64
+///          },
 ///          "displayName": {
 ///            "type": "string"
 ///          },
@@ -3028,12 +3220,18 @@ impl ::std::convert::From<&FriendUpdate> for FriendUpdate {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "playerCode",
 ///    "playerId",
 ///    "status"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -3060,6 +3258,9 @@ impl ::std::convert::From<&FriendUpdate> for FriendUpdate {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FriendUpdateFriendsItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: FriendUpdateFriendsItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     ///6 位玩家编号
@@ -3072,6 +3273,86 @@ pub struct FriendUpdateFriendsItem {
 impl ::std::convert::From<&FriendUpdateFriendsItem> for FriendUpdateFriendsItem {
     fn from(value: &FriendUpdateFriendsItem) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct FriendUpdateFriendsItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for FriendUpdateFriendsItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<FriendUpdateFriendsItemAvatarId> for ::std::string::String {
+    fn from(value: FriendUpdateFriendsItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&FriendUpdateFriendsItemAvatarId>
+for FriendUpdateFriendsItemAvatarId {
+    fn from(value: &FriendUpdateFriendsItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for FriendUpdateFriendsItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for FriendUpdateFriendsItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String>
+for FriendUpdateFriendsItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for FriendUpdateFriendsItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for FriendUpdateFriendsItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`FriendUpdateFriendsItemStatus`
@@ -3168,12 +3449,18 @@ impl ::std::convert::TryFrom<::std::string::String> for FriendUpdateFriendsItemS
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "playerCode",
 ///    "playerId",
 ///    "sentAt"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -3195,6 +3482,9 @@ impl ::std::convert::TryFrom<::std::string::String> for FriendUpdateFriendsItemS
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FriendUpdateOutgoingItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: FriendUpdateOutgoingItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     #[serde(rename = "playerCode")]
@@ -3209,6 +3499,87 @@ impl ::std::convert::From<&FriendUpdateOutgoingItem> for FriendUpdateOutgoingIte
         value.clone()
     }
 }
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct FriendUpdateOutgoingItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for FriendUpdateOutgoingItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<FriendUpdateOutgoingItemAvatarId> for ::std::string::String {
+    fn from(value: FriendUpdateOutgoingItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&FriendUpdateOutgoingItemAvatarId>
+for FriendUpdateOutgoingItemAvatarId {
+    fn from(value: &FriendUpdateOutgoingItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for FriendUpdateOutgoingItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for FriendUpdateOutgoingItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String>
+for FriendUpdateOutgoingItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String>
+for FriendUpdateOutgoingItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for FriendUpdateOutgoingItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
 ///`FriendUpdateRecentItem`
 ///
 /// <details><summary>JSON schema</summary>
@@ -3217,12 +3588,18 @@ impl ::std::convert::From<&FriendUpdateOutgoingItem> for FriendUpdateOutgoingIte
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "playerCode",
 ///    "playerId",
 ///    "relation"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -3249,6 +3626,9 @@ impl ::std::convert::From<&FriendUpdateOutgoingItem> for FriendUpdateOutgoingIte
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FriendUpdateRecentItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: FriendUpdateRecentItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     #[serde(rename = "playerCode")]
@@ -3260,6 +3640,85 @@ pub struct FriendUpdateRecentItem {
 impl ::std::convert::From<&FriendUpdateRecentItem> for FriendUpdateRecentItem {
     fn from(value: &FriendUpdateRecentItem) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct FriendUpdateRecentItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for FriendUpdateRecentItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<FriendUpdateRecentItemAvatarId> for ::std::string::String {
+    fn from(value: FriendUpdateRecentItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&FriendUpdateRecentItemAvatarId>
+for FriendUpdateRecentItemAvatarId {
+    fn from(value: &FriendUpdateRecentItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for FriendUpdateRecentItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for FriendUpdateRecentItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for FriendUpdateRecentItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for FriendUpdateRecentItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for FriendUpdateRecentItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`FriendUpdateRecentItemRelation`
@@ -4835,6 +5294,7 @@ impl ::std::convert::From<&KickMember> for KickMember {
 ///      "items": {
 ///        "type": "object",
 ///        "required": [
+///          "avatarId",
 ///          "displayName",
 ///          "playerId",
 ///          "rank",
@@ -4842,6 +5302,11 @@ impl ::std::convert::From<&KickMember> for KickMember {
 ///          "tier"
 ///        ],
 ///        "properties": {
+///          "avatarId": {
+///            "description": "玩家头像 id；未选择为空串",
+///            "type": "string",
+///            "maxLength": 64
+///          },
 ///          "displayName": {
 ///            "type": "string"
 ///          },
@@ -4889,6 +5354,7 @@ impl ::std::convert::From<&Leaderboard> for Leaderboard {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "playerId",
 ///    "rank",
@@ -4896,6 +5362,11 @@ impl ::std::convert::From<&Leaderboard> for Leaderboard {
 ///    "tier"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -4924,6 +5395,9 @@ impl ::std::convert::From<&Leaderboard> for Leaderboard {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct LeaderboardEntriesItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: LeaderboardEntriesItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     ///内部不透明标识，用于跳转个人主页
@@ -4937,6 +5411,85 @@ pub struct LeaderboardEntriesItem {
 impl ::std::convert::From<&LeaderboardEntriesItem> for LeaderboardEntriesItem {
     fn from(value: &LeaderboardEntriesItem) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct LeaderboardEntriesItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for LeaderboardEntriesItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<LeaderboardEntriesItemAvatarId> for ::std::string::String {
+    fn from(value: LeaderboardEntriesItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&LeaderboardEntriesItemAvatarId>
+for LeaderboardEntriesItemAvatarId {
+    fn from(value: &LeaderboardEntriesItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for LeaderboardEntriesItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for LeaderboardEntriesItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for LeaderboardEntriesItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LeaderboardEntriesItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for LeaderboardEntriesItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`LeaveQueue`
@@ -5809,6 +6362,7 @@ impl ::std::convert::From<&PhoneCodeSent> for PhoneCodeSent {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "highestTier",
 ///    "playerId",
@@ -5819,6 +6373,11 @@ impl ::std::convert::From<&PhoneCodeSent> for PhoneCodeSent {
 ///    "top4Ratio"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -5889,6 +6448,9 @@ impl ::std::convert::From<&PhoneCodeSent> for PhoneCodeSent {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerProfile {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: PlayerProfileAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     ///历史最高段位 id
@@ -5910,6 +6472,84 @@ pub struct PlayerProfile {
 impl ::std::convert::From<&PlayerProfile> for PlayerProfile {
     fn from(value: &PlayerProfile) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct PlayerProfileAvatarId(::std::string::String);
+impl ::std::ops::Deref for PlayerProfileAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<PlayerProfileAvatarId> for ::std::string::String {
+    fn from(value: PlayerProfileAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&PlayerProfileAvatarId> for PlayerProfileAvatarId {
+    fn from(value: &PlayerProfileAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for PlayerProfileAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for PlayerProfileAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for PlayerProfileAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for PlayerProfileAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for PlayerProfileAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`PlayerProfileRecentItem`
@@ -6954,6 +7594,7 @@ impl ::std::convert::From<&RoomInviteCode> for RoomInviteCode {
 ///      "items": {
 ///        "type": "object",
 ///        "required": [
+///          "avatarId",
 ///          "displayName",
 ///          "isHost",
 ///          "playerId",
@@ -6961,6 +7602,11 @@ impl ::std::convert::From<&RoomInviteCode> for RoomInviteCode {
 ///          "seat"
 ///        ],
 ///        "properties": {
+///          "avatarId": {
+///            "description": "玩家头像 id；未选择为空串",
+///            "type": "string",
+///            "maxLength": 64
+///          },
 ///          "displayName": {
 ///            "type": "string"
 ///          },
@@ -7018,6 +7664,7 @@ impl ::std::convert::From<&RoomUpdate> for RoomUpdate {
 ///{
 ///  "type": "object",
 ///  "required": [
+///    "avatarId",
 ///    "displayName",
 ///    "isHost",
 ///    "playerId",
@@ -7025,6 +7672,11 @@ impl ::std::convert::From<&RoomUpdate> for RoomUpdate {
 ///    "seat"
 ///  ],
 ///  "properties": {
+///    "avatarId": {
+///      "description": "玩家头像 id；未选择为空串",
+///      "type": "string",
+///      "maxLength": 64
+///    },
 ///    "displayName": {
 ///      "type": "string"
 ///    },
@@ -7050,6 +7702,9 @@ impl ::std::convert::From<&RoomUpdate> for RoomUpdate {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct RoomUpdatePlayersItem {
+    ///玩家头像 id；未选择为空串
+    #[serde(rename = "avatarId")]
+    pub avatar_id: RoomUpdatePlayersItemAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
     #[serde(rename = "isHost")]
@@ -7062,6 +7717,85 @@ pub struct RoomUpdatePlayersItem {
 impl ::std::convert::From<&RoomUpdatePlayersItem> for RoomUpdatePlayersItem {
     fn from(value: &RoomUpdatePlayersItem) -> Self {
         value.clone()
+    }
+}
+///玩家头像 id；未选择为空串
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "玩家头像 id；未选择为空串",
+///  "type": "string",
+///  "maxLength": 64
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct RoomUpdatePlayersItemAvatarId(::std::string::String);
+impl ::std::ops::Deref for RoomUpdatePlayersItemAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<RoomUpdatePlayersItemAvatarId> for ::std::string::String {
+    fn from(value: RoomUpdatePlayersItemAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&RoomUpdatePlayersItemAvatarId>
+for RoomUpdatePlayersItemAvatarId {
+    fn from(value: &RoomUpdatePlayersItemAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for RoomUpdatePlayersItemAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for RoomUpdatePlayersItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for RoomUpdatePlayersItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RoomUpdatePlayersItemAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for RoomUpdatePlayersItemAvatarId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`SelectHeroCard`
@@ -7557,6 +8291,122 @@ impl ::std::convert::TryFrom<::std::string::String> for ServerEnvelopeType {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ServerEnvelopeType {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
+///`SetAvatar`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "avatarId"
+///  ],
+///  "properties": {
+///    "avatarId": {
+///      "description": "头像 id；须在服务端内容头像清单内",
+///      "type": "string",
+///      "maxLength": 64,
+///      "minLength": 1
+///    }
+///  },
+///  "additionalProperties": false
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct SetAvatar {
+    ///头像 id；须在服务端内容头像清单内
+    #[serde(rename = "avatarId")]
+    pub avatar_id: SetAvatarAvatarId,
+}
+impl ::std::convert::From<&SetAvatar> for SetAvatar {
+    fn from(value: &SetAvatar) -> Self {
+        value.clone()
+    }
+}
+///头像 id；须在服务端内容头像清单内
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "头像 id；须在服务端内容头像清单内",
+///  "type": "string",
+///  "maxLength": 64,
+///  "minLength": 1
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct SetAvatarAvatarId(::std::string::String);
+impl ::std::ops::Deref for SetAvatarAvatarId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<SetAvatarAvatarId> for ::std::string::String {
+    fn from(value: SetAvatarAvatarId) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&SetAvatarAvatarId> for SetAvatarAvatarId {
+    fn from(value: &SetAvatarAvatarId) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for SetAvatarAvatarId {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 64usize {
+            return Err("longer than 64 characters".into());
+        }
+        if value.chars().count() < 1usize {
+            return Err("shorter than 1 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for SetAvatarAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SetAvatarAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SetAvatarAvatarId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for SetAvatarAvatarId {
     fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
     where
         D: ::serde::Deserializer<'de>,

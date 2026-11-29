@@ -12,7 +12,7 @@ const DAY: u64 = 24 * HOUR;
 fn store_with(users: &[(&str, &str, &str)]) -> SocialStore {
     let mut store = SocialStore::new();
     for (player_id, player_code, display_name) in users {
-        store.register(player_id, player_code, display_name);
+        store.register(player_id, player_code, display_name, "");
     }
     store
 }
@@ -28,6 +28,21 @@ fn player_code_lookup_returns_profile() {
     assert_eq!(player_id, "p_b");
     assert_eq!(profile.display_name, "阿乙");
     assert!(store.profile_by_code("999999").is_none());
+}
+
+#[tokio::test]
+async fn snapshot_carries_avatar_after_update() {
+    let mut store = pair();
+    store.apply("p_a", "100002", NOW).await.expect("申请应成功");
+    store
+        .respond("p_b", "p_a", true, NOW)
+        .await
+        .expect("同意应成功");
+
+    store.set_avatar("p_b", "tesla");
+    let snapshot = store.snapshot("p_a", NOW, |_| FriendStatus::Online);
+    assert_eq!(snapshot.friends.len(), 1);
+    assert_eq!(snapshot.friends[0].avatar_id, "tesla");
 }
 
 #[tokio::test]
