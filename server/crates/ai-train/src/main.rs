@@ -18,9 +18,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("board-pairs") => board_pairs(&args[1..]),
-        Some("train-board_value") => board_value(&args[1..]),
+        Some("train-board-value") => board_value(&args[1..]),
         Some("train-recruit") => train_recruit(&args[1..]),
-        Some("train-full_game") => train_full_game(&args[1..]),
+        Some("train-full-game") => train_full_game(&args[1..]),
         Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
         Some("baseline-export") => baseline_export(&args[1..]),
@@ -33,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board_value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board_value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full_game [--config 配置] [--pairs 路径] [--board_value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board_value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -78,7 +78,7 @@ fn parse_ablate_flag(flag: &str, value: &str) -> Result<bool, String> {
 #[cfg(feature = "train")]
 fn reject_timing(args: &[String]) -> Result<(), String> {
     if args.iter().any(|value| value == "--timing") {
-        return Err("--timing 只用于 profile 子命令；train-board_value/recruit/full_game 固定不开分段计时".to_string());
+        return Err("--timing 只用于 profile 子命令；train-board-value/recruit/full-game 固定不开分段计时".to_string());
     }
     Ok(())
 }
@@ -792,7 +792,7 @@ fn board_value(args: &[String]) -> Result<(), String> {
 
 #[cfg(not(feature = "train"))]
 fn board_value(_args: &[String]) -> Result<(), String> {
-    Err("train-board_value 需要 --features train".to_string())
+    Err("train-board-value 需要 --features train".to_string())
 }
 
 #[cfg(feature = "train")]
@@ -827,7 +827,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
             .clone();
         match flag.as_str() {
             "--pairs" => pairs_path = value.into(),
-            "--board_value" => board_value_path = value.into(),
+            "--board-value" => board_value_path = value.into(),
             "--out-dir" => out_dir = value.into(),
             "--episodes" => {
                 episodes = value
@@ -1052,7 +1052,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         match flag.as_str() {
             "--config" => config_path = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
-            "--board_value" => board_value_path = value.into(),
+            "--board-value" => board_value_path = value.into(),
             "--recruit" => recruit_path = value.into(),
             "--out-dir" => out_dir = value.into(),
             "--episodes" => {
@@ -1355,12 +1355,12 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
 
 #[cfg(not(feature = "train"))]
 fn train_full_game(_args: &[String]) -> Result<(), String> {
-    Err("train-full_game 需要 --features train".to_string())
+    Err("train-full-game 需要 --features train".to_string())
 }
 
 /// R28 `profile`：固定 N 次更新、开分段计时、打印分段表、不写模型。
 ///
-/// 与 `train-full_game` 的区别只在编排：计时日志固定打开，检查点关闭，更新次数用
+/// 与 `train-full-game` 的区别只在编排：计时日志固定打开，检查点关闭，更新次数用
 /// `max_updates` 截断；`deploy.safetensors` 必须不存在，否则说明编排有误。
 #[cfg(feature = "train")]
 fn profile(args: &[String]) -> Result<(), String> {
@@ -1392,7 +1392,7 @@ fn profile(args: &[String]) -> Result<(), String> {
             "--out-dir" => out_dir = value.into(),
             "--log" => timing_log = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
-            "--board_value" => board_value_path = value.into(),
+            "--board-value" => board_value_path = value.into(),
             "--recruit" => recruit_path = value.into(),
             "--distribution" => {
                 distribution = value
@@ -2033,10 +2033,10 @@ mod tests {
         assert_eq!(config.run.seed, Some(0));
     }
 
-    /// `train-full_game` 未显式传模型参数时，结算结果必须同时等于 `FullGameConfig::default`
+    /// `train-full-game` 未显式传模型参数时，结算结果必须同时等于 `FullGameConfig::default`
     /// 与基线配置：改默认结构时三处要一起动。
     #[test]
-    fn cli_model_defaults_match_c2config_and_baseline() {
+    fn cli_model_defaults_match_full_game_config_and_baseline() {
         let model = ai_train::train_full_game::FullGameConfig::default().model;
         let defaults = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         assert_eq!(defaults.hidden, model.hidden);
@@ -2299,9 +2299,9 @@ mod tests {
     fn train_subcommands_reject_timing_flag() {
         let args = vec!["--timing".to_string(), "1".to_string()];
         for error in [
-            board_value(&args).expect_err("train-board_value 应拒绝 --timing"),
+            board_value(&args).expect_err("train-board-value 应拒绝 --timing"),
             train_recruit(&args).expect_err("train-recruit 应拒绝 --timing"),
-            train_full_game(&args).expect_err("train-full_game 应拒绝 --timing"),
+            train_full_game(&args).expect_err("train-full-game 应拒绝 --timing"),
         ] {
             assert!(error.contains("--timing"), "{error}");
         }
