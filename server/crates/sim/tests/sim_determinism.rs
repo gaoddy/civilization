@@ -247,6 +247,11 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 不再抽取候选并登记待选）。只有第 18 局（下标 17）的植物三连命中手牌已满，
 /// 该局发现随机流少抽三次，哈希改变，其余 19 局不变；本次同时按实测重生成
 /// `games[]` 明细，修掉此前只更新 `hashes` 留下的内部矛盾。
+///
+/// 第三十三次重定：岩画师改为「随机使一个友方随从获得 +0/+1」，OnUse 响应
+/// 从玩家指定目标改为按 `Stream::Effects` 随机抽取，打出效果牌的随机流消耗
+/// 与机器人目标提交都改变，本批次 20 局最终哈希全部重定；本次只同步数据与
+/// 基线，不改规则引擎。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))
