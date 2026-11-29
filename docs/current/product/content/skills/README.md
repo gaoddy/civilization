@@ -249,7 +249,7 @@
 | [trigger-other-friendly-humans-plus-1-attack](trigger-other-friendly-humans-plus-1-attack.md) | 无 | 使你的其他人科随从各获得 +1 攻击力 | 1 |
 | [trigger-plant-all-breed-2](trigger-plant-all-breed-2.md) | 无 | 使你的植物随从获得繁衍 2 | 1 |
 | [trigger-plant-all-growth-twice](trigger-plant-all-growth-twice.md) | 无 | 使你的植物随从获得两次成长 | 1 |
-| [trigger-play-effect-friendly-plus-0-plus-1](trigger-play-effect-friendly-plus-0-plus-1.md) | 无 | 每当你使用一张效果牌，使一个友方随从获得 +0/+1 | 1 |
+| [trigger-play-effect-friendly-plus-0-plus-1](trigger-play-effect-friendly-plus-0-plus-1.md) | 无 | 每当你使用一张效果牌，随机使一个友方随从获得 +0/+1 | 1 |
 | [trigger-protozoa-single-growth-twice](trigger-protozoa-single-growth-twice.md) | 无 | 使一个友方原生生物界随从获得两次成长 | 1 |
 | [trigger-protozoa-single-taunt-this-turn](trigger-protozoa-single-taunt-this-turn.md) | 无 | 使一个友方原生生物界随从获得嘲讽直到回合结束 | 1 |
 | [trigger-refresh-shop-free](trigger-refresh-shop-free.md) | 无 | 刷新商店 | 1 |

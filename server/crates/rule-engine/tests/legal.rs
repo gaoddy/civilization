@@ -44,12 +44,12 @@ fn recruit_done_has_no_actions() {
 }
 
 #[test]
-fn effect_card_targets_include_on_use_responses() {
+fn effect_card_with_on_use_responder_needs_no_target() {
     let (engine, mut state) = started(7);
     let catalog = test_catalog();
-    // 岩画师：每使用一张效果牌，使一个友方随从 +0/+1，需要目标。
+    // 岩画师：每使用一张效果牌，随机使一个友方随从 +0/+1（含自身），不需要玩家指定目标。
     place(&catalog, &mut state, 0, 9001, "yanhuashi");
-    // aolinpike-jidian 自身（friendly:all）不需要目标，但 OnUse 响应需要。
+    // aolinpike-jidian 自身（friendly:all）与 OnUse 响应都不需要目标。
     state.players[0]
         .hand
         .push(HandCard::effect(9002, "aolinpike-jidian"));
@@ -59,11 +59,11 @@ fn effect_card_targets_include_on_use_responses() {
         actions.iter().any(|action| matches!(
             action,
             Intent::PlayCard {
-                target: Some(_),
+                target: None,
                 ..
             }
         )),
-        "岩画师在场时效果牌应带目标枚举出来：{actions:?}"
+        "岩画师在场时效果牌应无目标直接枚举出来：{actions:?}"
     );
     assert_every_action_accepted(&engine, &state, 0);
 }

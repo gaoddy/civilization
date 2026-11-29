@@ -5651,7 +5651,7 @@
         "selector": {
           "filters": [],
           "kind": "side",
-          "pick": "single",
+          "pick": "random",
           "side": "friendly"
         },
         "trigger": "on_use"

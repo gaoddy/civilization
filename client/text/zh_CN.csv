@@ -1460,8 +1460,8 @@ skill.trigger-plant-all-breed-2.text,使你的植物随从获得繁衍 2
 skill.trigger-plant-all-breed-2.text.golden,使你的植物随从获得繁衍 4
 skill.trigger-plant-all-growth-twice.text,使你的植物随从获得两次成长
 skill.trigger-plant-all-growth-twice.text.golden,使你的植物随从获得四次成长
-skill.trigger-play-effect-friendly-plus-0-plus-1.text,每当你使用一张效果牌，使一个友方随从获得 +0/+1
-skill.trigger-play-effect-friendly-plus-0-plus-1.text.golden,每当你使用一张效果牌，使一个友方随从获得 +0/+2
+skill.trigger-play-effect-friendly-plus-0-plus-1.text,每当你使用一张效果牌，随机使一个友方随从获得 +0/+1
+skill.trigger-play-effect-friendly-plus-0-plus-1.text.golden,每当你使用一张效果牌，随机使一个友方随从获得 +0/+2
 skill.trigger-protozoa-single-growth-twice.text,使一个友方原生生物界随从获得两次成长
 skill.trigger-protozoa-single-growth-twice.text.golden,使一个友方原生生物界随从获得四次成长
 skill.trigger-protozoa-single-taunt-this-turn.text,使一个友方原生生物界随从获得嘲讽直到回合结束

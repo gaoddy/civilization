@@ -16653,7 +16653,7 @@
           "selector": {
             "filters": [],
             "kind": "side",
-            "pick": "single",
+            "pick": "random",
             "side": "friendly"
           },
           "trigger": "on_use"
@@ -18757,5 +18757,5 @@
       "machine"
     ]
   },
-  "version": "861f2d51d232badb"
+  "version": "060e15c220b3ac75"
 }
