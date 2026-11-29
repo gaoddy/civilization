@@ -15,8 +15,7 @@ const WsClientScript = preload("res://autoload/ws_client.gd")
 const CONTENT_DIR_ENV := "CIVILIZATION_CONTENT_DIR"
 const CONTENT_FILE := "client-content.json"
 const CACHE_PATH := "user://content_cache.json"
-const CACHE_NAME := "content_cache.json"
-const CACHE_TMP_NAME := "content_cache.json.tmp"
+const CACHE_TMP_PATH := CACHE_PATH + ".tmp"
 const REQUEST_TIMEOUT_SECONDS := 8.0
 
 enum State { LOADING, READY, FAILED }
@@ -227,17 +226,15 @@ func _apply(text: String) -> bool:
     return true
 
 
+## 临时文件与正式缓存都用 user:// 绝对路径：裸文件名会被解析到 res://。
 func _write_cache(text: String) -> void:
-    var file := FileAccess.open(CACHE_TMP_NAME, FileAccess.WRITE)
+    var file := FileAccess.open(CACHE_TMP_PATH, FileAccess.WRITE)
     if file == null:
         return
     file.store_string(text)
     file.close()
-    var dir := DirAccess.open("user://")
-    if dir == null:
-        return
-    dir.remove(CACHE_NAME)
-    dir.rename(CACHE_TMP_NAME, CACHE_NAME)
+    DirAccess.remove_absolute(CACHE_PATH)
+    DirAccess.rename_absolute(CACHE_TMP_PATH, CACHE_PATH)
 
 
 func _fail(reason: String) -> void:
