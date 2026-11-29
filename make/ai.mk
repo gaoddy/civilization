@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-data ai-demos train-c0 train-c1 train-c2 ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench ai-bc ai-report ai-all
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -8,7 +8,7 @@ AI_UV := UV_PROJECT_ENVIRONMENT=$(AI_VENV) uv
 # 训练产物根目录；targets 在 server/ 下执行，因此按仓库根相对路径写。
 AI_MODELS ?= ../output/models
 
-# 一次重训的全部产物目录：c0/bc/c1/c2 与 report.md 落在同一个 run 下。
+# 一次重训的全部产物目录：board-value/behavior-cloning/recruit/full-game 与 report.md 落在同一个 run 下。
 # 用绝对路径，避免 Rust 目标 `cd server` 后把缺省路径落到 output/models。
 # `:=` 立即展开，保证同一次 make 内各阶段引用的是同一个目录。
 AI_RUN := $(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
@@ -46,60 +46,60 @@ ai-python-check:
 	$(AI_UV) run --locked --project train mypy --config-file train/pyproject.toml train
 	$(AI_UV) run --locked --project train pytest -q train/tests
 
-# C0 棋盘对：train-c0 只读不生成，重训前先跑这一步。
-ai-data:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- data-c0 --out $(AI_MODELS)/c0/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+# 棋盘对：train-board-value 只读不生成，重训前先跑这一步。
+ai-board-pairs:
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- board-pairs --out $(AI_MODELS)/board-value/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
-# R9 教师演示：启发式 bot 出整局，供 `python -m train.bc` 行为克隆。
-ai-demos:
+# R9 教师演示：启发式 bot 出整局，供 `python -m train.behavior_cloning` 行为克隆。
+ai-teacher-demos:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.bin --episodes $(or $(EPISODES),20) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
-# C0 棋盘对的输入路径；Rust 缺省固定为 `output/models/c0/pairs.jsonl`，
+# 棋盘对的输入路径；Rust 缺省固定为 `output/models/board-value/pairs.jsonl`，
 # 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
-PAIRS ?= $(AI_MODELS)/c0/pairs.jsonl
+PAIRS ?= $(AI_MODELS)/board-value/pairs.jsonl
 
-train-c0: ai-python-setup
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c0 --pairs $(PAIRS) --out-dir $(AI_MODELS)/c0 --seed $(SEED)
+train-board-value: ai-python-setup
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-board-value --pairs $(PAIRS) --out-dir $(AI_MODELS)/board-value --seed $(SEED)
 
-# C1/C2 的默认运行目录（`<out-dir>/run`）里已有检查点时，Trainer 会拒绝重跑。
+# RECRUIT/FULL-GAME 的默认运行目录（`<out-dir>/run`）里已有检查点时，Trainer 会拒绝重跑。
 # 卡口放在 make 层，执行 cargo 前就给可操作提示：`RESUME=1` 续训，
 # `CLEAN=1` 先删本次运行目录再重跑。Rust 的 Trainer 错误语义保持不变。
 # 运行目录只含批次缓冲、权重、检查点与 metrics，删它不会动 deploy/manifest。
-train-c1: ai-python-setup
+train-recruit: ai-python-setup
 	@cd server && \
 	if [ -n "$(RESUME)" ] && [ -n "$(CLEAN)" ]; then \
 		echo "RESUME=1 与 CLEAN=1 不能同时使用：CLEAN 会先删掉待续训的 run/ 目录" >&2; \
 		exit 2; \
 	fi; \
 	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
-		checkpoint=$(AI_MODELS)/c1/run/checkpoint.safetensors; \
+		checkpoint=$(AI_MODELS)/recruit/run/checkpoint.safetensors; \
 		if [ -f "$$checkpoint" ]; then \
-			echo "$${checkpoint#../} 已存在：make train-c1 RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
+			echo "$${checkpoint#../} 已存在：make train-recruit RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
 			exit 2; \
 		fi; \
 	fi; \
 	if [ -n "$(CLEAN)" ]; then \
-		rm -rf "$(AI_MODELS)/c1/run"; \
+		rm -rf "$(AI_MODELS)/recruit/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(C1_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-recruit --out-dir $(AI_MODELS)/recruit --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(RECRUIT_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(RECRUIT_INIT),--board-value $(RECRUIT_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
-train-c2: ai-python-setup
+train-full-game: ai-python-setup
 	@cd server && \
 	if [ -n "$(RESUME)" ] && [ -n "$(CLEAN)" ]; then \
 		echo "RESUME=1 与 CLEAN=1 不能同时使用：CLEAN 会先删掉待续训的 run/ 目录" >&2; \
 		exit 2; \
 	fi; \
 	if [ -z "$(RESUME)" ] && [ -z "$(CLEAN)" ]; then \
-		checkpoint=$(AI_MODELS)/c2/run/checkpoint.safetensors; \
+		checkpoint=$(AI_MODELS)/full-game/run/checkpoint.safetensors; \
 		if [ -f "$$checkpoint" ]; then \
-			echo "$${checkpoint#../} 已存在：make train-c2 RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
+			echo "$${checkpoint#../} 已存在：make train-full-game RESUME=1 续训，或 CLEAN=1 重跑" >&2; \
 			exit 2; \
 		fi; \
 	fi; \
 	if [ -n "$(CLEAN)" ]; then \
-		rm -rf "$(AI_MODELS)/c2/run"; \
+		rm -rf "$(AI_MODELS)/full-game/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --out-dir $(AI_MODELS)/c2 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C0),--c0 $(C0),) $(if $(C1),--c1 $(C1),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -116,7 +116,7 @@ ai-profile: ai-no-ablate ai-python-setup
 	@rm -rf $(AI_PROFILE_OUT)
 	@mkdir -p $(dir $(AI_PROFILE_LOG))
 	@rm -f $(AI_PROFILE_LOG)
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- profile --updates 20 --batch-episodes $(AI_PROFILE_BATCH) --out-dir $(AI_PROFILE_OUT) --log $(AI_PROFILE_LOG) --pairs $(CURDIR)/output/models/c0/pairs.jsonl --c0 $(CURDIR)/output/models/c0 --c1 $(CURDIR)/output/models/c1 --seed $(SEED) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- profile --updates 20 --batch-episodes $(AI_PROFILE_BATCH) --out-dir $(AI_PROFILE_OUT) --log $(AI_PROFILE_LOG) --pairs $(CURDIR)/output/models/board-value/pairs.jsonl --board-value $(CURDIR)/output/models/board-value --recruit $(CURDIR)/output/models/recruit --seed $(SEED) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),)
 
 # R24/R25 扫参：串行跑 train/configs/*.toml，结果与汇总都按分支落盘。
 # `EPISODES=<N>` 只用于冒烟，会覆盖配置里的 episodes；默认尊重配置文件。
@@ -134,7 +134,7 @@ ai-sweep: ai-python-setup
 		name=$$(basename $$config .toml); \
 		out=$$sweep/$$name; \
 		echo "== sweep $$name =="; \
-		(cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c2 --config $$config --out-dir $$out $(if $(EPISODES),--episodes $(EPISODES),) $(if $(SWEEP_SEED),--seed $(SWEEP_SEED),)); \
+		(cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --config $$config --out-dir $$out $(if $(EPISODES),--episodes $(EPISODES),) $(if $(SWEEP_SEED),--seed $(SWEEP_SEED),)); \
 		PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.metrics summary --run-dir $$out --config $$name >> $$summary; \
 	done; \
 	echo "sweep 汇总：$$summary"
@@ -151,10 +151,10 @@ AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anc
 ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
-# BC 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 C1 的 `--c0`。
-# 演示文件体积上限由调用方显式给；未设置时沿用 `train.bc` 的 512 MiB 缺省。
-ai-bc: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)$(if $(BC_MAX_DEMOS_MB), --max-demos-mb $(BC_MAX_DEMOS_MB))
+# 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 RECRUIT 的 `--board-value`。
+# 演示文件体积上限由调用方显式给；未设置时沿用 `train.behavior_cloning` 的 512 MiB 缺省。
+train-behavior-cloning: ai-python-setup
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),3) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 
 # 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
 ai-report: ai-python-setup
@@ -163,13 +163,13 @@ ai-report: ai-python-setup
 # 全链重训：每步失败即停。所有阶段显式传绝对路径，不依赖 Rust 的 repo_root 缺省值。
 ai-all:
 	@echo "ai-all 产物目录：$(AI_RUN)"
-	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl SEED=$(SEED)
-	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)$(if $(BC_MAX_DEMOS_MB), BC_MAX_DEMOS_MB=$(BC_MAX_DEMOS_MB))
-	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),1000) C1_EVAL_SEEDS=$(or $(C1_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-board-pairs AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-board-value AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl SEED=$(SEED)
+	$(MAKE) ai-teacher-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),3) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
+	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$(AI_RUN)/behavior-cloning/deploy.safetensors EPISODES=$(or $(EPISODES),1000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-eval DIR=$(AI_RUN)/full-game SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
