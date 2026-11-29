@@ -328,6 +328,45 @@ const PLAYSTYLE_COLOR := {
 	"neutral": "sand-400",
 }
 
+# 时代配色：商店等级 1-7 对应史前到未来七个时代
+const ERA_COLORS := {
+	0: {  # 史前社会（商店等级 1）
+		"main": Color("#8B4513"),    # 赭石棕
+		"accent": Color("#D2691E"),  # 土黄
+		"glow": Color("#FFF8DC")     # 骨白
+	},
+	1: {  # 原始社会（商店等级 2）
+		"main": Color("#2F4F2F"),    # 深森林绿
+		"accent": Color("#808080"),  # 石灰
+		"glow": Color("#FF4500")     # 火焰橙
+	},
+	2: {  # 古典时代（商店等级 3）
+		"main": Color("#4682B4"),    # 钢青蓝
+		"accent": Color("#F0F8FF"),  # 大理石白
+		"glow": Color("#FFD700")     # 金色
+	},
+	3: {  # 封建社会（商店等级 4）
+		"main": Color("#8B0000"),    # 酒红
+		"accent": Color("#2F4F4F"),  # 深石板灰
+		"glow": Color("#9370DB")     # 紫罗兰
+	},
+	4: {  # 工业时代（商店等级 5）
+		"main": Color("#708090"),    # 石板灰
+		"accent": Color("#2F3E46"),  # 煤黑
+		"glow": Color("#F5F5F5")     # 蒸汽白
+	},
+	5: {  # 现代社会（商店等级 6）
+		"main": Color("#1E90FF"),    # 道奇蓝
+		"accent": Color("#A9A9A9"),  # 暗灰
+		"glow": Color("#FF1493")     # 深粉红
+	},
+	6: {  # 未来社会（商店等级 7）
+		"main": Color("#9400D3"),    # 暗紫罗兰
+		"accent": Color("#1C1C1C"),  # 近黑
+		"glow": Color("#00FFFF")     # 青色
+	}
+}
+
 # ── 取值入口 ──────────────────────────────────────────────────────────────
 
 static func color(name: String) -> Color:
@@ -416,6 +455,17 @@ static func playstyle_color(playstyle: String) -> Color:
 ## 卡面封面：玩法色压暗作底，文字与信息区始终压在它上面。
 static func playstyle_cover(playstyle: String) -> Color:
 	return playstyle_color(playstyle).darkened(0.62)
+
+
+## 获取时代配色：era 为商店等级 0-6（对应等级 1-7），color_type 为 "main"/"accent"/"glow"
+static func get_era_color(era: int, color_type: String) -> Color:
+	if era < 0 or era > 6:
+		push_error("Invalid era: %d, must be 0-6" % era)
+		return Color.WHITE
+	if not ERA_COLORS[era].has(color_type):
+		push_error("Invalid color_type: %s, must be main/accent/glow" % color_type)
+		return Color.WHITE
+	return ERA_COLORS[era][color_type]
 
 # ── StyleBox 工厂 ─────────────────────────────────────────────────────────
 
