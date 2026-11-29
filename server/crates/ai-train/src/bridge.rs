@@ -262,13 +262,12 @@ impl std::fmt::Display for BridgeError {
             Self::ChildExited { status, stderr } => {
                 let status =
                     status.map_or_else(|| "被信号终止".to_string(), |code| code.to_string());
-                writeln!(
-                    formatter,
-                    "训练子进程已退出（状态 {status}）；stderr 末尾 {} 行：",
-                    stderr.len()
-                )?;
-                for line in stderr {
-                    writeln!(formatter, "{line}")?;
+                write!(formatter, "训练子进程已退出（状态 {status}）")?;
+                if !stderr.is_empty() {
+                    writeln!(formatter, "；stderr 末尾 {} 行：", stderr.len())?;
+                    for line in stderr {
+                        writeln!(formatter, "{line}")?;
+                    }
                 }
                 Ok(())
             }
@@ -699,6 +698,16 @@ impl StderrTail {
         }
     }
 
+    /// 非阻塞快照：不等待读线程结束，只复制当前已有的末尾行。
+    fn snapshot(&self) -> Vec<String> {
+        self.lines
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .iter()
+            .cloned()
+            .collect()
+    }
+
     /// 等待读线程结束并返回当前末尾行。
     ///
     /// 只能在子进程已经退出（管道 EOF）后调用，否则会阻塞。
@@ -706,12 +715,7 @@ impl StderrTail {
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
-        self.lines
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .iter()
-            .cloned()
-            .collect()
+        self.snapshot()
     }
 }
 
@@ -1019,7 +1023,7 @@ impl Worker {
             },
             Err(BridgeError::Timeout { .. }) => Ok(None),
             Err(BridgeError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
-            Err(e) => Err(e),
+            Err(e) => Err(self.error_with_stderr(e)),
         }
     }
 
@@ -1093,7 +1097,10 @@ impl Worker {
     }
 
     fn write_message(&mut self, message: &Value) -> Result<(), BridgeError> {
-        write_frame(&mut self.stream, message)
+        match write_frame(&mut self.stream, message) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(self.error_with_stderr(error)),
+        }
     }
 
     fn read_response(
@@ -1106,7 +1113,7 @@ impl Worker {
             Err(BridgeError::Io(error)) if error.kind() == io::ErrorKind::UnexpectedEof => {
                 Err(self.connection_lost())
             }
-            Err(error) => Err(error),
+            Err(error) => Err(self.error_with_stderr(error)),
         }
     }
 
@@ -1151,6 +1158,50 @@ impl Worker {
                 BridgeError::Protocol("控制连接已关闭（无子进程）".to_string())
             }
             None => BridgeError::Protocol("训练 worker 关闭了控制连接（进程仍在运行）".to_string()),
+        }
+    }
+
+    /// 给 IO / 超时错误补上 worker stderr 末尾，便于直接看到 Python 栈。
+    ///
+    /// `ChildExited` 已携带 stderr，这里只处理 `Io` 与 `Timeout`：不新增枚举变体，
+    /// 而是把 stderr 拼进 `io::Error` 的消息；超时转成携带原消息的 `Protocol`（调用方
+    /// 只在 `poll_completion` 里把 `Timeout` 当作「暂无结果」，那条路径不经过这里）。
+    /// 子进程已退出时等读线程收尾再取末尾；仍在运行时只取非阻塞快照，避免 `tail()`
+    /// 卡在管道上。
+    fn error_with_stderr(&mut self, error: BridgeError) -> BridgeError {
+        if !matches!(error, BridgeError::Io(_) | BridgeError::Timeout { .. }) {
+            return error;
+        }
+        let Some(stderr) = self.stderr.as_mut() else {
+            return error;
+        };
+        let exited = self.child.is_none()
+            || self
+                .child
+                .as_mut()
+                .and_then(|child| child.try_wait().ok().flatten())
+                .is_some();
+        let lines = if exited {
+            stderr.tail()
+        } else {
+            stderr.snapshot()
+        };
+        if lines.is_empty() {
+            return error;
+        }
+        let suffix = format!(
+            "\nworker stderr 末尾 {} 行：\n{}",
+            lines.len(),
+            lines.join("\n")
+        );
+        match error {
+            BridgeError::Io(error) => {
+                BridgeError::Io(io::Error::new(error.kind(), format!("{error}{suffix}")))
+            }
+            BridgeError::Timeout { operation, millis } => {
+                BridgeError::Protocol(format!("{operation} 超时（{millis} 毫秒）{suffix}"))
+            }
+            other => other,
         }
     }
 }
@@ -1223,6 +1274,7 @@ mod tests {
     use std::io::{Read, Write};
     use std::os::unix::fs::PermissionsExt;
     use std::path::{Path, PathBuf};
+    use std::process::{Command, Stdio};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
@@ -1561,6 +1613,98 @@ mod tests {
             }
             other => panic!("应为 ChildExited，实际 {other:?}"),
         }
+    }
+
+    /// 起一个假 worker：把给定行写到 stderr 后退出，返回可读末尾的 `StderrTail`。
+    fn exited_stderr_tail(lines: &[&str]) -> StderrTail {
+        let dir = TempDir::new();
+        let script = dir.path().join("fake-worker");
+        let mut file = fs::File::create(&script).expect("创建假 worker");
+        writeln!(file, "#!/usr/bin/env python3").expect("shebang");
+        writeln!(file, "import sys").expect("import");
+        for line in lines {
+            writeln!(file, "print({line:?}, file=sys.stderr)").expect("写 stderr");
+        }
+        drop(file);
+        let mut permissions = fs::metadata(&script).expect("元数据").permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&script, permissions).expect("可执行权限");
+
+        let mut child = Command::new(&script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("启动假 worker");
+        let tail = child
+            .stderr
+            .take()
+            .map(StderrTail::spawn)
+            .expect("捕获 stderr");
+        let status = child.wait().expect("等待假 worker");
+        assert!(status.success(), "假 worker 应正常退出");
+        tail
+    }
+
+    fn test_worker_with_stderr(tail: StderrTail) -> Worker {
+        let dir = TempDir::new();
+        let (client, _server) = UnixStream::pair().expect("socketpair");
+        let mut worker = Worker::for_test(
+            client,
+            dir.path().to_path_buf(),
+            dir.path().join(SOCKET_FILE),
+            Duration::from_millis(10),
+        );
+        worker.stderr = Some(tail);
+        worker
+    }
+
+    /// IO 错误要带上 worker stderr 末尾：Python 崩溃时不再只剩 Broken pipe。
+    #[test]
+    fn io_error_includes_worker_stderr_tail() {
+        let mut worker = test_worker_with_stderr(exited_stderr_tail(&[
+            "Traceback (most recent call last):",
+            "ValueError: boom",
+        ]));
+        let error = worker.error_with_stderr(BridgeError::Io(io::Error::new(
+            io::ErrorKind::BrokenPipe,
+            "Broken pipe",
+        )));
+        let message = error.to_string();
+        assert!(message.contains("Broken pipe"), "{message}");
+        assert!(
+            message.contains("Traceback (most recent call last):"),
+            "{message}"
+        );
+        assert!(message.contains("ValueError: boom"), "{message}");
+        assert!(
+            matches!(error, BridgeError::Io(_)),
+            "保持 Io 变体：{error:?}"
+        );
+    }
+
+    /// stderr 为空时不拼空块，错误消息保持原样。
+    #[test]
+    fn io_error_without_stderr_stays_unchanged() {
+        let mut worker = test_worker_with_stderr(exited_stderr_tail(&[]));
+        let error = worker.error_with_stderr(BridgeError::Io(io::Error::new(
+            io::ErrorKind::BrokenPipe,
+            "Broken pipe",
+        )));
+        let message = error.to_string();
+        assert_eq!(message, "控制通道读写失败：Broken pipe");
+        assert!(!message.contains("stderr"), "{message}");
+    }
+
+    /// 子进程退出但 stderr 为空时，展示不出现「stderr 末尾 0 行」空块。
+    #[test]
+    fn child_exited_display_omits_empty_stderr_block() {
+        let error = BridgeError::ChildExited {
+            status: Some(1),
+            stderr: Vec::new(),
+        };
+        let message = error.to_string();
+        assert!(!message.contains("stderr"), "{message}");
     }
 
     #[test]
