@@ -147,11 +147,12 @@ pub struct EvalReport {
     /// 顶层名次统计所用轮次的未截断局数，即 `mean_placement`/`ci95`/`win_rate`/
     /// `top4_rate`/`anchor_mean`/`advantage` 的分母。
     pub primary_games: usize,
-    /// 主轮次逐种子名次（`1..=8`），按种子下标升序。
+    /// 主轮次逐种子名次（`1..=8`），按 `EvalConfig::seeds` 顺序给出。
     ///
-    /// 同一次评测的多个检查点共享同一组种子与座位轮换，可直接算两两平均名次的
-    /// 配对差；2000 局约 2 KB 原始数据，JSON 数组约 4–8 KB。
-    pub placements: Vec<u8>,
+    /// 长度等于本轮评测的种子数；被截断的局为 `null`，因此两个检查点只要种子集合
+    /// 与顺序相同，就能按位置配对相减而不会错位。配对还要求两边 `primary_anchor`
+    /// 相同（同名次口径）；2000 局原始数据约 2 KB，JSON 数组约 4–8 KB。
+    pub placements: Vec<Option<u8>>,
     /// 学习者的决策总数（强启发式锚点轮次）。
     pub decisions: usize,
     /// 学习者选择站位的决策数；用来观察站位候选的数量偏置。
@@ -318,6 +319,8 @@ struct GameOutcome {
 #[derive(Default)]
 struct PassStats {
     placements: Vec<f32>,
+    /// 按种子序保存每局名次；截断局为 `None`，供报告做逐种子配对。
+    placement_slots: Vec<Option<u8>>,
     anchor_means: Vec<f32>,
     wins: usize,
     losses: usize,
@@ -336,6 +339,7 @@ struct PassStats {
 
 impl PassStats {
     fn record(&mut self, outcome: GameOutcome) {
+        self.placement_slots.push(outcome.placement);
         self.decisions += outcome.decisions;
         self.rearrange_decisions += outcome.rearrange_decisions;
         let Some(placement) = outcome.placement else {
@@ -963,7 +967,7 @@ fn report(
         truncated,
         primary_anchor: primary_anchor.label(),
         primary_games: n,
-        placements: placements.iter().map(|place| *place as u8).collect(),
+        placements: primary.placement_slots.clone(),
         decisions: primary.decisions,
         rearrange_decisions: primary.rearrange_decisions,
         anchors,
@@ -1365,15 +1369,28 @@ mod tests {
         assert_eq!(report.max_era_games, 1);
     }
 
-    /// 逐种子名次按种子序输出，可直接与另一次评测配对。
+    /// 逐种子名次按种子序输出，截断局保留 `null` 占位，配对不会错位。
     #[test]
     fn placements_are_reported_in_seed_order() {
         let mut stats = PassStats::default();
-        for place in [3u8, 5, 1] {
-            stats.record(outcome(Some(place), Some(4.0), None, None, Some(0), 0));
+        for place in [Some(3u8), Some(5), Some(1)] {
+            stats.record(outcome(place, Some(4.0), None, None, Some(0), 0));
         }
         let report = report_for(&stats);
-        assert_eq!(report.placements, vec![3, 5, 1]);
+        assert_eq!(report.placements, vec![Some(3), Some(5), Some(1)]);
+    }
+
+    /// 截断局写成 `null` 而不是被跳过：后续种子仍留在自己的下标上。
+    #[test]
+    fn truncated_games_keep_a_null_placement_slot() {
+        let mut stats = PassStats::default();
+        for place in [Some(2u8), None, Some(6)] {
+            stats.record(outcome(place, Some(4.0), None, None, Some(0), 0));
+        }
+        let report = report_for(&stats);
+        assert_eq!(report.placements, vec![Some(2), None, Some(6)]);
+        assert_eq!(report.truncated, 1);
+        assert_eq!(report.primary_games, 2, "名次均值仍只按完成局算");
     }
 
     /// 同一 eval 重跑，逐种子名次一致；长度等于主轮次完成局数。

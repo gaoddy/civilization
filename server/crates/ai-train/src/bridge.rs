@@ -1055,10 +1055,15 @@ impl Worker {
     }
 
     fn stop_child(&mut self) -> Result<(), BridgeError> {
+        if self.child.is_none() {
+            return Ok(());
+        }
+        // 先写 stop 再接管子进程：写失败时 `child` 仍可用 `try_wait` 判断存活，
+        // `error_with_stderr` 不会把「已被接管」误当成「已退出」而卡在 stderr 读线程上。
+        let _ = self.write_message(&json!({"type": "stop"}));
         let Some(mut child) = self.child.take() else {
             return Ok(());
         };
-        let _ = self.write_message(&json!({"type": "stop"}));
         let deadline = Instant::now() + STOP_TIMEOUT;
         loop {
             match child.try_wait()? {
@@ -1167,7 +1172,8 @@ impl Worker {
     /// 而是把 stderr 拼进 `io::Error` 的消息；超时转成携带原消息的 `Protocol`（调用方
     /// 只在 `poll_completion` 里把 `Timeout` 当作「暂无结果」，那条路径不经过这里）。
     /// 子进程已退出时等读线程收尾再取末尾；仍在运行时只取非阻塞快照，避免 `tail()`
-    /// 卡在管道上。
+    /// 卡在管道上。`child` 为 `None`（已被 `stop_child` 接管）时按仍在运行处理：
+    /// 此时进程可能还活着，`tail()` 会永久等待 stderr EOF。
     fn error_with_stderr(&mut self, error: BridgeError) -> BridgeError {
         if !matches!(error, BridgeError::Io(_) | BridgeError::Timeout { .. }) {
             return error;
@@ -1175,12 +1181,11 @@ impl Worker {
         let Some(stderr) = self.stderr.as_mut() else {
             return error;
         };
-        let exited = self.child.is_none()
-            || self
-                .child
-                .as_mut()
-                .and_then(|child| child.try_wait().ok().flatten())
-                .is_some();
+        let exited = self
+            .child
+            .as_mut()
+            .and_then(|child| child.try_wait().ok().flatten())
+            .is_some();
         let lines = if exited {
             stderr.tail()
         } else {
@@ -1694,6 +1699,38 @@ mod tests {
         let message = error.to_string();
         assert_eq!(message, "控制通道读写失败：Broken pipe");
         assert!(!message.contains("stderr"), "{message}");
+    }
+
+    /// 子进程存活但已被 `stop_child` 接管时，错误只取 stderr 非阻塞快照；
+    /// 若把「无 child 句柄」当作已退出去 `tail()`，会在进程持有 stderr 时永久阻塞。
+    #[test]
+    fn live_child_without_handle_does_not_block_on_stderr() {
+        let mut child = Command::new("sleep")
+            .arg("60")
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("启动 sleep");
+        let tail = child
+            .stderr
+            .take()
+            .map(StderrTail::spawn)
+            .expect("捕获 stderr");
+        let mut worker = test_worker_with_stderr(tail);
+        assert!(worker.child.is_none(), "夹具应模拟已被接管的状态");
+
+        let error = worker.error_with_stderr(BridgeError::Timeout {
+            operation: "读取响应",
+            millis: 10,
+        });
+        assert!(
+            matches!(error, BridgeError::Timeout { .. }),
+            "stderr 为空时保持原错误：{error:?}"
+        );
+        assert!(error.to_string().contains("超时"), "{error}");
+
+        let _ = child.kill();
+        let _ = child.wait();
     }
 
     /// 子进程退出但 stderr 为空时，展示不出现「stderr 末尾 0 行」空块。
