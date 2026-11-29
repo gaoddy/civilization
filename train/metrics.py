@@ -8,7 +8,7 @@
 
 ``{"kind":"update","round":..,"step":..,"lr":..,"entropy":..,
 "entropy_target":..,"grad_norm":..,"clipped":..,"skipped_updates":..,
-"truncation_rate":..,"no_op_rearrange_rate":..,"nan_count":..,
+"decision_count":..,"truncation_rate":..,"no_op_rearrange_rate":..,"nan_count":..,
 "opponent_rank_spread":..,"rank_advantage":..}``
 
 缺失或非数值项写 JSON ``null``;不写 NaN/Infinity,保证 `json.loads` 可回读。
@@ -34,6 +34,7 @@ UPDATE_FIELDS: tuple[str, ...] = (
     "grad_norm",
     "clipped",
     "skipped_updates",
+    "decision_count",
     "truncation_rate",
     "no_op_rearrange_rate",
     "nan_count",
@@ -101,6 +102,8 @@ def update_row(
         "grad_norm": None if is_skipped else _finite_number(metrics.get("grad_norm")),
         "clipped": clipped if isinstance(clipped, bool) else None,
         "skipped_updates": 1 if is_skipped else 0,
+        # 真实更新训练到的决策数: 跳过轮没有进梯度, 写 null 而不是 0。
+        "decision_count": None if is_skipped else _finite_number(metrics.get("decision_count")),
         "truncation_rate": _stats_number(stats, "truncation_rate"),
         "no_op_rearrange_rate": _stats_number(stats, "no_op_rearrange_rate"),
         "nan_count": None if is_skipped else _finite_number(metrics.get("nan_count")),

@@ -55,10 +55,18 @@ def test_update_row_merges_stats_and_fills_missing_with_null() -> None:
     assert row["grad_norm"] == 0.25
     assert row["clipped"] is True
     assert row["skipped_updates"] == 0
+    assert row["decision_count"] == 512.0
     assert row["truncation_rate"] == 0.125
     assert row["no_op_rearrange_rate"] is None
     assert row["opponent_rank_spread"] == 1.5
     assert row["rank_advantage"] is None
+
+
+def test_update_row_decision_count_is_null_when_missing() -> None:
+    metrics = _metrics()
+    del metrics["decision_count"]
+    row = update_row(round_no=1, step=1, lr=0.0003, metrics=metrics, stats=None)
+    assert row["decision_count"] is None
 
 
 def test_update_row_without_stats_writes_all_null() -> None:
