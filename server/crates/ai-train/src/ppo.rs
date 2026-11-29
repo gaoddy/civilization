@@ -85,12 +85,17 @@ pub struct Metrics {
     pub value_loss: f32,
     pub entropy: f32,
     pub clip_fraction: f32,
+    /// 该结果是否因决策数不足/梯度非有限被跳过；跳过项数值全为 0，聚合时必须排除。
+    pub skipped: bool,
+    /// 本结果训练到的决策数；跳过项的数值不参与任何累计。
+    pub decisions: f32,
 }
 
 impl Metrics {
     /// 从 worker 指标读取数值项；缺失或 `null` 记 0。
     ///
     /// Python 在跳过或非有限梯度路径把数值项写成 `null`，这里不能把它们当错误。
+    /// `skipped` 与 `decision_count` 用来把跳过项从聚合里排除。
     pub fn from_json(metrics: &serde_json::Value) -> Self {
         let read = |key: &str| {
             metrics
@@ -98,11 +103,19 @@ impl Metrics {
                 .and_then(serde_json::Value::as_f64)
                 .map_or(0.0, |value| value as f32)
         };
+        let read_bool = |key: &str| {
+            metrics
+                .get(key)
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false)
+        };
         Self {
             policy_loss: read("policy_loss"),
             value_loss: read("value_loss"),
             entropy: read("entropy"),
             clip_fraction: read("clip_fraction"),
+            skipped: read_bool("skipped"),
+            decisions: read("decision_count"),
         }
     }
 }

@@ -21,7 +21,7 @@ use rule_engine::playstyles;
 use rule_engine::state::{MinionInstance, Seat};
 
 use crate::board_pairs::BoardSample;
-use crate::bridge::{Hello, UpdateStats};
+use crate::bridge::{Hello, RoundResult, UpdateStats};
 use crate::candidates::{CandidateFilter, select_filter};
 use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
@@ -211,6 +211,30 @@ pub fn planned_optimizer_steps(total_updates: usize, recruit_mix: f32, epochs: u
 
 /// 首次运行写入、续训读取的全局退火计划文件名。
 pub const PLAN_FILE: &str = "plan.json";
+
+/// 汇总一个同步窗口内的真实更新；跳过结果（数值为 null、`skipped=true`）不计入平均。
+///
+/// worker 跳过更新时把四项数值写成 `null`；旧实现把它们当 0 计入分母，控制台熵与
+/// 价值损失因此被稀释。`decisions` 只累计真实更新训练到的决策数。
+fn average_trained(results: &[RoundResult]) -> Option<Metrics> {
+    let trained: Vec<Metrics> = results
+        .iter()
+        .map(|result| Metrics::from_json(&result.metrics))
+        .filter(|metrics| !metrics.skipped)
+        .collect();
+    if trained.is_empty() {
+        return None;
+    }
+    let count = trained.len() as f32;
+    Some(Metrics {
+        policy_loss: trained.iter().map(|m| m.policy_loss).sum::<f32>() / count,
+        value_loss: trained.iter().map(|m| m.value_loss).sum::<f32>() / count,
+        entropy: trained.iter().map(|m| m.entropy).sum::<f32>() / count,
+        clip_fraction: trained.iter().map(|m| m.clip_fraction).sum::<f32>() / count,
+        skipped: false,
+        decisions: trained.iter().map(|m| m.decisions).sum(),
+    })
+}
 
 /// 解析本次运行的全局退火计划。
 ///
@@ -1763,7 +1787,8 @@ pub fn train_full_game(
     )?;
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
-    let transitions = 0usize;
+    // 真实更新训练到的决策总数；异步模式下由 worker 的 `decision_count` 累计。
+    let mut transitions = 0usize;
     let shaping = shaping_for(cfg, board_value);
     // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
     let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
@@ -1782,51 +1807,35 @@ pub fn train_full_game(
             // 如果接近上限，先 drain 所有待处理批次确保 updates 计数准确
             if updates + 3 >= max_updates {
                 let results = trainer.drain_pending()?;
-                if !results.is_empty() {
-                    let mut count = 0;
-                    let mut metrics = [0.0; 4];
-                    for result in results {
-                        let step_metrics = Metrics::from_json(&result.metrics);
-                        metrics[0] += step_metrics.policy_loss;
-                        metrics[1] += step_metrics.value_loss;
-                        metrics[2] += step_metrics.entropy;
-                        metrics[3] += step_metrics.clip_fraction;
-                        count += 1;
+                if let Some(metrics) = average_trained(&results) {
+                    last_metrics = metrics;
+                    transitions += metrics.decisions as usize;
+                    updates += 1;
+                    check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
+                    let mean_placement = if placements.is_empty() {
+                        0.0
+                    } else {
+                        placements.iter().sum::<f32>() / placements.len() as f32
+                    };
+                    println!(
+                        "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}",
+                        last_metrics.policy_loss,
+                        last_metrics.value_loss,
+                        last_metrics.entropy,
+                        last_metrics.clip_fraction,
+                        last_metrics.decisions
+                    );
+                    if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
+                        env.league_mut().add_snapshot(trainer.weights().clone());
                     }
-                    if count > 0 {
-                        let count_f = count as f32;
-                        last_metrics = Metrics {
-                            policy_loss: metrics[0] / count_f,
-                            value_loss: metrics[1] / count_f,
-                            entropy: metrics[2] / count_f,
-                            clip_fraction: metrics[3] / count_f,
-                        };
-                        updates += 1;
-                        check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
-                        let mean_placement = if placements.is_empty() {
-                            0.0
-                        } else {
-                            placements.iter().sum::<f32>() / placements.len() as f32
-                        };
-                        println!(
-                            "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}",
-                            last_metrics.policy_loss,
-                            last_metrics.value_loss,
-                            last_metrics.entropy,
-                            last_metrics.clip_fraction
-                        );
-                        if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
-                            env.league_mut().add_snapshot(trainer.weights().clone());
-                        }
-                        if let Some(dir) = &cfg.checkpoint_dir
-                            && cfg.checkpoint_every > 0
-                            && updates.is_multiple_of(cfg.checkpoint_every)
-                        {
-                            trainer.weights().save(
-                                &dir.join(format!("{updates:05}"))
-                                    .join(ai_model::WEIGHTS_FILE),
-                            )?;
-                        }
+                    if let Some(dir) = &cfg.checkpoint_dir
+                        && cfg.checkpoint_every > 0
+                        && updates.is_multiple_of(cfg.checkpoint_every)
+                    {
+                        trainer.weights().save(
+                            &dir.join(format!("{updates:05}"))
+                                .join(ai_model::WEIGHTS_FILE),
+                        )?;
                     }
                 }
                 if updates >= max_updates {
@@ -1924,8 +1933,6 @@ pub fn train_full_game(
             // 八人完整对局局按轨迹各自算好优势后并成本轮一批，单座位构筑局单独一批；
             // 两次提交共享 worker 里的优化器状态。跳过块不计入指标平均、
             // 梯度决策数与更新计数，退火进度也不会因它推进。
-            let mut metrics = [0.0f32; 4];
-            let mut count = 0usize;
 
             // 异步提交所有批次
             for batch in batches {
@@ -1948,40 +1955,26 @@ pub fn train_full_game(
             }
             // 等待所有待处理批次完成
             let results = trainer.drain_pending()?;
-            for result in results {
-                let step_metrics = Metrics::from_json(&result.metrics);
-                // 异步模式不跟踪细粒度的 skipped_chunks 和 trained_decisions
-                // 只累计有效的指标
-                metrics[0] += step_metrics.policy_loss;
-                metrics[1] += step_metrics.value_loss;
-                metrics[2] += step_metrics.entropy;
-                metrics[3] += step_metrics.clip_fraction;
-                count += 1;
-            }
             let mean_placement = if placements.is_empty() {
                 0.0
             } else {
                 placements.iter().sum::<f32>() / placements.len() as f32
             };
-            if count == 0 {
+            let Some(metrics) = average_trained(&results) else {
                 println!("更新跳过：局 {episodes}（决策数不足或梯度非有限）");
                 continue;
-            }
-            let count_f = count as f32;
-            last_metrics = Metrics {
-                policy_loss: metrics[0] / count_f,
-                value_loss: metrics[1] / count_f,
-                entropy: metrics[2] / count_f,
-                clip_fraction: metrics[3] / count_f,
             };
+            last_metrics = metrics;
+            transitions += metrics.decisions as usize;
             updates += 1;
             check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
             println!(
-                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}",
+                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}",
                 last_metrics.policy_loss,
                 last_metrics.value_loss,
                 last_metrics.entropy,
-                last_metrics.clip_fraction
+                last_metrics.clip_fraction,
+                last_metrics.decisions
             );
             if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
                 env.league_mut().add_snapshot(trainer.weights().clone());
@@ -2000,7 +1993,8 @@ pub fn train_full_game(
 
     // 训练循环结束后，等待所有剩余的待处理批次（如果最后几轮不满 3 轮倍数）
     let _pending_results = trainer.drain_pending()?;
-    // 异步模式下不再精确跟踪 transitions，这些结果只是确保训练完成
+    // 循环内已按真实更新累计 transitions；这里只确保 worker 完成，剩余批次
+    // 不计入 updates 与指标（与循环内口径一致）。
 
     let mean = |values: &[f32]| {
         if values.is_empty() {
@@ -2062,6 +2056,46 @@ mod tests {
             }
         }
         assert_eq!(syncs, 3, "累计提交 {submitted} 批应同步 3 次");
+    }
+
+    /// 跳过结果（数值为 null）不得以 0 参与平均：否则控制台熵被稀释，
+    /// 与 `metrics.jsonl` 里的真实值不一致。
+    #[test]
+    fn average_trained_ignores_skipped_results() {
+        use crate::bridge::RoundResult;
+
+        let trained = RoundResult {
+            round: 0,
+            step: 0,
+            metrics: serde_json::json!({
+                "skipped": false, "decision_count": 600.0,
+                "policy_loss": 0.5, "value_loss": 300.0,
+                "entropy": 1.4, "clip_fraction": 0.1
+            }),
+        };
+        let skipped = RoundResult {
+            round: 1,
+            step: 1,
+            metrics: serde_json::json!({
+                "skipped": true, "decision_count": 170.0,
+                "policy_loss": null, "value_loss": null,
+                "entropy": null, "clip_fraction": null
+            }),
+        };
+        let metrics = average_trained(&[trained, skipped]).expect("有真实更新");
+        assert!((metrics.entropy - 1.4).abs() < 1e-6, "跳过项不得拉低熵");
+        assert!((metrics.value_loss - 300.0).abs() < 1e-6);
+        assert!(
+            (metrics.decisions - 600.0).abs() < 1e-6,
+            "决策数只累计真实更新的"
+        );
+
+        let all_skipped = average_trained(&[RoundResult {
+            round: 0,
+            step: 0,
+            metrics: serde_json::json!({"skipped": true}),
+        }]);
+        assert!(all_skipped.is_none(), "全部跳过必须返回 None");
     }
 
     /// 默认结构锁在 512x4x32：CLI、配置与真实训练都以这一份默认值为起点，
