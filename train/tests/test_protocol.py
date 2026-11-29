@@ -88,7 +88,7 @@ def test_production_layout_matches_rust_pin():
     """生产布局字节数必须与 Rust `trainer.rs` 的 pin 一致.
 
     对应 Rust 测试 `production_layout_size_is_pinned`: 单槽
-    227_916_036 字节, 双缓冲 455_832_072 字节. 这里只用纯计算复算,
+    227_916_036 字节, 三缓冲 683_748_108 字节. 这里只用纯计算复算,
     不分配内存; 公式漂移(列宽, 容量, 对齐)都会在这里变红. 生产布局末列
     恰好 4 字节对齐, 非对齐特例由 `test_layout_aligns_masks_tail_to_four_bytes`
     覆盖.
@@ -101,7 +101,7 @@ def test_production_layout_matches_rust_pin():
         kind_slots=16,
     )
     assert layout.byte_len() == 227_916_036
-    assert layout.byte_len() * 2 == 455_832_072
+    assert layout.byte_len() * 3 == 683_748_108
     assert layout.spans()[-1][2] % 4 == 0
 
 
@@ -132,7 +132,7 @@ def _production_hello() -> dict[str, object]:
     return hello
 
 
-def _write_batch_file(path: Path, round_no: int = 1) -> BatchLayout:
+def _write_batch_file(path: Path, round_no: int = 1, slots: int = 1) -> BatchLayout:
     layout = BatchLayout(
         n_cap=N_CAP,
         m_cap=M_CAP,
@@ -188,7 +188,7 @@ def _write_batch_file(path: Path, round_no: int = 1) -> BatchLayout:
     masks[0], masks[M_CAP], masks[M_CAP + 1] = 1, 1, 1
     put("masks", "B", masks)
 
-    path.write_bytes(bytes(data))
+    path.write_bytes(bytes(data) * slots)
     return layout
 
 
@@ -242,11 +242,19 @@ def test_read_batch_rejects_round_and_count_mismatch(tmp_path):
         read_batch(path, 0, _hello(), expected_candidates=2)
 
 
+def test_read_batch_reads_third_slot(tmp_path):
+    """三缓冲下 Rust 侧使用 `round % 3`,slot 2 必须可读。"""
+    path = tmp_path / "batch.bin"
+    _write_batch_file(path, slots=3)
+    batch = read_batch(path, 2, _hello(), expected_round=1)
+    np.testing.assert_allclose(np.array(batch.returns), [2.1, 2.2])
+
+
 def test_read_batch_rejects_slot_out_of_range(tmp_path):
     path = tmp_path / "batch.bin"
-    _write_batch_file(path)
+    _write_batch_file(path, slots=3)
     with pytest.raises(ValueError, match="slot"):
-        read_batch(path, 2, _hello())
+        read_batch(path, 3, _hello())
 
 
 def test_validate_hello_accepts_production_layout():

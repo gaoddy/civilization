@@ -6,8 +6,9 @@
 - 传输：Unix domain socket,每条消息是「4 字节小端长度 + UTF-8 JSON」。
 - 消息：`hello`(Rust → Python)、`ready`、`train`、`done`、`error`
   (后四者按方向收发)、`stop`。
-- 批次：`run_dir/batch.bin` 双缓冲,单槽布局与 `server/crates/ai-train/src/batch.rs`
-  完全一致(固定 32 字节头部 + 定长行候选列,索引 ``i * m_cap + j``)。
+- 批次：`run_dir/batch.bin` 三缓冲(槽位 `round % 3`),单槽布局与
+  `server/crates/ai-train/src/batch.rs` 完全一致(固定 32 字节头部 + 定长行候选列,
+  索引 ``i * m_cap + j``)。
 - 权重：每轮把**推理布局**(张量名不带 `model.` 前缀)的完整 safetensors 写到
   `run_dir/weights.safetensors`,Rust `Weights::load` 直接读取。
 - 检查点：每 N 轮把带 `model.` / `optimizer.` 前缀的检查点写到
@@ -73,7 +74,7 @@ MAGIC = 0x4349_5642_4154_4348
 MAX_FRAME_BYTES = 1 << 20
 #: 控制 socket 文件名。
 SOCKET_FILE = "worker.sock"
-#: 双缓冲批次文件名。
+#: 批次文件名(三缓冲共用)。
 BATCH_FILE = "batch.bin"
 #: 推理布局权重文件名。
 WEIGHTS_FILE = "weights.safetensors"
@@ -371,14 +372,16 @@ def read_batch(
 
     索引严格按 Task 8 的定长行布局 ``i * m_cap + j``,不按 offsets 扁平索引。
     头部维度、轮次与计数都可与 `train` 消息交叉校验,避免读到错槽。
+    `slot` 由 Rust 侧按 `round % 3` 给出;槽位上限由批次文件长度决定,
+    不在此写死槽位数量。
     """
     n_cap = _int_field(hello, "n_cap")
     m_cap = _int_field(hello, "m_cap")
     obs_dim = _int_field(hello, "obs_dim")
     feature_dim = _int_field(hello, "feature_dim")
     kind_slots = _int_field(hello, "kind_slots")
-    if slot not in (0, 1):
-        raise ValueError(f"批次 slot 必须是 0 或 1,实际为 {slot}")
+    if slot < 0:
+        raise ValueError(f"批次 slot 必须是非负整数,实际为 {slot}")
     layout = BatchLayout(
         n_cap=n_cap,
         m_cap=m_cap,

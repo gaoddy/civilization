@@ -622,7 +622,7 @@ mod tests {
             227_916_036,
             "单槽字节数变化需同步 Python"
         );
-        assert_eq!(2 * layout.byte_len(), 455_832_072, "双缓冲总字节数");
+        assert_eq!(3 * layout.byte_len(), 683_748_108, "三缓冲总字节数");
     }
 
     /// `byte_len()` 必须与 `batch.rs` 的列宽公式一致（防止容量与列序漂移）。
