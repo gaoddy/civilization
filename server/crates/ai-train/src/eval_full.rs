@@ -407,6 +407,40 @@ impl PassStats {
     }
 }
 
+/// 评测进度：每完成一局回调一次，`anchor` 为当前锚点标识。
+#[derive(Debug, Clone, Copy)]
+pub struct EvalProgress<'a> {
+    /// 当前锚点轮次的标识（`Anchor::label`）。
+    pub anchor: &'a str,
+    /// 已完成的局数（全部锚点轮次合计）。
+    pub completed: usize,
+    /// 本次评测的局数总数（种子数 × 锚点数）。
+    pub total: usize,
+}
+
+/// 评测进度回调；每完成一局由任意分片线程调用一次，必须可跨线程共享。
+pub type ProgressSink<'a> = dyn Fn(EvalProgress<'_>) + Sync + 'a;
+
+/// 一次锚点轮次共享的进度上下文。
+struct ProgressContext<'a> {
+    sink: &'a ProgressSink<'a>,
+    completed: &'a AtomicUsize,
+    total: usize,
+    anchor: String,
+}
+
+impl ProgressContext<'_> {
+    /// 记一局完成并回调；计数用原子量，回调顺序与线程调度无关。
+    fn report(&self) {
+        let done = self.completed.fetch_add(1, Ordering::Relaxed) + 1;
+        (self.sink)(EvalProgress {
+            anchor: &self.anchor,
+            completed: done,
+            total: self.total,
+        });
+    }
+}
+
 /// 用固定种子集评测一份权重。
 ///
 /// 逐局循环按 `seed_index % threads` 分片并行；线程数取机器可用并行度。
@@ -441,6 +475,36 @@ pub fn eval_full_sharded(
     cfg: &EvalConfig,
     threads: usize,
 ) -> Result<EvalReport, EvalError> {
+    eval_full_sharded_with_progress(catalog, weights, league, cfg, threads, None)
+}
+
+/// 带进度回调的评测：回调只影响观测，不参与统计与合并，结果与无限回调逐字段一致。
+pub fn eval_full_with_progress(
+    catalog: &Catalog,
+    weights: &Weights,
+    league: &League,
+    cfg: &EvalConfig,
+    progress: &ProgressSink<'_>,
+) -> Result<EvalReport, EvalError> {
+    eval_full_sharded_with_progress(
+        catalog,
+        weights,
+        league,
+        cfg,
+        default_eval_threads(),
+        Some(progress),
+    )
+}
+
+/// [`eval_full_sharded`] 的带回调版本；`progress` 在每完成一局时由分片线程调用。
+pub fn eval_full_sharded_with_progress(
+    catalog: &Catalog,
+    weights: &Weights,
+    league: &League,
+    cfg: &EvalConfig,
+    threads: usize,
+    progress: Option<&ProgressSink<'_>>,
+) -> Result<EvalReport, EvalError> {
     if cfg.seeds.is_empty() {
         return Err(EvalError::NoData("评测种子为空".to_string()));
     }
@@ -473,7 +537,15 @@ pub fn eval_full_sharded(
         .collect::<Result<_, _>>()?;
 
     let mut passes: Vec<PassStats> = Vec::with_capacity(opponents.len());
-    for opponent in &opponents {
+    let total_progress = cfg.seeds.len().saturating_mul(opponents.len());
+    let completed = AtomicUsize::new(0);
+    for (index, opponent) in opponents.iter().enumerate() {
+        let context = progress.map(|sink| ProgressContext {
+            sink,
+            completed: &completed,
+            total: total_progress,
+            anchor: anchor_list[index].label(),
+        });
         let outcomes = eval_pass_sharded(
             catalog,
             weights,
@@ -482,6 +554,7 @@ pub fn eval_full_sharded(
             opponent,
             cfg,
             threads,
+            context.as_ref(),
         )?;
         let mut stats = PassStats::default();
         // 槽位已按种子序填好，这里保持串行累计顺序。
@@ -545,6 +618,7 @@ fn eval_pass_sharded(
     opponent: &Opponent,
     cfg: &EvalConfig,
     threads: usize,
+    progress: Option<&ProgressContext<'_>>,
 ) -> Result<Vec<GameOutcome>, EvalError> {
     let seed_count = cfg.seeds.len();
     let threads = threads.max(1).min(seed_count.max(1));
@@ -573,7 +647,12 @@ fn eval_pass_sharded(
                             opponent,
                             cfg,
                         ) {
-                            Ok(outcome) => games.push(outcome),
+                            Ok(outcome) => {
+                                games.push(outcome);
+                                if let Some(progress) = progress {
+                                    progress.report();
+                                }
+                            }
                             Err(error) => {
                                 error_index.store(seed_index, Ordering::Relaxed);
                                 return Err(error);
@@ -1304,6 +1383,46 @@ mod tests {
         let again = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
         assert_eq!(first.placements, again.placements);
         assert_eq!(first.placements.len(), first.primary_games);
+    }
+
+    /// 进度回调每完成一局调用一次，计数连续，且不改变报告。
+    #[test]
+    fn progress_callback_reports_every_game_without_changing_report() {
+        use std::sync::Mutex;
+
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let cfg = EvalConfig {
+            seeds: (0..8).collect(),
+            learner_seats: 8,
+            anchors: vec![Anchor::Heuristic],
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        let seen = Mutex::new(Vec::new());
+        let sink = |progress: EvalProgress<'_>| {
+            seen.lock().expect("进度锁").push((
+                progress.anchor.to_string(),
+                progress.completed,
+                progress.total,
+            ));
+        };
+        let report =
+            eval_full_with_progress(&catalog, &learner, &league, &cfg, &sink).expect("带进度评测");
+        let baseline = eval_fixture_with_threads(&[Anchor::Heuristic], 1);
+        assert_eq!(report, baseline, "进度回调不得改变报告");
+
+        let mut seen = seen.into_inner().expect("进度锁");
+        seen.sort_by_key(|(_, done, _)| *done);
+        let done: Vec<usize> = seen.iter().map(|(_, done, _)| *done).collect();
+        assert_eq!(done, (1..=8).collect::<Vec<_>>(), "每局一次且计数连续");
+        assert!(
+            seen.iter()
+                .all(|(anchor, _, total)| anchor == "heuristic" && *total == 8),
+            "{seen:?}"
+        );
     }
 
     /// 结束空槽只算存活局：2 / 4 两局存活、一局被淘汰 → 3.0，分母 2。

@@ -1651,7 +1651,9 @@ fn bench_command(args: &[String]) -> Result<(), String> {
 }
 
 fn eval(args: &[String]) -> Result<(), String> {
-    use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, eval_full};
+    use ai_train::eval_full::{
+        Anchor, EVAL_SEED_BASE, EvalConfig, EvalProgress, eval_full_with_progress,
+    };
     use ai_train::league::{League, PolicyId};
     use bot_ai::search::{SearchConfig, SearchMode};
 
@@ -1768,6 +1770,17 @@ fn eval(args: &[String]) -> Result<(), String> {
 
     let mut rows = Vec::new();
     let mut best: Option<(f32, std::path::PathBuf)> = None;
+    // 每完成 10% 或每 200 局打一行；打印留在 CLI 层，评测函数本身不写 stderr。
+    let progress_interval = (seeds / 10).max(200);
+    let progress = |event: EvalProgress<'_>| {
+        let interval = progress_interval.min(event.total.max(1));
+        if event.completed.is_multiple_of(interval) || event.completed == event.total {
+            println!(
+                "评测进度：锚点 {}，{}/{} 局",
+                event.anchor, event.completed, event.total
+            );
+        }
+    };
     for path in checkpoints {
         let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
         let cfg = EvalConfig {
@@ -1779,8 +1792,8 @@ fn eval(args: &[String]) -> Result<(), String> {
             ablate_features: ablate,
             ..EvalConfig::default()
         };
-        let report =
-            eval_full(&catalog, &weights, &league, &cfg).map_err(|error| error.to_string())?;
+        let report = eval_full_with_progress(&catalog, &weights, &league, &cfg, &progress)
+            .map_err(|error| error.to_string())?;
         if report.primary_anchor != "heuristic" {
             eprintln!(
                 "警告：顶层统计回退到锚点 {}（未提供强启发式锚点或其轮次全部截断），验收门槛口径不适用",
