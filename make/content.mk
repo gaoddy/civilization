@@ -10,7 +10,7 @@ FONT_SOURCE ?= output/fonts/NotoSansSC[wght].ttf
 FONT_SOURCE_URL ?= https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf
 FONT_TOOLS_VENV ?= output/fonttools-venv
 
-.PHONY: audit data data-check texture-check docs-render assets assets-covers sfx font-source font-subset balance-check \
+.PHONY: audit data data-check data-check-content data-check-achievements data-check-textures texture-check docs-render assets assets-covers sfx font-source font-subset balance-check \
 	protocol protocol-check protocol-rs protocol-rs-check asset-compress asset-compress-check
 
 audit:
@@ -23,16 +23,38 @@ data:
 		"$(PYTHON) scripts/gen_achievement_data.py" \
 		"$(PYTHON) scripts/gen_text.py"
 
+# data-check 的八项校验按输入分组：全量入口不变，合并门禁只跑与改动相关的组。
+DC_JOBS = $(if $(JOBS),--jobs $(JOBS),)
+DC_DOCS = "$(PYTHON) scripts/validate_docs.py"
+DC_CARDS = "$(PYTHON) scripts/gen_card_data.py --check" "$(PYTHON) scripts/gen_client_data.py --check"
+DC_ACHIEVEMENTS = "$(PYTHON) scripts/gen_achievement_data.py --check"
+DC_EFFECTS = "$(PYTHON) scripts/audit_effects.py"
+DC_TEXT = "$(PYTHON) scripts/gen_text.py --check"
+DC_RENDER = "$(PYTHON) scripts/render_docs.py --check"
+DC_TEXTURES = "$(PYTHON) scripts/validate_textures.py"
+
 data-check:
-	$(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
-		"$(PYTHON) scripts/validate_docs.py" \
-		"$(PYTHON) scripts/gen_card_data.py --check" \
-		"$(PYTHON) scripts/gen_client_data.py --check" \
-		"$(PYTHON) scripts/gen_achievement_data.py --check" \
-		"$(PYTHON) scripts/audit_effects.py" \
-		"$(PYTHON) scripts/gen_text.py --check" \
-		"$(PYTHON) scripts/render_docs.py --check" \
-		"$(PYTHON) scripts/validate_textures.py"
+	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) \
+		$(DC_DOCS) $(DC_CARDS) $(DC_ACHIEVEMENTS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER) $(DC_TEXTURES)
+
+# 内容文档、卡牌数据与文本/派生小节校验。
+data-check-content:
+	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) \
+		$(DC_DOCS) $(DC_CARDS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER)
+
+# 成就文档与成就映射校验。
+data-check-achievements:
+	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) $(DC_DOCS) $(DC_ACHIEVEMENTS)
+
+# 客户端纹理使用点与登记册校验。
+data-check-textures:
+	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) $(DC_TEXTURES)
+
+# 合并门禁的路径分组：命中哪组只跑哪组；改到生成/校验工具时跑全量。
+DATA_CHECK_CONTENT_REGEX ?= ^docs/current/product/
+DATA_CHECK_ACHIEVEMENT_REGEX ?= ^docs/versions/v0\.2/product/content/achievements/
+DATA_CHECK_TEXTURE_REGEX ?= ^(client/|docs/current/technical/client/textures\.md$$)
+DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/content\.mk$$|scripts/(validate_docs|gen_card_data|gen_client_data|gen_achievement_data|audit_effects|gen_text|render_docs|validate_textures|run_parallel)\.py$$)
 
 # 纹理使用点与 docs/current/technical/client/textures.md 的登记表比对。
 texture-check:

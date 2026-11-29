@@ -64,10 +64,13 @@ func _init() -> void:
     bot_fill.pressed.connect(func() -> void: bot_fill_pressed.emit())
     _right.add_child(bot_fill)
 
+    # 开始是等待区唯一主操作：放大到场景令牌高度，并给最小宽度与标题字号。
     start = UIControls.styled_button(
-        tr("ui.room.start"), "primary", UITheme.stage_metric("action-button-height")
+        tr("ui.room.start"), "primary", UITheme.stage_metric("room-start-button-height")
     )
     start.name = "StartButton"
+    start.custom_minimum_size.x = UITheme.stage_metric("room-start-button-width")
+    start.add_theme_font_size_override("font_size", UITheme.font_size("font-title"))
     start.pressed.connect(func() -> void: start_pressed.emit())
     _right.add_child(start)
 

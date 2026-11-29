@@ -18,7 +18,7 @@ MERGE_QUEUE_ARGS := --stages $(MERGE_QUEUE_STAGES) $(if $(MERGE_QUEUE_STATE_FILE
 .PHONY: merge-queue-status merge-queue-enqueue merge-queue-claim merge-queue-require-active
 .PHONY: merge-queue-require-stage merge-queue-advance merge-queue-mark-root-merged
 .PHONY: merge-queue-root-merged-checklist merge-queue-finish merge-queue-drop merge-queue-release-after-merge
-.PHONY: deliver-verify deliver-test deliver-wireframes deliver-wireframes-if-view-changed
+.PHONY: deliver-verify deliver-test deliver-wireframes deliver-wireframes-if-view-changed data-check-if-changed
 
 worktree-create:
 	@branch="$(BRANCH)"; \
@@ -233,6 +233,35 @@ deliver-wireframes-if-view-changed:
 	fi; \
 	$(MAKE) --no-print-directory ui-wireframe-all && \
 	$(MAKE) --no-print-directory deliver-wireframes
+
+# 合并门禁按改动路径选择 data-check 分组：内容、成就、纹理各自独立，改到数据工具时跑全量。
+# FORCE=1 强制全量；PATH_FILTER 仅供测试注入改动路径，正常调用不传。
+data-check-if-changed:
+	@if [ -n "$(FORCE)" ]; then \
+	  echo "FORCE=1：执行全量 data-check"; \
+	  $(MAKE) --no-print-directory data-check; \
+	  exit $$?; \
+	fi; \
+	if [ -n "$(PATH_FILTER)" ]; then \
+	  changed="$$(printf '%s\n' "$(PATH_FILTER)" | tr ' ' '\n' | sort -u)"; \
+	else \
+	  changed="$$( (git diff --name-only "$(BASE)...HEAD"; git diff --name-only HEAD; git ls-files --others --exclude-standard) | sort -u )"; \
+	fi; \
+	if printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_TOOLING_REGEX)'; then \
+	  echo "数据工具或 Make 配置有改动，执行全量 data-check"; \
+	  $(MAKE) --no-print-directory data-check; \
+	  exit $$?; \
+	fi; \
+	ran=0; \
+	run_group() { \
+	  echo "$$1"; \
+	  $(MAKE) --no-print-directory "$$2" || exit 1; \
+	  ran=1; \
+	}; \
+	printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_CONTENT_REGEX)' && run_group "内容文档有改动，执行 data-check-content" data-check-content; \
+	printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_ACHIEVEMENT_REGEX)' && run_group "成就文档有改动，执行 data-check-achievements" data-check-achievements; \
+	printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_TEXTURE_REGEX)' && run_group "客户端或纹理登记有改动，执行 data-check-textures" data-check-textures; \
+	[ "$$ran" -eq 1 ] || echo "无对应内容改动，跳过 data-check"
 
 # 把当前任务 worktree 的线框图复制到主检出，worktree 清理后仍可查看。
 deliver-wireframes:

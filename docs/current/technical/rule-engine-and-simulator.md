@@ -203,7 +203,8 @@ impl Taxonomy {
 | `make test` | Python unittest 与 `cargo test --workspace` |
 | `make lint` | `cargo fmt --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` |
 | `make audit` | effects DSL 审计 |
-| `make data` / `make data-check` | 生成卡牌数据 / 比对漂移并审计；四条生成或七项检查由 `scripts/run_parallel.py` 并行执行（`JOBS` 控制并行度，生成物确定性不变） |
+| `make data` / `make data-check` | 生成卡牌数据 / 比对漂移并审计；四条生成或八项检查由 `scripts/run_parallel.py` 并行执行（`JOBS` 控制并行度，生成物确定性不变） |
+| `make data-check-if-changed` | 合并门禁与 `client-check` 使用的条件入口：按改动路径只跑内容（`data-check-content`）、成就（`data-check-achievements`）、纹理（`data-check-textures`）中对应的一组，无对应改动时跳过；改到生成或校验工具时跑全量，`FORCE=1` 强制全量 |
 | `make protocol` / `make protocol-check` | 生成协议 GDScript 常量与字段表 / 漂移检测 |
 | `make sim-determinism` | 运行 `sim_determinism::replay_same_log_100_times_has_same_hash`：同一局用 `sim replay` 重放 100 次，终局状态哈希与事件序列哈希全部一致 |
 | `make sim-batch` | 1000 局 8 AI 批量对局（seed 1），写入 `output/sim-batch.json` |

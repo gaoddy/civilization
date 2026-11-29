@@ -640,7 +640,7 @@ func _check_room_ready_toggle() -> void:
     instance.queue_free()
     await get_tree().process_frame
 
-    # 房主视角：房主默认已准备，等待区不给准备按钮；座位徽标显示已准备。
+    # 房主视角：房主默认已准备，等待区不给准备按钮；座位左上角状态图标为已准备。
     _seed_room_players(
         [
             {"playerId": "p0", "displayName": "玩家A", "seat": 0, "ready": true, "isHost": true},
@@ -656,10 +656,11 @@ func _check_room_ready_toggle() -> void:
             host_ready == null or not host_ready.is_visible_in_tree(),
             "房主不应看到准备按钮"
         )
-        var badge = host_instance.find_child("ReadyBadge", true, false)
+        var status_icon = host_instance.find_child("ReadyStatus", true, false)
         _expect(
-            badge != null and str(badge.text) == TranslationServer.translate("ui.room.seat_ready"),
-            "房主座位徽标应显示已准备"
+            status_icon != null
+            and str(status_icon.tooltip_text) == TranslationServer.translate("ui.room.seat_ready"),
+            "房主座位左上角应显示已准备图标"
         )
         host_instance.queue_free()
         await get_tree().process_frame
@@ -730,7 +731,7 @@ func _check_room_start_disabled_reasons() -> void:
     _reset_room_players()
 
 
-## 补位开关：房主可点，文案带开/关，提示写明补入人数；非房主禁用。
+## 补位开关：房主可点，文案带开/关；补入人数并入顶部 RoomMeta，按钮 tooltip 同步。
 func _check_room_bot_fill_label() -> void:
     _seed_room_players([
         {"playerId": "p0", "displayName": "玩家A", "seat": 0, "ready": true, "isHost": true},
@@ -742,19 +743,15 @@ func _check_room_bot_fill_label() -> void:
     if instance == null:
         return
     var button = instance.find_child("BotFillButton", true, false)
-    var hint_label = instance.find_child("BotFillHint", true, false)
+    var meta = instance.find_child("RoomMeta", true, false)
     _expect(button != null, "房间页缺少 BotFillButton")
-    _expect(hint_label != null, "房主应看到座位格下方的补位提示行")
-    if button != null and hint_label != null:
+    _expect(meta != null, "房间页缺少 RoomMeta")
+    if button != null and meta != null:
         var hint: String = TranslationServer.translate("ui.room.bot_fill_hint") % 5
         _expect(not button.disabled, "房主补位开关应可点")
         _expect(
-            hint_label.is_visible_in_tree(),
-            "房主应看到补位提示行",
-        )
-        _expect(
-            str(hint_label.text) == hint,
-            "补位提示行应写明补入 5 人，实际：%s" % str(hint_label.text),
+            str(meta.text).contains(hint),
+            "房主应在顶部元信息看到补入 5 人，实际：%s" % str(meta.text),
         )
         _expect(
             str(button.text).contains(TranslationServer.translate("ui.room.bot_fill")),
@@ -787,7 +784,10 @@ func _check_room_bot_fill_label() -> void:
         GameStore.room_players[1]["isHost"] = true
         GameStore.room_changed.emit()
         await get_tree().process_frame
-        _expect(not hint_label.is_visible_in_tree(), "非房主不应看到补位提示行")
+        _expect(
+            not str(meta.text).contains(hint),
+            "非房主不应在顶部元信息看到补位提示，实际：%s" % str(meta.text),
+        )
         _expect(button.disabled, "非房主不得操作补位开关")
     instance.queue_free()
     await get_tree().process_frame

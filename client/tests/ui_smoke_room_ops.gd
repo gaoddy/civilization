@@ -14,7 +14,7 @@ func _ready() -> void:
     _finish()
 
 
-## 房主 + 两名成员：座位格带徽标，成员座位有移除按钮，底部显示解散/开始/补位。
+## 房主 + 两名成员：座位格左上角带准备状态图标，成员座位有移除图标按钮。
 func _check_host_controls() -> void:
     _seed_room(true)
     _fake_connect()
@@ -33,21 +33,32 @@ func _check_host_controls() -> void:
             "房主座位应有房主徽标：%s" % _node_text(host_cell),
         )
         _expect(
-            _node_text(ready_cell).contains(TranslationServer.translate("ui.room.seat_ready")),
-            "已准备成员应有已准备徽标：%s" % _node_text(ready_cell),
+            _status_tooltip(ready_cell) == TranslationServer.translate("ui.room.seat_ready"),
+            "已准备成员左上角应显示已准备图标",
         )
         _expect(
-            _node_text(unready_cell).contains(TranslationServer.translate("ui.room.seat_unready")),
-            "未准备成员应有未准备徽标：%s" % _node_text(unready_cell),
+            _status_tooltip(unready_cell) == TranslationServer.translate("ui.room.seat_unready"),
+            "未准备成员左上角应显示未准备图标",
+        )
+        var avatar = host_cell.find_child("SeatAvatar", true, false)
+        _expect(
+            avatar != null
+            and int(avatar.custom_minimum_size.x) == UITheme.stage_metric("room-seat-avatar-size"),
+            "座位头像应按房间令牌放大",
         )
 
     for player_id in ["p1", "p2"]:
         var kick = instance.find_child("Kick_%s" % player_id, true, false)
         _expect(kick != null and kick.is_visible_in_tree(), "房主应看到成员 %s 的移除按钮" % player_id)
         if kick != null:
+            _expect(str(kick.text) == "", "移除按钮应为图标按钮，不显示文字")
             _expect(
-                str(kick.text) == TranslationServer.translate("ui.room.kick"),
-                "移除按钮文案应为「移除」，实际：%s" % str(kick.text),
+                str(kick.tooltip_text) == TranslationServer.translate("ui.room.kick"),
+                "移除图标按钮应提供「移除」悬停提示",
+            )
+            _expect(
+                str(kick.get("icon_name")) == "remove_member",
+                "移除按钮应使用移除成员图标",
             )
     _expect(instance.find_child("Kick_p0", true, false) == null, "房主不应看到移除本人的按钮")
 
@@ -55,6 +66,14 @@ func _check_host_controls() -> void:
     _expect(dissolve != null and dissolve.is_visible_in_tree(), "房主应看到解散房间按钮")
     var start = instance.find_child("StartButton", true, false)
     _expect(start != null and start.is_visible_in_tree(), "房主应看到开始按钮")
+    _expect(
+        start != null
+        and start.custom_minimum_size == Vector2(
+            UITheme.stage_metric("room-start-button-width"),
+            UITheme.stage_metric("room-start-button-height"),
+        ),
+        "开始按钮应按房间令牌放大",
+    )
     var bot_fill = instance.find_child("BotFillButton", true, false)
     _expect(bot_fill != null and bot_fill.is_visible_in_tree(), "房主应看到补位开关")
     _expect(bot_fill != null and not bot_fill.disabled, "已连接时房主补位开关应可点")
@@ -67,6 +86,12 @@ func _check_host_controls() -> void:
     instance.queue_free()
     await get_tree().process_frame
     _reset_room_state()
+
+
+## 座位格左上角准备状态图标的悬停提示；无图标返回空串。
+func _status_tooltip(cell: Node) -> String:
+    var icon := cell.find_child("ReadyStatus", true, false)
+    return "" if icon == null else str(icon.tooltip_text)
 
 
 ## 非房主：移除、解散与开始都不可见，补位开关禁用。
