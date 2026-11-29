@@ -56,13 +56,9 @@ fn effect_card_with_on_use_responder_needs_no_target() {
 
     let actions = legal_actions(&engine, &state, 0);
     assert!(
-        actions.iter().any(|action| matches!(
-            action,
-            Intent::PlayCard {
-                target: None,
-                ..
-            }
-        )),
+        actions
+            .iter()
+            .any(|action| matches!(action, Intent::PlayCard { target: None, .. })),
         "岩画师在场时效果牌应无目标直接枚举出来：{actions:?}"
     );
     assert_every_action_accepted(&engine, &state, 0);
