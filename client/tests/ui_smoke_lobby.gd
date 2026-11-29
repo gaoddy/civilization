@@ -43,6 +43,7 @@ func _ready() -> void:
 
     await _check_queue_prefill()
     await _check_room_navigation()
+    await _check_player_card_navigation()
     await _check_phone_height()
     ScreenProfile.set_device_for_test("")
     Net.socket = null
@@ -437,6 +438,64 @@ func _check_room_navigation() -> void:
         lobby_empty.queue_free()
         await get_tree().process_frame
     GameStore.room_players = []
+
+
+## 点击玩家卡进入本人个人主页：整块可点，拖拽按滚动处理，返回页为大厅。
+func _check_player_card_navigation() -> void:
+    _seed()
+    GameStore.profile_target = ""
+    GameStore.profile_return_page = ""
+    var lobby := await _check_scene("res://pages/lobby/lobby.tscn", false)
+    if lobby == null:
+        return
+    # 与房间导航一致：把大厅设为当前场景，切页后冒烟用例节点仍留在树中。
+    remove_child(lobby)
+    get_tree().root.add_child(lobby)
+    get_tree().current_scene = lobby
+    var card := lobby.find_child("LobbyPlayerCard", true, false) as Control
+    _expect(card != null, "大厅应有玩家卡")
+    if card != null:
+        _expect(card.mouse_filter == Control.MOUSE_FILTER_STOP, "玩家卡整块应接收点击")
+        _expect(
+            card.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND,
+            "玩家卡应显示可点击光标",
+        )
+        _click_card(card, Vector2(40.0, 0.0))
+        await get_tree().process_frame
+        _expect(get_tree().current_scene == lobby, "拖拽玩家卡不应进入个人主页")
+        _click_card(card, Vector2.ZERO)
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var current := get_tree().current_scene
+    _expect(
+        current != null and str(current.scene_file_path) == "res://pages/profile/profile.tscn",
+        "点击玩家卡应进入个人主页，实际：%s"
+        % ("<null>" if current == null else str(current.scene_file_path)),
+    )
+    _expect(GameStore.profile_target == "", "玩家卡应查看本人主页")
+    _expect(
+        GameStore.profile_return_page == UINavigation.PAGE_LOBBY,
+        "个人主页应返回大厅",
+    )
+    if current != null and current != self:
+        current.queue_free()
+    get_tree().current_scene = self
+    await get_tree().process_frame
+
+
+## 在卡片中心发出一次左键按下与松开，`release_offset` 为松手相对按下的位移。
+func _click_card(card: Control, release_offset: Vector2) -> void:
+    var center := card.size * 0.5
+    var pressed := InputEventMouseButton.new()
+    pressed.button_index = MOUSE_BUTTON_LEFT
+    pressed.pressed = true
+    pressed.position = center
+    card.gui_input.emit(pressed)
+    var released := InputEventMouseButton.new()
+    released.button_index = MOUSE_BUTTON_LEFT
+    released.pressed = false
+    released.position = center + release_offset
+    card.gui_input.emit(released)
 
 
 func _check_phone_height() -> void:

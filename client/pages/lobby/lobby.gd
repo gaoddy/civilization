@@ -120,6 +120,7 @@ func _column(node_name: String, ratio: int) -> VBoxContainer:
 
 
 func _connect_signals() -> void:
+    _player.activated.connect(_on_player_pressed)
     _quick.match_toggled.connect(_on_match_toggled)
     _quick.create_pressed.connect(_on_create_pressed)
     _left_actions.friends_pressed.connect(_on_friends_pressed)
@@ -217,6 +218,12 @@ func _on_account_pressed() -> void:
 
 func _on_leaderboard_pressed() -> void:
     UINavigation.navigate(self, UINavigation.PAGE_LEADERBOARD)
+
+
+## 玩家卡展示本人身份，点击查看本人主页；返回页为大厅。
+func _on_player_pressed() -> void:
+    GameStore.open_profile("", UINavigation.PAGE_LOBBY)
+    UINavigation.navigate(self, UINavigation.PAGE_PROFILE)
 
 
 func _on_disconnected() -> void:
