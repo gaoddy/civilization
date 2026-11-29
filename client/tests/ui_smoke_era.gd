@@ -17,7 +17,7 @@ func _check_era_colors() -> void:
         for color_type in ["main", "accent", "glow"]:
             var color := UITheme.get_era_color(era, color_type)
             _expect(color.a > 0.0, "时代 %d 的 %s 色缺失" % [era, color_type])
-        var pattern := "res://assets/common/patterns/era_%d_pattern.png" % (era + 1)
+        var pattern: String = FrameMaterial.ERA_PATTERNS[era]
         _expect(ResourceLoader.exists(pattern), "时代 %d 纹样纹理缺失：%s" % [era, pattern])
     var bg := UITheme.color("color-bg")
     var text := UITheme.color("color-text")
@@ -54,6 +54,29 @@ func _check_frame_decoration() -> void:
                 "纹样染色应取时代 4 主色，实际 %s" % era_color
             )
     panel.queue_free()
+
+    # 整树时代装饰：页面级 surface 换成时代主色并开启纹样。
+    var tree_panel := Panel.new()
+    var tree_box := StyleBoxFlat.new()
+    tree_box.bg_color = UITheme.color("color-surface")
+    tree_box.set_border_width_all(1)
+    tree_panel.add_theme_stylebox_override("panel", tree_box)
+    tree_panel.size = Vector2(240, 120)
+    add_child(tree_panel)
+    await get_tree().process_frame
+    FrameMaterial.apply(tree_panel, FrameMaterial.Style.BEVEL)
+    FrameMaterial.apply_era_to_tree(tree_panel, 6)
+    var tree_overlay := tree_panel.find_child("FrameMaterial", true, false) as ColorRect
+    _expect(tree_overlay != null, "整树时代装饰应保留材质层")
+    if tree_overlay != null:
+        _expect(
+            (tree_overlay.get_meta("tint") as Color).is_equal_approx(UITheme.get_era_color(6, "main")),
+            "整树时代装饰应使用时代 6 主色"
+        )
+        var tree_material := tree_overlay.material as ShaderMaterial
+        if tree_material != null:
+            _expect(bool(tree_material.get_shader_parameter("use_pattern")), "整树时代装饰应开启纹样")
+    tree_panel.queue_free()
 
 
 ## 立即设置即时生效；转换动画期间保持进行中，0.3 秒后复位并发信号。

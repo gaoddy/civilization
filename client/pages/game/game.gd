@@ -84,6 +84,9 @@ var _guide: FirstGameGuide
 # 选英雄覆盖层：对局开始前盖住整页完成选择；释放后进入正常对局视图。
 var _hero_pick: HeroPickOverlay
 
+# 时代转换的全屏闪光层：升级时铺一层时代主色，快速亮起后淡出。
+var _era_flash: ColorRect
+
 # 时代转换动画系统：监听商店等级变化并触发时代转换效果。
 var _era_transition: EraTransition
 
@@ -102,6 +105,7 @@ func _ready() -> void:
 	# 初始化时代转换系统
 	_era_transition = EraTransition.new()
 	add_child(_era_transition)
+	_era_transition.era_transition_start.connect(_on_era_transition_start)
 
 	GameStore.hero_pick_started.connect(_on_hero_pick_started)
 	GameStore.view_changed.connect(_refresh)
@@ -459,6 +463,22 @@ func _play_initial_shop_enter() -> void:
 		return
 	_initial_shop_enter_done = true
 	Sfx.play_cue(Sfx.CUE_SHOP_ENTER)
+
+
+## 时代转换开始：整页铺一层时代主色，0.12 秒亮起、0.18 秒淡出，与 0.3 秒转换同步。
+func _on_era_transition_start(_old_era: int, new_era: int) -> void:
+	if _era_flash == null or not is_instance_valid(_era_flash):
+		_era_flash = ColorRect.new()
+		_era_flash.name = "EraFlash"
+		_era_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_era_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_era_flash)
+	move_child(_era_flash, get_child_count() - 1)
+	_era_flash.color = UITheme.get_era_color(new_era, "main")
+	_era_flash.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(_era_flash, "modulate:a", 0.28, 0.12)
+	tween.tween_property(_era_flash, "modulate:a", 0.0, 0.18)
 
 
 ## 事件到音效：一封 `StateUpdate` 只处理一次，不按视图差异重复推断。

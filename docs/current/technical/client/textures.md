@@ -19,6 +19,7 @@
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
 | 售货员头像 | `client/assets/common/characters/avatars/seller_ava.png` | 256×256 | `GameShopView.SELLER_ART` | 玩法色封面 + 首字 |
 | 立绘（不渲染） | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
+| 时代纹样 | `client/assets/common/patterns/era_1_pattern.png`、`client/assets/common/patterns/era_2_pattern.png`、`client/assets/common/patterns/era_3_pattern.png`、`client/assets/common/patterns/era_4_pattern.png`、`client/assets/common/patterns/era_5_pattern.png`、`client/assets/common/patterns/era_6_pattern.png`、`client/assets/common/patterns/era_7_pattern.png` | 512×512 | `FrameMaterial.ERA_PATTERNS`，按 `era_index` 取用 | 不铺纹样，只保留时代主色描边 |
 
 - 卡面与头像的路径和展示尺寸登记在 `client/assets/common/asset_manifest.json`，`CardDB` 启动时加载为 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`。
 - `portrait` 是派生源而非运行时纹理：当前没有组件调用 `art_path(id, "portrait")`；替换源立绘后重跑 `make assets` 即可更新头像与卡面。

@@ -15,7 +15,7 @@ func _ready() -> void:
     if _return_page == "":
         _return_page = UINavigation.PAGE_LOBBY
     _build()
-    FrameMaterial.dress_page(self)
+    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
     # 非对局页面应用未来社会（时代 6）装饰
     var era_transition := EraTransition.new()

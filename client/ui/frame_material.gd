@@ -33,6 +33,16 @@ const GOLDEN_BAND_BONUS := 0.8
 ## 卡牌悬停时时代纹样的发光强度与过渡时长。
 const HOVER_GLOW := 1.5
 const HOVER_GLOW_DURATION := 0.2
+## 7 个时代的纹样纹理：逐条写全，纹理登记校验按字面量比对登记册。
+const ERA_PATTERNS := [
+	"res://assets/common/patterns/era_1_pattern.png",
+	"res://assets/common/patterns/era_2_pattern.png",
+	"res://assets/common/patterns/era_3_pattern.png",
+	"res://assets/common/patterns/era_4_pattern.png",
+	"res://assets/common/patterns/era_5_pattern.png",
+	"res://assets/common/patterns/era_6_pattern.png",
+	"res://assets/common/patterns/era_7_pattern.png",
+]
 
 ## 时代合金色：同一条黄铜骨架，按时代换金属基色，不换形状与光照。
 const ERA_COLOR := {
@@ -83,6 +93,15 @@ static func golden_tint() -> Color:
 static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRect:
 	if target == null or shader() == null:
 		return null
+	# 卡面自动时代装饰：直接 apply 的卡面（商店/手牌/棋盘在刷新时重建）也按卡表
+	# 补 era_index，不依赖外层 `apply_to_tree` 的整页扫描。
+	if not opts.has("era_index"):
+		var card_id := str(target.get_meta("card_id", ""))
+		if card_id != "":
+			var era := str(CardDB.card(card_id).get("era", ""))
+			if ERA_INDEX.has(era):
+				opts = opts.duplicate()
+				opts["era_index"] = ERA_INDEX[era]
 	var holder := target.get_node_or_null(HOLDER_NAME) as Node
 	var overlay := holder.get_node_or_null(OVERLAY_NAME) as ColorRect if holder != null else null
 	if overlay == null:
@@ -319,7 +338,8 @@ static func _collect(node: Node, out: Array[Control]) -> void:
 
 ## 页面级接入：等首帧布局落定后整页套一遍，页面里的静态面板与按钮一次性接入；
 ## 之后新建的卡与按钮由各自组件自挂，不需要页面再扫。
-static func dress_page(page: Control, style: int = Style.BEVEL) -> void:
+## `era_index` 非负时整页再统一换成该时代的合金色与纹样（非对局页面钉住未来社会）。
+static func dress_page(page: Control, style: int = Style.BEVEL, era_index: int = -1) -> void:
 	if page == null or not page.is_inside_tree():
 		return
 	var tree := page.get_tree()
@@ -328,6 +348,26 @@ static func dress_page(page: Control, style: int = Style.BEVEL) -> void:
 	if not is_instance_valid(page):
 		return
 	apply_to_tree(page, style)
+	if era_index >= 0:
+		apply_era_to_tree(page, era_index)
+
+
+## 整页统一时代装饰：把页面里已接入的框体换成时代合金色并叠纹样。
+## 卡面有自身时代，跳过（卡牌按卡表时代着色，不被页面时代覆盖）。
+static func apply_era_to_tree(root: Node, era_index: int) -> void:
+	if era_index < 0 or era_index > 6:
+		push_error("Invalid era_index: %d, must be 0-6" % era_index)
+		return
+	for overlay in _overlays(root):
+		var holder := overlay.get_parent()
+		var target := holder.get_parent() as Control if holder != null else null
+		if not is_instance_valid(overlay) or target == null or target.has_meta("card_id"):
+			continue
+		overlay.set_meta("era_index", era_index)
+		overlay.set_meta("glow_strength", 0.0)
+		if not bool(overlay.get_meta("golden", false)):
+			overlay.set_meta("tint", UITheme.get_era_color(era_index, "main"))
+		_sync(overlay, target)
 
 
 ## 承担表面的控件：按钮、面板与面板容器；装饰性容器（无底色、无描边）不参与。
@@ -402,8 +442,7 @@ static func _sync(overlay: ColorRect, target: Control) -> void:
 	if overlay.has_meta("era_index"):
 		var era_index: int = overlay.get_meta("era_index", -1)
 		if era_index >= 0 and era_index <= 6:
-			var pattern_path := "res://assets/common/patterns/era_%d_pattern.png" % (era_index + 1)
-			var pattern_texture := load(pattern_path) as Texture2D
+			var pattern_texture := load(ERA_PATTERNS[era_index]) as Texture2D
 			if pattern_texture != null:
 				material.set_shader_parameter("pattern_texture", pattern_texture)
 				var era_color := UITheme.get_era_color(era_index, "main")

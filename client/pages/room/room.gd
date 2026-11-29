@@ -28,7 +28,7 @@ var _steam_invite_blocked := false
 func _ready() -> void:
     UILayout.safe_area(self, PageBackgrounds.surface("room"))
     _build()
-    FrameMaterial.dress_page(self)
+    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
     # 非对局页面应用未来社会（时代 6）装饰
     var era_transition := EraTransition.new()

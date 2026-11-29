@@ -22,7 +22,7 @@ func _ready() -> void:
     add_child(_gallery)
     _gallery.closed.connect(_on_closed)
     _build_status()
-    FrameMaterial.dress_page(self)
+    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
     # 非对局页面应用未来社会（时代 6）装饰
     var era_transition := EraTransition.new()
