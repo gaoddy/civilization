@@ -1,0 +1,47 @@
+# 完整对局混训单批决策数不足，recruit 数据从未进梯度
+
+状态：已修复待验证
+
+## 现象与复现
+
+- S7 八人完整对局训练（`EPISODES=1000`、`recruit_mix=0.3`、`batch_episodes=8`）结束后，`full-game/run/metrics.jsonl` 共 260 条提交记录，其中 128 条真实更新、132 条 `skipped_updates=1`，跳过率 50.8%。
+- 控制台按同步窗口统计：约 63 个窗口、42 次 `更新 N`、21 次 `更新跳过：局 N（决策数不足或梯度非有限）`。
+- 被跳过的提交集中在含 recruit 局的批次：单座位构筑一局只有 100–200 条决策，8 局混编后整批决策数仍低于 `min_batch=512`，整批丢弃且不累计。
+- 控制台打印的 `entropy` 约 0.6，而 `metrics.jsonl` 同时段为 1.41：聚合把跳过结果的 null 指标当成 0 参与平均，日志熵被稀释。
+- 稳定复现：`make train-full-game EPISODES=80` 在任何 `recruit_mix > 0` 的配置下都会出现跳过；`recruit_mix=0` 时不出现。
+- 影响环境：v0.1 训练栈，`train` feature。
+
+## 影响范围
+
+- 八人完整对局阶段：recruit 混训数据从未进入梯度，`recruit_mix` 事实上失效；同时约一半算力落在被丢弃的提交上。
+- `transitions` 在异步模式下恒为 0（跳过项不贡献决策数），日志与 manifest 显示「0 条决策进梯度」。
+- 评测与线上推理不受影响；不涉及权重格式与产品规则。
+
+## 根因
+
+- 所在层：Rust `ai-train` 的八人完整对局训练循环（`train_full_game.rs`）与 bridge 指标聚合。
+- 机制一（逐局混入）：`mix.pick()` 在 `for offset in 0..wanted` 的每局内部调用，一批 8 局可能混入多个 recruit 局。单座位构筑局决策数只有 100–200，整批合计仍可能低于 `min_batch=512`；`Trainer` 对不足阈值的一批直接返回 `count=0`，既不训练也不跨批累计，于是 recruit 样本永远不会被消费。
+- 机制二（null 当 0）：`RoundResult.metrics` 在跳过时为 null，求和/平均路径没有排除 `skipped` 结果，把 null 的熵、策略损失等按 0 计入均值。
+- 证据：S7 `metrics.jsonl` 260 条中 132 条 `skipped_updates=1`；同期的决策数落在 300–480 区间，低于 512；控制台与文件熵分别为 0.6 与 1.41。
+
+## 修复方案
+
+- `mix.pick()` 移到 `for offset` 循环之外，每批调用一次，整批 8 局使用同一环境：recruit 批稳定产出 100–200 决策 × 8 局 < 512 的情况仍可能发生，但全对局批与 recruit 批不再随机混编，跳过率由「半批混编」降为可控。
+- `planned_optimizer_steps(total_updates, epochs)` 去掉 `recruit_mix` 参数：混训按批配比后一次更新只提交一批，退火分母按「逻辑更新 × epochs」换算。
+- 新增 `average_trained(&[RoundResult])`：只平均 `!metrics.skipped` 的结果，全部跳过返回 `None`；`Metrics` 新增 `skipped` 与 `decisions`，`from_json` 读取 `skipped` 与 `decision_count`。
+- 同步分支改为 `if let Some(metrics) = average_trained(&results)`，`transitions` 累加真实训练的决策数；控制台指标不再被 null 稀释。
+- `train/metrics.py` 的 `UPDATE_FIELDS` 与 `update_row` 增加 `decision_count`（跳过时为 null），供事后核对每批实际训练量。
+- 不改变 PPO 算法、批次构造与联盟逻辑。
+
+## 验证方式
+
+- 回归用例 `train_full_game::tests::average_trained_ignores_skipped_results`：混合/全跳过两种输入下只平均真实更新，全跳过返回 `None`。
+- 回归用例 `train_full_game::tests::planned_steps_counts_one_submission_per_batch` 与 `tests/full_game_train.rs::planned_optimizer_steps_counts_epochs`：退火分母不再按 `recruit_mix` 打折。
+- `make ai-test`：Rust `ai-train` 全量测试通过；`make ai-python-check`：135 项通过。
+- `make ai-check`：格式与 clippy 通过。
+- 端到端：`make train-full-game EPISODES=80 PAIRS=… BOARD_VALUE=… CLEAN=1` 输出 `更新 1/2/3/4`（局 24/48/72/80），`metrics.jsonl` 全部 `skipped_updates=0`，`decision_count` 最小 1007，`transitions=55252`（修复前恒 0）。
+
+## 关联
+
+- 方案：`.superpowers/plans/2026-11-30-ai-training-improvement-roadmap.md`（Phase A：A1–A4）
+- 细化计划：`.superpowers/plans/2026-11-30-ai-train-full-game-mix-metrics.md`（Task 1–4）
