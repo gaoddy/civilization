@@ -1,8 +1,8 @@
-//! C1 训练：单座位构筑环境 + PPO。
+//! 单座位构筑训练：单座位构筑环境 + PPO。
 //!
 //! 每批采集若干整局，按候选动作采样并记录；采样打分走 `ai_model::forward`，
 //! 优势由 Rust 算好写进共享内存，参数更新由 Python/MLX worker 承担。
-//! 奖励由 `RecruitEnv` 给出（C0 棋盘强度差或战斗结果）。
+//! 奖励由 `RecruitEnv` 给出（棋盘估值的棋盘强度差或战斗结果）。
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -14,7 +14,7 @@ use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 
 use crate::bridge::Hello;
-use crate::data_c0::BoardSample;
+use crate::board_pairs::BoardSample;
 use crate::env_recruit::{RecruitEnv, RewardMode};
 use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
@@ -24,11 +24,11 @@ use crate::weights_init::{copy_matching, seeded_weights};
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
 const EPISODE_GUARD: usize = 20_000;
 
-/// C1 训练配置。
+/// 单座位构筑训练配置。
 ///
-/// 默认结构与 C0 产物一致（512×4、嵌入 32），才能把 C0 的主干与价值头直接带进来。
+/// 默认结构与棋盘估值产物一致（512×4、嵌入 32），才能把棋盘估值的主干与价值头直接带进来。
 #[derive(Debug, Clone)]
-pub struct C1Config {
+pub struct RecruitConfig {
     pub model: ModelConfig,
     pub ppo: PpoConfig,
     /// 总训练局数。
@@ -36,10 +36,10 @@ pub struct C1Config {
     /// 每次 PPO 更新采集的局数。
     pub batch_episodes: usize,
     pub seed: u64,
-    /// 奖励用 C0 棋盘强度差（需要 C0 权重）；否则直接用战斗结果。
+    /// 奖励用棋盘估值的棋盘强度差（需要棋盘估值权重）；否则直接用战斗结果。
     pub value_reward: bool,
-    /// 用 C0 权重初始化主干与价值头。
-    pub init_from_c0: bool,
+    /// 用棋盘估值权重初始化主干与价值头。
+    pub init_from_board_value: bool,
     /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
     pub sample_threads: usize,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
@@ -48,7 +48,7 @@ pub struct C1Config {
     pub ablate_features: bool,
 }
 
-impl Default for C1Config {
+impl Default for RecruitConfig {
     fn default() -> Self {
         Self {
             model: ModelConfig {
@@ -62,7 +62,7 @@ impl Default for C1Config {
             batch_episodes: 8,
             seed: 0,
             value_reward: true,
-            init_from_c0: true,
+            init_from_board_value: true,
             sample_threads: 0,
             resume: false,
             ablate_features: false,
@@ -72,22 +72,22 @@ impl Default for C1Config {
 
 /// 训练产物。
 #[derive(Debug)]
-pub struct C1Output {
+pub struct RecruitOutput {
     pub weights: Weights,
     pub episodes: usize,
     pub mean_return: f32,
     pub last_metrics: Metrics,
-    /// 从 C0 热启动时实际复制的张量数；未热启动为 0。
-    pub c0_copied: usize,
+    /// 从棋盘估值热启动时实际复制的张量数；未热启动为 0。
+    pub board_value_copied: usize,
     /// PPO 更新轮数与实际生效 / 被跳过的块数。
     pub rounds: usize,
     pub updates: usize,
     pub skipped_updates: usize,
 }
 
-/// C1 训练错误。
+/// 单座位构筑训练错误。
 #[derive(Debug)]
-pub enum C1Error {
+pub enum RecruitError {
     Trainer(TrainerError),
     Engine(EngineError),
     Model(ai_model::ModelError),
@@ -95,7 +95,7 @@ pub enum C1Error {
     NoData(String),
 }
 
-impl std::fmt::Display for C1Error {
+impl std::fmt::Display for RecruitError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Trainer(error) => write!(f, "训练失败：{error}"),
@@ -107,27 +107,27 @@ impl std::fmt::Display for C1Error {
     }
 }
 
-impl std::error::Error for C1Error {}
+impl std::error::Error for RecruitError {}
 
-impl From<TrainerError> for C1Error {
+impl From<TrainerError> for RecruitError {
     fn from(error: TrainerError) -> Self {
         Self::Trainer(error)
     }
 }
 
-impl From<EngineError> for C1Error {
+impl From<EngineError> for RecruitError {
     fn from(error: EngineError) -> Self {
         Self::Engine(error)
     }
 }
 
-impl From<ai_model::ModelError> for C1Error {
+impl From<ai_model::ModelError> for RecruitError {
     fn from(error: ai_model::ModelError) -> Self {
         Self::Model(error)
     }
 }
 
-impl From<crate::weights_init::CopyError> for C1Error {
+impl From<crate::weights_init::CopyError> for RecruitError {
     fn from(error: crate::weights_init::CopyError) -> Self {
         Self::Weights(error)
     }
@@ -172,7 +172,7 @@ fn next_sample_count(remaining: usize, batch_episodes: usize) -> usize {
 
 /// 校验评测种子没有落进本次训练用过的随机流。
 ///
-/// C1 每局用 `seed.wrapping_add(episode_index)` 作为环境种子；评测若从
+/// 单座位构筑每局用 `seed.wrapping_add(episode_index)` 作为环境种子；评测若从
 /// 同一个区间取种子，就是在训练过的开局上评测。`eval_seeds` 必须有序。
 pub fn validate_eval_seeds(
     train_seed: u64,
@@ -191,7 +191,7 @@ pub fn validate_eval_seeds(
 }
 
 /// 单座位采样 worker：独立环境、同一份权重快照与独立随机流。
-struct C1Worker<'a> {
+struct RecruitWorker<'a> {
     env: RecruitEnv,
     weights: Weights,
     model: ModelConfig,
@@ -200,15 +200,15 @@ struct C1Worker<'a> {
     seed: u64,
 }
 
-impl<'a> C1Worker<'a> {
+impl<'a> RecruitWorker<'a> {
     fn new(
         catalog: &Catalog,
         distribution: &'a [BoardSample],
         heroes: &'a [String],
         value_weights: Option<&Weights>,
-        cfg: &C1Config,
+        cfg: &RecruitConfig,
         weights: &Weights,
-    ) -> Result<Self, C1Error> {
+    ) -> Result<Self, RecruitError> {
         let mut env = RecruitEnv::new(catalog, value_weights.cloned(), cfg.model);
         env.set_ablation(cfg.ablate_features);
         env.set_reward_mode(if cfg.value_reward {
@@ -226,7 +226,7 @@ impl<'a> C1Worker<'a> {
         })
     }
 
-    fn run(&mut self, episode_index: usize) -> Result<(f32, Batch), C1Error> {
+    fn run(&mut self, episode_index: usize) -> Result<(f32, Batch), RecruitError> {
         // 每局独立随机流：结果与线程数、调度顺序无关。
         let mut rng = RandomPolicy::new(self.seed ^ 0x51EE_D1CE ^ episode_index as u64);
         let opponent = &self.distribution[episode_index % self.distribution.len()];
@@ -280,16 +280,16 @@ impl<'a> C1Worker<'a> {
     }
 }
 
-/// 并行跑一批 C1 局，结果按局序返回。
-fn run_c1_batch(
+/// 并行跑一批单座位构筑局，结果按局序返回。
+fn run_recruit_batch(
     catalog: &Catalog,
     distribution: &[BoardSample],
     heroes: &[String],
     value_weights: Option<&Weights>,
-    cfg: &C1Config,
+    cfg: &RecruitConfig,
     weights: &Weights,
     indices: &[usize],
-) -> Result<Vec<(f32, Batch)>, C1Error> {
+) -> Result<Vec<(f32, Batch)>, RecruitError> {
     let threads = crate::ppo::sample_threads(cfg.sample_threads, indices.len());
     let next = AtomicUsize::new(0);
     let results = Mutex::new(Vec::with_capacity(indices.len()));
@@ -297,9 +297,9 @@ fn run_c1_batch(
     std::thread::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
-                let worker = || -> Result<(), C1Error> {
+                let worker = || -> Result<(), RecruitError> {
                     let mut worker =
-                        C1Worker::new(catalog, distribution, heroes, value_weights, cfg, weights)?;
+                        RecruitWorker::new(catalog, distribution, heroes, value_weights, cfg, weights)?;
                     loop {
                         let slot = next.fetch_add(1, Ordering::Relaxed);
                         if slot >= indices.len() {
@@ -327,8 +327,8 @@ fn run_c1_batch(
     Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
 }
 
-/// C1 的 hello：结构、目录计数与批次容量都来自本次配置。
-fn hello_for(cfg: &C1Config, catalog: &Catalog, index: &CardIndex) -> Hello {
+/// 单座位构筑的 hello：结构、目录计数与批次容量都来自本次配置。
+fn hello_for(cfg: &RecruitConfig, catalog: &Catalog, index: &CardIndex) -> Hello {
     let layout = production_layout();
     Hello {
         hidden: cfg.model.hidden,
@@ -351,21 +351,21 @@ fn hello_for(cfg: &C1Config, catalog: &Catalog, index: &CardIndex) -> Hello {
     }
 }
 
-/// 训练 C1 策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
-pub fn train_c1(
+/// 训练单座位构筑策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
+pub fn train_recruit(
     catalog: &Catalog,
     distribution: &[BoardSample],
-    c0: Option<&Weights>,
-    cfg: &C1Config,
+    board_value: Option<&Weights>,
+    cfg: &RecruitConfig,
     python: &Path,
     run_dir: &Path,
-) -> Result<C1Output, C1Error> {
+) -> Result<RecruitOutput, RecruitError> {
     if distribution.is_empty() {
-        return Err(C1Error::NoData("棋盘分布为空".to_string()));
+        return Err(RecruitError::NoData("棋盘分布为空".to_string()));
     }
     let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
     if heroes.is_empty() {
-        return Err(C1Error::NoData("目录里没有英雄".to_string()));
+        return Err(RecruitError::NoData("目录里没有英雄".to_string()));
     }
     let index = CardIndex::build(catalog);
     let mut weights = seeded_weights(
@@ -375,22 +375,22 @@ pub fn train_c1(
         index.skill_count(),
         cfg.seed,
     );
-    // 续训时 worker 以检查点为准，初始权重不参与；此时不去做 C0 复制，
-    // 避免旧目录与新 C0 形状不一致时把一次合法续训卡在无关的初始化上。
-    let c0_copied = if cfg.init_from_c0 && !cfg.resume {
-        let source = c0.ok_or_else(|| C1Error::NoData("热启动需要 C0 权重".to_string()))?;
+    // 续训时 worker 以检查点为准，初始权重不参与；此时不去做棋盘估值复制，
+    // 避免旧目录与新棋盘估值形状不一致时把一次合法续训卡在无关的初始化上。
+    let board_value_copied = if cfg.init_from_board_value && !cfg.resume {
+        let source = board_value.ok_or_else(|| RecruitError::NoData("热启动需要棋盘估值权重".to_string()))?;
         let copied = copy_matching(&mut weights, source)?;
-        println!("从 C0 热启动：复制 {copied} 个张量");
+        println!("从棋盘估值热启动：复制 {copied} 个张量");
         copied
     } else {
         if cfg.resume {
-            println!("续训：忽略 C0 初始权重，以检查点为准");
+            println!("续训：忽略棋盘估值初始权重，以检查点为准");
         }
         0
     };
-    let value_weights = if cfg.value_reward { c0.cloned() } else { None };
+    let value_weights = if cfg.value_reward { board_value.cloned() } else { None };
     if cfg.value_reward && value_weights.is_none() {
-        return Err(C1Error::NoData("价值奖励需要 C0 权重".to_string()));
+        return Err(RecruitError::NoData("价值奖励需要棋盘估值权重".to_string()));
     }
 
     let hello = hello_for(cfg, catalog, &index);
@@ -414,7 +414,7 @@ pub fn train_c1(
         loop {
             let wanted = next_sample_count(cfg.episodes - episodes, cfg.batch_episodes);
             let indices: Vec<usize> = (episodes..episodes + wanted).collect();
-            let outcomes = run_c1_batch(
+            let outcomes = run_recruit_batch(
                 catalog,
                 distribution,
                 &heroes,
@@ -473,12 +473,12 @@ pub fn train_c1(
     };
     let weights = trainer.weights().clone();
     trainer.shutdown()?;
-    Ok(C1Output {
+    Ok(RecruitOutput {
         weights,
         episodes,
         mean_return,
         last_metrics,
-        c0_copied,
+        board_value_copied,
         rounds,
         updates,
         skipped_updates,
@@ -515,13 +515,13 @@ mod tests {
         }
     }
 
-    /// `C1Config::ablate_features` 必须到达 worker 的采样环境。
+    /// `RecruitConfig::ablate_features` 必须到达 worker 的采样环境。
     #[test]
-    fn ablate_config_reaches_c1_worker() {
+    fn ablate_config_reaches_recruit_worker() {
         let catalog = catalog();
         let index = CardIndex::build(&catalog);
         let hero = catalog.heroes.keys().next().expect("英雄").clone();
-        let cfg = C1Config {
+        let cfg = RecruitConfig {
             model: ModelConfig {
                 obs_dim: ai_core::OBS_DIM,
                 card_emb: 4,
@@ -531,9 +531,9 @@ mod tests {
             seed: 3,
             ablate_features: true,
             value_reward: false,
-            init_from_c0: false,
+            init_from_board_value: false,
             episodes: 1,
-            ..C1Config::default()
+            ..RecruitConfig::default()
         };
         let distribution = vec![BoardSample {
             hero: hero.clone(),
@@ -548,14 +548,14 @@ mod tests {
             index.skill_count(),
             cfg.seed,
         );
-        let mut worker = C1Worker::new(&catalog, &distribution, &heroes, None, &cfg, &weights)
-            .expect("构造 C1 worker");
+        let mut worker = RecruitWorker::new(&catalog, &distribution, &heroes, None, &cfg, &weights)
+            .expect("构造单座位构筑 worker");
         assert!(worker.env.ablation(), "采样环境应开启消融");
 
-        let (_, batch) = worker.run(0).expect("C1 采样");
+        let (_, batch) = worker.run(0).expect("单座位构筑采样");
         assert!(!batch.obs.is_empty(), "应采样到决策");
         for obs in &batch.obs {
-            assert!(crate::ablation::is_ablated(obs), "C1 观测应已消融");
+            assert!(crate::ablation::is_ablated(obs), "单座位构筑观测应已消融");
         }
         for candidates in &batch.candidates {
             assert_candidates_ablated(candidates);
@@ -563,8 +563,8 @@ mod tests {
     }
 
     #[test]
-    fn c1_defaults_are_sized_for_updates() {
-        let cfg = C1Config::default();
+    fn recruit_defaults_are_sized_for_updates() {
+        let cfg = RecruitConfig::default();
         assert_eq!(cfg.episodes, 1000);
         assert_eq!(cfg.batch_episodes, 8);
     }
@@ -581,7 +581,7 @@ mod tests {
     fn hello_includes_update_threshold() {
         let catalog = catalog();
         let index = CardIndex::build(&catalog);
-        let cfg = C1Config::default();
+        let cfg = RecruitConfig::default();
         let hello = hello_for(&cfg, &catalog, &index);
         assert_eq!(
             hello.min_update_decisions,

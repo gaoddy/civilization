@@ -1,4 +1,4 @@
-//! C1 数据：读取 C0 数据集（`pairs.jsonl` + `obs.bin`）。
+//! 单座位构筑数据：读取棋盘估值数据集（`pairs.jsonl` + `obs.bin`）。
 //!
 //! `pairs.jsonl` 首行是表头，记录 schema、观测维度、样本数与卡表计数；
 //! 其余每行是一对棋盘，`obs_a`/`obs_b` 指向 `obs.bin` 里的行号。
@@ -11,7 +11,7 @@ use ai_core::OBS_DIM;
 use serde::Deserialize;
 
 use crate::DATA_SCHEMA_VERSION;
-use crate::train_c0::TrainError;
+use crate::board_value::TrainError;
 
 /// 一对棋盘在 `obs.bin` 中的行号与胜负标签。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,14 +43,14 @@ struct PairLine {
     obs_b: usize,
 }
 
-/// 从 C0 数据集目录读取棋盘对行号与全部观测向量。
+/// 从棋盘估值数据集目录读取棋盘对行号与全部观测向量。
 ///
-/// `root` 是 `data-c0` 的产物目录，内含 `pairs.jsonl` 与 `obs.bin`。
+/// `root` 是 `board-pairs` 的产物目录，内含 `pairs.jsonl` 与 `obs.bin`。
 ///
 /// 校验表头 `schema`、`obs_dim`、`samples` 与数据行一致，并校验
 /// `obs.bin` 长度正好是 `行数 × 2 × OBS_DIM × 4` 字节；任一不符都报错，
 /// 避免后续训练读到错位的观测。
-pub fn read_c0(root: &Path) -> Result<(Vec<PairRow>, Vec<f32>), TrainError> {
+pub fn read_pairs_dataset(root: &Path) -> Result<(Vec<PairRow>, Vec<f32>), TrainError> {
     let pairs_path = root.join("pairs.jsonl");
     let obs_path = root.join("obs.bin");
 
@@ -136,9 +136,9 @@ pub fn read_c0(root: &Path) -> Result<(Vec<PairRow>, Vec<f32>), TrainError> {
     Ok((pairs, obs))
 }
 
-/// 只读取 C0 数据集表头里的特征消融标记。
+/// 只读取棋盘估值数据集表头里的特征消融标记。
 ///
-/// `train-c0` 校准会用未消融的棋盘重新编码观测；若数据本身是消融口径，
+/// `train-board_value` 校准会用未消融的棋盘重新编码观测；若数据本身是消融口径，
 /// 校准输入也必须同样置零，才能与 Python 在 `obs.bin` 上训练的口径一致。
 pub fn read_ablate_features(root: &Path) -> Result<bool, TrainError> {
     let pairs_path = root.join("pairs.jsonl");
@@ -181,7 +181,7 @@ mod tests {
         fn new() -> Self {
             let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
             let dir = std::env::temp_dir()
-                .join(format!("ai-train-c1-data-{}-{counter}", std::process::id()));
+                .join(format!("ai-train-pairs-dataset-{}-{counter}", std::process::id()));
             fs::create_dir_all(&dir).expect("创建测试目录");
             Self { dir }
         }
@@ -236,7 +236,7 @@ mod tests {
             &lines,
             &obs_bytes(pairs * 2),
         );
-        read_c0(fixture.path()).expect("读取 fixture")
+        read_pairs_dataset(fixture.path()).expect("读取 fixture")
     }
 
     #[test]
@@ -260,7 +260,7 @@ mod tests {
             &[pair(true, 0, 1)],
             &obs_bytes(2),
         );
-        let error = read_c0(fixture.path()).expect_err("维度不符应报错");
+        let error = read_pairs_dataset(fixture.path()).expect_err("维度不符应报错");
         assert!(error.to_string().contains("obs_dim"), "{error}");
     }
 
@@ -273,7 +273,7 @@ mod tests {
             &[pair(true, 0, 1)],
             &obs_bytes(1),
         );
-        let error = read_c0(fixture.path()).expect_err("文件截断应报错");
+        let error = read_pairs_dataset(fixture.path()).expect_err("文件截断应报错");
         assert!(error.to_string().contains("长度"), "{error}");
     }
 
@@ -286,7 +286,7 @@ mod tests {
             &[pair(true, 0, 1)],
             &obs_bytes(2),
         );
-        let error = read_c0(fixture.path()).expect_err("版本不符应报错");
+        let error = read_pairs_dataset(fixture.path()).expect_err("版本不符应报错");
         assert!(error.to_string().contains("schema"), "{error}");
     }
 
@@ -299,7 +299,7 @@ mod tests {
             &[pair(true, 1, 0)],
             &obs_bytes(2),
         );
-        let error = read_c0(fixture.path()).expect_err("行号错位应报错");
+        let error = read_pairs_dataset(fixture.path()).expect_err("行号错位应报错");
         assert!(error.to_string().contains("obs_a"), "{error}");
     }
 

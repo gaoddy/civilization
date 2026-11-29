@@ -1,6 +1,6 @@
 //! `ai-train` 命令行入口。
 //!
-//! 子命令与训练阶段一一对应；`data-c0` 只依赖规则引擎与 `sim`，
+//! 子命令与训练阶段一一对应；`board-pairs` 只依赖规则引擎与 `sim`，
 //! 其余子命令在 `train` feature 下编译。
 
 use std::fs::{self, File};
@@ -8,7 +8,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use ai_train::DATA_SCHEMA_VERSION;
-use ai_train::data_c0::{BoardPair, BoardSample, generate_pairs};
+use ai_train::board_pairs::{BoardPair, BoardSample, generate_pairs};
 use rule_engine::data::Catalog;
 use serde::Serialize;
 
@@ -17,10 +17,10 @@ mod bench;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
-        Some("data-c0") => data_c0(&args[1..]),
-        Some("train-c0") => train_c0(&args[1..]),
-        Some("train-c1") => train_c1(&args[1..]),
-        Some("train-c2") => train_c2(&args[1..]),
+        Some("board-pairs") => board_pairs(&args[1..]),
+        Some("train-board_value") => board_value(&args[1..]),
+        Some("train-recruit") => train_recruit(&args[1..]),
+        Some("train-full_game") => train_full_game(&args[1..]),
         Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
         Some("baseline-export") => baseline_export(&args[1..]),
@@ -33,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board_value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board_value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full_game [--config 配置] [--pairs 路径] [--board_value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board_value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -41,7 +41,7 @@ fn main() {
 
 /// 仓库根目录：`server/crates/ai-train` 往上三级。
 ///
-/// 只在训练子命令里用到；`data-c0` 的产物路径由调用方显式给出。
+/// 只在训练子命令里用到；`board-pairs` 的产物路径由调用方显式给出。
 ///
 /// `make` 目标在 `server/` 下执行，产物目录统一按仓库根解析，避免把
 /// `output/` 写到 `server/` 里。
@@ -78,7 +78,7 @@ fn parse_ablate_flag(flag: &str, value: &str) -> Result<bool, String> {
 #[cfg(feature = "train")]
 fn reject_timing(args: &[String]) -> Result<(), String> {
     if args.iter().any(|value| value == "--timing") {
-        return Err("--timing 只用于 profile 子命令；train-c0/c1/c2 固定不开分段计时".to_string());
+        return Err("--timing 只用于 profile 子命令；train-board_value/recruit/full_game 固定不开分段计时".to_string());
     }
     Ok(())
 }
@@ -127,7 +127,7 @@ struct RunSection {
 /// CLI 显式参数；`None` 表示没有覆盖，最终值按「默认 < 文件 < CLI」取值。
 #[cfg(feature = "train")]
 #[derive(Debug, Default, Clone, PartialEq)]
-struct C2Overrides {
+struct FullGameOverrides {
     hidden: Option<usize>,
     layers: Option<usize>,
     card_emb: Option<usize>,
@@ -146,7 +146,7 @@ struct C2Overrides {
 /// 解析后的最终配置；配置优先级已在这里结算，训练路径不再各自回退。
 #[cfg(feature = "train")]
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct C2Settings {
+struct FullGameSettings {
     hidden: usize,
     layers: usize,
     card_emb: usize,
@@ -163,10 +163,10 @@ struct C2Settings {
 }
 
 #[cfg(feature = "train")]
-impl C2Settings {
+impl FullGameSettings {
     /// 优先级：内置默认值 < 配置文件 < CLI 显式参数。
-    fn resolve(config: &FileConfig, cli: &C2Overrides) -> Self {
-        let model = ai_train::train_c2::C2Config::default().model;
+    fn resolve(config: &FileConfig, cli: &FullGameOverrides) -> Self {
+        let model = ai_train::train_full_game::FullGameConfig::default().model;
         let ppo = ai_train::ppo::PpoConfig::default();
         let pick = |cli: Option<usize>, file: Option<usize>, default: usize| {
             cli.or(file).unwrap_or(default)
@@ -384,7 +384,7 @@ fn parse_config(text: &str) -> Result<FileConfig, String> {
     Ok(config)
 }
 
-fn data_c0(args: &[String]) -> Result<(), String> {
+fn board_pairs(args: &[String]) -> Result<(), String> {
     let mut out = None;
     let mut obs_out = None;
     let mut games = 2000usize;
@@ -455,7 +455,7 @@ struct Header<'a> {
     obs_dim: usize,
     /// 观测行数，等于 `pairs * 2`。
     samples: usize,
-    /// 数据产物版本；Python C0 训练写进权重元数据。
+    /// 数据产物版本；Python 棋盘估值训练写进权重元数据。
     strategy_version: String,
     /// 观测/动作编码版本；与 `ai_core::SCHEMA_VERSION` 同源。
     schema_version: u32,
@@ -537,7 +537,7 @@ fn write_dataset(
     for pair in pairs {
         for sample in [&pair.a, &pair.b] {
             let mut observation =
-                ai_train::data_c0::board_observation(sample, &index, &facts, catalog);
+                ai_train::board_pairs::board_observation(sample, &index, &facts, catalog);
             if ablate {
                 ai_train::ablation::zero_extended(&mut observation);
             }
@@ -611,19 +611,19 @@ fn write_dataset(
     Ok(())
 }
 
-/// Python C0 训练命令参数。
+/// Python 棋盘估值训练命令参数。
 ///
-/// Rust 的 `C0Config` 是唯一配置来源：步数、批大小、学习率与留出比例都要显式
+/// Rust 的 `BoardValueConfig` 是唯一配置来源：步数、批大小、学习率与留出比例都要显式
 /// 传给 Python，否则 manifest 记录的配置可能和实际训练用的口径漂移。
 #[cfg(feature = "train")]
-fn c0_python_args(
+fn board_value_python_args(
     data_dir: &Path,
     out_dir: &Path,
-    cfg: &ai_train::train_c0::C0Config,
+    cfg: &ai_train::board_value::BoardValueConfig,
 ) -> Vec<String> {
     vec![
         "-m".to_string(),
-        "train.c0".to_string(),
+        "train.board_value".to_string(),
         "--data".to_string(),
         data_dir.display().to_string(),
         "--out".to_string(),
@@ -643,14 +643,14 @@ fn c0_python_args(
 
 /// 目录内容哈希：FNV-1a 覆盖卡牌、英雄与技能 id。
 #[cfg(feature = "train")]
-fn train_c0(args: &[String]) -> Result<(), String> {
-    use ai_train::train_c0::{C0Config, calibrate_report, read_pairs, split_pairs};
+fn board_value(args: &[String]) -> Result<(), String> {
+    use ai_train::board_value::{BoardValueConfig, calibrate_report, read_pairs, split_pairs};
 
     reject_timing(args)?;
     let root = repo_root();
-    let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut out_dir = root.join("output/models/c0");
-    let mut steps = C0Config::default().steps;
+    let mut pairs_path = root.join("output/models/board-value/pairs.jsonl");
+    let mut out_dir = root.join("output/models/board-value");
+    let mut steps = BoardValueConfig::default().steps;
     let mut seed = 0u64;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
@@ -680,7 +680,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     }
     if pairs_path.file_name().and_then(|name| name.to_str()) != Some("pairs.jsonl") {
         return Err(format!(
-            "--pairs 必须指向 <目录>/pairs.jsonl：Python C0 按目录读取同一份 obs.bin（当前 {}）",
+            "--pairs 必须指向 <目录>/pairs.jsonl：Python 棋盘估值按目录读取同一份 obs.bin（当前 {}）",
             pairs_path.display()
         ));
     }
@@ -695,28 +695,28 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     let pairs = read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
     // Python 训练读的是 `obs.bin`；校准必须与数据同一消融口径。
     let ablate =
-        ai_train::c1_data::read_ablate_features(&data_dir).map_err(|error| error.to_string())?;
-    let cfg = C0Config {
+        ai_train::pairs_dataset::read_ablate_features(&data_dir).map_err(|error| error.to_string())?;
+    let cfg = BoardValueConfig {
         steps,
         seed,
-        ..C0Config::default()
+        ..BoardValueConfig::default()
     };
 
     // 监督训练由 Python/MLX 承担；Rust 只读回产物做留出集校准与 manifest。
     let python = ai_train::bridge::python_interpreter();
-    let python_args = c0_python_args(&data_dir, &out_dir, &cfg);
+    let python_args = board_value_python_args(&data_dir, &out_dir, &cfg);
     let status = std::process::Command::new(&python)
         .args(&python_args)
         .env("PYTHONPATH", &root)
         .status()
         .map_err(|error| {
             format!(
-                "启动 Python C0 训练失败（{}）：{error}；先运行 make ai-python-setup",
+                "启动 Python 棋盘估值训练失败（{}）：{error}；先运行 make ai-python-setup",
                 python.display()
             )
         })?;
     if !status.success() {
-        return Err(format!("Python C0 训练失败（状态 {status}）"));
+        return Err(format!("Python 棋盘估值训练失败（状态 {status}）"));
     }
 
     let weights = ai_model::Weights::load(&out_dir).map_err(|error| error.to_string())?;
@@ -770,7 +770,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
             },
             "gate": 0.03,
             "gate_metric": "calibration.measure.calibrated.ece",
-            "note": "温度只用于概率报告；推理排序与 C1 value_reward 未改",
+            "note": "温度只用于概率报告；推理排序与单座位构筑 value_reward 未改",
         },
     });
     fs::create_dir_all(&out_dir).map_err(|error| format!("创建目录失败：{error}"))?;
@@ -780,7 +780,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C0 训练完成：{} 对，Brier {:.4}，ECE {:.4}；T={:.3}，测量集校准后 ECE {:.4}",
+        "棋盘估值训练完成：{} 对，Brier {:.4}，ECE {:.4}；T={:.3}，测量集校准后 ECE {:.4}",
         pairs.len(),
         calibration.raw_full.brier,
         calibration.raw_full.ece,
@@ -791,20 +791,20 @@ fn train_c0(args: &[String]) -> Result<(), String> {
 }
 
 #[cfg(not(feature = "train"))]
-fn train_c0(_args: &[String]) -> Result<(), String> {
-    Err("train-c0 需要 --features train".to_string())
+fn board_value(_args: &[String]) -> Result<(), String> {
+    Err("train-board_value 需要 --features train".to_string())
 }
 
 #[cfg(feature = "train")]
-fn train_c1(args: &[String]) -> Result<(), String> {
-    use ai_train::eval::eval_c1_with_ablation;
-    use ai_train::train_c1::{C1Config, train_c1 as train};
+fn train_recruit(args: &[String]) -> Result<(), String> {
+    use ai_train::eval::eval_recruit_with_ablation;
+    use ai_train::train_recruit::{RecruitConfig, train_recruit as train};
 
     reject_timing(args)?;
     let root = repo_root();
-    let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0");
-    let mut out_dir = root.join("output/models/c1");
+    let mut pairs_path = root.join("output/models/board-value/pairs.jsonl");
+    let mut board_value_path = root.join("output/models/board-value");
+    let mut out_dir = root.join("output/models/recruit");
     let mut episodes = 1000usize;
     let mut distribution = 200usize;
     let mut seed = 0u64;
@@ -827,7 +827,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
             .clone();
         match flag.as_str() {
             "--pairs" => pairs_path = value.into(),
-            "--c0" => c0_path = value.into(),
+            "--board_value" => board_value_path = value.into(),
             "--out-dir" => out_dir = value.into(),
             "--episodes" => {
                 episodes = value
@@ -872,22 +872,22 @@ fn train_c1(args: &[String]) -> Result<(), String> {
 
     let catalog = catalog();
     let pairs =
-        ai_train::train_c0::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let c0 = ai_model::Weights::load(&c0_path).map_err(|error| error.to_string())?;
+        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
+    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
     let pool = distribution_boards(&pairs, distribution);
-    let cfg = C1Config {
+    let cfg = RecruitConfig {
         episodes,
         seed,
-        batch_episodes: batch_episodes.unwrap_or(C1Config::default().batch_episodes),
+        batch_episodes: batch_episodes.unwrap_or(RecruitConfig::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         resume,
         ablate_features: ablate,
-        ..C1Config::default()
+        ..RecruitConfig::default()
     };
     let output = train(
         &catalog,
         &pool,
-        Some(&c0),
+        Some(&board_value),
         &cfg,
         &ai_train::bridge::python_interpreter(),
         &out_dir.join("run"),
@@ -899,8 +899,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
 
     let seeds = ai_train::eval::eval_seeds(eval_seed_count);
-    ai_train::train_c1::validate_eval_seeds(cfg.seed, cfg.episodes, &seeds)?;
-    let report = eval_c1_with_ablation(&catalog, &output.weights, &pool, &seeds, ablate);
+    ai_train::train_recruit::validate_eval_seeds(cfg.seed, cfg.episodes, &seeds)?;
+    let report = eval_recruit_with_ablation(&catalog, &output.weights, &pool, &seeds, ablate);
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -917,7 +917,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "rounds": output.rounds,
         "updates": output.updates,
         "skipped_updates": output.skipped_updates,
-        "c0_copied_tensors": output.c0_copied,
+        "board_value_copied_tensors": output.board_value_copied,
         "seed": cfg.seed,
         "ablate_features": cfg.ablate_features,
         "distribution": pool.len(),
@@ -952,7 +952,7 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C1 训练完成：{} 局，{} 次更新（跳过 {}），平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
+        "单座位构筑训练完成：{} 局，{} 次更新（跳过 {}），平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
         output.episodes,
         output.updates,
         output.skipped_updates,
@@ -964,8 +964,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
 }
 
 #[cfg(not(feature = "train"))]
-fn train_c1(_args: &[String]) -> Result<(), String> {
-    Err("train-c1 需要 --features train".to_string())
+fn train_recruit(_args: &[String]) -> Result<(), String> {
+    Err("train-recruit 需要 --features train".to_string())
 }
 
 /// 从棋盘对里取冻结的对手分布：按顺序交替取两侧棋盘，跳过重复棋盘。
@@ -1012,19 +1012,19 @@ fn board_key(sample: &BoardSample) -> (u16, Vec<(String, bool, i32, i32)>) {
 }
 
 #[cfg(feature = "train")]
-fn train_c2(args: &[String]) -> Result<(), String> {
+fn train_full_game(args: &[String]) -> Result<(), String> {
     use ai_train::shaping::ShapingKind;
-    use ai_train::train_c2::{C2Config, train_c2 as train};
+    use ai_train::train_full_game::{FullGameConfig, train_full_game as train};
 
     reject_timing(args)?;
     let root = repo_root();
     let mut config_path: Option<PathBuf> = None;
-    let mut overrides = C2Overrides::default();
-    let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0");
-    let mut c1_path = root.join("output/models/c1");
-    let mut out_dir = root.join("output/models/c2");
-    let mut c1_mix = 0.3f32;
+    let mut overrides = FullGameOverrides::default();
+    let mut pairs_path = root.join("output/models/board-value/pairs.jsonl");
+    let mut board_value_path = root.join("output/models/board-value");
+    let mut recruit_path = root.join("output/models/recruit");
+    let mut out_dir = root.join("output/models/full-game");
+    let mut recruit_mix = 0.3f32;
     let mut distribution = 200usize;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
@@ -1052,8 +1052,8 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         match flag.as_str() {
             "--config" => config_path = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
-            "--c0" => c0_path = value.into(),
-            "--c1" => c1_path = value.into(),
+            "--board_value" => board_value_path = value.into(),
+            "--recruit" => recruit_path = value.into(),
             "--out-dir" => out_dir = value.into(),
             "--episodes" => {
                 overrides.episodes = Some(
@@ -1062,10 +1062,10 @@ fn train_c2(args: &[String]) -> Result<(), String> {
                         .map_err(|_| format!("--episodes 不是整数：{value}"))?,
                 );
             }
-            "--c1-mix" => {
-                c1_mix = value
+            "--recruit-mix" => {
+                recruit_mix = value
                     .parse()
-                    .map_err(|_| format!("--c1-mix 不是小数：{value}"))?;
+                    .map_err(|_| format!("--recruit-mix 不是小数：{value}"))?;
             }
             "--distribution" => {
                 distribution = value
@@ -1226,27 +1226,27 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         }
         None => FileConfig::default(),
     };
-    let settings = C2Settings::resolve(&file_config, &overrides);
+    let settings = FullGameSettings::resolve(&file_config, &overrides);
     settings.validate()?;
     let episodes = settings.episodes;
     let seed = settings.seed;
 
     let catalog = catalog();
     let pairs =
-        ai_train::train_c0::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let c0 = ai_model::Weights::load(&c0_path).map_err(|error| error.to_string())?;
-    // C1 权重缺失时允许从随机初始化开始，便于只跑 C2 的冒烟。
-    let c1 = ai_model::Weights::load(&c1_path).ok();
-    if c1.is_none() {
+        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
+    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
+    // 单座位构筑权重缺失时允许从随机初始化开始，便于只跑八人完整对局的冒烟。
+    let recruit = ai_model::Weights::load(&recruit_path).ok();
+    if recruit.is_none() {
         eprintln!(
-            "没有读到 C1 权重（{}），演员从随机初始化开始",
-            c1_path.display()
+            "没有读到单座位构筑权重（{}），演员从随机初始化开始",
+            recruit_path.display()
         );
     }
     let pool = distribution_boards(&pairs, distribution);
-    let cfg = C2Config {
+    let cfg = FullGameConfig {
         episodes,
-        c1_mix,
+        recruit_mix,
         seed,
         // 长训练按更新次数落盘，崩溃后最近的检查点还能拿去评测。
         checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
@@ -1256,7 +1256,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         rearrange_dedupe,
         shaping,
         ablate_features: settings.ablate_features,
-        batch_episodes: batch_episodes.unwrap_or(C2Config::default().batch_episodes),
+        batch_episodes: batch_episodes.unwrap_or(FullGameConfig::default().batch_episodes),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
         entropy_final,
@@ -1277,13 +1277,13 @@ fn train_c2(args: &[String]) -> Result<(), String> {
             min_update_decisions: settings.min_update_decisions,
             ..ai_train::ppo::PpoConfig::default()
         },
-        ..C2Config::default()
+        ..FullGameConfig::default()
     };
     let output = train(
         &catalog,
         &pool,
-        Some(&c0),
-        c1.as_ref(),
+        Some(&board_value),
+        recruit.as_ref(),
         &cfg,
         &ai_train::bridge::python_interpreter(),
         &out_dir.join("run"),
@@ -1306,7 +1306,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
         "card_emb": cfg.model.card_emb,
         "episodes": output.episodes,
         "transitions": output.transitions,
-        "c1_mix": cfg.c1_mix,
+        "recruit_mix": cfg.recruit_mix,
         "league_size": cfg.league_size,
         "snapshot_every": cfg.snapshot_every,
         "checkpoint_every": cfg.checkpoint_every,
@@ -1343,7 +1343,7 @@ fn train_c2(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C2 训练完成：{} 局（{} 条决策进梯度），平均名次 {:.2}，平均回报 {:.3}，快照 {}",
+        "八人完整对局训练完成：{} 局（{} 条决策进梯度），平均名次 {:.2}，平均回报 {:.3}，快照 {}",
         output.episodes,
         output.transitions,
         output.mean_placement,
@@ -1354,27 +1354,27 @@ fn train_c2(args: &[String]) -> Result<(), String> {
 }
 
 #[cfg(not(feature = "train"))]
-fn train_c2(_args: &[String]) -> Result<(), String> {
-    Err("train-c2 需要 --features train".to_string())
+fn train_full_game(_args: &[String]) -> Result<(), String> {
+    Err("train-full_game 需要 --features train".to_string())
 }
 
 /// R28 `profile`：固定 N 次更新、开分段计时、打印分段表、不写模型。
 ///
-/// 与 `train-c2` 的区别只在编排：计时日志固定打开，检查点关闭，更新次数用
+/// 与 `train-full_game` 的区别只在编排：计时日志固定打开，检查点关闭，更新次数用
 /// `max_updates` 截断；`deploy.safetensors` 必须不存在，否则说明编排有误。
 #[cfg(feature = "train")]
 fn profile(args: &[String]) -> Result<(), String> {
-    use ai_train::train_c2::{C2Config, train_c2 as train};
+    use ai_train::train_full_game::{FullGameConfig, train_full_game as train};
 
     let root = repo_root();
     let mut updates = 20usize;
     let mut out_dir = root.join("output/ai-profile");
     let mut timing_log: Option<PathBuf> = None;
-    let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
-    let mut c0_path = root.join("output/models/c0");
-    let mut c1_path = root.join("output/models/c1");
+    let mut pairs_path = root.join("output/models/board-value/pairs.jsonl");
+    let mut board_value_path = root.join("output/models/board-value");
+    let mut recruit_path = root.join("output/models/recruit");
     let mut distribution = 200usize;
-    let mut batch_episodes = C2Config::default().batch_episodes;
+    let mut batch_episodes = FullGameConfig::default().batch_episodes;
     let mut sample_threads = 0usize;
     let mut seed = 0u64;
     let mut iter = args.iter();
@@ -1392,8 +1392,8 @@ fn profile(args: &[String]) -> Result<(), String> {
             "--out-dir" => out_dir = value.into(),
             "--log" => timing_log = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
-            "--c0" => c0_path = value.into(),
-            "--c1" => c1_path = value.into(),
+            "--board_value" => board_value_path = value.into(),
+            "--recruit" => recruit_path = value.into(),
             "--distribution" => {
                 distribution = value
                     .parse()
@@ -1427,17 +1427,17 @@ fn profile(args: &[String]) -> Result<(), String> {
 
     let catalog = catalog();
     let pairs =
-        ai_train::train_c0::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
-    let c0 = ai_model::Weights::load(&c0_path).map_err(|error| error.to_string())?;
-    let c1 = ai_model::Weights::load(&c1_path).ok();
-    if c1.is_none() {
+        ai_train::board_value::read_pairs(&pairs_path, &catalog).map_err(|error| error.to_string())?;
+    let board_value = ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
+    let recruit = ai_model::Weights::load(&recruit_path).ok();
+    if recruit.is_none() {
         eprintln!(
-            "没有读到 C1 权重（{}），演员从随机初始化开始",
-            c1_path.display()
+            "没有读到单座位构筑权重（{}），演员从随机初始化开始",
+            recruit_path.display()
         );
     }
     let pool = distribution_boards(&pairs, distribution);
-    let cfg = C2Config {
+    let cfg = FullGameConfig {
         // 跳过更新时循环会再采一批，因此局数上限留一倍余量；`max_updates`
         // 保证成功更新恰好 N 次后停止。
         episodes: updates
@@ -1454,13 +1454,13 @@ fn profile(args: &[String]) -> Result<(), String> {
         worker_checkpoint_every: Some(usize::MAX),
         timing_log: Some(timing_log.clone()),
         max_updates: Some(updates),
-        ..C2Config::default()
+        ..FullGameConfig::default()
     };
     let output = train(
         &catalog,
         &pool,
-        Some(&c0),
-        c1.as_ref(),
+        Some(&board_value),
+        recruit.as_ref(),
         &cfg,
         &ai_train::bridge::python_interpreter(),
         &out_dir.join("run"),
@@ -1487,7 +1487,7 @@ fn profile(args: &[String]) -> Result<(), String> {
         ai_train::bridge::BATCH_FILE,
         ai_train::trainer::INIT_FILE,
         "metrics.jsonl",
-        ai_train::train_c2::PLAN_FILE,
+        ai_train::train_full_game::PLAN_FILE,
     ];
     let entries = std::fs::read_dir(&run_dir)
         .map_err(|error| format!("读取 {} 失败：{error}", run_dir.display()))?;
@@ -1650,7 +1650,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     use bot_ai::search::{SearchConfig, SearchMode};
 
     let root = repo_root();
-    let mut dir = root.join("output/models/c2");
+    let mut dir = root.join("output/models/full-game");
     let mut seeds = 2000usize;
     let mut learner_seats = 8usize;
     let mut anchor_specs: Vec<String> = Vec::new();
@@ -1989,18 +1989,18 @@ mod tests {
         assert_eq!(distribution_boards(&pairs, 2).len(), 2, "取满即止");
     }
 
-    /// manifest 里写的 C0 配置必须全部显式传给 Python，不能靠两边默认值对齐。
+    /// manifest 里写的棋盘估值配置必须全部显式传给 Python，不能靠两边默认值对齐。
     #[test]
-    fn c0_python_args_pass_rust_config_explicitly() {
-        let cfg = ai_train::train_c0::C0Config {
+    fn board_value_python_args_pass_rust_config_explicitly() {
+        let cfg = ai_train::board_value::BoardValueConfig {
             steps: 7,
             batch: 11,
             lr: 0.02,
             held_out: 0.25,
             seed: 3,
-            ..ai_train::train_c0::C0Config::default()
+            ..ai_train::board_value::BoardValueConfig::default()
         };
-        let args = c0_python_args(Path::new("data"), Path::new("out"), &cfg);
+        let args = board_value_python_args(Path::new("data"), Path::new("out"), &cfg);
         let joined = args.join(" ");
         for expected in [
             "--data data",
@@ -2018,7 +2018,7 @@ mod tests {
     /// 任务书里的基线配置必须能原样解析，并与文件值逐项一致。
     #[test]
     fn bundled_baseline_config_parses_exact_values() {
-        let config = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+        let config = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
             .expect("基线配置应可解析");
         assert_eq!(config.model.hidden, Some(512));
         assert_eq!(config.model.layers, Some(4));
@@ -2033,27 +2033,27 @@ mod tests {
         assert_eq!(config.run.seed, Some(0));
     }
 
-    /// `train-c2` 未显式传模型参数时，结算结果必须同时等于 `C2Config::default`
+    /// `train-full_game` 未显式传模型参数时，结算结果必须同时等于 `FullGameConfig::default`
     /// 与基线配置：改默认结构时三处要一起动。
     #[test]
     fn cli_model_defaults_match_c2config_and_baseline() {
-        let model = ai_train::train_c2::C2Config::default().model;
-        let defaults = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        let model = ai_train::train_full_game::FullGameConfig::default().model;
+        let defaults = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         assert_eq!(defaults.hidden, model.hidden);
         assert_eq!(defaults.layers, model.layers);
         assert_eq!(defaults.card_emb, model.card_emb);
 
-        let baseline = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+        let baseline = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
             .expect("基线配置应可解析");
-        let from_baseline = C2Settings::resolve(&baseline, &C2Overrides::default());
+        let from_baseline = FullGameSettings::resolve(&baseline, &FullGameOverrides::default());
         assert_eq!(from_baseline.hidden, model.hidden);
         assert_eq!(from_baseline.layers, model.layers);
         assert_eq!(from_baseline.card_emb, model.card_emb);
     }
 
-    /// `data-c0` 的消融必须写进表头，并让 `obs.bin` 的字节确实变化。
+    /// `board-pairs` 的消融必须写进表头，并让 `obs.bin` 的字节确实变化。
     #[test]
-    fn data_c0_ablation_marks_header_and_changes_obs_bytes() {
+    fn board_pairs_ablation_marks_header_and_changes_obs_bytes() {
         let catalog = catalog();
         let facts = ai_core::CardFacts::build(&catalog);
         let card = catalog
@@ -2085,7 +2085,7 @@ mod tests {
         }];
 
         let dir =
-            std::env::temp_dir().join(format!("ai-train-data-c0-ablate-{}", std::process::id()));
+            std::env::temp_dir().join(format!("ai-train-board-pairs-ablate-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建临时目录");
         let off_pairs = dir.join("off").join("pairs.jsonl");
@@ -2112,11 +2112,11 @@ mod tests {
     /// 消融配置除 `[run] ablate_features` 外必须与基线逐字段一致。
     #[test]
     fn bundled_ablation_configs_parse_exactly() {
-        let baseline = parse_config(include_str!("../../../../train/configs/c2-baseline.toml"))
+        let baseline = parse_config(include_str!("../../../../train/configs/full-game-baseline.toml"))
             .expect("基线配置应可解析");
-        let on = parse_config(include_str!("../../../../train/configs/c2-ablate-on.toml"))
+        let on = parse_config(include_str!("../../../../train/configs/full-game-ablate-on.toml"))
             .expect("开启消融的配置应可解析");
-        let off = parse_config(include_str!("../../../../train/configs/c2-ablate-off.toml"))
+        let off = parse_config(include_str!("../../../../train/configs/full-game-ablate-off.toml"))
             .expect("关闭消融的配置应可解析");
 
         assert_eq!(on.run.ablate_features, Some(true));
@@ -2138,29 +2138,29 @@ mod tests {
         let error = parse_ablate_flag("--ablate-features", "yes").expect_err("非法值应报错");
         assert!(error.contains("on") && error.contains("off"), "{error}");
 
-        let absent = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
-        let explicit_off = C2Settings::resolve(
+        let absent = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let explicit_off = FullGameSettings::resolve(
             &FileConfig::default(),
-            &C2Overrides {
+            &FullGameOverrides {
                 ablate_features: Some(false),
-                ..C2Overrides::default()
+                ..FullGameOverrides::default()
             },
         );
         assert_eq!(absent.ablate_features, explicit_off.ablate_features);
         assert!(!absent.ablate_features, "缺省必须关闭");
 
-        let on_file = parse_config(include_str!("../../../../train/configs/c2-ablate-on.toml"))
+        let on_file = parse_config(include_str!("../../../../train/configs/full-game-ablate-on.toml"))
             .expect("开启消融的配置应可解析");
         assert!(
-            C2Settings::resolve(&on_file, &C2Overrides::default()).ablate_features,
+            FullGameSettings::resolve(&on_file, &FullGameOverrides::default()).ablate_features,
             "TOML 的 ablate_features=true 应生效"
         );
         assert!(
-            !C2Settings::resolve(
+            !FullGameSettings::resolve(
                 &on_file,
-                &C2Overrides {
+                &FullGameOverrides {
                     ablate_features: Some(false),
-                    ..C2Overrides::default()
+                    ..FullGameOverrides::default()
                 }
             )
             .ablate_features,
@@ -2178,19 +2178,19 @@ mod tests {
              [run]\nepisodes = 10\nseed = 7\n",
         )
         .expect("文件配置应可解析");
-        let defaults = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
-        let from_file = C2Settings::resolve(&file, &C2Overrides::default());
+        let defaults = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
+        let from_file = FullGameSettings::resolve(&file, &FullGameOverrides::default());
         assert_eq!(defaults.hidden, 512, "没有配置时用内置默认值");
         assert_eq!(from_file.hidden, 256, "配置文件覆盖默认值");
         assert_eq!(from_file.episodes, 10);
         assert_eq!(from_file.seed, 7);
-        let cli = C2Overrides {
+        let cli = FullGameOverrides {
             hidden: Some(64),
             lr: Some(0.5),
             episodes: Some(3),
-            ..C2Overrides::default()
+            ..FullGameOverrides::default()
         };
-        let merged = C2Settings::resolve(&file, &cli);
+        let merged = FullGameSettings::resolve(&file, &cli);
         assert_eq!(merged.hidden, 64, "CLI 覆盖配置文件");
         assert_eq!(merged.lr, 0.5, "CLI 覆盖配置文件");
         assert_eq!(merged.episodes, 3, "CLI 覆盖配置文件");
@@ -2234,45 +2234,45 @@ mod tests {
     /// 语法正确但范围无效的配置必须在训练前被拒绝；CLI 覆盖后的值同样校验。
     #[test]
     fn settings_validate_rejects_out_of_range_values() {
-        let valid = C2Settings::resolve(&FileConfig::default(), &C2Overrides::default());
+        let valid = FullGameSettings::resolve(&FileConfig::default(), &FullGameOverrides::default());
         valid.validate().expect("默认配置应有效");
 
         let broken = [
-            (C2Settings { hidden: 0, ..valid }, "hidden"),
-            (C2Settings { layers: 0, ..valid }, "layers"),
+            (FullGameSettings { hidden: 0, ..valid }, "hidden"),
+            (FullGameSettings { layers: 0, ..valid }, "layers"),
             (
-                C2Settings {
+                FullGameSettings {
                     card_emb: 0,
                     ..valid
                 },
                 "card_emb",
             ),
-            (C2Settings { lr: 0.0, ..valid }, "lr"),
-            (C2Settings { lr: -0.1, ..valid }, "lr"),
-            (C2Settings { clip: 1.5, ..valid }, "clip"),
+            (FullGameSettings { lr: 0.0, ..valid }, "lr"),
+            (FullGameSettings { lr: -0.1, ..valid }, "lr"),
+            (FullGameSettings { clip: 1.5, ..valid }, "clip"),
             (
-                C2Settings {
+                FullGameSettings {
                     entropy_floor_ratio: -0.1,
                     ..valid
                 },
                 "entropy_floor_ratio",
             ),
             (
-                C2Settings {
+                FullGameSettings {
                     grad_clip: -1.0,
                     ..valid
                 },
                 "grad_clip",
             ),
             (
-                C2Settings {
+                FullGameSettings {
                     min_update_decisions: 0,
                     ..valid
                 },
                 "min_update_decisions",
             ),
             (
-                C2Settings {
+                FullGameSettings {
                     episodes: 0,
                     ..valid
                 },
@@ -2289,7 +2289,7 @@ mod tests {
                     grad_clip = 0.1\nmin_update_decisions = 1\n\
                     [run]\nepisodes = 1\nseed = 0\n";
         let file = parse_config(text).expect("语法应通过");
-        let from_file = C2Settings::resolve(&file, &C2Overrides::default());
+        let from_file = FullGameSettings::resolve(&file, &FullGameOverrides::default());
         let error = from_file.validate().expect_err("文件里的 0 也要拒绝");
         assert!(error.contains("hidden"), "{error}");
     }
@@ -2299,9 +2299,9 @@ mod tests {
     fn train_subcommands_reject_timing_flag() {
         let args = vec!["--timing".to_string(), "1".to_string()];
         for error in [
-            train_c0(&args).expect_err("train-c0 应拒绝 --timing"),
-            train_c1(&args).expect_err("train-c1 应拒绝 --timing"),
-            train_c2(&args).expect_err("train-c2 应拒绝 --timing"),
+            board_value(&args).expect_err("train-board_value 应拒绝 --timing"),
+            train_recruit(&args).expect_err("train-recruit 应拒绝 --timing"),
+            train_full_game(&args).expect_err("train-full_game 应拒绝 --timing"),
         ] {
             assert!(error.contains("--timing"), "{error}");
         }

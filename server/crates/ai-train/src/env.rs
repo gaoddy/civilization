@@ -25,7 +25,7 @@ pub const PLAYER_COUNT: usize = 8;
 
 /// 名次奖励：第 1 名 1.0，第 8 名 0.0，线性递减。
 ///
-/// 环境自身的 `Step::terminal_reward` 与 C2 补记的终局 transition 都从这里取，
+/// 环境自身的 `Step::terminal_reward` 与八人完整对局补记的终局 transition 都从这里取，
 /// 两条路径用同一公式，名次目标才不会因出口不同而缩放不一致。
 pub fn placement_reward(place: u8) -> f32 {
     (PLAYER_COUNT as f32 - f32::from(place)) / (PLAYER_COUNT as f32 - 1.0)
@@ -274,7 +274,7 @@ impl Env {
 
     /// 未消融的完整观测；`RuleShaping` 等需要未消融特征的奖励路径使用。
     ///
-    /// 消融不改变基础名次奖励；网络输入、`LearnedShaping` 与 C1 价值奖励读消融观测。
+    /// 消融不改变基础名次奖励；网络输入、`LearnedShaping` 与单座位构筑价值奖励读消融观测。
     pub fn observe_unablated(&self, seat: Seat) -> Observation {
         let seat_view = view(&self.engine, &self.state, seat).expect("观测座位应存在");
         self.encoder

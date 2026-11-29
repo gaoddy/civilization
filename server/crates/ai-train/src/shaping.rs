@@ -1,6 +1,6 @@
 //! 势函数 Φ 的可切换实现。
 //!
-//! C2 训练用 `γΦ(s') − Φ(s)` 塑形奖励。学习型取 C0 价值头的棋盘强度读数
+//! 八人完整对局训练用 `γΦ(s') − Φ(s)` 塑形奖励。学习型取棋盘估值价值头的棋盘强度读数
 //! （与迁移前逐位一致）；规则型直接累加观测棋盘槽的卡牌规则价值，供 R8
 //! 「规则型 Φ vs 学习型 Φ」消融对照。
 
@@ -23,7 +23,7 @@ pub trait Shaping: Send + Sync {
     }
 }
 
-/// 学习型势函数：C0 价值头的棋盘强度读数。
+/// 学习型势函数：棋盘估值价值头的棋盘强度读数。
 pub struct LearnedShaping<'a> {
     pub weights: &'a Weights,
     pub cfg: &'a ModelConfig,
@@ -53,9 +53,9 @@ impl Shaping for RuleShaping {
     }
 }
 
-/// 不塑形：学习型缺少 C0 权重时的占位，势恒为 0。
+/// 不塑形：学习型缺少棋盘估值权重时的占位，势恒为 0。
 ///
-/// 保持迁移前「没有 C0 权重就关闭塑形」的数值口径，而不是静默换成规则型。
+/// 保持迁移前「没有棋盘估值权重就关闭塑形」的数值口径，而不是静默换成规则型。
 pub struct NoShaping;
 
 impl Shaping for NoShaping {
@@ -67,7 +67,7 @@ impl Shaping for NoShaping {
 /// 塑形实现的选择。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ShapingKind {
-    /// 学习型：C0 价值头。
+    /// 学习型：棋盘估值价值头。
     #[default]
     Learned,
     /// 规则型：棋盘槽卡牌价值求和。

@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use ai_train::data_c0::{BoardSample, generate_pairs, pair_seed};
+use ai_train::board_pairs::{BoardSample, generate_pairs, pair_seed};
 use rule_engine::combat;
 use rule_engine::data::Catalog;
 use rule_engine::rng::{RngStreams, seed_from_u64};

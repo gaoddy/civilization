@@ -1,4 +1,4 @@
-//! C1 单座位构筑环境：学习座位走真实招募流程，其余座位退出对局。
+//! 单座位构筑环境：学习座位走真实招募流程，其余座位退出对局。
 //!
 //! 与八人环境不同，这里不跑 `resolve_settle`、不结算伤害与淘汰：本座位
 //! `EndRecruit` 后直接对采样棋盘模拟一场战斗。其余座位在开局前标记为出局，
@@ -17,8 +17,8 @@ use rule_engine::state::{GameState, MinionInstance, Phase, Seat};
 
 use crate::ablation::{zero_candidate_value, zero_extended};
 use crate::candidates::{CandidateFilter, KeepAll};
-use crate::data_c0::BoardSample;
-use crate::data_c0::board_observation;
+use crate::board_pairs::BoardSample;
+use crate::board_pairs::board_observation;
 use crate::env::PLAYER_COUNT;
 
 /// 学习座位固定为 0。
@@ -29,7 +29,7 @@ pub const OPPONENT_SEAT: Seat = 1;
 /// 奖励来源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RewardMode {
-    /// `s(我方棋盘, 我方英雄) − s(对手棋盘, 对手英雄)`，`s` 来自 C0 权重。
+    /// `s(我方棋盘, 我方英雄) − s(对手棋盘, 对手英雄)`，`s` 来自棋盘估值权重。
     Value,
     /// 直接模拟一场战斗：胜 +1、负 −1、平 0。
     Combat,
@@ -340,7 +340,7 @@ impl RecruitEnv {
 
     /// 价值奖励输入：消融开启时必须与训练价值头的观测口径一致。
     ///
-    /// C0 在消融数据上训练，价值头没见过扩展特征；继续喂未消融观测会落在
+    /// 棋盘估值在消融数据上训练，价值头没见过扩展特征；继续喂未消融观测会落在
     /// 训练分布外。关闭消融时与改动前逐位相同。
     fn reward_observation(&self, sample: &BoardSample) -> Observation {
         let mut observation = board_observation(
@@ -355,7 +355,7 @@ impl RecruitEnv {
         observation
     }
 
-    /// 学习座位当前棋盘，编码成与 C0 样本同形的结构。
+    /// 学习座位当前棋盘，编码成与棋盘估值样本同形的结构。
     fn own_sample(&self) -> BoardSample {
         BoardSample {
             hero: self.hero.clone(),
@@ -370,11 +370,11 @@ fn win_probability(logit: f32) -> f32 {
     1.0 / (1.0 + (-logit).exp())
 }
 
-/// C1 的势函数奖励：己方与对手的胜率差，落在 `[-1, 1]`。
+/// 单座位构筑的势函数奖励：己方与对手的胜率差，落在 `[-1, 1]`。
 ///
-/// 直接相减两个胜负 logit 会得到几十量级的奖励，和 C2 的 `[0, 1]` 名次奖励
-/// 混在同一个 critic 里，价值损失被 C1 项主导（实测 261 → 2822），策略梯度也
-/// 被 C1 压倒。取 σ 差后两种奖励同尺度，方向不变。
+/// 直接相减两个胜负 logit 会得到几十量级的奖励，和八人完整对局的 `[0, 1]` 名次奖励
+/// 混在同一个 critic 里，价值损失被单座位构筑项主导（实测 261 → 2822），策略梯度也
+/// 被单座位构筑压倒。取 σ 差后两种奖励同尺度，方向不变。
 pub fn value_reward(own: f32, opponent: f32) -> f32 {
     win_probability(own) - win_probability(opponent)
 }
@@ -387,9 +387,9 @@ fn rules_view<'a>(engine: &'a Engine, state: &'a GameState) -> rule_engine::view
 mod tests {
     use super::*;
 
-    /// C0 价值头输出的是胜负 logit，跨局可达 ±20，逐回合累加成回报后就是几十到几百；
-    /// C2 的名次奖励只有 [0, 1]。同一个 critic 吃两种尺度的回报学不动（实测价值损失
-    /// 从 261 涨到 2822），所以 C1 的奖励也压到 [-1, 1]：取胜率差，方向不变。
+    /// 棋盘估值价值头输出的是胜负 logit，跨局可达 ±20，逐回合累加成回报后就是几十到几百；
+    /// 八人完整对局的名次奖励只有 [0, 1]。同一个 critic 吃两种尺度的回报学不动（实测价值损失
+    /// 从 261 涨到 2822），所以单座位构筑的奖励也压到 [-1, 1]：取胜率差，方向不变。
     #[test]
     fn value_reward_is_bounded_and_ordered() {
         assert!(value_reward(50.0, 50.0).abs() < 1e-6, "势均力敌应为 0");

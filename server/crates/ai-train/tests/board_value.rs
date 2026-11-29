@@ -1,14 +1,14 @@
 #![cfg(feature = "train")]
 
-//! C0 数据侧：分层切分与留出集校准。
+//! 棋盘估值数据侧：分层切分与留出集校准。
 //!
-//! 监督训练本身由 Python/MLX（`python -m train.c0`）承担；这里只验证 Rust
+//! 监督训练本身由 Python/MLX（`python -m train.board_value`）承担；这里只验证 Rust
 //! 侧读取、切分与校准的口径在任意权重上都能给出有限、可复现的结果。
 
 use ai_core::{CardFacts, CardIndex};
 use ai_model::{ModelConfig, Weights};
-use ai_train::data_c0::{BoardPair, BoardSample};
-use ai_train::train_c0::{C0Config, calibrate, calibrate_report, split_pairs};
+use ai_train::board_pairs::{BoardPair, BoardSample};
+use ai_train::board_value::{BoardValueConfig, calibrate, calibrate_report, split_pairs};
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
@@ -101,11 +101,11 @@ fn calibration_is_finite_for_seeded_weights() {
     let index = CardIndex::build(&catalog);
     let facts = CardFacts::build(&catalog);
     let pairs = pairs(&catalog, 8);
-    let cfg = C0Config {
+    let cfg = BoardValueConfig {
         hidden: 8,
         layers: 1,
         card_emb: 1,
-        ..C0Config::default()
+        ..BoardValueConfig::default()
     };
     let model = ModelConfig {
         obs_dim: ai_core::OBS_DIM,
@@ -124,7 +124,7 @@ fn calibration_is_finite_for_seeded_weights() {
     assert!(calibration.brier.is_finite() && (0.0..=1.0).contains(&calibration.brier));
     assert!(calibration.ece.is_finite() && (0.0..=1.0).contains(&calibration.ece));
     // 观测路径必须能用这份权重跑通，避免校准悄悄退化成常数 0.5。
-    let obs = ai_train::train_c0::board_observation(&pairs[0].a, &index, &facts, &catalog);
+    let obs = ai_train::board_value::board_observation(&pairs[0].a, &index, &facts, &catalog);
     assert!(obs.to_vec().iter().all(|value| value.is_finite()));
 }
 
@@ -134,11 +134,11 @@ fn calibration_report_splits_fit_and_measure_exclusively() {
     let catalog = catalog();
     let index = CardIndex::build(&catalog);
     let pairs = pairs(&catalog, 64);
-    let cfg = C0Config {
+    let cfg = BoardValueConfig {
         hidden: 8,
         layers: 1,
         card_emb: 1,
-        ..C0Config::default()
+        ..BoardValueConfig::default()
     };
     let model = ModelConfig {
         obs_dim: ai_core::OBS_DIM,

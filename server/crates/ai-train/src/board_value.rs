@@ -1,6 +1,6 @@
-//! C0：棋盘对数据、分层切分、校准与配置。
+//! 棋盘估值：棋盘对数据、分层切分、校准与配置。
 //!
-//! 监督训练本身由 Python/MLX（`python -m train.c0`）承担；本模块保留 Rust
+//! 监督训练本身由 Python/MLX（`python -m train.board_value`）承担；本模块保留 Rust
 //! 侧仍需使用的数据读取、切分与留出集校准，以及两处共享的模型配置。
 
 use std::fs;
@@ -13,16 +13,16 @@ use rule_engine::state::{MinionInstance, MinionStats};
 use serde::Deserialize;
 
 use crate::ablation::zero_extended;
-use crate::data_c0::{BoardPair, BoardSample};
+use crate::board_pairs::{BoardPair, BoardSample};
 
-pub use crate::data_c0::board_observation;
+pub use crate::board_pairs::board_observation;
 
-/// C0 训练配置。
+/// 棋盘估值训练配置。
 ///
-/// 结构固定为 spec §5.6 的 512×4 / 嵌入 32，与 Python C0 产物一致；Rust 侧
+/// 结构固定为 spec §5.6 的 512×4 / 嵌入 32，与 Python 棋盘估值产物一致；Rust 侧
 /// 只用它做留出集校准与 manifest，不参与参数更新。
 #[derive(Debug, Clone)]
-pub struct C0Config {
+pub struct BoardValueConfig {
     pub steps: usize,
     pub batch: usize,
     pub lr: f64,
@@ -34,11 +34,11 @@ pub struct C0Config {
     pub held_out: f64,
 }
 
-impl Default for C0Config {
+impl Default for BoardValueConfig {
     fn default() -> Self {
         Self {
             steps: 20_000,
-            // 与 Python `train.c0.DEFAULT_BATCH_SIZE` 一致：Rust 显式传给 Python，
+            // 与 Python `train.board_value.DEFAULT_BATCH_SIZE` 一致：Rust 显式传给 Python，
             // 两边默认值不能再各说各话。
             batch: 512,
             lr: 0.001,
@@ -51,7 +51,7 @@ impl Default for C0Config {
     }
 }
 
-impl C0Config {
+impl BoardValueConfig {
     pub fn model_config(&self) -> ModelConfig {
         ModelConfig {
             obs_dim: OBS_DIM,
@@ -174,7 +174,7 @@ pub struct TemperatureFit {
     pub nll_at_temperature: f64,
 }
 
-/// C0 校准报告：全留出集 raw、拟合/测量明细与测量集上的校准结果。
+/// 棋盘估值校准报告：全留出集 raw、拟合/测量明细与测量集上的校准结果。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CalibrationReport {
     pub raw_full: Calibration,
@@ -188,11 +188,11 @@ pub struct CalibrationReport {
 
 /// 留出集上的 Brier 与 ECE（10 个等宽分箱）。
 ///
-/// `ablate` 必须与 `data-c0` 生成数据时的开关一致：Python 在消融后的
+/// `ablate` 必须与 `board-pairs` 生成数据时的开关一致：Python 在消融后的
 /// `obs.bin` 上训练，Rust 校准也要用同一口径重新编码棋盘。
 pub fn calibrate(
     weights: &Weights,
-    cfg: &C0Config,
+    cfg: &BoardValueConfig,
     index: &CardIndex,
     catalog: &Catalog,
     pairs: &[BoardPair],
@@ -207,7 +207,7 @@ pub fn calibrate(
 /// `board_value` 失败的对计入 `skipped`，不再静默当 0。
 pub fn collect_scores(
     weights: &Weights,
-    cfg: &C0Config,
+    cfg: &BoardValueConfig,
     index: &CardIndex,
     catalog: &Catalog,
     pairs: &[BoardPair],
@@ -370,7 +370,7 @@ pub fn split_fit_measure(scores: &[ScoreLabel]) -> (Vec<ScoreLabel>, Vec<ScoreLa
 /// 温度拟合，避免把门槛读数本身拟合进去。
 pub fn calibrate_report(
     weights: &Weights,
-    cfg: &C0Config,
+    cfg: &BoardValueConfig,
     index: &CardIndex,
     catalog: &Catalog,
     pairs: &[BoardPair],

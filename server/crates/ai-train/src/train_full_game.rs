@@ -1,6 +1,6 @@
-//! C2 训练：8 人完整对局 + 联盟自博弈，并按 `c1_mix` 混入 C1 单座位局。
+//! 八人完整对局训练：8 人完整对局 + 联盟自博弈，并按 `recruit_mix` 混入单座位构筑局。
 //!
-//! 演员从 C1 权重初始化，critic 的价值头从 C0 权重初始化；学习者座位每局轮换，
+//! 演员从单座位构筑权重初始化，critic 的价值头从棋盘估值权重初始化；学习者座位每局轮换，
 //! 其余座位由联盟抽对手（当前策略 / 快照 / 锚点 / 随机）。采样打分走
 //! `ai_model::forward`，优势按局算好后由 Python/MLX worker 更新参数。
 
@@ -22,7 +22,7 @@ use rule_engine::state::{MinionInstance, Seat};
 
 use crate::bridge::{Hello, UpdateStats};
 use crate::candidates::{CandidateFilter, select_filter};
-use crate::data_c0::BoardSample;
+use crate::board_pairs::BoardSample;
 use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
 use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
@@ -49,7 +49,7 @@ pub const STEP_COST: f32 = 0.0005;
 /// 学习者一步的奖励：名次奖励与塑形照旧，非 `End` 决策再扣一点时间成本。
 ///
 /// 站位、刷新、冻结都是零成本且可逆的动作。没有时间成本时策略会在一个回合里反复
-/// 挪位置直到 `DECISIONS_PER_TURN` 上限——实测 C2 每回合 40 次决策里八成是
+/// 挪位置直到 `DECISIONS_PER_TURN` 上限——实测八人完整对局每回合 40 次决策里八成是
 /// `Rearrange`，训练数据被无效动作淹没。正常回合十几次决策、打转回合四十次，一局
 /// 下来差约 0.2 回报，约等于一到两个名次档；成本小到不会改变「买牌优于不买」这类
 /// 真实偏好。
@@ -64,16 +64,16 @@ pub fn decision_reward(terminal_reward: f32, is_end: bool) -> f32 {
 /// 一局从哪个环境采样。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnvMix {
-    /// C1 单座位构筑局。
-    C1,
-    /// C2 八人完整对局。
-    C2,
+    /// 单座位构筑局。
+    Recruit,
+    /// 八人完整对局。
+    FullGame,
 }
 
-/// 按 `c1_mix` 交替选择环境的确定性配比器。
+/// 按 `recruit_mix` 交替选择环境的确定性配比器。
 ///
-/// 用累加器而不是每次独立掷骰：任意前缀内的 C1 局数都贴着配置值，
-/// 训练中不会出现某个批次全是 C2 的偏斜。
+/// 用累加器而不是每次独立掷骰：任意前缀内的单座位构筑局数都贴着配置值，
+/// 训练中不会出现某个批次全是八人完整对局的偏斜。
 pub struct MixSampler {
     ratio: f32,
     acc: f32,
@@ -91,18 +91,18 @@ impl MixSampler {
         self.acc += self.ratio;
         if self.acc >= 1.0 {
             self.acc -= 1.0;
-            EnvMix::C1
+            EnvMix::Recruit
         } else {
-            EnvMix::C2
+            EnvMix::FullGame
         }
     }
 }
 
-/// C2 训练配置。
+/// 八人完整对局训练配置。
 #[derive(Debug, Clone)]
-pub struct C2Config {
-    /// C1 单座位局在总对局中的占比。
-    pub c1_mix: f32,
+pub struct FullGameConfig {
+    /// 单座位构筑局在总对局中的占比。
+    pub recruit_mix: f32,
     /// 联盟保留的快照数。
     pub league_size: usize,
     /// 每多少次 PPO 更新加一份快照。
@@ -131,7 +131,7 @@ pub struct C2Config {
     /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
     ///
     /// 只作用于喂给网络的观测与候选特征；消融不改变基础名次奖励，
-    /// 网络输入、`LearnedShaping` 与 C1 价值奖励读消融观测，`RuleShaping` 读未消融观测。
+    /// 网络输入、`LearnedShaping` 与单座位构筑价值奖励读消融观测，`RuleShaping` 读未消融观测。
     pub ablate_features: bool,
     /// 学习率余弦退火的下限倍率：最后一个更新降到 `lr * lr_floor`。
     pub lr_floor: f32,
@@ -144,7 +144,7 @@ pub struct C2Config {
     pub seed: u64,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
     pub resume: bool,
-    /// 势函数实现；默认学习型（C0 价值头），规则型供 R8 消融对照。
+    /// 势函数实现；默认学习型（棋盘估值价值头），规则型供 R8 消融对照。
     pub shaping: ShapingKind,
     /// 分段计时日志；`Some` 时打开 R28 计时并把每轮 p50/p95 追加到该文件。
     /// 只有 `profile` 子命令设置，正式训练保持 `None`。
@@ -157,10 +157,10 @@ pub struct C2Config {
     pub worker_checkpoint_every: Option<usize>,
 }
 
-impl Default for C2Config {
+impl Default for FullGameConfig {
     fn default() -> Self {
         Self {
-            c1_mix: 0.3,
+            recruit_mix: 0.3,
             league_size: 32,
             snapshot_every: 20,
             checkpoint_dir: None,
@@ -195,15 +195,15 @@ impl Default for C2Config {
 
 /// 本次会话的退火计划：以优化器步数为单位的名义预算。
 ///
-/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新按 `c1_mix` 可能提交
-/// C2、C1 两批。批次按容量切块时一次逻辑更新会用掉更多优化步，退火会相应
+/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新按 `recruit_mix` 可能提交
+/// 八人完整对局、单座位构筑两批。批次按容量切块时一次逻辑更新会用掉更多优化步，退火会相应
 /// 提前到达下限——这是「按实际优化步退火」的预期行为。
 ///
 /// 这个值只是**本次会话**的计划；续训时的全局分母由
 /// [`total_planned_optimizer_steps`] 加上检查点起点步数得到，否则续训首个
 /// 更新的进度会被算成「本次会话已完成」。
-pub fn planned_optimizer_steps(total_updates: usize, c1_mix: f32, epochs: usize) -> u64 {
-    let submissions = if c1_mix > 0.0 { 2u64 } else { 1u64 };
+pub fn planned_optimizer_steps(total_updates: usize, recruit_mix: f32, epochs: usize) -> u64 {
+    let submissions = if recruit_mix > 0.0 { 2u64 } else { 1u64 };
     (total_updates as u64)
         .saturating_mul(submissions)
         .saturating_mul(epochs.max(1) as u64)
@@ -223,28 +223,28 @@ fn resolve_annealing_plan(
     resume: bool,
     start_optimizer_step: u64,
     session_planned_steps: u64,
-) -> Result<u64, C2Error> {
+) -> Result<u64, FullGameError> {
     let path = run_dir.join(PLAN_FILE);
     if !resume {
         let body = serde_json::json!({ "planned_optimizer_steps": session_planned_steps });
         let encoded = serde_json::to_vec(&body)
-            .map_err(|error| C2Error::Io(format!("序列化 {} 失败：{error}", path.display())))?;
+            .map_err(|error| FullGameError::Io(format!("序列化 {} 失败：{error}", path.display())))?;
         // 先写临时文件再改名，避免中断留下半截 plan.json。
         let tmp = run_dir.join(format!("{PLAN_FILE}.tmp"));
         std::fs::write(&tmp, encoded)
             .and_then(|()| std::fs::rename(&tmp, &path))
-            .map_err(|error| C2Error::Io(format!("写入 {} 失败：{error}", path.display())))?;
+            .map_err(|error| FullGameError::Io(format!("写入 {} 失败：{error}", path.display())))?;
         return Ok(session_planned_steps);
     }
     match std::fs::read_to_string(&path) {
         Ok(text) => {
             let value: serde_json::Value = serde_json::from_str(&text)
-                .map_err(|error| C2Error::Io(format!("解析 {} 失败：{error}", path.display())))?;
+                .map_err(|error| FullGameError::Io(format!("解析 {} 失败：{error}", path.display())))?;
             value
                 .get("planned_optimizer_steps")
                 .and_then(serde_json::Value::as_u64)
                 .ok_or_else(|| {
-                    C2Error::Io(format!(
+                    FullGameError::Io(format!(
                         "{} 缺少 planned_optimizer_steps 或不是非负整数",
                         path.display()
                     ))
@@ -260,7 +260,7 @@ fn resolve_annealing_plan(
             );
             Ok(fallback)
         }
-        Err(error) => Err(C2Error::Io(format!(
+        Err(error) => Err(FullGameError::Io(format!(
             "读取 {} 失败：{error}",
             path.display()
         ))),
@@ -269,7 +269,7 @@ fn resolve_annealing_plan(
 
 /// 训练产物。
 #[derive(Debug)]
-pub struct C2Output {
+pub struct FullGameOutput {
     pub weights: Weights,
     pub episodes: usize,
     /// 实际完成的更新轮数（至少有一个提交产生了梯度更新）；跳过轮不计。
@@ -410,10 +410,10 @@ impl Clock {
     }
 }
 
-/// 一轮采样的 R20 统计累计器；只统计本轮 C2 局的名次与受控决策。
+/// 一轮采样的 R20 统计累计器；只统计本轮八人完整对局局的名次与受控决策。
 #[derive(Debug, Default)]
 struct RoundStatsAccumulator {
-    c2_episodes: usize,
+    full_game_episodes: usize,
     truncated: usize,
     rearranges: usize,
     no_op_rearranges: usize,
@@ -423,10 +423,10 @@ struct RoundStatsAccumulator {
 
 impl RoundStatsAccumulator {
     fn observe(&mut self, outcome: &EpisodeOutcome) {
-        if outcome.kind != EnvMix::C2 {
+        if outcome.kind != EnvMix::FullGame {
             return;
         }
-        self.c2_episodes += 1;
+        self.full_game_episodes += 1;
         if outcome.placement.is_none() {
             self.truncated += 1;
         }
@@ -469,7 +469,7 @@ impl RoundStatsAccumulator {
             Some(variance.sqrt())
         };
         UpdateStats {
-            truncation_rate: rate(self.truncated, self.c2_episodes),
+            truncation_rate: rate(self.truncated, self.full_game_episodes),
             no_op_rearrange_rate: rate(self.no_op_rearranges, self.rearranges),
             opponent_rank_spread: spread,
             rank_advantage: if self.learner_placements.is_empty()
@@ -492,7 +492,7 @@ fn flush_timing(
     sink: &Arc<Mutex<Segments>>,
     report: &mut TimingReport,
     python: &mut Option<PythonRound>,
-) -> Result<(), C2Error> {
+) -> Result<(), FullGameError> {
     let mut segments =
         std::mem::take(&mut *sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner()));
     let mut timing = python.take().unwrap_or_default();
@@ -539,14 +539,14 @@ fn flush_timing(
     });
     if let Some(parent) = log.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)
-            .map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
+            .map_err(|error| FullGameError::Trainer(TrainerError::Io(error)))?;
     }
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)
         .open(log)
-        .map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
-    writeln!(file, "{line}").map_err(|error| C2Error::Trainer(TrainerError::Io(error)))?;
+        .map_err(|error| FullGameError::Trainer(TrainerError::Io(error)))?;
+    writeln!(file, "{line}").map_err(|error| FullGameError::Trainer(TrainerError::Io(error)))?;
     report.rust.merge(&mut segments);
     report.python_forward_us.append(&mut timing.forward_us);
     report.python_backward_us.append(&mut timing.backward_us);
@@ -555,9 +555,9 @@ fn flush_timing(
     Ok(())
 }
 
-/// C2 训练错误。
+/// 八人完整对局训练错误。
 #[derive(Debug)]
-pub enum C2Error {
+pub enum FullGameError {
     Trainer(TrainerError),
     Engine(EngineError),
     Model(ai_model::ModelError),
@@ -571,7 +571,7 @@ pub enum C2Error {
     Io(String),
 }
 
-impl std::fmt::Display for C2Error {
+impl std::fmt::Display for FullGameError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Trainer(error) => write!(f, "训练失败：{error}"),
@@ -586,30 +586,30 @@ impl std::fmt::Display for C2Error {
     }
 }
 
-impl std::error::Error for C2Error {}
+impl std::error::Error for FullGameError {}
 
-impl From<TrainerError> for C2Error {
+impl From<TrainerError> for FullGameError {
     fn from(error: TrainerError) -> Self {
         Self::Trainer(error)
     }
 }
 
-impl From<EngineError> for C2Error {
+impl From<EngineError> for FullGameError {
     fn from(error: EngineError) -> Self {
         Self::Engine(error)
     }
 }
 
-impl From<ai_model::ModelError> for C2Error {
+impl From<ai_model::ModelError> for FullGameError {
     fn from(error: ai_model::ModelError) -> Self {
         Self::Model(error)
     }
 }
 
-/// 把 C1 权重装进演员：主干与候选头必须齐全，价值头留给 C0。
+/// 把单座位构筑权重装进演员：主干与候选头必须齐全，价值头留给棋盘估值。
 ///
 /// 缺张量或形状不符时报错并指出张量名，避免静默半初始化。
-pub fn load_actor(weights: &mut Weights, actor: &Weights) -> Result<(), C2Error> {
+pub fn load_actor(weights: &mut Weights, actor: &Weights) -> Result<(), FullGameError> {
     let names: Vec<String> = weights
         .tensors
         .keys()
@@ -623,19 +623,19 @@ pub fn load_actor(weights: &mut Weights, actor: &Weights) -> Result<(), C2Error>
                 weights.tensors.insert(name, found.clone());
             }
             Some(found) => {
-                return Err(C2Error::Shape(format!(
+                return Err(FullGameError::Shape(format!(
                     "{name} 长度 {} 与模型 {expected} 不符",
                     found.len()
                 )));
             }
-            None => return Err(C2Error::MissingTensor(name)),
+            None => return Err(FullGameError::MissingTensor(name)),
         }
     }
     Ok(())
 }
 
-/// 把 C0 权重里的价值头装进演员；主干沿用演员的。
-pub fn load_critic(weights: &mut Weights, c0: &Weights) -> Result<(), C2Error> {
+/// 把棋盘估值权重里的价值头装进演员；主干沿用演员的。
+pub fn load_critic(weights: &mut Weights, board_value: &Weights) -> Result<(), FullGameError> {
     let names: Vec<String> = weights
         .tensors
         .keys()
@@ -643,22 +643,22 @@ pub fn load_critic(weights: &mut Weights, c0: &Weights) -> Result<(), C2Error> {
         .cloned()
         .collect();
     if names.is_empty() {
-        return Err(C2Error::NoData("模型里没有价值头".to_string()));
+        return Err(FullGameError::NoData("模型里没有价值头".to_string()));
     }
     for name in names {
         let expected = weights.tensors[&name].len();
-        match c0.tensors.get(&name) {
+        match board_value.tensors.get(&name) {
             Some(found) if found.len() == expected => {
                 weights.tensors.insert(name, found.clone());
             }
             Some(found) => {
-                return Err(C2Error::Shape(format!(
+                return Err(FullGameError::Shape(format!(
                     "{name} 长度 {} 与模型 {expected} 不符",
                     found.len()
                 )));
             }
-            // 只装 value.*；直接整体复制会把同名主干一并覆盖成 C0 的随机权重。
-            None => return Err(C2Error::MissingTensor(name)),
+            // 只装 value.*；直接整体复制会把同名主干一并覆盖成棋盘估值的随机权重。
+            None => return Err(FullGameError::MissingTensor(name)),
         }
     }
     Ok(())
@@ -671,7 +671,7 @@ enum Opponent {
     Random,
 }
 
-fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, C2Error> {
+fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, FullGameError> {
     Ok(match policy {
         PolicyId::Current => Opponent::Current,
         PolicyId::Random => Opponent::Random,
@@ -679,7 +679,7 @@ fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, C2Err
             let weights = league
                 .weights(policy)
                 .cloned()
-                .ok_or_else(|| C2Error::NoData(format!("联盟缺少对手 {policy:?}")))?;
+                .ok_or_else(|| FullGameError::NoData(format!("联盟缺少对手 {policy:?}")))?;
             let model = ModelConfig::from_weights(&weights)?;
             Opponent::Weights(Box::new((weights, model)))
         }
@@ -762,31 +762,31 @@ fn check_decision(
     logits: &[f32],
     value: f32,
     context: &str,
-) -> Result<(), C2Error> {
+) -> Result<(), FullGameError> {
     let features = obs.to_vec();
     if let Some(index) = features.iter().position(|item| !item.is_finite()) {
-        return Err(C2Error::NonFinite(format!(
+        return Err(FullGameError::NonFinite(format!(
             "{context} 观测第 {index} 项 = {}",
             features[index]
         )));
     }
     if let Some(index) = logits.iter().position(|logit| !logit.is_finite()) {
-        return Err(C2Error::NonFinite(format!(
+        return Err(FullGameError::NonFinite(format!(
             "{context} logit 第 {index} 项 = {}",
             logits[index]
         )));
     }
     if !value.is_finite() {
-        return Err(C2Error::NonFinite(format!("{context} 价值 = {value}")));
+        return Err(FullGameError::NonFinite(format!("{context} 价值 = {value}")));
     }
     Ok(())
 }
 
 /// 权重里不能有非有限值；一个 NaN 参数会让之后所有决策都是 NaN。
-fn check_weights(weights: &Weights, context: &str) -> Result<(), C2Error> {
+fn check_weights(weights: &Weights, context: &str) -> Result<(), FullGameError> {
     for (name, values) in &weights.tensors {
         if let Some(index) = values.iter().position(|value| !value.is_finite()) {
-            return Err(C2Error::NonFinite(format!(
+            return Err(FullGameError::NonFinite(format!(
                 "{context} 权重张量 {name} 第 {index} 项 = {}",
                 values[index]
             )));
@@ -795,9 +795,9 @@ fn check_weights(weights: &Weights, context: &str) -> Result<(), C2Error> {
     Ok(())
 }
 
-/// 跑一局 C1 单座位局，把学习者的决策写进批次。
+/// 跑一局单座位构筑局，把学习者的决策写进批次。
 #[allow(clippy::too_many_arguments)]
-fn run_c1_episode(
+fn run_recruit_episode(
     env: &mut RecruitEnv,
     weights: &Weights,
     model: &ModelConfig,
@@ -811,7 +811,7 @@ fn run_c1_episode(
     max_rearrange: usize,
     rearrange_dedupe: bool,
     mut timing: Option<&mut Segments>,
-) -> Result<(f32, SampleStats), C2Error> {
+) -> Result<(f32, SampleStats), FullGameError> {
     let opponent = &distribution[episode_index % distribution.len()];
     let hero = heroes[rng.below(heroes.len() as u64) as usize].clone();
     env.reset(seed.wrapping_add(episode_index as u64), &hero, opponent)?;
@@ -868,7 +868,7 @@ fn run_c1_episode(
             &obs,
             &logits,
             value,
-            &format!("C1 第 {episode_index} 局第 {} 回合", env.turn()),
+            &format!("单座位构筑第 {episode_index} 局第 {} 回合", env.turn()),
         )?;
         let mask = vec![true; features.len()];
         let forced = if per_turn >= DECISIONS_PER_TURN {
@@ -947,7 +947,7 @@ impl SeatTrace {
 /// 按配置选出本轮的势函数。
 ///
 /// 生产路径的唯一入口：只从 `cfg.shaping` 取实现，避免调用点各自写死。
-fn shaping_for<'a>(cfg: &'a C2Config, weights: Option<&'a Weights>) -> Box<dyn Shaping + 'a> {
+fn shaping_for<'a>(cfg: &'a FullGameConfig, weights: Option<&'a Weights>) -> Box<dyn Shaping + 'a> {
     select(cfg.shaping, weights, &cfg.model)
 }
 
@@ -961,7 +961,7 @@ pub fn shaping_reward(before: f32, after: f32, gamma: f32, done: bool) -> f32 {
 /// 把本局所有受控座位的轨迹并进本轮批次，并写好这一批的优势与价值目标。
 ///
 /// 座位轨迹必须每局并完就清空：否则下一次更新只剩最后一局的轨迹，前面的局被静默丢样本。
-fn finish_c2_episode(traces: &mut [SeatTrace], cfg: &PpoConfig, target: &mut Batch) {
+fn finish_full_game_episode(traces: &mut [SeatTrace], cfg: &PpoConfig, target: &mut Batch) {
     // 组员信息要在清空轨迹前收集：座位的局回报与决策数。
     let members: Vec<(f32, usize)> = traces
         .iter()
@@ -1033,16 +1033,16 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
     target.candidates.append(&mut source.candidates);
 }
 
-/// 一局 C2 的固定输入：由主线程按局序从联盟抽样，保证并行执行的随机序列
+/// 一局八人完整对局的固定输入：由主线程按局序从联盟抽样，保证并行执行的随机序列
 /// 与线程数无关。
-struct C2Plan {
+struct FullGamePlan {
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],
     opponents: Vec<Option<Opponent>>,
 }
 
 /// 主线程抽样：学习者座位与每个座位的对手策略。
-fn plan_c2_episode(env: &mut FullEnv, episode_index: usize) -> Result<C2Plan, C2Error> {
+fn plan_full_game_episode(env: &mut FullEnv, episode_index: usize) -> Result<FullGamePlan, FullGameError> {
     let learner = (episode_index % PLAYER_COUNT) as Seat;
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
     let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
@@ -1056,21 +1056,21 @@ fn plan_c2_episode(env: &mut FullEnv, episode_index: usize) -> Result<C2Plan, C2
             opponents[usize::from(seat)] = Some(resolve_opponent(env.league(), policy)?);
         }
     }
-    Ok(C2Plan {
+    Ok(FullGamePlan {
         learner,
         seat_policies,
         opponents,
     })
 }
 
-/// 跑一局 C2 完整对局，学习者座位轮换，其余座位按联盟对手出招。
+/// 跑一局八人完整对局，学习者座位轮换，其余座位按联盟对手出招。
 ///
 /// 当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入批次；
 /// 开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
-/// 单局入口；并行训练走 `run_c2_episode_planned`，这里保留给单测。
+/// 单局入口；并行训练走 `run_full_game_episode_planned`，这里保留给单测。
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)]
-fn run_c2_episode(
+fn run_full_game_episode(
     catalog: &Catalog,
     env: &mut FullEnv,
     weights: &Weights,
@@ -1085,9 +1085,9 @@ fn run_c2_episode(
     max_steps: usize,
     max_rearrange: usize,
     rearrange_dedupe: bool,
-) -> Result<(f32, Option<u8>), C2Error> {
-    let plan = plan_c2_episode(env, episode_index)?;
-    let (episode_return, placement, outcomes, _stats) = run_c2_episode_planned(
+) -> Result<(f32, Option<u8>), FullGameError> {
+    let plan = plan_full_game_episode(env, episode_index)?;
+    let (episode_return, placement, outcomes, _stats) = run_full_game_episode_planned(
         catalog,
         env,
         weights,
@@ -1125,12 +1125,12 @@ fn shaping_observation(env: &FullEnv, seat: Seat, shaping: &dyn Shaping) -> Obse
     }
 }
 
-/// 一局 C2 的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
+/// 一局八人完整对局的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
 type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>, SampleStats);
 
 /// 按预先抽好的座位策略跑一局；返回回报、名次、PFSP 逐对手胜负与决策统计。
 #[allow(clippy::too_many_arguments)]
-fn run_c2_episode_planned(
+fn run_full_game_episode_planned(
     catalog: &Catalog,
     env: &mut FullEnv,
     weights: &Weights,
@@ -1145,9 +1145,9 @@ fn run_c2_episode_planned(
     max_steps: usize,
     max_rearrange: usize,
     rearrange_dedupe: bool,
-    plan: &C2Plan,
+    plan: &FullGamePlan,
     mut timing: Option<&mut Segments>,
-) -> Result<EpisodeResult, C2Error> {
+) -> Result<EpisodeResult, FullGameError> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), catalog);
     env.reset(seed, &candidates)?;
     let learner = plan.learner;
@@ -1232,7 +1232,7 @@ fn run_c2_episode_planned(
                 &obs,
                 &logits,
                 value,
-                &format!("C2 第 {episode_index} 局座位 {seat} 第 {} 回合", env.turn()),
+                &format!("八人完整对局第 {episode_index} 局座位 {seat} 第 {} 回合", env.turn()),
             )?;
             let choice =
                 forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), rng));
@@ -1241,7 +1241,7 @@ fn run_c2_episode_planned(
         } else {
             let opponent = plan.opponents[index]
                 .as_ref()
-                .ok_or_else(|| C2Error::NoData("对手未初始化".to_string()))?;
+                .ok_or_else(|| FullGameError::NoData("对手未初始化".to_string()))?;
             let choice = opponent_choice(opponent, &obs, &features, weights, model, forced, rng)?;
             (choice, None)
         };
@@ -1374,7 +1374,7 @@ fn opponent_choice(
     model: &ModelConfig,
     forced: Option<usize>,
     rng: &mut RandomPolicy,
-) -> Result<usize, C2Error> {
+) -> Result<usize, FullGameError> {
     if let Some(forced) = forced {
         return Ok(forced);
     }
@@ -1399,8 +1399,8 @@ struct EpisodeTask {
     kind: EnvMix,
     episode_index: usize,
     seed: u64,
-    /// C2 才有：座位策略与对手在抽样阶段就固定下来。
-    plan: Option<C2Plan>,
+    /// 八人完整对局才有：座位策略与对手在抽样阶段就固定下来。
+    plan: Option<FullGamePlan>,
 }
 
 /// 一局采样的产物；合并顺序与线程调度无关。
@@ -1411,11 +1411,11 @@ struct EpisodeOutcome {
     completed: bool,
     placement: Option<u8>,
     outcomes: Vec<(PolicyId, bool)>,
-    /// 受控决策统计（R20）；C1 只有学习者一个座位。
+    /// 受控决策统计（R20）；单座位构筑只有学习者一个座位。
     stats: SampleStats,
-    /// C2 才有：按座位索引的最终名次（未完成时为空）。
+    /// 八人完整对局才有：按座位索引的最终名次（未完成时为空）。
     placements: Vec<Option<u8>>,
-    /// C2 才有：学习者座位，用于把对手名次与学习者名次分开。
+    /// 八人完整对局才有：学习者座位，用于把对手名次与学习者名次分开。
     learner: Option<Seat>,
 }
 
@@ -1427,12 +1427,12 @@ struct SampleWorker<'a> {
     catalog: &'a Catalog,
     distribution: &'a [BoardSample],
     heroes: &'a [String],
-    cfg: &'a C2Config,
+    cfg: &'a FullGameConfig,
     /// 候选过滤器；由配置的开关在 worker 创建时固定，worker 内只读。
     filter: Box<dyn CandidateFilter>,
     shaping: &'a dyn Shaping,
-    c2_env: FullEnv,
-    c1_env: RecruitEnv,
+    full_game_env: FullEnv,
+    recruit_env: RecruitEnv,
     weights: Weights,
     traces: Vec<SeatTrace>,
     /// 本 worker 的计时样本；每局结束后并入 `timing_sink`。
@@ -1447,19 +1447,19 @@ impl<'a> SampleWorker<'a> {
         catalog: &'a Catalog,
         distribution: &'a [BoardSample],
         heroes: &'a [String],
-        c0: Option<&Weights>,
-        cfg: &'a C2Config,
+        board_value: Option<&Weights>,
+        cfg: &'a FullGameConfig,
         shaping: &'a dyn Shaping,
         weights: &Weights,
         timing_sink: Option<Arc<Mutex<Segments>>>,
-    ) -> Result<Self, C2Error> {
-        let mut c1_env = RecruitEnv::new(catalog, c0.cloned(), cfg.model);
-        c1_env.set_ablation(cfg.ablate_features);
-        if c0.is_some() {
-            c1_env.set_reward_mode(RewardMode::Value);
+    ) -> Result<Self, FullGameError> {
+        let mut recruit_env = RecruitEnv::new(catalog, board_value.cloned(), cfg.model);
+        recruit_env.set_ablation(cfg.ablate_features);
+        if board_value.is_some() {
+            recruit_env.set_reward_mode(RewardMode::Value);
         }
-        let mut c2_env = FullEnv::new(catalog, League::new(0, 0));
-        c2_env.set_ablation(cfg.ablate_features);
+        let mut full_game_env = FullEnv::new(catalog, League::new(0, 0));
+        full_game_env.set_ablation(cfg.ablate_features);
         Ok(Self {
             catalog,
             distribution,
@@ -1467,8 +1467,8 @@ impl<'a> SampleWorker<'a> {
             cfg,
             filter: select_filter(cfg.candidate_prune),
             shaping,
-            c2_env,
-            c1_env,
+            full_game_env,
+            recruit_env,
             weights: weights.clone(),
             traces: (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect(),
             timing: timing_sink.as_ref().map(|_| Segments::default()),
@@ -1476,14 +1476,14 @@ impl<'a> SampleWorker<'a> {
         })
     }
 
-    fn run(&mut self, task: &EpisodeTask) -> Result<EpisodeOutcome, C2Error> {
+    fn run(&mut self, task: &EpisodeTask) -> Result<EpisodeOutcome, FullGameError> {
         // 每局独立随机流：同一 seed 下结果与线程数、调度顺序无关。
         let mut rng = RandomPolicy::new(self.cfg.seed ^ task.episode_index as u64);
         let outcome = match task.kind {
-            EnvMix::C1 => {
+            EnvMix::Recruit => {
                 let mut batch = empty_batch();
-                let (episode_return, stats) = run_c1_episode(
-                    &mut self.c1_env,
+                let (episode_return, stats) = run_recruit_episode(
+                    &mut self.recruit_env,
                     &self.weights,
                     &self.cfg.model,
                     self.filter.as_ref(),
@@ -1498,7 +1498,7 @@ impl<'a> SampleWorker<'a> {
                     self.timing.as_mut(),
                 )?;
                 EpisodeOutcome {
-                    kind: EnvMix::C1,
+                    kind: EnvMix::Recruit,
                     batch,
                     episode_return,
                     completed: true,
@@ -1509,14 +1509,14 @@ impl<'a> SampleWorker<'a> {
                     learner: None,
                 }
             }
-            EnvMix::C2 => {
+            EnvMix::FullGame => {
                 let plan = task
                     .plan
                     .as_ref()
-                    .ok_or_else(|| C2Error::NoData("C2 任务缺少座位计划".to_string()))?;
-                let (episode_return, placement, outcomes, stats) = run_c2_episode_planned(
+                    .ok_or_else(|| FullGameError::NoData("八人完整对局任务缺少座位计划".to_string()))?;
+                let (episode_return, placement, outcomes, stats) = run_full_game_episode_planned(
                     self.catalog,
-                    &mut self.c2_env,
+                    &mut self.full_game_env,
                     &self.weights,
                     &self.cfg.model,
                     self.filter.as_ref(),
@@ -1533,12 +1533,12 @@ impl<'a> SampleWorker<'a> {
                     self.timing.as_mut(),
                 )?;
                 let mut batch = empty_batch();
-                finish_c2_episode(&mut self.traces, &self.cfg.ppo, &mut batch);
+                finish_full_game_episode(&mut self.traces, &self.cfg.ppo, &mut batch);
                 let placements = (0..PLAYER_COUNT)
-                    .map(|index| self.c2_env.placement(index as Seat))
+                    .map(|index| self.full_game_env.placement(index as Seat))
                     .collect();
                 EpisodeOutcome {
-                    kind: EnvMix::C2,
+                    kind: EnvMix::FullGame,
                     batch,
                     episode_return,
                     completed: placement.is_some(),
@@ -1564,13 +1564,13 @@ fn run_episodes_parallel(
     catalog: &Catalog,
     distribution: &[BoardSample],
     heroes: &[String],
-    c0: Option<&Weights>,
-    cfg: &C2Config,
+    board_value: Option<&Weights>,
+    cfg: &FullGameConfig,
     shaping: &dyn Shaping,
     tasks: &[EpisodeTask],
     weights: &Weights,
     timing_sink: Option<Arc<Mutex<Segments>>>,
-) -> Result<Vec<EpisodeOutcome>, C2Error> {
+) -> Result<Vec<EpisodeOutcome>, FullGameError> {
     let threads = crate::ppo::sample_threads(cfg.sample_threads, tasks.len());
     let next = AtomicUsize::new(0);
     let results = Mutex::new(Vec::with_capacity(tasks.len()));
@@ -1578,12 +1578,12 @@ fn run_episodes_parallel(
     std::thread::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
-                let worker = || -> Result<(), C2Error> {
+                let worker = || -> Result<(), FullGameError> {
                     let mut worker = SampleWorker::new(
                         catalog,
                         distribution,
                         heroes,
-                        c0,
+                        board_value,
                         cfg,
                         shaping,
                         weights,
@@ -1616,8 +1616,8 @@ fn run_episodes_parallel(
     Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
 }
 
-/// C2 的 hello：结构、目录计数与批次容量都来自本次配置。
-fn hello_for(cfg: &C2Config, catalog: &Catalog, index: &CardIndex) -> Hello {
+/// 八人完整对局的 hello：结构、目录计数与批次容量都来自本次配置。
+fn hello_for(cfg: &FullGameConfig, catalog: &Catalog, index: &CardIndex) -> Hello {
     let layout = production_layout();
     Hello {
         hidden: cfg.model.hidden,
@@ -1644,26 +1644,26 @@ fn hello_for(cfg: &C2Config, catalog: &Catalog, index: &CardIndex) -> Hello {
     }
 }
 
-/// 训练 C2 策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
-pub fn train_c2(
+/// 训练八人完整对局策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
+pub fn train_full_game(
     catalog: &Catalog,
     distribution: &[BoardSample],
-    c0: Option<&Weights>,
-    c1: Option<&Weights>,
-    cfg: &C2Config,
+    board_value: Option<&Weights>,
+    recruit: Option<&Weights>,
+    cfg: &FullGameConfig,
     python: &Path,
     run_dir: &Path,
-) -> Result<C2Output, C2Error> {
+) -> Result<FullGameOutput, FullGameError> {
     let span = cfg.seeds.end.saturating_sub(cfg.seeds.start);
     if span == 0 {
-        return Err(C2Error::NoData("种子池为空".to_string()));
+        return Err(FullGameError::NoData("种子池为空".to_string()));
     }
-    if cfg.c1_mix > 0.0 && distribution.is_empty() {
-        return Err(C2Error::NoData("C1 混训需要棋盘分布".to_string()));
+    if cfg.recruit_mix > 0.0 && distribution.is_empty() {
+        return Err(FullGameError::NoData("单座位构筑混训需要棋盘分布".to_string()));
     }
     let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
     if heroes.is_empty() {
-        return Err(C2Error::NoData("目录里没有英雄".to_string()));
+        return Err(FullGameError::NoData("目录里没有英雄".to_string()));
     }
     // 剪枝只影响候选集合；日志与 manifest 都要能看出本次是否开启，便于归因。
     println!(
@@ -1702,16 +1702,16 @@ pub fn train_c2(
         index.skill_count(),
         cfg.seed,
     );
-    if let Some(c1) = c1 {
-        load_actor(&mut weights, c1)?;
+    if let Some(recruit) = recruit {
+        load_actor(&mut weights, recruit)?;
     }
-    if let Some(c0) = c0 {
-        load_critic(&mut weights, c0)?;
+    if let Some(board_value) = board_value {
+        load_critic(&mut weights, board_value)?;
     }
 
     let mut league = League::new(cfg.seed ^ 0x1EA6_0E01, cfg.league_size);
-    if let Some(c1) = c1 {
-        league.set_anchor(c1.clone());
+    if let Some(recruit) = recruit {
+        league.set_anchor(recruit.clone());
     }
     let mut env = FullEnv::new(catalog, league);
 
@@ -1719,7 +1719,7 @@ pub fn train_c2(
     let layout = production_layout();
     let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
 
-    let mut mix = MixSampler::new(cfg.c1_mix);
+    let mut mix = MixSampler::new(cfg.recruit_mix);
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut placements = Vec::new();
     let mut episodes = 0usize;
@@ -1732,7 +1732,7 @@ pub fn train_c2(
     // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
     let start_optimizer_step = trainer.optimizer_step();
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
-    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.c1_mix, cfg.ppo.epochs);
+    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.recruit_mix, cfg.ppo.epochs);
     let total_planned_steps = resolve_annealing_plan(
         run_dir,
         cfg.resume,
@@ -1742,7 +1742,7 @@ pub fn train_c2(
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     let transitions = 0usize;
-    let shaping = shaping_for(cfg, c0);
+    let shaping = shaping_for(cfg, board_value);
     // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
     let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
         .timing_log
@@ -1829,8 +1829,8 @@ pub fn train_c2(
             let seed = cfg.seeds.start + (episode_index as u64 % span);
             let kind = mix.pick();
             let plan = match kind {
-                EnvMix::C1 => None,
-                EnvMix::C2 => Some(plan_c2_episode(&mut env, episode_index)?),
+                EnvMix::Recruit => None,
+                EnvMix::FullGame => Some(plan_full_game_episode(&mut env, episode_index)?),
             };
             tasks.push(EpisodeTask {
                 kind,
@@ -1845,23 +1845,23 @@ pub fn train_c2(
             catalog,
             distribution,
             &heroes,
-            c0,
+            board_value,
             cfg,
             shaping.as_ref(),
             &tasks,
             &snapshot,
             timing_sink.clone(),
         )?;
-        // 批次属于本轮更新：C1 样本不能跨更新累积，否则旧策略数据被反复重训。
-        let mut c1_batch = empty_batch();
-        let mut c2_batch = empty_batch();
+        // 批次属于本轮更新：单座位构筑样本不能跨更新累积，否则旧策略数据被反复重训。
+        let mut recruit_batch = empty_batch();
+        let mut full_game_batch = empty_batch();
         let mut round_stats = RoundStatsAccumulator::default();
         for outcome in outcomes {
             round_stats.observe(&outcome);
             match outcome.kind {
-                EnvMix::C1 => append_batch(&mut c1_batch, outcome.batch),
-                EnvMix::C2 => {
-                    append_batch(&mut c2_batch, outcome.batch);
+                EnvMix::Recruit => append_batch(&mut recruit_batch, outcome.batch),
+                EnvMix::FullGame => {
+                    append_batch(&mut full_game_batch, outcome.batch);
                     for (policy, won) in outcome.outcomes {
                         env.league_mut().record_outcome(policy, won);
                     }
@@ -1874,17 +1874,17 @@ pub fn train_c2(
                 Some(place) => placements.push(f32::from(place)),
                 // 截断局没有名次，也没有终点奖励：回报与名次都不计入均值，
                 // 只记数，避免统计被半局样本拉低。
-                None if outcome.kind == EnvMix::C2 => truncated_episodes += 1,
+                None if outcome.kind == EnvMix::FullGame => truncated_episodes += 1,
                 None => {}
             }
         }
         let mut batches: Vec<&mut Batch> = Vec::new();
-        if !c2_batch.is_empty() {
-            batches.push(&mut c2_batch);
+        if !full_game_batch.is_empty() {
+            batches.push(&mut full_game_batch);
         }
-        if !c1_batch.is_empty() {
-            c1_batch.objective = Some(gae_objective(&c1_batch, &cfg.ppo));
-            batches.push(&mut c1_batch);
+        if !recruit_batch.is_empty() {
+            recruit_batch.objective = Some(gae_objective(&recruit_batch, &cfg.ppo));
+            batches.push(&mut recruit_batch);
         }
         if !batches.is_empty() {
             let progress = annealing_progress(trainer.optimizer_step(), total_planned_steps);
@@ -1899,7 +1899,7 @@ pub fn train_c2(
                 stats: Some(round_stats.stats()),
                 timing: timing_sink.is_some(),
             };
-            // C2 局按轨迹各自算好优势后并成本轮一批，C1 局单独一批；
+            // 八人完整对局局按轨迹各自算好优势后并成本轮一批，单座位构筑局单独一批；
             // 两次提交共享 worker 里的优化器状态。跳过块不计入指标平均、
             // 梯度决策数与更新计数，退火进度也不会因它推进。
             let mut metrics = [0.0f32; 4];
@@ -1911,7 +1911,7 @@ pub fn train_c2(
                 let objective = batch
                     .objective
                     .as_ref()
-                    .ok_or_else(|| C2Error::NoData("批次缺少 objective".to_string()))?;
+                    .ok_or_else(|| FullGameError::NoData("批次缺少 objective".to_string()))?;
                 trainer.submit_async(batch, objective, options)?;
             }
 
@@ -2001,11 +2001,11 @@ pub fn train_c2(
     if let Some(max_updates) = cfg.max_updates
         && updates < max_updates
     {
-        return Err(C2Error::NoData(format!(
+        return Err(FullGameError::NoData(format!(
             "更新预算未达成：实际完成 {updates} 次，要求 {max_updates} 次；局数预算 {episodes} 已用完"
         )));
     }
-    Ok(C2Output {
+    Ok(FullGameOutput {
         weights,
         episodes,
         updates,
@@ -2029,7 +2029,7 @@ mod tests {
     /// 改动默认结构时必须同步三处，这个测试负责先报错。
     #[test]
     fn default_model_is_512_by_4() {
-        let cfg = C2Config::default();
+        let cfg = FullGameConfig::default();
         assert_eq!(cfg.model.hidden, 512);
         assert_eq!(cfg.model.layers, 4);
         assert_eq!(cfg.model.card_emb, 32);
@@ -2056,43 +2056,43 @@ mod tests {
         .expect("卡表")
     }
 
-    /// C0 只提供价值头；装载 C0 权重不得把演员（C1）主干覆盖成 C0 的随机主干。
+    /// 棋盘估值只提供价值头；装载棋盘估值权重不得把演员（单座位构筑）主干覆盖成棋盘估值的随机主干。
     #[test]
     fn load_critic_keeps_actor_trunk() {
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let index = ai_core::CardIndex::build(&catalog());
         let counts = (index.card_count(), index.hero_count(), index.skill_count());
         let mut actor = seeded_weights(&cfg.model, counts.0, counts.1, counts.2, 1);
-        let c0 = seeded_weights(&cfg.model, counts.0, counts.1, counts.2, 999);
+        let board_value = seeded_weights(&cfg.model, counts.0, counts.1, counts.2, 999);
         assert_ne!(
-            actor.tensors["trunk.0.weight"], c0.tensors["trunk.0.weight"],
+            actor.tensors["trunk.0.weight"], board_value.tensors["trunk.0.weight"],
             "两个种子应产生不同主干"
         );
         let trunk = actor.tensors["trunk.0.weight"].clone();
 
-        load_critic(&mut actor, &c0).expect("装入价值头");
+        load_critic(&mut actor, &board_value).expect("装入价值头");
         assert_eq!(
             actor.tensors["trunk.0.weight"], trunk,
-            "装载 C0 价值头不得覆盖演员主干"
+            "装载棋盘估值价值头不得覆盖演员主干"
         );
         for name in ["value.0.weight", "value.1.bias"] {
-            assert_eq!(actor.tensors[name], c0.tensors[name], "{name} 应来自 C0");
+            assert_eq!(actor.tensors[name], board_value.tensors[name], "{name} 应来自棋盘估值");
         }
     }
 
     /// 训练循环按「每座位每回合」限制站位：超过预算的站位不会成为候选。
     #[test]
-    fn c2_training_keeps_rearrange_within_budget() {
+    fn full_game_training_keeps_rearrange_within_budget() {
         use std::collections::BTreeMap;
 
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             seeds: 0..8,
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let index = ai_core::CardIndex::build(&catalog);
@@ -2116,7 +2116,7 @@ mod tests {
         let mut counted = false;
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
         for episode in 0..4usize {
-            run_c2_episode(
+            run_full_game_episode(
                 &catalog,
                 &mut env,
                 &weights,
@@ -2160,10 +2160,10 @@ mod tests {
     #[test]
     fn every_learner_episode_ends_with_one_terminal_transition() {
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             seeds: 0..8,
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let index = ai_core::CardIndex::build(&catalog);
@@ -2178,7 +2178,7 @@ mod tests {
 
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
         for episode in 0..8usize {
-            let (episode_return, placement) = run_c2_episode(
+            let (episode_return, placement) = run_full_game_episode(
                 &catalog,
                 &mut env,
                 &weights,
@@ -2267,10 +2267,10 @@ mod tests {
     #[test]
     fn all_current_policy_seats_contribute() {
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             seeds: 0..8,
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let index = ai_core::CardIndex::build(&catalog);
@@ -2284,7 +2284,7 @@ mod tests {
         let mut rng = RandomPolicy::new(cfg.seed);
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
 
-        run_c2_episode(
+        run_full_game_episode(
             &catalog,
             &mut env,
             &weights,
@@ -2324,7 +2324,7 @@ mod tests {
     }
 
     /// 采样用的初始权重：结构与目录计数来自配置，种子固定。
-    fn initial_weights(cfg: &C2Config, catalog: &Catalog) -> Weights {
+    fn initial_weights(cfg: &FullGameConfig, catalog: &Catalog) -> Weights {
         let index = ai_core::CardIndex::build(catalog);
         seeded_weights(
             &cfg.model,
@@ -2335,10 +2335,10 @@ mod tests {
         )
     }
 
-    /// 直接跑一批 C2 采样（不经过 Python worker），用于采样侧的不变量测试。
+    /// 直接跑一批八人完整对局采样（不经过 Python worker），用于采样侧的不变量测试。
     fn sample_episodes(
         catalog: &Catalog,
-        cfg: &C2Config,
+        cfg: &FullGameConfig,
         weights: &Weights,
         episodes: usize,
     ) -> Vec<EpisodeOutcome> {
@@ -2346,9 +2346,9 @@ mod tests {
         let mut env = FullEnv::new(catalog, League::new(0, 0));
         let mut tasks = Vec::with_capacity(episodes);
         for index in 0..episodes {
-            let plan = plan_c2_episode(&mut env, index).expect("座位计划");
+            let plan = plan_full_game_episode(&mut env, index).expect("座位计划");
             tasks.push(EpisodeTask {
-                kind: EnvMix::C2,
+                kind: EnvMix::FullGame,
                 episode_index: index,
                 seed: index as u64,
                 plan: Some(plan),
@@ -2388,20 +2388,20 @@ mod tests {
     #[test]
     fn parallel_sampling_is_thread_count_invariant() {
         let catalog = catalog();
-        let base = C2Config {
+        let base = FullGameConfig {
             seeds: 0..2,
             episodes: 2,
             batch_episodes: 2,
-            c1_mix: 0.0,
+            recruit_mix: 0.0,
             model: small_model(),
             sample_threads: 1,
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let weights = initial_weights(&base, &catalog);
         let single = sample_episodes(&catalog, &base, &weights, 2);
         let multi = sample_episodes(
             &catalog,
-            &C2Config {
+            &FullGameConfig {
                 sample_threads: 4,
                 ..base.clone()
             },
@@ -2415,15 +2415,15 @@ mod tests {
     #[test]
     fn candidate_prune_is_deterministic() {
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             seeds: 0..2,
             episodes: 2,
             batch_episodes: 2,
-            c1_mix: 0.0,
+            recruit_mix: 0.0,
             model: small_model(),
             sample_threads: 1,
             candidate_prune: true,
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let weights = initial_weights(&cfg, &catalog);
         let first = sample_episodes(&catalog, &cfg, &weights, 2);
@@ -2436,15 +2436,15 @@ mod tests {
     fn rearrange_dedupe_is_deterministic() {
         let catalog = catalog();
         for dedupe in [true, false] {
-            let cfg = C2Config {
+            let cfg = FullGameConfig {
                 seeds: 0..2,
                 episodes: 2,
                 batch_episodes: 2,
-                c1_mix: 0.0,
+                recruit_mix: 0.0,
                 model: small_model(),
                 sample_threads: 1,
                 rearrange_dedupe: dedupe,
-                ..C2Config::default()
+                ..FullGameConfig::default()
             };
             let weights = initial_weights(&cfg, &catalog);
             let first = sample_episodes(&catalog, &cfg, &weights, 2);
@@ -2464,17 +2464,17 @@ mod tests {
         }
 
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             seeds: 0..2,
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
         let weights = initial_weights(&cfg, &catalog);
         let mut rng = RandomPolicy::new(cfg.seed);
         let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
 
-        run_c2_episode(
+        run_full_game_episode(
             &catalog,
             &mut env,
             &weights,
@@ -2505,23 +2505,23 @@ mod tests {
     #[test]
     fn config_shaping_kind_reaches_reward_stream() {
         let catalog = catalog();
-        let learned_cfg = C2Config {
+        let learned_cfg = FullGameConfig {
             seeds: 0..1,
             model: small_model(),
-            c1_mix: 0.0,
-            ..C2Config::default()
+            recruit_mix: 0.0,
+            ..FullGameConfig::default()
         };
-        let rule_cfg = C2Config {
+        let rule_cfg = FullGameConfig {
             shaping: ShapingKind::Rule,
             ..learned_cfg.clone()
         };
         let weights = initial_weights(&learned_cfg, &catalog);
 
-        let rewards = |cfg: &C2Config| {
+        let rewards = |cfg: &FullGameConfig| {
             let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
             let mut rng = RandomPolicy::new(cfg.seed);
             let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
-            run_c2_episode(
+            run_full_game_episode(
                 &catalog,
                 &mut env,
                 &weights,
@@ -2558,18 +2558,18 @@ mod tests {
     fn hello_for_uses_configured_worker_checkpoint_frequency() {
         let catalog = catalog();
         let index = ai_core::CardIndex::build(&catalog);
-        let profile_cfg = C2Config {
+        let profile_cfg = FullGameConfig {
             model: small_model(),
             worker_checkpoint_every: Some(usize::MAX),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         assert_eq!(
             hello_for(&profile_cfg, &catalog, &index).checkpoint_every,
             Some(usize::MAX)
         );
-        let training_cfg = C2Config {
+        let training_cfg = FullGameConfig {
             model: small_model(),
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         assert_eq!(
             hello_for(&training_cfg, &catalog, &index).checkpoint_every,
@@ -2583,7 +2583,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .expect("系统时钟")
             .as_nanos();
-        std::env::temp_dir().join(format!("ai-train-c2-{tag}-{}-{nanos}", std::process::id()))
+        std::env::temp_dir().join(format!("ai-train-full_game-{tag}-{}-{nanos}", std::process::id()))
     }
 
     fn real_python() -> PathBuf {
@@ -2640,7 +2640,7 @@ mod tests {
     /// 场景：首次跑 `episodes=4` 但在 `max_updates=2` 处停下（模拟训练到一半），
     /// 用同一份配置续训。原始全局计划 P=4，续训首个 update 的进度应是
     /// `start / P`，而不是「本次计划再加到起点」得到的 `start / (start + P)`。
-    /// 若 `train_c2` 退回只用本次会话计划，这条 LR 断言会变红。
+    /// 若 `train_full_game` 退回只用本次会话计划，这条 LR 断言会变红。
     #[test]
     fn resume_keeps_original_annealing_plan() {
         let python = real_python();
@@ -2648,10 +2648,10 @@ mod tests {
         let run_dir = root.join("run");
         let catalog = catalog();
         // 4 局、每轮 1 局、1 epoch：首次运行的全局计划就是 4 个优化步。
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             episodes: 4,
             batch_episodes: 1,
-            c1_mix: 0.0,
+            recruit_mix: 0.0,
             league_size: 2,
             snapshot_every: 0,
             seeds: 0..16,
@@ -2666,9 +2666,9 @@ mod tests {
                 min_update_decisions: 1,
                 ..PpoConfig::default()
             },
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
-        train_c2(&catalog, &[], None, None, &cfg, &python, &run_dir)
+        train_full_game(&catalog, &[], None, None, &cfg, &python, &run_dir)
             .expect("首次训练应跑完更新预算");
 
         let plan_text = std::fs::read_to_string(run_dir.join("plan.json"))
@@ -2697,11 +2697,11 @@ mod tests {
             "测试场景必须能区分原始计划与「本次计划再加起点」"
         );
 
-        let resumed_cfg = C2Config {
+        let resumed_cfg = FullGameConfig {
             resume: true,
             ..cfg.clone()
         };
-        train_c2(&catalog, &[], None, None, &resumed_cfg, &python, &run_dir)
+        train_full_game(&catalog, &[], None, None, &resumed_cfg, &python, &run_dir)
             .expect("续训应跑完更新预算");
         let after = metrics_rows(&run_dir);
         let resumed_row = after.get(before.len()).expect("续训应追加 metrics 行");
@@ -2769,7 +2769,7 @@ mod grpo_tests {
         traces[5].batch.obs = vec![Observation::default(); 3];
         let mut target = empty_batch();
 
-        finish_c2_episode(&mut traces, &grpo_config(), &mut target);
+        finish_full_game_episode(&mut traces, &grpo_config(), &mut target);
 
         let objective = target.objective.as_ref().expect("应写入优势");
         assert_eq!(objective.advantages.len(), 5, "两个座位的决策都进批次");
@@ -2811,7 +2811,7 @@ mod grpo_tests {
             ..grpo_config()
         };
 
-        finish_c2_episode(&mut traces, &cfg, &mut target);
+        finish_full_game_episode(&mut traces, &cfg, &mut target);
 
         let objective = target.objective.as_ref().expect("GAE 也要写优势");
         assert_eq!(objective.advantages.len(), 1);
@@ -2855,12 +2855,12 @@ mod grpo_tests {
                 *trace = SeatTrace::new();
             }
             traces[0].batch.obs = vec![Observation::default(); length];
-            finish_c2_episode(&mut traces, &cfg, &mut target);
+            finish_full_game_episode(&mut traces, &cfg, &mut target);
         }
         assert_eq!(target.len(), 5, "两局 2 + 3 条决策都要保留");
     }
 
-    /// C1 的 Python 样本本来就是微秒：表格再除 1000 会把 3.9 秒的更新显示成 3.9 毫秒。
+    /// 单座位构筑的 Python 样本本来就是微秒：表格再除 1000 会把 3.9 秒的更新显示成 3.9 毫秒。
     /// 用真实 profile 的量级锁住单位，避免再次静默回归。
     #[test]
     fn timing_table_keeps_python_microseconds_without_rescaling() {
@@ -2963,26 +2963,26 @@ mod grpo_tests {
         actual.is_some_and(|value| (value - expected).abs() < 1e-6)
     }
 
-    /// 本轮只有 C1 局时，四项 C2 统计都必须是 `None`，不能编造 0。
+    /// 本轮只有单座位构筑局时，四项八人完整对局统计都必须是 `None`，不能编造 0。
     #[test]
-    fn round_stats_are_null_for_c1_only_round() {
+    fn round_stats_are_null_for_recruit_only_round() {
         let mut accumulator = RoundStatsAccumulator::default();
-        accumulator.observe(&round_outcome(EnvMix::C1, Some(1), Vec::new(), None, 2, 1));
+        accumulator.observe(&round_outcome(EnvMix::Recruit, Some(1), Vec::new(), None, 2, 1));
         let stats = accumulator.stats();
         assert_eq!(stats.truncation_rate, None);
         assert_eq!(stats.no_op_rearrange_rate, None);
         assert_eq!(stats.opponent_rank_spread, None);
         assert_eq!(stats.rank_advantage, None);
-        assert_eq!(accumulator.c2_episodes, 0);
+        assert_eq!(accumulator.full_game_episodes, 0);
     }
 
-    /// 截断只统计 C2 局；C1 局没有名次也不算截断。
+    /// 截断只统计八人完整对局局；单座位构筑局没有名次也不算截断。
     #[test]
     fn round_stats_count_truncation_only_for_c2() {
         let mut accumulator = RoundStatsAccumulator::default();
-        accumulator.observe(&round_outcome(EnvMix::C1, None, Vec::new(), None, 0, 0));
+        accumulator.observe(&round_outcome(EnvMix::Recruit, None, Vec::new(), None, 0, 0));
         accumulator.observe(&round_outcome(
-            EnvMix::C2,
+            EnvMix::FullGame,
             None,
             vec![None; PLAYER_COUNT],
             Some(0),
@@ -3004,7 +3004,7 @@ mod grpo_tests {
     fn round_stats_have_null_no_op_rate_without_rearranges() {
         let mut accumulator = RoundStatsAccumulator::default();
         accumulator.observe(&round_outcome(
-            EnvMix::C2,
+            EnvMix::FullGame,
             Some(2),
             vec![Some(1), Some(2), Some(3), Some(4)],
             Some(1),
@@ -3023,7 +3023,7 @@ mod grpo_tests {
     fn round_stats_match_hand_computed_values() {
         let mut accumulator = RoundStatsAccumulator::default();
         accumulator.observe(&round_outcome(
-            EnvMix::C2,
+            EnvMix::FullGame,
             Some(3),
             vec![Some(1), Some(3), Some(5), Some(7)],
             Some(1),
@@ -3065,7 +3065,7 @@ mod ablate_tests {
         }
     }
 
-    fn initial_weights(cfg: &C2Config, catalog: &Catalog) -> Weights {
+    fn initial_weights(cfg: &FullGameConfig, catalog: &Catalog) -> Weights {
         let index = CardIndex::build(catalog);
         seeded_weights(
             &cfg.model,
@@ -3198,16 +3198,16 @@ mod ablate_tests {
         );
     }
 
-    /// 配置里的消融开关必须到达 C1/C2 两个采样环境，采样批次也应带清零特征。
+    /// 配置里的消融开关必须到达单座位构筑/八人完整对局两个采样环境，采样批次也应带清零特征。
     #[test]
     fn ablate_config_reaches_sample_worker() {
         let catalog = catalog();
-        let cfg = C2Config {
+        let cfg = FullGameConfig {
             model: small_model(),
             seed: 7,
             sample_threads: 1,
             ablate_features: true,
-            ..C2Config::default()
+            ..FullGameConfig::default()
         };
         let weights = initial_weights(&cfg, &catalog);
         let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
@@ -3228,42 +3228,42 @@ mod ablate_tests {
             None,
         )
         .expect("构造采样 worker");
-        assert!(worker.c1_env.ablation(), "C1 环境应开启消融");
-        assert!(worker.c2_env.ablation(), "C2 环境应开启消融");
+        assert!(worker.recruit_env.ablation(), "单座位构筑环境应开启消融");
+        assert!(worker.full_game_env.ablation(), "八人完整对局环境应开启消融");
 
-        // C1 混合局走 worker 内的 c1_env。
-        let c1 = worker
+        // 单座位构筑混合局走 worker 内的 recruit_env。
+        let recruit = worker
             .run(&EpisodeTask {
-                kind: EnvMix::C1,
+                kind: EnvMix::Recruit,
                 episode_index: 0,
                 seed: 0,
                 plan: None,
             })
-            .expect("C1 采样");
-        assert!(!c1.batch.obs.is_empty(), "应采样到决策");
-        for obs in &c1.batch.obs {
-            assert!(crate::ablation::is_ablated(obs), "C1 观测应已消融");
+            .expect("单座位构筑采样");
+        assert!(!recruit.batch.obs.is_empty(), "应采样到决策");
+        for obs in &recruit.batch.obs {
+            assert!(crate::ablation::is_ablated(obs), "单座位构筑观测应已消融");
         }
-        for candidates in &c1.batch.candidates {
+        for candidates in &recruit.batch.candidates {
             assert_candidates_ablated(candidates);
         }
 
-        // C2 完整局走 worker 内的 c2_env。
+        // 八人完整对局完整局走 worker 内的 full_game_env。
         let mut env = FullEnv::new(&catalog, League::new(0, 0));
-        let plan = plan_c2_episode(&mut env, 0).expect("座位计划");
-        let c2 = worker
+        let plan = plan_full_game_episode(&mut env, 0).expect("座位计划");
+        let full_game = worker
             .run(&EpisodeTask {
-                kind: EnvMix::C2,
+                kind: EnvMix::FullGame,
                 episode_index: 0,
                 seed: 0,
                 plan: Some(plan),
             })
-            .expect("C2 采样");
-        assert!(!c2.batch.obs.is_empty(), "C2 应采样到决策");
-        for obs in &c2.batch.obs {
-            assert!(crate::ablation::is_ablated(obs), "C2 观测应已消融");
+            .expect("八人完整对局采样");
+        assert!(!full_game.batch.obs.is_empty(), "八人完整对局应采样到决策");
+        for obs in &full_game.batch.obs {
+            assert!(crate::ablation::is_ablated(obs), "八人完整对局观测应已消融");
         }
-        for candidates in &c2.batch.candidates {
+        for candidates in &full_game.batch.candidates {
             assert_candidates_ablated(candidates);
         }
     }

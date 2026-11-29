@@ -39,7 +39,7 @@ pub struct DemoRow {
     pub kinds: Vec<i32>,
     /// 教师在候选列表中的下标。
     pub chosen: usize,
-    /// 演示数据版本；与 C0 数据表头同口径（`<git>-seed-<seed>`）。
+    /// 演示数据版本；与棋盘估值数据表头同口径（`<git>-seed-<seed>`）。
     pub strategy_version: String,
 }
 

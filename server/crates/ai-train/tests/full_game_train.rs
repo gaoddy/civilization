@@ -1,4 +1,4 @@
-//! C2 训练的纯逻辑：时间成本、C1 混训配比与演员装载的报错口径。
+//! 八人完整对局训练的纯逻辑：时间成本、单座位构筑混训配比与演员装载的报错口径。
 //!
 //! 完整训练循环需要启动 Python/MLX worker，放在 `make ai-test` 的端到端
 //! 冒烟之外；本文件只覆盖不依赖训练后端的确定性部分。
@@ -7,8 +7,8 @@
 
 use ai_core::CardIndex;
 use ai_model::ModelConfig;
-use ai_train::train_c2::{
-    C2Config, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, planned_optimizer_steps,
+use ai_train::train_full_game::{
+    FullGameConfig, EnvMix, MixSampler, STEP_COST, decision_reward, load_actor, planned_optimizer_steps,
 };
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
@@ -61,7 +61,7 @@ fn planned_optimizer_steps_counts_epochs_and_submissions() {
     assert_eq!(
         planned_optimizer_steps(10, 0.3, 4),
         80,
-        "开启 C1 混训时一次逻辑更新会提交两批"
+        "开启单座位构筑混训时一次逻辑更新会提交两批"
     );
     assert_eq!(
         planned_optimizer_steps(10, 0.0, 0),
@@ -72,7 +72,7 @@ fn planned_optimizer_steps_counts_epochs_and_submissions() {
 
 /// 零成本且可逆的动作（站位、冻结、重排）要付时间成本，`End` 免费。
 ///
-/// 没有这一步成本时，策略会在一回合里把 40 次决策全花在站位上调来调去：实测 C2
+/// 没有这一步成本时，策略会在一回合里把 40 次决策全花在站位上调来调去：实测八人完整对局
 /// 快照的动作分布里 `Rearrange` 占八成以上，训练数据被无效动作淹没。
 #[test]
 fn step_cost_is_charged_for_every_action_but_end() {
@@ -88,23 +88,23 @@ fn step_cost_is_charged_for_every_action_but_end() {
 }
 
 #[test]
-fn c1_mix_ratio_is_honored() {
+fn recruit_mix_ratio_is_honored() {
     let mut sampler = MixSampler::new(0.3);
-    let mut c1 = 0usize;
+    let mut recruit = 0usize;
     const ROUNDS: usize = 1000;
     for _ in 0..ROUNDS {
-        if sampler.pick() == EnvMix::C1 {
-            c1 += 1;
+        if sampler.pick() == EnvMix::Recruit {
+            recruit += 1;
         }
     }
-    let ratio = c1 as f32 / ROUNDS as f32;
-    assert!((ratio - 0.3).abs() <= 0.02, "C1 占比应为 0.3，实际 {ratio}");
+    let ratio = recruit as f32 / ROUNDS as f32;
+    assert!((ratio - 0.3).abs() <= 0.02, "单座位构筑占比应为 0.3，实际 {ratio}");
 }
 
-/// 默认结构固定为 512×4，C0/C1/C2 三阶段才能直接互装权重。
+/// 默认结构固定为 512×4，棋盘估值/单座位构筑/八人完整对局三阶段才能直接互装权重。
 #[test]
-fn default_model_matches_c0_shape() {
-    let cfg = C2Config::default();
+fn default_model_matches_board_value_shape() {
+    let cfg = FullGameConfig::default();
     assert_eq!(cfg.model.hidden, 512);
     assert_eq!(cfg.model.layers, 4);
     assert_eq!(cfg.model.card_emb, 32);

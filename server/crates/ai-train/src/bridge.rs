@@ -618,11 +618,11 @@ fn check_exact(field: &'static str, found: usize, expected: usize) -> Result<(),
 /// `protocol/schema/v1/`。Python 侧兼容整个对象缺失，四项都写 `null`。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct UpdateStats {
-    /// 本轮 C2 截断局 / C2 局数；本轮没有 C2 局时为 `None`。
+    /// 本轮八人完整对局截断局 / 八人完整对局局数；本轮没有八人完整对局局时为 `None`。
     pub truncation_rate: Option<f64>,
     /// 被选中的站位决策里不改变棋盘的比例；没有站位决策时为 `None`。
     pub no_op_rearrange_rate: Option<f64>,
-    /// 本轮对手最终名次的标准差；没有可用的 C2 名次时为 `None`。
+    /// 本轮对手最终名次的标准差；没有可用的八人完整对局名次时为 `None`。
     pub opponent_rank_spread: Option<f64>,
     /// 对手平均名次减学习者名次（正数表示学习者排名更靠前）。
     pub rank_advantage: Option<f64>,
@@ -1233,7 +1233,7 @@ mod tests {
     #[test]
     fn worker_socket_path_stays_within_unix_limit() {
         let run_dir = Path::new(
-            "output/ai-runs/feature-ai-train-python-stack/sweep-20261128-034232/c2-baseline/run",
+            "output/ai-runs/feature-ai-train-python-stack/sweep-20261128-034232/full-game-baseline/run",
         );
         let socket = socket_path_for(run_dir);
         assert!(
@@ -1241,14 +1241,14 @@ mod tests {
             "socket 路径过长：{}",
             socket.display()
         );
-        assert_ne!(socket, socket_path_for(Path::new("output/models/c2/run")));
+        assert_ne!(socket, socket_path_for(Path::new("output/models/full-game/run")));
     }
 
     /// 同一 run_dir 重复启动时 socket 路径可稳定复用作清理目标；名字里带进程号，
     /// 不同进程的 worker 不会撞到同一个文件。
     #[test]
     fn worker_socket_path_is_deterministic_and_pid_scoped() {
-        let run_dir = Path::new("output/models/c2/run");
+        let run_dir = Path::new("output/models/full-game/run");
         let first = socket_path_for(run_dir);
         assert_eq!(first, socket_path_for(run_dir));
         let name = first.file_name().unwrap().to_string_lossy().into_owned();

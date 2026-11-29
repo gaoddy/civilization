@@ -1,8 +1,8 @@
-//! C1 单座位构筑环境：阶段、血量与奖励来源。
+//! 单座位构筑环境：阶段、血量与奖励来源。
 
 use ai_core::{Action, CardIndex};
 use ai_model::{ModelConfig, Weights};
-use ai_train::data_c0::BoardSample;
+use ai_train::board_pairs::BoardSample;
 use ai_train::env_recruit::{RecruitEnv, RewardMode};
 use ai_train::random_policy::RandomPolicy;
 use rule_engine::data::Catalog;
@@ -99,7 +99,7 @@ fn recruit_env_never_enters_settle_or_elimination() {
     assert_eq!(env.hp(), hp_before, "学习座位血量变化");
     assert!(
         !env.state().players[0].eliminated,
-        "学习座位在 C1 中不应被淘汰"
+        "学习座位在单座位构筑中不应被淘汰"
     );
     assert!(
         env.state().players[1..]
@@ -152,7 +152,7 @@ fn end_action(env: &RecruitEnv) -> Action {
         .expect("招募阶段总可以结束招募")
 }
 
-/// 观测与 C2 同布局：学习座位有英雄与棋盘槽位，其余座位不参与观测。
+/// 观测与八人完整对局同布局：学习座位有英雄与棋盘槽位，其余座位不参与观测。
 #[test]
 fn observation_carries_learning_seat_hero_and_board() {
     let catalog = catalog();
@@ -191,9 +191,9 @@ fn zero_weights(model: &ModelConfig) -> Weights {
     weights
 }
 
-/// 价值奖励走 C0 权重：全零权重下双方强度都是 0，奖励必须为 0 且有限。
+/// 价值奖励走棋盘估值权重：全零权重下双方强度都是 0，奖励必须为 0 且有限。
 #[test]
-fn value_reward_runs_c0_board_strength() {
+fn value_reward_runs_board_value_strength() {
     let catalog = catalog();
     let model = model_config();
     let opponent = opponent_board(&catalog);

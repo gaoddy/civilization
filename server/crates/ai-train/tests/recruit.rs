@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use ai_core::{ACTION_FEATURE_DIM, ActionFeatures, OBS_DIM, Observation};
 use ai_model::{ModelConfig, WEIGHTS_FILE, Weights};
-use ai_train::data_c0::BoardSample;
-use ai_train::eval::eval_c1;
+use ai_train::board_pairs::BoardSample;
+use ai_train::eval::eval_recruit;
 use ai_train::weights_init;
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
@@ -89,8 +89,8 @@ fn c1_eval_is_deterministic_for_fixed_seeds() {
     ];
     let weights = seeded_weights(&catalog);
     let seeds: Vec<u64> = (0..2).collect();
-    let first = eval_c1(&catalog, &weights, &distribution, &seeds);
-    let second = eval_c1(&catalog, &weights, &distribution, &seeds);
+    let first = eval_recruit(&catalog, &weights, &distribution, &seeds);
+    let second = eval_recruit(&catalog, &weights, &distribution, &seeds);
     assert_eq!(first, second, "同输入评测不稳定");
     assert_eq!(first.games, 2);
     assert!((0.0..=1.0).contains(&first.win_rate));
@@ -105,7 +105,7 @@ fn checkpoint_round_trips() {
     let distribution = vec![board(&catalog, &heroes[0], 10, 10)];
     let weights = seeded_weights(&catalog);
     let seeds: Vec<u64> = vec![0];
-    let before = eval_c1(&catalog, &weights, &distribution, &seeds);
+    let before = eval_recruit(&catalog, &weights, &distribution, &seeds);
 
     let directory = unique_dir();
     fs::create_dir_all(&directory).expect("建目录");
@@ -113,7 +113,7 @@ fn checkpoint_round_trips() {
     weights.save(&path).expect("保存");
     let loaded = Weights::load(&path).expect("读取");
     assert_eq!(loaded.tensors, weights.tensors);
-    let after = eval_c1(&catalog, &loaded, &distribution, &seeds);
+    let after = eval_recruit(&catalog, &loaded, &distribution, &seeds);
     assert_eq!(before, after, "读回的权重评测不一致");
 
     let index = ai_core::CardIndex::build(&catalog);
@@ -148,7 +148,7 @@ fn zero_obs(hero: i32) -> Observation {
 
 fn unique_dir() -> PathBuf {
     std::env::temp_dir().join(format!(
-        "ai-train-c1-{}-{}",
+        "ai-train-recruit-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

@@ -135,7 +135,7 @@ pub fn seeded_weights(
 /// 热启动复制失败：不允许静默半初始化。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CopyError {
-    /// 同名张量长度不一致；通常是 C0 来自不同目录或模型宽度。
+    /// 同名张量长度不一致；通常是棋盘估值来自不同目录或模型宽度。
     Shape {
         /// 张量名。
         name: String,
@@ -157,7 +157,7 @@ impl std::fmt::Display for CopyError {
                 found,
             } => write!(
                 formatter,
-                "张量 {name} 长度 {found} 与目标模型 {expected} 不符：C0 权重可能来自不同的目录或模型宽度"
+                "张量 {name} 长度 {found} 与目标模型 {expected} 不符：棋盘估值权重可能来自不同的目录或模型宽度"
             ),
             Self::Empty => write!(
                 formatter,
@@ -171,7 +171,7 @@ impl std::error::Error for CopyError {}
 
 /// 把 `source` 中与 `target` 同名的张量复制过去；返回复制的张量数。
 ///
-/// 只用于 C1 从 C0 热启动这类「有则覆盖」的场景：目标里不存在的名字跳过，
+/// 只用于单座位构筑从棋盘估值热启动这类「有则覆盖」的场景：目标里不存在的名字跳过，
 /// 同名但长度不符立即报错，避免主干/价值头照常复制、嵌入表静默跳过导致半随机
 /// 初始化；一个张量都没复制时同样报错，说明热启动实际无效。先整体校验再复制，
 /// 出错时目标保持原样。

@@ -1,4 +1,4 @@
-//! C1 评测：在冻结棋盘分布上按固定种子跑贪心打法。
+//! 单座位构筑评测：在冻结棋盘分布上按固定种子跑贪心打法。
 //!
 //! 评测只做推理（`ai_model::forward`），与训练后端无关；同一份权重、同一组种子
 //! 与同一份分布必须给出同一份报告，用于比较检查点。
@@ -8,7 +8,7 @@ use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
 use serde::Serialize;
 
-use crate::data_c0::BoardSample;
+use crate::board_pairs::BoardSample;
 use crate::env_recruit::{RecruitEnv, RewardMode};
 
 /// 评测报告：`win_rate` 是最后一回合战斗的胜率，`mean_margin` 是同一回合
@@ -31,7 +31,7 @@ pub const DECISIONS_PER_TURN: usize = 40;
 const STEP_GUARD: usize = 20_000;
 
 /// 评测种子起点：与训练种子（`seed + episode_index`）分开，避免在训练过的
-/// 随机流上评测。C1 与 C2 共用这一起点。
+/// 随机流上评测。单座位构筑与八人完整对局共用这一起点。
 pub const EVAL_SEED_BASE: u64 = 1_000_000;
 
 /// 从 [`EVAL_SEED_BASE`] 起生成 `count` 个连续评测种子。
@@ -39,17 +39,17 @@ pub fn eval_seeds(count: usize) -> Vec<u64> {
     (EVAL_SEED_BASE..EVAL_SEED_BASE + count as u64).collect()
 }
 
-pub fn eval_c1(
+pub fn eval_recruit(
     catalog: &Catalog,
     weights: &Weights,
     distribution: &[BoardSample],
     seeds: &[u64],
 ) -> EvalReport {
-    eval_c1_with_ablation(catalog, weights, distribution, seeds, false)
+    eval_recruit_with_ablation(catalog, weights, distribution, seeds, false)
 }
 
-/// 与 [`eval_c1`] 相同，但可开启扩展特征消融；`ablate` 必须与训练时的开关一致。
-pub fn eval_c1_with_ablation(
+/// 与 [`eval_recruit`] 相同，但可开启扩展特征消融；`ablate` 必须与训练时的开关一致。
+pub fn eval_recruit_with_ablation(
     catalog: &Catalog,
     weights: &Weights,
     distribution: &[BoardSample],

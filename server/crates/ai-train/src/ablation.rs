@@ -1,7 +1,7 @@
 //! 特征消融：把新增（R1–R6）的观测/候选特征整组置零，用于归因实验。
 //!
 //! 消融只作用于「喂给网络的观测与候选特征」，不改变基础名次奖励、规则引擎或状态推进。
-//! 网络输入、`LearnedShaping` 与 C1 价值奖励读消融观测；`RuleShaping` 读未消融观测。
+//! 网络输入、`LearnedShaping` 与单座位构筑价值奖励读消融观测；`RuleShaping` 读未消融观测。
 //! 开关关闭时所有函数都是 no-op，路径与未引入消融时逐位一致。
 
 use ai_core::features::{FEATURE_EFFECT_BOARD_VALUE, FEATURE_EFFECT_HAND_VALUE};
@@ -496,7 +496,7 @@ mod tests {
     }
 
     #[test]
-    fn ablate_on_reaches_recruit_env_for_c1() {
+    fn ablate_on_reaches_recruit_env_for_recruit() {
         let catalog = catalog();
         let hero = catalog.heroes.keys().next().expect("至少一个英雄").clone();
         let model = ai_model::ModelConfig {
@@ -505,19 +505,19 @@ mod tests {
             hidden: 8,
             layers: 1,
         };
-        let opponent = crate::data_c0::BoardSample {
+        let opponent = crate::board_pairs::BoardSample {
             hero: hero.clone(),
             playstyles: 0,
             board: Vec::new(),
         };
         let mut env = crate::env_recruit::RecruitEnv::new(&catalog, None, model);
         env.set_ablation(true);
-        env.reset(5, &hero, &opponent).expect("C1 环境重置");
+        env.reset(5, &hero, &opponent).expect("单座位构筑环境重置");
         assert!(env.ablation());
         assert_observation_ablated(&env.observe());
         assert!(
             observation_has_extended_values(&env.observe_unablated()),
-            "未置零的 C1 观测仍应带扩展特征"
+            "未置零的单座位构筑观测仍应带扩展特征"
         );
         for (_, features) in env.action_candidates() {
             assert_eq!(

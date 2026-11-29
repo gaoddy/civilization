@@ -1,4 +1,4 @@
-//! C0 数据：从启发式对局采样棋盘，生成带胜负标签的棋盘对。
+//! 棋盘估值数据：从启发式对局采样棋盘，生成带胜负标签的棋盘对。
 //!
 //! 采样时点为第 5/10/15/20 回合招募开始，取每个存活座位当时的棋盘；
 //! 每份样本再补一份「同费用替换一张」的扰动副本，扩大卡牌覆盖。
@@ -205,9 +205,9 @@ impl TurnPolicy for RecordingPolicy {
     }
 }
 
-/// 把一份棋盘样本编码成与 C2 相同布局的观测：只填本人英雄、玩法与棋盘槽位。
+/// 把一份棋盘样本编码成与八人完整对局相同布局的观测：只填本人英雄、玩法与棋盘槽位。
 ///
-/// C0 训练与 C1 奖励共用这份编码，避免两边对棋盘的口径漂移。
+/// 棋盘估值训练与单座位构筑奖励共用这份编码，避免两边对棋盘的口径漂移。
 pub fn board_observation(
     sample: &BoardSample,
     index: &CardIndex,
@@ -265,7 +265,7 @@ pub fn board_observation(
             playstyle_match: extended.playstyle_match,
         };
     }
-    // 关键词与 C1/C2 用同一份编码，C0 的价值头才与后续阶段同口径。
+    // 关键词与单座位构筑/八人完整对局用同一份编码，棋盘估值的价值头才与后续阶段同口径。
     for (slot, minion) in sample.board.iter().enumerate().take(BOARD_SLOTS) {
         let names = rule_engine::combat::keyword_set(catalog, minion).names();
         let (bits, layers) = ai_core::encode_keywords(&names);

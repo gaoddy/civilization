@@ -9,9 +9,9 @@ pub mod batch;
 #[cfg(feature = "train")]
 pub mod bridge;
 #[cfg(feature = "train")]
-pub mod c1_data;
+pub mod pairs_dataset;
 pub mod candidates;
-pub mod data_c0;
+pub mod board_pairs;
 #[cfg(feature = "train")]
 pub mod demos_bin;
 pub mod env;
@@ -33,11 +33,11 @@ pub mod teacher;
 #[cfg(feature = "train")]
 pub mod timing;
 #[cfg(feature = "train")]
-pub mod train_c0;
+pub mod board_value;
 #[cfg(feature = "train")]
-pub mod train_c1;
+pub mod train_recruit;
 #[cfg(feature = "train")]
-pub mod train_c2;
+pub mod train_full_game;
 #[cfg(feature = "train")]
 pub mod trainer;
 pub mod weak_greedy;
@@ -47,7 +47,7 @@ pub mod weights_init;
 /// 训练功能所在的 feature 名。
 pub const TRAIN_FEATURE: &str = "train";
 
-/// C0 数据集（`pairs.jsonl` + `obs.bin`）的 schema 版本；字段变更时递增。
+/// 棋盘估值数据集（`pairs.jsonl` + `obs.bin`）的 schema 版本；字段变更时递增。
 ///
 /// 2：pair 行增加 `obs_a`/`obs_b` 行号，表头补齐 `obs_dim`、`samples`、
 /// `strategy_version` 与权重元数据所需的卡表计数。
