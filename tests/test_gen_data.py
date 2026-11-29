@@ -101,7 +101,10 @@ class GenClientDataTest(unittest.TestCase):
 
     def test_version_is_content_hash(self):
         bundle = self._bundle()
-        sections = {name: bundle[name] for name in gen_client_data.SECTIONS}
+        sections = {
+            name: bundle[name]
+            for name in (*gen_client_data.TABLE_SECTIONS, "avatars")
+        }
         self.assertEqual(bundle["version"], gen_client_data.content_version(sections))
         self.assertRegex(bundle["version"], r"^[0-9a-f]{16}$")
 
