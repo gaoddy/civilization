@@ -202,6 +202,12 @@ const SCENARIO := {
 	"hero-detail-width-compact": 120,
 	"room-hero-detail-width": 280,
 	"room-hero-detail-width-compact": 200,
+	# 房间等待区座位格：头像 48；准备状态与移除角标贴两角；开始按钮 44 高、168 宽。
+	"room-seat-avatar-size": 48,
+	"room-seat-status-size": 18,
+	"room-seat-kick-size": 26,
+	"room-start-button-height": 44,
+	"room-start-button-width": 168,
 	"card-width": 112,
 	"card-height": 146,
 	"card-cover-inset": 3,

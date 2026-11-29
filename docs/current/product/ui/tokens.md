@@ -105,6 +105,11 @@
 | `detail-minion-width` | 280 | 棋盘与战斗随从详情单列宽度 |
 | `detail-minion-width-dense` | 360 | 来源超过 8 行时的双列宽度；只有大于基础宽度时才生效 |
 | `avatar-sm` / `-md` / `-lg` | 22 / 30 / 38 | 头像块边长 |
+| `room-seat-avatar-size` | 48 | 房间等待区座位格头像边长 |
+| `room-seat-status-size` | 18 | 座位格左上角准备状态图标直径 |
+| `room-seat-kick-size` | 26 | 座位格右上角移除图标视觉边长，点击区不小于触控小操作命中值 |
+| `room-start-button-height` | 44 | 房间开始按钮高度，桌面与触屏一致，是等待区唯一放大的主操作 |
+| `room-start-button-width` | 168 | 房间开始按钮最小宽度 |
 | `avatar-rail` | 44 | 左栏座位行边长兜底值，左栏尺寸未解算时使用；实际边长取栏内宽与人均可用高度的较小值，头像边长再减两侧描边 4，手机兜底 40 |
 | `seat-row-gap` | 4 | 座位行间距；手机 2 |
 | `portrait-size` | 64 | `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长；售货员与对手英雄改用 `hero-card-size` |

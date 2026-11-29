@@ -27,6 +27,12 @@ static func draw(canvas: CanvasItem, icon: String, rect: Rect2, color: Color, wi
 			_draw_passive_skill(canvas, rect, color, stroke)
 		"friends":
 			_draw_friends(canvas, rect, color, stroke)
+		"check":
+			_draw_check(canvas, rect, color, stroke)
+		"pending":
+			_draw_pending(canvas, rect, color, stroke)
+		"remove_member":
+			_draw_remove_member(canvas, rect, color, stroke)
 		_:
 			pass
 
@@ -110,6 +116,45 @@ static func _draw_friends(
 	canvas.draw_arc(front_head, 2.6 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true)
 	var front_shoulders := _map(rect, Vector2(8.6, 15.8))
 	canvas.draw_arc(front_shoulders, 4.6 * scale, PI, TAU, ARC_SEGMENTS, color, stroke, true)
+
+
+## 圆环对勾：外环加折线勾，表示已完成、已准备。
+static func _draw_check(
+	canvas: CanvasItem, rect: Rect2, color: Color, stroke: float
+) -> void:
+	var scale := _scale(rect)
+	canvas.draw_arc(
+		_map(rect, Vector2(12, 12)), 8.5 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true
+	)
+	var points := PackedVector2Array([
+		_map(rect, Vector2(7.6, 12.2)),
+		_map(rect, Vector2(10.8, 15.4)),
+		_map(rect, Vector2(16.6, 8.8)),
+	])
+	canvas.draw_polyline(points, color, stroke, true)
+
+
+## 时钟：外环加时针与分针，表示尚未完成、等待中。
+static func _draw_pending(
+	canvas: CanvasItem, rect: Rect2, color: Color, stroke: float
+) -> void:
+	var center := _map(rect, Vector2(12, 12))
+	var scale := _scale(rect)
+	canvas.draw_arc(center, 8.5 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true)
+	_line(canvas, rect, Vector2(12, 12), Vector2(12, 7.2), color, stroke)
+	_line(canvas, rect, Vector2(12, 12), Vector2(15.6, 13.6), color, stroke)
+
+
+## 人形减号：头像与肩线加右侧横线，表示移除成员。
+static func _draw_remove_member(
+	canvas: CanvasItem, rect: Rect2, color: Color, stroke: float
+) -> void:
+	var scale := _scale(rect)
+	var head := _map(rect, Vector2(9.2, 7.8))
+	canvas.draw_arc(head, 3.0 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true)
+	var shoulders := _map(rect, Vector2(9.2, 16.0))
+	canvas.draw_arc(shoulders, 5.4 * scale, PI, TAU, ARC_SEGMENTS, color, stroke, true)
+	_line(canvas, rect, Vector2(16.2, 17.6), Vector2(21.4, 17.6), color, stroke)
 
 
 static func _line(

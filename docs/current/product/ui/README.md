@@ -79,6 +79,8 @@
 | 房间座位矩阵 | `RoomSeatGrid`（`client/pages/room/room_seat_grid.gd`） | [pages/room.md](pages/room.md) |
 | 大厅页组件 | `LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyQuickActions`、`LobbyLeftActions`、`LobbyHallImage`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](pages/lobby.md) |
 | 房间座位格 | `RoomSeatCell`（`client/pages/room/room_seat_cell.gd`） | [pages/room.md](pages/room.md) |
+| 房间准备状态图标 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [components/room-status-icon.md](components/room-status-icon.md) |
+| 房间角标图标按钮 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [components/room-icon-button.md](components/room-icon-button.md) |
 | 房间操作栏 | `RoomActionBar`（`client/pages/room/room_action_bar.gd`） | [pages/room.md](pages/room.md) |
 | 房间邀请弹窗 | `RoomInviteDialog`（`client/pages/room/room_invite_dialog.gd`） | [pages/room.md](pages/room.md) |
 | 选英雄覆盖层 | `HeroPickOverlay`（`client/pages/game/hero_pick_overlay.gd`） | [pages/game.md](pages/game.md) |

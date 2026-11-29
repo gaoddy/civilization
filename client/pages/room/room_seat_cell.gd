@@ -1,11 +1,15 @@
 class_name RoomSeatCell
 extends PanelContainer
-## 房间等待区的一个座位格：头像圆盘 + 名字 + 徽标行。
+## 房间等待区的一个座位格：头像 + 名字 + 房主徽标，准备状态与移除角标贴两角。
 ##
-## 空位显示「等待加入」并画虚线边框；本人座位用金色描边；房主与准备状态用胶囊徽标。
-## 移除按钮只在页面传入可见标记时创建，非房主或空位不显示。
+## 空位显示「等待加入」并画虚线边框；本人座位用金色描边。
+## 左上角状态图标表达已准备/未准备；移除按钮只在页面传入可见标记时创建，
+## 非房主、本人或空位不显示。
 
 signal kick_pressed(player_id: String)
+
+## 角标与内容区距座位格边缘的间距。
+const CORNER_INSET := "space-sm"
 
 var seat := 0
 var player_id := ""
@@ -15,8 +19,8 @@ var occupied := false
 var is_host := false
 var is_ready := false
 
-var _content: VBoxContainer
-var _kick: Button
+var _layer: Control
+var _kick: RoomIconButton
 var _handler := Callable()
 
 
@@ -42,39 +46,53 @@ func setup(seat_number: int, player: Dictionary, self_seat: bool) -> void:
 ## 供页面设置移除按钮回调；非房主或空位传 visible = false，不创建按钮。
 func set_kick_handler(handler: Callable, visible: bool) -> void:
     _handler = handler
-    if not visible or not occupied or is_self:
+    if not visible or not occupied or is_self or _layer == null:
         if _kick != null:
             _kick.queue_free()
             _kick = null
         return
     if _kick != null:
         return
-    _kick = UIControls.styled_button(
-        tr("ui.room.kick"), "micro", UITheme.stage_metric("action-button-height")
-    )
+    var side := UITheme.stage_metric("room-seat-kick-size")
+    var inset := UITheme.space(CORNER_INSET)
+    _kick = RoomIconButton.new("remove_member", side)
     _kick.name = "Kick_%s" % player_id
-    _kick.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    _kick.tooltip_text = tr("ui.room.kick")
+    var hit := int(_kick.custom_minimum_size.x)
+    _kick.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    _kick.offset_left = -inset - hit
+    _kick.offset_top = inset
+    _kick.offset_right = -inset
+    _kick.offset_bottom = inset + hit
     _kick.pressed.connect(_on_kick_pressed)
-    _content.add_child(_kick)
+    _layer.add_child(_kick)
 
 
 func _build() -> void:
     UIControls.clear(self)
+    _kick = null
     add_theme_stylebox_override("panel", _panel_style())
 
-    _content = VBoxContainer.new()
-    _content.name = "SeatContent"
-    _content.alignment = BoxContainer.ALIGNMENT_CENTER
-    _content.add_theme_constant_override("separation", UITheme.space("space-xs"))
-    _content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(_content)
+    _layer = Control.new()
+    _layer.name = "SeatLayer"
+    _layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(_layer)
 
-    _content.add_child(_avatar())
+    var pad := UITheme.space("space-md")
+    var center := CenterContainer.new()
+    center.name = "SeatCenter"
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.offset_left = pad
+    center.offset_top = pad
+    center.offset_right = -pad
+    center.offset_bottom = -pad
+    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _layer.add_child(center)
+    center.add_child(_content())
+
     if occupied:
-        _content.add_child(_name_label())
-        _content.add_child(_badges())
-    else:
-        _content.add_child(_empty_badge())
+        _layer.add_child(_status_icon())
 
 
 ## 本人金色描边；空位透明底 + 虚线由 `_draw` 补；其余用普通抬升面板。
@@ -95,16 +113,34 @@ func _panel_style() -> StyleBoxFlat:
     return style
 
 
+func _content() -> Control:
+    var column := VBoxContainer.new()
+    column.name = "SeatContent"
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", UITheme.space("space-xs"))
+    column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    column.add_child(_avatar())
+    if occupied:
+        column.add_child(_name_label())
+        if is_host:
+            column.add_child(_host_badge())
+    else:
+        column.add_child(_empty_badge())
+    return column
+
+
 func _avatar() -> PanelContainer:
+    var side := UITheme.stage_metric("room-seat-avatar-size")
     var avatar := PanelContainer.new()
     avatar.name = "SeatAvatar"
-    avatar.custom_minimum_size = Vector2(26, 26)
+    avatar.custom_minimum_size = Vector2(side, side)
     avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    avatar.add_theme_stylebox_override("panel", _avatar_style())
+    avatar.add_theme_stylebox_override("panel", _avatar_style(side))
 
     var initial := "+" if not occupied else display_name.substr(0, 1)
-    var text := UIControls.label(initial, UITheme.font_size("font-body-sm"), false)
+    var text := UIControls.label(initial, UITheme.font_size("font-title"), false)
     text.name = "SeatAvatarText"
     text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -119,9 +155,9 @@ func _avatar() -> PanelContainer:
     return avatar
 
 
-func _avatar_style() -> StyleBoxFlat:
+func _avatar_style(side: int) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
-    style.set_corner_radius_all(13)
+    style.set_corner_radius_all(side / 2)
     style.set_content_margin_all(0)
     style.set_border_width_all(1)
     if not occupied:
@@ -146,7 +182,7 @@ func _name_label() -> Label:
     return label
 
 
-## 空位胶囊：方向 A 的空位卡用胶囊写明「等待加入」，触屏端同样可读。
+## 空位胶囊：用胶囊写明「等待加入」，触屏端同样可读。
 func _empty_badge() -> Label:
     var pill := UIControls.pill_label(tr("ui.room.seat_empty"), "neutral", "font-caption")
     pill.name = "SeatEmptyBadge"
@@ -156,25 +192,27 @@ func _empty_badge() -> Label:
     return pill
 
 
-func _badges() -> HBoxContainer:
-    var badges := HBoxContainer.new()
-    badges.name = "SeatBadges"
-    badges.alignment = BoxContainer.ALIGNMENT_CENTER
-    badges.add_theme_constant_override("separation", UITheme.space("space-xs"))
-    badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    if is_host:
-        var host := UIControls.pill_label(tr("ui.room.host"), "accent", "font-caption")
-        host.name = "HostBadge"
-        badges.add_child(host)
-    var ready := is_ready
-    var state := UIControls.pill_label(
-        tr("ui.room.seat_ready") if ready else tr("ui.room.seat_unready"),
-        "success" if ready else "neutral",
-        "font-caption",
-    )
-    state.name = "ReadyBadge"
-    badges.add_child(state)
-    return badges
+func _host_badge() -> Label:
+    var pill := UIControls.pill_label(tr("ui.room.host"), "accent", "font-caption")
+    pill.name = "HostBadge"
+    pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return pill
+
+
+func _status_icon() -> RoomStatusIcon:
+    var side := UITheme.stage_metric("room-seat-status-size")
+    var inset := UITheme.space(CORNER_INSET)
+    var icon := RoomStatusIcon.new()
+    icon.name = "ReadyStatus"
+    icon.setup(is_ready, side)
+    icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
+    icon.offset_left = inset
+    icon.offset_top = inset
+    icon.offset_right = inset + side
+    icon.offset_bottom = inset + side
+    return icon
 
 
 func _on_kick_pressed() -> void:
