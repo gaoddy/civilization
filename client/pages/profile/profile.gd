@@ -113,7 +113,9 @@ func _loading_hint() -> CenterContainer:
     var center := CenterContainer.new()
     center.name = "ProfileStatusWrap"
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    var status := UIControls.label(tr("ui.profile.loading"), UITheme.font_size("font-body"))
+    var status := UIControls.label(
+        tr("ui.profile.loading"), UITheme.font_size("font-body"), false
+    )
     status.name = "ProfileStatus"
     status.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
     center.add_child(status)
