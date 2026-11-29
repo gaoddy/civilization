@@ -276,7 +276,10 @@ impl AccountStore {
         avatar_id: &str,
         now_ms: u64,
     ) -> Result<AccountView, ErrorMessage> {
-        if !crate::content::avatar_ids().iter().any(|id| id == avatar_id) {
+        if !crate::content::avatar_ids()
+            .iter()
+            .any(|id| id == avatar_id)
+        {
             return Err(error_message("BAD_PAYLOAD", "头像不存在", false));
         }
         let Some(account) = self.by_id.get(player_id).cloned() else {
@@ -463,7 +466,11 @@ mod tests {
             .await
             .expect("内存账号应创建成功");
         assert_eq!(
-            store.view(&account.player_id).expect("账号存在").avatar_id.to_string(),
+            store
+                .view(&account.player_id)
+                .expect("账号存在")
+                .avatar_id
+                .to_string(),
             ""
         );
 

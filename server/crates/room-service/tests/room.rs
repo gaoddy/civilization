@@ -1899,7 +1899,10 @@ fn room_update_carries_player_avatar() {
     let host_id = players[0].player_id.clone();
     let before = registry.room_update(&room_id).expect("房间存在");
     assert!(
-        before.players.iter().all(|player| player.avatar_id.to_string() == ""),
+        before
+            .players
+            .iter()
+            .all(|player| player.avatar_id.to_string() == ""),
         "未设置头像时下发空串"
     );
 

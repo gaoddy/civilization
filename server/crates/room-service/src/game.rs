@@ -145,7 +145,10 @@ pub enum RoomCommand {
     /// 房主切换机器人补位；由连接层在大厅阶段处理。
     SetBotFill { player_id: String, enabled: bool },
     /// 玩家头像已更新；由连接层持久化后转发，仅大厅座位行需要刷新。
-    SetAvatar { player_id: String, avatar_id: String },
+    SetAvatar {
+        player_id: String,
+        avatar_id: String,
+    },
     /// 招募意图；`client_intent_id` 用于幂等去重。
     Intent {
         player_id: String,
