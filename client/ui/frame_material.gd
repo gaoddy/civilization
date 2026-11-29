@@ -210,6 +210,26 @@ static func clear_tree(root: Node) -> void:
 			victim.queue_free()
 
 
+## 设置时代装饰：给已应用 FrameMaterial 的控件设置时代纹样
+## @param control 目标控件
+## @param era_index 时代索引 (0-6)
+## @param glow_strength 发光强度 (0.0-2.0)，用于交互效果
+static func set_era_decoration(control: Control, era_index: int, glow_strength: float = 0.0) -> void:
+	if era_index < 0 or era_index > 6:
+		push_error("Invalid era_index: %d, must be 0-6" % era_index)
+		return
+
+	var holder := control.get_node_or_null(HOLDER_NAME) as Node
+	var overlay := holder.get_node_or_null(OVERLAY_NAME) as ColorRect if holder != null else null
+	if overlay == null:
+		push_warning("Control has no FrameMaterial overlay, call apply() first")
+		return
+
+	overlay.set_meta("era_index", era_index)
+	overlay.set_meta("glow_strength", glow_strength)
+	_sync(overlay, control)
+
+
 ## 整棵子树统一接入：只给最外层承担表面的控件加材质，嵌套面板不重复描边。
 ## 卡牌表面按卡面 `card_id` 取时代色与三连标记；按钮与可拖拽卡自动开启引导流光。
 static func apply_to_tree(root: Node, style: int, opts: Dictionary = {}) -> int:
@@ -345,6 +365,19 @@ static func _sync(overlay: ColorRect, target: Control) -> void:
 	material.set_shader_parameter("golden_tint", Vector3(gold.r, gold.g, gold.b))
 	material.set_shader_parameter("golden", 1.0 if bool(overlay.get_meta("golden", false)) else 0.0)
 	material.set_shader_parameter("guide", 1.0 if bool(overlay.get_meta("guide", false)) else 0.0)
+
+	# 纹样系统：如果设置了时代索引，加载对应纹样纹理
+	if overlay.has_meta("era_index"):
+		var era_index: int = overlay.get_meta("era_index", -1)
+		if era_index >= 0 and era_index <= 6:
+			var pattern_path := "res://assets/common/patterns/era_%d_pattern.png" % (era_index + 1)
+			var pattern_texture := load(pattern_path) as Texture2D
+			if pattern_texture != null:
+				material.set_shader_parameter("pattern_texture", pattern_texture)
+				var era_color := UITheme.get_era_color(era_index, "main")
+				material.set_shader_parameter("era_color", era_color)
+				material.set_shader_parameter("use_pattern", true)
+				material.set_shader_parameter("glow_strength", overlay.get_meta("glow_strength", 0.0))
 
 
 static func _corner(target: Control) -> float:
