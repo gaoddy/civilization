@@ -12,8 +12,7 @@
 //! 待选时与 sim 一样走超时路径：不执行该意图，放弃待选并结束本座位。
 
 use std::collections::BTreeSet;
-use std::fs::{self, File};
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::path::Path;
 
 use ai_core::{ACTION_FEATURE_DIM, Action, ActionFeatures, Observation};
@@ -21,12 +20,12 @@ use rule_engine::data::Catalog;
 use rule_engine::intent::Intent;
 use rule_engine::playstyles;
 use rule_engine::state::Seat;
-use serde::{Deserialize, Serialize};
 
+use crate::demos_bin::{DemoBinaryWriter, DemoMetadata, FLAG_ABLATE_FEATURES};
 use crate::env::{Env, IntentOutcome};
 
 /// 一行教师演示：一条决策的观测、候选与教师选择。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DemoRow {
     /// 观测向量（`ai_core::OBS_DIM` 维）。
     pub obs: Vec<f32>,
@@ -137,9 +136,15 @@ pub fn export(
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
-    let file = File::create(out).map_err(|error| format!("创建文件失败：{error}"))?;
-    let mut writer = BufWriter::new(file);
-    let mut decisions = 0usize;
+    let episodes_u32 = u32::try_from(episodes).map_err(|_| "局数超过 2^32".to_string())?;
+    let flags = if ablate { FLAG_ABLATE_FEATURES } else { 0 };
+    let metadata = DemoMetadata {
+        strategy_version: version.to_string(),
+        catalog_hash: ai_core::catalog_hash(catalog),
+        producer: "ai-train teacher-demos".to_string(),
+        episodes: episodes_u32,
+    };
+    let mut writer = DemoBinaryWriter::create(out, metadata, flags)?;
     for index in 0..episodes {
         let game_seed = sim::derive_seed(seed, index);
         let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
@@ -161,14 +166,7 @@ pub fn export(
                 .map_err(|error| format!("第 {index} 局座位 {seat}：{error}"))?;
             let done = match decision {
                 TeacherDecision::Recorded { row, done, .. } => {
-                    writeln!(
-                        writer,
-                        "{}",
-                        serde_json::to_string(&row)
-                            .map_err(|error| format!("序列化失败：{error}"))?
-                    )
-                    .map_err(|error| format!("写入失败：{error}"))?;
-                    decisions += 1;
+                    writer.write_row(&row)?;
                     done
                 }
                 TeacherDecision::TimedOut { done } => done,
@@ -179,12 +177,10 @@ pub fn export(
             }
         }
     }
-    writer
-        .flush()
-        .map_err(|error| format!("刷新失败：{error}"))?;
+    let written = writer.finish()?;
     Ok(DemoStats {
         episodes,
-        decisions,
+        decisions: written.decisions as usize,
     })
 }
 
@@ -399,14 +395,10 @@ mod tests {
     fn export_writes_every_teacher_action_from_its_candidate_list() {
         let catalog = catalog();
         let dir = TempDir::new();
-        let out = dir.path().join("demos.jsonl");
+        let out = dir.path().join("demos.bin");
         let stats = export(&catalog, &out, 1, 0, "v-test", false).expect("导出");
         assert!(stats.decisions > 0);
-        let text = fs::read_to_string(&out).expect("读取演示");
-        let rows: Vec<DemoRow> = text
-            .lines()
-            .map(|line| serde_json::from_str(line).expect("演示行"))
-            .collect();
+        let rows = crate::demos_bin::read_all(&out).expect("读取演示").rows;
         assert_eq!(rows.len(), stats.decisions);
 
         let game_seed = sim::derive_seed(0, 0);
@@ -452,51 +444,23 @@ mod tests {
     fn export_records_game_with_fizzling_effect_play() {
         let catalog = catalog();
         let dir = TempDir::new();
-        let out = dir.path().join("demos.jsonl");
+        let out = dir.path().join("demos.bin");
         let stats =
             export(&catalog, &out, 1, 46, "v-test", false).expect("含落空出牌的整局应能导出");
         assert!(stats.decisions > 0, "整局应产出演示行");
         assert_eq!(stats.decisions, read_rows(&out).len(), "写入行数与统计一致");
     }
 
-    /// JSONL 往返：字段名与类型固定。
-    #[test]
-    fn demo_row_round_trips_json() {
-        let row = DemoRow {
-            obs: vec![0.25, -0.5],
-            features: vec![vec![1.0; ACTION_FEATURE_DIM], vec![0.0; ACTION_FEATURE_DIM]],
-            cards: vec![3, -1],
-            heroes: vec![-1, 2],
-            skills: vec![-1, -1],
-            targets: vec![-1, 7],
-            kinds: vec![0, 4],
-            chosen: 1,
-            strategy_version: "abc-seed-0".to_string(),
-        };
-        let text = serde_json::to_string(&row).expect("序列化");
-        let back: DemoRow = serde_json::from_str(&text).expect("反序列化");
-        assert_eq!(back, row);
-
-        let value: serde_json::Value = serde_json::from_str(&text).expect("JSON 值");
-        assert_eq!(value["chosen"], 1);
-        assert_eq!(value["strategy_version"], "abc-seed-0");
-        assert_eq!(value["features"].as_array().map(Vec::len), Some(2));
-    }
-
     /// 0 局直接拒绝，避免写出空文件。
     #[test]
     fn export_rejects_zero_episodes() {
-        let error = export(&catalog(), Path::new("unused.jsonl"), 0, 0, "v-test", false)
+        let error = export(&catalog(), Path::new("unused.bin"), 0, 0, "v-test", false)
             .expect_err("0 局必须拒绝");
         assert!(error.contains("局数"), "{error}");
     }
 
     fn read_rows(path: &Path) -> Vec<DemoRow> {
-        fs::read_to_string(path)
-            .expect("读取演示")
-            .lines()
-            .map(|line| serde_json::from_str(line).expect("演示行"))
-            .collect()
+        crate::demos_bin::read_all(path).expect("读取演示").rows
     }
 
     /// 教师导出的 `obs`/`features` 也走消融：开关打开后扩展位全为 0。
@@ -504,13 +468,21 @@ mod tests {
     fn export_with_ablation_zeroes_obs_and_candidate_values() {
         let catalog = catalog();
         let dir = TempDir::new();
-        let plain_path = dir.path().join("demos-plain.jsonl");
-        let ablated_path = dir.path().join("demos-ablated.jsonl");
+        let plain_path = dir.path().join("demos-plain.bin");
+        let ablated_path = dir.path().join("demos-ablated.bin");
         export(&catalog, &plain_path, 1, 0, "v-test", false).expect("导出未消融演示");
         export(&catalog, &ablated_path, 1, 0, "v-test", true).expect("导出消融演示");
 
-        let plain = read_rows(&plain_path);
-        let ablated = read_rows(&ablated_path);
+        let plain_file = crate::demos_bin::read_all(&plain_path).expect("读取未消融演示");
+        let ablated_file = crate::demos_bin::read_all(&ablated_path).expect("读取消融演示");
+        assert_eq!(plain_file.flags, 0, "未消融演示不应带消融标记");
+        assert_eq!(
+            ablated_file.flags,
+            crate::demos_bin::FLAG_ABLATE_FEATURES,
+            "消融演示应带消融标记"
+        );
+        let plain = plain_file.rows;
+        let ablated = ablated_file.rows;
         assert_eq!(plain.len(), ablated.len(), "消融不应改变教师决策数");
         assert!(!plain.is_empty());
 

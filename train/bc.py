@@ -1,7 +1,8 @@
 """C1 行为克隆(BC)：用 R9 教师演示热启动策略网络。
 
-演示由 Rust `ai-train teacher-demos` 生成：每行一条决策、`chosen` 是教师动作
-在该决策候选列表中的下标。候选顺序与 `ai_model::forward_scored` 的 `logits`
+演示由 Rust `ai-train teacher-demos` 生成的二进制 `demos.bin`：每条记录一条
+决策、`chosen` 是教师动作在该决策候选列表中的下标。候选顺序与
+`ai_model::forward_scored` 的 `logits`
 一致(`hierarchical_logits` 只改变归一化范围、不改变顺序)、因此损失直接用
 ``-log softmax(logits)[chosen]``。
 
@@ -32,6 +33,8 @@ import numpy.typing as npt
 from mlx.nn.utils import value_and_grad
 from safetensors import safe_open
 
+from train.demos_bin import DemoDataset as DemoDataset
+from train.demos_bin import read_demos
 from train.model import (
     ACTION_KIND_SLOTS,
     ModelConfig,
@@ -48,7 +51,8 @@ DEFAULT_EVAL_BATCH = 512
 #: 演示文件硬上限; 超过直接拒绝, 避免 GB 级输入把内存吃穿。
 DEFAULT_MAX_DEMOS_BYTES = 512 * 1024 * 1024
 #: 超过该体积先告警, 提示演示数据已到需要压缩/分批的规模。
-WARN_DEMOS_BYTES = 128 * 1024 * 1024
+#: 二进制格式下 200 局约 130-160 MB, 1 GiB 只是异常放大时的提醒线。
+WARN_DEMOS_BYTES = 1024 * 1024 * 1024
 
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "bc.json"
@@ -75,36 +79,6 @@ REQUIRED_METADATA = (
 
 
 @dataclass(frozen=True)
-class DemoDataset:
-    """一份已校验的教师演示。"""
-
-    #: `(samples, obs_dim)` 的观测矩阵。
-    obs: npt.NDArray[np.float32]
-    #: 每条决策的候选特征、形状 `(candidates, feature_dim)`。
-    features: tuple[npt.NDArray[np.float32], ...]
-    cards: tuple[npt.NDArray[np.int32], ...]
-    heroes: tuple[npt.NDArray[np.int32], ...]
-    skills: tuple[npt.NDArray[np.int32], ...]
-    targets: tuple[npt.NDArray[np.int32], ...]
-    kinds: tuple[npt.NDArray[np.int32], ...]
-    #: 每条决策的教师动作下标。
-    chosen: npt.NDArray[np.int64]
-    strategy_version: str
-
-    @property
-    def samples(self) -> int:
-        return int(self.obs.shape[0])
-
-    @property
-    def obs_dim(self) -> int:
-        return int(self.obs.shape[1])
-
-    @property
-    def feature_dim(self) -> int:
-        return int(self.features[0].shape[1]) if self.features else 0
-
-
-@dataclass(frozen=True)
 class BCResult:
     """一次 BC 训练的评估结果。"""
 
@@ -124,154 +98,8 @@ class BCResult:
 def load_demos(
     path: str | Path, *, max_bytes: int = DEFAULT_MAX_DEMOS_BYTES
 ) -> DemoDataset:
-    """流式读取 JSONL 演示并校验字段长度、下标范围与版本一致性。
-
-    逐行解析、不把整个文件读成字符串; `max_bytes` 是文件体积硬上限。
-    """
-    target = Path(path)
-    size = target.stat().st_size
-    if size > max_bytes:
-        raise ValueError(
-            f"演示文件 {target} 体积 {size} 字节超过上限 {max_bytes}; "
-            "请压缩或分批生成"
-        )
-    if size > WARN_DEMOS_BYTES:
-        print(
-            f"警告：演示文件 {target} 体积 {size / (1024 * 1024):.1f} MB, "
-            "已进入需要分批/压缩的规模",
-            file=sys.stderr,
-        )
-
-    obs_rows: list[npt.NDArray[np.float32]] = []
-    feature_rows: list[npt.NDArray[np.float32]] = []
-    card_rows: list[npt.NDArray[np.int32]] = []
-    hero_rows: list[npt.NDArray[np.int32]] = []
-    skill_rows: list[npt.NDArray[np.int32]] = []
-    target_rows: list[npt.NDArray[np.int32]] = []
-    kind_rows: list[npt.NDArray[np.int32]] = []
-    chosen: list[int] = []
-    versions: set[str] = set()
-    obs_dim: int | None = None
-    feature_dim: int | None = None
-    number = 0
-
-    with target.open(encoding="utf-8") as handle:
-        for line in handle:
-            if not line.strip():
-                continue
-            number += 1
-            value: Any = json.loads(line)
-            if not isinstance(value, dict):
-                raise ValueError(f"{target} 第 {number} 行不是 JSON 对象")
-            row = cast(dict[str, Any], value)
-
-            observation = _float_list(row.get("obs"), "obs", number)
-            if obs_dim is None:
-                obs_dim = len(observation)
-            elif len(observation) != obs_dim:
-                raise ValueError(
-                    f"第 {number} 行 obs 长度 {len(observation)} 与首行 {obs_dim} 不符"
-                )
-
-            features_value = row.get("features")
-            if not isinstance(features_value, list) or not features_value:
-                raise ValueError(f"第 {number} 行 features 应为非空数组")
-            features: list[list[float]] = []
-            for position, candidate in enumerate(features_value):
-                features.append(_float_list(candidate, f"features[{position}]", number))
-            if feature_dim is None:
-                feature_dim = len(features[0])
-                if feature_dim == 0:
-                    raise ValueError(f"第 {number} 行 features 的候选宽度为 0")
-            if any(len(values) != feature_dim for values in features):
-                raise ValueError(f"第 {number} 行 features 的候选宽度不一致")
-
-            count = len(features)
-            cards = _int_list(row.get("cards"), "cards", number)
-            heroes = _int_list(row.get("heroes"), "heroes", number)
-            skills = _int_list(row.get("skills"), "skills", number)
-            targets = _int_list(row.get("targets"), "targets", number)
-            kinds = _int_list(row.get("kinds"), "kinds", number)
-            for name, values in (
-                ("cards", cards),
-                ("heroes", heroes),
-                ("skills", skills),
-                ("targets", targets),
-                ("kinds", kinds),
-            ):
-                if len(values) != count:
-                    raise ValueError(
-                        f"第 {number} 行 {name} 长度 {len(values)} 与候选数 {count} 不符"
-                    )
-            if any(kind < 0 or kind >= ACTION_KIND_SLOTS for kind in kinds):
-                raise ValueError(f"第 {number} 行 kinds 超出 [0, {ACTION_KIND_SLOTS})")
-
-            chosen_value = row.get("chosen")
-            if isinstance(chosen_value, bool) or not isinstance(chosen_value, int):
-                raise ValueError(f"第 {number} 行 chosen 应为整数")
-            if not 0 <= chosen_value < count:
-                raise ValueError(f"第 {number} 行 chosen={chosen_value} 超出候选数 {count}")
-
-            version = row.get("strategy_version")
-            if not isinstance(version, str) or not version:
-                raise ValueError(f"第 {number} 行 strategy_version 应为非空字符串")
-            versions.add(version)
-
-            obs_rows.append(np.asarray(observation, dtype=np.float32))
-            feature_rows.append(np.asarray(features, dtype=np.float32))
-            card_rows.append(np.asarray(cards, dtype=np.int32))
-            hero_rows.append(np.asarray(heroes, dtype=np.int32))
-            skill_rows.append(np.asarray(skills, dtype=np.int32))
-            target_rows.append(np.asarray(targets, dtype=np.int32))
-            kind_rows.append(np.asarray(kinds, dtype=np.int32))
-            chosen.append(chosen_value)
-
-    if number == 0:
-        raise ValueError(f"演示文件为空：{target}")
-    if len(versions) != 1:
-        raise ValueError(f"演示的 strategy_version 不一致：{sorted(versions)}")
-    if obs_dim is None or obs_dim == 0:
-        raise ValueError("演示的 obs 为空")
-    obs = np.stack(obs_rows)
-    if not bool(np.isfinite(obs).all()):
-        raise ValueError("obs 含非有限值")
-
-    return DemoDataset(
-        obs=obs,
-        features=tuple(feature_rows),
-        cards=tuple(card_rows),
-        heroes=tuple(hero_rows),
-        skills=tuple(skill_rows),
-        targets=tuple(target_rows),
-        kinds=tuple(kind_rows),
-        chosen=np.asarray(chosen, dtype=np.int64),
-        strategy_version=next(iter(versions)),
-    )
-
-
-def _float_list(value: Any, field: str, line: int) -> list[float]:
-    if not isinstance(value, list) or not value:
-        raise ValueError(f"第 {line} 行 {field} 应为非空数组")
-    result: list[float] = []
-    for item in value:
-        if isinstance(item, bool) or not isinstance(item, (int, float)):
-            raise ValueError(f"第 {line} 行 {field} 含非数值项 {item!r}")
-        number = float(item)
-        if not np.isfinite(number):
-            raise ValueError(f"第 {line} 行 {field} 含非有限值")
-        result.append(number)
-    return result
-
-
-def _int_list(value: Any, field: str, line: int) -> list[int]:
-    if not isinstance(value, list):
-        raise ValueError(f"第 {line} 行 {field} 应为数组")
-    result: list[int] = []
-    for item in value:
-        if isinstance(item, bool) or not isinstance(item, int):
-            raise ValueError(f"第 {line} 行 {field} 含非整数项 {item!r}")
-        result.append(item)
-    return result
+    """读取二进制 `demos.bin` 并校验体积上限。"""
+    return read_demos(path, max_bytes=max_bytes, warn_bytes=WARN_DEMOS_BYTES)
 
 
 # ---------------------------------------------------------------------------
@@ -402,12 +230,51 @@ def _sample_loss(model: Policy, dataset: DemoDataset, index: int) -> mx.array:
 
 
 def _batch_loss(model: Policy, dataset: DemoDataset, indices: Sequence[int]) -> mx.array:
-    # Policy.forward_scored 一次只接受一份观测与一组候选(无 batch/segment 维),
-    # 候选数又逐决策不同, 因此这里逐样本前向; 批量前向列为后续项。
+    """批量前向：按候选数分桶调用 `score_batch`, 避免逐样本循环。"""
     if not indices:
         return mx.array(0.0, dtype=mx.float32)
-    losses = [_sample_loss(model, dataset, int(index)) for index in indices]
-    return mx.stack(losses).mean()
+
+    indices_arr = np.asarray(indices, dtype=np.int64)
+    counts = np.array([len(dataset.features[int(i)]) for i in indices_arr], dtype=np.int64)
+
+    all_logps: list[mx.array] = []
+    for count in np.unique(counts):
+        bucket_mask = counts == count
+        bucket_indices = indices_arr[bucket_mask]
+        if bucket_indices.size == 0:
+            continue
+
+        B = int(bucket_indices.size)
+        C = int(count)
+
+        obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
+        features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
+        cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
+        heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
+        skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
+        targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
+        kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
+        offsets = np.arange(B + 1, dtype=np.int64) * C
+        actions = np.array([dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64)
+
+        logps_bucket, _, _ = model.score_batch(
+            mx.array(obs_batch),
+            mx.array(features_batch),
+            mx.array(cards_batch),
+            mx.array(heroes_batch),
+            mx.array(skills_batch),
+            mx.array(targets_batch),
+            mx.array(kinds_batch),
+            mx.array(offsets),
+            mx.array(actions),
+        )
+        all_logps.append(logps_bucket)
+
+    if not all_logps:
+        return mx.array(0.0, dtype=mx.float32)
+
+    logps = mx.concatenate(all_logps)
+    return -logps.mean()
 
 
 def evaluate(
@@ -423,23 +290,64 @@ def evaluate(
     )
     if order.size == 0:
         return 0.0, 0.0
+
     correct = 0
     total_loss = 0.0
     for start in range(0, int(order.size), DEFAULT_EVAL_BATCH):
         chunk = order[start : start + DEFAULT_EVAL_BATCH]
-        losses: list[mx.array] = []
-        hits: list[mx.array] = []
-        for raw in chunk:
-            index = int(raw)
-            logits = _logits(model, dataset, index)
-            logp = logits - mx.logsumexp(logits)
-            losses.append(-logp[int(dataset.chosen[index])])
-            hits.append((mx.argmax(logits) == int(dataset.chosen[index])).astype(mx.int32))
-        loss_array = mx.stack(losses)
-        hit_array = mx.stack(hits)
-        mx.eval(loss_array, hit_array)
-        total_loss += float(np.sum(np.array(loss_array, dtype=np.float64)))
-        correct += int(np.sum(np.array(hit_array)))
+        counts = np.array([len(dataset.features[int(i)]) for i in chunk], dtype=np.int64)
+
+        all_logps: list[mx.array] = []
+        all_preds: list[mx.array] = []
+        for count in np.unique(counts):
+            bucket_mask = counts == count
+            bucket_indices = chunk[bucket_mask]
+            if bucket_indices.size == 0:
+                continue
+
+            B = int(bucket_indices.size)
+            C = int(count)
+
+            obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
+            features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
+            cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
+            heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
+            skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
+            targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
+            kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
+            offsets = np.arange(B + 1, dtype=np.int64) * C
+            actions = np.array([dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64)
+
+            logps_bucket, _, _ = model.score_batch(
+                mx.array(obs_batch),
+                mx.array(features_batch),
+                mx.array(cards_batch),
+                mx.array(heroes_batch),
+                mx.array(skills_batch),
+                mx.array(targets_batch),
+                mx.array(kinds_batch),
+                mx.array(offsets),
+                mx.array(actions),
+            )
+
+            all_logps.append(logps_bucket)
+            bucket_logits = []
+            for _, idx in enumerate(bucket_indices):
+                logits_i = _logits(model, dataset, int(idx))
+                bucket_logits.append(mx.argmax(logits_i))
+            all_preds.append(mx.stack(bucket_logits))
+
+        if all_logps:
+            logps = mx.concatenate(all_logps)
+            preds = mx.concatenate(all_preds)
+            chosen_chunk = mx.array(
+                [int(dataset.chosen[int(i)]) for i in chunk], dtype=mx.int32
+            )
+
+            mx.eval(logps, preds)
+            total_loss += float(np.sum(np.array(-logps, dtype=np.float64)))
+            correct += int(np.sum(np.array((preds == chosen_chunk).astype(mx.int32))))
+
     count = int(order.size)
     return correct / count, total_loss / count
 
@@ -615,7 +523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m train.bc",
         description="用 Rust teacher-demos 的演示做行为克隆、热启动 C1。",
     )
-    parser.add_argument("--demos", required=True, type=Path, help="演示 JSONL 路径")
+    parser.add_argument("--demos", required=True, type=Path, help="演示 demos.bin 路径")
     parser.add_argument("--init", required=True, type=Path, help="C0 deploy.safetensors")
     parser.add_argument("--out", required=True, type=Path, help="产物目录")
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)

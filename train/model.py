@@ -34,6 +34,9 @@ from safetensors.numpy import save_file
 ATTN_HEADS = 4
 #: 动作类别槽位数(Rust `ai_core::ACTION_KIND_SLOTS`)。
 ACTION_KIND_SLOTS = 16
+#: 批量层级归一用的掩码值。必须是有限值：全 False 的类别行若喂 -inf,
+#: logsumexp 反向的 softmax 会得到 NaN,再被上游 0 乘成 NaN 梯度。
+_MASKED_LOGIT = -1e30
 #: 选英雄整批的类别编号(Rust `Action::PICK_HERO_KIND`)。
 PICK_HERO_KIND = 14
 #: 层归一化的稳定项,与 Rust `LAYER_NORM_EPS` 一致。
@@ -109,6 +112,34 @@ class _Attn(Module):
         scores = (queries @ keys.transpose(0, 2, 1)) * scale
         weights = mx.softmax(scores, axis=-1)
         context = (weights @ values).transpose(1, 0, 2).reshape((count, hidden))
+        return tokens + self.o(context)
+
+    def batched(self, tokens: mx.array) -> mx.array:
+        """`[B, c, H]` 的逐行自注意力; 同一行内 c 个候选互相关注。
+
+        桶内每行候选数相同, 因此不需要掩码, 计算顺序与 `__call__` 的单决策
+        注意力一致。
+        """
+        batch, count, hidden = (int(size) for size in tokens.shape)
+        if count == 0:
+            return tokens
+        head_dim = hidden // ATTN_HEADS
+        scale = 1.0 / float(np.sqrt(head_dim))
+        normed = self.ln(tokens)
+        queries = self.q(normed).reshape((batch, count, ATTN_HEADS, head_dim)).transpose(
+            0, 2, 1, 3
+        )
+        keys = self.k(normed).reshape((batch, count, ATTN_HEADS, head_dim)).transpose(
+            0, 2, 1, 3
+        )
+        values = self.v(normed).reshape((batch, count, ATTN_HEADS, head_dim)).transpose(
+            0, 2, 1, 3
+        )
+        scores = (queries @ keys.transpose(0, 1, 3, 2)) * scale
+        weights = mx.softmax(scores, axis=-1)
+        context = (weights @ values).transpose(0, 2, 1, 3).reshape(
+            (batch, count, hidden)
+        )
         return tokens + self.o(context)
 
 
@@ -209,7 +240,7 @@ class Policy(Module):
 
     def _value(self, trunk: mx.array) -> mx.array:
         hidden = mx.maximum(self.value[0](trunk), 0.0)
-        return self.value[1](hidden).reshape((1,))
+        return self.value[1](hidden).reshape((-1,))
 
     def _candidate_tokens(
         self,
@@ -236,7 +267,7 @@ class Policy(Module):
 
     def _group_scores(self, attended: mx.array) -> mx.array:
         hidden = mx.maximum(self.group[0](attended), 0.0)
-        return self.group[1](hidden).reshape((-1,))
+        return self.group[1](hidden).reshape(attended.shape[:-1])
 
     def _hero_scores(self, trunk: mx.array, heroes: mx.array) -> mx.array:
         count = int(heroes.size)
@@ -249,6 +280,183 @@ class Policy(Module):
         )
         hidden = mx.maximum(self.hero_head[0](inputs), 0.0)
         return self.hero_head[1](hidden).reshape((count,))
+
+    def _hero_scores_batched(self, trunk: mx.array, heroes: mx.array) -> mx.array:
+        """`[B, c]` 英雄候选打分; 尾维展开成 token, 与单决策英雄头同权。"""
+        batch, count = (int(size) for size in heroes.shape)
+        inputs = mx.concatenate(
+            [
+                _embedding(self.hero.emb, heroes, "hero.emb"),
+                mx.broadcast_to(trunk[:, None, :], (batch, count, int(trunk.shape[-1]))),
+            ],
+            axis=2,
+        )
+        hidden = mx.maximum(self.hero_head[0](inputs), 0.0)
+        return self.hero_head[1](hidden).reshape((batch, count))
+
+    def _candidate_tokens_batched(
+        self,
+        trunk: mx.array,
+        features: mx.array,
+        cards: mx.array,
+        heroes: mx.array,
+        skills: mx.array,
+        targets: mx.array,
+    ) -> mx.array:
+        """`[B, c, H]` 候选 token; 与单决策 `_candidate_tokens` 同权。"""
+        batch, count = (int(size) for size in cards.shape)
+        inputs = mx.concatenate(
+            [
+                _embedding(self.card.emb, cards, "card.emb"),
+                _embedding(self.hero.emb, heroes, "hero.emb"),
+                _embedding(self.skill.emb, skills, "skill.emb"),
+                _embedding(self.card.emb, targets, "card.emb"),
+                features,
+                mx.broadcast_to(
+                    trunk[:, None, :], (batch, count, int(trunk.shape[-1]))
+                ),
+            ],
+            axis=2,
+        )
+        return mx.maximum(self.cand[0](inputs), 0.0)
+
+    def score_batch(
+        self,
+        obs: mx.array,
+        features: mx.array,
+        cards: mx.array,
+        heroes: mx.array,
+        skills: mx.array,
+        targets: mx.array,
+        kinds: mx.array,
+        offsets: mx.array,
+        actions: mx.array,
+    ) -> tuple[mx.array, mx.array, mx.array]:
+        """一次给整批 `[N, M]` 决策打分, 返回 `logps`、熵与价值各 `[N]`。
+
+        按每行有效候选数 `c_i = offsets[i+1] - offsets[i]` 分桶：同一桶内所有行
+        恰好 `c` 个有效候选, 所以不需要 padding 与注意力掩码, 注意力语义与
+        单决策 `__call__` 完全一致。直接 padding 到 `[N, M]` 会构造
+        `[N, 4, M, M]` 的注意力, 生产容量 `N=4500, M=256` 时不可接受。
+        """
+        cfg = self.cfg
+        if obs.ndim != 2 or int(obs.shape[1]) != cfg.obs_dim:
+            raise ValueError(f"观测形状 {tuple(obs.shape)} 应为 (N, {cfg.obs_dim})")
+        decisions = int(obs.shape[0])
+        counts = np.diff(np.asarray(offsets, dtype=np.int64))
+        if counts.shape != (decisions,):
+            raise ValueError(f"offsets 应给出 {decisions} 个候选数, 实际 {counts.shape}")
+        if np.any(counts < 0):
+            raise ValueError("offsets 必须单调不减")
+        actions_np = np.asarray(actions, dtype=np.int64)
+        if actions_np.shape != (decisions,):
+            raise ValueError(f"actions 形状 {actions_np.shape} 应为 ({decisions},)")
+
+        trunk_all = self._trunk(obs)
+        values = self._value(trunk_all)
+        if decisions == 0:
+            empty = mx.zeros((0,), dtype=mx.float32)
+            return empty, empty, values
+
+        parts: list[tuple[np.ndarray, mx.array, mx.array]] = []
+        for raw_count in np.unique(counts):
+            count = int(raw_count)
+            if count == 0:
+                continue
+            rows = np.nonzero(counts == count)[0]
+            rows_mx = mx.array(rows, dtype=mx.int32)
+            obs_b = mx.take(obs, rows_mx, axis=0)
+            trunk_b = mx.take(trunk_all, rows_mx, axis=0)
+            features_b = mx.take(features, rows_mx, axis=0)[:, :count, :]
+            cards_b = mx.take(cards, rows_mx, axis=0)[:, :count]
+            skills_b = mx.take(skills, rows_mx, axis=0)[:, :count]
+            targets_b = mx.take(targets, rows_mx, axis=0)[:, :count]
+            kinds_b = mx.take(kinds, rows_mx, axis=0)[:, :count].astype(mx.int32)
+            heroes_b = _resolve_heroes_batched(
+                obs_b, mx.take(heroes, rows_mx, axis=0)[:, :count]
+            )
+            chosen = mx.array(actions_np[rows], dtype=mx.int32)
+
+            kinds_np = np.asarray(kinds_b)
+            if np.any(kinds_np < 0):
+                raise ValueError("有效候选前缀里出现负 kind")
+            hero_rows = np.all(kinds_np == PICK_HERO_KIND, axis=1)
+            logps_b, entropies_b = self._score_bucket(
+                obs_b,
+                trunk_b,
+                features_b,
+                cards_b,
+                heroes_b,
+                skills_b,
+                targets_b,
+                kinds_b,
+                chosen,
+                hero_rows,
+            )
+            parts.append((rows, logps_b, entropies_b))
+
+        zero_rows = np.nonzero(counts == 0)[0]
+        if zero_rows.size:
+            zeros = mx.zeros((len(zero_rows),), dtype=mx.float32)
+            parts.append((zero_rows, zeros, zeros))
+
+        rows_all = np.concatenate([rows for rows, _, _ in parts])
+        logps_all = mx.concatenate([logps for _, logps, _ in parts])
+        entropies_all = mx.concatenate([entropies for _, _, entropies in parts])
+        order = np.argsort(rows_all)
+        if not np.array_equal(rows_all[order], np.arange(decisions)):
+            raise ValueError("批次分桶没有覆盖全部决策")
+        index = mx.array(order, dtype=mx.int32)
+        return (
+            mx.take(logps_all, index, axis=0),
+            mx.take(entropies_all, index, axis=0),
+            values,
+        )
+
+    def _score_bucket(
+        self,
+        obs: mx.array,
+        trunk: mx.array,
+        features: mx.array,
+        cards: mx.array,
+        heroes: mx.array,
+        skills: mx.array,
+        targets: mx.array,
+        kinds: mx.array,
+        chosen: mx.array,
+        hero_rows: np.ndarray,
+    ) -> tuple[mx.array, mx.array]:
+        """一个同候选数的桶：逐行选英雄头或普通头, 返回 `logp` 与熵 `[B]`。"""
+        if bool(np.all(hero_rows)):
+            scores = self._hero_scores_batched(trunk, heroes)
+            logp_all = _log_softmax_rows(scores)
+            entropies = -mx.sum(mx.exp(logp_all) * logp_all, axis=1)
+        elif not bool(np.any(hero_rows)):
+            tokens = self._candidate_tokens_batched(
+                trunk, features, cards, heroes, skills, targets
+            )
+            group_logits = self._group_scores(self.attn.batched(tokens))
+            kind_logits = self.kind(trunk)
+            logp_all = _hierarchical_logits_batched(kind_logits, group_logits, kinds)
+            entropies = _hierarchical_entropy_batched(kind_logits, group_logits, kinds)
+        else:
+            tokens = self._candidate_tokens_batched(
+                trunk, features, cards, heroes, skills, targets
+            )
+            group_logits = self._group_scores(self.attn.batched(tokens))
+            kind_logits = self.kind(trunk)
+            normal_logp = _hierarchical_logits_batched(kind_logits, group_logits, kinds)
+            normal_entropy = _hierarchical_entropy_batched(
+                kind_logits, group_logits, kinds
+            )
+            hero_scores = self._hero_scores_batched(trunk, heroes)
+            hero_logp = _log_softmax_rows(hero_scores)
+            hero_entropy = -mx.sum(mx.exp(hero_logp) * hero_logp, axis=1)
+            mask = mx.array(hero_rows)
+            logp_all = mx.where(mask[:, None], hero_logp, normal_logp)
+            entropies = mx.where(mask, hero_entropy, normal_entropy)
+        logps = mx.take_along_axis(logp_all, chosen[:, None], axis=1).reshape((-1,))
+        return logps, entropies
 
 
 def _to_mx(value: ArrayLike | IndexLike) -> mx.array:
@@ -284,20 +492,104 @@ def _resolve_heroes(obs: mx.array, heroes: mx.array) -> mx.array:
     return mx.where(heroes >= 0, heroes, fallback).astype(mx.int32)
 
 
+def _resolve_heroes_batched(obs_rows: mx.array, heroes: mx.array) -> mx.array:
+    """`[B, c]` 英雄下标; 负值逐行回落到该行 `obs.hero`。"""
+    encoded = obs_rows[:, _OBS_HERO_POSITION]
+    from_obs = mx.where(
+        encoded > 0.0,
+        mx.round(encoded * _HERO_INDEX_DIVISOR) - 1.0,
+        mx.array(-1.0, dtype=mx.float32),
+    ).astype(mx.int32)
+    fallback = mx.broadcast_to(from_obs[:, None], heroes.shape)
+    return mx.where(heroes >= 0, heroes, fallback).astype(mx.int32)
+
+
+def _log_softmax_rows(values: mx.array) -> mx.array:
+    """按最后一维做 log-softmax; 先减最大值, 饱和 logits 不溢出。"""
+    shifted = values - mx.max(values, axis=-1, keepdims=True)
+    return shifted - mx.log(mx.sum(mx.exp(shifted), axis=-1, keepdims=True))
+
+
+def _hierarchical_logits_batched(
+    kind_logits: mx.array, group_logits: mx.array, kinds: mx.array
+) -> mx.array:
+    """`[B, c]` 的层级 log 概率; 逐行只在本行出现的类别上归一。
+
+    与单决策 `hierarchical_logits` 同口径：类别项只在出现的组上做
+    logsumexp, 组内项只在同组兄弟上做 logsumexp。
+    """
+    batch, count = (int(size) for size in group_logits.shape)
+    slots = mx.arange(ACTION_KIND_SLOTS, dtype=mx.int32)
+    present = mx.any(kinds[:, :, None] == slots[None, None, :], axis=1)
+    any_present = mx.any(present, axis=1)
+    kind_lse = mx.logsumexp(mx.where(present, kind_logits, _MASKED_LOGIT), axis=1)
+    kind_lse = mx.where(any_present, kind_lse, mx.zeros_like(kind_lse))
+
+    group_lse = mx.zeros((batch, count), dtype=mx.float32)
+    for kind in range(ACTION_KIND_SLOTS):
+        mask = kinds == kind
+        lse = mx.logsumexp(mx.where(mask, group_logits, _MASKED_LOGIT), axis=1)
+        lse = mx.where(mx.any(mask, axis=1), lse, mx.zeros_like(lse))
+        group_lse = mx.where(mask, lse[:, None], group_lse)
+
+    safe_kinds = mx.maximum(kinds, 0)
+    kind_of = mx.take_along_axis(kind_logits, safe_kinds, axis=1)
+    logits = kind_of - kind_lse[:, None] + group_logits - group_lse
+    return mx.where(kinds >= 0, logits, mx.zeros_like(logits))
+
+
+def _hierarchical_entropy_batched(
+    kind_logits: mx.array, group_logits: mx.array, kinds: mx.array
+) -> mx.array:
+    """`[B]` 的层级分布熵：`H(kind) + Σ_k p_k · H(group | kind=k)`。"""
+    batch = int(group_logits.shape[0])
+    slots = mx.arange(ACTION_KIND_SLOTS, dtype=mx.int32)
+    present = mx.any(kinds[:, :, None] == slots[None, None, :], axis=1)
+    any_present = mx.any(present, axis=1)
+    kind_lse = mx.logsumexp(mx.where(present, kind_logits, _MASKED_LOGIT), axis=1)
+    kind_lse = mx.where(any_present, kind_lse, mx.zeros_like(kind_lse))
+    kind_logp = mx.where(
+        present,
+        kind_logits - kind_lse[:, None],
+        mx.zeros_like(kind_logits),
+    )
+    probabilities_kind = mx.where(present, mx.exp(kind_logp), mx.zeros_like(kind_logp))
+    entropy_kind = -mx.sum(probabilities_kind * kind_logp, axis=1)
+
+    entropy_group = mx.zeros((batch,), dtype=mx.float32)
+    for kind in range(ACTION_KIND_SLOTS):
+        mask = kinds == kind
+        lse = mx.logsumexp(mx.where(mask, group_logits, _MASKED_LOGIT), axis=1)
+        lse = mx.where(mx.any(mask, axis=1), lse, mx.zeros_like(lse))
+        group_logp = group_logits - lse[:, None]
+        group_logp = mx.where(mask, group_logp, mx.zeros_like(group_logp))
+        probabilities_group = mx.exp(group_logp)
+        term = mx.where(
+            mask, probabilities_group * group_logp, mx.zeros_like(group_logp)
+        )
+        entropy_group = entropy_group + probabilities_kind[:, kind] * (
+            -mx.sum(term, axis=1)
+        )
+    return entropy_kind + entropy_group
+
+
 def _embedding(table: mx.array, indices: mx.array, name: str) -> mx.array:
-    """按行取嵌入;负下标返回全零向量(Rust `embedding`)。"""
+    """按最末维取嵌入; 负下标返回全零向量(Rust `embedding`)。
+
+    支持一维 `[c]` 与二维 `[B, c]` 下标：结果分别为 `[c, dim]` / `[B, c, dim]`。
+    """
     indices = indices.astype(mx.int32)
-    count = int(indices.size)
+    shape = tuple(int(size) for size in indices.shape)
     dim = int(table.shape[1])
-    if count == 0:
-        return mx.zeros((0, dim), dtype=table.dtype)
+    if indices.size == 0:
+        return mx.zeros((*shape, dim), dtype=table.dtype)
     safe = mx.maximum(indices, 0)
     largest = cast(int, mx.max(safe).item())
     if largest >= int(table.shape[0]):
         raise ValueError(f"嵌入表 {name} 只有 {int(table.shape[0])} 行,索引 {largest} 越界")
     rows = table[safe]
-    mask = (indices >= 0).reshape((count, 1))
-    return mx.where(mask, rows, mx.zeros((count, dim), dtype=table.dtype))
+    mask = (indices >= 0)[..., None]
+    return mx.where(mask, rows, mx.zeros((1,), dtype=table.dtype))
 
 
 def forward_scored(

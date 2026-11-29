@@ -77,7 +77,7 @@ import mlx.utils as mlx_utils
 import numpy as np
 from mlx.nn.utils import value_and_grad
 
-from train.model import PICK_HERO_KIND, Policy
+from train.model import Policy
 
 #: 候选数值特征宽度(`ai_core::ACTION_FEATURE_DIM`)。
 FEATURE_DIM = 42
@@ -214,40 +214,6 @@ def entropy_target(cfg: PpoConfig, initial_entropy: float) -> float:
 # ---------------------------------------------------------------------------
 
 
-def _log_softmax(values: mx.array) -> mx.array:
-    """一维 log-softmax;减最大值后再 log,饱和 logits 也不会溢出。"""
-    shifted = values - mx.max(values)
-    return shifted - mx.log(mx.sum(mx.exp(shifted)))
-
-
-def _entropy_from_logits(logits: mx.array) -> mx.array:
-    """一维分布 `softmax(logits)` 的熵(nats)。"""
-    logp = _log_softmax(logits)
-    return -mx.sum(mx.exp(logp) * logp)
-
-
-def _normal_entropy(
-    kind_logits: mx.array, group_logits: mx.array, kinds: np.ndarray
-) -> mx.array:
-    """类别头与组内头分别计熵：`H(kind) + Σ_k p(kind=k) · H(group | kind=k)`。
-
-    两项相加等于层级联合分布 `exp(logits)` 的熵;分开算便于与设计口径核对。
-    """
-    present = np.unique(kinds)
-    logp_kind = _log_softmax(kind_logits[mx.array(present.astype(np.int32))])
-    probabilities_kind = mx.exp(logp_kind)
-    entropy_kind = -mx.sum(probabilities_kind * logp_kind)
-    entropy_group = mx.array(0.0, dtype=mx.float32)
-    for position, kind in enumerate(present):
-        members = np.nonzero(kinds == kind)[0].astype(np.int32)
-        logp_group = _log_softmax(group_logits[mx.array(members)])
-        probabilities_group = mx.exp(logp_group)
-        entropy_group = entropy_group + probabilities_kind[position] * (
-            -mx.sum(probabilities_group * logp_group)
-        )
-    return entropy_kind + entropy_group
-
-
 def _validate(batch: PpoBatch) -> None:
     """检查批次的形状与动作下标;错误信息带决策编号。"""
     decisions = int(batch.obs.shape[0])
@@ -290,50 +256,22 @@ def _validate(batch: PpoBatch) -> None:
 
 
 def _evaluate(model: Policy, batch: PpoBatch) -> tuple[mx.array, mx.array, mx.array]:
-    """逐决策前向,返回 `logp_new`、熵与价值,各 `[N]`。
+    """整批一次前向, 返回 `logp_new`、熵与价值, 各 `[N]`。
 
-    模型一次只吃一条决策;`actions` 是组内下标,因此取 ``logp[action]``。
-    候选数为 0 的决策不参与策略项(`logp = 0`、熵 = 0),只保留价值项。
+    模型按每行有效候选数分桶, 桶内不 padding; `actions` 仍是组内下标。
+    候选数为 0 的决策不参与策略项(`logp = 0`、熵 = 0), 只保留价值项。
     """
-    offsets = np.asarray(batch.offsets, dtype=np.int64)
-    decisions = int(batch.obs.shape[0])
-    logps: list[mx.array] = []
-    entropies: list[mx.array] = []
-    values: list[mx.array] = []
-    for decision in range(decisions):
-        start = int(offsets[decision])
-        count = int(offsets[decision + 1]) - start
-        scores = model(
-            batch.obs[decision],
-            batch.features[decision, :count],
-            batch.cards[decision, :count],
-            batch.heroes[decision, :count],
-            batch.skills[decision, :count],
-            batch.targets[decision, :count],
-            batch.kinds[decision, :count],
-        )
-        values.append(scores["value"].reshape(()))
-        if count == 0:
-            logps.append(mx.array(0.0, dtype=mx.float32))
-            entropies.append(mx.array(0.0, dtype=mx.float32))
-            continue
-        action = int(np.asarray(batch.actions[decision]))
-        kinds = np.asarray(batch.kinds[decision, :count], dtype=np.int64)
-        if bool(np.all(kinds == PICK_HERO_KIND)):
-            # 选英雄整批：模型返回的是独立头的原始分数,这里做一次 log-softmax。
-            logp_all = _log_softmax(scores["logits"])
-            entropies.append(-mx.sum(mx.exp(logp_all) * logp_all))
-        else:
-            # 普通招募：模型返回层级 log 概率,可直接作为动作 logp。
-            logp_all = scores["logits"]
-            entropies.append(
-                _normal_entropy(scores["kind_logits"], scores["group_logits"], kinds)
-            )
-        logps.append(logp_all[action])
-    if not logps:
-        empty = mx.zeros((0,), dtype=mx.float32)
-        return empty, empty, empty
-    return mx.stack(logps), mx.stack(entropies), mx.stack(values)
+    return model.score_batch(
+        batch.obs,
+        batch.features,
+        batch.cards,
+        batch.heroes,
+        batch.skills,
+        batch.targets,
+        batch.kinds,
+        batch.offsets,
+        batch.actions,
+    )
 
 
 def ppo_loss(

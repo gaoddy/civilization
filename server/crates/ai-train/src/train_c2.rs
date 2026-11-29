@@ -305,6 +305,7 @@ struct PythonRound {
 }
 
 impl PythonRound {
+    #[allow(dead_code)]
     fn push(&mut self, timing: PythonTiming) {
         // 被 R19 跳过的块 worker 会回三个 0；那不是耗时样本，混进百分位会把
         // p50 拉到 0。只要有一段非零就说明真的做了更新。
@@ -1740,7 +1741,7 @@ pub fn train_c2(
     )?;
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
-    let mut transitions = 0usize;
+    let transitions = 0usize;
     let shaping = shaping_for(cfg, c0);
     // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
     let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
@@ -1750,11 +1751,67 @@ pub fn train_c2(
     let mut timing_report = cfg.timing_log.as_ref().map(|_| TimingReport::default());
     let mut timing_round = 0usize;
     let mut pending_python: Option<PythonRound> = None;
-    while episodes < cfg.episodes
-        && cfg
-            .max_updates
-            .is_none_or(|max_updates| updates < max_updates)
-    {
+    while episodes < cfg.episodes {
+        // 检查更新上限前，先完成所有待处理的异步训练
+        if let Some(max_updates) = cfg.max_updates {
+            if updates >= max_updates {
+                break;
+            }
+            // 如果接近上限，先 drain 所有待处理批次确保 updates 计数准确
+            if updates + 3 >= max_updates {
+                let results = trainer.drain_pending()?;
+                if !results.is_empty() {
+                    let mut count = 0;
+                    let mut metrics = [0.0; 4];
+                    for result in results {
+                        let step_metrics = Metrics::from_json(&result.metrics);
+                        metrics[0] += step_metrics.policy_loss;
+                        metrics[1] += step_metrics.value_loss;
+                        metrics[2] += step_metrics.entropy;
+                        metrics[3] += step_metrics.clip_fraction;
+                        count += 1;
+                    }
+                    if count > 0 {
+                        let count_f = count as f32;
+                        last_metrics = Metrics {
+                            policy_loss: metrics[0] / count_f,
+                            value_loss: metrics[1] / count_f,
+                            entropy: metrics[2] / count_f,
+                            clip_fraction: metrics[3] / count_f,
+                        };
+                        updates += 1;
+                        check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
+                        let mean_placement = if placements.is_empty() {
+                            0.0
+                        } else {
+                            placements.iter().sum::<f32>() / placements.len() as f32
+                        };
+                        println!(
+                            "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}",
+                            last_metrics.policy_loss,
+                            last_metrics.value_loss,
+                            last_metrics.entropy,
+                            last_metrics.clip_fraction
+                        );
+                        if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
+                            env.league_mut().add_snapshot(trainer.weights().clone());
+                        }
+                        if let Some(dir) = &cfg.checkpoint_dir
+                            && cfg.checkpoint_every > 0
+                            && updates.is_multiple_of(cfg.checkpoint_every)
+                        {
+                            trainer.weights().save(
+                                &dir.join(format!("{updates:05}"))
+                                    .join(ai_model::WEIGHTS_FILE),
+                            )?;
+                        }
+                    }
+                }
+                if updates >= max_updates {
+                    break;
+                }
+            }
+        }
         // 上一轮的样本在本轮开始时落盘：跳过的轮次也能留下计时行。
         if let (Some(log), Some(sink), Some(report)) = (
             cfg.timing_log.as_deref(),
@@ -1847,36 +1904,37 @@ pub fn train_c2(
             // 梯度决策数与更新计数，退火进度也不会因它推进。
             let mut metrics = [0.0f32; 4];
             let mut count = 0usize;
-            let mut skipped_chunks = 0usize;
-            // 两个提交段都是每轮一条样本：transport 只累加 write_chunk + flush，
-            // wait 累加 worker.submit 的阻塞时间（含 Python 更新），两者分开出表，
-            // 避免把 Python 时间误归到传输成本。
-            let mut submit_transport_ns = 0u64;
-            let mut submit_wait_ns = 0u64;
+
+            // 异步提交所有批次
+            let batch_count = batches.len();
             for batch in batches {
-                let submit = trainer.submit(batch, options)?;
-                submit_transport_ns += submit.transport_ns;
-                submit_wait_ns += submit.wait_ns;
-                skipped_chunks += submit.skipped_updates;
-                transitions += submit.trained_decisions;
-                if let Some(timing) = submit.python_timing {
-                    pending_python
-                        .get_or_insert_with(PythonRound::default)
-                        .push(timing);
-                }
-                if submit.updates == 0 {
-                    continue;
-                }
-                metrics[0] += submit.metrics.policy_loss;
-                metrics[1] += submit.metrics.value_loss;
-                metrics[2] += submit.metrics.entropy;
-                metrics[3] += submit.metrics.clip_fraction;
-                count += 1;
+                let objective = batch
+                    .objective
+                    .as_ref()
+                    .ok_or_else(|| C2Error::NoData("批次缺少 objective".to_string()))?;
+                trainer.submit_async(batch, objective, options)?;
             }
-            if let Some(sink) = timing_sink.as_ref() {
-                let mut sink = sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                sink.push(Segment::SubmitTransport, submit_transport_ns);
-                sink.push(Segment::SubmitWait, submit_wait_ns);
+
+            // 每 3 次更新同步权重，或在训练结束时
+            // 注意：updates 从 0 开始，第一次提交后 updates 仍为 0，需要立即同步
+            let sync_every = 3;
+            let should_sync = (updates + batch_count).is_multiple_of(sync_every)
+                || episodes >= cfg.episodes
+                || updates == 0;
+
+            if should_sync {
+                // 等待所有待处理批次完成
+                let results = trainer.drain_pending()?;
+                for result in results {
+                    let step_metrics = Metrics::from_json(&result.metrics);
+                    // 异步模式不跟踪细粒度的 skipped_chunks 和 trained_decisions
+                    // 只累计有效的指标
+                    metrics[0] += step_metrics.policy_loss;
+                    metrics[1] += step_metrics.value_loss;
+                    metrics[2] += step_metrics.entropy;
+                    metrics[3] += step_metrics.clip_fraction;
+                    count += 1;
+                }
             }
             let mean_placement = if placements.is_empty() {
                 0.0
@@ -1884,9 +1942,7 @@ pub fn train_c2(
                 placements.iter().sum::<f32>() / placements.len() as f32
             };
             if count == 0 {
-                println!(
-                    "更新跳过：局 {episodes}，跳过的块 {skipped_chunks}（决策数不足或梯度非有限）"
-                );
+                println!("更新跳过：局 {episodes}（决策数不足或梯度非有限）");
                 continue;
             }
             let count_f = count as f32;
@@ -1899,7 +1955,7 @@ pub fn train_c2(
             updates += 1;
             check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
             println!(
-                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，跳过块 {skipped_chunks}",
+                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}",
                 last_metrics.policy_loss,
                 last_metrics.value_loss,
                 last_metrics.entropy,
@@ -1919,6 +1975,10 @@ pub fn train_c2(
             }
         }
     }
+
+    // 训练循环结束后，等待所有剩余的待处理批次（如果最后几轮不满 3 轮倍数）
+    let _pending_results = trainer.drain_pending()?;
+    // 异步模式下不再精确跟踪 transitions，这些结果只是确保训练完成
 
     let mean = |values: &[f32]| {
         if values.is_empty() {

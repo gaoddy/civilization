@@ -11,6 +11,7 @@ from safetensors import safe_open
 from safetensors.numpy import load_file, save_file
 
 from train.model import (
+    PICK_HERO_KIND,
     ModelConfig,
     Policy,
     forward_scored,
@@ -306,3 +307,100 @@ def test_save_safetensors_rejects_non_finite(tmp_path: Path) -> None:
     model.card.emb = mx.full((1, CFG.card_emb), float("nan"))
     with pytest.raises(ValueError, match=r"card\.emb"):
         save_safetensors(model, tmp_path / "bad.safetensors")
+
+
+def _reference_row(
+    model: Policy,
+    obs: mx.array,
+    features: mx.array,
+    cards: mx.array,
+    heroes: mx.array,
+    skills: mx.array,
+    targets: mx.array,
+    kinds: mx.array,
+    action: int,
+) -> tuple[mx.array, mx.array, mx.array]:
+    """单决策参考路径：与 `score_batch` 的批量实现逐项对照。"""
+    scores = model(obs, features, cards, heroes, skills, targets, kinds)
+    value = scores["value"].reshape(())
+    if int(kinds.size) == 0:
+        zero = mx.array(0.0, dtype=mx.float32)
+        return zero, zero, value
+    if bool(mx.all(kinds == PICK_HERO_KIND).item()):
+        logp_all = scores["logits"]
+        logp_all = logp_all - mx.logsumexp(logp_all)
+        entropy = -mx.sum(mx.exp(logp_all) * logp_all)
+        return logp_all[action], entropy, value
+
+    kind_logits = scores["kind_logits"]
+    group_logits = scores["group_logits"]
+    present = np.unique(np.asarray(kinds))
+    logp_kind = kind_logits[mx.array(present.astype(np.int32))]
+    logp_kind = logp_kind - mx.logsumexp(logp_kind)
+    probabilities_kind = mx.exp(logp_kind)
+    entropy = -mx.sum(probabilities_kind * logp_kind)
+    for position, kind in enumerate(present):
+        members = np.nonzero(np.asarray(kinds) == kind)[0].astype(np.int32)
+        logp_group = group_logits[mx.array(members)]
+        logp_group = logp_group - mx.logsumexp(logp_group)
+        entropy = entropy + probabilities_kind[position] * (
+            -mx.sum(mx.exp(logp_group) * logp_group)
+        )
+    return scores["logits"][action], entropy, value
+
+
+def test_score_batch_matches_single_decision_rows() -> None:
+    model = Policy(CFG)
+    counts = [3, 1, 0, 3, 4]
+    kinds_rows = [
+        [0, 5, 6],
+        [7],
+        [],
+        [PICK_HERO_KIND, PICK_HERO_KIND, PICK_HERO_KIND],
+        [0, 1, 2, 3],
+    ]
+    actions = [1, 0, -1, 2, 3]
+    decisions = len(counts)
+    capacity = max(counts)
+
+    obs = mx.zeros((decisions, CFG.obs_dim), dtype=mx.float32)
+    features = mx.zeros((decisions, capacity, CFG.feature_dim), dtype=mx.float32)
+    cards = mx.full((decisions, capacity), -1, dtype=mx.int32)
+    heroes = mx.full((decisions, capacity), -1, dtype=mx.int32)
+    skills = mx.full((decisions, capacity), -1, dtype=mx.int32)
+    targets = mx.full((decisions, capacity), -1, dtype=mx.int32)
+    kinds = mx.full((decisions, capacity), -1, dtype=mx.int32)
+    for row, row_kinds in enumerate(kinds_rows):
+        for column, kind in enumerate(row_kinds):
+            kinds[row, column] = kind
+    offsets = np.concatenate([[0], np.cumsum(counts)]).astype(np.int32)
+
+    logps, entropies, values = model.score_batch(
+        obs,
+        features,
+        cards,
+        heroes,
+        skills,
+        targets,
+        kinds,
+        mx.array(offsets),
+        mx.array(actions, dtype=mx.int32),
+    )
+
+    for row, count in enumerate(counts):
+        expected_logp, expected_entropy, expected_value = _reference_row(
+            model,
+            obs[row],
+            features[row, :count],
+            cards[row, :count],
+            heroes[row, :count],
+            skills[row, :count],
+            targets[row, :count],
+            kinds[row, :count],
+            actions[row],
+        )
+        assert np.allclose(np.asarray(logps[row]), np.asarray(expected_logp), atol=1e-5)
+        assert np.allclose(
+            np.asarray(entropies[row]), np.asarray(expected_entropy), atol=1e-5
+        )
+        assert np.allclose(np.asarray(values[row]), np.asarray(expected_value), atol=1e-5)

@@ -157,6 +157,35 @@ fn calibrated_observation(
     observation
 }
 
+/// 一个棋盘对的模型读数与标签。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScoreLabel {
+    pub diff: f64,
+    pub target: f64,
+}
+
+/// 温度拟合结果。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TemperatureFit {
+    pub temperature: f64,
+    pub clamped: bool,
+    pub status: &'static str,
+    pub nll_at_one: f64,
+    pub nll_at_temperature: f64,
+}
+
+/// C0 校准报告：全留出集 raw、拟合/测量明细与测量集上的校准结果。
+#[derive(Debug, Clone, PartialEq)]
+pub struct CalibrationReport {
+    pub raw_full: Calibration,
+    pub skipped: usize,
+    pub fit_pairs: usize,
+    pub measure_pairs: usize,
+    pub fit: TemperatureFit,
+    pub measure_raw: Calibration,
+    pub measure_calibrated: Calibration,
+}
+
 /// 留出集上的 Brier 与 ECE（10 个等宽分箱）。
 ///
 /// `ablate` 必须与 `data-c0` 生成数据时的开关一致：Python 在消融后的
@@ -169,25 +198,61 @@ pub fn calibrate(
     pairs: &[BoardPair],
     ablate: bool,
 ) -> Calibration {
+    let (scores, _) = collect_scores(weights, cfg, index, catalog, pairs, ablate);
+    calibration_metrics(&scores, 1.0)
+}
+
+/// 逐对做一次前向，保存 `value(a) - value(b)` 与标签。
+///
+/// `board_value` 失败的对计入 `skipped`，不再静默当 0。
+pub fn collect_scores(
+    weights: &Weights,
+    cfg: &C0Config,
+    index: &CardIndex,
+    catalog: &Catalog,
+    pairs: &[BoardPair],
+    ablate: bool,
+) -> (Vec<ScoreLabel>, usize) {
     let model = cfg.model_config();
     let facts = CardFacts::build(catalog);
-    let mut brier = 0.0f64;
-    let mut bins = [(0.0f64, 0.0f64, 0usize); 10];
+    let mut scores = Vec::with_capacity(pairs.len());
+    let mut skipped = 0usize;
     for pair in pairs {
         let a = calibrated_observation(&pair.a, index, &facts, catalog, ablate);
         let b = calibrated_observation(&pair.b, index, &facts, catalog, ablate);
-        let diff = f64::from(board_value(weights, &model, &a).unwrap_or(0.0))
-            - f64::from(board_value(weights, &model, &b).unwrap_or(0.0));
-        let probability = 1.0 / (1.0 + (-diff).exp());
-        let target = if pair.a_wins { 1.0 } else { 0.0 };
-        brier += (probability - target).powi(2);
+        let (Ok(a), Ok(b)) = (
+            board_value(weights, &model, &a),
+            board_value(weights, &model, &b),
+        ) else {
+            skipped += 1;
+            continue;
+        };
+        let diff = f64::from(a) - f64::from(b);
+        if !diff.is_finite() {
+            skipped += 1;
+            continue;
+        }
+        scores.push(ScoreLabel {
+            diff,
+            target: if pair.a_wins { 1.0 } else { 0.0 },
+        });
+    }
+    (scores, skipped)
+}
+
+/// 固定温度下的 Brier 与 ECE；`temperature = 1.0` 与旧口径一致。
+pub fn calibration_metrics(scores: &[ScoreLabel], temperature: f64) -> Calibration {
+    let count = scores.len().max(1) as f64;
+    let mut brier = 0.0f64;
+    let mut bins = [(0.0f64, 0.0f64, 0usize); 10];
+    for score in scores {
+        let probability = 1.0 / (1.0 + (-score.diff / temperature).exp());
+        brier += (probability - score.target).powi(2);
         let bin = ((probability * 10.0).floor() as usize).min(9);
         bins[bin].0 += probability;
-        bins[bin].1 += target;
+        bins[bin].1 += score.target;
         bins[bin].2 += 1;
     }
-    let count = pairs.len().max(1) as f64;
-    let brier = (brier / count) as f32;
     let mut ece = 0.0f64;
     for (sum_p, sum_y, items) in bins {
         if items == 0 {
@@ -197,8 +262,132 @@ pub fn calibrate(
         ece += (items / count) * ((sum_p / items) - (sum_y / items)).abs();
     }
     Calibration {
-        brier,
+        brier: (brier / count) as f32,
         ece: ece as f32,
+    }
+}
+
+fn softplus(x: f64) -> f64 {
+    if x > 0.0 {
+        x + (-x).exp().ln_1p()
+    } else {
+        x.exp().ln_1p()
+    }
+}
+
+fn temperature_nll(scores: &[ScoreLabel], scale: f64) -> f64 {
+    if scores.is_empty() {
+        return 0.0;
+    }
+    let total: f64 = scores
+        .iter()
+        .map(|score| softplus(scale * score.diff) - score.target * scale * score.diff)
+        .sum();
+    total / scores.len() as f64
+}
+
+fn temperature_gradient(scores: &[ScoreLabel], scale: f64) -> f64 {
+    if scores.is_empty() {
+        return 0.0;
+    }
+    let total: f64 = scores
+        .iter()
+        .map(|score| {
+            let probability = 1.0 / (1.0 + (-scale * score.diff).exp());
+            score.diff * (probability - score.target)
+        })
+        .sum();
+    total / scores.len() as f64
+}
+
+/// 在给定分数上拟合 `p = sigmoid(diff / T)` 的一维温度。
+///
+/// NLL 对 `s = 1/T` 的导数在 `s > 0` 上单调不减，因此用导数二分即可；
+/// 样本不足或全零 diff 时回退 `T = 1`，由 `status` 标明原因。
+pub fn fit_temperature(scores: &[ScoreLabel]) -> TemperatureFit {
+    const SCALE_LO: f64 = 0.05;
+    const SCALE_HI: f64 = 20.0;
+    let nll_at_one = temperature_nll(scores, 1.0);
+    if scores.len() < 8 {
+        return TemperatureFit {
+            temperature: 1.0,
+            clamped: false,
+            status: "insufficient",
+            nll_at_one,
+            nll_at_temperature: nll_at_one,
+        };
+    }
+    if scores.iter().all(|score| score.diff.abs() < 1e-12) {
+        return TemperatureFit {
+            temperature: 1.0,
+            clamped: false,
+            status: "degenerate",
+            nll_at_one,
+            nll_at_temperature: nll_at_one,
+        };
+    }
+    let mut lo = SCALE_LO;
+    let mut hi = SCALE_HI;
+    let (scale, clamped) = if temperature_gradient(scores, lo) >= 0.0 {
+        (lo, true)
+    } else if temperature_gradient(scores, hi) <= 0.0 {
+        (hi, true)
+    } else {
+        for _ in 0..80 {
+            let mid = 0.5 * (lo + hi);
+            if temperature_gradient(scores, mid) > 0.0 {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        (0.5 * (lo + hi), false)
+    };
+    let scale = scale.clamp(SCALE_LO, SCALE_HI);
+    TemperatureFit {
+        temperature: 1.0 / scale,
+        clamped,
+        status: "ok",
+        nll_at_one,
+        nll_at_temperature: temperature_nll(scores, scale),
+    }
+}
+
+/// 按奇偶下标把分数切成拟合/测量两半；任一半不足 8 条时全部用于测量。
+pub fn split_fit_measure(scores: &[ScoreLabel]) -> (Vec<ScoreLabel>, Vec<ScoreLabel>) {
+    let fit: Vec<ScoreLabel> = scores.iter().step_by(2).copied().collect();
+    let measure: Vec<ScoreLabel> = scores.iter().skip(1).step_by(2).copied().collect();
+    if fit.len() >= 8 && measure.len() >= 8 {
+        (fit, measure)
+    } else {
+        (Vec::new(), scores.to_vec())
+    }
+}
+
+/// 全留出集 raw 指标 + 拟合/测量两半的温度校准报告。
+///
+/// 拟合与测量按 held-out 的奇偶下标确定性切分，互斥覆盖；测量集不参与
+/// 温度拟合，避免把门槛读数本身拟合进去。
+pub fn calibrate_report(
+    weights: &Weights,
+    cfg: &C0Config,
+    index: &CardIndex,
+    catalog: &Catalog,
+    pairs: &[BoardPair],
+    ablate: bool,
+) -> CalibrationReport {
+    let (scores, skipped) = collect_scores(weights, cfg, index, catalog, pairs, ablate);
+    let raw_full = calibration_metrics(&scores, 1.0);
+    let (fit, measure) = split_fit_measure(&scores);
+    let fit_result = fit_temperature(&fit);
+    CalibrationReport {
+        raw_full,
+        skipped,
+        fit_pairs: fit.len(),
+        measure_pairs: measure.len(),
+        fit: fit_result,
+        measure_raw: calibration_metrics(&measure, 1.0),
+        measure_calibrated: calibration_metrics(&measure, fit_result.temperature),
     }
 }
 
@@ -335,5 +524,80 @@ mod tests {
         assert_eq!(on.board[0].card, plain.board[0].card, "卡索引不在清零面");
         assert_eq!(on.board[0].attack, plain.board[0].attack, "攻击不在清零面");
         assert_eq!(on.board[0].health, plain.board[0].health, "生命不在清零面");
+    }
+
+    #[test]
+    fn temperature_one_reproduces_raw_probability() {
+        // diff = 0 时 p = 0.5：Brier = 0.25，ECE = |0.5 - 1| = 0.5。
+        let score = ScoreLabel {
+            diff: 0.0,
+            target: 1.0,
+        };
+        let metrics = calibration_metrics(&[score], 1.0);
+        assert!((metrics.brier - 0.25).abs() < 1e-6, "{metrics:?}");
+        assert!((metrics.ece - 0.5).abs() < 1e-6, "{metrics:?}");
+    }
+
+    #[test]
+    fn fit_temperature_matches_grid_minimum() {
+        let scores: Vec<ScoreLabel> = (0..64)
+            .map(|index| {
+                let diff = if index % 2 == 0 { 2.0 } else { -2.0 };
+                let label = if diff > 0.0 { 1.0 } else { 0.0 };
+                // 每 8 条翻转一次标签，避免完美可分把温度推到边界。
+                let target = if index % 8 == 7 { 1.0 - label } else { label };
+                ScoreLabel { diff, target }
+            })
+            .collect();
+        let fit = fit_temperature(&scores);
+        assert_eq!(fit.status, "ok");
+        let mut best = f64::INFINITY;
+        for step in 0..=400 {
+            let scale = 0.05 * (400.0f64 / 0.05).powf(step as f64 / 400.0);
+            best = best.min(temperature_nll(&scores, scale));
+        }
+        assert!(
+            fit.nll_at_temperature <= best + 1e-3,
+            "二分 NLL {} 应不高于网格最优 {best}",
+            fit.nll_at_temperature
+        );
+    }
+
+    #[test]
+    fn split_fit_measure_is_disjoint_and_deterministic() {
+        let scores: Vec<ScoreLabel> = (0..20)
+            .map(|index| ScoreLabel {
+                diff: index as f64 - 10.0,
+                target: if index % 2 == 0 { 1.0 } else { 0.0 },
+            })
+            .collect();
+        let (fit, measure) = split_fit_measure(&scores);
+        assert_eq!(fit.len(), 10);
+        assert_eq!(measure.len(), 10);
+        assert_eq!(fit[0].diff, scores[0].diff);
+        assert_eq!(measure[0].diff, scores[1].diff);
+        assert_eq!(split_fit_measure(&scores), (fit, measure));
+    }
+
+    #[test]
+    fn tiny_or_degenerate_samples_fall_back_to_one() {
+        let few = vec![
+            ScoreLabel {
+                diff: 1.0,
+                target: 1.0
+            };
+            4
+        ];
+        assert_eq!(fit_temperature(&few).status, "insufficient");
+        let flat = vec![
+            ScoreLabel {
+                diff: 0.0,
+                target: 1.0
+            };
+            16
+        ];
+        let fit = fit_temperature(&flat);
+        assert_eq!(fit.status, "degenerate");
+        assert_eq!(fit.temperature, 1.0);
     }
 }

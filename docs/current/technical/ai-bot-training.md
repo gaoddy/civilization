@@ -49,7 +49,7 @@
 
 ### v3 管线（512×4）的实测
 
-两臂来自 2026-11-29 的 S5 实测（`make ai-all`）：特征开启臂 `s5-on`，特征整组置零臂 `s5-off`（`ABLATE_FEATURES=on`）；参数为 `SEED=0`、`GAMES=2000`、`DEMO_EPISODES=200`、`BC_MAX_DEMOS_MB=3072`、`EPISODES` 按默认（C1 200、C2 1000；特征开启臂 C2 实际 520，见下）、`SEEDS=2000`，评测锚点 `heuristic,weak`。C0 两臂都跑 20000 步、53927 个棋盘对（留出 10786）；C1 训练 200 局、评测 32 局；C2 每臂 2000 个留出种子、两个锚点各 2000 局。`output/` 只是缓存，删除后除 C0 两臂外可按本节参数重跑复现（C0 两臂记录来自不同提交，见下）。
+两臂来自 2026-11-29 的 S5 实测（`make ai-all`）：特征开启臂 `s5-on`，特征整组置零臂 `s5-off`（`ABLATE_FEATURES=on`）；参数为 `SEED=0`、`GAMES=2000`、`DEMO_EPISODES=200`、`BC_MAX_DEMOS_MB=3072`（当时为 JSONL 演示设的上限，二进制演示已不需要）、`EPISODES` 按当时默认（C1 200、C2 1000；特征开启臂 C2 实际 520，见下）、`SEEDS=2000`，评测锚点 `heuristic,weak`。C0 两臂都跑 20000 步、53927 个棋盘对（留出 10786）；C1 训练 200 局、评测 32 局；C2 每臂 2000 个留出种子、两个锚点各 2000 局。`output/` 只是缓存，删除后除 C0 两臂外可按本节参数重跑复现（C0 两臂记录来自不同提交，见下）。
 
 | 指标 | 特征开启（`s5-on`） | 特征整组置零（`s5-off`） |
 | --- | --- | --- |
@@ -64,6 +64,7 @@
 - **C0**：两臂 Brier 都远低于 0.25，但 ECE 分别为 0.0571 与 0.0559，均未达 0.03 门槛。
 - **C1**：只有特征整组置零臂过 55%（0.625）；特征开启臂 0.281，未过门槛。评测集只有 32 局，单次结果波动大。
 - **C2**：两臂都显著超过「名次优势 ≥ 0.3 且 95% 置信区间不跨 0」的门槛；特征开启臂吃鸡率 45.1%、前四率 94.1%，置零臂吃鸡率 56.5%、前四率 97.2%。
+- **不可与当前默认直接比较**：S5 跑在旧的 C1 默认（200 局、批块 4、评测 32 局）上，评测种子 `0..32` 与训练种子重叠；当前默认是 1000 局、批块 8、评测 200 局且评测种子从 `1_000_000` 起。S5 的 C1 胜率既受 49/50 次更新被跳过影响，也受评测泄漏影响，只能作为迁移前后的历史量级，不能拿来和当前配置的新结果逐项对照；S5 的 C0 ECE 是旧的全量 raw 口径，当前门槛看 `calibration.measure.calibrated.ece`，两者同样不能直接比。
 - **特征消融结论只到方向**：整组置零臂在 C0（Brier）、BC（准确率）、C1（胜率）、C2（平均名次与两个锚点优势）四个阶段方向一致地更好。但只有 1 个训练 seed，且两臂并非严格同配置：`s5-on` 的 C2 `episodes` 为 520，`s5-off` 为 1000；两臂 C0 记录来自不同代码提交（`strategy_version` 分别为 `b409e46d-seed-0` 与 `bc590bc8-seed-0`）。因此这组对照只能作为方向证据，不能当作统计上排他的特征贡献结论，也不据此改产品决策。
 
 站位候选的数量偏置（本版本已定口径）：贪心解码下策略把大半决策花在 `Rearrange` 上（旧诊断：16 局 10900 次决策里 9029 次站位，298 个回合里 244 个打满 `DECISIONS_PER_TURN`）。站位候选是「把某个随从移到某个位置」的全排列，同一类别里的候选数远多于其他动作，在这么多候选里取 argmax 会偏向这一类。本版本按实测把处理方式定死：
@@ -90,13 +91,20 @@ C1 与 C2 的动作空间有一处口径差：`env_recruit`（C1 单座位环境
 ### 训练算法要点（v3 管线）
 
 - **观测输入归一化**（`SCHEMA_VERSION = 6`）：卡/英雄/技能索引按 `(index + 1) / divisor` 写出（分母 512 / 64 / 512），缺失为 0；玩法掩码改成 13 位 one-hot（框头 8 → 20 维）。此前索引按原始整数写出（玩法掩码最高 8191），主干第一层被几千量级输入打爆，策略开局就退化成单一动作类别。
-- **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2（原始与裁剪后平方误差取大）、学习率余弦退火（最后一个更新降到 `lr × 0.1`）、熵系数从 0.01 线性退火到 0；AdamW 状态跨更新保留，学习率每次按调度重设。
+- **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2（原始与裁剪后平方误差取大）、学习率余弦退火（最后一个更新降到 `lr × 0.1`）、熵系数从 0.01 线性退火到 0；AdamW 状态跨更新保留，学习率每次按调度重设。Python 侧每轮把整批决策按「有效候选数」分桶做一次批量前向（桶内不 padding），替代逐决策调用 MLX；批量层级归一遇到空类别时用有限掩码值，避免 `logsumexp` 反向产生 NaN。
 - **势函数塑形**：每个受控座位的训练奖励再加 `γΦ(s') − Φ(s)`，`Φ` 取 C0 价值头的棋盘读数；终局塑形恒 0。只进训练奖励，不改评测口径。开关是 `--shaping learned|rule`（`SHAPING`，默认 `learned`）。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的其余座位）全部入 batch，平均每局约 4 个座位。每局的每条座位轨迹独立算 GAE 优势与 λ-回报，再并进本轮批次（`Batch::objective` 携带优势与价值目标，跨局拼接），整轮批次统一归一化后一次 `train_step`；C1 局另成一批，同样每轮重置，不跨更新累积。
 - **C1 混训奖励同尺度**：C1 局每回合奖励是 `σ(己方估值) − σ(对手估值)`（胜率差，落在 `[-1, 1]`），不再直接相减两个胜负 logit。后者逐回合累加是几十到几百量级，与 C2 的 `[0, 1]` 名次奖励共用一个 critic 时价值损失被 C1 主导（实测 261 → 2822）。
 - **PFSP 联盟**：当前策略固定 50%，其余按「对每个对手的历史胜率」高斯加权（σ = 0.25、下限 5%）从「快照池（容量 32）+ 锚点集合」中抽样；胜率按快照写入时的稳定 id 记账，淘汰时同步清理；空对手池回落到当前策略。
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
-- **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。
+- **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。`train-c1` 默认 1000 局、每块 8 局，评测 200 局；开训前校验 `seed..seed+episodes` 与评测种子无交集，重叠直接报错。
+- **C1 累计更新**：同一份策略快照内按块采样，累计到 `min_update_decisions`（默认 512）才提交一次；提交后重取快照。剩余局数不足两块时折入尾轮，避免尾批只剩几局。manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`，修复前 S5 的 50 次提交里 49 次被 worker 跳过。
+
+### C0 温度校准（仅报告）
+
+- `held-out` 按奇偶下标确定性切成拟合/测量两半；在拟合半上最小化 NLL 得到 `p = sigmoid(diff / T)` 的温度 `T`，在测量半上同时算 raw（`T=1`）与 calibrated 的 Brier/ECE。
+- `manifest.json` 顶层 `brier`/`ece` 仍是全部 held-out、`T=1` 的旧口径，便于与历史记录对照；门槛看 `calibration.measure.calibrated.ece`（`calibration.gate = 0.03`）。温度只用于概率报告，不改推理排序、不改 C1 `value_reward`。
+- 样本不足、diff 全零或拟合到边界时回退 `T=1` 并在 `calibration.status` / `clamped` 标明。
 
 ### 特征消融
 
@@ -124,7 +132,7 @@ make ai-check            # Rust format + clippy（开启 train feature，警告�
 make ai-data             # 生成 C0 棋盘对（重训前先跑一次）
 make train-c0            # 训练估值网络并校准
 make ai-demos            # 启发式教师演示，供 BC 使用
-make ai-bc               # 行为克隆热启动（读取同一 RUN_ID 的 c0/ 与 demos.jsonl，产物作 C1 的 --c0）
+make ai-bc               # 行为克隆热启动（读取同一 RUN_ID 的 c0/ 与 demos.bin，产物作 C1 的 --c0）
 make train-c1            # 单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
 make train-c2            # 8 人自博弈混训（EPISODES 可调，RESUME/CLEAN 同上）
 make ai-eval             # 固定种子评测检查点并挑最佳
@@ -138,7 +146,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
-`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 200，映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 读 `EPISODES`，默认 20。200 局演示约 2.3 GB，超过 `train.bc` 的 512 MiB 默认护栏，因此 `ai-all` 内部给 `ai-bc` 默认传 `BC_MAX_DEMOS_MB=3072`（可用同名变量覆盖）；单独 `make ai-bc` 仍沿用 512 MiB 护栏。
+`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 200，映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 读 `EPISODES`，默认 20。教师演示只写二进制 `demos.bin`：记录仍是同一条决策一个样本（每条含 `obs`、候选特征与五个索引数组），整条载荷用 zlib 压缩，200 局约几千万字节，足够落在 `train.bc` 的 512 MiB 默认护栏内；`ai-all` 不再额外提高上限。旧 `demos.jsonl` 不再支持，改格式后重跑 `make ai-demos` 即可。
 
 参数：
 
@@ -150,9 +158,10 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `GAMES` | `2000` | `ai-data` 生成的棋盘对数 |
 | `DEMO_EPISODES` | `200` | `ai-all` 的教师演示局数（内部映射为 `ai-demos` 的 `EPISODES`）；单独 `make ai-demos` 用 `EPISODES`，默认 20 |
 | `BC_EPOCHS` | `3` | `ai-bc` 训练轮数 |
-| `BC_MAX_DEMOS_MB` | 空（单独 `ai-bc` 沿用 Python 缺省 512；`ai-all` 内部默认 3072） | `ai-bc` 透传 `--max-demos-mb`；演示文件超过上限直接拒绝（`train.bc` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`）。200 局演示约 2.3 GB |
-| `EPISODES` | C1 `200` / C2 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
-| `BATCH_EPISODES` | C1 `4` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`） |
+| `BC_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `ai-bc` 透传 `--max-demos-mb`；压缩后的演示文件超过上限直接拒绝（`train.bc` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
+| `EPISODES` | C1 `1000` / C2 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
+| `BATCH_EPISODES` | C1 `8` / C2 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`）；C1 会把多块累计到 `min_update_decisions` 再提交 |
+| `C1_EVAL_SEEDS` | `200` | `train-c1` 的评测局数，种子从 `1_000_000` 起 |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零；贯穿 data/demos/C1/C2/eval |
@@ -190,7 +199,7 @@ output/models/c0/pairs.jsonl        # 棋盘对数据（含 catalog_hash）
 output/models/c0/deploy.safetensors # C0 估值网络
 output/models/c1/deploy.safetensors # C1 策略
 output/models/c2/deploy.safetensors # C2 策略
-output/models/demos.jsonl           # 启发式教师演示
+output/models/demos.bin             # 启发式教师演示（二进制 + zlib）
 output/models/<phase>/manifest.json # schema、weights_version、catalog_hash、结构参数、seed、配置与训练指标
 output/models/c1/eval.json          # C1 冻结分布评测（胜率、均差）
 output/models/c1/run/checkpoint.safetensors # C1 训练检查点（含 model.*/optimizer.*，可 --resume 续训）
@@ -206,7 +215,7 @@ output/models/c2/eval.json          # ai-eval 的检查点对比与最佳路径
 
 ```
 output/ai-runs/<分支>/<run>/c0/              # pairs.jsonl、deploy.safetensors、manifest.json
-output/ai-runs/<分支>/<run>/demos.jsonl      # 教师演示
+output/ai-runs/<分支>/<run>/demos.bin        # 教师演示（二进制 + zlib）
 output/ai-runs/<分支>/<run>/bc/              # deploy.safetensors、bc.json
 output/ai-runs/<分支>/<run>/c1/              # deploy.safetensors、manifest.json、eval.json、run/
 output/ai-runs/<分支>/<run>/c2/              # deploy.safetensors、manifest.json、eval.json、run/、snapshots/
@@ -217,7 +226,7 @@ output/ai-profile/                           # ai-profile 的临时运行目录�
 output/ai-venv/                              # ai-python-setup 安装的 Python 环境
 ```
 
-`ai-bc` 无论单独调用还是经 `ai-all` 调用，都写 `AI_RUN` 下的 `bc/`，并读取同一次 run 的 `c0/` 与 `demos.jsonl`；单独跑 BC 前需要先准备同一个 run 目录。
+`ai-bc` 无论单独调用还是经 `ai-all` 调用，都写 `AI_RUN` 下的 `bc/`，并读取同一次 run 的 `c0/` 与 `demos.bin`；单独跑 BC 前需要先准备同一个 run 目录。
 
 分支名中的 `/` 换成 `-`。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
 

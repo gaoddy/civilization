@@ -25,6 +25,7 @@ from train.bc import (
     train_model,
 )
 from train.model import ModelConfig, Policy, forward_scored, save_safetensors
+from train.tests.demos_fixture import write_demos
 
 FEATURE_DIM = 42
 OBS_DIM = 6
@@ -142,13 +143,16 @@ def _write_demos(
     kinds: Sequence[int] = (1, 1, 1, 1),
     strategy_version: str = "demo-v",
 ) -> None:
-    lines = [
-        json.dumps(
-            _demo_row(index, chosen=chosen, kinds=kinds, strategy_version=strategy_version)
-        )
-        for index in range(count)
-    ]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_demos(
+        path,
+        [
+            _demo_row(
+                index, chosen=chosen, kinds=kinds, strategy_version=strategy_version
+            )
+            for index in range(count)
+        ],
+        strategy_version=strategy_version,
+    )
 
 
 def _value_output(model: Policy, dataset: DemoDataset, index: int) -> np.ndarray:
@@ -175,13 +179,15 @@ def _flat(model: Policy) -> dict[str, mx.array]:
 
 
 def test_load_demos_reads_all_fields_and_strategy_version(tmp_path: Path) -> None:
-    path = tmp_path / "demos.jsonl"
+    path = tmp_path / "demos.bin"
     _write_demos(path, count=3)
     dataset = load_demos(path)
 
     assert isinstance(dataset, DemoDataset)
     assert dataset.samples == 3
     assert dataset.strategy_version == "demo-v"
+    assert dataset.catalog_hash == "test-catalog"
+    assert not dataset.ablated
     assert dataset.obs.shape == (3, OBS_DIM)
     assert dataset.feature_dim == FEATURE_DIM
     assert len(dataset.features) == 3
@@ -192,41 +198,29 @@ def test_load_demos_reads_all_fields_and_strategy_version(tmp_path: Path) -> Non
 
 
 def test_load_demos_rejects_chosen_out_of_range(tmp_path: Path) -> None:
-    path = tmp_path / "demos.jsonl"
-    path.write_text(json.dumps(_demo_row(0, chosen=4)) + "\n", encoding="utf-8")
+    path = tmp_path / "demos.bin"
+    write_demos(path, [_demo_row(0, chosen=4)])
     with pytest.raises(ValueError, match="chosen"):
         load_demos(path)
 
 
-def test_load_demos_rejects_inconsistent_candidate_widths(tmp_path: Path) -> None:
-    row = _demo_row(0)
-    row["cards"] = row["cards"][:-1]
-    path = tmp_path / "demos.jsonl"
-    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="cards"):
-        load_demos(path)
-
-
-def test_load_demos_rejects_mixed_strategy_versions(tmp_path: Path) -> None:
-    path = tmp_path / "demos.jsonl"
-    lines = [
-        json.dumps(_demo_row(0, strategy_version="a")),
-        json.dumps(_demo_row(1, strategy_version="b")),
-    ]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="strategy_version"):
+def test_load_demos_rejects_truncated_file(tmp_path: Path) -> None:
+    path = tmp_path / "demos.bin"
+    data = write_demos(path, [_demo_row(0)])
+    path.write_bytes(data[:-4])
+    with pytest.raises(ValueError, match="载荷长度"):
         load_demos(path)
 
 
 def test_load_demos_rejects_empty_file(tmp_path: Path) -> None:
-    path = tmp_path / "demos.jsonl"
-    path.write_text("", encoding="utf-8")
-    with pytest.raises(ValueError, match="空"):
+    path = tmp_path / "demos.bin"
+    path.write_bytes(b"")
+    with pytest.raises(ValueError, match="不足固定头"):
         load_demos(path)
 
 
 def test_load_demos_rejects_file_above_size_limit(tmp_path: Path) -> None:
-    path = tmp_path / "demos.jsonl"
+    path = tmp_path / "demos.bin"
     _write_demos(path, count=2)
     with pytest.raises(ValueError, match="上限"):
         load_demos(path, max_bytes=8)
@@ -267,7 +261,7 @@ def test_load_init_requires_r11_metadata(tmp_path: Path) -> None:
 def test_train_improves_chosen_logprob_and_accuracy(tmp_path: Path) -> None:
     init = tmp_path / "init.safetensors"
     _write_init(init)
-    demos = tmp_path / "demos.jsonl"
+    demos = tmp_path / "demos.bin"
     _write_demos(demos)
     dataset = load_demos(demos)
     model, _, _ = load_init(init)
@@ -294,7 +288,7 @@ def test_train_improves_chosen_logprob_and_accuracy(tmp_path: Path) -> None:
 def test_train_keeps_value_and_hero_heads_untouched(tmp_path: Path) -> None:
     init = tmp_path / "init.safetensors"
     _write_init(init)
-    demos = tmp_path / "demos.jsonl"
+    demos = tmp_path / "demos.bin"
     _write_demos(demos)
     dataset = load_demos(demos)
     model, _, _ = load_init(init)
@@ -319,7 +313,7 @@ def test_train_keeps_critic_trunk_and_value_outputs_bit_identical(tmp_path: Path
     """BC 只训练动作分支：critic 的主干/价值头与价值输出都必须不动。"""
     init = tmp_path / "init.safetensors"
     _write_init(init)
-    demos = tmp_path / "demos.jsonl"
+    demos = tmp_path / "demos.bin"
     _write_demos(demos)
     dataset = load_demos(demos)
     model, _, _ = load_init(init)
@@ -342,7 +336,7 @@ def test_train_targets_flat_candidate_index_with_mixed_kinds(tmp_path: Path) -> 
     """`chosen=3` 在 kinds=[1,1,2,2] 里的组内下标是 1; 训练必须指向扁平下标 3。"""
     init = tmp_path / "init.safetensors"
     _write_init(init)
-    demos = tmp_path / "demos.jsonl"
+    demos = tmp_path / "demos.bin"
     _write_demos(demos, kinds=(1, 1, 2, 2), chosen=3)
     dataset = load_demos(demos)
     model, _, _ = load_init(init)
@@ -365,7 +359,7 @@ def test_train_targets_flat_candidate_index_with_mixed_kinds(tmp_path: Path) -> 
 
 def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
     init = tmp_path / "init.safetensors"
-    demos = tmp_path / "demos.jsonl"
+    demos = tmp_path / "demos.bin"
     out = tmp_path / "bc"
     metadata = _metadata()
     _write_init(init, metadata)

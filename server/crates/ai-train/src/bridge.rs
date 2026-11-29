@@ -1,12 +1,15 @@
-//! 训练批次的双缓冲共享内存：`run_dir/batch.bin` 映射为两个等长槽位。
+//! 训练批次的三缓冲共享内存：`run_dir/batch.bin` 映射为三个等长槽位。
 //!
-//! Rust 采样侧写满 `round % 2` 号槽位后翻转轮次；Python worker 只读稳定
-//! 槽位。两个槽位互不覆盖，写入第 `r` 轮不会破坏第 `r - 1` 轮的数据。
-//! 控制协议（Task 9）的 `train` 消息携带 `round` 与 `slot`，本模块只负责
-//! 内存映射与槽位选择。
+//! 三缓冲支持流水线并行：
+//! - 槽位 A：采样线程写入新批次
+//! - 槽位 B：训练线程正在处理
+//! - 槽位 C：已完成，等待采样线程读取权重
+//!
+//! Rust 采样侧写满 `round % 3` 号槽位后翻转轮次；Python worker 异步处理稳定
+//! 槽位。三个槽位互不覆盖，写入第 `r` 轮不会破坏第 `r - 1` 和 `r - 2` 轮的数据。
 //!
 //! 单槽长度取 [`Layout::byte_len`]（已向上补齐到 4 的倍数），因此
-//! `index * slot_len` 恒为 4 的倍数，第二个槽的 f32 列相对映射基址同样对齐。
+//! `index * slot_len` 恒为 4 的倍数，每个槽的 f32 列相对映射基址同样对齐。
 
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
@@ -26,7 +29,85 @@ use serde_json::{Value, json};
 
 use crate::batch::{LAYOUT_VERSION, Layout};
 
-/// 双缓冲共享内存。
+/// 三缓冲共享内存（流水线并行优化）。
+#[derive(Debug)]
+pub struct TripleBuffer {
+    #[allow(dead_code)]
+    file: File,
+    map: MmapMut,
+    layout: Layout,
+}
+
+impl TripleBuffer {
+    /// 创建（或复用）`path` 并映射 `3 * slot_len` 字节。
+    pub fn create(path: impl AsRef<Path>, layout: Layout) -> io::Result<Self> {
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)?;
+        Self::map(file, layout, true)
+    }
+
+    /// 打开已存在的三缓冲文件。
+    pub fn open(path: impl AsRef<Path>, layout: Layout) -> io::Result<Self> {
+        let file = OpenOptions::new().read(true).write(true).open(path)?;
+        Self::map(file, layout, false)
+    }
+
+    fn map(file: File, layout: Layout, resize: bool) -> io::Result<Self> {
+        let slot_len = layout.byte_len();
+        let needed = (3 * slot_len) as u64;
+        let actual = file.metadata()?.len();
+        if resize {
+            if actual != needed {
+                file.set_len(needed)?;
+            }
+        } else if actual < needed {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("三缓冲文件 {actual} 字节不足，至少需要 {needed} 字节"),
+            ));
+        }
+        // SAFETY: 文件以读写打开且长度已校验；映射生命周期由 `map` 字段持有。
+        let map = unsafe { MmapMut::map_mut(&file)? };
+        Ok(Self { file, map, layout })
+    }
+
+    /// 布局。
+    pub fn layout(&self) -> Layout {
+        self.layout
+    }
+
+    /// 单槽字节数。
+    pub fn slot_len(&self) -> usize {
+        self.layout.byte_len()
+    }
+
+    /// `round % 3` 号槽位的可变视图。
+    pub fn slot(&mut self, round: u64) -> &mut [u8] {
+        let index = (round % 3) as usize;
+        let len = self.slot_len();
+        let start = index * len;
+        &mut self.map[start..start + len]
+    }
+
+    /// `round % 3` 号槽位的只读视图。
+    pub fn slot_ref(&self, round: u64) -> &[u8] {
+        let index = (round % 3) as usize;
+        let len = self.slot_len();
+        let start = index * len;
+        &self.map[start..start + len]
+    }
+
+    /// 刷新映射到磁盘（同步语义）。
+    pub fn flush(&self) -> io::Result<()> {
+        self.map.flush()
+    }
+}
+
+/// 双缓冲共享内存（向后兼容，新代码使用 TripleBuffer）。
 #[derive(Debug)]
 pub struct DoubleBuffer {
     file: File,
@@ -581,6 +662,15 @@ pub struct RoundResult {
     pub metrics: Value,
 }
 
+/// 待处理的训练请求记录（用于异步流水线）。
+#[derive(Debug)]
+struct PendingTrain {
+    #[allow(dead_code)]
+    round: u64,
+    #[allow(dead_code)]
+    slot: u8,
+}
+
 #[derive(Debug)]
 struct StderrTail {
     lines: Arc<Mutex<VecDeque<String>>>,
@@ -640,6 +730,8 @@ pub struct Worker {
     /// 握手时 worker 恢复到的优化器更新次数（新训练为 0）。
     optimizer_step: u64,
     stderr: Option<StderrTail>,
+    /// 待处理的异步训练请求（流水线并行）。
+    pending_requests: std::collections::HashMap<u64, PendingTrain>,
 }
 
 impl Worker {
@@ -715,6 +807,7 @@ impl Worker {
             start_step: 0,
             optimizer_step: 0,
             stderr,
+            pending_requests: std::collections::HashMap::new(),
         };
         let mut message = serde_json::to_value(hello)?;
         message["type"] = json!("hello");
@@ -761,6 +854,7 @@ impl Worker {
             start_step: 0,
             optimizer_step: 0,
             stderr: None,
+            pending_requests: std::collections::HashMap::new(),
         }
     }
 
@@ -835,6 +929,106 @@ impl Worker {
                 "训练响应类型不符：{other:?}"
             ))),
         }
+    }
+
+    /// 异步提交训练请求（流水线并行）：发送训练消息但不等待完成。
+    ///
+    /// 轮次必须严格递增。调用后需通过 `poll_completion` 轮询完成状态。
+    pub fn submit_async(&mut self, request: TrainRequest) -> Result<(), BridgeError> {
+        if let Some(last) = self.last_round
+            && request.round <= last
+        {
+            return Err(BridgeError::Protocol(format!(
+                "轮次 {} 非单调：上一轮为 {last}",
+                request.round
+            )));
+        }
+        let mut message = json!({
+            "type": "train",
+            "round": request.round,
+            "slot": request.slot,
+            "n_decisions": request.n_decisions,
+            "n_candidates": request.n_candidates,
+        });
+        if let Some(every) = request.checkpoint_every {
+            message["checkpoint_every"] = json!(every);
+        }
+        if let Some(lr) = request.lr {
+            message["lr"] = json!(lr);
+        }
+        if let Some(entropy) = request.entropy {
+            message["entropy"] = json!(entropy);
+        }
+        if let Some(stats) = request.stats {
+            message["stats"] = serde_json::to_value(stats)?;
+        }
+        if request.timing {
+            message["timing"] = json!(true);
+        }
+        self.write_message(&message)?;
+        self.pending_requests.insert(
+            request.round,
+            PendingTrain {
+                round: request.round,
+                slot: request.slot,
+            },
+        );
+        self.last_round = Some(request.round);
+        Ok(())
+    }
+
+    /// 轮询训练完成状态（非阻塞）：检查是否有训练完成的响应。
+    ///
+    /// 返回 `Ok(Some(result))` 表示有训练完成；`Ok(None)` 表示无响应；
+    /// `Err` 表示协议错误或连接失败。
+    pub fn poll_completion(&mut self) -> Result<Option<RoundResult>, BridgeError> {
+        // 设置非阻塞模式读取
+        self.stream.set_nonblocking(true)?;
+        let result = read_frame(&mut self.stream, "轮询完成", Duration::from_millis(1));
+        self.stream.set_nonblocking(false)?;
+
+        match result {
+            Ok(response) => match response["type"].as_str() {
+                Some("done") => {
+                    let round = response["round"]
+                        .as_u64()
+                        .ok_or_else(|| BridgeError::Protocol("done 缺少 round".to_string()))?;
+                    self.pending_requests.remove(&round);
+                    let step = response["step"].as_u64().unwrap_or(round);
+                    let metrics = response.get("metrics").cloned().unwrap_or(Value::Null);
+                    if let Some(optimizer_step) =
+                        metrics.get("optimizer_step").and_then(Value::as_f64)
+                    {
+                        self.optimizer_step = optimizer_step.max(0.0) as u64;
+                    }
+                    Ok(Some(RoundResult {
+                        round,
+                        step,
+                        metrics,
+                    }))
+                }
+                Some("error") => Err(BridgeError::Worker(worker_message(&response))),
+                other => Err(BridgeError::Protocol(format!(
+                    "训练响应类型不符：{other:?}"
+                ))),
+            },
+            Err(BridgeError::Timeout { .. }) => Ok(None),
+            Err(BridgeError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// 阻塞等待所有待处理的训练完成。
+    pub fn drain_pending(&mut self) -> Result<Vec<RoundResult>, BridgeError> {
+        let mut results = Vec::new();
+        while !self.pending_requests.is_empty() {
+            if let Some(result) = self.poll_completion()? {
+                results.push(result);
+            } else {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        Ok(results)
     }
 
     /// 读取 worker 每轮写出的推理布局权重。

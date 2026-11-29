@@ -33,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 200] [--batch-episodes 4] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]\n      ai-train bench [--iters 10000]"
+            "用法：ai-train data-c0 --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-c0 [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c1 [--pairs 路径] [--c0 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-c2 [--config 配置] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--c1-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--c0 权重路径] [--c1 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -644,7 +644,7 @@ fn c0_python_args(
 /// 目录内容哈希：FNV-1a 覆盖卡牌、英雄与技能 id。
 #[cfg(feature = "train")]
 fn train_c0(args: &[String]) -> Result<(), String> {
-    use ai_train::train_c0::{C0Config, calibrate, read_pairs, split_pairs};
+    use ai_train::train_c0::{C0Config, calibrate_report, read_pairs, split_pairs};
 
     reject_timing(args)?;
     let root = repo_root();
@@ -724,7 +724,7 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         .validate(&index)
         .map_err(|error| error.to_string())?;
     let (train_pairs, held) = split_pairs(&pairs, cfg.held_out);
-    let calibration = calibrate(&weights, &cfg, &index, &catalog, &held, ablate);
+    let calibration = calibrate_report(&weights, &cfg, &index, &catalog, &held, ablate);
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -743,8 +743,35 @@ fn train_c0(args: &[String]) -> Result<(), String> {
         "pairs": pairs.len(),
         "train": train_pairs.len(),
         "held_out": held.len(),
-        "brier": calibration.brier,
-        "ece": calibration.ece,
+        // 顶层保持旧口径：全部留出集、T=1，便于与历史记录对照。
+        "brier": calibration.raw_full.brier,
+        "ece": calibration.raw_full.ece,
+        "calibration": {
+            "method": "temperature",
+            "temperature": calibration.fit.temperature,
+            "clamped": calibration.fit.clamped,
+            "status": calibration.fit.status,
+            "skipped_pairs": calibration.skipped,
+            "fit": {
+                "pairs": calibration.fit_pairs,
+                "nll_at_1": calibration.fit.nll_at_one,
+                "nll_at_t": calibration.fit.nll_at_temperature,
+            },
+            "measure": {
+                "pairs": calibration.measure_pairs,
+                "raw": {
+                    "brier": calibration.measure_raw.brier,
+                    "ece": calibration.measure_raw.ece,
+                },
+                "calibrated": {
+                    "brier": calibration.measure_calibrated.brier,
+                    "ece": calibration.measure_calibrated.ece,
+                },
+            },
+            "gate": 0.03,
+            "gate_metric": "calibration.measure.calibrated.ece",
+            "note": "温度只用于概率报告；推理排序与 C1 value_reward 未改",
+        },
     });
     fs::create_dir_all(&out_dir).map_err(|error| format!("创建目录失败：{error}"))?;
     fs::write(
@@ -753,10 +780,12 @@ fn train_c0(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C0 训练完成：{} 对，Brier {:.4}，ECE {:.4}",
+        "C0 训练完成：{} 对，Brier {:.4}，ECE {:.4}；T={:.3}，测量集校准后 ECE {:.4}",
         pairs.len(),
-        calibration.brier,
-        calibration.ece
+        calibration.raw_full.brier,
+        calibration.raw_full.ece,
+        calibration.fit.temperature,
+        calibration.measure_calibrated.ece
     );
     Ok(())
 }
@@ -776,9 +805,10 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     let mut pairs_path = root.join("output/models/c0/pairs.jsonl");
     let mut c0_path = root.join("output/models/c0");
     let mut out_dir = root.join("output/models/c1");
-    let mut episodes = 200usize;
+    let mut episodes = 1000usize;
     let mut distribution = 200usize;
     let mut seed = 0u64;
+    let mut eval_seed_count = 200usize;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
     let mut batch_episodes: Option<usize> = None;
@@ -823,6 +853,11 @@ fn train_c1(args: &[String]) -> Result<(), String> {
                         .map_err(|_| format!("--batch-episodes 不是整数：{value}"))?,
                 );
             }
+            "--eval-seeds" => {
+                eval_seed_count = value
+                    .parse()
+                    .map_err(|_| format!("--eval-seeds 不是整数：{value}"))?;
+            }
             "--sample-threads" => {
                 sample_threads = Some(
                     value
@@ -863,7 +898,8 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         .save(&out_dir.join(ai_model::WEIGHTS_FILE))
         .map_err(|error| error.to_string())?;
 
-    let seeds: Vec<u64> = (0..32).collect();
+    let seeds = ai_train::eval::eval_seeds(eval_seed_count);
+    ai_train::train_c1::validate_eval_seeds(cfg.seed, cfg.episodes, &seeds)?;
     let report = eval_c1_with_ablation(&catalog, &output.weights, &pool, &seeds, ablate);
     let version = strategy_version(run_id, parent, cfg.seed);
     let manifest = serde_json::json!({
@@ -876,6 +912,11 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "layers": cfg.model.layers,
         "card_emb": cfg.model.card_emb,
         "episodes": output.episodes,
+        "batch_episodes": cfg.batch_episodes,
+        "min_update_decisions": cfg.ppo.min_update_decisions,
+        "rounds": output.rounds,
+        "updates": output.updates,
+        "skipped_updates": output.skipped_updates,
         "c0_copied_tensors": output.c0_copied,
         "seed": cfg.seed,
         "ablate_features": cfg.ablate_features,
@@ -894,6 +935,10 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "mean_margin": report.mean_margin,
         "games": report.games,
         "seeds": seeds.len(),
+        "seed_base": ai_train::eval::EVAL_SEED_BASE,
+        "train_seed_start": cfg.seed,
+        "train_seed_end_exclusive": cfg.seed.wrapping_add(cfg.episodes as u64),
+        "train_eval_overlap": false,
     });
     fs::create_dir_all(&out_dir).map_err(|error| format!("创建目录失败：{error}"))?;
     fs::write(
@@ -907,8 +952,13 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C1 训练完成：{} 局，平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
-        output.episodes, output.mean_return, report.win_rate, report.mean_margin
+        "C1 训练完成：{} 局，{} 次更新（跳过 {}），平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
+        output.episodes,
+        output.updates,
+        output.skipped_updates,
+        output.mean_return,
+        report.win_rate,
+        report.mean_margin
     );
     Ok(())
 }
@@ -1520,11 +1570,11 @@ fn golden_export(_args: &[String]) -> Result<(), String> {
     Err("golden-export 需要 --features train".to_string())
 }
 
-/// 导出启发式教师演示（R9）：默认写仓库根 `output/models/demos.jsonl`。
+/// 导出启发式教师演示（R9）：默认写仓库根 `output/models/demos.bin`。
 #[cfg(feature = "train")]
 fn teacher_demos(args: &[String]) -> Result<(), String> {
     let root = repo_root();
-    let mut out = root.join("output/models/demos.jsonl");
+    let mut out = root.join("output/models/demos.bin");
     let mut episodes = 20usize;
     let mut seed = 0u64;
     let mut ablate = false;

@@ -12,6 +12,8 @@ pub mod bridge;
 pub mod c1_data;
 pub mod candidates;
 pub mod data_c0;
+#[cfg(feature = "train")]
+pub mod demos_bin;
 pub mod env;
 pub mod env_full;
 pub mod env_recruit;
