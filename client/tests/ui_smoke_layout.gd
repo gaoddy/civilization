@@ -6,16 +6,17 @@ extends Node
 
 var _failures := 0
 
+## `children` 为安全区内直接子节点数，包含页面在 `_ready()` 末尾挂入的时代过渡装饰 `EraTransition`。
 const PAGES := [
     {
         "path": "res://pages/login/login.tscn",
-        "children": 1,
+        "children": 2,
         "direct_names": [],
         "deep_names": [],
     },
     {
         "path": "res://pages/lobby/lobby.tscn",
-        "children": 5,
+        "children": 6,
         "direct_names": [
             "FriendsPanel",
             "InvitePopup",
@@ -32,13 +33,13 @@ const PAGES := [
     },
     {
         "path": "res://pages/room/room.tscn",
-        "children": 1,
+        "children": 2,
         "direct_names": ["RoomPanel"],
         "deep_names": ["RoomSeatGrid", "ReadyButton", "StartButton", "SeatCell0"],
     },
     {
         "path": "res://pages/game/game.tscn",
-        "children": 8,
+        "children": 9,
         "direct_names": [
             "AimLayer",
             "MinionDetailLayer",
@@ -52,25 +53,25 @@ const PAGES := [
     },
     {
         "path": "res://pages/result/result.tscn",
-        "children": 1,
+        "children": 2,
         "direct_names": [],
         "deep_names": ["ResultScroll", "ConfirmButton", "ResultActions"],
     },
     {
         "path": "res://pages/gallery/gallery.tscn",
-        "children": 2,
+        "children": 3,
         "direct_names": ["CardGallery", "GalleryContentStatus"],
         "deep_names": ["GalleryHeader", "GalleryClose"],
     },
     {
         "path": "res://pages/leaderboard/leaderboard.tscn",
-        "children": 1,
+        "children": 2,
         "direct_names": [],
         "deep_names": ["LeaderboardScroll", "LeaderboardList", "BackButton"],
     },
     {
         "path": "res://pages/profile/profile.tscn",
-        "children": 1,
+        "children": 2,
         "direct_names": [],
         "deep_names": ["ProfileScroll", "ProfileContent", "BackButton"],
     },
