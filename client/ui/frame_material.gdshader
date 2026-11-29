@@ -19,6 +19,13 @@ uniform float golden = 0.0;
 uniform float guide = 0.0;
 uniform float surface = 0.0;
 
+// 时代纹样系统
+uniform sampler2D pattern_texture : filter_linear, repeat_enable;
+uniform vec4 era_color : source_color = vec4(0.88, 0.70, 0.34, 1.0);
+uniform float border_width : hint_range(0.0, 10.0) = 2.5;
+uniform float glow_strength : hint_range(0.0, 2.0) = 0.0;
+uniform bool use_pattern = false;
+
 float sd_rbox(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + vec2(r);
 	return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
@@ -118,6 +125,22 @@ void fragment() {
 
 	float total = max(max(max(ring_a, shadow_a), glow_a), grain_a);
 	vec3 col = (ring_col * ring_a + glow_col * glow_a + grain_col * grain_a) / max(total, 0.0001);
+
+	// 纹样叠加：在边框区域应用时代纹样纹理
+	if (use_pattern) {
+		vec4 pattern = texture(pattern_texture, UV);
+		// 纹样只在边框区域显示
+		float pattern_mask = ring_a;
+		// 用 era_color 染色纹样
+		vec3 colored_pattern = pattern.rgb * era_color.rgb;
+		// 应用发光效果
+		if (glow_strength > 0.0) {
+			colored_pattern += era_color.rgb * glow_strength * pattern.a;
+		}
+		// 混合纹样到边框
+		col = mix(col, colored_pattern, pattern.a * pattern_mask * 0.5);
+	}
+
 	if (surface > 0.5) {
 		// 数字底板：整块深铜面，左上受光、右下压暗，颗粒只作质感。
 		// 边圈、流光与颗粒仍按各自权重叠在底板之上，形状语言与边框材质一致。
