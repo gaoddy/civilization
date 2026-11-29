@@ -8,6 +8,9 @@ extends Control
 var _content: VBoxContainer
 var _return_page := ""
 
+## 非对局页面统一使用未来社会（时代 6）装饰。
+const PAGE_ERA := 6
+
 
 func _ready() -> void:
     UILayout.safe_area(self, PageBackgrounds.surface("profile"))
@@ -15,12 +18,12 @@ func _ready() -> void:
     if _return_page == "":
         _return_page = UINavigation.PAGE_LOBBY
     _build()
-    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
+    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, PAGE_ERA)
 
     # 非对局页面应用未来社会（时代 6）装饰
     var era_transition := EraTransition.new()
     add_child(era_transition)
-    era_transition.set_era_immediate(6)
+    era_transition.set_era_immediate(PAGE_ERA)
 
     GameStore.profile_changed.connect(_render)
     _render()
@@ -106,6 +109,10 @@ func _render() -> void:
     _content.add_child(columns)
     columns.add_child(_identity_card(profile, not phone))
     columns.add_child(_main_column(profile))
+    # 资料通常在页面首帧之后才到：页面级 dress_page 只扫一次，动态重建的卡片
+    # 在这里补框体与时代装饰，否则重新收到的资料会缺少边框。
+    FrameMaterial.apply_to_tree(_content, FrameMaterial.Style.BEVEL)
+    FrameMaterial.apply_era_to_tree(_content, PAGE_ERA)
 
 
 ## 加载态：资料还没到或收到的不是当前目标玩家时只显示一句提示。
