@@ -254,11 +254,7 @@ func _navigate_after_auth() -> void:
     if not GameStore.hero_pick.is_empty() or not GameStore.view.is_empty():
         UINavigation.navigate(self, UINavigation.PAGE_GAME)
         return
-    if (
-        GameStore.room_id != ""
-        and not GameStore.room_players.is_empty()
-        and not GameStore.am_host()
-    ):
+    if GameStore.room_id != "" and not GameStore.room_players.is_empty():
         UINavigation.navigate(self, UINavigation.PAGE_ROOM)
         return
     UINavigation.navigate(self, UINavigation.PAGE_LOBBY)

@@ -1,12 +1,15 @@
 extends "res://tests/smoke_case.gd"
 ## 房间页管理操作冒烟：房主可见移除/解散/开始/补位，非房主不可见，RoomClosed 提示并回大厅。
 
+const FakeBackend = preload("res://tests/fake_platform_backend.gd")
+
 
 func _ready() -> void:
     await _check_host_controls()
     await _check_non_host_controls()
     await _check_room_closed_navigation()
     await _check_offline_clicks()
+    await _check_steam_invite()
     _finish()
 
 
@@ -161,6 +164,40 @@ func _check_offline_clicks() -> void:
     instance.queue_free()
     await get_tree().process_frame
     _reset_room_state()
+
+
+## Steam 邀请：房主在房间页请求 token 后创建大厅并打开好友邀请，状态行给出结果。
+func _check_steam_invite() -> void:
+    var fake := FakeBackend.new()
+    Platform.set_backend_for_test(fake, Platform.CHANNEL_STEAM)
+    _seed_room(true)
+    _fake_connect()
+    var instance := await _check_scene("res://pages/room/room.tscn", false)
+    if instance == null:
+        Platform.clear_backend_for_test()
+        return
+    var steam = instance.find_child("SteamInviteButton", true, false) as Button
+    _expect(steam != null and not steam.disabled, "Steam 构建应有可用的 Steam 邀请入口")
+    if steam != null:
+        steam.pressed.emit()
+        await get_tree().process_frame
+        _expect(steam.disabled, "请求邀请 token 期间入口置灰")
+        GameStore.handle(
+            Protocol.MSG_ROOM_INVITE_CODE,
+            {"token": "inv_room", "roomCode": "ABC123", "expiresAt": "2030-01-01T00:01:00Z"},
+        )
+        await get_tree().process_frame
+        await get_tree().process_frame
+        _expect(fake.invited, "token 到手后打开 Steam 好友邀请")
+        var status = instance.find_child("StatusLabel", true, false) as Label
+        _expect(
+            status != null and status.text == tr("ui.room.invite_steam.sent"),
+            "Steam 邀请成功后应在状态行给出结果"
+        )
+    instance.queue_free()
+    await get_tree().process_frame
+    _reset_room_state()
+    Platform.clear_backend_for_test()
 
 
 func _seed_room(is_host: bool) -> void:

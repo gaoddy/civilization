@@ -3,6 +3,7 @@ extends Control
 ##
 ## 好友抽屉、提示弹窗与断线弹窗都挂在本页，公共组件自己管状态；
 ## 页面只负责拼装、导航与把服务端状态转给组件。
+## 建房与入房都导航到房间等待页；本页不承载房间内界面。
 
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -11,8 +12,6 @@ var _hall: LobbyHallImage
 var _player: LobbyPlayerCard
 var _rank: LobbyRankCard
 var _queue_card: LobbyQueueCard
-var _room_list: LobbyRoomList
-var _room_actions: LobbyRoomActions
 var _quick: LobbyQuickActions
 var _left_actions: LobbyLeftActions
 var _friends: FriendsPanel
@@ -27,10 +26,6 @@ var _joining := false
 var _matched := false
 ## 已经发出过一次离开大厅的导航；避免选英雄与开局两个信号重复切场景。
 var _leaving := false
-
-## Steam 邀请请求进行中与大厅创建失败后保持置灰：与房间等待区同一套流程。
-var _steam_invite_busy := false
-var _steam_invite_blocked := false
 
 
 func _ready() -> void:
@@ -95,17 +90,8 @@ func _build() -> void:
     _queue_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _middle.add_child(_queue_card)
 
-    _room_list = LobbyRoomList.new()
-    _room_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _room_list.visible = false
-    _middle.add_child(_room_list)
-
     _quick = LobbyQuickActions.new()
     _right.add_child(_quick)
-
-    _room_actions = LobbyRoomActions.new()
-    _room_actions.visible = false
-    _right.add_child(_room_actions)
 
     _friends = FriendsPanel.new()
     _friends.closed.connect(_close_friends)
@@ -140,12 +126,6 @@ func _connect_signals() -> void:
     _left_actions.gallery_pressed.connect(_on_gallery_pressed)
     _left_actions.account_pressed.connect(_on_account_pressed)
     _left_actions.leaderboard_pressed.connect(_on_leaderboard_pressed)
-    _room_list.invite_pressed.connect(_on_room_invite_pressed)
-    _room_list.kick_requested.connect(_on_kick_pressed)
-    _room_list.steam_invite_pressed.connect(_on_steam_invite_pressed)
-    _room_actions.start_pressed.connect(_on_start_pressed)
-    _room_actions.dissolve_pressed.connect(_on_dissolve_pressed)
-
     GameStore.room_changed.connect(_on_room_changed)
     GameStore.room_closed.connect(_on_room_closed)
     GameStore.error_received.connect(_on_error)
@@ -154,22 +134,11 @@ func _connect_signals() -> void:
     GameStore.social_changed.connect(_render_friends)
     GameStore.queue_changed.connect(_apply_mode)
     GameStore.match_found.connect(_on_match_found)
-    GameStore.room_invite_received.connect(_on_room_invite_received)
-    GameStore.steam_invite_rejected.connect(_on_steam_invite_rejected)
     GameStore.hero_pick_started.connect(_on_hero_pick_started)
     GameStore.game_started.connect(_on_game_started)
     GameStore.game_resumed.connect(_on_game_resumed)
     Net.disconnected.connect(_on_disconnected)
     Net.connected.connect(_on_connected)
-
-
-## 建房后房主留在大厅右栏，其余入房路径进入房间等待页。
-func _host_room_mode() -> bool:
-    return (
-        GameStore.phase == Protocol.PHASE_LOBBY
-        and not GameStore.room_players.is_empty()
-        and GameStore.am_host()
-    )
 
 
 func _render_identity() -> void:
@@ -190,18 +159,11 @@ func _render_friends() -> void:
     _left_actions.set_online_friends(online)
 
 
-## 默认模式与创建模式的互斥显示：创建模式只留座位列表与房间操作。
+## 默认与匹配两种模式互斥：排队时用排队卡替换段位卡，快捷操作常驻。
 func _apply_mode() -> void:
-    var room_mode := _host_room_mode()
-    _room_list.visible = room_mode
-    _room_actions.visible = room_mode
-    _quick.visible = not room_mode
-    var queueing: bool = (GameStore.queueing or _matched) and not room_mode
+    var queueing: bool = GameStore.queueing or _matched
     _queue_card.visible = queueing
-    _rank.visible = not room_mode and not queueing
-    if room_mode:
-        _render_room()
-        return
+    _rank.visible = not queueing
     _quick.set_state(
         {
             "queueing": GameStore.queueing,
@@ -211,33 +173,6 @@ func _apply_mode() -> void:
             "matched": _matched,
         }
     )
-
-
-func _render_room() -> void:
-    var players: Array = GameStore.room_players
-    var is_host: bool = GameStore.am_host()
-    _room_list.render(
-        players, GameStore.player_id, is_host, GameStore.room_bot_fill, players.size()
-    )
-    var ready_count := 0
-    for player in players:
-        if bool(player.get("ready", false)):
-            ready_count += 1
-    var start_reason := ""
-    if not _connected:
-        start_reason = tr("ui.room.not_connected")
-    elif ready_count < players.size():
-        start_reason = tr("ui.room.start_waiting_ready")
-    elif not GameStore.room_bot_fill and players.size() < LobbyRoomList.SEAT_COUNT:
-        start_reason = tr("ui.room.start_need_players") % (LobbyRoomList.SEAT_COUNT - players.size())
-    _room_actions.set_state(
-        {
-            "connected": _connected,
-            "can_start": start_reason == "",
-            "start_reason": start_reason,
-        }
-    )
-    _sync_steam_invite()
 
 
 func _on_match_toggled(was_queueing: bool) -> void:
@@ -290,7 +225,6 @@ func _on_disconnected() -> void:
     _creating = false
     _joining = false
     GameStore.abandon_queue()
-    _reset_steam_invite()
     _connection.show_disconnected()
     _apply_mode()
 
@@ -306,14 +240,12 @@ func _on_reconnect_requested() -> void:
     Net.relogin()
 
 
+## 任何非空房间都进入房间等待页：建房与入房路径一致。
 func _on_room_changed() -> void:
     _creating = false
     _joining = false
     _matched = false
     if GameStore.room_players.is_empty():
-        _apply_mode()
-        return
-    if _host_room_mode():
         _apply_mode()
         return
     UINavigation.navigate(self, UINavigation.PAGE_ROOM)
@@ -324,85 +256,8 @@ func _on_room_closed() -> void:
     _creating = false
     _joining = false
     _matched = false
-    _reset_steam_invite()
     _apply_mode()
     _show_room_closed_reason()
-
-
-func _on_start_pressed() -> void:
-    GameStore.request_start()
-
-
-func _on_dissolve_pressed() -> void:
-    Net.send(Protocol.MSG_DISSOLVE_ROOM, {})
-
-
-func _on_kick_pressed(player_id: String) -> void:
-    Net.send(Protocol.MSG_KICK_MEMBER, {"targetPlayerId": player_id})
-
-
-func _on_room_invite_pressed() -> void:
-    _friends.open_invite()
-
-
-## Steam 邀请入口与房间等待区同一套流程：先向服务端请求 token，再创建大厅并打开好友邀请。
-func _sync_steam_invite() -> void:
-    var available := (
-        not _steam_invite_busy
-        and not _steam_invite_blocked
-        and Platform.lobby_available()
-        and Net.is_open()
-        and GameStore.phase == Protocol.PHASE_LOBBY
-    )
-    _room_list.set_steam_state(
-        available,
-        tr("ui.room.invite_steam.unavailable") if not available else "",
-    )
-
-
-func _on_steam_invite_pressed() -> void:
-    if _steam_invite_busy or not _host_room_mode():
-        return
-    _steam_invite_busy = true
-    _room_list.set_status(tr("ui.room.invite_steam.creating"))
-    _sync_steam_invite()
-    GameStore.create_room_invite()
-
-
-func _on_room_invite_received() -> void:
-    if not _host_room_mode():
-        return
-    var token := str(GameStore.room_invite.get("token", ""))
-    var room_code := str(GameStore.room_invite.get("roomCode", GameStore.room_code))
-    var expires_at := str(GameStore.room_invite.get("expiresAt", ""))
-    if token == "":
-        _steam_invite_busy = false
-        _sync_steam_invite()
-        return
-    var created: bool = await Platform.create_lobby(room_code, token, expires_at)
-    if not is_inside_tree():
-        return
-    _steam_invite_busy = false
-    if created:
-        Platform.invite_friends()
-        _room_list.set_status(tr("ui.room.invite_steam.sent"))
-    else:
-        _steam_invite_blocked = true
-        _room_list.set_status(tr("ui.room.invite_steam.unavailable"))
-    _sync_steam_invite()
-
-
-func _on_steam_invite_rejected(_reason: String) -> void:
-    if not _host_room_mode():
-        return
-    _room_list.set_status(tr("ui.room.invite_steam.already_in_room"))
-
-
-## 离开创建模式时清空邀请状态：token 已失效，状态行也不再延续。
-func _reset_steam_invite() -> void:
-    _steam_invite_busy = false
-    _steam_invite_blocked = false
-    _room_list.set_status("")
 
 
 ## 自动匹配局没有房间等待页：`HeroPickStarted` 先到，由大厅直接进入对局页的选英雄阶段；

@@ -1,7 +1,5 @@
 extends "res://tests/smoke_case.gd"
-## 大厅冒烟：两栏比例、卡片、匹配切换、创建模式邀请行、断线与错误提示。
-
-const FakeBackend = preload("res://tests/fake_platform_backend.gd")
+## 大厅冒烟：两栏比例、卡片、匹配切换、建房导航、断线与错误提示。
 
 
 ## 记录发送的假连接：大厅持有可用的连接状态，发送的消息不影响断言。
@@ -44,9 +42,8 @@ func _ready() -> void:
         await get_tree().process_frame
 
     await _check_queue_prefill()
-    await _check_room_mode()
-    await _check_room_phone_height()
-    await _check_steam_share()
+    await _check_room_navigation()
+    await _check_phone_height()
     ScreenProfile.set_device_for_test("")
     Net.socket = null
     _finish()
@@ -227,8 +224,6 @@ func _check_guide_scope(lobby: Node) -> void:
         "FriendsButton",
         "GalleryButton",
         "LeaderboardButton",
-        "StartButton",
-        "DissolveButton",
     ]:
         var button := lobby.find_child(node_name, true, false) as Button
         _expect(button != null, "大厅缺少 %s" % node_name)
@@ -380,166 +375,6 @@ func _check_queue_prefill() -> void:
     await get_tree().process_frame
 
 
-func _check_room_mode() -> void:
-    _seed()
-    _seed_room(3, false)
-    var lobby := await _check_scene("res://pages/lobby/lobby.tscn", false)
-    if lobby == null:
-        return
-
-    var room_list := lobby.find_child("LobbyRoomList", true, false) as Control
-    var rank := lobby.find_child("LobbyRankCard", true, false) as Control
-    var quick := lobby.find_child("LobbyQuickActions", true, false) as Control
-    _expect(room_list != null and room_list.visible, "房主应进入创建模式座位列表")
-    _expect(rank != null and not rank.visible, "创建模式应隐藏段位卡")
-    _expect(quick != null and not quick.visible, "创建模式应隐藏快捷操作")
-
-    for seat in 8:
-        _expect(lobby.find_child("RoomRow%d" % seat, true, false) != null, "座位列表应有第 %d 行" % seat)
-    _expect(_room_name_count(lobby) == 3, "3 名玩家应占 3 行座位")
-    _expect(lobby.find_child("RoomReady_p0", true, false) != null, "房主行应有准备圆点")
-    _expect(lobby.find_child("RoomInviteButton", true, false) != null, "有空位时应显示邀请入口")
-    var kick := lobby.find_child("RoomKick_p1", true, false)
-    _expect(kick is Button and (kick as Button).text == tr("ui.room.kick"), "移除入口应是按钮")
-
-    var text := _node_text(lobby)
-    for word in ["玩家列表", "已准备", "未准备", "房间码"]:
-        _expect(not text.contains(word), "座位列表不应出现「%s」文字" % word)
-
-    _expect(lobby.find_child("ReadyButton", true, false) == null, "房主不应有准备按钮")
-    _expect(lobby.find_child("StartButton", true, false) != null, "房主应有开始按钮")
-    _expect(lobby.find_child("DissolveButton", true, false) != null, "房主应有解散按钮")
-    var start := lobby.find_child("StartButton", true, false) as Button
-    _expect(start != null and start.disabled, "有成员未准备时开始应禁用")
-    _expect(
-        start != null and start.tooltip_text == tr("ui.room.start_waiting_ready"),
-        "开始禁用原因应提示等待准备"
-    )
-    var hint := lobby.find_child("RoomStartHint", true, false) as Label
-    _expect(hint != null and hint.visible, "开始禁用时应显示可见原因行")
-    _expect(
-        hint != null and hint.text == tr("ui.room.start_waiting_ready"),
-        "原因行文案应与 tooltip 一致"
-    )
-
-    _expect(lobby.find_child("RoomCodeValue", true, false) == null, "创建模式不应显示房间码")
-    _expect(lobby.find_child("CopyCodeButton", true, false) == null, "创建模式不应有复制房间码入口")
-    _expect(lobby.find_child("SteamInviteButton", true, false) == null, "非 Steam 构建没有 Steam 邀请入口")
-    var invite_row := lobby.find_child("RoomInviteRow", true, false) as Control
-    var invite_status := lobby.find_child("RoomInviteStatus", true, false) as Label
-    _expect(invite_row != null, "有空位时应显示邀请行")
-    _expect(invite_status != null and not invite_status.visible, "无状态文案时不应显示状态行")
-    var fill := lobby.find_child("RoomFillHint", true, false) as Label
-    _expect(
-        fill != null and fill.text == tr("ui.room.bot_fill_off_hint") % 5,
-        "补位关闭时应提示还差人数"
-    )
-
-    # 邀请入口打开好友抽屉的邀请模式。
-    var invite := lobby.find_child("RoomInviteButton", true, false) as Button
-    if invite != null:
-        invite.pressed.emit()
-        await get_tree().process_frame
-        var panel := lobby.find_child("FriendsPanel", true, false) as Control
-        _expect(panel != null and panel.visible, "邀请入口应打开好友面板")
-        _expect(lobby.find_child("Invite_p_online", true, false) != null, "邀请模式应给在线好友邀请按钮")
-        GameStore.last_error = {"code": "ROOM_NOT_FOUND"}
-        GameStore.error_received.emit()
-        await get_tree().process_frame
-        var friends_status := lobby.find_child("FriendsStatus", true, false) as Label
-        _expect(
-            friends_status != null and friends_status.text == UIWording.error_text("ROOM_NOT_FOUND"),
-            "好友抽屉打开时错误应回填到抽屉"
-        )
-        if panel != null:
-            panel.close()
-
-    _seed_room(8, true)
-    GameStore.room_changed.emit()
-    await get_tree().process_frame
-    _expect(lobby.find_child("RoomInviteButton", true, false) == null, "满员时不应有邀请入口")
-    _expect(lobby.find_child("SteamInviteButton", true, false) == null, "满员时不应有 Steam 邀请入口")
-    _expect(lobby.find_child("RoomInviteStatus", true, false) == null, "满员时不应有邀请状态行")
-    _expect(not (hint != null and hint.visible), "开始可用时不应显示原因行")
-
-    _seed_room(3, true)
-    GameStore.room_bot_fill = true
-    GameStore.room_changed.emit()
-    await get_tree().process_frame
-    _expect(
-        fill != null and fill.text == tr("ui.room.bot_fill_hint") % 5,
-        "补位开启时应提示补入机器人数"
-    )
-    _seed_room(3, true)
-    GameStore.room_changed.emit()
-    await get_tree().process_frame
-    _expect(lobby.find_child("RoomInviteButton", true, false) != null, "空位恢复后邀请入口应回来")
-    start = lobby.find_child("StartButton", true, false) as Button
-    _expect(
-        start != null and start.tooltip_text == tr("ui.room.start_need_players") % 5,
-        "补位关闭且不足 8 人时应提示还差人数"
-    )
-
-    _expect(lobby._host_room_mode(), "房主且房间非空应判定为创建模式")
-    GameStore.player_id = "p1"
-    _expect(not lobby._host_room_mode(), "宾客不应判定为创建模式")
-    GameStore.player_id = "p0"
-    GameStore.room_players = []
-    _expect(not lobby._host_room_mode(), "空房间不应判定为创建模式")
-
-    lobby.queue_free()
-    await get_tree().process_frame
-
-
-func _check_room_phone_height() -> void:
-    ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
-    _seed()
-    _seed_room(3, false)
-    var lobby := await _check_scene("res://pages/lobby/lobby.tscn", false)
-    if lobby == null:
-        return
-    var area := lobby.find_child("SafeAreaMargin", true, false) as Control
-    _expect(area != null, "大厅应有安全区包裹")
-    if area != null:
-        area.call("apply_for_test", Vector4i(0, 0, 0, 29), 0)
-        await get_tree().process_frame
-        var actions := lobby.find_child("LobbyRoomActions", true, false) as Control
-        _expect(actions != null, "手机创建模式应有房间操作")
-        for node_name in ["RoomInviteButton"]:
-            var entry := lobby.find_child(node_name, true, false) as Button
-            # 手机档位次要操作命中尺寸为 44 画布单位；无头环境的 hit_small 不换算，直接断言令牌值。
-            _expect(
-                entry != null and entry.custom_minimum_size.y >= 44,
-                "手机邀请入口应达到次要命中尺寸：%s" % node_name
-            )
-        # 操作按钮按令牌固定视觉高度，触控端不再二次抬升到命中高度。
-        var action_buttons := {
-            "MatchButton": "lobby-primary-action-height",
-            "CreateRoomButton": "lobby-secondary-action-height",
-            "ReconnectButton": "action-button-height",
-            "NoticeConfirmButton": "action-button-height",
-        }
-        for node_name in action_buttons:
-            var entry := lobby.find_child(node_name, true, false) as Button
-            var expected := UITheme.stage_metric(action_buttons[node_name])
-            _expect(
-                entry != null and int(entry.custom_minimum_size.y) == expected,
-                "手机操作按钮应按令牌固定高度：%s 期望 %d，实际 %s" % [
-                    node_name, expected, -1 if entry == null else int(entry.custom_minimum_size.y)
-                ]
-            )
-        if actions != null:
-            var page := lobby as Control
-            var scale: float = page.size.x / float(ScreenProfile.base_canvas().x)
-            var bottom: float = actions.get_global_rect().end.y / scale
-            _expect(
-                bottom <= ScreenProfile.base_canvas().y - 29.0 + 1.0,
-                "手机安全区内房间操作不应被裁切，底部 %s" % bottom
-            )
-    lobby.queue_free()
-    await get_tree().process_frame
-
-
 func _seed_room(count: int, all_ready: bool) -> void:
     GameStore.player_id = "p0"
     GameStore.phase = Protocol.PHASE_LOBBY
@@ -558,40 +393,78 @@ func _seed_room(count: int, all_ready: bool) -> void:
     GameStore.room_players = players
 
 
-func _room_name_count(lobby: Node) -> int:
-    var count := 0
-    for child in lobby.find_children("RoomName_*", "Label", true, false):
-        count += 1
-    return count
-
-
-func _check_steam_share() -> void:
-    var fake = FakeBackend.new()
-    Platform.set_backend_for_test(fake, Platform.CHANNEL_STEAM)
+## 非空房间统一进入房间等待页：房主建房与宾客入房一致。
+func _check_room_navigation() -> void:
     _seed()
     _seed_room(3, false)
     var lobby := await _check_scene("res://pages/lobby/lobby.tscn", false)
     if lobby == null:
-        Platform.clear_backend_for_test()
         return
-    var steam := lobby.find_child("SteamInviteButton", true, false) as Button
-    _expect(steam != null and not steam.disabled, "Steam 构建应有可用的 Steam 邀请入口")
-    if steam != null:
-        steam.pressed.emit()
+    # current_scene 必须是 root 的直接子节点：把大厅挂到 root 后再设为当前场景，
+    # change_scene 只替换它，冒烟用例节点仍留在树中继续断言。
+    remove_child(lobby)
+    get_tree().root.add_child(lobby)
+    get_tree().current_scene = lobby
+    GameStore.room_changed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var current := get_tree().current_scene
+    _expect(
+        current != null and str(current.scene_file_path) == "res://pages/room/room.tscn",
+        "房主建房后应进入房间等待页，实际：%s"
+        % ("<null>" if current == null else str(current.scene_file_path)),
+    )
+    if current != null and current != self:
+        current.queue_free()
+    get_tree().current_scene = self
+    await get_tree().process_frame
+
+    GameStore.room_players = []
+    var lobby_empty := await _check_scene("res://pages/lobby/lobby.tscn", false)
+    if lobby_empty != null:
+        remove_child(lobby_empty)
+        get_tree().root.add_child(lobby_empty)
+        get_tree().current_scene = lobby_empty
+        GameStore.room_changed.emit()
         await get_tree().process_frame
-        _expect(steam.disabled, "请求邀请 token 期间入口置灰")
-        GameStore.handle(
-            Protocol.MSG_ROOM_INVITE_CODE,
-            {"token": "inv_lobby", "roomCode": "ABC123", "expiresAt": "2030-01-01T00:01:00Z"},
-        )
         await get_tree().process_frame
-        await get_tree().process_frame
-        _expect(fake.invited, "token 到手后打开 Steam 好友邀请")
-        var status := lobby.find_child("RoomInviteStatus", true, false) as Label
         _expect(
-            status != null and status.text == tr("ui.room.invite_steam.sent"),
-            "Steam 邀请成功后应在邀请行下方给出状态"
+            get_tree().current_scene == lobby_empty,
+            "空房间不应离开大厅",
         )
+        if get_tree().current_scene == lobby_empty:
+            get_tree().current_scene = self
+        lobby_empty.queue_free()
+        await get_tree().process_frame
+    GameStore.room_players = []
+
+
+func _check_phone_height() -> void:
+    ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
+    _seed()
+    var lobby := await _check_scene("res://pages/lobby/lobby.tscn", false)
+    if lobby == null:
+        return
+    var area := lobby.find_child("SafeAreaMargin", true, false) as Control
+    _expect(area != null, "大厅应有安全区包裹")
+    if area != null:
+        area.call("apply_for_test", Vector4i(0, 0, 0, 29), 0)
+        await get_tree().process_frame
+        # 操作按钮按令牌固定视觉高度，触控端不再二次抬升到命中高度。
+        var action_buttons := {
+            "MatchButton": "lobby-primary-action-height",
+            "CreateRoomButton": "lobby-secondary-action-height",
+            "ReconnectButton": "action-button-height",
+            "NoticeConfirmButton": "action-button-height",
+        }
+        for node_name in action_buttons:
+            var entry := lobby.find_child(node_name, true, false) as Button
+            var expected := UITheme.stage_metric(action_buttons[node_name])
+            _expect(
+                entry != null and int(entry.custom_minimum_size.y) == expected,
+                "手机操作按钮应按令牌固定高度：%s 期望 %d，实际 %s" % [
+                    node_name, expected, -1 if entry == null else int(entry.custom_minimum_size.y)
+                ]
+            )
     lobby.queue_free()
     await get_tree().process_frame
-    Platform.clear_backend_for_test()
