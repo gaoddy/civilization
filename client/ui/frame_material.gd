@@ -42,6 +42,17 @@ const ERA_COLOR := {
 	"future": "color-era-future",
 }
 
+## 时代字符串到索引的映射（与 UITheme.ERA_COLORS 索引对应）
+const ERA_INDEX := {
+	"prehistoric": 0,
+	"primitive": 1,
+	"classical": 2,
+	"feudal": 3,
+	"industrial": 4,
+	"modern": 5,
+	"future": 6,
+}
+
 static var _shader: Shader = null
 
 
@@ -95,6 +106,10 @@ static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRe
 	overlay.set_meta("golden", bool(opts.get("golden", false)))
 	overlay.set_meta("guide", bool(opts.get("guide", false)))
 	overlay.set_meta("surface", false)
+	# 时代纹样装饰
+	if opts.has("era_index"):
+		overlay.set_meta("era_index", opts["era_index"])
+		overlay.set_meta("glow_strength", opts.get("glow_strength", 0.0))
 	var material := overlay.material as ShaderMaterial
 	if material == null:
 		return overlay
@@ -230,6 +245,17 @@ static func set_era_decoration(control: Control, era_index: int, glow_strength: 
 	_sync(overlay, control)
 
 
+## 从时代字符串设置装饰：接受卡牌数据中的时代字符串（如 "industrial"）
+## @param control 目标控件
+## @param era_string 时代字符串
+## @param glow_strength 发光强度 (0.0-2.0)
+static func set_era_decoration_by_name(control: Control, era_string: String, glow_strength: float = 0.0) -> void:
+	if not ERA_INDEX.has(era_string):
+		push_warning("Unknown era string: %s, skipping decoration" % era_string)
+		return
+	set_era_decoration(control, ERA_INDEX[era_string], glow_strength)
+
+
 ## 整棵子树统一接入：只给最外层承担表面的控件加材质，嵌套面板不重复描边。
 ## 卡牌表面按卡面 `card_id` 取时代色与三连标记；按钮与可拖拽卡自动开启引导流光。
 static func apply_to_tree(root: Node, style: int, opts: Dictionary = {}) -> int:
@@ -247,6 +273,9 @@ static func _options_for(target: Control, base: Dictionary) -> Dictionary:
 		var era := str(CardDB.card(str(face.get_meta("card_id", ""))).get("era", ""))
 		opts["tint"] = tint_for_era(era)
 		opts["golden"] = bool(face.get_meta("golden", false))
+		# 自动应用时代纹样装饰
+		if ERA_INDEX.has(era):
+			opts["era_index"] = ERA_INDEX[era]
 	else:
 		opts["tint"] = opts.get("tint", default_tint())
 	if not opts.has("guide"):
