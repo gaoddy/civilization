@@ -5,7 +5,7 @@ extends RefCounted
 
 const FixtureScript = preload("res://tests/fixture.gd")
 
-const NAMES := ["game", "game_combat", "lobby", "lobby_queue", "room", "none"]
+const NAMES := ["game", "game_combat", "lobby", "lobby_queue", "room", "profile", "none"]
 
 ## 大厅与房间共用的一组假好友：两名在线、一名离线，用于在线数与邀请入口。
 const LOBBY_FRIENDS := [
@@ -39,6 +39,8 @@ static func apply(name: String) -> bool:
             return _lobby_queue()
         "room":
             return _room()
+        "profile":
+            return _profile()
         "none":
             return true
         _:
@@ -139,4 +141,37 @@ static func _room() -> bool:
     GameStore.room_code = "Q3K8ZN"
     GameStore.room_bot_fill = true
     GameStore.room_players = ROOM_PLAYERS.duplicate(true)
+    return true
+
+
+## 个人主页：查看他人满 10 局战绩，积分变化有正有负，前 4 名比例 62%。
+static func _profile() -> bool:
+    GameStore.player_id = "p0"
+    GameStore.profile_target = "p1"
+    GameStore.profile_return_page = UINavigation.PAGE_LOBBY
+    GameStore.handle(
+        Protocol.MSG_PLAYER_PROFILE,
+        {
+            "playerId": "p1",
+            "displayName": "玩家B",
+            "rating": 1642,
+            "tier": "platinum",
+            "highestTier": "diamond",
+            "recentVisible": true,
+            "top4Ratio": 0.62,
+            "recent": [
+                {"placement": 1, "ratingDelta": 18, "ratingAfter": 1642},
+                {"placement": 3, "ratingDelta": -5, "ratingAfter": 1624},
+                {"placement": 6, "ratingDelta": -12, "ratingAfter": 1629},
+                {"placement": 2, "ratingDelta": 22, "ratingAfter": 1641},
+                {"placement": 8, "ratingDelta": -28, "ratingAfter": 1619},
+                {"placement": 1, "ratingDelta": 31, "ratingAfter": 1647},
+                {"placement": 5, "ratingDelta": 2, "ratingAfter": 1616},
+                {"placement": 2, "ratingDelta": 24, "ratingAfter": 1614},
+                {"placement": 7, "ratingDelta": -19, "ratingAfter": 1590},
+                {"placement": 4, "ratingDelta": 9, "ratingAfter": 1609},
+            ],
+        },
+    )
+    Net.socket = FixtureScript.FakeSocket.new()
     return true

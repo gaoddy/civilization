@@ -136,6 +136,12 @@
 | `lobby-rank-ring-size` | 220 | 段位卡背景淡金环直径；手机 160 |
 | `lobby-rank-ring-width` | 1 | 段位卡背景淡金环线宽 |
 | `lobby-page-margin` | 24 | 大厅页面四边内边距，被安全区包裹在内；手机 14 |
+| `profile-side-width` | 300 | 个人主页桌面左栏身份卡宽度；手机单列不使用 |
+| `profile-avatar-size` | 76 | 个人主页身份卡头像边长；手机 56 |
+| `profile-stat-height` | 76 | 个人主页三格数据格的最小高度；手机 58 |
+| `profile-placement-width` | 88 | 个人主页战绩行「第 N 名」列最小宽度；手机 76 |
+| `profile-delta-width` | 72 | 个人主页战绩行积分变化列最小宽度；手机 64 |
+| `profile-after-width` | 88 | 个人主页战绩行结算后积分列最小宽度；手机 76 |
 | `aim-arc-width` | 2.5 | 选目标弧线与角标的线宽 |
 | `aim-dash` / `aim-gap` | 10 / 6 | 弧线虚线段长与间隔 |
 | `aim-dot-radius` | 2.5 | 弧线上流动光点的半径 |
@@ -187,6 +193,11 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `lobby-rank-score-size-compact` | 13 | iPhone 段位卡积分字号 |
 | `lobby-rank-ring-size-compact` | 160 | iPhone 段位卡背景淡金环直径 |
 | `lobby-page-margin-compact` | 14 | iPhone 大厅页面四边内边距 |
+| `profile-avatar-size-compact` | 56 | iPhone 个人主页身份卡头像边长 |
+| `profile-stat-height-compact` | 58 | iPhone 个人主页三格数据格最小高度 |
+| `profile-placement-width-compact` | 76 | iPhone 个人主页战绩行名次列最小宽度 |
+| `profile-delta-width-compact` | 64 | iPhone 个人主页战绩行积分变化列最小宽度 |
+| `profile-after-width-compact` | 76 | iPhone 个人主页战绩行结算后积分列最小宽度 |
 
 - 随从详情按 `stats.sources` 行数选宽：不超过 8 行取 `detail-minion-width`；超过 8 行且 `detail-minion-width-dense` 大于当前档位基础宽度时取 dense，否则保持基础宽度。手机两档都是 200，因此来源再多也保持单列。
 - 座位行边长取栏内宽与人均可用高度的较小值（960×540 下约 57），不再使用固定行内边距；头像边长 = 行边长 − 4，血量条叠在头像底部内侧、不额外占高；行距 2 让 8 席一屏放下，左栏不出现滚动。

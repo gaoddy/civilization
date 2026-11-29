@@ -1734,13 +1734,15 @@ ui.login.subtitle,开发环境登录，验证码固定 123456
 ui.login.title,文明：七时代演进
 ui.profile.back,返回
 ui.profile.empty_recent,暂无最近战绩
-ui.profile.field_row,%s：%s
 ui.profile.hidden,—
 ui.profile.highest_tier,历史最高段位
 ui.profile.loading,正在加载个人主页
 ui.profile.rating,当前积分
+ui.profile.recent_after,%d 分
+ui.profile.recent_count,共 %d 局
+ui.profile.recent_delta,%s 分
 ui.profile.recent_hidden,最近战绩仅本人与好友可见
-ui.profile.recent_row,第 %d 名  %s 分 → %d 分
+ui.profile.recent_placement,第 %d 名
 ui.profile.recent_title,最近 10 局
 ui.profile.tier,当前段位
 ui.profile.title,个人主页

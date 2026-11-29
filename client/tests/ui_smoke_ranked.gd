@@ -137,8 +137,13 @@ func _check_profile_visible() -> void:
     var recent = instance.find_child("ProfileRecent", true, false)
     _expect(recent != null and recent.get_child_count() == 2, "最近战绩行数不符")
     if recent != null and recent.get_child_count() == 2:
-        var expected := TranslationServer.translate("ui.profile.recent_row") % [1, "+66", 1366]
-        _expect(str(recent.get_child(0).text) == expected, "最近战绩首行不符：%s" % recent.get_child(0).text)
+        var first := _node_text(recent.get_child(0))
+        _expect(
+            first.contains(TranslationServer.translate("ui.profile.recent_placement") % 1)
+                and first.contains(TranslationServer.translate("ui.profile.recent_delta") % "+66")
+                and first.contains(TranslationServer.translate("ui.profile.recent_after") % 1366),
+            "最近战绩首行不符：%s" % first,
+        )
     instance.queue_free()
     await get_tree().process_frame
 

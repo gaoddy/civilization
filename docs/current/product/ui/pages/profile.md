@@ -20,20 +20,34 @@
 └─ 页面容器 PageBody → PageSurface（结构框架 bg_profile_surface.png，设计画布尺寸）
 └─ 外边距 space-2xl
    └─ 纵向根容器（间距 space-lg）
-      ├─ 头部：标题「个人主页」 + 弹性空隙 + BackButton「返回」
+      ├─ ProfileHeader：标题「个人主页」绝对居中，BackButton「返回」贴右
       └─ ProfileScroll（纵向滚动，禁用横向滚动）
-         ├─ ProfileStatus：加载态提示
-         └─ ProfileContent
-            ├─ 昵称
-            ├─ ProfileTier / ProfileRating / ProfileHighestTier
-            ├─ ProfileTop4
-            ├─ 小标题「最近 10 局」
-            └─ ProfileRecent（逐行名次、积分变化与结算后积分）或不可见 / 空态提示
+         └─ ProfileContent（至少铺满可视高度）
+            ├─ ProfileStatusWrap / ProfileStatus：加载态提示
+            └─ ProfileColumns（桌面横向两栏，手机纵向单列，间距 space-lg）
+               ├─ ProfileIdentityCard（raised，桌面吸收左栏整高）
+               │  ├─ ProfileAvatar：昵称首字，桌面 76 / 手机 56
+               │  ├─ ProfileName：显示名
+               │  └─ 「当前段位」+ ProfileTier：段位名，金字强调
+               └─ ProfileMain（纵向，吸收剩余高度）
+                  ├─ ProfileStats：三格等宽数据格（sunken）
+                  │  ├─ 「当前积分」ProfileRating
+                  │  ├─ 「历史最高段位」ProfileHighestTier
+                  │  └─ 「前 4 名比例」ProfileTop4
+                  └─ ProfileRecentCard（raised，吸收剩余高度）
+                     ├─ 标题「最近 10 局」+ 右侧「共 N 局」
+                     └─ 不可见 / 空态提示，或 ProfileRecent
+                        └─ ProfileRecentRow（逐行战绩，row 面板）
+                           ├─ Placement「第 N 名」：冠军金色、二至三名高亮、其余次要文本
+                           ├─ Delta「+Δ 分」：正数绿色、负数红色
+                           └─ After「结算后积分」：右对齐次要文本
 ```
 
-- 每条最近战绩为「第 N 名  +Δ 分 → 结算后积分」，负数变化不带加号。
+- 加载态只显示 `ProfileStatus`；资料就绪后整块替换为 `ProfileColumns`，两种状态不并存。
+- 桌面为「身份卡 + 数据与战绩」两栏：身份卡占左栏整高，右栏数据三联固定在上、战绩卡吸收剩余高度。
+- 手机为单列：身份卡改横向一行（头像 + 名称与段位），数据三联与战绩卡依次向下，整页滚动。
+- 最近战绩不可见时只显示「最近战绩仅本人与好友可见」，前 4 名比例显示占位「—」；没有战绩时显示「暂无最近战绩」。
 - 返回按钮与图鉴头部统一为方角工具栏按钮（`ToolbarButton`，方角、无引导流光），见 [toolbar-button.md](../components/toolbar-button.md)。
-- 最近战绩不可见时只显示「最近战绩仅本人与好友可见」，前 4 名比例显示占位「—」。
 
 ## 3. 状态清单
 
@@ -60,7 +74,10 @@
 
 ## 5. 适配
 
-- 内容随窗口宽度铺满，头部固定，资料与战绩纵向滚动；手机档位不裁切。
+- 页面内容固定 16:9 居中；桌面与 iPad 以 1280×720、iPhone 以 960×540 为设计基准。
+- 桌面两栏：左栏身份卡宽度取 `profile-side-width`，右栏吸收剩余宽度；手机单列，两栏改纵向堆叠。
+- 内容至少铺满可视高度，资料不足一屏时身份卡与战绩卡仍撑开；超过一屏时整页纵向滚动，手机档位不裁切。
+- 头像、数据格高度与战绩列宽走 `UITheme.stage_metric`：手机取 `<令牌>-compact`，桌面取原值。
 - 资料在每次收到 `PlayerProfile` 时重建；返回页由进入入口写入并保持不变。
 
 ## 6. 关联

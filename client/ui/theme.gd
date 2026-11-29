@@ -281,6 +281,18 @@ const SCENARIO := {
 	"lobby-rank-ring-width": 1,
 	"lobby-page-margin": 24,
 	"lobby-page-margin-compact": 14,
+	# 个人主页：桌面左栏身份卡宽度；头像、数据格与战绩列宽按档位取紧凑值。
+	"profile-side-width": 300,
+	"profile-avatar-size": 76,
+	"profile-avatar-size-compact": 56,
+	"profile-stat-height": 76,
+	"profile-stat-height-compact": 58,
+	"profile-placement-width": 88,
+	"profile-placement-width-compact": 76,
+	"profile-delta-width": 72,
+	"profile-delta-width-compact": 64,
+	"profile-after-width": 88,
+	"profile-after-width-compact": 76,
 	# 技能瞄准：弧线、流动光点、候选角标与命中描边。小数令牌经 `factor` 读取。
 	"aim-arc-width": 2.5,
 	"aim-dash": 10.0,
