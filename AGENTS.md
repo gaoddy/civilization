@@ -58,7 +58,7 @@
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
 - 服务端测试：`make test`（Python unittest + `cargo test --workspace`）；静态检查：`make lint`。
-- AI 训练：`make ai-python-setup` / `make ai-python-check`（安装并检查 Python 环境：ruff + mypy + pytest）；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`（data → C0 → 教师演示 → BC → C1 → C2 → 多锚点评测 → 报告；教师演示写压缩二进制 `demos.bin`，200 局约几十 MB，`ai-all` 与单独 `make ai-bc` 都用 `train.bc` 的 512 MiB 默认上限；旧 `demos.jsonl` 已不支持）；分阶段 `make ai-data`、`train-c0`、`ai-demos`、`ai-bc`、`train-c1`、`train-c2`、`ai-eval`、`ai-report`；扫参与分析 `make ai-sweep`、`make ai-curves RUN=<run-id|metrics.jsonl|运行目录>`、`make ai-profile`、`make ai-bench`；AI 检查 `make ai-test`、`make ai-check`。
+- AI 训练：`make ai-python-setup` / `make ai-python-check`（安装并检查 Python 环境：ruff + mypy + pytest）；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`（棋盘对 → 棋盘估值 → 教师演示 → 行为克隆 → 单座位构筑 → 八人完整对局 → 多锚点评测 → 报告；教师演示写压缩二进制 `demos.bin`，200 局约几十 MB，`ai-all` 与单独 `make train-behavior-cloning` 都用 `train.behavior_cloning` 的 512 MiB 默认上限；旧 `demos.jsonl` 已不支持）；分阶段 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`、`make ai-report`；扫参与分析 `make ai-sweep`、`make ai-curves RUN=<run-id|metrics.jsonl|运行目录>`、`make ai-profile`、`make ai-bench`；AI 检查 `make ai-test`、`make ai-check`。
 - 文档与数据：`make data-check`（全量）、`make data-check-if-changed`（按改动路径选分组）、`python3 scripts/validate_docs.py`。
 - 端到端入口：
   - 服务端真实 WebSocket：`cargo test -p room-service --test e2e`（8 个机器人打完一局）；

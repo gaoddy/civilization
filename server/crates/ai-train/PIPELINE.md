@@ -21,7 +21,7 @@
 ### 三层异步接口
 
 ```
-采样循环 (train_c1.rs)
+采样循环 (train_recruit.rs)
     ↓ submit_async()
 Trainer (trainer.rs)
     ↓ submit_async()
@@ -46,7 +46,7 @@ round % 3 → slot:
 
 ## 使用方式
 
-### C1 训练（已实现）
+### 单座位构筑训练（已实现）
 
 ```rust
 // 异步提交训练
@@ -64,7 +64,7 @@ if rounds % 3 == 0 || episodes >= cfg.episodes {
 let pending_results = trainer.drain_pending()?;
 ```
 
-### C2 训练（已实现）
+### 八人完整对局训练（已实现）
 
 ```rust
 // 异步提交多个批次
@@ -96,7 +96,7 @@ if let Some(max_updates) = cfg.max_updates {
 }
 ```
 
-C2 异步实现简化了统计收集（不再跟踪 `trained_decisions`、`skipped_chunks` 等细粒度指标），专注于流水线加速。
+八人完整对局异步实现简化了统计收集（不再跟踪 `trained_decisions`、`skipped_chunks` 等细粒度指标），专注于流水线加速。
 
 ## API 参考
 
@@ -153,8 +153,8 @@ pub fn drain_pending(&mut self) -> Result<Vec<RoundResult>, TrainerError>
 ## 测试
 
 ```bash
-# C1 单元测试
-cargo test -p ai-train --features train --lib train_c1
+# 单座位构筑单元测试
+cargo test -p ai-train --features train --lib train_recruit
 
 # 完整测试套件
 cargo test -p ai-train --features train
@@ -165,7 +165,7 @@ make ai-profile
 
 ## 未来工作
 
-1. **C2 流水线化**：优化 C2 训练循环的异步提交
+1. **八人完整对局流水线化**：优化八人完整对局训练循环的异步提交
 2. **自适应同步频率**：根据训练动态调整同步间隔
 3. **更细粒度统计**：恢复 timing 和 metrics 收集
 4. **批量推理优化**（可选）：虽然 Forward 只占 1.3%，但可在流水线基础上进一步优化
