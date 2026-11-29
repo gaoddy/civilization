@@ -33,6 +33,22 @@ def make_targets_in(value):
     return []
 
 
+def config_repo(config, name):
+    return next(repo for repo in config["repos"] if repo["name"] == name)
+
+
+def data_check_regexes():
+    """读取合并门禁的路径分组正则；make 中 $$ 表示字面 $。"""
+    text = (ROOT / "make" / "content.mk").read_text()
+    patterns = {}
+    for name in ("CONTENT", "ACHIEVEMENT", "TEXTURE", "TOOLING"):
+        match = re.search(rf"^DATA_CHECK_{name}_REGEX \?= (.*)$", text, re.MULTILINE)
+        if match is None:
+            raise AssertionError(f"make/content.mk 缺少 DATA_CHECK_{name}_REGEX")
+        patterns[name] = re.compile(match.group(1).replace("$$", "$"))
+    return patterns
+
+
 class DeliveryConfigTests(unittest.TestCase):
     def setUp(self):
         self.config = load_config()
@@ -104,6 +120,45 @@ class DeliveryConfigTests(unittest.TestCase):
                             (workdir / "Makefile").is_file(),
                             f"{workdir} 下没有 Makefile，{command} 无法执行",
                         )
+
+    def test_content_and_docs_verification_use_conditional_data_check(self):
+        self.assertEqual(
+            ["make -C ../../../.. data-check-if-changed"], config_repo(self.config, "content")["verify"]
+        )
+        self.assertEqual(["make -C .. data-check-if-changed"], config_repo(self.config, "docs")["verify"])
+        for target in (
+            "data-check-if-changed",
+            "data-check-content",
+            "data-check-achievements",
+            "data-check-textures",
+        ):
+            with self.subTest(target=target):
+                self.assertIn(target, self.targets)
+
+    def test_data_check_scope_regexes_cover_each_group(self):
+        patterns = data_check_regexes()
+        self.assertRegex("docs/current/product/content/cards/alan-turing.md", patterns["CONTENT"])
+        self.assertRegex("docs/current/product/systems/economy-and-numbers.md", patterns["CONTENT"])
+        self.assertNotRegex("docs/versions/v0.2/product/content/achievements/steam.md", patterns["CONTENT"])
+        self.assertNotRegex("docs/current/technical/client/client.md", patterns["CONTENT"])
+
+        self.assertRegex("docs/versions/v0.2/product/content/achievements/steam.md", patterns["ACHIEVEMENT"])
+        self.assertNotRegex("docs/current/product/content/cards/alan-turing.md", patterns["ACHIEVEMENT"])
+
+        self.assertRegex("client/ui/foo.gd", patterns["TEXTURE"])
+        self.assertRegex("docs/current/technical/client/textures.md", patterns["TEXTURE"])
+        self.assertNotRegex("docs/current/technical/client/client.md", patterns["TEXTURE"])
+
+        for path in ("Makefile", "make/content.mk", "scripts/gen_text.py", "scripts/run_parallel.py"):
+            with self.subTest(path=path):
+                self.assertRegex(path, patterns["TOOLING"])
+        self.assertNotRegex("docs/current/product/content/cards/alan-turing.md", patterns["TOOLING"])
+
+    def test_client_check_and_check_gate_use_expected_data_check(self):
+        client_text = (ROOT / "make" / "client.mk").read_text()
+        self.assertIn('"$(MAKE) --no-print-directory data-check-if-changed"', client_text)
+        self.assertNotIn('"$(MAKE) --no-print-directory data-check"', client_text)
+        self.assertIn('"$(MAKE) --no-print-directory data-check"', (ROOT / "Makefile").read_text())
 
 
 if __name__ == "__main__":

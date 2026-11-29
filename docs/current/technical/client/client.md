@@ -269,7 +269,8 @@ client/
 | `make protocol` | 由 `protocol/schema/v1/` 生成 `protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` |
 | `make protocol-check` | 校验协议样例，并比对两处 GDScript 生成物漂移 |
 | `make data` | 生成服务端数据（含 `taxonomy.json`）、客户端下发内容 `server/data/v0.1/client-content.json` 与文本表 `client/text/zh_CN.csv` |
-| `make data-check` | 比对服务端与客户端生成数据、文本表漂移，运行效果审计 |
+| `make data-check` | 比对服务端与客户端生成数据、文本表漂移，运行效果审计（全量） |
+| `make data-check-if-changed` | 条件入口，`client-check` 与合并门禁使用：按改动路径只跑内容、成就、纹理中对应的一组，无对应改动时跳过 |
 | `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/common/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
 | `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/common/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
 | `make sfx` | 生成 9 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |
@@ -285,7 +286,7 @@ client/
 | `make export-macos` / `export-local` / `export-steam` / `export-ios` / `export-android` / `export-aab` | `client-export` 的平台别名，分别固定 `PLATFORM=`；`export-aab` 同时设 `AAB=1`。`make export` 等价于默认 `client-export`（macOS）。`ENV`、`SERVER_URL`、`STEAM_APP_ID` 等参数照常透传 |
 | `make export-<平台>-<环境>` | 同时固定 `PLATFORM` 与 `ENV`：平台取 `macos` / `ios` / `android`，环境取 `local` / `dev` / `prod`，共 9 个（如 `export-ios-dev`、`export-android-prod`）。`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `CLIENT_PROD_SERVER_URL`。Android AAB 仍用 `make export-aab ENV=…` |
 | `make export-ipad-<环境>` | iPad 命名入口，固定 `PLATFORM=ios` 与 `ENV`，环境取 `local` / `dev` / `prod`，共 3 个（如 `export-ipad-dev`）。iOS 预设是 iPhone & iPad 通用包（`targeted_device_family=2`），产物与 `export-ios-<环境>` 完全相同，只用于与 `run-ios-ipad-<环境>` 对齐；地址规则同上 |
-| `make client-check` | 协议/数据/文本表漂移 + 客户端边界断言 + 国际化断言 + 工程导入 |
+| `make client-check` | 协议/数据/文本表漂移（数据部分按改动选择分组）+ 客户端边界断言 + 国际化断言 + 工程导入 |
 | `make client-env-check` | 校验客户端构建环境只能是 `local`、`dev` 或 `prod`，默认 `local`；`ENV` 与 `env` 等价，同时传且值不同直接失败；`dev`/`prod` 分别要求 `CLIENT_DEV_SERVER_URL` / `CLIENT_PROD_SERVER_URL`，未配置直接失败 |
 | `make client-smoke` | 用 glob 逐个运行 `ui_smoke*.tscn` 冒烟场景，要求各自输出 `UI_SMOKE_OK` 且无 `SCRIPT ERROR`；任一场景断言失败时不输出 `UI_SMOKE_OK`，目标以非 0 退出；`SMOKE=<名称>` 只跑 `ui_smoke_<名称>.tscn` |
 | `make client-export PLATFORM=local` | 依赖 `client-export-templates`、`client-import` 与 `server-build`；导出调试用 `output/client/Civilization-local-<构建号>.app`，并把 debug 的 `room-service`、`sim` 复制进 `Contents/MacOS/`；仅 macOS、仅本机调试，见 §8 |

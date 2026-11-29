@@ -48,13 +48,13 @@ verify = ["make -C .. client-check", "make -C .. deliver-wireframes-if-view-chan
 name = "content"
 path = "docs/current/product/content"
 role = "content"
-verify = ["make -C ../../../.. data-check"]
+verify = ["make -C ../../../.. data-check-if-changed"]
 
 [[repos]]
 name = "docs"
 path = "docs"
 role = "docs"
-verify = ["make -C .. data-check"]
+verify = ["make -C .. data-check-if-changed"]
 
 [[repos]]
 name = "root"

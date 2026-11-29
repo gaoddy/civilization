@@ -82,7 +82,7 @@ client-cache-copy:
 	$(PYTHON) scripts/client_cache_copy.py --strict
 
 # 单元测试筛选：TESTS=模块名（逗号或空格分隔）只跑对应 unittest，
-# 如 make client-check TESTS=test_i18n；指定时跳过 protocol-check、data-check 与 client-import。
+# 如 make client-check TESTS=test_i18n；指定时跳过 protocol-check、data-check-if-changed 与 client-import。
 TESTS ?=
 client-check:
 	@if [ -n "$(TESTS)" ]; then \
@@ -93,7 +93,7 @@ client-check:
 	else \
 	  $(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
 	    "$(MAKE) --no-print-directory protocol-check" \
-	    "$(MAKE) --no-print-directory data-check" \
+	    "$(MAKE) --no-print-directory data-check-if-changed" \
 	    "$(PYTHON) -m unittest tests.test_client_boundary -v" \
 	    "$(PYTHON) -m unittest tests.test_client_style -v" \
 	    "$(PYTHON) -m unittest tests.test_i18n -v" && \
