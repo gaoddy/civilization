@@ -14,8 +14,8 @@ use ai_model::{ModelError, Weights};
 
 use crate::batch::{BatchError, BatchWriter, Layout};
 use crate::bridge::{
-    BATCH_FILE, BridgeError, CHECKPOINT_FILE, DoubleBuffer, Hello, TrainRequest, UpdateStats,
-    Worker,
+    BATCH_FILE, BridgeError, CHECKPOINT_FILE, Hello, RoundResult, TrainRequest, TripleBuffer,
+    UpdateStats, Worker,
 };
 use crate::ppo::{Batch, Metrics};
 use crate::timing::elapsed_ns;
@@ -164,10 +164,12 @@ impl From<std::io::Error> for TrainerError {
 }
 
 /// 一个已启动的 Python 训练 worker 与它的共享内存槽位。
+///
+/// 流水线并行优化：使用三缓冲区解耦采样与训练，消除 submit_wait 阻塞。
 #[derive(Debug)]
 pub struct Trainer {
     worker: Worker,
-    buffer: DoubleBuffer,
+    buffer: TripleBuffer,
     layout: Layout,
     weights: Weights,
     run_dir: PathBuf,
@@ -213,7 +215,7 @@ impl Trainer {
         if !resume {
             init.save(&run_dir.join(INIT_FILE))?;
         }
-        let buffer = DoubleBuffer::create(run_dir.join(BATCH_FILE), layout)?;
+        let buffer = TripleBuffer::create(run_dir.join(BATCH_FILE), layout)?;
         let worker = Worker::spawn(python, run_dir, hello, &layout)?;
         let weights = worker.weights()?;
         let optimizer_step = worker.optimizer_step();
@@ -308,7 +310,7 @@ impl Trainer {
             let wait_started = options.timing.then(Instant::now);
             let result = self.worker.submit(TrainRequest {
                 round: u64::from(round),
-                slot: (self.round % 2) as u8,
+                slot: (self.round % 3) as u8,
                 n_decisions,
                 n_candidates,
                 checkpoint_every: options.checkpoint_every,
@@ -371,6 +373,81 @@ impl Trainer {
             transport_ns,
             wait_ns,
         })
+    }
+
+    /// 异步提交训练批次（流水线并行）：写入共享内存并异步发起训练，不等待完成。
+    ///
+    /// 调用后需通过 `sync_weights_if_ready` 周期性同步权重。
+    pub fn submit_async(
+        &mut self,
+        batch: &Batch,
+        objective: &crate::ppo::BatchObjective,
+        options: SubmitOptions,
+    ) -> Result<(), TrainerError> {
+        if batch.candidates.len() != batch.len()
+            || batch.actions.len() != batch.len()
+            || batch.logps.len() != batch.len()
+            || batch.values.len() != batch.len()
+            || batch.dones.len() != batch.len()
+        {
+            return Err(TrainerError::Protocol("批次的决策列长度不一致".to_string()));
+        }
+
+        let mut offset = 0usize;
+        while offset < batch.len() {
+            let end = (offset + self.layout.n_cap).min(batch.len());
+            let (n_decisions, n_candidates) = self.write_chunk(batch, objective, offset, end)?;
+            self.buffer.flush()?;
+            let round = u32::try_from(self.round)
+                .map_err(|_| TrainerError::Protocol(format!("训练轮次 {} 超出 u32", self.round)))?;
+            self.worker.submit_async(TrainRequest {
+                round: u64::from(round),
+                slot: (self.round % 3) as u8,
+                n_decisions,
+                n_candidates,
+                checkpoint_every: options.checkpoint_every,
+                lr: options.lr,
+                entropy: options.entropy,
+                stats: options.stats,
+                timing: options.timing,
+            })?;
+            self.round += 1;
+            offset = end;
+        }
+        Ok(())
+    }
+
+    /// 同步权重（非阻塞）：检查是否有训练完成，若有则加载新权重。
+    ///
+    /// 返回 `Ok(Some(result))` 表示有训练完成并已更新权重；`Ok(None)` 表示无更新。
+    pub fn sync_weights_if_ready(&mut self) -> Result<Option<RoundResult>, TrainerError> {
+        if let Some(result) = self.worker.poll_completion()? {
+            self.weights = self.worker.weights()?;
+            self.optimizer_step = result
+                .metrics
+                .get("optimizer_step")
+                .and_then(serde_json::Value::as_f64)
+                .map_or(self.optimizer_step, |v| v.max(0.0) as u64);
+            Ok(Some(result))
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// 阻塞等待所有待处理训练完成并同步权重。
+    pub fn drain_pending(&mut self) -> Result<Vec<RoundResult>, TrainerError> {
+        let results = self.worker.drain_pending()?;
+        if !results.is_empty() {
+            self.weights = self.worker.weights()?;
+            if let Some(last) = results.last() {
+                self.optimizer_step = last
+                    .metrics
+                    .get("optimizer_step")
+                    .and_then(serde_json::Value::as_f64)
+                    .map_or(self.optimizer_step, |v| v.max(0.0) as u64);
+            }
+        }
+        Ok(results)
     }
 
     fn write_chunk(

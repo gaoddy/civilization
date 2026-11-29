@@ -142,7 +142,7 @@ pub fn forward_hero(
 }
 
 /// 每个候选的 token：四路嵌入 + 数值特征 + 主干。
-fn candidate_tokens(
+pub(crate) fn candidate_tokens(
     weights: &Weights,
     cfg: &ModelConfig,
     obs: &Observation,
@@ -186,7 +186,7 @@ fn candidate_tokens(
 /// 一层多头自注意力：残差连接，预归一化。
 ///
 /// 所有候选互相关注（候选本来就是同一状态下的合法动作，不需要掩码）。
-fn candidate_attention(
+pub(crate) fn candidate_attention(
     weights: &Weights,
     cfg: &ModelConfig,
     tokens: &[Vec<f32>],
@@ -274,7 +274,11 @@ fn candidate_attention(
 }
 
 /// 类别头：主干 → 16 个类别 logit。
-fn kind_head(weights: &Weights, cfg: &ModelConfig, trunk: &[f32]) -> Result<Vec<f32>, ModelError> {
+pub(crate) fn kind_head(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    trunk: &[f32],
+) -> Result<Vec<f32>, ModelError> {
     let slots = ai_core::ACTION_KIND_SLOTS;
     let weight = tensor(weights, "kind.weight")?;
     let bias = tensor(weights, "kind.bias")?;
@@ -289,7 +293,11 @@ fn kind_head(weights: &Weights, cfg: &ModelConfig, trunk: &[f32]) -> Result<Vec<
 /// 没出现的类别或在某个类别里没出现的候选，概率质量本来就是 0。
 /// 这样 `softmax(logits)` 恰好等于「先选类别、再选组内候选」的联合分布，
 /// 训练侧用同一表达式算 `log p`，两侧不会漂移。
-fn hierarchical_logits(kind_logits: &[f32], group_logits: &[f32], groups: &[u8]) -> Vec<f32> {
+pub(crate) fn hierarchical_logits(
+    kind_logits: &[f32],
+    group_logits: &[f32],
+    groups: &[u8],
+) -> Vec<f32> {
     let mut present = Vec::new();
     for group in groups {
         let group = usize::from(*group);
@@ -326,7 +334,7 @@ fn log_sum_exp(values: impl Iterator<Item = f32>) -> f32 {
 }
 
 /// 组内头：attended token → 一层隐藏层 → 标量。
-fn group_head(
+pub(crate) fn group_head(
     weights: &Weights,
     cfg: &ModelConfig,
     attended: &[Vec<f32>],
@@ -352,7 +360,7 @@ fn group_head(
 }
 
 /// 英雄头本体：输入为「英雄嵌入 + 主干」，逐候选打分。
-fn hero_head_scores(
+pub(crate) fn hero_head_scores(
     weights: &Weights,
     cfg: &ModelConfig,
     trunk: &[f32],
@@ -385,7 +393,11 @@ fn hero_head_scores(
 }
 
 /// 主干：`layers` 个「线性 + ReLU」隐藏层。
-fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &[f32]) -> Result<Vec<f32>, ModelError> {
+pub(crate) fn trunk(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    obs: &[f32],
+) -> Result<Vec<f32>, ModelError> {
     if cfg.layers == 0 {
         return Err(ModelError::Shape("主干至少一层".to_string()));
     }
@@ -403,7 +415,11 @@ fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &[f32]) -> Result<Vec<f32>, 
 }
 
 /// 价值头：一层隐藏层输出标量。
-fn value(weights: &Weights, cfg: &ModelConfig, trunk: &[f32]) -> Result<f32, ModelError> {
+pub(crate) fn value(
+    weights: &Weights,
+    cfg: &ModelConfig,
+    trunk: &[f32],
+) -> Result<f32, ModelError> {
     let weight = tensor(weights, "value.0.weight")?;
     let bias = tensor(weights, "value.0.bias")?;
     expect_len(weight, cfg.hidden * cfg.hidden, "value.0.weight")?;
@@ -555,7 +571,7 @@ fn embedding(table: &[f32], dim: usize, index: i32, name: &str) -> Result<Vec<f3
     Ok(table[start..start + dim].to_vec())
 }
 
-fn hero_index(obs: &Observation, feature: &ActionFeatures) -> i32 {
+pub(crate) fn hero_index(obs: &Observation, feature: &ActionFeatures) -> i32 {
     if feature.hero >= 0 {
         feature.hero
     } else {

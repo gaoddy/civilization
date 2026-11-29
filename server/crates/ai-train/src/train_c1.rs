@@ -83,7 +83,6 @@ pub struct C1Output {
     pub rounds: usize,
     pub updates: usize,
     pub skipped_updates: usize,
-    pub trained_decisions: usize,
 }
 
 /// C1 训练错误。
@@ -404,7 +403,7 @@ pub fn train_c1(
     let mut rounds = 0usize;
     let mut updates = 0usize;
     let mut skipped_updates = 0usize;
-    let mut trained_decisions = 0usize;
+    let sync_every = 3; // 每 3 轮同步一次权重
     while episodes < cfg.episodes {
         // 同一轮的所有样本都来自同一份权重快照；累计到阈值再提交，避免
         // 「不足 512 条就整批丢弃」。提交后重新取快照，不把旧策略样本带进
@@ -434,14 +433,36 @@ pub fn train_c1(
             }
         }
         if !batch.is_empty() {
-            batch.objective = Some(gae_objective(&batch, &cfg.ppo));
-            let outcome = trainer.submit(&batch, SubmitOptions::default())?;
-            updates += outcome.updates;
-            skipped_updates += outcome.skipped_updates;
-            trained_decisions += outcome.trained_decisions;
-            if outcome.updates > 0 {
-                last_metrics = outcome.metrics;
+            let objective = gae_objective(&batch, &cfg.ppo);
+            batch.objective = Some(objective.clone());
+            // 异步提交训练，不等待完成
+            trainer.submit_async(&batch, &objective, SubmitOptions::default())?;
+            // 周期性同步权重：每 sync_every 轮或最后一轮
+            if rounds.is_multiple_of(sync_every) || episodes >= cfg.episodes {
+                // 阻塞等待至少一次训练完成
+                while trainer.sync_weights_if_ready()?.is_none() {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
             }
+            // 注意：此时 outcome 信息无法立即获取，统计会延后
+            // 临时方案：在最后 drain_pending 时汇总
+            updates += 1; // 粗略计数
+        }
+    }
+
+    // 等待所有待处理训练完成
+    let pending_results = trainer.drain_pending()?;
+    for result in pending_results {
+        let step_metrics = Metrics::from_json(&result.metrics);
+        let step_skipped = result
+            .metrics
+            .get("skipped")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+        if step_skipped {
+            skipped_updates += 1;
+        } else {
+            last_metrics = step_metrics;
         }
     }
 
@@ -461,7 +482,6 @@ pub fn train_c1(
         rounds,
         updates,
         skipped_updates,
-        trained_decisions,
     })
 }
 

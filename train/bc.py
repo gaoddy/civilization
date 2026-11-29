@@ -230,7 +230,7 @@ def _sample_loss(model: Policy, dataset: DemoDataset, index: int) -> mx.array:
 
 
 def _batch_loss(model: Policy, dataset: DemoDataset, indices: Sequence[int]) -> mx.array:
-    """批量前向：按候选数分桶调用 `score_batch`，避免逐样本循环。"""
+    """批量前向：按候选数分桶调用 `score_batch`, 避免逐样本循环。"""
     if not indices:
         return mx.array(0.0, dtype=mx.float32)
 
@@ -332,7 +332,7 @@ def evaluate(
 
             all_logps.append(logps_bucket)
             bucket_logits = []
-            for i, idx in enumerate(bucket_indices):
+            for _, idx in enumerate(bucket_indices):
                 logits_i = _logits(model, dataset, int(idx))
                 bucket_logits.append(mx.argmax(logits_i))
             all_preds.append(mx.stack(bucket_logits))
@@ -340,7 +340,9 @@ def evaluate(
         if all_logps:
             logps = mx.concatenate(all_logps)
             preds = mx.concatenate(all_preds)
-            chosen_chunk = mx.array([dataset.chosen[int(i)] for i in chunk], dtype=mx.int64)
+            chosen_chunk = mx.array(
+                [int(dataset.chosen[int(i)]) for i in chunk], dtype=mx.int32
+            )
 
             mx.eval(logps, preds)
             total_loss += float(np.sum(np.array(-logps, dtype=np.float64)))

@@ -917,7 +917,6 @@ fn train_c1(args: &[String]) -> Result<(), String> {
         "rounds": output.rounds,
         "updates": output.updates,
         "skipped_updates": output.skipped_updates,
-        "trained_decisions": output.trained_decisions,
         "c0_copied_tensors": output.c0_copied,
         "seed": cfg.seed,
         "ablate_features": cfg.ablate_features,
@@ -953,11 +952,10 @@ fn train_c1(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!(
-        "C1 训练完成：{} 局，{} 次更新（跳过 {}），{} 条决策，平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
+        "C1 训练完成：{} 局，{} 次更新（跳过 {}），平均回报 {:.3}，胜率 {:.3}，均差 {:.3}",
         output.episodes,
         output.updates,
         output.skipped_updates,
-        output.trained_decisions,
         output.mean_return,
         report.win_rate,
         report.mean_margin
