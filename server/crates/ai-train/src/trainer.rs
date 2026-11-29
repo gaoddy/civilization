@@ -175,6 +175,8 @@ pub struct Trainer {
     run_dir: PathBuf,
     round: u64,
     optimizer_step: u64,
+    /// 等待槽位时已消费的完成结果，`drain_pending` 一并返回，避免丢指标。
+    completed: Vec<RoundResult>,
 }
 
 impl Trainer {
@@ -233,6 +235,7 @@ impl Trainer {
             run_dir: run_dir.to_path_buf(),
             round: 0,
             optimizer_step,
+            completed: Vec::new(),
         })
     }
 
@@ -395,6 +398,8 @@ impl Trainer {
 
         let mut offset = 0usize;
         while offset < batch.len() {
+            // 三缓冲只有在旧槽位已被消费后才能复用；先等在途降到 2 再写。
+            self.wait_for_slot_capacity()?;
             let end = (offset + self.layout.n_cap).min(batch.len());
             let (n_decisions, n_candidates) = self.write_chunk(batch, objective, offset, end)?;
             self.buffer.flush()?;
@@ -436,7 +441,8 @@ impl Trainer {
 
     /// 阻塞等待所有待处理训练完成并同步权重。
     pub fn drain_pending(&mut self) -> Result<Vec<RoundResult>, TrainerError> {
-        let results = self.worker.drain_pending()?;
+        let mut results = std::mem::take(&mut self.completed);
+        results.extend(self.worker.drain_pending()?);
         if !results.is_empty() {
             self.weights = self.worker.weights()?;
             if let Some(last) = results.last() {
@@ -448,6 +454,19 @@ impl Trainer {
             }
         }
         Ok(results)
+    }
+
+    /// 三缓冲最多容纳 3 轮：写 `round` 的槽位前，`round - 3` 必须已被消费，
+    /// 因此在途请求达到 3 轮时先收一个 `done`。
+    fn wait_for_slot_capacity(&mut self) -> Result<(), TrainerError> {
+        while self.worker.pending_count() >= 3 {
+            if let Some(result) = self.worker.poll_completion()? {
+                self.completed.push(result);
+            } else {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        Ok(())
     }
 
     fn write_chunk(
@@ -775,6 +794,40 @@ mod tests {
         assert!(trained.optimizer_step >= 1);
         assert_eq!(trainer.optimizer_step(), trained.optimizer_step);
 
+        trainer.shutdown().expect("停止 worker");
+    }
+
+    /// 三缓冲只允许两个在途批次：写新槽位前必须等最老轮次完成，
+    /// 否则 `round % 3` 会覆盖 worker 尚未读取的槽位。
+    #[test]
+    fn submit_async_keeps_pending_within_three_slots() {
+        let python = real_python();
+        let dir = TempDir::new();
+        let run_dir = dir.path().join("run");
+        let hello = test_hello();
+        let layout = hello.layout();
+        let mut trainer = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            false,
+        )
+        .expect("启动训练 worker");
+        let sample = batch(600);
+        let objective = sample.objective.clone().expect("测试批次带 objective");
+        for index in 0..5 {
+            trainer
+                .submit_async(&sample, &objective, SubmitOptions::default())
+                .expect("异步提交");
+            assert!(
+                trainer.worker.pending_count() <= 3,
+                "第 {index} 次提交后在途 {} 轮，超过三缓冲上限",
+                trainer.worker.pending_count()
+            );
+        }
+        trainer.drain_pending().expect("等待剩余训练");
         trainer.shutdown().expect("停止 worker");
     }
 

@@ -836,6 +836,11 @@ impl Worker {
         self.optimizer_step
     }
 
+    /// 尚未收到 `done` 的异步训练请求数（含 worker 正在处理的那一轮）。
+    pub fn pending_count(&self) -> usize {
+        self.pending_requests.len()
+    }
+
     /// 测试用：直接包一个已有的控制连接，不启动子进程。
     #[cfg(test)]
     fn for_test(

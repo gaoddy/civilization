@@ -26,7 +26,7 @@
 - `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`mypy --config-file train/pyproject.toml train`、`pytest -q train/tests`。
 - `train/configs/` 存八人完整对局扫参配置（`full-game-baseline.toml`、`full-game-ablate-on.toml`、`full-game-ablate-off.toml`）；`train/tests/` 是 Python 单测。
 
-**当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存三缓冲（槽位 `round % 3`，固定 32 字节头部 + 定长行候选列），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。
+**当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存三缓冲（槽位 `round % 3`，固定 32 字节头部 + 定长行候选列，写新槽位前最多保留 2 个在途批次，避免复用 worker 尚未读取的槽位），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。
 
 动作头是层级归一化的：`kind_logit[k] − LSE(本批出现的类别) + group_logit[i] − LSE(同类候选)`，`softmax(logits)` 与「先选类别再选组内」的联合分布严格相等；训练与推理共用同一表达式（`ai-model/tests/golden` 的 Python→Rust 对照夹具，rtol 1e-4、atol 1e-5）。
 
