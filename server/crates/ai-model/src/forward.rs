@@ -108,7 +108,7 @@ pub fn forward_scored(
     })
 }
 
-/// 只要状态价值：C0 的单棋盘强度 `s(board, hero)` 与 critic 初始化都走这里。
+/// 只要状态价值：棋盘估值的单棋盘强度 `s(board, hero)` 与 critic 初始化都走这里。
 ///
 /// 只用主干预价值头，不读取任何嵌入表。
 pub fn board_value(

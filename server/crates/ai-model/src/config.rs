@@ -32,7 +32,7 @@ impl ModelConfig {
     ///
     /// 权重文件只记录嵌入表条目数，不记录网络宽度；评测与线上推理都要按
     /// 权重本身推断结构，避免调用方另配一份可能与权重不符的配置。
-    /// 没有嵌入表时（C0 只训练主干与价值头）`card_emb` 回退为 1。
+    /// 没有嵌入表时（棋盘估值只训练主干与价值头）`card_emb` 回退为 1。
     pub fn from_weights(weights: &Weights) -> Result<Self, ModelError> {
         let obs_dim = ai_core::OBS_DIM;
         let layers = weights

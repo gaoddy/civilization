@@ -4,7 +4,7 @@
 //! 末尾追加落空效果牌出牌）中的下标。这与
 //! `ai-model::forward_scored` 的 `logits` 下标一致：`forward_scored` 对传入的
 //! `features` 逐条生成一个 logit，`hierarchical_logits` 只改变归一化范围
-//! （先按 kind 再按 kind 内候选），不改变候选顺序；Python BC 的交叉熵因此
+//! （先按 kind 再按 kind 内候选），不改变候选顺序；Python 行为克隆的交叉熵因此
 //! 直接用 `logits[chosen]`。它不是「kind 组内下标」。
 //!
 //! 驱动顺序镜像 `sim::run_turn`：先 `plan`、再让引擎 `apply`，只有被引擎拒绝

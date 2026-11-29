@@ -356,7 +356,7 @@ fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
 /// `count` 是全部可见区域内同名卡的总份数（含该槽自身），`triple_count` 是
 /// 其中可参与三连的副本数（非金色且属于商店池，含该槽自身）。`dominant` 是
 /// 棋盘当前的主导玩法下标；为空时所有槽位的玩法匹配位都写 0。空卡返回全零；
-/// 未知卡 `valid = 1`、其余扩展为 0。C0 棋盘编码与在线观测共用，避免口径漂移。
+/// 未知卡 `valid = 1`、其余扩展为 0。棋盘编码与在线观测共用，避免口径漂移。
 pub fn slot_extended(
     card_id: &str,
     golden: bool,
