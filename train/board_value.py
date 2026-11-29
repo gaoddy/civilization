@@ -1,14 +1,14 @@
-"""C0 监督训练：在 Rust `ai-train data-c0` 的棋盘对上做 Bradley-Terry。
+"""棋盘估值监督训练：在 Rust `ai-train board-pairs` 的棋盘对上做 Bradley-Terry。
 
 数据由 Rust 生成、Python 不重算观测：`pairs.jsonl` 首行是表头、其余每行给出
 两个观测行号与胜负。`obs.bin` 是按 `a0,b0,a1,b1,...` 排列的小端 f32。
 
 只训练主干 `trunk.*` 与价值头 `value.*`、动作头(嵌入、候选、注意力、类别与
-组内头、英雄头)原样保留在 `deploy.safetensors` 里、供 C1 用
+组内头、英雄头)原样保留在 `deploy.safetensors` 里、供单座位构筑用
 `load_matching_filtered` 只接管主干与价值头。
 
 训练只用分层训练子集; Brier/ECE 只在留出的确定性子集上计算, 口径与 Rust
-`ai-train train-c0` 的 `split_pairs` + `calibrate` 一致。
+`ai-train train-board-value` 的 `split_pairs` + `calibrate` 一致。
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from train.model import ModelConfig, Policy, save_safetensors
 HIDDEN = 512
 LAYERS = 4
 CARD_EMB = 32
-#: 观测特征之外的动作特征宽度。C0 不用候选头、仅用于构造同构模型。
+#: 观测特征之外的动作特征宽度。棋盘估值不用候选头、仅用于构造同构模型。
 FEATURE_DIM = 42
 #: Rust `ai_train::DATA_SCHEMA_VERSION`。
 DATA_SCHEMA_VERSION = 2
@@ -45,11 +45,11 @@ DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 1e-3
 DEFAULT_LOG_EVERY = 100
 DEFAULT_EVAL_BATCH = 1024
-#: 分层留出比例; 与 Rust `C0Config::held_out` 默认值一致。
+#: 分层留出比例; 与 Rust `BoardValueConfig::held_out` 默认值一致。
 DEFAULT_HELD_OUT = 0.2
 
 DEPLOY_FILE = "deploy.safetensors"
-SUMMARY_FILE = "c0.json"
+SUMMARY_FILE = "board-value.json"
 METRICS_FILE = "metrics.jsonl"
 
 #: 只更新这些前缀下的张量。其余张量原样导出。
@@ -58,7 +58,7 @@ TRAINED_PREFIXES = ("trunk.", "value.")
 
 @dataclass(frozen=True)
 class Dataset:
-    """一份已校验的 C0 棋盘对数据。"""
+    """一份已校验的棋盘对数据。"""
 
     header: dict[str, Any]
     #: `(samples, obs_dim)` 的观测矩阵。
@@ -78,7 +78,7 @@ class Dataset:
 
 @dataclass(frozen=True)
 class TrainingResult:
-    """一次 C0 训练的评估结果。"""
+    """一次棋盘估值训练的评估结果。"""
 
     steps: int
     brier: float
@@ -538,8 +538,8 @@ def write_summary(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m train.c0",
-        description="在 Rust data-c0 的棋盘对上做 Bradley-Terry 监督训练。",
+        prog="python -m train.board_value",
+        description="在 Rust board-pairs 的棋盘对上做 Bradley-Terry 监督训练。",
     )
     parser.add_argument("--data", required=True, type=Path, help="pairs.jsonl + obs.bin 所在目录")
     parser.add_argument("--out", required=True, type=Path, help="产物目录")

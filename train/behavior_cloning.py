@@ -1,4 +1,4 @@
-"""C1 行为克隆(BC)：用 R9 教师演示热启动策略网络。
+"""单座位构筑行为克隆(行为克隆)：用 R9 教师演示热启动策略网络。
 
 演示由 Rust `ai-train teacher-demos` 生成的二进制 `demos.bin`：每条记录一条
 决策、`chosen` 是教师动作在该决策候选列表中的下标。候选顺序与
@@ -7,10 +7,10 @@
 ``-log softmax(logits)[chosen]``。
 
 只训练动作分支(候选、注意力、类别与组内头以及三张嵌入); 主干 `trunk.*`、
-价值头 `value.*` 与选英雄头 `hero_head.*` 原样保留自 `--init`。C1/C2 从 C0 取
-主干与价值头作 critic, 一旦 BC 改动主干, 冻结的价值头就会配到漂移后的主干上,
-价值奖励与评论家静默失真。因此 `deploy.safetensors` 可以把 BC 目录直接作为
-`train-c1 --c0` 传入, 同时提供策略热启动与未漂移的 critic。
+价值头 `value.*` 与选英雄头 `hero_head.*` 原样保留自 `--init`。单座位构筑/八人完整对局从棋盘估值取
+主干与价值头作 critic, 一旦行为克隆改动主干, 冻结的价值头就会配到漂移后的主干上,
+价值奖励与评论家静默失真。因此 `deploy.safetensors` 可以把行为克隆目录直接作为
+`train-recruit --board-value` 传入, 同时提供策略热启动与未漂移的 critic。
 `deploy.safetensors` 写成推理布局(无 `model.` 前缀)、metadata 原样保留
 R11 要求的 5 个键、供 Rust `ai_model::Weights::load` 读回。
 """
@@ -55,7 +55,7 @@ DEFAULT_MAX_DEMOS_BYTES = 512 * 1024 * 1024
 WARN_DEMOS_BYTES = 1024 * 1024 * 1024
 
 DEPLOY_FILE = "deploy.safetensors"
-SUMMARY_FILE = "bc.json"
+SUMMARY_FILE = "behavior-cloning.json"
 METRICS_FILE = "metrics.jsonl"
 
 #: 只更新这些前缀下的张量、其余(`trunk.*`、`value.*`、`hero_head.*`)保持 init 原值。
@@ -79,8 +79,8 @@ REQUIRED_METADATA = (
 
 
 @dataclass(frozen=True)
-class BCResult:
-    """一次 BC 训练的评估结果。"""
+class BehaviorCloningResult:
+    """一次行为克隆训练的评估结果。"""
 
     epochs: int
     samples: int
@@ -108,7 +108,7 @@ def load_demos(
 
 
 def load_init(path: str | Path) -> tuple[Policy, ModelConfig, dict[str, str]]:
-    """从 C0 `deploy.safetensors` 推导 512x4 配置并加载权重。
+    """从棋盘估值 `deploy.safetensors` 推导 512x4 配置并加载权重。
 
     配置全部从张量形状反推、不硬编码：`kind.weight` 给出 hidden、`trunk.*`
     的层数给出 layers、`trunk.0.weight` 给出 obs_dim、`card.emb` 与 metadata
@@ -361,7 +361,7 @@ def train_model(
     lr: float = DEFAULT_LR,
     seed: int = 0,
     log_path: str | Path | None = None,
-) -> BCResult:
+) -> BehaviorCloningResult:
     """跑 `epochs` 轮交叉熵训练、返回训练前后的准确率与损失。"""
     if epochs < 1:
         raise ValueError("epochs 至少为 1")
@@ -409,7 +409,7 @@ def train_model(
         if handle is not None:
             handle.close()
 
-    return BCResult(
+    return BehaviorCloningResult(
         epochs=epochs,
         samples=dataset.samples,
         initial_accuracy=initial_accuracy,
@@ -458,7 +458,7 @@ def _open_log(path: str | Path | None) -> Any:
 
 
 def deploy_metadata(
-    init_metadata: Mapping[str, str], dataset: DemoDataset, result: BCResult
+    init_metadata: Mapping[str, str], dataset: DemoDataset, result: BehaviorCloningResult
 ) -> dict[str, str]:
     """R11 的 5 个键原样来自 init、另写训练摘要。"""
     metadata = {key: str(init_metadata[key]) for key in REQUIRED_METADATA}
@@ -479,7 +479,7 @@ def save_deploy(
     init_metadata: Mapping[str, str],
     dataset: DemoDataset,
     out_dir: str | Path,
-    result: BCResult,
+    result: BehaviorCloningResult,
 ) -> Path:
     target = Path(out_dir) / DEPLOY_FILE
     save_safetensors(model, target, deploy_metadata(init_metadata, dataset, result))
@@ -490,7 +490,7 @@ def write_summary(
     config: ModelConfig,
     dataset: DemoDataset,
     out_dir: str | Path,
-    result: BCResult,
+    result: BehaviorCloningResult,
 ) -> Path:
     target = Path(out_dir) / SUMMARY_FILE
     payload = {
@@ -520,11 +520,11 @@ def write_summary(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m train.bc",
-        description="用 Rust teacher-demos 的演示做行为克隆、热启动 C1。",
+        prog="python -m train.behavior_cloning",
+        description="用 Rust teacher-demos 的演示做行为克隆、热启动单座位构筑。",
     )
     parser.add_argument("--demos", required=True, type=Path, help="演示 demos.bin 路径")
-    parser.add_argument("--init", required=True, type=Path, help="C0 deploy.safetensors")
+    parser.add_argument("--init", required=True, type=Path, help="棋盘估值 deploy.safetensors")
     parser.add_argument("--out", required=True, type=Path, help="产物目录")
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
@@ -567,7 +567,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     print(
-        f"BC 完成：{result.epochs} 轮、{result.samples} 条演示、"
+        f"行为克隆完成：{result.epochs} 轮、{result.samples} 条演示、"
         f"准确率 {result.initial_accuracy:.4f} → {result.accuracy:.4f}、"
         f"产物写入 {Path(args.out)}"
     )

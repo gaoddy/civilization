@@ -135,14 +135,14 @@ def test_render_svg_tolerates_missing_curve_fields() -> None:
 
 def test_run_id_for_uses_run_directory_name() -> None:
     assert (
-        run_id_for("output/ai-runs/dev/sweep-1/c2-baseline/run/metrics.jsonl")
-        == "c2-baseline"
+        run_id_for("output/ai-runs/dev/sweep-1/full-game-baseline/run/metrics.jsonl")
+        == "full-game-baseline"
     )
     assert run_id_for("output/ai-runs/dev/seed-0/metrics.jsonl") == "seed-0"
 
 
 def test_summary_uses_last_trained_row_not_skipped_tail(tmp_path: Path) -> None:
-    run_dir = tmp_path / "c2-baseline" / "run"
+    run_dir = tmp_path / "full-game-baseline" / "run"
     run_dir.mkdir(parents=True)
     (run_dir.parent / "manifest.json").write_text(
         json.dumps({"episodes": 10, "seed": 0, "mean_placement": 3.5}),
@@ -167,20 +167,20 @@ def test_summary_uses_last_trained_row_not_skipped_tail(tmp_path: Path) -> None:
     append_update(run_dir / "metrics.jsonl", trained)
     append_update(run_dir / "metrics.jsonl", skipped)
 
-    row = summary_row(run_dir.parent, "c2-baseline")
-    assert row[0] == "c2-baseline"
+    row = summary_row(run_dir.parent, "full-game-baseline")
+    assert row[0] == "full-game-baseline"
     assert row[5] == "1.25", "熵应取最后一条真正训练过的行"
     assert row[6] == "0.5", "grad_norm 不该取跳过轮的 0"
 
 
 def test_resolve_metrics_path_prefers_newest_same_name_run(tmp_path: Path) -> None:
     base = tmp_path / "output" / "ai-runs" / "dev"
-    old = base / "sweep-1" / "c2-baseline" / "run" / "metrics.jsonl"
-    new = base / "sweep-2" / "c2-baseline" / "run" / "metrics.jsonl"
+    old = base / "sweep-1" / "full-game-baseline" / "run" / "metrics.jsonl"
+    new = base / "sweep-2" / "full-game-baseline" / "run" / "metrics.jsonl"
     for path in (old, new):
         path.parent.mkdir(parents=True)
         path.write_text('{"kind":"update","round":1}\n', encoding="utf-8")
     os.utime(old, ns=(1_000_000_000, 1_000_000_000))
     os.utime(new, ns=(2_000_000_000, 2_000_000_000))
 
-    assert resolve_metrics_path("c2-baseline", "dev", tmp_path) == new
+    assert resolve_metrics_path("full-game-baseline", "dev", tmp_path) == new

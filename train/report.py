@@ -1,8 +1,10 @@
 """训练 run 汇总报告：只读各阶段产物、生成一份 markdown。
 
-读取 `<run>/c0`、`<run>/bc`、`<run>/c1`、`<run>/c2` 下的
-`manifest.json`(BC 阶段为 `bc.json`)、`c1/eval.json`、`c2/eval.json` 与
-`c2/run/metrics.jsonl`, 原样汇总; 不重算评测口径、不改写任何产物。
+读取 `<run>/board-value`、`<run>/behavior-cloning`、`<run>/recruit`、
+`<run>/full-game` 下的
+`manifest.json`(行为克隆阶段为 `behavior-cloning.json`)、`recruit/eval.json`、
+`full-game/eval.json` 与
+`full-game/run/metrics.jsonl`, 原样汇总; 不重算评测口径、不改写任何产物。
 """
 
 from __future__ import annotations
@@ -17,16 +19,16 @@ MISSING = "缺失"
 
 #: 阶段目录、标题与按优先级识别的汇总文件。
 STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("c0", "C0 监督训练", ("manifest.json", "c0.json")),
-    ("bc", "BC 行为克隆", ("bc.json", "manifest.json")),
-    ("c1", "C1 策略梯度", ("manifest.json", "eval.json")),
-    ("c2", "C2 PPO", ("manifest.json",)),
+    ("board-value", "棋盘估值监督训练", ("manifest.json", "board-value.json")),
+    ("behavior-cloning", "行为克隆", ("behavior-cloning.json", "manifest.json")),
+    ("recruit", "单座位构筑训练", ("manifest.json", "eval.json")),
+    ("full-game", "八人完整对局训练", ("manifest.json",)),
 )
 
 #: 训练链的输入产物, 仅报告存在性。
 INPUTS: tuple[tuple[str, str], ...] = (
-    ("c0/pairs.jsonl", "C0 棋盘对"),
-    ("c0/obs.bin", "C0 观测"),
+    ("board-value/pairs.jsonl", "棋盘对"),
+    ("board-value/obs.bin", "棋盘观测"),
     ("demos.bin", "教师演示"),
 )
 
@@ -107,9 +109,9 @@ def _missing(message: str) -> list[str]:
 
 #: 消融开关的记录来源, 按优先级列出; 多来源不一致时逐个列出。
 ABLATION_SOURCES: tuple[str, ...] = (
-    "c2/manifest.json",
-    "c1/manifest.json",
-    "c2/eval.json",
+    "full-game/manifest.json",
+    "recruit/manifest.json",
+    "full-game/eval.json",
 )
 
 
@@ -185,7 +187,7 @@ def _anchor_section(checkpoints: Sequence[object], best: object) -> list[str]:
     report = _as_dict(_as_dict(chosen).get("report"))
     anchors = report.get("anchors")
     if not isinstance(anchors, list) or not anchors:
-        return _missing("`c2/eval.json` 没有锚点明细")
+        return _missing("`full-game/eval.json` 没有锚点明细")
     rows: list[list[object]] = [
         [_as_dict(anchor).get(field, MISSING) for field in ANCHOR_FIELDS] for anchor in anchors
     ]
@@ -195,16 +197,16 @@ def _anchor_section(checkpoints: Sequence[object], best: object) -> list[str]:
 
 def _eval_section(run: Path) -> list[str]:
     lines = ["## 多锚点评测", ""]
-    summary = _load_json(run / "c2" / "eval.json")
+    summary = _load_json(run / "full-game" / "eval.json")
     if summary is None:
-        return [*lines, *_missing("未找到 `c2/eval.json`")]
+        return [*lines, *_missing("未找到 `full-game/eval.json`")]
     for key in ("strategy_version", "seeds", "seed_base", "learner_seats", "anchors", "best"):
         if key in summary:
             lines.append(f"- {key}：{_cell(summary[key])}")
     lines.append("")
     checkpoints = summary.get("checkpoints")
     if not isinstance(checkpoints, list) or not checkpoints:
-        return [*lines, *_missing("`c2/eval.json` 没有检查点记录")]
+        return [*lines, *_missing("`full-game/eval.json` 没有检查点记录")]
     for entry in checkpoints:
         item = _as_dict(entry)
         path = _cell(item.get("path", MISSING))
@@ -224,16 +226,16 @@ def _eval_section(run: Path) -> list[str]:
 
 
 def _metrics_section(run: Path) -> list[str]:
-    path = run / "c2" / "run" / "metrics.jsonl"
-    lines = ["## C2 训练指标(`c2/run/metrics.jsonl`)", ""]
+    path = run / "full-game" / "run" / "metrics.jsonl"
+    lines = ["## 八人完整对局训练指标(`full-game/run/metrics.jsonl`)", ""]
     if not path.is_file():
-        return [*lines, *_missing("未找到 `c2/run/metrics.jsonl`")]
+        return [*lines, *_missing("未找到 `full-game/run/metrics.jsonl`")]
     rows, malformed = _read_rows(path)
     lines.append(f"- 记录数：{len(rows)}")
     if malformed:
         lines.append(f"- 跳过坏行：{malformed}")
     if not rows:
-        return [*lines, "- 状态：无更新记录(`c2/run/metrics.jsonl` 为空)", ""]
+        return [*lines, "- 状态：无更新记录(`full-game/run/metrics.jsonl` 为空)", ""]
     lines.extend(
         [
             "",
@@ -255,8 +257,8 @@ def render(run: Path) -> str:
         "",
         f"- 运行目录：`{run}`",
         f"- 特征消融：{_ablation_label(run)}",
-        "- 训练链：ai-data → train-c0 → ai-demos → ai-bc → "
-        "train-c1 → train-c2 → ai-eval → ai-report",
+        "- 训练链：ai-board-pairs → train-board-value → ai-teacher-demos → "
+        "train-behavior-cloning → train-recruit → train-full-game → ai-eval → ai-report",
         "",
     ]
     sections.extend(_input_section(run))
@@ -272,7 +274,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m train.report",
         description="汇总一次训练 run 的各阶段产物为一份 markdown 报告。",
     )
-    parser.add_argument("--run", required=True, type=Path, help="run 根目录(含 c0/bc/c1/c2)")
+    parser.add_argument(
+        "--run",
+        required=True,
+        type=Path,
+        help="run 根目录(含 board-value/behavior-cloning/recruit/full-game)",
+    )
     parser.add_argument("--out", required=True, type=Path, help="输出 markdown 路径")
     args = parser.parse_args(argv)
     run = cast(Path, args.run)

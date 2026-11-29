@@ -1,4 +1,4 @@
-"""C1 BC：演示数据校验、训练行为、产物契约与 init 配置推导。"""
+"""单座位构筑行为克隆：演示数据校验、训练行为、产物契约与 init 配置推导。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import pytest
 from safetensors import safe_open
 from safetensors.numpy import load_file
 
-from train.bc import (
+from train.behavior_cloning import (
     DEPLOY_FILE,
     SUMMARY_FILE,
     DemoDataset,
@@ -73,7 +73,7 @@ EXPECTED_TENSORS = {
     "hero_head.1.bias",
 } | {f"trunk.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")}
 
-#: 只读参数：价值头与英雄头不参与 BC。
+#: 只读参数：价值头与英雄头不参与行为克隆。
 FROZEN_PREFIXES = ("value.", "hero_head.")
 #: critic 路径：主干、价值头、英雄头都必须与 `--init` 逐位相同。
 FROZEN_CRITIC_PREFIXES = ("trunk.", "value.", "hero_head.")
@@ -310,7 +310,7 @@ def test_train_keeps_value_and_hero_heads_untouched(tmp_path: Path) -> None:
 
 
 def test_train_keeps_critic_trunk_and_value_outputs_bit_identical(tmp_path: Path) -> None:
-    """BC 只训练动作分支：critic 的主干/价值头与价值输出都必须不动。"""
+    """行为克隆只训练动作分支：critic 的主干/价值头与价值输出都必须不动。"""
     init = tmp_path / "init.safetensors"
     _write_init(init)
     demos = tmp_path / "demos.bin"
@@ -360,7 +360,7 @@ def test_train_targets_flat_candidate_index_with_mixed_kinds(tmp_path: Path) -> 
 def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
     init = tmp_path / "init.safetensors"
     demos = tmp_path / "demos.bin"
-    out = tmp_path / "bc"
+    out = tmp_path / "behavior-cloning"
     metadata = _metadata()
     _write_init(init, metadata)
     _write_demos(demos)

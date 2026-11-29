@@ -1,4 +1,4 @@
-"""C0 Bradley-Terry 监督训练：损失、校准、数据校验与产物契约。"""
+"""棋盘估值 Bradley-Terry 监督训练：损失、校准、数据校验与产物契约。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import pytest
 from safetensors import safe_open
 from safetensors.numpy import load_file
 
-from train.c0 import (
+from train.board_value import (
     CARD_EMB,
     DEFAULT_HELD_OUT,
     FEATURE_DIM,
@@ -35,7 +35,7 @@ from train.c0 import (
 )
 from train.model import ModelConfig, Policy, forward_scored
 
-#: 动作头张量前缀。其余(trunk/value)才是 C0 会训练的部分。
+#: 动作头张量前缀。其余(trunk/value)才是棋盘估值会训练的部分。
 TRAINED_PREFIXES = ("trunk.", "value.")
 
 #: 512x4 结构下与 `server/crates/ai-model/src/forward.rs` 一致的全部张量名。
@@ -84,7 +84,7 @@ def _write_dataset(
     seed: int = 0,
     heroes: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """写一份最小 C0 数据集、返回表头。"""
+    """写一份最小棋盘估值数据集、返回表头。"""
     rng = np.random.default_rng(seed)
     samples = pairs * 2
     header: dict[str, Any] = {
@@ -455,7 +455,7 @@ def test_main_writes_deploy_metadata_from_header_and_c0_json(tmp_path: Path) -> 
     )
 
     weights_path = out / "deploy.safetensors"
-    summary_path = out / "c0.json"
+    summary_path = out / "board-value.json"
     assert weights_path.is_file()
     assert summary_path.is_file()
     assert (out / "metrics.jsonl").is_file()
