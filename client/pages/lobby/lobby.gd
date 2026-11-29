@@ -37,6 +37,12 @@ func _ready() -> void:
     UILayout.safe_area(self, PageBackgrounds.surface("lobby"))
     _build()
     FrameMaterial.dress_page(self)
+
+    # 非对局页面应用未来社会（时代 6）装饰
+    var era_transition := EraTransition.new()
+    add_child(era_transition)
+    era_transition.set_era_immediate(6)
+
     _connect_signals()
     _connected = Net.is_open()
     _render_identity()

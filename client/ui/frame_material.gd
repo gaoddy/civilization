@@ -30,6 +30,9 @@ const BAND_MIN := 1.6
 const BAND_MAX := 4.2
 ## 三连金框比同尺寸普通框再厚一档，保证隔一张卡也能认出来。
 const GOLDEN_BAND_BONUS := 0.8
+## 卡牌悬停时时代纹样的发光强度与过渡时长。
+const HOVER_GLOW := 1.5
+const HOVER_GLOW_DURATION := 0.2
 
 ## 时代合金色：同一条黄铜骨架，按时代换金属基色，不换形状与光照。
 const ERA_COLOR := {
@@ -422,3 +425,12 @@ static func _hover(overlay: ColorRect, value: float) -> void:
 	var material := overlay.material as ShaderMaterial
 	if material != null:
 		material.set_shader_parameter("hover", value)
+	# 时代纹样随悬停发光：0 → 1.5，0.2 秒过渡；移出回到原基础强度。
+	if overlay.has_meta("era_index"):
+		var base_glow := float(overlay.get_meta("glow_strength", 0.0))
+		var target_glow := HOVER_GLOW if value > 0.5 else base_glow
+		var tween := overlay.create_tween()
+		tween.tween_method(func(v: float) -> void:
+			if is_instance_valid(overlay) and is_instance_valid(material):
+				material.set_shader_parameter("glow_strength", v)
+		, float(material.get_shader_parameter("glow_strength")), target_glow, HOVER_GLOW_DURATION)

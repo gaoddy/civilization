@@ -84,11 +84,25 @@ var _guide: FirstGameGuide
 # 选英雄覆盖层：对局开始前盖住整页完成选择；释放后进入正常对局视图。
 var _hero_pick: HeroPickOverlay
 
+# 时代转换动画系统：监听商店等级变化并触发时代转换效果。
+var _era_transition: EraTransition
+
+# 上一次已知的商店等级，用于检测 shop_level 变化。
+var _last_shop_level := 0
+
+# 本批事件里自己三连生成的升星特效请求；视图重建后按卡定位播放。
+var _pending_triple_fx: Array = []
+
 
 func _ready() -> void:
 	UILayout.safe_area(self, _page_texture())
 	_build()
 	FrameMaterial.dress_page(self)
+
+	# 初始化时代转换系统
+	_era_transition = EraTransition.new()
+	add_child(_era_transition)
+
 	GameStore.hero_pick_started.connect(_on_hero_pick_started)
 	GameStore.view_changed.connect(_refresh)
 	GameStore.events_received.connect(_on_game_events)
@@ -371,6 +385,17 @@ func _refresh() -> void:
 	var phase := str(view.get("phase", GameStore.phase))
 	_view_stale = int(view.get("turn", 0)) != GameStore.turn
 	_view_epoch += 1
+
+	# 检测商店等级变化并触发时代转换（shop_level 1-7 映射到 era_index 0-6）
+	var current_shop_level: int = self_state.get("shop_level", 1)
+	if current_shop_level != _last_shop_level:
+		if _last_shop_level == 0:
+			# 首次进入对局：立即设置时代，无动画
+			_era_transition.set_era_immediate(current_shop_level - 1)
+		else:
+			# 商店升级：触发 0.3 秒转换动画
+			_era_transition.transition_to_era(current_shop_level - 1)
+		_last_shop_level = current_shop_level
 	var pending: Array = self_state.get("pendingChoices", [])
 	_target_pending = not pending.is_empty() and str(pending[0].get("kind", "")) == "target"
 	var state := _build_state(view, self_state, phase, recruited)
@@ -391,6 +416,7 @@ func _refresh() -> void:
 		_recruit_view.refresh(state)
 	_hero_row.refresh(state)
 	_hand_row.refresh(state)
+	_play_pending_triple_fx()
 
 	_refresh_overlay(self_state, recruited)
 	_refresh_aim(self_state, phase, recruited)
@@ -456,12 +482,54 @@ func _on_game_events(events: Array) -> void:
 	for entry in events:
 		if not (entry is Dictionary):
 			continue
-		if str(entry.get("kind", "")) == Protocol.EVENT_MINION_BOUGHT:
+		var kind := str(entry.get("kind", ""))
+		if kind == Protocol.EVENT_MINION_BOUGHT:
 			Sfx.play_card(str(entry.get("cardId", "")), Sfx.CUE_CARD_BUY)
+		elif kind == Protocol.EVENT_TRIPLE_FORMED:
+			# 只给自己三连播升星特效；事件省略 playerId 时视为本人。
+			var owner := str(entry.get("playerId", ""))
+			if owner == "" or owner == GameStore.player_id:
+				_pending_triple_fx.append({
+					"cardId": str(entry.get("cardId", "")),
+					"minionId": str(entry.get("minionId", "")),
+				})
 	if turn_started:
 		Sfx.play_cue(Sfx.CUE_SHOP_ENTER)
 	elif rolled:
 		Sfx.play_cue(Sfx.CUE_REROLL)
+
+
+## 三连升星特效：视图重建后按事件定位新金卡，播放金光与粒子。
+## 事件先于 `view_changed` 到达，所以这里拿到的都是刚生成的新卡。
+func _play_pending_triple_fx() -> void:
+	if _pending_triple_fx.is_empty():
+		return
+	var events := _pending_triple_fx.duplicate()
+	_pending_triple_fx.clear()
+	for entry in events:
+		var target := _find_self_card(
+			str(entry.get("cardId", "")),
+			str(entry.get("minionId", "")),
+		)
+		if target != null:
+			CardFx.star_up(target)
+
+
+## 在棋盘与手牌中找刚升星的金卡：棋盘按实例编号，手牌按卡号 + 金色。
+func _find_self_card(card_id: String, minion_id: String) -> Control:
+	if minion_id != "":
+		for node in find_children("BoardCard*", "", true, false):
+			if node is BoardCard and str((node as BoardCard).payload.get("minionId", "")) == minion_id:
+				return node as Control
+	for node in find_children("HandCard*", "", true, false):
+		if node is HandCard:
+			var payload: Dictionary = (node as HandCard).payload
+			if (
+				str(payload.get("cardId", "")) == card_id
+				and bool(payload.get("golden", false))
+			):
+				return node as Control
+	return null
 
 
 ## 冻结/解冻以服务端视图的 `frozen` 变化为准：同一槽位 false→true 或

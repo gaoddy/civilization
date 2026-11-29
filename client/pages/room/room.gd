@@ -29,6 +29,12 @@ func _ready() -> void:
     UILayout.safe_area(self, PageBackgrounds.surface("room"))
     _build()
     FrameMaterial.dress_page(self)
+
+    # 非对局页面应用未来社会（时代 6）装饰
+    var era_transition := EraTransition.new()
+    add_child(era_transition)
+    era_transition.set_era_immediate(6)
+
     GameStore.room_changed.connect(_on_room_changed)
     GameStore.hero_pick_started.connect(_on_hero_pick_started)
     GameStore.room_closed.connect(_on_room_closed)

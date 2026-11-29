@@ -23,6 +23,12 @@ func _ready() -> void:
     _gallery.closed.connect(_on_closed)
     _build_status()
     FrameMaterial.dress_page(self)
+
+    # 非对局页面应用未来社会（时代 6）装饰
+    var era_transition := EraTransition.new()
+    add_child(era_transition)
+    era_transition.set_era_immediate(6)
+
     CardDB.content_changed.connect(_refresh)
     CardDB.content_failed.connect(_on_content_failed)
     _refresh()
