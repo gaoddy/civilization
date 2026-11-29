@@ -1,4 +1,4 @@
-"""单座位构筑行为克隆(行为克隆)：用 R9 教师演示热启动策略网络。
+"""行为克隆(Behavior Cloning)：用 R9 教师演示热启动策略网络。
 
 演示由 Rust `ai-train teacher-demos` 生成的二进制 `demos.bin`：每条记录一条
 决策、`chosen` 是教师动作在该决策候选列表中的下标。候选顺序与

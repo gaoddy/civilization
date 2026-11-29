@@ -3003,7 +3003,7 @@ mod grpo_tests {
 
     /// 截断只统计八人完整对局局；单座位构筑局没有名次也不算截断。
     #[test]
-    fn round_stats_count_truncation_only_for_c2() {
+    fn round_stats_count_truncation_only_for_full_game() {
         let mut accumulator = RoundStatsAccumulator::default();
         accumulator.observe(&round_outcome(
             EnvMix::Recruit,

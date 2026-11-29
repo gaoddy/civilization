@@ -431,7 +431,7 @@ def test_train_model_does_not_train_on_held_out_pairs(tmp_path: Path) -> None:
         )
 
 
-def test_main_writes_deploy_metadata_from_header_and_c0_json(tmp_path: Path) -> None:
+def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: Path) -> None:
     data = tmp_path / "data"
     out = tmp_path / "out"
     header = _write_dataset(data)

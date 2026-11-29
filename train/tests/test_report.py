@@ -141,18 +141,18 @@ def test_ablation_mode_is_reported_and_missing_marked(tmp_path: Path) -> None:
     assert "特征消融：关闭" in render(run)
 
 
-def test_c1_win_rate_comes_from_real_eval_json(tmp_path: Path) -> None:
+def test_recruit_win_rate_comes_from_real_eval_json(tmp_path: Path) -> None:
     """真实产物形态: manifest 不含胜率, 只有 recruit/eval.json 有; 报告仍须输出胜率。"""
     run = _full_run(tmp_path)
     manifest = json.loads((run / "recruit" / "manifest.json").read_text(encoding="utf-8"))
     assert "win_rate" not in manifest
     assert "mean_margin" not in manifest
     text = render(run)
-    c1_eval = text.split("### `recruit/eval.json`", 1)[1].split("###", 1)[0]
-    assert '"win_rate": 0.5' in c1_eval
-    assert '"mean_margin": 0.25' in c1_eval
-    assert '"games": 32' in c1_eval
-    assert '"seeds": 32' in c1_eval
+    recruit_eval = text.split("### `recruit/eval.json`", 1)[1].split("###", 1)[0]
+    assert '"win_rate": 0.5' in recruit_eval
+    assert '"mean_margin": 0.25' in recruit_eval
+    assert '"games": 32' in recruit_eval
+    assert '"seeds": 32' in recruit_eval
 
 
 def test_ablation_non_bool_is_unjudgeable(tmp_path: Path) -> None:

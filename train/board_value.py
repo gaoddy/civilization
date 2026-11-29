@@ -384,7 +384,7 @@ def train_model(
 
     train_indices, held_indices = split_indices(dataset, held_out)
     if train_indices.size == 0:
-        # 与 Rust `train_c0` 一致：少于两对时退回全量训练。
+        # 与 Rust `train-board-value` 一致：少于两对时退回全量训练。
         train_indices = np.arange(dataset.pairs, dtype=np.int64)
 
     rng = np.random.default_rng(seed)

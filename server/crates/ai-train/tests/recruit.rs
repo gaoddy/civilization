@@ -80,7 +80,7 @@ fn seeded_weights(catalog: &Catalog) -> Weights {
 
 /// 同一权重、同一 seeds、同一分布必须给出同一份评测。
 #[test]
-fn c1_eval_is_deterministic_for_fixed_seeds() {
+fn recruit_eval_is_deterministic_for_fixed_seeds() {
     let catalog = short_game_catalog();
     let heroes = heroes(&catalog);
     let distribution = vec![
