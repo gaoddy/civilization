@@ -80,6 +80,7 @@
 | 大厅页组件 | `LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyQuickActions`、`LobbyLeftActions`、`LobbyHallImage`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](pages/lobby.md) |
 | 房间座位格 | `RoomSeatCell`（`client/pages/room/room_seat_cell.gd`） | [pages/room.md](pages/room.md) |
 | 房间操作栏 | `RoomActionBar`（`client/pages/room/room_action_bar.gd`） | [pages/room.md](pages/room.md) |
+| 房间邀请弹窗 | `RoomInviteDialog`（`client/pages/room/room_invite_dialog.gd`） | [pages/room.md](pages/room.md) |
 | 选英雄覆盖层 | `HeroPickOverlay`（`client/pages/game/hero_pick_overlay.gd`） | [pages/game.md](pages/game.md) |
 | 选英雄候选行 | `HeroPickList` / `HeroPickCard`（`client/pages/game/hero_pick_list.gd`） | [pages/game.md](pages/game.md) |
 | 选英雄悬停详情层 | `HeroPickDetailLayer`（`client/pages/game/hero_pick_detail_layer.gd`） | [pages/game.md](pages/game.md) |

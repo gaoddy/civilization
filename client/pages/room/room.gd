@@ -9,8 +9,8 @@ const SEAT_COUNT := 8
 var _title: Label
 var _meta: Label
 var _grid: RoomSeatGrid
-var _bot_fill_hint: Label
-var _invite: RoomInviteRow
+var _dissolve: Button
+var _invite: RoomInviteDialog
 var _actions: RoomActionBar
 var _leave_dialog: ConfirmationDialog
 
@@ -65,31 +65,20 @@ func _build() -> void:
     panel.add_child(UIControls.margin(column, UITheme.space("space-lg")))
 
     column.add_child(_top_bar())
-
-    _grid = RoomSeatGrid.new()
-    column.add_child(_grid)
-
-    # 补位提示只在房主可见：触屏端没有 hover，不能只依赖按钮 tooltip。
-    _bot_fill_hint = UIControls.label("", UITheme.font_size("font-caption"), false)
-    _bot_fill_hint.name = "BotFillHint"
-    _bot_fill_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    _bot_fill_hint.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
-    column.add_child(_bot_fill_hint)
-
-    _invite = RoomInviteRow.new()
-    _invite.invite_pressed.connect(_on_invite_pressed)
-    column.add_child(_invite)
+    column.add_child(_seat_stage())
 
     _actions = RoomActionBar.new()
+    _actions.invite_pressed.connect(_on_invite_entry_pressed)
     _actions.ready_pressed.connect(_on_ready_pressed)
     _actions.start_pressed.connect(_on_start_pressed)
     _actions.bot_fill_pressed.connect(_on_bot_fill_pressed)
-    _actions.leave_pressed.connect(_on_leave_pressed)
-    _actions.dissolve_pressed.connect(_on_dissolve_pressed)
     _actions.steam_invite_pressed.connect(_on_steam_invite_pressed)
     column.add_child(_actions)
 
-    # 离开确认在构建时创建一次，避免首次弹窗时才入树触发布局重挂。
+    # 离开确认与邀请弹层在构建时创建一次，避免首次弹出时才入树触发布局重挂。
+    # 挂到 PageBody 而不是页面根：避免被安全区收纳，保持安全区内只有 RoomPanel。
+    var safe := UILayout.safe_area(self, PageBackgrounds.surface("room"))
+
     _leave_dialog = ConfirmationDialog.new()
     _leave_dialog.name = "LeaveConfirm"
     _leave_dialog.title = tr("ui.room.leave")
@@ -97,27 +86,79 @@ func _build() -> void:
     _leave_dialog.ok_button_text = tr("ui.room.leave_confirm_action")
     _leave_dialog.cancel_button_text = tr("ui.lobby.close")
     _leave_dialog.confirmed.connect(_confirm_leave)
-    # 挂到 PageBody 而不是页面根：避免被安全区收纳，保持安全区内只有 RoomPanel。
-    var safe := UILayout.safe_area(self, PageBackgrounds.surface("room"))
     safe.get_parent().add_child(_leave_dialog)
 
+    _invite = RoomInviteDialog.new()
+    _invite.invite_pressed.connect(_on_invite_pressed)
+    safe.get_parent().add_child(_invite)
 
-## 顶部：标题与「已准备 N/8 · 补位开/关」。
-func _top_bar() -> HBoxContainer:
-    var bar := HBoxContainer.new()
+
+## 顶部：离开在左、解散在右，标题与「已准备 N/8 · 补位开/关」居中。
+func _top_bar() -> Control:
+    var bar := Control.new()
     bar.name = "RoomTopBar"
-    bar.add_theme_constant_override("separation", UITheme.space("space-md"))
+    bar.custom_minimum_size = Vector2(0, UITheme.stage_metric("action-button-height"))
+
+    var edges := HBoxContainer.new()
+    edges.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bar.add_child(edges)
+
+    var leave := UIControls.styled_button(
+        tr("ui.room.leave"), "ghost", UITheme.stage_metric("action-button-height")
+    )
+    leave.name = "LeaveButton"
+    leave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    leave.pressed.connect(_on_leave_pressed)
+    edges.add_child(leave)
+
+    var spacer := Control.new()
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    edges.add_child(spacer)
+
+    _dissolve = UIControls.styled_button(
+        tr("ui.room.dissolve"), "ghost", UITheme.stage_metric("action-button-height")
+    )
+    _dissolve.name = "DissolveButton"
+    _dissolve.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    _dissolve.pressed.connect(_on_dissolve_pressed)
+    edges.add_child(_dissolve)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bar.add_child(center)
+
+    var title_row := HBoxContainer.new()
+    title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    title_row.add_theme_constant_override("separation", UITheme.space("space-md"))
+    center.add_child(title_row)
 
     _title = UIControls.label(tr("ui.room.title"), UITheme.font_size("font-title"), false)
     _title.name = "RoomTitle"
-    _title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    bar.add_child(_title)
+    title_row.add_child(_title)
 
     _meta = UIControls.label("", UITheme.font_size("font-body-sm"), false)
     _meta.name = "RoomMeta"
     _meta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    bar.add_child(_meta)
+    title_row.add_child(_meta)
     return bar
+
+
+## 中央舞台：固定尺寸的 4×2 座位矩阵居中，空态不拉满整屏。
+func _seat_stage() -> CenterContainer:
+    var stage := CenterContainer.new()
+    stage.name = "SeatStage"
+    stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+    _grid = RoomSeatGrid.new()
+    _grid.name = "RoomSeatGrid"
+    _grid.custom_minimum_size = Vector2(880, 384)
+    _grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    _grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    stage.add_child(_grid)
+    return stage
 
 
 func _refresh() -> void:
@@ -135,7 +176,7 @@ func _render_seats() -> void:
             cell.set_kick_handler(_on_kick_pressed, can_manage and not cell.is_self)
 
 
-## 好友邀请入口的渲染由 RoomInviteRow 负责。
+## 好友邀请入口的列表由 RoomInviteDialog 负责，入口按钮只在打开弹窗时渲染。
 func _render_invites() -> void:
     if _invite == null:
         return
@@ -165,13 +206,18 @@ func _sync_state() -> void:
         start_reason = tr("ui.room.start_need_players") % (SEAT_COUNT - human_count)
     var can_start := start_reason == ""
 
-    _meta.text = "%s · %s %s" % [
+    # 补位人数并进顶部元信息：触屏端没有 hover，不能只依赖按钮 tooltip。
+    var meta_parts := [
         tr("ui.room.ready_progress") % ready_count,
-        tr("ui.room.bot_fill"),
-        tr("ui.room.bot_fill_on") if bot_fill else tr("ui.room.bot_fill_off"),
+        "%s %s" % [
+            tr("ui.room.bot_fill"),
+            tr("ui.room.bot_fill_on") if bot_fill else tr("ui.room.bot_fill_off"),
+        ],
     ]
-    _bot_fill_hint.visible = is_host
-    _bot_fill_hint.text = tr("ui.room.bot_fill_hint") % bot_count
+    if is_host:
+        meta_parts.append(tr("ui.room.bot_fill_hint") % bot_count)
+    _meta.text = " · ".join(PackedStringArray(meta_parts))
+    _dissolve.visible = is_host
     _actions.set_state({
         "ready": GameStore.my_ready(),
         "is_host": is_host,
@@ -246,6 +292,12 @@ func _on_kick_pressed(player_id: String) -> void:
 
 func _on_dissolve_pressed() -> void:
     Net.send(Protocol.MSG_DISSOLVE_ROOM, {})
+
+
+## 邀请入口：先按最新好友列表刷新，再打开弹窗。
+func _on_invite_entry_pressed() -> void:
+    _render_invites()
+    _invite.open_layer()
 
 
 func _on_invite_pressed(player_id: String, friend_name: String) -> void:

@@ -57,4 +57,4 @@
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
 - 座位行、商店、河道、英雄行、对手身份、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_opponent_view.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。
 - 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/card_face_base.gd`、`client/ui/card_text.gd`。
-- 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、底部操作栏 `RoomActionBar` 与邀请行 `RoomInviteRow` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。
+- 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、底部操作栏 `RoomActionBar` 与邀请弹窗 `RoomInviteDialog` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。

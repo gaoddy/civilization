@@ -7,6 +7,7 @@ const FakeBackend = preload("res://tests/fake_platform_backend.gd")
 func _ready() -> void:
     await _check_host_controls()
     await _check_non_host_controls()
+    await _check_invite_dialog()
     await _check_room_closed_navigation()
     await _check_offline_clicks()
     await _check_steam_invite()
@@ -96,6 +97,43 @@ func _check_non_host_controls() -> void:
 
     instance.queue_free()
     await get_tree().process_frame
+    _reset_room_state()
+
+
+## 邀请入口：点开后弹窗列出好友，在线可点、离线置灰，邀请后关闭弹窗。
+func _check_invite_dialog() -> void:
+    _seed_room(true)
+    _fake_connect()
+    GameStore.friends = [
+        {"playerId": "f1", "displayName": "好友一号", "status": "online"},
+        {"playerId": "f2", "displayName": "好友二号", "status": "offline"},
+    ]
+    var instance := await _check_scene("res://pages/room/room.tscn", false)
+    if instance == null:
+        GameStore.friends = []
+        return
+
+    var entry = instance.find_child("InviteEntryButton", true, false)
+    _expect(entry != null, "房间页应有邀请好友入口")
+    var dialog = instance.find_child("RoomInviteDialog", true, false)
+    _expect(dialog != null and not dialog.visible, "邀请弹窗默认收起")
+    if entry != null:
+        entry.pressed.emit()
+    await get_tree().process_frame
+    _expect(dialog != null and dialog.visible, "点击邀请入口应打开弹窗")
+
+    var online = instance.find_child("Invite_f1", true, false)
+    var offline = instance.find_child("Invite_f2", true, false)
+    _expect(online != null and not online.disabled, "在线好友应可邀请")
+    _expect(offline != null and offline.disabled, "离线好友应置灰")
+    if online != null:
+        online.pressed.emit()
+    await get_tree().process_frame
+    _expect(dialog != null and not dialog.visible, "点好友后应关闭邀请弹窗")
+
+    instance.queue_free()
+    await get_tree().process_frame
+    GameStore.friends = []
     _reset_room_state()
 
 

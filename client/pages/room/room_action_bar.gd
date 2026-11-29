@@ -1,21 +1,19 @@
 class_name RoomActionBar
 extends HBoxContainer
-## 房间等待区底部操作栏：左组准备/邀请/离开，右组补位/开始/解散，中间是状态提示。
+## 房间等待区底部操作栏：左侧邀请入口与状态行，右侧准备、机器人补位与开始。
 ##
-## 只做呈现与按钮可用性；请求与提示文案由页面写入。
+## 只做呈现与按钮可用性；请求与提示文案由页面写入。离开与解散在页面标题行。
 
+signal invite_pressed
 signal ready_pressed
 signal start_pressed
 signal bot_fill_pressed
-signal leave_pressed
-signal dissolve_pressed
 signal steam_invite_pressed
 
+var invite: Button
 var ready_button: Button
 var start: Button
 var bot_fill: Button
-var leave: Button
-var dissolve: Button
 var steam_invite: Button
 var status: Label
 
@@ -30,12 +28,12 @@ func _init() -> void:
 
     _left = _group("LeftActions")
     add_child(_left)
-    ready_button = UIControls.styled_button(
-        tr("ui.room.ready"), "primary", UITheme.stage_metric("action-button-height")
+    invite = UIControls.styled_button(
+        tr("ui.room.invite_section"), "ghost", UITheme.stage_metric("action-button-height")
     )
-    ready_button.name = "ReadyButton"
-    ready_button.pressed.connect(func() -> void: ready_pressed.emit())
-    _left.add_child(ready_button)
+    invite.name = "InviteEntryButton"
+    invite.pressed.connect(func() -> void: invite_pressed.emit())
+    _left.add_child(invite)
 
     # Steam 构建多一个好友邀请入口；其余构建不创建。
     if Platform.is_steam():
@@ -44,16 +42,9 @@ func _init() -> void:
         steam_invite.pressed.connect(func() -> void: steam_invite_pressed.emit())
         _left.add_child(steam_invite)
 
-    leave = UIControls.styled_button(
-        tr("ui.room.leave"), "ghost", UITheme.stage_metric("action-button-height")
-    )
-    leave.name = "LeaveButton"
-    leave.pressed.connect(func() -> void: leave_pressed.emit())
-    _left.add_child(leave)
-
     status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
     status.name = "StatusLabel"
-    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
     status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -61,6 +52,13 @@ func _init() -> void:
 
     _right = _group("RightActions")
     add_child(_right)
+    ready_button = UIControls.styled_button(
+        tr("ui.room.ready"), "primary", UITheme.stage_metric("action-button-height")
+    )
+    ready_button.name = "ReadyButton"
+    ready_button.pressed.connect(func() -> void: ready_pressed.emit())
+    _right.add_child(ready_button)
+
     bot_fill = _gold_button()
     bot_fill.name = "BotFillButton"
     bot_fill.pressed.connect(func() -> void: bot_fill_pressed.emit())
@@ -73,13 +71,6 @@ func _init() -> void:
     start.pressed.connect(func() -> void: start_pressed.emit())
     _right.add_child(start)
 
-    dissolve = UIControls.styled_button(
-        tr("ui.room.dissolve"), "ghost", UITheme.stage_metric("action-button-height")
-    )
-    dissolve.name = "DissolveButton"
-    dissolve.pressed.connect(func() -> void: dissolve_pressed.emit())
-    _right.add_child(dissolve)
-
 
 ## state: {ready, is_host, connected, ready_count, human_count, bot_fill,
 ##         can_start, start_reason, bot_count}
@@ -87,6 +78,8 @@ func set_state(state: Dictionary) -> void:
     var connected := bool(state.get("connected", false))
     var is_host := bool(state.get("is_host", false))
     var bot_fill_on := bool(state.get("bot_fill", false))
+
+    invite.disabled = not connected
 
     # 房主默认已准备由服务端保证，等待区不给房主准备按钮。
     ready_button.visible = not is_host
@@ -97,8 +90,6 @@ func set_state(state: Dictionary) -> void:
     start.disabled = not connected or not bool(state.get("can_start", false))
     var reason := str(state.get("start_reason", ""))
     start.tooltip_text = reason if start.disabled else ""
-
-    dissolve.visible = is_host
 
     bot_fill.disabled = not is_host or not connected
     bot_fill.text = "%s %s" % [

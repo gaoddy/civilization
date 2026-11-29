@@ -89,11 +89,11 @@ client/
       lobby_notice_dialog.gd # 大厅提示弹窗：标题、说明与关闭（class_name LobbyNoticeDialog）
       invite_popup.gd        # 邀请弹层：订阅 social_changed、逐条接受/拒绝（class_name InvitePopup）
     room/
-      room.tscn/.gd          # 房间等待区：装配座位矩阵、邀请与操作栏，收到 HeroPickStarted 后导航到对局页
+      room.tscn/.gd          # 房间等待区：标题行、居中座位舞台与操作栏，收到 HeroPickStarted 后导航到对局页
       room_seat_grid.gd      # 8 座矩阵：4 列 2 行，按 seat 填座（class_name RoomSeatGrid）
       room_seat_cell.gd      # 座位格：头像、名字、房主/准备徽标与移除按钮（class_name RoomSeatCell）
-      room_invite_row.gd     # 邀请入口：在线好友可邀请，其余置灰（class_name RoomInviteRow）
-      room_action_bar.gd     # 底部操作栏：准备/离开/补位/开始/解散与状态行（class_name RoomActionBar）
+      room_invite_dialog.gd  # 邀请弹窗：好友列表，在线好友可邀请（class_name RoomInviteDialog）
+      room_action_bar.gd     # 底部操作栏：邀请入口、状态行、准备、补位与开始（class_name RoomActionBar）
     game/
       game.tscn/.gd          # 对局页面装配入口：右上角工具组、左栏与中央舞台，门控与意图
       game_ui_state.gd       # 一次刷新的页面快照：视图数据与门控结果
