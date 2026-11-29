@@ -55,20 +55,11 @@ fn missing_tensor_fails_with_clear_error() {
     );
 }
 
-/// 退火分母按「逻辑更新 × 提交批数 × epochs」换算成优化器步数。
+/// 退火分母按「逻辑更新 × epochs」换算成优化器步数；混训按批配比后一次更新只提交一批。
 #[test]
-fn planned_optimizer_steps_counts_epochs_and_submissions() {
-    assert_eq!(planned_optimizer_steps(10, 0.0, 4), 40);
-    assert_eq!(
-        planned_optimizer_steps(10, 0.3, 4),
-        80,
-        "开启单座位构筑混训时一次逻辑更新会提交两批"
-    );
-    assert_eq!(
-        planned_optimizer_steps(10, 0.0, 0),
-        10,
-        "epochs 至少按 1 算"
-    );
+fn planned_optimizer_steps_counts_epochs() {
+    assert_eq!(planned_optimizer_steps(10, 4), 40);
+    assert_eq!(planned_optimizer_steps(10, 0), 10, "epochs 至少按 1 算");
 }
 
 /// 零成本且可逆的动作（站位、冻结、重排）要付时间成本，`End` 免费。

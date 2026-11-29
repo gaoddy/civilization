@@ -95,6 +95,7 @@
 - **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2（原始与裁剪后平方误差取大）、学习率余弦退火（最后一个更新降到 `lr × 0.1`）、熵系数从 0.01 线性退火到 0；AdamW 状态跨更新保留，学习率每次按调度重设。Python 侧每轮把整批决策按「有效候选数」分桶做一次批量前向（桶内不 padding），替代逐决策调用 MLX；批量层级归一遇到空类别时用有限掩码值，避免 `logsumexp` 反向产生 NaN。
 - **势函数塑形**：每个受控座位的训练奖励再加 `γΦ(s') − Φ(s)`，`Φ` 取棋盘估值价值头的棋盘读数；终局塑形恒 0。只进训练奖励，不改评测口径。开关是 `--shaping learned|rule`（`SHAPING`，默认 `learned`）。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的其余座位）全部入 batch，平均每局约 4 个座位。每局的每条座位轨迹独立算 GAE 优势与 λ-回报，再并进本轮批次（`Batch::objective` 携带优势与价值目标，跨局拼接），整轮批次统一归一化后一次 `train_step`；单座位构筑局另成一批，同样每轮重置，不跨更新累积。
+- **混训按批配比**：`train-full-game` 每批按 `recruit_mix` 选一种环境，整批同一环境（`MixSampler::pick()` 每批调用一次），一次逻辑更新只提交一批；单座位构筑批靠整批 8 局达到 `min_update_decisions`，逐局混入会让两类批次都不足阈值而被整批丢弃。退火分母按 `episodes / batch_episodes × epochs` 计。
 - **单座位构筑混训奖励同尺度**：单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（胜率差，落在 `[-1, 1]`），不再直接相减两个胜负 logit。后者逐回合累加是几十到几百量级，与八人完整对局的 `[0, 1]` 名次奖励共用一个 critic 时价值损失被单座位构筑主导（实测 261 → 2822）。
 - **PFSP 联盟**：当前策略固定 50%，其余按「对每个对手的历史胜率」高斯加权（σ = 0.25、下限 5%）从「快照池（容量 32）+ 锚点集合」中抽样；胜率按快照写入时的稳定 id 记账，淘汰时同步清理；空对手池回落到当前策略。
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
@@ -161,7 +162,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `BEHAVIOR_CLONING_EPOCHS` | `3` | `train-behavior-cloning` 训练轮数 |
 | `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `train-behavior-cloning` 透传 `--max-demos-mb`；压缩后的演示文件超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
 | `EPISODES` | 单座位构筑 `1000` / 八人完整对局 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
-| `BATCH_EPISODES` | 单座位构筑 `8` / 八人完整对局 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`）；单座位构筑会把多块累计到 `min_update_decisions` 再提交 |
+| `BATCH_EPISODES` | 单座位构筑 `8` / 八人完整对局 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`）；八人完整对局整批同一环境，单座位构筑会把多块累计到 `min_update_decisions` 再提交 |
 | `RECRUIT_EVAL_SEEDS` | `200` | `train-recruit` 的评测局数，种子从 `1_000_000` 起 |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |

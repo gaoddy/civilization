@@ -70,10 +70,11 @@ pub enum EnvMix {
     FullGame,
 }
 
-/// 按 `recruit_mix` 交替选择环境的确定性配比器。
+/// 按 `recruit_mix` 交替选择环境的确定性配比器，每批调用一次。
 ///
-/// 用累加器而不是每次独立掷骰：任意前缀内的单座位构筑局数都贴着配置值，
-/// 训练中不会出现某个批次全是八人完整对局的偏斜。
+/// 用累加器而不是每次独立掷骰：任意前缀内的单座位构筑批次数都贴着配置值，
+/// 训练中不会出现连续多个批次全是八人完整对局的偏斜。整批共用同一环境，
+/// 单座位构筑批才能靠整批局数达到 `min_update_decisions`。
 pub struct MixSampler {
     ratio: f32,
     acc: f32,
@@ -195,18 +196,15 @@ impl Default for FullGameConfig {
 
 /// 本次会话的退火计划：以优化器步数为单位的名义预算。
 ///
-/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新按 `recruit_mix` 可能提交
-/// 八人完整对局、单座位构筑两批。批次按容量切块时一次逻辑更新会用掉更多优化步，退火会相应
-/// 提前到达下限——这是「按实际优化步退火」的预期行为。
+/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新只提交一批（整批同一环境，
+/// 不再按 `recruit_mix` 拆成两批）。批次按容量切块时一次逻辑更新会用掉更多优化步，
+/// 退火会相应提前到达下限——这是「按实际优化步退火」的预期行为。
 ///
 /// 这个值只是**本次会话**的计划；续训时的全局分母由
 /// [`total_planned_optimizer_steps`] 加上检查点起点步数得到，否则续训首个
 /// 更新的进度会被算成「本次会话已完成」。
-pub fn planned_optimizer_steps(total_updates: usize, recruit_mix: f32, epochs: usize) -> u64 {
-    let submissions = if recruit_mix > 0.0 { 2u64 } else { 1u64 };
-    (total_updates as u64)
-        .saturating_mul(submissions)
-        .saturating_mul(epochs.max(1) as u64)
+pub fn planned_optimizer_steps(total_updates: usize, epochs: usize) -> u64 {
+    (total_updates as u64).saturating_mul(epochs.max(1) as u64)
 }
 
 /// 首次运行写入、续训读取的全局退火计划文件名。
@@ -1777,8 +1775,7 @@ pub fn train_full_game(
     // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
     let start_optimizer_step = trainer.optimizer_step();
     let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
-    let session_planned_steps =
-        planned_optimizer_steps(total_updates, cfg.recruit_mix, cfg.ppo.epochs);
+    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.ppo.epochs);
     let total_planned_steps = resolve_annealing_plan(
         run_dir,
         cfg.resume,
@@ -1855,10 +1852,12 @@ pub fn train_full_game(
         // 先按局序固定每局的环境类型、种子与座位策略：联盟抽样只发生在主线程，
         // worker 只读预先算好的计划，随机序列与线程数无关。
         let mut tasks = Vec::with_capacity(wanted);
+        // 整批共用一种环境：单座位构筑批必须靠整批 8 局凑够 `min_update_decisions`，
+        // 逐局混入会让两类批次都不足阈值而被整批丢弃。
+        let kind = mix.pick();
         for offset in 0..wanted {
             let episode_index = episodes + offset;
             let seed = cfg.seeds.start + (episode_index as u64 % span);
-            let kind = mix.pick();
             let plan = match kind {
                 EnvMix::Recruit => None,
                 EnvMix::FullGame => Some(plan_full_game_episode(&mut env, episode_index)?),
@@ -2056,6 +2055,21 @@ mod tests {
             }
         }
         assert_eq!(syncs, 3, "累计提交 {submitted} 批应同步 3 次");
+    }
+
+    /// 逐批选环境后一次逻辑更新只提交一批：退火分母按 `局数/批局数 × epochs`。
+    #[test]
+    fn planned_steps_counts_one_submission_per_batch() {
+        assert_eq!(planned_optimizer_steps(10, 4), 40);
+        assert_eq!(planned_optimizer_steps(125, 4), 500);
+    }
+
+    /// 配比器每批调用一次：10 个批次里 3 个单座位构筑批次。
+    #[test]
+    fn mix_sampler_recruits_three_of_ten_batches() {
+        let mut mix = MixSampler::new(0.3);
+        let recruits = (0..10).filter(|_| mix.pick() == EnvMix::Recruit).count();
+        assert_eq!(recruits, 3, "10 个批次里 3 个单座位构筑批次");
     }
 
     /// 跳过结果（数值为 null）不得以 0 参与平均：否则控制台熵被稀释，
