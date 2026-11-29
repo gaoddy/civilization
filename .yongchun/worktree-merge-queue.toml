@@ -42,7 +42,7 @@ verify = ["make -C .. test", "make -C .. lint", "make -C .. sim-determinism"]
 name = "client"
 path = "client"
 role = "client"
-verify = ["make -C .. client-check", "make -C .. ui-wireframe-all", "make -C .. deliver-wireframes"]
+verify = ["make -C .. client-check", "make -C .. deliver-wireframes-if-view-changed"]
 
 [[repos]]
 name = "content"

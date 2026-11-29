@@ -18,7 +18,7 @@ MERGE_QUEUE_ARGS := --stages $(MERGE_QUEUE_STAGES) $(if $(MERGE_QUEUE_STATE_FILE
 .PHONY: merge-queue-status merge-queue-enqueue merge-queue-claim merge-queue-require-active
 .PHONY: merge-queue-require-stage merge-queue-advance merge-queue-mark-root-merged
 .PHONY: merge-queue-root-merged-checklist merge-queue-finish merge-queue-drop merge-queue-release-after-merge
-.PHONY: deliver-verify deliver-test deliver-wireframes
+.PHONY: deliver-verify deliver-test deliver-wireframes deliver-wireframes-if-view-changed
 
 worktree-create:
 	@branch="$(BRANCH)"; \
@@ -214,6 +214,25 @@ deliver-verify:
 # 交付自检：Python 侧配置、队列、脚本与文档测试；Rust 由 server 模块覆盖。
 deliver-test:
 	$(PYTHON) -m unittest discover -s tests
+
+# 视图相关路径：命中才重新生成三档线框图；背景图不参与布局，不计入。
+VIEW_CHANGED_REGEX ?= ^(client/(pages|ui|scenes|autoload)/|client/assets/common/fonts/|client/project\.godot$$|client/tests/wireframe_probe\.(gd|tscn)$$|scripts/ui_wireframe\.py$$)
+
+# 合并门禁用：分支相对 BASE 有视图改动时才生成三档线框图并复制到主检出；FORCE=1 强制。
+deliver-wireframes-if-view-changed:
+	@if [ -n "$(FORCE)" ]; then \
+	  echo "FORCE=1：强制重新生成三档线框图"; \
+	else \
+	  changed="$$( (git diff --name-only "$(BASE)...HEAD"; git diff --name-only HEAD; git ls-files --others --exclude-standard) | sort -u )"; \
+	  if printf '%s\n' "$$changed" | grep -Eq '$(VIEW_CHANGED_REGEX)'; then \
+	    echo "视图文件有改动，重新生成三档线框图"; \
+	  else \
+	    echo "视图文件未改动，跳过三档线框图"; \
+	    exit 0; \
+	  fi; \
+	fi; \
+	$(MAKE) --no-print-directory ui-wireframe-all && \
+	$(MAKE) --no-print-directory deliver-wireframes
 
 # 把当前任务 worktree 的线框图复制到主检出，worktree 清理后仍可查看。
 deliver-wireframes:

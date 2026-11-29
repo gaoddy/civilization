@@ -85,10 +85,12 @@ class DeliveryConfigTests(unittest.TestCase):
         self.assertEqual(["make deliver-test"], root["verify"])
         self.assertIn("deliver-test", self.targets)
 
-    def test_client_verification_generates_all_wireframes(self):
+    def test_client_verification_generates_wireframes_only_for_view_changes(self):
         client = next(repo for repo in self.config["repos"] if repo["name"] == "client")
-        self.assertIn("make -C .. ui-wireframe-all", client["verify"])
-        self.assertIn("make -C .. deliver-wireframes", client["verify"])
+        self.assertIn("make -C .. deliver-wireframes-if-view-changed", client["verify"])
+        self.assertNotIn("make -C .. ui-wireframe-all", client["verify"])
+        self.assertNotIn("make -C .. deliver-wireframes", client["verify"])
+        self.assertIn("deliver-wireframes-if-view-changed", self.targets)
         self.assertIn("ui-wireframe-all", self.targets)
         self.assertIn("deliver-wireframes", self.targets)
 
