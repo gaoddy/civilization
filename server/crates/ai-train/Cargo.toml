@@ -14,7 +14,7 @@ path = "src/main.rs"
 [features]
 default = []
 # 训练编排：子进程、共享内存批次与 Python worker 控制协议。
-train = []
+train = ["dep:flate2"]
 
 [dependencies]
 ai-core = { path = "../ai-core" }
@@ -25,3 +25,5 @@ sim = { path = "../sim" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 memmap2 = "0.9"
+# 教师演示二进制载荷的 zlib 编解码（纯 Rust 后端）。
+flate2 = { version = "1.1", optional = true }

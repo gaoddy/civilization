@@ -8,7 +8,7 @@
 use ai_core::{CardFacts, CardIndex};
 use ai_model::{ModelConfig, Weights};
 use ai_train::data_c0::{BoardPair, BoardSample};
-use ai_train::train_c0::{C0Config, calibrate, split_pairs};
+use ai_train::train_c0::{C0Config, calibrate, calibrate_report, split_pairs};
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
 use rule_engine::state::{MinionInstance, MinionStats};
@@ -126,4 +126,50 @@ fn calibration_is_finite_for_seeded_weights() {
     // 观测路径必须能用这份权重跑通，避免校准悄悄退化成常数 0.5。
     let obs = ai_train::train_c0::board_observation(&pairs[0].a, &index, &facts, &catalog);
     assert!(obs.to_vec().iter().all(|value| value.is_finite()));
+}
+
+/// 校准报告：拟合/测量两半互斥覆盖全部有效留出对，温度有限，指标在 [0, 1]。
+#[test]
+fn calibration_report_splits_fit_and_measure_exclusively() {
+    let catalog = catalog();
+    let index = CardIndex::build(&catalog);
+    let pairs = pairs(&catalog, 64);
+    let cfg = C0Config {
+        hidden: 8,
+        layers: 1,
+        card_emb: 1,
+        ..C0Config::default()
+    };
+    let model = ModelConfig {
+        obs_dim: ai_core::OBS_DIM,
+        card_emb: cfg.card_emb,
+        hidden: cfg.hidden,
+        layers: cfg.layers,
+    };
+    let weights: Weights = seeded_weights(
+        &model,
+        index.card_count(),
+        index.hero_count(),
+        index.skill_count(),
+        cfg.seed,
+    );
+    let report = calibrate_report(&weights, &cfg, &index, &catalog, &pairs, false);
+    assert_eq!(
+        report.fit_pairs + report.measure_pairs + report.skipped,
+        pairs.len(),
+        "拟合/测量/跳过必须覆盖全部留出对"
+    );
+    assert!(report.fit.temperature.is_finite() && report.fit.temperature > 0.0);
+    assert!(matches!(
+        report.fit.status,
+        "ok" | "insufficient" | "degenerate"
+    ));
+    for calibration in [
+        report.raw_full,
+        report.measure_raw,
+        report.measure_calibrated,
+    ] {
+        assert!((0.0..=1.0).contains(&calibration.brier));
+        assert!((0.0..=1.0).contains(&calibration.ece));
+    }
 }

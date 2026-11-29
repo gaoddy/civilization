@@ -31,7 +31,7 @@ const GUARD: usize = 200_000;
 
 /// 评测种子起点：与训练种子池（`C2Config::seeds`，默认 `0..100_000`）不相交，
 /// 避免「在训练过的种子上评测」。
-pub const EVAL_SEED_BASE: u64 = 1_000_000;
+pub use crate::eval::EVAL_SEED_BASE;
 
 /// 评测对手锚点。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

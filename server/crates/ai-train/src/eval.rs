@@ -30,6 +30,15 @@ pub const DECISIONS_PER_TURN: usize = 40;
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
 const STEP_GUARD: usize = 20_000;
 
+/// 评测种子起点：与训练种子（`seed + episode_index`）分开，避免在训练过的
+/// 随机流上评测。C1 与 C2 共用这一起点。
+pub const EVAL_SEED_BASE: u64 = 1_000_000;
+
+/// 从 [`EVAL_SEED_BASE`] 起生成 `count` 个连续评测种子。
+pub fn eval_seeds(count: usize) -> Vec<u64> {
+    (EVAL_SEED_BASE..EVAL_SEED_BASE + count as u64).collect()
+}
+
 pub fn eval_c1(
     catalog: &Catalog,
     weights: &Weights,

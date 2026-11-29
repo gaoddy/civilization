@@ -52,7 +52,7 @@ ai-data:
 
 # R9 教师演示：启发式 bot 出整局，供 `python -m train.bc` 行为克隆。
 ai-demos:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.jsonl --episodes $(or $(EPISODES),20) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.bin --episodes $(or $(EPISODES),20) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # C0 棋盘对的输入路径；Rust 缺省固定为 `output/models/c0/pairs.jsonl`，
 # 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
@@ -81,7 +81,7 @@ train-c1: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/c1/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),200) --batch-episodes $(or $(BATCH_EPISODES),4) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-c1 --out-dir $(AI_MODELS)/c1 --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(C1_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(C1_INIT),--c0 $(C1_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 train-c2: ai-python-setup
 	@cd server && \
@@ -154,7 +154,7 @@ ai-eval:
 # BC 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 C1 的 `--c0`。
 # 演示文件体积上限由调用方显式给；未设置时沿用 `train.bc` 的 512 MiB 缺省。
 ai-bc: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.jsonl --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)$(if $(BC_MAX_DEMOS_MB), --max-demos-mb $(BC_MAX_DEMOS_MB))
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.bc --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/c0/deploy.safetensors --out $(AI_RUN)/bc --epochs $(or $(BC_EPOCHS),3) --seed $(SEED)$(if $(BC_MAX_DEMOS_MB), --max-demos-mb $(BC_MAX_DEMOS_MB))
 
 # 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
 ai-report: ai-python-setup
@@ -166,8 +166,8 @@ ai-all:
 	$(MAKE) ai-data AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-c0 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl SEED=$(SEED)
 	$(MAKE) ai-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED) BC_MAX_DEMOS_MB=$(or $(BC_MAX_DEMOS_MB),3072)
-	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-bc AI_RUN=$(AI_RUN) BC_EPOCHS=$(or $(BC_EPOCHS),3) SEED=$(SEED)$(if $(BC_MAX_DEMOS_MB), BC_MAX_DEMOS_MB=$(BC_MAX_DEMOS_MB))
+	$(MAKE) train-c1 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C1_INIT=$(AI_RUN)/bc/deploy.safetensors EPISODES=$(or $(EPISODES),1000) C1_EVAL_SEEDS=$(or $(C1_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-c2 AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/c0/pairs.jsonl C0=$(AI_RUN)/c0 C1=$(AI_RUN)/c1 EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-eval DIR=$(AI_RUN)/c2 SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)

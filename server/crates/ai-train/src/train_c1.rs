@@ -58,8 +58,8 @@ impl Default for C1Config {
                 layers: 4,
             },
             ppo: PpoConfig::default(),
-            episodes: 200,
-            batch_episodes: 4,
+            episodes: 1000,
+            batch_episodes: 8,
             seed: 0,
             value_reward: true,
             init_from_c0: true,
@@ -79,6 +79,11 @@ pub struct C1Output {
     pub last_metrics: Metrics,
     /// 从 C0 热启动时实际复制的张量数；未热启动为 0。
     pub c0_copied: usize,
+    /// PPO 更新轮数与实际生效 / 被跳过的块数。
+    pub rounds: usize,
+    pub updates: usize,
+    pub skipped_updates: usize,
+    pub trained_decisions: usize,
 }
 
 /// C1 训练错误。
@@ -152,6 +157,38 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
     target.rewards.append(&mut source.rewards);
     target.dones.append(&mut source.dones);
     target.candidates.append(&mut source.candidates);
+}
+
+/// 本轮下一次采样取多少局。
+///
+/// 正常按 `batch_episodes` 一块一块采；剩余不足两块时一次取完，避免最后
+/// 一次提交只剩一两个小局、再次触发阈值跳过。
+fn next_sample_count(remaining: usize, batch_episodes: usize) -> usize {
+    if remaining <= batch_episodes.saturating_mul(2) {
+        remaining
+    } else {
+        batch_episodes.min(remaining)
+    }
+}
+
+/// 校验评测种子没有落进本次训练用过的随机流。
+///
+/// C1 每局用 `seed.wrapping_add(episode_index)` 作为环境种子；评测若从
+/// 同一个区间取种子，就是在训练过的开局上评测。`eval_seeds` 必须有序。
+pub fn validate_eval_seeds(
+    train_seed: u64,
+    episodes: usize,
+    eval_seeds: &[u64],
+) -> Result<(), String> {
+    for index in 0..episodes {
+        let seed = train_seed.wrapping_add(index as u64);
+        if eval_seeds.binary_search(&seed).is_ok() {
+            return Err(format!(
+                "评测种子 {seed} 与训练第 {index} 局重叠；请改 --seed 或 --eval-seeds"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// 单座位采样 worker：独立环境、同一份权重快照与独立随机流。
@@ -310,6 +347,7 @@ fn hello_for(cfg: &C1Config, catalog: &Catalog, index: &CardIndex) -> Hello {
         epochs: Some(cfg.ppo.epochs),
         lr: Some(cfg.ppo.lr),
         entropy: Some(cfg.ppo.entropy),
+        min_update_decisions: Some(cfg.ppo.min_update_decisions),
         ..Hello::default()
     }
 }
@@ -363,28 +401,44 @@ pub fn train_c1(
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut episodes = 0usize;
     let mut last_metrics = Metrics::default();
+    let mut rounds = 0usize;
+    let mut updates = 0usize;
+    let mut skipped_updates = 0usize;
+    let mut trained_decisions = 0usize;
     while episodes < cfg.episodes {
-        let wanted = cfg.batch_episodes.min(cfg.episodes - episodes);
+        // 同一轮的所有样本都来自同一份权重快照；累计到阈值再提交，避免
+        // 「不足 512 条就整批丢弃」。提交后重新取快照，不把旧策略样本带进
+        // 下一次更新。
         let snapshot = trainer.weights().clone();
-        let indices: Vec<usize> = (episodes..episodes + wanted).collect();
-        let outcomes = run_c1_batch(
-            catalog,
-            distribution,
-            &heroes,
-            value_weights.as_ref(),
-            cfg,
-            &snapshot,
-            &indices,
-        )?;
         let mut batch = empty_batch();
-        for (episode_return, part) in outcomes {
-            append_batch(&mut batch, part);
-            returns.push(episode_return);
+        rounds += 1;
+        loop {
+            let wanted = next_sample_count(cfg.episodes - episodes, cfg.batch_episodes);
+            let indices: Vec<usize> = (episodes..episodes + wanted).collect();
+            let outcomes = run_c1_batch(
+                catalog,
+                distribution,
+                &heroes,
+                value_weights.as_ref(),
+                cfg,
+                &snapshot,
+                &indices,
+            )?;
+            for (episode_return, part) in outcomes {
+                append_batch(&mut batch, part);
+                returns.push(episode_return);
+            }
+            episodes += wanted;
+            if batch.len() >= cfg.ppo.min_update_decisions || episodes >= cfg.episodes {
+                break;
+            }
         }
-        episodes += wanted;
         if !batch.is_empty() {
             batch.objective = Some(gae_objective(&batch, &cfg.ppo));
             let outcome = trainer.submit(&batch, SubmitOptions::default())?;
+            updates += outcome.updates;
+            skipped_updates += outcome.skipped_updates;
+            trained_decisions += outcome.trained_decisions;
             if outcome.updates > 0 {
                 last_metrics = outcome.metrics;
             }
@@ -404,6 +458,10 @@ pub fn train_c1(
         mean_return,
         last_metrics,
         c0_copied,
+        rounds,
+        updates,
+        skipped_updates,
+        trained_decisions,
     })
 }
 
@@ -482,5 +540,48 @@ mod tests {
         for candidates in &batch.candidates {
             assert_candidates_ablated(candidates);
         }
+    }
+
+    #[test]
+    fn c1_defaults_are_sized_for_updates() {
+        let cfg = C1Config::default();
+        assert_eq!(cfg.episodes, 1000);
+        assert_eq!(cfg.batch_episodes, 8);
+    }
+
+    #[test]
+    fn next_sample_count_uses_blocks_then_folds_tail() {
+        assert_eq!(next_sample_count(1000, 8), 8);
+        assert_eq!(next_sample_count(16, 8), 16, "剩余两块时一次取完");
+        assert_eq!(next_sample_count(15, 8), 15, "不足两块时不留小尾巴");
+        assert_eq!(next_sample_count(3, 8), 3);
+    }
+
+    #[test]
+    fn hello_includes_update_threshold() {
+        let catalog = catalog();
+        let index = CardIndex::build(&catalog);
+        let cfg = C1Config::default();
+        let hello = hello_for(&cfg, &catalog, &index);
+        assert_eq!(
+            hello.min_update_decisions,
+            Some(cfg.ppo.min_update_decisions)
+        );
+    }
+
+    #[test]
+    fn eval_seeds_are_disjoint_from_training_stream() {
+        let seeds = crate::eval::eval_seeds(200);
+        assert_eq!(seeds.first().copied(), Some(crate::eval::EVAL_SEED_BASE));
+        assert_eq!(seeds.len(), 200);
+        validate_eval_seeds(0, 1000, &seeds).expect("默认训练与评测种子不相交");
+    }
+
+    #[test]
+    fn eval_seed_collision_is_rejected() {
+        let seeds = vec![crate::eval::EVAL_SEED_BASE, crate::eval::EVAL_SEED_BASE + 1];
+        let error = validate_eval_seeds(crate::eval::EVAL_SEED_BASE - 1, 2, &seeds)
+            .expect_err("训练种子落进评测段必须报错");
+        assert!(error.contains("重叠"), "{error}");
     }
 }

@@ -27,7 +27,7 @@ STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 INPUTS: tuple[tuple[str, str], ...] = (
     ("c0/pairs.jsonl", "C0 棋盘对"),
     ("c0/obs.bin", "C0 观测"),
-    ("demos.jsonl", "教师演示"),
+    ("demos.bin", "教师演示"),
 )
 
 #: 锚点明细的列; 字段缺失时原样写「缺失」。
