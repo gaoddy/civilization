@@ -1653,6 +1653,14 @@ fn hello_for(cfg: &FullGameConfig, catalog: &Catalog, index: &CardIndex) -> Hell
     }
 }
 
+/// 同步节拍只看已提交批次数。
+///
+/// 跳过块不推进 `updates`（成功更新数），用它计算余数会卡在非零值上，
+/// 之后再也不触发同步；按累计提交数计算则每 `sync_every` 批稳定同步一次。
+fn sync_due(submitted: usize, sync_every: usize) -> bool {
+    submitted.is_multiple_of(sync_every)
+}
+
 /// 训练八人完整对局策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
 pub fn train_full_game(
     catalog: &Catalog,
@@ -1735,6 +1743,8 @@ pub fn train_full_game(
     let mut placements = Vec::new();
     let mut episodes = 0usize;
     let mut updates = 0usize;
+    // 已提交批次数（含被 worker 跳过的块）；同步节拍用它推进，不能用 updates。
+    let mut submitted = 0usize;
     // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
     // 跳过的块不推进它，因此退火不会回到 0，也不会被跳过块虚增。
     //
@@ -1918,35 +1928,35 @@ pub fn train_full_game(
             let mut count = 0usize;
 
             // 异步提交所有批次
-            let batch_count = batches.len();
             for batch in batches {
                 let objective = batch
                     .objective
                     .as_ref()
                     .ok_or_else(|| FullGameError::NoData("批次缺少 objective".to_string()))?;
                 trainer.submit_async(batch, objective, options)?;
+                submitted += 1;
             }
 
-            // 每 3 次更新同步权重，或在训练结束时
-            // 注意：updates 从 0 开始，第一次提交后 updates 仍为 0，需要立即同步
+            // 每 3 次提交同步一次权重，或在训练结束时。
+            // 同步节拍按 submitted 推进：跳过块不增加 updates，用 updates 计算
+            // 会停在非零余数上，之后再也不同步，采样权重冻结。
             let sync_every = 3;
-            let should_sync = (updates + batch_count).is_multiple_of(sync_every)
-                || episodes >= cfg.episodes
-                || updates == 0;
+            let should_sync = sync_due(submitted, sync_every) || episodes >= cfg.episodes;
 
-            if should_sync {
-                // 等待所有待处理批次完成
-                let results = trainer.drain_pending()?;
-                for result in results {
-                    let step_metrics = Metrics::from_json(&result.metrics);
-                    // 异步模式不跟踪细粒度的 skipped_chunks 和 trained_decisions
-                    // 只累计有效的指标
-                    metrics[0] += step_metrics.policy_loss;
-                    metrics[1] += step_metrics.value_loss;
-                    metrics[2] += step_metrics.entropy;
-                    metrics[3] += step_metrics.clip_fraction;
-                    count += 1;
-                }
+            if !should_sync {
+                continue;
+            }
+            // 等待所有待处理批次完成
+            let results = trainer.drain_pending()?;
+            for result in results {
+                let step_metrics = Metrics::from_json(&result.metrics);
+                // 异步模式不跟踪细粒度的 skipped_chunks 和 trained_decisions
+                // 只累计有效的指标
+                metrics[0] += step_metrics.policy_loss;
+                metrics[1] += step_metrics.value_loss;
+                metrics[2] += step_metrics.entropy;
+                metrics[3] += step_metrics.clip_fraction;
+                count += 1;
             }
             let mean_placement = if placements.is_empty() {
                 0.0
@@ -2036,6 +2046,23 @@ mod tests {
     use super::*;
     use crate::candidates::KeepAll;
     use crate::shaping::{NoShaping, ShapingKind};
+
+    /// 同步节拍不能被跳过块卡死：每轮提交 2 批时也要周期性触发。
+    ///
+    /// 旧公式 `(updates + batch_count) % 3` 在 updates 停滞后余数固定为 2，
+    /// 从此不再同步；这里用累计提交数覆盖该场景。
+    #[test]
+    fn sync_due_advances_with_submitted_batches() {
+        let mut submitted = 0;
+        let mut syncs = 0;
+        for _ in 0..9 {
+            submitted += 2;
+            if sync_due(submitted, 3) {
+                syncs += 1;
+            }
+        }
+        assert_eq!(syncs, 3, "累计提交 {submitted} 批应同步 3 次");
+    }
 
     /// 默认结构锁在 512x4x32：CLI、配置与真实训练都以这一份默认值为起点，
     /// 改动默认结构时必须同步三处，这个测试负责先报错。
