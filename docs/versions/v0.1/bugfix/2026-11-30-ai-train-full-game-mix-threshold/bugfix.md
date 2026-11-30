@@ -37,9 +37,10 @@
 
 - 回归用例 `train_full_game::tests::average_trained_ignores_skipped_results`：混合/全跳过两种输入下只平均真实更新，全跳过返回 `None`。
 - 回归用例 `train_full_game::tests::planned_steps_counts_one_submission_per_batch` 与 `tests/full_game_train.rs::planned_optimizer_steps_counts_epochs`：退火分母不再按 `recruit_mix` 打折。
-- `make ai-test`：Rust `ai-train` 全量测试通过；`make ai-python-check`：135 项通过。
+- `make ai-test`：Rust `ai-train` 全量测试通过；`make ai-python-check`：136 项通过。
 - `make ai-check`：格式与 clippy 通过。
 - 端到端：`make train-full-game EPISODES=80 PAIRS=… BOARD_VALUE=… CLEAN=1` 输出 `更新 1/2/3/4`（局 24/48/72/80），`metrics.jsonl` 全部 `skipped_updates=0`，`decision_count` 最小 1007，`transitions=55252`（修复前恒 0）。
+- 端到端：`EPISODES=200` 输出 9 次更新（局 24…200），176599 条决策进梯度；55 条提交中 54 条真实更新，唯一跳过是完整对局批按容量切块后的 <512 余块，不是 recruit 混编。控制台熵 2.26–2.34 与文件逐行 2.27–2.38 同量级，不再出现 null 稀释。
 
 ## 关联
 
