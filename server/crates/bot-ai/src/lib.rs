@@ -108,7 +108,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
     // 判断是否卖低星换高星：满盘 + 手里有更高星随从
     let should_sell_for_better = should_sell_for_upgrade_minion(player, catalog);
 
-    // 判断是否流派转型：有明确主流派系但盘上有不匹配随从
+    // 判断是否流派转型：主导流派过半、盘面已满且有同流派替补
     let should_sell_off_style = should_sell_off_playstyle(player, catalog);
 
     let candidates = if should_sell_for_upgrade {
@@ -909,54 +909,82 @@ fn should_sell_for_upgrade_minion(player: &PlayerState, catalog: &Catalog) -> bo
     max_hand_level >= min_board_level + 2
 }
 
-/// 判断是否应该卖非主流派系随从：有明确主流派系 + 盘上有不匹配的随从。
+/// 判断是否应该卖非主流派系随从。
+///
+/// 仅当主导流派随从达到盘面一半以上、盘面已满、且存在同流派替补
+/// （手牌里的同流派随从，或商店中金币买得起的同流派随从）时才成立；
+/// 否则会变成卖一张补一张的循环。
 fn should_sell_off_playstyle(player: &PlayerState, catalog: &Catalog) -> bool {
-    let dominant = dominant_playstyle(
-        player.board.iter().map(|m| m.card_id.as_str()),
-        catalog,
-    );
-
-    if dominant == Playstyle::Neutral {
-        return false; // 没有明确主流派系
-    }
-
-    // 检查盘上是否有非主流派系的随从
-    player.board.iter().any(|minion| {
-        catalog.cards.get(&minion.card_id).is_some_and(|card| {
-            !card.categories.iter().any(|cat| {
-                cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
-            }) && !card.categories.is_empty() // 有玩法标签但不匹配
-        })
-    })
+    off_playstyle_sell_target(player, catalog).is_some()
 }
 
 /// 卖出非主流派系的最弱随从。
 fn choose_sell_off_playstyle(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
+    off_playstyle_sell_target(player, catalog).map(|minion| Intent::SellMinion {
+        minion: minion.instance_id,
+    })
+}
+
+/// 流派转型的卖出目标：盘上最弱的非主导流派随从。
+///
+/// 只有满足转型门槛才返回：盘面已满、主导流派占比过半、存在同流派替补。
+fn off_playstyle_sell_target<'a>(
+    player: &'a PlayerState,
+    catalog: &Catalog,
+) -> Option<&'a MinionInstance> {
+    if player.board.len() < catalog.config.board_slots {
+        return None; // 盘面未满，先补盘
+    }
+
     let dominant = dominant_playstyle(
-        player.board.iter().map(|m| m.card_id.as_str()),
+        player.board.iter().map(|minion| minion.card_id.as_str()),
         catalog,
     );
 
     if dominant == Playstyle::Neutral {
-        return None;
+        return None; // 没有明确主流派系
     }
 
-    // 找非主流派系中最弱的随从
-    let off_playstyle = player
+    let is_dominant = |card_id: &str| {
+        catalog.cards.get(card_id).is_some_and(|card| {
+            card.card_type == CardType::Minion
+                && card.categories.iter().any(|category| {
+                    category.kind == CategoryKind::Play
+                        && Playstyle::from_id(&category.value) == Some(dominant)
+                })
+        })
+    };
+
+    let matching = player
+        .board
+        .iter()
+        .filter(|minion| is_dominant(&minion.card_id))
+        .count();
+    if matching * 2 < player.board.len() {
+        return None; // 主导流派未过半，转型为时过早
+    }
+
+    let hand_replacement = player.hand.iter().any(|hand| is_dominant(hand.card_id()));
+    let shop_replacement = player.shop.iter().flatten().any(|slot| {
+        is_dominant(&slot.card_id)
+            && catalog
+                .cards
+                .get(&slot.card_id)
+                .is_some_and(|card| player.gold >= buy_cost(card))
+    });
+    if !hand_replacement && !shop_replacement {
+        return None; // 没有同流派替补，卖一张只会让盘面变弱
+    }
+
+    player
         .board
         .iter()
         .filter(|minion| {
             catalog.cards.get(&minion.card_id).is_some_and(|card| {
-                !card.categories.iter().any(|cat| {
-                    cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
-                }) && !card.categories.is_empty()
+                !is_dominant(&minion.card_id) && !card.categories.is_empty() // 有玩法标签但不匹配
             })
         })
-        .min_by_key(|minion| strength(catalog, minion))?;
-
-    Some(Intent::SellMinion {
-        minion: off_playstyle.instance_id,
-    })
+        .min_by_key(|minion| strength(catalog, minion))
 }
 
 /// 卖出最低级的随从（满盘换高星用）。
@@ -1316,6 +1344,24 @@ mod tests {
         (engine, state)
     }
 
+    /// 无英雄、指定时代的招募态座位：排除英雄技能与升级分支，只考验流派转型卖出。
+    fn recruit_state(cards: &[&str], gold: u8, era: rule_engine::data::Era) -> (Engine, GameState) {
+        let (engine, mut state) = hero_state("einstein", cards, gold);
+        let player = state.players.first_mut().expect("8 个座位");
+        player.hero = None;
+        player.era = era;
+        (engine, state)
+    }
+
+    /// 商店单槽位。
+    fn shop_slot(instance_id: u64, card_id: &str) -> rule_engine::state::ShopSlot {
+        rule_engine::state::ShopSlot {
+            instance_id,
+            card_id: card_id.into(),
+            frozen: false,
+        }
+    }
+
     #[test]
     fn hero_power_uses_all_target_skill_without_target() {
         // 质能方程只作用于全体友方，不需要选目标；旧 AI 因无法识别 All 选择器而跳过。
@@ -1641,6 +1687,102 @@ mod tests {
             choose_buy(&state.players[0], &catalog),
             Some(Intent::BuyMinion { slot: 0 }),
             "鱼纲玩家可以买鱼的定向牌"
+        );
+    }
+
+    /// 流派转型卖出用到的满盘：4 哺乳 + 3 鱼，主导流派哺乳占 4/7。
+    const MAMMAL_FISH_BOARD: [&str; 7] = [
+        "dongxuehuajia",
+        "shiyanxiaoshu",
+        "buluozhanshi",
+        "gongjianshou",
+        "haikouichthys",
+        "carp",
+        "clownfish",
+    ];
+
+    #[test]
+    fn sell_off_playstyle_requires_majority_share() {
+        // 哺乳 3/7（不足一半），商店有哺乳随从；主导流派未过半，不应卖掉非哺乳随从。
+        let (engine, mut state) = recruit_state(
+            &[
+                "dongxuehuajia",
+                "shiyanxiaoshu",
+                "gongjianshou",
+                "haikouichthys",
+                "carp",
+                "gear",
+                "yuanshizhenjun",
+            ],
+            3,
+            rule_engine::data::Era::Prehistoric,
+        );
+        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        assert!(!should_sell_off_playstyle(
+            &state.players[0],
+            &engine.catalog
+        ));
+    }
+
+    #[test]
+    fn sell_off_playstyle_requires_full_board() {
+        // 只有 3 个随从、盘面没满：先补盘，不应卖随从。
+        let (engine, mut state) = recruit_state(
+            &["dongxuehuajia", "shiyanxiaoshu", "haikouichthys"],
+            3,
+            rule_engine::data::Era::Prehistoric,
+        );
+        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        assert!(!should_sell_off_playstyle(
+            &state.players[0],
+            &engine.catalog
+        ));
+    }
+
+    #[test]
+    fn sell_off_playstyle_requires_matching_replacement() {
+        // 满盘且哺乳过半，但商店只有鱼、手里也没有哺乳替补：卖一张只会让盘面变弱。
+        let (engine, mut state) =
+            recruit_state(&MAMMAL_FISH_BOARD, 10, rule_engine::data::Era::Prehistoric);
+        state.players[0].shop = vec![Some(shop_slot(100, "clownfish"))];
+        assert!(!should_sell_off_playstyle(
+            &state.players[0],
+            &engine.catalog
+        ));
+    }
+
+    #[test]
+    fn sell_off_playstyle_sells_weakest_off_style_minion() {
+        // 满盘、哺乳过半、商店有买得起的哺乳替补：卖最弱的非哺乳随从（海口中鱼，id 5）。
+        let (engine, mut state) =
+            recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Prehistoric);
+        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        assert!(should_sell_off_playstyle(
+            &state.players[0],
+            &engine.catalog
+        ));
+        assert_eq!(
+            choose_sell_off_playstyle(&state.players[0], &engine.catalog),
+            Some(Intent::SellMinion { minion: 5 })
+        );
+        assert_eq!(
+            choose(&state, 0, &engine),
+            Some(Intent::SellMinion { minion: 5 })
+        );
+    }
+
+    #[test]
+    fn sell_off_playstyle_stops_after_one_sale() {
+        // 卖出一张后盘面不再满，同一回合不能继续卖第二张，否则会退回卖/买循环。
+        let (engine, mut state) =
+            recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Industrial);
+        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        let first = choose(&state, 0, &engine).expect("应选出一步");
+        assert_eq!(first, Intent::SellMinion { minion: 5 });
+        engine.apply(&mut state, 0, first).expect("卖出应被接受");
+        assert!(
+            !matches!(choose(&state, 0, &engine), Some(Intent::SellMinion { .. })),
+            "卖出一张后不应继续卖随从"
         );
     }
 }

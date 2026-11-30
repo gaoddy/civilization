@@ -252,6 +252,11 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 从玩家指定目标改为按 `Stream::Effects` 随机抽取，打出效果牌的随机流消耗
 /// 与机器人目标提交都改变，本批次 20 局最终哈希全部重定；本次只同步数据与
 /// 基线，不改规则引擎。
+///
+/// 2026-12-01 第三十四次重定：完整战术决策系统（`a9c9171d`）加入流派转型与
+/// 升级卖出，本次同时补上流派转型卖出门槛（盘面已满、主导流派过半、存在
+/// 同流派替补）。启发式机器人的卖出与后续买牌路径改变，本批次 20 局最终
+/// 哈希全部重定。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))
