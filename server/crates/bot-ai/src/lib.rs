@@ -98,15 +98,81 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
         return None;
     }
     let catalog = &engine.catalog;
-    let candidates = [
-        choose_pending(state, player, catalog, blocked),
-        choose_hero_power(state, player, engine),
-        choose_fill_board(player, catalog),
-        choose_buy(player, catalog),
-        can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
-        choose_reroll(player, catalog),
-        choose_play_effect(player, catalog, blocked),
-    ];
+
+    // 判断是否优先升级：盘面弱且金币足够升级后还剩余
+    let should_prioritize_upgrade = should_upgrade_before_buy(player, catalog, state.turn.into());
+
+    // 判断是否卖弱牌换金升级：盘面有弱随从且卖后金币够升级
+    let should_sell_for_upgrade = should_sell_minion_for_upgrade(player, catalog);
+
+    // 判断是否卖低星换高星：满盘 + 手里有更高星随从
+    let should_sell_for_better = should_sell_for_upgrade_minion(player, catalog);
+
+    // 判断是否流派转型：有明确主流派系但盘上有不匹配随从
+    let should_sell_off_style = should_sell_off_playstyle(player, catalog);
+
+    let candidates = if should_sell_for_upgrade {
+        // 卖弱牌攒钱升级路径
+        [
+            choose_pending(state, player, catalog, blocked),
+            choose_hero_power(state, player, engine),
+            choose_sell_weakest(player, catalog),
+            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            choose_fill_board(player, catalog),
+            choose_buy(player, catalog),
+            choose_reroll(player, catalog),
+            choose_play_effect(player, catalog, blocked),
+        ]
+    } else if should_sell_for_better {
+        // 满盘换高星路径
+        [
+            choose_pending(state, player, catalog, blocked),
+            choose_hero_power(state, player, engine),
+            choose_sell_lowest_tier(player, catalog),
+            choose_fill_board(player, catalog),
+            choose_buy(player, catalog),
+            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            choose_reroll(player, catalog),
+            choose_play_effect(player, catalog, blocked),
+        ]
+    } else if should_sell_off_style {
+        // 流派转型路径：卖非主流派系随从
+        [
+            choose_pending(state, player, catalog, blocked),
+            choose_hero_power(state, player, engine),
+            choose_sell_off_playstyle(player, catalog),
+            choose_fill_board(player, catalog),
+            choose_buy(player, catalog),
+            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            choose_reroll(player, catalog),
+            choose_play_effect(player, catalog, blocked),
+        ]
+    } else if should_prioritize_upgrade {
+        // 优先升级路径
+        [
+            choose_pending(state, player, catalog, blocked),
+            choose_hero_power(state, player, engine),
+            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            choose_fill_board(player, catalog),
+            choose_buy(player, catalog),
+            choose_reroll(player, catalog),
+            choose_play_effect(player, catalog, blocked),
+            None, // 占位保持数组长度一致
+        ]
+    } else {
+        // 原买牌优先路径
+        [
+            choose_pending(state, player, catalog, blocked),
+            choose_hero_power(state, player, engine),
+            choose_fill_board(player, catalog),
+            choose_buy(player, catalog),
+            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            choose_reroll(player, catalog),
+            choose_play_effect(player, catalog, blocked),
+            None, // 占位保持数组长度一致
+        ]
+    };
+
     for intent in candidates.into_iter().flatten() {
         if !blocked.contains(&intent) {
             return Some(intent);
@@ -183,8 +249,8 @@ fn own_targets(player: &PlayerState) -> Vec<TargetRef> {
     targets
 }
 
-/// 发现选项：优先能凑成三连的候选（手牌 + 棋盘已有 2 张）；其次卡牌等级高者；
-/// 再按候选顺序靠前者。
+/// 发现选项：优先能凑成三连的候选（手牌 + 棋盘已有 2 张）；其次高价值单卡
+/// （6级传说）优于低价值三连（1-2级）；再考虑流派匹配；最后按卡牌等级高者。
 pub fn discover_choice(player: &PlayerState, candidates: &[String], catalog: &Catalog) -> u8 {
     let copies = |card_id: &str| {
         player
@@ -198,10 +264,43 @@ pub fn discover_choice(player: &PlayerState, candidates: &[String], catalog: &Ca
                 .filter(|minion| minion.card_id == card_id)
                 .count()
     };
+
+    // 计算主导玩法
+    let dominant = dominant_playstyle(
+        player.board.iter().map(|m| m.card_id.as_str()),
+        catalog,
+    );
+
     let key = |card_id: &str| {
-        let level = catalog.cards.get(card_id).map_or(0, |card| card.level);
-        (copies(card_id) >= 2, level)
+        let card = catalog.cards.get(card_id);
+        let level = card.map_or(0, |c| c.level);
+        let count = copies(card_id);
+        let can_triple = count >= 2;
+
+        // 高价值传说单卡（6级）优于低价值三连（1-2级）
+        let high_value_single = !can_triple && level >= 6;
+        let low_value_triple = can_triple && level <= 2;
+
+        // 流派匹配：符合主导玩法加分
+        let matches_playstyle = if dominant == Playstyle::Neutral {
+            false
+        } else {
+            card.map_or(false, |c| {
+                c.categories.iter().any(|cat| {
+                    cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
+                })
+            })
+        };
+
+        // 优先级：高价值传说 > 能三连 > 流派匹配 > 等级
+        (
+            high_value_single,
+            can_triple && !low_value_triple,
+            matches_playstyle,
+            level,
+        )
     };
+
     let mut best: Option<(usize, &str)> = None;
     for (index, card_id) in candidates.iter().enumerate() {
         let better = match best {
@@ -236,6 +335,12 @@ fn choose_hero_power(state: &GameState, player: &PlayerState, engine: &Engine) -
         if used >= limit || player.gold < cost {
             continue;
         }
+
+        // 延迟使用判断：buff型技能等盘面更大时收益更高
+        if should_delay_hero_power(player, skill, &engine.catalog) {
+            continue;
+        }
+
         let Some(target) = hero_power_use(state, player, engine, skill) else {
             continue;
         };
@@ -245,6 +350,34 @@ fn choose_hero_power(state: &GameState, player: &PlayerState, engine: &Engine) -
         });
     }
     None
+}
+
+/// 判断是否应该延迟使用英雄技能。
+///
+/// buff型技能（成长、加攻血、授予关键词）在盘面小时收益低，等盘面更大时使用更好。
+fn should_delay_hero_power(player: &PlayerState, skill: &Skill, catalog: &Catalog) -> bool {
+    use rule_engine::effects::Op;
+
+    let has_buff_effect = skill.effects.iter().any(|effect| {
+        matches!(
+            effect.op,
+            Op::Growth | Op::ModifyStats | Op::GrantKeyword
+        )
+    });
+
+    if !has_buff_effect {
+        return false; // 非buff技能不延迟
+    }
+
+    let board_size = player.board.len();
+    let cost = skill.cost.unwrap_or(0);
+
+    // 盘面为空 + 还有金币买牌 → 延迟使用 buff 技能，等买随从后再用
+    if board_size == 0 && player.gold >= cost + 3 {
+        return true;
+    }
+
+    false
 }
 
 /// 英雄技能的使用与目标；返回 `None` 表示本回合不应使用该技能（没有能收益的目标）。
@@ -492,21 +625,87 @@ fn choose_play_effect(
         if !blocked.contains(&plain) {
             return Some(plain);
         }
-        // 定向效果牌的目标池可能带玩法、分类或区域筛选；只试最左会让棋盘第一个随从
-        // 不合法时这张牌永远打不出。按「棋盘 → 手牌 → 商店」逐个尝试，被拒的候选由
-        // `blocked` 跳过，遍历完仍无候选则留给后续购买/结束招募。
-        for target in own_targets(player) {
-            let targeted = Intent::PlayCard {
-                hand_index,
-                position: None,
-                target: Some(target),
-            };
-            if !blocked.contains(&targeted) {
-                return Some(targeted);
-            }
-        }
+        // 效果牌需要目标时，选择价值最高的目标
+        let best_target = choose_effect_best_target(player, card, catalog, blocked, hand_index)?;
+        return Some(Intent::PlayCard {
+            hand_index,
+            position: None,
+            target: Some(best_target),
+        });
     }
     None
+}
+
+/// 为效果牌选择价值最高的目标。
+///
+/// 优先级：光环核心 > 高星随从 > 高攻随从 > 其他
+fn choose_effect_best_target(
+    player: &PlayerState,
+    _card: &Card,
+    catalog: &Catalog,
+    blocked: &[Intent],
+    hand_index: u8,
+) -> Option<TargetRef> {
+    // 按价值排序所有可能的目标
+    let mut candidates: Vec<(u32, TargetRef)> = own_targets(player)
+        .into_iter()
+        .filter(|target| {
+            let intent = Intent::PlayCard {
+                hand_index,
+                position: None,
+                target: Some(*target),
+            };
+            !blocked.contains(&intent)
+        })
+        .map(|target| {
+            let value = target_value(player, &target, catalog);
+            (value, target)
+        })
+        .collect();
+
+    if candidates.is_empty() {
+        return None;
+    }
+
+    // 按价值降序排序，选最高价值目标
+    candidates.sort_by_key(|(value, _)| std::cmp::Reverse(*value));
+    Some(candidates[0].1)
+}
+
+/// 计算目标的价值分数：光环核心 > 高星 > 高攻。
+fn target_value(player: &PlayerState, target: &TargetRef, catalog: &Catalog) -> u32 {
+    if target.zone != Zone::Board {
+        return 0; // 手牌和商店的目标价值最低
+    }
+
+    let Some(minion) = player
+        .board
+        .iter()
+        .find(|m| m.instance_id == target.id) else {
+        return 0;
+    };
+
+    let Some(card) = catalog.cards.get(&minion.card_id) else {
+        return 0;
+    };
+
+    let mut score = 0u32;
+
+    // 光环核心 +1000
+    if card.aura_core {
+        score += 1000;
+    }
+
+    // 等级 × 100
+    score += u32::from(card.level) * 100;
+
+    // 攻击力 × 10
+    score += u32::try_from(minion.stats.attack.current).unwrap_or(0) * 10;
+
+    // 生命值
+    score += u32::try_from(minion.stats.health.current).unwrap_or(0);
+
+    score
 }
 
 fn choose_fill_board(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
@@ -522,17 +721,39 @@ fn choose_fill_board(player: &PlayerState, catalog: &Catalog) -> Option<Intent> 
             target: None,
         });
     }
-    let minion_in_hand = player.hand.iter().enumerate().find(|(_, card)| {
-        catalog
-            .cards
-            .get(card.card_id())
-            .is_some_and(|card| card.card_type == CardType::Minion)
-    });
-    let (index, _) = minion_in_hand?;
+    // 按出牌优先级排序手牌中的随从
+    let mut minions_in_hand: Vec<(usize, &str)> = player
+        .hand
+        .iter()
+        .enumerate()
+        .filter_map(|(index, card)| {
+            let card_id = card.card_id();
+            catalog.cards.get(card_id).and_then(|c| {
+                if c.card_type == CardType::Minion {
+                    Some((index, card_id))
+                } else {
+                    None
+                }
+            })
+        })
+        .collect();
+
+    if minions_in_hand.is_empty() {
+        return None;
+    }
+
+    // 按优先级排序：光环核心 > 召唤类 > 战吼buff > 普通随从
+    minions_in_hand.sort_by_key(|(_, card_id)| card_play_priority(card_id, catalog, player));
+
+    let (index, card_id) = minions_in_hand[0];
+
     if player.board.len() < catalog.config.board_slots {
-        return u8::try_from(index).ok().map(|hand_index| Intent::PlayCard {
+        let hand_index = u8::try_from(index).ok()?;
+        // 智能站位：根据随从特性选择插入位置
+        let position = choose_position(card_id, player, catalog);
+        return Some(Intent::PlayCard {
             hand_index,
-            position: None,
+            position,
             target: None,
         });
     }
@@ -574,26 +795,370 @@ fn can_upgrade(player: &PlayerState, catalog: &Catalog) -> bool {
     u16::from(player.gold) >= *cost
 }
 
+/// 判断是否应优先升级而非买牌：
+/// 1. 弱势升级：盘面弱 + 金币够升级后还剩3+
+/// 2. 强势升级：盘面强 + 金币非常充裕（升级后还剩6+）
+fn should_upgrade_before_buy(player: &PlayerState, catalog: &Catalog, turn: u16) -> bool {
+    // 前3回合不优先升级，让启发式先建立棋盘
+    if turn <= 3 {
+        return false;
+    }
+
+    let era_index = player.era as usize - 1;
+    let Some(&upgrade_cost) = catalog.config.era_costs.get(era_index) else {
+        return false;
+    };
+
+    // 已到最高时代（era_costs 数组长度决定最高时代）
+    if era_index >= catalog.config.era_costs.len() - 1 {
+        return false;
+    }
+
+    let board_size = player.board.len();
+    let total_strength: i32 = player.board.iter().map(|m| strength(catalog, m)).sum();
+    let avg_strength = if board_size > 0 {
+        total_strength / board_size as i32
+    } else {
+        0
+    };
+
+    // 场景1：弱势升级 - 盘面弱且金币够升级后还剩3+
+    let is_weak = board_size == 0 || board_size < 4 || avg_strength < 40;
+    let gold_after_weak_upgrade = u16::from(player.gold).saturating_sub(upgrade_cost);
+    if is_weak && gold_after_weak_upgrade >= 3 {
+        return true;
+    }
+
+    // 场景2：强势升级 - 盘面强（≥5随从 且 平均强度≥50）+ 金币非常充裕（升级后还剩6+）
+    let is_strong = board_size >= 5 && avg_strength >= 50;
+    let gold_after_strong_upgrade = u16::from(player.gold).saturating_sub(upgrade_cost);
+    if is_strong && gold_after_strong_upgrade >= 6 {
+        return true;
+    }
+
+    false
+}
+
+/// 判断是否卖弱牌攒钱升级：盘面有3+随从、最弱随从强度<30、卖后金币够升级。
+fn should_sell_minion_for_upgrade(player: &PlayerState, catalog: &Catalog) -> bool {
+    // 盘面少于3个随从不卖
+    if player.board.len() < 3 {
+        return false;
+    }
+
+    let era_index = player.era as usize - 1;
+    let Some(&upgrade_cost) = catalog.config.era_costs.get(era_index) else {
+        return false;
+    };
+
+    // 已经够钱升级就不卖
+    if u16::from(player.gold) >= upgrade_cost {
+        return false;
+    }
+
+    // 找最弱随从
+    let Some(weakest) = player.board.iter().min_by_key(|m| strength(catalog, m)) else {
+        return false;
+    };
+
+    // 最弱随从太强（>=30）不值得卖
+    if strength(catalog, weakest) >= 30 {
+        return false;
+    }
+
+    // 卖后金币能否升级
+    let sell_gold: u8 = if weakest.golden { 3 } else { 1 };
+    let gold_after = u16::from(player.gold) + u16::from(sell_gold);
+    gold_after >= upgrade_cost
+}
+
+/// 卖出最弱的随从换金币。
+fn choose_sell_weakest(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
+    let (instance_id, _golden) = weakest_minion(player, catalog)?;
+    Some(Intent::SellMinion { minion: instance_id })
+}
+
+/// 判断是否应该卖低星随从换高星：满盘 + 手里有高星 + 盘上有低星。
+fn should_sell_for_upgrade_minion(player: &PlayerState, catalog: &Catalog) -> bool {
+    if player.board.len() < catalog.config.board_slots {
+        return false; // 盘没满
+    }
+
+    // 手牌中最高等级的随从
+    let Some(max_hand_level) = player
+        .hand
+        .iter()
+        .filter_map(|card| catalog.cards.get(card.card_id()))
+        .filter(|card| card.card_type == CardType::Minion)
+        .map(|card| card.level)
+        .max() else {
+        return false;
+    };
+
+    // 盘上最低等级的随从
+    let Some(min_board_level) = player
+        .board
+        .iter()
+        .filter_map(|minion| catalog.cards.get(&minion.card_id))
+        .map(|card| card.level)
+        .min() else {
+        return false;
+    };
+
+    // 手牌比盘上高至少2级 → 值得卖低星换高星
+    max_hand_level >= min_board_level + 2
+}
+
+/// 判断是否应该卖非主流派系随从：有明确主流派系 + 盘上有不匹配的随从。
+fn should_sell_off_playstyle(player: &PlayerState, catalog: &Catalog) -> bool {
+    let dominant = dominant_playstyle(
+        player.board.iter().map(|m| m.card_id.as_str()),
+        catalog,
+    );
+
+    if dominant == Playstyle::Neutral {
+        return false; // 没有明确主流派系
+    }
+
+    // 检查盘上是否有非主流派系的随从
+    player.board.iter().any(|minion| {
+        catalog.cards.get(&minion.card_id).is_some_and(|card| {
+            !card.categories.iter().any(|cat| {
+                cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
+            }) && !card.categories.is_empty() // 有玩法标签但不匹配
+        })
+    })
+}
+
+/// 卖出非主流派系的最弱随从。
+fn choose_sell_off_playstyle(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
+    let dominant = dominant_playstyle(
+        player.board.iter().map(|m| m.card_id.as_str()),
+        catalog,
+    );
+
+    if dominant == Playstyle::Neutral {
+        return None;
+    }
+
+    // 找非主流派系中最弱的随从
+    let off_playstyle = player
+        .board
+        .iter()
+        .filter(|minion| {
+            catalog.cards.get(&minion.card_id).is_some_and(|card| {
+                !card.categories.iter().any(|cat| {
+                    cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
+                }) && !card.categories.is_empty()
+            })
+        })
+        .min_by_key(|minion| strength(catalog, minion))?;
+
+    Some(Intent::SellMinion {
+        minion: off_playstyle.instance_id,
+    })
+}
+
+/// 卖出最低级的随从（满盘换高星用）。
+fn choose_sell_lowest_tier(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
+    let lowest = player
+        .board
+        .iter()
+        .min_by_key(|minion| {
+            let level = catalog.cards.get(&minion.card_id).map_or(99, |c| c.level);
+            (level, strength(catalog, minion))
+        })?;
+
+    Some(Intent::SellMinion {
+        minion: lowest.instance_id,
+    })
+}
+
+/// 智能站位：根据随从特性选择插入位置。
+///
+/// 策略：
+/// 1. 嘲讽随从放最左（优先吸收伤害）
+/// 2. 光环核心随从放中间（最大化光环覆盖）
+/// 3. 高攻低血随从放中后（避免过早死亡）
+/// 4. 其他随从追加到最右（默认）
+fn choose_position(card_id: &str, player: &PlayerState, catalog: &Catalog) -> Option<u8> {
+    let Some(card) = catalog.cards.get(card_id) else {
+        return None;
+    };
+
+    let board_size = player.board.len();
+    if board_size == 0 {
+        return None; // 空棋盘追加到位置0
+    }
+
+    // 判断是否有嘲讽关键词
+    let has_taunt = card.skills.iter().any(|&skill_id| {
+        catalog
+            .skill(skill_id)
+            .keyword
+            .as_deref()
+            .is_some_and(|kw| kw == "taunt")
+    });
+
+    // 嘲讽随从放最左
+    if has_taunt {
+        return Some(0);
+    }
+
+    // 光环核心随从放中间
+    if card.aura_core && board_size >= 2 {
+        let mid = (board_size / 2) as u8;
+        return Some(mid);
+    }
+
+    // 高攻低血随从（攻击 > 生命*1.5）放中后位置
+    if let (Some(attack), Some(health)) = (card.attack, card.health) {
+        if attack > 0 && health > 0 && attack > health * 3 / 2 {
+            if board_size >= 3 {
+                // 放在棋盘2/3位置
+                let pos = (board_size * 2 / 3) as u8;
+                return Some(pos);
+            }
+        }
+    }
+
+    // 其他随从追加到最右
+    None
+}
+
+/// 出牌优先级：数值越小越优先。
+///
+/// 光环核心先出 → 普通随从后出享受加成；召唤类第二避免卡手；
+/// 战吼buff在有目标后打出。
+fn card_play_priority(card_id: &str, catalog: &Catalog, player: &PlayerState) -> u8 {
+    let Some(card) = catalog.cards.get(card_id) else {
+        return 50;
+    };
+
+    // 光环核心最优先（先铺光环，给后续随从加成）
+    if card.aura_core {
+        return 10;
+    }
+
+    // 召唤类第二（避免占满手牌位置）
+    if has_summon_battlecry(card, catalog) {
+        return 20;
+    }
+
+    // 战吼buff：无目标时最后打，有目标时第三优先
+    if has_buff_battlecry(card, catalog) {
+        if player.board.is_empty() {
+            return 99; // 无目标，最后打
+        }
+        return 30; // 有目标，第三优先
+    }
+
+    // 普通随从（在光环后出，享受加成）
+    40
+}
+
+/// 判断卡牌是否有召唤战吼。
+fn has_summon_battlecry(card: &Card, catalog: &Catalog) -> bool {
+    use rule_engine::effects::Op;
+    card.skills.iter().any(|&skill_id| {
+        let skill = catalog.skill(skill_id);
+        skill.effects.iter().any(|effect| {
+            matches!(effect.op, Op::Summon | Op::Copy)
+        })
+    })
+}
+
+/// 判断卡牌是否有buff战吼。
+fn has_buff_battlecry(card: &Card, catalog: &Catalog) -> bool {
+    use rule_engine::effects::Op;
+    card.skills.iter().any(|&skill_id| {
+        let skill = catalog.skill(skill_id);
+        skill.effects.iter().any(|effect| {
+            matches!(effect.op, Op::Growth | Op::ModifyStats | Op::GrantKeyword)
+        })
+    })
+}
+
 /// 商店没有任何买得起的随从时提议刷新；价格为本回合首次刷新免费、之后每次 1 金币。
 ///
 /// 刷新后商店若仍然买不起，商店里的随从价格都高于剩余金币，AI 会转向升时代或结束，
 /// 因此每回合最多连续刷新一次；引擎拒绝时驱动方会跳过该意图重新规划。
 fn choose_reroll(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
+    let price = if player.first_refresh_used {
+        REROLL_PRICE
+    } else {
+        0
+    };
+
+    // 金币不够刷新价格，不刷
+    if player.gold < price {
+        return None;
+    }
+
+    // 1. 买不起任何卡 → 刷新
     let any_affordable = player.shop.iter().flatten().any(|slot| {
         catalog
             .cards
             .get(&slot.card_id)
             .is_some_and(|card| card.card_type == CardType::Minion && buy_cost(card) <= player.gold)
     });
-    if any_affordable {
-        return None;
+    if !any_affordable {
+        return Some(Intent::RerollShop);
     }
-    let price = if player.first_refresh_used {
-        REROLL_PRICE
-    } else {
-        0
-    };
-    (player.gold >= price).then_some(Intent::RerollShop)
+
+    // 2. 商店质量低（全是1-2级卡 + 时代>=3 + 有余钱） → 主动刷新
+    if player.era as u8 >= 3 && player.gold >= price + 6 {
+        let all_low_tier = player.shop.iter().flatten().all(|slot| {
+            catalog
+                .cards
+                .get(&slot.card_id)
+                .map_or(true, |card| card.level <= 2)
+        });
+        if all_low_tier {
+            return Some(Intent::RerollShop);
+        }
+    }
+
+    // 3. 三连追逐：手牌或棋盘有2张同名卡 + 商店没有第3张 + 有余钱 → 刷新
+    if player.gold >= price + 3 {
+        let cards_in_possession: Vec<&str> = player
+            .hand
+            .iter()
+            .map(|c| c.card_id())
+            .chain(player.board.iter().map(|m| m.card_id.as_str()))
+            .collect();
+
+        for card_id in &cards_in_possession {
+            let count = cards_in_possession.iter().filter(|&&c| c == *card_id).count();
+            if count == 2 {
+                // 有2张同名卡，检查商店是否有第3张
+                let in_shop = player.shop.iter().flatten().any(|slot| slot.card_id == *card_id);
+                if !in_shop {
+                    return Some(Intent::RerollShop);
+                }
+            }
+        }
+    }
+
+    // 4. 流派不匹配：商店没有主流派系的卡 + 有余钱 → 刷新
+    let dominant = dominant_playstyle(
+        player.board.iter().map(|m| m.card_id.as_str()),
+        catalog,
+    );
+    if dominant != Playstyle::Neutral && player.gold >= price + 3 {
+        let has_matching = player.shop.iter().flatten().any(|slot| {
+            catalog.cards.get(&slot.card_id).is_some_and(|card| {
+                card.categories
+                    .iter()
+                    .any(|cat| cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant))
+            })
+        });
+        if !has_matching {
+            return Some(Intent::RerollShop);
+        }
+    }
+
+    None
 }
 
 /// 拒绝是否属于「AI 计划与引擎判定不一致」（价格、空间、次数、目标）：驱动方据此丢弃
