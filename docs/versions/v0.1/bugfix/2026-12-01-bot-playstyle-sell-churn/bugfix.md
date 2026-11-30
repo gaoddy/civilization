@@ -41,6 +41,6 @@
 - 新增 5 个用例在修复前 4 个失败（份额、满盘、替补、连续卖出），修复后全部通过；`cargo test -p bot-ai` 38 项通过。
 - 行为改变使 `sim` 确定性基线失效：按现行机器人重生成 `seed-1-games-20.json`（20 局哈希全部重定），并同步 `sim_regression.rs` 的 seed 7 / seed 11 哈希；`cargo test -p sim` 通过。
 - `cargo test --workspace` 全部通过（94 个测试目标）；`cargo test -p ai-core -p ai-model -p ai-train --features ai-train/train` 212 项通过。
-- `make lint` 在本机无法作为门禁：当前本地工具链对 `develop` 既有代码就报十余处格式差异与 6 处 clippy 告警（用未修改的基线文件复现），与本次改动无关；`cargo clippy -p bot-ai --all-targets` 显示新增代码无告警，仅余基线 6 条。
+- `make lint` 通过：`a9c9171d` 在本文件遗留的 13 处格式差异与 6 条 clippy 告警已机械校正，不改变决策行为，sim 基线哈希不变。
 - 60 局棋盘对采样（种子 7、2950 个棋盘）：满 7 随从 64.71%、1 随从 0.98%，平均攻击 27.6、平均生命 45.94；修复前 `s8-tradeoff` 采样为 18.65% 满盘、15.44% 单随从、攻击 19.82、生命 33.32，现已回到旧基线量级（70.05% 满盘、0.52% 单随从、攻击 26.42、生命 43.46）。
 - 全链重训与锚点评测待重跑后补充。

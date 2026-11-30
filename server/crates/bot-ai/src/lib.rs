@@ -266,10 +266,7 @@ pub fn discover_choice(player: &PlayerState, candidates: &[String], catalog: &Ca
     };
 
     // 计算主导玩法
-    let dominant = dominant_playstyle(
-        player.board.iter().map(|m| m.card_id.as_str()),
-        catalog,
-    );
+    let dominant = dominant_playstyle(player.board.iter().map(|m| m.card_id.as_str()), catalog);
 
     let key = |card_id: &str| {
         let card = catalog.cards.get(card_id);
@@ -285,9 +282,10 @@ pub fn discover_choice(player: &PlayerState, candidates: &[String], catalog: &Ca
         let matches_playstyle = if dominant == Playstyle::Neutral {
             false
         } else {
-            card.map_or(false, |c| {
+            card.is_some_and(|c| {
                 c.categories.iter().any(|cat| {
-                    cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant)
+                    cat.kind == CategoryKind::Play
+                        && Playstyle::from_id(&cat.value) == Some(dominant)
                 })
             })
         };
@@ -337,7 +335,7 @@ fn choose_hero_power(state: &GameState, player: &PlayerState, engine: &Engine) -
         }
 
         // 延迟使用判断：buff型技能等盘面更大时收益更高
-        if should_delay_hero_power(player, skill, &engine.catalog) {
+        if should_delay_hero_power(player, skill) {
             continue;
         }
 
@@ -355,15 +353,13 @@ fn choose_hero_power(state: &GameState, player: &PlayerState, engine: &Engine) -
 /// 判断是否应该延迟使用英雄技能。
 ///
 /// buff型技能（成长、加攻血、授予关键词）在盘面小时收益低，等盘面更大时使用更好。
-fn should_delay_hero_power(player: &PlayerState, skill: &Skill, catalog: &Catalog) -> bool {
+fn should_delay_hero_power(player: &PlayerState, skill: &Skill) -> bool {
     use rule_engine::effects::Op;
 
-    let has_buff_effect = skill.effects.iter().any(|effect| {
-        matches!(
-            effect.op,
-            Op::Growth | Op::ModifyStats | Op::GrantKeyword
-        )
-    });
+    let has_buff_effect = skill
+        .effects
+        .iter()
+        .any(|effect| matches!(effect.op, Op::Growth | Op::ModifyStats | Op::GrantKeyword));
 
     if !has_buff_effect {
         return false; // 非buff技能不延迟
@@ -678,10 +674,7 @@ fn target_value(player: &PlayerState, target: &TargetRef, catalog: &Catalog) -> 
         return 0; // 手牌和商店的目标价值最低
     }
 
-    let Some(minion) = player
-        .board
-        .iter()
-        .find(|m| m.instance_id == target.id) else {
+    let Some(minion) = player.board.iter().find(|m| m.instance_id == target.id) else {
         return 0;
     };
 
@@ -875,7 +868,9 @@ fn should_sell_minion_for_upgrade(player: &PlayerState, catalog: &Catalog) -> bo
 /// 卖出最弱的随从换金币。
 fn choose_sell_weakest(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
     let (instance_id, _golden) = weakest_minion(player, catalog)?;
-    Some(Intent::SellMinion { minion: instance_id })
+    Some(Intent::SellMinion {
+        minion: instance_id,
+    })
 }
 
 /// 判断是否应该卖低星随从换高星：满盘 + 手里有高星 + 盘上有低星。
@@ -891,7 +886,8 @@ fn should_sell_for_upgrade_minion(player: &PlayerState, catalog: &Catalog) -> bo
         .filter_map(|card| catalog.cards.get(card.card_id()))
         .filter(|card| card.card_type == CardType::Minion)
         .map(|card| card.level)
-        .max() else {
+        .max()
+    else {
         return false;
     };
 
@@ -901,7 +897,8 @@ fn should_sell_for_upgrade_minion(player: &PlayerState, catalog: &Catalog) -> bo
         .iter()
         .filter_map(|minion| catalog.cards.get(&minion.card_id))
         .map(|card| card.level)
-        .min() else {
+        .min()
+    else {
         return false;
     };
 
@@ -989,13 +986,10 @@ fn off_playstyle_sell_target<'a>(
 
 /// 卖出最低级的随从（满盘换高星用）。
 fn choose_sell_lowest_tier(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
-    let lowest = player
-        .board
-        .iter()
-        .min_by_key(|minion| {
-            let level = catalog.cards.get(&minion.card_id).map_or(99, |c| c.level);
-            (level, strength(catalog, minion))
-        })?;
+    let lowest = player.board.iter().min_by_key(|minion| {
+        let level = catalog.cards.get(&minion.card_id).map_or(99, |c| c.level);
+        (level, strength(catalog, minion))
+    })?;
 
     Some(Intent::SellMinion {
         minion: lowest.instance_id,
@@ -1010,9 +1004,7 @@ fn choose_sell_lowest_tier(player: &PlayerState, catalog: &Catalog) -> Option<In
 /// 3. 高攻低血随从放中后（避免过早死亡）
 /// 4. 其他随从追加到最右（默认）
 fn choose_position(card_id: &str, player: &PlayerState, catalog: &Catalog) -> Option<u8> {
-    let Some(card) = catalog.cards.get(card_id) else {
-        return None;
-    };
+    let card = catalog.cards.get(card_id)?;
 
     let board_size = player.board.len();
     if board_size == 0 {
@@ -1040,14 +1032,15 @@ fn choose_position(card_id: &str, player: &PlayerState, catalog: &Catalog) -> Op
     }
 
     // 高攻低血随从（攻击 > 生命*1.5）放中后位置
-    if let (Some(attack), Some(health)) = (card.attack, card.health) {
-        if attack > 0 && health > 0 && attack > health * 3 / 2 {
-            if board_size >= 3 {
-                // 放在棋盘2/3位置
-                let pos = (board_size * 2 / 3) as u8;
-                return Some(pos);
-            }
-        }
+    if let (Some(attack), Some(health)) = (card.attack, card.health)
+        && attack > 0
+        && health > 0
+        && attack > health * 3 / 2
+        && board_size >= 3
+    {
+        // 放在棋盘2/3位置
+        let pos = (board_size * 2 / 3) as u8;
+        return Some(pos);
     }
 
     // 其他随从追加到最右
@@ -1090,9 +1083,10 @@ fn has_summon_battlecry(card: &Card, catalog: &Catalog) -> bool {
     use rule_engine::effects::Op;
     card.skills.iter().any(|&skill_id| {
         let skill = catalog.skill(skill_id);
-        skill.effects.iter().any(|effect| {
-            matches!(effect.op, Op::Summon | Op::Copy)
-        })
+        skill
+            .effects
+            .iter()
+            .any(|effect| matches!(effect.op, Op::Summon | Op::Copy))
     })
 }
 
@@ -1101,9 +1095,10 @@ fn has_buff_battlecry(card: &Card, catalog: &Catalog) -> bool {
     use rule_engine::effects::Op;
     card.skills.iter().any(|&skill_id| {
         let skill = catalog.skill(skill_id);
-        skill.effects.iter().any(|effect| {
-            matches!(effect.op, Op::Growth | Op::ModifyStats | Op::GrantKeyword)
-        })
+        skill
+            .effects
+            .iter()
+            .any(|effect| matches!(effect.op, Op::Growth | Op::ModifyStats | Op::GrantKeyword))
     })
 }
 
@@ -1140,7 +1135,7 @@ fn choose_reroll(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
             catalog
                 .cards
                 .get(&slot.card_id)
-                .map_or(true, |card| card.level <= 2)
+                .is_none_or(|card| card.level <= 2)
         });
         if all_low_tier {
             return Some(Intent::RerollShop);
@@ -1157,10 +1152,17 @@ fn choose_reroll(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
             .collect();
 
         for card_id in &cards_in_possession {
-            let count = cards_in_possession.iter().filter(|&&c| c == *card_id).count();
+            let count = cards_in_possession
+                .iter()
+                .filter(|&&c| c == *card_id)
+                .count();
             if count == 2 {
                 // 有2张同名卡，检查商店是否有第3张
-                let in_shop = player.shop.iter().flatten().any(|slot| slot.card_id == *card_id);
+                let in_shop = player
+                    .shop
+                    .iter()
+                    .flatten()
+                    .any(|slot| slot.card_id == *card_id);
                 if !in_shop {
                     return Some(Intent::RerollShop);
                 }
@@ -1169,16 +1171,14 @@ fn choose_reroll(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
     }
 
     // 4. 流派不匹配：商店没有主流派系的卡 + 有余钱 → 刷新
-    let dominant = dominant_playstyle(
-        player.board.iter().map(|m| m.card_id.as_str()),
-        catalog,
-    );
+    let dominant = dominant_playstyle(player.board.iter().map(|m| m.card_id.as_str()), catalog);
     if dominant != Playstyle::Neutral && player.gold >= price + 3 {
         let has_matching = player.shop.iter().flatten().any(|slot| {
             catalog.cards.get(&slot.card_id).is_some_and(|card| {
-                card.categories
-                    .iter()
-                    .any(|cat| cat.kind == CategoryKind::Play && Playstyle::from_id(&cat.value) == Some(dominant))
+                card.categories.iter().any(|cat| {
+                    cat.kind == CategoryKind::Play
+                        && Playstyle::from_id(&cat.value) == Some(dominant)
+                })
             })
         });
         if !has_matching {
