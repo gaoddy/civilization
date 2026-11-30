@@ -1,4 +1,5 @@
-//! 八人完整对局训练：8 人完整对局 + 联盟自博弈，并按 `recruit_mix` 混入单座位构筑局。
+//! 八人完整对局训练：8 人完整对局 + 联盟自博弈，并按 `recruit_mix` 每批选择环境
+//! （整批同一环境，单座位构筑局与完整对局不再逐局混编）。
 //!
 //! 演员从单座位构筑权重初始化，critic 的价值头从棋盘估值权重初始化；学习者座位每局轮换，
 //! 其余座位由联盟抽对手（当前策略 / 快照 / 锚点 / 随机）。采样打分走
@@ -1683,6 +1684,14 @@ fn sync_due(submitted: usize, sync_every: usize) -> bool {
     submitted.is_multiple_of(sync_every)
 }
 
+/// 一批的环境类型：整批共用一次配比结果，`wanted` 局全部相同。
+///
+/// 单座位构筑批必须靠整批 8 局凑够 `min_update_decisions`；逐局重抽会让两类批次
+/// 都不足阈值而被整批丢弃，所以这里只允许调用一次 `MixSampler::pick`。
+fn batch_env_kinds(mix: &mut MixSampler, wanted: usize) -> Vec<EnvMix> {
+    vec![mix.pick(); wanted]
+}
+
 /// 训练八人完整对局策略；`python` 是训练环境解释器，`run_dir` 存放批次、权重与检查点。
 pub fn train_full_game(
     catalog: &Catalog,
@@ -1854,8 +1863,8 @@ pub fn train_full_game(
         let mut tasks = Vec::with_capacity(wanted);
         // 整批共用一种环境：单座位构筑批必须靠整批 8 局凑够 `min_update_decisions`，
         // 逐局混入会让两类批次都不足阈值而被整批丢弃。
-        let kind = mix.pick();
-        for offset in 0..wanted {
+        let kinds = batch_env_kinds(&mut mix, wanted);
+        for (offset, kind) in kinds.iter().copied().enumerate() {
             let episode_index = episodes + offset;
             let seed = cfg.seeds.start + (episode_index as u64 % span);
             let plan = match kind {
@@ -1929,9 +1938,10 @@ pub fn train_full_game(
                 stats: Some(round_stats.stats()),
                 timing: timing_sink.is_some(),
             };
-            // 八人完整对局局按轨迹各自算好优势后并成本轮一批，单座位构筑局单独一批；
-            // 两次提交共享 worker 里的优化器状态。跳过块不计入指标平均、
-            // 梯度决策数与更新计数，退火进度也不会因它推进。
+            // 一次逻辑更新只提交一批（整批同一环境）：八人完整对局按轨迹各自算好
+            // 优势后整批提交，单座位构筑局单独成批；批次超过 worker 容量时在其内部
+            // 切块，各块共享同一优化器状态。跳过块不计入指标平均、梯度决策数与
+            // 更新计数，退火进度也不会因它推进。
 
             // 异步提交所有批次
             for batch in batches {
@@ -2070,6 +2080,25 @@ mod tests {
         let mut mix = MixSampler::new(0.3);
         let recruits = (0..10).filter(|_| mix.pick() == EnvMix::Recruit).count();
         assert_eq!(recruits, 3, "10 个批次里 3 个单座位构筑批次");
+    }
+
+    /// 每批的环境类型只取一次配比结果：整批 8 局同环境，不能逐局重抽。
+    #[test]
+    fn batch_env_kinds_repeat_one_pick_per_batch() {
+        let mut mix = MixSampler::new(0.3);
+        let batches: Vec<Vec<EnvMix>> = (0..10).map(|_| batch_env_kinds(&mut mix, 8)).collect();
+        for batch in &batches {
+            assert_eq!(batch.len(), 8);
+            assert!(
+                batch.iter().all(|kind| *kind == batch[0]),
+                "同一批内环境必须一致：{batch:?}"
+            );
+        }
+        let recruits = batches
+            .iter()
+            .filter(|batch| batch[0] == EnvMix::Recruit)
+            .count();
+        assert_eq!(recruits, 3, "批次序列与直接调用配比器一致");
     }
 
     /// 跳过结果（数值为 null）不得以 0 参与平均：否则控制台熵被稀释，
