@@ -1650,6 +1650,36 @@ fn bench_command(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// 评测进度打印间隔：每 10% 与每 200 局取更密的一个，两者任一到达都打一行。
+///
+/// 小规模评测（如 200 局）按 10% 打点；大规模评测不超过 200 局一行。
+fn progress_stride(total: usize) -> usize {
+    (total / 10).clamp(1, 200)
+}
+
+/// 终局时代分布按时代演进顺序拼成一行；未知键附在末尾，避免新加时代被静默丢弃。
+fn era_distribution_line(counts: &std::collections::BTreeMap<String, usize>) -> String {
+    const ORDER: [&str; 7] = [
+        "prehistoric",
+        "primitive",
+        "classical",
+        "feudal",
+        "industrial",
+        "modern",
+        "future",
+    ];
+    let mut parts: Vec<String> = ORDER
+        .iter()
+        .filter_map(|era| counts.get(*era).map(|count| format!("{era} {count}")))
+        .collect();
+    for (era, count) in counts {
+        if !ORDER.contains(&era.as_str()) {
+            parts.push(format!("{era} {count}"));
+        }
+    }
+    parts.join("，")
+}
+
 fn eval(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{
         Anchor, EVAL_SEED_BASE, EvalConfig, EvalProgress, eval_full_with_progress,
@@ -1771,7 +1801,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut rows = Vec::new();
     let mut best: Option<(f32, std::path::PathBuf)> = None;
     // 每完成 10% 或每 200 局打一行；打印留在 CLI 层，评测函数本身不写 stderr。
-    let progress_interval = (seeds / 10).max(200);
+    let progress_interval = progress_stride(seeds);
     let progress = |event: EvalProgress<'_>| {
         let interval = progress_interval.min(event.total.max(1));
         if event.completed.is_multiple_of(interval) || event.completed == event.total {
@@ -1824,12 +1854,10 @@ fn eval(args: &[String]) -> Result<(), String> {
             report.max_era_games
         );
         if !report.era_arrivals.is_empty() {
-            let eras: Vec<String> = report
-                .era_arrivals
-                .iter()
-                .map(|(era, count)| format!("{era} {count}"))
-                .collect();
-            println!("  终局时代：{}", eras.join("，"));
+            println!(
+                "  终局时代：{}",
+                era_distribution_line(&report.era_arrivals)
+            );
         }
         for anchor in &report.anchors {
             println!(
@@ -1958,6 +1986,30 @@ mod tests {
     use super::*;
     use rule_engine::data::Catalog;
     use rule_engine::state::MinionInstance;
+
+    /// 进度行按「每 10% 或每 200 局」中更密的一个打，小规模评测也要有中间进度。
+    #[test]
+    fn progress_stride_uses_ten_percent_or_two_hundred() {
+        assert_eq!(progress_stride(2000), 200);
+        assert_eq!(progress_stride(5000), 200, "每 200 局比每 10% 更密");
+        assert_eq!(progress_stride(200), 20, "200 局按 10% 打点");
+        assert_eq!(progress_stride(1), 1);
+        assert_eq!(progress_stride(0), 1, "除以零前先兜底");
+    }
+
+    /// 终局时代按时代演进顺序输出，而不是 `BTreeMap` 的字典序。
+    #[test]
+    fn era_distribution_follows_era_order() {
+        let counts = std::collections::BTreeMap::from([
+            ("future".to_string(), 1usize),
+            ("classical".to_string(), 2),
+            ("prehistoric".to_string(), 3),
+        ]);
+        assert_eq!(
+            era_distribution_line(&counts),
+            "prehistoric 3，classical 2，future 1"
+        );
+    }
 
     fn catalog() -> Catalog {
         Catalog::from_json(
