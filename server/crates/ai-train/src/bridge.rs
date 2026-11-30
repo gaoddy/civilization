@@ -875,7 +875,9 @@ impl Worker {
     /// 提交一轮训练并阻塞等待 `done`。
     ///
     /// 轮次必须严格递增；重复或回退的轮次在发送前就被拒绝。超时返回
-    /// [`BridgeError::Timeout`]，worker 返回 `error` 时透传消息。
+    /// [`BridgeError::Timeout`]；若 worker 已有 stderr 输出，错误会转成携带
+    /// stderr 末尾的 [`BridgeError::Protocol`]（见 `error_with_stderr`）。
+    /// worker 返回 `error` 时透传消息。
     pub fn submit(&mut self, request: TrainRequest) -> Result<RoundResult, BridgeError> {
         if let Some(last) = self.last_round
             && request.round <= last
@@ -1731,6 +1733,48 @@ mod tests {
 
         let _ = child.kill();
         let _ = child.wait();
+    }
+
+    /// `stop_child` 必须先写 stop 再接管子进程：控制连接已断开时写失败，
+    /// 若此时 child 已被 take，就会把「仍存活」误判成「已退出」并卡在 stderr 读线程。
+    #[test]
+    fn stop_child_does_not_block_when_control_socket_closed() {
+        let (client, server) = UnixStream::pair().expect("socketpair");
+        drop(server);
+        let mut child = Command::new("sleep")
+            .arg("30")
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("启动 sleep");
+        let tail = child
+            .stderr
+            .take()
+            .map(StderrTail::spawn)
+            .expect("捕获 stderr");
+        let dir = TempDir::new();
+        let mut worker = Worker::for_test(
+            client,
+            dir.path().to_path_buf(),
+            dir.path().join(SOCKET_FILE),
+            Duration::from_millis(10),
+        );
+        worker.child = Some(child);
+        worker.stderr = Some(tail);
+
+        let started = std::time::Instant::now();
+        let error = worker
+            .stop_child()
+            .expect_err("sleep 不响应 stop，超时后强杀");
+        assert!(
+            matches!(error, BridgeError::ChildExited { .. }),
+            "{error:?}"
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "接管顺序错误会卡在 stderr 读线程：{:?}",
+            started.elapsed()
+        );
     }
 
     /// 子进程退出但 stderr 为空时，展示不出现「stderr 末尾 0 行」空块。

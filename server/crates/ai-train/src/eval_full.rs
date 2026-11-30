@@ -170,7 +170,8 @@ pub struct EvalReport {
     /// 从未达到的局不计入平均（与规格 §5.5.2 的 `avg_era_max_turn` 口径一致），
     /// 没有局达到时为 0。
     pub max_era_mean_turn: f32,
-    /// 完成局里学习者终局时代分布；键为 `Era` 的 serde 名（`prehistoric`…`future`）。
+    /// 完成局里学习者终局时代分布（直方图，不是累计到达数）；键为 `Era` 的 serde 名
+    /// （`prehistoric`…`future`）。
     ///
     /// 时代单调推进，终局时代即本局达到的最高时代。未截断局才计入（与名次口径一致）。
     pub era_arrivals: BTreeMap<String, usize>,
@@ -482,7 +483,7 @@ pub fn eval_full_sharded(
     eval_full_sharded_with_progress(catalog, weights, league, cfg, threads, None)
 }
 
-/// 带进度回调的评测：回调只影响观测，不参与统计与合并，结果与无限回调逐字段一致。
+/// 带进度回调的评测：回调只影响观测，不参与统计与合并，结果与无回调逐字段一致。
 pub fn eval_full_with_progress(
     catalog: &Catalog,
     weights: &Weights,

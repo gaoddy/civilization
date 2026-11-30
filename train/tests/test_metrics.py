@@ -69,6 +69,13 @@ def test_update_row_decision_count_is_null_when_missing() -> None:
     assert row["decision_count"] is None
 
 
+def test_update_row_decision_count_is_null_when_skipped() -> None:
+    metrics = _metrics(skipped=True)
+    row = update_row(round_no=1, step=1, lr=0.0003, metrics=metrics, stats=None)
+    assert row["skipped_updates"] == 1
+    assert row["decision_count"] is None, "跳过轮不算训练决策数"
+
+
 def test_update_row_without_stats_writes_all_null() -> None:
     row = update_row(round_no=1, step=1, lr=0.0003, metrics=_metrics(), stats=None)
     for field in (

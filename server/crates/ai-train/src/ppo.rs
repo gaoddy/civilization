@@ -85,7 +85,8 @@ pub struct Metrics {
     pub value_loss: f32,
     pub entropy: f32,
     pub clip_fraction: f32,
-    /// 该结果是否因决策数不足/梯度非有限被跳过；跳过项数值全为 0，聚合时必须排除。
+    /// 该结果是否因决策数不足/梯度非有限被跳过；跳过项的四项损失/熵数值为 0，
+    /// 聚合时必须排除。`decisions` 仍可能记录本批决策数，但不计入训练统计。
     pub skipped: bool,
     /// 本结果训练到的决策数；跳过项的数值不参与任何累计。
     pub decisions: f32,
