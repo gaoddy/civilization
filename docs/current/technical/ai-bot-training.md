@@ -216,6 +216,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `SEED_BASE` | `1_000_000` | `room-review` 的起始种子，与 `ai-eval` 同基址以便按位置配对 |
 | `THREADS` | `0`（可用核数） | `room-review` 并行线程数（`REVIEW_THREADS`） |
 | `ANCHORS` | `full` | `room-review` 锚点口径：`full` 线上真实强度（被拒后重规划）/ `offline` 按 `ai-eval` 的 `heuristic_choice` 口径（意图不在候选内即结束回合） |
+| `DECODE` | `off` | `room-review` 学习者解码：`off` 贪心（历史基线）/ `rerank` / `puct`，对应房间服务 `BOT_SEARCH`；参数 `TOP_K`（2）、`SIMS`（64）、`END_TURN_PENALTY`（0） |
 | `DETERMINISM_SEEDS` | `5` | `room-review` 重跑校验确定性的前若干种子 |
 
 阶段顺序固定：棋盘估值产出的 `pairs.jsonl` 与 `deploy.safetensors` 是行为克隆 / 单座位构筑的输入，行为克隆的 `deploy.safetensors` 作为单座位构筑的 `--board-value`，单座位构筑的 `deploy.safetensors` 是八人完整对局的演员初始化；八人完整对局缺单座位构筑权重时允许从随机初始化开始（冒烟用）。
@@ -336,7 +337,21 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots # 本地�
 - 离线 3.277 及其优势 +1.40 会**高估**神经策略相对线上启发式机器人的强度；线上默认锚点下贪心解码的名次优势为 −0.23（低于启发式锚点平均）。
 - 是否修正 `ai-eval` 的锚点行为属于训练栈决策：修正会让所有历史离线数值不可比，本轮未改，留作下一轮议题。
 
-因此神经策略仍保持非默认（`BOT_POLICY` 缺省 `heuristic`）：线上真实锚点下贪心解码的名次优势为负，默认开启搜索解码（`BOT_SEARCH=rerank`）能否追平启发式机器人需要单独复核。
+**解码复核（2026-12-01）**：`room-review` 增加 `DECODE` 开关后，在同一 2000 种子、线上锚点下对比房间服务实际使用的两种解码：
+
+| 解码 | 平均名次 | 名次优势 | 前四率 | 吃鸡率 | 学习者决策数 |
+| --- | --- | --- | --- | --- | --- |
+| 贪心（`DECODE=off`） | 4.6975 ±0.0954 | −0.2257 | 0.457 | 0.0935 | 266113 |
+| `rerank(top_k=2)`（`BOT_SEARCH` 缺省） | **5.6715 ±0.0909** | −1.3389 | 0.2765 | 0.043 | 185249 |
+
+重排比贪心差约 1 个名次，决策数少约 30%：价值头重排倾向于提前结束回合，线上表现就是「不买、不升、草草结束回合」。`search.rs` 记的「top_k=2 收益为正（500 种子 3.57 vs 贪心 3.75）」是离线锚点下的结论，在线上真实锚点下不成立——弱锚点让「少做事」的代价被低估。
+
+因此：
+
+- 神经策略下不要使用 `rerank` 缺省值，至少显式设 `BOT_SEARCH=off`；`BOT_SEARCH_END_TURN_PENALTY` 是现成的待试参数（给结束回合加罚项，抵消价值头的短视），尚未验证。
+- 线上口径下神经策略整体仍不优于启发式：贪心 −0.23，重排 −1.34。
+
+因此神经策略仍保持非默认（`BOT_POLICY` 缺省 `heuristic`）。
 
 每回合决策上限：离线 40 次后强制 `End`，房间服务没有该兜底（复核用 200 次看门狗）；本轮 2000 局 0 次触发，每局学习者决策约 133 次（离线同批 146 次）。
 

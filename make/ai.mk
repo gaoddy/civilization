@@ -156,6 +156,8 @@ ai-eval:
 # 报告写 output/logs/<分支>/room_review.json。权重目录默认服务缺省 BOT_MODEL_DIR。
 # `ANCHORS=offline` 把锚点限制成 `ai-eval` 的候选口径（意图不在候选内即结束回合），
 # 用于与 `ai-eval` 基线逐项对比；默认 `full`，锚点按线上真实强度下棋。
+# `DECODE=rerank|puct` 让学习者走搜索解码（参数 `TOP_K` / `SIMS` / `END_TURN_PENALTY`），
+# 默认 `off` 即历史基线的贪心解码；用于量化房间服务实际解码配置的强度与延迟。
 ROOM_REVIEW_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/room_review.json
 
 room-review:
@@ -163,6 +165,8 @@ room-review:
 	cd server && BOT_MODEL_DIR=$(or $(MODEL_DIR),$(CURDIR)/output/models/full-game) \
 		REVIEW_SEEDS=$(or $(SEEDS),200) REVIEW_SEED_BASE=$(or $(SEED_BASE),1000000) \
 		REVIEW_THREADS=$(or $(THREADS),0) REVIEW_ANCHORS=$(or $(ANCHORS),full) \
+		REVIEW_SEARCH=$(or $(DECODE),off) REVIEW_TOP_K=$(or $(TOP_K),2) \
+		REVIEW_SIMS=$(or $(SIMS),64) REVIEW_END_TURN_PENALTY=$(or $(END_TURN_PENALTY),0) \
 		REVIEW_DETERMINISM_SEEDS=$(or $(DETERMINISM_SEEDS),5) REVIEW_OUT=$(ROOM_REVIEW_LOG) \
 		cargo test --release -p room-service --test room_review -- --ignored --nocapture
 

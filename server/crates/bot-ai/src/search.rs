@@ -52,6 +52,8 @@ impl Default for SearchConfig {
         Self {
             // 实测：top-k 放宽到 16 会让价值头把无关候选排上来（名次 6.03），
             // 只在最前两个候选之间比较时收益为正（500 种子 3.57 vs 贪心 3.75）。
+            // 注意这是离线锚点口径；线上真实锚点下 top_k=2 比贪心差约 1 个名次
+            // （见 docs/current/technical/ai-bot-training.md §5）。
             mode: SearchMode::Rerank { top_k: 2 },
             end_turn_penalty: 0.0,
         }

@@ -9,6 +9,10 @@
 //! 把锚点限制成 `ai-eval` 的候选口径（`heuristic_choice`）：意图映射不进候选
 //! 就直接结束回合，用于与离线基线逐项对比。
 //!
+//! 解码默认贪心（`REVIEW_SEARCH=off`）。`REVIEW_SEARCH` 取 `rerank` / `puct`
+//! 时学习者走搜索解码，参数与 `make ai-eval` 的 `DECODE` / `TOP_K` / `SIMS` /
+//! `END_TURN_PENALTY` 同口径，用于在线上真实锚点下量化解码差异。
+//!
 //! 只做验证、不训练；默认 `#[ignore]`，由 `make room-review` 显式运行。
 
 use std::path::PathBuf;
@@ -17,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use bot_ai::neural::NeuralPolicy;
+use bot_ai::search::{SearchConfig, SearchMode};
 use bot_ai::{DecisionContext, HeuristicPolicy, Policy};
 use room_service::clock::{Clock, FixedClock};
 use room_service::envelope::SeatChannel;
@@ -93,6 +98,29 @@ fn model_dir() -> PathBuf {
         .unwrap_or_else(|| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../output/models/full-game")
         })
+}
+
+/// 学习者解码配置：取值与房间服务的 `BOT_SEARCH` 系列一致。
+///
+/// `REVIEW_SEARCH` 缺省 `off`（贪心，保持历史复核基线可比）；`rerank` / `puct`
+/// 走搜索解码，参数读 `REVIEW_TOP_K` / `REVIEW_SIMS` / `REVIEW_END_TURN_PENALTY`。
+fn review_search_config() -> SearchConfig {
+    let mode = std::env::var("REVIEW_SEARCH").unwrap_or_else(|_| "off".to_string());
+    let top_k = usize::try_from(env_u64("REVIEW_TOP_K", 2).max(1)).unwrap_or(2);
+    let simulations = usize::try_from(env_u64("REVIEW_SIMS", 64)).unwrap_or(64);
+    let end_turn_penalty = std::env::var("REVIEW_END_TURN_PENALTY")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0.0);
+    let mode = match mode.as_str() {
+        "rerank" => SearchMode::Rerank { top_k },
+        "puct" => SearchMode::Puct { simulations },
+        _ => SearchMode::Off,
+    };
+    SearchConfig {
+        mode,
+        end_turn_penalty,
+    }
 }
 
 /// 学习者座位的延迟与决策计数；只影响报告，不影响对局结果。
@@ -389,9 +417,11 @@ fn mean(values: &[f64]) -> f64 {
 fn room_review_runs_learner_against_heuristic() {
     let dir = model_dir();
     let catalog = catalog();
+    let search = review_search_config();
     let neural = Arc::new(
         NeuralPolicy::load(&dir, &catalog)
-            .unwrap_or_else(|error| panic!("神经策略加载失败 dir={}: {error}", dir.display())),
+            .unwrap_or_else(|error| panic!("神经策略加载失败 dir={}: {error}", dir.display()))
+            .with_search(search),
     );
     let seeds = env_u64("REVIEW_SEEDS", 200);
     let seed_base = env_u64("REVIEW_SEED_BASE", 1_000_000);
@@ -489,6 +519,7 @@ fn room_review_runs_learner_against_heuristic() {
 
     let report = serde_json::json!({
         "model_dir": dir.display().to_string(),
+        "search": format!("{:?}", search.mode),
         "seeds": seeds,
         "seed_base": seed_base,
         "threads": threads,
