@@ -1,8 +1,8 @@
 # AI 机器人与训练
 
-> 状态：训练栈已迁移到 Rust 编排 + Python/MLX，并按 512×4 完成全链重训；八人完整对局门槛两臂都过（对启发式平均名次优势 +2.80 / +3.12，对弱贪心 +3.21 / +3.76），棋盘估值 Brier 过但 ECE 未达 0.03，单座位构筑仅特征整组置零臂过 55%，房间服务复核待跑
+> 状态：训练栈已迁移到 Rust 编排 + Python/MLX，并按 512×4 完成全链重训。最新全链 `s9-fix-2026-12-01`：棋盘估值校准后 ECE 0.0070 过门槛，单座位构筑 1000 局胜率 0.840，八人完整对局 2000 种子对启发式名次优势 +1.40 ±0.10、对弱贪心 +2.69 ±0.09；房间服务复核 2000 局平均名次 4.789（同种子离线 3.277，差异来自服务端接入口径，见 §5），神经策略仍为默认关闭选项
 > 代码：`server/crates/ai-core`、`server/crates/ai-model`、`server/crates/ai-train`、`server/crates/bot-ai`、`make/ai.mk`、`train/`
-> 文档状态：记录已实现的训练与接入现状。文中的实测数值来自 `output/ai-runs/feature-ai-train-retrain-eval/s5-*`；`output/` 是纯缓存，数值随重训变化。
+> 文档状态：记录已实现的训练与接入现状。文中的实测数值来自 `output/ai-runs/develop/s9-fix-2026-12-01`（2026-12-01）与历史对照 `output/ai-runs/feature-ai-train-retrain-eval/s5-*`；`output/` 是纯缓存，数值随重训变化。
 > 历史命名对照：旧记录中的 C0 / BC / C1 / C2 / C3 分别对应 board-value / behavior-cloning / recruit / full-game / 房间服务复核。
 
 本文记录已实现的 AI 训练与接入现状：Rust/Python 分工、训练阶段与门槛、命令、产物落点、线上接入与重训方式；不描述产品难度表与后续里程碑规划。
@@ -67,6 +67,31 @@
 - **八人完整对局**：两臂都显著超过「名次优势 ≥ 0.3 且 95% 置信区间不跨 0」的门槛；特征开启臂吃鸡率 45.1%、前四率 94.1%，置零臂吃鸡率 56.5%、前四率 97.2%。
 - **不可与当前默认直接比较**：S5 跑在旧的单座位构筑默认（200 局、批块 4、评测 32 局）上，评测种子 `0..32` 与训练种子重叠；当前默认是 1000 局、批块 8、评测 200 局且评测种子从 `1_000_000` 起。S5 的单座位构筑胜率既受 49/50 次更新被跳过影响，也受评测泄漏影响，只能作为迁移前后的历史量级，不能拿来和当前配置的新结果逐项对照；S5 的棋盘估值 ECE 是旧的全量 raw 口径，当前门槛看 `calibration.measure.calibrated.ece`，两者同样不能直接比。
 - **特征消融结论只到方向**：整组置零臂在棋盘估值（Brier）、行为克隆（准确率）、单座位构筑（胜率）、八人完整对局（平均名次与两个锚点优势）四个阶段方向一致地更好。但只有 1 个训练 seed，且两臂并非严格同配置：`s5-on` 的八人完整对局 `episodes` 为 520，`s5-off` 为 1000；两臂棋盘估值记录来自不同代码提交（`strategy_version` 分别为 `b409e46d-seed-0` 与 `bc590bc8-seed-0`）。因此这组对照只能作为方向证据，不能当作统计上排他的特征贡献结论，也不据此改产品决策。
+
+### s9-fix 全链重训与线上候选（2026-12-01）
+
+`s9-fix-2026-12-01` 是「启发式 bot 流派转型卖出无门槛」修复后的验证重训（`make ai-all RUN_ID=s9-fix-2026-12-01`，代码 `c85cc0e8`、`SEED=0`）。当前默认配置：棋盘对 2000 局、棋盘估值 20000 步；单座位构筑 1000 局、评测 200 局；八人完整对局 1000 局；评测 2000 种子 × 2 锚点。产物写入 `strategy_version = c85cc0e8-seed-0`、`weights_version = 5`、`catalog_hash = 6604841ac0dba96f`。
+
+| 阶段 | 指标 | 结果 |
+| --- | --- | --- |
+| 棋盘估值 | 棋盘对（训练/留出） | 49070（39256 / 9814） |
+| 棋盘估值 | Brier / raw ECE / 校准 ECE | 0.0510 / 0.0505 / **0.0070**（过 0.03） |
+| 行为克隆 | 样本数 / 准确率（初始 → 终态） | 310509 / 0.0584 → 0.0709 |
+| 单座位构筑 | 训练局数 / 真实更新 / 跳过更新 | 1000 / 124 / 0 |
+| 单座位构筑 | 评测 200 局 `win_rate`（均差） | **0.840**（+0.700，过 0.55） |
+| 八人完整对局 | 训练局数 / 进梯度决策数 | 1000 / 426855 |
+| 八人完整对局 | 训练内自博弈平均名次 / 平均回报 | 4.757 / +1.027 |
+| 多锚点评测 | 启发式锚点 2000 局平均名次 | 3.277（±0.088） |
+| 多锚点评测 | 对启发式名次优势（胜/负） | **+1.398 ±0.101**（1434 / 566） |
+| 多锚点评测 | 对弱贪心名次优势（胜/负） | **+2.691 ±0.089**（1747 / 253） |
+| 多锚点评测 | 吃鸡率 / 前四率 | 0.262 / 0.717 |
+
+- **棋盘估值**：Brier 0.0510 远低于 0.25；门槛按 `calibration.measure.calibrated.ece` 看，校准后 0.0070 过 0.03。raw ECE 0.0505 只用于说明温度校准前后的差距（temperature 19.50）。
+- **单座位构筑**：1000 局训练、200 局冻结分布评测（`train_eval_overlap = false`），胜率 0.840 过 55%，124 次更新无一被跳过。
+- **八人完整对局**：两臂门槛（名次优势 ≥ 0.3 且 95% 置信区间不跨 0）均通过；4000 局里没有截断局，学习者站位决策 0 次。
+- **终局时代分布**（`era_arrivals`，按完成局的终局时代计数）：史前 103、原始 190、封建 399、古典 692、工业 614、现代 2；没有局到达 `Future`（`max_era_games = 0`）。
+- **与 S5 不可直接比较**：S5 的单座位构筑只有 32 局评测且评测种子与训练种子重叠，棋盘估值 ECE 是旧 raw 口径；本节的评测种子从 `1_000_000` 起，与训练种子池不相交，配置也不同。
+- **与 `a9c9171d` 之前的基线仍有差距**：旧基线（`d3877f9f`）为 heuristic +2.99、weak_greedy +3.40、前四 96.4%、吃鸡 48.7%；本次修复只覆盖流派转型卖出这一根因，其余卖出、买牌与英雄技能优先序是否还有负面影响需另开缺陷记录，不据此调默认策略。
 
 站位候选的数量偏置（本版本已定口径）：贪心解码下策略把大半决策花在 `Rearrange` 上（旧诊断：16 局 10900 次决策里 9029 次站位，298 个回合里 244 个打满 `DECISIONS_PER_TURN`）。站位候选是「把某个随从移到某个位置」的全排列，同一类别里的候选数远多于其他动作，在这么多候选里取 argmax 会偏向这一类。本版本按实测把处理方式定死：
 
@@ -138,6 +163,7 @@ make train-behavior-cloning               # 行为克隆热启动（读取同一
 make train-recruit            # 单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
 make train-full-game            # 8 人自博弈混训（EPISODES 可调，RESUME/CLEAN 同上）
 make ai-eval             # 固定种子评测检查点并挑最佳
+make room-review         # 房间服务复核：GameTask 真实驱动路径上 1 学习者 + 7 启发式，报告写 output/logs/<分支>/room_review.json
 
 # 全链、扫描与分析
 make ai-all              # 全链：棋盘对 → 棋盘估值 → 教师演示 → 行为克隆 → 单座位构筑 → 八人完整对局 → 多锚点评测 → 报告
@@ -185,6 +211,11 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `SWEEP_SEED` | 空 | `ai-sweep` 各配置统一种子 |
 | `AI_PROFILE_BATCH` | `2` | `ai-profile` 每轮局数 |
 | `ITERS` | `10000` | `ai-bench` 每项迭代次数 |
+| `MODEL_DIR` | `output/models/full-game` | `room-review` 的权重目录（默认即服务缺省 `BOT_MODEL_DIR`） |
+| `SEEDS`（`room-review`） | `200` | `room-review` 的对局数（与 `ai-eval` 的 2000 区分） |
+| `SEED_BASE` | `1_000_000` | `room-review` 的起始种子，与 `ai-eval` 同基址以便按位置配对 |
+| `THREADS` | `0`（可用核数） | `room-review` 并行线程数（`REVIEW_THREADS`） |
+| `DETERMINISM_SEEDS` | `5` | `room-review` 重跑校验确定性的前若干种子 |
 
 阶段顺序固定：棋盘估值产出的 `pairs.jsonl` 与 `deploy.safetensors` 是行为克隆 / 单座位构筑的输入，行为克隆的 `deploy.safetensors` 作为单座位构筑的 `--board-value`，单座位构筑的 `deploy.safetensors` 是八人完整对局的演员初始化；八人完整对局缺单座位构筑权重时允许从随机初始化开始（冒烟用）。
 
@@ -232,7 +263,7 @@ output/ai-venv/                              # ai-python-setup 安装的 Python 
 
 分支名中的 `/` 换成 `-`。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
 
-日志与其它缓存：`ai-profile` 写 `output/logs/<分支>/ai_profile.log`，`ai-bench` 写 `output/logs/<分支>/ai_bench.log`。
+日志与其它缓存：`ai-profile` 写 `output/logs/<分支>/ai_profile.log`，`ai-bench` 写 `output/logs/<分支>/ai_bench.log`，`make room-review` 写 `output/logs/<分支>/room_review.json`（逐种子名次、决策数、延迟分位与确定性校验）。
 
 ## 5. 线上接入与回退
 
@@ -246,6 +277,18 @@ output/ai-venv/                              # ai-python-setup 安装的 Python 
 | `BOT_SEARCH_TOP_K` | `2` | 重排的候选预算 |
 | `BOT_SEARCH_SIMS` | `64` | `puct` 的模拟次数 |
 | `BOT_SEARCH_END_TURN_PENALTY` | `0` | 结束回合的固定罚项 |
+
+本次接入（`s9-fix-2026-12-01`）的落点是服务缺省目录 `output/models/full-game`：
+
+```bash
+mkdir -p output/models/full-game
+cp output/ai-runs/develop/s9-fix-2026-12-01/full-game/{deploy.safetensors,manifest.json} \
+   output/models/full-game/
+make room-review MODEL_DIR=$PWD/output/models/full-game SEEDS=2000   # 加载校验 + 复核
+BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots # 本地联调
+```
+
+`output/` 是纯缓存：复制进 `output/models/` 不构成可追溯的交付，重跑训练或重新拷贝即可恢复；可追溯的信息是 manifest 里的 `weights_version = 5`、`catalog_hash = 6604841ac0dba96f` 与 run 目录名。`NeuralPolicy::load` 会校验 `catalog_hash`，不一致直接拒绝并回退启发式。本次接入后默认策略仍是启发式：`BOT_POLICY` 缺省 `heuristic`，神经策略只作为显式选项。
 
 回退边界：`BOT_POLICY=heuristic`（默认值）始终可用，不依赖 Python 环境、MLX、`output/ai-venv` 或任何训练产物；线上推理只由纯 Rust 的 `ai-model` 读取 `deploy.safetensors`，不需要启动 `train/`。
 
@@ -267,9 +310,17 @@ output/ai-venv/                              # ai-python-setup 安装的 Python 
 
 **`History` 已在房间服务侧重建**：观测里有「本人亲自对战过的对手最近一次棋盘」（`History`，56 维），槽位是对手座位。原先只有训练环境记录它，房间服务始终传全 `-1`，这 56 维在线上是训练分布外的常数。现在 `GameTask` 按座位维护 `History`，在每次真实配对结算前（`enter_combat`，与训练环境同一位置）把双方战前棋盘写进对方的槽位；幽灵战没有实体棋盘，跳过。`drive_bots` 每次决策通过 `bot_ai::DecisionContext` 把该座位的 `History` 与本回合已用站位次数传给策略，`NeuralPolicy` 用它编码观测。同时修正了训练环境的两处键位错误：原先把对手棋盘写进观察者自己的槽位，且 8 个座位共用一份 `History`；现在是按观察者分份、槽位是对手座位（`Env::history(seat)`）。
 
-房间服务复核（接入房间服务后的真实对局复核）仍未实跑：本分支只有单元测试覆盖「配对按槽位写入」「上下文传到策略」两条路径，真实房间里的策略表现需要按房间服务复核口径复测。在房间服务复核完成前，神经策略仍只作为非默认选项，默认仍是启发式。
+房间服务复核（2026-12-01，`s9-fix-2026-12-01`）：`make room-review MODEL_DIR=output/models/full-game SEEDS=2000` 在 `GameTask` 真实驱动路径上复测 2000 局，口径与 `ai-eval` 对齐（同权重、同种子集 `1_000_000..1_001_999`、学习者座位按局轮换、贪心解码）。结果：平均名次 **4.789 ± 0.097**、名次优势 −0.330、前四率 0.435、吃鸡率 0.092；截断 0、每回合决策上限（200）0 次触发、前 5 个种子重跑终局排名一致。与离线评测同一批种子的配对差为 **+1.512 ± 0.117**（房间路径更差；逐局 429 好 / 1251 差 / 320 平）。
 
-延迟门禁：release 下 `server/crates/room-service/tests/neural_bot.rs` 断言贪心与重排（`top_k = 2`）两种解码的 p99 < 20 ms，debug 构建只打印不设门禁。测试夹具用零权重，延迟只与网络结构有关；该夹具的主干结构仍是 256×3，不是当前训练的 512×4，因此它守住的是决策路径的量级上限，不代表 512×4 的线上实测值。
+同一份 `deploy.safetensors` 在两条路径上差约 1.5 个名次，来源是服务端接入差异，不是权重不同：
+
+1. **选英雄**：`GameTask::new_picking` 对所有机器人座位（包括学习者座位）直接取该座位候选列表的第一个英雄，`hero_head` 不参与；离线评测的学习者在 `PickHero` 决策里用同一策略打分选人。这是目前最大的口径差。
+2. **候选动作**：`NeuralPolicy` 用 `legal_actions` 枚举动作，不含 `Env::append_fizzling_effect_plays` 补的「声明需目标但当前无目标、引擎接受且效果落空」出牌；离线评测与教师演示的候选里有这类动作。
+3. **每回合决策上限**：离线评测 40 次决策后强制 `End`（`DECISIONS_PER_TURN`），房间服务没有该兜底；复核用 200 次的看门狗，实测 0 次触发。
+
+这三处尚未逐项隔离贡献度。在补齐（至少把选英雄接到 `hero_head`）并重跑复核前，神经策略保持非默认：`BOT_POLICY` 仍缺省 `heuristic`，复核成绩也不并入离线评测的结论。
+
+延迟门禁：release 下 `server/crates/room-service/tests/neural_bot.rs` 断言贪心与重排（`top_k = 2`）两种解码的 p99 < 20 ms，debug 构建只打印不设门禁。该测试夹具用零权重、256×3 主干，延迟只与网络结构有关，守住的是决策路径的量级上限。512×4 的真实成本按房间复核实测（release、10 线程并行、含编码与贪心解码）：每次决策 p50 53.3 ms、p99 87.6 ms、max 214 ms；单个学习者座位一局约 128 次决策，8 个座位全部走神经策略时的单房间算力需要单独评估。
 
 ## 6. 重训
 
@@ -280,3 +331,16 @@ output/ai-venv/                              # ai-python-setup 安装的 Python 
 5. 检查点选择只看固定种子集上的评测指标（平均名次），不看训练损失或训练内胜率。
 6. 选英雄独立头启用后，单座位构筑/八人完整对局的旧权重需要重训（缺 `hero_head.*`）；单座位构筑/八人完整对局的全局分布对手来自 `distribution_boards`，按「玩法 + 随从集合（卡、金色、当前攻血）」去重，只在英雄或实例编号上不同的棋盘算同一份对手。
 7. `History` 语义修正把 `SCHEMA_VERSION` 升到 3：观测维度与权重格式都没变，加载端不会拒绝旧检查点，实测同一份旧八人完整对局权重按新口径评测 4.01（改动前 4.00），差别在噪声内。但旧权重是从「对手棋盘写进自己槽位 + 8 座位共用一份」的数据里学出来的，与线上新口径不完全对应，上线神经策略前应按当前代码重跑八人完整对局。当前 v3 权重已按新口径重训（见 §2 实测）。
+8. 跨 run 热启动：`train-full-game` 的 `--board-value` / `--recruit` 只按目录里的 `deploy.safetensors` + `manifest.json` 加载（`Weights::load` 校验 `weights_version` 与 `catalog_hash`），因此可以把上一轮的部署权重当下一轮起点，省掉重新训练棋盘估值与单座位构筑。棋盘对 `--pairs` 仍是必填，卡表未变时可直接复用上一轮的 `pairs.jsonl`；卡表变了则必须重新 `make ai-board-pairs`（`catalog_hash` 不一致会拒绝加载旧权重）。
+
+   ```bash
+   # 新 run 目录只放本轮产物；起点用已接入的 output/models/full-game
+   make train-full-game AI_MODELS=$PWD/output/ai-runs/develop/<新 run> \
+       PAIRS=$PWD/output/ai-runs/develop/s9-fix-2026-12-01/board-value/pairs.jsonl \
+       BOARD_VALUE=$PWD/output/models/full-game \
+       RECRUIT=$PWD/output/models/full-game
+   make ai-eval DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000 ANCHOR=heuristic,weak
+   make room-review MODEL_DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000
+   ```
+
+   验收对照基线：`s9-fix-2026-12-01` 离线 2000 种子平均名次 3.277 ± 0.09（对启发式优势 +1.40 ± 0.10），房间复核见 §5。新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于基线时才值得替换 `output/models/full-game`。
