@@ -36,6 +36,14 @@ impl FullEnv {
         self.env.reset_with_candidates(seed, candidates)
     }
 
+    /// 按座位表一次性选定英雄并开局；转发给 [`Env::start_with_heroes`]。
+    pub fn start_with_heroes(
+        &mut self,
+        heroes: &BTreeMap<Seat, String>,
+    ) -> Result<(), EngineError> {
+        self.env.start_with_heroes(heroes)
+    }
+
     /// 为当前座位执行一个动作。
     pub fn step(&mut self, action: Action) -> Result<Step, EngineError> {
         self.env.step(action)

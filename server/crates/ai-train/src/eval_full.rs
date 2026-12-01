@@ -733,6 +733,47 @@ fn eval_game(
     let mut max_era_turn: Option<u8> = None;
     let mut empty_level_rerolls = 0usize;
     while steps < cfg.max_steps_per_game {
+        // 选英雄阶段：所有座位先各自选定，再统一应用开局，与房间服务
+        // 「暂存选择、阶段结束统一结算」同口径；后选者看不到先选者的状态。
+        if !env.started() {
+            let mut heroes: BTreeMap<Seat, String> = BTreeMap::new();
+            for seat in 0..PLAYER_COUNT as Seat {
+                if steps >= cfg.max_steps_per_game {
+                    break;
+                }
+                let candidates = env.action_candidates(seat);
+                if candidates.is_empty() {
+                    return Err(EvalError::NoData(format!("座位 {seat} 没有英雄候选")));
+                }
+                let choice = if seat == learner {
+                    let obs = env.observe(seat);
+                    let features: Vec<ActionFeatures> =
+                        candidates.iter().map(|(_, feature)| *feature).collect();
+                    let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                    argmax(&logits)
+                } else {
+                    // 锚点与线上启发式同口径：沿用候选顺序的第一张。
+                    0
+                };
+                let Action::PickHero { hero } = candidates[choice].0.clone() else {
+                    return Err(EvalError::NoData(format!(
+                        "座位 {seat} 的英雄候选不是 PickHero"
+                    )));
+                };
+                heroes.insert(seat, hero);
+                steps += 1;
+                per_turn[usize::from(seat)] += 1;
+                if seat == learner {
+                    decisions += 1;
+                }
+            }
+            if heroes.len() < PLAYER_COUNT {
+                break;
+            }
+            env.start_with_heroes(&heroes)
+                .map_err(|error| EvalError::NoData(error.0))?;
+            continue;
+        }
         let Some(seat) = env.current_seat() else {
             break;
         };

@@ -115,6 +115,25 @@ impl Env {
         Ok(())
     }
 
+    /// 按座位表一次性选定英雄并开局；每个英雄必须在该座位的候选内。
+    ///
+    /// 与房间服务「选英雄阶段先暂存、开局统一结算」同口径：调用时所有座位
+    /// 的选择一起生效，后选者不因先选者的状态改变而改变。
+    pub fn start_with_heroes(
+        &mut self,
+        heroes: &BTreeMap<Seat, String>,
+    ) -> Result<(), EngineError> {
+        for (seat, hero) in heroes {
+            let allowed = self.candidates.get(seat).cloned().unwrap_or_default();
+            if !allowed.contains(hero) {
+                return Err(EngineError(format!("座位 {seat} 的英雄 {hero} 不在候选内")));
+            }
+        }
+        self.engine.start_game(&mut self.state, heroes)?;
+        self.started = true;
+        Ok(())
+    }
+
     /// 本局已选定的英雄；未开始时为对应座位的候选列表。
     pub fn candidates(&self) -> &BTreeMap<Seat, Vec<String>> {
         &self.candidates
@@ -544,5 +563,43 @@ mod tests {
         assert!(!last.done);
         assert!(env.state.pending.is_empty(), "回合末应放弃全部待选");
         assert!(env.current_seat().is_some(), "应进入下一回合招募");
+    }
+
+    /// 每个座位两张英雄候选：按目录顺序切分。
+    fn hero_candidates(catalog: &Catalog) -> BTreeMap<Seat, Vec<String>> {
+        let ids: Vec<String> = catalog.heroes.values().map(|hero| hero.id.clone()).collect();
+        (0..PLAYER_COUNT)
+            .map(|seat| (seat as Seat, ids[seat * 2..seat * 2 + 2].to_vec()))
+            .collect()
+    }
+
+    #[test]
+    fn start_with_heroes_requires_candidates() {
+        let catalog = catalog();
+        let mut env = Env::new(&catalog);
+        let candidates = hero_candidates(&catalog);
+        env.reset_with_candidates(7, &candidates).expect("重置");
+        let mut heroes: BTreeMap<Seat, String> = candidates
+            .iter()
+            .map(|(seat, list)| (*seat, list[0].clone()))
+            .collect();
+        heroes.insert(0, "不在候选里的英雄".to_string());
+        assert!(env.start_with_heroes(&heroes).is_err());
+        assert!(!env.started());
+    }
+
+    #[test]
+    fn start_with_heroes_opens_the_game() {
+        let catalog = catalog();
+        let mut env = Env::new(&catalog);
+        let candidates = hero_candidates(&catalog);
+        env.reset_with_candidates(7, &candidates).expect("重置");
+        let heroes: BTreeMap<Seat, String> = candidates
+            .iter()
+            .map(|(seat, list)| (*seat, list[0].clone()))
+            .collect();
+        env.start_with_heroes(&heroes).expect("开局");
+        assert!(env.started());
+        assert_eq!(env.turn(), 1);
     }
 }
