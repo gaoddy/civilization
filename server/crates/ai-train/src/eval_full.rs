@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, dominant_playstyle};
+use ai_core::{Action, ActionFeatures, CardIndex, Encoder, Observation, dominant_playstyle};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::{SEAT_COUNT, allocate_candidates};
 use rule_engine::data::{Catalog, Era, Playstyle};
@@ -277,6 +277,23 @@ fn anchor_choice(
         Opponent::Weights(_) | Opponent::Random => None,
     };
     picked.map(|(index, _)| index)
+}
+
+/// 锚点在英雄阶段的选择：权重锚点用自己的 `hero_head` 给候选英雄打分；
+/// 启发式/弱贪心没有英雄头，返回 `None` 表示沿用候选第一张（与线上
+/// `Policy::pick_hero` 的默认值一致）。
+fn anchor_hero_choice(
+    opponent: &Opponent,
+    obs: &Observation,
+    candidates: &[(Action, ActionFeatures)],
+) -> Result<Option<usize>, EvalError> {
+    let Opponent::Weights(boxed) = opponent else {
+        return Ok(None);
+    };
+    let (opp_weights, opp_model) = &**boxed;
+    let features: Vec<ActionFeatures> = candidates.iter().map(|(_, feature)| *feature).collect();
+    let (logits, _) = forward(opp_weights, opp_model, obs, &features)?;
+    Ok(Some(argmax(&logits)))
 }
 
 /// 候选中「结束回合」的下标；找不到时退回 0。
@@ -736,15 +753,15 @@ fn eval_game(
                 if candidates.is_empty() {
                     return Err(EvalError::NoData(format!("座位 {seat} 没有英雄候选")));
                 }
+                let obs = env.observe(seat);
                 let choice = if seat == learner {
-                    let obs = env.observe(seat);
                     let features: Vec<ActionFeatures> =
                         candidates.iter().map(|(_, feature)| *feature).collect();
                     let (logits, _) = forward(weights, learner_model, &obs, &features)?;
                     argmax(&logits)
                 } else {
-                    // 锚点与线上启发式同口径：沿用候选顺序的第一张。
-                    0
+                    // 权重锚点用自己的英雄头；启发式/弱贪心沿用候选第一张。
+                    anchor_hero_choice(opponent, &obs, &candidates)?.unwrap_or(0)
                 };
                 let Action::PickHero { hero } = candidates[choice].0.clone() else {
                     return Err(EvalError::NoData(format!(
@@ -1172,6 +1189,63 @@ mod tests {
         }
         assert!(unmapped > 0, "该种子下应出现启发式意图不可映射的局面");
         assert!(retried > 0, "不可映射时应至少重试成功一次");
+    }
+
+    /// 权重锚点选英雄必须用自己的 `hero_head`，而不是候选第一张；
+    /// 启发式/弱贪心没有英雄头，沿用候选第一张（线上 `pick_hero` 的默认值）。
+    #[test]
+    fn weights_anchor_picks_hero_with_hero_head() {
+        let catalog = tiny_catalog();
+        let index = CardIndex::build(&catalog);
+        let seed = 0;
+        let listed = allocate_candidates(seed, &playstyles::draw(seed), &catalog);
+        let mut env = FullEnv::new(&catalog, League::new(0, 0));
+        env.reset(seed, &listed).expect("重置");
+        let seat = 0;
+        let options = env.action_candidates(seat);
+        assert!(options.len() >= 2, "至少两个英雄候选");
+        let Action::PickHero { hero } = options[1].0.clone() else {
+            panic!("英雄候选应为 PickHero");
+        };
+
+        let model = ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 16,
+            hidden: 64,
+            layers: 2,
+        };
+        let mut weights = seeded_weights(
+            &model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            11,
+        );
+        // 让英雄头的输出只取决于「第二张候选英雄」的嵌入：其余候选嵌入全零。
+        let inner = model.card_emb + model.hidden;
+        let mut hero_in = vec![0.0f32; model.hidden * inner];
+        hero_in[..model.card_emb].fill(1.0);
+        weights.set("hero_head.0.weight", hero_in);
+        weights.set("hero_head.0.bias", vec![0.0; model.hidden]);
+        weights.set("hero_head.1.weight", vec![1.0; model.hidden]);
+        weights.set("hero_head.1.bias", vec![0.0]);
+        let mut emb = vec![0.0f32; index.hero_count() * model.card_emb];
+        let hero_index = index.hero(&hero) as usize;
+        emb[hero_index * model.card_emb..(hero_index + 1) * model.card_emb].fill(1.0);
+        weights.set("hero.emb", emb);
+
+        let opponent = Opponent::weights(&weights).expect("锚点权重");
+        let obs = env.observe(seat);
+        assert_eq!(
+            anchor_hero_choice(&opponent, &obs, &options).expect("权重锚点选英雄"),
+            Some(1),
+            "权重锚点应选自己英雄头打分最高的候选"
+        );
+        assert_eq!(
+            anchor_hero_choice(&Opponent::Heuristic, &obs, &options).expect("启发式选英雄"),
+            None,
+            "启发式没有英雄头，沿用候选第一张"
+        );
     }
 
     /// 共享给分片线程的只读输入必须可跨线程共享；任一类型退化为非 `Sync`

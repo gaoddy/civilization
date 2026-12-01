@@ -197,7 +197,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
 
 /// 按启发式意图在候选动作里选一个；意图映射不进候选时加入 `blocked` 重新规划。
 ///
-/// `plan` 是规划函数（[`plan`] 或 `weak_greedy::choose` 这类同签名函数）。
+/// `plan` 是规划函数（[`plan`] 或 `ai_train` 里 `weak_greedy::choose` 这类同签名函数）。
 /// 连续失败超过 [`MAX_REPLANS_PER_SEAT_TURN`] 次返回 `None`，调用方决定是否结束回合。
 pub fn choose_on_candidates<F>(mut plan: F, candidates: &[Action]) -> Option<(usize, Intent)>
 where
