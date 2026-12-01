@@ -625,6 +625,10 @@ pub struct UpdateStats {
     pub opponent_rank_spread: Option<f64>,
     /// 对手平均名次减学习者名次（正数表示学习者排名更靠前）。
     pub rank_advantage: Option<f64>,
+    /// 本轮启发式座位的总决策数；没有启发式座位时为 `None`。
+    pub heuristic_decisions: Option<usize>,
+    /// 本轮启发式座位的平均名次；没有启发式座位完成的对局时为 `None`。
+    pub heuristic_mean_placement: Option<f64>,
 }
 
 /// 一轮训练请求；由采样侧在写满槽位后提交。

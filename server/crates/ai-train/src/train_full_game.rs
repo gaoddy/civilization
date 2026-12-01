@@ -410,6 +410,22 @@ struct SampleStats {
     decisions: usize,
     rearranges: usize,
     no_op_rearranges: usize,
+    /// 启发式座位的总决策数（所有启发式座位合计）。
+    heuristic_decisions: usize,
+    /// 启发式座位的平均名次（完成局的均值，未完成时为 0.0）。
+    heuristic_mean_placement: f32,
+}
+
+impl Default for SampleStats {
+    fn default() -> Self {
+        Self {
+            decisions: 0,
+            rearranges: 0,
+            no_op_rearranges: 0,
+            heuristic_decisions: 0,
+            heuristic_mean_placement: 0.0,
+        }
+    }
 }
 
 impl SampleStats {
@@ -447,6 +463,9 @@ struct RoundStatsAccumulator {
     truncated: usize,
     rearranges: usize,
     no_op_rearranges: usize,
+    heuristic_decisions: usize,
+    heuristic_placements_sum: f32,
+    heuristic_placements_count: usize,
     learner_placements: Vec<f32>,
     opponent_placements: Vec<f32>,
 }
@@ -462,6 +481,11 @@ impl RoundStatsAccumulator {
         }
         self.rearranges += outcome.stats.rearranges;
         self.no_op_rearranges += outcome.stats.no_op_rearranges;
+        self.heuristic_decisions += outcome.stats.heuristic_decisions;
+        if outcome.stats.heuristic_mean_placement > 0.0 {
+            self.heuristic_placements_sum += outcome.stats.heuristic_mean_placement;
+            self.heuristic_placements_count += 1;
+        }
         let Some(place) = outcome.placement else {
             return;
         };
@@ -511,6 +535,11 @@ impl RoundStatsAccumulator {
                     mean(&self.opponent_placements) - mean(&self.learner_placements),
                 ))
             },
+            heuristic_decisions: (self.heuristic_decisions > 0)
+                .then_some(self.heuristic_decisions),
+            heuristic_mean_placement: (self.heuristic_placements_count > 0).then(|| {
+                f64::from(self.heuristic_placements_sum / self.heuristic_placements_count as f32)
+            }),
         }
     }
 }
@@ -1110,6 +1139,11 @@ fn plan_full_game_episode(
     episode_index: usize,
     heuristic_count: usize,
 ) -> Result<FullGamePlan, FullGameError> {
+    if heuristic_count > 7 {
+        return Err(FullGameError::Plan(format!(
+            "heuristic_seats={heuristic_count} 超过上限 7（8 人里最多 7 个对手）"
+        )));
+    }
     let learner = (episode_index % PLAYER_COUNT) as Seat;
     let heuristic_seats = heuristic_seats_for(learner, heuristic_count);
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
@@ -1324,6 +1358,10 @@ fn run_full_game_episode_planned(
             let choice = opponent_choice(
                 opponent, env, seat, &obs, &options, weights, model, forced, rng,
             )?;
+            // 启发式座位的决策数累加到 heuristic_decisions。
+            if plan.heuristic_seats.contains(&seat) {
+                stats.heuristic_decisions += 1;
+            }
             (choice, None)
         };
         clock.stop(&mut timing, Segment::Forward);
@@ -1437,6 +1475,19 @@ fn run_full_game_episode_planned(
             if let Some(place) = env.placement(seat) {
                 outcomes.push((policy, learner_place < place));
             }
+        }
+    }
+    // 计算启发式座位的平均名次。
+    if !plan.heuristic_seats.is_empty() {
+        let mut heuristic_placements = Vec::new();
+        for &seat in &plan.heuristic_seats {
+            if let Some(place) = env.placement(seat) {
+                heuristic_placements.push(place);
+            }
+        }
+        if !heuristic_placements.is_empty() {
+            let sum: u32 = heuristic_placements.iter().map(|&p| u32::from(p)).sum();
+            stats.heuristic_mean_placement = sum as f32 / heuristic_placements.len() as f32;
         }
     }
     Ok((
@@ -3176,6 +3227,8 @@ mod grpo_tests {
                 decisions: rearranges,
                 rearranges,
                 no_op_rearranges,
+                heuristic_decisions: 0,
+                heuristic_mean_placement: 0.0,
             },
             placements,
             learner,
@@ -3516,6 +3569,19 @@ mod ablate_tests {
         assert_eq!(heuristic_seats_for(6, 2), vec![5, 7]);
         assert_eq!(heuristic_seats_for(7, 2), vec![5, 6]);
         assert!(heuristic_seats_for(3, 0).is_empty());
+    }
+
+    /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。
+    #[test]
+    fn heuristic_seats_over_seven_is_rejected() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(5, 8));
+        let result = plan_full_game_episode(&mut env, 0, 8);
+        assert!(result.is_err(), "heuristic_seats=8 应该报错");
+        assert!(
+            result.unwrap_err().contains("heuristic_seats"),
+            "错误消息应提到 heuristic_seats"
+        );
     }
 
     /// 启发式座位不消耗联盟随机流：两臂其余座位的对手序列一致。
