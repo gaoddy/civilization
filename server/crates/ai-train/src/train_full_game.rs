@@ -1110,6 +1110,11 @@ fn plan_full_game_episode(
     episode_index: usize,
     heuristic_count: usize,
 ) -> Result<FullGamePlan, FullGameError> {
+    if heuristic_count > 7 {
+        return Err(FullGameError::Plan(format!(
+            "heuristic_seats={heuristic_count} 超过上限 7（8 人里最多 7 个对手）"
+        )));
+    }
     let learner = (episode_index % PLAYER_COUNT) as Seat;
     let heuristic_seats = heuristic_seats_for(learner, heuristic_count);
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
@@ -3516,6 +3521,19 @@ mod ablate_tests {
         assert_eq!(heuristic_seats_for(6, 2), vec![5, 7]);
         assert_eq!(heuristic_seats_for(7, 2), vec![5, 6]);
         assert!(heuristic_seats_for(3, 0).is_empty());
+    }
+
+    /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。
+    #[test]
+    fn heuristic_seats_over_seven_is_rejected() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(5, 8));
+        let result = plan_full_game_episode(&mut env, 0, 8);
+        assert!(result.is_err(), "heuristic_seats=8 应该报错");
+        assert!(
+            result.unwrap_err().contains("heuristic_seats"),
+            "错误消息应提到 heuristic_seats"
+        );
     }
 
     /// 启发式座位不消耗联盟随机流：两臂其余座位的对手序列一致。
