@@ -175,16 +175,18 @@ class PlaystyleMechanicsTest(unittest.TestCase):
             "skills: [test-skill]")
         self.assertEqual(vd.keyword_errors(multi, "poison"), [])
 
-    def test_mimic_rejected_outside_cephalopod(self):
+    def test_mimic_allowed_outside_cephalopod(self):
+        # 破格规则放宽后，Mimic 不再限定头足纲；卡面文案与设计说明自行约束。
         skill = self._yaml(
             "id: test-mimic\neffects: OnPlay|Mimic|enemy:single|duration=combat"
         )
         skill["_rendered_effects"] = skill["effects"]
         skill_map = {"test-mimic": skill}
-        bad = self._yaml("id: bad-mimic\ncategories: [play:mammal]\nskills: [test-mimic]")
-        self.assertTrue(vd.mechanism_errors(bad, skill_map))
-        good = self._yaml("id: ok-mimic\ncategories: [play:cephalopod]\nskills: [test-mimic]")
-        self.assertEqual(vd.mechanism_errors(good, skill_map), [])
+        mammal = self._yaml("id: ok-mammal-mimic\ncategories: [play:mammal]\nskills: [test-mimic]")
+        self.assertEqual(vd.mechanism_errors(mammal, skill_map), [])
+        cephalopod = self._yaml(
+            "id: ok-cephalopod-mimic\ncategories: [play:cephalopod]\nskills: [test-mimic]")
+        self.assertEqual(vd.mechanism_errors(cephalopod, skill_map), [])
 
     def test_mimic_allowed_when_any_play_matches(self):
         skill = self._yaml(

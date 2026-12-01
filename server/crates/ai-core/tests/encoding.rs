@@ -130,7 +130,8 @@ fn observation_layout_is_stable() {
     assert_eq!(values[2], 1.0);
     // 金样本：字段顺序或归一化常数一改，这里必然失败。
     // 对手压力两维插在 header 之后，全向量后移两格，哈希随任务 6 更新。
-    assert_eq!(fnv(&values), 0x0e5b_df41_5881_a340);
+    // 新增卡牌改变 CardIndex 排序后，编码里的卡牌索引随之改变，金标准同步。
+    assert_eq!(fnv(&values), 0xfcc5_d9d3_f879_2340);
 }
 
 #[test]

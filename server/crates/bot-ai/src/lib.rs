@@ -1429,7 +1429,19 @@ mod tests {
 
     #[test]
     fn hero_power_skips_filtered_skill_without_candidate() {
-        let (engine, state) = hero_state("lisshi", &["saman"], 10);
+        // 李时珍新增了第二技能（本草良方，任意友方目标）；这里只保留带筛选的
+        // 本草纲目，继续验证「无候选时跳过」的行为。
+        let (mut engine, state) = hero_state("lisshi", &["saman"], 10);
+        let materia = engine
+            .catalog
+            .skill_id("materia-medica")
+            .expect("本草纲目应存在");
+        engine
+            .catalog
+            .heroes
+            .get_mut("lisshi")
+            .expect("李时珍应存在")
+            .skills = vec![materia];
         assert_eq!(choose_hero_power(&state, &state.players[0], &engine), None);
     }
 
