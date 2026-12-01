@@ -957,6 +957,9 @@ error.BAD_PAYLOAD,请求格式不正确
 error.CARD_NOT_IN_HAND,手牌中没有这张牌
 error.CODE_EXPIRED,验证码已过期
 error.CODE_INVALID,验证码错误
+error.DISPLAY_NAME_COOLDOWN,改名冷却未结束，%s 天后可再次改名
+error.DISPLAY_NAME_INVALID,展示名需为 2–20 个字符
+error.DISPLAY_NAME_TAKEN,该展示名已被占用
 error.FRIEND_ALREADY,你们已经是好友
 error.FRIEND_BUSY,对方正在对局中
 error.FRIEND_LIST_FULL,好友列表已满
@@ -1502,13 +1505,21 @@ ui.account.bind,绑定
 ui.account.binding,绑定中…
 ui.account.bound_note,手机号绑定后不可更换
 ui.account.change_avatar,更换头像
+ui.account.change_name,修改
 ui.account.code_sent,验证码已发送
 ui.account.display_name,显示名
 ui.account.load_failed,账号加载失败
 ui.account.loading,正在加载账号…
+ui.account.name_cancel,取消
+ui.account.name_cooldown,距离下次可改名还有 %s 天
+ui.account.name_editor_title,修改展示名
+ui.account.name_rule,2–20 个字符；改名后 30 天内不能再次修改
+ui.account.name_save,保存
+ui.account.name_saving,保存中…
 ui.account.phone,手机号
 ui.account.phone_bound,已绑定 %s
 ui.account.phone_code,验证码
+ui.account.phone_login_account,手机号为登录账号
 ui.account.phone_unbound,未绑定手机号
 ui.account.player_code,玩家编号
 ui.account.retry,重试
@@ -1729,6 +1740,8 @@ ui.login.steam.authenticating,正在校验 Steam 身份…
 ui.login.steam.connecting,正在连接服务器…
 ui.login.steam.exit,退出游戏
 ui.login.steam.failed,Steam 登录失败，请重试
+ui.login.steam.name_rule,2–20 个字符，全局唯一
+ui.login.steam.name_submit,使用此昵称登录
 ui.login.steam.network_error,网络异常，请重试
 ui.login.steam.not_logged_in,请先登录 Steam 客户端
 ui.login.steam.not_running,请从 Steam 启动游戏

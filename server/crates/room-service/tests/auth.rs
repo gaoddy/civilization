@@ -83,6 +83,7 @@ fn second_login_invalidates_previous_token() {
         player_id: "p_single".to_string(),
         player_code: "100000".to_string(),
         display_name: "玩家1".to_string(),
+        display_name_changed_at_ms: None,
         avatar_id: String::new(),
         phone: None,
         steam_id: None,

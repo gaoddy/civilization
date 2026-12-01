@@ -51,7 +51,7 @@
 | --- | --- |
 | `server/crates/room-service/src/steam.rs` | `SteamVerifier`：`Http` / `Disabled` / `Stub`；调用 `ISteamUserAuth/AuthenticateUserTicket`，超时 3 秒，不重试 |
 | `server/crates/room-service/src/phone_code.rs` | 绑定验证码：5 分钟过期、按账号 60 秒冷却；开发验证码固定 `123456` |
-| `server/crates/room-service/src/account.rs` | 手机号 / Steam 双身份登录、绑定与 `AccountView`；展示名截断 20 字符 |
+| `server/crates/room-service/src/account.rs` | 手机号 / Steam 双身份登录、绑定、展示名校验与改名、`AccountView`；Steam 个人资料名去空白后截断 20 字符，重名或过短返回 `DISPLAY_NAME_TAKEN` / `DISPLAY_NAME_INVALID` |
 | `server/crates/room-service/src/room.rs` | 房间内一次性邀请 token（60 秒）；不落库 |
 | `server/crates/room-service/src/net.rs` | 认证分支、账号、验证码、绑定、邀请 token 与成就下发 |
 | `server/migrations/0001_baseline.sql` | `phone` 可空、新增 `steam_id`；两者各自唯一，至少一个非空 |

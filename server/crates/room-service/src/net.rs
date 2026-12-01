@@ -776,6 +776,49 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     Err(error) => send_payload(&out_tx, &mut direct, &floor, "Error", &error),
                 }
             }
+            ClientMessage::SetDisplayName(request) => {
+                let Some(authorized) = session.clone() else {
+                    send_error(&out_tx, &mut direct, &floor, "AUTH_FAILED", "请先认证", false);
+                    continue;
+                };
+                let now = state.clock.now_ms();
+                let updated = state
+                    .accounts
+                    .lock()
+                    .await
+                    .set_display_name(&authorized.player_id, &request.display_name, now)
+                    .await;
+                match updated {
+                    Ok(mut view) => {
+                        apply_rank_to_account_view(&state, &authorized.player_id, &mut view).await;
+                        // 会话、社交资料与房间座位同步，好友与同房玩家立即看到新名字。
+                        // 用校验后的规范名（已去首尾空白），避免各存储与账号表不一致。
+                        let display_name = view.display_name.clone();
+                        state
+                            .sessions
+                            .lock()
+                            .await
+                            .set_display_name(&authorized.player_id, &display_name);
+                        state
+                            .social
+                            .lock()
+                            .await
+                            .set_display_name(&authorized.player_id, &display_name);
+                        if let Some(current) = session.as_mut() {
+                            current.display_name = display_name.clone();
+                        }
+                        if let Some((_, tx, _)) = room.clone() {
+                            let _ = tx.send(RoomMessage::Command(RoomCommand::SetDisplayName {
+                                player_id: authorized.player_id.clone(),
+                                display_name,
+                            }));
+                        }
+                        notify_presence(&state, &authorized.player_id).await;
+                        send_payload(&out_tx, &mut direct, &floor, "AccountView", &view);
+                    }
+                    Err(error) => send_payload(&out_tx, &mut direct, &floor, "Error", &error),
+                }
+            }
             ClientMessage::CreateRoom(_) => {
                 let Some(authorized) = session.clone() else {
                     send_error(
@@ -1810,6 +1853,7 @@ fn map_room_message(
         | ClientMessage::RequestPhoneCode(_)
         | ClientMessage::BindPhone(_)
         | ClientMessage::SetAvatar(_)
+        | ClientMessage::SetDisplayName(_)
         | ClientMessage::CreateRoomInvite(_)
         | ClientMessage::RedeemRoomInvite(_)
         | ClientMessage::RequestLeaderboard(_)
@@ -2683,6 +2727,19 @@ impl RoomTask {
                     rooms.set_avatar(&self.room_id, &player_id, &avatar_id)
                 };
                 // 头像已持久化，房间刷新失败不向客户端报错。
+                if result.is_ok() {
+                    self.broadcast_room_update().await;
+                }
+            }
+            RoomCommand::SetDisplayName {
+                player_id,
+                display_name,
+            } => {
+                let result = {
+                    let mut rooms = self.state.rooms.lock().await;
+                    rooms.set_display_name(&self.room_id, &player_id, &display_name)
+                };
+                // 展示名已持久化，房间刷新失败不向客户端报错。
                 if result.is_ok() {
                     self.broadcast_room_update().await;
                 }

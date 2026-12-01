@@ -29,6 +29,7 @@
       "RequestPhoneCode": "messages.schema.json#/$defs/RequestPhoneCode",
       "BindPhone": "messages.schema.json#/$defs/BindPhone",
       "SetAvatar": "messages.schema.json#/$defs/SetAvatar",
+      "SetDisplayName": "messages.schema.json#/$defs/SetDisplayName",
       "CreateRoomInvite": "messages.schema.json#/$defs/CreateRoomInvite",
       "RedeemRoomInvite": "messages.schema.json#/$defs/RedeemRoomInvite"
     },

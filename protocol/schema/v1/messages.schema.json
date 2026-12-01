@@ -672,6 +672,19 @@
         }
       }
     },
+    "SetDisplayName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayName"],
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "description": "新展示名；去首尾空白后 2–20 个字符，全局唯一"
+        }
+      }
+    },
     "CreateRoomInvite": {
       "type": "object",
       "additionalProperties": false,
@@ -690,13 +703,18 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "playerId", "playerCode", "displayName", "steamBound", "phoneBound",
-        "rating", "tier", "highestTier", "avatarId"
+        "playerId", "playerCode", "displayName", "displayNameChangeableAt",
+        "steamBound", "phoneBound", "rating", "tier", "highestTier", "avatarId"
       ],
       "properties": {
         "playerId": { "type": "string", "description": "内部不透明标识，不向玩家展示" },
         "playerCode": { "type": "string", "description": "6 位玩家编号" },
         "displayName": { "type": "string" },
+        "displayNameChangeableAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "可再次改名的时刻；null 表示立即可改。30 天冷却由服务端判定，此字段只用于展示"
+        },
         "avatarId": { "type": "string", "maxLength": 64, "description": "玩家头像 id；未选择为空串" },
         "steamBound": { "type": "boolean", "description": "账号是否绑定 Steam 身份" },
         "phoneBound": { "type": "boolean", "description": "账号是否绑定手机号" },

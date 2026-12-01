@@ -13,6 +13,9 @@ func _ready() -> void:
     await _check_send_code_countdown()
     await _check_bind_failure_keeps_input()
     await _check_avatar_picker()
+    await _check_phone_login_note()
+    await _check_name_editor()
+    await _check_name_cooldown()
     await _check_lobby_entry_visibility()
     Platform.clear_backend_for_test()
     GameStore.reset_session()
@@ -20,7 +23,13 @@ func _ready() -> void:
     _finish()
 
 
-func _seed_account(phone_bound: bool, masked_phone := "", avatar := "") -> void:
+func _seed_account(
+    phone_bound: bool,
+    masked_phone := "",
+    avatar := "",
+    steam_bound := true,
+    changeable_at: Variant = null
+) -> void:
     GameStore.reset_session()
     GameStore.handle(
         Protocol.MSG_ACCOUNT_VIEW,
@@ -29,9 +38,10 @@ func _seed_account(phone_bound: bool, masked_phone := "", avatar := "") -> void:
             "playerCode": "100001",
             "displayName": "甲",
             "avatarId": avatar,
-            "steamBound": true,
+            "steamBound": steam_bound,
             "phoneBound": phone_bound,
             "maskedPhone": masked_phone,
+            "displayNameChangeableAt": changeable_at,
         },
     )
 
@@ -222,7 +232,7 @@ func _check_lobby_entry_visibility() -> void:
     var dev_lobby = await _check_scene(LOBBY_SCENE, false)
     if dev_lobby == null:
         return
-    _expect(dev_lobby.find_child("AccountButton", true, false) == null, "非 Steam 构建没有账号入口")
+    _expect(dev_lobby.find_child("AccountButton", true, false) != null, "非 Steam 构建也有账号入口")
     dev_lobby.queue_free()
     await get_tree().process_frame
 
@@ -232,4 +242,111 @@ func _check_lobby_entry_visibility() -> void:
         return
     _expect(steam_lobby.find_child("AccountButton", true, false) != null, "Steam 构建显示账号入口")
     steam_lobby.queue_free()
+    await get_tree().process_frame
+
+
+func _check_phone_login_note() -> void:
+    _seed_account(true, "138****0000", "", false)
+    var instance = await _check_scene(ACCOUNT_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+    var note = instance.find_child("PhoneLoginNote", true, false)
+    _expect(note != null and note.visible, "手机号账号显示登录账号说明")
+    _expect(
+        str(note.text) == tr("ui.account.phone_login_account"), "登录账号说明文案"
+    )
+    _expect(not instance.find_child("BindForm", true, false).visible, "手机号账号不显示绑定表单")
+    instance.queue_free()
+    await get_tree().process_frame
+
+
+func _check_name_editor() -> void:
+    _seed_account(true, "138****0000")
+    var instance = await _check_scene(ACCOUNT_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+    var change = instance.find_child("ChangeNameButton", true, false)
+    _expect(change != null and change.visible and not change.disabled, "没有冷却时可修改展示名")
+    change.pressed.emit()
+    await get_tree().process_frame
+    _expect(instance.find_child("NameEditorOverlay", true, false) != null, "打开改名弹窗")
+
+    var field = instance.find_child("NameField", true, false)
+    field.text = "乙"
+    instance.find_child("SaveNameButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    _expect(
+        str(instance.find_child("NameError", true, false).text)
+        == tr("error.DISPLAY_NAME_INVALID"),
+        "过短展示名在本地拦截",
+    )
+
+    field.text = "新名字"
+    instance.find_child("SaveNameButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    _expect(instance.find_child("NameEditorOverlay", true, false) != null, "保存中保留弹窗")
+
+    GameStore.handle(
+        Protocol.MSG_ACCOUNT_VIEW,
+        {
+            "playerId": "p1",
+            "playerCode": "100001",
+            "displayName": "新名字",
+            "avatarId": "",
+            "steamBound": true,
+            "phoneBound": true,
+            "maskedPhone": "138****0000",
+            "displayNameChangeableAt": "2099-01-01T00:00:00Z",
+        },
+    )
+    await get_tree().process_frame
+    _expect(instance.find_child("NameEditorOverlay", true, false) == null, "保存成功关闭弹窗")
+    _expect(
+        str(instance.find_child("AccountName", true, false).text) == "新名字", "保存后刷新展示名"
+    )
+    _expect(instance.find_child("ChangeNameButton", true, false).disabled, "改名成功后进入冷却")
+    instance.queue_free()
+    await get_tree().process_frame
+
+    # 失败保留弹窗与输入，并在弹窗内提示。
+    _seed_account(true, "138****0000")
+    var another = await _check_scene(ACCOUNT_SCENE, false)
+    if another == null:
+        return
+    await get_tree().process_frame
+    another.find_child("ChangeNameButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    var name_field = another.find_child("NameField", true, false)
+    name_field.text = "被占用"
+    another.find_child("SaveNameButton", true, false).pressed.emit()
+    await get_tree().process_frame
+    GameStore.handle(
+        Protocol.MSG_ERROR,
+        {"code": "DISPLAY_NAME_TAKEN", "messageId": "error.DISPLAY_NAME_TAKEN"},
+    )
+    await get_tree().process_frame
+    _expect(another.find_child("NameEditorOverlay", true, false) != null, "改名失败保留弹窗")
+    _expect(
+        str(another.find_child("NameError", true, false).text)
+        == tr("error.DISPLAY_NAME_TAKEN"),
+        "改名失败在弹窗内提示",
+    )
+    _expect(str(name_field.text) == "被占用", "改名失败保留输入")
+    another.queue_free()
+    await get_tree().process_frame
+
+
+func _check_name_cooldown() -> void:
+    _seed_account(true, "138****0000", "", true, "2099-01-01T00:00:00Z")
+    var instance = await _check_scene(ACCOUNT_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+    var change = instance.find_child("ChangeNameButton", true, false)
+    _expect(change != null and change.disabled, "冷却期内禁用修改入口")
+    var hint = instance.find_child("NameHint", true, false)
+    _expect(hint != null and hint.visible and str(hint.text) != "", "冷却期内显示剩余天数")
+    instance.queue_free()
     await get_tree().process_frame

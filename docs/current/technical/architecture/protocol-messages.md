@@ -175,6 +175,12 @@
 | --- | --- | --- | --- |
 | `enabled` | boolean | 是 | 是否在开始时用机器人补满空位 |
 
+### SetDisplayName
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `displayName` | string | 是 | 新展示名；去首尾空白后 2–20 个字符，全局唯一 |
+
 ### StartGame
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -189,6 +195,7 @@
 | `playerId` | string | 是 | 内部不透明标识，不向玩家展示 |
 | `playerCode` | string | 是 | 6 位玩家编号 |
 | `displayName` | string | 是 |  |
+| `displayNameChangeableAt` | string | null | 是 | 可再次改名的时刻；null 表示立即可改。30 天冷却由服务端判定，此字段只用于展示 |
 | `avatarId` | string | 是 | 玩家头像 id；未选择为空串 |
 | `steamBound` | boolean | 是 | 账号是否绑定 Steam 身份 |
 | `phoneBound` | boolean | 是 | 账号是否绑定手机号 |

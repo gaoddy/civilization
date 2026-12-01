@@ -13,6 +13,7 @@ func _ready() -> void:
     _check_platform_url()
     await _check_account_and_achievements()
     await _check_login_steam_failure()
+    await _check_steam_name_prompt()
     await _check_login_steam_success()
     await _check_lobby_transport()
     await _check_dev_login_unchanged()
@@ -90,7 +91,14 @@ func _check_login_steam_failure() -> void:
         return
     await get_tree().process_frame
     _expect(
-        instance.find_children("*", "LineEdit", true, false).is_empty(),
+        instance.find_child("SteamNamePrompt", true, false) != null
+        and not instance.find_child("SteamNamePrompt", true, false).visible,
+        "Steam 登录默认不展开名字输入",
+    )
+    _expect(
+        instance.find_children("*", "LineEdit", true, false).all(
+            func(edit: LineEdit) -> bool: return not edit.is_visible_in_tree()
+        ),
         "Steam 登录不显示手机号表单",
     )
     var status = instance.find_child("StatusLabel", true, false)
@@ -154,5 +162,44 @@ func _check_dev_login_unchanged() -> void:
     _expect(instance.find_children("*", "LineEdit", true, false).size() == 3, "开发登录保留手机号、验证码与显示名三个输入框")
     _expect(instance.find_child("LoginButton", true, false) != null, "开发登录保留登录按钮")
     _expect(instance.find_child("RetryButton", true, false) == null, "开发登录没有 Steam 重试按钮")
+    instance.queue_free()
+    await get_tree().process_frame
+
+
+func _check_steam_name_prompt() -> void:
+    GameStore.reset_session()
+    _use_fake()
+    var instance = await _check_scene(LOGIN_SCENE, false)
+    if instance == null:
+        return
+    await get_tree().process_frame
+
+    GameStore.handle(
+        Protocol.MSG_ERROR,
+        {"code": "DISPLAY_NAME_TAKEN", "messageId": "error.DISPLAY_NAME_TAKEN"},
+    )
+    await get_tree().process_frame
+    var prompt = instance.find_child("SteamNamePrompt", true, false)
+    _expect(prompt != null and prompt.visible, "昵称被占用时展开名字输入")
+    _expect(not instance.find_child("RetryButton", true, false).visible, "输入新名字时收起重试")
+
+    var field = instance.find_child("SteamNameField", true, false)
+    var submit = instance.find_child("SteamNameSubmitButton", true, false)
+    var status = instance.find_child("StatusLabel", true, false)
+    field.text = "A"
+    submit.pressed.emit()
+    await get_tree().process_frame
+    _expect(
+        str(status.text) == UIWording.error_text("DISPLAY_NAME_INVALID"),
+        "过短昵称在本地拦截",
+    )
+
+    field.text = "新名字"
+    submit.pressed.emit()
+    await get_tree().process_frame
+    _expect(submit.disabled, "重发认证期间禁用提交")
+    _expect(str(status.text) == tr("ui.login.steam.authenticating"), "重发认证状态")
+
+    Net.disconnect_from_server()
     instance.queue_free()
     await get_tree().process_frame

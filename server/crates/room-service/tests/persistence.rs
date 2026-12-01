@@ -29,7 +29,7 @@ fn skip(name: &str) {
 async fn seed_accounts(db: &Arc<room_service::Db>) -> Vec<(String, String)> {
     let mut accounts = AccountStore::load(db.clone()).await.expect("账号应能载入");
     let mut seeded = Vec::new();
-    for (index, name) in ["甲", "乙", "丙"].iter().enumerate() {
+    for (index, name) in ["甲一", "乙一", "丙一"].iter().enumerate() {
         let phone = format!("1370000{:04}", index);
         let account = accounts
             .login(&phone, Some(name), NOW)
@@ -51,7 +51,7 @@ async fn account_identity_survives_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000001", Some("甲"), NOW)
+        .login("13800000001", Some("甲一"), NOW)
         .await
         .expect("首次登录应成功");
     assert_eq!(account.player_code.len(), 6);
@@ -63,7 +63,7 @@ async fn account_identity_survives_restart() {
         .expect("同号再登录应成功");
     assert_eq!(again.player_id, account.player_id);
     assert_eq!(again.player_code, account.player_code);
-    assert_eq!(again.display_name, "甲", "重新登录不覆盖已存展示名");
+    assert_eq!(again.display_name, "甲一", "重新登录不覆盖已存展示名");
 
     // 模拟重启：新的 AccountStore 从库重建，再按同号登录。
     let mut reloaded = AccountStore::load(store.db.clone())
@@ -75,7 +75,7 @@ async fn account_identity_survives_restart() {
         .expect("重启后同号登录应恢复账号");
     assert_eq!(restored.player_id, account.player_id);
     assert_eq!(restored.player_code, account.player_code);
-    assert_eq!(restored.display_name, "甲");
+    assert_eq!(restored.display_name, "甲一");
 
     let other = reloaded
         .login("13800000002", None, NOW)
@@ -747,4 +747,88 @@ async fn avatar_survives_restart() {
         Some("davinci"),
         "拒绝后保留原头像"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn display_name_rename_and_cooldown_survive_restart() {
+    let Some(store) = test_db().await else {
+        skip("display_name_rename_and_cooldown_survive_restart");
+        return;
+    };
+
+    let mut accounts = AccountStore::load(store.db.clone())
+        .await
+        .expect("账号应能载入");
+    let account = accounts
+        .login("13800000011", Some("旧名字"), NOW)
+        .await
+        .expect("账号应能创建");
+    let view = accounts
+        .set_display_name(&account.player_id, "新名字", NOW)
+        .await
+        .expect("首次改名不受冷却");
+    assert_eq!(view.display_name, "新名字");
+    assert_eq!(
+        view.display_name_changeable_at
+            .expect("改名后应下发冷却结束时刻")
+            .timestamp_millis(),
+        i64::try_from(NOW + 30 * DAY).expect("时间戳在范围内")
+    );
+
+    let cooldown = accounts
+        .set_display_name(&account.player_id, "再改一次", NOW + DAY)
+        .await
+        .expect_err("冷却期内不得再次改名");
+    assert_eq!(cooldown.code, ErrorCode::DisplayNameCooldown);
+    assert_eq!(cooldown.message_id, "error.DISPLAY_NAME_COOLDOWN");
+    assert_eq!(
+        cooldown.message_params.first().map(String::as_str),
+        Some("29"),
+        "剩余天数应作为文案参数下发"
+    );
+
+    let other = accounts
+        .login("13800000012", Some("另一个"), NOW)
+        .await
+        .expect("第二个账号应能创建");
+    let taken = accounts
+        .set_display_name(&account.player_id, "另一个", NOW + 30 * DAY)
+        .await
+        .expect_err("已被占用的展示名必须拒绝");
+    assert_eq!(taken.code, ErrorCode::DisplayNameTaken);
+
+    // 模拟重启：新名与冷却时间都从库恢复。
+    drop(accounts);
+    let mut reloaded = AccountStore::load(store.db.clone())
+        .await
+        .expect("重启后账号应能载入");
+    let restored = reloaded.view(&account.player_id).expect("改名后的账号存在");
+    assert_eq!(restored.display_name, "新名字");
+    assert_eq!(
+        restored
+            .display_name_changeable_at
+            .expect("冷却时刻应持久化")
+            .timestamp_millis(),
+        i64::try_from(NOW + 30 * DAY).expect("时间戳在范围内")
+    );
+    let early = reloaded
+        .set_display_name(&account.player_id, "再改一次", NOW + 29 * DAY)
+        .await
+        .expect_err("重启后冷却仍然有效");
+    assert_eq!(early.code, ErrorCode::DisplayNameCooldown);
+    let renamed = reloaded
+        .set_display_name(&account.player_id, "另一个二", NOW + 30 * DAY)
+        .await
+        .expect("冷却结束后应能再次改名");
+    assert_eq!(renamed.display_name, "另一个二");
+    assert_eq!(
+        reloaded
+            .view(&other.player_id)
+            .expect("第二个账号存在")
+            .display_name,
+        "另一个",
+        "改名不影响其他账号"
+    );
+
+    store.cleanup().await;
 }

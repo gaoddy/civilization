@@ -656,6 +656,22 @@ impl RoomRegistry {
         Ok(())
     }
 
+    /// 更新大厅座位上的玩家展示名；只改展示字段，不影响准备状态。
+    pub fn set_display_name(
+        &mut self,
+        room_id: &str,
+        player_id: &str,
+        display_name: &str,
+    ) -> Result<(), RoomError> {
+        let room = self.rooms.get_mut(room_id).ok_or(RoomError::NotFound)?;
+        if room.phase != Phase::Lobby {
+            return Err(RoomError::WrongPhase);
+        }
+        let slot = room.slot_mut(player_id).ok_or(RoomError::NotInRoom)?;
+        slot.display_name = display_name.to_string();
+        Ok(())
+    }
+
     /// 标记座位离线但保留座位，用于大厅断线宽限。
     pub fn mark_disconnected(
         &mut self,

@@ -9,8 +9,11 @@ const COUNTDOWN_SECONDS := 60
 var _status: Label
 var _form: VBoxContainer
 var _name_value: Label
+var _change_name_button: Button
+var _name_hint: Label
 var _code_value: Label
 var _phone_status: Label
+var _phone_login_note: Label
 var _phone_field: LineEdit
 var _code_field: LineEdit
 var _send_code_button: Button
@@ -34,6 +37,13 @@ var _countdown_left := 0.0
 ## 头像弹窗：待保存的 id 与保存中状态；保存中禁止关闭，结果由 AccountView / Error 驱动。
 var _avatar_pending := ""
 var _avatar_saving := false
+
+## 改名弹窗：保存中禁止重复提交，失败保留输入并在弹窗内提示。
+var _name_overlay: Control
+var _name_field: LineEdit
+var _name_error: Label
+var _name_save_button: Button
+var _name_saving := false
 
 
 func _ready() -> void:
@@ -92,7 +102,7 @@ func _build() -> void:
     column.add_child(top)
     column.add_child(HSeparator.new())
 
-    _name_value = _add_row(column, tr("ui.account.display_name"), "AccountName")
+    _build_name_row(column)
     _code_value = _add_row(column, tr("ui.account.player_code"), "AccountCode")
 
     column.add_child(HSeparator.new())
@@ -102,6 +112,13 @@ func _build() -> void:
     _phone_status = UIControls.label("", UITheme.font_size("font-body"))
     _phone_status.name = "PhoneStatus"
     column.add_child(_phone_status)
+
+    _phone_login_note = UIControls.label(
+        tr("ui.account.phone_login_account"), UITheme.font_size("font-body-sm")
+    )
+    _phone_login_note.name = "PhoneLoginNote"
+    _phone_login_note.visible = false
+    column.add_child(_phone_login_note)
 
     _form = VBoxContainer.new()
     _form.name = "BindForm"
@@ -153,6 +170,172 @@ func _add_row(parent: VBoxContainer, title: String, node_name: String) -> Label:
     row.add_child(value)
     parent.add_child(row)
     return value
+
+
+## 展示名一行：值 + 右侧「修改」入口，冷却期间禁用并在下方提示剩余天数。
+func _build_name_row(parent: VBoxContainer) -> void:
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", UITheme.space("space-md"))
+    row.add_child(
+        UIControls.label(tr("ui.account.display_name"), UITheme.font_size("font-body-sm"), false)
+    )
+    _name_value = UIControls.label("", UITheme.font_size("font-body"), false)
+    _name_value.name = "AccountName"
+    row.add_child(_name_value)
+    var spacer := Control.new()
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(spacer)
+    _change_name_button = UIControls.styled_button(
+        tr("ui.account.change_name"), "default", UITheme.stage_metric("action-button-height")
+    )
+    _change_name_button.name = "ChangeNameButton"
+    _change_name_button.pressed.connect(_open_name_editor)
+    row.add_child(_change_name_button)
+    parent.add_child(row)
+
+    _name_hint = UIControls.label("", UITheme.font_size("font-body-sm"))
+    _name_hint.name = "NameHint"
+    _name_hint.visible = false
+    parent.add_child(_name_hint)
+
+
+## 打开改名弹窗：初始值为当前展示名，取消不改动。
+func _open_name_editor() -> void:
+    if _name_overlay != null or _change_name_button.disabled:
+        return
+    _build_name_overlay()
+
+
+func _build_name_overlay() -> void:
+    _name_overlay = Control.new()
+    _name_overlay.name = "NameEditorOverlay"
+    _name_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+    _name_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    _name_overlay.z_index = 20
+    add_child(_name_overlay)
+
+    var dim := ColorRect.new()
+    dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+    var tint := UITheme.color("color-black")
+    tint.a = UITheme.opacity("scrim-alpha-gallery")
+    dim.color = tint
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _name_overlay.add_child(dim)
+
+    var center := CenterContainer.new()
+    center.set_anchors_preset(Control.PRESET_FULL_RECT)
+    _name_overlay.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised"))
+    center.add_child(panel)
+
+    var body := VBoxContainer.new()
+    body.add_theme_constant_override("separation", UITheme.space("space-md"))
+    panel.add_child(UIControls.margin(body, UITheme.space("space-lg")))
+
+    body.add_child(
+        UIControls.label(
+            tr("ui.account.name_editor_title"), UITheme.font_size("font-title"), false
+        )
+    )
+
+    var field := LoginField.new(
+        tr("ui.account.display_name"),
+        str(GameStore.account.get("displayName", GameStore.display_name)),
+    )
+    _name_field = field.edit
+    _name_field.name = "NameField"
+    body.add_child(field)
+
+    body.add_child(
+        UIControls.label(tr("ui.account.name_rule"), UITheme.font_size("font-body-sm"))
+    )
+
+    _name_error = UIControls.label("", UITheme.font_size("font-body-sm"))
+    _name_error.name = "NameError"
+    body.add_child(_name_error)
+
+    var footer := HBoxContainer.new()
+    footer.alignment = BoxContainer.ALIGNMENT_END
+    footer.add_theme_constant_override("separation", UITheme.space("space-md"))
+    body.add_child(footer)
+
+    var cancel := UIControls.styled_button(
+        tr("ui.account.name_cancel"), "default", UITheme.stage_metric("action-button-height")
+    )
+    cancel.name = "CancelNameButton"
+    cancel.pressed.connect(_close_name_overlay)
+    footer.add_child(cancel)
+
+    _name_save_button = UIControls.styled_button(
+        tr("ui.account.name_save"), "primary", UITheme.stage_metric("action-button-height")
+    )
+    _name_save_button.name = "SaveNameButton"
+    _name_save_button.pressed.connect(_save_name)
+    footer.add_child(_name_save_button)
+
+
+func _save_name() -> void:
+    if _name_saving:
+        return
+    var value := _name_field.text.strip_edges()
+    var chars := value.length()
+    if chars < 2 or chars > 20:
+        _name_error.text = tr("error.DISPLAY_NAME_INVALID")
+        return
+    if value == str(GameStore.account.get("displayName", GameStore.display_name)):
+        _close_name_overlay()
+        return
+    _name_saving = true
+    _name_error.text = ""
+    _name_save_button.disabled = true
+    _name_save_button.text = tr("ui.account.name_saving")
+    GameStore.set_display_name(value)
+
+
+func _close_name_overlay() -> void:
+    if _name_saving or _name_overlay == null:
+        return
+    _name_overlay.queue_free()
+    _name_overlay = null
+    _name_field = null
+    _name_error = null
+    _name_save_button = null
+
+
+## 保存成功：关闭弹窗并按新 `AccountView` 刷新；失败由 `_on_error` 在弹窗内提示。
+func _finish_name_save() -> void:
+    _name_saving = false
+    _close_name_overlay()
+    _status.text = ""
+    _render()
+
+
+## 展示名剩余冷却天数；无冷却或时间无效返回 0。
+func _name_cooldown_days() -> int:
+    var raw: Variant = GameStore.account.get("displayNameChangeableAt", null)
+    if raw == null:
+        return 0
+    var text := str(raw).strip_edges()
+    if text == "":
+        return 0
+    var unix := _parse_iso_unix(text)
+    if unix <= 0.0:
+        return 0
+    var remaining := unix - Time.get_unix_time_from_system()
+    if remaining <= 0.0:
+        return 0
+    return ceili(remaining / 86400.0)
+
+
+## 解析服务端的 RFC3339 时刻；本地只用于展示冷却，不参与规则判断。
+static func _parse_iso_unix(text: String) -> float:
+    var value := text.trim_suffix("Z")
+    var dot := value.find(".")
+    if dot != -1:
+        value = value.substr(0, dot)
+    return Time.get_unix_time_from_datetime_string(value)
 
 
 ## 头像板块：当前头像 + 名称 + 打开选择弹窗的入口。
@@ -338,6 +521,7 @@ func _finish_avatar_save(succeeded: bool) -> void:
 func _render() -> void:
     var has_account := not GameStore.account.is_empty()
     var phone_bound := bool(GameStore.account.get("phoneBound", false))
+    var steam_bound := bool(GameStore.account.get("steamBound", false))
     _name_value.text = str(GameStore.account.get("displayName", GameStore.display_name))
     _code_value.text = str(GameStore.account.get("playerCode", GameStore.player_code))
     _phone_status.text = (
@@ -345,10 +529,21 @@ func _render() -> void:
         if phone_bound
         else tr("ui.account.phone_unbound")
     )
+    # 手机号即登录账号：只展示掩码与说明，不提供绑定表单。
+    _phone_login_note.visible = has_account and phone_bound and not steam_bound
     _form.visible = has_account and not phone_bound and not _load_failed
     _retry_button.visible = _load_failed
     _bind_button.disabled = _busy
     _avatar_section.visible = has_account and not _load_failed
+    _change_name_button.visible = has_account and not _load_failed
+    var cooldown_days := _name_cooldown_days() if has_account and not _load_failed else 0
+    _change_name_button.disabled = cooldown_days > 0
+    if cooldown_days > 0:
+        _name_hint.visible = true
+        _name_hint.text = tr("ui.account.name_cooldown") % cooldown_days
+    else:
+        _name_hint.visible = false
+        _name_hint.text = ""
     if has_account:
         _avatar_current.set_art(UserAvatar.path_for(GameStore.avatar_id))
         _avatar_name.text = CardDB.user_avatar_name(GameStore.avatar_id)
@@ -375,6 +570,9 @@ func _on_account_changed() -> void:
     _awaiting_account = false
     _load_failed = false
     _busy = false
+    if _name_saving:
+        _finish_name_save()
+        return
     if _avatar_saving:
         _finish_avatar_save(true)
         return
@@ -391,6 +589,15 @@ func _on_code_sent() -> void:
 
 func _on_error() -> void:
     var code := str(GameStore.last_error.get("code", ""))
+    if _name_saving:
+        # 改名失败：保留弹窗与输入，在弹窗内展示错误（冷却会带剩余天数）。
+        _name_saving = false
+        if _name_save_button != null:
+            _name_save_button.disabled = false
+            _name_save_button.text = tr("ui.account.name_save")
+        if _name_error != null:
+            _name_error.text = UIWording.error_tooltip(code)
+        return
     if _avatar_saving:
         _finish_avatar_save(false)
         return

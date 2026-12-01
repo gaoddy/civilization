@@ -149,6 +149,11 @@ pub enum RoomCommand {
         player_id: String,
         avatar_id: String,
     },
+    /// 玩家展示名已更新；由连接层持久化后转发，仅大厅座位行需要刷新。
+    SetDisplayName {
+        player_id: String,
+        display_name: String,
+    },
     /// 招募意图；`client_intent_id` 用于幂等去重。
     Intent {
         player_id: String,
@@ -953,6 +958,8 @@ impl GameTask {
             }
             // 对局内座位行展示英雄头像；玩家头像变更不影响本局视图。
             RoomCommand::SetAvatar { .. } => Vec::new(),
+            // 对局内展示名快照已固定；改名从下一个房间或下一局生效。
+            RoomCommand::SetDisplayName { .. } => Vec::new(),
             RoomCommand::RequestSnapshot { player_id } => self.snapshot_for_player(&player_id),
             RoomCommand::Reconnect {
                 player_id,

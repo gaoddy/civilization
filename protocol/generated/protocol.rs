@@ -41,6 +41,7 @@ pub mod error {
 ///  "required": [
 ///    "avatarId",
 ///    "displayName",
+///    "displayNameChangeableAt",
 ///    "highestTier",
 ///    "phoneBound",
 ///    "playerCode",
@@ -57,6 +58,14 @@ pub mod error {
 ///    },
 ///    "displayName": {
 ///      "type": "string"
+///    },
+///    "displayNameChangeableAt": {
+///      "description": "可再次改名的时刻；null 表示立即可改。30 天冷却由服务端判定，此字段只用于展示",
+///      "type": [
+///        "string",
+///        "null"
+///      ],
+///      "format": "date-time"
 ///    },
 ///    "highestTier": {
 ///      "description": "历史最高段位 id，按最高积分与当前配置计算",
@@ -107,6 +116,11 @@ pub struct AccountView {
     pub avatar_id: AccountViewAvatarId,
     #[serde(rename = "displayName")]
     pub display_name: ::std::string::String,
+    ///可再次改名的时刻；null 表示立即可改。30 天冷却由服务端判定，此字段只用于展示
+    #[serde(rename = "displayNameChangeableAt")]
+    pub display_name_changeable_at: ::std::option::Option<
+        ::chrono::DateTime<::chrono::offset::Utc>,
+    >,
     ///历史最高段位 id，按最高积分与当前配置计算
     #[serde(rename = "highestTier")]
     pub highest_tier: ::std::string::String,
@@ -2367,6 +2381,9 @@ impl ::std::convert::From<ErrorMessage> for Error {
 ///    "PHONE_CODE_UNAVAILABLE",
 ///    "CODE_INVALID",
 ///    "CODE_EXPIRED",
+///    "DISPLAY_NAME_INVALID",
+///    "DISPLAY_NAME_TAKEN",
+///    "DISPLAY_NAME_COOLDOWN",
 ///    "ALREADY_IN_ROOM",
 ///    "QUEUE_ALREADY",
 ///    "QUEUE_IN_ROOM",
@@ -2483,6 +2500,12 @@ pub enum ErrorCode {
     CodeInvalid,
     #[serde(rename = "CODE_EXPIRED")]
     CodeExpired,
+    #[serde(rename = "DISPLAY_NAME_INVALID")]
+    DisplayNameInvalid,
+    #[serde(rename = "DISPLAY_NAME_TAKEN")]
+    DisplayNameTaken,
+    #[serde(rename = "DISPLAY_NAME_COOLDOWN")]
+    DisplayNameCooldown,
     #[serde(rename = "ALREADY_IN_ROOM")]
     AlreadyInRoom,
     #[serde(rename = "QUEUE_ALREADY")]
@@ -2549,6 +2572,9 @@ impl ::std::fmt::Display for ErrorCode {
             Self::PhoneCodeUnavailable => f.write_str("PHONE_CODE_UNAVAILABLE"),
             Self::CodeInvalid => f.write_str("CODE_INVALID"),
             Self::CodeExpired => f.write_str("CODE_EXPIRED"),
+            Self::DisplayNameInvalid => f.write_str("DISPLAY_NAME_INVALID"),
+            Self::DisplayNameTaken => f.write_str("DISPLAY_NAME_TAKEN"),
+            Self::DisplayNameCooldown => f.write_str("DISPLAY_NAME_COOLDOWN"),
             Self::AlreadyInRoom => f.write_str("ALREADY_IN_ROOM"),
             Self::QueueAlready => f.write_str("QUEUE_ALREADY"),
             Self::QueueInRoom => f.write_str("QUEUE_IN_ROOM"),
@@ -2610,6 +2636,9 @@ impl ::std::str::FromStr for ErrorCode {
             "PHONE_CODE_UNAVAILABLE" => Ok(Self::PhoneCodeUnavailable),
             "CODE_INVALID" => Ok(Self::CodeInvalid),
             "CODE_EXPIRED" => Ok(Self::CodeExpired),
+            "DISPLAY_NAME_INVALID" => Ok(Self::DisplayNameInvalid),
+            "DISPLAY_NAME_TAKEN" => Ok(Self::DisplayNameTaken),
+            "DISPLAY_NAME_COOLDOWN" => Ok(Self::DisplayNameCooldown),
             "ALREADY_IN_ROOM" => Ok(Self::AlreadyInRoom),
             "QUEUE_ALREADY" => Ok(Self::QueueAlready),
             "QUEUE_IN_ROOM" => Ok(Self::QueueInRoom),
@@ -8447,6 +8476,122 @@ pub struct SetBotFill {
 impl ::std::convert::From<&SetBotFill> for SetBotFill {
     fn from(value: &SetBotFill) -> Self {
         value.clone()
+    }
+}
+///`SetDisplayName`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "displayName"
+///  ],
+///  "properties": {
+///    "displayName": {
+///      "description": "新展示名；去首尾空白后 2–20 个字符，全局唯一",
+///      "type": "string",
+///      "maxLength": 20,
+///      "minLength": 2
+///    }
+///  },
+///  "additionalProperties": false
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct SetDisplayName {
+    ///新展示名；去首尾空白后 2–20 个字符，全局唯一
+    #[serde(rename = "displayName")]
+    pub display_name: SetDisplayNameDisplayName,
+}
+impl ::std::convert::From<&SetDisplayName> for SetDisplayName {
+    fn from(value: &SetDisplayName) -> Self {
+        value.clone()
+    }
+}
+///新展示名；去首尾空白后 2–20 个字符，全局唯一
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "新展示名；去首尾空白后 2–20 个字符，全局唯一",
+///  "type": "string",
+///  "maxLength": 20,
+///  "minLength": 2
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct SetDisplayNameDisplayName(::std::string::String);
+impl ::std::ops::Deref for SetDisplayNameDisplayName {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<SetDisplayNameDisplayName> for ::std::string::String {
+    fn from(value: SetDisplayNameDisplayName) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&SetDisplayNameDisplayName> for SetDisplayNameDisplayName {
+    fn from(value: &SetDisplayNameDisplayName) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for SetDisplayNameDisplayName {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 20usize {
+            return Err("longer than 20 characters".into());
+        }
+        if value.chars().count() < 2usize {
+            return Err("shorter than 2 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for SetDisplayNameDisplayName {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SetDisplayNameDisplayName {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SetDisplayNameDisplayName {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for SetDisplayNameDisplayName {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`ShopAffordance`

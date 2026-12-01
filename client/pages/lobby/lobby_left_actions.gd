@@ -21,8 +21,7 @@ func _init() -> void:
     FrameMaterial.set_guide_preference(friends_button, false)
 
     add_child(_entry_button(tr("ui.gallery.entry"), "GalleryButton", gallery_pressed))
-    if Platform.is_steam():
-        add_child(_entry_button(tr("ui.account.title"), "AccountButton", account_pressed))
+    add_child(_entry_button(tr("ui.account.title"), "AccountButton", account_pressed))
     add_child(
         _entry_button(tr("ui.leaderboard.entry"), "LeaderboardButton", leaderboard_pressed)
     )

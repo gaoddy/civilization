@@ -9,15 +9,15 @@ CREATE TABLE account (
     phone TEXT UNIQUE,
     steam_id TEXT UNIQUE,
     player_code TEXT NOT NULL UNIQUE CHECK (player_code ~ '^[0-9]{6}$'),
-    display_name TEXT NOT NULL CHECK (display_name <> ''),
+    display_name TEXT NOT NULL UNIQUE CHECK (char_length(display_name) BETWEEN 2 AND 20),
+    -- 最近一次成功改名时刻；NULL 表示从未改名，首次改名不受冷却。
+    display_name_changed_at TIMESTAMPTZ(3),
     avatar_id TEXT NOT NULL DEFAULT '',
     ordinal BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
     created_at TIMESTAMPTZ(3) NOT NULL,
     updated_at TIMESTAMPTZ(3) NOT NULL,
     CHECK (phone IS NOT NULL OR steam_id IS NOT NULL)
 );
-
-CREATE INDEX account_display_name_idx ON account (display_name, account_id);
 
 CREATE TABLE friendship (
     player_id TEXT NOT NULL REFERENCES account (account_id) ON DELETE CASCADE,

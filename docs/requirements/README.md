@@ -84,6 +84,7 @@
 | `R-OPS-OPER-051` | 宣发账号 | 待确认 | 待定 | 1 项 | [ops-marketing-accounts.md](ops-marketing-accounts.md) |
 | `R-OPS-OPER-052` | 家长 / 教育渠道与 Apple Arcade | 待确认 | 待定 | 1 项 | [ops-education-apple-arcade.md](ops-education-apple-arcade.md) |
 | `R-SYS-CLI-053` | 建房后进入房间等待页 | 已实现 | v0.2 | 无 | [system-room-create-navigation.md](system-room-create-navigation.md) |
+| `R-SOC-ACCT-054` | 账号页入口与展示名改名 | 已实现 | v0.2 | 无 | [account-display-name.md](account-display-name.md) |
 
 ## 相关文档
 

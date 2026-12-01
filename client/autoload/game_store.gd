@@ -416,9 +416,13 @@ func reset_session() -> void:
 
 
 ## Steam 登录：票据只在登录时使用，续登与重连仍走令牌。
-func login_steam(ticket: String, persona_name: String) -> void:
+## `override_name` 用于 Steam 首次登录时昵称被占用，玩家在登录页输入新名字后重发；
+## 非空时优先于 Steam 个人资料名。
+func login_steam(ticket: String, persona_name: String, override_name := "") -> void:
     var payload := {"steamTicket": ticket}
-    var name := steam_display_name(persona_name)
+    var name := steam_display_name(override_name)
+    if name == "":
+        name = steam_display_name(persona_name)
     if name != "":
         payload["displayName"] = name
         display_name = name
@@ -462,6 +466,11 @@ func request_account() -> void:
 ## 更换玩家头像；结果经 `AccountView` 写回 `avatar_id` 并触发 `account_changed`。
 func set_avatar(value: String) -> void:
     Net.send(Protocol.MSG_SET_AVATAR, {"avatarId": value})
+
+
+## 修改展示名；结果经 `AccountView` 写回 `display_name` 并触发 `account_changed`。
+func set_display_name(value: String) -> void:
+    Net.send(Protocol.MSG_SET_DISPLAY_NAME, {"displayName": value})
 
 
 ## 请求全服排行榜；结果经 `MSG_LEADERBOARD` 写入 `leaderboard`。

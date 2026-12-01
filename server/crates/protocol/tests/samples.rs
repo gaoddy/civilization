@@ -53,6 +53,7 @@ fn client_variant(message: &ClientMessage) -> &'static str {
         ClientMessage::RequestPhoneCode(_) => "RequestPhoneCode",
         ClientMessage::BindPhone(_) => "BindPhone",
         ClientMessage::SetAvatar(_) => "SetAvatar",
+        ClientMessage::SetDisplayName(_) => "SetDisplayName",
         ClientMessage::CreateRoomInvite(_) => "CreateRoomInvite",
         ClientMessage::RedeemRoomInvite(_) => "RedeemRoomInvite",
         ClientMessage::RequestLeaderboard(_) => "RequestLeaderboard",

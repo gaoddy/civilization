@@ -351,6 +351,13 @@ impl SocialStore {
         }
     }
 
+    /// 更新已登记玩家的展示名；未登记时不做任何事（登录时会补齐）。
+    pub fn set_display_name(&mut self, player_id: &str, display_name: &str) {
+        if let Some(profile) = self.profiles.get_mut(player_id) {
+            profile.display_name = display_name.to_string();
+        }
+    }
+
     /// 按玩家编号查资料。
     pub fn profile_by_code(&self, player_code: &str) -> Option<(&str, &Profile)> {
         let player_id = self.by_code.get(player_code)?;

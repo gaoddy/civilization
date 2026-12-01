@@ -35,6 +35,8 @@ pub struct StoredAccount {
     pub steam_id: Option<String>,
     pub player_code: String,
     pub display_name: String,
+    /// 最近一次成功改名时刻；从未改名为 `None`，首次改名不受冷却。
+    pub display_name_changed_at: Option<DateTime<Utc>>,
     /// 玩家头像 id；未选择时为空串，客户端回退默认头像。
     pub avatar_id: String,
     pub ordinal: i64,
@@ -47,6 +49,27 @@ pub enum BindPhoneOutcome {
     Bound(StoredAccount),
     /// 账号已绑定其他手机号，或目标手机号被其他账号占用。
     AlreadyBound,
+    /// 账号不存在。
+    NotFound,
+}
+
+/// 建号结果：新建账号，或展示名已被其他账号占用（不建号）。
+#[derive(Debug)]
+pub enum CreateAccountOutcome {
+    Created(StoredAccount),
+    DisplayNameTaken,
+}
+
+/// 改名结果。
+#[derive(Debug)]
+pub enum SetDisplayNameOutcome {
+    Updated(StoredAccount),
+    /// 展示名已被其他账号占用。
+    Taken,
+    /// 30 天冷却未结束；`changed_at` 为最近一次成功改名时刻。
+    Cooldown {
+        changed_at: DateTime<Utc>,
+    },
     /// 账号不存在。
     NotFound,
 }
@@ -268,7 +291,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn load_accounts(&self) -> DbResult<Vec<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
              FROM account ORDER BY ordinal",
         )
         .fetch_all(&self.pool)
@@ -319,7 +342,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account(&self, phone: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
              FROM account WHERE phone = $1",
         )
         .bind(phone)
@@ -334,7 +357,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account_by_steam(&self, steam_id: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
              FROM account WHERE steam_id = $1",
         )
         .bind(steam_id)
@@ -346,28 +369,30 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// 事务或写入失败时返回错误。同号并发创建视为已存在，回查后返回。
+    /// 事务或写入失败时返回错误。同号并发创建视为已存在，回查后返回；显式展示名
+    /// 已被占用时返回 [`CreateAccountOutcome::DisplayNameTaken`]。
     pub async fn create_account(
         &self,
         phone: &str,
         display_name: Option<&str>,
         at: DateTime<Utc>,
-    ) -> DbResult<StoredAccount> {
+    ) -> DbResult<CreateAccountOutcome> {
         self.create_account_with_identity(Some(phone), None, display_name, at)
             .await
     }
 
-    /// 按 SteamID 取账号，不存在则创建；默认展示名由持久化序号生成。
+    /// 按 SteamID 取账号，不存在则创建；默认展示名由 `display_name_seq` 生成。
     ///
     /// # Errors
     ///
-    /// 事务或写入失败时返回错误。同一 SteamID 并发创建视为已存在，回查后返回。
+    /// 事务或写入失败时返回错误。同一 SteamID 并发创建视为已存在，回查后返回；
+    /// 显式展示名已被占用时返回 [`CreateAccountOutcome::DisplayNameTaken`]。
     pub async fn create_steam_account(
         &self,
         steam_id: &str,
         display_name: Option<&str>,
         at: DateTime<Utc>,
-    ) -> DbResult<StoredAccount> {
+    ) -> DbResult<CreateAccountOutcome> {
         self.create_account_with_identity(None, Some(steam_id), display_name, at)
             .await
     }
@@ -379,24 +404,45 @@ impl Db {
         steam_id: Option<&str>,
         display_name: Option<&str>,
         at: DateTime<Utc>,
-    ) -> DbResult<StoredAccount> {
+    ) -> DbResult<CreateAccountOutcome> {
         let mut tx = self.pool.begin().await?;
         if let Some(account) = fetch_account_identity(&mut *tx, phone, steam_id).await? {
             tx.commit().await?;
-            return Ok(account);
+            return Ok(CreateAccountOutcome::Created(account));
         }
+
+        let explicit_name = match display_name {
+            Some(name) => {
+                let occupied: bool = sqlx::query_scalar(
+                    "SELECT EXISTS(SELECT 1 FROM account WHERE display_name = $1)",
+                )
+                .bind(name)
+                .fetch_one(&mut *tx)
+                .await?;
+                if occupied {
+                    tx.rollback().await?;
+                    return Ok(CreateAccountOutcome::DisplayNameTaken);
+                }
+                Some(name.to_string())
+            }
+            None => None,
+        };
+        // 默认名依赖插入后生成的账号序号，先写入不会与真实名字冲突的占位名。
+        let insert_name = explicit_name
+            .clone()
+            .unwrap_or_else(|| format!("pending-{}", &Uuid::new_v4().simple().to_string()[..8]));
 
         let account_id = format!("p_{}", Uuid::new_v4().simple());
         let inserted = sqlx::query_as::<_, StoredAccount>(
             "INSERT INTO account
                  (account_id, phone, steam_id, player_code, display_name, created_at, updated_at)
              VALUES ($1, $2, $3, nextval('player_code_seq')::text, $4, $5, $5)
-             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
         )
         .bind(&account_id)
         .bind(phone)
         .bind(steam_id)
-        .bind(display_name.unwrap_or("玩家"))
+        .bind(&insert_name)
         .bind(at)
         .fetch_one(&mut *tx)
         .await;
@@ -405,20 +451,43 @@ impl Db {
             Ok(account) => account,
             Err(error) => {
                 tx.rollback().await?;
+                if unique_violation_constraint(&error) == Some("account_display_name_key") {
+                    return Ok(CreateAccountOutcome::DisplayNameTaken);
+                }
                 let existing = match (phone, steam_id) {
                     (Some(phone), _) => self.find_account(phone).await?,
                     (_, Some(steam_id)) => self.find_account_by_steam(steam_id).await?,
                     _ => None,
                 };
                 if let Some(account) = existing {
-                    return Ok(account);
+                    return Ok(CreateAccountOutcome::Created(account));
                 }
                 return Err(error);
             }
         };
 
-        if display_name.is_none() {
-            account.display_name = format!("玩家{}", account.ordinal);
+        if explicit_name.is_none() {
+            // 默认名按账号序号生成；被玩家自定义名占用时继续向后寻找空闲序号。
+            let mut ordinal = account.ordinal;
+            let limit = account.ordinal.saturating_add(10_000);
+            loop {
+                let candidate = format!("玩家{ordinal}");
+                let occupied: bool = sqlx::query_scalar(
+                    "SELECT EXISTS(SELECT 1 FROM account WHERE display_name = $1)",
+                )
+                .bind(&candidate)
+                .fetch_one(&mut *tx)
+                .await?;
+                if !occupied {
+                    account.display_name = candidate;
+                    break;
+                }
+                ordinal = ordinal.saturating_add(1);
+                if ordinal > limit {
+                    tx.rollback().await?;
+                    return Err(sqlx::Error::Protocol("默认展示名生成失败".to_string()));
+                }
+            }
             sqlx::query(
                 "UPDATE account SET display_name = $2, updated_at = $3 WHERE account_id = $1",
             )
@@ -430,7 +499,7 @@ impl Db {
         }
 
         tx.commit().await?;
-        Ok(account)
+        Ok(CreateAccountOutcome::Created(account))
     }
 
     /// 给 Steam 账号绑定手机号；同号重复请求幂等。
@@ -446,7 +515,7 @@ impl Db {
     ) -> DbResult<BindPhoneOutcome> {
         let mut tx = self.pool.begin().await?;
         let existing = sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
              FROM account WHERE account_id = $1 FOR UPDATE",
         )
         .bind(account_id)
@@ -478,7 +547,7 @@ impl Db {
 
         let updated = sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET phone = $2, updated_at = $3 WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
         )
         .bind(account_id)
         .bind(phone)
@@ -514,13 +583,90 @@ impl Db {
     ) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET avatar_id = $2, updated_at = $3 WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
         )
         .bind(account_id)
         .bind(avatar_id)
         .bind(at)
         .fetch_optional(&self.pool)
         .await
+    }
+
+    /// 写入账号展示名并记录改名时刻；事务内串行化同一账号的并发改名。
+    ///
+    /// 同名视为幂等成功，不刷新冷却。`cooldown_ms` 由调用方按产品规则给出。
+    ///
+    /// # Errors
+    ///
+    /// 事务或写入失败时返回错误；唯一约束冲突映射为 [`SetDisplayNameOutcome::Taken`]。
+    pub async fn set_display_name(
+        &self,
+        account_id: &str,
+        display_name: &str,
+        cooldown_ms: u64,
+        at: DateTime<Utc>,
+    ) -> DbResult<SetDisplayNameOutcome> {
+        let mut tx = self.pool.begin().await?;
+        let existing = sqlx::query_as::<_, StoredAccount>(
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+             FROM account WHERE account_id = $1 FOR UPDATE",
+        )
+        .bind(account_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(existing) = existing else {
+            tx.rollback().await?;
+            return Ok(SetDisplayNameOutcome::NotFound);
+        };
+        if existing.display_name == display_name {
+            tx.commit().await?;
+            return Ok(SetDisplayNameOutcome::Updated(existing));
+        }
+        if let Some(changed_at) = existing.display_name_changed_at {
+            let elapsed_ms = at
+                .timestamp_millis()
+                .saturating_sub(changed_at.timestamp_millis());
+            if elapsed_ms < i64::try_from(cooldown_ms).unwrap_or(i64::MAX) {
+                tx.rollback().await?;
+                return Ok(SetDisplayNameOutcome::Cooldown { changed_at });
+            }
+        }
+        let occupied: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM account WHERE display_name = $1 AND account_id <> $2)",
+        )
+        .bind(display_name)
+        .bind(account_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if occupied {
+            tx.rollback().await?;
+            return Ok(SetDisplayNameOutcome::Taken);
+        }
+
+        let updated = sqlx::query_as::<_, StoredAccount>(
+            "UPDATE account SET display_name = $2, display_name_changed_at = $3, updated_at = $3
+             WHERE account_id = $1
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
+        )
+        .bind(account_id)
+        .bind(display_name)
+        .bind(at)
+        .fetch_one(&mut *tx)
+        .await;
+        match updated {
+            Ok(account) => {
+                tx.commit().await?;
+                Ok(SetDisplayNameOutcome::Updated(account))
+            }
+            Err(error) => {
+                tx.rollback().await?;
+                if unique_violation_constraint(&error) == Some("account_display_name_key") {
+                    Ok(SetDisplayNameOutcome::Taken)
+                } else {
+                    Err(error)
+                }
+            }
+        }
     }
 
     /// 载入未过期的社交数据，并顺手清理过期申请、发送记录与邀请。
@@ -974,6 +1120,15 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
         .is_some_and(|code| code == "23505")
 }
 
+/// 唯一约束冲突命中的约束名；非唯一约束冲突返回 `None`。
+fn unique_violation_constraint(error: &sqlx::Error) -> Option<&str> {
+    let database_error = error.as_database_error()?;
+    if database_error.code()? != "23505" {
+        return None;
+    }
+    database_error.constraint()
+}
+
 async fn fetch_account_identity<'e, E>(
     executor: E,
     phone: Option<&str>,
@@ -983,7 +1138,7 @@ where
     E: Executor<'e, Database = sqlx::Postgres>,
 {
     sqlx::query_as::<_, StoredAccount>(
-        "SELECT account_id, phone, steam_id, player_code, display_name, avatar_id, ordinal
+        "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
          FROM account WHERE phone = $1 OR steam_id = $2
          LIMIT 1",
     )

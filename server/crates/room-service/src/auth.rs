@@ -185,6 +185,7 @@ impl SessionStore {
                             player_code: self.allocate_code(&player_id),
                             player_id,
                             display_name,
+                            display_name_changed_at_ms: None,
                             avatar_id: String::new(),
                             phone: None,
                             steam_id: None,
@@ -256,6 +257,13 @@ impl SessionStore {
     pub fn set_avatar(&mut self, player_id: &str, avatar_id: &str) -> Option<Session> {
         let session = self.by_player.get_mut(player_id)?;
         session.avatar_id = avatar_id.to_string();
+        Some(session.clone())
+    }
+
+    /// 同步在线会话的展示名；会话不存在时返回 `None`（离线账号只落库）。
+    pub fn set_display_name(&mut self, player_id: &str, display_name: &str) -> Option<Session> {
+        let session = self.by_player.get_mut(player_id)?;
+        session.display_name = display_name.to_string();
         Some(session.clone())
     }
 

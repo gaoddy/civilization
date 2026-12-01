@@ -103,7 +103,8 @@ protocol/
 ## 6. 好友、在线状态与房间邀请
 
 - 存储：账号、好友关系、待处理申请与发送记录、最近对局、房间邀请落 PostgreSQL（表见 `server/migrations/0001_baseline.sql`，逐表说明见 [表文档](models/README.md)）。`AccountStore` 与 `SocialStore` 在内存中持有全量缓存，读走内存；写操作先落库、成功后再改内存，失败回 `INTERNAL_ERROR` 且内存不变。启动时 `Db` 全量载入并清理过期申请、发送记录与邀请；未配置 `DATABASE_URL` 时进程退化为纯内存模式（仅供本地开发，启动时打印提示）。
-- 注册：认证成功时用手机号解析账号（`account` 表 `account_id` 即 `playerId`），按 `player_code` 注册档案；`playerCode` 为 6 位数字（`100000` 起，`player_code_seq` 分配、`player_code` 唯一约束兜底），同一手机号复用同一编号，不对其它账号复用；`displayName` 首次创建为 `玩家N`（`account.ordinal` 自增序号，重启不回退），重复登录不覆盖已设置的名字。玩家对外只暴露编号，不暴露 `playerId`。
+- 注册：认证成功时用手机号解析账号（`account` 表 `account_id` 即 `playerId`），按 `player_code` 注册档案；`playerCode` 为 6 位数字（`100000` 起，`player_code_seq` 分配、`player_code` 唯一约束兜底），同一手机号复用同一编号，不对其它账号复用；`displayName` 新账号须为 2–20 字符且全局唯一，显式名被占用返回 `DISPLAY_NAME_TAKEN`；未提供时按 `account.ordinal` 生成 `玩家N`，被占用则向后寻找空闲序号；已有账号重复登录不校验也不覆盖展示名。玩家对外只暴露编号，不暴露 `playerId`。
+- 改名：`SetDisplayName{displayName}` 校验 2–20 字符（`DISPLAY_NAME_INVALID`）、全局唯一（`DISPLAY_NAME_TAKEN`）与 30 天冷却（`DISPLAY_NAME_COOLDOWN`，`messageParams` 带剩余天数）；同名保存幂等且不刷新冷却。成功后同步会话、社交资料与房间座位（仅 `Lobby` 阶段广播 `RoomUpdate`），并推送 `AccountView`。
 - 申请：`FriendRequest{toPlayerCode}` 按编号查找目标；自己、已是好友、任一方有待处理申请（四向检查）分别回 `FRIEND_SELF`、`FRIEND_ALREADY`、`FRIEND_REQUEST_PENDING`；申请 7 天过期，被拒绝后 24 小时内同一人最多再申请 3 次（`FRIEND_REQUEST_LIMIT`）。
 - 上限：好友 100（双向），收到的待处理申请 20；超出回 `FRIEND_LIST_FULL` / `FRIEND_REQUEST_FULL`。
 - 同意/拒绝：`FriendRespond{fromPlayerId, accept}` 只处理发给自己的申请；双方都会收到最新 `FriendUpdate`。

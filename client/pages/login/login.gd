@@ -10,6 +10,10 @@ var _code: LineEdit
 var _name: LineEdit
 var _retry_button: Button
 var _exit_button: Button
+## Steam 首次登录昵称被占用或非法时展开的名字输入区。
+var _name_prompt: VBoxContainer
+var _steam_name: LineEdit
+var _name_submit: Button
 
 var _steam_ticket := ""
 var _steam_persona := ""
@@ -92,6 +96,8 @@ func _build_steam(box: VBoxContainer) -> void:
     _status.name = "StatusLabel"
     box.add_child(_status)
 
+    _build_steam_name_prompt(box)
+
     _retry_button = UIControls.button(tr("ui.login.steam.retry"))
     _retry_button.name = "RetryButton"
     _retry_button.pressed.connect(_on_retry_pressed)
@@ -108,6 +114,28 @@ func _add_field(parent: VBoxContainer, title: String, value: String) -> LineEdit
     var field := LoginField.new(title, value)
     parent.add_child(field)
     return field.edit
+
+
+## 昵称被占用或非法时展开：玩家输入新名字，用同一票据重发认证。
+func _build_steam_name_prompt(box: VBoxContainer) -> void:
+    _name_prompt = VBoxContainer.new()
+    _name_prompt.name = "SteamNamePrompt"
+    _name_prompt.visible = false
+    _name_prompt.add_theme_constant_override("separation", UITheme.space("space-md"))
+    box.add_child(_name_prompt)
+
+    _steam_name = _add_field(_name_prompt, tr("ui.login.display_name"), "")
+    _steam_name.name = "SteamNameField"
+    _steam_name.max_length = 20
+
+    _name_prompt.add_child(
+        UIControls.label(tr("ui.login.steam.name_rule"), UITheme.font_size("font-body-sm"))
+    )
+
+    _name_submit = UIControls.button(tr("ui.login.steam.name_submit"))
+    _name_submit.name = "SteamNameSubmitButton"
+    _name_submit.pressed.connect(_on_steam_name_submit)
+    _name_prompt.add_child(_name_submit)
 
 
 func _on_login_pressed() -> void:
@@ -201,9 +229,33 @@ func _on_exit_pressed() -> void:
 
 ## 失败状态只保留一个文案，并给出唯一出口：「重试」。
 func _show_steam_failure(reason: String) -> void:
+    _name_prompt.visible = false
     _status.text = _steam_failure_text(reason)
     _retry_button.visible = true
     _retry_button.disabled = false
+
+
+## 昵称被占用或非法：展开名字输入区，玩家换名后用同一票据重发。
+func _show_steam_name_prompt(code: String) -> void:
+    _retry_button.visible = false
+    _name_prompt.visible = true
+    _name_submit.disabled = false
+    _name_submit.text = tr("ui.login.steam.name_submit")
+    _status.text = UIWording.error_tooltip(code)
+    _steam_name.grab_focus()
+
+
+func _on_steam_name_submit() -> void:
+    var value := _steam_name.text.strip_edges()
+    if value.length() < 2 or value.length() > 20:
+        _status.text = UIWording.error_text(Protocol.ERROR_DISPLAY_NAME_INVALID)
+        return
+    if _steam_ticket == "":
+        _show_steam_failure("auth_failed")
+        return
+    _name_submit.disabled = true
+    _status.text = tr("ui.login.steam.authenticating")
+    GameStore.login_steam(_steam_ticket, _steam_persona, value)
 
 
 func _steam_failure_text(reason: String) -> String:
@@ -293,6 +345,12 @@ func _on_error() -> void:
         return
     var code := str(GameStore.last_error.get("code", ""))
     if Platform.is_steam():
+        if (
+            code == Protocol.ERROR_DISPLAY_NAME_TAKEN
+            or code == Protocol.ERROR_DISPLAY_NAME_INVALID
+        ):
+            _show_steam_name_prompt(code)
+            return
         _show_steam_failure(code)
         return
     _status.text = UIWording.error_text(code)

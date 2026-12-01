@@ -21,7 +21,7 @@ pub mod client {
         FriendRemove, FriendRequest, FriendRespond, IntentMessage, InviteToRoom, JoinQueue,
         JoinRoom, KickMember, LeaveQueue, LeaveRoom, Ready, Reconnect, RedeemRoomInvite,
         RequestAccount, RequestLeaderboard, RequestPhoneCode, RequestProfile, RequestSnapshot,
-        RespondInvite, SelectHeroCard, SetAvatar, SetBotFill, StartGame,
+        RespondInvite, SelectHeroCard, SetAvatar, SetBotFill, SetDisplayName, StartGame,
     };
 }
 
@@ -95,6 +95,7 @@ pub enum ClientMessage {
     RequestPhoneCode(RequestPhoneCode),
     BindPhone(BindPhone),
     SetAvatar(SetAvatar),
+    SetDisplayName(SetDisplayName),
     CreateRoomInvite(CreateRoomInvite),
     RedeemRoomInvite(RedeemRoomInvite),
     RequestLeaderboard(RequestLeaderboard),
@@ -196,6 +197,7 @@ impl ClientEnvelope {
             "RequestPhoneCode" => parse_payload(payload()).map(ClientMessage::RequestPhoneCode),
             "BindPhone" => parse_payload(payload()).map(ClientMessage::BindPhone),
             "SetAvatar" => parse_payload(payload()).map(ClientMessage::SetAvatar),
+            "SetDisplayName" => parse_payload(payload()).map(ClientMessage::SetDisplayName),
             "CreateRoomInvite" => parse_payload(payload()).map(ClientMessage::CreateRoomInvite),
             "RedeemRoomInvite" => parse_payload(payload()).map(ClientMessage::RedeemRoomInvite),
             "RequestLeaderboard" => parse_payload(payload()).map(ClientMessage::RequestLeaderboard),

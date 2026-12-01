@@ -95,6 +95,27 @@ impl WsClient {
         }
     }
 
+    /// 手机号登录并指定展示名。
+    async fn login_phone_named(
+        &mut self,
+        phone: &str,
+        code: &str,
+        display_name: &str,
+    ) -> Result<AuthResult, ErrorMessage> {
+        self.send(
+            "AuthRequest",
+            json!({ "phone": phone, "code": code, "displayName": display_name }),
+        )
+        .await;
+        loop {
+            match self.recv().await.expect("连接在认证前关闭") {
+                ServerMessage::AuthResult(result) => return Ok(result),
+                ServerMessage::Error(error) => return Err(error),
+                _ => continue,
+            }
+        }
+    }
+
     async fn recv_account_view(&mut self) -> AccountView {
         loop {
             match self.recv().await.expect("连接在账号视图前关闭") {
@@ -435,4 +456,79 @@ async fn invalid_phone_is_rejected() {
         .await
         .expect_err("格式非法必须拒绝");
     assert_eq!(error.code, ErrorCode::PhoneInvalid);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn steam_login_rejects_taken_display_name_without_creating_account() {
+    let addr = server(SteamVerifier::stub_ok(STEAM_ID)).await;
+
+    let mut phone_client = WsClient::connect(addr).await;
+    phone_client
+        .login_phone_named("13800000001", DEV_PHONE_CODE, "Ada")
+        .await
+        .expect("手机号账号应先占用该展示名");
+
+    let mut client = WsClient::connect(addr).await;
+    let error = client
+        .login("deadbeef", Some("Ada"))
+        .await
+        .expect_err("展示名被占用时必须拒绝建号");
+    assert_eq!(error.code, ErrorCode::DisplayNameTaken);
+    assert!(!error.retryable, "换一个展示名才能重试");
+
+    // 换名重发即可建号；若上次已偷偷建号，这里会沿用旧名并断言失败。
+    client
+        .login("deadbeef", Some("Ada L"))
+        .await
+        .expect("换用未占用的展示名应能建号");
+    let view = client.recv_account_view().await;
+    assert_eq!(view.display_name, "Ada L");
+    assert!(view.steam_bound);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn steam_login_rejects_too_short_display_name() {
+    let addr = server(SteamVerifier::stub_ok(STEAM_ID)).await;
+    let mut client = WsClient::connect(addr).await;
+    let error = client
+        .login("deadbeef", Some("A"))
+        .await
+        .expect_err("单字符展示名必须拒绝");
+    assert_eq!(error.code, ErrorCode::DisplayNameInvalid);
+
+    client
+        .login("deadbeef", Some("AB"))
+        .await
+        .expect("两字符展示名应通过校验并建号");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn steam_relogin_keeps_renamed_display_name() {
+    let addr = server(SteamVerifier::stub_ok(STEAM_ID)).await;
+
+    let mut client = WsClient::connect(addr).await;
+    client
+        .login("deadbeef", Some("Ada"))
+        .await
+        .expect("首次 Steam 登录应建号");
+    client.recv_account_view().await;
+
+    client
+        .send("SetDisplayName", json!({ "displayName": "Ada L" }))
+        .await;
+    let renamed = client.recv_account_view().await;
+    assert_eq!(renamed.display_name, "Ada L");
+    assert!(
+        renamed.display_name_changeable_at.is_some(),
+        "改名成功后应下发可再次改名时刻"
+    );
+
+    // 再次 Steam 登录携带新的个人资料名，但已有账号保留玩家自己设定的展示名。
+    let mut again = WsClient::connect(addr).await;
+    again
+        .login("deadbeef", Some("另一个名字"))
+        .await
+        .expect("同一 SteamID 再登录应成功");
+    let view = again.recv_account_view().await;
+    assert_eq!(view.display_name, "Ada L", "Steam 重登不得覆盖已改名");
 }
