@@ -1,6 +1,7 @@
 ---
 id: trigger-friendly-growth-self-plus-1-attack
 template: ally-growth-self-attack(attack=1)
+text_golden: 每当一个友方随从获得成长，获得 +2 攻击力
 ---
 
 # trigger-friendly-growth-self-plus-1-attack

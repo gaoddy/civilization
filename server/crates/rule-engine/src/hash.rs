@@ -281,6 +281,9 @@ fn hash_player(hasher: &mut Hasher, player: &PlayerState) {
     hasher.u8(player.seat);
     hasher.i32(player.hp);
     hasher.u8(player.gold);
+    hasher.u8(player.gold_cap_bonus);
+    hasher.u16(player.gold_debt);
+    hasher.u8(player.gold_debt_installment);
     hasher.u8(era_tag(player.era));
 
     hasher.len(player.shop.len());

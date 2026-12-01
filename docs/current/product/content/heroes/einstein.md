@@ -2,7 +2,7 @@
 id: einstein
 name: 爱因斯坦
 categories: [play:mammal, play:bird]
-skills: [mass-energy-equivalence, light-speed-strike]
+skills: [mass-energy-equivalence, light-speed-strike, time-dilation]
 introduction: 德裔物理学家，1905 年提出狭义相对论、解释光电效应并给出质能等价，重塑了时间、空间与能量的关系。
 ---
 
@@ -15,7 +15,7 @@ introduction: 德裔物理学家，1905 年提出狭义相对论、解释光电�
 | id | einstein |
 | 名称 | 爱因斯坦 |
 | 玩法 | 哺乳纲、鸟纲 |
-| 技能 | mass-energy-equivalence；light-speed-strike |
+| 技能 | mass-energy-equivalence；light-speed-strike；time-dilation |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 德裔物理学家，1905 年提出狭义相对论、解释光电�
 
 ## 效果
 
-使你的所有随从获得一次成长；使一个友方随从本回合获得连击
+使你的所有随从获得一次成长；使一个友方随从本回合获得连击；下回合开始时额外获得 10 金
 
 ## 设计说明
 

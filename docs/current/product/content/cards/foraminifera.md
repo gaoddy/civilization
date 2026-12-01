@@ -7,8 +7,8 @@ taxon: rotaliidae
 subtype: protozoa
 level: 5
 era: prehistoric
-attack: 7
-health: 9
+attack: 2
+health: 20
 skills: [devour-4, aura-other-protozoa-plus-1-attack]
 aura_core: true
 ---
@@ -26,8 +26,8 @@ aura_core: true
 | 子类 | 原生生物 |
 | 星级 | 5 |
 | 时代 | 史前 |
-| 攻击力 | 7 |
-| 生命值 | 9 |
+| 攻击力 | 2 |
+| 生命值 | 20 |
 | 关键词 | 无 |
 | 技能 | devour-4；aura-other-protozoa-plus-1-attack |
 | 科学分类 | 原生生物界 › 有孔虫门 › 球房虫纲 › 轮虫目 › 轮虫科 |

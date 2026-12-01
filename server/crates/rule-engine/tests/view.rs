@@ -103,7 +103,7 @@ fn hero_power_reads_hero_pool() {
 #[test]
 fn hero_powers_lists_every_active_skill_in_card_order() {
     let (engine, mut state) = setup();
-    // 爱因斯坦有两个主动技能：质能方程与光速出击。
+    // 爱因斯坦有三个主动技能：质能方程、光速出击与时间膨胀。
     state.players[0].hero = Some("einstein".to_string());
 
     let powers = &view(&engine, &state, 0)
@@ -115,7 +115,7 @@ fn hero_powers_lists_every_active_skill_in_card_order() {
             .iter()
             .map(|power| power.skill_id.as_str())
             .collect::<Vec<_>>(),
-        vec!["mass-energy-equivalence", "light-speed-strike"],
+        vec!["mass-energy-equivalence", "light-speed-strike", "time-dilation"],
         "全部主动技能按英雄卡顺序逐个给出"
     );
     assert_eq!(
@@ -126,6 +126,7 @@ fn hero_powers_lists_every_active_skill_in_card_order() {
         vec![
             ("mass-energy-equivalence", false),
             ("light-speed-strike", true),
+            ("time-dilation", false),
         ],
         "全部主动技能按英雄卡顺序逐个给出，目标需求各自计算"
     );

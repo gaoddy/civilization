@@ -2,7 +2,7 @@
 id: fleming
 name: 弗莱明
 categories: [play:virus]
-skills: [virus-growth-once]
+skills: [virus-growth-once, antibiotic-spread]
 introduction: 英国细菌学家，1928 年发现青霉素，开启抗生素时代，让细菌感染第一次可以被系统治疗。
 ---
 
@@ -15,7 +15,7 @@ introduction: 英国细菌学家，1928 年发现青霉素，开启抗生素时�
 | id | fleming |
 | 名称 | 弗莱明 |
 | 玩法 | 病毒 |
-| 技能 | virus-growth-once |
+| 技能 | virus-growth-once；antibiotic-spread |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 英国细菌学家，1928 年发现青霉素，开启抗生素时�
 
 ## 效果
 
-使一个友方病毒随从获得一次成长
+使一个友方病毒随从获得一次成长；回合开始时，你的细菌随从获得 +1/+1
 
 ## 设计说明
 

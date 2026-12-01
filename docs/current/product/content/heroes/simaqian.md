@@ -2,7 +2,7 @@
 id: simaqian
 name: 司马迁
 categories: [play:mammal]
-skills: [aura-all-plus-0-plus-1]
+skills: [aura-all-plus-0-plus-1, historical-record]
 introduction: 西汉史学家，《史记》以纪传体通史体例记载上起黄帝下至汉武帝的三千年历史，被誉为史家之绝唱。
 ---
 
@@ -15,7 +15,7 @@ introduction: 西汉史学家，《史记》以纪传体通史体例记载上起
 | id | simaqian |
 | 名称 | 司马迁 |
 | 玩法 | 哺乳纲 |
-| 技能 | aura-all-plus-0-plus-1 |
+| 技能 | aura-all-plus-0-plus-1；historical-record |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 西汉史学家，《史记》以纪传体通史体例记载上起
 
 ## 效果
 
-你的随从获得 +0/+1
+你的随从获得 +0/+1；战斗胜利后，获得 5 金
 
 ## 设计说明
 

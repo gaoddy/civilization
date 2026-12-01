@@ -2,7 +2,7 @@
 id: beethoven
 name: 贝多芬
 categories: [play:mammal]
-skills: [human-growth-twice]
+skills: [human-growth-twice, destiny-symphony]
 introduction: 德国作曲家，1808 年完成《第五交响曲》，以四音动机贯穿全曲，在失聪后仍持续创作，把古典主义推向浪漫主义。
 ---
 
@@ -15,7 +15,7 @@ introduction: 德国作曲家，1808 年完成《第五交响曲》，以四音�
 | id | beethoven |
 | 名称 | 贝多芬 |
 | 玩法 | 哺乳纲 |
-| 技能 | human-growth-twice |
+| 技能 | human-growth-twice；destiny-symphony |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 德国作曲家，1808 年完成《第五交响曲》，以四音�
 
 ## 效果
 
-使一个友方人科随从获得两次成长
+使一个友方人科随从获得两次成长；使你的所有随从获得 +5/+5
 
 ## 设计说明
 

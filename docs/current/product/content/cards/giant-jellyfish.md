@@ -7,8 +7,8 @@ taxon: rhizostomatidae
 subtype: ocean
 level: 6
 era: modern
-attack: 8
-health: 16
+attack: 5
+health: 21
 skills: [revive-3, keyword-armor-1]
 ---
 
@@ -25,8 +25,8 @@ skills: [revive-3, keyword-armor-1]
 | 子类 | 海洋 |
 | 星级 | 6 |
 | 时代 | 现代 |
-| 攻击力 | 8 |
-| 生命值 | 16 |
+| 攻击力 | 5 |
+| 生命值 | 21 |
 | 关键词 | 减伤 1 |
 | 技能 | revive-3；keyword-armor-1 |
 | 科学分类 | 动物界 › 刺胞动物门 › 钵水母纲 › 根口水母目 › 根口水母科 |

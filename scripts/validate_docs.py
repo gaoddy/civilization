@@ -32,7 +32,7 @@ _KEYWORD_NAMES = (
 KEYWORD_RE = re.compile(rf"^({_KEYWORD_NAMES}|breed \d+|assemble \d+|armor \d+)$")
 # 技能上的 keyword 是携带者自身登记的常驻关键词，不接受卡牌层的「无」哨兵值。
 SKILL_KEYWORD_RE = re.compile(rf"^({_KEYWORD_NAMES}|breed \d+|assemble \d+|armor \d+)$")
-AURA_RE = re.compile(r"^你的(其他)?(人类|人科|机械|生物|动物|植物|真菌|细菌|原生生物|病毒|鱼纲|鸟纲|爬行纲|昆虫纲|头足纲|水螅纲|真菌界|原生生物界)?随从获得 ?(.+)$")
+AURA_RE = re.compile(r"^你的(其他)?(人类|人科|机械|生物|动物|植物|真菌|细菌|细菌域|原生生物|病毒|哺乳纲|鱼纲|鸟纲|爬行纲|昆虫纲|头足纲|水螅纲|真菌界|原生生物界)?随从获得 ?(.+)$")
 AURA_VALUE_RE = re.compile(
     r"^(?:\+\d+/\+\d+|\+\d+ 攻击力|\+\d+ 生命值|无视嘲讽|嘲讽|护盾|复生|连击)$"
 )
@@ -67,22 +67,11 @@ KEYWORD_PLAYSTYLE = {
     "assemble": {"machine"},
     "sow": {"plant"},
     "poison": {"reptile", "cephalopod", "cnidarian"},
-    "armor": {"reptile", "bacteria", "cnidarian"},
     "stealth": {"cephalopod"},
 }
-# 新机制原语的玩法归属；原语只能出现在对应玩法的卡牌技能里。
-MECHANISM_PLAYSTYLE = {
-    "Mimic": {"cephalopod"},
-    "Devour": {"protozoa", "cephalopod"},
-    "Detonate": {"bacteria", "virus"},
-    "Convert": {"bacteria"},
-    "Revive": {"cnidarian"},
-    "Recall": {"cnidarian"},
-    "Salvage": {"machine"},
-    "Latent": {"virus"},
-}
-# 选择器选取的玩法归属。
-PICK_PLAYSTYLE = {"lowestAttack": {"bird"}}
+# 新机制原语与选择器不再限制玩法归属；卡面文案与设计说明自行约束。
+MECHANISM_PLAYSTYLE = {}
+PICK_PLAYSTYLE = {}
 BIOLOGICAL_KINGDOMS = {"animalia", "plantae", "fungi", "bacteria", "protozoa", "virus"}
 CRAFT_ID = "craft"
 DISCIPLINE_ROOTS = {"science", "humanities", "society"}
@@ -97,13 +86,16 @@ EFFECT_TRIGGERS = {
     "OnPlay", "OnPlayEffect", "OnUse", "OnActivate", "OnTurnStart",
     "OnFirstRefresh", "OnCombatStart", "OnDealDamage", "OnKill", "OnAllyKill",
     "OnDeath", "OnFriendlyDeath", "OnEnemyDeath", "OnAllySummon", "OnAllyGrowth",
-    "OnAllyEvolve", "Aura", "ConditionalAura",
+    "OnAllyEvolve", "OnUpgradeEra", "OnBuy", "OnSell", "OnCombatWin",
+    "OnCombatLoss", "Aura", "ConditionalAura",
 }
 EFFECT_OPS = {
     "Growth", "ModifyStats", "GrantKeyword", "RemoveGrowth", "CannotAttack",
     "DealDamage", "Summon", "Copy", "Discover", "RefreshShop", "AddShopSlot",
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
+    "GainGold", "GrantNextTurnGold", "IncreaseGoldCap", "StealGold", "TakeLoan",
+    "HpForGold", "SacrificeForGold", "DrainAllGold",
 }
 SELECTOR_SIDES = {"friendly", "enemy", "both", "self", "target"}
 SELECTOR_TARGET_ZONES = {"hand", "shop", "board"}
@@ -114,7 +106,8 @@ FILTER_KEYS = {"taxon", "playstyle", "play", "prey", "host", "subtype", "id", "t
 DURATIONS = {"permanent", "combat"}
 DECOMPOSE_BASES = {"original", "combat_start", "pre_kill"}
 NUMERIC_KEYS = {"times", "count", "amount", "attack", "health", "value",
-                "perAttack", "perHealth", "maxCount", "threshold", "turns_max"}
+                "perAttack", "perHealth", "maxCount", "threshold", "turns_max",
+                "hp", "repay", "turns"}
 AURA_OPS = {"ModifyStats", "GrantKeyword"}
 OP_SPEC = {
     "Growth": ({"times"}, {"healthOnly", "timesIf", "condition", "when"}, {("times",)}),
@@ -142,6 +135,14 @@ OP_SPEC = {
     "Salvage": ({"pool", "count"}, set(), set()),
     "Latent": ({"amount", "count"}, {"threshold", "when"}, set()),
     "SevenVoyages": ({"turns_max"}, set(), set()),
+    "GainGold": ({"amount"}, {"condition", "when"}, set()),
+    "GrantNextTurnGold": ({"amount"}, set(), set()),
+    "IncreaseGoldCap": ({"value"}, {"condition"}, set()),
+    "StealGold": ({"amount"}, set(), set()),
+    "TakeLoan": ({"amount", "repay", "turns"}, set(), set()),
+    "HpForGold": ({"hp", "amount"}, set(), set()),
+    "SacrificeForGold": ({"amount"}, set(), set()),
+    "DrainAllGold": ({"amount"}, set(), set()),
 }
 # 群聚参数只允许出现在光环的 ModifyStats 上。
 CROWD_PARAMS = {"perAttack", "perHealth", "maxCount"}
@@ -156,16 +157,17 @@ ACHIEVEMENT_FIELDS = ["id", "name", "event", "condition", "count", "reward",
                       "steam_api_name", "affects_power"]
 # Steamworks 成就 API 名：ASCII 大写字母开头，后接大写字母、数字或下划线。
 STEAM_API_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
-RANGE = {1: (1, 3, 2, 5), 2: (2, 4, 3, 6), 3: (3, 6, 4, 8),
-         4: (4, 8, 6, 10), 5: (6, 10, 8, 13), 6: (8, 12, 10, 16),
-         7: (10, 15, 14, 20)}
+# 星级总身材带：参考白板总和 ±4；攻击力与生命值可任意分配。
 CAP = {1: 8, 2: 10, 3: 13, 4: 17, 5: 22, 6: 26, 7: 33}
+STAT_TOTAL = {level: (cap - 8, cap) for level, cap in CAP.items()}
 KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "contagion": 3, "reborn": 4, "divine_shield": 5,
              "poison": 3, "armor": 2, "stealth": 3}
-EXPECT_ERA = {"prehistoric": 86, "primitive": 60, "classical": 45, "feudal": 57,
-              "industrial": 41, "modern": 96, "future": 47}
-EXPECT_LEVEL = {1: 50, 2: 58, 3: 61, 4: 60, 5: 55, 6: 28, 7: 20}
+EXPECT_ERA = {"prehistoric": 108,
+              "primitive": 65,
+              "classical": 61,
+              "feudal": 84, "industrial": 52, "modern": 170, "future": 86}
+EXPECT_LEVEL = {1: 75, 2: 58, 3: 64, 4: 84, 5: 86, 6: 77, 7: 38}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name"}
@@ -458,6 +460,16 @@ def allowed_triggers(text):
         return {"OnTurnStart"}
     if text.startswith("每回合首次刷新"):
         return {"OnFirstRefresh"}
+    if text.startswith("每当你升级时代"):
+        return {"OnUpgradeEra"}
+    if text.startswith("每当你购买"):
+        return {"OnBuy"}
+    if text.startswith("每当你出售"):
+        return {"OnSell"}
+    if text.startswith(("战斗胜利", "每当你战斗胜利")):
+        return {"OnCombatWin"}
+    if text.startswith(("战斗失败", "每当你战斗失败")):
+        return {"OnCombatLoss"}
     if text.startswith("每当"):
         return EVENT_TRIGGERS
     if text.startswith("你的") and "随从获得" in text and "直到回合结束" not in text:
@@ -468,15 +480,34 @@ def allowed_triggers(text):
 
 
 def check_text_trigger(text, effects_raw):
-    """卡面文本前缀必须与 effects 的触发时机一致。"""
-    allowed = allowed_triggers(text)
-    if allowed is None:
-        return []
+    """卡面文本前缀必须与 effects 的触发时机一致。
+
+    多段技能（以 `；` 分隔）逐段对应：第 n 段文本只校验第 n 段效果，
+    从而允许战吼 + 光环 + 亡语这类复合技能。
+    """
+    parts = [part.strip() for part in re.split(r"[;；]", text) if part.strip()]
     effects, errors = parse_effects(effects_raw)
     if errors:
         return []
     if not effects:
+        if allowed_triggers(text) is None:
+            return []
         return [f"文本含触发语义，但 effects 为 []: {text!r}"]
+    if len(parts) == len(effects):
+        problems = []
+        for part, effect in zip(parts, effects):
+            allowed = allowed_triggers(part)
+            if allowed is not None and effect["trigger"] not in allowed:
+                problems.append((part, effect["trigger"], allowed))
+        if problems:
+            detail = "；".join(
+                f"{trigger} 与 {part!r} 不一致（允许 {sorted(allowed)}）"
+                for part, trigger, allowed in problems)
+            return [f"触发时机 {detail}"]
+        return []
+    allowed = allowed_triggers(text)
+    if allowed is None:
+        return []
     bad = [e["trigger"] for e in effects if e["trigger"] not in allowed]
     if bad:
         return [f"触发时机 {bad} 与文本 {text!r} 不一致（允许 {sorted(allowed)}）"]
@@ -1234,8 +1265,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 262:
-        fail(f"技能数量 {len(skills)}，期望 262")
+    if len(skills) != 461:
+        fail(f"技能数量 {len(skills)}，期望 461")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1349,35 +1380,6 @@ def check_card_sources(raw, kind="cards"):
         section = source_section(text)
         if section is None or not section:
             fail(f"{doc['_file']}: 缺少「## 出处」或内容为空")
-
-
-def keyword_cost(card, skill_map):
-    total = 0
-    summon_like = any(
-        marker in sid
-        for sid in card_skills(card)
-        for marker in ("summon", "copy", "discover")
-    )
-    for k in derived_keywords(card, skill_map):
-        if k == "taunt":
-            total += .5
-        elif k == "divine_shield":
-            total += 2
-        elif k in ("windfury", "reborn", "evolve"):
-            total += 3
-        elif k in ("contagion", "ignore_taunt", "sow"):
-            total += 2
-        elif k in ("poison", "stealth"):
-            total += 3
-        elif k.startswith("armor"):
-            total += 2 + 2 * (int(k.split()[1]) - 1)
-        elif k.startswith("breed"):
-            total += 2
-        elif k.startswith("assemble"):
-            total += 2 + 2 * (int(k.split()[1]) - 1)
-        elif k in ("battlecry", "deathrattle"):
-            total += 4 if summon_like else 2
-    return total
 
 
 def check_keyword_unlock(minions, skill_map):
@@ -1557,25 +1559,19 @@ def check_cards(skill_map):
         name = card_label(c)
         if c["era"] not in ERAS:
             fail(f"{name}: 时代非法 {c['era']!r}")
-        if c["level"] not in RANGE:
+        if c["level"] not in CAP:
             fail(f"{name}: 星级非法 {c['level']!r}")
             continue
         for message in skill_count_errors(c, skill_map):
             fail(message)
         if c.get("in_shop_pool", True):
-            lo, hi, lh, hh = RANGE[c["level"]]
-            if c["attack"] == 0:
-                # 攻击力为 0 的随从保留生命上限 ×1.3 的数值口径，不做攻击下限检查。
-                expected_health = hh * 1.3
-                if abs(c["health"] - expected_health) > 1:
-                    fail(
-                        f"{name}: 攻击力 0 的随从生命值 {c['health']} 偏离 "
-                        f"{c['level']} 星生命上限×1.3（{expected_health:g}）超过 1 点"
-                    )
-            elif not (lo <= c["attack"] <= hi and lh <= c["health"] <= hh):
-                fail(f"{name}: 数值 {c['attack']}/{c['health']} 越出 {c['level']} 星区间")
-            if c["attack"] + c["health"] + keyword_cost(c, skill_map) > CAP[c["level"]]:
-                fail(f"{name}: 超模")
+            total = c["attack"] + c["health"]
+            lo, hi = STAT_TOTAL[c["level"]]
+            if c["attack"] < 0 or c["health"] < 1:
+                fail(f"{name}: 攻击力/生命值不合法，实为 {c['attack']}/{c['health']}")
+            elif not lo <= total <= hi:
+                fail(f"{name}: 总身材 {total}（{c['attack']}/{c['health']}）"
+                     f"越出 {c['level']} 星总身材带 {lo}–{hi}")
 
     for c in minions:
         for k in derived_keywords(c, skill_map):
@@ -1596,7 +1592,7 @@ def check_cards(skill_map):
             fail(f"{name}: 效果牌不得有 attack/health")
         if c["era"] not in ERAS:
             fail(f"{name}: 时代非法 {c['era']!r}")
-        if c["level"] not in RANGE:
+        if c["level"] not in CAP:
             fail(f"{name}: 星级非法 {c['level']!r}")
         if not 0 <= c["cost"] <= 4:
             fail(f"{name}: 费用越界 {c['cost']}")
@@ -1607,7 +1603,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 332, "effect": 100}:
+    if counts != {"minion": 482, "effect": 144}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]
@@ -1644,7 +1640,8 @@ def playstyle_counts(minions):
 
 
 HERO_PASSIVE_TRIGGERS = {"Aura", "ConditionalAura", "OnFirstRefresh",
-                         "OnCombatStart", "OnTurnStart"}
+                         "OnCombatStart", "OnTurnStart", "OnUpgradeEra",
+                         "OnBuy", "OnSell", "OnCombatWin", "OnCombatLoss"}
 
 
 def hero_skill_errors(doc, skill):

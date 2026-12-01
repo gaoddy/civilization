@@ -2,7 +2,7 @@
 id: galileo
 name: 伽利略
 categories: [play:mammal]
-skills: [observation]
+skills: [observation, telescope-observation]
 introduction: 意大利天文学家，1609 年改进望远镜并观测木星卫星，为日心说提供观测证据，被视为近代实验科学先驱。
 ---
 
@@ -15,7 +15,7 @@ introduction: 意大利天文学家，1609 年改进望远镜并观测木星卫�
 | id | galileo |
 | 名称 | 伽利略 |
 | 玩法 | 哺乳纲 |
-| 技能 | observation |
+| 技能 | observation；telescope-observation |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 意大利天文学家，1609 年改进望远镜并观测木星卫�
 
 ## 效果
 
-每回合首次刷新时额外出现一张当前时代的随机随从
+每回合首次刷新时额外出现一张当前时代的随机随从；发现一张本局启用的玩法随从
 
 ## 设计说明
 

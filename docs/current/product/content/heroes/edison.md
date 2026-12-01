@@ -2,7 +2,7 @@
 id: edison
 name: 爱迪生
 categories: [play:machine]
-skills: [invention-factory]
+skills: [invention-factory, invention-spark]
 introduction: 美国发明家与企业家，1879 年改良白炽灯并建立直流电力系统，推动电力从实验室走向商业化，改变城市照明。
 ---
 
@@ -15,7 +15,7 @@ introduction: 美国发明家与企业家，1879 年改良白炽灯并建立直�
 | id | edison |
 | 名称 | 爱迪生 |
 | 玩法 | 机械 |
-| 技能 | invention-factory |
+| 技能 | invention-factory；invention-spark |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 美国发明家与企业家，1879 年改良白炽灯并建立直�
 
 ## 效果
 
-使你的其他机械随从各获得一次成长
+使你的其他机械随从各获得一次成长；每当你出售随从，获得 3 金
 
 ## 设计说明
 

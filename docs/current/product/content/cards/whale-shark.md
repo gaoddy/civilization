@@ -7,8 +7,8 @@ taxon: rhincodontidae
 subtype: fish
 level: 6
 era: modern
-attack: 12
-health: 10
+attack: 13
+health: 5
 skills: [aura-school-fish-2, deathrattle-summon-fish-fry-2]
 aura_core: true
 ---
@@ -26,8 +26,8 @@ aura_core: true
 | 子类 | 鱼类 |
 | 星级 | 6 |
 | 时代 | 现代 |
-| 攻击力 | 12 |
-| 生命值 | 10 |
+| 攻击力 | 13 |
+| 生命值 | 5 |
 | 关键词 | 亡语 |
 | 技能 | aura-school-fish-2；deathrattle-summon-fish-fry-2 |
 | 科学分类 | 动物界 › 脊索动物门 › 软骨鱼纲 › 须鲨目 › 鲸鲨科 |

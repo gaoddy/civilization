@@ -2,7 +2,7 @@
 id: luxun
 name: 鲁迅
 categories: [play:mammal]
-skills: [shout]
+skills: [shout, awakening]
 introduction: 中国现代文学家，1918 年发表《狂人日记》，以小说与杂文批判旧礼教，是中国现代文学的奠基人之一。
 ---
 
@@ -15,7 +15,7 @@ introduction: 中国现代文学家，1918 年发表《狂人日记》，以小�
 | id | luxun |
 | 名称 | 鲁迅 |
 | 玩法 | 哺乳纲 |
-| 技能 | shout |
+| 技能 | shout；awakening |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 中国现代文学家，1918 年发表《狂人日记》，以小�
 
 ## 效果
 
-使一个友方随从获得一次成长
+使一个友方随从获得一次成长；使你的所有随从获得 +1/+1
 
 ## 设计说明
 

@@ -7,8 +7,8 @@ taxon: plantae-incertae-sedis
 subtype: universe
 level: 7
 era: future
-attack: 10
-health: 20
+attack: 6
+health: 27
 skills: [keyword-divine-shield]
 ---
 
@@ -25,8 +25,8 @@ skills: [keyword-divine-shield]
 | 子类 | 宇宙 |
 | 星级 | 7 |
 | 时代 | 未来 |
-| 攻击力 | 10 |
-| 生命值 | 20 |
+| 攻击力 | 6 |
+| 生命值 | 27 |
 | 关键词 | 护盾 |
 | 技能 | keyword-divine-shield |
 | 科学分类 | 植物界 › 未定科 |

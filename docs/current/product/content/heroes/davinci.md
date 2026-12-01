@@ -2,7 +2,7 @@
 id: davinci
 name: 达·芬奇
 categories: [play:mammal, play:cephalopod]
-skills: [universal-manuscript]
+skills: [universal-manuscript, universal-genius]
 introduction: 文艺复兴时期的博学者，绘制《蒙娜丽莎》，同时研究解剖、飞行器与水利工程，把观察与创造连在一起。
 ---
 
@@ -15,7 +15,7 @@ introduction: 文艺复兴时期的博学者，绘制《蒙娜丽莎》，同时
 | id | davinci |
 | 名称 | 达·芬奇 |
 | 玩法 | 哺乳纲、头足纲 |
-| 技能 | universal-manuscript |
+| 技能 | universal-manuscript；universal-genius |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 文艺复兴时期的博学者，绘制《蒙娜丽莎》，同时
 
 ## 效果
 
-复制一张你手牌中的随从牌
+复制一张你手牌中的随从牌；发现一张本局启用的玩法随从
 
 ## 设计说明
 

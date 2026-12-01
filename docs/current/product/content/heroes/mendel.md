@@ -2,7 +2,7 @@
 id: mendel
 name: 孟德尔
 categories: [play:plant]
-skills: [heredity]
+skills: [heredity, dominant-trait]
 introduction: 奥地利修道士与博物学家，1856 至 1863 年以豌豆杂交实验总结出分离定律与自由组合定律，奠定遗传学基础。
 ---
 
@@ -15,7 +15,7 @@ introduction: 奥地利修道士与博物学家，1856 至 1863 年以豌豆杂�
 | id | mendel |
 | 名称 | 孟德尔 |
 | 玩法 | 植物界 |
-| 技能 | heredity |
+| 技能 | heredity；dominant-trait |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 奥地利修道士与博物学家，1856 至 1863 年以豌豆杂�
 
 ## 效果
 
-使一个友方植物随从获得一次成长
+使一个友方植物随从获得一次成长；每回合首次刷新时，你最左侧的随从获得两次成长
 
 ## 设计说明
 

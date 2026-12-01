@@ -2,7 +2,7 @@
 id: adam-smith
 name: 亚当·斯密
 categories: [play:mammal]
-skills: [division-of-labor]
+skills: [division-of-labor, wealth-of-nations]
 introduction: 苏格兰经济学家，1776 年出版《国富论》，以分工与「看不见的手」解释国民财富的增长，被视为现代经济学奠基人。
 ---
 
@@ -15,7 +15,7 @@ introduction: 苏格兰经济学家，1776 年出版《国富论》，以分工�
 | id | adam-smith |
 | 名称 | 亚当·斯密 |
 | 玩法 | 哺乳纲 |
-| 技能 | division-of-labor |
+| 技能 | division-of-labor；wealth-of-nations |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 苏格兰经济学家，1776 年出版《国富论》，以分工�
 
 ## 效果
 
-使一个友方人科随从获得一次成长；若你控制至少 3 个人科随从，改为两次
+使一个友方人科随从获得一次成长；若你控制至少 3 个人科随从，改为两次；回合开始时，获得 5 金
 
 ## 设计说明
 

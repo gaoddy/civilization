@@ -1,6 +1,7 @@
 ---
 id: trigger-play-effect-friendly-plus-0-plus-1
 template: on-use-friendly-health(health=1)
+text_golden: 每当你使用一张效果牌，随机使一个友方随从获得 +0/+2
 ---
 
 # trigger-play-effect-friendly-plus-0-plus-1

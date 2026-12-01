@@ -2,7 +2,7 @@
 id: shenkuo
 name: 沈括
 categories: [play:mammal]
-skills: [observation]
+skills: [observation, dream-pool-essays]
 introduction: 北宋科学家与政治家，晚年撰《梦溪笔谈》，记录活字印刷、磁偏角与石油命名等大量实证观察。
 ---
 
@@ -15,7 +15,7 @@ introduction: 北宋科学家与政治家，晚年撰《梦溪笔谈》，记录
 | id | shenkuo |
 | 名称 | 沈括 |
 | 玩法 | 哺乳纲 |
-| 技能 | observation |
+| 技能 | observation；dream-pool-essays |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 北宋科学家与政治家，晚年撰《梦溪笔谈》，记录
 
 ## 效果
 
-每回合首次刷新时额外出现一张当前时代的随机随从
+每回合首次刷新时额外出现一张当前时代的随机随从；每当你升级时代，获得 3 金
 
 ## 设计说明
 

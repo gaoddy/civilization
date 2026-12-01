@@ -31,7 +31,11 @@ DECOMPOSE_BASES = validate_docs.DECOMPOSE_BASES
 # 新机制原语的目标侧约定（技术方案 §3）；选择器白名单仍以 validate_docs 为准。
 ENEMY_TARGET_OPS = {"Devour", "Detonate", "Convert"}
 FRIENDLY_OR_ENEMY_TARGET_OPS = {"Mimic"}
-SELF_TARGET_OPS = {"Revive", "Recall", "Salvage", "Latent", "SevenVoyages"}
+SELF_TARGET_OPS = {"Revive", "Recall", "Salvage", "Latent", "SevenVoyages",
+                   "GainGold", "GrantNextTurnGold", "IncreaseGoldCap",
+                   "StealGold", "TakeLoan", "HpForGold", "DrainAllGold"}
+# 摧毁友方随从换金币必须由玩家指定棋盘上的友方目标。
+BOARD_TARGET_OPS = {"SacrificeForGold"}
 
 
 @dataclasses.dataclass
@@ -64,6 +68,8 @@ def check_effect(trigger, op, params, selector=""):
         violations.append(f"{op} 必须以 enemy 或 friendly 选择器指定目标，实为 {selector!r}")
     if op in SELF_TARGET_OPS and selector != "self":
         violations.append(f"{op} 只能以 self 为目标，实为 {selector!r}")
+    if op in BOARD_TARGET_OPS and not selector.startswith("target:board"):
+        violations.append(f"{op} 必须以 target:board 指定友方目标，实为 {selector!r}")
     if op == "Copy" and params.get("from") == "hand" \
             and not selector.startswith("target:hand"):
         violations.append(

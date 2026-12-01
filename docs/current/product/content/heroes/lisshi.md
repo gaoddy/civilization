@@ -2,7 +2,7 @@
 id: lisshi
 name: 李时珍
 categories: [play:plant]
-skills: [materia-medica]
+skills: [materia-medica, herbal-remedy]
 introduction: 明代医药学家，《本草纲目》历时二十七年编成，收录药物一千八百余种，系统整理了中国传统药物知识。
 ---
 
@@ -15,7 +15,7 @@ introduction: 明代医药学家，《本草纲目》历时二十七年编成，
 | id | lisshi |
 | 名称 | 李时珍 |
 | 玩法 | 植物界 |
-| 技能 | materia-medica |
+| 技能 | materia-medica；herbal-remedy |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 明代医药学家，《本草纲目》历时二十七年编成，
 
 ## 效果
 
-使一个友方植物随从获得两次成长
+使一个友方植物随从获得两次成长；使一个友方随从获得 +0/+4
 
 ## 设计说明
 

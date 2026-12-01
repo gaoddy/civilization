@@ -2,7 +2,7 @@
 id: knuth
 name: 高德纳
 categories: [play:machine]
-skills: [efficient-algorithm]
+skills: [efficient-algorithm, algorithm-optimization]
 introduction: 美国计算机科学家，《计算机程序设计艺术》作者，奠定算法分析与结构化程序设计的基础，并创造了 TeX 排版系统。
 ---
 
@@ -15,7 +15,7 @@ introduction: 美国计算机科学家，《计算机程序设计艺术》作者
 | id | knuth |
 | 名称 | 高德纳 |
 | 玩法 | 机械 |
-| 技能 | efficient-algorithm |
+| 技能 | efficient-algorithm；algorithm-optimization |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 美国计算机科学家，《计算机程序设计艺术》作者
 
 ## 效果
 
-刷新商店并获得一张当前星级的随从
+刷新商店并获得一张当前星级的随从；每回合首次刷新时，获得 1 金
 
 ## 设计说明
 

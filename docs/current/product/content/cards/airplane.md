@@ -7,8 +7,8 @@ taxon: transport
 subtype: flight
 level: 5
 era: modern
-attack: 9
-health: 9
+attack: 11
+health: 3
 skills: [keyword-ignore-taunt, shout]
 ---
 
@@ -25,8 +25,8 @@ skills: [keyword-ignore-taunt, shout]
 | 子类 | 飞行 |
 | 星级 | 5 |
 | 时代 | 现代 |
-| 攻击力 | 9 |
-| 生命值 | 9 |
+| 攻击力 | 11 |
+| 生命值 | 3 |
 | 关键词 | 无视嘲讽 |
 | 技能 | keyword-ignore-taunt；shout |
 | 科学分类 | 造物 › 交通与运载 |

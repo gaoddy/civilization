@@ -21,6 +21,11 @@ const TRIGGERS: &[(&str, Trigger)] = &[
     ("OnAllySummon", Trigger::OnAllySummon),
     ("OnAllyGrowth", Trigger::OnAllyGrowth),
     ("OnAllyEvolve", Trigger::OnAllyEvolve),
+    ("OnUpgradeEra", Trigger::OnUpgradeEra),
+    ("OnBuy", Trigger::OnBuy),
+    ("OnSell", Trigger::OnSell),
+    ("OnCombatWin", Trigger::OnCombatWin),
+    ("OnCombatLoss", Trigger::OnCombatLoss),
     ("Aura", Trigger::Aura),
     ("ConditionalAura", Trigger::ConditionalAura),
 ];
@@ -49,6 +54,14 @@ const OPS: &[(&str, Op)] = &[
     ("Salvage", Op::Salvage),
     ("Latent", Op::Latent),
     ("SevenVoyages", Op::SevenVoyages),
+    ("GainGold", Op::GainGold),
+    ("GrantNextTurnGold", Op::GrantNextTurnGold),
+    ("IncreaseGoldCap", Op::IncreaseGoldCap),
+    ("StealGold", Op::StealGold),
+    ("TakeLoan", Op::TakeLoan),
+    ("HpForGold", Op::HpForGold),
+    ("SacrificeForGold", Op::SacrificeForGold),
+    ("DrainAllGold", Op::DrainAllGold),
 ];
 
 /// 把单个技能的 `effects` 字符串解析为类型化 AST。
@@ -278,7 +291,7 @@ fn assign_json(
     };
     let entry = match key {
         "times" | "count" | "amount" | "attack" | "health" | "perAttack" | "perHealth"
-        | "maxCount" | "threshold" | "value" => {
+        | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" => {
             serde_json::Value::from(parse_i32(key, value, chunk)?)
         }
         "duration" => serde_json::Value::from(match value {

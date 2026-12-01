@@ -21,6 +21,50 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 3
+          },
+          "value": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "activate-mass-contagion",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_first_refresh"
+      }
+    ],
+    "id": "algorithm-optimization",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -43,6 +87,340 @@
     "id": "alternating-current",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "amber-multi",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "ammonite-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "ammonite-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "ammonite-multi",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "bianxingchong-youti"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "amoeba-mother-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "ant-queen-multi",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "armor",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "play",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "antibiotic-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "play",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "antibiotic-spread",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 15
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_sell"
+      }
+    ],
+    "id": "antique-merchant",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "archaea-matriarch",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 6
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_buy"
+      }
+    ],
+    "id": "archaeologist-refund",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "revive",
+        "params": {
+          "attack": 2,
+          "health": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "archaeopteryx-multi",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_sell"
+      }
+    ],
+    "id": "auction-house",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -167,6 +545,27 @@
       }
     ],
     "id": "aura-biology-plus-1-plus-1",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "aura-break",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -710,6 +1109,119 @@
       }
     ],
     "id": "aura-school-mammal-1",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "awakening",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "bacteria-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "bacteria"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "bacteria-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "banker-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "battle-spoils",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -1613,6 +2125,28 @@
     "uses_per_turn": null
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "berserk-all-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -1668,6 +2202,384 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "bird-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "bird"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "bird-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 10
+          },
+          "value": 10
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "black-death-plague",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_minion",
+        "params": {
+          "from": "shop",
+          "level": "current",
+          "to": "hand"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "black-market",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "ignore_taunt"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "blitz-ignore-taunt",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "hp_for_gold",
+        "params": {
+          "amount": 3,
+          "hp": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "blood-for-gold",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "sacrifice_for_gold",
+        "params": {
+          "amount": 12
+        },
+        "selector": {
+          "filters": [],
+          "kind": "target",
+          "zone": "board"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "blood-sacrifice",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "take_loan",
+        "params": {
+          "amount": 15,
+          "repay": 18,
+          "turns": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "bond",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "aixibao-fenzhi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_kill"
+      }
+    ],
+    "id": "cancer-proliferate",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "xibao-ziti"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "cell-split-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "cephalopod-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "cephalopod"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "cephalopod-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "armor",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "chromosome-map",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_upgrade_era"
+      }
+    ],
+    "id": "civilization-era-gold",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "cnidarian-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "cnidarian"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "cnidarian-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -1688,6 +2600,72 @@
     "id": "cold-damage-treatise",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 10,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "combat-burst-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 15,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "combat-burst-attack-15",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 20,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "combat-burst-attack-20",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": 1,
@@ -2210,6 +3188,102 @@
     "cost": null,
     "effects": [
       {
+        "op": "gain_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_buy"
+      }
+    ],
+    "id": "commercial-empire-refund",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 4
+          },
+          "value": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "contagion-chain",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 6
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 3
+          },
+          "value": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "contagion-outbreak",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "convert",
         "params": {
           "count": 1,
@@ -2250,6 +3324,200 @@
     ],
     "id": "convert-4",
     "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "copy",
+        "params": {
+          "card_type": "minion",
+          "from": "hand",
+          "to": "hand"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "type",
+              "value": "minion"
+            }
+          ],
+          "kind": "target",
+          "zone": "hand"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "copy-script",
+    "keyword": null,
+    "uses_per_turn": 2
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "coral-god",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "coral-polyp-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "coral-reef",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 4
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "reptile"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "croc-king",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -3,
+          "duration": "permanent",
+          "health": -3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "curse-enemy-all",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "curse-source",
+    "keyword": "deathrattle",
     "uses_per_turn": null
   },
   {
@@ -2374,6 +3642,63 @@
     "cost": null,
     "effects": [
       {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "baiyi-bingyi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-baiyi-gongyi",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "baozilian-weibaozi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-baozilian-baozi",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "bianxingchong-baozi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-bianxingchong-youti",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "growth",
         "params": {
           "times": 1
@@ -2471,6 +3796,25 @@
       }
     ],
     "id": "deathrattle-friendly-protozoa-growth-once",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "weinami-ji"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-nami-ji",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -2945,6 +4289,25 @@
     "cost": null,
     "effects": [
       {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "taowa-suipian"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-taowa-canpian",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "decompose",
         "params": {
           "basis": "pre_kill",
@@ -2997,6 +4360,29 @@
     "id": "decompose-kill-original",
     "keyword": "decompose",
     "uses_per_turn": null
+  },
+  {
+    "cost": 3,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "destiny-symphony",
+    "keyword": null,
+    "uses_per_turn": 1
   },
   {
     "cost": null,
@@ -3190,6 +4576,134 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "friendly"
+        },
+        "trigger": "on_first_refresh"
+      }
+    ],
+    "id": "dominant-trait",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_upgrade_era"
+      }
+    ],
+    "id": "dream-pool-essays",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 6,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "dunkleosteus-multi",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "steal_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "economic-blockade",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "drain_all_gold",
+        "params": {
+          "amount": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "economic-crisis",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_upgrade_era"
+      }
+    ],
+    "id": "economist-era-gold",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -3220,6 +4734,53 @@
     "uses_per_turn": 1
   },
   {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "armor",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "electromagnetic-induction",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "emp-remove-keywords",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -3241,6 +4802,60 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "drain_all_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "energy-drain",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 15
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_upgrade_era"
+      }
+    ],
+    "id": "era-arbitrage",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_upgrade_era"
+      }
+    ],
+    "id": "era-leap-gold",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -3258,6 +4873,38 @@
     "id": "evolution-discovery",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "exponential-contagion",
+    "keyword": "contagion",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "exponential-contagion-half",
+    "keyword": "contagion",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_next_turn_gold",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "extra-turn-warp",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": 2,
@@ -3284,6 +4931,126 @@
     "uses_per_turn": 1
   },
   {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "windfury"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "first-flight",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "fish-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "fish"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "fish-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "fish-fry-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "fish-leader",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
     "cost": 1,
     "effects": [
       {
@@ -3305,6 +5072,97 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "fungus-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "fungus"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "fungus-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "baozilian-baozi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "fungus-spore-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_next_turn_gold",
+        "params": {
+          "amount": 20
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "future-investment",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "grant_minion",
         "params": {
           "level": "next",
@@ -3319,6 +5177,90 @@
     "id": "gain-next-level-minion",
     "keyword": null,
     "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -5,
+          "duration": "permanent",
+          "health": -5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "global-disaster",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "take_loan",
+        "params": {
+          "amount": 50,
+          "repay": 100,
+          "turns": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "gold-magic",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "gold-mine-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "herbal-remedy",
+    "keyword": null,
+    "uses_per_turn": 2
   },
   {
     "cost": 1,
@@ -3347,6 +5289,24 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "historical-record",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -3371,6 +5331,147 @@
     "id": "human-growth-twice",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "ice-seal",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "revive",
+        "params": {
+          "attack": 2,
+          "health": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "immortal-revive",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "divine_shield"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "immunity-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 15
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "infinite-vault-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "insect-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "insect"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "insect-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
   },
   {
     "cost": 2,
@@ -3404,6 +5505,24 @@
   },
   {
     "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_sell"
+      }
+    ],
+    "id": "invention-spark",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
     "effects": [],
     "id": "keyword-armor-1",
     "keyword": "armor 1",
@@ -3412,8 +5531,29 @@
   {
     "cost": null,
     "effects": [],
+    "id": "keyword-armor-10",
+    "keyword": "armor 10",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
     "id": "keyword-armor-2",
     "keyword": "armor 2",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-armor-5",
+    "keyword": "armor 5",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-armor-8",
+    "keyword": "armor 8",
     "uses_per_turn": null
   },
   {
@@ -3479,8 +5619,36 @@
   {
     "cost": null,
     "effects": [],
+    "id": "keyword-assemble-3",
+    "keyword": "assemble 3",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-assemble-4",
+    "keyword": "assemble 4",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-assemble-5",
+    "keyword": "assemble 5",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
     "id": "keyword-breed-1",
     "keyword": "breed 1",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-breed-10",
+    "keyword": "breed 10",
     "uses_per_turn": null
   },
   {
@@ -3495,6 +5663,34 @@
     "effects": [],
     "id": "keyword-breed-3",
     "keyword": "breed 3",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-breed-6",
+    "keyword": "breed 6",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-breed-7",
+    "keyword": "breed 7",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-breed-8",
+    "keyword": "breed 8",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [],
+    "id": "keyword-breed-9",
+    "keyword": "breed 9",
     "uses_per_turn": null
   },
   {
@@ -3583,6 +5779,86 @@
     "cost": null,
     "effects": [
       {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "jishengfeng-luanlang"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_kill"
+      }
+    ],
+    "id": "kill-spawn-egg",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "lament",
+    "keyword": null,
+    "uses_per_turn": 2
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_loss"
+      }
+    ],
+    "id": "last-stand",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 30,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "last-strike-30",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "latent",
         "params": {
           "amount": 1,
@@ -3596,6 +5872,44 @@
       }
     ],
     "id": "latent-3",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "hp_for_gold",
+        "params": {
+          "amount": 12,
+          "hp": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "life-pawn",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "hp_for_gold",
+        "params": {
+          "amount": 8,
+          "hp": 4
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "life-trade",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -3622,6 +5936,123 @@
     "id": "light-speed-strike",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "jixie-fuzhiji"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "machine-copy-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 4,
+          "condition": {
+            "compare": "ge",
+            "count": 3,
+            "filter": {
+              "key": "play",
+              "value": "machine"
+            },
+            "side": "friendly"
+          }
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "machine-finance",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "mammoth-lord",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "steal_gold",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "market-oversight",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_sell"
+      }
+    ],
+    "id": "mass-conservation",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": 2,
@@ -3671,6 +6102,25 @@
     "uses_per_turn": 1
   },
   {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "mechanical-trap-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "mechanical-trap",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
     "cost": 1,
     "effects": [
       {
@@ -3695,6 +6145,56 @@
     "id": "mechanism-art",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "meganeura-multi",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_buy"
+      }
+    ],
+    "id": "mercantilism-refund",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -3791,6 +6291,217 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "spore-token-2"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "mushroom-king",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "friendly"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "mutation-evolution",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "mycelium-network",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "nami-ji"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "nanobot-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "natural-selection",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "navigation-master",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "normal-distribution",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 3,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 12
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "nuclear-split",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "add_shop_slot",
         "params": {
           "count": 1,
@@ -3803,6 +6514,627 @@
       }
     ],
     "id": "observation",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "octopus-sage",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "hp_for_gold",
+        "params": {
+          "amount": 5,
+          "hp": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "overdraft-future",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "jishengchong-youchong"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "parasite-breed-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "mimic",
+        "params": {
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "parasite-emperor",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "phoenix-revive-self",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "phoenix-egg"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "revive",
+        "params": {
+          "attack": 3,
+          "health": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "phoenix-triple-trigger",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "steal_gold",
+        "params": {
+          "amount": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "pirate-steal",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-bomb-detonate",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 8
+          },
+          "value": 8
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 8
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-doctor",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 4
+          },
+          "value": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-herald",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 3
+          },
+          "value": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-immunity",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-outbreak",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-source",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 8
+          },
+          "value": 8
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "plague-spread",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 3,
+          "condition": {
+            "compare": "ge",
+            "count": 3,
+            "filter": {
+              "key": "play",
+              "value": "plant"
+            },
+            "side": "friendly"
+          }
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "plant-photosynthesis",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 15
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "plunderer-loot",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "polonium",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "protozoa"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "protozoa-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "protozoa"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "protozoa-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "liangzi-fenlie-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_kill"
+      }
+    ],
+    "id": "quantum-split",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "divine_shield"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "quantum-superposition",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "liangzi-fuben"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "quantum-superposition-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "revive",
+        "params": {
+          "attack": 4,
+          "health": 4
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "quantum-uncertain-revive",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -3824,6 +7156,28 @@
       }
     ],
     "id": "radiation",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_friendly_death"
+      }
+    ],
+    "id": "radiation-adaptation",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -3852,6 +7206,48 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 10,
+          "duration": "combat",
+          "health": 10
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "random-mutation-both",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "rebirth-warrior-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "rebirth-warrior-death",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "recall",
         "params": {
           "to": "hand"
@@ -3863,6 +7259,117 @@
       }
     ],
     "id": "recall-1",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "taowa-canpian"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "recursive-deathrattle",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "reincarnation-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "reincarnation-death",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "reptile"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "reptile-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "reptile"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "reptile-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "remove_growth",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "reverse-magic",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -3927,6 +7434,124 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "revive-boost-all",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "revive-acolyte-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "revive-priest-death",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "rule-breaker-free-skill",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 8,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "windfury"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "rush-attack-windfury",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "sacrifice_for_gold",
+        "params": {
+          "amount": 15
+        },
+        "selector": {
+          "filters": [],
+          "kind": "target",
+          "zone": "board"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "sacrifice-ritual",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "salvage",
         "params": {
           "count": 1,
@@ -3939,6 +7564,43 @@
       }
     ],
     "id": "salvage-machine",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 8
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_sell"
+      }
+    ],
+    "id": "secondhand-market",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "ziwo-fuzhi-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_kill"
+      }
+    ],
+    "id": "self-replicate",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -3959,6 +7621,27 @@
     "id": "seven-voyages",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 99
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "lowest_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "shadow-assassin",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": 1,
@@ -3982,6 +7665,40 @@
     "uses_per_turn": 2
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "silence-random-2",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -4001,6 +7718,397 @@
     "id": "sonnet",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "mimic",
+        "params": {
+          "duration": "permanent",
+          "stats_only": true
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "soul-thief",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "steam-engine",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 3,
+          "duration": "permanent",
+          "health": 3
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "swarm-lord-expand",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 2,
+          "token": "worker-bee-token-2"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "swarm-mind",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "taxonomy-order",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 0,
+    "effects": [
+      {
+        "op": "discover",
+        "params": {
+          "choose": 1,
+          "pool": "playstyle"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "telescope-observation",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "baiyi-gongyi"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "termite-queen-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "terror-wave",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "combat",
+          "health": 15
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "thaw-health-15",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "discover",
+        "params": {
+          "choose": 1,
+          "pool": "playstyle"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "time-corridor",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 3,
+    "effects": [
+      {
+        "op": "grant_next_turn_gold",
+        "params": {
+          "amount": 10
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "time-dilation",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -5,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "time-reversal",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "drain_all_gold",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "time-rewind",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "revive",
+        "params": {
+          "attack": 0,
+          "health": 0
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "time-rewind-revive",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_buy"
+      }
+    ],
+    "id": "trade-prosperity-refund",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "treatise-fever",
+    "keyword": null,
+    "uses_per_turn": 2
   },
   {
     "cost": null,
@@ -5993,6 +10101,70 @@
     "uses_per_turn": null
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "undying-fungus-death",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "discover",
+        "params": {
+          "choose": 1,
+          "pool": "playstyle"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "universal-genius",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "combat",
+          "health": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "universal-love",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -6020,6 +10192,248 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 15
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "unstoppable",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "play",
+              "value": "reptile"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "use-and-disuse",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "take_loan",
+        "params": {
+          "amount": 20,
+          "repay": 25,
+          "turns": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "usury",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "vaccine-immunity",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "permanent",
+          "health": 5
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "virus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "virus-aura-plus-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "virus"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "virus-bomb",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1,
+          "times_if": {
+            "key": "playstyle",
+            "times": 5,
+            "value": "virus"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "virus-conditional-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "bingdu-fuzhiti"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "virus-copy-chain",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 2,
+          "condition": {
+            "compare": "ge",
+            "count": 3,
+            "filter": {
+              "key": "play",
+              "value": "virus"
+            },
+            "side": "friendly"
+          }
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "virus-economy",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 1,
     "effects": [
       {
@@ -6044,5 +10458,266 @@
     "id": "virus-growth-once",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 3
+          },
+          "value": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "virus"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "virus-matriarch",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "bingdu-fuzhizhe-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_kill"
+      }
+    ],
+    "id": "virus-replicator",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "virus-spread",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 5,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "war-horn-all-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 20
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_combat_win"
+      }
+    ],
+    "id": "war-wealth",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "windfury"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "wardenclyffe",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "wealth-accumulation-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "gain_gold",
+        "params": {
+          "amount": 5
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "wealth-of-nations",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 3
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "mammal"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
+          "health": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "whale-fall",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 3,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "zombie-king-death",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
   }
 ]

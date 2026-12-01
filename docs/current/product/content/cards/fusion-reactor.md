@@ -7,8 +7,8 @@ taxon: power-energy
 subtype: power
 level: 6
 era: future
-attack: 9
-health: 12
+attack: 4
+health: 22
 skills: [aura-mech-plus-2-plus-2]
 aura_core: true
 ---
@@ -26,8 +26,8 @@ aura_core: true
 | 子类 | 动力 |
 | 星级 | 6 |
 | 时代 | 未来 |
-| 攻击力 | 9 |
-| 生命值 | 12 |
+| 攻击力 | 4 |
+| 生命值 | 22 |
 | 关键词 | 无 |
 | 技能 | aura-mech-plus-2-plus-2 |
 | 科学分类 | 造物 › 动力与能源 |

@@ -2,7 +2,7 @@
 id: stephenson
 name: 史蒂芬孙
 categories: [play:machine]
-skills: [aura-other-mech-plus-1-plus-1]
+skills: [aura-other-mech-plus-1-plus-1, steam-engine]
 introduction: 英国工程师，1829 年其「火箭号」在雨山试验中证明蒸汽机车可实用化，推动铁路运输时代到来。
 ---
 
@@ -15,7 +15,7 @@ introduction: 英国工程师，1829 年其「火箭号」在雨山试验中证�
 | id | stephenson |
 | 名称 | 史蒂芬孙 |
 | 玩法 | 机械 |
-| 技能 | aura-other-mech-plus-1-plus-1 |
+| 技能 | aura-other-mech-plus-1-plus-1；steam-engine |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 英国工程师，1829 年其「火箭号」在雨山试验中证�
 
 ## 效果
 
-你的其他机械随从获得 +1/+1
+你的其他机械随从获得 +1/+1；回合开始时，获得 3 金
 
 ## 设计说明
 

@@ -7,8 +7,8 @@ taxon: coralliidae
 subtype: ocean
 level: 5
 era: feudal
-attack: 6
-health: 12
+attack: 3
+health: 19
 skills: [revive-2, keyword-armor-1, trigger-cnidarian-permanent-taunt]
 ---
 
@@ -25,8 +25,8 @@ skills: [revive-2, keyword-armor-1, trigger-cnidarian-permanent-taunt]
 | 子类 | 海洋 |
 | 星级 | 5 |
 | 时代 | 封建 |
-| 攻击力 | 6 |
-| 生命值 | 12 |
+| 攻击力 | 3 |
+| 生命值 | 19 |
 | 关键词 | 减伤 1；战吼 |
 | 技能 | revive-2；keyword-armor-1；trigger-cnidarian-permanent-taunt |
 | 科学分类 | 动物界 › 刺胞动物门 › 珊瑚纲 › 软珊瑚目 › 红珊瑚科 |

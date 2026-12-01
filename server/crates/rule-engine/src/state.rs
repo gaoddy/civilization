@@ -473,6 +473,12 @@ pub struct PlayerState {
     pub seat: Seat,
     pub hp: i32,
     pub gold: u8,
+    /// 每回合发放金币的永久加成（金币经济卡提供）。
+    pub gold_cap_bonus: u8,
+    /// 未偿还的借款总额；还清后归零。
+    pub gold_debt: u16,
+    /// 每回合开始自动偿还的借款金额。
+    pub gold_debt_installment: u8,
     pub era: Era,
     pub shop: Vec<Option<ShopSlot>>,
     pub board: Vec<MinionInstance>,

@@ -83,6 +83,11 @@ TRIGGER_JSON = {
     "OnAllySummon": "on_ally_summon",
     "OnAllyGrowth": "on_ally_growth",
     "OnAllyEvolve": "on_ally_evolve",
+    "OnUpgradeEra": "on_upgrade_era",
+    "OnBuy": "on_buy",
+    "OnSell": "on_sell",
+    "OnCombatWin": "on_combat_win",
+    "OnCombatLoss": "on_combat_loss",
     "Aura": "aura",
     "ConditionalAura": "conditional_aura",
 }
@@ -111,6 +116,14 @@ OP_JSON = {
     "Salvage": "salvage",
     "Latent": "latent",
     "SevenVoyages": "seven_voyages",
+    "GainGold": "gain_gold",
+    "GrantNextTurnGold": "grant_next_turn_gold",
+    "IncreaseGoldCap": "increase_gold_cap",
+    "StealGold": "steal_gold",
+    "TakeLoan": "take_loan",
+    "HpForGold": "hp_for_gold",
+    "SacrificeForGold": "sacrifice_for_gold",
+    "DrainAllGold": "drain_all_gold",
 }
 
 # timesIf 的键与取值域；与 validate_docs.FILTER_KEYS / check_filter_value 一致。
@@ -299,6 +312,9 @@ def _json_params(params):
             "maxCount",
             "threshold",
             "turns_max",
+            "hp",
+            "repay",
+            "turns",
         ):
             name = {
                 "perAttack": "per_attack",

@@ -2,7 +2,7 @@
 id: quyuan
 name: 屈原
 categories: [play:mammal]
-skills: [shout]
+skills: [shout, lament]
 introduction: 战国时期楚国诗人与政治家，《离骚》《九歌》等作品奠定楚辞传统，以香草美人寄托政治理想与家国忧思。
 ---
 
@@ -15,7 +15,7 @@ introduction: 战国时期楚国诗人与政治家，《离骚》《九歌》等
 | id | quyuan |
 | 名称 | 屈原 |
 | 玩法 | 哺乳纲 |
-| 技能 | shout |
+| 技能 | shout；lament |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 战国时期楚国诗人与政治家，《离骚》《九歌》等
 
 ## 效果
 
-使一个友方随从获得一次成长
+使一个友方随从获得一次成长；对所有敌方随从造成 3 点伤害
 
 ## 设计说明
 

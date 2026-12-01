@@ -237,6 +237,11 @@
 | 友方随从入场 | `OnAllySummon` | 招募 / 战斗 | 召唤物 |
 | 友方获得成长 | `OnAllyGrowth` | 招募 / 战斗 | 获得成长者 |
 | 友方进化 | `OnAllyEvolve` | 招募 | 进化者 |
+| 升级时代 | `OnUpgradeEra` | 招募 · 升级后 | 所有己方随从与英雄 |
+| 购买随从 | `OnBuy` | 招募 · 购买后 | 所有己方随从与英雄 |
+| 出售随从 | `OnSell` | 招募 · 出售后 | 所有己方随从与英雄 |
+| 战斗胜利 | `OnCombatWin` | 结算 · 战斗结束后 | 所有己方随从与英雄 |
+| 战斗失败 | `OnCombatLoss` | 结算 · 战斗结束后 | 所有己方随从与英雄 |
 | 静态光环 | `Aura` | 持续求值 | — |
 | 条件静态 | `ConditionalAura` | 持续求值 | — |
 
@@ -282,6 +287,14 @@
 | 发放随从 | `GrantMinion {level, to}` | 随机获得一张命中本局启用玩法、`in_shop_pool: true` 的随从进手牌；`level=next` 为玩家当前时代 +1（6 星封顶），奖励牌已在获得时锁定星级；不扣共享牌池，无候选时照常消耗 |
 | 分解 | `Decompose {selector, basis, duration}` | 获得事件目标的生命值；`selector` 固定 `self`，`basis` / `duration` 必填 |
 | 七下西洋 | `SevenVoyages {turns_max}` | 主动技能专用；随机 1–`turns_max` 个航行回合，每回合按战绩累计金币，航程结束后的招募阶段开始一次性到账 |
+| 获得金币 | `GainGold {amount}` | 立即获得金币；战斗胜利/失败触发时改为下回合开始发放 |
+| 下回合金币 | `GrantNextTurnGold {amount}` | 下回合开始时额外发放金币 |
+| 提高金币上限 | `IncreaseGoldCap {value}` | 永久提高每回合发放的金币 |
+| 窃取金币 | `StealGold {amount}` | 从金币最多的未淘汰对手处窃取，最多窃取到对方 0 金 |
+| 借款 | `TakeLoan {amount, repay, turns}` | 立即获得 `amount` 金，随后 `turns` 个回合均摊偿还 `repay` 金 |
+| 生命换金币 | `HpForGold {hp, amount}` | 失去 `hp` 点生命（招募阶段最低保留 1），获得 `amount` 金 |
+| 献祭换金币 | `SacrificeForGold {amount}` | 摧毁一个友方随从，将该随从的牌池副本返还牌池并获得 `amount` 金 |
+| 全体窃取金币 | `DrainAllGold {amount}` | 从每个未淘汰对手处各窃取至多 `amount` 金，合计获得 |
 
 光环不单设原语：静态光环在 §8 登记为 `Aura` / `ConditionalAura` 触发，其动作写 `ModifyStats` 或 `GrantKeyword`，并显式带 `duration=permanent`。
 
@@ -340,6 +353,8 @@
 | `free` | `true` / `false` | 免费刷新 |
 | `era` / `level` | `current` 或具体值 | 商店槽位时代、获得随从的星级；`GrantMinion` 的 `level` 另接受 `next`（玩家当前时代 +1，6 星封顶；奖励牌使用获得时锁定的星级） |
 | `turns_max` | 整数 1–7 | 七下西洋的航程回合数上限 |
+| `hp` | 整数 | 生命换金币失去的生命值 |
+| `repay` / `turns` | 整数 | 借款的偿还总额与偿还回合数 |
 
 示例：
 

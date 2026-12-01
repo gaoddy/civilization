@@ -42,6 +42,11 @@ pub enum Trigger {
     OnAllySummon,
     OnAllyGrowth,
     OnAllyEvolve,
+    OnUpgradeEra,
+    OnBuy,
+    OnSell,
+    OnCombatWin,
+    OnCombatLoss,
     Aura,
     ConditionalAura,
 }
@@ -73,6 +78,14 @@ pub enum Op {
     Salvage,
     Latent,
     SevenVoyages,
+    GainGold,
+    GrantNextTurnGold,
+    IncreaseGoldCap,
+    StealGold,
+    TakeLoan,
+    HpForGold,
+    SacrificeForGold,
+    DrainAllGold,
 }
 
 /// 选择器的阵营。
@@ -496,6 +509,68 @@ pub struct SevenVoyagesParams {
     pub turns_max: u8,
 }
 
+/// `GainGold` 的参数：立即获得金币。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GainGoldParams {
+    pub amount: u8,
+    pub condition: Option<Condition>,
+    pub when: Option<Filter>,
+}
+
+/// `GrantNextTurnGold` 的参数：下回合开始时额外发放金币。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GrantNextTurnGoldParams {
+    pub amount: u8,
+}
+
+/// `IncreaseGoldCap` 的参数：永久提高每回合发放的金币。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IncreaseGoldCapParams {
+    pub value: u8,
+    pub condition: Option<Condition>,
+}
+
+/// `StealGold` 的参数：从金币最多的对手处窃取。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StealGoldParams {
+    pub amount: u8,
+}
+
+/// `TakeLoan` 的参数：立即获得金币，并在 `turns` 个回合内还清 `repay`。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TakeLoanParams {
+    pub amount: u8,
+    pub repay: u8,
+    pub turns: u8,
+}
+
+/// `HpForGold` 的参数：失去生命值换取金币。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HpForGoldParams {
+    pub hp: i32,
+    pub amount: u8,
+}
+
+/// `SacrificeForGold` 的参数：摧毁一个友方随从并换取金币。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SacrificeForGoldParams {
+    pub amount: u8,
+}
+
+/// `DrainAllGold` 的参数：从每个对手处各窃取至多 `amount` 金。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DrainAllGoldParams {
+    pub amount: u8,
+}
+
 /// 单段效果的参数；每个原语只携带自己需要的字段。
 ///
 /// 数据文件仍用 `"params": { ... }` 的扁平对象，加载时按 `op` 解码为对应变体，
@@ -525,6 +600,14 @@ pub enum Params {
     Salvage(SalvageParams),
     Latent(LatentParams),
     SevenVoyages(SevenVoyagesParams),
+    GainGold(GainGoldParams),
+    GrantNextTurnGold(GrantNextTurnGoldParams),
+    IncreaseGoldCap(IncreaseGoldCapParams),
+    StealGold(StealGoldParams),
+    TakeLoan(TakeLoanParams),
+    HpForGold(HpForGoldParams),
+    SacrificeForGold(SacrificeForGoldParams),
+    DrainAllGold(DrainAllGoldParams),
 }
 
 impl Params {
@@ -594,6 +677,35 @@ impl Params {
                 count: double(p.count),
                 ..p.clone()
             }),
+            Params::GainGold(p) => Params::GainGold(GainGoldParams {
+                amount: p.amount.saturating_mul(2),
+                ..p.clone()
+            }),
+            Params::GrantNextTurnGold(p) => Params::GrantNextTurnGold(GrantNextTurnGoldParams {
+                amount: p.amount.saturating_mul(2),
+            }),
+            Params::IncreaseGoldCap(p) => Params::IncreaseGoldCap(IncreaseGoldCapParams {
+                value: p.value.saturating_mul(2),
+                ..p.clone()
+            }),
+            Params::StealGold(p) => Params::StealGold(StealGoldParams {
+                amount: p.amount.saturating_mul(2),
+            }),
+            Params::TakeLoan(p) => Params::TakeLoan(TakeLoanParams {
+                amount: p.amount.saturating_mul(2),
+                repay: p.repay.saturating_mul(2),
+                ..p.clone()
+            }),
+            Params::HpForGold(p) => Params::HpForGold(HpForGoldParams {
+                hp: p.hp.saturating_mul(2),
+                amount: p.amount.saturating_mul(2),
+            }),
+            Params::SacrificeForGold(p) => Params::SacrificeForGold(SacrificeForGoldParams {
+                amount: p.amount.saturating_mul(2),
+            }),
+            Params::DrainAllGold(p) => Params::DrainAllGold(DrainAllGoldParams {
+                amount: p.amount.saturating_mul(2),
+            }),
             // 条件、阈值、上限与无数字产出的原语保持原样。
             other => other.clone(),
         }
@@ -607,6 +719,8 @@ impl Params {
             Params::GrantKeyword(p) => p.condition.as_ref(),
             Params::RemoveGrowth(p) => p.condition.as_ref(),
             Params::Decompose(p) => p.condition.as_ref(),
+            Params::GainGold(p) => p.condition.as_ref(),
+            Params::IncreaseGoldCap(p) => p.condition.as_ref(),
             _ => None,
         }
     }
@@ -622,6 +736,7 @@ impl Params {
             Params::Summon(p) => p.when.as_ref(),
             Params::Decompose(p) => p.when.as_ref(),
             Params::Devour(p) => p.when.as_ref(),
+            Params::GainGold(p) => p.when.as_ref(),
             Params::Detonate(p) => p.when.as_ref(),
             Params::Convert(p) => p.when.as_ref(),
             Params::Latent(p) => p.when.as_ref(),
@@ -711,5 +826,13 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::Salvage => Params::Salvage(decode(value)?),
         Op::Latent => Params::Latent(decode(value)?),
         Op::SevenVoyages => Params::SevenVoyages(decode(value)?),
+        Op::GainGold => Params::GainGold(decode(value)?),
+        Op::GrantNextTurnGold => Params::GrantNextTurnGold(decode(value)?),
+        Op::IncreaseGoldCap => Params::IncreaseGoldCap(decode(value)?),
+        Op::StealGold => Params::StealGold(decode(value)?),
+        Op::TakeLoan => Params::TakeLoan(decode(value)?),
+        Op::HpForGold => Params::HpForGold(decode(value)?),
+        Op::SacrificeForGold => Params::SacrificeForGold(decode(value)?),
+        Op::DrainAllGold => Params::DrainAllGold(decode(value)?),
     })
 }

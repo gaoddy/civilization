@@ -7,8 +7,8 @@ taxon: termitidae
 subtype: insect
 level: 6
 era: modern
-attack: 8
-health: 10
+attack: 3
+health: 23
 skills: [deathrattle-summon-3-termites, keyword-breed-3]
 ---
 
@@ -25,8 +25,8 @@ skills: [deathrattle-summon-3-termites, keyword-breed-3]
 | 子类 | 昆虫 |
 | 星级 | 6 |
 | 时代 | 现代 |
-| 攻击力 | 8 |
-| 生命值 | 10 |
+| 攻击力 | 3 |
+| 生命值 | 23 |
 | 关键词 | 亡语；繁衍 3 |
 | 技能 | deathrattle-summon-3-termites；keyword-breed-3 |
 | 科学分类 | 动物界 › 节肢动物门 › 昆虫纲 › 蜚蠊目 › 白蚁科 |

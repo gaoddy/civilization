@@ -491,6 +491,11 @@
       "rank": "class"
     },
     {
+      "id": "cupressaceae",
+      "parent": "pinales",
+      "rank": "family"
+    },
+    {
       "id": "cyprinidae",
       "parent": "cypriniformes",
       "rank": "family"
@@ -1159,6 +1164,21 @@
       "id": "picornavirales",
       "parent": "pisoniviricetes",
       "rank": "order"
+    },
+    {
+      "id": "pinales",
+      "parent": "pinopsida",
+      "rank": "order"
+    },
+    {
+      "id": "pinophyta",
+      "parent": "plantae",
+      "rank": "phylum"
+    },
+    {
+      "id": "pinopsida",
+      "parent": "pinophyta",
+      "rank": "class"
     },
     {
       "id": "pisoniviricetes",

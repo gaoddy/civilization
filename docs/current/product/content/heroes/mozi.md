@@ -2,7 +2,7 @@
 id: mozi
 name: 墨子
 categories: [play:mammal]
-skills: [enemy-random-cannot-attack]
+skills: [enemy-random-cannot-attack, universal-love]
 introduction: 春秋战国思想家与工匠，《墨子·公输》记载其止楚攻宋，以守城器械与论辩阻止战争，主张兼爱非攻。
 ---
 
@@ -15,7 +15,7 @@ introduction: 春秋战国思想家与工匠，《墨子·公输》记载其止�
 | id | mozi |
 | 名称 | 墨子 |
 | 玩法 | 哺乳纲 |
-| 技能 | enemy-random-cannot-attack |
+| 技能 | enemy-random-cannot-attack；universal-love |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 春秋战国思想家与工匠，《墨子·公输》记载其止�
 
 ## 效果
 
-使随机一个敌方随从本回合无法攻击
+使随机一个敌方随从本回合无法攻击；战斗开始时，你的所有随从获得 +0/+2（本场）
 
 ## 设计说明
 

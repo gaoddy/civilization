@@ -7,8 +7,8 @@ taxon: meganeuridae
 subtype: insect
 level: 7
 era: classical
-attack: 14
-health: 14
+attack: 18
+health: 7
 skills: [keyword-windfury, keyword-ignore-taunt]
 ---
 
@@ -25,8 +25,8 @@ skills: [keyword-windfury, keyword-ignore-taunt]
 | 子类 | 昆虫 |
 | 星级 | 7 |
 | 时代 | 古典 |
-| 攻击力 | 14 |
-| 生命值 | 14 |
+| 攻击力 | 18 |
+| 生命值 | 7 |
 | 关键词 | 连击；无视嘲讽 |
 | 技能 | keyword-windfury；keyword-ignore-taunt |
 | 科学分类 | 动物界 › 节肢动物门 › 昆虫纲 › 巨蜻蜓目 › 巨脉蜓科 |

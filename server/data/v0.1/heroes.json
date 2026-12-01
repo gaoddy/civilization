@@ -8,7 +8,8 @@
     ],
     "id": "adam-smith",
     "skills": [
-      "division-of-labor"
+      "division-of-labor",
+      "wealth-of-nations"
     ]
   },
   {
@@ -20,7 +21,8 @@
     ],
     "id": "beethoven",
     "skills": [
-      "human-growth-twice"
+      "human-growth-twice",
+      "destiny-symphony"
     ]
   },
   {
@@ -57,7 +59,8 @@
     "id": "darwin",
     "skills": [
       "aura-biology-plus-1-plus-1",
-      "evolution-discovery"
+      "evolution-discovery",
+      "natural-selection"
     ]
   },
   {
@@ -73,7 +76,8 @@
     ],
     "id": "davinci",
     "skills": [
-      "universal-manuscript"
+      "universal-manuscript",
+      "universal-genius"
     ]
   },
   {
@@ -85,7 +89,8 @@
     ],
     "id": "edison",
     "skills": [
-      "invention-factory"
+      "invention-factory",
+      "invention-spark"
     ]
   },
   {
@@ -102,7 +107,8 @@
     "id": "einstein",
     "skills": [
       "mass-energy-equivalence",
-      "light-speed-strike"
+      "light-speed-strike",
+      "time-dilation"
     ]
   },
   {
@@ -118,7 +124,8 @@
     ],
     "id": "faraday",
     "skills": [
-      "faraday-cage"
+      "faraday-cage",
+      "electromagnetic-induction"
     ]
   },
   {
@@ -130,7 +137,8 @@
     ],
     "id": "fleming",
     "skills": [
-      "virus-growth-once"
+      "virus-growth-once",
+      "antibiotic-spread"
     ]
   },
   {
@@ -142,7 +150,8 @@
     ],
     "id": "galileo",
     "skills": [
-      "observation"
+      "observation",
+      "telescope-observation"
     ]
   },
   {
@@ -154,7 +163,8 @@
     ],
     "id": "gauss",
     "skills": [
-      "activate-friendly-growth-twice"
+      "activate-friendly-growth-twice",
+      "normal-distribution"
     ]
   },
   {
@@ -166,7 +176,8 @@
     ],
     "id": "knuth",
     "skills": [
-      "efficient-algorithm"
+      "efficient-algorithm",
+      "algorithm-optimization"
     ]
   },
   {
@@ -202,7 +213,8 @@
     ],
     "id": "lamarck",
     "skills": [
-      "biology-evolve"
+      "biology-evolve",
+      "use-and-disuse"
     ]
   },
   {
@@ -214,7 +226,8 @@
     ],
     "id": "lavoisier",
     "skills": [
-      "aura-other-plus-0-plus-1"
+      "aura-other-plus-0-plus-1",
+      "mass-conservation"
     ]
   },
   {
@@ -250,7 +263,8 @@
     ],
     "id": "linnaeus",
     "skills": [
-      "binomial-nomenclature"
+      "binomial-nomenclature",
+      "taxonomy-order"
     ]
   },
   {
@@ -262,7 +276,8 @@
     ],
     "id": "lisshi",
     "skills": [
-      "materia-medica"
+      "materia-medica",
+      "herbal-remedy"
     ]
   },
   {
@@ -274,7 +289,8 @@
     ],
     "id": "luban",
     "skills": [
-      "mechanism-art"
+      "mechanism-art",
+      "mechanical-trap"
     ]
   },
   {
@@ -286,7 +302,8 @@
     ],
     "id": "luxun",
     "skills": [
-      "shout"
+      "shout",
+      "awakening"
     ]
   },
   {
@@ -303,7 +320,8 @@
     "id": "marie-curie",
     "skills": [
       "radium",
-      "radiation"
+      "radiation",
+      "polonium"
     ]
   },
   {
@@ -315,7 +333,8 @@
     ],
     "id": "mendel",
     "skills": [
-      "heredity"
+      "heredity",
+      "dominant-trait"
     ]
   },
   {
@@ -351,7 +370,8 @@
     ],
     "id": "morgan",
     "skills": [
-      "aura-biology-plus-0-plus-1"
+      "aura-biology-plus-0-plus-1",
+      "chromosome-map"
     ]
   },
   {
@@ -363,7 +383,8 @@
     ],
     "id": "mozi",
     "skills": [
-      "enemy-random-cannot-attack"
+      "enemy-random-cannot-attack",
+      "universal-love"
     ]
   },
   {
@@ -375,7 +396,8 @@
     ],
     "id": "pasteur",
     "skills": [
-      "microbiology"
+      "microbiology",
+      "antibiotic-aura"
     ]
   },
   {
@@ -387,7 +409,8 @@
     ],
     "id": "quyuan",
     "skills": [
-      "shout"
+      "shout",
+      "lament"
     ]
   },
   {
@@ -403,7 +426,8 @@
     ],
     "id": "rutherford",
     "skills": [
-      "combat-random-enemy-damage-3"
+      "combat-random-enemy-damage-3",
+      "nuclear-split"
     ]
   },
   {
@@ -415,7 +439,8 @@
     ],
     "id": "shakespeare",
     "skills": [
-      "sonnet"
+      "sonnet",
+      "copy-script"
     ]
   },
   {
@@ -427,7 +452,8 @@
     ],
     "id": "shenkuo",
     "skills": [
-      "observation"
+      "observation",
+      "dream-pool-essays"
     ]
   },
   {
@@ -439,7 +465,8 @@
     ],
     "id": "simaqian",
     "skills": [
-      "aura-all-plus-0-plus-1"
+      "aura-all-plus-0-plus-1",
+      "historical-record"
     ]
   },
   {
@@ -451,7 +478,8 @@
     ],
     "id": "stephenson",
     "skills": [
-      "aura-other-mech-plus-1-plus-1"
+      "aura-other-mech-plus-1-plus-1",
+      "steam-engine"
     ]
   },
   {
@@ -467,7 +495,8 @@
     ],
     "id": "tesla",
     "skills": [
-      "alternating-current"
+      "alternating-current",
+      "wardenclyffe"
     ]
   },
   {
@@ -479,7 +508,8 @@
     ],
     "id": "wright-brothers",
     "skills": [
-      "combat-optimal-attack"
+      "combat-optimal-attack",
+      "first-flight"
     ]
   },
   {
@@ -491,7 +521,8 @@
     ],
     "id": "zhangzhongjing",
     "skills": [
-      "cold-damage-treatise"
+      "cold-damage-treatise",
+      "treatise-fever"
     ]
   },
   {
@@ -504,7 +535,8 @@
     "id": "zhenghe",
     "skills": [
       "free-refresh",
-      "seven-voyages"
+      "seven-voyages",
+      "navigation-master"
     ]
   }
 ]

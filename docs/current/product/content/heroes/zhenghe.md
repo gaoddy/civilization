@@ -2,7 +2,7 @@
 id: zhenghe
 name: 郑和
 categories: [play:mammal]
-skills: [free-refresh, seven-voyages]
+skills: [free-refresh, seven-voyages, navigation-master]
 introduction: 明代航海家，1405 至 1433 年七下西洋，船队最远抵达东非沿岸，是中国古代规模最大的远洋航行。
 ---
 
@@ -15,7 +15,7 @@ introduction: 明代航海家，1405 至 1433 年七下西洋，船队最远抵�
 | id | zhenghe |
 | 名称 | 郑和 |
 | 玩法 | 哺乳纲 |
-| 技能 | free-refresh；seven-voyages |
+| 技能 | free-refresh；seven-voyages；navigation-master |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 明代航海家，1405 至 1433 年七下西洋，船队最远抵�
 
 ## 效果
 
-免费刷新一次商店；随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。
+免费刷新一次商店；随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。；回合开始时，获得 2 金
 
 ## 设计说明
 

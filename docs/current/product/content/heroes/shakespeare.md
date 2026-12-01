@@ -2,7 +2,7 @@
 id: shakespeare
 name: 莎士比亚
 categories: [play:mammal]
-skills: [sonnet]
+skills: [sonnet, copy-script]
 introduction: 英国剧作家与诗人，一生创作 37 部戏剧，《哈姆雷特》《麦克白》等作品塑造了现代英语文学。
 ---
 
@@ -15,7 +15,7 @@ introduction: 英国剧作家与诗人，一生创作 37 部戏剧，《哈姆�
 | id | shakespeare |
 | 名称 | 莎士比亚 |
 | 玩法 | 哺乳纲 |
-| 技能 | sonnet |
+| 技能 | sonnet；copy-script |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 英国剧作家与诗人，一生创作 37 部戏剧，《哈姆�
 
 ## 效果
 
-使你的所有随从获得一次成长
+使你的所有随从获得一次成长；复制一张你手牌中的随从牌
 
 ## 设计说明
 

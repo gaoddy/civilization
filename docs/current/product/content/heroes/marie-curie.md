@@ -2,7 +2,7 @@
 id: marie-curie
 name: 玛丽·居里
 categories: [play:mammal, play:machine]
-skills: [radium, radiation]
+skills: [radium, radiation, polonium]
 introduction: 波兰裔法国科学家，发现钋与镭，是首位两获诺贝尔奖的科学家，也是放射性研究的开创者之一。
 ---
 
@@ -15,7 +15,7 @@ introduction: 波兰裔法国科学家，发现钋与镭，是首位两获诺贝
 | id | marie-curie |
 | 名称 | 玛丽·居里 |
 | 玩法 | 哺乳纲、机械 |
-| 技能 | radium；radiation |
+| 技能 | radium；radiation；polonium |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 波兰裔法国科学家，发现钋与镭，是首位两获诺贝
 
 ## 效果
 
-使一个友方随从获得两次成长；战斗开始时对随机一个敌方随从造成 2 点伤害
+使一个友方随从获得两次成长；战斗开始时对随机一个敌方随从造成 2 点伤害；回合开始时，你的所有随从获得 +0/+1
 
 ## 设计说明
 

@@ -1,0 +1,45 @@
+---
+id: xijun-wangzhe
+card_type: minion
+name: 细菌王者
+categories: [play:bacteria]
+taxon: enterobacteriaceae
+subtype: bacteria
+level: 5
+era: modern
+attack: 6
+health: 12
+skills: [bacteria-conditional-growth]
+in_shop_pool: true
+---
+
+# 细菌王者
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | xijun-wangzhe |
+| 名称 | 细菌王者 |
+| 类型 | 随从 |
+| 玩法 | 细菌域 |
+| 子类 | 细菌 |
+| 星级 | 5 |
+| 时代 | 现代 |
+| 攻击力 | 6 |
+| 生命值 | 12 |
+| 关键词 | 战吼 |
+| 技能 | bacteria-conditional-growth |
+| 科学分类 | 细菌域 › 变形菌门 › γ-变形菌纲 › 肠杆菌目 › 肠杆菌科 |
+
+## 效果
+
+战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次
+
+## 设计说明
+
+细菌域纯构筑核心卡：战吼给友方一次成长，命中细菌域随从时改为五次。
+
+## 出处
+
+菌落中心的细菌主导群体的代谢方向。

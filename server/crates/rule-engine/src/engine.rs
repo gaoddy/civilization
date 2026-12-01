@@ -68,6 +68,9 @@ impl Engine {
                 seat,
                 hp: config.initial_hp,
                 gold: 0,
+                gold_cap_bonus: 0,
+                gold_debt: 0,
+                gold_debt_installment: 0,
                 era: Era::Prehistoric,
                 shop: vec![None; config.shop_slots],
                 board: Vec::new(),
@@ -234,6 +237,7 @@ impl Engine {
                 continue;
             }
             player.gold = gold;
+            player.gold = player.gold.saturating_add(player.gold_cap_bonus);
             let bonus = player.achievements.next_turn_gold_bonus;
             if bonus > 0 {
                 player.gold = player.gold.saturating_add(bonus);
@@ -245,6 +249,16 @@ impl Engine {
                     player.gold = player.gold.saturating_add(pending);
                 } else {
                     player.seven_voyages = Some(voyage);
+                }
+            }
+            // 借款按回合自动扣款：金币不足时扣到 0，剩余债务留到下回合。
+            if player.gold_debt > 0 && player.gold_debt_installment > 0 {
+                let due = u16::from(player.gold_debt_installment).min(player.gold_debt);
+                let paid = u16::from(player.gold).min(due);
+                player.gold -= paid as u8;
+                player.gold_debt -= paid;
+                if player.gold_debt == 0 {
+                    player.gold_debt_installment = 0;
                 }
             }
         }
@@ -427,6 +441,19 @@ impl Engine {
     /// 英雄卡先结算：无来源触发由执行器解析到英雄池，与首次刷新、战斗开始的
     /// 「英雄被动优先」口径一致。
     fn fire_turn_start(&self, state: &mut GameState, seat: Seat) -> Vec<GameEvent> {
+        self.fire_board(state, seat, Trigger::OnTurnStart)
+    }
+
+    /// 按「英雄被动 → 棋盘随从从左到右」触发某个棋盘时机。
+    ///
+    /// 英雄卡先结算：无来源触发由执行器解析到英雄池，与首次刷新、战斗开始的
+    /// 「英雄被动优先」口径一致。
+    pub(crate) fn fire_board(
+        &self,
+        state: &mut GameState,
+        seat: Seat,
+        trigger: Trigger,
+    ) -> Vec<GameEvent> {
         let Some(player) = state.players.get(usize::from(seat)) else {
             return Vec::new();
         };
@@ -440,7 +467,7 @@ impl Engine {
         if has_hero {
             events.extend(self.fire(
                 state,
-                Trigger::OnTurnStart,
+                trigger,
                 EffectCtx {
                     seat,
                     source: None,
@@ -454,7 +481,7 @@ impl Engine {
         for (instance_id, golden) in owners {
             events.extend(self.fire(
                 state,
-                Trigger::OnTurnStart,
+                trigger,
                 EffectCtx {
                     seat,
                     source: Some(instance_id),

@@ -7,8 +7,8 @@ taxon: teratornithidae
 subtype: bird
 level: 7
 era: classical
-attack: 14
-health: 14
+attack: 15
+health: 10
 skills: [keyword-windfury, battlecry-friendly-bird-growth-once]
 ---
 
@@ -25,8 +25,8 @@ skills: [keyword-windfury, battlecry-friendly-bird-growth-once]
 | 子类 | 鸟类 |
 | 星级 | 7 |
 | 时代 | 古典 |
-| 攻击力 | 14 |
-| 生命值 | 14 |
+| 攻击力 | 15 |
+| 生命值 | 10 |
 | 关键词 | 连击；战吼 |
 | 技能 | keyword-windfury；battlecry-friendly-bird-growth-once |
 | 科学分类 | 动物界 › 脊索动物门 › 鸟纲 › 美洲鹫目 › 畸鸟科 |

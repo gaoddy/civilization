@@ -7,8 +7,8 @@ taxon: elephantidae
 subtype: clone
 level: 6
 era: future
-attack: 11
-health: 10
+attack: 10
+health: 8
 skills: [keyword-evolve, aura-school-mammal]
 aura_core: true
 ---
@@ -26,8 +26,8 @@ aura_core: true
 | 子类 | 克隆 |
 | 星级 | 6 |
 | 时代 | 未来 |
-| 攻击力 | 11 |
-| 生命值 | 10 |
+| 攻击力 | 10 |
+| 生命值 | 8 |
 | 关键词 | 进化 |
 | 技能 | keyword-evolve；aura-school-mammal |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 长鼻目 › 象科 |

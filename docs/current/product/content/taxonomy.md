@@ -196,6 +196,10 @@
 | ginkgopsida | 银杏纲 | ginkgophyta | 纲 | |
 | ginkgoales | 银杏目 | ginkgopsida | 目 | |
 | ginkgoaceae | 银杏科 | ginkgoales | 科 | 银杏 |
+| pinophyta | 松柏门 | plantae | 门 | |
+| pinopsida | 松柏纲 | pinophyta | 纲 | |
+| pinales | 松柏目 | pinopsida | 目 | |
+| cupressaceae | 柏科 | pinales | 科 | 巨杉、柏树 |
 | plantae-incertae-sedis | 未定科 | plantae | 科 | 虚构 / 未定科 |
 | fungi | 真菌界 | | 界 | 玩法 fungus |
 | fungi-incertae-sedis | 未定科 | fungi | 科 | 虚构 / 未定科 |

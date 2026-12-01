@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::combat;
 use crate::data::{Catalog, Era, GameConfig};
-use crate::effects::Duration;
+use crate::effects::{Duration, Trigger};
 use crate::engine::Engine;
 use crate::error::EngineError;
 use crate::events::GameEvent;
@@ -553,6 +553,9 @@ fn resolve_real(
                 loser,
                 damage,
             });
+            // 战斗收益类效果在结算阶段触发；金币加成顺延到下回合发放。
+            events.extend(engine.fire_board(state, winner, Trigger::OnCombatWin));
+            events.extend(engine.fire_board(state, loser, Trigger::OnCombatLoss));
         }
         None => events.push(GameEvent::CombatDrawn { a, b }),
     }
@@ -695,16 +698,22 @@ fn resolve_ghost(
 
     match winner {
         None => events.push(GameEvent::CombatDrawn { a: seat, b: seat }),
-        Some(winner) if winner == seat => events.push(GameEvent::CombatResolved {
-            winner: seat,
-            loser: ghost_seat.unwrap_or(seat),
-            damage: 0,
-        }),
-        Some(winner) => events.push(GameEvent::CombatResolved {
-            winner,
-            loser: seat,
-            damage,
-        }),
+        Some(winner) if winner == seat => {
+            events.push(GameEvent::CombatResolved {
+                winner: seat,
+                loser: ghost_seat.unwrap_or(seat),
+                damage: 0,
+            });
+            events.extend(engine.fire_board(state, seat, Trigger::OnCombatWin));
+        }
+        Some(winner) => {
+            events.push(GameEvent::CombatResolved {
+                winner,
+                loser: seat,
+                damage,
+            });
+            events.extend(engine.fire_board(state, seat, Trigger::OnCombatLoss));
+        }
     }
 }
 

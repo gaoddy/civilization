@@ -3,6 +3,8 @@ card.adam-smith.introduction,苏格兰经济学家，1776 年出版《国富论�
 card.adam-smith.name,亚当·斯密
 card.agi.name,通用人工智能
 card.airplane.name,飞机
+card.aixibao-fenzhi.name,癌增殖体
+card.aixibao.name,癌细胞
 card.alan-turing.name,艾伦·图灵
 card.albatross.name,信天翁
 card.ammonite-token.name,菊石幼体
@@ -12,6 +14,7 @@ card.amoeba-larva-token-1.name,变形虫幼体
 card.amoeba-larva-token-2.name,变形虫幼体
 card.amoeba.name,变形虫
 card.ant.name,蚂蚁
+card.anying-cike.name,暗影刺客
 card.aolinpike-jidian.name,奥林匹克祭典
 card.aq-jingshen.name,阿Q精神
 card.archimedes.name,阿基米德
@@ -24,15 +27,39 @@ card.bacillus-anthracis.name,炭疽芽孢杆菌
 card.bacteria-token-2.name,细菌
 card.bacteria-token-4.name,细菌
 card.bacteriophage.name,噬菌体（肌尾）
+card.baiyi-bingyi.name,白蚁兵蚁
+card.baiyi-gongyi.name,白蚁工蚁
+card.baiyi-nvwang.name,白蚁女王
 card.baiyi.name,白蚁
 card.baozi-kuosan.name,孢子扩散
+card.baozilian-baozi.name,孢子链孢子
+card.baozilian-weibaozi.name,微孢子
+card.baozou-moshi.name,暴走模式
 card.bee.name,蜜蜂
 card.beethoven.introduction,德国作曲家，1808 年完成《第五交响曲》，以四音动机贯穿全曲，在失聪后仍持续创作，把古典主义推向浪漫主义。
 card.beethoven.name,贝多芬
 card.beetle.name,甲虫
 card.beiyong-lingjian.name,备用零件
+card.bianxingchong-baozi.name,变形虫孢子
+card.bianxingchong-juzu.name,变形虫巨族
+card.bianxingchong-muti.name,变形虫母体
+card.bianxingchong-youti.name,变形虫幼子
+card.bianyi-bingdu.name,变异病毒
+card.bianyi-jinhua.name,变异进化
 card.bianyi.name,变异
+card.bingdu-fuzhi.name,病毒复制
+card.bingdu-fuzhiti.name,病毒复制体
+card.bingdu-fuzhizhe-token.name,病毒副本
+card.bingdu-fuzhizhe.name,病毒复制者
+card.bingdu-guanghuan.name,病毒光环
+card.bingdu-jingji.name,病毒经济
+card.bingdu-kuosan.name,病毒扩散
+card.bingdu-muti.name,病毒母体
+card.bingdu-wangzhe.name,病毒王者
+card.bingdu-zhadan.name,病毒炸弹
 card.bingdushizu.name,病毒始祖
+card.bingfeng-fengyin.name,冰封封印
+card.bingxue-ronghe.name,冰雪融化
 card.bisheng.name,毕昇
 card.black-death-spread.name,黑死病·播散
 card.black-death.name,黑死病
@@ -43,15 +70,25 @@ card.bozhongji.name,播种季
 card.bruce-lee.name,李小龙
 card.bulangyundong.name,布朗运动
 card.buluozhanshi.name,部落战士
+card.busi-juntuan.name,不死军团
 card.butterfly.name,蝴蝶
+card.buxiu-zhenjun.name,不朽真菌
+card.caifu-leiji.name,财富累积
 card.cailun.name,蔡伦
 card.carp.name,鲤鱼
 card.changmaoshou.name,长矛手
+card.chaoji-bingyuanti.name,超级病原体
+card.chaoji-gongchang.name,超级工厂
+card.chaoji-xijun.name,超级耐药菌
 card.chaopin.name,超频
 card.chengbang-faling.name,城邦法令
 card.chengbang-gongmin.name,城邦公民
 card.cholera.name,霍乱
 card.chongqun-baofa.name,虫群爆发
+card.chongqun-zhiwang.name,虫群之王
+card.chongsheng-zhanshi.name,重生战士
+card.chuanran-baofa.name,传染爆发
+card.chuanran-liansuo.name,传染连锁
 card.chushou-chanrao.name,触手缠绕
 card.cixibao.name,刺细胞
 card.clostridium-tetani.name,破伤风梭菌
@@ -72,8 +109,10 @@ card.darwin.introduction,英国博物学家，1859 年出版《物种起源》�
 card.darwin.name,达尔文
 card.davinci.introduction,文艺复兴时期的博学者，绘制《蒙娜丽莎》，同时研究解剖、飞行器与水利工程，把观察与创造连在一起。
 card.davinci.name,达·芬奇
+card.dengshiyu-wang.name,邓氏鱼王
 card.dengue-virus.name,登革病毒
 card.dianbaoji.name,电报机
+card.dianci-mailong.name,电磁脉冲
 card.dianhua-jiaohuanji.name,电话交换机
 card.difference-engine.name,差分机
 card.dishengxiyu.name,低声细语
@@ -97,8 +136,10 @@ card.einstein.name,爱因斯坦
 card.engineered-virus.name,基因工程病毒
 card.erfenfa.name,二分法
 card.ergot.name,麦角
+card.ershou-shichang.name,二手市场
 card.euclid.name,欧几里得
 card.euglena.name,眼虫
+card.eyuwang.name,鳄鱼王
 card.famingjia.name,发明家
 card.fangzhen.name,方阵
 card.fangzhiji.name,纺织机
@@ -109,6 +150,9 @@ card.faraday.name,法拉第
 card.feijiehe.name,肺结核
 card.feiyan.name,肺炎链球菌
 card.fengche.name,风车
+card.fenghuang-niepan.name,凤凰涅槃
+card.fenghuang.name,凤凰
+card.fengqun-yizhi.name,蜂群意志
 card.fengqun-zhanshu.name,蜂群战术
 card.fermi.name,费米
 card.fish-fry-token.name,鱼苗
@@ -117,6 +161,8 @@ card.fleming.name,弗莱明
 card.fly-agaric.name,毒蝇伞
 card.flying-fish.name,飞鱼
 card.foraminifera.name,有孔虫
+card.fuhuo-jisi.name,复活祭祀
+card.fushe-shiying.name,辐射适应
 card.fushen-biaodui.name,俯冲编队
 card.fusheng.name,复生
 card.fusion-reactor.name,聚变反应堆
@@ -125,6 +171,7 @@ card.fuzhi.name,复制
 card.galileo.introduction,意大利天文学家，1609 年改进望远镜并观测木星卫星，为日心说提供观测证据，被视为近代实验科学先驱。
 card.galileo.name,伽利略
 card.ganlanshu.name,橄榄树
+card.gaolid.name,高利贷
 card.gauss.introduction,德国数学家，1801 年《算术研究》系统建立同余理论，被视为现代数论的开端，在数论、统计与电磁学均有奠基工作。
 card.gauss.name,高斯
 card.gear.name,齿轮
@@ -144,12 +191,20 @@ card.gongyegongren.name,工业工人
 card.great-white-shark.name,大白鲨
 card.guangdianxiaoying.name,光电效应
 card.guanghezuoyong.name,光合作用
+card.guanghuan-pohuai.name,光环破坏
 card.guangyixiangduilun.name,广义相对论
 card.guanzhuangbingdu.name,冠状病毒
+card.gudan-shangren.name,古董商人
+card.guize-pohuaizhe.name,规则破坏者
+card.gujun.name,古菌
 card.guoying.name,果蝇
 card.gutenberg.name,古腾堡
+card.haidao.name,海盗
 card.haikouichthys.name,海口鱼
+card.hefanyingdui.name,核反应堆
+card.heimishichang.name,黑市商人
 card.heisenberg.name,海森堡
+card.heisibing-yi.name,黑死病疫
 card.hela-cell-token.name,海拉细胞（复制体）
 card.hela-cell.name,海拉细胞
 card.hippocrates.name,希波克拉底
@@ -162,38 +217,72 @@ card.houjia.name,厚甲
 card.huangrebing.name,黄热病
 card.huochongdui.name,火铳队
 card.huoqiangshou.name,火枪手
+card.hupo.name,琥珀
 card.hushun.name,护盾
 card.hybrid-rice.name,杂交水稻
 card.hydra.name,水螅
 card.influenza-mutation.name,流感病毒·变异
 card.influenza.name,流感病毒
 card.jianchihu.name,剑齿虎
+card.jiandongshi.name,监督市场
+card.jiangshi-zhiwang.name,僵尸之王
 card.jianshou.name,坚守
 card.jiaobiandianliu.name,交变电流
 card.jijie.name,集结
 card.jili.name,激励
+card.jingang-buhuan.name,金刚不坏
 card.jinghua.name,净化
+card.jingji-fengsuo.name,经济封锁
+card.jingji-weiji.name,经济危机
+card.jingji-xuejia.name,经济学家
+card.jingluo.name,鲸落
+card.jingsheng-zhezhao.name,静声遮罩
 card.jinhualun.name,进化论
+card.jinkong-mofa.name,金控魔法
+card.jinkuang.name,金矿
+card.jinzhongzhao.name,金钟罩
+card.jiqiren-muti.name,机器人母体
+card.jisheng-feng.name,寄生蜂
+card.jishengchong-fanzhi.name,寄生虫繁殖
+card.jishengchong-huangdi.name,寄生虫皇帝
+card.jishengchong-youchong.name,寄生幼体
+card.jishengfeng-luanlang.name,寄生蜂卵囊
+card.jisu-chongfeng.name,急速冲锋
 card.jiti-shoulie.name,集体狩猎
+card.jixie-fuzhiji.name,机械复制机
+card.jixie-jinrong.name,机械金融
+card.jixie-ziwo-fuzhi.name,机械自我复制
 card.jiyin-gaizaoren.name,基因改造人
 card.jiyintubian.name,基因突变
+card.juedi-fanji.name,绝地反击
 card.juelei.name,蕨类
 card.juhua.name,巨花
+card.jumai-qingting-wang.name,巨脉蜻蜓王
 card.junsi-wangluo.name,菌丝网络
+card.junsi-wangzuo.name,菌丝王座
+card.jushan.name,巨杉
+card.jushi-jushou.name,菊石巨兽
 card.juxi.name,巨蜥
+card.juxing-shumu.name,巨型蘑菇
 card.juying.name,巨鹰
 card.juzi.name,橘子
 card.kaihua.name,开花
 card.kangshengsu.name,抗生素
 card.kantan.name,勘探
 card.kanzi.name,黑猩猩坎兹
+card.kaogu-xuejia.name,考古学家
 card.knuth.introduction,美国计算机科学家，《计算机程序设计艺术》作者，奠定算法分析与结构化程序设计的基础，并创造了 TeX 排版系统。
 card.knuth.name,高德纳
 card.koko.name,大猩猩科科
 card.komodo-dragon.name,科莫多巨蜥
+card.kongbu-bowen.name,恐怖波纹
 card.kongzi.name,孔子
+card.kuangbao-yaoshui.name,狂暴药水
 card.kuangquanbing.name,狂犬病
 card.kuangrenriji.name,狂人日记
+card.kunong-guanghuan.name,昆虫光环
+card.kunong-huangdi.name,昆虫皇帝
+card.kunong-wangzhe.name,昆虫王者
 card.lactobacillus.name,乳酸菌
 card.lamarck.introduction,法国博物学家，1809 年《动物学哲学》提出用进废退与获得性遗传，是最早系统阐述演化思想的学者之一。
 card.lamarck.name,拉马克
@@ -201,19 +290,30 @@ card.langqunshouling.name,狼群首领
 card.lavoisier.introduction,法国化学家，1789 年《化学基本论述》确立质量守恒定律，把化学从定性描述推进到定量科学。
 card.lavoisier.name,拉瓦锡
 card.leguan.name,乐观
+card.liangzi-buqueding.name,量子不确定
+card.liangzi-diejiatai.name,量子叠加态
+card.liangzi-fenlie-token.name,分裂副本
+card.liangzi-fenlie.name,量子分裂
+card.liangzi-fuben.name,量子副本
+card.liangzi-taidie.name,量子叠加
 card.lianjinshushi.name,炼金术士
 card.lier.name,李耳
 card.likeciti.name,立克次体
 card.linggan.name,灵感
+card.linghun-daoze.name,灵魂盗贼
+card.linghun-shouji.name,灵魂收集
 card.linjia-bilei.name,鳞甲壁垒
 card.linnaeus.introduction,瑞典博物学家，1735 年《自然系统》建立双名法，为物种分类提供统一命名体系，至今仍是生物命名的基础。
 card.linnaeus.name,林奈
+card.linshi-bianyi.name,临时变异
 card.lisshi.introduction,明代医药学家，《本草纲目》历时二十七年编成，收录药物一千八百余种，系统整理了中国传统药物知识。
 card.lisshi.name,李时珍
 card.lizard.name,蜥蜴
 card.locust.name,蝗虫
 card.luban.introduction,春秋时期鲁国工匠公输般，先秦文献多次称道其器械制作技艺，被后世奉为木工与营造业的祖师。
 card.luban.name,鲁班
+card.lueduo-zhe.name,掠夺者
+card.lunhui-zhuanshi.name,轮回转世
 card.luomajuntuanbing.name,罗马军团兵
 card.luxun.introduction,中国现代文学家，1918 年发表《狂人日记》，以小说与杂文批判旧礼教，是中国现代文学的奠基人之一。
 card.luxun.name,鲁迅
@@ -222,19 +322,25 @@ card.majidun-changqiangbing.name,马其顿长枪兵
 card.malaria.name,疟疾
 card.mammoth.name,真猛犸
 card.mantis.name,螳螂
+card.maoyi-fanrong.name,贸易繁荣
 card.marie-curie.introduction,波兰裔法国科学家，发现钋与镭，是首位两获诺贝尔奖的科学家，也是放射性研究的开创者之一。
 card.marie-curie.name,玛丽·居里
+card.mayi-nvwang.name,蚁群女王
+card.mechanical-trap-token.name,机关陷阱
 card.meganeura.name,巨脉蜻蜓
 card.meikuang-jinsique.name,煤矿金丝雀
 card.mendel.introduction,奥地利修道士与博物学家，1856 至 1863 年以豌豆杂交实验总结出分离定律与自由组合定律，奠定遗传学基础。
 card.mendel.name,孟德尔
 card.menghu.name,猛虎
+card.mengma-lingzhu.name,猛犸领主
 card.mengmalieren.name,猛犸猎人
 card.mengmaxiang.name,猛犸象
 card.mianhua.name,棉花
+card.mianyili.name,免疫力
 card.michelangelo.name,米开朗基罗
 card.mimic-octopus.name,拟态章鱼（大型）
 card.modao.name,磨刀
+card.mogu-wang.name,蘑菇王
 card.moon-jellyfish.name,海月水母
 card.morgan.introduction,美国遗传学家，1910 年起以果蝇实验确立染色体遗传理论，把基因定位到染色体上，为现代遗传学奠基。
 card.morgan.name,摩尔根
@@ -248,16 +354,24 @@ card.mycobacterium-tuberculosis.name,结核分枝杆菌
 card.nahan.name,呐喊
 card.nami-bingdu.name,纳米病毒
 card.nami-fengqun.name,纳米蜂群
+card.nami-ji.name,纳米机
+card.nami-jiqun.name,纳米机群
 card.nanobot.name,纳米机器人
 card.nautilus.name,鹦鹉螺
 card.neanderthal.name,尼安德特人
 card.neiranji.name,内燃机
+card.nengliang-xiqv.name,能量吸取
+card.nengliang-xishou.name,能量吸收
+card.nengliang-zhuanhuan.name,能量转换
 card.neutral-token-2-2.name,基础细胞
 card.newton.name,牛顿
+card.niao-guanghuan.name,鸟光环
+card.niao-wangzhe.name,鸟王者
 card.nitai.name,拟态
 card.nitaizhangyu.name,拟态章鱼
 card.nitrogen-crop.name,固氮作物
 card.niuwen.name,牛瘟
+card.nizhuan-mofa.name,逆转魔法
 card.norovirus.name,诺如病毒
 card.nupao.name,弩炮
 card.nushou.name,弩手
@@ -265,16 +379,20 @@ card.octopus-larva-token.name,章鱼幼体
 card.octopus-larva.name,章鱼幼体
 card.orchid.name,兰花
 card.ostrich.name,鸵鸟
+card.paimai-hang.name,拍卖行
 card.panghuang.name,彷徨
 card.paramecium.name,草履虫
 card.parrot.name,鹦鹉
 card.pasteur.introduction,法国微生物学家与化学家，提出巴氏消毒法并研制狂犬病疫苗，奠定微生物学与免疫学基础，挽救无数生命。
 card.pasteur.name,巴斯德
 card.patrol-mech.name,巡逻机甲
+card.paxi-guanghuan.name,爬行光环
+card.paxi-wangzhe.name,爬行王者
 card.peafowl.name,孔雀
 card.peiyangmin.name,培养皿
 card.penguin.name,企鹅
 card.penicillium.name,青霉
+card.phoenix-egg.name,凤凰蛋
 card.phonograph.name,留声机
 card.pink-ape.name,带粉色头套的猩猩
 card.plasmodium.name,疟原虫
@@ -292,6 +410,7 @@ card.qinghao.name,青蒿
 card.qingmeisu-tichun.name,青霉素·提纯
 card.qishi.name,骑士
 card.qiuzhuangshandian.name,球状闪电
+card.quanqiu-zainan.name,全球灾难
 card.quantum-computer.name,量子计算机
 card.queen-bee.name,蜜蜂皇后
 card.qulv-feichuan.name,曲率飞船
@@ -299,10 +418,13 @@ card.qunniao-fengbao.name,群鸟风暴
 card.quyuan.introduction,战国时期楚国诗人与政治家，《离骚》《九歌》等作品奠定楚辞传统，以香草美人寄托政治理想与家国忧思。
 card.quyuan.name,屈原
 card.radiolarian.name,放射虫
+card.rebirth-warrior-token.name,重生残影
 card.red-coral.name,红珊瑚
+card.reincarnation-token.name,转世体
 card.rengongzhineng.name,人工智能
 card.renzaoshandian.name,人造闪电
 card.renzhe.name,忍者
+card.revive-acolyte-token.name,祭祀继承者
 card.revived-mammoth.name,复活猛犸
 card.rice-cooker.name,电饭煲
 card.robot-dog.name,机器狗
@@ -322,17 +444,34 @@ card.seedling.name,幼苗
 card.self-driving-car.name,自动驾驶汽车
 card.shakespeare.introduction,英国剧作家与诗人，一生创作 37 部戏剧，《哈姆雷特》《麦克白》等作品塑造了现代英语文学。
 card.shakespeare.name,莎士比亚
+card.shangye-diguo.name,商业帝国
+card.shanhu-shen.name,珊瑚神
+card.shanhu-wangchao.name,珊瑚王朝
 card.shanhujiao.name,珊瑚礁
 card.shannon.name,克劳德·香农
+card.shanshuang-daji.name,闪电战
+card.shenghua-wuqi.name,生化武器
+card.shengming-diandang.name,生命典当
+card.shengming-jiaoyi.name,生命交易
+card.shengming-shouge.name,生命收割
 card.shengzhang.name,生长
 card.shenhai-huixiang.name,深海回响
 card.shenkuo.introduction,北宋科学家与政治家，晚年撰《梦溪笔谈》，记录活字印刷、磁偏角与石油命名等大量实证观察。
 card.shenkuo.name,沈括
+card.shenshangxiansu.name,肾上腺素
+card.shidai-taoli.name,时代套利
+card.shidai-yueqian.name,时代跃迁
 card.shifujiang.name,石斧匠
 card.shiitake.name,香菇
+card.shijian-daoliu.name,时间倒流
+card.shijian-huifu.name,时间回溯
+card.shijian-nizhuan.name,时间逆转
 card.shijieshu.name,世界树
 card.shijunti.name,噬菌体
+card.shikong-niuzhuan.name,时空扭曲
+card.shikong-zoulang.name,时空走廊
 card.shilunche.name,石轮车
+card.shirupozhu.name,势如破竹
 card.shiyanxiaoshu.name,实验小鼠
 card.shizijun.name,十字军
 card.shizuniao.name,始祖鸟
@@ -342,6 +481,8 @@ card.shouqun-chongfeng.name,兽群冲锋
 card.shuaxin.name,刷新
 card.shuiche.name,水车
 card.shuishengjue.name,水生蕨
+card.shuixu-guanghuan.name,水螅光环
+card.shuixu-wangzhe.name,水螅王者
 card.shuizhong.name,水钟
 card.sibadayongshi.name,斯巴达勇士
 card.simaqian.introduction,西汉史学家，《史记》以纪传体通史体例记载上起黄帝下至汉武帝的三千年历史，被誉为史家之绝唱。
@@ -369,6 +510,8 @@ card.synthetic-cell.name,合成细胞
 card.tai.name,苔藓
 card.taikongziminzhe.name,太空殖民者
 card.tanju.name,炭疽
+card.taowa-canpian.name,套娃残片
+card.taowa-suipian.name,套娃碎片
 card.telephone.name,电话机
 card.tengman.name,藤蔓
 card.termite-king.name,白蚁王
@@ -377,9 +520,13 @@ card.tesla-coil.name,特斯拉线圈
 card.tesla.introduction,塞尔维亚裔美国发明家与电气工程师，发明交流电系统与感应电动机，推动交流电成为全球输电标准。
 card.tesla.name,特斯拉
 card.tiaoxin.name,挑衅
+card.tiebu-shan.name,铁布衫
 card.tielu-gongren.name,铁路工人
 card.tortoise.name,陆龟
 card.toushiji.name,投石机
+card.touzhi-weilai.name,透支未来
+card.touzu-guanghuan.name,头足光环
+card.touzu-wangzhe.name,头足王者
 card.triple-reward.name,三连奖励
 card.truffle.name,松露
 card.trypanosome.name,锥虫
@@ -400,24 +547,42 @@ card.wandou.name,豌豆
 card.watt.name,瓦特
 card.weiguang.name,微光
 card.weijingzhanshi.name,维京战士
+card.weilai-touzi.name,未来投资
+card.weinami-ji.name,微纳机
 card.weizu.name,伪足
 card.wenming-feiyue.name,文明飞跃
+card.wenming-jinbu.name,文明进步
 card.wenyi-baofa.name,瘟疫爆发
+card.wenyi-kuosan.name,瘟疫扩散
+card.wenyi-mianyi.name,瘟疫免疫
+card.wenyi-shizhe.name,瘟疫使者
+card.wenyi-yisheng.name,瘟疫医生
+card.wenyi-zhadan.name,瘟疫炸弹
+card.wenyi-zhiyuan.name,瘟疫之源
 card.whale-shark.name,鲸鲨
 card.wireless-telegraph.name,无线电报
 card.worker-bee-token-1.name,工蜂
 card.worker-bee-token-2.name,工蜂
 card.wright-brothers.introduction,美国航空先驱，1903 年在基蒂霍克完成人类首次有动力、持续且可控的飞行，开启航空时代。
 card.wright-brothers.name,莱特兄弟
+card.wuxian-jinku.name,无限金库
+card.wuxian-taowa.name,无限套娃
 card.wuyi.name,巫医
 card.xiake.name,侠客
 card.xiangrikui.name,向日葵
+card.xiansi-yishi.name,献祭仪式
 card.xiayixiangduilun.name,狭义相对论
 card.xibao-fenlie.name,细胞分裂
+card.xibao-zengzhi.name,细胞增殖
+card.xibao-ziti.name,细胞子体
+card.xijun-guanghuan.name,细菌光环
+card.xijun-wangzhe.name,细菌王者
 card.xiluoduode.name,希罗多德
 card.xinge.name,信鸽
+card.xingfenji.name,兴奋剂
 card.xingji-jianzhang.name,星际舰长
 card.xray-machine.name,X射线机
+card.xuesi.name,血祭
 card.xunhuozhe.name,驯火者
 card.xunjie.name,迅捷
 card.yadian-wenyi.name,雅典瘟疫
@@ -427,26 +592,42 @@ card.yeast.name,酵母
 card.yelang.name,野狼
 card.yersinia-pestis.name,鼠疫耶尔森菌
 card.yezhu.name,野猪
+card.yi-xue-huan-jin.name,以血换金
+card.yimiao.name,疫苗
 card.yinghua-jiake.name,硬化甲壳
+card.yinhangjia.name,银行家
 card.yinlibo.name,引力波
 card.yinni.name,隐匿
 card.yinshuashu.name,印刷术
 card.yongsheng-shuimu.name,永生水母
+card.yongshengzhe.name,永生者
 card.yousifenlie.name,有丝分裂
+card.yu-guanghuan.name,鱼光环
+card.yu-wangzhe.name,鱼王者
 card.yuandandan.name,原子弹
+card.yuangu-shizuniao.name,远古始祖鸟
 card.yuanlaoyuan-yiyuan.name,元老院议员
 card.yuanlongping.name,袁隆平
+card.yuansheng-guanghuan.name,原生光环
+card.yuansheng-wangzhe.name,原生王者
 card.yuanshijixiekuilei.name,原始机械傀儡
 card.yuanshizhenjun.name,原始真菌
 card.yuqun-jijie.name,鱼群集结
+card.yuqun-shouling.name,鱼群首领
 card.yuyi-bihu.name,羽翼庇护
 card.yuzhouteng.name,宇宙藤
 card.zaisheng.name,再生
+card.zhaiquan.name,债券
+card.zhanchang-xishouzhe.name,战场吸收者
 card.zhangheng.name,张衡
+card.zhangyu-zhizhe.name,章鱼智者
 card.zhangzhongjing.introduction,东汉医学家，著《伤寒杂病论》，确立六经辨证与方剂配伍体系，把临床经验整理为可传承的诊疗规范，被后世尊为医圣。
 card.zhangzhongjing.name,张仲景
+card.zhanlipin.name,战利品
 card.zhanma.name,战马
 card.zhanxiang.name,战象
+card.zhanzheng-caifu.name,战争财富
+card.zhanzheng-haojiao.name,战争号角
 card.zhaohuan.name,召唤
 card.zhengbingling.name,征兵令
 card.zhenghe.introduction,明代航海家，1405 至 1433 年七下西洋，船队最远抵达东非沿岸，是中国古代规模最大的远洋航行。
@@ -454,15 +635,28 @@ card.zhenghe.name,郑和
 card.zhengqi-geming.name,蒸汽革命
 card.zhengqi-jiche.name,蒸汽机车
 card.zhengqidongli.name,蒸汽动力
+card.zhenjun-baozilian.name,真菌孢子链
+card.zhenjun-guanghuan.name,真菌光环
+card.zhenjun-wangzhe.name,真菌王者
 card.zhihui-jushou.name,智慧巨兽
+card.zhineng-liushuixian.name,智能流水线
 card.zhinengdengjia.name,质能等价
+card.zhiwu-guanghe.name,植物光合
+card.zhongji-fenjiez.name,终极分解者
 card.zhongju.name,终局
+card.zhongshang-zhuyi.name,重商主义
 card.zhuanli-zhidu.name,专利制度
 card.zhugeliang.name,诸葛亮
 card.zhulin.name,竹林
+card.zidong-zuzhuangji.name,自动组装机
+card.ziwo-fuzhi-token.name,复制子体
+card.ziwo-fuzhi.name,自我复制
 card.ziyang.name,滋养
 card.zongzhuang-xian.name,总装线
+card.zuihou-yiji.name,最后一击
 card.zuqun-qianxi.name,族群迁徙
+card.zuzhou-zhiyuan.name,诅咒之源
+card.zuzou.name,诅咒
 enum.card_type.effect,效果
 enum.card_type.minion,随从
 enum.era.classical,古典
@@ -561,6 +755,7 @@ enum.subtype.history,史学
 enum.subtype.insect,昆虫
 enum.subtype.invention,发明
 enum.subtype.literature,文学
+enum.subtype.machine,machine
 enum.subtype.mammal,哺乳
 enum.subtype.martial-artist,武术家
 enum.subtype.mathematics,数学
@@ -571,6 +766,7 @@ enum.subtype.medicine,医学
 enum.subtype.megastructure,巨构
 enum.subtype.microbiology,微生物学
 enum.subtype.microorganism,微生物
+enum.subtype.military,military
 enum.subtype.modification,改造
 enum.subtype.mollusk,软体
 enum.subtype.moss,苔藓
@@ -586,6 +782,7 @@ enum.subtype.pharmacology,医药学
 enum.subtype.philosophy,哲学
 enum.subtype.physics,物理
 enum.subtype.plague,瘟疫
+enum.subtype.plant,plant
 enum.subtype.politics,政治
 enum.subtype.polymath,博学者
 enum.subtype.power,动力
@@ -595,7 +792,9 @@ enum.subtype.protozoa,原生生物
 enum.subtype.puppet,傀儡
 enum.subtype.quantum,量子
 enum.subtype.reptile,爬行
+enum.subtype.ritual,ritual
 enum.subtype.robot,机器人
+enum.subtype.science,science
 enum.subtype.siege,攻城
 enum.subtype.spaceflight,航天
 enum.subtype.strategist,军师
@@ -708,6 +907,7 @@ enum.taxon.crocodilia,鳄目
 enum.taxon.crocodylidae,鳄科
 enum.taxon.crocodylomorpha,鳄形类
 enum.taxon.cubozoa,立方水母纲
+enum.taxon.cupressaceae,柏科
 enum.taxon.cyprinidae,鲤科
 enum.taxon.cypriniformes,鲤形目
 enum.taxon.diomedeidae,信天翁科
@@ -842,6 +1042,9 @@ enum.taxon.physalacriaceae,膨瑚菌科
 enum.taxon.physaliidae,僧帽水母科
 enum.taxon.physics,物理学
 enum.taxon.picornavirales,小RNA病毒目
+enum.taxon.pinales,松柏目
+enum.taxon.pinophyta,松柏门
+enum.taxon.pinopsida,松柏纲
 enum.taxon.pisoniviricetes,小核糖病毒纲
 enum.taxon.placodermi,盾皮鱼纲
 enum.taxon.plantae,植物界
@@ -1009,8 +1212,32 @@ error.UNKNOWN_TYPE,未知消息类型
 skill.activate-friendly-growth-twice.name,推演
 skill.activate-friendly-growth-twice.text,使一个友方随从获得两次成长
 skill.activate-friendly-growth-twice.text.golden,使一个友方随从获得四次成长
+skill.activate-mass-contagion.text,使敌方所有随从获得 3 层传染
+skill.activate-mass-contagion.text.golden,使敌方所有随从获得 6 层传染
+skill.algorithm-optimization.text,每回合首次刷新时，获得 1 金
+skill.algorithm-optimization.text.golden,每回合首次刷新时，获得 2 金
 skill.alternating-current.name,交流电
 skill.alternating-current.text,使一个友方随从获得无视嘲讽直到回合结束
+skill.amber-multi.text,你的其他植物随从获得 +1 攻击力；亡语：使你的所有随从获得 +0/+3
+skill.amber-multi.text.golden,你的其他植物随从获得 +2 攻击力；亡语：使你的所有随从获得 +0/+6
+skill.ammonite-multi.text,战吼：召唤一个 5/5 的菊石幼体；亡语：召唤一个 5/5 的菊石幼体
+skill.ammonite-multi.text.golden,战吼：召唤两个 5/5 的菊石幼体；亡语：召唤两个 5/5 的菊石幼体
+skill.amoeba-mother-chain.text,亡语：召唤一个 6/16 的变形虫幼子
+skill.amoeba-mother-chain.text.golden,亡语：召唤两个 6/16 的变形虫幼子
+skill.ant-queen-multi.text,战吼：使你的所有昆虫纲随从获得一次成长；你的其他昆虫纲随从获得 +1 攻击力
+skill.ant-queen-multi.text.golden,战吼：使你的所有昆虫纲随从获得两次成长；你的其他昆虫纲随从获得 +2 攻击力
+skill.antibiotic-aura.text,你的细菌随从获得减伤 1
+skill.antibiotic-spread.text,回合开始时，你的细菌随从获得 +1/+1
+skill.antique-merchant.text,每当你出售随从，获得 15 金
+skill.antique-merchant.text.golden,每当你出售随从，获得 30 金
+skill.archaea-matriarch.text,战吼：使你的所有细菌域随从获得一次成长；你的其他细菌域随从获得 +0/+2
+skill.archaea-matriarch.text.golden,战吼：使你的所有细菌域随从获得两次成长；你的其他细菌域随从获得 +0/+4
+skill.archaeologist-refund.text,每当你购买随从，获得 6 金
+skill.archaeologist-refund.text.golden,每当你购买随从，获得 12 金
+skill.archaeopteryx-multi.text,战吼：获得两次成长；复苏：以 +2/+2 复活一次
+skill.archaeopteryx-multi.text.golden,战吼：获得四次成长；复苏：以 +4/+4 复活一次
+skill.auction-house.text,每当你出售随从，获得 10 金
+skill.auction-house.text.golden,每当你出售随从，获得 20 金
 skill.aura-adjacent-mammal.text,相邻的友方哺乳纲随从获得 +2/+2
 skill.aura-adjacent-mammal.text.golden,相邻的友方哺乳纲随从获得 +4/+4
 skill.aura-all-plus-0-plus-1.text,你的随从获得 +0/+1
@@ -1021,6 +1248,8 @@ skill.aura-biology-plus-0-plus-1.text,你的动物随从获得 +0/+1
 skill.aura-biology-plus-0-plus-1.text.golden,你的动物随从获得 +0/+2
 skill.aura-biology-plus-1-plus-1.text,你的动物随从获得 +1/+1
 skill.aura-biology-plus-1-plus-1.text.golden,你的动物随从获得 +2/+2
+skill.aura-break.text,对敌方所有随从造成 4 点伤害
+skill.aura-break.text.golden,对敌方所有随从造成 8 点伤害
 skill.aura-mech-optimal-attack.text,你的机械随从获得无视嘲讽
 skill.aura-mech-plus-2-plus-2.text,你的机械随从获得 +2/+2
 skill.aura-mech-plus-2-plus-2.text.golden,你的机械随从获得 +4/+4
@@ -1055,6 +1284,17 @@ skill.aura-school-mammal-1.text,群聚：你的其他哺乳纲随从获得 +1/+0
 skill.aura-school-mammal-1.text.golden,群聚：你的其他哺乳纲随从获得 +2/+0；每有一个其他哺乳纲随从，再获得 +0/+2
 skill.aura-school-mammal.text,群聚：你的其他哺乳纲随从获得 +1/+1；每有一个其他哺乳纲随从，再获得 +1 攻击力
 skill.aura-school-mammal.text.golden,群聚：你的其他哺乳纲随从获得 +2/+2；每有一个其他哺乳纲随从，再获得 +2 攻击力
+skill.awakening.name,觉醒
+skill.awakening.text,使你的所有随从获得 +1/+1
+skill.awakening.text.golden,使你的所有随从获得 +2/+2
+skill.bacteria-aura-plus-5.text,你的细菌域随从获得 +5/+5
+skill.bacteria-aura-plus-5.text.golden,你的细菌域随从获得 +10/+10
+skill.bacteria-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次
+skill.bacteria-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为细菌域，改为十次
+skill.banker-cap.text,回合开始时，你的回合金币上限永久 +1
+skill.banker-cap.text.golden,回合开始时，你的回合金币上限永久 +2
+skill.battle-spoils.text,战斗胜利后，获得 10 金
+skill.battle-spoils.text.golden,战斗胜利后，获得 20 金
 skill.battlecry-all-biology-growth-once.text,战吼：使你的所有动物随从获得一次成长
 skill.battlecry-all-biology-growth-once.text.golden,战吼：使你的所有动物随从获得两次成长
 skill.battlecry-all-friendly-growth-once.text,战吼：使你的所有随从获得一次成长
@@ -1128,14 +1368,53 @@ skill.battlecry-summon-2-worker-bees.text,战吼：召唤两个 2/2 的工蜂
 skill.battlecry-summon-2-worker-bees.text.golden,战吼：召唤四个 2/2 的工蜂
 skill.battlecry-summon-3-3-synthetic-cell.text,战吼：召唤一个 3/3 的合成细胞（幼体）
 skill.battlecry-summon-3-3-synthetic-cell.text.golden,战吼：召唤两个 3/3 的合成细胞（幼体）
+skill.berserk-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
+skill.berserk-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
 skill.binomial-nomenclature.name,双名法
 skill.binomial-nomenclature.text,使你的所有动物随从获得一次成长
 skill.binomial-nomenclature.text.golden,使你的所有动物随从获得两次成长
 skill.biology-evolve.name,获得性状
 skill.biology-evolve.text,使一个友方动物随从获得进化
+skill.bird-aura-plus-5.text,你的鸟纲随从获得 +5/+5
+skill.bird-aura-plus-5.text.golden,你的鸟纲随从获得 +10/+10
+skill.bird-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为鸟纲，改为五次
+skill.bird-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为鸟纲，改为十次
+skill.black-death-plague.text,使敌方所有随从获得 10 层传染
+skill.black-death-plague.text.golden,使敌方所有随从获得 20 层传染
+skill.black-market.text,从商店获得一张当前星级的随从
+skill.blitz-ignore-taunt.text,使你的机械随从获得无视嘲讽直到回合结束
+skill.blood-for-gold.text,回合开始时，失去 2 点生命并获得 3 金
+skill.blood-for-gold.text.golden,回合开始时，失去 4 点生命并获得 6 金
+skill.blood-sacrifice.text,摧毁一个友方随从，获得 12 金
+skill.blood-sacrifice.text.golden,摧毁一个友方随从，获得 24 金
+skill.bond.text,获得 15 金，分 两 回合偿还 18 金
+skill.bond.text.golden,获得 30 金，分 四 回合偿还 36 金
+skill.cancer-proliferate.text,每当本随从击杀随从，召唤一个 3/3 的癌增殖体
+skill.cancer-proliferate.text.golden,每当本随从击杀随从，召唤两个 3/3 的癌增殖体
+skill.cell-split-chain.text,亡语：召唤一个 3/6 的细胞子体
+skill.cell-split-chain.text.golden,亡语：召唤两个 3/6 的细胞子体
+skill.cephalopod-aura-plus-5.text,你的头足纲随从获得 +5/+5
+skill.cephalopod-aura-plus-5.text.golden,你的头足纲随从获得 +10/+10
+skill.cephalopod-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为头足纲，改为五次
+skill.cephalopod-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为头足纲，改为十次
+skill.chromosome-map.name,染色体图谱
+skill.chromosome-map.text,使一个友方随从获得减伤 2
+skill.chromosome-map.text.golden,使一个友方随从获得减伤 4
+skill.civilization-era-gold.text,每当你升级时代，你的回合金币上限永久 +1
+skill.civilization-era-gold.text.golden,每当你升级时代，你的回合金币上限永久 +2
+skill.cnidarian-aura-plus-5.text,你的水螅纲随从获得 +5/+5
+skill.cnidarian-aura-plus-5.text.golden,你的水螅纲随从获得 +10/+10
+skill.cnidarian-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为水螅纲，改为五次
+skill.cnidarian-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为水螅纲，改为十次
 skill.cold-damage-treatise.name,伤寒论
 skill.cold-damage-treatise.text,使你的所有随从获得 +0/+1
 skill.cold-damage-treatise.text.golden,使你的所有随从获得 +0/+2
+skill.combat-burst-attack-15.text,使一个友方随从获得 +15 攻击力直到回合结束
+skill.combat-burst-attack-15.text.golden,使一个友方随从获得 +30 攻击力直到回合结束
+skill.combat-burst-attack-20.text,使一个友方随从获得 +20 攻击力直到回合结束
+skill.combat-burst-attack-20.text.golden,使一个友方随从获得 +40 攻击力直到回合结束
+skill.combat-burst-attack.text,使一个友方随从获得 +10 攻击力直到回合结束
+skill.combat-burst-attack.text.golden,使一个友方随从获得 +20 攻击力直到回合结束
 skill.combat-optimal-attack.name,航线
 skill.combat-optimal-attack.text,使一个友方随从获得无视嘲讽直到回合结束
 skill.combat-random-enemy-damage-3.text,战斗开始时对随机一个敌方随从造成 3 点伤害
@@ -1179,10 +1458,26 @@ skill.combatstart-remove-top-attack-enemy-growth.text,战斗开始时，移除�
 skill.combatstart-top-attack-enemy-cant-attack.text,战斗开始时，使敌方攻击力最高的随从本回合无法攻击
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text,战斗开始时，使敌方攻击力最高的随从获得 -0/-2
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text.golden,战斗开始时，使敌方攻击力最高的随从获得 -0/-4
+skill.commercial-empire-refund.text,每当你购买随从，获得 3 金
+skill.commercial-empire-refund.text.golden,每当你购买随从，获得 6 金
+skill.contagion-chain.text,对所有敌方随从造成 4 点伤害；使敌方所有随从获得 4 层传染
+skill.contagion-outbreak.text,对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 层传染
 skill.convert-3.text,转化：战斗开始时，若一个敌方随从有 3 层传染，消灭它并召唤一个 2/2 的细菌
 skill.convert-3.text.golden,转化：战斗开始时，若一个敌方随从有 3 层传染，消灭它并召唤2个 2/2 的细菌
 skill.convert-4.text,转化：战斗开始时，若一个敌方随从有 4 层传染，消灭它并召唤一个 4/4 的细菌
 skill.convert-4.text.golden,转化：战斗开始时，若一个敌方随从有 4 层传染，消灭它并召唤2个 4/4 的细菌
+skill.copy-script.name,抄本
+skill.copy-script.text,复制一张你手牌中的随从牌
+skill.coral-god.text,你的水螅纲随从获得 +1/+1；亡语：使你的所有随从获得 +0/+4
+skill.coral-god.text.golden,你的水螅纲随从获得 +2/+2；亡语：使你的所有随从获得 +0/+8
+skill.coral-reef.text,战吼：召唤两个 1/1 的珊瑚虫；你的水螅纲随从获得 +1/+1
+skill.coral-reef.text.golden,战吼：召唤四个 1/1 的珊瑚虫；你的水螅纲随从获得 +2/+2
+skill.croc-king.text,战吼：获得 +4 生命值；你的其他爬行纲随从获得 +1 攻击力
+skill.croc-king.text.golden,战吼：获得 +8 生命值；你的其他爬行纲随从获得 +2 攻击力
+skill.curse-enemy-all.text,使敌方所有随从 −3/−3
+skill.curse-enemy-all.text.golden,使敌方所有随从 −6/−6
+skill.curse-source.text,亡语：对敌方所有随从造成 3 点伤害
+skill.curse-source.text.golden,亡语：对敌方所有随从造成 6 点伤害
 skill.deathrattle-all-enemies-contagion-1.text,亡语：使敌方所有随从获得 1 层传染
 skill.deathrattle-all-enemies-contagion-1.text.golden,亡语：使敌方所有随从获得 2 层传染
 skill.deathrattle-all-enemies-damage-2.text,亡语：对敌方所有随从造成 2 点伤害
@@ -1193,6 +1488,12 @@ skill.deathrattle-all-enemies-minus-1-health.text,亡语：使敌方所有随从
 skill.deathrattle-all-enemies-minus-1-health.text.golden,亡语：使敌方所有随从获得 -2 生命
 skill.deathrattle-all-friendly-plus-0-plus-1.text,亡语：使你的所有随从获得 +0/+1
 skill.deathrattle-all-friendly-plus-0-plus-1.text.golden,亡语：使你的所有随从获得 +0/+2
+skill.deathrattle-baiyi-gongyi.text,亡语：召唤一个 3/5 的白蚁兵蚁
+skill.deathrattle-baiyi-gongyi.text.golden,亡语：召唤两个 3/5 的白蚁兵蚁
+skill.deathrattle-baozilian-baozi.text,亡语：召唤一个 2/5 的微孢子
+skill.deathrattle-baozilian-baozi.text.golden,亡语：召唤两个 2/5 的微孢子
+skill.deathrattle-bianxingchong-youti.text,亡语：召唤一个 4/10 的变形虫孢子
+skill.deathrattle-bianxingchong-youti.text.golden,亡语：召唤两个 4/10 的变形虫孢子
 skill.deathrattle-friendly-bacteria-growth-once.text,亡语：使一个友方细菌域随从获得一次成长
 skill.deathrattle-friendly-bacteria-growth-once.text.golden,亡语：使一个友方细菌域随从获得两次成长
 skill.deathrattle-friendly-cnidarian-growth-once.text,亡语：使一个友方水螅纲随从获得一次成长
@@ -1201,6 +1502,8 @@ skill.deathrattle-friendly-insect-growth-twice.text,亡语：使一个友方昆�
 skill.deathrattle-friendly-insect-growth-twice.text.golden,亡语：使一个友方昆虫纲随从获得四次成长
 skill.deathrattle-friendly-protozoa-growth-once.text,亡语：使一个友方原生生物界随从获得一次成长
 skill.deathrattle-friendly-protozoa-growth-once.text.golden,亡语：使一个友方原生生物界随从获得两次成长
+skill.deathrattle-nami-ji.text,亡语：召唤一个 2/5 的微纳机
+skill.deathrattle-nami-ji.text.golden,亡语：召唤两个 2/5 的微纳机
 skill.deathrattle-random-enemy-damage-2.text,亡语：对随机一个敌方随从造成 2 点伤害
 skill.deathrattle-random-enemy-damage-2.text.golden,亡语：对随机一个敌方随从造成 4 点伤害
 skill.deathrattle-random-enemy-hp-minus-1.text,亡语：使随机一个敌方随从获得 -1 生命值
@@ -1249,9 +1552,14 @@ skill.deathrattle-summon-spore-token-2.text,分裂：死亡时召唤一个 2/2 �
 skill.deathrattle-summon-spore-token-2.text.golden,分裂：死亡时召唤两个 2/2 的孢子
 skill.deathrattle-summon-termite.text,亡语：召唤一个 1/2 的白蚁
 skill.deathrattle-summon-termite.text.golden,亡语：召唤两个 1/2 的白蚁
+skill.deathrattle-taowa-canpian.text,亡语：召唤一个 8/17 的套娃碎片
+skill.deathrattle-taowa-canpian.text.golden,亡语：召唤两个 8/17 的套娃碎片
 skill.decompose-ally-kill-pre-kill.text,分解：友方随从击杀敌方随从后，获得其被击杀前的生命值
 skill.decompose-friendly-death-original.text,分解：友方随从死亡后，获得其原始生命值
 skill.decompose-kill-original.text,分解：本随从击杀随从后，获得其原始生命值
+skill.destiny-symphony.name,命运交响曲
+skill.destiny-symphony.text,使你的所有随从获得 +5/+5
+skill.destiny-symphony.text.golden,使你的所有随从获得 +10/+10
 skill.detonate-1.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 1 点伤害
 skill.detonate-1.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
 skill.detonate-2.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
@@ -1264,40 +1572,125 @@ skill.dive-1.text,俯冲：战斗开始时，对攻击力最低的敌方随从�
 skill.division-of-labor.name,分工
 skill.division-of-labor.text,使一个友方人科随从获得一次成长；若你控制至少 3 个人科随从，改为两次
 skill.division-of-labor.text.golden,使一个友方人科随从获得两次成长；若你控制至少 3 个人科随从，改为四次
+skill.dominant-trait.text,每回合首次刷新时，你最左侧的随从获得两次成长
+skill.dream-pool-essays.text,每当你升级时代，获得 3 金
+skill.dream-pool-essays.text.golden,每当你升级时代，获得 6 金
+skill.dunkleosteus-multi.text,战吼：使一个友方随从获得 +6 攻击力；亡语：对敌方所有随从造成 3 点伤害
+skill.dunkleosteus-multi.text.golden,战吼：使一个友方随从获得 +12 攻击力；亡语：对敌方所有随从造成 6 点伤害
+skill.economic-blockade.text,从一个对手处窃取 3 金
+skill.economic-blockade.text.golden,从一个对手处窃取 6 金
+skill.economic-crisis.text,从每个对手处窃取 5 金
+skill.economic-crisis.text.golden,从每个对手处窃取 10 金
+skill.economist-era-gold.text,每当你升级时代，你的回合金币上限永久 +1
+skill.economist-era-gold.text.golden,每当你升级时代，你的回合金币上限永久 +2
 skill.efficient-algorithm.name,高效算法
 skill.efficient-algorithm.text,刷新商店并获得一张当前星级的随从
+skill.electromagnetic-induction.name,电磁感应
+skill.electromagnetic-induction.text,使你的所有随从获得减伤 1
+skill.electromagnetic-induction.text.golden,使你的所有随从获得减伤 2
+skill.emp-remove-keywords.text,使敌方所有随从本回合无法攻击
 skill.enemy-random-cannot-attack.name,非攻
 skill.enemy-random-cannot-attack.text,使随机一个敌方随从本回合无法攻击
+skill.energy-drain.text,从每个对手处窃取 3 金
+skill.energy-drain.text.golden,从每个对手处窃取 6 金
+skill.era-arbitrage.text,每当你升级时代，获得 15 金
+skill.era-arbitrage.text.golden,每当你升级时代，获得 30 金
+skill.era-leap-gold.text,每当你升级时代，你的回合金币上限永久 +2
+skill.era-leap-gold.text.golden,每当你升级时代，你的回合金币上限永久 +4
 skill.evolution-discovery.name,进化
 skill.evolution-discovery.text,发现一张本局启用的玩法随从
+skill.exponential-contagion-half.text,传染 N（N 为目标当前传染层数 ×1.5 +1）
+skill.exponential-contagion.text,传染 N（N 为目标当前传染层数 ×2 +1）
+skill.extra-turn-warp.text,下回合开始时额外获得 10 金
+skill.extra-turn-warp.text.golden,下回合开始时额外获得 20 金
 skill.faraday-cage.name,法拉第笼
 skill.faraday-cage.text,使一个友方随从获得护盾
+skill.first-flight.name,首次飞行
+skill.first-flight.text,使一个友方随从获得连击直到回合结束
+skill.fish-aura-plus-5.text,你的鱼纲随从获得 +5/+5
+skill.fish-aura-plus-5.text.golden,你的鱼纲随从获得 +10/+10
+skill.fish-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为鱼纲，改为五次
+skill.fish-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为鱼纲，改为十次
+skill.fish-leader.text,战吼：召唤两个 1/1 的鱼苗；你的其他鱼纲随从获得 +1 攻击力
+skill.fish-leader.text.golden,战吼：召唤四个 1/1 的鱼苗；你的其他鱼纲随从获得 +2 攻击力
 skill.free-refresh.name,启航
 skill.free-refresh.text,免费刷新一次商店
+skill.fungus-aura-plus-5.text,你的真菌界随从获得 +5/+5
+skill.fungus-aura-plus-5.text.golden,你的真菌界随从获得 +10/+10
+skill.fungus-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为真菌界，改为五次
+skill.fungus-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为真菌界，改为十次
+skill.fungus-spore-chain.text,亡语：召唤一个 4/10 的孢子链孢子
+skill.fungus-spore-chain.text.golden,亡语：召唤两个 4/10 的孢子链孢子
+skill.future-investment.text,战吼：下回合开始时额外获得 20 金
+skill.future-investment.text.golden,战吼：下回合开始时额外获得 40 金
 skill.gain-next-level-minion.text,获得一张获得此牌时你当前时代 +1 星的随从
+skill.global-disaster.text,使所有敌方随从获得 -5/-5
+skill.gold-magic.text,获得 50 金，分 五 回合偿还 100 金
+skill.gold-magic.text.golden,获得 100 金，分 十 回合偿还 200 金
+skill.gold-mine-cap.text,回合开始时，你的回合金币上限永久 +1
+skill.gold-mine-cap.text.golden,回合开始时，你的回合金币上限永久 +2
+skill.herbal-remedy.name,本草良方
+skill.herbal-remedy.text,使一个友方随从获得 +0/+4
+skill.herbal-remedy.text.golden,使一个友方随从获得 +0/+8
 skill.heredity.name,遗传
 skill.heredity.text,使一个友方植物随从获得一次成长
 skill.heredity.text.golden,使一个友方植物随从获得两次成长
+skill.historical-record.text,战斗胜利后，获得 5 金
+skill.historical-record.text.golden,战斗胜利后，获得 10 金
 skill.human-growth-twice.name,技艺
 skill.human-growth-twice.text,使一个友方人科随从获得两次成长
 skill.human-growth-twice.text.golden,使一个友方人科随从获得四次成长
+skill.ice-seal.text,使随机一个敌方随从本回合无法攻击
+skill.immortal-revive.text,复苏：以 +2/+2 复活一次
+skill.immortal-revive.text.golden,复苏：以 +4/+4 复活一次
+skill.immunity-aura.text,你的细菌域随从获得护盾
+skill.infinite-vault-cap.text,你的回合金币上限永久 +15
+skill.infinite-vault-cap.text.golden,你的回合金币上限永久 +30
+skill.insect-aura-plus-5.text,你的昆虫纲随从获得 +5/+5
+skill.insect-aura-plus-5.text.golden,你的昆虫纲随从获得 +10/+10
+skill.insect-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为昆虫纲，改为五次
+skill.insect-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为昆虫纲，改为十次
 skill.invention-factory.name,发明工厂
 skill.invention-factory.text,使你的其他机械随从各获得一次成长
 skill.invention-factory.text.golden,使你的其他机械随从各获得两次成长
+skill.invention-spark.text,每当你出售随从，获得 3 金
+skill.invention-spark.text.golden,每当你出售随从，获得 6 金
 skill.keyword-armor-1.text,减伤 1：受到伤害时，减免 1 点伤害
 skill.keyword-armor-1.text.golden,减伤 2：受到伤害时，减免 2 点伤害
+skill.keyword-armor-10.text,减伤 10：受到伤害时，减免 10 点伤害
+skill.keyword-armor-10.text.golden,减伤 20：受到伤害时，减免 20 点伤害
 skill.keyword-armor-2.text,减伤 2：受到伤害时，减免 2 点伤害
 skill.keyword-armor-2.text.golden,减伤 4：受到伤害时，减免 4 点伤害
+skill.keyword-armor-5.text,减伤 5：受到伤害时，减免 5 点伤害
+skill.keyword-armor-5.text.golden,减伤 10：受到伤害时，减免 10 点伤害
+skill.keyword-armor-8.text,减伤 8：受到伤害时，减免 8 点伤害
+skill.keyword-armor-8.text.golden,减伤 16：受到伤害时，减免 16 点伤害
 skill.keyword-assemble-1.text,装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
 skill.keyword-assemble-1.text.golden,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
 skill.keyword-assemble-2.text,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
 skill.keyword-assemble-2.text.golden,装配 4：进入战场时，使你的其他机械随从各获得 4 次成长
+skill.keyword-assemble-3.text,装配 3：进入战场时，使你的其他机械随从各获得 3 次成长
+skill.keyword-assemble-3.text.golden,装配 6：进入战场时，使你的其他机械随从各获得 6 次成长
+skill.keyword-assemble-4.text,装配 4：进入战场时，使你的其他机械随从各获得 4 次成长
+skill.keyword-assemble-4.text.golden,装配 8：进入战场时，使你的其他机械随从各获得 8 次成长
+skill.keyword-assemble-5.text,装配 5：进入战场时，使你的其他机械随从各获得 5 次成长
+skill.keyword-assemble-5.text.golden,装配 10：进入战场时，使你的其他机械随从各获得 10 次成长
 skill.keyword-breed-1.text,繁衍 1：回合开始时获得 +1 生命
 skill.keyword-breed-1.text.golden,繁衍 2：回合开始时获得 +2 生命
+skill.keyword-breed-10.text,繁衍 10：回合开始时获得 +10 生命
+skill.keyword-breed-10.text.golden,繁衍 20：回合开始时获得 +20 生命
 skill.keyword-breed-2.text,繁衍 2：回合开始时获得 +2 生命
 skill.keyword-breed-2.text.golden,繁衍 4：回合开始时获得 +4 生命
 skill.keyword-breed-3.text,繁衍 3：回合开始时获得 +3 生命
 skill.keyword-breed-3.text.golden,繁衍 6：回合开始时获得 +6 生命
+skill.keyword-breed-6.text,繁衍 6：回合开始时获得 +6 生命
+skill.keyword-breed-6.text.golden,繁衍 12：回合开始时获得 +12 生命
+skill.keyword-breed-7.text,繁衍 7：回合开始时获得 +7 生命
+skill.keyword-breed-7.text.golden,繁衍 14：回合开始时获得 +14 生命
+skill.keyword-breed-8.text,繁衍 8：回合开始时获得 +8 生命
+skill.keyword-breed-8.text.golden,繁衍 16：回合开始时获得 +16 生命
+skill.keyword-breed-9.text,繁衍 9：回合开始时获得 +9 生命
+skill.keyword-breed-9.text.golden,繁衍 18：回合开始时获得 +18 生命
 skill.keyword-contagion.text,传染：造成伤害后，目标每回合 -1 生命
 skill.keyword-contagion.text.golden,传染：造成伤害后，目标每回合 -2 生命
 skill.keyword-divine-shield.text,护盾：抵消一次伤害
@@ -1310,50 +1703,196 @@ skill.keyword-sow.text.golden,播种：死亡时召唤两个 1/1 的幼苗
 skill.keyword-stealth.text,潜行：无法被单体攻击与单体效果选中，造成伤害后打破
 skill.keyword-taunt.text,嘲讽
 skill.keyword-windfury.text,连击：每回合可攻击两次
+skill.kill-spawn-egg.text,每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊
+skill.kill-spawn-egg.text.golden,每当本随从击杀随从，召唤两个 2/2 的寄生蜂卵囊
+skill.lament.name,天问
+skill.lament.text,对所有敌方随从造成 3 点伤害
+skill.lament.text.golden,对所有敌方随从造成 6 点伤害
+skill.last-stand.text,战斗失败后，获得 10 金
+skill.last-stand.text.golden,战斗失败后，获得 20 金
+skill.last-strike-30.text,使一个友方随从获得 +30 攻击力直到回合结束
+skill.last-strike-30.text.golden,使一个友方随从获得 +60 攻击力直到回合结束
 skill.latent-3.text,潜伏：回合开始时，每有 1 层传染获得 +1 攻击力；达到 3 层时对敌方所有随从造成 3 点伤害
 skill.latent-3.text.golden,潜伏：回合开始时，每有 1 层传染获得 +2 攻击力；达到 3 层时对敌方所有随从造成 6 点伤害
+skill.life-pawn.text,失去 5 点生命，获得 12 金
+skill.life-pawn.text.golden,失去 10 点生命，获得 24 金
+skill.life-trade.text,回合开始时，失去 4 点生命并获得 8 金
+skill.life-trade.text.golden,回合开始时，失去 8 点生命并获得 16 金
 skill.light-speed-strike.name,光速出击
 skill.light-speed-strike.text,使一个友方随从本回合获得连击
+skill.machine-copy-chain.text,亡语：召唤一个 6/9 的机械复制机
+skill.machine-copy-chain.text.golden,亡语：召唤两个 6/9 的机械复制机
+skill.machine-finance.text,回合开始时，若你控制至少 3 个机械随从，获得 4 金
+skill.machine-finance.text.golden,回合开始时，若你控制至少 3 个机械随从，获得 8 金
+skill.mammoth-lord.text,战吼：使你的所有随从获得 +0/+2；亡语：对敌方所有随从造成 3 点伤害
+skill.mammoth-lord.text.golden,战吼：使你的所有随从获得 +0/+4；亡语：对敌方所有随从造成 6 点伤害
+skill.market-oversight.text,回合开始时，从对手处窃取 2 金
+skill.market-oversight.text.golden,回合开始时，从对手处窃取 4 金
+skill.mass-conservation.text,每当你出售随从，获得 4 金
+skill.mass-conservation.text.golden,每当你出售随从，获得 8 金
 skill.mass-energy-equivalence.name,质能方程
 skill.mass-energy-equivalence.text,使你的所有随从获得一次成长
 skill.mass-energy-equivalence.text.golden,使你的所有随从获得两次成长
 skill.materia-medica.name,本草纲目
 skill.materia-medica.text,使一个友方植物随从获得两次成长
 skill.materia-medica.text.golden,使一个友方植物随从获得四次成长
+skill.mechanical-trap.name,机关陷阱
+skill.mechanical-trap.text,召唤一个 3/3 的机关陷阱
+skill.mechanical-trap.text.golden,召唤两个 3/3 的机关陷阱
 skill.mechanism-art.name,机关术
 skill.mechanism-art.text,使一个友方机械随从获得一次成长
 skill.mechanism-art.text.golden,使一个友方机械随从获得两次成长
+skill.meganeura-multi.text,战吼：获得 +5 生命值；亡语：对随机一个敌方随从造成 4 点伤害
+skill.meganeura-multi.text.golden,战吼：获得 +10 生命值；亡语：对随机一个敌方随从造成 8 点伤害
+skill.mercantilism-refund.text,每当你购买随从，获得 2 金
+skill.mercantilism-refund.text.golden,每当你购买随从，获得 4 金
 skill.microbiology.name,微生物学
 skill.microbiology.text,战斗开始时使敌方最左侧随从获得 1 层传染
 skill.microbiology.text.golden,战斗开始时使敌方最左侧随从获得 2 层传染
 skill.mimic-1.text,战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束
 skill.mimic-2.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束
 skill.mimic-3.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束
+skill.mushroom-king.text,你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子
+skill.mushroom-king.text.golden,你的其他真菌界随从获得 +2 攻击力；亡语：召唤四个 2/2 的孢子
+skill.mutation-evolution.text,回合开始时，一个随机友方随从获得 两 次成长
+skill.mutation-evolution.text.golden,回合开始时，一个随机友方随从获得 四 次成长
+skill.mycelium-network.text,战吼：使你的所有真菌界随从获得一次成长；你的其他真菌界随从获得 +0/+2
+skill.mycelium-network.text.golden,战吼：使你的所有真菌界随从获得两次成长；你的其他真菌界随从获得 +0/+4
+skill.nanobot-chain.text,亡语：召唤一个 4/10 的纳米机
+skill.nanobot-chain.text.golden,亡语：召唤两个 4/10 的纳米机
+skill.natural-selection.text,战斗胜利后，你的所有随从获得 +1/+1
+skill.navigation-master.text,回合开始时，获得 2 金
+skill.navigation-master.text.golden,回合开始时，获得 4 金
+skill.normal-distribution.text,回合开始时，获得 2 金
+skill.normal-distribution.text.golden,回合开始时，获得 4 金
+skill.nuclear-split.name,核裂变
+skill.nuclear-split.text,对一个随机敌方随从造成 12 点伤害
+skill.nuclear-split.text.golden,对一个随机敌方随从造成 24 点伤害
 skill.observation.name,观测
 skill.observation.text,每回合首次刷新时额外出现一张当前时代的随机随从
+skill.octopus-sage.text,战吼：使你的所有头足纲随从获得一次成长；你的其他头足纲随从获得 +1 攻击力
+skill.octopus-sage.text.golden,战吼：使你的所有头足纲随从获得两次成长；你的其他头足纲随从获得 +2 攻击力
+skill.overdraft-future.text,回合开始时，失去 3 点生命并获得 5 金
+skill.overdraft-future.text.golden,回合开始时，失去 6 点生命并获得 10 金
+skill.parasite-breed-chain.text,亡语：召唤一个 4/7 的寄生幼体
+skill.parasite-breed-chain.text.golden,亡语：召唤两个 4/7 的寄生幼体
+skill.parasite-emperor.text,战斗开始时，复制一个敌方随从的攻击力、生命值与关键词，直到本局结束
+skill.phoenix-revive-self.text,亡语：获得 +5/+5
+skill.phoenix-revive-self.text.golden,亡语：获得 +10/+10
+skill.phoenix-triple-trigger.text,战吼：召唤一个 2/2 的凤凰蛋；你的鸟纲随从获得 +1/+1；复苏：以 +3/+3 复活一次
+skill.phoenix-triple-trigger.text.golden,战吼：召唤两个 2/2 的凤凰蛋；你的鸟纲随从获得 +2/+2；复苏：以 +6/+6 复活一次
+skill.pirate-steal.text,战斗胜利后，从对手处窃取 5 金
+skill.pirate-steal.text.golden,战斗胜利后，从对手处窃取 10 金
+skill.plague-bomb-detonate.text,对所有敌方随从造成 10 点伤害；使敌方所有随从获得 5 层传染
+skill.plague-doctor.text,使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 点伤害
+skill.plague-herald.text,使敌方所有随从获得 4 层传染
+skill.plague-herald.text.golden,使敌方所有随从获得 8 层传染
+skill.plague-immunity.text,使敌方所有随从获得 3 层传染；使你的所有随从获得 +0/+3
+skill.plague-outbreak.text,对敌方所有随从造成 3 点伤害
+skill.plague-outbreak.text.golden,对敌方所有随从造成 6 点伤害
+skill.plague-source.text,使敌方所有随从获得 5 层传染
+skill.plague-source.text.golden,使敌方所有随从获得 10 层传染
+skill.plague-spread.text,使敌方所有随从获得 8 层传染
+skill.plague-spread.text.golden,使敌方所有随从获得 16 层传染
+skill.plant-photosynthesis.text,回合开始时，若你控制至少 3 个植物随从，获得 3 金
+skill.plant-photosynthesis.text.golden,回合开始时，若你控制至少 3 个植物随从，获得 6 金
+skill.plunderer-loot.text,战斗胜利后，获得 15 金
+skill.plunderer-loot.text.golden,战斗胜利后，获得 30 金
+skill.polonium.text,回合开始时，你的所有随从获得 +0/+1
+skill.protozoa-aura-plus-5.text,你的原生生物界随从获得 +5/+5
+skill.protozoa-aura-plus-5.text.golden,你的原生生物界随从获得 +10/+10
+skill.protozoa-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为原生生物界，改为五次
+skill.protozoa-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为原生生物界，改为十次
+skill.quantum-split.text,每当本随从击杀随从，召唤一个 4/7 的分裂副本
+skill.quantum-split.text.golden,每当本随从击杀随从，召唤两个 4/7 的分裂副本
+skill.quantum-superposition-chain.text,亡语：召唤两个 4/12 的量子副本
+skill.quantum-superposition-chain.text.golden,亡语：召唤四个 4/12 的量子副本
+skill.quantum-superposition.text,你的机械随从获得护盾
+skill.quantum-uncertain-revive.text,复苏：以 +4/+4 复活一次
+skill.quantum-uncertain-revive.text.golden,复苏：以 +8/+8 复活一次
+skill.radiation-adaptation.text,每当一个友方随从死亡，你的所有随从获得 +2 攻击力
+skill.radiation-adaptation.text.golden,每当一个友方随从死亡，你的所有随从获得 +4 攻击力
 skill.radiation.name,放射
 skill.radiation.text,战斗开始时对随机一个敌方随从造成 2 点伤害
 skill.radiation.text.golden,战斗开始时对随机一个敌方随从造成 4 点伤害
 skill.radium.name,镭
 skill.radium.text,使一个友方随从获得两次成长
 skill.radium.text.golden,使一个友方随从获得四次成长
+skill.random-mutation-both.text,使随机一个友方随从获得 +10/+10 直到回合结束
+skill.random-mutation-both.text.golden,使随机一个友方随从获得 +20/+20 直到回合结束
+skill.rebirth-warrior-death.text,亡语：召唤两个 3/3 的重生残影
+skill.rebirth-warrior-death.text.golden,亡语：召唤四个 3/3 的重生残影
 skill.recall-1.text,回手：死亡时返回手牌并保留成长
+skill.recursive-deathrattle.text,亡语：召唤一个 9/18 的套娃残片
+skill.recursive-deathrattle.text.golden,亡语：召唤两个 9/18 的套娃残片
+skill.reincarnation-death.text,亡语：召唤一个 5/5 的转世体
+skill.reincarnation-death.text.golden,亡语：召唤两个 5/5 的转世体
+skill.reptile-aura-plus-5.text,你的爬行纲随从获得 +5/+5
+skill.reptile-aura-plus-5.text.golden,你的爬行纲随从获得 +10/+10
+skill.reptile-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为爬行纲，改为五次
+skill.reptile-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为爬行纲，改为十次
+skill.reverse-magic.text,移除所有敌方随从的全部成长
 skill.revive-1.text,复苏：以 +1/+1 复活一次
 skill.revive-1.text.golden,复苏：以 +2/+2 复活一次
 skill.revive-2.text,复苏：以 +2/+2 复活一次
 skill.revive-2.text.golden,复苏：以 +4/+4 复活一次
 skill.revive-3.text,复苏：以 +3/+3 复活一次
 skill.revive-3.text.golden,复苏：以 +6/+6 复活一次
+skill.revive-boost-all.text,亡语：使你的所有随从获得 +2/+2
+skill.revive-boost-all.text.golden,亡语：使你的所有随从获得 +4/+4
+skill.revive-priest-death.text,亡语：召唤一个 3/3 的祭祀继承者
+skill.revive-priest-death.text.golden,亡语：召唤两个 3/3 的祭祀继承者
+skill.rule-breaker-free-skill.text,回合开始时，获得 5 金
+skill.rule-breaker-free-skill.text.golden,回合开始时，获得 10 金
+skill.rush-attack-windfury.text,使一个友方随从获得 +8 攻击力直到回合结束；使一个友方随从获得连击直到回合结束
+skill.rush-attack-windfury.text.golden,使一个友方随从获得 +16 攻击力直到回合结束；使一个友方随从获得连击直到回合结束
+skill.sacrifice-ritual.text,摧毁一个友方随从，获得 15 金
+skill.sacrifice-ritual.text.golden,摧毁一个友方随从，获得 30 金
 skill.salvage-machine.text,零件回收：死亡时获得一张随机机械随从牌
+skill.secondhand-market.text,每当你出售随从，获得 8 金
+skill.secondhand-market.text.golden,每当你出售随从，获得 16 金
+skill.self-replicate.text,每当本随从击杀随从，召唤一个 5/8 的复制子体
+skill.self-replicate.text.golden,每当本随从击杀随从，召唤两个 5/8 的复制子体
 skill.seven-voyages.name,七下西洋
 skill.seven-voyages.text,随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。
 skill.seven-voyages.text.golden,随机确定航程 n（1 至 14）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。
+skill.shadow-assassin.text,摧毁攻击力最低的敌方随从
 skill.shout.name,呐喊
 skill.shout.text,使一个友方随从获得一次成长
 skill.shout.text.golden,使一个友方随从获得两次成长
+skill.silence-random-2.text,使随机两个敌方随从本回合无法攻击
 skill.sonnet.name,十四行诗
 skill.sonnet.text,使你的所有随从获得一次成长
 skill.sonnet.text.golden,使你的所有随从获得两次成长
+skill.soul-thief.text,战斗开始时，复制一个敌方随从的攻击力与生命值，直到本局结束
+skill.steam-engine.text,回合开始时，获得 3 金
+skill.steam-engine.text.golden,回合开始时，获得 6 金
+skill.swarm-lord-expand.text,你的昆虫纲随从获得 +3/+3
+skill.swarm-lord-expand.text.golden,你的昆虫纲随从获得 +6/+6
+skill.swarm-mind.text,战吼：召唤两个 2/2 的工蜂；你的其他昆虫纲随从获得 +1 攻击力
+skill.swarm-mind.text.golden,战吼：召唤四个 2/2 的工蜂；你的其他昆虫纲随从获得 +2 攻击力
+skill.taxonomy-order.text,你的所有随从获得 +0/+1
+skill.telescope-observation.name,望远镜观测
+skill.telescope-observation.text,发现一张本局启用的玩法随从
+skill.termite-queen-chain.text,亡语：召唤一个 4/8 的白蚁工蚁
+skill.termite-queen-chain.text.golden,亡语：召唤两个 4/8 的白蚁工蚁
+skill.terror-wave.text,使随机三个敌方随从获得 5 层传染
+skill.thaw-health-15.text,使一个友方随从获得 +0/+15 直到回合结束
+skill.thaw-health-15.text.golden,使一个友方随从获得 +0/+30 直到回合结束
+skill.time-corridor.text,发现一张本局玩法的随从
+skill.time-dilation.name,时间膨胀
+skill.time-dilation.text,下回合开始时额外获得 10 金
+skill.time-dilation.text.golden,下回合开始时额外获得 20 金
+skill.time-reversal.text,使敌方所有随从 −5 攻击力
+skill.time-reversal.text.golden,使敌方所有随从 −10 攻击力
+skill.time-rewind-revive.text,复苏：以原始身材复活一次
+skill.time-rewind.text,从每个对手处窃取 4 金
+skill.time-rewind.text.golden,从每个对手处窃取 8 金
+skill.trade-prosperity-refund.text,每当你购买随从，获得 1 金
+skill.trade-prosperity-refund.text.golden,每当你购买随从，获得 2 金
+skill.treatise-fever.name,伤寒论
+skill.treatise-fever.text,使一个友方随从获得 +0/+5
+skill.treatise-fever.text.golden,使一个友方随从获得 +0/+10
 skill.trigger-2-humans-self-plus-1-attack.text,若你控制至少 2 个人科随从，获得 +1 攻击力
 skill.trigger-2-humans-self-plus-1-attack.text.golden,若你控制至少 2 个人科随从，获得 +2 攻击力
 skill.trigger-2-humans-self-plus-1-plus-1.text,若你控制至少 2 个人科随从，获得 +1/+1
@@ -1489,11 +2028,53 @@ skill.trigger-turn-start-self-plus-0-plus-1.text,回合开始时获得 +0/+1
 skill.trigger-turn-start-self-plus-0-plus-1.text.golden,回合开始时获得 +0/+2
 skill.trigger-virus-single-plus-1-plus-2.text,使一个友方病毒随从获得 +1/+2
 skill.trigger-virus-single-plus-1-plus-2.text.golden,使一个友方病毒随从获得 +2/+4
+skill.undying-fungus-death.text,亡语：使你的所有随从获得 +1/+1
+skill.undying-fungus-death.text.golden,亡语：使你的所有随从获得 +2/+2
+skill.universal-genius.name,全才
+skill.universal-genius.text,发现一张本局启用的玩法随从
+skill.universal-love.text,战斗开始时，你的所有随从获得 +0/+2（本场）
 skill.universal-manuscript.name,万能手稿
 skill.universal-manuscript.text,复制一张你手牌中的随从牌
+skill.unstoppable.text,战斗胜利后，获得 15 金
+skill.unstoppable.text.golden,战斗胜利后，获得 30 金
+skill.use-and-disuse.text,回合开始时，你的爬行纲随从获得 +1 攻击力
+skill.usury.text,获得 20 金，分 五 回合偿还 25 金
+skill.usury.text.golden,获得 40 金，分 十 回合偿还 50 金
+skill.vaccine-immunity.text,你的细菌域随从获得 +2/+2
+skill.vaccine-immunity.text.golden,你的细菌域随从获得 +4/+4
+skill.virus-aura-plus-5.text,你的病毒随从获得 +5/+5
+skill.virus-aura-plus-5.text.golden,你的病毒随从获得 +10/+10
+skill.virus-bomb.text,你的其他病毒随从获得 +1 攻击力；亡语：使敌方所有随从获得 5 层传染
+skill.virus-bomb.text.golden,你的其他病毒随从获得 +2 攻击力；亡语：使敌方所有随从获得 10 层传染
+skill.virus-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为病毒，改为五次
+skill.virus-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为病毒，改为十次
+skill.virus-copy-chain.text,亡语：召唤一个 5/9 的病毒复制体
+skill.virus-copy-chain.text.golden,亡语：召唤两个 5/9 的病毒复制体
+skill.virus-economy.text,回合开始时，若你控制至少 3 个病毒随从，获得 2 金
+skill.virus-economy.text.golden,回合开始时，若你控制至少 3 个病毒随从，获得 4 金
 skill.virus-growth-once.name,培养
 skill.virus-growth-once.text,使一个友方病毒随从获得一次成长
 skill.virus-growth-once.text.golden,使一个友方病毒随从获得两次成长
+skill.virus-matriarch.text,战吼：使随机一个敌方随从获得 3 层传染；你的其他病毒随从获得 +1 攻击力
+skill.virus-matriarch.text.golden,战吼：使随机一个敌方随从获得 6 层传染；你的其他病毒随从获得 +2 攻击力
+skill.virus-replicator.text,每当本随从击杀随从，召唤一个 2/2 的病毒副本
+skill.virus-replicator.text.golden,每当本随从击杀随从，召唤两个 2/2 的病毒副本
+skill.virus-spread.text,使敌方所有随从获得 5 层传染
+skill.virus-spread.text.golden,使敌方所有随从获得 10 层传染
+skill.war-horn-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
+skill.war-horn-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
+skill.war-wealth.text,战斗胜利后，获得 20 金
+skill.war-wealth.text.golden,战斗胜利后，获得 40 金
+skill.wardenclyffe.name,沃登克里弗
+skill.wardenclyffe.text,使你的所有随从获得连击直到回合结束
+skill.wealth-accumulation-cap.text,回合开始时，你的回合金币上限永久 +1
+skill.wealth-accumulation-cap.text.golden,回合开始时，你的回合金币上限永久 +2
+skill.wealth-of-nations.text,回合开始时，获得 5 金
+skill.wealth-of-nations.text.golden,回合开始时，获得 10 金
+skill.whale-fall.text,你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4
+skill.whale-fall.text.golden,你的其他哺乳纲随从获得 +0/+6；亡语：使你的所有随从获得 +0/+8
+skill.zombie-king-death.text,亡语：使你的所有随从获得 +3 攻击力
+skill.zombie-king-death.text.golden,亡语：使你的所有随从获得 +6 攻击力
 ui.account.avatar_cancel,取消
 ui.account.avatar_failed,头像保存失败，请重试
 ui.account.avatar_picker_title,选择头像

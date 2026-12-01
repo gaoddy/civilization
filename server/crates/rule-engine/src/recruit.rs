@@ -89,7 +89,7 @@ pub(crate) fn apply(
 
     match intent {
         Intent::BuyMinion { slot } => buy(engine, state, seat, slot),
-        Intent::SellMinion { minion } => sell(state, seat, minion),
+        Intent::SellMinion { minion } => sell(engine, state, seat, minion),
         Intent::RerollShop => reroll(engine, state, seat),
         Intent::UpgradeEra => upgrade(engine, state, seat),
         Intent::PlayCard {
@@ -251,6 +251,7 @@ fn buy(engine: &Engine, state: &mut GameState, seat: Seat, slot: u8) -> Result<O
     if card_type == CardType::Minion {
         events.extend(engine.check_triple(state, seat));
     }
+    events.extend(engine.fire_board(state, seat, Trigger::OnBuy));
     Ok(Outcome::with(events))
 }
 
@@ -272,7 +273,12 @@ pub(crate) fn check_sell(state: &GameState, seat: Seat, minion: InstanceId) -> R
     Ok(())
 }
 
-fn sell(state: &mut GameState, seat: Seat, minion: InstanceId) -> Result<Outcome, Reject> {
+fn sell(
+    engine: &Engine,
+    state: &mut GameState,
+    seat: Seat,
+    minion: InstanceId,
+) -> Result<Outcome, Reject> {
     check_sell(state, seat, minion)?;
 
     let index = player(state, seat)
@@ -295,7 +301,9 @@ fn sell(state: &mut GameState, seat: Seat, minion: InstanceId) -> Result<Outcome
     let count = state.pool.entry(card_id).or_insert(0);
     *count = count.saturating_add(u16::from(pool_copies));
 
-    Ok(Outcome::with(vec![GameEvent::MinionSold { seat, minion }]))
+    let mut events = vec![GameEvent::MinionSold { seat, minion }];
+    events.extend(engine.fire_board(state, seat, Trigger::OnSell));
+    Ok(Outcome::with(events))
 }
 
 /// `RerollShop` 的只读预检：首次刷新免费、之后每次 1 金的费用校验，不修改状态、
@@ -469,10 +477,12 @@ fn upgrade(engine: &Engine, state: &mut GameState, seat: Seat) -> Result<Outcome
 
     // 升时代附带的免费重抽取消冻结、也不消耗本回合的免费刷新（core-rules.md:61）。
     roll_player(engine, state, seat, false);
-    Ok(Outcome::with(vec![
+    let mut events = vec![
         GameEvent::EraUpgraded { seat, era: next },
         GameEvent::ShopRolled { seat },
-    ]))
+    ];
+    events.extend(engine.fire_board(state, seat, Trigger::OnUpgradeEra));
+    Ok(Outcome::with(events))
 }
 
 /// `PlayCard` 的只读预检：手牌下标合法；随从还需要棋盘有空位与可用实例编号。

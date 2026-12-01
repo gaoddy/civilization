@@ -2,7 +2,7 @@
 id: luban
 name: 鲁班
 categories: [play:machine]
-skills: [mechanism-art]
+skills: [mechanism-art, mechanical-trap]
 introduction: 春秋时期鲁国工匠公输般，先秦文献多次称道其器械制作技艺，被后世奉为木工与营造业的祖师。
 ---
 
@@ -15,7 +15,7 @@ introduction: 春秋时期鲁国工匠公输般，先秦文献多次称道其器
 | id | luban |
 | 名称 | 鲁班 |
 | 玩法 | 机械 |
-| 技能 | mechanism-art |
+| 技能 | mechanism-art；mechanical-trap |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 春秋时期鲁国工匠公输般，先秦文献多次称道其器
 
 ## 效果
 
-使一个友方机械随从获得一次成长
+使一个友方机械随从获得一次成长；召唤一个 3/3 的机关陷阱
 
 ## 设计说明
 

@@ -2,7 +2,7 @@
 id: gauss
 name: 高斯
 categories: [play:mammal]
-skills: [activate-friendly-growth-twice]
+skills: [activate-friendly-growth-twice, normal-distribution]
 introduction: 德国数学家，1801 年《算术研究》系统建立同余理论，被视为现代数论的开端，在数论、统计与电磁学均有奠基工作。
 ---
 
@@ -15,7 +15,7 @@ introduction: 德国数学家，1801 年《算术研究》系统建立同余理�
 | id | gauss |
 | 名称 | 高斯 |
 | 玩法 | 哺乳纲 |
-| 技能 | activate-friendly-growth-twice |
+| 技能 | activate-friendly-growth-twice；normal-distribution |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 德国数学家，1801 年《算术研究》系统建立同余理�
 
 ## 效果
 
-使一个友方随从获得两次成长
+使一个友方随从获得两次成长；回合开始时，获得 2 金
 
 ## 设计说明
 

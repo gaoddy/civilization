@@ -2,7 +2,7 @@
 id: lavoisier
 name: 拉瓦锡
 categories: [play:reptile]
-skills: [aura-other-plus-0-plus-1]
+skills: [aura-other-plus-0-plus-1, mass-conservation]
 introduction: 法国化学家，1789 年《化学基本论述》确立质量守恒定律，把化学从定性描述推进到定量科学。
 ---
 
@@ -15,7 +15,7 @@ introduction: 法国化学家，1789 年《化学基本论述》确立质量守�
 | id | lavoisier |
 | 名称 | 拉瓦锡 |
 | 玩法 | 爬行纲 |
-| 技能 | aura-other-plus-0-plus-1 |
+| 技能 | aura-other-plus-0-plus-1；mass-conservation |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 法国化学家，1789 年《化学基本论述》确立质量守�
 
 ## 效果
 
-你的其他随从获得 +0/+1
+你的其他随从获得 +0/+1；每当你出售随从，获得 4 金
 
 ## 设计说明
 

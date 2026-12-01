@@ -2,7 +2,7 @@
 id: zhangzhongjing
 name: 张仲景
 categories: [play:mammal]
-skills: [cold-damage-treatise]
+skills: [cold-damage-treatise, treatise-fever]
 introduction: 东汉医学家，著《伤寒杂病论》，确立六经辨证与方剂配伍体系，把临床经验整理为可传承的诊疗规范，被后世尊为医圣。
 ---
 
@@ -15,7 +15,7 @@ introduction: 东汉医学家，著《伤寒杂病论》，确立六经辨证与
 | id | zhangzhongjing |
 | 名称 | 张仲景 |
 | 玩法 | 哺乳纲 |
-| 技能 | cold-damage-treatise |
+| 技能 | cold-damage-treatise；treatise-fever |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 东汉医学家，著《伤寒杂病论》，确立六经辨证与
 
 ## 效果
 
-使你的所有随从获得 +0/+1
+使你的所有随从获得 +0/+1；使一个友方随从获得 +0/+5
 
 ## 设计说明
 

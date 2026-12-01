@@ -7,8 +7,8 @@ taxon: volvocaceae
 subtype: protozoa
 level: 7
 era: prehistoric
-attack: 15
-health: 14
+attack: 5
+health: 28
 skills: [deathrattle-summon-4-volvox-cells, aura-other-protozoa-plus-1-attack]
 aura_core: true
 ---
@@ -26,8 +26,8 @@ aura_core: true
 | 子类 | 原生生物 |
 | 星级 | 7 |
 | 时代 | 史前 |
-| 攻击力 | 15 |
-| 生命值 | 14 |
+| 攻击力 | 5 |
+| 生命值 | 28 |
 | 关键词 | 亡语 |
 | 技能 | deathrattle-summon-4-volvox-cells；aura-other-protozoa-plus-1-attack |
 | 科学分类 | 原生生物界 › 绿藻门 › 绿藻纲 › 团藻目 › 团藻科 |

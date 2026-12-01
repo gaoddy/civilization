@@ -2,7 +2,7 @@
 id: wright-brothers
 name: 莱特兄弟
 categories: [play:machine]
-skills: [combat-optimal-attack]
+skills: [combat-optimal-attack, first-flight]
 introduction: 美国航空先驱，1903 年在基蒂霍克完成人类首次有动力、持续且可控的飞行，开启航空时代。
 ---
 
@@ -15,7 +15,7 @@ introduction: 美国航空先驱，1903 年在基蒂霍克完成人类首次有�
 | id | wright-brothers |
 | 名称 | 莱特兄弟 |
 | 玩法 | 机械 |
-| 技能 | combat-optimal-attack |
+| 技能 | combat-optimal-attack；first-flight |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 美国航空先驱，1903 年在基蒂霍克完成人类首次有�
 
 ## 效果
 
-使一个友方随从获得无视嘲讽直到回合结束
+使一个友方随从获得无视嘲讽直到回合结束；使一个友方随从获得连击直到回合结束
 
 ## 设计说明
 

@@ -48,7 +48,7 @@
     "taxon": "automation"
   },
   {
-    "attack": 9,
+    "attack": 11,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -59,7 +59,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 9,
+    "health": 3,
     "id": "airplane",
     "in_shop_pool": true,
     "level": 5,
@@ -69,6 +69,48 @@
     ],
     "subtype": "flight",
     "taxon": "transport"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "aixibao",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "cancer-proliferate"
+    ],
+    "subtype": "biology",
+    "taxon": "medicine"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 3,
+    "id": "aixibao-fenzhi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "biology",
+    "taxon": "medicine"
   },
   {
     "attack": 0,
@@ -270,6 +312,28 @@
       {
         "kind": "play",
         "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "feudal",
+    "health": null,
+    "id": "anying-cike",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "shadow-assassin"
+    ],
+    "subtype": null,
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
       },
       {
         "kind": "play",
@@ -337,7 +401,7 @@
     "taxon": "hominidae"
   },
   {
-    "attack": 14,
+    "attack": 15,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -348,7 +412,7 @@
     ],
     "cost": null,
     "era": "classical",
-    "health": 14,
+    "health": 10,
     "id": "argentavis",
     "in_shop_pool": true,
     "level": 7,
@@ -563,6 +627,70 @@
     "taxon": "termitidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "primitive",
+    "health": 5,
+    "id": "baiyi-bingyi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "insect",
+    "taxon": "termitidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "primitive",
+    "health": 8,
+    "id": "baiyi-gongyi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [
+      "deathrattle-baiyi-gongyi"
+    ],
+    "subtype": "insect",
+    "taxon": "termitidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "primitive",
+    "health": 15,
+    "id": "baiyi-nvwang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "termite-queen-chain"
+    ],
+    "subtype": "insect",
+    "taxon": "termitidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -580,6 +708,70 @@
     "level": 3,
     "skills": [
       "trigger-summon-2-spores-2-2"
+    ],
+    "subtype": null,
+    "taxon": "biology"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 10,
+    "id": "baozilian-baozi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [
+      "deathrattle-baozilian-baozi"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 5,
+    "id": "baozilian-weibaozi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "baozou-moshi",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "berserk-all-attack"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -674,6 +866,92 @@
     "taxon": "automation"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 10,
+    "id": "bianxingchong-baozi",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 13,
+    "id": "bianxingchong-juzu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-breed-7"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 21,
+    "id": "bianxingchong-muti",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "amoeba-mother-chain"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 16,
+    "id": "bianxingchong-youti",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [
+      "deathrattle-bianxingchong-youti"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -696,6 +974,266 @@
     "taxon": "biology"
   },
   {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 14,
+    "id": "bianyi-bingdu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "exponential-contagion-half"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 12,
+    "id": "bianyi-jinhua",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "mutation-evolution"
+    ],
+    "subtype": "biology",
+    "taxon": "bacteria-incertae-sedis"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 14,
+    "id": "bingdu-fuzhi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "virus-copy-chain"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "bingdu-fuzhiti",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 10,
+    "id": "bingdu-fuzhizhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "virus-replicator"
+    ],
+    "subtype": "virus",
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 2,
+    "id": "bingdu-fuzhizhe-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "virus",
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "bingdu-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "virus-aura-plus-5"
+    ],
+    "subtype": "virus",
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 10,
+    "id": "bingdu-jingji",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "virus-economy"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "bingdu-kuosan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "virus-spread"
+    ],
+    "subtype": null,
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 15,
+    "id": "bingdu-muti",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "virus-matriarch"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "bingdu-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "virus-conditional-growth"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 16,
+    "id": "bingdu-zhadan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "virus-bomb"
+    ],
+    "subtype": "virus",
+    "taxon": "flaviviridae"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -716,6 +1254,50 @@
     ],
     "subtype": "microorganism",
     "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "bingfeng-fengyin",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "ice-seal"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "bingxue-ronghe",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "thaw-health-15"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 0,
@@ -955,6 +1537,29 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 21,
+    "id": "busi-juntuan",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-reborn",
+      "revive-boost-all"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 7,
     "aura_core": false,
     "card_type": "minion",
@@ -976,6 +1581,51 @@
     ],
     "subtype": "insect",
     "taxon": "papilionidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 18,
+    "id": "buxiu-zhenjun",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-reborn",
+      "undying-fungus-death"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "caifu-leiji",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "wealth-accumulation-cap"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
   },
   {
     "attack": 0,
@@ -1042,6 +1692,72 @@
     ],
     "subtype": "unit",
     "taxon": "hominidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 21,
+    "id": "chaoji-bingyuanti",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "exponential-contagion"
+    ],
+    "subtype": "virus",
+    "taxon": "virus-incertae-sedis"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 14,
+    "id": "chaoji-gongchang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-assemble-4"
+    ],
+    "subtype": "invention",
+    "taxon": "production-construction"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "chaoji-xijun",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-breed-6"
+    ],
+    "subtype": "bacteria",
+    "taxon": "enterobacteriaceae"
   },
   {
     "attack": null,
@@ -1157,6 +1873,95 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 10,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 19,
+    "id": "chongqun-zhiwang",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "swarm-lord-expand"
+    ],
+    "subtype": "insect",
+    "taxon": "formicidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 15,
+    "id": "chongsheng-zhanshi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-reborn",
+      "rebirth-warrior-death"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "chuanran-baofa",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "contagion-outbreak"
+    ],
+    "subtype": null,
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "chuanran-liansuo",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "contagion-chain"
+    ],
+    "subtype": null,
+    "taxon": "flaviviridae"
   },
   {
     "attack": null,
@@ -1595,6 +2400,28 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 11,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 12,
+    "id": "dengshiyu-wang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "dunkleosteus-multi"
+    ],
+    "subtype": "fish",
+    "taxon": "actinopterygii-incertae-sedis"
+  },
+  {
     "attack": 4,
     "aura_core": false,
     "card_type": "minion",
@@ -1639,6 +2466,28 @@
     ],
     "subtype": "communication",
     "taxon": "information-computing"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "dianci-mailong",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "emp-remove-keywords"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 6,
@@ -2136,6 +2985,28 @@
     "taxon": "clavicipitaceae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 10,
+    "id": "ershou-shichang",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "secondhand-market"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -2179,6 +3050,28 @@
     ],
     "subtype": "protozoa",
     "taxon": "euglenaceae"
+  },
+  {
+    "attack": 10,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 13,
+    "id": "eyuwang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "croc-king"
+    ],
+    "subtype": "reptile",
+    "taxon": "crocodylidae"
   },
   {
     "attack": 6,
@@ -2403,6 +3296,74 @@
     "taxon": "power-energy"
   },
   {
+    "attack": 8,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 14,
+    "id": "fenghuang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "phoenix-triple-trigger",
+      "keyword-reborn"
+    ],
+    "subtype": "bird",
+    "taxon": "accipitridae"
+  },
+  {
+    "attack": 9,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 20,
+    "id": "fenghuang-niepan",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-reborn",
+      "phoenix-revive-self"
+    ],
+    "subtype": "bird",
+    "taxon": "accipitridae"
+  },
+  {
+    "attack": 8,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 14,
+    "id": "fengqun-yizhi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "swarm-mind"
+    ],
+    "subtype": "insect",
+    "taxon": "apidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -2538,7 +3499,7 @@
     "taxon": "exocoetidae"
   },
   {
-    "attack": 7,
+    "attack": 2,
     "aura_core": true,
     "card_type": "minion",
     "categories": [
@@ -2549,7 +3510,7 @@
     ],
     "cost": null,
     "era": "prehistoric",
-    "health": 9,
+    "health": 20,
     "id": "foraminifera",
     "in_shop_pool": true,
     "level": 5,
@@ -2559,6 +3520,51 @@
     ],
     "subtype": "protozoa",
     "taxon": "rotaliidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 16,
+    "id": "fuhuo-jisi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-reborn",
+      "revive-priest-death"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "fushe-shiying",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "radiation-adaptation"
+    ],
+    "subtype": "biology",
+    "taxon": "bacillaceae"
   },
   {
     "attack": null,
@@ -2609,7 +3615,7 @@
     "taxon": "biology"
   },
   {
-    "attack": 9,
+    "attack": 4,
     "aura_core": true,
     "card_type": "minion",
     "categories": [
@@ -2620,7 +3626,7 @@
     ],
     "cost": null,
     "era": "future",
-    "health": 12,
+    "health": 22,
     "id": "fusion-reactor",
     "in_shop_pool": true,
     "level": 6,
@@ -2727,6 +3733,28 @@
     "taxon": "oleaceae"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 0,
+    "era": "feudal",
+    "health": null,
+    "id": "gaolid",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "usury"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -2816,7 +3844,7 @@
     "taxon": "amoebidae"
   },
   {
-    "attack": 8,
+    "attack": 5,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -2827,7 +3855,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 16,
+    "health": 21,
     "id": "giant-jellyfish",
     "in_shop_pool": true,
     "level": 6,
@@ -2839,7 +3867,7 @@
     "taxon": "rhizostomatidae"
   },
   {
-    "attack": 8,
+    "attack": 9,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -2850,7 +3878,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 11,
+    "health": 5,
     "id": "giant-squid",
     "in_shop_pool": true,
     "level": 5,
@@ -2953,7 +3981,7 @@
     "taxon": "accipitridae"
   },
   {
-    "attack": 7,
+    "attack": 10,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -2964,7 +3992,7 @@
     ],
     "cost": null,
     "era": "industrial",
-    "health": 11,
+    "health": 4,
     "id": "gongchangzhu",
     "in_shop_pool": true,
     "level": 5,
@@ -3143,6 +4171,28 @@
     "categories": [
       {
         "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "guanghuan-pohuai",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "aura-break"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       },
       {
@@ -3188,6 +4238,72 @@
     ],
     "subtype": "virus",
     "taxon": "coronaviridae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 14,
+    "id": "gudan-shangren",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "antique-merchant"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 9,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 18,
+    "id": "guize-pohuaizhe",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "rule-breaker-free-skill"
+    ],
+    "subtype": "science",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 18,
+    "id": "gujun",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "archaea-matriarch"
+    ],
+    "subtype": "bacteria",
+    "taxon": "bacillaceae"
   },
   {
     "attack": 2,
@@ -3242,6 +4358,28 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "haidao",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "pirate-steal"
+    ],
+    "subtype": "military",
+    "taxon": "military"
+  },
+  {
     "attack": 2,
     "aura_core": false,
     "card_type": "minion",
@@ -3262,6 +4400,50 @@
     ],
     "subtype": "fish",
     "taxon": "haikouichthyidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 20,
+    "id": "hefanyingdui",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-assemble-5"
+    ],
+    "subtype": "power",
+    "taxon": "power-energy"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 14,
+    "id": "heimishichang",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "black-market"
+    ],
+    "subtype": "economics",
+    "taxon": "hominidae"
   },
   {
     "attack": 0,
@@ -3289,6 +4471,28 @@
     ],
     "subtype": "quantum",
     "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 4,
+    "era": "feudal",
+    "health": null,
+    "id": "heisibing-yi",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "black-death-plague"
+    ],
+    "subtype": null,
+    "taxon": "enterobacteriaceae"
   },
   {
     "attack": 5,
@@ -3576,6 +4780,28 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 15,
+    "id": "hupo",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "amber-multi"
+    ],
+    "subtype": "plant",
+    "taxon": "plantae-incertae-sedis"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -3721,6 +4947,51 @@
     "taxon": "felidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 11,
+    "id": "jiandongshi",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "market-oversight"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 16,
+    "id": "jiangshi-zhiwang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-reborn",
+      "zombie-king-death"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -3825,6 +5096,28 @@
     "taxon": "military"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 28,
+    "id": "jingang-buhuan",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-armor-8"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -3849,6 +5142,116 @@
     ],
     "subtype": null,
     "taxon": "medicine"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "jingji-fengsuo",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "economic-blockade"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "jingji-weiji",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "economic-crisis"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": 0,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 17,
+    "id": "jingji-xuejia",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "economist-era-gold"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 6,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 18,
+    "id": "jingluo",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "whale-fall"
+    ],
+    "subtype": "mammal",
+    "taxon": "mammalia-incertae-sedis"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "jingsheng-zhezhao",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "silence-random-2"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": null,
@@ -3883,6 +5286,222 @@
     "categories": [
       {
         "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 0,
+    "era": "future",
+    "health": null,
+    "id": "jinkong-mofa",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "gold-magic"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 9,
+    "id": "jinkuang",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "gold-mine-cap"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 22,
+    "id": "jinzhongzhao",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-armor-10"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 13,
+    "id": "jiqiren-muti",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-assemble-4"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 4,
+    "id": "jisheng-feng",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "kill-spawn-egg"
+    ],
+    "subtype": "insect",
+    "taxon": "apidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 11,
+    "id": "jishengchong-fanzhi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "parasite-breed-chain"
+    ],
+    "subtype": "protozoa",
+    "taxon": "trypanosomatidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 18,
+    "id": "jishengchong-huangdi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "parasite-emperor"
+    ],
+    "subtype": "insect",
+    "taxon": "termitidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 7,
+    "id": "jishengchong-youchong",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "protozoa",
+    "taxon": "trypanosomatidae"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 2,
+    "id": "jishengfeng-luanlang",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "insect",
+    "taxon": "apidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "industrial",
+    "health": null,
+    "id": "jisu-chongfeng",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "rush-attack-windfury"
+    ],
+    "subtype": null,
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -3897,6 +5516,70 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 9,
+    "id": "jixie-fuzhiji",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 10,
+    "id": "jixie-jinrong",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "machine-finance"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 13,
+    "id": "jixie-ziwo-fuzhi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "machine-copy-chain"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
   },
   {
     "attack": 15,
@@ -3948,6 +5631,28 @@
     "taxon": "biology"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 13,
+    "id": "juedi-fanji",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "last-stand"
+    ],
+    "subtype": "military",
+    "taxon": "military"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -3993,6 +5698,28 @@
     "taxon": "plantae-incertae-sedis"
   },
   {
+    "attack": 10,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 14,
+    "id": "jumai-qingting-wang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "meganeura-multi"
+    ],
+    "subtype": "insect",
+    "taxon": "meganeuridae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -4013,6 +5740,72 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 16,
+    "id": "junsi-wangzuo",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "mycelium-network"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 24,
+    "id": "jushan",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-breed-10"
+    ],
+    "subtype": "tree",
+    "taxon": "cupressaceae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 15,
+    "id": "jushi-jushou",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "ammonite-multi"
+    ],
+    "subtype": "mollusk",
+    "taxon": "ammonitidae"
   },
   {
     "attack": 2,
@@ -4039,6 +5832,28 @@
     ],
     "subtype": "reptile",
     "taxon": "varanidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 22,
+    "id": "juxing-shumu",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-breed-8"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
   },
   {
     "attack": 3,
@@ -4178,6 +5993,28 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 9,
+    "id": "kaogu-xuejia",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "archaeologist-refund"
+    ],
+    "subtype": "history",
+    "taxon": "history"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -4246,6 +6083,28 @@
     "taxon": "varanidae"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "kongbu-bowen",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "terror-wave"
+    ],
+    "subtype": null,
+    "taxon": "psychology"
+  },
+  {
     "attack": 0,
     "aura_core": true,
     "card_type": "minion",
@@ -4270,6 +6129,28 @@
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "kuangbao-yaoshui",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "combat-burst-attack-20"
+    ],
+    "subtype": null,
+    "taxon": "medicine"
   },
   {
     "attack": 2,
@@ -4318,6 +6199,72 @@
     ],
     "subtype": null,
     "taxon": "literature"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "kunong-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "insect-aura-plus-5"
+    ],
+    "subtype": "insect",
+    "taxon": "apidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 21,
+    "id": "kunong-huangdi",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-breed-9"
+    ],
+    "subtype": "insect",
+    "taxon": "apidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "kunong-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "insect-conditional-growth"
+    ],
+    "subtype": "insect",
+    "taxon": "formicidae"
   },
   {
     "attack": 1,
@@ -4462,6 +6409,135 @@
     "taxon": "philosophy"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 16,
+    "id": "liangzi-buqueding",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "keyword-reborn",
+      "quantum-uncertain-revive"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 18,
+    "id": "liangzi-diejiatai",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "quantum-superposition-chain"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 14,
+    "id": "liangzi-fenlie",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "quantum-split"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 7,
+    "id": "liangzi-fenlie-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 12,
+    "id": "liangzi-fuben",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 6,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 20,
+    "id": "liangzi-taidie",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "quantum-superposition"
+    ],
+    "subtype": "machine",
+    "taxon": "physics"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -4558,6 +6634,51 @@
     "taxon": "psychology"
   },
   {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 17,
+    "id": "linghun-daoze",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "soul-thief"
+    ],
+    "subtype": "military",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 16,
+    "id": "linghun-shouji",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "decompose-friendly-death-original",
+      "decompose-kill-original"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -4624,6 +6745,28 @@
     ],
     "subtype": "biology",
     "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "linshi-bianyi",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "random-mutation-both"
+    ],
+    "subtype": null,
+    "taxon": "biology"
   },
   {
     "attack": 4,
@@ -4712,6 +6855,51 @@
     ],
     "subtype": "artisan",
     "taxon": "hominidae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 12,
+    "id": "lueduo-zhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "plunderer-loot"
+    ],
+    "subtype": "military",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 21,
+    "id": "lunhui-zhuanshi",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-reborn",
+      "reincarnation-death"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
   },
   {
     "attack": 3,
@@ -4841,7 +7029,7 @@
     ],
     "cost": null,
     "era": "prehistoric",
-    "health": 10,
+    "health": 6,
     "id": "mammoth",
     "in_shop_pool": true,
     "level": 6,
@@ -4875,6 +7063,28 @@
     "taxon": "mantidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 8,
+    "id": "maoyi-fanrong",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "trade-prosperity-refund"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -4902,7 +7112,49 @@
     "taxon": "hominidae"
   },
   {
-    "attack": 14,
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 15,
+    "id": "mayi-nvwang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "ant-queen-multi"
+    ],
+    "subtype": "insect",
+    "taxon": "formicidae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "primitive",
+    "health": 3,
+    "id": "mechanical-trap-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
+    "attack": 18,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -4913,7 +7165,7 @@
     ],
     "cost": null,
     "era": "classical",
-    "health": 14,
+    "health": 7,
     "id": "meganeura",
     "in_shop_pool": true,
     "level": 7,
@@ -4997,6 +7249,28 @@
     "taxon": "felidae"
   },
   {
+    "attack": 9,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 15,
+    "id": "mengma-lingzhu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "mammoth-lord"
+    ],
+    "subtype": "mammal",
+    "taxon": "elephantidae"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -5067,6 +7341,28 @@
     "taxon": "malvaceae"
   },
   {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 13,
+    "id": "mianyili",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "immunity-aura"
+    ],
+    "subtype": "medicine",
+    "taxon": "enterobacteriaceae"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -5135,6 +7431,28 @@
     ],
     "subtype": null,
     "taxon": "military"
+  },
+  {
+    "attack": 7,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 16,
+    "id": "mogu-wang",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "mushroom-king"
+    ],
+    "subtype": "fungus",
+    "taxon": "physalacriaceae"
   },
   {
     "attack": 1,
@@ -5415,6 +7733,50 @@
     "taxon": "automation"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 10,
+    "id": "nami-ji",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [
+      "deathrattle-nami-ji"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 15,
+    "id": "nami-jiqun",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "nanobot-chain"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
     "attack": 8,
     "aura_core": false,
     "card_type": "minion",
@@ -5506,6 +7868,72 @@
     "taxon": "power-energy"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "future",
+    "health": null,
+    "id": "nengliang-xiqv",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "energy-drain"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "future",
+    "health": null,
+    "id": "nengliang-xishou",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "energy-drain"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 15,
+    "id": "nengliang-zhuanhuan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "decompose-kill-original"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
     "attack": 2,
     "aura_core": false,
     "card_type": "minion",
@@ -5541,6 +7969,50 @@
     ],
     "subtype": "physics",
     "taxon": "hominidae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "niao-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "bird-aura-plus-5"
+    ],
+    "subtype": "bird",
+    "taxon": "corvidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "niao-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "bird-conditional-growth"
+    ],
+    "subtype": "bird",
+    "taxon": "accipitridae"
   },
   {
     "attack": null,
@@ -5639,6 +8111,28 @@
     ],
     "subtype": "virus",
     "taxon": "paramyxoviridae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "nizhuan-mofa",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "reverse-magic"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 3,
@@ -5796,6 +8290,28 @@
     "taxon": "struthionidae"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 13,
+    "id": "paimai-hang",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "auction-house"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -5911,6 +8427,50 @@
     "taxon": "automation"
   },
   {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "paxi-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "reptile-aura-plus-5"
+    ],
+    "subtype": "reptile",
+    "taxon": "crocodylidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "paxi-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "reptile-conditional-growth"
+    ],
+    "subtype": "reptile",
+    "taxon": "varanidae"
+  },
+  {
     "attack": 9,
     "aura_core": false,
     "card_type": "minion",
@@ -5998,6 +8558,26 @@
     ],
     "subtype": "fungus",
     "taxon": "aspergillaceae"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 2,
+    "id": "phoenix-egg",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "bird",
+    "taxon": "accipitridae"
   },
   {
     "attack": 5,
@@ -6392,6 +8972,28 @@
     "taxon": "physics"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 4,
+    "era": "future",
+    "health": null,
+    "id": "quanqiu-zainan",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "global-disaster"
+    ],
+    "subtype": null,
+    "taxon": "astronomy"
+  },
+  {
     "attack": 8,
     "aura_core": false,
     "card_type": "minion",
@@ -6527,7 +9129,27 @@
     "taxon": "spongodiscidae"
   },
   {
-    "attack": 6,
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 3,
+    "id": "rebirth-warrior-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 3,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -6538,7 +9160,7 @@
     ],
     "cost": null,
     "era": "feudal",
-    "health": 12,
+    "health": 19,
     "id": "red-coral",
     "in_shop_pool": true,
     "level": 5,
@@ -6549,6 +9171,26 @@
     ],
     "subtype": "ocean",
     "taxon": "coralliidae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 5,
+    "id": "reincarnation-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
   },
   {
     "attack": null,
@@ -6617,7 +9259,27 @@
     "taxon": "hominidae"
   },
   {
-    "attack": 11,
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 3,
+    "id": "revive-acolyte-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 10,
     "aura_core": true,
     "card_type": "minion",
     "categories": [
@@ -6628,7 +9290,7 @@
     ],
     "cost": null,
     "era": "future",
-    "health": 10,
+    "health": 8,
     "id": "revived-mammoth",
     "in_shop_pool": true,
     "level": 6,
@@ -6899,7 +9561,7 @@
     "taxon": "actiniidae"
   },
   {
-    "attack": 6,
+    "attack": 4,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -6910,7 +9572,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 9,
+    "health": 18,
     "id": "sea-turtle",
     "in_shop_pool": true,
     "level": 5,
@@ -7007,6 +9669,72 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "shangye-diguo",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "commercial-empire-refund"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 6,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 18,
+    "id": "shanhu-shen",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "coral-god"
+    ],
+    "subtype": "ocean",
+    "taxon": "oceaniidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 16,
+    "id": "shanhu-wangchao",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "coral-reef"
+    ],
+    "subtype": "ocean",
+    "taxon": "poritidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -7049,6 +9777,116 @@
     ],
     "subtype": "mathematics",
     "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "shanshuang-daji",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "blitz-ignore-taunt"
+    ],
+    "subtype": null,
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "shenghua-wuqi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "activate-mass-contagion"
+    ],
+    "subtype": null,
+    "taxon": "chemistry"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "industrial",
+    "health": null,
+    "id": "shengming-diandang",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "life-pawn"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": 0,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 16,
+    "id": "shengming-jiaoyi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "life-trade"
+    ],
+    "subtype": "biology",
+    "taxon": "medicine"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 14,
+    "id": "shengming-shouge",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "decompose-kill-original"
+    ],
+    "subtype": "bacteria",
+    "taxon": "enterobacteriaceae"
   },
   {
     "attack": null,
@@ -7121,6 +9959,72 @@
     "taxon": "hominidae"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "shenshangxiansu",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "combat-burst-attack"
+    ],
+    "subtype": null,
+    "taxon": "biology"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "shidai-taoli",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "era-arbitrage"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 0,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 18,
+    "id": "shidai-yueqian",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "era-leap-gold"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -7163,6 +10067,73 @@
     ],
     "subtype": "fungus",
     "taxon": "omphalotaceae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 4,
+    "era": "future",
+    "health": null,
+    "id": "shijian-daoliu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "time-rewind"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 20,
+    "id": "shijian-huifu",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-reborn",
+      "time-rewind-revive"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "future",
+    "health": null,
+    "id": "shijian-nizhuan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "time-reversal"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 8,
@@ -7214,6 +10185,50 @@
     "taxon": "virus-incertae-sedis"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 4,
+    "era": "future",
+    "health": null,
+    "id": "shikong-niuzhuan",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "extra-turn-warp"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 2,
+    "era": "future",
+    "health": null,
+    "id": "shikong-zoulang",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "time-corridor"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
     "attack": 1,
     "aura_core": false,
     "card_type": "minion",
@@ -7234,6 +10249,28 @@
     ],
     "subtype": "vehicle",
     "taxon": "transport"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 14,
+    "id": "shirupozhu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "unstoppable"
+    ],
+    "subtype": "military",
+    "taxon": "military"
   },
   {
     "attack": 2,
@@ -7437,6 +10474,50 @@
     ],
     "subtype": "aquatic-plant",
     "taxon": "salviniaceae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "shuixu-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "cnidarian-aura-plus-5"
+    ],
+    "subtype": "ocean",
+    "taxon": "oceaniidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "shuixu-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "cnidarian-conditional-growth"
+    ],
+    "subtype": "ocean",
+    "taxon": "physaliidae"
   },
   {
     "attack": 3,
@@ -7996,6 +11077,48 @@
     "taxon": "bacillaceae"
   },
   {
+    "attack": 9,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 18,
+    "id": "taowa-canpian",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [
+      "deathrattle-taowa-canpian"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 17,
+    "id": "taowa-suipian",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
     "attack": 7,
     "aura_core": false,
     "card_type": "minion",
@@ -8040,7 +11163,7 @@
     "taxon": "plantae-incertae-sedis"
   },
   {
-    "attack": 8,
+    "attack": 3,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -8051,7 +11174,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 10,
+    "health": 23,
     "id": "termite-king",
     "in_shop_pool": true,
     "level": 6,
@@ -8157,6 +11280,28 @@
     "taxon": "military"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 18,
+    "id": "tiebu-shan",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "keyword-armor-5"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -8221,6 +11366,72 @@
     ],
     "subtype": "siege",
     "taxon": "weapon-siege"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 10,
+    "id": "touzhi-weilai",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "overdraft-future"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "touzu-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "cephalopod-aura-plus-5"
+    ],
+    "subtype": "mollusk",
+    "taxon": "octopodidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "touzu-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "cephalopod-conditional-growth"
+    ],
+    "subtype": "mollusk",
+    "taxon": "octopodidae"
   },
   {
     "attack": null,
@@ -8499,7 +11710,7 @@
     "taxon": "vibrionaceae"
   },
   {
-    "attack": 15,
+    "attack": 5,
     "aura_core": true,
     "card_type": "minion",
     "categories": [
@@ -8510,7 +11721,7 @@
     ],
     "cost": null,
     "era": "prehistoric",
-    "health": 14,
+    "health": 28,
     "id": "volvox",
     "in_shop_pool": true,
     "level": 7,
@@ -8682,6 +11893,48 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 12,
+    "id": "weilai-touzi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "future-investment"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 5,
+    "id": "weinami-ji",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -8730,6 +11983,28 @@
     "taxon": "history"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 10,
+    "id": "wenming-jinbu",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "civilization-era-gold"
+    ],
+    "subtype": "economics",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -8752,7 +12027,139 @@
     "taxon": "medicine"
   },
   {
-    "attack": 12,
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 4,
+    "era": "modern",
+    "health": null,
+    "id": "wenyi-kuosan",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "plague-outbreak"
+    ],
+    "subtype": null,
+    "taxon": "medicine"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 2,
+    "era": "modern",
+    "health": null,
+    "id": "wenyi-mianyi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "plague-immunity"
+    ],
+    "subtype": null,
+    "taxon": "enterobacteriaceae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 2,
+    "era": "feudal",
+    "health": null,
+    "id": "wenyi-shizhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "plague-herald"
+    ],
+    "subtype": null,
+    "taxon": "enterobacteriaceae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "wenyi-yisheng",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "plague-doctor"
+    ],
+    "subtype": null,
+    "taxon": "enterobacteriaceae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "wenyi-zhadan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "plague-bomb-detonate"
+    ],
+    "subtype": null,
+    "taxon": "flaviviridae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "wenyi-zhiyuan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "plague-source"
+    ],
+    "subtype": null,
+    "taxon": "enterobacteriaceae"
+  },
+  {
+    "attack": 13,
     "aura_core": true,
     "card_type": "minion",
     "categories": [
@@ -8763,7 +12170,7 @@
     ],
     "cost": null,
     "era": "modern",
-    "health": 10,
+    "health": 5,
     "id": "whale-shark",
     "in_shop_pool": true,
     "level": 6,
@@ -8861,6 +12268,50 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 21,
+    "id": "wuxian-jinku",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "infinite-vault-cap"
+    ],
+    "subtype": "machine",
+    "taxon": "automation"
+  },
+  {
+    "attack": 10,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 19,
+    "id": "wuxian-taowa",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "recursive-deathrattle"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
     "attack": 3,
     "aura_core": false,
     "card_type": "minion",
@@ -8933,6 +12384,28 @@
     "categories": [
       {
         "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "classical",
+    "health": null,
+    "id": "xiansi-yishi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "sacrifice-ritual"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "bird"
       },
       {
@@ -8973,6 +12446,92 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "xibao-zengzhi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "cell-split-chain"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 6,
+    "id": "xibao-ziti",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "xijun-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "bacteria-aura-plus-5"
+    ],
+    "subtype": "bacteria",
+    "taxon": "streptococcaceae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "xijun-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "bacteria-conditional-growth"
+    ],
+    "subtype": "bacteria",
+    "taxon": "enterobacteriaceae"
   },
   {
     "attack": 0,
@@ -9019,6 +12578,28 @@
     "taxon": "columbidae"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "industrial",
+    "health": null,
+    "id": "xingfenji",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "combat-burst-attack-15"
+    ],
+    "subtype": null,
+    "taxon": "medicine"
+  },
+  {
     "attack": 15,
     "aura_core": false,
     "card_type": "minion",
@@ -9062,6 +12643,28 @@
     ],
     "subtype": "medical",
     "taxon": "life-medical"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "era": "feudal",
+    "health": null,
+    "id": "xuesi",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "blood-sacrifice"
+    ],
+    "subtype": null,
+    "taxon": "history"
   },
   {
     "attack": 2,
@@ -9275,6 +12878,50 @@
     "taxon": "suidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 8,
+    "id": "yi-xue-huan-jin",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "blood-for-gold"
+    ],
+    "subtype": "economics",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 3,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "yimiao",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "vaccine-immunity"
+    ],
+    "subtype": "medicine",
+    "taxon": "staphylococcaceae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9295,6 +12942,28 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 13,
+    "id": "yinhangjia",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "banker-cap"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
   },
   {
     "attack": null,
@@ -9394,6 +13063,29 @@
     "taxon": "oceaniidae"
   },
   {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 22,
+    "id": "yongshengzhe",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "keyword-reborn",
+      "immortal-revive"
+    ],
+    "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9420,6 +13112,50 @@
     "taxon": "biology"
   },
   {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "yu-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "fish-aura-plus-5"
+    ],
+    "subtype": "fish",
+    "taxon": "scombridae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "yu-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "fish-conditional-growth"
+    ],
+    "subtype": "fish",
+    "taxon": "cyprinidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9440,6 +13176,28 @@
     ],
     "subtype": null,
     "taxon": "physics"
+  },
+  {
+    "attack": 8,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 14,
+    "id": "yuangu-shizuniao",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "archaeopteryx-multi"
+    ],
+    "subtype": "bird",
+    "taxon": "archaeopterygidae"
   },
   {
     "attack": 5,
@@ -9484,6 +13242,50 @@
     ],
     "subtype": "organism",
     "taxon": "hominidae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "yuansheng-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "protozoa-aura-plus-5"
+    ],
+    "subtype": "protozoa",
+    "taxon": "parameciidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "yuansheng-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "protozoa-conditional-growth"
+    ],
+    "subtype": "protozoa",
+    "taxon": "amoebidae"
   },
   {
     "attack": 5,
@@ -9552,6 +13354,28 @@
     "taxon": "biology"
   },
   {
+    "attack": 9,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "primitive",
+    "health": 14,
+    "id": "yuqun-shouling",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "fish-leader"
+    ],
+    "subtype": "fish",
+    "taxon": "cyprinidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9574,7 +13398,7 @@
     "taxon": "biology"
   },
   {
-    "attack": 10,
+    "attack": 6,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -9585,7 +13409,7 @@
     ],
     "cost": null,
     "era": "future",
-    "health": 20,
+    "health": 27,
     "id": "yuzhouteng",
     "in_shop_pool": true,
     "level": 7,
@@ -9618,6 +13442,51 @@
     "taxon": "biology"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 0,
+    "era": "industrial",
+    "health": null,
+    "id": "zhaiquan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "bond"
+    ],
+    "subtype": null,
+    "taxon": "economics"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 22,
+    "id": "zhanchang-xishouzhe",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "decompose-kill-original",
+      "decompose-friendly-death-original"
+    ],
+    "subtype": "bacteria",
+    "taxon": "enterobacteriaceae"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -9645,6 +13514,28 @@
   },
   {
     "attack": 8,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 15,
+    "id": "zhangyu-zhizhe",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "octopus-sage"
+    ],
+    "subtype": "mollusk",
+    "taxon": "octopodidae"
+  },
+  {
+    "attack": 8,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -9664,6 +13555,28 @@
     ],
     "subtype": "medicine",
     "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 11,
+    "id": "zhanlipin",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "battle-spoils"
+    ],
+    "subtype": "military",
+    "taxon": "military"
   },
   {
     "attack": 5,
@@ -9708,6 +13621,50 @@
     ],
     "subtype": "beast",
     "taxon": "elephantidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 16,
+    "id": "zhanzheng-caifu",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "war-wealth"
+    ],
+    "subtype": "military",
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 3,
+    "era": "feudal",
+    "health": null,
+    "id": "zhanzheng-haojiao",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "war-horn-all-attack"
+    ],
+    "subtype": null,
+    "taxon": "military"
   },
   {
     "attack": null,
@@ -9850,6 +13807,72 @@
     "taxon": "power-energy"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 17,
+    "id": "zhenjun-baozilian",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "fungus-spore-chain"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
+    "attack": 2,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 8,
+    "id": "zhenjun-guanghuan",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "fungus-aura-plus-5"
+    ],
+    "subtype": "fungus",
+    "taxon": "physalacriaceae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 12,
+    "id": "zhenjun-wangzhe",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "fungus-conditional-growth"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
+  },
+  {
     "attack": 15,
     "aura_core": false,
     "card_type": "minion",
@@ -9872,6 +13895,28 @@
     "taxon": "mammalia-incertae-sedis"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 10,
+    "id": "zhineng-liushuixian",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "keyword-assemble-3"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9892,6 +13937,51 @@
     ],
     "subtype": null,
     "taxon": "physics"
+  },
+  {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 8,
+    "id": "zhiwu-guanghe",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "plant-photosynthesis"
+    ],
+    "subtype": "tree",
+    "taxon": "ginkgoaceae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 24,
+    "id": "zhongji-fenjiez",
+    "in_shop_pool": true,
+    "level": 7,
+    "skills": [
+      "decompose-friendly-death-original",
+      "decompose-kill-original"
+    ],
+    "subtype": "fungus",
+    "taxon": "agaricaceae"
   },
   {
     "attack": null,
@@ -9918,6 +14008,28 @@
     ],
     "subtype": null,
     "taxon": "military"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 11,
+    "id": "zhongshang-zhuyi",
+    "in_shop_pool": true,
+    "level": 4,
+    "skills": [
+      "mercantilism-refund"
+    ],
+    "subtype": "economics",
+    "taxon": "economics"
   },
   {
     "attack": null,
@@ -9987,6 +14099,70 @@
     "taxon": "poaceae"
   },
   {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 9,
+    "id": "zidong-zuzhuangji",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "keyword-assemble-3"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 7,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 15,
+    "id": "ziwo-fuzhi",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "self-replicate"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 8,
+    "id": "ziwo-fuzhi-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -10044,6 +14220,28 @@
         "value": "mammal"
       }
     ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "zuihou-yiji",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "last-strike-30"
+    ],
+    "subtype": null,
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
     "cost": 1,
     "era": "prehistoric",
     "health": null,
@@ -10055,5 +14253,49 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 19,
+    "id": "zuzhou-zhiyuan",
+    "in_shop_pool": true,
+    "level": 6,
+    "skills": [
+      "curse-source"
+    ],
+    "subtype": "ritual",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": 3,
+    "era": "feudal",
+    "health": null,
+    "id": "zuzou",
+    "in_shop_pool": true,
+    "level": 5,
+    "skills": [
+      "curse-enemy-all"
+    ],
+    "subtype": null,
+    "taxon": "psychology"
   }
 ]

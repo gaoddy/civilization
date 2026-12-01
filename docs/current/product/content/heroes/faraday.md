@@ -2,7 +2,7 @@
 id: faraday
 name: 法拉第
 categories: [play:reptile, play:machine]
-skills: [faraday-cage]
+skills: [faraday-cage, electromagnetic-induction]
 introduction: 英国物理学家，1831 年发现电磁感应，奠定发电机原理，把电与磁统一为可实验研究的现象。
 ---
 
@@ -15,7 +15,7 @@ introduction: 英国物理学家，1831 年发现电磁感应，奠定发电机�
 | id | faraday |
 | 名称 | 法拉第 |
 | 玩法 | 爬行纲、机械 |
-| 技能 | faraday-cage |
+| 技能 | faraday-cage；electromagnetic-induction |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 英国物理学家，1831 年发现电磁感应，奠定发电机�
 
 ## 效果
 
-使一个友方随从获得护盾
+使一个友方随从获得护盾；使你的所有随从获得减伤 1
 
 ## 设计说明
 

@@ -7,8 +7,8 @@ taxon: cheloniidae
 subtype: reptile
 level: 5
 era: modern
-attack: 6
-health: 9
+attack: 4
+health: 18
 skills: [keyword-armor-2, trigger-reptile-permanent-taunt]
 ---
 
@@ -25,8 +25,8 @@ skills: [keyword-armor-2, trigger-reptile-permanent-taunt]
 | 子类 | 爬行 |
 | 星级 | 5 |
 | 时代 | 现代 |
-| 攻击力 | 6 |
-| 生命值 | 9 |
+| 攻击力 | 4 |
+| 生命值 | 18 |
 | 关键词 | 减伤 2；战吼 |
 | 技能 | keyword-armor-2；trigger-reptile-permanent-taunt |
 | 科学分类 | 动物界 › 脊索动物门 › 爬行纲 › 龟鳖目 › 海龟科 |

@@ -2,7 +2,7 @@
 id: pasteur
 name: 巴斯德
 categories: [play:virus]
-skills: [microbiology]
+skills: [microbiology, antibiotic-aura]
 introduction: 法国微生物学家与化学家，提出巴氏消毒法并研制狂犬病疫苗，奠定微生物学与免疫学基础，挽救无数生命。
 ---
 
@@ -15,7 +15,7 @@ introduction: 法国微生物学家与化学家，提出巴氏消毒法并研制
 | id | pasteur |
 | 名称 | 巴斯德 |
 | 玩法 | 病毒 |
-| 技能 | microbiology |
+| 技能 | microbiology；antibiotic-aura |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 法国微生物学家与化学家，提出巴氏消毒法并研制
 
 ## 效果
 
-战斗开始时使敌方最左侧随从获得 1 层传染
+战斗开始时使敌方最左侧随从获得 1 层传染；你的细菌随从获得减伤 1
 
 ## 设计说明
 

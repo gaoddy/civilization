@@ -2,7 +2,7 @@
 id: tesla
 name: 特斯拉
 categories: [play:bird, play:machine]
-skills: [alternating-current]
+skills: [alternating-current, wardenclyffe]
 introduction: 塞尔维亚裔美国发明家与电气工程师，发明交流电系统与感应电动机，推动交流电成为全球输电标准。
 ---
 
@@ -15,7 +15,7 @@ introduction: 塞尔维亚裔美国发明家与电气工程师，发明交流电
 | id | tesla |
 | 名称 | 特斯拉 |
 | 玩法 | 鸟纲、机械 |
-| 技能 | alternating-current |
+| 技能 | alternating-current；wardenclyffe |
 
 ## 简介
 
@@ -23,7 +23,7 @@ introduction: 塞尔维亚裔美国发明家与电气工程师，发明交流电
 
 ## 效果
 
-使一个友方随从获得无视嘲讽直到回合结束
+使一个友方随从获得无视嘲讽直到回合结束；使你的所有随从获得连击直到回合结束
 
 ## 设计说明
 
