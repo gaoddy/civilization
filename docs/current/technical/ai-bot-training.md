@@ -1,6 +1,6 @@
 # AI 机器人与训练
 
-> 状态：训练栈已迁移到 Rust 编排 + Python/MLX，并按 512×4 完成全链重训。最新全链 `s9-fix-2026-12-01`：棋盘估值校准后 ECE 0.0070 过门槛，单座位构筑 1000 局胜率 0.840，八人完整对局 2000 种子对启发式名次优势 +1.40 ±0.10、对弱贪心 +2.69 ±0.09；房间服务复核 2000 局平均名次 4.789（同种子离线 3.277，差异来自服务端接入口径，见 §5），神经策略仍为默认关闭选项
+> 状态：训练栈已迁移到 Rust 编排 + Python/MLX，并按 512×4 完成全链重训。最新全链 `s9-fix-2026-12-01`：棋盘估值校准后 ECE 0.0070 过门槛，单座位构筑 1000 局胜率 0.840，八人完整对局 2000 种子对启发式名次优势 +1.40 ±0.10、对弱贪心 +2.69 ±0.09；房间服务复核 2000 局平均名次 4.698 ±0.095（线上真实锚点；与离线 3.277 的差来自锚点口径——离线锚点约 10% 决策提前结束回合，按离线锚点口径复测 3.279 且逐局 97.6% 一致，见 §5），神经策略仍为默认关闭选项
 > 代码：`server/crates/ai-core`、`server/crates/ai-model`、`server/crates/ai-train`、`server/crates/bot-ai`、`make/ai.mk`、`train/`
 > 文档状态：记录已实现的训练与接入现状。文中的实测数值来自 `output/ai-runs/develop/s9-fix-2026-12-01`（2026-12-01）与历史对照 `output/ai-runs/feature-ai-train-retrain-eval/s5-*`；`output/` 是纯缓存，数值随重训变化。
 > 历史命名对照：旧记录中的 C0 / BC / C1 / C2 / C3 分别对应 board-value / behavior-cloning / recruit / full-game / 房间服务复核。
@@ -215,6 +215,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `SEEDS`（`room-review`） | `200` | `room-review` 的对局数（与 `ai-eval` 的 2000 区分） |
 | `SEED_BASE` | `1_000_000` | `room-review` 的起始种子，与 `ai-eval` 同基址以便按位置配对 |
 | `THREADS` | `0`（可用核数） | `room-review` 并行线程数（`REVIEW_THREADS`） |
+| `ANCHORS` | `full` | `room-review` 锚点口径：`full` 线上真实强度（被拒后重规划）/ `offline` 按 `ai-eval` 的 `heuristic_choice` 口径（意图不在候选内即结束回合） |
 | `DETERMINISM_SEEDS` | `5` | `room-review` 重跑校验确定性的前若干种子 |
 
 阶段顺序固定：棋盘估值产出的 `pairs.jsonl` 与 `deploy.safetensors` 是行为克隆 / 单座位构筑的输入，行为克隆的 `deploy.safetensors` 作为单座位构筑的 `--board-value`，单座位构筑的 `deploy.safetensors` 是八人完整对局的演员初始化；八人完整对局缺单座位构筑权重时允许从随机初始化开始（冒烟用）。
@@ -310,17 +311,34 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots # 本地�
 
 **`History` 已在房间服务侧重建**：观测里有「本人亲自对战过的对手最近一次棋盘」（`History`，56 维），槽位是对手座位。原先只有训练环境记录它，房间服务始终传全 `-1`，这 56 维在线上是训练分布外的常数。现在 `GameTask` 按座位维护 `History`，在每次真实配对结算前（`enter_combat`，与训练环境同一位置）把双方战前棋盘写进对方的槽位；幽灵战没有实体棋盘，跳过。`drive_bots` 每次决策通过 `bot_ai::DecisionContext` 把该座位的 `History` 与本回合已用站位次数传给策略，`NeuralPolicy` 用它编码观测。同时修正了训练环境的两处键位错误：原先把对手棋盘写进观察者自己的槽位，且 8 个座位共用一份 `History`；现在是按观察者分份、槽位是对手座位（`Env::history(seat)`）。
 
-房间服务复核（2026-12-01，`s9-fix-2026-12-01`）：`make room-review MODEL_DIR=output/models/full-game SEEDS=2000` 在 `GameTask` 真实驱动路径上复测 2000 局，口径与 `ai-eval` 对齐（同权重、同种子集 `1_000_000..1_001_999`、学习者座位按局轮换、贪心解码）。结果：平均名次 **4.789 ± 0.097**、名次优势 −0.330、前四率 0.435、吃鸡率 0.092；截断 0、每回合决策上限（200）0 次触发、前 5 个种子重跑终局排名一致。与离线评测同一批种子的配对差为 **+1.512 ± 0.117**（房间路径更差；逐局 429 好 / 1251 差 / 320 平）。
+**接入口径已对齐（2026-12-01）**：房间服务侧补齐了与训练/评测的两处学习器差异：
 
-同一份 `deploy.safetensors` 在两条路径上差约 1.5 个名次，来源是服务端接入差异，不是权重不同：
+1. **选英雄**：`bot_ai::Policy` 新增 `pick_hero`（默认 `None`，沿用候选第一张）；`NeuralPolicy::pick_hero` 用 `hero_head` 给候选英雄打分取 argmax；`GameTask` 在 `set_policy` / `apply_env_policy` 后对机器人座位重选英雄（策略返回 `None` 或候选外英雄时保留原选择，真人座位不动）。
+2. **候选动作**：`bot-ai` 新增共享候选收集器（`legal_actions` 之后补 `ai_core::append_fizzling_effect_plays`），贪心与搜索解码共用；该段实现从 `ai-train::Env` 上移到 `ai-core`，训练与线上逐项同口径。
 
-1. **选英雄**：`GameTask::new_picking` 对所有机器人座位（包括学习者座位）直接取该座位候选列表的第一个英雄，`hero_head` 不参与；离线评测的学习者在 `PickHero` 决策里用同一策略打分选人。这是目前最大的口径差。
-2. **候选动作**：`NeuralPolicy` 用 `legal_actions` 枚举动作，不含 `Env::append_fizzling_effect_plays` 补的「声明需目标但当前无目标、引擎接受且效果落空」出牌；离线评测与教师演示的候选里有这类动作。
-3. **每回合决策上限**：离线评测 40 次决策后强制 `End`（`DECISIONS_PER_TURN`），房间服务没有该兜底；复核用 200 次的看门狗，实测 0 次触发。
+`make room-review` 支持 `ANCHORS=offline`：把锚点限制成 `ai-eval` 的 `heuristic_choice` 口径（启发式意图映射不进候选就结束回合）。默认 `full` 是线上真实强度（意图被拒会带 `blocked` 重规划）。
 
-这三处尚未逐项隔离贡献度。在补齐（至少把选英雄接到 `hero_head`）并重跑复核前，神经策略保持非默认：`BOT_POLICY` 仍缺省 `heuristic`，复核成绩也不并入离线评测的结论。
+`s9-fix-2026-12-01` 复测 2000 局（同权重、同种子集 `1_000_000..1_001_999`、学习者座位按局轮换、贪心解码）：
 
-延迟门禁：release 下 `server/crates/room-service/tests/neural_bot.rs` 断言贪心与重排（`top_k = 2`）两种解码的 p99 < 20 ms，debug 构建只打印不设门禁。该测试夹具用零权重、256×3 主干，延迟只与网络结构有关，守住的是决策路径的量级上限。512×4 的真实成本按房间复核实测（release、10 线程并行、含编码与贪心解码）：每次决策 p50 53.3 ms、p99 87.6 ms、max 214 ms；单个学习者座位一局约 128 次决策，8 个座位全部走神经策略时的单房间算力需要单独评估。
+| 运行 | 平均名次 | 名次优势 | 前四率 | 吃鸡率 |
+| --- | --- | --- | --- | --- |
+| `make ai-eval`（离线） | 3.2770 ± 0.0885 | +1.3977 | 0.717 | 0.262 |
+| `make room-review ANCHORS=offline` | **3.2785 ± 0.0885** | +1.3960 | 0.7155 | 0.263 |
+| `make room-review`（默认，线上锚点） | **4.6975 ± 0.0954** | −0.2257 | 0.457 | 0.0935 |
+
+与离线逐局配对：`ANCHORS=offline` 有 1951/2000 局名次完全相同。剩余 49 局差异来自选英雄时序——离线评测把每个座位的选择依次写进状态（后选者看得到先选者），房间服务在选英雄阶段把选择暂存在 `picks`、开局时才一并下发（同房间多人同时选，是产品口径）。两侧截断 0、5 个种子重跑终局排名一致；神经单元返回 `None`（回退启发式）与引擎规划拒绝均为 0。
+
+**此前 4.789 vs 3.277 的约 1.5 名次差不是学习器变弱，而是锚点口径差**：`ai-eval` 的 `heuristic_choice` 要求 `bot_ai::plan` 的意图完整映射到候选动作，映射失败就退回 `End`。探针实测约 10.1% 的锚点决策（952/9419）因此提前结束回合，等于离线对手系统性让子；线上的 `drive_bots` 走模拟器循环，意图被拒后加入 `blocked` 重规划，强度与产品一致。因此：
+
+- `room-review` 的默认成绩（4.698）才是线上真实口径；`ANCHORS=offline` 只用于与 `ai-eval` 逐项对比。
+- 离线 3.277 及其优势 +1.40 会**高估**神经策略相对线上启发式机器人的强度；线上默认锚点下贪心解码的名次优势为 −0.23（低于启发式锚点平均）。
+- 是否修正 `ai-eval` 的锚点行为属于训练栈决策：修正会让所有历史离线数值不可比，本轮未改，留作下一轮议题。
+
+因此神经策略仍保持非默认（`BOT_POLICY` 缺省 `heuristic`）：线上真实锚点下贪心解码的名次优势为负，默认开启搜索解码（`BOT_SEARCH=rerank`）能否追平启发式机器人需要单独复核。
+
+每回合决策上限：离线 40 次后强制 `End`，房间服务没有该兜底（复核用 200 次看门狗）；本轮 2000 局 0 次触发，每局学习者决策约 133 次（离线同批 146 次）。
+
+延迟门禁：release 下 `server/crates/room-service/tests/neural_bot.rs` 断言贪心与重排（`top_k = 2`）两种解码的 p99 < 20 ms，debug 构建只打印不设门禁。该测试夹具用零权重、256×3 主干，延迟只与网络结构有关，守住的是决策路径的量级上限。512×4 的真实成本按房间复核实测（release、10 线程并行、含编码与贪心解码）：每次决策 p50 54.1 ms、p99 100.2 ms、max 233 ms（线上锚点口径 p99 106.6 ms）；单个学习者座位一局约 133 次决策，8 个座位全部走神经策略时的单房间算力需要单独评估。
 
 ## 6. 重训
 
@@ -343,4 +361,4 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots # 本地�
    make room-review MODEL_DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000
    ```
 
-   验收对照基线：`s9-fix-2026-12-01` 离线 2000 种子平均名次 3.277 ± 0.09（对启发式优势 +1.40 ± 0.10），房间复核见 §5。新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于基线时才值得替换 `output/models/full-game`。
+   验收对照基线：`s9-fix-2026-12-01` 离线 2000 种子平均名次 3.277 ± 0.09（对启发式优势 +1.40 ± 0.10）；房间复核同口径（`ANCHORS=offline`）3.279 ± 0.09、线上真实锚点 4.698 ± 0.10，见 §5。新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于基线时才值得替换 `output/models/full-game`。
