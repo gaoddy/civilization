@@ -60,6 +60,10 @@ fn zero_weights(catalog: &Catalog) -> Weights {
     put("attn.ln.bias", hidden);
     put("kind.weight", ai_core::ACTION_KIND_SLOTS * hidden);
     put("kind.bias", ai_core::ACTION_KIND_SLOTS);
+    put("hero_head.0.weight", hidden * (cfg.card_emb + hidden));
+    put("hero_head.0.bias", hidden);
+    put("hero_head.1.weight", hidden);
+    put("hero_head.1.bias", 1);
     put("group.0.weight", hidden * hidden);
     put("group.0.bias", hidden);
     put("group.1.weight", hidden);
@@ -87,6 +91,32 @@ fn started_state(catalog: &Catalog) -> (Engine, rule_engine::state::GameState) {
         .collect();
     engine.start_game(&mut state, &heroes).expect("开局");
     (engine, state)
+}
+
+/// 尚未选英雄的初始局面：与 `Env::reset_with_candidates` 同口径。
+fn picking_state(catalog: &Catalog) -> (Engine, rule_engine::state::GameState) {
+    let engine = Engine::from_catalog(catalog.clone());
+    let state = engine.initial_state(seed_from_u64(7), playstyles::draw(7));
+    (engine, state)
+}
+
+/// 选英雄阶段同样走 `hero_head`：零权重下 logits 全等，取候选第一个；
+/// 启发式策略不参与选英雄，返回 `None` 由调用方沿用候选顺序。
+#[test]
+fn neural_policy_picks_hero_from_candidates() {
+    let catalog = catalog();
+    let (engine, state) = picking_state(&catalog);
+    let policy = NeuralPolicy::from_weights(zero_weights(&catalog), &catalog).expect("策略");
+    let candidates: Vec<String> = catalog.heroes.keys().take(3).cloned().collect();
+    let picked = policy
+        .pick_hero(&state, 0, &engine, &candidates)
+        .expect("应选出英雄");
+    assert_eq!(picked, candidates[0], "零权重 logits 相同，应取第一个候选");
+    assert_eq!(
+        bot_ai::HeuristicPolicy.pick_hero(&state, 0, &engine, &candidates),
+        None,
+        "启发式不参与选英雄"
+    );
 }
 
 #[test]

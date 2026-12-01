@@ -15,6 +15,7 @@ use rule_engine::engine::Engine;
 use rule_engine::intent::{Intent, Reject, RejectCode};
 use rule_engine::state::{GameState, MinionInstance, PendingChoice, Phase, PlayerState, Seat};
 
+mod candidates;
 pub mod neural;
 pub mod search;
 
@@ -45,6 +46,19 @@ pub trait Policy {
         _context: &DecisionContext<'_>,
     ) -> Option<Intent> {
         self.plan(state, seat, engine, blocked)
+    }
+
+    /// 选英雄阶段：从本人候选里挑一个；`None` 表示不参与，调用方沿用候选顺序。
+    ///
+    /// 默认不参与：启发式策略在离线评测里同样回落到第一个候选，两边口径一致。
+    fn pick_hero(
+        &self,
+        _state: &GameState,
+        _seat: Seat,
+        _engine: &Engine,
+        _candidates: &[String],
+    ) -> Option<String> {
+        None
     }
 }
 

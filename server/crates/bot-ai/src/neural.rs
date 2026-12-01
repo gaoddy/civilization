@@ -12,7 +12,6 @@ use ai_model::{ModelConfig, ModelError, WEIGHTS_FILE, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
-use rule_engine::legal::legal_actions;
 use rule_engine::state::{GameState, PendingChoice, Phase, Seat};
 use rule_engine::view::view;
 
@@ -162,6 +161,16 @@ impl Policy for Arc<NeuralPolicy> {
     ) -> Option<Intent> {
         Policy::plan_with_context(self.as_ref(), state, seat, engine, blocked, context)
     }
+
+    fn pick_hero(
+        &self,
+        state: &GameState,
+        seat: Seat,
+        engine: &Engine,
+        candidates: &[String],
+    ) -> Option<String> {
+        Policy::pick_hero(self.as_ref(), state, seat, engine, candidates)
+    }
 }
 
 impl NeuralPolicy {
@@ -200,29 +209,8 @@ impl NeuralPolicy {
         }
         let seat_view = view(engine, state, seat)?;
         let obs = self.encoder.encode(&seat_view, history);
-
-        let mut intents = Vec::new();
-        let mut features = Vec::new();
-        for action in legal_actions(engine, state, seat)
-            .iter()
-            .filter_map(Action::from_intent)
-        {
-            let Some(intent) = action.to_intent() else {
-                continue;
-            };
-            if blocked.contains(&intent) {
-                continue;
-            }
-            intents.push(intent);
-            features.push(ActionFeatures::from_action(
-                &action,
-                state,
-                seat,
-                self.encoder.index(),
-                engine,
-                self.encoder.facts(),
-            ));
-        }
+        let (intents, features) =
+            crate::candidates::collect(engine, state, seat, blocked, &self.encoder);
         if features.is_empty() {
             // 有待选时引擎拒绝 `EndRecruit`（也拒绝与待选类型不匹配的选择）：这里
             // 猜任何一个意图都会被拒，交给上层按超时放弃。
@@ -279,6 +267,40 @@ impl Policy for NeuralPolicy {
         context: &DecisionContext<'_>,
     ) -> Option<Intent> {
         self.plan_inner(state, seat, engine, blocked, context.history)
+    }
+
+    /// 选英雄走独立头（设计 D2）：整批 `PickHero` 由 `forward` 分派到 `hero_head.*`。
+    /// 搜索解码不处理选英雄阶段，这里固定用贪心，与离线评测的回退一致。
+    fn pick_hero(
+        &self,
+        state: &GameState,
+        seat: Seat,
+        engine: &Engine,
+        candidates: &[String],
+    ) -> Option<String> {
+        if candidates.is_empty() {
+            return None;
+        }
+        let seat_view = view(engine, state, seat)?;
+        let obs = self.encoder.encode(&seat_view, &History::new());
+        let features: Vec<ActionFeatures> = candidates
+            .iter()
+            .map(|hero| {
+                ActionFeatures::from_action(
+                    &Action::PickHero { hero: hero.clone() },
+                    state,
+                    seat,
+                    self.encoder.index(),
+                    engine,
+                    self.encoder.facts(),
+                )
+            })
+            .collect();
+        let (logits, _) = forward(&self.weights, &self.model, &obs, &features).ok()?;
+        if logits.len() != candidates.len() {
+            return None;
+        }
+        candidates.get(argmax(&logits)).cloned()
     }
 }
 

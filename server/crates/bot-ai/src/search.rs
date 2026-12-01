@@ -1,7 +1,8 @@
 //! 搜索解码：在候选上克隆状态、应用动作，再用价值头比较后状态。
 //!
 //! 与贪心解码的区别只有一个：贪心只信策略 logit，搜索还会看「做完这一步之后
-//! 价值头怎么评价」。候选集合仍来自 `rule_engine::legal_actions`，这里不新增
+//! 价值头怎么评价」。候选集合仍来自 `rule_engine::legal_actions`（再由共享收集器
+//! 补上效果落空出牌），这里不新增
 //! 任何动作语义，也不改写真实状态——所有模拟都在克隆出来的 `GameState` 上做。
 //!
 //! 三种模式：
@@ -13,11 +14,10 @@
 //! 取其中价值最高者」等价；预算为 1 时即 top-1 重排。再深一层需要真实展开
 //! 回合内后续决策，留到价值头标定之后再接。
 
-use ai_core::{Action, ActionFeatures, Encoder, History};
+use ai_core::{Encoder, History};
 use ai_model::{ModelConfig, Weights, board_value, forward};
 use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
-use rule_engine::legal::legal_actions;
 use rule_engine::state::{GameState, Phase, Seat};
 use rule_engine::view::view;
 
@@ -87,28 +87,7 @@ pub fn choose(
     }
     let seat_view = view(engine, state, seat)?;
     let obs = encoder.encode(&seat_view, history);
-    let mut intents = Vec::new();
-    let mut features = Vec::new();
-    for action in legal_actions(engine, state, seat)
-        .iter()
-        .filter_map(Action::from_intent)
-    {
-        let Some(intent) = action.to_intent() else {
-            continue;
-        };
-        if blocked.contains(&intent) {
-            continue;
-        }
-        intents.push(intent);
-        features.push(ActionFeatures::from_action(
-            &action,
-            state,
-            seat,
-            encoder.index(),
-            engine,
-            encoder.facts(),
-        ));
-    }
+    let (intents, features) = crate::candidates::collect(engine, state, seat, blocked, encoder);
     if features.is_empty() {
         return None;
     }
