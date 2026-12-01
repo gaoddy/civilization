@@ -6,25 +6,25 @@
     {
       "path": "crates/ai-train/tests/baseline/deploy.safetensors",
       "report": {
-        "advantage": -3.7714285850524902,
-        "advantage_ci95": 0.2055564522743225,
+        "advantage": -3.942857265472412,
+        "advantage_ci95": 0.11199997365474701,
         "anchor_losses": 20,
-        "anchor_mean": 4.028571128845215,
+        "anchor_mean": 4.007142543792725,
         "anchor_wins": 0,
         "anchors": [
           {
-            "advantage": -3.7714285850524902,
-            "advantage_ci95": 0.2055564522743225,
+            "advantage": -3.942857265472412,
+            "advantage_ci95": 0.11199997365474701,
             "anchor": "heuristic",
             "games": 20,
             "losses": 20,
-            "mean": 4.028571128845215,
+            "mean": 4.007142543792725,
             "truncated": 0,
             "wins": 0
           }
         ],
-        "ci95": 0.17986194789409637,
-        "decisions": 236,
+        "ci95": 0.09799997508525848,
+        "decisions": 232,
         "empty_level_rerolls": 0.0,
         "empty_shop_games": 0,
         "empty_shop_slots_end": 0.0,
@@ -34,7 +34,7 @@
         "games": 20,
         "max_era_games": 0,
         "max_era_mean_turn": 0.0,
-        "mean_placement": 7.800000190734863,
+        "mean_placement": 7.949999809265137,
         "placements": [
           8,
           8,
@@ -45,12 +45,12 @@
           7,
           8,
           8,
-          7,
           8,
           8,
-          7,
           8,
-          7,
+          8,
+          8,
+          8,
           8,
           8,
           8,
@@ -77,5 +77,5 @@
   "schema": 2,
   "seed_base": 1000000,
   "seeds": 20,
-  "strategy_version": "d3c58c29-seed-1000000"
+  "strategy_version": "c326c1cb-seed-1000000"
 }

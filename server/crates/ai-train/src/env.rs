@@ -567,7 +567,11 @@ mod tests {
 
     /// 每个座位两张英雄候选：按目录顺序切分。
     fn hero_candidates(catalog: &Catalog) -> BTreeMap<Seat, Vec<String>> {
-        let ids: Vec<String> = catalog.heroes.values().map(|hero| hero.id.clone()).collect();
+        let ids: Vec<String> = catalog
+            .heroes
+            .values()
+            .map(|hero| hero.id.clone())
+            .collect();
         (0..PLAYER_COUNT)
             .map(|seat| (seat as Seat, ids[seat * 2..seat * 2 + 2].to_vec()))
             .collect()

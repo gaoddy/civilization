@@ -13,8 +13,17 @@ use rule_engine::state::{GameState, Seat};
 ///
 /// 优先级：强制待选（发现/进化/目标）→ 买最便宜的商店卡 → 棋盘有空位时打出手牌
 /// → 结束回合。商店买入价与引擎同口径；同价按 `legal_actions` 的槽位升序取第一个。
-pub fn choose(state: &GameState, seat: Seat, engine: &Engine) -> Option<Intent> {
-    let actions = legal_actions(engine, state, seat);
+/// `blocked` 里的意图会被跳过，供调用方在被引擎拒绝后重规划。
+pub fn choose(
+    state: &GameState,
+    seat: Seat,
+    engine: &Engine,
+    blocked: &[Intent],
+) -> Option<Intent> {
+    let actions: Vec<Intent> = legal_actions(engine, state, seat)
+        .into_iter()
+        .filter(|intent| !blocked.contains(intent))
+        .collect();
 
     // 待选是强制路径：没有买/打/结束可言，取第一条合法选项把对局推进下去。
     if let Some(first) = actions.first()
@@ -186,7 +195,7 @@ mod tests {
     fn buys_cheapest_and_never_rearranges_upgrades_or_rerolls() {
         let catalog = catalog();
         let (engine, state) = started(&catalog, 7);
-        let chosen = choose(&state, 0, &engine).expect("应有可执行意图");
+        let chosen = choose(&state, 0, &engine, &[]).expect("应有可执行意图");
 
         assert!(
             !matches!(
@@ -251,7 +260,7 @@ mod tests {
             "前置：两槽都应可买，实际 {buy_slots:?}"
         );
 
-        let chosen = choose(&state, 0, &engine).expect("应有可执行意图");
+        let chosen = choose(&state, 0, &engine, &[]).expect("应有可执行意图");
         assert_eq!(
             chosen,
             Intent::BuyMinion { slot: 1 },
@@ -281,7 +290,10 @@ mod tests {
         state.players[0].hand.push(HandCard::Minion(minion));
 
         assert!(
-            matches!(choose(&state, 0, &engine), Some(Intent::PlayCard { .. })),
+            matches!(
+                choose(&state, 0, &engine, &[]),
+                Some(Intent::PlayCard { .. })
+            ),
             "棋盘有空位时应打出手牌"
         );
 
@@ -290,6 +302,6 @@ mod tests {
             .map(|offset| pool_minion(&catalog, state.next_instance_id + offset as u64))
             .collect();
         state.next_instance_id += engine.catalog.config.board_slots as u64;
-        assert_eq!(choose(&state, 0, &engine), Some(Intent::EndRecruit));
+        assert_eq!(choose(&state, 0, &engine, &[]), Some(Intent::EndRecruit));
     }
 }

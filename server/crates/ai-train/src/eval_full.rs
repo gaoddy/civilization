@@ -22,7 +22,6 @@ use serde::Serialize;
 
 use crate::env::PLAYER_COUNT;
 use crate::env_full::FullEnv;
-use crate::eval::DECISIONS_PER_TURN;
 use crate::league::{League, PolicyId};
 use crate::random_policy::RandomPolicy;
 
@@ -66,7 +65,7 @@ pub struct EvalConfig {
     pub learner_seats: usize,
     /// 对手锚点；为空时等价于只有启发式锚点。每个锚点单独跑一轮全部种子。
     pub anchors: Vec<Anchor>,
-    /// 每座位每回合的决策上限；超过后强制结束回合（贪心策略会原地打转）。
+    /// 每座位每回合的决策上限；到限回退启发式（与 `room-review` 的看门狗同义）。
     pub max_decisions_per_turn: usize,
     /// 单局最多推进的决策数；超过视为截断，该局跳过并计入 `truncated`。
     pub max_steps_per_game: usize,
@@ -82,7 +81,7 @@ impl Default for EvalConfig {
             seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + 2000).collect(),
             learner_seats: SEAT_COUNT,
             anchors: Vec::new(),
-            max_decisions_per_turn: DECISIONS_PER_TURN,
+            max_decisions_per_turn: 200,
             max_steps_per_game: GUARD,
             decode: bot_ai::search::SearchConfig {
                 mode: bot_ai::search::SearchMode::Off,
@@ -251,41 +250,33 @@ fn resolve_opponent(league: &League, anchor: Anchor) -> Result<Opponent, EvalErr
     })
 }
 
-/// 启发式锚点把 `bot_ai::plan` 的意图映射成候选下标。
+/// 锚点在候选上的选择：意图映射不进候选时 blocked 重试，候选耗尽才退回 `End`。
 ///
-/// 计划不可用、或意图不在候选里时退回 `End`（没有就退回第一条候选）：评测
-/// 不因某个座位的一次决策失败而中断。
-fn heuristic_choice(
+/// 与 `room-service::GameTask::drive_bots` 的重试语义一致：规划函数每次收到累计
+/// 的 blocked 列表。这里只处理「意图映射不进候选」，引擎拒绝仍由调用方处理。
+fn anchor_choice(
+    opponent: &Opponent,
     state: &GameState,
     engine: &Engine,
     seat: Seat,
     candidates: &[(Action, ActionFeatures)],
-) -> usize {
-    if let Some(intent) = bot_ai::plan(state, seat, engine, &[])
-        && let Some(action) = Action::from_intent(&intent)
-        && let Some(index) = candidates
-            .iter()
-            .position(|(candidate, _)| *candidate == action)
-    {
-        return index;
-    }
-    end_index(candidates)
-}
-
-/// 弱贪心锚点把选出的意图映射成候选下标；没有可执行意图时退回 `End`。
-fn weak_greedy_choice(
-    state: &GameState,
-    engine: &Engine,
-    seat: Seat,
-    candidates: &[(Action, ActionFeatures)],
-) -> usize {
-    crate::weak_greedy::choose(state, seat, engine)
-        .and_then(|intent| {
-            candidates
-                .iter()
-                .position(|(candidate, _)| candidate.to_intent().as_ref() == Some(&intent))
-        })
-        .unwrap_or_else(|| end_index(candidates))
+) -> Option<usize> {
+    let actions: Vec<Action> = candidates
+        .iter()
+        .map(|(action, _)| action.clone())
+        .collect();
+    let picked = match opponent {
+        Opponent::Heuristic => bot_ai::choose_on_candidates(
+            |blocked| bot_ai::plan(state, seat, engine, blocked),
+            &actions,
+        ),
+        Opponent::WeakGreedy => bot_ai::choose_on_candidates(
+            |blocked| crate::weak_greedy::choose(state, seat, engine, blocked),
+            &actions,
+        ),
+        Opponent::Weights(_) | Opponent::Random => None,
+    };
+    picked.map(|(index, _)| index)
 }
 
 /// 候选中「结束回合」的下标；找不到时退回 0。
@@ -789,56 +780,54 @@ fn eval_game(
         }
         let features: Vec<ActionFeatures> =
             candidates.iter().map(|(_, feature)| *feature).collect();
-        let forced = if per_turn[index] >= cfg.max_decisions_per_turn {
-            candidates
-                .iter()
-                .position(|(candidate, _)| matches!(candidate, Action::End))
-        } else {
-            None
-        };
-        let choice = match forced {
-            Some(choice) => choice,
-            None if seat == learner => {
-                if matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
-                    let (logits, _) = forward(weights, learner_model, &obs, &features)?;
-                    argmax(&logits)
-                } else {
-                    let context = bot_ai::search::SearchContext {
-                        weights,
-                        model: learner_model,
-                        encoder,
-                        engine: env.engine(),
-                        history: env.history(seat),
-                    };
-                    match bot_ai::search::choose(&context, env.state(), seat, &[], &cfg.decode) {
-                        Some(intent) => candidates
-                            .iter()
-                            .position(|(candidate, _)| {
-                                candidate.to_intent().as_ref() == Some(&intent)
-                            })
-                            .unwrap_or_else(|| end_index(&candidates)),
-                        // 选英雄等搜索不处理的阶段退回贪心，与线上回退启发式同义。
-                        None => {
-                            let (logits, _) = forward(weights, learner_model, &obs, &features)?;
-                            argmax(&logits)
-                        }
+        // 看门狗：到限回退启发式，与 `room-review` 到限后回退锚点同义。
+        let over_cap = per_turn[index] >= cfg.max_decisions_per_turn;
+        let choice = if over_cap {
+            anchor_choice(
+                &Opponent::Heuristic,
+                env.state(),
+                env.engine(),
+                seat,
+                &candidates,
+            )
+            .unwrap_or_else(|| end_index(&candidates))
+        } else if seat == learner {
+            if matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
+                let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                argmax(&logits)
+            } else {
+                let context = bot_ai::search::SearchContext {
+                    weights,
+                    model: learner_model,
+                    encoder,
+                    engine: env.engine(),
+                    history: env.history(seat),
+                };
+                match bot_ai::search::choose(&context, env.state(), seat, &[], &cfg.decode) {
+                    Some(intent) => candidates
+                        .iter()
+                        .position(|(candidate, _)| candidate.to_intent().as_ref() == Some(&intent))
+                        .unwrap_or_else(|| end_index(&candidates)),
+                    // 选英雄等搜索不处理的阶段退回贪心，与线上回退启发式同义。
+                    None => {
+                        let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                        argmax(&logits)
                     }
                 }
             }
-            None => match opponent {
+        } else {
+            match opponent {
                 Opponent::Weights(boxed) => {
                     let (opp_weights, opp_model) = &**boxed;
                     let (logits, _) = forward(opp_weights, opp_model, &obs, &features)?;
                     argmax(&logits)
                 }
-                Opponent::Heuristic => {
-                    heuristic_choice(env.state(), env.engine(), seat, &candidates)
-                }
-                Opponent::WeakGreedy => {
-                    weak_greedy_choice(env.state(), env.engine(), seat, &candidates)
+                Opponent::Heuristic | Opponent::WeakGreedy => {
+                    anchor_choice(opponent, env.state(), env.engine(), seat, &candidates)
+                        .unwrap_or_else(|| end_index(&candidates))
                 }
                 Opponent::Random => rng.below(features.len() as u64) as usize,
-            },
+            }
         };
         let action = candidates[choice].0.clone();
         if seat == learner {
@@ -1115,6 +1104,74 @@ mod tests {
             ..EvalConfig::default()
         };
         eval_full_sharded(&catalog, &learner, &league, &cfg, threads).expect("分片评测")
+    }
+
+    /// 锚点意图映射不进候选时，必须 blocked 重试，不能直接结束回合。
+    ///
+    /// 固定种子推进一局，找到启发式首选意图落在候选之外的座位回合，断言共享
+    /// 选择函数重试后拿到的是可执行动作而不是 `End`。
+    #[test]
+    fn heuristic_anchor_never_ends_on_unmapped_intent() {
+        let catalog = Catalog::from_json(
+            include_str!("../../../data/v0.1/cards.json"),
+            include_str!("../../../data/v0.1/heroes.json"),
+            include_str!("../../../data/v0.1/skills.json"),
+            include_str!("../../../data/v0.1/config.json"),
+            include_str!("../../../data/v0.1/taxonomy.json"),
+        )
+        .expect("卡表");
+        let seed = EVAL_SEED_BASE;
+        let candidates = allocate_candidates(seed, &playstyles::draw(seed), &catalog);
+        let mut env = crate::env::Env::new(&catalog);
+        env.reset_with_candidates(seed, &candidates).expect("重置");
+        let heroes: BTreeMap<Seat, String> = env
+            .candidates()
+            .iter()
+            .map(|(seat, list)| (*seat, list[0].clone()))
+            .collect();
+        env.start_with_heroes(&heroes).expect("开局");
+
+        let mut unmapped = 0usize;
+        let mut retried = 0usize;
+        while let Some(seat) = env.current_seat() {
+            let candidates = env.action_candidates(seat);
+            if candidates.is_empty() {
+                break;
+            }
+            if let Some(first) = bot_ai::plan(env.state(), seat, env.engine(), &[])
+                && Action::from_intent(&first).is_none_or(|action| {
+                    !candidates.iter().any(|(candidate, _)| *candidate == action)
+                })
+            {
+                unmapped += 1;
+                if let Some(index) = anchor_choice(
+                    &Opponent::Heuristic,
+                    env.state(),
+                    env.engine(),
+                    seat,
+                    &candidates,
+                ) {
+                    assert!(
+                        !matches!(&candidates[index].0, Action::End),
+                        "不可映射时应重试到可执行动作，而不是结束回合"
+                    );
+                    retried += 1;
+                }
+            }
+            let picked = anchor_choice(
+                &Opponent::Heuristic,
+                env.state(),
+                env.engine(),
+                seat,
+                &candidates,
+            )
+            .unwrap_or_else(|| end_index(&candidates));
+            if env.step(candidates[picked].0.clone()).is_err() {
+                break;
+            }
+        }
+        assert!(unmapped > 0, "该种子下应出现启发式意图不可映射的局面");
+        assert!(retried > 0, "不可映射时应至少重试成功一次");
     }
 
     /// 共享给分片线程的只读输入必须可跨线程共享；任一类型退化为非 `Sync`
