@@ -33,7 +33,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -1041,6 +1041,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut rearrange_dedupe = true;
     let mut shaping = ShapingKind::Learned;
     let mut batch_episodes: Option<usize> = None;
+    let mut heuristic_seats = 0usize;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
     let mut iter = args.iter();
@@ -1197,6 +1198,11 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
                 shaping = ShapingKind::parse(&value)
                     .ok_or_else(|| format!("--shaping 只支持 learned 或 rule：{value}"))?;
             }
+            "--heuristic-seats" => {
+                heuristic_seats = value
+                    .parse()
+                    .map_err(|_| format!("--heuristic-seats 不是整数：{value}"))?;
+            }
             "--batch-episodes" => {
                 batch_episodes = Some(
                     value
@@ -1262,6 +1268,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         shaping,
         ablate_features: settings.ablate_features,
         batch_episodes: batch_episodes.unwrap_or(FullGameConfig::default().batch_episodes),
+        heuristic_seats,
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
         entropy_final,

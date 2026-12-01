@@ -157,6 +157,10 @@ pub struct FullGameConfig {
     /// Python 默认。`profile` 只关心计时，不该在运行目录留下检查点，因此设为
     /// `usize::MAX` 关闭；这不是正式训练的续训开关。
     pub worker_checkpoint_every: Option<usize>,
+    /// 联赛里固定放几个启发式对手座位（从非学习者座位里取编号最大的几个）。
+    ///
+    /// 默认 0，即全部座位按联盟抽样；这些座位不消耗联盟随机流，也不进 PFSP 池。
+    pub heuristic_seats: usize,
 }
 
 impl Default for FullGameConfig {
@@ -191,6 +195,7 @@ impl Default for FullGameConfig {
             timing_log: None,
             max_updates: None,
             worker_checkpoint_every: None,
+            heuristic_seats: 0,
         }
     }
 }
@@ -510,6 +515,18 @@ impl RoundStatsAccumulator {
     }
 }
 
+/// 启发式座位统计的日志片段；没有样本时返回空串，便于直接拼进既有日志行。
+fn heuristic_log(places: &[f32], wins: usize, games: usize) -> String {
+    if places.is_empty() || games == 0 {
+        return String::new();
+    }
+    let mean = places.iter().sum::<f32>() / places.len() as f32;
+    format!(
+        "，启发式名次 {mean:.2}，胜率 {:.2}",
+        wins as f64 / games as f64
+    )
+}
+
 /// 把本轮 Rust 计时样本与 Python 三段耗时写成一行 timing JSON，并并入累计报告。
 fn flush_timing(
     log: &Path,
@@ -694,6 +711,9 @@ enum Opponent {
     Current,
     Weights(Box<(Weights, ModelConfig)>),
     Random,
+    /// 固定座位的启发式机器人：与评测锚点、线上 `BOT_POLICY=heuristic` 同一套
+    /// `plan` + blocked 重试语义。
+    Heuristic,
 }
 
 fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, FullGameError> {
@@ -1066,18 +1086,39 @@ struct FullGamePlan {
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],
     opponents: Vec<Option<Opponent>>,
+    /// 本局固定为启发式对手的座位；这些座位不抽样、不进 PFSP、不采样批次。
+    heuristic_seats: Vec<Seat>,
+}
+
+/// 固定给启发式的座位：非学习者座位里编号最大的 `count` 个，升序返回。
+///
+/// 固定座位的选择只依赖学习者座位与配置，不读任何随机流，A/B 两臂其余座位的
+/// 联盟抽样序列因此完全一致。
+fn heuristic_seats_for(learner: Seat, count: usize) -> Vec<Seat> {
+    let mut seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+        .filter(|seat| *seat != learner)
+        .rev()
+        .take(count)
+        .collect();
+    seats.reverse();
+    seats
 }
 
 /// 主线程抽样：学习者座位与每个座位的对手策略。
 fn plan_full_game_episode(
     env: &mut FullEnv,
     episode_index: usize,
+    heuristic_count: usize,
 ) -> Result<FullGamePlan, FullGameError> {
     let learner = (episode_index % PLAYER_COUNT) as Seat;
+    let heuristic_seats = heuristic_seats_for(learner, heuristic_count);
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
     let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
+    for seat in heuristic_seats.iter().copied() {
+        opponents[usize::from(seat)] = Some(Opponent::Heuristic);
+    }
     for seat in 0..PLAYER_COUNT as Seat {
-        if seat == learner {
+        if seat == learner || heuristic_seats.contains(&seat) {
             continue;
         }
         let policy = env.sample_policy(seat);
@@ -1090,6 +1131,7 @@ fn plan_full_game_episode(
         learner,
         seat_policies,
         opponents,
+        heuristic_seats,
     })
 }
 
@@ -1116,7 +1158,7 @@ fn run_full_game_episode(
     max_rearrange: usize,
     rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), FullGameError> {
-    let plan = plan_full_game_episode(env, episode_index)?;
+    let plan = plan_full_game_episode(env, episode_index, 0)?;
     let (episode_return, placement, outcomes, _stats) = run_full_game_episode_planned(
         catalog,
         env,
@@ -1184,6 +1226,10 @@ fn run_full_game_episode_planned(
 
     let mut controlled = [false; PLAYER_COUNT];
     for (seat, policy) in plan.seat_policies.iter().enumerate() {
+        // 启发式座位不采样批次；`seat_policies` 里它们的值只是占位。
+        if plan.heuristic_seats.contains(&(seat as Seat)) {
+            continue;
+        }
         if usize::from(learner) == seat || *policy == PolicyId::Current {
             controlled[seat] = true;
         }
@@ -1275,7 +1321,9 @@ fn run_full_game_episode_planned(
             let opponent = plan.opponents[index]
                 .as_ref()
                 .ok_or_else(|| FullGameError::NoData("对手未初始化".to_string()))?;
-            let choice = opponent_choice(opponent, &obs, &features, weights, model, forced, rng)?;
+            let choice = opponent_choice(
+                opponent, env, seat, &obs, &options, weights, model, forced, rng,
+            )?;
             (choice, None)
         };
         clock.stop(&mut timing, Segment::Forward);
@@ -1399,10 +1447,13 @@ fn run_full_game_episode_planned(
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn opponent_choice(
     opponent: &Opponent,
+    env: &FullEnv,
+    seat: Seat,
     obs: &Observation,
-    features: &[ActionFeatures],
+    candidates: &[(Action, ActionFeatures)],
     weights: &Weights,
     model: &ModelConfig,
     forced: Option<usize>,
@@ -1413,17 +1464,40 @@ fn opponent_choice(
     }
     Ok(match opponent {
         Opponent::Current => {
-            let (logits, _) = forward(weights, model, obs, features)?;
+            let features: Vec<ActionFeatures> =
+                candidates.iter().map(|(_, feature)| *feature).collect();
+            let (logits, _) = forward(weights, model, obs, &features)?;
             let mask = vec![true; features.len()];
             sample_action(&masked_probs(&logits, &mask), rng)
         }
         Opponent::Weights(boxed) => {
+            let features: Vec<ActionFeatures> =
+                candidates.iter().map(|(_, feature)| *feature).collect();
             let (weights, cfg) = &**boxed;
-            let (logits, _) = forward(weights, cfg, obs, features)?;
+            let (logits, _) = forward(weights, cfg, obs, &features)?;
             let mask = vec![true; features.len()];
             sample_action(&masked_probs(&logits, &mask), rng)
         }
-        Opponent::Random => rng.below(features.len() as u64) as usize,
+        Opponent::Random => rng.below(candidates.len() as u64) as usize,
+        // 与评测锚点、线上同语义：意图映射不进（被过滤的）候选时 blocked 重试，
+        // 候选耗尽才退回 `End`。
+        Opponent::Heuristic => {
+            let actions: Vec<Action> = candidates
+                .iter()
+                .map(|(action, _)| action.clone())
+                .collect();
+            bot_ai::choose_on_candidates(
+                |blocked| bot_ai::plan(env.state(), seat, env.engine(), blocked),
+                &actions,
+            )
+            .map(|(index, _)| index)
+            .unwrap_or_else(|| {
+                candidates
+                    .iter()
+                    .position(|(action, _)| matches!(action, Action::End))
+                    .unwrap_or(0)
+            })
+        }
     })
 }
 
@@ -1450,6 +1524,8 @@ struct EpisodeOutcome {
     placements: Vec<Option<u8>>,
     /// 八人完整对局才有：学习者座位，用于把对手名次与学习者名次分开。
     learner: Option<Seat>,
+    /// 八人完整对局才有：本局固定为启发式对手的座位。
+    heuristic_seats: Vec<Seat>,
 }
 
 /// 采样 worker：独立环境、独立随机流、独立的权重快照。
@@ -1540,6 +1616,7 @@ impl<'a> SampleWorker<'a> {
                     stats,
                     placements: Vec::new(),
                     learner: None,
+                    heuristic_seats: Vec::new(),
                 }
             }
             EnvMix::FullGame => {
@@ -1579,6 +1656,7 @@ impl<'a> SampleWorker<'a> {
                     stats,
                     placements,
                     learner: Some(plan.learner),
+                    heuristic_seats: plan.heuristic_seats.clone(),
                 }
             }
         };
@@ -1772,6 +1850,10 @@ pub fn train_full_game(
     let mut mix = MixSampler::new(cfg.recruit_mix);
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut placements = Vec::new();
+    // 启发式座位的累计名次与学习者对它的胜率（Phase 1 A/B 用）；未启用时为空。
+    let mut heuristic_places: Vec<f32> = Vec::new();
+    let mut heuristic_games = 0usize;
+    let mut heuristic_wins = 0usize;
     let mut episodes = 0usize;
     let mut updates = 0usize;
     // 已提交批次数（含被 worker 跳过的块）；同步节拍用它推进，不能用 updates。
@@ -1823,8 +1905,10 @@ pub fn train_full_game(
                     } else {
                         placements.iter().sum::<f32>() / placements.len() as f32
                     };
+                    let heuristic =
+                        heuristic_log(&heuristic_places, heuristic_wins, heuristic_games);
                     println!(
-                        "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}",
+                        "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
                         last_metrics.policy_loss,
                         last_metrics.value_loss,
                         last_metrics.entropy,
@@ -1869,7 +1953,11 @@ pub fn train_full_game(
             let seed = cfg.seeds.start + (episode_index as u64 % span);
             let plan = match kind {
                 EnvMix::Recruit => None,
-                EnvMix::FullGame => Some(plan_full_game_episode(&mut env, episode_index)?),
+                EnvMix::FullGame => Some(plan_full_game_episode(
+                    &mut env,
+                    episode_index,
+                    cfg.heuristic_seats,
+                )?),
             };
             tasks.push(EpisodeTask {
                 kind,
@@ -1915,6 +2003,17 @@ pub fn train_full_game(
                 // 只记数，避免统计被半局样本拉低。
                 None if outcome.kind == EnvMix::FullGame => truncated_episodes += 1,
                 None => {}
+            }
+            if let Some(learner_place) = outcome.placement {
+                for seat in &outcome.heuristic_seats {
+                    if let Some(Some(place)) = outcome.placements.get(usize::from(*seat)).copied() {
+                        heuristic_places.push(f32::from(place));
+                        heuristic_games += 1;
+                        if learner_place < place {
+                            heuristic_wins += 1;
+                        }
+                    }
+                }
             }
         }
         let mut batches: Vec<&mut Batch> = Vec::new();
@@ -1977,8 +2076,9 @@ pub fn train_full_game(
             transitions += metrics.decisions as usize;
             updates += 1;
             check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
+            let heuristic = heuristic_log(&heuristic_places, heuristic_wins, heuristic_games);
             println!(
-                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}",
+                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
                 last_metrics.policy_loss,
                 last_metrics.value_loss,
                 last_metrics.entropy,
@@ -2465,7 +2565,8 @@ mod tests {
         let mut env = FullEnv::new(catalog, League::new(0, 0));
         let mut tasks = Vec::with_capacity(episodes);
         for index in 0..episodes {
-            let plan = plan_full_game_episode(&mut env, index).expect("座位计划");
+            let plan =
+                plan_full_game_episode(&mut env, index, cfg.heuristic_seats).expect("座位计划");
             tasks.push(EpisodeTask {
                 kind: EnvMix::FullGame,
                 episode_index: index,
@@ -3078,6 +3179,7 @@ mod grpo_tests {
             },
             placements,
             learner,
+            heuristic_seats: Vec::new(),
         }
     }
 
@@ -3389,7 +3491,7 @@ mod ablate_tests {
 
         // 八人完整对局完整局走 worker 内的 full_game_env。
         let mut env = FullEnv::new(&catalog, League::new(0, 0));
-        let plan = plan_full_game_episode(&mut env, 0).expect("座位计划");
+        let plan = plan_full_game_episode(&mut env, 0, 0).expect("座位计划");
         let full_game = worker
             .run(&EpisodeTask {
                 kind: EnvMix::FullGame,
@@ -3405,5 +3507,120 @@ mod ablate_tests {
         for candidates in &full_game.batch.candidates {
             assert_candidates_ablated(candidates);
         }
+    }
+
+    /// 固定启发式座位：取非学习者座位里编号最大的 `count` 个，升序。
+    #[test]
+    fn heuristic_seats_are_deterministic_and_exclude_learner() {
+        assert_eq!(heuristic_seats_for(0, 2), vec![6, 7]);
+        assert_eq!(heuristic_seats_for(6, 2), vec![5, 7]);
+        assert_eq!(heuristic_seats_for(7, 2), vec![5, 6]);
+        assert!(heuristic_seats_for(3, 0).is_empty());
+    }
+
+    /// 启发式座位不消耗联盟随机流：两臂其余座位的对手序列一致。
+    #[test]
+    fn heuristic_seats_do_not_consume_league_rng() {
+        let catalog = catalog();
+        let mut plain = FullEnv::new(&catalog, League::new(5, 8));
+        let mut with = FullEnv::new(&catalog, League::new(5, 8));
+        for index in 0..PLAYER_COUNT {
+            let a = plan_full_game_episode(&mut plain, index, 0).expect("座位计划");
+            let b = plan_full_game_episode(&mut with, index, 2).expect("座位计划");
+            assert_eq!(a.learner, b.learner);
+            assert_eq!(b.heuristic_seats.len(), 2);
+            for seat in &b.heuristic_seats {
+                assert!(
+                    matches!(b.opponents[usize::from(*seat)], Some(Opponent::Heuristic)),
+                    "座位 {seat} 应固定为启发式对手"
+                );
+            }
+            for seat in 0..PLAYER_COUNT as Seat {
+                if seat == a.learner || b.heuristic_seats.contains(&seat) {
+                    continue;
+                }
+                assert_eq!(
+                    a.seat_policies[usize::from(seat)],
+                    b.seat_policies[usize::from(seat)],
+                    "第 {index} 局座位 {seat} 的对手序列不应受启发式座位影响"
+                );
+            }
+        }
+    }
+
+    /// 启发式对手遇到被过滤的候选时 blocked 重试：返回合法下标，不重选被挡的动作。
+    #[test]
+    fn heuristic_opponent_skips_filtered_candidates() {
+        use std::collections::BTreeMap;
+
+        let catalog = catalog();
+        let cfg = FullGameConfig::default();
+        let weights = initial_weights(&cfg, &catalog);
+        let candidates = allocate_candidates(0, &playstyles::draw(0), &catalog);
+        let mut env = FullEnv::new(&catalog, League::new(0, 0));
+        env.reset(0, &candidates).expect("重置");
+        let heroes: BTreeMap<Seat, String> = candidates
+            .iter()
+            .map(|(seat, list)| (*seat, list[0].clone()))
+            .collect();
+        env.start_with_heroes(&heroes).expect("开局");
+
+        let mut rng = RandomPolicy::new(0);
+        let mut filtered = 0usize;
+        let mut retried_to_action = 0usize;
+        let mut steps = 0usize;
+        while let Some(seat) = env.current_seat() {
+            let mut options = env.action_candidates(seat);
+            let first = bot_ai::plan(env.state(), seat, env.engine(), &[]);
+            let blocked = first.as_ref().and_then(Action::from_intent);
+            // 只模拟「真实的动作被过滤」：`End` 留着，重试不到唯一答案时才允许结束。
+            if let Some(blocked) = &blocked
+                && !matches!(blocked, Action::End)
+            {
+                options.retain(|(candidate, _)| candidate != blocked);
+                filtered += 1;
+            }
+            if options.is_empty() {
+                break;
+            }
+            let obs = env.observe(seat);
+            let choice = opponent_choice(
+                &Opponent::Heuristic,
+                &env,
+                seat,
+                &obs,
+                &options,
+                &weights,
+                &cfg.model,
+                None,
+                &mut rng,
+            )
+            .expect("启发式对手不应报错");
+            assert!(choice < options.len(), "返回下标越界：{choice}");
+            if let Some(blocked) = &blocked
+                && !matches!(blocked, Action::End)
+            {
+                assert_ne!(
+                    &options[choice].0, blocked,
+                    "被 blocked 的意图不应再次被选中"
+                );
+                if !matches!(options[choice].0, Action::End) {
+                    retried_to_action += 1;
+                }
+            }
+            let next = first
+                .and_then(|intent| Action::from_intent(&intent))
+                .unwrap_or(Action::End);
+            steps += 1;
+            if env.step(next).is_err() || steps > 20_000 {
+                break;
+            }
+        }
+        assert!(filtered > 0, "该局应至少出现一次被过滤候选的重试");
+        assert!(
+            retried_to_action > 0,
+            "被过滤后应至少有一次重试到可执行动作，而不是直接结束回合"
+        );
+        assert!(steps > 0, "对局应推进过决策");
     }
 }
