@@ -111,6 +111,10 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
     if player.eliminated {
         return None;
     }
+    // 英雄阶段：turn=0 且没有英雄时，启发式不参与选英雄，提前返回。
+    if state.turn == 0 && player.hero.is_none() {
+        return None;
+    }
     let catalog = &engine.catalog;
 
     // 判断是否优先升级：盘面弱且金币足够升级后还剩余
