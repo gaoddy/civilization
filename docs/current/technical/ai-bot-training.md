@@ -279,6 +279,8 @@ output/ai-venv/                              # ai-python-setup 安装的 Python 
 | `BOT_SEARCH_SIMS` | `64` | `puct` 的模拟次数 |
 | `BOT_SEARCH_END_TURN_PENALTY` | `0` | 结束回合的固定罚项 |
 
+部署侧的启用方式：`server/Dockerfile` 把 `output/models/full-game` 打进镜像 `/models/full-game`（构建参数 `BOT_MODEL_DIR` 可改源目录；`.dockerignore` 只放行该目录），`deploy/helm/values.dev.yaml` 的 `bot.policy=neural` / `bot.modelDir=/models/full-game` 渲染为 `BOT_POLICY` / `BOT_MODEL_DIR`。`values.prod.yaml` 未设置 `bot`，生产保持启发式缺省；权重随镜像发布，不改 `BOT_POLICY` 的部署不会读取它。
+
 本次接入（`s9-fix-2026-12-01`）的落点是服务缺省目录 `output/models/full-game`：
 
 ```bash
