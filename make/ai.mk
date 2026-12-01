@@ -154,13 +154,15 @@ ai-eval:
 # 房间服务复核：在 `GameTask` 真实驱动路径上复测八人完整对局权重。
 # 口径与 `ai-eval` 对齐（1 学习者 + 7 启发式锚点、学习者座位轮换、贪心解码）；
 # 报告写 output/logs/<分支>/room_review.json。权重目录默认服务缺省 BOT_MODEL_DIR。
+# `ANCHORS=offline` 把锚点限制成 `ai-eval` 的候选口径（意图不在候选内即结束回合），
+# 用于与 `ai-eval` 基线逐项对比；默认 `full`，锚点按线上真实强度下棋。
 ROOM_REVIEW_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/room_review.json
 
 room-review:
 	@mkdir -p $(dir $(ROOM_REVIEW_LOG))
 	cd server && BOT_MODEL_DIR=$(or $(MODEL_DIR),$(CURDIR)/output/models/full-game) \
 		REVIEW_SEEDS=$(or $(SEEDS),200) REVIEW_SEED_BASE=$(or $(SEED_BASE),1000000) \
-		REVIEW_THREADS=$(or $(THREADS),0) \
+		REVIEW_THREADS=$(or $(THREADS),0) REVIEW_ANCHORS=$(or $(ANCHORS),full) \
 		REVIEW_DETERMINISM_SEEDS=$(or $(DETERMINISM_SEEDS),5) REVIEW_OUT=$(ROOM_REVIEW_LOG) \
 		cargo test --release -p room-service --test room_review -- --ignored --nocapture
 

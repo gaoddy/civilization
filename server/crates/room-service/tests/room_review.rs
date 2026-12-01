@@ -5,6 +5,10 @@
 //! 种子池不相交。输出平均名次、名次优势、吃鸡率、前四率、学习者决策数与延迟分位，
 //! 并在前若干种子上重跑对局校验确定性。
 //!
+//! 锚点默认按线上真实强度下棋（意图被拒会重规划）。`REVIEW_ANCHORS=offline`
+//! 把锚点限制成 `ai-eval` 的候选口径（`heuristic_choice`）：意图映射不进候选
+//! 就直接结束回合，用于与离线基线逐项对比。
+//!
 //! 只做验证、不训练；默认 `#[ignore]`，由 `make room-review` 显式运行。
 
 use std::path::PathBuf;
@@ -98,6 +102,13 @@ struct LearnerStats {
     latency_us: Mutex<Vec<u64>>,
     decisions: Mutex<u64>,
     decision_cap_hits: Mutex<u64>,
+    /// 选英雄：策略给出结果与其中与候选第一张不同的次数。
+    hero_picks: Mutex<u64>,
+    hero_pick_changes: Mutex<u64>,
+    /// 诊断用：神经策略返回 `None`、由 `drive_bots` 回退启发式的次数。
+    neural_none: Mutex<u64>,
+    /// 诊断用：带非空 `blocked` 的推理次数（上一次意图被引擎以规划类错误拒绝）。
+    replans: Mutex<u64>,
 }
 
 impl LearnerStats {
@@ -108,6 +119,13 @@ impl LearnerStats {
 
     fn cap_hit(&self) {
         *self.decision_cap_hits.lock().expect("上限计数锁") += 1;
+    }
+
+    fn record_hero_pick(&self, first: &str, picked: &str) {
+        *self.hero_picks.lock().expect("选英雄计数锁") += 1;
+        if picked != first {
+            *self.hero_pick_changes.lock().expect("选英雄计数锁") += 1;
+        }
     }
 }
 
@@ -157,6 +175,13 @@ impl Policy for DispatchPolicy {
         context: &DecisionContext<'_>,
     ) -> Option<Intent> {
         if seat != self.learner_seat {
+            // 诊断开关：`REVIEW_ANCHORS=offline` 时按 `ai-eval` 的
+            // `heuristic_choice` 口径约束锚点——启发式意图必须落在候选集合内，
+            // 否则回退 `End`（没有 `End` 候选时取第一个候选）。用于定位线上与
+            // 离线复核的差距来源；默认 `full`，即线上真实强度。
+            if std::env::var("REVIEW_ANCHORS").is_ok_and(|value| value == "offline") {
+                return Some(offline_anchor_intent(state, seat, engine, blocked));
+            }
             return self
                 .heuristic
                 .plan_with_context(state, seat, engine, blocked, context);
@@ -166,6 +191,11 @@ impl Policy for DispatchPolicy {
             turn_state.turn = state.turn;
             turn_state.decisions_this_turn = 0;
         }
+        drop(turn_state);
+        if !blocked.is_empty() {
+            *self.stats.replans.lock().expect("重规划计数锁") += 1;
+        }
+        let mut turn_state = self.turn_state.lock().expect("回合状态锁");
         if turn_state.decisions_this_turn >= MAX_LEARNER_DECISIONS_PER_TURN {
             self.stats.cap_hit();
             return None;
@@ -176,9 +206,56 @@ impl Policy for DispatchPolicy {
         let intent = self
             .neural
             .plan_with_context(state, seat, engine, blocked, context);
+        if intent.is_none() {
+            *self.stats.neural_none.lock().expect("回退计数锁") += 1;
+        }
         self.stats
             .record(u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX));
         intent
+    }
+
+    /// 学习者座位与 `ai-eval` 同口径，用 `hero_head` 选英雄；锚点座位不参与，
+    /// 沿用候选第一张（`ai-eval` 的启发式锚点在选英雄阶段同样回落到第一个候选）。
+    fn pick_hero(
+        &self,
+        state: &GameState,
+        seat: Seat,
+        engine: &Engine,
+        candidates: &[String],
+    ) -> Option<String> {
+        if seat != self.learner_seat {
+            return None;
+        }
+        let picked = self.neural.pick_hero(state, seat, engine, candidates)?;
+        if let Some(first) = candidates.first() {
+            self.stats.record_hero_pick(first, &picked);
+        }
+        Some(picked)
+    }
+}
+
+/// `ai-eval` 的启发式锚点口径：意图必须能从候选动作映射出来，否则 `End`。
+fn offline_anchor_intent(
+    state: &GameState,
+    seat: Seat,
+    engine: &Engine,
+    blocked: &[Intent],
+) -> Intent {
+    let mut actions: Vec<ai_core::Action> = rule_engine::legal::legal_actions(engine, state, seat)
+        .iter()
+        .filter_map(ai_core::Action::from_intent)
+        .collect();
+    ai_core::append_fizzling_effect_plays(engine, state, seat, &mut actions);
+    if let Some(intent) = bot_ai::plan(state, seat, engine, blocked)
+        && let Some(action) = ai_core::Action::from_intent(&intent)
+        && actions.contains(&action)
+    {
+        return intent;
+    }
+    if actions.contains(&ai_core::Action::End) || actions.is_empty() {
+        Intent::EndRecruit
+    } else {
+        actions[0].to_intent().unwrap_or(Intent::EndRecruit)
     }
 }
 
@@ -245,6 +322,13 @@ fn run_game(
         GameStage::Playing,
         "机器人应在选英雄超时后开局"
     );
+    if let Some(payload) = game_over(&updates) {
+        return finish(payload, learner_seat);
+    }
+
+    // 开局后的首回合招募：不推进时钟，让 `drive_bots` 完成第 1 回合决策；
+    // 之后每轮「推进到招募截止 → 进入战斗 → 回报战斗」。
+    let updates = task.tick();
     if let Some(payload) = game_over(&updates) {
         return finish(payload, learner_seat);
     }
@@ -400,6 +484,8 @@ fn room_review_runs_learner_against_heuristic() {
     latency.sort_unstable();
     let decisions = *stats.decisions.lock().expect("决策计数锁");
     let cap_hits = *stats.decision_cap_hits.lock().expect("上限计数锁");
+    let hero_picks = *stats.hero_picks.lock().expect("选英雄计数锁");
+    let hero_pick_changes = *stats.hero_pick_changes.lock().expect("选英雄计数锁");
 
     let report = serde_json::json!({
         "model_dir": dir.display().to_string(),
@@ -416,6 +502,10 @@ fn room_review_runs_learner_against_heuristic() {
         "placements": per_seed,
         "decisions": decisions,
         "decision_cap_hits": cap_hits,
+        "hero_picks": hero_picks,
+        "hero_pick_changes": hero_pick_changes,
+        "neural_none": *stats.neural_none.lock().expect("回退计数锁"),
+        "replans": *stats.replans.lock().expect("重规划计数锁"),
         "latency_ms": {
             "p50": percentile(&latency, 0.50),
             "p99": percentile(&latency, 0.99),
