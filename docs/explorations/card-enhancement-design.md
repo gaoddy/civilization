@@ -429,4 +429,3 @@
 
 - [卡牌规范与数据](../current/product/content/card-system.md)
 - [技能系统](../current/product/content/skill-system.md)
-- [平衡测算](../current/product/content/balance-analysis.md)

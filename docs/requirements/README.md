@@ -63,11 +63,7 @@
 | `R-SYS-SRV-031` | 违规与消极比赛处理 | 待确认 | 待定 | 1 项 | [system-misconduct-handling.md](system-misconduct-handling.md) |
 | `R-SOC-ACCT-032` | 好友榜与好友小队 | 已确认 | 待定 | 1 项 | [social-friends-rank-squad.md](social-friends-rank-squad.md) |
 | `R-SOC-SHOP-033` | 商业化 | 待确认 | 待定 | 2 项 | [commercialization.md](commercialization.md) |
-| `R-BAL-RULE-034` | 13 个玩法夺冠率收敛 | 已确认 | 待定 | 无 | [balance-playstyle-win-rate.md](balance-playstyle-win-rate.md) |
-| `R-BAL-RULE-035` | 平均回合数回落到 16–19 | 已确认 | 待定 | 无 | [balance-average-turns.md](balance-average-turns.md) |
 | `R-BAL-RULE-036` | 单局 20–30 分钟目标验证 | 已确认 | 待定 | 无 | [balance-match-duration.md](balance-match-duration.md) |
-| `R-BAL-RULE-037` | 其余待确认平衡项 | 待确认 | 待定 | 1 项 | [balance-open-questions.md](balance-open-questions.md) |
-| `R-BAL-RULE-038` | 模拟报告字段补齐 | 已确认 | 待定 | 无 | [balance-sim-report-fields.md](balance-sim-report-fields.md) |
 | `R-BAL-RULE-039` | 天梯积分与段位校准 | 待确认 | v0.2 | 1 项 | [balance-ranked-calibration.md](balance-ranked-calibration.md) |
 | `R-BAL-SRV-040` | 已修复缺陷的环境复验 | 实施中 | v0.2 | 无 | [balance-fixed-defect-recheck.md](balance-fixed-defect-recheck.md) |
 | `R-ENG-SRV-041` | 房间、对局状态、意图日志与遥测持久化 | 待确认 | 待定 | 1 项 | [engineering-state-persistence.md](engineering-state-persistence.md) |

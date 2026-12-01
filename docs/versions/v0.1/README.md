@@ -49,9 +49,8 @@ M0–M1b 之后的首版剩余能力已实现：赛后数据回顾、房间生�
 3. [数值与经济](../../current/product/systems/economy-and-numbers.md)
 4. [卡牌规范与数据](../../current/product/content/card-system.md) 与[卡牌索引](../../current/product/content/cards/README.md)；英雄卡见[英雄卡索引](../../current/product/content/heroes/README.md)
 5. [技能规范与数据](../../current/product/content/skill-system.md) 与[技能索引](../../current/product/content/skills/README.md)
-6. [平衡测算](../../current/product/content/balance-analysis.md)（从卡表回算的校验输出）与[平衡问题](../../current/product/content/balance-questions.md)（未解决的平衡与节奏问题）
-7. [模式](../../current/product/systems/modes.md)、[房间与邀请](../../current/product/systems/rooms-and-invites.md) 与[好友](../../current/product/systems/friends.md)
-8. [联网与技术架构](../../current/technical/architecture/network-architecture.md)
+6. [模式](../../current/product/systems/modes.md)、[房间与邀请](../../current/product/systems/rooms-and-invites.md) 与[好友](../../current/product/systems/friends.md)
+7. [联网与技术架构](../../current/technical/architecture/network-architecture.md)
 
 ## 文档导航
 
@@ -59,7 +58,6 @@ M0–M1b 之后的首版剩余能力已实现：赛后数据回顾、房间生�
 - 技术现状：[技术现状](../../current/technical/README.md)
 - 玩家向介绍：[游戏介绍](../../current/product/overview/game-intro.md)
 - 未确认事项：[open-questions.md](open-questions.md)
-- 平衡问题：[balance-questions.md](../../current/product/content/balance-questions.md)
 - 验收记录：[acceptance.md](acceptance.md)
 - 已实现现状：[当前实现状态](../../current/README.md)
 - 跨版本路线：[版本路线与风险](../../version-roadmap.md)、[内容素材库](../../content-backlog.md)

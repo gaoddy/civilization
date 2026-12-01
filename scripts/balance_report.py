@@ -8,8 +8,6 @@
 - 效果牌总数、按星级/费用分布、每星级占比、定向与通用数量。
 
 ``--check`` 有越界时退出码 1。
-
-规则来源：docs/current/product/content/balance-analysis.md §2
 """
 
 import argparse

@@ -237,7 +237,7 @@ OnPlayEffect|Ramp|friendly:single|every=2,max=4
 
 **引擎改动**：`Op` 增加 `Ramp`，`Params::Ramp { every, max }`；`every` 1–4，`max` 1–4；结算时取当前对局回合数，调用与 `Growth` 相同的成长路径。
 
-**校验**：只允许 `OnTurnStart`、`OnCombatStart`、`OnPlayEffect`；`max` 超过 4 报错（对应[平衡测算](../balance-analysis.md) §7 的「单随从累计成长 ≤12 次」观察项）。
+**校验**：只允许 `OnTurnStart`、`OnCombatStart`、`OnPlayEffect`；`max` 超过 4 报错。
 
 **平衡**：费波那契原文是指数数列，直接实现会失控；本文把它线性化为「每两回合 +1、封顶 4」，既保留「越拖越强」的身份，也不突破成长上限。折算暂按 4 点；若模拟显示超模，先降 `max` 到 3。
 
