@@ -403,11 +403,33 @@ impl GameTask {
     /// 按环境变量替换机器人策略；生产入口在构造对局后调用。
     pub fn apply_env_policy(&mut self) {
         self.policy = bot_policy_from_env(&self.engine.catalog);
+        self.repick_bot_heroes();
     }
 
     /// 直接替换机器人策略；测试注入与后续难度表切换都用它。
     pub fn set_policy(&mut self, policy: Box<dyn bot_ai::Policy + Send + Sync>) {
         self.policy = policy;
+        self.repick_bot_heroes();
+    }
+
+    /// 选英雄阶段按策略重选机器人座位：与 `ai-eval` 同口径，机器人不再固定取
+    /// 候选第一张。策略不参与（默认）或返回候选外的英雄时保留原选择；真人座位不动。
+    fn repick_bot_heroes(&mut self) {
+        if self.stage != GameStage::HeroPick {
+            return;
+        }
+        let seats: Vec<Seat> = self.bot_seats.iter().copied().collect();
+        for seat in seats {
+            let Some(list) = self.candidates.get(&seat) else {
+                continue;
+            };
+            let Some(hero) = self.policy.pick_hero(&self.state, seat, &self.engine, list) else {
+                continue;
+            };
+            if list.contains(&hero) {
+                self.picks[usize::from(seat)] = Some(hero);
+            }
+        }
     }
 
     /// 以已确定的英雄表与玩法开局并构造驱动。

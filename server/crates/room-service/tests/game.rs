@@ -157,6 +157,79 @@ fn new_picking_bots_pick_first_candidate() {
     assert_eq!(task.seat_pick(0), None, "真人等待确认");
 }
 
+/// 选英雄策略桩：把机器人改选成候选最后一张。
+struct LastHeroPolicy;
+
+impl bot_ai::Policy for LastHeroPolicy {
+    fn plan(
+        &self,
+        _state: &rule_engine::state::GameState,
+        _seat: Seat,
+        _engine: &rule_engine::engine::Engine,
+        _blocked: &[rule_engine::intent::Intent],
+    ) -> Option<rule_engine::intent::Intent> {
+        None
+    }
+
+    fn pick_hero(
+        &self,
+        _state: &rule_engine::state::GameState,
+        _seat: Seat,
+        _engine: &rule_engine::engine::Engine,
+        candidates: &[String],
+    ) -> Option<String> {
+        candidates.last().cloned()
+    }
+}
+
+/// 设置策略时机器人座位按策略重选英雄；真人座位不受影响。
+#[test]
+fn set_policy_repicks_bot_heroes() {
+    let (mut task, _clock) = picking_task(FixedClock::new(1_000_000), &[1, 2]);
+    task.set_policy(Box::new(LastHeroPolicy));
+
+    for seat in [1_u8, 2] {
+        assert_eq!(
+            task.seat_pick(seat),
+            Some(candidates()[&seat].last().expect("有候选").as_str()),
+            "座位 {seat} 应按策略改选"
+        );
+    }
+    assert_eq!(task.seat_pick(0), None, "真人仍等待确认");
+}
+
+/// 策略返回候选外的英雄时忽略，保留原来的第一张。
+#[test]
+fn set_policy_ignores_hero_outside_candidates() {
+    struct OutsideHero;
+
+    impl bot_ai::Policy for OutsideHero {
+        fn plan(
+            &self,
+            _state: &rule_engine::state::GameState,
+            _seat: Seat,
+            _engine: &rule_engine::engine::Engine,
+            _blocked: &[rule_engine::intent::Intent],
+        ) -> Option<rule_engine::intent::Intent> {
+            None
+        }
+
+        fn pick_hero(
+            &self,
+            _state: &rule_engine::state::GameState,
+            _seat: Seat,
+            _engine: &rule_engine::engine::Engine,
+            _candidates: &[String],
+        ) -> Option<String> {
+            Some("not-a-hero".to_string())
+        }
+    }
+
+    let (mut task, _clock) = picking_task(FixedClock::new(1_000_000), &[3]);
+    task.set_policy(Box::new(OutsideHero));
+    assert_eq!(task.seat_pick(3), Some(first_pick(3).as_str()));
+}
+
 #[test]
 fn hero_pick_started_carries_own_candidates_only() {
     let (mut task, _clock) = human_picking_task();
