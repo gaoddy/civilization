@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use ai_core::History;
+use ai_core::{Action, History};
 use rule_engine::combat::{effective_attack, effective_health};
 use rule_engine::data::{Card, CardType, Catalog, CategoryKind, Playstyle, Skill};
 use rule_engine::effects::{
@@ -193,6 +193,27 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
         }
     }
     Some(Intent::EndRecruit)
+}
+
+/// 按启发式意图在候选动作里选一个；意图映射不进候选时加入 `blocked` 重新规划。
+///
+/// `plan` 是规划函数（[`plan`] 或 `weak_greedy::choose` 这类同签名函数）。
+/// 连续失败超过 [`MAX_REPLANS_PER_SEAT_TURN`] 次返回 `None`，调用方决定是否结束回合。
+pub fn choose_on_candidates<F>(mut plan: F, candidates: &[Action]) -> Option<(usize, Intent)>
+where
+    F: FnMut(&[Intent]) -> Option<Intent>,
+{
+    let mut blocked: Vec<Intent> = Vec::new();
+    for _ in 0..=MAX_REPLANS_PER_SEAT_TURN {
+        let intent = plan(&blocked)?;
+        if let Some(action) = Action::from_intent(&intent)
+            && let Some(index) = candidates.iter().position(|candidate| *candidate == action)
+        {
+            return Some((index, intent));
+        }
+        blocked.push(intent);
+    }
+    None
 }
 
 /// 执行 AI 的一条意图；返回 `Ok(None)` 表示无可执行意图，`Err` 为拒绝（状态不变）。
@@ -1798,5 +1819,39 @@ mod tests {
             !matches!(choose(&state, 0, &engine), Some(Intent::SellMinion { .. })),
             "卖出一张后不应继续卖随从"
         );
+    }
+
+    #[test]
+    fn choose_on_candidates_retries_with_blocked() {
+        let a = ai_core::Action::End;
+        let b = ai_core::Action::Freeze { slot: Some(0) };
+        let mut seen = Vec::new();
+        let picked = choose_on_candidates(
+            |blocked| {
+                seen.push(blocked.to_vec());
+                match blocked.len() {
+                    0 => Some(Intent::FreezeShop { slot: Some(1) }),
+                    _ => Some(Intent::FreezeShop { slot: Some(0) }),
+                }
+            },
+            &[a, b],
+        );
+        assert_eq!(picked.map(|(index, _)| index), Some(1));
+        assert_eq!(seen.len(), 2);
+        assert_eq!(seen[1], vec![Intent::FreezeShop { slot: Some(1) }]);
+    }
+
+    #[test]
+    fn choose_on_candidates_stops_after_limit() {
+        let calls = std::cell::Cell::new(0usize);
+        let picked = choose_on_candidates(
+            |_| {
+                calls.set(calls.get() + 1);
+                Some(Intent::FreezeShop { slot: Some(9) })
+            },
+            &[ai_core::Action::End],
+        );
+        assert!(picked.is_none());
+        assert_eq!(calls.get(), MAX_REPLANS_PER_SEAT_TURN + 1);
     }
 }
