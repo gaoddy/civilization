@@ -2,3 +2,9 @@
 !server
 !protocol
 server/target
+# 部署镜像内嵌机器人权重：只放行服务缺省权重目录，其余 output/ 仍排除在构建上下文外。
+!output
+output/*
+!output/models
+output/models/*
+!output/models/full-game

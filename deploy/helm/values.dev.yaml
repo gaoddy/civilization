@@ -1,6 +1,11 @@
 namespace: civilization-dev
 image:
   tag: dev
+# 机器人：dev 启用训练产物（镜像内 /models/full-game，由 server/Dockerfile 打入）。
+# BOT_SEARCH 未设置时神经策略默认 rerank（top_k=2）；加载失败会记录日志并回退启发式。
+bot:
+  policy: neural
+  modelDir: /models/full-game
 # 压测依据：3 房间（24 人）实测 966m/54Mi，原 512Mi 在 10 房间（80 人）被 OOMKilled；
 # 10 房间实测 3278m/113Mi，因此 dev 限制提到 4 核 / 2Gi。
 resources:

@@ -51,6 +51,12 @@ spec:
                 configMapKeyRef:
                   name: civilization-server-config
                   key: ranked-config
+          {{- with .Values.bot }}
+            - name: BOT_POLICY
+              value: {{ .policy | quote }}
+            - name: BOT_MODEL_DIR
+              value: {{ .modelDir | quote }}
+          {{- end }}
           envFrom:
             - secretRef:
                 name: {{ required "existingSecretName is required" .Values.existingSecretName }}
