@@ -1,8 +1,11 @@
 //! 动作表示：与协议意图一一对应，供训练侧记录与回放。
 
+use std::collections::BTreeSet;
+
 use rule_engine::effects::TargetRef;
+use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
-use rule_engine::state::InstanceId;
+use rule_engine::state::{GameState, InstanceId, PendingChoice, Phase, Seat};
 
 /// 策略可执行的动作。
 ///
@@ -75,6 +78,77 @@ pub fn rearrange_within_budget(action: &Action, used: usize) -> bool {
 /// 同 [`rearrange_within_budget`]，预算由调用方给定；用于扫预算取值的对照训练。
 pub fn rearrange_within_limit(action: &Action, used: usize, limit: usize) -> bool {
     !action.is_rearrange() || used < limit
+}
+
+/// 补上 `legal_actions` 省略、但引擎确实接受的「效果落空」出牌。
+///
+/// 声明需目标的效果牌在当前没有合法目标时，`legal_actions` 视为不可打出；
+/// 规则却允许提交且效果落空（core-rules §4.4/§4.5）。训练环境与线上神经策略
+/// 必须用同一份候选，否则同一权重在两处看到的动作空间不同。
+///
+/// 只对「本次枚举里完全没有该手牌出牌动作」的效果牌，用克隆状态试跑
+/// `engine.apply`：被引擎拒绝的一律不加，保证候选 ⊆ 引擎可接受。
+pub fn append_fizzling_effect_plays(
+    engine: &Engine,
+    state: &GameState,
+    seat: Seat,
+    actions: &mut Vec<Action>,
+) {
+    let Some(player) = state.players.get(usize::from(seat)) else {
+        return;
+    };
+    if state.phase != Phase::Recruit || player.eliminated || player.recruit_done {
+        return;
+    }
+    // 与 `legal_actions` 同口径：有待选时只返回待选相关动作。发现/进化待选
+    // 期间引擎仍接受出牌，但不属于该决策的动作空间。
+    let pending = state.pending.iter().any(|pending| match pending {
+        PendingChoice::Discover {
+            seat: pending_seat, ..
+        }
+        | PendingChoice::Evolve {
+            seat: pending_seat, ..
+        }
+        | PendingChoice::Target {
+            seat: pending_seat, ..
+        } => *pending_seat == seat,
+    });
+    if pending {
+        return;
+    }
+    let enumerated: BTreeSet<u8> = actions
+        .iter()
+        .filter_map(|action| match action {
+            Action::PlayCard { hand, .. } => Some(*hand),
+            _ => None,
+        })
+        .collect();
+    for (index, hand_card) in player.hand.iter().enumerate() {
+        // 随从牌的出牌在棋盘有空位时已由 `legal_actions` 枚举，棋盘满时引擎
+        // 也会拒绝；只有效果牌存在「引擎接受但枚举省略」的口径差。
+        if hand_card.minion().is_some() {
+            continue;
+        }
+        let Ok(hand) = u8::try_from(index) else {
+            continue;
+        };
+        if enumerated.contains(&hand) {
+            continue;
+        }
+        let intent = Intent::PlayCard {
+            hand_index: hand,
+            position: None,
+            target: None,
+        };
+        let mut probe = state.clone();
+        if engine.apply(&mut probe, seat, intent).is_ok() {
+            actions.push(Action::PlayCard {
+                hand,
+                position: None,
+                target: None,
+            });
+        }
+    }
 }
 
 impl Action {

@@ -3,7 +3,7 @@
 //! 与 `sim` 的整局驱动不同，这里每个决策单独返回，调用方拿到观测、动作列表与
 //! 终局奖励；训练不关心日志、事件哈希与统计。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History, Observation};
 use rule_engine::data::Catalog;
@@ -14,7 +14,7 @@ use rule_engine::intent::{Intent, Reject};
 use rule_engine::legal::legal_actions;
 use rule_engine::playstyles;
 use rule_engine::rng::seed_from_u64;
-use rule_engine::state::{GameState, PendingChoice, Phase, Seat};
+use rule_engine::state::{GameState, Phase, Seat};
 use rule_engine::view::{placement_of, view};
 
 use crate::ablation::{zero_candidate_value, zero_extended};
@@ -202,74 +202,8 @@ impl Env {
             .iter()
             .filter_map(Action::from_intent)
             .collect();
-        self.append_fizzling_effect_plays(seat, &mut actions);
+        ai_core::append_fizzling_effect_plays(&self.engine, &self.state, seat, &mut actions);
         actions
-    }
-
-    /// 补上 `legal_actions` 漏掉、但引擎确实接受的「效果落空」出牌。
-    ///
-    /// 声明需目标的效果牌在当前没有合法目标时，`legal_actions` 视为不可打出；
-    /// 规则却允许提交且效果落空（core-rules §4.4/§4.5）。教师演示沿用
-    /// `bot_ai`，会发出这种不带目标的出牌意图；候选缺了它，`chosen` 下标就找不到。
-    ///
-    /// 只对「本次枚举里完全没有该手牌出牌动作」的效果牌，用克隆状态试跑
-    /// `engine.apply`：被引擎拒绝的一律不加，保证候选 ⊆ 引擎可接受。
-    fn append_fizzling_effect_plays(&self, seat: Seat, actions: &mut Vec<Action>) {
-        let Some(player) = self.state.players.get(usize::from(seat)) else {
-            return;
-        };
-        if self.state.phase != Phase::Recruit || player.eliminated || player.recruit_done {
-            return;
-        }
-        // 与 `legal_actions` 同口径：有待选时只返回待选相关动作。发现/进化待选
-        // 期间引擎仍接受出牌，但不属于该决策的动作空间。
-        let pending = self.state.pending.iter().any(|pending| match pending {
-            PendingChoice::Discover {
-                seat: pending_seat, ..
-            }
-            | PendingChoice::Evolve {
-                seat: pending_seat, ..
-            }
-            | PendingChoice::Target {
-                seat: pending_seat, ..
-            } => *pending_seat == seat,
-        });
-        if pending {
-            return;
-        }
-        let enumerated: BTreeSet<u8> = actions
-            .iter()
-            .filter_map(|action| match action {
-                Action::PlayCard { hand, .. } => Some(*hand),
-                _ => None,
-            })
-            .collect();
-        for (index, hand_card) in player.hand.iter().enumerate() {
-            // 随从牌的出牌在棋盘有空位时已由 `legal_actions` 枚举，棋盘满时引擎
-            // 也会拒绝；只有效果牌存在「引擎接受但枚举省略」的口径差。
-            if hand_card.minion().is_some() {
-                continue;
-            }
-            let Ok(hand) = u8::try_from(index) else {
-                continue;
-            };
-            if enumerated.contains(&hand) {
-                continue;
-            }
-            let intent = Intent::PlayCard {
-                hand_index: hand,
-                position: None,
-                target: None,
-            };
-            let mut probe = self.state.clone();
-            if self.engine.apply(&mut probe, seat, intent).is_ok() {
-                actions.push(Action::PlayCard {
-                    hand,
-                    position: None,
-                    target: None,
-                });
-            }
-        }
     }
 
     /// 未消融的完整观测；`RuleShaping` 等需要未消融特征的奖励路径使用。
