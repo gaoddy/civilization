@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all room-review
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -150,6 +150,19 @@ ai-curves: ai-python-setup
 AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
 ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+
+# 房间服务复核：在 `GameTask` 真实驱动路径上复测八人完整对局权重。
+# 口径与 `ai-eval` 对齐（1 学习者 + 7 启发式锚点、学习者座位轮换、贪心解码）；
+# 报告写 output/logs/<分支>/room_review.json。权重目录默认服务缺省 BOT_MODEL_DIR。
+ROOM_REVIEW_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/room_review.json
+
+room-review:
+	@mkdir -p $(dir $(ROOM_REVIEW_LOG))
+	cd server && BOT_MODEL_DIR=$(or $(MODEL_DIR),$(CURDIR)/output/models/full-game) \
+		REVIEW_SEEDS=$(or $(SEEDS),200) REVIEW_SEED_BASE=$(or $(SEED_BASE),1000000) \
+		REVIEW_THREADS=$(or $(THREADS),0) \
+		REVIEW_DETERMINISM_SEEDS=$(or $(DETERMINISM_SEEDS),5) REVIEW_OUT=$(ROOM_REVIEW_LOG) \
+		cargo test --release -p room-service --test room_review -- --ignored --nocapture
 
 # 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 RECRUIT 的 `--board-value`。
 # 演示文件体积上限由调用方显式给；未设置时沿用 `train.behavior_cloning` 的 512 MiB 缺省。
