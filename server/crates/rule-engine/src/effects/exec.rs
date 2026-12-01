@@ -269,8 +269,10 @@ impl Engine {
                     if matches!(effect.trigger, Trigger::OnCombatWin | Trigger::OnCombatLoss) {
                         // 战斗结束时金币会在下一回合开始被重置；战斗收益改为下回合发放。
                         if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
-                            player.achievements.next_turn_gold_bonus =
-                                player.achievements.next_turn_gold_bonus.saturating_add(amount);
+                            player.achievements.next_turn_gold_bonus = player
+                                .achievements
+                                .next_turn_gold_bonus
+                                .saturating_add(amount);
                         }
                     } else if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
                         player.gold = player.gold.saturating_add(amount);
@@ -286,8 +288,10 @@ impl Engine {
                 if amount > 0
                     && let Some(player) = state.players.get_mut(usize::from(ctx.seat))
                 {
-                    player.achievements.next_turn_gold_bonus =
-                        player.achievements.next_turn_gold_bonus.saturating_add(amount);
+                    player.achievements.next_turn_gold_bonus = player
+                        .achievements
+                        .next_turn_gold_bonus
+                        .saturating_add(amount);
                 }
                 Vec::new()
             }
@@ -314,7 +318,9 @@ impl Engine {
                         .players
                         .iter()
                         .enumerate()
-                        .filter(|(index, player)| *index != me && !player.eliminated && player.gold > 0)
+                        .filter(|(index, player)| {
+                            *index != me && !player.eliminated && player.gold > 0
+                        })
                         .max_by_key(|(_, player)| player.gold)
                         .map(|(index, _)| index);
                     if let Some(target) = target {
@@ -493,28 +499,26 @@ impl Engine {
             | Trigger::OnBuy
             | Trigger::OnSell
             | Trigger::OnCombatWin
-            | Trigger::OnCombatLoss => {
-                match ctx.source {
-                    Some(id) => match board_card_id(state, ctx.seat, id) {
-                        Some(card_id) => (
-                            Some(card_id.clone()),
-                            self.effects_of_sourced(&card_id, trigger),
-                        ),
-                        None => (None, Vec::new()),
-                    },
-                    None => match state
-                        .players
-                        .get(usize::from(ctx.seat))
-                        .and_then(|player| player.hero.as_deref())
-                    {
-                        Some(hero_id) => (
-                            Some(hero_id.to_string()),
-                            self.hero_effects_of_sourced(hero_id, trigger),
-                        ),
-                        None => (None, Vec::new()),
-                    },
-                }
-            }
+            | Trigger::OnCombatLoss => match ctx.source {
+                Some(id) => match board_card_id(state, ctx.seat, id) {
+                    Some(card_id) => (
+                        Some(card_id.clone()),
+                        self.effects_of_sourced(&card_id, trigger),
+                    ),
+                    None => (None, Vec::new()),
+                },
+                None => match state
+                    .players
+                    .get(usize::from(ctx.seat))
+                    .and_then(|player| player.hero.as_deref())
+                {
+                    Some(hero_id) => (
+                        Some(hero_id.to_string()),
+                        self.hero_effects_of_sourced(hero_id, trigger),
+                    ),
+                    None => (None, Vec::new()),
+                },
+            },
             _ => (None, Vec::new()),
         }
     }

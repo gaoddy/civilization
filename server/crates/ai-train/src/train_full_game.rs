@@ -535,8 +535,7 @@ impl RoundStatsAccumulator {
                     mean(&self.opponent_placements) - mean(&self.learner_placements),
                 ))
             },
-            heuristic_decisions: (self.heuristic_decisions > 0)
-                .then_some(self.heuristic_decisions),
+            heuristic_decisions: (self.heuristic_decisions > 0).then_some(self.heuristic_decisions),
             heuristic_mean_placement: (self.heuristic_placements_count > 0).then(|| {
                 f64::from(self.heuristic_placements_sum / self.heuristic_placements_count as f32)
             }),

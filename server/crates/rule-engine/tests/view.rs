@@ -115,7 +115,11 @@ fn hero_powers_lists_every_active_skill_in_card_order() {
             .iter()
             .map(|power| power.skill_id.as_str())
             .collect::<Vec<_>>(),
-        vec!["mass-energy-equivalence", "light-speed-strike", "time-dilation"],
+        vec![
+            "mass-energy-equivalence",
+            "light-speed-strike",
+            "time-dilation"
+        ],
         "全部主动技能按英雄卡顺序逐个给出"
     );
     assert_eq!(
