@@ -416,7 +416,15 @@ fn play_minion_from_hand_moves_to_board() {
         )
         .expect("打出随从应成功");
 
-    assert!(outcome.events.is_empty(), "本任务不执行战吼");
+    assert_eq!(
+        outcome.events,
+        vec![GameEvent::MinionPlayed {
+            seat: 0,
+            card_id: card_id.clone(),
+            minion: 9_000,
+        }],
+        "随从置入棋盘应发一条 MinionPlayed；本任务不执行战吼"
+    );
     assert!(state.players[0].hand.is_empty());
     assert_eq!(state.players[0].board.len(), 1);
     assert_eq!(state.players[0].board[0].card_id, card_id);
@@ -1292,7 +1300,7 @@ fn play_battlecry_without_target_enters_board_then_pends() {
         .hand
         .push(HandCard::effect(9_000, BATTLECRY_TARGET));
 
-    engine
+    let outcome = engine
         .apply(
             &mut state,
             0,
@@ -1304,6 +1312,15 @@ fn play_battlecry_without_target_enters_board_then_pends() {
         )
         .expect("战吼需要目标不再阻塞出牌");
 
+    assert_eq!(
+        outcome.events,
+        vec![GameEvent::MinionPlayed {
+            seat: 0,
+            card_id: BATTLECRY_TARGET.to_string(),
+            minion: 9_000,
+        }],
+        "随从已入场，置入棋盘事件随目标待选一起下发"
+    );
     assert!(state.players[0].hand.is_empty(), "牌已离开手牌");
     assert_eq!(state.players[0].board.len(), 2, "随从先入场");
     assert!(
@@ -1444,7 +1461,7 @@ fn play_battlecry_with_target_applies_effect() {
         .hand
         .push(HandCard::effect(9_000, BATTLECRY_TARGET));
 
-    engine
+    let played = engine
         .apply(
             &mut state,
             0,
@@ -1455,7 +1472,16 @@ fn play_battlecry_with_target_applies_effect() {
             },
         )
         .expect("打出随从应成功");
-    engine
+    assert_eq!(
+        played.events,
+        vec![GameEvent::MinionPlayed {
+            seat: 0,
+            card_id: BATTLECRY_TARGET.to_string(),
+            minion: 9_000,
+        }],
+        "置入棋盘只发一条事件"
+    );
+    let chosen = engine
         .apply(
             &mut state,
             0,
@@ -1464,6 +1490,13 @@ fn play_battlecry_with_target_applies_effect() {
             },
         )
         .expect("选定目标应成功");
+    assert!(
+        !chosen
+            .events
+            .iter()
+            .any(|event| matches!(event, GameEvent::MinionPlayed { .. })),
+        "选定目标不应重复发置入棋盘事件"
+    );
 
     let target = state.players[0]
         .board

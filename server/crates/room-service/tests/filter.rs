@@ -141,6 +141,31 @@ fn purchase_events_only_reach_owning_seat() {
 }
 
 #[test]
+fn play_events_only_reach_owning_seat() {
+    let event = GameEvent::MinionPlayed {
+        seat: 2,
+        card_id: "termite".to_string(),
+        minion: 17,
+    };
+
+    assert!(
+        for_seat(&event, 0, &seats()).is_none(),
+        "置入棋盘是私有信息，不得发给其他座位"
+    );
+
+    let mapped = for_seat(&event, 2, &seats()).expect("操作者应收到自己的置入棋盘事件");
+    assert_eq!(mapped.kind, GameEventKind::MinionPlayed);
+    assert_eq!(mapped.card_id.as_deref(), Some("termite"));
+    assert_eq!(mapped.minion_id.as_deref(), Some("17"));
+    assert_eq!(mapped.seat, Some(2));
+    assert_eq!(
+        mapped.player_id.as_deref(),
+        Some("p2"),
+        "私有事件的 playerId 必须显式填本人"
+    );
+}
+
+#[test]
 fn elimination_is_visible_to_all() {
     let event = GameEvent::PlayerEliminated { seat: 3, place: 5 };
 

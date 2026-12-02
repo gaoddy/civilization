@@ -143,6 +143,7 @@ const PHASE_GAME_OVER := "GameOver"
 # 领域事件
 const EVENT_MINION_BOUGHT := "MinionBought"
 const EVENT_MINION_SOLD := "MinionSold"
+const EVENT_MINION_PLAYED := "MinionPlayed"
 const EVENT_SHOP_ROLLED := "ShopRolled"
 const EVENT_ERA_UPGRADED := "EraUpgraded"
 const EVENT_TRIPLE_FORMED := "TripleFormed"

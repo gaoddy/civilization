@@ -22,6 +22,12 @@ pub enum GameEvent {
         seat: Seat,
         minion: InstanceId,
     },
+    /// 随从从手牌置入棋盘：入场本身已生效，战吼可能随后进入目标待选。
+    MinionPlayed {
+        seat: Seat,
+        card_id: String,
+        minion: InstanceId,
+    },
     ShopRolled {
         seat: Seat,
     },

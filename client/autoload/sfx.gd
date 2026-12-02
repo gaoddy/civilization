@@ -16,6 +16,7 @@ const CUE_SHOP_ENTER := "shop_enter"
 const CUE_COMBAT_START := "combat_start"
 const CUE_COMBAT_END := "combat_end"
 const CUE_CARD_BUY := "buy"
+const CUE_CARD_PLAY := "play"
 const CUE_CARD_ATTACK := "attack"
 const CUE_CARD_DEATH := "death"
 

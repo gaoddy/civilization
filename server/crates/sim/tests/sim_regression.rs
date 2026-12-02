@@ -28,14 +28,17 @@
 //! 2026-12-03 重定：升时代不再重抽商店、手动刷新改为每次 1 金币（移除
 //! `first_refresh_used`），机器人刷新与升级后的商店路径改变，两个种子的
 //! 最终哈希与事件哈希同步更新；驱动逻辑未变。
+//!
+//! 2026-12-03 重定：新增 `MinionPlayed` 事件并计入事件哈希，两个种子的事件哈希
+//! 随之更新；对局状态与驱动逻辑未变，最终哈希不变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
     assert_eq!(seed7.games[0].final_hash, 0xee84_73c3_5987_e96f);
-    assert_eq!(seed7.games[0].event_hash, 0x85fc_d08a_ddc0_51ab);
+    assert_eq!(seed7.games[0].event_hash, 0xe382_7866_96e0_987b);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
     assert_eq!(seed11.games[0].final_hash, 0x57aa_b61f_2539_e5ee);
-    assert_eq!(seed11.games[0].event_hash, 0x1664_1e1f_195b_b5b4);
+    assert_eq!(seed11.games[0].event_hash, 0xc6f3_9a2a_7551_8306);
 }

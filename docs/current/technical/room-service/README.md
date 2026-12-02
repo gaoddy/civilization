@@ -175,7 +175,7 @@ protocol/
 
 | 事件 | 可见范围 | 说明 |
 | --- | --- | --- |
-| `MinionBought`、`MinionSold`、`ShopRolled`、`EraUpgraded`、`TripleFormed`、`CardDiscovered` | 只发操作者本人 | 隐藏信息 |
+| `MinionBought`、`MinionSold`、`MinionPlayed`、`ShopRolled`、`EraUpgraded`、`TripleFormed`、`CardDiscovered` | 只发操作者本人 | 隐藏信息 |
 | `DamageTaken`、`PlayerEliminated` | 全房间可见 | 公开信息，`playerId`/`seat` 指向涉及座位 |
 | `TurnStarted`、`PhaseChanged`、`GameOver` | 全房间可见 | 不指向单个玩家，`playerId` 为 `null` |
 | `CombatResolved`、`CombatDrawn` | 不下发 | 战斗结果改走逐座位 `CombatResult`，避免重复；`CombatDrawn` 只用于观测 |

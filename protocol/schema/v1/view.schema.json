@@ -252,7 +252,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["MinionBought", "MinionSold", "ShopRolled", "EraUpgraded",
+          "enum": ["MinionBought", "MinionSold", "MinionPlayed", "ShopRolled", "EraUpgraded",
                    "TripleFormed", "CardDiscovered", "DamageTaken", "PlayerEliminated",
                    "TurnStarted", "PhaseChanged", "GameOver"]
         },

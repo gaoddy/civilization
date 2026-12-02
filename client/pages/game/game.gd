@@ -534,6 +534,8 @@ func _on_game_events(events: Array) -> void:
 		var kind := str(entry.get("kind", ""))
 		if kind == Protocol.EVENT_MINION_BOUGHT:
 			Sfx.play_card(str(entry.get("cardId", "")), Sfx.CUE_CARD_BUY)
+		elif kind == Protocol.EVENT_MINION_PLAYED:
+			Sfx.play_card(str(entry.get("cardId", "")), Sfx.CUE_CARD_PLAY)
 		elif kind == Protocol.EVENT_TRIPLE_FORMED:
 			# 只给自己三连播升星特效；事件省略 playerId 时视为本人。
 			var owner := str(entry.get("playerId", ""))

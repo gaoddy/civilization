@@ -106,6 +106,16 @@ impl EventHasher {
                 self.hasher.u8(*seat);
                 self.hasher.u8(*place);
             }
+            GameEvent::MinionPlayed {
+                seat,
+                card_id,
+                minion,
+            } => {
+                self.hasher.u8(13);
+                self.hasher.u8(*seat);
+                self.hasher.str(card_id);
+                self.hasher.u64(*minion);
+            }
             GameEvent::CombatResolved {
                 winner,
                 loser,

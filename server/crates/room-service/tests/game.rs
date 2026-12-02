@@ -1149,6 +1149,7 @@ fn play_card_succeeds() {
             zone: protocol::TargetZone::Board,
             id: minion.minion_id.clone(),
         });
+    let played_card_id = before.self_.hand[0].card_id.clone();
 
     let played = task.handle(command(
         "p0",
@@ -1160,6 +1161,22 @@ fn play_card_succeeds() {
         },
     ));
     assert!(error_codes(&played).is_empty(), "打出手牌应成功");
+    let played_events: Vec<&protocol::view::GameEvent> = played
+        .iter()
+        .filter(|update| update.player_id == "p0")
+        .filter_map(|update| match &update.kind {
+            UpdateKind::View { events } => Some(events.iter()),
+            _ => None,
+        })
+        .flatten()
+        .filter(|event| event.kind == protocol::GameEventKind::MinionPlayed)
+        .collect();
+    assert_eq!(played_events.len(), 1, "出牌应下发一条置入棋盘事件");
+    assert_eq!(
+        played_events[0].card_id.as_deref(),
+        Some(played_card_id.as_str()),
+        "置入事件应携带打出的卡牌 id"
+    );
     resolve_target_pending(&mut task, "play-1");
 
     let after = task.player_view(0).expect("视图应可用");

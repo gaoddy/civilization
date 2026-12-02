@@ -3,7 +3,7 @@
 //! 引擎事件不区分接收者，协议 `StateUpdate.events` 却按座位下发。本模块集中定义
 //! 两条规则：
 //!
-//! - [`for_seat`]：把引擎事件映射为发给指定座位的协议事件。购买、卖出、刷新、
+//! - [`for_seat`]：把引擎事件映射为发给指定座位的协议事件。购买、卖出、置入棋盘、刷新、
 //!   升级、三连与发现属于隐藏信息，只发给操作者；伤害、淘汰、回合、阶段与终局
 //!   属于公开信息，发给所有座位；战斗结果不下发（改走 [`combat_result`]）。
 //! - [`combat_result`]：把逐座位战斗报告映射为协议 `CombatResult`，动作类型固定为
@@ -62,6 +62,19 @@ pub fn for_seat(event: &GameEvent, seat: Seat, seats: &[SeatInfo; 8]) -> Option<
                 protocol_event(GameEventKind::MinionSold, Some(*owner), seats)?
                     .with_minion_id(minion.to_string()),
             )
+        }
+        GameEvent::MinionPlayed {
+            seat: owner,
+            card_id,
+            minion,
+        } => {
+            if !private(*owner, seat) {
+                return None;
+            }
+            let mut event = protocol_event(GameEventKind::MinionPlayed, Some(*owner), seats)?
+                .with_card_id(card_id.clone());
+            event.minion_id = Some(minion.to_string());
+            Some(event)
         }
         GameEvent::ShopRolled { seat: owner } => {
             if !private(*owner, seat) {

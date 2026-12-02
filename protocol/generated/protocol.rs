@@ -3864,6 +3864,7 @@ impl ::std::convert::TryFrom<::std::string::String> for FriendUpdateRecentItemRe
 ///      "enum": [
 ///        "MinionBought",
 ///        "MinionSold",
+///        "MinionPlayed",
 ///        "ShopRolled",
 ///        "EraUpgraded",
 ///        "TripleFormed",
@@ -3978,6 +3979,7 @@ impl ::std::convert::From<&GameEvent> for GameEvent {
 ///  "enum": [
 ///    "MinionBought",
 ///    "MinionSold",
+///    "MinionPlayed",
 ///    "ShopRolled",
 ///    "EraUpgraded",
 ///    "TripleFormed",
@@ -4006,6 +4008,7 @@ impl ::std::convert::From<&GameEvent> for GameEvent {
 pub enum GameEventKind {
     MinionBought,
     MinionSold,
+    MinionPlayed,
     ShopRolled,
     EraUpgraded,
     TripleFormed,
@@ -4026,6 +4029,7 @@ impl ::std::fmt::Display for GameEventKind {
         match *self {
             Self::MinionBought => f.write_str("MinionBought"),
             Self::MinionSold => f.write_str("MinionSold"),
+            Self::MinionPlayed => f.write_str("MinionPlayed"),
             Self::ShopRolled => f.write_str("ShopRolled"),
             Self::EraUpgraded => f.write_str("EraUpgraded"),
             Self::TripleFormed => f.write_str("TripleFormed"),
@@ -4046,6 +4050,7 @@ impl ::std::str::FromStr for GameEventKind {
         match value {
             "MinionBought" => Ok(Self::MinionBought),
             "MinionSold" => Ok(Self::MinionSold),
+            "MinionPlayed" => Ok(Self::MinionPlayed),
             "ShopRolled" => Ok(Self::ShopRolled),
             "EraUpgraded" => Ok(Self::EraUpgraded),
             "TripleFormed" => Ok(Self::TripleFormed),

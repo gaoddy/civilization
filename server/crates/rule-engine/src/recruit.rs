@@ -679,6 +679,14 @@ fn play_card(
 
             engine.on_minion_entered_board(state, seat, hand_card.card_id());
 
+            // 置入棋盘自身只发一条事件；后续战吼、进化与三连事件追加其后，
+            // 目标待选时这条事件随入场一起下发，选定目标不再重复。
+            let mut events = vec![GameEvent::MinionPlayed {
+                seat,
+                card_id: hand_card.card_id().to_string(),
+                minion: instance_id,
+            }];
+
             // 先登记进化、再结算战吼（关键词机制 §2.2）。登记了进化的来源等到
             // 玩家选择结算完再触发 OnAllyEvolve；战吼带出的效果牌与响应在本次
             // 意图内同步结算，不跨意图排队。
@@ -709,10 +717,10 @@ fn play_card(
                     hand_index,
                     fire_ally_evolve: !evolve_registered,
                 });
-                return Ok(Outcome::empty());
+                return Ok(Outcome::with(events));
             }
 
-            let mut events = engine.fire(
+            events.extend(engine.fire(
                 state,
                 Trigger::OnPlay,
                 EffectCtx {
@@ -723,7 +731,7 @@ fn play_card(
                     golden,
                     level_override: None,
                 },
-            );
+            ));
             grant_triple_reward(state, seat, &hand_card);
             events.extend(engine.check_triple(state, seat));
             engine.fire_evolve_after_enter(state, seat, instance_id);

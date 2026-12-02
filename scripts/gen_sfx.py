@@ -3,7 +3,7 @@
 
 输出：
 - client/assets/common/audio/sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav
-- client/assets/common/audio/cards/default/{buy,attack,death}.wav
+- client/assets/common/audio/cards/default/{buy,play,attack,death}.wav
 
 逐卡音效放在 client/assets/common/audio/cards/<card_id>/<cue>.wav，运行时优先使用；
 本脚本只负责默认公共音效与占位素材，不做逐卡覆盖。
@@ -197,6 +197,16 @@ def build() -> None:
         _mix(
             _bell(1046.5, 0.16, 0.6, decay=16.0),
             _at(_bell(1568.0, 0.14, 0.45, decay=18.0), 0.035),
+        ),
+    )
+
+    # 置入棋盘：短促落子声，低频轻击加一点木质高音，区别于攻击的冲击感。
+    _write(
+        "cards/default/play.wav",
+        _mix(
+            _thump(220, 120, 0.11, 0.85),
+            _noise(0.05, 0.22, smooth=8, seed=13),
+            _at(_bell(880.0, 0.12, 0.35, decay=20.0), 0.015),
         ),
     )
 

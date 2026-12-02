@@ -1919,7 +1919,7 @@ func _check_combat_playback() -> void:
     GameStore.phase = ""
 
 
-## 事件到音效：刷新、回合开始入场与买牌各自只播一次，被拒操作没有事件也不响。
+## 事件到音效：刷新、回合开始入场、买牌与置入棋盘各自只播一次，被拒操作没有事件也不响。
 func _check_sfx_events() -> void:
     GameStore.player_id = "p0"
     GameStore.phase = Protocol.PHASE_RECRUIT
@@ -1963,6 +1963,21 @@ func _check_sfx_events() -> void:
         "没有逐卡音效时应回落到默认目录",
     )
     _expect(_sfx_played(Sfx.CUE_CARD_BUY), "购入音效应加载到默认公共资源")
+
+    Sfx.clear_log()
+    GameStore.handle(Protocol.MSG_STATE_UPDATE, {
+        "view": GameStore.view,
+        "events": [
+            {"kind": Protocol.EVENT_MINION_PLAYED, "cardId": "huo", "minionId": "9001"},
+        ],
+    })
+    _expect(Sfx.count_cue(Sfx.CUE_CARD_PLAY) == 1, "随从置入棋盘应播一次出牌音效")
+    _expect(_sfx_card_id(Sfx.CUE_CARD_PLAY) == "huo", "出牌音效应带上卡牌 id")
+    _expect(
+        Sfx.card_path("huo", Sfx.CUE_CARD_PLAY).ends_with("cards/default/play.wav"),
+        "没有逐卡音效时应回落到默认目录",
+    )
+    _expect(_sfx_played(Sfx.CUE_CARD_PLAY), "出牌音效应加载到默认公共资源")
 
     instance.queue_free()
     await get_tree().process_frame
