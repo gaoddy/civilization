@@ -780,7 +780,11 @@ func _check_hero_skill_list() -> void:
     await get_tree().process_frame
 
     var blocks := detail.find_children("SkillBlock*", "VBoxContainer", true, false)
-    _expect(blocks.size() == 2, "图鉴英雄详情应逐条渲染 2 个技能块，实际：%d" % blocks.size())
+    var expected_blocks: int = (CardDB.hero("darwin").get("skills", []) as Array).size()
+    _expect(
+        blocks.size() == expected_blocks,
+        "图鉴英雄详情应逐条渲染 %d 个技能块，实际：%d" % [expected_blocks, blocks.size()],
+    )
     var text := _node_text(detail)
     _expect(
         text.contains(CardDB.skill_info("aura-biology-plus-1-plus-1").get("text", "")),
@@ -795,7 +799,7 @@ func _check_hero_skill_list() -> void:
         "图鉴英雄详情不应再单独显示技能名称行：%s" % text,
     )
 
-    if blocks.size() == 2:
+    if blocks.size() == expected_blocks:
         var unnamed: Control = blocks[0]
         _expect(
             unnamed.find_child("SkillName", true, false) == null,
