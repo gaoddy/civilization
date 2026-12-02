@@ -3202,6 +3202,32 @@
     "categories": [
       {
         "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": 1,
+    "era": "classical",
+    "health": null,
+    "id": "disarm",
+    "in_shop_pool": true,
+    "level": 2,
+    "skills": [
+      "trigger-friendly-taunt-removal"
+    ],
+    "subtype": null,
+    "taxon": "military"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "bird"
       }
     ],
@@ -5381,6 +5407,32 @@
     ],
     "subtype": "insect",
     "taxon": "apidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": 1,
+    "era": "classical",
+    "health": null,
+    "id": "hold-fast",
+    "in_shop_pool": true,
+    "level": 2,
+    "skills": [
+      "trigger-friendly-permanent-taunt-effect"
+    ],
+    "subtype": null,
+    "taxon": "military"
   },
   {
     "attack": null,
@@ -9773,6 +9825,28 @@
     ],
     "subtype": null,
     "taxon": "military"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 5,
+    "id": "rearguard",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "deathrattle-friendly-taunt-until-turn-end"
+    ],
+    "subtype": "unit",
+    "taxon": "hominidae"
   },
   {
     "attack": 3,

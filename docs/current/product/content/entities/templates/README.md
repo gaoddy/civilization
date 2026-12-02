@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 217 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 219 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -102,6 +102,7 @@
 | [on-death-damage-random](on-death-damage-random.md) | effect | OnDeath | DealDamage |
 | [on-death-growth-single-ps](on-death-growth-single-ps.md) | effect | OnDeath | Growth |
 | [on-death-keyword-contagion-all](on-death-keyword-contagion-all.md) | effect | OnDeath | GrantKeyword |
+| [on-death-keyword-single](on-death-keyword-single.md) | effect | OnDeath | GrantKeyword |
 | [on-death-recall](on-death-recall.md) | effect | OnDeath | Recall |
 | [on-death-revive](on-death-revive.md) | effect | OnDeath | Revive |
 | [on-death-salvage-machine](on-death-salvage-machine.md) | effect | OnDeath | Salvage |
@@ -163,6 +164,7 @@
 | [on-play-effect-keyword-all-ps-combat](on-play-effect-keyword-all-ps-combat.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-effect-keyword-single-combat](on-play-effect-keyword-single-combat.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-effect-remove-growth-enemy-all](on-play-effect-remove-growth-enemy-all.md) | effect | OnPlayEffect | RemoveGrowth |
+| [on-play-effect-remove-keyword-single](on-play-effect-remove-keyword-single.md) | effect | OnPlayEffect | RemoveKeyword |
 | [on-play-effect-sacrifice-for-gold](on-play-effect-sacrifice-for-gold.md) | effect | OnPlayEffect | SacrificeForGold |
 | [on-play-effect-stats-all-attack-combat](on-play-effect-stats-all-attack-combat.md) | effect | OnPlayEffect | ModifyStats |
 | [on-play-effect-stats-all-both](on-play-effect-stats-all-both.md) | effect | OnPlayEffect | ModifyStats |

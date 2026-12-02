@@ -3370,6 +3370,33 @@
       "categories": [
         {
           "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "reptile"
+        }
+      ],
+      "cost": 1,
+      "display_cost": 1,
+      "era": "classical",
+      "health": null,
+      "id": "disarm",
+      "in_shop_pool": true,
+      "level": 2,
+      "skills": [
+        "trigger-friendly-taunt-removal"
+      ],
+      "subtype": null,
+      "taxon": "military"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "bird"
         }
       ],
@@ -5643,6 +5670,33 @@
       ],
       "subtype": "insect",
       "taxon": "apidae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "reptile"
+        }
+      ],
+      "cost": 1,
+      "display_cost": 1,
+      "era": "classical",
+      "health": null,
+      "id": "hold-fast",
+      "in_shop_pool": true,
+      "level": 2,
+      "skills": [
+        "trigger-friendly-permanent-taunt-effect"
+      ],
+      "subtype": null,
+      "taxon": "military"
     },
     {
       "attack": null,
@@ -10227,6 +10281,29 @@
       ],
       "subtype": null,
       "taxon": "military"
+    },
+    {
+      "attack": 3,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "feudal",
+      "health": 5,
+      "id": "rearguard",
+      "in_shop_pool": true,
+      "level": 3,
+      "skills": [
+        "deathrattle-friendly-taunt-until-turn-end"
+      ],
+      "subtype": "unit",
+      "taxon": "hominidae"
     },
     {
       "attack": 3,
@@ -19392,6 +19469,30 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_death"
+        }
+      ],
+      "id": "deathrattle-friendly-taunt-until-turn-end",
+      "keyword": "deathrattle",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "summon",
           "params": {
             "count": 1,
@@ -25669,6 +25770,30 @@
           "params": {
             "duration": "permanent",
             "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "trigger-friendly-permanent-taunt-effect",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
               "keyword": "breed",
               "value": 2
             },
@@ -26040,6 +26165,30 @@
         }
       ],
       "id": "trigger-friendly-single-stealth-this-turn",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "remove_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "trigger-friendly-taunt-removal",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -29244,5 +29393,5 @@
       "machine"
     ]
   },
-  "version": "381c7718f0e7c8fa"
+  "version": "e65e8c3d6b207e50"
 }

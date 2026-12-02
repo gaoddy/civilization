@@ -96,6 +96,7 @@ OP_JSON = {
     "Growth": "growth",
     "ModifyStats": "modify_stats",
     "GrantKeyword": "grant_keyword",
+    "RemoveKeyword": "remove_keyword",
     "RemoveGrowth": "remove_growth",
     "CannotAttack": "cannot_attack",
     "DealDamage": "deal_damage",

@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 513 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 516 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -157,6 +157,7 @@
 | [deathrattle-friendly-cnidarian-growth-once](deathrattle-friendly-cnidarian-growth-once.md) | deathrattle | 亡语：使一个友方水螅纲随从获得一次成长 | 1 |
 | [deathrattle-friendly-insect-growth-twice](deathrattle-friendly-insect-growth-twice.md) | deathrattle | 亡语：使一个友方昆虫纲随从获得两次成长 | 1 |
 | [deathrattle-friendly-protozoa-growth-once](deathrattle-friendly-protozoa-growth-once.md) | deathrattle | 亡语：使一个友方原生生物界随从获得一次成长 | 1 |
+| [deathrattle-friendly-taunt-until-turn-end](deathrattle-friendly-taunt-until-turn-end.md) | deathrattle | 亡语：使一个友方随从获得嘲讽直到回合结束 | 1 |
 | [deathrattle-nanomachine](deathrattle-nanomachine.md) | deathrattle | 亡语：召唤一个 2/5 的微纳机 | 1 |
 | [deathrattle-nesting-doll-fragment](deathrattle-nesting-doll-fragment.md) | deathrattle | 亡语：召唤一个 8/17 的套娃碎片 | 1 |
 | [deathrattle-random-enemy-damage-2](deathrattle-random-enemy-damage-2.md) | deathrattle | 亡语：对随机一个敌方随从造成 2 点伤害 | 0 |
@@ -444,6 +445,7 @@
 | [trigger-friendly-human-play-plus-1-attack](trigger-friendly-human-play-plus-1-attack.md) | 无 | 每当一个友方人科随从进入战场，获得 +1 攻击力 | 1 |
 | [trigger-friendly-human-taunt-until-turn-end](trigger-friendly-human-taunt-until-turn-end.md) | 无 | 使一个友方人科随从获得嘲讽直到回合结束 | 1 |
 | [trigger-friendly-permanent-taunt](trigger-friendly-permanent-taunt.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
+| [trigger-friendly-permanent-taunt-effect](trigger-friendly-permanent-taunt-effect.md) | 无 | 使一个友方随从获得嘲讽 | 1 |
 | [trigger-friendly-plant-breed-2](trigger-friendly-plant-breed-2.md) | 无 | 使一个友方植物随从获得繁衍 2 | 1 |
 | [trigger-friendly-plant-sow](trigger-friendly-plant-sow.md) | 无 | 使一个友方植物随从获得播种 | 1 |
 | [trigger-friendly-plus-0-plus-4-this-turn](trigger-friendly-plus-0-plus-4-this-turn.md) | 无 | 使一个友方随从获得 +0/+4 直到回合结束 | 1 |
@@ -460,6 +462,7 @@
 | [trigger-friendly-single-poison-this-turn](trigger-friendly-single-poison-this-turn.md) | 无 | 使一个友方随从获得剧毒直到回合结束 | 1 |
 | [trigger-friendly-single-reborn](trigger-friendly-single-reborn.md) | 无 | 使一个友方随从获得复生 | 1 |
 | [trigger-friendly-single-stealth-this-turn](trigger-friendly-single-stealth-this-turn.md) | 无 | 使一个友方随从获得潜行直到回合结束 | 1 |
+| [trigger-friendly-taunt-removal](trigger-friendly-taunt-removal.md) | 无 | 使一个友方随从失去嘲讽 | 1 |
 | [trigger-friendly-taunt-until-turn-end](trigger-friendly-taunt-until-turn-end.md) | 无 | 使一个友方随从获得嘲讽直到回合结束 | 1 |
 | [trigger-fungus-single-plus-0-plus-3](trigger-fungus-single-plus-0-plus-3.md) | 无 | 使一个友方真菌随从获得 +0/+3 | 1 |
 | [trigger-insect-all-plus-1-plus-1](trigger-insect-all-plus-1-plus-1.md) | 无 | 使你的昆虫纲随从获得 +1/+1 | 1 |

@@ -143,6 +143,7 @@ card.dengue-virus.name,登革病毒
 card.devour.name,吞噬
 card.dichotomy.name,二分法
 card.difference-engine.name,差分机
+card.disarm.name,卸甲
 card.dive-formation.name,俯冲编队
 card.dna-double-helix.name,DNA双螺旋结构
 card.dolly.name,克隆羊多莉
@@ -243,6 +244,7 @@ card.hippocrates.name,希波克拉底
 card.hiv-inhibitor.name,艾滋病毒·抑制剂
 card.hiv.name,艾滋病毒
 card.hive-mind.name,蜂群意志
+card.hold-fast.name,固守
 card.hold-the-line.name,坚守
 card.homer.name,荷马
 card.honey-fungus.name,蜜环菌
@@ -448,6 +450,7 @@ card.railway-worker.name,铁路工人
 card.rally.name,集结
 card.rampage-mode.name,暴走模式
 card.rapid-charge.name,急速冲锋
+card.rearguard.name,殿军
 card.rebirth-warrior-token.name,重生残影
 card.reborn-warrior.name,重生战士
 card.reborn.name,复生
@@ -1511,6 +1514,7 @@ skill.deathrattle-friendly-insect-growth-twice.text,亡语：使一个友方昆�
 skill.deathrattle-friendly-insect-growth-twice.text.golden,亡语：使一个友方昆虫纲随从获得四次成长
 skill.deathrattle-friendly-protozoa-growth-once.text,亡语：使一个友方原生生物界随从获得一次成长
 skill.deathrattle-friendly-protozoa-growth-once.text.golden,亡语：使一个友方原生生物界随从获得两次成长
+skill.deathrattle-friendly-taunt-until-turn-end.text,亡语：使一个友方随从获得嘲讽直到回合结束
 skill.deathrattle-nanomachine.text,亡语：召唤一个 2/5 的微纳机
 skill.deathrattle-nanomachine.text.golden,亡语：召唤两个 2/5 的微纳机
 skill.deathrattle-nesting-doll-fragment.text,亡语：召唤一个 8/17 的套娃碎片
@@ -2070,6 +2074,7 @@ skill.trigger-friendly-human-death-plus-1-plus-1.text.golden,每当一个友方�
 skill.trigger-friendly-human-play-plus-1-attack.text,每当一个友方人科随从进入战场，获得 +1 攻击力
 skill.trigger-friendly-human-play-plus-1-attack.text.golden,每当一个友方人科随从进入战场，获得 +2 攻击力
 skill.trigger-friendly-human-taunt-until-turn-end.text,使一个友方人科随从获得嘲讽直到回合结束
+skill.trigger-friendly-permanent-taunt-effect.text,使一个友方随从获得嘲讽
 skill.trigger-friendly-permanent-taunt.text,战吼：使一个友方随从获得嘲讽
 skill.trigger-friendly-plant-breed-2.text,使一个友方植物随从获得繁衍 2
 skill.trigger-friendly-plant-breed-2.text.golden,使一个友方植物随从获得繁衍 4
@@ -2098,6 +2103,7 @@ skill.trigger-friendly-single-plus-2-plus-2.text.golden,使一个友方随从获
 skill.trigger-friendly-single-poison-this-turn.text,使一个友方随从获得剧毒直到回合结束
 skill.trigger-friendly-single-reborn.text,使一个友方随从获得复生
 skill.trigger-friendly-single-stealth-this-turn.text,使一个友方随从获得潜行直到回合结束
+skill.trigger-friendly-taunt-removal.text,使一个友方随从失去嘲讽
 skill.trigger-friendly-taunt-until-turn-end.text,使一个友方随从获得嘲讽直到回合结束
 skill.trigger-fungus-single-plus-0-plus-3.text,使一个友方真菌随从获得 +0/+3
 skill.trigger-fungus-single-plus-0-plus-3.text.golden,使一个友方真菌随从获得 +0/+6
