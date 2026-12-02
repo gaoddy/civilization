@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 484 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 490 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@
 | [aura-biology-plus-1-plus-1](aura-biology-plus-1-plus-1.md) | 无 | 你的动物随从获得 +1/+1 | 1 |
 | [aura-break](aura-break.md) | 无 | 对敌方所有随从造成 4 点伤害 | 1 |
 | [aura-mech-optimal-attack](aura-mech-optimal-attack.md) | 无 | 你的机械随从获得无视嘲讽 | 1 |
-| [aura-mech-plus-2-plus-2](aura-mech-plus-2-plus-2.md) | 无 | 你的机械随从获得 +2/+2 | 2 |
+| [aura-mech-plus-2-plus-2](aura-mech-plus-2-plus-2.md) | 无 | 你的机械随从获得 +2/+2 | 1 |
 | [aura-other-biology-plus-1-attack](aura-other-biology-plus-1-attack.md) | 无 | 你的其他动物随从获得 +1 攻击力 | 1 |
 | [aura-other-fish-plus-0-plus-1](aura-other-fish-plus-0-plus-1.md) | 无 | 你的其他鱼纲随从获得 +0/+1 | 1 |
 | [aura-other-insect-plus-0-plus-1](aura-other-insect-plus-0-plus-1.md) | 无 | 你的其他昆虫纲随从获得 +0/+1 | 1 |
@@ -50,9 +50,8 @@
 | [banker-cap](banker-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [battle-spoils](battle-spoils.md) | 无 | 战斗胜利后，获得 10 金 | 1 |
 | [battlecry-all-biology-growth-once](battlecry-all-biology-growth-once.md) | battlecry | 战吼：使你的所有动物随从获得一次成长 | 0 |
-| [battlecry-all-friendly-growth-once](battlecry-all-friendly-growth-once.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 4 |
+| [battlecry-all-friendly-growth-once](battlecry-all-friendly-growth-once.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 3 |
 | [battlecry-all-friendly-growth-twice](battlecry-all-friendly-growth-twice.md) | battlecry | 战吼：使你的所有随从获得两次成长 | 1 |
-| [battlecry-all-friendly-plus-0-plus-1](battlecry-all-friendly-plus-0-plus-1.md) | battlecry | 战吼：使你的所有随从获得 +0/+1 | 1 |
 | [battlecry-all-friendly-plus-0-plus-2](battlecry-all-friendly-plus-0-plus-2.md) | battlecry | 战吼：使你的所有随从获得 +0/+2 | 1 |
 | [battlecry-all-mech-growth-once](battlecry-all-mech-growth-once.md) | battlecry | 战吼：使你的所有机械随从获得一次成长 | 2 |
 | [battlecry-all-mech-growth-once-no-keyword](battlecry-all-mech-growth-once-no-keyword.md) | 无 | 战吼：使你的所有机械随从获得一次成长 | 1 |
@@ -62,9 +61,9 @@
 | [battlecry-friendly-bird-growth-once](battlecry-friendly-bird-growth-once.md) | battlecry | 战吼：使一个友方鸟纲随从获得一次成长 | 5 |
 | [battlecry-friendly-fish-growth-once](battlecry-friendly-fish-growth-once.md) | battlecry | 战吼：使一个友方鱼纲随从获得一次成长 | 2 |
 | [battlecry-friendly-fungus-growth-once](battlecry-friendly-fungus-growth-once.md) | battlecry | 战吼：使一个友方真菌界随从获得一次成长 | 1 |
-| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 4 |
+| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 2 |
 | [battlecry-friendly-growth-plant-twice](battlecry-friendly-growth-plant-twice.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为植物，改为两次 | 1 |
-| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 5 |
+| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 4 |
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
 | [battlecry-friendly-mammal-growth-once](battlecry-friendly-mammal-growth-once.md) | battlecry | 战吼：使一个友方哺乳纲随从获得一次成长 | 1 |
 | [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 3 |
@@ -213,6 +212,7 @@
 | [exponential-contagion-half](exponential-contagion-half.md) | contagion | 传染 N（N 为目标当前传染层数 ×1.5 +1） | 1 |
 | [extra-turn-warp](extra-turn-warp.md) | 无 | 下回合开始时额外获得 10 金 | 1 |
 | [faraday-cage](faraday-cage.md) | 无 | 使一个友方随从获得护盾 | 1 |
+| [fermi-chain-reaction](fermi-chain-reaction.md) | 无 | 战斗开始时，对敌方所有随从造成 6 点伤害 | 1 |
 | [first-flight](first-flight.md) | 无 | 使一个友方随从获得连击直到回合结束 | 0 |
 | [fish-aura-plus-5](fish-aura-plus-5.md) | 无 | 你的鱼纲随从获得 +5/+5 | 1 |
 | [fish-conditional-growth](fish-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为鱼纲，改为五次 | 1 |
@@ -243,6 +243,7 @@
 | [insect-conditional-growth](insect-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为昆虫纲，改为五次 | 1 |
 | [invention-factory](invention-factory.md) | 无 | 使你的其他机械随从各获得一次成长 | 2 |
 | [invention-spark](invention-spark.md) | 无 | 每当你出售随从，获得 3 金 | 0 |
+| [kanzi-symbol](kanzi-symbol.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +0/+1 | 1 |
 | [keyword-armor-1](keyword-armor-1.md) | armor 1 | 减伤 1：受到伤害时，减免 1 点伤害 | 10 |
 | [keyword-armor-10](keyword-armor-10.md) | armor 10 | 减伤 10：受到伤害时，减免 10 点伤害 | 1 |
 | [keyword-armor-2](keyword-armor-2.md) | armor 2 | 减伤 2：受到伤害时，减免 2 点伤害 | 3 |
@@ -272,6 +273,7 @@
 | [keyword-taunt](keyword-taunt.md) | taunt | 嘲讽 | 21 |
 | [keyword-windfury](keyword-windfury.md) | windfury | 连击：每回合可攻击两次 | 11 |
 | [kill-spawn-egg](kill-spawn-egg.md) | 无 | 每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊 | 1 |
+| [koko-sign](koko-sign.md) | battlecry | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 1 |
 | [lament](lament.md) | 无 | 对所有敌方随从造成 3 点伤害 | 0 |
 | [last-stand](last-stand.md) | 无 | 战斗失败后，获得 10 金 | 1 |
 | [last-strike-30](last-strike-30.md) | 无 | 使一个友方随从获得 +30 攻击力直到回合结束 | 1 |
@@ -301,12 +303,14 @@
 | [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 2 |
 | [mimic-3](mimic-3.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束 | 2 |
 | [moses-covenant](moses-covenant.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +1/+1 | 1 |
+| [muhammad-ali-jab](muhammad-ali-jab.md) | battlecry | 战吼：使一个友方随从获得 +2 攻击力 | 1 |
 | [mushroom-king](mushroom-king.md) | 无 | 你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子 | 1 |
 | [mutation-evolution](mutation-evolution.md) | 无 | 回合开始时，一个随机友方随从获得 两 次成长 | 1 |
 | [mycelium-network](mycelium-network.md) | battlecry | 战吼：使你的所有真菌界随从获得一次成长；你的其他真菌界随从获得 +0/+2 | 1 |
 | [nanobot-chain](nanobot-chain.md) | deathrattle | 亡语：召唤一个 4/10 的纳米机 | 1 |
 | [natural-selection](natural-selection.md) | 无 | 战斗胜利后，你的所有随从获得 +1/+1 | 0 |
 | [navigation-master](navigation-master.md) | 无 | 回合开始时，获得 2 金 | 0 |
+| [newton-gravity](newton-gravity.md) | 无 | 你的其他哺乳纲随从获得 +1/+1 | 1 |
 | [normal-distribution](normal-distribution.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [nuclear-split](nuclear-split.md) | 无 | 对一个随机敌方随从造成 12 点伤害 | 0 |
 | [observation](observation.md) | 无 | 每回合首次刷新时额外出现一张当前时代的随机随从 | 0 |
@@ -362,7 +366,7 @@
 | [shakespeare-drama](shakespeare-drama.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
 | [shakespeare-stage](shakespeare-stage.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 1 |
 | [shenkuo-insight](shenkuo-insight.md) | 无 | 战斗开始时，使敌方攻击力最高的随从获得 -0/-2 | 1 |
-| [shout](shout.md) | 无 | 使一个友方随从获得一次成长 | 22 |
+| [shout](shout.md) | 无 | 使一个友方随从获得一次成长 | 19 |
 | [silence-random-2](silence-random-2.md) | 无 | 使随机两个敌方随从本回合无法攻击 | 1 |
 | [simaqian-records](simaqian-records.md) | deathrattle | 亡语：使你的所有随从获得 +1/+1 | 1 |
 | [socratic-questioning](socratic-questioning.md) | battlecry | 战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2 | 1 |
@@ -480,9 +484,11 @@
 | [virus-matriarch](virus-matriarch.md) | battlecry | 战吼：使随机一个敌方随从获得 3 层传染；你的其他病毒随从获得 +1 攻击力 | 1 |
 | [virus-replicator](virus-replicator.md) | 无 | 每当本随从击杀随从，召唤一个 2/2 的病毒副本 | 1 |
 | [virus-spread](virus-spread.md) | 无 | 使敌方所有随从获得 5 层传染 | 1 |
+| [von-neumann-architecture](von-neumann-architecture.md) | battlecry | 战吼：使一个友方机械随从获得两次成长 | 1 |
 | [war-horn-all-attack](war-horn-all-attack.md) | 无 | 使你的所有随从获得 +5 攻击力直到回合结束 | 1 |
 | [war-wealth](war-wealth.md) | 无 | 战斗胜利后，获得 20 金 | 1 |
 | [wardenclyffe](wardenclyffe.md) | 无 | 使你的所有随从获得连击直到回合结束 | 0 |
+| [watt-steam](watt-steam.md) | 无 | 你的其他机械随从获得 +1/+2 | 1 |
 | [wealth-accumulation-cap](wealth-accumulation-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [wealth-of-nations](wealth-of-nations.md) | 无 | 回合开始时，获得 5 金 | 0 |
 | [whale-fall](whale-fall.md) | 无 | 你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4 | 1 |

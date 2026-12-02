@@ -1303,8 +1303,6 @@ skill.battlecry-all-friendly-growth-once.text,战吼：使你的所有随从获�
 skill.battlecry-all-friendly-growth-once.text.golden,战吼：使你的所有随从获得两次成长
 skill.battlecry-all-friendly-growth-twice.text,战吼：使你的所有随从获得两次成长
 skill.battlecry-all-friendly-growth-twice.text.golden,战吼：使你的所有随从获得四次成长
-skill.battlecry-all-friendly-plus-0-plus-1.text,战吼：使你的所有随从获得 +0/+1
-skill.battlecry-all-friendly-plus-0-plus-1.text.golden,战吼：使你的所有随从获得 +0/+2
 skill.battlecry-all-friendly-plus-0-plus-2.text,战吼：使你的所有随从获得 +0/+2
 skill.battlecry-all-friendly-plus-0-plus-2.text.golden,战吼：使你的所有随从获得 +0/+4
 skill.battlecry-all-mech-growth-once-no-keyword.text,战吼：使你的所有机械随从获得一次成长
@@ -1611,6 +1609,8 @@ skill.extra-turn-warp.text,下回合开始时额外获得 10 金
 skill.extra-turn-warp.text.golden,下回合开始时额外获得 20 金
 skill.faraday-cage.name,法拉第笼
 skill.faraday-cage.text,使一个友方随从获得护盾
+skill.fermi-chain-reaction.text,战斗开始时，对敌方所有随从造成 6 点伤害
+skill.fermi-chain-reaction.text.golden,战斗开始时，对敌方所有随从造成 12 点伤害
 skill.first-flight.name,首次飞行
 skill.first-flight.text,使一个友方随从获得连击直到回合结束
 skill.fish-aura-plus-5.text,你的鱼纲随从获得 +5/+5
@@ -1669,6 +1669,8 @@ skill.invention-factory.text,使你的其他机械随从各获得一次成长
 skill.invention-factory.text.golden,使你的其他机械随从各获得两次成长
 skill.invention-spark.text,每当你出售随从，获得 3 金
 skill.invention-spark.text.golden,每当你出售随从，获得 6 金
+skill.kanzi-symbol.text,战吼：使你的其他哺乳纲随从获得 +0/+1
+skill.kanzi-symbol.text.golden,战吼：使你的其他哺乳纲随从获得 +0/+2
 skill.keyword-armor-1.text,减伤 1：受到伤害时，减免 1 点伤害
 skill.keyword-armor-1.text.golden,减伤 2：受到伤害时，减免 2 点伤害
 skill.keyword-armor-10.text,减伤 10：受到伤害时，减免 10 点伤害
@@ -1719,6 +1721,7 @@ skill.keyword-taunt.text,嘲讽
 skill.keyword-windfury.text,连击：每回合可攻击两次
 skill.kill-spawn-egg.text,每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊
 skill.kill-spawn-egg.text.golden,每当本随从击杀随从，召唤两个 2/2 的寄生蜂卵囊
+skill.koko-sign.text,战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束
 skill.lament.name,天问
 skill.lament.text,对所有敌方随从造成 3 点伤害
 skill.lament.text.golden,对所有敌方随从造成 6 点伤害
@@ -1780,6 +1783,8 @@ skill.mimic-2.text,拟态：战斗开始时，复制一个敌方随从的当前�
 skill.mimic-3.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束
 skill.moses-covenant.text,战吼：使你的其他哺乳纲随从获得 +1/+1
 skill.moses-covenant.text.golden,战吼：使你的其他哺乳纲随从获得 +2/+2
+skill.muhammad-ali-jab.text,战吼：使一个友方随从获得 +2 攻击力
+skill.muhammad-ali-jab.text.golden,战吼：使一个友方随从获得 +4 攻击力
 skill.mushroom-king.text,你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子
 skill.mushroom-king.text.golden,你的其他真菌界随从获得 +2 攻击力；亡语：召唤四个 2/2 的孢子
 skill.mutation-evolution.text,回合开始时，一个随机友方随从获得 两 次成长
@@ -1791,6 +1796,8 @@ skill.nanobot-chain.text.golden,亡语：召唤两个 4/10 的纳米机
 skill.natural-selection.text,战斗胜利后，你的所有随从获得 +1/+1
 skill.navigation-master.text,回合开始时，获得 2 金
 skill.navigation-master.text.golden,回合开始时，获得 4 金
+skill.newton-gravity.text,你的其他哺乳纲随从获得 +1/+1
+skill.newton-gravity.text.golden,你的其他哺乳纲随从获得 +2/+2
 skill.normal-distribution.text,回合开始时，获得 2 金
 skill.normal-distribution.text.golden,回合开始时，获得 4 金
 skill.nuclear-split.name,核裂变
@@ -2102,12 +2109,16 @@ skill.virus-replicator.text,每当本随从击杀随从，召唤一个 2/2 的�
 skill.virus-replicator.text.golden,每当本随从击杀随从，召唤两个 2/2 的病毒副本
 skill.virus-spread.text,使敌方所有随从获得 5 层传染
 skill.virus-spread.text.golden,使敌方所有随从获得 10 层传染
+skill.von-neumann-architecture.text,战吼：使一个友方机械随从获得两次成长
+skill.von-neumann-architecture.text.golden,战吼：使一个友方机械随从获得四次成长
 skill.war-horn-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
 skill.war-horn-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
 skill.war-wealth.text,战斗胜利后，获得 20 金
 skill.war-wealth.text.golden,战斗胜利后，获得 40 金
 skill.wardenclyffe.name,沃登克里弗
 skill.wardenclyffe.text,使你的所有随从获得连击直到回合结束
+skill.watt-steam.text,你的其他机械随从获得 +1/+2
+skill.watt-steam.text.golden,你的其他机械随从获得 +2/+4
 skill.wealth-accumulation-cap.text,回合开始时，你的回合金币上限永久 +1
 skill.wealth-accumulation-cap.text.golden,回合开始时，你的回合金币上限永久 +2
 skill.wealth-of-nations.text,回合开始时，获得 5 金

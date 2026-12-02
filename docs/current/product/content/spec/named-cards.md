@@ -26,3 +26,10 @@
 | shenkuo | A |
 | michelangelo | A |
 | shakespeare | A |
+| watt | A |
+| koko | A |
+| newton | A |
+| muhammad-ali | A |
+| kanzi | A |
+| von-neumann | A |
+| fermi | A |

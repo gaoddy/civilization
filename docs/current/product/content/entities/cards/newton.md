@@ -9,7 +9,8 @@ level: 5
 era: modern
 attack: 0
 health: 17
-skills: [battlecry-all-friendly-plus-0-plus-1]
+skills: [newton-gravity]
+aura_core: true
 in_shop_pool: true
 ---
 
@@ -28,13 +29,20 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 0 |
 | 生命值 | 17 |
-| 关键词 | 战吼 |
-| 技能 | battlecry-all-friendly-plus-0-plus-1 |
+| 关键词 | 无 |
+| 技能 | newton-gravity |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使你的所有随从获得 +0/+1
+你的其他哺乳纲随从获得 +1/+1
+
+## 设计说明
+
+定位：哺乳纲的常驻光环，只强化其他同纲随从。
+平衡边界：其他哺乳纲 +1/+1 按 5 星光环折算，0/17 自身不吃加成。
+使用建议：先铺哺乳纲再上牛顿，光环收益随同纲数量放大。
+题材对应：万有引力把同族拉到一起 → 只强化其他哺乳纲随从。
 
 ## 出处
 

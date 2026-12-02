@@ -3970,7 +3970,7 @@
     "in_shop_pool": true,
     "level": 7,
     "skills": [
-      "battlecry-all-friendly-growth-once"
+      "fermi-chain-reaction"
     ],
     "subtype": "nuclear-physics",
     "taxon": "hominidae"
@@ -6015,8 +6015,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-friendly-growth-once",
-      "shout"
+      "kanzi-symbol"
     ],
     "subtype": "primate",
     "taxon": "hominidae"
@@ -6082,8 +6081,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "battlecry-friendly-growth-once",
-      "shout"
+      "koko-sign"
     ],
     "subtype": "primate",
     "taxon": "hominidae"
@@ -7277,7 +7275,7 @@
     "level": 6,
     "skills": [
       "keyword-windfury",
-      "shout"
+      "muhammad-ali-jab"
     ],
     "subtype": "athlete",
     "taxon": "hominidae"
@@ -7699,7 +7697,7 @@
   },
   {
     "attack": 0,
-    "aura_core": false,
+    "aura_core": true,
     "card_type": "minion",
     "categories": [
       {
@@ -7714,7 +7712,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "battlecry-all-friendly-plus-0-plus-1"
+      "newton-gravity"
     ],
     "subtype": "physics",
     "taxon": "hominidae"
@@ -13385,7 +13383,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "battlecry-friendly-growth-twice"
+      "von-neumann-architecture"
     ],
     "subtype": "mathematics",
     "taxon": "hominidae"
@@ -13631,7 +13629,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "aura-mech-plus-2-plus-2"
+      "watt-steam"
     ],
     "subtype": "engineering",
     "taxon": "hominidae"

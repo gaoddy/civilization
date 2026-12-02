@@ -9,7 +9,7 @@ level: 5
 era: modern
 attack: 6
 health: 12
-skills: [battlecry-friendly-growth-once, shout]
+skills: [koko-sign]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,19 @@ in_shop_pool: true
 | 攻击力 | 6 |
 | 生命值 | 12 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-friendly-growth-once；shout |
+| 技能 | koko-sign |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使一个友方随从获得一次成长；使一个友方随从获得一次成长
+战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束
+
+## 设计说明
+
+定位：模仿友方当前身材的战吼，把最强随从的身材暂时复制过来。
+平衡边界：身材只持续到本回合结束，5 星 6/12 本身可参与交换。
+使用建议：复制已成长的核心随从，让科科或下一个随从打出同等伤害。
+题材对应：科科以手语模仿人类表达 → 模仿一个友方随从的当前身材。
 
 ## 出处
 

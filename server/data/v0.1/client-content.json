@@ -4171,7 +4171,7 @@
       "in_shop_pool": true,
       "level": 7,
       "skills": [
-        "battlecry-all-friendly-growth-once"
+        "fermi-chain-reaction"
       ],
       "subtype": "nuclear-physics",
       "taxon": "hominidae"
@@ -6305,8 +6305,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-friendly-growth-once",
-        "shout"
+        "kanzi-symbol"
       ],
       "subtype": "primate",
       "taxon": "hominidae"
@@ -6375,8 +6374,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "battlecry-friendly-growth-once",
-        "shout"
+        "koko-sign"
       ],
       "subtype": "primate",
       "taxon": "hominidae"
@@ -7620,7 +7618,7 @@
       "level": 6,
       "skills": [
         "keyword-windfury",
-        "shout"
+        "muhammad-ali-jab"
       ],
       "subtype": "athlete",
       "taxon": "hominidae"
@@ -8061,7 +8059,7 @@
     },
     {
       "attack": 0,
-      "aura_core": false,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -8077,7 +8075,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "battlecry-all-friendly-plus-0-plus-1"
+        "newton-gravity"
       ],
       "subtype": "physics",
       "taxon": "hominidae"
@@ -13999,7 +13997,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "battlecry-friendly-growth-twice"
+        "von-neumann-architecture"
       ],
       "subtype": "mathematics",
       "taxon": "hominidae"
@@ -14256,7 +14254,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "aura-mech-plus-2-plus-2"
+        "watt-steam"
       ],
       "subtype": "engineering",
       "taxon": "hominidae"
@@ -16819,28 +16817,6 @@
         }
       ],
       "id": "battlecry-all-friendly-growth-twice",
-      "keyword": "battlecry",
-      "uses_per_turn": null
-    },
-    {
-      "cost": null,
-      "effects": [
-        {
-          "op": "modify_stats",
-          "params": {
-            "duration": "permanent",
-            "health": 1
-          },
-          "selector": {
-            "filters": [],
-            "kind": "side",
-            "pick": "all",
-            "side": "friendly"
-          },
-          "trigger": "on_play"
-        }
-      ],
-      "id": "battlecry-all-friendly-plus-0-plus-1",
       "keyword": "battlecry",
       "uses_per_turn": null
     },
@@ -20508,6 +20484,27 @@
       "uses_per_turn": 1
     },
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "deal_damage",
+          "params": {
+            "amount": 6
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "fermi-chain-reaction",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
       "cost": 2,
       "effects": [
         {
@@ -21226,6 +21223,38 @@
     },
     {
       "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 0,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "kanzi-symbol",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
       "effects": [],
       "id": "keyword-armor-1",
       "keyword": "armor 1",
@@ -21495,6 +21524,28 @@
       ],
       "id": "kill-spawn-egg",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "mimic",
+          "params": {
+            "duration": "combat",
+            "stats_only": true
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "koko-sign",
+      "keyword": "battlecry",
       "uses_per_turn": null
     },
     {
@@ -22175,6 +22226,28 @@
         {
           "op": "modify_stats",
           "params": {
+            "attack": 2,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "muhammad-ali-jab",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
             "attack": 1,
             "duration": "permanent"
           },
@@ -22338,6 +22411,38 @@
         }
       ],
       "id": "navigation-master",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "aura"
+        }
+      ],
+      "id": "newton-gravity",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -26631,6 +26736,32 @@
       "cost": null,
       "effects": [
         {
+          "op": "growth",
+          "params": {
+            "times": 2
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "von-neumann-architecture",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": 5,
@@ -26690,6 +26821,38 @@
       "id": "wardenclyffe",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 2
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "aura"
+        }
+      ],
+      "id": "watt-steam",
+      "keyword": null,
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -28551,5 +28714,5 @@
       "machine"
     ]
   },
-  "version": "8f5936be728b3a36"
+  "version": "9f1f2fb9b6f8420d"
 }

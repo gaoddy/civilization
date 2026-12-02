@@ -9,7 +9,7 @@ level: 3
 era: modern
 attack: 4
 health: 6
-skills: [battlecry-friendly-growth-once, shout]
+skills: [kanzi-symbol]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,19 @@ in_shop_pool: true
 | 攻击力 | 4 |
 | 生命值 | 6 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-friendly-growth-once；shout |
+| 技能 | kanzi-symbol |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使一个友方随从获得一次成长；使一个友方随从获得一次成长
+战吼：使你的其他哺乳纲随从获得 +0/+1
+
+## 设计说明
+
+定位：哺乳纲铺场的低费群体强化战吼。
+平衡边界：其他哺乳纲 +0/+1 按 3 星战吼折算，4/6 提供早期交换能力。
+使用建议：先铺哺乳纲随从再下坎兹，空场时只是 4/6 白板。
+题材对应：坎兹用符号与同伴交流 → 只强化其他哺乳纲随从。
 
 ## 出处
 
