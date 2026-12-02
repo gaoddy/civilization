@@ -41,6 +41,7 @@ AURA_VALUE_RE = re.compile(
 # 光环技能触发：卡牌声明 `aura_core` 时必须与技能里的触发一致。
 AURA_TRIGGERS = {"aura", "conditional_aura"}
 SPEC = ROOT / "spec"
+NAMED_FILE = SPEC / "named-cards.md"
 ENTITIES = ROOT / "entities"
 TAXONOMY_FILE = SPEC / "taxonomy.md"
 # 分类树层级：中文编辑值 → 生成物 rank。
@@ -938,6 +939,41 @@ def section_text(text, heading):
 def source_section(text):
     """返回「## 出处」小节正文；无小节返回 None，空小节返回空串。"""
     return section_text(text, "出处")
+
+
+def parse_named_cards(path=NAMED_FILE):
+    """读取「## 清单」下的 | id | 档 | 表格；缺文件返回空列表。"""
+    if not path.exists():
+        return []
+    rows = _taxonomy_table_rows(path.read_text(encoding="utf-8"), "清单") or []
+    return [{"id": row[0].strip(), "tier": row[1].strip()} for row in rows]
+
+
+def ordered_skill_signature(doc):
+    return tuple(doc.get("skills") or [])
+
+
+def named_card_errors(named, cards):
+    by_id = {c["id"]: c for c in cards}
+    signatures = {}
+    for card in cards:
+        if card.get("in_shop_pool", False):
+            signatures.setdefault(ordered_skill_signature(card), []).append(card["id"])
+    errors = []
+    for entry in named:
+        card = by_id.get(entry["id"])
+        if card is None:
+            errors.append(f"具名卡清单: 卡牌 {entry['id']} 不存在")
+            continue
+        if not card.get("in_shop_pool", False):
+            errors.append(f"具名卡清单: 卡牌 {entry['id']} 不是进池卡")
+        text = (ENTITIES / "cards" / f"{entry['id']}.md").read_text(encoding="utf-8")
+        if "题材对应：" not in (section_text(text, "设计说明") or ""):
+            errors.append(f"{card.get('name', entry['id'])}: 设计说明缺少「题材对应：」")
+        others = [i for i in signatures.get(ordered_skill_signature(card), []) if i != entry["id"]]
+        if others:
+            errors.append(f"{card.get('name', entry['id'])}: 技能签名与 {others} 重复")
+    return errors
 
 
 def parse_attr_table(path):
@@ -1859,6 +1895,8 @@ def main():
     skills = check_skills()
     skill_map = {s["id"]: s for s in skills}
     raw, minions, effects = check_cards(skill_map)
+    for message in named_card_errors(parse_named_cards(), raw):
+        fail(message)
     for message in unreachable_minion_skill_errors(minions, skill_map):
         fail(message)
     check_keyword_unlock(minions, skill_map)
