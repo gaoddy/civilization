@@ -3145,7 +3145,7 @@
       "taxon": "hominidae"
     },
     {
-      "attack": 3,
+      "attack": 1,
       "aura_core": false,
       "card_type": "minion",
       "categories": [
@@ -3156,13 +3156,13 @@
       ],
       "cost": null,
       "display_cost": 3,
-      "era": "primitive",
+      "era": "prehistoric",
       "health": 3,
       "id": "cuttlefish",
       "in_shop_pool": true,
-      "level": 2,
+      "level": 1,
       "skills": [
-        "mimic-1"
+        "battlecry-summon-tentacle-token"
       ],
       "subtype": "mollusk",
       "taxon": "sepiidae"
@@ -5038,8 +5038,8 @@
       "taxon": "cupressaceae"
     },
     {
-      "attack": 9,
-      "aura_core": false,
+      "attack": 5,
+      "aura_core": true,
       "card_type": "minion",
       "categories": [
         {
@@ -5049,14 +5049,13 @@
       ],
       "cost": null,
       "display_cost": 3,
-      "era": "modern",
-      "health": 5,
+      "era": "prehistoric",
+      "health": 7,
       "id": "giant-squid",
       "in_shop_pool": true,
-      "level": 5,
+      "level": 4,
       "skills": [
-        "keyword-stealth",
-        "devour-3"
+        "aura-tentacle-attack"
       ],
       "subtype": "mollusk",
       "taxon": "architeuthidae"
@@ -8027,6 +8026,29 @@
       "taxon": "nautilidae"
     },
     {
+      "attack": 2,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "cephalopod"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "prehistoric",
+      "health": 2,
+      "id": "nautilus-juvenile",
+      "in_shop_pool": true,
+      "level": 1,
+      "skills": [
+        "deathrattle-tentacle-damage"
+      ],
+      "subtype": "mollusk",
+      "taxon": "nautilidae"
+    },
+    {
       "attack": 4,
       "aura_core": true,
       "card_type": "minion",
@@ -8275,6 +8297,29 @@
       ],
       "subtype": null,
       "taxon": "earth-science"
+    },
+    {
+      "attack": 3,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "cephalopod"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "prehistoric",
+      "health": 3,
+      "id": "octopus-hunter",
+      "in_shop_pool": true,
+      "level": 2,
+      "skills": [
+        "trigger-tentacle-growth"
+      ],
+      "subtype": "mollusk",
+      "taxon": "octopodidae"
     },
     {
       "attack": 1,
@@ -12877,6 +12922,50 @@
       "taxon": "biology"
     },
     {
+      "attack": 4,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "cephalopod"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "prehistoric",
+      "health": 5,
+      "id": "tentacle-storm",
+      "in_shop_pool": true,
+      "level": 3,
+      "skills": [
+        "battlecry-summon-three-tentacles"
+      ],
+      "subtype": "mollusk",
+      "taxon": "octopodidae"
+    },
+    {
+      "attack": 1,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "cephalopod"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "prehistoric",
+      "health": 1,
+      "id": "tentacle-token",
+      "in_shop_pool": false,
+      "level": 1,
+      "skills": [],
+      "subtype": "token",
+      "taxon": "octopodidae"
+    },
+    {
       "attack": 2,
       "aura_core": false,
       "card_type": "minion",
@@ -16743,6 +16832,37 @@
       "uses_per_turn": null
     },
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 2,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "taxon",
+                "value": "cephalopoda"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "aura"
+        }
+      ],
+      "id": "aura-tentacle-attack",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
       "cost": 2,
       "effects": [
         {
@@ -17751,6 +17871,44 @@
         }
       ],
       "id": "battlecry-summon-3-3-synthetic-cell",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "summon",
+          "params": {
+            "count": 1,
+            "token": "tentacle-token"
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "battlecry-summon-tentacle-token",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "summon",
+          "params": {
+            "count": 3,
+            "token": "tentacle-token"
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "battlecry-summon-three-tentacles",
       "keyword": "battlecry",
       "uses_per_turn": null
     },
@@ -20010,6 +20168,27 @@
         }
       ],
       "id": "deathrattle-summon-termite",
+      "keyword": "deathrattle",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "deal_damage",
+          "params": {
+            "amount": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "enemy"
+          },
+          "trigger": "on_death"
+        }
+      ],
+      "id": "deathrattle-tentacle-damage",
       "keyword": "deathrattle",
       "uses_per_turn": null
     },
@@ -26917,6 +27096,29 @@
         {
           "op": "modify_stats",
           "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "when": {
+              "key": "taxon",
+              "value": "cephalopoda"
+            }
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_ally_summon"
+        }
+      ],
+      "id": "trigger-tentacle-growth",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
             "duration": "permanent",
             "health": 1
           },
@@ -29393,5 +29595,5 @@
       "machine"
     ]
   },
-  "version": "e65e8c3d6b207e50"
+  "version": "a13efe1ee40bb478"
 }

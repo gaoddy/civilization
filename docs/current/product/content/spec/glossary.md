@@ -10,7 +10,9 @@
 | 键 | 卡面名词 |
 | --- | --- |
 | animalia | 动物 |
+| cephalopoda | 头足纲 |
 | hominidae | 人科 |
+| octopodidae | 章鱼科 |
 
 ## 2. 玩法
 

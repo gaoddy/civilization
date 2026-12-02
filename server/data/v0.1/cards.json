@@ -2985,7 +2985,7 @@
     "taxon": "hominidae"
   },
   {
-    "attack": 3,
+    "attack": 1,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -2995,13 +2995,13 @@
       }
     ],
     "cost": null,
-    "era": "primitive",
+    "era": "prehistoric",
     "health": 3,
     "id": "cuttlefish",
     "in_shop_pool": true,
-    "level": 2,
+    "level": 1,
     "skills": [
-      "mimic-1"
+      "battlecry-summon-tentacle-token"
     ],
     "subtype": "mollusk",
     "taxon": "sepiidae"
@@ -4801,8 +4801,8 @@
     "taxon": "cupressaceae"
   },
   {
-    "attack": 9,
-    "aura_core": false,
+    "attack": 5,
+    "aura_core": true,
     "card_type": "minion",
     "categories": [
       {
@@ -4811,14 +4811,13 @@
       }
     ],
     "cost": null,
-    "era": "modern",
-    "health": 5,
+    "era": "prehistoric",
+    "health": 7,
     "id": "giant-squid",
     "in_shop_pool": true,
-    "level": 5,
+    "level": 4,
     "skills": [
-      "keyword-stealth",
-      "devour-3"
+      "aura-tentacle-attack"
     ],
     "subtype": "mollusk",
     "taxon": "architeuthidae"
@@ -7667,6 +7666,28 @@
     "taxon": "nautilidae"
   },
   {
+    "attack": 2,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 2,
+    "id": "nautilus-juvenile",
+    "in_shop_pool": true,
+    "level": 1,
+    "skills": [
+      "deathrattle-tentacle-damage"
+    ],
+    "subtype": "mollusk",
+    "taxon": "nautilidae"
+  },
+  {
     "attack": 4,
     "aura_core": true,
     "card_type": "minion",
@@ -7904,6 +7925,28 @@
     ],
     "subtype": null,
     "taxon": "earth-science"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 3,
+    "id": "octopus-hunter",
+    "in_shop_pool": true,
+    "level": 2,
+    "skills": [
+      "trigger-tentacle-growth"
+    ],
+    "subtype": "mollusk",
+    "taxon": "octopodidae"
   },
   {
     "attack": 1,
@@ -12309,6 +12352,48 @@
     ],
     "subtype": null,
     "taxon": "biology"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 5,
+    "id": "tentacle-storm",
+    "in_shop_pool": true,
+    "level": 3,
+    "skills": [
+      "battlecry-summon-three-tentacles"
+    ],
+    "subtype": "mollusk",
+    "taxon": "octopodidae"
+  },
+  {
+    "attack": 1,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "prehistoric",
+    "health": 1,
+    "id": "tentacle-token",
+    "in_shop_pool": false,
+    "level": 1,
+    "skills": [],
+    "subtype": "token",
+    "taxon": "octopodidae"
   },
   {
     "attack": 2,

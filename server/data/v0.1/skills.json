@@ -1168,6 +1168,37 @@
     "uses_per_turn": null
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "taxon",
+              "value": "cephalopoda"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "aura-tentacle-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -2176,6 +2207,44 @@
       }
     ],
     "id": "battlecry-summon-3-3-synthetic-cell",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "tentacle-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-summon-tentacle-token",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 3,
+          "token": "tentacle-token"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-summon-three-tentacles",
     "keyword": "battlecry",
     "uses_per_turn": null
   },
@@ -4435,6 +4504,27 @@
       }
     ],
     "id": "deathrattle-summon-termite",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-tentacle-damage",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -11333,6 +11423,29 @@
       }
     ],
     "id": "trigger-summon-2-worker-bees",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "when": {
+            "key": "taxon",
+            "value": "cephalopoda"
+          }
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_ally_summon"
+      }
+    ],
+    "id": "trigger-tentacle-growth",
     "keyword": null,
     "uses_per_turn": null
   },

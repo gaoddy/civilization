@@ -133,7 +133,7 @@ card.crow.name,乌鸦
 card.crusader.name,十字军
 card.curse-source.name,诅咒之源
 card.curse.name,诅咒
-card.cuttlefish.name,乌贼
+card.cuttlefish.name,墨鱼
 card.darwin.introduction,英国博物学家，1859 年出版《物种起源》，以自然选择解释物种演化，奠定现代生物学的共同基础。
 card.darwin.name,达尔文
 card.davinci.introduction,文艺复兴时期的博学者，绘制《蒙娜丽莎》，同时研究解剖、飞行器与水利工程，把观察与创造连在一起。
@@ -218,7 +218,7 @@ card.giant-jellyfish.name,巨型水母
 card.giant-lizard.name,巨蜥
 card.giant-mushroom.name,巨型蘑菇
 card.giant-sequoia.name,巨杉
-card.giant-squid.name,大王乌贼
+card.giant-squid.name,深渊巨鱿
 card.giardia.name,贾第虫
 card.ginkgo.name,银杏
 card.glimmer.name,微光
@@ -351,6 +351,7 @@ card.nano-swarm.name,纳米蜂群
 card.nanobot.name,纳米机器人
 card.nanomachine.name,纳米机
 card.nanovirus.name,纳米病毒
+card.nautilus-juvenile.name,鹦鹉螺幼体
 card.nautilus.name,鹦鹉螺
 card.neanderthal.name,尼安德特人
 card.nesting-doll-fragment.name,套娃残片
@@ -363,6 +364,7 @@ card.norovirus.name,诺如病毒
 card.nourishment.name,滋养
 card.nuclear-reactor.name,核反应堆
 card.ocean-current.name,洋流
+card.octopus-hunter.name,章鱼猎手
 card.octopus-larva-token.name,章鱼幼体
 card.octopus-larva.name,章鱼幼体
 card.octopus-sage.name,章鱼智者
@@ -565,6 +567,8 @@ card.telephone-exchange.name,电话交换机
 card.telephone.name,电话机
 card.temporary-mutation.name,临时变异
 card.tentacle-entangle.name,触手缠绕
+card.tentacle-storm.name,触手风暴
+card.tentacle-token.name,触手
 card.termite-king.name,白蚁王
 card.termite-queen.name,白蚁女王
 card.termite-soldier.name,白蚁兵蚁
@@ -804,6 +808,7 @@ enum.subtype.strategist,军师
 enum.subtype.synthesis,合成
 enum.subtype.telecommunication,通讯
 enum.subtype.timekeeping,计时
+enum.subtype.token,衍生物
 enum.subtype.transport,交通
 enum.subtype.tree,树木
 enum.subtype.unit,兵种
@@ -1292,6 +1297,8 @@ skill.aura-school-mammal-1.text,群聚：你的其他哺乳纲随从获得 +1/+0
 skill.aura-school-mammal-1.text.golden,群聚：你的其他哺乳纲随从获得 +2/+0；每有一个其他哺乳纲随从，再获得 +0/+2
 skill.aura-school-mammal.text,群聚：你的其他哺乳纲随从获得 +1/+1；每有一个其他哺乳纲随从，再获得 +1 攻击力
 skill.aura-school-mammal.text.golden,群聚：你的其他哺乳纲随从获得 +2/+2；每有一个其他哺乳纲随从，再获得 +2 攻击力
+skill.aura-tentacle-attack.text,你的其他头足纲随从获得 +2 攻击力
+skill.aura-tentacle-attack.text.golden,你的其他头足纲随从获得 +4 攻击力
 skill.awakening.name,觉醒
 skill.awakening.text,使你的所有随从获得 +1/+1
 skill.awakening.text.golden,使你的所有随从获得 +2/+2
@@ -1376,6 +1383,10 @@ skill.battlecry-summon-2-worker-bees.text,战吼：召唤两个 2/2 的工蜂
 skill.battlecry-summon-2-worker-bees.text.golden,战吼：召唤四个 2/2 的工蜂
 skill.battlecry-summon-3-3-synthetic-cell.text,战吼：召唤一个 3/3 的合成细胞（幼体）
 skill.battlecry-summon-3-3-synthetic-cell.text.golden,战吼：召唤两个 3/3 的合成细胞（幼体）
+skill.battlecry-summon-tentacle-token.text,战吼：召唤一个 1/1 的触手
+skill.battlecry-summon-tentacle-token.text.golden,战吼：召唤两个 1/1 的触手
+skill.battlecry-summon-three-tentacles.text,战吼：召唤三个 1/1 的触手
+skill.battlecry-summon-three-tentacles.text.golden,战吼：召唤六个 1/1 的触手
 skill.berserk-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
 skill.berserk-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
 skill.binomial-nomenclature.name,双名法
@@ -1569,6 +1580,8 @@ skill.deathrattle-summon-spore-token-2.text,分裂：死亡时召唤一个 2/2 �
 skill.deathrattle-summon-spore-token-2.text.golden,分裂：死亡时召唤两个 2/2 的孢子
 skill.deathrattle-summon-termite.text,亡语：召唤一个 1/2 的白蚁
 skill.deathrattle-summon-termite.text.golden,亡语：召唤两个 1/2 的白蚁
+skill.deathrattle-tentacle-damage.text,亡语：对随机一个敌方随从造成 2 点伤害
+skill.deathrattle-tentacle-damage.text.golden,亡语：对随机一个敌方随从造成 4 点伤害
 skill.deathrattle-termite-worker.text,亡语：召唤一个 3/5 的白蚁兵蚁
 skill.deathrattle-termite-worker.text.golden,亡语：召唤两个 3/5 的白蚁兵蚁
 skill.decompose-ally-kill-pre-kill.text,分解：友方随从击杀敌方随从后，获得其被击杀前的生命值
@@ -2151,6 +2164,8 @@ skill.trigger-summon-2-spores-2-2.text,召唤两个 2/2 的孢子
 skill.trigger-summon-2-spores-2-2.text.golden,召唤四个 2/2 的孢子
 skill.trigger-summon-2-worker-bees.text,召唤两个 2/2 的工蜂
 skill.trigger-summon-2-worker-bees.text.golden,召唤四个 2/2 的工蜂
+skill.trigger-tentacle-growth.text,每当一个友方头足纲随从进入战场，获得 +1 攻击力
+skill.trigger-tentacle-growth.text.golden,每当一个友方头足纲随从进入战场，获得 +2 攻击力
 skill.trigger-turn-start-self-plus-0-plus-1.text,回合开始时获得 +0/+1
 skill.trigger-turn-start-self-plus-0-plus-1.text.golden,回合开始时获得 +0/+2
 skill.trigger-virus-single-plus-1-plus-2.text,使一个友方病毒随从获得 +1/+2

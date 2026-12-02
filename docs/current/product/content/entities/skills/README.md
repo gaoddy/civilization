@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 516 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 521 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -45,6 +45,7 @@
 | [aura-school-fish-2](aura-school-fish-2.md) | 无 | 群聚：你的其他鱼纲随从获得 +1/+1；每有一个其他鱼纲随从，再获得 +1 攻击力 | 3 |
 | [aura-school-mammal](aura-school-mammal.md) | 无 | 群聚：你的其他哺乳纲随从获得 +1/+1；每有一个其他哺乳纲随从，再获得 +1 攻击力 | 3 |
 | [aura-school-mammal-1](aura-school-mammal-1.md) | 无 | 群聚：你的其他哺乳纲随从获得 +1/+0；每有一个其他哺乳纲随从，再获得 +0/+1 | 1 |
+| [aura-tentacle-attack](aura-tentacle-attack.md) | 无 | 你的其他头足纲随从获得 +2 攻击力 | 1 |
 | [awakening](awakening.md) | 无 | 使你的所有随从获得 +1/+1 | 0 |
 | [bacteria-aura-plus-5](bacteria-aura-plus-5.md) | 无 | 你的细菌域随从获得 +5/+5 | 1 |
 | [bacteria-conditional-growth](bacteria-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次 | 1 |
@@ -87,6 +88,8 @@
 | [battlecry-self-plus-1-health](battlecry-self-plus-1-health.md) | battlecry | 战吼：获得 +1 生命值 | 1 |
 | [battlecry-summon-2-worker-bees](battlecry-summon-2-worker-bees.md) | battlecry | 战吼：召唤两个 2/2 的工蜂 | 1 |
 | [battlecry-summon-3-3-synthetic-cell](battlecry-summon-3-3-synthetic-cell.md) | battlecry | 战吼：召唤一个 3/3 的合成细胞（幼体） | 1 |
+| [battlecry-summon-tentacle-token](battlecry-summon-tentacle-token.md) | battlecry | 战吼：召唤一个 1/1 的触手 | 1 |
+| [battlecry-summon-three-tentacles](battlecry-summon-three-tentacles.md) | battlecry | 战吼：召唤三个 1/1 的触手 | 1 |
 | [berserk-all-attack](berserk-all-attack.md) | 无 | 使你的所有随从获得 +5 攻击力直到回合结束 | 1 |
 | [binomial-nomenclature](binomial-nomenclature.md) | 无 | 使你的所有动物随从获得一次成长 | 0 |
 | [biology-evolve](biology-evolve.md) | 无 | 使一个友方动物随从获得进化 | 1 |
@@ -185,6 +188,7 @@
 | [deathrattle-summon-spore-token-1](deathrattle-summon-spore-token-1.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的孢子 | 1 |
 | [deathrattle-summon-spore-token-2](deathrattle-summon-spore-token-2.md) | deathrattle | 分裂：死亡时召唤一个 2/2 的孢子 | 1 |
 | [deathrattle-summon-termite](deathrattle-summon-termite.md) | deathrattle | 亡语：召唤一个 1/2 的白蚁 | 1 |
+| [deathrattle-tentacle-damage](deathrattle-tentacle-damage.md) | deathrattle | 亡语：对随机一个敌方随从造成 2 点伤害 | 1 |
 | [deathrattle-termite-worker](deathrattle-termite-worker.md) | deathrattle | 亡语：召唤一个 3/5 的白蚁兵蚁 | 1 |
 | [decompose-ally-kill-pre-kill](decompose-ally-kill-pre-kill.md) | decompose | 分解：友方随从击杀敌方随从后，获得其被击杀前的生命值 | 1 |
 | [decompose-friendly-death-original](decompose-friendly-death-original.md) | decompose | 分解：友方随从死亡后，获得其原始生命值 | 4 |
@@ -194,7 +198,7 @@
 | [detonate-2](detonate-2.md) | 无 | 引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害 | 4 |
 | [devour-1](devour-1.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 1 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 1 |
 | [devour-2](devour-2.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 2 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 1 |
-| [devour-3](devour-3.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 3 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 2 |
+| [devour-3](devour-3.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 3 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 1 |
 | [devour-4](devour-4.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 4 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 2 |
 | [dichotomy-halve](dichotomy-halve.md) | 无 | 使随机一个敌方随从 −2 攻击力 | 1 |
 | [dive-1](dive-1.md) | 无 | 俯冲：战斗开始时，对攻击力最低的敌方随从造成等同于自身攻击力的伤害 | 4 |
@@ -281,7 +285,7 @@
 | [keyword-poison](keyword-poison.md) | poison | 剧毒：造成伤害后，若目标仍存活则将其消灭 | 8 |
 | [keyword-reborn](keyword-reborn.md) | reborn | 复生：以 1 点生命复活一次 | 15 |
 | [keyword-sow](keyword-sow.md) | sow | 播种：死亡时召唤一个 1/1 的幼苗 | 16 |
-| [keyword-stealth](keyword-stealth.md) | stealth | 潜行：无法被单体攻击与单体效果选中，造成伤害后打破 | 4 |
+| [keyword-stealth](keyword-stealth.md) | stealth | 潜行：无法被单体攻击与单体效果选中，造成伤害后打破 | 3 |
 | [keyword-taunt](keyword-taunt.md) | taunt | 嘲讽 | 21 |
 | [keyword-windfury](keyword-windfury.md) | windfury | 连击：每回合可攻击两次 | 11 |
 | [kill-spawn-egg](kill-spawn-egg.md) | 无 | 每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊 | 1 |
@@ -312,7 +316,7 @@
 | [michelangelo-chisel](michelangelo-chisel.md) | battlecry | 战吼：使一个友方随从获得 +1 攻击力 | 1 |
 | [michelangelo-sculpture](michelangelo-sculpture.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 1 |
 | [microbiology](microbiology.md) | 无 | 战斗开始时使敌方最左侧随从获得 1 层传染 | 5 |
-| [mimic-1](mimic-1.md) | 无 | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 5 |
+| [mimic-1](mimic-1.md) | 无 | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 4 |
 | [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 2 |
 | [mimic-3](mimic-3.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束 | 2 |
 | [mimicry-copy](mimicry-copy.md) | 无 | 复制一个友方随从 | 1 |
@@ -491,6 +495,7 @@
 | [trigger-summon-2-neutral-token-2-2](trigger-summon-2-neutral-token-2-2.md) | 无 | 召唤两个 2/2 的随从 | 1 |
 | [trigger-summon-2-spores-2-2](trigger-summon-2-spores-2-2.md) | 无 | 召唤两个 2/2 的孢子 | 1 |
 | [trigger-summon-2-worker-bees](trigger-summon-2-worker-bees.md) | 无 | 召唤两个 2/2 的工蜂 | 1 |
+| [trigger-tentacle-growth](trigger-tentacle-growth.md) | 无 | 每当一个友方头足纲随从进入战场，获得 +1 攻击力 | 1 |
 | [trigger-turn-start-self-plus-0-plus-1](trigger-turn-start-self-plus-0-plus-1.md) | 无 | 回合开始时获得 +0/+1 | 1 |
 | [trigger-virus-single-plus-1-plus-2](trigger-virus-single-plus-1-plus-2.md) | 无 | 使一个友方病毒随从获得 +1/+2 | 1 |
 | [undying-fungus-death](undying-fungus-death.md) | deathrattle | 亡语：使你的所有随从获得 +1/+1 | 1 |
