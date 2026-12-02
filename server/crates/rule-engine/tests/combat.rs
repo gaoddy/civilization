@@ -942,13 +942,14 @@ fn combat_state_hash_matches_golden_baseline() {
     // 新增 pending_effect_cards（延迟敌方效果牌）后哈希多写一组条目，金标准同步。
     // 新增固守、殿军、卸甲改变共享牌池构成，金标准同步；战斗行为不变。
     // 升时代费用改为按回合递减后，玩家哈希重新写入 era_start_turn，金标准同步。
+    // 移除 first_refresh_used（刷新改为固定 1 金币）后玩家哈希少写一个布尔值，金标准同步。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "b5fc3c81d7ede517",
+        "965a91d478558f8f",
         "固定场景的 state_hash 金标准"
     );
 }

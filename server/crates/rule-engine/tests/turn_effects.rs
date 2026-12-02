@@ -409,7 +409,6 @@ fn turn_start_skips_eliminated_players() {
 fn first_refresh_adds_extra_slot_once() {
     let (engine, mut state) = setup(1);
     state.players[0].hero = Some("galileo".to_string());
-    state.players[0].first_refresh_used = false;
     state.players[0].first_refresh_pending = true;
 
     engine
@@ -436,7 +435,6 @@ fn first_refresh_adds_extra_slot_once() {
 fn first_refresh_reads_hero_pool() {
     let (mut engine, mut state) = setup(1);
     state.players[0].hero = Some("galileo".to_string());
-    state.players[0].first_refresh_used = false;
     state.players[0].first_refresh_pending = true;
     // 从同名随从卡移除首次刷新技能，英雄池保留。
     let observation = engine
@@ -466,7 +464,6 @@ fn first_refresh_reads_hero_pool() {
 fn first_refresh_fires_only_once_per_turn() {
     let (engine, mut state) = setup(1);
     state.players[0].hero = Some("galileo".to_string());
-    state.players[0].first_refresh_used = false;
     state.players[0].first_refresh_pending = true;
 
     engine
@@ -488,16 +485,17 @@ fn first_refresh_fires_only_once_per_turn() {
 }
 
 #[test]
-fn era_upgrade_reroll_does_not_fire_first_refresh() {
+fn era_upgrade_does_not_reroll_or_fire_first_refresh() {
     let (engine, mut state) = setup(1);
     state.players[0].hero = Some("galileo".to_string());
     state.players[0].first_refresh_pending = true;
+    let shop_before = state.players[0].shop.clone();
 
     engine
         .apply(&mut state, 0, Intent::UpgradeEra)
         .expect("升时代应成功");
 
-    assert_eq!(state.players[0].shop.len(), 6, "升时代重抽不追加额外槽位");
+    assert_eq!(state.players[0].shop, shop_before, "升时代不重抽商店");
     assert!(
         state.players[0].first_refresh_pending,
         "升时代不消耗首次刷新触发"
@@ -522,10 +520,9 @@ fn first_refresh_pending_is_hashed_and_reset_each_turn() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn refresh_shop_free_sets_cost_zero() {
+fn refresh_shop_free_costs_no_gold() {
     let (engine, mut state) = setup(1);
     state.players[0].gold = 5;
-    state.players[0].first_refresh_used = true;
     state.players[0].first_refresh_pending = false;
 
     let events = engine.apply_op(
@@ -537,10 +534,6 @@ fn refresh_shop_free_sets_cost_zero() {
 
     assert!(events.contains(&GameEvent::ShopRolled { seat: 0 }));
     assert_eq!(state.players[0].gold, 5, "免费刷新不扣金币");
-    assert!(
-        state.players[0].first_refresh_used,
-        "免费刷新不消耗本回合免费额度"
-    );
 }
 
 #[test]
@@ -575,7 +568,6 @@ fn effect_refresh_fires_first_refresh_once() {
 fn refresh_shop_paid_costs_one_gold() {
     let (engine, mut state) = setup(1);
     state.players[0].gold = 5;
-    state.players[0].first_refresh_used = true;
     state.players[0].first_refresh_pending = false;
 
     let events = engine.apply_op(
@@ -593,7 +585,6 @@ fn refresh_shop_paid_costs_one_gold() {
 fn refresh_shop_without_gold_is_a_no_op() {
     let (engine, mut state) = setup(1);
     state.players[0].gold = 0;
-    state.players[0].first_refresh_used = true;
 
     let before = state_hash(&state);
     let events = engine.apply_op(

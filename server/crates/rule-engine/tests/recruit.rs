@@ -259,24 +259,22 @@ fn sell_missing_minion_rejects() {
 }
 
 #[test]
-fn reroll_first_is_free_then_costs_one() {
+fn reroll_costs_one_each_time() {
     let (engine, mut state) = turn_started(10);
     let card_id = minion_id(1);
     let before_pool = pool_count(&state, &card_id);
     assert_eq!(state.players[0].gold, 3);
-    assert!(!state.players[0].first_refresh_used);
 
     let outcome = engine
         .apply(&mut state, 0, Intent::RerollShop)
-        .expect("首次刷新免费");
+        .expect("刷新应成功");
     assert_eq!(outcome.events, vec![GameEvent::ShopRolled { seat: 0 }]);
-    assert_eq!(state.players[0].gold, 3);
-    assert!(state.players[0].first_refresh_used);
+    assert_eq!(state.players[0].gold, 2, "每次刷新扣 1 金");
 
     engine
         .apply(&mut state, 0, Intent::RerollShop)
-        .expect("第二次刷新应扣 1 金");
-    assert_eq!(state.players[0].gold, 2);
+        .expect("第二次刷新应成功");
+    assert_eq!(state.players[0].gold, 1);
     assert_eq!(pool_count(&state, &card_id), before_pool, "刷新不扣池");
 }
 
@@ -284,7 +282,6 @@ fn reroll_first_is_free_then_costs_one() {
 fn reroll_without_gold_rejects() {
     let (engine, mut state) = turn_started(11);
     state.players[0].gold = 0;
-    state.players[0].first_refresh_used = true;
     let before = state_hash(&state);
 
     let result = engine.apply(&mut state, 0, Intent::RerollShop);
@@ -294,7 +291,7 @@ fn reroll_without_gold_rejects() {
 }
 
 #[test]
-fn upgrade_era_costs_and_rerolls() {
+fn upgrade_era_costs_and_keeps_shop() {
     let (engine, mut state) = turn_started(12);
     state.players[0].gold = 10;
     let frozen_card = minion_id(2);
@@ -302,6 +299,7 @@ fn upgrade_era_costs_and_rerolls() {
     engine
         .apply(&mut state, 0, Intent::FreezeShop { slot: Some(0) })
         .expect("冻结应成功");
+    let shop_before = state.players[0].shop.clone();
 
     let outcome = engine
         .apply(&mut state, 0, Intent::UpgradeEra)
@@ -309,27 +307,20 @@ fn upgrade_era_costs_and_rerolls() {
 
     assert_eq!(state.players[0].era, Era::Primitive);
     assert_eq!(state.players[0].gold, 7, "第 2 回合费用从 4 降到 3");
-    assert!(
-        !state.players[0].first_refresh_used,
-        "免费重抽不占本回合免费刷新"
-    );
+    assert_eq!(state.players[0].shop, shop_before, "升时代不重抽、冻结保留");
     assert_eq!(
-        outcome.events[0],
-        GameEvent::EraUpgraded {
+        outcome.events,
+        vec![GameEvent::EraUpgraded {
             seat: 0,
             era: Era::Primitive,
-        }
-    );
-    assert!(outcome.events.contains(&GameEvent::ShopRolled { seat: 0 }));
-    assert_eq!(
-        state.players[0].shop[0].as_ref().map(|s| s.frozen),
-        Some(false)
+        }],
+        "升时代只发 EraUpgraded，不重抽商店"
     );
 
     engine
         .apply(&mut state, 0, Intent::RerollShop)
-        .expect("升时代后的首次手动刷新仍应免费");
-    assert_eq!(state.players[0].gold, 7);
+        .expect("之后的手动刷新应成功");
+    assert_eq!(state.players[0].gold, 6, "手动刷新每次扣 1 金");
 }
 
 #[test]

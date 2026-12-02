@@ -77,8 +77,8 @@ impl Policy for HeuristicPolicy {
     }
 }
 
-/// 手动刷新商店的金币价格：本回合首次刷新免费，之后每次 1 金币（与引擎一致）。
-const REROLL_PRICE: u8 = 1;
+/// 手动刷新商店的固定金币价格（与引擎 `recruit::REROLL_COST` 一致）。
+const REROLL_PRICE: u8 = rule_engine::recruit::REROLL_COST;
 
 /// 单座位在单个回合内最多重规划次数：防止引擎给出与 AI 计划不一致的拒绝后原地打转。
 pub const MAX_REPLANS_PER_SEAT_TURN: usize = 64;
@@ -1135,16 +1135,12 @@ fn has_buff_battlecry(card: &Card, catalog: &Catalog) -> bool {
     })
 }
 
-/// 商店没有任何买得起的随从时提议刷新；价格为本回合首次刷新免费、之后每次 1 金币。
+/// 商店没有任何买得起的随从时提议刷新；价格为每次刷新 1 金币。
 ///
 /// 刷新后商店若仍然买不起，商店里的随从价格都高于剩余金币，AI 会转向升时代或结束，
 /// 因此每回合最多连续刷新一次；引擎拒绝时驱动方会跳过该意图重新规划。
 fn choose_reroll(player: &PlayerState, catalog: &Catalog) -> Option<Intent> {
-    let price = if player.first_refresh_used {
-        REROLL_PRICE
-    } else {
-        0
-    };
+    let price = REROLL_PRICE;
 
     // 金币不够刷新价格，不刷
     if player.gold < price {

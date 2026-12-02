@@ -358,7 +358,6 @@ fn hash_player(hasher: &mut Hasher, player: &PlayerState) {
 
     hasher.i32(player.damage_dealt);
     hasher.bool(player.eliminated);
-    hasher.bool(player.first_refresh_used);
     hasher.bool(player.first_refresh_pending);
     hasher.bool(player.recruit_done);
     hasher.bool(player.froze_this_turn);

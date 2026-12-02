@@ -306,17 +306,18 @@ fn sell(
     Ok(Outcome::with(events))
 }
 
-/// `RerollShop` 的只读预检：首次刷新免费、之后每次 1 金的费用校验，不修改状态、
-/// 不消耗随机流。
+/// 手动刷新商店的固定费用；视图、扣费与机器人共用这一口径。
+pub const REROLL_COST: u8 = 1;
+
+/// `RerollShop` 的只读预检：每次刷新 1 金的费用校验，不修改状态、不消耗随机流。
 ///
 /// **不校验** `Recruit` 阶段、`recruit_done`、`eliminated` 与 `target`；调用方（视图层）
 /// 必须自行门控阶段与玩家状态，不能仅凭返回 `Ok` 认定该意图可操作。
 pub(crate) fn check_reroll(state: &GameState, seat: Seat) -> Result<(), Reject> {
     let player = player(state, seat)?;
-    let cost = u8::from(player.first_refresh_used);
     player
         .gold
-        .checked_sub(cost)
+        .checked_sub(REROLL_COST)
         .ok_or_else(|| Reject::new(RejectCode::NotEnoughGold, "刷新商店需要 1 金币"))?;
     Ok(())
 }
@@ -328,18 +329,11 @@ pub(crate) fn reroll(
 ) -> Result<Outcome, Reject> {
     check_reroll(state, seat)?;
 
-    let player = player(state, seat).expect("check_reroll 已保证座位存在");
-    let cost = u8::from(player.first_refresh_used);
-
     let player = state
         .players
         .get_mut(usize::from(seat))
         .expect("check_reroll 已保证座位存在");
-    if cost == 0 {
-        player.first_refresh_used = true;
-    } else {
-        player.gold -= cost;
-    }
+    player.gold -= REROLL_COST;
 
     // 手动刷新取消所有冻结并重抽全部槽位。
     roll_player(engine, state, seat, false);
@@ -351,8 +345,8 @@ pub(crate) fn reroll(
 
 /// 若本回合尚未触发首次刷新，则触发一次并清除标记；否则返回空事件。
 ///
-/// 手动 `RerollShop` 与效果驱动的 `RefreshShop` 共用这一闸门；升时代重抽与
-/// 回合开始自动刷新不调用本函数。
+/// 手动 `RerollShop` 与效果驱动的 `RefreshShop` 共用这一闸门；回合开始自动刷新
+/// 与升时代不调用本函数。
 pub(crate) fn maybe_fire_first_refresh(
     engine: &Engine,
     state: &mut GameState,
@@ -479,12 +473,8 @@ fn upgrade(engine: &Engine, state: &mut GameState, seat: Seat) -> Result<Outcome
         engine.trigger_achievement(state, seat, Achievement::OneSmallStep);
     }
 
-    // 升时代附带的免费重抽取消冻结、也不消耗本回合的免费刷新（core-rules.md:61）。
-    roll_player(engine, state, seat, false);
-    let mut events = vec![
-        GameEvent::EraUpgraded { seat, era: next },
-        GameEvent::ShopRolled { seat },
-    ];
+    // 升时代不重抽当前商店，冻结标记也原样保留；之后刷新才按新时代概率抽取。
+    let mut events = vec![GameEvent::EraUpgraded { seat, era: next }];
     events.extend(engine.fire_board(state, seat, Trigger::OnUpgradeEra));
     Ok(Outcome::with(events))
 }
@@ -1923,7 +1913,6 @@ mod tests {
                 setup: Box::new(|| {
                     let (engine, mut state) = setup(106);
                     state.players[0].gold = 0;
-                    state.players[0].first_refresh_used = true;
                     (engine, state)
                 }),
                 intent: Intent::RerollShop,

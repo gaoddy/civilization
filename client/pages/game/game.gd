@@ -513,7 +513,7 @@ func _on_era_transition_start(_old_era: int, new_era: int) -> void:
 ## 事件到音效：一封 `StateUpdate` 只处理一次，不按视图差异重复推断。
 ##
 ## 回合开始的自动重抽与 `TurnStarted` 同一批到达，只播商店入场音效；
-## 其余 `ShopRolled` 视为刷新（手动、首次免费、效果与升时代重抽）。
+## 其余 `ShopRolled` 视为刷新（手动与效果刷新）。
 func _on_game_events(events: Array) -> void:
 	var turn_started := false
 	var rolled := false

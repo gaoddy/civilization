@@ -532,7 +532,6 @@ pub struct PlayerState {
     pub minion_uses: BTreeMap<(InstanceId, String), u8>,
     pub damage_dealt: i32,
     pub eliminated: bool,
-    pub first_refresh_used: bool,
     /// 本回合的首次刷新是否尚未触发 `OnFirstRefresh`。
     pub first_refresh_pending: bool,
     /// 本回合是否已提交 `EndRecruit`（本玩家结束招募）；全员结束或超时后才进入 `Combat`。

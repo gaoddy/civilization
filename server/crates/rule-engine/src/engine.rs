@@ -81,7 +81,6 @@ impl Engine {
                 minion_uses: BTreeMap::new(),
                 damage_dealt: 0,
                 eliminated: false,
-                first_refresh_used: false,
                 first_refresh_pending: true,
                 recruit_done: false,
                 froze_this_turn: false,
@@ -152,7 +151,6 @@ impl Engine {
         let gold = self.first_turn_gold();
         for player in &mut state.players {
             player.gold = gold;
-            player.first_refresh_used = false;
             player.first_refresh_pending = true;
             player.recruit_done = false;
             player.froze_this_turn = false;
@@ -202,7 +200,6 @@ impl Engine {
             if player.eliminated {
                 continue;
             }
-            player.first_refresh_used = false;
             player.first_refresh_pending = true;
         }
 

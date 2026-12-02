@@ -24,14 +24,18 @@
 //! 2026-12-03 重定：升时代费用改为按回合递减（基础价 4/5/6/7/8/9、下限 0），
 //! 机器人升级时机与对局路径改变，两个种子的最终哈希与事件哈希同步更新；
 //! 驱动逻辑未变。
+//!
+//! 2026-12-03 重定：升时代不再重抽商店、手动刷新改为每次 1 金币（移除
+//! `first_refresh_used`），机器人刷新与升级后的商店路径改变，两个种子的
+//! 最终哈希与事件哈希同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x2a40_8124_a99a_b074);
-    assert_eq!(seed7.games[0].event_hash, 0xdbc5_11a3_16d7_17f6);
+    assert_eq!(seed7.games[0].final_hash, 0xee84_73c3_5987_e96f);
+    assert_eq!(seed7.games[0].event_hash, 0x85fc_d08a_ddc0_51ab);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x2b62_31fe_646e_a327);
-    assert_eq!(seed11.games[0].event_hash, 0xca7a_5f76_45db_2c60);
+    assert_eq!(seed11.games[0].final_hash, 0x57aa_b61f_2539_e5ee);
+    assert_eq!(seed11.games[0].event_hash, 0x1664_1e1f_195b_b5b4);
 }

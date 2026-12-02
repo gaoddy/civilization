@@ -21,8 +21,8 @@ const MAX_SHOP_SLOTS: usize = 7;
 impl Engine {
     /// `RefreshShop{free}`：立即重抽当前座位商店。
     ///
-    /// `free = true` 不扣金币、不消耗本回合免费刷新额度；无论免费与否，
-    /// 都通过与手动刷新相同的每回合闸门触发 `OnFirstRefresh`。
+    /// `free = true` 不扣金币；无论免费与否，都通过与手动刷新相同的每回合闸门
+    /// 触发 `OnFirstRefresh`。
     pub(crate) fn apply_refresh_shop(
         &self,
         state: &mut GameState,

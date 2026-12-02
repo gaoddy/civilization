@@ -721,7 +721,7 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
             shop,
             hand,
             board,
-            reroll_cost: u8::from(player.first_refresh_used),
+            reroll_cost: crate::recruit::REROLL_COST,
             upgrade_cost: crate::recruit::upgrade_cost(&engine.catalog.config, player, state.turn),
             recruited: player.recruit_done,
             pending_choices,

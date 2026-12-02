@@ -421,7 +421,7 @@ fn shops_only_show_remaining_copies() {
 }
 
 #[test]
-fn upgrade_era_returns_frozen_slot_copy_before_reroll() {
+fn upgrade_era_keeps_frozen_slots_and_pool_copies() {
     let (mut engine, mut state) = setup_with_gold(14);
     let card_id = prepare_single_minion(&mut engine, &mut state, 2);
 
@@ -431,23 +431,25 @@ fn upgrade_era_returns_frozen_slot_copy_before_reroll() {
     }
     let frozen_before = in_shops(&state, &card_id);
     assert_eq!(frozen_before, 2, "两份都被刷进商店并冻结");
+    let shop_before = state.players[0].shop.clone();
 
     engine
         .apply(&mut state, 0, Intent::UpgradeEra)
         .expect("金币足够时升时代应成功");
 
+    assert_eq!(state.players[0].shop, shop_before, "升时代不重抽商店");
     assert!(
         state.players[0]
             .shop
             .iter()
             .flatten()
-            .all(|slot| !slot.frozen),
-        "升时代重抽取消冻结"
+            .all(|slot| slot.frozen),
+        "升时代不清除冻结标记"
     );
     assert_eq!(
         state.pool.get(&card_id).copied().unwrap_or(0) + in_shops(&state, &card_id),
         2,
-        "冻结份先归还再重抽，份数守恒"
+        "商店份数不变，守恒"
     );
 }
 
