@@ -11,7 +11,7 @@
 //! 时，除 `can_end_recruit` 外的布尔值一律为 `false`（重复 `EndRecruit` 幂等成功）。
 
 use crate::combat;
-use crate::data::{Catalog, Era};
+use crate::data::Catalog;
 use crate::effects::{EVOLVE_CHOICES, EffectCtx, Op, TargetRef, Trigger};
 use crate::engine::Engine;
 use crate::intent::RejectCode;
@@ -722,12 +722,7 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
             hand,
             board,
             reroll_cost: u8::from(player.first_refresh_used),
-            upgrade_cost: engine
-                .catalog
-                .config
-                .era_costs
-                .get(era_index(player.era))
-                .copied(),
+            upgrade_cost: crate::recruit::upgrade_cost(&engine.catalog.config, player, state.turn),
             recruited: player.recruit_done,
             pending_choices,
             affordances: Affordances {
@@ -944,9 +939,4 @@ fn player_summary(state: &GameState, player: &PlayerState) -> PlayerSummaryView 
         placement: placement_of(state, player.seat),
         rank: settle::rank_of(state, player.seat),
     }
-}
-
-/// 时代在 `config.era_costs` 中的下标；未来时代为 6，超出费用表。
-fn era_index(era: Era) -> usize {
-    (era as usize).saturating_sub(1)
 }

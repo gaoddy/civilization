@@ -3,12 +3,12 @@
   "damage_cap": 15,
   "damage_floor": 1,
   "era_costs": [
+    4,
     5,
+    6,
     7,
-    9,
-    10,
-    11,
-    12
+    8,
+    9
   ],
   "gold_curve": [
     3,

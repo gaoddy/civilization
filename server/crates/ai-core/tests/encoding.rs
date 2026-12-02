@@ -134,7 +134,8 @@ fn observation_layout_is_stable() {
     // 卡牌 id 去拼音同样改变 CardIndex 排序，金标准随迁移更新。
     // 具名卡内容重做改变卡牌事实与索引顺序，金标准随内容基线更新。
     // 嘲讽缺口补齐新增 3 张卡，卡牌事实与索引顺序再次改变，金标准同步。
-    assert_eq!(fnv(&values), 0x35cb_45e2_597e_77a7);
+    // 升时代费用改为回合递减后，升级费用观测值改变，金标准同步。
+    assert_eq!(fnv(&values), 0xef2d_6ed6_0133_77a7);
 }
 
 #[test]

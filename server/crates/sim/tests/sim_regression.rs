@@ -20,14 +20,18 @@
 //! 2026-12-02 重定：嘲讽缺口补齐新增 3 张卡、关键词移除与效果牌敌方目标延迟结算
 //! 进入状态哈希，机器人对局路径改变，两个种子的最终哈希与事件哈希同步更新；
 //! 驱动逻辑未变。
+//!
+//! 2026-12-03 重定：升时代费用改为按回合递减（基础价 4/5/6/7/8/9、下限 0），
+//! 机器人升级时机与对局路径改变，两个种子的最终哈希与事件哈希同步更新；
+//! 驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x8435_c741_35b6_bc94);
-    assert_eq!(seed7.games[0].event_hash, 0x1472_cec1_844b_37d1);
+    assert_eq!(seed7.games[0].final_hash, 0x2a40_8124_a99a_b074);
+    assert_eq!(seed7.games[0].event_hash, 0xdbc5_11a3_16d7_17f6);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x30f4_5279_dc5f_be59);
-    assert_eq!(seed11.games[0].event_hash, 0x507b_735a_4ec0_c5e2);
+    assert_eq!(seed11.games[0].final_hash, 0x2b62_31fe_646e_a327);
+    assert_eq!(seed11.games[0].event_hash, 0xca7a_5f76_45db_2c60);
 }

@@ -10,6 +10,7 @@ use rule_engine::engine::Engine;
 use rule_engine::events::GameEvent;
 use rule_engine::hash::state_hash;
 use rule_engine::intent::{Intent, RejectCode};
+use rule_engine::recruit::upgrade_cost;
 use rule_engine::state::{
     GameState, HandCard, InstanceId, MinionInstance, PendingChoice, Phase, Seat,
 };
@@ -307,7 +308,7 @@ fn upgrade_era_costs_and_rerolls() {
         .expect("升时代应成功");
 
     assert_eq!(state.players[0].era, Era::Primitive);
-    assert_eq!(state.players[0].gold, 5);
+    assert_eq!(state.players[0].gold, 7, "第 2 回合费用从 4 降到 3");
     assert!(
         !state.players[0].first_refresh_used,
         "免费重抽不占本回合免费刷新"
@@ -328,13 +329,60 @@ fn upgrade_era_costs_and_rerolls() {
     engine
         .apply(&mut state, 0, Intent::RerollShop)
         .expect("升时代后的首次手动刷新仍应免费");
-    assert_eq!(state.players[0].gold, 5);
+    assert_eq!(state.players[0].gold, 7);
+}
+
+#[test]
+fn upgrade_cost_decays_each_turn_and_floors_at_zero() {
+    let (engine, state) = turn_started(21);
+    assert_eq!(state.turn, 2, "turn_started 已进入第 2 回合");
+    let config = &engine.catalog.config;
+    let player = &state.players[0];
+
+    assert_eq!(upgrade_cost(config, player, 1), Some(4));
+    assert_eq!(upgrade_cost(config, player, 2), Some(3));
+    assert_eq!(upgrade_cost(config, player, 3), Some(2));
+    assert_eq!(upgrade_cost(config, player, 4), Some(1));
+    assert_eq!(upgrade_cost(config, player, 5), Some(0));
+    assert_eq!(upgrade_cost(config, player, 8), Some(0), "降到 0 后保持 0");
+}
+
+#[test]
+fn upgrade_resets_cost_to_new_era_base() {
+    let (engine, mut state) = turn_started(22);
+    state.turn = 4;
+    state.players[0].gold = 10;
+
+    engine
+        .apply(&mut state, 0, Intent::UpgradeEra)
+        .expect("费用降到 1 时应能升级");
+
+    assert_eq!(state.players[0].era, Era::Primitive);
+    assert_eq!(state.players[0].era_start_turn, 4);
+    let config = &engine.catalog.config;
+    let player = &state.players[0];
+    assert_eq!(upgrade_cost(config, player, 4), Some(5), "新时代首回合原价");
+    assert_eq!(upgrade_cost(config, player, 5), Some(4));
+}
+
+#[test]
+fn upgrade_at_zero_cost_spends_no_gold() {
+    let (engine, mut state) = turn_started(23);
+    state.turn = 10;
+    state.players[0].gold = 0;
+
+    engine
+        .apply(&mut state, 0, Intent::UpgradeEra)
+        .expect("费用为 0 时应能免费升级");
+
+    assert_eq!(state.players[0].era, Era::Primitive);
+    assert_eq!(state.players[0].gold, 0);
 }
 
 #[test]
 fn upgrade_without_gold_rejects() {
     let (engine, mut state) = turn_started(13);
-    state.players[0].gold = 4;
+    state.players[0].gold = 2;
     let before = state_hash(&state);
 
     let result = engine.apply(&mut state, 0, Intent::UpgradeEra);

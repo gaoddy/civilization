@@ -298,6 +298,7 @@ fn hash_player(hasher: &mut Hasher, player: &PlayerState) {
     hasher.u16(player.gold_debt);
     hasher.u8(player.gold_debt_installment);
     hasher.u8(era_tag(player.era));
+    hasher.u8(player.era_start_turn);
 
     hasher.len(player.shop.len());
     for slot in &player.shop {

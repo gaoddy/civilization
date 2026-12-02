@@ -72,6 +72,7 @@ impl Engine {
                 gold_debt: 0,
                 gold_debt_installment: 0,
                 era: Era::Prehistoric,
+                era_start_turn: 1,
                 shop: vec![None; config.shop_slots],
                 board: Vec::new(),
                 hand: Vec::new(),

@@ -70,6 +70,36 @@ fn assert_all_false(affordances: &Affordances) {
 }
 
 #[test]
+fn upgrade_cost_in_view_decays_with_turn() {
+    let (engine, mut state) = setup();
+
+    state.turn = 1;
+    assert_eq!(
+        view(&engine, &state, 0)
+            .expect("座位存在")
+            .self_view
+            .upgrade_cost,
+        Some(4)
+    );
+    state.turn = 3;
+    assert_eq!(
+        view(&engine, &state, 0)
+            .expect("座位存在")
+            .self_view
+            .upgrade_cost,
+        Some(2)
+    );
+    state.turn = 6;
+    assert_eq!(
+        view(&engine, &state, 0)
+            .expect("座位存在")
+            .self_view
+            .upgrade_cost,
+        Some(0)
+    );
+}
+
+#[test]
 fn hero_power_reads_hero_pool() {
     let (mut engine, state) = setup();
     let hero_id = state.players[0].hero.clone().expect("应已选择英雄");

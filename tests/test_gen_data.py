@@ -72,7 +72,7 @@ class GenCardDataTest(unittest.TestCase):
         cfg = json.loads(gen_card_data.build(ROOT)["config.json"])
         text = (ROOT / "docs/current/product/systems/economy-and-numbers.md").read_text()
         costs = [int(n) for n in re.findall(r"\| [^|]+ → [^|]+ \| (\d+) \|", text)]
-        self.assertEqual(costs, [5, 7, 9, 10, 11, 12])
+        self.assertEqual(costs, [4, 5, 6, 7, 8, 9])
         self.assertEqual(cfg["era_costs"], costs)
         for row in cfg["shop_weights"]:
             self.assertEqual(len(row), 7)

@@ -423,6 +423,19 @@ pub(crate) fn fire_first_refresh(
     events
 }
 
+/// 当前时代的升级费用：进入该时代首回合为原价，之后每回合 −1，最低 0。
+///
+/// 未来时代没有升级费用，返回 `None`。视图、扣费与机器人共用这一口径。
+pub fn upgrade_cost(
+    config: &crate::data::GameConfig,
+    player: &PlayerState,
+    turn: u8,
+) -> Option<u16> {
+    let base = *config.era_costs.get(era_index(player.era))?;
+    let stayed = turn.saturating_sub(player.era_start_turn);
+    Some(base.saturating_sub(u16::from(stayed)))
+}
+
 /// `UpgradeEra` 的只读预检：未到未来时代且金币足够，不修改状态、不消耗随机流。
 ///
 /// **不校验** `Recruit` 阶段、`recruit_done`、`eliminated` 与 `target`；调用方（视图层）
@@ -430,12 +443,7 @@ pub(crate) fn fire_first_refresh(
 pub(crate) fn check_upgrade(engine: &Engine, state: &GameState, seat: Seat) -> Result<(), Reject> {
     let player = player(state, seat)?;
     next_era(player.era).ok_or_else(|| Reject::new(RejectCode::AlreadyMaxEra, "已处于未来时代"))?;
-    let cost = engine
-        .catalog
-        .config
-        .era_costs
-        .get(era_index(player.era))
-        .copied()
+    let cost = upgrade_cost(&engine.catalog.config, player, state.turn)
         .ok_or_else(|| Reject::new(RejectCode::AlreadyMaxEra, "已处于未来时代"))?;
     let cost = u8::try_from(cost).unwrap_or(u8::MAX);
     player
@@ -450,12 +458,7 @@ fn upgrade(engine: &Engine, state: &mut GameState, seat: Seat) -> Result<Outcome
 
     let player = player(state, seat).expect("check_upgrade 已保证座位存在");
     let next = next_era(player.era).expect("check_upgrade 已保证可以升级");
-    let cost = engine
-        .catalog
-        .config
-        .era_costs
-        .get(era_index(player.era))
-        .copied()
+    let cost = upgrade_cost(&engine.catalog.config, player, state.turn)
         .expect("check_upgrade 已保证时代费用存在");
     let cost = u8::try_from(cost).unwrap_or(u8::MAX);
     let remaining_gold = player
@@ -470,6 +473,7 @@ fn upgrade(engine: &Engine, state: &mut GameState, seat: Seat) -> Result<Outcome
             .expect("check_upgrade 已保证座位存在");
         player.gold = remaining_gold;
         player.era = next;
+        player.era_start_turn = state.turn;
     }
     if next == Era::Future {
         engine.trigger_achievement(state, seat, Achievement::OneSmallStep);
@@ -1931,7 +1935,7 @@ mod tests {
                 name: "金币不足升时代",
                 setup: Box::new(|| {
                     let (engine, mut state) = setup(107);
-                    state.players[0].gold = 4;
+                    state.players[0].gold = 2;
                     (engine, state)
                 }),
                 intent: Intent::UpgradeEra,
@@ -2133,7 +2137,8 @@ mod tests {
             let (engine, mut state) = (case.setup)();
             let before = state_hash(&state);
 
-            let checked = (case.check)(&engine, &state).unwrap_err();
+            let checked = (case.check)(&engine, &state)
+                .expect_err(&format!("{}：check_* 应返回拒绝", case.name));
             assert_eq!(
                 before,
                 state_hash(&state),

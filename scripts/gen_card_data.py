@@ -32,7 +32,7 @@ CONFIG = {
     "turn_limit": 20,
     "damage_cap": 15,
     "damage_floor": 1,
-    "era_costs": [5, 7, 9, 10, 11, 12],
+    "era_costs": [4, 5, 6, 7, 8, 9],
     "pool_counts": [16, 15, 13, 11, 9, 7, 5],
     "shop_weights": [
         [100, 0, 0, 0, 0, 0, 0],

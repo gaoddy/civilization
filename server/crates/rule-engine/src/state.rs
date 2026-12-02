@@ -521,6 +521,8 @@ pub struct PlayerState {
     /// 每回合开始自动偿还的借款金额。
     pub gold_debt_installment: u8,
     pub era: Era,
+    /// 进入当前时代的回合号；升级费用按它与当前回合的差值递减。
+    pub era_start_turn: u8,
     pub shop: Vec<Option<ShopSlot>>,
     pub board: Vec<MinionInstance>,
     pub hand: Vec<HandCard>,

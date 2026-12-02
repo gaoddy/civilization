@@ -118,10 +118,10 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
     let catalog = &engine.catalog;
 
     // 判断是否优先升级：盘面弱且金币足够升级后还剩余
-    let should_prioritize_upgrade = should_upgrade_before_buy(player, catalog, state.turn.into());
+    let should_prioritize_upgrade = should_upgrade_before_buy(player, catalog, state.turn);
 
     // 判断是否卖弱牌换金升级：盘面有弱随从且卖后金币够升级
-    let should_sell_for_upgrade = should_sell_minion_for_upgrade(player, catalog);
+    let should_sell_for_upgrade = should_sell_minion_for_upgrade(player, catalog, state.turn);
 
     // 判断是否卖低星换高星：满盘 + 手里有更高星随从
     let should_sell_for_better = should_sell_for_upgrade_minion(player, catalog);
@@ -135,7 +135,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
             choose_pending(state, player, catalog, blocked),
             choose_hero_power(state, player, engine),
             choose_sell_weakest(player, catalog),
-            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            can_upgrade(player, catalog, state.turn).then_some(Intent::UpgradeEra),
             choose_fill_board(player, catalog),
             choose_buy(player, catalog),
             choose_reroll(player, catalog),
@@ -149,7 +149,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
             choose_sell_lowest_tier(player, catalog),
             choose_fill_board(player, catalog),
             choose_buy(player, catalog),
-            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            can_upgrade(player, catalog, state.turn).then_some(Intent::UpgradeEra),
             choose_reroll(player, catalog),
             choose_play_effect(player, catalog, blocked),
         ]
@@ -161,7 +161,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
             choose_sell_off_playstyle(player, catalog),
             choose_fill_board(player, catalog),
             choose_buy(player, catalog),
-            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            can_upgrade(player, catalog, state.turn).then_some(Intent::UpgradeEra),
             choose_reroll(player, catalog),
             choose_play_effect(player, catalog, blocked),
         ]
@@ -170,7 +170,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
         [
             choose_pending(state, player, catalog, blocked),
             choose_hero_power(state, player, engine),
-            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            can_upgrade(player, catalog, state.turn).then_some(Intent::UpgradeEra),
             choose_fill_board(player, catalog),
             choose_buy(player, catalog),
             choose_reroll(player, catalog),
@@ -184,7 +184,7 @@ pub fn plan(state: &GameState, seat: Seat, engine: &Engine, blocked: &[Intent]) 
             choose_hero_power(state, player, engine),
             choose_fill_board(player, catalog),
             choose_buy(player, catalog),
-            can_upgrade(player, catalog).then_some(Intent::UpgradeEra),
+            can_upgrade(player, catalog, state.turn).then_some(Intent::UpgradeEra),
             choose_reroll(player, catalog),
             choose_play_effect(player, catalog, blocked),
             None, // 占位保持数组长度一致
@@ -819,32 +819,26 @@ pub fn strength(catalog: &Catalog, minion: &MinionInstance) -> i32 {
     }
 }
 
-fn can_upgrade(player: &PlayerState, catalog: &Catalog) -> bool {
-    let era_index = player.era as usize - 1;
-    let Some(cost) = catalog.config.era_costs.get(era_index) else {
+fn can_upgrade(player: &PlayerState, catalog: &Catalog, turn: u8) -> bool {
+    let Some(cost) = rule_engine::recruit::upgrade_cost(&catalog.config, player, turn) else {
         return false;
     };
-    u16::from(player.gold) >= *cost
+    u16::from(player.gold) >= cost
 }
 
 /// 判断是否应优先升级而非买牌：
 /// 1. 弱势升级：盘面弱 + 金币够升级后还剩3+
 /// 2. 强势升级：盘面强 + 金币非常充裕（升级后还剩6+）
-fn should_upgrade_before_buy(player: &PlayerState, catalog: &Catalog, turn: u16) -> bool {
+fn should_upgrade_before_buy(player: &PlayerState, catalog: &Catalog, turn: u8) -> bool {
     // 前3回合不优先升级，让启发式先建立棋盘
     if turn <= 3 {
         return false;
     }
 
-    let era_index = player.era as usize - 1;
-    let Some(&upgrade_cost) = catalog.config.era_costs.get(era_index) else {
+    let Some(upgrade_cost) = rule_engine::recruit::upgrade_cost(&catalog.config, player, turn)
+    else {
         return false;
     };
-
-    // 已到最高时代（era_costs 数组长度决定最高时代）
-    if era_index >= catalog.config.era_costs.len() - 1 {
-        return false;
-    }
 
     let board_size = player.board.len();
     let total_strength: i32 = player.board.iter().map(|m| strength(catalog, m)).sum();
@@ -872,14 +866,14 @@ fn should_upgrade_before_buy(player: &PlayerState, catalog: &Catalog, turn: u16)
 }
 
 /// 判断是否卖弱牌攒钱升级：盘面有3+随从、最弱随从强度<30、卖后金币够升级。
-fn should_sell_minion_for_upgrade(player: &PlayerState, catalog: &Catalog) -> bool {
+fn should_sell_minion_for_upgrade(player: &PlayerState, catalog: &Catalog, turn: u8) -> bool {
     // 盘面少于3个随从不卖
     if player.board.len() < 3 {
         return false;
     }
 
-    let era_index = player.era as usize - 1;
-    let Some(&upgrade_cost) = catalog.config.era_costs.get(era_index) else {
+    let Some(upgrade_cost) = rule_engine::recruit::upgrade_cost(&catalog.config, player, turn)
+    else {
         return false;
     };
 
@@ -1805,8 +1799,9 @@ mod tests {
     #[test]
     fn sell_off_playstyle_sells_weakest_off_style_minion() {
         // 满盘、哺乳过半、商店有买得起的哺乳替补：卖最弱的非哺乳随从（海口中鱼，id 5）。
+        // 用未来时代排除「卖牌攒钱升级」分支，只考验流派转型。
         let (engine, mut state) =
-            recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Prehistoric);
+            recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Future);
         state.players[0].shop = vec![Some(shop_slot(100, "cave-painter"))];
         assert!(should_sell_off_playstyle(
             &state.players[0],

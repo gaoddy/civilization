@@ -261,6 +261,10 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-02 第三十五次重定：具名卡题材贴合与独特性强化重做了多张卡的效果与
 /// 技能，启发式机器人的购买与战斗路径改变，20 局中 19 局最终哈希重定（第 6 局，
 /// 下标 5，路径不变）；本次只同步数据与基线，不改规则引擎。
+///
+/// 2026-12-03 第三十六次重定：升时代费用改为按回合递减（基础价 4/5/6/7/8/9、
+/// 下限 0），机器人的升级与买牌时机改变，20 局最终哈希全部重定；本次同时按实测
+/// 重生成 `games[]` 明细。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

@@ -84,6 +84,7 @@
 | `R-PLAT-REL-055` | TestFlight 内测分发 | 已确认 | v0.2 | 无 | [testflight-distribution.md](testflight-distribution.md) |
 | `R-CONT-DATA-056` | 具名卡题材贴合与独特性强化 | 实施中 | v0.1 | 1 项 | [named-card-identity.md](named-card-identity.md) |
 | `R-CONT-DATA-057` | 嘲讽缺口补齐与敌方效果牌结算 | 已确认 | v0.1 | 无 | [taunt-mechanics-gaps.md](taunt-mechanics-gaps.md) |
+| `R-BAL-RULE-058` | 升时代费用回合递减 | 已实现 | v0.1 | 无 | [era-upgrade-cost-decay.md](era-upgrade-cost-decay.md) |
 
 ## 相关文档
 
