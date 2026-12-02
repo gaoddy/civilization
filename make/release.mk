@@ -1,6 +1,12 @@
 # 客户端发布：商店上传与公证，统一走 fastlane。由根 Makefile include。
 # Ruby 优先 Homebrew（系统 Ruby 2.6 跑不了 bundler 2.7.2，后者要求 Ruby >= 3.2），可用 RUBY/BUNDLE 覆盖。
-RUBY   ?= $(if $(wildcard /opt/homebrew/opt/ruby/bin/ruby),/opt/homebrew/opt/ruby/bin/ruby,$(shell command -v ruby))
+RUBY_BIN_DIR ?= /opt/homebrew/opt/ruby/bin
+# bundle exec 通过 PATH 解析 ruby 可执行文件；不前置 Homebrew 目录时会命中系统 Ruby 2.6，
+# fastlane 加载 gem 时版本错乱。PATH 只在本 make 的 recipe 与子进程内生效。
+ifneq ($(wildcard $(RUBY_BIN_DIR)/ruby),)
+export PATH := $(RUBY_BIN_DIR):$(PATH)
+endif
+RUBY   ?= $(if $(wildcard $(RUBY_BIN_DIR)/ruby),$(RUBY_BIN_DIR)/ruby,$(shell command -v ruby))
 # fastlane 2.230 的 gemspec 要求 bundler < 3.0，而 Homebrew Ruby 4 自带 bundler 4；
 # 固定使用 2.7.x，缺失时由 release-setup 安装。BUNDLE 仍可用 make 变量覆盖。
 BUNDLE_VERSION ?= 2.7.2
