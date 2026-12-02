@@ -15,7 +15,7 @@ export FASTLANE_SKIP_UPDATE_CHECK
 RELEASE_ENV ?= $(HOME)/.config/civilization/release-env.sh
 load_release_env = if [ -f "$(RELEASE_ENV)" ]; then . "$(RELEASE_ENV)"; fi
 
-.PHONY: release-setup release-check-env release-ios-testflight release-android-internal
+.PHONY: release-setup release-check-env release-ios-testflight release-android-internal release-macos-notarize
 
 release-setup:
 	@$(RUBY) -e 'exit(RUBY_VERSION.split(".").first.to_i >= 3 ? 0 : 1)' || { echo "需要 Ruby >= 3.0，当前 $(shell $(RUBY) -v)" >&2; exit 1; }
@@ -76,3 +76,27 @@ release-android-internal: release-check-env client-export-android-check
 	[ -f "$$aab" ] || { echo "缺少 AAB 产物：$$aab" >&2; exit 1; }; \
 	CIVILIZATION_ANDROID_AAB="$$aab" $(FASTLANE) android internal; \
 	$(PYTHON) scripts/android_version_code.py commit --code "$$code"
+
+# macOS Steam 公证：导出 Steam 包 → client-sign-steam 签名 → fastlane 公证与 staple。
+# Steam 包不读 CLIENT_SERVER_URL（SERVER_URL 直接写进构建配置），ENV 只作为发布门禁，
+# 因此不调用 client-env-check。凭证在 source 之后检查，缺失时不触发 Godot 导出。
+release-macos-notarize: release-check-env
+	@set -e; set -a; $(load_release_env); set +a; \
+	missing=0; \
+	[ -n "$$SERVER_URL" ] || { echo "缺少环境变量：SERVER_URL" >&2; missing=1; }; \
+	[ -n "$$STEAM_APP_ID" ] || { echo "缺少环境变量：STEAM_APP_ID" >&2; missing=1; }; \
+	[ -n "$$CODESIGN_IDENTITY" ] || { echo "缺少环境变量：CODESIGN_IDENTITY" >&2; missing=1; }; \
+	[ -n "$$APP_STORE_CONNECT_API_KEY_ID" ] || { echo "缺少环境变量：APP_STORE_CONNECT_API_KEY_ID" >&2; missing=1; }; \
+	[ -n "$$APP_STORE_CONNECT_API_ISSUER_ID" ] || { echo "缺少环境变量：APP_STORE_CONNECT_API_ISSUER_ID" >&2; missing=1; }; \
+	if [ -n "$$APP_STORE_CONNECT_API_KEY_PATH" ] && [ ! -f "$$APP_STORE_CONNECT_API_KEY_PATH" ]; then \
+	  echo "APP_STORE_CONNECT_API_KEY_PATH 指向的文件不存在：$$APP_STORE_CONNECT_API_KEY_PATH" >&2; missing=1; \
+	fi; \
+	if [ -z "$$APP_STORE_CONNECT_API_KEY_PATH" ] && [ -z "$$APP_STORE_CONNECT_API_KEY_CONTENT" ]; then \
+	  echo "缺少环境变量：APP_STORE_CONNECT_API_KEY_PATH 或 APP_STORE_CONNECT_API_KEY_CONTENT" >&2; missing=1; \
+	fi; \
+	[ "$$missing" = 0 ] || exit 1; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=steam; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-sign-steam; \
+	id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
+	app="$(CURDIR)/$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
+	CIVILIZATION_MACOS_APP="$$app" $(FASTLANE) macos notarize

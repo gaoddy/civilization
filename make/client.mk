@@ -28,7 +28,7 @@ CLIENT_BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 	client-run client-run-platform-check client-run-check client-run-ios-check _client-run-macos _client-run-ios _client-run-invalid \
 	client-env-check client-export-templates client-export client-export-platform-check \
 	client-export-ios-project _client-export-macos _client-export-local _client-export-steam _client-export-ios \
-	_client-export-android _client-export-invalid client-export-android-check client-notarize steam-upload \
+	_client-export-android _client-export-invalid client-export-android-check client-sign-steam client-notarize steam-upload \
 	ui-wireframe ui-wireframe-all ui-preview ui-preview-check \
 	run export run-iphone run-ipad run-phone run-tablet run-desktop run-ios \
 	export-macos export-local export-steam export-ios export-android export-aab \
@@ -428,16 +428,15 @@ _client-export-steam: client-export-templates client-import
 	cp "$$stamp" "$$app/Contents/Resources/build-stamp.json"; \
 	echo "Steam 产物：$$app"
 
-# 签名与公证：先签嵌套 dylib（Steam 覆盖层由 Steam 客户端注入，需关闭库校验），
-# 再签 .app；公证通过后 staple 票据，最后交给 Gatekeeper 复核。产物与上次导出同号同环境。
-client-notarize:
-	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-notarize 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
+# Steam 包签名：先签嵌套 dylib（Steam 覆盖层由 Steam 客户端注入，需关闭库校验），
+# 再签 .app 并打包 zip；只签名不公证，供公证入口与免公证分发复用。
+client-sign-steam:
+	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-sign-steam 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
 	@id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
 	app="$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
 	zip="$(STEAM_OUTPUT)/Civilization-steam-$$id.zip"; \
 	[ -d "$$app" ] || { echo "缺少 $$app，先运行 make client-export PLATFORM=steam" >&2; exit 1; }; \
 	[ -n "$(CODESIGN_IDENTITY)" ] || { echo "需要 CODESIGN_IDENTITY，例如 'Developer ID Application: 名称 (TEAMID)'" >&2; exit 1; }; \
-	[ -n "$(NOTARY_PROFILE)" ] || { echo "需要 NOTARY_PROFILE（用 xcrun notarytool store-credentials 创建）" >&2; exit 1; }; \
 	set -e; \
 	for lib in "$$app/Contents/Frameworks/"*.dylib; do \
 	  codesign --force --timestamp --options runtime --sign "$(CODESIGN_IDENTITY)" "$$lib"; \
@@ -448,6 +447,18 @@ client-notarize:
 	codesign --verify --deep --strict --verbose=2 "$$app"; \
 	rm -f "$$zip"; \
 	ditto -c -k --sequesterRsrc --keepParent "$$app" "$$zip"; \
+	echo "已签名：$$app"; \
+	echo "已打包：$$zip"
+
+# 签名与公证：依赖 client-sign-steam 的签名产物，提交 notarytool 并 staple 票据，
+# 最后交给 Gatekeeper 复核。产物与上次导出同号同环境。
+client-notarize: client-sign-steam
+	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-notarize 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
+	@[ -n "$(NOTARY_PROFILE)" ] || { echo "需要 NOTARY_PROFILE（用 xcrun notarytool store-credentials 创建）" >&2; exit 1; }
+	@id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
+	app="$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
+	zip="$(STEAM_OUTPUT)/Civilization-steam-$$id.zip"; \
+	set -e; \
 	xcrun notarytool submit "$$zip" --keychain-profile "$(NOTARY_PROFILE)" --wait; \
 	xcrun stapler staple "$$app"; \
 	xcrun stapler validate "$$app"; \
