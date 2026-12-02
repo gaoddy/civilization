@@ -132,7 +132,8 @@ fn observation_layout_is_stable() {
     // 对手压力两维插在 header 之后，全向量后移两格，哈希随任务 6 更新。
     // 新增卡牌改变 CardIndex 排序后，编码里的卡牌索引随之改变，金标准同步。
     // 卡牌 id 去拼音同样改变 CardIndex 排序，金标准随迁移更新。
-    assert_eq!(fnv(&values), 0x1bd7_d418_e420_b7a7);
+    // 具名卡内容重做改变卡牌事实与索引顺序，金标准随内容基线更新。
+    assert_eq!(fnv(&values), 0xddfb_565a_597b_b7a7);
 }
 
 #[test]

@@ -257,6 +257,10 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 升级卖出，本次同时补上流派转型卖出门槛（盘面已满、主导流派过半、存在
 /// 同流派替补）。启发式机器人的卖出与后续买牌路径改变，本批次 20 局最终
 /// 哈希全部重定。
+///
+/// 2026-12-02 第三十五次重定：具名卡题材贴合与独特性强化重做了多张卡的效果与
+/// 技能，启发式机器人的购买与战斗路径改变，20 局中 19 局最终哈希重定（第 5 局
+/// 路径不变）；本次只同步数据与基线，不改规则引擎。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

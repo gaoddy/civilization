@@ -662,7 +662,7 @@ fn hand_card_requires_target_for_target_effect_card() {
     let (engine, mut state) = setup();
     state.players[0]
         .hand
-        .push(HandCard::effect(9_000, "city-state-decree"));
+        .push(HandCard::effect(9_000, "inspiration"));
 
     let seat_view = view(&engine, &state, 0).expect("座位 0 的视图应存在");
     assert!(

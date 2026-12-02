@@ -593,7 +593,7 @@ fn play_effect_card_fires_effect_then_on_use() {
     place(&engine.catalog, &mut state, 0, 1, "rock-painter");
     state.players[0]
         .hand
-        .push(HandCard::effect(9_000, "olympic-festival"));
+        .push(HandCard::effect(9_000, "inspiration"));
 
     engine
         .apply(
@@ -642,11 +642,11 @@ fn coverage_counts_all_effect_segments() {
 
     let total: usize = coverage.values().sum();
     // 英雄主动技能各带一段 `OnActivate` 效果，效果段总数随之上升。
-    assert_eq!(total, 465, "已提交数据的全部效果段都应被统计");
-    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::Growth)), Some(&36));
-    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::ModifyStats)), Some(&17));
+    assert_eq!(total, 516, "已提交数据的全部效果段都应被统计");
+    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::Growth)), Some(&43));
+    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::ModifyStats)), Some(&28));
     assert_eq!(coverage.get(&(Trigger::OnUse, Op::ModifyStats)), Some(&1));
-    assert_eq!(coverage.get(&(Trigger::OnActivate, Op::Growth)), Some(&13));
+    assert_eq!(coverage.get(&(Trigger::OnActivate, Op::Growth)), Some(&14));
     assert_eq!(
         coverage.get(&(Trigger::OnActivate, Op::ModifyStats)),
         Some(&5)

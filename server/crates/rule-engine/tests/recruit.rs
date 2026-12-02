@@ -1226,12 +1226,12 @@ fn start_game_fills_turn_one_shops() {
 // 口径：存在合法目标但未指定或指定不合法 → `NO_VALID_TARGET`，整条意图被拒绝且
 // 不产生任何状态变化；池为空 → 允许执行、效果落空。
 
-/// 战吼「使一个友方随从获得成长」，需要目标。
+/// 战吼「使一个友方随从获得一次成长；若其为哺乳纲，改为两次」，需要目标。
 const BATTLECRY_TARGET: &str = "bisheng";
-/// 战吼「使一个友方机械获得成长」，己方无机械时池为空。
+/// 战吼「使一个友方机械随从获得 +2 攻击力」，己方无机械时池为空。
 const BATTLECRY_TRIBE_TARGET: &str = "archimedes";
-/// 效果牌「使一个友方随从获得 +1/+1」，需要目标。
-const EFFECT_CARD_TARGET: &str = "city-state-decree";
+/// 效果牌「使一个友方随从获得一次成长」，需要目标。
+const EFFECT_CARD_TARGET: &str = "inspiration";
 
 fn put_champion(
     engine: &Engine,
@@ -1431,7 +1431,10 @@ fn play_battlecry_with_target_applies_effect() {
         .iter()
         .find(|minion| minion.instance_id == 9_000)
         .expect("目标随从仍在棋盘");
-    assert_eq!(target.stats.attack.growth, 1, "战吼成长命中目标");
+    assert_eq!(
+        target.stats.attack.growth, 2,
+        "毕昇战吼对哺乳纲目标改为两次成长"
+    );
     assert_eq!(state.players[0].board.len(), 2, "打出的随从进入棋盘");
     assert!(state.players[0].hand.is_empty());
 }
@@ -1989,10 +1992,10 @@ fn machine_filter_target_pool_includes_machine_source() {
         .expect("来源自身进入机械筛选的目标池");
 
     assert!(state.pending.is_empty(), "待选被消费");
-    // archimedes 是攻击力 0 的机械随从：成长按普通随从 +1/+1。
-    assert_eq!(state.players[0].board[0].stats.attack.growth, 1);
+    // archimedes 战吼给友方机械 +2 攻击力，来源自身也在机械目标池内。
+    assert_eq!(state.players[0].board[0].stats.attack.permanent, 2);
     assert_eq!(
-        state.players[0].board[0].stats.health.growth, 1,
+        state.players[0].board[0].stats.health.permanent, 0,
         "机械战吼命中自身"
     );
 }
