@@ -44,7 +44,7 @@ fn aura_cards_are_flagged() {
     let catalog = catalog();
     let facts = CardFacts::build(&catalog);
     let flagged = catalog.cards.values().filter(|c| c.aura_core).count();
-    assert_eq!(flagged, 69);
+    assert_eq!(flagged, 70);
     assert!(facts.get("eel").expect("鳗鱼").aura_core);
     assert!(!facts.get("bisheng").expect("毕昇").aura_core);
 }
