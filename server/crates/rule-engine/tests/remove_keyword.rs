@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use common::{effects_of, minion, place, setup, test_catalog};
 use rule_engine::combat::keyword_set;
 use rule_engine::data::{Card, CardType, Catalog, Skill};
-use rule_engine::effects::{Duration, EffectCtx, Op};
+use rule_engine::effects::{Duration, EffectCtx, Op, validate_effects};
 use rule_engine::keyword::{Keyword, KeywordSet};
 use rule_engine::settle::{Pairing, fold_auras};
 use rule_engine::state::{AuraEffect, GameState, Phase};
@@ -56,6 +56,39 @@ fn parses_remove_keyword_effect() {
     let effects =
         effects_of("OnPlayEffect|RemoveKeyword|friendly:single|keyword=taunt,duration=permanent");
     assert_eq!(effects[0].op, Op::RemoveKeyword);
+}
+
+#[test]
+fn remove_keyword_rejects_unknown_keyword_and_layer_value() {
+    // 结构化 JSON 绕过 DSL 解析期的语义校验，直接覆盖加载链路使用的 `validate_effects`。
+    let unknown: Vec<rule_engine::effects::Effect> = serde_json::from_str(
+        r#"[{"trigger":"on_play_effect","op":"remove_keyword","selector":{"kind":"side","side":"friendly","pick":"single","filters":[]},"params":{"keyword":{"keyword":"taun"},"duration":"permanent"}}]"#,
+    )
+    .expect("未知关键词应能反序列化");
+    let errors = validate_effects(&unknown).expect_err("未知关键词必须拒绝");
+    assert!(
+        errors
+            .iter()
+            .any(|message| message.contains("keyword 非法")),
+        "{errors:?}"
+    );
+
+    let layered: Vec<rule_engine::effects::Effect> = serde_json::from_str(
+        r#"[{"trigger":"on_play_effect","op":"remove_keyword","selector":{"kind":"side","side":"friendly","pick":"single","filters":[]},"params":{"keyword":{"keyword":"armor","value":3},"duration":"permanent"}}]"#,
+    )
+    .expect("层数应能反序列化");
+    let errors = validate_effects(&layered).expect_err("层数必须拒绝");
+    assert!(
+        errors.iter().any(|message| message.contains("不支持层数")),
+        "{errors:?}"
+    );
+
+    // 压制按关键词整体生效：armor 不带层数合法，表示移除全部护甲。
+    let whole: Vec<rule_engine::effects::Effect> = serde_json::from_str(
+        r#"[{"trigger":"on_play_effect","op":"remove_keyword","selector":{"kind":"side","side":"friendly","pick":"single","filters":[]},"params":{"keyword":{"keyword":"armor"},"duration":"permanent"}}]"#,
+    )
+    .expect("整体移除应能反序列化");
+    validate_effects(&whole).expect("armor 整体移除应合法");
 }
 
 #[test]
@@ -171,6 +204,36 @@ fn combat_duration_removal_clears_before_settle() {
         .expect("骑士应仍在持久棋盘");
     assert!(knight.revoked.is_empty(), "战斗时长压制不应写回");
     assert!(keyword_set(&engine.catalog, knight).contains(Keyword::Taunt));
+}
+
+#[test]
+fn recruit_permanent_removal_persists_through_settle() {
+    let catalog = test_catalog();
+    let (engine, mut state) = setup(14);
+    place(&catalog, &mut state, 0, 1, "knight");
+    let remove =
+        effects_of("OnPlayEffect|RemoveKeyword|friendly:single|keyword=taunt,duration=permanent");
+    let ctx = EffectCtx {
+        seat: 0,
+        source: None,
+        target: Some(1),
+        event_target: None,
+        golden: false,
+        level_override: None,
+    };
+    engine.apply_op(&mut state, &remove[0], &ctx, None);
+
+    state.phase = Phase::Settle;
+    engine.resolve_settle(&mut state).expect("结算应成功");
+
+    let knight = &state.players[0].board[0];
+    assert!(
+        knight
+            .revoked
+            .contains(&("taunt".to_string(), Duration::Permanent)),
+        "招募期永久压制应跨结算保留"
+    );
+    assert!(!keyword_set(&catalog, knight).contains(Keyword::Taunt));
 }
 
 #[test]

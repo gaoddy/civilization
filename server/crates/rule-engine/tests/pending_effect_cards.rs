@@ -244,3 +244,106 @@ fn ghost_battle_uses_only_own_pending() {
     let wall = &state.players[0].board[0];
     assert_eq!((wall.attack(), wall.health()), (0, 10), "己方持久数值不变");
 }
+
+#[test]
+fn pending_effect_cards_fire_in_play_order() {
+    let mut catalog = test_catalog();
+    add_effect_card(
+        &mut catalog,
+        "grow",
+        "OnPlayEffect|Growth|enemy:single|times=1",
+    );
+    add_effect_card(
+        &mut catalog,
+        "strip-growth",
+        "OnPlayEffect|RemoveGrowth|enemy:single",
+    );
+    add_dummy(&mut catalog, "target", 0, 10);
+    let (engine, _) = Engine::new(catalog.clone(), [7; 32], test_playstyles());
+    let grow = PendingEffectCard {
+        seat: 0,
+        card_id: "grow".to_string(),
+        level_override: None,
+    };
+    let strip = PendingEffectCard {
+        seat: 0,
+        card_id: "strip-growth".to_string(),
+        level_override: None,
+    };
+    let defenders = [minion(&catalog, 2, "target")];
+
+    let log = simulate_with(
+        &engine,
+        &[minion(&catalog, 1, "target")],
+        &defenders,
+        0,
+        1,
+        0,
+        &mut rng(),
+        CombatSetup {
+            attacker_pending_effects: &[grow.clone(), strip.clone()],
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        log.defender_final[0].attack(),
+        0,
+        "先成长后移除成长：成长应被清除"
+    );
+
+    let log = simulate_with(
+        &engine,
+        &[minion(&catalog, 1, "target")],
+        &defenders,
+        0,
+        1,
+        0,
+        &mut rng(),
+        CombatSetup {
+            attacker_pending_effects: &[strip, grow],
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        log.defender_final[0].attack(),
+        1,
+        "先移除成长后成长：后者应正常生效"
+    );
+}
+
+#[test]
+fn ghost_side_permanent_removal_is_not_written_back() {
+    let (mut engine, mut state) = setup(25);
+    add_effect_card(
+        &mut engine.catalog,
+        "strip",
+        "OnPlayEffect|RemoveKeyword|enemy:single|keyword=taunt,duration=permanent",
+    );
+    add_dummy(&mut engine.catalog, "wall", 0, 10);
+    state.players[0].board = vec![minion(&engine.catalog, 1, "wall")];
+    state.players[3].eliminated = true;
+    state.players[3].board = vec![minion(&engine.catalog, 2, "knight")];
+    state.pending_effect_cards = vec![PendingEffectCard {
+        seat: 0,
+        card_id: "strip".to_string(),
+        level_override: None,
+    }];
+    state.phase = Phase::Combat;
+    state.ranking = vec![3];
+    state.pairings = vec![Pairing {
+        a: 0,
+        b: 0,
+        ghost: Some(3),
+    }];
+
+    engine.resolve_combat(&mut state).expect("战斗结算应成功");
+
+    assert!(
+        state.players[3].board[0].revoked.is_empty(),
+        "幽灵克隆上的永久压制不应写回幽灵原棋盘"
+    );
+    assert!(
+        state.players[0].board[0].revoked.is_empty(),
+        "敌方目标的压制不应写回攻击方棋盘"
+    );
+}
