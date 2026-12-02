@@ -210,11 +210,21 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
                 &mut errors,
             );
         }
-        // 移除必须有可回滚的时长；`instant` 会在记录时被丢弃。
-        Params::RemoveKeyword(params)
-            if params.duration.unwrap_or(Duration::Instant) == Duration::Instant =>
-        {
-            errors.push("RemoveKeyword 的 duration 只接受 permanent / combat".to_string());
+        Params::RemoveKeyword(params) => {
+            // 移除必须有可回滚的时长；`instant` 会在记录时被丢弃。
+            if params.duration.unwrap_or(Duration::Instant) == Duration::Instant {
+                errors.push("RemoveKeyword 的 duration 只接受 permanent / combat".to_string());
+            }
+            if !KEYWORD_BASES.contains(&params.keyword.keyword.as_str()) {
+                errors.push(format!("keyword 非法 {:?}", params.keyword.keyword));
+            }
+            // 压制按关键词整体生效，层数语义未定义，带层数按数据错误拒绝。
+            if params.keyword.value.is_some() {
+                errors.push(format!(
+                    "RemoveKeyword 不支持层数，实为 {:?}",
+                    params.keyword.value
+                ));
+            }
         }
         // 七下西洋只由主动技能结算：选择自身、无目标，回合数上限必须在 1–7。
         Params::SevenVoyages(params) => {
