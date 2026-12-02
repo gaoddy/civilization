@@ -11,7 +11,7 @@
 | `id` | 是 | `^[a-z][a-z0-9-]*$`，等于文件名 |
 | `kind` | 否 | `effect`（缺省）或 `keyword`；`keyword` 模板只提供文案，不产生效果段 |
 | `trigger` | `kind=effect` 必填 | 触发时机，取值与引擎 `Trigger` 白名单一致 |
-| `op` | `kind=effect` 必填 | 原语，取值与引擎 `Op` 白名单一致 |
+| `op` | `kind=effect` 必填 | 原语，取值与引擎 `Op` 白名单一致（含量关键词相关原语 `GrantKeyword` / `RemoveKeyword`） |
 | `selector` | `kind=effect` 必填 | 选择器原文，可含 `{参数}` 占位 |
 | `params` | 否 | 参数原文，可含 `{参数}` 占位；无参数时省略 |
 | `arg.<name>` | 否 | 参数声明，一行一个 |
