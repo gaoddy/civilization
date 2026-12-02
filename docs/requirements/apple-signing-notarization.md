@@ -40,3 +40,5 @@ macOS 产物需要 Developer ID 签名与公证后才能直接分发；相关账
 
 - [v0.2 版本入口](../versions/v0.2/README.md)
 - [移动端适配（iOS）](../current/product/ui/mobile-adaptation.md) §7
+- [TestFlight 内测分发](testflight-distribution.md)（R-PLAT-REL-055）
+- [客户端发布（Fastlane）](../current/technical/client/release.md)

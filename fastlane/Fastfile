@@ -2,11 +2,6 @@ default_platform(:ios)
 
 BUNDLE_ID = "com.civilization.banner"
 
-# 仓库根目录：Fastfile 位于 fastlane/ 下。
-def repo_root
-  File.expand_path("..", __dir__)
-end
-
 # 必填环境变量：缺失时直接失败并点名变量，避免上传到错误账号或空配置。
 def require_env(name)
   value = ENV[name]

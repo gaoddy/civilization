@@ -38,3 +38,4 @@ Android AAB 已可导出；Google Play 开发者账号、应用条目与上传�
 
 - [v0.2 版本入口](../versions/v0.2/README.md)
 - [Android 端适配](../versions/v0.2/product/ui/android-adaptation.md)
+- [客户端发布（Fastlane）](../current/technical/client/release.md)
