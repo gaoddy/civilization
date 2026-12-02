@@ -275,9 +275,9 @@ func card(id: String) -> Dictionary:
     return cards.get(id, {})
 
 
-## 是否进入商店卡池、共享牌池、三连与发现；缺字段按进池处理。
+## 是否进入商店卡池、共享牌池、三连与发现；缺字段按库存态处理。
 func in_shop_pool(entry: Dictionary) -> bool:
-    return bool(entry.get("in_shop_pool", true))
+    return bool(entry.get("in_shop_pool", false))
 
 
 ## 英雄卡条目；英雄只用于开局选人，不参与商店与牌池。
