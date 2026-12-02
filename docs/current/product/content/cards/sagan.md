@@ -11,6 +11,7 @@ attack: 0
 health: 20
 skills: [aura-other-plus-0-plus-3]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 卡尔·萨根

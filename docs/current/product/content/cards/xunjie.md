@@ -8,6 +8,7 @@ categories: [play:bird, play:insect]
 taxon: military
 cost: 1
 skills: [trigger-minion-windfury-this-turn]
+in_shop_pool: true
 ---
 
 # 迅捷

@@ -8,6 +8,7 @@ categories: [play:plant]
 taxon: biology
 cost: 1
 skills: [trigger-friendly-plant-breed-2]
+in_shop_pool: true
 ---
 
 # 光合作用

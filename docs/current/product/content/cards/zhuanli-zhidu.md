@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: economics
 cost: 2
 skills: [trigger-all-mech-growth-once]
+in_shop_pool: true
 ---
 
 # 专利制度

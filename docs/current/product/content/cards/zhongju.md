@@ -8,6 +8,7 @@ categories: [play:mammal, play:machine]
 taxon: military
 cost: 4
 skills: [combatstart-all-enemies-damage-4]
+in_shop_pool: true
 ---
 
 # 终局

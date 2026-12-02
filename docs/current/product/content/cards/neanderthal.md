@@ -11,6 +11,7 @@ attack: 4
 health: 7
 skills: [aura-adjacent-mammal, shout]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 尼安德特人

@@ -10,6 +10,7 @@ era: modern
 attack: 1
 health: 5
 skills: [deathrattle-friendly-bacteria-growth-once]
+in_shop_pool: true
 ---
 
 # 大肠杆菌

@@ -10,6 +10,7 @@ era: classical
 attack: 0
 health: 10
 skills: [battlecry-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 荷马

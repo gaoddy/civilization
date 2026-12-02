@@ -10,6 +10,7 @@ era: primitive
 attack: 6
 health: 11
 skills: [deathrattle-all-enemies-damage-2, decompose-kill-original]
+in_shop_pool: true
 ---
 
 # 马勃

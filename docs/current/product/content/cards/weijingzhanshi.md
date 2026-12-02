@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 7
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 维京战士

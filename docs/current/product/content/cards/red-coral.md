@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 19
 skills: [revive-2, keyword-armor-1, trigger-cnidarian-permanent-taunt]
+in_shop_pool: true
 ---
 
 # 红珊瑚

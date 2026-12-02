@@ -8,6 +8,7 @@ categories: [play:fish, play:cephalopod, play:protozoa]
 taxon: biology
 cost: 2
 skills: [trigger-copy-friendly-minion]
+in_shop_pool: true
 ---
 
 # 复制

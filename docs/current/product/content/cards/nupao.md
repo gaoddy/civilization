@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 4
 skills: [combatstart-leftmost-damage-4, shout]
+in_shop_pool: true
 ---
 
 # 弩炮

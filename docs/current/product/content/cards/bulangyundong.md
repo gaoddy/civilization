@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: physics
 cost: 1
 skills: [combatstart-random-enemy-damage-2]
+in_shop_pool: true
 ---
 
 # 布朗运动

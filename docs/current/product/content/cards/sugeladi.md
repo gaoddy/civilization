@@ -10,6 +10,7 @@ era: classical
 attack: 0
 health: 7
 skills: [battlecry-friendly-plus-1-health]
+in_shop_pool: true
 ---
 
 # 苏格拉底

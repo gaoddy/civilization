@@ -11,6 +11,7 @@ attack: 3
 health: 3
 skills: [aura-other-insect-plus-0-plus-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 蚂蚁

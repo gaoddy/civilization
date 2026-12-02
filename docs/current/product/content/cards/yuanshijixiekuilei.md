@@ -10,6 +10,7 @@ era: primitive
 attack: 5
 health: 4
 skills: [keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 原始机械傀儡

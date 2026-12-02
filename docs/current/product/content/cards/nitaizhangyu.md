@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 3
 skills: [mimic-3]
+in_shop_pool: true
 ---
 
 # 拟态章鱼

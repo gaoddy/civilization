@@ -10,6 +10,7 @@ era: modern
 attack: 5
 health: 8
 skills: [deathrattle-summon-2-2-hela-cell-clone, shout]
+in_shop_pool: true
 ---
 
 # 海拉细胞

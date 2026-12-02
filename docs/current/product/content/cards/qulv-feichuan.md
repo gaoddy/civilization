@@ -10,6 +10,7 @@ era: future
 attack: 12
 health: 15
 skills: [keyword-ignore-taunt]
+in_shop_pool: true
 ---
 
 # 曲率飞船

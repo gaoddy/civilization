@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 4
 skills: [keyword-ignore-taunt]
+in_shop_pool: true
 ---
 
 # 机器狗

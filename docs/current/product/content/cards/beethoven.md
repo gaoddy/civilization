@@ -10,6 +10,7 @@ era: industrial
 attack: 4
 health: 8
 skills: [human-growth-twice]
+in_shop_pool: true
 ---
 
 # 贝多芬

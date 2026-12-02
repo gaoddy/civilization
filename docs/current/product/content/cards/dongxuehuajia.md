@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 2
 skills: [battlecry-friendly-plus-1-health]
+in_shop_pool: true
 ---
 
 # 洞穴画家

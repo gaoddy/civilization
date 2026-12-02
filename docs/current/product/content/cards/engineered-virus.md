@@ -10,6 +10,7 @@ era: future
 attack: 8
 health: 15
 skills: [keyword-contagion, combatstart-all-enemies-contagion-1]
+in_shop_pool: true
 ---
 
 # 基因工程病毒

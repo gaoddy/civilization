@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: biology
 cost: 2
 skills: [trigger-mammal-all-growth-once]
+in_shop_pool: true
 ---
 
 # 集体狩猎

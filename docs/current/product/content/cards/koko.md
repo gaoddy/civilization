@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 12
 skills: [battlecry-friendly-growth-once, shout]
+in_shop_pool: true
 ---
 
 # 大猩猩科科

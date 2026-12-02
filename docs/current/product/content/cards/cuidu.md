@@ -8,6 +8,7 @@ categories: [play:reptile, play:cephalopod, play:cnidarian]
 taxon: chemistry
 cost: 1
 skills: [trigger-friendly-single-poison-this-turn]
+in_shop_pool: true
 ---
 
 # 淬毒

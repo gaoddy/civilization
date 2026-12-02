@@ -10,6 +10,7 @@ era: prehistoric
 attack: 4
 health: 9
 skills: [deathrattle-summon-2-coral-polyps]
+in_shop_pool: true
 ---
 
 # 鹿角珊瑚

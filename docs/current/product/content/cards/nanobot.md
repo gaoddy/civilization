@@ -10,6 +10,7 @@ era: future
 attack: 8
 health: 10
 skills: [keyword-ignore-taunt, keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 纳米机器人

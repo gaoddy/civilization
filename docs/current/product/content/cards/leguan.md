@@ -8,6 +8,7 @@ categories: [play:mammal, play:cnidarian]
 taxon: philosophy
 cost: 0
 skills: [trigger-friendly-single-plus-1-plus-1-this-turn]
+in_shop_pool: true
 ---
 
 # 乐观

@@ -10,6 +10,7 @@ era: prehistoric
 attack: 10
 health: 15
 skills: [deathrattle-summon-2-ammonites, mimic-1]
+in_shop_pool: true
 ---
 
 # 菊石

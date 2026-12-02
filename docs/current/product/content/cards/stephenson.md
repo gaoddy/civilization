@@ -11,6 +11,7 @@ attack: 8
 health: 9
 skills: [aura-other-mech-plus-1-plus-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 史蒂芬孙

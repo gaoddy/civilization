@@ -8,6 +8,7 @@ categories: [play:fungus]
 taxon: biology
 cost: 3
 skills: [combatstart-all-enemies-damage-2]
+in_shop_pool: true
 ---
 
 # 腐殖爆发

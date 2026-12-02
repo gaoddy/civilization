@@ -10,6 +10,7 @@ era: industrial
 attack: 6
 health: 7
 skills: [keyword-ignore-taunt, battlecry-friendly-mech-growth-once]
+in_shop_pool: true
 ---
 
 # 内燃机

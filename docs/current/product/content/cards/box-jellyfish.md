@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 11
 skills: [keyword-poison, keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 箱水母

@@ -10,6 +10,7 @@ era: modern
 attack: 2
 health: 6
 skills: [combatstart-random-enemy-contagion-1]
+in_shop_pool: true
 ---
 
 # 葡萄球菌

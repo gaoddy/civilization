@@ -10,6 +10,7 @@ era: classical
 attack: 7
 health: 6
 skills: [deathrattle-friendly-insect-growth-twice, keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 蝴蝶

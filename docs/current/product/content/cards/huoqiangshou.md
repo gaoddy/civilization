@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 5
 skills: [battlecry-random-enemy-damage-2, shout]
+in_shop_pool: true
 ---
 
 # 火枪手

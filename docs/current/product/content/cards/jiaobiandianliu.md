@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: physics
 cost: 2
 skills: [trigger-friendly-plus-2-attack-this-turn]
+in_shop_pool: true
 ---
 
 # 交变电流

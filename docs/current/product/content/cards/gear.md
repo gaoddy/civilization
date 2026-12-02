@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 3
 skills: [keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 齿轮

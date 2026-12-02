@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: earth-science
 cost: 2
 skills: [trigger-discover-tribe-minion]
+in_shop_pool: true
 ---
 
 # 勘探

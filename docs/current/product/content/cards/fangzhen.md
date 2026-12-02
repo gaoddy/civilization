@@ -8,6 +8,7 @@ categories: [play:mammal, play:reptile]
 taxon: military
 cost: 1
 skills: [trigger-friendly-human-taunt-until-turn-end]
+in_shop_pool: true
 ---
 
 # 方阵

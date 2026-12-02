@@ -10,6 +10,7 @@ era: industrial
 attack: 4
 health: 6
 skills: [keyword-contagion, combatstart-all-enemies-contagion-1]
+in_shop_pool: true
 ---
 
 # 肺结核

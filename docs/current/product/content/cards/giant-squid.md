@@ -10,6 +10,7 @@ era: modern
 attack: 9
 health: 5
 skills: [keyword-stealth, devour-3]
+in_shop_pool: true
 ---
 
 # 大王乌贼

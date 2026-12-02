@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 4
 skills: [battlecry-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 屠夫

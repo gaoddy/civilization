@@ -10,6 +10,7 @@ era: future
 attack: 0
 health: 16
 skills: [battlecry-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 冯·诺依曼

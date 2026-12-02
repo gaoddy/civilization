@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 6
 skills: [trigger-friendly-growth-self-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 石斧匠

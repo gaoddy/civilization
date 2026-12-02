@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: information-computing
 cost: 3
 skills: [trigger-mech-optimal-attack-this-turn]
+in_shop_pool: true
 ---
 
 # 人工智能

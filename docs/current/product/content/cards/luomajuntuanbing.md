@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 4
 skills: [keyword-taunt, battlecry-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 罗马军团兵

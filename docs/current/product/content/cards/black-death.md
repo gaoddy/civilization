@@ -10,6 +10,7 @@ era: feudal
 attack: 4
 health: 9
 skills: [deathrattle-all-enemies-humans-minus-2-health, combatstart-random-enemy-contagion-1]
+in_shop_pool: true
 ---
 
 # 黑死病

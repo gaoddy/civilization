@@ -10,6 +10,7 @@ era: primitive
 attack: 4
 health: 8
 skills: [trigger-friendly-evolve-self-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 始祖兽

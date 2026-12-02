@@ -8,6 +8,7 @@ categories: [play:reptile]
 taxon: biology
 cost: 2
 skills: [trigger-reptile-single-poison-this-turn]
+in_shop_pool: true
 ---
 
 # 毒牙

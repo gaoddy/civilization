@@ -8,6 +8,7 @@ categories: [play:plant]
 taxon: biology
 cost: 1
 skills: [trigger-friendly-plant-sow]
+in_shop_pool: true
 ---
 
 # 播种季

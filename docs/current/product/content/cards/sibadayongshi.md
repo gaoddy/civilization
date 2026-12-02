@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 5
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 斯巴达勇士

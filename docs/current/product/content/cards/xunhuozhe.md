@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 5
 skills: [battlecry-other-friendly-humans-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 驯火者

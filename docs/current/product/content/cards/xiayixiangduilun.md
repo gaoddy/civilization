@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: physics
 cost: 2
 skills: [trigger-minion-windfury-this-turn]
+in_shop_pool: true
 ---
 
 # 狭义相对论

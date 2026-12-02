@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 10
 skills: [mimic-2, mimic-1]
+in_shop_pool: true
 ---
 
 # 吸血鬼乌贼

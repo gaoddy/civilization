@@ -11,6 +11,7 @@ attack: 6
 health: 4
 skills: [keyword-taunt, aura-school-fish-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 河豚

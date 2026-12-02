@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: military
 cost: 1
 skills: [trigger-friendly-plus-2-attack]
+in_shop_pool: true
 ---
 
 # 磨刀

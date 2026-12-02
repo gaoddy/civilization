@@ -8,6 +8,7 @@ categories: [play:mammal, play:insect]
 taxon: military
 cost: 3
 skills: [trigger-all-friendly-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 激励

@@ -10,6 +10,7 @@ era: modern
 attack: 9
 health: 9
 skills: [battlecry-other-friendly-humans-plus-1-attack, battlecry-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 工业工人

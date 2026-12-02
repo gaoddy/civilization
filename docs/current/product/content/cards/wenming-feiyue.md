@@ -8,6 +8,7 @@ categories: [play:mammal, play:plant]
 taxon: history
 cost: 4
 skills: [trigger-all-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 文明飞跃

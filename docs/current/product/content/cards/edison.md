@@ -10,6 +10,7 @@ era: industrial
 attack: 10
 health: 8
 skills: [invention-factory]
+in_shop_pool: true
 ---
 
 # 爱迪生

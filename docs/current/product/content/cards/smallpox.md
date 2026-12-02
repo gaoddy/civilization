@@ -10,6 +10,7 @@ era: primitive
 attack: 4
 health: 4
 skills: [deathrattle-all-enemies-minus-1-health]
+in_shop_pool: true
 ---
 
 # 天花

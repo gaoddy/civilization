@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 17
 skills: [shout]
+in_shop_pool: true
 ---
 
 # 鲁迅

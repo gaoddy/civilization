@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 4
 skills: [battlecry-friendly-bird-growth-once, dive-1]
+in_shop_pool: true
 ---
 
 # 乌鸦

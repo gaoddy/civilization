@@ -8,6 +8,7 @@ categories: [play:mammal, play:protozoa]
 taxon: biology
 cost: 2
 skills: [trigger-discover-tribe-minion]
+in_shop_pool: true
 ---
 
 # 进化论

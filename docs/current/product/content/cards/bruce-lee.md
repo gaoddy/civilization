@@ -11,6 +11,7 @@ attack: 6
 health: 7
 skills: [keyword-windfury, aura-school-mammal]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 李小龙

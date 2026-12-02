@@ -10,6 +10,7 @@ era: feudal
 attack: 2
 health: 3
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 骑士

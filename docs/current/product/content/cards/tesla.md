@@ -10,6 +10,7 @@ era: industrial
 attack: 0
 health: 17
 skills: [alternating-current]
+in_shop_pool: true
 ---
 
 # 特斯拉

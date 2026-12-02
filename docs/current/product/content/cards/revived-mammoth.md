@@ -11,6 +11,7 @@ attack: 10
 health: 8
 skills: [keyword-evolve, aura-school-mammal]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 复活猛犸

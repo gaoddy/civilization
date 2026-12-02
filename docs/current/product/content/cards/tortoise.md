@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 7
 skills: [keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 陆龟

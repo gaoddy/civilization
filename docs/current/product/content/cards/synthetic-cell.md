@@ -10,6 +10,7 @@ era: future
 attack: 6
 health: 11
 skills: [keyword-evolve, keyword-contagion]
+in_shop_pool: true
 ---
 
 # 合成细胞

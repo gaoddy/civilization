@@ -10,6 +10,7 @@ era: industrial
 attack: 6
 health: 8
 skills: [battlecry-all-mech-growth-once, shout]
+in_shop_pool: true
 ---
 
 # 发明家

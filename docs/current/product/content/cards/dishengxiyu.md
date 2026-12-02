@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: psychology
 cost: 1
 skills: [trigger-friendly-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 低声细语

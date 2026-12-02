@@ -11,6 +11,7 @@ attack: 3
 health: 2
 skills: [trigger-2-humans-self-plus-1-plus-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 部落战士

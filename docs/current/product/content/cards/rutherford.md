@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 20
 skills: [combat-random-enemy-damage-3]
+in_shop_pool: true
 ---
 
 # 卢瑟福

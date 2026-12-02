@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 3
 skills: [battlecry-random-enemy-damage-1]
+in_shop_pool: true
 ---
 
 # 攻城槌

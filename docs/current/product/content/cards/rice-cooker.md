@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 5
 skills: [battlecry-friendly-human-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 电饭煲

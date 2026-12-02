@@ -10,6 +10,7 @@ era: primitive
 attack: 5
 health: 4
 skills: [battlecry-other-insect-growth-once]
+in_shop_pool: true
 ---
 
 # 蝗虫

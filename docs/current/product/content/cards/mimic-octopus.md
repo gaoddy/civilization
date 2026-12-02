@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 7
 skills: [mimic-3]
+in_shop_pool: true
 ---
 
 # 拟态章鱼（大型）

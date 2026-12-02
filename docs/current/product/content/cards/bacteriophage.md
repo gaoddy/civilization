@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 16
 skills: [convert-3, microbiology]
+in_shop_pool: true
 ---
 
 # 噬菌体（肌尾）

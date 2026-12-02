@@ -10,6 +10,7 @@ era: modern
 attack: 5
 health: 5
 skills: [keyword-assemble-1, shout]
+in_shop_pool: true
 ---
 
 # 留声机

@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 5
 skills: [deathrattle-random-enemy-minus-1-health]
+in_shop_pool: true
 ---
 
 # 肺炎链球菌

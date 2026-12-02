@@ -10,6 +10,7 @@ era: feudal
 attack: 6
 health: 7
 skills: [decompose-friendly-death-original]
+in_shop_pool: true
 ---
 
 # 松露

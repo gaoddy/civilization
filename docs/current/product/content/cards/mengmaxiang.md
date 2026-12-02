@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 6
 skills: [deathrattle-all-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 猛犸象

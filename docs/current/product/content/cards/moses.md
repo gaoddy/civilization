@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 14
 skills: [battlecry-all-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 摩西

@@ -8,6 +8,7 @@ categories: [play:reptile, play:machine]
 taxon: military
 cost: 1
 skills: [trigger-friendly-single-divine-shield]
+in_shop_pool: true
 ---
 
 # 护盾

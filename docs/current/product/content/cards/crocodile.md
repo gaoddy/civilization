@@ -10,6 +10,7 @@ era: prehistoric
 attack: 4
 health: 9
 skills: [keyword-poison, keyword-taunt]
+in_shop_pool: true
 ---
 
 # 鳄鱼

@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 10
 skills: [battlecry-self-growth-twice]
+in_shop_pool: true
 ---
 
 # 带粉色头套的猩猩

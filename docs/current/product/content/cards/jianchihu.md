@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 5
 skills: [combatstart-if-2-biology-self-plus-2-attack]
+in_shop_pool: true
 ---
 
 # 剑齿虎

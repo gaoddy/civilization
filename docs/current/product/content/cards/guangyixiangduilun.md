@@ -8,6 +8,7 @@ categories: [play:mammal, play:machine]
 taxon: physics
 cost: 3
 skills: [combatstart-all-enemies-damage-2]
+in_shop_pool: true
 ---
 
 # 广义相对论

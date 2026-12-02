@@ -10,6 +10,7 @@ era: modern
 attack: 11
 health: 3
 skills: [keyword-ignore-taunt, shout]
+in_shop_pool: true
 ---
 
 # 飞机

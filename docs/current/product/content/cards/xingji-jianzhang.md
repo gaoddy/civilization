@@ -10,6 +10,7 @@ era: future
 attack: 15
 health: 16
 skills: [keyword-taunt, shout]
+in_shop_pool: true
 ---
 
 # 星际舰长

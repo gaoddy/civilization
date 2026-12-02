@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 8
 skills: [keyword-assemble-2]
+in_shop_pool: true
 ---
 
 # 蒸汽机

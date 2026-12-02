@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 11
 skills: [battlecry-all-biology-growth-once]
+in_shop_pool: true
 ---
 
 # 李耳

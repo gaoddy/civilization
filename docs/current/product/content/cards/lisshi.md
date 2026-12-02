@@ -10,6 +10,7 @@ era: feudal
 attack: 4
 health: 10
 skills: [battlecry-plant-growth-twice]
+in_shop_pool: true
 ---
 
 # 李时珍

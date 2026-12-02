@@ -8,6 +8,7 @@ categories: [play:mammal, play:plant]
 taxon: literature
 cost: 1
 skills: [trigger-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 呐喊

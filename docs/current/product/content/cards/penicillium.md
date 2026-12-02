@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 3
 skills: [battlecry-friendly-fungus-growth-once]
+in_shop_pool: true
 ---
 
 # 青霉

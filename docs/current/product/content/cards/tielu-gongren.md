@@ -10,6 +10,7 @@ era: industrial
 attack: 3
 health: 7
 skills: [battlecry-friendly-plus-0-plus-2]
+in_shop_pool: true
 ---
 
 # 铁路工人

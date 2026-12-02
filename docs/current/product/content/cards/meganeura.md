@@ -10,6 +10,7 @@ era: classical
 attack: 18
 health: 7
 skills: [keyword-windfury, keyword-ignore-taunt]
+in_shop_pool: true
 ---
 
 # 巨脉蜻蜓

@@ -10,6 +10,7 @@ era: industrial
 attack: 6
 health: 6
 skills: [division-of-labor]
+in_shop_pool: true
 ---
 
 # 亚当·斯密

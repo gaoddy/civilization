@@ -10,6 +10,7 @@ era: feudal
 attack: 6
 health: 6
 skills: [keyword-assemble-2, shout]
+in_shop_pool: true
 ---
 
 # 攻城塔

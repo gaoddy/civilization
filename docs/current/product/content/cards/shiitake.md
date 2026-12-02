@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 6
 skills: [decompose-kill-original]
+in_shop_pool: true
 ---
 
 # 香菇

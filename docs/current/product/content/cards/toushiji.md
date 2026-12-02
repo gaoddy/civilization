@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 6
 skills: [keyword-assemble-2]
+in_shop_pool: true
 ---
 
 # 投石机

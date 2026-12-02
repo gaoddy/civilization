@@ -10,6 +10,7 @@ era: future
 attack: 8
 health: 8
 skills: [keyword-divine-shield, keyword-assemble-2]
+in_shop_pool: true
 ---
 
 # 量子计算机

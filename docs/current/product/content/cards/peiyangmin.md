@@ -8,6 +8,7 @@ categories: [play:bacteria]
 taxon: biology
 cost: 2
 skills: [combatstart-all-enemies-contagion-1]
+in_shop_pool: true
 ---
 
 # 培养皿

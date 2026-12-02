@@ -10,6 +10,7 @@ era: modern
 attack: 5
 health: 7
 skills: [virus-growth-once]
+in_shop_pool: true
 ---
 
 # 弗莱明

@@ -721,7 +721,7 @@ def category_errors(doc, check_biological=True):
     label = card_label(doc)
     value = doc.get("categories")
     if value is None:
-        if doc.get("in_shop_pool", True):
+        if doc.get("in_shop_pool", False):
             return [f"{label}: 缺字段 categories"]
         return []
     if not isinstance(value, list):
@@ -760,7 +760,7 @@ def category_errors(doc, check_biological=True):
                 errors.append(f"{label}: {item!r} 的节点不在分类树中")
             if check_biological and TAXONOMY_NODES and not is_biological(doc):
                 errors.append(f"{label}: {item!r} 只允许生物卡（taxon 根节点必须是生物界）")
-    if plays == 0 and doc.get("in_shop_pool", True):
+    if plays == 0 and doc.get("in_shop_pool", False):
         errors.append(f"{label}: categories 至少要有 1 条 play:")
     expected = sorted(ordered, key=lambda pair: _category_order(pair[1], pair[0]))
     if ordered != expected:
@@ -843,7 +843,7 @@ def skill_count_errors(doc, skill_map):
     label = card_label(doc)
     skills = card_skills(doc)
     if not skills:
-        if doc.get("in_shop_pool", True) is False:
+        if not doc.get("in_shop_pool", False):
             return []
         if doc.get("taxon") in CRAFT_TOOL_TAXA:
             return []
@@ -1116,7 +1116,7 @@ def expected_card_attrs(doc, skill_map):
             attrs["科学分类"] = taxon_value
         if specialty_value:
             attrs["关联分类"] = specialty_value
-        if not doc.get("in_shop_pool", True):
+        if not doc.get("in_shop_pool", False):
             attrs["进商店卡池"] = "否"
         return attrs
     attrs = {
@@ -1130,7 +1130,7 @@ def expected_card_attrs(doc, skill_map):
         attrs["科学分类"] = taxon_value
     if specialty_value:
         attrs["关联分类"] = specialty_value
-    if not doc.get("in_shop_pool", True):
+    if not doc.get("in_shop_pool", False):
         attrs["进商店卡池"] = "否"
     return attrs
 
@@ -1410,7 +1410,7 @@ def _distribution_cards(minions):
     """参与分布统计的商店随从；缺数值字段的卡由其他校验负责报告。"""
     return [card for card in minions
             if card.get("card_type") == "minion"
-            and card.get("in_shop_pool", True)
+            and card.get("in_shop_pool", False)
             and all(field in card for field in ("level", "attack", "health"))]
 
 
@@ -1544,7 +1544,7 @@ def check_cards(skill_map):
     minions = [c for c in raw if c["card_type"] == "minion"]
     effects = [c for c in raw if c["card_type"] == "effect"]
 
-    skillless = [c for c in minions if not card_skills(c) and c.get("in_shop_pool", True)]
+    skillless = [c for c in minions if not card_skills(c) and c.get("in_shop_pool", False)]
     if len(skillless) != 1:
         fail(f"无技能随从 {len(skillless)} 张，期望 1 张（仅造物工具卡）")
     for c in skillless:
@@ -1564,7 +1564,7 @@ def check_cards(skill_map):
             continue
         for message in skill_count_errors(c, skill_map):
             fail(message)
-        if c.get("in_shop_pool", True):
+        if c.get("in_shop_pool", False):
             total = c["attack"] + c["health"]
             lo, hi = STAT_TOTAL[c["level"]]
             if c["attack"] < 0 or c["health"] < 1:
@@ -1610,7 +1610,7 @@ def check_cards(skill_map):
     if dup:
         fail(f"卡牌 id 重复: {dup}")
     for label, group in (("随从", minions), ("效果", effects)):
-        pool = [c for c in group if c.get("in_shop_pool", True)]
+        pool = [c for c in group if c.get("in_shop_pool", False)]
         dup = [v for v, n in collections.Counter(c["name"] for c in pool).items() if n > 1]
         if dup:
             fail(f"{label}名称重复: {dup}")

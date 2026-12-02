@@ -10,6 +10,7 @@ era: industrial
 attack: 3
 health: 7
 skills: [detonate-2, microbiology]
+in_shop_pool: true
 ---
 
 # 霍乱弧菌

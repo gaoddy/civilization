@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: biology
 cost: 1
 skills: [trigger-mammal-all-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 族群迁徙

@@ -36,8 +36,13 @@ class CategoryErrorsTest(unittest.TestCase):
         self.assertEqual(vd.category_errors(doc), [])
 
     def test_missing_play_is_rejected(self):
-        errors = vd.category_errors({"id": "c", "categories": ["prey:mammalia"]})
+        errors = vd.category_errors(
+            {"id": "c", "in_shop_pool": True, "categories": ["prey:mammalia"]})
         self.assertTrue(any("至少要有 1 条 play" in e for e in errors), errors)
+
+    def test_missing_play_allowed_without_pool_flag(self):
+        errors = vd.category_errors({"id": "c", "categories": ["prey:mammalia"]})
+        self.assertFalse(any("至少要有 1 条 play" in e for e in errors), errors)
 
     def test_neutral_play_is_rejected(self):
         errors = vd.category_errors({"id": "c", "categories": ["play:neutral"]})
@@ -130,8 +135,8 @@ class SkillCountTest(unittest.TestCase):
         self.assertEqual(vd.skill_count_errors(doc, self.skill_map), [])
 
     def test_skillless_non_tool_rejected(self):
-        doc = {"level": 2, "categories": ["play:bird"], "taxon": "archaeopterygidae",
-               "skills": []}
+        doc = {"level": 2, "in_shop_pool": True, "categories": ["play:bird"],
+               "taxon": "archaeopterygidae", "skills": []}
         errors = vd.skill_count_errors(doc, self.skill_map)
         self.assertTrue(any("无技能" in e for e in errors))
 

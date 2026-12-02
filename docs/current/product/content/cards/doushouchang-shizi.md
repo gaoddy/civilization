@@ -10,6 +10,7 @@ era: classical
 attack: 2
 health: 5
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 斗兽场狮子

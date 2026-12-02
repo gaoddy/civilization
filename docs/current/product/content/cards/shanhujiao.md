@@ -8,6 +8,7 @@ categories: [play:cnidarian]
 taxon: biology
 cost: 4
 skills: [trigger-cnidarian-all-plus-0-plus-4]
+in_shop_pool: true
 ---
 
 # 珊瑚礁

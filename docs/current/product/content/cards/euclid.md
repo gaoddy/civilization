@@ -10,6 +10,7 @@ era: primitive
 attack: 0
 health: 6
 skills: [battlecry-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 欧几里得

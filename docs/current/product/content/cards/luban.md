@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 7
 skills: [battlecry-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 鲁班

@@ -8,6 +8,7 @@ categories: [play:bird]
 taxon: biology
 cost: 3
 skills: [combatstart-all-enemies-damage-3]
+in_shop_pool: true
 ---
 
 # 群鸟风暴

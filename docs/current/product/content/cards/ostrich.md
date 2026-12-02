@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 4
 skills: [keyword-windfury, battlecry-friendly-bird-growth-once]
+in_shop_pool: true
 ---
 
 # 鸵鸟

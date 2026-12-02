@@ -8,6 +8,7 @@ categories: [play:plant]
 taxon: biology
 cost: 2
 skills: [trigger-plant-all-breed-2]
+in_shop_pool: true
 ---
 
 # 开花

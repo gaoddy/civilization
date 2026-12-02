@@ -10,6 +10,7 @@ era: classical
 attack: 6
 health: 9
 skills: [enemy-random-cannot-attack]
+in_shop_pool: true
 ---
 
 # 墨子

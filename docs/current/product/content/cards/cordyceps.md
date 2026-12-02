@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 8
 skills: [deathrattle-summon-cordyceps, decompose-kill-original]
+in_shop_pool: true
 ---
 
 # 冬虫夏草

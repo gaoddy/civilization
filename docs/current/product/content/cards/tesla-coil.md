@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: physics
 cost: 3
 skills: [combatstart-all-enemies-damage-2]
+in_shop_pool: true
 ---
 
 # 特斯拉线圈

@@ -10,6 +10,7 @@ era: industrial
 attack: 6
 health: 12
 skills: [battlecry-all-friendly-growth-once, shout]
+in_shop_pool: true
 ---
 
 # 电话交换机

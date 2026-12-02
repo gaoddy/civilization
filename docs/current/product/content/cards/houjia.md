@@ -8,6 +8,7 @@ categories: [play:reptile, play:cnidarian]
 taxon: military
 cost: 1
 skills: [trigger-friendly-single-armor-2-this-turn]
+in_shop_pool: true
 ---
 
 # 厚甲

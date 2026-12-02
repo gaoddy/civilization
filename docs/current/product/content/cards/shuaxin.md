@@ -8,6 +8,7 @@ categories: [play:mammal, play:machine]
 taxon: economics
 cost: 2
 skills: [trigger-refresh-shop-free]
+in_shop_pool: true
 ---
 
 # 刷新

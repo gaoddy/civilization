@@ -10,6 +10,7 @@ era: future
 attack: 0
 health: 26
 skills: [keyword-reborn, deathrattle-all-enemies-minus-1-health]
+in_shop_pool: true
 ---
 
 # 海森堡

@@ -11,6 +11,7 @@ attack: 4
 health: 5
 skills: [keyword-ignore-taunt, aura-school-fish-2]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 飞鱼

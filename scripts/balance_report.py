@@ -395,7 +395,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     with open(args.cards, encoding="utf-8") as handle:
-        cards = [card for card in json.load(handle) if card.get("in_shop_pool", True)]
+        cards = [card for card in json.load(handle) if card.get("in_shop_pool", False)]
     with open(args.skills, encoding="utf-8") as handle:
         skills = {skill["id"]: skill for skill in json.load(handle)}
 

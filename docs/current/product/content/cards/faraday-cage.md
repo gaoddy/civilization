@@ -8,6 +8,7 @@ categories: [play:reptile, play:machine]
 taxon: physics
 cost: 2
 skills: [trigger-friendly-plus-0-plus-4-this-turn]
+in_shop_pool: true
 ---
 
 # 法拉第笼

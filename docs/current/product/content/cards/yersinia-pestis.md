@@ -10,6 +10,7 @@ era: feudal
 attack: 4
 health: 10
 skills: [keyword-contagion, detonate-1]
+in_shop_pool: true
 ---
 
 # 鼠疫耶尔森菌

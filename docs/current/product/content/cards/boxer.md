@@ -11,6 +11,7 @@ attack: 5
 health: 10
 skills: [trigger-3-humans-self-plus-2-attack, shout]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 拳击手

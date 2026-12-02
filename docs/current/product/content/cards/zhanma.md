@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 9
 skills: [keyword-evolve]
+in_shop_pool: true
 ---
 
 # 战马

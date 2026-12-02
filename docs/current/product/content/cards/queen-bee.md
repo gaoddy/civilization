@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 8
 skills: [battlecry-summon-2-worker-bees, deathrattle-summon-1-worker-bee]
+in_shop_pool: true
 ---
 
 # 蜜蜂皇后

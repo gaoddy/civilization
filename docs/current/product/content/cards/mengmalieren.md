@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 3
 skills: [battlecry-friendly-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 猛犸猎人

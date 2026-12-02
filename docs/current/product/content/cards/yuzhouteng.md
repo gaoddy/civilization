@@ -10,6 +10,7 @@ era: future
 attack: 6
 health: 27
 skills: [keyword-divine-shield]
+in_shop_pool: true
 ---
 
 # 宇宙藤

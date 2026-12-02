@@ -10,6 +10,7 @@ era: future
 attack: 0
 health: 21
 skills: [battlecry-all-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 通用人工智能

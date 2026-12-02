@@ -10,6 +10,7 @@ era: classical
 attack: 1
 health: 3
 skills: [battlecry-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 城邦公民

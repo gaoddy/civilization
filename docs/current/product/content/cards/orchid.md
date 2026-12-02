@@ -10,6 +10,7 @@ era: classical
 attack: 4
 health: 4
 skills: [keyword-sow, keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 兰花

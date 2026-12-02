@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: physics
 cost: 2
 skills: [combatstart-leftmost-damage-4]
+in_shop_pool: true
 ---
 
 # 人造闪电

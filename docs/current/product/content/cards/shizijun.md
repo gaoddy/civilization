@@ -10,6 +10,7 @@ era: feudal
 attack: 10
 health: 8
 skills: [keyword-taunt, trigger-friendly-human-death-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 十字军

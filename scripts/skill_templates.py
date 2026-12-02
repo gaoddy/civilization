@@ -240,7 +240,7 @@ class Renderer:
                 "health": doc.get("health"),
             }
             self.cards[doc["id"]] = entry
-            if doc.get("in_shop_pool", True):
+            if doc.get("in_shop_pool", False):
                 self.pool_cards[doc["id"]] = entry
             else:
                 self.tokens[doc["id"]] = entry

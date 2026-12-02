@@ -10,6 +10,7 @@ era: modern
 attack: 7
 health: 9
 skills: [keyword-ignore-taunt, keyword-assemble-2]
+in_shop_pool: true
 ---
 
 # 图灵机

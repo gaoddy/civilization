@@ -8,6 +8,7 @@ categories: [play:fish, play:plant]
 taxon: biology
 cost: 1
 skills: [trigger-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 生长

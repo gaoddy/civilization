@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: military
 cost: 2
 skills: [trigger-other-friendly-humans-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 征兵令

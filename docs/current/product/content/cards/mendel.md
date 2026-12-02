@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 13
 skills: [battlecry-friendly-plant-growth-once, heredity]
+in_shop_pool: true
 ---
 
 # 孟德尔

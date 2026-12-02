@@ -10,6 +10,7 @@ era: primitive
 attack: 6
 health: 4
 skills: [combatstart-random-enemy-contagion-2]
+in_shop_pool: true
 ---
 
 # 疟疾

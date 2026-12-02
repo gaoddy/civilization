@@ -8,6 +8,7 @@ categories: [play:bacteria]
 taxon: medicine
 cost: 1
 skills: [trigger-bacteria-single-armor-2-this-turn]
+in_shop_pool: true
 ---
 
 # 抗生素

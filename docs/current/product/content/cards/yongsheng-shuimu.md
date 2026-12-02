@@ -10,6 +10,7 @@ era: future
 attack: 10
 health: 18
 skills: [keyword-reborn, keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 永生水母

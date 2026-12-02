@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: literature
 cost: 1
 skills: [combatstart-remove-top-attack-enemy-growth]
+in_shop_pool: true
 ---
 
 # 狂人日记

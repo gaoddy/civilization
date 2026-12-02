@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 8
 skills: [combatstart-random-enemy-contagion-1]
+in_shop_pool: true
 ---
 
 # 雅典瘟疫

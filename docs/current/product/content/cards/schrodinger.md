@@ -10,6 +10,7 @@ era: future
 attack: 0
 health: 26
 skills: [keyword-divine-shield, combatstart-random-enemy-contagion-2]
+in_shop_pool: true
 ---
 
 # 薛定谔

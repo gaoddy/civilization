@@ -10,6 +10,7 @@ era: future
 attack: 13
 health: 15
 skills: [keyword-divine-shield, shout]
+in_shop_pool: true
 ---
 
 # 戴森球

@@ -8,6 +8,7 @@ categories: [play:virus]
 taxon: biology
 cost: 2
 skills: [combatstart-all-enemies-contagion-2]
+in_shop_pool: true
 ---
 
 # 变异

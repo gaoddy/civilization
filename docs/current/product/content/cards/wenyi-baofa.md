@@ -8,6 +8,7 @@ categories: [play:bacteria]
 taxon: medicine
 cost: 3
 skills: [combatstart-all-enemies-contagion-2]
+in_shop_pool: true
 ---
 
 # 瘟疫爆发

@@ -10,6 +10,7 @@ era: primitive
 attack: 5
 health: 8
 skills: [deathrattle-summon-schizont]
+in_shop_pool: true
 ---
 
 # 疟原虫

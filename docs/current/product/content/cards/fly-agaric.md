@@ -10,6 +10,7 @@ era: classical
 attack: 3
 health: 4
 skills: [decompose-kill-original]
+in_shop_pool: true
 ---
 
 # 毒蝇伞

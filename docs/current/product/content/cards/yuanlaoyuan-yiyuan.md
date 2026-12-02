@@ -10,6 +10,7 @@ era: classical
 attack: 5
 health: 5
 skills: [battlecry-other-friendly-humans-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 元老院议员

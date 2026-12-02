@@ -11,6 +11,7 @@ attack: 12
 health: 6
 skills: [aura-school-mammal, shout]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 真猛犸

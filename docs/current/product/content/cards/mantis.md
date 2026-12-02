@@ -10,6 +10,7 @@ era: classical
 attack: 5
 health: 5
 skills: [keyword-ignore-taunt]
+in_shop_pool: true
 ---
 
 # 螳螂

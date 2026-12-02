@@ -10,6 +10,7 @@ era: modern
 attack: 3
 health: 7
 skills: [keyword-contagion]
+in_shop_pool: true
 ---
 
 # 流感病毒

@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 13
 skills: [keyword-poison, keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 湾鳄

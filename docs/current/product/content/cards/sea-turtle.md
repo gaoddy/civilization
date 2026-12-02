@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 18
 skills: [keyword-armor-2, trigger-reptile-permanent-taunt]
+in_shop_pool: true
 ---
 
 # 海龟

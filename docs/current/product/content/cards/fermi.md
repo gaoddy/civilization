@@ -10,6 +10,7 @@ era: future
 attack: 0
 health: 26
 skills: [battlecry-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 费米

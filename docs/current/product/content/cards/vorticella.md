@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 4
 skills: [deathrattle-friendly-protozoa-growth-once]
+in_shop_pool: true
 ---
 
 # 钟虫

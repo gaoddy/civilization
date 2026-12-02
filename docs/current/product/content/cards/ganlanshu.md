@@ -10,6 +10,7 @@ era: classical
 attack: 2
 health: 4
 skills: [keyword-sow]
+in_shop_pool: true
 ---
 
 # 橄榄树

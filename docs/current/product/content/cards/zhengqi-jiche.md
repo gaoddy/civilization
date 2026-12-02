@@ -10,6 +10,7 @@ era: industrial
 attack: 4
 health: 7
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 蒸汽机车

@@ -11,6 +11,7 @@ attack: 8
 health: 14
 skills: [keyword-sow, aura-plant-plus-1-plus-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 世界树

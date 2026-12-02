@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 4
 skills: [battlecry-friendly-growth-plant-twice]
+in_shop_pool: true
 ---
 
 # 巫医

@@ -8,6 +8,7 @@ categories: [play:fungus, play:bacteria]
 taxon: medicine
 cost: 3
 skills: [combatstart-remove-top-attack-enemy-growth]
+in_shop_pool: true
 ---
 
 # 净化

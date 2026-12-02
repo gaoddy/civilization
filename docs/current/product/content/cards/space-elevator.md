@@ -10,6 +10,7 @@ era: future
 attack: 9
 health: 13
 skills: [keyword-divine-shield, keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 太空电梯

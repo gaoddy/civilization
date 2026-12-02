@@ -10,6 +10,7 @@ era: future
 attack: 12
 health: 16
 skills: [keyword-assemble-2, invention-factory]
+in_shop_pool: true
 ---
 
 # 纳米蜂群

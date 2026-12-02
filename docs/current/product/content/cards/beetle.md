@@ -10,6 +10,7 @@ era: primitive
 attack: 7
 health: 7
 skills: [keyword-taunt, keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 甲虫

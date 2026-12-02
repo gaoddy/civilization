@@ -10,6 +10,7 @@ era: modern
 attack: 7
 health: 6
 skills: [keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 电话机

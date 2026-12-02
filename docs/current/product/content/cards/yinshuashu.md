@@ -8,6 +8,7 @@ categories: [play:cephalopod, play:machine]
 taxon: information-computing
 cost: 2
 skills: [trigger-copy-hand-minion]
+in_shop_pool: true
 ---
 
 # 印刷术

@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 21
 skills: [efficient-algorithm]
+in_shop_pool: true
 ---
 
 # 高德纳

@@ -10,6 +10,7 @@ era: feudal
 attack: 3
 health: 4
 skills: [keyword-sow, keyword-taunt]
+in_shop_pool: true
 ---
 
 # 竹林

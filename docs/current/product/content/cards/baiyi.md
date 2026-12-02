@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 2
 skills: [keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 白蚁

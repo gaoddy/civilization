@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 14
 skills: [decompose-kill-original, deathrattle-summon-2-spores-2-2]
+in_shop_pool: true
 ---
 
 # 蜜环菌

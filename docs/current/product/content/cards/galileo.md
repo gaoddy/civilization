@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 13
 skills: [observation]
+in_shop_pool: true
 ---
 
 # 伽利略

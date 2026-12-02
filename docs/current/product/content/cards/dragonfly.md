@@ -10,6 +10,7 @@ era: classical
 attack: 9
 health: 8
 skills: [keyword-windfury, battlecry-other-insect-growth-once]
+in_shop_pool: true
 ---
 
 # 蜻蜓

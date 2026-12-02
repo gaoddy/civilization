@@ -10,6 +10,7 @@ era: future
 attack: 8
 health: 10
 skills: [battlecry-summon-3-3-synthetic-cell, shout]
+in_shop_pool: true
 ---
 
 # 人造子宫

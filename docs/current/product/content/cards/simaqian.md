@@ -11,6 +11,7 @@ attack: 6
 health: 10
 skills: [aura-all-plus-0-plus-1]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 司马迁

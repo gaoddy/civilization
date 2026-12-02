@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 14
 skills: [keyword-contagion, deathrattle-all-enemies-contagion-1]
+in_shop_pool: true
 ---
 
 # 冠状病毒

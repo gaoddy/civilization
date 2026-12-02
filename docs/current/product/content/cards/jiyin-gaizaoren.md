@@ -10,6 +10,7 @@ era: future
 attack: 15
 health: 14
 skills: [keyword-evolve, human-growth-twice]
+in_shop_pool: true
 ---
 
 # 基因改造人

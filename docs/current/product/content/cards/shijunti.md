@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 4
 skills: [deathrattle-random-enemy-hp-minus-1]
+in_shop_pool: true
 ---
 
 # 噬菌体

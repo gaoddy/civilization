@@ -60,6 +60,14 @@ class GenCardDataTest(unittest.TestCase):
         })
         self.assertIs(entry["aura_core"], True)
 
+    def test_card_entry_defaults_to_inventory(self):
+        base = {"id": "x", "card_type": "minion", "taxon": "t", "level": 1,
+                "era": "primitive", "attack": 1, "health": 1}
+        self.assertIs(gen_card_data.card_entry(base)["in_shop_pool"], False)
+        self.assertIs(
+            gen_card_data.card_entry({**base, "in_shop_pool": True})["in_shop_pool"],
+            True)
+
     def test_config_matches_economy_doc(self):
         cfg = json.loads(gen_card_data.build(ROOT)["config.json"])
         text = (ROOT / "docs/current/product/systems/economy-and-numbers.md").read_text()

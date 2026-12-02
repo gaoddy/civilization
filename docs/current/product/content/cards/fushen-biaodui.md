@@ -8,6 +8,7 @@ categories: [play:bird]
 taxon: biology
 cost: 2
 skills: [combatstart-lowest-attack-enemy-damage-3]
+in_shop_pool: true
 ---
 
 # 俯冲编队

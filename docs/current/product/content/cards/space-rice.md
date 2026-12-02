@@ -10,6 +10,7 @@ era: future
 attack: 6
 health: 10
 skills: [keyword-sow, keyword-breed-3]
+in_shop_pool: true
 ---
 
 # 太空水稻

@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 3
 skills: [trigger-friendly-human-play-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 长矛手

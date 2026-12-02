@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 4
 skills: [deathrattle-summon-spore-token-2]
+in_shop_pool: true
 ---
 
 # 蘑菇

@@ -8,6 +8,7 @@ categories: [play:protozoa]
 taxon: biology
 cost: 2
 skills: [trigger-protozoa-single-growth-twice]
+in_shop_pool: true
 ---
 
 # 吞噬

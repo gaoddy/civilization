@@ -8,6 +8,7 @@ categories: [play:mammal]
 taxon: biology
 cost: 3
 skills: [trigger-mammal-all-plus-2-attack]
+in_shop_pool: true
 ---
 
 # 兽群冲锋

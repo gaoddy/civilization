@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: automation
 cost: 2
 skills: [trigger-machine-all-plus-1-plus-1]
+in_shop_pool: true
 ---
 
 # 超频

@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 4
 skills: [battlecry-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 萨满

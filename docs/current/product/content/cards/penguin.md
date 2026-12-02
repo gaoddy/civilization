@@ -10,6 +10,7 @@ era: modern
 attack: 7
 health: 7
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 企鹅

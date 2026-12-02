@@ -10,6 +10,7 @@ era: primitive
 attack: 0
 health: 10
 skills: [battlecry-random-enemy-damage-1]
+in_shop_pool: true
 ---
 
 # 炼金术士

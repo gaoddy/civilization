@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 3
 skills: [dive-1]
+in_shop_pool: true
 ---
 
 # 始祖鸟

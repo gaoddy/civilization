@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: production-construction
 cost: 3
 skills: [trigger-machine-all-growth-once]
+in_shop_pool: true
 ---
 
 # 总装线

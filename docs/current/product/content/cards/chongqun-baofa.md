@@ -8,6 +8,7 @@ categories: [play:insect]
 taxon: biology
 cost: 2
 skills: [trigger-summon-2-worker-bees]
+in_shop_pool: true
 ---
 
 # 虫群爆发

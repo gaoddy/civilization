@@ -8,6 +8,7 @@ categories: [play:fungus, play:bacteria]
 taxon: medicine
 cost: 2
 skills: [trigger-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 青霉素·提纯

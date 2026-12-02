@@ -10,6 +10,7 @@ era: primitive
 attack: 1
 health: 3
 skills: [keyword-sow]
+in_shop_pool: true
 ---
 
 # 藤蔓

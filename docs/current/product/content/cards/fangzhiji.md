@@ -10,6 +10,7 @@ era: industrial
 attack: 2
 health: 4
 skills: [battlecry-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 纺织机

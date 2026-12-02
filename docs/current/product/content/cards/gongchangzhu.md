@@ -10,6 +10,7 @@ era: industrial
 attack: 10
 health: 4
 skills: [battlecry-other-friendly-humans-plus-1-attack, shout]
+in_shop_pool: true
 ---
 
 # 工厂主

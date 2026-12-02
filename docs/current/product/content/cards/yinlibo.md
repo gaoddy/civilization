@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: astronomy
 cost: 2
 skills: [combatstart-all-enemies-minus-1-attack]
+in_shop_pool: true
 ---
 
 # 引力波

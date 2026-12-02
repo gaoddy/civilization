@@ -10,6 +10,7 @@ era: future
 attack: 15
 health: 15
 skills: [keyword-windfury]
+in_shop_pool: true
 ---
 
 # 智慧巨兽

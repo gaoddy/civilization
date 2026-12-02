@@ -11,6 +11,7 @@ attack: 4
 health: 22
 skills: [aura-mech-plus-2-plus-2]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 聚变反应堆

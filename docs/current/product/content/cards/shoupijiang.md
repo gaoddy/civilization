@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 4
 skills: [battlecry-friendly-plus-0-plus-2]
+in_shop_pool: true
 ---
 
 # 兽皮匠

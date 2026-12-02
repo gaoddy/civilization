@@ -8,6 +8,7 @@ categories: [play:bacteria, play:virus]
 taxon: medicine
 cost: 3
 skills: [combatstart-all-enemies-contagion-1]
+in_shop_pool: true
 ---
 
 # 黑死病·播散

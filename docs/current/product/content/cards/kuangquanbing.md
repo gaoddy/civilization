@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 6
 skills: [battlecry-friendly-virus-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 狂犬病

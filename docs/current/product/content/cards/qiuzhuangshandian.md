@@ -8,6 +8,7 @@ categories: [play:bird, play:machine]
 taxon: physics
 cost: 2
 skills: [combatstart-leftmost-and-adjacent-damage-2]
+in_shop_pool: true
 ---
 
 # 球状闪电

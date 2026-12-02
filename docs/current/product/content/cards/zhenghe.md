@@ -10,6 +10,7 @@ era: industrial
 attack: 6
 health: 11
 skills: [free-refresh]
+in_shop_pool: true
 ---
 
 # 郑和

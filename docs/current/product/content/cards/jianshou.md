@@ -8,6 +8,7 @@ categories: [play:reptile, play:cnidarian]
 taxon: military
 cost: 0
 skills: [trigger-friendly-single-plus-0-plus-1-this-turn]
+in_shop_pool: true
 ---
 
 # 坚守

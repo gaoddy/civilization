@@ -10,6 +10,7 @@ era: industrial
 attack: 3
 health: 8
 skills: [combatstart-leftmost-damage-3, shout]
+in_shop_pool: true
 ---
 
 # 电报机

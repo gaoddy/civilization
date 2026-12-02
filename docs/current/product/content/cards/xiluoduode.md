@@ -10,6 +10,7 @@ era: classical
 attack: 0
 health: 8
 skills: [battlecry-friendly-plus-0-plus-2]
+in_shop_pool: true
 ---
 
 # 希罗多德

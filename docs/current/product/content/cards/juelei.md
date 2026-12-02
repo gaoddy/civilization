@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 3
 skills: [keyword-breed-2]
+in_shop_pool: true
 ---
 
 # 蕨类

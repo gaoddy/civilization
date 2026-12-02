@@ -8,6 +8,7 @@ categories: [play:plant, play:protozoa]
 taxon: biology
 cost: 2
 skills: [trigger-friendly-growth-thrice]
+in_shop_pool: true
 ---
 
 # DNA双螺旋结构

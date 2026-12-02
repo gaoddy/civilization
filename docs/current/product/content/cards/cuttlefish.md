@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 3
 skills: [mimic-1]
+in_shop_pool: true
 ---
 
 # 乌贼

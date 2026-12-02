@@ -8,6 +8,7 @@ categories: [play:mammal, play:bird]
 taxon: psychology
 cost: 0
 skills: [trigger-friendly-single-growth-once]
+in_shop_pool: true
 ---
 
 # 灵感

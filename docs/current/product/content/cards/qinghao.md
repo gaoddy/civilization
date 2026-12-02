@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 8
 skills: [keyword-sow, keyword-taunt]
+in_shop_pool: true
 ---
 
 # 青蒿

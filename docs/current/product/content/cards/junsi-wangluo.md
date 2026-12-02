@@ -8,6 +8,7 @@ categories: [play:fungus]
 taxon: biology
 cost: 1
 skills: [trigger-fungus-single-plus-0-plus-3]
+in_shop_pool: true
 ---
 
 # 菌丝网络

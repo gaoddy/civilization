@@ -10,6 +10,7 @@ era: prehistoric
 attack: 3
 health: 4
 skills: [trigger-friendly-death-self-plus-1-attack]
+in_shop_pool: true
 ---
 
 # 巨鹰

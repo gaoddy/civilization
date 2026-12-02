@@ -8,6 +8,7 @@ categories: [play:mammal, play:reptile]
 taxon: military
 cost: 2
 skills: [trigger-friendly-single-plus-2-plus-2]
+in_shop_pool: true
 ---
 
 # 强化

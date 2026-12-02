@@ -10,6 +10,7 @@ era: primitive
 attack: 0
 health: 10
 skills: [battlecry-friendly-mech-growth-once]
+in_shop_pool: true
 ---
 
 # 阿基米德

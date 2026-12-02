@@ -10,6 +10,7 @@ era: primitive
 attack: 0
 health: 7
 skills: [trigger-play-effect-friendly-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 岩画师

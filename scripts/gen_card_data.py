@@ -392,7 +392,7 @@ def card_entry(doc):
     return {
         "id": doc["id"],
         "card_type": doc["card_type"],
-        "in_shop_pool": doc.get("in_shop_pool", True),
+        "in_shop_pool": doc.get("in_shop_pool", False),
         "categories": parse_categories(doc.get("categories")),
         "taxon": doc["taxon"],
         "subtype": doc.get("subtype"),

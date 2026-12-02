@@ -11,6 +11,7 @@ attack: 13
 health: 5
 skills: [aura-school-fish-2, deathrattle-summon-fish-fry-2]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 鲸鲨

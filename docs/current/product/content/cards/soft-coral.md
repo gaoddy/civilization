@@ -10,6 +10,7 @@ era: classical
 attack: 4
 health: 8
 skills: [revive-1, keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 软珊瑚

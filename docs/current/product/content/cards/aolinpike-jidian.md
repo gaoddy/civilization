@@ -8,6 +8,7 @@ categories: [play:mammal, play:plant]
 taxon: sports
 cost: 2
 skills: [trigger-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 奥林匹克祭典

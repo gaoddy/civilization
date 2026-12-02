@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: physics
 cost: 3
 skills: [combatstart-leftmost-damage-6]
+in_shop_pool: true
 ---
 
 # 质能等价

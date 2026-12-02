@@ -10,6 +10,7 @@ era: modern
 attack: 3
 health: 5
 skills: []
+in_shop_pool: true
 ---
 
 # 爱因斯坦冰箱

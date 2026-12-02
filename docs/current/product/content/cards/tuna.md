@@ -10,6 +10,7 @@ era: modern
 attack: 5
 health: 4
 skills: [keyword-windfury]
+in_shop_pool: true
 ---
 
 # 金枪鱼

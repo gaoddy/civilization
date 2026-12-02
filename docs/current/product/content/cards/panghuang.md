@@ -8,6 +8,7 @@ categories: [play:mammal, play:cephalopod]
 taxon: literature
 cost: 1
 skills: [combatstart-top-attack-enemy-cant-attack]
+in_shop_pool: true
 ---
 
 # 彷徨

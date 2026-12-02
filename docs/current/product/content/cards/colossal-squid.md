@@ -10,6 +10,7 @@ era: modern
 attack: 8
 health: 13
 skills: [keyword-stealth, mimic-2]
+in_shop_pool: true
 ---
 
 # 大王酸浆鱿

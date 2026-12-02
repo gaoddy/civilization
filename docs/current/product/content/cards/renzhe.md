@@ -10,6 +10,7 @@ era: feudal
 attack: 5
 health: 4
 skills: [keyword-windfury]
+in_shop_pool: true
 ---
 
 # 忍者

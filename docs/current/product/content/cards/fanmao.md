@@ -8,6 +8,7 @@ categories: [play:plant]
 taxon: biology
 cost: 4
 skills: [trigger-plant-all-growth-twice]
+in_shop_pool: true
 ---
 
 # 繁茂

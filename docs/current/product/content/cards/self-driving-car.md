@@ -10,6 +10,7 @@ era: future
 attack: 5
 health: 7
 skills: [keyword-ignore-taunt, keyword-assemble-1]
+in_shop_pool: true
 ---
 
 # 自动驾驶汽车

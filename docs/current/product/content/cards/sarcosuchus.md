@@ -10,6 +10,7 @@ era: prehistoric
 attack: 10
 health: 16
 skills: [keyword-poison, keyword-armor-2]
+in_shop_pool: true
 ---
 
 # 帝鳄

@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 3
 skills: [deathrattle-summon-spore-token-1]
+in_shop_pool: true
 ---
 
 # 酵母

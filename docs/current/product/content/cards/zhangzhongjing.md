@@ -10,6 +10,7 @@ era: feudal
 attack: 8
 health: 6
 skills: [battlecry-all-friendly-plus-0-plus-2]
+in_shop_pool: true
 ---
 
 # 张仲景

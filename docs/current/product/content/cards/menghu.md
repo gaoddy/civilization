@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 6
 skills: [keyword-evolve, shout]
+in_shop_pool: true
 ---
 
 # 猛虎

@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 5
 skills: [devour-2]
+in_shop_pool: true
 ---
 
 # 锥虫

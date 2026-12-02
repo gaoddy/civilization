@@ -10,6 +10,7 @@ era: primitive
 attack: 3
 health: 5
 skills: [keyword-sow, keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 巨花

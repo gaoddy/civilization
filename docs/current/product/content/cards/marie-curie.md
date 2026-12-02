@@ -10,6 +10,7 @@ era: modern
 attack: 0
 health: 16
 skills: [battlecry-friendly-growth-twice, radiation]
+in_shop_pool: true
 ---
 
 # 玛丽·居里

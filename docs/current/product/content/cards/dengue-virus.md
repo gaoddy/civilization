@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 8
 skills: [keyword-contagion, latent-3]
+in_shop_pool: true
 ---
 
 # 登革病毒

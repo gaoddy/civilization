@@ -8,6 +8,7 @@ categories: [play:plant, play:machine]
 taxon: physics
 cost: 0
 skills: [trigger-friendly-single-plus-0-plus-2]
+in_shop_pool: true
 ---
 
 # 微光

@@ -8,6 +8,7 @@ categories: [play:mammal, play:machine]
 taxon: mathematics
 cost: 0
 skills: [trigger-friendly-plus-2-attack]
+in_shop_pool: true
 ---
 
 # 二分法

@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 6
 skills: [battlecry-friendly-growth-once, shout]
+in_shop_pool: true
 ---
 
 # 黑猩猩坎兹

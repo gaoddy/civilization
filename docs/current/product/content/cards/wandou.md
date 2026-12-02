@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 5
 skills: [keyword-breed-1]
+in_shop_pool: true
 ---
 
 # 豌豆

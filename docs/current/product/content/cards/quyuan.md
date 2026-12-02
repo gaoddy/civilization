@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 13
 skills: [sonnet]
+in_shop_pool: true
 ---
 
 # 屈原

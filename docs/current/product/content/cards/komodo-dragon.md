@@ -10,6 +10,7 @@ era: modern
 attack: 6
 health: 12
 skills: [keyword-poison, keyword-taunt]
+in_shop_pool: true
 ---
 
 # 科莫多巨蜥

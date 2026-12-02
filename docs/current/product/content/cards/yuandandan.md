@@ -8,6 +8,7 @@ categories: [play:machine]
 taxon: physics
 cost: 4
 skills: [combatstart-all-enemies-damage-5]
+in_shop_pool: true
 ---
 
 # 原子弹

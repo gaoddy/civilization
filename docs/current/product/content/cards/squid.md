@@ -10,6 +10,7 @@ era: classical
 attack: 5
 health: 4
 skills: [keyword-stealth]
+in_shop_pool: true
 ---
 
 # 枪乌贼

@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 4
 skills: [deathrattle-random-enemy-minus-1-attack]
+in_shop_pool: true
 ---
 
 # 蜥蜴

@@ -10,6 +10,7 @@ era: classical
 attack: 15
 health: 10
 skills: [keyword-windfury, battlecry-friendly-bird-growth-once]
+in_shop_pool: true
 ---
 
 # 阿根廷巨鹰

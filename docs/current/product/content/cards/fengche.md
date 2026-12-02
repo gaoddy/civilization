@@ -10,6 +10,7 @@ era: feudal
 attack: 4
 health: 6
 skills: [keyword-assemble-1, trigger-turn-start-self-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 风车

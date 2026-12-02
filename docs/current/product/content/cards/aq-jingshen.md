@@ -8,6 +8,7 @@ categories: [play:mammal, play:reptile]
 taxon: literature
 cost: 0
 skills: [trigger-friendly-taunt-until-turn-end]
+in_shop_pool: true
 ---
 
 # 阿Q精神

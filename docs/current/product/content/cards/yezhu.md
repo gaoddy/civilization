@@ -10,6 +10,7 @@ era: primitive
 attack: 1
 health: 4
 skills: [battlecry-self-plus-1-health]
+in_shop_pool: true
 ---
 
 # 野猪

@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 6
 skills: [keyword-breed-2]
+in_shop_pool: true
 ---
 
 # 向日葵

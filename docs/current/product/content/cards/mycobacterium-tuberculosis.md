@@ -10,6 +10,7 @@ era: industrial
 attack: 4
 health: 9
 skills: [keyword-contagion, keyword-armor-1]
+in_shop_pool: true
 ---
 
 # 结核分枝杆菌

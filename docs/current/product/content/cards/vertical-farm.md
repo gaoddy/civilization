@@ -10,6 +10,7 @@ era: future
 attack: 8
 health: 13
 skills: [keyword-sow, keyword-breed-3]
+in_shop_pool: true
 ---
 
 # 垂直农场

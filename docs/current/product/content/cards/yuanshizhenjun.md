@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 2
 skills: [keyword-sow]
+in_shop_pool: true
 ---
 
 # 原始真菌

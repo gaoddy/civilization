@@ -10,6 +10,7 @@ era: primitive
 attack: 2
 health: 3
 skills: [devour-1]
+in_shop_pool: true
 ---
 
 # 喇叭虫

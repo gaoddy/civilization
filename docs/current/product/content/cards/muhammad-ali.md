@@ -10,6 +10,7 @@ era: modern
 attack: 10
 health: 11
 skills: [keyword-windfury, shout]
+in_shop_pool: true
 ---
 
 # 穆罕默德·阿里

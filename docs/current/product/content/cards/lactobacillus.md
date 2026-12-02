@@ -10,6 +10,7 @@ era: prehistoric
 attack: 1
 health: 4
 skills: [battlecry-friendly-bacteria-plus-0-plus-1]
+in_shop_pool: true
 ---
 
 # 乳酸菌

@@ -10,6 +10,7 @@ era: modern
 attack: 4
 health: 9
 skills: [keyword-sow, keyword-breed-2]
+in_shop_pool: true
 ---
 
 # 杂交水稻

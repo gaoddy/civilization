@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 5
 skills: [combatstart-random-enemy-contagion-2]
+in_shop_pool: true
 ---
 
 # 链球菌

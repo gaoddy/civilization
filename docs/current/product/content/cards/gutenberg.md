@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 12
 skills: [battlecry-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 古腾堡

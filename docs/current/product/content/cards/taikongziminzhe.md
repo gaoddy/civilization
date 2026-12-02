@@ -10,6 +10,7 @@ era: future
 attack: 9
 health: 12
 skills: [keyword-divine-shield, battlecry-friendly-growth-twice]
+in_shop_pool: true
 ---
 
 # 太空殖民者

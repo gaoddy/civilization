@@ -10,6 +10,7 @@ era: primitive
 attack: 4
 health: 8
 skills: [keyword-armor-2]
+in_shop_pool: true
 ---
 
 # 蟒蛇

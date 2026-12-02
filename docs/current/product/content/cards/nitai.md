@@ -8,6 +8,7 @@ categories: [play:cephalopod]
 taxon: biology
 cost: 2
 skills: [trigger-friendly-single-stealth-this-turn]
+in_shop_pool: true
 ---
 
 # 拟态

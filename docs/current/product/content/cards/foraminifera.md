@@ -11,6 +11,7 @@ attack: 2
 health: 20
 skills: [devour-4, aura-other-protozoa-plus-1-attack]
 aura_core: true
+in_shop_pool: true
 ---
 
 # 有孔虫

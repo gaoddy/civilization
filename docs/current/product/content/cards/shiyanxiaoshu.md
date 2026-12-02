@@ -10,6 +10,7 @@ era: prehistoric
 attack: 2
 health: 2
 skills: [deathrattle-summon-termite]
+in_shop_pool: true
 ---
 
 # 实验小鼠

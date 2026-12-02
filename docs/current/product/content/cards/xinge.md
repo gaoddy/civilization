@@ -10,6 +10,7 @@ era: classical
 attack: 2
 health: 2
 skills: [battlecry-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 信鸽

@@ -10,6 +10,7 @@ era: modern
 attack: 7
 health: 11
 skills: [keyword-contagion, combatstart-random-enemy-contagion-1]
+in_shop_pool: true
 ---
 
 # 牛瘟

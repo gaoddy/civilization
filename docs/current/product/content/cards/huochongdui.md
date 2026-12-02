@@ -10,6 +10,7 @@ era: feudal
 attack: 7
 health: 6
 skills: [keyword-windfury, shout]
+in_shop_pool: true
 ---
 
 # 火铳队

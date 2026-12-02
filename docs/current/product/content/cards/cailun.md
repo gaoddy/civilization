@@ -10,6 +10,7 @@ era: feudal
 attack: 0
 health: 8
 skills: [battlecry-friendly-mammal-growth-once]
+in_shop_pool: true
 ---
 
 # 蔡伦

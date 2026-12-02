@@ -8,6 +8,7 @@ categories: [play:protozoa]
 taxon: biology
 cost: 3
 skills: [trigger-summon-2-amoeba-larva-3-3]
+in_shop_pool: true
 ---
 
 # 细胞分裂

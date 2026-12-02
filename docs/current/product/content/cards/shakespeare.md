@@ -10,6 +10,7 @@ era: feudal
 attack: 7
 health: 7
 skills: [battlecry-all-friendly-growth-once]
+in_shop_pool: true
 ---
 
 # 莎士比亚

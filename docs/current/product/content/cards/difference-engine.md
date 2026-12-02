@@ -10,6 +10,7 @@ era: industrial
 attack: 10
 health: 12
 skills: [keyword-assemble-2, salvage-machine]
+in_shop_pool: true
 ---
 
 # 差分机

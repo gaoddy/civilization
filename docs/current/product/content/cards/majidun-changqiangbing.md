@@ -10,6 +10,7 @@ era: classical
 attack: 4
 health: 3
 skills: [keyword-taunt]
+in_shop_pool: true
 ---
 
 # 马其顿长枪兵

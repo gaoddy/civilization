@@ -10,6 +10,7 @@ era: modern
 attack: 11
 health: 11
 skills: [keyword-assemble-2, battlecry-all-mech-growth-once-no-keyword]
+in_shop_pool: true
 ---
 
 # 无线电报

@@ -10,6 +10,7 @@ era: modern
 attack: 7
 health: 11
 skills: [keyword-taunt, battlecry-friendly-mech-growth-once]
+in_shop_pool: true
 ---
 
 # 巡逻机甲
