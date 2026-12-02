@@ -82,6 +82,7 @@
 | `R-SYS-CLI-053` | 建房后进入房间等待页 | 已实现 | v0.2 | 无 | [system-room-create-navigation.md](system-room-create-navigation.md) |
 | `R-SOC-ACCT-054` | 账号页入口与展示名改名 | 已实现 | v0.2 | 无 | [account-display-name.md](account-display-name.md) |
 | `R-PLAT-REL-055` | TestFlight 内测分发 | 已确认 | v0.2 | 无 | [testflight-distribution.md](testflight-distribution.md) |
+| `R-CONT-DATA-056` | 具名卡题材贴合与独特性强化 | 实施中 | v0.1 | 1 项 | [named-card-identity.md](named-card-identity.md) |
 
 ## 相关文档
 
