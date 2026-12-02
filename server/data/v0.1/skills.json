@@ -1355,6 +1355,28 @@
         "op": "modify_stats",
         "params": {
           "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-all-friendly-plus-0-plus-1",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "permanent",
           "health": 2
         },
         "selector": {
@@ -1725,6 +1747,32 @@
       }
     ],
     "id": "battlecry-friendly-mech-growth-once",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-friendly-plant-growth-once",
     "keyword": "battlecry",
     "uses_per_turn": null
   },
