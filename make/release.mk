@@ -28,22 +28,25 @@ release-setup:
 release-check-env:
 	@$(if $(filter dev prod,$(CLIENT_ENV)),,$(error release 目标需要显式 ENV=dev 或 ENV=prod，收到：$(CLIENT_ENV)))
 
-# iOS TestFlight：凭证检查先于工程导出，缺凭证时不触发 Godot 导出。
-# 工程不存在时先调用 client-export-ios-project；ipa 输出到同一构建号目录下。
-release-ios-testflight: release-check-env client-env-check
-	@set -e; \
-	$(load_release_env); \
+# iOS TestFlight：先 source 发布凭证（set -a 保证对 fastlane 子进程可见），凭证检查
+# 先于工程导出，缺凭证时不触发 Godot 导出；ENV 相关的 CLIENT_*_SERVER_URL 只有在
+# source 之后才能读到，所以 client-env-check 改为配方内嵌套调用。
+# 发布固定 FORCE=1 重导出工程：构建号不含工作区内容指纹与 server URL，复用会发旧内容。
+release-ios-testflight: release-check-env
+	@set -e; set -a; $(load_release_env); set +a; \
 	missing=0; \
 	[ -n "$$APP_STORE_CONNECT_API_KEY_ID" ] || { echo "缺少环境变量：APP_STORE_CONNECT_API_KEY_ID" >&2; missing=1; }; \
 	[ -n "$$APP_STORE_CONNECT_API_ISSUER_ID" ] || { echo "缺少环境变量：APP_STORE_CONNECT_API_ISSUER_ID" >&2; missing=1; }; \
+	if [ -n "$$APP_STORE_CONNECT_API_KEY_PATH" ] && [ ! -f "$$APP_STORE_CONNECT_API_KEY_PATH" ]; then \
+	  echo "APP_STORE_CONNECT_API_KEY_PATH 指向的文件不存在：$$APP_STORE_CONNECT_API_KEY_PATH" >&2; missing=1; \
+	fi; \
 	if [ -z "$$APP_STORE_CONNECT_API_KEY_PATH" ] && [ -z "$$APP_STORE_CONNECT_API_KEY_CONTENT" ]; then \
 	  echo "缺少环境变量：APP_STORE_CONNECT_API_KEY_PATH 或 APP_STORE_CONNECT_API_KEY_CONTENT" >&2; missing=1; \
 	fi; \
 	[ "$$missing" = 0 ] || exit 1; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-env-check ENV="$(CLIENT_ENV)"; \
 	id=$$($(CLIENT_BUILD_INFO) id --env "$(CLIENT_ENV)" --watch client); \
 	work="$(CURDIR)/$(CLIENT_BUILD_DIR)/ios/$$id"; \
-	if [ ! -d "$$work/Civilization.xcodeproj" ]; then \
-	  $(MAKE) --no-print-directory client-export-ios-project ENV="$(CLIENT_ENV)"; \
-	fi; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-export-ios-project ENV="$(CLIENT_ENV)" FORCE=1; \
 	mkdir -p "$$work/ipa"; \
 	CIVILIZATION_IOS_PROJECT="$$work/Civilization.xcodeproj" CIVILIZATION_IOS_OUTPUT_DIR="$$work/ipa" $(FASTLANE) ios testflight

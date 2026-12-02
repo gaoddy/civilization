@@ -486,7 +486,10 @@ steam-upload:
 CLIENT_NESTED_MAKE := $(MAKE)
 
 # 只导出 iOS Xcode 工程，不签名、不打包 ipa、不写戳记；供 xcodebuild 与 fastlane 复用。
-# 工程已存在时直接复用目录，保证与 _client-export-ios 使用同一构建号。
+# 工程已存在时默认复用目录，保证与 _client-export-ios 使用同一构建号；构建号不含工作区
+# 内容指纹与 CLIENT_*_SERVER_URL，发布时必须 FORCE=1 无条件重导出，避免发旧内容/旧地址。
+FORCE ?=
+
 client-export-ios-project: client-env-check client-export-templates
 	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-export-ios-project 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
 	@[ -f "$(GODOT_TEMPLATE_DIR)/ios.zip" ] || { echo "缺少 iOS 导出模板：$(GODOT_TEMPLATE_DIR)/ios.zip" >&2; exit 1; }
@@ -494,7 +497,7 @@ client-export-ios-project: client-env-check client-export-templates
 	env="$(CLIENT_ENV)"; \
 	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client); \
 	work="$(CLIENT_BUILD_DIR)/ios/$$id"; \
-	if [ -d "$$work/Civilization.xcodeproj" ]; then \
+	if [ "$(FORCE)" != "1" ] && [ -d "$$work/Civilization.xcodeproj" ]; then \
 	  echo "iOS 工程：$$work/Civilization.xcodeproj"; exit 0; \
 	fi; \
 	$(CLIENT_NESTED_MAKE) --no-print-directory client-import; \
