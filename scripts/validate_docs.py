@@ -11,8 +11,10 @@
 """
 
 import collections
+import itertools
 import pathlib
 import re
+import statistics
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -61,6 +63,12 @@ CRAFT_TOOL_TAXA = {"power-energy", "transport", "weapon-siege",
                    "production-construction", "information-computing", "life-medical"}
 CATEGORY_KINDS = ("play", "prey", "host")
 CATEGORY_RANK = {"play": 0, "prey": 1, "host": 2}
+# 上线池配额：单玩法进池上限与任意 5 玩法组合的单局池区间。
+POOL_MINIONS_PER_PLAY_MAX = 25
+POOL_EFFECTS_PER_PLAY_MAX = 12
+POOL_MATCH_PLAYS = 5
+POOL_MATCH_MIN = 200
+POOL_MATCH_MAX = 280
 # 专属关键词及其允许的玩法。evolve 另要求生物卡，在关键词校验里单独处理。
 KEYWORD_PLAYSTYLE = {
     "decompose": {"fungus", "bacteria"},
@@ -1474,6 +1482,56 @@ def distribution_stats(minions):
     return stats
 
 
+def pool_policy_report(minions, effects, playstyles=PLAYSTYLE_IDS):
+    """进池配额与单局池规模报告。
+
+    返回 (warnings, summary)。配额按玩法逐条统计；单局池规模对任意
+    `POOL_MATCH_PLAYS` 个玩法求并集，与引擎的玩法筛选口径一致。
+    只统计 `in_shop_pool: true` 的卡。
+    """
+    minion_sets = []
+    effect_sets = []
+    counts = {play: [0, 0] for play in playstyles}
+    for cards, sets, index in ((minions, minion_sets, 0), (effects, effect_sets, 1)):
+        for card in cards:
+            if not card.get("in_shop_pool", False):
+                continue
+            plays = effective_playstyles(card)
+            sets.append(set(plays))
+            for play in plays:
+                if play in counts:
+                    counts[play][index] += 1
+    warnings = []
+    for play in playstyles:
+        minion_count, effect_count = counts[play]
+        if minion_count > POOL_MINIONS_PER_PLAY_MAX:
+            warnings.append(
+                f"play:{play} 进池随从 {minion_count} 张，"
+                f"超过上限 {POOL_MINIONS_PER_PLAY_MAX}")
+        if effect_count > POOL_EFFECTS_PER_PLAY_MAX:
+            warnings.append(
+                f"play:{play} 进池效果牌 {effect_count} 张，"
+                f"超过上限 {POOL_EFFECTS_PER_PLAY_MAX}")
+    sizes = []
+    for combo in itertools.combinations(playstyles, POOL_MATCH_PLAYS):
+        chosen = set(combo)
+        sizes.append(sum(1 for plays in minion_sets if plays & chosen)
+                     + sum(1 for plays in effect_sets if plays & chosen))
+    if not sizes:
+        return warnings, "进池卡为空，跳过单局池规模统计"
+    low, high = min(sizes), max(sizes)
+    summary = (f"进池 {len(minion_sets)} 随从 / {len(effect_sets)} 效果牌；"
+               f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high}"
+               f"（中位 {statistics.median(sizes):.0f}），"
+               f"目标 {POOL_MATCH_MIN}–{POOL_MATCH_MAX}")
+    offenders = sum(1 for size in sizes if not POOL_MATCH_MIN <= size <= POOL_MATCH_MAX)
+    if offenders:
+        warnings.append(
+            f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high} 越出目标 "
+            f"{POOL_MATCH_MIN}–{POOL_MATCH_MAX}：{offenders}/{len(sizes)} 个组合")
+    return warnings, summary
+
+
 def _skill_effects(skill):
     """技能效果：生成物里是结构化列表，校验器加载的是渲染后的 `_rendered_effects` 文本。"""
     effects = skill.get("effects")
@@ -1780,6 +1838,7 @@ def check_enemy_selectors(raw):
 
 
 def main():
+    strict_pool = "--strict-pool" in sys.argv[1:]
     global TAXONOMY_NODES, TAXONOMY_CHILDREN, TAXONOMY_ORDER, PLAYSTYLE_NAMES, ENUM_LABELS
     taxonomy_nodes, taxonomy_children, playstyles, playstyle_names = check_taxonomy()
     TAXONOMY_NODES = taxonomy_nodes or {}
@@ -1807,6 +1866,12 @@ def main():
         print(f"违规 {len(errors)}")
         for item in errors:
             print(" -", item)
+        return 1
+    pool_warnings, pool_summary = pool_policy_report(minions, effects)
+    print("卡池", pool_summary)
+    for message in pool_warnings:
+        print("违规" if strict_pool else "警告", "-", message)
+    if strict_pool and pool_warnings:
         return 1
     print("时代", dict(collections.Counter(c["era"] for c in raw)))
     print("玩法", playstyle_counts(minions))

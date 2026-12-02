@@ -10,7 +10,7 @@ FONT_SOURCE ?= output/fonts/NotoSansSC[wght].ttf
 FONT_SOURCE_URL ?= https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf
 FONT_TOOLS_VENV ?= output/fonttools-venv
 
-.PHONY: audit data data-check data-check-content data-check-achievements data-check-textures texture-check docs-render assets assets-covers sfx font-source font-subset balance-check \
+.PHONY: audit data data-check data-check-content data-check-achievements data-check-textures data-check-pool texture-check docs-render assets assets-covers sfx font-source font-subset balance-check \
 	protocol protocol-check protocol-rs protocol-rs-check asset-compress asset-compress-check
 
 audit:
@@ -41,6 +41,11 @@ data-check:
 data-check-content:
 	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) \
 		$(DC_DOCS) $(DC_CARDS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER)
+
+# 上线池配额硬门禁：单玩法进池上限与任意 5 玩法单局池区间。
+# 默认 data-check 只打印告警；正式挑卡或发版前跑本目标。
+data-check-pool:
+	$(PYTHON) scripts/validate_docs.py --strict-pool
 
 # 成就文档与成就映射校验。
 data-check-achievements:

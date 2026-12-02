@@ -2,7 +2,7 @@
 
 > 状态：参考材料（不进入卡池）
 > 性质：内容设计参考材料，不进入已实现卡池，不代表已排期。本文件是卡牌素材设计的唯一库存文档，原先分散的卡牌设计、诺奖名册与设计角度已全部并入本文件。
-> 口径：`docs/current/product/content/`（432 张卡 + 32 张英雄）、规则引擎代码白名单（2026-11-25）；诺奖原始名单来自同目录 [nobel-laureates.md](nobel-laureates.md) 与 [nobel-laureates-zh.md](nobel-laureates-zh.md)，抓取于 2026-11-25。
+> 口径：`docs/current/product/content/`（626 张卡 + 32 张英雄）、规则引擎代码白名单（2026-11-25）；诺奖原始名单来自同目录 [nobel-laureates.md](nobel-laureates.md) 与 [nobel-laureates-zh.md](nobel-laureates-zh.md)，抓取于 2026-11-25。
 
 ## 0. 本文件怎么读
 
@@ -15,6 +15,8 @@
 三部分的关系：第一部分是**精选机制**，给高辨识度概念配专属技能；第二部分是**全量覆盖**，保证每个得主至少一张卡或一个技能；第三部分是**选题依据与取舍记录**。三者不互相替代，实施时按批次取用。
 
 本文件不描述排期，也不替代版本规划；所有数值为草案，落地时以 `python3 scripts/validate_docs.py` 与 `make data-check` 为准。按设计阶段约定，本文件不对第二部分全量名册做强度、卡池占比与技能密度校验。
+
+库存与上线池的落地机制：卡牌 front matter 的 `in_shop_pool` 缺省为 `false`，新卡默认只进库存；挑选上线时改为 `true`。当前对局池 577 张（随从 434、效果牌 143），非池 49 张。`make data-check-pool` 是上线池配额门禁：单玩法进池随从 ≤25、效果牌 ≤12，任意 5 玩法单局池 200–280。
 
 ## 第一部分 · 卡牌设计（精选 152 张）
 
