@@ -27,7 +27,7 @@ CLIENT_BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 .PHONY: client-godot-check client-import client-cache-copy client-check client-smoke \
 	client-run client-run-platform-check client-run-check client-run-ios-check _client-run-macos _client-run-ios _client-run-invalid \
 	client-env-check client-export-templates client-export client-export-platform-check \
-	_client-export-macos _client-export-local _client-export-steam _client-export-ios \
+	client-export-ios-project _client-export-macos _client-export-local _client-export-steam _client-export-ios \
 	_client-export-android _client-export-invalid client-export-android-check client-notarize steam-upload \
 	ui-wireframe ui-wireframe-all ui-preview ui-preview-check \
 	run export run-iphone run-ipad run-phone run-tablet run-desktop run-ios \
@@ -484,6 +484,29 @@ steam-upload:
 # 嵌套 make 用变量间接引用 $(MAKE)：这条配方后面还跟着真实导出，直接写 $(MAKE) 会被
 # make 当作递归调用，在 `make -n` 下整行执行，真的跑起 Godot 导出与 xcodebuild。
 CLIENT_NESTED_MAKE := $(MAKE)
+
+# 只导出 iOS Xcode 工程，不签名、不打包 ipa、不写戳记；供 xcodebuild 与 fastlane 复用。
+# 工程已存在时直接复用目录，保证与 _client-export-ios 使用同一构建号。
+client-export-ios-project: client-env-check client-export-templates
+	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-export-ios-project 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
+	@[ -f "$(GODOT_TEMPLATE_DIR)/ios.zip" ] || { echo "缺少 iOS 导出模板：$(GODOT_TEMPLATE_DIR)/ios.zip" >&2; exit 1; }
+	@set -e; \
+	env="$(CLIENT_ENV)"; \
+	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client); \
+	work="$(CLIENT_BUILD_DIR)/ios/$$id"; \
+	if [ -d "$$work/Civilization.xcodeproj" ]; then \
+	  echo "iOS 工程：$$work/Civilization.xcodeproj"; exit 0; \
+	fi; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-import; \
+	$(CLIENT_BACKUP_CONFIG); \
+	SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" BUILD_ENV="$$env" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
+	rm -rf "$$work"; \
+	mkdir -p "$$work"; \
+	"$(GODOT)" --headless --path client --export-release "iOS" "$(CURDIR)/$$work/Civilization.xcodeproj"; \
+	$(CLIENT_RESTORE_CONFIG); \
+	test -d "$$work/Civilization.xcodeproj"; \
+	echo "iOS 工程：$$work/Civilization.xcodeproj"
+
 _client-export-ios: client-env-check client-export-templates
 	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-export PLATFORM=ios 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
 	@[ -f "$(GODOT_TEMPLATE_DIR)/ios.zip" ] || { echo "缺少 iOS 导出模板：$(GODOT_TEMPLATE_DIR)/ios.zip" >&2; exit 1; }
