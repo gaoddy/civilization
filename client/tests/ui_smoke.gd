@@ -2489,12 +2489,14 @@ func _check_hand_drag_drops_on_board_blank() -> void:
         await _push_motion_held(instance, target, target - start - Vector2(24, 0))
         var viewport = instance.get_viewport()
         _expect(viewport.gui_is_dragging(), "超过拖拽阈值后应进入拖拽状态")
+        _expect(not hand_card.visible, "手牌拖起后原位置不应再显示该卡")
         _expect(hand_card.scale.is_equal_approx(Vector2.ONE), "拖拽开始后手牌应复位尺寸")
         _expect(hand_card.pivot_offset.is_equal_approx(Vector2.ZERO), "拖拽开始后应清空缩放轴")
         _expect(slot != null and slot.z_index == 0, "拖拽开始后应恢复层级")
         _expect(hand_card.payload == payload_before, "拖拽开始不应改变拖拽数据")
         await _push_button(instance, target, false)
         await get_tree().process_frame
+        _expect(hand_card.visible, "松手后原手牌应恢复可见")
         _expect(captured.size() == 1, "手牌落在棋盘空白应产生一条出牌意图，实际 %d" % captured.size())
         if captured.size() == 1:
             var intent: Dictionary = captured[0]
@@ -2750,6 +2752,7 @@ func _check_drag_preview_keeps_pointer() -> void:
         # 手牌悬停以底边中点为轴放大；取底边中点内侧，复位缩放前后起手点只差不到 1px。
         var hand_grab := Vector2(hand_card.size.x * 0.5, hand_card.size.y - 1.0)
         await _expect_preview_offset(instance, hand_card, hand_grab)
+        _expect(hand_card.visible, "拖拽取消后原手牌应恢复可见")
     instance.queue_free()
     await get_tree().process_frame
     _fake_disconnect()
@@ -3748,6 +3751,11 @@ func _check_effect_drag_aim_visual() -> void:
         await _push_button(instance, start, true)
         await _push_motion_held(instance, start + Vector2(24, 0), Vector2(24, 0))
         _expect(aim._mode == GameAimLayer.Mode.DRAG, "拖动需要目标的牌时应显示瞄准弧线")
+        _expect(
+            instance.find_child("DragPreview", true, false) == null,
+            "需要目标的效果牌拖拽只显示箭头，不生成跟手卡牌",
+        )
+        _expect(card.visible, "需要目标的效果牌拖拽时原卡保留，作为瞄准弧线起点")
         var viewport := instance.get_viewport()
         if viewport.gui_is_dragging():
             viewport.gui_cancel_drag()

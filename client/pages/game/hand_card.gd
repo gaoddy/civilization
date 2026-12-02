@@ -35,11 +35,31 @@ func _get_drag_data(at_position: Vector2) -> Variant:
     var grabbed := get_global_transform_with_canvas() * at_position
     drag_started.emit()
     var grab := get_global_transform_with_canvas().affine_inverse() * grabbed
+    # 需要目标的效果牌由瞄准层画弧线：不再生成跟手卡牌，原卡保留作为弧线起点。
+    if _aims_at_target():
+        return payload.duplicate()
     var preview := duplicate() as Control
     preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))
     preview.custom_minimum_size = custom_minimum_size
     set_drag_preview(UIDrag.preview(preview, grab, self))
+    # 预览卡已经跟手，原槽位不再留一张同样的卡。
+    visible = false
     return payload.duplicate()
+
+
+## 需要目标且服务端下发了候选的效果牌：拖拽只显示瞄准弧线。
+func _aims_at_target() -> bool:
+    return (
+        str(payload.get("cardKind", "")) == "effect"
+        and bool(payload.get("requiresTarget", false))
+        and not Array(payload.get("targets", [])).is_empty()
+    )
+
+
+## 拖拽结束（落点或取消）恢复原卡：预览层由引擎释放，手牌回到原槽位。
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_DRAG_END:
+        visible = true
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
