@@ -58,6 +58,7 @@ pub enum Op {
     Growth,
     ModifyStats,
     GrantKeyword,
+    RemoveKeyword,
     RemoveGrowth,
     CannotAttack,
     DealDamage,
@@ -335,6 +336,14 @@ pub struct GrantKeywordParams {
     pub when: Option<Filter>,
 }
 
+/// `RemoveKeyword` 的参数：压制一个关键词，缺省永久。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemoveKeywordParams {
+    pub keyword: KeywordSpec,
+    pub duration: Option<Duration>,
+}
+
 /// `RemoveGrowth` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -580,6 +589,7 @@ pub enum Params {
     Growth(GrowthParams),
     ModifyStats(ModifyStatsParams),
     GrantKeyword(GrantKeywordParams),
+    RemoveKeyword(RemoveKeywordParams),
     RemoveGrowth(RemoveGrowthParams),
     CannotAttack(CannotAttackParams),
     DealDamage(DealDamageParams),
@@ -644,6 +654,7 @@ impl Params {
                 value: p.value.map(double),
                 ..p.clone()
             }),
+            Params::RemoveKeyword(p) => Params::RemoveKeyword(p.clone()),
             Params::DealDamage(p) => Params::DealDamage(DealDamageParams {
                 amount: double(p.amount),
                 ..p.clone()
@@ -806,6 +817,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::Growth => Params::Growth(decode(value)?),
         Op::ModifyStats => Params::ModifyStats(decode(value)?),
         Op::GrantKeyword => Params::GrantKeyword(decode(value)?),
+        Op::RemoveKeyword => Params::RemoveKeyword(decode(value)?),
         Op::RemoveGrowth => Params::RemoveGrowth(decode(value)?),
         Op::CannotAttack => Params::CannotAttack(decode(value)?),
         Op::DealDamage => Params::DealDamage(decode(value)?),

@@ -256,9 +256,14 @@ pub fn effective_health_with(
 /// `Instant` 授予视为不存在。未知关键词原样保留。视图与哈希需要字符串时
 /// 走 [`KeywordSet::names`]。
 pub fn keyword_set(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
-    let mut result = catalog.base_keywords(&minion.card_id);
+    let mut result = KeywordSet::default();
+    for keyword in catalog.base_keywords(&minion.card_id).names() {
+        if !minion.is_keyword_revoked(&keyword) {
+            result.insert(&keyword);
+        }
+    }
     for (keyword, duration) in &minion.granted {
-        if *duration != Duration::Instant {
+        if *duration != Duration::Instant && !minion.is_keyword_revoked(keyword) {
             result.insert(keyword);
         }
     }
@@ -270,12 +275,20 @@ pub fn keyword_set(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
 /// 卡面本身就有的关键词即使同时被光环授予也保留。
 pub fn keywords_without_aura(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
     let base = catalog.base_keywords(&minion.card_id);
-    let mut result = base.clone();
+    let mut result = KeywordSet::default();
+    for keyword in base.names() {
+        if !minion.is_keyword_revoked(&keyword) {
+            result.insert(&keyword);
+        }
+    }
     for (keyword, duration) in &minion.granted {
         if *duration == Duration::Instant {
             continue;
         }
         if *duration == Duration::Aura && !base.contains_name(keyword) {
+            continue;
+        }
+        if minion.is_keyword_revoked(keyword) {
             continue;
         }
         result.insert(keyword);

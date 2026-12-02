@@ -210,6 +210,12 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
                 &mut errors,
             );
         }
+        // 移除必须有可回滚的时长；`instant` 会在记录时被丢弃。
+        Params::RemoveKeyword(params)
+            if params.duration.unwrap_or(Duration::Instant) == Duration::Instant =>
+        {
+            errors.push("RemoveKeyword 的 duration 只接受 permanent / combat".to_string());
+        }
         // 七下西洋只由主动技能结算：选择自身、无目标，回合数上限必须在 1–7。
         Params::SevenVoyages(params) => {
             if !(1..=7).contains(&params.turns_max) {

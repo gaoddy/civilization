@@ -254,6 +254,8 @@ pub struct MinionInstance {
     pub breed_applied: i32,
     pub contagion: i32,
     pub granted: Vec<(String, Duration)>,
+    /// 被压制的关键词；同名词来自卡面、授予或光环都不再生效。
+    pub revoked: Vec<(String, Duration)>,
     pub shield_used: bool,
     pub reborn_used: bool,
     /// 潜行是否已被打破；没有潜行关键词时无意义。
@@ -283,6 +285,7 @@ impl MinionInstance {
             breed_applied: 0,
             contagion: 0,
             granted: Vec::new(),
+            revoked: Vec::new(),
             shield_used: false,
             reborn_used: false,
             stealth_broken: false,
@@ -292,6 +295,31 @@ impl MinionInstance {
             attacks_left: 0,
             cannot_attack: false,
         }
+    }
+
+    /// 压制一个关键词；同名保留时长更长的版本，`Instant` 不入账。
+    pub fn revoke_keyword(&mut self, name: &str, duration: Duration) {
+        if duration == Duration::Instant {
+            return;
+        }
+        if let Some(existing) = self
+            .revoked
+            .iter_mut()
+            .find(|(existing, _)| keyword_base(existing) == name)
+        {
+            if duration_rank(duration) > duration_rank(existing.1) {
+                existing.1 = duration;
+            }
+            return;
+        }
+        self.revoked.push((name.to_string(), duration));
+    }
+
+    /// 该关键词是否正被压制；按基名匹配 `armor N` 这类带层数的词。
+    pub fn is_keyword_revoked(&self, name: &str) -> bool {
+        self.revoked.iter().any(|(revoked, duration)| {
+            *duration != Duration::Instant && keyword_base(revoked) == keyword_base(name)
+        })
     }
 
     /// 读取攻击力：`current` 的非负值。
@@ -357,6 +385,19 @@ impl MinionInstance {
         self.stat_sources
             .retain(|source| source.layer != StatSourceLayer::Aura);
         self.stat_sources.extend(sources);
+    }
+}
+
+/// 关键词的基名：`armor 2` → `armor`，`taunt` → `taunt`。
+pub(crate) fn keyword_base(name: &str) -> &str {
+    name.split_whitespace().next().unwrap_or(name)
+}
+
+fn duration_rank(duration: Duration) -> u8 {
+    match duration {
+        Duration::Instant | Duration::Aura => 0,
+        Duration::Combat => 1,
+        Duration::Permanent => 2,
     }
 }
 

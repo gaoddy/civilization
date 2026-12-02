@@ -409,6 +409,12 @@ fn hash_minion(hasher: &mut Hasher, minion: &MinionInstance) {
         hasher.u8(duration_tag(*duration));
     }
 
+    hasher.len(minion.revoked.len());
+    for (keyword, duration) in &minion.revoked {
+        hasher.str(keyword);
+        hasher.u8(duration_tag(*duration));
+    }
+
     hasher.bool(minion.shield_used);
     hasher.bool(minion.reborn_used);
     hasher.bool(minion.stealth_broken);

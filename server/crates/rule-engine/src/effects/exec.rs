@@ -206,6 +206,10 @@ impl Engine {
                 self.apply_grant_keyword(state, effect, &targets);
                 Vec::new()
             }
+            Op::RemoveKeyword => {
+                self.apply_remove_keyword(state, effect, &targets);
+                Vec::new()
+            }
             Op::RemoveGrowth => {
                 for id in targets {
                     if let Some((_, minion)) = locate_mut(state, id) {
@@ -1213,6 +1217,19 @@ impl Engine {
                     minion.shield_used = false;
                 }
                 _ => record_grant(minion, name, duration, false),
+            }
+        }
+    }
+
+    /// 压制目标的一个关键词；缺省永久。
+    fn apply_remove_keyword(&self, state: &mut GameState, effect: &Effect, targets: &[InstanceId]) {
+        let Params::RemoveKeyword(params) = &effect.params else {
+            return;
+        };
+        let duration = params.duration.unwrap_or(Duration::Permanent);
+        for id in targets {
+            if let Some((_, minion)) = locate_mut(state, *id) {
+                record_revoke(minion, &params.keyword.keyword, duration);
             }
         }
     }
@@ -3303,4 +3320,9 @@ fn record_grant(minion: &mut MinionInstance, name: &str, duration: Duration, kee
         return;
     }
     minion.granted.push((name.to_string(), duration));
+}
+
+/// 记录关键词压制；同名保留时长更长的版本。
+fn record_revoke(minion: &mut MinionInstance, name: &str, duration: Duration) {
+    minion.revoke_keyword(name, duration);
 }

@@ -34,6 +34,7 @@ const OPS: &[(&str, Op)] = &[
     ("Growth", Op::Growth),
     ("ModifyStats", Op::ModifyStats),
     ("GrantKeyword", Op::GrantKeyword),
+    ("RemoveKeyword", Op::RemoveKeyword),
     ("RemoveGrowth", Op::RemoveGrowth),
     ("CannotAttack", Op::CannotAttack),
     ("DealDamage", Op::DealDamage),
