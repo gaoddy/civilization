@@ -575,6 +575,18 @@ pub enum PendingChoice {
     },
 }
 
+/// 已打出但敌方部分尚未结算的效果牌。
+///
+/// 招募阶段没有敌方棋盘，指向敌方的 `OnPlayEffect` 效果落空；这里记下卡牌身份，
+/// 在本回合战斗开始时只补算敌方部分（友方部分已按卡面正常结算）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingEffectCard {
+    pub seat: Seat,
+    pub card_id: String,
+    /// 奖励等级；与 [`HandCard::Effect`] 的 `reward_level` 同义。
+    pub level_override: Option<u8>,
+}
+
 /// 整局对局状态，`state_hash` 的输入。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameState {
@@ -590,6 +602,8 @@ pub struct GameState {
     pub last_winner: Option<Seat>,
     /// 本回合配对结果，由招募结束写入、结算结束清空。
     pub pairings: Vec<Pairing>,
+    /// 本回合打出的敌方效果牌，战斗开始时补算、结算结束清空。
+    pub pending_effect_cards: Vec<PendingEffectCard>,
     /// 本回合每名败者将受到的伤害，由战斗结算写入、结算清空。
     pub pending_settle: BTreeMap<Seat, i32>,
     /// 本回合赢下自己战斗的座位（幽灵战获胜计入，平局与失败不计）。

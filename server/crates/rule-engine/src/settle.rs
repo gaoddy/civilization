@@ -17,8 +17,9 @@ use crate::events::GameEvent;
 use crate::recruit::new_minion;
 use crate::rng::Stream;
 use crate::state::{
-    AuraEffect, AuraSource, GameState, HandCard, InstanceId, MinionInstance, PendingChoice, Phase,
-    PlayerState, Seat, StatSource, StatSourceLayer, StatSourceOrigin, StatSystemSource,
+    AuraEffect, AuraSource, GameState, HandCard, InstanceId, MinionInstance, PendingChoice,
+    PendingEffectCard, Phase, PlayerState, Seat, StatSource, StatSourceLayer, StatSourceOrigin,
+    StatSystemSource,
 };
 
 /// 配对在放弃"排除上一场对手"前最多重洗的次数。
@@ -438,6 +439,18 @@ fn resolve_real(
     // 战斗内的取牌效果（零件回收）需要本局启用玩法；克隆一份避免与 `state.rng`
     // 的可变借用冲突。
     let playstyles = state.enabled_playstyles.clone();
+    let pending_a: Vec<PendingEffectCard> = state
+        .pending_effect_cards
+        .iter()
+        .filter(|item| item.seat == a)
+        .cloned()
+        .collect();
+    let pending_b: Vec<PendingEffectCard> = state
+        .pending_effect_cards
+        .iter()
+        .filter(|item| item.seat == b)
+        .cloned()
+        .collect();
     let setup = combat::CombatSetup {
         attacker_hero: attacker_hero.as_deref(),
         defender_hero: defender_hero.as_deref(),
@@ -447,6 +460,8 @@ fn resolve_real(
         defender_hand: hand_len(state, b),
         hand_slots: catalog.config.hand_slots,
         playstyles: Some(&playstyles),
+        attacker_pending_effects: &pending_a,
+        defender_pending_effects: &pending_b,
     };
     let log = combat::simulate_with_recording(
         engine,
@@ -589,6 +604,12 @@ fn resolve_ghost(
 
     let hero = hero_of(state, seat);
     let playstyles = state.enabled_playstyles.clone();
+    let pending: Vec<PendingEffectCard> = state
+        .pending_effect_cards
+        .iter()
+        .filter(|item| item.seat == seat)
+        .cloned()
+        .collect();
     let setup = combat::CombatSetup {
         attacker_hero: hero.as_deref(),
         // 幽灵没有英雄卡，防御方被动不结算。
@@ -599,6 +620,8 @@ fn resolve_ghost(
         defender_hand: 0,
         hand_slots: catalog.config.hand_slots,
         playstyles: Some(&playstyles),
+        attacker_pending_effects: &pending,
+        defender_pending_effects: &[],
     };
     let mut log = combat::simulate_with_recording(
         engine,
@@ -960,6 +983,7 @@ fn resolve_settle(
         state.ranking = ranking;
     }
     state.pairings.clear();
+    state.pending_effect_cards.clear();
 
     let alive: Vec<Seat> = state
         .players

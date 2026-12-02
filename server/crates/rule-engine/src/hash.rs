@@ -201,6 +201,19 @@ pub fn state_hash(state: &GameState) -> u64 {
         }
     }
 
+    hasher.len(state.pending_effect_cards.len());
+    for item in &state.pending_effect_cards {
+        hasher.u8(item.seat);
+        hasher.str(&item.card_id);
+        match item.level_override {
+            Some(level) => {
+                hasher.u8(1);
+                hasher.u8(level);
+            }
+            None => hasher.u8(0),
+        }
+    }
+
     hasher.len(state.pending_settle.len());
     for (seat, damage) in &state.pending_settle {
         hasher.u8(*seat);

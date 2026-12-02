@@ -12,8 +12,8 @@ use crate::events::GameEvent;
 use crate::intent::{Intent, Outcome, Reject, RejectCode};
 use crate::rng::{RngStreams, Stream};
 use crate::state::{
-    GameState, HandCard, InstanceId, MinionInstance, PendingChoice, Phase, PlayerState, Seat,
-    ShopSlot,
+    GameState, HandCard, InstanceId, MinionInstance, PendingChoice, PendingEffectCard, Phase,
+    PlayerState, Seat, ShopSlot,
 };
 
 /// 空星级最多重抽的次数；用尽后槽位留空。
@@ -641,6 +641,14 @@ fn play_card(
                     ..ctx
                 },
             ));
+            // 招募期没有敌方棋盘：敌方部分延迟到本回合战斗开始时结算。
+            if engine.has_enemy_on_play_effect(hand_card.card_id()) {
+                state.pending_effect_cards.push(PendingEffectCard {
+                    seat,
+                    card_id: hand_card.card_id().to_string(),
+                    level_override: hand_card.reward_level(),
+                });
+            }
             Ok(Outcome::with(events))
         }
         CardType::Minion => {

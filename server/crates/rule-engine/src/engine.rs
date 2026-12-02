@@ -103,6 +103,7 @@ impl Engine {
             previous_opponent,
             last_winner: None,
             pairings: Vec::new(),
+            pending_effect_cards: Vec::new(),
             pending_settle: BTreeMap::new(),
             last_won: BTreeSet::new(),
             pending: VecDeque::new(),

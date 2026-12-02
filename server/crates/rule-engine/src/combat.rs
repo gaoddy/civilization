@@ -17,8 +17,8 @@ use crate::keyword::{Keyword, KeywordSet};
 use crate::recruit::new_minion;
 use crate::rng::{RngStreams, Stream};
 use crate::state::{
-    InstanceId, MinionInstance, Modifier, Seat, StatSourceLayer, StatSourceOrigin,
-    StatSystemSource, base_stats,
+    InstanceId, MinionInstance, Modifier, PendingEffectCard, Seat, StatSourceLayer,
+    StatSourceOrigin, StatSystemSource, base_stats,
 };
 
 /// 每场战斗的行动上限，防止死亡循环。
@@ -195,6 +195,10 @@ pub struct CombatSetup<'a> {
     ///
     /// 仅用于战斗内需要从卡池取牌的效果（零件回收）。
     pub playstyles: Option<&'a BTreeSet<Playstyle>>,
+    /// 攻击方本回合打出、敌方部分尚未结算的效果牌。
+    pub attacker_pending_effects: &'a [PendingEffectCard],
+    /// 防守方本回合打出、敌方部分尚未结算的效果牌。
+    pub defender_pending_effects: &'a [PendingEffectCard],
 }
 
 impl Default for CombatSetup<'_> {
@@ -208,6 +212,8 @@ impl Default for CombatSetup<'_> {
             defender_hand: 0,
             hand_slots: usize::MAX,
             playstyles: None,
+            attacker_pending_effects: &[],
+            defender_pending_effects: &[],
         }
     }
 }

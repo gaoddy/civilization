@@ -541,6 +541,13 @@ impl Engine {
         }
     }
 
+    /// 卡牌是否含指向敌方的 `OnPlayEffect` 效果（效果牌在招募期落空、延迟到战斗）。
+    pub(crate) fn has_enemy_on_play_effect(&self, card_id: &str) -> bool {
+        self.effects_of_sourced(card_id, Trigger::OnPlayEffect)
+            .iter()
+            .any(|sourced| is_enemy_selector(&sourced.effect.selector))
+    }
+
     /// 收集一张卡在指定触发时机下的全部效果，保留所属技能。
     ///
     /// 与执行路径的过滤口径一致：只取该时机、且招募阶段的 `OnPlay` 不含敌方选择器
@@ -1924,6 +1931,32 @@ impl Engine {
                     level_override: None,
                 };
                 self.fire_combat_effects(field, rng, &effects, ctx, Some(hero));
+            }
+        }
+
+        // §2.7.4：效果牌的敌方部分在招募期落空，战斗开始时只补敌方部分；
+        // 友方部分已在招募期按卡面结算，不能在这里重放。
+        for side in [first, 1 - first] {
+            let pending = if side == 0 {
+                setup.attacker_pending_effects
+            } else {
+                setup.defender_pending_effects
+            };
+            for item in pending {
+                let effects: Vec<SourcedEffect> = self
+                    .combat_effects(&item.card_id, Trigger::OnPlayEffect)
+                    .into_iter()
+                    .filter(|sourced| is_enemy_selector(&sourced.effect.selector))
+                    .collect();
+                let ctx = EffectCtx {
+                    seat: field.seat(side),
+                    source: None,
+                    target: None,
+                    event_target: None,
+                    golden: false,
+                    level_override: item.level_override,
+                };
+                self.fire_combat_effects(field, rng, &effects, ctx, Some(&item.card_id));
             }
         }
 
