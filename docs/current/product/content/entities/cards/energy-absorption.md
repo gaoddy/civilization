@@ -7,7 +7,7 @@ taxon: physics
 level: 6
 era: future
 cost: 3
-skills: [energy-drain]
+skills: [energy-absorption-gold]
 in_shop_pool: true
 ---
 
@@ -23,17 +23,20 @@ in_shop_pool: true
 | 星级 | 6 |
 | 时代 | 未来 |
 | 玩法 | 机械 |
-| 技能 | energy-drain |
+| 技能 | energy-absorption-gold |
 | 费用 | 3 |
 | 科学分类 | 科学 › 物理学 |
 
 ## 效果
 
-从每个对手处窃取 3 金
+下回合开始时额外获得 3 金
 
 ## 设计说明
 
-削弱一个敌方并强化一个友方，近似窃取攻击力。
+定位：把能量转化为下回合的经济。
+平衡边界：下回合 +3 金，延迟收益，6 星费用 3。
+使用建议：需要连续买牌时提前一回合打出。
+题材对应：能量吸收把辐射转化为可用资源 → 下回合开始时额外获得 3 金。
 
 ## 出处
 

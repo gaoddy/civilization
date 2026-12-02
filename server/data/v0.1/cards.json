@@ -3659,7 +3659,7 @@
     "in_shop_pool": true,
     "level": 6,
     "skills": [
-      "energy-drain"
+      "energy-absorption-gold"
     ],
     "subtype": null,
     "taxon": "physics"
@@ -4578,7 +4578,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "trigger-friendly-single-plus-2-plus-2"
+      "gene-mutation-evolve"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -4604,7 +4604,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "combatstart-all-enemies-damage-2"
+      "general-relativity-gravity"
     ],
     "subtype": null,
     "taxon": "physics"
@@ -5470,7 +5470,7 @@
     "in_shop_pool": true,
     "level": 6,
     "skills": [
-      "combatstart-all-enemies-damage-2"
+      "humus-bloom"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -6591,7 +6591,7 @@
     "in_shop_pool": true,
     "level": 2,
     "skills": [
-      "combatstart-remove-top-attack-enemy-growth"
+      "madmans-diary-frenzy"
     ],
     "subtype": null,
     "taxon": "literature"
@@ -7091,7 +7091,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "trigger-copy-friendly-minion"
+      "mitosis-split"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -11644,7 +11644,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "trigger-mech-optimal-attack-this-turn"
+      "steam-power-boost"
     ],
     "subtype": null,
     "taxon": "power-energy"
@@ -11670,7 +11670,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "trigger-all-friendly-plus-1-plus-1"
+      "steam-revolution-boost"
     ],
     "subtype": null,
     "taxon": "power-energy"

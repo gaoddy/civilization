@@ -7,7 +7,7 @@ era: future
 categories: [play:plant, play:protozoa]
 taxon: biology
 cost: 2
-skills: [trigger-friendly-single-plus-2-plus-2]
+skills: [gene-mutation-evolve]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 3 |
 | 时代 | 未来 |
 | 玩法 | 植物界、原生生物界 |
-| 技能 | trigger-friendly-single-plus-2-plus-2 |
+| 技能 | gene-mutation-evolve |
 | 费用 | 2 |
 | 科学分类 | 科学 › 生物学 |
 
 ## 效果
 
-使一个友方随从获得 +2/+2
+使一个友方随从获得进化
+
+## 设计说明
+
+定位：主动赋予进化，换取长期收益。
+平衡边界：进化按关键词折算 3 点，3 星费用 2。
+使用建议：打给带复生或播种的植物、原生生物。
+题材对应：基因突变让个体突然获得新性状 → 使一个友方随从获得进化。
 
 ## 出处
 

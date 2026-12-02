@@ -7,7 +7,7 @@ era: modern
 categories: [play:mammal]
 taxon: literature
 cost: 1
-skills: [combatstart-remove-top-attack-enemy-growth]
+skills: [madmans-diary-frenzy]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 2 |
 | 时代 | 现代 |
 | 玩法 | 哺乳纲 |
-| 技能 | combatstart-remove-top-attack-enemy-growth |
+| 技能 | madmans-diary-frenzy |
 | 费用 | 1 |
 | 科学分类 | 人文 › 文学 |
 
 ## 效果
 
-战斗开始时，移除敌方攻击力最高随从的全部成长
+战斗开始时，使敌方攻击力最高的随从本回合无法攻击
+
+## 设计说明
+
+定位：压住敌方攻击最高的大哥。
+平衡边界：只对攻击力最高的一个目标，仅本回合，2 星费用 1。
+使用建议：对面有单核时提前打出。
+题材对应：狂人日记使强者陷入疯癫 → 开战使敌方攻击力最高的随从本回合无法攻击。
 
 ## 出处
 

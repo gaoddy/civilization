@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 503 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 511 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@
 | [combat-random-enemy-damage-3](combat-random-enemy-damage-3.md) | 无 | 战斗开始时对随机一个敌方随从造成 3 点伤害 | 1 |
 | [combatstart-all-enemies-contagion-1](combatstart-all-enemies-contagion-1.md) | 无 | 战斗开始时，使敌方所有随从获得 1 层传染 | 4 |
 | [combatstart-all-enemies-contagion-2](combatstart-all-enemies-contagion-2.md) | 无 | 战斗开始时，使敌方所有随从获得 2 层传染 | 1 |
-| [combatstart-all-enemies-damage-2](combatstart-all-enemies-damage-2.md) | 无 | 战斗开始时，对敌方所有随从造成 2 点伤害 | 3 |
+| [combatstart-all-enemies-damage-2](combatstart-all-enemies-damage-2.md) | 无 | 战斗开始时，对敌方所有随从造成 2 点伤害 | 1 |
 | [combatstart-all-enemies-damage-3](combatstart-all-enemies-damage-3.md) | 无 | 战斗开始时，对敌方所有随从造成 3 点伤害 | 1 |
 | [combatstart-all-enemies-damage-4](combatstart-all-enemies-damage-4.md) | 无 | 战斗开始时，对敌方所有随从造成 4 点伤害 | 1 |
 | [combatstart-all-enemies-damage-5](combatstart-all-enemies-damage-5.md) | 无 | 战斗开始时，对敌方所有随从造成 5 点伤害 | 1 |
@@ -131,7 +131,7 @@
 | [combatstart-random-enemy-damage-2](combatstart-random-enemy-damage-2.md) | 无 | 战斗开始时，随机对一个敌方随从造成 2 点伤害 | 1 |
 | [combatstart-random-enemy-minus-2-attack](combatstart-random-enemy-minus-2-attack.md) | 无 | 战斗开始时，使一个随机敌方随从获得 -2 攻击力直到回合结束 | 1 |
 | [combatstart-remove-all-human-growth](combatstart-remove-all-human-growth.md) | 无 | 战斗开始时，移除所有人科随从的全部成长 | 1 |
-| [combatstart-remove-top-attack-enemy-growth](combatstart-remove-top-attack-enemy-growth.md) | 无 | 战斗开始时，移除敌方攻击力最高随从的全部成长 | 2 |
+| [combatstart-remove-top-attack-enemy-growth](combatstart-remove-top-attack-enemy-growth.md) | 无 | 战斗开始时，移除敌方攻击力最高随从的全部成长 | 1 |
 | [combatstart-top-attack-enemy-cant-attack](combatstart-top-attack-enemy-cant-attack.md) | 无 | 战斗开始时，使敌方攻击力最高的随从本回合无法攻击 | 1 |
 | [combatstart-top-attack-enemy-minus-0-minus-2](combatstart-top-attack-enemy-minus-0-minus-2.md) | 无 | 战斗开始时，使敌方攻击力最高的随从获得 -0/-2 | 1 |
 | [commercial-empire-refund](commercial-empire-refund.md) | 无 | 每当你购买随从，获得 3 金 | 1 |
@@ -206,7 +206,8 @@
 | [electromagnetic-induction](electromagnetic-induction.md) | 无 | 使你的所有随从获得减伤 1 | 0 |
 | [emp-remove-keywords](emp-remove-keywords.md) | 无 | 使敌方所有随从本回合无法攻击 | 1 |
 | [enemy-random-cannot-attack](enemy-random-cannot-attack.md) | 无 | 使随机一个敌方随从本回合无法攻击 | 1 |
-| [energy-drain](energy-drain.md) | 无 | 从每个对手处窃取 3 金 | 2 |
+| [energy-absorption-gold](energy-absorption-gold.md) | 无 | 下回合开始时额外获得 3 金 | 1 |
+| [energy-drain](energy-drain.md) | 无 | 从每个对手处窃取 3 金 | 1 |
 | [era-arbitrage](era-arbitrage.md) | 无 | 每当你升级时代，获得 15 金 | 1 |
 | [era-leap-gold](era-leap-gold.md) | 无 | 每当你升级时代，你的回合金币上限永久 +2 | 1 |
 | [euclid-elements](euclid-elements.md) | battlecry | 战吼：使一个友方随从获得 +1 攻击力 | 1 |
@@ -228,6 +229,8 @@
 | [future-investment](future-investment.md) | battlecry | 战吼：下回合开始时额外获得 20 金 | 1 |
 | [gain-next-level-minion](gain-next-level-minion.md) | 无 | 获得一张获得此牌时你当前时代 +1 星的随从 | 1 |
 | [galileo-inertia](galileo-inertia.md) | battlecry | 战吼：使一个友方随从获得连击直到回合结束 | 1 |
+| [gene-mutation-evolve](gene-mutation-evolve.md) | 无 | 使一个友方随从获得进化 | 1 |
+| [general-relativity-gravity](general-relativity-gravity.md) | 无 | 战斗开始时，使敌方所有随从获得 -1 攻击力 | 1 |
 | [global-disaster](global-disaster.md) | 无 | 使所有敌方随从获得 -5/-5 | 1 |
 | [gold-magic](gold-magic.md) | 无 | 获得 50 金，分 五 回合偿还 100 金 | 1 |
 | [gold-mine-cap](gold-mine-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
@@ -240,6 +243,7 @@
 | [historical-record](historical-record.md) | 无 | 战斗胜利后，获得 5 金 | 0 |
 | [homeric-epic](homeric-epic.md) | battlecry | 战吼：使你的所有哺乳纲随从获得一次成长 | 1 |
 | [human-growth-twice](human-growth-twice.md) | 无 | 使一个友方人科随从获得两次成长 | 2 |
+| [humus-bloom](humus-bloom.md) | 无 | 使你的真菌界随从获得 +1/+1 | 1 |
 | [ice-seal](ice-seal.md) | 无 | 使随机一个敌方随从本回合无法攻击 | 1 |
 | [immortal-revive](immortal-revive.md) | 无 | 复苏：以 +2/+2 复活一次 | 1 |
 | [immunity-aura](immunity-aura.md) | 无 | 你的细菌域随从获得护盾 | 1 |
@@ -292,6 +296,7 @@
 | [luban-mechanism](luban-mechanism.md) | battlecry | 战吼：使一个友方机械随从获得 +1 攻击力 | 1 |
 | [machine-copy-chain](machine-copy-chain.md) | deathrattle | 亡语：召唤一个 6/9 的机械复制机 | 1 |
 | [machine-finance](machine-finance.md) | 无 | 回合开始时，若你控制至少 3 个机械随从，获得 4 金 | 1 |
+| [madmans-diary-frenzy](madmans-diary-frenzy.md) | 无 | 战斗开始时，使敌方攻击力最高的随从本回合无法攻击 | 1 |
 | [mammoth-lord](mammoth-lord.md) | battlecry | 战吼：使你的所有随从获得 +0/+2；亡语：对敌方所有随从造成 3 点伤害 | 1 |
 | [market-oversight](market-oversight.md) | 无 | 回合开始时，从对手处窃取 2 金 | 1 |
 | [mass-conservation](mass-conservation.md) | 无 | 每当你出售随从，获得 4 金 | 0 |
@@ -308,6 +313,7 @@
 | [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 2 |
 | [mimic-3](mimic-3.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束 | 2 |
 | [mimicry-copy](mimicry-copy.md) | 无 | 复制一个友方随从 | 1 |
+| [mitosis-split](mitosis-split.md) | 无 | 使一个友方随从获得复生 | 1 |
 | [moses-covenant](moses-covenant.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +1/+1 | 1 |
 | [muhammad-ali-jab](muhammad-ali-jab.md) | battlecry | 战吼：使一个友方随从获得 +2 攻击力 | 1 |
 | [mushroom-king](mushroom-king.md) | 无 | 你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子 | 1 |
@@ -384,6 +390,8 @@
 | [sonnet](sonnet.md) | 无 | 使你的所有随从获得一次成长 | 0 |
 | [soul-thief](soul-thief.md) | 无 | 战斗开始时，复制一个敌方随从的攻击力与生命值，直到本局结束 | 1 |
 | [steam-engine](steam-engine.md) | 无 | 回合开始时，获得 3 金 | 0 |
+| [steam-power-boost](steam-power-boost.md) | 无 | 使你的机械随从获得 +1 攻击力 | 1 |
+| [steam-revolution-boost](steam-revolution-boost.md) | 无 | 使你的机械随从获得 +1/+1 | 1 |
 | [swarm-lord-expand](swarm-lord-expand.md) | 无 | 你的昆虫纲随从获得 +3/+3 | 1 |
 | [swarm-mind](swarm-mind.md) | battlecry | 战吼：召唤两个 2/2 的工蜂；你的其他昆虫纲随从获得 +1 攻击力 | 1 |
 | [swift-charge](swift-charge.md) | 无 | 使一个友方随从获得 +2 攻击力直到回合结束 | 1 |
@@ -407,7 +415,7 @@
 | [trigger-all-friendly-growth-once](trigger-all-friendly-growth-once.md) | 无 | 使你的随从各获得一次成长 | 1 |
 | [trigger-all-friendly-growth-twice](trigger-all-friendly-growth-twice.md) | 无 | 使你的随从获得两次成长 | 1 |
 | [trigger-all-friendly-plus-0-plus-1](trigger-all-friendly-plus-0-plus-1.md) | 无 | 使你的随从获得 +0/+1 | 1 |
-| [trigger-all-friendly-plus-1-plus-1](trigger-all-friendly-plus-1-plus-1.md) | 无 | 使你的所有随从获得 +1/+1 | 2 |
+| [trigger-all-friendly-plus-1-plus-1](trigger-all-friendly-plus-1-plus-1.md) | 无 | 使你的所有随从获得 +1/+1 | 1 |
 | [trigger-all-mech-growth-once](trigger-all-mech-growth-once.md) | 无 | 使你的机械随从各获得一次成长 | 1 |
 | [trigger-bacteria-single-armor-2-this-turn](trigger-bacteria-single-armor-2-this-turn.md) | 无 | 使一个友方细菌域随从获得减伤 2 直到回合结束 | 1 |
 | [trigger-bird-single-windfury-this-turn](trigger-bird-single-windfury-this-turn.md) | 无 | 使一个友方鸟纲随从获得连击直到回合结束 | 1 |
@@ -416,7 +424,7 @@
 | [trigger-cnidarian-permanent-taunt](trigger-cnidarian-permanent-taunt.md) | battlecry | 战吼：使一个友方水螅纲随从获得嘲讽 | 1 |
 | [trigger-cnidarian-single-poison-this-turn](trigger-cnidarian-single-poison-this-turn.md) | 无 | 使一个友方水螅纲随从获得剧毒直到回合结束 | 1 |
 | [trigger-cnidarian-single-reborn](trigger-cnidarian-single-reborn.md) | 无 | 使一个友方水螅纲随从获得复生 | 1 |
-| [trigger-copy-friendly-minion](trigger-copy-friendly-minion.md) | 无 | 复制一个友方随从 | 2 |
+| [trigger-copy-friendly-minion](trigger-copy-friendly-minion.md) | 无 | 复制一个友方随从 | 1 |
 | [trigger-copy-hand-minion](trigger-copy-hand-minion.md) | 无 | 复制你手牌中的一张随从牌 | 1 |
 | [trigger-discover-tribe-minion](trigger-discover-tribe-minion.md) | 无 | 发现一张本局玩法的随从 | 1 |
 | [trigger-enemy-death-self-plus-1-plus-1](trigger-enemy-death-self-plus-1-plus-1.md) | 无 | 每当一个敌方随从死亡，获得 +1/+1 | 1 |
@@ -446,7 +454,7 @@
 | [trigger-friendly-single-plus-0-plus-1-this-turn](trigger-friendly-single-plus-0-plus-1-this-turn.md) | 无 | 使一个友方随从获得 +0/+1 直到回合结束 | 1 |
 | [trigger-friendly-single-plus-0-plus-2](trigger-friendly-single-plus-0-plus-2.md) | 无 | 使一个友方随从获得 +0/+2 | 1 |
 | [trigger-friendly-single-plus-1-plus-1-this-turn](trigger-friendly-single-plus-1-plus-1-this-turn.md) | 无 | 使一个友方随从获得 +1/+1 直到回合结束 | 1 |
-| [trigger-friendly-single-plus-2-plus-2](trigger-friendly-single-plus-2-plus-2.md) | 无 | 使一个友方随从获得 +2/+2 | 2 |
+| [trigger-friendly-single-plus-2-plus-2](trigger-friendly-single-plus-2-plus-2.md) | 无 | 使一个友方随从获得 +2/+2 | 1 |
 | [trigger-friendly-single-poison-this-turn](trigger-friendly-single-poison-this-turn.md) | 无 | 使一个友方随从获得剧毒直到回合结束 | 1 |
 | [trigger-friendly-single-reborn](trigger-friendly-single-reborn.md) | 无 | 使一个友方随从获得复生 | 1 |
 | [trigger-friendly-single-stealth-this-turn](trigger-friendly-single-stealth-this-turn.md) | 无 | 使一个友方随从获得潜行直到回合结束 | 1 |
@@ -460,7 +468,7 @@
 | [trigger-mammal-all-growth-once](trigger-mammal-all-growth-once.md) | 无 | 使你的哺乳纲随从获得一次成长 | 1 |
 | [trigger-mammal-all-plus-1-plus-1](trigger-mammal-all-plus-1-plus-1.md) | 无 | 使你的哺乳纲随从获得 +1/+1 | 1 |
 | [trigger-mammal-all-plus-2-attack](trigger-mammal-all-plus-2-attack.md) | 无 | 使你的哺乳纲随从获得 +2 攻击力 | 1 |
-| [trigger-mech-optimal-attack-this-turn](trigger-mech-optimal-attack-this-turn.md) | 无 | 你的机械随从获得无视嘲讽直到回合结束 | 2 |
+| [trigger-mech-optimal-attack-this-turn](trigger-mech-optimal-attack-this-turn.md) | 无 | 你的机械随从获得无视嘲讽直到回合结束 | 1 |
 | [trigger-minion-windfury-this-turn](trigger-minion-windfury-this-turn.md) | 无 | 使一个随从本回合获得连击 | 1 |
 | [trigger-other-friendly-humans-plus-1-attack](trigger-other-friendly-humans-plus-1-attack.md) | 无 | 使你的其他人科随从各获得 +1 攻击力 | 1 |
 | [trigger-plant-all-breed-2](trigger-plant-all-breed-2.md) | 无 | 使你的植物随从获得繁衍 2 | 1 |

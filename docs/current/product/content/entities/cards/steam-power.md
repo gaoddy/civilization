@@ -7,7 +7,7 @@ era: industrial
 categories: [play:machine]
 taxon: power-energy
 cost: 2
-skills: [trigger-mech-optimal-attack-this-turn]
+skills: [steam-power-boost]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 4 |
 | 时代 | 工业 |
 | 玩法 | 机械 |
-| 技能 | trigger-mech-optimal-attack-this-turn |
+| 技能 | steam-power-boost |
 | 费用 | 2 |
 | 科学分类 | 造物 › 动力与能源 |
 
 ## 效果
 
-你的机械随从获得无视嘲讽直到回合结束
+使你的机械随从获得 +1 攻击力
+
+## 设计说明
+
+定位：机械流的全体攻击强化。
+平衡边界：全体机械 +1 攻击永久，4 星费用 2。
+使用建议：机械铺场后补攻击。
+题材对应：蒸汽动力驱动机械持续运转 → 使你的机械随从获得 +1 攻击力。
 
 ## 出处
 

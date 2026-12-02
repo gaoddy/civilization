@@ -3847,7 +3847,7 @@
       "in_shop_pool": true,
       "level": 6,
       "skills": [
-        "energy-drain"
+        "energy-absorption-gold"
       ],
       "subtype": null,
       "taxon": "physics"
@@ -4806,7 +4806,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "trigger-friendly-single-plus-2-plus-2"
+        "gene-mutation-evolve"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -4833,7 +4833,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "combatstart-all-enemies-damage-2"
+        "general-relativity-gravity"
       ],
       "subtype": null,
       "taxon": "physics"
@@ -5736,7 +5736,7 @@
       "in_shop_pool": true,
       "level": 6,
       "skills": [
-        "combatstart-all-enemies-damage-2"
+        "humus-bloom"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -6905,7 +6905,7 @@
       "in_shop_pool": true,
       "level": 2,
       "skills": [
-        "combatstart-remove-top-attack-enemy-growth"
+        "madmans-diary-frenzy"
       ],
       "subtype": null,
       "taxon": "literature"
@@ -7427,7 +7427,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "trigger-copy-friendly-minion"
+        "mitosis-split"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -12181,7 +12181,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "trigger-mech-optimal-attack-this-turn"
+        "steam-power-boost"
       ],
       "subtype": null,
       "taxon": "power-energy"
@@ -12208,7 +12208,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "trigger-all-friendly-plus-1-plus-1"
+        "steam-revolution-boost"
       ],
       "subtype": null,
       "taxon": "power-energy"
@@ -20406,6 +20406,24 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_next_turn_gold",
+          "params": {
+            "amount": 3
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "energy-absorption-gold",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "drain_all_gold",
           "params": {
             "amount": 3
@@ -20871,6 +20889,52 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "evolve"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "gene-mutation-evolve",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": -1,
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "general-relativity-gravity",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": -5,
@@ -21145,6 +21209,34 @@
       "id": "human-growth-twice",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "fungus"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "humus-bloom",
+      "keyword": null,
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -21959,6 +22051,27 @@
       "cost": null,
       "effects": [
         {
+          "op": "cannot_attack",
+          "params": {
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "top_attack",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "madmans-diary-frenzy",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "duration": "permanent",
@@ -22321,6 +22434,30 @@
         }
       ],
       "id": "mimicry-copy",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "reborn"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "mitosis-split",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -24182,6 +24319,61 @@
         }
       ],
       "id": "steam-engine",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "steam-power-boost",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "steam-revolution-boost",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -29004,5 +29196,5 @@
       "machine"
     ]
   },
-  "version": "cd816c9df6803058"
+  "version": "0bacbc7ee6f8beae"
 }
