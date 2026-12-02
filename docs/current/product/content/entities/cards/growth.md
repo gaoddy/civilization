@@ -7,7 +7,7 @@ era: primitive
 categories: [play:fish, play:plant]
 taxon: biology
 cost: 1
-skills: [trigger-friendly-growth-twice]
+skills: [growth-bloom]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 4 |
 | 时代 | 原始 |
 | 玩法 | 鱼纲、植物界 |
-| 技能 | trigger-friendly-growth-twice |
+| 技能 | growth-bloom |
 | 费用 | 1 |
 | 科学分类 | 科学 › 生物学 |
 
 ## 效果
 
-使一个友方随从获得两次成长
+使你的所有随从获得 +0/+1
+
+## 设计说明
+
+定位：全队铺开时的生命成长。
+平衡边界：全体 +0/+1 按 1 点折算，1 金只加生命不加攻击。
+使用建议：场上 3 个以上随从时打出。
+题材对应：生长让整片群落一同壮大 → 使你的所有随从获得 +0/+1。
 
 ## 出处
 

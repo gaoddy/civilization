@@ -7,7 +7,7 @@ era: classical
 categories: [play:mammal, play:machine]
 taxon: mathematics
 cost: 0
-skills: [trigger-friendly-plus-2-attack]
+skills: [dichotomy-halve]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 1 |
 | 时代 | 古典 |
 | 玩法 | 哺乳纲、机械 |
-| 技能 | trigger-friendly-plus-2-attack |
+| 技能 | dichotomy-halve |
 | 费用 | 0 |
 | 科学分类 | 科学 › 数学 |
 
 ## 效果
 
-使一个友方随从获得 +2 攻击力
+使随机一个敌方随从 −2 攻击力
+
+## 设计说明
+
+定位：随机削弱敌方攻击，压制大哥。
+平衡边界：−2 攻击永久，随机目标，0 金 1 星。
+使用建议：对面有单一大哥时提前打出。
+题材对应：二分法把整体一分为二、削去一半 → 使随机一个敌方随从 −2 攻击力。
 
 ## 出处
 

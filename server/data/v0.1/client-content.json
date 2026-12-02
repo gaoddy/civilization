@@ -1642,7 +1642,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "combatstart-all-enemies-contagion-1"
+        "black-death-seed"
       ],
       "subtype": null,
       "taxon": "medicine"
@@ -2350,7 +2350,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "trigger-friendly-plus-1-plus-1"
+        "city-state-mobilize"
       ],
       "subtype": null,
       "taxon": "politics"
@@ -3334,7 +3334,7 @@
       "in_shop_pool": true,
       "level": 1,
       "skills": [
-        "trigger-friendly-plus-2-attack"
+        "dichotomy-halve"
       ],
       "subtype": null,
       "taxon": "mathematics"
@@ -4427,7 +4427,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "combatstart-all-enemies-damage-3"
+        "flock-storm-peck"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -5298,7 +5298,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "trigger-friendly-growth-twice"
+        "growth-bloom"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -7400,7 +7400,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "trigger-friendly-single-stealth-this-turn"
+        "mimicry-copy"
       ],
       "subtype": null,
       "taxon": "biology"
@@ -8334,7 +8334,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "trigger-all-friendly-growth-once"
+        "olympic-festival-boost"
       ],
       "subtype": null,
       "taxon": "sports"
@@ -9298,7 +9298,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "combatstart-all-enemies-contagion-2"
+        "plague-eruption"
       ],
       "subtype": null,
       "taxon": "medicine"
@@ -9629,7 +9629,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "trigger-discover-tribe-minion"
+        "prospecting-gold"
       ],
       "subtype": null,
       "taxon": "earth-science"
@@ -9680,7 +9680,7 @@
       "in_shop_pool": true,
       "level": 2,
       "skills": [
-        "trigger-friendly-taunt-until-turn-end"
+        "provoke-bait"
       ],
       "subtype": null,
       "taxon": "military"
@@ -12609,7 +12609,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "trigger-minion-windfury-this-turn"
+        "swift-charge"
       ],
       "subtype": null,
       "taxon": "military"
@@ -17816,6 +17816,32 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "contagion",
+              "value": 2
+            },
+            "value": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "leftmost",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "black-death-seed",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "gain_minion",
           "params": {
             "from": "shop",
@@ -18037,6 +18063,28 @@
       "id": "chromosome-map",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "city-state-mobilize",
+      "keyword": null,
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -20049,6 +20097,28 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": -2,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "dichotomy-halve",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "deal_damage",
           "params": {
             "amount": 8
@@ -20625,6 +20695,27 @@
       "uses_per_turn": null
     },
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "deal_damage",
+          "params": {
+            "amount": 4
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "lowest_attack",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "flock-storm-peck",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
       "cost": 1,
       "effects": [
         {
@@ -20834,6 +20925,29 @@
         }
       ],
       "id": "gold-mine-cap",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 0,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "growth-bloom",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -22192,6 +22306,28 @@
       "cost": null,
       "effects": [
         {
+          "op": "copy",
+          "params": {
+            "state": "current",
+            "to": "hand"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "mimicry-copy",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": 1,
@@ -22557,6 +22693,29 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "combat",
+            "health": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "olympic-festival-boost",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "hp_for_gold",
           "params": {
             "amount": 5,
@@ -22775,6 +22934,32 @@
         }
       ],
       "id": "plague-doctor",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "contagion",
+              "value": 2
+            },
+            "value": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "plague-eruption",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -23021,6 +23206,24 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_next_turn_gold",
+          "params": {
+            "amount": 2
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "prospecting-gold",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": 5,
@@ -23069,6 +23272,29 @@
       ],
       "id": "protozoa-conditional-growth",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "combat",
+            "health": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "provoke-bait",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -24027,6 +24253,28 @@
       ],
       "id": "swarm-mind",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 2,
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "swift-charge",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -28756,5 +29004,5 @@
       "machine"
     ]
   },
-  "version": "342c6d7453b6bc65"
+  "version": "cd816c9df6803058"
 }

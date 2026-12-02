@@ -7,7 +7,7 @@ era: feudal
 categories: [play:bacteria, play:virus]
 taxon: medicine
 cost: 3
-skills: [combatstart-all-enemies-contagion-1]
+skills: [black-death-seed]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 5 |
 | 时代 | 封建 |
 | 玩法 | 细菌域、病毒 |
-| 技能 | combatstart-all-enemies-contagion-1 |
+| 技能 | black-death-seed |
 | 费用 | 3 |
 | 科学分类 | 科学 › 医学 |
 
 ## 效果
 
-战斗开始时，使敌方所有随从获得 1 层传染
+战斗开始时使敌方最左侧随从获得 2 层传染
+
+## 设计说明
+
+定位：从敌方最左侧开始播散瘟疫。
+平衡边界：2 层传染只给最左侧，3 金 5 星。
+使用建议：对面核心在最左时收益最高。
+题材对应：黑死病沿商路从一处向外播散 → 开战使敌方最左侧随从获得 2 层传染。
 
 ## 出处
 

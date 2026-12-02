@@ -72,3 +72,10 @@
 | godel | A |
 | heisenberg | A |
 | schrodinger | A |
+| mimicry | B |
+| city-state-decree | B |
+| dichotomy | B |
+| flock-storm | B |
+| olympic-festival | B |
+| black-death-spread | B |
+| plague-outbreak | B |

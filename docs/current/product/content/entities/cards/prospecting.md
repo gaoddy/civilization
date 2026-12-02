@@ -7,7 +7,7 @@ era: classical
 categories: [play:machine]
 taxon: earth-science
 cost: 2
-skills: [trigger-discover-tribe-minion]
+skills: [prospecting-gold]
 in_shop_pool: true
 ---
 
@@ -23,13 +23,20 @@ in_shop_pool: true
 | 星级 | 5 |
 | 时代 | 古典 |
 | 玩法 | 机械 |
-| 技能 | trigger-discover-tribe-minion |
+| 技能 | prospecting-gold |
 | 费用 | 2 |
 | 科学分类 | 科学 › 地球科学 |
 
 ## 效果
 
-发现一张本局玩法的随从
+下回合开始时额外获得 2 金
+
+## 设计说明
+
+定位：把勘探成果换成下回合的经济。
+平衡边界：下回合 +2 金，延迟收益，2 金 5 星。
+使用建议：需要连续买牌时提前一回合打出。
+题材对应：勘探发现矿脉，下回合带来收益 → 下回合开始时额外获得 2 金。
 
 ## 出处
 

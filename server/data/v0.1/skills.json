@@ -2318,6 +2318,32 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "black-death-seed",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "gain_minion",
         "params": {
           "from": "shop",
@@ -2539,6 +2565,28 @@
     "id": "chromosome-map",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "city-state-mobilize",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -4551,6 +4599,28 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": -2,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "dichotomy-halve",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "deal_damage",
         "params": {
           "amount": 8
@@ -5127,6 +5197,27 @@
     "uses_per_turn": null
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 4
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "lowest_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "flock-storm-peck",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 1,
     "effects": [
       {
@@ -5336,6 +5427,29 @@
       }
     ],
     "id": "gold-mine-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "growth-bloom",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -6694,6 +6808,28 @@
     "cost": null,
     "effects": [
       {
+        "op": "copy",
+        "params": {
+          "state": "current",
+          "to": "hand"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "mimicry-copy",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "modify_stats",
         "params": {
           "attack": 1,
@@ -7059,6 +7195,29 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "combat",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "olympic-festival-boost",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "hp_for_gold",
         "params": {
           "amount": 5,
@@ -7277,6 +7436,32 @@
       }
     ],
     "id": "plague-doctor",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "plague-eruption",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -7523,6 +7708,24 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_next_turn_gold",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "prospecting-gold",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "modify_stats",
         "params": {
           "attack": 5,
@@ -7571,6 +7774,29 @@
     ],
     "id": "protozoa-conditional-growth",
     "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "combat",
+          "health": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "provoke-bait",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -8529,6 +8755,28 @@
     ],
     "id": "swarm-mind",
     "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "swift-charge",
+    "keyword": null,
     "uses_per_turn": null
   },
   {

@@ -1545,7 +1545,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "combatstart-all-enemies-contagion-1"
+      "black-death-seed"
     ],
     "subtype": null,
     "taxon": "medicine"
@@ -2223,7 +2223,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "trigger-friendly-plus-1-plus-1"
+      "city-state-mobilize"
     ],
     "subtype": null,
     "taxon": "politics"
@@ -3167,7 +3167,7 @@
     "in_shop_pool": true,
     "level": 1,
     "skills": [
-      "trigger-friendly-plus-2-attack"
+      "dichotomy-halve"
     ],
     "subtype": null,
     "taxon": "mathematics"
@@ -4215,7 +4215,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "combatstart-all-enemies-damage-3"
+      "flock-storm-peck"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -5050,7 +5050,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "trigger-friendly-growth-twice"
+      "growth-bloom"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -7065,7 +7065,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "trigger-friendly-single-stealth-this-turn"
+      "mimicry-copy"
     ],
     "subtype": null,
     "taxon": "biology"
@@ -7960,7 +7960,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "trigger-all-friendly-growth-once"
+      "olympic-festival-boost"
     ],
     "subtype": null,
     "taxon": "sports"
@@ -8883,7 +8883,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "combatstart-all-enemies-contagion-2"
+      "plague-eruption"
     ],
     "subtype": null,
     "taxon": "medicine"
@@ -9200,7 +9200,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "trigger-discover-tribe-minion"
+      "prospecting-gold"
     ],
     "subtype": null,
     "taxon": "earth-science"
@@ -9249,7 +9249,7 @@
     "in_shop_pool": true,
     "level": 2,
     "skills": [
-      "trigger-friendly-taunt-until-turn-end"
+      "provoke-bait"
     ],
     "subtype": null,
     "taxon": "military"
@@ -12054,7 +12054,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "trigger-minion-windfury-this-turn"
+      "swift-charge"
     ],
     "subtype": null,
     "taxon": "military"
