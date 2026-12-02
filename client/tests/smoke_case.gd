@@ -171,7 +171,7 @@ func _placeholder_count(row: Node) -> int:
 func _target_pending_view() -> Dictionary:
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
     ]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]

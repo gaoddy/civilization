@@ -1,7 +1,7 @@
 ---
 id: quantum-superposition-chain
 keyword: deathrattle
-template: on-death-summon(token=liangzi-fuben,count=2)
+template: on-death-summon(token=quantum-clone,count=2)
 ---
 
 # quantum-superposition-chain

@@ -1,0 +1,36 @@
+---
+id: mimicry
+name: 拟态
+card_type: effect
+level: 4
+era: primitive
+categories: [play:cephalopod]
+taxon: biology
+cost: 2
+skills: [trigger-friendly-single-stealth-this-turn]
+in_shop_pool: true
+---
+
+# 拟态
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | mimicry |
+| 名称 | 拟态 |
+| 类型 | 效果 |
+| 星级 | 4 |
+| 时代 | 原始 |
+| 玩法 | 头足纲 |
+| 技能 | trigger-friendly-single-stealth-this-turn |
+| 费用 | 2 |
+| 科学分类 | 科学 › 生物学 |
+
+## 效果
+
+使一个友方随从获得潜行直到回合结束
+
+## 出处
+
+章鱼与乌贼可改变体色与纹理，模拟环境或他种生物。

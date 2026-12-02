@@ -5,12 +5,12 @@ extends "res://tests/smoke_case.gd"
 func _ready() -> void:
     var view: Dictionary = FixtureScript.view()
     view["self"]["shop"] = [
-        {"index": 0, "cardId": "aolinpike-jidian", "frozen": false},
+        {"index": 0, "cardId": "olympic-festival", "frozen": false},
         {"index": 1, "cardId": "agi", "frozen": true},
         {"index": 2, "cardId": "einstein-fridge", "frozen": false},
-        {"index": 3, "cardId": "qishi", "frozen": false},
+        {"index": 3, "cardId": "knight", "frozen": false},
         {"index": 4, "cardId": "adam-smith", "frozen": false},
-        {"index": 5, "cardId": "baiyi", "frozen": false},
+        {"index": 5, "cardId": "termite", "frozen": false},
     ]
     view["self"]["board"] = []
     view["self"]["affordances"]["shopSlots"] = [
@@ -46,13 +46,13 @@ func _ready() -> void:
         var cost := open_card.find_child("CostBadge", true, false)
         _expect(cost != null, "商店卡左上角应有 CostBadge")
         if cost != null:
-            _expect(str(cost.text) == str(CardDB.display_cost("aolinpike-jidian")), "CostBadge 文本应为展示费用")
+            _expect(str(cost.text) == str(CardDB.display_cost("olympic-festival")), "CostBadge 文本应为展示费用")
             _expect(str(cost.text) == "2", "CostBadge 应显示该卡展示费用 2，实际：%s" % str(cost.text))
         var era := open_card.find_child("EraGlyph", true, false)
         _expect(era is EraGlyph, "商店卡右上角应有 EraGlyph")
         if era is EraGlyph:
             _expect(
-                (era as EraGlyph).era_id == str(CardDB.card("aolinpike-jidian").get("era", "")),
+                (era as EraGlyph).era_id == str(CardDB.card("olympic-festival").get("era", "")),
                 "时代象形应取卡表 era id",
             )
             _expect(
@@ -64,7 +64,7 @@ func _ready() -> void:
         var name_node := open_card.find_child("CardName", true, false)
         _expect(name_node != null, "商店卡应有 CardName")
         # 卡面类型行显示全部玩法，多玩法用「、」连接。
-        var expected_type := CardText.playstyle_text(CardDB.card("aolinpike-jidian"))
+        var expected_type := CardText.playstyle_text(CardDB.card("olympic-festival"))
         var type_node := open_card.find_child("CardType", true, false)
         _expect(
             type_node != null and str(type_node.text) == expected_type,
@@ -75,7 +75,7 @@ func _ready() -> void:
         _expect(cover_node is Panel, "卡面封面应为可绘制圆角的面板")
         if cover_node is Panel:
             var expected_cover := UITheme.playstyle_cover(
-                CardDB.primary_playstyle(CardDB.card("aolinpike-jidian"))
+                CardDB.primary_playstyle(CardDB.card("olympic-festival"))
             )
             var cover_style := (cover_node as Panel).get_theme_stylebox("panel") as StyleBoxFlat
             _expect(
@@ -115,11 +115,11 @@ func _ready() -> void:
         var top_row := open_card.find_child("CardTopRow", true, false) as CardTopRow
         _expect(top_row != null, "卡面应有顶栏 CardTopRow")
         if top_row != null:
-            var level := int(CardDB.card("aolinpike-jidian").get("level", 1))
+            var level := int(CardDB.card("olympic-festival").get("level", 1))
             _expect(top_row.level == level, "顶栏星级应取卡表 level")
             _expect(top_row.era == "classical", "顶栏应显示该卡的时代")
             _expect(
-                top_row.cost == str(CardDB.display_cost("aolinpike-jidian")),
+                top_row.cost == str(CardDB.display_cost("olympic-festival")),
                 "顶栏费用应等于展示费用",
             )
             _expect(
@@ -142,7 +142,7 @@ func _ready() -> void:
 
     # 棋盘卡：有卡框与时代象形；空身材不出现底牌装饰（文字仍为「—」）。
     var board_face := BoardCardFace.build({
-        "cardId": "aolinpike-jidian", "attack": 2, "health": 3,
+        "cardId": "olympic-festival", "attack": 2, "health": 3,
         "golden": false, "stealth": false,
     })
     add_child(board_face)
@@ -267,9 +267,9 @@ func _ready() -> void:
 
     # 商店卡不显示介绍：信息区统一退回紧凑高度，名称与数值仍被信息区包住。
     var shop_cases := [
-        {"slot": 0, "card_id": "aolinpike-jidian"},
+        {"slot": 0, "card_id": "olympic-festival"},
         {"slot": 2, "card_id": "einstein-fridge"},
-        {"slot": 3, "card_id": "qishi"},
+        {"slot": 3, "card_id": "knight"},
         {"slot": 4, "card_id": "adam-smith"},
     ]
     for case in shop_cases:
@@ -410,7 +410,7 @@ func _ready() -> void:
     )
 
     # 详情分类行：科学分类完整路径、全部玩法、关联分类（仅 prey/host）。
-    var mammal_detail := _shop_detail_text("jianchihu")
+    var mammal_detail := _shop_detail_text("saber-toothed-tiger")
     _expect(
         mammal_detail.contains(TranslationServer.translate("ui.game.detail.taxonomy")),
         "随从详情应显示科学分类：%s" % mammal_detail,

@@ -10,14 +10,17 @@
 //!
 //! 2026-12-02 重定：卡牌/技能/英雄增强改变了卡池与机器人决策路径，两个种子的
 //! 最终哈希与事件哈希同步更新；驱动逻辑未变。
+//!
+//! 2026-12-02 重定：卡牌 id 去拼音改变卡牌排序与共享牌池构成，两个种子的最终
+//! 哈希与事件哈希同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x9292_1862_4b5e_121f);
-    assert_eq!(seed7.games[0].event_hash, 0xf00e_f981_60e0_b50d);
+    assert_eq!(seed7.games[0].final_hash, 0x7812_f2e5_9eca_97fe);
+    assert_eq!(seed7.games[0].event_hash, 0xd8fe_d840_ca55_72fa);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x059d_d7d1_e2cf_1005);
-    assert_eq!(seed11.games[0].event_hash, 0x092d_b934_f211_f8cb);
+    assert_eq!(seed11.games[0].final_hash, 0x9159_f42b_4ac4_b085);
+    assert_eq!(seed11.games[0].event_hash, 0xf227_2af4_105a_f9e0);
 }

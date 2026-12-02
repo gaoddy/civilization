@@ -117,7 +117,7 @@
           "minion": {
             "index": 1,
             "minionId": "mi_9",
-            "cardId": "baiyi",
+            "cardId": "termite",
             "golden": false,
             "attack": 1,
             "health": 1,

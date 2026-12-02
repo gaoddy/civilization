@@ -468,7 +468,7 @@ mod tests {
             player.eliminated = false;
         }
         env.state.players[0].board = vec![MinionInstance::new(&catalog, 1, "bruce-lee", false)];
-        env.state.players[1].board = vec![MinionInstance::new(&catalog, 2, "baiyi", false)];
+        env.state.players[1].board = vec![MinionInstance::new(&catalog, 2, "termite", false)];
         env.state.pairings = vec![Pairing {
             a: 0,
             b: 1,
@@ -480,7 +480,7 @@ mod tests {
         let index = env.encoder.index();
         assert_eq!(
             env.histories[0].board(1)[0],
-            index.card("baiyi"),
+            index.card("termite"),
             "座位 0 应看到对手 1 的棋盘"
         );
         assert_eq!(
@@ -517,7 +517,7 @@ mod tests {
         env.state.pending.clear();
         env.state.players[0]
             .hand
-            .push(HandCard::effect(9001, "qianfuqi"));
+            .push(HandCard::effect(9001, "incubation-period"));
 
         let plain = Action::PlayCard {
             hand: 0,

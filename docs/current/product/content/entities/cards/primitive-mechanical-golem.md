@@ -1,0 +1,43 @@
+---
+id: primitive-mechanical-golem
+card_type: minion
+name: 原始机械傀儡
+categories: [play:machine]
+taxon: automation
+subtype: puppet
+level: 3
+era: primitive
+attack: 5
+health: 4
+skills: [keyword-assemble-1]
+in_shop_pool: true
+---
+
+# 原始机械傀儡
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | primitive-mechanical-golem |
+| 名称 | 原始机械傀儡 |
+| 类型 | 随从 |
+| 玩法 | 机械 |
+| 子类 | 傀儡 |
+| 星级 | 3 |
+| 时代 | 原始 |
+| 攻击力 | 5 |
+| 生命值 | 4 |
+| 关键词 | 装配 1 |
+| 技能 | keyword-assemble-1 |
+| 科学分类 | 造物 › 自动机械 |
+
+## 效果
+
+装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
+
+## 出处
+
+傀儡术可追溯到古希腊自动机与《列子·汤问》偃师造人的记载。
+
+对应：素材原始笔记，无外部出处。

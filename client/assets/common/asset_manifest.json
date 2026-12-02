@@ -101,10 +101,10 @@
         "card_face": "112x146"
       }
     },
-    "yongsheng-shuimu": {
-      "portrait": "res://assets/common/characters/portraits/ch_yongsheng-shuimu_full.png",
-      "avatar": "res://assets/common/characters/avatars/ch_yongsheng-shuimu_ava.png",
-      "card_face": "res://assets/common/cards/faces/card_yongsheng-shuimu_face.png",
+    "immortal-jellyfish": {
+      "portrait": "res://assets/common/characters/portraits/ch_immortal-jellyfish_full.png",
+      "avatar": "res://assets/common/characters/avatars/ch_immortal-jellyfish_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_immortal-jellyfish_face.png",
       "display": {
         "portrait": "200x280",
         "avatar": "22/30/38",
@@ -181,10 +181,10 @@
         "card_face": "112x146"
       }
     },
-    "jiyin-gaizaoren": {
-      "portrait": "res://assets/common/characters/portraits/ch_jiyin-gaizaoren_full.png",
-      "avatar": "res://assets/common/characters/avatars/ch_jiyin-gaizaoren_ava.png",
-      "card_face": "res://assets/common/cards/faces/card_jiyin-gaizaoren_face.png",
+    "gene-modified-human": {
+      "portrait": "res://assets/common/characters/portraits/ch_gene-modified-human_full.png",
+      "avatar": "res://assets/common/characters/avatars/ch_gene-modified-human_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_gene-modified-human_face.png",
       "display": {
         "portrait": "200x280",
         "avatar": "22/30/38",
@@ -539,8 +539,8 @@
         "card_face": "112x146"
       }
     },
-    "baiyi": {
-      "card_face": "res://assets/common/cards/faces/card_baiyi_face.png",
+    "termite": {
+      "card_face": "res://assets/common/cards/faces/card_termite_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -551,8 +551,8 @@
         "card_face": "112x146"
       }
     },
-    "bingdushizu": {
-      "card_face": "res://assets/common/cards/faces/card_bingdushizu_face.png",
+    "virus-progenitor": {
+      "card_face": "res://assets/common/cards/faces/card_virus-progenitor_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -593,8 +593,8 @@
         "card_face": "112x146"
       }
     },
-    "buluozhanshi": {
-      "card_face": "res://assets/common/cards/faces/card_buluozhanshi_face.png",
+    "tribal-warrior": {
+      "card_face": "res://assets/common/cards/faces/card_tribal-warrior_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -617,14 +617,14 @@
         "card_face": "112x146"
       }
     },
-    "changmaoshou": {
-      "card_face": "res://assets/common/cards/faces/card_changmaoshou_face.png",
+    "pikeman": {
+      "card_face": "res://assets/common/cards/faces/card_pikeman_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "chengbang-gongmin": {
-      "card_face": "res://assets/common/cards/faces/card_chengbang-gongmin_face.png",
+    "city-state-citizen": {
+      "card_face": "res://assets/common/cards/faces/card_city-state-citizen_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -713,14 +713,14 @@
         "card_face": "112x146"
       }
     },
-    "dianbaoji": {
-      "card_face": "res://assets/common/cards/faces/card_dianbaoji_face.png",
+    "telegraph": {
+      "card_face": "res://assets/common/cards/faces/card_telegraph_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "dianhua-jiaohuanji": {
-      "card_face": "res://assets/common/cards/faces/card_dianhua-jiaohuanji_face.png",
+    "telephone-exchange": {
+      "card_face": "res://assets/common/cards/faces/card_telephone-exchange_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -737,14 +737,14 @@
         "card_face": "112x146"
       }
     },
-    "dongxuehuajia": {
-      "card_face": "res://assets/common/cards/faces/card_dongxuehuajia_face.png",
+    "cave-painter": {
+      "card_face": "res://assets/common/cards/faces/card_cave-painter_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "doushouchang-shizi": {
-      "card_face": "res://assets/common/cards/faces/card_doushouchang-shizi_face.png",
+    "colosseum-lion": {
+      "card_face": "res://assets/common/cards/faces/card_colosseum-lion_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -761,8 +761,8 @@
         "card_face": "112x146"
       }
     },
-    "dushe": {
-      "card_face": "res://assets/common/cards/faces/card_dushe_face.png",
+    "viper": {
+      "card_face": "res://assets/common/cards/faces/card_viper_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -815,32 +815,32 @@
         "card_face": "112x146"
       }
     },
-    "famingjia": {
-      "card_face": "res://assets/common/cards/faces/card_famingjia_face.png",
+    "inventor": {
+      "card_face": "res://assets/common/cards/faces/card_inventor_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fangzhiji": {
-      "card_face": "res://assets/common/cards/faces/card_fangzhiji_face.png",
+    "spinning-mule": {
+      "card_face": "res://assets/common/cards/faces/card_spinning-mule_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "feijiehe": {
-      "card_face": "res://assets/common/cards/faces/card_feijiehe_face.png",
+    "tuberculosis": {
+      "card_face": "res://assets/common/cards/faces/card_tuberculosis_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "feiyan": {
-      "card_face": "res://assets/common/cards/faces/card_feiyan_face.png",
+    "pneumococcus": {
+      "card_face": "res://assets/common/cards/faces/card_pneumococcus_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fengche": {
-      "card_face": "res://assets/common/cards/faces/card_fengche_face.png",
+    "windmill": {
+      "card_face": "res://assets/common/cards/faces/card_windmill_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -881,8 +881,8 @@
         "card_face": "112x146"
       }
     },
-    "ganlanshu": {
-      "card_face": "res://assets/common/cards/faces/card_ganlanshu_face.png",
+    "olive-tree": {
+      "card_face": "res://assets/common/cards/faces/card_olive-tree_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -935,32 +935,32 @@
         "card_face": "112x146"
       }
     },
-    "gongchangzhu": {
-      "card_face": "res://assets/common/cards/faces/card_gongchangzhu_face.png",
+    "factory-owner": {
+      "card_face": "res://assets/common/cards/faces/card_factory-owner_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "gongchengchui": {
-      "card_face": "res://assets/common/cards/faces/card_gongchengchui_face.png",
+    "battering-ram": {
+      "card_face": "res://assets/common/cards/faces/card_battering-ram_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "gongchengta": {
-      "card_face": "res://assets/common/cards/faces/card_gongchengta_face.png",
+    "siege-tower": {
+      "card_face": "res://assets/common/cards/faces/card_siege-tower_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "gongjianshou": {
-      "card_face": "res://assets/common/cards/faces/card_gongjianshou_face.png",
+    "archer": {
+      "card_face": "res://assets/common/cards/faces/card_archer_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "gongyegongren": {
-      "card_face": "res://assets/common/cards/faces/card_gongyegongren_face.png",
+    "industrial-worker": {
+      "card_face": "res://assets/common/cards/faces/card_industrial-worker_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -971,14 +971,14 @@
         "card_face": "112x146"
       }
     },
-    "guanzhuangbingdu": {
-      "card_face": "res://assets/common/cards/faces/card_guanzhuangbingdu_face.png",
+    "coronavirus": {
+      "card_face": "res://assets/common/cards/faces/card_coronavirus_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "guoying": {
-      "card_face": "res://assets/common/cards/faces/card_guoying_face.png",
+    "fruit-fly": {
+      "card_face": "res://assets/common/cards/faces/card_fruit-fly_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1037,26 +1037,26 @@
         "card_face": "112x146"
       }
     },
-    "hongshulin": {
-      "card_face": "res://assets/common/cards/faces/card_hongshulin_face.png",
+    "mangrove": {
+      "card_face": "res://assets/common/cards/faces/card_mangrove_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "huangrebing": {
-      "card_face": "res://assets/common/cards/faces/card_huangrebing_face.png",
+    "yellow-fever": {
+      "card_face": "res://assets/common/cards/faces/card_yellow-fever_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "huochongdui": {
-      "card_face": "res://assets/common/cards/faces/card_huochongdui_face.png",
+    "hand-cannon-corps": {
+      "card_face": "res://assets/common/cards/faces/card_hand-cannon-corps_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "huoqiangshou": {
-      "card_face": "res://assets/common/cards/faces/card_huoqiangshou_face.png",
+    "musketeer": {
+      "card_face": "res://assets/common/cards/faces/card_musketeer_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1079,38 +1079,38 @@
         "card_face": "112x146"
       }
     },
-    "jianchihu": {
-      "card_face": "res://assets/common/cards/faces/card_jianchihu_face.png",
+    "saber-toothed-tiger": {
+      "card_face": "res://assets/common/cards/faces/card_saber-toothed-tiger_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "juelei": {
-      "card_face": "res://assets/common/cards/faces/card_juelei_face.png",
+    "fern": {
+      "card_face": "res://assets/common/cards/faces/card_fern_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "juhua": {
-      "card_face": "res://assets/common/cards/faces/card_juhua_face.png",
+    "giant-flower": {
+      "card_face": "res://assets/common/cards/faces/card_giant-flower_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "juxi": {
-      "card_face": "res://assets/common/cards/faces/card_juxi_face.png",
+    "giant-lizard": {
+      "card_face": "res://assets/common/cards/faces/card_giant-lizard_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "juying": {
-      "card_face": "res://assets/common/cards/faces/card_juying_face.png",
+    "giant-eagle": {
+      "card_face": "res://assets/common/cards/faces/card_giant-eagle_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "juzi": {
-      "card_face": "res://assets/common/cards/faces/card_juzi_face.png",
+    "orange": {
+      "card_face": "res://assets/common/cards/faces/card_orange_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1133,14 +1133,14 @@
         "card_face": "112x146"
       }
     },
-    "kongzi": {
-      "card_face": "res://assets/common/cards/faces/card_kongzi_face.png",
+    "confucius": {
+      "card_face": "res://assets/common/cards/faces/card_confucius_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "kuangquanbing": {
-      "card_face": "res://assets/common/cards/faces/card_kuangquanbing_face.png",
+    "rabies": {
+      "card_face": "res://assets/common/cards/faces/card_rabies_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1151,14 +1151,14 @@
         "card_face": "112x146"
       }
     },
-    "langqunshouling": {
-      "card_face": "res://assets/common/cards/faces/card_langqunshouling_face.png",
+    "wolf-pack-leader": {
+      "card_face": "res://assets/common/cards/faces/card_wolf-pack-leader_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "lianjinshushi": {
-      "card_face": "res://assets/common/cards/faces/card_lianjinshushi_face.png",
+    "alchemist": {
+      "card_face": "res://assets/common/cards/faces/card_alchemist_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1169,8 +1169,8 @@
         "card_face": "112x146"
       }
     },
-    "likeciti": {
-      "card_face": "res://assets/common/cards/faces/card_likeciti_face.png",
+    "rickettsia": {
+      "card_face": "res://assets/common/cards/faces/card_rickettsia_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1187,20 +1187,20 @@
         "card_face": "112x146"
       }
     },
-    "luomajuntuanbing": {
-      "card_face": "res://assets/common/cards/faces/card_luomajuntuanbing_face.png",
+    "roman-legionary": {
+      "card_face": "res://assets/common/cards/faces/card_roman-legionary_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "maitian": {
-      "card_face": "res://assets/common/cards/faces/card_maitian_face.png",
+    "wheat-field": {
+      "card_face": "res://assets/common/cards/faces/card_wheat-field_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "majidun-changqiangbing": {
-      "card_face": "res://assets/common/cards/faces/card_majidun-changqiangbing_face.png",
+    "macedonian-pikeman": {
+      "card_face": "res://assets/common/cards/faces/card_macedonian-pikeman_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1229,32 +1229,32 @@
         "card_face": "112x146"
       }
     },
-    "meikuang-jinsique": {
-      "card_face": "res://assets/common/cards/faces/card_meikuang-jinsique_face.png",
+    "coal-mine-canary": {
+      "card_face": "res://assets/common/cards/faces/card_coal-mine-canary_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "menghu": {
-      "card_face": "res://assets/common/cards/faces/card_menghu_face.png",
+    "fierce-tiger": {
+      "card_face": "res://assets/common/cards/faces/card_fierce-tiger_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "mengmalieren": {
-      "card_face": "res://assets/common/cards/faces/card_mengmalieren_face.png",
+    "mammoth-hunter": {
+      "card_face": "res://assets/common/cards/faces/card_mammoth-hunter_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "mengmaxiang": {
-      "card_face": "res://assets/common/cards/faces/card_mengmaxiang_face.png",
+    "woolly-mammoth": {
+      "card_face": "res://assets/common/cards/faces/card_woolly-mammoth_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "mianhua": {
-      "card_face": "res://assets/common/cards/faces/card_mianhua_face.png",
+    "cotton": {
+      "card_face": "res://assets/common/cards/faces/card_cotton_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1301,14 +1301,14 @@
         "card_face": "112x146"
       }
     },
-    "nami-bingdu": {
-      "card_face": "res://assets/common/cards/faces/card_nami-bingdu_face.png",
+    "nanovirus": {
+      "card_face": "res://assets/common/cards/faces/card_nanovirus_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "nami-fengqun": {
-      "card_face": "res://assets/common/cards/faces/card_nami-fengqun_face.png",
+    "nano-swarm": {
+      "card_face": "res://assets/common/cards/faces/card_nano-swarm_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1331,8 +1331,8 @@
         "card_face": "112x146"
       }
     },
-    "neiranji": {
-      "card_face": "res://assets/common/cards/faces/card_neiranji_face.png",
+    "combustion-engine": {
+      "card_face": "res://assets/common/cards/faces/card_combustion-engine_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1349,8 +1349,8 @@
         "card_face": "112x146"
       }
     },
-    "nitaizhangyu": {
-      "card_face": "res://assets/common/cards/faces/card_nitaizhangyu_face.png",
+    "ancient-mimic-octopus": {
+      "card_face": "res://assets/common/cards/faces/card_ancient-mimic-octopus_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1361,8 +1361,8 @@
         "card_face": "112x146"
       }
     },
-    "niuwen": {
-      "card_face": "res://assets/common/cards/faces/card_niuwen_face.png",
+    "rinderpest": {
+      "card_face": "res://assets/common/cards/faces/card_rinderpest_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1373,14 +1373,14 @@
         "card_face": "112x146"
       }
     },
-    "nupao": {
-      "card_face": "res://assets/common/cards/faces/card_nupao_face.png",
+    "ballista": {
+      "card_face": "res://assets/common/cards/faces/card_ballista_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "nushou": {
-      "card_face": "res://assets/common/cards/faces/card_nushou_face.png",
+    "crossbowman": {
+      "card_face": "res://assets/common/cards/faces/card_crossbowman_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1505,14 +1505,14 @@
         "card_face": "112x146"
       }
     },
-    "qinghao": {
-      "card_face": "res://assets/common/cards/faces/card_qinghao_face.png",
+    "sweet-wormwood": {
+      "card_face": "res://assets/common/cards/faces/card_sweet-wormwood_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qishi": {
-      "card_face": "res://assets/common/cards/faces/card_qishi_face.png",
+    "knight": {
+      "card_face": "res://assets/common/cards/faces/card_knight_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1529,8 +1529,8 @@
         "card_face": "112x146"
       }
     },
-    "qulv-feichuan": {
-      "card_face": "res://assets/common/cards/faces/card_qulv-feichuan_face.png",
+    "warp-ship": {
+      "card_face": "res://assets/common/cards/faces/card_warp-ship_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1547,8 +1547,8 @@
         "card_face": "112x146"
       }
     },
-    "renzhe": {
-      "card_face": "res://assets/common/cards/faces/card_renzhe_face.png",
+    "ninja": {
+      "card_face": "res://assets/common/cards/faces/card_ninja_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1589,8 +1589,8 @@
         "card_face": "112x146"
       }
     },
-    "saman": {
-      "card_face": "res://assets/common/cards/faces/card_saman_face.png",
+    "shaman": {
+      "card_face": "res://assets/common/cards/faces/card_shaman_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1643,8 +1643,8 @@
         "card_face": "112x146"
       }
     },
-    "shifujiang": {
-      "card_face": "res://assets/common/cards/faces/card_shifujiang_face.png",
+    "stone-axe-smith": {
+      "card_face": "res://assets/common/cards/faces/card_stone-axe-smith_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1655,74 +1655,74 @@
         "card_face": "112x146"
       }
     },
-    "shijieshu": {
-      "card_face": "res://assets/common/cards/faces/card_shijieshu_face.png",
+    "world-tree": {
+      "card_face": "res://assets/common/cards/faces/card_world-tree_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shijunti": {
-      "card_face": "res://assets/common/cards/faces/card_shijunti_face.png",
+    "phage": {
+      "card_face": "res://assets/common/cards/faces/card_phage_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shilunche": {
-      "card_face": "res://assets/common/cards/faces/card_shilunche_face.png",
+    "stone-wheel-cart": {
+      "card_face": "res://assets/common/cards/faces/card_stone-wheel-cart_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shiyanxiaoshu": {
-      "card_face": "res://assets/common/cards/faces/card_shiyanxiaoshu_face.png",
+    "lab-mouse": {
+      "card_face": "res://assets/common/cards/faces/card_lab-mouse_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shizijun": {
-      "card_face": "res://assets/common/cards/faces/card_shizijun_face.png",
+    "crusader": {
+      "card_face": "res://assets/common/cards/faces/card_crusader_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shizuniao": {
-      "card_face": "res://assets/common/cards/faces/card_shizuniao_face.png",
+    "archaeopteryx": {
+      "card_face": "res://assets/common/cards/faces/card_archaeopteryx_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shizushou": {
-      "card_face": "res://assets/common/cards/faces/card_shizushou_face.png",
+    "ancestral-beast": {
+      "card_face": "res://assets/common/cards/faces/card_ancestral-beast_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shoupijiang": {
-      "card_face": "res://assets/common/cards/faces/card_shoupijiang_face.png",
+    "leatherworker": {
+      "card_face": "res://assets/common/cards/faces/card_leatherworker_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shuiche": {
-      "card_face": "res://assets/common/cards/faces/card_shuiche_face.png",
+    "waterwheel": {
+      "card_face": "res://assets/common/cards/faces/card_waterwheel_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shuishengjue": {
-      "card_face": "res://assets/common/cards/faces/card_shuishengjue_face.png",
+    "water-fern": {
+      "card_face": "res://assets/common/cards/faces/card_water-fern_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shuizhong": {
-      "card_face": "res://assets/common/cards/faces/card_shuizhong_face.png",
+    "water-clock": {
+      "card_face": "res://assets/common/cards/faces/card_water-clock_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "sibadayongshi": {
-      "card_face": "res://assets/common/cards/faces/card_sibadayongshi_face.png",
+    "spartan-warrior": {
+      "card_face": "res://assets/common/cards/faces/card_spartan-warrior_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1805,14 +1805,14 @@
         "card_face": "112x146"
       }
     },
-    "sugeladi": {
-      "card_face": "res://assets/common/cards/faces/card_sugeladi_face.png",
+    "socrates": {
+      "card_face": "res://assets/common/cards/faces/card_socrates_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "suishimaobing": {
-      "card_face": "res://assets/common/cards/faces/card_suishimaobing_face.png",
+    "flint-spearman": {
+      "card_face": "res://assets/common/cards/faces/card_flint-spearman_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1829,20 +1829,20 @@
         "card_face": "112x146"
       }
     },
-    "tai": {
-      "card_face": "res://assets/common/cards/faces/card_tai_face.png",
+    "moss": {
+      "card_face": "res://assets/common/cards/faces/card_moss_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "taikongziminzhe": {
-      "card_face": "res://assets/common/cards/faces/card_taikongziminzhe_face.png",
+    "space-colonist": {
+      "card_face": "res://assets/common/cards/faces/card_space-colonist_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "tanju": {
-      "card_face": "res://assets/common/cards/faces/card_tanju_face.png",
+    "anthrax": {
+      "card_face": "res://assets/common/cards/faces/card_anthrax_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1853,8 +1853,8 @@
         "card_face": "112x146"
       }
     },
-    "tengman": {
-      "card_face": "res://assets/common/cards/faces/card_tengman_face.png",
+    "vine": {
+      "card_face": "res://assets/common/cards/faces/card_vine_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1871,8 +1871,8 @@
         "card_face": "112x146"
       }
     },
-    "tielu-gongren": {
-      "card_face": "res://assets/common/cards/faces/card_tielu-gongren_face.png",
+    "railway-worker": {
+      "card_face": "res://assets/common/cards/faces/card_railway-worker_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1883,8 +1883,8 @@
         "card_face": "112x146"
       }
     },
-    "toushiji": {
-      "card_face": "res://assets/common/cards/faces/card_toushiji_face.png",
+    "catapult": {
+      "card_face": "res://assets/common/cards/faces/card_catapult_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1901,8 +1901,8 @@
         "card_face": "112x146"
       }
     },
-    "tufu": {
-      "card_face": "res://assets/common/cards/faces/card_tufu_face.png",
+    "butcher": {
+      "card_face": "res://assets/common/cards/faces/card_butcher_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1967,8 +1967,8 @@
         "card_face": "112x146"
       }
     },
-    "wandou": {
-      "card_face": "res://assets/common/cards/faces/card_wandou_face.png",
+    "pea": {
+      "card_face": "res://assets/common/cards/faces/card_pea_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -1979,8 +1979,8 @@
         "card_face": "112x146"
       }
     },
-    "weijingzhanshi": {
-      "card_face": "res://assets/common/cards/faces/card_weijingzhanshi_face.png",
+    "viking-warrior": {
+      "card_face": "res://assets/common/cards/faces/card_viking-warrior_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2009,38 +2009,38 @@
         "card_face": "112x146"
       }
     },
-    "wuyi": {
-      "card_face": "res://assets/common/cards/faces/card_wuyi_face.png",
+    "witch-doctor": {
+      "card_face": "res://assets/common/cards/faces/card_witch-doctor_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xiake": {
-      "card_face": "res://assets/common/cards/faces/card_xiake_face.png",
+    "swordsman": {
+      "card_face": "res://assets/common/cards/faces/card_swordsman_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xiangrikui": {
-      "card_face": "res://assets/common/cards/faces/card_xiangrikui_face.png",
+    "sunflower": {
+      "card_face": "res://assets/common/cards/faces/card_sunflower_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xiluoduode": {
-      "card_face": "res://assets/common/cards/faces/card_xiluoduode_face.png",
+    "herodotus": {
+      "card_face": "res://assets/common/cards/faces/card_herodotus_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xinge": {
-      "card_face": "res://assets/common/cards/faces/card_xinge_face.png",
+    "carrier-pigeon": {
+      "card_face": "res://assets/common/cards/faces/card_carrier-pigeon_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xingji-jianzhang": {
-      "card_face": "res://assets/common/cards/faces/card_xingji-jianzhang_face.png",
+    "starship-captain": {
+      "card_face": "res://assets/common/cards/faces/card_starship-captain_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2051,20 +2051,20 @@
         "card_face": "112x146"
       }
     },
-    "xunhuozhe": {
-      "card_face": "res://assets/common/cards/faces/card_xunhuozhe_face.png",
+    "fire-tamer": {
+      "card_face": "res://assets/common/cards/faces/card_fire-tamer_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yadian-wenyi": {
-      "card_face": "res://assets/common/cards/faces/card_yadian-wenyi_face.png",
+    "plague-of-athens": {
+      "card_face": "res://assets/common/cards/faces/card_plague-of-athens_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yanhuashi": {
-      "card_face": "res://assets/common/cards/faces/card_yanhuashi_face.png",
+    "rock-painter": {
+      "card_face": "res://assets/common/cards/faces/card_rock-painter_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2075,8 +2075,8 @@
         "card_face": "112x146"
       }
     },
-    "yelang": {
-      "card_face": "res://assets/common/cards/faces/card_yelang_face.png",
+    "wild-wolf": {
+      "card_face": "res://assets/common/cards/faces/card_wild-wolf_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2087,14 +2087,14 @@
         "card_face": "112x146"
       }
     },
-    "yezhu": {
-      "card_face": "res://assets/common/cards/faces/card_yezhu_face.png",
+    "wild-boar": {
+      "card_face": "res://assets/common/cards/faces/card_wild-boar_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuanlaoyuan-yiyuan": {
-      "card_face": "res://assets/common/cards/faces/card_yuanlaoyuan-yiyuan_face.png",
+    "senator": {
+      "card_face": "res://assets/common/cards/faces/card_senator_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2105,20 +2105,20 @@
         "card_face": "112x146"
       }
     },
-    "yuanshijixiekuilei": {
-      "card_face": "res://assets/common/cards/faces/card_yuanshijixiekuilei_face.png",
+    "primitive-mechanical-golem": {
+      "card_face": "res://assets/common/cards/faces/card_primitive-mechanical-golem_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuanshizhenjun": {
-      "card_face": "res://assets/common/cards/faces/card_yuanshizhenjun_face.png",
+    "primordial-fungus": {
+      "card_face": "res://assets/common/cards/faces/card_primordial-fungus_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuzhouteng": {
-      "card_face": "res://assets/common/cards/faces/card_yuzhouteng_face.png",
+    "cosmic-vine": {
+      "card_face": "res://assets/common/cards/faces/card_cosmic-vine_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2129,26 +2129,26 @@
         "card_face": "112x146"
       }
     },
-    "zhanma": {
-      "card_face": "res://assets/common/cards/faces/card_zhanma_face.png",
+    "warhorse": {
+      "card_face": "res://assets/common/cards/faces/card_warhorse_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhanxiang": {
-      "card_face": "res://assets/common/cards/faces/card_zhanxiang_face.png",
+    "war-elephant": {
+      "card_face": "res://assets/common/cards/faces/card_war-elephant_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhengqi-jiche": {
-      "card_face": "res://assets/common/cards/faces/card_zhengqi-jiche_face.png",
+    "steam-locomotive": {
+      "card_face": "res://assets/common/cards/faces/card_steam-locomotive_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhihui-jushou": {
-      "card_face": "res://assets/common/cards/faces/card_zhihui-jushou_face.png",
+    "wise-behemoth": {
+      "card_face": "res://assets/common/cards/faces/card_wise-behemoth_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2159,38 +2159,38 @@
         "card_face": "112x146"
       }
     },
-    "zhulin": {
-      "card_face": "res://assets/common/cards/faces/card_zhulin_face.png",
+    "bamboo-forest": {
+      "card_face": "res://assets/common/cards/faces/card_bamboo-forest_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "aolinpike-jidian": {
-      "card_face": "res://assets/common/cards/faces/card_aolinpike-jidian_face.png",
+    "olympic-festival": {
+      "card_face": "res://assets/common/cards/faces/card_olympic-festival_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "aq-jingshen": {
-      "card_face": "res://assets/common/cards/faces/card_aq-jingshen_face.png",
+    "ah-q-spirit": {
+      "card_face": "res://assets/common/cards/faces/card_ah-q-spirit_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "baozi-kuosan": {
-      "card_face": "res://assets/common/cards/faces/card_baozi-kuosan_face.png",
+    "spore-dispersal": {
+      "card_face": "res://assets/common/cards/faces/card_spore-dispersal_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "beiyong-lingjian": {
-      "card_face": "res://assets/common/cards/faces/card_beiyong-lingjian_face.png",
+    "spare-parts": {
+      "card_face": "res://assets/common/cards/faces/card_spare-parts_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "bianyi": {
-      "card_face": "res://assets/common/cards/faces/card_bianyi_face.png",
+    "mutation": {
+      "card_face": "res://assets/common/cards/faces/card_mutation_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2201,86 +2201,86 @@
         "card_face": "112x146"
       }
     },
-    "bozhongji": {
-      "card_face": "res://assets/common/cards/faces/card_bozhongji_face.png",
+    "sowing-season": {
+      "card_face": "res://assets/common/cards/faces/card_sowing-season_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "bulangyundong": {
-      "card_face": "res://assets/common/cards/faces/card_bulangyundong_face.png",
+    "brownian-motion": {
+      "card_face": "res://assets/common/cards/faces/card_brownian-motion_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "chaopin": {
-      "card_face": "res://assets/common/cards/faces/card_chaopin_face.png",
+    "overclock": {
+      "card_face": "res://assets/common/cards/faces/card_overclock_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "chengbang-faling": {
-      "card_face": "res://assets/common/cards/faces/card_chengbang-faling_face.png",
+    "city-state-decree": {
+      "card_face": "res://assets/common/cards/faces/card_city-state-decree_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "chongqun-baofa": {
-      "card_face": "res://assets/common/cards/faces/card_chongqun-baofa_face.png",
+    "swarm-outbreak": {
+      "card_face": "res://assets/common/cards/faces/card_swarm-outbreak_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "chushou-chanrao": {
-      "card_face": "res://assets/common/cards/faces/card_chushou-chanrao_face.png",
+    "tentacle-entangle": {
+      "card_face": "res://assets/common/cards/faces/card_tentacle-entangle_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "cixibao": {
-      "card_face": "res://assets/common/cards/faces/card_cixibao_face.png",
+    "cnidocyte": {
+      "card_face": "res://assets/common/cards/faces/card_cnidocyte_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "cuidu": {
-      "card_face": "res://assets/common/cards/faces/card_cuidu_face.png",
+    "envenom": {
+      "card_face": "res://assets/common/cards/faces/card_envenom_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "daliuxing": {
-      "card_face": "res://assets/common/cards/faces/card_daliuxing_face.png",
+    "pandemic": {
+      "card_face": "res://assets/common/cards/faces/card_pandemic_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "dishengxiyu": {
-      "card_face": "res://assets/common/cards/faces/card_dishengxiyu_face.png",
+    "whisper": {
+      "card_face": "res://assets/common/cards/faces/card_whisper_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "dna-shuangluoxuan": {
-      "card_face": "res://assets/common/cards/faces/card_dna-shuangluoxuan_face.png",
+    "dna-double-helix": {
+      "card_face": "res://assets/common/cards/faces/card_dna-double-helix_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "duya": {
-      "card_face": "res://assets/common/cards/faces/card_duya_face.png",
+    "venom-fang": {
+      "card_face": "res://assets/common/cards/faces/card_venom-fang_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "erfenfa": {
-      "card_face": "res://assets/common/cards/faces/card_erfenfa_face.png",
+    "dichotomy": {
+      "card_face": "res://assets/common/cards/faces/card_dichotomy_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fanmao": {
-      "card_face": "res://assets/common/cards/faces/card_fanmao_face.png",
+    "lush-growth": {
+      "card_face": "res://assets/common/cards/faces/card_lush-growth_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2291,38 +2291,38 @@
         "card_face": "112x146"
       }
     },
-    "fengqun-zhanshu": {
-      "card_face": "res://assets/common/cards/faces/card_fengqun-zhanshu_face.png",
+    "swarm-tactics": {
+      "card_face": "res://assets/common/cards/faces/card_swarm-tactics_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fushen-biaodui": {
-      "card_face": "res://assets/common/cards/faces/card_fushen-biaodui_face.png",
+    "dive-formation": {
+      "card_face": "res://assets/common/cards/faces/card_dive-formation_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fuzhi": {
-      "card_face": "res://assets/common/cards/faces/card_fuzhi_face.png",
+    "copy": {
+      "card_face": "res://assets/common/cards/faces/card_copy_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fuzhi-baofa": {
-      "card_face": "res://assets/common/cards/faces/card_fuzhi-baofa_face.png",
+    "humus-outbreak": {
+      "card_face": "res://assets/common/cards/faces/card_humus-outbreak_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "guangdianxiaoying": {
-      "card_face": "res://assets/common/cards/faces/card_guangdianxiaoying_face.png",
+    "photoelectric-effect": {
+      "card_face": "res://assets/common/cards/faces/card_photoelectric-effect_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "guanghezuoyong": {
-      "card_face": "res://assets/common/cards/faces/card_guanghezuoyong_face.png",
+    "photosynthesis": {
+      "card_face": "res://assets/common/cards/faces/card_photosynthesis_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2333,14 +2333,14 @@
         "card_face": "112x146"
       }
     },
-    "houjia": {
-      "card_face": "res://assets/common/cards/faces/card_houjia_face.png",
+    "thick-carapace": {
+      "card_face": "res://assets/common/cards/faces/card_thick-carapace_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "hushun": {
-      "card_face": "res://assets/common/cards/faces/card_hushun_face.png",
+    "shield": {
+      "card_face": "res://assets/common/cards/faces/card_shield_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2351,164 +2351,164 @@
         "card_face": "112x146"
       }
     },
-    "jiaobiandianliu": {
-      "card_face": "res://assets/common/cards/faces/card_jiaobiandianliu_face.png",
+    "alternating-current": {
+      "card_face": "res://assets/common/cards/faces/card_alternating-current_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jijie": {
-      "card_face": "res://assets/common/cards/faces/card_jijie_face.png",
+    "rally": {
+      "card_face": "res://assets/common/cards/faces/card_rally_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jili": {
-      "card_face": "res://assets/common/cards/faces/card_jili_face.png",
+    "inspire": {
+      "card_face": "res://assets/common/cards/faces/card_inspire_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jinghua": {
-      "card_face": "res://assets/common/cards/faces/card_jinghua_face.png",
+    "purify": {
+      "card_face": "res://assets/common/cards/faces/card_purify_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jiti-shoulie": {
-      "card_face": "res://assets/common/cards/faces/card_jiti-shoulie_face.png",
+    "pack-hunting": {
+      "card_face": "res://assets/common/cards/faces/card_pack-hunting_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jiyintubian": {
-      "card_face": "res://assets/common/cards/faces/card_jiyintubian_face.png",
+    "gene-mutation": {
+      "card_face": "res://assets/common/cards/faces/card_gene-mutation_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "junsi-wangluo": {
-      "card_face": "res://assets/common/cards/faces/card_junsi-wangluo_face.png",
+    "mycelium-network": {
+      "card_face": "res://assets/common/cards/faces/card_mycelium-network_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "kaihua": {
-      "card_face": "res://assets/common/cards/faces/card_kaihua_face.png",
+    "bloom": {
+      "card_face": "res://assets/common/cards/faces/card_bloom_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "kantan": {
-      "card_face": "res://assets/common/cards/faces/card_kantan_face.png",
+    "prospecting": {
+      "card_face": "res://assets/common/cards/faces/card_prospecting_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "kuangrenriji": {
-      "card_face": "res://assets/common/cards/faces/card_kuangrenriji_face.png",
+    "madmans-diary": {
+      "card_face": "res://assets/common/cards/faces/card_madmans-diary_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "leguan": {
-      "card_face": "res://assets/common/cards/faces/card_leguan_face.png",
+    "optimism": {
+      "card_face": "res://assets/common/cards/faces/card_optimism_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "linggan": {
-      "card_face": "res://assets/common/cards/faces/card_linggan_face.png",
+    "inspiration": {
+      "card_face": "res://assets/common/cards/faces/card_inspiration_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "modao": {
-      "card_face": "res://assets/common/cards/faces/card_modao_face.png",
+    "whetstone": {
+      "card_face": "res://assets/common/cards/faces/card_whetstone_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "mozhi": {
-      "card_face": "res://assets/common/cards/faces/card_mozhi_face.png",
+    "ink": {
+      "card_face": "res://assets/common/cards/faces/card_ink_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "nahan": {
-      "card_face": "res://assets/common/cards/faces/card_nahan_face.png",
+    "call-to-arms": {
+      "card_face": "res://assets/common/cards/faces/card_call-to-arms_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "nitai": {
-      "card_face": "res://assets/common/cards/faces/card_nitai_face.png",
+    "mimicry": {
+      "card_face": "res://assets/common/cards/faces/card_mimicry_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "peiyangmin": {
-      "card_face": "res://assets/common/cards/faces/card_peiyangmin_face.png",
+    "petri-dish": {
+      "card_face": "res://assets/common/cards/faces/card_petri-dish_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qianfuqi": {
-      "card_face": "res://assets/common/cards/faces/card_qianfuqi_face.png",
+    "incubation-period": {
+      "card_face": "res://assets/common/cards/faces/card_incubation-period_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qianghua": {
-      "card_face": "res://assets/common/cards/faces/card_qianghua_face.png",
+    "empower": {
+      "card_face": "res://assets/common/cards/faces/card_empower_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qingmeisu-tichun": {
-      "card_face": "res://assets/common/cards/faces/card_qingmeisu-tichun_face.png",
+    "penicillin-purification": {
+      "card_face": "res://assets/common/cards/faces/card_penicillin-purification_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qunniao-fengbao": {
-      "card_face": "res://assets/common/cards/faces/card_qunniao-fengbao_face.png",
+    "flock-storm": {
+      "card_face": "res://assets/common/cards/faces/card_flock-storm_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "rengongzhineng": {
-      "card_face": "res://assets/common/cards/faces/card_rengongzhineng_face.png",
+    "artificial-intelligence": {
+      "card_face": "res://assets/common/cards/faces/card_artificial-intelligence_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "renzaoshandian": {
-      "card_face": "res://assets/common/cards/faces/card_renzaoshandian_face.png",
+    "artificial-lightning": {
+      "card_face": "res://assets/common/cards/faces/card_artificial-lightning_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shanhujiao": {
-      "card_face": "res://assets/common/cards/faces/card_shanhujiao_face.png",
+    "coral-reef": {
+      "card_face": "res://assets/common/cards/faces/card_coral-reef_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shenhai-huixiang": {
-      "card_face": "res://assets/common/cards/faces/card_shenhai-huixiang_face.png",
+    "deep-sea-echo": {
+      "card_face": "res://assets/common/cards/faces/card_deep-sea-echo_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shouqun-chongfeng": {
-      "card_face": "res://assets/common/cards/faces/card_shouqun-chongfeng_face.png",
+    "herd-charge": {
+      "card_face": "res://assets/common/cards/faces/card_herd-charge_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shuaxin": {
-      "card_face": "res://assets/common/cards/faces/card_shuaxin_face.png",
+    "refresh": {
+      "card_face": "res://assets/common/cards/faces/card_refresh_face.png",
       "display": {
         "card_face": "112x146"
       }
@@ -2525,242 +2525,242 @@
         "card_face": "112x146"
       }
     },
-    "tuike": {
-      "card_face": "res://assets/common/cards/faces/card_tuike_face.png",
+    "molting": {
+      "card_face": "res://assets/common/cards/faces/card_molting_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "tunshi": {
-      "card_face": "res://assets/common/cards/faces/card_tunshi_face.png",
+    "devour": {
+      "card_face": "res://assets/common/cards/faces/card_devour_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "weiguang": {
-      "card_face": "res://assets/common/cards/faces/card_weiguang_face.png",
+    "glimmer": {
+      "card_face": "res://assets/common/cards/faces/card_glimmer_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "wenming-feiyue": {
-      "card_face": "res://assets/common/cards/faces/card_wenming-feiyue_face.png",
+    "civilization-leap": {
+      "card_face": "res://assets/common/cards/faces/card_civilization-leap_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "wenyi-baofa": {
-      "card_face": "res://assets/common/cards/faces/card_wenyi-baofa_face.png",
+    "plague-outbreak": {
+      "card_face": "res://assets/common/cards/faces/card_plague-outbreak_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xiayixiangduilun": {
-      "card_face": "res://assets/common/cards/faces/card_xiayixiangduilun_face.png",
+    "special-relativity": {
+      "card_face": "res://assets/common/cards/faces/card_special-relativity_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xibao-fenlie": {
-      "card_face": "res://assets/common/cards/faces/card_xibao-fenlie_face.png",
+    "cell-division": {
+      "card_face": "res://assets/common/cards/faces/card_cell-division_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yangliu": {
-      "card_face": "res://assets/common/cards/faces/card_yangliu_face.png",
+    "ocean-current": {
+      "card_face": "res://assets/common/cards/faces/card_ocean-current_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yinghua-jiake": {
-      "card_face": "res://assets/common/cards/faces/card_yinghua-jiake_face.png",
+    "hardened-carapace": {
+      "card_face": "res://assets/common/cards/faces/card_hardened-carapace_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yinlibo": {
-      "card_face": "res://assets/common/cards/faces/card_yinlibo_face.png",
+    "gravitational-wave": {
+      "card_face": "res://assets/common/cards/faces/card_gravitational-wave_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yinni": {
-      "card_face": "res://assets/common/cards/faces/card_yinni_face.png",
+    "stealth": {
+      "card_face": "res://assets/common/cards/faces/card_stealth_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yousifenlie": {
-      "card_face": "res://assets/common/cards/faces/card_yousifenlie_face.png",
+    "mitosis": {
+      "card_face": "res://assets/common/cards/faces/card_mitosis_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuandandan": {
-      "card_face": "res://assets/common/cards/faces/card_yuandandan_face.png",
+    "atomic-bomb": {
+      "card_face": "res://assets/common/cards/faces/card_atomic-bomb_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuqun-jijie": {
-      "card_face": "res://assets/common/cards/faces/card_yuqun-jijie_face.png",
+    "school-rally": {
+      "card_face": "res://assets/common/cards/faces/card_school-rally_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yuyi-bihu": {
-      "card_face": "res://assets/common/cards/faces/card_yuyi-bihu_face.png",
+    "wing-shelter": {
+      "card_face": "res://assets/common/cards/faces/card_wing-shelter_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhaohuan": {
-      "card_face": "res://assets/common/cards/faces/card_zhaohuan_face.png",
+    "summon": {
+      "card_face": "res://assets/common/cards/faces/card_summon_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhengbingling": {
-      "card_face": "res://assets/common/cards/faces/card_zhengbingling_face.png",
+    "conscription-order": {
+      "card_face": "res://assets/common/cards/faces/card_conscription-order_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhengqi-geming": {
-      "card_face": "res://assets/common/cards/faces/card_zhengqi-geming_face.png",
+    "steam-revolution": {
+      "card_face": "res://assets/common/cards/faces/card_steam-revolution_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhengqidongli": {
-      "card_face": "res://assets/common/cards/faces/card_zhengqidongli_face.png",
+    "steam-power": {
+      "card_face": "res://assets/common/cards/faces/card_steam-power_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhongju": {
-      "card_face": "res://assets/common/cards/faces/card_zhongju_face.png",
+    "endgame": {
+      "card_face": "res://assets/common/cards/faces/card_endgame_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhuanli-zhidu": {
-      "card_face": "res://assets/common/cards/faces/card_zhuanli-zhidu_face.png",
+    "patent-system": {
+      "card_face": "res://assets/common/cards/faces/card_patent-system_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "ziyang": {
-      "card_face": "res://assets/common/cards/faces/card_ziyang_face.png",
+    "nourishment": {
+      "card_face": "res://assets/common/cards/faces/card_nourishment_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zongzhuang-xian": {
-      "card_face": "res://assets/common/cards/faces/card_zongzhuang-xian_face.png",
+    "assembly-line": {
+      "card_face": "res://assets/common/cards/faces/card_assembly-line_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fangzhen": {
-      "card_face": "res://assets/common/cards/faces/card_fangzhen_face.png",
+    "phalanx": {
+      "card_face": "res://assets/common/cards/faces/card_phalanx_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "fusheng": {
-      "card_face": "res://assets/common/cards/faces/card_fusheng_face.png",
+    "reborn": {
+      "card_face": "res://assets/common/cards/faces/card_reborn_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "guangyixiangduilun": {
-      "card_face": "res://assets/common/cards/faces/card_guangyixiangduilun_face.png",
+    "general-relativity": {
+      "card_face": "res://assets/common/cards/faces/card_general-relativity_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jianshou": {
-      "card_face": "res://assets/common/cards/faces/card_jianshou_face.png",
+    "hold-the-line": {
+      "card_face": "res://assets/common/cards/faces/card_hold-the-line_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "jinhualun": {
-      "card_face": "res://assets/common/cards/faces/card_jinhualun_face.png",
+    "theory-of-evolution": {
+      "card_face": "res://assets/common/cards/faces/card_theory-of-evolution_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "kangshengsu": {
-      "card_face": "res://assets/common/cards/faces/card_kangshengsu_face.png",
+    "antibiotic": {
+      "card_face": "res://assets/common/cards/faces/card_antibiotic_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "linjia-bilei": {
-      "card_face": "res://assets/common/cards/faces/card_linjia-bilei_face.png",
+    "scale-bulwark": {
+      "card_face": "res://assets/common/cards/faces/card_scale-bulwark_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "panghuang": {
-      "card_face": "res://assets/common/cards/faces/card_panghuang_face.png",
+    "wandering": {
+      "card_face": "res://assets/common/cards/faces/card_wandering_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "qiuzhuangshandian": {
-      "card_face": "res://assets/common/cards/faces/card_qiuzhuangshandian_face.png",
+    "ball-lightning": {
+      "card_face": "res://assets/common/cards/faces/card_ball-lightning_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "shengzhang": {
-      "card_face": "res://assets/common/cards/faces/card_shengzhang_face.png",
+    "growth": {
+      "card_face": "res://assets/common/cards/faces/card_growth_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "tiaoxin": {
-      "card_face": "res://assets/common/cards/faces/card_tiaoxin_face.png",
+    "provoke": {
+      "card_face": "res://assets/common/cards/faces/card_provoke_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "weizu": {
-      "card_face": "res://assets/common/cards/faces/card_weizu_face.png",
+    "pseudopod": {
+      "card_face": "res://assets/common/cards/faces/card_pseudopod_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "xunjie": {
-      "card_face": "res://assets/common/cards/faces/card_xunjie_face.png",
+    "swift": {
+      "card_face": "res://assets/common/cards/faces/card_swift_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "yinshuashu": {
-      "card_face": "res://assets/common/cards/faces/card_yinshuashu_face.png",
+    "printing": {
+      "card_face": "res://assets/common/cards/faces/card_printing_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zaisheng": {
-      "card_face": "res://assets/common/cards/faces/card_zaisheng_face.png",
+    "regeneration": {
+      "card_face": "res://assets/common/cards/faces/card_regeneration_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zhinengdengjia": {
-      "card_face": "res://assets/common/cards/faces/card_zhinengdengjia_face.png",
+    "mass-energy-equivalence": {
+      "card_face": "res://assets/common/cards/faces/card_mass-energy-equivalence_face.png",
       "display": {
         "card_face": "112x146"
       }
     },
-    "zuqun-qianxi": {
-      "card_face": "res://assets/common/cards/faces/card_zuqun-qianxi_face.png",
+    "herd-migration": {
+      "card_face": "res://assets/common/cards/faces/card_herd-migration_face.png",
       "display": {
         "card_face": "112x146"
       }

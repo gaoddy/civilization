@@ -1,0 +1,36 @@
+---
+id: steam-power
+name: 蒸汽动力
+card_type: effect
+level: 4
+era: industrial
+categories: [play:machine]
+taxon: power-energy
+cost: 2
+skills: [trigger-mech-optimal-attack-this-turn]
+in_shop_pool: true
+---
+
+# 蒸汽动力
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | steam-power |
+| 名称 | 蒸汽动力 |
+| 类型 | 效果 |
+| 星级 | 4 |
+| 时代 | 工业 |
+| 玩法 | 机械 |
+| 技能 | trigger-mech-optimal-attack-this-turn |
+| 费用 | 2 |
+| 科学分类 | 造物 › 动力与能源 |
+
+## 效果
+
+你的机械随从获得无视嘲讽直到回合结束
+
+## 出处
+
+蒸汽动力在 18 世纪由纽科门与瓦特改良为实用动力源。

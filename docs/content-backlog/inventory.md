@@ -1092,10 +1092,10 @@ skills: [gas-model-chance-growth]
 
 **出处**：素材库条目未给出可查证来源，出处待补。
 
-##### 24. 疫苗（yimiao）
+##### 24. 疫苗（vaccine）
 
 ```yaml
-id: yimiao
+id: vaccine
 name: 疫苗
 card_type: effect
 categories: [play:bacteria, play:virus]

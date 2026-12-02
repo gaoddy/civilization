@@ -1,7 +1,7 @@
 ---
 id: fungus-spore-chain
 keyword: deathrattle
-template: on-death-summon(token=baozilian-baozi,count=1)
+template: on-death-summon(token=spore-chain-spore,count=1)
 ---
 
 # fungus-spore-chain

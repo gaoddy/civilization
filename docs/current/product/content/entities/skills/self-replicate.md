@@ -1,6 +1,6 @@
 ---
 id: self-replicate
-template: on-kill-summon(token=ziwo-fuzhi-token,count=1)
+template: on-kill-summon(token=self-replicator-token,count=1)
 ---
 
 # self-replicate

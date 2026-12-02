@@ -1,0 +1,41 @@
+---
+id: railway-worker
+card_type: minion
+name: 铁路工人
+categories: [play:mammal]
+taxon: hominidae
+subtype: worker
+level: 3
+era: industrial
+attack: 3
+health: 7
+skills: [battlecry-friendly-plus-0-plus-2]
+in_shop_pool: true
+---
+
+# 铁路工人
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | railway-worker |
+| 名称 | 铁路工人 |
+| 类型 | 随从 |
+| 玩法 | 哺乳纲 |
+| 子类 | 工人 |
+| 星级 | 3 |
+| 时代 | 工业 |
+| 攻击力 | 3 |
+| 生命值 | 7 |
+| 关键词 | 战吼 |
+| 技能 | battlecry-friendly-plus-0-plus-2 |
+| 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
+
+## 效果
+
+战吼：使一个友方随从获得 +0/+2
+
+## 出处
+
+1825 年斯托克顿—达灵顿铁路开通，铁路工人阶层随之形成。

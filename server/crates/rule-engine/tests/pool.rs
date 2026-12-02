@@ -323,7 +323,7 @@ fn card_without_play_never_enters_shop() {
 
 #[test]
 fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
-    // 真实卡表：yangliu 是鱼纲效果牌，dishengxiyu 是哺乳纲效果牌。
+    // 真实卡表：ocean-current 是鱼纲效果牌，whisper 是哺乳纲效果牌。
     let no_fish = [
         Playstyle::Mammal,
         Playstyle::Bird,
@@ -347,8 +347,11 @@ fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
         engine.roll_shop(&mut state, 0);
         for slot in &state.players[0].shop {
             let slot = slot.as_ref().expect("1 星效果牌非空");
-            assert_ne!(slot.card_id, "yangliu", "未启用鱼纲时定向牌不得进商店");
-            saw_mammal |= slot.card_id == "dishengxiyu";
+            assert_ne!(
+                slot.card_id, "ocean-current",
+                "未启用鱼纲时定向牌不得进商店"
+            );
+            saw_mammal |= slot.card_id == "whisper";
         }
     }
     assert!(saw_mammal, "启用哺乳纲后对应效果牌可抽");
@@ -361,8 +364,8 @@ fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
         engine.roll_shop(&mut state, 0);
         for slot in &state.players[0].shop {
             let slot = slot.as_ref().expect("1 星效果牌非空");
-            saw_targeted |= slot.card_id == "yangliu";
-            saw_mammal |= slot.card_id == "dishengxiyu";
+            saw_targeted |= slot.card_id == "ocean-current";
+            saw_mammal |= slot.card_id == "whisper";
         }
     }
     assert!(saw_targeted, "启用鱼纲后定向牌可进商店");
@@ -541,7 +544,7 @@ fn multi_play_minion_with_play_machine_matches_any_machine_filter() {
 #[test]
 fn multi_play_minion_matches_each_play_filter_independently() {
     let (engine, mut state) = setup(1);
-    // aolinpike-jidian 是效果牌，不能上棋盘；agi 同时带 mammal/machine。
+    // olympic-festival 是效果牌，不能上棋盘；agi 同时带 mammal/machine。
     place(&engine.catalog, &mut state, 0, 1, "agi");
     place(&engine.catalog, &mut state, 0, 2, "clownfish"); // play:fish
 

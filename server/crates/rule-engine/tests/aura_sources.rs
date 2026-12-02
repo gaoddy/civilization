@@ -68,7 +68,7 @@ fn same_card_aura_sources_merge() {
     add_aura_card(&mut engine, "aura-a", 1, 1);
     place(&engine.catalog, &mut state, 0, 10, "aura-a");
     place(&engine.catalog, &mut state, 0, 11, "aura-a");
-    place(&engine.catalog, &mut state, 0, 12, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 12, "saber-toothed-tiger");
     engine.recompute_auras(&mut state);
 
     let target_id = state.players[0].board[2].instance_id;
@@ -87,7 +87,7 @@ fn same_card_aura_sources_merge() {
 fn folded_board_carries_aura_sources() {
     let (mut engine, mut state) = setup(9);
     add_aura_card(&mut engine, "aura-a", 1, 1);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     place(&engine.catalog, &mut state, 0, 11, "aura-a");
     engine.recompute_auras(&mut state);
 
@@ -162,7 +162,7 @@ fn health_clamp_without_negative_source_appends_aura_floor() {
 fn hero_aura_uses_hero_card_id() {
     let (engine, mut state) = setup(23);
     state.players[0].hero = Some("darwin".to_string());
-    place(&engine.catalog, &mut state, 0, 1, "baiyi");
+    place(&engine.catalog, &mut state, 0, 1, "termite");
     engine.recompute_auras(&mut state);
 
     let breakdown = engine.player_auras(&state, &state.players[0]);
@@ -179,7 +179,7 @@ fn hero_aura_uses_hero_card_id() {
 fn recompute_for_clears_stale_aura_sources_with_totals() {
     let (mut engine, mut state) = setup(9);
     add_aura_card(&mut engine, "aura-a", 1, 1);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     place(&engine.catalog, &mut state, 0, 11, "aura-a");
     engine.recompute_auras(&mut state);
     assert!(state.auras.contains_key(&10));

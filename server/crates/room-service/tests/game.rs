@@ -1775,7 +1775,7 @@ fn tick_after_game_over_returns_empty() {
 
 fn fixture_minion(instance_id: u64) -> rule_engine::state::MinionInstance {
     let mut minion =
-        rule_engine::state::MinionInstance::new(&catalog(), instance_id, "baiyi", false);
+        rule_engine::state::MinionInstance::new(&catalog(), instance_id, "termite", false);
     minion.attacks_left = 1;
     minion
 }

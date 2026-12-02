@@ -150,7 +150,7 @@ fn assert_layer_sums(minion: &MinionInstance) {
 #[test]
 fn same_skill_twice_merges_one_row() {
     let (mut engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_effect_card(
         &mut engine,
         "buffer",
@@ -182,7 +182,7 @@ fn same_skill_twice_merges_one_row() {
 #[test]
 fn same_card_different_skills_stay_separate() {
     let (mut engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_effect_card(
         &mut engine,
         "multi",
@@ -215,7 +215,7 @@ fn same_card_different_skills_stay_separate() {
 #[test]
 fn growth_sources_clear_on_remove_growth() {
     let (mut engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_effect_card(
         &mut engine,
         "grower",
@@ -247,7 +247,7 @@ fn growth_sources_clear_on_remove_growth() {
 #[test]
 fn combat_duration_writes_turn_layer_and_settle_clears_it() {
     let (mut engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_effect_card(
         &mut engine,
         "temp-buffer",
@@ -283,7 +283,7 @@ fn combat_duration_writes_turn_layer_and_settle_clears_it() {
 #[test]
 fn evolve_records_system_source() {
     let (engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     state.pending.push_back(PendingChoice::Evolve {
         seat: 0,
         source: 10,
@@ -504,7 +504,7 @@ fn combat_remove_growth_clears_growth_sources() {
 #[test]
 fn copy_clears_turn_and_aura_sources() {
     let (mut engine, mut state) = setup(5);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_effect_card(
         &mut engine,
         "copier",

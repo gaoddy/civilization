@@ -13,7 +13,7 @@ fn card_origin(card_id: &str) -> StatSourceOrigin {
 #[test]
 fn sources_merge_by_layer_and_origin() {
     let (engine, mut state) = setup(3);
-    place(&engine.catalog, &mut state, 0, 1, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 1, "saber-toothed-tiger");
     let minion = &mut state.players[0].board[0];
 
     minion.record_stat_source(StatSourceLayer::Permanent, card_origin("a"), 1, 2);
@@ -32,7 +32,7 @@ fn sources_merge_by_layer_and_origin() {
 #[test]
 fn growth_sources_removed_independently() {
     let (engine, mut state) = setup(3);
-    place(&engine.catalog, &mut state, 0, 1, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 1, "saber-toothed-tiger");
     let minion = &mut state.players[0].board[0];
 
     minion.record_stat_source(StatSourceLayer::Growth, card_origin("g"), 1, 1);
@@ -46,7 +46,7 @@ fn growth_sources_removed_independently() {
 #[test]
 fn turn_and_aura_sources_clear() {
     let (engine, mut state) = setup(3);
-    place(&engine.catalog, &mut state, 0, 1, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 1, "saber-toothed-tiger");
     let minion = &mut state.players[0].board[0];
 
     minion.record_stat_source(StatSourceLayer::Turn, card_origin("t"), 1, 1);

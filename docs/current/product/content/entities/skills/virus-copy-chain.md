@@ -1,7 +1,7 @@
 ---
 id: virus-copy-chain
 keyword: deathrattle
-template: on-death-summon(token=bingdu-fuzhiti,count=1)
+template: on-death-summon(token=virus-replicant,count=1)
 ---
 
 # virus-copy-chain

@@ -1,0 +1,41 @@
+---
+id: cosmic-vine
+card_type: minion
+name: 宇宙藤
+categories: [play:plant]
+taxon: plantae-incertae-sedis
+subtype: universe
+level: 7
+era: future
+attack: 6
+health: 27
+skills: [keyword-divine-shield]
+in_shop_pool: true
+---
+
+# 宇宙藤
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | cosmic-vine |
+| 名称 | 宇宙藤 |
+| 类型 | 随从 |
+| 玩法 | 植物界 |
+| 子类 | 宇宙 |
+| 星级 | 7 |
+| 时代 | 未来 |
+| 攻击力 | 6 |
+| 生命值 | 27 |
+| 关键词 | 护盾 |
+| 技能 | keyword-divine-shield |
+| 科学分类 | 植物界 › 未定科 |
+
+## 效果
+
+护盾：抵消一次伤害
+
+## 出处
+
+宇宙藤是科幻作品中的巨型空间植物意象，以藤蔓蔓延比喻星际尺度的扩张。

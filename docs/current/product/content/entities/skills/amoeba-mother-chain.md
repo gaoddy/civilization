@@ -1,7 +1,7 @@
 ---
 id: amoeba-mother-chain
 keyword: deathrattle
-template: on-death-summon(token=bianxingchong-youti,count=1)
+template: on-death-summon(token=amoeba-offspring,count=1)
 ---
 
 # amoeba-mother-chain

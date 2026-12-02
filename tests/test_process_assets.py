@@ -153,12 +153,12 @@ class CoverPipelineTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_clean_covers_resize_and_register_card_face(self):
-        make_cover(self.root, "aolinpike-jidian")
+        make_cover(self.root, "olympic-festival")
 
         result = run_covers(self.root)
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        face_path = self.root / "faces" / "card_aolinpike-jidian_face.png"
+        face_path = self.root / "faces" / "card_olympic-festival_face.png"
         face = Image.open(face_path)
         self.assertEqual(face.size, (448, 584))
         self.assertLess(max(face.getpixel((420, 568))[:3]), 80)
@@ -166,10 +166,10 @@ class CoverPipelineTest(unittest.TestCase):
             (self.root / "asset_manifest.json").read_text()
         )["assets"]
         self.assertEqual(
-            assets["aolinpike-jidian"],
+            assets["olympic-festival"],
             {
                 "card_face": (
-                    "res://assets/common/cards/faces/card_aolinpike-jidian_face.png"
+                    "res://assets/common/cards/faces/card_olympic-festival_face.png"
                 ),
                 "display": {"card_face": "112x146"},
             },
@@ -182,7 +182,7 @@ class CoverPipelineTest(unittest.TestCase):
                 {
                     "version": 1,
                     "assets": {
-                        "aolinpike-jidian": {
+                        "olympic-festival": {
                             "portrait": "res://p.png",
                             "avatar": "res://a.png",
                             "card_face": "res://old.png",
@@ -196,17 +196,17 @@ class CoverPipelineTest(unittest.TestCase):
                 }
             )
         )
-        make_cover(self.root, "aolinpike-jidian")
+        make_cover(self.root, "olympic-festival")
 
         result = run_covers(self.root)
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        entry = json.loads(manifest.read_text())["assets"]["aolinpike-jidian"]
+        entry = json.loads(manifest.read_text())["assets"]["olympic-festival"]
         self.assertEqual(entry["portrait"], "res://p.png")
         self.assertEqual(entry["avatar"], "res://a.png")
         self.assertEqual(
             entry["card_face"],
-            "res://assets/common/cards/faces/card_aolinpike-jidian_face.png",
+            "res://assets/common/cards/faces/card_olympic-festival_face.png",
         )
         self.assertEqual(entry["display"]["portrait"], "200x280")
         self.assertEqual(entry["display"]["avatar"], "22/30/38")
@@ -230,19 +230,19 @@ class CoverPipelineTest(unittest.TestCase):
     def test_cover_uses_newest_image_in_card_dir(self):
         make_cover(
             self.root,
-            "aolinpike-jidian",
+            "olympic-festival",
             color=(200, 0, 0),
             name="Single_old.png",
             watermark=False,
             mtime=1000,
         )
-        make_cover(self.root, "aolinpike-jidian", name="Single_new.png")
+        make_cover(self.root, "olympic-festival", name="Single_new.png")
 
         result = run_covers(self.root)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         face = Image.open(
-            self.root / "faces" / "card_aolinpike-jidian_face.png"
+            self.root / "faces" / "card_olympic-festival_face.png"
         )
         self.assertLess(max(face.getpixel((224, 292))[:3]), 60)
 

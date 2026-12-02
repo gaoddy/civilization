@@ -1,0 +1,36 @@
+---
+id: devour
+name: 吞噬
+card_type: effect
+level: 4
+era: primitive
+categories: [play:protozoa]
+taxon: biology
+cost: 2
+skills: [trigger-protozoa-single-growth-twice]
+in_shop_pool: true
+---
+
+# 吞噬
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | devour |
+| 名称 | 吞噬 |
+| 类型 | 效果 |
+| 星级 | 4 |
+| 时代 | 原始 |
+| 玩法 | 原生生物界 |
+| 技能 | trigger-protozoa-single-growth-twice |
+| 费用 | 2 |
+| 科学分类 | 科学 › 生物学 |
+
+## 效果
+
+使一个友方原生生物界随从获得两次成长
+
+## 出处
+
+吞噬是单细胞生物摄取颗粒食物的基本方式。

@@ -115,7 +115,7 @@ fn base_is_the_earliest_instance_by_id() {
     early_board.breed = 5;
     early_board.stats.attack.add_growth(3);
     // 手牌副本编号更小：三张都在时手牌副本才是基底，棋盘副本一并离场。
-    state.players[0].board = vec![early_board, minion(&engine.catalog, 50, "baiyi")];
+    state.players[0].board = vec![early_board, minion(&engine.catalog, 50, "termite")];
     state.players[0].hand = vec![
         hand_card(20, &card_id),
         HandCard::Minion({
@@ -299,7 +299,7 @@ fn all_board_triple_with_full_hand_keeps_golden_on_board() {
         .map(|(index, filler_id)| hand_card(2_000 + index as InstanceId, filler_id))
         .collect();
     state.players[0].board = vec![
-        minion(&catalog, 100, "baiyi"),
+        minion(&catalog, 100, "termite"),
         minion(&catalog, 300, &card_id),
         minion(&catalog, 301, &card_id),
         minion(&catalog, 302, &card_id),
@@ -357,7 +357,9 @@ fn hand_triple_with_full_hand_still_goes_to_hand() {
     state.players[0]
         .board
         .push(minion(&catalog, 2_102, &card_id));
-    state.players[0].board.push(minion(&catalog, 100, "baiyi"));
+    state.players[0]
+        .board
+        .push(minion(&catalog, 100, "termite"));
 
     let events = engine.check_triple(&mut state, 0);
 
@@ -874,7 +876,7 @@ fn copy_hand_minion_forming_third_copy_triples_immediately() {
     state.next_instance_id = effect_id.saturating_add(1);
     state.players[0]
         .hand
-        .push(HandCard::effect(effect_id, "yinshuashu"));
+        .push(HandCard::effect(effect_id, "printing"));
 
     let outcome = engine
         .apply(
@@ -918,7 +920,7 @@ fn copy_board_minion_forming_third_copy_triples_immediately() {
     state.next_instance_id = effect_id.saturating_add(1);
     state.players[0]
         .hand
-        .push(HandCard::effect(effect_id, "fuzhi"));
+        .push(HandCard::effect(effect_id, "copy"));
 
     let outcome = engine
         .apply(

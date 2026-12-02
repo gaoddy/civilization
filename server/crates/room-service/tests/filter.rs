@@ -57,7 +57,7 @@ fn seats() -> [SeatInfo; 8] {
 }
 
 fn minion(instance_id: u64) -> MinionInstance {
-    let mut minion = MinionInstance::new(&catalog(), instance_id, "baiyi", false);
+    let mut minion = MinionInstance::new(&catalog(), instance_id, "termite", false);
     minion.attacks_left = 1;
     minion
 }
@@ -97,7 +97,7 @@ fn real_report(seat: Seat) -> SeatCombatReport {
             CombatAction::ContagionApplied { target: 102 },
             CombatAction::Summon {
                 minion: 301,
-                card_id: "baiyi".to_string(),
+                card_id: "termite".to_string(),
                 golden: false,
                 seat: seat + 1,
                 position: 2,
@@ -121,7 +121,7 @@ fn purchase_events_only_reach_owning_seat() {
     let event = GameEvent::MinionBought {
         seat: 2,
         slot: 1,
-        card_id: "baiyi".to_string(),
+        card_id: "termite".to_string(),
     };
 
     assert!(
@@ -131,7 +131,7 @@ fn purchase_events_only_reach_owning_seat() {
 
     let mapped = for_seat(&event, 2, &seats()).expect("操作者应收到自己的购买事件");
     assert_eq!(mapped.kind, GameEventKind::MinionBought);
-    assert_eq!(mapped.card_id.as_deref(), Some("baiyi"));
+    assert_eq!(mapped.card_id.as_deref(), Some("termite"));
     assert_eq!(mapped.seat, Some(2));
     assert_eq!(
         mapped.player_id.as_deref(),
@@ -793,7 +793,7 @@ fn combat_summon_maps_side_position_and_minion() {
     assert_eq!(summon.position, 2);
     assert_eq!(summon.minion.index, 2, "minion.index 与插入下标一致");
     assert_eq!(summon.minion.minion_id, "301");
-    assert_eq!(summon.minion.card_id, "baiyi");
+    assert_eq!(summon.minion.card_id, "termite");
     assert!(!summon.minion.sellable, "演示中的随从不可出售");
 
     let own_report = SeatCombatReport {
@@ -802,7 +802,7 @@ fn combat_summon_maps_side_position_and_minion() {
         opponent_board: vec![minion(201)],
         actions: vec![CombatAction::Summon {
             minion: 301,
-            card_id: "baiyi".to_string(),
+            card_id: "termite".to_string(),
             golden: false,
             seat: 0,
             position: 1,
@@ -833,12 +833,12 @@ fn combat_summon_uses_state_snapshot_values() {
         opponent_board: vec![minion(201)],
         actions: vec![CombatAction::Summon {
             minion: 301,
-            card_id: "baiyi".to_string(),
+            card_id: "termite".to_string(),
             golden: false,
             seat: 0,
             position: 1,
         }],
-        // baiyi 卡面 1/2，这里给出加成后的 5/7。
+        // termite 卡面 1/2，这里给出加成后的 5/7。
         states: vec![vec![snapshot(301, 5, 7, true)]],
         ..real_report(0)
     };
@@ -855,7 +855,7 @@ fn combat_summon_uses_state_snapshot_values() {
         .expect("召唤动作应带 summon");
     assert_eq!(summon.minion.attack, 5, "召唤物攻击取状态快照");
     assert_eq!(summon.minion.health, 7, "召唤物生命取状态快照");
-    assert_eq!(summon.minion.card_id, "baiyi", "卡面信息仍来自动作");
+    assert_eq!(summon.minion.card_id, "termite", "卡面信息仍来自动作");
     assert_eq!(summon.position, 1, "位置原样取自动作");
     assert_eq!(
         summon.minion.index, 1,
@@ -899,7 +899,7 @@ fn board_minion_from_maps_stat_sources() {
     minion.record_stat_source(
         StatSourceLayer::Permanent,
         StatSourceOrigin::Card {
-            card_id: Some("baiyi".to_string()),
+            card_id: Some("termite".to_string()),
             skill_id: None,
         },
         2,
@@ -912,7 +912,7 @@ fn board_minion_from_maps_stat_sources() {
     let source = &stats.sources[0];
     assert_eq!(source.layer, protocol::MinionStatSourceLayer::Permanent);
     assert_eq!(source.kind, protocol::MinionStatSourceKind::Card);
-    assert_eq!(source.card_id.as_deref(), Some("baiyi"));
+    assert_eq!(source.card_id.as_deref(), Some("termite"));
     assert_eq!(source.skill_id, None);
     assert_eq!((source.attack, source.health), (2, 1));
 }

@@ -1231,7 +1231,7 @@ const BATTLECRY_TARGET: &str = "bisheng";
 /// 战吼「使一个友方机械获得成长」，己方无机械时池为空。
 const BATTLECRY_TRIBE_TARGET: &str = "archimedes";
 /// 效果牌「使一个友方随从获得 +1/+1」，需要目标。
-const EFFECT_CARD_TARGET: &str = "chengbang-faling";
+const EFFECT_CARD_TARGET: &str = "city-state-decree";
 
 fn put_champion(
     engine: &Engine,
@@ -1304,7 +1304,7 @@ fn play_effect_card_with_hand_target_copies_it() {
     let catalog = engine.catalog.clone();
     state.players[0]
         .hand
-        .push(HandCard::effect(9_001, "yinshuashu"));
+        .push(HandCard::effect(9_001, "printing"));
     state.players[0]
         .hand
         .push(HandCard::Minion(minion(&catalog, 9_002, "amoeba")));
@@ -1338,7 +1338,7 @@ fn play_card_rejects_target_from_wrong_zone() {
     let catalog = engine.catalog.clone();
     state.players[0]
         .hand
-        .push(HandCard::effect(9_001, "yinshuashu"));
+        .push(HandCard::effect(9_001, "printing"));
     state.players[0]
         .hand
         .push(HandCard::Minion(minion(&catalog, 9_002, "amoeba")));
@@ -1664,9 +1664,9 @@ fn play_effect_card_with_empty_pool_is_allowed_and_whiffs() {
 fn hero_power_without_target_rejects_and_keeps_uses() {
     let (engine, mut state) = turn_started(46);
     // 亚当·斯密：condition 要求己方至少 3 个人类，池非空才进入目标校验。
-    put_champion(&engine, &mut state, 0, 9_000, "chengbang-gongmin");
-    put_champion(&engine, &mut state, 0, 9_001, "dongxuehuajia");
-    put_champion(&engine, &mut state, 0, 9_002, "mengmalieren");
+    put_champion(&engine, &mut state, 0, 9_000, "city-state-citizen");
+    put_champion(&engine, &mut state, 0, 9_001, "cave-painter");
+    put_champion(&engine, &mut state, 0, 9_002, "mammoth-hunter");
     let before = state_hash(&state);
 
     let result = engine.apply(
@@ -1838,7 +1838,7 @@ fn play_minion_without_position_appends() {
 // ---- 战吼目标待选：先入场再选目标 ----
 
 /// 战吼「使一个友方随从获得成长」的随从，入场后需指定目标。
-const BATTLECRY_GROWTH_MINION: &str = "fangzhiji";
+const BATTLECRY_GROWTH_MINION: &str = "spinning-mule";
 
 fn play_growth_minion(engine: &mut Engine, state: &mut GameState) -> InstanceId {
     let instance_id = 9_000;
@@ -2080,7 +2080,7 @@ fn choose_target_outside_filtered_pool_rejects() {
     // 而不是接受后静默落空（core-rules §4：指定随从不在合法池时返回该码）。
     let (engine, mut state) = turn_started(59);
     put_champion(&engine, &mut state, 0, 9_000, "nanobot");
-    put_champion(&engine, &mut state, 0, 9_001, "baiyi");
+    put_champion(&engine, &mut state, 0, 9_001, "termite");
     state.players[0]
         .hand
         .push(HandCard::effect(9_000, BATTLECRY_TRIBE_TARGET));

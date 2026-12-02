@@ -1,7 +1,7 @@
 ---
 id: recursive-deathrattle
 keyword: deathrattle
-template: on-death-summon(token=taowa-canpian,count=1)
+template: on-death-summon(token=nesting-doll-fragment,count=1)
 ---
 
 # recursive-deathrattle

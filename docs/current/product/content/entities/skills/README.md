@@ -147,18 +147,18 @@
 | [deathrattle-all-enemies-humans-minus-2-health](deathrattle-all-enemies-humans-minus-2-health.md) | deathrattle | 亡语：使敌方所有人科随从获得 -2 生命 | 1 |
 | [deathrattle-all-enemies-minus-1-health](deathrattle-all-enemies-minus-1-health.md) | deathrattle | 亡语：使敌方所有随从获得 -1 生命 | 4 |
 | [deathrattle-all-friendly-plus-0-plus-1](deathrattle-all-friendly-plus-0-plus-1.md) | deathrattle | 亡语：使你的所有随从获得 +0/+1 | 1 |
-| [deathrattle-baiyi-gongyi](deathrattle-baiyi-gongyi.md) | deathrattle | 亡语：召唤一个 3/5 的白蚁兵蚁 | 1 |
-| [deathrattle-baozilian-baozi](deathrattle-baozilian-baozi.md) | deathrattle | 亡语：召唤一个 2/5 的微孢子 | 1 |
-| [deathrattle-bianxingchong-youti](deathrattle-bianxingchong-youti.md) | deathrattle | 亡语：召唤一个 4/10 的变形虫孢子 | 1 |
+| [deathrattle-amoeba-offspring](deathrattle-amoeba-offspring.md) | deathrattle | 亡语：召唤一个 4/10 的变形虫孢子 | 1 |
 | [deathrattle-friendly-bacteria-growth-once](deathrattle-friendly-bacteria-growth-once.md) | deathrattle | 亡语：使一个友方细菌域随从获得一次成长 | 1 |
 | [deathrattle-friendly-cnidarian-growth-once](deathrattle-friendly-cnidarian-growth-once.md) | deathrattle | 亡语：使一个友方水螅纲随从获得一次成长 | 1 |
 | [deathrattle-friendly-insect-growth-twice](deathrattle-friendly-insect-growth-twice.md) | deathrattle | 亡语：使一个友方昆虫纲随从获得两次成长 | 1 |
 | [deathrattle-friendly-protozoa-growth-once](deathrattle-friendly-protozoa-growth-once.md) | deathrattle | 亡语：使一个友方原生生物界随从获得一次成长 | 1 |
-| [deathrattle-nami-ji](deathrattle-nami-ji.md) | deathrattle | 亡语：召唤一个 2/5 的微纳机 | 1 |
+| [deathrattle-nanomachine](deathrattle-nanomachine.md) | deathrattle | 亡语：召唤一个 2/5 的微纳机 | 1 |
+| [deathrattle-nesting-doll-fragment](deathrattle-nesting-doll-fragment.md) | deathrattle | 亡语：召唤一个 8/17 的套娃碎片 | 1 |
 | [deathrattle-random-enemy-damage-2](deathrattle-random-enemy-damage-2.md) | deathrattle | 亡语：对随机一个敌方随从造成 2 点伤害 | 0 |
 | [deathrattle-random-enemy-hp-minus-1](deathrattle-random-enemy-hp-minus-1.md) | deathrattle | 亡语：使随机一个敌方随从获得 -1 生命值 | 1 |
 | [deathrattle-random-enemy-minus-1-attack](deathrattle-random-enemy-minus-1-attack.md) | deathrattle | 亡语：使随机一个敌方随从获得 -1 攻击力 | 2 |
 | [deathrattle-random-enemy-minus-1-health](deathrattle-random-enemy-minus-1-health.md) | deathrattle | 亡语：使随机一个敌方随从获得 -1 生命 | 1 |
+| [deathrattle-spore-chain-spore](deathrattle-spore-chain-spore.md) | deathrattle | 亡语：召唤一个 2/5 的微孢子 | 1 |
 | [deathrattle-summon-1-worker-bee](deathrattle-summon-1-worker-bee.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的工蜂 | 2 |
 | [deathrattle-summon-2-2-hela-cell-clone](deathrattle-summon-2-2-hela-cell-clone.md) | deathrattle | 亡语：召唤一个 2/2 的海拉细胞（复制体） | 1 |
 | [deathrattle-summon-2-ammonites](deathrattle-summon-2-ammonites.md) | deathrattle | 分裂：死亡时召唤两个 5/5 的菊石幼体 | 1 |
@@ -179,7 +179,7 @@
 | [deathrattle-summon-spore-token-1](deathrattle-summon-spore-token-1.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的孢子 | 1 |
 | [deathrattle-summon-spore-token-2](deathrattle-summon-spore-token-2.md) | deathrattle | 分裂：死亡时召唤一个 2/2 的孢子 | 1 |
 | [deathrattle-summon-termite](deathrattle-summon-termite.md) | deathrattle | 亡语：召唤一个 1/2 的白蚁 | 1 |
-| [deathrattle-taowa-canpian](deathrattle-taowa-canpian.md) | deathrattle | 亡语：召唤一个 8/17 的套娃碎片 | 1 |
+| [deathrattle-termite-worker](deathrattle-termite-worker.md) | deathrattle | 亡语：召唤一个 3/5 的白蚁兵蚁 | 1 |
 | [decompose-ally-kill-pre-kill](decompose-ally-kill-pre-kill.md) | decompose | 分解：友方随从击杀敌方随从后，获得其被击杀前的生命值 | 1 |
 | [decompose-friendly-death-original](decompose-friendly-death-original.md) | decompose | 分解：友方随从死亡后，获得其原始生命值 | 4 |
 | [decompose-kill-original](decompose-kill-original.md) | decompose | 分解：本随从击杀随从后，获得其原始生命值 | 12 |

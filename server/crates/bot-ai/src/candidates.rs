@@ -91,7 +91,7 @@ mod tests {
         state.pending.clear();
         state.players[0]
             .hand
-            .push(HandCard::effect(9001, "qianfuqi"));
+            .push(HandCard::effect(9001, "incubation-period"));
 
         let encoder = Encoder::new(CardIndex::build(&catalog), CardFacts::build(&catalog));
         let (intents, features) = collect(&engine, &state, 0, &[], &encoder);

@@ -1404,7 +1404,7 @@ mod tests {
     #[test]
     fn hero_power_uses_all_target_skill_without_target() {
         // 质能方程只作用于全体友方，不需要选目标；旧 AI 因无法识别 All 选择器而跳过。
-        let (engine, state) = hero_state("einstein", &["saman"], 10);
+        let (engine, state) = hero_state("einstein", &["shaman"], 10);
         assert_eq!(
             choose_hero_power(&state, &state.players[0], &engine),
             Some(Intent::UseHeroPower {
@@ -1417,7 +1417,7 @@ mod tests {
     #[test]
     fn hero_power_targets_matching_filtered_minion() {
         // 本草纲目只作用于友方植物；目标必须在筛选后的候选内，不能固定取最左。
-        let (engine, state) = hero_state("lisshi", &["saman", "wandou"], 10);
+        let (engine, state) = hero_state("lisshi", &["shaman", "pea"], 10);
         assert_eq!(
             choose_hero_power(&state, &state.players[0], &engine),
             Some(Intent::UseHeroPower {
@@ -1431,7 +1431,7 @@ mod tests {
     fn hero_power_skips_filtered_skill_without_candidate() {
         // 李时珍新增了第二技能（本草良方，任意友方目标）；这里只保留带筛选的
         // 本草纲目，继续验证「无候选时跳过」的行为。
-        let (mut engine, state) = hero_state("lisshi", &["saman"], 10);
+        let (mut engine, state) = hero_state("lisshi", &["shaman"], 10);
         let materia = engine
             .catalog
             .skill_id("materia-medica")
@@ -1448,7 +1448,7 @@ mod tests {
     #[test]
     fn hero_power_uses_combat_keyword_skill() {
         // 光速出击只持续到本场战斗结束，不能靠「永久授予」判据识别；仍应选一个目标。
-        let (engine, state) = hero_state("einstein", &["saman"], 10);
+        let (engine, state) = hero_state("einstein", &["shaman"], 10);
         let skill = engine
             .catalog
             .skill_by_name("light-speed-strike")
@@ -1461,7 +1461,7 @@ mod tests {
 
     #[test]
     fn pending_target_defaults_to_leftmost_minion() {
-        let (engine, state) = state_with_target(&["saman", "clownfish"]);
+        let (engine, state) = state_with_target(&["shaman", "clownfish"]);
         assert_eq!(
             choose(&state, 0, &engine),
             Some(Intent::ChooseTarget {
@@ -1474,7 +1474,7 @@ mod tests {
     fn pending_target_skips_blocked_minions() {
         // 筛选型战吼的目标池可能不含最左侧随从；被拒后必须沿棋盘后移，
         // 否则待选无法消费，其余意图都会因待选存在而被引擎拒绝。
-        let (engine, state) = state_with_target(&["saman", "clownfish"]);
+        let (engine, state) = state_with_target(&["shaman", "clownfish"]);
         assert_eq!(
             plan(
                 &state,
@@ -1497,8 +1497,8 @@ mod tests {
             Engine::new(catalog.clone(), [7; 32], rule_engine::playstyles::draw(7));
         state.phase = Phase::Recruit;
         state.turn = 1;
-        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "saman", false)];
-        state.players[0].hand = vec![rule_engine::state::HandCard::effect(20, "aolinpike-jidian")];
+        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "shaman", false)];
+        state.players[0].hand = vec![rule_engine::state::HandCard::effect(20, "olympic-festival")];
         assert_eq!(
             choose_play_effect(&state.players[0], &catalog, &[]),
             Some(Intent::PlayCard {
@@ -1516,7 +1516,7 @@ mod tests {
             Engine::new(catalog.clone(), [7; 32], rule_engine::playstyles::draw(7));
         state.phase = Phase::Recruit;
         state.turn = 1;
-        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "saman", false)];
+        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "shaman", false)];
         state.players[0].hand = vec![rule_engine::state::HandCard::effect(20, "faraday-cage")];
         let plain = Intent::PlayCard {
             hand_index: 0,
@@ -1543,10 +1543,10 @@ mod tests {
         state.phase = Phase::Recruit;
         state.turn = 1;
         state.players[0].board = vec![
-            MinionInstance::new(&catalog, 1, "saman", false),
+            MinionInstance::new(&catalog, 1, "shaman", false),
             MinionInstance::new(&catalog, 2, "clownfish", false),
         ];
-        state.players[0].hand = vec![rule_engine::state::HandCard::effect(20, "yangliu")];
+        state.players[0].hand = vec![rule_engine::state::HandCard::effect(20, "ocean-current")];
         let plain = Intent::PlayCard {
             hand_index: 0,
             position: None,
@@ -1577,9 +1577,9 @@ mod tests {
             dominant_playstyle(["agi", "nanobot"], &catalog),
             Playstyle::Machine
         );
-        // agi 的 mammal 与 saman 的 mammal 合计 2 次。
+        // agi 的 mammal 与 shaman 的 mammal 合计 2 次。
         assert_eq!(
-            dominant_playstyle(["agi", "saman"], &catalog),
+            dominant_playstyle(["agi", "shaman"], &catalog),
             Playstyle::Mammal
         );
         assert_eq!(
@@ -1591,7 +1591,7 @@ mod tests {
     #[test]
     fn dominant_playstyle_skips_cards_without_play() {
         let mut catalog = embedded_catalog().expect("内置卡表应能加载");
-        let mut card = catalog.cards.get("saman").expect("saman 存在").clone();
+        let mut card = catalog.cards.get("shaman").expect("shaman 存在").clone();
         card.id = "no-play".to_string();
         card.categories.clear();
         catalog.cards.insert(card.id.clone(), card);
@@ -1615,11 +1615,11 @@ mod tests {
         // 没有主导玩法时始终可买。
         assert!(effect_matches_playstyle(faraday, Playstyle::Neutral));
 
-        // aolinpike-jidian 带 play:mammal 与 play:plant。
+        // olympic-festival 带 play:mammal 与 play:plant。
         let aolinpike = catalog
             .cards
-            .get("aolinpike-jidian")
-            .expect("aolinpike-jidian 存在");
+            .get("olympic-festival")
+            .expect("olympic-festival 存在");
         assert!(effect_matches_playstyle(aolinpike, Playstyle::Mammal));
         assert!(effect_matches_playstyle(aolinpike, Playstyle::Plant));
         assert!(!effect_matches_playstyle(aolinpike, Playstyle::Machine));
@@ -1665,12 +1665,12 @@ mod tests {
         );
 
         state.players[0].board = vec![
-            MinionInstance::new(&catalog, 3, "saman", false),
+            MinionInstance::new(&catalog, 3, "shaman", false),
             MinionInstance::new(&catalog, 4, "agi", false),
         ];
         state.players[0].shop = vec![Some(rule_engine::state::ShopSlot {
             instance_id: 11,
-            card_id: "aolinpike-jidian".into(),
+            card_id: "olympic-festival".into(),
             frozen: false,
         })];
         assert_eq!(
@@ -1702,10 +1702,10 @@ mod tests {
         state.players[0].gold = 10;
         state.players[0].shop = vec![Some(rule_engine::state::ShopSlot {
             instance_id: 10,
-            card_id: "saman".into(),
+            card_id: "shaman".into(),
             frozen: false,
         })];
-        state.pool.insert("saman".into(), 0);
+        state.pool.insert("shaman".into(), 0);
         assert_eq!(
             choose_buy(&state.players[0], &catalog),
             Some(Intent::BuyMinion { slot: 0 }),
@@ -1720,11 +1720,11 @@ mod tests {
             Engine::new(catalog.clone(), [7; 32], rule_engine::playstyles::draw(7));
         state.phase = Phase::Recruit;
         state.turn = 1;
-        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "saman", false)];
+        state.players[0].board = vec![MinionInstance::new(&catalog, 1, "shaman", false)];
         state.players[0].gold = 10;
         state.players[0].shop = vec![Some(rule_engine::state::ShopSlot {
             instance_id: 10,
-            card_id: "yangliu".into(),
+            card_id: "ocean-current".into(),
             frozen: false,
         })];
         assert_eq!(
@@ -1743,10 +1743,10 @@ mod tests {
 
     /// 流派转型卖出用到的满盘：4 哺乳 + 3 鱼，主导流派哺乳占 4/7。
     const MAMMAL_FISH_BOARD: [&str; 7] = [
-        "dongxuehuajia",
-        "shiyanxiaoshu",
-        "buluozhanshi",
-        "gongjianshou",
+        "cave-painter",
+        "lab-mouse",
+        "tribal-warrior",
+        "archer",
         "haikouichthys",
         "carp",
         "clownfish",
@@ -1757,18 +1757,18 @@ mod tests {
         // 哺乳 3/7（不足一半），商店有哺乳随从；主导流派未过半，不应卖掉非哺乳随从。
         let (engine, mut state) = recruit_state(
             &[
-                "dongxuehuajia",
-                "shiyanxiaoshu",
-                "gongjianshou",
+                "cave-painter",
+                "lab-mouse",
+                "archer",
                 "haikouichthys",
                 "carp",
                 "gear",
-                "yuanshizhenjun",
+                "primordial-fungus",
             ],
             3,
             rule_engine::data::Era::Prehistoric,
         );
-        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        state.players[0].shop = vec![Some(shop_slot(100, "cave-painter"))];
         assert!(!should_sell_off_playstyle(
             &state.players[0],
             &engine.catalog
@@ -1779,11 +1779,11 @@ mod tests {
     fn sell_off_playstyle_requires_full_board() {
         // 只有 3 个随从、盘面没满：先补盘，不应卖随从。
         let (engine, mut state) = recruit_state(
-            &["dongxuehuajia", "shiyanxiaoshu", "haikouichthys"],
+            &["cave-painter", "lab-mouse", "haikouichthys"],
             3,
             rule_engine::data::Era::Prehistoric,
         );
-        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        state.players[0].shop = vec![Some(shop_slot(100, "cave-painter"))];
         assert!(!should_sell_off_playstyle(
             &state.players[0],
             &engine.catalog
@@ -1807,7 +1807,7 @@ mod tests {
         // 满盘、哺乳过半、商店有买得起的哺乳替补：卖最弱的非哺乳随从（海口中鱼，id 5）。
         let (engine, mut state) =
             recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Prehistoric);
-        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        state.players[0].shop = vec![Some(shop_slot(100, "cave-painter"))];
         assert!(should_sell_off_playstyle(
             &state.players[0],
             &engine.catalog
@@ -1827,7 +1827,7 @@ mod tests {
         // 卖出一张后盘面不再满，同一回合不能继续卖第二张，否则会退回卖/买循环。
         let (engine, mut state) =
             recruit_state(&MAMMAL_FISH_BOARD, 3, rule_engine::data::Era::Industrial);
-        state.players[0].shop = vec![Some(shop_slot(100, "dongxuehuajia"))];
+        state.players[0].shop = vec![Some(shop_slot(100, "cave-painter"))];
         let first = choose(&state, 0, &engine).expect("应选出一步");
         assert_eq!(first, Intent::SellMinion { minion: 5 });
         engine.apply(&mut state, 0, first).expect("卖出应被接受");

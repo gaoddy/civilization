@@ -2558,7 +2558,7 @@ mod tests {
         }];
         let catalog = &task.engine.catalog;
         task.state.players[0].board = vec![MinionInstance::new(catalog, 1, "bruce-lee", false)];
-        task.state.players[1].board = vec![MinionInstance::new(catalog, 2, "baiyi", false)];
+        task.state.players[1].board = vec![MinionInstance::new(catalog, 2, "termite", false)];
     }
 
     fn rank_of(view: &protocol::view::PlayerView, seat: i64) -> Option<u64> {
@@ -2600,7 +2600,7 @@ mod tests {
         }];
         let catalog = &task.engine.catalog;
         task.state.players[0].board = vec![MinionInstance::new(catalog, 1, "bruce-lee", false)];
-        task.state.players[1].board = vec![MinionInstance::new(catalog, 2, "baiyi", false)];
+        task.state.players[1].board = vec![MinionInstance::new(catalog, 2, "termite", false)];
 
         // 战前：座位 1 是上战胜者，名次为 1；座位 0 为 2。
         assert_eq!(
@@ -2920,11 +2920,11 @@ mod tests {
         prepare_two_seat_combat(&mut task);
         task.enter_combat(Vec::new()).expect("进入战斗");
 
-        let baiyi = task.card_index.card("baiyi");
+        let termite = task.card_index.card("termite");
         let bruce_lee = task.card_index.card("bruce-lee");
         assert_eq!(
             task.histories[0].board(1)[0],
-            baiyi,
+            termite,
             "座位 0 应看到对手 1 的战前棋盘"
         );
         assert_eq!(
@@ -2984,8 +2984,8 @@ mod tests {
     fn bot_context_carries_seat_history() {
         let mut task = task();
         task.bot_seats.insert(0);
-        let baiyi = task.card_index.card("baiyi");
-        task.histories[0].record(1, &[baiyi]);
+        let termite = task.card_index.card("termite");
+        task.histories[0].record(1, &[termite]);
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         task.set_policy(Box::new(HistoryProbe { seen: seen.clone() }));
 
@@ -2993,6 +2993,6 @@ mod tests {
 
         let first = *seen.lock().expect("探针锁").first().expect("应有决策");
         assert_eq!(first.0, 0, "决策座位应是机器人座位");
-        assert_eq!(first.1[0], baiyi, "上下文应带本座位记录的历史");
+        assert_eq!(first.1[0], termite, "上下文应带本座位记录的历史");
     }
 }

@@ -10,11 +10,11 @@ func _ready() -> void:
     _check(CardDB.display_name("seedling") == "幼苗", "衍生物卡名")
     _check(CardDB.display_text("adam-smith").contains("成长"), "技能文本")
     _check(
-        CardDB.display_text("fengche").contains("回合开始时获得 +0/+1"),
+        CardDB.display_text("windmill").contains("回合开始时获得 +0/+1"),
         "普通技能文本"
     )
     _check(
-        CardDB.display_text("fengche", true).contains("回合开始时获得 +0/+2"),
+        CardDB.display_text("windmill", true).contains("回合开始时获得 +0/+2"),
         "金色技能文本翻倍"
     )
     _check(

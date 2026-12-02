@@ -1,7 +1,7 @@
 ---
 id: machine-copy-chain
 keyword: deathrattle
-template: on-death-summon(token=jixie-fuzhiji,count=1)
+template: on-death-summon(token=machine-replicator,count=1)
 ---
 
 # machine-copy-chain

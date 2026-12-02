@@ -806,7 +806,7 @@ func _check_detail() -> void:
             instance.find_child("GalleryDetailEffectLine0", true, false) != null,
             "效果应逐行显示在封面下方：%s" % detail_text,
         )
-    for probe_id in ["adam-smith", "aolinpike-jidian"]:
+    for probe_id in ["adam-smith", "olympic-festival"]:
         var probe := GalleryDetail.new()
         add_child(probe)
         probe.show_card(probe_id)

@@ -1,0 +1,36 @@
+---
+id: herd-charge
+name: 兽群冲锋
+card_type: effect
+level: 5
+era: feudal
+categories: [play:mammal]
+taxon: biology
+cost: 3
+skills: [trigger-mammal-all-plus-2-attack]
+in_shop_pool: true
+---
+
+# 兽群冲锋
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | herd-charge |
+| 名称 | 兽群冲锋 |
+| 类型 | 效果 |
+| 星级 | 5 |
+| 时代 | 封建 |
+| 玩法 | 哺乳纲 |
+| 技能 | trigger-mammal-all-plus-2-attack |
+| 费用 | 3 |
+| 科学分类 | 科学 › 生物学 |
+
+## 效果
+
+使你的哺乳纲随从获得 +2 攻击力
+
+## 出处
+
+北美野牛群受惊时会整体冲锋，冲击力来自数量而非个体。

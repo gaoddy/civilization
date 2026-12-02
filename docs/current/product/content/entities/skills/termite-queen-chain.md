@@ -1,7 +1,7 @@
 ---
 id: termite-queen-chain
 keyword: deathrattle
-template: on-death-summon(token=baiyi-gongyi,count=1)
+template: on-death-summon(token=termite-worker,count=1)
 ---
 
 # termite-queen-chain

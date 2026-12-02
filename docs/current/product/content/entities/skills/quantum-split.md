@@ -1,6 +1,6 @@
 ---
 id: quantum-split
-template: on-kill-summon(token=liangzi-fenlie-token,count=1)
+template: on-kill-summon(token=quantum-split-token,count=1)
 ---
 
 # quantum-split

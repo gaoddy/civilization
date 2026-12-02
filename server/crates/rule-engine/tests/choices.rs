@@ -793,7 +793,7 @@ fn target_candidates_list_only_the_selector_zone() {
 #[test]
 fn target_candidates_empty_when_selector_zone_is_empty() {
     let (engine, mut state) = turn_started(2);
-    state.players[0].hand = vec![HandCard::effect(9_001, "yinshuashu")];
+    state.players[0].hand = vec![HandCard::effect(9_001, "printing")];
     let hand_copy = effect("OnActivate|Copy|target:hand:type=minion|from=hand,to=hand");
     assert!(
         engine
@@ -1209,16 +1209,16 @@ fn hash_covers_target_pending() {
     let mut with_base = state.clone();
     with_base
         .pending
-        .push_back(target(0, 1, "fangzhiji", false, 0, false));
+        .push_back(target(0, 1, "spinning-mule", false, 0, false));
     let base_hash = state_hash(&with_base);
 
     let variants: Vec<PendingChoice> = vec![
-        target(1, 1, "fangzhiji", false, 0, false),
-        target(0, 2, "fangzhiji", false, 0, false),
+        target(1, 1, "spinning-mule", false, 0, false),
+        target(0, 2, "spinning-mule", false, 0, false),
         target(0, 1, "bisheng", false, 0, false),
-        target(0, 1, "fangzhiji", true, 0, false),
-        target(0, 1, "fangzhiji", false, 3, false),
-        target(0, 1, "fangzhiji", false, 0, true),
+        target(0, 1, "spinning-mule", true, 0, false),
+        target(0, 1, "spinning-mule", false, 3, false),
+        target(0, 1, "spinning-mule", false, 0, true),
     ];
     for variant in variants {
         let mut other = state.clone();

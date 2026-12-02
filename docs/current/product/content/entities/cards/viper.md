@@ -1,0 +1,41 @@
+---
+id: viper
+card_type: minion
+name: 毒蛇
+categories: [play:reptile]
+taxon: squamata-incertae-sedis
+subtype: reptile
+level: 2
+era: prehistoric
+attack: 2
+health: 6
+skills: [deathrattle-random-enemy-minus-1-attack]
+in_shop_pool: true
+---
+
+# 毒蛇
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | viper |
+| 名称 | 毒蛇 |
+| 类型 | 随从 |
+| 玩法 | 爬行纲 |
+| 子类 | 爬行 |
+| 星级 | 2 |
+| 时代 | 史前 |
+| 攻击力 | 2 |
+| 生命值 | 6 |
+| 关键词 | 亡语 |
+| 技能 | deathrattle-random-enemy-minus-1-attack |
+| 科学分类 | 动物界 › 脊索动物门 › 爬行纲 › 有鳞目 › 未定科 |
+
+## 效果
+
+亡语：使随机一个敌方随从获得 -1 攻击力
+
+## 出处
+
+毒蛇的毒液系统约在 1.5 亿年前演化出现，用于捕猎与防御。

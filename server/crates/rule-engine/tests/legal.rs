@@ -48,11 +48,11 @@ fn effect_card_with_on_use_responder_needs_no_target() {
     let (engine, mut state) = started(7);
     let catalog = test_catalog();
     // 岩画师：每使用一张效果牌，随机使一个友方随从 +0/+1（含自身），不需要玩家指定目标。
-    place(&catalog, &mut state, 0, 9001, "yanhuashi");
-    // aolinpike-jidian 自身（friendly:all）与 OnUse 响应都不需要目标。
+    place(&catalog, &mut state, 0, 9001, "rock-painter");
+    // olympic-festival 自身（friendly:all）与 OnUse 响应都不需要目标。
     state.players[0]
         .hand
-        .push(HandCard::effect(9002, "aolinpike-jidian"));
+        .push(HandCard::effect(9002, "olympic-festival"));
 
     let actions = legal_actions(&engine, &state, 0);
     assert!(

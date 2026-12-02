@@ -1,7 +1,7 @@
 ---
 id: nanobot-chain
 keyword: deathrattle
-template: on-death-summon(token=nami-ji,count=1)
+template: on-death-summon(token=nanomachine,count=1)
 ---
 
 # nanobot-chain

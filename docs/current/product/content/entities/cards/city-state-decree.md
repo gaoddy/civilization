@@ -1,0 +1,36 @@
+---
+id: city-state-decree
+name: 城邦法令
+card_type: effect
+level: 3
+era: classical
+categories: [play:mammal]
+taxon: politics
+cost: 1
+skills: [trigger-friendly-plus-1-plus-1]
+in_shop_pool: true
+---
+
+# 城邦法令
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | city-state-decree |
+| 名称 | 城邦法令 |
+| 类型 | 效果 |
+| 星级 | 3 |
+| 时代 | 古典 |
+| 玩法 | 哺乳纲 |
+| 技能 | trigger-friendly-plus-1-plus-1 |
+| 费用 | 1 |
+| 科学分类 | 社会 › 政治学 |
+
+## 效果
+
+使一个友方随从获得 +1/+1
+
+## 出处
+
+古希腊城邦通过公民大会颁布法令，雅典的成文法与陪审制度在公元前 5 世纪成形。

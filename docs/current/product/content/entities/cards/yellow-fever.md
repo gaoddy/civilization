@@ -1,0 +1,42 @@
+---
+id: yellow-fever
+card_type: minion
+name: 黄热病
+categories: [play:virus, host:mammalia]
+taxon: flaviviridae
+subtype: disease
+level: 4
+era: industrial
+attack: 4
+health: 7
+skills: [combatstart-random-enemy-contagion-2]
+in_shop_pool: true
+---
+
+# 黄热病
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | yellow-fever |
+| 名称 | 黄热病 |
+| 类型 | 随从 |
+| 玩法 | 病毒 |
+| 子类 | 疾病 |
+| 星级 | 4 |
+| 时代 | 工业 |
+| 攻击力 | 4 |
+| 生命值 | 7 |
+| 关键词 | 无 |
+| 技能 | combatstart-random-enemy-contagion-2 |
+| 科学分类 | 病毒 › 核糖病毒门 › 黄病毒纲 › 黄病毒目 › 黄病毒科 |
+| 关联分类 | 寄生：哺乳纲 |
+
+## 效果
+
+战斗开始时，使一个随机敌方随从获得 2 层传染
+
+## 出处
+
+黄热病经埃及伊蚊传播，1900 年沃尔特·里德委员会在古巴证实这一途径。

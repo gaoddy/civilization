@@ -1,6 +1,6 @@
 ---
 id: virus-replicator
-template: on-kill-summon(token=bingdu-fuzhizhe-token,count=1)
+template: on-kill-summon(token=virus-clone-token,count=1)
 ---
 
 # virus-replicator

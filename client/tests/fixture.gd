@@ -72,7 +72,7 @@ static func view() -> Dictionary:
                         "sources": [
                             {"layer": "aura", "kind": "card", "cardId": "aristotle",
                              "skillId": null, "attack": 0, "health": 1},
-                            {"layer": "permanent", "kind": "card", "cardId": "kongzi",
+                            {"layer": "permanent", "kind": "card", "cardId": "confucius",
                              "skillId": "activate-friendly-growth-twice", "attack": 1, "health": 1},
                             {"layer": "permanent", "kind": "evolve", "cardId": null,
                              "skillId": null, "attack": 0, "health": 2},
@@ -146,7 +146,7 @@ static func game_view() -> Dictionary:
     view["self"]["board"] = [
         _minion(0, "mi_0", "bruce-lee", 3, 4, ["battlecry"]),
         _minion(1, "mi_1", "airplane", 4, 5, ["divine_shield"]),
-        _minion(2, "mi_2", "baiyi", 5, 3, ["contagion"]),
+        _minion(2, "mi_2", "termite", 5, 3, ["contagion"]),
         _minion(3, "mi_3", "black-death", 2, 7, []),
     ]
     view["self"]["affordances"]["boardMinions"] = [
@@ -157,7 +157,7 @@ static func game_view() -> Dictionary:
     ]
     view["self"]["shop"] = [
         {"index": 0, "cardId": "aristotle", "frozen": false},
-        {"index": 1, "cardId": "bingdushizu", "frozen": false},
+        {"index": 1, "cardId": "virus-progenitor", "frozen": false},
         {"index": 2, "cardId": null, "frozen": false},
         {"index": 3, "cardId": "alan-turing", "frozen": true},
         {"index": 4, "cardId": "artificial-womb", "frozen": false},
@@ -203,7 +203,7 @@ static func combat_result() -> Dictionary:
         "ownBoard": [
             _minion(0, "mi_0", "bruce-lee", 7, 6, ["battlecry"]),
             _minion(1, "mi_1", "airplane", 8, 7, ["divine_shield"]),
-            _minion(2, "mi_2", "baiyi", 9, 5, ["contagion"]),
+            _minion(2, "mi_2", "termite", 9, 5, ["contagion"]),
         ],
         "opponentBoard": [
             _minion(0, "mo_0", "aristotle", 6, 8, ["taunt"]),

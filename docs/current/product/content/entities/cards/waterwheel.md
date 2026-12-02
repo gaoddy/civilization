@@ -1,0 +1,41 @@
+---
+id: waterwheel
+card_type: minion
+name: 水车
+categories: [play:machine]
+taxon: power-energy
+subtype: vehicle
+level: 2
+era: feudal
+attack: 3
+health: 4
+skills: [keyword-assemble-1]
+in_shop_pool: true
+---
+
+# 水车
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | waterwheel |
+| 名称 | 水车 |
+| 类型 | 随从 |
+| 玩法 | 机械 |
+| 子类 | 载具 |
+| 星级 | 2 |
+| 时代 | 封建 |
+| 攻击力 | 3 |
+| 生命值 | 4 |
+| 关键词 | 装配 1 |
+| 技能 | keyword-assemble-1 |
+| 科学分类 | 造物 › 动力与能源 |
+
+## 效果
+
+装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
+
+## 出处
+
+水车最早出现于公元前 3 世纪的希腊与印度，用于提水与磨粉。

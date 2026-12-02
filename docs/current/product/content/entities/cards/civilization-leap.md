@@ -1,0 +1,36 @@
+---
+id: civilization-leap
+name: 文明飞跃
+card_type: effect
+level: 7
+era: future
+categories: [play:mammal, play:plant]
+taxon: history
+cost: 4
+skills: [trigger-all-friendly-growth-twice]
+in_shop_pool: true
+---
+
+# 文明飞跃
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | civilization-leap |
+| 名称 | 文明飞跃 |
+| 类型 | 效果 |
+| 星级 | 7 |
+| 时代 | 未来 |
+| 玩法 | 哺乳纲、植物界 |
+| 技能 | trigger-all-friendly-growth-twice |
+| 费用 | 4 |
+| 科学分类 | 人文 › 历史学 |
+
+## 效果
+
+使你的随从获得两次成长
+
+## 出处
+
+文明飞跃指技术与组织在短时间内的跃迁。

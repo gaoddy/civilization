@@ -473,17 +473,17 @@ fn ghost_board_folds_own_aura() {
 
     let board = ghost_board(&engine, &state, Some(3));
 
-    let juzi = board
+    let orange = board
         .iter()
         .find(|minion| minion.instance_id == 2)
         .expect("幽灵应包含出局者棋盘");
     assert_eq!(
-        combat::effective_attack(&engine.catalog, juzi),
+        combat::effective_attack(&engine.catalog, orange),
         2,
         "受惠随从应叠加出局者自己的 +1 攻击光环"
     );
     assert_eq!(
-        combat::effective_health(&engine.catalog, juzi),
+        combat::effective_health(&engine.catalog, orange),
         4,
         "受惠随从应叠加出局者自己的 +1 生命光环"
     );

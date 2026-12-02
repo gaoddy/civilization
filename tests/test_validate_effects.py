@@ -68,7 +68,7 @@ class ParseEffectsTest(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_deathrattle_prefix_maps_to_on_death(self):
-        errors = vd.check_text_trigger("亡语：召唤一个 1/1 的白蚁", "OnDeath|Summon|self|card=baiyi,count=1")
+        errors = vd.check_text_trigger("亡语：召唤一个 1/1 的白蚁", "OnDeath|Summon|self|card=termite,count=1")
         self.assertEqual(errors, [])
 
     def test_combat_start_text_must_use_combat_start_trigger(self):

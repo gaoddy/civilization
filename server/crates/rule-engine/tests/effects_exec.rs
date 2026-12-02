@@ -183,7 +183,7 @@ fn health_only_growth_adds_no_attack() {
 #[test]
 fn modify_stats_permanent_and_combat() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
     let source_ctx = EffectCtx {
         source: Some(1),
         ..ctx(0)
@@ -215,8 +215,8 @@ fn modify_stats_permanent_and_combat() {
 #[test]
 fn grant_keyword_respects_duration() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
-    place(&engine.catalog, &mut state, 0, 2, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
+    place(&engine.catalog, &mut state, 0, 2, "wild-boar");
     state.players[0].board[0].shield_used = true;
     let first = EffectCtx {
         source: Some(1),
@@ -282,7 +282,7 @@ fn grant_keyword_respects_duration() {
 #[test]
 fn remove_growth_reduces_growth_count() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
     state.players[0].board[0].stats.attack.add_growth(5);
     state.players[0].board[0].stats.health.add_growth(5);
     state.players[0].board[0].stats.health.add_growth(3);
@@ -302,7 +302,7 @@ fn remove_growth_reduces_growth_count() {
 #[test]
 fn cannot_attack_blocks_attacks() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     engine.apply_op(
         &mut state,
@@ -351,7 +351,7 @@ fn deal_damage_uses_selector_and_amount() {
 fn deal_damage_cannot_kill_floors_health_at_one() {
     let (engine, mut state) = setup(11);
     state.phase = Phase::Combat;
-    place(&engine.catalog, &mut state, 1, 10, "yanhuashi");
+    place(&engine.catalog, &mut state, 1, 10, "rock-painter");
 
     let mut damage = effect("OnCombatStart|DealDamage|enemy:all|amount=10");
     let Params::DealDamage(params) = &mut damage.params else {
@@ -368,8 +368,8 @@ fn deal_damage_cannot_kill_floors_health_at_one() {
 #[test]
 fn enemy_selectors_are_empty_during_recruit() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 1, 10, "yezhu");
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 1, 10, "wild-boar");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     let events = engine.apply_op(
         &mut state,
@@ -391,8 +391,8 @@ fn enemy_selectors_are_empty_during_recruit() {
 #[test]
 fn times_if_changes_times_by_playstyle() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "tengman");
-    place(&engine.catalog, &mut state, 0, 2, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "vine");
+    place(&engine.catalog, &mut state, 0, 2, "wild-boar");
     let growth_effect = effect("OnPlay|Growth|friendly:single|times=1,timesIf=playstyle:plant:2");
 
     let plant_ctx = EffectCtx {
@@ -421,7 +421,7 @@ fn times_if_changes_times_by_playstyle() {
 #[test]
 fn condition_gates_effect() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "buluozhanshi");
+    place(&engine.catalog, &mut state, 0, 1, "tribal-warrior");
     place(&engine.catalog, &mut state, 0, 2, "bruce-lee");
     let gated = effect(
         "OnActivate|Growth|friendly:single:playstyle=mammal|times=1,timesIf=playstyle:mammal:2,condition=count:friendly:playstyle=mammal:>=3",
@@ -438,7 +438,7 @@ fn condition_gates_effect() {
         "条件不满足不执行"
     );
 
-    place(&engine.catalog, &mut state, 0, 3, "buluozhanshi");
+    place(&engine.catalog, &mut state, 0, 3, "tribal-warrior");
     engine.apply_op(&mut state, &gated, &target_ctx, None);
     assert_eq!(
         board_minion(&state, 0, 0).stats.attack.growth,
@@ -450,7 +450,7 @@ fn condition_gates_effect() {
 #[test]
 fn golden_keeps_condition_threshold_but_doubles_output() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "buluozhanshi");
+    place(&engine.catalog, &mut state, 0, 1, "tribal-warrior");
     place(&engine.catalog, &mut state, 0, 2, "bruce-lee");
     let gated = effect(
         "OnActivate|Growth|friendly:single:playstyle=mammal|times=1,condition=count:friendly:playstyle=mammal:>=3",
@@ -469,7 +469,7 @@ fn golden_keeps_condition_threshold_but_doubles_output() {
         "条件阈值不翻倍：两名人类仍不满足 >=3"
     );
 
-    place(&engine.catalog, &mut state, 0, 3, "buluozhanshi");
+    place(&engine.catalog, &mut state, 0, 3, "tribal-warrior");
     engine.apply_op(&mut state, &gated, &golden_ctx, None);
     assert_eq!(
         board_minion(&state, 0, 0).stats.attack.growth,
@@ -505,7 +505,7 @@ fn on_activate_respects_cost_and_uses() {
     let (engine, mut state) = setup(11);
     state.players[0].hero = Some("luxun".to_string());
     state.players[0].gold = 5;
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     engine
         .apply(
@@ -552,7 +552,7 @@ fn buy_enters_hand_then_play_fires_on_play() {
     state.players[0].gold = 10;
     state.players[0].shop = vec![Some(ShopSlot {
         instance_id: 4_242,
-        card_id: "yezhu".to_string(),
+        card_id: "wild-boar".to_string(),
         frozen: false,
     })];
 
@@ -565,7 +565,7 @@ fn buy_enters_hand_then_play_fires_on_play() {
         GameEvent::MinionBought {
             seat: 0,
             slot: 0,
-            card_id: "yezhu".to_string(),
+            card_id: "wild-boar".to_string(),
         }
     );
     assert_eq!(state.players[0].hand.len(), 1, "买入只入手牌");
@@ -590,10 +590,10 @@ fn buy_enters_hand_then_play_fires_on_play() {
 #[test]
 fn play_effect_card_fires_effect_then_on_use() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yanhuashi");
+    place(&engine.catalog, &mut state, 0, 1, "rock-painter");
     state.players[0]
         .hand
-        .push(HandCard::effect(9_000, "aolinpike-jidian"));
+        .push(HandCard::effect(9_000, "olympic-festival"));
 
     engine
         .apply(
@@ -700,9 +700,9 @@ fn coverage_counts_all_effect_segments() {
 #[test]
 fn selector_picks_cover_leftmost_adjacent_top_attack_and_other() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
     place(&engine.catalog, &mut state, 0, 2, "bruce-lee");
-    place(&engine.catalog, &mut state, 0, 3, "tengman");
+    place(&engine.catalog, &mut state, 0, 3, "vine");
 
     let leftmost = effect("OnPlay|Growth|friendly:leftmost|times=1");
     assert_eq!(
@@ -738,7 +738,7 @@ fn selector_picks_cover_leftmost_adjacent_top_attack_and_other() {
 #[test]
 fn grant_contagion_stacks_layer() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     engine.apply_op(
         &mut state,
@@ -757,7 +757,7 @@ fn grant_contagion_stacks_layer() {
 #[test]
 fn grant_armor_keeps_layer_in_keyword_string() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     engine.apply_op(
         &mut state,
@@ -781,7 +781,7 @@ fn grant_armor_keeps_layer_in_keyword_string() {
 #[test]
 fn grant_armor_stacks_repeated_same_layer() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     for keyword in ["armor 1", "armor 1", "armor 2"] {
         engine.apply_op(
@@ -814,14 +814,14 @@ fn grant_armor_stacks_repeated_same_layer() {
 #[test]
 fn golden_minion_played_from_hand_doubles_battlecry() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
     state.next_instance_id = 100;
     state.players[0]
         .hand
         .push(HandCard::Minion(MinionInstance::new(
             &engine.catalog,
             9_000,
-            "xinge",
+            "carrier-pigeon",
             true,
         )));
 
@@ -849,12 +849,12 @@ fn golden_minion_played_from_hand_doubles_battlecry() {
 fn golden_on_use_responder_doubles_output() {
     fn responder_effect_count(golden: bool) -> usize {
         let (engine, mut state) = setup(11);
-        let mut responder = minion(&engine.catalog, 1, "yanhuashi");
+        let mut responder = minion(&engine.catalog, 1, "rock-painter");
         responder.golden = golden;
         state.players[0].board.push(responder);
         state.players[0]
             .hand
-            .push(HandCard::effect(9_000, "aolinpike-jidian"));
+            .push(HandCard::effect(9_000, "olympic-festival"));
         engine
             .apply(
                 &mut state,
@@ -866,7 +866,7 @@ fn golden_on_use_responder_doubles_output() {
                 },
             )
             .expect("打出效果牌应成功");
-        assert_eq!(state.players[0].board[0].card_id, "yanhuashi");
+        assert_eq!(state.players[0].board[0].card_id, "rock-painter");
         state.players[0].board[0].stats.health.permanent as usize
     }
 
@@ -878,9 +878,9 @@ fn golden_on_use_responder_doubles_output() {
 fn both_side_merges_in_ascending_seat_order() {
     let (engine, mut state) = setup(11);
     state.phase = Phase::Combat;
-    place(&engine.catalog, &mut state, 1, 11, "yezhu");
-    place(&engine.catalog, &mut state, 3, 31, "yezhu");
-    place(&engine.catalog, &mut state, 5, 51, "yezhu");
+    place(&engine.catalog, &mut state, 1, 11, "wild-boar");
+    place(&engine.catalog, &mut state, 3, 31, "wild-boar");
+    place(&engine.catalog, &mut state, 5, 51, "wild-boar");
 
     let both = effect("OnCombatStart|DealDamage|both:all|amount=1");
     let seat_five = EffectCtx { seat: 5, ..ctx(5) };
@@ -894,7 +894,7 @@ fn both_side_merges_in_ascending_seat_order() {
 #[test]
 fn cannot_attack_without_duration_clears_at_settle() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 1, "yezhu");
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
 
     engine.apply_op(
         &mut state,

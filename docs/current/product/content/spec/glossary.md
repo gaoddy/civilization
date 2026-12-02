@@ -36,7 +36,7 @@
 | --- | --- |
 | other=true | 其他 |
 | type=minion | 随从 |
-| id=gongjianshou | 弓箭手 |
+| id=archer | 弓箭手 |
 
 ## 4. 关键词文案
 

@@ -1,0 +1,41 @@
+---
+id: macedonian-pikeman
+card_type: minion
+name: 马其顿长枪兵
+categories: [play:mammal]
+taxon: hominidae
+subtype: unit
+level: 2
+era: classical
+attack: 4
+health: 3
+skills: [keyword-taunt]
+in_shop_pool: true
+---
+
+# 马其顿长枪兵
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | macedonian-pikeman |
+| 名称 | 马其顿长枪兵 |
+| 类型 | 随从 |
+| 玩法 | 哺乳纲 |
+| 子类 | 兵种 |
+| 星级 | 2 |
+| 时代 | 古典 |
+| 攻击力 | 4 |
+| 生命值 | 3 |
+| 关键词 | 嘲讽 |
+| 技能 | keyword-taunt |
+| 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
+
+## 效果
+
+嘲讽
+
+## 出处
+
+腓力二世创立马其顿方阵，长枪长度可达六米，是亚历山大大帝东征的核心兵种。

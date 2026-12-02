@@ -1,0 +1,36 @@
+---
+id: refresh
+name: 刷新
+card_type: effect
+level: 6
+era: future
+categories: [play:mammal, play:machine]
+taxon: economics
+cost: 2
+skills: [trigger-refresh-shop-free]
+in_shop_pool: true
+---
+
+# 刷新
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | refresh |
+| 名称 | 刷新 |
+| 类型 | 效果 |
+| 星级 | 6 |
+| 时代 | 未来 |
+| 玩法 | 哺乳纲、机械 |
+| 技能 | trigger-refresh-shop-free |
+| 费用 | 2 |
+| 科学分类 | 社会 › 经济学 |
+
+## 效果
+
+刷新商店
+
+## 出处
+
+刷新替换当前可选项，获得新的选择。

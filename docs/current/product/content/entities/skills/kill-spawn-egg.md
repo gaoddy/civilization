@@ -1,6 +1,6 @@
 ---
 id: kill-spawn-egg
-template: on-kill-summon(token=jishengfeng-luanlang,count=1)
+template: on-kill-summon(token=parasitic-wasp-egg-sac,count=1)
 ---
 
 # kill-spawn-egg

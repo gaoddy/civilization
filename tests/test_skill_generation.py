@@ -53,15 +53,15 @@ def build_fixture(tmp):
         "## 4. 关键词文案\n\n| 键 | 文案 |\n| --- | --- |\n"
         "| deathrattle | 亡语：死亡时触发 |\n| taunt | 嘲讽 |\n",
         encoding="utf-8")
-    (content / "entities" / "cards" / "baiyi.md").write_text(
-        "---\nid: baiyi\nname: 白蚁\ncard_type: minion\nin_shop_pool: false\n"
+    (content / "entities" / "cards" / "termite.md").write_text(
+        "---\nid: termite\nname: 白蚁\ncard_type: minion\nin_shop_pool: false\n"
         "taxon: animalia\nsubtype: insect\nlevel: 1\nera: prehistoric\n"
         "attack: 1\nhealth: 2\n---\n\n"
-        "# 白蚁\n\n## 属性\n\n| 属性 | 值 |\n| --- | --- |\n| id | baiyi |\n\n"
+        "# 白蚁\n\n## 属性\n\n| 属性 | 值 |\n| --- | --- |\n| id | termite |\n\n"
         "## 效果\n\n无\n",
         encoding="utf-8")
     (content / "entities" / "skills" / "x.md").write_text(
-        "---\nid: x\ntemplate: on-death-summon(token=baiyi,count=1)\n"
+        "---\nid: x\ntemplate: on-death-summon(token=termite,count=1)\n"
         "keyword: deathrattle\n---\n\n# x\n\n## 属性\n\n| 属性 | 值 |\n| --- | --- |\n"
         "| id | x |\n| 关键词 | 亡语 |\n\n"
         "## 效果\n\n旧文案\n",
@@ -155,7 +155,7 @@ class GeneratorTemplateTest(unittest.TestCase):
 
     def test_skill_entry_requires_template(self):
         legacy = {"id": "x", "keyword": "deathrattle",
-                  "effects": "OnDeath|Summon|self|token=baiyi,count=1"}
+                  "effects": "OnDeath|Summon|self|token=termite,count=1"}
         with self.assertRaisesRegex(ValueError, "template"):
             gen_card_data.skill_entry(legacy, self.renderer)
 
@@ -189,8 +189,8 @@ class CollectSkillErrorsTest(unittest.TestCase):
 
     def test_check_skills_rejects_effects_field(self):
         skill = {"id": "bad", "_file": "README.md",
-                 "template": "on-death-summon(token=baiyi)",
-                 "effects": "OnDeath|Summon|self|token=baiyi"}
+                 "template": "on-death-summon(token=termite)",
+                 "effects": "OnDeath|Summon|self|token=termite"}
         saved = validate_docs.errors
         validate_docs.errors = []
         try:

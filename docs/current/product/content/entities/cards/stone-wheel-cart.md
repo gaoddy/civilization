@@ -1,0 +1,41 @@
+---
+id: stone-wheel-cart
+card_type: minion
+name: 石轮车
+categories: [play:machine]
+taxon: transport
+subtype: vehicle
+level: 1
+era: primitive
+attack: 1
+health: 4
+skills: [keyword-assemble-1]
+in_shop_pool: true
+---
+
+# 石轮车
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | stone-wheel-cart |
+| 名称 | 石轮车 |
+| 类型 | 随从 |
+| 玩法 | 机械 |
+| 子类 | 载具 |
+| 星级 | 1 |
+| 时代 | 原始 |
+| 攻击力 | 1 |
+| 生命值 | 4 |
+| 关键词 | 装配 1 |
+| 技能 | keyword-assemble-1 |
+| 科学分类 | 造物 › 交通与运载 |
+
+## 效果
+
+装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
+
+## 出处
+
+轮子约在公元前 3500 年出现于美索不达米亚，最初用于陶轮与车辆。

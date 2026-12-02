@@ -178,7 +178,7 @@ func _check_minion_detail_dense() -> void:
     var sources := [
         {"layer": "aura", "kind": "card", "cardId": "aristotle",
          "skillId": null, "attack": 0, "health": 1},
-        {"layer": "permanent", "kind": "card", "cardId": "kongzi",
+        {"layer": "permanent", "kind": "card", "cardId": "confucius",
          "skillId": "activate-friendly-growth-twice", "attack": 1, "health": 1},
         {"layer": "permanent", "kind": "evolve", "cardId": null,
          "skillId": null, "attack": 0, "health": 1},
@@ -195,11 +195,11 @@ func _check_minion_detail_dense() -> void:
         {"layer": "turn", "kind": "aura_floor", "cardId": null,
          "skillId": null, "attack": 1, "health": 0},
         # 技能缺失时仍应回退到卡名，而不是泄露技能 id。
-        {"layer": "turn", "kind": "card", "cardId": "kongzi",
+        {"layer": "turn", "kind": "card", "cardId": "confucius",
          "skillId": "no-such-skill", "attack": 1, "health": 0},
     ]
     var view: Dictionary = FixtureScript.view()
-    var minion: Dictionary = FixtureScript.board_minion("mi_sources", "kongzi", 0)
+    var minion: Dictionary = FixtureScript.board_minion("mi_sources", "confucius", 0)
     minion["stats"] = {
         "attack": {"initial": 4, "permanent": 3, "turn": 3, "aura": 0, "damage": 0, "current": 10},
         "health": {"initial": 7, "permanent": 3, "turn": 1, "aura": 1, "damage": 0, "current": 12},
@@ -213,7 +213,7 @@ func _check_minion_detail_dense() -> void:
         CardDB.display_name("aristotle"),
         "%s · %s" % [
             CardDB.skill_name("activate-friendly-growth-twice"),
-            CardDB.display_name("kongzi"),
+            CardDB.display_name("confucius"),
         ],
         TranslationServer.translate("enum.stat_source_kind.evolve"),
         TranslationServer.translate("enum.stat_source_kind.breed"),
@@ -222,7 +222,7 @@ func _check_minion_detail_dense() -> void:
         TranslationServer.translate("enum.stat_source_kind.recall"),
         TranslationServer.translate("enum.stat_source_kind.combat_growth"),
         TranslationServer.translate("enum.stat_source_kind.aura_floor"),
-        CardDB.display_name("kongzi"),
+        CardDB.display_name("confucius"),
     ]
 
     GameStore.player_id = "p0"
@@ -277,7 +277,7 @@ func _check_minion_detail_dense() -> void:
                 "permanent": [
                     "%s · %s" % [
                         CardDB.skill_name("activate-friendly-growth-twice"),
-                        CardDB.display_name("kongzi"),
+                        CardDB.display_name("confucius"),
                     ],
                     TranslationServer.translate("enum.stat_source_kind.evolve"),
                     TranslationServer.translate("enum.stat_source_kind.breed"),
@@ -288,7 +288,7 @@ func _check_minion_detail_dense() -> void:
                     TranslationServer.translate("enum.stat_source_kind.recall"),
                     TranslationServer.translate("enum.stat_source_kind.combat_growth"),
                     TranslationServer.translate("enum.stat_source_kind.aura_floor"),
-                    CardDB.display_name("kongzi"),
+                    CardDB.display_name("confucius"),
                 ],
             }
             var expected_values := {
@@ -380,7 +380,7 @@ func _check_minion_detail_dense() -> void:
 ## 卡表缺失的来源行仍显示，名称回退为「未知来源」。
 func _check_minion_detail_unknown_source() -> void:
     var view: Dictionary = FixtureScript.view()
-    var minion: Dictionary = FixtureScript.board_minion("mi_unknown", "kongzi", 0)
+    var minion: Dictionary = FixtureScript.board_minion("mi_unknown", "confucius", 0)
     minion["stats"] = {
         "attack": {"initial": 2, "permanent": 1, "turn": 0, "aura": 0, "damage": 0, "current": 3},
         "health": {"initial": 2, "permanent": 1, "turn": 1, "aura": 0, "damage": 0, "current": 4},
@@ -890,7 +890,7 @@ func _check_game() -> void:
             CardDB.display_name("aristotle"),
             "%s · %s" % [
                 CardDB.skill_name("activate-friendly-growth-twice"),
-                CardDB.display_name("kongzi"),
+                CardDB.display_name("confucius"),
             ],
             TranslationServer.translate("enum.stat_source_kind.evolve"),
         ]:
@@ -924,7 +924,7 @@ func _check_game() -> void:
             )
             var permanent_name := "%s · %s" % [
                 CardDB.skill_name("activate-friendly-growth-twice"),
-                CardDB.display_name("kongzi"),
+                CardDB.display_name("confucius"),
             ]
             var permanent_first := _expect_source_row(
                 detail, "permanent", 0, permanent_name, ["+1", "+1"]
@@ -1264,7 +1264,7 @@ func _check_hand_shows_server_stats() -> void:
     var view: Dictionary = FixtureScript.view()
     var minion: Dictionary = FixtureScript.hand("archimedes", false, true, 7, 12)
     minion["index"] = 0
-    var effect: Dictionary = FixtureScript.hand("aolinpike-jidian", false)
+    var effect: Dictionary = FixtureScript.hand("olympic-festival", false)
     effect["index"] = 1
     view["self"]["hand"] = [minion, effect]
     view["self"]["affordances"]["handCards"] = [
@@ -1601,7 +1601,7 @@ func _check_drop_gate() -> void:
     GameStore.turn = 3
     GameStore.deadline = "2030-01-01T00:00:00Z"
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
     view["self"]["affordances"]["handCards"] = [
         {"index": 0, "playable": true, "disabledReason": null},
@@ -1694,7 +1694,7 @@ func _check_summon_inserts_at_alive_rank() -> void:
             },
         ],
         [
-            {"minionId": "mi_0", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mi_0", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
             {"minionId": "mi_1", "cardId": "airplane", "attack": 2, "health": 2, "alive": true},
             {"minionId": "mi_2", "cardId": "bisheng", "attack": 3, "health": 3, "alive": true},
         ],
@@ -1717,7 +1717,7 @@ func _check_board_stealth_badge() -> void:
     GameStore.turn = 3
     GameStore.deadline = "2030-01-01T00:00:00Z"
     var view: Dictionary = FixtureScript.view()
-    var stealth_minion: Dictionary = FixtureScript.board_minion("mi_1", "baiyi", 0)
+    var stealth_minion: Dictionary = FixtureScript.board_minion("mi_1", "termite", 0)
     stealth_minion["stealth"] = true
     view["self"]["board"] = [
         stealth_minion,
@@ -1834,7 +1834,7 @@ func _check_board_capacity_from_view() -> void:
     var view: Dictionary = FixtureScript.view()
     view["boardSlots"] = 5
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
     ]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
@@ -1873,7 +1873,7 @@ func _check_board_capacity_from_view() -> void:
     # 同一视图改成满场：随从节点数与满场标记都跟着容量走。
     view["self"]["board"] = []
     for index in 5:
-        view["self"]["board"].append(FixtureScript.board_minion("mi_%d" % index, "baiyi", index))
+        view["self"]["board"].append(FixtureScript.board_minion("mi_%d" % index, "termite", index))
     view["self"]["affordances"]["boardMinions"] = []
     GameStore.view = view
     GameStore.view_changed.emit()
@@ -2200,7 +2200,7 @@ func _check_hand_drag_emits_position() -> void:
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
     ]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
@@ -2296,7 +2296,7 @@ func _check_hand_drag_cursor_rule() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
     ]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
@@ -2364,7 +2364,7 @@ func _check_hand_drag_board_preview() -> void:
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
     ]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
@@ -2453,7 +2453,7 @@ func _check_hand_drag_drops_on_board_blank() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
     view["self"]["affordances"]["handCards"] = [
         {"index": 0, "playable": true, "disabledReason": null},
@@ -2516,7 +2516,7 @@ func _check_hand_drag_drops_on_minion_card() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
     view["self"]["affordances"]["handCards"] = [
         {"index": 0, "playable": true, "disabledReason": null},
@@ -2561,9 +2561,9 @@ func _check_effect_drag_drops_on_hand_minion() -> void:
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = []
     for index in 7:
-        view["self"]["board"].append(FixtureScript.board_minion("mi_%d" % index, "baiyi", index))
+        view["self"]["board"].append(FixtureScript.board_minion("mi_%d" % index, "termite", index))
     var effect_card := FixtureScript.hand(
-        "yinshuashu", true, false, null, null, null, [{"zone": "hand", "id": "2002"}]
+        "printing", true, false, null, null, null, [{"zone": "hand", "id": "2002"}]
     )
     effect_card["index"] = 0
     effect_card["instanceId"] = "2001"
@@ -2816,7 +2816,7 @@ func _check_board_drag_sells_over_shop_slot() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["affordances"]["boardMinions"] = [
         {"index": 0, "sellable": true, "disabledReason": null},
     ]
@@ -2861,7 +2861,7 @@ func _check_board_drag_reorders() -> void:
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
     view["self"]["board"] = [
-        FixtureScript.board_minion("mi_1", "baiyi", 0),
+        FixtureScript.board_minion("mi_1", "termite", 0),
         FixtureScript.board_minion("mi_2", "airplane", 1),
         FixtureScript.board_minion("mi_3", "huo", 2),
     ]
@@ -2930,7 +2930,7 @@ func _check_board_sell_drop() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["affordances"]["boardMinions"] = [
         {"index": 0, "sellable": true, "disabledReason": null},
     ]
@@ -2992,7 +2992,7 @@ func _check_detail_hidden_while_dragging() -> void:
     GameStore.deadline = "2030-01-01T00:00:00Z"
     _fake_connect()
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi", 0)]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite", 0)]
     view["self"]["affordances"]["boardMinions"] = [
         {"index": 0, "sellable": true, "disabledReason": null},
     ]
@@ -3073,7 +3073,7 @@ func _check_drag_rejected_when_board_full() -> void:
     var view: Dictionary = FixtureScript.view()
     var board: Array = []
     for index in 7:
-        board.append(FixtureScript.board_minion("mi_%d" % index, "baiyi", index))
+        board.append(FixtureScript.board_minion("mi_%d" % index, "termite", index))
     view["self"]["board"] = board
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
     view["self"]["affordances"]["handCards"] = [
@@ -3115,7 +3115,7 @@ func _check_drag_rejected_for_target_effect_on_blank() -> void:
     GameStore.turn = 3
     GameStore.deadline = "2030-01-01T00:00:00Z"
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi")]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite")]
     view["self"]["hand"] = [FixtureScript.hand("archimedes", false)]
     view["self"]["affordances"]["handCards"] = [
         {"index": 0, "playable": true, "disabledReason": null},
@@ -3128,7 +3128,7 @@ func _check_drag_rejected_for_target_effect_on_blank() -> void:
     var payload := {
         "epoch": 0,
         "handIndex": 0,
-        "cardId": "erfenfa",
+        "cardId": "dichotomy",
         "cardKind": "effect",
         "requiresTarget": true,
         "targets": [{"zone": "board", "id": "mi_1"}],
@@ -3608,9 +3608,9 @@ func _check_effect_drag_aim_visual() -> void:
     GameStore.turn = 3
     GameStore.deadline = "2030-01-01T00:00:00Z"
     var view: Dictionary = FixtureScript.view()
-    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "baiyi")]
+    view["self"]["board"] = [FixtureScript.board_minion("mi_1", "termite")]
     view["self"]["hand"] = [
-        FixtureScript.hand("erfenfa", true, false, null, null, null, [{"zone": "board", "id": "mi_1"}]),
+        FixtureScript.hand("dichotomy", true, false, null, null, null, [{"zone": "board", "id": "mi_1"}]),
     ]
     view["self"]["affordances"]["handCards"] = [
         {"index": 0, "playable": true, "disabledReason": null},
@@ -3822,8 +3822,8 @@ func _check_combat_playback_uses_sides() -> void:
                 "target": {"minionId": "mi_0", "attack": 3, "health": 4, "alive": true},
             },
         ],
-        [{"minionId": "mi_0", "cardId": "baiyi", "attack": 5, "health": 5, "alive": true}],
-        [{"minionId": "mi_0", "cardId": "baiyi", "attack": 6, "health": 6, "alive": true}]
+        [{"minionId": "mi_0", "cardId": "termite", "attack": 5, "health": 5, "alive": true}],
+        [{"minionId": "mi_0", "cardId": "termite", "attack": 6, "health": 6, "alive": true}]
     )
     playback.advance(320.0)
     _expect(
@@ -3884,14 +3884,14 @@ func _check_combat_playback_new_actions() -> void:
             },
         ],
         [
-            {"minionId": "mi_0", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
-            {"minionId": "mi_1", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
-            {"minionId": "mi_2", "cardId": "baiyi", "attack": 1, "health": 0, "alive": false},
+            {"minionId": "mi_0", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mi_1", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mi_2", "cardId": "termite", "attack": 1, "health": 0, "alive": false},
         ],
         [
-            {"minionId": "mo_0", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
-            {"minionId": "mo_1", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
-            {"minionId": "mo_2", "cardId": "baiyi", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mo_0", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mo_1", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
+            {"minionId": "mo_2", "cardId": "termite", "attack": 1, "health": 1, "alive": true},
         ]
     )
 

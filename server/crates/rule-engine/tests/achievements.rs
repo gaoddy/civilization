@@ -136,7 +136,7 @@ fn biological_evolution_counts_growth_events_once_per_game() {
     let gold = state.players[0].gold;
 
     for _ in 0..5 {
-        play_effect(&engine, &mut state, "nahan");
+        play_effect(&engine, &mut state, "call-to-arms");
     }
 
     let progress = &state.players[0].achievements;
@@ -160,7 +160,7 @@ fn growth_layers_do_not_repeat_count() {
     place(&engine.catalog, &mut state, 0, 1, "gear");
 
     // 一次 2 层成长仍只记 1 次结算。
-    play_effect(&engine, &mut state, "wenming-feiyue");
+    play_effect(&engine, &mut state, "civilization-leap");
 
     assert_eq!(state.players[0].achievements.growth_events, 1);
 }
@@ -168,14 +168,20 @@ fn growth_layers_do_not_repeat_count() {
 #[test]
 fn education_for_all_requires_five_distinct_grown_subtypes() {
     let (engine, mut state) = setup(4);
-    for (index, card_id) in ["qinghao", "juhua", "maitian", "zhulin", "tai"]
-        .into_iter()
-        .enumerate()
+    for (index, card_id) in [
+        "sweet-wormwood",
+        "giant-flower",
+        "wheat-field",
+        "bamboo-forest",
+        "moss",
+    ]
+    .into_iter()
+    .enumerate()
     {
         place(&engine.catalog, &mut state, 0, 100 + index as u64, card_id);
     }
 
-    play_effect(&engine, &mut state, "nahan");
+    play_effect(&engine, &mut state, "call-to-arms");
 
     let progress = &state.players[0].achievements;
     assert!(
@@ -193,7 +199,7 @@ fn education_for_all_requires_five_distinct_grown_subtypes() {
 fn breed_growth_counts_and_grants_biological_gold_this_turn() {
     let (engine, mut state) = setup(8);
     for index in 0..3u64 {
-        place(&engine.catalog, &mut state, 0, 1 + index, "baiyi");
+        place(&engine.catalog, &mut state, 0, 1 + index, "termite");
     }
 
     engine.start_turn(&mut state).expect("开始回合应成功");
@@ -221,7 +227,7 @@ fn genetics_triggers_on_plant_triple_and_offers_plant_discover() {
         state.players[0].hand.push(HandCard::Minion(minion(
             &engine.catalog,
             200 + index,
-            "ganlanshu",
+            "olive-tree",
         )));
     }
 
@@ -262,11 +268,11 @@ fn genetics_with_full_hand_registers_no_discover() {
     let (engine, mut state) = setup(8);
     state.enabled_playstyles = BTreeSet::from([Playstyle::Plant]);
     for index in 0..3u64 {
-        place(&engine.catalog, &mut state, 0, 200 + index, "ganlanshu");
+        place(&engine.catalog, &mut state, 0, 200 + index, "olive-tree");
     }
     let hand_slots = engine.catalog.config.hand_slots;
     state.players[0].hand = (0..hand_slots)
-        .map(|index| HandCard::Minion(minion(&engine.catalog, 9_000 + index as u64, "ganlanshu")))
+        .map(|index| HandCard::Minion(minion(&engine.catalog, 9_000 + index as u64, "olive-tree")))
         .collect();
     // 棋盘三连：金色留在战场，手牌仍满。
     engine.check_triple(&mut state, 0);
@@ -424,16 +430,22 @@ fn education_for_all_grants_effect_immediately_after_combat() {
     engine
         .catalog
         .cards
-        .get_mut("qinghao")
+        .get_mut("sweet-wormwood")
         .expect("测试卡应存在")
         .skills
         .push(skill_id);
     add_skill_card(&mut engine.catalog, "punching-bag", None, 1, 1, "[]");
 
     state.turn = 4;
-    for (index, card_id) in ["qinghao", "juhua", "maitian", "zhulin", "tai"]
-        .into_iter()
-        .enumerate()
+    for (index, card_id) in [
+        "sweet-wormwood",
+        "giant-flower",
+        "wheat-field",
+        "bamboo-forest",
+        "moss",
+    ]
+    .into_iter()
+    .enumerate()
     {
         state.players[0]
             .board

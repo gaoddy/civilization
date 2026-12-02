@@ -58,7 +58,7 @@ fn ctx() -> EffectCtx {
 #[test]
 fn view_sorts_and_sums_sources() {
     let (mut engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_buff_card(&mut engine, "small", 1, 0);
     add_buff_card(&mut engine, "big", 0, 3);
     engine.fire_card(&mut state, "small", Trigger::OnPlay, ctx());
@@ -83,7 +83,7 @@ fn view_sorts_and_sums_sources() {
 #[test]
 fn zero_layer_has_no_sources() {
     let (mut engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 10, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
     add_buff_card(&mut engine, "plus", 1, 0);
     add_buff_card(&mut engine, "minus", -1, 0);
     engine.fire_card(&mut state, "plus", Trigger::OnPlay, ctx());
@@ -115,7 +115,7 @@ fn add_skill(engine: &mut Engine, skill_id: &str) -> rule_engine::data::SkillId 
 #[test]
 fn same_card_different_skills_stay_separate() {
     let (mut engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 12, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 12, "saber-toothed-tiger");
     let first = add_skill(&mut engine, "twin-first");
     let second = add_skill(&mut engine, "twin-second");
 
@@ -168,7 +168,7 @@ fn same_card_different_skills_stay_separate() {
 #[test]
 fn layer_order_wins_over_weight() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 13, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 13, "saber-toothed-tiger");
 
     let minion = &mut state.players[0].board[0];
     // 权重：永久 5 > 本回合 2 > 光环 1；若按权重全局排序会得到永久→本回合→光环。
@@ -221,7 +221,7 @@ fn layer_order_wins_over_weight() {
 #[test]
 fn system_sources_carry_kind_without_card_or_skill() {
     let (engine, mut state) = setup(11);
-    place(&engine.catalog, &mut state, 0, 14, "jianchihu");
+    place(&engine.catalog, &mut state, 0, 14, "saber-toothed-tiger");
 
     let minion = &mut state.players[0].board[0];
     minion.stats.attack.add_permanent(1);

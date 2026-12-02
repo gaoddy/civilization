@@ -128,7 +128,7 @@ fn heroes_reject_missing_matching_minion() {
 
 #[test]
 fn heroes_reject_matching_effect_card() {
-    let heroes = r#"[{"id":"aolinpike-jidian","categories":[{"kind":"play","value":"mammal"}],"skills":[]}]"#;
+    let heroes = r#"[{"id":"olympic-festival","categories":[{"kind":"play","value":"mammal"}],"skills":[]}]"#;
     let error = Catalog::from_json(CARDS_JSON, heroes, SKILLS_JSON, CONFIG_JSON, TAXONOMY_JSON)
         .expect_err("同 id 的效果牌不能充当随从卡");
     assert!(error.to_string().contains("不是随从卡"), "{error}");
@@ -262,7 +262,7 @@ fn omits_duration_by_default() {
 
 #[test]
 fn rejects_invalid_summon_and_discover() {
-    let summon = r#"[{"trigger":"on_play","op":"summon","selector":{"kind":"self"},"params":{"count":1,"token":"token-x","card":"baiyi"}}]"#;
+    let summon = r#"[{"trigger":"on_play","op":"summon","selector":{"kind":"self"},"params":{"count":1,"token":"token-x","card":"termite"}}]"#;
     let effects: Vec<Effect> = serde_json::from_str(summon).unwrap();
     assert!(validate_effects(&effects).is_err());
 

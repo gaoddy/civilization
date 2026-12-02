@@ -1,7 +1,7 @@
 ---
 id: cell-split-chain
 keyword: deathrattle
-template: on-death-summon(token=xibao-ziti,count=1)
+template: on-death-summon(token=cell-daughter,count=1)
 ---
 
 # cell-split-chain

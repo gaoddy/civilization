@@ -662,7 +662,7 @@ fn hand_card_requires_target_for_target_effect_card() {
     let (engine, mut state) = setup();
     state.players[0]
         .hand
-        .push(HandCard::effect(9_000, "chengbang-faling"));
+        .push(HandCard::effect(9_000, "city-state-decree"));
 
     let seat_view = view(&engine, &state, 0).expect("座位 0 的视图应存在");
     assert!(
@@ -676,7 +676,7 @@ fn hand_card_requires_target_false_for_plain_effect_card() {
     let (engine, mut state) = setup();
     state.players[0]
         .hand
-        .push(HandCard::effect(9_000, "aolinpike-jidian"));
+        .push(HandCard::effect(9_000, "olympic-festival"));
 
     let seat_view = view(&engine, &state, 0).expect("座位 0 的视图应存在");
     assert!(
@@ -710,7 +710,12 @@ fn pending_choice_view_target_carries_source() {
     state.pending.push_back(PendingChoice::Target {
         seat: 0,
         source: 42,
-        hand_card: HandCard::Minion(MinionInstance::new(&engine.catalog, 42, "fangzhiji", false)),
+        hand_card: HandCard::Minion(MinionInstance::new(
+            &engine.catalog,
+            42,
+            "spinning-mule",
+            false,
+        )),
         hand_index: 0,
         fire_ally_evolve: true,
     });
@@ -761,7 +766,7 @@ fn hand_card_carries_target_candidates() {
     let (engine, mut state) = setup();
     state.players[0].gold = 10;
     state.players[0].hand = vec![
-        HandCard::effect(20, "yinshuashu"),
+        HandCard::effect(20, "printing"),
         HandCard::Minion(MinionInstance::new(&engine.catalog, 7, "amoeba", false)),
     ];
 
@@ -789,7 +794,7 @@ fn hand_card_carries_target_candidates() {
 fn hand_card_without_candidates_reports_no_valid_target() {
     let (engine, mut state) = setup();
     state.players[0].gold = 10;
-    state.players[0].hand = vec![HandCard::effect(20, "yinshuashu")];
+    state.players[0].hand = vec![HandCard::effect(20, "printing")];
 
     let self_view = &view(&engine, &state, 0)
         .expect("座位 0 的视图应存在")

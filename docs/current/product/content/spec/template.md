@@ -78,7 +78,7 @@ template: on-death-summon(token=seedling,count=1)
 | --- | --- |
 | `battlecry-friendly-plant-kingdom-growth-once` | 名词表 `plant` 渲染为「植物」，卡面写「植物界」 |
 | `trigger-fungus-single-plus-0-plus-3` | 名词表 `fungus` 渲染为「真菌界」，卡面写「真菌」 |
-| `deathrattle-summon-termite` | 卡面沿用手写「1/2 的白蚁」，与 `baiyi` 当前 2/2 不一致 |
+| `deathrattle-summon-termite` | 卡面沿用手写「1/2 的白蚁」，与 `termite` 当前 2/2 不一致 |
 | `deathrattle-summon-3-termites` | 非池卡展示名已含数值，模板的 `{token.stats}` 会重复 |
 | `efficient-algorithm` | 两个模板组合，卡面文案没有「；」 |
 

@@ -170,7 +170,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "bianxingchong-youti"
+          "token": "amoeba-offspring"
         },
         "selector": {
           "kind": "self"
@@ -1429,7 +1429,7 @@
           "filters": [
             {
               "key": "id",
-              "value": "gongjianshou"
+              "value": "archer"
             }
           ],
           "kind": "side",
@@ -2396,7 +2396,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "aixibao-fenzhi"
+          "token": "cancer-proliferator"
         },
         "selector": {
           "kind": "self"
@@ -2415,7 +2415,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "xibao-ziti"
+          "token": "cell-daughter"
         },
         "selector": {
           "kind": "self"
@@ -3645,7 +3645,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "baiyi-bingyi"
+          "token": "amoeba-spore"
         },
         "selector": {
           "kind": "self"
@@ -3653,45 +3653,7 @@
         "trigger": "on_death"
       }
     ],
-    "id": "deathrattle-baiyi-gongyi",
-    "keyword": "deathrattle",
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "summon",
-        "params": {
-          "count": 1,
-          "token": "baozilian-weibaozi"
-        },
-        "selector": {
-          "kind": "self"
-        },
-        "trigger": "on_death"
-      }
-    ],
-    "id": "deathrattle-baozilian-baozi",
-    "keyword": "deathrattle",
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "summon",
-        "params": {
-          "count": 1,
-          "token": "bianxingchong-baozi"
-        },
-        "selector": {
-          "kind": "self"
-        },
-        "trigger": "on_death"
-      }
-    ],
-    "id": "deathrattle-bianxingchong-youti",
+    "id": "deathrattle-amoeba-offspring",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -3806,7 +3768,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "weinami-ji"
+          "token": "micro-nano-machine"
         },
         "selector": {
           "kind": "self"
@@ -3814,7 +3776,26 @@
         "trigger": "on_death"
       }
     ],
-    "id": "deathrattle-nami-ji",
+    "id": "deathrattle-nanomachine",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "nesting-doll-shard"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-nesting-doll-fragment",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -3902,6 +3883,25 @@
       }
     ],
     "id": "deathrattle-random-enemy-minus-1-health",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "summon",
+        "params": {
+          "count": 1,
+          "token": "microspore"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-spore-chain-spore",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -4272,7 +4272,7 @@
       {
         "op": "summon",
         "params": {
-          "card": "baiyi",
+          "card": "termite",
           "count": 1
         },
         "selector": {
@@ -4292,7 +4292,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "taowa-suipian"
+          "token": "termite-soldier"
         },
         "selector": {
           "kind": "self"
@@ -4300,7 +4300,7 @@
         "trigger": "on_death"
       }
     ],
-    "id": "deathrattle-taowa-canpian",
+    "id": "deathrattle-termite-worker",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -5129,7 +5129,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "baozilian-baozi"
+          "token": "spore-chain-spore"
         },
         "selector": {
           "kind": "self"
@@ -5782,7 +5782,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "jishengfeng-luanlang"
+          "token": "parasitic-wasp-egg-sac"
         },
         "selector": {
           "kind": "self"
@@ -5944,7 +5944,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "jixie-fuzhiji"
+          "token": "machine-replicator"
         },
         "selector": {
           "kind": "self"
@@ -6406,7 +6406,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "nami-ji"
+          "token": "nanomachine"
         },
         "selector": {
           "kind": "self"
@@ -6592,7 +6592,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "jishengchong-youchong"
+          "token": "parasite-larva"
         },
         "selector": {
           "kind": "self"
@@ -7059,7 +7059,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "liangzi-fenlie-token"
+          "token": "quantum-split-token"
         },
         "selector": {
           "kind": "self"
@@ -7107,7 +7107,7 @@
         "op": "summon",
         "params": {
           "count": 2,
-          "token": "liangzi-fuben"
+          "token": "quantum-clone"
         },
         "selector": {
           "kind": "self"
@@ -7269,7 +7269,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "taowa-canpian"
+          "token": "nesting-doll-fragment"
         },
         "selector": {
           "kind": "self"
@@ -7592,7 +7592,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "ziwo-fuzhi-token"
+          "token": "self-replicator-token"
         },
         "selector": {
           "kind": "self"
@@ -7877,7 +7877,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "baiyi-gongyi"
+          "token": "termite-worker"
         },
         "selector": {
           "kind": "self"
@@ -10394,7 +10394,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "bingdu-fuzhiti"
+          "token": "virus-replicant"
         },
         "selector": {
           "kind": "self"
@@ -10515,7 +10515,7 @@
         "op": "summon",
         "params": {
           "count": 1,
-          "token": "bingdu-fuzhizhe-token"
+          "token": "virus-clone-token"
         },
         "selector": {
           "kind": "self"

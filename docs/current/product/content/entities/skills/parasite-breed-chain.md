@@ -1,7 +1,7 @@
 ---
 id: parasite-breed-chain
 keyword: deathrattle
-template: on-death-summon(token=jishengchong-youchong,count=1)
+template: on-death-summon(token=parasite-larva,count=1)
 ---
 
 # parasite-breed-chain

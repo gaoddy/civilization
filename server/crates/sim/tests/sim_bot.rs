@@ -83,7 +83,7 @@ fn board_target(id: &str) -> TargetRef {
 fn hand_effect(index: i64, instance_id: &str, candidates: Value) -> Value {
     json!({
         "attack": null,
-        "cardId": "yuandandan",
+        "cardId": "atomic-bomb",
         "disabledReason": null,
         "golden": false,
         "health": null,
@@ -121,7 +121,7 @@ fn consumes_pending_choice_first() {
     // 即使商店有买得起的最贵卡，也必须先消费待选。
     let view = view(
         10,
-        json!([{ "index": 0, "cardId": "yuandandan", "frozen": false }]),
+        json!([{ "index": 0, "cardId": "atomic-bomb", "frozen": false }]),
         json!([{ "index": 0, "buyable": true, "disabledReason": null }]),
         json!([]),
         json!([{ "kind": "discover", "candidates": ["a", "b", "c"] }]),
@@ -175,12 +175,12 @@ fn pending_target_starts_from_first_board_minion_not_source() {
 #[test]
 fn buys_most_expensive_buyable_slot() {
     // adam-smith 是随从（买价固定 3），aolimpike-jidian 是 2 费效果牌，
-    // yuandandan 是 4 费效果牌：应选最贵的 yuandandan（下标 1）。
+    // atomic-bomb 是 4 费效果牌：应选最贵的 atomic-bomb（下标 1）。
     let view = view(
         10,
         json!([
             { "index": 0, "cardId": "adam-smith", "frozen": false },
-            { "index": 1, "cardId": "yuandandan", "frozen": false },
+            { "index": 1, "cardId": "atomic-bomb", "frozen": false },
             { "index": 2, "cardId": "aolimpike-jidian", "frozen": false }
         ]),
         json!([
@@ -246,7 +246,7 @@ fn targets_first_board_minion_when_hand_requires_target() {
         json!([{
             "index": 0,
             "instanceId": "2001",
-            "cardId": "yuandandan",
+            "cardId": "atomic-bomb",
             "golden": false,
             "attack": null,
             "health": null,
@@ -292,7 +292,7 @@ fn omits_target_when_hand_requires_target_but_board_is_empty() {
         json!([{
             "index": 0,
             "instanceId": "2001",
-            "cardId": "yuandandan",
+            "cardId": "atomic-bomb",
             "golden": false,
             "attack": null,
             "health": null,

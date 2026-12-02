@@ -18,7 +18,7 @@
 ### 头像集合
 
 - 头像为固定集合，共 25 个：24 个来自现有卡牌人物（覆盖七个时代），另 1 个为默认头像「文明战旗」徽记。
-- 24 个人物头像的卡牌 id 为：`neanderthal`、`sibadayongshi`、`aristotle`、`pythagoras`、`zhangheng`、`homer`、`luban`、`kongzi`、`davinci`、`shakespeare`、`shenkuo`、`zhangzhongjing`、`zhenghe`、`edison`、`tesla`、`beethoven`、`darwin`、`marie-curie`、`einstein`、`alan-turing`、`bruce-lee`、`von-neumann`、`shannon`、`sagan`。
+- 24 个人物头像的卡牌 id 为：`neanderthal`、`spartan-warrior`、`aristotle`、`pythagoras`、`zhangheng`、`homer`、`luban`、`confucius`、`davinci`、`shakespeare`、`shenkuo`、`zhangzhongjing`、`zhenghe`、`edison`、`tesla`、`beethoven`、`darwin`、`marie-curie`、`einstein`、`alan-turing`、`bruce-lee`、`von-neumann`、`shannon`、`sagan`。
 - 头像 id 取对应卡牌 id；默认头像 id 为 `default`。
 - 头像风格统一为 Q 版卡通：大头、粗描边、两级平涂、深蓝黑底；不改变卡面与英雄立绘的既有风格。
 - 玩家头像是纯外观，不影响玩法、英雄选择、匹配或积分。

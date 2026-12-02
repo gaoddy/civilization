@@ -15,7 +15,7 @@ use rule_engine::state::{
 use rule_engine::view::{BoardMinionView, view};
 
 /// 卡面 3/5 的普通随从。
-const FOUR: &str = "jianchihu";
+const FOUR: &str = "saber-toothed-tiger";
 /// 卡面 0/6、攻击力为 0 的随从。
 const SCHOLAR: &str = "euclid";
 

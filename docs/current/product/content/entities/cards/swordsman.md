@@ -1,0 +1,43 @@
+---
+id: swordsman
+card_type: minion
+name: 侠客
+categories: [play:mammal]
+taxon: hominidae
+subtype: unit
+level: 3
+era: feudal
+attack: 4
+health: 4
+skills: [keyword-windfury]
+in_shop_pool: true
+---
+
+# 侠客
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | swordsman |
+| 名称 | 侠客 |
+| 类型 | 随从 |
+| 玩法 | 哺乳纲 |
+| 子类 | 兵种 |
+| 星级 | 3 |
+| 时代 | 封建 |
+| 攻击力 | 4 |
+| 生命值 | 4 |
+| 关键词 | 连击 |
+| 技能 | keyword-windfury |
+| 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
+
+## 效果
+
+连击：每回合可攻击两次
+
+## 出处
+
+侠客源于先秦至汉代的游侠传统，《史记》专列《游侠列传》。
+
+对应：素材原始笔记，无外部出处。

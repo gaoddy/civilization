@@ -1,0 +1,36 @@
+---
+id: provoke
+name: 挑衅
+card_type: effect
+level: 2
+era: feudal
+categories: [play:mammal, play:reptile]
+taxon: military
+cost: 0
+skills: [trigger-friendly-taunt-until-turn-end]
+in_shop_pool: true
+---
+
+# 挑衅
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | provoke |
+| 名称 | 挑衅 |
+| 类型 | 效果 |
+| 星级 | 2 |
+| 时代 | 封建 |
+| 玩法 | 哺乳纲、爬行纲 |
+| 技能 | trigger-friendly-taunt-until-turn-end |
+| 费用 | 0 |
+| 科学分类 | 社会 › 军事学 |
+
+## 效果
+
+使一个友方随从获得嘲讽直到回合结束
+
+## 出处
+
+挑衅通过刺激对手使其暴露破绽。

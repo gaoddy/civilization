@@ -1,0 +1,36 @@
+---
+id: molting
+name: 蜕壳
+card_type: effect
+level: 1
+era: prehistoric
+categories: [play:insect]
+taxon: biology
+cost: 1
+skills: [trigger-insect-single-reborn]
+in_shop_pool: true
+---
+
+# 蜕壳
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | molting |
+| 名称 | 蜕壳 |
+| 类型 | 效果 |
+| 星级 | 1 |
+| 时代 | 史前 |
+| 玩法 | 昆虫纲 |
+| 技能 | trigger-insect-single-reborn |
+| 费用 | 1 |
+| 科学分类 | 科学 › 生物学 |
+
+## 效果
+
+使一个友方昆虫纲随从获得复生
+
+## 出处
+
+昆虫外骨骼限制生长，蜕去旧壳才能进入下一龄期。

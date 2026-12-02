@@ -1,6 +1,6 @@
 ---
 id: cancer-proliferate
-template: on-kill-summon(token=aixibao-fenzhi,count=1)
+template: on-kill-summon(token=cancer-proliferator,count=1)
 ---
 
 # cancer-proliferate

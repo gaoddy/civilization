@@ -1,0 +1,41 @@
+---
+id: catapult
+card_type: minion
+name: 投石机
+categories: [play:machine]
+taxon: weapon-siege
+subtype: siege
+level: 3
+era: feudal
+attack: 3
+health: 6
+skills: [keyword-assemble-2]
+in_shop_pool: true
+---
+
+# 投石机
+
+## 属性
+
+| 属性 | 值 |
+| --- | --- |
+| id | catapult |
+| 名称 | 投石机 |
+| 类型 | 随从 |
+| 玩法 | 机械 |
+| 子类 | 攻城 |
+| 星级 | 3 |
+| 时代 | 封建 |
+| 攻击力 | 3 |
+| 生命值 | 6 |
+| 关键词 | 装配 2 |
+| 技能 | keyword-assemble-2 |
+| 科学分类 | 造物 › 武器与攻城 |
+
+## 效果
+
+装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
+
+## 出处
+
+配重投石机出现于中世纪，阿拉伯世界称「曼尼高」，十字军将其传入欧洲。
