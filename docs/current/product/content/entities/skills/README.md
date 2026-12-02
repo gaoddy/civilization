@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 490 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 492 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@
 | [archaea-matriarch](archaea-matriarch.md) | battlecry | 战吼：使你的所有细菌域随从获得一次成长；你的其他细菌域随从获得 +0/+2 | 1 |
 | [archaeologist-refund](archaeologist-refund.md) | 无 | 每当你购买随从，获得 6 金 | 1 |
 | [archaeopteryx-multi](archaeopteryx-multi.md) | battlecry | 战吼：获得两次成长；复苏：以 +2/+2 复活一次 | 1 |
+| [archimedes-lever](archimedes-lever.md) | battlecry | 战吼：使一个友方机械随从获得 +2 攻击力 | 1 |
 | [aristotle-classification](aristotle-classification.md) | 无 | 你的爬行纲随从获得 +0/+1 | 1 |
 | [auction-house](auction-house.md) | 无 | 每当你出售随从，获得 10 金 | 1 |
 | [aura-adjacent-mammal](aura-adjacent-mammal.md) | 无 | 相邻的友方哺乳纲随从获得 +2/+2 | 1 |
@@ -66,7 +67,7 @@
 | [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 4 |
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
 | [battlecry-friendly-mammal-growth-once](battlecry-friendly-mammal-growth-once.md) | battlecry | 战吼：使一个友方哺乳纲随从获得一次成长 | 1 |
-| [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 3 |
+| [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 2 |
 | [battlecry-friendly-plant-growth-once](battlecry-friendly-plant-growth-once.md) | battlecry | 战吼：使一个友方植物随从获得一次成长 | 1 |
 | [battlecry-friendly-plant-kingdom-growth-once](battlecry-friendly-plant-kingdom-growth-once.md) | battlecry | 战吼：使一个友方植物界随从获得一次成长 | 0 |
 | [battlecry-friendly-plus-0-plus-1](battlecry-friendly-plus-0-plus-1.md) | battlecry | 战吼：使一个友方随从获得 +0/+1 | 3 |
@@ -339,6 +340,7 @@
 | [quantum-superposition](quantum-superposition.md) | 无 | 你的机械随从获得护盾 | 1 |
 | [quantum-superposition-chain](quantum-superposition-chain.md) | deathrattle | 亡语：召唤两个 4/12 的量子副本 | 1 |
 | [quantum-uncertain-revive](quantum-uncertain-revive.md) | 无 | 复苏：以 +4/+4 复活一次 | 1 |
+| [quyuan-lisao](quyuan-lisao.md) | 无 | 使你的所有随从获得一次成长 | 1 |
 | [radiation](radiation.md) | 无 | 战斗开始时对随机一个敌方随从造成 2 点伤害 | 1 |
 | [radiation-adaptation](radiation-adaptation.md) | 无 | 每当一个友方随从死亡，你的所有随从获得 +2 攻击力 | 1 |
 | [radium](radium.md) | 无 | 使一个友方随从获得两次成长 | 0 |
@@ -370,7 +372,7 @@
 | [silence-random-2](silence-random-2.md) | 无 | 使随机两个敌方随从本回合无法攻击 | 1 |
 | [simaqian-records](simaqian-records.md) | deathrattle | 亡语：使你的所有随从获得 +1/+1 | 1 |
 | [socratic-questioning](socratic-questioning.md) | battlecry | 战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2 | 1 |
-| [sonnet](sonnet.md) | 无 | 使你的所有随从获得一次成长 | 1 |
+| [sonnet](sonnet.md) | 无 | 使你的所有随从获得一次成长 | 0 |
 | [soul-thief](soul-thief.md) | 无 | 战斗开始时，复制一个敌方随从的攻击力与生命值，直到本局结束 | 1 |
 | [steam-engine](steam-engine.md) | 无 | 回合开始时，获得 3 金 | 0 |
 | [swarm-lord-expand](swarm-lord-expand.md) | 无 | 你的昆虫纲随从获得 +3/+3 | 1 |

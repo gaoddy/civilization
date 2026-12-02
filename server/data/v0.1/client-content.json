@@ -818,7 +818,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-friendly-mech-growth-once"
+        "archimedes-lever"
       ],
       "subtype": "physics",
       "taxon": "hominidae"
@@ -10054,7 +10054,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "sonnet"
+        "quyuan-lisao"
       ],
       "subtype": "literature",
       "taxon": "hominidae"
@@ -15900,6 +15900,33 @@
         }
       ],
       "id": "archaeopteryx-multi",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 2,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "archimedes-lever",
       "keyword": "battlecry",
       "uses_per_turn": null
     },
@@ -23185,6 +23212,27 @@
       "uses_per_turn": null
     },
     {
+      "cost": 2,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_activate"
+        }
+      ],
+      "id": "quyuan-lisao",
+      "keyword": null,
+      "uses_per_turn": 1
+    },
+    {
       "cost": null,
       "effects": [
         {
@@ -28714,5 +28762,5 @@
       "machine"
     ]
   },
-  "version": "9f1f2fb9b6f8420d"
+  "version": "3f8820c4b4ba5811"
 }

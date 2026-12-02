@@ -756,7 +756,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-friendly-mech-growth-once"
+      "archimedes-lever"
     ],
     "subtype": "physics",
     "taxon": "hominidae"
@@ -9607,7 +9607,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "sonnet"
+      "quyuan-lisao"
     ],
     "subtype": "literature",
     "taxon": "hominidae"

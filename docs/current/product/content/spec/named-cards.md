@@ -33,3 +33,14 @@
 | kanzi | A |
 | von-neumann | A |
 | fermi | A |
+| hippocrates | A |
+| archimedes | A |
+| mozi | A |
+| confucius | A |
+| quyuan | A |
+| zhangzhongjing | A |
+| lamarck | A |
+| lisshi | A |
+| cailun | A |
+| zhugeliang | A |
+| davinci | A |

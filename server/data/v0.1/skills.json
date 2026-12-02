@@ -410,6 +410,33 @@
       {
         "op": "modify_stats",
         "params": {
+          "attack": 2,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "archimedes-lever",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
           "attack": 0,
           "duration": "permanent",
           "health": 1
@@ -7684,6 +7711,27 @@
     "id": "quantum-uncertain-revive",
     "keyword": null,
     "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "quyuan-lisao",
+    "keyword": null,
+    "uses_per_turn": 1
   },
   {
     "cost": null,
