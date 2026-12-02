@@ -1,10 +1,11 @@
 ---
 id: luban-carpentry
+name: 榫卯
 keyword: assemble 1
 template: on-play-battlecry-assemble(times=1)
 ---
 
-# luban-carpentry
+# 榫卯
 
 ## 属性
 

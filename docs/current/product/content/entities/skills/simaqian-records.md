@@ -1,10 +1,11 @@
 ---
 id: simaqian-records
+name: 史记
 keyword: deathrattle
 template: on-death-stats-all-friendly-both(attack=1,health=1)
 ---
 
-# simaqian-records
+# 史记
 
 ## 属性
 

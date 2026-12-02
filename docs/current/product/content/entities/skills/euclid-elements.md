@@ -1,10 +1,11 @@
 ---
 id: euclid-elements
+name: 几何原本
 keyword: battlecry
 template: on-play-battlecry-stats-single-attack(attack=1)
 ---
 
-# euclid-elements
+# 几何原本
 
 ## 属性
 

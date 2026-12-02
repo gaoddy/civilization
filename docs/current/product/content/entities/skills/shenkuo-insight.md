@@ -1,9 +1,10 @@
 ---
 id: shenkuo-insight
+name: 梦溪笔谈
 template: combatstart-stats-enemy-top-health(health=-2)
 ---
 
-# shenkuo-insight
+# 梦溪笔谈
 
 ## 属性
 

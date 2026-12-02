@@ -1,10 +1,11 @@
 ---
 id: gutenberg-press
+name: 活字印刷
 keyword: battlecry
 template: on-play-battlecry-copy-hand-minion
 ---
 
-# gutenberg-press
+# 活字印刷
 
 ## 属性
 

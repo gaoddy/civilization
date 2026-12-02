@@ -1,10 +1,11 @@
 ---
 id: michelangelo-chisel
+name: 凿刻
 keyword: battlecry
 template: on-play-battlecry-stats-single-attack(attack=1)
 ---
 
-# michelangelo-chisel
+# 凿刻
 
 ## 属性
 

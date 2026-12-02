@@ -1,10 +1,11 @@
 ---
 id: shakespeare-stage
+name: 环球剧场
 keyword: battlecry
 template: on-play-battlecry-growth-all(times=1)
 ---
 
-# shakespeare-stage
+# 环球剧场
 
 ## 属性
 

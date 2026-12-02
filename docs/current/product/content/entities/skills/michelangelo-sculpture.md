@@ -1,10 +1,11 @@
 ---
 id: michelangelo-sculpture
+name: 雕塑
 keyword: battlecry
 template: on-play-battlecry-growth-single(times=2)
 ---
 
-# michelangelo-sculpture
+# 雕塑
 
 ## 属性
 

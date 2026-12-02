@@ -1,10 +1,11 @@
 ---
 id: shakespeare-drama
+name: 戏剧
 keyword: battlecry
 template: on-play-grant-keyword-single(keyword=taunt,duration=permanent)
 ---
 
-# shakespeare-drama
+# 戏剧
 
 ## 属性
 

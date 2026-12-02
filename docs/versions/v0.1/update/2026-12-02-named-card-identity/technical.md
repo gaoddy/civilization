@@ -32,6 +32,7 @@
 ## 4. 数值与生成
 
 - 允许调整星级、身材、玩法归属与效果牌费用；必须满足 `STAT_FLOOR`、卡池分布四规则、技能数量上限、关键词时代解锁与专属词约束。
+- 具名卡签名唯一优先于技能共享：若复用既有技能会与其他进池卡撞签名，则新建文案相同的独立技能，并写有区分度的 `name`；规范见 `skill.md` §4「具名卡例外」。
 - 星级、时代、卡牌类型计数与技能总数是当前快照常量；改动后同步更新 `scripts/validate_docs.py` 的 `EXPECT_ERA`、`EXPECT_LEVEL`、`check_skills` 与 `check_cards` 期望值。
 - 生成流程：`make docs-render` → `python3 scripts/validate_docs.py` → `make data` → `make data-check-content`；收尾 `make check`、`make client-check`、`make ai-test`、`make ai-check`。
 

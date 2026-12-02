@@ -354,7 +354,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - `state.auras` 由引擎在固定时机重算：`recompute_auras` 全量扫描全部未出局座位并整体替换，用于开局、回合开始、招募结束（`Engine::finish_recruit`）与结算（`Engine::resolve_settle`）；`recompute_auras_for(seat)` 只重算单个座位，供 `Engine::apply` 在每条意图成功后调用——移除并重建该座位棋盘的条目，同时清理已不在任何未出局玩家棋盘上的陈旧条目，结果与全量重算一致。
 - `hash.rs` 编码 `stats` 各分量（含 `current`）；编码变化会改变状态哈希，同代码重放仍保持确定。
 - 随从主动技能的基线重定：`PlayerState.minion_uses` 进入玩家状态哈希后，`rule-engine/tests/combat.rs` 的金标准由 `f9a835e67bdfbfa7` 重定为 `a6bd26475ba79a27`；`sim/tests/golden/seed-1-games-20.json` 的顶层 `hashes` 与各局 `final_hash` 同步重定，各局 `intents`、`event_hash`、`ranking`、`stats`、`turns` 与旧基线一致——机器人不发送 `UseMinionAbility`，行为路径不变，仅哈希编码变化。
-- 具名卡强化的基线重定：具名卡题材贴合与独特性强化重做多张卡的效果与技能，启发式机器人的购买与战斗路径改变，`sim/tests/golden/seed-1-games-20.json` 的 20 局中 19 局最终哈希重定（第 5 局路径不变），`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0xddfb_565a_597b_b7a7`。
+- 具名卡强化的基线重定：具名卡题材贴合与独特性强化重做多张卡的效果与技能，启发式机器人的购买与战斗路径改变，`sim/tests/golden/seed-1-games-20.json` 的 20 局中 19 局最终哈希重定（第 6 局，下标 5，路径不变），`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0xddfb_565a_597b_b7a7`。
 - 卡牌 id 去拼音迁移的基线重定：卡牌 id 改变卡表排序与共享牌池构成，启发式机器人决策路径随之变化，`sim/tests/golden/seed-1-games-20.json` 全部重生成（各局 `intents`、`event_hash`、`final_hash`、`ranking`、`stats`、`turns` 与顶层 `hashes`）；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0x1bd7_d418_e420_b7a7`，`rule-engine/tests/combat.rs` 的战斗状态哈希重定为 `b7e0227e82557dc8`，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定。
 - 关键词编码：光环关键词存 `KeywordSet` 位图，`hash.rs` 经 `names()` 输出排序后的原文逐条写入；随从的 `granted` 仍按 `(关键词原文, 时长)` 逐条写入。战斗内部的位图判定与层数累加不改变哈希口径，因此关键词位图化不改变既有日志与黄金基线的哈希。
 
