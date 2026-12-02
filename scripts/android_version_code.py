@@ -52,6 +52,13 @@ def commit(path: pathlib.Path, code: int) -> None:
         raise
 
 
+def positive_code(raw: str) -> int:
+    """versionCode 只接受正整数（`^[1-9][0-9]*$`）；0、负数、前导零与非数字都按参数错误处理。"""
+    if not re.fullmatch(r"[1-9][0-9]*", raw):
+        raise argparse.ArgumentTypeError(f"versionCode 必须是正整数：{raw!r}")
+    return int(raw)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Android versionCode 读写")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -69,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     add_command("show", "打印当前 version/code")
     add_command("next", "打印下一个 version/code")
     commit_parser = add_command("commit", "写回新的 version/code")
-    commit_parser.add_argument("--code", required=True, type=int, help="要写入的 versionCode")
+    commit_parser.add_argument("--code", required=True, type=positive_code, help="要写入的 versionCode（正整数）")
 
     args = parser.parse_args(argv)
 

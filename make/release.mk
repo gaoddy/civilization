@@ -55,14 +55,20 @@ release-ios-testflight: release-check-env
 # 失败保持原值。凭证检查先于导出，缺凭证时不触发 Godot 构建。
 # 用 CLIENT_NESTED_MAKE 间接引用 $(MAKE)：直接写 $(MAKE) 会被 make 视为递归调用，
 # 在 `make -n` 下跳过打印而真的执行导出。
-release-android-internal: release-check-env client-env-check client-export-android-check
+# client-env-check 不放前置依赖：它会在 source RELEASE_ENV 之前求值，ENV=prod 时看不到
+# CLIENT_PROD_SERVER_URL；改为凭证检查通过后在配方内嵌套调用（与 release-ios-testflight 一致）。
+release-android-internal: release-check-env client-export-android-check
 	@set -e; set -a; $(load_release_env); set +a; \
 	missing=0; \
 	[ -n "$$GOOGLE_PLAY_JSON_KEY" ] || { echo "缺少环境变量：GOOGLE_PLAY_JSON_KEY" >&2; missing=1; }; \
+	if [ -n "$$GOOGLE_PLAY_JSON_KEY" ] && [ ! -f "$$GOOGLE_PLAY_JSON_KEY" ]; then \
+	  echo "GOOGLE_PLAY_JSON_KEY 指向的文件不存在：$$GOOGLE_PLAY_JSON_KEY" >&2; missing=1; \
+	fi; \
 	[ -n "$$ANDROID_KEYSTORE_PATH" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_PATH" >&2; missing=1; }; \
 	[ -n "$$ANDROID_KEYSTORE_USER" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_USER" >&2; missing=1; }; \
 	[ -n "$$ANDROID_KEYSTORE_PASSWORD" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_PASSWORD" >&2; missing=1; }; \
 	[ "$$missing" = 0 ] || exit 1; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-env-check ENV="$(CLIENT_ENV)"; \
 	code="$$($(PYTHON) scripts/android_version_code.py next)"; \
 	$(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=android AAB=1 ANDROID_VERSION_CODE="$$code"; \
 	id="$$($(CLIENT_BUILD_INFO) id --env "$(CLIENT_ENV)" --watch client --format aab --android-version-code "$$code")"; \

@@ -96,6 +96,27 @@ class AndroidVersionCodeTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("version/code", result.stderr)
 
+    def test_commit_rejects_invalid_code_and_leaves_file_unchanged(self):
+        for invalid in ("0", "-3", "abc", "007"):
+            with self.subTest(code=invalid):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "commit",
+                        "--code",
+                        invalid,
+                        "--presets",
+                        str(self.presets),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("versionCode 必须是正整数", result.stderr)
+                self.assertEqual(self.presets.read_text(encoding="utf-8"), PRESETS)
+
 
 if __name__ == "__main__":
     unittest.main()

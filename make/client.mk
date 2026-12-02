@@ -566,6 +566,10 @@ export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_USER ANDROID_KEYSTORE_PASSWORD AND
 
 client-export-android-check:
 	@$(if $(filter 0 1,$(AAB)),,$(error AAB 只能是 0 或 1，收到：$(AAB)))
+	@case "$(ANDROID_VERSION_CODE)" in \
+	  "") ;; \
+	  0*|*[!0-9]*) echo "ANDROID_VERSION_CODE 必须是正整数（如 ANDROID_VERSION_CODE=7）；不传则构建号不带 vc 后缀，收到：$(ANDROID_VERSION_CODE)" >&2; exit 1 ;; \
+	esac
 
 # Android 侧载 APK（AAB=0）或商店 AAB（AAB=1）：arm64、横屏、包名 com.civilization.banner，
 # release keystore 签名。缺少任一 ANDROID_KEYSTORE_* 或 keystore 文件时直接失败，不产出未签名包。
