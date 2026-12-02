@@ -31,3 +31,7 @@ server/target/
 
 # 任务 worktree
 .worktrees/
+
+# Fastlane 依赖
+vendor/bundle/
+.bundle/

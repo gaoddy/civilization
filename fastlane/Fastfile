@@ -1,0 +1,93 @@
+default_platform(:ios)
+
+BUNDLE_ID = "com.civilization.banner"
+
+# 仓库根目录：Fastfile 位于 fastlane/ 下。
+def repo_root
+  File.expand_path("..", __dir__)
+end
+
+# 必填环境变量：缺失时直接失败并点名变量，避免上传到错误账号或空配置。
+def require_env(name)
+  value = ENV[name]
+  UI.user_error!("缺少环境变量：#{name}") if value.nil? || value.empty?
+  value
+end
+
+# App Store Connect API Key：优先读 key 文件，否则使用环境变量中的 key 内容。
+def app_store_api_key
+  options = {
+    key_id: require_env("APP_STORE_CONNECT_API_KEY_ID"),
+    issuer_id: require_env("APP_STORE_CONNECT_API_ISSUER_ID"),
+    duration: 1200
+  }
+  key_filepath = ENV["APP_STORE_CONNECT_API_KEY_PATH"]
+  if key_filepath.nil? || key_filepath.empty?
+    options[:key_content] = require_env("APP_STORE_CONNECT_API_KEY_CONTENT")
+    options[:is_key_content_base64] = true if ENV["APP_STORE_CONNECT_API_KEY_CONTENT_BASE64"] == "true"
+  else
+    options[:key_filepath] = key_filepath
+  end
+  app_store_connect_api_key(**options)
+end
+
+platform :ios do
+  desc "导出 Release 包并上传 TestFlight"
+  lane :testflight do
+    project = require_env("CIVILIZATION_IOS_PROJECT")
+    output_dir = require_env("CIVILIZATION_IOS_OUTPUT_DIR")
+    api_key = app_store_api_key
+
+    build_number = ENV["CIVILIZATION_IOS_BUILD_NUMBER"]
+    if build_number.nil? || build_number.empty?
+      build_number = latest_testflight_build_number(api_key: api_key, app_identifier: BUNDLE_ID) + 1
+    end
+
+    increment_build_number(xcodeproj: project, build_number: build_number)
+    build_app(
+      project: project,
+      scheme: "Civilization",
+      configuration: "Release",
+      export_method: "app-store",
+      xcargs: "-allowProvisioningUpdates",
+      export_xcargs: "-allowProvisioningUpdates",
+      output_directory: output_dir,
+      output_name: "Civilization.ipa",
+      skip_build_archive: false
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: File.join(output_dir, "Civilization.ipa"),
+      skip_waiting_for_build_processing: true,
+      changelog: ENV["TESTFLIGHT_CHANGELOG"]
+    )
+  end
+end
+
+platform :android do
+  desc "上传 AAB 到 Google Play 轨道"
+  lane :internal do
+    upload_to_play_store(
+      json_key: require_env("GOOGLE_PLAY_JSON_KEY"),
+      package_name: BUNDLE_ID,
+      aab: require_env("CIVILIZATION_ANDROID_AAB"),
+      track: ENV.fetch("GOOGLE_PLAY_TRACK", "internal"),
+      release_status: ENV.fetch("GOOGLE_PLAY_RELEASE_STATUS", "draft"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :macos do
+  desc "提交 macOS 产物公证"
+  lane :notarize do
+    notarize(
+      package: require_env("CIVILIZATION_MACOS_APP"),
+      api_key: app_store_api_key,
+      print_log: ENV["NOTARIZE_PRINT_LOG"] == "true"
+    )
+  end
+end

@@ -6,6 +6,7 @@
 #   make/ai.mk       RL 训练、评测与检查
 #   make/deploy.mk   服务端部署
 #   make/deliver.mk  任务 worktree 与合并队列
+#   make/release.mk  客户端商店发布（fastlane）
 # 命令说明见 AGENTS.md 与 docs/current/technical/。
 
 PYTHON ?= python3
@@ -27,6 +28,7 @@ include make/server.mk
 include make/ai.mk
 include make/deploy.mk
 include make/deliver.mk
+include make/release.mk
 
 .PHONY: check-core test-with-train check
 
