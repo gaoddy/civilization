@@ -92,7 +92,9 @@ def fingerprint(root: pathlib.Path, watch: list[str]) -> tuple[str, bool]:
     return digest, bool(text.strip())
 
 
-def build_id(root: pathlib.Path, env: str, watch: list[str], fmt: str) -> str:
+def build_id(
+    root: pathlib.Path, env: str, watch: list[str], fmt: str, android_version_code: int = 0
+) -> str:
     commit = git_value(["rev-parse", "--short", "HEAD"], root) or "nogit"
     _, dirty = fingerprint(root, watch)
     parts = [commit]
@@ -102,6 +104,8 @@ def build_id(root: pathlib.Path, env: str, watch: list[str], fmt: str) -> str:
         parts.append(env)
     if fmt == "aab":
         parts.append("aab")
+    if android_version_code > 0:
+        parts.append(f"vc{android_version_code}")
     return "-".join(parts)
 
 
@@ -135,6 +139,7 @@ def build_stamp(
     server_url: str,
     steam_app_id: int,
     godot_version: str,
+    android_version_code: int = 0,
 ) -> dict:
     digest, dirty = fingerprint(root, watch)
     return {
@@ -154,6 +159,7 @@ def build_stamp(
             "server_url": server_url,
             "steam_app_id": steam_app_id,
             "godot_version": godot_version,
+            "android_version_code": android_version_code,
         },
         "artifacts": [_relative(root, item) for item in artifacts],
         "built_at": _utc_now(),
@@ -172,6 +178,7 @@ def reuse_reason(
     server_url: str,
     steam_app_id: int,
     godot_version: str,
+    android_version_code: int = 0,
 ) -> str:
     """命中复用返回空串，否则返回未复用的原因。"""
     if not stamp_path.is_file():
@@ -190,6 +197,7 @@ def reuse_reason(
         "server_url": server_url,
         "steam_app_id": steam_app_id,
         "godot_version": godot_version,
+        "android_version_code": android_version_code,
     }
     stored = {
         "schema": stamp.get("schema"),
@@ -201,6 +209,7 @@ def reuse_reason(
         "server_url": (stamp.get("config") or {}).get("server_url"),
         "steam_app_id": (stamp.get("config") or {}).get("steam_app_id"),
         "godot_version": (stamp.get("config") or {}).get("godot_version"),
+        "android_version_code": (stamp.get("config") or {}).get("android_version_code", 0),
     }
     for key, value in expected.items():
         if stored[key] != value:
@@ -232,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
     add_common(identify)
     identify.add_argument("--env", default="local")
     identify.add_argument("--format", choices=["", "apk", "aab"], default="")
+    identify.add_argument(
+        "--android-version-code", type=int, default=0, help="Android versionCode；>0 时构建号追加 vc<N>"
+    )
 
     stamp_cmd = sub.add_parser("stamp", help="写产物戳记")
     add_common(stamp_cmd)
@@ -244,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     stamp_cmd.add_argument("--server-url", default="")
     stamp_cmd.add_argument("--steam-app-id", default="0")
     stamp_cmd.add_argument("--godot-version", default="")
+    stamp_cmd.add_argument("--android-version-code", type=int, default=0)
 
     reuse_cmd = sub.add_parser("reuse", help="判断产物能否复用")
     add_common(reuse_cmd)
@@ -256,13 +269,14 @@ def main(argv: list[str] | None = None) -> int:
     reuse_cmd.add_argument("--server-url", default="")
     reuse_cmd.add_argument("--steam-app-id", default="0")
     reuse_cmd.add_argument("--godot-version", default="")
+    reuse_cmd.add_argument("--android-version-code", type=int, default=0)
 
     args = parser.parse_args(argv)
     watch = args.watch or ["client"]
     root = args.root
 
     if args.command == "id":
-        print(build_id(root, args.env, watch, args.format))
+        print(build_id(root, args.env, watch, args.format, args.android_version_code))
         return 0
 
     try:
@@ -286,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
             args.server_url,
             app_id,
             args.godot_version,
+            args.android_version_code,
         )
         args.stamp.parent.mkdir(parents=True, exist_ok=True)
         args.stamp.write_text(json.dumps(stamp, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -303,6 +318,7 @@ def main(argv: list[str] | None = None) -> int:
         args.server_url,
         app_id,
         args.godot_version,
+        args.android_version_code,
     )
     if reason:
         print(f"未复用：{reason}", file=sys.stderr)

@@ -77,11 +77,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-python3 - "$PRESETS" "$PRESET" "$ANDROID_KEYSTORE_PATH" "$ANDROID_KEYSTORE_USER" "$ANDROID_KEYSTORE_PASSWORD" <<'PY'
+python3 - "$PRESETS" "$PRESET" "$ANDROID_KEYSTORE_PATH" "$ANDROID_KEYSTORE_USER" "$ANDROID_KEYSTORE_PASSWORD" "${ANDROID_VERSION_CODE:-}" <<'PY'
 import re
 import sys
 
-path, preset, keystore, user, password = sys.argv[1:6]
+path, preset, keystore, user, password, version_code = sys.argv[1:7]
 text = open(path, encoding="utf-8").read()
 
 block_re = re.compile(r"(?ms)^\[preset\.(\d+)\]\s*\n(.*?)(?=^\[preset\.|\Z)")
@@ -115,6 +115,8 @@ options = options.rstrip("\n") + "\n" + (
     f"keystore/release_password={quoted(password)}\n"
 )
 text = text[: options_match.start(1)] + options + text[options_match.end(1):]
+if version_code:
+    text = re.sub(r"(?m)^version/code=\d+$", f"version/code={version_code}", text)
 open(path, "w", encoding="utf-8").write(text)
 PY
 

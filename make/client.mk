@@ -559,8 +559,10 @@ IOS_LAUNCH ?= 1
 ANDROID_KEYSTORE_PATH ?=
 ANDROID_KEYSTORE_USER ?=
 ANDROID_KEYSTORE_PASSWORD ?=
+# Google Play 发布时由 release-android-internal 传入；>0 时构建号追加 vc<N>。
+ANDROID_VERSION_CODE ?=
 ANDROID_OUTPUT ?= $(CLIENT_BUILD_DIR)/android
-export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_USER ANDROID_KEYSTORE_PASSWORD
+export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_USER ANDROID_KEYSTORE_PASSWORD ANDROID_VERSION_CODE
 
 client-export-android-check:
 	@$(if $(filter 0 1,$(AAB)),,$(error AAB 只能是 0 或 1，收到：$(AAB)))
@@ -581,12 +583,12 @@ _client-export-android: client-export-android-check client-env-check client-expo
 	@set -e; \
 	env="$(CLIENT_ENV)"; \
 	format="$(if $(filter 1,$(AAB)),aab,apk)"; \
-	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client --format "$$format"); \
+	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),)); \
 	artifact="$(CLIENT_OUTPUT_DIR)/Civilization-android-$$id.$$format"; \
 	work="$(ANDROID_OUTPUT)/$$id"; \
 	stamp="$(CLIENT_STAMP_DIR)/Civilization-android-$$id.json"; \
 	if $(CLIENT_BUILD_INFO) reuse --stamp "$$stamp" --platform android --env "$$env" --id "$$id" \
-	     --watch client --format "$$format" --artifact "$$artifact" \
+	     --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
 	     --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; then \
 	  echo "复用 Android 产物：$$artifact"; exit 0; \
 	fi; \
@@ -595,12 +597,12 @@ _client-export-android: client-export-android-check client-env-check client-expo
 	mkdir -p "$(CLIENT_OUTPUT_DIR)"; \
 	rm -rf "$$work" "$$artifact"; \
 	mkdir -p "$$work"; \
-	GODOT="$(GODOT)" GODOT_TEMPLATE_DIR="$(GODOT_TEMPLATE_DIR)" ANDROID_OUTPUT="$$work" ANDROID_ARTIFACT="$$artifact" \
+	GODOT="$(GODOT)" GODOT_TEMPLATE_DIR="$(GODOT_TEMPLATE_DIR)" ANDROID_OUTPUT="$$work" ANDROID_ARTIFACT="$$artifact" ANDROID_VERSION_CODE="$(ANDROID_VERSION_CODE)" \
 	  bash scripts/android_export.sh "$$format"; \
 	$(CLIENT_RESTORE_CONFIG); \
 	test -f "$$artifact"; \
 	$(CLIENT_BUILD_INFO) stamp --stamp "$$stamp" --platform android --env "$$env" --id "$$id" \
-	  --watch client --format "$$format" --artifact "$$artifact" \
+	  --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
 	  --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; \
 	echo "Android 产物：$$artifact"
 

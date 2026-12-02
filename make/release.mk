@@ -15,7 +15,7 @@ export FASTLANE_SKIP_UPDATE_CHECK
 RELEASE_ENV ?= $(HOME)/.config/civilization/release-env.sh
 load_release_env = if [ -f "$(RELEASE_ENV)" ]; then . "$(RELEASE_ENV)"; fi
 
-.PHONY: release-setup release-check-env release-ios-testflight
+.PHONY: release-setup release-check-env release-ios-testflight release-android-internal
 
 release-setup:
 	@$(RUBY) -e 'exit(RUBY_VERSION.split(".").first.to_i >= 3 ? 0 : 1)' || { echo "需要 Ruby >= 3.0，当前 $(shell $(RUBY) -v)" >&2; exit 1; }
@@ -50,3 +50,23 @@ release-ios-testflight: release-check-env
 	$(CLIENT_NESTED_MAKE) --no-print-directory client-export-ios-project ENV="$(CLIENT_ENV)" FORCE=1; \
 	mkdir -p "$$work/ipa"; \
 	CIVILIZATION_IOS_PROJECT="$$work/Civilization.xcodeproj" CIVILIZATION_IOS_OUTPUT_DIR="$$work/ipa" $(FASTLANE) ios testflight
+
+# Android Google Play：取当前 versionCode + 1 导出 AAB 并上传指定轨道；上传成功才写回预设，
+# 失败保持原值。凭证检查先于导出，缺凭证时不触发 Godot 构建。
+# 用 CLIENT_NESTED_MAKE 间接引用 $(MAKE)：直接写 $(MAKE) 会被 make 视为递归调用，
+# 在 `make -n` 下跳过打印而真的执行导出。
+release-android-internal: release-check-env client-env-check client-export-android-check
+	@set -e; set -a; $(load_release_env); set +a; \
+	missing=0; \
+	[ -n "$$GOOGLE_PLAY_JSON_KEY" ] || { echo "缺少环境变量：GOOGLE_PLAY_JSON_KEY" >&2; missing=1; }; \
+	[ -n "$$ANDROID_KEYSTORE_PATH" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_PATH" >&2; missing=1; }; \
+	[ -n "$$ANDROID_KEYSTORE_USER" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_USER" >&2; missing=1; }; \
+	[ -n "$$ANDROID_KEYSTORE_PASSWORD" ] || { echo "缺少环境变量：ANDROID_KEYSTORE_PASSWORD" >&2; missing=1; }; \
+	[ "$$missing" = 0 ] || exit 1; \
+	code="$$($(PYTHON) scripts/android_version_code.py next)"; \
+	$(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=android AAB=1 ANDROID_VERSION_CODE="$$code"; \
+	id="$$($(CLIENT_BUILD_INFO) id --env "$(CLIENT_ENV)" --watch client --format aab --android-version-code "$$code")"; \
+	aab="$(CURDIR)/$(CLIENT_OUTPUT_DIR)/Civilization-android-$$id.aab"; \
+	[ -f "$$aab" ] || { echo "缺少 AAB 产物：$$aab" >&2; exit 1; }; \
+	CIVILIZATION_ANDROID_AAB="$$aab" $(FASTLANE) android internal; \
+	$(PYTHON) scripts/android_version_code.py commit --code "$$code"

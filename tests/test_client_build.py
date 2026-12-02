@@ -53,7 +53,7 @@ class ClientBuildTest(unittest.TestCase):
         target.write_text(content, encoding="utf-8")
         return str(target.relative_to(self.root))
 
-    def _stamp_args(self, stamp, identity, artifact, server_url="", godot_version="4.7.2"):
+    def _stamp_args(self, stamp, identity, artifact, server_url="", godot_version="4.7.2", android_version_code=0):
         return [
             "--stamp",
             str(stamp),
@@ -71,6 +71,8 @@ class ClientBuildTest(unittest.TestCase):
             server_url,
             "--godot-version",
             godot_version,
+            "--android-version-code",
+            str(android_version_code),
         ]
 
     def test_clean_id_has_commit_and_env(self):
@@ -104,6 +106,28 @@ class ClientBuildTest(unittest.TestCase):
         identity = self._identity(fmt="aab")
         self.assertTrue(identity.endswith("-aab"))
         self.assertTrue(identity.endswith("-dev-aab"))
+
+    def test_android_version_code_appends_suffix_only_when_positive(self):
+        base = client_build.build_id(self.root, "dev", ["client"], "aab", 0)
+        tagged = client_build.build_id(self.root, "dev", ["client"], "aab", 3)
+        self.assertEqual(base, self._identity(fmt="aab"))
+        self.assertTrue(tagged.endswith("-vc3"))
+        self.assertEqual(tagged, base + "-vc3")
+
+    def test_reuse_tracks_android_version_code(self):
+        identity = self._identity(fmt="aab")
+        artifact = self._artifact()
+        stamp = self.root / "output" / "stamps" / "android.json"
+        args = self._stamp_args(stamp, identity, artifact, android_version_code=3)
+        self.assertEqual(self._run(["stamp", *args])[0], 0)
+        recorded = (self.root / "output" / "stamps" / "android.json").read_text(encoding="utf-8")
+        self.assertIn('"android_version_code": 3', recorded)
+        self.assertEqual(self._run(["reuse", *args])[0], 0)
+
+        changed = self._stamp_args(stamp, identity, artifact, android_version_code=4)
+        code, stderr = self._run(["reuse", *changed])
+        self.assertEqual(code, 1)
+        self.assertIn("android_version_code", stderr)
 
     def test_reuse_accepts_matching_stamp(self):
         identity = self._identity()
