@@ -60,6 +60,11 @@ def build_fixture(tmp):
         "| id | x |\n| 关键词 | 亡语 |\n\n"
         "## 效果\n\n旧文案\n",
         encoding="utf-8")
+    (content / "skills" / "README.md").write_text(
+        "# 技能索引\n\n本文索引 v0.1 的 0 个技能实体文档，一行一个。\n\n"
+        "| 技能 | 关键词 | 文本 | 引用数 |\n| --- | --- | --- | --- |\n"
+        "| [stale](stale.md) | 无 | 旧技能 | 9 |\n",
+        encoding="utf-8")
     (content / "cards" / "c.md").write_text(
         "---\nid: c\ncard_type: minion\nname: 测试随从\ncategories: [play:insect]\n"
         "taxon: animalia\nsubtype: insect\nlevel: 1\n"
@@ -103,6 +108,17 @@ class RenderDocsTest(unittest.TestCase):
             text = (content / "heroes" / "c.md").read_text(encoding="utf-8")
             self.assertIn("| 玩法 | 昆虫纲 |", text)
             self.assertNotIn("关联分类", text)
+
+    def test_render_skill_index_rebuilds_rows_and_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            content = build_fixture(tmp)
+            render_docs.render(content, write=True)
+            text = (content / "skills" / "README.md").read_text(encoding="utf-8")
+            self.assertIn("v0.1 的 1 个技能实体文档", text)
+            self.assertIn(
+                "| [x](x.md) | deathrattle | 亡语：召唤一个 1/2 的白蚁 | 1 |", text)
+            self.assertNotIn("stale.md", text)
+            self.assertNotIn("旧技能", text)
 
     def test_render_check_reports_drift_without_writing(self):
         with tempfile.TemporaryDirectory() as tmp:

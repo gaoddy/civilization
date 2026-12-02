@@ -1442,7 +1442,7 @@ health: 2
 
 #### 9.2 落地时必须改的计数
 
-| 项 | 现状 | 加入三批后 |
+| 项 | 扩展前 | 加入三批后 |
 | --- | --- | --- |
 | 卡牌文档 | 432 | 583（+144 进池 +7 非池） |
 | 进池卡 | 408 | 552 |
@@ -1453,6 +1453,8 @@ health: 2
 | 模板 | 145 | 184 |
 | 英雄卡 | 32 | 40 |
 | 分类树节点 | 338 | 383 |
+
+> 本节是扩展三批落地时的计划快照；「扩展前」为本文写作时的口径，当前实际值以 `make data-check` 输出为准。
 
 扩展批次新增的 45 个分类叶子：`actinomycetaceae`、`actinophryidae`、`auriculariaceae`、`bifidobacteriaceae`、`bombycidae`、`chamaeleonidae`、`cicadidae`、`cupressaceae`、`cyaneidae`、`cyanobacteriaceae`、`difflugiidae`、`droseraceae`、`entamoebidae`、`falconidae`、`ganodermataceae`、`gorgoniidae`、`gymnotidae`、`helicobacteraceae`、`hepadnaviridae`、`hericiaceae`、`herpesviridae`、`hypocreaceae`、`ichneumonidae`、`iguanidae`、`istiophoridae`、`lampyridae`、`menuridae`、`noctilucaceae`、`nymphaeaceae`、`pennatulidae`、`phasmatidae`、`phrynosomatidae`、`picornaviridae`、`pleuronectidae`、`prion-incertae-sedis`、`protopteridae`、`pseudomonadaceae`、`raphidae`、`sphenodontidae`、`spirulidae`、`sternidae`、`toxotidae`、`trilobitidae`、`trochilidae`、`virgaviridae`。
 

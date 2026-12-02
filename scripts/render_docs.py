@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT = pathlib.Path("docs") / "current" / "product" / "content"
 
 README = "README.md"
-LINK_RE = re.compile(r"^\[([a-z0-9-]+)\]\(([a-z0-9-]+)\.md\)$")
+SKILL_INDEX_HEADER = "| 技能 | 关键词 | 文本 | 引用数 |"
 
 
 def _set_section(text, heading, body):
@@ -107,18 +107,45 @@ def _prepare_context(content, keyword_labels):
     validate_docs.ENUM_LABELS = validate_docs.card_enum_labels(cards, root=content)
 
 
-def _render_readme(text, skills, renderer):
-    """重写技能索引表中每行的「文本」单元格。"""
-    lines = []
-    for line in text.split("\n"):
-        cells = line.split("|")
-        if len(cells) == 6:
-            match = LINK_RE.fullmatch(cells[1].strip())
-            if match and match.group(1) in skills:
-                cells[3] = f" {renderer.instance_text(skills[match.group(1)])} "
-                line = "|".join(cells)
-        lines.append(line)
-    return "\n".join(lines)
+def _skill_index_rows(skills, renderer, refs):
+    """技能索引表行，按 id 升序；引用数只统计卡牌（不含英雄卡）。"""
+    rows = []
+    for skill_id in sorted(skills):
+        doc = skills[skill_id]
+        keyword = doc.get("keyword") or "无"
+        text = renderer.instance_text(doc).replace("|", "\\|")
+        rows.append(f"| [{skill_id}]({skill_id}.md) | {keyword} | {text} "
+                    f"| {refs.get(skill_id, 0)} |")
+    return rows
+
+
+def _render_readme(text, skills, renderer, refs):
+    """重建技能索引表行与文档数；表格之外的手写内容原样保留。"""
+    lines = text.split("\n")
+    rebuilt = []
+    index = 0
+    replaced = False
+    while index < len(lines):
+        if lines[index].strip() == SKILL_INDEX_HEADER:
+            if index + 1 >= len(lines):
+                raise ValueError("技能索引缺少表头分隔行")
+            rebuilt.extend([lines[index], lines[index + 1]])
+            index += 2
+            while index < len(lines) and lines[index].startswith("|"):
+                index += 1
+            rebuilt.extend(_skill_index_rows(skills, renderer, refs))
+            replaced = True
+            continue
+        rebuilt.append(lines[index])
+        index += 1
+    if not replaced:
+        raise ValueError("技能索引缺少表头")
+    text = "\n".join(rebuilt)
+    text, count = re.subn(r"(v0\.1 的 )\d+( 个技能实体文档)",
+                          rf"\g<1>{len(skills)}\g<2>", text)
+    if count != 1:
+        raise ValueError("技能索引缺少「v0.1 的 N 个技能实体文档」说明")
+    return text
 
 
 def _render(content, keyword_labels):
@@ -140,6 +167,13 @@ def _render(content, keyword_labels):
 def _render_context(content, renderer, keyword_labels):
     """在已填充的展示上下文中生成所有文档文本。"""
     skills = {doc["id"]: doc for doc in gen_card_data.load_docs(content, "skills")}
+    refs = {}
+    for card in gen_card_data.load_docs(content, "cards"):
+        card_skills = card.get("skills")
+        if not isinstance(card_skills, list):
+            continue
+        for skill_id in card_skills:
+            refs[skill_id] = refs.get(skill_id, 0) + 1
     rendered = {}
     for path in sorted((content / "skills").glob("*.md")):
         if path.name == README:
@@ -169,7 +203,7 @@ def _render_context(content, renderer, keyword_labels):
     readme_path = content / "skills" / README
     if readme_path.exists():
         rendered["skills/README.md"] = _render_readme(
-            readme_path.read_text(encoding="utf-8"), skills, renderer)
+            readme_path.read_text(encoding="utf-8"), skills, renderer, refs)
     return rendered
 
 
