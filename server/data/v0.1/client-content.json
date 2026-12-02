@@ -889,7 +889,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "aura-all-plus-0-plus-1"
+        "aristotle-classification"
       ],
       "subtype": "philosophy",
       "taxon": "hominidae"
@@ -4041,7 +4041,7 @@
       "in_shop_pool": true,
       "level": 1,
       "skills": [
-        "battlecry-friendly-plus-0-plus-1"
+        "euclid-elements"
       ],
       "subtype": "mathematics",
       "taxon": "hominidae"
@@ -5537,7 +5537,7 @@
       "in_shop_pool": true,
       "level": 2,
       "skills": [
-        "battlecry-friendly-plus-0-plus-2"
+        "herodotus-histories"
       ],
       "subtype": "history",
       "taxon": "hominidae"
@@ -5688,7 +5688,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-all-friendly-growth-once"
+        "homeric-epic"
       ],
       "subtype": "literature",
       "taxon": "hominidae"
@@ -6792,7 +6792,8 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-friendly-growth-once"
+        "luban-carpentry",
+        "luban-mechanism"
       ],
       "subtype": "artisan",
       "taxon": "hominidae"
@@ -9824,7 +9825,7 @@
       "in_shop_pool": true,
       "level": 1,
       "skills": [
-        "battlecry-friendly-plus-0-plus-2"
+        "pythagoras-harmony"
       ],
       "subtype": "mathematics",
       "taxon": "hominidae"
@@ -11555,7 +11556,7 @@
       "in_shop_pool": true,
       "level": 2,
       "skills": [
-        "battlecry-friendly-plus-1-health"
+        "socratic-questioning"
       ],
       "subtype": "philosophy",
       "taxon": "hominidae"
@@ -14854,7 +14855,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-friendly-plus-0-plus-1"
+        "zhangheng-seismograph"
       ],
       "subtype": "astronomy",
       "taxon": "hominidae"
@@ -15899,6 +15900,34 @@
       ],
       "id": "archaeopteryx-multi",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 0,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "reptile"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "aura"
+        }
+      ],
+      "id": "aristotle-classification",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -20353,6 +20382,28 @@
       "uses_per_turn": null
     },
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "euclid-elements",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
       "cost": 2,
       "effects": [
         {
@@ -20789,6 +20840,28 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "duration": "permanent",
+            "health": 3
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "herodotus-histories",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "gain_gold",
           "params": {
             "amount": 5
@@ -20801,6 +20874,32 @@
       ],
       "id": "historical-record",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "homeric-epic",
+      "keyword": "battlecry",
       "uses_per_turn": null
     },
     {
@@ -21433,6 +21532,63 @@
       "id": "light-speed-strike",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "luban-carpentry",
+      "keyword": "assemble 1",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "luban-mechanism",
+      "keyword": "battlecry",
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -22553,6 +22709,33 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": 2,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "reptile"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "pythagoras-harmony",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "summon",
           "params": {
             "count": 1,
@@ -23193,6 +23376,49 @@
       ],
       "id": "silence-random-2",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        },
+        {
+          "op": "modify_stats",
+          "params": {
+            "duration": "permanent",
+            "health": 2
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "socratic-questioning",
+      "keyword": "battlecry",
       "uses_per_turn": null
     },
     {
@@ -26201,6 +26427,33 @@
         {
           "op": "modify_stats",
           "params": {
+            "duration": "permanent",
+            "health": 2
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "zhangheng-seismograph",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
             "attack": 3,
             "duration": "permanent"
           },
@@ -27947,5 +28200,5 @@
       "machine"
     ]
   },
-  "version": "483f71be1b1fd0db"
+  "version": "1642b8dd43b08e28"
 }

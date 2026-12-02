@@ -824,7 +824,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "aura-all-plus-0-plus-1"
+      "aristotle-classification"
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
@@ -3845,7 +3845,7 @@
     "in_shop_pool": true,
     "level": 1,
     "skills": [
-      "battlecry-friendly-plus-0-plus-1"
+      "euclid-elements"
     ],
     "subtype": "mathematics",
     "taxon": "hominidae"
@@ -5279,7 +5279,7 @@
     "in_shop_pool": true,
     "level": 2,
     "skills": [
-      "battlecry-friendly-plus-0-plus-2"
+      "herodotus-histories"
     ],
     "subtype": "history",
     "taxon": "hominidae"
@@ -5424,7 +5424,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-all-friendly-growth-once"
+      "homeric-epic"
     ],
     "subtype": "literature",
     "taxon": "hominidae"
@@ -6483,7 +6483,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-friendly-growth-once"
+      "luban-carpentry",
+      "luban-mechanism"
     ],
     "subtype": "artisan",
     "taxon": "hominidae"
@@ -9387,7 +9388,7 @@
     "in_shop_pool": true,
     "level": 1,
     "skills": [
-      "battlecry-friendly-plus-0-plus-2"
+      "pythagoras-harmony"
     ],
     "subtype": "mathematics",
     "taxon": "hominidae"
@@ -11045,7 +11046,7 @@
     "in_shop_pool": true,
     "level": 2,
     "skills": [
-      "battlecry-friendly-plus-1-health"
+      "socratic-questioning"
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
@@ -14204,7 +14205,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-friendly-plus-0-plus-1"
+      "zhangheng-seismograph"
     ],
     "subtype": "astronomy",
     "taxon": "hominidae"

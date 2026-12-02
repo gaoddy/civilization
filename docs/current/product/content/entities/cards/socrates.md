@@ -9,7 +9,7 @@ level: 2
 era: classical
 attack: 0
 health: 7
-skills: [battlecry-friendly-plus-1-health]
+skills: [socratic-questioning]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,19 @@ in_shop_pool: true
 | 攻击力 | 0 |
 | 生命值 | 7 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-friendly-plus-1-health |
+| 技能 | socratic-questioning |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使一个友方随从获得 +1 生命值
+战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2
+
+## 设计说明
+
+定位：2 星防守型战吼，给前排嘲讽并顺带强化哺乳纲。
+平衡边界：嘲讽按 1 点、单体 +0/+2 按 2 点折算，2 星 0/7；两段都只作用于友方，不提供即时攻击。
+使用建议：先铺哺乳纲随从，再用苏格拉底给最需要保护的目标上嘲讽。
+题材对应：苏格拉底以诘问逼人正面回应 → 嘲讽并磨砺哺乳纲同伴。
 
 ## 出处
 

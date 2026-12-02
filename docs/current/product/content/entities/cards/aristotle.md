@@ -9,7 +9,7 @@ level: 3
 era: primitive
 attack: 0
 health: 10
-skills: [aura-all-plus-0-plus-1]
+skills: [aristotle-classification]
 aura_core: true
 in_shop_pool: true
 ---
@@ -30,12 +30,19 @@ in_shop_pool: true
 | 攻击力 | 0 |
 | 生命值 | 10 |
 | 关键词 | 无 |
-| 技能 | aura-all-plus-0-plus-1 |
+| 技能 | aristotle-classification |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-你的随从获得 +0/+1
+你的爬行纲随从获得 +0/+1
+
+## 设计说明
+
+定位：原始时代的爬行纲光环核心，把同纲随从统一加厚。
+平衡边界：群体 +0/+1 按光环折算，3 星 0/10 与光环核心定位一致；只作用于爬行纲，避免跨玩法泛化。
+使用建议：放在爬行纲铺场的中期，先铺低血同纲随从再上亚里士多德，收益最高。
+题材对应：亚里士多德以《动物志》建立动物分类 → 只强化同纲的爬行纲随从。
 
 ## 出处
 

@@ -7,3 +7,11 @@
 
 | id | 档 |
 | --- | --- |
+| aristotle | A |
+| zhangheng | A |
+| euclid | A |
+| pythagoras | A |
+| herodotus | A |
+| socrates | A |
+| homer | A |
+| luban | A |

@@ -1236,6 +1236,8 @@ skill.archaeologist-refund.text,每当你购买随从，获得 6 金
 skill.archaeologist-refund.text.golden,每当你购买随从，获得 12 金
 skill.archaeopteryx-multi.text,战吼：获得两次成长；复苏：以 +2/+2 复活一次
 skill.archaeopteryx-multi.text.golden,战吼：获得四次成长；复苏：以 +4/+4 复活一次
+skill.aristotle-classification.text,你的爬行纲随从获得 +0/+1
+skill.aristotle-classification.text.golden,你的爬行纲随从获得 +0/+2
 skill.auction-house.text,每当你出售随从，获得 10 金
 skill.auction-house.text.golden,每当你出售随从，获得 20 金
 skill.aura-adjacent-mammal.text,相邻的友方哺乳纲随从获得 +2/+2
@@ -1597,6 +1599,8 @@ skill.era-arbitrage.text,每当你升级时代，获得 15 金
 skill.era-arbitrage.text.golden,每当你升级时代，获得 30 金
 skill.era-leap-gold.text,每当你升级时代，你的回合金币上限永久 +2
 skill.era-leap-gold.text.golden,每当你升级时代，你的回合金币上限永久 +4
+skill.euclid-elements.text,战吼：使一个友方随从获得 +1 攻击力
+skill.euclid-elements.text.golden,战吼：使一个友方随从获得 +2 攻击力
 skill.evolution-discovery.name,进化
 skill.evolution-discovery.text,发现一张本局启用的玩法随从
 skill.exponential-contagion-half.text,传染 N（N 为目标当前传染层数 ×1.5 +1）
@@ -1635,8 +1639,12 @@ skill.herbal-remedy.text.golden,使一个友方随从获得 +0/+8
 skill.heredity.name,遗传
 skill.heredity.text,使一个友方植物随从获得一次成长
 skill.heredity.text.golden,使一个友方植物随从获得两次成长
+skill.herodotus-histories.text,战吼：使一个友方随从获得 +3 生命值
+skill.herodotus-histories.text.golden,战吼：使一个友方随从获得 +6 生命值
 skill.historical-record.text,战斗胜利后，获得 5 金
 skill.historical-record.text.golden,战斗胜利后，获得 10 金
+skill.homeric-epic.text,战吼：使你的所有哺乳纲随从获得一次成长
+skill.homeric-epic.text.golden,战吼：使你的所有哺乳纲随从获得两次成长
 skill.human-growth-twice.name,技艺
 skill.human-growth-twice.text,使一个友方人科随从获得两次成长
 skill.human-growth-twice.text.golden,使一个友方人科随从获得四次成长
@@ -1720,6 +1728,10 @@ skill.life-trade.text,回合开始时，失去 4 点生命并获得 8 金
 skill.life-trade.text.golden,回合开始时，失去 8 点生命并获得 16 金
 skill.light-speed-strike.name,光速出击
 skill.light-speed-strike.text,使一个友方随从本回合获得连击
+skill.luban-carpentry.text,装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
+skill.luban-carpentry.text.golden,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
+skill.luban-mechanism.text,战吼：使一个友方机械随从获得 +1 攻击力
+skill.luban-mechanism.text.golden,战吼：使一个友方机械随从获得 +2 攻击力
 skill.machine-copy-chain.text,亡语：召唤一个 6/9 的机械复制机
 skill.machine-copy-chain.text.golden,亡语：召唤两个 6/9 的机械复制机
 skill.machine-finance.text,回合开始时，若你控制至少 3 个机械随从，获得 4 金
@@ -1803,6 +1815,8 @@ skill.protozoa-aura-plus-5.text,你的原生生物界随从获得 +5/+5
 skill.protozoa-aura-plus-5.text.golden,你的原生生物界随从获得 +10/+10
 skill.protozoa-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为原生生物界，改为五次
 skill.protozoa-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为原生生物界，改为十次
+skill.pythagoras-harmony.text,战吼：使一个友方爬行纲随从获得 +2 攻击力
+skill.pythagoras-harmony.text.golden,战吼：使一个友方爬行纲随从获得 +4 攻击力
 skill.quantum-split.text,每当本随从击杀随从，召唤一个 4/7 的分裂副本
 skill.quantum-split.text.golden,每当本随从击杀随从，召唤两个 4/7 的分裂副本
 skill.quantum-superposition-chain.text,亡语：召唤两个 4/12 的量子副本
@@ -1861,6 +1875,8 @@ skill.shout.name,呐喊
 skill.shout.text,使一个友方随从获得一次成长
 skill.shout.text.golden,使一个友方随从获得两次成长
 skill.silence-random-2.text,使随机两个敌方随从本回合无法攻击
+skill.socratic-questioning.text,战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2
+skill.socratic-questioning.text.golden,战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+4
 skill.sonnet.name,十四行诗
 skill.sonnet.text,使你的所有随从获得一次成长
 skill.sonnet.text.golden,使你的所有随从获得两次成长
@@ -2073,6 +2089,8 @@ skill.wealth-of-nations.text,回合开始时，获得 5 金
 skill.wealth-of-nations.text.golden,回合开始时，获得 10 金
 skill.whale-fall.text,你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4
 skill.whale-fall.text.golden,你的其他哺乳纲随从获得 +0/+6；亡语：使你的所有随从获得 +0/+8
+skill.zhangheng-seismograph.text,战吼：使一个友方机械随从获得 +0/+2
+skill.zhangheng-seismograph.text.golden,战吼：使一个友方机械随从获得 +0/+4
 skill.zombie-king-death.text,亡语：使你的所有随从获得 +3 攻击力
 skill.zombie-king-death.text.golden,亡语：使你的所有随从获得 +6 攻击力
 ui.account.avatar_cancel,取消
