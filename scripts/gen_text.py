@@ -100,7 +100,7 @@ def generated_entries(root):
         for value, label in enum_labels[field].items():
             entries[prefix + value] = label
     # 玩法与科学分类展示名以 taxonomy.md 为唯一来源；属性表中文名用于冲突校验。
-    taxonomy_nodes, playstyles = validate_docs.parse_taxonomy(content / "taxonomy.md")
+    taxonomy_nodes, playstyles = validate_docs.parse_taxonomy(content / "spec" / "taxonomy.md")
     for playstyle_id, label in playstyles or []:
         entries[f"enum.playstyle.{playstyle_id}"] = label
     # 中立不是玩法表的一行，但 Token 与筛选需要同样的取值入口。

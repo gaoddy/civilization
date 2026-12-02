@@ -187,8 +187,8 @@ impl Taxonomy {
 
 ## 4. 卡牌数据生成
 
-- 唯一数据源：`docs/current/product/content/` 下的卡牌、技能实体文档与 `taxonomy.md`；`scripts/gen_card_data.py` 复用 `validate_docs.py` 的 front matter 与分类树解析。
-- 分类树与玩法清单由 `taxonomy.md` §1 / §2 解析为 `taxonomy.json`（`{nodes, playstyles}`）；客户端下发内容 `server/data/v0.1/client-content.json` 同源，由 `scripts/gen_client_data.py` 从同一份生成结果组装并附加展示费用 `display_cost`。展示名不进 JSON，由文本表 `enum.taxon.<id>` 与 `enum.playstyle.<id>` 提供。
+- 唯一数据源：`docs/current/product/content/entities/` 下的卡牌、技能实体文档与 `content/spec/taxonomy.md`；`scripts/gen_card_data.py` 复用 `validate_docs.py` 的 front matter 与分类树解析。
+- 分类树与玩法清单由 `content/spec/taxonomy.md` §1 / §2 解析为 `taxonomy.json`（`{nodes, playstyles}`）；客户端下发内容 `server/data/v0.1/client-content.json` 同源，由 `scripts/gen_client_data.py` 从同一份生成结果组装并附加展示费用 `display_cost`。展示名不进 JSON，由文本表 `enum.taxon.<id>` 与 `enum.playstyle.<id>` 提供。
 - 生成数据只含规则与标识，不含展示文本：`cards.json`、`skills.json` 没有 `name`、`text` 字段。卡牌 `card_type` / `categories` / `taxon` / `era` / `subtype`、`in_shop_pool`，技能与效果中的 `keyword`、DSL 筛选与枚举（`playstyle`、`taxon`、`play`、`prey`、`host`、`type`、`keyword`、进化选项等）一律为英文 id（如 `minion`、`mammal`、`felidae`、`industrial`、`ignore_taunt`）。展示文本由 `scripts/gen_text.py` 汇总到 `client/text/zh_CN.csv`，按 `card.<id>.name`、`skill.<id>.text` 等文本 id 取用；非池卡同样使用 `card.<id>.name`。
 - 经济与对局配置由生成器从产品数值文档口径抄录到 `config.json`（初始生命、棋盘/手牌/商店槽位、回合上限、伤害上下限、升时代费用、星级牌份数、商店概率、金币曲线）。
 - 输出确定性 JSON（UTF-8、两空格缩进、键排序、末尾换行）；生成物随源提交。
@@ -429,7 +429,7 @@ pub enum Params {
 
 ### 10.3 七下西洋（SevenVoyages）
 
-- 数据：`skill-templates/activate-seven-voyages.md` 编译为 `on_activate | SevenVoyages | self | { turns_max }`；`turns_max` 取值 1–7、默认 7，校验要求 `OnActivate` 与 `Selector::SelfCard`。
+- 数据：`entities/templates/activate-seven-voyages.md` 编译为 `on_activate | SevenVoyages | self | { turns_max }`；`turns_max` 取值 1–7、默认 7，校验要求 `OnActivate` 与 `Selector::SelfCard`。
 - 激活：`recruit::check_hero_power` 与 `check_minion_ability` 共用 `check_voyage_available`，在费用与次数校验后检查「技能含 `Op::SevenVoyages` 且 `player.seven_voyages.is_some()`」，命中返回 `SEVEN_VOYAGES_ACTIVE`；通过后先扣金币与次数，再由 `apply_seven_voyages` 以 `state.rng.below(Stream::Effects, turns_max) + 1` 得到 n，写入 `SevenVoyagesState { remaining: n, pending: 0, total: n }`。激活当回合计为第 1 个航行回合，当回合战斗结算即累计第一笔。
 - 结算：`resolve_real` 与 `resolve_ghost` 在战斗改变棋盘前截取本方快照（`board_a` / `board_b` / `own_board`），`board_slots` 取 `catalog.config.board_slots`（v0.1 为 7）；占位数 = 快照长度，空位数 = `board_slots - 占位数`。`voyage_result` 以 `seat_winner` 判定：`None`（双方同回合清场或无伤害僵局）为平，胜者为本座位为胜，否则为负；触行动上限的平局仍按 `seat_winner` 的胜/负口径。胜利或平局取 `max(占位数, 空位数)`，失败取 `min`，累计进 `pending`（`u16` 饱和加）并把 `remaining` 减 1；`remaining == 0` 后不再累计。
 - 到账：`Engine::start_turn` 给未出局座位分配当回合正常金币后检查 `seven_voyages`：`remaining == 0` 时把 `pending` 夹到 `u8` 上限并饱和加到 `gold`，随后清除状态，使该技能可再次使用；`remaining > 0` 时原样保留。到账不设上限，也不跨回合保留（未到账前 `pending` 属于航程状态，不计入金币）；航行途中出局或对局结束不会再走 `start_turn`，未到账的累计作废。

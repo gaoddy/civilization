@@ -1,8 +1,6 @@
-# 技能模板
+# 技能模板规范
 
-本目录存放 v0.1 的技能模板（作者层 L1）。模板是一段带参数的原子技能：触发时机、原语、选择器形状、参数域与文案模板都写在这里；技能实体（[技能索引](../skills/README.md)）只写模板 id 与参数，数值只出现在实例里。模板只在构建期存在，展开成 `effects` 后进入 `skills.json`，运行时与规则引擎不感知模板。
-
-字段规范、参数类型与渲染规则的权威说明见[技能规范与数据](../skill-system.md) §2.1；本文给写法与日常使用口径。
+本文是技能模板字段、参数类型、渲染规则与命名约定的权威说明；模板实体位于 `content/entities/templates/`，技能实体规范见[技能规范](skill.md)。模板只在构建期存在，展开成 `effects` 后进入 `skills.json`，运行时与规则引擎不感知模板。
 
 ## 1. 文件与字段
 
@@ -74,13 +72,21 @@ template: on-death-summon(token=seedling,count=1)
 
 **金色文案**：金色状态默认把 `int`、`count` 与关键词层数 ×2；模板提供 `text_golden` 时改用该文案，并用 `.x2` 只标记需要翻倍的产出数值，条件与阈值占位符保持原值。实例的 `text_golden` 优先于模板。
 
-**覆盖**：实例写了 `text` 时直接使用覆盖文案，不再渲染。当前共 5 个实例保留覆盖，逐条原因见[技能规范与数据](../skill-system.md) §2.1「例外清单」。
+**覆盖**：实例写了 `text` 时直接使用覆盖文案，不再渲染。当前共 5 个实例保留覆盖，原因如下：
+
+| 实例 | 原因 |
+| --- | --- |
+| `battlecry-friendly-plant-kingdom-growth-once` | 名词表 `plant` 渲染为「植物」，卡面写「植物界」 |
+| `trigger-fungus-single-plus-0-plus-3` | 名词表 `fungus` 渲染为「真菌界」，卡面写「真菌」 |
+| `deathrattle-summon-termite` | 卡面沿用手写「1/2 的白蚁」，与 `baiyi` 当前 2/2 不一致 |
+| `deathrattle-summon-3-termites` | 非池卡展示名已含数值，模板的 `{token.stats}` 会重复 |
+| `efficient-algorithm` | 两个模板组合，卡面文案没有「；」 |
 
 **组合**：实例的 `template` 可写多个调用，以 `；` 分隔；效果按顺序拼接，文案用「；」连接。
 
 ## 4. 卡面名词表
 
-模板里的 `taxon` / `playstyle` / `keyword` 文案来自[卡面名词表](../card-nouns.md)的四张表：分类节点、玩法、特殊筛选值、关键词文案。渲染器只从这张表取名词，不回退到 `taxonomy.md` 的显示名（卡面「动物」、分类树「动物界」）。模板用到的筛选值必须在表中有条目，缺失即校验错误。
+模板里的 `taxon` / `playstyle` / `keyword` 文案来自[卡面名词表](glossary.md)的四张表：分类节点、玩法、特殊筛选值、关键词文案。渲染器只从这张表取名词，不回退到 `taxonomy.md` 的显示名（卡面「动物」、分类树「动物界」）。模板用到的筛选值必须在表中有条目，缺失即校验错误。
 
 ## 5. 命名约定
 
@@ -106,4 +112,12 @@ template: on-death-summon(token=seedling,count=1)
 make data-check
 ```
 
-包含模板字段与参数声明校验、实例展开后的 DSL 校验（§9.4）、卡面名词表完整性，以及 `render_docs.py --check` 对派生文档的漂移检查。改了实例参数后若 `## 效果` 或卡牌派生行有变，运行 `make docs-render` 重写文档，再提交。
+包含模板字段与参数声明校验、实例展开后的 DSL 校验（[关键词与机制](../../rules/keywords-and-mechanics.md) §9.4）、卡面名词表完整性，以及 `render_docs.py --check` 对派生文档的漂移检查。改了实例参数后若 `## 效果` 或卡牌派生行有变，运行 `make docs-render` 重写文档，再提交。
+
+## 相关文档
+
+- [技能规范](skill.md)
+- [卡面名词表](glossary.md)
+- [技能索引](../entities/skills/README.md)
+- [模板实体](../entities/templates/README.md)
+- [关键词与机制](../../rules/keywords-and-mechanics.md)

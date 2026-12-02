@@ -56,7 +56,7 @@ def dumps(value):
 def load_docs(content, kind):
     """按给定内容根读取实体文档并校验文件名与 id 一致；按 id 排序。"""
     docs = []
-    for path in sorted((content / kind).glob("*.md")):
+    for path in sorted((content / "entities" / kind).glob("*.md")):
         if path.name == "README.md":
             continue
         doc = validate_docs.parse_front_matter(path)
@@ -431,7 +431,7 @@ def skill_entry(doc, renderer=None):
     }
 
 
-TAXONOMY_FILE = "taxonomy.md"
+TAXONOMY_FILE = "spec/taxonomy.md"
 # 分类树中文层级 → 生成物 rank；与 validate_docs.TAXONOMY_RANKS 保持一致。
 TAXONOMY_RANKS = {
     "界": "kingdom",

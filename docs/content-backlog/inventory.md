@@ -2,7 +2,7 @@
 
 > 状态：参考材料（不进入卡池）
 > 性质：内容设计参考材料，不进入已实现卡池，不代表已排期。本文件是卡牌素材设计的唯一库存文档，原先分散的卡牌设计、诺奖名册与设计角度已全部并入本文件。
-> 口径：`docs/current/product/content/`（626 张卡 + 32 张英雄）、规则引擎代码白名单（2026-11-25）；诺奖原始名单来自同目录 [nobel-laureates.md](nobel-laureates.md) 与 [nobel-laureates-zh.md](nobel-laureates-zh.md)，抓取于 2026-11-25。
+> 口径：`docs/current/product/content/entities/`（626 张卡 + 32 张英雄）、规则引擎代码白名单（2026-11-25）；诺奖原始名单来自同目录 [nobel-laureates.md](nobel-laureates.md) 与 [nobel-laureates-zh.md](nobel-laureates-zh.md)，抓取于 2026-11-25。
 
 ## 0. 本文件怎么读
 
@@ -22,9 +22,9 @@
 
 ### 1. 结论
 
-1. **三批共 152 张卡 + 7 个非池衍生物**：首批 26 张（20 随从 + 4 效果 + 2 英雄），扩展 94 张（66 随从 + 22 效果 + 6 英雄），诺奖效果牌 32 张（全部为效果牌）。首批对齐[版本路线](../../../../version-roadmap.md) §3 的「+20 随从、+2 英雄」增量；扩展批次是素材池的完整开掘，供后续版本按需取用，不代表一次性上线；诺奖批次只补效果牌，把诺奖素材里可结算的科学概念集中做成一套横向工具牌。
+1. **三批共 152 张卡 + 7 个非池衍生物**：首批 26 张（20 随从 + 4 效果 + 2 英雄），扩展 94 张（66 随从 + 22 效果 + 6 英雄），诺奖效果牌 32 张（全部为效果牌）。首批对齐[版本路线](../version-roadmap.md) §3 的「+20 随从、+2 英雄」增量；扩展批次是素材池的完整开掘，供后续版本按需取用，不代表一次性上线；诺奖批次只补效果牌，把诺奖素材里可结算的科学概念集中做成一套横向工具牌。
 2. **不新增玩法**：全部卡牌落在现有 13 个玩法内。「灵长类」「量子」「医学」用多 `play:` 归属、`taxon` 与 `subtype` 表达，不引入第 14 个玩法。扩展批次按现有卡池厚度反向配平：66 张随从里哺乳纲 0 张，鸟纲、昆虫纲、鱼纲、真菌界、细菌域、病毒各 6–7 张。
-3. **不新增常驻关键词**：新机制只用「参数、触发器、原语、技能模板」扩展；[关键词判定表](../../rules/keywords-and-mechanics.md) §1 的 16 个关键词不变。诺奖批次同样只复用这 16 个词，动态赋予的护盾与潜行走 `GrantKeyword`。
+3. **不新增常驻关键词**：新机制只用「参数、触发器、原语、技能模板」扩展；[关键词判定表](../current/product/rules/keywords-and-mechanics.md) §1 的 16 个关键词不变。诺奖批次同样只复用这 16 个词，动态赋予的护盾与潜行走 `GrantKeyword`。
 4. **可直接落地的 77 张**：复用现有技能或模板即可写成实体文档（支持状态 A）；其余只需新增技能模板或实例（B，45 张）。
 5. **需要引擎改动的 30 张**：集中在 9 项新机制——概率判定、出售触发与金币、递增成长、清除传染、献祭、属性互换、沉默、冻结、购买触发。诺奖批次贡献 7 张 C 类，全部落在上述机制内，不引入第 10 项。每项都按「可复用模板」设计，不做单卡子系统。
 6. **推荐顺序**：引擎 9 项 → 39 个新模板 → 69 个新技能 → 152 张卡 → 数据生成与模拟。任何一步都不先于上一步合入；扩展与诺奖批次都可以按玩法或学科切片分批落地。
@@ -33,7 +33,7 @@
 
 #### 2.1 必须满足的数据规则
 
-以下规则来自[卡牌规范与数据](../card-system.md) §1、§2 与[数值与经济](../../systems/economy-and-numbers.md) §5，本文所有卡都按此自检：
+以下规则来自[卡牌规范](../current/product/content/spec/card.md) §1、§2 与[数值与经济](../current/product/systems/economy-and-numbers.md) §5，本文所有卡都按此自检：
 
 | 约束 | 口径 |
 | --- | --- |
@@ -58,7 +58,7 @@
 本文的「已支持/需新增」按 2026-11-25 的代码白名单判定，不按文档口径：
 
 - 触发白名单在 `server/crates/rule-engine/src/effects/parse.rs` 的 `TRIGGERS`，共 18 个；
-- 原语白名单在同一文件的 `OPS`，共 23 个；[关键词与机制](../../rules/keywords-and-mechanics.md) §9.3 只列了其中 15 个，`Mimic`、`Devour`、`Detonate`、`Convert`、`Revive`、`Recall`、`Salvage`、`Latent` 未在该表出现，实际已可解析。
+- 原语白名单在同一文件的 `OPS`，共 23 个；[关键词与机制](../current/product/rules/keywords-and-mechanics.md) §9.3 只列了其中 15 个，`Mimic`、`Devour`、`Detonate`、`Convert`、`Revive`、`Recall`、`Salvage`、`Latent` 未在该表出现，实际已可解析。
 - 招募路径与战斗路径的原语可达性不同：`Detonate`、`Convert`、`Revive`、`Recall`、`Salvage` 在招募路径直接返回空结果，只能挂在战斗触发（如 `OnDeath`、`OnCombatStart`）上；`Decompose` 同理只发生在战斗内。
 - 本文没有使用上述招募不可达原语，避免出现「卡面写了、结算无声」的卡。
 
@@ -443,12 +443,12 @@ OnPlayEffect|GainGold|self|amount=3
 
 | 位置 | 变更 | 原因 |
 | --- | --- | --- |
-| [分类树与玩法](../taxonomy.md) §1 | 新增 `cercopithecidae \| 猴科 \| primates \| 科 \| 猴类`，以及扩展批次的 45 个科/目级叶子（清单见 §9.2） | 衍生物、泰特拉一世与扩展物种的 `taxon` 需要叶子 |
-| [卡面名词](../card-nouns.md) §1 | 新增 `primates \| 灵长目`；如模板文案使用猴科，再新增 `cercopithecidae \| 猴科` | 模板只从名词表取卡面写法，不回退分类树 |
+| [分类树与玩法](../current/product/content/spec/taxonomy.md) §1 | 新增 `cercopithecidae \| 猴科 \| primates \| 科 \| 猴类`，以及扩展批次的 45 个科/目级叶子（清单见 §9.2） | 衍生物、泰特拉一世与扩展物种的 `taxon` 需要叶子 |
+| [卡面名词](../current/product/content/spec/glossary.md) §1 | 新增 `primates \| 灵长目`；如模板文案使用猴科，再新增 `cercopithecidae \| 猴科` | 模板只从名词表取卡面写法，不回退分类树 |
 | 文本表 | `gen_text.py` 重新生成卡名、英雄介绍、技能文案与金色文案 | 新卡与新技能的展示文本 |
 | 校验脚本 | 英雄总数 32 → 40；新增触发/原语/参数/前缀校验 | 见 §9 |
-| [数值与经济](../../systems/economy-and-numbers.md) §1 | 补充 `GainGold` 的每回合来源上限（`OnSell` ≤3、`GainGold` 合计 ≤5），并声明七下西洋等既有来源不受限 | 新金币原语需要与既有「不设上限」口径区分 |
-| 索引 | [卡牌索引](../cards/README.md)、[英雄卡索引](../heroes/README.md)、[技能索引](../skills/README.md) 补行 | 文档契约 |
+| [数值与经济](../current/product/systems/economy-and-numbers.md) §1 | 补充 `GainGold` 的每回合来源上限（`OnSell` ≤3、`GainGold` 合计 ≤5），并声明七下西洋等既有来源不受限 | 新金币原语需要与既有「不设上限」口径区分 |
+| 索引 | [卡牌索引](../current/product/content/entities/cards/README.md)、[英雄卡索引](../current/product/content/entities/heroes/README.md)、[技能索引](../current/product/content/entities/skills/README.md) 补行 | 文档契约 |
 
 `subtype` 只取文本表已有的通用值：首批用 `primate`、`quantum`、`robot`、`medicine`、`microbiology`、`physics`、`chemistry`、`economics`、`mathematics`、`art`、`invention`、`communication`；扩展批次按玩法取 `bird`、`insect`、`fish`、`mollusk`、`ocean`、`fungus`、`bacteria`、`protozoa`、`virus`、`reptile`、`moss`、`fern`、`flower`、`tree`、`crop`、`aquatic-plant`、`robot`、`invention`、`navigation`、`computer`、`spaceflight`、`animal`，均已在文本表中存在。
 
@@ -548,7 +548,7 @@ OnPlayEffect|GainGold|self|amount=3
 
 ### 7. 卡牌设计
 
-以下字段块可直接转成实体文档；`## 属性` 表、`## 效果`、`## 设计说明`、`## 出处` 在落地时按[卡牌规范](../card-system.md) §1 的正文约定补齐。
+以下字段块可直接转成实体文档；`## 属性` 表、`## 效果`、`## 设计说明`、`## 出处` 在落地时按[卡牌规范](../current/product/content/spec/card.md) §1 的正文约定补齐。
 
 #### 7.1 随从牌（20）
 
@@ -1458,7 +1458,7 @@ health: 2
 
 扩展批次新增的 45 个分类叶子：`actinomycetaceae`、`actinophryidae`、`auriculariaceae`、`bifidobacteriaceae`、`bombycidae`、`chamaeleonidae`、`cicadidae`、`cupressaceae`、`cyaneidae`、`cyanobacteriaceae`、`difflugiidae`、`droseraceae`、`entamoebidae`、`falconidae`、`ganodermataceae`、`gorgoniidae`、`gymnotidae`、`helicobacteraceae`、`hepadnaviridae`、`hericiaceae`、`herpesviridae`、`hypocreaceae`、`ichneumonidae`、`iguanidae`、`istiophoridae`、`lampyridae`、`menuridae`、`noctilucaceae`、`nymphaeaceae`、`pennatulidae`、`phasmatidae`、`phrynosomatidae`、`picornaviridae`、`pleuronectidae`、`prion-incertae-sedis`、`protopteridae`、`pseudomonadaceae`、`raphidae`、`sphenodontidae`、`spirulidae`、`sternidae`、`toxotidae`、`trilobitidae`、`trochilidae`、`virgaviridae`。
 
-英雄总数 32 是 `scripts/validate_docs.py` 的硬断言，加入三批后改为 40；`card-system.md` 与 `skill-system.md` 的期望输出同步更新。
+英雄总数 32 是 `scripts/validate_docs.py` 的硬断言，加入三批后改为 40；[数据总览](../current/product/content/data-overview.md)与[技能规范](../current/product/content/spec/skill.md)的期望输出同步更新。
 
 #### 9.3 校验命令
 
@@ -3007,12 +3007,12 @@ make check
 - 已在本库存「卡牌设计」部分 §7.9 做了一版只含效果牌的 32 张近似方案：不实现上述 7 个新子系统，用属性互换、复制、沉默、冻结、献祭、群体身材等现有原语表达概念；原机制仍按前一条单独评估。
 - 已在本库存「诺奖全量名册」部分做了全量覆盖：1028 位得主/机构一人一卡，科学三奖做随从、文学/和平/经济做效果牌，技能用 36 个奖项效果池按年份轮转，名册阶段不做平衡。
 - 如果做「诺奖英雄」：优先鲍林（双奖）、卡里科（mRNA）、杜德纳（CRISPR）、辛顿（神经网络）、纳什（博弈论）。英雄必须与同名随从同 id、同 `categories`，且技能只能主动 / 被动。
-- 改卡后必须跑 `python3 scripts/validate_docs.py`，并同步 `card-system.md` 的数据总览与 `cards/README.md` 索引。
+- 改卡后必须跑 `python3 scripts/validate_docs.py`，并同步 [数据总览](../current/product/content/data-overview.md)与 [卡牌索引](../current/product/content/entities/cards/README.md)。
 
 ## 相关文档
 
 - [诺贝尔奖得主与获奖理由（中文版）](nobel-laureates-zh.md)
-- [卡牌规范与数据](../card-system.md)
+- [卡牌规范](../current/product/content/spec/card.md)
 - [内容参考材料](README.md)
-- [内容素材库](../../../../content-backlog.md)
-- [版本路线与风险](../../../../version-roadmap.md)
+- [内容素材库](README.md)
+- [版本路线与风险](../version-roadmap.md)

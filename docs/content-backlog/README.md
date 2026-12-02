@@ -1,11 +1,10 @@
 # 内容素材库
 
 > 状态：未排期
-> 来源：[卡牌规范与数据](current/product/content/card-system.md) §4.3、§4.4 与 §6
 
-本文登记未进入 v0.1 卡池、保留给后续版本的素材及再评估方向；不描述后续版本的具体排期与卡牌数值。跨版本文档。
+本文登记未进入当前卡池、保留给后续版本的素材、设计库存与参考名单；不描述当前已实现卡池与后续版本排期。跨版本文档，位于 `current/` 之外。
 
-## 未采用素材
+## 1. 未采用素材
 
 以下素材未进入首版卡池，保留给后续版本，不得在未评估前直接上线：
 
@@ -33,17 +32,27 @@
 | 伦琴 / 普朗克 / 海森堡 / 麦克斯韦 / 拉瓦锡 / 开普勒 / 哥白尼 / 欧拉 / 费米 | 学者 | 数量太多，先保留作后续扩展 | 按学科分批上线 |
 | 弗洛伊德 / 李斯特 / 莫顿 / 列文虎克 / 弗莱明 | 学者 | 机制为空 | 医学/心理学子标签 |
 
-**已作为英雄卡上线**：亚当·斯密（人类）、爱迪生（机械）、巴斯德（病毒）已作为 v0.1 英雄卡上线，同时保留同 id、同名的随从卡在随从池，见[英雄卡索引](current/product/content/heroes/README.md)与[卡牌索引](current/product/content/cards/README.md)。
+**已作为英雄卡上线**：亚当·斯密（人类）、爱迪生（机械）、巴斯德（病毒）已作为 v0.1 英雄卡上线，同时保留同 id、同名的随从卡在随从池，见[英雄卡索引](../current/product/content/entities/heroes/README.md)与[卡牌索引](../current/product/content/entities/cards/README.md)。
 
-## 诺奖素材
+## 2. 设计库存与参考名单
 
-- [诺贝尔奖得主与获奖理由](current/product/content/reference/nobel-laureates.md)：1901–2026 年六奖全部得主与官方英文获奖理由，作为内容设计原始材料。
-- [诺贝尔奖得主与获奖理由（中文版）](current/product/content/reference/nobel-laureates-zh.md)：同一名单的中文译本，供中文阅读与内容设计使用。
+| 文档 | 内容 |
+| --- | --- |
+| [内容素材库存](inventory.md) | 152 张精选设计、1028 位诺奖得主/机构全量名册、引擎支持矩阵、新机制与技能模板、诺奖设计角度 |
+| [诺贝尔奖得主与获奖理由](nobel-laureates.md) | 1901–2026 年六奖全部得主与官方英文获奖理由 |
+| [诺贝尔奖得主与获奖理由（中文版）](nobel-laureates-zh.md) | 同一名单的中文译本，供中文阅读与内容设计使用 |
+| [卡牌与机制增强设计指导](design-guidance.md) | 后续内容设计的可玩性、娱乐性、竞技性与探索性原则 |
 
-## 卡牌设计
+- 库存中的设计均为草案，未排期、未进入卡池；落地时以 `python3 scripts/validate_docs.py` 与 `make data-check` 为准。
+- 库存与上线池的落地机制：卡牌 front matter 的 `in_shop_pool` 缺省为 `false`，新卡默认只进库存；挑选上线时改为 `true`。
 
-- [内容素材库存](current/product/content/reference/content-inventory.md)：全部卡牌素材的唯一库存文档；含 152 张精选设计（首批 26 + 扩展 94 + 诺奖效果牌 32）、1028 位诺奖得主/机构全量名册（一人一卡）、引擎支持矩阵、新机制与技能模板，以及诺奖设计角度与风险边界。
+## 3. v0.1 素材取舍
+
+[v0.1 卡池素材取舍](v01-material-selection.md) 记录首版卡池成型时的素材保留、合并、剔除与改名，以及新增卡牌的原因；属于历史记录，数字不随玩法扩充更新。
 
 ## 相关文档
 
-- [卡牌规范与数据](current/product/content/card-system.md)
+- [卡牌规范](../current/product/content/spec/card.md)
+- [内容入口](../current/product/content/README.md)
+- [需求总表](../requirements/README.md)
+- [版本路线与风险](../version-roadmap.md)

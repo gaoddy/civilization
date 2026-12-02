@@ -39,4 +39,4 @@
 ## 关联文档
 
 - [版本路线与风险](../version-roadmap.md) §3
-- [内容素材库存](../current/product/content/reference/content-inventory.md) §7.1–§7.4
+- [内容素材库存](../content-backlog/inventory.md) §7.1–§7.4

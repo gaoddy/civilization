@@ -47,8 +47,8 @@ M0–M1b 之后的首版剩余能力已实现：赛后数据回顾、房间生�
 1. [设计总纲](../../current/product/overview/design-overview.md) 与[概念与定位](../../current/product/overview/concept-and-positioning.md)
 2. [核心规则](../../current/product/rules/core-rules.md)、[关键词与机制](../../current/product/rules/keywords-and-mechanics.md)、[时代与场景](../../current/product/rules/eras-and-scenarios.md)
 3. [数值与经济](../../current/product/systems/economy-and-numbers.md)
-4. [卡牌规范与数据](../../current/product/content/card-system.md) 与[卡牌索引](../../current/product/content/cards/README.md)；英雄卡见[英雄卡索引](../../current/product/content/heroes/README.md)
-5. [技能规范与数据](../../current/product/content/skill-system.md) 与[技能索引](../../current/product/content/skills/README.md)
+4. [卡牌规范](../../current/product/content/spec/card.md) 与[卡牌索引](../../current/product/content/entities/cards/README.md)；英雄卡见[英雄卡索引](../../current/product/content/entities/heroes/README.md)
+5. [技能规范](../../current/product/content/spec/skill.md) 与[技能索引](../../current/product/content/entities/skills/README.md)
 6. [模式](../../current/product/systems/modes.md)、[房间与邀请](../../current/product/systems/rooms-and-invites.md) 与[好友](../../current/product/systems/friends.md)
 7. [联网与技术架构](../../current/technical/architecture/network-architecture.md)
 
@@ -60,8 +60,8 @@ M0–M1b 之后的首版剩余能力已实现：赛后数据回顾、房间生�
 - 未确认事项：[open-questions.md](open-questions.md)
 - 验收记录：[acceptance.md](acceptance.md)
 - 已实现现状：[当前实现状态](../../current/README.md)
-- 跨版本路线：[版本路线与风险](../../version-roadmap.md)、[内容素材库](../../content-backlog.md)
+- 跨版本路线：[版本路线与风险](../../version-roadmap.md)、[内容素材库](../../content-backlog/README.md)
 
 ## 数据与校验
 
-卡牌与技能实体文档是唯一数据源；卡牌字段规范（英雄卡见 §2.1）见[卡牌规范与数据](../../current/product/content/card-system.md)，技能字段规范见[技能规范与数据](../../current/product/content/skill-system.md)；每次修改后运行 `python3 scripts/validate_docs.py`。
+卡牌与技能实体文档是唯一数据源；卡牌字段规范（英雄卡见 §2.1）见[卡牌规范](../../current/product/content/spec/card.md)，技能字段规范见[技能规范](../../current/product/content/spec/skill.md)；每次修改后运行 `python3 scripts/validate_docs.py`。

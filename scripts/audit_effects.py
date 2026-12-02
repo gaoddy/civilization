@@ -17,7 +17,7 @@ import skill_templates
 import validate_docs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_SKILLS = ROOT / "docs" / "current" / "product" / "content" / "skills"
+DEFAULT_SKILLS = ROOT / "docs" / "current" / "product" / "content" / "entities" / "skills"
 
 # 带层数/数值的关键词：赋予时必须带 value，其余关键词禁止 value。
 # breed / assemble 的层数写在 keyword 上（如「breed 2」），contagion 的层数写在 value 上。
@@ -136,7 +136,10 @@ def audit(skills_dir):
             violations.append(f"{skill_id}: 缺少 template 字段")
             continue
         if renderer is None:
-            renderer = skill_templates.Renderer(pathlib.Path(skills_dir).parent)
+            root = pathlib.Path(skills_dir).parent
+            if root.name == "entities":
+                root = root.parent
+            renderer = skill_templates.Renderer(root)
         try:
             segments = renderer.instance_segments(doc)
         except ValueError as exc:

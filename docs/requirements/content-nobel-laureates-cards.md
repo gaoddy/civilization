@@ -38,4 +38,4 @@
 
 ## 关联文档
 
-- [内容素材库存](../current/product/content/reference/content-inventory.md) 第二部分
+- [内容素材库存](../content-backlog/inventory.md) 第二部分

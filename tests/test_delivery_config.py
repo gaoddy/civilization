@@ -137,13 +137,13 @@ class DeliveryConfigTests(unittest.TestCase):
 
     def test_data_check_scope_regexes_cover_each_group(self):
         patterns = data_check_regexes()
-        self.assertRegex("docs/current/product/content/cards/alan-turing.md", patterns["CONTENT"])
+        self.assertRegex("docs/current/product/content/entities/cards/alan-turing.md", patterns["CONTENT"])
         self.assertRegex("docs/current/product/systems/economy-and-numbers.md", patterns["CONTENT"])
         self.assertNotRegex("docs/versions/v0.2/product/content/achievements/steam.md", patterns["CONTENT"])
         self.assertNotRegex("docs/current/technical/client/client.md", patterns["CONTENT"])
 
         self.assertRegex("docs/versions/v0.2/product/content/achievements/steam.md", patterns["ACHIEVEMENT"])
-        self.assertNotRegex("docs/current/product/content/cards/alan-turing.md", patterns["ACHIEVEMENT"])
+        self.assertNotRegex("docs/current/product/content/entities/cards/alan-turing.md", patterns["ACHIEVEMENT"])
 
         self.assertRegex("client/ui/foo.gd", patterns["TEXTURE"])
         self.assertRegex("docs/current/technical/client/textures.md", patterns["TEXTURE"])
@@ -152,7 +152,7 @@ class DeliveryConfigTests(unittest.TestCase):
         for path in ("Makefile", "make/content.mk", "scripts/gen_text.py", "scripts/run_parallel.py"):
             with self.subTest(path=path):
                 self.assertRegex(path, patterns["TOOLING"])
-        self.assertNotRegex("docs/current/product/content/cards/alan-turing.md", patterns["TOOLING"])
+        self.assertNotRegex("docs/current/product/content/entities/cards/alan-turing.md", patterns["TOOLING"])
 
     def test_client_check_and_check_gate_use_expected_data_check(self):
         client_text = (ROOT / "make" / "client.mk").read_text()

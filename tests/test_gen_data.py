@@ -25,7 +25,7 @@ class GenCardDataTest(unittest.TestCase):
     def test_skills_and_non_pool_cards(self):
         out = gen_card_data.build(ROOT)
         self.assertNotIn("tokens.json", out)
-        skills_dir = ROOT / "docs/current/product/content/skills"
+        skills_dir = ROOT / "docs/current/product/content/entities/skills"
         expected = sum(1 for path in skills_dir.glob("*.md") if path.name != "README.md")
         self.assertEqual(len(json.loads(out["skills.json"])), expected)
         cards = json.loads(out["cards.json"])

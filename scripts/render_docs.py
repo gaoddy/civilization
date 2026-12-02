@@ -22,6 +22,7 @@ CONTENT = pathlib.Path("docs") / "current" / "product" / "content"
 
 README = "README.md"
 SKILL_INDEX_HEADER = "| 技能 | 关键词 | 文本 | 引用数 |"
+TEMPLATE_INDEX_HEADER = "| 模板 | 类型 | 触发 | 原语 |"
 
 
 def _set_section(text, heading, body):
@@ -93,7 +94,7 @@ def _card_body(card, skills, renderer):
 
 def _prepare_context(content, keyword_labels):
     """填充 validate_docs 的展示上下文，供 expected_*_attrs 使用。"""
-    nodes, playstyles = validate_docs.parse_taxonomy(content / "taxonomy.md")
+    nodes, playstyles = validate_docs.parse_taxonomy(content / "spec" / "taxonomy.md")
     validate_docs.TAXONOMY_NODES = nodes or {}
     validate_docs.TAXONOMY_CHILDREN = {}
     validate_docs.TAXONOMY_ORDER = {
@@ -148,6 +149,46 @@ def _render_readme(text, skills, renderer, refs):
     return text
 
 
+def _template_index_rows(templates):
+    """模板索引表行，按 id 升序；keyword 模板没有触发与原语。"""
+    rows = []
+    for template_id in sorted(templates):
+        doc = templates[template_id]
+        rows.append(f"| [{template_id}]({template_id}.md) | "
+                    f"{doc.get('kind') or 'effect'} | {doc.get('trigger', '—')} "
+                    f"| {doc.get('op', '—')} |")
+    return rows
+
+
+def _render_template_readme(text, templates):
+    """重建模板索引表行与文档数；表格之外的手写内容原样保留。"""
+    lines = text.split("\n")
+    rebuilt = []
+    index = 0
+    replaced = False
+    while index < len(lines):
+        if lines[index].strip() == TEMPLATE_INDEX_HEADER:
+            if index + 1 >= len(lines):
+                raise ValueError("模板索引缺少表头分隔行")
+            rebuilt.extend([lines[index], lines[index + 1]])
+            index += 2
+            while index < len(lines) and lines[index].startswith("|"):
+                index += 1
+            rebuilt.extend(_template_index_rows(templates))
+            replaced = True
+            continue
+        rebuilt.append(lines[index])
+        index += 1
+    if not replaced:
+        raise ValueError("模板索引缺少表头")
+    text = "\n".join(rebuilt)
+    text, count = re.subn(r"(下的 )\d+( 个模板实体)",
+                          rf"\g<1>{len(templates)}\g<2>", text)
+    if count != 1:
+        raise ValueError("模板索引缺少「下的 N 个模板实体」说明")
+    return text
+
+
 def _render(content, keyword_labels):
     """返回 {相对路径: 渲染后文本}。"""
     content = pathlib.Path(content)
@@ -175,7 +216,7 @@ def _render_context(content, renderer, keyword_labels):
         for skill_id in card_skills:
             refs[skill_id] = refs.get(skill_id, 0) + 1
     rendered = {}
-    for path in sorted((content / "skills").glob("*.md")):
+    for path in sorted((content / "entities" / "skills").glob("*.md")):
         if path.name == README:
             continue
         doc = validate_docs.parse_front_matter(path)
@@ -183,7 +224,7 @@ def _render_context(content, renderer, keyword_labels):
         text = _set_section(text, "属性", _table(_skill_table(doc, keyword_labels)))
         text = _set_section(text, "效果", [renderer.instance_text(doc)])
         rendered[path.relative_to(content).as_posix()] = text
-    for path in sorted((content / "cards").glob("*.md")):
+    for path in sorted((content / "entities" / "cards").glob("*.md")):
         if path.name == README:
             continue
         doc = validate_docs.parse_front_matter(path)
@@ -192,7 +233,7 @@ def _render_context(content, renderer, keyword_labels):
         text = _set_section(text, "属性", _table(_attrs_rows(attrs)))
         text = _set_section(text, "效果", _card_body(doc, skills, renderer))
         rendered[path.relative_to(content).as_posix()] = text
-    for path in sorted((content / "heroes").glob("*.md")):
+    for path in sorted((content / "entities" / "heroes").glob("*.md")):
         if path.name == README:
             continue
         doc = validate_docs.parse_front_matter(path)
@@ -200,10 +241,21 @@ def _render_context(content, renderer, keyword_labels):
         attrs = validate_docs.expected_hero_attrs(doc, skills)
         text = _set_section(text, "属性", _table(_attrs_rows(attrs)))
         rendered[path.relative_to(content).as_posix()] = text
-    readme_path = content / "skills" / README
+    readme_path = content / "entities" / "skills" / README
     if readme_path.exists():
-        rendered["skills/README.md"] = _render_readme(
+        rendered["entities/skills/README.md"] = _render_readme(
             readme_path.read_text(encoding="utf-8"), skills, renderer, refs)
+    templates = {}
+    template_dir = content / "entities" / "templates"
+    for path in sorted(template_dir.glob("*.md")):
+        if path.name == README:
+            continue
+        doc = validate_docs.parse_front_matter(path)
+        templates[doc["id"]] = doc
+    readme_path = template_dir / README
+    if readme_path.exists():
+        rendered["entities/templates/README.md"] = _render_template_readme(
+            readme_path.read_text(encoding="utf-8"), templates)
     return rendered
 
 

@@ -40,7 +40,9 @@ AURA_VALUE_RE = re.compile(
 )
 # 光环技能触发：卡牌声明 `aura_core` 时必须与技能里的触发一致。
 AURA_TRIGGERS = {"aura", "conditional_aura"}
-TAXONOMY_FILE = ROOT / "taxonomy.md"
+SPEC = ROOT / "spec"
+ENTITIES = ROOT / "entities"
+TAXONOMY_FILE = SPEC / "taxonomy.md"
 # 分类树层级：中文编辑值 → 生成物 rank。
 TAXONOMY_RANKS = {"界": "kingdom", "门": "phylum", "纲": "class", "目": "order",
                   "科": "family", "技术分类": "technique", "学科": "discipline"}
@@ -88,7 +90,7 @@ CARD_TYPES = set(i18n_terms.CARD_TYPES)
 KEYWORD_BASES = set(i18n_terms.KEYWORD_BASES)
 # 卡牌/技能关键词允许 decompose；GrantKeyword 参数仍沿用 i18n_terms 的既有集合。
 ALL_KEYWORD_BASES = KEYWORD_BASES | {"decompose"}
-CARD_IDS = {path.stem for path in (ROOT / "cards").glob("*.md") if path.name != "README.md"}
+CARD_IDS = {path.stem for path in (ENTITIES / "cards").glob("*.md") if path.name != "README.md"}
 ACHIEVEMENT_EVENTS = {"时代升级", "关键词组合", "成长触发", "卡牌使用", "三连合成"}
 EFFECT_TRIGGERS = {
     "OnPlay", "OnPlayEffect", "OnUse", "OnActivate", "OnTurnStart",
@@ -885,9 +887,10 @@ def skill_count_errors(doc, skill_map):
     return errors
 
 
-def load(kind, required, root=ROOT):
+def load(kind, required, root=ROOT, nested=True):
+    base = root / "entities" if nested else root
     docs = []
-    for path in sorted((root / kind).glob("*.md")):
+    for path in sorted((base / kind).glob("*.md")):
         if path.name == "README.md":
             continue
         try:
@@ -1000,7 +1003,7 @@ def card_enum_labels(raw, root=ROOT, kind="cards"):
     """从卡牌或英雄属性表收集枚举 id → 中文名；同一 id 映射冲突时报错。"""
     labels = {field: {} for field in ENUM_COLUMNS}
     for doc in raw:
-        table = parse_attr_table(root / kind / doc["_file"])
+        table = parse_attr_table(root / "entities" / kind / doc["_file"])
         if table is None:
             continue
         for field in ENUM_COLUMNS:
@@ -1327,7 +1330,7 @@ def check_skills():
             fail(f"{name}: {message}")
         for message in check_text_trigger(text, raw_effects):
             fail(f"{name}: {message}")
-        path = ROOT / "skills" / name
+        path = ENTITIES / "skills" / name
         table = parse_attr_table(path)
         if table is None:
             fail(f"{name}: 缺少「## 属性」表")
@@ -1355,7 +1358,7 @@ def check_attr_tables(raw, skill_map):
     global ENUM_LABELS
     ENUM_LABELS = card_enum_labels(raw)
     for doc in raw:
-        path = ROOT / "cards" / doc["_file"]
+        path = ENTITIES / "cards" / doc["_file"]
         table = parse_attr_table(path)
         if table is None:
             fail(f"{doc['_file']}: 缺少「## 属性」表")
@@ -1371,7 +1374,7 @@ def check_attr_tables(raw, skill_map):
 
 def check_hero_attr_tables(heroes, skill_map):
     for doc in heroes:
-        path = ROOT / "heroes" / doc["_file"]
+        path = ENTITIES / "heroes" / doc["_file"]
         table = parse_attr_table(path)
         if table is None:
             fail(f"{doc['_file']}: 缺少「## 属性」表")
@@ -1390,14 +1393,14 @@ def check_card_rendering(raw, skill_map, kind="cards"):
         expected = rendered_text(doc, skill_map)
         if expected is None:
             continue
-        actual = body_text(ROOT / kind / doc["_file"])
+        actual = body_text(ENTITIES / kind / doc["_file"])
         if actual != expected:
             fail(f"{doc['_file']}: 「## 效果」与技能文本拼接不一致：{actual!r} != {expected!r}")
 
 
 def check_card_sources(raw, kind="cards"):
     for doc in raw:
-        text = (ROOT / kind / doc["_file"]).read_text(encoding="utf-8")
+        text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
         section = source_section(text)
         if section is None or not section:
             fail(f"{doc['_file']}: 缺少「## 出处」或内容为空")
@@ -1619,7 +1622,7 @@ def check_cards(skill_map):
     if len(skillless) != 1:
         fail(f"无技能随从 {len(skillless)} 张，期望 1 张（仅造物工具卡）")
     for c in skillless:
-        if body_text(ROOT / "cards" / c["_file"]) != "无":
+        if body_text(ENTITIES / "cards" / c["_file"]) != "无":
             fail(f"{c['_file']}: 无技能随从的「## 效果」必须为「无」")
 
     for c in minions:
@@ -1754,7 +1757,7 @@ def check_hero_cards(cards, minions, effects, skill_map):
         elif not 40 <= len(intro.strip()) <= 80:
             fail(f"{doc['_file']}: introduction 长度 {len(intro.strip())}，期望 40–80")
         else:
-            text = (ROOT / "heroes" / doc["_file"]).read_text(encoding="utf-8")
+            text = (ENTITIES / "heroes" / doc["_file"]).read_text(encoding="utf-8")
             body = section_text(text, "简介")
             if body is None:
                 fail(f"{doc['_file']}: 缺少「## 简介」小节")
@@ -1795,14 +1798,14 @@ def check_hero_cards(cards, minions, effects, skill_map):
             legacy = [k for k in LEGACY_HERO_FIELDS if k in doc]
             if legacy:
                 fail(f"{doc['_file']}: 残留英雄技能字段 {legacy}")
-            text = (ROOT / kind / doc["_file"]).read_text(encoding="utf-8")
+            text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
             if re.search(r"(?m)^## 英雄技能\s*$", text):
                 fail(f"{doc['_file']}: 不得再有「## 英雄技能」小节")
     return heroes
 
 
 def check_achievements():
-    achievements = load("achievements", ACHIEVEMENT_FIELDS, V02_ROOT)
+    achievements = load("achievements", ACHIEVEMENT_FIELDS, V02_ROOT, nested=False)
     if len(achievements) != 6:
         fail(f"成就数量 {len(achievements)}，期望 6")
     for key in ("id", "name", "steam_api_name"):
@@ -1826,7 +1829,7 @@ def check_achievements():
 
 def check_auras(minions):
     for c in minions:
-        text = body_text(ROOT / "cards" / c["_file"])
+        text = body_text(ENTITIES / "cards" / c["_file"])
         for part in re.split(r"[；;]", text):
             part = part.strip()
             if not (part.startswith("你的") and "随从获得" in part):
@@ -1839,7 +1842,7 @@ def check_auras(minions):
 def check_enemy_selectors(raw):
     picks = ("随机", "最左侧", "攻击力最高", "全体")
     for doc in raw:
-        text = body_text(ROOT / "cards" / doc["_file"])
+        text = body_text(ENTITIES / "cards" / doc["_file"])
         for phrase in ("对一个敌方随从", "使一个敌方随从"):
             if phrase in text and not any(pick in text for pick in picks):
                 fail(f"{doc['_file']}: 单体敌方目标缺少选择器（随机/最左侧/攻击力最高/全体）")

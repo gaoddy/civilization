@@ -2,7 +2,7 @@
 
 > 依赖：[设计总纲](../overview/design-overview.md)（§6.2、§6.3、§6.4、§6.10）、[关键词与机制](../rules/keywords-and-mechanics.md)、[时代与场景](../rules/eras-and-scenarios.md)
 > 状态：已实现
-> 说明：本文是 [卡牌规范与数据](../content/card-system.md)（卡牌数据）的校验依据。卡牌数值低于本文下限即为数据错误。
+> 说明：本文是 [卡牌规范](../content/spec/card.md)（卡牌数据）的校验依据。卡牌数值低于本文下限即为数据错误。
 
 本文描述金币、升时代、商店概率、牌池与伤害曲线；不描述具体卡牌与实现。归属已实现产品状态的系统规则。
 
@@ -164,4 +164,4 @@
 ## 相关文档
 
 - [核心规则](../rules/core-rules.md)
-- [卡牌规范与数据](../content/card-system.md)
+- [卡牌规范](../content/spec/card.md)

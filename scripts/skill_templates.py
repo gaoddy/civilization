@@ -10,8 +10,8 @@ import pathlib
 import re
 
 CONTENT = pathlib.Path("docs") / "current" / "product" / "content"
-TEMPLATE_DIR = "skill-templates"
-NOUN_FILE = "card-nouns.md"
+TEMPLATE_DIR = "entities/templates"
+NOUN_FILE = "spec/glossary.md"
 
 ARG_TYPES = (
     "token", "card", "taxon", "playstyle",
@@ -230,7 +230,7 @@ class Renderer:
         self.tokens = {}
         self.cards = {}
         self.pool_cards = {}
-        for path in sorted((content / "cards").glob("*.md")):
+        for path in sorted((content / "entities" / "cards").glob("*.md")):
             if path.name == "README.md":
                 continue
             doc = validate_docs.parse_front_matter(path)

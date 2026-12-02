@@ -2,7 +2,7 @@
 
 > 依赖：[设计总纲](../overview/design-overview.md)（§6.6、§6.8）、[核心规则](core-rules.md)（§5）
 > 状态：已实现
-> 说明：本文是卡牌文本的唯一词表。[卡牌规范与数据](../content/card-system.md) §2.1「英雄卡」与实现中的效果解析器只能使用这里的词与模板；出现新词必须先进本表并回写 00-设计总纲。
+> 说明：本文是卡牌文本的唯一词表。[卡牌规范](../content/spec/card.md) §2.1「英雄卡」与实现中的效果解析器只能使用这里的词与模板；出现新词必须先进本表并回写 00-设计总纲。
 
 本文描述关键词判定、结算顺序、临时增益与效果文本模板；不描述具体卡牌与数值曲线。归属已实现产品状态的规则。
 
@@ -257,7 +257,7 @@
 
 ### 9.1 结构
 
-技能是效果文本的实体，卡牌（含英雄卡）一律通过 `skills` 引用技能获得效果。一条技能效果由四段组成：`Trigger × Selector × Op × Duration`；主动技能在技能实体上带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀确定时机（见[技能规范与数据](../content/skill-system.md)）。静态光环以 `Aura` / `ConditionalAura` 作为触发登记（§8），动作仍复用 §9.3 的常规原语，不单设光环原语。
+技能是效果文本的实体，卡牌（含英雄卡）一律通过 `skills` 引用技能获得效果。一条技能效果由四段组成：`Trigger × Selector × Op × Duration`；主动技能在技能实体上带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀确定时机（见[技能规范](../content/spec/skill.md)）。静态光环以 `Aura` / `ConditionalAura` 作为触发登记（§8），动作仍复用 §9.3 的常规原语，不单设光环原语。
 
 ### 9.2 选择器
 
@@ -300,7 +300,7 @@
 
 ### 9.4 数据语法
 
-技能模板在构建期把参数展开为单行效果 DSL（见[技能规范与数据](../content/skill-system.md) §2.1），技能实例不手写 DSL。DSL 语法：
+技能模板在构建期把参数展开为单行效果 DSL（见[技能规范](../content/spec/skill.md) §2.1），技能实例不手写 DSL。DSL 语法：
 
 ```
 <effect>[ ; <effect>...]
@@ -385,4 +385,4 @@ health = base.health + growth（每次 +1）+ Σ aura.health + Σ modifier.healt
 ## 相关文档
 
 - [核心规则](core-rules.md)
-- [卡牌规范与数据](../content/card-system.md)
+- [卡牌规范](../content/spec/card.md)

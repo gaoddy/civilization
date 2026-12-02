@@ -1,11 +1,11 @@
-# 技能规范与数据
+# 技能规范
 
-> 依赖：[卡牌规范与数据](card-system.md) §2.1「英雄卡」、[关键词与机制](../rules/keywords-and-mechanics.md)
+> 依赖：[卡牌规范](card.md) §2.1「英雄卡」、[关键词与机制](../../rules/keywords-and-mechanics.md)
 > 状态：已实现
-> 数据：`docs/current/product/content/skills/`（461 份，文件名 = id）
-> 模板：`docs/current/product/content/skill-templates/`（文件名 = id）
+> 数据：`docs/current/product/content/entities/skills/`（文件名 = id）
+> 模板：`docs/current/product/content/entities/templates/`（文件名 = id）
 
-本文描述技能实体的定义、字段规范、引用与渲染规则、共享规则、数据总览与校验方式；不描述具体实现与后续版本技能。归属已实现产品状态的内容。
+本文描述技能实体的定义、字段规范、引用与渲染规则、共享规则与校验方式；数据分布见[数据总览](../data-overview.md)，不描述具体实现与后续版本技能。归属已实现产品状态的内容。
 
 ## 1. 定义与关系
 
@@ -14,7 +14,7 @@
 - **技能实例**：技能实体文档只写模板调用与参数，不写结构化效果与文案；数值只出现在参数里。
 - **效果牌**：本质上是一定携带技能的卡牌，必须携带至少 1 个技能，技能数量不设上限。
 - **随从牌**：可携带 0–N 个技能；省略 `skills` 等于不带技能。
-- **英雄卡**：`content/heroes/` 下的独立卡牌，只有身份与技能字段；技能同样全部通过 `skills` 引用，不含 `card_type`、数值、时代与科学分类（见 [卡牌规范](card-system.md) §2.1）。
+- **英雄卡**：`content/entities/heroes/` 下的独立卡牌，只有身份与技能字段；技能同样全部通过 `skills` 引用，不含 `card_type`、数值、时代与科学分类（见 [卡牌规范](card.md) §2.1）。
 - **关键词**：不再是卡牌字段，而是技能上的属性 `keyword`；卡牌的关键词由所引用技能派生。
 
 技能 `id` 与卡牌 `id` 分属两个命名空间，各自查重，允许同名。
@@ -23,13 +23,13 @@
 
 ## 2. 字段规范
 
-每个技能一个文档：`docs/current/product/content/skills/<id>.md`，文件名等于 `id`。文档由 YAML front matter 与正文组成。
+每个技能一个文档：`docs/current/product/content/entities/skills/<id>.md`，文件名等于 `id`。文档由 YAML front matter 与正文组成。
 
 | 字段 | 必填 | 取值域 | 说明 |
 | --- | --- | --- | --- |
 | `id` | 是 | `^[a-z][a-z0-9-]*$` | 技能命名空间内唯一；必须等于文件名 |
 | `name` | 条件必填 | 自由 | 显示名；被效果牌引用或属于主动技能的技能必填，普通随从技能可省略；运行时由文本表 `skill.<id>.name` 承载 |
-| `keyword` | 否 | 16 个常驻关键词的英文 id（含层数：`breed N`、`assemble N`、`armor N`） | 该技能使携带者登记的关键词；赋予他人关键词的效果不填。取值见[关键词与机制](../rules/keywords-and-mechanics.md) §1 |
+| `keyword` | 否 | 16 个常驻关键词的英文 id（含层数：`breed N`、`assemble N`、`armor N`） | 该技能使携带者登记的关键词；赋予他人关键词的效果不填。取值见[关键词与机制](../../rules/keywords-and-mechanics.md) §1 |
 | `text` | 否 | 自由 | 文案覆盖；不填时由模板渲染，填写后优先于模板渲染。运行时由文本表 `skill.<id>.text` 承载 |
 | `text_golden` | 否 | 自由 | 金色文案覆盖；不填时由模板的 `text_golden` 或按模板文案自动翻倍数字参数。运行时由文本表 `skill.<id>.text.golden` 承载，与普通文案相同时不生成该键 |
 | `template` | 是 | `模板 id(参数=值, ...)`，多个模板以 `；` 分隔 | 模板调用；参数只绑定到同一条模板。语法见 §2.1 |
@@ -42,7 +42,7 @@
 
 **编码约定**：front matter 一行一个字段；模板调用的参数用 `,`、多个模板用 `；`；模板展开后的 `effects` 段用 `|`、效果用 `;`、参数用 `,`。
 
-**正文约定**：一级标题在 `name` 存在时为显示名，否则为 `id`；`## 属性` 用表格复述 `id`、关键词与模板，主动技能再加「费用」「每回合次数」两行；`## 效果` 写渲染后的文案。属性表与 front matter 必须一致，由 §6 的校验脚本交叉核对，派生行由 `render_docs.py` 重写。
+**正文约定**：一级标题在 `name` 存在时为显示名，否则为 `id`；`## 属性` 用表格复述 `id`、关键词与模板，主动技能再加「费用」「每回合次数」两行；`## 效果` 写渲染后的文案。属性表与 front matter 必须一致，由 §5 的校验脚本交叉核对，派生行由 `render_docs.py` 重写。
 
 **`text` 的形态**：沿用卡面现有写法。战吼、亡语、繁衍、装配、播种、进化、传染等带触发关键词的效果保留前缀（如「战吼：使一个友方随从获得一次成长」）；主动技能不带前缀，由 `cost` / `uses_per_turn` 判定为主动；其余被动技能保留触发前缀（如「战斗开始时…」「每回合首次刷新时…」）。
 
@@ -56,50 +56,9 @@
 
 ### 2.1 技能模板与渲染
 
-模板是作者层的原子技能，每个模板一个文档：`content/skill-templates/<id>.md`，文件名等于 `id`，模板命名空间内唯一。模板与实例的分工、写法与示例见[技能模板说明](skill-templates/README.md)。
+模板是作者层的原子技能，每个模板一个文档：`content/entities/templates/<id>.md`，文件名等于 `id`。模板字段、参数类型、效果与文案渲染规则、卡面名词表与例外清单的权威说明见[技能模板规范](template.md)，本文不重复。
 
-| 字段 | 必填 | 取值域 | 说明 |
-| --- | --- | --- | --- |
-| `id` | 是 | `^[a-z][a-z0-9-]*$` | 模板命名空间内唯一；必须等于文件名 |
-| `kind` | 否 | `effect`（缺省）/ `keyword` | `keyword` 模板只提供文案，不产生效果段 |
-| `trigger` | `kind=effect` 必填 | §9.4 触发白名单 | 触发时机 |
-| `op` | `kind=effect` 必填 | §9.4 原语白名单 | 结构化动作 |
-| `selector` | `kind=effect` 必填 | §9.4 选择器语法 | 可含 `{参数}` 占位 |
-| `params` | 否 | `key={参数}, ...` | 可含占位；无参数时省略 |
-| `arg.<name>` | 否 | `<类型> [min..max] [default=值]` | 参数声明，一行一个 |
-| `text` | 是 | 文案模板 | 可含占位符，见渲染规则 |
-| `text_golden` | 否 | 文案模板 | 金色文案；不填时按 `text` 自动翻倍数字参数。用于条件与阈值不翻倍、只有产出数值翻倍的模板 |
-
-**参数类型**：
-
-| 类型 | 取值 | 默认渲染 `{name}` | 修饰符 |
-| --- | --- | --- | --- |
-| `token` | 非池卡 id（`in_shop_pool: false`） | 展示名 | `.stats` → 攻/血 |
-| `card` | 进池卡 id（`in_shop_pool: true`） | 卡牌名 | `.stats` → 攻/血 |
-| `taxon` | 分类节点 id | 卡面名词 | — |
-| `playstyle` | 玩法 id | 卡面名词 | — |
-| `keyword` | 关键词 id，可带层数（`breed 2`） | 名称 + 层数 | `.name` 仅名称、`.level` 仅层数、`.text` 关键词整段文案 |
-| `int` | 整数 | 数字 | `.cn` → 中文数词、`.x2` → 金色时 ×2 |
-| `count` | 整数 1–4 | 中文数词（一/两/三/四） | `.num` → 数字、`.x2` → 金色时 ×2 |
-| `duration` | `permanent` / `combat` | 空串 | `.suffix` → `combat` 为「直到回合结束」，`permanent` 为空 |
-
-**效果渲染**：把 `selector` / `params` 里的 `{参数}` 替换为实例值，与 `trigger`、`op` 拼成 `Trigger|Op|Selector|Params`，再走 §9.4 的同一套解析与校验。默认值只参与文案渲染，不参与效果渲染：实例未提供的参数，其 `k={k}` 段整段省略；模板需要固定数值时直接在 `params` 里写字面量（如 `duration=permanent`）。
-
-**文案渲染**：占位符写作 `{name}` 或 `{name.modifier}`；未知占位符、未声明参数、缺失必填参数都是校验错误。实例写了 `text` 时直接使用覆盖文案，不再渲染。多个模板的效果按顺序拼接，文案用「；」连接。
-
-**金色文案**：金色状态默认把 `int`、`count` 与关键词层数 ×2；模板或实例提供 `text_golden` 时改用该文案，并用 `.x2` 只标记需要翻倍的产出数值，条件与阈值占位符保持原值。
-
-**卡面名词表**：`content/card-nouns.md`，四张表——分类节点（`taxon` → 卡面名词，如 `animalia` → 动物）、玩法（`playstyle` → 机械、真菌界）、特殊筛选值（`other=true` → 其他、`type=minion` → 随从、`id=<卡牌 id>` → 卡名）、关键词文案（关键词 id → 卡面整段文案，层数位写 `{N}`）。渲染器只从这张表取名词，不回退到 `taxonomy.md` 的显示名：卡面用「动物」，分类树写「动物界」，两者不能混用。
-
-**例外清单**：实例保留 `text` 覆盖的共 5 个，原因如下：
-
-| 实例 | 原因 |
-| --- | --- |
-| `battlecry-friendly-plant-kingdom-growth-once` | 名词表 `plant` 渲染为「植物」，卡面写「植物界」 |
-| `trigger-fungus-single-plus-0-plus-3` | 名词表 `fungus` 渲染为「真菌界」，卡面写「真菌」 |
-| `deathrattle-summon-termite` | 卡面沿用手写「1/2 的白蚁」，与 `baiyi` 当前 2/2 不一致 |
-| `deathrattle-summon-3-termites` | 非池卡展示名已含数值，模板的 `{token.stats}` 会重复 |
-| `efficient-algorithm` | 两个模板组合，卡面文案没有「；」 |
+实例只写 `template` 调用与参数；构建期展开为 `effects` 并渲染 `text`，`effects` 不写在实例上，也不进入 `## 属性` 表。实例的 `text` 只用于模板无法逐字覆盖的特殊措辞。
 
 ### 2.2 按科学分类与玩法筛选
 
@@ -170,50 +129,7 @@ OnAllyKill|Decompose|self|basis=pre_kill,duration=permanent
 - 技能文本变化时，所有引用它的卡牌（含英雄卡）同步变化；这是共享引用的预期行为。
 - 同一技能被多张卡引用时，各自结算，互不影响。
 
-## 5. 数据总览
-
-| 维度 | 数量 |
-| --- | --- |
-| 技能总数 | 461 |
-| 经卡牌 `skills` 引用的技能 | 251 |
-| 仅经英雄卡 `skills` 引用的技能 | 7 |
-| 既未被卡牌也未被英雄引用的技能 | 4 |
-| 引用技能的效果牌 | 100（每张 1 个技能） |
-| 引用技能的随从牌 | 308 |
-| 不带技能的随从牌 | 24 |
-| 卡牌技能引用 | 538 段效果单元 |
-
-461 个技能中，418 个经卡牌 `skills` 引用，39 个仅由英雄卡引用（原有 7 个：`binomial-nomenclature`、`cold-damage-treatise`、`mass-energy-equivalence`、`materia-medica`、`mechanism-art`、`radium`、`seven-voyages`；第五章为 32 位英雄各补充 1 个第二技能），其余 4 个既未被卡牌也未被英雄引用。48 张不带技能的随从牌中，47 张是非池衍生随从，另 1 张是池内的 `einstein-fridge`（爱因斯坦冰箱，3 星 3/5，效果为「无」）。卡牌技能共 610 段引用（随从 457 段 + 效果牌 153 段），其中 2 处「若其为<筛选对象>」条件变体已并回前一段（见 §2「技能边界」）。
-
-### 5.1 筛选键使用分布
-
-按实例模板展开后的效果中实际出现的筛选键统计，含 `selector.filters` 与 `timesIf` / `condition` / `when` 里的筛选条件（同一技能内同一键只计一次）：
-
-| 筛选键 | 取值示例 | 使用技能数 |
-| --- | --- | --- |
-| `taxon` | `taxon=animalia`、`taxon=canidae` | 22 |
-| `playstyle` | `playstyle=machine`、`playstyle=plant`、`playstyle=virus` | 74 |
-| `keyword` | `keyword=breed`、`keyword=taunt`、`keyword=poison` | 0 |
-| `type` | `type=minion` | 3 |
-| `id` | `id=gongjianshou` | 1 |
-| `other` | `other=true` | 20 |
-| `play` / `prey` / `host` / `subtype` | — | 0 |
-
-`timesIf` 共 2 处，分别为 `timesIf=taxon:hominidae:2` 与 `timesIf=playstyle:plant:2`；`condition` 共 6 处，均按 `taxon` 统计阵营内数量（`taxon=animalia` 1 处、`taxon=hominidae` 5 处）；`when` 共 3 处，其中 1 处按 `taxon=animalia` 限定触发对象、2 处按 `taxon=hominidae` 限定。数值以脚本统计为准，改技能后同步更新。
-
-### 5.2 共享度
-
-| 技能 | 引用数 |
-| --- | --- |
-| `shout` 战吼 | 22 |
-| `keyword-taunt` 嘲讽 | 21 |
-| `keyword-contagion` 传染 | 16 |
-| `keyword-sow` 播种 | 16 |
-| `keyword-ignore-taunt` 无视嘲讽 | 12 |
-
-引用数由校验脚本按卡牌（不含英雄卡）统计，不写入技能实体文档；另有并列 11 次引用（`keyword-windfury`、`keyword-breed-1`、`keyword-assemble-1`），表中从略。
-
-## 6. 校验
+## 5. 校验
 
 每次修改技能或卡牌文档后必须运行：
 
@@ -230,9 +146,9 @@ python3 scripts/validate_docs.py
 5. 卡牌 `## 效果` 与所引用技能 `text` 按顺序拼接的结果一致；
 6. 卡牌属性表的「技能」「关键词」行与 front matter、技能 `keyword` 一致；主动技能的属性表含「费用」「每回合次数」两行；
 7. 英雄卡恰好 32 张，每张英雄卡都有同 id 的同名随从卡且 `name` / `categories` 一致，`skills` 各自维护、不比较；英雄卡引用的技能不得登记 `keyword`，且必须符合主动/被动语义：有 `cost` 的技能只能有 `OnActivate` 触发，无 `cost` 的技能只能有光环、首次刷新、战斗开始或回合开始等被动触发；随从与效果牌不得再有 `is_hero`；卡牌不得残留旧版独立的技能字段或小节；
-8. 每个技能都有 `template` 字段；模板文档存在、参数名已声明、取值在域内、必填参数齐全；模板展开后的 DSL 按[关键词与机制](../rules/keywords-and-mechanics.md) §9.4 校验：段数 3–4 段、触发与动作原语在白名单内、选择器合法（筛选值为英文 id、分类节点合法、玩法 id 合法）、`duration` 取值合法、参数写作 `key=value`；`timesIf` 使用「键:值:次数」；`Decompose` 必须带 `basis` 与 `duration`；`OnKill` / `OnAllyKill` 在触发白名单内；
+8. 每个技能都有 `template` 字段；模板文档存在、参数名已声明、取值在域内、必填参数齐全；模板展开后的 DSL 按[关键词与机制](../../rules/keywords-and-mechanics.md) §9.4 校验：段数 3–4 段、触发与动作原语在白名单内、选择器合法（筛选值为英文 id、分类节点合法、玩法 id 合法）、`duration` 取值合法、参数写作 `key=value`；`timesIf` 使用「键:值:次数」；`Decompose` 必须带 `basis` 与 `duration`；`OnKill` / `OnAllyKill` 在触发白名单内；
 9. 技能文本的固定前缀与触发时机一致：「战吼」对应 `OnPlay`、「亡语」对应 `OnDeath`、「战斗开始时」对应 `OnCombatStart`、「回合开始时」对应 `OnTurnStart`、「每回合首次刷新时」对应 `OnFirstRefresh`、「每当」对应事件类触发、「分解：」对应 `OnKill` / `OnFriendlyDeath` / `OnAllyKill`、`你的…随从获得` 句式对应 `Aura`、「若你控制」对应 `ConditionalAura`；
-10. 卡牌分类字段按[卡牌规范与数据](card-system.md) §1.1 校验：`categories` 至少 1 条 `play:`、玩法取值不含 `neutral`、条目与顺序合法、`prey:` / `host:` 只允许生物卡；`taxon` 为分类树叶子；英雄与同 id 随从的 `categories` 一致；
+10. 卡牌分类字段按[卡牌规范](card.md) §1.1 校验：`categories` 至少 1 条 `play:`、玩法取值不含 `neutral`、条目与顺序合法、`prey:` / `host:` 只允许生物卡；`taxon` 为分类树叶子；英雄与同 id 随从的 `categories` 一致；
 11. 专属关键词按玩法与分类校验：`decompose` 仅 play 命中真菌界/细菌域、`assemble` 仅 play 命中机械（含造物六类工具卡）、`sow` 仅 play 命中植物界、`evolve` 仅生物卡；
 12. 派生小节由 `python3 scripts/render_docs.py --check` 校验：技能 `## 属性` 的派生行、技能与卡牌的 `## 效果` 无漂移；`make data-check` 已包含这一步。
 13. `OnActivate` 有两个可达入口：英雄通过 `UseHeroPower` 结算英雄卡 `skills` 中的主动技能，棋盘随从通过 `UseMinionAbility` 结算该随从卡 `skills` 中的主动技能；随从入口要求技能属于该随从卡且为主动技能。随从引用 `OnPlayEffect`（效果牌入口）仍不可达，校验器直接报错。
@@ -247,6 +163,6 @@ python3 -m unittest discover -s tests -v
 
 ## 相关文档
 
-- [技能索引](skills/README.md)
-- [卡牌规范与数据](card-system.md)
-- [关键词与机制](../rules/keywords-and-mechanics.md)
+- [技能索引](../entities/skills/README.md)
+- [卡牌规范](card.md)
+- [关键词与机制](../../rules/keywords-and-mechanics.md)

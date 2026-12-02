@@ -1,6 +1,6 @@
 # 版本规划与风险
 
-> 依赖：[设计总纲](current/product/overview/design-overview.md)（§2、§3、§7）、[卡牌规范与数据](current/product/content/card-system.md)、[联网与技术架构](current/technical/architecture/network-architecture.md)
+> 依赖：[设计总纲](current/product/overview/design-overview.md)（§2、§3、§7）、[卡牌规范](current/product/content/spec/card.md)、[联网与技术架构](current/technical/architecture/network-architecture.md)
 > 状态：规划中
 > 说明：里程碑按依赖关系与止损线排序，不设人周估算，不作为排期依据。
 

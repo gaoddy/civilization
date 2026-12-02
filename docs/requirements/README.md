@@ -86,6 +86,6 @@
 
 - [版本路线与风险](../version-roadmap.md)
 - [版本总览](../versions/README.md)
-- [内容素材库](../content-backlog.md)
+- [内容素材库](../content-backlog/README.md)
 - [销量预测](../sales-forecast.md)
 - [决策记录：AI 补位与托管](../decisions/0001-ai-bot-fill-and-no-takeover.md)

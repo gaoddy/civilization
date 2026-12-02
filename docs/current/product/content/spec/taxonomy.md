@@ -1,6 +1,6 @@
 # 分类树与玩法
 
-> 依赖：[卡牌规范与数据](card-system.md)、[技能体系](skill-system.md)
+> 依赖：[卡牌规范](card.md)、[技能规范](skill.md)
 > 状态：已实现
 > 数据：本文件即分类树、玩法表与关联分类的唯一编辑源
 
@@ -393,5 +393,5 @@
 
 ## 相关文档
 
-- [卡牌文档索引](cards/README.md)
-- [技能体系](skill-system.md)
+- [卡牌文档索引](../entities/cards/README.md)
+- [技能规范](skill.md)

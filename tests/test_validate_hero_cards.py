@@ -117,7 +117,7 @@ HERO_SKILLS = {
 
 class RealHeroCardsTest(unittest.TestCase):
     def test_no_skill_id_keeps_hero_prefix(self):
-        for path in sorted((vd.ROOT / "skills").glob("*.md")):
+        for path in sorted((vd.ENTITIES / "skills").glob("*.md")):
             if path.name == "README.md":
                 continue
             doc = vd.parse_front_matter(path)
@@ -125,14 +125,14 @@ class RealHeroCardsTest(unittest.TestCase):
 
     def test_real_hero_cards_reference_existing_skills(self):
         skills = {}
-        for path in sorted((vd.ROOT / "skills").glob("*.md")):
+        for path in sorted((vd.ENTITIES / "skills").glob("*.md")):
             if path.name == "README.md":
                 continue
             doc = vd.parse_front_matter(path)
             skills[doc["id"]] = doc
 
         heroes = []
-        for path in sorted((vd.ROOT / "heroes").glob("*.md")):
+        for path in sorted((vd.ENTITIES / "heroes").glob("*.md")):
             if path.name == "README.md":
                 continue
             doc = vd.parse_front_matter(path)
@@ -158,12 +158,12 @@ class RealHeroCardsTest(unittest.TestCase):
     def test_hero_and_minion_pools_share_ids(self):
         hero_ids = {
             vd.parse_front_matter(path)["id"]
-            for path in (vd.ROOT / "heroes").glob("*.md")
+            for path in (vd.ENTITIES / "heroes").glob("*.md")
             if path.name != "README.md"
         }
         card_ids = {
             vd.parse_front_matter(path)["id"]
-            for path in (vd.ROOT / "cards").glob("*.md")
+            for path in (vd.ENTITIES / "cards").glob("*.md")
             if path.name != "README.md"
         }
         self.assertEqual(hero_ids, hero_ids & card_ids, "每张英雄卡都应有同名随从卡")
@@ -272,8 +272,10 @@ class HeroCardsTest(unittest.TestCase):
             skills = {"light-speed-strike": SKILL}
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
+            entities = root / "entities"
+            entities.mkdir()
             for kind, docs in (("cards", cards), ("heroes", heroes)):
-                directory = root / kind
+                directory = entities / kind
                 directory.mkdir()
                 for doc in docs:
                     body = "# 标题\n"
@@ -282,6 +284,7 @@ class HeroCardsTest(unittest.TestCase):
                     (directory / doc["_file"]).write_text(body, encoding="utf-8")
             vd.errors.clear()
             with mock.patch.object(vd, "ROOT", root), \
+                    mock.patch.object(vd, "ENTITIES", entities), \
                     mock.patch.object(vd, "load", return_value=heroes):
                 vd.check_hero_cards(cards, minions, list(effects), skills)
             return list(vd.errors)

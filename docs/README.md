@@ -11,6 +11,7 @@
 | [releases/](releases/README.md) | 已发布版本的更新内容 |
 | [decisions/](decisions/README.md) | 跨版本的已采用决策与已否决请求 |
 | [requirements/](requirements/README.md) | 全部产品需求的总表与单个需求文档 |
+| [content-backlog/](content-backlog/README.md) | 未排期的内容素材、设计库存与参考名单 |
 | [assets/](assets/README.md) | 素材原始文件：设计参考用的矢量源与深底预览，不进入运行时 |
 | `plan/` | 实施计划，本地保留、不提交 |
 
@@ -31,10 +32,9 @@
 | 文档 | 内容 |
 | --- | --- |
 | [版本路线与风险](version-roadmap.md) | 开发顺序、里程碑、各版本内容增量、风险与止损线 |
-| [内容素材库](content-backlog.md) | 未进入首版卡池、保留给后续版本的素材与再评估方向 |
 | [销量预测](sales-forecast.md) | 分档销量预测、四层预测方法与达成目标的执行清单 |
 | [销量预测外部数据](sales-forecast-sources.md) | 预测引用的外部数据、原始值、获取方式与已知偏差 |
 
 ## 数据与校验
 
-卡牌实体文档是唯一数据源，索引于[卡牌索引](current/product/content/cards/README.md)；32 张英雄卡在 `content/heroes/` 单独索引于[英雄卡索引](current/product/content/heroes/README.md)；一致性由 `python3 scripts/validate_docs.py` 校验。
+卡牌实体文档是唯一数据源，索引于[卡牌索引](current/product/content/entities/cards/README.md)；32 张英雄卡在 `content/entities/heroes/` 单独索引于[英雄卡索引](current/product/content/entities/heroes/README.md)；一致性由 `python3 scripts/validate_docs.py` 校验。

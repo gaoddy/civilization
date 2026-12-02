@@ -427,5 +427,5 @@
 
 ## 相关文档
 
-- [卡牌规范与数据](../current/product/content/card-system.md)
-- [技能系统](../current/product/content/skill-system.md)
+- [卡牌规范](../current/product/content/spec/card.md)
+- [技能系统](../current/product/content/spec/skill.md)

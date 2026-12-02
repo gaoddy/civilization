@@ -236,8 +236,8 @@
 - [关键词与机制](../rules/keywords-and-mechanics.md)：16 个关键词的精确判定
 - [时代与场景](../rules/eras-and-scenarios.md)：七个时代各自的设计意图
 - [数值与经济](../systems/economy-and-numbers.md)：金币曲线、商店概率、牌池份数
-- [卡牌索引](../content/cards/README.md)：全部随从与效果牌实体数据
-- [英雄卡索引](../content/heroes/README.md)：32 张英雄卡与各自的技能
+- [卡牌索引](../content/entities/cards/README.md)：全部随从与效果牌实体数据
+- [英雄卡索引](../content/entities/heroes/README.md)：32 张英雄卡与各自的技能
 - [模式](../systems/modes.md)：会战模式
 
 ## 相关文档

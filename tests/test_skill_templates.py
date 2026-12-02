@@ -13,7 +13,7 @@ import validate_docs
 class NounTableTest(unittest.TestCase):
     def test_load_nouns_requires_all_tables(self):
         nouns = skill_templates.load_nouns(
-            ROOT / "docs/current/product/content/card-nouns.md")
+            ROOT / "docs/current/product/content/spec/glossary.md")
         self.assertEqual(nouns.taxon["animalia"], "动物")
         self.assertEqual(nouns.playstyle["machine"], "机械")
         self.assertEqual(nouns.playstyle["fungus"], "真菌界")
@@ -57,8 +57,8 @@ class TemplateParseTest(unittest.TestCase):
 
     def test_load_templates_reads_documents(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "skill-templates"
-            path.mkdir()
+            path = pathlib.Path(tmp) / "entities" / "templates"
+            path.mkdir(parents=True)
             (path / "on-death-summon.md").write_text(
                 "---\nid: on-death-summon\ntrigger: OnDeath\nop: Summon\n"
                 "selector: self\narg.token: token\n"
@@ -198,6 +198,6 @@ class RenderTest(unittest.TestCase):
         }
         for skill_id, noun in cases.items():
             doc = validate_docs.parse_front_matter(
-                ROOT / f"docs/current/product/content/skills/{skill_id}.md")
+                ROOT / f"docs/current/product/content/entities/skills/{skill_id}.md")
             self.assertEqual(self.renderer.instance_text(doc), doc["text"])
             self.assertIn(noun, self.renderer.instance_text({**doc, "text": None}))
