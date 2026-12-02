@@ -28,7 +28,7 @@ CLIENT_BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 	client-run client-run-platform-check client-run-check client-run-ios-check _client-run-macos _client-run-ios _client-run-invalid \
 	client-env-check client-export-templates client-export client-export-platform-check \
 	client-export-ios-project _client-export-macos _client-export-local _client-export-steam _client-export-ios \
-	_client-export-android _client-export-invalid client-export-android-check client-sign-steam client-notarize steam-upload \
+	_client-export-android _client-export-invalid client-export-android-check client-sign-steam client-notarize-check client-notarize steam-upload \
 	ui-wireframe ui-wireframe-all ui-preview ui-preview-check \
 	run export run-iphone run-ipad run-phone run-tablet run-desktop run-ios \
 	export-macos export-local export-steam export-ios export-android export-aab \
@@ -450,11 +450,16 @@ client-sign-steam:
 	echo "已签名：$$app"; \
 	echo "已打包：$$zip"
 
-# 签名与公证：依赖 client-sign-steam 的签名产物，提交 notarytool 并 staple 票据，
-# 最后交给 Gatekeeper 复核。产物与上次导出同号同环境。
-client-notarize: client-sign-steam
-	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-notarize 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
+# 公证前置：只检查 NOTARY_PROFILE，先于签名执行；缺失时不留已签名未 staple 的产物。
+client-notarize-check:
 	@[ -n "$(NOTARY_PROFILE)" ] || { echo "需要 NOTARY_PROFILE（用 xcrun notarytool store-credentials 创建）" >&2; exit 1; }
+
+# 签名与公证：先过 client-notarize-check，再依赖 client-sign-steam 的签名产物，
+# 提交 notarytool 并 staple 票据，最后交给 Gatekeeper 复核。产物与上次导出同号同环境。
+# .NOTPARALLEL：避免 -j 下检查与签名并行，检查失败时仍先完成了签名。
+.NOTPARALLEL: client-notarize
+client-notarize: client-notarize-check client-sign-steam
+	@[ "$$(uname -s)" = "Darwin" ] || { echo "client-notarize 仅支持 macOS（当前 $$(uname -s)）" >&2; exit 1; }
 	@id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
 	app="$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
 	zip="$(STEAM_OUTPUT)/Civilization-steam-$$id.zip"; \
@@ -474,7 +479,7 @@ steam-upload:
 	@id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
 	app="$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
 	[ -d "$$app" ] || { echo "缺少 $$app，先运行 make client-export PLATFORM=steam" >&2; exit 1; }; \
-	codesign --verify --deep --strict "$$app" 2>/dev/null || { echo "产物未签名或签名无效，先运行 make client-notarize" >&2; exit 1; }; \
+	codesign --verify --deep --strict "$$app" 2>/dev/null || { echo "产物未签名或签名无效，先运行 make client-sign-steam 或 make client-notarize" >&2; exit 1; }; \
 	mkdir -p "$(STEAM_OUTPUT)/build"; \
 	sed -e 's|__APP_ID__|$(STEAM_APP_ID)|g' -e 's|__DEPOT_ID__|$(STEAM_DEPOT_ID)|g' \
 	  -e "s|__APP_NAME__|Civilization-steam-$$id.app|g" \

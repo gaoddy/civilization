@@ -80,6 +80,8 @@ release-android-internal: release-check-env client-export-android-check
 # macOS Steam 公证：导出 Steam 包 → client-sign-steam 签名 → fastlane 公证与 staple。
 # Steam 包不读 CLIENT_SERVER_URL（SERVER_URL 直接写进构建配置），ENV 只作为发布门禁，
 # 因此不调用 client-env-check。凭证在 source 之后检查，缺失时不触发 Godot 导出。
+# 嵌套导出必须清掉 ENV 与 env：命令行的 ENV 会经环境变量与 MAKEFLAGS 传给子 make，
+# 命中 client-export-platform-check 的 Steam 守卫（PLATFORM=steam 不支持 ENV）而失败。
 release-macos-notarize: release-check-env
 	@set -e; set -a; $(load_release_env); set +a; \
 	missing=0; \
@@ -95,8 +97,8 @@ release-macos-notarize: release-check-env
 	  echo "缺少环境变量：APP_STORE_CONNECT_API_KEY_PATH 或 APP_STORE_CONNECT_API_KEY_CONTENT" >&2; missing=1; \
 	fi; \
 	[ "$$missing" = 0 ] || exit 1; \
-	$(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=steam; \
+	env -u ENV -u env MAKEFLAGS= $(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=steam; \
 	$(CLIENT_NESTED_MAKE) --no-print-directory client-sign-steam; \
 	id=$$($(CLIENT_BUILD_INFO) id --env steam --watch client); \
-	app="$(CURDIR)/$(STEAM_OUTPUT)/Civilization-steam-$$id.app"; \
+	app="$(abspath $(STEAM_OUTPUT))/Civilization-steam-$$id.app"; \
 	CIVILIZATION_MACOS_APP="$$app" $(FASTLANE) macos notarize
