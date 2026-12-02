@@ -6936,7 +6936,6 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-friendly-plant-growth-once",
       "heredity"
     ],
     "subtype": "organism",
@@ -12413,7 +12412,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "alternating-current"
+      "tesla-arc"
     ],
     "subtype": "physics",
     "taxon": "hominidae"

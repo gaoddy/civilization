@@ -7,7 +7,7 @@
 | [activate-friendly-growth-twice](activate-friendly-growth-twice.md) | 无 | 使一个友方随从获得两次成长 | 1 |
 | [activate-mass-contagion](activate-mass-contagion.md) | 无 | 使敌方所有随从获得 3 层传染 | 1 |
 | [algorithm-optimization](algorithm-optimization.md) | 无 | 每回合首次刷新时，获得 1 金 | 0 |
-| [alternating-current](alternating-current.md) | 无 | 使一个友方随从获得无视嘲讽直到回合结束 | 1 |
+| [alternating-current](alternating-current.md) | 无 | 使一个友方随从获得无视嘲讽直到回合结束 | 0 |
 | [amber-multi](amber-multi.md) | 无 | 你的其他植物随从获得 +1 攻击力；亡语：使你的所有随从获得 +0/+3 | 1 |
 | [ammonite-multi](ammonite-multi.md) | battlecry | 战吼：召唤一个 5/5 的菊石幼体；亡语：召唤一个 5/5 的菊石幼体 | 1 |
 | [amoeba-mother-chain](amoeba-mother-chain.md) | deathrattle | 亡语：召唤一个 6/16 的变形虫幼子 | 1 |
@@ -68,7 +68,6 @@
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
 | [battlecry-friendly-mammal-growth-once](battlecry-friendly-mammal-growth-once.md) | battlecry | 战吼：使一个友方哺乳纲随从获得一次成长 | 1 |
 | [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 2 |
-| [battlecry-friendly-plant-growth-once](battlecry-friendly-plant-growth-once.md) | battlecry | 战吼：使一个友方植物随从获得一次成长 | 1 |
 | [battlecry-friendly-plant-kingdom-growth-once](battlecry-friendly-plant-kingdom-growth-once.md) | battlecry | 战吼：使一个友方植物界随从获得一次成长 | 0 |
 | [battlecry-friendly-plus-0-plus-1](battlecry-friendly-plus-0-plus-1.md) | battlecry | 战吼：使一个友方随从获得 +0/+1 | 3 |
 | [battlecry-friendly-plus-0-plus-2](battlecry-friendly-plus-0-plus-2.md) | battlecry | 战吼：使一个友方随从获得 +0/+2 | 2 |
@@ -381,6 +380,7 @@
 | [telescope-observation](telescope-observation.md) | 无 | 发现一张本局启用的玩法随从 | 0 |
 | [termite-queen-chain](termite-queen-chain.md) | deathrattle | 亡语：召唤一个 4/8 的白蚁工蚁 | 1 |
 | [terror-wave](terror-wave.md) | 无 | 使随机三个敌方随从获得 5 层传染 | 1 |
+| [tesla-arc](tesla-arc.md) | 无 | 战斗开始时，随机对一个敌方随从造成 3 点伤害 | 1 |
 | [thaw-health-15](thaw-health-15.md) | 无 | 使一个友方随从获得 +0/+15 直到回合结束 | 1 |
 | [time-corridor](time-corridor.md) | 无 | 发现一张本局玩法的随从 | 1 |
 | [time-dilation](time-dilation.md) | 无 | 下回合开始时额外获得 10 金 | 0 |

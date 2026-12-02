@@ -1750,32 +1750,6 @@
         "trigger": "on_play"
       }
     ],
-    "id": "battlecry-friendly-plant-growth-once",
-    "keyword": "battlecry",
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "growth",
-        "params": {
-          "times": 1
-        },
-        "selector": {
-          "filters": [
-            {
-              "key": "playstyle",
-              "value": "plant"
-            }
-          ],
-          "kind": "side",
-          "pick": "single",
-          "side": "friendly"
-        },
-        "trigger": "on_play"
-      }
-    ],
     "id": "battlecry-friendly-plant-kingdom-growth-once",
     "keyword": "battlecry",
     "uses_per_turn": null
@@ -8676,6 +8650,27 @@
       }
     ],
     "id": "terror-wave",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 3
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "tesla-arc",
     "keyword": null,
     "uses_per_turn": null
   },
