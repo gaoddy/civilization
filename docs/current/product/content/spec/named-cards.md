@@ -15,3 +15,14 @@
 | socrates | A |
 | homer | A |
 | luban | A |
+| galileo | A |
+| gutenberg | A |
+| simaqian | A |
+| moses | A |
+| lier | A |
+| linnaeus | A |
+| plato | A |
+| bisheng | A |
+| shenkuo | A |
+| michelangelo | A |
+| shakespeare | A |

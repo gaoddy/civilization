@@ -8,8 +8,8 @@ subtype: philosophy
 level: 3
 era: feudal
 attack: 0
-health: 11
-skills: [battlecry-all-biology-growth-once]
+health: 6
+skills: [lier-dao]
 in_shop_pool: true
 ---
 
@@ -27,14 +27,21 @@ in_shop_pool: true
 | 星级 | 3 |
 | 时代 | 封建 |
 | 攻击力 | 0 |
-| 生命值 | 11 |
+| 生命值 | 6 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-all-biology-growth-once |
+| 技能 | lier-dao |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使你的所有动物随从获得一次成长
+战吼：使一个友方随从获得三次成长
+
+## 设计说明
+
+定位：单体三次成长的爆发战吼，用低血量换取高上限。
+平衡边界：单体三次成长按战吼折算 6 点，3 星 0/6 低于同星常规，补偿效果价值。
+使用建议：打给已经站住的成长核心，或配合嘲讽保护李耳本身。
+题材对应：《道德经》道生一、一生二、二生三 → 单体三次成长。
 
 ## 出处
 

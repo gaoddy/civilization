@@ -1325,8 +1325,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 470:
-        fail(f"技能数量 {len(skills)}，期望 470")
+    if len(skills) != 484:
+        fail(f"技能数量 {len(skills)}，期望 484")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")

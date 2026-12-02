@@ -1564,7 +1564,7 @@
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-friendly-growth-once"
+        "bisheng-type"
       ],
       "subtype": "invention",
       "taxon": "hominidae"
@@ -4686,7 +4686,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "observation"
+        "galileo-inertia"
       ],
       "subtype": "physics",
       "taxon": "hominidae"
@@ -5325,7 +5325,8 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "battlecry-friendly-growth-once"
+        "gutenberg-press",
+        "gutenberg-press-finish"
       ],
       "subtype": "invention",
       "taxon": "hominidae"
@@ -6579,12 +6580,12 @@
       "cost": null,
       "display_cost": 3,
       "era": "feudal",
-      "health": 11,
+      "health": 6,
       "id": "lier",
       "in_shop_pool": true,
       "level": 3,
       "skills": [
-        "battlecry-all-biology-growth-once"
+        "lier-dao"
       ],
       "subtype": "philosophy",
       "taxon": "hominidae"
@@ -6695,12 +6696,12 @@
       "cost": null,
       "display_cost": 3,
       "era": "feudal",
-      "health": 13,
+      "health": 10,
       "id": "linnaeus",
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "battlecry-all-biology-growth-once"
+        "linnaeus-taxonomy"
       ],
       "subtype": "biology",
       "taxon": "hominidae"
@@ -7313,7 +7314,8 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "battlecry-friendly-growth-twice"
+        "michelangelo-sculpture",
+        "michelangelo-chisel"
       ],
       "subtype": "art",
       "taxon": "hominidae"
@@ -7548,7 +7550,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "battlecry-all-friendly-plus-0-plus-1"
+        "moses-covenant"
       ],
       "subtype": "philosophy",
       "taxon": "hominidae"
@@ -9414,7 +9416,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "aura-all-plus-0-plus-1"
+        "plato-forms"
       ],
       "subtype": "philosophy",
       "taxon": "hominidae"
@@ -11294,7 +11296,8 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "battlecry-all-friendly-growth-once"
+        "shakespeare-stage",
+        "shakespeare-drama"
       ],
       "subtype": "literature",
       "taxon": "hominidae"
@@ -11363,7 +11366,7 @@
       "in_shop_pool": true,
       "level": 5,
       "skills": [
-        "observation"
+        "shenkuo-insight"
       ],
       "subtype": "natural-history",
       "taxon": "hominidae"
@@ -11467,7 +11470,7 @@
     },
     {
       "attack": 6,
-      "aura_core": true,
+      "aura_core": false,
       "card_type": "minion",
       "categories": [
         {
@@ -11483,7 +11486,7 @@
       "in_shop_pool": true,
       "level": 4,
       "skills": [
-        "aura-all-plus-0-plus-1"
+        "simaqian-records"
       ],
       "subtype": "history",
       "taxon": "hominidae"
@@ -17785,6 +17788,32 @@
       "cost": null,
       "effects": [
         {
+          "op": "growth",
+          "params": {
+            "times": 1,
+            "times_if": {
+              "key": "playstyle",
+              "times": 2,
+              "value": "mammal"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "bisheng-type",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "grant_keyword",
           "params": {
             "duration": "permanent",
@@ -20730,6 +20759,30 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "windfury"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "galileo-inertia",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": -5,
@@ -20785,6 +20838,60 @@
       ],
       "id": "gold-mine-cap",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "copy",
+          "params": {
+            "card_type": "minion",
+            "from": "hand",
+            "to": "hand"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "type",
+                "value": "minion"
+              }
+            ],
+            "kind": "target",
+            "zone": "hand"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "gutenberg-press",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "gutenberg-press-finish",
+      "keyword": "battlecry",
       "uses_per_turn": null
     },
     {
@@ -21475,6 +21582,27 @@
       "cost": null,
       "effects": [
         {
+          "op": "growth",
+          "params": {
+            "times": 3
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "lier-dao",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "hp_for_gold",
           "params": {
             "amount": 12,
@@ -21532,6 +21660,32 @@
       "id": "light-speed-strike",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 2
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "taxon",
+                "value": "animalia"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "linnaeus-taxonomy",
+      "keyword": "battlecry",
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -21853,6 +22007,49 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "michelangelo-chisel",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "michelangelo-sculpture",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "grant_keyword",
           "params": {
             "duration": "permanent",
@@ -21938,6 +22135,38 @@
       ],
       "id": "mimic-3",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "moses-covenant",
+      "keyword": "battlecry",
       "uses_per_turn": null
     },
     {
@@ -22608,6 +22837,38 @@
         }
       ],
       "id": "plant-photosynthesis",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "reptile"
+              },
+              {
+                "key": "other",
+                "value": "true"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "aura"
+        }
+      ],
+      "id": "plato-forms",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -23324,6 +23585,73 @@
       "uses_per_turn": null
     },
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "shakespeare-drama",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "shakespeare-stage",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "duration": "combat",
+            "health": -2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "top_attack",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "shenkuo-insight",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
       "cost": 1,
       "effects": [
         {
@@ -23376,6 +23704,29 @@
       ],
       "id": "silence-random-2",
       "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_death"
+        }
+      ],
+      "id": "simaqian-records",
+      "keyword": "deathrattle",
       "uses_per_turn": null
     },
     {
@@ -28200,5 +28551,5 @@
       "machine"
     ]
   },
-  "version": "1642b8dd43b08e28"
+  "version": "8f5936be728b3a36"
 }

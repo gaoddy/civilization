@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 0
 health: 12
-skills: [aura-all-plus-0-plus-1]
+skills: [plato-forms]
 aura_core: true
 in_shop_pool: true
 ---
@@ -30,12 +30,19 @@ in_shop_pool: true
 | 攻击力 | 0 |
 | 生命值 | 12 |
 | 关键词 | 无 |
-| 技能 | aura-all-plus-0-plus-1 |
+| 技能 | plato-forms |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-你的随从获得 +0/+1
+你的其他爬行纲随从获得 +1/+1
+
+## 设计说明
+
+定位：爬行纲的常驻光环，只强化其他同纲随从。
+平衡边界：其他爬行纲 +1/+1 按 4 星光环折算，0/12 不提供自身攻击。
+使用建议：先铺爬行纲随从再上柏拉图，光环收益随同纲数量放大。
+题材对应：柏拉图以理念照亮同道 → 只强化其他爬行纲随从。
 
 ## 出处
 

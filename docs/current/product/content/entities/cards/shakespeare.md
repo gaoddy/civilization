@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 7
 health: 7
-skills: [battlecry-all-friendly-growth-once]
+skills: [shakespeare-stage, shakespeare-drama]
 in_shop_pool: true
 ---
 
@@ -29,18 +29,19 @@ in_shop_pool: true
 | 攻击力 | 7 |
 | 生命值 | 7 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-all-friendly-growth-once |
+| 技能 | shakespeare-stage；shakespeare-drama |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：使你的所有随从获得一次成长
+战吼：使你的所有随从获得一次成长；战吼：使一个友方随从获得嘲讽
 
 ## 设计说明
 
-定位：入场给全队一次成长，铺场阵容的中期爆发点。
-平衡边界：群体一次成长按战吼折算 2 点，7/7 加 2 等于 16，未超上限 17。
-使用建议：场上随从越多收益越高，空场打出等于纯 7/7。
+定位：全体成长加单体嘲讽，把铺场阵容推向中期高潮。
+平衡边界：全体一次成长按 4 星战吼折算，7/7 加嘲讽在 4 星区间内。
+使用建议：场上随从多时先下莎士比亚，再把嘲讽给最需要保护的目标。
+题材对应：莎士比亚让全员登台并制造冲突 → 全体成长并给一个随从嘲讽。
 
 ## 出处
 

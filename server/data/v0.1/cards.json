@@ -1470,7 +1470,7 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-friendly-growth-once"
+      "bisheng-type"
     ],
     "subtype": "invention",
     "taxon": "hominidae"
@@ -4463,7 +4463,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "observation"
+      "galileo-inertia"
     ],
     "subtype": "physics",
     "taxon": "hominidae"
@@ -5076,7 +5076,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-friendly-growth-once"
+      "gutenberg-press",
+      "gutenberg-press-finish"
     ],
     "subtype": "invention",
     "taxon": "hominidae"
@@ -6278,12 +6279,12 @@
     ],
     "cost": null,
     "era": "feudal",
-    "health": 11,
+    "health": 6,
     "id": "lier",
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-all-biology-growth-once"
+      "lier-dao"
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
@@ -6390,12 +6391,12 @@
     ],
     "cost": null,
     "era": "feudal",
-    "health": 13,
+    "health": 10,
     "id": "linnaeus",
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-all-biology-growth-once"
+      "linnaeus-taxonomy"
     ],
     "subtype": "biology",
     "taxon": "hominidae"
@@ -6982,7 +6983,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-friendly-growth-twice"
+      "michelangelo-sculpture",
+      "michelangelo-chisel"
     ],
     "subtype": "art",
     "taxon": "hominidae"
@@ -7208,7 +7210,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-all-friendly-plus-0-plus-1"
+      "moses-covenant"
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
@@ -8994,7 +8996,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "aura-all-plus-0-plus-1"
+      "plato-forms"
     ],
     "subtype": "philosophy",
     "taxon": "hominidae"
@@ -10795,7 +10797,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-all-friendly-growth-once"
+      "shakespeare-stage",
+      "shakespeare-drama"
     ],
     "subtype": "literature",
     "taxon": "hominidae"
@@ -10861,7 +10864,7 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "observation"
+      "shenkuo-insight"
     ],
     "subtype": "natural-history",
     "taxon": "hominidae"
@@ -10961,7 +10964,7 @@
   },
   {
     "attack": 6,
-    "aura_core": true,
+    "aura_core": false,
     "card_type": "minion",
     "categories": [
       {
@@ -10976,7 +10979,7 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "aura-all-plus-0-plus-1"
+      "simaqian-records"
     ],
     "subtype": "history",
     "taxon": "hominidae"

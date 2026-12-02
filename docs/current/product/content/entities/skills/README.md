@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 470 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 484 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@
 | [aristotle-classification](aristotle-classification.md) | 无 | 你的爬行纲随从获得 +0/+1 | 1 |
 | [auction-house](auction-house.md) | 无 | 每当你出售随从，获得 10 金 | 1 |
 | [aura-adjacent-mammal](aura-adjacent-mammal.md) | 无 | 相邻的友方哺乳纲随从获得 +2/+2 | 1 |
-| [aura-all-plus-0-plus-1](aura-all-plus-0-plus-1.md) | 无 | 你的随从获得 +0/+1 | 2 |
+| [aura-all-plus-0-plus-1](aura-all-plus-0-plus-1.md) | 无 | 你的随从获得 +0/+1 | 0 |
 | [aura-all-plus-0-plus-2](aura-all-plus-0-plus-2.md) | 无 | 你的随从获得 +0/+2 | 1 |
 | [aura-biology-plus-0-plus-1](aura-biology-plus-0-plus-1.md) | 无 | 你的动物随从获得 +0/+1 | 1 |
 | [aura-biology-plus-1-plus-1](aura-biology-plus-1-plus-1.md) | 无 | 你的动物随从获得 +1/+1 | 1 |
@@ -49,10 +49,10 @@
 | [bacteria-conditional-growth](bacteria-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次 | 1 |
 | [banker-cap](banker-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [battle-spoils](battle-spoils.md) | 无 | 战斗胜利后，获得 10 金 | 1 |
-| [battlecry-all-biology-growth-once](battlecry-all-biology-growth-once.md) | battlecry | 战吼：使你的所有动物随从获得一次成长 | 2 |
-| [battlecry-all-friendly-growth-once](battlecry-all-friendly-growth-once.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 5 |
+| [battlecry-all-biology-growth-once](battlecry-all-biology-growth-once.md) | battlecry | 战吼：使你的所有动物随从获得一次成长 | 0 |
+| [battlecry-all-friendly-growth-once](battlecry-all-friendly-growth-once.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 4 |
 | [battlecry-all-friendly-growth-twice](battlecry-all-friendly-growth-twice.md) | battlecry | 战吼：使你的所有随从获得两次成长 | 1 |
-| [battlecry-all-friendly-plus-0-plus-1](battlecry-all-friendly-plus-0-plus-1.md) | battlecry | 战吼：使你的所有随从获得 +0/+1 | 2 |
+| [battlecry-all-friendly-plus-0-plus-1](battlecry-all-friendly-plus-0-plus-1.md) | battlecry | 战吼：使你的所有随从获得 +0/+1 | 1 |
 | [battlecry-all-friendly-plus-0-plus-2](battlecry-all-friendly-plus-0-plus-2.md) | battlecry | 战吼：使你的所有随从获得 +0/+2 | 1 |
 | [battlecry-all-mech-growth-once](battlecry-all-mech-growth-once.md) | battlecry | 战吼：使你的所有机械随从获得一次成长 | 2 |
 | [battlecry-all-mech-growth-once-no-keyword](battlecry-all-mech-growth-once-no-keyword.md) | 无 | 战吼：使你的所有机械随从获得一次成长 | 1 |
@@ -62,9 +62,9 @@
 | [battlecry-friendly-bird-growth-once](battlecry-friendly-bird-growth-once.md) | battlecry | 战吼：使一个友方鸟纲随从获得一次成长 | 5 |
 | [battlecry-friendly-fish-growth-once](battlecry-friendly-fish-growth-once.md) | battlecry | 战吼：使一个友方鱼纲随从获得一次成长 | 2 |
 | [battlecry-friendly-fungus-growth-once](battlecry-friendly-fungus-growth-once.md) | battlecry | 战吼：使一个友方真菌界随从获得一次成长 | 1 |
-| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 6 |
+| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 4 |
 | [battlecry-friendly-growth-plant-twice](battlecry-friendly-growth-plant-twice.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为植物，改为两次 | 1 |
-| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 6 |
+| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 5 |
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
 | [battlecry-friendly-mammal-growth-once](battlecry-friendly-mammal-growth-once.md) | battlecry | 战吼：使一个友方哺乳纲随从获得一次成长 | 1 |
 | [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 3 |
@@ -91,6 +91,7 @@
 | [biology-evolve](biology-evolve.md) | 无 | 使一个友方动物随从获得进化 | 1 |
 | [bird-aura-plus-5](bird-aura-plus-5.md) | 无 | 你的鸟纲随从获得 +5/+5 | 1 |
 | [bird-conditional-growth](bird-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为鸟纲，改为五次 | 1 |
+| [bisheng-type](bisheng-type.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为哺乳纲，改为两次 | 1 |
 | [black-death-plague](black-death-plague.md) | 无 | 使敌方所有随从获得 10 层传染 | 1 |
 | [black-market](black-market.md) | 无 | 从商店获得一张当前星级的随从 | 1 |
 | [blitz-ignore-taunt](blitz-ignore-taunt.md) | 无 | 使你的机械随从获得无视嘲讽直到回合结束 | 1 |
@@ -222,9 +223,12 @@
 | [fungus-spore-chain](fungus-spore-chain.md) | deathrattle | 亡语：召唤一个 4/10 的孢子链孢子 | 1 |
 | [future-investment](future-investment.md) | battlecry | 战吼：下回合开始时额外获得 20 金 | 1 |
 | [gain-next-level-minion](gain-next-level-minion.md) | 无 | 获得一张获得此牌时你当前时代 +1 星的随从 | 1 |
+| [galileo-inertia](galileo-inertia.md) | battlecry | 战吼：使一个友方随从获得连击直到回合结束 | 1 |
 | [global-disaster](global-disaster.md) | 无 | 使所有敌方随从获得 -5/-5 | 1 |
 | [gold-magic](gold-magic.md) | 无 | 获得 50 金，分 五 回合偿还 100 金 | 1 |
 | [gold-mine-cap](gold-mine-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
+| [gutenberg-press](gutenberg-press.md) | battlecry | 战吼：复制一张你手牌中的随从牌 | 1 |
+| [gutenberg-press-finish](gutenberg-press-finish.md) | battlecry | 战吼：使一个友方机械随从获得 +0/+1 | 1 |
 | [herbal-remedy](herbal-remedy.md) | 无 | 使一个友方随从获得 +0/+4 | 0 |
 | [heredity](heredity.md) | 无 | 使一个友方植物随从获得一次成长 | 1 |
 | [herodotus-histories](herodotus-histories.md) | battlecry | 战吼：使一个友方随从获得 +3 生命值 | 1 |
@@ -272,9 +276,11 @@
 | [last-stand](last-stand.md) | 无 | 战斗失败后，获得 10 金 | 1 |
 | [last-strike-30](last-strike-30.md) | 无 | 使一个友方随从获得 +30 攻击力直到回合结束 | 1 |
 | [latent-3](latent-3.md) | 无 | 潜伏：回合开始时，每有 1 层传染获得 +1 攻击力；达到 3 层时对敌方所有随从造成 3 点伤害 | 1 |
+| [lier-dao](lier-dao.md) | battlecry | 战吼：使一个友方随从获得三次成长 | 1 |
 | [life-pawn](life-pawn.md) | 无 | 失去 5 点生命，获得 12 金 | 1 |
 | [life-trade](life-trade.md) | 无 | 回合开始时，失去 4 点生命并获得 8 金 | 1 |
 | [light-speed-strike](light-speed-strike.md) | 无 | 使一个友方随从本回合获得连击 | 1 |
+| [linnaeus-taxonomy](linnaeus-taxonomy.md) | battlecry | 战吼：使你的所有动物随从获得两次成长 | 1 |
 | [luban-carpentry](luban-carpentry.md) | assemble 1 | 装配 1：进入战场时，使你的其他机械随从各获得 1 次成长 | 1 |
 | [luban-mechanism](luban-mechanism.md) | battlecry | 战吼：使一个友方机械随从获得 +1 攻击力 | 1 |
 | [machine-copy-chain](machine-copy-chain.md) | deathrattle | 亡语：召唤一个 6/9 的机械复制机 | 1 |
@@ -288,10 +294,13 @@
 | [mechanism-art](mechanism-art.md) | 无 | 使一个友方机械随从获得一次成长 | 0 |
 | [meganeura-multi](meganeura-multi.md) | battlecry | 战吼：获得 +5 生命值；亡语：对随机一个敌方随从造成 4 点伤害 | 1 |
 | [mercantilism-refund](mercantilism-refund.md) | 无 | 每当你购买随从，获得 2 金 | 1 |
+| [michelangelo-chisel](michelangelo-chisel.md) | battlecry | 战吼：使一个友方随从获得 +1 攻击力 | 1 |
+| [michelangelo-sculpture](michelangelo-sculpture.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 1 |
 | [microbiology](microbiology.md) | 无 | 战斗开始时使敌方最左侧随从获得 1 层传染 | 5 |
 | [mimic-1](mimic-1.md) | 无 | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 5 |
 | [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 2 |
 | [mimic-3](mimic-3.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束 | 2 |
+| [moses-covenant](moses-covenant.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +1/+1 | 1 |
 | [mushroom-king](mushroom-king.md) | 无 | 你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子 | 1 |
 | [mutation-evolution](mutation-evolution.md) | 无 | 回合开始时，一个随机友方随从获得 两 次成长 | 1 |
 | [mycelium-network](mycelium-network.md) | battlecry | 战吼：使你的所有真菌界随从获得一次成长；你的其他真菌界随从获得 +0/+2 | 1 |
@@ -300,7 +309,7 @@
 | [navigation-master](navigation-master.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [normal-distribution](normal-distribution.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [nuclear-split](nuclear-split.md) | 无 | 对一个随机敌方随从造成 12 点伤害 | 0 |
-| [observation](observation.md) | 无 | 每回合首次刷新时额外出现一张当前时代的随机随从 | 2 |
+| [observation](observation.md) | 无 | 每回合首次刷新时额外出现一张当前时代的随机随从 | 0 |
 | [octopus-sage](octopus-sage.md) | battlecry | 战吼：使你的所有头足纲随从获得一次成长；你的其他头足纲随从获得 +1 攻击力 | 1 |
 | [overdraft-future](overdraft-future.md) | 无 | 回合开始时，失去 3 点生命并获得 5 金 | 1 |
 | [parasite-breed-chain](parasite-breed-chain.md) | deathrattle | 亡语：召唤一个 4/7 的寄生幼体 | 1 |
@@ -316,6 +325,7 @@
 | [plague-source](plague-source.md) | 无 | 使敌方所有随从获得 5 层传染 | 1 |
 | [plague-spread](plague-spread.md) | 无 | 使敌方所有随从获得 8 层传染 | 0 |
 | [plant-photosynthesis](plant-photosynthesis.md) | 无 | 回合开始时，若你控制至少 3 个植物随从，获得 3 金 | 1 |
+| [plato-forms](plato-forms.md) | 无 | 你的其他爬行纲随从获得 +1/+1 | 1 |
 | [plunderer-loot](plunderer-loot.md) | 无 | 战斗胜利后，获得 15 金 | 1 |
 | [polonium](polonium.md) | 无 | 回合开始时，你的所有随从获得 +0/+1 | 0 |
 | [protozoa-aura-plus-5](protozoa-aura-plus-5.md) | 无 | 你的原生生物界随从获得 +5/+5 | 1 |
@@ -349,8 +359,12 @@
 | [self-replicate](self-replicate.md) | 无 | 每当本随从击杀随从，召唤一个 5/8 的复制子体 | 1 |
 | [seven-voyages](seven-voyages.md) | 无 | 随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。 | 0 |
 | [shadow-assassin](shadow-assassin.md) | 无 | 摧毁攻击力最低的敌方随从 | 1 |
+| [shakespeare-drama](shakespeare-drama.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
+| [shakespeare-stage](shakespeare-stage.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 1 |
+| [shenkuo-insight](shenkuo-insight.md) | 无 | 战斗开始时，使敌方攻击力最高的随从获得 -0/-2 | 1 |
 | [shout](shout.md) | 无 | 使一个友方随从获得一次成长 | 22 |
 | [silence-random-2](silence-random-2.md) | 无 | 使随机两个敌方随从本回合无法攻击 | 1 |
+| [simaqian-records](simaqian-records.md) | deathrattle | 亡语：使你的所有随从获得 +1/+1 | 1 |
 | [socratic-questioning](socratic-questioning.md) | battlecry | 战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2 | 1 |
 | [sonnet](sonnet.md) | 无 | 使你的所有随从获得一次成长 | 1 |
 | [soul-thief](soul-thief.md) | 无 | 战斗开始时，复制一个敌方随从的攻击力与生命值，直到本局结束 | 1 |
