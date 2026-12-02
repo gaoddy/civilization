@@ -83,11 +83,17 @@ end
 
 platform :macos do
   desc "提交 macOS 产物公证"
+  # lane 与内置 action 同名时，直接写 notarize(...) 会先切到本 lane 造成无限递归，
+  # 因此绕开 lane 派发，直接执行 NotarizeAction。
   lane :notarize do
-    notarize(
-      package: require_env("CIVILIZATION_MACOS_APP"),
-      api_key: app_store_api_key,
-      print_log: ENV["NOTARIZE_PRINT_LOG"] == "true"
+    runner.execute_action(
+      :notarize,
+      Fastlane::Actions::NotarizeAction,
+      [{
+        package: require_env("CIVILIZATION_MACOS_APP"),
+        api_key: app_store_api_key,
+        print_log: ENV["NOTARIZE_PRINT_LOG"] == "true"
+      }]
     )
   end
 end

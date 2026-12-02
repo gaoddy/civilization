@@ -35,3 +35,7 @@ server/target/
 # Fastlane 依赖
 vendor/bundle/
 .bundle/
+
+# Fastlane 运行生成物
+fastlane/README.md
+fastlane/report.xml

@@ -21,7 +21,8 @@ release-setup:
 	@$(RUBY) -e 'exit(RUBY_VERSION.split(".").first.to_i >= 3 ? 0 : 1)' || { echo "需要 Ruby >= 3.0，当前 $(shell $(RUBY) -v)" >&2; exit 1; }
 	@$(BUNDLE) --version >/dev/null 2>&1 || $(RUBY) -S gem install bundler --version $(BUNDLE_VERSION) --no-document
 	@$(BUNDLE) check >/dev/null 2>&1 || $(BUNDLE) install
-	@echo "Fastlane 依赖已就绪：$$($(BUNDLE) exec fastlane --version | tail -n 1)"
+	@version="$$($(BUNDLE) exec fastlane --version)" || exit 1; \
+	 echo "Fastlane 依赖已就绪：$$(printf '%s\n' "$$version" | tail -n 1)"
 
 # 发布目标共用：要求显式 ENV=dev|prod。
 release-check-env:
