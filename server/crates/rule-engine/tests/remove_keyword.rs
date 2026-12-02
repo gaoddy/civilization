@@ -178,9 +178,8 @@ fn recruit_combat_duration_removal_clears_at_settle() {
     let catalog = test_catalog();
     let (engine, mut state) = setup(13);
     place(&catalog, &mut state, 0, 1, "knight");
-    let remove = effects_of(
-        "OnPlayEffect|RemoveKeyword|friendly:single|keyword=taunt,duration=combat",
-    );
+    let remove =
+        effects_of("OnPlayEffect|RemoveKeyword|friendly:single|keyword=taunt,duration=combat");
     let ctx = EffectCtx {
         seat: 0,
         source: None,

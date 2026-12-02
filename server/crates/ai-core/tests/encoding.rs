@@ -133,7 +133,8 @@ fn observation_layout_is_stable() {
     // 新增卡牌改变 CardIndex 排序后，编码里的卡牌索引随之改变，金标准同步。
     // 卡牌 id 去拼音同样改变 CardIndex 排序，金标准随迁移更新。
     // 具名卡内容重做改变卡牌事实与索引顺序，金标准随内容基线更新。
-    assert_eq!(fnv(&values), 0xddfb_565a_597b_b7a7);
+    // 嘲讽缺口补齐新增 3 张卡，卡牌事实与索引顺序再次改变，金标准同步。
+    assert_eq!(fnv(&values), 0x35cb_45e2_597e_77a7);
 }
 
 #[test]

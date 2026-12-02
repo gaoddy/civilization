@@ -168,7 +168,11 @@ fn friendly_part_is_not_replayed() {
         },
     );
 
-    assert_eq!(log.defender_final[0].health(), 9, "敌方部分仍应在战斗开始时补算");
+    assert_eq!(
+        log.defender_final[0].health(),
+        9,
+        "敌方部分仍应在战斗开始时补算"
+    );
     assert_eq!(
         log.attacker_final[0].attack(),
         0,

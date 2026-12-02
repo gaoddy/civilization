@@ -9,9 +9,9 @@ use rule_engine::effects::{
 #[test]
 fn loads_all_committed_data() {
     let catalog = test_catalog();
-    assert_eq!(catalog.cards.len(), 626);
+    assert_eq!(catalog.cards.len(), 629);
     assert_eq!(catalog.heroes.len(), 32);
-    assert_eq!(catalog.skills().len(), 513);
+    assert_eq!(catalog.skills().len(), 516);
     assert_eq!(
         catalog
             .cards
