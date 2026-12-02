@@ -175,11 +175,11 @@ STAT_FLOOR = {level: total - 4 for level, total in REFERENCE_TOTAL.items()}
 KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "contagion": 3, "reborn": 4, "divine_shield": 5,
              "poison": 3, "armor": 2, "stealth": 3}
-EXPECT_ERA = {"prehistoric": 108,
-              "primitive": 65,
+EXPECT_ERA = {"prehistoric": 114,
+              "primitive": 64,
               "classical": 63,
-              "feudal": 85, "industrial": 52, "modern": 170, "future": 86}
-EXPECT_LEVEL = {1: 75, 2: 58, 3: 65, 4: 84, 5: 86, 6: 77, 7: 38}
+              "feudal": 85, "industrial": 52, "modern": 169, "future": 86}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 66, 4: 85, 5: 85, 6: 77, 7: 38}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name"}
@@ -1709,7 +1709,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 483, "effect": 146}:
+    if counts != {"minion": 487, "effect": 146}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]
