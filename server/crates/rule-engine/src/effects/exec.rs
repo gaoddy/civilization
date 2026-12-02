@@ -2238,6 +2238,17 @@ impl Engine {
                     }
                 }
             }
+            Op::RemoveKeyword => {
+                let Params::RemoveKeyword(params) = &effect.params else {
+                    return;
+                };
+                let duration = params.duration.unwrap_or(Duration::Permanent);
+                for id in targets {
+                    if let Some(minion) = field.minion_mut(id) {
+                        record_revoke(minion, &params.keyword.keyword, duration);
+                    }
+                }
+            }
             Op::RemoveGrowth => {
                 for id in targets {
                     field.remove_growth(id);

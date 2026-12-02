@@ -1,10 +1,55 @@
 mod common;
 
+use std::collections::BTreeMap;
+
 use common::{effects_of, minion, place, setup, test_catalog};
 use rule_engine::combat::keyword_set;
+use rule_engine::data::{Card, CardType, Catalog, Skill};
 use rule_engine::effects::{Duration, EffectCtx, Op};
-use rule_engine::keyword::Keyword;
-use rule_engine::state::Phase;
+use rule_engine::keyword::{Keyword, KeywordSet};
+use rule_engine::settle::{Pairing, fold_auras};
+use rule_engine::state::{AuraEffect, GameState, Phase};
+
+/// 往测试目录里插入一张 1/1 随从，带一条 `effects` 效果串。
+fn add_effect_minion(catalog: &mut Catalog, id: &str, effects: &str) {
+    let skill_id = catalog.insert_skill(Skill {
+        id: format!("{id}-skill"),
+        keyword: None,
+        effects: effects_of(effects),
+        cost: None,
+        uses_per_turn: None,
+    });
+    catalog.cards.insert(
+        id.to_string(),
+        Card {
+            id: id.to_string(),
+            card_type: CardType::Minion,
+            in_shop_pool: true,
+            aura_core: false,
+            taxon: "hominidae".to_string(),
+            categories: Vec::new(),
+            subtype: None,
+            level: 1,
+            era: None,
+            attack: Some(1),
+            health: Some(1),
+            skills: vec![skill_id],
+            cost: Some(1),
+        },
+    );
+}
+
+/// 把引擎摆到战斗阶段，并设置 0 对 1 的固定配对。
+fn combat_pairing(state: &mut GameState) {
+    state.phase = Phase::Combat;
+    state.first_seat = 0;
+    state.last_winner = None;
+    state.pairings = vec![Pairing {
+        a: 0,
+        b: 1,
+        ghost: None,
+    }];
+}
 
 #[test]
 fn parses_remove_keyword_effect() {
@@ -66,4 +111,121 @@ fn hash_changes_when_revoked_differs() {
         .push(minion(&test_catalog(), 1, "knight"));
     state.players[0].board[0].revoked = vec![("taunt".into(), Duration::Permanent)];
     assert_ne!(before, rule_engine::hash::state_hash(&state));
+}
+
+#[test]
+fn combat_removal_persists_to_persistent_board() {
+    let (mut engine, mut state) = setup(11);
+    add_effect_minion(
+        &mut engine.catalog,
+        "referee",
+        "OnCombatStart|RemoveKeyword|friendly:single|keyword=taunt,duration=permanent",
+    );
+    add_effect_minion(&mut engine.catalog, "punching-bag", "[]");
+    state.players[0].board = vec![
+        minion(&engine.catalog, 1, "knight"),
+        minion(&engine.catalog, 2, "referee"),
+    ];
+    state.players[1].board = vec![minion(&engine.catalog, 20, "punching-bag")];
+    combat_pairing(&mut state);
+
+    engine.resolve_combat(&mut state).expect("战斗结算应成功");
+
+    let knight = state.players[0]
+        .board
+        .iter()
+        .find(|minion| minion.instance_id == 1)
+        .expect("骑士应仍在持久棋盘");
+    assert!(
+        knight
+            .revoked
+            .contains(&("taunt".to_string(), Duration::Permanent)),
+        "永久压制应写回持久棋盘"
+    );
+    assert!(!keyword_set(&engine.catalog, knight).contains(Keyword::Taunt));
+}
+
+#[test]
+fn combat_duration_removal_clears_before_settle() {
+    let (mut engine, mut state) = setup(12);
+    add_effect_minion(
+        &mut engine.catalog,
+        "referee",
+        "OnCombatStart|RemoveKeyword|friendly:single|keyword=taunt,duration=combat",
+    );
+    add_effect_minion(&mut engine.catalog, "punching-bag", "[]");
+    state.players[0].board = vec![
+        minion(&engine.catalog, 1, "knight"),
+        minion(&engine.catalog, 2, "referee"),
+    ];
+    state.players[1].board = vec![minion(&engine.catalog, 20, "punching-bag")];
+    combat_pairing(&mut state);
+
+    engine.resolve_combat(&mut state).expect("战斗结算应成功");
+    engine.resolve_settle(&mut state).expect("结算应成功");
+
+    let knight = state.players[0]
+        .board
+        .iter()
+        .find(|minion| minion.instance_id == 1)
+        .expect("骑士应仍在持久棋盘");
+    assert!(knight.revoked.is_empty(), "战斗时长压制不应写回");
+    assert!(keyword_set(&engine.catalog, knight).contains(Keyword::Taunt));
+}
+
+#[test]
+fn recruit_combat_duration_removal_clears_at_settle() {
+    let catalog = test_catalog();
+    let (engine, mut state) = setup(13);
+    place(&catalog, &mut state, 0, 1, "knight");
+    let remove = effects_of(
+        "OnPlayEffect|RemoveKeyword|friendly:single|keyword=taunt,duration=combat",
+    );
+    let ctx = EffectCtx {
+        seat: 0,
+        source: None,
+        target: Some(1),
+        event_target: None,
+        golden: false,
+        level_override: None,
+    };
+    engine.apply_op(&mut state, &remove[0], &ctx, None);
+    assert!(!keyword_set(&catalog, &state.players[0].board[0]).contains(Keyword::Taunt));
+
+    state.phase = Phase::Settle;
+    engine.resolve_settle(&mut state).expect("结算应成功");
+
+    let knight = &state.players[0].board[0];
+    assert!(knight.revoked.is_empty(), "战斗时长压制应在结算前清除");
+    assert!(keyword_set(&catalog, knight).contains(Keyword::Taunt));
+}
+
+#[test]
+fn aura_fold_skips_revoked_keyword() {
+    let catalog = test_catalog();
+    let mut knight = minion(&catalog, 1, "knight");
+    let base_taunt = keyword_set(&catalog, &knight).contains(Keyword::Taunt);
+    knight.revoked = vec![("taunt".to_string(), Duration::Permanent)];
+
+    let mut auras = BTreeMap::new();
+    auras.insert(
+        1,
+        AuraEffect {
+            attack: 0,
+            health: 0,
+            keywords: KeywordSet::from_names(["taunt"]),
+            floor_one: true,
+        },
+    );
+    let folded = fold_auras(&catalog, &auras, &BTreeMap::new(), &[knight]);
+
+    assert!(base_taunt, "骑士自带嘲讽，构造前提成立");
+    assert!(
+        !folded[0]
+            .granted
+            .iter()
+            .any(|(keyword, _)| keyword == "taunt"),
+        "光环不应给被压制的关键词补授予"
+    );
+    assert!(!keyword_set(&catalog, &folded[0]).contains(Keyword::Taunt));
 }

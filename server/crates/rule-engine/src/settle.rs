@@ -774,6 +774,9 @@ pub fn fold_auras(
         minion.replace_aura_sources(rows);
 
         for keyword in aura.keywords.names() {
+            if minion.is_keyword_revoked(&keyword) {
+                continue;
+            }
             if !minion
                 .granted
                 .iter()
@@ -884,6 +887,9 @@ fn clear_combat_duration(state: &mut GameState) {
             minion.clear_turn_sources();
             minion
                 .granted
+                .retain(|(_, duration)| *duration != Duration::Combat);
+            minion
+                .revoked
                 .retain(|(_, duration)| *duration != Duration::Combat);
             if !minion
                 .granted
@@ -1131,6 +1137,12 @@ fn write_back_persistent(state: &mut GameState, seat: Seat, final_board: &[Minio
             .find(|minion| minion.instance_id == stored.instance_id)
         {
             stored.contagion = updated.contagion;
+            // 永久压制跨回合保留；`combat` 压制由 `clear_combat_duration` 清除。
+            for (keyword, duration) in &updated.revoked {
+                if *duration == Duration::Permanent {
+                    stored.revoke_keyword(keyword, Duration::Permanent);
+                }
+            }
             // 延迟战吼只在首次进入战斗时结算一次，标记必须回到持久棋盘，
             // 否则每场战斗都会重放同一条战吼。
             stored.delayed_battlecry_used |= updated.delayed_battlecry_used;
