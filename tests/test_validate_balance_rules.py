@@ -141,5 +141,25 @@ class SkillCountTest(unittest.TestCase):
         self.assertTrue(any("无技能" in e for e in errors))
 
 
+class StatTotalTest(unittest.TestCase):
+    def test_floor_is_enforced(self):
+        card = {"id": "c", "level": 3, "attack": 1, "health": 3}
+        errors = vd.stat_total_errors(card)
+        self.assertTrue(any("低于 3 星总身材下限 5" in e for e in errors), errors)
+
+    def test_floor_allows_limit(self):
+        card = {"id": "c", "level": 3, "attack": 1, "health": 4}
+        self.assertEqual(vd.stat_total_errors(card), [])
+
+    def test_no_upper_bound(self):
+        card = {"id": "c", "level": 3, "attack": 30, "health": 30}
+        self.assertEqual(vd.stat_total_errors(card), [])
+
+    def test_negative_attack_is_rejected(self):
+        card = {"id": "c", "level": 3, "attack": -1, "health": 10}
+        errors = vd.stat_total_errors(card)
+        self.assertTrue(any("攻击力/生命值不合法" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

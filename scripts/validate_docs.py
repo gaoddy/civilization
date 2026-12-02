@@ -165,9 +165,9 @@ ACHIEVEMENT_FIELDS = ["id", "name", "event", "condition", "count", "reward",
                       "steam_api_name", "affects_power"]
 # Steamworks 成就 API 名：ASCII 大写字母开头，后接大写字母、数字或下划线。
 STEAM_API_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
-# 星级总身材带：参考白板总和 ±4；攻击力与生命值可任意分配。
-CAP = {1: 8, 2: 10, 3: 13, 4: 17, 5: 22, 6: 26, 7: 33}
-STAT_TOTAL = {level: (cap - 8, cap) for level, cap in CAP.items()}
+# 星级参考白板总和；总身材下限为白板总和 −4，不设上限；攻击力与生命值可任意分配。
+REFERENCE_TOTAL = {1: 4, 2: 6, 3: 9, 4: 13, 5: 18, 6: 22, 7: 29}
+STAT_FLOOR = {level: total - 4 for level, total in REFERENCE_TOTAL.items()}
 KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "contagion": 3, "reborn": 4, "divine_shield": 5,
              "poison": 3, "armor": 2, "stealth": 3}
@@ -844,6 +844,19 @@ def mechanism_errors(doc, skill_map):
                 errors.append(f"{label}: 选择器 {pick} 只允许 play 命中 {sorted(allowed)}，"
                               f"实为 {sorted(plays)}")
     return errors
+
+
+def stat_total_errors(doc):
+    """随从总身材下限：参考白板总和 −4，不设上限。"""
+    floor = STAT_FLOOR[doc["level"]]
+    total = doc["attack"] + doc["health"]
+    if doc["attack"] < 0 or doc["health"] < 1:
+        return [f"{card_label(doc)}: 攻击力/生命值不合法，实为 "
+                f"{doc['attack']}/{doc['health']}"]
+    if total < floor:
+        return [f"{card_label(doc)}: 总身材 {total}（{doc['attack']}/{doc['health']}）"
+                f"低于 {doc['level']} 星总身材下限 {floor}"]
+    return []
 
 
 def skill_count_errors(doc, skill_map):
@@ -1617,19 +1630,14 @@ def check_cards(skill_map):
         name = card_label(c)
         if c["era"] not in ERAS:
             fail(f"{name}: 时代非法 {c['era']!r}")
-        if c["level"] not in CAP:
+        if c["level"] not in REFERENCE_TOTAL:
             fail(f"{name}: 星级非法 {c['level']!r}")
             continue
         for message in skill_count_errors(c, skill_map):
             fail(message)
         if c.get("in_shop_pool", False):
-            total = c["attack"] + c["health"]
-            lo, hi = STAT_TOTAL[c["level"]]
-            if c["attack"] < 0 or c["health"] < 1:
-                fail(f"{name}: 攻击力/生命值不合法，实为 {c['attack']}/{c['health']}")
-            elif not lo <= total <= hi:
-                fail(f"{name}: 总身材 {total}（{c['attack']}/{c['health']}）"
-                     f"越出 {c['level']} 星总身材带 {lo}–{hi}")
+            for message in stat_total_errors(c):
+                fail(message)
 
     for c in minions:
         for k in derived_keywords(c, skill_map):
@@ -1650,7 +1658,7 @@ def check_cards(skill_map):
             fail(f"{name}: 效果牌不得有 attack/health")
         if c["era"] not in ERAS:
             fail(f"{name}: 时代非法 {c['era']!r}")
-        if c["level"] not in CAP:
+        if c["level"] not in REFERENCE_TOTAL:
             fail(f"{name}: 星级非法 {c['level']!r}")
         if not 0 <= c["cost"] <= 4:
             fail(f"{name}: 费用越界 {c['cost']}")
