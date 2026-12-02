@@ -68,7 +68,7 @@
 - 并发容量压测：`make load-build` 后 `make loadtest`（稳态，默认 10 局/30s）、`make loadtest-ramp`（爬坡找上限）、`make loadtest-smoke`（2 局/5s 冒烟）；报告写 `output/loadtest-*.json`。
 - 本地联调：`make dev-bots` 起服务端与 7 个机器人；客户端用 `make client-run`，桌面端产物用 `make client-export`，iOS 真机用 `make client-run PLATFORM=ios`（默认第一台已连接的 iPhone，`IOS_DEVICE_TYPE=ipad` 改选 iPad）。
 - 快速别名：基础命令 `make run` 与 `make client-run` 不带环境，`ENV` 可选（默认 `local`）；设备别名 `run-<设备>-<环境>`（设备取 `desktop`/`iphone`/`ipad`/`phone`/`tablet`，环境取 `local`/`dev`/`prod`，如 `run-desktop-dev`）与真机别名 `run-ios-<设备>-<环境>`（如 `run-ios-ipad-dev`）都显式带环境；`run-iphone`/`run-ipad`/`run-desktop`/`run-phone`/`run-tablet`/`run-ios` 保留为对应 `local` 快捷入口。导出别名 `export-<平台>-<环境>` 同时固定平台与环境，`export-macos`/`export-local`/`export-steam`/`export-ios`/`export-android`/`export-aab` 转发到 `client-export`；`export-ipad-<环境>`（`local`/`dev`/`prod`）转发到 `PLATFORM=ios`，iOS 为 iPhone/iPad 通用包，产物同 `export-ios-<环境>`。`ENV`、`SERVER_URL`、`STEAM_APP_ID` 等参数照常透传。
-- 客户端商店发布：`make release-setup` 安装并校验 fastlane；`make release-ios-testflight ENV=dev|prod` 构建 App Store 签名 IPA 并上传 TestFlight；`make release-android-internal ENV=dev|prod` 递增 versionCode、导出 AAB 并上传 Play internal；`make release-macos-notarize` 导出 Steam 包、签名并由 fastlane 公证。凭证放 `~/.config/civilization/release-env.sh`，见 `docs/current/technical/client/release.md`。
+- 客户端商店发布：`make release-setup` 安装并校验 fastlane；`make release-ios-testflight ENV=dev|prod` 构建 App Store 签名 IPA 并上传 TestFlight；`make release-android-internal ENV=dev|prod` 递增 versionCode、导出 AAB 并上传 Play internal；`make release-macos-notarize ENV=dev|prod` 导出 Steam 包、签名并由 fastlane 公证。凭证放 `~/.config/civilization/release-env.sh`，见 `docs/current/technical/client/release.md`。
 - 数据库：`make db-up`、`make db-test`、`make db-reset`。
 - 慢命令阈值：`120s`；预计超过该时长的命令放后台执行，读末尾输出与退出状态。
 
@@ -76,7 +76,7 @@
 
 - `output/` 是纯缓存目录：任何内容都可随时整体删除，不保证下次还在。真源（素材源、发布记录、实验结论）一律不放这里。
 - 固定路径只由 `make` 目标写入，不手改：`client/`（直接产物 `Civilization-<平台>-<构建号>.{app,zip,ipa,apk,aab}`、中间产物 `build/<平台>/<构建号>/`、戳记 `stamps/`）、`wireframes/`、`wireframes-<分支名>/`、`logs/<分支>/`、`loadtest-*.json`、`sim-batch.json`、`merge-queue/state.json`、AI 训练的 `ai-runs/<分支>/`、`ai-curves/<分支>/`、`ai-profile/`、`ai-venv/`。
-- 客户端构建号 = `<git 短号>[-dirty]-<环境>`；`make export-*` / `run-ios-*` 比对产物戳记，源码与配置未变时直接复用，不重复导出；`run-ios-*` 命中时连导入一并跳过，直接安装已有产物。
+- 客户端构建号：桌面与 iOS 为 `<git 短号>[-dirty]-<环境>`；Android AAB 再加 `-aab`，发布时再加 `-vc<N>`；`make export-*` / `run-ios-*` 比对产物戳记，源码与配置未变时直接复用，不重复导出；`run-ios-*` 命中时连导入一并跳过，直接安装已有产物。
 - 日志统一写 `output/logs/<当前分支>/`（分支名中的 `/` 换成 `-`；detached HEAD 用短提交号，取不到时回落 `local`）：`ui_smoke_<场景>.log`、`ui_preview.log`、`sim-report.log`、`loadtest-server.log`、`ai_profile.log`、`ai_bench.log`，以及 `client-e2e/`、`dev-bots/` 子目录；切分支后日志互不覆盖。
 - 一次性探针、截图与临时数据统一放 `output/scratch/<日期>-<主题>/`；任务结束前要么迁到真源位置，要么删除。
 - 效果牌封面源按需临时放到 `output/effect-covers/generated/`（`ASSET_COVERS` 默认值），`make assets-covers` 处理完即可删除。

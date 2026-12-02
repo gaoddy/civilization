@@ -10,15 +10,16 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `make release-setup` | 检查 Ruby 版本，安装或校验 bundler 2.7.2 与 `Gemfile` 依赖（fastlane 锁定 2.230.0），最后打印 fastlane 版本 |
+| `make release-setup` | 检查 Ruby 版本（>= 3.2），安装或校验 bundler 2.7.2 与 `Gemfile` 依赖（fastlane 锁定 2.230.0），最后打印 fastlane 版本 |
 | `make release-ios-testflight ENV=dev\|prod` | 检查凭证 → 校验构建环境 → `FORCE=1` 重导出 iOS Xcode 工程 → `fastlane ios testflight` 构建 App Store 签名 IPA 并上传 TestFlight |
 | `make release-android-internal ENV=dev\|prod` | 检查凭证与 Android 导出前置 → `version/code` 递增 → 导出 AAB → `fastlane android internal` 上传 Google Play internal 轨道；上传成功后写回预设 |
 | `make release-macos-notarize ENV=dev\|prod` | 检查凭证 → 导出 Steam 包 → `client-sign-steam` 签名 → `fastlane macos notarize` 提交公证并 staple |
 
 - 三个发布目标都要求显式 `ENV=dev` 或 `ENV=prod`；不传或传其它值在配方开始前失败。`release-setup` 不受 `ENV` 门禁。
-- `ENV` 决定客户端连接地址的构建配置，规则与普通导出一致；`prod` 需要 `CLIENT_PROD_SERVER_URL`。
+- iOS / Android：`ENV` 决定客户端连接地址的构建配置，规则与普通导出一致；`ENV=dev` 使用 `CLIENT_DEV_SERVER_URL`（有默认值），`ENV=prod` 需要 `CLIENT_PROD_SERVER_URL`（可在 `release-env.sh` 或外部环境提供，source 后由嵌套的 `client-env-check` 校验）。
+- macOS：`ENV` 只作为发布门禁，不影响构建配置；Steam 包的服务端地址由 `SERVER_URL` 提供，不调用 `client-env-check`。
 - 凭证在 Godot 导出之前检查，缺变量时不会触发耗时导出。
-- fastlane 只用于商店上传与公证；构建、签名参数仍由根 `make` 目标和现有脚本提供。
+- fastlane 负责 iOS 的 gym 构建/签名与 TestFlight 上传、Android 上传、macOS 公证；Godot 导出以及 Android/macOS 的签名仍由根 `make` 与现有脚本完成。
 
 ## 2. 凭证文件
 
@@ -39,6 +40,10 @@ APP_STORE_CONNECT_API_KEY_PATH="$HOME/Library/Application Support/Civilization/k
 # Google Play service account
 GOOGLE_PLAY_JSON_KEY="$HOME/Library/Application Support/Civilization/keys/google-play.json"
 
+# iOS / Android 发布构建的服务端地址（macOS Steam 包不用，改用 SERVER_URL）
+CLIENT_DEV_SERVER_URL="wss://<开发服务端地址>/ws"
+CLIENT_PROD_SERVER_URL="wss://<发布服务端地址>/ws"
+
 # macOS Steam 发布
 SERVER_URL="wss://<发布服务端地址>/ws"
 STEAM_APP_ID="<Steam App ID>"
@@ -56,6 +61,8 @@ CODESIGN_IDENTITY="Developer ID Application: <名称> (<TEAMID>)"
 | `ANDROID_KEYSTORE_PATH` | Android | release keystore 路径 |
 | `ANDROID_KEYSTORE_USER` | Android | keystore alias |
 | `ANDROID_KEYSTORE_PASSWORD` | Android | keystore 口令 |
+| `CLIENT_DEV_SERVER_URL` | iOS、Android | `ENV=dev` 的构建服务端地址；可选，缺省用 `make/client.mk` 的默认开发地址 |
+| `CLIENT_PROD_SERVER_URL` | iOS、Android | `ENV=prod` 的构建服务端地址，必填；macOS 不用，Steam 包改读 `SERVER_URL` |
 | `SERVER_URL` | macOS | 写入 Steam 构建配置的服务端地址 |
 | `STEAM_APP_ID` | macOS | Steam App ID，写入构建戳记 |
 | `CODESIGN_IDENTITY` | macOS | Developer ID Application 签名身份 |
@@ -91,8 +98,8 @@ CODESIGN_IDENTITY="Developer ID Application: <名称> (<TEAMID>)"
 1. 首次发布前运行 `make release-setup`；Android 另需 `client-export-android-check` 通过。
 2. `make release-android-internal ENV=dev` 或 `ENV=prod`。
 3. 目标先检查 `GOOGLE_PLAY_JSON_KEY` 文件与 `ANDROID_KEYSTORE_*`，再嵌套执行 `client-env-check`。
-4. `python3 scripts/android_version_code.py next` 读取 `client/export_presets.cfg` 中所有 `version/code`，取最大值 +1；脚本只接受正整数（`^[1-9][0-9]*$`）。
-5. 以该版本号导出 AAB，构建号追加 `vc<N>`（如 `abc1234-dev-vc3`）；产物 `output/client/Civilization-android-<构建号>.aab`。
+4. `python3 scripts/android_version_code.py next` 读取 `client/export_presets.cfg` 中所有 `version/code`，取最大值 +1；写回时 `commit --code` 只接受正整数（`^[1-9][0-9]*$`）。
+5. 以该版本号导出 AAB，构建号依次追加 `-aab` 与 `-vc<N>`（如 `abc1234-dev-aab-vc3`）；产物 `output/client/Civilization-android-<构建号>.aab`。
 6. `fastlane android internal` 上传到 Play 轨道，默认 `internal`、`draft`；可用 `GOOGLE_PLAY_TRACK` 与 `GOOGLE_PLAY_RELEASE_STATUS` 覆盖。
 7. 上传成功后，脚本把所有 `version/code` 行写回 `client/export_presets.cfg`（原子写）；上传失败时保持原值。写回属于源文件改动，随发布提交。
 
@@ -122,8 +129,8 @@ CODESIGN_IDENTITY="Developer ID Application: <名称> (<TEAMID>)"
 ## 6. 版本号规则
 
 - iOS build number：默认取 TestFlight 最新构建号 +1，写到输出目录中的 Xcode 工程副本，不修改仓库内源文件；可用 `CIVILIZATION_IOS_BUILD_NUMBER` 指定。TestFlight 中不存在的应用条目无法取最新构建号。
-- Android versionCode：`client/export_presets.cfg` 中所有 `version/code` 的最大值 +1；只接受正整数。上传成功后写回全部 `version/code` 行并随发布提交；失败不写回。
-- 构建号仍为 `<git 短号>[-dirty]-<环境>`，Android AAB 追加 `vc<N>`。发布路径的构建号不包含工作区内容指纹与 server URL，因此 iOS 发布固定重导出工程。
+- Android versionCode：`client/export_presets.cfg` 中所有 `version/code` 的最大值 +1；写回时 `commit --code` 只接受正整数。上传成功后写回全部 `version/code` 行并随发布提交；失败不写回。
+- 构建号：桌面与 iOS 为 `<git 短号>[-dirty]-<环境>`；Android AAB 再追加 `-aab`，发布上传时再追加 `-vc<N>`（如 `abc1234-dev-aab-vc3`）。发布路径的构建号不包含工作区内容指纹与 server URL，因此 iOS 发布固定重导出工程。
 
 ## 7. 失败排查
 
@@ -136,7 +143,7 @@ CODESIGN_IDENTITY="Developer ID Application: <名称> (<TEAMID>)"
 | Play 上传权限或应用不存在 | 检查 service account 是否加入 Play Console 且拥有对应应用权限，包名是否为 `com.civilization.banner` |
 | Android 导出失败 | 检查 `ANDROID_KEYSTORE_PATH` 文件、alias 与口令；确认 Godot 的 Android SDK / JDK 导出前置已配置 |
 | macOS 公证被拒 | 设 `NOTARIZE_PRINT_LOG=true` 重跑查看 Apple 日志；确认使用 Developer ID Application 证书、hardened runtime 与 Steam 覆盖层库签名规则 |
-| fastlane 或 bundler 不可用 | 重跑 `make release-setup`；Ruby 优先 `/opt/homebrew/opt/ruby/bin`，系统 Ruby 2.6 不满足 fastlane 2.230 要求 |
+| fastlane 或 bundler 不可用 | 重跑 `make release-setup`；Ruby 优先 `/opt/homebrew/opt/ruby/bin`；bundler 2.7.2 要求 Ruby >= 3.2，系统 Ruby 2.6 不满足 |
 
 ## 8. 关联文档
 

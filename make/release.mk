@@ -1,5 +1,5 @@
 # 客户端发布：商店上传与公证，统一走 fastlane。由根 Makefile include。
-# Ruby 优先 Homebrew（系统 Ruby 2.6 跑不了 fastlane 2.230），可用 RUBY/BUNDLE 覆盖。
+# Ruby 优先 Homebrew（系统 Ruby 2.6 跑不了 bundler 2.7.2，后者要求 Ruby >= 3.2），可用 RUBY/BUNDLE 覆盖。
 RUBY   ?= $(if $(wildcard /opt/homebrew/opt/ruby/bin/ruby),/opt/homebrew/opt/ruby/bin/ruby,$(shell command -v ruby))
 # fastlane 2.230 的 gemspec 要求 bundler < 3.0，而 Homebrew Ruby 4 自带 bundler 4；
 # 固定使用 2.7.x，缺失时由 release-setup 安装。BUNDLE 仍可用 make 变量覆盖。
@@ -18,7 +18,7 @@ load_release_env = if [ -f "$(RELEASE_ENV)" ]; then . "$(RELEASE_ENV)"; fi
 .PHONY: release-setup release-check-env release-ios-testflight release-android-internal release-macos-notarize
 
 release-setup:
-	@$(RUBY) -e 'exit(RUBY_VERSION.split(".").first.to_i >= 3 ? 0 : 1)' || { echo "需要 Ruby >= 3.0，当前 $(shell $(RUBY) -v)" >&2; exit 1; }
+	@$(RUBY) -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.2") ? 0 : 1)' || { echo "需要 Ruby >= 3.2，当前 $(shell $(RUBY) -v)" >&2; exit 1; }
 	@$(BUNDLE) --version >/dev/null 2>&1 || $(RUBY) -S gem install bundler --version $(BUNDLE_VERSION) --no-document
 	@$(BUNDLE) check >/dev/null 2>&1 || $(BUNDLE) install
 	@version="$$($(BUNDLE) exec fastlane --version)" || exit 1; \

@@ -68,6 +68,7 @@
 | --- | --- |
 | `make client-export PLATFORM=steam SERVER_URL=wss://… STEAM_APP_ID=…` | 临时写入发布配置后导出 `output/client/Civilization-steam-<构建号>.app`，校验 `libsteam_api.dylib` 同时含 `x86_64` 与 `arm64`，退出时恢复空配置；同号同环境且源码与渠道参数未变时复用已有产物 |
 | `make client-notarize CODESIGN_IDENTITY=… NOTARY_PROFILE=…` | 先签 `Contents/Frameworks/*.dylib`，再以 hardened runtime 与 `deploy/steam/entitlements.plist` 签 `.app`；验证后提交公证、staple 并用 `spctl` 复核 |
+| `make release-macos-notarize ENV=dev\|prod` | 导出 Steam 包 → `client-sign-steam` 签名 → `fastlane macos notarize` 公证并 staple；凭证与完整流程见[客户端商店发布](client/release.md) |
 | `make steam-upload STEAM_APP_ID=… STEAM_DEPOT_ID=… STEAM_USER=…` | 要求产物已签名；渲染 `deploy/steam/*.vdf` 到输出目录后调用 `steamcmd`，密码交互输入 |
 
 - 签名启用 `com.apple.security.cs.disable-library-validation`，允许 Steam 客户端注入覆盖层。
