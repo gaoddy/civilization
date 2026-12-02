@@ -11,6 +11,7 @@
 | [应用图标](app-icon.md) | 图标构图、矢量源、导出步骤、验收与版本记录 | `client/icon.svg`、`client/icon.png`、`client/project.godot` |
 | [跨设备一致性](cross-device-consistency.md) | 桌面、iPhone 与 iPad 的布局、内容框、安全区与页面背景行为 | `client/ui/layout.gd`、`client/ui/screen_profile.gd` |
 | [卡片封面美术生成](card-cover-art.md) | 已落盘卡面素材的风格基线、prompt 模板、主题符号映射与去水印约束 | `scripts/process_assets.py`、`client/assets/` |
+| [客户端发布](release.md) | 三端商店发布入口、fastlane lane、凭证文件、版本号规则与排查 | `fastlane/`、`make/release.mk`、`scripts/android_version_code.py` |
 
 客户端为 Godot 4 + GDScript，页面入口见 [Godot 客户端](client.md)；遗留事项见 [v0.1 待确认事项](../../../versions/v0.1/open-questions.md)。
 

@@ -81,6 +81,7 @@
 | `R-OPS-OPER-052` | 家长 / 教育渠道与 Apple Arcade | 待确认 | 待定 | 1 项 | [ops-education-apple-arcade.md](ops-education-apple-arcade.md) |
 | `R-SYS-CLI-053` | 建房后进入房间等待页 | 已实现 | v0.2 | 无 | [system-room-create-navigation.md](system-room-create-navigation.md) |
 | `R-SOC-ACCT-054` | 账号页入口与展示名改名 | 已实现 | v0.2 | 无 | [account-display-name.md](account-display-name.md) |
+| `R-PLAT-REL-055` | TestFlight 内测分发 | 已确认 | v0.2 | 无 | [testflight-distribution.md](testflight-distribution.md) |
 
 ## 相关文档
 

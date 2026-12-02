@@ -49,7 +49,7 @@
 
 ### 命令与验证
 
-- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`deliver.mk`（任务 worktree 与合并队列）。
+- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`release.mk`（客户端商店发布）、`deliver.mk`（任务 worktree 与合并队列）。
 - 全量检查：`make check`（协议生成物、文档数据、测试、静态检查、确定性，外加训练 feature 的 `ai-test`/`ai-check` 与 `ai-python-check`）；基础检查 `make check-core`（不含协议与 AI 专项检查）；客户端另有 `make client-check`、`make client-smoke`（`TESTS=<模块>`、`SMOKE=<场景>` 只跑单项，逗号分隔可多选）。
 - 页面线框图：`make ui-wireframe PAGE=gallery`（`ALL=1` 出全部页面，`DEVICE=phone` 出手机档位），无头解算真实布局后写到 `output/wireframes/`（忽略目录）；`make ui-wireframe-all` 依次出 `desktop`/`tablet`/`phone` 三档全页面。日常改动不逐次重生成，只在合并到 `develop` 时由合并队列触发。
 - 任务 worktree：`make worktree-create BRANCH=<完整分支名> [BASE=develop]`（委托 `worktree_create.sh`，前缀按 runbook 白名单，路径 `.worktrees/<分支名 / 换成 ->`；插件根取 `YONGCHUN_ROOT`，默认 `$HOME/Projects/YongChun`）、`make worktree-clean BRANCH=<完整分支名>`（分支已并入基线时移除 worktree 并删除任务分支）、`make worktree-list`、`make worktree-verify BRANCH=<完整分支名>`。
@@ -68,6 +68,7 @@
 - 并发容量压测：`make load-build` 后 `make loadtest`（稳态，默认 10 局/30s）、`make loadtest-ramp`（爬坡找上限）、`make loadtest-smoke`（2 局/5s 冒烟）；报告写 `output/loadtest-*.json`。
 - 本地联调：`make dev-bots` 起服务端与 7 个机器人；客户端用 `make client-run`，桌面端产物用 `make client-export`，iOS 真机用 `make client-run PLATFORM=ios`（默认第一台已连接的 iPhone，`IOS_DEVICE_TYPE=ipad` 改选 iPad）。
 - 快速别名：基础命令 `make run` 与 `make client-run` 不带环境，`ENV` 可选（默认 `local`）；设备别名 `run-<设备>-<环境>`（设备取 `desktop`/`iphone`/`ipad`/`phone`/`tablet`，环境取 `local`/`dev`/`prod`，如 `run-desktop-dev`）与真机别名 `run-ios-<设备>-<环境>`（如 `run-ios-ipad-dev`）都显式带环境；`run-iphone`/`run-ipad`/`run-desktop`/`run-phone`/`run-tablet`/`run-ios` 保留为对应 `local` 快捷入口。导出别名 `export-<平台>-<环境>` 同时固定平台与环境，`export-macos`/`export-local`/`export-steam`/`export-ios`/`export-android`/`export-aab` 转发到 `client-export`；`export-ipad-<环境>`（`local`/`dev`/`prod`）转发到 `PLATFORM=ios`，iOS 为 iPhone/iPad 通用包，产物同 `export-ios-<环境>`。`ENV`、`SERVER_URL`、`STEAM_APP_ID` 等参数照常透传。
+- 客户端商店发布：`make release-setup` 安装并校验 fastlane；`make release-ios-testflight ENV=dev|prod` 构建 App Store 签名 IPA 并上传 TestFlight；`make release-android-internal ENV=dev|prod` 递增 versionCode、导出 AAB 并上传 Play internal；`make release-macos-notarize` 导出 Steam 包、签名并由 fastlane 公证。凭证放 `~/.config/civilization/release-env.sh`，见 `docs/current/technical/client/release.md`。
 - 数据库：`make db-up`、`make db-test`、`make db-reset`。
 - 慢命令阈值：`120s`；预计超过该时长的命令放后台执行，读末尾输出与退出状态。
 
