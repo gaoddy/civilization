@@ -23,6 +23,8 @@ var detail: DetailLayer = null
 var _shop: GameShopView
 var _river: GameRiver
 var _board_row: BoardDrop
+## 已应用的视图版本：版本未变时棋盘保持原节点，不重建。
+var _applied_epoch := -1
 ## 角标登记：`minion_id|skill_id` → 控件，供瞄准弧线取全局矩形。
 var _ability_badges: Dictionary = {}
 ## 拖拽进行中：角标让出命中，避免 STOP 截断 Godot 从落点控件向上的查找。
@@ -147,6 +149,11 @@ func seconds_left() -> int:
 
 
 func _refresh_board(state: GameUiState) -> void:
+    # 视图版本没变说明本人棋盘没变：保留现有节点，避免整块重建打断拖拽、
+    # 重放卡面动效，也让占位继续跟着指针走。
+    if state.epoch == _applied_epoch:
+        return
+    _applied_epoch = state.epoch
     UIControls.clear(_board_row)
     _ability_badges.clear()
     var aff: Dictionary = state.self_state.get("affordances", {})

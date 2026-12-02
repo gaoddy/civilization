@@ -5,8 +5,8 @@ extends HFlowContainer
 ## 手牌落点：按指针位置判定是否接受，把落点换算成插入下标，并在拖拽期间用
 ## 同尺寸透明占位实时预览插入位。
 ## 棋盘卡落点：拖起后隐藏原卡、插入一个同尺寸透明占位，指针移动时实时移动占位，
-## 其余随从随之让位；松手时返回「移除后剩余随从序列中的插入下标」，与
-## `RearrangeBoard.to` 的语义一致。
+## 其余随从随之让位；松手时把预览顺序就地提交并返回「移除后剩余随从序列中的插入
+## 下标」，与 `RearrangeBoard.to` 的语义一致。
 ##
 ## 行级命中判定（而不是在每张卡之间塞落点控件）：落点宽度不占布局，7 张卡时也
 ## 不会挤压卡片；指针落在随从卡上时，该卡既是插入参照（随从牌插入到它左边），
@@ -74,6 +74,31 @@ func begin_drag(payload: Dictionary) -> void:
     move_child(_spacer, card.get_index())
     card.visible = false
     set_process(true)
+
+
+## 落点成立：把预览结果就地提交，被拖卡片停在占位当前的位置并恢复可见。
+##
+## 不能退回原顺序等服务端回包：那样松手后卡片会先弹回原位、再跳到落点，
+## 看起来就是「不跟手 + 动了两次」。服务端视图到达后按同一顺序重建。
+func _commit_drag() -> void:
+    if _drag_id == "":
+        return
+    if not is_instance_valid(_drag_card) or _drag_card.get_parent() != self:
+        end_drag()
+        return
+    var slot := _drag_card.get_index()
+    if is_instance_valid(_spacer) and _spacer.get_parent() == self:
+        slot = _spacer.get_index()
+        remove_child(_spacer)
+        _spacer.queue_free()
+    _spacer = null
+    _drag_card.visible = true
+    move_child(_drag_card, mini(slot, get_child_count() - 1))
+    _drag_id = ""
+    _drag_card = null
+    _original_order.clear()
+    _preview_index = -1
+    set_process(false)
 
 
 ## 结束预览（落点或取消）：移除占位、恢复被拖卡片与原始顺序。
@@ -244,12 +269,19 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
     var resolved := _resolve(at_position, data)
     if resolved.is_empty():
         return
+    var position := int(resolved.get("position", 0))
+    if data is Dictionary and (data as Dictionary).has("minionId"):
+        # 快速拖动后立即松手时落点可能比占位先到：先把占位挪到判定位置，
+        # 本地提交的顺序才与发出的插入下标一致。
+        if _drag_id != "" and is_instance_valid(_spacer):
+            _preview_index = position
+            move_child(_spacer, _gap_child_index(position))
     dropped.emit(
         data as Dictionary,
-        int(resolved.get("position", 0)),
+        position,
         Dictionary(resolved.get("target", {}))
     )
-    end_drag()
+    _commit_drag()
     _clear_hand_preview()
 
 

@@ -58,6 +58,8 @@ func _ready() -> void:
     await _check_drag_preview_keeps_pointer()
     await _check_board_drag_sells_over_shop_slot()
     await _check_board_drag_reorders()
+    await _check_board_drag_survives_public_update()
+    await _check_board_drag_commits_order_on_drop()
     await _check_board_sell_drop()
     await _check_detail_hidden_while_dragging()
     await _check_drag_rejected_for_target_effect_on_blank()
@@ -2922,6 +2924,115 @@ func _check_board_drag_reorders() -> void:
     GameStore.turn = 1
 
 
+## 棋盘换位不受其它座位的公开摘要更新影响：这类广播不应重建棋盘或作废拖拽。
+func _check_board_drag_survives_public_update() -> void:
+    GameStore.player_id = "p0"
+    GameStore.phase = "Recruit"
+    GameStore.turn = 3
+    GameStore.deadline = "2030-01-01T00:00:00Z"
+    _fake_connect()
+    var view: Dictionary = FixtureScript.view()
+    view["self"]["board"] = [
+        FixtureScript.board_minion("mi_1", "termite", 0),
+        FixtureScript.board_minion("mi_2", "airplane", 1),
+        FixtureScript.board_minion("mi_3", "huo", 2),
+    ]
+    GameStore.view = view
+    var instance := await _check_scene("res://pages/game/game.tscn", false)
+    if instance == null:
+        return
+    var board_row = instance.find_child("BoardRow", true, false)
+    var card = instance.find_child("BoardMinion1", true, false)
+    if board_row != null and card is BoardCard:
+        var payload: Dictionary = card.payload.duplicate()
+        card.force_drag(payload.duplicate(), Control.new())
+        await get_tree().process_frame
+        _expect(board_row._drag_id == "mi_2", "拖拽开始通知应触发棋盘预览")
+        # 其它座位买牌只改公开摘要：本人棋盘没有变化。
+        var changed := GameStore.view.duplicate(true)
+        changed["players"][1]["boardCount"] = 2
+        GameStore.view = changed
+        GameStore.view_changed.emit()
+        await get_tree().process_frame
+        _expect(board_row._drag_id == "mi_2", "公开摘要更新不应取消进行中的拖拽")
+        _expect(
+            is_instance_valid(card) and card.get_parent() == board_row,
+            "公开摘要更新不应重建棋盘卡",
+        )
+        var spacer = board_row.find_child("BoardDragSpacer", true, false)
+        _expect(
+            spacer != null and spacer.get_parent() == board_row,
+            "公开摘要更新不应移除拖拽占位",
+        )
+        var last = instance.find_child("BoardMinion2", true, false)
+        if last != null:
+            var local: Vector2 = board_row.get_global_transform().affine_inverse() * (
+                last.get_global_rect().end + Vector2(8, last.size.y * 0.5)
+            )
+            var captured: Array = []
+            instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
+            _expect(board_row._can_drop_data(local, payload), "棋盘卡应能落在棋盘内")
+            board_row._drop_data(local, payload)
+            await get_tree().process_frame
+            _expect(captured.size() == 1, "公开摘要更新后落点仍应产生一条意图，实际 %d" % captured.size())
+        var viewport = instance.get_viewport()
+        if viewport != null and viewport.has_method("gui_cancel_drag"):
+            viewport.gui_cancel_drag()
+    instance.queue_free()
+    await get_tree().process_frame
+    _fake_disconnect()
+    GameStore.view = {}
+    GameStore.turn = 1
+
+
+## 落点后本地立即按预览顺序提交，不等服务端回包再跳一次。
+func _check_board_drag_commits_order_on_drop() -> void:
+    GameStore.player_id = "p0"
+    GameStore.phase = "Recruit"
+    GameStore.turn = 3
+    GameStore.deadline = "2030-01-01T00:00:00Z"
+    _fake_connect()
+    var view: Dictionary = FixtureScript.view()
+    view["self"]["board"] = [
+        FixtureScript.board_minion("mi_1", "termite", 0),
+        FixtureScript.board_minion("mi_2", "airplane", 1),
+        FixtureScript.board_minion("mi_3", "huo", 2),
+    ]
+    GameStore.view = view
+    var instance := await _check_scene("res://pages/game/game.tscn", false)
+    if instance == null:
+        return
+    var board_row = instance.find_child("BoardRow", true, false)
+    var card = instance.find_child("BoardMinion0", true, false)
+    if board_row != null and card is BoardCard:
+        var payload: Dictionary = card.payload.duplicate()
+        card.force_drag(payload.duplicate(), Control.new())
+        await get_tree().process_frame
+        var last = instance.find_child("BoardMinion2", true, false)
+        if last != null:
+            var local: Vector2 = board_row.get_global_transform().affine_inverse() * (
+                last.get_global_rect().end + Vector2(8, last.size.y * 0.5)
+            )
+            board_row._drop_data(local, payload)
+            await get_tree().process_frame
+            var order := []
+            for child in board_row.get_children():
+                if child is Control and child.has_meta("minion_id"):
+                    order.append(str(child.get_meta("minion_id")))
+            _expect(
+                order == ["mi_2", "mi_3", "mi_1"],
+                "落点后应立即按预览顺序排列，实际 %s" % str(order),
+            )
+        var viewport = instance.get_viewport()
+        if viewport != null and viewport.has_method("gui_cancel_drag"):
+            viewport.gui_cancel_drag()
+    instance.queue_free()
+    await get_tree().process_frame
+    _fake_disconnect()
+    GameStore.view = {}
+    GameStore.turn = 1
+
+
 ## 商店出售落点：只接受可出售的棋盘卡；手牌与不可卖随从拒绝。
 func _check_board_sell_drop() -> void:
     GameStore.player_id = "p0"
@@ -3187,6 +3298,11 @@ func _check_drag_cancelled_after_view_rebuild() -> void:
     var board_row = instance.find_child("BoardRow", true, false)
     if hand_card != null and board_row != null:
         var payload: Dictionary = hand_card.payload.duplicate()
+        # 本人视图真的变了（手牌被清空）：旧拖拽数据应当失效。
+        var changed := GameStore.view.duplicate(true)
+        changed["self"]["hand"] = []
+        changed["self"]["affordances"]["handCards"] = []
+        GameStore.view = changed
         GameStore.view_changed.emit()
         await get_tree().process_frame
         var captured: Array = []

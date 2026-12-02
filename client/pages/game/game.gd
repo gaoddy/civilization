@@ -25,8 +25,11 @@ var _last_intent_kind := ""
 var _elapsed := 0.0
 var _deadline_expired := false
 var _view_stale := false
-## 每次 `_refresh` 递增；拖拽数据带上它，落点回调据此判断拖拽是否已过期。
+## 本人可操作视图的版本；只有这份视图变化时才递增。
+## 拖拽数据带上它，落点回调据此判断拖拽是否已过期。
 var _view_epoch := 0
+## 上一次推进 epoch 时的本人视图指纹；其它座位的公开摘要更新不参与比较。
+var _epoch_signature := ""
 ## 队首待选是目标待选：该座位除选目标外不能操作，手牌不可拖。
 var _target_pending := false
 
@@ -388,7 +391,12 @@ func _refresh() -> void:
 	var recruited := bool(self_state.get("recruited", false))
 	var phase := str(view.get("phase", GameStore.phase))
 	_view_stale = int(view.get("turn", 0)) != GameStore.turn
-	_view_epoch += 1
+	# 服务端对每个意图都向全部座位广播视图：机器人买牌也会让本条 `_refresh` 跑一次。
+	# 只有本人可操作的视图变化才推进 epoch，否则进行中的拖拽会被公开摘要更新判成过期。
+	var epoch_signature := _epoch_key(view, self_state, phase, recruited)
+	if epoch_signature != _epoch_signature:
+		_epoch_signature = epoch_signature
+		_view_epoch += 1
 
 	# 检测商店等级变化并触发时代转换（shop_level 1-7 映射到 era_index 0-6）
 	var current_shop_level: int = self_state.get("shop_level", 1)
@@ -426,6 +434,27 @@ func _refresh() -> void:
 	_refresh_aim(self_state, phase, recruited)
 	_refresh_connection()
 	_guide.set_phase(phase, self_state)
+
+
+## 本人可操作视图的指纹：本人视图（棋盘、手牌、商店与可操作性）、阶段、回合与
+## 门控（旧视图、倒计时、待选、连接）。其它座位的公开摘要不在其中。
+func _epoch_key(
+	view: Dictionary,
+	self_state: Dictionary,
+	phase: String,
+	recruited: bool,
+) -> String:
+	return str([
+		self_state,
+		phase,
+		GameStore.turn,
+		int(view.get("boardSlots", 0)),
+		_view_stale,
+		_deadline_expired,
+		_target_pending,
+		Net.is_open(),
+		recruited,
+	])
 
 
 ## 组装本次刷新传给各视图的快照；视图只读，不回写页面状态。
