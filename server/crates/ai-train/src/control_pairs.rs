@@ -19,6 +19,10 @@ use rule_engine::state::{HandCard, MinionInstance};
 use crate::board_pairs::{BoardPair, BoardSample, generate_pairs, pair_seed};
 use crate::random_policy::RandomPolicy;
 
+#[path = "control_hero_recruit.rs"]
+mod control_hero_recruit;
+pub use control_hero_recruit::{RECRUIT_HEROES, generate_hero_recruit_controls};
+
 /// 每个棋盘对照的对手数；胜率分辨率为 `1 / OPPONENTS`。
 pub const OPPONENTS: usize = 32;
 /// 胜率差低于该值的对照不入库。
@@ -77,6 +81,7 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
                 ControlKind::Effect => "effect",
                 ControlKind::Order => "order",
                 ControlKind::Hero => "hero",
+                ControlKind::HeroRecruit => "hero_recruit",
             };
             serde_json::json!({
                 "kind": kind,
@@ -115,6 +120,9 @@ pub enum ControlKind {
     Order,
     /// 同一棋盘只换英雄（限战斗内有效的英雄）。
     Hero,
+    /// 同一起始棋盘、同种子与同商店序列，只换英雄跑若干回合招募，
+    /// 以回合结束棋盘对同一组对手的胜率差为标签（限招募期生效的英雄）。
+    HeroRecruit,
 }
 
 /// 技能在战斗内生效的英雄：光环（折进棋盘）与战斗开始被动。
@@ -488,7 +496,8 @@ pub fn generate_control_pairs(
                 ControlKind::Reposition
                 | ControlKind::Effect
                 | ControlKind::Order
-                | ControlKind::Hero => (
+                | ControlKind::Hero
+                | ControlKind::HeroRecruit => (
                     win_rate(catalog, &variant.board, &fine_opponents, eval_seed) - fine_base_rate,
                     FINE_MIN_DELTA,
                 ),
@@ -571,6 +580,15 @@ pub fn generate_control_pairs(
                 introduced_card: None,
             });
         }
+        // 招募期英雄：同一起始棋盘、同种子与同商店序列，只换英雄跑若干回合招募，
+        // 以回合结束棋盘的战斗胜率差为标签。口径与噪声门槛见 `control_hero_recruit`。
+        out.extend(control_hero_recruit::generate_hero_recruit_controls(
+            &engine,
+            base,
+            &fine_opponents,
+            eval_seed,
+            index,
+        ));
     }
     out
 }
@@ -630,11 +648,26 @@ mod tests {
             .filter(|control| control.kind != ControlKind::Replace)
             .collect();
         assert!(!small.is_empty(), "应产出小改动对照");
+        // 招募期英雄必须全部有对照：22 个英雄在 games=6 的样本上都要至少出现一次。
+        let covered: std::collections::BTreeSet<&str> = controls
+            .iter()
+            .filter(|control| control.kind == ControlKind::HeroRecruit)
+            .flat_map(|control| [control.pair.a.hero.as_str(), control.pair.b.hero.as_str()])
+            .collect();
+        let missing: Vec<&str> = RECRUIT_HEROES
+            .iter()
+            .copied()
+            .filter(|hero| !covered.contains(hero))
+            .collect();
+        assert!(missing.is_empty(), "招募期英雄缺少对照：{missing:?}");
         for control in small {
             assert!(control.delta.abs() >= FINE_MIN_DELTA, "{:?}", control.kind);
             // 平局记 0.5，差值的最小粒度是 1 / (2 * FINE_OPPONENTS)。
             let steps = control.delta.abs() * (2 * FINE_OPPONENTS) as f32;
-            assert!((steps - steps.round()).abs() < 1e-3, "差值应是 1/(2*FINE_OPPONENTS) 的整数倍");
+            assert!(
+                (steps - steps.round()).abs() < 1e-3,
+                "差值应是 1/(2*FINE_OPPONENTS) 的整数倍"
+            );
         }
     }
 
@@ -649,7 +682,8 @@ mod tests {
                 ControlKind::Reposition
                 | ControlKind::Effect
                 | ControlKind::Order
-                | ControlKind::Hero => FINE_MIN_DELTA,
+                | ControlKind::Hero
+                | ControlKind::HeroRecruit => FINE_MIN_DELTA,
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
@@ -829,6 +863,7 @@ mod tests {
                 ControlKind::Effect => "effect",
                 ControlKind::Order => "order",
                 ControlKind::Hero => "hero",
+                ControlKind::HeroRecruit => "hero_recruit",
             };
             assert_eq!(value["kind"], kind);
             assert_eq!(
