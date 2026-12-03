@@ -32,6 +32,7 @@
 - 只接受变体字符串，不接受任意色值；需要新外观时在 `UITheme.panel_style` 增加变体。
 - 无事件；内容由调用方作为子节点放入。
 - 工厂会给除 `cover-info` 以外的变体叠一层 [框体材质](frame-material.md)：框体贴着面板外沿绘制，内容仍按变体的内边距排布，不改变面板布局。
+- 只需要面板样式、不叠框体材质时用 `UIControls.styled_panel(variant)`；继承 `PanelContainer` 的组件根用 `UIControls.apply_panel_style(node, variant)`。两者都不叠 `FrameMaterial`，需要块体材质时才用 `card_panel`。
 
 ## 禁用场景
 

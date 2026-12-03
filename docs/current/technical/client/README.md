@@ -9,7 +9,7 @@
 | [客户端图片素材索引](image-asset-index.md) | 卡面与头像之外各图的页面位置、尺寸、画面目的、构图裁切与重新生成方式 | `client/assets/ui/`、`client/icon.png`、`scripts/gen_ui_assets.py` |
 | [页面背景出图记录](page-background-prompts.md) | 9 个页面两层背景的模型参数、提示词原文、后处理与已知偏差 | `client/assets/{desktop,phone,pad}/ui/bg/`、`client/ui/page_backgrounds.gd` |
 | [应用图标](app-icon.md) | 图标构图、矢量源、导出步骤、验收与版本记录 | `client/icon.svg`、`client/icon.png`、`client/project.godot` |
-| [跨设备一致性](cross-device-consistency.md) | 桌面、iPhone 与 iPad 的布局、内容框、安全区与页面背景行为 | `client/ui/base/layout.gd`、`client/ui/screen_profile.gd` |
+| [跨设备一致性](cross-device-consistency.md) | 桌面、iPhone 与 iPad 的布局、内容框、安全区与页面背景行为 | `client/ui/base/layout.gd`、`client/autoload/screen_profile.gd` |
 | [卡片封面美术生成](card-cover-art.md) | 已落盘卡面素材的风格基线、prompt 模板、主题符号映射与去水印约束 | `scripts/process_assets.py`、`client/assets/` |
 | [客户端发布](release.md) | 三端商店发布入口、fastlane lane、凭证文件、版本号规则与排查 | `fastlane/`、`make/release.mk`、`scripts/android_version_code.py` |
 

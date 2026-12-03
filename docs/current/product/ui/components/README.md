@@ -3,6 +3,16 @@
 > 状态：已实现
 > 入口：`client/ui/`（跨页共享；`base/` 基础层、`business/` 业务层）与 `client/pages/<页面>/`（单页）
 
+## 三层与依赖
+
+| 层级 | 目录 | 职责 | 可依赖 |
+| --- | --- | --- | --- |
+| 基础 | `client/ui/base/` | 不认业务概念的通用控件与视觉构件 | 根、基础 |
+| 业务 | `client/ui/business/` | 认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件 | 根、基础、业务 |
+| 页面 | `client/pages/<页面>/` | 页面骨架与装配，以及只服务该页的区块组件 | 根、基础、业务；只引用本页组件 |
+
+`client/ui/` 根目录放令牌与基础设施。依赖只向下：页面 → 业务 → 基础 → 根；`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类，共享组件不直接引用 `GameStore` / `Net`。检查入口：`make client-check` 运行 `tests/test_client_boundary.py`（层依赖、全局状态直连与单文件单 `class_name`）和 `tests/test_client_style.py`（页面入口无主题覆盖与内联展示区块）；行为回归用 `make client-smoke`。
+
 | 组件 | 层级 | 入口 | 文档 |
 | --- | --- | --- | --- |
 | 头像块 | 业务 | `Avatar.create`（`client/ui/business/avatar.gd`） | [avatar.md](avatar.md) |
@@ -55,9 +65,15 @@
 | 个人主页数据三联 | 页面 | `ProfileStatsRow`（`client/pages/profile/profile_stats_row.gd`） | 本文件 |
 | 个人主页最近战绩卡 | 页面 | `ProfileRecentCard`（`client/pages/profile/profile_recent_card.gd`） | 本文件 |
 | 个人主页加载态 | 页面 | `ProfileLoadingHint`（`client/pages/profile/profile_loading_hint.gd`） | 本文件 |
+| 排行榜行 | 页面 | `LeaderboardRow`（`client/pages/leaderboard/leaderboard_row.gd`） | [pages/leaderboard.md](../pages/leaderboard.md) |
+| 结算名次行 / 数据区 / 最终阵容 | 页面 | `ResultRanking` / `ResultStatsSection` / `ResultBoard`（`client/pages/result/`） | [pages/result.md](../pages/result.md) |
+| 对局工具组 | 页面 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](../pages/game.md) |
+| 对局状态模态 | 页面 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [game-status-modal.md](game-status-modal.md) |
+| 房间座位矩阵 / 操作栏 / 邀请弹窗 | 页面 | `RoomSeatGrid` / `RoomActionBar` / `RoomInviteDialog`（`client/pages/room/`） | [pages/room.md](../pages/room.md) |
+| 大厅页组件 | 页面 | `LobbyHallImage`、`LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyLeftActions`、`LobbyQuickActions`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](../pages/lobby.md) |
+| 选英雄覆盖层 / 候选行 / 详情层 | 页面 | `HeroPickOverlay` / `HeroPickList` / `HeroPickCard` / `HeroPickDetailLayer`（`client/pages/game/`） | [pages/game.md](../pages/game.md) |
 
 - 共享层按 `class_name` 直接实例化：跨两个及以上页面复用的组件放 `client/ui/`，只服务一个页面的组件放 `client/pages/<页面>/`；页面只做骨架与装配，不内联展示区块。
-- `client/ui/` 分三层：根目录是令牌与基础设施（`theme`、`format`、`wording`、`navigation`、`page_backgrounds`、`art`）；`base/` 是不认识业务概念的通用控件；`business/` 是认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类；共享组件不直接引用 `GameStore` / `Net`。
 - 通用表单行由 `FormField`（`client/ui/base/form_field.gd`）承担：标题 + 输入框，输入框交给调用方；登录页、账号改名与手机号表单共用。
 - 页头由基础层 `PageHeader`（`client/ui/base/page_header.gd`）承担：标题绝对居中、返回按钮贴右，只发 `back_requested`；节点名由调用方传入，个人主页与排行榜共用，两页分别保留 `ProfileHeader` / `LeaderboardHeader` 定位名。
 - 登录页表单在 `client/pages/login/login_panel.gd`：`LoginPanel` 按渠道构建开发登录或 Steam 登录区块，只发提交、重试、退出与改名提交信号；连接、取票、顶号与导航仍由 `login.gd` 负责。

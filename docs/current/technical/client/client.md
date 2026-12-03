@@ -37,10 +37,11 @@ client/
     wording.gd               # 枚举展示与错误文案取用（class_name UIWording）
     format.gd                # RFC3339 时间格式化（class_name UIFormat）
     art.gd                   # 图片取用与铺层（class_name UIArt）
+    page_backgrounds.gd      # 页面名到外层氛围图与内容区结构框架图的映射（class_name PageBackgrounds）
     base/                    # 基础层：通用控件与视觉构件；不得引用业务层类或页面类
       safe_area.gd           # 页面安全区包裹（class_name SafeAreaMargin），触控端叠加键盘边距；整屏背景留在包裹层外
       layout.gd              # 安全区、内容框、设计画布页面容器与共享图层（class_name UILayout）
-      controls.gd            # 共用控件构造：label、button、panel、margin、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
+      controls.gd            # 共用控件构造：label、button、input、panel、卡片容器、margin/inset、column/row/grid、分隔与占位、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
       form_field.gd          # 通用表单行：标题 + 输入框（class_name FormField）
       pill_button.gd         # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
       toolbar_button.gd      # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
@@ -120,6 +121,8 @@ client/
     game/
       game.tscn/.gd          # 对局页面装配入口：右上角工具组、左栏与中央舞台，门控与意图
       game_ui_state.gd       # 一次刷新的页面快照：视图数据与门控结果
+      game_zone_rules.gd     # 对局分区线：按相邻分区实际矩形绘制，不写死百分比（class_name GameZoneRules）
+      board_card.gd          # 棋盘随从卡：拖拽换位与出售起手，卡片不放操作按钮（class_name BoardCard）
       shop_card.gd             # 商店卡拖拽源：拖到手牌区购买，点击不发意图（class_name ShopCard）
       shop_card_face.gd        # 商店卡面：费用/时代象形与冻结表现，不显示介绍
       hand_card_face.gd        # 手牌卡面：费用/时代、★ 或奖励星级与完整介绍（字号自适应）
@@ -143,6 +146,7 @@ client/
       hand_slot.gd             # 手牌槽：80 步进重叠、悬停缩放与层级（class_name HandSlot）
       hand_drop.gd             # 手牌带底部购买落点：只接受可购买的商店卡（class_name HandDrop）
       board_drop.gd            # 我方棋盘落点：命中判定与插入下标（class_name BoardDrop）
+      sell_drop.gd             # 商店面板兼出售落点：只接受棋盘卡拖拽，悬停描边与返还提示（class_name SellDrop）
       combat_playback.gd       # 战斗动作落地器：节奏与状态应用（class_name CombatPlayback）
       combat_fx.gd             # 战斗演出覆盖层：碰撞往返、闪光、飘字、淡出与出现（class_name CombatFx）
       combat_intro.gd          # 战斗开场覆盖层：双方头像、VS 与「战斗开始」，帧驱动淡入淡出（class_name CombatIntro）
@@ -164,20 +168,33 @@ client/
     gallery/
       gallery.tscn/.gd         # 卡牌图鉴页：大厅入口，只做整屏背景、图鉴组件装配与返回大厅
       gallery_content_status.gd # 内容加载 / 失败提示与重试入口（class_name GalleryContentStatus）
+    leaderboard/
+      leaderboard.tscn/.gd     # 排行榜：标题栏与积分榜，展示服务端下发的前 100 名
+      leaderboard_row.gd       # 榜单行：名次、头像、名字与积分，整行可点（class_name LeaderboardRow）
   tests/
     ui_smoke.tscn/.gd        # 主冒烟：五场景实例化、拖拽/浮层/门控/结算等主流程
+    ui_smoke_account.tscn/.gd # 账号页：四种页面状态、倒计时、绑定失败与弹窗
+    ui_smoke_achievements.tscn/.gd # 成就同步：非 Steam 忽略、Steam 幂等、单条解锁与重置
+    ui_smoke_cache.tscn/.gd  # 内容缓存落点：临时与正式缓存都在 user://
+    ui_smoke_connection.tscn/.gd # 断线弹窗：默认隐藏、断线提示与重连中
     ui_smoke_side.tscn/.gd   # 舞台结构：商店操作行、英雄行、河道与手牌
     ui_smoke_seats.tscn/.gd  # 座位行、名次角标、血量条与座位详情
     ui_smoke_combat.tscn/.gd # 战斗视图三段、河道回合数与英雄对冲演出
     ui_smoke_cards.tscn/.gd  # 商店卡费用/时代象形、卡框星级、攻防底牌与冻结蒙层
+    ui_smoke_era.tscn/.gd    # 时代视觉：七时代配色、框体装饰、时代转换与升星
     ui_smoke_text.tscn/.gd   # 文本表取用、枚举展示与错误文案回退
     ui_smoke_social.tscn/.gd # 大厅好友浮层、邀请弹窗与房间页邀请行
     ui_smoke_gallery.tscn/.gd # 图鉴页与对局覆盖层：计数、筛选、滚动加载、详情与入口
     ui_smoke_guide.tscn/.gd  # 首局引导：默认隐藏、提示按钮打开、步骤推进、跳过、输入穿透
+    ui_smoke_hero_pick.tscn/.gd # 选英雄覆盖层：候选、倒计时、座位点、确认与释放
+    ui_smoke_lobby.tscn/.gd  # 大厅：两栏比例、卡片、匹配切换、建房与错误提示
+    ui_smoke_login_steam.tscn/.gd # Steam 登录：自动登录、失败重试与状态搬运
     ui_smoke_room_ops.tscn/.gd # 房间管理：房主移除/解散、非房主开始与解散隐藏而补位禁用、RoomClosed 回大厅、离线点击、Steam 邀请
     ui_smoke_touch.tscn/.gd  # 触控：长按详情、抬手隐藏、位移取消、手牌槽触摸复位
     ui_smoke_layout.tscn/.gd # 安全区包裹与命中尺寸；960×540、1280×800/1280×960 下六页面不越界，八人对局积分榜不滚动，手机随从卡放大而手牌与英雄卡不变
     ui_smoke_platform.tscn/.gd # 设备换算：画布缩放、pt→画布、安全区与键盘（固定输入断言）
+    ui_smoke_ranked.tscn/.gd # 天梯：排行榜、个人主页、结算积分与段位变化
+    ui_smoke_room_invite.tscn/.gd # Steam 邀请：入口、token、邀请面板与接收邀请
     ui_smoke_local_server.tscn/.gd # 本地调试：房间码行解析、sidecar 路径与无 embedded_server 特性时不启用
     smoke_case.gd            # 冒烟公共断言与场景装载
     fixture.gd               # 冒烟用最小 PlayerView
@@ -190,6 +207,8 @@ client/
   generated/
     protocol.gd              # schema 生成的 GDScript 常量
 ```
+
+共享 UI 按三层组织：`client/ui/` 根目录放令牌与基础设施，`client/ui/base/` 放不认业务概念的通用控件与视觉构件，`client/ui/business/` 放认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件；`client/pages/<页面>/` 是页面层，只做骨架、装配与只服务该页的区块组件。依赖只向下：页面 → 业务 → 基础 → 根；`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类，共享组件不直接引用 `GameStore` / `Net`（`UINavigation` / `UIWording` 属根基础设施，保留错误码路由与文案所需的全局状态读取）。`make client-check` 运行 `tests/test_client_boundary.py::ClientLayeringTest` 拦截反向依赖、全局状态直连与单文件多 `class_name`，`tests/test_client_style.py` 拦截页面入口的主题覆盖与内联展示区块。
 
 窗口启动时由 `WindowSizer` 按当前屏幕可用区域（`screen_get_usable_rect`，已排除菜单栏与 Dock）的 90% 设置尺寸，再用 `ScreenProfile.launch_window_size` 收成 16:9 并居中；无头模式下固定为设计基准尺寸，保证冒烟按 16:9 复现。`stretch/aspect` 为 `expand`：逻辑视口按设计基准（桌面/iPad 1280×720、iPhone 960×540）等比缩放后铺满整个窗口，宽度与高度都随窗口比例扩展，比例不匹配时内容框外的背景带由页面背景填满，不露引擎黑边。页面内容由 `UILayout.safe_area(page, page_texture)` 包成多层：`PageBackground` 留在包裹层外，铺满整个视口并按等比裁切（`STRETCH_KEEP_ASPECT_COVERED`），作为所有页面共用的软件背景；`ContentFrame` 由 `ScreenProfile.content_frame(viewport, base)` 按 contain 算出，固定 16:9、受限一侧贴满、另一侧居中留背景；`ContentRoot` 固定为设计基准尺寸，按 `frame_h / base_h` 整体缩放；`ContentRoot` 内是设计画布尺寸的 `PageBody`，其子节点 `PageSurface` 承载页面自己的背景（对局页传设备档位分区图，其余页面用统一语义面板），`SafeAreaMargin` 只约束内容。内容始终完整、居中、不裁切——窗口比 16:9 更宽时左右露背景，更窄时上下露背景。窗口尺寸只在启动时设定一次，拖动缩放后不回弹，全屏、最大化与触控端不介入。
 
@@ -220,6 +239,8 @@ client/
 | 对局 | 酒馆战棋式布局：右上角浮层工具组为 `GalleryButton`、`HintButton`、`LeaveGameButton`，页面不再有顶部状态条，等待、断线/重连、错误与未发出统一用居中状态模态（`StatusModal`）显示；左栏 8 行座位（按服务端 `rank` 升序，头像、名次角标、血量条，悬停详情含身份与对战记录）；中央舞台自上而下为招募组合或战斗组合、英雄行与贴底手牌。招募组合 438 高：商店操作行 84（升时代图标—84×84 售货员—刷新/冻结图标）、商店 6 槽、河道（金币在左、回合数居中、倒计时在右）、按容量棋盘；战斗组合 438 高：对手英雄行 84（84×84 英雄卡 + 84 宽身份列）、对手随从行、河道上下各 6（金币在左、回合与结果居中、「战斗中」在右）、我方随从行。英雄行 84 高：84×84 英雄卡、24 高被动技能标记行与全部主动技能图标（主动技能按视图顺序横排），淘汰后显示「已淘汰 · 观战中」；金币已移入河道，英雄行不再显示。棋盘随从卡右上角的技能角标显示费用与剩余次数，点击或按住即可发动主动技能，需要目标时复用同一瞄准层。手牌行 146 高贴底，允许被压缩且卡底可越过页面底部。十四种意图对应操作，冻结按钮按 `affordances.canUnfreeze` 发送 `FreezeShop` 或 `UnfreezeShop`；`pendingChoices` 弹层只保留发现与进化，以一排卡面或选项块呈现，点击即发 `ChooseDiscover`；战吼目标待选与需要目标的英雄技能改为瞄准层（从技能按钮或入场随从拉出弧线，松手命中候选生效，落空或 `Esc` 取消/放弃）；`GameAimLayer` 同时为需要目标的效果牌拖拽绘制同一套视觉 |
 | 结算 | 按服务端 `ranking` 展示名次行（名次、玩家名、存活回合、造成伤害）、`selfStats` 的本局数据区与最终阵容、`seed`；`ConfirmButton`（「确定」）只清本地房间并重新认证回大厅，不发 `LeaveRoom`（房间已在对局结束时销毁） |
 | 卡牌图鉴 | 只读浏览卡牌（含非池卡）：不显示页面标题，头部一行放「随从 / 英雄」分段、时代 / 玩法 / 类型三个筛选下拉、结果计数与返回。随从视图三维交叉筛选；英雄视图隐藏时代与类型，按英雄玩法筛选。两套视图共用按可用宽度分列的滚动网格（桌面与 iPad 基准 9 列、手机基准 7 列，按批加载），点击卡面打开详情浮层抽屉（桌面与 iPad 440、手机 400，同为贴右整高抽屉），预览显示卡面美术封面或占位。大厅入口用全量卡表（当前 633 卡，其中 50 张非池卡）与全部 32 张英雄，对局入口以覆盖层只列本局卡池与本局可用英雄 |
+
+另有账号、个人主页与排行榜三个入口页：账号页管理展示名、头像与手机号绑定；个人主页展示身份卡、数据三联与最近战绩；排行榜展示服务端下发的积分前 100 名，点击任意一行进入个人主页。
 
 - 结算页节点：`ResultScroll` / `ResultContent` / `RankingList` / `StatsSection` / `BoardList` / `ResultActions` / `ConfirmButton`。`StatsSection` 共 12 个 `StatRow_*`（战斗胜/平/负合为 `StatRow_combat`），缺字段按 0、空阵容显示一条「无随从」占位；页面只读取 `GameStore.ranking` / `self_stats` / `game_seed`，不推算；不监听 `RoomClosed`，房间已在对局结束时销毁。
 - 房间管理：`room.gd` 仅在 `_is_host()` 且 `GameStore.phase == PHASE_LOBBY` 时渲染 `Kick_<playerId>`，`DissolveButton` 随房主身份显隐；点击发 `KickMember{targetPlayerId}` / `DissolveRoom{}`。收到 `RoomClosed` 时 `GameStore` 清房间并补发 `LeaveRoom`，`room.gd` 把 `kicked` / `dissolved` 写成 `ui.room.kicked_notice` / `ui.room.dissolved_notice` 后导航大厅。

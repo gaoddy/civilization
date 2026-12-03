@@ -15,14 +15,24 @@
 
 ## 2. 令牌与共享构件
 
-共享 UI 分三层。根目录放令牌与基础设施：`theme.gd`、`format.gd`、`wording.gd`、`navigation.gd`、`page_backgrounds.gd`、`art.gd`；`base/` 放不认识业务概念的通用控件与视觉构件；`business/` 放认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖方向只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层也不得引用页面类；共享组件不得直接引用 `GameStore` / `Net`，状态由页面传入。
+共享 UI 分三层，依赖只向下：页面 → 业务 → 基础 → 根。
+
+| 层级 | 目录 | 职责 | 可依赖 |
+| --- | --- | --- | --- |
+| 根（令牌与基础设施） | `client/ui/` | 令牌、格式化、文案、导航、页面背景映射与取图 | 无 |
+| 基础 | `client/ui/base/` | 不认业务概念的通用控件与视觉构件 | 根、基础 |
+| 业务 | `client/ui/business/` | 认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件 | 根、基础、业务 |
+| 页面 | `client/pages/<页面>/` | 页面骨架与装配，以及只服务该页的区块组件 | 根、基础、业务；只引用本页组件 |
+
+`base/` 不得引用 `business/` 或页面类，`business/` 不得引用页面类，共享组件不直接引用 `GameStore` / `Net`（`UINavigation` / `UIWording` 属根基础设施，保留错误码路由与文案所需的全局状态读取）。检查入口：`make client-check` 运行 `tests/test_client_boundary.py` 的 `ClientLayeringTest`（反向依赖、全局状态直连、单文件单 `class_name`）与 `tests/test_client_style.py`（页面入口无主题覆盖与内联展示区块）；行为回归用 `make client-smoke`。
 
 | 入口 | 内容 |
 | --- | --- |
 | `client/ui/theme.gd`（`UITheme`） | 原子 → 语义 → 组件与场景三层令牌；取值见 [tokens.md](tokens.md) |
-| `client/ui/base/controls.gd`（`UIControls`） | 共用控件构造：label、button、panel、margin、背景、胶囊、区块标题与空态 |
+| `client/ui/base/controls.gd`（`UIControls`） | 共用控件构造：标签、按钮、输入框、面板与卡片容器、间距 / 网格 / 分隔 / 弹性占位、胶囊、背景、页面容器背景、区块标题与空态 |
 | `client/ui/navigation.gd`（`UINavigation`） | 页面路径常量、统一导航入口 `navigate` 与错误码去向 `error_route` |
 | `client/ui/wording.gd`（`UIWording`） | 枚举展示与错误文案取用（`enum_text` / `error_text` / `error_tooltip`） |
+| `client/ui/format.gd`（`UIFormat`） | RFC3339 时间格式化 |
 | `client/ui/base/layout.gd`（`UILayout`） | 安全区包裹、内容框与共享图层 |
 | `client/ui/page_backgrounds.gd`（`PageBackgrounds`） | 页面名到外层氛围图与内容区结构框架图的映射，图片缺失时回退统一底图 |
 | `client/ui/art.gd`（`UIArt`） | 图片取用与铺层（`texture` / `layer`） |
@@ -38,57 +48,72 @@
 
 | 页面 | 场景 | 文档 |
 | --- | --- | --- |
-| 登录 | `pages/login/login.tscn` | 未单独成文 |
+| 登录 | `pages/login/login.tscn` | [pages/login.md](pages/login.md) |
 | 大厅 | `pages/lobby/lobby.tscn` | [pages/lobby.md](pages/lobby.md) |
+| 账号 | `pages/account/account.tscn` | 未单独成文 |
 | 房间（开局前） | `pages/room/room.tscn` | [pages/room.md](pages/room.md) |
 | 对局 | `pages/game/game.tscn` | [pages/game.md](pages/game.md) |
 | 结算 | `pages/result/result.tscn` | [pages/result.md](pages/result.md) |
 | 卡牌图鉴 | `pages/gallery/gallery.tscn` | [pages/gallery.md](pages/gallery.md) |
+| 排行榜 | `pages/leaderboard/leaderboard.tscn` | [pages/leaderboard.md](pages/leaderboard.md) |
+| 个人主页 | `pages/profile/profile.tscn` | [pages/profile.md](pages/profile.md) |
 
 ## 4. 组件
 
-| 组件 | 入口 | 文档 |
-| --- | --- | --- |
-| 头像块 | `Avatar.create` | [components/avatar.md](components/avatar.md) |
-| 头像框 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [components/avatar-frame.md](components/avatar-frame.md) |
-| 数值胶囊 | `UIControls.pill_label` | [components/pill.md](components/pill.md) |
-| 按钮变体 | `UIControls.styled_button` | [components/button.md](components/button.md) |
-| 胶囊按钮 | `PillButton`（`client/ui/base/pill_button.gd`） | [components/pill-button.md](components/pill-button.md) |
-| 方角工具栏按钮 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
-| 卡片容器 | `UIControls.card_panel` | [components/card-panel.md](components/card-panel.md) |
-| 可选项框 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
-| 弹出层外壳 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
-| 好友入口 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 好友抽屉 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 断线弹窗 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 卡框描边 | `CardFrame`（`client/ui/base/card_frame.gd`） | [tokens.md](tokens.md) |
-| 框体材质 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
-| 卡面顶栏 | `CardTopRow`（`client/ui/business/card_top_row.gd`） | [tokens.md](tokens.md) |
-| 攻防底牌 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
-| 时代象形 | `EraGlyph`（`client/ui/base/era_glyph.gd`） | [icons.md](icons.md) |
-| 卡牌图鉴 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |
-| 图鉴视图切换 | `GalleryModeBar` | [components/gallery-mode-bar.md](components/gallery-mode-bar.md) |
-| 图鉴筛选下拉 | `GalleryFilterSelect` | [components/gallery-filter-select.md](components/gallery-filter-select.md) |
-| 图鉴筛选面板 | `GalleryFilterPanel` | [components/gallery-filter-panel.md](components/gallery-filter-panel.md) |
-| 图鉴卡面网格 | `GalleryGrid` | [components/gallery-grid.md](components/gallery-grid.md) |
-| 图鉴卡面单元 | `GalleryCardTile` | [components/gallery-card-tile.md](components/gallery-card-tile.md) |
-| 图鉴详情浮层 | `GalleryDetailLayer` | [components/gallery-detail-layer.md](components/gallery-detail-layer.md) |
-| 图鉴详情 | `GalleryDetail` | [components/gallery-detail.md](components/gallery-detail.md) |
-| 首局引导 | `FirstGameGuide` | [components/first-game-guide.md](components/first-game-guide.md) |
-| 时代转换闪光 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | [pages/game.md](pages/game.md) |
-| 对局工具组 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](pages/game.md) |
-| 对局状态模态 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [components/game-status-modal.md](components/game-status-modal.md) |
-| 技能瞄准层 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [components/aim-layer.md](components/aim-layer.md) |
-| 房间座位矩阵 | `RoomSeatGrid`（`client/pages/room/room_seat_grid.gd`） | [pages/room.md](pages/room.md) |
-| 大厅页组件 | `LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyQuickActions`、`LobbyLeftActions`、`LobbyHallImage`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](pages/lobby.md) |
-| 房间座位格 | `RoomSeatCell`（`client/pages/room/room_seat_cell.gd`） | [pages/room.md](pages/room.md) |
-| 房间准备状态图标 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [components/room-status-icon.md](components/room-status-icon.md) |
-| 房间角标图标按钮 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [components/room-icon-button.md](components/room-icon-button.md) |
-| 房间操作栏 | `RoomActionBar`（`client/pages/room/room_action_bar.gd`） | [pages/room.md](pages/room.md) |
-| 房间邀请弹窗 | `RoomInviteDialog`（`client/pages/room/room_invite_dialog.gd`） | [pages/room.md](pages/room.md) |
-| 选英雄覆盖层 | `HeroPickOverlay`（`client/pages/game/hero_pick_overlay.gd`） | [pages/game.md](pages/game.md) |
-| 选英雄候选行 | `HeroPickList` / `HeroPickCard`（`client/pages/game/hero_pick_list.gd`） | [pages/game.md](pages/game.md) |
-| 选英雄悬停详情层 | `HeroPickDetailLayer`（`client/pages/game/hero_pick_detail_layer.gd`） | [pages/game.md](pages/game.md) |
+| 组件 | 层级 | 入口 | 文档 |
+| --- | --- | --- | --- |
+| 头像块 | 业务 | `Avatar.create`（`client/ui/business/avatar.gd`） | [components/avatar.md](components/avatar.md) |
+| 头像框 | 基础 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [components/avatar-frame.md](components/avatar-frame.md) |
+| 数值胶囊 | 基础 | `UIControls.pill_label` | [components/pill.md](components/pill.md) |
+| 按钮变体 | 基础 | `UIControls.styled_button` | [components/button.md](components/button.md) |
+| 胶囊按钮 | 基础 | `PillButton`（`client/ui/base/pill_button.gd`） | [components/pill-button.md](components/pill-button.md) |
+| 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
+| 卡片容器 | 基础 | `UIControls.card_panel` | [components/card-panel.md](components/card-panel.md) |
+| 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
+| 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
+| 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | [components/README.md](components/README.md) |
+| 页头 | 基础 | `PageHeader`（`client/ui/base/page_header.gd`） | [components/README.md](components/README.md) |
+| 长按判定 | 基础 | `LongPressTracker`（`client/ui/base/long_press.gd`） | [components/README.md](components/README.md) |
+| 拖拽预览 | 基础 | `UIDrag`（`client/ui/base/drag_preview.gd`） | [components/README.md](components/README.md) |
+| 好友入口 | 业务 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 好友抽屉 | 业务 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 断线弹窗 | 业务 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 卡框描边 | 基础 | `CardFrame`（`client/ui/base/card_frame.gd`） | [tokens.md](tokens.md) |
+| 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
+| 卡面顶栏 | 业务 | `CardTopRow`（`client/ui/business/card_top_row.gd`） | [tokens.md](tokens.md) |
+| 攻防底牌 | 基础 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
+| 时代象形 | 基础 | `EraGlyph`（`client/ui/base/era_glyph.gd`） | [icons.md](icons.md) |
+| 卡牌图鉴 | 业务 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |
+| 图鉴视图切换 | 业务 | `GalleryModeBar` | [components/gallery-mode-bar.md](components/gallery-mode-bar.md) |
+| 图鉴筛选下拉 | 业务 | `GalleryFilterSelect` | [components/gallery-filter-select.md](components/gallery-filter-select.md) |
+| 图鉴筛选面板 | 业务 | `GalleryFilterPanel` | [components/gallery-filter-panel.md](components/gallery-filter-panel.md) |
+| 图鉴卡面网格 | 业务 | `GalleryGrid` | [components/gallery-grid.md](components/gallery-grid.md) |
+| 图鉴卡面单元 | 业务 | `GalleryCardTile` | [components/gallery-card-tile.md](components/gallery-card-tile.md) |
+| 图鉴详情浮层 | 业务 | `GalleryDetailLayer` | [components/gallery-detail-layer.md](components/gallery-detail-layer.md) |
+| 图鉴详情 | 业务 | `GalleryDetail` | [components/gallery-detail.md](components/gallery-detail.md) |
+| 详情层 | 业务 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | [components/README.md](components/README.md) |
+| 首局引导 | 页面 | `FirstGameGuide` | [components/first-game-guide.md](components/first-game-guide.md) |
+| 时代转换闪光 | 页面 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | [pages/game.md](pages/game.md) |
+| 对局工具组 | 页面 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](pages/game.md) |
+| 对局状态模态 | 页面 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [components/game-status-modal.md](components/game-status-modal.md) |
+| 技能瞄准层 | 页面 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [components/aim-layer.md](components/aim-layer.md) |
+| 房间座位矩阵 | 页面 | `RoomSeatGrid`（`client/pages/room/room_seat_grid.gd`） | [pages/room.md](pages/room.md) |
+| 大厅页组件 | 页面 | `LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyQuickActions`、`LobbyLeftActions`、`LobbyHallImage`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](pages/lobby.md) |
+| 房间座位格 | 页面 | `RoomSeatCell`（`client/pages/room/room_seat_cell.gd`） | [pages/room.md](pages/room.md) |
+| 房间准备状态图标 | 页面 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [components/room-status-icon.md](components/room-status-icon.md) |
+| 房间角标图标按钮 | 页面 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [components/room-icon-button.md](components/room-icon-button.md) |
+| 房间操作栏 | 页面 | `RoomActionBar`（`client/pages/room/room_action_bar.gd`） | [pages/room.md](pages/room.md) |
+| 房间邀请弹窗 | 页面 | `RoomInviteDialog`（`client/pages/room/room_invite_dialog.gd`） | [pages/room.md](pages/room.md) |
+| 房间离开确认 | 页面 | `RoomLeaveDialog`（`client/pages/room/room_leave_dialog.gd`） | [components/README.md](components/README.md) |
+| 选英雄覆盖层 | 页面 | `HeroPickOverlay`（`client/pages/game/hero_pick_overlay.gd`） | [pages/game.md](pages/game.md) |
+| 选英雄候选行 | 页面 | `HeroPickList` / `HeroPickCard`（`client/pages/game/hero_pick_list.gd`） | [pages/game.md](pages/game.md) |
+| 选英雄悬停详情层 | 页面 | `HeroPickDetailLayer`（`client/pages/game/hero_pick_detail_layer.gd`） | [pages/game.md](pages/game.md) |
+| 登录表单 | 页面 | `LoginPanel`（`client/pages/login/login_panel.gd`） | [pages/login.md](pages/login.md) |
+| 账号页区块 | 页面 | `AccountNameSection`、`AccountAvatarSection`、`AccountPhoneSection`、`AccountNameDialog`、`AccountAvatarDialog`（`client/pages/account/`） | [components/README.md](components/README.md) |
+| 个人主页区块 | 页面 | `ProfileIdentityCard`、`ProfileStatsRow`、`ProfileRecentCard`、`ProfileLoadingHint`（`client/pages/profile/`） | [pages/profile.md](pages/profile.md) |
+| 排行榜行 | 页面 | `LeaderboardRow`（`client/pages/leaderboard/leaderboard_row.gd`） | [pages/leaderboard.md](pages/leaderboard.md) |
+| 结算区块 | 页面 | `ResultRanking`、`ResultStatsSection`、`ResultBoard`、`ResultRatingBlock`、`ResultActions`（`client/pages/result/`） | [pages/result.md](pages/result.md) |
+| 图鉴内容状态 | 页面 | `GalleryContentStatus`（`client/pages/gallery/gallery_content_status.gd`） | [components/README.md](components/README.md) |
 
 ## 5. 交互约定
 
