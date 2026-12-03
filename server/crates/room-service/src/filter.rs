@@ -146,6 +146,8 @@ pub fn for_seat(event: &GameEvent, seat: Seat, seats: &[SeatInfo; 8]) -> Option<
             event.ranking = ranking.iter().map(|seat| i64::from(*seat)).collect();
             Some(event)
         }
+        // 爆牌事件只供引擎与后续机制观测，当前不下发客户端。
+        GameEvent::CardBurned { .. } => None,
         // 战斗结果只走 CombatResult，避免同一场战斗在事件流里出现两次。
         GameEvent::CombatResolved { .. } => None,
         // 互清平局同样只供观测，不对应协议事件。

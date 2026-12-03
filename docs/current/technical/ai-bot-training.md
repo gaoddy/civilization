@@ -413,9 +413,9 @@ dev 现状：2026-12-01 决策为暂不改配置，dev 仍按 `rerank` 缺省运
 
 ### 进击内容变更（2026-12-03，暂不重训）
 
-2026-12-03 的进击需求（`docs/requirements/attack-trigger.md`，R-SYS-RULE-060）给 19 张随从追加 `OnAttack` 技能，并新增 9 个技能与对应模板（本分支基线 521 → 530）；卡牌数量不变。Q001 定夺为**本次不重训**，部署策略保持启发式；下次重训按以下调整执行。
+2026-12-03 的进击需求（`docs/requirements/attack-trigger.md`，R-SYS-RULE-061）给 19 张随从追加 `OnAttack` 技能，并新增 9 个技能与对应模板（合并后技能总数 533）；卡牌数量不变。Q001 定夺为**本次不重训**，部署策略保持启发式；下次重训按以下调整执行。
 
-- **旧权重不可用**：`s9-fix-2026-12-01` 的 `catalog_hash = 6604841ac0dba96f` 来自旧卡表。`catalog_hash` 覆盖技能 id，新增 9 个技能后必然变化；`skill.emb` 条目数也随技能数变为 530。`NeuralPolicy::load` 的 `catalog_hash` 校验与 `Weights` 的嵌入条目数校验都会拒绝旧权重，显式 `BOT_POLICY=neural` 会回退启发式。不要继续把旧 `output/models/*` 当作可部署的神经策略。
+- **旧权重不可用**：`s9-fix-2026-12-01` 的 `catalog_hash = 6604841ac0dba96f` 来自旧卡表。`catalog_hash` 覆盖技能 id，新增 9 个技能后必然变化；`skill.emb` 条目数也随技能数变为 533。`NeuralPolicy::load` 的 `catalog_hash` 校验与 `Weights` 的嵌入条目数校验都会拒绝旧权重，显式 `BOT_POLICY=neural` 会回退启发式。不要继续把旧 `output/models/*` 当作可部署的神经策略。
 - **训练数据全部重建**：进击改变战斗结算，旧棋盘对、教师演示与行为克隆样本不再对应新规则。重训必须从 `make ai-board-pairs` 起跑，旧的 `pairs.jsonl` 不得复用；推荐直接 `make ai-all RUN_ID=<id>` 全链重跑。
 - **不能跨 run 热启动**：上一轮产物里的 `--pairs`、`--board-value`、`--recruit` 都绑定旧卡表，`catalog_hash` 不一致会被拒绝；新 run 的棋盘估值、行为克隆、单座位构筑与八人完整对局都要重新训练。旧运行目录里的 `run/checkpoint.safetensors` 同样不要用 `RESUME=1` 续训，先 `CLEAN=1`。
 - **训练代码与配置不改**：观测布局没有变化（`OBS_DIM = 560`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 5`），不需要升版本；`ai-train` / `train/` 的管线、损失、门槛与默认局数全部沿用。需要调整的只是数据与权重重建。

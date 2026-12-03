@@ -9733,6 +9733,32 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "armor",
+            "value": 10
+          },
+          "value": 10
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "trigger-all-friendly-armor-10-this-turn",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "growth",
         "params": {
           "times": 1
@@ -10430,6 +10456,58 @@
       }
     ],
     "id": "trigger-friendly-human-taunt-until-turn-end",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "armor",
+            "value": 5
+          },
+          "value": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "trigger-friendly-permanent-armor-5",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "armor",
+            "value": 8
+          },
+          "value": 8
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "trigger-friendly-permanent-armor-8",
     "keyword": null,
     "uses_per_turn": null
   },

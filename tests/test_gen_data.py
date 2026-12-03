@@ -13,13 +13,14 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import gen_card_data  # noqa: E402
 import gen_client_data  # noqa: E402
+import validate_docs  # noqa: E402
 
 
 class GenCardDataTest(unittest.TestCase):
     def test_counts_and_sorted_ids(self):
         data = json.loads(gen_card_data.build(ROOT)["cards.json"])
         self.assertEqual(len(data), 633)
-        self.assertEqual(sum(c["card_type"] == "minion" for c in data), 487)
+        self.assertEqual(sum(c["card_type"] == "minion" for c in data), 484)
         self.assertEqual([c["id"] for c in data], sorted(c["id"] for c in data))
 
     def test_skills_and_non_pool_cards(self):
@@ -68,6 +69,26 @@ class GenCardDataTest(unittest.TestCase):
             gen_card_data.card_entry({**base, "in_shop_pool": True})["in_shop_pool"],
             True)
 
+    def test_scientist_flag_follows_named_tier_a(self):
+        out = gen_card_data.build(ROOT)
+        cards = {card["id"]: card for card in json.loads(out["cards.json"])}
+        heroes = json.loads(out["heroes.json"])
+        named = {
+            entry["id"]
+            for entry in validate_docs.parse_named_cards()
+            if entry["tier"] == "A"
+        }
+        self.assertEqual({card_id for card_id, card in cards.items() if card["scientist"]},
+                         named)
+        self.assertEqual({hero["id"] for hero in heroes if hero["scientist"]},
+                         {hero["id"] for hero in heroes})
+        self.assertTrue(cards["einstein"]["scientist"])
+        self.assertFalse(cards["archer"]["scientist"])
+        self.assertFalse(gen_card_data.card_entry({
+            "id": "x", "card_type": "minion", "taxon": "t", "level": 1,
+            "era": "primitive", "attack": 1, "health": 1,
+        })["scientist"])
+
     def test_config_matches_economy_doc(self):
         cfg = json.loads(gen_card_data.build(ROOT)["config.json"])
         text = (ROOT / "docs/current/product/systems/economy-and-numbers.md").read_text()
@@ -87,7 +108,7 @@ class GenClientDataTest(unittest.TestCase):
         cards = bundle["cards"]
         skills = bundle["skills"]
         self.assertEqual(len(cards), 633)
-        self.assertEqual(len(skills), 530)
+        self.assertEqual(len(skills), 533)
         heroes = bundle["heroes"]
         self.assertEqual(len(heroes), 32)
         self.assertEqual([hero["id"] for hero in heroes],

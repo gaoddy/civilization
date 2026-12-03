@@ -126,6 +126,11 @@ impl EventHasher {
                 self.hasher.u8(*loser);
                 self.hasher.i32(*damage);
             }
+            GameEvent::CardBurned { seat, card_id } => {
+                self.hasher.u8(14);
+                self.hasher.u8(*seat);
+                self.hasher.str(card_id);
+            }
             GameEvent::CombatDrawn { a, b } => {
                 self.hasher.u8(11);
                 self.hasher.u8(*a);

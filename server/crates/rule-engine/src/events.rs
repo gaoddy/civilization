@@ -47,6 +47,11 @@ pub enum GameEvent {
         seat: Seat,
         card_id: String,
     },
+    /// 手牌已满时科学家获得的效果牌被烧掉：只供引擎与后续机制观测，不下发客户端。
+    CardBurned {
+        seat: Seat,
+        card_id: String,
+    },
     DamageTaken {
         seat: Seat,
         amount: i32,

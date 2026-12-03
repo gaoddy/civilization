@@ -259,6 +259,9 @@ pub struct HeroCard {
 #[serde(deny_unknown_fields)]
 struct RawCard {
     id: String,
+    /// 具名卡清单 A 档标记；决定回合开始是否发放效果牌。
+    #[serde(default)]
+    scientist: bool,
     card_type: CardType,
     #[serde(default = "default_true")]
     in_shop_pool: bool,
@@ -280,6 +283,9 @@ struct RawCard {
 #[serde(deny_unknown_fields)]
 struct RawHeroCard {
     id: String,
+    /// 具名卡清单 A 档标记；英雄与同名随从各自结算。
+    #[serde(default)]
+    scientist: bool,
     categories: Vec<Category>,
     skills: Vec<String>,
 }
@@ -322,6 +328,8 @@ pub struct GameConfig {
 pub struct Catalog {
     pub cards: BTreeMap<String, Card>,
     pub heroes: BTreeMap<String, HeroCard>,
+    /// 具名卡清单 A 档的卡与英雄 id；回合开始获得效果牌的判定集合。
+    pub scientists: BTreeSet<String>,
     /// 技能表，下标即 [`SkillId`]。
     skills: Vec<Skill>,
     /// 技能 id 到整数标识的映射；与 `skills` 下标一一对应。
@@ -383,6 +391,19 @@ impl Catalog {
         let raw_card_map = collect_unique(raw_cards, "cards.json", |card| &card.id)?;
         let raw_hero_map = collect_unique(raw_heroes, "heroes.json", |hero| &hero.id)?;
         let skill_map = collect_unique(skills, "skills.json", |skill| &skill.id)?;
+
+        // 两池 id 合并；同名英雄与随从只记一次。
+        let scientists: BTreeSet<String> = raw_card_map
+            .iter()
+            .filter(|(_, card)| card.scientist)
+            .map(|(id, _)| id.clone())
+            .chain(
+                raw_hero_map
+                    .iter()
+                    .filter(|(_, hero)| hero.scientist)
+                    .map(|(id, _)| id.clone()),
+            )
+            .collect();
 
         // 技能按下标编号；`BTreeMap` 的升序遍历让编号只由 id 排序决定。
         let skill_list: Vec<Skill> = skill_map.values().cloned().collect();
@@ -507,6 +528,7 @@ impl Catalog {
         Ok(Catalog {
             cards: card_map,
             heroes: hero_map,
+            scientists,
             skills: skill_list,
             skill_ids,
             config,

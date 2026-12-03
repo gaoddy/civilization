@@ -32,16 +32,18 @@
 //! 2026-12-03 重定：新增 `MinionPlayed` 事件并计入事件哈希，两个种子的事件哈希
 //! 随之更新；对局状态与驱动逻辑未变，最终哈希不变。
 //!
-//! 2026-12-03 重定：进击机制给 19 张随从追加 `OnAttack` 技能，战斗结算改变，
-//! 两个种子的最终哈希与事件哈希同步更新；驱动逻辑未变。
+//! 2026-12-03 重定：进击机制给 19 张随从追加 `OnAttack` 技能，合并 `develop`
+//! 的金刚不坏/金钟罩/铁布衫改效果牌与科学家回合开始效果牌后，卡池构成、战斗
+//! 结算与随机流消耗一起改变；两个种子的最终哈希与事件哈希按合并后实测同步更新，
+//! 驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x617e_4985_161c_1d14);
-    assert_eq!(seed7.games[0].event_hash, 0x7483_072e_53fd_1890);
+    assert_eq!(seed7.games[0].final_hash, 0xe7b4_b760_bb74_ebaa);
+    assert_eq!(seed7.games[0].event_hash, 0x5bd6_7e04_6784_cdf1);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x57aa_b61f_2539_e5ee);
-    assert_eq!(seed11.games[0].event_hash, 0xccf2_26a1_2c44_781a);
+    assert_eq!(seed11.games[0].final_hash, 0x731b_9bbe_4bde_8796);
+    assert_eq!(seed11.games[0].event_hash, 0xe4e8_76b3_556c_2fc8);
 }

@@ -11,7 +11,7 @@ fn loads_all_committed_data() {
     let catalog = test_catalog();
     assert_eq!(catalog.cards.len(), 633);
     assert_eq!(catalog.heroes.len(), 32);
-    assert_eq!(catalog.skills().len(), 530);
+    assert_eq!(catalog.skills().len(), 533);
     assert_eq!(
         catalog
             .cards
@@ -29,6 +29,29 @@ fn loads_aura_core_flags() {
         catalog.cards.values().filter(|card| card.aura_core).count(),
         70
     );
+}
+
+#[test]
+fn loads_scientist_flags_from_named_tier_a() {
+    let catalog = test_catalog();
+    assert_eq!(catalog.scientists.len(), 65);
+    assert_eq!(
+        catalog
+            .heroes
+            .keys()
+            .filter(|id| catalog.scientists.contains(*id))
+            .count(),
+        32
+    );
+    assert!(catalog.scientists.contains("einstein"));
+    assert!(!catalog.scientists.contains("archer"));
+}
+
+#[test]
+fn cards_without_scientist_default_false() {
+    let cards = card_json("hominidae", r#"[{"kind":"play","value":"mammal"}]"#);
+    let catalog = load_cards(&cards).expect("没有 scientist 的旧数据必须能加载");
+    assert!(catalog.scientists.is_empty());
 }
 
 #[test]

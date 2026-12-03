@@ -34,7 +34,9 @@ fn renumber(sample: &BoardSample, base: u64) -> Vec<MinionInstance> {
 #[test]
 fn labels_match_combat_simulation() {
     let catalog = catalog();
-    let pairs = generate_pairs(&catalog, 5, 2026);
+    // 科学家特性让机器人多打效果牌，5 局的非空棋盘样本降到 79 对；
+    // 多跑 1 局维持原有的 >= 80 对覆盖底线。
+    let pairs = generate_pairs(&catalog, 6, 2026);
     assert!(pairs.len() >= 80, "样本太少：{}", pairs.len());
     for (index, pair) in pairs.iter().take(100).enumerate() {
         let attacker = renumber(&pair.a, 1);

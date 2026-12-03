@@ -222,6 +222,7 @@ impl Engine {
             self.apply_breed(state, seat);
             self.apply_contagion(state, seat);
             events.extend(self.fire_turn_start(state, seat));
+            events.extend(self.grant_scientist_effect_cards(state, seat));
         }
         self.recompute_auras(state);
         for &seat in &seats {

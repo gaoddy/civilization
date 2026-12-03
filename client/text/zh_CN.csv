@@ -2056,6 +2056,8 @@ skill.trigger-3-humans-self-plus-1-plus-1.text,若你控制至少 3 个人科随
 skill.trigger-3-humans-self-plus-1-plus-1.text.golden,若你控制至少 3 个人科随从，获得 +2/+2
 skill.trigger-3-humans-self-plus-2-attack.text,若你控制至少 3 个人科随从，获得 +2 攻击力
 skill.trigger-3-humans-self-plus-2-attack.text.golden,若你控制至少 3 个人科随从，获得 +4 攻击力
+skill.trigger-all-friendly-armor-10-this-turn.text,使你的所有随从获得减伤 10 直到回合结束
+skill.trigger-all-friendly-armor-10-this-turn.text.golden,使你的所有随从获得减伤 20 直到回合结束
 skill.trigger-all-friendly-growth-once.text,使你的随从各获得一次成长
 skill.trigger-all-friendly-growth-once.text.golden,使你的随从各获得两次成长
 skill.trigger-all-friendly-growth-twice.text,使你的随从获得两次成长
@@ -2104,6 +2106,10 @@ skill.trigger-friendly-human-death-plus-1-plus-1.text.golden,每当一个友方�
 skill.trigger-friendly-human-play-plus-1-attack.text,每当一个友方人科随从进入战场，获得 +1 攻击力
 skill.trigger-friendly-human-play-plus-1-attack.text.golden,每当一个友方人科随从进入战场，获得 +2 攻击力
 skill.trigger-friendly-human-taunt-until-turn-end.text,使一个友方人科随从获得嘲讽直到回合结束
+skill.trigger-friendly-permanent-armor-5.text,使一个友方随从获得减伤 5
+skill.trigger-friendly-permanent-armor-5.text.golden,使一个友方随从获得减伤 10
+skill.trigger-friendly-permanent-armor-8.text,使一个友方随从获得减伤 8
+skill.trigger-friendly-permanent-armor-8.text.golden,使一个友方随从获得减伤 16
 skill.trigger-friendly-permanent-taunt-effect.text,使一个友方随从获得嘲讽
 skill.trigger-friendly-permanent-taunt.text,战吼：使一个友方随从获得嘲讽
 skill.trigger-friendly-plant-breed-2.text,使一个友方植物随从获得繁衍 2

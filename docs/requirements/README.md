@@ -86,7 +86,8 @@
 | `R-CONT-DATA-057` | 嘲讽缺口补齐与敌方效果牌结算 | 已确认 | v0.1 | 无 | [taunt-mechanics-gaps.md](taunt-mechanics-gaps.md) |
 | `R-BAL-RULE-058` | 升时代费用回合递减 | 已实现 | v0.1 | 无 | [era-upgrade-cost-decay.md](era-upgrade-cost-decay.md) |
 | `R-BAL-RULE-059` | 升时代不重抽与首次刷新收费 | 已实现 | v0.1 | 无 | [upgrade-no-reroll-paid-first-reroll.md](upgrade-no-reroll-paid-first-reroll.md) |
-| `R-SYS-RULE-060` | 进击机制与随从进击技能 | 已实现 | v0.1 | 1 项 | [attack-trigger.md](attack-trigger.md) |
+| `R-SYS-RULE-060` | 科学家回合开始获得效果牌 | 已实现 | v0.1 | 无 | [scientist-turn-start-effect-card.md](scientist-turn-start-effect-card.md) |
+| `R-SYS-RULE-061` | 进击机制与随从进击技能 | 已实现 | v0.1 | 无 | [attack-trigger.md](attack-trigger.md) |
 
 ## 相关文档
 
