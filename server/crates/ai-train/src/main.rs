@@ -477,15 +477,24 @@ fn control_pairs_command(args: &[String]) -> Result<(), String> {
             missing.join(",")
         ));
     }
-    let replace = controls
-        .iter()
-        .filter(|control| control.kind == ai_train::control_pairs::ControlKind::Replace)
-        .count();
-    println!(
-        "对照 {} 条（换牌 {replace}，换站位 {}）",
-        controls.len(),
-        controls.len() - replace
-    );
+    let count = |kind: ai_train::control_pairs::ControlKind| {
+        controls
+            .iter()
+            .filter(|control| control.kind == kind)
+            .count()
+    };
+    {
+        use ai_train::control_pairs::ControlKind;
+        println!(
+            "对照 {} 条（换牌 {}，换站位 {}，效果牌 {}，出牌顺序 {}，换英雄 {}）",
+            controls.len(),
+            count(ControlKind::Replace),
+            count(ControlKind::Reposition),
+            count(ControlKind::Effect),
+            count(ControlKind::Order),
+            count(ControlKind::Hero)
+        );
+    }
     let metadata = ai_train::control_pairs::metadata_lines(&controls);
     let pairs: Vec<BoardPair> = controls.into_iter().map(|control| control.pair).collect();
     write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)?;
