@@ -335,6 +335,29 @@ def test_train_keeps_critic_trunk_and_value_outputs_bit_identical(tmp_path: Path
         )
 
 
+def test_train_keeps_value_outputs_identical_when_obs_has_hero(tmp_path: Path) -> None:
+    """观测带英雄时价值路径会读 `hero.emb`;行为克隆训练候选嵌入不得改变估值输出。"""
+    init = tmp_path / "init.safetensors"
+    _write_init(init)
+    demos = tmp_path / "demos.bin"
+    rows = []
+    for index in range(64):
+        row = _demo_row(index)
+        row["obs"][3] = (index % HERO_COUNT + 1) / 64.0
+        rows.append(row)
+    write_demos(demos, rows, strategy_version="demo-v")
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+    values_before = [_value_output(model, dataset, index) for index in range(8)]
+
+    train_model(model, dataset, epochs=3, batch_size=16, lr=1e-2, seed=0)
+
+    for index, value in enumerate(values_before):
+        np.testing.assert_array_equal(
+            _value_output(model, dataset, index), value, err_msg=f"value[{index}]"
+        )
+
+
 def test_train_targets_flat_candidate_index_with_mixed_kinds(tmp_path: Path) -> None:
     """`chosen=3` 在 kinds=[1,1,2,2] 里的组内下标是 1; 训练必须指向扁平下标 3。"""
     init = tmp_path / "init.safetensors"

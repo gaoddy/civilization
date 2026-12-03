@@ -58,14 +58,14 @@ DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "behavior-cloning.json"
 METRICS_FILE = "metrics.jsonl"
 
-#: 只更新这些前缀下的张量、其余(`trunk.*`、`value.*`、`hero_head.*`)保持 init 原值。
+#: 只更新这些前缀下的张量、其余(`trunk.*`、`value.*`、`hero_head.*`、`hero.emb`)保持 init 原值。
+#: `hero.emb` 同时进估值前向,由棋盘估值阶段训练;行为克隆更新它会改变估值输出。
 TRAINED_PREFIXES = (
     "cand.",
     "attn.",
     "kind.",
     "group.",
     "card.emb",
-    "hero.emb",
     "skill.emb",
 )
 #: R11：Rust `Weights::load` 要求存在的 metadata 键。
