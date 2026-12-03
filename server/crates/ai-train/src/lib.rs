@@ -29,6 +29,8 @@ pub mod pairs_dataset;
 pub mod ppo;
 pub mod random_policy;
 pub mod rearrange;
+#[cfg(feature = "train")]
+pub mod search_teacher;
 pub mod shaping;
 pub mod strategy_version;
 #[cfg(feature = "train")]

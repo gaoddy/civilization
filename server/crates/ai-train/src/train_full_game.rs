@@ -405,7 +405,7 @@ impl TimingReport {
 }
 
 /// 每局采样侧统计：只统计受控（进梯度）的决策。
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct SampleStats {
     decisions: usize,
     rearranges: usize,
@@ -639,6 +639,8 @@ pub enum FullGameError {
     NonFinite(String),
     /// 运行目录读写失败（如退火计划文件）。
     Io(String),
+    /// 对局规划参数或状态不合法。
+    Plan(String),
 }
 
 impl std::fmt::Display for FullGameError {
@@ -652,7 +654,16 @@ impl std::fmt::Display for FullGameError {
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
             Self::NonFinite(message) => write!(f, "出现非有限值：{message}"),
             Self::Io(message) => write!(f, "文件操作失败：{message}"),
+            Self::Plan(message) => write!(f, "对局规划失败：{message}"),
         }
+    }
+}
+
+impl FullGameError {
+    /// 错误消息是否包含某段文本（测试按关键字断言）。
+    #[cfg(test)]
+    fn contains(&self, needle: &str) -> bool {
+        self.to_string().contains(needle)
     }
 }
 
@@ -735,6 +746,7 @@ pub fn load_critic(weights: &mut Weights, board_value: &Weights) -> Result<(), F
 }
 
 /// 联盟给某个座位抽到的对手。
+#[derive(Debug)]
 enum Opponent {
     Current,
     Weights(Box<(Weights, ModelConfig)>),
@@ -1110,6 +1122,7 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
 
 /// 一局八人完整对局的固定输入：由主线程按局序从联盟抽样，保证并行执行的随机序列
 /// 与线程数无关。
+#[derive(Debug)]
 struct FullGamePlan {
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],

@@ -27,6 +27,7 @@ fn main() {
         Some("baseline-export") => baseline_export(&args[1..]),
         Some("golden-export") => golden_export(&args[1..]),
         Some("teacher-demos") => teacher_demos(&args[1..]),
+        Some("search-teacher") => search_teacher(&args[1..]),
         Some("bench") => bench_command(&args[1..]),
         Some(other) => Err(format!("未知子命令：{other}")),
         None => Err("缺少子命令".to_string()),
@@ -34,7 +35,8 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+      ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
     }
@@ -486,13 +488,14 @@ fn control_pairs_command(args: &[String]) -> Result<(), String> {
     {
         use ai_train::control_pairs::ControlKind;
         println!(
-            "对照 {} 条（换牌 {}，换站位 {}，效果牌 {}，出牌顺序 {}，换英雄 {}）",
+            "对照 {} 条（换牌 {}，换站位 {}，效果牌 {}，出牌顺序 {}，换英雄 {}，招募期英雄 {}）",
             controls.len(),
             count(ControlKind::Replace),
             count(ControlKind::Reposition),
             count(ControlKind::Effect),
             count(ControlKind::Order),
-            count(ControlKind::Hero)
+            count(ControlKind::Hero),
+            count(ControlKind::HeroRecruit)
         );
     }
     let metadata = ai_train::control_pairs::metadata_lines(&controls);
@@ -1707,6 +1710,102 @@ fn teacher_demos(args: &[String]) -> Result<(), String> {
 #[cfg(not(feature = "train"))]
 fn teacher_demos(_args: &[String]) -> Result<(), String> {
     Err("teacher-demos 需要 --features train".to_string())
+}
+
+/// 搜索教师演示（阶段 3）：回合内束搜索 + 跨回合前瞻，写同格式 `demos.bin`。
+#[cfg(feature = "train")]
+fn search_teacher(args: &[String]) -> Result<(), String> {
+    let root = repo_root();
+    let mut out = root.join("output/models/search-demos.bin");
+    let mut board_value_path = root.join("output/models/board-value");
+    let mut episodes = 20usize;
+    let mut seed = 0u64;
+    let mut config = ai_train::search_teacher::SearchTeacherConfig::default();
+    let mut ablate = false;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--out" => out = value.into(),
+            "--board-value" => board_value_path = value.into(),
+            "--episodes" => {
+                episodes = value
+                    .parse()
+                    .map_err(|_| format!("--episodes 不是整数：{value}"))?;
+            }
+            "--seed" => {
+                seed = value
+                    .parse()
+                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+            }
+            "--beam" => {
+                config.beam_width = value
+                    .parse()
+                    .map_err(|_| format!("--beam 不是整数：{value}"))?;
+            }
+            "--lookahead" => {
+                config.lookahead_turns = value
+                    .parse()
+                    .map_err(|_| format!("--lookahead 不是整数：{value}"))?;
+            }
+            "--samples" => {
+                config.shop_samples = value
+                    .parse()
+                    .map_err(|_| format!("--samples 不是整数：{value}"))?;
+            }
+            "--opponents" => {
+                config.opponents = value
+                    .parse()
+                    .map_err(|_| format!("--opponents 不是整数：{value}"))?;
+            }
+            "--threads" => {
+                config.threads = value
+                    .parse()
+                    .map_err(|_| format!("--threads 不是整数：{value}"))?;
+            }
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+
+    let catalog = catalog();
+    let index = ai_core::CardIndex::build(&catalog);
+    let weights = ai_model::Weights::load(&board_value_path)
+        .map_err(|error| format!("加载棋盘估值权重失败：{error}"))?;
+    weights
+        .validate(&index)
+        .map_err(|error| error.to_string())?;
+    let model = ai_train::board_value::BoardValueConfig::default().model_config();
+    let version = strategy_version(None, None, seed).to_string();
+    let started = std::time::Instant::now();
+    let stats = ai_train::search_teacher::export(
+        &catalog,
+        &weights,
+        &model,
+        &out,
+        episodes,
+        seed,
+        &version,
+        ablate,
+        config,
+    )?;
+    println!(
+        "搜索教师完成：{} 局、{} 条决策，耗时 {:.1}s，写入 {}（{}）",
+        stats.episodes,
+        stats.decisions,
+        started.elapsed().as_secs_f64(),
+        out.display(),
+        version
+    );
+    Ok(())
+}
+
+#[cfg(not(feature = "train"))]
+fn search_teacher(_args: &[String]) -> Result<(), String> {
+    Err("search-teacher 需要 --features train".to_string())
 }
 
 /// 固定夹具上的微基准：stdout 只输出一行 JSON，诊断走 stderr。
