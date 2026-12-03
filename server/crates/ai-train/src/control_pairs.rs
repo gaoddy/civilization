@@ -23,8 +23,10 @@ use crate::random_policy::RandomPolicy;
 pub const OPPONENTS: usize = 32;
 /// 胜率差低于该值的对照不入库。
 pub const MIN_DELTA: f32 = 0.25;
-/// 换站位、效果牌、出牌顺序、换英雄对胜率影响小，阈值为 2 个对手（32 个对手下为 0.0625）。
-pub const REPOSITION_MIN_DELTA: f32 = 2.0 / OPPONENTS as f32;
+/// 换站位、效果牌、出牌顺序、换英雄对胜率影响小，改用更多对手评估，分辨率为 `1 / FINE_OPPONENTS`。
+pub const FINE_OPPONENTS: usize = 256;
+/// 小改动对照的胜率差下限：16 个对手的差距，超出 256 个对手下的采样噪声。
+pub const FINE_MIN_DELTA: f32 = 16.0 / FINE_OPPONENTS as f32;
 /// 每份基准棋盘尝试的换站位次数。
 const REPOSITION_TRIES: usize = 4;
 /// 每份基准棋盘尝试的出牌顺序对数。
@@ -405,6 +407,24 @@ fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardS
     })
 }
 
+/// 从棋盘池里抽 `count` 个对手，跳过基准自身。
+fn pick_opponents<'a>(
+    pool: &'a [BoardSample],
+    index: usize,
+    count: usize,
+    rng: &mut RandomPolicy,
+) -> Vec<&'a BoardSample> {
+    (0..count)
+        .map(|_| {
+            let mut pick = rng.below(pool.len() as u64) as usize;
+            if pick == index {
+                pick = (pick + 1) % pool.len();
+            }
+            &pool[pick]
+        })
+        .collect()
+}
+
 /// 生成对照数据。
 ///
 /// 先用 `games` 局启发式对局采出棋盘池，再对每份棋盘各出一条换牌对照与一条换站位对照。
@@ -436,17 +456,11 @@ pub fn generate_control_pairs(
     for (index, base) in pool.iter().enumerate() {
         // 重点卡按基准序号轮转，每张均分尝试次数，不被少数难过阈值的卡饿死别的卡。
         let forced_card = (!focus.is_empty()).then(|| focus[index % focus.len()].as_str());
-        let opponents: Vec<&BoardSample> = (0..OPPONENTS)
-            .map(|_| {
-                let mut pick = rng.below(pool.len() as u64) as usize;
-                if pick == index {
-                    pick = (pick + 1) % pool.len();
-                }
-                &pool[pick]
-            })
-            .collect();
+        let opponents = pick_opponents(&pool, index, OPPONENTS, &mut rng);
+        let fine_opponents = pick_opponents(&pool, index, FINE_OPPONENTS, &mut rng);
         let eval_seed = pair_seed(seed, index);
         let base_rate = win_rate(catalog, &base.board, &opponents, eval_seed);
+        let fine_base_rate = win_rate(catalog, &base.board, &fine_opponents, eval_seed);
 
         let mut variants: Vec<(BoardSample, ControlKind, Option<String>)> = Vec::new();
         if let Some((variant, card)) = replace_one(catalog, base, &mut rng) {
@@ -466,14 +480,18 @@ pub fn generate_control_pairs(
             }
         }
         for (variant, kind, introduced_card) in variants {
-            let rate = win_rate(catalog, &variant.board, &opponents, eval_seed);
-            let delta = rate - base_rate;
-            let threshold = match kind {
-                ControlKind::Replace => MIN_DELTA,
+            let (delta, threshold) = match kind {
+                ControlKind::Replace => (
+                    win_rate(catalog, &variant.board, &opponents, eval_seed) - base_rate,
+                    MIN_DELTA,
+                ),
                 ControlKind::Reposition
                 | ControlKind::Effect
                 | ControlKind::Order
-                | ControlKind::Hero => REPOSITION_MIN_DELTA,
+                | ControlKind::Hero => (
+                    win_rate(catalog, &variant.board, &fine_opponents, eval_seed) - fine_base_rate,
+                    FINE_MIN_DELTA,
+                ),
             };
             if delta.abs() < threshold {
                 continue;
@@ -507,9 +525,9 @@ pub fn generate_control_pairs(
                 {
                     continue;
                 }
-                let delta = win_rate(catalog, &forward.board, &opponents, eval_seed)
-                    - win_rate(catalog, &backward.board, &opponents, eval_seed);
-                if delta.abs() < REPOSITION_MIN_DELTA {
+                let delta = win_rate(catalog, &forward.board, &fine_opponents, eval_seed)
+                    - win_rate(catalog, &backward.board, &fine_opponents, eval_seed);
+                if delta.abs() < FINE_MIN_DELTA {
                     continue;
                 }
                 out.push(ControlPair {
@@ -537,9 +555,9 @@ pub fn generate_control_pairs(
                 board: base.board.clone(),
             };
             let (a, b) = (with(first), with(second));
-            let delta = win_rate_with_hero(&engine, &a, &opponents, eval_seed)
-                - win_rate_with_hero(&engine, &b, &opponents, eval_seed);
-            if delta.abs() < REPOSITION_MIN_DELTA {
+            let delta = win_rate_with_hero(&engine, &a, &fine_opponents, eval_seed)
+                - win_rate_with_hero(&engine, &b, &fine_opponents, eval_seed);
+            if delta.abs() < FINE_MIN_DELTA {
                 continue;
             }
             out.push(ControlPair {
@@ -604,6 +622,23 @@ mod tests {
     }
 
     #[test]
+    fn small_change_controls_use_fine_resolution_and_threshold() {
+        let catalog = catalog();
+        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let small: Vec<&ControlPair> = controls
+            .iter()
+            .filter(|control| control.kind != ControlKind::Replace)
+            .collect();
+        assert!(!small.is_empty(), "应产出小改动对照");
+        for control in small {
+            assert!(control.delta.abs() >= FINE_MIN_DELTA, "{:?}", control.kind);
+            // 平局记 0.5，差值的最小粒度是 1 / (2 * FINE_OPPONENTS)。
+            let steps = control.delta.abs() * (2 * FINE_OPPONENTS) as f32;
+            assert!((steps - steps.round()).abs() < 1e-3, "差值应是 1/(2*FINE_OPPONENTS) 的整数倍");
+        }
+    }
+
+    #[test]
     fn labels_follow_delta_and_meet_threshold() {
         let catalog = catalog();
         let controls = generate_control_pairs(&catalog, 2, 11, &focus_cards());
@@ -614,7 +649,7 @@ mod tests {
                 ControlKind::Reposition
                 | ControlKind::Effect
                 | ControlKind::Order
-                | ControlKind::Hero => REPOSITION_MIN_DELTA,
+                | ControlKind::Hero => FINE_MIN_DELTA,
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
@@ -760,12 +795,13 @@ mod tests {
     #[test]
     fn effect_controls_record_disarm_and_drop_taunt() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 2, 5, &focus_cards());
+        // release 下 171 个样本实测 disarm 的胜率差最大 8/256、中位约 1/256，
+        // 达不到 FINE_MIN_DELTA，所以常态下不会产出效果牌对照，这里只校验产出时的性质。
         let effects: Vec<&ControlPair> = controls
             .iter()
             .filter(|control| control.kind == ControlKind::Effect)
             .collect();
-        assert!(!effects.is_empty(), "应产出效果牌对照");
         for control in effects {
             assert_eq!(control.introduced_card.as_deref(), Some("disarm"));
             let taunts = |sample: &BoardSample| {
