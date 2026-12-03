@@ -9,7 +9,7 @@ level: 3
 era: modern
 attack: 6
 health: 4
-skills: [keyword-ignore-taunt]
+skills: [keyword-ignore-taunt, attack-self-plus-2-attack]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 6 |
 | 生命值 | 4 |
 | 关键词 | 无视嘲讽 |
-| 技能 | keyword-ignore-taunt |
+| 技能 | keyword-ignore-taunt；attack-self-plus-2-attack |
 | 科学分类 | 造物 › 自动机械 |
 
 ## 效果
 
-无视嘲讽：攻击时无视敌方嘲讽
+无视嘲讽：攻击时无视敌方嘲讽；进击：获得 +2 攻击力直到本回合结束
 
 ## 出处
 

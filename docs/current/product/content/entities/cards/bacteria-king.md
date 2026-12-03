@@ -9,7 +9,7 @@ level: 5
 era: modern
 attack: 6
 health: 12
-skills: [bacteria-conditional-growth]
+skills: [bacteria-conditional-growth, attack-self-contagion]
 in_shop_pool: true
 ---
 
@@ -29,16 +29,17 @@ in_shop_pool: true
 | 攻击力 | 6 |
 | 生命值 | 12 |
 | 关键词 | 战吼 |
-| 技能 | bacteria-conditional-growth |
+| 技能 | bacteria-conditional-growth；attack-self-contagion |
 | 科学分类 | 细菌域 › 变形菌门 › γ-变形菌纲 › 肠杆菌目 › 肠杆菌科 |
 
 ## 效果
 
-战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次
+战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次；进击：获得 1 层传染直到本回合结束
 
 ## 设计说明
 
 细菌域纯构筑核心卡：战吼给友方一次成长，命中细菌域随从时改为五次。
+进击折算：+2 点属性（小效果），合计 20。
 
 ## 出处
 

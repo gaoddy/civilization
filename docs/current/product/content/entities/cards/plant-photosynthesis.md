@@ -9,7 +9,7 @@ level: 3
 era: prehistoric
 attack: 2
 health: 8
-skills: [plant-photosynthesis]
+skills: [plant-photosynthesis, attack-self-growth-once]
 in_shop_pool: true
 ---
 
@@ -29,16 +29,17 @@ in_shop_pool: true
 | 攻击力 | 2 |
 | 生命值 | 8 |
 | 关键词 | 无 |
-| 技能 | plant-photosynthesis |
+| 技能 | plant-photosynthesis；attack-self-growth-once |
 | 科学分类 | 植物界 › 银杏门 › 银杏纲 › 银杏目 › 银杏科 |
 
 ## 效果
 
-回合开始时，若你控制至少 3 个植物随从，获得 3 金
+回合开始时，若你控制至少 3 个植物随从，获得 3 金；进击：获得一次成长
 
 ## 设计说明
 
 植物阵容成型后每回合产出金币。
+进击折算：+2 点属性（小效果），合计 12。
 
 ## 出处
 

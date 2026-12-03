@@ -1091,7 +1091,8 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "bacteria-conditional-growth"
+      "bacteria-conditional-growth",
+      "attack-self-contagion"
     ],
     "subtype": "bacteria",
     "taxon": "enterobacteriaceae"
@@ -2867,7 +2868,8 @@
     "in_shop_pool": true,
     "level": 6,
     "skills": [
-      "croc-king"
+      "croc-king",
+      "attack-target-minus-2-attack"
     ],
     "subtype": "reptile",
     "taxon": "crocodylidae"
@@ -4817,7 +4819,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "aura-tentacle-attack"
+      "aura-tentacle-attack",
+      "attack-target-minus-2-attack"
     ],
     "subtype": "mollusk",
     "taxon": "architeuthidae"
@@ -6511,7 +6514,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "battlecry-other-insect-growth-once"
+      "battlecry-other-insect-growth-once",
+      "attack-self-plus-2-attack"
     ],
     "subtype": "insect",
     "taxon": "acrididae"
@@ -8345,7 +8349,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "kill-spawn-egg"
+      "kill-spawn-egg",
+      "attack-target-damage-2"
     ],
     "subtype": "insect",
     "taxon": "apidae"
@@ -8387,7 +8392,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "battlecry-copy-hand-minion"
+      "battlecry-copy-hand-minion",
+      "attack-self-plus-2-attack"
     ],
     "subtype": "bird",
     "taxon": "psittacidae"
@@ -8521,7 +8527,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "keyword-taunt"
+      "keyword-taunt",
+      "attack-self-plus-0-plus-3"
     ],
     "subtype": "bird",
     "taxon": "spheniscidae"
@@ -9044,7 +9051,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "plant-photosynthesis"
+      "plant-photosynthesis",
+      "attack-self-growth-once"
     ],
     "subtype": "tree",
     "taxon": "ginkgoaceae"
@@ -9504,7 +9512,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "keyword-armor-2"
+      "keyword-armor-2",
+      "attack-self-armor-2"
     ],
     "subtype": "reptile",
     "taxon": "pythonidae"
@@ -10303,7 +10312,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "keyword-ignore-taunt"
+      "keyword-ignore-taunt",
+      "attack-self-plus-2-attack"
     ],
     "subtype": "robot",
     "taxon": "automation"
@@ -10514,7 +10524,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "deathrattle-summon-fish-fry-2"
+      "deathrattle-summon-fish-fry-2",
+      "attack-self-plus-2-attack"
     ],
     "subtype": "fish",
     "taxon": "salmonidae"
@@ -11026,7 +11037,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "decompose-kill-original"
+      "decompose-kill-original",
+      "attack-target-minus-2-attack"
     ],
     "subtype": "fungus",
     "taxon": "omphalotaceae"
@@ -11628,7 +11640,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "deathrattle-summon-2-coral-polyps"
+      "deathrattle-summon-2-coral-polyps",
+      "attack-self-armor-2"
     ],
     "subtype": "ocean",
     "taxon": "acroporidae"
@@ -11739,7 +11752,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "keyword-taunt"
+      "keyword-taunt",
+      "attack-self-plus-0-plus-3"
     ],
     "subtype": "transport",
     "taxon": "transport"
@@ -12848,7 +12862,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "devour-2"
+      "devour-2",
+      "attack-target-damage-2"
     ],
     "subtype": "protozoa",
     "taxon": "trypanosomatidae"
@@ -13190,7 +13205,8 @@
     "in_shop_pool": true,
     "level": 4,
     "skills": [
-      "keyword-taunt"
+      "keyword-taunt",
+      "attack-self-plus-1-plus-1"
     ],
     "subtype": "unit",
     "taxon": "hominidae"
@@ -13342,7 +13358,8 @@
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "virus-conditional-growth"
+      "virus-conditional-growth",
+      "attack-target-contagion-1"
     ],
     "subtype": "virus",
     "taxon": "virus-incertae-sedis"
@@ -13611,7 +13628,8 @@
     "in_shop_pool": true,
     "level": 3,
     "skills": [
-      "keyword-taunt"
+      "keyword-taunt",
+      "attack-self-plus-2-attack"
     ],
     "subtype": "beast",
     "taxon": "elephantidae"
@@ -13854,7 +13872,8 @@
     "level": 6,
     "skills": [
       "aura-school-fish-2",
-      "deathrattle-summon-fish-fry-2"
+      "deathrattle-summon-fish-fry-2",
+      "attack-target-damage-2"
     ],
     "subtype": "fish",
     "taxon": "rhincodontidae"

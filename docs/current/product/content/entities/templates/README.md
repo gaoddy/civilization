@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 219 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 228 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -31,6 +31,15 @@
 | [ally-growth-self-attack](ally-growth-self-attack.md) | effect | OnAllyGrowth | ModifyStats |
 | [ally-growth-target-health](ally-growth-target-health.md) | effect | OnAllyGrowth | ModifyStats |
 | [ally-summon-taxon-self-attack](ally-summon-taxon-self-attack.md) | effect | OnAllySummon | ModifyStats |
+| [attack-self-armor](attack-self-armor.md) | effect | OnAttack | GrantKeyword |
+| [attack-self-contagion](attack-self-contagion.md) | effect | OnAttack | GrantKeyword |
+| [attack-self-growth](attack-self-growth.md) | effect | OnAttack | Growth |
+| [attack-self-plus-attack](attack-self-plus-attack.md) | effect | OnAttack | ModifyStats |
+| [attack-self-plus-both](attack-self-plus-both.md) | effect | OnAttack | ModifyStats |
+| [attack-self-plus-health](attack-self-plus-health.md) | effect | OnAttack | ModifyStats |
+| [attack-target-contagion](attack-target-contagion.md) | effect | OnAttack | GrantKeyword |
+| [attack-target-damage](attack-target-damage.md) | effect | OnAttack | DealDamage |
+| [attack-target-minus-attack](attack-target-minus-attack.md) | effect | OnAttack | ModifyStats |
 | [aura-adjacent-playstyle-stats](aura-adjacent-playstyle-stats.md) | effect | Aura | ModifyStats |
 | [aura-all-health](aura-all-health.md) | effect | Aura | ModifyStats |
 | [aura-all-other-health](aura-all-other-health.md) | effect | Aura | ModifyStats |

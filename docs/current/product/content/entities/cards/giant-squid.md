@@ -9,7 +9,7 @@ level: 4
 era: prehistoric
 attack: 5
 health: 7
-skills: [aura-tentacle-attack]
+skills: [aura-tentacle-attack, attack-target-minus-2-attack]
 aura_core: true
 in_shop_pool: true
 ---
@@ -30,12 +30,12 @@ in_shop_pool: true
 | 攻击力 | 5 |
 | 生命值 | 7 |
 | 关键词 | 无 |
-| 技能 | aura-tentacle-attack |
+| 技能 | aura-tentacle-attack；attack-target-minus-2-attack |
 | 科学分类 | 动物界 › 软体动物门 › 头足纲 › 开眼目 › 大王乌贼科 |
 
 ## 效果
 
-你的其他头足纲随从获得 +2 攻击力
+你的其他头足纲随从获得 +2 攻击力；进击：使目标获得 -2 攻击力直到本回合结束
 
 ## 设计说明
 
@@ -46,6 +46,7 @@ in_shop_pool: true
 - 流派价值：头足纲流派的核心强化卡，提升触手质量
 
 题材对应：大王乌贼是深海巨型头足类，触手长达10米以上，攻击性极强 → 触手获得攻击性亡语。
+进击折算：+2 点属性（小效果），合计 14。
 
 ## 出处
 

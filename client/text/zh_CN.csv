@@ -1249,6 +1249,24 @@ skill.archimedes-lever.text,战吼：使一个友方机械随从获得 +2 攻击
 skill.archimedes-lever.text.golden,战吼：使一个友方机械随从获得 +4 攻击力
 skill.aristotle-classification.text,你的爬行纲随从获得 +0/+1
 skill.aristotle-classification.text.golden,你的爬行纲随从获得 +0/+2
+skill.attack-self-armor-2.text,进击：获得减伤 2 直到本回合结束
+skill.attack-self-armor-2.text.golden,进击：获得减伤 4 直到本回合结束
+skill.attack-self-contagion.text,进击：获得 1 层传染直到本回合结束
+skill.attack-self-contagion.text.golden,进击：获得 2 层传染直到本回合结束
+skill.attack-self-growth-once.text,进击：获得一次成长
+skill.attack-self-growth-once.text.golden,进击：获得两次成长
+skill.attack-self-plus-0-plus-3.text,进击：获得 +0/+3 直到本回合结束
+skill.attack-self-plus-0-plus-3.text.golden,进击：获得 +0/+6 直到本回合结束
+skill.attack-self-plus-1-plus-1.text,进击：获得 +1/+1 直到本回合结束
+skill.attack-self-plus-1-plus-1.text.golden,进击：获得 +2/+2 直到本回合结束
+skill.attack-self-plus-2-attack.text,进击：获得 +2 攻击力直到本回合结束
+skill.attack-self-plus-2-attack.text.golden,进击：获得 +4 攻击力直到本回合结束
+skill.attack-target-contagion-1.text,进击：使目标获得 1 层传染
+skill.attack-target-contagion-1.text.golden,进击：使目标获得 2 层传染
+skill.attack-target-damage-2.text,进击：对目标造成 2 点伤害
+skill.attack-target-damage-2.text.golden,进击：对目标造成 4 点伤害
+skill.attack-target-minus-2-attack.text,进击：使目标获得 -2 攻击力直到本回合结束
+skill.attack-target-minus-2-attack.text.golden,进击：使目标获得 -4 攻击力直到本回合结束
 skill.auction-house.text,每当你出售随从，获得 10 金
 skill.auction-house.text.golden,每当你出售随从，获得 20 金
 skill.aura-adjacent-mammal.text,相邻的友方哺乳纲随从获得 +2/+2

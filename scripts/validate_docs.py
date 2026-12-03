@@ -95,7 +95,7 @@ CARD_IDS = {path.stem for path in (ENTITIES / "cards").glob("*.md") if path.name
 ACHIEVEMENT_EVENTS = {"时代升级", "关键词组合", "成长触发", "卡牌使用", "三连合成"}
 EFFECT_TRIGGERS = {
     "OnPlay", "OnPlayEffect", "OnUse", "OnActivate", "OnTurnStart",
-    "OnFirstRefresh", "OnCombatStart", "OnDealDamage", "OnKill", "OnAllyKill",
+    "OnFirstRefresh", "OnCombatStart", "OnAttack", "OnDealDamage", "OnKill", "OnAllyKill",
     "OnDeath", "OnFriendlyDeath", "OnEnemyDeath", "OnAllySummon", "OnAllyGrowth",
     "OnAllyEvolve", "OnUpgradeEra", "OnBuy", "OnSell", "OnCombatWin",
     "OnCombatLoss", "Aura", "ConditionalAura",
@@ -466,6 +466,8 @@ def allowed_triggers(text):
         return {"OnPlay", "OnCombatStart"}
     if text.startswith("亡语"):
         return {"OnDeath"}
+    if text.startswith("进击："):
+        return {"OnAttack"}
     if text.startswith("战斗开始时"):
         return {"OnCombatStart"}
     if text.startswith("回合开始时"):
@@ -1276,6 +1278,49 @@ def unreachable_minion_skill_errors(minions, skill_map):
     return errors
 
 
+# 进击自我授予关键词：仍受时代解锁与玩法归属约束（R-SYS-RULE-060）。
+ATTACK_GRANT_PLAYSTYLE = {
+    "armor": {"reptile", "bacteria", "cnidarian"},
+    "poison": {"reptile", "cephalopod", "cnidarian"},
+    "stealth": {"cephalopod"},
+}
+
+
+def attack_grant_keyword_errors(minions, skill_map):
+    """进击自授予关键词的最小星级与玩法归属。"""
+    errors = []
+    for card in minions:
+        for sid in card_skills(card):
+            skill = skill_map.get(sid)
+            if skill is None:
+                continue
+            effects, parse_errors = parse_effects(skill.get("_rendered_effects"))
+            if parse_errors:
+                continue
+            for effect in effects:
+                if effect["trigger"] != "OnAttack" or effect["op"] != "GrantKeyword":
+                    continue
+                if effect["selector"] != "self":
+                    continue
+                keyword = effect["params"].get("keyword", "").split()
+                if not keyword:
+                    continue
+                base = keyword[0]
+                label = card_label(card)
+                level = card.get("level")
+                unlock = KW_UNLOCK.get(base)
+                if unlock is not None and isinstance(level, int) and level < unlock:
+                    errors.append(
+                        f"{label}: 进击授予 {base} 的最小星级为 {unlock}，实为 {level} 星")
+                allowed = ATTACK_GRANT_PLAYSTYLE.get(base)
+                plays = set(effective_playstyles(card))
+                if allowed is not None and not plays & allowed:
+                    errors.append(
+                        f"{label}: 进击授予 {base} 只允许 play 命中 {sorted(allowed)}，"
+                        f"实为 {sorted(plays)}")
+    return errors
+
+
 def validate_skill_template(skill, templates, renderer):
     """校验模板实例：模板存在、参数合法、展开后的 DSL 可解析、文案非空。"""
     name = skill.get("_file", skill.get("id", "?"))
@@ -1326,8 +1371,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 521:
-        fail(f"技能数量 {len(skills)}，期望 521")
+    if len(skills) != 530:
+        fail(f"技能数量 {len(skills)}，期望 530")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1901,6 +1946,8 @@ def main():
     for message in unreachable_minion_skill_errors(minions, skill_map):
         fail(message)
     check_keyword_unlock(minions, skill_map)
+    for message in attack_grant_keyword_errors(minions, skill_map):
+        fail(message)
     hero_cards = check_hero_cards(raw, minions, effects, skill_map)
     check_skill_context(skill_map, effects)
     achievements = check_achievements()

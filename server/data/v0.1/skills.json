@@ -463,6 +463,188 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "armor",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-armor-2",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-contagion",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-growth-once",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "duration": "combat",
+          "health": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-plus-0-plus-3",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "combat",
+          "health": 1
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-plus-1-plus-1",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "combat"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-self-plus-2-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "kind": "target"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-target-contagion-1",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "kind": "target"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-target-damage-2",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -2,
+          "duration": "combat"
+        },
+        "selector": {
+          "kind": "target"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-target-minus-2-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "gain_gold",
         "params": {
           "amount": 10

@@ -74,6 +74,7 @@ TRIGGER_JSON = {
     "OnTurnStart": "on_turn_start",
     "OnFirstRefresh": "on_first_refresh",
     "OnCombatStart": "on_combat_start",
+    "OnAttack": "on_attack",
     "OnDealDamage": "on_deal_damage",
     "OnKill": "on_kill",
     "OnAllyKill": "on_ally_kill",

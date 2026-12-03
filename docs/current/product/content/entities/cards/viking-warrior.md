@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 5
 health: 7
-skills: [keyword-taunt]
+skills: [keyword-taunt, attack-self-plus-1-plus-1]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 5 |
 | 生命值 | 7 |
 | 关键词 | 嘲讽 |
-| 技能 | keyword-taunt |
+| 技能 | keyword-taunt；attack-self-plus-1-plus-1 |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-嘲讽
+嘲讽；进击：获得 +1/+1 直到本回合结束
 
 ## 出处
 
