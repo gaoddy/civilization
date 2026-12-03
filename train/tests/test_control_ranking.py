@@ -125,3 +125,27 @@ def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
     summary = json.loads((out / "control-ranking.json").read_text(encoding="utf-8"))
     assert set(summary["accuracy_by_kind"]) == {"replace", "reposition"}
     assert summary["steps"] == 2
+
+
+def test_split_by_base_keeps_each_base_board_on_one_side(tmp_path: Path) -> None:
+    from train.control_ranking import split_by_base
+
+    pairs = 40
+    kinds = ["replace", "reposition"] * (pairs // 2)
+    _write_controls(tmp_path, kinds, [None] * pairs, obs_dim=6)
+    obs = np.fromfile(tmp_path / "obs.bin", dtype="<f4").reshape(pairs * 2, 6)
+    # 每 4 对共用同一个基准棋盘(b 一侧观测相同)。
+    for index in range(pairs):
+        obs[index * 2 + 1] = obs[(index // 4) * 8 + 1]
+    obs.tofile(tmp_path / "obs.bin")
+    controls = load_controls(tmp_path)
+
+    train, held = split_by_base(controls, 0.2)
+    assert held.size > 0
+    assert set(train.tolist()).isdisjoint(held.tolist())
+    assert sorted(train.tolist() + held.tolist()) == list(range(pairs))
+    for side in (train, held):
+        groups = {int(i) // 4 for i in side}
+        for group in groups:
+            members = {group * 4 + k for k in range(4)}
+            assert members <= set(side.tolist())

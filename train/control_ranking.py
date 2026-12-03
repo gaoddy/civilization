@@ -26,7 +26,6 @@ from train.board_value import (
     Dataset,
     _apply_trainable_update,
     load_dataset,
-    split_indices,
     value_batch,
 )
 from train.model import Policy
@@ -132,6 +131,32 @@ def _weighted_loss(
     return mx.sum(losses * weights) / mx.sum(weights)
 
 
+def split_by_base(
+    controls: Controls, held_out: float = DEFAULT_HELD_OUT
+) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+    """按基准棋盘分组切分:同一基准的全部对照整组进训练或整组进留出。
+
+    变体在 `a`、基准在 `b`,同一基准的 `b` 观测逐位相同,以其字节作分组键。
+    组按首次出现顺序等距抽取留出,避免同一棋盘跨集合泄漏。
+    """
+    if not 0.0 < held_out < 1.0:
+        raise ValueError(f"held_out 必须在 (0, 1) 内、实际为 {held_out!r}")
+    dataset = controls.dataset
+    groups: dict[bytes, list[int]] = {}
+    for index in range(dataset.pairs):
+        key = dataset.obs[dataset.obs_b[index]].tobytes()
+        groups.setdefault(key, []).append(index)
+    step = max(2, round(1.0 / held_out))
+    train: list[int] = []
+    held: list[int] = []
+    for position, members in enumerate(groups.values()):
+        (held if position % step == 0 else train).extend(members)
+    return (
+        np.asarray(sorted(train), dtype=np.int64),
+        np.asarray(sorted(held), dtype=np.int64),
+    )
+
+
 def _diffs(
     model: Policy, dataset: Dataset, indices: npt.NDArray[np.int64]
 ) -> npt.NDArray[np.float64]:
@@ -163,7 +188,7 @@ def train_control_ranking(
     if batch_size < 1:
         raise ValueError("batch_size 至少为 1")
     dataset = controls.dataset
-    train_idx, held_idx = split_indices(dataset, held_out)
+    train_idx, held_idx = split_by_base(controls, held_out)
     if train_idx.size == 0:
         train_idx = np.arange(dataset.pairs, dtype=np.int64)
     weights_all = np.asarray(kind_weights(controls.kinds), dtype=np.float32)
