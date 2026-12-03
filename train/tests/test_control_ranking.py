@@ -1,0 +1,127 @@
+"""配合对照排序训练：元数据读取、按类别平衡的权重与排序准确率。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from train.control_ranking import kind_weights, load_controls, ranking_accuracy
+
+
+def _write_controls(
+    root: Path, kinds: list[str], cards: list[str | None], obs_dim: int = 6
+) -> None:
+    pairs = len(kinds)
+    samples = pairs * 2
+    header: dict[str, Any] = {
+        "kind": "header",
+        "schema": 2,
+        "catalog_hash": "test",
+        "games": pairs,
+        "seed": 0,
+        "pairs": pairs,
+        "obs_dim": obs_dim,
+        "samples": samples,
+        "strategy_version": "seed-42",
+        "schema_version": 6,
+        "weights_version": 5,
+        "card_count": 3,
+        "hero_count": 2,
+        "skill_count": 2,
+    }
+    lines = [json.dumps(header)]
+    meta = []
+    for index, (kind, card) in enumerate(zip(kinds, cards, strict=True)):
+        side = {"hero": f"h{index}", "playstyles": 0, "board": []}
+        lines.append(
+            json.dumps(
+                {
+                    "a": side,
+                    "b": side,
+                    "a_wins": index % 2 == 0,
+                    "obs_a": index * 2,
+                    "obs_b": index * 2 + 1,
+                }
+            )
+        )
+        meta.append(json.dumps({"kind": kind, "delta": 0.5, "introduced_card": card}))
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "pairs.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (root / "controls.jsonl").write_text("\n".join(meta) + "\n", encoding="utf-8")
+    rng = np.random.default_rng(0)
+    rng.normal(size=(samples, obs_dim)).astype("<f4").tofile(root / "obs.bin")
+
+
+def test_load_controls_reads_kinds_and_cards(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "reposition"], ["parrot", None])
+    controls = load_controls(tmp_path)
+    assert controls.kinds == ("replace", "reposition")
+    assert controls.introduced == ("parrot", None)
+    assert controls.dataset.pairs == 2
+
+
+def test_load_controls_rejects_row_count_mismatch(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "reposition"], ["parrot", None])
+    meta = tmp_path / "controls.jsonl"
+    meta.write_text(meta.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"controls.jsonl"):
+        load_controls(tmp_path)
+
+
+def test_load_controls_rejects_unknown_kind(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "swap"], ["parrot", None])
+    with pytest.raises(ValueError, match="kind"):
+        load_controls(tmp_path)
+
+
+def test_kind_weights_balance_total_weight_per_kind() -> None:
+    kinds = ("replace",) + ("reposition",) * 3
+    weights = kind_weights(kinds)
+    replace_total = sum(w for w, k in zip(weights, kinds, strict=True) if k == "replace")
+    reposition_total = sum(w for w, k in zip(weights, kinds, strict=True) if k == "reposition")
+    assert replace_total == pytest.approx(reposition_total)
+    assert sum(weights) == pytest.approx(len(kinds))
+
+
+def test_ranking_accuracy_counts_weighted_correct_pairs() -> None:
+    diff = np.array([1.0, -1.0, 2.0, -2.0])
+    wins = np.array([1.0, 1.0, 0.0, 0.0])
+    assert ranking_accuracy(diff, wins) == pytest.approx(0.5)
+    assert ranking_accuracy(np.array([]), np.array([])) == 0.0
+
+
+def test_train_control_ranking_learns_and_reports_by_kind(tmp_path: Path) -> None:
+    from train.control_ranking import train_control_ranking
+
+    kinds = ["replace", "reposition"] * 20
+    cards = ["parrot" if kind == "replace" else None for kind in kinds]
+    _write_controls(tmp_path, kinds, cards, obs_dim=6)
+    controls = load_controls(tmp_path)
+    from train.board_value import build_model
+
+    model = build_model(controls.dataset.header, seed=0)
+    result = train_control_ranking(model, controls, steps=3, seed=0, batch_size=8)
+    assert set(result.accuracy_by_kind) == {"replace", "reposition"}
+    assert 0.0 <= result.accuracy <= 1.0
+    assert result.focus_accuracy is not None
+    assert result.held_out_pairs > 0
+
+
+def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
+    from train.control_ranking import main
+
+    data = tmp_path / "data"
+    out = tmp_path / "out"
+    kinds = ["replace", "reposition"] * 20
+    cards = ["parrot" if kind == "replace" else None for kind in kinds]
+    _write_controls(data, kinds, cards, obs_dim=6)
+    code = main(["--data", str(data), "--out", str(out), "--steps", "2", "--batch-size", "8"])
+    assert code == 0
+    assert (out / "deploy.safetensors").is_file()
+    summary = json.loads((out / "control-ranking.json").read_text(encoding="utf-8"))
+    assert set(summary["accuracy_by_kind"]) == {"replace", "reposition"}
+    assert summary["steps"] == 2
