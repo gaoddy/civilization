@@ -33,7 +33,7 @@ from train.board_value import (
 from train.model import Policy
 
 CONTROLS_FILE = "controls.jsonl"
-KINDS = ("replace", "reposition")
+KINDS = ("replace", "reposition", "effect")
 #: 与 Rust `control_pairs::NEW_MECHANIC_MINIONS` 一致：近期新机制涉及的商店随从。
 FOCUS_CARDS = frozenset(
     {

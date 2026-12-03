@@ -78,6 +78,13 @@ def test_load_controls_rejects_unknown_kind(tmp_path: Path) -> None:
         load_controls(tmp_path)
 
 
+def test_load_controls_accepts_effect_kind(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "effect"], ["parrot", "disarm"])
+    controls = load_controls(tmp_path)
+    assert controls.kinds == ("replace", "effect")
+    assert controls.introduced == ("parrot", "disarm")
+
+
 def test_kind_weights_balance_total_weight_per_kind() -> None:
     kinds = ("replace",) + ("reposition",) * 3
     weights = kind_weights(kinds)

@@ -9,6 +9,7 @@
 
 use rule_engine::combat;
 use rule_engine::data::{CardType, Catalog};
+use rule_engine::effects::Duration;
 use rule_engine::rng::{RngStreams, seed_from_u64};
 use rule_engine::state::MinionInstance;
 
@@ -64,6 +65,7 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
             let kind = match control.kind {
                 ControlKind::Replace => "replace",
                 ControlKind::Reposition => "reposition",
+                ControlKind::Effect => "effect",
             };
             serde_json::json!({
                 "kind": kind,
@@ -96,6 +98,8 @@ const DEFENDER_BASE: u64 = 1001;
 pub enum ControlKind {
     Replace,
     Reposition,
+    /// 打出效果牌（目前是 `disarm`）。
+    Effect,
 }
 
 /// 一条对照：`pair.a` 与 `pair.b` 只差一处改动，`pair.a_wins` 表示 `a` 的胜率更高。
@@ -206,6 +210,37 @@ fn replace_forced(
     })
 }
 
+/// 模拟打出效果牌 `disarm`：永久压制一张带嘲讽随从的嘲讽；没有带嘲讽的随从时返回 `None`。
+fn disarm_one(
+    catalog: &Catalog,
+    sample: &BoardSample,
+    rng: &mut RandomPolicy,
+) -> Option<BoardSample> {
+    let taunted: Vec<usize> = sample
+        .board
+        .iter()
+        .enumerate()
+        .filter(|(_, minion)| {
+            combat::keyword_set(catalog, minion)
+                .names()
+                .iter()
+                .any(|name| name == "taunt")
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if taunted.is_empty() {
+        return None;
+    }
+    let index = taunted[rng.below(taunted.len() as u64) as usize];
+    let mut board = sample.board.clone();
+    board[index].revoke_keyword("taunt", Duration::Permanent);
+    Some(BoardSample {
+        hero: sample.hero.clone(),
+        playstyles: sample.playstyles,
+        board,
+    })
+}
+
 /// 交换两个不同站位；棋盘少于两张随从时返回 `None`。
 fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardSample> {
     let len = sample.board.len();
@@ -269,6 +304,9 @@ pub fn generate_control_pairs(
         {
             variants.push((variant, ControlKind::Replace, Some(card.to_string())));
         }
+        if let Some(variant) = disarm_one(catalog, base, &mut rng) {
+            variants.push((variant, ControlKind::Effect, Some("disarm".to_string())));
+        }
         for _ in 0..REPOSITION_TRIES {
             if let Some(variant) = swap_positions(base, &mut rng) {
                 variants.push((variant, ControlKind::Reposition, None));
@@ -279,7 +317,7 @@ pub fn generate_control_pairs(
             let delta = rate - base_rate;
             let threshold = match kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition => REPOSITION_MIN_DELTA,
+                ControlKind::Reposition | ControlKind::Effect => REPOSITION_MIN_DELTA,
             };
             if delta.abs() < threshold {
                 continue;
@@ -353,10 +391,70 @@ mod tests {
         for control in &controls {
             let threshold = match control.kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition => REPOSITION_MIN_DELTA,
+                ControlKind::Reposition | ControlKind::Effect => REPOSITION_MIN_DELTA,
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
+        }
+    }
+
+    fn has_taunt(catalog: &Catalog, minion: &MinionInstance) -> bool {
+        combat::keyword_set(catalog, minion)
+            .names()
+            .iter()
+            .any(|name| name == "taunt")
+    }
+
+    #[test]
+    fn disarm_removes_taunt_from_one_minion_only() {
+        let catalog = catalog();
+        let knight = MinionInstance::new(&catalog, 1, "knight", false);
+        let parrot = MinionInstance::new(&catalog, 2, "parrot", false);
+        assert!(has_taunt(&catalog, &knight), "夹具要求 knight 带嘲讽");
+        let sample = BoardSample {
+            hero: "h".to_string(),
+            playstyles: 0,
+            board: vec![knight, parrot],
+        };
+        let mut rng = RandomPolicy::new(1);
+        let variant = disarm_one(&catalog, &sample, &mut rng).expect("有嘲讽随从应能构造");
+        assert!(!has_taunt(&catalog, &variant.board[0]));
+        assert_eq!(variant.board[1], sample.board[1]);
+    }
+
+    #[test]
+    fn disarm_needs_a_taunt_minion() {
+        let catalog = catalog();
+        let parrot = MinionInstance::new(&catalog, 1, "parrot", false);
+        assert!(!has_taunt(&catalog, &parrot), "夹具要求 parrot 无嘲讽");
+        let sample = BoardSample {
+            hero: "h".to_string(),
+            playstyles: 0,
+            board: vec![parrot],
+        };
+        let mut rng = RandomPolicy::new(1);
+        assert!(disarm_one(&catalog, &sample, &mut rng).is_none());
+    }
+
+    #[test]
+    fn effect_controls_record_disarm_and_drop_taunt() {
+        let catalog = catalog();
+        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let effects: Vec<&ControlPair> = controls
+            .iter()
+            .filter(|control| control.kind == ControlKind::Effect)
+            .collect();
+        assert!(!effects.is_empty(), "应产出效果牌对照");
+        for control in effects {
+            assert_eq!(control.introduced_card.as_deref(), Some("disarm"));
+            let taunts = |sample: &BoardSample| {
+                sample
+                    .board
+                    .iter()
+                    .filter(|minion| has_taunt(&catalog, minion))
+                    .count()
+            };
+            assert_eq!(taunts(&control.pair.a) + 1, taunts(&control.pair.b));
         }
     }
 
@@ -371,6 +469,7 @@ mod tests {
             let kind = match control.kind {
                 ControlKind::Replace => "replace",
                 ControlKind::Reposition => "reposition",
+                ControlKind::Effect => "effect",
             };
             assert_eq!(value["kind"], kind);
             assert_eq!(
