@@ -944,6 +944,43 @@ def source_section(text):
     return section_text(text, "出处")
 
 
+SCIENCE_BACKING_LABELS = ("描述", "定义", "科学意义", "科学价值", "对人类的意义", "相关小故事", "风险")
+
+SCIENCE_BACKING_LABEL_RE = re.compile(
+    r"(?m)^\*\*(描述|定义|科学意义|科学价值|对人类的意义|相关小故事|风险)\*\*：\s*(.*)$")
+
+
+def science_backing_section(text):
+    """返回「## 科普背书」小节正文；无小节返回 None，空小节返回空串。"""
+    return section_text(text, "科普背书")
+
+
+def science_backing_errors(text):
+    section = science_backing_section(text)
+    if section is None:
+        return ["缺少「## 科普背书」"]
+    if not section:
+        return ["「## 科普背书」内容为空"]
+    matches = list(SCIENCE_BACKING_LABEL_RE.finditer(section))
+    labels = [m.group(1) for m in matches]
+    errors = []
+    if labels != list(SCIENCE_BACKING_LABELS):
+        errors.append(f"标签应为 {'、'.join(SCIENCE_BACKING_LABELS)}，实际为 {'、'.join(labels) or '无'}")
+    for index, match in enumerate(matches):
+        start = match.start(2)
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(section)
+        if not section[start:end].strip():
+            errors.append(f"「{match.group(1)}」内容为空")
+    return errors
+
+
+def check_card_science_backing(raw, kind="cards"):
+    for doc in raw:
+        text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
+        for message in science_backing_errors(text):
+            fail(f"{doc['_file']}: {message}")
+
+
 def parse_named_cards(path=NAMED_FILE):
     """读取「## 清单」下的 | id | 档 | 表格；缺文件返回空列表。"""
     if not path.exists():
@@ -1951,6 +1988,11 @@ def check_enemy_selectors(raw):
 
 def main():
     strict_pool = "--strict-pool" in sys.argv[1:]
+    science_backing_eras = set()
+    for arg in sys.argv[1:]:
+        if arg.startswith("--science-backing-era="):
+            science_backing_eras.update(
+                era for era in arg.split("=", 1)[1].split(",") if era)
     global TAXONOMY_NODES, TAXONOMY_CHILDREN, TAXONOMY_ORDER, PLAYSTYLE_NAMES, ENUM_LABELS
     taxonomy_nodes, taxonomy_children, playstyles, playstyle_names = check_taxonomy()
     TAXONOMY_NODES = taxonomy_nodes or {}
@@ -1978,6 +2020,9 @@ def main():
     check_card_rendering(hero_cards, skill_map, "heroes")
     check_card_sources(raw)
     check_card_sources(hero_cards, "heroes")
+    backing_raw = raw if not science_backing_eras else [
+        c for c in raw if c.get("era") in science_backing_eras]
+    check_card_science_backing(backing_raw)
     check_enemy_selectors(raw)
     check_auras(minions)
     if errors:
