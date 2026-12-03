@@ -111,7 +111,7 @@ func _build_steam(box: VBoxContainer) -> void:
 
 
 func _add_field(parent: VBoxContainer, title: String, value: String) -> LineEdit:
-    var field := LoginField.new(title, value)
+    var field := FormField.new(title, value)
     parent.add_child(field)
     return field.edit
 

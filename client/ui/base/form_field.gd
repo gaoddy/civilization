@@ -1,6 +1,6 @@
-class_name LoginField
+class_name FormField
 extends VBoxContainer
-## 登录表单一行：标题与输入框；输入框由页面读取，组件不持有登录状态。
+## 通用表单行：标题 + 输入框；输入框由调用方读取，组件不持有业务状态。
 
 var edit: LineEdit
 

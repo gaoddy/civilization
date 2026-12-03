@@ -41,6 +41,7 @@ client/
       safe_area.gd           # 页面安全区包裹（class_name SafeAreaMargin），触控端叠加键盘边距；整屏背景留在包裹层外
       layout.gd              # 安全区、内容框、设计画布页面容器与共享图层（class_name UILayout）
       controls.gd            # 共用控件构造：label、button、panel、margin、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
+      form_field.gd          # 通用表单行：标题 + 输入框（class_name FormField）
       pill_button.gd         # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
       toolbar_button.gd      # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
       popup_layer.gd         # 弹出层外壳：遮罩、居中/锚点/四向贴边定位与点击遮罩关闭（class_name PopupLayer）
@@ -80,9 +81,15 @@ client/
       era_transition.gd      # 时代切换动效
       social/                # 好友入口与抽屉：FriendsButton、FriendsPanel、FriendRow、FriendRequestRow、RecentPlayerRow
   pages/
+    account/
+      account.tscn/.gd       # 账号：展示名、玩家编号与手机号绑定
+      account_name_section.gd # 身份区：展示名、改名入口与玩家编号（class_name AccountNameSection）
+      account_avatar_section.gd # 头像区：当前头像、名称与选择入口（class_name AccountAvatarSection）
+      account_phone_section.gd # 手机号绑定区：状态、表单、重试与发送按钮（class_name AccountPhoneSection）
+      account_name_dialog.gd # 改名弹窗：本地长度校验与保存中状态（class_name AccountNameDialog）
+      account_avatar_dialog.gd # 头像选择弹窗：全部头像、选中描边与保存中状态（class_name AccountAvatarDialog）
     login/
       login.tscn/.gd         # 登录
-      login_field.gd         # 表单行：标题 + 输入框（class_name LoginField）
     lobby/
       lobby.tscn/.gd         # 大厅：内容区 7:3 两栏；左栏大厅图与入口，右栏玩家卡、中部卡片与操作区
       lobby_hall_image.gd    # 大厅图：位图 cover 铺满，缺图回退下沉面板（class_name LobbyHallImage）

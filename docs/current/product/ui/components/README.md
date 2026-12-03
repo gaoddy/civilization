@@ -3,44 +3,52 @@
 > 状态：已实现
 > 入口：`client/ui/`（跨页共享；`base/` 基础层、`business/` 业务层）与 `client/pages/<页面>/`（单页）
 
-| 组件 | 入口 | 文档 |
-| --- | --- | --- |
-| 头像块 | `Avatar.create`（`client/ui/business/avatar.gd`） | [avatar.md](avatar.md) |
-| 玩家头像 | `UserAvatar.create`（`client/ui/business/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
-| 框体材质 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [frame-material.md](frame-material.md) |
-| 头像框 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
-| 数值胶囊 | `UIControls.pill_label`（`client/ui/base/controls.gd`） | [pill.md](pill.md) |
-| 按钮 | `UIControls.styled_button`（`client/ui/base/controls.gd`） | [button.md](button.md) |
-| 方角工具栏按钮 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
-| 卡片容器 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
-| 可选项框 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
-| 弹出层外壳 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
-| 好友入口 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | 本文件 |
-| 好友抽屉 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [popup-layer.md](popup-layer.md) |
-| 好友行 / 申请行 / 最近队友行 | `FriendRow` / `FriendRequestRow` / `RecentPlayerRow`（`client/ui/business/social/`） | 本文件 |
-| 断线弹窗 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [popup-layer.md](popup-layer.md) |
-| 区块标题 | `UIControls.section_title` | 本文件 |
-| 空态提示 | `UIControls.empty_hint` | 本文件 |
-| 血量条 | `HpBar.create`（`client/ui/base/hp_bar.gd`） | 本文件 |
-| 名次角标 | `RankBadge.create`（`client/ui/base/rank_badge.gd`） | 本文件 |
-| 技能列表 | `SkillList.build`（`client/ui/business/skill_list.gd`） | 本文件 |
-| 卡牌图鉴 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [card-gallery.md](card-gallery.md) |
-| 图鉴视图切换 | `GalleryModeBar` | [gallery-mode-bar.md](gallery-mode-bar.md) |
-| 图鉴筛选下拉 | `GalleryFilterSelect` | [gallery-filter-select.md](gallery-filter-select.md) |
-| 图鉴筛选面板 | `GalleryFilterPanel` | [gallery-filter-panel.md](gallery-filter-panel.md) |
-| 图鉴卡面网格 | `GalleryGrid` | [gallery-grid.md](gallery-grid.md) |
-| 图鉴卡面单元 | `GalleryCardTile` | [gallery-card-tile.md](gallery-card-tile.md) |
-| 图鉴详情浮层 | `GalleryDetailLayer` | [gallery-detail-layer.md](gallery-detail-layer.md) |
-| 图鉴详情 | `GalleryDetail` | [gallery-detail.md](gallery-detail.md) |
-| 详情层 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | 本文件 |
-| 首局引导 | `FirstGameGuide`（`client/pages/game/first_game_guide.gd`） | [first-game-guide.md](first-game-guide.md) |
-| 技能瞄准层 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [aim-layer.md](aim-layer.md) |
-| 棋盘随从技能角标 | `BoardAbilityBadge`（`client/pages/game/board_ability_badge.gd`） | [board-ability-badge.md](board-ability-badge.md) |
-| 房间准备状态图标 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [room-status-icon.md](room-status-icon.md) |
-| 房间角标图标按钮 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [room-icon-button.md](room-icon-button.md) |
+| 组件 | 层级 | 入口 | 文档 |
+| --- | --- | --- | --- |
+| 头像块 | 业务 | `Avatar.create`（`client/ui/business/avatar.gd`） | [avatar.md](avatar.md) |
+| 玩家头像 | 业务 | `UserAvatar.create`（`client/ui/business/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
+| 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [frame-material.md](frame-material.md) |
+| 头像框 | 基础 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
+| 数值胶囊 | 基础 | `UIControls.pill_label`（`client/ui/base/controls.gd`） | [pill.md](pill.md) |
+| 按钮 | 基础 | `UIControls.styled_button`（`client/ui/base/controls.gd`） | [button.md](button.md) |
+| 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
+| 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
+| 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
+| 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
+| 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | 本文件 |
+| 好友入口 | 业务 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | 本文件 |
+| 好友抽屉 | 业务 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [popup-layer.md](popup-layer.md) |
+| 好友行 / 申请行 / 最近队友行 | 业务 | `FriendRow` / `FriendRequestRow` / `RecentPlayerRow`（`client/ui/business/social/`） | 本文件 |
+| 断线弹窗 | 业务 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [popup-layer.md](popup-layer.md) |
+| 区块标题 | 基础 | `UIControls.section_title` | 本文件 |
+| 空态提示 | 基础 | `UIControls.empty_hint` | 本文件 |
+| 血量条 | 基础 | `HpBar.create`（`client/ui/base/hp_bar.gd`） | 本文件 |
+| 名次角标 | 基础 | `RankBadge.create`（`client/ui/base/rank_badge.gd`） | 本文件 |
+| 技能列表 | 业务 | `SkillList.build`（`client/ui/business/skill_list.gd`） | 本文件 |
+| 卡牌图鉴 | 业务 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [card-gallery.md](card-gallery.md) |
+| 图鉴视图切换 | 业务 | `GalleryModeBar` | [gallery-mode-bar.md](gallery-mode-bar.md) |
+| 图鉴筛选下拉 | 业务 | `GalleryFilterSelect` | [gallery-filter-select.md](gallery-filter-select.md) |
+| 图鉴筛选面板 | 业务 | `GalleryFilterPanel` | [gallery-filter-panel.md](gallery-filter-panel.md) |
+| 图鉴卡面网格 | 业务 | `GalleryGrid` | [gallery-grid.md](gallery-grid.md) |
+| 图鉴卡面单元 | 业务 | `GalleryCardTile` | [gallery-card-tile.md](gallery-card-tile.md) |
+| 图鉴详情浮层 | 业务 | `GalleryDetailLayer` | [gallery-detail-layer.md](gallery-detail-layer.md) |
+| 图鉴详情 | 业务 | `GalleryDetail` | [gallery-detail.md](gallery-detail.md) |
+| 详情层 | 业务 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | 本文件 |
+| 首局引导 | 页面 | `FirstGameGuide`（`client/pages/game/first_game_guide.gd`） | [first-game-guide.md](first-game-guide.md) |
+| 技能瞄准层 | 页面 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [aim-layer.md](aim-layer.md) |
+| 棋盘随从技能角标 | 页面 | `BoardAbilityBadge`（`client/pages/game/board_ability_badge.gd`） | [board-ability-badge.md](board-ability-badge.md) |
+| 房间准备状态图标 | 页面 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [room-status-icon.md](room-status-icon.md) |
+| 房间角标图标按钮 | 页面 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [room-icon-button.md](room-icon-button.md) |
+| 账号身份区 | 页面 | `AccountNameSection`（`client/pages/account/account_name_section.gd`） | 本文件 |
+| 账号头像区 | 页面 | `AccountAvatarSection`（`client/pages/account/account_avatar_section.gd`） | 本文件 |
+| 账号手机号区 | 页面 | `AccountPhoneSection`（`client/pages/account/account_phone_section.gd`） | 本文件 |
+| 改名弹窗 | 页面 | `AccountNameDialog`（`client/pages/account/account_name_dialog.gd`） | 本文件 |
+| 头像选择弹窗 | 页面 | `AccountAvatarDialog`（`client/pages/account/account_avatar_dialog.gd`） | 本文件 |
 
 - 共享层按 `class_name` 直接实例化：跨两个及以上页面复用的组件放 `client/ui/`，只服务一个页面的组件放 `client/pages/<页面>/`；页面只做骨架与装配，不内联展示区块。
 - `client/ui/` 分三层：根目录是令牌与基础设施（`theme`、`format`、`wording`、`navigation`、`page_backgrounds`、`art`）；`base/` 是不认识业务概念的通用控件；`business/` 是认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类；共享组件不直接引用 `GameStore` / `Net`。
+- 通用表单行由 `FormField`（`client/ui/base/form_field.gd`）承担：标题 + 输入框，输入框交给调用方；登录页、账号改名与手机号表单共用。
+- 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
 - 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。

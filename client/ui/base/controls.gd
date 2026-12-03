@@ -253,3 +253,50 @@ static func margin(container: Control, value := -1) -> MarginContainer:
     node.add_theme_constant_override("margin_bottom", resolved)
     node.add_child(container)
     return node
+
+
+## 纵向容器：`separation` 取 space-* 令牌名，组件内不直接写主题覆盖。
+static func column(separation := "space-md") -> VBoxContainer:
+    var node := VBoxContainer.new()
+    node.add_theme_constant_override("separation", UITheme.space(separation))
+    return node
+
+
+## 横向容器：`separation` 取 space-* 令牌名。
+static func row(separation := "space-md") -> HBoxContainer:
+    var node := HBoxContainer.new()
+    node.add_theme_constant_override("separation", UITheme.space(separation))
+    return node
+
+
+## 网格容器：列数与横纵间距都由调用方用令牌给出。
+static func grid(columns := 1, separation := "space-sm") -> GridContainer:
+    var node := GridContainer.new()
+    node.columns = columns
+    node.add_theme_constant_override("h_separation", UITheme.space(separation))
+    node.add_theme_constant_override("v_separation", UITheme.space(separation))
+    return node
+
+
+## 给继承容器的组件设置间距令牌，避免组件内直接写主题覆盖。
+static func set_separation(node: BoxContainer, separation := "space-md") -> void:
+    node.add_theme_constant_override("separation", UITheme.space(separation))
+
+
+## 横向分隔线：页面骨架用它切区块，入口不直接构造展示节点。
+static func separator() -> HSeparator:
+    return HSeparator.new()
+
+
+## 弹性占位：把相邻控件推到两端。
+static func spacer() -> Control:
+    var node := Control.new()
+    node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    return node
+
+
+## 只套面板样式、不叠框体材质的容器；用于原本不带材质的弹窗面板。
+static func styled_panel(variant := "surface") -> PanelContainer:
+    var node := PanelContainer.new()
+    node.add_theme_stylebox_override("panel", UITheme.panel_style(variant))
+    return node
