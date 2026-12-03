@@ -34,14 +34,18 @@
 //!
 //! 2026-12-03 重定：金刚不坏、金钟罩、铁布衫改为效果牌，共享牌池构成与机器人
 //! 购买、战斗路径改变，两个种子的最终哈希同步更新；事件序列未变。
+//!
+//! 2026-12-03 重定：A 档具名人物与同名英雄新增「科学家」特性，回合开始获得
+//! 效果牌改变机器人手牌与 `Stream::Effects` 随机流消耗；与效果牌改动合并后
+//! 两个种子的最终哈希与事件哈希按实测同步更新。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xcbb6_a8a8_5231_2ca8);
-    assert_eq!(seed7.games[0].event_hash, 0xe382_7866_96e0_987b);
+    assert_eq!(seed7.games[0].final_hash, 0x1778_4837_d584_7cff);
+    assert_eq!(seed7.games[0].event_hash, 0xa4bd_0370_122c_adba);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x5efc_6c6b_7811_fa17);
-    assert_eq!(seed11.games[0].event_hash, 0xc6f3_9a2a_7551_8306);
+    assert_eq!(seed11.games[0].final_hash, 0x1417_2c17_bd85_4fe9);
+    assert_eq!(seed11.games[0].event_hash, 0x12db_585e_ea13_4fbf);
 }

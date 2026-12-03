@@ -7,6 +7,7 @@
       }
     ],
     "id": "adam-smith",
+    "scientist": true,
     "skills": [
       "division-of-labor",
       "wealth-of-nations"
@@ -20,6 +21,7 @@
       }
     ],
     "id": "beethoven",
+    "scientist": true,
     "skills": [
       "human-growth-twice",
       "destiny-symphony"
@@ -57,6 +59,7 @@
       }
     ],
     "id": "darwin",
+    "scientist": true,
     "skills": [
       "aura-biology-plus-1-plus-1",
       "evolution-discovery",
@@ -75,6 +78,7 @@
       }
     ],
     "id": "davinci",
+    "scientist": true,
     "skills": [
       "universal-manuscript",
       "universal-genius"
@@ -88,6 +92,7 @@
       }
     ],
     "id": "edison",
+    "scientist": true,
     "skills": [
       "invention-factory",
       "invention-spark"
@@ -105,6 +110,7 @@
       }
     ],
     "id": "einstein",
+    "scientist": true,
     "skills": [
       "mass-energy-equivalence",
       "light-speed-strike",
@@ -123,6 +129,7 @@
       }
     ],
     "id": "faraday",
+    "scientist": true,
     "skills": [
       "faraday-cage",
       "electromagnetic-induction"
@@ -136,6 +143,7 @@
       }
     ],
     "id": "fleming",
+    "scientist": true,
     "skills": [
       "virus-growth-once",
       "antibiotic-spread"
@@ -149,6 +157,7 @@
       }
     ],
     "id": "galileo",
+    "scientist": true,
     "skills": [
       "observation",
       "telescope-observation"
@@ -162,6 +171,7 @@
       }
     ],
     "id": "gauss",
+    "scientist": true,
     "skills": [
       "activate-friendly-growth-twice",
       "normal-distribution"
@@ -175,6 +185,7 @@
       }
     ],
     "id": "knuth",
+    "scientist": true,
     "skills": [
       "efficient-algorithm",
       "algorithm-optimization"
@@ -212,6 +223,7 @@
       }
     ],
     "id": "lamarck",
+    "scientist": true,
     "skills": [
       "biology-evolve",
       "use-and-disuse"
@@ -225,6 +237,7 @@
       }
     ],
     "id": "lavoisier",
+    "scientist": true,
     "skills": [
       "aura-other-plus-0-plus-1",
       "mass-conservation"
@@ -262,6 +275,7 @@
       }
     ],
     "id": "linnaeus",
+    "scientist": true,
     "skills": [
       "binomial-nomenclature",
       "taxonomy-order"
@@ -275,6 +289,7 @@
       }
     ],
     "id": "lisshi",
+    "scientist": true,
     "skills": [
       "materia-medica",
       "herbal-remedy"
@@ -288,6 +303,7 @@
       }
     ],
     "id": "luban",
+    "scientist": true,
     "skills": [
       "mechanism-art",
       "mechanical-trap"
@@ -301,6 +317,7 @@
       }
     ],
     "id": "luxun",
+    "scientist": true,
     "skills": [
       "shout",
       "awakening"
@@ -318,6 +335,7 @@
       }
     ],
     "id": "marie-curie",
+    "scientist": true,
     "skills": [
       "radium",
       "radiation",
@@ -332,6 +350,7 @@
       }
     ],
     "id": "mendel",
+    "scientist": true,
     "skills": [
       "heredity",
       "dominant-trait"
@@ -369,6 +388,7 @@
       }
     ],
     "id": "morgan",
+    "scientist": true,
     "skills": [
       "aura-biology-plus-0-plus-1",
       "chromosome-map"
@@ -382,6 +402,7 @@
       }
     ],
     "id": "mozi",
+    "scientist": true,
     "skills": [
       "enemy-random-cannot-attack",
       "universal-love"
@@ -395,6 +416,7 @@
       }
     ],
     "id": "pasteur",
+    "scientist": true,
     "skills": [
       "microbiology",
       "antibiotic-aura"
@@ -408,6 +430,7 @@
       }
     ],
     "id": "quyuan",
+    "scientist": true,
     "skills": [
       "shout",
       "lament"
@@ -425,6 +448,7 @@
       }
     ],
     "id": "rutherford",
+    "scientist": true,
     "skills": [
       "combat-random-enemy-damage-3",
       "nuclear-split"
@@ -438,6 +462,7 @@
       }
     ],
     "id": "shakespeare",
+    "scientist": true,
     "skills": [
       "sonnet",
       "copy-script"
@@ -451,6 +476,7 @@
       }
     ],
     "id": "shenkuo",
+    "scientist": true,
     "skills": [
       "observation",
       "dream-pool-essays"
@@ -464,6 +490,7 @@
       }
     ],
     "id": "simaqian",
+    "scientist": true,
     "skills": [
       "aura-all-plus-0-plus-1",
       "historical-record"
@@ -477,6 +504,7 @@
       }
     ],
     "id": "stephenson",
+    "scientist": true,
     "skills": [
       "aura-other-mech-plus-1-plus-1",
       "steam-engine"
@@ -494,6 +522,7 @@
       }
     ],
     "id": "tesla",
+    "scientist": true,
     "skills": [
       "alternating-current",
       "wardenclyffe"
@@ -507,6 +536,7 @@
       }
     ],
     "id": "wright-brothers",
+    "scientist": true,
     "skills": [
       "combat-optimal-attack",
       "first-flight"
@@ -520,6 +550,7 @@
       }
     ],
     "id": "zhangzhongjing",
+    "scientist": true,
     "skills": [
       "cold-damage-treatise",
       "treatise-fever"
@@ -533,6 +564,7 @@
       }
     ],
     "id": "zhenghe",
+    "scientist": true,
     "skills": [
       "free-refresh",
       "seven-voyages",

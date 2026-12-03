@@ -273,6 +273,10 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-03 第三十八次重定：金刚不坏、金钟罩、铁布衫改为效果牌，共享牌池
 /// 构成与机器人购买、战斗路径改变，20 局最终哈希全部重定；本次同时按实测
 /// 重生成 `games[]` 明细。
+///
+/// 2026-12-03 第三十九次重定：A 档具名人物与同名英雄新增「科学家」特性，回合
+/// 开始按自身玩法获得效果牌，玩家手牌与 `Stream::Effects` 随机流消耗改变；
+/// 与效果牌改动合并后按实测重定 20 局最终哈希并重生成 `games[]` 明细。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

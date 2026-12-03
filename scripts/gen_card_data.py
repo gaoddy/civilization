@@ -389,9 +389,10 @@ def parse_categories(value):
     return items
 
 
-def card_entry(doc):
+def card_entry(doc, scientists=None):
     return {
         "id": doc["id"],
+        "scientist": doc["id"] in (scientists or ()),
         "card_type": doc["card_type"],
         "in_shop_pool": doc.get("in_shop_pool", False),
         "categories": parse_categories(doc.get("categories")),
@@ -407,10 +408,11 @@ def card_entry(doc):
     }
 
 
-def hero_entry(doc):
-    """英雄卡只输出身份与技能字段；不含数值、时代与科学分类。"""
+def hero_entry(doc, scientists=None):
+    """英雄卡只输出身份、技能与科学家标记；不含数值、时代与科学分类。"""
     return {
         "id": doc["id"],
+        "scientist": doc["id"] in (scientists or ()),
         "categories": parse_categories(doc.get("categories")),
         "skills": doc.get("skills", []),
     }
@@ -497,8 +499,13 @@ def build(root):
     """返回文件名到确定性 JSON 文本的映射。"""
     content = pathlib.Path(root) / "docs" / "current" / "product" / "content"
     renderer = skill_templates.Renderer(content)
-    cards = [card_entry(doc) for doc in load_docs(content, "cards")]
-    heroes = [hero_entry(doc) for doc in load_docs(content, "heroes")]
+    scientists = {
+        entry["id"]
+        for entry in validate_docs.parse_named_cards()
+        if entry["tier"] == "A"
+    }
+    cards = [card_entry(doc, scientists) for doc in load_docs(content, "cards")]
+    heroes = [hero_entry(doc, scientists) for doc in load_docs(content, "heroes")]
     skills = [skill_entry(doc, renderer) for doc in load_docs(content, "skills")]
     taxonomy = parse_taxonomy(content / TAXONOMY_FILE)
     return {

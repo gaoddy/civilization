@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import gen_card_data  # noqa: E402
 import gen_client_data  # noqa: E402
+import validate_docs  # noqa: E402
 
 
 class GenCardDataTest(unittest.TestCase):
@@ -67,6 +68,26 @@ class GenCardDataTest(unittest.TestCase):
         self.assertIs(
             gen_card_data.card_entry({**base, "in_shop_pool": True})["in_shop_pool"],
             True)
+
+    def test_scientist_flag_follows_named_tier_a(self):
+        out = gen_card_data.build(ROOT)
+        cards = {card["id"]: card for card in json.loads(out["cards.json"])}
+        heroes = json.loads(out["heroes.json"])
+        named = {
+            entry["id"]
+            for entry in validate_docs.parse_named_cards()
+            if entry["tier"] == "A"
+        }
+        self.assertEqual({card_id for card_id, card in cards.items() if card["scientist"]},
+                         named)
+        self.assertEqual({hero["id"] for hero in heroes if hero["scientist"]},
+                         {hero["id"] for hero in heroes})
+        self.assertTrue(cards["einstein"]["scientist"])
+        self.assertFalse(cards["archer"]["scientist"])
+        self.assertFalse(gen_card_data.card_entry({
+            "id": "x", "card_type": "minion", "taxon": "t", "level": 1,
+            "era": "primitive", "attack": 1, "health": 1,
+        })["scientist"])
 
     def test_config_matches_economy_doc(self):
         cfg = json.loads(gen_card_data.build(ROOT)["config.json"])

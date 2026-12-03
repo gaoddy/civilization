@@ -44,6 +44,7 @@
       "id": "adam-smith",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "division-of-labor"
       ],
@@ -67,6 +68,7 @@
       "id": "adrenaline",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combat-burst-attack"
       ],
@@ -94,6 +96,7 @@
       "id": "agi",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "battlecry-all-friendly-growth-twice"
       ],
@@ -121,6 +124,7 @@
       "id": "ah-q-spirit",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-friendly-taunt-until-turn-end"
       ],
@@ -144,6 +148,7 @@
       "id": "airplane",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "shout"
@@ -168,6 +173,7 @@
       "id": "alan-turing",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "aura-mech-optimal-attack"
       ],
@@ -191,6 +197,7 @@
       "id": "albatross",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-2-seabirds",
         "battlecry-friendly-bird-growth-once"
@@ -215,6 +222,7 @@
       "id": "alchemist",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-random-enemy-damage-1"
       ],
@@ -242,6 +250,7 @@
       "id": "alternating-current",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plus-2-attack-this-turn"
       ],
@@ -265,6 +274,7 @@
       "id": "amber",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "amber-multi"
       ],
@@ -288,6 +298,7 @@
       "id": "ammonite",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-2-ammonites",
         "mimic-1"
@@ -312,6 +323,7 @@
       "id": "ammonite-behemoth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "ammonite-multi"
       ],
@@ -335,6 +347,7 @@
       "id": "ammonite-token",
       "in_shop_pool": false,
       "level": 3,
+      "scientist": false,
       "skills": [],
       "subtype": "mollusk",
       "taxon": "ammonitidae"
@@ -356,6 +369,7 @@
       "id": "amoeba",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-amoeba-larva-1"
       ],
@@ -379,6 +393,7 @@
       "id": "amoeba-colossus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-breed-7"
       ],
@@ -402,6 +417,7 @@
       "id": "amoeba-larva-3-3-token",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -423,6 +439,7 @@
       "id": "amoeba-larva-token-1",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -444,6 +461,7 @@
       "id": "amoeba-larva-token-2",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -465,6 +483,7 @@
       "id": "amoeba-matriarch",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "amoeba-mother-chain"
       ],
@@ -488,6 +507,7 @@
       "id": "amoeba-offspring",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-amoeba-offspring"
       ],
@@ -511,6 +531,7 @@
       "id": "amoeba-spore",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -532,6 +553,7 @@
       "id": "ancestral-beast",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-evolve-self-plus-1-plus-1"
       ],
@@ -555,6 +577,7 @@
       "id": "ancient-archaeopteryx",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "archaeopteryx-multi"
       ],
@@ -582,6 +605,7 @@
       "id": "ancient-mimic-octopus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "mimic-3"
       ],
@@ -605,6 +629,7 @@
       "id": "ant",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "aura-other-insect-plus-0-plus-1"
       ],
@@ -628,6 +653,7 @@
       "id": "ant-queen",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "ant-queen-multi"
       ],
@@ -655,6 +681,7 @@
       "id": "anthrax",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "deathrattle-all-enemies-contagion-1"
@@ -679,6 +706,7 @@
       "id": "antibiotic",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-bacteria-single-armor-2-this-turn"
       ],
@@ -702,6 +730,7 @@
       "id": "antique-merchant",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "antique-merchant"
       ],
@@ -725,6 +754,7 @@
       "id": "archaea",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "archaea-matriarch"
       ],
@@ -748,6 +778,7 @@
       "id": "archaeologist",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "archaeologist-refund"
       ],
@@ -771,6 +802,7 @@
       "id": "archaeopteryx",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "dive-1"
       ],
@@ -794,6 +826,7 @@
       "id": "archer",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-random-enemy-damage-1"
       ],
@@ -817,6 +850,7 @@
       "id": "archimedes",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "archimedes-lever"
       ],
@@ -840,6 +874,7 @@
       "id": "argentavis",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-windfury",
         "battlecry-friendly-bird-growth-once"
@@ -864,6 +899,7 @@
       "id": "argonaut",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-stealth",
         "mimic-1"
@@ -888,6 +924,7 @@
       "id": "aristotle",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "aristotle-classification"
       ],
@@ -911,6 +948,7 @@
       "id": "artificial-intelligence",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-mech-optimal-attack-this-turn"
       ],
@@ -934,6 +972,7 @@
       "id": "artificial-lightning",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-damage-4"
       ],
@@ -957,6 +996,7 @@
       "id": "artificial-womb",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-summon-3-3-synthetic-cell",
         "shout"
@@ -981,6 +1021,7 @@
       "id": "aspergillus",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-minus-1-health",
         "decompose-kill-original"
@@ -1005,6 +1046,7 @@
       "id": "assembly-line",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-machine-all-growth-once"
       ],
@@ -1028,6 +1070,7 @@
       "id": "atomic-bomb",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-damage-5"
       ],
@@ -1051,6 +1094,7 @@
       "id": "auction-house",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "auction-house"
       ],
@@ -1074,6 +1118,7 @@
       "id": "aura-destruction",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "aura-break"
       ],
@@ -1097,6 +1142,7 @@
       "id": "auto-assembler",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-assemble-3"
       ],
@@ -1120,6 +1166,7 @@
       "id": "bacillus-anthracis",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "detonate-2",
         "microbiology"
@@ -1144,6 +1191,7 @@
       "id": "bacteria-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "bacteria-aura-plus-5"
       ],
@@ -1167,6 +1215,7 @@
       "id": "bacteria-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "bacteria-conditional-growth"
       ],
@@ -1190,6 +1239,7 @@
       "id": "bacteria-token-2",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "bacteria",
       "taxon": "enterobacteriaceae"
@@ -1211,6 +1261,7 @@
       "id": "bacteria-token-4",
       "in_shop_pool": false,
       "level": 3,
+      "scientist": false,
       "skills": [],
       "subtype": "bacteria",
       "taxon": "enterobacteriaceae"
@@ -1232,6 +1283,7 @@
       "id": "bacteriophage",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "convert-3",
         "microbiology"
@@ -1260,6 +1312,7 @@
       "id": "ball-lightning",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-and-adjacent-damage-2"
       ],
@@ -1283,6 +1336,7 @@
       "id": "ballista",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-damage-4",
         "shout"
@@ -1307,6 +1361,7 @@
       "id": "bamboo-forest",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-taunt"
@@ -1331,6 +1386,7 @@
       "id": "banker",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "banker-cap"
       ],
@@ -1354,6 +1410,7 @@
       "id": "battering-ram",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-random-enemy-damage-1"
       ],
@@ -1377,6 +1434,7 @@
       "id": "battlefield-absorber",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "decompose-kill-original",
         "decompose-friendly-death-original"
@@ -1401,6 +1459,7 @@
       "id": "bee",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-1-worker-bee"
       ],
@@ -1424,6 +1483,7 @@
       "id": "beethoven",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "human-growth-twice"
       ],
@@ -1447,6 +1507,7 @@
       "id": "beetle",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "keyword-breed-1"
@@ -1471,6 +1532,7 @@
       "id": "berserk-potion",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combat-burst-attack-20"
       ],
@@ -1494,6 +1556,7 @@
       "id": "bioweapon",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "activate-mass-contagion"
       ],
@@ -1517,6 +1580,7 @@
       "id": "bird-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "bird-aura-plus-5"
       ],
@@ -1540,6 +1604,7 @@
       "id": "bird-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "bird-conditional-growth"
       ],
@@ -1563,6 +1628,7 @@
       "id": "bisheng",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "bisheng-type"
       ],
@@ -1590,6 +1656,7 @@
       "id": "black-death",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-humans-minus-2-health",
         "combatstart-random-enemy-contagion-1"
@@ -1614,6 +1681,7 @@
       "id": "black-death-plague",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "black-death-plague"
       ],
@@ -1641,6 +1709,7 @@
       "id": "black-death-spread",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "black-death-seed"
       ],
@@ -1664,6 +1733,7 @@
       "id": "black-market-dealer",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "black-market"
       ],
@@ -1687,6 +1757,7 @@
       "id": "blitzkrieg",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "blitz-ignore-taunt"
       ],
@@ -1710,6 +1781,7 @@
       "id": "blood-for-gold",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "blood-for-gold"
       ],
@@ -1733,6 +1805,7 @@
       "id": "blood-sacrifice",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "blood-sacrifice"
       ],
@@ -1756,6 +1829,7 @@
       "id": "bloom",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-plant-all-breed-2"
       ],
@@ -1779,6 +1853,7 @@
       "id": "blue-ringed-octopus",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "mimic-1"
@@ -1803,6 +1878,7 @@
       "id": "bond",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "bond"
       ],
@@ -1826,6 +1902,7 @@
       "id": "box-jellyfish",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-armor-1"
@@ -1850,6 +1927,7 @@
       "id": "boxer",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-3-humans-self-plus-2-attack",
         "shout"
@@ -1878,6 +1956,7 @@
       "id": "brownian-motion",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-damage-2"
       ],
@@ -1901,6 +1980,7 @@
       "id": "bruce-lee",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "keyword-windfury",
         "aura-school-mammal"
@@ -1925,6 +2005,7 @@
       "id": "business-empire",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "commercial-empire-refund"
       ],
@@ -1952,6 +2033,7 @@
       "id": "butcher",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-0-plus-1"
       ],
@@ -1975,6 +2057,7 @@
       "id": "butterfly",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-friendly-insect-growth-twice",
         "keyword-breed-1"
@@ -1999,6 +2082,7 @@
       "id": "cailun",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": true,
       "skills": [
         "battlecry-friendly-mammal-growth-once"
       ],
@@ -2026,6 +2110,7 @@
       "id": "call-to-arms",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-all-friendly-growth-once"
       ],
@@ -2049,6 +2134,7 @@
       "id": "cancer-cell",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "cancer-proliferate"
       ],
@@ -2072,6 +2158,7 @@
       "id": "cancer-proliferator",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "biology",
       "taxon": "medicine"
@@ -2093,6 +2180,7 @@
       "id": "carp",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "aura-other-fish-plus-0-plus-1"
       ],
@@ -2116,6 +2204,7 @@
       "id": "carrier-pigeon",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-growth-once"
       ],
@@ -2139,6 +2228,7 @@
       "id": "catapult",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2"
       ],
@@ -2162,6 +2252,7 @@
       "id": "cave-painter",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-1-health"
       ],
@@ -2185,6 +2276,7 @@
       "id": "cell-daughter",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -2206,6 +2298,7 @@
       "id": "cell-division",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-summon-2-amoeba-larva-3-3"
       ],
@@ -2229,6 +2322,7 @@
       "id": "cell-proliferation",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "cell-split-chain"
       ],
@@ -2252,6 +2346,7 @@
       "id": "cephalopod-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "cephalopod-aura-plus-5"
       ],
@@ -2275,6 +2370,7 @@
       "id": "cephalopod-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "cephalopod-conditional-growth"
       ],
@@ -2302,6 +2398,7 @@
       "id": "cholera",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-contagion-1",
         "keyword-contagion"
@@ -2326,6 +2423,7 @@
       "id": "city-state-citizen",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-0-plus-1"
       ],
@@ -2349,6 +2447,7 @@
       "id": "city-state-decree",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "city-state-mobilize"
       ],
@@ -2376,6 +2475,7 @@
       "id": "civilization-leap",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "trigger-all-friendly-growth-twice"
       ],
@@ -2399,6 +2499,7 @@
       "id": "civilization-progress",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "civilization-era-gold"
       ],
@@ -2422,6 +2523,7 @@
       "id": "clostridium-tetani",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "microbiology"
@@ -2446,6 +2548,7 @@
       "id": "clownfish",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-fish-growth-once"
       ],
@@ -2469,6 +2572,7 @@
       "id": "cnidocyte",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-cnidarian-single-poison-this-turn"
       ],
@@ -2492,6 +2596,7 @@
       "id": "coal-mine-canary",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-minus-1-health"
       ],
@@ -2515,6 +2620,7 @@
       "id": "cobra",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-taunt"
@@ -2539,6 +2645,7 @@
       "id": "coelacanth",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "aura-school-fish-2"
@@ -2563,6 +2670,7 @@
       "id": "colossal-squid",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-stealth",
         "mimic-2"
@@ -2591,6 +2699,7 @@
       "id": "colosseum-lion",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -2614,6 +2723,7 @@
       "id": "combustion-engine",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "battlecry-friendly-mech-growth-once"
@@ -2642,6 +2752,7 @@
       "id": "confucius",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "aura-other-plus-0-plus-2"
       ],
@@ -2665,6 +2776,7 @@
       "id": "conscription-order",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-other-friendly-humans-plus-1-attack"
       ],
@@ -2688,6 +2800,7 @@
       "id": "contagion-chain",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "contagion-chain"
       ],
@@ -2711,6 +2824,7 @@
       "id": "contagion-outbreak",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "contagion-outbreak"
       ],
@@ -2742,6 +2856,7 @@
       "id": "copy",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-copy-friendly-minion"
       ],
@@ -2765,6 +2880,7 @@
       "id": "coral-dynasty",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "coral-reef"
       ],
@@ -2788,6 +2904,7 @@
       "id": "coral-god",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "coral-god"
       ],
@@ -2811,6 +2928,7 @@
       "id": "coral-polyp",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-coral-polyp"
       ],
@@ -2834,6 +2952,7 @@
       "id": "coral-polyp-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "ocean",
       "taxon": "poritidae"
@@ -2855,6 +2974,7 @@
       "id": "coral-reef",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-cnidarian-all-plus-0-plus-4"
       ],
@@ -2878,6 +2998,7 @@
       "id": "cordyceps",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-cordyceps",
         "decompose-kill-original"
@@ -2902,6 +3023,7 @@
       "id": "cordyceps-token",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "fungus",
       "taxon": "ophiocordycipitaceae"
@@ -2927,6 +3049,7 @@
       "id": "coronavirus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "deathrattle-all-enemies-contagion-1"
@@ -2951,6 +3074,7 @@
       "id": "cosmic-vine",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-divine-shield"
       ],
@@ -2974,6 +3098,7 @@
       "id": "cotton",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-sow"
       ],
@@ -2997,6 +3122,7 @@
       "id": "crocodile",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-taunt"
@@ -3021,6 +3147,7 @@
       "id": "crocodile-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "croc-king"
       ],
@@ -3044,6 +3171,7 @@
       "id": "crossbowman",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-random-enemy-damage-1"
       ],
@@ -3067,6 +3195,7 @@
       "id": "crow",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-bird-growth-once",
         "dive-1"
@@ -3091,6 +3220,7 @@
       "id": "crusader",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "trigger-friendly-human-death-plus-1-plus-1"
@@ -3115,6 +3245,7 @@
       "id": "curse",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "curse-enemy-all"
       ],
@@ -3138,6 +3269,7 @@
       "id": "curse-source",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "curse-source"
       ],
@@ -3161,6 +3293,7 @@
       "id": "cuttlefish",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-summon-tentacle-token"
       ],
@@ -3208,6 +3341,7 @@
       "id": "darwin",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "aura-biology-plus-1-plus-1",
         "evolution-discovery"
@@ -3236,6 +3370,7 @@
       "id": "davinci",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "universal-manuscript"
       ],
@@ -3259,6 +3394,7 @@
       "id": "deep-sea-echo",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-fish-all-reborn"
       ],
@@ -3282,6 +3418,7 @@
       "id": "dengue-virus",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "latent-3"
@@ -3306,6 +3443,7 @@
       "id": "devour",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-protozoa-single-growth-twice"
       ],
@@ -3333,6 +3471,7 @@
       "id": "dichotomy",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "dichotomy-halve"
       ],
@@ -3356,6 +3495,7 @@
       "id": "difference-engine",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2",
         "salvage-machine"
@@ -3384,6 +3524,7 @@
       "id": "disarm",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-taunt-removal"
       ],
@@ -3407,6 +3548,7 @@
       "id": "dive-formation",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-lowest-attack-enemy-damage-3"
       ],
@@ -3434,6 +3576,7 @@
       "id": "dna-double-helix",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-growth-thrice"
       ],
@@ -3461,6 +3604,7 @@
       "id": "dolly",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "aura-school-mammal-1"
@@ -3485,6 +3629,7 @@
       "id": "dragonfly",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-windfury",
         "battlecry-other-insect-growth-once"
@@ -3509,6 +3654,7 @@
       "id": "dunkleosteus",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-fish-fry-3",
         "aura-school-fish-1"
@@ -3533,6 +3679,7 @@
       "id": "dunkleosteus-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "dunkleosteus-multi"
       ],
@@ -3556,6 +3703,7 @@
       "id": "dyson-sphere",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-divine-shield",
         "shout"
@@ -3580,6 +3728,7 @@
       "id": "e-coli",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-friendly-bacteria-growth-once"
       ],
@@ -3607,6 +3756,7 @@
       "id": "ebola",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-random-enemy-contagion-2"
@@ -3631,6 +3781,7 @@
       "id": "economic-blockade",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "economic-blockade"
       ],
@@ -3654,6 +3805,7 @@
       "id": "economic-crisis",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "economic-crisis"
       ],
@@ -3677,6 +3829,7 @@
       "id": "economist",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "economist-era-gold"
       ],
@@ -3700,6 +3853,7 @@
       "id": "edison",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "invention-factory"
       ],
@@ -3723,6 +3877,7 @@
       "id": "eel",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "aura-school-fish-1",
         "deathrattle-summon-fish-fry-2"
@@ -3751,6 +3906,7 @@
       "id": "einstein",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "battlecry-all-friendly-growth-once",
         "light-speed-strike"
@@ -3775,6 +3931,7 @@
       "id": "einstein-fridge",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [],
       "subtype": "appliance",
       "taxon": "life-medical"
@@ -3796,6 +3953,7 @@
       "id": "emp",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "emp-remove-keywords"
       ],
@@ -3823,6 +3981,7 @@
       "id": "empower",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-plus-2-plus-2"
       ],
@@ -3850,6 +4009,7 @@
       "id": "endgame",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-damage-4"
       ],
@@ -3873,6 +4033,7 @@
       "id": "energy-absorption",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "energy-absorption-gold"
       ],
@@ -3896,6 +4057,7 @@
       "id": "energy-conversion",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "decompose-kill-original"
       ],
@@ -3919,6 +4081,7 @@
       "id": "energy-drain",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "energy-drain"
       ],
@@ -3942,6 +4105,7 @@
       "id": "engineered-virus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-all-enemies-contagion-1"
@@ -3974,6 +4138,7 @@
       "id": "envenom",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-poison-this-turn"
       ],
@@ -3997,6 +4162,7 @@
       "id": "era-arbitrage",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "era-arbitrage"
       ],
@@ -4020,6 +4186,7 @@
       "id": "era-leap",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "era-leap-gold"
       ],
@@ -4043,6 +4210,7 @@
       "id": "ergot",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "decompose-ally-kill-pre-kill",
         "deathrattle-summon-2-spores-2-2"
@@ -4067,6 +4235,7 @@
       "id": "euclid",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": true,
       "skills": [
         "euclid-elements"
       ],
@@ -4090,6 +4259,7 @@
       "id": "euglena",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "aura-other-protozoa-plus-1-attack",
         "deathrattle-summon-amoeba-larva-1"
@@ -4114,6 +4284,7 @@
       "id": "factory-owner",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-other-friendly-humans-plus-1-attack",
         "shout"
@@ -4142,6 +4313,7 @@
       "id": "faraday",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "keyword-divine-shield",
         "faraday-cage"
@@ -4170,6 +4342,7 @@
       "id": "faraday-cage",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plus-0-plus-4-this-turn"
       ],
@@ -4197,6 +4370,7 @@
       "id": "fermi",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": true,
       "skills": [
         "fermi-chain-reaction"
       ],
@@ -4220,6 +4394,7 @@
       "id": "fern",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-breed-2"
       ],
@@ -4247,6 +4422,7 @@
       "id": "fierce-tiger",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-evolve",
         "shout"
@@ -4271,6 +4447,7 @@
       "id": "final-blow",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "last-strike-30"
       ],
@@ -4294,6 +4471,7 @@
       "id": "financial-magic",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "gold-magic"
       ],
@@ -4317,6 +4495,7 @@
       "id": "fire-tamer",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-other-friendly-humans-plus-1-attack"
       ],
@@ -4340,6 +4519,7 @@
       "id": "fish-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "fish-aura-plus-5"
       ],
@@ -4363,6 +4543,7 @@
       "id": "fish-fry-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "fish",
       "taxon": "actinopterygii-incertae-sedis"
@@ -4384,6 +4565,7 @@
       "id": "fish-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "fish-conditional-growth"
       ],
@@ -4407,6 +4589,7 @@
       "id": "fleming",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "virus-growth-once"
       ],
@@ -4430,6 +4613,7 @@
       "id": "flint-spearman",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-2-humans-self-plus-1-attack"
       ],
@@ -4453,6 +4637,7 @@
       "id": "flock-storm",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "flock-storm-peck"
       ],
@@ -4476,6 +4661,7 @@
       "id": "fly-agaric",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "decompose-kill-original"
       ],
@@ -4499,6 +4685,7 @@
       "id": "flying-fish",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "aura-school-fish-2"
@@ -4523,6 +4710,7 @@
       "id": "foraminifera",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "devour-4",
         "aura-other-protozoa-plus-1-attack"
@@ -4547,6 +4735,7 @@
       "id": "frozen-seal",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "ice-seal"
       ],
@@ -4574,6 +4763,7 @@
       "id": "fruit-fly",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-breed-1"
       ],
@@ -4597,6 +4787,7 @@
       "id": "fungus-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "fungus-aura-plus-5"
       ],
@@ -4620,6 +4811,7 @@
       "id": "fungus-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "fungus-conditional-growth"
       ],
@@ -4643,6 +4835,7 @@
       "id": "fungus-spore-chain",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "fungus-spore-chain"
       ],
@@ -4666,6 +4859,7 @@
       "id": "fusion-reactor",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "aura-mech-plus-2-plus-2"
       ],
@@ -4689,6 +4883,7 @@
       "id": "future-investment",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "future-investment"
       ],
@@ -4712,6 +4907,7 @@
       "id": "galileo",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "galileo-inertia"
       ],
@@ -4735,6 +4931,7 @@
       "id": "gauss",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "activate-friendly-growth-twice"
       ],
@@ -4758,6 +4955,7 @@
       "id": "gear",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -4781,6 +4979,7 @@
       "id": "gecko",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -4804,6 +5003,7 @@
       "id": "gene-modified-human",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-evolve",
         "human-growth-twice"
@@ -4832,6 +5032,7 @@
       "id": "gene-mutation",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "gene-mutation-evolve"
       ],
@@ -4859,6 +5060,7 @@
       "id": "general-relativity",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "general-relativity-gravity"
       ],
@@ -4882,6 +5084,7 @@
       "id": "giant-amoeba",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "devour-4",
         "deathrattle-summon-2-amoeba-larvae-2-2"
@@ -4910,6 +5113,7 @@
       "id": "giant-eagle",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-death-self-plus-1-attack"
       ],
@@ -4933,6 +5137,7 @@
       "id": "giant-flower",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-1"
@@ -4957,6 +5162,7 @@
       "id": "giant-jellyfish",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "revive-3",
         "keyword-armor-1"
@@ -4985,6 +5191,7 @@
       "id": "giant-lizard",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-evolve"
       ],
@@ -5008,6 +5215,7 @@
       "id": "giant-mushroom",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-breed-8"
       ],
@@ -5031,6 +5239,7 @@
       "id": "giant-sequoia",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-breed-10"
       ],
@@ -5054,6 +5263,7 @@
       "id": "giant-squid",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "aura-tentacle-attack"
       ],
@@ -5077,6 +5287,7 @@
       "id": "giardia",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "devour-3",
         "aura-other-protozoa-plus-1-attack"
@@ -5101,6 +5312,7 @@
       "id": "ginkgo",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-1"
@@ -5129,6 +5341,7 @@
       "id": "glimmer",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-plus-0-plus-2"
       ],
@@ -5152,6 +5365,7 @@
       "id": "global-catastrophe",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "global-disaster"
       ],
@@ -5175,6 +5389,7 @@
       "id": "godel",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "aura-all-plus-0-plus-2"
       ],
@@ -5198,6 +5413,7 @@
       "id": "gold-mine",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "gold-mine-cap"
       ],
@@ -5221,6 +5437,7 @@
       "id": "golden-bell-shield",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-all-friendly-armor-10-this-turn"
       ],
@@ -5244,6 +5461,7 @@
       "id": "golden-eagle",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "dive-1",
         "battlecry-friendly-bird-growth-once"
@@ -5272,6 +5490,7 @@
       "id": "gravitational-wave",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-minus-1-attack"
       ],
@@ -5295,6 +5514,7 @@
       "id": "great-white-shark",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "aura-school-fish-1"
@@ -5323,6 +5543,7 @@
       "id": "growth",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "growth-bloom"
       ],
@@ -5350,6 +5571,7 @@
       "id": "gutenberg",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "gutenberg-press",
         "gutenberg-press-finish"
@@ -5374,6 +5596,7 @@
       "id": "haikouichthys",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-fish-growth-once"
       ],
@@ -5397,6 +5620,7 @@
       "id": "hand-cannon-corps",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-windfury",
         "shout"
@@ -5421,6 +5645,7 @@
       "id": "hardened-carapace",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-reptile-single-armor-2-this-turn"
       ],
@@ -5448,6 +5673,7 @@
       "id": "heisenberg",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": true,
       "skills": [
         "keyword-reborn",
         "deathrattle-all-enemies-minus-1-health"
@@ -5472,6 +5698,7 @@
       "id": "hela-cell",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-2-2-hela-cell-clone",
         "shout"
@@ -5496,6 +5723,7 @@
       "id": "hela-cell-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "mammal",
       "taxon": "hominidae"
@@ -5517,6 +5745,7 @@
       "id": "herd-charge",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-mammal-all-plus-2-attack"
       ],
@@ -5540,6 +5769,7 @@
       "id": "herd-migration",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-mammal-all-plus-1-plus-1"
       ],
@@ -5563,6 +5793,7 @@
       "id": "herodotus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": true,
       "skills": [
         "herodotus-histories"
       ],
@@ -5590,6 +5821,7 @@
       "id": "hippocrates",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "trigger-friendly-growth-extra-plus-0-plus-1"
       ],
@@ -5617,6 +5849,7 @@
       "id": "hiv",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-random-enemy-contagion-1"
@@ -5641,6 +5874,7 @@
       "id": "hiv-inhibitor",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "combatstart-remove-all-human-growth"
       ],
@@ -5664,6 +5898,7 @@
       "id": "hive-mind",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "swarm-mind"
       ],
@@ -5691,6 +5926,7 @@
       "id": "hold-fast",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-permanent-taunt-effect"
       ],
@@ -5718,6 +5954,7 @@
       "id": "hold-the-line",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-plus-0-plus-1-this-turn"
       ],
@@ -5741,6 +5978,7 @@
       "id": "homer",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "homeric-epic"
       ],
@@ -5764,6 +6002,7 @@
       "id": "honey-fungus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "decompose-kill-original",
         "deathrattle-summon-2-spores-2-2"
@@ -5788,6 +6027,7 @@
       "id": "humus-outbreak",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "humus-bloom"
       ],
@@ -5811,6 +6051,7 @@
       "id": "hybrid-rice",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-2"
@@ -5835,6 +6076,7 @@
       "id": "hydra",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "revive-1"
       ],
@@ -5858,6 +6100,7 @@
       "id": "hydra-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "cnidarian-aura-plus-5"
       ],
@@ -5881,6 +6124,7 @@
       "id": "hydra-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "cnidarian-conditional-growth"
       ],
@@ -5904,6 +6148,7 @@
       "id": "ice-melt",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "thaw-health-15"
       ],
@@ -5927,6 +6172,7 @@
       "id": "immortal",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "immortal-revive"
@@ -5951,6 +6197,7 @@
       "id": "immortal-jellyfish",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "keyword-armor-1"
@@ -5975,6 +6222,7 @@
       "id": "immunity",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "immunity-aura"
       ],
@@ -5998,6 +6246,7 @@
       "id": "incubation-period",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-virus-single-plus-1-plus-2"
       ],
@@ -6021,6 +6270,7 @@
       "id": "indestructible",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "trigger-friendly-permanent-armor-8"
       ],
@@ -6044,6 +6294,7 @@
       "id": "industrial-worker",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-other-friendly-humans-plus-1-attack",
         "battlecry-all-friendly-growth-once"
@@ -6068,6 +6319,7 @@
       "id": "infinite-nesting-doll",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "recursive-deathrattle"
       ],
@@ -6091,6 +6343,7 @@
       "id": "infinite-vault",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "infinite-vault-cap"
       ],
@@ -6118,6 +6371,7 @@
       "id": "influenza",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-contagion"
       ],
@@ -6141,6 +6395,7 @@
       "id": "influenza-mutation",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-top-attack-enemy-minus-0-minus-2"
       ],
@@ -6164,6 +6419,7 @@
       "id": "ink",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-minus-2-attack"
       ],
@@ -6187,6 +6443,7 @@
       "id": "insect-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "insect-aura-plus-5"
       ],
@@ -6210,6 +6467,7 @@
       "id": "insect-emperor",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-breed-9"
       ],
@@ -6233,6 +6491,7 @@
       "id": "insect-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "insect-conditional-growth"
       ],
@@ -6260,6 +6519,7 @@
       "id": "inspiration",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-growth-once"
       ],
@@ -6287,6 +6547,7 @@
       "id": "inspire",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-all-friendly-plus-1-plus-1"
       ],
@@ -6310,6 +6571,7 @@
       "id": "inventor",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "battlecry-all-mech-growth-once",
         "shout"
@@ -6334,6 +6596,7 @@
       "id": "iron-shirt",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-friendly-permanent-armor-5"
       ],
@@ -6357,6 +6620,7 @@
       "id": "kanzi",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "kanzi-symbol"
       ],
@@ -6380,6 +6644,7 @@
       "id": "knight",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -6403,6 +6668,7 @@
       "id": "knuth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "efficient-algorithm"
       ],
@@ -6426,6 +6692,7 @@
       "id": "koko",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "koko-sign"
       ],
@@ -6449,6 +6716,7 @@
       "id": "komodo-dragon",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-taunt"
@@ -6473,6 +6741,7 @@
       "id": "lab-mouse",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-termite"
       ],
@@ -6496,6 +6765,7 @@
       "id": "lactobacillus",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-bacteria-plus-0-plus-1"
       ],
@@ -6543,6 +6813,7 @@
       "id": "lamarck",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "biology-evolve"
       ],
@@ -6566,6 +6837,7 @@
       "id": "last-stand",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "last-stand"
       ],
@@ -6589,6 +6861,7 @@
       "id": "lavoisier",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "aura-other-plus-0-plus-1"
       ],
@@ -6612,6 +6885,7 @@
       "id": "leatherworker",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-0-plus-2"
       ],
@@ -6635,6 +6909,7 @@
       "id": "lier",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "lier-dao"
       ],
@@ -6658,6 +6933,7 @@
       "id": "life-pawn",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "life-pawn"
       ],
@@ -6681,6 +6957,7 @@
       "id": "life-reaping",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "decompose-kill-original"
       ],
@@ -6704,6 +6981,7 @@
       "id": "life-trade",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "life-trade"
       ],
@@ -6751,6 +7029,7 @@
       "id": "linnaeus",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "linnaeus-taxonomy"
       ],
@@ -6774,6 +7053,7 @@
       "id": "lisshi",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "battlecry-plant-growth-twice"
       ],
@@ -6797,6 +7077,7 @@
       "id": "lizard",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-random-enemy-minus-1-attack"
       ],
@@ -6820,6 +7101,7 @@
       "id": "locust",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-other-insect-growth-once"
       ],
@@ -6843,6 +7125,7 @@
       "id": "luban",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "luban-carpentry",
         "luban-mechanism"
@@ -6867,6 +7150,7 @@
       "id": "lush-growth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-plant-all-growth-twice"
       ],
@@ -6890,6 +7174,7 @@
       "id": "luxun",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "shout"
       ],
@@ -6913,6 +7198,7 @@
       "id": "macedonian-pikeman",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -6936,6 +7222,7 @@
       "id": "machine-replicator",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "robot",
       "taxon": "automation"
@@ -6957,6 +7244,7 @@
       "id": "madmans-diary",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "madmans-diary-frenzy"
       ],
@@ -6984,6 +7272,7 @@
       "id": "malaria",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-contagion-2"
       ],
@@ -7007,6 +7296,7 @@
       "id": "mammoth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "aura-school-mammal",
         "shout"
@@ -7035,6 +7325,7 @@
       "id": "mammoth-hunter",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-1-attack"
       ],
@@ -7058,6 +7349,7 @@
       "id": "mammoth-lord",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "mammoth-lord"
       ],
@@ -7081,6 +7373,7 @@
       "id": "mangrove",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-2",
@@ -7106,6 +7399,7 @@
       "id": "mantis",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt"
       ],
@@ -7133,6 +7427,7 @@
       "id": "marie-curie",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "battlecry-friendly-growth-twice",
         "radiation"
@@ -7157,6 +7452,7 @@
       "id": "market-oversight",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "market-oversight"
       ],
@@ -7180,6 +7476,7 @@
       "id": "mass-energy-equivalence",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-damage-6"
       ],
@@ -7203,6 +7500,7 @@
       "id": "mechanical-finance",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "machine-finance"
       ],
@@ -7226,6 +7524,7 @@
       "id": "mechanical-self-replication",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "machine-copy-chain"
       ],
@@ -7249,6 +7548,7 @@
       "id": "mechanical-trap-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "machine",
       "taxon": "automation"
@@ -7270,6 +7570,7 @@
       "id": "meganeura",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-windfury",
         "keyword-ignore-taunt"
@@ -7294,6 +7595,7 @@
       "id": "meganeura-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "meganeura-multi"
       ],
@@ -7317,6 +7619,7 @@
       "id": "mendel",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "heredity"
       ],
@@ -7340,6 +7643,7 @@
       "id": "mercantilism",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "mercantilism-refund"
       ],
@@ -7363,6 +7667,7 @@
       "id": "michelangelo",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "michelangelo-sculpture",
         "michelangelo-chisel"
@@ -7387,6 +7692,7 @@
       "id": "micro-nano-machine",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "robot",
       "taxon": "automation"
@@ -7408,6 +7714,7 @@
       "id": "microspore",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "fungus",
       "taxon": "agaricaceae"
@@ -7429,6 +7736,7 @@
       "id": "mimic-octopus",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "mimic-3"
       ],
@@ -7452,6 +7760,7 @@
       "id": "mimicry",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "mimicry-copy"
       ],
@@ -7479,6 +7788,7 @@
       "id": "mitosis",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "mitosis-split"
       ],
@@ -7502,6 +7812,7 @@
       "id": "molting",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-insect-single-reborn"
       ],
@@ -7525,6 +7836,7 @@
       "id": "moon-jellyfish",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-friendly-cnidarian-growth-once"
       ],
@@ -7572,6 +7884,7 @@
       "id": "morgan",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "aura-biology-plus-0-plus-1"
       ],
@@ -7599,6 +7912,7 @@
       "id": "moses",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "moses-covenant"
       ],
@@ -7622,6 +7936,7 @@
       "id": "moss",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-sow"
       ],
@@ -7645,6 +7960,7 @@
       "id": "mozi",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "enemy-random-cannot-attack"
       ],
@@ -7668,6 +7984,7 @@
       "id": "muhammad-ali",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "keyword-windfury",
         "muhammad-ali-jab"
@@ -7692,6 +8009,7 @@
       "id": "mushroom",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-spore-token-2"
       ],
@@ -7715,6 +8033,7 @@
       "id": "mushroom-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "mushroom-king"
       ],
@@ -7738,6 +8057,7 @@
       "id": "musketeer",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-random-enemy-damage-2",
         "shout"
@@ -7762,6 +8082,7 @@
       "id": "mutant-virus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "exponential-contagion-half"
       ],
@@ -7785,6 +8106,7 @@
       "id": "mutation",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-contagion-2"
       ],
@@ -7808,6 +8130,7 @@
       "id": "mutation-evolution",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "mutation-evolution"
       ],
@@ -7831,6 +8154,7 @@
       "id": "mycelium-network",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-fungus-single-plus-0-plus-3"
       ],
@@ -7854,6 +8178,7 @@
       "id": "mycelium-throne",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "mycelium-network"
       ],
@@ -7877,6 +8202,7 @@
       "id": "mycobacterium-tuberculosis",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "keyword-armor-1"
@@ -7901,6 +8227,7 @@
       "id": "nano-machine-swarm",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "nanobot-chain"
       ],
@@ -7924,6 +8251,7 @@
       "id": "nano-swarm",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2",
         "invention-factory"
@@ -7948,6 +8276,7 @@
       "id": "nanobot",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "keyword-assemble-1"
@@ -7972,6 +8301,7 @@
       "id": "nanomachine",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-nanomachine"
       ],
@@ -7995,6 +8325,7 @@
       "id": "nanovirus",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-random-enemy-contagion-1"
@@ -8019,6 +8350,7 @@
       "id": "nautilus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -8042,6 +8374,7 @@
       "id": "nautilus-juvenile",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-tentacle-damage"
       ],
@@ -8065,6 +8398,7 @@
       "id": "neanderthal",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "aura-adjacent-mammal",
         "shout"
@@ -8089,6 +8423,7 @@
       "id": "nesting-doll-fragment",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-nesting-doll-fragment"
       ],
@@ -8112,6 +8447,7 @@
       "id": "nesting-doll-shard",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -8128,6 +8464,7 @@
       "id": "neutral-token-2-2",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "cell",
       "taxon": "biology"
@@ -8149,6 +8486,7 @@
       "id": "newton",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "newton-gravity"
       ],
@@ -8172,6 +8510,7 @@
       "id": "ninja",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-windfury"
       ],
@@ -8195,6 +8534,7 @@
       "id": "nitrogen-crop",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "aura-plant-plus-1-plus-1",
         "keyword-breed-3"
@@ -8219,6 +8559,7 @@
       "id": "norovirus",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "detonate-2"
       ],
@@ -8246,6 +8587,7 @@
       "id": "nourishment",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-all-friendly-plus-0-plus-1"
       ],
@@ -8269,6 +8611,7 @@
       "id": "nuclear-reactor",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-assemble-5"
       ],
@@ -8292,6 +8635,7 @@
       "id": "ocean-current",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-fish-single-plus-0-plus-2"
       ],
@@ -8315,6 +8659,7 @@
       "id": "octopus-hunter",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-tentacle-growth"
       ],
@@ -8338,6 +8683,7 @@
       "id": "octopus-larva",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-octopus-larva-1"
       ],
@@ -8361,6 +8707,7 @@
       "id": "octopus-larva-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "mollusk",
       "taxon": "octopodidae"
@@ -8382,6 +8729,7 @@
       "id": "octopus-sage",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "octopus-sage"
       ],
@@ -8405,6 +8753,7 @@
       "id": "olive-tree",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-sow"
       ],
@@ -8432,6 +8781,7 @@
       "id": "olympic-festival",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "olympic-festival-boost"
       ],
@@ -8459,6 +8809,7 @@
       "id": "optimism",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-plus-1-plus-1-this-turn"
       ],
@@ -8482,6 +8833,7 @@
       "id": "orange",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-breed-1"
       ],
@@ -8505,6 +8857,7 @@
       "id": "orchid",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-1"
@@ -8529,6 +8882,7 @@
       "id": "ostrich",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-windfury",
         "battlecry-friendly-bird-growth-once"
@@ -8553,6 +8907,7 @@
       "id": "overclock",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-machine-all-plus-1-plus-1"
       ],
@@ -8576,6 +8931,7 @@
       "id": "overdraft-future",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "overdraft-future"
       ],
@@ -8599,6 +8955,7 @@
       "id": "pack-hunting",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-mammal-all-growth-once"
       ],
@@ -8622,6 +8979,7 @@
       "id": "pandemic",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-damage-3"
       ],
@@ -8645,6 +9003,7 @@
       "id": "paramecium",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-protozoa-growth-once"
       ],
@@ -8668,6 +9027,7 @@
       "id": "parasite-breeding",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "parasite-breed-chain"
       ],
@@ -8691,6 +9051,7 @@
       "id": "parasite-emperor",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "parasite-emperor"
       ],
@@ -8714,6 +9075,7 @@
       "id": "parasite-larva",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "trypanosomatidae"
@@ -8735,6 +9097,7 @@
       "id": "parasitic-wasp",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "kill-spawn-egg"
       ],
@@ -8758,6 +9121,7 @@
       "id": "parasitic-wasp-egg-sac",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "insect",
       "taxon": "apidae"
@@ -8779,6 +9143,7 @@
       "id": "parrot",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "battlecry-copy-hand-minion"
       ],
@@ -8802,6 +9167,7 @@
       "id": "pasteur",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "microbiology"
       ],
@@ -8825,6 +9191,7 @@
       "id": "patent-system",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-all-mech-growth-once"
       ],
@@ -8848,6 +9215,7 @@
       "id": "patrol-mech",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "battlecry-friendly-mech-growth-once"
@@ -8872,6 +9240,7 @@
       "id": "pea",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-breed-1"
       ],
@@ -8895,6 +9264,7 @@
       "id": "peafowl",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-other-bird-plus-1-plus-1",
         "dive-1"
@@ -8919,6 +9289,7 @@
       "id": "penguin",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -8946,6 +9317,7 @@
       "id": "penicillin-purification",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-growth-twice"
       ],
@@ -8969,6 +9341,7 @@
       "id": "penicillium",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-fungus-growth-once"
       ],
@@ -8992,6 +9365,7 @@
       "id": "petri-dish",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-contagion-1"
       ],
@@ -9019,6 +9393,7 @@
       "id": "phage",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-random-enemy-hp-minus-1"
       ],
@@ -9046,6 +9421,7 @@
       "id": "phalanx",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-human-taunt-until-turn-end"
       ],
@@ -9069,6 +9445,7 @@
       "id": "phoenix",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "phoenix-triple-trigger",
         "keyword-reborn"
@@ -9093,6 +9470,7 @@
       "id": "phoenix-egg",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "bird",
       "taxon": "accipitridae"
@@ -9114,6 +9492,7 @@
       "id": "phoenix-rebirth",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "phoenix-revive-self"
@@ -9138,6 +9517,7 @@
       "id": "phonograph",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1",
         "shout"
@@ -9166,6 +9546,7 @@
       "id": "photoelectric-effect",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-damage-3"
       ],
@@ -9189,6 +9570,7 @@
       "id": "photosynthesis",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plant-breed-2"
       ],
@@ -9212,6 +9594,7 @@
       "id": "pikeman",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-human-play-plus-1-attack"
       ],
@@ -9235,6 +9618,7 @@
       "id": "pink-ape",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "battlecry-self-growth-twice"
       ],
@@ -9258,6 +9642,7 @@
       "id": "pirate",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "pirate-steal"
       ],
@@ -9281,6 +9666,7 @@
       "id": "plague-bomb",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "plague-bomb-detonate"
       ],
@@ -9304,6 +9690,7 @@
       "id": "plague-doctor",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "plague-doctor"
       ],
@@ -9327,6 +9714,7 @@
       "id": "plague-immunity",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "plague-immunity"
       ],
@@ -9350,6 +9738,7 @@
       "id": "plague-messenger",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "plague-herald"
       ],
@@ -9373,6 +9762,7 @@
       "id": "plague-of-athens",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-contagion-1"
       ],
@@ -9396,6 +9786,7 @@
       "id": "plague-outbreak",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "plague-eruption"
       ],
@@ -9419,6 +9810,7 @@
       "id": "plague-source",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "plague-source"
       ],
@@ -9442,6 +9834,7 @@
       "id": "plague-spread",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "plague-outbreak"
       ],
@@ -9465,6 +9858,7 @@
       "id": "plant-photosynthesis",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "plant-photosynthesis"
       ],
@@ -9488,6 +9882,7 @@
       "id": "plasmodium",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-schizont"
       ],
@@ -9511,6 +9906,7 @@
       "id": "plato",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "plato-forms"
       ],
@@ -9534,6 +9930,7 @@
       "id": "plunderer",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "plunderer-loot"
       ],
@@ -9561,6 +9958,7 @@
       "id": "pneumococcus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-random-enemy-minus-1-health"
       ],
@@ -9584,6 +9982,7 @@
       "id": "portuguese-man-of-war",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-armor-1"
@@ -9608,6 +10007,7 @@
       "id": "primitive-mechanical-golem",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -9631,6 +10031,7 @@
       "id": "primordial-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "protozoa-aura-plus-5"
       ],
@@ -9654,6 +10055,7 @@
       "id": "primordial-fungus",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-sow"
       ],
@@ -9677,6 +10079,7 @@
       "id": "primordial-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "protozoa-conditional-growth"
       ],
@@ -9704,6 +10107,7 @@
       "id": "printing",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-copy-hand-minion"
       ],
@@ -9727,6 +10131,7 @@
       "id": "prospecting",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "prospecting-gold"
       ],
@@ -9750,6 +10155,7 @@
       "id": "prototaxites",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-3-spores-3-3",
         "decompose-kill-original"
@@ -9778,6 +10184,7 @@
       "id": "provoke",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "provoke-bait"
       ],
@@ -9801,6 +10208,7 @@
       "id": "pseudopod",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-protozoa-single-taunt-this-turn"
       ],
@@ -9824,6 +10232,7 @@
       "id": "puffball",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-damage-2",
         "decompose-kill-original"
@@ -9848,6 +10257,7 @@
       "id": "pufferfish",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "aura-school-fish-1"
@@ -9872,6 +10282,7 @@
       "id": "pulley",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -9899,6 +10310,7 @@
       "id": "purify",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "combatstart-remove-top-attack-enemy-growth"
       ],
@@ -9922,6 +10334,7 @@
       "id": "pythagoras",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": true,
       "skills": [
         "pythagoras-harmony"
       ],
@@ -9945,6 +10358,7 @@
       "id": "python",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-armor-2"
       ],
@@ -9968,6 +10382,7 @@
       "id": "quantum-clone",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "robot",
       "taxon": "automation"
@@ -9989,6 +10404,7 @@
       "id": "quantum-computer",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-divine-shield",
         "keyword-assemble-2"
@@ -10013,6 +10429,7 @@
       "id": "quantum-split",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "quantum-split"
       ],
@@ -10036,6 +10453,7 @@
       "id": "quantum-split-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "robot",
       "taxon": "automation"
@@ -10057,6 +10475,7 @@
       "id": "quantum-superimpose",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "quantum-superposition"
       ],
@@ -10080,6 +10499,7 @@
       "id": "quantum-superposition",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "quantum-superposition-chain"
       ],
@@ -10103,6 +10523,7 @@
       "id": "quantum-uncertainty",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "quantum-uncertain-revive"
@@ -10127,6 +10548,7 @@
       "id": "queen-bee",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-summon-2-worker-bees",
         "deathrattle-summon-1-worker-bee"
@@ -10151,6 +10573,7 @@
       "id": "quyuan",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "quyuan-lisao"
       ],
@@ -10178,6 +10601,7 @@
       "id": "rabies",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-virus-plus-1-attack"
       ],
@@ -10201,6 +10625,7 @@
       "id": "radiation-adaptation",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "radiation-adaptation"
       ],
@@ -10224,6 +10649,7 @@
       "id": "radiolarian",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-damage-2",
         "aura-other-protozoa-plus-1-attack"
@@ -10248,6 +10674,7 @@
       "id": "railway-worker",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-0-plus-2"
       ],
@@ -10275,6 +10702,7 @@
       "id": "rally",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-summon-1-neutral-token-2-2"
       ],
@@ -10298,6 +10726,7 @@
       "id": "rampage-mode",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "berserk-all-attack"
       ],
@@ -10321,6 +10750,7 @@
       "id": "rapid-charge",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "rush-attack-windfury"
       ],
@@ -10344,6 +10774,7 @@
       "id": "rearguard",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "deathrattle-friendly-taunt-until-turn-end"
       ],
@@ -10367,6 +10798,7 @@
       "id": "rebirth-warrior-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "primitive",
       "taxon": "hominidae"
@@ -10392,6 +10824,7 @@
       "id": "reborn",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-reborn"
       ],
@@ -10415,6 +10848,7 @@
       "id": "reborn-warrior",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "rebirth-warrior-death"
@@ -10439,6 +10873,7 @@
       "id": "red-coral",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "revive-2",
         "keyword-armor-1",
@@ -10468,6 +10903,7 @@
       "id": "refresh",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-refresh-shop-free"
       ],
@@ -10491,6 +10927,7 @@
       "id": "regeneration",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-cnidarian-single-reborn"
       ],
@@ -10514,6 +10951,7 @@
       "id": "reincarnation",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "reincarnation-death"
@@ -10538,6 +10976,7 @@
       "id": "reincarnation-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "amoebidae"
@@ -10559,6 +10998,7 @@
       "id": "reptile-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "reptile-aura-plus-5"
       ],
@@ -10582,6 +11022,7 @@
       "id": "reptile-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "reptile-conditional-growth"
       ],
@@ -10605,6 +11046,7 @@
       "id": "resurrection-ritual",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "revive-priest-death"
@@ -10629,6 +11071,7 @@
       "id": "reverse-magic",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "reverse-magic"
       ],
@@ -10652,6 +11095,7 @@
       "id": "revive-acolyte-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "primitive",
       "taxon": "hominidae"
@@ -10673,6 +11117,7 @@
       "id": "revived-mammoth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-evolve",
         "aura-school-mammal"
@@ -10701,6 +11146,7 @@
       "id": "rice-cooker",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-human-plus-0-plus-1"
       ],
@@ -10728,6 +11174,7 @@
       "id": "rickettsia",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-contagion"
       ],
@@ -10755,6 +11202,7 @@
       "id": "rinderpest",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-random-enemy-contagion-1"
@@ -10779,6 +11227,7 @@
       "id": "robot-dog",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt"
       ],
@@ -10802,6 +11251,7 @@
       "id": "robot-matriarch",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-assemble-4"
       ],
@@ -10825,6 +11275,7 @@
       "id": "rock-painter",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-play-effect-friendly-plus-0-plus-1"
       ],
@@ -10848,6 +11299,7 @@
       "id": "roman-legionary",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "battlecry-friendly-growth-twice"
@@ -10872,6 +11324,7 @@
       "id": "rule-breaker",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "rule-breaker-free-skill"
       ],
@@ -10899,6 +11352,7 @@
       "id": "rutherford",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "combat-random-enemy-damage-3"
       ],
@@ -10926,6 +11380,7 @@
       "id": "saber-toothed-tiger",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-if-2-biology-self-plus-2-attack"
       ],
@@ -10949,6 +11404,7 @@
       "id": "sacrifice-ritual",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "sacrifice-ritual"
       ],
@@ -10976,6 +11432,7 @@
       "id": "sagan",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "aura-other-plus-0-plus-3"
       ],
@@ -10999,6 +11456,7 @@
       "id": "salmon",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-fish-fry-2"
       ],
@@ -11022,6 +11480,7 @@
       "id": "saltwater-crocodile",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-armor-1"
@@ -11046,6 +11505,7 @@
       "id": "sarcosuchus",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-poison",
         "keyword-armor-2"
@@ -11070,6 +11530,7 @@
       "id": "scale-bulwark",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-reptile-all-plus-0-plus-3"
       ],
@@ -11093,6 +11554,7 @@
       "id": "schizont-token",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "plasmodiidae"
@@ -11114,6 +11576,7 @@
       "id": "school-leader",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "fish-leader"
       ],
@@ -11137,6 +11600,7 @@
       "id": "school-rally",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-fish-all-growth-once"
       ],
@@ -11164,6 +11628,7 @@
       "id": "schrodinger",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": true,
       "skills": [
         "keyword-divine-shield",
         "combatstart-random-enemy-contagion-2"
@@ -11188,6 +11653,7 @@
       "id": "sea-anemone",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-armor-1"
       ],
@@ -11211,6 +11677,7 @@
       "id": "sea-turtle",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-armor-2",
         "trigger-reptile-permanent-taunt"
@@ -11235,6 +11702,7 @@
       "id": "seabird-token",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "bird",
       "taxon": "diomedeidae"
@@ -11256,6 +11724,7 @@
       "id": "secondhand-market",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "secondhand-market"
       ],
@@ -11279,6 +11748,7 @@
       "id": "seedling",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "crop",
       "taxon": "plantae-incertae-sedis"
@@ -11300,6 +11770,7 @@
       "id": "self-driving-car",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "keyword-assemble-1"
@@ -11324,6 +11795,7 @@
       "id": "self-replication",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "self-replicate"
       ],
@@ -11347,6 +11819,7 @@
       "id": "self-replicator-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "robot",
       "taxon": "automation"
@@ -11368,6 +11841,7 @@
       "id": "senator",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-other-friendly-humans-plus-1-attack"
       ],
@@ -11391,6 +11865,7 @@
       "id": "shadow-assassin",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "shadow-assassin"
       ],
@@ -11414,6 +11889,7 @@
       "id": "shakespeare",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "shakespeare-stage",
         "shakespeare-drama"
@@ -11438,6 +11914,7 @@
       "id": "shaman",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-growth-twice"
       ],
@@ -11461,6 +11938,7 @@
       "id": "shannon",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "battlecry-all-mech-growth-once"
       ],
@@ -11484,6 +11962,7 @@
       "id": "shenkuo",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "shenkuo-insight"
       ],
@@ -11511,6 +11990,7 @@
       "id": "shield",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-divine-shield"
       ],
@@ -11534,6 +12014,7 @@
       "id": "shiitake",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "decompose-kill-original"
       ],
@@ -11557,6 +12038,7 @@
       "id": "siege-tower",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2",
         "shout"
@@ -11581,6 +12063,7 @@
       "id": "silence-veil",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "silence-random-2"
       ],
@@ -11604,6 +12087,7 @@
       "id": "simaqian",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "simaqian-records"
       ],
@@ -11631,6 +12115,7 @@
       "id": "smallpox",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-all-enemies-minus-1-health"
       ],
@@ -11654,6 +12139,7 @@
       "id": "smart-assembly-line",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-assemble-3"
       ],
@@ -11677,6 +12163,7 @@
       "id": "socrates",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": true,
       "skills": [
         "socratic-questioning"
       ],
@@ -11700,6 +12187,7 @@
       "id": "soft-coral",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "revive-1",
         "keyword-armor-1"
@@ -11724,6 +12212,7 @@
       "id": "soul-collector",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "decompose-friendly-death-original",
         "decompose-kill-original"
@@ -11748,6 +12237,7 @@
       "id": "soul-thief",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "soul-thief"
       ],
@@ -11771,6 +12261,7 @@
       "id": "sowing-season",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plant-sow"
       ],
@@ -11794,6 +12285,7 @@
       "id": "space-colonist",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-divine-shield",
         "battlecry-friendly-growth-twice"
@@ -11818,6 +12310,7 @@
       "id": "space-elevator",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-divine-shield",
         "keyword-assemble-1"
@@ -11842,6 +12335,7 @@
       "id": "space-rice",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-3"
@@ -11866,6 +12360,7 @@
       "id": "spacetime-corridor",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "time-corridor"
       ],
@@ -11889,6 +12384,7 @@
       "id": "spacetime-twist",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "extra-turn-warp"
       ],
@@ -11912,6 +12408,7 @@
       "id": "spare-parts",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-machine-single-reborn"
       ],
@@ -11935,6 +12432,7 @@
       "id": "spartan-warrior",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -11962,6 +12460,7 @@
       "id": "special-relativity",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-minion-windfury-this-turn"
       ],
@@ -11985,6 +12484,7 @@
       "id": "spinning-mule",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-growth-once"
       ],
@@ -12008,6 +12508,7 @@
       "id": "spoils",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "battle-spoils"
       ],
@@ -12031,6 +12532,7 @@
       "id": "spore-chain-spore",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-spore-chain-spore"
       ],
@@ -12054,6 +12556,7 @@
       "id": "spore-dispersal",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-summon-2-spores-2-2"
       ],
@@ -12077,6 +12580,7 @@
       "id": "spore-token-1",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "fungus",
       "taxon": "fungi-incertae-sedis"
@@ -12098,6 +12602,7 @@
       "id": "spore-token-2",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "fungus",
       "taxon": "fungi-incertae-sedis"
@@ -12119,6 +12624,7 @@
       "id": "spore-token-3",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "fungus",
       "taxon": "fungi-incertae-sedis"
@@ -12140,6 +12646,7 @@
       "id": "squid",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-stealth"
       ],
@@ -12163,6 +12670,7 @@
       "id": "staghorn-coral",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-2-coral-polyps"
       ],
@@ -12186,6 +12694,7 @@
       "id": "staphylococcus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-contagion-1"
       ],
@@ -12209,6 +12718,7 @@
       "id": "starship-captain",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-taunt",
         "shout"
@@ -12233,6 +12743,7 @@
       "id": "stealth",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-stealth-this-turn"
       ],
@@ -12256,6 +12767,7 @@
       "id": "steam-engine",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2"
       ],
@@ -12279,6 +12791,7 @@
       "id": "steam-locomotive",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -12302,6 +12815,7 @@
       "id": "steam-power",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "steam-power-boost"
       ],
@@ -12329,6 +12843,7 @@
       "id": "steam-revolution",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "steam-revolution-boost"
       ],
@@ -12352,6 +12867,7 @@
       "id": "stentor",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "devour-1"
       ],
@@ -12375,6 +12891,7 @@
       "id": "stephenson",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "aura-other-mech-plus-1-plus-1"
       ],
@@ -12398,6 +12915,7 @@
       "id": "stimulant",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combat-burst-attack-15"
       ],
@@ -12421,6 +12939,7 @@
       "id": "stone-axe-smith",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-growth-self-plus-1-attack"
       ],
@@ -12444,6 +12963,7 @@
       "id": "stone-wheel-cart",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -12467,6 +12987,7 @@
       "id": "streptococcus",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-contagion-2"
       ],
@@ -12494,6 +13015,7 @@
       "id": "summon",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "trigger-summon-2-neutral-token-2-2"
       ],
@@ -12517,6 +13039,7 @@
       "id": "sunflower",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-breed-2"
       ],
@@ -12540,6 +13063,7 @@
       "id": "super-factory",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-assemble-4"
       ],
@@ -12563,6 +13087,7 @@
       "id": "super-pathogen",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "exponential-contagion"
       ],
@@ -12586,6 +13111,7 @@
       "id": "super-resistant-bacteria",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-breed-6"
       ],
@@ -12609,6 +13135,7 @@
       "id": "superbug",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "detonate-2",
         "convert-4"
@@ -12633,6 +13160,7 @@
       "id": "swarm-king",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "swarm-lord-expand"
       ],
@@ -12656,6 +13184,7 @@
       "id": "swarm-outbreak",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-summon-2-worker-bees"
       ],
@@ -12679,6 +13208,7 @@
       "id": "swarm-tactics",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "trigger-insect-all-plus-1-plus-1"
       ],
@@ -12702,6 +13232,7 @@
       "id": "sweet-wormwood",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-taunt"
@@ -12730,6 +13261,7 @@
       "id": "swift",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "swift-charge"
       ],
@@ -12753,6 +13285,7 @@
       "id": "swordsman",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-windfury"
       ],
@@ -12776,6 +13309,7 @@
       "id": "synthetic-cell",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-evolve",
         "keyword-contagion"
@@ -12800,6 +13334,7 @@
       "id": "synthetic-cell-token",
       "in_shop_pool": false,
       "level": 2,
+      "scientist": false,
       "skills": [],
       "subtype": "bacteria",
       "taxon": "bacteria-incertae-sedis"
@@ -12821,6 +13356,7 @@
       "id": "telegraph",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "combatstart-leftmost-damage-3",
         "shout"
@@ -12845,6 +13381,7 @@
       "id": "telephone",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -12868,6 +13405,7 @@
       "id": "telephone-exchange",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "battlecry-all-friendly-growth-once",
         "shout"
@@ -12892,6 +13430,7 @@
       "id": "temporary-mutation",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "random-mutation-both"
       ],
@@ -12915,6 +13454,7 @@
       "id": "tentacle-entangle",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "trigger-cephalopod-single-poison"
       ],
@@ -12938,6 +13478,7 @@
       "id": "tentacle-storm",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "battlecry-summon-three-tentacles"
       ],
@@ -12961,6 +13502,7 @@
       "id": "tentacle-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "token",
       "taxon": "octopodidae"
@@ -12986,6 +13528,7 @@
       "id": "termite",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-breed-1"
       ],
@@ -13009,6 +13552,7 @@
       "id": "termite-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-3-termites",
         "keyword-breed-3"
@@ -13033,6 +13577,7 @@
       "id": "termite-queen",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "termite-queen-chain"
       ],
@@ -13056,6 +13601,7 @@
       "id": "termite-soldier",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "insect",
       "taxon": "termitidae"
@@ -13077,6 +13623,7 @@
       "id": "termite-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "insect",
       "taxon": "termitidae"
@@ -13098,6 +13645,7 @@
       "id": "termite-worker",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-termite-worker"
       ],
@@ -13121,6 +13669,7 @@
       "id": "terror-wave",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "terror-wave"
       ],
@@ -13148,6 +13697,7 @@
       "id": "tesla",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "tesla-arc"
       ],
@@ -13171,6 +13721,7 @@
       "id": "tesla-coil",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-all-enemies-damage-2"
       ],
@@ -13198,6 +13749,7 @@
       "id": "theory-of-evolution",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-discover-tribe-minion"
       ],
@@ -13225,6 +13777,7 @@
       "id": "thick-carapace",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "trigger-friendly-single-armor-2-this-turn"
       ],
@@ -13248,6 +13801,7 @@
       "id": "time-restore",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "time-rewind-revive"
@@ -13272,6 +13826,7 @@
       "id": "time-reversal",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "time-reversal"
       ],
@@ -13295,6 +13850,7 @@
       "id": "time-rewind",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "time-rewind"
       ],
@@ -13318,6 +13874,7 @@
       "id": "tortoise",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-armor-1"
       ],
@@ -13341,6 +13898,7 @@
       "id": "trade-prosperity",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trade-prosperity-refund"
       ],
@@ -13364,6 +13922,7 @@
       "id": "tribal-warrior",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-2-humans-self-plus-1-plus-1"
       ],
@@ -13391,6 +13950,7 @@
       "id": "triple-reward",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [
         "gain-next-level-minion"
       ],
@@ -13414,6 +13974,7 @@
       "id": "truffle",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "decompose-friendly-death-original"
       ],
@@ -13437,6 +13998,7 @@
       "id": "trypanosome",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "devour-2"
       ],
@@ -13464,6 +14026,7 @@
       "id": "tuberculosis",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "combatstart-all-enemies-contagion-1"
@@ -13488,6 +14051,7 @@
       "id": "tuna",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-windfury"
       ],
@@ -13511,6 +14075,7 @@
       "id": "turing-machine",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt",
         "keyword-assemble-2"
@@ -13535,6 +14100,7 @@
       "id": "turritopsis",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "recall-1"
       ],
@@ -13558,6 +14124,7 @@
       "id": "ultimate-decomposer",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "decompose-friendly-death-original",
         "decompose-kill-original"
@@ -13582,6 +14149,7 @@
       "id": "undying-fungus",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "undying-fungus-death"
@@ -13606,6 +14174,7 @@
       "id": "undying-legion",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "revive-boost-all"
@@ -13630,6 +14199,7 @@
       "id": "unstoppable",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "unstoppable"
       ],
@@ -13653,6 +14223,7 @@
       "id": "usury",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "usury"
       ],
@@ -13676,6 +14247,7 @@
       "id": "vaccine",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "vaccine-immunity"
       ],
@@ -13699,6 +14271,7 @@
       "id": "vampire-squid",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "mimic-2",
         "mimic-1"
@@ -13723,6 +14296,7 @@
       "id": "venom-fang",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-reptile-single-poison-this-turn"
       ],
@@ -13746,6 +14320,7 @@
       "id": "vertical-farm",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-3"
@@ -13770,6 +14345,7 @@
       "id": "vibrio-cholerae",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "detonate-2",
         "microbiology"
@@ -13794,6 +14370,7 @@
       "id": "viking-warrior",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -13817,6 +14394,7 @@
       "id": "vine",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "keyword-sow"
       ],
@@ -13840,6 +14418,7 @@
       "id": "viper",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-random-enemy-minus-1-attack"
       ],
@@ -13863,6 +14442,7 @@
       "id": "virus-aura",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "virus-aura-plus-5"
       ],
@@ -13886,6 +14466,7 @@
       "id": "virus-bomb",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "virus-bomb"
       ],
@@ -13909,6 +14490,7 @@
       "id": "virus-clone-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "virus",
       "taxon": "flaviviridae"
@@ -13930,6 +14512,7 @@
       "id": "virus-economy",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "virus-economy"
       ],
@@ -13953,6 +14536,7 @@
       "id": "virus-king",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "virus-conditional-growth"
       ],
@@ -13976,6 +14560,7 @@
       "id": "virus-matriarch",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "virus-matriarch"
       ],
@@ -13999,6 +14584,7 @@
       "id": "virus-progenitor",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-enemy-death-self-plus-1-plus-1"
       ],
@@ -14022,6 +14608,7 @@
       "id": "virus-replicant",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "virus",
       "taxon": "virus-incertae-sedis"
@@ -14043,6 +14630,7 @@
       "id": "virus-replication",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "virus-copy-chain"
       ],
@@ -14066,6 +14654,7 @@
       "id": "virus-replicator",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "virus-replicator"
       ],
@@ -14089,6 +14678,7 @@
       "id": "virus-spread",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "virus-spread"
       ],
@@ -14112,6 +14702,7 @@
       "id": "volvox",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-4-volvox-cells",
         "aura-other-protozoa-plus-1-attack"
@@ -14136,6 +14727,7 @@
       "id": "volvox-cell-token",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "protozoa",
       "taxon": "volvocaceae"
@@ -14161,6 +14753,7 @@
       "id": "von-neumann",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "von-neumann-architecture"
       ],
@@ -14184,6 +14777,7 @@
       "id": "vorticella",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-friendly-protozoa-growth-once"
       ],
@@ -14211,6 +14805,7 @@
       "id": "wandering",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "combatstart-top-attack-enemy-cant-attack"
       ],
@@ -14234,6 +14829,7 @@
       "id": "war-elephant",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-taunt"
       ],
@@ -14257,6 +14853,7 @@
       "id": "war-horn",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "war-horn-all-attack"
       ],
@@ -14280,6 +14877,7 @@
       "id": "war-wealth",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "war-wealth"
       ],
@@ -14303,6 +14901,7 @@
       "id": "warhorse",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-evolve"
       ],
@@ -14326,6 +14925,7 @@
       "id": "warp-ship",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt"
       ],
@@ -14349,6 +14949,7 @@
       "id": "water-clock",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-plus-0-plus-1"
       ],
@@ -14372,6 +14973,7 @@
       "id": "water-fern",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-breed-1"
       ],
@@ -14395,6 +14997,7 @@
       "id": "waterwheel",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1"
       ],
@@ -14418,6 +15021,7 @@
       "id": "watt",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "watt-steam"
       ],
@@ -14441,6 +15045,7 @@
       "id": "wealth-accumulation",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": false,
       "skills": [
         "wealth-accumulation-cap"
       ],
@@ -14464,6 +15069,7 @@
       "id": "whale-fall",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "whale-fall"
       ],
@@ -14487,6 +15093,7 @@
       "id": "whale-shark",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "aura-school-fish-2",
         "deathrattle-summon-fish-fry-2"
@@ -14511,6 +15118,7 @@
       "id": "wheat-field",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "keyword-breed-1"
@@ -14539,6 +15147,7 @@
       "id": "whetstone",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plus-2-attack"
       ],
@@ -14562,6 +15171,7 @@
       "id": "whisper",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-friendly-plus-1-plus-1"
       ],
@@ -14589,6 +15199,7 @@
       "id": "wild-boar",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "battlecry-self-plus-1-health"
       ],
@@ -14616,6 +15227,7 @@
       "id": "wild-wolf",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "trigger-friendly-biology-play-plus-1-attack"
       ],
@@ -14639,6 +15251,7 @@
       "id": "windmill",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": false,
       "skills": [
         "keyword-assemble-1",
         "trigger-turn-start-self-plus-0-plus-1"
@@ -14663,6 +15276,7 @@
       "id": "wing-shelter",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "trigger-bird-single-windfury-this-turn"
       ],
@@ -14686,6 +15300,7 @@
       "id": "wireless-telegraph",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-assemble-2",
         "battlecry-all-mech-growth-once-no-keyword"
@@ -14710,6 +15325,7 @@
       "id": "wise-behemoth",
       "in_shop_pool": true,
       "level": 7,
+      "scientist": false,
       "skills": [
         "keyword-windfury"
       ],
@@ -14733,6 +15349,7 @@
       "id": "witch-doctor",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "battlecry-friendly-growth-plant-twice"
       ],
@@ -14760,6 +15377,7 @@
       "id": "wolf-pack-leader",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "aura-other-biology-plus-1-attack"
       ],
@@ -14783,6 +15401,7 @@
       "id": "woolly-mammoth",
       "in_shop_pool": true,
       "level": 2,
+      "scientist": false,
       "skills": [
         "deathrattle-all-friendly-plus-0-plus-1"
       ],
@@ -14806,6 +15425,7 @@
       "id": "worker-bee-token-1",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "insect",
       "taxon": "apidae"
@@ -14827,6 +15447,7 @@
       "id": "worker-bee-token-2",
       "in_shop_pool": false,
       "level": 1,
+      "scientist": false,
       "skills": [],
       "subtype": "insect",
       "taxon": "apidae"
@@ -14848,6 +15469,7 @@
       "id": "world-tree",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-sow",
         "aura-plant-plus-1-plus-1"
@@ -14872,6 +15494,7 @@
       "id": "wright-brothers",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "combat-optimal-attack",
         "trigger-friendly-permanent-taunt"
@@ -14896,6 +15519,7 @@
       "id": "xray-machine",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-ignore-taunt"
       ],
@@ -14919,6 +15543,7 @@
       "id": "yeast",
       "in_shop_pool": true,
       "level": 1,
+      "scientist": false,
       "skills": [
         "deathrattle-summon-spore-token-1"
       ],
@@ -14946,6 +15571,7 @@
       "id": "yellow-fever",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "combatstart-random-enemy-contagion-2"
       ],
@@ -14969,6 +15595,7 @@
       "id": "yersinia-pestis",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": false,
       "skills": [
         "keyword-contagion",
         "detonate-1"
@@ -14993,6 +15620,7 @@
       "id": "yuanlongping",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": true,
       "skills": [
         "aura-plant-plus-2-plus-2"
       ],
@@ -15020,6 +15648,7 @@
       "id": "zhangheng",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "zhangheng-seismograph"
       ],
@@ -15043,6 +15672,7 @@
       "id": "zhangzhongjing",
       "in_shop_pool": true,
       "level": 4,
+      "scientist": true,
       "skills": [
         "battlecry-all-friendly-plus-0-plus-2"
       ],
@@ -15066,6 +15696,7 @@
       "id": "zhenghe",
       "in_shop_pool": true,
       "level": 5,
+      "scientist": true,
       "skills": [
         "free-refresh"
       ],
@@ -15089,6 +15720,7 @@
       "id": "zhugeliang",
       "in_shop_pool": true,
       "level": 3,
+      "scientist": true,
       "skills": [
         "battlecry-friendly-archers-plus-2-attack"
       ],
@@ -15112,6 +15744,7 @@
       "id": "zombie-king",
       "in_shop_pool": true,
       "level": 6,
+      "scientist": false,
       "skills": [
         "keyword-reborn",
         "zombie-king-death"
@@ -15129,6 +15762,7 @@
         }
       ],
       "id": "adam-smith",
+      "scientist": true,
       "skills": [
         "division-of-labor",
         "wealth-of-nations"
@@ -15142,6 +15776,7 @@
         }
       ],
       "id": "beethoven",
+      "scientist": true,
       "skills": [
         "human-growth-twice",
         "destiny-symphony"
@@ -15179,6 +15814,7 @@
         }
       ],
       "id": "darwin",
+      "scientist": true,
       "skills": [
         "aura-biology-plus-1-plus-1",
         "evolution-discovery",
@@ -15197,6 +15833,7 @@
         }
       ],
       "id": "davinci",
+      "scientist": true,
       "skills": [
         "universal-manuscript",
         "universal-genius"
@@ -15210,6 +15847,7 @@
         }
       ],
       "id": "edison",
+      "scientist": true,
       "skills": [
         "invention-factory",
         "invention-spark"
@@ -15227,6 +15865,7 @@
         }
       ],
       "id": "einstein",
+      "scientist": true,
       "skills": [
         "mass-energy-equivalence",
         "light-speed-strike",
@@ -15245,6 +15884,7 @@
         }
       ],
       "id": "faraday",
+      "scientist": true,
       "skills": [
         "faraday-cage",
         "electromagnetic-induction"
@@ -15258,6 +15898,7 @@
         }
       ],
       "id": "fleming",
+      "scientist": true,
       "skills": [
         "virus-growth-once",
         "antibiotic-spread"
@@ -15271,6 +15912,7 @@
         }
       ],
       "id": "galileo",
+      "scientist": true,
       "skills": [
         "observation",
         "telescope-observation"
@@ -15284,6 +15926,7 @@
         }
       ],
       "id": "gauss",
+      "scientist": true,
       "skills": [
         "activate-friendly-growth-twice",
         "normal-distribution"
@@ -15297,6 +15940,7 @@
         }
       ],
       "id": "knuth",
+      "scientist": true,
       "skills": [
         "efficient-algorithm",
         "algorithm-optimization"
@@ -15334,6 +15978,7 @@
         }
       ],
       "id": "lamarck",
+      "scientist": true,
       "skills": [
         "biology-evolve",
         "use-and-disuse"
@@ -15347,6 +15992,7 @@
         }
       ],
       "id": "lavoisier",
+      "scientist": true,
       "skills": [
         "aura-other-plus-0-plus-1",
         "mass-conservation"
@@ -15384,6 +16030,7 @@
         }
       ],
       "id": "linnaeus",
+      "scientist": true,
       "skills": [
         "binomial-nomenclature",
         "taxonomy-order"
@@ -15397,6 +16044,7 @@
         }
       ],
       "id": "lisshi",
+      "scientist": true,
       "skills": [
         "materia-medica",
         "herbal-remedy"
@@ -15410,6 +16058,7 @@
         }
       ],
       "id": "luban",
+      "scientist": true,
       "skills": [
         "mechanism-art",
         "mechanical-trap"
@@ -15423,6 +16072,7 @@
         }
       ],
       "id": "luxun",
+      "scientist": true,
       "skills": [
         "shout",
         "awakening"
@@ -15440,6 +16090,7 @@
         }
       ],
       "id": "marie-curie",
+      "scientist": true,
       "skills": [
         "radium",
         "radiation",
@@ -15454,6 +16105,7 @@
         }
       ],
       "id": "mendel",
+      "scientist": true,
       "skills": [
         "heredity",
         "dominant-trait"
@@ -15491,6 +16143,7 @@
         }
       ],
       "id": "morgan",
+      "scientist": true,
       "skills": [
         "aura-biology-plus-0-plus-1",
         "chromosome-map"
@@ -15504,6 +16157,7 @@
         }
       ],
       "id": "mozi",
+      "scientist": true,
       "skills": [
         "enemy-random-cannot-attack",
         "universal-love"
@@ -15517,6 +16171,7 @@
         }
       ],
       "id": "pasteur",
+      "scientist": true,
       "skills": [
         "microbiology",
         "antibiotic-aura"
@@ -15530,6 +16185,7 @@
         }
       ],
       "id": "quyuan",
+      "scientist": true,
       "skills": [
         "shout",
         "lament"
@@ -15547,6 +16203,7 @@
         }
       ],
       "id": "rutherford",
+      "scientist": true,
       "skills": [
         "combat-random-enemy-damage-3",
         "nuclear-split"
@@ -15560,6 +16217,7 @@
         }
       ],
       "id": "shakespeare",
+      "scientist": true,
       "skills": [
         "sonnet",
         "copy-script"
@@ -15573,6 +16231,7 @@
         }
       ],
       "id": "shenkuo",
+      "scientist": true,
       "skills": [
         "observation",
         "dream-pool-essays"
@@ -15586,6 +16245,7 @@
         }
       ],
       "id": "simaqian",
+      "scientist": true,
       "skills": [
         "aura-all-plus-0-plus-1",
         "historical-record"
@@ -15599,6 +16259,7 @@
         }
       ],
       "id": "stephenson",
+      "scientist": true,
       "skills": [
         "aura-other-mech-plus-1-plus-1",
         "steam-engine"
@@ -15616,6 +16277,7 @@
         }
       ],
       "id": "tesla",
+      "scientist": true,
       "skills": [
         "alternating-current",
         "wardenclyffe"
@@ -15629,6 +16291,7 @@
         }
       ],
       "id": "wright-brothers",
+      "scientist": true,
       "skills": [
         "combat-optimal-attack",
         "first-flight"
@@ -15642,6 +16305,7 @@
         }
       ],
       "id": "zhangzhongjing",
+      "scientist": true,
       "skills": [
         "cold-damage-treatise",
         "treatise-fever"
@@ -15655,6 +16319,7 @@
         }
       ],
       "id": "zhenghe",
+      "scientist": true,
       "skills": [
         "free-refresh",
         "seven-voyages",
@@ -29673,5 +30338,5 @@
       "machine"
     ]
   },
-  "version": "de211971c955f761"
+  "version": "09794d0160ca1ef0"
 }

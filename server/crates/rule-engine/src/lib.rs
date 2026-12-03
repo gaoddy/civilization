@@ -16,6 +16,7 @@ pub mod playstyles;
 pub mod rating;
 pub mod recruit;
 pub mod rng;
+pub mod scientist;
 pub mod settle;
 pub mod state;
 pub mod taxonomy;
