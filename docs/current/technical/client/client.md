@@ -88,6 +88,13 @@ client/
       account_phone_section.gd # 手机号绑定区：状态、表单、重试与发送按钮（class_name AccountPhoneSection）
       account_name_dialog.gd # 改名弹窗：本地长度校验与保存中状态（class_name AccountNameDialog）
       account_avatar_dialog.gd # 头像选择弹窗：全部头像、选中描边与保存中状态（class_name AccountAvatarDialog）
+    profile/
+      profile.tscn/.gd       # 个人主页：身份卡、数据三联与最近战绩的装配入口
+      profile_header.gd      # 页头：标题居中与返回按钮（class_name ProfileHeader）
+      profile_identity_card.gd # 身份卡：头像、显示名与当前段位（class_name ProfileIdentityCard）
+      profile_stats_row.gd   # 数据三联：积分、历史最高段位与前 4 名比例（class_name ProfileStatsRow）
+      profile_recent_card.gd # 最近战绩卡：局数、不可见 / 空态与单局行（class_name ProfileRecentCard）
+      profile_loading_hint.gd # 加载态提示（class_name ProfileLoadingHint）
     login/
       login.tscn/.gd         # 登录
     lobby/

@@ -300,3 +300,13 @@ static func styled_panel(variant := "surface") -> PanelContainer:
     var node := PanelContainer.new()
     node.add_theme_stylebox_override("panel", UITheme.panel_style(variant))
     return node
+
+
+## 给已有面板套用样式令牌：组件根继承 PanelContainer 时用它，组件内不直写主题覆盖。
+static func apply_panel_style(node: PanelContainer, variant := "surface") -> void:
+    node.add_theme_stylebox_override("panel", UITheme.panel_style(variant))
+
+
+## 给已有控件设置文字颜色：组件内不直写 add_theme_color_override。
+static func apply_text_color(node: Control, color: Color) -> void:
+    node.add_theme_color_override("font_color", color)

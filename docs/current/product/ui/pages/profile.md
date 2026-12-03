@@ -44,6 +44,7 @@
 ```
 
 - 加载态只显示 `ProfileStatus`；资料就绪后整块替换为 `ProfileColumns`，两种状态不并存。
+- 区块由 `client/pages/profile/` 下的组件承载：`ProfileHeader`（页头）、`ProfileIdentityCard`（身份卡）、`ProfileStatsRow`（数据三联）、`ProfileRecentCard`（最近战绩卡与单局行）、`ProfileLoadingHint`（加载态）；节点名与上图一致，页面入口只做骨架、装配与状态订阅。
 - 桌面为「身份卡 + 数据与战绩」两栏：身份卡占左栏整高，右栏数据三联固定在上、战绩卡吸收剩余高度。
 - 手机为单列：身份卡改横向一行（头像 + 名称与段位），数据三联与战绩卡依次向下，整页滚动。
 - 最近战绩不可见时只显示「最近战绩仅本人与好友可见」，前 4 名比例显示占位「—」；没有战绩时显示「暂无最近战绩」。
