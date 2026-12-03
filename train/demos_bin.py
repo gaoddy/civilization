@@ -21,6 +21,7 @@ import json
 import struct
 import sys
 import zlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -305,3 +306,35 @@ def _need(data: bytes, offset: int, size: int, source: str, index: int) -> None:
 
 def _align8(value: int) -> int:
     return (value + 7) & ~7
+
+
+def concat_demos(parts: Sequence[DemoDataset]) -> DemoDataset:
+    """按顺序拼接多份演示; 卡表、宽度、消融口径必须一致。"""
+    if not parts:
+        raise ValueError("至少需要一份演示")
+    first = parts[0]
+    for index, part in enumerate(parts[1:], start=1):
+        if part.catalog_hash != first.catalog_hash:
+            raise ValueError(
+                f"第 {index} 份演示的 catalog_hash {part.catalog_hash!r} "
+                f"与首份 {first.catalog_hash!r} 不一致"
+            )
+        if part.obs_dim != first.obs_dim or part.feature_dim != first.feature_dim:
+            raise ValueError(f"第 {index} 份演示的观测或特征宽度与首份不一致")
+        if part.flags != first.flags:
+            raise ValueError(f"第 {index} 份演示的 flags 与首份不一致")
+    return DemoDataset(
+        obs=np.concatenate([part.obs for part in parts]),
+        features=tuple(item for part in parts for item in part.features),
+        cards=tuple(item for part in parts for item in part.cards),
+        heroes=tuple(item for part in parts for item in part.heroes),
+        skills=tuple(item for part in parts for item in part.skills),
+        targets=tuple(item for part in parts for item in part.targets),
+        kinds=tuple(item for part in parts for item in part.kinds),
+        chosen=np.concatenate([part.chosen for part in parts]),
+        strategy_version="+".join(part.strategy_version for part in parts),
+        catalog_hash=first.catalog_hash,
+        producer=first.producer,
+        flags=first.flags,
+        compression=first.compression,
+    )

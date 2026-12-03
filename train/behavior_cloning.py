@@ -34,7 +34,7 @@ from mlx.nn.utils import value_and_grad
 from safetensors import safe_open
 
 from train.demos_bin import DemoDataset as DemoDataset
-from train.demos_bin import read_demos
+from train.demos_bin import concat_demos, read_demos
 from train.model import (
     ACTION_KIND_SLOTS,
     ModelConfig,
@@ -523,7 +523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m train.behavior_cloning",
         description="用 Rust teacher-demos 的演示做行为克隆、热启动单座位构筑。",
     )
-    parser.add_argument("--demos", required=True, type=Path, help="演示 demos.bin 路径")
+    parser.add_argument("--demos", required=True, nargs="+", type=Path, help="demos.bin(可多个)")
     parser.add_argument("--init", required=True, type=Path, help="棋盘估值 deploy.safetensors")
     parser.add_argument("--out", required=True, type=Path, help="产物目录")
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
@@ -539,7 +539,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        dataset = load_demos(args.demos, max_bytes=args.max_demos_mb * 1024 * 1024)
+        limit = args.max_demos_mb * 1024 * 1024
+        dataset = concat_demos([load_demos(path, max_bytes=limit) for path in args.demos])
         model, config, init_metadata = load_init(args.init)
         if dataset.obs_dim != config.obs_dim:
             raise ValueError(

@@ -433,3 +433,30 @@ def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
     assert summary["strategy_version"] == "demo-v"
     assert np.isfinite(summary["accuracy"])
     assert np.isfinite(summary["final_loss"])
+
+
+def test_main_accepts_multiple_demo_files(tmp_path: Path) -> None:
+    init = tmp_path / "init.safetensors"
+    first = tmp_path / "a.bin"
+    second = tmp_path / "b.bin"
+    out = tmp_path / "behavior-cloning"
+    _write_init(init, _metadata())
+    _write_demos(first)
+    _write_demos(second)
+
+    code = main(
+        [
+            "--demos",
+            str(first),
+            str(second),
+            "--init",
+            str(init),
+            "--out",
+            str(out),
+            "--epochs",
+            "2",
+        ]
+    )
+
+    assert code == 0
+    assert (out / DEPLOY_FILE).is_file()
