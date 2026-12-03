@@ -100,6 +100,116 @@ class ClientBoundaryTest(unittest.TestCase):
         self.assertLess(target_branch, discover_branch, "目标待选分支必须先于发现分支")
 
 
+LAYER_BASE = "ui/base/"
+LAYER_BUSINESS = "ui/business/"
+# 令牌与基础设施留在 ui/ 根，不参与三层依赖检查，豁免全局状态扫描。
+# UINavigation 的错误码路由、UIWording 的错误文案都取自 GameStore 全局状态，故豁免。
+INFRA_FILES = frozenset(
+    {
+        "ui/theme.gd",
+        "ui/format.gd",
+        "ui/wording.gd",
+        "ui/navigation.gd",
+        "ui/page_backgrounds.gd",
+        "ui/art.gd",
+    }
+)
+
+
+def client_sources(prefix=""):
+    """客户端 GDScript 源文件，跳过生成物与测试夹具。"""
+    root = CLIENT / prefix
+    if not root.is_dir():
+        return
+    for path in sorted(root.rglob("*.gd")):
+        relative = path.relative_to(CLIENT).as_posix()
+        if relative.startswith(("generated/", "tests/")):
+            continue
+        yield path, relative
+
+
+def class_names(sources):
+    names = set()
+    for path, _ in sources:
+        names.update(re.findall(r"(?m)^class_name\s+(\w+)", path.read_text(encoding="utf-8")))
+    return names
+
+
+def class_references(sources, names):
+    """源文件中出现的类名引用；注释行不计。"""
+    if not names:
+        return []
+    pattern = re.compile(r"\b(?:" + "|".join(sorted(re.escape(name) for name in names)) + r")\b")
+    offenders = []
+    for path, relative in sources:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if code.strip() and pattern.search(code):
+                offenders.append(f"{relative}:{number}: {line.strip()}")
+    return offenders
+
+
+def global_state_references(sources):
+    """组件直接引用 GameStore / Net. 的位置；注释行不计。"""
+    offenders = []
+    for path, relative in sources:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if re.search(r"\bGameStore\b|\bNet\.", code):
+                offenders.append(f"{relative}:{number}: {line.strip()}")
+    return offenders
+
+
+class ClientLayeringTest(unittest.TestCase):
+    """UI 三层组件结构：依赖只向下，组件不直接读全局连接状态。"""
+
+    @unittest.skipUnless(
+        (CLIENT / LAYER_BASE).is_dir(),
+        f"{LAYER_BASE} 尚未创建；Task 3 搬目录后再启用层依赖检查",
+    )
+    def test_layer_dependencies(self):
+        base_sources = list(client_sources(LAYER_BASE))
+        business_sources = list(client_sources(LAYER_BUSINESS))
+        page_sources = list(client_sources("pages/"))
+        business_names = class_names(business_sources)
+        page_names = class_names(page_sources)
+
+        offenders = []
+        offenders.extend(
+            f"基础层引用上层类：{item}"
+            for item in class_references(base_sources, business_names | page_names)
+        )
+        offenders.extend(
+            f"业务层引用页面类：{item}"
+            for item in class_references(business_sources, page_names)
+        )
+        offenders.extend(
+            f"ui/ 非基础设施文件引用全局状态：{item}"
+            for item in global_state_references(
+                (path, relative)
+                for path, relative in client_sources("ui/")
+                if relative not in INFRA_FILES
+            )
+        )
+        self.assertEqual(
+            offenders,
+            [],
+            "UI 依赖只能向下，组件不得直连 GameStore/Net：\n" + "\n".join(offenders),
+        )
+
+    def test_one_class_name_per_file(self):
+        offenders = []
+        for path, relative in client_sources():
+            names = re.findall(r"(?m)^class_name\s+(\w+)", path.read_text(encoding="utf-8"))
+            if len(names) > 1:
+                offenders.append(f"{relative}: {', '.join(names)}")
+        self.assertEqual(
+            offenders,
+            [],
+            "一个文件只能声明一个 class_name 组件：\n" + "\n".join(offenders),
+        )
+
+
 class ClientExportPackagingTest(unittest.TestCase):
     """导出分包边界：桌面包不带移动背景，移动包带 phone 与 pad。"""
 
