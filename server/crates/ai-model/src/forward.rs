@@ -2,11 +2,13 @@
 //!
 //! 与训练侧保持同一套张量命名与计算顺序，推理不依赖任何 ML 运行时。
 //!
-//! v3 结构（权重版本 3）：
+//! 当前结构（权重版本 6）：
 //! 1. 主干把观测压成 `hidden` 维；
-//! 2. 每个候选由「实体/目标/技能/英雄嵌入 + 数值特征 + 主干」构成 token；
-//! 3. 一层多头自注意力让候选互相看见（1 层 `ATTN_HEADS` 头，残差连接）；
-//! 4. 动作头分两层：类别头（主干 → 16 个类别 logit）与组内头（attended token → 标量）；
+//! 2. 价值头在主干前 `card_emb` 维加上观测英雄的 `hero.emb` 向量（无英雄为
+//!    零向量），使估值能学到英雄与阵容的配合；
+//! 3. 每个候选由「实体/目标/技能/英雄嵌入 + 数值特征 + 主干」构成 token；
+//! 4. 一层多头自注意力让候选互相看见（1 层 `ATTN_HEADS` 头，残差连接）；
+//! 5. 动作头分两层：类别头（主干 → 16 个类别 logit）与组内头（attended token → 标量）；
 //!    候选 logit = `log softmax(类别) + log softmax(组内 over k)`，两个 softmax 都只在
 //!    本批出现的候选上归一，因此 `softmax(logits)` 就是「先选类别、再选组内候选」的联合分布。
 //!
@@ -66,7 +68,7 @@ pub fn forward_scored(
         )));
     }
     let trunk = trunk(weights, cfg, &obs_vec)?;
-    let value = value(weights, cfg, &trunk)?;
+    let value = value(weights, cfg, &trunk, obs.hero)?;
 
     // 选英雄整批走独立头（设计 D2），与训练侧的分派规则一致。
     if ai_core::features::is_hero_choice_batch(features) {
@@ -125,7 +127,7 @@ pub fn board_value(
         )));
     }
     let trunk = trunk(weights, cfg, &obs_vec)?;
-    value(weights, cfg, &trunk)
+    value(weights, cfg, &trunk, obs.hero)
 }
 
 /// 选英雄专用头：对每个候选英雄打分。
@@ -415,16 +417,31 @@ pub(crate) fn trunk(
 }
 
 /// 价值头：一层隐藏层输出标量。
+///
+/// 英雄嵌入加到主干的前 `card_emb` 维再进第一层；`value.0.weight` 仍是
+/// `hidden × hidden`，因此张量布局不变。英雄为负或权重里没有 `hero.emb`
+/// 时按零向量处理（`ai-train` 的塑形测试只造主干与价值头）。
 pub(crate) fn value(
     weights: &Weights,
     cfg: &ModelConfig,
     trunk: &[f32],
+    hero: i32,
 ) -> Result<f32, ModelError> {
     let weight = tensor(weights, "value.0.weight")?;
     let bias = tensor(weights, "value.0.bias")?;
     expect_len(weight, cfg.hidden * cfg.hidden, "value.0.weight")?;
     expect_len(bias, cfg.hidden, "value.0.bias")?;
-    let hidden = relu_layer(weight, bias, trunk, cfg.hidden, cfg.hidden);
+    let mut input = trunk.to_vec();
+    if hero >= 0
+        && let Some(table) = weights.get("hero.emb")
+    {
+        let hero_embedding = embedding(table, cfg.card_emb, hero, "hero.emb")?;
+        let width = cfg.card_emb.min(cfg.hidden);
+        for (slot, value) in input.iter_mut().zip(hero_embedding).take(width) {
+            *slot += value;
+        }
+    }
+    let hidden = relu_layer(weight, bias, &input, cfg.hidden, cfg.hidden);
     let out_weight = tensor(weights, "value.1.weight")?;
     let out_bias = tensor(weights, "value.1.bias")?;
     expect_len(out_weight, cfg.hidden, "value.1.weight")?;

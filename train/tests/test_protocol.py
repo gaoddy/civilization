@@ -110,7 +110,7 @@ def _hello() -> dict[str, object]:
         "type": "hello",
         "layout_version": LAYOUT_VERSION,
         "schema_version": 6,
-        "weights_version": 5,
+        "weights_version": 6,
         "obs_dim": OBS_DIM,
         "feature_dim": FEATURE_DIM,
         "kind_slots": KIND_SLOTS,

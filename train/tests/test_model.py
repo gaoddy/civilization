@@ -238,7 +238,7 @@ def test_negative_hero_falls_back_to_obs_hero():
 def test_safetensors_round_trip_preserves_parameters(tmp_path: Path) -> None:
     model = Policy(CFG)
     path = tmp_path / "deploy.safetensors"
-    save_safetensors(model, path, {"weights_version": "5"})
+    save_safetensors(model, path, {"weights_version": "6"})
 
     raw = load_file(str(path))
     assert set(raw) == PARAMETER_NAMES
@@ -246,7 +246,7 @@ def test_safetensors_round_trip_preserves_parameters(tmp_path: Path) -> None:
     assert all(array.ndim == 1 for array in raw.values())
     assert all(array.dtype == np.float32 for array in raw.values())
     with safe_open(str(path), framework="numpy") as handle:
-        assert handle.metadata() == {"weights_version": "5"}
+        assert handle.metadata() == {"weights_version": "6"}
 
     restored = Policy(CFG)
     load_safetensors(restored, path)

@@ -59,7 +59,7 @@ pub fn forward_batch(
             )));
         }
         let trunk_vec = trunk(weights, cfg, &obs_vec)?;
-        let value_scalar = value(weights, cfg, &trunk_vec)?;
+        let value_scalar = value(weights, cfg, &trunk_vec, decision.obs.hero)?;
         trunks.push(trunk_vec);
         values.push(value_scalar);
     }

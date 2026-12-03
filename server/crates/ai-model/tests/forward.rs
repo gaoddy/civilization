@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use ai_core::{Action, ActionFeatures, CardIndex, OBS_DIM, Observation};
-use ai_model::{ModelConfig, Weights, forward, forward_hero, forward_scored};
+use ai_model::{ModelConfig, Weights, board_value, forward, forward_hero, forward_scored};
 use rule_engine::data::Catalog;
 
 fn catalog() -> Catalog {
@@ -185,6 +185,75 @@ fn out_of_range_embedding_index_is_error() {
     let mut features = ActionFeatures::of(&Action::Reroll);
     features.card = 99;
     assert!(forward(&weights, &cfg, &zero_obs(), &[features]).is_err());
+}
+
+/// 估值前向必须读取 `Observation.hero` 对应的 `hero.emb` 行：
+/// 固定观测、只改英雄嵌入时价值变化；没有英雄时等价于零嵌入。
+#[test]
+fn board_value_depends_on_observation_hero_embedding() {
+    let cfg = test_config(4); // card_emb = 1, hidden = 4。
+    let mut weights = zeros(&cfg, 4, 2, 2);
+    weights.set("trunk.0.bias", vec![1.0, 2.0, 3.0, 4.0]);
+    weights.set(
+        "value.0.weight",
+        vec![
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
+    );
+    weights.set("value.0.bias", vec![0.0; 4]);
+    weights.set("value.1.weight", vec![1.0; 4]);
+    weights.set("value.1.bias", vec![0.0]);
+
+    let hero_zero = Observation {
+        hero: 0,
+        ..Observation::default()
+    };
+    let hero_one = Observation {
+        hero: 1,
+        ..Observation::default()
+    };
+    let no_hero = Observation {
+        hero: -1,
+        ..Observation::default()
+    };
+
+    // 两张英雄嵌入都是零：基线为 1+2+3+4。
+    let base = board_value(&weights, &cfg, &hero_zero).expect("价值");
+    assert_eq!(base, 10.0);
+    assert_eq!(board_value(&weights, &cfg, &hero_one).expect("价值"), base);
+    assert_eq!(board_value(&weights, &cfg, &no_hero).expect("价值"), base);
+
+    // 只给英雄 0 的第 0 维（card_emb=1）加 1：价值应恰好加 1。
+    weights.set("hero.emb", vec![1.0, 0.0]);
+    let changed = board_value(&weights, &cfg, &hero_zero).expect("价值");
+    assert!((changed - (base + 1.0)).abs() < 1e-5, "got {changed}");
+    assert_eq!(
+        board_value(&weights, &cfg, &hero_one).expect("价值"),
+        base,
+        "只改英雄 0 的嵌入不能影响英雄 1"
+    );
+    assert_eq!(
+        board_value(&weights, &cfg, &no_hero).expect("价值"),
+        base,
+        "没有英雄时不得读取嵌入表"
+    );
+}
+
+/// 缺少 `hero.emb` 的局部权重仍要能算价值：ai-train 的塑形测试只造主干与
+/// 价值头。英雄项缺失时按零嵌入处理。
+#[test]
+fn board_value_tolerates_missing_hero_table() {
+    let cfg = test_config(4);
+    let mut weights = zeros(&cfg, 4, 2, 2);
+    weights.tensors.remove("hero.emb");
+    weights.hero_count = 0;
+
+    let obs = Observation {
+        hero: 0,
+        ..Observation::default()
+    };
+    let value = board_value(&weights, &cfg, &obs).expect("缺少英雄表时仍应前向");
+    assert!(value.is_finite(), "value {value}");
 }
 
 #[test]

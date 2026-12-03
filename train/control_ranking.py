@@ -171,7 +171,7 @@ def _value(model: Policy | BoardAttentionValue, obs: mx.array) -> mx.array:
 
 
 def _update(model: Policy | BoardAttentionValue, optimizer: optim.Adam, grads: Any) -> None:
-    """臂 M 只更新主干与价值头;臂 B 的全部参数都参与训练。"""
+    """臂 M 只更新主干、价值头与英雄嵌入;臂 B 的全部参数都参与训练。"""
     if isinstance(model, BoardAttentionValue):
         model.update(optimizer.apply_gradients(grads, model.parameters()))
     else:

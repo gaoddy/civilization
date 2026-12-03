@@ -3,7 +3,8 @@
 结构(与 Rust `forward.rs` 的 v3/v5 前向一致)：
 
 1. 主干把观测压成 `hidden` 维(每层线性 + ReLU);
-2. 价值头：一层隐藏层 + ReLU,再输出标量;
+2. 价值头：主干前 `card_emb` 维加上观测英雄的 `hero.emb` 向量(无英雄为零),
+   再经一层隐藏层 + ReLU 输出标量,使估值能学到英雄与阵容的配合;
 3. 每个候选由「实体/英雄/技能/目标嵌入 + 数值特征 + 主干」拼成 token;
 4. 一层 4 头自注意力(预归一化、残差连接,候选之间互相关注);
 5. 组内头：attended token → 隐藏层 → 标量;类别头由主干直出 16 个 logit;
@@ -200,7 +201,7 @@ class Policy(Module):
         features = features.reshape((count, cfg.feature_dim))
 
         trunk = self._trunk(obs)
-        value = self._value(trunk)
+        value = self._value(trunk, obs)
 
         # 选英雄整批走独立头(Rust `is_hero_choice_batch`)。
         if count > 0 and bool(mx.all(kinds == PICK_HERO_KIND).item()):
@@ -238,8 +239,24 @@ class Policy(Module):
             current = mx.maximum(layer(current), 0.0)
         return current
 
-    def _value(self, trunk: mx.array) -> mx.array:
-        hidden = mx.maximum(self.value[0](trunk), 0.0)
+    def _value(self, trunk: mx.array, obs: mx.array) -> mx.array:
+        """`(1,)` 价值;英雄向量从观测第 4 位解码后进价值头。"""
+        hero = _obs_hero(obs).reshape((1,))
+        hero_embedding = _embedding(self.hero.emb, hero, "hero.emb")[0]
+        return self._value_from_input(trunk, hero_embedding)
+
+    def _value_batched(self, trunk: mx.array, obs: mx.array) -> mx.array:
+        """`(batch,)` 价值;逐行解码观测英雄,与 `_value` 同权同序。"""
+        hero_embedding = _embedding(
+            self.hero.emb, _obs_hero_batched(obs), "hero.emb"
+        )
+        return self._value_from_input(trunk, hero_embedding)
+
+    def _value_from_input(
+        self, trunk: mx.array, hero_embedding: mx.array
+    ) -> mx.array:
+        injected = _inject_hero(trunk, hero_embedding)
+        hidden = mx.maximum(self.value[0](injected), 0.0)
         return self.value[1](hidden).reshape((-1,))
 
     def _candidate_tokens(
@@ -353,7 +370,7 @@ class Policy(Module):
             raise ValueError(f"actions 形状 {actions_np.shape} 应为 ({decisions},)")
 
         trunk_all = self._trunk(obs)
-        values = self._value(trunk_all)
+        values = self._value_batched(trunk_all, obs)
         if decisions == 0:
             empty = mx.zeros((0,), dtype=mx.float32)
             return empty, empty, values
@@ -475,33 +492,54 @@ def _as_index(value: IndexLike) -> mx.array:
     return _to_mx(value).astype(mx.int32)
 
 
-def _resolve_heroes(obs: mx.array, heroes: mx.array) -> mx.array:
-    """负英雄下标回落到 `obs.hero`,与 Rust `hero_index` 一致。
-
-    `obs` 向量第 4 位是 `(hero + 1) / 64`(未选英雄写 0),除以 64 是精确的
-    二进制缩放,因此这里可无损还原原始下标。
-    """
-    heroes = heroes.astype(mx.int32)
+def _obs_hero(obs: mx.array) -> mx.array:
+    """观测向量里的英雄下标; `(hero + 1) / 64` 可精确还原,未选英雄为 -1。"""
     encoded = obs[_OBS_HERO_POSITION]
-    from_obs = mx.where(
+    return mx.where(
         encoded > 0.0,
         mx.round(encoded * _HERO_INDEX_DIVISOR) - 1.0,
         mx.array(-1.0, dtype=mx.float32),
     ).astype(mx.int32)
-    fallback = mx.broadcast_to(from_obs, heroes.shape)
-    return mx.where(heroes >= 0, heroes, fallback).astype(mx.int32)
+
+
+def _obs_hero_batched(obs_rows: mx.array) -> mx.array:
+    """`[B]` 英雄下标; 逐行按 `obs[3]` 解码。"""
+    encoded = obs_rows[:, _OBS_HERO_POSITION]
+    return mx.where(
+        encoded > 0.0,
+        mx.round(encoded * _HERO_INDEX_DIVISOR) - 1.0,
+        mx.array(-1.0, dtype=mx.float32),
+    ).astype(mx.int32)
+
+
+def _resolve_heroes(obs: mx.array, heroes: mx.array) -> mx.array:
+    """负英雄下标回落到 `obs.hero`,与 Rust `hero_index` 一致。"""
+    fallback = mx.broadcast_to(_obs_hero(obs), heroes.astype(mx.int32).shape)
+    return mx.where(heroes >= 0, heroes.astype(mx.int32), fallback).astype(mx.int32)
 
 
 def _resolve_heroes_batched(obs_rows: mx.array, heroes: mx.array) -> mx.array:
     """`[B, c]` 英雄下标; 负值逐行回落到该行 `obs.hero`。"""
-    encoded = obs_rows[:, _OBS_HERO_POSITION]
-    from_obs = mx.where(
-        encoded > 0.0,
-        mx.round(encoded * _HERO_INDEX_DIVISOR) - 1.0,
-        mx.array(-1.0, dtype=mx.float32),
-    ).astype(mx.int32)
-    fallback = mx.broadcast_to(from_obs[:, None], heroes.shape)
-    return mx.where(heroes >= 0, heroes, fallback).astype(mx.int32)
+    fallback = mx.broadcast_to(_obs_hero_batched(obs_rows)[:, None], heroes.shape)
+    return mx.where(heroes >= 0, heroes.astype(mx.int32), fallback).astype(mx.int32)
+
+
+def _inject_hero(trunk: mx.array, hero_embedding: mx.array) -> mx.array:
+    """把英雄嵌入加到主干的前 `card_emb` 维。
+
+    张量布局保持 `value.0.weight` 为 `hidden x hidden`,因此 Rust 侧的局部
+    权重与 golden 夹具不用改形状。英雄不存在时 `_embedding` 返回零向量,
+    注入即恒等。
+    """
+    hidden = int(trunk.shape[-1])
+    width = min(hidden, int(hero_embedding.shape[-1]))
+    if width == 0:
+        return trunk
+    hero_slice = hero_embedding[..., :width]
+    if width == hidden:
+        return trunk + hero_slice
+    padding = mx.zeros((*trunk.shape[:-1], hidden - width), dtype=trunk.dtype)
+    return trunk + mx.concatenate([hero_slice, padding], axis=-1)
 
 
 def _log_softmax_rows(values: mx.array) -> mx.array:

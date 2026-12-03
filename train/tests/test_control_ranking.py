@@ -28,7 +28,7 @@ def _write_controls(
         "samples": samples,
         "strategy_version": "seed-42",
         "schema_version": 6,
-        "weights_version": 5,
+        "weights_version": 6,
         "card_count": 3,
         "hero_count": 2,
         "skill_count": 2,
@@ -53,7 +53,10 @@ def _write_controls(
     (root / "pairs.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (root / "controls.jsonl").write_text("\n".join(meta) + "\n", encoding="utf-8")
     rng = np.random.default_rng(0)
-    rng.normal(size=(samples, obs_dim)).astype("<f4").tofile(root / "obs.bin")
+    obs = rng.normal(size=(samples, obs_dim)).astype("<f4")
+    # 估值前向按 obs[3] 解码英雄下标;随机值会越界,统一写成英雄 0。
+    obs[:, 3] = 1.0 / 64.0
+    obs.tofile(root / "obs.bin")
 
 
 def test_load_controls_reads_kinds_and_cards(tmp_path: Path) -> None:

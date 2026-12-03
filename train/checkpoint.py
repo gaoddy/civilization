@@ -56,8 +56,8 @@ MODEL_PREFIX = "model."
 #: 检查点里的优化器状态前缀。
 OPTIMIZER_PREFIX = "optimizer."
 
-#: 与 Rust `ai_model::WEIGHTS_VERSION` 镜像;权重布局变化时同步提升。
-WEIGHTS_VERSION = 5
+#: 与 Rust `ai_model::WEIGHTS_VERSION` 镜像;权重布局或估值语义变化时同步提升。
+WEIGHTS_VERSION = 6
 #: 与 Rust `ai_core::SCHEMA_VERSION` 镜像;观测/动作 schema 变化时同步提升。
 SCHEMA_VERSION = 6
 

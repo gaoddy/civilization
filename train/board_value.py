@@ -3,9 +3,10 @@
 数据由 Rust 生成、Python 不重算观测：`pairs.jsonl` 首行是表头、其余每行给出
 两个观测行号与胜负。`obs.bin` 是按 `a0,b0,a1,b1,...` 排列的小端 f32。
 
-只训练主干 `trunk.*` 与价值头 `value.*`、动作头(嵌入、候选、注意力、类别与
-组内头、英雄头)原样保留在 `deploy.safetensors` 里、供单座位构筑用
-`load_matching_filtered` 只接管主干与价值头。
+只训练主干 `trunk.*`、价值头 `value.*` 与英雄嵌入 `hero.emb`;其余动作头
+(卡/技能嵌入、候选、注意力、类别与组内头、英雄头)原样保留在
+`deploy.safetensors` 里、供单座位构筑用 `load_matching_filtered` 只接管
+主干、价值头与英雄嵌入。
 
 训练只用分层训练子集; Brier/ECE 只在留出的确定性子集上计算, 口径与 Rust
 `ai-train train-board-value` 的 `split_pairs` + `calibrate` 一致。
@@ -53,7 +54,8 @@ SUMMARY_FILE = "board-value.json"
 METRICS_FILE = "metrics.jsonl"
 
 #: 只更新这些前缀下的张量。其余张量原样导出。
-TRAINED_PREFIXES = ("trunk.", "value.")
+#: `hero.emb` 让估值与阵容英雄的配合可通过价值头学习。
+TRAINED_PREFIXES = ("trunk.", "value.", "hero.emb")
 
 
 @dataclass(frozen=True)
@@ -339,16 +341,13 @@ def _embedding_table(rows: int, dim: int) -> mx.array:
 def value_batch(model: Policy, obs: mx.array) -> mx.array:
     """批量走主干与价值头、返回 `(batch,)`。
 
-    与 `Policy._trunk` / `Policy._value` 同计算顺序。单独实现是为了让
-    `mlx.nn.utils.value_and_grad` 的图只经过 `trunk.*` 与 `value.*`、动作头不参与。
+    直接复用 `Policy._trunk` / `Policy._value_batched`,与 `forward_scored`
+    的估值逐位同构;英雄项由观测第 4 位解码,图只经过 `trunk.*`、`value.*`
+    与 `hero.emb`,动作头不参与。
     """
     if obs.ndim != 2 or int(obs.shape[1]) != model.cfg.obs_dim:
         raise ValueError(f"观测形状 {tuple(obs.shape)} 应为 (batch, {model.cfg.obs_dim})")
-    current = obs
-    for layer in model.trunk:
-        current = mx.maximum(current @ layer.weight.T + layer.bias, 0.0)
-    hidden = mx.maximum(current @ model.value[0].weight.T + model.value[0].bias, 0.0)
-    return (hidden @ model.value[1].weight.T + model.value[1].bias).reshape(-1)
+    return model._value_batched(model._trunk(obs), obs)
 
 
 def _logistic_loss(
@@ -438,7 +437,7 @@ def train_model(
 def _apply_trainable_update(
     model: Policy, optimizer: optim.Adam, grads: Any
 ) -> None:
-    """只把 `trunk.*` / `value.*` 的梯度交给优化器、其余张量不更新。"""
+    """只把 `trunk.*` / `value.*` / `hero.emb` 的梯度交给优化器、其余张量不更新。"""
     flat_params = _flat(model.parameters())
     flat_grads = _flat(grads)
     trainable = {

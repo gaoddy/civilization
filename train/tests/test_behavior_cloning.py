@@ -91,7 +91,7 @@ def _small_model(seed: int = 0) -> Policy:
 def _metadata(strategy_version: str = "demo-v") -> dict[str, str]:
     return {
         "schema_version": "6",
-        "weights_version": "5",
+        "weights_version": "6",
         "card_count": str(CARD_COUNT),
         "hero_count": str(HERO_COUNT),
         "skill_count": str(SKILL_COUNT),
@@ -122,8 +122,11 @@ def _demo_row(
         values[16] = 1.0 if position == chosen else 0.0
         features.append(values)
     count = len(kinds)
+    obs = rng.normal(size=OBS_DIM)
+    # 夹具不选英雄(obs[3]=0),价值路径按零嵌入处理;真实演示由 Rust 写入下标。
+    obs[3] = 0.0
     return {
-        "obs": rng.normal(size=OBS_DIM).astype(float).tolist(),
+        "obs": obs.astype(float).tolist(),
         "features": features,
         "cards": [index % CARD_COUNT for _ in range(count)],
         "heroes": [index % HERO_COUNT for _ in range(count)],

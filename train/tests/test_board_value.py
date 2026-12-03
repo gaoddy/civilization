@@ -35,8 +35,8 @@ from train.board_value import (
 )
 from train.model import ModelConfig, Policy, forward_scored
 
-#: 动作头张量前缀。其余(trunk/value)才是棋盘估值会训练的部分。
-TRAINED_PREFIXES = ("trunk.", "value.")
+#: 棋盘估值会训练的张量前缀：主干、价值头与英雄嵌入。
+TRAINED_PREFIXES = ("trunk.", "value.", "hero.emb")
 
 #: 512x4 结构下与 `server/crates/ai-model/src/forward.rs` 一致的全部张量名。
 EXPECTED_TENSORS = {
@@ -98,7 +98,7 @@ def _write_dataset(
         "samples": samples,
         "strategy_version": "seed-42",
         "schema_version": 6,
-        "weights_version": 5,
+        "weights_version": 6,
         "card_count": card_count,
         "hero_count": hero_count,
         "skill_count": skill_count,
@@ -124,6 +124,8 @@ def _write_dataset(
     root.mkdir(parents=True, exist_ok=True)
     (root / "pairs.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     obs = rng.normal(size=(samples, obs_dim)).astype("<f4")
+    # 估值前向按 obs[3] 解码英雄下标;随机值会越界,统一写成英雄 0。
+    obs[:, 3] = 1.0 / 64.0
     obs.tofile(root / "obs.bin")
     return header
 
@@ -317,6 +319,77 @@ def test_value_batch_matches_forward_scored_value(tmp_path: Path) -> None:
         [],
     )["value"]
     np.testing.assert_allclose(np.array(batched), np.array(single), rtol=1e-6, atol=1e-6)
+
+
+def test_value_batch_and_forward_scored_use_hero_embedding(tmp_path: Path) -> None:
+    """估值前向必须读取 obs 英雄下标对应的 `hero.emb` 行。
+
+    固定观测、只改英雄嵌入：两条价值路径都应变化且彼此一致;英雄嵌入
+    为零时两条路径都回落到不含英雄项的基线。
+    """
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+    card_emb = model.cfg.card_emb
+    row = np.zeros(dataset.header["obs_dim"], dtype=np.float32)
+    row[3] = 1.0 / 64.0  # 英雄 0 的观测编码。
+    features = np.zeros((0, FEATURE_DIM), dtype=np.float32)
+
+    model.hero.emb = mx.zeros((2, card_emb))
+    base_batch = np.array(value_batch(model, mx.array(row.reshape(1, -1))))
+    base_single = np.array(
+        forward_scored(model, mx.array(row), mx.array(features), [], [], [], [], [])["value"]
+    )
+    np.testing.assert_allclose(base_batch, base_single, rtol=1e-6, atol=1e-6)
+
+    model.hero.emb = mx.array(
+        [[0.5] * card_emb, [-0.25] * card_emb], dtype=mx.float32
+    )
+    hero_batch = np.array(value_batch(model, mx.array(row.reshape(1, -1))))
+    hero_single = np.array(
+        forward_scored(model, mx.array(row), mx.array(features), [], [], [], [], [])["value"]
+    )
+    assert not np.allclose(base_batch, hero_batch), "value_batch 必须读取 hero.emb"
+    assert not np.allclose(base_single, hero_single), "forward_scored 必须读取 hero.emb"
+    np.testing.assert_allclose(hero_batch, hero_single, rtol=1e-6, atol=1e-6)
+
+
+def test_value_batch_unselected_hero_uses_zero_embedding(tmp_path: Path) -> None:
+    """没有英雄 (obs[3]=0) 时不许读表第 0 行,必须与零嵌入等价。"""
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+    card_emb = model.cfg.card_emb
+    row = np.zeros(dataset.header["obs_dim"], dtype=np.float32)
+    row[3] = 0.0  # 未选英雄。
+
+    model.hero.emb = mx.zeros((1, card_emb))
+    zero = np.array(value_batch(model, mx.array(row.reshape(1, -1))))
+    model.hero.emb = mx.full((1, card_emb), 10.0, dtype=mx.float32)
+    filled = np.array(value_batch(model, mx.array(row.reshape(1, -1))))
+    np.testing.assert_allclose(zero, filled, rtol=0, atol=0)
+
+
+def test_train_model_updates_hero_embedding_of_used_hero_only(tmp_path: Path) -> None:
+    """`hero.emb` 进入可训练前缀;只有本批用到的英雄行会更新。"""
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+    card_emb = model.cfg.card_emb
+    model.hero.emb = mx.array(
+        [[0.1] * card_emb, [0.2] * card_emb], dtype=mx.float32
+    )
+    before = {name: np.array(array) for name, array in _flat(model).items()}
+
+    train_model(model, dataset, steps=2, seed=0, batch_size=4)
+
+    after = {name: np.array(array) for name, array in _flat(model).items()}
+    # 数据集所有观测都是英雄 0：第 0 行必须更新、第 1 行梯度为零不得变化。
+    assert not np.array_equal(after["hero.emb"][0], before["hero.emb"][0])
+    np.testing.assert_array_equal(after["hero.emb"][1], before["hero.emb"][1])
+    for name in before:
+        if name.startswith(("cand.", "attn.", "kind.", "group.", "hero_head.")):
+            np.testing.assert_array_equal(after[name], before[name], err_msg=name)
 
 
 def test_mx_logistic_loss_matches_numpy_reference(tmp_path: Path) -> None:

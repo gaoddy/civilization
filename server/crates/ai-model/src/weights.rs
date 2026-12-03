@@ -21,7 +21,9 @@ use crate::ModelError;
 ///    `cand.1` 由 `kind.*`、`group.*`、`attn.*` 取代。
 /// 4：观测输入归一化（索引/玩法位），`OBS_DIM` 431 → 443，`trunk.0.*` 输入维度随之变化。
 /// 5：效果层 R1–R6 带来的观测/候选布局变化。
-pub const WEIGHTS_VERSION: u32 = 5;
+/// 6：估值前向接入英雄嵌入（`value.0` 的输入语义变化：主干前 `card_emb`
+///    维叠加 `hero.emb`），旧权重的估值读数不再兼容。
+pub const WEIGHTS_VERSION: u32 = 6;
 
 /// 落盘文件名；`save` 收到目录时写到 `<目录>/deploy.safetensors`。
 pub const WEIGHTS_FILE: &str = "deploy.safetensors";
