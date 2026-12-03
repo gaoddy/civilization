@@ -18,6 +18,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("board-pairs") => board_pairs(&args[1..]),
+        Some("control-pairs") => control_pairs_command(&args[1..]),
         Some("train-board-value") => board_value(&args[1..]),
         Some("train-recruit") => train_recruit(&args[1..]),
         Some("train-full-game") => train_full_game(&args[1..]),
@@ -423,6 +424,69 @@ fn board_pairs(args: &[String]) -> Result<(), String> {
     };
     let catalog = catalog();
     let pairs = generate_pairs(&catalog, games, seed);
+    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
+}
+
+/// 配合对照数据：同一棋盘只改一处，标签是引擎结算出的胜率差。
+///
+/// 产物格式与 `board-pairs` 相同（`a` 是变体，`b` 是基准），读取端不用改。
+fn control_pairs_command(args: &[String]) -> Result<(), String> {
+    let mut out = None;
+    let mut obs_out = None;
+    let mut games = 200usize;
+    let mut seed = 0u64;
+    let mut ablate = false;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--out" => out = Some(value),
+            "--obs-out" => obs_out = Some(value),
+            "--games" => {
+                games = value
+                    .parse()
+                    .map_err(|_| format!("--games 不是整数：{value}"))?;
+            }
+            "--seed" => {
+                seed = value
+                    .parse()
+                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+            }
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let out = PathBuf::from(out.ok_or("缺少 --out")?);
+    let obs_out = match obs_out {
+        Some(value) => PathBuf::from(value),
+        None => default_obs_path(&out),
+    };
+    let catalog = catalog();
+    let focus: Vec<String> = ai_train::control_pairs::NEW_MECHANIC_MINIONS
+        .iter()
+        .map(|id| id.to_string())
+        .collect();
+    let controls = ai_train::control_pairs::generate_control_pairs(&catalog, games, seed, &focus);
+    let missing = ai_train::control_pairs::missing_focus(&controls, &focus);
+    if !missing.is_empty() {
+        return Err(format!(
+            "新机制卡未被对照覆盖（加大 --games 重试）：{}",
+            missing.join(",")
+        ));
+    }
+    let replace = controls
+        .iter()
+        .filter(|control| control.kind == ai_train::control_pairs::ControlKind::Replace)
+        .count();
+    println!(
+        "对照 {} 条（换牌 {replace}，换站位 {}）",
+        controls.len(),
+        controls.len() - replace
+    );
+    let pairs: Vec<BoardPair> = controls.into_iter().map(|control| control.pair).collect();
     write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
 }
 

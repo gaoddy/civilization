@@ -12,6 +12,7 @@ pub mod board_value;
 #[cfg(feature = "train")]
 pub mod bridge;
 pub mod candidates;
+pub mod control_pairs;
 #[cfg(feature = "train")]
 pub mod demos_bin;
 pub mod env;
