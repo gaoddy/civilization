@@ -134,6 +134,7 @@ client/
       game_players_rail.gd     # 左栏座位列：头像、名次、血条与座位详情
       game_shop_view.gd        # 商店：售货员两侧的图标操作行、6 槽与出售落点（class_name GameShopView）
       game_icon_button.gd      # 边长取 shop-icon-size 的图标按钮（桌面 56、手机 48），费用角标在右上、次数角标在左上（class_name GameIconButton）
+      board_ability_badge.gd   # 棋盘技能徽章（class_name BoardAbilityBadge）
       game_portrait.gd         # 圆角头像块（CombatIntro 等使用）：继承 AvatarFrame，可选头像贴图 + 玩法色封面与名字首字回退，名字条在裁切内叠层（class_name GamePortrait）
       game_river.gd            # 河道行：回合数、招募倒计时/结束招募、战斗结果（class_name GameRiver）
       game_hero_row.gd         # 英雄行：身高 84，英雄卡、被动标记与全部主动技能列（class_name GameHeroRow）

@@ -106,7 +106,7 @@
 | 房间邀请弹窗 | 页面 | `RoomInviteDialog`（`client/pages/room/room_invite_dialog.gd`） | [pages/room.md](pages/room.md) |
 | 房间离开确认 | 页面 | `RoomLeaveDialog`（`client/pages/room/room_leave_dialog.gd`） | [components/README.md](components/README.md) |
 | 选英雄覆盖层 | 页面 | `HeroPickOverlay`（`client/pages/game/hero_pick_overlay.gd`） | [pages/game.md](pages/game.md) |
-| 选英雄候选行 | 页面 | `HeroPickList` / `HeroPickCard`（`client/pages/game/hero_pick_list.gd`） | [pages/game.md](pages/game.md) |
+| 选英雄候选行 | 页面 | `HeroPickList`（`client/pages/game/hero_pick_list.gd`）、`HeroPickCard`（`client/pages/game/hero_pick_card.gd`） | [pages/game.md](pages/game.md) |
 | 选英雄悬停详情层 | 页面 | `HeroPickDetailLayer`（`client/pages/game/hero_pick_detail_layer.gd`） | [pages/game.md](pages/game.md) |
 | 登录表单 | 页面 | `LoginPanel`（`client/pages/login/login_panel.gd`） | [pages/login.md](pages/login.md) |
 | 账号页区块 | 页面 | `AccountNameSection`、`AccountAvatarSection`、`AccountPhoneSection`、`AccountNameDialog`、`AccountAvatarDialog`（`client/pages/account/`） | [components/README.md](components/README.md) |
