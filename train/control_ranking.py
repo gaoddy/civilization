@@ -54,6 +54,8 @@ class Controls:
     kinds: tuple[str, ...]
     #: 变体引入的卡;换站位为 None。
     introduced: tuple[str | None, ...]
+    #: `a` 胜率减 `b` 胜率,用作软标签与样本权重。
+    deltas: tuple[float, ...]
 
 
 def load_controls(root: str | Path) -> Controls:
@@ -70,6 +72,7 @@ def load_controls(root: str | Path) -> Controls:
         )
     kinds: list[str] = []
     introduced: list[str | None] = []
+    deltas: list[float] = []
     for index, line in enumerate(lines):
         row = json.loads(line)
         kind = row.get("kind") if isinstance(row, dict) else None
@@ -78,9 +81,44 @@ def load_controls(root: str | Path) -> Controls:
         card = row.get("introduced_card")
         if card is not None and not isinstance(card, str):
             raise ValueError(f"{CONTROLS_FILE} 第 {index} 行 introduced_card 应为字符串或 null")
+        delta = row.get("delta")
+        if isinstance(delta, bool) or not isinstance(delta, int | float):
+            raise ValueError(f"{CONTROLS_FILE} 第 {index} 行 delta 应为数字")
         kinds.append(kind)
         introduced.append(card)
-    return Controls(dataset=dataset, kinds=tuple(kinds), introduced=tuple(introduced))
+        deltas.append(float(delta))
+    return Controls(
+        dataset=dataset,
+        kinds=tuple(kinds),
+        introduced=tuple(introduced),
+        deltas=tuple(deltas),
+    )
+
+
+def soft_targets(deltas: npt.ArrayLike) -> npt.NDArray[np.float32]:
+    """胜率差 `[-1, 1]` 线性映射成 `a` 更强的概率 `[0, 1]`:差得越大标签越接近 0/1。"""
+    values = np.asarray(deltas, dtype=np.float64)
+    return np.clip(0.5 + values / 2.0, 0.0, 1.0).astype(np.float32)
+
+
+def delta_weights(deltas: npt.ArrayLike) -> npt.NDArray[np.float32]:
+    """按 `|delta|` 加权并归一到均值 1;全为 0 时退回等权。"""
+    magnitude = np.abs(np.asarray(deltas, dtype=np.float64))
+    mean = magnitude.mean() if magnitude.size else 0.0
+    if mean <= 0.0:
+        return np.ones(magnitude.size, dtype=np.float32)
+    return (magnitude / mean).astype(np.float32)
+
+
+def sample_weights(kinds: Sequence[str], deltas: Sequence[float]) -> npt.NDArray[np.float32]:
+    """类别均衡权重乘以类别内按 `|delta|` 归一的权重:类别总权重不变,类别内强对照权重更大。"""
+    weights = np.asarray(kind_weights(kinds), dtype=np.float32)
+    kind_array = np.asarray(kinds)
+    delta_array = np.asarray(deltas, dtype=np.float64)
+    for kind in set(kinds):
+        mask = kind_array == kind
+        weights[mask] *= delta_weights(delta_array[mask])
+    return weights
 
 
 def kind_weights(kinds: Sequence[str]) -> list[float]:
@@ -212,7 +250,8 @@ def train_control_ranking(
     train_idx, held_idx = split_by_base(controls, held_out)
     if train_idx.size == 0:
         train_idx = np.arange(dataset.pairs, dtype=np.int64)
-    weights_all = np.asarray(kind_weights(controls.kinds), dtype=np.float32)
+    weights_all = sample_weights(controls.kinds, controls.deltas)
+    targets_all = soft_targets(controls.deltas)
 
     rng = np.random.default_rng(seed)
     obs = mx.array(dataset.obs)
@@ -225,7 +264,7 @@ def train_control_ranking(
             model,
             obs[mx.array(dataset.obs_a[picked])],
             obs[mx.array(dataset.obs_b[picked])],
-            mx.array(dataset.a_wins[picked]),
+            mx.array(targets_all[picked]),
             mx.array(weights_all[picked]),
         )
         mx.eval(loss, grads)

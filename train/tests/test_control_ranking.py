@@ -99,6 +99,29 @@ def test_load_controls_accepts_hero_kind(tmp_path: Path) -> None:
     assert controls.introduced == ("parrot", None)
 
 
+def test_load_controls_reads_delta(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "order"], ["parrot", None])
+    controls = load_controls(tmp_path)
+    assert controls.deltas == (0.5, 0.5)
+
+
+def test_soft_targets_follow_delta() -> None:
+    from train.control_ranking import soft_targets
+
+    targets = soft_targets(np.array([0.5, -0.5, 0.0625, -1.0]))
+    assert targets[0] > 0.5 > targets[1]
+    assert targets[3] == pytest.approx(0.0)
+    assert abs(targets[2] - 0.5) < abs(targets[0] - 0.5)
+
+
+def test_delta_weights_scale_with_abs_delta() -> None:
+    from train.control_ranking import delta_weights
+
+    weights = delta_weights(np.array([0.5, -0.25, 0.125]))
+    assert weights[0] > weights[1] > weights[2] > 0.0
+    assert weights.mean() == pytest.approx(1.0)
+
+
 def test_kind_weights_balance_total_weight_per_kind() -> None:
     kinds = ("replace",) + ("reposition",) * 3
     weights = kind_weights(kinds)
