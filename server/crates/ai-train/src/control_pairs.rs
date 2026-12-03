@@ -74,6 +74,7 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
                 ControlKind::Reposition => "reposition",
                 ControlKind::Effect => "effect",
                 ControlKind::Order => "order",
+                ControlKind::Hero => "hero",
             };
             serde_json::json!({
                 "kind": kind,
@@ -110,7 +111,25 @@ pub enum ControlKind {
     Effect,
     /// 同两张牌以不同顺序打出，结算后的棋盘只差顺序。
     Order,
+    /// 同一棋盘只换英雄（限战斗内有效的英雄）。
+    Hero,
 }
+
+/// 技能在战斗内生效的英雄：光环（折进棋盘）与战斗开始被动。
+pub const COMBAT_HEROES: [&str; 10] = [
+    "darwin",
+    "lavoisier",
+    "linnaeus",
+    "marie-curie",
+    "morgan",
+    "mozi",
+    "pasteur",
+    "rutherford",
+    "simaqian",
+    "stephenson",
+];
+/// 每份基准棋盘尝试的换英雄次数。
+const HERO_TRIES: usize = 2;
 
 /// 一条对照：`pair.a` 与 `pair.b` 只差一处改动，`pair.a_wins` 表示 `a` 的胜率更高。
 #[derive(Debug, Clone, PartialEq)]
@@ -151,6 +170,50 @@ pub fn win_rate(
         let defender = renumber(&opponent.board, DEFENDER_BASE);
         let mut rng = RngStreams::from_seed(seed_from_u64(pair_seed(seed, index)));
         let log = combat::simulate(catalog, &attacker, &defender, 0, 1, 0, &mut rng);
+        score += match log.winner {
+            Some(0) => 1.0,
+            Some(_) => 0.0,
+            None => 0.5,
+        };
+    }
+    score / opponents.len() as f32
+}
+
+/// 把样本的英雄放进一份引擎状态，重算光环并折叠进棋盘克隆，返回战斗用的棋盘。
+fn aura_board(engine: &Engine, sample: &BoardSample, base: u64) -> Vec<MinionInstance> {
+    let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+    let board = renumber(&sample.board, base);
+    if let Some(player) = state.players.get_mut(0) {
+        player.hero = Some(sample.hero.clone());
+        player.board = board.clone();
+    }
+    engine.recompute_auras_for(&mut state, 0);
+    rule_engine::settle::fold_auras(&engine.catalog, &state.auras, &state.aura_sources, &board)
+}
+
+/// 与 [`win_rate`] 同口径，但带英雄：光环折进棋盘，战斗开始被动按双方英雄结算。
+///
+/// 防守方使用各自对手样本的英雄；结果只取决于种子。
+pub fn win_rate_with_hero(
+    engine: &Engine,
+    sample: &BoardSample,
+    opponents: &[&BoardSample],
+    seed: u64,
+) -> f32 {
+    if opponents.is_empty() {
+        return 0.0;
+    }
+    let attacker = aura_board(engine, sample, ATTACKER_BASE);
+    let mut score = 0.0;
+    for (index, opponent) in opponents.iter().enumerate() {
+        let defender = aura_board(engine, opponent, DEFENDER_BASE);
+        let mut rng = RngStreams::from_seed(seed_from_u64(pair_seed(seed, index)));
+        let setup = combat::CombatSetup {
+            attacker_hero: Some(sample.hero.as_str()),
+            defender_hero: Some(opponent.hero.as_str()),
+            ..combat::CombatSetup::default()
+        };
+        let log = combat::simulate_with(engine, &attacker, &defender, 0, 1, 0, &mut rng, setup);
         score += match log.winner {
             Some(0) => 1.0,
             Some(_) => 0.0,
@@ -407,9 +470,10 @@ pub fn generate_control_pairs(
             let delta = rate - base_rate;
             let threshold = match kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition | ControlKind::Effect | ControlKind::Order => {
-                    REPOSITION_MIN_DELTA
-                }
+                ControlKind::Reposition
+                | ControlKind::Effect
+                | ControlKind::Order
+                | ControlKind::Hero => REPOSITION_MIN_DELTA,
             };
             if delta.abs() < threshold {
                 continue;
@@ -459,6 +523,35 @@ pub fn generate_control_pairs(
                     introduced_card: None,
                 });
             }
+        }
+        // 换英雄：同一棋盘只换英雄，用带英雄的战斗口径比较胜率。
+        for _ in 0..HERO_TRIES {
+            let first = COMBAT_HEROES[rng.below(COMBAT_HEROES.len() as u64) as usize];
+            let second = COMBAT_HEROES[rng.below(COMBAT_HEROES.len() as u64) as usize];
+            if first == second {
+                continue;
+            }
+            let with = |hero: &str| BoardSample {
+                hero: hero.to_string(),
+                playstyles: base.playstyles,
+                board: base.board.clone(),
+            };
+            let (a, b) = (with(first), with(second));
+            let delta = win_rate_with_hero(&engine, &a, &opponents, eval_seed)
+                - win_rate_with_hero(&engine, &b, &opponents, eval_seed);
+            if delta.abs() < REPOSITION_MIN_DELTA {
+                continue;
+            }
+            out.push(ControlPair {
+                pair: BoardPair {
+                    a,
+                    b,
+                    a_wins: delta > 0.0,
+                },
+                kind: ControlKind::Hero,
+                delta,
+                introduced_card: None,
+            });
         }
     }
     out
@@ -518,9 +611,10 @@ mod tests {
         for control in &controls {
             let threshold = match control.kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition | ControlKind::Effect | ControlKind::Order => {
-                    REPOSITION_MIN_DELTA
-                }
+                ControlKind::Reposition
+                | ControlKind::Effect
+                | ControlKind::Order
+                | ControlKind::Hero => REPOSITION_MIN_DELTA,
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
@@ -592,6 +686,54 @@ mod tests {
     }
 
     #[test]
+    fn hero_changes_win_rate_for_combat_heroes() {
+        let catalog = catalog();
+        let engine = Engine::from_catalog(catalog.clone());
+        let pool: Vec<BoardSample> = generate_pairs(&catalog, 4, 3)
+            .into_iter()
+            .flat_map(|pair| [pair.a, pair.b])
+            .collect();
+        assert!(pool.len() > OPPONENTS + 1);
+        let opponents: Vec<&BoardSample> = pool.iter().take(OPPONENTS).collect();
+        let mut differing = 0;
+        for base in pool.iter().skip(OPPONENTS) {
+            let with = |hero: &str| {
+                let sample = BoardSample {
+                    hero: hero.to_string(),
+                    playstyles: base.playstyles,
+                    board: base.board.clone(),
+                };
+                win_rate_with_hero(&engine, &sample, &opponents, 1)
+            };
+            if (with("rutherford") - with("mozi")).abs() > 0.0
+                || (with("simaqian") - with("rutherford")).abs() > 0.0
+            {
+                differing += 1;
+            }
+        }
+        assert!(differing > 0, "换英雄应在部分棋盘上改变胜率");
+    }
+
+    #[test]
+    fn hero_controls_share_board_and_differ_only_in_hero() {
+        let catalog = catalog();
+        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let heroes: Vec<&ControlPair> = controls
+            .iter()
+            .filter(|control| control.kind == ControlKind::Hero)
+            .collect();
+        assert!(!heroes.is_empty(), "应产出换英雄对照");
+        for control in heroes {
+            assert_eq!(control.pair.a.board, control.pair.b.board);
+            assert_ne!(control.pair.a.hero, control.pair.b.hero);
+            assert!(
+                COMBAT_HEROES.contains(&control.pair.a.hero.as_str())
+                    && COMBAT_HEROES.contains(&control.pair.b.hero.as_str())
+            );
+        }
+    }
+
+    #[test]
     fn order_controls_share_cards_and_differ_only_in_order() {
         let catalog = catalog();
         let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
@@ -650,6 +792,7 @@ mod tests {
                 ControlKind::Reposition => "reposition",
                 ControlKind::Effect => "effect",
                 ControlKind::Order => "order",
+                ControlKind::Hero => "hero",
             };
             assert_eq!(value["kind"], kind);
             assert_eq!(

@@ -92,6 +92,13 @@ def test_load_controls_accepts_order_kind(tmp_path: Path) -> None:
     assert controls.introduced == ("parrot", None)
 
 
+def test_load_controls_accepts_hero_kind(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "hero"], ["parrot", None])
+    controls = load_controls(tmp_path)
+    assert controls.kinds == ("replace", "hero")
+    assert controls.introduced == ("parrot", None)
+
+
 def test_kind_weights_balance_total_weight_per_kind() -> None:
     kinds = ("replace",) + ("reposition",) * 3
     weights = kind_weights(kinds)
