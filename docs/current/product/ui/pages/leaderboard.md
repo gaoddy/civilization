@@ -25,6 +25,7 @@
 ```
 
 - 返回按钮与图鉴头部统一为方角工具栏按钮（`ToolbarButton`，方角、无引导流光），见 [toolbar-button.md](../components/toolbar-button.md)。
+- 页头由共享 `PageHeader`（`client/ui/base/page_header.gd`）承担：标题绝对居中、返回按钮贴右，只发 `back_requested`；本页保留 `LeaderboardHeader` / `LeaderboardTitle` 定位名，页面入口只做骨架、装配与状态订阅。
 - 标题绝对居中：返回按钮由右侧覆盖层承接，不参与标题的水平排布，标题始终位于标题栏正中。
 - 行文案为「第 N 名  昵称 · 段位 · M 分」；点击行调用 `GameStore.open_profile()` 并以本页为返回页导航个人主页。
 - 触屏在列表任意位置（含行内）按住拖动即滚动；按下后位移超过 12 像素按滚动处理，不进入个人主页，轻点才跳转。

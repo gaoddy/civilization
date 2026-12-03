@@ -4,7 +4,7 @@ extends Control
 ## 数据全部来自服务端 `PlayerProfile`；最近战绩是否可见由服务端 `recentVisible`
 ## 决定，客户端不做额外判断，也不在本地算分。
 ## 桌面左右两栏（身份卡 + 数据与战绩），手机单列（身份行在上、数据与战绩在下）。
-## 展示区块由 `ProfileHeader` / `ProfileIdentityCard` / `ProfileStatsRow` /
+## 展示区块由共享 `PageHeader` 与 `ProfileIdentityCard` / `ProfileStatsRow` /
 ## `ProfileRecentCard` / `ProfileLoadingHint` 承载；页面只做骨架、装配与状态订阅。
 
 var _content: VBoxContainer
@@ -40,7 +40,9 @@ func _build() -> void:
     margin.set_anchors_preset(Control.PRESET_FULL_RECT)
     add_child(margin)
 
-    var header := ProfileHeader.new(tr("ui.profile.title"), tr("ui.profile.back"))
+    var header := PageHeader.new(
+        tr("ui.profile.title"), tr("ui.profile.back"), "ProfileHeader", "ProfileTitle"
+    )
     header.back_requested.connect(_on_back_pressed)
     layout.add_child(header)
 

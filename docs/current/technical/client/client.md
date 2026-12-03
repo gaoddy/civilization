@@ -44,6 +44,7 @@ client/
       form_field.gd          # 通用表单行：标题 + 输入框（class_name FormField）
       pill_button.gd         # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
       toolbar_button.gd      # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
+      page_header.gd         # 页头：标题绝对居中、返回按钮贴右，个人主页与排行榜共用（class_name PageHeader）
       popup_layer.gd         # 弹出层外壳：遮罩、居中/锚点/四向贴边定位与点击遮罩关闭（class_name PopupLayer）
       drag_preview.gd        # 拖拽预览定位（class_name UIDrag）
       long_press.gd          # 长按判定：450ms 与 8 画布单位位移取消（class_name LongPressTracker），详情层与选英雄覆盖层共用
@@ -90,13 +91,19 @@ client/
       account_avatar_dialog.gd # 头像选择弹窗：全部头像、选中描边与保存中状态（class_name AccountAvatarDialog）
     profile/
       profile.tscn/.gd       # 个人主页：身份卡、数据三联与最近战绩的装配入口
-      profile_header.gd      # 页头：标题居中与返回按钮（class_name ProfileHeader）
       profile_identity_card.gd # 身份卡：头像、显示名与当前段位（class_name ProfileIdentityCard）
       profile_stats_row.gd   # 数据三联：积分、历史最高段位与前 4 名比例（class_name ProfileStatsRow）
       profile_recent_card.gd # 最近战绩卡：局数、不可见 / 空态与单局行（class_name ProfileRecentCard）
       profile_loading_hint.gd # 加载态提示（class_name ProfileLoadingHint）
+    result/
+      result.tscn/.gd        # 结算：排名、本人数据与种子的装配入口
+      result_ranking.gd      # 名次区（class_name ResultRanking）
+      result_stats_section.gd # 数据区（class_name ResultStatsSection）
+      result_rating_block.gd # 天梯积分块：积分变化、段位前后与晋级/降级（class_name ResultRatingBlock）
+      result_actions.gd      # 底部操作：固定「确定」入口（class_name ResultActions）
     login/
-      login.tscn/.gd         # 登录
+      login.tscn/.gd         # 登录：渠道认证、导航与顶号处理
+      login_panel.gd         # 登录表单区块：标题、渠道分支、输入与状态（class_name LoginPanel）
     lobby/
       lobby.tscn/.gd         # 大厅：内容区 7:3 两栏；左栏大厅图与入口，右栏玩家卡、中部卡片与操作区
       lobby_hall_image.gd    # 大厅图：位图 cover 铺满，缺图回退下沉面板（class_name LobbyHallImage）
@@ -109,6 +116,7 @@ client/
       invite_popup.gd        # 邀请弹层：订阅 social_changed、逐条接受/拒绝（class_name InvitePopup）
     room/
       room.tscn/.gd          # 房间等待区：标题行、居中座位舞台与操作栏，收到 HeroPickStarted 后导航到对局页
+      room_leave_dialog.gd   # 离开确认：标题、说明与按钮文案（class_name RoomLeaveDialog）
       room_seat_grid.gd      # 8 座矩阵：4 列 2 行，按 seat 填座（class_name RoomSeatGrid）
       room_seat_cell.gd      # 座位格：头像、名字、房主徽标与左上/右上角标（class_name RoomSeatCell）
       room_status_icon.gd    # 座位左上角准备状态图标：对勾 / 时钟（class_name RoomStatusIcon）

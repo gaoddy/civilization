@@ -1,15 +1,21 @@
-class_name ProfileHeader
+class_name PageHeader
 extends Control
-## 个人主页页头：标题绝对居中，返回按钮贴右，与排行榜页头保持同一布局。
+## 页面页头：标题绝对居中，返回按钮贴右；个人主页与排行榜共用。
 ##
-## 只发 `back_requested`；返回目标由页面决定。
+## 只发 `back_requested`；返回目标由页面决定。节点名由调用方传入，
+## 保持各页面既有测试与结构文档中的定位名不变。
 
 
 signal back_requested
 
 
-func _init(title_text := "", back_text := "") -> void:
-    name = "ProfileHeader"
+func _init(
+    title_text := "",
+    back_text := "",
+    header_name := "PageHeader",
+    title_name := "PageTitle",
+) -> void:
+    name = header_name
     custom_minimum_size = Vector2(0, UITheme.pill_button_height())
 
     var title_center := CenterContainer.new()
@@ -17,7 +23,7 @@ func _init(title_text := "", back_text := "") -> void:
     title_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(title_center)
     var title := UIControls.label(title_text, UITheme.font_size("font-hero"), false)
-    title.name = "ProfileTitle"
+    title.name = title_name
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     title_center.add_child(title)

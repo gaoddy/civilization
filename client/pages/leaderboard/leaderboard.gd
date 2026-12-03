@@ -26,47 +26,19 @@ func _ready() -> void:
 func _build() -> void:
     add_child(UIControls.background(PageBackgrounds.ambient("leaderboard")))
 
-    var margin := MarginContainer.new()
+    var layout := UIControls.column("space-lg")
+    var margin := UIControls.margin(layout, UITheme.space("space-2xl"))
     margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-    for side in ["left", "right", "top", "bottom"]:
-        margin.add_theme_constant_override("margin_" + side, UITheme.space("space-2xl"))
     add_child(margin)
 
-    var layout := VBoxContainer.new()
-    layout.add_theme_constant_override("separation", UITheme.space("space-lg"))
-    margin.add_child(layout)
-
-    var header := Control.new()
-    header.name = "LeaderboardHeader"
-    header.custom_minimum_size = Vector2(0, UITheme.pill_button_height())
+    var header := PageHeader.new(
+        tr("ui.leaderboard.title"),
+        tr("ui.leaderboard.back"),
+        "LeaderboardHeader",
+        "LeaderboardTitle",
+    )
+    header.back_requested.connect(_on_back_pressed)
     layout.add_child(header)
-
-    # 标题绝对居中：返回按钮由右侧覆盖条承接，不参与标题的水平排布。
-    var title_center := CenterContainer.new()
-    title_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    title_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    header.add_child(title_center)
-    var title := UIControls.label(
-        tr("ui.leaderboard.title"), UITheme.font_size("font-hero"), false
-    )
-    title.name = "LeaderboardTitle"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    title_center.add_child(title)
-    # 头部高度跟随标题行高与工具按钮的较大者，标题文字与返回按钮垂直对齐。
-    header.custom_minimum_size.y = maxi(
-        UITheme.pill_button_height(), int(title.get_combined_minimum_size().y)
-    )
-
-    var right_bar := HBoxContainer.new()
-    right_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    right_bar.alignment = BoxContainer.ALIGNMENT_END
-    right_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    header.add_child(right_bar)
-    var back := UIControls.back_button(tr("ui.leaderboard.back"))
-    back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    back.pressed.connect(_on_back_pressed)
-    right_bar.add_child(back)
 
     _status = UIControls.label(tr("ui.leaderboard.loading"), UITheme.font_size("font-body"))
     _status.name = "LeaderboardStatus"
@@ -78,10 +50,9 @@ func _build() -> void:
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     layout.add_child(scroll)
 
-    _list = VBoxContainer.new()
+    _list = UIControls.column("space-sm")
     _list.name = "LeaderboardList"
     _list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _list.add_theme_constant_override("separation", UITheme.space("space-sm"))
     scroll.add_child(_list)
 
 

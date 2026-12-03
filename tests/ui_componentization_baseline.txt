@@ -12,6 +12,3 @@ test_page_entries_have_no_theme_overrides|pages/game/game.gd|margin.add_theme_co
 test_page_entries_have_no_theme_overrides|pages/game/game.gd|margin.add_theme_constant_override("margin_left", page_side)
 test_page_entries_have_no_theme_overrides|pages/game/game.gd|margin.add_theme_constant_override("margin_right", page_side)
 test_page_entries_have_no_theme_overrides|pages/game/game.gd|margin.add_theme_constant_override("margin_top", page_top)
-test_page_entries_have_no_theme_overrides|pages/leaderboard/leaderboard.gd|_list.add_theme_constant_override("separation", UITheme.space("space-sm"))
-test_page_entries_have_no_theme_overrides|pages/leaderboard/leaderboard.gd|layout.add_theme_constant_override("separation", UITheme.space("space-lg"))
-test_page_entries_have_no_theme_overrides|pages/leaderboard/leaderboard.gd|margin.add_theme_constant_override("margin_" + side, UITheme.space("space-2xl"))
