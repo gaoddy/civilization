@@ -54,6 +54,27 @@ pub const NEW_MECHANIC_MINIONS: [&str; 23] = [
     "tentacle-storm",
 ];
 
+/// 把对照的类别、胜率差与引入的卡逐条序列化成 JSON 行，行序与 `pairs.jsonl` 的数据行一一对应。
+///
+/// 训练侧据此做按类别加权与新机制卡子集指标。
+pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
+    controls
+        .iter()
+        .map(|control| {
+            let kind = match control.kind {
+                ControlKind::Replace => "replace",
+                ControlKind::Reposition => "reposition",
+            };
+            serde_json::json!({
+                "kind": kind,
+                "delta": control.delta,
+                "introduced_card": control.introduced_card,
+            })
+            .to_string()
+        })
+        .collect()
+}
+
 /// 返回没有被任何对照引入过的重点卡。
 pub fn missing_focus(controls: &[ControlPair], focus: &[String]) -> Vec<String> {
     focus
@@ -336,6 +357,30 @@ mod tests {
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
+        }
+    }
+
+    #[test]
+    fn metadata_lines_align_with_controls() {
+        let catalog = catalog();
+        let controls = generate_control_pairs(&catalog, 2, 11, &focus_cards());
+        let lines = metadata_lines(&controls);
+        assert_eq!(lines.len(), controls.len());
+        for (control, line) in controls.iter().zip(&lines) {
+            let value: serde_json::Value = serde_json::from_str(line).expect("合法 JSON");
+            let kind = match control.kind {
+                ControlKind::Replace => "replace",
+                ControlKind::Reposition => "reposition",
+            };
+            assert_eq!(value["kind"], kind);
+            assert_eq!(
+                value["delta"].as_f64().expect("delta") as f32,
+                control.delta
+            );
+            match &control.introduced_card {
+                Some(card) => assert_eq!(value["introduced_card"], card.as_str()),
+                None => assert!(value["introduced_card"].is_null()),
+            }
         }
     }
 }

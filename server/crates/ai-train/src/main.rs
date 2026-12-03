@@ -486,8 +486,13 @@ fn control_pairs_command(args: &[String]) -> Result<(), String> {
         controls.len(),
         controls.len() - replace
     );
+    let metadata = ai_train::control_pairs::metadata_lines(&controls);
     let pairs: Vec<BoardPair> = controls.into_iter().map(|control| control.pair).collect();
-    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
+    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)?;
+    let controls_path = out.with_file_name("controls.jsonl");
+    let mut text = metadata.join("\n");
+    text.push('\n');
+    fs::write(&controls_path, text).map_err(|error| format!("写入失败：{error}"))
 }
 
 /// `--obs-out` 缺省值：与 `pairs.jsonl` 同目录的 `obs.bin`。
