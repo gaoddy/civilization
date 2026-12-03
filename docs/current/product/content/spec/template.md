@@ -96,6 +96,7 @@ template: on-death-summon(token=seedling,count=1)
 | --- | --- | --- |
 | `on-play-` | 战吼 / 出场效果 | `on-play-stats-single-both`、`on-play-refresh-shop`、`on-play-grant-minion` |
 | `on-death-` | 亡语与死亡触发 | `on-death-summon`、`on-death-summon-split` |
+| `attack-` | 进击 | `attack-self-plus-attack`、`attack-target-damage` |
 | `on-activate-` | 主动技能 | `on-activate-refresh-shop`、`on-activate-gain-minion` |
 | `on-combat-start-` / `combatstart-` | 战斗开始时 | `combatstart-damage-all` |
 | `turn-start-` | 回合开始时 | `turn-start-self-health` |
