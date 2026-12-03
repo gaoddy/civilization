@@ -30,6 +30,17 @@ VALID = """## 出处
 """
 
 
+class ScienceBackingPlacementTest(unittest.TestCase):
+    def test_trailing_section_fails_when_required_last(self):
+        text = VALID + "\n## 其他\n\n另一节内容。\n"
+        errors = vd.science_backing_errors(text, require_source=False, require_last=True)
+        self.assertTrue(any("末尾" in e for e in errors))
+
+    def test_last_section_passes_when_required_last(self):
+        errors = vd.science_backing_errors(VALID, require_source=False, require_last=True)
+        self.assertEqual(errors, [])
+
+
 class ScienceBackingTest(unittest.TestCase):
     def test_valid_section_passes(self):
         self.assertEqual(vd.science_backing_errors(VALID), [])

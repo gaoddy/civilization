@@ -970,7 +970,7 @@ def science_backing_section(text):
     return section_text(text, "科普背书")
 
 
-def science_backing_errors(text, require_source=True):
+def science_backing_errors(text, require_source=True, require_last=False):
     errors = []
     headings = list(SCIENCE_BACKING_HEADING_RE.finditer(text))
     if len(headings) != 1:
@@ -980,6 +980,9 @@ def science_backing_errors(text, require_source=True):
         errors.append("缺少「## 出处」")
     if require_source and headings and source and headings[0].start() < source.start():
         errors.append("「## 科普背书」应位于「## 出处」之后")
+    if require_last and headings:
+        if re.search(r"(?m)^##\s+", text[headings[0].end():]):
+            errors.append("「## 科普背书」应位于文件末尾")
     section = science_backing_section(text)
     if section is None:
         errors.append("缺少「## 科普背书」")
@@ -1047,7 +1050,8 @@ def check_doc_science_backing(kind):
     """技能没有「## 出处」，只要求小节位于文件；卡牌与英雄要求在出处之后。"""
     for doc in science_backing_docs(kind):
         text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
-        for message in science_backing_errors(text, require_source=(kind != "skills")):
+        for message in science_backing_errors(
+                text, require_source=(kind != "skills"), require_last=(kind == "skills")):
             fail(f"{doc['_file']}: {message}")
 
 
