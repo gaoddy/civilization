@@ -102,6 +102,12 @@ def test_load_controls_accepts_hero_kind(tmp_path: Path) -> None:
     assert controls.introduced == ("parrot", None)
 
 
+def test_load_controls_accepts_hero_recruit_kind(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "hero_recruit"], ["parrot", None])
+    controls = load_controls(tmp_path)
+    assert controls.kinds == ("replace", "hero_recruit")
+
+
 def test_load_controls_reads_delta(tmp_path: Path) -> None:
     _write_controls(tmp_path, ["replace", "order"], ["parrot", None])
     controls = load_controls(tmp_path)
