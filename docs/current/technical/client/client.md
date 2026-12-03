@@ -95,12 +95,6 @@ client/
       profile_stats_row.gd   # 数据三联：积分、历史最高段位与前 4 名比例（class_name ProfileStatsRow）
       profile_recent_card.gd # 最近战绩卡：局数、不可见 / 空态与单局行（class_name ProfileRecentCard）
       profile_loading_hint.gd # 加载态提示（class_name ProfileLoadingHint）
-    result/
-      result.tscn/.gd        # 结算：排名、本人数据与种子的装配入口
-      result_ranking.gd      # 名次区（class_name ResultRanking）
-      result_stats_section.gd # 数据区（class_name ResultStatsSection）
-      result_rating_block.gd # 天梯积分块：积分变化、段位前后与晋级/降级（class_name ResultRatingBlock）
-      result_actions.gd      # 底部操作：固定「确定」入口（class_name ResultActions）
     login/
       login.tscn/.gd         # 登录：渠道认证、导航与顶号处理
       login_panel.gd         # 登录表单区块：标题、渠道分支、输入与状态（class_name LoginPanel）
@@ -164,8 +158,11 @@ client/
       result_ranking.gd        # 名次行：名次、玩家名、存活回合与造成伤害（class_name ResultRanking）
       result_stats_section.gd  # 本局数据区与最终阵容（class_name ResultStatsSection）
       result_board.gd          # 最终阵容行（class_name ResultBoard）
+      result_rating_block.gd   # 天梯积分块：积分变化、段位前后与晋级/降级（class_name ResultRatingBlock）
+      result_actions.gd        # 底部操作：固定「确定」入口（class_name ResultActions）
     gallery/
       gallery.tscn/.gd         # 卡牌图鉴页：大厅入口，只做整屏背景、图鉴组件装配与返回大厅
+      gallery_content_status.gd # 内容加载 / 失败提示与重试入口（class_name GalleryContentStatus）
   tests/
     ui_smoke.tscn/.gd        # 主冒烟：五场景实例化、拖拽/浮层/门控/结算等主流程
     ui_smoke_side.tscn/.gd   # 舞台结构：商店操作行、英雄行、河道与手牌

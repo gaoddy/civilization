@@ -2,7 +2,7 @@
 
 > 状态：已实现
 > 场景：`client/pages/gallery/gallery.tscn`
-> 脚本：`client/pages/gallery/gallery.gd`；主体组件 `client/ui/business/card_gallery.gd`（`CardGallery`）
+> 脚本：`client/pages/gallery/gallery.gd`；主体组件 `client/ui/business/card_gallery.gd`（`CardGallery`）、内容状态 `gallery_content_status.gd`（`GalleryContentStatus`）
 > 验证：`make client-smoke` 的 `gallery` 与 `layout` 场景（`client/tests/ui_smoke_gallery.tscn`、`ui_smoke_layout.tscn`）
 
 ## 1. 目的、入口与返回
@@ -34,6 +34,7 @@
 ```
 
 - 头部只占一行，不显示「卡片图鉴 / 本局卡片图鉴」标题与副标题；视图分段、筛选下拉、计数与返回同处一行。
+- 内容加载 / 失败提示由 `GalleryContentStatus` 承担：整屏居中，加载中只显示文案，失败时追加「重试」；数据请求与目录重建仍由 `gallery.gd` 转接。
 - 头部按钮（视图分段、三个筛选下拉与返回）统一为方角工具栏按钮（`ToolbarButton`）：方角、1px 描边、默认无引导流光，见 [toolbar-button.md](../components/toolbar-button.md)。
 - 筛选为三个下拉触发器，文字格式为「维度 · 当前值 ▾」，例如「时代 · 全部 ▾」；选中非「全部」的条目时文字转为金色。
 - 英雄视图隐藏「时代」与「类型」下拉，只保留「玩法」；切回随从视图时恢复，并保留各自的筛选条件。

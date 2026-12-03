@@ -5,9 +5,7 @@ extends Control
 ## 失败时提供重试，数据到达后重建目录。
 
 var _gallery: CardGallery
-var _status_root: CenterContainer
-var _status_label: Label
-var _retry: Button
+var _status_root: GalleryContentStatus
 ## 已渲染的内容版本：版本未变时不重建目录，避免重连刷新重置筛选。
 var _rendered_version := ""
 
@@ -21,7 +19,9 @@ func _ready() -> void:
     _gallery.set_background_visible(false)
     add_child(_gallery)
     _gallery.closed.connect(_on_closed)
-    _build_status()
+    _status_root = GalleryContentStatus.new()
+    _status_root.retry_requested.connect(CardDB.fetch)
+    add_child(_status_root)
     FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
     # 非对局页面应用未来社会（时代 6）装饰
@@ -32,34 +32,6 @@ func _ready() -> void:
     CardDB.content_changed.connect(_refresh)
     CardDB.content_failed.connect(_on_content_failed)
     _refresh()
-
-
-func _build_status() -> void:
-    var center := CenterContainer.new()
-    center.name = "GalleryContentStatus"
-    center.set_anchors_preset(Control.PRESET_FULL_RECT)
-    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(center)
-    _status_root = center
-
-    var status := VBoxContainer.new()
-    status.name = "GalleryContentColumn"
-    status.alignment = BoxContainer.ALIGNMENT_CENTER
-    status.add_theme_constant_override("separation", UITheme.space("space-md"))
-    center.add_child(status)
-
-    _status_label = UIControls.label("", UITheme.font_size("font-body"), false)
-    _status_label.name = "GalleryContentLabel"
-    _status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    _status_label.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
-    status.add_child(_status_label)
-
-    _retry = UIControls.styled_button(
-        tr("ui.content.retry"), "primary", UITheme.stage_metric("action-button-height")
-    )
-    _retry.name = "GalleryContentRetry"
-    _retry.pressed.connect(CardDB.fetch)
-    status.add_child(_retry)
 
 
 func _refresh() -> void:
@@ -79,13 +51,8 @@ func _on_content_failed(reason: String) -> void:
 
 func _sync_status() -> void:
     var loaded := CardDB.is_loaded()
-    _status_root.visible = not loaded
     _gallery.visible = loaded
-    if loaded:
-        return
-    var failed := CardDB.has_failed()
-    _status_label.text = tr("ui.content.failed") if failed else tr("ui.content.loading")
-    _retry.visible = failed
+    _status_root.set_state(loaded, CardDB.has_failed())
 
 
 func _on_closed() -> void:

@@ -44,6 +44,7 @@
 | 登录表单 | 页面 | `LoginPanel`（`client/pages/login/login_panel.gd`） | 本文件 |
 | 结算积分块 | 页面 | `ResultRatingBlock`（`client/pages/result/result_rating_block.gd`） | 本文件 |
 | 结算底部操作 | 页面 | `ResultActions`（`client/pages/result/result_actions.gd`） | 本文件 |
+| 图鉴内容状态 | 页面 | `GalleryContentStatus`（`client/pages/gallery/gallery_content_status.gd`） | 本文件 |
 | 账号头像区 | 页面 | `AccountAvatarSection`（`client/pages/account/account_avatar_section.gd`） | 本文件 |
 | 账号手机号区 | 页面 | `AccountPhoneSection`（`client/pages/account/account_phone_section.gd`） | 本文件 |
 | 改名弹窗 | 页面 | `AccountNameDialog`（`client/pages/account/account_name_dialog.gd`） | 本文件 |
@@ -60,6 +61,7 @@
 - 页头由基础层 `PageHeader`（`client/ui/base/page_header.gd`）承担：标题绝对居中、返回按钮贴右，只发 `back_requested`；节点名由调用方传入，个人主页与排行榜共用，两页分别保留 `ProfileHeader` / `LeaderboardHeader` 定位名。
 - 登录页表单在 `client/pages/login/login_panel.gd`：`LoginPanel` 按渠道构建开发登录或 Steam 登录区块，只发提交、重试、退出与改名提交信号；连接、取票、顶号与导航仍由 `login.gd` 负责。
 - 结算页区块在 `client/pages/result/`：`ResultRatingBlock` 承载天梯积分、段位前后与晋级/降级提示，房间局不创建；`ResultActions` 只承载固定底部的「确定」入口并发 `confirm_pressed`。名次与数据区继续由 `ResultRanking`、`ResultStatsSection` 承担，导航仍由 `result.gd` 负责。
+- 图鉴页的内容加载 / 失败提示由 `client/pages/gallery/gallery_content_status.gd` 的 `GalleryContentStatus` 承担：整屏居中提示与失败重试，只发 `retry_requested`，数据请求仍由 `gallery.gd` 转接。
 - 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 个人主页区块在 `client/pages/profile/`：`ProfileIdentityCard`（头像、显示名与当前段位）、`ProfileStatsRow`（积分 / 最高段位 / 前 4 名比例三联）、`ProfileRecentCard`（最近战绩与单局行）、`ProfileLoadingHint`（加载态）。页头由共享 `PageHeader` 承担；组件只接收页面传入的 `PlayerProfile`，请求仍由 `profile.gd` 经 `GameStore` 发出。
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
