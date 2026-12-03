@@ -1,10 +1,11 @@
 ---
 id: keyword-ignore-taunt
+name: 迂回
 keyword: ignore_taunt
 template: keyword-self(keyword=ignore_taunt)
 ---
 
-# keyword-ignore-taunt
+# 迂回
 
 ## 属性
 

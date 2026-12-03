@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-3-spores-3-3
+name: 子囊孢子
 keyword: deathrattle
 template: on-death-summon-split(token=spore-token-3,count=3)
 ---
 
-# deathrattle-summon-3-spores-3-3
+# 子囊孢子
 
 ## 属性
 

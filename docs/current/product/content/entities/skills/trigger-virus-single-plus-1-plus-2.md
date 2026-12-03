@@ -1,9 +1,10 @@
 ---
 id: trigger-virus-single-plus-1-plus-2
+name: 侵染
 template: on-play-stats-single-ps-both(playstyle=virus,attack=1,health=2,duration=permanent)
 ---
 
-# trigger-virus-single-plus-1-plus-2
+# 侵染
 
 ## 属性
 

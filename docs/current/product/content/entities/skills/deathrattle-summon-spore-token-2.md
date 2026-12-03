@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-spore-token-2
+name: 厚垣孢子
 keyword: deathrattle
 template: on-death-summon-split(token=spore-token-2,count=1)
 ---
 
-# deathrattle-summon-spore-token-2
+# 厚垣孢子
 
 ## 属性
 

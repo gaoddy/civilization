@@ -1,9 +1,10 @@
 ---
 id: infinite-vault-cap
+name: 可数无穷
 template: on-play-increase-gold-cap(value=15)
 ---
 
-# infinite-vault-cap
+# 可数无穷
 
 ## 属性
 

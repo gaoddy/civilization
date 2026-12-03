@@ -1,9 +1,10 @@
 ---
 id: cancer-proliferate
+name: 癌转移
 template: on-kill-summon(token=cancer-proliferator,count=1)
 ---
 
-# cancer-proliferate
+# 癌转移
 
 ## 属性
 

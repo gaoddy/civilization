@@ -1,9 +1,10 @@
 ---
 id: trigger-bacteria-single-armor-2-this-turn
+name: 荚膜
 template: on-play-keyword-single-ps(playstyle=bacteria,keyword=armor 2,duration=combat)
 ---
 
-# trigger-bacteria-single-armor-2-this-turn
+# 荚膜
 
 ## 属性
 

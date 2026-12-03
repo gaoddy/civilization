@@ -1,10 +1,11 @@
 ---
 id: trigger-reptile-permanent-taunt
+name: 盘踞
 keyword: battlecry
 template: on-play-grant-keyword-single-ps(playstyle=reptile,keyword=taunt,duration=permanent)
 ---
 
-# trigger-reptile-permanent-taunt
+# 盘踞
 
 ## 属性
 

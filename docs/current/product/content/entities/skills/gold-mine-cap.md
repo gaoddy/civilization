@@ -1,9 +1,10 @@
 ---
 id: gold-mine-cap
+name: 淘金热
 template: on-turn-start-increase-gold-cap(value=1)
 ---
 
-# gold-mine-cap
+# 淘金热
 
 ## 属性
 

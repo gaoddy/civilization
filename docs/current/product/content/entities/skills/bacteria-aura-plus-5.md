@@ -1,9 +1,10 @@
 ---
 id: bacteria-aura-plus-5
+name: 生物膜
 template: aura-all-ps-both(playstyle=bacteria,attack=5,health=5)
 ---
 
-# bacteria-aura-plus-5
+# 生物膜
 
 ## 属性
 

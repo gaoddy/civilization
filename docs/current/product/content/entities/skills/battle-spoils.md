@@ -1,9 +1,10 @@
 ---
 id: battle-spoils
+name: 缴获
 template: on-combat-win-gain-gold(amount=10)
 ---
 
-# battle-spoils
+# 缴获
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: keyword-breed-7
+name: 育苗
 keyword: breed 7
 template: keyword-self(keyword=breed 7)
 ---
 
-# keyword-breed-7
+# 育苗
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-tentacle-growth
+name: 吸盘
 template: ally-summon-taxon-self-attack(taxon=cephalopoda,attack=1)
 ---
 
-# trigger-tentacle-growth
+# 吸盘
 
 ## 属性
 

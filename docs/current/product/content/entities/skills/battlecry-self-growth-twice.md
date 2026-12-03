@@ -1,10 +1,11 @@
 ---
 id: battlecry-self-growth-twice
+name: 修炼
 keyword: battlecry
 template: on-play-battlecry-growth-self(times=2)
 ---
 
-# battlecry-self-growth-twice
+# 修炼
 
 ## 属性
 

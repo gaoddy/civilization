@@ -1,9 +1,10 @@
 ---
 id: aura-other-mech-plus-1-plus-1
+name: 水排
 template: aura-all-ps-other-both(playstyle=machine,attack=1,health=1)
 ---
 
-# aura-other-mech-plus-1-plus-1
+# 水排
 
 ## 属性
 

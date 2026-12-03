@@ -1,9 +1,10 @@
 ---
 id: reverse-magic
+name: 祛魅
 template: on-play-effect-remove-growth-enemy-all
 ---
 
-# reverse-magic
+# 祛魅
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: combatstart-leftmost-and-adjacent-damage-2
+name: 鹤翼
 template: combatstart-damage-leftmost-adjacent(amount=2)
 ---
 
-# combatstart-leftmost-and-adjacent-damage-2
+# 鹤翼
 
 ## 属性
 

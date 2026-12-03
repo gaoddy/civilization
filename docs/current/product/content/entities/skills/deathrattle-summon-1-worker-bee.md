@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-1-worker-bee
+name: 蜂蛹
 keyword: deathrattle
 template: on-death-summon-split(token=worker-bee-token-1,count=1)
 ---
 
-# deathrattle-summon-1-worker-bee
+# 蜂蛹
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-plus-2-plus-2
+name: 练兵
 template: on-play-stats-single-both(attack=2,health=2,duration=permanent)
 ---
 
-# trigger-friendly-single-plus-2-plus-2
+# 练兵
 
 ## 属性
 

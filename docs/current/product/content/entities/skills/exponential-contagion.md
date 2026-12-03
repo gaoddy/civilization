@@ -1,11 +1,12 @@
 ---
 id: exponential-contagion
+name: 分形
 keyword: contagion
 template: keyword-self(keyword=contagion 10)
 text: 传染 N（N 为目标当前传染层数 ×2 +1）
 ---
 
-# exponential-contagion
+# 分形
 
 ## 属性
 

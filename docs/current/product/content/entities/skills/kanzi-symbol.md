@@ -1,10 +1,11 @@
 ---
 id: kanzi-symbol
+name: 图形符号
 keyword: battlecry
 template: on-play-battlecry-stats-all-ps-other-both(playstyle=mammal,attack=0,health=1)
 ---
 
-# kanzi-symbol
+# 图形符号
 
 ## 属性
 

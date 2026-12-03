@@ -1,9 +1,10 @@
 ---
 id: normal-distribution
+name: 统计均值
 template: hero-turn-start-gain-gold(amount=2)
 ---
 
-# normal-distribution
+# 统计均值
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: random-mutation-both
+name: 诱变育种
 template: on-play-effect-stats-random-both-combat(attack=10,health=10)
 ---
 
-# random-mutation-both
+# 诱变育种
 
 ## 属性
 

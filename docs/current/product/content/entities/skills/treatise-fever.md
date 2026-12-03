@@ -1,12 +1,12 @@
 ---
 id: treatise-fever
-name: 伤寒论
+name: 温病条辨
 template: activate-stats-single-both(attack=0,health=5)
 cost: 1
 uses_per_turn: 2
 ---
 
-# treatise-fever
+# 温病条辨
 
 ## 属性
 

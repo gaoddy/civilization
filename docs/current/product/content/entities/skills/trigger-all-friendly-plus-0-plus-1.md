@@ -1,9 +1,10 @@
 ---
 id: trigger-all-friendly-plus-0-plus-1
+name: 五禽戏
 template: on-play-stats-all-health(health=1)
 ---
 
-# trigger-all-friendly-plus-0-plus-1
+# 五禽戏
 
 ## 属性
 

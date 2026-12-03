@@ -1,9 +1,10 @@
 ---
 id: time-rewind
+name: 时间贴现
 template: on-play-effect-drain-all-gold(amount=4)
 ---
 
-# time-rewind
+# 时间贴现
 
 ## 属性
 

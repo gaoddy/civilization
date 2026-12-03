@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-contagion-2
+name: 疫疠
 template: combatstart-contagion-all(level=2)
 ---
 
-# combatstart-all-enemies-contagion-2
+# 疫疠
 
 ## 属性
 

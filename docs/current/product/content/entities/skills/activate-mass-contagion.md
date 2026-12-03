@@ -1,9 +1,10 @@
 ---
 id: activate-mass-contagion
+name: 瘴疠弥漫
 template: on-play-effect-contagion-all(level=3)
 ---
 
-# activate-mass-contagion
+# 瘴疠弥漫
 
 ## 属性
 

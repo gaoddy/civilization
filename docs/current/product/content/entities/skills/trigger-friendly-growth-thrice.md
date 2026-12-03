@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-growth-thrice
+name: 复种
 template: on-play-growth-single(times=3)
 ---
 
-# trigger-friendly-growth-thrice
+# 复种
 
 ## 属性
 

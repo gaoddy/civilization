@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-biology-growth-once
+name: 百兽
 keyword: battlecry
 template: on-play-battlecry-growth-all-taxon(taxon=animalia,times=1)
 ---
 
-# battlecry-all-biology-growth-once
+# 百兽
 
 ## 属性
 

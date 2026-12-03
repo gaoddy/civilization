@@ -1,10 +1,11 @@
 ---
 id: bird-conditional-growth
+name: 育雏
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=bird)
 ---
 
-# bird-conditional-growth
+# 育雏
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-growth-once
+name: 拔擢
 keyword: battlecry
 template: on-play-battlecry-growth-single(times=1)
 ---
 
-# battlecry-friendly-growth-once
+# 拔擢
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: octopus-sage
+name: 变色
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=cephalopod,times=1)；aura-all-ps-other-attack(playstyle=cephalopod,attack=1)
 ---
 
-# octopus-sage
+# 变色
 
 ## 属性
 

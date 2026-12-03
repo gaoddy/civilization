@@ -1,9 +1,10 @@
 ---
 id: fungus-aura-plus-5
+name: 菌幕
 template: aura-all-ps-both(playstyle=fungus,attack=5,health=5)
 ---
 
-# fungus-aura-plus-5
+# 菌幕
 
 ## 属性
 

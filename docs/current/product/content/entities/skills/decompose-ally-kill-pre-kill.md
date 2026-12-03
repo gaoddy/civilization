@@ -1,10 +1,11 @@
 ---
 id: decompose-ally-kill-pre-kill
+name: 腐生
 keyword: decompose
 template: decompose-ally-kill
 ---
 
-# decompose-ally-kill-pre-kill
+# 腐生
 
 ## 属性
 

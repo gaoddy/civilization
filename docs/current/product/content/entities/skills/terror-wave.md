@@ -1,10 +1,11 @@
 ---
 id: terror-wave
+name: 大疫
 template: on-play-effect-contagion-random(level=5)；on-play-effect-contagion-random(level=5)；on-play-effect-contagion-random(level=5)
 text: 使随机三个敌方随从获得 5 层传染
 ---
 
-# terror-wave
+# 大疫
 
 ## 属性
 

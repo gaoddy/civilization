@@ -1,9 +1,10 @@
 ---
 id: universal-love
+name: 兼爱
 template: hero-combat-start-all-health
 ---
 
-# universal-love
+# 兼爱
 
 ## 属性
 

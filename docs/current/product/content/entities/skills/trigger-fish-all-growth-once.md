@@ -1,9 +1,10 @@
 ---
 id: trigger-fish-all-growth-once
+name: 育肥
 template: on-play-growth-all-ps(playstyle=fish,times=1)
 ---
 
-# trigger-fish-all-growth-once
+# 育肥
 
 ## 属性
 

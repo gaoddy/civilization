@@ -1,10 +1,11 @@
 ---
 id: undying-fungus-death
+name: 菌丝体
 keyword: deathrattle
 template: on-death-stats-all-friendly-both(attack=1,health=1)
 ---
 
-# undying-fungus-death
+# 菌丝体
 
 ## 属性
 

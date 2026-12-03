@@ -1,10 +1,11 @@
 ---
 id: parasite-breed-chain
+name: 重寄生
 keyword: deathrattle
 template: on-death-summon(token=parasite-larva,count=1)
 ---
 
-# parasite-breed-chain
+# 重寄生
 
 ## 属性
 

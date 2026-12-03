@@ -1,9 +1,10 @@
 ---
 id: devour-2
+name: 胞饮
 template: combatstart-devour(value=2)
 ---
 
-# devour-2
+# 胞饮
 
 ## 属性
 

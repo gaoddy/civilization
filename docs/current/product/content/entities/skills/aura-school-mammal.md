@@ -1,9 +1,10 @@
 ---
 id: aura-school-mammal
+name: 合围
 template: aura-school-perattack(playstyle=mammal,attack=1,health=1,perAttack=1)
 ---
 
-# aura-school-mammal
+# 合围
 
 ## 属性
 

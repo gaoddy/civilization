@@ -1,9 +1,10 @@
 ---
 id: trigger-cnidarian-all-plus-0-plus-4
+name: 虫黄藻
 template: on-play-stats-all-ps-health(playstyle=cnidarian,health=4)
 ---
 
-# trigger-cnidarian-all-plus-0-plus-4
+# 虫黄藻
 
 ## 属性
 

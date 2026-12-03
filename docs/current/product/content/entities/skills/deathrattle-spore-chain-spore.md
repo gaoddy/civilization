@@ -1,10 +1,11 @@
 ---
 id: deathrattle-spore-chain-spore
+name: 孢子印
 keyword: deathrattle
 template: on-death-summon(token=microspore,count=1)
 ---
 
-# deathrattle-spore-chain-spore
+# 孢子印
 
 ## 属性
 

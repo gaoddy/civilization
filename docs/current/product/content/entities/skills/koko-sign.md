@@ -1,10 +1,11 @@
 ---
 id: koko-sign
+name: 手语
 keyword: battlecry
 template: on-play-battlecry-mimic
 ---
 
-# koko-sign
+# 手语
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-all-friendly-growth-twice
+name: 区田法
 template: on-play-growth-all(times=2)
 ---
 
-# trigger-all-friendly-growth-twice
+# 区田法
 
 ## 属性
 

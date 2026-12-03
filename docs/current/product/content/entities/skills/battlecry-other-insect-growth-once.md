@@ -1,10 +1,11 @@
 ---
 id: battlecry-other-insect-growth-once
+name: 若虫
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps-other(playstyle=insect,times=1)
 ---
 
-# battlecry-other-insect-growth-once
+# 若虫
 
 ## 属性
 

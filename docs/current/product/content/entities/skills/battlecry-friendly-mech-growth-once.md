@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-mech-growth-once
+name: 锻造
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=machine,times=1)
 ---
 
-# battlecry-friendly-mech-growth-once
+# 锻造
 
 ## 属性
 

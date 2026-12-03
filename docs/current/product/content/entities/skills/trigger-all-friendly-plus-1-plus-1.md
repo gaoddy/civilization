@@ -1,9 +1,10 @@
 ---
 id: trigger-all-friendly-plus-1-plus-1
+name: 八段锦
 template: on-play-stats-all-both-all(attack=1,health=1)
 ---
 
-# trigger-all-friendly-plus-1-plus-1
+# 八段锦
 
 ## 属性
 

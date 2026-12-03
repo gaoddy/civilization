@@ -1,10 +1,11 @@
 ---
 id: rebirth-warrior-death
+name: 影武者
 keyword: deathrattle
 template: on-death-summon(token=rebirth-warrior-token,count=2)
 ---
 
-# rebirth-warrior-death
+# 影武者
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: soul-thief
+name: 摄魂
 template: combatstart-mimic-stats-permanent
 ---
 
-# soul-thief
+# 摄魂
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plus-1-plus-1
+name: 膏方
 template: on-play-stats-single-both(attack=1,health=1,duration=permanent)
 ---
 
-# trigger-friendly-plus-1-plus-1
+# 膏方
 
 ## 属性
 

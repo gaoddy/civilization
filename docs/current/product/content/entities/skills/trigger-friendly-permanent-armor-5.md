@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-permanent-armor-5
+name: 札甲
 template: on-play-keyword-single(keyword=armor 5,duration=permanent)
 ---
 
-# trigger-friendly-permanent-armor-5
+# 札甲
 
 ## 属性
 

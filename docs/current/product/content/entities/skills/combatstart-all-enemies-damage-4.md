@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-damage-4
+name: 天火
 template: combatstart-damage-all(amount=4)
 ---
 
-# combatstart-all-enemies-damage-4
+# 天火
 
 ## 属性
 

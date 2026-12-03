@@ -1,9 +1,10 @@
 ---
 id: attack-self-growth-once
+name: 蓄锐
 template: attack-self-growth(times=1)
 ---
 
-# attack-self-growth-once
+# 蓄锐
 
 ## 属性
 

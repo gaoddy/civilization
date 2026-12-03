@@ -1,10 +1,11 @@
 ---
 id: deathrattle-all-enemies-minus-1-health
+name: 腐朽
 keyword: deathrattle
 template: on-death-stats-enemy-all-health(health=-1)
 ---
 
-# deathrattle-all-enemies-minus-1-health
+# 腐朽
 
 ## 属性
 

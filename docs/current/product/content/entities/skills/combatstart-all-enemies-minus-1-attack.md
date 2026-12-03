@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-minus-1-attack
+name: 寒潮
 template: combatstart-stats-enemy-all-attack(attack=-1)
 ---
 
-# combatstart-all-enemies-minus-1-attack
+# 寒潮
 
 ## 属性
 

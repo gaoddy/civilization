@@ -1,9 +1,10 @@
 ---
 id: plunderer-loot
+name: 劫掠
 template: on-combat-win-gain-gold(amount=15)
 ---
 
-# plunderer-loot
+# 劫掠
 
 ## 属性
 

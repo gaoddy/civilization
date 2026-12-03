@@ -1,10 +1,11 @@
 ---
 id: keyword-assemble-5
+name: 流水线
 keyword: assemble 5
 template: keyword-self(keyword=assemble 5)
 ---
 
-# keyword-assemble-5
+# 流水线
 
 ## 属性
 

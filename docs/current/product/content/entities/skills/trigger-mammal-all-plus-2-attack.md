@@ -1,9 +1,10 @@
 ---
 id: trigger-mammal-all-plus-2-attack
+name: 围猎
 template: on-play-stats-all-ps-attack(playstyle=mammal,attack=2)
 ---
 
-# trigger-mammal-all-plus-2-attack
+# 围猎
 
 ## 属性
 

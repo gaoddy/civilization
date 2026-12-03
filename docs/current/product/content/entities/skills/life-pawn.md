@@ -1,9 +1,10 @@
 ---
 id: life-pawn
+name: 典身
 template: on-play-effect-hp-for-gold(hp=5,amount=12)
 ---
 
-# life-pawn
+# 典身
 
 ## 属性
 

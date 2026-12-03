@@ -1,10 +1,11 @@
 ---
 id: silence-random-2
+name: 鸣金
 template: on-play-effect-cannot-attack-random；on-play-effect-cannot-attack-random
 text: 使随机两个敌方随从本回合无法攻击
 ---
 
-# silence-random-2
+# 鸣金
 
 ## 属性
 

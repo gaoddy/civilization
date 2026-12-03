@@ -1,10 +1,11 @@
 ---
 id: keyword-windfury
+name: 连弩
 keyword: windfury
 template: keyword-self(keyword=windfury)
 ---
 
-# keyword-windfury
+# 连弩
 
 ## 属性
 

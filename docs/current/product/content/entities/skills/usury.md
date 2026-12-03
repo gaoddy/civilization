@@ -1,9 +1,10 @@
 ---
 id: usury
+name: 驴打滚
 template: on-play-effect-take-loan(amount=20,repay=25,turns=5)
 ---
 
-# usury
+# 驴打滚
 
 ## 属性
 

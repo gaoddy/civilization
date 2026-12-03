@@ -1,9 +1,10 @@
 ---
 id: trigger-reptile-single-poison-this-turn
+name: 蛇毒
 template: on-play-keyword-single-ps(playstyle=reptile,keyword=poison,duration=combat)
 ---
 
-# trigger-reptile-single-poison-this-turn
+# 蛇毒
 
 ## 属性
 

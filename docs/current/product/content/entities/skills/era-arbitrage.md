@@ -1,9 +1,10 @@
 ---
 id: era-arbitrage
+name: 套汇交易
 template: on-era-upgrade-gain-gold(amount=15)
 ---
 
-# era-arbitrage
+# 套汇交易
 
 ## 属性
 

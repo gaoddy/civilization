@@ -1,9 +1,10 @@
 ---
 id: aura-school-fish-2
+name: 集群
 template: aura-school-perattack-duration(playstyle=fish,attack=1,health=1,perAttack=1)
 ---
 
-# aura-school-fish-2
+# 集群
 
 ## 属性
 

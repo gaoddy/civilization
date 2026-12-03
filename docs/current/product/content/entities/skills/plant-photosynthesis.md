@@ -1,9 +1,10 @@
 ---
 id: plant-photosynthesis
+name: 叶绿体
 template: on-turn-start-gain-gold-plant(amount=3)
 ---
 
-# plant-photosynthesis
+# 叶绿体
 
 ## 属性
 

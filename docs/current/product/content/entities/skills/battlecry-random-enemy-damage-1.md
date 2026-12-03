@@ -1,10 +1,11 @@
 ---
 id: battlecry-random-enemy-damage-1
+name: 流矢
 keyword: battlecry
 template: on-play-battlecry-damage-random(amount=1)
 ---
 
-# battlecry-random-enemy-damage-1
+# 流矢
 
 ## 属性
 

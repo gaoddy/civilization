@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-mech-growth-once
+name: 营造
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=machine,times=1)
 ---
 
-# battlecry-all-mech-growth-once
+# 营造
 
 ## 属性
 

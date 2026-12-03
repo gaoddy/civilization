@@ -1,10 +1,11 @@
 ---
 id: deathrattle-amoeba-offspring
+name: 裂殖
 keyword: deathrattle
 template: on-death-summon(token=amoeba-spore,count=1)
 ---
 
-# deathrattle-amoeba-offspring
+# 裂殖
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: mercantilism-refund
+name: 榷场
 template: on-buy-gain-gold(amount=2)
 ---
 
-# mercantilism-refund
+# 榷场
 
 ## 属性
 

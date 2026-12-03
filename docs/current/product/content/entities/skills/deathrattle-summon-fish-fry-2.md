@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-fish-fry-2
+name: 仔鱼
 keyword: deathrattle
 template: on-death-summon-split(token=fish-fry-token,count=2)
 ---
 
-# deathrattle-summon-fish-fry-2
+# 仔鱼
 
 ## 属性
 

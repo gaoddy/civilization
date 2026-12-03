@@ -1,9 +1,10 @@
 ---
 id: aura-other-fish-plus-0-plus-1
+name: 鱼丽
 template: aura-all-ps-other-health(playstyle=fish,health=1)
 ---
 
-# aura-other-fish-plus-0-plus-1
+# 鱼丽
 
 ## 属性
 

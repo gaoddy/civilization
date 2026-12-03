@@ -1,11 +1,12 @@
 ---
 id: exponential-contagion-half
+name: 级联
 keyword: contagion
 template: keyword-self(keyword=contagion 8)
 text: 传染 N（N 为目标当前传染层数 ×1.5 +1）
 ---
 
-# exponential-contagion-half
+# 级联
 
 ## 属性
 

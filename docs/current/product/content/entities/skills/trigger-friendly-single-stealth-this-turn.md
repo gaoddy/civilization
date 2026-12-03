@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-stealth-this-turn
+name: 夜行
 template: on-play-keyword-single(keyword=stealth,duration=combat)
 ---
 
-# trigger-friendly-single-stealth-this-turn
+# 夜行
 
 ## 属性
 

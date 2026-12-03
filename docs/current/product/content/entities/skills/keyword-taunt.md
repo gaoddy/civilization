@@ -1,10 +1,11 @@
 ---
 id: keyword-taunt
+name: 搦战
 keyword: taunt
 template: keyword-self(keyword=taunt)
 ---
 
-# keyword-taunt
+# 搦战
 
 ## 属性
 

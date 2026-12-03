@@ -1,9 +1,10 @@
 ---
 id: attack-self-plus-2-attack
+name: 淬砺
 template: attack-self-plus-attack(attack=2)
 ---
 
-# attack-self-plus-2-attack
+# 淬砺
 
 ## 属性
 

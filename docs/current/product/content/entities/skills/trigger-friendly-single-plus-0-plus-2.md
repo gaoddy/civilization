@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-plus-0-plus-2
+name: 疗养
 template: on-play-stats-single-health(health=2,duration=permanent)
 ---
 
-# trigger-friendly-single-plus-0-plus-2
+# 疗养
 
 ## 属性
 

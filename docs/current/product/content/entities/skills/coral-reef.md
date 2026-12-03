@@ -1,10 +1,11 @@
 ---
 id: coral-reef
+name: 珊瑚产卵
 keyword: battlecry
 template: on-play-battlecry-summon(token=coral-polyp-token,count=2)；aura-all-ps-both(playstyle=cnidarian,attack=1,health=1)
 ---
 
-# coral-reef
+# 珊瑚产卵
 
 ## 属性
 

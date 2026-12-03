@@ -1,10 +1,11 @@
 ---
 id: battlecry-summon-2-worker-bees
+name: 分蜂
 keyword: battlecry
 template: on-play-battlecry-summon(token=worker-bee-token-2,count=2)
 ---
 
-# battlecry-summon-2-worker-bees
+# 分蜂
 
 ## 属性
 

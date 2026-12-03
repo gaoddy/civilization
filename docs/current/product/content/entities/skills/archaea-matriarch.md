@@ -1,10 +1,11 @@
 ---
 id: archaea-matriarch
+name: 甲烷菌
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=bacteria,times=1)；aura-all-ps-other-health(playstyle=bacteria,health=2)
 ---
 
-# archaea-matriarch
+# 甲烷菌
 
 ## 属性
 

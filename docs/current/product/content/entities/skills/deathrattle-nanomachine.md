@@ -1,10 +1,11 @@
 ---
 id: deathrattle-nanomachine
+name: 分子机器
 keyword: deathrattle
 template: on-death-summon(token=micro-nano-machine,count=1)
 ---
 
-# deathrattle-nanomachine
+# 分子机器
 
 ## 属性
 

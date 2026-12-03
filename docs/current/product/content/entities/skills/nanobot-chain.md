@@ -1,10 +1,11 @@
 ---
 id: nanobot-chain
+name: 分子组装
 keyword: deathrattle
 template: on-death-summon(token=nanomachine,count=1)
 ---
 
-# nanobot-chain
+# 分子组装
 
 ## 属性
 

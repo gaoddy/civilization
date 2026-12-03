@@ -1,9 +1,10 @@
 ---
 id: auction-house
+name: 拍卖槌
 template: on-sell-gain-gold(amount=10)
 ---
 
-# auction-house
+# 拍卖槌
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: virus-matriarch
+name: 包膜
 keyword: battlecry
 template: on-play-battlecry-contagion-random(level=3)；aura-all-ps-other-attack(playstyle=virus,attack=1)
 ---
 
-# virus-matriarch
+# 包膜
 
 ## 属性
 

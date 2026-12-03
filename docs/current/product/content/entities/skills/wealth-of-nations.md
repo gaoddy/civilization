@@ -1,9 +1,10 @@
 ---
 id: wealth-of-nations
+name: 国富论
 template: hero-turn-start-gain-gold(amount=5)
 ---
 
-# wealth-of-nations
+# 国富论
 
 ## 属性
 

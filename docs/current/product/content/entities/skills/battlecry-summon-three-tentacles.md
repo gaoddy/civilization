@@ -1,5 +1,6 @@
 ---
 id: battlecry-summon-three-tentacles
+name: 触腕
 keyword: battlecry
 template: on-play-battlecry-summon(token=tentacle-token,count=3)
 ---

@@ -1,10 +1,11 @@
 ---
 id: cephalopod-conditional-growth
+name: 护卵
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=cephalopod)
 ---
 
-# cephalopod-conditional-growth
+# 护卵
 
 ## 属性
 

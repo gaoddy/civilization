@@ -1,10 +1,11 @@
 ---
 id: fish-conditional-growth
+name: 投饵
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=fish)
 ---
 
-# fish-conditional-growth
+# 投饵
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: dunkleosteus-multi
+name: 剪切咬合
 keyword: battlecry
 template: on-play-battlecry-stats-single-attack(attack=6)；on-death-damage-all(amount=3)
 ---
 
-# dunkleosteus-multi
+# 剪切咬合
 
 ## 属性
 

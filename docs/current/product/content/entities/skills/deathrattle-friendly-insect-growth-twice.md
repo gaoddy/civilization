@@ -1,10 +1,11 @@
 ---
 id: deathrattle-friendly-insect-growth-twice
+name: 蜕皮
 keyword: deathrattle
 template: on-death-growth-single-ps(playstyle=insect,times=2)
 ---
 
-# deathrattle-friendly-insect-growth-twice
+# 蜕皮
 
 ## 属性
 

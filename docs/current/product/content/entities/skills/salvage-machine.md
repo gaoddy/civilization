@@ -1,9 +1,10 @@
 ---
 id: salvage-machine
+name: 沉船打捞
 template: on-death-salvage-machine
 ---
 
-# salvage-machine
+# 沉船打捞
 
 ## 属性
 

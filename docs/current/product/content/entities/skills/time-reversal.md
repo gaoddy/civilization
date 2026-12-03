@@ -1,9 +1,10 @@
 ---
 id: time-reversal
+name: 熵减
 template: on-play-effect-stats-enemy-all-attack-debuff(attack=5)
 ---
 
-# time-reversal
+# 熵减
 
 ## 属性
 

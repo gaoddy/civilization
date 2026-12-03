@@ -1,9 +1,10 @@
 ---
 id: invention-spark
+name: 专利转让
 template: hero-sell-gain-gold(amount=3)
 ---
 
-# invention-spark
+# 专利转让
 
 ## 属性
 

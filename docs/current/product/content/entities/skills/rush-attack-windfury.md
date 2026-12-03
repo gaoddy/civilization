@@ -1,9 +1,10 @@
 ---
 id: rush-attack-windfury
+name: 疾风
 template: on-play-effect-stats-single-attack-combat(attack=8)；on-play-effect-keyword-single-combat(keyword=windfury)
 ---
 
-# rush-attack-windfury
+# 疾风
 
 ## 属性
 

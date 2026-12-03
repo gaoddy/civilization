@@ -1,10 +1,11 @@
 ---
 id: battlecry-summon-3-3-synthetic-cell
+name: 试管
 keyword: battlecry
 template: on-play-battlecry-summon(token=synthetic-cell-token,count=1)
 ---
 
-# battlecry-summon-3-3-synthetic-cell
+# 试管
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: thaw-health-15
+name: 春汛
 template: on-play-effect-stats-single-health-combat(health=15)
 ---
 
-# thaw-health-15
+# 春汛
 
 ## 属性
 

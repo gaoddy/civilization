@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plant-breed-2
+name: 扦插
 template: on-play-keyword-single-ps(playstyle=plant,keyword=breed 2,duration=permanent)
 ---
 
-# trigger-friendly-plant-breed-2
+# 扦插
 
 ## 属性
 

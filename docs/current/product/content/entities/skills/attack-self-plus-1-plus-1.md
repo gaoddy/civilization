@@ -1,9 +1,10 @@
 ---
 id: attack-self-plus-1-plus-1
+name: 奋武
 template: attack-self-plus-both(attack=1,health=1)
 ---
 
-# attack-self-plus-1-plus-1
+# 奋武
 
 ## 属性
 

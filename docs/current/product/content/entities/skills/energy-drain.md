@@ -1,9 +1,10 @@
 ---
 id: energy-drain
+name: 虹吸
 template: on-play-effect-drain-all-gold(amount=3)
 ---
 
-# energy-drain
+# 虹吸
 
 ## 属性
 

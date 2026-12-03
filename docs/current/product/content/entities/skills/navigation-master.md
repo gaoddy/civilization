@@ -1,9 +1,10 @@
 ---
 id: navigation-master
+name: 远洋贸易
 template: hero-turn-start-gain-gold(amount=2)
 ---
 
-# navigation-master
+# 远洋贸易
 
 ## 属性
 

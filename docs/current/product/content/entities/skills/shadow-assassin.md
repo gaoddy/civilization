@@ -1,10 +1,11 @@
 ---
 id: shadow-assassin
+name: 鱼肠
 template: on-play-effect-damage-enemy-lowest(amount=99)
 text: 摧毁攻击力最低的敌方随从
 ---
 
-# shadow-assassin
+# 鱼肠
 
 ## 属性
 

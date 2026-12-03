@@ -1,9 +1,10 @@
 ---
 id: trigger-summon-1-neutral-token-2-2
+name: 孳生
 template: on-play-summon-generic(count=1)
 ---
 
-# trigger-summon-1-neutral-token-2-2
+# 孳生
 
 ## 属性
 

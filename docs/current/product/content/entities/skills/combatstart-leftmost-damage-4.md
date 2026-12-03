@@ -1,9 +1,10 @@
 ---
 id: combatstart-leftmost-damage-4
+name: 锥行
 template: combatstart-damage-leftmost(amount=4)
 ---
 
-# combatstart-leftmost-damage-4
+# 锥行
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: blood-for-gold
+name: 割股
 template: on-turn-start-hp-for-gold(hp=2,amount=3)
 ---
 
-# blood-for-gold
+# 割股
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: revive-1
+name: 还阳
 template: on-death-revive(attack=1,health=1)
 ---
 
-# revive-1
+# 还阳
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: extra-turn-warp
+name: 财政预支
 template: on-play-effect-grant-next-turn-gold(amount=10)
 ---
 
-# extra-turn-warp
+# 财政预支
 
 ## 属性
 

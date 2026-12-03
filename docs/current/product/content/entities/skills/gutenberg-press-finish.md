@@ -1,10 +1,11 @@
 ---
 id: gutenberg-press-finish
+name: 铅字排版
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-health(playstyle=machine,health=1)
 ---
 
-# gutenberg-press-finish
+# 铅字排版
 
 ## 属性
 

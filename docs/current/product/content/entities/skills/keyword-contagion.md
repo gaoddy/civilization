@@ -1,11 +1,12 @@
 ---
 id: keyword-contagion
+name: 瘴疠
 keyword: contagion
 template: keyword-self(keyword=contagion)
 text_golden: 传染：造成伤害后，目标每回合 -2 生命
 ---
 
-# keyword-contagion
+# 瘴疠
 
 ## 属性
 

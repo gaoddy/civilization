@@ -1,9 +1,10 @@
 ---
 id: trigger-machine-single-reborn
+name: 重铸
 template: on-play-keyword-single-ps(playstyle=machine,keyword=reborn,duration=permanent)
 ---
 
-# trigger-machine-single-reborn
+# 重铸
 
 ## 属性
 

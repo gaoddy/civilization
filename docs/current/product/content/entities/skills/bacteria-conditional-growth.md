@@ -1,10 +1,11 @@
 ---
 id: bacteria-conditional-growth
+name: 对数期
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=bacteria)
 ---
 
-# bacteria-conditional-growth
+# 对数期
 
 ## 属性
 

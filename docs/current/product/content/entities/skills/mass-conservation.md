@@ -1,9 +1,10 @@
 ---
 id: mass-conservation
+name: 物质不灭
 template: hero-sell-gain-gold(amount=4)
 ---
 
-# mass-conservation
+# 物质不灭
 
 ## 属性
 

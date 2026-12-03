@@ -1,10 +1,11 @@
 ---
 id: keyword-sow
+name: 宿根
 keyword: sow
 template: on-death-summon-sow(token=seedling,count=1)
 ---
 
-# keyword-sow
+# 宿根
 
 ## 属性
 

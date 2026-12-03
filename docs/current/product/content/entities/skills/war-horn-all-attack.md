@@ -1,9 +1,10 @@
 ---
 id: war-horn-all-attack
+name: 吹角
 template: on-play-effect-stats-all-attack-combat(attack=5)
 ---
 
-# war-horn-all-attack
+# 吹角
 
 ## 属性
 

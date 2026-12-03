@@ -1,10 +1,11 @@
 ---
 id: time-rewind-revive
+name: 可逆过程
 template: on-death-revive(attack=0,health=0)
 text: 复苏：以原始身材复活一次
 ---
 
-# time-rewind-revive
+# 可逆过程
 
 ## 属性
 

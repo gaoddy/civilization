@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-friendly-plus-0-plus-2
+name: 高垒
 keyword: battlecry
 template: on-play-battlecry-stats-all-health(health=2)
 ---
 
-# battlecry-all-friendly-plus-0-plus-2
+# 高垒
 
 ## 属性
 

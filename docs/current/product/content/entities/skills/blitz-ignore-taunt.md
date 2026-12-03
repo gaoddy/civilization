@@ -1,9 +1,10 @@
 ---
 id: blitz-ignore-taunt
+name: 穿插
 template: on-play-effect-keyword-all-ps-combat(playstyle=machine,keyword=ignore_taunt)
 ---
 
-# blitz-ignore-taunt
+# 穿插
 
 ## 属性
 

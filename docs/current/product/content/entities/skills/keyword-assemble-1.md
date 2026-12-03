@@ -1,10 +1,11 @@
 ---
 id: keyword-assemble-1
+name: 学徒制
 keyword: assemble 1
 template: on-play-battlecry-assemble(times=1)
 ---
 
-# keyword-assemble-1
+# 学徒制
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: virus-conditional-growth
+name: 逆转录
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=virus)
 ---
 
-# virus-conditional-growth
+# 逆转录
 
 ## 属性
 

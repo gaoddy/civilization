@@ -1,9 +1,10 @@
 ---
 id: trigger-other-friendly-humans-plus-1-attack
+name: 氏族
 template: on-play-stats-all-other-taxon-attack-each(taxon=hominidae,attack=1)
 ---
 
-# trigger-other-friendly-humans-plus-1-attack
+# 氏族
 
 ## 属性
 

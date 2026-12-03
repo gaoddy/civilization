@@ -1,10 +1,11 @@
 ---
 id: keyword-armor-1
+name: 皮甲
 keyword: armor 1
 template: keyword-self(keyword=armor 1)
 ---
 
-# keyword-armor-1
+# 皮甲
 
 ## 属性
 

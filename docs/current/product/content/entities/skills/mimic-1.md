@@ -1,9 +1,10 @@
 ---
 id: mimic-1
+name: 保护色
 template: on-play-battlecry-mimic
 ---
 
-# mimic-1
+# 保护色
 
 ## 属性
 

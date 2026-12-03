@@ -1,10 +1,11 @@
 ---
 id: deathrattle-friendly-bacteria-growth-once
+name: 传代
 keyword: deathrattle
 template: on-death-growth-single-ps(playstyle=bacteria,times=1)
 ---
 
-# deathrattle-friendly-bacteria-growth-once
+# 传代
 
 ## 属性
 

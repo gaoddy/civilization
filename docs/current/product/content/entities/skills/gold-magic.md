@@ -1,9 +1,10 @@
 ---
 id: gold-magic
+name: 印子钱
 template: on-play-effect-take-loan(amount=50,repay=100,turns=5)
 ---
 
-# gold-magic
+# 印子钱
 
 ## 属性
 

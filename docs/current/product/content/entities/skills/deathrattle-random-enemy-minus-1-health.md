@@ -1,10 +1,11 @@
 ---
 id: deathrattle-random-enemy-minus-1-health
+name: 作祟
 keyword: deathrattle
 template: on-death-stats-enemy-random-health(health=-1)
 ---
 
-# deathrattle-random-enemy-minus-1-health
+# 作祟
 
 ## 属性
 

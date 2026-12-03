@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-poison-this-turn
+name: 毒矢
 template: on-play-keyword-single(keyword=poison,duration=combat)
 ---
 
-# trigger-friendly-single-poison-this-turn
+# 毒矢
 
 ## 属性
 

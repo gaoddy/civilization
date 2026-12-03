@@ -1,9 +1,10 @@
 ---
 id: newton-gravity
+name: 潮汐锁定
 template: aura-all-ps-other-both(playstyle=mammal,attack=1,health=1)
 ---
 
-# newton-gravity
+# 潮汐锁定
 
 ## 属性
 

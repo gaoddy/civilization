@@ -1,10 +1,11 @@
 ---
 id: zombie-king-death
+name: 尸变
 keyword: deathrattle
 template: on-death-stats-all-friendly-attack(attack=3)
 ---
 
-# zombie-king-death
+# 尸变
 
 ## 属性
 

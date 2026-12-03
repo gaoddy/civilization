@@ -1,10 +1,11 @@
 ---
 id: trigger-friendly-permanent-taunt
+name: 犄角
 keyword: battlecry
 template: on-play-grant-keyword-single(keyword=taunt,duration=permanent)
 ---
 
-# trigger-friendly-permanent-taunt
+# 犄角
 
 ## 属性
 

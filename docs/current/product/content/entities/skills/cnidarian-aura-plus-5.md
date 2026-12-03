@@ -1,9 +1,10 @@
 ---
 id: cnidarian-aura-plus-5
+name: 共生
 template: aura-all-ps-both(playstyle=cnidarian,attack=5,health=5)
 ---
 
-# cnidarian-aura-plus-5
+# 共生
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-schizont
+name: 红内期
 keyword: deathrattle
 template: on-death-summon-split(token=schizont-token,count=1)
 ---
 
-# deathrattle-summon-schizont
+# 红内期
 
 ## 属性
 

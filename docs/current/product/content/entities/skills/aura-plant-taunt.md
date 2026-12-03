@@ -1,9 +1,10 @@
 ---
 id: aura-plant-taunt
+name: 绿篱
 template: aura-keyword-all-ps(playstyle=plant,keyword=taunt)
 ---
 
-# aura-plant-taunt
+# 绿篱
 
 ## 属性
 

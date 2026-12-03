@@ -1,9 +1,10 @@
 ---
 id: latent-3
+name: 蛰伏
 template: turn-start-latent(amount=1,threshold=3,count=3)
 ---
 
-# latent-3
+# 蛰伏
 
 ## 属性
 

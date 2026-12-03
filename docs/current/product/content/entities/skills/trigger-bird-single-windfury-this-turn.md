@@ -1,9 +1,10 @@
 ---
 id: trigger-bird-single-windfury-this-turn
+name: 兔起鹘落
 template: on-play-keyword-single-ps(playstyle=bird,keyword=windfury,duration=combat)
 ---
 
-# trigger-bird-single-windfury-this-turn
+# 兔起鹘落
 
 ## 属性
 

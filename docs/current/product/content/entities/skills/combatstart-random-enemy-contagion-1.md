@@ -1,9 +1,10 @@
 ---
 id: combatstart-random-enemy-contagion-1
+name: 飞沫
 template: combatstart-contagion-random(level=1)
 ---
 
-# combatstart-random-enemy-contagion-1
+# 飞沫
 
 ## 属性
 

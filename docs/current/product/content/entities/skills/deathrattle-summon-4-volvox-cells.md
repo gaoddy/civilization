@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-4-volvox-cells
+name: 游动孢子
 keyword: deathrattle
 template: on-death-summon-split(token=volvox-cell-token,count=4)
 ---
 
-# deathrattle-summon-4-volvox-cells
+# 游动孢子
 
 ## 属性
 

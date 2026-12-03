@@ -1,10 +1,11 @@
 ---
 id: galileo-inertia
+name: 动量守恒
 keyword: battlecry
 template: on-play-grant-keyword-single(keyword=windfury,duration=combat)
 ---
 
-# galileo-inertia
+# 动量守恒
 
 ## 属性
 

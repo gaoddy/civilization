@@ -1,9 +1,10 @@
 ---
 id: era-leap-gold
+name: 一条鞭法
 template: on-era-upgrade-increase-gold-cap(value=2)
 ---
 
-# era-leap-gold
+# 一条鞭法
 
 ## 属性
 

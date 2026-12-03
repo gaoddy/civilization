@@ -1,9 +1,10 @@
 ---
 id: trigger-all-mech-growth-once
+name: 淬火
 template: on-play-growth-all-ps-each(playstyle=machine)
 ---
 
-# trigger-all-mech-growth-once
+# 淬火
 
 ## 属性
 

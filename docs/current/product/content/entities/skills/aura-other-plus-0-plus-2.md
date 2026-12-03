@@ -1,9 +1,10 @@
 ---
 id: aura-other-plus-0-plus-2
+name: 马面
 template: aura-all-other-health(health=2)
 ---
 
-# aura-other-plus-0-plus-2
+# 马面
 
 ## 属性
 

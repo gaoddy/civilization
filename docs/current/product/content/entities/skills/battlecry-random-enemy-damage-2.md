@@ -1,10 +1,11 @@
 ---
 id: battlecry-random-enemy-damage-2
+name: 飞石
 keyword: battlecry
 template: on-play-battlecry-damage-random(amount=2)
 ---
 
-# battlecry-random-enemy-damage-2
+# 飞石
 
 ## 属性
 

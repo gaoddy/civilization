@@ -1,10 +1,11 @@
 ---
 id: curse-source
+name: 蛊毒
 keyword: deathrattle
 template: on-death-damage-all(amount=3)
 ---
 
-# curse-source
+# 蛊毒
 
 ## 属性
 

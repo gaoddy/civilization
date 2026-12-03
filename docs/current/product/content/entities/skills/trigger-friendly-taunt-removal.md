@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-taunt-removal
+name: 休兵
 template: on-play-effect-remove-keyword-single(keyword=taunt,duration=permanent)
 ---
 
-# trigger-friendly-taunt-removal
+# 休兵
 
 ## 属性
 

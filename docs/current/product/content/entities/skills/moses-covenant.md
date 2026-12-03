@@ -1,10 +1,11 @@
 ---
 id: moses-covenant
+name: 西奈之约
 keyword: battlecry
 template: on-play-battlecry-stats-all-ps-other-both(playstyle=mammal,attack=1,health=1)
 ---
 
-# moses-covenant
+# 西奈之约
 
 ## 属性
 

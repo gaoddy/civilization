@@ -1,9 +1,10 @@
 ---
 id: civilization-era-gold
+name: 国库积贮
 template: on-era-upgrade-increase-gold-cap(value=1)
 ---
 
-# civilization-era-gold
+# 国库积贮
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-cordyceps
+name: 虫生真菌
 keyword: deathrattle
 template: on-death-summon-split(token=cordyceps-token,count=1)
 ---
 
-# deathrattle-summon-cordyceps
+# 虫生真菌
 
 ## 属性
 

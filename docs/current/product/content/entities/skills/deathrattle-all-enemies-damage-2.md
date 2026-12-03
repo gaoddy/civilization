@@ -1,10 +1,11 @@
 ---
 id: deathrattle-all-enemies-damage-2
+name: 尸毒
 keyword: deathrattle
 template: on-death-damage-all(amount=2)
 ---
 
-# deathrattle-all-enemies-damage-2
+# 尸毒
 
 ## 属性
 

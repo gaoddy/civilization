@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-octopus-larva-1
+name: 浮游幼体
 keyword: deathrattle
 template: on-death-summon-split(token=octopus-larva-token,count=1)
 ---
 
-# deathrattle-summon-octopus-larva-1
+# 浮游幼体
 
 ## 属性
 

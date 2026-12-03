@@ -1,9 +1,10 @@
 ---
 id: combat-burst-attack
+name: 强弩
 template: on-play-effect-stats-single-attack-combat(attack=10)
 ---
 
-# combat-burst-attack
+# 强弩
 
 ## 属性
 

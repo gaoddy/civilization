@@ -1,9 +1,10 @@
 ---
 id: trigger-machine-all-growth-once
+name: 标准化
 template: on-play-growth-all-ps(playstyle=machine,times=1)
 ---
 
-# trigger-machine-all-growth-once
+# 标准化
 
 ## 属性
 

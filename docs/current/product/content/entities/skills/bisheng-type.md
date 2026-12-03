@@ -1,10 +1,11 @@
 ---
 id: bisheng-type
+name: 泥活字
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps(playstyle=mammal)
 ---
 
-# bisheng-type
+# 泥活字
 
 ## 属性
 

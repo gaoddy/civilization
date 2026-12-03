@@ -1,10 +1,11 @@
 ---
 id: trigger-cnidarian-permanent-taunt
+name: 刺胞威慑
 keyword: battlecry
 template: on-play-grant-keyword-single-ps(playstyle=cnidarian,keyword=taunt,duration=permanent)
 ---
 
-# trigger-cnidarian-permanent-taunt
+# 刺胞威慑
 
 ## 属性
 

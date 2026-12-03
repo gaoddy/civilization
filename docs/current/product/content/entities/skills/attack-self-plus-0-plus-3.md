@@ -1,9 +1,10 @@
 ---
 id: attack-self-plus-0-plus-3
+name: 坚壁
 template: attack-self-plus-health(health=3)
 ---
 
-# attack-self-plus-0-plus-3
+# 坚壁
 
 ## 属性
 

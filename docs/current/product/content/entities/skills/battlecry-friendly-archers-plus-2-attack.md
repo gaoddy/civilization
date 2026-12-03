@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-archers-plus-2-attack
+name: 鸣镝
 keyword: battlecry
 template: on-play-battlecry-stats-all-id-attack(attack=2)
 ---
 
-# battlecry-friendly-archers-plus-2-attack
+# 鸣镝
 
 ## 属性
 

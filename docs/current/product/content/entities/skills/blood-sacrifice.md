@@ -1,9 +1,10 @@
 ---
 id: blood-sacrifice
+name: 人牲
 template: on-play-effect-sacrifice-for-gold(amount=12)
 ---
 
-# blood-sacrifice
+# 人牲
 
 ## 属性
 

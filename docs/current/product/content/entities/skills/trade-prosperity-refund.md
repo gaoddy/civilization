@@ -1,9 +1,10 @@
 ---
 id: trade-prosperity-refund
+name: 茶马互市
 template: on-buy-gain-gold(amount=1)
 ---
 
-# trade-prosperity-refund
+# 茶马互市
 
 ## 属性
 

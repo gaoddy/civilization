@@ -1,9 +1,10 @@
 ---
 id: combat-random-enemy-damage-3
+name: 伏击
 template: combatstart-damage-random-nocomma(amount=3)
 ---
 
-# combat-random-enemy-damage-3
+# 伏击
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: sacrifice-ritual
+name: 燔祭
 template: on-play-effect-sacrifice-for-gold(amount=15)
 ---
 
-# sacrifice-ritual
+# 燔祭
 
 ## 属性
 

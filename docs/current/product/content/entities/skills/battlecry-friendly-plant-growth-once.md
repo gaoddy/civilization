@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-plant-growth-once
+name: 抽芽
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=plant,times=1)
 ---
 
-# battlecry-friendly-plant-growth-once
+# 抽芽
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: aura-adjacent-mammal
+name: 并辔
 template: aura-adjacent-playstyle-stats(playstyle=mammal,attack=2,health=2)
 ---
 
-# aura-adjacent-mammal
+# 并辔
 
 ## 属性
 

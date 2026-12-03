@@ -1,9 +1,10 @@
 ---
 id: trigger-mammal-all-growth-once
+name: 畜牧
 template: on-play-growth-all-ps(playstyle=mammal,times=1)
 ---
 
-# trigger-mammal-all-growth-once
+# 畜牧
 
 ## 属性
 

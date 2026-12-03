@@ -1,10 +1,11 @@
 ---
 id: deathrattle-all-enemies-contagion-1
+name: 疠气
 keyword: deathrattle
 template: on-death-keyword-contagion-all(keyword=contagion 1)
 ---
 
-# deathrattle-all-enemies-contagion-1
+# 疠气
 
 ## 属性
 

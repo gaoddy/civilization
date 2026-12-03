@@ -1,9 +1,10 @@
 ---
 id: trigger-summon-2-worker-bees
+name: 蜂巢
 template: on-play-summon(token=worker-bee-token-2,count=2)
 ---
 
-# trigger-summon-2-worker-bees
+# 蜂巢
 
 ## 属性
 

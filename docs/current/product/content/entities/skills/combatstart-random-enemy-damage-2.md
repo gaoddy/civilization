@@ -1,9 +1,10 @@
 ---
 id: combatstart-random-enemy-damage-2
+name: 乱箭
 template: combatstart-damage-random-b(amount=2)
 ---
 
-# combatstart-random-enemy-damage-2
+# 乱箭
 
 ## 属性
 

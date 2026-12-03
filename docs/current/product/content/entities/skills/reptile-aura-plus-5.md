@@ -1,9 +1,10 @@
 ---
 id: reptile-aura-plus-5
+name: 蛇蜕
 template: aura-all-ps-both(playstyle=reptile,attack=5,health=5)
 ---
 
-# reptile-aura-plus-5
+# 蛇蜕
 
 ## 属性
 

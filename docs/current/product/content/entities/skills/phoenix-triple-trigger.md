@@ -1,10 +1,11 @@
 ---
 id: phoenix-triple-trigger
+name: 不死鸟
 keyword: battlecry
 template: on-play-battlecry-summon(token=phoenix-egg,count=1)；aura-all-ps-both(playstyle=bird,attack=1,health=1)；on-death-revive(attack=3,health=3)
 ---
 
-# phoenix-triple-trigger
+# 不死鸟
 
 ## 属性
 

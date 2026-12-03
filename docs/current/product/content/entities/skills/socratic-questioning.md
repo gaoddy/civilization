@@ -1,10 +1,11 @@
 ---
 id: socratic-questioning
+name: 诘问法
 keyword: battlecry
 template: on-play-grant-keyword-single(keyword=taunt,duration=permanent)；on-play-battlecry-stats-single-ps-health(playstyle=mammal,health=2)
 ---
 
-# socratic-questioning
+# 诘问法
 
 ## 属性
 

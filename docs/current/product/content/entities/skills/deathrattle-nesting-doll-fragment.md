@@ -1,10 +1,11 @@
 ---
 id: deathrattle-nesting-doll-fragment
+name: 明器
 keyword: deathrattle
 template: on-death-summon(token=nesting-doll-shard,count=1)
 ---
 
-# deathrattle-nesting-doll-fragment
+# 明器
 
 ## 属性
 

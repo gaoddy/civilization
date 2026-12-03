@@ -1,10 +1,11 @@
 ---
 id: keyword-stealth
+name: 衔枚
 keyword: stealth
 template: keyword-self(keyword=stealth)
 ---
 
-# keyword-stealth
+# 衔枚
 
 ## 属性
 

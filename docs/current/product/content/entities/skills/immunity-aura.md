@@ -1,9 +1,10 @@
 ---
 id: immunity-aura
+name: 菌膜
 template: aura-keyword-all-ps(playstyle=bacteria,keyword=divine_shield)
 ---
 
-# immunity-aura
+# 菌膜
 
 ## 属性
 

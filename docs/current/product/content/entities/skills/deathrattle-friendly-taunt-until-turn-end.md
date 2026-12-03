@@ -1,10 +1,11 @@
 ---
 id: deathrattle-friendly-taunt-until-turn-end
+name: 守灵
 keyword: deathrattle
 template: on-death-keyword-single(keyword=taunt,duration=combat)
 ---
 
-# deathrattle-friendly-taunt-until-turn-end
+# 守灵
 
 ## 属性
 

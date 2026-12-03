@@ -1,9 +1,10 @@
 ---
 id: trigger-plant-all-growth-twice
+name: 轮作
 template: on-play-growth-all-ps(playstyle=plant,times=2)
 ---
 
-# trigger-plant-all-growth-twice
+# 轮作
 
 ## 属性
 

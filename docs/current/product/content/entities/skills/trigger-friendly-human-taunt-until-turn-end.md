@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-human-taunt-until-turn-end
+name: 死士
 template: on-play-keyword-single-taxon(taxon=hominidae,keyword=taunt,duration=combat)
 ---
 
-# trigger-friendly-human-taunt-until-turn-end
+# 死士
 
 ## 属性
 

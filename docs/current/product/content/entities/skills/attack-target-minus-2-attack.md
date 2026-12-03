@@ -1,9 +1,10 @@
 ---
 id: attack-target-minus-2-attack
+name: 缴械
 template: attack-target-minus-attack(attack=-2)
 ---
 
-# attack-target-minus-2-attack
+# 缴械
 
 ## 属性
 

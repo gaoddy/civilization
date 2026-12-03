@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-bird-growth-once
+name: 换羽
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=bird,times=1)
 ---
 
-# battlecry-friendly-bird-growth-once
+# 换羽
 
 ## 属性
 

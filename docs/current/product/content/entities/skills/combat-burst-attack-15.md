@@ -1,9 +1,10 @@
 ---
 id: combat-burst-attack-15
+name: 床弩
 template: on-play-effect-stats-single-attack-combat(attack=15)
 ---
 
-# combat-burst-attack-15
+# 床弩
 
 ## 属性
 

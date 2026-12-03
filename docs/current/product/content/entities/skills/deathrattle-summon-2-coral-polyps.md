@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-2-coral-polyps
+name: 水螅体
 keyword: deathrattle
 template: on-death-summon-split(token=coral-polyp-token,count=2)
 ---
 
-# deathrattle-summon-2-coral-polyps
+# 水螅体
 
 ## 属性
 

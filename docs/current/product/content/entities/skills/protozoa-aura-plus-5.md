@@ -1,9 +1,10 @@
 ---
 id: protozoa-aura-plus-5
+name: 纤毛
 template: aura-all-ps-both(playstyle=protozoa,attack=5,health=5)
 ---
 
-# protozoa-aura-plus-5
+# 纤毛
 
 ## 属性
 

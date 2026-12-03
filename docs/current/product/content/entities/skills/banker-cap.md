@@ -1,9 +1,10 @@
 ---
 id: banker-cap
+name: 铸币权
 template: on-turn-start-increase-gold-cap(value=1)
 ---
 
-# banker-cap
+# 铸币权
 
 ## 属性
 

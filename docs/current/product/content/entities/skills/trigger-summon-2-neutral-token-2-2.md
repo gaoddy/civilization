@@ -1,9 +1,10 @@
 ---
 id: trigger-summon-2-neutral-token-2-2
+name: 蕃息
 template: on-play-summon-generic(count=2)
 ---
 
-# trigger-summon-2-neutral-token-2-2
+# 蕃息
 
 ## 属性
 

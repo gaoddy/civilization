@@ -1,10 +1,11 @@
 ---
 id: muhammad-ali-jab
+name: 刺拳
 keyword: battlecry
 template: on-play-battlecry-stats-single-attack(attack=2)
 ---
 
-# muhammad-ali-jab
+# 刺拳
 
 ## 属性
 

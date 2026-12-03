@@ -1,5 +1,6 @@
 ---
 id: battlecry-summon-tentacle-token
+name: 腕足
 keyword: battlecry
 template: on-play-battlecry-summon(token=tentacle-token,count=1)
 ---

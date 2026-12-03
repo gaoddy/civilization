@@ -1,9 +1,10 @@
 ---
 id: aura-tentacle-attack
+name: 触须
 template: aura-all-taxon-other-attack(taxon=cephalopoda,attack=2)
 ---
 
-# aura-tentacle-attack
+# 触须
 
 ## 属性
 

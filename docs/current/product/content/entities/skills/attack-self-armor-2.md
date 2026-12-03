@@ -1,9 +1,10 @@
 ---
 id: attack-self-armor-2
+name: 重甲
 template: attack-self-armor(amount=2)
 ---
 
-# attack-self-armor-2
+# 重甲
 
 ## 属性
 

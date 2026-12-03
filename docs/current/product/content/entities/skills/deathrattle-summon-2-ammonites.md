@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-2-ammonites
+name: 标准化石
 keyword: deathrattle
 template: on-death-summon-split(token=ammonite-token,count=2)
 ---
 
-# deathrattle-summon-2-ammonites
+# 标准化石
 
 ## 属性
 

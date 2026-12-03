@@ -1,9 +1,10 @@
 ---
 id: berserk-all-attack
+name: 陷阵
 template: on-play-effect-stats-all-attack-combat(attack=5)
 ---
 
-# berserk-all-attack
+# 陷阵
 
 ## 属性
 

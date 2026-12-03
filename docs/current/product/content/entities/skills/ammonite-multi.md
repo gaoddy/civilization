@@ -1,10 +1,11 @@
 ---
 id: ammonite-multi
+name: 菊石房室
 keyword: battlecry
 template: on-play-battlecry-summon(token=ammonite-token,count=1)；on-death-summon(token=ammonite-token,count=1)
 ---
 
-# ammonite-multi
+# 菊石房室
 
 ## 属性
 

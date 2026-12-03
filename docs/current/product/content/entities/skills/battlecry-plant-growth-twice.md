@@ -1,10 +1,11 @@
 ---
 id: battlecry-plant-growth-twice
+name: 施肥
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=plant,times=2)
 ---
 
-# battlecry-plant-growth-twice
+# 施肥
 
 ## 属性
 

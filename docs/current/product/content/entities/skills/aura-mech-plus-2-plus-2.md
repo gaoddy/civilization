@@ -1,9 +1,10 @@
 ---
 id: aura-mech-plus-2-plus-2
+name: 公输
 template: aura-all-ps-both(playstyle=machine,attack=2,health=2)
 ---
 
-# aura-mech-plus-2-plus-2
+# 公输
 
 ## 属性
 

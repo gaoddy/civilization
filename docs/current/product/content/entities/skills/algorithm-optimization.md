@@ -1,9 +1,10 @@
 ---
 id: algorithm-optimization
+name: 贪心算法
 template: hero-first-refresh-gain-gold(amount=1)
 ---
 
-# algorithm-optimization
+# 贪心算法
 
 ## 属性
 

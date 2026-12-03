@@ -1,9 +1,10 @@
 ---
 id: aura-all-plus-0-plus-1
+name: 北辰
 template: aura-all-health(health=1)
 ---
 
-# aura-all-plus-0-plus-1
+# 北辰
 
 ## 属性
 

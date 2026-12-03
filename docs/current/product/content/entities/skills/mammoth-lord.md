@@ -1,10 +1,11 @@
 ---
 id: mammoth-lord
+name: 冻原
 keyword: battlecry
 template: on-play-battlecry-stats-all-health(health=2)；on-death-damage-all(amount=3)
 ---
 
-# mammoth-lord
+# 冻原
 
 ## 属性
 

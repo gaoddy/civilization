@@ -1,10 +1,11 @@
 ---
 id: machine-copy-chain
+name: 标准化生产
 keyword: deathrattle
 template: on-death-summon(token=machine-replicator,count=1)
 ---
 
-# machine-copy-chain
+# 标准化生产
 
 ## 属性
 

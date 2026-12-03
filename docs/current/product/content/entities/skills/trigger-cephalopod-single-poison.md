@@ -1,9 +1,10 @@
 ---
 id: trigger-cephalopod-single-poison
+name: 蓝环毒腺
 template: on-play-keyword-single-ps(playstyle=cephalopod,keyword=poison,duration=permanent)
 ---
 
-# trigger-cephalopod-single-poison
+# 蓝环毒腺
 
 ## 属性
 

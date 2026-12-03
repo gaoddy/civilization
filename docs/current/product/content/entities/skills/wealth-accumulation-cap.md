@@ -1,9 +1,10 @@
 ---
 id: wealth-accumulation-cap
+name: 复利
 template: on-turn-start-increase-gold-cap(value=1)
 ---
 
-# wealth-accumulation-cap
+# 复利
 
 ## 属性
 

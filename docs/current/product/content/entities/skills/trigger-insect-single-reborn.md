@@ -1,9 +1,10 @@
 ---
 id: trigger-insect-single-reborn
+name: 羽化
 template: on-play-keyword-single-ps(playstyle=insect,keyword=reborn,duration=permanent)
 ---
 
-# trigger-insect-single-reborn
+# 羽化
 
 ## 属性
 

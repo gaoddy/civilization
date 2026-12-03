@@ -1,9 +1,10 @@
 ---
 id: amber-multi
+name: 树脂化石
 template: aura-all-ps-other-attack(playstyle=plant,attack=1)；on-death-stats-all-friendly-health(health=3)
 ---
 
-# amber-multi
+# 树脂化石
 
 ## 属性
 

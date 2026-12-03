@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-coral-polyp
+name: 造礁
 keyword: deathrattle
 template: on-death-summon-split(token=coral-polyp-token,count=1)
 ---
 
-# deathrattle-summon-coral-polyp
+# 造礁
 
 ## 属性
 

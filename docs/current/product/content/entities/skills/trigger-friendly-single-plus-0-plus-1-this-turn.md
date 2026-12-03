@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-plus-0-plus-1-this-turn
+name: 鼓舞
 template: on-play-stats-single-health(health=1,duration=combat)
 ---
 
-# trigger-friendly-single-plus-0-plus-1-this-turn
+# 鼓舞
 
 ## 属性
 

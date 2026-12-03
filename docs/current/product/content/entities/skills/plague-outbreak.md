@@ -1,9 +1,10 @@
 ---
 id: plague-outbreak
+name: 瘟疫
 template: on-play-effect-damage-enemy-all(amount=3)
 ---
 
-# plague-outbreak
+# 瘟疫
 
 ## 属性
 

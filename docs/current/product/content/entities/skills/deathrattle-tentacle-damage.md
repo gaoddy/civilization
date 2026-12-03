@@ -1,10 +1,11 @@
 ---
 id: deathrattle-tentacle-damage
+name: 索命
 keyword: deathrattle
 template: on-death-damage-random(amount=2)
 ---
 
-# deathrattle-tentacle-damage
+# 索命
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: combatstart-top-attack-enemy-minus-0-minus-2
+name: 挫锐
 template: combatstart-stats-enemy-top-health(health=-2)
 ---
 
-# combatstart-top-attack-enemy-minus-0-minus-2
+# 挫锐
 
 ## 属性
 

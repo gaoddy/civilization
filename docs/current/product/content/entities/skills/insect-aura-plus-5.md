@@ -1,9 +1,10 @@
 ---
 id: insect-aura-plus-5
+name: 虫群
 template: aura-all-ps-both(playstyle=insect,attack=5,health=5)
 ---
 
-# insect-aura-plus-5
+# 虫群
 
 ## 属性
 

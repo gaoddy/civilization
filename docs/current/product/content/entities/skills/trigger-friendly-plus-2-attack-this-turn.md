@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plus-2-attack-this-turn
+name: 药酒
 template: on-play-stats-single-attack(attack=2,duration=combat)
 ---
 
-# trigger-friendly-plus-2-attack-this-turn
+# 药酒
 
 ## 属性
 

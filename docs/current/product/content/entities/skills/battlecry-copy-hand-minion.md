@@ -1,10 +1,11 @@
 ---
 id: battlecry-copy-hand-minion
+name: 临摹
 keyword: battlecry
 template: on-play-battlecry-copy-hand-minion
 ---
 
-# battlecry-copy-hand-minion
+# 临摹
 
 ## 属性
 

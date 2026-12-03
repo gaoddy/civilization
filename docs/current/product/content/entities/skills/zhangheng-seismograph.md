@@ -1,10 +1,11 @@
 ---
 id: zhangheng-seismograph
+name: 候风地动仪
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-health(playstyle=machine,health=2)
 ---
 
-# zhangheng-seismograph
+# 候风地动仪
 
 ## 属性
 

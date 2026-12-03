@@ -1,9 +1,10 @@
 ---
 id: fermi-chain-reaction
+name: 临界质量
 template: combatstart-damage-all(amount=6)
 ---
 
-# fermi-chain-reaction
+# 临界质量
 
 ## 属性
 

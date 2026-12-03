@@ -1,9 +1,10 @@
 ---
 id: virus-spread
+name: 携带者
 template: on-play-effect-contagion-all(level=5)
 ---
 
-# virus-spread
+# 携带者
 
 ## 属性
 

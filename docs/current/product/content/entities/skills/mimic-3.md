@@ -1,9 +1,10 @@
 ---
 id: mimic-3
+name: 穆氏拟态
 template: combatstart-mimic-keywords
 ---
 
-# mimic-3
+# 穆氏拟态
 
 ## 属性
 

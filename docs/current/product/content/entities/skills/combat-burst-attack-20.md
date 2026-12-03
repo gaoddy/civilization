@@ -1,9 +1,10 @@
 ---
 id: combat-burst-attack-20
+name: 神臂弓
 template: on-play-effect-stats-single-attack-combat(attack=20)
 ---
 
-# combat-burst-attack-20
+# 神臂弓
 
 ## 属性
 

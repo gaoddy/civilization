@@ -1,10 +1,11 @@
 ---
 id: amoeba-mother-chain
+name: 二分裂
 keyword: deathrattle
 template: on-death-summon(token=amoeba-offspring,count=1)
 ---
 
-# amoeba-mother-chain
+# 二分裂
 
 ## 属性
 

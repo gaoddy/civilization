@@ -1,9 +1,10 @@
 ---
 id: whale-fall
+name: 鲸骨
 template: aura-all-ps-other-health(playstyle=mammal,health=3)；on-death-stats-all-friendly-health(health=4)
 ---
 
-# whale-fall
+# 鲸骨
 
 ## 属性
 

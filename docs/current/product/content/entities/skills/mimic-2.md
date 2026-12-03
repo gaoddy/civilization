@@ -1,9 +1,10 @@
 ---
 id: mimic-2
+name: 贝氏拟态
 template: combatstart-mimic-stats
 ---
 
-# mimic-2
+# 贝氏拟态
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: economist-era-gold
+name: 盐铁官营
 template: on-era-upgrade-increase-gold-cap(value=1)
 ---
 
-# economist-era-gold
+# 盐铁官营
 
 ## 属性
 

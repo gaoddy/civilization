@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-damage-3
+name: 陨星
 template: combatstart-damage-all(amount=3)
 ---
 
-# combatstart-all-enemies-damage-3
+# 陨星
 
 ## 属性
 

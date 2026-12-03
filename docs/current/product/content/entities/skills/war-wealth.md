@@ -1,9 +1,10 @@
 ---
 id: war-wealth
+name: 犒赏
 template: on-combat-win-gain-gold(amount=20)
 ---
 
-# war-wealth
+# 犒赏
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-2-2-hela-cell-clone
+name: 永生化
 keyword: deathrattle
 template: on-death-summon(token=hela-cell-token,count=1)
 ---
 
-# deathrattle-summon-2-2-hela-cell-clone
+# 永生化
 
 ## 属性
 

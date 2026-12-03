@@ -1,9 +1,10 @@
 ---
 id: mutation-evolution
+name: 诱变
 template: on-turn-start-growth-random(times=2)
 ---
 
-# mutation-evolution
+# 诱变
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-contagion-1
+name: 瘴气
 template: combatstart-contagion-all(level=1)
 ---
 
-# combatstart-all-enemies-contagion-1
+# 瘴气
 
 ## 属性
 

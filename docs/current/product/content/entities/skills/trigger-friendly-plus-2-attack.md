@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plus-2-attack
+name: 砺刃
 template: on-play-stats-single-attack(attack=2,duration=permanent)
 ---
 
-# trigger-friendly-plus-2-attack
+# 砺刃
 
 ## 属性
 

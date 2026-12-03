@@ -1,9 +1,10 @@
 ---
 id: combatstart-leftmost-damage-3
+name: 锋矢
 template: combatstart-damage-leftmost(amount=3)
 ---
 
-# combatstart-leftmost-damage-3
+# 锋矢
 
 ## 属性
 

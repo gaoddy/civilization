@@ -1,9 +1,10 @@
 ---
 id: historical-record
+name: 军功爵制
 template: hero-combat-win-gain-gold(amount=5)
 ---
 
-# historical-record
+# 军功爵制
 
 ## 属性
 

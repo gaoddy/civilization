@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-reborn
+name: 复燃
 template: on-play-keyword-single(keyword=reborn,duration=permanent)
 ---
 
-# trigger-friendly-single-reborn
+# 复燃
 
 ## 属性
 

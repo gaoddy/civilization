@@ -1,10 +1,11 @@
 ---
 id: reptile-conditional-growth
+name: 晒背
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=reptile)
 ---
 
-# reptile-conditional-growth
+# 晒背
 
 ## 属性
 

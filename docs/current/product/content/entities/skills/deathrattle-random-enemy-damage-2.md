@@ -1,10 +1,11 @@
 ---
 id: deathrattle-random-enemy-damage-2
+name: 厉鬼
 keyword: deathrattle
 template: on-death-damage-random(amount=2)
 ---
 
-# deathrattle-random-enemy-damage-2
+# 厉鬼
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: attack-self-contagion
+name: 染疫
 template: attack-self-contagion
 ---
 
-# attack-self-contagion
+# 染疫
 
 ## 属性
 

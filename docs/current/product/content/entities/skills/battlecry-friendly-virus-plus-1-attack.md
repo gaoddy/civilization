@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-virus-plus-1-attack
+name: 毒力
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-attack(playstyle=virus,attack=1)
 ---
 
-# battlecry-friendly-virus-plus-1-attack
+# 毒力
 
 ## 属性
 

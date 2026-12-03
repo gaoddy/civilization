@@ -1,9 +1,10 @@
 ---
 id: coral-god
+name: 珊瑚钙化
 template: aura-all-ps-both(playstyle=cnidarian,attack=1,health=1)；on-death-stats-all-friendly-health(health=4)
 ---
 
-# coral-god
+# 珊瑚钙化
 
 ## 属性
 

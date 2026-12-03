@@ -1,9 +1,10 @@
 ---
 id: combatstart-random-enemy-minus-2-attack
+name: 夺气
 template: combatstart-stats-enemy-random-attack(attack=-2)
 ---
 
-# combatstart-random-enemy-minus-2-attack
+# 夺气
 
 ## 属性
 

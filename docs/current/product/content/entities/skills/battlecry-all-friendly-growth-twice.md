@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-friendly-growth-twice
+name: 秣马
 keyword: battlecry
 template: on-play-battlecry-growth-all(times=2)
 ---
 
-# battlecry-all-friendly-growth-twice
+# 秣马
 
 ## 属性
 

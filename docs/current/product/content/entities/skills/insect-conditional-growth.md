@@ -1,10 +1,11 @@
 ---
 id: insect-conditional-growth
+name: 蜜露
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=insect)
 ---
 
-# insect-conditional-growth
+# 蜜露
 
 ## 属性
 

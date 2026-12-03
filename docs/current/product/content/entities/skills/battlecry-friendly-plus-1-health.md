@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-plus-1-health
+name: 疗伤
 keyword: battlecry
 template: on-play-battlecry-stats-single-health-value(health=1)
 ---
 
-# battlecry-friendly-plus-1-health
+# 疗伤
 
 ## 属性
 

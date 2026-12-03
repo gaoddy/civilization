@@ -1,9 +1,10 @@
 ---
 id: secondhand-market
+name: 跳蚤市场
 template: on-sell-gain-gold(amount=8)
 ---
 
-# secondhand-market
+# 跳蚤市场
 
 ## 属性
 

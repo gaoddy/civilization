@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-growth-once
+name: 扩编
 template: on-play-growth-single(times=1)
 ---
 
-# trigger-friendly-single-growth-once
+# 扩编
 
 ## 属性
 

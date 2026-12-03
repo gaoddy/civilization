@@ -1,9 +1,10 @@
 ---
 id: last-strike-30
+name: 背水
 template: on-play-effect-stats-single-attack-combat(attack=30)
 ---
 
-# last-strike-30
+# 背水
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: aura-other-plants-plus-0-plus-1
+name: 畎亩
 template: aura-all-ps-other-health(playstyle=plant,health=1)
 ---
 
-# aura-other-plants-plus-0-plus-1
+# 畎亩
 
 ## 属性
 

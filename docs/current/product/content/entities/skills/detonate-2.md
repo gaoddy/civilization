@@ -1,9 +1,10 @@
 ---
 id: detonate-2
+name: 终末消毒
 template: combatstart-detonate(amount=2)
 ---
 
-# detonate-2
+# 终末消毒
 
 ## 属性
 

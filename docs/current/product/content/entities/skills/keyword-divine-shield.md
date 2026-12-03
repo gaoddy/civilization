@@ -1,10 +1,11 @@
 ---
 id: keyword-divine-shield
+name: 铁券
 keyword: divine_shield
 template: keyword-self(keyword=divine_shield)
 ---
 
-# keyword-divine-shield
+# 铁券
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: trigger-friendly-death-self-plus-1-attack
+name: 同仇敌忾
 template: friendly-death-self-attack(attack=1)
 text_golden: 每当一个友方随从死亡，获得 +2 攻击力
 ---
 
-# trigger-friendly-death-self-plus-1-attack
+# 同仇敌忾
 
 ## 属性
 

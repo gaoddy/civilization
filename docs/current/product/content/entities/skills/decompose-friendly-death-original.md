@@ -1,10 +1,11 @@
 ---
 id: decompose-friendly-death-original
+name: 腐殖化
 keyword: decompose
 template: decompose-friendly-death
 ---
 
-# decompose-friendly-death-original
+# 腐殖化
 
 ## 属性
 

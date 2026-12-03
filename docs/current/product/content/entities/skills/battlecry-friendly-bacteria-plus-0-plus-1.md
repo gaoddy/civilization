@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-bacteria-plus-0-plus-1
+name: 接种
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-health(playstyle=bacteria,health=1)
 ---
 
-# battlecry-friendly-bacteria-plus-0-plus-1
+# 接种
 
 ## 属性
 

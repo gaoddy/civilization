@@ -1,9 +1,10 @@
 ---
 id: ice-seal
+name: 封冻
 template: on-play-effect-cannot-attack-random
 ---
 
-# ice-seal
+# 封冻
 
 ## 属性
 

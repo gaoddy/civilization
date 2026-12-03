@@ -1,9 +1,10 @@
 ---
 id: aura-mech-optimal-attack
+name: 云梯
 template: aura-keyword-all-ps(playstyle=machine,keyword=ignore_taunt)
 ---
 
-# aura-mech-optimal-attack
+# 云梯
 
 ## 属性
 

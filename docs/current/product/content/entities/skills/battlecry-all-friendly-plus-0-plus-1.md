@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-friendly-plus-0-plus-1
+name: 休整
 keyword: battlecry
 template: on-play-battlecry-stats-all-health(health=1)
 ---
 
-# battlecry-all-friendly-plus-0-plus-1
+# 休整
 
 ## 属性
 

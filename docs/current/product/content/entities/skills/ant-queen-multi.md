@@ -1,10 +1,11 @@
 ---
 id: ant-queen-multi
+name: 蚁后分巢
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=insect,times=1)；aura-all-ps-other-attack(playstyle=insect,attack=1)
 ---
 
-# ant-queen-multi
+# 蚁后分巢
 
 ## 属性
 

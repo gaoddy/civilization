@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-protozoa-growth-once
+name: 包囊
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=protozoa,times=1)
 ---
 
-# battlecry-friendly-protozoa-growth-once
+# 包囊
 
 ## 属性
 

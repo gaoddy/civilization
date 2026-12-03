@@ -1,9 +1,10 @@
 ---
 id: trigger-machine-all-plus-1-plus-1
+name: 量产
 template: on-play-stats-all-ps-both(playstyle=machine,attack=1,health=1)
 ---
 
-# trigger-machine-all-plus-1-plus-1
+# 量产
 
 ## 属性
 

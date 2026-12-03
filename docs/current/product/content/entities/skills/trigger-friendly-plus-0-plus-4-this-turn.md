@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plus-0-plus-4-this-turn
+name: 固本培元
 template: on-play-stats-single-health(health=4,duration=combat)
 ---
 
-# trigger-friendly-plus-0-plus-4-this-turn
+# 固本培元
 
 ## 属性
 

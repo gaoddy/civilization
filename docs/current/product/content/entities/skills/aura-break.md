@@ -1,9 +1,10 @@
 ---
 id: aura-break
+name: 天罚
 template: on-play-effect-damage-enemy-all(amount=4)
 ---
 
-# aura-break
+# 天罚
 
 ## 属性
 

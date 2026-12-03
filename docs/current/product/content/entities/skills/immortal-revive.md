@@ -1,9 +1,10 @@
 ---
 id: immortal-revive
+name: 续命
 template: on-death-revive(attack=2,health=2)
 ---
 
-# immortal-revive
+# 续命
 
 ## 属性
 

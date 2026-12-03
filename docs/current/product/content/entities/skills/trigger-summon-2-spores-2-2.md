@@ -1,9 +1,10 @@
 ---
 id: trigger-summon-2-spores-2-2
+name: 弹孢
 template: on-play-summon(token=spore-token-2,count=2)
 ---
 
-# trigger-summon-2-spores-2-2
+# 弹孢
 
 ## 属性
 

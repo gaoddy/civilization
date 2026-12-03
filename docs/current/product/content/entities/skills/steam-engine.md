@@ -1,9 +1,10 @@
 ---
 id: steam-engine
+name: 热效率
 template: hero-turn-start-gain-gold(amount=3)
 ---
 
-# steam-engine
+# 热效率
 
 ## 属性
 

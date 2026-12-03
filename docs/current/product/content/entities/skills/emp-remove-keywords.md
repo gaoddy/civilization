@@ -1,9 +1,10 @@
 ---
 id: emp-remove-keywords
+name: 止戈
 template: on-play-effect-cannot-attack-all
 ---
 
-# emp-remove-keywords
+# 止戈
 
 ## 属性
 

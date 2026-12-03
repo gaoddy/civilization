@@ -1,9 +1,10 @@
 ---
 id: combatstart-top-attack-enemy-cant-attack
+name: 羁縻
 template: combatstart-top-attack-cannot-attack
 ---
 
-# combatstart-top-attack-enemy-cant-attack
+# 羁縻
 
 ## 属性
 

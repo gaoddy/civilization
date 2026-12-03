@@ -1,9 +1,10 @@
 ---
 id: attack-target-damage-2
+name: 突刺
 template: attack-target-damage(amount=2)
 ---
 
-# attack-target-damage-2
+# 突刺
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: black-death-plague
+name: 腺鼠疫
 template: on-play-effect-contagion-all(level=10)
 ---
 
-# black-death-plague
+# 腺鼠疫
 
 ## 属性
 

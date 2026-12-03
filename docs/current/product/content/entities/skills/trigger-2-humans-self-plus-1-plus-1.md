@@ -1,10 +1,11 @@
 ---
 id: trigger-2-humans-self-plus-1-plus-1
+name: 乡饮酒礼
 template: conditional-taxon-self-both(attack=1,health=1,taxon=hominidae,count=2)
 text_golden: 若你控制至少 2 个人科随从，获得 +2/+2
 ---
 
-# trigger-2-humans-self-plus-1-plus-1
+# 乡饮酒礼
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: economic-crisis
+name: 挤兑
 template: on-play-effect-drain-all-gold(amount=5)
 ---
 
-# economic-crisis
+# 挤兑
 
 ## 属性
 

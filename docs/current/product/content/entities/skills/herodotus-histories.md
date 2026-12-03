@@ -1,10 +1,11 @@
 ---
 id: herodotus-histories
+name: 希波战争史
 keyword: battlecry
 template: on-play-battlecry-stats-single-health-value(health=3)
 ---
 
-# herodotus-histories
+# 希波战争史
 
 ## 属性
 

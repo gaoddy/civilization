@@ -1,9 +1,10 @@
 ---
 id: trigger-refresh-shop-free
+name: 赶集
 template: on-play-refresh-shop
 ---
 
-# trigger-refresh-shop-free
+# 赶集
 
 ## 属性
 

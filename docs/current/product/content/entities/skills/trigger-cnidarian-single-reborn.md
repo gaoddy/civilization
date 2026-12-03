@@ -1,9 +1,10 @@
 ---
 id: trigger-cnidarian-single-reborn
+name: 转分化
 template: on-play-keyword-single-ps(playstyle=cnidarian,keyword=reborn,duration=permanent)
 ---
 
-# trigger-cnidarian-single-reborn
+# 转分化
 
 ## 属性
 

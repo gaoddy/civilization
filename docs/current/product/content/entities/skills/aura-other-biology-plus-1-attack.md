@@ -1,9 +1,10 @@
 ---
 id: aura-other-biology-plus-1-attack
+name: 鹰扬
 template: aura-all-taxon-other-attack(taxon=animalia,attack=1)
 ---
 
-# aura-other-biology-plus-1-attack
+# 鹰扬
 
 ## 属性
 

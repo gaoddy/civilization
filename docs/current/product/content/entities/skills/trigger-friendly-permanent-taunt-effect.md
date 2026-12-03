@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-permanent-taunt-effect
+name: 拒马
 template: on-play-keyword-single(keyword=taunt,duration=permanent)
 ---
 
-# trigger-friendly-permanent-taunt-effect
+# 拒马
 
 ## 属性
 

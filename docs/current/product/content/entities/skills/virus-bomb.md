@@ -1,9 +1,10 @@
 ---
 id: virus-bomb
+name: 裂解
 template: aura-all-ps-other-attack(playstyle=virus,attack=1)；on-death-keyword-contagion-all(keyword=contagion 5)
 ---
 
-# virus-bomb
+# 裂解
 
 ## 属性
 

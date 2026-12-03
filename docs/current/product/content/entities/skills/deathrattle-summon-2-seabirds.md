@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-2-seabirds
+name: 候鸟
 keyword: deathrattle
 template: on-death-summon-split(token=seabird-token,count=2)
 ---
 
-# deathrattle-summon-2-seabirds
+# 候鸟
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: keyword-assemble-4
+name: 工厂制
 keyword: assemble 4
 template: keyword-self(keyword=assemble 4)
 ---
 
-# keyword-assemble-4
+# 工厂制
 
 ## 属性
 

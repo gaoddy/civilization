@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-plus-1-plus-1-this-turn
+name: 操演
 template: on-play-stats-single-both(attack=1,health=1,duration=combat)
 ---
 
-# trigger-friendly-single-plus-1-plus-1-this-turn
+# 操演
 
 ## 属性
 

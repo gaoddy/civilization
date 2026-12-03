@@ -1,10 +1,11 @@
 ---
 id: termite-queen-chain
+name: 蚁冢
 keyword: deathrattle
 template: on-death-summon(token=termite-worker,count=1)
 ---
 
-# termite-queen-chain
+# 蚁冢
 
 ## 属性
 

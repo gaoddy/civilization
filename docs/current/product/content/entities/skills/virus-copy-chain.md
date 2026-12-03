@@ -1,10 +1,11 @@
 ---
 id: virus-copy-chain
+name: 增殖
 keyword: deathrattle
 template: on-death-summon(token=virus-replicant,count=1)
 ---
 
-# virus-copy-chain
+# 增殖
 
 ## 属性
 

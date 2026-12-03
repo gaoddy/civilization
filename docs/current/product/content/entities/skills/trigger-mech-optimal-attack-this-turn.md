@@ -1,9 +1,10 @@
 ---
 id: trigger-mech-optimal-attack-this-turn
+name: 突防
 template: on-play-keyword-all-ps-bare(playstyle=machine,keyword=ignore_taunt,duration=combat)
 ---
 
-# trigger-mech-optimal-attack-this-turn
+# 突防
 
 ## 属性
 

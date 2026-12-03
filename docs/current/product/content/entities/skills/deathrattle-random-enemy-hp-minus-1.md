@@ -1,10 +1,11 @@
 ---
 id: deathrattle-random-enemy-hp-minus-1
+name: 勾魂
 keyword: deathrattle
 template: on-death-stats-enemy-random-health-value(health=-1)
 ---
 
-# deathrattle-random-enemy-hp-minus-1
+# 勾魂
 
 ## 属性
 

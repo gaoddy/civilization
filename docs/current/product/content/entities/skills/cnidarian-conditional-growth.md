@@ -1,10 +1,11 @@
 ---
 id: cnidarian-conditional-growth
+name: 出芽
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=cnidarian)
 ---
 
-# cnidarian-conditional-growth
+# 出芽
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: von-neumann-architecture
+name: 存储程序
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=machine,times=2)
 ---
 
-# von-neumann-architecture
+# 存储程序
 
 ## 属性
 

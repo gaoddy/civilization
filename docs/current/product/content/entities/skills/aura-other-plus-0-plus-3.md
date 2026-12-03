@@ -1,9 +1,10 @@
 ---
 id: aura-other-plus-0-plus-3
+name: 瓮城
 template: aura-all-other-health(health=3)
 ---
 
-# aura-other-plus-0-plus-3
+# 瓮城
 
 ## 属性
 

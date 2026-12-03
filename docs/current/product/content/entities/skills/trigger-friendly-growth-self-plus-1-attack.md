@@ -1,10 +1,11 @@
 ---
 id: trigger-friendly-growth-self-plus-1-attack
+name: 草木灰
 template: ally-growth-self-attack(attack=1)
 text_golden: 每当一个友方随从获得成长，获得 +2 攻击力
 ---
 
-# trigger-friendly-growth-self-plus-1-attack
+# 草木灰
 
 ## 属性
 

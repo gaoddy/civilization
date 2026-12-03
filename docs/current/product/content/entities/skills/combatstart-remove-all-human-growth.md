@@ -1,9 +1,10 @@
 ---
 id: combatstart-remove-all-human-growth
+name: 返祖
 template: combatstart-remove-all-taxon-growth(taxon=hominidae)
 ---
 
-# combatstart-remove-all-human-growth
+# 返祖
 
 ## 属性
 

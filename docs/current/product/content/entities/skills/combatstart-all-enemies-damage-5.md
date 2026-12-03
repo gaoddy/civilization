@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-damage-5
+name: 山崩
 template: combatstart-damage-all(amount=5)
 ---
 
-# combatstart-all-enemies-damage-5
+# 山崩
 
 ## 属性
 

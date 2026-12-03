@@ -1,9 +1,10 @@
 ---
 id: aura-other-plus-0-plus-1
+name: 女墙
 template: aura-all-other-health(health=1)
 ---
 
-# aura-other-plus-0-plus-1
+# 女墙
 
 ## 属性
 

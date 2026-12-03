@@ -1,9 +1,10 @@
 ---
 id: aristotle-classification
+name: 自然阶梯
 template: aura-all-ps-both(playstyle=reptile,attack=0,health=1)
 ---
 
-# aristotle-classification
+# 自然阶梯
 
 ## 属性
 

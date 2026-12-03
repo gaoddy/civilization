@@ -1,9 +1,10 @@
 ---
 id: swarm-lord-expand
+name: 群飞
 template: aura-all-ps-both(playstyle=insect,attack=3,health=3)
 ---
 
-# swarm-lord-expand
+# 群飞
 
 ## 属性
 

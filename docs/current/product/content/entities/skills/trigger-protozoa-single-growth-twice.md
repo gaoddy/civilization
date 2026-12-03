@@ -1,9 +1,10 @@
 ---
 id: trigger-protozoa-single-growth-twice
+name: 伸缩泡
 template: on-play-growth-single-ps(playstyle=protozoa,times=2)
 ---
 
-# trigger-protozoa-single-growth-twice
+# 伸缩泡
 
 ## 属性
 

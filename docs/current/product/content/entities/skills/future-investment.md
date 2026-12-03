@@ -1,10 +1,11 @@
 ---
 id: future-investment
+name: 期货合约
 keyword: battlecry
 template: on-play-grant-next-turn-gold(amount=20)
 ---
 
-# future-investment
+# 期货合约
 
 ## 属性
 

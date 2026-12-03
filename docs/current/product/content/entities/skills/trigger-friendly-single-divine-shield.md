@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-divine-shield
+name: 金汤
 template: on-play-keyword-single(keyword=divine_shield,duration=permanent)
 ---
 
-# trigger-friendly-single-divine-shield
+# 金汤
 
 ## 属性
 

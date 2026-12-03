@@ -1,10 +1,11 @@
 ---
 id: deathrattle-termite-worker
+name: 等翅目
 keyword: deathrattle
 template: on-death-summon(token=termite-soldier,count=1)
 ---
 
-# deathrattle-termite-worker
+# 等翅目
 
 ## 属性
 

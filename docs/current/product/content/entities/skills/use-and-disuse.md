@@ -1,9 +1,10 @@
 ---
 id: use-and-disuse
+name: 用进废退
 template: hero-turn-start-reptile-attack
 ---
 
-# use-and-disuse
+# 用进废退
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: time-corridor
+name: 光锥
 template: on-play-discover-playstyle
 ---
 
-# time-corridor
+# 光锥
 
 ## 属性
 

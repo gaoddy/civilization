@@ -1,10 +1,11 @@
 ---
 id: fungus-spore-chain
+name: 孢子囊
 keyword: deathrattle
 template: on-death-summon(token=spore-chain-spore,count=1)
 ---
 
-# fungus-spore-chain
+# 孢子囊
 
 ## 属性
 

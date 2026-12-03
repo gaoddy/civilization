@@ -1,10 +1,11 @@
 ---
 id: deathrattle-friendly-cnidarian-growth-once
+name: 浮浪幼虫
 keyword: deathrattle
 template: on-death-growth-single-ps(playstyle=cnidarian,times=1)
 ---
 
-# deathrattle-friendly-cnidarian-growth-once
+# 浮浪幼虫
 
 ## 属性
 

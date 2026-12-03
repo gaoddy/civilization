@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-plant-sow
+name: 穴播
 template: on-play-keyword-single-ps(playstyle=plant,keyword=sow,duration=permanent)
 ---
 
-# trigger-friendly-plant-sow
+# 穴播
 
 ## 属性
 

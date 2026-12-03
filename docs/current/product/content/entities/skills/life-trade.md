@@ -1,9 +1,10 @@
 ---
 id: life-trade
+name: 卖命
 template: on-turn-start-hp-for-gold(hp=4,amount=8)
 ---
 
-# life-trade
+# 卖命
 
 ## 属性
 

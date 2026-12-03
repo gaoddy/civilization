@@ -1,10 +1,11 @@
 ---
 id: revive-priest-death
+name: 衣钵
 keyword: deathrattle
 template: on-death-summon(token=revive-acolyte-token,count=1)
 ---
 
-# revive-priest-death
+# 衣钵
 
 ## 属性
 

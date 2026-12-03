@@ -1,10 +1,11 @@
 ---
 id: deathrattle-all-friendly-plus-0-plus-1
+name: 余荫
 keyword: deathrattle
 template: on-death-stats-all-friendly-health(health=1)
 ---
 
-# deathrattle-all-friendly-plus-0-plus-1
+# 余荫
 
 ## 属性
 

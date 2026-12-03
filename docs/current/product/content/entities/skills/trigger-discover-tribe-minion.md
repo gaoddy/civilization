@@ -1,9 +1,10 @@
 ---
 id: trigger-discover-tribe-minion
+name: 察举
 template: on-play-discover-playstyle
 ---
 
-# trigger-discover-tribe-minion
+# 察举
 
 ## 属性
 

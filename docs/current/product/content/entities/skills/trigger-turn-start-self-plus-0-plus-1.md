@@ -1,9 +1,10 @@
 ---
 id: trigger-turn-start-self-plus-0-plus-1
+name: 晨兴
 template: turn-start-self-health(health=1)
 ---
 
-# trigger-turn-start-self-plus-0-plus-1
+# 晨兴
 
 ## 属性
 

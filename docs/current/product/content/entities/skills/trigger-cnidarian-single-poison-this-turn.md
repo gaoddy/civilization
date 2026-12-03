@@ -1,9 +1,10 @@
 ---
 id: trigger-cnidarian-single-poison-this-turn
+name: 刺丝囊
 template: on-play-keyword-single-ps(playstyle=cnidarian,keyword=poison,duration=combat)
 ---
 
-# trigger-cnidarian-single-poison-this-turn
+# 刺丝囊
 
 ## 属性
 

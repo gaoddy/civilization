@@ -1,10 +1,11 @@
 ---
 id: cell-split-chain
+name: 减数分裂
 keyword: deathrattle
 template: on-death-summon(token=cell-daughter,count=1)
 ---
 
-# cell-split-chain
+# 减数分裂
 
 ## 属性
 

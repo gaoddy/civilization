@@ -1,10 +1,11 @@
 ---
 id: deathrattle-friendly-protozoa-growth-once
+name: 接合
 keyword: deathrattle
 template: on-death-growth-single-ps(playstyle=protozoa,times=1)
 ---
 
-# deathrattle-friendly-protozoa-growth-once
+# 接合
 
 ## 属性
 

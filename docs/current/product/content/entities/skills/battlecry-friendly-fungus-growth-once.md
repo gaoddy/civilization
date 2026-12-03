@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-fungus-growth-once
+name: 菌落
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=fungus,times=1)
 ---
 
-# battlecry-friendly-fungus-growth-once
+# 菌落
 
 ## 属性
 

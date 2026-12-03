@@ -1,10 +1,11 @@
 ---
 id: croc-king
+name: 鳄巢
 keyword: battlecry
 template: on-play-battlecry-stats-self-health-value(health=4)；aura-all-ps-other-attack(playstyle=reptile,attack=1)
 ---
 
-# croc-king
+# 鳄巢
 
 ## 属性
 

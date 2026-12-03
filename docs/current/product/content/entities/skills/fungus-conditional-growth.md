@@ -1,10 +1,11 @@
 ---
 id: fungus-conditional-growth
+name: 子实体
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=fungus)
 ---
 
-# fungus-conditional-growth
+# 子实体
 
 ## 属性
 

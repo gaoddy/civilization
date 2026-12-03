@@ -1,9 +1,10 @@
 ---
 id: fish-aura-plus-5
+name: 鱼汛
 template: aura-all-ps-both(playstyle=fish,attack=5,health=5)
 ---
 
-# fish-aura-plus-5
+# 鱼汛
 
 ## 属性
 

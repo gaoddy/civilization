@@ -1,9 +1,10 @@
 ---
 id: vaccine-immunity
+name: 牛痘
 template: aura-all-ps-both(playstyle=bacteria,attack=2,health=2)
 ---
 
-# vaccine-immunity
+# 牛痘
 
 ## 属性
 

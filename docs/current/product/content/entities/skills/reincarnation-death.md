@@ -1,10 +1,11 @@
 ---
 id: reincarnation-death
+name: 夺舍
 keyword: deathrattle
 template: on-death-summon(token=reincarnation-token,count=1)
 ---
 
-# reincarnation-death
+# 夺舍
 
 ## 属性
 

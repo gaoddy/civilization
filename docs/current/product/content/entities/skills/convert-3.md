@@ -1,9 +1,10 @@
 ---
 id: convert-3
+name: 细菌培养
 template: combatstart-convert(threshold=3,token=bacteria-token-2,count=1)
 ---
 
-# convert-3
+# 细菌培养
 
 ## 属性
 

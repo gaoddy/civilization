@@ -1,9 +1,10 @@
 ---
 id: economic-blockade
+name: 禁运
 template: on-play-effect-steal-gold(amount=3)
 ---
 
-# economic-blockade
+# 禁运
 
 ## 属性
 

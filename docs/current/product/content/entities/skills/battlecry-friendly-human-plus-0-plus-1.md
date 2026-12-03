@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-human-plus-0-plus-1
+name: 教化
 keyword: battlecry
 template: on-play-battlecry-stats-single-taxon-health(taxon=hominidae,health=1)
 ---
 
-# battlecry-friendly-human-plus-0-plus-1
+# 教化
 
 ## 属性
 

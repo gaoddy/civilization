@@ -1,9 +1,10 @@
 ---
 id: antibiotic-spread
+name: 耐药性
 template: hero-turn-start-bacteria-growth
 ---
 
-# antibiotic-spread
+# 耐药性
 
 ## 属性
 

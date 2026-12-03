@@ -1,9 +1,10 @@
 ---
 id: plague-herald
+name: 死亡周报
 template: on-play-effect-contagion-all(level=4)
 ---
 
-# plague-herald
+# 死亡周报
 
 ## 属性
 

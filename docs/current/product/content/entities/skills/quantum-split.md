@@ -1,9 +1,10 @@
 ---
 id: quantum-split
+name: 量子纠缠
 template: on-kill-summon(token=quantum-split-token,count=1)
 ---
 
-# quantum-split
+# 量子纠缠
 
 ## 属性
 

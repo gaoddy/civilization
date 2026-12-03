@@ -1,10 +1,11 @@
 ---
 id: meganeura-multi
+name: 石炭纪
 keyword: battlecry
 template: on-play-battlecry-stats-self-health-value(health=5)；on-death-damage-random(amount=4)
 ---
 
-# meganeura-multi
+# 石炭纪
 
 ## 属性
 

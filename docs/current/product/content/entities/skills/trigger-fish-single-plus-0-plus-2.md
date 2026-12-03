@@ -1,9 +1,10 @@
 ---
 id: trigger-fish-single-plus-0-plus-2
+name: 护幼
 template: on-play-stats-single-ps-health(playstyle=fish,health=2,duration=permanent)
 ---
 
-# trigger-fish-single-plus-0-plus-2
+# 护幼
 
 ## 属性
 

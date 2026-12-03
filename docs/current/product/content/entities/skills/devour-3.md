@@ -1,9 +1,10 @@
 ---
 id: devour-3
+name: 噬菌作用
 template: combatstart-devour(value=3)
 ---
 
-# devour-3
+# 噬菌作用
 
 ## 属性
 

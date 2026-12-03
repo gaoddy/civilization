@@ -1,9 +1,10 @@
 ---
 id: radiation-adaptation
+name: 基因修复
 template: on-friendly-death-all-attack(attack=2)
 ---
 
-# radiation-adaptation
+# 基因修复
 
 ## 属性
 

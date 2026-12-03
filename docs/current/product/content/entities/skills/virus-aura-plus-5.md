@@ -1,9 +1,10 @@
 ---
 id: virus-aura-plus-5
+name: 衣壳
 template: aura-all-ps-both(playstyle=virus,attack=5,health=5)
 ---
 
-# virus-aura-plus-5
+# 衣壳
 
 ## 属性
 

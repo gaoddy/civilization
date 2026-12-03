@@ -1,9 +1,10 @@
 ---
 id: trigger-protozoa-single-taunt-this-turn
+name: 趋化
 template: on-play-keyword-single-ps(playstyle=protozoa,keyword=taunt,duration=combat)
 ---
 
-# trigger-protozoa-single-taunt-this-turn
+# 趋化
 
 ## 属性
 

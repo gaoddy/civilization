@@ -1,9 +1,10 @@
 ---
 id: combatstart-if-2-biology-self-plus-2-attack
+name: 兽群
 template: combatstart-condition-self-attack(attack=2,taxon=animalia,count=2)
 ---
 
-# combatstart-if-2-biology-self-plus-2-attack
+# 兽群
 
 ## 属性
 

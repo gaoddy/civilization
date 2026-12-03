@@ -1,9 +1,10 @@
 ---
 id: quantum-superposition
+name: 量子隧穿
 template: aura-keyword-all-ps(playstyle=machine,keyword=divine_shield)
 ---
 
-# quantum-superposition
+# 量子隧穿
 
 ## 属性
 

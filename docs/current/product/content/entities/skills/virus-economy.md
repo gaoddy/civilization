@@ -1,9 +1,10 @@
 ---
 id: virus-economy
+name: 宿主
 template: on-turn-start-gain-gold-virus(amount=2)
 ---
 
-# virus-economy
+# 宿主
 
 ## 属性
 

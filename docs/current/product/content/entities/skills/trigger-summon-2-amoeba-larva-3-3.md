@@ -1,9 +1,10 @@
 ---
 id: trigger-summon-2-amoeba-larva-3-3
+name: 芽殖
 template: on-play-summon(token=amoeba-larva-3-3-token,count=2)
 ---
 
-# trigger-summon-2-amoeba-larva-3-3
+# 芽殖
 
 ## 属性
 

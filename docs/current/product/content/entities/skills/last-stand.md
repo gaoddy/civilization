@@ -1,9 +1,10 @@
 ---
 id: last-stand
+name: 抚恤
 template: on-combat-loss-gain-gold(amount=10)
 ---
 
-# last-stand
+# 抚恤
 
 ## 属性
 

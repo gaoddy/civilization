@@ -1,9 +1,10 @@
 ---
 id: battlecry-all-mech-growth-once-no-keyword
+name: 考工
 template: on-play-battlecry-growth-all-ps(playstyle=machine,times=1)
 ---
 
-# battlecry-all-mech-growth-once-no-keyword
+# 考工
 
 ## 属性
 

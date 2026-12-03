@@ -1,9 +1,10 @@
 ---
 id: trigger-all-friendly-armor-10-this-turn
+name: 鸳鸯阵
 template: on-play-keyword-all(keyword=armor 10,duration=combat)
 ---
 
-# trigger-all-friendly-armor-10-this-turn
+# 鸳鸯阵
 
 ## 属性
 

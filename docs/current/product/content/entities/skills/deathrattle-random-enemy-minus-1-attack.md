@@ -1,10 +1,11 @@
 ---
 id: deathrattle-random-enemy-minus-1-attack
+name: 夺魄
 keyword: deathrattle
 template: on-death-stats-enemy-random-attack(attack=-1)
 ---
 
-# deathrattle-random-enemy-minus-1-attack
+# 夺魄
 
 ## 属性
 

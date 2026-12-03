@@ -1,10 +1,11 @@
 ---
 id: battlecry-all-friendly-growth-once
+name: 整军
 keyword: battlecry
 template: on-play-battlecry-growth-all(times=1)
 ---
 
-# battlecry-all-friendly-growth-once
+# 整军
 
 ## 属性
 

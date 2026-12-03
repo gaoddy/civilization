@@ -1,9 +1,10 @@
 ---
 id: detonate-1
+name: 疫点消杀
 template: combatstart-detonate(amount=1)
 ---
 
-# detonate-1
+# 疫点消杀
 
 ## 属性
 

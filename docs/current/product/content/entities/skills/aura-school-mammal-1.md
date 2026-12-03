@@ -1,9 +1,10 @@
 ---
 id: aura-school-mammal-1
+name: 逐水
 template: aura-school-perhealth(playstyle=mammal,attack=1,perHealth=1)
 ---
 
-# aura-school-mammal-1
+# 逐水
 
 ## 属性
 

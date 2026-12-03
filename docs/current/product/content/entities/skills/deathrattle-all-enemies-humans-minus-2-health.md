@@ -1,10 +1,11 @@
 ---
 id: deathrattle-all-enemies-humans-minus-2-health
+name: 谱牒
 keyword: deathrattle
 template: on-death-stats-enemy-all-taxon-health(taxon=hominidae,health=-2)
 ---
 
-# deathrattle-all-enemies-humans-minus-2-health
+# 谱牒
 
 ## 属性
 

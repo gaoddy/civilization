@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-fish-fry-3
+name: 产卵
 keyword: deathrattle
 template: on-death-summon-split(token=fish-fry-token,count=3)
 ---
 
-# deathrattle-summon-fish-fry-3
+# 产卵
 
 ## 属性
 

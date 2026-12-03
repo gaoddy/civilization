@@ -1,9 +1,10 @@
 ---
 id: attack-target-contagion-1
+name: 投毒
 template: attack-target-contagion(level=1)
 ---
 
-# attack-target-contagion-1
+# 投毒
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-insect-all-plus-1-plus-1
+name: 蚁附
 template: on-play-stats-all-ps-both(playstyle=insect,attack=1,health=1)
 ---
 
-# trigger-insect-all-plus-1-plus-1
+# 蚁附
 
 ## 属性
 

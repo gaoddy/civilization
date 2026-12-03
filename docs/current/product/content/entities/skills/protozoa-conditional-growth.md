@@ -1,10 +1,11 @@
 ---
 id: protozoa-conditional-growth
+name: 应激
 keyword: battlecry
 template: on-play-battlecry-growth-single-timesif-ps-5(playstyle=protozoa)
 ---
 
-# protozoa-conditional-growth
+# 应激
 
 ## 属性
 

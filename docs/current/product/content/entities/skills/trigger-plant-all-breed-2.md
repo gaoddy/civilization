@@ -1,9 +1,10 @@
 ---
 id: trigger-plant-all-breed-2
+name: 移栽
 template: on-play-keyword-all-ps(playstyle=plant,keyword=breed 2,duration=permanent)
 ---
 
-# trigger-plant-all-breed-2
+# 移栽
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: mushroom-king
+name: 仙女环
 template: aura-all-ps-other-attack(playstyle=fungus,attack=1)；on-death-summon(token=spore-token-2,count=2)
 ---
 
-# mushroom-king
+# 仙女环
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-plus-0-plus-2
+name: 养生
 keyword: battlecry
 template: on-play-battlecry-stats-single-health(health=2)
 ---
 
-# battlecry-friendly-plus-0-plus-2
+# 养生
 
 ## 属性
 

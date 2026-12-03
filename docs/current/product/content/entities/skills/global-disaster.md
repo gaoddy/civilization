@@ -1,9 +1,10 @@
 ---
 id: global-disaster
+name: 陆沉
 template: on-play-effect-stats-enemy-all-minus
 ---
 
-# global-disaster
+# 陆沉
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-fish-all-reborn
+name: 洄游
 template: on-play-keyword-all-ps(playstyle=fish,keyword=reborn,duration=permanent)
 ---
 
-# trigger-fish-all-reborn
+# 洄游
 
 ## 属性
 

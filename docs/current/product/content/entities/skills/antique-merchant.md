@@ -1,9 +1,10 @@
 ---
 id: antique-merchant
+name: 典当行
 template: on-sell-gain-gold(amount=15)
 ---
 
-# antique-merchant
+# 典当行
 
 ## 属性
 

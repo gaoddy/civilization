@@ -1,9 +1,10 @@
 ---
 id: trigger-copy-friendly-minion
+name: 摹本
 template: on-play-copy-friendly
 ---
 
-# trigger-copy-friendly-minion
+# 摹本
 
 ## 属性
 

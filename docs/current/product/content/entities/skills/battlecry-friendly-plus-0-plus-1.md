@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-plus-0-plus-1
+name: 慰劳
 keyword: battlecry
 template: on-play-battlecry-stats-single-health(health=1)
 ---
 
-# battlecry-friendly-plus-0-plus-1
+# 慰劳
 
 ## 属性
 

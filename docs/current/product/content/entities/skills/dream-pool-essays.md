@@ -1,9 +1,10 @@
 ---
 id: dream-pool-essays
+name: 隙积术
 template: hero-upgrade-era-gain-gold(amount=3)
 ---
 
-# dream-pool-essays
+# 隙积术
 
 ## 属性
 

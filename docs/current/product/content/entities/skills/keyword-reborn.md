@@ -1,10 +1,11 @@
 ---
 id: keyword-reborn
+name: 往生
 keyword: reborn
 template: keyword-self(keyword=reborn)
 ---
 
-# keyword-reborn
+# 往生
 
 ## 属性
 

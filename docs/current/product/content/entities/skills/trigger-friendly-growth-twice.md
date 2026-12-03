@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-growth-twice
+name: 间作
 template: on-play-growth-single(times=2)
 ---
 
-# trigger-friendly-growth-twice
+# 间作
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: keyword-assemble-2
+name: 行会制
 keyword: assemble 2
 template: on-play-battlecry-assemble(times=2)
 ---
 
-# keyword-assemble-2
+# 行会制
 
 ## 属性
 

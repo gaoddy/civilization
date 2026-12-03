@@ -1,9 +1,10 @@
 ---
 id: kill-spawn-egg
+name: 卵寄生
 template: on-kill-summon(token=parasitic-wasp-egg-sac,count=1)
 ---
 
-# kill-spawn-egg
+# 卵寄生
 
 ## 属性
 

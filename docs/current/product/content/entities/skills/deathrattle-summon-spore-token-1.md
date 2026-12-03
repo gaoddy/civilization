@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-spore-token-1
+name: 芽孢
 keyword: deathrattle
 template: on-death-summon-split(token=spore-token-1,count=1)
 ---
 
-# deathrattle-summon-spore-token-1
+# 芽孢
 
 ## 属性
 

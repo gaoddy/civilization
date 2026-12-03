@@ -1,9 +1,10 @@
 ---
 id: plato-forms
+name: 理念论
 template: aura-all-ps-other-both(playstyle=reptile,attack=1,health=1)
 ---
 
-# plato-forms
+# 理念论
 
 ## 属性
 

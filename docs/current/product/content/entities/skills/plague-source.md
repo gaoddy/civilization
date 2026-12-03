@@ -1,9 +1,10 @@
 ---
 id: plague-source
+name: 传染源
 template: on-play-effect-contagion-all(level=5)
 ---
 
-# plague-source
+# 传染源
 
 ## 属性
 

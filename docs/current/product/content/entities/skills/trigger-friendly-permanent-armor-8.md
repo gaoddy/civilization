@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-permanent-armor-8
+name: 步人甲
 template: on-play-keyword-single(keyword=armor 8,duration=permanent)
 ---
 
-# trigger-friendly-permanent-armor-8
+# 步人甲
 
 ## 属性
 

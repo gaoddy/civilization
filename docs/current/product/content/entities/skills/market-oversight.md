@@ -1,9 +1,10 @@
 ---
 id: market-oversight
+name: 市易法
 template: on-turn-start-steal-gold(amount=2)
 ---
 
-# market-oversight
+# 市易法
 
 ## 属性
 

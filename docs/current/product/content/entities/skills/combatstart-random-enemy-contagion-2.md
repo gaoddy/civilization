@@ -1,9 +1,10 @@
 ---
 id: combatstart-random-enemy-contagion-2
+name: 瘴毒
 template: combatstart-contagion-random(level=2)
 ---
 
-# combatstart-random-enemy-contagion-2
+# 瘴毒
 
 ## 属性
 

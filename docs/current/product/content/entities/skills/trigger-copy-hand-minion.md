@@ -1,9 +1,10 @@
 ---
 id: trigger-copy-hand-minion
+name: 拓片
 template: on-play-copy-hand-minion
 ---
 
-# trigger-copy-hand-minion
+# 拓片
 
 ## 属性
 

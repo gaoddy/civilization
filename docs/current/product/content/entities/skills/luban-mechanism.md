@@ -1,10 +1,11 @@
 ---
 id: luban-mechanism
+name: 曲尺
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-attack(playstyle=machine,attack=1)
 ---
 
-# luban-mechanism
+# 曲尺
 
 ## 属性
 

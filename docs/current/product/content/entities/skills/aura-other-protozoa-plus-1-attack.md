@@ -1,9 +1,10 @@
 ---
 id: aura-other-protozoa-plus-1-attack
+name: 浮游
 template: aura-all-ps-other-attack(playstyle=protozoa,attack=1)
 ---
 
-# aura-other-protozoa-plus-1-attack
+# 浮游
 
 ## 属性
 

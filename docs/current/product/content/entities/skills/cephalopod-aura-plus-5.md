@@ -1,9 +1,10 @@
 ---
 id: cephalopod-aura-plus-5
+name: 鱿汛
 template: aura-all-ps-both(playstyle=cephalopod,attack=5,health=5)
 ---
 
-# cephalopod-aura-plus-5
+# 鱿汛
 
 ## 属性
 

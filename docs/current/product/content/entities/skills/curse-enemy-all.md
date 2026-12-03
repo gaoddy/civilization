@@ -1,9 +1,10 @@
 ---
 id: curse-enemy-all
+name: 厌胜
 template: on-play-effect-stats-enemy-all-debuff(attack=3,health=3)
 ---
 
-# curse-enemy-all
+# 厌胜
 
 ## 属性
 

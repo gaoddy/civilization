@@ -1,9 +1,10 @@
 ---
 id: quantum-uncertain-revive
+name: 概率云
 template: on-death-revive(attack=4,health=4)
 ---
 
-# quantum-uncertain-revive
+# 概率云
 
 ## 属性
 

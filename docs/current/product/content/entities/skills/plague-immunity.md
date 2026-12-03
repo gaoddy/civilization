@@ -1,10 +1,11 @@
 ---
 id: plague-immunity
+name: 检疫
 template: on-play-effect-contagion-all(level=3)；on-play-effect-stats-all-both(attack=0,health=3)
 text: 使敌方所有随从获得 3 层传染；使你的所有随从获得 +0/+3
 ---
 
-# plague-immunity
+# 检疫
 
 ## 属性
 

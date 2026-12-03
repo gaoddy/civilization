@@ -1,9 +1,10 @@
 ---
 id: natural-selection
+name: 物竞天择
 template: hero-combat-win-all-growth
 ---
 
-# natural-selection
+# 物竞天择
 
 ## 属性
 

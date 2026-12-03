@@ -1,9 +1,10 @@
 ---
 id: dominant-trait
+name: 嫡长制
 template: hero-first-refresh-leftmost-growth
 ---
 
-# dominant-trait
+# 嫡长制
 
 ## 属性
 

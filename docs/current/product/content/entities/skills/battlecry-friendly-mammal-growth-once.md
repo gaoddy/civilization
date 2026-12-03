@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-mammal-growth-once
+name: 哺育
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=mammal,times=1)
 ---
 
-# battlecry-friendly-mammal-growth-once
+# 哺育
 
 ## 属性
 

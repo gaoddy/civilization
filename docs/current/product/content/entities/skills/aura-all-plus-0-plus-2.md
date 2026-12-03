@@ -1,9 +1,10 @@
 ---
 id: aura-all-plus-0-plus-2
+name: 紫微
 template: aura-all-health(health=2)
 ---
 
-# aura-all-plus-0-plus-2
+# 紫微
 
 ## 属性
 

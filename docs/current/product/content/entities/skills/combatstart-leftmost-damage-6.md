@@ -1,9 +1,10 @@
 ---
 id: combatstart-leftmost-damage-6
+name: 破阵
 template: combatstart-damage-leftmost(amount=6)
 ---
 
-# combatstart-leftmost-damage-6
+# 破阵
 
 ## 属性
 

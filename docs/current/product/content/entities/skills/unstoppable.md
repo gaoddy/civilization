@@ -1,9 +1,10 @@
 ---
 id: unstoppable
+name: 凯旋
 template: on-combat-win-gain-gold(amount=15)
 ---
 
-# unstoppable
+# 凯旋
 
 ## 属性
 

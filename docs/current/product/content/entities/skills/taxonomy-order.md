@@ -1,9 +1,10 @@
 ---
 id: taxonomy-order
+name: 模式标本
 template: hero-aura-all-health
 ---
 
-# taxonomy-order
+# 模式标本
 
 ## 属性
 

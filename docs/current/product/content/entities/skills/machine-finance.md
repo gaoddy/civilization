@@ -1,9 +1,10 @@
 ---
 id: machine-finance
+name: 产业资本
 template: on-turn-start-gain-gold-mech(amount=4)
 ---
 
-# machine-finance
+# 产业资本
 
 ## 属性
 

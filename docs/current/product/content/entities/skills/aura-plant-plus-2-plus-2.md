@@ -1,9 +1,10 @@
 ---
 id: aura-plant-plus-2-plus-2
+name: 栋梁
 template: aura-all-ps-both(playstyle=plant,attack=2,health=2)
 ---
 
-# aura-plant-plus-2-plus-2
+# 栋梁
 
 ## 属性
 

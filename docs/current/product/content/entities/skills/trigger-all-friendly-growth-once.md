@@ -1,9 +1,10 @@
 ---
 id: trigger-all-friendly-growth-once
+name: 代田法
 template: on-play-growth-all-each
 ---
 
-# trigger-all-friendly-growth-once
+# 代田法
 
 ## 属性
 

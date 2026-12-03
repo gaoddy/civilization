@@ -1,9 +1,10 @@
 ---
 id: aura-plant-plus-1-plus-1
+name: 嘉禾
 template: aura-all-ps-both(playstyle=plant,attack=1,health=1)
 ---
 
-# aura-plant-plus-1-plus-1
+# 嘉禾
 
 ## 属性
 

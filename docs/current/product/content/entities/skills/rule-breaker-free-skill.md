@@ -1,9 +1,10 @@
 ---
 id: rule-breaker-free-skill
+name: 俸禄
 template: hero-turn-start-gain-gold(amount=5)
 ---
 
-# rule-breaker-free-skill
+# 俸禄
 
 ## 属性
 

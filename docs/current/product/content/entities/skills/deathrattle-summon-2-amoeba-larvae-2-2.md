@@ -1,10 +1,11 @@
 ---
 id: deathrattle-summon-2-amoeba-larvae-2-2
+name: 原生质
 keyword: deathrattle
 template: on-death-summon-split(token=amoeba-larva-token-2,count=2)
 ---
 
-# deathrattle-summon-2-amoeba-larvae-2-2
+# 原生质
 
 ## 属性
 

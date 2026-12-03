@@ -1,9 +1,10 @@
 ---
 id: bond
+name: 赊贷
 template: on-play-effect-take-loan(amount=15,repay=18,turns=2)
 ---
 
-# bond
+# 赊贷
 
 ## 属性
 

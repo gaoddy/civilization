@@ -1,9 +1,10 @@
 ---
 id: watt-steam
+name: 绝热膨胀
 template: aura-all-ps-other-both(playstyle=machine,attack=1,health=2)
 ---
 
-# watt-steam
+# 绝热膨胀
 
 ## 属性
 

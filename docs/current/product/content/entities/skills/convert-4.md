@@ -1,9 +1,10 @@
 ---
 id: convert-4
+name: 菌株选育
 template: combatstart-convert(threshold=4,token=bacteria-token-4,count=1)
 ---
 
-# convert-4
+# 菌株选育
 
 ## 属性
 

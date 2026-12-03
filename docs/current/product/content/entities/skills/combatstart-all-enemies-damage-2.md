@@ -1,9 +1,10 @@
 ---
 id: combatstart-all-enemies-damage-2
+name: 落雷
 template: combatstart-damage-all(amount=2)
 ---
 
-# combatstart-all-enemies-damage-2
+# 落雷
 
 ## 属性
 

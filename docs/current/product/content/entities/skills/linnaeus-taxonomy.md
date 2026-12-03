@@ -1,10 +1,11 @@
 ---
 id: linnaeus-taxonomy
+name: 分类阶元
 keyword: battlecry
 template: on-play-battlecry-growth-all-taxon(taxon=animalia,times=2)
 ---
 
-# linnaeus-taxonomy
+# 分类阶元
 
 ## 属性
 

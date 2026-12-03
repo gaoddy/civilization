@@ -1,10 +1,11 @@
 ---
 id: pythagoras-harmony
+name: 黄金分割
 keyword: battlecry
 template: on-play-battlecry-stats-single-ps-attack(playstyle=reptile,attack=2)
 ---
 
-# pythagoras-harmony
+# 黄金分割
 
 ## 属性
 

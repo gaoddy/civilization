@@ -1,9 +1,10 @@
 ---
 id: aura-school-fish-1
+name: 群游
 template: aura-school-perhealth(playstyle=fish,attack=1,perHealth=1)
 ---
 
-# aura-school-fish-1
+# 群游
 
 ## 属性
 

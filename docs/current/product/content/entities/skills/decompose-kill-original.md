@@ -1,10 +1,11 @@
 ---
 id: decompose-kill-original
+name: 降解
 keyword: decompose
 template: decompose-kill
 ---
 
-# decompose-kill-original
+# 降解
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: trigger-minion-windfury-this-turn
+name: 速射
 template: on-play-keyword-single-this-turn(keyword=windfury)
 ---
 
-# trigger-minion-windfury-this-turn
+# 速射
 
 ## 属性
 

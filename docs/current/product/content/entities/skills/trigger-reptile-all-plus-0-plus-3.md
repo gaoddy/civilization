@@ -1,9 +1,10 @@
 ---
 id: trigger-reptile-all-plus-0-plus-3
+name: 角质
 template: on-play-stats-all-ps-health(playstyle=reptile,health=3)
 ---
 
-# trigger-reptile-all-plus-0-plus-3
+# 角质
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: plague-spread
+name: 气溶胶
 template: on-play-effect-contagion-all(level=8)
 ---
 
-# plague-spread
+# 气溶胶
 
 ## 属性
 

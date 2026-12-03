@@ -1,10 +1,11 @@
 ---
 id: keyword-assemble-3
+name: 工场制
 keyword: assemble 3
 template: keyword-self(keyword=assemble 3)
 ---
 
-# keyword-assemble-3
+# 工场制
 
 ## 属性
 

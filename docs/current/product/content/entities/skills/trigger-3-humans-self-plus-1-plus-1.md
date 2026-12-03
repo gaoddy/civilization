@@ -1,10 +1,11 @@
 ---
 id: trigger-3-humans-self-plus-1-plus-1
+name: 保甲联防
 template: conditional-taxon-self-both(attack=1,health=1,taxon=hominidae,count=3)
 text_golden: 若你控制至少 3 个人科随从，获得 +2/+2
 ---
 
-# trigger-3-humans-self-plus-1-plus-1
+# 保甲联防
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: revive-boost-all
+name: 遗泽
 keyword: deathrattle
 template: on-death-stats-all-friendly-both(attack=2,health=2)
 ---
 
-# revive-boost-all
+# 遗泽
 
 ## 属性
 

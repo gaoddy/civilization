@@ -1,9 +1,10 @@
 ---
 id: combatstart-remove-top-attack-enemy-growth
+name: 钝兵
 template: combatstart-remove-top-attack-growth
 ---
 
-# combatstart-remove-top-attack-enemy-growth
+# 钝兵
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: keyword-breed-6
+name: 压条
 keyword: breed 6
 template: keyword-self(keyword=breed 6)
 ---
 
-# keyword-breed-6
+# 压条
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: aura-other-insect-plus-0-plus-1
+name: 蜂衙
 template: aura-all-ps-other-health(playstyle=insect,health=1)
 ---
 
-# aura-other-insect-plus-0-plus-1
+# 蜂衙
 
 ## 属性
 

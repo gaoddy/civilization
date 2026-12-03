@@ -1,9 +1,10 @@
 ---
 id: recall-1
+name: 招魂
 template: on-death-recall
 ---
 
-# recall-1
+# 招魂
 
 ## 属性
 

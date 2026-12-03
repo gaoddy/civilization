@@ -1,9 +1,10 @@
 ---
 id: antibiotic-aura
+name: 抑菌圈
 template: hero-aura-bacteria-armor
 ---
 
-# antibiotic-aura
+# 抑菌圈
 
 ## 属性
 

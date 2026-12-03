@@ -1,9 +1,10 @@
 ---
 id: self-replicate
+name: 模因
 template: on-kill-summon(token=self-replicator-token,count=1)
 ---
 
-# self-replicate
+# 模因
 
 ## 属性
 

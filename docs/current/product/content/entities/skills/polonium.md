@@ -1,9 +1,10 @@
 ---
 id: polonium
+name: 半衰期
 template: hero-turn-start-all-health
 ---
 
-# polonium
+# 半衰期
 
 ## 属性
 

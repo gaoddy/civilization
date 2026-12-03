@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-taunt-until-turn-end
+name: 叫阵
 template: on-play-keyword-single(keyword=taunt,duration=combat)
 ---
 
-# trigger-friendly-taunt-until-turn-end
+# 叫阵
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: archaeopteryx-multi
+name: 过渡化石
 keyword: battlecry
 template: on-play-battlecry-growth-self(times=2)；on-death-revive(attack=2,health=2)
 ---
 
-# archaeopteryx-multi
+# 过渡化石
 
 ## 属性
 

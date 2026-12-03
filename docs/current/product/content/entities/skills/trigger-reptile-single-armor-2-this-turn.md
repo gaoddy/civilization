@@ -1,9 +1,10 @@
 ---
 id: trigger-reptile-single-armor-2-this-turn
+name: 龟甲
 template: on-play-keyword-single-ps(playstyle=reptile,keyword=armor 2,duration=combat)
 ---
 
-# trigger-reptile-single-armor-2-this-turn
+# 龟甲
 
 ## 属性
 

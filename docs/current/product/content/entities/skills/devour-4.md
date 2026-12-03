@@ -1,9 +1,10 @@
 ---
 id: devour-4
+name: 消化吸收
 template: combatstart-devour(value=4)
 ---
 
-# devour-4
+# 消化吸收
 
 ## 属性
 

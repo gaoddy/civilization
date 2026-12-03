@@ -1,10 +1,11 @@
 ---
 id: phoenix-revive-self
+name: 浴火
 keyword: deathrattle
 template: on-death-stats-self-both(attack=5,health=5)
 ---
 
-# phoenix-revive-self
+# 浴火
 
 ## 属性
 

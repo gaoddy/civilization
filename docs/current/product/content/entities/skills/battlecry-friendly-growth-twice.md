@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-growth-twice
+name: 栽培
 keyword: battlecry
 template: on-play-battlecry-growth-single(times=2)
 ---
 
-# battlecry-friendly-growth-twice
+# 栽培
 
 ## 属性
 

@@ -1,10 +1,11 @@
 ---
 id: keyword-poison
+name: 砒霜
 keyword: poison
 template: keyword-self(keyword=poison)
 ---
 
-# keyword-poison
+# 砒霜
 
 ## 属性
 

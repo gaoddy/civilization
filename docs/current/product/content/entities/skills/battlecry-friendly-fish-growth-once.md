@@ -1,10 +1,11 @@
 ---
 id: battlecry-friendly-fish-growth-once
+name: 鱼跃
 keyword: battlecry
 template: on-play-battlecry-growth-single-ps(playstyle=fish,times=1)
 ---
 
-# battlecry-friendly-fish-growth-once
+# 鱼跃
 
 ## 属性
 

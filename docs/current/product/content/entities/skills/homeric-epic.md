@@ -1,10 +1,11 @@
 ---
 id: homeric-epic
+name: 伊利亚特
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=mammal,times=1)
 ---
 
-# homeric-epic
+# 伊利亚特
 
 ## 属性
 

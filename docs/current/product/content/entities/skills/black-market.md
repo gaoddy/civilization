@@ -1,9 +1,10 @@
 ---
 id: black-market
+name: 走私渠道
 template: on-play-gain-minion
 ---
 
-# black-market
+# 走私渠道
 
 ## 属性
 

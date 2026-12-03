@@ -1,10 +1,11 @@
 ---
 id: mycelium-network
+name: 菌根
 keyword: battlecry
 template: on-play-battlecry-growth-all-ps(playstyle=fungus,times=1)；aura-all-ps-other-health(playstyle=fungus,health=2)
 ---
 
-# mycelium-network
+# 菌根
 
 ## 属性
 

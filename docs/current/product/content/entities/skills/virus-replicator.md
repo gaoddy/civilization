@@ -1,9 +1,10 @@
 ---
 id: virus-replicator
+name: 复制叉
 template: on-kill-summon(token=virus-clone-token,count=1)
 ---
 
-# virus-replicator
+# 复制叉
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: parasite-emperor
+name: 铁线虫
 template: combatstart-mimic-permanent
 ---
 
-# parasite-emperor
+# 铁线虫
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: combatstart-lowest-attack-enemy-damage-3
+name: 剪翼
 template: combatstart-damage-lowest-attack(amount=3)
 ---
 
-# combatstart-lowest-attack-enemy-damage-3
+# 剪翼
 
 ## 属性
 

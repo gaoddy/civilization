@@ -1,10 +1,11 @@
 ---
 id: lier-dao
+name: 道德经
 keyword: battlecry
 template: on-play-battlecry-growth-single(times=3)
 ---
 
-# lier-dao
+# 道德经
 
 ## 属性
 

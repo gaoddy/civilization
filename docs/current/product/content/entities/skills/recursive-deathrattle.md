@@ -1,10 +1,11 @@
 ---
 id: recursive-deathrattle
+name: 自相似
 keyword: deathrattle
 template: on-death-summon(token=nesting-doll-fragment,count=1)
 ---
 
-# recursive-deathrattle
+# 自相似
 
 ## 属性
 

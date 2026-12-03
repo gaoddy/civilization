@@ -1,9 +1,10 @@
 ---
 id: archaeologist-refund
+name: 文物回购
 template: on-buy-gain-gold(amount=6)
 ---
 
-# archaeologist-refund
+# 文物回购
 
 ## 属性
 

@@ -1,9 +1,10 @@
 ---
 id: dive-1
+name: 猛禽扑食
 template: combatstart-dive
 ---
 
-# dive-1
+# 猛禽扑食
 
 ## 属性
 

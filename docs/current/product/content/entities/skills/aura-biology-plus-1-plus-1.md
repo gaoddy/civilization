@@ -1,9 +1,10 @@
 ---
 id: aura-biology-plus-1-plus-1
+name: 草泽
 template: aura-all-taxon-both(taxon=animalia,attack=1,health=1)
 ---
 
-# aura-biology-plus-1-plus-1
+# 草泽
 
 ## 属性
 

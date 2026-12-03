@@ -1,9 +1,10 @@
 ---
 id: trigger-friendly-single-armor-2-this-turn
+name: 披甲
 template: on-play-keyword-single(keyword=armor 2,duration=combat)
 ---
 
-# trigger-friendly-single-armor-2-this-turn
+# 披甲
 
 ## 属性
 

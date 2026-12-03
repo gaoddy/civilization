@@ -1,9 +1,10 @@
 ---
 id: revive-3
+name: 返生
 template: on-death-revive(attack=3,health=3)
 ---
 
-# revive-3
+# 返生
 
 ## 属性
 

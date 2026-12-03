@@ -1,10 +1,11 @@
 ---
 id: battlecry-other-bird-plus-1-plus-1
+name: 雁阵
 keyword: battlecry
 template: on-play-battlecry-stats-all-ps-other-both(playstyle=bird,attack=1,health=1)
 ---
 
-# battlecry-other-bird-plus-1-plus-1
+# 雁阵
 
 ## 属性
 

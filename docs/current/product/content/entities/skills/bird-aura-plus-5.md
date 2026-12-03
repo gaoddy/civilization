@@ -1,9 +1,10 @@
 ---
 id: bird-aura-plus-5
+name: 候鸟群飞
 template: aura-all-ps-both(playstyle=bird,attack=5,health=5)
 ---
 
-# bird-aura-plus-5
+# 候鸟群飞
 
 ## 属性
 

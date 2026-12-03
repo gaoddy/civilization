@@ -1,9 +1,10 @@
 ---
 id: gain-next-level-minion
+name: 技术预研
 template: on-play-grant-minion
 ---
 
-# gain-next-level-minion
+# 技术预研
 
 ## 属性
 

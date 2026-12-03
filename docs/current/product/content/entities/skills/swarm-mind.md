@@ -1,10 +1,11 @@
 ---
 id: swarm-mind
+name: 蜂房
 keyword: battlecry
 template: on-play-battlecry-summon(token=worker-bee-token-2,count=2)；aura-all-ps-other-attack(playstyle=insect,attack=1)
 ---
 
-# swarm-mind
+# 蜂房
 
 ## 属性
 

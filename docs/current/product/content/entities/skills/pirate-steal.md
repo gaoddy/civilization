@@ -1,9 +1,10 @@
 ---
 id: pirate-steal
+name: 私掠许可证
 template: on-combat-win-steal-gold(amount=5)
 ---
 
-# pirate-steal
+# 私掠许可证
 
 ## 属性
 

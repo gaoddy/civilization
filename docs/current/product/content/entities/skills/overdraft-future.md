@@ -1,9 +1,10 @@
 ---
 id: overdraft-future
+name: 当铺
 template: on-turn-start-hp-for-gold(hp=3,amount=5)
 ---
 
-# overdraft-future
+# 当铺
 
 ## 属性
 

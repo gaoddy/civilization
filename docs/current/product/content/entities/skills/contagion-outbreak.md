@@ -1,10 +1,11 @@
 ---
 id: contagion-outbreak
+name: 超级传播
 template: on-play-effect-damage-enemy-all(amount=6)；on-play-effect-contagion-all(level=3)
 text: 对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 层传染
 ---
 
-# contagion-outbreak
+# 超级传播
 
 ## 属性
 
