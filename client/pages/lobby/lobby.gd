@@ -53,18 +53,11 @@ func _ready() -> void:
 func _build() -> void:
     add_child(UIControls.background(PageBackgrounds.ambient("lobby")))
 
-    var margin := MarginContainer.new()
-    margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-    for side in ["left", "right", "top", "bottom"]:
-        margin.add_theme_constant_override(
-            "margin_" + side, UITheme.stage_metric("lobby-page-margin")
-        )
-    add_child(margin)
-
-    var columns := HBoxContainer.new()
+    var columns := UIControls.row("space-2xl")
     columns.name = "LobbyColumns"
-    columns.add_theme_constant_override("separation", UITheme.space("space-2xl"))
-    margin.add_child(columns)
+    var margin := UIControls.margin(columns, UITheme.stage_metric("lobby-page-margin"))
+    margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+    add_child(margin)
 
     _left = _column("LobbyLeft", 7)
     columns.add_child(_left)
@@ -111,11 +104,10 @@ func _build() -> void:
 
 
 func _column(node_name: String, ratio: int) -> VBoxContainer:
-    var column := VBoxContainer.new()
+    var column := UIControls.column("space-md")
     column.name = node_name
     column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.size_flags_stretch_ratio = ratio
-    column.add_theme_constant_override("separation", UITheme.space("space-md"))
     return column
 
 
