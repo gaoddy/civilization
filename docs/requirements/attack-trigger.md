@@ -86,16 +86,17 @@
 
 ## 待定夺事项
 
-| 编号 | 事项 | 影响 | 提出日期 |
-| --- | --- | --- | --- |
-| Q001 | 本批内容改动后是否立即重训 AI 模型 | 旧模型按目录指纹绑定，可能失效 | 2026-12-03 |
+无
 
 ## 定夺记录
 
-无
+| 日期 | 事项 | 结论 |
+| --- | --- | --- |
+| 2026-12-03 | Q001 本批内容改动后是否立即重训 AI 模型 | 不立即重训。旧权重按 `catalog_hash` 与技能嵌入条目数校验会被拒绝加载，显式神经策略回退启发式，默认策略不受影响；下次重训的数据、权重与基线调整见 [AI 机器人与训练](../current/technical/ai-bot-training.md) §6「进击内容变更」 |
 
 ## 关联文档
 
 - [关键词与机制](../current/product/rules/keywords-and-mechanics.md)
 - [核心规则](../current/product/rules/core-rules.md)
 - [卡牌规范](../current/product/content/spec/card.md)
+- [AI 机器人与训练](../current/technical/ai-bot-training.md)
