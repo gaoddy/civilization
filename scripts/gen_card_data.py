@@ -252,7 +252,12 @@ def check_structured(effect):
         keyword = params["keyword"]
         base = keyword["keyword"]
         layer = keyword.get("value", params.get("value"))
-        if base in audit_effects.VALUE_KEYWORDS:
+        # 传染作为战斗期限的关键词可以不写层数；永久授予仍必须带层数。
+        bare_combat_contagion = (
+            base == "contagion" and layer is None and params.get("duration") == "combat")
+        if bare_combat_contagion:
+            pass
+        elif base in audit_effects.VALUE_KEYWORDS:
             if layer is None:
                 violations.append(f"keyword {base} 必须带层数")
             elif not 0 <= layer <= I32_MAX:

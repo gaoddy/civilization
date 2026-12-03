@@ -84,7 +84,12 @@ def check_effect(trigger, op, params, selector=""):
         words = params.get("keyword", "").split()
         base = words[0] if words else ""
         has_layer = len(words) > 1 or "value" in params
-        if base in VALUE_KEYWORDS:
+        # 传染作为战斗期限的关键词可以不写层数；永久授予仍必须带层数。
+        bare_combat_contagion = (
+            base == "contagion" and not has_layer and params.get("duration") == "combat")
+        if bare_combat_contagion:
+            pass
+        elif base in VALUE_KEYWORDS:
             if not has_layer:
                 violations.append(f"GrantKeyword 赋予 {base} 必须带层数或 value")
         elif "value" in params:

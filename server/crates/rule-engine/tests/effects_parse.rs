@@ -148,6 +148,12 @@ fn parses_new_keywords() {
         parse_effects("OnCombatStart|GrantKeyword|friendly:single|keyword=stealth,value=1")
             .is_err()
     );
+
+    // 传染可以不带层数，但只在本回合内生效；永久授予仍必须带层数。
+    assert!(parse_effects("OnAttack|GrantKeyword|self|keyword=contagion,duration=combat").is_ok());
+    assert!(
+        parse_effects("OnAttack|GrantKeyword|self|keyword=contagion,duration=permanent").is_err()
+    );
 }
 
 #[test]

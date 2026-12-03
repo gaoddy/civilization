@@ -207,6 +207,7 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
             validate_keyword(
                 &params.keyword.keyword,
                 params.keyword.value.or(params.value),
+                params.duration.unwrap_or(Duration::Instant),
                 &mut errors,
             );
         }
@@ -289,11 +290,15 @@ fn validate_level(level: &str, allow_next: bool, errors: &mut Vec<String>) {
     errors.push(format!("level 非法 {level:?}"));
 }
 
-fn validate_keyword(base: &str, layer: Option<i32>, errors: &mut Vec<String>) {
+fn validate_keyword(base: &str, layer: Option<i32>, duration: Duration, errors: &mut Vec<String>) {
     if !KEYWORD_BASES.contains(&base) {
         errors.push(format!("keyword 非法 {base:?}"));
     }
-    if matches!(base, "breed" | "assemble" | "contagion" | "armor") {
+    // 传染作为战斗期限的关键词可以不写层数（攻击时给目标叠传染）；
+    // 永久授予仍必须带层数，避免把「获得传染」写成落盘的层数。
+    let bare_combat_contagion =
+        base == "contagion" && layer.is_none() && duration == Duration::Combat;
+    if matches!(base, "breed" | "assemble" | "contagion" | "armor") && !bare_combat_contagion {
         match layer {
             None => errors.push(format!("keyword {base:?} 必须带层数")),
             Some(value) if value < 0 => errors.push(format!("keyword {base:?} 的层数不能为负")),
