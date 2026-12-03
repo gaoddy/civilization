@@ -79,7 +79,7 @@ class _Emb(Module):
     """嵌入表占位;真实条目数在 `load_safetensors` 时按 metadata 替换。"""
 
     def __init__(self, dim: int) -> None:
-        super().__init__()  # type: ignore[no-untyped-call]
+        super().__init__()
         self.emb: mx.array = mx.random.normal((1, dim)) * 0.02
 
 
@@ -87,7 +87,7 @@ class _Attn(Module):
     """单层多头自注意力：预归一化 + 残差,键名 `attn.*` 与 Rust 对齐。"""
 
     def __init__(self, hidden: int) -> None:
-        super().__init__()  # type: ignore[no-untyped-call]
+        super().__init__()
         self.ln: LayerNorm = LayerNorm(hidden, eps=LAYER_NORM_EPS)
         self.q: Linear = Linear(hidden, hidden)
         self.k: Linear = Linear(hidden, hidden)
@@ -147,7 +147,7 @@ class Policy(Module):
     """策略网络;属性名直接决定参数张量名,不要重命名。"""
 
     def __init__(self, cfg: ModelConfig) -> None:
-        super().__init__()  # type: ignore[no-untyped-call]
+        super().__init__()
         if cfg.layers < 1:
             raise ValueError("主干至少一层")
         if cfg.hidden % ATTN_HEADS != 0:
@@ -651,7 +651,7 @@ def save_safetensors(
     tensors: dict[str, np.ndarray] = {}
     flattened = cast(
         list[tuple[str, mx.array]],
-        mlx_utils.tree_flatten(model.parameters()),  # type: ignore[no-untyped-call]
+        mlx_utils.tree_flatten(model.parameters()),
     )
     for name, array in flattened:
         data = np.asarray(array, dtype=np.float32).reshape(-1)
@@ -667,7 +667,7 @@ def load_safetensors(model: Module, path: str | Path) -> None:
     """读取 Rust 导出的 safetensors,并把嵌入表替换成真实条目数。"""
     expected = cast(
         dict[str, mx.array],
-        dict(mlx_utils.tree_flatten(model.parameters())),  # type: ignore[no-untyped-call]
+        dict(mlx_utils.tree_flatten(model.parameters())),
     )
     loaded: dict[str, mx.array] = {}
     with safe_open(str(path), framework="numpy") as handle:

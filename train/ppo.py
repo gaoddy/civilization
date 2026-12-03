@@ -550,7 +550,7 @@ def update(
         optimizer_started = time.perf_counter()
         optimizer.update(model, grads)
         # 先同步参数再进入下一轮/读指标(计时与数值都以 eval 后为准)。
-        mx.eval(loss, model.parameters())  # type: ignore[no-untyped-call]
+        mx.eval(loss, model.parameters())
         if timings is not None:
             timings["python_optimizer_us"] += (time.perf_counter() - optimizer_started) * 1e6
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import mlx.core as mx
 import mlx.utils as mlx_utils
@@ -129,7 +129,7 @@ def _write_dataset(
 
 
 def _flat(model: Policy) -> dict[str, mx.array]:
-    return cast(dict[str, mx.array], dict(mlx_utils.tree_flatten(model.parameters())))  # type: ignore[no-untyped-call]
+    return dict(mlx_utils.tree_flatten(model.parameters()))
 
 
 def _is_trained(name: str) -> bool:

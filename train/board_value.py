@@ -412,7 +412,7 @@ def train_model(
             mx.eval(loss, grads)
             final_loss = float(loss.item())
             _apply_trainable_update(model, optimizer, grads)
-            mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+            mx.eval(model.parameters())
 
             if handle is not None and ((step + 1) % log_every == 0 or step + 1 == steps):
                 handle.write(
@@ -439,7 +439,7 @@ def _apply_trainable_update(
     model: Policy, optimizer: optim.Adam, grads: Any
 ) -> None:
     """只把 `trunk.*` / `value.*` 的梯度交给优化器、其余张量不更新。"""
-    flat_params = _flat(model.parameters())  # type: ignore[no-untyped-call]
+    flat_params = _flat(model.parameters())
     flat_grads = _flat(grads)
     trainable = {
         name: flat_params[name] for name in flat_params if name.startswith(TRAINED_PREFIXES)
@@ -454,10 +454,7 @@ def _apply_trainable_update(
 
 
 def _flat(tree: Any) -> dict[str, mx.array]:
-    return cast(
-        dict[str, mx.array],
-        dict(mlx_utils.tree_flatten(tree)),
-    )
+    return dict(mlx_utils.tree_flatten(tree))
 
 
 def pair_probabilities(

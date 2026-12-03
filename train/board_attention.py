@@ -48,7 +48,7 @@ class BoardAttentionValue(Module):
     """
 
     def __init__(self, obs_dim: int, hidden: int, layers: int = 2) -> None:
-        super().__init__()  # type: ignore[no-untyped-call]
+        super().__init__()
         self.trunk: list[Linear] = [
             Linear(obs_dim if layer == 0 else hidden, hidden) for layer in range(layers)
         ]

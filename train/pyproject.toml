@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["ruff==0.14.0", "mypy==1.18.2", "pytest==8.4.2"]
+dev = ["ruff==0.14.0", "ty==1.1.0", "pytest==8.4.2"]
 
 [tool.ruff]
 line-length = 100
@@ -23,14 +23,11 @@ allowed-confusables = ["："]
 [tool.ruff.lint.isort]
 known-first-party = ["train"]
 
-[tool.mypy]
-python_version = "3.13"
-strict = true
-files = ["train"]
+[tool.ty.environment]
+python-version = "3.13"
 
-[[tool.mypy.overrides]]
-module = ["train.tests.*"]
-disallow_untyped_defs = false
+[tool.ty.src]
+include = ["train"]
 
 [tool.pytest.ini_options]
 # rootdir 为 train/（pyproject 所在目录），因此路径都相对 train/。

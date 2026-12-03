@@ -135,7 +135,7 @@ def _value(model: Policy | BoardAttentionValue, obs: mx.array) -> mx.array:
 def _update(model: Policy | BoardAttentionValue, optimizer: optim.Adam, grads: Any) -> None:
     """臂 M 只更新主干与价值头;臂 B 的全部参数都参与训练。"""
     if isinstance(model, BoardAttentionValue):
-        model.update(optimizer.apply_gradients(grads, model.parameters()))  # type: ignore[no-untyped-call]
+        model.update(optimizer.apply_gradients(grads, model.parameters()))
     else:
         _apply_trainable_update(model, optimizer, grads)
 
@@ -231,7 +231,7 @@ def train_control_ranking(
         mx.eval(loss, grads)
         final_loss = float(loss.item())
         _update(model, optimizer, grads)
-        mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+        mx.eval(model.parameters())
 
     diffs = _diffs(model, dataset, held_idx)
     wins = dataset.a_wins[held_idx]

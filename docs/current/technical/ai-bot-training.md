@@ -21,9 +21,9 @@
 
 ### Python 训练包（`train/`）与环境
 
-- 版本由 `train/uv.lock` 锁定：Python `3.13`（`train/.python-version` 为 3.13.12）、MLX 0.32.5、safetensors 0.8.0、numpy 2.5.5；开发工具 ruff 0.14.0、mypy 1.18.2、pytest 8.4.2。
+- 版本由 `train/uv.lock` 锁定：Python `3.13`（`train/.python-version` 为 3.13.12）、MLX 0.32.5、safetensors 0.8.0、numpy 2.5.5；开发工具 ruff 0.14.0、ty 1.1.0、pytest 8.4.2。
 - `make ai-python-setup` 执行 `uv sync --project train --frozen`，环境装到 `output/ai-venv/`（忽略目录，可删后重建）；`--frozen` 不允许改动锁文件。
-- `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`mypy --config-file train/pyproject.toml train`、`pytest -q train/tests`。
+- `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`ty check train`、`pytest -q train/tests`。
 - `train/configs/` 存八人完整对局扫参配置（`full-game-baseline.toml`、`full-game-ablate-on.toml`、`full-game-ablate-off.toml`）；`train/tests/` 是 Python 单测。
 
 **当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存三缓冲（槽位 `round % 3`，固定 32 字节头部 + 定长行候选列，写新槽位前最多保留 2 个在途批次，避免复用 worker 尚未读取的槽位），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。
@@ -153,7 +153,7 @@
 ```bash
 # 环境与检查
 make ai-python-setup     # 按 train/uv.lock 安装 Python 环境到 output/ai-venv
-make ai-python-check     # ruff + mypy + pytest（同一 venv）
+make ai-python-check     # ruff + ty + pytest（同一 venv）
 make ai-test             # ai-core / ai-model / ai-train 测试（开启 train feature）
 make ai-check            # Rust format + clippy（开启 train feature，警告即错误）
 
