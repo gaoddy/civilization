@@ -148,6 +148,7 @@ client/
       combat_intro.gd          # 战斗开场覆盖层：双方头像、VS 与「战斗开始」，帧驱动淡入淡出（class_name CombatIntro）
       combat_hero_clash.gd     # 战斗结束覆盖层：双方英雄卡缓慢靠岸、猛击对冲、顶退、闪白与伤害飘字（class_name CombatHeroClash）
       first_game_guide.gd      # 首局非阻塞引导：目标高亮与底部提示条（class_name FirstGameGuide）
+      game_era_flash.gd        # 时代转换闪光层：首次升级时铺一层时代主色，亮起后淡出（class_name GameEraFlash）
       hero_pick_overlay.gd     # 选英雄覆盖层：标题、倒计时、已选进度、4 张候选、8 座位点与确认（class_name HeroPickOverlay）
       hero_pick_list.gd        # 选英雄候选行：单行居中的 4 张候选（class_name HeroPickList）
       hero_pick_card.gd        # 选英雄候选卡：继承 SelectableBox 的外扩选中框（class_name HeroPickCard）

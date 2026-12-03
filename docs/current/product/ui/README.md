@@ -75,6 +75,7 @@
 | 图鉴详情浮层 | `GalleryDetailLayer` | [components/gallery-detail-layer.md](components/gallery-detail-layer.md) |
 | 图鉴详情 | `GalleryDetail` | [components/gallery-detail.md](components/gallery-detail.md) |
 | 首局引导 | `FirstGameGuide` | [components/first-game-guide.md](components/first-game-guide.md) |
+| 时代转换闪光 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | [pages/game.md](pages/game.md) |
 | 对局工具组 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](pages/game.md) |
 | 对局状态模态 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [components/game-status-modal.md](components/game-status-modal.md) |
 | 技能瞄准层 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [components/aim-layer.md](components/aim-layer.md) |

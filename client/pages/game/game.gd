@@ -91,7 +91,7 @@ var _guide: FirstGameGuide
 var _hero_pick: HeroPickOverlay
 
 # 时代转换的全屏闪光层：升级时铺一层时代主色，快速亮起后淡出。
-var _era_flash: ColorRect
+var _era_flash: GameEraFlash
 
 # 时代转换动画系统：监听商店等级变化并触发时代转换效果。
 var _era_transition: EraTransition
@@ -173,21 +173,12 @@ func _build() -> void:
 	var page_top := UITheme.space("space-sm") if compact else UITheme.space("space-lg")
 	var page_bottom := UITheme.space("space-xs") if compact else UITheme.space("space-md")
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", page_side)
-	margin.add_theme_constant_override("margin_right", page_side)
-	margin.add_theme_constant_override("margin_top", page_top)
-	margin.add_theme_constant_override("margin_bottom", page_bottom)
-	add_child(margin)
-
-	var body := HBoxContainer.new()
+	var body := UIControls.row("space-sm" if compact else "space-lg")
 	body.name = "BodyRow"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override(
-		"separation", UITheme.space("space-sm") if compact else UITheme.space("space-lg")
-	)
-	margin.add_child(body)
+	var margin := UIControls.inset(body, page_side, page_top, page_side, page_bottom)
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(margin)
 
 	_players_panel = GamePlayersRail.new()
 	body.add_child(_players_panel)
@@ -241,16 +232,12 @@ func _build() -> void:
 ## 右上角悬浮工具组：与页面外边距对齐，只占按钮自身尺寸，不挤压中央舞台。
 ## 外层容器全部放行输入，只有三枚胶囊按钮接收点击。
 func _build_tools(page_side: int, page_top: int) -> void:
-	var frame := MarginContainer.new()
+	var column := UIControls.column()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := UIControls.inset(column, 0, page_top, page_side, 0)
 	frame.name = "GameToolsOverlay"
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_constant_override("margin_right", page_side)
-	frame.add_theme_constant_override("margin_top", page_top)
 	add_child(frame)
-
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(column)
 
 	_tools = GameToolButtons.new()
 	_tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -264,15 +251,11 @@ func _build_tools(page_side: int, page_top: int) -> void:
 
 ## 中央舞台：招募组合 → 战斗组合 → 英雄行 → 贴底手牌，自上而下固定顺序。
 func _build_center() -> VBoxContainer:
-	var center := VBoxContainer.new()
+	var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
+	var center := UIControls.column("space-xs" if compact else "space-md")
 	center.name = "CenterPanel"
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
-	center.add_theme_constant_override(
-		"separation",
-		UITheme.space("space-xs") if compact else UITheme.space("space-md")
-	)
 	# 手机基准：整组贴底，富余高度落在舞台顶部，河道不再贴着页面顶边。
 	center.alignment = BoxContainer.ALIGNMENT_END if compact else BoxContainer.ALIGNMENT_BEGIN
 
@@ -508,17 +491,10 @@ func _play_initial_shop_enter() -> void:
 ## 时代转换开始：整页铺一层时代主色，0.12 秒亮起、0.18 秒淡出，与 0.3 秒转换同步。
 func _on_era_transition_start(_old_era: int, new_era: int) -> void:
 	if _era_flash == null or not is_instance_valid(_era_flash):
-		_era_flash = ColorRect.new()
-		_era_flash.name = "EraFlash"
-		_era_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_era_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_era_flash = GameEraFlash.new()
 		add_child(_era_flash)
 	move_child(_era_flash, get_child_count() - 1)
-	_era_flash.color = UITheme.get_era_color(new_era, "main")
-	_era_flash.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(_era_flash, "modulate:a", 0.28, 0.12)
-	tween.tween_property(_era_flash, "modulate:a", 0.0, 0.18)
+	_era_flash.flash(new_era)
 
 
 ## 事件到音效：一封 `StateUpdate` 只处理一次，不按视图差异重复推断。

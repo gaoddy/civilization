@@ -35,6 +35,7 @@
 | 图鉴详情 | 业务 | `GalleryDetail` | [gallery-detail.md](gallery-detail.md) |
 | 详情层 | 业务 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | 本文件 |
 | 首局引导 | 页面 | `FirstGameGuide`（`client/pages/game/first_game_guide.gd`） | [first-game-guide.md](first-game-guide.md) |
+| 时代转换闪光 | 页面 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | 本文件 |
 | 技能瞄准层 | 页面 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [aim-layer.md](aim-layer.md) |
 | 棋盘随从技能角标 | 页面 | `BoardAbilityBadge`（`client/pages/game/board_ability_badge.gd`） | [board-ability-badge.md](board-ability-badge.md) |
 | 房间准备状态图标 | 页面 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [room-status-icon.md](room-status-icon.md) |
@@ -67,6 +68,7 @@
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
 - 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。
+- `GameEraFlash` 由对局页在首次时代转换时惰性创建并移到最上层：铺一层时代主色，0.12 秒亮起、0.18 秒淡出，本身忽略鼠标。
 - `GameAimLayer` 由对局页实例化并挂载，承接技能与战吼的选目标手势；全屏但忽略鼠标，只有瞄准期间临时接管按下与抬起。
 - `DetailLayer` 统一承载商店、座位、售货员、英雄与随从详情；对局页选英雄覆盖层的 `HeroPickDetailLayer` 继承它，只覆盖内容与定位。座位详情由 `SeatDetailSection` 渲染身份、叠字的生命条与无标题对战记录，面板宽度按类别取 `seat-detail-width`（座位）或 `detail-panel-width`（其余）。
 - 长按判定由 `LongPressTracker`（`client/ui/base/long_press.gd`）承担，详情层与选英雄覆盖层共用同一套 450ms 阈值与 8 画布单位的位移取消距离。

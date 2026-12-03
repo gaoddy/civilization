@@ -255,6 +255,17 @@ static func margin(container: Control, value := -1) -> MarginContainer:
     return node
 
 
+## 非对称边距容器：四边分别给值，`0` 表示贴边；页面外边距与贴角浮层使用。
+static func inset(container: Control, left := 0, top := 0, right := 0, bottom := 0) -> MarginContainer:
+    var node := MarginContainer.new()
+    node.add_theme_constant_override("margin_left", left)
+    node.add_theme_constant_override("margin_top", top)
+    node.add_theme_constant_override("margin_right", right)
+    node.add_theme_constant_override("margin_bottom", bottom)
+    node.add_child(container)
+    return node
+
+
 ## 纵向容器：`separation` 取 space-* 令牌名，组件内不直接写主题覆盖。
 static func column(separation := "space-md") -> VBoxContainer:
     var node := VBoxContainer.new()
