@@ -113,7 +113,7 @@ static func page_surface(texture_path := "") -> Control:
 ## 带视觉令牌的卡片容器；variant 见 UITheme.panel_style。
 static func card_panel(variant := "surface") -> PanelContainer:
     var node := PanelContainer.new()
-    node.add_theme_stylebox_override("panel", UITheme.panel_style(variant))
+    apply_panel_style(node, variant)
     # 卡面信息条（cover-info）贴在卡框里面，由卡面统一描边，不单独上材质。
     if variant != "cover-info":
         FrameMaterial.apply(node, FrameMaterial.Style.BEVEL)
@@ -307,9 +307,10 @@ static func spacer() -> Control:
 
 
 ## 只套面板样式、不叠框体材质的容器；用于原本不带材质的弹窗面板。
+## 需要块体材质的区块与卡片用 card_panel。
 static func styled_panel(variant := "surface") -> PanelContainer:
     var node := PanelContainer.new()
-    node.add_theme_stylebox_override("panel", UITheme.panel_style(variant))
+    apply_panel_style(node, variant)
     return node
 
 
