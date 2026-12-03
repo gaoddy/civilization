@@ -1294,8 +1294,9 @@ fn still_standing(field: &BattleField, id: InstanceId) -> bool {
 /// 消耗一次攻击机会；随从已离场时不做事。
 fn consume_attack(field: &mut BattleField, attacker_id: InstanceId) {
     if let Some((side, index)) = field.locate(attacker_id) {
-        field.sides[side].minions[index].attacks_left =
-            field.sides[side].minions[index].attacks_left.saturating_sub(1);
+        field.sides[side].minions[index].attacks_left = field.sides[side].minions[index]
+            .attacks_left
+            .saturating_sub(1);
     }
 }
 

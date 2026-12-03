@@ -31,14 +31,17 @@
 //!
 //! 2026-12-03 重定：新增 `MinionPlayed` 事件并计入事件哈希，两个种子的事件哈希
 //! 随之更新；对局状态与驱动逻辑未变，最终哈希不变。
+//!
+//! 2026-12-03 重定：进击机制给 19 张随从追加 `OnAttack` 技能，战斗结算改变，
+//! 两个种子的最终哈希与事件哈希同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xee84_73c3_5987_e96f);
-    assert_eq!(seed7.games[0].event_hash, 0xe382_7866_96e0_987b);
+    assert_eq!(seed7.games[0].final_hash, 0x617e_4985_161c_1d14);
+    assert_eq!(seed7.games[0].event_hash, 0x7483_072e_53fd_1890);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
     assert_eq!(seed11.games[0].final_hash, 0x57aa_b61f_2539_e5ee);
-    assert_eq!(seed11.games[0].event_hash, 0xc6f3_9a2a_7551_8306);
+    assert_eq!(seed11.games[0].event_hash, 0xccf2_26a1_2c44_781a);
 }

@@ -208,7 +208,11 @@ fn attack_trigger_fires_once_per_windfury_attack() {
         CombatSetup::default(),
     );
 
-    let damages: Vec<i32> = attacks(&log).iter().map(|attack| attack.2).take(2).collect();
+    let damages: Vec<i32> = attacks(&log)
+        .iter()
+        .map(|attack| attack.2)
+        .take(2)
+        .collect();
     assert_eq!(damages, vec![2, 3], "第一次 1+1，第二次再 +1");
 }
 
@@ -375,7 +379,7 @@ fn attack_trigger_random_effect_is_deterministic() {
 
     let log_a = simulate_with(
         &engine,
-        &[caster.clone()],
+        std::slice::from_ref(&caster),
         &[first_a, first_b],
         0,
         1,
@@ -395,10 +399,12 @@ fn attack_trigger_random_effect_is_deterministic() {
     );
 
     assert_eq!(log_a, log_b);
-    assert!(log_a
-        .defender_final
-        .iter()
-        .any(|minion| minion.stats.health.current < 5));
+    assert!(
+        log_a
+            .defender_final
+            .iter()
+            .any(|minion| minion.stats.health.current < 5)
+    );
 }
 
 /// 第一次攻击被进击取消后，连击第二次攻击照常发起。
