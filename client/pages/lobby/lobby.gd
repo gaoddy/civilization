@@ -127,6 +127,10 @@ func _connect_signals() -> void:
     _left_actions.gallery_pressed.connect(_on_gallery_pressed)
     _left_actions.account_pressed.connect(_on_account_pressed)
     _left_actions.leaderboard_pressed.connect(_on_leaderboard_pressed)
+    _friends.friend_request_sent.connect(_on_friend_request_sent)
+    _friends.friend_responded.connect(_on_friend_responded)
+    _friends.friend_removed.connect(_on_friend_removed)
+    _friends.friend_invited.connect(_on_friend_invited)
     GameStore.room_changed.connect(_on_room_changed)
     GameStore.room_closed.connect(_on_room_closed)
     GameStore.error_received.connect(_on_error)
@@ -152,13 +156,19 @@ func _render_rank() -> void:
     _rank.set_ranked(GameStore.my_tier(), GameStore.my_rating())
 
 
-## 好友入口只显示在线好友数。
+## 好友入口只显示在线好友数，并把社交快照转给抽屉。
 func _render_friends() -> void:
     var online := 0
     for friend in GameStore.friends:
         if str(friend.get("status", "")) == "online":
             online += 1
     _left_actions.set_online_friends(online)
+    _friends.set_data(
+        GameStore.friends,
+        GameStore.incoming_requests,
+        GameStore.outgoing_requests,
+        GameStore.recent_players,
+    )
 
 
 ## 默认与匹配两种模式互斥：排队时用排队卡替换段位卡，快捷操作常驻。
@@ -207,6 +217,22 @@ func _on_friends_pressed() -> void:
 
 func _close_friends() -> void:
     _friends.close()
+
+
+func _on_friend_request_sent(code: String) -> void:
+    Net.send(Protocol.MSG_FRIEND_REQUEST, {"toPlayerCode": code})
+
+
+func _on_friend_responded(player_id: String, accept: bool) -> void:
+    Net.send(Protocol.MSG_FRIEND_RESPOND, {"fromPlayerId": player_id, "accept": accept})
+
+
+func _on_friend_removed(player_id: String) -> void:
+    Net.send(Protocol.MSG_FRIEND_REMOVE, {"friendId": player_id})
+
+
+func _on_friend_invited(player_id: String) -> void:
+    Net.send(Protocol.MSG_INVITE_TO_ROOM, {"friendId": player_id})
 
 
 func _on_gallery_pressed() -> void:

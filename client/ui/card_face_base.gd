@@ -22,13 +22,15 @@ static var _line_height_cache: Dictionary = {}
 static func create_face(card_id: String, show_desc: bool, hero := false) -> Control:
     var face_node := Control.new()
     face_node.name = "CardFace"
-    # 卡面记下自己的卡与三连标记：框体材质按它取时代色与金框，不需要逐处传参。
+    # 卡面记下自己的卡、时代与三连标记：框体材质按它取时代色与金框，不需要逐处传参。
     face_node.set_meta("card_id", card_id)
     face_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
     face_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     face_node.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
     var entry := CardDB.hero(card_id) if hero else CardDB.card(card_id)
+    # 时代随卡面走：FrameMaterial 只读这份 meta，不再回查卡表。
+    face_node.set_meta("era", str(entry.get("era", "")))
     # 封面用带圆角的面板而不是色块：卡面容器只留 1px 描边，方形色块会盖住
     # 卡片四角的圆弧。
     var cover := Panel.new()
@@ -244,7 +246,7 @@ static func add_frame(face_node: Control, hero := false) -> void:
     face_node.add_child(CardFrame.create())
     # 框体材质叠在卡面最外层：按时代取合金色，三连换成足金；卡内信息条等子面板
     # 由 `_collect` 跳过，保证一张卡只有一圈边框。
-    var era := str(CardDB.card(str(face_node.get_meta("card_id", ""))).get("era", ""))
+    var era := str(face_node.get_meta("era", ""))
     FrameMaterial.apply(face_node, FrameMaterial.Style.BEVEL, {
         "tint": FrameMaterial.tint_for_era(era),
         "golden": bool(face_node.get_meta("golden", false)),

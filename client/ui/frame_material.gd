@@ -93,15 +93,13 @@ static func golden_tint() -> Color:
 static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRect:
 	if target == null or shader() == null:
 		return null
-	# 卡面自动时代装饰：直接 apply 的卡面（商店/手牌/棋盘在刷新时重建）也按卡表
-	# 补 era_index，不依赖外层 `apply_to_tree` 的整页扫描。
+	# 卡面自动时代装饰：直接 apply 的卡面（商店/手牌/棋盘在刷新时重建）也按卡面
+	# 自带的 `era` meta 补 era_index，不依赖外层 `apply_to_tree` 的整页扫描。
 	if not opts.has("era_index"):
-		var card_id := str(target.get_meta("card_id", ""))
-		if card_id != "":
-			var era := str(CardDB.card(card_id).get("era", ""))
-			if ERA_INDEX.has(era):
-				opts = opts.duplicate()
-				opts["era_index"] = ERA_INDEX[era]
+		var era := str(target.get_meta("era", ""))
+		if ERA_INDEX.has(era):
+			opts = opts.duplicate()
+			opts["era_index"] = ERA_INDEX[era]
 	var holder := target.get_node_or_null(HOLDER_NAME) as Node
 	var overlay := holder.get_node_or_null(OVERLAY_NAME) as ColorRect if holder != null else null
 	if overlay == null:
@@ -292,7 +290,7 @@ static func _options_for(target: Control, base: Dictionary) -> Dictionary:
 	var opts := base.duplicate()
 	var face := _card_face(target)
 	if face != null:
-		var era := str(CardDB.card(str(face.get_meta("card_id", ""))).get("era", ""))
+		var era := str(face.get_meta("era", ""))
 		opts["tint"] = tint_for_era(era)
 		opts["golden"] = bool(face.get_meta("golden", false))
 		# 自动应用时代纹样装饰

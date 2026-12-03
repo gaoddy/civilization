@@ -2,11 +2,25 @@ class_name FriendsPanel
 extends PopupLayer
 ## 好友浮层：添加好友、处理申请、管理好友与从最近队友回加。
 ##
-## 组件自己订阅 `GameStore.social_changed` 并渲染；接受、拒绝、删除与回加直接
-## 发对应消息。宿主只负责打开/关闭，并把服务端错误转进浮层。Esc 与关闭按钮
-## 发出 `closed`，由页面决定收起；遮罩与居中由 `PopupLayer` 承担。
+## 数据由页面通过 `set_data` 注入，组件只发意图信号，不直接读全局状态或发送消息。
+## 宿主负责订阅 `social_changed`、转发数据与消息；服务端错误仍由宿主转进浮层。
+## Esc 与关闭按钮发出 `closed`，由页面决定收起；遮罩与居中由 `PopupLayer` 承担。
 
 signal closed
+## 添加好友：页面把玩家码发给服务端。
+signal friend_request_sent(code: String)
+## 处理好友申请：页面按接受/拒绝发消息。
+signal friend_responded(player_id: String, accept: bool)
+## 删除好友。
+signal friend_removed(player_id: String)
+## 邀请好友进入房间。
+signal friend_invited(player_id: String)
+
+## 页面注入的社交快照；渲染只读这份本地数据。
+var _friends: Array = []
+var _incoming: Array = []
+var _outgoing: Array = []
+var _recent: Array = []
 
 var _panel: PanelContainer
 var _header: HBoxContainer
@@ -18,7 +32,7 @@ var _incoming_title: Label
 var _incoming_box: VBoxContainer
 var _friends_box: VBoxContainer
 var _recent_box: VBoxContainer
-var _outgoing: Label
+var _outgoing_label: Label
 ## 邀请模式：好友行出现邀请按钮，由房主从大厅座位列表打开。
 var _invite_mode := false
 
@@ -63,9 +77,9 @@ func _init() -> void:
     body.add_theme_constant_override("separation", UITheme.space("space-sm"))
     _scroll.add_child(body)
 
-    _outgoing = UIControls.label("", UITheme.font_size("font-body-sm"))
-    _outgoing.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
-    body.add_child(_outgoing)
+    _outgoing_label = UIControls.label("", UITheme.font_size("font-body-sm"))
+    _outgoing_label.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
+    body.add_child(_outgoing_label)
 
     _incoming_title = UIControls.label(tr("ui.lobby.incoming_section"), UITheme.font_size("font-title"), false)
     _incoming_title.name = "IncomingSectionTitle"
@@ -114,16 +128,17 @@ func _ready() -> void:
     # 安全区包裹会重新挂载子节点并再触发一次 `_ready`，连接前先判重。
     if not resized.is_connected(_sync_layout):
         resized.connect(_sync_layout)
-    if not GameStore.social_changed.is_connected(_render):
-        GameStore.social_changed.connect(_render)
     _sync_layout()
     _render()
 
 
-func _exit_tree() -> void:
-    # 浮层随宿主页面一起释放；不主动断开会让全局信号持有已释放的节点。
-    if GameStore.social_changed.is_connected(_render):
-        GameStore.social_changed.disconnect(_render)
+## 页面注入最新社交快照；每次刷新后按这份数据重算列表。
+func set_data(friends: Array, incoming: Array, outgoing: Array, recent: Array) -> void:
+    _friends = friends
+    _incoming = incoming
+    _outgoing = outgoing
+    _recent = recent
+    _render()
 
 
 ## 打开浮层；列表按当前社交状态重算。
@@ -189,23 +204,23 @@ func _fixed_height() -> float:
 func _render() -> void:
     if _incoming_box == null:
         return
-    _outgoing.visible = not GameStore.outgoing_requests.is_empty()
-    _outgoing.text = tr("ui.lobby.outgoing_hint") % GameStore.outgoing_requests.size()
+    _outgoing_label.visible = not _outgoing.is_empty()
+    _outgoing_label.text = tr("ui.lobby.outgoing_hint") % _outgoing.size()
 
     # 没有待处理申请时整块申请区不显示，不渲染占位提示。
-    var has_incoming := not GameStore.incoming_requests.is_empty()
+    var has_incoming := not _incoming.is_empty()
     _incoming_title.visible = has_incoming
     _incoming_box.visible = has_incoming
     UIControls.clear(_incoming_box)
-    for request in GameStore.incoming_requests:
+    for request in _incoming:
         var row := FriendRequestRow.new(request)
         row.responded.connect(_on_respond_pressed)
         _incoming_box.add_child(row)
 
     UIControls.clear(_friends_box)
-    if GameStore.friends.is_empty():
+    if _friends.is_empty():
         _friends_box.add_child(UIControls.empty_hint(tr("ui.lobby.no_friends")))
-    for friend in GameStore.friends:
+    for friend in _friends:
         var row := FriendRow.new(friend)
         row.removed.connect(_on_remove_pressed)
         var handler := _on_invite_pressed if _invite_mode else Callable()
@@ -213,9 +228,9 @@ func _render() -> void:
         _friends_box.add_child(row)
 
     UIControls.clear(_recent_box)
-    if GameStore.recent_players.is_empty():
+    if _recent.is_empty():
         _recent_box.add_child(UIControls.empty_hint(tr("ui.lobby.no_recent")))
-    for player in GameStore.recent_players:
+    for player in _recent:
         var row := RecentPlayerRow.new(player)
         row.add_requested.connect(_add_friend_by_code)
         _recent_box.add_child(row)
@@ -236,22 +251,22 @@ func _add_friend_by_code(raw_code: String) -> void:
     if code.length() != 6 or not code.is_valid_int():
         _set_status(tr("ui.lobby.invalid_player_code"), true)
         return
-    Net.send(Protocol.MSG_FRIEND_REQUEST, {"toPlayerCode": code})
+    friend_request_sent.emit(code)
     _set_status(tr("ui.lobby.request_sent") % code)
 
 
 func _on_respond_pressed(player_id: String, accept: bool) -> void:
-    Net.send(Protocol.MSG_FRIEND_RESPOND, {"fromPlayerId": player_id, "accept": accept})
+    friend_responded.emit(player_id, accept)
 
 
 func _on_remove_pressed(player_id: String) -> void:
-    Net.send(Protocol.MSG_FRIEND_REMOVE, {"friendId": player_id})
+    friend_removed.emit(player_id)
 
 
 func _on_invite_pressed(player_id: String) -> void:
-    Net.send(Protocol.MSG_INVITE_TO_ROOM, {"friendId": player_id})
+    friend_invited.emit(player_id)
     var name := player_id
-    for friend in GameStore.friends:
+    for friend in _friends:
         if str(friend.get("playerId", "")) == player_id:
             name = str(friend.get("displayName", player_id))
             break
