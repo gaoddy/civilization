@@ -6,7 +6,8 @@ extends Node
 
 var _failures := 0
 
-## `children` 为安全区内直接子节点数，包含页面在 `_ready()` 末尾挂入的时代过渡装饰 `EraTransition`。
+## `children` 为安全区内直接子节点数，包含页面在 `_ready()` 末尾挂入的时代过渡装饰 `EraTransition`
+## 与对局页的分区线 `ZoneRules`。
 const PAGES := [
     {
         "path": "res://pages/login/login.tscn",
@@ -39,8 +40,9 @@ const PAGES := [
     },
     {
         "path": "res://pages/game/game.tscn",
-        "children": 9,
+        "children": 10,
         "direct_names": [
+            "ZoneRules",
             "AimLayer",
             "MinionDetailLayer",
             "ChooserOverlay",

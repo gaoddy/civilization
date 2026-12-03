@@ -11,9 +11,9 @@
 | 槽位 | 资源 | 像素尺寸 | 取用入口 | 无图回退 |
 | --- | --- | --- | --- | --- |
 | 软件背景 | `client/assets/common/ui/bg/bg_main.png` | 512×512 | `UIControls.background()` | `color-bg` 纯色 |
-| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)` | 统一语义面板 `panel_style("page")` |
-| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/` | 同上 |
-| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/` | 同上 |
+| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)`；分区线另由 `GameZoneRules` 绘制 | 统一语义面板 `panel_style("page")` |
+| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/`；单独出图 | 同上 |
+| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/`；单独出图 | 同上 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
 | 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
