@@ -946,8 +946,13 @@ def source_section(text):
 
 SCIENCE_BACKING_LABELS = ("描述", "定义", "科学意义", "科学价值", "对人类的意义", "相关小故事", "风险")
 
+SCIENCE_BACKING_ERAS = (
+    "prehistoric", "primitive", "classical", "feudal", "industrial", "modern", "future")
+
+SCIENCE_BACKING_HEADING_RE = re.compile(r"(?m)^## 科普背书\s*$")
+
 SCIENCE_BACKING_LABEL_RE = re.compile(
-    r"(?m)^\*\*(描述|定义|科学意义|科学价值|对人类的意义|相关小故事|风险)\*\*：\s*(.*)$")
+    r"(?m)^\*\*(描述|定义|科学意义|科学价值|对人类的意义|相关小故事|风险)\*\*：[ \t]*(.*)$")
 
 
 def science_backing_section(text):
@@ -956,14 +961,22 @@ def science_backing_section(text):
 
 
 def science_backing_errors(text):
+    errors = []
+    headings = list(SCIENCE_BACKING_HEADING_RE.finditer(text))
+    if len(headings) != 1:
+        errors.append(f"「## 科普背书」应恰好出现一次，实际 {len(headings)} 次")
+    source = re.search(r"(?m)^## 出处\s*$", text)
+    if headings and source and headings[0].start() < source.start():
+        errors.append("「## 科普背书」应位于「## 出处」之后")
     section = science_backing_section(text)
     if section is None:
-        return ["缺少「## 科普背书」"]
+        errors.append("缺少「## 科普背书」")
+        return errors
     if not section:
-        return ["「## 科普背书」内容为空"]
+        errors.append("「## 科普背书」内容为空")
+        return errors
     matches = list(SCIENCE_BACKING_LABEL_RE.finditer(section))
     labels = [m.group(1) for m in matches]
-    errors = []
     if labels != list(SCIENCE_BACKING_LABELS):
         errors.append(f"标签应为 {'、'.join(SCIENCE_BACKING_LABELS)}，实际为 {'、'.join(labels) or '无'}")
     for index, match in enumerate(matches):
@@ -972,6 +985,24 @@ def science_backing_errors(text):
         if not section[start:end].strip():
             errors.append(f"「{match.group(1)}」内容为空")
     return errors
+
+
+def science_backing_scope(raw, eras):
+    """按 --science-backing-era 过滤；返回 (待校验文档, 错误)。
+
+    `__none__` 表示显式跳过科普背书校验；未知时代名直接报错。
+    """
+    if not eras:
+        return raw, []
+    if eras == {"__none__"}:
+        return [], []
+    unknown = sorted(eras - set(SCIENCE_BACKING_ERAS) - {"__none__"})
+    if unknown:
+        return [], [f"未知时代：{'、'.join(unknown)}"]
+    selected = [doc for doc in raw if doc.get("era") in eras]
+    if not selected:
+        return [], ["--science-backing-era 未匹配任何卡牌"]
+    return selected, []
 
 
 def check_card_science_backing(raw, kind="cards"):
@@ -2020,8 +2051,9 @@ def main():
     check_card_rendering(hero_cards, skill_map, "heroes")
     check_card_sources(raw)
     check_card_sources(hero_cards, "heroes")
-    backing_raw = raw if not science_backing_eras else [
-        c for c in raw if c.get("era") in science_backing_eras]
+    backing_raw, scope_errors = science_backing_scope(raw, science_backing_eras)
+    for message in scope_errors:
+        fail(message)
     check_card_science_backing(backing_raw)
     check_enemy_selectors(raw)
     check_auras(minions)
