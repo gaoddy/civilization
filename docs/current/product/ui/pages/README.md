@@ -4,6 +4,7 @@
 
 | 页面 | 场景 | 文档 |
 | --- | --- | --- |
+| 登录 | `client/pages/login/login.tscn` | [login.md](login.md) |
 | 大厅 | `client/pages/lobby/lobby.tscn` | [lobby.md](lobby.md) |
 | 房间等待区 | `client/pages/room/room.tscn` | [room.md](room.md) |
 | 对局 | `client/pages/game/game.tscn` | [game.md](game.md) |
@@ -12,4 +13,3 @@
 | 排行榜 | `client/pages/leaderboard/leaderboard.tscn` | [leaderboard.md](leaderboard.md) |
 | 个人主页 | `client/pages/profile/profile.tscn` | [profile.md](profile.md) |
 
-登录尚未单独成文。

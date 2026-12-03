@@ -3,17 +3,8 @@ extends Control
 ##
 ## 两个渠道共用连接与认证消息，页面只按 `Platform.channel()` 决定展示分支。
 
-var _status: Label
-var _login_button: Button
-var _phone: LineEdit
-var _code: LineEdit
-var _name: LineEdit
-var _retry_button: Button
-var _exit_button: Button
-## Steam 首次登录昵称被占用或非法时展开的名字输入区。
-var _name_prompt: VBoxContainer
-var _steam_name: LineEdit
-var _name_submit: Button
+## 展示区块由 `LoginPanel` 承载；页面只保留认证流程与导航。
+var _panel: LoginPanel
 
 var _steam_ticket := ""
 var _steam_persona := ""
@@ -43,7 +34,7 @@ func _ready() -> void:
         return
     if Platform.is_steam():
         _begin_steam_login.call_deferred()
-    if LocalServer.enabled and LocalServer.auto_flow and _login_button != null:
+    if LocalServer.enabled and LocalServer.auto_flow and _panel.login_button != null:
         # 先订阅再延迟触发：LocalServer 的 failed 也通过 call_deferred 发出，
         # 在延迟回调里才订阅会漏掉启动阶段的失败。
         LocalServer.server_ready.connect(_on_local_server_ready, CONNECT_ONE_SHOT)
@@ -58,95 +49,23 @@ func _build() -> void:
     center.set_anchors_preset(Control.PRESET_FULL_RECT)
     add_child(center)
 
-    var box := VBoxContainer.new()
-    box.custom_minimum_size = Vector2(440, 0)
-    box.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
-    center.add_child(box)
-
-    box.add_child(UIControls.label(tr("ui.login.title"), UITheme.font_size("font-display-lg")))
-    if Platform.is_steam():
-        _build_steam(box)
-    else:
-        _build_dev(box)
-
-
-func _build_dev(box: VBoxContainer) -> void:
-    box.add_child(UIControls.label(tr("ui.login.subtitle"), UITheme.font_size("font-body")))
-    box.add_child(HSeparator.new())
-
-    _phone = _add_field(box, tr("ui.login.phone"), "13900000000")
-    _code = _add_field(box, tr("ui.login.code"), "123456")
-    _name = _add_field(box, tr("ui.login.display_name"), tr("ui.login.default_display_name"))
-
-    _login_button = UIControls.button(tr("ui.login.submit"))
-    _login_button.name = "LoginButton"
-    _login_button.pressed.connect(_on_login_pressed)
-    box.add_child(_login_button)
-
-    _status = UIControls.label("", UITheme.font_size("font-body"))
-    _status.name = "StatusLabel"
-    box.add_child(_status)
-
-
-func _build_steam(box: VBoxContainer) -> void:
-    box.add_child(UIControls.label(tr("ui.login.steam.subtitle"), UITheme.font_size("font-body")))
-    box.add_child(HSeparator.new())
-
-    _status = UIControls.label(tr("ui.login.steam.starting"), UITheme.font_size("font-body"))
-    _status.name = "StatusLabel"
-    box.add_child(_status)
-
-    _build_steam_name_prompt(box)
-
-    _retry_button = UIControls.button(tr("ui.login.steam.retry"))
-    _retry_button.name = "RetryButton"
-    _retry_button.pressed.connect(_on_retry_pressed)
-    _retry_button.visible = false
-    box.add_child(_retry_button)
-
-    _exit_button = UIControls.button(tr("ui.login.steam.exit"))
-    _exit_button.name = "ExitButton"
-    _exit_button.pressed.connect(_on_exit_pressed)
-    box.add_child(_exit_button)
-
-
-func _add_field(parent: VBoxContainer, title: String, value: String) -> LineEdit:
-    var field := FormField.new(title, value)
-    parent.add_child(field)
-    return field.edit
-
-
-## 昵称被占用或非法时展开：玩家输入新名字，用同一票据重发认证。
-func _build_steam_name_prompt(box: VBoxContainer) -> void:
-    _name_prompt = VBoxContainer.new()
-    _name_prompt.name = "SteamNamePrompt"
-    _name_prompt.visible = false
-    _name_prompt.add_theme_constant_override("separation", UITheme.space("space-md"))
-    box.add_child(_name_prompt)
-
-    _steam_name = _add_field(_name_prompt, tr("ui.login.display_name"), "")
-    _steam_name.name = "SteamNameField"
-    _steam_name.max_length = 20
-
-    _name_prompt.add_child(
-        UIControls.label(tr("ui.login.steam.name_rule"), UITheme.font_size("font-body-sm"))
-    )
-
-    _name_submit = UIControls.button(tr("ui.login.steam.name_submit"))
-    _name_submit.name = "SteamNameSubmitButton"
-    _name_submit.pressed.connect(_on_steam_name_submit)
-    _name_prompt.add_child(_name_submit)
+    _panel = LoginPanel.new(Platform.is_steam())
+    _panel.login_pressed.connect(_on_login_pressed)
+    _panel.retry_pressed.connect(_on_retry_pressed)
+    _panel.exit_pressed.connect(_on_exit_pressed)
+    _panel.name_submit_pressed.connect(_on_steam_name_submit)
+    center.add_child(_panel)
 
 
 func _on_login_pressed() -> void:
-    _login_button.disabled = true
+    _panel.login_button.disabled = true
     if GameStore.session_replaced:
         # 顶号后连接已被主动停下：先重新拉起连接，由 `connected` 回调继续认证。
         GameStore.session_replaced = false
         Net.resume()
-        _status.text = tr("ui.login.connecting") % Net.default_url()
+        _panel.status.text = tr("ui.login.connecting") % Net.default_url()
         return
-    _status.text = tr("ui.login.connecting") % Net.default_url()
+    _panel.status.text = tr("ui.login.connecting") % Net.default_url()
     if Net.is_open():
         _on_connected()
     else:
@@ -161,8 +80,8 @@ func _auto_login() -> void:
     if LocalServer.is_server_ready():
         _on_login_pressed()
         return
-    _login_button.disabled = true
-    _status.text = tr("ui.login.connecting") % Net.default_url()
+    _panel.login_button.disabled = true
+    _panel.status.text = tr("ui.login.connecting") % Net.default_url()
 
 
 func _on_local_server_ready() -> void:
@@ -171,19 +90,19 @@ func _on_local_server_ready() -> void:
 
 func _on_local_server_failed(reason: String) -> void:
     _local_failed = true
-    _status.text = reason
-    _login_button.disabled = false
+    _panel.status.text = reason
+    _panel.login_button.disabled = false
 
 
 ## Steam 自动登录：启动检查 → 取票 → 连接服务端 → 发认证。
 func _begin_steam_login() -> void:
-    _retry_button.visible = false
-    _retry_button.disabled = true
+    _panel.retry_button.visible = false
+    _panel.retry_button.disabled = true
     var startup := Platform.startup_error
     if startup != "":
         _show_steam_failure(startup)
         return
-    _status.text = tr("ui.login.steam.signing_in")
+    _panel.status.text = tr("ui.login.steam.signing_in")
     await _steam_sign_in()
 
 
@@ -194,7 +113,7 @@ func _steam_sign_in() -> void:
         return
     _steam_ticket = str(result.get("ticket", ""))
     _steam_persona = str(result.get("personaName", ""))
-    _status.text = tr("ui.login.steam.connecting")
+    _panel.status.text = tr("ui.login.steam.connecting")
     if Net.is_open():
         _send_steam_auth()
     else:
@@ -205,13 +124,13 @@ func _send_steam_auth() -> void:
     if _steam_ticket == "":
         _show_steam_failure("auth_failed")
         return
-    _status.text = tr("ui.login.steam.authenticating")
+    _panel.status.text = tr("ui.login.steam.authenticating")
     GameStore.login_steam(_steam_ticket, _steam_persona)
 
 
 func _on_retry_pressed() -> void:
-    _retry_button.visible = false
-    _retry_button.disabled = true
+    _panel.retry_button.visible = false
+    _panel.retry_button.disabled = true
     if GameStore.session_replaced:
         GameStore.session_replaced = false
         Net.resume()
@@ -219,7 +138,7 @@ func _on_retry_pressed() -> void:
     if startup != "":
         _show_steam_failure(startup)
         return
-    _status.text = tr("ui.login.steam.signing_in")
+    _panel.status.text = tr("ui.login.steam.signing_in")
     await _steam_sign_in()
 
 
@@ -229,32 +148,32 @@ func _on_exit_pressed() -> void:
 
 ## 失败状态只保留一个文案，并给出唯一出口：「重试」。
 func _show_steam_failure(reason: String) -> void:
-    _name_prompt.visible = false
-    _status.text = _steam_failure_text(reason)
-    _retry_button.visible = true
-    _retry_button.disabled = false
+    _panel.name_prompt.visible = false
+    _panel.status.text = _steam_failure_text(reason)
+    _panel.retry_button.visible = true
+    _panel.retry_button.disabled = false
 
 
 ## 昵称被占用或非法：展开名字输入区，玩家换名后用同一票据重发。
 func _show_steam_name_prompt(code: String) -> void:
-    _retry_button.visible = false
-    _name_prompt.visible = true
-    _name_submit.disabled = false
-    _name_submit.text = tr("ui.login.steam.name_submit")
-    _status.text = UIWording.error_tooltip(code)
-    _steam_name.grab_focus()
+    _panel.retry_button.visible = false
+    _panel.name_prompt.visible = true
+    _panel.name_submit.disabled = false
+    _panel.name_submit.text = tr("ui.login.steam.name_submit")
+    _panel.status.text = UIWording.error_tooltip(code)
+    _panel.steam_name.grab_focus()
 
 
 func _on_steam_name_submit() -> void:
-    var value := _steam_name.text.strip_edges()
+    var value := _panel.steam_name.text.strip_edges()
     if value.length() < 2 or value.length() > 20:
-        _status.text = UIWording.error_text(Protocol.ERROR_DISPLAY_NAME_INVALID)
+        _panel.status.text = UIWording.error_text(Protocol.ERROR_DISPLAY_NAME_INVALID)
         return
     if _steam_ticket == "":
         _show_steam_failure("auth_failed")
         return
-    _name_submit.disabled = true
-    _status.text = tr("ui.login.steam.authenticating")
+    _panel.name_submit.disabled = true
+    _panel.status.text = tr("ui.login.steam.authenticating")
     GameStore.login_steam(_steam_ticket, _steam_persona, value)
 
 
@@ -282,12 +201,12 @@ func _on_connected() -> void:
     if Platform.is_steam():
         _send_steam_auth()
         return
-    _status.text = tr("ui.login.authenticating")
+    _panel.status.text = tr("ui.login.authenticating")
     var payload := {
-        "phone": _phone.text.strip_edges(),
-        "code": _code.text.strip_edges(),
+        "phone": _panel.phone.text.strip_edges(),
+        "code": _panel.code.text.strip_edges(),
     }
-    var display_name := _name.text.strip_edges()
+    var display_name := _panel.display_name.text.strip_edges()
     if display_name != "":
         payload["displayName"] = display_name
         GameStore.display_name = display_name
@@ -317,9 +236,9 @@ func _show_session_replaced() -> void:
     if Platform.is_steam():
         _show_steam_failure(Protocol.ERROR_SESSION_REPLACED)
         return
-    _status.text = UIWording.error_text(Protocol.ERROR_SESSION_REPLACED)
-    _status.tooltip_text = UIWording.error_tooltip(Protocol.ERROR_SESSION_REPLACED)
-    _login_button.disabled = false
+    _panel.status.text = UIWording.error_text(Protocol.ERROR_SESSION_REPLACED)
+    _panel.status.tooltip_text = UIWording.error_tooltip(Protocol.ERROR_SESSION_REPLACED)
+    _panel.login_button.disabled = false
 
 
 ## 顶号在登录页生效：用户已在本页时直接刷新提示，不重复切场景。
@@ -335,8 +254,8 @@ func _on_disconnected() -> void:
     if Platform.is_steam():
         _show_steam_failure("network")
         return
-    _status.text = tr("ui.login.disconnected")
-    _login_button.disabled = false
+    _panel.status.text = tr("ui.login.disconnected")
+    _panel.login_button.disabled = false
 
 
 func _on_error() -> void:
@@ -353,6 +272,6 @@ func _on_error() -> void:
             return
         _show_steam_failure(code)
         return
-    _status.text = UIWording.error_text(code)
-    _status.tooltip_text = UIWording.error_tooltip(code)
-    _login_button.disabled = false
+    _panel.status.text = UIWording.error_text(code)
+    _panel.status.tooltip_text = UIWording.error_tooltip(code)
+    _panel.login_button.disabled = false

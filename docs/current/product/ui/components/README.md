@@ -40,6 +40,7 @@
 | 房间准备状态图标 | 页面 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [room-status-icon.md](room-status-icon.md) |
 | 房间角标图标按钮 | 页面 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [room-icon-button.md](room-icon-button.md) |
 | 账号身份区 | 页面 | `AccountNameSection`（`client/pages/account/account_name_section.gd`） | 本文件 |
+| 登录表单 | 页面 | `LoginPanel`（`client/pages/login/login_panel.gd`） | 本文件 |
 | 账号头像区 | 页面 | `AccountAvatarSection`（`client/pages/account/account_avatar_section.gd`） | 本文件 |
 | 账号手机号区 | 页面 | `AccountPhoneSection`（`client/pages/account/account_phone_section.gd`） | 本文件 |
 | 改名弹窗 | 页面 | `AccountNameDialog`（`client/pages/account/account_name_dialog.gd`） | 本文件 |
@@ -53,6 +54,7 @@
 - 共享层按 `class_name` 直接实例化：跨两个及以上页面复用的组件放 `client/ui/`，只服务一个页面的组件放 `client/pages/<页面>/`；页面只做骨架与装配，不内联展示区块。
 - `client/ui/` 分三层：根目录是令牌与基础设施（`theme`、`format`、`wording`、`navigation`、`page_backgrounds`、`art`）；`base/` 是不认识业务概念的通用控件；`business/` 是认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类；共享组件不直接引用 `GameStore` / `Net`。
 - 通用表单行由 `FormField`（`client/ui/base/form_field.gd`）承担：标题 + 输入框，输入框交给调用方；登录页、账号改名与手机号表单共用。
+- 登录页表单在 `client/pages/login/login_panel.gd`：`LoginPanel` 按渠道构建开发登录或 Steam 登录区块，只发提交、重试、退出与改名提交信号；连接、取票、顶号与导航仍由 `login.gd` 负责。
 - 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 个人主页区块都在 `client/pages/profile/`：`ProfileHeader`（标题与返回）、`ProfileIdentityCard`（头像、显示名与当前段位）、`ProfileStatsRow`（积分 / 最高段位 / 前 4 名比例三联）、`ProfileRecentCard`（最近战绩与单局行）、`ProfileLoadingHint`（加载态）。组件只接收页面传入的 `PlayerProfile`，请求仍由 `profile.gd` 经 `GameStore` 发出。
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。

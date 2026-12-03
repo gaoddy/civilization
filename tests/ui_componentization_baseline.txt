@@ -2,8 +2,6 @@
 # 格式：检查名|相对路径|行内容；同一行内容出现多次就重复写多行。
 # Task 7 结束时本文件必须为空并删除。
 test_page_entries_build_no_display_blocks|pages/game/game.gd|_era_flash = ColorRect.new()
-test_page_entries_build_no_display_blocks|pages/login/login.gd|box.add_child(HSeparator.new())
-test_page_entries_build_no_display_blocks|pages/login/login.gd|box.add_child(HSeparator.new())
 test_page_entries_build_no_display_blocks|pages/result/result.gd|content.add_child(HSeparator.new())
 test_page_entries_build_no_display_blocks|pages/result/result.gd|content.add_child(HSeparator.new())
 test_page_entries_build_no_display_blocks|pages/room/room.gd|_leave_dialog = ConfirmationDialog.new()
@@ -23,8 +21,6 @@ test_page_entries_have_no_theme_overrides|pages/leaderboard/leaderboard.gd|margi
 test_page_entries_have_no_theme_overrides|pages/lobby/lobby.gd|column.add_theme_constant_override("separation", UITheme.space("space-md"))
 test_page_entries_have_no_theme_overrides|pages/lobby/lobby.gd|columns.add_theme_constant_override("separation", UITheme.space("space-2xl"))
 test_page_entries_have_no_theme_overrides|pages/lobby/lobby.gd|margin.add_theme_constant_override(
-test_page_entries_have_no_theme_overrides|pages/login/login.gd|_name_prompt.add_theme_constant_override("separation", UITheme.space("space-md"))
-test_page_entries_have_no_theme_overrides|pages/login/login.gd|box.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|actions.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|block.add_theme_constant_override("separation", UITheme.space("space-sm"))
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|content.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
