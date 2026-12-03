@@ -6,6 +6,8 @@
 # （设备锁屏时启动会失败，安装不受影响）。
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 APP="${IOS_APP:-}"
 BUNDLE_ID=com.civilization.banner
 
@@ -33,44 +35,8 @@ xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
 
 DEVICE=${IOS_DEVICE:-}
 if [ -z "$DEVICE" ]; then
-  # 新版 Xcode 把硬件与连接信息移到 properties，旧字段已标记废弃：优先读新字段并回退。
-  SELECTED=$(/usr/bin/python3 - "$DEVICES_JSON" "$DEVICE_TYPE_NAME" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], encoding="utf-8") as handle:
-    devices = json.load(handle)["result"]["devices"]
-
-device_type = sys.argv[2]
-
-# devicectl 的 State 列把可局域网访问的已配对设备显示为 available (paired)，
-# JSON 里对应 state=disconnected + pairingState=paired；只有 state=unavailable
-# 才不可用。优先选已建立连接的设备，其次选已配对可唤醒的设备。
-candidates = []
-
-for device in devices:
-    properties = device.get("properties") or {}
-    hardware = properties.get("hardware") or device.get("hardwareProperties") or {}
-    connection = properties.get("connection") or device.get("connectionProperties") or {}
-    if hardware.get("deviceType") != device_type:
-        continue
-    state = connection.get("state") or connection.get("tunnelState") or ""
-    if state == "unavailable":
-        continue
-    if connection.get("pairingState") not in (None, "paired"):
-        continue
-    udid = hardware.get("udid") or device.get("identifier")
-    if not udid:
-        continue
-    name = (device.get("deviceProperties") or {}).get("name") or hardware.get("marketingName") or udid
-    candidates.append((0 if state == "connected" else 1, udid, name))
-
-if candidates:
-    candidates.sort(key=lambda item: item[0])
-    _, udid, name = candidates[0]
-    print("%s\t%s" % (udid, name))
-PY
-)
+  # 设备选择在 scripts/ios_device.py：只选同类型真机，排除已启动的模拟器。
+  SELECTED=$(/usr/bin/python3 "$SCRIPT_DIR/ios_device.py" "$DEVICES_JSON" "$DEVICE_TYPE_NAME") || SELECTED=""
   if [ -z "$SELECTED" ]; then
     echo "没有可用的 ${DEVICE_TYPE_NAME}：先接线并在 Xcode → Window → Devices and Simulators 中信任设备，" >&2
     echo "或用 IOS_DEVICE=<设备名|UDID> 指定。当前设备：" >&2
