@@ -3,9 +3,10 @@
 mod common;
 
 use common::{categories_for, effects_of, minion, test_catalog, test_playstyles};
-use rule_engine::combat::{CombatAction, CombatLog, CombatSetup, simulate_with};
+use rule_engine::combat::{CombatAction, CombatLog, CombatSetup, keyword_set, simulate_with};
 use rule_engine::data::{Card, CardType, Catalog, Playstyle, Skill};
 use rule_engine::engine::Engine;
+use rule_engine::keyword::Keyword;
 use rule_engine::rng::RngStreams;
 use rule_engine::state::InstanceId;
 
@@ -419,12 +420,17 @@ fn attack_trigger_cancel_keeps_windfury_second_attack() {
         &["windfury"],
         "OnAttack|DealDamage|target|amount=1",
     );
-    add_attack_card(&mut catalog, "dummy", 0, 1, &[], "[]");
+    // 嘲讽保证第一次攻击必打 dummy；它被进击击杀后第二次只能打 tough。
+    add_attack_card(&mut catalog, "dummy", 0, 1, &["taunt"], "[]");
     add_attack_card(&mut catalog, "tough", 0, 5, &[], "[]");
     let (engine, _) = Engine::new(catalog, [23u8; 32], test_playstyles());
     let runner = minion(&engine.catalog, 1, "runner");
     let mut first = minion(&engine.catalog, 2, "dummy");
     let mut second = minion(&engine.catalog, 3, "tough");
+    assert!(
+        keyword_set(&engine.catalog, &first).contains(Keyword::Taunt),
+        "dummy 应带嘲讽"
+    );
     first.cannot_attack = true;
     second.cannot_attack = true;
 
@@ -439,6 +445,48 @@ fn attack_trigger_cancel_keeps_windfury_second_attack() {
         CombatSetup::default(),
     );
 
-    assert_eq!(attacks(&log)[0], (1, 3, 1, false), "第二次攻击重新选目标");
+    assert!(
+        attacks(&log).iter().all(|(_, target, _, _)| *target == 3),
+        "第一次攻击被取消，不应出现打 dummy 的 Attack"
+    );
+    assert_eq!(
+        attacks(&log).first().copied(),
+        Some((1, 3, 1, false)),
+        "第二次攻击重新选目标打 tough"
+    );
     assert!(log.action_count < 200);
+}
+
+/// 细菌王者的「进击：获得传染」是战斗期限的关键词，不是永久叠层：
+/// 本次攻击给目标上传染，自身持久层数不增长。
+#[test]
+fn committed_attack_contagion_grants_keyword_not_layers() {
+    let mut catalog = test_catalog();
+    add_attack_card(&mut catalog, "wall", 0, 5, &[], "[]");
+    let (engine, _) = Engine::new(catalog, [31u8; 32], test_playstyles());
+    let attacker = minion(&engine.catalog, 1, "bacteria-king");
+    let mut wall = minion(&engine.catalog, 2, "wall");
+    wall.cannot_attack = true;
+
+    let log = simulate_with(
+        &engine,
+        &[attacker],
+        &[wall],
+        0,
+        1,
+        0,
+        &mut rng(),
+        CombatSetup::default(),
+    );
+
+    assert!(
+        log.actions
+            .iter()
+            .any(|action| matches!(action, CombatAction::ContagionApplied { target: 2 })),
+        "进击获得的传染应让本次攻击给目标叠 1 层"
+    );
+    assert_eq!(
+        log.attacker_final[0].contagion, 0,
+        "进击不应给攻击者写回持久传染层数"
+    );
 }
