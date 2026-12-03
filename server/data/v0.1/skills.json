@@ -490,10 +490,8 @@
         "params": {
           "duration": "combat",
           "keyword": {
-            "keyword": "contagion",
-            "value": 1
-          },
-          "value": 1
+            "keyword": "contagion"
+          }
         },
         "selector": {
           "kind": "self"

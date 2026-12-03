@@ -1,6 +1,6 @@
 ---
 id: attack-self-contagion
-template: attack-self-contagion(level=1)
+template: attack-self-contagion
 ---
 
 # attack-self-contagion
@@ -15,4 +15,4 @@ template: attack-self-contagion(level=1)
 
 ## 效果
 
-进击：获得 1 层传染直到本回合结束
+进击：获得传染直到本回合结束

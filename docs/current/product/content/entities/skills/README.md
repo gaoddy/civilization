@@ -21,7 +21,7 @@
 | [archimedes-lever](archimedes-lever.md) | battlecry | 战吼：使一个友方机械随从获得 +2 攻击力 | 1 |
 | [aristotle-classification](aristotle-classification.md) | 无 | 你的爬行纲随从获得 +0/+1 | 1 |
 | [attack-self-armor-2](attack-self-armor-2.md) | 无 | 进击：获得减伤 2 直到本回合结束 | 2 |
-| [attack-self-contagion](attack-self-contagion.md) | 无 | 进击：获得 1 层传染直到本回合结束 | 1 |
+| [attack-self-contagion](attack-self-contagion.md) | 无 | 进击：获得传染直到本回合结束 | 1 |
 | [attack-self-growth-once](attack-self-growth-once.md) | 无 | 进击：获得一次成长 | 1 |
 | [attack-self-plus-0-plus-3](attack-self-plus-0-plus-3.md) | 无 | 进击：获得 +0/+3 直到本回合结束 | 2 |
 | [attack-self-plus-1-plus-1](attack-self-plus-1-plus-1.md) | 无 | 进击：获得 +1/+1 直到本回合结束 | 1 |

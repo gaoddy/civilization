@@ -16173,10 +16173,8 @@
           "params": {
             "duration": "combat",
             "keyword": {
-              "keyword": "contagion",
-              "value": 1
-            },
-            "value": 1
+              "keyword": "contagion"
+            }
           },
           "selector": {
             "kind": "self"
@@ -29796,5 +29794,5 @@
       "machine"
     ]
   },
-  "version": "1eee7b5a1f54aeea"
+  "version": "3f3c75cab7880cb7"
 }
