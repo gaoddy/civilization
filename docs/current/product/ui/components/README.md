@@ -39,6 +39,7 @@
 | 棋盘随从技能角标 | 页面 | `BoardAbilityBadge`（`client/pages/game/board_ability_badge.gd`） | [board-ability-badge.md](board-ability-badge.md) |
 | 房间准备状态图标 | 页面 | `RoomStatusIcon`（`client/pages/room/room_status_icon.gd`） | [room-status-icon.md](room-status-icon.md) |
 | 房间角标图标按钮 | 页面 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [room-icon-button.md](room-icon-button.md) |
+| 房间离开确认 | 页面 | `RoomLeaveDialog`（`client/pages/room/room_leave_dialog.gd`） | 本文件 |
 | 账号身份区 | 页面 | `AccountNameSection`（`client/pages/account/account_name_section.gd`） | 本文件 |
 | 登录表单 | 页面 | `LoginPanel`（`client/pages/login/login_panel.gd`） | 本文件 |
 | 账号头像区 | 页面 | `AccountAvatarSection`（`client/pages/account/account_avatar_section.gd`） | 本文件 |
@@ -78,4 +79,4 @@
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
 - 座位行、商店、河道、英雄行、对手身份、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_opponent_view.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。
 - 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/business/card_face_base.gd`、`client/ui/business/card_text.gd`。
-- 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、准备状态图标 `RoomStatusIcon`、角标图标按钮 `RoomIconButton`、底部操作栏 `RoomActionBar` 与邀请弹窗 `RoomInviteDialog` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。
+- 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、准备状态图标 `RoomStatusIcon`、角标图标按钮 `RoomIconButton`、底部操作栏 `RoomActionBar`、邀请弹窗 `RoomInviteDialog` 与离开确认 `RoomLeaveDialog` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。

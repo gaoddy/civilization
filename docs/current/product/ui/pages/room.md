@@ -2,7 +2,7 @@
 
 > 状态：已实现
 > 场景：`client/pages/room/room.tscn`
-> 脚本：`client/pages/room/room.gd`；座位矩阵 `room_seat_grid.gd`（`RoomSeatGrid`）、座位格 `room_seat_cell.gd`（`RoomSeatCell`）、底部操作栏 `room_action_bar.gd`（`RoomActionBar`）、邀请弹窗 `room_invite_dialog.gd`（`RoomInviteDialog`）
+> 脚本：`client/pages/room/room.gd`；座位矩阵 `room_seat_grid.gd`（`RoomSeatGrid`）、座位格 `room_seat_cell.gd`（`RoomSeatCell`）、底部操作栏 `room_action_bar.gd`（`RoomActionBar`）、邀请弹窗 `room_invite_dialog.gd`（`RoomInviteDialog`）、离开确认 `room_leave_dialog.gd`（`RoomLeaveDialog`）
 > 验证：`make client-smoke`
 
 ## 1. 目的、入口与返回

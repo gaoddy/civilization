@@ -12,7 +12,7 @@ var _grid: RoomSeatGrid
 var _dissolve: Button
 var _invite: RoomInviteDialog
 var _actions: RoomActionBar
-var _leave_dialog: ConfirmationDialog
+var _leave_dialog: RoomLeaveDialog
 
 ## 当前由状态计算写入状态行的文案；用于只清理自己写入的提示，不覆盖邀请/错误提示。
 var _state_status := ""
@@ -58,10 +58,9 @@ func _build() -> void:
     panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(panel)
 
-    var column := VBoxContainer.new()
+    var column := UIControls.column("space-lg")
     column.name = "RoomColumn"
     column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    column.add_theme_constant_override("separation", UITheme.space("space-lg"))
     panel.add_child(UIControls.margin(column, UITheme.space("space-lg")))
 
     column.add_child(_top_bar())
@@ -79,12 +78,7 @@ func _build() -> void:
     # 挂到 PageBody 而不是页面根：避免被安全区收纳，保持安全区内只有 RoomPanel。
     var safe := UILayout.safe_area(self, PageBackgrounds.surface("room"))
 
-    _leave_dialog = ConfirmationDialog.new()
-    _leave_dialog.name = "LeaveConfirm"
-    _leave_dialog.title = tr("ui.room.leave")
-    _leave_dialog.dialog_text = tr("ui.room.leave_confirm")
-    _leave_dialog.ok_button_text = tr("ui.room.leave_confirm_action")
-    _leave_dialog.cancel_button_text = tr("ui.lobby.close")
+    _leave_dialog = RoomLeaveDialog.new()
     _leave_dialog.confirmed.connect(_confirm_leave)
     safe.get_parent().add_child(_leave_dialog)
 
@@ -130,9 +124,8 @@ func _top_bar() -> Control:
     center.mouse_filter = Control.MOUSE_FILTER_IGNORE
     bar.add_child(center)
 
-    var title_row := HBoxContainer.new()
+    var title_row := UIControls.row("space-md")
     title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    title_row.add_theme_constant_override("separation", UITheme.space("space-md"))
     center.add_child(title_row)
 
     _title = UIControls.label(tr("ui.room.title"), UITheme.font_size("font-title"), false)

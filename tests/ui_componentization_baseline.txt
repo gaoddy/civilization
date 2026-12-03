@@ -4,7 +4,6 @@
 test_page_entries_build_no_display_blocks|pages/game/game.gd|_era_flash = ColorRect.new()
 test_page_entries_build_no_display_blocks|pages/result/result.gd|content.add_child(HSeparator.new())
 test_page_entries_build_no_display_blocks|pages/result/result.gd|content.add_child(HSeparator.new())
-test_page_entries_build_no_display_blocks|pages/room/room.gd|_leave_dialog = ConfirmationDialog.new()
 test_page_entries_have_no_theme_overrides|pages/gallery/gallery.gd|_status_label.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
 test_page_entries_have_no_theme_overrides|pages/gallery/gallery.gd|status.add_theme_constant_override("separation", UITheme.space("space-md"))
 test_page_entries_have_no_theme_overrides|pages/game/game.gd|body.add_theme_constant_override(
@@ -24,5 +23,3 @@ test_page_entries_have_no_theme_overrides|pages/result/result.gd|content.add_the
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|hint.add_theme_color_override("font_color", UITheme.color("color-highlight"))
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|layout.add_theme_constant_override("separation", UITheme.space("space-lg"))
 test_page_entries_have_no_theme_overrides|pages/result/result.gd|margin.add_theme_constant_override("margin_" + side, UITheme.space("space-2xl"))
-test_page_entries_have_no_theme_overrides|pages/room/room.gd|column.add_theme_constant_override("separation", UITheme.space("space-lg"))
-test_page_entries_have_no_theme_overrides|pages/room/room.gd|title_row.add_theme_constant_override("separation", UITheme.space("space-md"))
