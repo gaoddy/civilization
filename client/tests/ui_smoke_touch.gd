@@ -140,6 +140,13 @@ func _check_aim_touch() -> void:
     await _push_touch(Vector2(20, 20), 0, false)
     _expect(abandoned.size() == 1 and chosen.is_empty(), "待选落空应发放弃且不提交目标")
 
+    # 提示只在瞄准期间显示：待选结束后必须隐藏，不能留在屏幕上。
+    aim.begin_pending("mi_src", candidates)
+    aim._sync_hint()
+    _expect(aim._hint.visible, "待选期间应显示「选择目标」提示")
+    aim.clear()
+    _expect(not aim._hint.visible, "结束待选后应隐藏「选择目标」提示")
+
     stage.queue_free()
     await get_tree().process_frame
 

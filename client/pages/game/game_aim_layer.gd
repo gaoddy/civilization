@@ -133,6 +133,10 @@ func begin_pending(source_minion_id: String, candidates: Array) -> void:
 
 ## 关闭瞄准：保留的只是一次操作，不是页面状态；视图刷新后按服务端待选重新开启。
 func clear() -> void:
+	# 提示只在瞄准期间显示：`_draw` 在 `Mode.NONE` 时提前返回，若这里不隐藏，
+	# 结束待选后标签会一直留在屏幕上。
+	if _hint != null:
+		_hint.visible = false
 	if _mode == Mode.NONE:
 		return
 	_mode = Mode.NONE
@@ -345,6 +349,8 @@ func _board_rect(minion_id: String) -> Rect2:
 
 func _draw() -> void:
 	if _mode == Mode.NONE:
+		# 兜底：任何退出路径都让提示跟随瞄准状态收起，不复用上一帧的可见性。
+		_sync_hint()
 		return
 	# 待选/技能时先压暗非候选区，视线自然落到能点的卡上。
 	_draw_target_spotlight()
