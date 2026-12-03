@@ -1278,16 +1278,17 @@ def unreachable_minion_skill_errors(minions, skill_map):
     return errors
 
 
-# 进击自我授予关键词：仍受时代解锁与玩法归属约束（R-SYS-RULE-060）。
+# 进击赋予或移除关键词：仍受时代解锁与玩法归属约束（R-SYS-RULE-060）。
 ATTACK_GRANT_PLAYSTYLE = {
     "armor": {"reptile", "bacteria", "cnidarian"},
     "poison": {"reptile", "cephalopod", "cnidarian"},
     "stealth": {"cephalopod"},
 }
+ATTACK_KEYWORD_PLAYSTYLE = {**KEYWORD_PLAYSTYLE, **ATTACK_GRANT_PLAYSTYLE}
 
 
 def attack_grant_keyword_errors(minions, skill_map):
-    """进击自授予关键词的最小星级与玩法归属。"""
+    """进击赋予或移除关键词的最小星级、玩法归属与生物界约束。"""
     errors = []
     for card in minions:
         for sid in card_skills(card):
@@ -1298,9 +1299,8 @@ def attack_grant_keyword_errors(minions, skill_map):
             if parse_errors:
                 continue
             for effect in effects:
-                if effect["trigger"] != "OnAttack" or effect["op"] != "GrantKeyword":
-                    continue
-                if effect["selector"] != "self":
+                if effect["trigger"] != "OnAttack" or effect["op"] not in (
+                        "GrantKeyword", "RemoveKeyword"):
                     continue
                 keyword = effect["params"].get("keyword", "").split()
                 if not keyword:
@@ -1311,13 +1311,32 @@ def attack_grant_keyword_errors(minions, skill_map):
                 unlock = KW_UNLOCK.get(base)
                 if unlock is not None and isinstance(level, int) and level < unlock:
                     errors.append(
-                        f"{label}: 进击授予 {base} 的最小星级为 {unlock}，实为 {level} 星")
-                allowed = ATTACK_GRANT_PLAYSTYLE.get(base)
+                        f"{label}: 进击授予或移除 {base} 的最小星级为 {unlock}，实为 {level} 星")
+                allowed = ATTACK_KEYWORD_PLAYSTYLE.get(base)
                 plays = set(effective_playstyles(card))
                 if allowed is not None and not plays & allowed:
                     errors.append(
-                        f"{label}: 进击授予 {base} 只允许 play 命中 {sorted(allowed)}，"
+                        f"{label}: 进击授予或移除 {base} 只允许 play 命中 {sorted(allowed)}，"
                         f"实为 {sorted(plays)}")
+                if base == "evolve" and not is_biological(card):
+                    errors.append(f"{label}: 进击授予或移除 evolve 只允许生物卡")
+    return errors
+
+
+def unreachable_effect_skill_errors(effect_cards, skill_map):
+    """效果牌不进入战斗，引用进击技能不可达。"""
+    errors = []
+    for card in effect_cards:
+        for skill_id in card_skills(card):
+            skill = skill_map.get(skill_id)
+            if skill is None:
+                continue
+            effects, parse_errors = parse_effects(skill.get("_rendered_effects"))
+            if parse_errors:
+                continue
+            if any(effect["trigger"] == "OnAttack" for effect in effects):
+                errors.append(
+                    f"{card['_file']}: 效果牌引用不可达技能 {skill_id}（trigger=OnAttack）")
     return errors
 
 
@@ -1944,6 +1963,8 @@ def main():
     for message in named_card_errors(parse_named_cards(), raw):
         fail(message)
     for message in unreachable_minion_skill_errors(minions, skill_map):
+        fail(message)
+    for message in unreachable_effect_skill_errors(effects, skill_map):
         fail(message)
     check_keyword_unlock(minions, skill_map)
     for message in attack_grant_keyword_errors(minions, skill_map):

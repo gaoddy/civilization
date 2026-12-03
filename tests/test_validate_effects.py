@@ -261,5 +261,70 @@ class UnreachableMinionSkillTest(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class AttackGrantKeywordTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        nodes, children, plays, names = vd.check_taxonomy()
+        vd.TAXONOMY_NODES = nodes or {}
+        vd.TAXONOMY_CHILDREN = children or {}
+        vd.TAXONOMY_ORDER = {node_id: index for index, node_id in enumerate(vd.TAXONOMY_NODES)}
+        vd.PLAYSTYLE_NAMES = names or {}
+
+    def _card(self, level=1, plays=("mammal",), taxon="hominidae"):
+        return {"id": "test-minion", "_file": "test-minion.md", "level": level,
+                "categories": [f"play:{play}" for play in plays], "taxon": taxon,
+                "skills": ["test-skill"]}
+
+    def _errors(self, effects, card=None):
+        skill = {"id": "test-skill", "_rendered_effects": effects}
+        return vd.attack_grant_keyword_errors([card or self._card()], {"test-skill": skill})
+
+    def test_target_grant_checks_unlock_level(self):
+        errors = self._errors(
+            "OnAttack|GrantKeyword|enemy:single|keyword=poison,duration=combat")
+        self.assertTrue(any("最小星级" in e for e in errors), errors)
+
+    def test_target_grant_checks_playstyle(self):
+        errors = self._errors(
+            "OnAttack|GrantKeyword|enemy:single|keyword=poison,duration=combat",
+            self._card(level=5))
+        self.assertTrue(any("只允许" in e for e in errors), errors)
+
+    def test_remove_keyword_checks_unlock_level(self):
+        errors = self._errors(
+            "OnAttack|RemoveKeyword|enemy:single|keyword=reborn,duration=combat")
+        self.assertTrue(any("最小星级" in e for e in errors), errors)
+
+    def test_evolve_requires_biological_card(self):
+        errors = self._errors(
+            "OnAttack|GrantKeyword|self|keyword=evolve,duration=combat",
+            self._card(level=6, plays=("machine",), taxon="automation"))
+        self.assertTrue(any("生物" in e for e in errors), errors)
+
+    def test_valid_self_grant_passes(self):
+        errors = self._errors(
+            "OnAttack|GrantKeyword|self|keyword=armor 2,duration=combat",
+            self._card(level=4, plays=("reptile",), taxon="squamata"))
+        self.assertEqual(errors, [])
+
+
+class UnreachableEffectSkillTest(unittest.TestCase):
+    def _effect(self):
+        return {"id": "test-effect", "_file": "test-effect.md", "skills": ["test-skill"]}
+
+    def _skill(self, trigger):
+        return {"id": "test-skill", "_rendered_effects": f"{trigger}|Growth|friendly:single|times=1"}
+
+    def test_on_attack_on_effect_card_rejected(self):
+        errors = vd.unreachable_effect_skill_errors(
+            [self._effect()], {"test-skill": self._skill("OnAttack")})
+        self.assertTrue(any("OnAttack" in e for e in errors), errors)
+
+    def test_on_play_effect_on_effect_card_passes(self):
+        errors = vd.unreachable_effect_skill_errors(
+            [self._effect()], {"test-skill": self._skill("OnPlayEffect")})
+        self.assertEqual(errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()
