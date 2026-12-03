@@ -10,8 +10,11 @@
 use rule_engine::combat;
 use rule_engine::data::{CardType, Catalog};
 use rule_engine::effects::Duration;
+use rule_engine::engine::Engine;
+use rule_engine::intent::Intent;
+use rule_engine::playstyles;
 use rule_engine::rng::{RngStreams, seed_from_u64};
-use rule_engine::state::MinionInstance;
+use rule_engine::state::{HandCard, MinionInstance};
 
 use crate::board_pairs::{BoardPair, BoardSample, generate_pairs, pair_seed};
 use crate::random_policy::RandomPolicy;
@@ -24,6 +27,10 @@ pub const MIN_DELTA: f32 = 0.25;
 pub const REPOSITION_MIN_DELTA: f32 = 1.0 / OPPONENTS as f32;
 /// 每份基准棋盘尝试的换站位次数。
 const REPOSITION_TRIES: usize = 4;
+/// 每份基准棋盘尝试的出牌顺序对数。
+const ORDER_TRIES: usize = 4;
+/// 棋盘容量，顺序对照要求能容纳新打出的两张随从。
+const MAX_BOARD: usize = 7;
 
 /// 近期新机制涉及的商店随从：进击（19 张）与头足纲（5 张，`giant-squid` 同属进击）。
 ///
@@ -66,6 +73,7 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
                 ControlKind::Replace => "replace",
                 ControlKind::Reposition => "reposition",
                 ControlKind::Effect => "effect",
+                ControlKind::Order => "order",
             };
             serde_json::json!({
                 "kind": kind,
@@ -100,6 +108,8 @@ pub enum ControlKind {
     Reposition,
     /// 打出效果牌（目前是 `disarm`）。
     Effect,
+    /// 同两张牌以不同顺序打出，结算后的棋盘只差顺序。
+    Order,
 }
 
 /// 一条对照：`pair.a` 与 `pair.b` 只差一处改动，`pair.a_wins` 表示 `a` 的胜率更高。
@@ -241,6 +251,79 @@ fn disarm_one(
     })
 }
 
+/// 把 `first`、`second` 两张随从牌按两种先后顺序真实打出（落点追加到末尾），
+/// 返回「先 first 后 second」与「先 second 后 first」两份结算后的棋盘样本。
+///
+/// 由引擎结算战吼与成长，因此顺序敏感的加成会体现在结果里；任一打出被拒绝时返回 `None`。
+fn play_in_both_orders(
+    engine: &Engine,
+    sample: &BoardSample,
+    first: &str,
+    second: &str,
+) -> Option<(BoardSample, BoardSample)> {
+    let play = |order: [&str; 2]| -> Option<BoardSample> {
+        let mut state = engine.initial_state([0; 32], playstyles::draw(0));
+        engine.start_turn(&mut state).ok()?;
+        let player = state.players.get_mut(0)?;
+        player.board = sample.board.clone();
+        player.hand = order
+            .iter()
+            .enumerate()
+            .map(|(index, card_id)| {
+                HandCard::Minion(MinionInstance::new(
+                    &engine.catalog,
+                    9_000 + index as u64,
+                    card_id,
+                    false,
+                ))
+            })
+            .collect();
+        for _ in 0..2 {
+            engine
+                .apply(
+                    &mut state,
+                    0,
+                    Intent::PlayCard {
+                        hand_index: 0,
+                        position: None,
+                        target: None,
+                    },
+                )
+                .ok()?;
+            // 战吼留下待选（目标、发现等）时取第一个合法选项结算，保证两种顺序口径一致。
+            for _ in 0..4 {
+                if state.pending.is_empty() {
+                    break;
+                }
+                let choice = rule_engine::legal::legal_actions(engine, &state, 0)
+                    .into_iter()
+                    .next()?;
+                engine.apply(&mut state, 0, choice).ok()?;
+            }
+            if !state.pending.is_empty() {
+                return None;
+            }
+        }
+        Some(BoardSample {
+            hero: sample.hero.clone(),
+            playstyles: sample.playstyles,
+            board: state.players.first()?.board.clone(),
+        })
+    };
+    Some((play([first, second])?, play([second, first])?))
+}
+
+/// 棋盘上所有随从的卡牌 id，升序排列，用于比较两份棋盘的卡牌多重集。
+fn sorted_card_ids(sample: &BoardSample) -> Vec<&str> {
+    let mut ids: Vec<&str> = sample
+        .board
+        .iter()
+        .map(|minion| minion.card_id.as_str())
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
 /// 交换两个不同站位；棋盘少于两张随从时返回 `None`。
 fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardSample> {
     let len = sample.board.len();
@@ -279,6 +362,13 @@ pub fn generate_control_pairs(
     }
 
     let mut rng = RandomPolicy::new(seed ^ 0xC041_7201_5EED_0001);
+    let engine = Engine::from_catalog(catalog.clone());
+    let shop_minions: Vec<&String> = catalog
+        .cards
+        .values()
+        .filter(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+        .map(|card| &card.id)
+        .collect();
     let mut out = Vec::new();
     for (index, base) in pool.iter().enumerate() {
         // 重点卡按基准序号轮转，每张均分尝试次数，不被少数难过阈值的卡饿死别的卡。
@@ -317,7 +407,9 @@ pub fn generate_control_pairs(
             let delta = rate - base_rate;
             let threshold = match kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition | ControlKind::Effect => REPOSITION_MIN_DELTA,
+                ControlKind::Reposition | ControlKind::Effect | ControlKind::Order => {
+                    REPOSITION_MIN_DELTA
+                }
             };
             if delta.abs() < threshold {
                 continue;
@@ -332,6 +424,41 @@ pub fn generate_control_pairs(
                 delta,
                 introduced_card,
             });
+        }
+        // 出牌顺序：同两张牌先后顺序不同，由引擎真实结算后比较胜率；需要为两张新牌留出空位。
+        if base.board.len() + 2 <= MAX_BOARD && shop_minions.len() >= 2 {
+            for _ in 0..ORDER_TRIES {
+                let first = shop_minions[rng.below(shop_minions.len() as u64) as usize];
+                let second = shop_minions[rng.below(shop_minions.len() as u64) as usize];
+                if first == second {
+                    continue;
+                }
+                let Some((forward, backward)) = play_in_both_orders(&engine, base, first, second)
+                else {
+                    continue;
+                };
+                // 某种顺序下有牌被消耗或多出牌时，两侧不再只差顺序，丢弃。
+                if forward.board == backward.board
+                    || sorted_card_ids(&forward) != sorted_card_ids(&backward)
+                {
+                    continue;
+                }
+                let delta = win_rate(catalog, &forward.board, &opponents, eval_seed)
+                    - win_rate(catalog, &backward.board, &opponents, eval_seed);
+                if delta.abs() < REPOSITION_MIN_DELTA {
+                    continue;
+                }
+                out.push(ControlPair {
+                    pair: BoardPair {
+                        a: forward,
+                        b: backward,
+                        a_wins: delta > 0.0,
+                    },
+                    kind: ControlKind::Order,
+                    delta,
+                    introduced_card: None,
+                });
+            }
         }
     }
     out
@@ -391,7 +518,9 @@ mod tests {
         for control in &controls {
             let threshold = match control.kind {
                 ControlKind::Replace => MIN_DELTA,
-                ControlKind::Reposition | ControlKind::Effect => REPOSITION_MIN_DELTA,
+                ControlKind::Reposition | ControlKind::Effect | ControlKind::Order => {
+                    REPOSITION_MIN_DELTA
+                }
             };
             assert!(control.delta.abs() >= threshold);
             assert_eq!(control.pair.a_wins, control.delta > 0.0);
@@ -437,6 +566,56 @@ mod tests {
     }
 
     #[test]
+    fn play_in_both_orders_settles_both_cards() {
+        use rule_engine::engine::Engine;
+
+        let catalog = catalog();
+        let engine = Engine::from_catalog(catalog.clone());
+        let sample = BoardSample {
+            hero: "h".to_string(),
+            playstyles: 0,
+            board: vec![
+                MinionInstance::new(&catalog, 1, "parrot", false),
+                MinionInstance::new(&catalog, 2, "penguin", false),
+            ],
+        };
+        let (forward, backward) = play_in_both_orders(&engine, &sample, "archimedes", "albatross")
+            .expect("两张无目标随从应能按两种顺序打出");
+        for board in [&forward.board, &backward.board] {
+            assert_eq!(board.len(), 4);
+            for card in ["archimedes", "albatross"] {
+                assert!(board.iter().any(|minion| minion.card_id == card), "{card}");
+            }
+        }
+        assert_eq!(forward.board[2].card_id, "archimedes");
+        assert_eq!(backward.board[2].card_id, "albatross");
+    }
+
+    #[test]
+    fn order_controls_share_cards_and_differ_only_in_order() {
+        let catalog = catalog();
+        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let orders: Vec<&ControlPair> = controls
+            .iter()
+            .filter(|control| control.kind == ControlKind::Order)
+            .collect();
+        assert!(!orders.is_empty(), "应产出出牌顺序对照");
+        for control in orders {
+            let ids = |sample: &BoardSample| {
+                let mut ids: Vec<String> = sample
+                    .board
+                    .iter()
+                    .map(|minion| minion.card_id.clone())
+                    .collect();
+                ids.sort();
+                ids
+            };
+            assert_eq!(ids(&control.pair.a), ids(&control.pair.b));
+            assert_ne!(control.pair.a.board, control.pair.b.board);
+        }
+    }
+
+    #[test]
     fn effect_controls_record_disarm_and_drop_taunt() {
         let catalog = catalog();
         let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
@@ -470,6 +649,7 @@ mod tests {
                 ControlKind::Replace => "replace",
                 ControlKind::Reposition => "reposition",
                 ControlKind::Effect => "effect",
+                ControlKind::Order => "order",
             };
             assert_eq!(value["kind"], kind);
             assert_eq!(
