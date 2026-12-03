@@ -2,7 +2,7 @@
 
 > 状态：已实现
 > 场景：`client/pages/result/result.tscn`
-> 脚本：`client/pages/result/result.gd`
+> 脚本：`client/pages/result/result.gd`；名次区 `result_ranking.gd`（`ResultRanking`）、数据区 `result_stats_section.gd`（`ResultStatsSection`）、积分块 `result_rating_block.gd`（`ResultRatingBlock`）、底部操作 `result_actions.gd`（`ResultActions`）
 > 验证：`make client-smoke`（`client/tests/ui_smoke.tscn` 的 `_check_result`）
 
 ## 1. 目的、入口与返回
@@ -39,6 +39,7 @@
 ```
 
 - 内容再长也不会把返回入口挤出屏幕；返回按钮始终固定在面板底部。
+- 展示区块由 `client/pages/result/` 下的组件承载：`ResultRatingBlock`、`ResultRanking`、`ResultStatsSection` 与 `ResultActions`；页面入口只做骨架、装配与导航。
 - `RankingList` 的每一行文案为「第 N 名 · 玩家名 · 存活 N 回合 · 伤害 N」，缺失字段按 0 展示。
 - `RatingBlock` 只在天梯局出现：`RatingDelta` 显示实际入账变化与结算后积分，`TierChange` 显示段位前后，`TierTrend` 在段位上升/下降时显示「晋级」/「降级」。房间局四项为 `null`，整块不显示。
 - `StatsSection` 共 12 个 `StatRow_*`：存活回合、最终生命、最终时代、剩余金币、购买、出售、刷新、三连、造成伤害、承受伤害、战斗（胜/平/负三格并排）、英雄技能使用。
