@@ -11,6 +11,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import mlx.core as mx
 import mlx.optimizers as optim
@@ -18,6 +19,7 @@ import numpy as np
 import numpy.typing as npt
 from mlx.nn.utils import value_and_grad
 
+from train.board_attention import BoardAttentionValue
 from train.board_value import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_EVAL_BATCH,
@@ -123,10 +125,29 @@ class ControlResult:
     focus_accuracy: float | None
 
 
+def _value(model: Policy | BoardAttentionValue, obs: mx.array) -> mx.array:
+    """臂 M 走 `value_batch`、臂 B 直接前向。"""
+    if isinstance(model, BoardAttentionValue):
+        return model(obs)
+    return value_batch(model, obs)
+
+
+def _update(model: Policy | BoardAttentionValue, optimizer: optim.Adam, grads: Any) -> None:
+    """臂 M 只更新主干与价值头;臂 B 的全部参数都参与训练。"""
+    if isinstance(model, BoardAttentionValue):
+        model.update(optimizer.apply_gradients(grads, model.parameters()))  # type: ignore[no-untyped-call]
+    else:
+        _apply_trainable_update(model, optimizer, grads)
+
+
 def _weighted_loss(
-    model: Policy, obs_a: mx.array, obs_b: mx.array, wins: mx.array, weights: mx.array
+    model: Policy | BoardAttentionValue,
+    obs_a: mx.array,
+    obs_b: mx.array,
+    wins: mx.array,
+    weights: mx.array,
 ) -> mx.array:
-    diff = value_batch(model, obs_a) - value_batch(model, obs_b)
+    diff = _value(model, obs_a) - _value(model, obs_b)
     losses = mx.maximum(diff, 0.0) - diff * wins + mx.log1p(mx.exp(-mx.abs(diff)))
     return mx.sum(losses * weights) / mx.sum(weights)
 
@@ -158,13 +179,13 @@ def split_by_base(
 
 
 def _diffs(
-    model: Policy, dataset: Dataset, indices: npt.NDArray[np.int64]
+    model: Policy | BoardAttentionValue, dataset: Dataset, indices: npt.NDArray[np.int64]
 ) -> npt.NDArray[np.float64]:
     obs = mx.array(dataset.obs)
     out = np.empty(indices.size, dtype=np.float64)
     for start in range(0, indices.size, DEFAULT_EVAL_BATCH):
         chunk = indices[start : start + DEFAULT_EVAL_BATCH]
-        diff = value_batch(model, obs[mx.array(dataset.obs_a[chunk])]) - value_batch(
+        diff = _value(model, obs[mx.array(dataset.obs_a[chunk])]) - _value(
             model, obs[mx.array(dataset.obs_b[chunk])]
         )
         mx.eval(diff)
@@ -173,7 +194,7 @@ def _diffs(
 
 
 def train_control_ranking(
-    model: Policy,
+    model: Policy | BoardAttentionValue,
     controls: Controls,
     *,
     steps: int,
@@ -209,7 +230,7 @@ def train_control_ranking(
         )
         mx.eval(loss, grads)
         final_loss = float(loss.item())
-        _apply_trainable_update(model, optimizer, grads)
+        _update(model, optimizer, grads)
         mx.eval(model.parameters())  # type: ignore[no-untyped-call]
 
     diffs = _diffs(model, dataset, held_idx)

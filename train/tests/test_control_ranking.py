@@ -149,3 +149,33 @@ def test_split_by_base_keeps_each_base_board_on_one_side(tmp_path: Path) -> None
         for group in groups:
             members = {group * 4 + k for k in range(4)}
             assert members <= set(side.tolist())
+
+
+def test_train_control_ranking_updates_board_attention_arm(tmp_path: Path) -> None:
+    import mlx.core as mx
+
+    from train.board_attention import BoardAttentionValue
+    from train.control_ranking import train_control_ranking
+
+    kinds = ["replace", "reposition"] * 20
+    cards = ["parrot" if kind == "replace" else None for kind in kinds]
+    _write_controls(tmp_path, kinds, cards, obs_dim=560)
+    controls = load_controls(tmp_path)
+
+    mx.random.seed(0)
+    model = BoardAttentionValue(obs_dim=560, hidden=16)
+    before = _snapshot(model)
+    result = train_control_ranking(model, controls, steps=3, seed=0, batch_size=8)
+    after = _snapshot(model)
+
+    assert set(result.accuracy_by_kind) == {"replace", "reposition"}
+    assert not np.allclose(before["embed.weight"], after["embed.weight"])
+    assert not np.allclose(before["attn.q.weight"], after["attn.q.weight"])
+    assert not np.allclose(before["position"], after["position"])
+
+
+def _snapshot(model: Any) -> dict[str, Any]:
+    import mlx.utils as mlx_utils
+
+    flat = dict(mlx_utils.tree_flatten(model.parameters()))
+    return {name: np.array(value) for name, value in flat.items()}
