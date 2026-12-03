@@ -20,11 +20,11 @@ use crate::board_pairs::{BoardPair, BoardSample, generate_pairs, pair_seed};
 use crate::random_policy::RandomPolicy;
 
 /// 每个棋盘对照的对手数；胜率分辨率为 `1 / OPPONENTS`。
-pub const OPPONENTS: usize = 8;
+pub const OPPONENTS: usize = 32;
 /// 胜率差低于该值的对照不入库。
 pub const MIN_DELTA: f32 = 0.25;
-/// 换站位对胜率影响小，阈值取一个对手的分辨率。
-pub const REPOSITION_MIN_DELTA: f32 = 1.0 / OPPONENTS as f32;
+/// 换站位、效果牌、出牌顺序、换英雄对胜率影响小，阈值为 2 个对手（32 个对手下为 0.0625）。
+pub const REPOSITION_MIN_DELTA: f32 = 2.0 / OPPONENTS as f32;
 /// 每份基准棋盘尝试的换站位次数。
 const REPOSITION_TRIES: usize = 4;
 /// 每份基准棋盘尝试的出牌顺序对数。
