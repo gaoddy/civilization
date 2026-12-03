@@ -102,6 +102,7 @@ static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRe
 			opts["era_index"] = ERA_INDEX[era]
 	var holder := target.get_node_or_null(HOLDER_NAME) as Node
 	var overlay := holder.get_node_or_null(OVERLAY_NAME) as ColorRect if holder != null else null
+	var created := overlay == null
 	if overlay == null:
 		holder = Node2D.new()
 		holder.name = HOLDER_NAME
@@ -122,7 +123,10 @@ static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRe
 		target.mouse_exited.connect(func() -> void: _hover(overlay, 0.0))
 		# 材质是叠在内容之上的装饰：始终保持在最后一个子节点，内容仍从索引 0 开始。
 		target.child_entered_tree.connect(func(_child: Node) -> void: _raise(holder))
-	overlay.set_meta("tint", opts.get("tint", default_tint()))
+	# 重复接入只更新显式给出的参数：未传 tint 时保留已有染色，避免按钮切换变体
+	# 重挂材质时把页面级时代色重置回默认强调色。
+	if created or opts.has("tint"):
+		overlay.set_meta("tint", opts.get("tint", default_tint()))
 	overlay.set_meta("golden", bool(opts.get("golden", false)))
 	overlay.set_meta("guide", bool(opts.get("guide", false)))
 	overlay.set_meta("surface", false)
