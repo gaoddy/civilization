@@ -87,6 +87,7 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
                 "kind": kind,
                 "delta": control.delta,
                 "introduced_card": control.introduced_card,
+                "group": control.group,
             })
             .to_string()
         })
@@ -150,6 +151,8 @@ pub struct ControlPair {
     pub delta: f32,
     /// 变体引入了哪张卡（仅 `Replace`），用于统计新机制卡的覆盖。
     pub introduced_card: Option<String>,
+    /// 起始基准棋盘的序号；同一基准派生的全部对照共用，切分训练集与留出集时按它分组。
+    pub group: usize,
 }
 
 fn renumber(board: &[MinionInstance], base: u64) -> Vec<MinionInstance> {
@@ -514,6 +517,7 @@ pub fn generate_control_pairs(
                 kind,
                 delta,
                 introduced_card,
+                group: index,
             });
         }
         // 出牌顺序：同两张牌先后顺序不同，由引擎真实结算后比较胜率；需要为两张新牌留出空位。
@@ -548,6 +552,7 @@ pub fn generate_control_pairs(
                     kind: ControlKind::Order,
                     delta,
                     introduced_card: None,
+                    group: index,
                 });
             }
         }
@@ -578,6 +583,7 @@ pub fn generate_control_pairs(
                 kind: ControlKind::Hero,
                 delta,
                 introduced_card: None,
+                group: index,
             });
         }
         // 招募期英雄：同一起始棋盘、同种子与同商店序列，只换英雄跑若干回合招募，
@@ -874,6 +880,9 @@ mod tests {
                 Some(card) => assert_eq!(value["introduced_card"], card.as_str()),
                 None => assert!(value["introduced_card"].is_null()),
             }
+            assert_eq!(value["group"].as_u64().expect("group"), control.group as u64);
         }
+        // 对照按基准棋盘顺序生成，组号即基准序号，只增不减。
+        assert!(controls.windows(2).all(|pair| pair[0].group <= pair[1].group));
     }
 }

@@ -450,6 +450,7 @@ pub fn generate_hero_recruit_controls(
             kind: ControlKind::HeroRecruit,
             delta,
             introduced_card: None,
+            group: base_index,
         })
         .collect()
 }

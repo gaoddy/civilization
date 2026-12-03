@@ -48,7 +48,11 @@ def _write_controls(
                 }
             )
         )
-        meta.append(json.dumps({"kind": kind, "delta": 0.5, "introduced_card": card}))
+        meta.append(
+            json.dumps(
+                {"kind": kind, "delta": 0.5, "introduced_card": card, "group": index // 4}
+            )
+        )
     root.mkdir(parents=True, exist_ok=True)
     (root / "pairs.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (root / "controls.jsonl").write_text("\n".join(meta) + "\n", encoding="utf-8")
@@ -202,6 +206,33 @@ def test_split_by_base_keeps_each_base_board_on_one_side(tmp_path: Path) -> None
         for group in groups:
             members = {group * 4 + k for k in range(4)}
             assert members <= set(side.tolist())
+
+
+def test_split_by_base_follows_group_even_when_b_boards_differ(tmp_path: Path) -> None:
+    """招募期英雄对照的 b 各不相同,同一起始棋盘的组号相同,必须整组落在同一侧。"""
+    from train.control_ranking import split_by_base
+
+    pairs = 40
+    _write_controls(tmp_path, ["hero_recruit"] * pairs, [None] * pairs, obs_dim=6)
+    controls = load_controls(tmp_path)
+    assert controls.groups[:5] == (0, 0, 0, 0, 1)
+
+    train, held = split_by_base(controls, 0.2)
+    assert held.size > 0
+    assert set(train.tolist()).isdisjoint(held.tolist())
+    for side in (train, held):
+        for group in {int(i) // 4 for i in side}:
+            assert {group * 4 + k for k in range(4)} <= set(side.tolist())
+
+
+def test_load_controls_rejects_missing_group(tmp_path: Path) -> None:
+    _write_controls(tmp_path, ["replace", "order"], ["parrot", None])
+    meta = tmp_path / "controls.jsonl"
+    lines = [json.loads(line) for line in meta.read_text(encoding="utf-8").splitlines()]
+    del lines[0]["group"]
+    meta.write_text("\n".join(json.dumps(row) for row in lines) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="group"):
+        load_controls(tmp_path)
 
 
 def test_train_control_ranking_updates_board_attention_arm(tmp_path: Path) -> None:

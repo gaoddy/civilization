@@ -56,6 +56,8 @@ class Controls:
     introduced: tuple[str | None, ...]
     #: `a` 胜率减 `b` 胜率,用作软标签与样本权重。
     deltas: tuple[float, ...]
+    #: 起始基准棋盘的组号;同组对照整组进训练集或留出集,避免跨集合泄漏。
+    groups: tuple[int, ...]
 
 
 def load_controls(root: str | Path) -> Controls:
@@ -73,6 +75,7 @@ def load_controls(root: str | Path) -> Controls:
     kinds: list[str] = []
     introduced: list[str | None] = []
     deltas: list[float] = []
+    groups: list[int] = []
     for index, line in enumerate(lines):
         row = json.loads(line)
         kind = row.get("kind") if isinstance(row, dict) else None
@@ -84,14 +87,19 @@ def load_controls(root: str | Path) -> Controls:
         delta = row.get("delta")
         if isinstance(delta, bool) or not isinstance(delta, int | float):
             raise ValueError(f"{CONTROLS_FILE} 第 {index} 行 delta 应为数字")
+        group = row.get("group")
+        if isinstance(group, bool) or not isinstance(group, int):
+            raise ValueError(f"{CONTROLS_FILE} 第 {index} 行 group 应为整数")
         kinds.append(kind)
         introduced.append(card)
         deltas.append(float(delta))
+        groups.append(group)
     return Controls(
         dataset=dataset,
         kinds=tuple(kinds),
         introduced=tuple(introduced),
         deltas=tuple(deltas),
+        groups=tuple(groups),
     )
 
 
@@ -193,18 +201,17 @@ def _weighted_loss(
 def split_by_base(
     controls: Controls, held_out: float = DEFAULT_HELD_OUT
 ) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
-    """按基准棋盘分组切分:同一基准的全部对照整组进训练或整组进留出。
+    """按起始基准棋盘的组号切分:同一基准的全部对照整组进训练或整组进留出。
 
-    变体在 `a`、基准在 `b`,同一基准的 `b` 观测逐位相同,以其字节作分组键。
-    组按首次出现顺序等距抽取留出,避免同一棋盘跨集合泄漏。
+    组号由对照生成端写入(`controls.jsonl` 的 `group`);招募期英雄对照的 `b` 是各自的
+    回合末棋盘、逐条不同,不能再以 `b` 观测字节分组。组按首次出现顺序等距抽取留出。
     """
     if not 0.0 < held_out < 1.0:
         raise ValueError(f"held_out 必须在 (0, 1) 内、实际为 {held_out!r}")
     dataset = controls.dataset
-    groups: dict[bytes, list[int]] = {}
+    groups: dict[int, list[int]] = {}
     for index in range(dataset.pairs):
-        key = dataset.obs[dataset.obs_b[index]].tobytes()
-        groups.setdefault(key, []).append(index)
+        groups.setdefault(controls.groups[index], []).append(index)
     step = max(2, round(1.0 / held_out))
     train: list[int] = []
     held: list[int] = []
