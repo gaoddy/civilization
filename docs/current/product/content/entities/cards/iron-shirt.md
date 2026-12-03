@@ -1,15 +1,13 @@
 ---
 id: iron-shirt
-card_type: minion
 name: 铁布衫
-categories: [play:mammal]
-taxon: hominidae
-subtype: primitive
+card_type: effect
 level: 5
 era: classical
-attack: 4
-health: 18
-skills: [keyword-armor-5]
+categories: [play:mammal]
+taxon: sports
+cost: 2
+skills: [trigger-friendly-permanent-armor-5]
 in_shop_pool: true
 ---
 
@@ -21,24 +19,23 @@ in_shop_pool: true
 | --- | --- |
 | id | iron-shirt |
 | 名称 | 铁布衫 |
-| 类型 | 随从 |
-| 玩法 | 哺乳纲 |
-| 子类 | 原始 |
+| 类型 | 效果 |
 | 星级 | 5 |
 | 时代 | 古典 |
-| 攻击力 | 4 |
-| 生命值 | 18 |
-| 关键词 | 减伤 5 |
-| 技能 | keyword-armor-5 |
-| 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
+| 玩法 | 哺乳纲 |
+| 技能 | trigger-friendly-permanent-armor-5 |
+| 费用 | 2 |
+| 科学分类 | 社会 › 体育学 |
 
 ## 效果
 
-减伤 5：受到伤害时，减免 5 点伤害
+使一个友方随从获得减伤 5
 
 ## 设计说明
 
-中期减伤墙，5 层减伤足以吃下多数战斗伤害。
+中期单体永久减伤：用 5 层减伤换取核心随从的持续站场。
+平衡边界：永久减伤 5，费用 2，5 星；不再自带身材。
+使用建议：给需要长期站场的随从。
 
 ## 出处
 

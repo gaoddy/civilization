@@ -31,14 +31,17 @@
 //!
 //! 2026-12-03 重定：新增 `MinionPlayed` 事件并计入事件哈希，两个种子的事件哈希
 //! 随之更新；对局状态与驱动逻辑未变，最终哈希不变。
+//!
+//! 2026-12-03 重定：金刚不坏、金钟罩、铁布衫改为效果牌，共享牌池构成与机器人
+//! 购买、战斗路径改变，两个种子的最终哈希同步更新；事件序列未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xee84_73c3_5987_e96f);
+    assert_eq!(seed7.games[0].final_hash, 0xcbb6_a8a8_5231_2ca8);
     assert_eq!(seed7.games[0].event_hash, 0xe382_7866_96e0_987b);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x57aa_b61f_2539_e5ee);
+    assert_eq!(seed11.games[0].final_hash, 0x5efc_6c6b_7811_fa17);
     assert_eq!(seed11.games[0].event_hash, 0xc6f3_9a2a_7551_8306);
 }

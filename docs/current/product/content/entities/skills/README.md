@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 521 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 524 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -261,10 +261,10 @@
 | [invention-spark](invention-spark.md) | 无 | 每当你出售随从，获得 3 金 | 0 |
 | [kanzi-symbol](kanzi-symbol.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +0/+1 | 1 |
 | [keyword-armor-1](keyword-armor-1.md) | armor 1 | 减伤 1：受到伤害时，减免 1 点伤害 | 10 |
-| [keyword-armor-10](keyword-armor-10.md) | armor 10 | 减伤 10：受到伤害时，减免 10 点伤害 | 1 |
+| [keyword-armor-10](keyword-armor-10.md) | armor 10 | 减伤 10：受到伤害时，减免 10 点伤害 | 0 |
 | [keyword-armor-2](keyword-armor-2.md) | armor 2 | 减伤 2：受到伤害时，减免 2 点伤害 | 3 |
-| [keyword-armor-5](keyword-armor-5.md) | armor 5 | 减伤 5：受到伤害时，减免 5 点伤害 | 1 |
-| [keyword-armor-8](keyword-armor-8.md) | armor 8 | 减伤 8：受到伤害时，减免 8 点伤害 | 1 |
+| [keyword-armor-5](keyword-armor-5.md) | armor 5 | 减伤 5：受到伤害时，减免 5 点伤害 | 0 |
+| [keyword-armor-8](keyword-armor-8.md) | armor 8 | 减伤 8：受到伤害时，减免 8 点伤害 | 0 |
 | [keyword-assemble-1](keyword-assemble-1.md) | assemble 1 | 装配 1：进入战场时，使你的其他机械随从各获得 1 次成长 | 11 |
 | [keyword-assemble-2](keyword-assemble-2.md) | assemble 2 | 装配 2：进入战场时，使你的其他机械随从各获得 2 次成长 | 8 |
 | [keyword-assemble-3](keyword-assemble-3.md) | assemble 3 | 装配 3：进入战场时，使你的其他机械随从各获得 3 次成长 | 2 |
@@ -419,6 +419,7 @@
 | [trigger-2-humans-self-plus-1-plus-1](trigger-2-humans-self-plus-1-plus-1.md) | 无 | 若你控制至少 2 个人科随从，获得 +1/+1 | 1 |
 | [trigger-3-humans-self-plus-1-plus-1](trigger-3-humans-self-plus-1-plus-1.md) | 无 | 若你控制至少 3 个人科随从，获得 +1/+1 | 0 |
 | [trigger-3-humans-self-plus-2-attack](trigger-3-humans-self-plus-2-attack.md) | 无 | 若你控制至少 3 个人科随从，获得 +2 攻击力 | 1 |
+| [trigger-all-friendly-armor-10-this-turn](trigger-all-friendly-armor-10-this-turn.md) | 无 | 使你的所有随从获得减伤 10 直到回合结束 | 1 |
 | [trigger-all-friendly-growth-once](trigger-all-friendly-growth-once.md) | 无 | 使你的随从各获得一次成长 | 1 |
 | [trigger-all-friendly-growth-twice](trigger-all-friendly-growth-twice.md) | 无 | 使你的随从获得两次成长 | 1 |
 | [trigger-all-friendly-plus-0-plus-1](trigger-all-friendly-plus-0-plus-1.md) | 无 | 使你的随从获得 +0/+1 | 1 |
@@ -448,6 +449,8 @@
 | [trigger-friendly-human-death-plus-1-plus-1](trigger-friendly-human-death-plus-1-plus-1.md) | 无 | 每当一个友方人科随从死亡，获得 +1/+1 | 1 |
 | [trigger-friendly-human-play-plus-1-attack](trigger-friendly-human-play-plus-1-attack.md) | 无 | 每当一个友方人科随从进入战场，获得 +1 攻击力 | 1 |
 | [trigger-friendly-human-taunt-until-turn-end](trigger-friendly-human-taunt-until-turn-end.md) | 无 | 使一个友方人科随从获得嘲讽直到回合结束 | 1 |
+| [trigger-friendly-permanent-armor-5](trigger-friendly-permanent-armor-5.md) | 无 | 使一个友方随从获得减伤 5 | 1 |
+| [trigger-friendly-permanent-armor-8](trigger-friendly-permanent-armor-8.md) | 无 | 使一个友方随从获得减伤 8 | 1 |
 | [trigger-friendly-permanent-taunt](trigger-friendly-permanent-taunt.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
 | [trigger-friendly-permanent-taunt-effect](trigger-friendly-permanent-taunt-effect.md) | 无 | 使一个友方随从获得嘲讽 | 1 |
 | [trigger-friendly-plant-breed-2](trigger-friendly-plant-breed-2.md) | 无 | 使一个友方植物随从获得繁衍 2 | 1 |

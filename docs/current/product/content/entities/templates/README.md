@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 219 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 220 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -192,6 +192,7 @@
 | [on-play-growth-single](on-play-growth-single.md) | effect | OnPlayEffect | Growth |
 | [on-play-growth-single-ps](on-play-growth-single-ps.md) | effect | OnPlayEffect | Growth |
 | [on-play-increase-gold-cap](on-play-increase-gold-cap.md) | effect | OnPlay | IncreaseGoldCap |
+| [on-play-keyword-all](on-play-keyword-all.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-keyword-all-ps](on-play-keyword-all-ps.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-keyword-all-ps-bare](on-play-keyword-all-ps-bare.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-keyword-single](on-play-keyword-single.md) | effect | OnPlayEffect | GrantKeyword |

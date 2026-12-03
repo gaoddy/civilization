@@ -1,15 +1,13 @@
 ---
 id: indestructible
-card_type: minion
 name: 金刚不坏
-categories: [play:mammal]
-taxon: hominidae
-subtype: primitive
+card_type: effect
 level: 7
 era: classical
-attack: 5
-health: 28
-skills: [keyword-armor-8]
+categories: [play:mammal]
+taxon: philosophy
+cost: 3
+skills: [trigger-friendly-permanent-armor-8]
 in_shop_pool: true
 ---
 
@@ -21,24 +19,23 @@ in_shop_pool: true
 | --- | --- |
 | id | indestructible |
 | 名称 | 金刚不坏 |
-| 类型 | 随从 |
-| 玩法 | 哺乳纲 |
-| 子类 | 原始 |
+| 类型 | 效果 |
 | 星级 | 7 |
 | 时代 | 古典 |
-| 攻击力 | 5 |
-| 生命值 | 28 |
-| 关键词 | 减伤 8 |
-| 技能 | keyword-armor-8 |
-| 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
+| 玩法 | 哺乳纲 |
+| 技能 | trigger-friendly-permanent-armor-8 |
+| 费用 | 3 |
+| 科学分类 | 人文 › 哲学 |
 
 ## 效果
 
-减伤 8：受到伤害时，减免 8 点伤害
+使一个友方随从获得减伤 8
 
 ## 设计说明
 
-终局减伤核心，低攻高血配合 8 层减伤拖入后期。
+终局单体减伤：把护体功法的意象做成永久减伤，给核心随从补上 8 点减伤。
+平衡边界：永久减伤 8，费用 3，7 星；不再自带身材。
+使用建议：保护高血量核心，优先给已经站住的随从。
 
 ## 出处
 

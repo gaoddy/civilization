@@ -179,7 +179,7 @@ EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
               "classical": 63,
               "feudal": 85, "industrial": 52, "modern": 169, "future": 86}
-EXPECT_LEVEL = {1: 78, 2: 58, 3: 66, 4: 85, 5: 85, 6: 77, 7: 38}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 66, 4: 85, 5: 84, 6: 76, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name"}
@@ -1326,8 +1326,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 521:
-        fail(f"技能数量 {len(skills)}，期望 521")
+    if len(skills) != 524:
+        fail(f"技能数量 {len(skills)}，期望 524")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1709,7 +1709,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 487, "effect": 146}:
+    if counts != {"minion": 484, "effect": 149}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

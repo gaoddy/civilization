@@ -19,7 +19,7 @@ class GenCardDataTest(unittest.TestCase):
     def test_counts_and_sorted_ids(self):
         data = json.loads(gen_card_data.build(ROOT)["cards.json"])
         self.assertEqual(len(data), 633)
-        self.assertEqual(sum(c["card_type"] == "minion" for c in data), 487)
+        self.assertEqual(sum(c["card_type"] == "minion" for c in data), 484)
         self.assertEqual([c["id"] for c in data], sorted(c["id"] for c in data))
 
     def test_skills_and_non_pool_cards(self):
@@ -87,7 +87,7 @@ class GenClientDataTest(unittest.TestCase):
         cards = bundle["cards"]
         skills = bundle["skills"]
         self.assertEqual(len(cards), 633)
-        self.assertEqual(len(skills), 521)
+        self.assertEqual(len(skills), 524)
         heroes = bundle["heroes"]
         self.assertEqual(len(heroes), 32)
         self.assertEqual([hero["id"] for hero in heroes],

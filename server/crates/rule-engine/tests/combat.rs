@@ -943,13 +943,14 @@ fn combat_state_hash_matches_golden_baseline() {
     // 新增固守、殿军、卸甲改变共享牌池构成，金标准同步；战斗行为不变。
     // 升时代费用改为按回合递减后，玩家哈希重新写入 era_start_turn，金标准同步。
     // 移除 first_refresh_used（刷新改为固定 1 金币）后玩家哈希少写一个布尔值，金标准同步。
+    // 金刚不坏、金钟罩、铁布衫改为效果牌改变共享牌池构成，金标准同步；战斗行为不变。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "965a91d478558f8f",
+        "3c0569eca6230fa8",
         "固定场景的 state_hash 金标准"
     );
 }

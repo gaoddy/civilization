@@ -4961,26 +4961,26 @@
     "taxon": "automation"
   },
   {
-    "attack": 4,
+    "attack": null,
     "aura_core": false,
-    "card_type": "minion",
+    "card_type": "effect",
     "categories": [
       {
         "kind": "play",
         "value": "mammal"
       }
     ],
-    "cost": null,
+    "cost": 3,
     "era": "classical",
-    "health": 22,
+    "health": null,
     "id": "golden-bell-shield",
     "in_shop_pool": true,
     "level": 6,
     "skills": [
-      "keyword-armor-10"
+      "trigger-all-friendly-armor-10-this-turn"
     ],
-    "subtype": "primitive",
-    "taxon": "hominidae"
+    "subtype": null,
+    "taxon": "sports"
   },
   {
     "attack": 9,
@@ -5728,26 +5728,26 @@
     "taxon": "medicine"
   },
   {
-    "attack": 5,
+    "attack": null,
     "aura_core": false,
-    "card_type": "minion",
+    "card_type": "effect",
     "categories": [
       {
         "kind": "play",
         "value": "mammal"
       }
     ],
-    "cost": null,
+    "cost": 3,
     "era": "classical",
-    "health": 28,
+    "health": null,
     "id": "indestructible",
     "in_shop_pool": true,
     "level": 7,
     "skills": [
-      "keyword-armor-8"
+      "trigger-friendly-permanent-armor-8"
     ],
-    "subtype": "primitive",
-    "taxon": "hominidae"
+    "subtype": null,
+    "taxon": "philosophy"
   },
   {
     "attack": 9,
@@ -6028,26 +6028,26 @@
     "taxon": "hominidae"
   },
   {
-    "attack": 4,
+    "attack": null,
     "aura_core": false,
-    "card_type": "minion",
+    "card_type": "effect",
     "categories": [
       {
         "kind": "play",
         "value": "mammal"
       }
     ],
-    "cost": null,
+    "cost": 2,
     "era": "classical",
-    "health": 18,
+    "health": null,
     "id": "iron-shirt",
     "in_shop_pool": true,
     "level": 5,
     "skills": [
-      "keyword-armor-5"
+      "trigger-friendly-permanent-armor-5"
     ],
-    "subtype": "primitive",
-    "taxon": "hominidae"
+    "subtype": null,
+    "taxon": "sports"
   },
   {
     "attack": 4,

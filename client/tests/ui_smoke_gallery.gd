@@ -69,7 +69,7 @@ func _check_lobby_page() -> void:
     _expect(instance.find_child("GalleryCategoryPanel", true, false) == null, "图鉴不应再有手机分类面板")
     _expect(instance.find_child("GallerySubtitle", true, false) == null, "头部不应有副标题")
     var count = instance.find_child("GalleryCount", true, false)
-    _expect(count != null and count.text.contains("629"), "头部应显示结果计数 629")
+    _expect(count != null and count.text.contains("633"), "头部应显示结果计数 633")
     for node_name in ["GalleryEraSelect", "GalleryPlaySelect", "GalleryKindSelect"]:
         var select := instance.find_child(node_name, true, false) as Button
         _expect(select != null and select.text.contains("全部"), "筛选下拉缺少初始值：%s" % node_name)
@@ -114,8 +114,8 @@ func _check_lobby_page() -> void:
                 "头部控件默认不带引导流光：%s" % node_name,
             )
     _expect(
-        _filtered_count(instance) == 629,
-        "大厅图鉴应有 629 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 633,
+        "大厅图鉴应有 633 张，实际：%d" % _filtered_count(instance),
     )
     var rows = instance.find_child("GalleryGridRows", true, false) as GridContainer
     _expect(rows != null, "图鉴网格应有行容器")
@@ -152,8 +152,8 @@ func _check_filters() -> void:
 
     await _pick(instance, "GalleryEraSelect", "Chapter1")
     _expect(
-        _filtered_count(instance) == 108,
-        "史前章应有 108 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 114,
+        "史前章应有 114 张，实际：%d" % _filtered_count(instance),
     )
 
     await _pick(instance, "GalleryEraSelect", "Chapter7")
@@ -183,8 +183,8 @@ func _check_filters() -> void:
     )
     await _pick(instance, "GalleryPlaySelect", "TaxonAll")
     _expect(
-        _filtered_count(instance) == 629,
-        "清除筛选后应恢复 629 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 633,
+        "清除筛选后应恢复 633 张，实际：%d" % _filtered_count(instance),
     )
     await _unmount(instance)
 
@@ -202,12 +202,12 @@ func _check_categories_and_kinds() -> void:
 
     await _pick(instance, "GalleryKindSelect", "KindMinion")
     _expect(
-        _filtered_count(instance) == 134,
-        "哺乳纲 + 随从应有 134 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 131,
+        "哺乳纲 + 随从应有 131 张，实际：%d" % _filtered_count(instance),
     )
     await _pick(instance, "GalleryKindSelect", "KindEffect")
     _expect(
-        _filtered_count(instance) == 43,
+        _filtered_count(instance) == 46,
         "哺乳纲 + 效果应有 43 张，实际：%d" % _filtered_count(instance),
     )
 
@@ -225,8 +225,8 @@ func _check_categories_and_kinds() -> void:
 
     await _pick(instance, "GalleryPlaySelect", "TaxonAll")
     _expect(
-        _filtered_count(instance) == 629,
-        "清除分类筛选后应恢复 629 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 633,
+        "清除分类筛选后应恢复 633 张，实际：%d" % _filtered_count(instance),
     )
     await _unmount(instance)
 
@@ -302,8 +302,8 @@ func _check_hero_section() -> void:
     if mode_minion != null:
         await _push_click(instance, mode_minion.get_global_rect().get_center())
     _expect(
-        _filtered_count(instance) == 629,
-        "切回随从视图应恢复 629 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 633,
+        "切回随从视图应恢复 633 张，实际：%d" % _filtered_count(instance),
     )
     _expect(era_select != null and era_select.is_visible_in_tree(), "切回随从视图应恢复时代筛选")
     await _unmount(instance)
@@ -316,8 +316,8 @@ func _check_mode_filters() -> void:
         return
     await _pick(instance, "GalleryEraSelect", "Chapter1")
     _expect(
-        _filtered_count(instance) == 108,
-        "史前章应有 108 张，实际：%d" % _filtered_count(instance),
+        _filtered_count(instance) == 114,
+        "史前章应有 114 张，实际：%d" % _filtered_count(instance),
     )
     var mode_hero := instance.find_child("ModeHero", true, false) as Button
     var header := instance.find_child("GalleryHeader", true, false) as Control
@@ -336,7 +336,7 @@ func _check_mode_filters() -> void:
     if mode_minion != null:
         await _push_click(instance, mode_minion.get_global_rect().get_center())
     _expect(
-        _filtered_count(instance) == 108,
+        _filtered_count(instance) == 114,
         "切回随从视图应保留史前筛选，实际：%d" % _filtered_count(instance),
     )
     await _unmount(instance)
@@ -355,7 +355,7 @@ func _check_empty_hero_pool() -> void:
         hero != null and not hero.button_pressed,
         "没有可用英雄时应保持随从视图",
     )
-    _expect(gallery.call("_filtered_ids").size() == 629, "没有可用英雄时随从视图仍为 629 张")
+    _expect(gallery.call("_filtered_ids").size() == 633, "没有可用英雄时随从视图仍为 633 张")
     gallery.queue_free()
     await get_tree().process_frame
 
