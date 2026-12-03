@@ -125,6 +125,8 @@ func _check_profile_visible() -> void:
     var instance := await _check_scene(PROFILE_SCENE, false)
     if instance == null:
         return
+    var title = instance.find_child("ProfileTitle", true, false)
+    _expect(title != null, "ProfileTitle 节点应存在")
     var rating = instance.find_child("ProfileRating", true, false)
     _expect(rating != null and str(rating.text).contains("1300"), "个人主页应显示当前积分")
     var highest = instance.find_child("ProfileHighestTier", true, false)
