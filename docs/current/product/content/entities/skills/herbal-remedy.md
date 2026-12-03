@@ -6,7 +6,7 @@ cost: 1
 uses_per_turn: 2
 ---
 
-# herbal-remedy
+# 本草良方
 
 ## 属性
 

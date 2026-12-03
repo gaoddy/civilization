@@ -1036,6 +1036,13 @@ def science_backing_docs(kind):
     return load(kind, ["id"])
 
 
+def science_backing_kinds_for(kinds, eras):
+    """显式类别优先；未指定类别时三类全查，时代只过滤卡牌。"""
+    if kinds:
+        return set(kinds)
+    return {"cards", "heroes", "skills"}
+
+
 def check_doc_science_backing(kind):
     """技能没有「## 出处」，只要求小节位于文件；卡牌与英雄要求在出处之后。"""
     for doc in science_backing_docs(kind):
@@ -1503,6 +1510,17 @@ def skill_name_errors(skills):
     return messages
 
 
+def skill_heading_errors(skill_id, name, text):
+    """有 name 时一级标题必须是该名称（spec/skill.md §5）。"""
+    match = re.search(r"(?m)^#\s+(.+?)\s*$", text)
+    if match is None:
+        return [f"{skill_id}: 缺少一级标题"]
+    heading = match.group(1).strip()
+    if heading != name:
+        return [f"{skill_id}: 一级标题 {heading!r} 与 name {name!r} 不一致"]
+    return []
+
+
 def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
@@ -1514,6 +1532,11 @@ def check_skills():
         fail(f"技能 id 重复: {dup}")
     for message in skill_name_errors(skills):
         fail(message)
+    for skill in skills:
+        text = (ENTITIES / "skills" / skill["_file"]).read_text(encoding="utf-8")
+        for message in skill_heading_errors(
+                skill["id"], str(skill.get("name") or "").strip(), text):
+            fail(message)
     try:
         templates = skill_templates.load_templates(ROOT)
         renderer = skill_templates.Renderer(ROOT)
@@ -2109,15 +2132,16 @@ def main():
     check_card_rendering(hero_cards, skill_map, "heroes")
     check_card_sources(raw)
     check_card_sources(hero_cards, "heroes")
+    backing_kinds = science_backing_kinds_for(science_backing_kinds, science_backing_eras)
     backing_raw, scope_errors = science_backing_scope(raw, science_backing_eras)
     for message in scope_errors:
         fail(message)
-    if science_backing_kinds or science_backing_eras:
-        if not science_backing_kinds or "cards" in science_backing_kinds:
+    if backing_kinds:
+        if "cards" in backing_kinds:
             check_card_science_backing(backing_raw)
-        if "heroes" in science_backing_kinds:
+        if "heroes" in backing_kinds:
             check_doc_science_backing("heroes")
-        if "skills" in science_backing_kinds:
+        if "skills" in backing_kinds:
             check_doc_science_backing("skills")
     else:
         check_card_science_backing(backing_raw)

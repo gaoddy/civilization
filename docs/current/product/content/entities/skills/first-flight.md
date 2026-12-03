@@ -6,7 +6,7 @@ cost: 2
 uses_per_turn: 1
 ---
 
-# first-flight
+# 首次飞行
 
 ## 属性
 

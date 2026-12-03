@@ -6,7 +6,7 @@ cost: 3
 uses_per_turn: 1
 ---
 
-# nuclear-split
+# 核裂变
 
 ## 属性
 

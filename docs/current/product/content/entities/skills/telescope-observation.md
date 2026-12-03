@@ -6,7 +6,7 @@ cost: 0
 uses_per_turn: 1
 ---
 
-# telescope-observation
+# 望远镜观测
 
 ## 属性
 

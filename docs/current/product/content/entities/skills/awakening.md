@@ -6,7 +6,7 @@ cost: 2
 uses_per_turn: 1
 ---
 
-# awakening
+# 觉醒
 
 ## 属性
 

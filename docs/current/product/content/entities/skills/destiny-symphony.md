@@ -6,7 +6,7 @@ cost: 3
 uses_per_turn: 1
 ---
 
-# destiny-symphony
+# 命运交响曲
 
 ## 属性
 

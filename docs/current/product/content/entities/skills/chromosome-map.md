@@ -6,7 +6,7 @@ cost: 2
 uses_per_turn: 1
 ---
 
-# chromosome-map
+# 染色体图谱
 
 ## 属性
 

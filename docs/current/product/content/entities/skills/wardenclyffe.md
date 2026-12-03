@@ -6,7 +6,7 @@ cost: 2
 uses_per_turn: 1
 ---
 
-# wardenclyffe
+# 沃登克里弗
 
 ## 属性
 

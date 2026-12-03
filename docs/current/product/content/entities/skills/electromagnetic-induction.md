@@ -6,7 +6,7 @@ cost: 1
 uses_per_turn: 1
 ---
 
-# electromagnetic-induction
+# 电磁感应
 
 ## 属性
 

@@ -2134,7 +2134,7 @@ skill.mimic-3.name,穆氏拟态
 skill.mimic-3.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束
 skill.mimicry-copy.name,拟态
 skill.mimicry-copy.text,复制一个友方随从
-skill.mitosis-split.name,细胞分裂
+skill.mitosis-split.name,胞质分裂
 skill.mitosis-split.text,使一个友方随从获得复生
 skill.moses-covenant.name,西奈之约
 skill.moses-covenant.text,战吼：使你的其他哺乳纲随从获得 +1/+1
@@ -2330,7 +2330,7 @@ skill.shakespeare-stage.text.golden,战吼：使你的所有随从获得两次�
 skill.shenkuo-insight.name,梦溪笔谈
 skill.shenkuo-insight.text,战斗开始时，使敌方攻击力最高的随从获得 -0/-2
 skill.shenkuo-insight.text.golden,战斗开始时，使敌方攻击力最高的随从获得 -0/-4
-skill.shout.name,呐喊
+skill.shout.name,助威
 skill.shout.text,使一个友方随从获得一次成长
 skill.shout.text.golden,使一个友方随从获得两次成长
 skill.silence-random-2.name,鸣金

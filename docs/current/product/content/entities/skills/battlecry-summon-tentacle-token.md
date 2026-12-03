@@ -5,7 +5,7 @@ keyword: battlecry
 template: on-play-battlecry-summon(token=tentacle-token,count=1)
 ---
 
-# 战吼：召唤触手
+# 腕足
 
 ## 属性
 

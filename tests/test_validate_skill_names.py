@@ -35,5 +35,18 @@ class SkillNameTest(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class SkillHeadingTest(unittest.TestCase):
+    def test_heading_must_match_name(self):
+        errors = vd.skill_heading_errors("alpha", "腕足", "# 战吼：召唤触手\n\n## 属性\n")
+        self.assertTrue(any("alpha" in e and "腕足" in e for e in errors))
+
+    def test_matching_heading_passes(self):
+        self.assertEqual(vd.skill_heading_errors("alpha", "腕足", "# 腕足\n\n## 属性\n"), [])
+
+    def test_missing_heading_fails(self):
+        errors = vd.skill_heading_errors("alpha", "腕足", "## 属性\n")
+        self.assertTrue(any("alpha" in e and "标题" in e for e in errors))
+
+
 if __name__ == "__main__":
     unittest.main()

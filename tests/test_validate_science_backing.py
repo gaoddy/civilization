@@ -80,6 +80,23 @@ class ScienceBackingScopeTest(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class ScienceBackingKindsTest(unittest.TestCase):
+    def test_era_alone_checks_all_kinds(self):
+        self.assertEqual(
+            vd.science_backing_kinds_for(set(), {"modern"}),
+            {"cards", "heroes", "skills"},
+        )
+
+    def test_explicit_kinds_win(self):
+        self.assertEqual(vd.science_backing_kinds_for({"skills"}, {"modern"}), {"skills"})
+
+    def test_no_flags_checks_all_kinds(self):
+        self.assertEqual(
+            vd.science_backing_kinds_for(set(), set()),
+            {"cards", "heroes", "skills"},
+        )
+
+
 def section(total):
     """构造七项合计 total 个汉字（含标签）的完整小节，另附出处。"""
     label_cjk = sum(len(label) for label in vd.SCIENCE_BACKING_LABELS)

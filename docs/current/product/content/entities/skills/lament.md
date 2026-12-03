@@ -6,7 +6,7 @@ cost: 1
 uses_per_turn: 2
 ---
 
-# lament
+# 天问
 
 ## 属性
 

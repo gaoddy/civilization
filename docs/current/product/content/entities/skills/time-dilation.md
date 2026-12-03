@@ -6,7 +6,7 @@ cost: 3
 uses_per_turn: 1
 ---
 
-# time-dilation
+# 时间膨胀
 
 ## 属性
 

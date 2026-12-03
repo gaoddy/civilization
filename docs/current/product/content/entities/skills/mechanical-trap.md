@@ -6,7 +6,7 @@ cost: 2
 uses_per_turn: 1
 ---
 
-# mechanical-trap
+# 机关陷阱
 
 ## 属性
 
