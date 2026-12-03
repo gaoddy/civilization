@@ -2,7 +2,7 @@
 
 > 状态：已实现
 > 场景：`client/pages/gallery/gallery.tscn`
-> 脚本：`client/pages/gallery/gallery.gd`；主体组件 `client/ui/card_gallery.gd`（`CardGallery`）
+> 脚本：`client/pages/gallery/gallery.gd`；主体组件 `client/ui/business/card_gallery.gd`（`CardGallery`）
 > 验证：`make client-smoke` 的 `gallery` 与 `layout` 场景（`client/tests/ui_smoke_gallery.tscn`、`ui_smoke_layout.tscn`）
 
 ## 1. 目的、入口与返回

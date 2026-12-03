@@ -1,7 +1,7 @@
 # 客户端 UI
 
 > 状态：已实现
-> 代码：`client/ui/theme.gd`（令牌）、`client/ui/controls.gd` 等共享构件、`client/pages/`
+> 代码：`client/ui/`（共享 UI 三层：根令牌与基础设施、`base/` 基础层、`business/` 业务层）、`client/pages/`
 > 验证：`make client-check`、`make client-smoke`
 
 本文记录客户端已实现的 UI 现状：视觉语言、令牌入口、页面与共享组件索引。设计流程与评审规则见项目 runbook（仓库外）。
@@ -15,18 +15,20 @@
 
 ## 2. 令牌与共享构件
 
+共享 UI 分三层。根目录放令牌与基础设施：`theme.gd`、`format.gd`、`wording.gd`、`navigation.gd`、`page_backgrounds.gd`、`art.gd`；`base/` 放不认识业务概念的通用控件与视觉构件；`business/` 放认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖方向只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层也不得引用页面类；共享组件不得直接引用 `GameStore` / `Net`，状态由页面传入。
+
 | 入口 | 内容 |
 | --- | --- |
 | `client/ui/theme.gd`（`UITheme`） | 原子 → 语义 → 组件与场景三层令牌；取值见 [tokens.md](tokens.md) |
-| `client/ui/controls.gd`（`UIControls`） | 共用控件构造：label、button、panel、margin、背景、胶囊、区块标题与空态 |
+| `client/ui/base/controls.gd`（`UIControls`） | 共用控件构造：label、button、panel、margin、背景、胶囊、区块标题与空态 |
 | `client/ui/navigation.gd`（`UINavigation`） | 页面路径常量、统一导航入口 `navigate` 与错误码去向 `error_route` |
 | `client/ui/wording.gd`（`UIWording`） | 枚举展示与错误文案取用（`enum_text` / `error_text` / `error_tooltip`） |
-| `client/ui/layout.gd`（`UILayout`） | 安全区包裹、内容框与共享图层 |
+| `client/ui/base/layout.gd`（`UILayout`） | 安全区包裹、内容框与共享图层 |
 | `client/ui/page_backgrounds.gd`（`PageBackgrounds`） | 页面名到外层氛围图与内容区结构框架图的映射，图片缺失时回退统一底图 |
 | `client/ui/art.gd`（`UIArt`） | 图片取用与铺层（`texture` / `layer`） |
-| `client/ui/avatar.gd`、`hp_bar.gd`、`rank_badge.gd`、`skill_list.gd` | 单组件：头像块、血量条、名次角标、技能列表 |
-| `client/ui/selectable_box.gd`（`SelectableBox`） | 可选项框：内容容器、常态 / 悬停 / 选中描边与框内点击；见 [components/selectable-box.md](components/selectable-box.md) |
-| `client/ui/icons.gd`（`Icons`） | 代码绘制的矢量图标；清单与绘制约定见 [icons.md](icons.md) |
+| `client/ui/business/avatar.gd`（`Avatar`）、`client/ui/base/hp_bar.gd`（`HpBar`）、`client/ui/base/rank_badge.gd`（`RankBadge`）、`client/ui/business/skill_list.gd`（`SkillList`） | 单组件：头像块、血量条、名次角标、技能列表 |
+| `client/ui/base/selectable_box.gd`（`SelectableBox`） | 可选项框：内容容器、常态 / 悬停 / 选中描边与框内点击；见 [components/selectable-box.md](components/selectable-box.md) |
+| `client/ui/base/icons.gd`（`Icons`） | 代码绘制的矢量图标；清单与绘制约定见 [icons.md](icons.md) |
 | `client/text/zh_CN.csv` | 唯一的运行时中文文本表：卡牌与技能名称、效果、枚举展示、错误与页面文案；来源与取用规则见 [client.md](../../technical/client/client.md)「国际化与文本表」 |
 
 - 页面通过 `UIControls` 等共享构件与 `UITheme.metric` 取值，不直接写颜色、字号、间距与圆角。
@@ -48,23 +50,23 @@
 | 组件 | 入口 | 文档 |
 | --- | --- | --- |
 | 头像块 | `Avatar.create` | [components/avatar.md](components/avatar.md) |
-| 头像框 | `AvatarFrame`（`client/ui/avatar_frame.gd`） | [components/avatar-frame.md](components/avatar-frame.md) |
+| 头像框 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [components/avatar-frame.md](components/avatar-frame.md) |
 | 数值胶囊 | `UIControls.pill_label` | [components/pill.md](components/pill.md) |
 | 按钮变体 | `UIControls.styled_button` | [components/button.md](components/button.md) |
-| 胶囊按钮 | `PillButton`（`client/ui/pill_button.gd`） | [components/pill-button.md](components/pill-button.md) |
-| 方角工具栏按钮 | `ToolbarButton`（`client/ui/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
+| 胶囊按钮 | `PillButton`（`client/ui/base/pill_button.gd`） | [components/pill-button.md](components/pill-button.md) |
+| 方角工具栏按钮 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
 | 卡片容器 | `UIControls.card_panel` | [components/card-panel.md](components/card-panel.md) |
-| 可选项框 | `SelectableBox`（`client/ui/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
-| 弹出层外壳 | `PopupLayer`（`client/ui/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
-| 好友入口 | `FriendsButton`（`client/ui/social/friends_button.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 好友抽屉 | `FriendsPanel`（`client/ui/social/friends_panel.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 断线弹窗 | `ConnectionDialog`（`client/ui/connection_dialog.gd`） | [pages/lobby.md](pages/lobby.md) |
-| 卡框描边 | `CardFrame`（`client/ui/card_frame.gd`） | [tokens.md](tokens.md) |
-| 框体材质 | `FrameMaterial`（`client/ui/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
-| 卡面顶栏 | `CardTopRow`（`client/ui/card_top_row.gd`） | [tokens.md](tokens.md) |
-| 攻防底牌 | `StatPlate`（`client/ui/stat_plate.gd`） | [tokens.md](tokens.md) |
-| 时代象形 | `EraGlyph`（`client/ui/era_glyph.gd`） | [icons.md](icons.md) |
-| 卡牌图鉴 | `CardGallery`（`client/ui/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |
+| 可选项框 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
+| 弹出层外壳 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
+| 好友入口 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 好友抽屉 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 断线弹窗 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [pages/lobby.md](pages/lobby.md) |
+| 卡框描边 | `CardFrame`（`client/ui/base/card_frame.gd`） | [tokens.md](tokens.md) |
+| 框体材质 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
+| 卡面顶栏 | `CardTopRow`（`client/ui/business/card_top_row.gd`） | [tokens.md](tokens.md) |
+| 攻防底牌 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
+| 时代象形 | `EraGlyph`（`client/ui/base/era_glyph.gd`） | [icons.md](icons.md) |
+| 卡牌图鉴 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |
 | 图鉴视图切换 | `GalleryModeBar` | [components/gallery-mode-bar.md](components/gallery-mode-bar.md) |
 | 图鉴筛选下拉 | `GalleryFilterSelect` | [components/gallery-filter-select.md](components/gallery-filter-select.md) |
 | 图鉴筛选面板 | `GalleryFilterPanel` | [components/gallery-filter-panel.md](components/gallery-filter-panel.md) |

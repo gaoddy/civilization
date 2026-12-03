@@ -133,11 +133,11 @@ static func stage_metric(name: String) -> int:
 
 ### 3. 统一控件工厂
 
-`client/ui/controls.gd` 提供统一控件构造，自动应用视觉令牌和触控适配。
+`client/ui/base/controls.gd` 提供统一控件构造，自动应用视觉令牌和触控适配。
 
 #### 视觉高度与触控命中分离
 
-`styled_button` 的高度参数是**视觉高度**：显式传入即三端一致，不再按触控命中抬升；省略时落到 `action-button-height` 令牌，同样不按命中抬升（`client/ui/controls.gd`）：
+`styled_button` 的高度参数是**视觉高度**：显式传入即三端一致，不再按触控命中抬升；省略时落到 `action-button-height` 令牌，同样不按命中抬升（`client/ui/base/controls.gd`）：
 
 ```gdscript
 static func styled_button(text: String, variant := "default", design_height := -1) -> Button:
@@ -332,9 +332,9 @@ static func keyboard_from_pixels(pixels: float, base: Vector2i, window_size: Vec
 | --- | --- |
 | `client/autoload/screen_profile.gd` | 设备检测、逻辑基准、画布缩放、安全区与键盘换算 |
 | `client/autoload/window_sizer.gd` | 桌面端启动窗口按基准比例收拢居中 |
-| `client/ui/layout.gd` | 创建布局结构（ContentFrame + ContentRoot + PageBody/PageSurface + SafeAreaMargin） |
+| `client/ui/base/layout.gd` | 创建布局结构（ContentFrame + ContentRoot + PageBody/PageSurface + SafeAreaMargin） |
 | `client/ui/theme.gd` | 三层视觉令牌与设备自动切换 |
-| `client/ui/controls.gd` | 统一控件工厂与视觉高度 / 命中分离 |
+| `client/ui/base/controls.gd` | 统一控件工厂与视觉高度 / 命中分离 |
 | `client/tests/ui_smoke_layout.gd` | 跨设备一致性自动化验收 |
 
 ## 开发约束

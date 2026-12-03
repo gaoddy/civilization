@@ -1,7 +1,7 @@
 # 图标
 
 > 状态：已实现
-> 入口：`client/ui/icons.gd`（`Icons`）
+> 入口：`client/ui/base/icons.gd`（`Icons`）
 > 使用：`Icons.draw(canvas, icon, rect, color, width)`；时代象形用 `Icons.draw_era(canvas, era_id, rect, color, width)`
 
 图标由代码绘制矢量路径，不引入图片或字体资源；调用方只在 `_draw()` 内调用。

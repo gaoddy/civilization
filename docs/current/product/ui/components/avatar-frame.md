@@ -1,7 +1,7 @@
 # 头像框
 
 > 状态：已实现
-> 入口：`AvatarFrame`（`client/ui/avatar_frame.gd`）
+> 入口：`AvatarFrame`（`client/ui/base/avatar_frame.gd`）
 
 ## 用途
 

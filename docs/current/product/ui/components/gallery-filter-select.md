@@ -1,7 +1,7 @@
 # 图鉴筛选下拉
 
 > 状态：已实现
-> 入口：`GalleryFilterSelect.new(node_name, dimension)`，`client/ui/gallery_filter_select.gd`（`class_name GalleryFilterSelect`）
+> 入口：`GalleryFilterSelect.new(node_name, dimension)`，`client/ui/business/gallery_filter_select.gd`（`class_name GalleryFilterSelect`）
 
 ## 用途
 

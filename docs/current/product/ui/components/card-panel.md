@@ -1,7 +1,7 @@
 # 卡片容器
 
 > 状态：已实现
-> 入口：`UIControls.card_panel(variant)`，`client/ui/controls.gd`
+> 入口：`UIControls.card_panel(variant)`，`client/ui/base/controls.gd`
 > 样式来源：`UITheme.panel_style(variant)`，`client/ui/theme.gd`
 
 ## 用途

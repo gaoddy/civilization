@@ -233,7 +233,7 @@ class ClientStyleTest(unittest.TestCase):
     def test_controls_use_factories(self):
         offenders = []
         for path, relative in client_sources():
-            if relative == "ui/controls.gd":
+            if relative == "ui/base/controls.gd":
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if CONTROL_NEW.search(line):
@@ -247,7 +247,7 @@ class ClientStyleTest(unittest.TestCase):
     def test_font_sizes_use_tokens(self):
         offenders = []
         for path, relative in client_sources():
-            if relative == "ui/controls.gd":
+            if relative == "ui/base/controls.gd":
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if FONT_LITERAL.search(line):
@@ -265,7 +265,7 @@ class ClientStyleTest(unittest.TestCase):
     def test_styled_buttons_pass_visual_height(self):
         offenders = []
         for path, relative in client_sources():
-            if relative == "ui/controls.gd":
+            if relative == "ui/base/controls.gd":
                 continue
             text = path.read_text(encoding="utf-8")
             for match in re.finditer(re.escape(STYLED_BUTTON_CALL), text):

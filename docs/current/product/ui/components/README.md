@@ -1,30 +1,30 @@
 # 组件索引
 
 > 状态：已实现
-> 入口：`client/ui/`（跨页共享）与 `client/pages/<页面>/`（单页）
+> 入口：`client/ui/`（跨页共享；`base/` 基础层、`business/` 业务层）与 `client/pages/<页面>/`（单页）
 
 | 组件 | 入口 | 文档 |
 | --- | --- | --- |
-| 头像块 | `Avatar.create`（`client/ui/avatar.gd`） | [avatar.md](avatar.md) |
-| 玩家头像 | `UserAvatar.create`（`client/ui/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
-| 框体材质 | `FrameMaterial`（`client/ui/frame_material.gd`） | [frame-material.md](frame-material.md) |
-| 头像框 | `AvatarFrame`（`client/ui/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
-| 数值胶囊 | `UIControls.pill_label`（`client/ui/controls.gd`） | [pill.md](pill.md) |
-| 按钮 | `UIControls.styled_button`（`client/ui/controls.gd`） | [button.md](button.md) |
-| 方角工具栏按钮 | `ToolbarButton`（`client/ui/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
-| 卡片容器 | `UIControls.card_panel`（`client/ui/controls.gd`） | [card-panel.md](card-panel.md) |
-| 可选项框 | `SelectableBox`（`client/ui/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
-| 弹出层外壳 | `PopupLayer`（`client/ui/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
-| 好友入口 | `FriendsButton`（`client/ui/social/friends_button.gd`） | 本文件 |
-| 好友抽屉 | `FriendsPanel`（`client/ui/social/friends_panel.gd`） | [popup-layer.md](popup-layer.md) |
-| 好友行 / 申请行 / 最近队友行 | `FriendRow` / `FriendRequestRow` / `RecentPlayerRow`（`client/ui/social/`） | 本文件 |
-| 断线弹窗 | `ConnectionDialog`（`client/ui/connection_dialog.gd`） | [popup-layer.md](popup-layer.md) |
+| 头像块 | `Avatar.create`（`client/ui/business/avatar.gd`） | [avatar.md](avatar.md) |
+| 玩家头像 | `UserAvatar.create`（`client/ui/business/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
+| 框体材质 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [frame-material.md](frame-material.md) |
+| 头像框 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
+| 数值胶囊 | `UIControls.pill_label`（`client/ui/base/controls.gd`） | [pill.md](pill.md) |
+| 按钮 | `UIControls.styled_button`（`client/ui/base/controls.gd`） | [button.md](button.md) |
+| 方角工具栏按钮 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
+| 卡片容器 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
+| 可选项框 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
+| 弹出层外壳 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
+| 好友入口 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | 本文件 |
+| 好友抽屉 | `FriendsPanel`（`client/ui/business/social/friends_panel.gd`） | [popup-layer.md](popup-layer.md) |
+| 好友行 / 申请行 / 最近队友行 | `FriendRow` / `FriendRequestRow` / `RecentPlayerRow`（`client/ui/business/social/`） | 本文件 |
+| 断线弹窗 | `ConnectionDialog`（`client/ui/business/connection_dialog.gd`） | [popup-layer.md](popup-layer.md) |
 | 区块标题 | `UIControls.section_title` | 本文件 |
 | 空态提示 | `UIControls.empty_hint` | 本文件 |
-| 血量条 | `HpBar.create`（`client/ui/hp_bar.gd`） | 本文件 |
-| 名次角标 | `RankBadge.create`（`client/ui/rank_badge.gd`） | 本文件 |
-| 技能列表 | `SkillList.build`（`client/ui/skill_list.gd`） | 本文件 |
-| 卡牌图鉴 | `CardGallery`（`client/ui/card_gallery.gd`） | [card-gallery.md](card-gallery.md) |
+| 血量条 | `HpBar.create`（`client/ui/base/hp_bar.gd`） | 本文件 |
+| 名次角标 | `RankBadge.create`（`client/ui/base/rank_badge.gd`） | 本文件 |
+| 技能列表 | `SkillList.build`（`client/ui/business/skill_list.gd`） | 本文件 |
+| 卡牌图鉴 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [card-gallery.md](card-gallery.md) |
 | 图鉴视图切换 | `GalleryModeBar` | [gallery-mode-bar.md](gallery-mode-bar.md) |
 | 图鉴筛选下拉 | `GalleryFilterSelect` | [gallery-filter-select.md](gallery-filter-select.md) |
 | 图鉴筛选面板 | `GalleryFilterPanel` | [gallery-filter-panel.md](gallery-filter-panel.md) |
@@ -32,7 +32,7 @@
 | 图鉴卡面单元 | `GalleryCardTile` | [gallery-card-tile.md](gallery-card-tile.md) |
 | 图鉴详情浮层 | `GalleryDetailLayer` | [gallery-detail-layer.md](gallery-detail-layer.md) |
 | 图鉴详情 | `GalleryDetail` | [gallery-detail.md](gallery-detail.md) |
-| 详情层 | `DetailLayer`（`client/ui/detail_layer.gd`） | 本文件 |
+| 详情层 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | 本文件 |
 | 首局引导 | `FirstGameGuide`（`client/pages/game/first_game_guide.gd`） | [first-game-guide.md](first-game-guide.md) |
 | 技能瞄准层 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [aim-layer.md](aim-layer.md) |
 | 棋盘随从技能角标 | `BoardAbilityBadge`（`client/pages/game/board_ability_badge.gd`） | [board-ability-badge.md](board-ability-badge.md) |
@@ -40,19 +40,20 @@
 | 房间角标图标按钮 | `RoomIconButton`（`client/pages/room/room_icon_button.gd`） | [room-icon-button.md](room-icon-button.md) |
 
 - 共享层按 `class_name` 直接实例化：跨两个及以上页面复用的组件放 `client/ui/`，只服务一个页面的组件放 `client/pages/<页面>/`；页面只做骨架与装配，不内联展示区块。
+- `client/ui/` 分三层：根目录是令牌与基础设施（`theme`、`format`、`wording`、`navigation`、`page_backgrounds`、`art`）；`base/` 是不认识业务概念的通用控件；`business/` 是认识卡牌、英雄、玩家、图鉴与好友等业务概念的组件。依赖只向下：`business/` 可引用 `base/` 与根目录，`base/` 不得引用 `business/` 或页面类，业务层不得引用页面类；共享组件不直接引用 `GameStore` / `Net`。
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
-- 卡牌图鉴与 `Gallery*` 组件由 `client/ui/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
+- 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。
 - `GameAimLayer` 由对局页实例化并挂载，承接技能与战吼的选目标手势；全屏但忽略鼠标，只有瞄准期间临时接管按下与抬起。
 - `DetailLayer` 统一承载商店、座位、售货员、英雄与随从详情；对局页选英雄覆盖层的 `HeroPickDetailLayer` 继承它，只覆盖内容与定位。座位详情由 `SeatDetailSection` 渲染身份、叠字的生命条与无标题对战记录，面板宽度按类别取 `seat-detail-width`（座位）或 `detail-panel-width`（其余）。
-- 长按判定由 `LongPressTracker`（`client/ui/long_press.gd`）承担，详情层与选英雄覆盖层共用同一套 450ms 阈值与 8 画布单位的位移取消距离。
-- 可选项框由 `SelectableBox`（`client/ui/selectable_box.gd`）承担内容承载、常态 / 悬停 / 选中三态描边与框内点击；`HeroPickCard` 与 `GalleryCardTile` 继承它，分别使用外扩与内联两种选中描边。
-- 头像框由 `AvatarFrame`（`client/ui/avatar_frame.gd`）承担圆角头像裁切、头像之上的圆角描边与首字回退；`GameHeroCard` 继承它，业务内容（生命牌）挂在 `content()`；`Avatar` 与 `GamePortrait` 同样基于它，满宽贴底的名字条挂在 `clipped_content()`。
-- 玩家头像由 `UserAvatar`（`client/ui/user_avatar.gd`）承担：按头像 id 取 `ua_<id>.png`，空 id 或缺失回退默认头像，不显示名字首字；账号页、大厅玩家卡、房间座位、个人主页、排行榜与社交列表共用。
-- 弹出层外壳由 `PopupLayer`（`client/ui/popup_layer.gd`）承担遮罩、居中 / 锚点 / 四向贴边定位与点击遮罩关闭；`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 与图鉴筛选面板 `GalleryFilterPanel` 继承它，内容仍由各自构建。
-- `FriendsButton`（`client/ui/social/friends_button.gd`）是大厅好友入口：左侧代码绘制的好友图标，右侧在线好友数；只发 `open_requested`，不携带待处理申请数。
-- `FriendsPanel`（`client/ui/social/friends_panel.gd`）是公共好友抽屉：`EDGE_LEFT` 贴左整高，宽度贴合内容，以 `lobby-friends-drawer-width` 为上限并夹紧在视口内，点遮罩关闭；普通模式管理好友与申请，邀请模式由房主从大厅座位列表打开，给在线好友出现邀请按钮；没有待处理申请时不显示申请区，添加好友与状态行固定在抽屉底部。`FriendRow`、`FriendRequestRow` 与 `RecentPlayerRow` 只服务该抽屉。
-- `ConnectionDialog`（`client/ui/connection_dialog.gd`）承担断线提示与重连入口：只发 `reconnect_requested`，由宿主决定重连时机；不直接调用 `Net`。
+- 长按判定由 `LongPressTracker`（`client/ui/base/long_press.gd`）承担，详情层与选英雄覆盖层共用同一套 450ms 阈值与 8 画布单位的位移取消距离。
+- 可选项框由 `SelectableBox`（`client/ui/base/selectable_box.gd`）承担内容承载、常态 / 悬停 / 选中三态描边与框内点击；`HeroPickCard` 与 `GalleryCardTile` 继承它，分别使用外扩与内联两种选中描边。
+- 头像框由 `AvatarFrame`（`client/ui/base/avatar_frame.gd`）承担圆角头像裁切、头像之上的圆角描边与首字回退；`GameHeroCard` 继承它，业务内容（生命牌）挂在 `content()`；`Avatar` 与 `GamePortrait` 同样基于它，满宽贴底的名字条挂在 `clipped_content()`。
+- 玩家头像由 `UserAvatar`（`client/ui/business/user_avatar.gd`）承担：按头像 id 取 `ua_<id>.png`，空 id 或缺失回退默认头像，不显示名字首字；账号页、大厅玩家卡、房间座位、个人主页、排行榜与社交列表共用。
+- 弹出层外壳由 `PopupLayer`（`client/ui/base/popup_layer.gd`）承担遮罩、居中 / 锚点 / 四向贴边定位与点击遮罩关闭；`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 与图鉴筛选面板 `GalleryFilterPanel` 继承它，内容仍由各自构建。
+- `FriendsButton`（`client/ui/business/social/friends_button.gd`）是大厅好友入口：左侧代码绘制的好友图标，右侧在线好友数；只发 `open_requested`，不携带待处理申请数。
+- `FriendsPanel`（`client/ui/business/social/friends_panel.gd`）是公共好友抽屉：`EDGE_LEFT` 贴左整高，宽度贴合内容，以 `lobby-friends-drawer-width` 为上限并夹紧在视口内，点遮罩关闭；普通模式管理好友与申请，邀请模式由房主从大厅座位列表打开，给在线好友出现邀请按钮；没有待处理申请时不显示申请区，添加好友与状态行固定在抽屉底部。`FriendRow`、`FriendRequestRow` 与 `RecentPlayerRow` 只服务该抽屉。
+- `ConnectionDialog`（`client/ui/business/connection_dialog.gd`）承担断线提示与重连入口：只发 `reconnect_requested`，由宿主决定重连时机；不直接调用 `Net`。
 
 - `UIControls.section_title(text)`：区块标题，`font-body` 字号、`color-text-dim` 颜色，单行不换行。
 - `UIControls.empty_hint(text)`：居中占位提示，`font-body-sm` 字号、`color-text-muted` 颜色，用于空棋盘、空手牌、无对手。
@@ -60,5 +61,5 @@
 - `RankBadge.create(rank)`：名次角标，`rank` 为 `null` 时不渲染。
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
 - 座位行、商店、河道、英雄行、对手身份、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_opponent_view.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。
-- 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/card_face_base.gd`、`client/ui/card_text.gd`。
+- 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/business/card_face_base.gd`、`client/ui/business/card_text.gd`。
 - 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、准备状态图标 `RoomStatusIcon`、角标图标按钮 `RoomIconButton`、底部操作栏 `RoomActionBar` 与邀请弹窗 `RoomInviteDialog` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。

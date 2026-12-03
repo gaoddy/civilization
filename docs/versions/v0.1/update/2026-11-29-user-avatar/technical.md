@@ -45,7 +45,7 @@
 
 ### 5.1 组件
 
-- 新增 `client/ui/user_avatar.gd`（`class_name UserAvatar extends AvatarFrame`）：
+- 新增 `client/ui/business/user_avatar.gd`（`class_name UserAvatar extends AvatarFrame`）：
   - `static func create(avatar_id, size, border_color)`；
   - 路径按 `res://assets/common/characters/user_avatars/ua_<id>.png`；空 id 或资源缺失时取 `ua_default.png`；
   - 不显示首字回退，默认头像始终可加载。

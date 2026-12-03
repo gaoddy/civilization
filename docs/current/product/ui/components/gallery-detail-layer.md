@@ -1,7 +1,7 @@
 # 图鉴详情浮层
 
 > 状态：已实现
-> 入口：`GalleryDetailLayer.new()`，`client/ui/gallery_detail_layer.gd`（`class_name GalleryDetailLayer`）
+> 入口：`GalleryDetailLayer.new()`，`client/ui/business/gallery_detail_layer.gd`（`class_name GalleryDetailLayer`）
 
 ## 用途
 

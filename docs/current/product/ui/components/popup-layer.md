@@ -1,7 +1,7 @@
 # 弹出层外壳
 
 > 状态：已实现
-> 入口：`PopupLayer`，`client/ui/popup_layer.gd`
+> 入口：`PopupLayer`，`client/ui/base/popup_layer.gd`
 > 使用：页面或页面内组件继承它，只提供内容块与遮罩参数
 
 ## 1. 用途

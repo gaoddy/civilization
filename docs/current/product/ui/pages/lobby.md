@@ -3,7 +3,7 @@
 > 状态：已实现
 > 场景：`client/pages/lobby/lobby.tscn`
 > 脚本：`client/pages/lobby/lobby.gd`；玩家卡 `lobby_player_card.gd`（`LobbyPlayerCard`）、段位卡 `lobby_rank_card.gd`（`LobbyRankCard`）、排队卡 `lobby_queue_card.gd`（`LobbyQueueCard`）、快捷操作 `lobby_quick_actions.gd`（`LobbyQuickActions`）、左栏底栏 `lobby_left_actions.gd`（`LobbyLeftActions`）、大厅图 `lobby_hall_image.gd`（`LobbyHallImage`）、提示弹窗 `lobby_notice_dialog.gd`（`LobbyNoticeDialog`）
-> 公共组件：`FriendsButton`、`FriendsPanel`（`client/ui/social/`）、`ConnectionDialog`（`client/ui/connection_dialog.gd`）
+> 公共组件：`FriendsButton`、`FriendsPanel`（`client/ui/business/social/`）、`ConnectionDialog`（`client/ui/business/connection_dialog.gd`）
 > 验证：`make client-smoke SMOKE=lobby`、`make ui-preview PAGE=lobby`
 
 ## 1. 目的与入口

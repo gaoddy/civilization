@@ -1,7 +1,7 @@
 # 框体材质
 
 > 状态：已实现
-> 入口：`FrameMaterial`（`client/ui/frame_material.gd`）与 `client/ui/frame_material.gdshader`
+> 入口：`FrameMaterial`（`client/ui/base/frame_material.gd`）与 `client/ui/base/frame_material.gdshader`
 
 ## 用途
 

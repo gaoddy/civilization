@@ -163,10 +163,6 @@ def global_state_references(sources):
 class ClientLayeringTest(unittest.TestCase):
     """UI 三层组件结构：依赖只向下，组件不直接读全局连接状态。"""
 
-    @unittest.skipUnless(
-        (CLIENT / LAYER_BASE).is_dir(),
-        f"{LAYER_BASE} 尚未创建；Task 3 搬目录后再启用层依赖检查",
-    )
     def test_layer_dependencies(self):
         base_sources = list(client_sources(LAYER_BASE))
         business_sources = list(client_sources(LAYER_BUSINESS))

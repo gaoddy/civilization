@@ -1,7 +1,7 @@
 # 可选项框
 
 > 状态：已实现
-> 入口：`SelectableBox`（`client/ui/selectable_box.gd`）
+> 入口：`SelectableBox`（`client/ui/base/selectable_box.gd`）
 
 ## 用途
 

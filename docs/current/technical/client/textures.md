@@ -72,19 +72,19 @@
 | 组件 | 入口 | 槽位 | 纹理节点 | 铺法 | 源码 | 使用位置 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 共享取图 | `UIArt.texture` / `UIArt.layer` | 全部 | 由调用方命名 | 由调用方指定 | `client/ui/art.gd` | 下列所有组件 |
-| 软件背景 | `UIControls.background` | 软件背景 | `PageBackground` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/controls.gd` | 登录、大厅、房间、对局、图鉴、结算、排行榜、账号、个人资料共 9 个页面，路径由 `PageBackgrounds.ambient(page)` 提供 |
-| 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
+| 软件背景 | `UIControls.background` | 软件背景 | `PageBackground` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/base/controls.gd` | 登录、大厅、房间、对局、图鉴、结算、排行榜、账号、个人资料共 9 个页面，路径由 `PageBackgrounds.ambient(page)` 提供 |
+| 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/base/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
 | 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
-| 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
-| 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/gallery_detail.gd` | 图鉴详情浮层 |
+| 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
+| 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/gallery_detail.gd` | 图鉴详情浮层 |
 | 选英雄候选卡 | `HeroPickCard._build` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/hero_pick_card.gd` | 选英雄覆盖层 |
-| 头像框 | `AvatarFrame.set_art` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/avatar_frame.gd` | 以下头像组件 |
-| 头像块 | `Avatar.create` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/avatar.gd` | 对局左侧座位列表 |
+| 头像框 | `AvatarFrame.set_art` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/base/avatar_frame.gd` | 以下头像组件 |
+| 头像块 | `Avatar.create` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/avatar.gd` | 对局左侧座位列表 |
 | 对局英雄卡 | `GameHeroCard.refresh` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_hero_card.gd` | 英雄行、战斗对手身份块 |
 | 对局头像块 | `GamePortrait.setup` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_portrait.gd` | 战斗开场两侧、商店售货员 |
 | 售货员入口 | `GameShopView.SELLER_ART` | 售货员头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_shop_view.gd` | 商店操作行 |
-| 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |
+| 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
@@ -95,8 +95,8 @@
 
 | 挂载点 | 纹理节点 | 源码 |
 | --- | --- | --- |
-| 软件背景 | `PageBackground` | `client/ui/card_gallery.gd`、`client/pages/account/account.gd`、`client/pages/gallery/gallery.gd`、`client/pages/game/game.gd`、`client/pages/leaderboard/leaderboard.gd`、`client/pages/lobby/lobby.gd`、`client/pages/login/login.gd`、`client/pages/profile/profile.gd`、`client/pages/result/result.gd`、`client/pages/room/room.gd` |
-| 页面容器背景 | `PageSurface` | `client/ui/layout.gd` |
+| 软件背景 | `PageBackground` | `client/ui/business/card_gallery.gd`、`client/pages/account/account.gd`、`client/pages/gallery/gallery.gd`、`client/pages/game/game.gd`、`client/pages/leaderboard/leaderboard.gd`、`client/pages/lobby/lobby.gd`、`client/pages/login/login.gd`、`client/pages/profile/profile.gd`、`client/pages/result/result.gd`、`client/pages/room/room.gd` |
+| 页面容器背景 | `PageSurface` | `client/ui/base/layout.gd` |
 
 ## 4. 替换与新增
 

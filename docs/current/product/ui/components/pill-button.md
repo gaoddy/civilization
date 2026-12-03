@@ -1,7 +1,7 @@
 # 胶囊按钮
 
 > 状态：已实现
-> 入口：`PillButton`，`client/ui/pill_button.gd`
+> 入口：`PillButton`，`client/ui/base/pill_button.gd`
 > 使用：`PillButton.new(text, variant)`；高度统一取 `UITheme.pill_button_height()`，调用方不传尺寸
 
 ## 1. 用途

@@ -1,7 +1,7 @@
 # 图鉴筛选面板
 
 > 状态：已实现
-> 入口：`GalleryFilterPanel.new()`，`client/ui/gallery_filter_panel.gd`（`class_name GalleryFilterPanel`）
+> 入口：`GalleryFilterPanel.new()`，`client/ui/business/gallery_filter_panel.gd`（`class_name GalleryFilterPanel`）
 
 ## 用途
 

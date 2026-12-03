@@ -1,7 +1,7 @@
 # 通用交互
 
 > 状态：已实现
-> 代码：`client/ui/controls.gd`、`client/ui/navigation.gd`、`client/ui/wording.gd`、`client/ui/theme.gd`、`client/pages/game/game.gd`、`client/ui/card_gallery.gd`
+> 代码：`client/ui/base/controls.gd`、`client/ui/navigation.gd`、`client/ui/wording.gd`、`client/ui/theme.gd`、`client/pages/game/game.gd`、`client/ui/business/card_gallery.gd`
 
 本文记录桌面端已实现的通用交互；iOS 端的横屏、缩放、长按与命中尺寸差异见[移动端适配](mobile-adaptation.md)。
 

@@ -31,49 +31,54 @@ client/
     desktop/                             # 桌面专属：ui/bg/ 下的氛围图与 1280×720 结构框架
     phone/                               # 手机专属：ui/bg/ 下的氛围图与 960×540 结构框架
     pad/                                 # iPad 专属：ui/bg/ 下的 1280×720 结构框架（当前为桌面副本）
-  ui/
+  ui/                        # 共享 UI 三层：令牌与基础设施在根，基础层与业务层分目录
     theme.gd                 # 三层视觉令牌与 StyleBox 工厂（class_name UITheme）
-    safe_area.gd             # 页面安全区包裹（class_name SafeAreaMargin），触控端叠加键盘边距；整屏背景留在包裹层外
-    layout.gd                # 安全区、内容框、设计画布页面容器与共享图层（class_name UILayout）
     navigation.gd            # 页面路径常量、统一导航与错误码去向（class_name UINavigation）
     wording.gd               # 枚举展示与错误文案取用（class_name UIWording）
     format.gd                # RFC3339 时间格式化（class_name UIFormat）
-    controls.gd              # 共用控件构造：label、button、panel、margin、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
-    pill_button.gd           # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
-    toolbar_button.gd        # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
-    popup_layer.gd           # 弹出层外壳：遮罩、居中/锚点/四向贴边定位与点击遮罩关闭（class_name PopupLayer）
     art.gd                   # 图片取用与铺层（class_name UIArt）
-    connection_dialog.gd     # 断线弹窗：说明、重新连接与重连中（class_name ConnectionDialog）
-    social/                  # 好友入口与抽屉：FriendsButton、FriendsPanel、FriendRow、FriendRequestRow、RecentPlayerRow
-    drag_preview.gd          # 拖拽预览定位（class_name UIDrag）
-    long_press.gd            # 长按判定：450ms 与 8 画布单位位移取消（class_name LongPressTracker），详情层与选英雄覆盖层共用
-    avatar.gd                # 头像块：继承 AvatarFrame 的圆角头像，贴图或玩法色封面 + 首字（class_name Avatar）
-    avatar_frame.gd          # 圆角头像框：头像按框圆角裁切、描边叠在头像之上、业务内容走内容叠层（class_name AvatarFrame）
-    hp_bar.gd                # 血量条：按 hp / hpCap 比例填充，可选圆角（class_name HpBar）
-    rank_badge.gd            # 名次角标：rank 为空时不渲染（class_name RankBadge）
-    skill_list.gd            # 英雄技能列表：技能名、触发类型、完整文本与费用/次数（class_name SkillList）
-    selectable_box.gd        # 可选项框：内容容器 + 常态/悬停/选中描边与框内点击（class_name SelectableBox）
-    icons.gd                 # 代码绘制的矢量图标（class_name Icons）
-    stat_plate.gd            # 攻防底牌（class_name StatPlate）
-    card_frame.gd            # 卡框三条嵌套描边（class_name CardFrame）
-    card_top_row.gd          # 卡面顶栏：时代在左、等级星居中、费用在右（class_name CardTopRow）
-    frame_material.gd        # 框体材质：给控件叠 shader 倒角边框与内侧阴影（class_name FrameMaterial）
-    frame_material.gdshader  # 黄铜浮雕边框：时代合金色、三连足金与引导流光
-    era_glyph.gd             # 时代象形（class_name EraGlyph）
-    card_face_base.gd        # 卡面共享绘制：圆角封面、美术内缩、顶栏、自适应信息区、冻结与潜行蒙版、就地改身材
-    card_text.gd             # 卡牌与卡面周边的显示文本格式化
-    detail_layer.gd          # 详情层（class_name DetailLayer）：命中、定位与装配；内容由 detail_sections/ 渲染
-    detail_kit.gd            # 详情内容公共辅助：标题、文本块、分类与关联行（class_name DetailKit）
-    detail_sections/         # 商店、座位、售货员、英雄与随从详情各一文件
-    card_gallery.gd          # 图鉴主体：头部、视图分段、筛选下拉、网格与详情浮层装配（class_name CardGallery）
-    gallery_mode_bar.gd      # 图鉴视图分段：随从 / 英雄两枚按钮（class_name GalleryModeBar）
-    gallery_filter_select.gd # 图鉴筛选触发器：显示「维度 · 当前值」，点击交给页面开面板（class_name GalleryFilterSelect）
-    gallery_filter_panel.gd  # 图鉴筛选面板：挂在触发器下沿的条目与计数列表（class_name GalleryFilterPanel）
-    gallery_grid.gd          # 图鉴卡面网格：按可用宽度分列、滚动分批加载（class_name GalleryGrid）
-    gallery_card_tile.gd     # 图鉴卡面单元：复用 GalleryCardFace，继承 SelectableBox 的内联选中描边（class_name GalleryCardTile）
-    gallery_card_face.gd     # 图鉴卡面：攻防、玩法、费用/时代与名称，不含效果文本
-    gallery_detail_layer.gd  # 图鉴详情浮层：遮罩 + 右侧贴右整高抽屉（class_name GalleryDetailLayer）
-    gallery_detail.gd        # 图鉴详情内容：卡面美术图/占位、分类、玩法、数值、技能与效果（class_name GalleryDetail）
+    base/                    # 基础层：通用控件与视觉构件；不得引用业务层类或页面类
+      safe_area.gd           # 页面安全区包裹（class_name SafeAreaMargin），触控端叠加键盘边距；整屏背景留在包裹层外
+      layout.gd              # 安全区、内容框、设计画布页面容器与共享图层（class_name UILayout）
+      controls.gd            # 共用控件构造：label、button、panel、margin、胶囊、背景、页面容器背景、区块标题与空态（class_name UIControls）
+      pill_button.gd         # 胶囊按钮：neutral/primary/danger 三变体（class_name PillButton）
+      toolbar_button.gd      # 方角工具栏按钮：图鉴头部与各页返回按钮，方角、默认无引导流光（class_name ToolbarButton）
+      popup_layer.gd         # 弹出层外壳：遮罩、居中/锚点/四向贴边定位与点击遮罩关闭（class_name PopupLayer）
+      drag_preview.gd        # 拖拽预览定位（class_name UIDrag）
+      long_press.gd          # 长按判定：450ms 与 8 画布单位位移取消（class_name LongPressTracker），详情层与选英雄覆盖层共用
+      avatar_frame.gd        # 圆角头像框：头像按框圆角裁切、描边叠在头像之上、业务内容走内容叠层（class_name AvatarFrame）
+      hp_bar.gd              # 血量条：按 hp / hpCap 比例填充，可选圆角（class_name HpBar）
+      rank_badge.gd          # 名次角标：rank 为空时不渲染（class_name RankBadge）
+      selectable_box.gd      # 可选项框：内容容器 + 常态/悬停/选中描边与框内点击（class_name SelectableBox）
+      icons.gd               # 代码绘制的矢量图标（class_name Icons）
+      stat_plate.gd          # 攻防底牌（class_name StatPlate）
+      card_frame.gd          # 卡框三条嵌套描边（class_name CardFrame）
+      era_glyph.gd           # 时代象形（class_name EraGlyph）
+      frame_material.gd      # 框体材质：给控件叠 shader 倒角边框与内侧阴影（class_name FrameMaterial）
+      frame_material.gdshader # 黄铜浮雕边框：时代合金色、三连足金与引导流光
+    business/                # 业务层：认识卡牌、英雄、玩家、图鉴与好友等业务概念；不得引用页面类
+      avatar.gd              # 头像块：继承 AvatarFrame 的圆角头像，贴图或玩法色封面 + 首字（class_name Avatar）
+      user_avatar.gd         # 玩家头像：按头像 id 取图，空 id 或缺失回退默认徽记（class_name UserAvatar）
+      connection_dialog.gd   # 断线弹窗：说明、重新连接与重连中（class_name ConnectionDialog）
+      skill_list.gd          # 英雄技能列表：技能名、触发类型、完整文本与费用/次数（class_name SkillList）
+      card_top_row.gd        # 卡面顶栏：时代在左、等级星居中、费用在右（class_name CardTopRow）
+      card_face_base.gd      # 卡面共享绘制：圆角封面、美术内缩、顶栏、自适应信息区、冻结与潜行蒙版、就地改身材
+      card_text.gd           # 卡牌与卡面周边的显示文本格式化
+      card_fx.gd             # 卡牌动效
+      detail_layer.gd        # 详情层（class_name DetailLayer）：命中、定位与装配；内容由 detail_sections/ 渲染
+      detail_kit.gd          # 详情内容公共辅助：标题、文本块、分类与关联行（class_name DetailKit）
+      detail_sections/       # 商店、座位、售货员、英雄与随从详情各一文件
+      card_gallery.gd        # 图鉴主体：头部、视图分段、筛选下拉、网格与详情浮层装配（class_name CardGallery）
+      gallery_mode_bar.gd    # 图鉴视图分段：随从 / 英雄两枚按钮（class_name GalleryModeBar）
+      gallery_filter_select.gd # 图鉴筛选触发器：显示「维度 · 当前值」，点击交给页面开面板（class_name GalleryFilterSelect）
+      gallery_filter_panel.gd # 图鉴筛选面板：挂在触发器下沿的条目与计数列表（class_name GalleryFilterPanel）
+      gallery_grid.gd        # 图鉴卡面网格：按可用宽度分列、滚动分批加载（class_name GalleryGrid）
+      gallery_card_tile.gd   # 图鉴卡面单元：复用 GalleryCardFace，继承 SelectableBox 的内联选中描边（class_name GalleryCardTile）
+      gallery_card_face.gd   # 图鉴卡面：攻防、玩法、费用/时代与名称，不含效果文本
+      gallery_detail_layer.gd # 图鉴详情浮层：遮罩 + 右侧贴右整高抽屉（class_name GalleryDetailLayer）
+      gallery_detail.gd      # 图鉴详情内容：卡面美术图/占位、分类、玩法、数值、技能与效果（class_name GalleryDetail）
+      era_transition.gd      # 时代切换动效
+      social/                # 好友入口与抽屉：FriendsButton、FriendsPanel、FriendRow、FriendRequestRow、RecentPlayerRow
   pages/
     login/
       login.tscn/.gd         # 登录
@@ -211,7 +216,7 @@ client/
 - 房间场景同时监听 `view_changed`：重连或晚到的视图显示对局已开始时直接进入对局；房间不存在或已不在房间时回大厅。
 - 大厅好友浮层是独立组件 `FriendsPanel`（`class_name FriendsPanel`），继承 `PopupLayer`，由大厅挂载，左下角 `FriendsButton` 打开、显示待处理申请数；组件自己订阅 `GameStore.social_changed`，读取 `GameStore` 的社交列表，不做本地排序：好友顺序、在线状态与最近队友次序都由服务端给出。添加好友按 6 位编号（`FriendRequest{toPlayerCode}`）；申请条目提供同意/拒绝，好友条目提供删除；编号或输入非法时只在浮层状态行提示，不发请求。服务端错误在浮层可见时就地显示，不跳回主页。
 - 邀请弹层是独立组件 `InvitePopup`（`class_name InvitePopup`），由大厅挂载；它自己订阅 `GameStore.social_changed`，按 `live_invites()` 过滤已过期条目并渲染居中面板（遮罩与居中由 `PopupLayer` 承担），条目显示邀请人名字、编号与房间码。接受与拒绝都发 `RespondInvite`（`accept` 为 `true`/`false`）并立即禁用该条按钮，结果清掉该条邀请后弹层自动隐藏；大厅只监听 `responded` 信号做状态文案。收到 `InviteAccepted` 后由 `GameStore` 自动补发 `JoinRoom{roomCode}`。
-- 弹出层外壳统一由 `PopupLayer`（`client/ui/popup_layer.gd`）承担：全屏遮罩、内容宿主、居中 / 锚点 / 四向贴边定位与点击遮罩关闭。`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 使用居中定位，图鉴筛选面板 `GalleryFilterPanel` 使用锚点定位、透明遮罩与点遮罩关闭；各组件只提供面板内容与遮罩参数，不重复搭建遮罩和居中容器。首局引导的四向挖空与详情层的跟随指针不属于该外壳。
+- 弹出层外壳统一由 `PopupLayer`（`client/ui/base/popup_layer.gd`）承担：全屏遮罩、内容宿主、居中 / 锚点 / 四向贴边定位与点击遮罩关闭。`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 使用居中定位，图鉴筛选面板 `GalleryFilterPanel` 使用锚点定位、透明遮罩与点遮罩关闭；各组件只提供面板内容与遮罩参数，不重复搭建遮罩和居中容器。首局引导的四向挖空与详情层的跟随指针不属于该外壳。
 - 房间页的邀请入口只列 `status == "online"` 的好友，其余按钮禁用；点击发 `InviteToRoom{friendId}`，结果由 `FriendInviteResult` 回写状态栏（已接受/未接受）。邀请成功的提示不改变房间成员，受邀者按普通 `JoinRoom` 入房后才出现在座位列表。
 - 商店使用 `HFlowContainer` 自动换行，左侧内容放入 `ScrollContainer`，1280×720 下不会因商店变长而溢出；手牌行同样使用 `HFlowContainer`，但槽位按 `card-width - hand-card-overlap` 步进排列（桌面 80、手机 46）、行内 `h_separation` 为 0，1–10 张保持单行，卡片自身桌面 112×146、手机 70×91 向右溢出并与下一槽重叠；棋盘与商店的随从卡改用 `minion-card-*`（桌面 112×146、手机 78×102），手机比手牌大一档。
 - 手牌卡使用与商店/棋盘一致的卡面语言（由 `HandCardFace` 构建；介绍、费用、时代象形与底部名称、攻击/类型/生命信息区），介绍不截断：信息区按文本向上扩展，字号在 11–8 之间逐档缩小、行距为 0，直到全文放下，角标最后添加并压在信息区之上；只能拖拽出牌（`HandCard._get_drag_data`），点击不产生意图；落点由 `BoardDrop` 判定：随从牌按指针位置换算插入下标、棋盘已满时任何落点都不接收，需要目标的效果牌只有落在服务端下发的候选（`targetCandidates`，区域为棋盘或手牌）上才提交，落点候选即目标；其它落点静默取消。拖拽数据带 `epoch`（`_view_epoch`）与 `targets`（候选的 `{zone, id}` 列表），视图重建后松手按取消处理。
@@ -254,7 +259,7 @@ client/
 - 演示播完且英雄对冲演出结束后，页面才为该回合发送一次 `CombatPlayed`（`_combat_ack_turn` 去重；`_pending_clash` 与 `playing()` 双重门控），由服务端在全部参战座位回报后结算；避免服务端提前推进到招募截断演出。
 - 对局中主动退出使用 `LeaveRoom`：服务端在对局阶段按弃权结算，客户端收起引导、清空房间并重新连接、以令牌认证回大厅。结算页返回大厅同样清空房间并重新认证；对局结束即销毁房间，结算页不再有返回房间入口，也不显示房间关闭提示。
 - 对局页的右上角工具组 + 左栏 + 中央舞台结构、页面状态与数据来源见[对局页](../../product/ui/pages/game.md)；颜色、字号、间距与圆角来自 `UITheme`，页面不写死视觉值。左栏宽 88；中央舞台自上而下为招募组合（438）或战斗组合（438）、英雄行（84）与贴底手牌（桌面 146 / 手机 91），桌面四个视图都按 `SIZE_SHRINK_BEGIN` 顶部对齐、手牌吸收富余高度，手机手牌改为 `SIZE_SHRINK_END` 且 `CenterPanel` 对齐 `ALIGNMENT_END`，整组贴底、富余高度留在舞台顶部；商店、棋盘、手牌与英雄行都不带标题。招募阶段与战斗阶段共用同一页面，战斗与结算阶段隐藏招募视图、商店操作、主动技能、倒计时与结束招募，被动技能标记保留，节点保留以便阶段恢复；战斗组合在招募阶段整块隐藏。
-- 详情层（`client/ui/detail_layer.gd` 的 `DetailLayer`，面板节点名 `MinionDetailPanel`）统一承载商店、座位、售货员与随从四类详情，我方英雄详情亦由其 `hero` 类别渲染：商店卡、座位行与招募/战斗随从卡在悬停进入、鼠标左键按下或触摸按下时显示；指针移出锚点矩形后隐藏，松开鼠标左键或触摸时按指针所在目标矩形更新（由 `_input` 按全局矩形做命中判断，避免子控件截断悬停通知）。拖拽期间不显示任何详情：`NOTIFICATION_DRAG_BEGIN` 立即收起已打开的面板，`_show_detail` 在 `gui_is_dragging()` 为真时直接返回，购买经过棋盘、出售经过商店卡都不会弹出；松手或取消后指针移入才由悬停重新触发。随从详情先显示名称、科学分类（完整路径）、玩法、关联分类（仅 `prey:` / `host:`）与 `CardDB.display_text` 介绍，再显示对局中获得的关键词：取 `BoardMinion.keywords` 减去卡面 `skills` 的 `keyword` 派生值，按固定关键词顺序生成「获得」摘要行，并逐条给出 `ui.game.detail.keyword.<id>` 的规则说明（层数词代入 `%d`）；没有获得项或卡表缺少该卡时整组省略。之后再取协议 `BoardMinion.stats` 按初始、永久、回合、光环、受击、当前六行展示，有符号项带 `+`，受击的攻防都为 0 时省略该行；`stats` 缺失时仍显示名称与介绍，并退化为只显示顶层 `attack` / `health` 的当前攻防。商店详情同样先给分类与关联分类行，再接费用、原始数值、时代、技能文本与不可购买原因；英雄详情给介绍、玩法、关联分类与英雄技能。分类路径缺失显示「未定」，关联分类为空时省略对应行。座位与商店字段见[对局页](../../product/ui/pages/game.md)。面板只读、忽略鼠标输入，位置以锚点矩形为准并按视口边界夹紧；每次 `_refresh` 重建前先隐藏，同一目标重复触发显示时只校正位置、不重建内容。选英雄覆盖层由 `HeroPickDetailLayer` 继承该层，只覆盖内容与定位：面板名 `HeroPickDetail`、宽度取 `hero-detail-width`（手机 120），贴悬停卡外侧挂载（间隙 `space-sm`、竖直与卡片居中对齐；夹紧安全区后若压住悬停卡则换到另一侧），详情不含图片，只显示名字、介绍与技能；悬停与长按状态机与对局详情层完全共用。
+- 详情层（`client/ui/business/detail_layer.gd` 的 `DetailLayer`，面板节点名 `MinionDetailPanel`）统一承载商店、座位、售货员与随从四类详情，我方英雄详情亦由其 `hero` 类别渲染：商店卡、座位行与招募/战斗随从卡在悬停进入、鼠标左键按下或触摸按下时显示；指针移出锚点矩形后隐藏，松开鼠标左键或触摸时按指针所在目标矩形更新（由 `_input` 按全局矩形做命中判断，避免子控件截断悬停通知）。拖拽期间不显示任何详情：`NOTIFICATION_DRAG_BEGIN` 立即收起已打开的面板，`_show_detail` 在 `gui_is_dragging()` 为真时直接返回，购买经过棋盘、出售经过商店卡都不会弹出；松手或取消后指针移入才由悬停重新触发。随从详情先显示名称、科学分类（完整路径）、玩法、关联分类（仅 `prey:` / `host:`）与 `CardDB.display_text` 介绍，再显示对局中获得的关键词：取 `BoardMinion.keywords` 减去卡面 `skills` 的 `keyword` 派生值，按固定关键词顺序生成「获得」摘要行，并逐条给出 `ui.game.detail.keyword.<id>` 的规则说明（层数词代入 `%d`）；没有获得项或卡表缺少该卡时整组省略。之后再取协议 `BoardMinion.stats` 按初始、永久、回合、光环、受击、当前六行展示，有符号项带 `+`，受击的攻防都为 0 时省略该行；`stats` 缺失时仍显示名称与介绍，并退化为只显示顶层 `attack` / `health` 的当前攻防。商店详情同样先给分类与关联分类行，再接费用、原始数值、时代、技能文本与不可购买原因；英雄详情给介绍、玩法、关联分类与英雄技能。分类路径缺失显示「未定」，关联分类为空时省略对应行。座位与商店字段见[对局页](../../product/ui/pages/game.md)。面板只读、忽略鼠标输入，位置以锚点矩形为准并按视口边界夹紧；每次 `_refresh` 重建前先隐藏，同一目标重复触发显示时只校正位置、不重建内容。选英雄覆盖层由 `HeroPickDetailLayer` 继承该层，只覆盖内容与定位：面板名 `HeroPickDetail`、宽度取 `hero-detail-width`（手机 120），贴悬停卡外侧挂载（间隙 `space-sm`、竖直与卡片居中对齐；夹紧安全区后若压住悬停卡则换到另一侧），详情不含图片，只显示名字、介绍与技能；悬停与长按状态机与对局详情层完全共用。
 - 冒烟测试按 `client/tests/ui_smoke*.tscn` 拆分场景，`make client-smoke` 用 glob 逐个运行并要求各自输出 `UI_SMOKE_OK` 且无 `SCRIPT ERROR`。主冒烟覆盖五场景实例化、手牌重叠布局（十张 80 步进单行、相邻交叠、末卡不越界、滚动行不裁剪）、手牌显示服务端身材与奖励牌星级角标、手牌悬停（置顶、底边中点放大 1.12、越出滚动行仍命中、右侧交叠带仍归本卡且拖拽拾起本卡、移出复位、战斗阶段可查看）与拖拽开始复位、真实鼠标事件拖拽（按下、越过阈值、移到落点、松手）落盘与商店出售、手牌拖起后原卡隐藏与松手恢复、拖拽落点意图（首卡 0、次卡 1、末尾空白为随从数）、棋盘卡换位（真实 `force_drag` 通知、原卡隐藏、落点发 `fromIndex/toIndex`）、商店出售落点（可卖与不可卖、手牌拒绝、普通/金色返还提示）、商店卡拖到手牌带购买（卡带空白与手牌卡上都可落、点击不发意图、不可购买不可拖、过期 `epoch` 与无效落点不发意图、拖起隐藏原卡并插入同尺寸占位、取消后恢复、三种卡拖拽预览保持起手点且血量底牌、时代图标与卡框等级与原卡一致）、拖拽期间不显示悬停详情（购买经过棋盘、出售经过商店卡，取消后悬停恢复）、棋盘满时不接收、需要目标的效果牌落点规则、四个不可拖动条件、落点门控（换回合/开战/结束招募/断线时不发意图）、目标待选瞄准（候选角标、松手命中、落空与 `Esc` 放弃）与控件阻塞、技能瞄准（按下进入、命中提交、落空与 `Esc` 取消）、效果牌拖拽的瞄准视觉（只画弧线、不生成跟手卡牌、原卡保留）、战斗逐动作播放（阵亡卡离场、复生回原位、召唤按存活下标插入）、横幅停留、按截止时间续播、无跳过入口、战斗阶段不开启目标待选瞄准、回合号不匹配时不显示旧战报、离开战斗后清空战报，以及离树导航守卫、点击门控（非招募、已结束招募、旧视图、出局与目标待选时点击各入口不发意图，出局冻结按钮禁用）与错误文案生命周期（到时清空、回合变化清空）。`ui_smoke_side` 断言舞台结构：无右栏与旧手牌节点，中央舞台顺序为招募组合—战斗组合—英雄行—手牌，招募阶段只显示招募组合；商店操作顺序为升时代—售货员—刷新—冻结且均为 `shop-icon-size` 边长，售货员 84×84 且复用 `GameHeroCard`（头像框圆角裁切、描边层在头像之后、生命牌隐藏），冻结按钮按 `canUnfreeze` 与跨回合保留两种情况分别发 `UnfreezeShop` / `FreezeShop` 且 tooltip 同步，河道位于商店与棋盘之间且回合数居中、倒计时贴右端；英雄行 84、英雄卡 84×84（头像按框圆角裁切铺满、描边层在头像之后、右下角只显示当前生命）、主动技能图标 `shop-icon-size` 边长、被动技能标记 24×24（金币已移入河道），被动标记悬停文案含效果文本、主动技能禁用时仍不置灰、战斗阶段保留、无被动技能时不残留；手牌在英雄行下方且底边为 712；倒计时悬停翻成结束招募与归零文案；战斗对手的普通/幽灵/等待配对三种身份，以及淘汰与幽灵舞台；`ui_smoke_seats` 断言 8 个正方形座位行等边长、行边长等于头像边长加两侧描边、头像圆角裁切（封面绘制开启、描边层在裁切层之后）、名次角标缺失与压暗、名次角标位于头像内左上且为圆形白字、血量条比例、悬停座位详情含名字/名次/英雄 · 时代 · 随从、生命与对战记录、缩放内容框下详情仍贴座位行、幽灵/无战报文案、点击不再产生独立战报；`ui_smoke_combat` 断言战斗组合子节点顺序为对手身份块—对手随从行—河道—我方随从行且无旧英雄条，对手英雄卡 84×84 且复用 `GameHeroCard`、`CombatGoldTile` 可见，河道在播前与播后都只显示回合数，以及固定占位（两行按 `card-height` 取行高、河道按 `river-height`、一方全灭后行高与位置不变）；英雄对冲断言胜局双方克隆出现且保留头像与描边、原卡隐藏、败方飘出 `-5` 且回位后恢复，负局伤害落在我方一侧、平局无伤害飘字、幽灵战同样播放，并断言对冲结束前不发 `CombatPlayed`。`ui_smoke_cards` 断言商店卡与棋盘卡的顶栏时代角标与费用、冻结蒙层/冰晶/「冻」字、商店卡不渲染介绍且信息区为紧凑高度 56，以及卡面统一 112×146；卡面封面为圆角面板、美术向内收 3px、卡面容器只让出 1px 描边；图鉴卡显示玩法、不显示效果文本；手牌最长介绍不限制行数、不省略、超过两行且缩到 8px 后完整显示，信息区向上扩展且不压名称与角标；紧凑手牌不溢出、不压名称；卡框铺满卡面并绘制在角标之下、星级取卡表 `level`、右上角为 `EraGlyph` 且 `era_id` 取卡表、攻防为 `StatPlate`（空值与「—」不画装饰）、页面背景为整屏拉伸纹理；`AvatarFrame` 直测封面绘制、圆角裁切、描边层次与首字回退。卡面类型行显示玩法（哺乳纲随从为「哺乳纲」、多归属用「、」分隔）且封面取 `UITheme.playstyle_cover`；`UITheme.PLAYSTYLE_COLOR` 14 个键的颜色互不重复、封面色比原色更暗；详情面板含科学分类与玩法行，机械工具卡与机械随从均显示「机械」，不显示「中立」与关联分类行；随从详情显示对局中获得的关键词摘要与逐条规则说明，卡面已有词与没有获得项时不显示该组；英雄详情显示介绍与技能，不含类型「英雄」与科学分类行；选英雄覆盖层悬停详情不含图片，贴着悬停卡外侧（间隙不超过 `space-md`）。`ui_smoke_text` 断言 `CardDB.display_name`（含非池卡）、`display_text`、`era_name` 与 `UIWording.enum_text` 的取用，`CardDB.playstyle_name`（含 `neutral`）、`CardDB.taxon_name` 与 `CardDB.taxon_path`（完整路径、空 id、未知节点），`UIWording.error_text` 的错误码文案，`UIWording.error_text_by_id` 的 `messageId` 细分文案，以及缺键时 `UIWording.error_text_by_id` 返回空串。`ui_smoke_gallery` 断言大厅图鉴页无标题与左栏、头部为视图分段 + 三个筛选下拉 + 计数 + 返回（`GalleryTitle` / `GalleryToc` / `GalleryCategoryPanel` 均不存在）、默认选中随从分段、633 张计数、`GalleryGridRows` 按可用宽度铺满（桌面基准 9 列）且至少加载一批 27 张、存在 `GalleryScroll`、无分页条、底部显示已加载张数与继续下滑提示、进入时预选首张且 `GalleryDetailLayer` 保持收起、头部不横向溢出；筛选下拉「时代 / 玩法 / 类型」初始均为「全部」，零计数项禁用（未来章下鱼纲 `TaxonFish`），史前 114、未来 86、未来 + 哺乳纲 19、清除时代保留哺乳纲 177、全部回到 633；哺乳纲 177、类型随从 131 / 效果 46，切换玩法后类型回到「全部」；英雄分段切入 32 张、时代与类型下拉隐藏、玩法下拉换成 `HeroCategory*`（全部 32、哺乳纲 20），英雄卡面无角标、技能文本、费用与攻防，点击打开详情并显示名称与介绍且不含类型 / 科学分类 / 时代行，切回随从恢复 633 与时代下拉；切换视图保留史前筛选（86 → 英雄 32 → 86）；空英雄池时英雄分段禁用并保持随从。详情预览有美术时显示 `GalleryDetailArt`、无美术显示 `GalleryDetailArtPlaceholder`，预览框 160×209 且英雄与随从共用同一张卡面；空图鉴显示空态、计数 0 且详情收起；滚到底部追加下一批、卡面按下冒泡到滚动区且拖动不切换详情；桌面点击卡面打开 `GalleryDetailLayer`、点遮罩收起、重新打开后 `Esc` 只收详情并保留选中描边，抽屉无关闭按钮，元信息一行含类型、费用与带标签攻防并含科学分类、无时代象形，效果标题下逐行显示效果文本；技能缺展示名时不泄露内部 id；手机 960×540 下按宽度分列（基准 7 列）、列数随容器变窄而减少、头部控件与详情抽屉不越界、首屏至少 12 张、点击卡面打开贴右抽屉、`Esc` 只收抽屉；大厅「卡牌图鉴」入口文案；对局覆盖层为 248 张且 `alan-turing`、`airplane` 在池、`bruce-lee`、`ammonite-token`、`aristotle` 不在池，不切换场景、返回按钮与 `Esc` 分层收起（先详情后覆盖层）。`ui_smoke_guide` 断言进入对局默认隐藏、点右上角工具组「提示」后从第 1 步打开、「下一步」按顺序推进、「跳过」收起、战斗阶段从战斗步骤开始、阶段变化切换步骤，以及引导显示时拖拽购买仍到达底层控件。`ui_smoke_room_ops` 断言房主视图渲染 8 个 `RoomSeatCell`、房主可见 `StartButton` / `BotFillButton` / `DissolveButton` 与其他成员的 `Kick_<playerId>`、非房主开始与解散隐藏而补位开关可见但禁用、离线时管理操作不可用、`RoomClosed` 的 `kicked` / `dissolved` 提示后回大厅、Steam 邀请入口请求 token 期间置灰并在成功后写入状态行；`ui_smoke_hero_pick` 断言 `HeroPickOverlay` 渲染 4 张候选与 8 个座位点（已选绿点、本人金圈）、点击选中与确认后锁定、断线提示且确认不锁定、重连后可确认、超时停在 `00:00` 并禁用确认、`GameStarted` 后释放覆盖层、覆盖层拦截背景输入且手机档位 4 张候选不越界；`ui_smoke_touch` 断言触控端长按 450ms 显示详情、短按不显示、位移取消、多指与阻塞态不触发，以及手牌悬停残留复位、选英雄覆盖层长按详情/短按选中，和触控待选按下前的候选角标与起点圆环；`ui_smoke_layout` 断言六个页面在 960×540 下不越界、八人对局视图下积分榜不使用滚动容器且 8 个正方形座位行等边长并落在左栏内（含底部安全区偏移）、棋盘与手牌不越界且手牌贴底、棋盘与商店卡不渲染介绍而手牌保留、iPhone 紧凑卡保持桌面 112:146 卡形、手机对局手牌按 hand-card 尺寸放大且舞台富余高度留在顶部、对局英雄卡封面按圆角裁切铺满方形卡，并断言安全区与键盘边距取较大值、桌面边距为零、背景置底且详情层在缩放内容框下的坐标换算正确；`ui_smoke_platform` 断言桌面、iPhone 与 iPad 三档逻辑基准、44pt/32pt 命中尺寸与安全区、键盘像素换算。
 
 - 图鉴页大厅入口由 `lobby.gd` 的「卡牌图鉴」按钮经 `UINavigation.navigate` 进入 `res://pages/gallery/gallery.tscn`，随从视图取 `CardDB.cards.keys()`（含非池卡），英雄视图取 `CardDB.heroes_array()`；对局入口是右上角工具组里的 `GalleryButton`，`game.gd._open_gallery` 首次创建 `CardGallery` 覆盖节点（`GalleryOverlay`，铺满内容框，`closed` 只收起 `visible`），英雄集合按本局 `CardPool.hero_ids(view.enabledFactions)` 过滤，不切换场景、不暂停视图刷新，拖拽、待选与战斗演示状态保留；`_refresh_overlay` 在选择浮层可见时调用 `_close_gallery`。

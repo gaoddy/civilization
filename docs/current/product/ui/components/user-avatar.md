@@ -1,7 +1,7 @@
 # 玩家头像
 
 > 状态：已实现
-> 入口：`UserAvatar.create(avatar_id, size, border_color)`，`client/ui/user_avatar.gd`
+> 入口：`UserAvatar.create(avatar_id, size, border_color)`，`client/ui/business/user_avatar.gd`
 
 ## 用途
 
@@ -41,4 +41,4 @@
 - [房间等待页](../pages/room.md) 座位格：26px，本人 accent 描边、他人 `color-border-strong`；空位不使用本组件，改为虚线框加号。
 - [个人主页](../pages/profile.md) 头部：56px 头像 + 昵称。
 - [排行榜](../pages/leaderboard.md) 行：24px 图标，取 `texture_for` 并置于文字左侧。
-- 好友列表、好友申请与最近对手行（`client/ui/social/`）：28px 头像置于行首。
+- 好友列表、好友申请与最近对手行（`client/ui/business/social/`）：28px 头像置于行首。

@@ -1,7 +1,7 @@
 # 方角工具栏按钮
 
 > 状态：已实现
-> 入口：`ToolbarButton`，`client/ui/toolbar_button.gd`；返回按钮通过 `UIControls.back_button(text, node_name)` 创建
+> 入口：`ToolbarButton`，`client/ui/base/toolbar_button.gd`；返回按钮通过 `UIControls.back_button(text, node_name)` 创建
 > 使用：`ToolbarButton.new(text, variant)`；高度统一取 `UITheme.pill_button_height()`，调用方不传尺寸
 
 ## 1. 用途

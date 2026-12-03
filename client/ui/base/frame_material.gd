@@ -23,7 +23,7 @@ const HOLDER_NAME := "FrameMaterialHolder"
 ## 数字底板层：铺在内容之下，给段位、倒计时与数字这类没有整块底色的信息表面。
 const PLATE_HOLDER_NAME := "FramePlateHolder"
 const PLATE_OVERLAY_NAME := "FramePlate"
-const SHADER_PATH := "res://ui/frame_material.gdshader"
+const SHADER_PATH := "res://ui/base/frame_material.gdshader"
 ## 线宽按短边比例取，夹在区间内：小按钮不掉到 1px，大面板不粗成色块。
 const BAND_RATIO := 0.022
 const BAND_MIN := 1.6
