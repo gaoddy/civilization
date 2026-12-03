@@ -179,3 +179,31 @@ def _snapshot(model: Any) -> dict[str, Any]:
 
     flat = dict(mlx_utils.tree_flatten(model.parameters()))
     return {name: np.array(value) for name, value in flat.items()}
+
+
+def test_main_supports_board_attention_arm(tmp_path: Path) -> None:
+    from train.control_ranking import main
+
+    data = tmp_path / "data"
+    out = tmp_path / "out"
+    kinds = ["replace", "reposition"] * 20
+    cards = ["parrot" if kind == "replace" else None for kind in kinds]
+    _write_controls(data, kinds, cards, obs_dim=560)
+    code = main(
+        [
+            "--data",
+            str(data),
+            "--out",
+            str(out),
+            "--steps",
+            "2",
+            "--batch-size",
+            "8",
+            "--arm",
+            "board",
+        ]
+    )
+    assert code == 0
+    summary = json.loads((out / "control-ranking.json").read_text(encoding="utf-8"))
+    assert summary["arm"] == "board"
+    assert not (out / "deploy.safetensors").exists()

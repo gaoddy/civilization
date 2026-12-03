@@ -261,7 +261,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     import sys
     from dataclasses import asdict
 
-    from train.board_value import TrainingResult, build_model, save_deploy
+    from train.board_value import HIDDEN, LAYERS, TrainingResult, build_model, save_deploy
 
     parser = argparse.ArgumentParser(
         prog="python -m train.control_ranking",
@@ -275,11 +275,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=DEFAULT_LR)
+    parser.add_argument(
+        "--arm",
+        choices=("mlp", "board"),
+        default="mlp",
+        help="mlp=臂 M(现有主干),board=臂 B(棋盘自注意力,不产出 deploy)",
+    )
     args = parser.parse_args(argv)
 
     try:
         controls = load_controls(args.data)
-        model = build_model(controls.dataset.header, args.seed)
+        model: Policy | BoardAttentionValue
+        if args.arm == "board":
+            mx.random.seed(args.seed)
+            model = BoardAttentionValue(
+                obs_dim=controls.dataset.obs.shape[1], hidden=HIDDEN, layers=LAYERS
+            )
+        else:
+            model = build_model(controls.dataset.header, args.seed)
         result = train_control_ranking(
             model,
             controls,
@@ -289,18 +302,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             lr=args.lr,
         )
         args.out.mkdir(parents=True, exist_ok=True)
-        # 部署元数据沿用棋盘估值格式;对照训练不产出 Brier/ECE、写 0 占位。
-        placeholder = TrainingResult(
-            steps=result.steps,
-            brier=0.0,
-            ece=0.0,
-            final_loss=result.final_loss,
-            train_pairs=result.train_pairs,
-            held_out_pairs=result.held_out_pairs,
-        )
-        save_deploy(model, controls.dataset.header, args.out, placeholder)
+        if isinstance(model, Policy):
+            # 部署元数据沿用棋盘估值格式;对照训练不产出 Brier/ECE、写 0 占位。
+            placeholder = TrainingResult(
+                steps=result.steps,
+                brier=0.0,
+                ece=0.0,
+                final_loss=result.final_loss,
+                train_pairs=result.train_pairs,
+                held_out_pairs=result.held_out_pairs,
+            )
+            save_deploy(model, controls.dataset.header, args.out, placeholder)
+        summary = {"arm": args.arm, **asdict(result)}
         (args.out / "control-ranking.json").write_text(
-            json.dumps(asdict(result), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
     except (OSError, ValueError) as error:
         print(f"错误：{error}", file=sys.stderr)
