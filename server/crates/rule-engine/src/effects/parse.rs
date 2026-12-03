@@ -12,6 +12,7 @@ const TRIGGERS: &[(&str, Trigger)] = &[
     ("OnTurnStart", Trigger::OnTurnStart),
     ("OnFirstRefresh", Trigger::OnFirstRefresh),
     ("OnCombatStart", Trigger::OnCombatStart),
+    ("OnAttack", Trigger::OnAttack),
     ("OnDealDamage", Trigger::OnDealDamage),
     ("OnKill", Trigger::OnKill),
     ("OnAllyKill", Trigger::OnAllyKill),

@@ -1291,6 +1291,14 @@ fn still_standing(field: &BattleField, id: InstanceId) -> bool {
     })
 }
 
+/// 消耗一次攻击机会；随从已离场时不做事。
+fn consume_attack(field: &mut BattleField, attacker_id: InstanceId) {
+    if let Some((side, index)) = field.locate(attacker_id) {
+        field.sides[side].minions[index].attacks_left =
+            field.sides[side].minions[index].attacks_left.saturating_sub(1);
+    }
+}
+
 /// 结算一次攻击，并处理双方死亡。
 fn resolve_attack(
     engine: Option<&Engine>,
@@ -1313,6 +1321,23 @@ fn resolve_attack(
     };
 
     let target_id = field.sides[defending_side].minions[target_index].instance_id;
+
+    // (0) 进击：选目标后、主伤害前，携带者自身触发一次。
+    if let Some(engine) = engine {
+        engine.fire_combat_single(field, rng, attacker_id, Trigger::OnAttack, Some(target_id));
+    }
+    if !still_standing(field, attacker_id) || !still_standing(field, target_id) {
+        // 攻击作废，但攻击机会照常消耗；连击的第二次攻击由行动循环重新选目标。
+        consume_attack(field, attacker_id);
+        return;
+    }
+    // 进击可能召唤随从导致下标移动，触发后按实例编号重新定位。
+    let (attacking_side, attacker_index) = field
+        .locate(attacker_id)
+        .expect("still_standing 已确认攻击者在场");
+    let (defending_side, target_index) = field
+        .locate(target_id)
+        .expect("still_standing 已确认目标在场");
     let attack = effective_attack(
         catalog,
         &field.sides[attacking_side].minions[attacker_index],
@@ -1477,11 +1502,7 @@ fn resolve_attack(
     field.resolve_deaths(engine, catalog, rng);
 
     // 推进攻击令牌（按实例编号定位，避免召唤导致的下标移动）。
-    if let Some((side, index)) = field.locate(attacker_id) {
-        field.sides[side].minions[index].attacks_left = field.sides[side].minions[index]
-            .attacks_left
-            .saturating_sub(1);
-    }
+    consume_attack(field, attacker_id);
 }
 
 /// 模拟一场战斗。

@@ -33,6 +33,7 @@ pub enum Trigger {
     OnTurnStart,
     OnFirstRefresh,
     OnCombatStart,
+    OnAttack,
     OnDealDamage,
     OnKill,
     OnAllyKill,
