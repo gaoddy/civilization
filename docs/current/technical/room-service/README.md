@@ -147,6 +147,7 @@ protocol/
   - `finish_combat`：`resolve_settle` → 追加战报 `combatLog` →（非 `GameOver`）`start_turn`；不改写 `deadline`，下一回合招募时钟沿用开战时设定的截止。
 - 兜底：`tick` 在 `Combat` 到点（`deadline`）时仍调用 `finish_combat`，覆盖从未回报的座位；因此无论演示是否播完，下一回合都会按开战 + `recruit_seconds(turn + 1)` 起跑。
 - 断线计为已回报：`Combat` 阶段断线时把该座位标记为参战座位已回报，若因此全员回报则当场结算。
+- 机器人即时回报：服务端机器人座位在 `enter_combat` 时就记为已回报。存活座位全是机器人时（真人已淘汰或弃权），回报在进入战斗时就已集齐，`enter_combat` 当场结算并继续推进；已淘汰的观战者不会停在「等待战斗动作」直到招募截止。
 - 战报在结算时才写入 `combatLog`：演示期间观众与参战者都看不到本场条目。
 - 推到 `GameOver` 时逐座位下发 `GameOver`（排名从 1 起、种子为 16 位十六进制），不开始新的招募。
 - `GameOver.ranking[]` 每项含 `place`、`playerId` 与可选 `survivedTurns`（0–20）、`damageDealt`；`selfStats` 只填接收者本人，含 16 个必填字段：`place`、`survivedTurns`、`finalHp`、`finalEra`、`remainingGold`、`damageDealt`、`damageTaken`、`buys`、`sells`、`rerolls`、`triples`、`combatWins`、`combatDraws`、`combatLosses`、`heroPowerUses`、`board`（最多 7 项，每项 `cardId` / `golden` / `attack` / `health`）。

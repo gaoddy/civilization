@@ -515,8 +515,8 @@ fn bots_finish_recruit_without_humans() {
     );
     assert_eq!(
         task.player_view(0).expect("视图应可用").phase,
-        protocol::view::Phase::Combat,
-        "全员机器人时第 1 回合招募结束直接进入战斗"
+        protocol::view::Phase::GameOver,
+        "全员机器人即可即时回报战斗，应直接打完对局，不能停在战斗阶段空等"
     );
 }
 

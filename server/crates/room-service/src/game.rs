@@ -1807,6 +1807,12 @@ impl GameTask {
 
         let all_seats: Vec<Seat> = (0..SEAT_COUNT as Seat).collect();
         updates.extend(self.view_updates(&events, &all_seats));
+        // 机器人即时回报：存活者全是服务端机器人时，进入战斗时就已集齐回报。
+        // 这里必须立即结算，否则房间要空等下一回合招募截止，已淘汰的观战者
+        // 会在战斗阶段「等待战斗动作」停留整整一个招募时长。
+        if self.all_combat_played() {
+            updates.extend(self.finish_combat()?);
+        }
         Ok(updates)
     }
 
@@ -2666,6 +2672,30 @@ mod tests {
         assert_eq!(task.state.phase, Phase::Recruit);
         assert_eq!(task.state.turn, 3);
         assert_eq!(task.phase_deadline_ms, 1_090_000, "结算不重算招募截止");
+    }
+
+    /// 存活者全是服务端机器人时，机器人进入战斗即视为已回报，应当立即结算并继续
+    /// 推进，不能留在战斗阶段空等下一回合招募截止；否则已淘汰的观战者会一直停在
+    /// 「等待战斗动作」。
+    #[test]
+    fn combat_with_only_bot_participants_does_not_wait_for_deadline() {
+        let mut task = task();
+        prepare_two_seat_combat(&mut task);
+        task.bot_seats.insert(0);
+        task.bot_seats.insert(1);
+
+        task.enter_combat(Vec::new()).expect("进入战斗应成功");
+
+        assert_ne!(
+            task.state.phase,
+            Phase::Combat,
+            "全部参战座位即时回报后不应停在战斗阶段"
+        );
+        assert!(
+            task.state.turn > 2,
+            "结算后应继续推进回合，实际回合 {}",
+            task.state.turn
+        );
     }
 
     /// 断线的参战座位视为已回报，不阻塞其余座位结算。
