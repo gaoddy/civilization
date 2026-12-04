@@ -48,11 +48,11 @@ ai-python-check:
 
 # 棋盘对：train-board-value 只读不生成，重训前先跑这一步。
 ai-board-pairs:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- board-pairs --out $(AI_MODELS)/board-value/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),2000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- board-pairs --out $(AI_MODELS)/board-value/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),8000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R9 教师演示：启发式 bot 出整局，供 `python -m train.behavior_cloning` 行为克隆。
 ai-teacher-demos:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.bin --episodes $(or $(EPISODES),20) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.bin --episodes $(or $(EPISODES),1000) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # 棋盘对的输入路径；Rust 缺省固定为 `output/models/board-value/pairs.jsonl`，
 # 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
@@ -81,7 +81,7 @@ train-recruit: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/recruit/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-recruit --out-dir $(AI_MODELS)/recruit --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(RECRUIT_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(RECRUIT_INIT),--board-value $(RECRUIT_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-recruit --out-dir $(AI_MODELS)/recruit --seed $(SEED) --episodes $(or $(EPISODES),5000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(RECRUIT_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(RECRUIT_INIT),--board-value $(RECRUIT_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 train-full-game: ai-python-setup
 	@cd server && \
@@ -99,7 +99,7 @@ train-full-game: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/full-game/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),1000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),8000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -173,7 +173,7 @@ room-review:
 # 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 RECRUIT 的 `--board-value`。
 # 演示文件体积上限由调用方显式给；未设置时沿用 `train.behavior_cloning` 的 512 MiB 缺省。
 train-behavior-cloning: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),3) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),20) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 
 # 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
 ai-report: ai-python-setup
@@ -182,12 +182,18 @@ ai-report: ai-python-setup
 # 全链重训：每步失败即停。所有阶段显式传绝对路径，不依赖 Rust 的 repo_root 缺省值。
 ai-all:
 	@echo "ai-all 产物目录：$(AI_RUN)"
-	$(MAKE) ai-board-pairs AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),2000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-board-pairs AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),8000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-board-value AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl SEED=$(SEED)
-	$(MAKE) ai-teacher-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),3) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
-	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$(AI_RUN)/behavior-cloning/deploy.safetensors EPISODES=$(or $(EPISODES),1000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) ai-teacher-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),20) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
+	@init=$(AI_RUN)/behavior-cloning/deploy.safetensors; \
+	summary=$(AI_RUN)/behavior-cloning/behavior-cloning.json; \
+	if [ -f "$$summary" ] && ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("kind_accuracy") or 0.0); top1=float(d.get("top1_accuracy") or 0.0); base=float(d.get("random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary"; then \
+		echo "BC 未达标（kind 与 top1 均低于门槛），跳过 BC，从棋盘估值初始化"; \
+		init=$(AI_RUN)/board-value/deploy.safetensors; \
+	fi; \
+	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$$init EPISODES=$(or $(RECRUIT_EPISODES),$(EPISODES),5000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(FULL_GAME_EPISODES),$(EPISODES),8000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-eval DIR=$(AI_RUN)/full-game SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 

@@ -70,7 +70,7 @@
 
 ### s9-fix 全链重训与线上候选（2026-12-01）
 
-`s9-fix-2026-12-01` 是「启发式 bot 流派转型卖出无门槛」修复后的验证重训（`make ai-all RUN_ID=s9-fix-2026-12-01`，代码 `c85cc0e8`、`SEED=0`）。当前默认配置：棋盘对 2000 局、棋盘估值 20000 步；单座位构筑 1000 局、评测 200 局；八人完整对局 1000 局；评测 2000 种子 × 2 锚点。产物写入 `strategy_version = c85cc0e8-seed-0`、`weights_version = 5`、`catalog_hash = 6604841ac0dba96f`。
+`s9-fix-2026-12-01` 是「启发式 bot 流派转型卖出无门槛」修复后的验证重训（`make ai-all RUN_ID=s9-fix-2026-12-01`，代码 `c85cc0e8`、`SEED=0`）。该次运行当时的默认配置：棋盘对 2000 局、棋盘估值 20000 步；单座位构筑 1000 局、评测 200 局；八人完整对局 1000 局；评测 2000 种子 × 2 锚点。当前默认已按地基修复调整为棋盘对 8000 局、教师演示 1000 局、行为克隆 20 epoch、单座位构筑 5000 局、八人完整对局 8000 局（见 §「AI 训练地基修复」）。产物写入 `strategy_version = c85cc0e8-seed-0`、`weights_version = 5`、`catalog_hash = 6604841ac0dba96f`。
 
 | 阶段 | 指标 | 结果 |
 | --- | --- | --- |
@@ -126,14 +126,24 @@
 - **单座位构筑混训奖励同尺度**：单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（胜率差，落在 `[-1, 1]`），不再直接相减两个胜负 logit。后者逐回合累加是几十到几百量级，与八人完整对局的 `[0, 1]` 名次奖励共用一个 critic 时价值损失被单座位构筑主导（实测 261 → 2822）。
 - **PFSP 联盟**：当前策略固定 50%，其余按「对每个对手的历史胜率」高斯加权（σ = 0.25、下限 5%）从「快照池（容量 32）+ 锚点集合」中抽样；胜率按快照写入时的稳定 id 记账，淘汰时同步清理；空对手池回落到当前策略。
 - **GRPO 开关**（`--objective grpo`）：组 = 同一开局里由当前策略控制的座位轨迹，优势取 `(回报 − 组均值) / 组标准差`，价值目标改用蒙特卡洛回报；组内只有一条轨迹时退回 GAE（单独归一化后并入同批）。默认仍是 `ppo`。
-- **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。`train-recruit` 默认 1000 局、每块 8 局，评测 200 局；开训前校验 `seed..seed+episodes` 与评测种子无交集，重叠直接报错。
+- **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。`train-recruit` 默认 5000 局、每块 8 局，评测 200 局；开训前校验 `seed..seed+episodes` 与评测种子无交集，重叠直接报错。
 - **单座位构筑累计更新**：同一份策略快照内按块采样，累计到 `min_update_decisions`（默认 512）才提交一次；提交后重取快照。剩余局数不足两块时折入尾轮，避免尾批只剩几局。manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`，修复前 S5 的 50 次提交里 49 次被 worker 跳过。
+
+### AI 训练地基修复（2026-12-05）
+
+针对「棋盘估值过拟合、行为克隆接近随机、RL 预算不足」三处地基问题：
+
+- **棋盘估值数据与正则**：`ai-board-pairs` 默认 2000 → 8000 局；步数上限保持 20,000，按 20% 分层 held-out 每 500 步评估、patience 5 早停；新增 `weight_decay = 0.001`（AdamW）。
+- **行为克隆数据与训练**：教师演示 `ai-all` 默认 200 → 1000 局；训练 3 → 20 epoch、batch 256 → 512，20% 演示划作验证集，每 2 epoch 评估、patience 5 早停；新增 kind 准确率与随机基线，`ai-all` 未达标时跳过 BC、从棋盘估值初始化。
+- **RL 预算**：单座位构筑 1000 → 5000 局，八人完整对局 1000 → 8000 局。
+- 效果需要下一次全链重训验证（held-out loss 收敛、raw ECE 下降、BC kind 准确率 ≥ 70%、单座位构筑 advantage ≥ 0、八人完整对局 advantage ≥ 2.0）；本轮只改默认配置与训练实现，未提交新的训练结果。
 
 ### 棋盘估值训练配置（2026-12-04 修复）
 
-- **数据集规模**：默认 7500 局（`ai-train board-pairs --games`），产生约 150K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 150K / 512 ≈ 293 epoch，配合早停机制避免过拟合。
-- **训练步数上限**：从 20,000 提升到 50,000（`train/board_value.py` `DEFAULT_STEPS`），实际步数由早停机制决定。
-- **早停机制**：从训练集划分 10% 为 validation set，每 100 步计算 validation loss；连续 10 轮（patience）validation loss 改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。参数可通过 `--val-split`、`--early-stopping-patience`、`--early-stopping-min-delta` 调整。
+- **数据集规模**：默认 8000 局（`ai-train board-pairs --games`），产生约 160K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 160K / 512 ≈ 313 epoch，配合早停与 weight decay 避免过拟合。
+- **训练步数上限**：20,000（`train/board_value.py` `DEFAULT_STEPS` 与 Rust `BoardValueConfig::steps` 一致），实际步数由早停机制决定。
+- **早停机制**：直接在 20% 分层 held-out 上评估，每 500 步计算一次 held-out loss；连续 5 次评估改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。参数可通过 `--eval-interval`、`--patience`、`--weight-decay` 调整。
+- **weight decay**：Rust `BoardValueConfig::weight_decay` 默认 0.001，显式传给 Python；Python 用 `AdamW` 的解耦 weight decay（`weight_decay=0` 时与 Adam 等价）。
 - **学习率对齐**：Rust `BoardValueConfig::default()` lr 从 0.001 改为 0.0003，与 Python `DEFAULT_LR` 一致（commit b60af64a 已修复 Python 侧，本次同步 Rust 侧）。
 - **训练/推理一致性修复**：
   - `train/board_value.py` `value_batch()` 添加 LayerNorm 应用（`Linear → LayerNorm → ReLU`），与 Rust 推理路径 `ai-model/src/forward.rs` trunk 一致。
@@ -198,7 +208,9 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
-`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 200，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 20。教师演示只写二进制 `demos.bin`：记录仍是同一条决策一个样本（每条含 `obs`、候选特征与五个索引数组），整条载荷用 zlib 压缩，200 局约几千万字节，足够落在 `train.behavior_cloning` 的 512 MiB 默认护栏内；`ai-all` 不再额外提高上限。旧 `demos.jsonl` 不再支持，改格式后重跑 `make ai-teacher-demos` 即可。
+`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 1000，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 1000。教师演示只写二进制 `demos.bin`：记录仍是同一条决策一个样本（每条含 `obs`、候选特征与五个索引数组），整条载荷用 zlib 压缩；实测 2 局 2383 条决策为 666 KB，按线性外推 1000 局约 330 MB，仍在 `train.behavior_cloning` 的 512 MiB 默认护栏内；`ai-all` 不再额外提高上限。旧 `demos.jsonl` 不再支持，改格式后重跑 `make ai-teacher-demos` 即可。
+
+行为克隆默认 20 epoch、batch 512，并从演示里划 20% 作验证集，每 2 epoch 在验证集上评估 top-1 准确率，连续 5 次无改善则恢复最佳权重并停止。`behavior-cloning.json` 记录 `kind_accuracy`、`top1_accuracy`、`random_baseline` 与早停信息；`ai-all` 在 BC 后检查 `kind_accuracy ≥ 0.70` 或 `top1_accuracy ≥ 3 × random_baseline`，两项都不满足时跳过 BC，单座位构筑直接从棋盘估值权重初始化，避免随机动作头污染策略。
 
 参数：
 
@@ -207,11 +219,13 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `AI_MODELS` | `../output/models`（相对 `server/`） | 分阶段训练产物根目录 |
 | `RUN_ID` | 空（用时间戳） | `ai-all` 本次 run 的子目录名；产物落在 `output/ai-runs/<分支>/<RUN_ID>/` |
 | `SEED` | `0` | 各阶段随机种子（棋盘估值/单座位构筑/八人完整对局共用） |
-| `GAMES` | `2000` | `ai-board-pairs` 生成的棋盘对数 |
-| `DEMO_EPISODES` | `200` | `ai-all` 的教师演示局数（内部映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 用 `EPISODES`，默认 20 |
-| `BEHAVIOR_CLONING_EPOCHS` | `3` | `train-behavior-cloning` 训练轮数 |
+| `GAMES` | `8000` | `ai-board-pairs` 生成的棋盘对数 |
+| `DEMO_EPISODES` | `1000` | `ai-all` 的教师演示局数（内部映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 用 `EPISODES`，默认 1000 |
+| `BEHAVIOR_CLONING_EPOCHS` | `20` | `train-behavior-cloning` 训练轮数（验证集早停可提前结束） |
 | `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `train-behavior-cloning` 透传 `--max-demos-mb`；压缩后的演示文件超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
-| `EPISODES` | 单座位构筑 `1000` / 八人完整对局 `1000` | 本次会话对局数（续训时按原始计划退火，见 §6） |
+| `EPISODES` | 单座位构筑 `5000` / 八人完整对局 `8000` | 本次会话对局数；`RECRUIT_EPISODES` / `FULL_GAME_EPISODES` 可分别覆盖（续训时按原始计划退火，见 §6） |
+| `RECRUIT_EPISODES` | 空（用 `EPISODES` 或 `5000`） | 只覆盖单座位构筑局数 |
+| `FULL_GAME_EPISODES` | 空（用 `EPISODES` 或 `8000`） | 只覆盖八人完整对局局数 |
 | `BATCH_EPISODES` | 单座位构筑 `8` / 八人完整对局 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`）；八人完整对局整批同一环境，单座位构筑会把多块累计到 `min_update_decisions` 再提交 |
 | `RECRUIT_EVAL_SEEDS` | `200` | `train-recruit` 的评测局数，种子从 `1_000_000` 起 |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
