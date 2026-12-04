@@ -606,6 +606,46 @@ def test_train_model_early_stops_on_held_out_and_reports_best_step(tmp_path: Pat
     assert np.isfinite(result.final_held_out_loss)
 
 
+def test_train_model_restores_best_step_when_not_early_stopped(tmp_path: Path) -> None:
+    """未触发早停时也恢复最佳检查点：训练到 30 步与停在最佳 10 步的参数一致。"""
+    _write_dataset(tmp_path, pairs=64)
+    dataset = load_dataset(tmp_path)
+    mx.random.seed(0)
+    short = _small_model(dataset.header["obs_dim"])
+    mx.random.seed(0)
+    long = _small_model(dataset.header["obs_dim"])
+
+    short_result = train_model(
+        short,
+        dataset,
+        steps=10,
+        batch_size=8,
+        eval_interval=10,
+        patience=10,
+        early_stopping_min_delta=1.0,
+        seed=0,
+    )
+    long_result = train_model(
+        long,
+        dataset,
+        steps=30,
+        batch_size=8,
+        eval_interval=10,
+        patience=10,
+        early_stopping_min_delta=1.0,
+        seed=0,
+    )
+
+    assert short_result.early_stopped is False
+    assert long_result.early_stopped is False
+    assert long_result.best_step == 10
+    long_params = _flat(long)
+    for name, array in _flat(short).items():
+        np.testing.assert_array_equal(
+            np.array(array), np.array(long_params[name]), err_msg=name
+        )
+
+
 def test_train_model_weight_decay_changes_parameter_update(tmp_path: Path) -> None:
     """weight_decay 必须真的进入优化器：相同种子与数据下参数更新不同。"""
     _write_dataset(tmp_path)

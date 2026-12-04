@@ -529,6 +529,96 @@ def test_train_model_early_stops_on_validation_accuracy(tmp_path: Path) -> None:
     assert 0 < result.validation_samples < dataset.samples
 
 
+def test_train_restores_best_epoch_when_not_early_stopped(tmp_path: Path) -> None:
+    """未触发早停时也恢复最佳验证权重：训练 3 轮与停在最佳第 1 轮参数一致。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    _write_demos(demos, count=64)
+    dataset = load_demos(demos)
+    short, _, _ = load_init(init)
+    long, _, _ = load_init(init)
+
+    short_result = train_model(
+        short,
+        dataset,
+        epochs=1,
+        batch_size=16,
+        lr=3e-4,
+        seed=0,
+        eval_interval=1,
+        patience=10,
+        early_stopping_min_delta=1.0,
+    )
+    long_result = train_model(
+        long,
+        dataset,
+        epochs=3,
+        batch_size=16,
+        lr=3e-4,
+        seed=0,
+        eval_interval=1,
+        patience=10,
+        early_stopping_min_delta=1.0,
+    )
+
+    assert short_result.early_stopped is False
+    assert long_result.early_stopped is False
+    assert long_result.best_epoch == 1
+    long_params = _flat(long)
+    for name, array in _flat(short).items():
+        # MLX 惰性求值重算同一批参数时会有 1-ulp 级浮点差异。
+        np.testing.assert_allclose(
+            np.array(array),
+            np.array(long_params[name]),
+            rtol=1e-5,
+            atol=1e-7,
+            err_msg=name,
+        )
+
+
+def test_train_evaluates_full_dataset_only_at_start_and_end(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """每轮只评估验证集, 全量逐样本前向只在训练开始与结束各一次。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    _write_demos(demos, count=64)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    full_calls: list[None] = []
+    original = evaluate
+    original_kind = evaluate_with_kind_accuracy
+
+    def counting(model_, dataset_, indices=None):
+        if indices is None:
+            full_calls.append(indices)
+        return original(model_, dataset_, indices)
+
+    def counting_kind(model_, dataset_, indices=None):
+        if indices is None:
+            full_calls.append(indices)
+        return original_kind(model_, dataset_, indices)
+
+    monkeypatch.setattr("train.behavior_cloning.evaluate", counting)
+    monkeypatch.setattr(
+        "train.behavior_cloning.evaluate_with_kind_accuracy", counting_kind
+    )
+    train_model(
+        model,
+        dataset,
+        epochs=3,
+        batch_size=16,
+        eval_interval=1,
+        patience=10,
+    )
+
+    # 训练开始评估一次 + 训练结束评估一次 = 2 次全量。
+    assert len(full_calls) == 2
+
+
 def test_main_writes_kind_accuracy_and_early_stopping_fields(tmp_path: Path) -> None:
     init = tmp_path / "init.safetensors"
     demos = tmp_path / "demos.bin"
@@ -559,6 +649,11 @@ def test_main_writes_kind_accuracy_and_early_stopping_fields(tmp_path: Path) -> 
     assert summary["early_stopped"] is False
     assert isinstance(summary["best_epoch"], int)
     assert 0.0 <= summary["validation_accuracy"] <= 1.0
+    assert summary["validation_accuracy"] == pytest.approx(
+        summary["validation_top1_accuracy"]
+    )
+    assert 0.0 <= summary["validation_kind_accuracy"] <= 1.0
+    assert summary["validation_random_baseline"] == pytest.approx(0.25)
     assert summary["validation_samples"] > 0
 
 

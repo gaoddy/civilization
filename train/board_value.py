@@ -530,6 +530,10 @@ def train_model(
         if handle is not None:
             handle.close()
 
+    # 计划 1.2 要求最终产物是 held-out 最优点; 未触发早停时同样恢复最佳步。
+    if not early_stopping.triggered and early_stopping.best_weights is not None:
+        early_stopping.restore_best(model)
+        final_held_out_loss = early_stopping.best_loss
     if not math.isfinite(final_held_out_loss):
         final_held_out_loss = final_loss
     probabilities = pair_probabilities(model, dataset, held_indices)

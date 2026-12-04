@@ -188,7 +188,7 @@ ai-all:
 	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),20) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 	@init=$(AI_RUN)/behavior-cloning/deploy.safetensors; \
 	summary=$(AI_RUN)/behavior-cloning/behavior-cloning.json; \
-	if [ -f "$$summary" ] && ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("kind_accuracy") or 0.0); top1=float(d.get("top1_accuracy") or 0.0); base=float(d.get("random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary"; then \
+	if [ -f "$$summary" ] && ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("validation_kind_accuracy") or 0.0); top1=float(d.get("validation_top1_accuracy") or 0.0); base=float(d.get("validation_random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary"; then \
 		echo "BC 未达标（kind 与 top1 均低于门槛），跳过 BC，从棋盘估值初始化"; \
 		init=$(AI_RUN)/board-value/deploy.safetensors; \
 	fi; \

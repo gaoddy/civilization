@@ -142,7 +142,7 @@
 
 - **数据集规模**：默认 8000 局（`ai-train board-pairs --games`），产生约 160K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 160K / 512 ≈ 313 epoch，配合早停与 weight decay 避免过拟合。
 - **训练步数上限**：20,000（`train/board_value.py` `DEFAULT_STEPS` 与 Rust `BoardValueConfig::steps` 一致），实际步数由早停机制决定。
-- **早停机制**：直接在 20% 分层 held-out 上评估，每 500 步计算一次 held-out loss；连续 5 次评估改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。参数可通过 `--eval-interval`、`--patience`、`--weight-decay` 调整。
+- **早停机制**：直接在 20% 分层 held-out 上评估，每 500 步计算一次 held-out loss；连续 5 次评估改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。未触发早停时同样恢复最佳步。`--eval-interval`、`--patience`、`--weight-decay` 只用于直接调用 `train.board_value` 模块；`make train-board-value` 走 Rust 入口，使用 `BoardValueConfig` 的固定默认值，不接受这些覆盖。
 - **weight decay**：Rust `BoardValueConfig::weight_decay` 默认 0.001，显式传给 Python；Python 用 `AdamW` 的解耦 weight decay（`weight_decay=0` 时与 Adam 等价）。
 - **学习率对齐**：Rust `BoardValueConfig::default()` lr 从 0.001 改为 0.0003，与 Python `DEFAULT_LR` 一致（commit b60af64a 已修复 Python 侧，本次同步 Rust 侧）。
 - **训练/推理一致性修复**：

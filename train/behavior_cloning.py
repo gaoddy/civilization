@@ -97,6 +97,8 @@ class BehaviorCloningResult:
     kind_accuracy: float
     random_baseline: float
     validation_accuracy: float
+    validation_kind_accuracy: float
+    validation_random_baseline: float
     validation_samples: int
     early_stopped: bool
     best_epoch: int
@@ -535,8 +537,6 @@ def train_model(
 
     tracker = _ValidationTracker(patience, early_stopping_min_delta)
     handle = _open_log(log_path)
-    accuracy = initial_accuracy
-    validation_accuracy = 0.0
     completed_epochs = 0
     try:
         for epoch in range(epochs):
@@ -551,9 +551,18 @@ def train_model(
                 _apply_trainable_update(model, optimizer, grads)
                 mx.eval(model.parameters())
             completed_epochs = epoch + 1
-            accuracy, epoch_loss = evaluate(model, dataset)
+            # 每轮只在验证集上评估; 全量指标留到训练结束算一次,
+            # 避免 20 轮 x 上百万决策的逐样本前向拖长训练。
+            if val_indices.size > 0:
+                epoch_metrics = evaluate_with_kind_accuracy(model, dataset, val_indices)
+                epoch_accuracy = epoch_metrics["top1_accuracy"]
+                epoch_loss = epoch_metrics["loss"]
+            else:
+                epoch_accuracy = 0.0
+                epoch_loss = 0.0
             print(
-                f"epoch {epoch + 1}/{epochs}：loss={epoch_loss:.6f} accuracy={accuracy:.4f}"
+                f"epoch {epoch + 1}/{epochs}：loss={epoch_loss:.6f} "
+                f"val_accuracy={epoch_accuracy:.4f}"
             )
             if handle is not None:
                 handle.write(
@@ -562,7 +571,7 @@ def train_model(
                             "kind": "epoch",
                             "epoch": epoch + 1,
                             "loss": epoch_loss,
-                            "accuracy": accuracy,
+                            "accuracy": epoch_accuracy,
                         }
                     )
                     + "\n"
@@ -573,22 +582,19 @@ def train_model(
                 continue
             if (epoch + 1) % eval_interval != 0 and epoch + 1 != epochs:
                 continue
-            validation_accuracy = evaluate_with_kind_accuracy(
-                model, dataset, val_indices
-            )["top1_accuracy"]
             if handle is not None:
                 handle.write(
                     json.dumps(
                         {
                             "kind": "validation",
                             "epoch": epoch + 1,
-                            "accuracy": validation_accuracy,
+                            "accuracy": epoch_accuracy,
                         }
                     )
                     + "\n"
                 )
                 handle.flush()
-            if tracker.update(validation_accuracy, epoch + 1, model):
+            if tracker.update(epoch_accuracy, epoch + 1, model):
                 tracker.restore(model)
                 if handle is not None:
                     handle.write(
@@ -608,7 +614,16 @@ def train_model(
         if handle is not None:
             handle.close()
 
+    # 计划 2.2 要求最终模型是最佳验证权重; 未触发早停时同样恢复。
+    if not tracker.triggered:
+        tracker.restore(model)
+
     final_metrics = evaluate_with_kind_accuracy(model, dataset)
+    validation_metrics = (
+        evaluate_with_kind_accuracy(model, dataset, val_indices)
+        if val_indices.size > 0
+        else final_metrics
+    )
     return BehaviorCloningResult(
         epochs=completed_epochs,
         samples=dataset.samples,
@@ -618,11 +633,9 @@ def train_model(
         final_loss=final_metrics["loss"],
         kind_accuracy=final_metrics["kind_accuracy"],
         random_baseline=final_metrics["random_baseline"],
-        validation_accuracy=(
-            tracker.best_accuracy
-            if tracker.best_accuracy >= 0.0
-            else validation_accuracy
-        ),
+        validation_accuracy=validation_metrics["top1_accuracy"],
+        validation_kind_accuracy=validation_metrics["kind_accuracy"],
+        validation_random_baseline=validation_metrics["random_baseline"],
         validation_samples=int(val_indices.size),
         early_stopped=tracker.triggered,
         best_epoch=tracker.best_epoch,
@@ -716,6 +729,9 @@ def write_summary(
         "early_stopped": result.early_stopped,
         "best_epoch": result.best_epoch,
         "validation_accuracy": result.validation_accuracy,
+        "validation_top1_accuracy": result.validation_accuracy,
+        "validation_kind_accuracy": result.validation_kind_accuracy,
+        "validation_random_baseline": result.validation_random_baseline,
         "validation_samples": result.validation_samples,
         "strategy_version": dataset.strategy_version,
         "hidden": config.hidden,
