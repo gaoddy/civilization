@@ -84,14 +84,8 @@ pub fn seeded_weights(
             &format!("trunk.{layer}.bias"),
             rng.fill(hidden, bound(input)),
         );
-        weights.set(
-            &format!("trunk_norm.{layer}.weight"),
-            vec![1.0; hidden],
-        );
-        weights.set(
-            &format!("trunk_norm.{layer}.bias"),
-            vec![0.0; hidden],
-        );
+        weights.set(&format!("trunk_norm.{layer}.weight"), vec![1.0; hidden]);
+        weights.set(&format!("trunk_norm.{layer}.bias"), vec![0.0; hidden]);
         input = hidden;
     }
 

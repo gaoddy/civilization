@@ -3579,9 +3579,9 @@ mod ablate_tests {
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(5, 8));
         let result = plan_full_game_episode(&mut env, 0, 8);
-        assert!(result.is_err(), "heuristic_seats=8 应该报错");
+        let error = result.err().expect("heuristic_seats=8 应该报错");
         assert!(
-            result.unwrap_err().contains("heuristic_seats"),
+            error.to_string().contains("heuristic_seats"),
             "错误消息应提到 heuristic_seats"
         );
     }
