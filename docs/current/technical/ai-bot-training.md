@@ -134,13 +134,13 @@
 针对「棋盘估值过拟合、行为克隆接近随机、RL 预算不足」三处地基问题：
 
 - **棋盘估值数据与正则**：`ai-board-pairs` 默认 2000 → 8000 局；步数上限保持 20,000，按 20% 分层 held-out 每 500 步评估、patience 5 早停；新增 `weight_decay = 0.001`（AdamW）。
-- **行为克隆数据与训练**：教师演示 `ai-all` 默认 200 → 1000 局；训练 3 → 20 epoch、batch 256 → 512，20% 演示划作验证集，每 2 epoch 评估、patience 5 早停；新增 kind 准确率与随机基线，`ai-all` 未达标时跳过 BC、从棋盘估值初始化。
+- **行为克隆数据与训练**：教师演示 `ai-all` 默认 200 → 1000 局；训练 3 → 20 epoch、batch 256 → 512，20% 决策划作验证集，每 2 epoch 评估、patience 5 早停；新增 kind 准确率与随机基线，`ai-all` 未达标时跳过 BC、从棋盘估值初始化。
 - **RL 预算**：单座位构筑 1000 → 5000 局，八人完整对局 1000 → 8000 局。
 - 效果需要下一次全链重训验证（held-out loss 收敛、raw ECE 下降、BC kind 准确率 ≥ 70%、单座位构筑 advantage ≥ 0、八人完整对局 advantage ≥ 2.0）；本轮只改默认配置与训练实现，未提交新的训练结果。
 
 ### 棋盘估值训练配置（2026-12-04 修复）
 
-- **数据集规模**：默认 8000 局（`ai-train board-pairs --games`），产生约 160K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 160K / 512 ≈ 313 epoch，配合早停与 weight decay 避免过拟合。
+- **数据集规模**：默认 8000 局（`ai-train board-pairs --games`），产生约 160K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9）。新数据集每 epoch 约 313 步（160K / 512），20,000 步约 64 个 epoch，配合早停与 weight decay 避免过拟合。
 - **训练步数上限**：20,000（`train/board_value.py` `DEFAULT_STEPS` 与 Rust `BoardValueConfig::steps` 一致），实际步数由早停机制决定。
 - **早停机制**：直接在 20% 分层 held-out 上评估，每 500 步计算一次 held-out loss；连续 5 次评估改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。未触发早停时同样恢复最佳步。`--eval-interval`、`--patience`、`--weight-decay` 只用于直接调用 `train.board_value` 模块；`make train-board-value` 走 Rust 入口，使用 `BoardValueConfig` 的固定默认值，不接受这些覆盖。
 - **weight decay**：Rust `BoardValueConfig::weight_decay` 默认 0.001，显式传给 Python；Python 用 `AdamW` 的解耦 weight decay（`weight_decay=0` 时与 Adam 等价）。

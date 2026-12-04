@@ -102,6 +102,21 @@ def test_full_run_lists_every_stage(tmp_path: Path) -> None:
     assert '"round": 2' in text
 
 
+def test_board_value_summary_precedes_manifest(tmp_path: Path) -> None:
+    """board-value.json 含实际步数与早停信息, 报告应先于 manifest 展示。"""
+    run = _full_run(tmp_path)
+    _write_json(
+        run / "board-value" / "board-value.json",
+        {"steps": 1234, "early_stopped": True, "best_step": 900},
+    )
+    text = render(run)
+    assert text.index("`board-value/board-value.json`") < text.index(
+        "`board-value/manifest.json`"
+    )
+    assert '"early_stopped": true' in text
+    assert '"best_step": 900' in text
+
+
 def test_missing_stages_are_labelled(tmp_path: Path) -> None:
     run = tmp_path / "run"
     _write_json(run / "board-value" / "manifest.json", {"pairs": 10})

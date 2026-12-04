@@ -188,9 +188,22 @@ ai-all:
 	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),20) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 	@init=$(AI_RUN)/behavior-cloning/deploy.safetensors; \
 	summary=$(AI_RUN)/behavior-cloning/behavior-cloning.json; \
-	if [ -f "$$summary" ] && ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("validation_kind_accuracy") or 0.0); top1=float(d.get("validation_top1_accuracy") or 0.0); base=float(d.get("validation_random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary"; then \
+	if [ ! -f "$$summary" ]; then \
+		echo "缺少 BC 汇总 $$summary：无法判定门槛" >&2; \
+		exit 1; \
+	fi; \
+	if ! PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict)' "$$summary" >/dev/null 2>&1; then \
+		echo "BC 汇总无法解析：$$summary" >&2; \
+		exit 2; \
+	fi; \
+	status=0; \
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("validation_kind_accuracy") or 0.0); top1=float(d.get("validation_top1_accuracy") or 0.0); base=float(d.get("validation_random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary" || status=$$?; \
+	if [ "$$status" -eq 1 ]; then \
 		echo "BC 未达标（kind 与 top1 均低于门槛），跳过 BC，从棋盘估值初始化"; \
 		init=$(AI_RUN)/board-value/deploy.safetensors; \
+	elif [ "$$status" -ne 0 ]; then \
+		echo "BC 汇总无效（退出码 $$status）：$$summary" >&2; \
+		exit $$status; \
 	fi; \
 	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$$init EPISODES=$(or $(RECRUIT_EPISODES),$(EPISODES),5000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(FULL_GAME_EPISODES),$(EPISODES),8000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))

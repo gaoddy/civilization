@@ -568,7 +568,7 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
     assert np.isfinite(summary["ece"])
-    # 早停口径必须进入摘要、供 Rust manifest 与报告读取。
+    # 早停口径必须进入摘要、供 `train.report` 读取。
     assert summary["early_stopped"] is False
     assert summary["best_step"] == 1
     assert np.isfinite(summary["final_held_out_loss"])
@@ -646,6 +646,47 @@ def test_train_model_restores_best_step_when_not_early_stopped(tmp_path: Path) -
         )
 
 
+def test_train_model_restores_best_step_when_early_stopping(tmp_path: Path) -> None:
+    """触发早停时恢复到最佳步: 训练 3 步(第 2 步触发)与停在最佳 1 步参数一致。"""
+    _write_dataset(tmp_path, pairs=64)
+    dataset = load_dataset(tmp_path)
+    mx.random.seed(0)
+    best = _small_model(dataset.header["obs_dim"])
+    mx.random.seed(0)
+    stopped = _small_model(dataset.header["obs_dim"])
+
+    best_result = train_model(
+        best,
+        dataset,
+        steps=1,
+        batch_size=8,
+        eval_interval=1,
+        patience=1,
+        early_stopping_min_delta=1.0,
+        seed=0,
+    )
+    stopped_result = train_model(
+        stopped,
+        dataset,
+        steps=3,
+        batch_size=8,
+        eval_interval=1,
+        patience=1,
+        early_stopping_min_delta=1.0,
+        seed=0,
+    )
+
+    assert best_result.early_stopped is False
+    assert stopped_result.early_stopped is True
+    assert stopped_result.best_step == 1
+    assert stopped_result.steps == 2
+    stopped_params = _flat(stopped)
+    for name, array in _flat(best).items():
+        np.testing.assert_array_equal(
+            np.array(array), np.array(stopped_params[name]), err_msg=name
+        )
+
+
 def test_train_model_weight_decay_changes_parameter_update(tmp_path: Path) -> None:
     """weight_decay 必须真的进入优化器：相同种子与数据下参数更新不同。"""
     _write_dataset(tmp_path)
@@ -667,3 +708,9 @@ def test_train_model_weight_decay_changes_parameter_update(tmp_path: Path) -> No
         if name.startswith(TRAINED_PREFIXES) and not np.array_equal(np.array(after[name]), array)
     ]
     assert changed, "weight_decay 应改变至少一个可训练张量的更新结果"
+    frozen = [name for name in before if not name.startswith(TRAINED_PREFIXES)]
+    assert frozen, "模型应包含冻结张量"
+    for name in frozen:
+        np.testing.assert_array_equal(
+            before[name], np.array(after[name]), err_msg=name
+        )

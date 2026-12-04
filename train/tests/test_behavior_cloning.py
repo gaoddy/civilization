@@ -501,6 +501,46 @@ def test_evaluate_with_kind_accuracy_reports_kind_and_random_baseline(
     assert metrics["loss"] >= 0.0
 
 
+def test_evaluate_with_kind_accuracy_aligns_predicted_and_teacher_kinds(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """kind 比对必须取同一行: 预测候选的 kind 对教师候选的 kind。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    rows = [
+        _demo_row(0, chosen=0, kinds=(3, 1, 1, 1)),
+        _demo_row(1, chosen=1, kinds=(1, 3, 1, 1)),
+        _demo_row(2, chosen=2, kinds=(1, 1, 3, 1)),
+        _demo_row(3, chosen=3, kinds=(1, 1, 1, 3)),
+        _demo_row(4, chosen=0, kinds=(2, 2, 2, 2)),
+        _demo_row(5, chosen=1, kinds=(2, 2, 2, 2)),
+    ]
+    write_demos(demos, rows, strategy_version="demo-v")
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    def predict_next(model_, dataset_, index):
+        count = int(dataset_.kinds[index].shape[0])
+        target = (int(dataset_.chosen[index]) + 1) % count
+        logits = np.full(count, -10.0, dtype=np.float32)
+        logits[target] = 10.0
+        return mx.array(logits)
+
+    monkeypatch.setattr("train.behavior_cloning._logits", predict_next)
+    metrics = evaluate_with_kind_accuracy(model, dataset)
+
+    expected = np.mean(
+        [
+            dataset.kinds[index][(int(dataset.chosen[index]) + 1) % len(dataset.kinds[index])]
+            == dataset.kinds[index][int(dataset.chosen[index])]
+            for index in range(dataset.samples)
+        ]
+    )
+    assert metrics["top1_accuracy"] == 0.0
+    assert metrics["kind_accuracy"] == pytest.approx(float(expected))
+
+
 def test_train_model_early_stops_on_validation_accuracy(tmp_path: Path) -> None:
     """验证准确率连续 patience 次无改善时停止, 并恢复最佳权重。"""
     init = tmp_path / "init.safetensors"
@@ -571,6 +611,54 @@ def test_train_restores_best_epoch_when_not_early_stopped(tmp_path: Path) -> Non
         np.testing.assert_allclose(
             np.array(array),
             np.array(long_params[name]),
+            rtol=1e-5,
+            atol=1e-7,
+            err_msg=name,
+        )
+
+
+def test_train_restores_best_epoch_when_early_stopping(tmp_path: Path) -> None:
+    """触发早停时恢复到最佳轮: 训练 2 轮(第 2 轮触发)与停在最佳 1 轮参数一致。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    _write_demos(demos, count=64)
+    dataset = load_demos(demos)
+    best, _, _ = load_init(init)
+    stopped, _, _ = load_init(init)
+
+    best_result = train_model(
+        best,
+        dataset,
+        epochs=1,
+        batch_size=16,
+        lr=3e-4,
+        seed=0,
+        eval_interval=1,
+        patience=1,
+        early_stopping_min_delta=1.0,
+    )
+    stopped_result = train_model(
+        stopped,
+        dataset,
+        epochs=2,
+        batch_size=16,
+        lr=3e-4,
+        seed=0,
+        eval_interval=1,
+        patience=1,
+        early_stopping_min_delta=1.0,
+    )
+
+    assert best_result.early_stopped is False
+    assert stopped_result.early_stopped is True
+    assert stopped_result.best_epoch == 1
+    assert stopped_result.epochs == 2
+    stopped_params = _flat(stopped)
+    for name, array in _flat(best).items():
+        np.testing.assert_allclose(
+            np.array(array),
+            np.array(stopped_params[name]),
             rtol=1e-5,
             atol=1e-7,
             err_msg=name,

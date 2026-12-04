@@ -19,7 +19,8 @@ MISSING = "缺失"
 
 #: 阶段目录、标题与按优先级识别的汇总文件。
 STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("board-value", "棋盘估值监督训练", ("manifest.json", "board-value.json")),
+    # board-value.json 记录实际步数与早停信息; manifest 的 steps 是上限。
+    ("board-value", "棋盘估值监督训练", ("board-value.json", "manifest.json")),
     ("behavior-cloning", "行为克隆", ("behavior-cloning.json", "manifest.json")),
     ("recruit", "单座位构筑训练", ("manifest.json", "eval.json")),
     ("full-game", "八人完整对局训练", ("manifest.json",)),

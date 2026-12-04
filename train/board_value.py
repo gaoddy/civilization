@@ -44,7 +44,7 @@ DATA_SCHEMA_VERSION = 2
 DEFAULT_STEPS = 20_000
 DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 3e-4
-#: L2 正则; 与 Rust `BoardValueConfig::weight_decay` 默认值一致。
+#: AdamW 解耦 weight decay; 与 Rust `BoardValueConfig::weight_decay` 默认值一致。
 DEFAULT_WEIGHT_DECAY = 1e-3
 DEFAULT_LOG_EVERY = 100
 #: 早停评估间隔; 每这么多步在 held-out 上评估一次。
@@ -433,7 +433,7 @@ def train_model(
     训练批次, 因此早停选择不会把训练样本泄漏进验证读数。
 
     Args:
-        weight_decay: Adam 的 L2 正则系数.
+        weight_decay: AdamW 的解耦 weight decay 系数.
         eval_interval: 早停评估间隔(步).
         patience: 允许多少次评估无改善.
         early_stopping_min_delta: 早停最小改进阈值.
