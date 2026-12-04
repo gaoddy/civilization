@@ -160,8 +160,8 @@ class Policy(Module):
             Linear(cfg.obs_dim if layer == 0 else cfg.hidden, cfg.hidden)
             for layer in range(cfg.layers)
         ]
-        self.trunk_norm: list[nn.LayerNorm] = [
-            nn.LayerNorm(cfg.hidden) for _ in range(cfg.layers)
+        self.trunk_norm: list[LayerNorm] = [
+            LayerNorm(cfg.hidden) for _ in range(cfg.layers)
         ]
         self.cand: list[Linear] = [Linear(cfg.candidate_token, cfg.hidden)]
         self.attn: _Attn = _Attn(cfg.hidden)

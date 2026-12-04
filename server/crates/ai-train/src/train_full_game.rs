@@ -405,7 +405,7 @@ impl TimingReport {
 }
 
 /// 每局采样侧统计：只统计受控（进梯度）的决策。
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct SampleStats {
     decisions: usize,
     rearranges: usize,
@@ -639,6 +639,8 @@ pub enum FullGameError {
     NonFinite(String),
     /// 运行目录读写失败（如退火计划文件）。
     Io(String),
+    /// 计划阶段参数错误。
+    Plan(String),
 }
 
 impl std::fmt::Display for FullGameError {
@@ -652,6 +654,7 @@ impl std::fmt::Display for FullGameError {
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
             Self::NonFinite(message) => write!(f, "出现非有限值：{message}"),
             Self::Io(message) => write!(f, "文件操作失败：{message}"),
+            Self::Plan(message) => write!(f, "计划错误：{message}"),
         }
     }
 }
