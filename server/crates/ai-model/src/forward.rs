@@ -406,9 +406,17 @@ pub(crate) fn trunk(
     for layer in 0..cfg.layers {
         let weight = tensor(weights, &format!("trunk.{layer}.weight"))?;
         let bias = tensor(weights, &format!("trunk.{layer}.bias"))?;
+        let gamma = tensor(weights, &format!("trunk_norm.{layer}.weight"))?;
+        let beta = tensor(weights, &format!("trunk_norm.{layer}.bias"))?;
         expect_len(weight, cfg.hidden * width, "trunk.weight")?;
         expect_len(bias, cfg.hidden, "trunk.bias")?;
-        current = relu_layer(weight, bias, &current, cfg.hidden, width);
+        expect_len(gamma, cfg.hidden, "trunk_norm.weight")?;
+        expect_len(beta, cfg.hidden, "trunk_norm.bias")?;
+
+        // Linear -> LayerNorm -> ReLU
+        current = linear(weight, bias, &current, cfg.hidden, width);
+        current = layer_norm(&current, gamma, beta);
+        current = current.into_iter().map(|v| v.max(0.0)).collect();
         width = cfg.hidden;
     }
     Ok(current)
