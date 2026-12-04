@@ -127,6 +127,9 @@ mod tests {
         // trunk.0: obs_dim → hidden
         tensors.insert("trunk.0.weight".to_string(), vec![0.01; obs_dim * hidden]);
         tensors.insert("trunk.0.bias".to_string(), vec![0.0; hidden]);
+        // trunk_norm.0: 主干每层之后的 LayerNorm，gamma=1、beta=0
+        tensors.insert("trunk_norm.0.weight".to_string(), vec![1.0; hidden]);
+        tensors.insert("trunk_norm.0.bias".to_string(), vec![0.0; hidden]);
 
         // value head: hidden → hidden → 1 (两层)
         tensors.insert("value.0.weight".to_string(), vec![0.01; hidden * hidden]);

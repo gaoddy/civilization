@@ -639,7 +639,7 @@ pub enum FullGameError {
     NonFinite(String),
     /// 运行目录读写失败（如退火计划文件）。
     Io(String),
-    /// 对局规划参数或状态不合法。
+    /// 计划阶段参数错误。
     Plan(String),
 }
 
@@ -654,7 +654,7 @@ impl std::fmt::Display for FullGameError {
             Self::NoData(message) => write!(f, "没有可用数据：{message}"),
             Self::NonFinite(message) => write!(f, "出现非有限值：{message}"),
             Self::Io(message) => write!(f, "文件操作失败：{message}"),
-            Self::Plan(message) => write!(f, "对局规划失败：{message}"),
+            Self::Plan(message) => write!(f, "计划错误：{message}"),
         }
     }
 }
@@ -3589,9 +3589,9 @@ mod ablate_tests {
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(5, 8));
         let result = plan_full_game_episode(&mut env, 0, 8);
-        assert!(result.is_err(), "heuristic_seats=8 应该报错");
+        let error = result.err().expect("heuristic_seats=8 应该报错");
         assert!(
-            result.unwrap_err().contains("heuristic_seats"),
+            error.to_string().contains("heuristic_seats"),
             "错误消息应提到 heuristic_seats"
         );
     }

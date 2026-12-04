@@ -35,8 +35,8 @@ from train.board_value import (
 )
 from train.model import ModelConfig, Policy, forward_scored
 
-#: 棋盘估值会训练的张量前缀：主干、价值头与英雄嵌入。
-TRAINED_PREFIXES = ("trunk.", "value.", "hero.emb")
+#: 棋盘估值会训练的张量前缀：主干含 LayerNorm、价值头与英雄嵌入。
+TRAINED_PREFIXES = ("trunk.", "trunk_norm.", "value.", "hero.emb")
 
 #: 512x4 结构下与 `server/crates/ai-model/src/forward.rs` 一致的全部张量名。
 EXPECTED_TENSORS = {
@@ -69,7 +69,9 @@ EXPECTED_TENSORS = {
     "hero_head.0.bias",
     "hero_head.1.weight",
     "hero_head.1.bias",
-} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")}
+} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")} | {
+    f"trunk_norm.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")
+}
 
 
 def _write_dataset(
@@ -555,6 +557,7 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["steps"] == 1
     assert summary["strategy_version"] == header["strategy_version"]
+    # 8 对数据、held_out 0.5 (step=2)、分层排序后逐 2 取 1 进留出集。
     assert summary["train_pairs"] == 4
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])

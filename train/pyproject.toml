@@ -25,9 +25,8 @@ known-first-party = ["train"]
 
 [tool.ty.environment]
 python-version = "3.13"
-
-[tool.ty.src]
-include = ["train"]
+# 与 pytest 的 pythonpath 同口径：把仓库根加入模块搜索路径，`from train import ...` 才能解析。
+extra-paths = [".."]
 
 [tool.pytest.ini_options]
 # rootdir 为 train/（pyproject 所在目录），因此路径都相对 train/。

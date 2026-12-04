@@ -152,6 +152,11 @@ pub struct EvalReport {
     /// 与顺序相同，就能按位置配对相减而不会错位。配对还要求两边 `primary_anchor`
     /// 相同（同名次口径）；2000 局原始数据约 2 KB，JSON 数组约 4–8 KB。
     pub placements: Vec<Option<u8>>,
+    /// 名次分布直方图：键为名次 `1..=8`（字符串），值为该名次的局数。
+    ///
+    /// 取强启发式锚点轮次，只统计未截断的局（与 `mean_placement` 分母一致）。
+    /// 比平均名次更细致地展示策略表现：前排集中度、是否稳定吃鸡或垫底等。
+    pub placement_distribution: BTreeMap<String, usize>,
     /// 学习者的决策总数（强启发式锚点轮次）。
     pub decisions: usize,
     /// 学习者选择站位的决策数；用来观察站位候选的数量偏置。
@@ -994,6 +999,13 @@ fn report(
         .collect();
     let win_rate = placements.iter().filter(|place| **place == 1.0).count() as f32 / n as f32;
     let top4_rate = placements.iter().filter(|place| **place <= 4.0).count() as f32 / n as f32;
+    let mut placement_distribution = BTreeMap::new();
+    for place in placements {
+        let rank = place.round() as u8;
+        if (1..=8).contains(&rank) {
+            *placement_distribution.entry(rank.to_string()).or_insert(0) += 1;
+        }
+    }
     let era_arrivals: BTreeMap<String, usize> = primary
         .era_counts
         .iter()
@@ -1016,6 +1028,7 @@ fn report(
         primary_anchor: primary_anchor.label(),
         primary_games: n,
         placements: primary.placement_slots.clone(),
+        placement_distribution,
         decisions: primary.decisions,
         rearrange_decisions: primary.rearrange_decisions,
         anchors,
@@ -1551,6 +1564,25 @@ mod tests {
         }
         let report = report_for(&stats);
         assert_eq!(report.placements, vec![Some(3), Some(5), Some(1)]);
+    }
+
+    /// 名次分布按完成局计数：键为名次，截断局不计入，频次之和等于主轮次完成局数。
+    #[test]
+    fn placement_distribution_counts_completed_games_only() {
+        let mut stats = PassStats::default();
+        for place in [Some(3u8), Some(3), Some(1), None] {
+            stats.record(outcome(place, Some(4.0), None, None, Some(0), 0));
+        }
+        let report = report_for(&stats);
+        let expected: std::collections::BTreeMap<String, usize> =
+            [("1".to_string(), 1), ("3".to_string(), 2)]
+                .into_iter()
+                .collect();
+        assert_eq!(report.placement_distribution, expected);
+        assert_eq!(
+            report.placement_distribution.values().sum::<usize>(),
+            report.primary_games
+        );
     }
 
     /// 截断局写成 `null` 而不是被跳过：后续种子仍留在自己的下标上。

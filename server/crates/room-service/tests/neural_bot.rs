@@ -292,6 +292,11 @@ fn zero_weights(catalog: &Catalog) -> ai_model::Weights {
         put(&format!("trunk.{layer}.weight"), hidden * hidden);
         put(&format!("trunk.{layer}.bias"), hidden);
     }
+    // 主干每层后的 LayerNorm；全零权重下输出恒为 0，延迟测量不受影响。
+    for layer in 0..cfg.layers {
+        put(&format!("trunk_norm.{layer}.weight"), hidden);
+        put(&format!("trunk_norm.{layer}.bias"), hidden);
+    }
     put("value.0.weight", hidden * hidden);
     put("value.0.bias", hidden);
     put("value.1.weight", hidden);

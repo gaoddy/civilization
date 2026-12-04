@@ -1,9 +1,10 @@
 ---
 id: trigger-cephalopod-single-poison
+name: 蓝环毒腺
 template: on-play-keyword-single-ps(playstyle=cephalopod,keyword=poison,duration=permanent)
 ---
 
-# trigger-cephalopod-single-poison
+# 蓝环毒腺
 
 ## 属性
 
@@ -16,3 +17,13 @@ template: on-play-keyword-single-ps(playstyle=cephalopod,keyword=poison,duration
 ## 效果
 
 使一个友方头足纲随从获得剧毒
+
+## 科普背书
+
+**描述**：蓝环毒腺指蓝环章鱼体内分泌毒液的腺体，其所含河豚毒素可阻断神经信号，是海洋中著名的强效毒素来源。
+**定义**：蓝环章鱼属头足纲，体表蓝色环纹在受惊时显现，唾液腺中的毒素用于捕猎与防御。其毒素与河豚毒素同属一类。
+**科学意义**：河豚毒素对钠离子通道的作用，成为神经生理学研究的重要工具。毒素研究推动了离子通道分类的发展。
+**科学价值**：研究其毒素机制有助于理解神经传导，也为药物与毒素检测提供线索。医学上也在探索其镇痛等潜在用途。
+**对人类的意义**：蓝环章鱼体型虽小却可致命，认识其危险性对海边活动与食品安全有现实意义。
+**相关小故事**：多起中毒案例源于误触或误食，毒素耐热，普通烹煮难以破坏。
+**风险**：不得描述提取或使用毒素的方法；遇到蓝环章鱼应远离，切勿徒手触碰，中毒须立即就医。目前尚无特效解毒剂，救治以支持治疗为主。

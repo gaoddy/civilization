@@ -1848,7 +1848,10 @@ mod tests {
                 let mut writer = BatchWriter::new(buffer.slot(0), layout);
                 writer.set_round(1);
                 for decision in 0..layout.n_cap {
-                    let obs = vec![0.01 * (decision as f32 + 1.0); OBS_DIM];
+                    let mut obs = vec![0.01 * (decision as f32 + 1.0); OBS_DIM];
+                    // 观测第 3 位是英雄下标编码 `(hero + 1) / 64`，估值路径会解析它。
+                    // 合成观测不能落在这一位，否则会解码出越界下标。0 表示未选英雄。
+                    obs[3] = 0.0;
                     let candidates = [candidate(0), candidate(1)];
                     writer.push(
                         &obs,

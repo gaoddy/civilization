@@ -525,7 +525,7 @@ card.spacetime-twist.name,时空扭曲
 card.spare-parts.name,备用零件
 card.spartan-warrior.name,斯巴达勇士
 card.special-relativity.name,狭义相对论
-card.spinning-mule.name,纺织机
+card.spinning-mule.name,骡机
 card.spoils.name,战利品
 card.spore-chain-spore.name,孢子链孢子
 card.spore-dispersal.name,孢子扩散
@@ -1220,190 +1220,282 @@ error.UNKNOWN_TYPE,未知消息类型
 skill.activate-friendly-growth-twice.name,推演
 skill.activate-friendly-growth-twice.text,使一个友方随从获得两次成长
 skill.activate-friendly-growth-twice.text.golden,使一个友方随从获得四次成长
+skill.activate-mass-contagion.name,瘴疠弥漫
 skill.activate-mass-contagion.text,使敌方所有随从获得 3 层传染
 skill.activate-mass-contagion.text.golden,使敌方所有随从获得 6 层传染
+skill.algorithm-optimization.name,贪心算法
 skill.algorithm-optimization.text,每回合首次刷新时，获得 1 金
 skill.algorithm-optimization.text.golden,每回合首次刷新时，获得 2 金
 skill.alternating-current.name,交流电
 skill.alternating-current.text,使一个友方随从获得无视嘲讽直到回合结束
+skill.amber-multi.name,树脂化石
 skill.amber-multi.text,你的其他植物随从获得 +1 攻击力；亡语：使你的所有随从获得 +0/+3
 skill.amber-multi.text.golden,你的其他植物随从获得 +2 攻击力；亡语：使你的所有随从获得 +0/+6
+skill.ammonite-multi.name,菊石房室
 skill.ammonite-multi.text,战吼：召唤一个 5/5 的菊石幼体；亡语：召唤一个 5/5 的菊石幼体
 skill.ammonite-multi.text.golden,战吼：召唤两个 5/5 的菊石幼体；亡语：召唤两个 5/5 的菊石幼体
+skill.amoeba-mother-chain.name,二分裂
 skill.amoeba-mother-chain.text,亡语：召唤一个 6/16 的变形虫幼子
 skill.amoeba-mother-chain.text.golden,亡语：召唤两个 6/16 的变形虫幼子
+skill.ant-queen-multi.name,蚁后分巢
 skill.ant-queen-multi.text,战吼：使你的所有昆虫纲随从获得一次成长；你的其他昆虫纲随从获得 +1 攻击力
 skill.ant-queen-multi.text.golden,战吼：使你的所有昆虫纲随从获得两次成长；你的其他昆虫纲随从获得 +2 攻击力
+skill.antibiotic-aura.name,抑菌圈
 skill.antibiotic-aura.text,你的细菌随从获得减伤 1
+skill.antibiotic-spread.name,耐药性
 skill.antibiotic-spread.text,回合开始时，你的细菌随从获得 +1/+1
+skill.antique-merchant.name,典当行
 skill.antique-merchant.text,每当你出售随从，获得 15 金
 skill.antique-merchant.text.golden,每当你出售随从，获得 30 金
+skill.archaea-matriarch.name,甲烷菌
 skill.archaea-matriarch.text,战吼：使你的所有细菌域随从获得一次成长；你的其他细菌域随从获得 +0/+2
 skill.archaea-matriarch.text.golden,战吼：使你的所有细菌域随从获得两次成长；你的其他细菌域随从获得 +0/+4
+skill.archaeologist-refund.name,文物回购
 skill.archaeologist-refund.text,每当你购买随从，获得 6 金
 skill.archaeologist-refund.text.golden,每当你购买随从，获得 12 金
+skill.archaeopteryx-multi.name,过渡化石
 skill.archaeopteryx-multi.text,战吼：获得两次成长；复苏：以 +2/+2 复活一次
 skill.archaeopteryx-multi.text.golden,战吼：获得四次成长；复苏：以 +4/+4 复活一次
 skill.archimedes-lever.name,杠杆
 skill.archimedes-lever.text,战吼：使一个友方机械随从获得 +2 攻击力
 skill.archimedes-lever.text.golden,战吼：使一个友方机械随从获得 +4 攻击力
+skill.aristotle-classification.name,自然阶梯
 skill.aristotle-classification.text,你的爬行纲随从获得 +0/+1
 skill.aristotle-classification.text.golden,你的爬行纲随从获得 +0/+2
+skill.attack-self-armor-2.name,重甲
 skill.attack-self-armor-2.text,进击：获得减伤 2 直到本回合结束
 skill.attack-self-armor-2.text.golden,进击：获得减伤 4 直到本回合结束
+skill.attack-self-contagion.name,染疫
 skill.attack-self-contagion.text,进击：获得传染直到本回合结束
+skill.attack-self-growth-once.name,蓄锐
 skill.attack-self-growth-once.text,进击：获得一次成长
 skill.attack-self-growth-once.text.golden,进击：获得两次成长
+skill.attack-self-plus-0-plus-3.name,坚壁
 skill.attack-self-plus-0-plus-3.text,进击：获得 +0/+3 直到本回合结束
 skill.attack-self-plus-0-plus-3.text.golden,进击：获得 +0/+6 直到本回合结束
+skill.attack-self-plus-1-plus-1.name,奋武
 skill.attack-self-plus-1-plus-1.text,进击：获得 +1/+1 直到本回合结束
 skill.attack-self-plus-1-plus-1.text.golden,进击：获得 +2/+2 直到本回合结束
+skill.attack-self-plus-2-attack.name,淬砺
 skill.attack-self-plus-2-attack.text,进击：获得 +2 攻击力直到本回合结束
 skill.attack-self-plus-2-attack.text.golden,进击：获得 +4 攻击力直到本回合结束
+skill.attack-target-contagion-1.name,投毒
 skill.attack-target-contagion-1.text,进击：使目标获得 1 层传染
 skill.attack-target-contagion-1.text.golden,进击：使目标获得 2 层传染
+skill.attack-target-damage-2.name,突刺
 skill.attack-target-damage-2.text,进击：对目标造成 2 点伤害
 skill.attack-target-damage-2.text.golden,进击：对目标造成 4 点伤害
+skill.attack-target-minus-2-attack.name,缴械
 skill.attack-target-minus-2-attack.text,进击：使目标获得 -2 攻击力直到本回合结束
 skill.attack-target-minus-2-attack.text.golden,进击：使目标获得 -4 攻击力直到本回合结束
+skill.auction-house.name,拍卖槌
 skill.auction-house.text,每当你出售随从，获得 10 金
 skill.auction-house.text.golden,每当你出售随从，获得 20 金
+skill.aura-adjacent-mammal.name,并辔
 skill.aura-adjacent-mammal.text,相邻的友方哺乳纲随从获得 +2/+2
 skill.aura-adjacent-mammal.text.golden,相邻的友方哺乳纲随从获得 +4/+4
+skill.aura-all-plus-0-plus-1.name,北辰
 skill.aura-all-plus-0-plus-1.text,你的随从获得 +0/+1
 skill.aura-all-plus-0-plus-1.text.golden,你的随从获得 +0/+2
+skill.aura-all-plus-0-plus-2.name,紫微
 skill.aura-all-plus-0-plus-2.text,你的随从获得 +0/+2
 skill.aura-all-plus-0-plus-2.text.golden,你的随从获得 +0/+4
+skill.aura-biology-plus-0-plus-1.name,苑囿
 skill.aura-biology-plus-0-plus-1.text,你的动物随从获得 +0/+1
 skill.aura-biology-plus-0-plus-1.text.golden,你的动物随从获得 +0/+2
+skill.aura-biology-plus-1-plus-1.name,草泽
 skill.aura-biology-plus-1-plus-1.text,你的动物随从获得 +1/+1
 skill.aura-biology-plus-1-plus-1.text.golden,你的动物随从获得 +2/+2
+skill.aura-break.name,天罚
 skill.aura-break.text,对敌方所有随从造成 4 点伤害
 skill.aura-break.text.golden,对敌方所有随从造成 8 点伤害
+skill.aura-mech-optimal-attack.name,云梯
 skill.aura-mech-optimal-attack.text,你的机械随从获得无视嘲讽
+skill.aura-mech-plus-2-plus-2.name,公输
 skill.aura-mech-plus-2-plus-2.text,你的机械随从获得 +2/+2
 skill.aura-mech-plus-2-plus-2.text.golden,你的机械随从获得 +4/+4
+skill.aura-other-biology-plus-1-attack.name,鹰扬
 skill.aura-other-biology-plus-1-attack.text,你的其他动物随从获得 +1 攻击力
 skill.aura-other-biology-plus-1-attack.text.golden,你的其他动物随从获得 +2 攻击力
+skill.aura-other-fish-plus-0-plus-1.name,鱼丽
 skill.aura-other-fish-plus-0-plus-1.text,你的其他鱼纲随从获得 +0/+1
 skill.aura-other-fish-plus-0-plus-1.text.golden,你的其他鱼纲随从获得 +0/+2
+skill.aura-other-insect-plus-0-plus-1.name,蜂衙
 skill.aura-other-insect-plus-0-plus-1.text,你的其他昆虫纲随从获得 +0/+1
 skill.aura-other-insect-plus-0-plus-1.text.golden,你的其他昆虫纲随从获得 +0/+2
+skill.aura-other-mech-plus-1-plus-1.name,水排
 skill.aura-other-mech-plus-1-plus-1.text,你的其他机械随从获得 +1/+1
 skill.aura-other-mech-plus-1-plus-1.text.golden,你的其他机械随从获得 +2/+2
+skill.aura-other-plants-plus-0-plus-1.name,畎亩
 skill.aura-other-plants-plus-0-plus-1.text,你的其他植物随从获得 +0/+1
 skill.aura-other-plants-plus-0-plus-1.text.golden,你的其他植物随从获得 +0/+2
+skill.aura-other-plus-0-plus-1.name,女墙
 skill.aura-other-plus-0-plus-1.text,你的其他随从获得 +0/+1
 skill.aura-other-plus-0-plus-1.text.golden,你的其他随从获得 +0/+2
+skill.aura-other-plus-0-plus-2.name,马面
 skill.aura-other-plus-0-plus-2.text,你的其他随从获得 +0/+2
 skill.aura-other-plus-0-plus-2.text.golden,你的其他随从获得 +0/+4
+skill.aura-other-plus-0-plus-3.name,瓮城
 skill.aura-other-plus-0-plus-3.text,你的其他随从获得 +0/+3
 skill.aura-other-plus-0-plus-3.text.golden,你的其他随从获得 +0/+6
+skill.aura-other-protozoa-plus-1-attack.name,浮游
 skill.aura-other-protozoa-plus-1-attack.text,你的其他原生生物界随从获得 +1 攻击力
 skill.aura-other-protozoa-plus-1-attack.text.golden,你的其他原生生物界随从获得 +2 攻击力
+skill.aura-plant-plus-1-plus-1.name,嘉禾
 skill.aura-plant-plus-1-plus-1.text,你的植物随从获得 +1/+1
 skill.aura-plant-plus-1-plus-1.text.golden,你的植物随从获得 +2/+2
+skill.aura-plant-plus-2-plus-2.name,栋梁
 skill.aura-plant-plus-2-plus-2.text,你的植物随从获得 +2/+2
 skill.aura-plant-plus-2-plus-2.text.golden,你的植物随从获得 +4/+4
+skill.aura-plant-taunt.name,绿篱
 skill.aura-plant-taunt.text,你的植物随从获得嘲讽
+skill.aura-school-fish-1.name,群游
 skill.aura-school-fish-1.text,群聚：你的其他鱼纲随从获得 +1/+0；每有一个其他鱼纲随从，再获得 +0/+1
 skill.aura-school-fish-1.text.golden,群聚：你的其他鱼纲随从获得 +2/+0；每有一个其他鱼纲随从，再获得 +0/+2
+skill.aura-school-fish-2.name,集群
 skill.aura-school-fish-2.text,群聚：你的其他鱼纲随从获得 +1/+1；每有一个其他鱼纲随从，再获得 +1 攻击力
 skill.aura-school-fish-2.text.golden,群聚：你的其他鱼纲随从获得 +2/+2；每有一个其他鱼纲随从，再获得 +2 攻击力
+skill.aura-school-mammal-1.name,逐水
 skill.aura-school-mammal-1.text,群聚：你的其他哺乳纲随从获得 +1/+0；每有一个其他哺乳纲随从，再获得 +0/+1
 skill.aura-school-mammal-1.text.golden,群聚：你的其他哺乳纲随从获得 +2/+0；每有一个其他哺乳纲随从，再获得 +0/+2
+skill.aura-school-mammal.name,合围
 skill.aura-school-mammal.text,群聚：你的其他哺乳纲随从获得 +1/+1；每有一个其他哺乳纲随从，再获得 +1 攻击力
 skill.aura-school-mammal.text.golden,群聚：你的其他哺乳纲随从获得 +2/+2；每有一个其他哺乳纲随从，再获得 +2 攻击力
+skill.aura-tentacle-attack.name,触须
 skill.aura-tentacle-attack.text,你的其他头足纲随从获得 +2 攻击力
 skill.aura-tentacle-attack.text.golden,你的其他头足纲随从获得 +4 攻击力
 skill.awakening.name,觉醒
 skill.awakening.text,使你的所有随从获得 +1/+1
 skill.awakening.text.golden,使你的所有随从获得 +2/+2
+skill.bacteria-aura-plus-5.name,生物膜
 skill.bacteria-aura-plus-5.text,你的细菌域随从获得 +5/+5
 skill.bacteria-aura-plus-5.text.golden,你的细菌域随从获得 +10/+10
+skill.bacteria-conditional-growth.name,对数期
 skill.bacteria-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次
 skill.bacteria-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为细菌域，改为十次
+skill.banker-cap.name,铸币权
 skill.banker-cap.text,回合开始时，你的回合金币上限永久 +1
 skill.banker-cap.text.golden,回合开始时，你的回合金币上限永久 +2
+skill.battle-spoils.name,缴获
 skill.battle-spoils.text,战斗胜利后，获得 10 金
 skill.battle-spoils.text.golden,战斗胜利后，获得 20 金
+skill.battlecry-all-biology-growth-once.name,百兽
 skill.battlecry-all-biology-growth-once.text,战吼：使你的所有动物随从获得一次成长
 skill.battlecry-all-biology-growth-once.text.golden,战吼：使你的所有动物随从获得两次成长
+skill.battlecry-all-friendly-growth-once.name,整军
 skill.battlecry-all-friendly-growth-once.text,战吼：使你的所有随从获得一次成长
 skill.battlecry-all-friendly-growth-once.text.golden,战吼：使你的所有随从获得两次成长
+skill.battlecry-all-friendly-growth-twice.name,秣马
 skill.battlecry-all-friendly-growth-twice.text,战吼：使你的所有随从获得两次成长
 skill.battlecry-all-friendly-growth-twice.text.golden,战吼：使你的所有随从获得四次成长
+skill.battlecry-all-friendly-plus-0-plus-1.name,休整
 skill.battlecry-all-friendly-plus-0-plus-1.text,战吼：使你的所有随从获得 +0/+1
 skill.battlecry-all-friendly-plus-0-plus-1.text.golden,战吼：使你的所有随从获得 +0/+2
+skill.battlecry-all-friendly-plus-0-plus-2.name,高垒
 skill.battlecry-all-friendly-plus-0-plus-2.text,战吼：使你的所有随从获得 +0/+2
 skill.battlecry-all-friendly-plus-0-plus-2.text.golden,战吼：使你的所有随从获得 +0/+4
+skill.battlecry-all-mech-growth-once-no-keyword.name,考工
 skill.battlecry-all-mech-growth-once-no-keyword.text,战吼：使你的所有机械随从获得一次成长
 skill.battlecry-all-mech-growth-once-no-keyword.text.golden,战吼：使你的所有机械随从获得两次成长
+skill.battlecry-all-mech-growth-once.name,营造
 skill.battlecry-all-mech-growth-once.text,战吼：使你的所有机械随从获得一次成长
 skill.battlecry-all-mech-growth-once.text.golden,战吼：使你的所有机械随从获得两次成长
+skill.battlecry-copy-hand-minion.name,临摹
 skill.battlecry-copy-hand-minion.text,战吼：复制一张你手牌中的随从牌
+skill.battlecry-friendly-archers-plus-2-attack.name,鸣镝
 skill.battlecry-friendly-archers-plus-2-attack.text,战吼：使你的弓箭手获得 +2 攻击力
 skill.battlecry-friendly-archers-plus-2-attack.text.golden,战吼：使你的弓箭手获得 +4 攻击力
+skill.battlecry-friendly-bacteria-plus-0-plus-1.name,接种
 skill.battlecry-friendly-bacteria-plus-0-plus-1.text,战吼：使一个友方细菌域随从获得 +0/+1
 skill.battlecry-friendly-bacteria-plus-0-plus-1.text.golden,战吼：使一个友方细菌域随从获得 +0/+2
+skill.battlecry-friendly-bird-growth-once.name,换羽
 skill.battlecry-friendly-bird-growth-once.text,战吼：使一个友方鸟纲随从获得一次成长
 skill.battlecry-friendly-bird-growth-once.text.golden,战吼：使一个友方鸟纲随从获得两次成长
+skill.battlecry-friendly-fish-growth-once.name,鱼跃
 skill.battlecry-friendly-fish-growth-once.text,战吼：使一个友方鱼纲随从获得一次成长
 skill.battlecry-friendly-fish-growth-once.text.golden,战吼：使一个友方鱼纲随从获得两次成长
+skill.battlecry-friendly-fungus-growth-once.name,菌落
 skill.battlecry-friendly-fungus-growth-once.text,战吼：使一个友方真菌界随从获得一次成长
 skill.battlecry-friendly-fungus-growth-once.text.golden,战吼：使一个友方真菌界随从获得两次成长
+skill.battlecry-friendly-growth-once.name,拔擢
 skill.battlecry-friendly-growth-once.text,战吼：使一个友方随从获得一次成长
 skill.battlecry-friendly-growth-once.text.golden,战吼：使一个友方随从获得两次成长
+skill.battlecry-friendly-growth-plant-twice.name,嫁接
 skill.battlecry-friendly-growth-plant-twice.text,战吼：使一个友方随从获得一次成长；若其为植物，改为两次
 skill.battlecry-friendly-growth-plant-twice.text.golden,战吼：使一个友方随从获得两次成长；若其为植物，改为四次
+skill.battlecry-friendly-growth-twice.name,栽培
 skill.battlecry-friendly-growth-twice.text,战吼：使一个友方随从获得两次成长
 skill.battlecry-friendly-growth-twice.text.golden,战吼：使一个友方随从获得四次成长
+skill.battlecry-friendly-human-plus-0-plus-1.name,教化
 skill.battlecry-friendly-human-plus-0-plus-1.text,战吼：使一个友方人科随从获得 +0/+1
 skill.battlecry-friendly-human-plus-0-plus-1.text.golden,战吼：使一个友方人科随从获得 +0/+2
+skill.battlecry-friendly-mammal-growth-once.name,哺育
 skill.battlecry-friendly-mammal-growth-once.text,战吼：使一个友方哺乳纲随从获得一次成长
 skill.battlecry-friendly-mammal-growth-once.text.golden,战吼：使一个友方哺乳纲随从获得两次成长
+skill.battlecry-friendly-mech-growth-once.name,锻造
 skill.battlecry-friendly-mech-growth-once.text,战吼：使一个友方机械随从获得一次成长
 skill.battlecry-friendly-mech-growth-once.text.golden,战吼：使一个友方机械随从获得两次成长
+skill.battlecry-friendly-plant-growth-once.name,抽芽
 skill.battlecry-friendly-plant-growth-once.text,战吼：使一个友方植物随从获得一次成长
 skill.battlecry-friendly-plant-growth-once.text.golden,战吼：使一个友方植物随从获得两次成长
+skill.battlecry-friendly-plant-kingdom-growth-once.name,分蘖
 skill.battlecry-friendly-plant-kingdom-growth-once.text,战吼：使一个友方植物界随从获得一次成长
 skill.battlecry-friendly-plant-kingdom-growth-once.text.golden,战吼：使一个友方植物界随从获得两次成长
+skill.battlecry-friendly-plus-0-plus-1.name,慰劳
 skill.battlecry-friendly-plus-0-plus-1.text,战吼：使一个友方随从获得 +0/+1
 skill.battlecry-friendly-plus-0-plus-1.text.golden,战吼：使一个友方随从获得 +0/+2
+skill.battlecry-friendly-plus-0-plus-2.name,养生
 skill.battlecry-friendly-plus-0-plus-2.text,战吼：使一个友方随从获得 +0/+2
 skill.battlecry-friendly-plus-0-plus-2.text.golden,战吼：使一个友方随从获得 +0/+4
+skill.battlecry-friendly-plus-1-attack.name,开刃
 skill.battlecry-friendly-plus-1-attack.text,战吼：使一个友方随从获得 +1 攻击力
 skill.battlecry-friendly-plus-1-attack.text.golden,战吼：使一个友方随从获得 +2 攻击力
+skill.battlecry-friendly-plus-1-health.name,疗伤
 skill.battlecry-friendly-plus-1-health.text,战吼：使一个友方随从获得 +1 生命值
 skill.battlecry-friendly-plus-1-health.text.golden,战吼：使一个友方随从获得 +2 生命值
+skill.battlecry-friendly-protozoa-growth-once.name,包囊
 skill.battlecry-friendly-protozoa-growth-once.text,战吼：使一个友方原生生物界随从获得一次成长
 skill.battlecry-friendly-protozoa-growth-once.text.golden,战吼：使一个友方原生生物界随从获得两次成长
+skill.battlecry-friendly-virus-plus-1-attack.name,毒力
 skill.battlecry-friendly-virus-plus-1-attack.text,战吼：使一个友方病毒随从获得 +1 攻击力
 skill.battlecry-friendly-virus-plus-1-attack.text.golden,战吼：使一个友方病毒随从获得 +2 攻击力
+skill.battlecry-other-bird-plus-1-plus-1.name,雁阵
 skill.battlecry-other-bird-plus-1-plus-1.text,战吼：使你的其他鸟纲随从获得 +1/+1
 skill.battlecry-other-bird-plus-1-plus-1.text.golden,战吼：使你的其他鸟纲随从获得 +2/+2
+skill.battlecry-other-friendly-humans-plus-1-attack.name,同袍
 skill.battlecry-other-friendly-humans-plus-1-attack.text,战吼：使你的其他人科随从获得 +1 攻击力
 skill.battlecry-other-friendly-humans-plus-1-attack.text.golden,战吼：使你的其他人科随从获得 +2 攻击力
+skill.battlecry-other-insect-growth-once.name,若虫
 skill.battlecry-other-insect-growth-once.text,战吼：使你的其他昆虫纲随从获得一次成长
 skill.battlecry-other-insect-growth-once.text.golden,战吼：使你的其他昆虫纲随从获得两次成长
+skill.battlecry-plant-growth-twice.name,施肥
 skill.battlecry-plant-growth-twice.text,战吼：使一个友方植物随从获得两次成长
 skill.battlecry-plant-growth-twice.text.golden,战吼：使一个友方植物随从获得四次成长
+skill.battlecry-random-enemy-damage-1.name,流矢
 skill.battlecry-random-enemy-damage-1.text,战吼：对随机一个敌方随从造成 1 点伤害
 skill.battlecry-random-enemy-damage-1.text.golden,战吼：对随机一个敌方随从造成 2 点伤害
+skill.battlecry-random-enemy-damage-2.name,飞石
 skill.battlecry-random-enemy-damage-2.text,战吼：对随机一个敌方随从造成 2 点伤害
 skill.battlecry-random-enemy-damage-2.text.golden,战吼：对随机一个敌方随从造成 4 点伤害
+skill.battlecry-self-growth-twice.name,修炼
 skill.battlecry-self-growth-twice.text,战吼：获得两次成长
 skill.battlecry-self-growth-twice.text.golden,战吼：获得四次成长
+skill.battlecry-self-plus-1-health.name,固本
 skill.battlecry-self-plus-1-health.text,战吼：获得 +1 生命值
 skill.battlecry-self-plus-1-health.text.golden,战吼：获得 +2 生命值
+skill.battlecry-summon-2-worker-bees.name,分蜂
 skill.battlecry-summon-2-worker-bees.text,战吼：召唤两个 2/2 的工蜂
 skill.battlecry-summon-2-worker-bees.text.golden,战吼：召唤四个 2/2 的工蜂
+skill.battlecry-summon-3-3-synthetic-cell.name,试管
 skill.battlecry-summon-3-3-synthetic-cell.text,战吼：召唤一个 3/3 的合成细胞（幼体）
 skill.battlecry-summon-3-3-synthetic-cell.text.golden,战吼：召唤两个 3/3 的合成细胞（幼体）
+skill.battlecry-summon-tentacle-token.name,腕足
 skill.battlecry-summon-tentacle-token.text,战吼：召唤一个 1/1 的触手
 skill.battlecry-summon-tentacle-token.text.golden,战吼：召唤两个 1/1 的触手
+skill.battlecry-summon-three-tentacles.name,触腕
 skill.battlecry-summon-three-tentacles.text,战吼：召唤三个 1/1 的触手
 skill.battlecry-summon-three-tentacles.text.golden,战吼：召唤六个 1/1 的触手
+skill.berserk-all-attack.name,陷阵
 skill.berserk-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
 skill.berserk-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
 skill.binomial-nomenclature.name,双名法
@@ -1411,31 +1503,44 @@ skill.binomial-nomenclature.text,使你的所有动物随从获得一次成长
 skill.binomial-nomenclature.text.golden,使你的所有动物随从获得两次成长
 skill.biology-evolve.name,获得性状
 skill.biology-evolve.text,使一个友方动物随从获得进化
+skill.bird-aura-plus-5.name,候鸟群飞
 skill.bird-aura-plus-5.text,你的鸟纲随从获得 +5/+5
 skill.bird-aura-plus-5.text.golden,你的鸟纲随从获得 +10/+10
+skill.bird-conditional-growth.name,育雏
 skill.bird-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为鸟纲，改为五次
 skill.bird-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为鸟纲，改为十次
+skill.bisheng-type.name,泥活字
 skill.bisheng-type.text,战吼：使一个友方随从获得一次成长；若其为哺乳纲，改为两次
 skill.bisheng-type.text.golden,战吼：使一个友方随从获得两次成长；若其为哺乳纲，改为四次
+skill.black-death-plague.name,腺鼠疫
 skill.black-death-plague.text,使敌方所有随从获得 10 层传染
 skill.black-death-plague.text.golden,使敌方所有随从获得 20 层传染
 skill.black-death-seed.name,疫源
 skill.black-death-seed.text,战斗开始时使敌方最左侧随从获得 2 层传染
 skill.black-death-seed.text.golden,战斗开始时使敌方最左侧随从获得 4 层传染
+skill.black-market.name,走私渠道
 skill.black-market.text,从商店获得一张当前星级的随从
+skill.blitz-ignore-taunt.name,穿插
 skill.blitz-ignore-taunt.text,使你的机械随从获得无视嘲讽直到回合结束
+skill.blood-for-gold.name,割股
 skill.blood-for-gold.text,回合开始时，失去 2 点生命并获得 3 金
 skill.blood-for-gold.text.golden,回合开始时，失去 4 点生命并获得 6 金
+skill.blood-sacrifice.name,人牲
 skill.blood-sacrifice.text,摧毁一个友方随从，获得 12 金
 skill.blood-sacrifice.text.golden,摧毁一个友方随从，获得 24 金
+skill.bond.name,赊贷
 skill.bond.text,获得 15 金，分 两 回合偿还 18 金
 skill.bond.text.golden,获得 30 金，分 四 回合偿还 36 金
+skill.cancer-proliferate.name,癌转移
 skill.cancer-proliferate.text,每当本随从击杀随从，召唤一个 3/3 的癌增殖体
 skill.cancer-proliferate.text.golden,每当本随从击杀随从，召唤两个 3/3 的癌增殖体
+skill.cell-split-chain.name,减数分裂
 skill.cell-split-chain.text,亡语：召唤一个 3/6 的细胞子体
 skill.cell-split-chain.text.golden,亡语：召唤两个 3/6 的细胞子体
+skill.cephalopod-aura-plus-5.name,鱿汛
 skill.cephalopod-aura-plus-5.text,你的头足纲随从获得 +5/+5
 skill.cephalopod-aura-plus-5.text.golden,你的头足纲随从获得 +10/+10
+skill.cephalopod-conditional-growth.name,护卵
 skill.cephalopod-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为头足纲，改为五次
 skill.cephalopod-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为头足纲，改为十次
 skill.chromosome-map.name,染色体图谱
@@ -1444,193 +1549,287 @@ skill.chromosome-map.text.golden,使一个友方随从获得减伤 4
 skill.city-state-mobilize.name,城邦动员
 skill.city-state-mobilize.text,使你的所有随从获得 +1 攻击力直到回合结束
 skill.city-state-mobilize.text.golden,使你的所有随从获得 +2 攻击力直到回合结束
+skill.civilization-era-gold.name,国库积贮
 skill.civilization-era-gold.text,每当你升级时代，你的回合金币上限永久 +1
 skill.civilization-era-gold.text.golden,每当你升级时代，你的回合金币上限永久 +2
+skill.cnidarian-aura-plus-5.name,共生
 skill.cnidarian-aura-plus-5.text,你的水螅纲随从获得 +5/+5
 skill.cnidarian-aura-plus-5.text.golden,你的水螅纲随从获得 +10/+10
+skill.cnidarian-conditional-growth.name,出芽
 skill.cnidarian-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为水螅纲，改为五次
 skill.cnidarian-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为水螅纲，改为十次
 skill.cold-damage-treatise.name,伤寒论
 skill.cold-damage-treatise.text,使你的所有随从获得 +0/+1
 skill.cold-damage-treatise.text.golden,使你的所有随从获得 +0/+2
+skill.combat-burst-attack-15.name,床弩
 skill.combat-burst-attack-15.text,使一个友方随从获得 +15 攻击力直到回合结束
 skill.combat-burst-attack-15.text.golden,使一个友方随从获得 +30 攻击力直到回合结束
+skill.combat-burst-attack-20.name,神臂弓
 skill.combat-burst-attack-20.text,使一个友方随从获得 +20 攻击力直到回合结束
 skill.combat-burst-attack-20.text.golden,使一个友方随从获得 +40 攻击力直到回合结束
+skill.combat-burst-attack.name,强弩
 skill.combat-burst-attack.text,使一个友方随从获得 +10 攻击力直到回合结束
 skill.combat-burst-attack.text.golden,使一个友方随从获得 +20 攻击力直到回合结束
 skill.combat-optimal-attack.name,航线
 skill.combat-optimal-attack.text,使一个友方随从获得无视嘲讽直到回合结束
+skill.combat-random-enemy-damage-3.name,伏击
 skill.combat-random-enemy-damage-3.text,战斗开始时对随机一个敌方随从造成 3 点伤害
 skill.combat-random-enemy-damage-3.text.golden,战斗开始时对随机一个敌方随从造成 6 点伤害
+skill.combatstart-all-enemies-contagion-1.name,瘴气
 skill.combatstart-all-enemies-contagion-1.text,战斗开始时，使敌方所有随从获得 1 层传染
 skill.combatstart-all-enemies-contagion-1.text.golden,战斗开始时，使敌方所有随从获得 2 层传染
+skill.combatstart-all-enemies-contagion-2.name,疫疠
 skill.combatstart-all-enemies-contagion-2.text,战斗开始时，使敌方所有随从获得 2 层传染
 skill.combatstart-all-enemies-contagion-2.text.golden,战斗开始时，使敌方所有随从获得 4 层传染
+skill.combatstart-all-enemies-damage-2.name,落雷
 skill.combatstart-all-enemies-damage-2.text,战斗开始时，对敌方所有随从造成 2 点伤害
 skill.combatstart-all-enemies-damage-2.text.golden,战斗开始时，对敌方所有随从造成 4 点伤害
+skill.combatstart-all-enemies-damage-3.name,陨星
 skill.combatstart-all-enemies-damage-3.text,战斗开始时，对敌方所有随从造成 3 点伤害
 skill.combatstart-all-enemies-damage-3.text.golden,战斗开始时，对敌方所有随从造成 6 点伤害
+skill.combatstart-all-enemies-damage-4.name,天火
 skill.combatstart-all-enemies-damage-4.text,战斗开始时，对敌方所有随从造成 4 点伤害
 skill.combatstart-all-enemies-damage-4.text.golden,战斗开始时，对敌方所有随从造成 8 点伤害
+skill.combatstart-all-enemies-damage-5.name,山崩
 skill.combatstart-all-enemies-damage-5.text,战斗开始时，对敌方所有随从造成 5 点伤害
 skill.combatstart-all-enemies-damage-5.text.golden,战斗开始时，对敌方所有随从造成 10 点伤害
+skill.combatstart-all-enemies-minus-1-attack.name,寒潮
 skill.combatstart-all-enemies-minus-1-attack.text,战斗开始时，使敌方所有随从获得 -1 攻击力
 skill.combatstart-all-enemies-minus-1-attack.text.golden,战斗开始时，使敌方所有随从获得 -2 攻击力
+skill.combatstart-if-2-biology-self-plus-2-attack.name,兽群
 skill.combatstart-if-2-biology-self-plus-2-attack.text,战斗开始时，若你控制至少 2 个动物，获得 +2 攻击力
 skill.combatstart-if-2-biology-self-plus-2-attack.text.golden,战斗开始时，若你控制至少 2 个动物，获得 +4 攻击力
+skill.combatstart-leftmost-and-adjacent-damage-2.name,鹤翼
 skill.combatstart-leftmost-and-adjacent-damage-2.text,战斗开始时，对敌方最左侧随从及其相邻随从造成 2 点伤害
 skill.combatstart-leftmost-and-adjacent-damage-2.text.golden,战斗开始时，对敌方最左侧随从及其相邻随从造成 4 点伤害
+skill.combatstart-leftmost-damage-3.name,锋矢
 skill.combatstart-leftmost-damage-3.text,战斗开始时，对敌方最左侧随从造成 3 点伤害
 skill.combatstart-leftmost-damage-3.text.golden,战斗开始时，对敌方最左侧随从造成 6 点伤害
+skill.combatstart-leftmost-damage-4.name,锥行
 skill.combatstart-leftmost-damage-4.text,战斗开始时，对敌方最左侧随从造成 4 点伤害
 skill.combatstart-leftmost-damage-4.text.golden,战斗开始时，对敌方最左侧随从造成 8 点伤害
+skill.combatstart-leftmost-damage-6.name,破阵
 skill.combatstart-leftmost-damage-6.text,战斗开始时，对敌方最左侧随从造成 6 点伤害
 skill.combatstart-leftmost-damage-6.text.golden,战斗开始时，对敌方最左侧随从造成 12 点伤害
+skill.combatstart-lowest-attack-enemy-damage-3.name,剪翼
 skill.combatstart-lowest-attack-enemy-damage-3.text,战斗开始时，对攻击力最低的敌方随从造成 3 点伤害
 skill.combatstart-lowest-attack-enemy-damage-3.text.golden,战斗开始时，对攻击力最低的敌方随从造成 6 点伤害
+skill.combatstart-random-enemy-contagion-1.name,飞沫
 skill.combatstart-random-enemy-contagion-1.text,战斗开始时，使一个随机敌方随从获得 1 层传染
 skill.combatstart-random-enemy-contagion-1.text.golden,战斗开始时，使一个随机敌方随从获得 2 层传染
+skill.combatstart-random-enemy-contagion-2.name,瘴毒
 skill.combatstart-random-enemy-contagion-2.text,战斗开始时，使一个随机敌方随从获得 2 层传染
 skill.combatstart-random-enemy-contagion-2.text.golden,战斗开始时，使一个随机敌方随从获得 4 层传染
+skill.combatstart-random-enemy-damage-2.name,乱箭
 skill.combatstart-random-enemy-damage-2.text,战斗开始时，随机对一个敌方随从造成 2 点伤害
 skill.combatstart-random-enemy-damage-2.text.golden,战斗开始时，随机对一个敌方随从造成 4 点伤害
+skill.combatstart-random-enemy-minus-2-attack.name,夺气
 skill.combatstart-random-enemy-minus-2-attack.text,战斗开始时，使一个随机敌方随从获得 -2 攻击力直到回合结束
 skill.combatstart-random-enemy-minus-2-attack.text.golden,战斗开始时，使一个随机敌方随从获得 -4 攻击力直到回合结束
+skill.combatstart-remove-all-human-growth.name,返祖
 skill.combatstart-remove-all-human-growth.text,战斗开始时，移除所有人科随从的全部成长
+skill.combatstart-remove-top-attack-enemy-growth.name,钝兵
 skill.combatstart-remove-top-attack-enemy-growth.text,战斗开始时，移除敌方攻击力最高随从的全部成长
+skill.combatstart-top-attack-enemy-cant-attack.name,羁縻
 skill.combatstart-top-attack-enemy-cant-attack.text,战斗开始时，使敌方攻击力最高的随从本回合无法攻击
+skill.combatstart-top-attack-enemy-minus-0-minus-2.name,挫锐
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text,战斗开始时，使敌方攻击力最高的随从获得 -0/-2
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text.golden,战斗开始时，使敌方攻击力最高的随从获得 -0/-4
+skill.commercial-empire-refund.name,市舶司
 skill.commercial-empire-refund.text,每当你购买随从，获得 3 金
 skill.commercial-empire-refund.text.golden,每当你购买随从，获得 6 金
+skill.contagion-chain.name,传播链
 skill.contagion-chain.text,对所有敌方随从造成 4 点伤害；使敌方所有随从获得 4 层传染
+skill.contagion-outbreak.name,超级传播
 skill.contagion-outbreak.text,对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 层传染
+skill.convert-3.name,细菌培养
 skill.convert-3.text,转化：战斗开始时，若一个敌方随从有 3 层传染，消灭它并召唤一个 2/2 的细菌
 skill.convert-3.text.golden,转化：战斗开始时，若一个敌方随从有 3 层传染，消灭它并召唤2个 2/2 的细菌
+skill.convert-4.name,菌株选育
 skill.convert-4.text,转化：战斗开始时，若一个敌方随从有 4 层传染，消灭它并召唤一个 4/4 的细菌
 skill.convert-4.text.golden,转化：战斗开始时，若一个敌方随从有 4 层传染，消灭它并召唤2个 4/4 的细菌
 skill.copy-script.name,抄本
 skill.copy-script.text,复制一张你手牌中的随从牌
+skill.coral-god.name,珊瑚钙化
 skill.coral-god.text,你的水螅纲随从获得 +1/+1；亡语：使你的所有随从获得 +0/+4
 skill.coral-god.text.golden,你的水螅纲随从获得 +2/+2；亡语：使你的所有随从获得 +0/+8
+skill.coral-reef.name,珊瑚产卵
 skill.coral-reef.text,战吼：召唤两个 1/1 的珊瑚虫；你的水螅纲随从获得 +1/+1
 skill.coral-reef.text.golden,战吼：召唤四个 1/1 的珊瑚虫；你的水螅纲随从获得 +2/+2
+skill.croc-king.name,鳄巢
 skill.croc-king.text,战吼：获得 +4 生命值；你的其他爬行纲随从获得 +1 攻击力
 skill.croc-king.text.golden,战吼：获得 +8 生命值；你的其他爬行纲随从获得 +2 攻击力
+skill.curse-enemy-all.name,厌胜
 skill.curse-enemy-all.text,使敌方所有随从 −3/−3
 skill.curse-enemy-all.text.golden,使敌方所有随从 −6/−6
+skill.curse-source.name,蛊毒
 skill.curse-source.text,亡语：对敌方所有随从造成 3 点伤害
 skill.curse-source.text.golden,亡语：对敌方所有随从造成 6 点伤害
+skill.deathrattle-all-enemies-contagion-1.name,疠气
 skill.deathrattle-all-enemies-contagion-1.text,亡语：使敌方所有随从获得 1 层传染
 skill.deathrattle-all-enemies-contagion-1.text.golden,亡语：使敌方所有随从获得 2 层传染
+skill.deathrattle-all-enemies-damage-2.name,尸毒
 skill.deathrattle-all-enemies-damage-2.text,亡语：对敌方所有随从造成 2 点伤害
 skill.deathrattle-all-enemies-damage-2.text.golden,亡语：对敌方所有随从造成 4 点伤害
+skill.deathrattle-all-enemies-humans-minus-2-health.name,谱牒
 skill.deathrattle-all-enemies-humans-minus-2-health.text,亡语：使敌方所有人科随从获得 -2 生命
 skill.deathrattle-all-enemies-humans-minus-2-health.text.golden,亡语：使敌方所有人科随从获得 -4 生命
+skill.deathrattle-all-enemies-minus-1-health.name,腐朽
 skill.deathrattle-all-enemies-minus-1-health.text,亡语：使敌方所有随从获得 -1 生命
 skill.deathrattle-all-enemies-minus-1-health.text.golden,亡语：使敌方所有随从获得 -2 生命
+skill.deathrattle-all-friendly-plus-0-plus-1.name,余荫
 skill.deathrattle-all-friendly-plus-0-plus-1.text,亡语：使你的所有随从获得 +0/+1
 skill.deathrattle-all-friendly-plus-0-plus-1.text.golden,亡语：使你的所有随从获得 +0/+2
+skill.deathrattle-amoeba-offspring.name,裂殖
 skill.deathrattle-amoeba-offspring.text,亡语：召唤一个 4/10 的变形虫孢子
 skill.deathrattle-amoeba-offspring.text.golden,亡语：召唤两个 4/10 的变形虫孢子
+skill.deathrattle-friendly-bacteria-growth-once.name,传代
 skill.deathrattle-friendly-bacteria-growth-once.text,亡语：使一个友方细菌域随从获得一次成长
 skill.deathrattle-friendly-bacteria-growth-once.text.golden,亡语：使一个友方细菌域随从获得两次成长
+skill.deathrattle-friendly-cnidarian-growth-once.name,浮浪幼虫
 skill.deathrattle-friendly-cnidarian-growth-once.text,亡语：使一个友方水螅纲随从获得一次成长
 skill.deathrattle-friendly-cnidarian-growth-once.text.golden,亡语：使一个友方水螅纲随从获得两次成长
+skill.deathrattle-friendly-insect-growth-twice.name,蜕皮
 skill.deathrattle-friendly-insect-growth-twice.text,亡语：使一个友方昆虫纲随从获得两次成长
 skill.deathrattle-friendly-insect-growth-twice.text.golden,亡语：使一个友方昆虫纲随从获得四次成长
+skill.deathrattle-friendly-protozoa-growth-once.name,接合
 skill.deathrattle-friendly-protozoa-growth-once.text,亡语：使一个友方原生生物界随从获得一次成长
 skill.deathrattle-friendly-protozoa-growth-once.text.golden,亡语：使一个友方原生生物界随从获得两次成长
+skill.deathrattle-friendly-taunt-until-turn-end.name,守灵
 skill.deathrattle-friendly-taunt-until-turn-end.text,亡语：使一个友方随从获得嘲讽直到回合结束
+skill.deathrattle-nanomachine.name,分子机器
 skill.deathrattle-nanomachine.text,亡语：召唤一个 2/5 的微纳机
 skill.deathrattle-nanomachine.text.golden,亡语：召唤两个 2/5 的微纳机
+skill.deathrattle-nesting-doll-fragment.name,明器
 skill.deathrattle-nesting-doll-fragment.text,亡语：召唤一个 8/17 的套娃碎片
 skill.deathrattle-nesting-doll-fragment.text.golden,亡语：召唤两个 8/17 的套娃碎片
+skill.deathrattle-random-enemy-damage-2.name,厉鬼
 skill.deathrattle-random-enemy-damage-2.text,亡语：对随机一个敌方随从造成 2 点伤害
 skill.deathrattle-random-enemy-damage-2.text.golden,亡语：对随机一个敌方随从造成 4 点伤害
+skill.deathrattle-random-enemy-hp-minus-1.name,勾魂
 skill.deathrattle-random-enemy-hp-minus-1.text,亡语：使随机一个敌方随从获得 -1 生命值
 skill.deathrattle-random-enemy-hp-minus-1.text.golden,亡语：使随机一个敌方随从获得 -2 生命值
+skill.deathrattle-random-enemy-minus-1-attack.name,夺魄
 skill.deathrattle-random-enemy-minus-1-attack.text,亡语：使随机一个敌方随从获得 -1 攻击力
 skill.deathrattle-random-enemy-minus-1-attack.text.golden,亡语：使随机一个敌方随从获得 -2 攻击力
+skill.deathrattle-random-enemy-minus-1-health.name,作祟
 skill.deathrattle-random-enemy-minus-1-health.text,亡语：使随机一个敌方随从获得 -1 生命
 skill.deathrattle-random-enemy-minus-1-health.text.golden,亡语：使随机一个敌方随从获得 -2 生命
+skill.deathrattle-spore-chain-spore.name,孢子印
 skill.deathrattle-spore-chain-spore.text,亡语：召唤一个 2/5 的微孢子
 skill.deathrattle-spore-chain-spore.text.golden,亡语：召唤两个 2/5 的微孢子
+skill.deathrattle-summon-1-worker-bee.name,蜂蛹
 skill.deathrattle-summon-1-worker-bee.text,分裂：死亡时召唤一个 1/1 的工蜂
 skill.deathrattle-summon-1-worker-bee.text.golden,分裂：死亡时召唤两个 1/1 的工蜂
+skill.deathrattle-summon-2-2-hela-cell-clone.name,永生化
 skill.deathrattle-summon-2-2-hela-cell-clone.text,亡语：召唤一个 2/2 的海拉细胞（复制体）
 skill.deathrattle-summon-2-2-hela-cell-clone.text.golden,亡语：召唤两个 2/2 的海拉细胞（复制体）
+skill.deathrattle-summon-2-ammonites.name,标准化石
 skill.deathrattle-summon-2-ammonites.text,分裂：死亡时召唤两个 5/5 的菊石幼体
 skill.deathrattle-summon-2-ammonites.text.golden,分裂：死亡时召唤四个 5/5 的菊石幼体
+skill.deathrattle-summon-2-amoeba-larvae-2-2.name,原生质
 skill.deathrattle-summon-2-amoeba-larvae-2-2.text,分裂：死亡时召唤两个 2/2 的变形虫幼体
 skill.deathrattle-summon-2-amoeba-larvae-2-2.text.golden,分裂：死亡时召唤四个 2/2 的变形虫幼体
+skill.deathrattle-summon-2-coral-polyps.name,水螅体
 skill.deathrattle-summon-2-coral-polyps.text,分裂：死亡时召唤两个 1/1 的珊瑚虫
 skill.deathrattle-summon-2-coral-polyps.text.golden,分裂：死亡时召唤四个 1/1 的珊瑚虫
+skill.deathrattle-summon-2-seabirds.name,候鸟
 skill.deathrattle-summon-2-seabirds.text,分裂：死亡时召唤两个 3/3 的海鸟
 skill.deathrattle-summon-2-seabirds.text.golden,分裂：死亡时召唤四个 3/3 的海鸟
+skill.deathrattle-summon-2-spores-2-2.name,担孢子
 skill.deathrattle-summon-2-spores-2-2.text,分裂：死亡时召唤两个 2/2 的孢子
 skill.deathrattle-summon-2-spores-2-2.text.golden,分裂：死亡时召唤四个 2/2 的孢子
+skill.deathrattle-summon-3-spores-3-3.name,子囊孢子
 skill.deathrattle-summon-3-spores-3-3.text,分裂：死亡时召唤三个 3/3 的孢子
 skill.deathrattle-summon-3-spores-3-3.text.golden,分裂：死亡时召唤六个 3/3 的孢子
+skill.deathrattle-summon-3-termites.name,婚飞
 skill.deathrattle-summon-3-termites.text,分裂：死亡时召唤三个 2/2 的白蚁
 skill.deathrattle-summon-3-termites.text.golden,分裂：死亡时召唤六个 2/2 的白蚁
+skill.deathrattle-summon-4-volvox-cells.name,游动孢子
 skill.deathrattle-summon-4-volvox-cells.text,分裂：死亡时召唤四个 1/1 的团藻细胞
 skill.deathrattle-summon-4-volvox-cells.text.golden,分裂：死亡时召唤八个 1/1 的团藻细胞
+skill.deathrattle-summon-amoeba-larva-1.name,滋养体
 skill.deathrattle-summon-amoeba-larva-1.text,分裂：死亡时召唤一个 1/1 的变形虫幼体
 skill.deathrattle-summon-amoeba-larva-1.text.golden,分裂：死亡时召唤两个 1/1 的变形虫幼体
+skill.deathrattle-summon-coral-polyp.name,造礁
 skill.deathrattle-summon-coral-polyp.text,分裂：死亡时召唤一个 1/1 的珊瑚虫
 skill.deathrattle-summon-coral-polyp.text.golden,分裂：死亡时召唤两个 1/1 的珊瑚虫
+skill.deathrattle-summon-cordyceps.name,虫生真菌
 skill.deathrattle-summon-cordyceps.text,分裂：死亡时召唤一个 3/3 的虫草
 skill.deathrattle-summon-cordyceps.text.golden,分裂：死亡时召唤两个 3/3 的虫草
+skill.deathrattle-summon-fish-fry-2.name,仔鱼
 skill.deathrattle-summon-fish-fry-2.text,分裂：死亡时召唤两个 1/1 的鱼苗
 skill.deathrattle-summon-fish-fry-2.text.golden,分裂：死亡时召唤四个 1/1 的鱼苗
+skill.deathrattle-summon-fish-fry-3.name,产卵
 skill.deathrattle-summon-fish-fry-3.text,分裂：死亡时召唤三个 1/1 的鱼苗
 skill.deathrattle-summon-fish-fry-3.text.golden,分裂：死亡时召唤六个 1/1 的鱼苗
+skill.deathrattle-summon-octopus-larva-1.name,浮游幼体
 skill.deathrattle-summon-octopus-larva-1.text,分裂：死亡时召唤一个 1/1 的章鱼幼体
 skill.deathrattle-summon-octopus-larva-1.text.golden,分裂：死亡时召唤两个 1/1 的章鱼幼体
+skill.deathrattle-summon-schizont.name,红内期
 skill.deathrattle-summon-schizont.text,分裂：死亡时召唤一个 3/3 的裂殖体
 skill.deathrattle-summon-schizont.text.golden,分裂：死亡时召唤两个 3/3 的裂殖体
+skill.deathrattle-summon-spore-token-1.name,芽孢
 skill.deathrattle-summon-spore-token-1.text,分裂：死亡时召唤一个 1/1 的孢子
 skill.deathrattle-summon-spore-token-1.text.golden,分裂：死亡时召唤两个 1/1 的孢子
+skill.deathrattle-summon-spore-token-2.name,厚垣孢子
 skill.deathrattle-summon-spore-token-2.text,分裂：死亡时召唤一个 2/2 的孢子
 skill.deathrattle-summon-spore-token-2.text.golden,分裂：死亡时召唤两个 2/2 的孢子
+skill.deathrattle-summon-termite.name,蚁垤
 skill.deathrattle-summon-termite.text,亡语：召唤一个 1/2 的白蚁
 skill.deathrattle-summon-termite.text.golden,亡语：召唤两个 1/2 的白蚁
+skill.deathrattle-tentacle-damage.name,索命
 skill.deathrattle-tentacle-damage.text,亡语：对随机一个敌方随从造成 2 点伤害
 skill.deathrattle-tentacle-damage.text.golden,亡语：对随机一个敌方随从造成 4 点伤害
+skill.deathrattle-termite-worker.name,等翅目
 skill.deathrattle-termite-worker.text,亡语：召唤一个 3/5 的白蚁兵蚁
 skill.deathrattle-termite-worker.text.golden,亡语：召唤两个 3/5 的白蚁兵蚁
+skill.decompose-ally-kill-pre-kill.name,腐生
 skill.decompose-ally-kill-pre-kill.text,分解：友方随从击杀敌方随从后，获得其被击杀前的生命值
+skill.decompose-friendly-death-original.name,腐殖化
 skill.decompose-friendly-death-original.text,分解：友方随从死亡后，获得其原始生命值
+skill.decompose-kill-original.name,降解
 skill.decompose-kill-original.text,分解：本随从击杀随从后，获得其原始生命值
 skill.destiny-symphony.name,命运交响曲
 skill.destiny-symphony.text,使你的所有随从获得 +5/+5
 skill.destiny-symphony.text.golden,使你的所有随从获得 +10/+10
+skill.detonate-1.name,疫点消杀
 skill.detonate-1.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 1 点伤害
 skill.detonate-1.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
+skill.detonate-2.name,终末消毒
 skill.detonate-2.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
 skill.detonate-2.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 4 点伤害
+skill.devour-1.name,胞吞
 skill.devour-1.text,吞噬：战斗开始时，消灭一个攻击力不高于 1 的敌方随从，在本场战斗内永久获得其攻击力与生命值
+skill.devour-2.name,胞饮
 skill.devour-2.text,吞噬：战斗开始时，消灭一个攻击力不高于 2 的敌方随从，在本场战斗内永久获得其攻击力与生命值
+skill.devour-3.name,噬菌作用
 skill.devour-3.text,吞噬：战斗开始时，消灭一个攻击力不高于 3 的敌方随从，在本场战斗内永久获得其攻击力与生命值
+skill.devour-4.name,消化吸收
 skill.devour-4.text,吞噬：战斗开始时，消灭一个攻击力不高于 4 的敌方随从，在本场战斗内永久获得其攻击力与生命值
 skill.dichotomy-halve.name,二分法
 skill.dichotomy-halve.text,使随机一个敌方随从 −2 攻击力
 skill.dichotomy-halve.text.golden,使随机一个敌方随从 −4 攻击力
+skill.dive-1.name,猛禽扑食
 skill.dive-1.text,俯冲：战斗开始时，对攻击力最低的敌方随从造成等同于自身攻击力的伤害
 skill.division-of-labor.name,分工
 skill.division-of-labor.text,使一个友方人科随从获得一次成长；若你控制至少 3 个人科随从，改为两次
 skill.division-of-labor.text.golden,使一个友方人科随从获得两次成长；若你控制至少 3 个人科随从，改为四次
+skill.dominant-trait.name,嫡长制
 skill.dominant-trait.text,每回合首次刷新时，你最左侧的随从获得两次成长
+skill.dream-pool-essays.name,隙积术
 skill.dream-pool-essays.text,每当你升级时代，获得 3 金
 skill.dream-pool-essays.text.golden,每当你升级时代，获得 6 金
+skill.dunkleosteus-multi.name,剪切咬合
 skill.dunkleosteus-multi.text,战吼：使一个友方随从获得 +6 攻击力；亡语：对敌方所有随从造成 3 点伤害
 skill.dunkleosteus-multi.text.golden,战吼：使一个友方随从获得 +12 攻击力；亡语：对敌方所有随从造成 6 点伤害
+skill.economic-blockade.name,禁运
 skill.economic-blockade.text,从一个对手处窃取 3 金
 skill.economic-blockade.text.golden,从一个对手处窃取 6 金
+skill.economic-crisis.name,挤兑
 skill.economic-crisis.text,从每个对手处窃取 5 金
 skill.economic-crisis.text.golden,从每个对手处窃取 10 金
+skill.economist-era-gold.name,盐铁官营
 skill.economist-era-gold.text,每当你升级时代，你的回合金币上限永久 +1
 skill.economist-era-gold.text.golden,每当你升级时代，你的回合金币上限永久 +2
 skill.efficient-algorithm.name,高效算法
@@ -1638,16 +1837,20 @@ skill.efficient-algorithm.text,刷新商店并获得一张当前星级的随从
 skill.electromagnetic-induction.name,电磁感应
 skill.electromagnetic-induction.text,使你的所有随从获得减伤 1
 skill.electromagnetic-induction.text.golden,使你的所有随从获得减伤 2
+skill.emp-remove-keywords.name,止戈
 skill.emp-remove-keywords.text,使敌方所有随从本回合无法攻击
 skill.enemy-random-cannot-attack.name,非攻
 skill.enemy-random-cannot-attack.text,使随机一个敌方随从本回合无法攻击
 skill.energy-absorption-gold.name,能量转化
 skill.energy-absorption-gold.text,下回合开始时额外获得 3 金
 skill.energy-absorption-gold.text.golden,下回合开始时额外获得 6 金
+skill.energy-drain.name,虹吸
 skill.energy-drain.text,从每个对手处窃取 3 金
 skill.energy-drain.text.golden,从每个对手处窃取 6 金
+skill.era-arbitrage.name,套汇交易
 skill.era-arbitrage.text,每当你升级时代，获得 15 金
 skill.era-arbitrage.text.golden,每当你升级时代，获得 30 金
+skill.era-leap-gold.name,一条鞭法
 skill.era-leap-gold.text,每当你升级时代，你的回合金币上限永久 +2
 skill.era-leap-gold.text.golden,每当你升级时代，你的回合金币上限永久 +4
 skill.euclid-elements.name,几何原本
@@ -1655,20 +1858,27 @@ skill.euclid-elements.text,战吼：使一个友方随从获得 +1 攻击力
 skill.euclid-elements.text.golden,战吼：使一个友方随从获得 +2 攻击力
 skill.evolution-discovery.name,进化
 skill.evolution-discovery.text,发现一张本局启用的玩法随从
+skill.exponential-contagion-half.name,级联
 skill.exponential-contagion-half.text,传染 N（N 为目标当前传染层数 ×1.5 +1）
+skill.exponential-contagion.name,分形
 skill.exponential-contagion.text,传染 N（N 为目标当前传染层数 ×2 +1）
+skill.extra-turn-warp.name,财政预支
 skill.extra-turn-warp.text,下回合开始时额外获得 10 金
 skill.extra-turn-warp.text.golden,下回合开始时额外获得 20 金
 skill.faraday-cage.name,法拉第笼
 skill.faraday-cage.text,使一个友方随从获得护盾
+skill.fermi-chain-reaction.name,临界质量
 skill.fermi-chain-reaction.text,战斗开始时，对敌方所有随从造成 6 点伤害
 skill.fermi-chain-reaction.text.golden,战斗开始时，对敌方所有随从造成 12 点伤害
 skill.first-flight.name,首次飞行
 skill.first-flight.text,使一个友方随从获得连击直到回合结束
+skill.fish-aura-plus-5.name,鱼汛
 skill.fish-aura-plus-5.text,你的鱼纲随从获得 +5/+5
 skill.fish-aura-plus-5.text.golden,你的鱼纲随从获得 +10/+10
+skill.fish-conditional-growth.name,投饵
 skill.fish-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为鱼纲，改为五次
 skill.fish-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为鱼纲，改为十次
+skill.fish-leader.name,增殖放流
 skill.fish-leader.text,战吼：召唤两个 1/1 的鱼苗；你的其他鱼纲随从获得 +1 攻击力
 skill.fish-leader.text.golden,战吼：召唤四个 1/1 的鱼苗；你的其他鱼纲随从获得 +2 攻击力
 skill.flock-storm-peck.name,群鸟啄击
@@ -1676,29 +1886,39 @@ skill.flock-storm-peck.text,战斗开始时，对攻击力最低的敌方随从�
 skill.flock-storm-peck.text.golden,战斗开始时，对攻击力最低的敌方随从造成 8 点伤害
 skill.free-refresh.name,启航
 skill.free-refresh.text,免费刷新一次商店
+skill.fungus-aura-plus-5.name,菌幕
 skill.fungus-aura-plus-5.text,你的真菌界随从获得 +5/+5
 skill.fungus-aura-plus-5.text.golden,你的真菌界随从获得 +10/+10
+skill.fungus-conditional-growth.name,子实体
 skill.fungus-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为真菌界，改为五次
 skill.fungus-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为真菌界，改为十次
+skill.fungus-spore-chain.name,孢子囊
 skill.fungus-spore-chain.text,亡语：召唤一个 4/10 的孢子链孢子
 skill.fungus-spore-chain.text.golden,亡语：召唤两个 4/10 的孢子链孢子
+skill.future-investment.name,期货合约
 skill.future-investment.text,战吼：下回合开始时额外获得 20 金
 skill.future-investment.text.golden,战吼：下回合开始时额外获得 40 金
+skill.gain-next-level-minion.name,技术预研
 skill.gain-next-level-minion.text,获得一张获得此牌时你当前时代 +1 星的随从
+skill.galileo-inertia.name,动量守恒
 skill.galileo-inertia.text,战吼：使一个友方随从获得连击直到回合结束
 skill.gene-mutation-evolve.name,突变进化
 skill.gene-mutation-evolve.text,使一个友方随从获得进化
 skill.general-relativity-gravity.name,引力压制
 skill.general-relativity-gravity.text,战斗开始时，使敌方所有随从获得 -1 攻击力
 skill.general-relativity-gravity.text.golden,战斗开始时，使敌方所有随从获得 -2 攻击力
+skill.global-disaster.name,陆沉
 skill.global-disaster.text,使所有敌方随从获得 -5/-5
+skill.gold-magic.name,印子钱
 skill.gold-magic.text,获得 50 金，分 五 回合偿还 100 金
 skill.gold-magic.text.golden,获得 100 金，分 十 回合偿还 200 金
+skill.gold-mine-cap.name,淘金热
 skill.gold-mine-cap.text,回合开始时，你的回合金币上限永久 +1
 skill.gold-mine-cap.text.golden,回合开始时，你的回合金币上限永久 +2
 skill.growth-bloom.name,生长
 skill.growth-bloom.text,使你的所有随从获得 +0/+1
 skill.growth-bloom.text.golden,使你的所有随从获得 +0/+2
+skill.gutenberg-press-finish.name,铅字排版
 skill.gutenberg-press-finish.text,战吼：使一个友方机械随从获得 +0/+1
 skill.gutenberg-press-finish.text.golden,战吼：使一个友方机械随从获得 +0/+2
 skill.gutenberg-press.name,活字印刷
@@ -1709,10 +1929,13 @@ skill.herbal-remedy.text.golden,使一个友方随从获得 +0/+8
 skill.heredity.name,遗传
 skill.heredity.text,使一个友方植物随从获得一次成长
 skill.heredity.text.golden,使一个友方植物随从获得两次成长
+skill.herodotus-histories.name,希波战争史
 skill.herodotus-histories.text,战吼：使一个友方随从获得 +3 生命值
 skill.herodotus-histories.text.golden,战吼：使一个友方随从获得 +6 生命值
+skill.historical-record.name,军功爵制
 skill.historical-record.text,战斗胜利后，获得 5 金
 skill.historical-record.text.golden,战斗胜利后，获得 10 金
+skill.homeric-epic.name,伊利亚特
 skill.homeric-epic.text,战吼：使你的所有哺乳纲随从获得一次成长
 skill.homeric-epic.text.golden,战吼：使你的所有哺乳纲随从获得两次成长
 skill.human-growth-twice.name,技艺
@@ -1721,108 +1944,159 @@ skill.human-growth-twice.text.golden,使一个友方人科随从获得四次成�
 skill.humus-bloom.name,腐殖滋养
 skill.humus-bloom.text,使你的真菌界随从获得 +1/+1
 skill.humus-bloom.text.golden,使你的真菌界随从获得 +2/+2
+skill.ice-seal.name,封冻
 skill.ice-seal.text,使随机一个敌方随从本回合无法攻击
+skill.immortal-revive.name,续命
 skill.immortal-revive.text,复苏：以 +2/+2 复活一次
 skill.immortal-revive.text.golden,复苏：以 +4/+4 复活一次
+skill.immunity-aura.name,菌膜
 skill.immunity-aura.text,你的细菌域随从获得护盾
+skill.infinite-vault-cap.name,可数无穷
 skill.infinite-vault-cap.text,你的回合金币上限永久 +15
 skill.infinite-vault-cap.text.golden,你的回合金币上限永久 +30
+skill.insect-aura-plus-5.name,虫群
 skill.insect-aura-plus-5.text,你的昆虫纲随从获得 +5/+5
 skill.insect-aura-plus-5.text.golden,你的昆虫纲随从获得 +10/+10
+skill.insect-conditional-growth.name,蜜露
 skill.insect-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为昆虫纲，改为五次
 skill.insect-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为昆虫纲，改为十次
 skill.invention-factory.name,发明工厂
 skill.invention-factory.text,使你的其他机械随从各获得一次成长
 skill.invention-factory.text.golden,使你的其他机械随从各获得两次成长
+skill.invention-spark.name,专利转让
 skill.invention-spark.text,每当你出售随从，获得 3 金
 skill.invention-spark.text.golden,每当你出售随从，获得 6 金
+skill.kanzi-symbol.name,图形符号
 skill.kanzi-symbol.text,战吼：使你的其他哺乳纲随从获得 +0/+1
 skill.kanzi-symbol.text.golden,战吼：使你的其他哺乳纲随从获得 +0/+2
+skill.keyword-armor-1.name,皮甲
 skill.keyword-armor-1.text,减伤 1：受到伤害时，减免 1 点伤害
 skill.keyword-armor-1.text.golden,减伤 2：受到伤害时，减免 2 点伤害
+skill.keyword-armor-10.name,玄甲
 skill.keyword-armor-10.text,减伤 10：受到伤害时，减免 10 点伤害
 skill.keyword-armor-10.text.golden,减伤 20：受到伤害时，减免 20 点伤害
+skill.keyword-armor-2.name,青铜甲
 skill.keyword-armor-2.text,减伤 2：受到伤害时，减免 2 点伤害
 skill.keyword-armor-2.text.golden,减伤 4：受到伤害时，减免 4 点伤害
+skill.keyword-armor-5.name,锁子甲
 skill.keyword-armor-5.text,减伤 5：受到伤害时，减免 5 点伤害
 skill.keyword-armor-5.text.golden,减伤 10：受到伤害时，减免 10 点伤害
+skill.keyword-armor-8.name,板甲
 skill.keyword-armor-8.text,减伤 8：受到伤害时，减免 8 点伤害
 skill.keyword-armor-8.text.golden,减伤 16：受到伤害时，减免 16 点伤害
+skill.keyword-assemble-1.name,学徒制
 skill.keyword-assemble-1.text,装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
 skill.keyword-assemble-1.text.golden,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
+skill.keyword-assemble-2.name,行会制
 skill.keyword-assemble-2.text,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
 skill.keyword-assemble-2.text.golden,装配 4：进入战场时，使你的其他机械随从各获得 4 次成长
+skill.keyword-assemble-3.name,工场制
 skill.keyword-assemble-3.text,装配 3：进入战场时，使你的其他机械随从各获得 3 次成长
 skill.keyword-assemble-3.text.golden,装配 6：进入战场时，使你的其他机械随从各获得 6 次成长
+skill.keyword-assemble-4.name,工厂制
 skill.keyword-assemble-4.text,装配 4：进入战场时，使你的其他机械随从各获得 4 次成长
 skill.keyword-assemble-4.text.golden,装配 8：进入战场时，使你的其他机械随从各获得 8 次成长
+skill.keyword-assemble-5.name,流水线
 skill.keyword-assemble-5.text,装配 5：进入战场时，使你的其他机械随从各获得 5 次成长
 skill.keyword-assemble-5.text.golden,装配 10：进入战场时，使你的其他机械随从各获得 10 次成长
+skill.keyword-breed-1.name,播种
 skill.keyword-breed-1.text,繁衍 1：回合开始时获得 +1 生命
 skill.keyword-breed-1.text.golden,繁衍 2：回合开始时获得 +2 生命
+skill.keyword-breed-10.name,良种
 skill.keyword-breed-10.text,繁衍 10：回合开始时获得 +10 生命
 skill.keyword-breed-10.text.golden,繁衍 20：回合开始时获得 +20 生命
+skill.keyword-breed-2.name,催芽
 skill.keyword-breed-2.text,繁衍 2：回合开始时获得 +2 生命
 skill.keyword-breed-2.text.golden,繁衍 4：回合开始时获得 +4 生命
+skill.keyword-breed-3.name,分株
 skill.keyword-breed-3.text,繁衍 3：回合开始时获得 +3 生命
 skill.keyword-breed-3.text.golden,繁衍 6：回合开始时获得 +6 生命
+skill.keyword-breed-6.name,压条
 skill.keyword-breed-6.text,繁衍 6：回合开始时获得 +6 生命
 skill.keyword-breed-6.text.golden,繁衍 12：回合开始时获得 +12 生命
+skill.keyword-breed-7.name,育苗
 skill.keyword-breed-7.text,繁衍 7：回合开始时获得 +7 生命
 skill.keyword-breed-7.text.golden,繁衍 14：回合开始时获得 +14 生命
+skill.keyword-breed-8.name,繁育
 skill.keyword-breed-8.text,繁衍 8：回合开始时获得 +8 生命
 skill.keyword-breed-8.text.golden,繁衍 16：回合开始时获得 +16 生命
+skill.keyword-breed-9.name,育种
 skill.keyword-breed-9.text,繁衍 9：回合开始时获得 +9 生命
 skill.keyword-breed-9.text.golden,繁衍 18：回合开始时获得 +18 生命
+skill.keyword-contagion.name,瘴疠
 skill.keyword-contagion.text,传染：造成伤害后，目标每回合 -1 生命
 skill.keyword-contagion.text.golden,传染：造成伤害后，目标每回合 -2 生命
+skill.keyword-divine-shield.name,铁券
 skill.keyword-divine-shield.text,护盾：抵消一次伤害
+skill.keyword-evolve.name,演化
 skill.keyword-evolve.text,进化：从 +2/+2、护盾、复生中选择一个
+skill.keyword-ignore-taunt.name,迂回
 skill.keyword-ignore-taunt.text,无视嘲讽：攻击时无视敌方嘲讽
+skill.keyword-poison.name,砒霜
 skill.keyword-poison.text,剧毒：造成伤害后，若目标仍存活则将其消灭
+skill.keyword-reborn.name,往生
 skill.keyword-reborn.text,复生：以 1 点生命复活一次
+skill.keyword-sow.name,宿根
 skill.keyword-sow.text,播种：死亡时召唤一个 1/1 的幼苗
 skill.keyword-sow.text.golden,播种：死亡时召唤两个 1/1 的幼苗
+skill.keyword-stealth.name,衔枚
 skill.keyword-stealth.text,潜行：无法被单体攻击与单体效果选中，造成伤害后打破
+skill.keyword-taunt.name,搦战
 skill.keyword-taunt.text,嘲讽
+skill.keyword-windfury.name,连弩
 skill.keyword-windfury.text,连击：每回合可攻击两次
+skill.kill-spawn-egg.name,卵寄生
 skill.kill-spawn-egg.text,每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊
 skill.kill-spawn-egg.text.golden,每当本随从击杀随从，召唤两个 2/2 的寄生蜂卵囊
+skill.koko-sign.name,手语
 skill.koko-sign.text,战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束
 skill.lament.name,天问
 skill.lament.text,对所有敌方随从造成 3 点伤害
 skill.lament.text.golden,对所有敌方随从造成 6 点伤害
+skill.last-stand.name,抚恤
 skill.last-stand.text,战斗失败后，获得 10 金
 skill.last-stand.text.golden,战斗失败后，获得 20 金
+skill.last-strike-30.name,背水
 skill.last-strike-30.text,使一个友方随从获得 +30 攻击力直到回合结束
 skill.last-strike-30.text.golden,使一个友方随从获得 +60 攻击力直到回合结束
+skill.latent-3.name,蛰伏
 skill.latent-3.text,潜伏：回合开始时，每有 1 层传染获得 +1 攻击力；达到 3 层时对敌方所有随从造成 3 点伤害
 skill.latent-3.text.golden,潜伏：回合开始时，每有 1 层传染获得 +2 攻击力；达到 3 层时对敌方所有随从造成 6 点伤害
+skill.lier-dao.name,道德经
 skill.lier-dao.text,战吼：使一个友方随从获得三次成长
 skill.lier-dao.text.golden,战吼：使一个友方随从获得六次成长
+skill.life-pawn.name,典身
 skill.life-pawn.text,失去 5 点生命，获得 12 金
 skill.life-pawn.text.golden,失去 10 点生命，获得 24 金
+skill.life-trade.name,卖命
 skill.life-trade.text,回合开始时，失去 4 点生命并获得 8 金
 skill.life-trade.text.golden,回合开始时，失去 8 点生命并获得 16 金
 skill.light-speed-strike.name,光速出击
 skill.light-speed-strike.text,使一个友方随从本回合获得连击
+skill.linnaeus-taxonomy.name,分类阶元
 skill.linnaeus-taxonomy.text,战吼：使你的所有动物随从获得两次成长
 skill.linnaeus-taxonomy.text.golden,战吼：使你的所有动物随从获得四次成长
 skill.luban-carpentry.name,榫卯
 skill.luban-carpentry.text,装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
 skill.luban-carpentry.text.golden,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
+skill.luban-mechanism.name,曲尺
 skill.luban-mechanism.text,战吼：使一个友方机械随从获得 +1 攻击力
 skill.luban-mechanism.text.golden,战吼：使一个友方机械随从获得 +2 攻击力
+skill.machine-copy-chain.name,标准化生产
 skill.machine-copy-chain.text,亡语：召唤一个 6/9 的机械复制机
 skill.machine-copy-chain.text.golden,亡语：召唤两个 6/9 的机械复制机
+skill.machine-finance.name,产业资本
 skill.machine-finance.text,回合开始时，若你控制至少 3 个机械随从，获得 4 金
 skill.machine-finance.text.golden,回合开始时，若你控制至少 3 个机械随从，获得 8 金
 skill.madmans-diary-frenzy.name,狂人呓语
 skill.madmans-diary-frenzy.text,战斗开始时，使敌方攻击力最高的随从本回合无法攻击
+skill.mammoth-lord.name,冻原
 skill.mammoth-lord.text,战吼：使你的所有随从获得 +0/+2；亡语：对敌方所有随从造成 3 点伤害
 skill.mammoth-lord.text.golden,战吼：使你的所有随从获得 +0/+4；亡语：对敌方所有随从造成 6 点伤害
+skill.market-oversight.name,市易法
 skill.market-oversight.text,回合开始时，从对手处窃取 2 金
 skill.market-oversight.text.golden,回合开始时，从对手处窃取 4 金
+skill.mass-conservation.name,物质不灭
 skill.mass-conservation.text,每当你出售随从，获得 4 金
 skill.mass-conservation.text.golden,每当你出售随从，获得 8 金
 skill.mass-energy-equivalence.name,质能方程
@@ -1837,8 +2111,10 @@ skill.mechanical-trap.text.golden,召唤两个 3/3 的机关陷阱
 skill.mechanism-art.name,机关术
 skill.mechanism-art.text,使一个友方机械随从获得一次成长
 skill.mechanism-art.text.golden,使一个友方机械随从获得两次成长
+skill.meganeura-multi.name,石炭纪
 skill.meganeura-multi.text,战吼：获得 +5 生命值；亡语：对随机一个敌方随从造成 4 点伤害
 skill.meganeura-multi.text.golden,战吼：获得 +10 生命值；亡语：对随机一个敌方随从造成 8 点伤害
+skill.mercantilism-refund.name,榷场
 skill.mercantilism-refund.text,每当你购买随从，获得 2 金
 skill.mercantilism-refund.text.golden,每当你购买随从，获得 4 金
 skill.michelangelo-chisel.name,凿刻
@@ -1850,30 +2126,43 @@ skill.michelangelo-sculpture.text.golden,战吼：使一个友方随从获得四
 skill.microbiology.name,微生物学
 skill.microbiology.text,战斗开始时使敌方最左侧随从获得 1 层传染
 skill.microbiology.text.golden,战斗开始时使敌方最左侧随从获得 2 层传染
+skill.mimic-1.name,保护色
 skill.mimic-1.text,战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束
+skill.mimic-2.name,贝氏拟态
 skill.mimic-2.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束
+skill.mimic-3.name,穆氏拟态
 skill.mimic-3.text,拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束
 skill.mimicry-copy.name,拟态
 skill.mimicry-copy.text,复制一个友方随从
-skill.mitosis-split.name,细胞分裂
+skill.mitosis-split.name,胞质分裂
 skill.mitosis-split.text,使一个友方随从获得复生
+skill.moses-covenant.name,西奈之约
 skill.moses-covenant.text,战吼：使你的其他哺乳纲随从获得 +1/+1
 skill.moses-covenant.text.golden,战吼：使你的其他哺乳纲随从获得 +2/+2
+skill.muhammad-ali-jab.name,刺拳
 skill.muhammad-ali-jab.text,战吼：使一个友方随从获得 +2 攻击力
 skill.muhammad-ali-jab.text.golden,战吼：使一个友方随从获得 +4 攻击力
+skill.mushroom-king.name,仙女环
 skill.mushroom-king.text,你的其他真菌界随从获得 +1 攻击力；亡语：召唤两个 2/2 的孢子
 skill.mushroom-king.text.golden,你的其他真菌界随从获得 +2 攻击力；亡语：召唤四个 2/2 的孢子
+skill.mutation-evolution.name,诱变
 skill.mutation-evolution.text,回合开始时，一个随机友方随从获得 两 次成长
 skill.mutation-evolution.text.golden,回合开始时，一个随机友方随从获得 四 次成长
+skill.mycelium-network.name,菌根
 skill.mycelium-network.text,战吼：使你的所有真菌界随从获得一次成长；你的其他真菌界随从获得 +0/+2
 skill.mycelium-network.text.golden,战吼：使你的所有真菌界随从获得两次成长；你的其他真菌界随从获得 +0/+4
+skill.nanobot-chain.name,分子组装
 skill.nanobot-chain.text,亡语：召唤一个 4/10 的纳米机
 skill.nanobot-chain.text.golden,亡语：召唤两个 4/10 的纳米机
+skill.natural-selection.name,物竞天择
 skill.natural-selection.text,战斗胜利后，你的所有随从获得 +1/+1
+skill.navigation-master.name,远洋贸易
 skill.navigation-master.text,回合开始时，获得 2 金
 skill.navigation-master.text.golden,回合开始时，获得 4 金
+skill.newton-gravity.name,潮汐锁定
 skill.newton-gravity.text,你的其他哺乳纲随从获得 +1/+1
 skill.newton-gravity.text.golden,你的其他哺乳纲随从获得 +2/+2
+skill.normal-distribution.name,统计均值
 skill.normal-distribution.text,回合开始时，获得 2 金
 skill.normal-distribution.text.golden,回合开始时，获得 4 金
 skill.nuclear-split.name,核裂变
@@ -1881,65 +2170,91 @@ skill.nuclear-split.text,对一个随机敌方随从造成 12 点伤害
 skill.nuclear-split.text.golden,对一个随机敌方随从造成 24 点伤害
 skill.observation.name,观测
 skill.observation.text,每回合首次刷新时额外出现一张当前时代的随机随从
+skill.octopus-sage.name,变色
 skill.octopus-sage.text,战吼：使你的所有头足纲随从获得一次成长；你的其他头足纲随从获得 +1 攻击力
 skill.octopus-sage.text.golden,战吼：使你的所有头足纲随从获得两次成长；你的其他头足纲随从获得 +2 攻击力
 skill.olympic-festival-boost.name,竞技鼓舞
 skill.olympic-festival-boost.text,使你的所有随从获得 +1/+1 直到回合结束
 skill.olympic-festival-boost.text.golden,使你的所有随从获得 +2/+2 直到回合结束
+skill.overdraft-future.name,当铺
 skill.overdraft-future.text,回合开始时，失去 3 点生命并获得 5 金
 skill.overdraft-future.text.golden,回合开始时，失去 6 点生命并获得 10 金
+skill.parasite-breed-chain.name,重寄生
 skill.parasite-breed-chain.text,亡语：召唤一个 4/7 的寄生幼体
 skill.parasite-breed-chain.text.golden,亡语：召唤两个 4/7 的寄生幼体
+skill.parasite-emperor.name,铁线虫
 skill.parasite-emperor.text,战斗开始时，复制一个敌方随从的攻击力、生命值与关键词，直到本局结束
+skill.phoenix-revive-self.name,浴火
 skill.phoenix-revive-self.text,亡语：获得 +5/+5
 skill.phoenix-revive-self.text.golden,亡语：获得 +10/+10
+skill.phoenix-triple-trigger.name,不死鸟
 skill.phoenix-triple-trigger.text,战吼：召唤一个 2/2 的凤凰蛋；你的鸟纲随从获得 +1/+1；复苏：以 +3/+3 复活一次
 skill.phoenix-triple-trigger.text.golden,战吼：召唤两个 2/2 的凤凰蛋；你的鸟纲随从获得 +2/+2；复苏：以 +6/+6 复活一次
+skill.pirate-steal.name,私掠许可证
 skill.pirate-steal.text,战斗胜利后，从对手处窃取 5 金
 skill.pirate-steal.text.golden,战斗胜利后，从对手处窃取 10 金
+skill.plague-bomb-detonate.name,肺鼠疫
 skill.plague-bomb-detonate.text,对所有敌方随从造成 10 点伤害；使敌方所有随从获得 5 层传染
+skill.plague-doctor.name,鸟嘴面具
 skill.plague-doctor.text,使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 点伤害
 skill.plague-eruption.name,疫爆
 skill.plague-eruption.text,战斗开始时，使一个随机敌方随从获得 2 层传染
 skill.plague-eruption.text.golden,战斗开始时，使一个随机敌方随从获得 4 层传染
+skill.plague-herald.name,死亡周报
 skill.plague-herald.text,使敌方所有随从获得 4 层传染
 skill.plague-herald.text.golden,使敌方所有随从获得 8 层传染
+skill.plague-immunity.name,检疫
 skill.plague-immunity.text,使敌方所有随从获得 3 层传染；使你的所有随从获得 +0/+3
+skill.plague-outbreak.name,瘟疫
 skill.plague-outbreak.text,对敌方所有随从造成 3 点伤害
 skill.plague-outbreak.text.golden,对敌方所有随从造成 6 点伤害
+skill.plague-source.name,传染源
 skill.plague-source.text,使敌方所有随从获得 5 层传染
 skill.plague-source.text.golden,使敌方所有随从获得 10 层传染
+skill.plague-spread.name,气溶胶
 skill.plague-spread.text,使敌方所有随从获得 8 层传染
 skill.plague-spread.text.golden,使敌方所有随从获得 16 层传染
+skill.plant-photosynthesis.name,叶绿体
 skill.plant-photosynthesis.text,回合开始时，若你控制至少 3 个植物随从，获得 3 金
 skill.plant-photosynthesis.text.golden,回合开始时，若你控制至少 3 个植物随从，获得 6 金
+skill.plato-forms.name,理念论
 skill.plato-forms.text,你的其他爬行纲随从获得 +1/+1
 skill.plato-forms.text.golden,你的其他爬行纲随从获得 +2/+2
+skill.plunderer-loot.name,劫掠
 skill.plunderer-loot.text,战斗胜利后，获得 15 金
 skill.plunderer-loot.text.golden,战斗胜利后，获得 30 金
+skill.polonium.name,半衰期
 skill.polonium.text,回合开始时，你的所有随从获得 +0/+1
 skill.prospecting-gold.name,探矿
 skill.prospecting-gold.text,下回合开始时额外获得 2 金
 skill.prospecting-gold.text.golden,下回合开始时额外获得 4 金
+skill.protozoa-aura-plus-5.name,纤毛
 skill.protozoa-aura-plus-5.text,你的原生生物界随从获得 +5/+5
 skill.protozoa-aura-plus-5.text.golden,你的原生生物界随从获得 +10/+10
+skill.protozoa-conditional-growth.name,应激
 skill.protozoa-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为原生生物界，改为五次
 skill.protozoa-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为原生生物界，改为十次
 skill.provoke-bait.name,激将
 skill.provoke-bait.text,使一个友方随从获得 +1/+1 直到回合结束
 skill.provoke-bait.text.golden,使一个友方随从获得 +2/+2 直到回合结束
+skill.pythagoras-harmony.name,黄金分割
 skill.pythagoras-harmony.text,战吼：使一个友方爬行纲随从获得 +2 攻击力
 skill.pythagoras-harmony.text.golden,战吼：使一个友方爬行纲随从获得 +4 攻击力
+skill.quantum-split.name,量子纠缠
 skill.quantum-split.text,每当本随从击杀随从，召唤一个 4/7 的分裂副本
 skill.quantum-split.text.golden,每当本随从击杀随从，召唤两个 4/7 的分裂副本
+skill.quantum-superposition-chain.name,波粒二象性
 skill.quantum-superposition-chain.text,亡语：召唤两个 4/12 的量子副本
 skill.quantum-superposition-chain.text.golden,亡语：召唤四个 4/12 的量子副本
+skill.quantum-superposition.name,量子隧穿
 skill.quantum-superposition.text,你的机械随从获得护盾
+skill.quantum-uncertain-revive.name,概率云
 skill.quantum-uncertain-revive.text,复苏：以 +4/+4 复活一次
 skill.quantum-uncertain-revive.text.golden,复苏：以 +8/+8 复活一次
 skill.quyuan-lisao.name,离骚
 skill.quyuan-lisao.text,使你的所有随从获得一次成长
 skill.quyuan-lisao.text.golden,使你的所有随从获得两次成长
+skill.radiation-adaptation.name,基因修复
 skill.radiation-adaptation.text,每当一个友方随从死亡，你的所有随从获得 +2 攻击力
 skill.radiation-adaptation.text.golden,每当一个友方随从死亡，你的所有随从获得 +4 攻击力
 skill.radiation.name,放射
@@ -1948,44 +2263,64 @@ skill.radiation.text.golden,战斗开始时对随机一个敌方随从造成 4 �
 skill.radium.name,镭
 skill.radium.text,使一个友方随从获得两次成长
 skill.radium.text.golden,使一个友方随从获得四次成长
+skill.random-mutation-both.name,诱变育种
 skill.random-mutation-both.text,使随机一个友方随从获得 +10/+10 直到回合结束
 skill.random-mutation-both.text.golden,使随机一个友方随从获得 +20/+20 直到回合结束
+skill.rebirth-warrior-death.name,影武者
 skill.rebirth-warrior-death.text,亡语：召唤两个 3/3 的重生残影
 skill.rebirth-warrior-death.text.golden,亡语：召唤四个 3/3 的重生残影
+skill.recall-1.name,招魂
 skill.recall-1.text,回手：死亡时返回手牌并保留成长
+skill.recursive-deathrattle.name,自相似
 skill.recursive-deathrattle.text,亡语：召唤一个 9/18 的套娃残片
 skill.recursive-deathrattle.text.golden,亡语：召唤两个 9/18 的套娃残片
+skill.reincarnation-death.name,夺舍
 skill.reincarnation-death.text,亡语：召唤一个 5/5 的转世体
 skill.reincarnation-death.text.golden,亡语：召唤两个 5/5 的转世体
+skill.reptile-aura-plus-5.name,蛇蜕
 skill.reptile-aura-plus-5.text,你的爬行纲随从获得 +5/+5
 skill.reptile-aura-plus-5.text.golden,你的爬行纲随从获得 +10/+10
+skill.reptile-conditional-growth.name,晒背
 skill.reptile-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为爬行纲，改为五次
 skill.reptile-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为爬行纲，改为十次
+skill.reverse-magic.name,祛魅
 skill.reverse-magic.text,移除所有敌方随从的全部成长
+skill.revive-1.name,还阳
 skill.revive-1.text,复苏：以 +1/+1 复活一次
 skill.revive-1.text.golden,复苏：以 +2/+2 复活一次
+skill.revive-2.name,回魂
 skill.revive-2.text,复苏：以 +2/+2 复活一次
 skill.revive-2.text.golden,复苏：以 +4/+4 复活一次
+skill.revive-3.name,返生
 skill.revive-3.text,复苏：以 +3/+3 复活一次
 skill.revive-3.text.golden,复苏：以 +6/+6 复活一次
+skill.revive-boost-all.name,遗泽
 skill.revive-boost-all.text,亡语：使你的所有随从获得 +2/+2
 skill.revive-boost-all.text.golden,亡语：使你的所有随从获得 +4/+4
+skill.revive-priest-death.name,衣钵
 skill.revive-priest-death.text,亡语：召唤一个 3/3 的祭祀继承者
 skill.revive-priest-death.text.golden,亡语：召唤两个 3/3 的祭祀继承者
+skill.rule-breaker-free-skill.name,俸禄
 skill.rule-breaker-free-skill.text,回合开始时，获得 5 金
 skill.rule-breaker-free-skill.text.golden,回合开始时，获得 10 金
+skill.rush-attack-windfury.name,疾风
 skill.rush-attack-windfury.text,使一个友方随从获得 +8 攻击力直到回合结束；使一个友方随从获得连击直到回合结束
 skill.rush-attack-windfury.text.golden,使一个友方随从获得 +16 攻击力直到回合结束；使一个友方随从获得连击直到回合结束
+skill.sacrifice-ritual.name,燔祭
 skill.sacrifice-ritual.text,摧毁一个友方随从，获得 15 金
 skill.sacrifice-ritual.text.golden,摧毁一个友方随从，获得 30 金
+skill.salvage-machine.name,沉船打捞
 skill.salvage-machine.text,零件回收：死亡时获得一张随机机械随从牌
+skill.secondhand-market.name,跳蚤市场
 skill.secondhand-market.text,每当你出售随从，获得 8 金
 skill.secondhand-market.text.golden,每当你出售随从，获得 16 金
+skill.self-replicate.name,模因
 skill.self-replicate.text,每当本随从击杀随从，召唤一个 5/8 的复制子体
 skill.self-replicate.text.golden,每当本随从击杀随从，召唤两个 5/8 的复制子体
 skill.seven-voyages.name,七下西洋
 skill.seven-voyages.text,随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。
 skill.seven-voyages.text.golden,随机确定航程 n（1 至 14）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。
+skill.shadow-assassin.name,鱼肠
 skill.shadow-assassin.text,摧毁攻击力最低的敌方随从
 skill.shakespeare-drama.name,戏剧
 skill.shakespeare-drama.text,战吼：使一个友方随从获得嘲讽
@@ -1995,19 +2330,23 @@ skill.shakespeare-stage.text.golden,战吼：使你的所有随从获得两次�
 skill.shenkuo-insight.name,梦溪笔谈
 skill.shenkuo-insight.text,战斗开始时，使敌方攻击力最高的随从获得 -0/-2
 skill.shenkuo-insight.text.golden,战斗开始时，使敌方攻击力最高的随从获得 -0/-4
-skill.shout.name,呐喊
+skill.shout.name,助威
 skill.shout.text,使一个友方随从获得一次成长
 skill.shout.text.golden,使一个友方随从获得两次成长
+skill.silence-random-2.name,鸣金
 skill.silence-random-2.text,使随机两个敌方随从本回合无法攻击
 skill.simaqian-records.name,史记
 skill.simaqian-records.text,亡语：使你的所有随从获得 +1/+1
 skill.simaqian-records.text.golden,亡语：使你的所有随从获得 +2/+2
+skill.socratic-questioning.name,诘问法
 skill.socratic-questioning.text,战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2
 skill.socratic-questioning.text.golden,战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+4
 skill.sonnet.name,十四行诗
 skill.sonnet.text,使你的所有随从获得一次成长
 skill.sonnet.text.golden,使你的所有随从获得两次成长
+skill.soul-thief.name,摄魂
 skill.soul-thief.text,战斗开始时，复制一个敌方随从的攻击力与生命值，直到本局结束
+skill.steam-engine.name,热效率
 skill.steam-engine.text,回合开始时，获得 3 金
 skill.steam-engine.text.golden,回合开始时，获得 6 金
 skill.steam-power-boost.name,蒸汽增压
@@ -2016,234 +2355,354 @@ skill.steam-power-boost.text.golden,使你的机械随从获得 +2 攻击力
 skill.steam-revolution-boost.name,产业改造
 skill.steam-revolution-boost.text,使你的机械随从获得 +1/+1
 skill.steam-revolution-boost.text.golden,使你的机械随从获得 +2/+2
+skill.swarm-lord-expand.name,群飞
 skill.swarm-lord-expand.text,你的昆虫纲随从获得 +3/+3
 skill.swarm-lord-expand.text.golden,你的昆虫纲随从获得 +6/+6
+skill.swarm-mind.name,蜂房
 skill.swarm-mind.text,战吼：召唤两个 2/2 的工蜂；你的其他昆虫纲随从获得 +1 攻击力
 skill.swarm-mind.text.golden,战吼：召唤四个 2/2 的工蜂；你的其他昆虫纲随从获得 +2 攻击力
 skill.swift-charge.name,迅捷突袭
 skill.swift-charge.text,使一个友方随从获得 +2 攻击力直到回合结束
 skill.swift-charge.text.golden,使一个友方随从获得 +4 攻击力直到回合结束
+skill.taxonomy-order.name,模式标本
 skill.taxonomy-order.text,你的所有随从获得 +0/+1
 skill.telescope-observation.name,望远镜观测
 skill.telescope-observation.text,发现一张本局启用的玩法随从
+skill.termite-queen-chain.name,蚁冢
 skill.termite-queen-chain.text,亡语：召唤一个 4/8 的白蚁工蚁
 skill.termite-queen-chain.text.golden,亡语：召唤两个 4/8 的白蚁工蚁
+skill.terror-wave.name,大疫
 skill.terror-wave.text,使随机三个敌方随从获得 5 层传染
 skill.tesla-arc.name,电弧
 skill.tesla-arc.text,战斗开始时，随机对一个敌方随从造成 3 点伤害
 skill.tesla-arc.text.golden,战斗开始时，随机对一个敌方随从造成 6 点伤害
+skill.thaw-health-15.name,春汛
 skill.thaw-health-15.text,使一个友方随从获得 +0/+15 直到回合结束
 skill.thaw-health-15.text.golden,使一个友方随从获得 +0/+30 直到回合结束
+skill.time-corridor.name,光锥
 skill.time-corridor.text,发现一张本局玩法的随从
 skill.time-dilation.name,时间膨胀
 skill.time-dilation.text,下回合开始时额外获得 10 金
 skill.time-dilation.text.golden,下回合开始时额外获得 20 金
+skill.time-reversal.name,熵减
 skill.time-reversal.text,使敌方所有随从 −5 攻击力
 skill.time-reversal.text.golden,使敌方所有随从 −10 攻击力
+skill.time-rewind-revive.name,可逆过程
 skill.time-rewind-revive.text,复苏：以原始身材复活一次
+skill.time-rewind.name,时间贴现
 skill.time-rewind.text,从每个对手处窃取 4 金
 skill.time-rewind.text.golden,从每个对手处窃取 8 金
+skill.trade-prosperity-refund.name,茶马互市
 skill.trade-prosperity-refund.text,每当你购买随从，获得 1 金
 skill.trade-prosperity-refund.text.golden,每当你购买随从，获得 2 金
-skill.treatise-fever.name,伤寒论
+skill.treatise-fever.name,温病条辨
 skill.treatise-fever.text,使一个友方随从获得 +0/+5
 skill.treatise-fever.text.golden,使一个友方随从获得 +0/+10
+skill.trigger-2-humans-self-plus-1-attack.name,乡射礼
 skill.trigger-2-humans-self-plus-1-attack.text,若你控制至少 2 个人科随从，获得 +1 攻击力
 skill.trigger-2-humans-self-plus-1-attack.text.golden,若你控制至少 2 个人科随从，获得 +2 攻击力
+skill.trigger-2-humans-self-plus-1-plus-1.name,乡饮酒礼
 skill.trigger-2-humans-self-plus-1-plus-1.text,若你控制至少 2 个人科随从，获得 +1/+1
 skill.trigger-2-humans-self-plus-1-plus-1.text.golden,若你控制至少 2 个人科随从，获得 +2/+2
+skill.trigger-3-humans-self-plus-1-plus-1.name,保甲联防
 skill.trigger-3-humans-self-plus-1-plus-1.text,若你控制至少 3 个人科随从，获得 +1/+1
 skill.trigger-3-humans-self-plus-1-plus-1.text.golden,若你控制至少 3 个人科随从，获得 +2/+2
+skill.trigger-3-humans-self-plus-2-attack.name,府兵征发
 skill.trigger-3-humans-self-plus-2-attack.text,若你控制至少 3 个人科随从，获得 +2 攻击力
 skill.trigger-3-humans-self-plus-2-attack.text.golden,若你控制至少 3 个人科随从，获得 +4 攻击力
+skill.trigger-all-friendly-armor-10-this-turn.name,鸳鸯阵
 skill.trigger-all-friendly-armor-10-this-turn.text,使你的所有随从获得减伤 10 直到回合结束
 skill.trigger-all-friendly-armor-10-this-turn.text.golden,使你的所有随从获得减伤 20 直到回合结束
+skill.trigger-all-friendly-growth-once.name,代田法
 skill.trigger-all-friendly-growth-once.text,使你的随从各获得一次成长
 skill.trigger-all-friendly-growth-once.text.golden,使你的随从各获得两次成长
+skill.trigger-all-friendly-growth-twice.name,区田法
 skill.trigger-all-friendly-growth-twice.text,使你的随从获得两次成长
 skill.trigger-all-friendly-growth-twice.text.golden,使你的随从获得四次成长
+skill.trigger-all-friendly-plus-0-plus-1.name,五禽戏
 skill.trigger-all-friendly-plus-0-plus-1.text,使你的随从获得 +0/+1
 skill.trigger-all-friendly-plus-0-plus-1.text.golden,使你的随从获得 +0/+2
+skill.trigger-all-friendly-plus-1-plus-1.name,八段锦
 skill.trigger-all-friendly-plus-1-plus-1.text,使你的所有随从获得 +1/+1
 skill.trigger-all-friendly-plus-1-plus-1.text.golden,使你的所有随从获得 +2/+2
+skill.trigger-all-mech-growth-once.name,淬火
 skill.trigger-all-mech-growth-once.text,使你的机械随从各获得一次成长
 skill.trigger-all-mech-growth-once.text.golden,使你的机械随从各获得两次成长
+skill.trigger-bacteria-single-armor-2-this-turn.name,荚膜
 skill.trigger-bacteria-single-armor-2-this-turn.text,使一个友方细菌域随从获得减伤 2 直到回合结束
 skill.trigger-bacteria-single-armor-2-this-turn.text.golden,使一个友方细菌域随从获得减伤 4 直到回合结束
+skill.trigger-bird-single-windfury-this-turn.name,兔起鹘落
 skill.trigger-bird-single-windfury-this-turn.text,使一个友方鸟纲随从获得连击直到回合结束
+skill.trigger-cephalopod-single-poison.name,蓝环毒腺
 skill.trigger-cephalopod-single-poison.text,使一个友方头足纲随从获得剧毒
+skill.trigger-cnidarian-all-plus-0-plus-4.name,虫黄藻
 skill.trigger-cnidarian-all-plus-0-plus-4.text,使你的水螅纲随从获得 +0/+4
 skill.trigger-cnidarian-all-plus-0-plus-4.text.golden,使你的水螅纲随从获得 +0/+8
+skill.trigger-cnidarian-permanent-taunt.name,刺胞威慑
 skill.trigger-cnidarian-permanent-taunt.text,战吼：使一个友方水螅纲随从获得嘲讽
+skill.trigger-cnidarian-single-poison-this-turn.name,刺丝囊
 skill.trigger-cnidarian-single-poison-this-turn.text,使一个友方水螅纲随从获得剧毒直到回合结束
+skill.trigger-cnidarian-single-reborn.name,转分化
 skill.trigger-cnidarian-single-reborn.text,使一个友方水螅纲随从获得复生
+skill.trigger-copy-friendly-minion.name,摹本
 skill.trigger-copy-friendly-minion.text,复制一个友方随从
+skill.trigger-copy-hand-minion.name,拓片
 skill.trigger-copy-hand-minion.text,复制你手牌中的一张随从牌
+skill.trigger-discover-tribe-minion.name,察举
 skill.trigger-discover-tribe-minion.text,发现一张本局玩法的随从
+skill.trigger-enemy-death-self-plus-1-plus-1.name,因粮于敌
 skill.trigger-enemy-death-self-plus-1-plus-1.text,每当一个敌方随从死亡，获得 +1/+1
 skill.trigger-enemy-death-self-plus-1-plus-1.text.golden,每当一个敌方随从死亡，获得 +2/+2
+skill.trigger-fish-all-growth-once.name,育肥
 skill.trigger-fish-all-growth-once.text,使你的鱼纲随从获得一次成长
 skill.trigger-fish-all-growth-once.text.golden,使你的鱼纲随从获得两次成长
+skill.trigger-fish-all-reborn.name,洄游
 skill.trigger-fish-all-reborn.text,使你的鱼纲随从获得复生
+skill.trigger-fish-single-plus-0-plus-2.name,护幼
 skill.trigger-fish-single-plus-0-plus-2.text,使一个友方鱼纲随从获得 +0/+2
 skill.trigger-fish-single-plus-0-plus-2.text.golden,使一个友方鱼纲随从获得 +0/+4
+skill.trigger-friendly-biology-play-plus-1-attack.name,逐水草
 skill.trigger-friendly-biology-play-plus-1-attack.text,每当一个友方动物随从进入战场，获得 +1 攻击力
 skill.trigger-friendly-biology-play-plus-1-attack.text.golden,每当一个友方动物随从进入战场，获得 +2 攻击力
+skill.trigger-friendly-death-self-plus-1-attack.name,同仇敌忾
 skill.trigger-friendly-death-self-plus-1-attack.text,每当一个友方随从死亡，获得 +1 攻击力
 skill.trigger-friendly-death-self-plus-1-attack.text.golden,每当一个友方随从死亡，获得 +2 攻击力
+skill.trigger-friendly-evolve-self-plus-1-plus-1.name,适应辐射
 skill.trigger-friendly-evolve-self-plus-1-plus-1.text,每当一个友方随从进化，获得 +1/+1
 skill.trigger-friendly-evolve-self-plus-1-plus-1.text.golden,每当一个友方随从进化，获得 +2/+2
+skill.trigger-friendly-growth-extra-plus-0-plus-1.name,追肥
 skill.trigger-friendly-growth-extra-plus-0-plus-1.text,每当一个友方随从获得成长，它额外获得 +0/+1
 skill.trigger-friendly-growth-extra-plus-0-plus-1.text.golden,每当一个友方随从获得成长，它额外获得 +0/+2
+skill.trigger-friendly-growth-self-plus-1-attack.name,草木灰
 skill.trigger-friendly-growth-self-plus-1-attack.text,每当一个友方随从获得成长，获得 +1 攻击力
 skill.trigger-friendly-growth-self-plus-1-attack.text.golden,每当一个友方随从获得成长，获得 +2 攻击力
+skill.trigger-friendly-growth-thrice.name,复种
 skill.trigger-friendly-growth-thrice.text,使一个友方随从获得三次成长
 skill.trigger-friendly-growth-thrice.text.golden,使一个友方随从获得六次成长
+skill.trigger-friendly-growth-twice.name,间作
 skill.trigger-friendly-growth-twice.text,使一个友方随从获得两次成长
 skill.trigger-friendly-growth-twice.text.golden,使一个友方随从获得四次成长
+skill.trigger-friendly-human-death-plus-1-plus-1.name,薪火相传
 skill.trigger-friendly-human-death-plus-1-plus-1.text,每当一个友方人科随从死亡，获得 +1/+1
 skill.trigger-friendly-human-death-plus-1-plus-1.text.golden,每当一个友方人科随从死亡，获得 +2/+2
+skill.trigger-friendly-human-play-plus-1-attack.name,团练
 skill.trigger-friendly-human-play-plus-1-attack.text,每当一个友方人科随从进入战场，获得 +1 攻击力
 skill.trigger-friendly-human-play-plus-1-attack.text.golden,每当一个友方人科随从进入战场，获得 +2 攻击力
+skill.trigger-friendly-human-taunt-until-turn-end.name,死士
 skill.trigger-friendly-human-taunt-until-turn-end.text,使一个友方人科随从获得嘲讽直到回合结束
+skill.trigger-friendly-permanent-armor-5.name,札甲
 skill.trigger-friendly-permanent-armor-5.text,使一个友方随从获得减伤 5
 skill.trigger-friendly-permanent-armor-5.text.golden,使一个友方随从获得减伤 10
+skill.trigger-friendly-permanent-armor-8.name,步人甲
 skill.trigger-friendly-permanent-armor-8.text,使一个友方随从获得减伤 8
 skill.trigger-friendly-permanent-armor-8.text.golden,使一个友方随从获得减伤 16
+skill.trigger-friendly-permanent-taunt-effect.name,拒马
 skill.trigger-friendly-permanent-taunt-effect.text,使一个友方随从获得嘲讽
+skill.trigger-friendly-permanent-taunt.name,犄角
 skill.trigger-friendly-permanent-taunt.text,战吼：使一个友方随从获得嘲讽
+skill.trigger-friendly-plant-breed-2.name,扦插
 skill.trigger-friendly-plant-breed-2.text,使一个友方植物随从获得繁衍 2
 skill.trigger-friendly-plant-breed-2.text.golden,使一个友方植物随从获得繁衍 4
+skill.trigger-friendly-plant-sow.name,穴播
 skill.trigger-friendly-plant-sow.text,使一个友方植物随从获得播种
+skill.trigger-friendly-plus-0-plus-4-this-turn.name,固本培元
 skill.trigger-friendly-plus-0-plus-4-this-turn.text,使一个友方随从获得 +0/+4 直到回合结束
 skill.trigger-friendly-plus-0-plus-4-this-turn.text.golden,使一个友方随从获得 +0/+8 直到回合结束
+skill.trigger-friendly-plus-1-plus-1.name,膏方
 skill.trigger-friendly-plus-1-plus-1.text,使一个友方随从获得 +1/+1
 skill.trigger-friendly-plus-1-plus-1.text.golden,使一个友方随从获得 +2/+2
+skill.trigger-friendly-plus-2-attack-this-turn.name,药酒
 skill.trigger-friendly-plus-2-attack-this-turn.text,使一个友方随从获得 +2 攻击力直到回合结束
 skill.trigger-friendly-plus-2-attack-this-turn.text.golden,使一个友方随从获得 +4 攻击力直到回合结束
+skill.trigger-friendly-plus-2-attack.name,砺刃
 skill.trigger-friendly-plus-2-attack.text,使一个友方随从获得 +2 攻击力
 skill.trigger-friendly-plus-2-attack.text.golden,使一个友方随从获得 +4 攻击力
+skill.trigger-friendly-single-armor-2-this-turn.name,披甲
 skill.trigger-friendly-single-armor-2-this-turn.text,使一个友方随从获得减伤 2 直到回合结束
 skill.trigger-friendly-single-armor-2-this-turn.text.golden,使一个友方随从获得减伤 4 直到回合结束
+skill.trigger-friendly-single-divine-shield.name,金汤
 skill.trigger-friendly-single-divine-shield.text,使一个友方随从获得护盾
+skill.trigger-friendly-single-growth-once.name,扩编
 skill.trigger-friendly-single-growth-once.text,使一个友方随从获得一次成长
 skill.trigger-friendly-single-growth-once.text.golden,使一个友方随从获得两次成长
+skill.trigger-friendly-single-plus-0-plus-1-this-turn.name,鼓舞
 skill.trigger-friendly-single-plus-0-plus-1-this-turn.text,使一个友方随从获得 +0/+1 直到回合结束
 skill.trigger-friendly-single-plus-0-plus-1-this-turn.text.golden,使一个友方随从获得 +0/+2 直到回合结束
+skill.trigger-friendly-single-plus-0-plus-2.name,疗养
 skill.trigger-friendly-single-plus-0-plus-2.text,使一个友方随从获得 +0/+2
 skill.trigger-friendly-single-plus-0-plus-2.text.golden,使一个友方随从获得 +0/+4
+skill.trigger-friendly-single-plus-1-plus-1-this-turn.name,操演
 skill.trigger-friendly-single-plus-1-plus-1-this-turn.text,使一个友方随从获得 +1/+1 直到回合结束
 skill.trigger-friendly-single-plus-1-plus-1-this-turn.text.golden,使一个友方随从获得 +2/+2 直到回合结束
+skill.trigger-friendly-single-plus-2-plus-2.name,练兵
 skill.trigger-friendly-single-plus-2-plus-2.text,使一个友方随从获得 +2/+2
 skill.trigger-friendly-single-plus-2-plus-2.text.golden,使一个友方随从获得 +4/+4
+skill.trigger-friendly-single-poison-this-turn.name,毒矢
 skill.trigger-friendly-single-poison-this-turn.text,使一个友方随从获得剧毒直到回合结束
+skill.trigger-friendly-single-reborn.name,复燃
 skill.trigger-friendly-single-reborn.text,使一个友方随从获得复生
+skill.trigger-friendly-single-stealth-this-turn.name,夜行
 skill.trigger-friendly-single-stealth-this-turn.text,使一个友方随从获得潜行直到回合结束
+skill.trigger-friendly-taunt-removal.name,休兵
 skill.trigger-friendly-taunt-removal.text,使一个友方随从失去嘲讽
+skill.trigger-friendly-taunt-until-turn-end.name,叫阵
 skill.trigger-friendly-taunt-until-turn-end.text,使一个友方随从获得嘲讽直到回合结束
+skill.trigger-fungus-single-plus-0-plus-3.name,菌圃
 skill.trigger-fungus-single-plus-0-plus-3.text,使一个友方真菌随从获得 +0/+3
 skill.trigger-fungus-single-plus-0-plus-3.text.golden,使一个友方真菌随从获得 +0/+6
+skill.trigger-insect-all-plus-1-plus-1.name,蚁附
 skill.trigger-insect-all-plus-1-plus-1.text,使你的昆虫纲随从获得 +1/+1
 skill.trigger-insect-all-plus-1-plus-1.text.golden,使你的昆虫纲随从获得 +2/+2
+skill.trigger-insect-single-reborn.name,羽化
 skill.trigger-insect-single-reborn.text,使一个友方昆虫纲随从获得复生
+skill.trigger-machine-all-growth-once.name,标准化
 skill.trigger-machine-all-growth-once.text,使你的机械随从获得一次成长
 skill.trigger-machine-all-growth-once.text.golden,使你的机械随从获得两次成长
+skill.trigger-machine-all-plus-1-plus-1.name,量产
 skill.trigger-machine-all-plus-1-plus-1.text,使你的机械随从获得 +1/+1
 skill.trigger-machine-all-plus-1-plus-1.text.golden,使你的机械随从获得 +2/+2
+skill.trigger-machine-single-reborn.name,重铸
 skill.trigger-machine-single-reborn.text,使一个友方机械随从获得复生
+skill.trigger-mammal-all-growth-once.name,畜牧
 skill.trigger-mammal-all-growth-once.text,使你的哺乳纲随从获得一次成长
 skill.trigger-mammal-all-growth-once.text.golden,使你的哺乳纲随从获得两次成长
+skill.trigger-mammal-all-plus-1-plus-1.name,驯化
 skill.trigger-mammal-all-plus-1-plus-1.text,使你的哺乳纲随从获得 +1/+1
 skill.trigger-mammal-all-plus-1-plus-1.text.golden,使你的哺乳纲随从获得 +2/+2
+skill.trigger-mammal-all-plus-2-attack.name,围猎
 skill.trigger-mammal-all-plus-2-attack.text,使你的哺乳纲随从获得 +2 攻击力
 skill.trigger-mammal-all-plus-2-attack.text.golden,使你的哺乳纲随从获得 +4 攻击力
+skill.trigger-mech-optimal-attack-this-turn.name,突防
 skill.trigger-mech-optimal-attack-this-turn.text,你的机械随从获得无视嘲讽直到回合结束
+skill.trigger-minion-windfury-this-turn.name,速射
 skill.trigger-minion-windfury-this-turn.text,使一个随从本回合获得连击
+skill.trigger-other-friendly-humans-plus-1-attack.name,氏族
 skill.trigger-other-friendly-humans-plus-1-attack.text,使你的其他人科随从各获得 +1 攻击力
 skill.trigger-other-friendly-humans-plus-1-attack.text.golden,使你的其他人科随从各获得 +2 攻击力
+skill.trigger-plant-all-breed-2.name,移栽
 skill.trigger-plant-all-breed-2.text,使你的植物随从获得繁衍 2
 skill.trigger-plant-all-breed-2.text.golden,使你的植物随从获得繁衍 4
+skill.trigger-plant-all-growth-twice.name,轮作
 skill.trigger-plant-all-growth-twice.text,使你的植物随从获得两次成长
 skill.trigger-plant-all-growth-twice.text.golden,使你的植物随从获得四次成长
+skill.trigger-play-effect-friendly-plus-0-plus-1.name,催化
 skill.trigger-play-effect-friendly-plus-0-plus-1.text,每当你使用一张效果牌，随机使一个友方随从获得 +0/+1
 skill.trigger-play-effect-friendly-plus-0-plus-1.text.golden,每当你使用一张效果牌，随机使一个友方随从获得 +0/+2
+skill.trigger-protozoa-single-growth-twice.name,伸缩泡
 skill.trigger-protozoa-single-growth-twice.text,使一个友方原生生物界随从获得两次成长
 skill.trigger-protozoa-single-growth-twice.text.golden,使一个友方原生生物界随从获得四次成长
+skill.trigger-protozoa-single-taunt-this-turn.name,趋化
 skill.trigger-protozoa-single-taunt-this-turn.text,使一个友方原生生物界随从获得嘲讽直到回合结束
+skill.trigger-refresh-shop-free.name,赶集
 skill.trigger-refresh-shop-free.text,刷新商店
+skill.trigger-reptile-all-plus-0-plus-3.name,角质
 skill.trigger-reptile-all-plus-0-plus-3.text,使你的爬行纲随从获得 +0/+3
 skill.trigger-reptile-all-plus-0-plus-3.text.golden,使你的爬行纲随从获得 +0/+6
+skill.trigger-reptile-permanent-taunt.name,盘踞
 skill.trigger-reptile-permanent-taunt.text,战吼：使一个友方爬行纲随从获得嘲讽
+skill.trigger-reptile-single-armor-2-this-turn.name,龟甲
 skill.trigger-reptile-single-armor-2-this-turn.text,使一个友方爬行纲随从获得减伤 2 直到回合结束
 skill.trigger-reptile-single-armor-2-this-turn.text.golden,使一个友方爬行纲随从获得减伤 4 直到回合结束
+skill.trigger-reptile-single-poison-this-turn.name,蛇毒
 skill.trigger-reptile-single-poison-this-turn.text,使一个友方爬行纲随从获得剧毒直到回合结束
+skill.trigger-summon-1-neutral-token-2-2.name,孳生
 skill.trigger-summon-1-neutral-token-2-2.text,召唤一个 2/2 的随从
 skill.trigger-summon-1-neutral-token-2-2.text.golden,召唤两个 2/2 的随从
+skill.trigger-summon-2-amoeba-larva-3-3.name,芽殖
 skill.trigger-summon-2-amoeba-larva-3-3.text,召唤两个 3/3 的变形虫幼体
 skill.trigger-summon-2-amoeba-larva-3-3.text.golden,召唤四个 3/3 的变形虫幼体
+skill.trigger-summon-2-neutral-token-2-2.name,蕃息
 skill.trigger-summon-2-neutral-token-2-2.text,召唤两个 2/2 的随从
 skill.trigger-summon-2-neutral-token-2-2.text.golden,召唤四个 2/2 的随从
+skill.trigger-summon-2-spores-2-2.name,弹孢
 skill.trigger-summon-2-spores-2-2.text,召唤两个 2/2 的孢子
 skill.trigger-summon-2-spores-2-2.text.golden,召唤四个 2/2 的孢子
+skill.trigger-summon-2-worker-bees.name,蜂巢
 skill.trigger-summon-2-worker-bees.text,召唤两个 2/2 的工蜂
 skill.trigger-summon-2-worker-bees.text.golden,召唤四个 2/2 的工蜂
+skill.trigger-tentacle-growth.name,吸盘
 skill.trigger-tentacle-growth.text,每当一个友方头足纲随从进入战场，获得 +1 攻击力
 skill.trigger-tentacle-growth.text.golden,每当一个友方头足纲随从进入战场，获得 +2 攻击力
+skill.trigger-turn-start-self-plus-0-plus-1.name,晨兴
 skill.trigger-turn-start-self-plus-0-plus-1.text,回合开始时获得 +0/+1
 skill.trigger-turn-start-self-plus-0-plus-1.text.golden,回合开始时获得 +0/+2
+skill.trigger-virus-single-plus-1-plus-2.name,侵染
 skill.trigger-virus-single-plus-1-plus-2.text,使一个友方病毒随从获得 +1/+2
 skill.trigger-virus-single-plus-1-plus-2.text.golden,使一个友方病毒随从获得 +2/+4
+skill.undying-fungus-death.name,菌丝体
 skill.undying-fungus-death.text,亡语：使你的所有随从获得 +1/+1
 skill.undying-fungus-death.text.golden,亡语：使你的所有随从获得 +2/+2
 skill.universal-genius.name,全才
 skill.universal-genius.text,发现一张本局启用的玩法随从
+skill.universal-love.name,兼爱
 skill.universal-love.text,战斗开始时，你的所有随从获得 +0/+2（本场）
 skill.universal-manuscript.name,万能手稿
 skill.universal-manuscript.text,复制一张你手牌中的随从牌
+skill.unstoppable.name,凯旋
 skill.unstoppable.text,战斗胜利后，获得 15 金
 skill.unstoppable.text.golden,战斗胜利后，获得 30 金
+skill.use-and-disuse.name,用进废退
 skill.use-and-disuse.text,回合开始时，你的爬行纲随从获得 +1 攻击力
+skill.usury.name,驴打滚
 skill.usury.text,获得 20 金，分 五 回合偿还 25 金
 skill.usury.text.golden,获得 40 金，分 十 回合偿还 50 金
+skill.vaccine-immunity.name,牛痘
 skill.vaccine-immunity.text,你的细菌域随从获得 +2/+2
 skill.vaccine-immunity.text.golden,你的细菌域随从获得 +4/+4
+skill.virus-aura-plus-5.name,衣壳
 skill.virus-aura-plus-5.text,你的病毒随从获得 +5/+5
 skill.virus-aura-plus-5.text.golden,你的病毒随从获得 +10/+10
+skill.virus-bomb.name,裂解
 skill.virus-bomb.text,你的其他病毒随从获得 +1 攻击力；亡语：使敌方所有随从获得 5 层传染
 skill.virus-bomb.text.golden,你的其他病毒随从获得 +2 攻击力；亡语：使敌方所有随从获得 10 层传染
+skill.virus-conditional-growth.name,逆转录
 skill.virus-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为病毒，改为五次
 skill.virus-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为病毒，改为十次
+skill.virus-copy-chain.name,增殖
 skill.virus-copy-chain.text,亡语：召唤一个 5/9 的病毒复制体
 skill.virus-copy-chain.text.golden,亡语：召唤两个 5/9 的病毒复制体
+skill.virus-economy.name,宿主
 skill.virus-economy.text,回合开始时，若你控制至少 3 个病毒随从，获得 2 金
 skill.virus-economy.text.golden,回合开始时，若你控制至少 3 个病毒随从，获得 4 金
 skill.virus-growth-once.name,培养
 skill.virus-growth-once.text,使一个友方病毒随从获得一次成长
 skill.virus-growth-once.text.golden,使一个友方病毒随从获得两次成长
+skill.virus-matriarch.name,包膜
 skill.virus-matriarch.text,战吼：使随机一个敌方随从获得 3 层传染；你的其他病毒随从获得 +1 攻击力
 skill.virus-matriarch.text.golden,战吼：使随机一个敌方随从获得 6 层传染；你的其他病毒随从获得 +2 攻击力
+skill.virus-replicator.name,复制叉
 skill.virus-replicator.text,每当本随从击杀随从，召唤一个 2/2 的病毒副本
 skill.virus-replicator.text.golden,每当本随从击杀随从，召唤两个 2/2 的病毒副本
+skill.virus-spread.name,携带者
 skill.virus-spread.text,使敌方所有随从获得 5 层传染
 skill.virus-spread.text.golden,使敌方所有随从获得 10 层传染
+skill.von-neumann-architecture.name,存储程序
 skill.von-neumann-architecture.text,战吼：使一个友方机械随从获得两次成长
 skill.von-neumann-architecture.text.golden,战吼：使一个友方机械随从获得四次成长
+skill.war-horn-all-attack.name,吹角
 skill.war-horn-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
 skill.war-horn-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
+skill.war-wealth.name,犒赏
 skill.war-wealth.text,战斗胜利后，获得 20 金
 skill.war-wealth.text.golden,战斗胜利后，获得 40 金
 skill.wardenclyffe.name,沃登克里弗
 skill.wardenclyffe.text,使你的所有随从获得连击直到回合结束
+skill.watt-steam.name,绝热膨胀
 skill.watt-steam.text,你的其他机械随从获得 +1/+2
 skill.watt-steam.text.golden,你的其他机械随从获得 +2/+4
+skill.wealth-accumulation-cap.name,复利
 skill.wealth-accumulation-cap.text,回合开始时，你的回合金币上限永久 +1
 skill.wealth-accumulation-cap.text.golden,回合开始时，你的回合金币上限永久 +2
+skill.wealth-of-nations.name,国富论
 skill.wealth-of-nations.text,回合开始时，获得 5 金
 skill.wealth-of-nations.text.golden,回合开始时，获得 10 金
+skill.whale-fall.name,鲸骨
 skill.whale-fall.text,你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4
 skill.whale-fall.text.golden,你的其他哺乳纲随从获得 +0/+6；亡语：使你的所有随从获得 +0/+8
+skill.zhangheng-seismograph.name,候风地动仪
 skill.zhangheng-seismograph.text,战吼：使一个友方机械随从获得 +0/+2
 skill.zhangheng-seismograph.text.golden,战吼：使一个友方机械随从获得 +0/+4
+skill.zombie-king-death.name,尸变
 skill.zombie-king-death.text,亡语：使你的所有随从获得 +3 攻击力
 skill.zombie-king-death.text.golden,亡语：使你的所有随从获得 +6 攻击力
 ui.account.avatar_cancel,取消

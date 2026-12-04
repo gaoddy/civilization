@@ -71,6 +71,11 @@ fn zero_weights(catalog: &Catalog) -> Weights {
     put("card.emb", index.card_count() * cfg.card_emb);
     put("hero.emb", index.hero_count() * cfg.card_emb);
     put("skill.emb", index.skill_count() * cfg.card_emb);
+    // 主干每层后的 LayerNorm：gamma=1、beta=0。`put` 之后不再使用，可直接写 tensors。
+    for layer in 0..cfg.layers {
+        tensors.insert(format!("trunk_norm.{layer}.weight"), vec![1.0f32; hidden]);
+        tensors.insert(format!("trunk_norm.{layer}.bias"), vec![0.0f32; hidden]);
+    }
     Weights {
         tensors,
         card_count: index.card_count(),

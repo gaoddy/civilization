@@ -183,6 +183,8 @@ EXPECT_LEVEL = {1: 78, 2: 58, 3: 66, 4: 85, 5: 84, 6: 76, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name"}
+# 技能展示名：纯汉字、1–6 字；新补名称按 2–6 字约定，校验放宽到 1 字以容纳「镭」。
+SKILL_NAME_RE = re.compile(r"[一-鿿]{1,6}")
 
 # 随从不可达的触发：引擎只在效果牌分支 fire OnPlayEffect，随从落场只 fire
 # OnPlay。主动技能（OnActivate）已有英雄与棋盘随从两个入口，不再视为不可达；
@@ -944,6 +946,115 @@ def source_section(text):
     return section_text(text, "出处")
 
 
+SCIENCE_BACKING_LABELS = ("描述", "定义", "科学意义", "科学价值", "对人类的意义", "相关小故事", "风险")
+
+SCIENCE_BACKING_MIN_CJK = 300
+SCIENCE_BACKING_MAX_CJK = 500
+
+SCIENCE_BACKING_ERAS = (
+    "prehistoric", "primitive", "classical", "feudal", "industrial", "modern", "future")
+
+SCIENCE_BACKING_HEADING_RE = re.compile(r"(?m)^## 科普背书\s*$")
+
+SCIENCE_BACKING_LABEL_RE = re.compile(
+    r"(?m)^\*\*(描述|定义|科学意义|科学价值|对人类的意义|相关小故事|风险)\*\*：[ \t]*(.*)$")
+
+
+def science_backing_cjk_count(text):
+    """统计小节内汉字数，不含标点与空白。"""
+    return len(re.findall(r"[一-鿿]", text))
+
+
+def science_backing_section(text):
+    """返回「## 科普背书」小节正文；无小节返回 None，空小节返回空串。"""
+    return section_text(text, "科普背书")
+
+
+def science_backing_errors(text, require_source=True, require_last=False):
+    errors = []
+    headings = list(SCIENCE_BACKING_HEADING_RE.finditer(text))
+    if len(headings) != 1:
+        errors.append(f"「## 科普背书」应恰好出现一次，实际 {len(headings)} 次")
+    source = re.search(r"(?m)^## 出处\s*$", text)
+    if require_source and source is None:
+        errors.append("缺少「## 出处」")
+    if require_source and headings and source and headings[0].start() < source.start():
+        errors.append("「## 科普背书」应位于「## 出处」之后")
+    if require_last and headings:
+        if re.search(r"(?m)^##\s+", text[headings[0].end():]):
+            errors.append("「## 科普背书」应位于文件末尾")
+    section = science_backing_section(text)
+    if section is None:
+        errors.append("缺少「## 科普背书」")
+        return errors
+    if not section:
+        errors.append("「## 科普背书」内容为空")
+        return errors
+    matches = list(SCIENCE_BACKING_LABEL_RE.finditer(section))
+    labels = [m.group(1) for m in matches]
+    if labels != list(SCIENCE_BACKING_LABELS):
+        errors.append(f"标签应为 {'、'.join(SCIENCE_BACKING_LABELS)}，实际为 {'、'.join(labels) or '无'}")
+    for index, match in enumerate(matches):
+        start = match.start(2)
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(section)
+        if not section[start:end].strip():
+            errors.append(f"「{match.group(1)}」内容为空")
+    count = science_backing_cjk_count(section)
+    if count < SCIENCE_BACKING_MIN_CJK:
+        errors.append(f"「## 科普背书」共 {count} 个汉字，少于 {SCIENCE_BACKING_MIN_CJK}")
+    elif count > SCIENCE_BACKING_MAX_CJK:
+        errors.append(f"「## 科普背书」共 {count} 个汉字，多于 {SCIENCE_BACKING_MAX_CJK}")
+    return errors
+
+
+def science_backing_scope(raw, eras):
+    """按 --science-backing-era 过滤；返回 (待校验文档, 错误)。
+
+    `__none__` 表示显式跳过科普背书校验；未知时代名直接报错。
+    """
+    if not eras:
+        return raw, []
+    if eras == {"__none__"}:
+        return [], []
+    unknown = sorted(eras - set(SCIENCE_BACKING_ERAS) - {"__none__"})
+    if unknown:
+        return [], [f"未知时代：{'、'.join(unknown)}"]
+    selected = [doc for doc in raw if doc.get("era") in eras]
+    if not selected:
+        return [], ["--science-backing-era 未匹配任何卡牌"]
+    return selected, []
+
+
+def check_card_science_backing(raw, kind="cards"):
+    for doc in raw:
+        text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
+        for message in science_backing_errors(text):
+            fail(f"{doc['_file']}: {message}")
+
+
+def science_backing_docs(kind):
+    """读取一类实体文档；kind 取 cards / heroes / skills。"""
+    if kind not in ("cards", "heroes", "skills"):
+        raise ValueError(f"未知科普背书类别 {kind!r}")
+    return load(kind, ["id"])
+
+
+def science_backing_kinds_for(kinds, eras):
+    """显式类别优先；未指定类别时三类全查，时代只过滤卡牌。"""
+    if kinds:
+        return set(kinds)
+    return {"cards", "heroes", "skills"}
+
+
+def check_doc_science_backing(kind):
+    """技能没有「## 出处」，只要求小节位于文件；卡牌与英雄要求在出处之后。"""
+    for doc in science_backing_docs(kind):
+        text = (ENTITIES / kind / doc["_file"]).read_text(encoding="utf-8")
+        for message in science_backing_errors(
+                text, require_source=(kind != "skills"), require_last=(kind == "skills")):
+            fail(f"{doc['_file']}: {message}")
+
+
 def parse_named_cards(path=NAMED_FILE):
     """读取「## 清单」下的 | id | 档 | 表格；缺文件返回空列表。"""
     if not path.exists():
@@ -1381,9 +1492,37 @@ def skill_field_errors(skill):
         if has_uses and (type(skill["uses_per_turn"]) is not int
                          or skill["uses_per_turn"] not in (1, 2)):
             messages.append(f"{name}: 每回合次数非法 {skill['uses_per_turn']!r}")
-        if not skill.get("name"):
-            messages.append(f"{name}: 主动技能必须填写 name")
     return messages
+
+
+def skill_name_errors(skills):
+    """全部技能必须有展示名：纯汉字 1–6 字，且全库唯一。"""
+    messages = []
+    by_name = collections.defaultdict(list)
+    for skill in skills:
+        skill_id = skill["id"]
+        name = str(skill.get("name") or "").strip()
+        if not name:
+            messages.append(f"{skill_id}: 缺少 name")
+            continue
+        if not SKILL_NAME_RE.fullmatch(name):
+            messages.append(f"{skill_id}: name 非法 {name!r}（需 1–6 个汉字）")
+        by_name[name].append(skill_id)
+    for name, ids in sorted(by_name.items()):
+        if len(ids) > 1:
+            messages.append(f"技能 name 重复 {name}：{', '.join(ids)}")
+    return messages
+
+
+def skill_heading_errors(skill_id, name, text):
+    """有 name 时一级标题必须是该名称（spec/skill.md §5）。"""
+    match = re.search(r"(?m)^#\s+(.+?)\s*$", text)
+    if match is None:
+        return [f"{skill_id}: 缺少一级标题"]
+    heading = match.group(1).strip()
+    if heading != name:
+        return [f"{skill_id}: 一级标题 {heading!r} 与 name {name!r} 不一致"]
+    return []
 
 
 def check_skills():
@@ -1395,6 +1534,13 @@ def check_skills():
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
+    for message in skill_name_errors(skills):
+        fail(message)
+    for skill in skills:
+        text = (ENTITIES / "skills" / skill["_file"]).read_text(encoding="utf-8")
+        for message in skill_heading_errors(
+                skill["id"], str(skill.get("name") or "").strip(), text):
+            fail(message)
     try:
         templates = skill_templates.load_templates(ROOT)
         renderer = skill_templates.Renderer(ROOT)
@@ -1951,6 +2097,18 @@ def check_enemy_selectors(raw):
 
 def main():
     strict_pool = "--strict-pool" in sys.argv[1:]
+    science_backing_eras = set()
+    science_backing_kinds = set()
+    for arg in sys.argv[1:]:
+        if arg.startswith("--science-backing-era="):
+            science_backing_eras.update(
+                era for era in arg.split("=", 1)[1].split(",") if era)
+        elif arg == "--science-backing-cards":
+            science_backing_kinds.add("cards")
+        elif arg == "--science-backing-heroes":
+            science_backing_kinds.add("heroes")
+        elif arg == "--science-backing-skills":
+            science_backing_kinds.add("skills")
     global TAXONOMY_NODES, TAXONOMY_CHILDREN, TAXONOMY_ORDER, PLAYSTYLE_NAMES, ENUM_LABELS
     taxonomy_nodes, taxonomy_children, playstyles, playstyle_names = check_taxonomy()
     TAXONOMY_NODES = taxonomy_nodes or {}
@@ -1978,6 +2136,21 @@ def main():
     check_card_rendering(hero_cards, skill_map, "heroes")
     check_card_sources(raw)
     check_card_sources(hero_cards, "heroes")
+    backing_kinds = science_backing_kinds_for(science_backing_kinds, science_backing_eras)
+    backing_raw, scope_errors = science_backing_scope(raw, science_backing_eras)
+    for message in scope_errors:
+        fail(message)
+    if backing_kinds:
+        if "cards" in backing_kinds:
+            check_card_science_backing(backing_raw)
+        if "heroes" in backing_kinds:
+            check_doc_science_backing("heroes")
+        if "skills" in backing_kinds:
+            check_doc_science_backing("skills")
+    else:
+        check_card_science_backing(backing_raw)
+        check_doc_science_backing("heroes")
+        check_doc_science_backing("skills")
     check_enemy_selectors(raw)
     check_auras(minions)
     if errors:

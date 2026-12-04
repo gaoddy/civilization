@@ -71,12 +71,14 @@ EXPECTED_TENSORS = {
     "hero_head.0.bias",
     "hero_head.1.weight",
     "hero_head.1.bias",
-} | {f"trunk.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")}
+} | {f"trunk.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")} | {
+    f"trunk_norm.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")
+}
 
 #: 只读参数：价值头与英雄头不参与行为克隆。
 FROZEN_PREFIXES = ("value.", "hero_head.")
 #: critic 路径：主干、价值头、英雄头都必须与 `--init` 逐位相同。
-FROZEN_CRITIC_PREFIXES = ("trunk.", "value.", "hero_head.")
+FROZEN_CRITIC_PREFIXES = ("trunk.", "trunk_norm.", "value.", "hero_head.")
 
 
 def _small_model(seed: int = 0) -> Policy:
@@ -275,7 +277,9 @@ def test_train_improves_chosen_logprob_and_accuracy(tmp_path: Path) -> None:
         dataset,
         epochs=30,
         batch_size=16,
-        lr=1e-2,
+        # 主干带 LayerNorm 后输出尺度变大。候选头的稳定上限约 3e-3。
+        # 这里用生产默认量级 3e-4。与 --lr 缺省值一致。
+        lr=3e-4,
         seed=0,
     )
     final_accuracy, final_loss = evaluate(model, dataset)

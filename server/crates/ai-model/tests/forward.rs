@@ -46,6 +46,8 @@ fn zeros(cfg: &ModelConfig, cards: usize, heroes: usize, skills: usize) -> Weigh
             vec![0.0; cfg.hidden * input],
         );
         weights.set(&format!("trunk.{layer}.bias"), vec![0.0; cfg.hidden]);
+        weights.set(&format!("trunk_norm.{layer}.weight"), vec![1.0; cfg.hidden]);
+        weights.set(&format!("trunk_norm.{layer}.bias"), vec![0.0; cfg.hidden]);
         input = cfg.hidden;
     }
     let hidden = cfg.hidden;
@@ -114,8 +116,9 @@ fn softmax(values: &[f32]) -> Vec<f32> {
 fn known_weights_produce_known_logits() {
     let cfg = test_config(4);
     let mut weights = zeros(&cfg, 4, 2, 2);
-    // 主干权重全零，观测不影响主干：输出 relu([1, 0, 0, 0])。
-    weights.set("trunk.0.bias", vec![1.0, 0.0, 0.0, 0.0]);
+    // 主干权重全零，观测不影响主干；LayerNorm 缩放置零，输出只剩 beta：输出 relu([1, 0, 0, 0])。
+    weights.set("trunk_norm.0.weight", vec![0.0; 4]);
+    weights.set("trunk_norm.0.bias", vec![1.0, 0.0, 0.0, 0.0]);
     // 候选 token：[实体, 目标, 技能, 英雄, 数值 40, 主干 4]。
     let token = cfg.candidate_token();
     let mut cand_w = vec![0.0; 4 * token];
@@ -164,7 +167,9 @@ fn known_weights_produce_known_logits() {
 fn empty_candidates_still_produce_value() {
     let cfg = test_config(4);
     let mut weights = zeros(&cfg, 4, 2, 2);
-    weights.set("trunk.0.bias", vec![1.0, 2.0, 3.0, 4.0]);
+    // LayerNorm 缩放置零，主干输出只剩 beta：relu([1, 2, 3, 4])。
+    weights.set("trunk_norm.0.weight", vec![0.0; 4]);
+    weights.set("trunk_norm.0.bias", vec![1.0, 2.0, 3.0, 4.0]);
     weights.set("value.0.weight", {
         let mut identity = vec![0.0; 16];
         for row in 0..4 {
@@ -193,6 +198,9 @@ fn out_of_range_embedding_index_is_error() {
 fn board_value_depends_on_observation_hero_embedding() {
     let cfg = test_config(4); // card_emb = 1, hidden = 4。
     let mut weights = zeros(&cfg, 4, 2, 2);
+    // LayerNorm 的缩放项置零，主干输出只剩 beta，便于手算 1+2+3+4。
+    weights.set("trunk_norm.0.weight", vec![0.0; 4]);
+    weights.set("trunk_norm.0.bias", vec![1.0, 2.0, 3.0, 4.0]);
     weights.set("trunk.0.bias", vec![1.0, 2.0, 3.0, 4.0]);
     weights.set(
         "value.0.weight",
@@ -283,7 +291,9 @@ fn weights_round_trip_and_reject_catalog_mismatch() {
 fn hero_head_scores_candidates_independently() {
     let cfg = test_config(4);
     let mut weights = zeros(&cfg, 4, 2, 2);
-    weights.set("trunk.0.bias", vec![1.0, 0.0, 0.0, 0.0]);
+    // LayerNorm 缩放置零，主干输出只剩 beta：relu([1, 0, 0, 0])。
+    weights.set("trunk_norm.0.weight", vec![0.0; 4]);
+    weights.set("trunk_norm.0.bias", vec![1.0, 0.0, 0.0, 0.0]);
     // 英雄嵌入：0 → 1.0，1 → 2.0。
     weights.set("hero.emb", vec![1.0, 2.0]);
     // 英雄头输入 [嵌入 1, 主干 4] = 5 维；只取前两维。

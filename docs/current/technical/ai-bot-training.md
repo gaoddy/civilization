@@ -23,7 +23,7 @@
 
 - 版本由 `train/uv.lock` 锁定：Python `3.13`（`train/.python-version` 为 3.13.12）、MLX 0.32.5、safetensors 0.8.0、numpy 2.5.5；开发工具 ruff 0.14.0、ty 1.1.0、pytest 8.4.2。
 - `make ai-python-setup` 执行 `uv sync --project train --frozen`，环境装到 `output/ai-venv/`（忽略目录，可删后重建）；`--frozen` 不允许改动锁文件。
-- `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`ty check train`、`pytest -q train/tests`。
+- `make ai-python-check` 在同一个 venv 里跑 `ruff check train`、`ty check --project train train`、`pytest -q train/tests`。
 - `train/configs/` 存八人完整对局扫参配置（`full-game-baseline.toml`、`full-game-ablate-on.toml`、`full-game-ablate-off.toml`）；`train/tests/` 是 Python 单测。
 
 **当前 AI 栈**：Rust `ai-train` 负责环境步进、采样与训练编排；每轮把批次写入 `run/batch.bin` 的共享内存三缓冲（槽位 `round % 3`，固定 32 字节头部 + 定长行候选列，写新槽位前最多保留 2 个在途批次，避免复用 worker 尚未读取的槽位），通过 Unix domain socket 控制协议（`hello`/`train`/`done` 等 JSON 帧）交给 `train/` Python 包；PPO 更新与 AdamW 优化器状态由 Python/MLX 承担。推理产物仍是 `ai-model` 的 `deploy.safetensors`（推理布局，张量名不带前缀）；训练检查点是 `run/checkpoint.safetensors`（含 `model.*`/`optimizer.*`，可 `--resume` 续训），两者不混用。
@@ -114,7 +114,7 @@
 
 权重数值门槛：`Weights::save` 与 `Weights::load` 都拒绝非有限值。训练发散得到的 NaN 权重不会被落盘、也不会被当成模型加载——推理侧的 ReLU 会把 NaN 吃成 0，让无效权重给出一个看似正常的评测分数。训练中途还有一道更早的拦截：每个决策校验观测、logit 与价值，每次更新校验全部权重，报错带上局号、座位、回合或更新序号；同时按更新打印名次、策略损失、价值损失、熵与 clip 比例，避免整轮训练静默跑完才发现坏权重。PPO 侧另有一个数值前提：掩码 log-softmax 必须先减最大值再算 logsumexp，否则 logit 超过 f32 指数上界（约 88.7）时 `exp` 溢出成 inf，反传得到 NaN。
 
-`make ai-eval` 的评测口径对应八人完整对局门槛：每局 1 个学习者座位 + 7 个锚点座位（默认启发式机器人），贪心策略、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势 `anchor_mean − mean_placement` 及其 95% 置信区间，以及学习者的决策总数 `decisions` 与其中站位决策数 `rearrange_decisions`（观察站位循环用）。`ai-all` 默认评测 `heuristic,weak` 两个锚点（`AI_ALL_ANCHOR`，可用 `ANCHOR` 覆盖）；单独 `make ai-eval` 不传 `--anchor`，只跑启发式锚点。评测种子从 `EVAL_SEED_BASE = 1_000_000` 起，与训练种子池（`FullGameConfig::seeds`，默认 `0..100_000`）不相交，避免在训练过的种子上评测。单局超过 `max_steps_per_game` 视为截断：跳过该局、计入报告的 `truncated`，全部截断时报错而不是返回空报告。八人完整对局训练同理：`FullGameConfig::max_steps_per_episode` 截断的对局只计入 `truncated_episodes`，不进入 `mean_placement` 与 `mean_return`。评测按种子并行：结果与线程数、调度顺序无关（R23）。每个检查点还写出逐种子名次 `placements`（按 `EvalConfig::seeds` 顺序逐一给出，被截断的种子为 `null`）、终局时代直方图 `era_arrivals`（按完成局的终局时代计数，不是累计到达数）与达到最高时代的局数 `max_era_games`；`max_era_mean_turn` 在没有局到达 `Future` 时为 0，用 `max_era_games` 区分「没有局到达」与「均值恰为 0」。同一次评测的多个检查点共享种子与座位轮换，只要种子集合与顺序相同、`primary_anchor` 相同，就能按位置直接算平均名次的配对差；`null` 只保留占位，不做插补。
+`make ai-eval` 的评测口径对应八人完整对局门槛：每局 1 个学习者座位 + 7 个锚点座位（默认启发式机器人），贪心策略、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势 `anchor_mean − mean_placement` 及其 95% 置信区间、名次分布直方图 `placement_distribution`（1-8 名频次，2026-12-04 新增），以及学习者的决策总数 `decisions` 与其中站位决策数 `rearrange_decisions`（观察站位循环用）。名次分布比平均名次更细致地展示策略表现：前排集中度、是否稳定吃鸡或垫底等。`ai-all` 默认评测 `heuristic,weak` 两个锚点（`AI_ALL_ANCHOR`，可用 `ANCHOR` 覆盖）；单独 `make ai-eval` 不传 `--anchor`，只跑启发式锚点。评测种子从 `EVAL_SEED_BASE = 1_000_000` 起，与训练种子池（`FullGameConfig::seeds`，默认 `0..100_000`）不相交，避免在训练过的种子上评测。单局超过 `max_steps_per_game` 视为截断：跳过该局、计入报告的 `truncated`，全部截断时报错而不是返回空报告。八人完整对局训练同理：`FullGameConfig::max_steps_per_episode` 截断的对局只计入 `truncated_episodes`，不进入 `mean_placement` 与 `mean_return`。评测按种子并行：结果与线程数、调度顺序无关（R23）。每个检查点还写出逐种子名次 `placements`（按 `EvalConfig::seeds` 顺序逐一给出，被截断的种子为 `null`）、终局时代直方图 `era_arrivals`（按完成局的终局时代计数，不是累计到达数）与达到最高时代的局数 `max_era_games`；`max_era_mean_turn` 在没有局到达 `Future` 时为 0，用 `max_era_games` 区分「没有局到达」与「均值恰为 0」。同一次评测的多个检查点共享种子与座位轮换，只要种子集合与顺序相同、`primary_anchor` 相同，就能按位置直接算平均名次的配对差；`null` 只保留占位，不做插补。
 
 ### 训练算法要点（v3 管线）
 
@@ -129,11 +129,33 @@
 - **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。`train-recruit` 默认 1000 局、每块 8 局，评测 200 局；开训前校验 `seed..seed+episodes` 与评测种子无交集，重叠直接报错。
 - **单座位构筑累计更新**：同一份策略快照内按块采样，累计到 `min_update_decisions`（默认 512）才提交一次；提交后重取快照。剩余局数不足两块时折入尾轮，避免尾批只剩几局。manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`，修复前 S5 的 50 次提交里 49 次被 worker 跳过。
 
+### 棋盘估值训练配置（2026-12-04 修复）
+
+- **数据集规模**：默认 7500 局（`ai-train board-pairs --games`），产生约 150K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 150K / 512 ≈ 293 epoch，配合早停机制避免过拟合。
+- **训练步数上限**：从 20,000 提升到 50,000（`train/board_value.py` `DEFAULT_STEPS`），实际步数由早停机制决定。
+- **早停机制**：从训练集划分 10% 为 validation set，每 100 步计算 validation loss；连续 10 轮（patience）validation loss 改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。参数可通过 `--val-split`、`--early-stopping-patience`、`--early-stopping-min-delta` 调整。
+- **学习率对齐**：Rust `BoardValueConfig::default()` lr 从 0.001 改为 0.0003，与 Python `DEFAULT_LR` 一致（commit b60af64a 已修复 Python 侧，本次同步 Rust 侧）。
+- **训练/推理一致性修复**：
+  - `train/board_value.py` `value_batch()` 添加 LayerNorm 应用（`Linear → LayerNorm → ReLU`），与 Rust 推理路径 `ai-model/src/forward.rs` trunk 一致。
+  - `TRAINED_PREFIXES` 包含 `trunk_norm.*`，使 LayerNorm 参数参与训练（旧版本作为冻结常量）。
+  - `ai-train/src/weights_init.rs` LayerNorm 初始化改为标准值 weight=1.0 / bias=0.0（旧版本用随机初始化）。
+- **BC 数据不变**：行为克隆数据量（26,614 样本）本次未调整，留待后续专项任务。
+
+修复前 s9 结果：棋盘对 49,070（训练 39,256 / 留出 9,814）、20,000 步、Brier 0.0510 / 校准 ECE 0.0070。修复后预期：150K 对、早停机制触发在实际收敛点、训练/推理数值一致性提升、LayerNorm 参数有效训练。
+
 ### 棋盘估值温度校准（仅报告）
 
 - `held-out` 按奇偶下标确定性切成拟合/测量两半；在拟合半上最小化 NLL 得到 `p = sigmoid(diff / T)` 的温度 `T`，在测量半上同时算 raw（`T=1`）与 calibrated 的 Brier/ECE。
 - `manifest.json` 顶层 `brier`/`ece` 仍是全部 held-out、`T=1` 的旧口径，便于与历史记录对照；门槛看 `calibration.measure.calibrated.ece`（`calibration.gate = 0.03`）。温度只用于概率报告，不改推理排序、不改单座位构筑 `value_reward`。
 - 样本不足、diff 全零或拟合到边界时回退 `T=1` 并在 `calibration.status` / `clamped` 标明。
+
+### 棋盘自注意力对照（未并入，2026-12-04）
+
+- 问题：棋盘估值主干是逐步 MLP，棋盘槽位之间没有显式交互。课程表设计把「棋盘槽位加一层自注意力（pre-norm + 残差，与候选注意力同风格）」作为对照臂 B，与现有 MLP 臂 M 比留出对照排序准确率。
+- 判据：臂 B 留出准确率比臂 M 高 ≥ 0.03，且新机制卡子集不更差；任一不满足则不合入。
+- 数据：control-pairs 200 局（seed 21），训练 1896 对、留出 485 对（按基准棋盘分组切分），5000 步，3 个种子。
+- 结果：留出准确率均值臂 M 0.7246（0.7435/0.7229/0.7073），臂 B 0.7069（0.7028/0.7108/0.7070），B − M = −0.0177，未达 +0.03。新机制卡子集 M 0.8878 / B 0.8844，换牌 0.8948 / 0.8829，换站位 0.5647 / 0.5415。
+- 结论：不改 `ai-model`，不升 `WEIGHTS_VERSION`，保持 MLP 主干。站位对照两臂都接近随机（约 0.55），瓶颈更可能在标签噪声（8 个对手，分辨率 0.125）而非结构；小改动类别改用 256 个对手、阈值 16/256 后，站位真实战斗胜率差仍小于 16/256，已按约定不进估值，由搜索里的战斗模拟直接打分。后续若再评估注意力，先提高标签分辨率。
 
 ### 特征消融
 
