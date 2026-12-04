@@ -880,9 +880,16 @@ mod tests {
                 Some(card) => assert_eq!(value["introduced_card"], card.as_str()),
                 None => assert!(value["introduced_card"].is_null()),
             }
-            assert_eq!(value["group"].as_u64().expect("group"), control.group as u64);
+            assert_eq!(
+                value["group"].as_u64().expect("group"),
+                control.group as u64
+            );
         }
         // 对照按基准棋盘顺序生成，组号即基准序号，只增不减。
-        assert!(controls.windows(2).all(|pair| pair[0].group <= pair[1].group));
+        assert!(
+            controls
+                .windows(2)
+                .all(|pair| pair[0].group <= pair[1].group)
+        );
     }
 }

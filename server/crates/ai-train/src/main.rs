@@ -1782,15 +1782,7 @@ fn search_teacher(args: &[String]) -> Result<(), String> {
     let version = strategy_version(None, None, seed).to_string();
     let started = std::time::Instant::now();
     let stats = ai_train::search_teacher::export(
-        &catalog,
-        &weights,
-        &model,
-        &out,
-        episodes,
-        seed,
-        &version,
-        ablate,
-        config,
+        &catalog, &weights, &model, &out, episodes, seed, &version, ablate, config,
     )?;
     println!(
         "搜索教师完成：{} 局、{} 条决策，耗时 {:.1}s，写入 {}（{}）",
