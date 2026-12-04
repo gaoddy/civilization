@@ -435,6 +435,9 @@ def train_model(
         # 与 Rust `train-board-value` 一致：少于两对时退回全量训练。
         train_indices = np.arange(dataset.pairs, dtype=np.int64)
 
+    # 记录原始训练集大小, 用于返回结果统计
+    original_train_size = train_indices.size
+
     # Validation split：从训练集中划分出验证集用于早停
     rng = np.random.default_rng(seed)
     if val_split > 0 and train_indices.size > 1:
@@ -518,7 +521,7 @@ def train_model(
         brier=brier(probabilities, held_labels),
         ece=ece(probabilities, held_labels),
         final_loss=final_loss,
-        train_pairs=int(train_indices.size),
+        train_pairs=int(original_train_size),
         held_out_pairs=int(held_indices.size),
     )
 

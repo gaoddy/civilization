@@ -484,6 +484,7 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["steps"] == 1
     assert summary["strategy_version"] == header["strategy_version"]
+    # 8 对数据、held_out 0.5 (step=2)、分层排序后逐 2 取 1 进留出集。
     assert summary["train_pairs"] == 4
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
