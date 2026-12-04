@@ -36,7 +36,7 @@ from train.board_value import (
 from train.model import ModelConfig, Policy, forward_scored
 
 #: 动作头张量前缀。其余(trunk/value)才是棋盘估值会训练的部分。
-TRAINED_PREFIXES = ("trunk.", "value.")
+TRAINED_PREFIXES = ("trunk.", "trunk_norm.", "value.")
 
 #: 512x4 结构下与 `server/crates/ai-model/src/forward.rs` 一致的全部张量名。
 EXPECTED_TENSORS = {
@@ -69,7 +69,9 @@ EXPECTED_TENSORS = {
     "hero_head.0.bias",
     "hero_head.1.weight",
     "hero_head.1.bias",
-} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")}
+} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")} | {
+    f"trunk_norm.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")
+}
 
 
 def _write_dataset(

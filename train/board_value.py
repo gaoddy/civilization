@@ -484,7 +484,7 @@ def train_model(
                     val_wins = mx.array(labels[val_indices[:val_batch_size]])
                     val_loss_mx = _logistic_loss(model, val_a, val_b, val_wins)
                     mx.eval(val_loss_mx)
-                    val_loss = float(val_loss_mx.item())
+                    val_loss = float(val_loss_mx.item())  # ty: ignore[invalid-argument-type]  # 标量 item() 运行时是 float; pyi 含 complex
 
                 if handle is not None:
                     log_entry = {
