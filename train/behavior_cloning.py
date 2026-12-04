@@ -23,7 +23,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import mlx.core as mx
 import mlx.optimizers as optim
@@ -386,7 +386,7 @@ def train_model(
                 mx.eval(loss, grads)
                 final_loss = float(loss.item())
                 _apply_trainable_update(model, optimizer, grads)
-                mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+                mx.eval(model.parameters())
             accuracy, epoch_loss = evaluate(model, dataset)
             final_loss = epoch_loss
             print(
@@ -423,7 +423,7 @@ def _apply_trainable_update(
     model: Policy, optimizer: optim.Adam, grads: Any
 ) -> None:
     """只把可训练前缀的梯度交给优化器、其余张量不更新。"""
-    flat_params = _flat(model.parameters())  # type: ignore[no-untyped-call]
+    flat_params = _flat(model.parameters())
     flat_grads = _flat(grads)
     trainable = {
         name: flat_params[name]
@@ -441,7 +441,7 @@ def _apply_trainable_update(
 
 
 def _flat(tree: Any) -> dict[str, mx.array]:
-    return cast(dict[str, mx.array], dict(mlx_utils.tree_flatten(tree)))
+    return dict(mlx_utils.tree_flatten(tree))
 
 
 def _open_log(path: str | Path | None) -> Any:

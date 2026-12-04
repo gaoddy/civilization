@@ -49,14 +49,14 @@ def _model(seed: int = 0) -> Policy:
 
 def _optimizer(model: Policy) -> optim.Optimizer:
     optimizer = optim.AdamW(learning_rate=LEARNING_RATE)
-    optimizer.init(model.parameters())  # type: ignore[no-untyped-call]
+    optimizer.init(model.parameters())
     return optimizer
 
 
 def _parameters(model: Policy) -> dict[str, np.ndarray]:
     flattened = cast(
         list[tuple[str, mx.array]],
-        mlx_utils.tree_flatten(model.parameters()),  # type: ignore[no-untyped-call]
+        mlx_utils.tree_flatten(model.parameters()),
     )
     return {name: np.array(array) for name, array in flattened}
 
@@ -65,7 +65,7 @@ def _loss(model: Policy) -> mx.array:
     total = mx.array(0.0, dtype=mx.float32)
     flattened = cast(
         list[tuple[str, mx.array]],
-        mlx_utils.tree_flatten(model.parameters()),  # type: ignore[no-untyped-call]
+        mlx_utils.tree_flatten(model.parameters()),
     )
     for _, array in flattened:
         total = total + mx.sum(array * array)
@@ -76,7 +76,7 @@ def _train_step(model: Policy, optimizer: optim.Optimizer) -> None:
     """一次梯度步进;损失只依赖参数,测试不引入随机采样。"""
     grads = mx.grad(_loss)(model)
     optimizer.update(model, grads)
-    mx.eval(model.parameters(), optimizer.state)  # type: ignore[no-untyped-call]
+    mx.eval(model.parameters(), optimizer.state)
 
 
 def test_checkpoint_round_trip(tmp_path):
@@ -220,7 +220,7 @@ def test_resume_equals_continuous_training(tmp_path):
         mlx_utils.tree_unflatten(list(model_state.items())), strict=True
     )
     resumed_optimizer.state = optimizer_state
-    mx.eval(resumed.parameters(), resumed_optimizer.state)  # type: ignore[no-untyped-call]
+    mx.eval(resumed.parameters(), resumed_optimizer.state)
 
     _train_step(resumed, resumed_optimizer)  # step 2, 重载后
     actual = _parameters(resumed)

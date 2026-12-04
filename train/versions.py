@@ -17,7 +17,7 @@ EXPECTED = {
 def installed() -> dict[str, str]:
     return {
         "python": ".".join(map(str, sys.version_info[:3])),
-        "mlx": mx.__version__,  # type: ignore[attr-defined]  # pyi 未声明但运行时存在
+        "mlx": mx.__version__,  # ty: ignore[missing-attribute]  # pyi 未声明但运行时存在
         "numpy": np.__version__,
         "safetensors": safetensors.__version__,
     }

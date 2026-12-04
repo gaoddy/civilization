@@ -85,7 +85,7 @@ def save_checkpoint(
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
         raise ValueError(f"检查点 step 必须是非负整数,实际为 {step!r}")
     tensors: dict[str, np.ndarray] = {}
-    for name, array in _flatten(model.parameters()):  # type: ignore[no-untyped-call]
+    for name, array in _flatten(model.parameters()):
         tensors[MODEL_PREFIX + name] = _numpy_leaf(f"{MODEL_PREFIX}{name}", array)
 
     state = optimizer.state if isinstance(optimizer, optim.Optimizer) else optimizer
