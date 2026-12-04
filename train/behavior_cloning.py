@@ -44,10 +44,16 @@ from train.model import (
     save_safetensors,
 )
 
-DEFAULT_EPOCHS = 3
-DEFAULT_BATCH_SIZE = 256
+DEFAULT_EPOCHS = 20
+DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 3e-4
 DEFAULT_EVAL_BATCH = 512
+#: 从演示里划出的验证集比例, 只用于早停。
+DEFAULT_VALIDATION_SPLIT = 0.2
+#: 每多少 epoch 在验证集上评估一次。
+DEFAULT_EVAL_INTERVAL = 2
+#: 连续多少次评估无改善就停止。
+DEFAULT_PATIENCE = 5
 #: 演示文件硬上限; 超过直接拒绝, 避免 GB 级输入把内存吃穿。
 DEFAULT_MAX_DEMOS_BYTES = 512 * 1024 * 1024
 #: 超过该体积先告警, 提示演示数据已到需要压缩/分批的规模。
@@ -88,6 +94,12 @@ class BehaviorCloningResult:
     accuracy: float
     initial_loss: float
     final_loss: float
+    kind_accuracy: float
+    random_baseline: float
+    validation_accuracy: float
+    validation_samples: int
+    early_stopped: bool
+    best_epoch: int
 
 
 # ---------------------------------------------------------------------------
@@ -352,6 +364,128 @@ def evaluate(
     return correct / count, total_loss / count
 
 
+def evaluate_with_kind_accuracy(
+    model: Policy,
+    dataset: DemoDataset,
+    indices: Sequence[int] | npt.NDArray[np.int64] | None = None,
+) -> dict[str, float]:
+    """返回 top-1 准确率、交叉熵、kind 准确率与随机基线。
+
+    56 个候选里 top-1 太苛刻; 按候选的动作类别(kind)比较更能反映策略
+    是否学到教师的动作类型。随机基线取 `1 / 平均候选数`。
+    """
+    order = (
+        np.arange(dataset.samples, dtype=np.int64)
+        if indices is None
+        else np.asarray(indices, dtype=np.int64)
+    )
+    if order.size == 0:
+        return {
+            "top1_accuracy": 0.0,
+            "loss": 0.0,
+            "kind_accuracy": 0.0,
+            "random_baseline": 0.0,
+            "samples": 0.0,
+        }
+
+    correct = 0
+    kind_correct = 0
+    total_loss = 0.0
+    counts_all: list[npt.NDArray[np.int64]] = []
+    for start in range(0, int(order.size), DEFAULT_EVAL_BATCH):
+        chunk = order[start : start + DEFAULT_EVAL_BATCH]
+        counts = np.array([len(dataset.features[int(i)]) for i in chunk], dtype=np.int64)
+        counts_all.append(counts)
+        for count in np.unique(counts):
+            bucket_mask = counts == count
+            bucket_indices = chunk[bucket_mask]
+            if bucket_indices.size == 0:
+                continue
+
+            B = int(bucket_indices.size)
+            C = int(count)
+
+            obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
+            features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
+            cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
+            heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
+            skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
+            targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
+            kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
+            offsets = np.arange(B + 1, dtype=np.int64) * C
+            actions = np.array(
+                [dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64
+            )
+
+            logps_bucket, _, _ = model.score_batch(
+                mx.array(obs_batch),
+                mx.array(features_batch),
+                mx.array(cards_batch),
+                mx.array(heroes_batch),
+                mx.array(skills_batch),
+                mx.array(targets_batch),
+                mx.array(kinds_batch),
+                mx.array(offsets),
+                mx.array(actions),
+            )
+            mx.eval(logps_bucket)
+            predictions = np.array(
+                [
+                    int(mx.argmax(_logits(model, dataset, int(i))))
+                    for i in bucket_indices
+                ],
+                dtype=np.int64,
+            )
+            correct += int(np.sum(predictions == actions))
+            rows = np.arange(B)
+            kind_correct += int(
+                np.sum(kinds_batch[rows, predictions] == kinds_batch[rows, actions])
+            )
+            total_loss += float(np.sum(np.array(-logps_bucket, dtype=np.float64)))
+
+    count = int(order.size)
+    avg_candidates = float(np.concatenate(counts_all).mean())
+    return {
+        "top1_accuracy": correct / count,
+        "loss": total_loss / count,
+        "kind_accuracy": kind_correct / count,
+        "random_baseline": (1.0 / avg_candidates) if avg_candidates > 0 else 0.0,
+        "samples": float(count),
+    }
+
+
+@dataclass
+class _ValidationTracker:
+    """记录验证集最佳准确率与权重, 负责 patience 判定与恢复。"""
+
+    patience: int
+    min_delta: float
+    best_accuracy: float = -1.0
+    best_epoch: int = 0
+    best_weights: Any = None
+    counter: int = 0
+    triggered: bool = False
+
+    def update(self, accuracy: float, epoch: int, model: Policy) -> bool:
+        # 第一次评估无条件记最佳, 避免 min_delta 较大时没有任何最佳权重可恢复。
+        if self.best_weights is None or accuracy > self.best_accuracy + self.min_delta:
+            self.best_accuracy = accuracy
+            self.best_epoch = epoch
+            self.counter = 0
+            # MLX 数组不可变; 保存参数树引用即可固定最佳权重。
+            self.best_weights = model.parameters()
+            return False
+        self.counter += 1
+        if self.counter >= self.patience:
+            self.triggered = True
+            return True
+        return False
+
+    def restore(self, model: Policy) -> None:
+        if self.best_weights is not None:
+            model.update(self.best_weights)
+
+
 def train_model(
     model: Policy,
     dataset: DemoDataset,
@@ -360,13 +494,28 @@ def train_model(
     batch_size: int = DEFAULT_BATCH_SIZE,
     lr: float = DEFAULT_LR,
     seed: int = 0,
+    validation_split: float = DEFAULT_VALIDATION_SPLIT,
+    eval_interval: int = DEFAULT_EVAL_INTERVAL,
+    patience: int = DEFAULT_PATIENCE,
+    early_stopping_min_delta: float = 1e-4,
     log_path: str | Path | None = None,
 ) -> BehaviorCloningResult:
-    """跑 `epochs` 轮交叉熵训练、返回训练前后的准确率与损失。"""
+    """跑最多 `epochs` 轮交叉熵训练, 验证集早停并返回评估结果。
+
+    20% 演示划作验证集, 每 `eval_interval` 轮在验证集上评估一次
+    top-1 准确率; 连续 `patience` 次无改善就恢复最佳权重并停止。
+    验证集不参与训练。
+    """
     if epochs < 1:
         raise ValueError("epochs 至少为 1")
     if batch_size < 1:
         raise ValueError("batch_size 至少为 1")
+    if eval_interval < 1:
+        raise ValueError("eval_interval 至少为 1")
+    if patience < 1:
+        raise ValueError("patience 至少为 1")
+    if not 0.0 <= validation_split < 1.0:
+        raise ValueError("validation_split 必须在 [0, 1) 内")
     if dataset.samples < 1:
         raise ValueError("演示没有样本")
 
@@ -374,21 +523,35 @@ def train_model(
     loss_and_grad = value_and_grad(model, _batch_loss)
     optimizer = optim.Adam(learning_rate=lr)
     rng = np.random.default_rng(seed)
+
+    if validation_split > 0.0 and dataset.samples > 1:
+        shuffled = rng.permutation(dataset.samples).astype(np.int64)
+        val_size = max(1, int(dataset.samples * validation_split))
+        val_indices = shuffled[:val_size]
+        train_indices = shuffled[val_size:]
+    else:
+        val_indices = np.array([], dtype=np.int64)
+        train_indices = np.arange(dataset.samples, dtype=np.int64)
+
+    tracker = _ValidationTracker(patience, early_stopping_min_delta)
     handle = _open_log(log_path)
-    final_loss = initial_loss
     accuracy = initial_accuracy
+    validation_accuracy = 0.0
+    completed_epochs = 0
     try:
         for epoch in range(epochs):
-            order = rng.permutation(dataset.samples)
-            for start in range(0, dataset.samples, batch_size):
-                batch = [int(index) for index in order[start : start + batch_size]]
+            order = rng.permutation(train_indices.size)
+            for start in range(0, int(train_indices.size), batch_size):
+                batch = [
+                    int(train_indices[index])
+                    for index in order[start : start + batch_size]
+                ]
                 loss, grads = loss_and_grad(model, dataset, batch)
                 mx.eval(loss, grads)
-                final_loss = float(loss.item())
                 _apply_trainable_update(model, optimizer, grads)
                 mx.eval(model.parameters())
+            completed_epochs = epoch + 1
             accuracy, epoch_loss = evaluate(model, dataset)
-            final_loss = epoch_loss
             print(
                 f"epoch {epoch + 1}/{epochs}：loss={epoch_loss:.6f} accuracy={accuracy:.4f}"
             )
@@ -405,17 +568,64 @@ def train_model(
                     + "\n"
                 )
                 handle.flush()
+
+            if val_indices.size == 0:
+                continue
+            if (epoch + 1) % eval_interval != 0 and epoch + 1 != epochs:
+                continue
+            validation_accuracy = evaluate_with_kind_accuracy(
+                model, dataset, val_indices
+            )["top1_accuracy"]
+            if handle is not None:
+                handle.write(
+                    json.dumps(
+                        {
+                            "kind": "validation",
+                            "epoch": epoch + 1,
+                            "accuracy": validation_accuracy,
+                        }
+                    )
+                    + "\n"
+                )
+                handle.flush()
+            if tracker.update(validation_accuracy, epoch + 1, model):
+                tracker.restore(model)
+                if handle is not None:
+                    handle.write(
+                        json.dumps(
+                            {
+                                "kind": "early_stop",
+                                "epoch": epoch + 1,
+                                "best_epoch": tracker.best_epoch,
+                                "best_accuracy": tracker.best_accuracy,
+                            }
+                        )
+                        + "\n"
+                    )
+                    handle.flush()
+                break
     finally:
         if handle is not None:
             handle.close()
 
+    final_metrics = evaluate_with_kind_accuracy(model, dataset)
     return BehaviorCloningResult(
-        epochs=epochs,
+        epochs=completed_epochs,
         samples=dataset.samples,
         initial_accuracy=initial_accuracy,
-        accuracy=accuracy,
+        accuracy=final_metrics["top1_accuracy"],
         initial_loss=initial_loss,
-        final_loss=final_loss,
+        final_loss=final_metrics["loss"],
+        kind_accuracy=final_metrics["kind_accuracy"],
+        random_baseline=final_metrics["random_baseline"],
+        validation_accuracy=(
+            tracker.best_accuracy
+            if tracker.best_accuracy >= 0.0
+            else validation_accuracy
+        ),
+        validation_samples=int(val_indices.size),
+        early_stopped=tracker.triggered,
+        best_epoch=tracker.best_epoch,
     )
 
 
@@ -495,11 +705,18 @@ def write_summary(
     target = Path(out_dir) / SUMMARY_FILE
     payload = {
         "accuracy": result.accuracy,
+        "top1_accuracy": result.accuracy,
+        "kind_accuracy": result.kind_accuracy,
+        "random_baseline": result.random_baseline,
         "initial_accuracy": result.initial_accuracy,
         "initial_loss": result.initial_loss,
         "final_loss": result.final_loss,
         "epochs": result.epochs,
         "samples": result.samples,
+        "early_stopped": result.early_stopped,
+        "best_epoch": result.best_epoch,
+        "validation_accuracy": result.validation_accuracy,
+        "validation_samples": result.validation_samples,
         "strategy_version": dataset.strategy_version,
         "hidden": config.hidden,
         "layers": config.layers,
@@ -567,9 +784,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"错误：{error}", file=sys.stderr)
         return 1
 
+    stop = f"早停于第 {result.best_epoch} 轮" if result.early_stopped else "未触发早停"
     print(
-        f"行为克隆完成：{result.epochs} 轮、{result.samples} 条演示、"
+        f"行为克隆完成：{result.epochs} 轮({stop})、{result.samples} 条演示、"
         f"准确率 {result.initial_accuracy:.4f} → {result.accuracy:.4f}、"
+        f"kind {result.kind_accuracy:.4f}(随机 {result.random_baseline:.4f})、"
         f"产物写入 {Path(args.out)}"
     )
     return 0

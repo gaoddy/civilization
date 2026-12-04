@@ -357,6 +357,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 final_loss=result.final_loss,
                 train_pairs=result.train_pairs,
                 held_out_pairs=result.held_out_pairs,
+                early_stopped=False,
+                best_step=0,
+                final_held_out_loss=result.final_loss,
+                weight_decay=0.0,
             )
             save_deploy(model, controls.dataset.header, args.out, placeholder)
         summary = {"arm": args.arm, **asdict(result)}

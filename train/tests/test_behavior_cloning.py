@@ -15,10 +15,16 @@ from safetensors import safe_open
 from safetensors.numpy import load_file
 
 from train.behavior_cloning import (
+    DEFAULT_BATCH_SIZE,
+    DEFAULT_EPOCHS,
+    DEFAULT_EVAL_INTERVAL,
+    DEFAULT_PATIENCE,
+    DEFAULT_VALIDATION_SPLIT,
     DEPLOY_FILE,
     SUMMARY_FILE,
     DemoDataset,
     evaluate,
+    evaluate_with_kind_accuracy,
     load_demos,
     load_init,
     main,
@@ -464,6 +470,96 @@ def test_main_accepts_multiple_demo_files(tmp_path: Path) -> None:
 
     assert code == 0
     assert (out / DEPLOY_FILE).is_file()
+
+
+def test_behavior_cloning_defaults_follow_foundation_plan() -> None:
+    """计划 2.2：20 epoch、batch 512、20% 验证集、每 2 epoch 评估、patience 5。"""
+    assert DEFAULT_EPOCHS == 20
+    assert DEFAULT_BATCH_SIZE == 512
+    assert pytest.approx(DEFAULT_VALIDATION_SPLIT) == 0.2
+    assert DEFAULT_EVAL_INTERVAL == 2
+    assert DEFAULT_PATIENCE == 5
+
+
+def test_evaluate_with_kind_accuracy_reports_kind_and_random_baseline(
+    tmp_path: Path,
+) -> None:
+    """kind 准确率按候选 kind 比对; 随机基线取 1 / 平均候选数。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    _write_demos(demos, count=64, kinds=(1, 1, 2, 2), chosen=3)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    metrics = evaluate_with_kind_accuracy(model, dataset)
+
+    assert 0.0 <= metrics["top1_accuracy"] <= 1.0
+    assert 0.0 <= metrics["kind_accuracy"] <= 1.0
+    assert metrics["random_baseline"] == pytest.approx(1.0 / 4.0)
+    assert metrics["samples"] == 64
+    assert metrics["loss"] >= 0.0
+
+
+def test_train_model_early_stops_on_validation_accuracy(tmp_path: Path) -> None:
+    """验证准确率连续 patience 次无改善时停止, 并恢复最佳权重。"""
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    _write_demos(demos, count=64)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    result = train_model(
+        model,
+        dataset,
+        epochs=20,
+        batch_size=16,
+        lr=3e-4,
+        seed=0,
+        eval_interval=1,
+        patience=1,
+        early_stopping_min_delta=1.0,
+    )
+
+    assert result.early_stopped is True
+    assert result.best_epoch == 1
+    assert result.epochs == 2
+    assert 0.0 <= result.validation_accuracy <= 1.0
+    assert 0 < result.validation_samples < dataset.samples
+
+
+def test_main_writes_kind_accuracy_and_early_stopping_fields(tmp_path: Path) -> None:
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    out = tmp_path / "behavior-cloning"
+    _write_init(init)
+    _write_demos(demos, count=64)
+
+    assert (
+        main(
+            [
+                "--demos",
+                str(demos),
+                "--init",
+                str(init),
+                "--out",
+                str(out),
+                "--epochs",
+                "2",
+            ]
+        )
+        == 0
+    )
+
+    summary = json.loads((out / SUMMARY_FILE).read_text(encoding="utf-8"))
+    assert 0.0 <= summary["kind_accuracy"] <= 1.0
+    assert summary["top1_accuracy"] == pytest.approx(summary["accuracy"])
+    assert summary["random_baseline"] == pytest.approx(0.25)
+    assert summary["early_stopped"] is False
+    assert isinstance(summary["best_epoch"], int)
+    assert 0.0 <= summary["validation_accuracy"] <= 1.0
+    assert summary["validation_samples"] > 0
 
 
 def test_evaluate_accuracy_matches_per_sample_argmax_with_mixed_candidate_counts(
