@@ -16,7 +16,11 @@ from safetensors.numpy import load_file
 
 from train.board_value import (
     CARD_EMB,
+    DEFAULT_EVAL_INTERVAL,
     DEFAULT_HELD_OUT,
+    DEFAULT_PATIENCE,
+    DEFAULT_STEPS,
+    DEFAULT_WEIGHT_DECAY,
     FEATURE_DIM,
     HIDDEN,
     LAYERS,
@@ -383,7 +387,9 @@ def test_train_model_updates_hero_embedding_of_used_hero_only(tmp_path: Path) ->
     )
     before = {name: np.array(array) for name, array in _flat(model).items()}
 
-    train_model(model, dataset, steps=2, seed=0, batch_size=4)
+    # 本用例只验证梯度掩码: 固定 weight_decay=0, 避免 AdamW 的正则项
+    # 也衰减未使用英雄行。
+    train_model(model, dataset, steps=2, seed=0, batch_size=4, weight_decay=0.0)
 
     after = {name: np.array(array) for name, array in _flat(model).items()}
     # 数据集所有观测都是英雄 0：第 0 行必须更新、第 1 行梯度为零不得变化。
@@ -562,3 +568,62 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
     assert np.isfinite(summary["ece"])
+    # 早停口径必须进入摘要、供 Rust manifest 与报告读取。
+    assert summary["early_stopped"] is False
+    assert summary["best_step"] == 1
+    assert np.isfinite(summary["final_held_out_loss"])
+    assert summary["weight_decay"] == pytest.approx(DEFAULT_WEIGHT_DECAY)
+
+
+def test_training_defaults_follow_foundation_plan() -> None:
+    """计划 1.2/1.3 的默认口径：2 万步上限、每 500 步评估、patience 5、wd 1e-3。"""
+    assert DEFAULT_STEPS == 20_000
+    assert DEFAULT_EVAL_INTERVAL == 500
+    assert DEFAULT_PATIENCE == 5
+    assert pytest.approx(DEFAULT_WEIGHT_DECAY) == 1e-3
+
+
+def test_train_model_early_stops_on_held_out_and_reports_best_step(tmp_path: Path) -> None:
+    """held-out loss 连续 patience 次无改善时停止, 并记录最佳步数。"""
+    _write_dataset(tmp_path, pairs=64)
+    dataset = load_dataset(tmp_path)
+    model = _small_model(dataset.header["obs_dim"])
+
+    result = train_model(
+        model,
+        dataset,
+        steps=200,
+        batch_size=8,
+        eval_interval=10,
+        patience=1,
+        early_stopping_min_delta=1.0,
+        seed=0,
+    )
+
+    assert result.early_stopped is True
+    assert result.steps == 20
+    assert result.best_step == 10
+    assert np.isfinite(result.final_held_out_loss)
+
+
+def test_train_model_weight_decay_changes_parameter_update(tmp_path: Path) -> None:
+    """weight_decay 必须真的进入优化器：相同种子与数据下参数更新不同。"""
+    _write_dataset(tmp_path)
+    dataset = load_dataset(tmp_path)
+
+    mx.random.seed(0)
+    without = _small_model(dataset.header["obs_dim"])
+    mx.random.seed(0)
+    with_decay = _small_model(dataset.header["obs_dim"])
+
+    train_model(without, dataset, steps=5, batch_size=4, lr=1e-2, weight_decay=0.0, seed=0)
+    train_model(with_decay, dataset, steps=5, batch_size=4, lr=1e-2, weight_decay=0.5, seed=0)
+
+    before = {name: np.array(array) for name, array in _flat(without).items()}
+    after = _flat(with_decay)
+    changed = [
+        name
+        for name, array in before.items()
+        if name.startswith(TRAINED_PREFIXES) and not np.array_equal(np.array(after[name]), array)
+    ]
+    assert changed, "weight_decay 应改变至少一个可训练张量的更新结果"

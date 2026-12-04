@@ -41,10 +41,16 @@ FEATURE_DIM = 42
 #: Rust `ai_train::DATA_SCHEMA_VERSION`。
 DATA_SCHEMA_VERSION = 2
 
-DEFAULT_STEPS = 50_000
+DEFAULT_STEPS = 20_000
 DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 3e-4
+#: L2 正则; 与 Rust `BoardValueConfig::weight_decay` 默认值一致。
+DEFAULT_WEIGHT_DECAY = 1e-3
 DEFAULT_LOG_EVERY = 100
+#: 早停评估间隔; 每这么多步在 held-out 上评估一次。
+DEFAULT_EVAL_INTERVAL = 500
+#: 连续多少次评估无改善就停止。
+DEFAULT_PATIENCE = 5
 DEFAULT_EVAL_BATCH = 1024
 #: 分层留出比例; 与 Rust `BoardValueConfig::held_out` 默认值一致。
 DEFAULT_HELD_OUT = 0.2
@@ -89,6 +95,10 @@ class TrainingResult:
     final_loss: float
     train_pairs: int
     held_out_pairs: int
+    early_stopped: bool
+    best_step: int
+    final_held_out_loss: float
+    weight_decay: float
 
 
 # ---------------------------------------------------------------------------
@@ -313,33 +323,36 @@ def split_indices(
 class EarlyStopping:
     """早停机制：validation loss 不再改善时停止训练并恢复最佳权重。"""
 
-    def __init__(self, patience: int = 10, min_delta: float = 1e-4):
+    def __init__(self, patience: int = DEFAULT_PATIENCE, min_delta: float = 1e-4):
         """
         Args:
             patience: 允许多少次评估无改善后触发早停.
             min_delta: 最小改进阈值, 小于此值视为无改善.
         """
+        if patience < 1:
+            raise ValueError("patience 至少为 1")
         self.patience = patience
         self.min_delta = min_delta
         self.best_loss = float("inf")
+        self.best_step = 0
         self.counter = 0
-        self.best_weights: dict[str, mx.array] | None = None
+        self.best_weights: Any = None
         self.triggered = False
 
-    def step(self, val_loss: float, model: Policy) -> bool:
+    def step(self, val_loss: float, model: Policy, step: int) -> bool:
         """记录一次验证结果, 返回是否应该停止训练."""
         if val_loss < self.best_loss - self.min_delta:
             self.best_loss = val_loss
+            self.best_step = step
             self.counter = 0
-            params = model.parameters()
-            self.best_weights = {k: v for k, v in params.items()}
+            # MLX 数组不可变; 保存参数树的引用即可固定最佳权重。
+            self.best_weights = model.parameters()
             return False
-        else:
-            self.counter += 1
-            if self.counter >= self.patience:
-                self.triggered = True
-                return True
-            return False
+        self.counter += 1
+        if self.counter >= self.patience:
+            self.triggered = True
+            return True
+        return False
 
     def restore_best(self, model: Policy) -> None:
         """恢复最佳权重到模型。"""
@@ -405,18 +418,24 @@ def train_model(
     seed: int = 0,
     batch_size: int = DEFAULT_BATCH_SIZE,
     lr: float = DEFAULT_LR,
+    weight_decay: float = DEFAULT_WEIGHT_DECAY,
     log_every: int = DEFAULT_LOG_EVERY,
+    eval_interval: int = DEFAULT_EVAL_INTERVAL,
+    patience: int = DEFAULT_PATIENCE,
     held_out: float = DEFAULT_HELD_OUT,
-    val_split: float = 0.1,
-    early_stopping_patience: int = 10,
     early_stopping_min_delta: float = 1e-4,
     log_path: str | Path | None = None,
 ) -> TrainingResult:
     """做 `steps` 次小批量 Bradley-Terry 更新并返回留出集指标。
 
+    早停直接在分层 held-out 上评估：每 `eval_interval` 步计算一次 held-out
+    loss, 连续 `patience` 次无改善就恢复最佳权重并停止。held-out 从不进入
+    训练批次, 因此早停选择不会把训练样本泄漏进验证读数。
+
     Args:
-        val_split: 从训练集划分出的验证集比例, 用于早停判断.
-        early_stopping_patience: 早停耐心轮数.
+        weight_decay: Adam 的 L2 正则系数.
+        eval_interval: 早停评估间隔(步).
+        patience: 允许多少次评估无改善.
         early_stopping_min_delta: 早停最小改进阈值.
     """
     if steps < 1:
@@ -425,6 +444,10 @@ def train_model(
         raise ValueError("batch_size 至少为 1")
     if log_every < 1:
         raise ValueError("log_every 至少为 1")
+    if eval_interval < 1:
+        raise ValueError("eval_interval 至少为 1")
+    if weight_decay < 0.0:
+        raise ValueError("weight_decay 不能为负")
     if dataset.pairs < 1:
         raise ValueError("数据集没有棋盘对")
 
@@ -436,26 +459,20 @@ def train_model(
     # 记录原始训练集大小, 用于返回结果统计
     original_train_size = train_indices.size
 
-    # Validation split：从训练集中划分出验证集用于早停
     rng = np.random.default_rng(seed)
-    if val_split > 0 and train_indices.size > 1:
-        val_size = max(1, int(train_indices.size * val_split))
-        shuffled = rng.permutation(train_indices)
-        val_indices = shuffled[:val_size]
-        train_indices = shuffled[val_size:]
-    else:
-        val_indices = np.array([], dtype=np.int64)
-
     obs = mx.array(dataset.obs)
     obs_a_indices = dataset.obs_a
     obs_b_indices = dataset.obs_b
     labels = dataset.a_wins
     loss_and_grad = value_and_grad(model, _logistic_loss)
-    optimizer = optim.Adam(learning_rate=lr)
-    early_stopping = EarlyStopping(early_stopping_patience, early_stopping_min_delta)
+    # MLX 的 `Adam` 不带 weight_decay; `AdamW` 是解耦 weight decay,
+    # `weight_decay=0` 时与 `Adam` 等价。
+    optimizer = optim.AdamW(learning_rate=lr, weight_decay=weight_decay)
+    early_stopping = EarlyStopping(patience, early_stopping_min_delta)
 
     handle = _open_log(log_path)
     final_loss = float("nan")
+    final_held_out_loss = float("nan")
     actual_steps = 0
     try:
         for step in range(steps):
@@ -475,43 +492,46 @@ def train_model(
             mx.eval(model.parameters())
             actual_steps = step + 1
 
-            # 每 log_every 步计算 validation loss 并检查早停
             if (step + 1) % log_every == 0 or step + 1 == steps:
-                val_loss = final_loss  # 默认用训练 loss
-                if val_indices.size > 0:
-                    val_batch_size = min(DEFAULT_EVAL_BATCH, val_indices.size)
-                    val_a = obs[mx.array(obs_a_indices[val_indices[:val_batch_size]])]
-                    val_b = obs[mx.array(obs_b_indices[val_indices[:val_batch_size]])]
-                    val_wins = mx.array(labels[val_indices[:val_batch_size]])
-                    val_loss_mx = _logistic_loss(model, val_a, val_b, val_wins)
-                    mx.eval(val_loss_mx)
-                    val_loss = float(val_loss_mx.item())  # ty: ignore[invalid-argument-type]  # 标量 item() 运行时是 float; pyi 含 complex
+                _write_log(
+                    handle,
+                    {"kind": "step", "step": step + 1, "loss": final_loss},
+                )
 
-                if handle is not None:
-                    log_entry = {
-                        "kind": "step",
+            # 早停只在分层 held-out 上评估; 数据太少没有留出集时跳过。
+            if held_indices.size == 0:
+                continue
+            if (step + 1) % eval_interval != 0 and step + 1 != steps:
+                continue
+            final_held_out_loss = _held_out_loss(model, dataset, held_indices)
+            if (step + 1) % eval_interval == 0:
+                _write_log(
+                    handle,
+                    {
+                        "kind": "eval",
                         "step": step + 1,
-                        "loss": final_loss,
-                        "val_loss": val_loss,
-                    }
-                    handle.write(json.dumps(log_entry) + "\n")
-                    handle.flush()
-
-                # 早停判断
-                if val_indices.size > 0 and early_stopping.step(val_loss, model):
-                    if handle is not None:
-                        stop_entry = {
-                            "kind": "early_stop",
-                            "step": step + 1,
-                            "best_loss": early_stopping.best_loss,
-                        }
-                        handle.write(json.dumps(stop_entry) + "\n")
-                    early_stopping.restore_best(model)
-                    break
+                        "held_out_loss": final_held_out_loss,
+                    },
+                )
+            if early_stopping.step(final_held_out_loss, model, step + 1):
+                _write_log(
+                    handle,
+                    {
+                        "kind": "early_stop",
+                        "step": step + 1,
+                        "best_step": early_stopping.best_step,
+                        "best_loss": early_stopping.best_loss,
+                    },
+                )
+                early_stopping.restore_best(model)
+                final_held_out_loss = early_stopping.best_loss
+                break
     finally:
         if handle is not None:
             handle.close()
 
+    if not math.isfinite(final_held_out_loss):
+        final_held_out_loss = final_loss
     probabilities = pair_probabilities(model, dataset, held_indices)
     held_labels = labels[held_indices]
     return TrainingResult(
@@ -521,7 +541,38 @@ def train_model(
         final_loss=final_loss,
         train_pairs=int(original_train_size),
         held_out_pairs=int(held_indices.size),
+        early_stopped=early_stopping.triggered,
+        best_step=early_stopping.best_step,
+        final_held_out_loss=final_held_out_loss,
+        weight_decay=weight_decay,
     )
+
+
+def _held_out_loss(
+    model: Policy, dataset: Dataset, indices: npt.NDArray[np.int64]
+) -> float:
+    """在 held-out 对上的平均 Bradley-Terry loss。"""
+    if indices.size == 0:
+        return float("nan")
+    total = 0.0
+    for start in range(0, indices.size, DEFAULT_EVAL_BATCH):
+        chunk = indices[start : start + DEFAULT_EVAL_BATCH]
+        loss = _logistic_loss(
+            model,
+            mx.array(dataset.obs[dataset.obs_a[chunk]]),
+            mx.array(dataset.obs[dataset.obs_b[chunk]]),
+            mx.array(dataset.a_wins[chunk]),
+        )
+        mx.eval(loss)
+        total += float(loss.item()) * chunk.size  # ty: ignore[invalid-argument-type]  # 标量 item() 运行时是 float; pyi 含 complex
+    return total / float(indices.size)
+
+
+def _write_log(handle: Any, entry: Mapping[str, Any]) -> None:
+    if handle is None:
+        return
+    handle.write(json.dumps(entry) + "\n")
+    handle.flush()
 
 
 def _apply_trainable_update(
@@ -614,6 +665,10 @@ def write_summary(
         "train_pairs": result.train_pairs,
         "held_out_pairs": result.held_out_pairs,
         "steps": result.steps,
+        "early_stopped": result.early_stopped,
+        "best_step": result.best_step,
+        "final_held_out_loss": result.final_held_out_loss,
+        "weight_decay": result.weight_decay,
         "strategy_version": _header_str(header, "strategy_version"),
     }
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -636,12 +691,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=DEFAULT_LR)
+    parser.add_argument("--weight-decay", type=float, default=DEFAULT_WEIGHT_DECAY)
     parser.add_argument("--log-every", type=int, default=DEFAULT_LOG_EVERY)
+    parser.add_argument("--eval-interval", type=int, default=DEFAULT_EVAL_INTERVAL)
+    parser.add_argument("--patience", type=int, default=DEFAULT_PATIENCE)
     parser.add_argument(
         "--held-out",
         type=float,
         default=DEFAULT_HELD_OUT,
-        help="分层留出比例, 只用于 Brier/ECE (默认 0.2)",
+        help="分层留出比例, 用于早停与 Brier/ECE (默认 0.2)",
     )
     args = parser.parse_args(argv)
 
@@ -657,7 +715,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             seed=args.seed,
             batch_size=args.batch_size,
             lr=args.lr,
+            weight_decay=args.weight_decay,
             log_every=args.log_every,
+            eval_interval=args.eval_interval,
+            patience=args.patience,
             held_out=args.held_out,
             log_path=out / METRICS_FILE,
         )
@@ -667,8 +728,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"错误：{error}", file=sys.stderr)
         return 1
 
+    stop = f"早停于第 {result.best_step} 步" if result.early_stopped else "未触发早停"
     print(
-        f"训练完成：{result.steps} 步、训练 {result.train_pairs} 对、"
+        f"训练完成：{result.steps} 步({stop})、训练 {result.train_pairs} 对、"
         f"留出 {result.held_out_pairs} 对、brier={result.brier:.6f} "
         f"ece={result.ece:.6f}、产物写入 {Path(args.out)}"
     )

@@ -720,6 +720,8 @@ fn board_value_python_args(
         cfg.batch.to_string(),
         "--lr".to_string(),
         cfg.lr.to_string(),
+        "--weight-decay".to_string(),
+        cfg.weight_decay.to_string(),
         "--held-out".to_string(),
         cfg.held_out.to_string(),
     ]
@@ -821,6 +823,7 @@ fn board_value(args: &[String]) -> Result<(), String> {
         "steps": cfg.steps,
         "batch": cfg.batch,
         "lr": cfg.lr,
+        "weight_decay": cfg.weight_decay,
         "held_out_ratio": cfg.held_out,
         "seed": cfg.seed,
         "ablate_features": ablate,
@@ -2252,6 +2255,7 @@ mod tests {
             steps: 7,
             batch: 11,
             lr: 0.02,
+            weight_decay: 0.02,
             held_out: 0.25,
             seed: 3,
             ..ai_train::board_value::BoardValueConfig::default()
@@ -2265,6 +2269,7 @@ mod tests {
             "--seed 3",
             "--batch-size 11",
             "--lr 0.02",
+            "--weight-decay 0.02",
             "--held-out 0.25",
         ] {
             assert!(joined.contains(expected), "缺少 {expected}：{joined}");

@@ -26,6 +26,8 @@ pub struct BoardValueConfig {
     pub steps: usize,
     pub batch: usize,
     pub lr: f64,
+    /// AdamW 的解耦 weight decay；抑制过拟合，与早停配合使用。
+    pub weight_decay: f64,
     pub hidden: usize,
     pub layers: usize,
     pub card_emb: usize,
@@ -42,6 +44,7 @@ impl Default for BoardValueConfig {
             // 两边默认值不能再各说各话。
             batch: 512,
             lr: 0.0003,
+            weight_decay: 0.001,
             hidden: 512,
             layers: 4,
             card_emb: 32,
@@ -497,6 +500,19 @@ mod tests {
             playstyles: 1,
             board,
         }
+    }
+
+    #[test]
+    fn default_config_matches_training_plan() {
+        let cfg = BoardValueConfig::default();
+        assert_eq!(cfg.steps, 20_000);
+        assert_eq!(cfg.batch, 512);
+        assert!((cfg.lr - 0.0003).abs() < 1e-12);
+        assert!(
+            (cfg.weight_decay - 0.001).abs() < 1e-12,
+            "计划 1.3：默认 weight decay 0.001，实际 {}",
+            cfg.weight_decay
+        );
     }
 
     #[test]
