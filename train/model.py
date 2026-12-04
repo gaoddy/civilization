@@ -160,6 +160,9 @@ class Policy(Module):
             Linear(cfg.obs_dim if layer == 0 else cfg.hidden, cfg.hidden)
             for layer in range(cfg.layers)
         ]
+        self.trunk_norm: list[nn.LayerNorm] = [
+            nn.LayerNorm(cfg.hidden) for _ in range(cfg.layers)
+        ]
         self.cand: list[Linear] = [Linear(cfg.candidate_token, cfg.hidden)]
         self.attn: _Attn = _Attn(cfg.hidden)
         self.kind: Linear = Linear(cfg.hidden, ACTION_KIND_SLOTS)
@@ -234,8 +237,10 @@ class Policy(Module):
 
     def _trunk(self, obs: mx.array) -> mx.array:
         current = obs
-        for layer in self.trunk:
-            current = mx.maximum(layer(current), 0.0)
+        for layer, norm in zip(self.trunk, self.trunk_norm):
+            current = layer(current)
+            current = norm(current)
+            current = mx.maximum(current, 0.0)
         return current
 
     def _value(self, trunk: mx.array) -> mx.array:
