@@ -390,7 +390,7 @@ fn parse_config(text: &str) -> Result<FileConfig, String> {
 fn board_pairs(args: &[String]) -> Result<(), String> {
     let mut out = None;
     let mut obs_out = None;
-    let mut games = 2000usize;
+    let mut games = 7500usize;
     let mut seed = 0u64;
     let mut ablate = false;
     let mut iter = args.iter();

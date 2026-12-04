@@ -41,7 +41,7 @@ impl Default for BoardValueConfig {
             // 与 Python `train.board_value.DEFAULT_BATCH_SIZE` 一致：Rust 显式传给 Python，
             // 两边默认值不能再各说各话。
             batch: 512,
-            lr: 0.001,
+            lr: 0.0003,
             hidden: 512,
             layers: 4,
             card_emb: 32,

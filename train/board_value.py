@@ -40,7 +40,7 @@ FEATURE_DIM = 42
 #: Rust `ai_train::DATA_SCHEMA_VERSION`。
 DATA_SCHEMA_VERSION = 2
 
-DEFAULT_STEPS = 20_000
+DEFAULT_STEPS = 50_000
 DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 3e-4
 DEFAULT_LOG_EVERY = 100
@@ -53,7 +53,7 @@ SUMMARY_FILE = "board-value.json"
 METRICS_FILE = "metrics.jsonl"
 
 #: 只更新这些前缀下的张量。其余张量原样导出。
-TRAINED_PREFIXES = ("trunk.", "value.")
+TRAINED_PREFIXES = ("trunk.", "trunk_norm.", "value.")
 
 
 @dataclass(frozen=True)
@@ -307,6 +307,43 @@ def split_indices(
     return np.asarray(train, dtype=np.int64), np.asarray(held, dtype=np.int64)
 
 
+class EarlyStopping:
+    """早停机制：validation loss 不再改善时停止训练并恢复最佳权重。"""
+
+    def __init__(self, patience: int = 10, min_delta: float = 1e-4):
+        """
+        Args:
+            patience: 允许多少次评估无改善后触发早停.
+            min_delta: 最小改进阈值, 小于此值视为无改善.
+        """
+        self.patience = patience
+        self.min_delta = min_delta
+        self.best_loss = float("inf")
+        self.counter = 0
+        self.best_weights: dict[str, mx.array] | None = None
+        self.triggered = False
+
+    def step(self, val_loss: float, model: Policy) -> bool:
+        """记录一次验证结果, 返回是否应该停止训练."""
+        if val_loss < self.best_loss - self.min_delta:
+            self.best_loss = val_loss
+            self.counter = 0
+            params = model.parameters()
+            self.best_weights = {k: v for k, v in params.items()}  # type: ignore[no-untyped-call]
+            return False
+        else:
+            self.counter += 1
+            if self.counter >= self.patience:
+                self.triggered = True
+                return True
+            return False
+
+    def restore_best(self, model: Policy) -> None:
+        """恢复最佳权重到模型。"""
+        if self.best_weights is not None:
+            model.update(self.best_weights)
+
+
 # ---------------------------------------------------------------------------
 # 模型与训练
 # ---------------------------------------------------------------------------
@@ -345,8 +382,10 @@ def value_batch(model: Policy, obs: mx.array) -> mx.array:
     if obs.ndim != 2 or int(obs.shape[1]) != model.cfg.obs_dim:
         raise ValueError(f"观测形状 {tuple(obs.shape)} 应为 (batch, {model.cfg.obs_dim})")
     current = obs
-    for layer in model.trunk:
-        current = mx.maximum(current @ layer.weight.T + layer.bias, 0.0)
+    for layer, norm in zip(model.trunk, model.trunk_norm, strict=True):
+        current = current @ layer.weight.T + layer.bias
+        current = norm(current)
+        current = mx.maximum(current, 0.0)
     hidden = mx.maximum(current @ model.value[0].weight.T + model.value[0].bias, 0.0)
     return (hidden @ model.value[1].weight.T + model.value[1].bias).reshape(-1)
 
@@ -370,9 +409,18 @@ def train_model(
     lr: float = DEFAULT_LR,
     log_every: int = DEFAULT_LOG_EVERY,
     held_out: float = DEFAULT_HELD_OUT,
+    val_split: float = 0.1,
+    early_stopping_patience: int = 10,
+    early_stopping_min_delta: float = 1e-4,
     log_path: str | Path | None = None,
 ) -> TrainingResult:
-    """做 `steps` 次小批量 Bradley-Terry 更新并返回留出集指标。"""
+    """做 `steps` 次小批量 Bradley-Terry 更新并返回留出集指标。
+
+    Args:
+        val_split: 从训练集划分出的验证集比例, 用于早停判断.
+        early_stopping_patience: 早停耐心轮数.
+        early_stopping_min_delta: 早停最小改进阈值.
+    """
     if steps < 1:
         raise ValueError("steps 至少为 1")
     if batch_size < 1:
@@ -387,16 +435,27 @@ def train_model(
         # 与 Rust `train-board-value` 一致：少于两对时退回全量训练。
         train_indices = np.arange(dataset.pairs, dtype=np.int64)
 
+    # Validation split：从训练集中划分出验证集用于早停
     rng = np.random.default_rng(seed)
+    if val_split > 0 and train_indices.size > 1:
+        val_size = max(1, int(train_indices.size * val_split))
+        shuffled = rng.permutation(train_indices)
+        val_indices = shuffled[:val_size]
+        train_indices = shuffled[val_size:]
+    else:
+        val_indices = np.array([], dtype=np.int64)
+
     obs = mx.array(dataset.obs)
     obs_a_indices = dataset.obs_a
     obs_b_indices = dataset.obs_b
     labels = dataset.a_wins
     loss_and_grad = value_and_grad(model, _logistic_loss)
     optimizer = optim.Adam(learning_rate=lr)
+    early_stopping = EarlyStopping(early_stopping_patience, early_stopping_min_delta)
 
     handle = _open_log(log_path)
     final_loss = float("nan")
+    actual_steps = 0
     try:
         for step in range(steps):
             picked = rng.integers(
@@ -413,12 +472,41 @@ def train_model(
             final_loss = float(loss.item())
             _apply_trainable_update(model, optimizer, grads)
             mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+            actual_steps = step + 1
 
-            if handle is not None and ((step + 1) % log_every == 0 or step + 1 == steps):
-                handle.write(
-                    json.dumps({"kind": "step", "step": step + 1, "loss": final_loss}) + "\n"
-                )
-                handle.flush()
+            # 每 log_every 步计算 validation loss 并检查早停
+            if (step + 1) % log_every == 0 or step + 1 == steps:
+                val_loss = final_loss  # 默认用训练 loss
+                if val_indices.size > 0:
+                    val_batch_size = min(DEFAULT_EVAL_BATCH, val_indices.size)
+                    val_a = obs[mx.array(obs_a_indices[val_indices[:val_batch_size]])]
+                    val_b = obs[mx.array(obs_b_indices[val_indices[:val_batch_size]])]
+                    val_wins = mx.array(labels[val_indices[:val_batch_size]])
+                    val_loss_mx = _logistic_loss(model, val_a, val_b, val_wins)
+                    mx.eval(val_loss_mx)
+                    val_loss = float(val_loss_mx.item())  # type: ignore[arg-type]
+
+                if handle is not None:
+                    log_entry = {
+                        "kind": "step",
+                        "step": step + 1,
+                        "loss": final_loss,
+                        "val_loss": val_loss,
+                    }
+                    handle.write(json.dumps(log_entry) + "\n")
+                    handle.flush()
+
+                # 早停判断
+                if val_indices.size > 0 and early_stopping.step(val_loss, model):
+                    if handle is not None:
+                        stop_entry = {
+                            "kind": "early_stop",
+                            "step": step + 1,
+                            "best_loss": early_stopping.best_loss,
+                        }
+                        handle.write(json.dumps(stop_entry) + "\n")
+                    early_stopping.restore_best(model)
+                    break
     finally:
         if handle is not None:
             handle.close()
@@ -426,7 +514,7 @@ def train_model(
     probabilities = pair_probabilities(model, dataset, held_indices)
     held_labels = labels[held_indices]
     return TrainingResult(
-        steps=steps,
+        steps=actual_steps,
         brier=brier(probabilities, held_labels),
         ece=ece(probabilities, held_labels),
         final_loss=final_loss,

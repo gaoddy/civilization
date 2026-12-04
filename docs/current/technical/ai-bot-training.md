@@ -129,6 +129,20 @@
 - **训练种子池** `0..100_000`，与评测种子（从 `1_000_000` 起）不相交。`train-recruit` 默认 1000 局、每块 8 局，评测 200 局；开训前校验 `seed..seed+episodes` 与评测种子无交集，重叠直接报错。
 - **单座位构筑累计更新**：同一份策略快照内按块采样，累计到 `min_update_decisions`（默认 512）才提交一次；提交后重取快照。剩余局数不足两块时折入尾轮，避免尾批只剩几局。manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`，修复前 S5 的 50 次提交里 49 次被 worker 跳过。
 
+### 棋盘估值训练配置（2026-12-04 修复）
+
+- **数据集规模**：默认 7500 局（`ai-train board-pairs --games`），产生约 150K 对（每局平均 20 对），替代旧默认 2000 局 / 39K 对。旧配置在 20K 步 × batch 512 下严重过拟合（训练 loss 2.5e-9），新数据集为 150K / 512 ≈ 293 epoch，配合早停机制避免过拟合。
+- **训练步数上限**：从 20,000 提升到 50,000（`train/board_value.py` `DEFAULT_STEPS`），实际步数由早停机制决定。
+- **早停机制**：从训练集划分 10% 为 validation set，每 100 步计算 validation loss；连续 10 轮（patience）validation loss 改善小于 1e-4（min_delta）时触发早停，恢复最佳权重并停止训练。参数可通过 `--val-split`、`--early-stopping-patience`、`--early-stopping-min-delta` 调整。
+- **学习率对齐**：Rust `BoardValueConfig::default()` lr 从 0.001 改为 0.0003，与 Python `DEFAULT_LR` 一致（commit b60af64a 已修复 Python 侧，本次同步 Rust 侧）。
+- **训练/推理一致性修复**：
+  - `train/board_value.py` `value_batch()` 添加 LayerNorm 应用（`Linear → LayerNorm → ReLU`），与 Rust 推理路径 `ai-model/src/forward.rs` trunk 一致。
+  - `TRAINED_PREFIXES` 包含 `trunk_norm.*`，使 LayerNorm 参数参与训练（旧版本作为冻结常量）。
+  - `ai-train/src/weights_init.rs` LayerNorm 初始化改为标准值 weight=1.0 / bias=0.0（旧版本用随机初始化）。
+- **BC 数据不变**：行为克隆数据量（26,614 样本）本次未调整，留待后续专项任务。
+
+修复前 s9 结果：棋盘对 49,070（训练 39,256 / 留出 9,814）、20,000 步、Brier 0.0510 / 校准 ECE 0.0070。修复后预期：150K 对、早停机制触发在实际收敛点、训练/推理数值一致性提升、LayerNorm 参数有效训练。
+
 ### 棋盘估值温度校准（仅报告）
 
 - `held-out` 按奇偶下标确定性切成拟合/测量两半；在拟合半上最小化 NLL 得到 `p = sigmoid(diff / T)` 的温度 `T`，在测量半上同时算 raw（`T=1`）与 calibrated 的 Brier/ECE。

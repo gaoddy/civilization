@@ -12,7 +12,7 @@ import numpy as np
 
 
 def python_layernorm(x: mx.array, gamma: mx.array, beta: mx.array, eps: float = 1e-5) -> mx.array:
-    """Python 参考实现，与 nn.LayerNorm 等价。"""
+    """Python 参考实现, 与 nn.LayerNorm 等价."""
     mean = mx.mean(x)
     variance = mx.mean((x - mean) ** 2)
     normalized = (x - mean) / mx.sqrt(variance + eps)

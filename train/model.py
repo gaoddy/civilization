@@ -237,7 +237,7 @@ class Policy(Module):
 
     def _trunk(self, obs: mx.array) -> mx.array:
         current = obs
-        for layer, norm in zip(self.trunk, self.trunk_norm):
+        for layer, norm in zip(self.trunk, self.trunk_norm, strict=True):
             current = layer(current)
             current = norm(current)
             current = mx.maximum(current, 0.0)
