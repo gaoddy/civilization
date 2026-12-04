@@ -329,7 +329,7 @@ class EarlyStopping:
             self.best_loss = val_loss
             self.counter = 0
             params = model.parameters()
-            self.best_weights = {k: v for k, v in params.items()}  # type: ignore[no-untyped-call]
+            self.best_weights = {k: v for k, v in params.items()}
             return False
         else:
             self.counter += 1
@@ -435,6 +435,9 @@ def train_model(
         # 与 Rust `train-board-value` 一致：少于两对时退回全量训练。
         train_indices = np.arange(dataset.pairs, dtype=np.int64)
 
+    # 记录原始训练集大小, 用于返回结果统计
+    original_train_size = train_indices.size
+
     # Validation split：从训练集中划分出验证集用于早停
     rng = np.random.default_rng(seed)
     if val_split > 0 and train_indices.size > 1:
@@ -471,7 +474,7 @@ def train_model(
             mx.eval(loss, grads)
             final_loss = float(loss.item())
             _apply_trainable_update(model, optimizer, grads)
-            mx.eval(model.parameters())  # type: ignore[no-untyped-call]
+            mx.eval(model.parameters())
             actual_steps = step + 1
 
             # 每 log_every 步计算 validation loss 并检查早停
@@ -484,7 +487,7 @@ def train_model(
                     val_wins = mx.array(labels[val_indices[:val_batch_size]])
                     val_loss_mx = _logistic_loss(model, val_a, val_b, val_wins)
                     mx.eval(val_loss_mx)
-                    val_loss = float(val_loss_mx.item())  # type: ignore[arg-type]
+                    val_loss = float(val_loss_mx.item())  # ty: ignore[invalid-argument-type]  # 标量 item() 运行时是 float; pyi 含 complex
 
                 if handle is not None:
                     log_entry = {
@@ -518,7 +521,7 @@ def train_model(
         brier=brier(probabilities, held_labels),
         ece=ece(probabilities, held_labels),
         final_loss=final_loss,
-        train_pairs=int(train_indices.size),
+        train_pairs=int(original_train_size),
         held_out_pairs=int(held_indices.size),
     )
 
@@ -527,7 +530,7 @@ def _apply_trainable_update(
     model: Policy, optimizer: optim.Adam, grads: Any
 ) -> None:
     """只把 `trunk.*` / `value.*` 的梯度交给优化器、其余张量不更新。"""
-    flat_params = _flat(model.parameters())  # type: ignore[no-untyped-call]
+    flat_params = _flat(model.parameters())
     flat_grads = _flat(grads)
     trainable = {
         name: flat_params[name] for name in flat_params if name.startswith(TRAINED_PREFIXES)
@@ -542,10 +545,7 @@ def _apply_trainable_update(
 
 
 def _flat(tree: Any) -> dict[str, mx.array]:
-    return cast(
-        dict[str, mx.array],
-        dict(mlx_utils.tree_flatten(tree)),
-    )
+    return dict(mlx_utils.tree_flatten(tree))
 
 
 def pair_probabilities(

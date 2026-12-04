@@ -1,7 +1,6 @@
 """MLX 模型与 `server/crates/ai-model` 的参数布局、前向行为对照测试。"""
 
 from pathlib import Path
-from typing import cast
 
 import mlx.core as mx
 import mlx.utils as mlx_utils
@@ -31,6 +30,10 @@ PARAMETER_NAMES = {
     "trunk.0.bias",
     "trunk.1.weight",
     "trunk.1.bias",
+    "trunk_norm.0.weight",
+    "trunk_norm.0.bias",
+    "trunk_norm.1.weight",
+    "trunk_norm.1.bias",
     "cand.0.weight",
     "cand.0.bias",
     "attn.ln.weight",
@@ -61,8 +64,8 @@ PARAMETER_NAMES = {
 
 
 def _flat(model: Policy) -> dict[str, mx.array]:
-    flat = mlx_utils.tree_flatten(model.parameters())  # type: ignore[no-untyped-call]
-    return cast(dict[str, mx.array], dict(flat))
+    flat = mlx_utils.tree_flatten(model.parameters())
+    return dict(flat)
 
 
 def _inputs(count: int = 3, kinds: tuple[int, ...] = (0, 5, 6)) -> dict[str, mx.array]:

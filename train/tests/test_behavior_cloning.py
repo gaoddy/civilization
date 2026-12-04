@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import mlx.core as mx
 import mlx.utils as mlx_utils
@@ -71,12 +71,14 @@ EXPECTED_TENSORS = {
     "hero_head.0.bias",
     "hero_head.1.weight",
     "hero_head.1.bias",
-} | {f"trunk.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")}
+} | {f"trunk.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")} | {
+    f"trunk_norm.{layer}.{field}" for layer in range(2) for field in ("weight", "bias")
+}
 
 #: 只读参数：价值头与英雄头不参与行为克隆。
 FROZEN_PREFIXES = ("value.", "hero_head.")
 #: critic 路径：主干、价值头、英雄头都必须与 `--init` 逐位相同。
-FROZEN_CRITIC_PREFIXES = ("trunk.", "value.", "hero_head.")
+FROZEN_CRITIC_PREFIXES = ("trunk.", "trunk_norm.", "value.", "hero_head.")
 
 
 def _small_model(seed: int = 0) -> Policy:
@@ -170,7 +172,7 @@ def _value_output(model: Policy, dataset: DemoDataset, index: int) -> np.ndarray
 
 
 def _flat(model: Policy) -> dict[str, mx.array]:
-    return cast(dict[str, mx.array], dict(mlx_utils.tree_flatten(model.parameters())))  # type: ignore[no-untyped-call]
+    return dict(mlx_utils.tree_flatten(model.parameters()))
 
 
 # ---------------------------------------------------------------------------

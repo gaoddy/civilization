@@ -40,10 +40,10 @@ ai-check:
 ai-python-setup:
 	$(AI_UV) sync --project train --frozen
 
-# Python 训练栈静态检查与单测：ruff / mypy / pytest 共用同一个 venv。
+# Python 训练栈静态检查与单测：ruff / ty / pytest 共用同一个 venv。
 ai-python-check:
 	$(AI_UV) run --locked --project train ruff check train
-	$(AI_UV) run --locked --project train mypy --config-file train/pyproject.toml train
+	$(AI_UV) run --locked --project train ty check --project train train
 	$(AI_UV) run --locked --project train pytest -q train/tests
 
 # 棋盘对：train-board-value 只读不生成，重训前先跑这一步。

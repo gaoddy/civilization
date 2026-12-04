@@ -121,7 +121,7 @@ def _params(model: Policy) -> list[np.ndarray]:
         np.array(array)
         for _, array in cast(
             list[tuple[str, mx.array]],
-            mlx_utils.tree_flatten(model.parameters()),  # type: ignore[no-untyped-call]
+            mlx_utils.tree_flatten(model.parameters()),
         )
     ]
 

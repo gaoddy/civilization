@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import mlx.core as mx
 import mlx.utils as mlx_utils
@@ -36,7 +36,7 @@ from train.board_value import (
 from train.model import ModelConfig, Policy, forward_scored
 
 #: 动作头张量前缀。其余(trunk/value)才是棋盘估值会训练的部分。
-TRAINED_PREFIXES = ("trunk.", "value.")
+TRAINED_PREFIXES = ("trunk.", "trunk_norm.", "value.")
 
 #: 512x4 结构下与 `server/crates/ai-model/src/forward.rs` 一致的全部张量名。
 EXPECTED_TENSORS = {
@@ -69,7 +69,9 @@ EXPECTED_TENSORS = {
     "hero_head.0.bias",
     "hero_head.1.weight",
     "hero_head.1.bias",
-} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")}
+} | {f"trunk.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")} | {
+    f"trunk_norm.{layer}.{field}" for layer in range(4) for field in ("weight", "bias")
+}
 
 
 def _write_dataset(
@@ -129,7 +131,7 @@ def _write_dataset(
 
 
 def _flat(model: Policy) -> dict[str, mx.array]:
-    return cast(dict[str, mx.array], dict(mlx_utils.tree_flatten(model.parameters())))  # type: ignore[no-untyped-call]
+    return dict(mlx_utils.tree_flatten(model.parameters()))
 
 
 def _is_trained(name: str) -> bool:
@@ -482,6 +484,7 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["steps"] == 1
     assert summary["strategy_version"] == header["strategy_version"]
+    # 8 对数据、held_out 0.5 (step=2)、分层排序后逐 2 取 1 进留出集。
     assert summary["train_pairs"] == 4
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
