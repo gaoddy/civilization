@@ -299,6 +299,7 @@ def evaluate(
 
         all_logps: list[mx.array] = []
         all_preds: list[mx.array] = []
+        all_chosen: list[mx.array] = []
         for count in np.unique(counts):
             bucket_mask = counts == count
             bucket_indices = chunk[bucket_mask]
@@ -336,13 +337,12 @@ def evaluate(
                 logits_i = _logits(model, dataset, int(idx))
                 bucket_logits.append(mx.argmax(logits_i))
             all_preds.append(mx.stack(bucket_logits))
+            all_chosen.append(mx.array(actions, dtype=mx.int32))
 
         if all_logps:
             logps = mx.concatenate(all_logps)
             preds = mx.concatenate(all_preds)
-            chosen_chunk = mx.array(
-                [int(dataset.chosen[int(i)]) for i in chunk], dtype=mx.int32
-            )
+            chosen_chunk = mx.concatenate(all_chosen)
 
             mx.eval(logps, preds)
             total_loss += float(np.sum(np.array(-logps, dtype=np.float64)))

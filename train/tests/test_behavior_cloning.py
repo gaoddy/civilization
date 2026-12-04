@@ -460,3 +460,29 @@ def test_main_accepts_multiple_demo_files(tmp_path: Path) -> None:
 
     assert code == 0
     assert (out / DEPLOY_FILE).is_file()
+
+
+def test_evaluate_accuracy_matches_per_sample_argmax_with_mixed_candidate_counts(
+    tmp_path: Path,
+) -> None:
+    """候选数混合时,预测与标签必须按同一顺序对齐;准确率等于逐样本 argmax 命中率。"""
+    from train.behavior_cloning import _logits
+
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    _write_init(init)
+    rows = []
+    for index in range(60):
+        kinds = (1,) * (2 + index % 3)
+        rows.append(_demo_row(index, chosen=index % len(kinds), kinds=kinds))
+    write_demos(demos, rows, strategy_version="demo-v")
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+
+    expected = sum(
+        int(np.argmax(np.array(_logits(model, dataset, i))) == int(dataset.chosen[i]))
+        for i in range(dataset.samples)
+    ) / dataset.samples
+    accuracy, _ = evaluate(model, dataset)
+
+    assert accuracy == pytest.approx(expected)
