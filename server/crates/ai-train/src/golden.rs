@@ -2,7 +2,7 @@
 //!
 //! `golden-export` 写出三个文件：
 //!
-//! - `fixture.safetensors`：`ai_model::Weights::save` 写出的 33 个张量与
+//! - `fixture.safetensors`：`ai_model::Weights::save` 写出的 37 个张量与
 //!   schema/weights 版本 metadata；
 //! - `fixture.json`：`cfg`、扁平观测 `obs`、结构化观测 `observation`、
 //!   通用批次的二维候选特征 `features`、四路嵌入索引（`cards`/`heroes`/
@@ -13,7 +13,7 @@
 //!   `train/gen_golden.py` 用 MLX 重算后覆盖，并写 `producer = "mlx"`。
 //!
 //! 所有数值来自固定种子的线性同余生成器，不读时钟、不依赖环境与随机源：
-//! `fixture.json` 逐字节一致，`fixture.safetensors` 的 33 个张量逐位一致。
+//! `fixture.json` 逐字节一致，`fixture.safetensors` 的 37 个张量逐位一致。
 //! 后者的 metadata 键顺序由 `Weights::save` 内部的 HashMap 决定，跨进程可能
 //! 不同，但加载后的权重完全相同。
 
@@ -108,6 +108,16 @@ pub fn fixture_weights(cfg: &ModelConfig) -> Weights {
             lcg.fill(hidden * input, 0.5),
         );
         weights.set(&format!("trunk.{layer}.bias"), lcg.fill(hidden, 0.1));
+        // 主干层后的 LayerNorm：缩放围绕 1.0、偏置接近 0。按下标取确定值而不走 lcg，
+        // 后面各张量的随机序列不受影响。
+        let norm_scale: Vec<f32> = (0..hidden)
+            .map(|index| 1.0 + ((index % 7) as f32 - 3.0) * 0.02)
+            .collect();
+        let norm_shift: Vec<f32> = (0..hidden)
+            .map(|index| ((index % 5) as f32 - 2.0) * 0.01)
+            .collect();
+        weights.set(&format!("trunk_norm.{layer}.weight"), norm_scale);
+        weights.set(&format!("trunk_norm.{layer}.bias"), norm_shift);
         input = hidden;
     }
 
@@ -432,7 +442,8 @@ mod tests {
         let first = fixture_weights(&cfg);
         let second = fixture_weights(&cfg);
         assert_eq!(first, second);
-        assert_eq!(first.tensors.len(), 33);
+        // 29 个固定张量 + 每个主干层的 trunk 与 trunk_norm 各 weight/bias 共 4 个。
+        assert_eq!(first.tensors.len(), 29 + 4 * cfg.layers);
         let len = |name: &str| first.get(name).map(|data| data.len());
         assert_eq!(len("trunk.0.weight"), Some(cfg.hidden * cfg.obs_dim));
         assert_eq!(

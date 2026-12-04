@@ -157,6 +157,8 @@ mod tests {
         }
         weights.set("trunk.0.weight", trunk);
         weights.set("trunk.0.bias", vec![0.0; cfg.hidden]);
+        weights.set("trunk_norm.0.weight", vec![1.0; cfg.hidden]);
+        weights.set("trunk_norm.0.bias", vec![0.0; cfg.hidden]);
         let mut value0 = vec![0.0f32; cfg.hidden * cfg.hidden];
         value0[0] = 1.0;
         weights.set("value.0.weight", value0);

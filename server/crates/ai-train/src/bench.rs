@@ -229,6 +229,15 @@ fn sample_weights(index: &CardIndex) -> Weights {
         );
         set(&mut weights, &format!("trunk.{layer}.bias"), HIDDEN, HIDDEN);
     }
+    for layer in 0..LAYERS {
+        set(
+            &mut weights,
+            &format!("trunk_norm.{layer}.weight"),
+            HIDDEN,
+            1,
+        );
+        set(&mut weights, &format!("trunk_norm.{layer}.bias"), HIDDEN, 1);
+    }
 
     set(&mut weights, "value.0.weight", HIDDEN * HIDDEN, HIDDEN);
     set(&mut weights, "value.0.bias", HIDDEN, HIDDEN);
@@ -287,7 +296,7 @@ fn set_tensor(weights: &mut Weights, rng: &mut u64, name: &str, len: usize, fan_
     weights.set(name, data);
 }
 
-/// 与 `ai_model` 的主干同义：`layers` 个「线性 + ReLU」，只为候选构造提供输入。
+/// 与 `ai_model` 的主干同义：`layers` 个「线性 + LayerNorm + ReLU」，只为候选构造提供输入。
 fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &Observation) -> Vec<f32> {
     let mut current = obs.to_vec();
     let mut width = cfg.obs_dim;
@@ -306,9 +315,23 @@ fn trunk(weights: &Weights, cfg: &ModelConfig, obs: &Observation) -> Vec<f32> {
                 .zip(&current)
                 .map(|(weight, value)| weight * value)
                 .sum();
-            next.push((sum + bias).max(0.0));
+            next.push(sum + bias);
         }
-        current = next;
+        let gamma = weights
+            .get(&format!("trunk_norm.{layer}.weight"))
+            .expect("主干归一化缩放");
+        let beta = weights
+            .get(&format!("trunk_norm.{layer}.bias"))
+            .expect("主干归一化偏置");
+        let count = next.len() as f32;
+        let mean = next.iter().sum::<f32>() / count;
+        let variance = next.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / count;
+        let scale = 1.0 / (variance + 1e-5).sqrt();
+        current = next
+            .iter()
+            .enumerate()
+            .map(|(index, v)| ((v - mean) * scale * gamma[index] + beta[index]).max(0.0))
+            .collect();
         width = cfg.hidden;
     }
     current
