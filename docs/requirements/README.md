@@ -88,6 +88,7 @@
 | `R-BAL-RULE-059` | 升时代不重抽与首次刷新收费 | 已实现 | v0.1 | 无 | [upgrade-no-reroll-paid-first-reroll.md](upgrade-no-reroll-paid-first-reroll.md) |
 | `R-SYS-RULE-060` | 科学家回合开始获得效果牌 | 已实现 | v0.1 | 无 | [scientist-turn-start-effect-card.md](scientist-turn-start-effect-card.md) |
 | `R-SYS-RULE-061` | 进击机制与随从进击技能 | 已实现 | v0.1 | 无 | [attack-trigger.md](attack-trigger.md) |
+| `R-ENG-SRV-062` | AI 训练迁移到单台 NVIDIA DGX Spark | 待确认 | v0.2 | 3 项 | [ai-train-dgx-spark.md](ai-train-dgx-spark.md) |
 
 ## 相关文档
 
