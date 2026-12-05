@@ -208,7 +208,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
-`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 1000，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 1000。教师演示只写二进制 `demos.bin`：记录仍是同一条决策一个样本（每条含 `obs`、候选特征与五个索引数组），整条载荷用 zlib 压缩；实测 2 局 2383 条决策为 666 KB，按线性外推 1000 局约 330 MB，仍在 `train.behavior_cloning` 的 512 MiB 默认护栏内；`ai-all` 不再额外提高上限。旧 `demos.jsonl` 不再支持，改格式后重跑 `make ai-teacher-demos` 即可。
+`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 1000，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 1000。教师演示按 `DEMO_SHARD_EPISODES`（默认 250 局）分片写成 `demos-<序号>.bin`，行为克隆读取同一次 run 的全部分片。分片原因：每条决策约 12.5 KB（含 `obs`、候选特征与五个索引数组），1000 局解压后约 15.3 GiB，超过 `train/demos_bin.py` 的 8 GiB 解压载荷上限；250 局一片约 3.8 GiB，留有余量。`teacher-demos --episode-offset` 让分片按局号续接，分片拼接与整段生成逐行一致。压缩后单片约 90 MB，仍在 `train.behavior_cloning` 的 512 MiB 默认护栏内。旧 `demos.bin` 不再读取，重跑 `make ai-teacher-demos` 即可。
 
 行为克隆默认 20 epoch、batch 512，并从演示里划 20% 作验证集，每 2 epoch 在验证集上评估 top-1 准确率，连续 5 次无改善则恢复最佳权重并停止。`behavior-cloning.json` 记录 `kind_accuracy`、`top1_accuracy`、`random_baseline` 与早停信息；`ai-all` 在 BC 后检查 `kind_accuracy ≥ 0.70` 或 `top1_accuracy ≥ 3 × random_baseline`，两项都不满足时跳过 BC，单座位构筑直接从棋盘估值权重初始化，避免随机动作头污染策略。
 
@@ -221,6 +221,7 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `SEED` | `0` | 各阶段随机种子（棋盘估值/单座位构筑/八人完整对局共用） |
 | `GAMES` | `8000` | `ai-board-pairs` 生成的棋盘对数 |
 | `DEMO_EPISODES` | `1000` | `ai-all` 的教师演示局数（内部映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 用 `EPISODES`，默认 1000 |
+| `DEMO_SHARD_EPISODES` | `250` | 教师演示单片局数；按 8 GiB 解压载荷上限留余量，1000 局生成 4 片 |
 | `BEHAVIOR_CLONING_EPOCHS` | `20` | `train-behavior-cloning` 训练轮数（验证集早停可提前结束） |
 | `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `train-behavior-cloning` 透传 `--max-demos-mb`；压缩后的演示文件超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
 | `EPISODES` | 单座位构筑 `5000` / 八人完整对局 `8000` | 本次会话对局数；`RECRUIT_EPISODES` / `FULL_GAME_EPISODES` 可分别覆盖（续训时按原始计划退火，见 §6） |
@@ -300,7 +301,7 @@ output/ai-profile/                           # ai-profile 的临时运行目录�
 output/ai-venv/                              # ai-python-setup 安装的 Python 环境
 ```
 
-`train-behavior-cloning` 无论单独调用还是经 `ai-all` 调用，都写 `AI_RUN` 下的 `behavior-cloning/`，并读取同一次 run 的 `board-value/` 与 `demos.bin`；单独跑行为克隆前需要先准备同一个 run 目录。
+`train-behavior-cloning` 无论单独调用还是经 `ai-all` 调用，都写 `AI_RUN` 下的 `behavior-cloning/`，并读取同一次 run 的 `board-value/` 与 `demos-*.bin`；单独跑行为克隆前需要先准备同一个 run 目录。
 
 分支名中的 `/` 换成 `-`。`deploy.safetensors` 含 `hero_head.*`（选英雄独立头）与 `cand.*`（通用候选头）两套动作打分参数。`manifest.json` 的 `catalog_hash` 是卡表指纹（`ai_core::catalog_hash`）：`NeuralPolicy::load` 读到它时与当前卡表比对，不一致直接拒绝加载（回退启发式），避免旧权重的嵌入查错。
 

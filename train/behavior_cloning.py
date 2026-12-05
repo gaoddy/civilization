@@ -756,7 +756,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m train.behavior_cloning",
         description="用 Rust teacher-demos 的演示做行为克隆、热启动单座位构筑。",
     )
-    parser.add_argument("--demos", required=True, nargs="+", type=Path, help="demos.bin(可多个)")
+    parser.add_argument("--demos", required=True, nargs="+", type=Path, help="demos-*.bin(可多个)")
     parser.add_argument("--init", required=True, type=Path, help="棋盘估值 deploy.safetensors")
     parser.add_argument("--out", required=True, type=Path, help="产物目录")
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)

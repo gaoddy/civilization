@@ -24,7 +24,12 @@ def _write_metrics(path: Path, rows: list[dict[str, object]]) -> None:
 def _full_run(root: Path) -> Path:
     """构造一份所有阶段产物齐全的最小 run 目录。"""
     run = root / "run"
-    for relative in ("board-value/pairs.jsonl", "board-value/obs.bin", "demos.bin"):
+    for relative in (
+        "board-value/pairs.jsonl",
+        "board-value/obs.bin",
+        "demos-0.bin",
+        "demos-1.bin",
+    ):
         target = run / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")

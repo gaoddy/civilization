@@ -30,7 +30,7 @@ STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 INPUTS: tuple[tuple[str, str], ...] = (
     ("board-value/pairs.jsonl", "棋盘对"),
     ("board-value/obs.bin", "棋盘观测"),
-    ("demos.bin", "教师演示"),
+    ("demos-*.bin", "教师演示"),
 )
 
 #: 锚点明细的列; 字段缺失时原样写「缺失」。
@@ -147,9 +147,15 @@ def _ablation_label(run: Path) -> str:
 
 def _input_section(run: Path) -> list[str]:
     rows: list[list[object]] = []
-    for relative, label in INPUTS:
-        status = "存在" if (run / relative).is_file() else MISSING
-        rows.append([f"`{relative}`", label, status])
+    for pattern, label in INPUTS:
+        matches = sorted(run.glob(pattern))
+        if not matches:
+            status = MISSING
+        elif len(matches) == 1:
+            status = "存在"
+        else:
+            status = f"存在, 共 {len(matches)} 片"
+        rows.append([f"`{pattern}`", label, status])
     return ["## 输入产物", "", *_table(("路径", "说明", "状态"), rows), ""]
 
 

@@ -50,9 +50,26 @@ ai-python-check:
 ai-board-pairs:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- board-pairs --out $(AI_MODELS)/board-value/pairs.jsonl --seed $(SEED) --games $(or $(GAMES),8000)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
+# 单片解压载荷上限 8 GiB（约 520 局），默认 250 局一片；1000 局生成 4 片。
+# 演示文件写 demos-<序号>.bin，行为克隆读取全部分片。
+DEMO_SHARD_EPISODES ?= 250
+
 # R9 教师演示：启发式 bot 出整局，供 `python -m train.behavior_cloning` 行为克隆。
 ai-teacher-demos:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos.bin --episodes $(or $(EPISODES),1000) --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	@cd server && set -e; \
+	total=$(or $(EPISODES),1000); shard=$(or $(DEMO_SHARD_EPISODES),250); \
+	if [ "$$total" -le 0 ] || [ "$$shard" -le 0 ]; then \
+		echo "EPISODES 与 DEMO_SHARD_EPISODES 必须为正" >&2; exit 2; \
+	fi; \
+	rm -f $(AI_MODELS)/demos-*.bin; \
+	offset=0; index=0; \
+	while [ "$$offset" -lt "$$total" ]; do \
+		count=$$shard; remain=$$((total - offset)); \
+		if [ "$$count" -gt "$$remain" ]; then count=$$remain; fi; \
+		cargo run --release -p ai-train --features $(AI_FEATURES) -- teacher-demos --out $(AI_MODELS)/demos-$$index.bin --episodes $$count --episode-offset $$offset --seed $(SEED)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES)); \
+		offset=$$((offset + count)); index=$$((index + 1)); \
+	done; \
+	echo "教师演示完成：$$index 个分片、共 $$total 局，写入 $(AI_MODELS)/demos-*.bin"
 
 # 棋盘对的输入路径；Rust 缺省固定为 `output/models/board-value/pairs.jsonl`，
 # 与 `--out-dir` 无关，因此每次显式传，避免 `AI_MODELS` 换目录后读到旧数据。
@@ -173,7 +190,7 @@ room-review:
 # 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 RECRUIT 的 `--board-value`。
 # 演示文件体积上限由调用方显式给；未设置时沿用 `train.behavior_cloning` 的 512 MiB 缺省。
 train-behavior-cloning: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),20) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
+	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos-*.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),20) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 
 # 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
 ai-report: ai-python-setup

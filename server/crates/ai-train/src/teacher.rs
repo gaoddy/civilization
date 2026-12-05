@@ -127,12 +127,14 @@ pub fn export(
     out: &Path,
     episodes: usize,
     seed: u64,
+    episode_offset: usize,
     version: &str,
     ablate: bool,
 ) -> Result<DemoStats, String> {
     if episodes == 0 {
         return Err("局数必须为正".to_string());
     }
+    let end = episode_offset.checked_add(episodes).ok_or("局号范围溢出")?;
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
@@ -145,25 +147,25 @@ pub fn export(
         episodes: episodes_u32,
     };
     let mut writer = DemoBinaryWriter::create(out, metadata, flags)?;
-    for index in 0..episodes {
-        let game_seed = sim::derive_seed(seed, index);
+    for game_index in episode_offset..end {
+        let game_seed = sim::derive_seed(seed, game_index);
         let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
         let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
         let mut env = Env::new(catalog);
         env.set_ablation(ablate);
         env.reset(game_seed, &heroes)
-            .map_err(|error| format!("第 {index} 局开局失败：{error}"))?;
+            .map_err(|error| format!("第 {game_index} 局开局失败：{error}"))?;
 
         let mut steps = 0usize;
         while env.current_seat().is_some() {
             if steps >= sim::MAX_STEPS_PER_GAME {
-                return Err(format!("第 {index} 局超过 {steps} 步仍未结束"));
+                return Err(format!("第 {game_index} 局超过 {steps} 步仍未结束"));
             }
             let seat = env
                 .current_seat()
-                .ok_or_else(|| format!("第 {index} 局没有待决策座位"))?;
+                .ok_or_else(|| format!("第 {game_index} 局没有待决策座位"))?;
             let decision = decide(&mut env, seat, version)
-                .map_err(|error| format!("第 {index} 局座位 {seat}：{error}"))?;
+                .map_err(|error| format!("第 {game_index} 局座位 {seat}：{error}"))?;
             let done = match decision {
                 TeacherDecision::Recorded { row, done, .. } => {
                     writer.write_row(&row)?;
@@ -396,7 +398,7 @@ mod tests {
         let catalog = catalog();
         let dir = TempDir::new();
         let out = dir.path().join("demos.bin");
-        let stats = export(&catalog, &out, 1, 0, "v-test", false).expect("导出");
+        let stats = export(&catalog, &out, 1, 0, 0, "v-test", false).expect("导出");
         assert!(stats.decisions > 0);
         let rows = crate::demos_bin::read_all(&out).expect("读取演示").rows;
         assert_eq!(rows.len(), stats.decisions);
@@ -437,6 +439,23 @@ mod tests {
         assert_eq!(index, rows.len());
     }
 
+    /// 分片：从局号偏移导出，拼起来与整段导出逐行一致。
+    #[test]
+    fn export_shards_match_full_run() {
+        let catalog = catalog();
+        let dir = TempDir::new();
+        let full = dir.path().join("full.bin");
+        let first = dir.path().join("shard-0.bin");
+        let second = dir.path().join("shard-1.bin");
+        export(&catalog, &full, 2, 0, 0, "v-test", false).expect("整段导出");
+        export(&catalog, &first, 1, 0, 0, "v-test", false).expect("首片导出");
+        export(&catalog, &second, 1, 0, 1, "v-test", false).expect("次片导出");
+
+        let mut sharded = read_rows(&first);
+        sharded.extend(read_rows(&second));
+        assert_eq!(read_rows(&full), sharded, "分片拼接应与整段导出一致");
+    }
+
     /// 回归：`seed = 0` 的第 46 局（`derive_seed(0, 46) = 46`）里教师会打出
     /// 「声明需目标、但当前无合法目标」的效果牌。引擎接受这次落空出牌，候选必须
     /// 收录它，否则整局导出在 `chosen` 下标处失败。
@@ -446,7 +465,7 @@ mod tests {
         let dir = TempDir::new();
         let out = dir.path().join("demos.bin");
         let stats =
-            export(&catalog, &out, 1, 46, "v-test", false).expect("含落空出牌的整局应能导出");
+            export(&catalog, &out, 1, 46, 0, "v-test", false).expect("含落空出牌的整局应能导出");
         assert!(stats.decisions > 0, "整局应产出演示行");
         assert_eq!(stats.decisions, read_rows(&out).len(), "写入行数与统计一致");
     }
@@ -454,8 +473,16 @@ mod tests {
     /// 0 局直接拒绝，避免写出空文件。
     #[test]
     fn export_rejects_zero_episodes() {
-        let error = export(&catalog(), Path::new("unused.bin"), 0, 0, "v-test", false)
-            .expect_err("0 局必须拒绝");
+        let error = export(
+            &catalog(),
+            Path::new("unused.bin"),
+            0,
+            0,
+            0,
+            "v-test",
+            false,
+        )
+        .expect_err("0 局必须拒绝");
         assert!(error.contains("局数"), "{error}");
     }
 
@@ -470,8 +497,8 @@ mod tests {
         let dir = TempDir::new();
         let plain_path = dir.path().join("demos-plain.bin");
         let ablated_path = dir.path().join("demos-ablated.bin");
-        export(&catalog, &plain_path, 1, 0, "v-test", false).expect("导出未消融演示");
-        export(&catalog, &ablated_path, 1, 0, "v-test", true).expect("导出消融演示");
+        export(&catalog, &plain_path, 1, 0, 0, "v-test", false).expect("导出未消融演示");
+        export(&catalog, &ablated_path, 1, 0, 0, "v-test", true).expect("导出消融演示");
 
         let plain_file = crate::demos_bin::read_all(&plain_path).expect("读取未消融演示");
         let ablated_file = crate::demos_bin::read_all(&ablated_path).expect("读取消融演示");
