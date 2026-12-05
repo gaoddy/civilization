@@ -1,28 +1,27 @@
-//! 教师演示的二进制容器：流式写、zlib 压缩、严格校验读。
+//! 教师演示的二进制容器（格式 v2，列式）的写出与严格校验读取。
 //!
-//! 200 局 JSONL 约 2.3 GB，逐行解析既慢又占内存；同样的字段按二进制记录
-//! 存放后，因候选特征大量为零，zlib 可压到约 1/40（数百 MB 量级压缩后只剩
-//! 几十 MB）。格式为固定 72 字节头 + 元数据 JSON + 一条 zlib 载荷：
+//! v1 逐条记录 + zlib 压缩在 Python 侧要逐条解析才能训练；v2 改为按列存放，
+//! Python 用 `mmap` + `np.frombuffer` 零拷贝读取。格式全部小端：
 //!
-//! - 头：magic `CIVDEMO\0`、格式版本、flags、观测/特征宽度、动作类别槽位、
-//!   决策数、候选总数、元数据长度、未压缩载荷长度、落盘长度、未压缩载荷
-//!   CRC32、压缩方式、头部 CRC32；
-//! - 载荷：逐条记录连续存放 `count`、`chosen`、`obs`、候选特征与五个索引
-//!   数组，全部小端。
+//! - 136 字节固定头：magic `CIVDEMO\0`、格式版本、flags、观测/特征宽度、
+//!   动作类别槽位、决策数、候选总数、元数据长度、九个区块偏移、数据 CRC 与
+//!   头部 CRC；
+//! - 元数据 JSON(`strategy_version`、`catalog_hash`、`producer`、`episodes`),
+//!   补齐到 8 字节对齐；
+//! - 列式区块，每块按 8 字节对齐、顺序固定：`obs` `f32[decisions × obs_dim]`、
+//!   `offsets` `u64[decisions+1]`（候选累计起点）、`chosen` `u32[decisions]`、
+//!   `features` `f32[candidates × feature_dim]`、
+//!   `cards/heroes/skills/targets/kinds` `i32[candidates]`。
 //!
-//! 写入先落到 `<out>.tmp`，收尾后 `rename`，中途失败由 `Drop` 删除临时文件。
-//! 读取任何一处不一致（magic、版本、维度、计数、CRC、截断、越界）都直接
-//! 报错，不做容错猜测。
+//! 写出先落到 `<out>.tmp`，收尾后 `rename`，中途失败由 `Drop` 删除临时文件。
+//! 写入器按列缓冲整片数据（250 局约 4 GiB，对应 64 GiB 本机内存）；读取任何
+//! 一处不一致（magic、版本、维度、区块偏移/长度、CRC、截断、越界）都直接报错。
 
-use std::borrow::Cow;
 use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use ai_core::{ACTION_FEATURE_DIM, ACTION_KIND_SLOTS, OBS_DIM};
-use flate2::Compression;
-use flate2::read::ZlibDecoder;
-use flate2::write::ZlibEncoder;
 use serde::{Deserialize, Serialize};
 
 use crate::teacher::DemoRow;
@@ -30,19 +29,30 @@ use crate::teacher::DemoRow;
 /// 文件魔数，含结尾 NUL。
 pub const MAGIC: [u8; 8] = *b"CIVDEMO\0";
 /// 当前格式版本。
-pub const FORMAT_VERSION: u32 = 1;
+pub const FORMAT_VERSION: u32 = 2;
 /// 固定头长度。
-pub const HEADER_LEN: usize = 72;
+pub const HEADER_LEN: usize = 136;
 /// `flags` 的 bit0：演示是在特征消融口径下采集的。
 pub const FLAG_ABLATE_FEATURES: u32 = 1;
 /// 已定义的 `flags` 位；出现其他位说明文件来自未知版本。
 pub const KNOWN_FLAGS: u32 = FLAG_ABLATE_FEATURES;
-/// 载荷不压缩（测试夹具与手工构造样本）。
-pub const COMPRESSION_NONE: u32 = 0;
-/// 载荷为 zlib 流；Rust 写入器固定用这一种。
-pub const COMPRESSION_ZLIB: u32 = 1;
-/// 解压后载荷上限，挡住损坏头部触发的巨量分配。
-const MAX_PAYLOAD_LEN: u64 = 8 << 30;
+/// 单个文件体积上限，挡住损坏头部触发的巨量分配。
+const MAX_FILE_BYTES: u64 = 16 << 30;
+/// 维度合理性上限。
+const MAX_DIMENSION: u64 = 4096;
+const MAX_KIND_SLOTS: u64 = 64;
+/// 固定头里各区块偏移字段的起始位置。
+const SECTION_FIELDS: [(&str, usize); 9] = [
+    ("obs", 52),
+    ("offsets", 60),
+    ("chosen", 68),
+    ("features", 76),
+    ("cards", 84),
+    ("heroes", 92),
+    ("skills", 100),
+    ("targets", 108),
+    ("kinds", 116),
+];
 
 /// 头部记录的唯一元数据，序列化为 JSON 放在固定头之后。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,60 +75,51 @@ pub struct WrittenDemo {
     pub stored_bytes: u64,
 }
 
-/// 流式二进制写入器。`finish` 前文件不可用；未调用 `finish` 就丢弃会删除临时文件。
+/// 列式二进制写入器。`finish` 前文件不可用；未调用 `finish` 就丢弃不会留下文件。
 pub struct DemoBinaryWriter {
-    encoder: Option<ZlibEncoder<File>>,
     tmp: PathBuf,
     final_path: PathBuf,
     metadata_bytes: Vec<u8>,
     metadata: DemoMetadata,
     flags: u32,
-    decisions: u32,
-    candidates: u32,
-    payload_start: u64,
-    uncompressed_len: u64,
-    payload_crc: Crc32,
+    obs: Vec<f32>,
+    offsets: Vec<u64>,
+    chosen: Vec<u32>,
+    features: Vec<f32>,
+    cards: Vec<i32>,
+    heroes: Vec<i32>,
+    skills: Vec<i32>,
+    targets: Vec<i32>,
+    kinds: Vec<i32>,
+    candidates: usize,
     finished: bool,
 }
 
 impl DemoBinaryWriter {
-    /// 创建临时文件并写入占位头、元数据与 zlib 编码器。
+    /// 准备写入器；创建文件推迟到 `finish`，避免空转留下临时文件。
     pub fn create(path: &Path, metadata: DemoMetadata, flags: u32) -> Result<Self, String> {
         if flags & !KNOWN_FLAGS != 0 {
             return Err(format!("未知 flags 位：{flags:#x}"));
         }
         let metadata_bytes =
             serde_json::to_vec(&metadata).map_err(|error| format!("元数据序列化失败：{error}"))?;
-        if metadata_bytes.len() > u32::MAX as usize {
-            return Err("元数据超过 4 GiB".to_string());
-        }
         let tmp = tmp_path(path);
-        let mut file = File::create(&tmp).map_err(|error| format!("创建文件失败：{error}"))?;
-        file.write_all(&[0u8; HEADER_LEN])
-            .map_err(|error| format!("写入头部失败：{error}"))?;
-        file.write_all(&metadata_bytes)
-            .map_err(|error| format!("写入元数据失败：{error}"))?;
-        let metadata_end = HEADER_LEN
-            .checked_add(metadata_bytes.len())
-            .ok_or_else(|| "元数据长度溢出".to_string())?;
-        let aligned = align8(metadata_end);
-        if aligned > metadata_end {
-            file.write_all(&vec![0u8; aligned - metadata_end])
-                .map_err(|error| format!("写入对齐填充失败：{error}"))?;
-        }
-        let payload_start = aligned as u64;
         Ok(Self {
-            encoder: Some(ZlibEncoder::new(file, Compression::default())),
             tmp,
             final_path: path.to_path_buf(),
             metadata_bytes,
             metadata,
             flags,
-            decisions: 0,
+            obs: Vec::new(),
+            offsets: vec![0],
+            chosen: Vec::new(),
+            features: Vec::new(),
+            cards: Vec::new(),
+            heroes: Vec::new(),
+            skills: Vec::new(),
+            targets: Vec::new(),
+            kinds: Vec::new(),
             candidates: 0,
-            payload_start,
-            uncompressed_len: 0,
-            payload_crc: Crc32::new(),
             finished: false,
         })
     }
@@ -167,66 +168,116 @@ impl DemoBinaryWriter {
             ));
         }
 
-        let mut buffer =
-            Vec::with_capacity(8 + OBS_DIM * 4 + count * (ACTION_FEATURE_DIM * 4 + 20));
-        buffer.extend_from_slice(&(count as u32).to_le_bytes());
-        buffer.extend_from_slice(&(row.chosen as u32).to_le_bytes());
-        for value in &row.obs {
-            buffer.extend_from_slice(&value.to_le_bytes());
-        }
+        self.obs.extend_from_slice(&row.obs);
         for features in &row.features {
-            for value in features {
-                buffer.extend_from_slice(&value.to_le_bytes());
-            }
+            self.features.extend_from_slice(features);
         }
-        for values in [
-            &row.cards,
-            &row.heroes,
-            &row.skills,
-            &row.targets,
-            &row.kinds,
-        ] {
-            for value in values {
-                buffer.extend_from_slice(&value.to_le_bytes());
-            }
-        }
-        self.encoder
-            .as_mut()
-            .ok_or_else(|| "写入器已结束".to_string())?
-            .write_all(&buffer)
-            .map_err(|error| format!("写入记录失败：{error}"))?;
-        self.payload_crc.update(&buffer);
-        self.decisions = self
-            .decisions
-            .checked_add(1)
-            .ok_or_else(|| "决策数溢出".to_string())?;
+        self.chosen.push(row.chosen as u32);
+        self.cards.extend_from_slice(&row.cards);
+        self.heroes.extend_from_slice(&row.heroes);
+        self.skills.extend_from_slice(&row.skills);
+        self.targets.extend_from_slice(&row.targets);
+        self.kinds.extend_from_slice(&row.kinds);
         self.candidates = self
             .candidates
-            .checked_add(count as u32)
+            .checked_add(count)
             .ok_or_else(|| "候选数溢出".to_string())?;
-        self.uncompressed_len = self
-            .uncompressed_len
-            .checked_add(buffer.len() as u64)
-            .ok_or_else(|| "载荷长度溢出".to_string())?;
+        self.offsets.push(self.candidates as u64);
         Ok(())
     }
 
-    /// 结束压缩流、回填头部、刷盘并原子重命名。
+    /// 按列写出文件、回填头部、刷盘并原子重命名。
     pub fn finish(mut self) -> Result<WrittenDemo, String> {
-        let encoder = self
-            .encoder
-            .take()
-            .ok_or_else(|| "写入器已结束".to_string())?;
-        let mut file = encoder
-            .finish()
-            .map_err(|error| format!("结束压缩流失败：{error}"))?;
-        file.flush().map_err(|error| format!("刷新失败：{error}"))?;
-        let stored_len = file
-            .stream_position()
-            .map_err(|error| format!("读取位置失败：{error}"))?
-            .checked_sub(self.payload_start)
-            .ok_or_else(|| "载荷长度为负".to_string())?;
-        let payload_crc = self.payload_crc.checksum();
+        let decisions = self.chosen.len();
+        if decisions == 0 {
+            return Err("还没有写入任何演示记录".to_string());
+        }
+        if decisions > u32::MAX as usize || self.candidates > u32::MAX as usize {
+            return Err("决策数或候选数超过 u32".to_string());
+        }
+        let metadata_end = HEADER_LEN
+            .checked_add(self.metadata_bytes.len())
+            .ok_or_else(|| "元数据长度溢出".to_string())?;
+        let header_len = align8(metadata_end);
+
+        let mut file = File::create(&self.tmp).map_err(|error| format!("创建文件失败：{error}"))?;
+        {
+            let mut writer = BufWriter::new(&mut file);
+            writer
+                .write_all(&[0u8; HEADER_LEN])
+                .map_err(|error| format!("写入头部失败：{error}"))?;
+            writer
+                .write_all(&self.metadata_bytes)
+                .map_err(|error| format!("写入元数据失败：{error}"))?;
+            let pad = header_len - metadata_end;
+            writer
+                .write_all(&[0u8; 8][..pad])
+                .map_err(|error| format!("写入对齐填充失败：{error}"))?;
+            writer
+                .flush()
+                .map_err(|error| format!("刷新失败：{error}"))?;
+        }
+
+        let lengths = [
+            self.obs.len() * 4,
+            self.offsets.len() * 8,
+            self.chosen.len() * 4,
+            self.features.len() * 4,
+            self.cards.len() * 4,
+            self.heroes.len() * 4,
+            self.skills.len() * 4,
+            self.targets.len() * 4,
+            self.kinds.len() * 4,
+        ];
+        let mut positions = [0usize; 9];
+        let mut cursor = header_len;
+        for (index, length) in lengths.iter().enumerate() {
+            positions[index] = cursor;
+            cursor = cursor
+                .checked_add(*length)
+                .ok_or_else(|| "区块长度溢出".to_string())?;
+            cursor = align8(cursor);
+        }
+
+        let mut crc = Crc32::new();
+        {
+            let mut writer = BufWriter::new(&mut file);
+            writer
+                .seek(SeekFrom::Start(header_len as u64))
+                .map_err(|error| format!("定位区块失败：{error}"))?;
+            let mut cursor = header_len;
+            let sections = [
+                Section::F32(&self.obs),
+                Section::U64(&self.offsets),
+                Section::U32(&self.chosen),
+                Section::F32(&self.features),
+                Section::I32(&self.cards),
+                Section::I32(&self.heroes),
+                Section::I32(&self.skills),
+                Section::I32(&self.targets),
+                Section::I32(&self.kinds),
+            ];
+            for section in sections.iter() {
+                section
+                    .write(&mut writer, &mut crc)
+                    .map_err(|error| format!("写入区块失败：{error}"))?;
+                cursor += section.len();
+                let pad = align8(cursor) - cursor;
+                if pad > 0 {
+                    let zeros = [0u8; 8];
+                    crc.update(&zeros[..pad]);
+                    writer
+                        .write_all(&zeros[..pad])
+                        .map_err(|error| format!("写入区块填充失败：{error}"))?;
+                    cursor += pad;
+                }
+            }
+            writer
+                .flush()
+                .map_err(|error| format!("刷新失败：{error}"))?;
+        }
+        file.sync_all()
+            .map_err(|error| format!("同步文件失败：{error}"))?;
 
         let mut header = [0u8; HEADER_LEN];
         header[0..8].copy_from_slice(&MAGIC);
@@ -235,18 +286,19 @@ impl DemoBinaryWriter {
         put_u32(&mut header[16..20], OBS_DIM as u32);
         put_u32(&mut header[20..24], ACTION_FEATURE_DIM as u32);
         put_u32(&mut header[24..28], ACTION_KIND_SLOTS as u32);
-        put_u32(&mut header[28..32], self.decisions);
-        put_u32(&mut header[32..36], self.candidates);
-        put_u32(&mut header[36..40], self.metadata_bytes.len() as u32);
-        put_u64(&mut header[40..48], self.uncompressed_len);
-        put_u64(&mut header[48..56], stored_len);
-        put_u32(&mut header[56..60], payload_crc);
-        put_u32(&mut header[64..68], COMPRESSION_ZLIB);
-        let mut crc = Crc32::new();
-        crc.update(&header[0..60]);
-        crc.update(&header[64..72]);
-        crc.update(&self.metadata_bytes);
-        put_u32(&mut header[60..64], crc.checksum());
+        put_u64(&mut header[28..36], decisions as u64);
+        put_u64(&mut header[36..44], self.candidates as u64);
+        put_u64(&mut header[44..52], self.metadata_bytes.len() as u64);
+        for ((_, field), position) in SECTION_FIELDS.iter().zip(positions.iter()) {
+            put_u64(&mut header[*field..*field + 8], *position as u64);
+        }
+        put_u32(&mut header[124..128], crc.checksum());
+        let mut header_crc = Crc32::new();
+        header_crc.update(&header[0..128]);
+        header_crc.update(&header[132..HEADER_LEN]);
+        header_crc.update(&self.metadata_bytes);
+        put_u32(&mut header[128..132], header_crc.checksum());
+        put_u32(&mut header[132..HEADER_LEN], 0);
 
         file.seek(SeekFrom::Start(0))
             .map_err(|error| format!("定位头部失败：{error}"))?;
@@ -257,11 +309,70 @@ impl DemoBinaryWriter {
         fs::rename(&self.tmp, &self.final_path).map_err(|error| format!("重命名失败：{error}"))?;
         self.finished = true;
         Ok(WrittenDemo {
-            decisions: self.decisions,
-            candidates: self.candidates,
-            stored_bytes: stored_len,
+            decisions: decisions as u32,
+            candidates: self.candidates as u32,
+            stored_bytes: cursor as u64,
         })
     }
+}
+
+/// 一个待写区块；按类型把缓冲转成小端字节流。
+enum Section<'a> {
+    F32(&'a [f32]),
+    U32(&'a [u32]),
+    U64(&'a [u64]),
+    I32(&'a [i32]),
+}
+
+impl Section<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Section::F32(values) => values.len() * 4,
+            Section::U32(values) => values.len() * 4,
+            Section::U64(values) => values.len() * 8,
+            Section::I32(values) => values.len() * 4,
+        }
+    }
+
+    fn write<W: Write>(&self, writer: &mut W, crc: &mut Crc32) -> std::io::Result<()> {
+        match self {
+            Section::F32(values) => {
+                write_le_chunks(writer, crc, values.iter().map(|v| v.to_le_bytes()))
+            }
+            Section::U32(values) => {
+                write_le_chunks(writer, crc, values.iter().map(|v| v.to_le_bytes()))
+            }
+            Section::U64(values) => {
+                write_le_chunks(writer, crc, values.iter().map(|v| v.to_le_bytes()))
+            }
+            Section::I32(values) => {
+                write_le_chunks(writer, crc, values.iter().map(|v| v.to_le_bytes()))
+            }
+        }
+    }
+}
+
+fn write_le_chunks<W: Write, const N: usize>(
+    writer: &mut W,
+    crc: &mut Crc32,
+    chunks: impl Iterator<Item = [u8; N]>,
+) -> std::io::Result<()> {
+    let mut buffer = [0u8; 4096];
+    let mut filled = 0usize;
+    for bytes in chunks {
+        if filled + N > buffer.len() {
+            crc.update(&buffer[..filled]);
+            writer.write_all(&buffer[..filled])?;
+            filled = 0;
+        }
+        buffer[filled..filled + N].copy_from_slice(&bytes);
+        filled += N;
+    }
+    if filled > 0 {
+        crc.update(&buffer[..filled]);
+        writer.write_all(&buffer[..filled])?;
+    }
+    Ok(())
 }
 
 impl Drop for DemoBinaryWriter {
@@ -280,8 +391,8 @@ pub struct DemoFile {
     pub obs_dim: usize,
     pub feature_dim: usize,
     pub kind_slots: usize,
+    pub decisions: usize,
     pub candidates: usize,
-    pub compression: u32,
     pub rows: Vec<DemoRow>,
 }
 
@@ -293,17 +404,18 @@ pub fn read_all(path: &Path) -> Result<DemoFile, String> {
 
 /// 从内存字节解析演示文件；测试与工具直接复用。
 pub fn parse(bytes: &[u8]) -> Result<DemoFile, String> {
-    if bytes.len() < HEADER_LEN {
-        return Err(format!(
-            "文件只有 {} 字节，不足固定头 {HEADER_LEN}",
-            bytes.len()
-        ));
+    let size = bytes.len();
+    if size < HEADER_LEN {
+        return Err(format!("文件只有 {size} 字节，不足固定头 {HEADER_LEN}"));
     }
     if bytes[0..8] != MAGIC {
         return Err("magic 不符，不是教师演示二进制文件".to_string());
     }
     let version = read_u32(bytes, 8)?;
     if version != FORMAT_VERSION {
+        if version == 1 {
+            return Err("旧格式 v1，当前只支持 v2；请重新生成演示".to_string());
+        }
         return Err(format!("格式版本 {version}，当前只支持 {FORMAT_VERSION}"));
     }
     let flags = read_u32(bytes, 12)?;
@@ -313,41 +425,52 @@ pub fn parse(bytes: &[u8]) -> Result<DemoFile, String> {
     let obs_dim = read_u32(bytes, 16)? as usize;
     let feature_dim = read_u32(bytes, 20)? as usize;
     let kind_slots = read_u32(bytes, 24)? as usize;
-    let decisions = read_u32(bytes, 28)? as usize;
-    let candidates = read_u32(bytes, 32)? as usize;
-    let metadata_len = read_u32(bytes, 36)? as usize;
-    let payload_len = read_u64(bytes, 40)?;
-    let stored_len = read_u64(bytes, 48)?;
-    let payload_crc = read_u32(bytes, 56)?;
-    let header_crc = read_u32(bytes, 60)?;
-    let compression = read_u32(bytes, 64)?;
+    let decisions = read_u64(bytes, 28)?;
+    let candidates = read_u64(bytes, 36)?;
+    let metadata_len = read_u64(bytes, 44)?;
+    let mut offsets = [0u64; 9];
+    for (index, (_, field)) in SECTION_FIELDS.iter().enumerate() {
+        offsets[index] = read_u64(bytes, *field)?;
+    }
+    let data_crc = read_u32(bytes, 124)?;
+    let header_crc = read_u32(bytes, 128)?;
+    let _reserved = read_u32(bytes, 132)?;
+
     if obs_dim == 0
-        || obs_dim > 4096
+        || obs_dim as u64 > MAX_DIMENSION
         || feature_dim == 0
-        || feature_dim > 4096
+        || feature_dim as u64 > MAX_DIMENSION
         || kind_slots == 0
-        || kind_slots > 64
+        || kind_slots as u64 > MAX_KIND_SLOTS
     {
         return Err(format!(
             "维度不合理：obs {obs_dim}、feature {feature_dim}、kind {kind_slots}"
         ));
     }
-    if payload_len > MAX_PAYLOAD_LEN {
-        return Err(format!("载荷长度 {payload_len} 超过上限 {MAX_PAYLOAD_LEN}"));
+    if decisions == 0 {
+        return Err("没有演示记录".to_string());
     }
+    if size as u64 > MAX_FILE_BYTES {
+        return Err(format!("文件体积 {size} 超过上限 {MAX_FILE_BYTES}"));
+    }
+    let decisions = usize::try_from(decisions).map_err(|_| "决策数超出地址空间".to_string())?;
+    let candidates = usize::try_from(candidates).map_err(|_| "候选数超出地址空间".to_string())?;
+    let metadata_len =
+        usize::try_from(metadata_len).map_err(|_| "元数据长度超出地址空间".to_string())?;
+
     let metadata_end = HEADER_LEN
         .checked_add(metadata_len)
         .ok_or_else(|| "元数据长度溢出".to_string())?;
-    if metadata_end > bytes.len() {
+    if metadata_end > size {
         return Err("元数据长度超出文件".to_string());
     }
     let header_len = align8(metadata_end);
-    if header_len > bytes.len() {
+    if header_len > size {
         return Err("头部对齐后超出文件".to_string());
     }
     let mut crc = Crc32::new();
-    crc.update(&bytes[0..60]);
-    crc.update(&bytes[64..72]);
+    crc.update(&bytes[0..128]);
+    crc.update(&bytes[132..HEADER_LEN]);
     crc.update(&bytes[HEADER_LEN..metadata_end]);
     if crc.checksum() != header_crc {
         return Err("头部 CRC 不符".to_string());
@@ -358,114 +481,120 @@ pub fn parse(bytes: &[u8]) -> Result<DemoFile, String> {
     {
         return Err("头部对齐填充应为 0".to_string());
     }
-    if stored_len != (bytes.len() - header_len) as u64 {
+
+    let obs_len = mul(decisions, obs_dim, 4)?;
+    let offsets_len = mul(decisions.checked_add(1).ok_or("决策数溢出")?, 1, 8)?;
+    let chosen_len = mul(decisions, 1, 4)?;
+    let features_len = mul(candidates, feature_dim, 4)?;
+    let index_len = mul(candidates, 1, 4)?;
+    let lengths = [
+        obs_len,
+        offsets_len,
+        chosen_len,
+        features_len,
+        index_len,
+        index_len,
+        index_len,
+        index_len,
+        index_len,
+    ];
+    let mut position = header_len;
+    for (index, (name, _)) in SECTION_FIELDS.iter().enumerate() {
+        if offsets[index] as usize != position {
+            return Err(format!(
+                "{name} 区块偏移 {}，应为 {position}",
+                offsets[index]
+            ));
+        }
+        position = align8(
+            position
+                .checked_add(lengths[index])
+                .ok_or_else(|| "区块长度溢出".to_string())?,
+        );
+    }
+    if position != size {
         return Err(format!(
-            "载荷长度（存储）{stored_len} 与文件剩余 {} 不一致",
-            bytes.len() - header_len
+            "文件长度 {size} 与区块累计 {position} 不符：尾部有多余或截断数据"
         ));
     }
-    let stored = &bytes[header_len..];
-    let payload: Cow<'_, [u8]> = match compression {
-        COMPRESSION_NONE => {
-            if stored_len != payload_len {
-                return Err(format!(
-                    "未压缩载荷长度 {stored_len} 与头部声明 {payload_len} 不符"
-                ));
-            }
-            Cow::Borrowed(stored)
-        }
-        COMPRESSION_ZLIB => {
-            let mut decoder = ZlibDecoder::new(stored);
-            let mut raw = Vec::with_capacity(payload_len.min(64 << 20) as usize);
-            decoder
-                .by_ref()
-                .take(payload_len + 1)
-                .read_to_end(&mut raw)
-                .map_err(|error| format!("解压失败：{error}"))?;
-            if raw.len() as u64 != payload_len {
-                return Err(format!(
-                    "解压后长度 {} 与头部声明 {payload_len} 不符",
-                    raw.len()
-                ));
-            }
-            Cow::Owned(raw)
-        }
-        other => return Err(format!("未知压缩方式：{other}")),
-    };
-    let mut payload_crc_calc = Crc32::new();
-    payload_crc_calc.update(&payload);
-    if payload_crc_calc.checksum() != payload_crc {
-        return Err("载荷 CRC 不符".to_string());
+    let mut data_crc_calc = Crc32::new();
+    data_crc_calc.update(&bytes[header_len..]);
+    if data_crc_calc.checksum() != data_crc {
+        return Err("数据 CRC 不符".to_string());
     }
+
     let metadata: DemoMetadata = serde_json::from_slice(&bytes[HEADER_LEN..metadata_end])
         .map_err(|error| format!("元数据解析失败：{error}"))?;
 
-    let record_min = 8 + obs_dim * 4 + feature_dim * 4 + 20;
-    if decisions
-        .checked_mul(record_min)
-        .is_none_or(|minimum| minimum > payload.len())
-    {
-        return Err(format!(
-            "决策数 {decisions} 与载荷长度 {} 不符",
-            payload.len()
-        ));
-    }
+    let obs = read_f32_slice(bytes, offsets[0] as usize, decisions * obs_dim)?;
+    let candidate_offsets = read_u64_slice(bytes, offsets[1] as usize, decisions + 1)?;
+    let chosen_values = read_u32_slice(bytes, offsets[2] as usize, decisions)?;
+    let features = read_f32_slice(bytes, offsets[3] as usize, candidates * feature_dim)?;
+    let cards = read_i32_slice(bytes, offsets[4] as usize, candidates)?;
+    let heroes = read_i32_slice(bytes, offsets[5] as usize, candidates)?;
+    let skills = read_i32_slice(bytes, offsets[6] as usize, candidates)?;
+    let targets = read_i32_slice(bytes, offsets[7] as usize, candidates)?;
+    let kinds = read_i32_slice(bytes, offsets[8] as usize, candidates)?;
 
-    let mut rows = Vec::with_capacity(decisions);
-    let mut offset = 0usize;
-    let mut total_candidates = 0usize;
-    for index in 0..decisions {
-        let count = read_u32_at(&payload, &mut offset, "count")? as usize;
-        if count == 0 {
-            return Err(format!("第 {index} 条记录 count 为 0"));
-        }
-        let chosen = read_u32_at(&payload, &mut offset, "chosen")? as usize;
-        if chosen >= count {
-            return Err(format!("第 {index} 条记录 chosen {chosen} 越界（{count}）"));
-        }
-        let obs_bytes = obs_dim
-            .checked_mul(4)
-            .ok_or_else(|| "obs 长度溢出".to_string())?;
-        let obs = read_f32_slice(&payload, &mut offset, obs_bytes / 4)?;
-        let feature_bytes = count_bytes(count, feature_dim, 4, "features")?;
-        let features = read_f32_slice(&payload, &mut offset, feature_bytes / 4)?;
-        let features = features.chunks_exact(feature_dim).map(Vec::from).collect();
-        let cards = read_i32_slice(&payload, &mut offset, count)?;
-        let heroes = read_i32_slice(&payload, &mut offset, count)?;
-        let skills = read_i32_slice(&payload, &mut offset, count)?;
-        let targets = read_i32_slice(&payload, &mut offset, count)?;
-        let kinds = read_i32_slice(&payload, &mut offset, count)?;
-        if kinds
-            .iter()
-            .any(|kind| *kind < 0 || *kind as usize >= kind_slots)
-        {
-            return Err(format!("第 {index} 条记录 kinds 超出 0..{kind_slots}"));
-        }
-        total_candidates = total_candidates
-            .checked_add(count)
-            .ok_or_else(|| "候选数累计溢出".to_string())?;
-        rows.push(DemoRow {
-            obs,
-            features,
-            cards,
-            heroes,
-            skills,
-            targets,
-            kinds,
-            chosen,
-            strategy_version: metadata.strategy_version.clone(),
-        });
+    if candidate_offsets[0] != 0 {
+        return Err("候选偏移首元素应为 0".to_string());
     }
-    if offset != payload.len() {
-        return Err(format!(
-            "解析到 {offset} 字节，载荷共 {} 字节：尾部有多余数据",
-            payload.len()
-        ));
+    let mut total_candidates = 0usize;
+    for (index, offset) in candidate_offsets.iter().enumerate().skip(1) {
+        if *offset <= candidate_offsets[index - 1] {
+            return Err(format!("第 {} 条记录的候选区间为空或倒退", index - 1));
+        }
+        total_candidates =
+            usize::try_from(*offset).map_err(|_| "候选偏移超出地址空间".to_string())?;
     }
     if total_candidates != candidates {
         return Err(format!(
-            "头部候选数 {candidates}，记录累计 {total_candidates}"
+            "头部候选数 {candidates}，偏移累计 {total_candidates}"
         ));
+    }
+    for (index, chosen) in chosen_values.iter().enumerate() {
+        let start = candidate_offsets[index] as usize;
+        let end = candidate_offsets[index + 1] as usize;
+        if *chosen as usize >= end - start {
+            return Err(format!(
+                "第 {index} 条记录 chosen {chosen} 越界（{}）",
+                end - start
+            ));
+        }
+    }
+    if kinds
+        .iter()
+        .any(|kind| *kind < 0 || *kind as usize >= kind_slots)
+    {
+        return Err(format!("kinds 超出 0..{kind_slots}"));
+    }
+    if obs.iter().any(|value| !value.is_finite()) || features.iter().any(|value| !value.is_finite())
+    {
+        return Err("观测或候选特征含非有限值".to_string());
+    }
+
+    let mut rows = Vec::with_capacity(decisions);
+    for index in 0..decisions {
+        let start = candidate_offsets[index] as usize;
+        let end = candidate_offsets[index + 1] as usize;
+        let count = end - start;
+        let obs_row = obs[index * obs_dim..(index + 1) * obs_dim].to_vec();
+        let feature_rows = features[start * feature_dim..end * feature_dim]
+            .chunks_exact(feature_dim)
+            .map(Vec::from)
+            .collect();
+        rows.push(DemoRow {
+            obs: obs_row,
+            features: feature_rows,
+            cards: cards[start..end].to_vec(),
+            heroes: heroes[start..end].to_vec(),
+            skills: skills[start..end].to_vec(),
+            targets: targets[start..end].to_vec(),
+            kinds: kinds[start..end].to_vec(),
+            chosen: chosen_values[index] as usize,
+            strategy_version: metadata.strategy_version.clone(),
+        });
+        debug_assert_eq!(count, rows.last().expect("刚推入").kinds.len());
     }
     Ok(DemoFile {
         metadata,
@@ -473,52 +602,73 @@ pub fn parse(bytes: &[u8]) -> Result<DemoFile, String> {
         obs_dim,
         feature_dim,
         kind_slots,
+        decisions,
         candidates,
-        compression,
         rows,
     })
 }
 
-fn count_bytes(count: usize, width: usize, item: usize, name: &str) -> Result<usize, String> {
+fn mul(count: usize, width: usize, item: usize) -> Result<usize, String> {
     count
         .checked_mul(width)
         .and_then(|value| value.checked_mul(item))
-        .ok_or_else(|| format!("{name} 长度溢出"))
+        .ok_or_else(|| "区块长度溢出".to_string())
 }
 
-fn read_u32_at(bytes: &[u8], offset: &mut usize, name: &str) -> Result<u32, String> {
-    let end = offset
-        .checked_add(4)
-        .ok_or_else(|| format!("{name} 偏移溢出"))?;
+fn read_f32_slice(bytes: &[u8], offset: usize, count: usize) -> Result<Vec<f32>, String> {
     let slice = bytes
-        .get(*offset..end)
-        .ok_or_else(|| format!("{name} 截断于 {}", *offset))?;
-    *offset = end;
-    Ok(u32::from_le_bytes(slice.try_into().expect("4 字节")))
-}
-
-fn read_f32_slice(bytes: &[u8], offset: &mut usize, count: usize) -> Result<Vec<f32>, String> {
-    let end = offset
-        .checked_add(count * 4)
-        .ok_or_else(|| "浮点数组偏移溢出".to_string())?;
-    let slice = bytes
-        .get(*offset..end)
-        .ok_or_else(|| format!("浮点数组截断于 {}", *offset))?;
-    *offset = end;
+        .get(
+            offset
+                ..offset
+                    .checked_add(count.checked_mul(4).ok_or("浮点数组长度溢出")?)
+                    .ok_or("浮点数组偏移溢出")?,
+        )
+        .ok_or_else(|| format!("浮点数组截断于 {offset}"))?;
     Ok(slice
         .chunks_exact(4)
         .map(|chunk| f32::from_le_bytes(chunk.try_into().expect("4 字节")))
         .collect())
 }
 
-fn read_i32_slice(bytes: &[u8], offset: &mut usize, count: usize) -> Result<Vec<i32>, String> {
-    let end = offset
-        .checked_add(count * 4)
-        .ok_or_else(|| "索引数组偏移溢出".to_string())?;
+fn read_u32_slice(bytes: &[u8], offset: usize, count: usize) -> Result<Vec<u32>, String> {
     let slice = bytes
-        .get(*offset..end)
-        .ok_or_else(|| format!("索引数组截断于 {}", *offset))?;
-    *offset = end;
+        .get(
+            offset
+                ..offset
+                    .checked_add(count.checked_mul(4).ok_or("无符号数组长度溢出")?)
+                    .ok_or("无符号数组偏移溢出")?,
+        )
+        .ok_or_else(|| format!("无符号数组截断于 {offset}"))?;
+    Ok(slice
+        .chunks_exact(4)
+        .map(|chunk| u32::from_le_bytes(chunk.try_into().expect("4 字节")))
+        .collect())
+}
+
+fn read_u64_slice(bytes: &[u8], offset: usize, count: usize) -> Result<Vec<u64>, String> {
+    let slice = bytes
+        .get(
+            offset
+                ..offset
+                    .checked_add(count.checked_mul(8).ok_or("偏移数组长度溢出")?)
+                    .ok_or("偏移数组偏移溢出")?,
+        )
+        .ok_or_else(|| format!("偏移数组截断于 {offset}"))?;
+    Ok(slice
+        .chunks_exact(8)
+        .map(|chunk| u64::from_le_bytes(chunk.try_into().expect("8 字节")))
+        .collect())
+}
+
+fn read_i32_slice(bytes: &[u8], offset: usize, count: usize) -> Result<Vec<i32>, String> {
+    let slice = bytes
+        .get(
+            offset
+                ..offset
+                    .checked_add(count.checked_mul(4).ok_or("索引数组长度溢出")?)
+                    .ok_or("索引数组偏移溢出")?,
+        )
+        .ok_or_else(|| format!("索引数组截断于 {offset}"))?;
     Ok(slice
         .chunks_exact(4)
         .map(|chunk| i32::from_le_bytes(chunk.try_into().expect("4 字节")))
@@ -645,6 +795,29 @@ mod tests {
         std::env::temp_dir().join(format!("ai-train-demos-bin-{}-{name}", std::process::id()))
     }
 
+    /// 重算两级 CRC；用于构造“CRC 正确但语义非法”的样本。
+    fn reseal(data: &mut [u8]) {
+        let metadata_len = read_u64(data, 44).expect("元数据长度") as usize;
+        let header_len = align8(HEADER_LEN + metadata_len);
+        let mut crc = Crc32::new();
+        crc.update(&data[header_len..]);
+        put_u32(&mut data[124..128], crc.checksum());
+        let mut header_crc = Crc32::new();
+        header_crc.update(&data[0..128]);
+        header_crc.update(&data[132..HEADER_LEN]);
+        header_crc.update(&data[HEADER_LEN..HEADER_LEN + metadata_len]);
+        put_u32(&mut data[128..132], header_crc.checksum());
+    }
+
+    fn write_single(name: &str, kinds: &[i32]) -> (PathBuf, Vec<u8>) {
+        let path = temp_path(name);
+        let mut writer = DemoBinaryWriter::create(&path, metadata(), 0).expect("创建写入器");
+        writer.write_row(&row(kinds, 0)).expect("写入记录");
+        writer.finish().expect("收尾");
+        let bytes = fs::read(&path).expect("读取文件");
+        (path, bytes)
+    }
+
     #[test]
     fn round_trip_preserves_every_field() {
         let path = temp_path("round-trip.bin");
@@ -657,15 +830,18 @@ mod tests {
         let stats = writer.finish().expect("收尾");
         assert_eq!(stats.decisions, 2);
         assert_eq!(stats.candidates, 4);
-        assert!(stats.stored_bytes > 0);
+        assert_eq!(
+            stats.stored_bytes,
+            fs::metadata(&path).expect("元数据").len()
+        );
 
         let file = read_all(&path).expect("读取");
         assert_eq!(file.flags, FLAG_ABLATE_FEATURES);
         assert_eq!(file.obs_dim, OBS_DIM);
         assert_eq!(file.feature_dim, ACTION_FEATURE_DIM);
         assert_eq!(file.kind_slots, ACTION_KIND_SLOTS);
+        assert_eq!(file.decisions, 2);
         assert_eq!(file.candidates, 4);
-        assert_eq!(file.compression, COMPRESSION_ZLIB);
         assert_eq!(file.metadata, metadata());
         assert_eq!(file.rows, rows);
         let _ = fs::remove_file(&path);
@@ -721,11 +897,7 @@ mod tests {
 
     #[test]
     fn reader_rejects_corruption_and_truncation() {
-        let path = temp_path("corrupt.bin");
-        let mut writer = DemoBinaryWriter::create(&path, metadata(), 0).expect("创建写入器");
-        writer.write_row(&row(&[0, 1, 2], 1)).expect("写入记录");
-        writer.finish().expect("收尾");
-        let good = fs::read(&path).expect("读取文件");
+        let (path, good) = write_single("corrupt.bin", &[0, 1, 2]);
 
         let mut bad_magic = good.clone();
         bad_magic[0] = b'X';
@@ -735,38 +907,64 @@ mod tests {
         put_u32(&mut bad_version[8..12], FORMAT_VERSION + 1);
         assert!(parse(&bad_version).expect_err("版本").contains("版本"));
 
+        let mut legacy = good.clone();
+        put_u32(&mut legacy[8..12], 1);
+        assert!(parse(&legacy).expect_err("v1").contains("旧格式 v1"));
+
         let mut bad_crc = good.clone();
         let last = bad_crc.len() - 1;
         bad_crc[last] ^= 0xFF;
-        // 压缩载荷被改动时可能先触发 zlib 校验失败或载荷 CRC 不符。
-        assert!(parse(&bad_crc).is_err());
+        assert!(parse(&bad_crc).expect_err("数据 CRC").contains("数据 CRC"));
 
         let truncated = &good[..good.len() - 4];
-        assert!(parse(truncated).is_err());
+        assert!(parse(truncated).expect_err("截断").contains("文件长度"));
 
         let mut extra = good.clone();
         extra.push(0);
-        assert!(parse(&extra).expect_err("尾部").contains("载荷长度"));
+        assert!(parse(&extra).expect_err("尾部").contains("文件长度"));
+
+        let mut bad_header_crc = good.clone();
+        bad_header_crc[HEADER_LEN] ^= 0xFF;
+        assert!(
+            parse(&bad_header_crc)
+                .expect_err("头部 CRC")
+                .contains("头部 CRC")
+        );
 
         let _ = fs::remove_file(&path);
     }
 
     #[test]
-    fn header_counts_must_match_records() {
-        let path = temp_path("counts.bin");
-        let mut writer = DemoBinaryWriter::create(&path, metadata(), 0).expect("创建写入器");
-        writer.write_row(&row(&[0, 1], 0)).expect("写入记录");
-        writer.finish().expect("收尾");
-        let mut good = fs::read(&path).expect("读取文件");
-        let metadata_len = read_u32(&good, 36).expect("元数据长度") as usize;
-        put_u32(&mut good[32..36], 99);
-        // 重算头部 CRC，让解析走到计数核对而不是先被 CRC 拦住。
-        let mut crc = Crc32::new();
-        crc.update(&good[0..60]);
-        crc.update(&good[64..72]);
-        crc.update(&good[HEADER_LEN..HEADER_LEN + metadata_len]);
-        put_u32(&mut good[60..64], crc.checksum());
-        assert!(parse(&good).expect_err("候选数").contains("候选数"));
+    fn reader_rejects_semantic_corruption() {
+        let (path, good) = write_single("semantic.bin", &[0, 1]);
+        let offsets_offset = read_u64(&good, 60).expect("offsets 偏移") as usize;
+        let chosen_offset = read_u64(&good, 68).expect("chosen 偏移") as usize;
+        let kinds_offset = read_u64(&good, 116).expect("kinds 偏移") as usize;
+
+        let mut zero_count = good.clone();
+        put_u64(&mut zero_count[offsets_offset + 8..offsets_offset + 16], 0);
+        reseal(&mut zero_count);
+        assert!(
+            parse(&zero_count)
+                .expect_err("count")
+                .contains("候选区间为空")
+        );
+
+        let mut bad_offsets = good.clone();
+        put_u64(&mut bad_offsets[offsets_offset + 8..offsets_offset + 16], 3);
+        reseal(&mut bad_offsets);
+        assert!(parse(&bad_offsets).expect_err("累计").contains("偏移累计"));
+
+        let mut bad_chosen = good.clone();
+        put_u32(&mut bad_chosen[chosen_offset..chosen_offset + 4], 2);
+        reseal(&mut bad_chosen);
+        assert!(parse(&bad_chosen).expect_err("chosen").contains("chosen"));
+
+        let mut bad_kind = good.clone();
+        put_u32(&mut bad_kind[kinds_offset..kinds_offset + 4], 99);
+        reseal(&mut bad_kind);
+        assert!(parse(&bad_kind).expect_err("kinds").contains("kinds"));
+
         let _ = fs::remove_file(&path);
     }
 

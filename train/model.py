@@ -403,8 +403,7 @@ class Policy(Module):
             if np.any(kinds_np < 0):
                 raise ValueError("有效候选前缀里出现负 kind")
             hero_rows = np.all(kinds_np == PICK_HERO_KIND, axis=1)
-            logps_b, entropies_b = self._score_bucket(
-                obs_b,
+            logp_all, entropies_b = self._score_bucket(
                 trunk_b,
                 features_b,
                 cards_b,
@@ -412,9 +411,11 @@ class Policy(Module):
                 skills_b,
                 targets_b,
                 kinds_b,
-                chosen,
                 hero_rows,
             )
+            logps_b = mx.take_along_axis(
+                logp_all, chosen[:, None], axis=1
+            ).reshape((-1,))
             parts.append((rows, logps_b, entropies_b))
 
         zero_rows = np.nonzero(counts == 0)[0]
@@ -435,9 +436,40 @@ class Policy(Module):
             values,
         )
 
-    def _score_bucket(
+    def bucket_logits(
         self,
         obs: mx.array,
+        features: mx.array,
+        cards: mx.array,
+        heroes: mx.array,
+        skills: mx.array,
+        targets: mx.array,
+        kinds: mx.array,
+    ) -> mx.array:
+        """同一候选数的一批决策, 返回每行全部候选的 log 概率 `[B, c]`。
+
+        评估需要 argmax 与类别命中率, `score_batch` 只回传教师动作的 logp;
+        这里复用同一分桶前向, 直接给出整行 log 概率。
+        """
+        cfg = self.cfg
+        if obs.ndim != 2 or int(obs.shape[1]) != cfg.obs_dim:
+            raise ValueError(f"观测形状 {tuple(obs.shape)} 应为 (N, {cfg.obs_dim})")
+        if cards.ndim != 2:
+            raise ValueError(f"候选下标应为二维, 实际 {tuple(cards.shape)}")
+        kinds = kinds.astype(mx.int32)
+        kinds_np = np.asarray(kinds)
+        if np.any(kinds_np < 0):
+            raise ValueError("有效候选前缀里出现负 kind")
+        trunk = self._trunk(obs)
+        heroes = _resolve_heroes_batched(obs, heroes)
+        hero_rows = np.all(kinds_np == PICK_HERO_KIND, axis=1)
+        logp_all, _ = self._score_bucket(
+            trunk, features, cards, heroes, skills, targets, kinds, hero_rows
+        )
+        return logp_all
+
+    def _score_bucket(
+        self,
         trunk: mx.array,
         features: mx.array,
         cards: mx.array,
@@ -445,10 +477,9 @@ class Policy(Module):
         skills: mx.array,
         targets: mx.array,
         kinds: mx.array,
-        chosen: mx.array,
         hero_rows: np.ndarray,
     ) -> tuple[mx.array, mx.array]:
-        """一个同候选数的桶：逐行选英雄头或普通头, 返回 `logp` 与熵 `[B]`。"""
+        """一个同候选数的桶：逐行选英雄头或普通头, 返回整行 logp `[B, c]` 与熵 `[B]`。"""
         if bool(np.all(hero_rows)):
             scores = self._hero_scores_batched(trunk, heroes)
             logp_all = _log_softmax_rows(scores)
@@ -477,8 +508,7 @@ class Policy(Module):
             mask = mx.array(hero_rows)
             logp_all = mx.where(mask[:, None], hero_logp, normal_logp)
             entropies = mx.where(mask, hero_entropy, normal_entropy)
-        logps = mx.take_along_axis(logp_all, chosen[:, None], axis=1).reshape((-1,))
-        return logps, entropies
+        return logp_all, entropies
 
 
 def _to_mx(value: ArrayLike | IndexLike) -> mx.array:

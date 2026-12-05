@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 
 from train.demos_bin import (
-    COMPRESSION_ZLIB,
     FLAG_ABLATE_FEATURES,
     FORMAT_VERSION,
     HEADER_LEN,
@@ -19,7 +18,12 @@ from train.demos_bin import (
     parse,
     read_demos,
 )
-from train.tests.demos_fixture import rewrite_payload, write_demos
+from train.tests.demos_fixture import (
+    patch_section,
+    reseal_header,
+    section_offset,
+    write_demos,
+)
 
 OBS_DIM = 5
 FEATURE_DIM = 3
@@ -41,7 +45,7 @@ def _row(index: int, *, chosen: int = 1, kinds: tuple[int, ...] = (0, 1)) -> dic
 
 
 def _header_len(data: bytes) -> int:
-    (metadata_len,) = struct.unpack_from("<I", data, 36)
+    (metadata_len,) = struct.unpack_from("<Q", data, 44)
     return (HEADER_LEN + int(metadata_len) + 7) & ~7
 
 
@@ -53,12 +57,16 @@ def test_reads_all_fields_and_metadata(tmp_path: Path) -> None:
     assert dataset.samples == 2
     assert dataset.obs_dim == OBS_DIM
     assert dataset.feature_dim == FEATURE_DIM
+    assert dataset.candidates == 3
+    assert dataset.counts.tolist() == [2, 1]
+    assert dataset.candidate_offsets.tolist() == [0, 2, 3]
     assert dataset.strategy_version == "demo-v"
     assert dataset.catalog_hash == "test-catalog"
     assert dataset.producer == "pytest"
     assert not dataset.ablated
     assert dataset.chosen.tolist() == [1, 0]
-    assert dataset.kinds[1].tolist() == [4]
+    assert dataset.index_at("kinds", 1).tolist() == [4]
+    assert dataset.features_at(1).shape == (1, FEATURE_DIM)
     np.testing.assert_allclose(dataset.obs[1], np.arange(1, 1 + OBS_DIM))
 
 
@@ -87,6 +95,13 @@ def test_rejects_unknown_version(tmp_path: Path) -> None:
         parse(bytes(data))
 
 
+def test_rejects_legacy_v1(tmp_path: Path) -> None:
+    data = bytearray(write_demos(tmp_path / "demos.bin", [_row(0)]))
+    struct.pack_into("<I", data, 8, 1)
+    with pytest.raises(ValueError, match="旧格式 v1"):
+        parse(bytes(data))
+
+
 def test_rejects_unknown_flags(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [_row(0)], flags=2)
     with pytest.raises(ValueError, match="flags"):
@@ -100,39 +115,64 @@ def test_rejects_header_crc_mismatch(tmp_path: Path) -> None:
         parse(bytes(data))
 
 
-def test_rejects_payload_crc_mismatch(tmp_path: Path) -> None:
+def test_rejects_data_crc_mismatch(tmp_path: Path) -> None:
     data = bytearray(write_demos(tmp_path / "demos.bin", [_row(0)]))
     data[-1] ^= 0xFF
-    with pytest.raises(ValueError, match="载荷 CRC"):
+    with pytest.raises(ValueError, match="数据 CRC"):
         parse(bytes(data))
 
 
 def test_rejects_trailing_bytes(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [_row(0)]) + b"\0"
-    with pytest.raises(ValueError, match="载荷长度"):
+    with pytest.raises(ValueError, match="文件长度"):
         parse(data)
+
+
+def test_rejects_truncated_file(tmp_path: Path) -> None:
+    data = write_demos(tmp_path / "demos.bin", [_row(0)])
+    with pytest.raises(ValueError, match="文件长度"):
+        parse(data[:-4])
+
+
+def test_rejects_unaligned_section(tmp_path: Path) -> None:
+    data = bytearray(write_demos(tmp_path / "demos.bin", [_row(0)]))
+    struct.pack_into("<Q", data, 60, section_offset(bytes(data), "offsets") + 4)
+    with pytest.raises(ValueError, match="区块偏移"):
+        parse(reseal_header(bytes(data)))
 
 
 def test_rejects_zero_count(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [_row(0)])
-    broken = rewrite_payload(data, 0, struct.pack("<I", 0))
+    broken = patch_section(data, "offsets", 8, struct.pack("<Q", 0))
     with pytest.raises(ValueError, match="count 为 0"):
         parse(broken)
 
 
 def test_rejects_chosen_out_of_range(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [_row(0)])
-    broken = rewrite_payload(data, 4, struct.pack("<I", 2))
+    broken = patch_section(data, "chosen", 0, struct.pack("<I", 2))
     with pytest.raises(ValueError, match="chosen"):
         parse(broken)
 
 
 def test_rejects_kind_out_of_range(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [_row(0)])
-    count = 2
-    kinds_offset = 8 + OBS_DIM * 4 + count * FEATURE_DIM * 4 + 4 * count * 4
-    broken = rewrite_payload(data, kinds_offset, struct.pack("<i", 16))
+    broken = patch_section(data, "kinds", 0, struct.pack("<i", 16))
     with pytest.raises(ValueError, match="kinds"):
+        parse(broken)
+
+
+def test_rejects_offsets_not_starting_at_zero(tmp_path: Path) -> None:
+    data = write_demos(tmp_path / "demos.bin", [_row(0)])
+    broken = patch_section(data, "offsets", 0, struct.pack("<Q", 1))
+    with pytest.raises(ValueError, match="首元素"):
+        parse(broken)
+
+
+def test_rejects_candidate_total_mismatch(tmp_path: Path) -> None:
+    data = write_demos(tmp_path / "demos.bin", [_row(0)])
+    broken = patch_section(data, "offsets", 8, struct.pack("<Q", 3))
+    with pytest.raises(ValueError, match="偏移累计"):
         parse(broken)
 
 
@@ -140,54 +180,3 @@ def test_rejects_empty_record_set(tmp_path: Path) -> None:
     data = write_demos(tmp_path / "demos.bin", [], strategy_version="demo-v")
     with pytest.raises(ValueError, match="没有演示记录"):
         parse(data)
-
-
-def test_rejects_truncated_record(tmp_path: Path) -> None:
-    data = write_demos(tmp_path / "demos.bin", [_row(0)])
-    header_len = _header_len(data)
-    # 载荷截到 70 字节：够 count/chosen/obs/features, 但读不完五个索引数组。
-    broken = bytes(bytearray(data[: header_len + 70]))
-    header = bytearray(broken[:header_len])
-    payload = broken[header_len:]
-    struct.pack_into("<Q", header, 40, len(payload))
-    struct.pack_into("<Q", header, 48, len(payload))
-    struct.pack_into("<I", header, 56, zlib.crc32(payload) & 0xFFFFFFFF)
-    metadata_len = struct.unpack_from("<I", data, 36)[0]
-    crc = zlib.crc32(header[0:60])
-    crc = zlib.crc32(header[64:72], crc)
-    crc = zlib.crc32(header[HEADER_LEN : HEADER_LEN + metadata_len], crc)
-    struct.pack_into("<I", header, 60, crc & 0xFFFFFFFF)
-    with pytest.raises(ValueError, match="截断"):
-        parse(bytes(header) + payload)
-
-
-def _reseal_header(header: bytearray, metadata_len: int) -> None:
-    crc = zlib.crc32(header[0:60])
-    crc = zlib.crc32(header[64:72], crc)
-    crc = zlib.crc32(header[HEADER_LEN : HEADER_LEN + metadata_len], crc)
-    struct.pack_into("<I", header, 60, crc & 0xFFFFFFFF)
-
-
-def test_reads_zlib_payload(tmp_path: Path) -> None:
-    data = write_demos(tmp_path / "demos.bin", [_row(0), _row(1)])
-    header_len = _header_len(data)
-    header = bytearray(data[:header_len])
-    (metadata_len,) = struct.unpack_from("<I", header, 36)
-    packed = zlib.compress(data[header_len:])
-    struct.pack_into("<Q", header, 48, len(packed))
-    struct.pack_into("<I", header, 64, COMPRESSION_ZLIB)
-    _reseal_header(header, int(metadata_len))
-    dataset = parse(bytes(header) + packed)
-    assert dataset.samples == 2
-    assert dataset.compression == COMPRESSION_ZLIB
-
-
-def test_rejects_unknown_compression(tmp_path: Path) -> None:
-    data = write_demos(tmp_path / "demos.bin", [_row(0)])
-    header_len = _header_len(data)
-    header = bytearray(data[:header_len])
-    (metadata_len,) = struct.unpack_from("<I", header, 36)
-    struct.pack_into("<I", header, 64, 9)
-    _reseal_header(header, int(metadata_len))
-    with pytest.raises(ValueError, match="压缩方式"):
-        parse(bytes(header) + data[header_len:])

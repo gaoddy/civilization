@@ -208,7 +208,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 ```
 
-`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 1000，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 1000。教师演示按 `DEMO_SHARD_EPISODES`（默认 250 局）分片写成 `demos-<序号>.bin`，行为克隆读取同一次 run 的全部分片。分片原因：每条决策约 12.5 KB（含 `obs`、候选特征与五个索引数组），1000 局解压后约 15.3 GiB，超过 `train/demos_bin.py` 的 8 GiB 解压载荷上限；250 局一片约 3.8 GiB，留有余量。`teacher-demos --episode-offset` 让分片按局号续接，分片拼接与整段生成逐行一致。压缩后单片约 90 MB，仍在 `train.behavior_cloning` 的 512 MiB 默认护栏内。旧 `demos.bin` 不再读取，重跑 `make ai-teacher-demos` 即可。
+`ai-all` 的教师演示局数用 `DEMO_EPISODES`（默认 1000，映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 读 `EPISODES`，默认 1000。教师演示按 `DEMO_SHARD_EPISODES`（默认 250 局）分片写成 `demos-<序号>.bin`，行为克隆读取同一次 run 的全部分片。格式 v2 为不压缩的列式布局：`obs`、候选累计偏移、`chosen`、候选特征与五个索引数组分块存放，Python 侧用 `mmap` + `np.frombuffer` 零拷贝读取，不再逐条建对象。分片原因：每条决策约 12.5 KB，1000 局落盘约 15.3 GiB；250 局一片约 3.8 GiB，低于 `train/demos_bin.py` 的 16 GiB 硬上限与 `train.behavior_cloning` 的 8 GiB 单文件默认上限。`teacher-demos --episode-offset` 让分片按局号续接，分片拼接与整段生成逐行一致。v1 文件（逐条记录 + zlib）直接拒绝，旧 `demos.bin` 需重跑 `make ai-teacher-demos` 重新生成。
 
 行为克隆默认 20 epoch、batch 512，并从演示里划 20% 作验证集，每 2 epoch 在验证集上评估 top-1 准确率，连续 5 次无改善则恢复最佳权重并停止。`behavior-cloning.json` 记录 `kind_accuracy`、`top1_accuracy`、`random_baseline` 与早停信息；`ai-all` 在 BC 后检查 `kind_accuracy ≥ 0.70` 或 `top1_accuracy ≥ 3 × random_baseline`，两项都不满足时跳过 BC，单座位构筑直接从棋盘估值权重初始化，避免随机动作头污染策略。
 
@@ -221,9 +221,9 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `SEED` | `0` | 各阶段随机种子（棋盘估值/单座位构筑/八人完整对局共用） |
 | `GAMES` | `8000` | `ai-board-pairs` 生成的棋盘对数 |
 | `DEMO_EPISODES` | `1000` | `ai-all` 的教师演示局数（内部映射为 `ai-teacher-demos` 的 `EPISODES`）；单独 `make ai-teacher-demos` 用 `EPISODES`，默认 1000 |
-| `DEMO_SHARD_EPISODES` | `250` | 教师演示单片局数；按 8 GiB 解压载荷上限留余量，1000 局生成 4 片 |
+| `DEMO_SHARD_EPISODES` | `250` | 教师演示单片局数；按 8 GiB 单文件上限留余量，1000 局生成 4 片 |
 | `BEHAVIOR_CLONING_EPOCHS` | `20` | `train-behavior-cloning` 训练轮数（验证集早停可提前结束） |
-| `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 512） | `train-behavior-cloning` 透传 `--max-demos-mb`；压缩后的演示文件超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 512 MiB`） |
+| `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 8192） | `train-behavior-cloning` 透传 `--max-demos-mb`；单片演示超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 8 GiB`） |
 | `EPISODES` | 单座位构筑 `5000` / 八人完整对局 `8000` | 本次会话对局数；`RECRUIT_EPISODES` / `FULL_GAME_EPISODES` 可分别覆盖（续训时按原始计划退火，见 §6） |
 | `RECRUIT_EPISODES` | 空（用 `EPISODES` 或 `5000`） | 只覆盖单座位构筑局数 |
 | `FULL_GAME_EPISODES` | 空（用 `EPISODES` 或 `8000`） | 只覆盖八人完整对局局数 |
@@ -274,7 +274,7 @@ output/models/board-value/pairs.jsonl        # 棋盘对数据（含 catalog_has
 output/models/board-value/deploy.safetensors # 棋盘估值网络
 output/models/recruit/deploy.safetensors # 单座位构筑策略
 output/models/full-game/deploy.safetensors # 八人完整对局策略
-output/models/demos.bin             # 启发式教师演示（二进制 + zlib）
+output/models/demos.bin             # 启发式教师演示（二进制 v2 列式）
 output/models/<阶段>/manifest.json # schema、weights_version、catalog_hash、结构参数、seed、配置与训练指标
 output/models/recruit/eval.json          # 单座位构筑冻结分布评测（胜率、均差）
 output/models/recruit/run/checkpoint.safetensors # 单座位构筑训练检查点（含 model.*/optimizer.*，可 --resume 续训）
@@ -290,7 +290,7 @@ output/models/full-game/eval.json          # ai-eval 的检查点对比与最佳
 
 ```
 output/ai-runs/<分支>/<run>/board-value/              # pairs.jsonl、deploy.safetensors、manifest.json
-output/ai-runs/<分支>/<run>/demos.bin        # 教师演示（二进制 + zlib）
+output/ai-runs/<分支>/<run>/demos-*.bin     # 教师演示分片（二进制 v2 列式）
 output/ai-runs/<分支>/<run>/behavior-cloning/              # deploy.safetensors、behavior-cloning.json
 output/ai-runs/<分支>/<run>/recruit/              # deploy.safetensors、manifest.json、eval.json、run/
 output/ai-runs/<分支>/<run>/full-game/              # deploy.safetensors、manifest.json、eval.json、run/、snapshots/

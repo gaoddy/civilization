@@ -32,8 +32,10 @@ def test_concat_keeps_order_and_counts(tmp_path: Path) -> None:
     write_demos(tmp_path / "b.bin", [_row(2), _row(3), _row(4)])
     merged = concat_demos([read_demos(tmp_path / "a.bin"), read_demos(tmp_path / "b.bin")])
     assert merged.samples == 5
+    assert merged.candidates == 10
     assert [float(value) for value in merged.obs[:, 0]] == [0.0, 1.0, 2.0, 3.0, 4.0]
-    assert len(merged.features) == 5
+    assert merged.counts.tolist() == [2, 2, 2, 2, 2]
+    assert merged.candidate_offsets.tolist() == [0, 2, 4, 6, 8, 10]
     assert merged.chosen.tolist() == [0, 1, 0, 1, 0]
 
 

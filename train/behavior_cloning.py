@@ -1,10 +1,10 @@
 """行为克隆(Behavior Cloning)：用 R9 教师演示热启动策略网络。
 
-演示由 Rust `ai-train teacher-demos` 生成的二进制 `demos.bin`：每条记录一条
-决策、`chosen` 是教师动作在该决策候选列表中的下标。候选顺序与
-`ai_model::forward_scored` 的 `logits`
-一致(`hierarchical_logits` 只改变归一化范围、不改变顺序)、因此损失直接用
-``-log softmax(logits)[chosen]``。
+演示由 Rust `ai-train teacher-demos` 生成的二进制 `demos-<n>.bin`(格式 v2, 列式布局):
+一条决策一行 `obs`/`chosen`, 候选特征与五个索引数组按候选连续存放, 用
+`candidate_offsets` 定位。候选顺序与 `ai_model::forward_scored` 的
+`logits` 一致(`hierarchical_logits` 只改变归一化范围、不改变顺序)、因此损失
+直接用 ``-log softmax(logits)[chosen]``。
 
 只训练动作分支(候选、注意力、类别与组内头以及三张嵌入); 主干 `trunk.*`、
 价值头 `value.*` 与选英雄头 `hero_head.*` 原样保留自 `--init`。单座位构筑/八人完整对局从棋盘估值取
@@ -54,11 +54,10 @@ DEFAULT_VALIDATION_SPLIT = 0.2
 DEFAULT_EVAL_INTERVAL = 2
 #: 连续多少次评估无改善就停止。
 DEFAULT_PATIENCE = 5
-#: 演示文件硬上限; 超过直接拒绝, 避免 GB 级输入把内存吃穿。
-DEFAULT_MAX_DEMOS_BYTES = 512 * 1024 * 1024
-#: 超过该体积先告警, 提示演示数据已到需要压缩/分批的规模。
-#: 二进制格式下 200 局约 130-160 MB, 1 GiB 只是异常放大时的提醒线。
-WARN_DEMOS_BYTES = 1024 * 1024 * 1024
+#: 单片演示文件硬上限; v2 不压缩, 250 局一片约 4 GiB, 超过直接拒绝。
+DEFAULT_MAX_DEMOS_BYTES = 8 * 1024 * 1024 * 1024
+#: 超过该体积先告警, 提示演示分片已到需要更多内存的规模。
+WARN_DEMOS_BYTES = 4 * 1024 * 1024 * 1024
 
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "behavior-cloning.json"
@@ -218,15 +217,16 @@ def _metadata_int(metadata: Mapping[str, str], key: str) -> int:
 
 
 def _logits(model: Policy, dataset: DemoDataset, index: int) -> mx.array:
+    span = dataset.candidate_slice(index)
     scores = forward_scored(
         model,
         dataset.obs[index],
-        dataset.features[index],
-        dataset.cards[index],
-        dataset.heroes[index],
-        dataset.skills[index],
-        dataset.targets[index],
-        dataset.kinds[index],
+        dataset.features[span],
+        dataset.cards[span],
+        dataset.heroes[span],
+        dataset.skills[span],
+        dataset.targets[span],
+        dataset.kinds[span],
     )
     return scores["logits"]
 
@@ -243,46 +243,88 @@ def _sample_loss(model: Policy, dataset: DemoDataset, index: int) -> mx.array:
     return -logp[int(dataset.chosen[index])]
 
 
+def _bucket_inputs(
+    dataset: DemoDataset, bucket_indices: npt.NDArray[np.int64], count: int
+) -> tuple[
+    npt.NDArray[np.float32],
+    npt.NDArray[np.float32],
+    npt.NDArray[np.int32],
+    npt.NDArray[np.int32],
+    npt.NDArray[np.int32],
+    npt.NDArray[np.int32],
+    npt.NDArray[np.int32],
+    npt.NDArray[np.int64],
+]:
+    """把同一候选数的决策 gather 成 `(B, ...)` 批输入, 不走 Python 逐样本循环。"""
+    indices = np.asarray(bucket_indices, dtype=np.int64)
+    starts = dataset.candidate_offsets[indices]
+    positions = starts[:, None] + np.arange(count, dtype=np.int64)[None, :]
+    return (
+        dataset.obs[indices],
+        dataset.features[positions],
+        dataset.cards[positions],
+        dataset.heroes[positions],
+        dataset.skills[positions],
+        dataset.targets[positions],
+        dataset.kinds[positions],
+        dataset.chosen[indices],
+    )
+
+
+def _score_bucket(
+    model: Policy,
+    dataset: DemoDataset,
+    bucket_indices: npt.NDArray[np.int64],
+    count: int,
+) -> tuple[mx.array, npt.NDArray[np.int64], npt.NDArray[np.int32]]:
+    """对一个候选数一致的 bucket 做前向, 返回整行 log 概率、教师动作与类别。"""
+    (
+        obs_batch,
+        features_batch,
+        cards_batch,
+        heroes_batch,
+        skills_batch,
+        targets_batch,
+        kinds_batch,
+        actions,
+    ) = _bucket_inputs(dataset, bucket_indices, count)
+    logits = model.bucket_logits(
+        mx.array(obs_batch),
+        mx.array(features_batch),
+        mx.array(cards_batch),
+        mx.array(heroes_batch),
+        mx.array(skills_batch),
+        mx.array(targets_batch),
+        mx.array(kinds_batch),
+    )
+    return logits, actions, kinds_batch
+
+
+def _bucket_counts(
+    dataset: DemoDataset, indices: npt.NDArray[np.int64]
+) -> npt.NDArray[np.int64]:
+    offsets = dataset.candidate_offsets
+    return offsets[indices + 1] - offsets[indices]
+
+
 def _batch_loss(model: Policy, dataset: DemoDataset, indices: Sequence[int]) -> mx.array:
     """批量前向：按候选数分桶调用 `score_batch`, 避免逐样本循环。"""
     if not indices:
         return mx.array(0.0, dtype=mx.float32)
 
     indices_arr = np.asarray(indices, dtype=np.int64)
-    counts = np.array([len(dataset.features[int(i)]) for i in indices_arr], dtype=np.int64)
+    counts = _bucket_counts(dataset, indices_arr)
 
     all_logps: list[mx.array] = []
     for count in np.unique(counts):
-        bucket_mask = counts == count
-        bucket_indices = indices_arr[bucket_mask]
+        bucket_indices = indices_arr[counts == count]
         if bucket_indices.size == 0:
             continue
-
-        B = int(bucket_indices.size)
-        C = int(count)
-
-        obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
-        features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
-        cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
-        heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
-        skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
-        targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
-        kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
-        offsets = np.arange(B + 1, dtype=np.int64) * C
-        actions = np.array([dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64)
-
-        logps_bucket, _, _ = model.score_batch(
-            mx.array(obs_batch),
-            mx.array(features_batch),
-            mx.array(cards_batch),
-            mx.array(heroes_batch),
-            mx.array(skills_batch),
-            mx.array(targets_batch),
-            mx.array(kinds_batch),
-            mx.array(offsets),
-            mx.array(actions),
-        )
-        all_logps.append(logps_bucket)
+        logits, actions, _ = _score_bucket(model, dataset, bucket_indices, int(count))
+        chosen = mx.take_along_axis(
+            logits, mx.array(actions, dtype=mx.int32)[:, None], axis=1
+        ).reshape((-1,))
+        all_logps.append(chosen)
 
     if not all_logps:
         return mx.array(0.0, dtype=mx.float32)
@@ -309,58 +351,22 @@ def evaluate(
     total_loss = 0.0
     for start in range(0, int(order.size), DEFAULT_EVAL_BATCH):
         chunk = order[start : start + DEFAULT_EVAL_BATCH]
-        counts = np.array([len(dataset.features[int(i)]) for i in chunk], dtype=np.int64)
+        counts = _bucket_counts(dataset, chunk)
 
-        all_logps: list[mx.array] = []
-        all_preds: list[mx.array] = []
-        all_chosen: list[mx.array] = []
         for count in np.unique(counts):
-            bucket_mask = counts == count
-            bucket_indices = chunk[bucket_mask]
+            bucket_indices = chunk[counts == count]
             if bucket_indices.size == 0:
                 continue
 
-            B = int(bucket_indices.size)
-            C = int(count)
-
-            obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
-            features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
-            cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
-            heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
-            skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
-            targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
-            kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
-            offsets = np.arange(B + 1, dtype=np.int64) * C
-            actions = np.array([dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64)
-
-            logps_bucket, _, _ = model.score_batch(
-                mx.array(obs_batch),
-                mx.array(features_batch),
-                mx.array(cards_batch),
-                mx.array(heroes_batch),
-                mx.array(skills_batch),
-                mx.array(targets_batch),
-                mx.array(kinds_batch),
-                mx.array(offsets),
-                mx.array(actions),
+            logits_bucket, actions, _ = _score_bucket(
+                model, dataset, bucket_indices, int(count)
             )
-
-            all_logps.append(logps_bucket)
-            bucket_logits = []
-            for _, idx in enumerate(bucket_indices):
-                logits_i = _logits(model, dataset, int(idx))
-                bucket_logits.append(mx.argmax(logits_i))
-            all_preds.append(mx.stack(bucket_logits))
-            all_chosen.append(mx.array(actions, dtype=mx.int32))
-
-        if all_logps:
-            logps = mx.concatenate(all_logps)
-            preds = mx.concatenate(all_preds)
-            chosen_chunk = mx.concatenate(all_chosen)
-
-            mx.eval(logps, preds)
-            total_loss += float(np.sum(np.array(-logps, dtype=np.float64)))
-            correct += int(np.sum(np.array((preds == chosen_chunk).astype(mx.int32))))
+            mx.eval(logits_bucket)
+            logits = np.array(logits_bucket, dtype=np.float64)
+            rows = np.arange(logits.shape[0])
+            predictions = logits.argmax(axis=1)
+            total_loss += float(np.sum(-logits[rows, actions]))
+            correct += int(np.sum(predictions == actions))
 
     count = int(order.size)
     return correct / count, total_loss / count
@@ -396,54 +402,25 @@ def evaluate_with_kind_accuracy(
     counts_all: list[npt.NDArray[np.int64]] = []
     for start in range(0, int(order.size), DEFAULT_EVAL_BATCH):
         chunk = order[start : start + DEFAULT_EVAL_BATCH]
-        counts = np.array([len(dataset.features[int(i)]) for i in chunk], dtype=np.int64)
+        counts = _bucket_counts(dataset, chunk)
         counts_all.append(counts)
         for count in np.unique(counts):
-            bucket_mask = counts == count
-            bucket_indices = chunk[bucket_mask]
+            bucket_indices = chunk[counts == count]
             if bucket_indices.size == 0:
                 continue
 
-            B = int(bucket_indices.size)
-            C = int(count)
-
-            obs_batch = np.stack([dataset.obs[int(i)] for i in bucket_indices])
-            features_batch = np.stack([dataset.features[int(i)] for i in bucket_indices])
-            cards_batch = np.stack([dataset.cards[int(i)] for i in bucket_indices])
-            heroes_batch = np.stack([dataset.heroes[int(i)] for i in bucket_indices])
-            skills_batch = np.stack([dataset.skills[int(i)] for i in bucket_indices])
-            targets_batch = np.stack([dataset.targets[int(i)] for i in bucket_indices])
-            kinds_batch = np.stack([dataset.kinds[int(i)] for i in bucket_indices])
-            offsets = np.arange(B + 1, dtype=np.int64) * C
-            actions = np.array(
-                [dataset.chosen[int(i)] for i in bucket_indices], dtype=np.int64
+            logits_bucket, actions, kinds_batch = _score_bucket(
+                model, dataset, bucket_indices, int(count)
             )
-
-            logps_bucket, _, _ = model.score_batch(
-                mx.array(obs_batch),
-                mx.array(features_batch),
-                mx.array(cards_batch),
-                mx.array(heroes_batch),
-                mx.array(skills_batch),
-                mx.array(targets_batch),
-                mx.array(kinds_batch),
-                mx.array(offsets),
-                mx.array(actions),
-            )
-            mx.eval(logps_bucket)
-            predictions = np.array(
-                [
-                    int(mx.argmax(_logits(model, dataset, int(i))))
-                    for i in bucket_indices
-                ],
-                dtype=np.int64,
-            )
+            mx.eval(logits_bucket)
+            logits = np.array(logits_bucket, dtype=np.float64)
+            rows = np.arange(logits.shape[0])
+            predictions = logits.argmax(axis=1)
             correct += int(np.sum(predictions == actions))
-            rows = np.arange(B)
             kind_correct += int(
                 np.sum(kinds_batch[rows, predictions] == kinds_batch[rows, actions])
             )
-            total_loss += float(np.sum(np.array(-logps_bucket, dtype=np.float64)))
+            total_loss += float(np.sum(-logits[rows, actions]))
 
     count = int(order.size)
     avg_candidates = float(np.concatenate(counts_all).mean())

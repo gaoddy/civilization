@@ -167,15 +167,16 @@ def _write_demos(
 
 
 def _value_output(model: Policy, dataset: DemoDataset, index: int) -> np.ndarray:
+    span = dataset.candidate_slice(index)
     scores = forward_scored(
         model,
         dataset.obs[index],
-        dataset.features[index],
-        dataset.cards[index],
-        dataset.heroes[index],
-        dataset.skills[index],
-        dataset.targets[index],
-        dataset.kinds[index],
+        dataset.features[span],
+        dataset.cards[span],
+        dataset.heroes[span],
+        dataset.skills[span],
+        dataset.targets[span],
+        dataset.kinds[span],
     )
     return np.array(scores["value"])
 
@@ -201,11 +202,11 @@ def test_load_demos_reads_all_fields_and_strategy_version(tmp_path: Path) -> Non
     assert not dataset.ablated
     assert dataset.obs.shape == (3, OBS_DIM)
     assert dataset.feature_dim == FEATURE_DIM
-    assert len(dataset.features) == 3
-    assert dataset.features[0].shape == (4, FEATURE_DIM)
+    assert dataset.candidates == 12
+    assert dataset.features_at(0).shape == (4, FEATURE_DIM)
     np.testing.assert_array_equal(dataset.chosen, np.array([2, 2, 2]))
-    np.testing.assert_array_equal(dataset.kinds[0], np.array([1, 1, 1, 1]))
-    assert dataset.targets[0].tolist() == [-1, -1, -1, -1]
+    np.testing.assert_array_equal(dataset.index_at("kinds", 0), np.array([1, 1, 1, 1]))
+    assert dataset.index_at("targets", 0).tolist() == [-1, -1, -1, -1]
 
 
 def test_load_demos_rejects_chosen_out_of_range(tmp_path: Path) -> None:
@@ -219,7 +220,7 @@ def test_load_demos_rejects_truncated_file(tmp_path: Path) -> None:
     path = tmp_path / "demos.bin"
     data = write_demos(path, [_demo_row(0)])
     path.write_bytes(data[:-4])
-    with pytest.raises(ValueError, match="载荷长度"):
+    with pytest.raises(ValueError, match="文件长度"):
         load_demos(path)
 
 
@@ -520,20 +521,26 @@ def test_evaluate_with_kind_accuracy_aligns_predicted_and_teacher_kinds(
     dataset = load_demos(demos)
     model, _, _ = load_init(init)
 
-    def predict_next(model_, dataset_, index):
-        count = int(dataset_.kinds[index].shape[0])
-        target = (int(dataset_.chosen[index]) + 1) % count
-        logits = np.full(count, -10.0, dtype=np.float32)
-        logits[target] = 10.0
-        return mx.array(logits)
+    def predict_bucket(model_, dataset_, bucket_indices, count):
+        indices = np.asarray(bucket_indices, dtype=np.int64)
+        actions = dataset_.chosen[indices]
+        kinds_batch = np.stack(
+            [dataset_.index_at("kinds", int(index)) for index in indices]
+        )
+        logits = np.full((indices.size, count), -10.0, dtype=np.float32)
+        targets = (actions + 1) % count
+        logits[np.arange(indices.size), targets] = 10.0
+        return mx.array(logits), actions, kinds_batch
 
-    monkeypatch.setattr("train.behavior_cloning._logits", predict_next)
+    monkeypatch.setattr("train.behavior_cloning._score_bucket", predict_bucket)
     metrics = evaluate_with_kind_accuracy(model, dataset)
 
     expected = np.mean(
         [
-            dataset.kinds[index][(int(dataset.chosen[index]) + 1) % len(dataset.kinds[index])]
-            == dataset.kinds[index][int(dataset.chosen[index])]
+            dataset.index_at("kinds", index)[
+                (int(dataset.chosen[index]) + 1) % int(dataset.counts[index])
+            ]
+            == dataset.index_at("kinds", index)[int(dataset.chosen[index])]
             for index in range(dataset.samples)
         ]
     )
