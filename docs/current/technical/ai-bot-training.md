@@ -112,6 +112,8 @@ make room-review         # 房间服务真实驱动路径复核
 
 # 全链、扫描与分析
 make ai-all              # 全链：棋盘对 → … → 多锚点评测 → 快照评选 → 报告
+make ai-chain RUN_ID=<id>           # 把全链投递到 tmux 后台会话
+make ai-chain-status [RUN_ID=<id>]  # 只读状态：会话、完成标记、最近阶段、日志末尾
 make ai-sweep            # 串行跑 train/configs/*.toml，汇总 summary.tsv
 make ai-curves RUN=<run-id|metrics.jsonl|运行目录>
 make ai-profile          # 固定 20 次更新的分段计时
@@ -173,7 +175,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
-日志：`output/logs/<分支>/ai_profile.log`、`ai_bench.log`、`room_review.json`。
+日志：`output/logs/<分支>/ai-all-<run>.log`（`ai-chain` 全链）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
 ## 8. 线上接入与回退
 
@@ -200,6 +202,8 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 `NeuralPolicy::plan` 是纯函数：同一状态与权重给出同一意图，不读时钟。`History` 在 `GameTask` 侧按座位维护，并在真实配对结算前写入双方战前棋盘（幽灵战跳过），与训练环境同一位置。
 
 ## 9. 重训流程
+
+长链不要放在会超时的前台命令里：`make ai-chain RUN_ID=<id>` 在 tmux 会话 `ai-<分支>-<id>` 中执行 `make ai-all`，`GAMES`、`SEED`、`ANCHOR` 等变量原样透传；输出写 `output/logs/<分支>/ai-all-<id>.log`，每个阶段开始前写一行 `[stage]` 时间戳，结束时在产物目录写 `chain.done` 或 `chain.failed`。`make ai-chain-status [RUN_ID=<id>]` 一次输出会话是否在跑、完成标记、最近阶段与日志末尾，不等待、不轮询。tmux 只负责保活，进度以检查点、分片与报告为准；会话丢失后从已完成阶段或快照继续。
 
 1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或直接 `make ai-all RUN_ID=<id>`。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：
