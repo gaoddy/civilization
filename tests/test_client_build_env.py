@@ -136,11 +136,11 @@ class ClientBuildEnvTest(unittest.TestCase):
         self.assertNotIn("cooter.local", line)
 
     def test_run_ios_defaults_to_local(self):
+        """真机运行默认把 local 透传给导出；地址烘焙规则由 client-export 单独覆盖。"""
         proc = self._run_make(["-n", "client-run", "PLATFORM=ios"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        line = self._gen_line(proc)
-        self.assertIn('SERVER_URL=""', line)
-        self.assertNotIn("cooter.local", line)
+        self.assertIn('client-export PLATFORM=ios ENV="local"', proc.stdout)
+        self.assertNotIn(DEV_URL, proc.stdout)
 
     def test_run_ios_rejects_unknown_device_type(self):
         proc = self._run_make(["-n", "client-run", "PLATFORM=ios", "IOS_DEVICE_TYPE=bogus"])
@@ -148,17 +148,16 @@ class ClientBuildEnvTest(unittest.TestCase):
         self.assertIn("IOS_DEVICE_TYPE 只能是", proc.stdout + proc.stderr)
 
     def test_ios_device_env_alias_selects_device_and_env(self):
+        """别名同时选定设备类型与环境，并把环境透传给导出。"""
         proc = self._run_make(["-n", "run-ios-ipad-dev"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        line = self._gen_line(proc)
-        self.assertIn(DEV_URL, line)
-        self.assertIn('--require-url', line)
+        self.assertIn('client-export PLATFORM=ios ENV="dev"', proc.stdout)
         self.assertIn('IOS_DEVICE_TYPE="ipad"', proc.stdout)
 
     def test_ios_device_env_alias_local_keeps_empty_config(self):
         proc = self._run_make(["-n", "run-ios-iphone-local"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn('SERVER_URL=""', self._gen_line(proc))
+        self.assertIn('client-export PLATFORM=ios ENV="local"', proc.stdout)
         self.assertIn('IOS_DEVICE_TYPE="iphone"', proc.stdout)
 
     def test_android_dry_run_bakes_dev_url(self):
