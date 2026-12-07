@@ -540,15 +540,15 @@ fn golden_and_token_copies_are_not_triple_ready() {
     assert_eq!(obs.hand[0].triple_ready, 0.0, "金色副本不计入三连");
     assert_eq!(obs.hand[1].triple_ready, 0.0);
 
-    // 两张同名召唤物（非商店池）：同样不是三连组件。
+    // 两张同名召唤物（非商店池）：同样计入三连组件（R-SYS-RULE-063）。
     let mut view = view_stub(&catalog);
     view.self_view.shop.clear();
     view.self_view.board.clear();
     view.self_view.hand = vec![hand_card(0, 401, &token), hand_card(1, 402, &token)];
     let obs = encoder.encode(&view, &History::new());
     assert_eq!(obs.hand[0].copies, 1.0 / 3.0);
-    assert_eq!(obs.hand[0].triple_ready, 0.0, "召唤物不参与三连");
-    assert_eq!(obs.hand[1].triple_ready, 0.0);
+    assert_eq!(obs.hand[0].triple_ready, 1.0, "召唤物同样参与三连");
+    assert_eq!(obs.hand[1].triple_ready, 1.0);
 }
 
 #[test]

@@ -67,7 +67,7 @@ tests/                       # Python 标准库 unittest
 - 阶段不匹配时，`recruit::apply` 对全部招募意图（含 `UpgradeEra`、`RerollShop` 等）统一返回 `INVALID_STAGE`；`EndRecruit` 另有「本座位已结束招募」时仍处于 `Recruit`、返回成功且无副作用。
 - 实例编号 `InstanceId` 由 `state.next_instance_id` 单调分配：商店每次刷新的每个槽位（含效果牌槽）各有一个，冻结保留原编号与冻结标记直到解冻或重抽；买入、入手牌、打出到棋盘都沿用该编号。三连合成时新建一个金色编号，`TripleFormed` 事件携带被合并的三张原始副本编号（实例本身不保存来源记录）。复制品按复制方式分配新编号。
 - `BuyMinion { slot }` 不带目标：买入一律进入手牌，不触战吼；手牌保留随从实例（含成长等状态），不再退回卡面基础值。`PlayCard`、`UseHeroPower` 与 `UseMinionAbility` 带 `target: Option<TargetRef>`，M0 由 AI 按区域从本人棋盘、手牌、商店依次选择目标。
-- 三连判定见核心规则 §6：合成后金色进入手牌（手牌满时留在棋盘最早副本的位置且不发奖励）；金色成功打出入场时发放一张 `triple-reward` 效果牌，牌上记录**发放时玩家当前时代 +1**（封顶 6），此后升时代不追溯。打出该牌由 `GrantMinion { level: next, to: hand }` 直接随机发放一张命中本局启用玩法、`in_shop_pool: true`、星级等于该记录的池内随从到手牌；不登记发现待选、不扣共享牌池，手牌满或无候选时奖励牌照常消耗。奖励效果牌自身 `in_shop_pool: false`，不进商店、不进任何候选、不扣共享牌池；普通效果牌按商店概率进入商店槽位，但同样不扣共享牌池。
+- 三连判定见核心规则 §6：候选只看本人战场与手牌，含 `in_shop_pool: false` 的召唤物，不含效果牌、英雄卡与金色随从。判定统一放在意图边界，整套结算完再执行，覆盖购买、发现、复制、效果牌、随从入场与战吼、英雄主动技能、随从主动技能、回合开始与招募期伤害致死的亡语/播种召唤；`summon_recruit` 与 `resolve_recruit_deaths` 自身不判定。战斗侧不判定：`find_triple` 只读 `GameState.players[].board`，战斗棋盘是独立的 `CombatField`，战斗内召唤不写回招募棋盘。合成后金色进入手牌（手牌满时留在棋盘最早副本的位置且不发奖励）；金色成功打出入场时发放一张 `triple-reward` 效果牌，牌上记录**发放时玩家当前时代 +1**（封顶 6），此后升时代不追溯。打出该牌由 `GrantMinion { level: next, to: hand }` 直接随机发放一张命中本局启用玩法、`in_shop_pool: true`、星级等于该记录的池内随从到手牌；不登记发现待选、不扣共享牌池，手牌满或无候选时奖励牌照常消耗。奖励效果牌自身 `in_shop_pool: false`，不进商店、不进任何候选、不扣共享牌池；普通效果牌按商店概率进入商店槽位，但同样不扣共享牌池。
 - 金色效果按「单次结算 + 数值产出 ×2」执行：`Effect::doubled_outputs()` 只翻倍 `Growth.times` / `times_if.times`、`ModifyStats` 的攻防与 `per_*`、`GrantKeyword` 层数、`DealDamage.amount`、`Summon` / `AddShopSlot` / `Salvage` 数量、`Revive` 攻防、`Detonate.amount`、`Convert.count`、`Latent.amount` / `count`；`condition`、`threshold`、`max_count`、`when`、`Devour.value`、`Discover.choose`、`SevenVoyages.turns_max` 保持原值。光环由 `accumulate(..., golden)` 显式 ×2，战斗传染每次叠 2 层，`Decompose` 在 `apply_combat_decompose` 翻倍获得量。
 - `PendingChoice::Target { seat, source, hand_card, hand_index, fire_ally_evolve }`：`hand_card` 是入场前的原手牌（含成长、护盾与金色标记），`hand_index` 是原手牌位置，放弃时按 `min(hand_index, len)` 插回；`fire_ally_evolve` 表示入场观察者是否推迟到目标结算后触发。目标待选期间该座位除 `ChooseTarget` 与 `AbandonTarget` 外一切招募意图（含 `EndRecruit`）返回 `INVALID_STAGE`。`ChooseTarget` 要求队首是目标待选、目标属于本人在对应区域的实体，且通过该牌 `OnPlay` 效果的合法池校验，否则返回 `INVALID_CHOICE` / `NO_VALID_TARGET`；消费后立即按 `OnPlay` 结算该牌效果，再按固定顺序补做被推迟的入场副作用：金色三连奖励 → `check_triple` → `fire_ally_evolve` 为真时触发入场观察者。`AbandonTarget` 要求来源随从仍在本人棋盘（否则 `NO_SUCH_MINION`），移除来源、把原牌插回原手牌位置、移除待选，不发战吼、不补奖励、不执行三连与入场观察者。发现与进化待选允许留到下回合；目标待选若在 `finish_recruit` 进入战斗前仍未选择，按同样规则退牌（来源仍在场时），随后照常推进阶段。
 - `HandCardView.requires_target` 由效果选择器决定：`Selector::Target` 或 `friendly:single`（`Side` + `Pick::Single`）即为需要目标，随从牌恒为 `false`。视图同时下发 `targetCandidates`（引擎 `target_candidates` 的结果，只含本人棋盘/手牌/商店）、`instanceId`、`golden`，以及随从牌的 `attack` / `health`（当前值，含成长等全部层数）；效果牌这两项为 `null`，`golden` 恒为 `false`，奖励牌另带 `rewardLevel`（锁定的发放星级）。`requires_target` 为真且候选为空时 `playable=false`、`disabledReason=NO_VALID_TARGET`。
@@ -102,7 +102,7 @@ pub struct Card {
     // 既有字段
     pub taxon: String,
     pub categories: Vec<Category>,
-    // 缺省 true；false 表示不进商店卡池、共享牌池、三连与发现
+    // 缺省 true；false 表示不进商店卡池、共享牌池与发现（非池随从仍参与三连）
     pub in_shop_pool: bool,
 }
 ```
@@ -110,7 +110,7 @@ pub struct Card {
 - 数据类型已无部落枚举与卡牌部落字段；卡牌的物种由 `taxon`、玩法归属与捕食/寄生关系由 `categories` 表达，卡牌不再有单值 `playstyle` 字段。
 - `Playstyle::ALL` 固定 13 项且不含 `Neutral`；`id()` / `from_id()` 是数据文件与协议中的玩法 id；`ordinal()` 是状态哈希中的序号（0..13，`Neutral` 为 13）。`Neutral` 只服务引擎内部哨兵，不进入卡牌 `categories`，也不参与 `Playstyle::ALL`。
 - `CategoryKind` 对应卡牌 `categories` 的三种前缀：`Play`（`play:`）、`Prey`（`prey:`）、`Host`（`host:`）；每条为 `{ kind, value }`。
-- 卡牌不再区分独立 Token 实体：衍生物、生成卡（三连奖励）与普通卡共用 `Card` 结构，靠 `in_shop_pool` 区分。`in_shop_pool: false` 的卡不要求 `play:`，其 `taxon`、`era`、`subtype`、`level` 等字段照常参与筛选与展示。
+- 卡牌不再区分独立 Token 实体：衍生物、生成卡（三连奖励）与普通卡共用 `Card` 结构，靠 `in_shop_pool` 区分。`in_shop_pool: false` 的卡不要求 `play:`，其 `taxon`、`era`、`subtype`、`level` 等字段照常参与筛选与展示；非池随从参与三连，非池效果牌不参与。
 - 成就映射数据在 `server/data/v0.2/achievements.json`，由 `scripts/gen_achievement_data.py` 从 v0.2 成就实体文档生成；规则引擎只使用其中的 `id` 与 `steam_api_name`，条件文本不参与解析。
 
 ### 3.2 分类树
@@ -356,6 +356,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 随从主动技能的基线重定：`PlayerState.minion_uses` 进入玩家状态哈希后，`rule-engine/tests/combat.rs` 的金标准由 `f9a835e67bdfbfa7` 重定为 `a6bd26475ba79a27`；`sim/tests/golden/seed-1-games-20.json` 的顶层 `hashes` 与各局 `final_hash` 同步重定，各局 `intents`、`event_hash`、`ranking`、`stats`、`turns` 与旧基线一致——机器人不发送 `UseMinionAbility`，行为路径不变，仅哈希编码变化。
 - 具名卡强化的基线重定：具名卡题材贴合与独特性强化重做多张卡的效果与技能，启发式机器人的购买与战斗路径改变，`sim/tests/golden/seed-1-games-20.json` 的 20 局中 19 局最终哈希重定（第 6 局，下标 5，路径不变），`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0xddfb_565a_597b_b7a7`。
 - 卡牌 id 去拼音迁移的基线重定：卡牌 id 改变卡表排序与共享牌池构成，启发式机器人决策路径随之变化，`sim/tests/golden/seed-1-games-20.json` 全部重生成（各局 `intents`、`event_hash`、`final_hash`、`ranking`、`stats`、`turns` 与顶层 `hashes`）；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0x1bd7_d418_e420_b7a7`，`rule-engine/tests/combat.rs` 的战斗状态哈希重定为 `b7e0227e82557dc8`，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定。
+- 召唤物参与三连的基线重定（R-SYS-RULE-063，2026-12-08）：`find_triple` 不再按 `in_shop_pool` 过滤，效果牌、英雄技能、随从主动技能与招募期死亡触发的召唤补上三连判定，机器人对局中的召唤物会合成金色并改变手牌与后续买牌路径；`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十一次重定）。`ai-core` 的观察编码同步改为「非金色随从即三连组件」（不再看 `in_shop_pool`），`CardFact` 移除随之失效的 `pool` 字段，`ai-train` 的棋盘对观测镜像同一口径；其夹具金标准不变，因为夹具只使用池内卡、特征值未变。
 - 关键词编码：光环关键词存 `KeywordSet` 位图，`hash.rs` 经 `names()` 输出排序后的原文逐条写入；随从的 `granted` 仍按 `(关键词原文, 时长)` 逐条写入。战斗内部的位图判定与层数累加不改变哈希口径，因此关键词位图化不改变既有日志与黄金基线的哈希。
 
 ### 10.1 伤害来源与击杀归属

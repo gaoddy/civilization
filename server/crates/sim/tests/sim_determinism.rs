@@ -281,6 +281,11 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-03 第四十次重定：进击机制给 19 张随从追加 `OnAttack` 技能，合并以上
 /// 两项 `develop` 改动后，战斗结算与机器人的购买、攻击路径改变，20 局最终哈希
 /// 按合并后实测重定；本次同时重生成 `games[]` 明细与 `hashes[]`。
+///
+/// 2026-12-08 第四十一次重定：招募阶段召唤物参与三连（R-SYS-RULE-063），
+/// `find_triple` 不再按 `in_shop_pool` 过滤，效果牌、英雄技能、随从主动技能与
+/// 招募期死亡触发的召唤也补上三连判定；机器人对局中召回的召唤物会合成金色并
+/// 改变手牌与后续买牌路径，20 局最终哈希按实测重定，`games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

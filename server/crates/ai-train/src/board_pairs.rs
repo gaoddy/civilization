@@ -224,7 +224,7 @@ pub fn board_observation(
         board: [empty_slot(); BOARD_SLOTS],
         ..Observation::default()
     };
-    // 份数按同卡全量计数；三连只统计非金色且属于商店池的副本，与在线观测同口径。
+    // 份数按同卡全量计数；三连只统计非金色随从副本（含非池召唤物），与在线观测同口径。
     let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
     let mut triple_counts: BTreeMap<&str, u32> = BTreeMap::new();
     for minion in &sample.board {
@@ -233,10 +233,7 @@ pub fn board_observation(
             continue;
         }
         *counts.entry(card_id).or_default() += 1;
-        let eligible = !minion.golden
-            && facts
-                .get(card_id)
-                .is_some_and(|fact| fact.minion && fact.pool);
+        let eligible = !minion.golden && facts.get(card_id).is_some_and(|fact| fact.minion);
         if eligible {
             *triple_counts.entry(card_id).or_default() += 1;
         }

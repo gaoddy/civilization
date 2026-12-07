@@ -231,7 +231,7 @@ fn default_true() -> bool {
 pub struct Card {
     pub id: String,
     pub card_type: CardType,
-    /// 是否进入商店卡池、共享牌池、三连与发现；衍生物与生成卡为 `false`。
+    /// 是否进入商店卡池、共享牌池与发现；衍生物与生成卡为 `false`（非池随从仍参与三连）。
     pub in_shop_pool: bool,
     pub taxon: String,
     pub categories: Vec<Category>,

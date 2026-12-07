@@ -13,10 +13,8 @@ pub struct CardFact {
     /// 已归一化到 `[-1, 1]` 的规则价值。
     pub value: f32,
     pub aura_core: bool,
-    /// 是否为随从；三连进度只对随从有意义。
+    /// 是否为随从；三连进度只对随从有意义（含非池召唤物）。
     pub minion: bool,
-    /// 是否属于商店池；召唤物与衍生卡不参与三连。
-    pub pool: bool,
     /// `play:` 归属位掩码，位序同 [`Playstyle::ALL`]。
     pub playstyles: u16,
 }
@@ -45,7 +43,6 @@ impl CardFacts {
                         value: normalize_value(raw_card_value(card)),
                         aura_core: card.aura_core,
                         minion: card.card_type == CardType::Minion,
-                        pool: card.in_shop_pool,
                         playstyles: playstyle_bits(card),
                     },
                 )

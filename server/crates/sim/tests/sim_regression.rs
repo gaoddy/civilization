@@ -36,14 +36,18 @@
 //! 的金刚不坏/金钟罩/铁布衫改效果牌与科学家回合开始效果牌后，卡池构成、战斗
 //! 结算与随机流消耗一起改变；两个种子的最终哈希与事件哈希按合并后实测同步更新，
 //! 驱动逻辑未变。
+//!
+//! 2026-12-08 重定：招募阶段召唤物参与三连（R-SYS-RULE-063），机器人买到的
+//! 召唤物与召唤链路会合成金色并改变手牌与后续买牌路径，两个种子的最终哈希与
+//! 事件哈希同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xe7b4_b760_bb74_ebaa);
-    assert_eq!(seed7.games[0].event_hash, 0x5bd6_7e04_6784_cdf1);
+    assert_eq!(seed7.games[0].final_hash, 0xeafc_070e_ca11_70b9);
+    assert_eq!(seed7.games[0].event_hash, 0xe121_552f_8011_93cc);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x731b_9bbe_4bde_8796);
-    assert_eq!(seed11.games[0].event_hash, 0xe4e8_76b3_556c_2fc8);
+    assert_eq!(seed11.games[0].final_hash, 0x00ee_eb26_a835_6119);
+    assert_eq!(seed11.games[0].event_hash, 0x985a_93e0_43b7_0db6);
 }

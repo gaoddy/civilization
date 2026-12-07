@@ -1,6 +1,7 @@
 //! 三连合成与发现待选。
 //!
-//! 三连只统计棋盘与手牌中的同名非金色随从；效果牌、金色随从与共享池都不参与。
+//! 三连只统计棋盘与手牌中的同名非金色随从（含 `in_shop_pool: false` 的召唤物）；
+//! 效果牌、英雄卡、金色随从与共享池都不参与。
 //! 每次获得随从后调用 [`Engine::check_triple`]，直到不再产生新的三连。
 //! 合成结果是一张金色随从：基底为最早获得（实例编号最小）的副本，完整继承其状态；
 //! 金色进入手牌，不立即触发发现——发现延后到金色打出后由「三连奖励」牌发起。
@@ -207,15 +208,16 @@ impl Engine {
 
     /// 找出该座位最早出现、且至少有三张非金色副本的随从卡牌。
     ///
-    /// 棋盘与手牌都要在目录中查得到、为随从且进商店卡池；效果牌、非池卡、
-    /// 缺失 id 与金色随从都不参与。返回按实例编号升序的前三张副本编号，编号即获得先后。
+    /// 棋盘与手牌都要在目录中查得到且为随从；效果牌、缺失 id 与金色随从都不参与。
+    /// 进池随从与召唤物（`in_shop_pool: false`）一视同仁，召唤物同样能合成三连。
+    /// 返回按实例编号升序的前三张副本编号，编号即获得先后。
     fn find_triple(&self, state: &GameState, seat: Seat) -> Option<(String, Vec<InstanceId>)> {
         let player = state.players.get(usize::from(seat))?;
         let is_minion = |card_id: &str| {
             self.catalog
                 .cards
                 .get(card_id)
-                .is_some_and(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+                .is_some_and(|card| card.card_type == CardType::Minion)
         };
         let mut entries: Vec<(&str, InstanceId)> = Vec::new();
         for minion in &player.board {

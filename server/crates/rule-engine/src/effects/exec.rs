@@ -1464,6 +1464,8 @@ impl Engine {
         }
         for seat in hit_seats {
             self.resolve_recruit_deaths(state, seat);
+            // 死亡可能触发亡语或播种召唤：结算完立即做三连判定（核心规则 §6.1）。
+            events.extend(self.check_triple(state, seat));
         }
         events
     }
@@ -1681,6 +1683,9 @@ impl Engine {
     ///
     /// `position` 为 `None` 时追加到最右侧；`charge_pool` 为真时先扣 1 份池中份数，
     /// 池中无份则返回 `None`、不召唤。
+    ///
+    /// 召唤本身不做三连判定：多段效果在召唤后仍有目标选择与后续效果，判定统一由
+    /// 调用方在整套意图结算后执行 [`Engine::check_triple`]（核心规则 §6.1）。
     pub(crate) fn summon_recruit(
         &self,
         state: &mut GameState,

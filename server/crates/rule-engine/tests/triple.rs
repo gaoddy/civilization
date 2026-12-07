@@ -1,8 +1,12 @@
 mod common;
 
-use common::{minion, minion_id, set_shop, test_catalog, turn_started};
-use rule_engine::data::{CardType, Era, card_in_pool};
+use common::{
+    effects_of, minion, minion_id, set_shop, setup_with_gold, test_catalog, token_card,
+    turn_started,
+};
+use rule_engine::data::{Card, CardType, Era, HeroCard, Skill, SkillId, card_in_pool};
 use rule_engine::effects::{TargetRef, Zone};
+use rule_engine::engine::Engine;
 use rule_engine::events::GameEvent;
 use rule_engine::hash::state_hash;
 use rule_engine::intent::{Intent, RejectCode};
@@ -950,4 +954,379 @@ fn copy_board_minion_forming_third_copy_triples_immediately() {
         .find(|minion| minion.golden)
         .expect("金色进入手牌");
     assert_eq!(golden.card_id, card_id);
+}
+
+// ---------------------------------------------------------------------------
+// 召唤物参与三连（R-SYS-RULE-063）
+// ---------------------------------------------------------------------------
+
+/// 在目录里登记一张非池召唤物卡。
+fn add_token(engine: &mut Engine, card_id: &str) {
+    engine
+        .catalog
+        .cards
+        .insert(card_id.to_string(), token_card(card_id, 1, 1));
+}
+
+/// 用测试 DSL 登记一个召唤技能，返回技能标识。
+fn add_summon_skill(
+    engine: &mut Engine,
+    skill_id: &str,
+    trigger: &str,
+    token: &str,
+    count: i32,
+    cost: Option<u8>,
+) -> SkillId {
+    engine.catalog.insert_skill(Skill {
+        id: skill_id.to_string(),
+        keyword: None,
+        effects: effects_of(&format!(
+            "{trigger}|Summon|self|token={token},count={count}"
+        )),
+        cost,
+        uses_per_turn: None,
+    })
+}
+
+/// 登记一张效果牌，挂一个召唤技能。
+fn add_effect_card(engine: &mut Engine, card_id: &str, skill: SkillId) {
+    engine.catalog.cards.insert(
+        card_id.to_string(),
+        Card {
+            id: card_id.to_string(),
+            card_type: CardType::Effect,
+            in_shop_pool: true,
+            aura_core: false,
+            taxon: "biology".to_string(),
+            categories: Vec::new(),
+            subtype: None,
+            level: 1,
+            era: None,
+            attack: None,
+            health: None,
+            skills: vec![skill],
+            cost: Some(1),
+        },
+    );
+}
+
+/// 登记一张随从卡，挂一个主动技能。
+fn add_ability_minion(engine: &mut Engine, card_id: &str, skill: SkillId) {
+    let mut card = token_card(card_id, 2, 2);
+    card.in_shop_pool = true;
+    card.skills = vec![skill];
+    card.cost = Some(1);
+    engine.catalog.cards.insert(card_id.to_string(), card);
+}
+
+/// 该座位手牌里的金色随从。
+fn golden_hand_minions(state: &GameState) -> Vec<&MinionInstance> {
+    hand_minions(state, 0)
+        .into_iter()
+        .filter(|minion| minion.golden)
+        .collect()
+}
+
+#[test]
+fn battlecry_summoned_tokens_form_triple() {
+    let (engine, mut state) = turn_started(21);
+    // 棋盘一张触手，手牌一张触手风暴（战吼召唤三张触手）。
+    state.players[0]
+        .board
+        .push(minion(&engine.catalog, 10, "tentacle-token"));
+    state.players[0].hand.push(HandCard::Minion(minion(
+        &engine.catalog,
+        11,
+        "tentacle-storm",
+    )));
+
+    let outcome = engine
+        .apply(
+            &mut state,
+            0,
+            Intent::PlayCard {
+                hand_index: 0,
+                position: None,
+                target: None,
+            },
+        )
+        .expect("触手风暴应能打出");
+
+    assert!(
+        outcome.events.iter().any(|event| matches!(
+            event,
+            GameEvent::TripleFormed { card_id, .. } if card_id == "tentacle-token"
+        )),
+        "战吼召唤出的同名召唤物应立即三连"
+    );
+    let golden = golden_hand_minions(&state);
+    assert_eq!(golden.len(), 1, "金色召唤物进入手牌");
+    assert_eq!(golden[0].card_id, "tentacle-token");
+}
+
+#[test]
+fn effect_card_summoned_tokens_form_triple() {
+    let (mut engine, mut state) = turn_started(22);
+    add_token(&mut engine, "summon-token");
+    let skill = add_summon_skill(
+        &mut engine,
+        "test-effect-summon",
+        "OnPlayEffect",
+        "summon-token",
+        2,
+        None,
+    );
+    add_effect_card(&mut engine, "test-summon-effect", skill);
+    state.players[0]
+        .board
+        .push(minion(&engine.catalog, 10, "summon-token"));
+    state.players[0]
+        .hand
+        .push(HandCard::effect(11, "test-summon-effect"));
+
+    let outcome = engine
+        .apply(
+            &mut state,
+            0,
+            Intent::PlayCard {
+                hand_index: 0,
+                position: None,
+                target: None,
+            },
+        )
+        .expect("效果牌应能打出");
+
+    assert!(
+        outcome.events.iter().any(|event| matches!(
+            event,
+            GameEvent::TripleFormed { card_id, .. } if card_id == "summon-token"
+        )),
+        "效果牌召唤出的同名召唤物应立即三连"
+    );
+    let golden = golden_hand_minions(&state);
+    assert_eq!(golden.len(), 1, "金色召唤物进入手牌");
+    assert_eq!(golden[0].card_id, "summon-token");
+}
+
+#[test]
+fn hero_power_summoned_token_forms_triple() {
+    let (mut engine, mut state) = setup_with_gold(23);
+    add_token(&mut engine, "summon-token");
+    let skill = add_summon_skill(
+        &mut engine,
+        "test-hero-summon",
+        "OnActivate",
+        "summon-token",
+        1,
+        Some(1),
+    );
+    engine.catalog.heroes.insert(
+        "test-hero".to_string(),
+        HeroCard {
+            id: "test-hero".to_string(),
+            categories: Vec::new(),
+            skills: vec![skill],
+        },
+    );
+    state.players[0].hero = Some("test-hero".to_string());
+    state.players[0].gold = 5;
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "summon-token"),
+        minion(&engine.catalog, 11, "summon-token"),
+    ];
+
+    let outcome = engine
+        .apply(
+            &mut state,
+            0,
+            Intent::UseHeroPower {
+                skill_id: "test-hero-summon".to_string(),
+                target: None,
+            },
+        )
+        .expect("英雄主动技能应能发动");
+
+    assert!(
+        outcome.events.iter().any(|event| matches!(
+            event,
+            GameEvent::TripleFormed { card_id, .. } if card_id == "summon-token"
+        )),
+        "英雄技能召唤的第三张同名召唤物应立即三连"
+    );
+    let golden = golden_hand_minions(&state);
+    assert_eq!(golden.len(), 1, "金色召唤物进入手牌");
+    assert_eq!(golden[0].card_id, "summon-token");
+}
+
+#[test]
+fn minion_ability_summoned_token_forms_triple() {
+    let (mut engine, mut state) = setup_with_gold(24);
+    add_token(&mut engine, "summon-token");
+    let skill = add_summon_skill(
+        &mut engine,
+        "test-minion-summon",
+        "OnActivate",
+        "summon-token",
+        1,
+        Some(1),
+    );
+    add_ability_minion(&mut engine, "test-summoner", skill);
+    state.players[0].gold = 5;
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "test-summoner"),
+        minion(&engine.catalog, 11, "summon-token"),
+        minion(&engine.catalog, 12, "summon-token"),
+    ];
+
+    let outcome = engine
+        .apply(
+            &mut state,
+            0,
+            Intent::UseMinionAbility {
+                minion: 10,
+                skill_id: "test-minion-summon".to_string(),
+                target: None,
+            },
+        )
+        .expect("随从主动技能应能发动");
+
+    assert!(
+        outcome.events.iter().any(|event| matches!(
+            event,
+            GameEvent::TripleFormed { card_id, .. } if card_id == "summon-token"
+        )),
+        "随从技能召唤的第三张同名召唤物应立即三连"
+    );
+    let golden = golden_hand_minions(&state);
+    assert_eq!(golden.len(), 1, "金色召唤物进入手牌");
+    assert_eq!(golden[0].card_id, "summon-token");
+}
+
+#[test]
+fn recruit_death_sow_summon_forms_triple() {
+    let (engine, mut state) = turn_started(25);
+    let mut tree = minion(&engine.catalog, 12, "olive-tree");
+    // 传染层数等于生命值：回合开始结算时死亡，播种召唤幼苗。
+    tree.contagion = 4;
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "seedling"),
+        minion(&engine.catalog, 11, "seedling"),
+        tree,
+    ];
+
+    let events = engine.start_turn(&mut state).expect("回合开始结算应成功");
+
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            GameEvent::TripleFormed { card_id, .. } if card_id == "seedling"
+        )),
+        "播种召唤出第三张幼苗后应立即三连"
+    );
+    let golden = golden_hand_minions(&state);
+    assert_eq!(golden.len(), 1, "金色幼苗进入手牌");
+    assert_eq!(golden[0].card_id, "seedling");
+}
+
+#[test]
+fn golden_token_played_grants_reward_card() {
+    let (engine, mut state) = turn_started(26);
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "tentacle-token"),
+        minion(&engine.catalog, 11, "tentacle-token"),
+        minion(&engine.catalog, 12, "tentacle-token"),
+    ];
+    engine.check_triple(&mut state, 0);
+    assert_eq!(golden_hand_minions(&state).len(), 1, "先合成金色召唤物");
+    let golden_id = golden_hand_minions(&state)[0].instance_id;
+
+    engine
+        .apply(
+            &mut state,
+            0,
+            Intent::PlayCard {
+                hand_index: 0,
+                position: None,
+                target: None,
+            },
+        )
+        .expect("金色召唤物应能从手牌打出");
+
+    let rewards: Vec<&HandCard> = state.players[0]
+        .hand
+        .iter()
+        .filter(|card| card.reward_level().is_some())
+        .collect();
+    assert_eq!(rewards.len(), 1, "打出金色召唤物后发放奖励牌");
+    assert_eq!(rewards[0].card_id(), REWARD_CARD_ID);
+    assert!(
+        state.players[0]
+            .board
+            .iter()
+            .any(|minion| minion.instance_id == golden_id),
+        "金色召唤物以原实例进入棋盘"
+    );
+}
+
+#[test]
+fn golden_token_sells_for_three_without_pool_return() {
+    let (engine, mut state) = turn_started(27);
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "tentacle-token"),
+        minion(&engine.catalog, 11, "tentacle-token"),
+        minion(&engine.catalog, 12, "tentacle-token"),
+    ];
+    engine.check_triple(&mut state, 0);
+    engine
+        .apply(
+            &mut state,
+            0,
+            Intent::PlayCard {
+                hand_index: 0,
+                position: None,
+                target: None,
+            },
+        )
+        .expect("金色召唤物应能从手牌打出");
+    let golden_id = state.players[0].board[0].instance_id;
+    let gold_before = state.players[0].gold;
+    let pool_before = pool_count(&state, "tentacle-token");
+
+    engine
+        .apply(&mut state, 0, Intent::SellMinion { minion: golden_id })
+        .expect("金色召唤物应能出售");
+
+    assert_eq!(
+        state.players[0].gold,
+        gold_before + 3,
+        "出售金色返还 3 金币"
+    );
+    assert_eq!(
+        pool_count(&state, "tentacle-token"),
+        pool_before,
+        "召唤物不扣共享池，出售也不归还"
+    );
+    assert!(state.players[0].board.is_empty(), "出售后离场");
+}
+
+#[test]
+fn combat_summoned_tokens_never_form_triple() {
+    let (engine, mut state) = turn_started(28);
+    state.players[0].board = vec![
+        minion(&engine.catalog, 10, "tentacle-token"),
+        minion(&engine.catalog, 11, "tentacle-token"),
+        minion(&engine.catalog, 12, "tentacle-token"),
+    ];
+
+    engine.finish_recruit(&mut state).expect("结束招募应成功");
+    engine.resolve_combat(&mut state).expect("战斗结算应成功");
+
+    assert!(
+        golden_hand_minions(&state).is_empty(),
+        "战斗内不会合成金色召唤物"
+    );
+    assert!(
+        state.players[0].board.iter().all(|minion| !minion.golden),
+        "写回招募棋盘不会出现金色召唤物"
+    );
 }

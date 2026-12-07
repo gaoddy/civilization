@@ -354,7 +354,8 @@ fn push_slot(out: &mut Vec<f32>, slot: &Slot) {
 /// 槽位的扩展特征：有效位、份数、三连组件、光环核心、边际价值与主导玩法匹配。
 ///
 /// `count` 是全部可见区域内同名卡的总份数（含该槽自身），`triple_count` 是
-/// 其中可参与三连的副本数（非金色且属于商店池，含该槽自身）。`dominant` 是
+/// 其中可参与三连的副本数（非金色随从，含该槽自身；`in_shop_pool: false` 的
+/// 召唤物同样计入，与规则引擎口径一致）。`dominant` 是
 /// 棋盘当前的主导玩法下标；为空时所有槽位的玩法匹配位都写 0。空卡返回全零；
 /// 未知卡 `valid = 1`、其余扩展为 0。棋盘编码与在线观测共用，避免口径漂移。
 pub fn slot_extended(
@@ -378,9 +379,7 @@ pub fn slot_extended(
     Slot {
         valid: 1.0,
         copies: (others as f32 / COPIES_DIVISOR).min(1.0),
-        triple_ready: f32::from(u8::from(
-            fact.minion && fact.pool && !golden && triple_count >= 2,
-        )),
+        triple_ready: f32::from(u8::from(fact.minion && !golden && triple_count >= 2)),
         aura_core: f32::from(u8::from(fact.aura_core)),
         value: fact.value,
         playstyle_match: f32::from(u8::from(
@@ -478,7 +477,7 @@ impl Encoder {
     pub fn encode(&self, view: &SeatView, history: &History) -> Observation {
         let me = &view.self_view;
 
-        // 份数按同卡全量计数；三连只统计非金色且属于商店池的副本（规则引擎口径）。
+        // 份数按同卡全量计数；三连只统计非金色随从副本（含非池召唤物，规则引擎口径）。
         let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
         let mut triple_counts: BTreeMap<&str, u32> = BTreeMap::new();
         let shop_ids = me
@@ -498,11 +497,7 @@ impl Encoder {
                 continue;
             }
             *counts.entry(card_id).or_default() += 1;
-            let eligible = !golden
-                && self
-                    .facts
-                    .get(card_id)
-                    .is_some_and(|fact| fact.minion && fact.pool);
+            let eligible = !golden && self.facts.get(card_id).is_some_and(|fact| fact.minion);
             if eligible {
                 *triple_counts.entry(card_id).or_default() += 1;
             }

@@ -643,6 +643,8 @@ fn play_card(
                     level_override: hand_card.reward_level(),
                 });
             }
+            // 效果牌可能召唤随从（含召唤物）：结算完立即做三连判定（核心规则 §6.1）。
+            events.extend(engine.check_triple(state, seat));
             Ok(Outcome::with(events))
         }
         CardType::Minion => {
@@ -1028,7 +1030,7 @@ fn use_hero_power(
     let uses = player.hero_uses.entry(skill_id.to_string()).or_insert(0);
     *uses = uses.saturating_add(1);
 
-    let events = engine.fire_skill(
+    let mut events = engine.fire_skill(
         state,
         skill_id,
         Trigger::OnActivate,
@@ -1041,6 +1043,8 @@ fn use_hero_power(
             level_override: None,
         },
     );
+    // 主动技能可能召唤随从（含召唤物）：结算完立即做三连判定（核心规则 §6.1）。
+    events.extend(engine.check_triple(state, seat));
     Ok(Outcome::with(events))
 }
 
@@ -1176,7 +1180,7 @@ fn use_minion_ability(
         .or_insert(0);
     *uses = uses.saturating_add(1);
 
-    let events = engine.fire_skill(
+    let mut events = engine.fire_skill(
         state,
         skill_id,
         Trigger::OnActivate,
@@ -1189,6 +1193,8 @@ fn use_minion_ability(
             level_override: None,
         },
     );
+    // 主动技能可能召唤随从（含召唤物）：结算完立即做三连判定（核心规则 §6.1）。
+    events.extend(engine.check_triple(state, seat));
     Ok(Outcome::with(events))
 }
 

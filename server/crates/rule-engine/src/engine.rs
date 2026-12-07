@@ -223,6 +223,8 @@ impl Engine {
             self.apply_contagion(state, seat);
             events.extend(self.fire_turn_start(state, seat));
             events.extend(self.grant_scientist_effect_cards(state, seat));
+            // 传染与回合开始效果可能致死并召唤随从（亡语、播种）：结算完立即做三连判定。
+            events.extend(self.check_triple(state, seat));
         }
         self.recompute_auras(state);
         for &seat in &seats {
@@ -385,6 +387,9 @@ impl Engine {
     ///
     /// 传染与潜伏爆发共用：两者都在招募回合内造成伤害，击杀必须立即离场，
     /// 否则下一次 `Settle` 清掉临时层后会把死掉的随从复活。
+    ///
+    /// 本函数只做死亡、亡语与播种结算，不做三连判定：调用方在死亡结算后统一
+    /// 执行 [`Engine::check_triple`]（核心规则 §6.1）。
     pub(crate) fn resolve_recruit_deaths(&self, state: &mut GameState, seat: Seat) {
         let dead = {
             let Some(player) = state.players.get_mut(usize::from(seat)) else {

@@ -275,7 +275,7 @@ func card(id: String) -> Dictionary:
     return cards.get(id, {})
 
 
-## 是否进入商店卡池、共享牌池、三连与发现；缺字段按库存态处理。
+## 是否进入商店卡池、共享牌池与发现；缺字段按库存态处理（非池随从仍参与三连）。
 func in_shop_pool(entry: Dictionary) -> bool:
     return bool(entry.get("in_shop_pool", false))
 
