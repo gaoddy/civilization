@@ -62,6 +62,12 @@ pub struct SearchTeacherConfig {
     pub opponents: usize,
     /// 对局并行线程数；0 表示按可用并行度自动选择。
     pub threads: usize,
+    /// 每片局数；0 表示不分片（跑完一次性写到 `--out`）。
+    ///
+    /// 分片时每完成一片就写 `<stem>-<序号><扩展名>` 并释放该片决策，
+    /// 进程中途被杀只丢失当前片。大片搜索（前瞻 2、商店采样 8）单进程
+    /// RSS 可达数十 GB，长任务应分片并限制线程数。
+    pub shard_episodes: usize,
 }
 
 impl Default for SearchTeacherConfig {
@@ -72,6 +78,7 @@ impl Default for SearchTeacherConfig {
             shop_samples: DEFAULT_SHOP_SAMPLES,
             opponents: DEFAULT_OPPONENTS,
             threads: 0,
+            shard_episodes: 0,
         }
     }
 }
@@ -836,16 +843,7 @@ pub fn export(
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
-    let episodes_u32 = u32::try_from(episodes).map_err(|_| "局数超过 2^32".to_string())?;
     let flags = if ablate { FLAG_ABLATE_FEATURES } else { 0 };
-    let metadata = DemoMetadata {
-        strategy_version: version.to_string(),
-        catalog_hash: ai_core::catalog_hash(catalog),
-        producer: "ai-train search-teacher".to_string(),
-        episodes: episodes_u32,
-    };
-    let mut writer = DemoBinaryWriter::create(out, metadata, flags)?;
-
     let index = CardIndex::build(catalog);
     let facts = CardFacts::build(catalog);
     let threads = if config.threads == 0 {
@@ -855,57 +853,111 @@ pub fn export(
     } else {
         config.threads
     };
-    let workers = threads.max(1).min(episodes);
-    let next = AtomicUsize::new(0);
-    let mut games: Vec<(usize, Vec<DemoRow>)> = Vec::with_capacity(episodes);
 
-    std::thread::scope(|scope| -> Result<(), String> {
-        let mut handles = Vec::with_capacity(workers);
-        for _ in 0..workers {
-            let next = &next;
-            let index = &index;
-            let facts = &facts;
-            handles.push(
-                scope.spawn(move || -> Result<Vec<(usize, Vec<DemoRow>)>, String> {
-                    let mut local = Vec::new();
-                    loop {
-                        let game = next.fetch_add(1, Ordering::Relaxed);
-                        if game >= episodes {
-                            break;
+    // 分片大小：0 表示整段一次写出；否则每片独立落盘，进程被杀只丢当前片。
+    let shard = if config.shard_episodes == 0 {
+        episodes
+    } else {
+        config.shard_episodes.min(episodes)
+    };
+    let sharded = shard < episodes;
+
+    let mut decisions = 0usize;
+    let mut start = 0usize;
+    let mut shard_index = 0usize;
+    while start < episodes {
+        let count = shard.min(episodes - start);
+        let path = if sharded {
+            shard_path(out, shard_index)
+        } else {
+            out.to_path_buf()
+        };
+        let metadata = DemoMetadata {
+            strategy_version: version.to_string(),
+            catalog_hash: ai_core::catalog_hash(catalog),
+            producer: "ai-train search-teacher".to_string(),
+            episodes: u32::try_from(count).map_err(|_| "局数超过 2^32".to_string())?,
+        };
+        let mut writer = DemoBinaryWriter::create(&path, metadata, flags)?;
+
+        let workers = threads.max(1).min(count);
+        let next = AtomicUsize::new(start);
+        let limit = start + count;
+        let mut games: Vec<(usize, Vec<DemoRow>)> = Vec::with_capacity(count);
+
+        std::thread::scope(|scope| -> Result<(), String> {
+            let mut handles = Vec::with_capacity(workers);
+            for _ in 0..workers {
+                let next = &next;
+                let index = &index;
+                let facts = &facts;
+                handles.push(
+                    scope.spawn(move || -> Result<Vec<(usize, Vec<DemoRow>)>, String> {
+                        let mut local = Vec::new();
+                        loop {
+                            let game = next.fetch_add(1, Ordering::Relaxed);
+                            if game >= limit {
+                                break;
+                            }
+                            let game_seed = sim::derive_seed(seed, game);
+                            let rows = run_game(
+                                catalog, index, facts, weights, model, game_seed, version, ablate,
+                                &config,
+                            )
+                            .map_err(|error| format!("第 {game} 局：{error}"))?;
+                            local.push((game, rows));
                         }
-                        let game_seed = sim::derive_seed(seed, game);
-                        let rows = run_game(
-                            catalog, index, facts, weights, model, game_seed, version, ablate,
-                            &config,
-                        )
-                        .map_err(|error| format!("第 {game} 局：{error}"))?;
-                        local.push((game, rows));
-                    }
-                    Ok(local)
-                }),
-            );
-        }
-        for handle in handles {
-            match handle.join() {
-                Ok(Ok(mut local)) => games.append(&mut local),
-                Ok(Err(error)) => return Err(error),
-                Err(_) => return Err("搜索教师线程崩溃".to_string()),
+                        Ok(local)
+                    }),
+                );
+            }
+            for handle in handles {
+                match handle.join() {
+                    Ok(Ok(mut local)) => games.append(&mut local),
+                    Ok(Err(error)) => return Err(error),
+                    Err(_) => return Err("搜索教师线程崩溃".to_string()),
+                }
+            }
+            Ok(())
+        })?;
+
+        games.sort_by_key(|(game, _)| *game);
+        for (_, rows) in &games {
+            for row in rows {
+                writer.write_row(row)?;
             }
         }
-        Ok(())
-    })?;
-
-    games.sort_by_key(|(game, _)| *game);
-    for (_, rows) in &games {
-        for row in rows {
-            writer.write_row(row)?;
+        let written = writer.finish()?;
+        decisions += written.decisions as usize;
+        if sharded {
+            println!(
+                "搜索教师分片 {shard_index} 完成：{} 局，写入 {}",
+                count,
+                path.display()
+            );
         }
+        start = limit;
+        shard_index += 1;
     }
-    let written = writer.finish()?;
+
     Ok(SearchTeacherStats {
         episodes,
-        decisions: written.decisions as usize,
+        decisions,
     })
+}
+
+/// 分片路径：`<父目录>/<stem>-<序号><扩展名>`，与教师演示分片命名一致。
+fn shard_path(out: &std::path::Path, index: usize) -> std::path::PathBuf {
+    let parent = out.parent().unwrap_or_else(|| std::path::Path::new(""));
+    let stem = out
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "demos".to_string());
+    let extension = out
+        .extension()
+        .map(|extension| format!(".{}", extension.to_string_lossy()))
+        .unwrap_or_default();
+    parent.join(format!("{stem}-{index}{extension}"))
 }
 
 #[cfg(test)]
@@ -997,6 +1049,7 @@ mod tests {
             shop_samples: 1,
             opponents: 2,
             threads: 1,
+            shard_episodes: 0,
         };
 
         let first = plan_turn(
@@ -1049,6 +1102,7 @@ mod tests {
             shop_samples: 1,
             opponents: 1,
             threads: 1,
+            shard_episodes: 0,
         };
 
         let plan = plan_turn(
@@ -1114,6 +1168,7 @@ mod tests {
             shop_samples: 1,
             opponents: 1,
             threads: 1,
+            shard_episodes: 0,
         };
         let parallel = SearchTeacherConfig {
             threads: 2,
@@ -1143,6 +1198,66 @@ mod tests {
             assert!(!row.features.is_empty());
             assert!(row.chosen < row.features.len(), "chosen 必须落在候选内");
         }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 分片：每片独立落盘，拼接后与整段导出逐行一致；不写多余空片。
+    #[test]
+    fn shard_outputs_match_single_run() {
+        let catalog = catalog();
+        let model = small_model();
+        let weights = weights(&model, &catalog);
+        let dir = temp_dir("shards");
+        let full = dir.join("full.bin");
+        let sharded = dir.join("demos.bin");
+        let cfg = SearchTeacherConfig {
+            beam_width: 1,
+            lookahead_turns: 0,
+            shop_samples: 1,
+            opponents: 1,
+            threads: 1,
+            shard_episodes: 0,
+        };
+        let sharded_cfg = SearchTeacherConfig {
+            shard_episodes: 2,
+            ..cfg
+        };
+
+        let full_stats = export(
+            &catalog, &weights, &model, &full, 4, 3, "v-test", false, cfg,
+        )
+        .expect("整段导出");
+        let shard_stats = export(
+            &catalog,
+            &weights,
+            &model,
+            &sharded,
+            4,
+            3,
+            "v-test",
+            false,
+            sharded_cfg,
+        )
+        .expect("分片导出");
+
+        assert_eq!(full_stats, shard_stats, "统计应与整段导出一致");
+        let mut rows = crate::demos_bin::read_all(&dir.join("demos-0.bin"))
+            .expect("读取首片")
+            .rows;
+        rows.extend(
+            crate::demos_bin::read_all(&dir.join("demos-1.bin"))
+                .expect("读取次片")
+                .rows,
+        );
+        assert_eq!(
+            crate::demos_bin::read_all(&full).expect("读取整段").rows,
+            rows,
+            "分片拼接应与整段导出逐行一致"
+        );
+        assert!(
+            !dir.join("demos-2.bin").exists(),
+            "4 局分两片不应写出第三片"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
