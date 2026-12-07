@@ -17,8 +17,8 @@ use crate::data::{
     CardFilterFacts, CardType, Catalog, Playstyle, SkillId, card_in_pool, play_bit, play_categories,
 };
 use crate::effects::{
-    CopyState, Duration, Effect, Filter, FilterKey, Op, Params, Pick, Selector, Side, TargetRef,
-    TimesIf, Trigger, Zone,
+    CopyState, Duration, Effect, Filter, FilterKey, Op, Params, Pick, Selector, Side, StealTarget,
+    TargetRef, TimesIf, Trigger, Zone,
 };
 use crate::engine::Engine;
 use crate::events::GameEvent;
@@ -269,19 +269,7 @@ impl Engine {
                     Params::GainGold(params) => params.amount,
                     _ => 0,
                 };
-                if amount > 0 {
-                    if matches!(effect.trigger, Trigger::OnCombatWin | Trigger::OnCombatLoss) {
-                        // 战斗结束时金币会在下一回合开始被重置；战斗收益改为下回合发放。
-                        if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
-                            player.achievements.next_turn_gold_bonus = player
-                                .achievements
-                                .next_turn_gold_bonus
-                                .saturating_add(amount);
-                        }
-                    } else if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
-                        player.gold = player.gold.saturating_add(amount);
-                    }
-                }
+                self.credit_gold(state, ctx.seat, amount, effect.trigger);
                 Vec::new()
             }
             Op::GrantNextTurnGold => {
@@ -312,28 +300,16 @@ impl Engine {
                 Vec::new()
             }
             Op::StealGold => {
-                let amount = match &effect.params {
-                    Params::StealGold(params) => params.amount,
-                    _ => 0,
+                let (amount, target) = match &effect.params {
+                    Params::StealGold(params) => (params.amount, params.target),
+                    _ => (0, StealTarget::Previous),
                 };
-                if amount > 0 {
-                    let me = usize::from(ctx.seat);
-                    let target = state
-                        .players
-                        .iter()
-                        .enumerate()
-                        .filter(|(index, player)| {
-                            *index != me && !player.eliminated && player.gold > 0
-                        })
-                        .max_by_key(|(_, player)| player.gold)
-                        .map(|(index, _)| index);
-                    if let Some(target) = target {
-                        let taken = amount.min(state.players[target].gold);
-                        state.players[target].gold -= taken;
-                        if let Some(player) = state.players.get_mut(me) {
-                            player.gold = player.gold.saturating_add(taken);
-                        }
-                    }
+                if amount > 0
+                    && let Some(target) = self.steal_target_seat(state, ctx.seat, target)
+                {
+                    let taken = amount.min(state.players[usize::from(target)].gold);
+                    state.players[usize::from(target)].gold -= taken;
+                    self.credit_gold(state, ctx.seat, taken, effect.trigger);
                 }
                 Vec::new()
             }
@@ -343,12 +319,12 @@ impl Engine {
                     _ => (0, 0, 1),
                 };
                 if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
-                    player.gold = player.gold.saturating_add(amount);
                     player.gold_debt = player.gold_debt.saturating_add(u16::from(repay));
                     let installment = repay.div_ceil(turns);
                     player.gold_debt_installment =
                         player.gold_debt_installment.saturating_add(installment);
                 }
+                self.credit_gold(state, ctx.seat, amount, effect.trigger);
                 Vec::new()
             }
             Op::HpForGold => {
@@ -356,13 +332,13 @@ impl Engine {
                     Params::HpForGold(params) => (params.hp, params.amount),
                     _ => (0, 0),
                 };
-                if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
-                    if hp > 0 {
-                        // 招募阶段以生命换金币不会直接出局：生命最低保留 1。
-                        player.hp = (player.hp - hp).max(1);
-                    }
-                    player.gold = player.gold.saturating_add(amount);
+                if let Some(player) = state.players.get_mut(usize::from(ctx.seat))
+                    && hp > 0
+                {
+                    // 招募阶段以生命换金币不会直接出局：生命最低保留 1。
+                    player.hp = (player.hp - hp).max(1);
                 }
+                self.credit_gold(state, ctx.seat, amount, effect.trigger);
                 Vec::new()
             }
             Op::SacrificeForGold => {
@@ -370,6 +346,7 @@ impl Engine {
                     Params::SacrificeForGold(params) => params.amount,
                     _ => 0,
                 };
+                let mut gained = 0u8;
                 for id in targets {
                     let Some(player) = state.players.get_mut(usize::from(ctx.seat)) else {
                         break;
@@ -382,10 +359,11 @@ impl Engine {
                         continue;
                     };
                     let minion = player.board.remove(position);
-                    player.gold = player.gold.saturating_add(amount);
+                    gained = gained.saturating_add(amount);
                     let count = state.pool.entry(minion.card_id).or_insert(0);
                     *count = count.saturating_add(u16::from(minion.pool_copies));
                 }
+                self.credit_gold(state, ctx.seat, gained, effect.trigger);
                 Vec::new()
             }
             Op::DrainAllGold => {
@@ -403,12 +381,107 @@ impl Engine {
                     player.gold -= taken;
                     total = total.saturating_add(taken);
                 }
-                if let Some(player) = state.players.get_mut(seat) {
-                    player.gold = player.gold.saturating_add(total);
+                self.credit_gold(state, ctx.seat, total, effect.trigger);
+                Vec::new()
+            }
+            Op::RandomGoldTransfer => {
+                let (min, max) = match &effect.params {
+                    Params::RandomGoldTransfer(params) => (params.min, params.max),
+                    _ => (0, 0),
+                };
+                if min <= max && max >= 0 {
+                    let span = (i64::from(max) - i64::from(min) + 1) as u64;
+                    let caster = usize::from(ctx.seat);
+                    for index in 0..state.players.len() {
+                        if index == caster {
+                            continue;
+                        }
+                        let roll = i64::from(min) + state.rng.below(Stream::Effects, span) as i64;
+                        if roll > 0 {
+                            let amount = u8::try_from(roll).unwrap_or(u8::MAX);
+                            let taken = amount.min(state.players[index].gold);
+                            state.players[index].gold -= taken;
+                            state.players[caster].gold =
+                                state.players[caster].gold.saturating_add(taken);
+                        } else if roll < 0 {
+                            let amount = u8::try_from(-roll).unwrap_or(u8::MAX);
+                            let paid = amount.min(state.players[caster].gold);
+                            state.players[caster].gold -= paid;
+                            state.players[index].gold =
+                                state.players[index].gold.saturating_add(paid);
+                        }
+                    }
+                }
+                Vec::new()
+            }
+            Op::RefundSpentGold => {
+                if let Some(player) = state.players.get_mut(usize::from(ctx.seat)) {
+                    let refund = u8::try_from(player.gold_spent_this_turn).unwrap_or(u8::MAX);
+                    player.gold = player.gold.saturating_add(refund);
+                    player.gold_spent_this_turn = 0;
                 }
                 Vec::new()
             }
         }
+    }
+
+    /// 按触发时机把金币收益记到正确的位置。
+    ///
+    /// 战斗触发时金币会在下回合开始被重置，收益延迟到下回合；
+    /// 回合开始效果先于基础金币结算，收益先记账，等基础金币发放后叠加。
+    fn credit_gold(&self, state: &mut GameState, seat: Seat, amount: u8, trigger: Trigger) {
+        if amount == 0 {
+            return;
+        }
+        let Some(player) = state.players.get_mut(usize::from(seat)) else {
+            return;
+        };
+        match trigger {
+            Trigger::OnCombatWin | Trigger::OnCombatLoss => {
+                player.achievements.next_turn_gold_bonus = player
+                    .achievements
+                    .next_turn_gold_bonus
+                    .saturating_add(amount);
+            }
+            Trigger::OnTurnStart => {
+                player.pending_gold_gain =
+                    player.pending_gold_gain.saturating_add(u16::from(amount));
+            }
+            _ => {
+                player.gold = player.gold.saturating_add(amount);
+            }
+        }
+    }
+
+    /// 解析窃取目标：上一场对手或本回合配对对手；目标必须仍未淘汰。
+    ///
+    /// 没有目标、落单且无幽灵、或目标已淘汰时返回 `None`，不找替代目标。
+    fn steal_target_seat(
+        &self,
+        state: &GameState,
+        seat: Seat,
+        target: StealTarget,
+    ) -> Option<Seat> {
+        let candidate = match target {
+            StealTarget::Previous => state.previous_opponent.get(&seat).copied().flatten(),
+            StealTarget::Next => state.pairings.iter().find_map(|pairing| {
+                if pairing.is_ghost() {
+                    (pairing.a == seat).then_some(pairing.ghost).flatten()
+                } else if pairing.a == seat {
+                    Some(pairing.b)
+                } else if pairing.b == seat {
+                    Some(pairing.a)
+                } else {
+                    None
+                }
+            }),
+        };
+        candidate.filter(|target| {
+            state
+                .players
+                .get(usize::from(*target))
+                .is_some_and(|player| !player.eliminated)
+        })
     }
 
     /// 解析选择器（只读）；`random` 在克隆的随机流上取样，不推进真实状态。

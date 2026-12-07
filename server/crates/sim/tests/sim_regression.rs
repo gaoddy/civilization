@@ -44,10 +44,10 @@
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xeafc_070e_ca11_70b9);
+    assert_eq!(seed7.games[0].final_hash, 0x23a5_5dbf_9878_bc8a);
     assert_eq!(seed7.games[0].event_hash, 0xe121_552f_8011_93cc);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x00ee_eb26_a835_6119);
-    assert_eq!(seed11.games[0].event_hash, 0x985a_93e0_43b7_0db6);
+    assert_eq!(seed11.games[0].final_hash, 0x1eeb_2f00_46fe_388d);
+    assert_eq!(seed11.games[0].event_hash, 0x0e6b_2700_5ac2_ec02);
 }

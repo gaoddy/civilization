@@ -5,7 +5,7 @@ trigger: OnPlayEffect
 op: StealGold
 selector: self
 params: amount={amount}
-text: 从一个对手处窃取 {amount} 金
+text: 从上一场对手处窃取 {amount} 金
 arg.amount: int 1..20
 ---
 

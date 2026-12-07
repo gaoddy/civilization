@@ -1,7 +1,7 @@
 ---
 id: economic-crisis
 name: 挤兑
-template: on-play-effect-drain-all-gold(amount=5)
+template: on-play-effect-random-gold-transfer(min=-1,max=5)
 ---
 
 # 挤兑
@@ -12,15 +12,15 @@ template: on-play-effect-drain-all-gold(amount=5)
 | --- | --- |
 | id | economic-crisis |
 | 关键词 | 无 |
-| 模板 | on-play-effect-drain-all-gold |
+| 模板 | on-play-effect-random-gold-transfer |
 
 ## 效果
 
-从每个对手处窃取 5 金
+对每个其他座位掷 -1..5 金：正数窃取，负数支付
 
 ## 科普背书
 
-**描述**：挤兑是存款人或债权人因担心机构倒闭而集中提款、赎回的现象；技能从每个对手处窃取 5 金，把恐慌性的资金外流具象为对多方的抽血。
+**描述**：挤兑是存款人或债权人因担心机构倒闭而集中提款、赎回的现象；技能按座位逐一掷 -1 至 5 金，正数由自己窃取、负数由自己支付，把恐慌性的资金外流具象为对多方的抽血与反噬。
 
 **定义**：银行挤兑指大量储户同时提取存款，使依赖部分准备金运营的银行流动性枯竭而陷入危机。
 

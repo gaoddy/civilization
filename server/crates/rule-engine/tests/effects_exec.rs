@@ -689,6 +689,8 @@ fn coverage_counts_all_effect_segments() {
         Op::HpForGold,
         Op::SacrificeForGold,
         Op::DrainAllGold,
+        Op::RandomGoldTransfer,
+        Op::RefundSpentGold,
     ]
     .into_iter()
     .collect();

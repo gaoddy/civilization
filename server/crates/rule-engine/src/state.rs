@@ -520,6 +520,10 @@ pub struct PlayerState {
     pub gold_debt: u16,
     /// 每回合开始自动偿还的借款金额。
     pub gold_debt_installment: u8,
+    /// 本回合开始阶段结算出的金币收益；基础金币发放完成后统一叠加。
+    pub pending_gold_gain: u16,
+    /// 本回合通过购买、刷新、升时代与主动技能实际扣掉的金币；时间倒流返还后清零。
+    pub gold_spent_this_turn: u16,
     pub era: Era,
     /// 进入当前时代的回合号；升级费用按它与当前回合的差值递减。
     pub era_start_turn: u8,

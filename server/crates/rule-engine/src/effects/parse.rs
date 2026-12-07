@@ -64,6 +64,8 @@ const OPS: &[(&str, Op)] = &[
     ("HpForGold", Op::HpForGold),
     ("SacrificeForGold", Op::SacrificeForGold),
     ("DrainAllGold", Op::DrainAllGold),
+    ("RandomGoldTransfer", Op::RandomGoldTransfer),
+    ("RefundSpentGold", Op::RefundSpentGold),
 ];
 
 /// 把单个技能的 `effects` 字符串解析为类型化 AST。
@@ -293,7 +295,7 @@ fn assign_json(
     };
     let entry = match key {
         "times" | "count" | "amount" | "attack" | "health" | "perAttack" | "perHealth"
-        | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" => {
+        | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" | "min" | "max" => {
             serde_json::Value::from(parse_i32(key, value, chunk)?)
         }
         "duration" => serde_json::Value::from(match value {
@@ -333,6 +335,11 @@ fn assign_json(
             "combat_start" => "combat_start",
             "pre_kill" => "pre_kill",
             _ => return Err(format!("basis 非法 {value:?}（{chunk}）")),
+        }),
+        "target" => serde_json::Value::from(match value {
+            "previous" => "previous",
+            "next" => "next",
+            _ => return Err(format!("target 非法 {value:?}（{chunk}）")),
         }),
         other => {
             return Err(format!("参数 {other:?} 不属于原语 {op:?}（{chunk}）"));

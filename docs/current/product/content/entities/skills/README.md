@@ -215,15 +215,15 @@
 | [dominant-trait](dominant-trait.md) | 无 | 每回合首次刷新时，你最左侧的随从获得两次成长 | 0 |
 | [dream-pool-essays](dream-pool-essays.md) | 无 | 每当你升级时代，获得 3 金 | 0 |
 | [dunkleosteus-multi](dunkleosteus-multi.md) | battlecry | 战吼：使一个友方随从获得 +6 攻击力；亡语：对敌方所有随从造成 3 点伤害 | 1 |
-| [economic-blockade](economic-blockade.md) | 无 | 从一个对手处窃取 3 金 | 1 |
-| [economic-crisis](economic-crisis.md) | 无 | 从每个对手处窃取 5 金 | 1 |
+| [economic-blockade](economic-blockade.md) | 无 | 从上一场对手处窃取 3 金 | 1 |
+| [economic-crisis](economic-crisis.md) | 无 | 对每个其他座位掷 -1..5 金：正数窃取，负数支付 | 1 |
 | [economist-era-gold](economist-era-gold.md) | 无 | 每当你升级时代，你的回合金币上限永久 +1 | 1 |
 | [efficient-algorithm](efficient-algorithm.md) | 无 | 刷新商店并获得一张当前星级的随从 | 1 |
 | [electromagnetic-induction](electromagnetic-induction.md) | 无 | 使你的所有随从获得减伤 1 | 0 |
 | [emp-remove-keywords](emp-remove-keywords.md) | 无 | 使敌方所有随从本回合无法攻击 | 1 |
 | [enemy-random-cannot-attack](enemy-random-cannot-attack.md) | 无 | 使随机一个敌方随从本回合无法攻击 | 1 |
 | [energy-absorption-gold](energy-absorption-gold.md) | 无 | 下回合开始时额外获得 3 金 | 1 |
-| [energy-drain](energy-drain.md) | 无 | 从每个对手处窃取 3 金 | 1 |
+| [energy-drain](energy-drain.md) | 无 | 从即将面对的对手处窃取 3 金 | 1 |
 | [era-arbitrage](era-arbitrage.md) | 无 | 每当你升级时代，获得 15 金 | 1 |
 | [era-leap-gold](era-leap-gold.md) | 无 | 每当你升级时代，你的回合金币上限永久 +2 | 1 |
 | [euclid-elements](euclid-elements.md) | battlecry | 战吼：使一个友方随从获得 +1 攻击力 | 1 |
@@ -314,7 +314,7 @@
 | [machine-finance](machine-finance.md) | 无 | 回合开始时，若你控制至少 3 个机械随从，获得 4 金 | 1 |
 | [madmans-diary-frenzy](madmans-diary-frenzy.md) | 无 | 战斗开始时，使敌方攻击力最高的随从本回合无法攻击 | 1 |
 | [mammoth-lord](mammoth-lord.md) | battlecry | 战吼：使你的所有随从获得 +0/+2；亡语：对敌方所有随从造成 3 点伤害 | 1 |
-| [market-oversight](market-oversight.md) | 无 | 回合开始时，从对手处窃取 2 金 | 1 |
+| [market-oversight](market-oversight.md) | 无 | 回合开始时，从上一场对手处窃取 2 金 | 1 |
 | [mass-conservation](mass-conservation.md) | 无 | 每当你出售随从，获得 4 金 | 0 |
 | [mass-energy-equivalence](mass-energy-equivalence.md) | 无 | 使你的所有随从获得一次成长 | 0 |
 | [materia-medica](materia-medica.md) | 无 | 使一个友方植物随从获得两次成长 | 0 |
@@ -349,7 +349,7 @@
 | [parasite-emperor](parasite-emperor.md) | 无 | 战斗开始时，复制一个敌方随从的攻击力、生命值与关键词，直到本局结束 | 1 |
 | [phoenix-revive-self](phoenix-revive-self.md) | deathrattle | 亡语：获得 +5/+5 | 1 |
 | [phoenix-triple-trigger](phoenix-triple-trigger.md) | battlecry | 战吼：召唤一个 2/2 的凤凰蛋；你的鸟纲随从获得 +1/+1；复苏：以 +3/+3 复活一次 | 1 |
-| [pirate-steal](pirate-steal.md) | 无 | 战斗胜利后，从对手处窃取 5 金 | 1 |
+| [pirate-steal](pirate-steal.md) | 无 | 战斗胜利后，从刚战斗的对手处窃取 5 金 | 1 |
 | [plague-bomb-detonate](plague-bomb-detonate.md) | 无 | 对所有敌方随从造成 10 点伤害；使敌方所有随从获得 5 层传染 | 1 |
 | [plague-doctor](plague-doctor.md) | 无 | 使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 点伤害 | 1 |
 | [plague-eruption](plague-eruption.md) | 无 | 战斗开始时，使一个随机敌方随从获得 2 层传染 | 1 |
@@ -420,7 +420,7 @@
 | [time-corridor](time-corridor.md) | 无 | 发现一张本局玩法的随从 | 1 |
 | [time-dilation](time-dilation.md) | 无 | 下回合开始时额外获得 10 金 | 0 |
 | [time-reversal](time-reversal.md) | 无 | 使敌方所有随从 −5 攻击力 | 1 |
-| [time-rewind](time-rewind.md) | 无 | 从每个对手处窃取 4 金 | 1 |
+| [time-rewind](time-rewind.md) | 无 | 返还本回合已花费的全部金币 | 1 |
 | [time-rewind-revive](time-rewind-revive.md) | 无 | 复苏：以原始身材复活一次 | 1 |
 | [trade-prosperity-refund](trade-prosperity-refund.md) | 无 | 每当你购买随从，获得 1 金 | 1 |
 | [treatise-fever](treatise-fever.md) | 无 | 使一个友方随从获得 +0/+5 | 0 |

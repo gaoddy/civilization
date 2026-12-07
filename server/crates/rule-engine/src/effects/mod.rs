@@ -88,6 +88,8 @@ pub enum Op {
     HpForGold,
     SacrificeForGold,
     DrainAllGold,
+    RandomGoldTransfer,
+    RefundSpentGold,
 }
 
 /// 选择器的阵营。
@@ -543,11 +545,22 @@ pub struct IncreaseGoldCapParams {
     pub condition: Option<Condition>,
 }
 
-/// `StealGold` 的参数：从金币最多的对手处窃取。
+/// 窃取目标：上一场战斗的对手，或本回合配对确定的下一场对手。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StealTarget {
+    #[default]
+    Previous,
+    Next,
+}
+
+/// `StealGold` 的参数：从上一场对手或本回合配对对手处窃取。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StealGoldParams {
     pub amount: u8,
+    #[serde(default)]
+    pub target: StealTarget,
 }
 
 /// `TakeLoan` 的参数：立即获得金币，并在 `turns` 个回合内还清 `repay`。
@@ -580,6 +593,20 @@ pub struct SacrificeForGoldParams {
 pub struct DrainAllGoldParams {
     pub amount: u8,
 }
+
+/// `RandomGoldTransfer` 的参数：对每个其他座位掷 `min..=max` 金，
+/// 正数由施放者窃取，负数由施放者支付。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RandomGoldTransferParams {
+    pub min: i32,
+    pub max: i32,
+}
+
+/// `RefundSpentGold` 的参数：无参数，返还本回合实际花费。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RefundSpentGoldParams {}
 
 /// 单段效果的参数；每个原语只携带自己需要的字段。
 ///
@@ -619,6 +646,8 @@ pub enum Params {
     HpForGold(HpForGoldParams),
     SacrificeForGold(SacrificeForGoldParams),
     DrainAllGold(DrainAllGoldParams),
+    RandomGoldTransfer(RandomGoldTransferParams),
+    RefundSpentGold(RefundSpentGoldParams),
 }
 
 impl Params {
@@ -702,6 +731,7 @@ impl Params {
             }),
             Params::StealGold(p) => Params::StealGold(StealGoldParams {
                 amount: p.amount.saturating_mul(2),
+                ..p.clone()
             }),
             Params::TakeLoan(p) => Params::TakeLoan(TakeLoanParams {
                 amount: p.amount.saturating_mul(2),
@@ -847,5 +877,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::HpForGold => Params::HpForGold(decode(value)?),
         Op::SacrificeForGold => Params::SacrificeForGold(decode(value)?),
         Op::DrainAllGold => Params::DrainAllGold(decode(value)?),
+        Op::RandomGoldTransfer => Params::RandomGoldTransfer(decode(value)?),
+        Op::RefundSpentGold => Params::RefundSpentGold(decode(value)?),
     })
 }

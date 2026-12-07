@@ -358,6 +358,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 具名卡强化的基线重定：具名卡题材贴合与独特性强化重做多张卡的效果与技能，启发式机器人的购买与战斗路径改变，`sim/tests/golden/seed-1-games-20.json` 的 20 局中 19 局最终哈希重定（第 6 局，下标 5，路径不变），`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0xddfb_565a_597b_b7a7`。
 - 卡牌 id 去拼音迁移的基线重定：卡牌 id 改变卡表排序与共享牌池构成，启发式机器人决策路径随之变化，`sim/tests/golden/seed-1-games-20.json` 全部重生成（各局 `intents`、`event_hash`、`final_hash`、`ranking`、`stats`、`turns` 与顶层 `hashes`）；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0x1bd7_d418_e420_b7a7`，`rule-engine/tests/combat.rs` 的战斗状态哈希重定为 `b7e0227e82557dc8`，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定。
 - 召唤物参与三连的基线重定（R-SYS-RULE-063，2026-12-08）：`find_triple` 不再按 `in_shop_pool` 过滤，效果牌、英雄技能、随从主动技能与招募期死亡触发的召唤补上三连判定，机器人对局中的召唤物会合成金色并改变手牌与后续买牌路径；`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十一次重定）。`ai-core` 的观察编码同步改为「非金色随从即三连组件」（不再看 `in_shop_pool`），`CardFact` 移除随之失效的 `pool` 字段，`ai-train` 的棋盘对观测镜像同一口径；其夹具金标准不变，因为夹具只使用池内卡、特征值未变。
+- 金币结算顺序的基线重定（R-SYS-RULE-064，2026-12-08）：回合开始的金币类效果改为先记入 `pending_gold_gain`、基础金币与欠款结算后再入账，`gold_spent_this_turn` 进入状态哈希，配对提前到回合开始生成，机器人的买牌与刷新路径随之改变；`rule-engine/tests/combat.rs` 的战斗状态哈希重定为 `2e2ebefc4e7a9318`，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十二次重定）。
 - 关键词编码：光环关键词存 `KeywordSet` 位图，`hash.rs` 经 `names()` 输出排序后的原文逐条写入；随从的 `granted` 仍按 `(关键词原文, 时长)` 逐条写入。战斗内部的位图判定与层数累加不改变哈希口径，因此关键词位图化不改变既有日志与黄金基线的哈希。
 
 ### 10.1 伤害来源与击杀归属

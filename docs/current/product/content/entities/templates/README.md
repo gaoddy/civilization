@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 229 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 232 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -172,6 +172,8 @@
 | [on-play-effect-hp-for-gold](on-play-effect-hp-for-gold.md) | effect | OnPlayEffect | HpForGold |
 | [on-play-effect-keyword-all-ps-combat](on-play-effect-keyword-all-ps-combat.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-effect-keyword-single-combat](on-play-effect-keyword-single-combat.md) | effect | OnPlayEffect | GrantKeyword |
+| [on-play-effect-random-gold-transfer](on-play-effect-random-gold-transfer.md) | effect | OnPlayEffect | RandomGoldTransfer |
+| [on-play-effect-refund-spent-gold](on-play-effect-refund-spent-gold.md) | effect | OnPlayEffect | RefundSpentGold |
 | [on-play-effect-remove-growth-enemy-all](on-play-effect-remove-growth-enemy-all.md) | effect | OnPlayEffect | RemoveGrowth |
 | [on-play-effect-remove-keyword-single](on-play-effect-remove-keyword-single.md) | effect | OnPlayEffect | RemoveKeyword |
 | [on-play-effect-sacrifice-for-gold](on-play-effect-sacrifice-for-gold.md) | effect | OnPlayEffect | SacrificeForGold |
@@ -188,6 +190,7 @@
 | [on-play-effect-stats-single-both-combat](on-play-effect-stats-single-both-combat.md) | effect | OnPlayEffect | ModifyStats |
 | [on-play-effect-stats-single-health-combat](on-play-effect-stats-single-health-combat.md) | effect | OnPlayEffect | ModifyStats |
 | [on-play-effect-steal-gold](on-play-effect-steal-gold.md) | effect | OnPlayEffect | StealGold |
+| [on-play-effect-steal-next-gold](on-play-effect-steal-next-gold.md) | effect | OnPlayEffect | StealGold |
 | [on-play-effect-take-loan](on-play-effect-take-loan.md) | effect | OnPlayEffect | TakeLoan |
 | [on-play-gain-minion](on-play-gain-minion.md) | effect | OnPlay | GainMinion |
 | [on-play-grant-keyword-single](on-play-grant-keyword-single.md) | effect | OnPlay | GrantKeyword |

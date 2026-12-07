@@ -363,6 +363,8 @@ fn pending_choices_reflect_engine_queue() {
 #[test]
 fn opponent_seat_follows_pairings() {
     let (engine, mut state) = setup();
+    // 招募阶段不公开对手，只有对局阶段才暴露配对。
+    state.phase = Phase::Combat;
     state.pairings = vec![rule_engine::state::Pairing {
         a: 0,
         b: 3,
@@ -429,6 +431,7 @@ fn opponent_seat_none_for_solo_without_ghost() {
 #[test]
 fn opponent_seat_points_at_ghost_owner() {
     let (engine, mut state) = setup();
+    state.phase = Phase::Combat;
     // 座位 0 落单并对战幽灵归属座位 3（已出局）；座位 1 与座位 2 真实配对。
     state.players[3].eliminated = true;
     state.pairings = vec![

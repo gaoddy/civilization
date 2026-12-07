@@ -1,7 +1,7 @@
 ---
 id: time-rewind
 name: 时间贴现
-template: on-play-effect-drain-all-gold(amount=4)
+template: on-play-effect-refund-spent-gold
 ---
 
 # 时间贴现
@@ -12,11 +12,11 @@ template: on-play-effect-drain-all-gold(amount=4)
 | --- | --- |
 | id | time-rewind |
 | 关键词 | 无 |
-| 模板 | on-play-effect-drain-all-gold |
+| 模板 | on-play-effect-refund-spent-gold |
 
 ## 效果
 
-从每个对手处窃取 4 金
+返还本回合已花费的全部金币
 
 ## 科普背书
 

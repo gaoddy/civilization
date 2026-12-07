@@ -71,6 +71,8 @@ impl Engine {
                 gold_cap_bonus: 0,
                 gold_debt: 0,
                 gold_debt_installment: 0,
+                pending_gold_gain: 0,
+                gold_spent_this_turn: 0,
                 era: Era::Prehistoric,
                 era_start_turn: 1,
                 shop: vec![None; config.shop_slots],
@@ -151,10 +153,15 @@ impl Engine {
         let gold = self.first_turn_gold();
         for player in &mut state.players {
             player.gold = gold;
+            player.pending_gold_gain = 0;
+            player.gold_spent_this_turn = 0;
             player.first_refresh_pending = true;
             player.recruit_done = false;
             player.froze_this_turn = false;
         }
+        // 第 1 回合就开始配对：招募阶段「即将面对的对手」与能量吸取等
+        // 按本回合配对结算的效果都依赖它。
+        state.pairings = crate::settle::pair_round(state);
 
         let mut events = vec![
             GameEvent::TurnStarted { turn: 1 },
@@ -195,6 +202,8 @@ impl Engine {
             player.hero_uses.clear();
             player.minion_uses.clear();
             player.recruit_done = false;
+            player.pending_gold_gain = 0;
+            player.gold_spent_this_turn = 0;
             // 解冻只在冻结的当回合可用；冻结标记本身保留，见 `recruit::roll_player`。
             player.froze_this_turn = false;
             if player.eliminated {
@@ -202,6 +211,10 @@ impl Engine {
             }
             player.first_refresh_pending = true;
         }
+
+        // 配对在回合开始前生成：能量吸取等「即将面对的对手」效果按本回合配对结算，
+        // 招募结束不再重新洗牌。
+        state.pairings = crate::settle::pair_round(state);
 
         let mut events = vec![GameEvent::TurnStarted { turn }];
         if previous_phase != Phase::Recruit {
@@ -236,6 +249,10 @@ impl Engine {
         // 到账后清空航程，允许同一招募阶段再次启航。
         for player in &mut state.players {
             if player.eliminated {
+                // 已淘汰玩家只保留可被经济危机窃取的基础金币；
+                // 不刷新商店、不触发回合开始效果、不结算下回合金币/航程/借款。
+                player.gold = gold;
+                player.pending_gold_gain = 0;
                 continue;
             }
             player.gold = gold;
@@ -262,6 +279,12 @@ impl Engine {
                 if player.gold_debt == 0 {
                     player.gold_debt_installment = 0;
                 }
+            }
+            // 回合开始效果收益在基础金币与借款之后入账，避免被重置覆盖。
+            if player.pending_gold_gain > 0 {
+                let pending = u8::try_from(player.pending_gold_gain).unwrap_or(u8::MAX);
+                player.gold = player.gold.saturating_add(pending);
+                player.pending_gold_gain = 0;
             }
         }
         for seat in 0..state.players.len() {

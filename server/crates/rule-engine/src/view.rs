@@ -684,28 +684,33 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
         .map(|other| player_summary(state, other))
         .collect();
 
-    let opponent_seat = state.pairings.iter().find_map(|pairing| {
-        if pairing.a != seat && pairing.b != seat {
-            return None;
-        }
-        // 幽灵归属者本人观战：不指向自己（仅防御异常构造；正常配对不会把
-        // 幽灵归属者放进 `a`/`b`）。
-        if pairing.ghost == Some(seat) {
-            return None;
-        }
-        // 落单且没有可对战的幽灵：设计表格规定 `opponentPlayerId` 为 `null`。
-        if pairing.ghost.is_none() && pairing.a == pairing.b {
-            return None;
-        }
-        if let Some(ghost) = pairing.ghost {
-            return Some(ghost);
-        }
-        Some(if pairing.a == seat {
-            pairing.b
-        } else {
-            pairing.a
+    // 招募阶段配对已存在，但对手仍只在对局阶段公开，客户端展示不变。
+    let opponent_seat = if state.phase == Phase::Recruit {
+        None
+    } else {
+        state.pairings.iter().find_map(|pairing| {
+            if pairing.a != seat && pairing.b != seat {
+                return None;
+            }
+            // 幽灵归属者本人观战：不指向自己（仅防御异常构造；正常配对不会把
+            // 幽灵归属者放进 `a`/`b`）。
+            if pairing.ghost == Some(seat) {
+                return None;
+            }
+            // 落单且没有可对战的幽灵：设计表格规定 `opponentPlayerId` 为 `null`。
+            if pairing.ghost.is_none() && pairing.a == pairing.b {
+                return None;
+            }
+            if let Some(ghost) = pairing.ghost {
+                return Some(ghost);
+            }
+            Some(if pairing.a == seat {
+                pairing.b
+            } else {
+                pairing.a
+            })
         })
-    });
+    };
 
     Some(SeatView {
         phase: state.phase,

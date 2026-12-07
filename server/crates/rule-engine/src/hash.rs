@@ -312,6 +312,8 @@ fn hash_player(hasher: &mut Hasher, player: &PlayerState) {
     hasher.u8(player.gold_cap_bonus);
     hasher.u16(player.gold_debt);
     hasher.u8(player.gold_debt_installment);
+    hasher.u16(player.pending_gold_gain);
+    hasher.u16(player.gold_spent_this_turn);
     hasher.u8(era_tag(player.era));
     hasher.u8(player.era_start_turn);
 

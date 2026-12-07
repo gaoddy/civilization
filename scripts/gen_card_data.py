@@ -126,6 +126,8 @@ OP_JSON = {
     "HpForGold": "hp_for_gold",
     "SacrificeForGold": "sacrifice_for_gold",
     "DrainAllGold": "drain_all_gold",
+    "RandomGoldTransfer": "random_gold_transfer",
+    "RefundSpentGold": "refund_spent_gold",
 }
 
 # timesIf 的键与取值域；与 validate_docs.FILTER_KEYS / check_filter_value 一致。
@@ -210,7 +212,7 @@ def _json_keyword(value, params):
 
 I32_MIN, I32_MAX = -(2**31), 2**31 - 1
 INTEGER_KEYS = ("times", "count", "amount", "attack", "health", "value", "choose",
-                "per_attack", "per_health", "max_count", "threshold")
+                "per_attack", "per_health", "max_count", "threshold", "min", "max")
 IDENTIFIER_KEYS = ("token", "card", "pool", "era")
 
 
@@ -322,6 +324,8 @@ def _json_params(params):
             "hp",
             "repay",
             "turns",
+            "min",
+            "max",
         ):
             name = {
                 "perAttack": "per_attack",

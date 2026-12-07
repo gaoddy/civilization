@@ -797,7 +797,8 @@ fn use_hero_power_respects_cost_and_uses() {
         state.players[0].hero_uses.is_empty(),
         "回合开始重置技能次数"
     );
-    assert_eq!(state.players[0].gold, 4);
+    // 第 3 回合曲线 4 金 + 国富论 5 金。
+    assert_eq!(state.players[0].gold, 9);
     engine
         .apply(
             &mut state,
@@ -808,7 +809,7 @@ fn use_hero_power_respects_cost_and_uses() {
             },
         )
         .expect("新回合技能次数已重置");
-    assert_eq!(state.players[0].gold, 3);
+    assert_eq!(state.players[0].gold, 8);
 }
 
 #[test]

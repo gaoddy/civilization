@@ -1523,7 +1523,7 @@ fn choose_discover_consumes_pending_choice() {
 #[test]
 fn upgrade_era_succeeds() {
     let (mut task, clock) = task();
-    // 空过前三回合进入第 4 回合，金币曲线给到 5；升级费用已从 4 降到 1。
+    // 空过前三回合进入第 4 回合，金币曲线给到 5，国富论再叠加 5；升级费用已从 4 降到 1。
     for _ in 0..3 {
         advance_turn(&mut task, &clock);
     }
@@ -1531,7 +1531,7 @@ fn upgrade_era_succeeds() {
     let before = task.player_view(0).expect("视图应可用");
     assert_eq!(before.turn.get(), 4, "应进入第 4 回合");
     assert_eq!(before.self_.era.get(), 1, "开局时代应为 1");
-    assert_eq!(before.self_.gold, 5, "第 4 回合金币应为 5");
+    assert_eq!(before.self_.gold, 10, "第 4 回合基础 5 金 + 国富论 5 金");
     assert_eq!(
         before.self_.upgrade_cost,
         Some(1),
@@ -1543,7 +1543,7 @@ fn upgrade_era_succeeds() {
 
     let after = task.player_view(0).expect("视图应可用");
     assert_eq!(after.self_.era.get(), 2, "升级后时代应增加");
-    assert_eq!(after.self_.gold, 4, "升级应扣除 1 金币");
+    assert_eq!(after.self_.gold, 9, "升级应扣除 1 金币");
 }
 
 // ---------------------------------------------------------------------------

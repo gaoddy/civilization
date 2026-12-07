@@ -235,9 +235,6 @@ fn previous_opponent(previous: &BTreeMap<Seat, Option<Seat>>, seat: Seat) -> Opt
 /// `Combat` 分支幂等：已有配对时直接返回空事件，不重新配对（不消耗 matchmaking 流、
 /// 不覆盖对战），重复调用不改变状态。
 fn finish_recruit(state: &mut GameState) -> Result<Vec<GameEvent>, EngineError> {
-    if state.phase == Phase::Combat && !state.pairings.is_empty() {
-        return Ok(Vec::new());
-    }
     if state.phase != Phase::Recruit && state.phase != Phase::Combat {
         return Err(EngineError(format!(
             "当前阶段 {:?} 不能结束招募",
@@ -246,10 +243,17 @@ fn finish_recruit(state: &mut GameState) -> Result<Vec<GameEvent>, EngineError> 
     }
     // 进入战斗前未消费的待选一律视为放弃：目标待选撤销本次入场并把原牌退回
     // 原手牌位置，发现与进化待选直接丢弃。手动结束招募已由 `recruit::apply`
-    // 拒绝，因此这里只覆盖超时路径。
+    // 拒绝，因此这里只覆盖超时路径。配对在回合开始已生成，这里同样会走到。
     abandon_pending_targets(state);
     state.pending.clear();
-    state.pairings = pair_round(state);
+    // `Combat` 分支幂等：已有配对时直接返回空事件，不重新配对、不重复发阶段事件。
+    if state.phase == Phase::Combat && !state.pairings.is_empty() {
+        return Ok(Vec::new());
+    }
+    // 配对已在回合开始时生成；只有配对为空（异常或旧状态）时才补一次。
+    if state.pairings.is_empty() {
+        state.pairings = pair_round(state);
+    }
     if state.phase == Phase::Combat {
         return Ok(Vec::new());
     }
@@ -704,6 +708,10 @@ fn resolve_ghost(
         catalog.config.board_slots,
     );
 
+    // 幽灵战没有存活对手：记录幽灵归属座位（可能为空），下一次窃取按
+    // 「上一场对手已淘汰」偷 0，不沿用更早的真实对手。
+    state.previous_opponent.insert(seat, ghost_seat);
+
     reports.insert(
         seat,
         SeatCombatReport {
@@ -1046,6 +1054,10 @@ pub fn forfeit(state: &mut GameState, seat: Seat) -> Vec<GameEvent> {
         place: u8::try_from(alive_before).unwrap_or(u8::MAX),
     }];
 
+    if state.phase == Phase::Recruit {
+        adjust_pairings_for_forfeit(state, seat);
+    }
+
     if alive_before == 2 {
         if let Some(survivor) = state
             .players
@@ -1062,6 +1074,39 @@ pub fn forfeit(state: &mut GameState, seat: Seat) -> Vec<GameEvent> {
     }
 
     events
+}
+
+/// 招募阶段弃权后调整配对，不重新洗牌、不消耗 `Stream::Matchmaking`。
+///
+/// 弃权者所在的真实配对的另一方改为对战弃权者的幽灵阵容；涉及弃权者的
+/// 幽灵/落单配对直接移除；其余配对原样保留。
+fn adjust_pairings_for_forfeit(state: &mut GameState, seat: Seat) {
+    if state.pairings.is_empty() {
+        return;
+    }
+    let mut adjusted = Vec::with_capacity(state.pairings.len());
+    for pairing in state.pairings.drain(..) {
+        if pairing.is_ghost() {
+            if pairing.a != seat && pairing.b != seat {
+                adjusted.push(pairing);
+            }
+        } else if pairing.a == seat {
+            adjusted.push(Pairing {
+                a: pairing.b,
+                b: pairing.b,
+                ghost: Some(seat),
+            });
+        } else if pairing.b == seat {
+            adjusted.push(Pairing {
+                a: pairing.a,
+                b: pairing.a,
+                ghost: Some(seat),
+            });
+        } else {
+            adjusted.push(pairing);
+        }
+    }
+    state.pairings = adjusted;
 }
 
 /// 未淘汰人数；按 `players` 顺序只读统计，结果确定。

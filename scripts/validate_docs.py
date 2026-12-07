@@ -106,7 +106,8 @@ EFFECT_OPS = {
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
     "GainGold", "GrantNextTurnGold", "IncreaseGoldCap", "StealGold", "TakeLoan",
-    "HpForGold", "SacrificeForGold", "DrainAllGold",
+    "HpForGold", "SacrificeForGold", "DrainAllGold", "RandomGoldTransfer",
+    "RefundSpentGold",
 }
 SELECTOR_SIDES = {"friendly", "enemy", "both", "self", "target"}
 SELECTOR_TARGET_ZONES = {"hand", "shop", "board"}
@@ -118,7 +119,7 @@ DURATIONS = {"permanent", "combat"}
 DECOMPOSE_BASES = {"original", "combat_start", "pre_kill"}
 NUMERIC_KEYS = {"times", "count", "amount", "attack", "health", "value",
                 "perAttack", "perHealth", "maxCount", "threshold", "turns_max",
-                "hp", "repay", "turns"}
+                "hp", "repay", "turns", "min", "max"}
 AURA_OPS = {"ModifyStats", "GrantKeyword"}
 OP_SPEC = {
     "Growth": ({"times"}, {"healthOnly", "timesIf", "condition", "when"}, {("times",)}),
@@ -150,11 +151,13 @@ OP_SPEC = {
     "GainGold": ({"amount"}, {"condition", "when"}, set()),
     "GrantNextTurnGold": ({"amount"}, set(), set()),
     "IncreaseGoldCap": ({"value"}, {"condition"}, set()),
-    "StealGold": ({"amount"}, set(), set()),
+    "StealGold": ({"amount"}, {"target"}, set()),
     "TakeLoan": ({"amount", "repay", "turns"}, set(), set()),
     "HpForGold": ({"hp", "amount"}, set(), set()),
     "SacrificeForGold": ({"amount"}, set(), set()),
     "DrainAllGold": ({"amount"}, set(), set()),
+    "RandomGoldTransfer": ({"min", "max"}, set(), set()),
+    "RefundSpentGold": (set(), set(), set()),
 }
 # 群聚参数只允许出现在光环的 ModifyStats 上。
 CROWD_PARAMS = {"perAttack", "perHealth", "maxCount"}
@@ -380,6 +383,8 @@ def check_params(op, params, chunk):
             errors.append(f"keyword 非法 {val!r}（{chunk}）")
         elif key == "basis" and val not in DECOMPOSE_BASES:
             errors.append(f"basis 非法 {val!r}（{chunk}）")
+        elif key == "target" and val not in ("previous", "next"):
+            errors.append(f"target 非法 {val!r}（{chunk}）")
         elif key == "condition":
             match = CONDITION_RE.fullmatch(val)
             if not match:

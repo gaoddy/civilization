@@ -101,9 +101,15 @@ pub fn started(seed: u8) -> (Engine, GameState) {
 }
 
 /// 开局并进入第一回合招募。
+///
+/// 金币固定为该回合曲线值：回合开始效果产生的收益现在会叠加在基础金币之上，
+/// 而多数用例只关心花费与商店行为，不应被英雄的回合开始收益干扰。
 pub fn turn_started(seed: u8) -> (Engine, GameState) {
     let (engine, mut state) = started(seed);
     engine.start_turn(&mut state).expect("开始回合应成功");
+    for player in &mut state.players {
+        player.gold = 3;
+    }
     (engine, state)
 }
 

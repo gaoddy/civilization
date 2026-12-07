@@ -230,6 +230,7 @@ fn buy(engine: &Engine, state: &mut GameState, seat: Seat, slot: u8) -> Result<O
         .get_mut(usize::from(seat))
         .expect("check_buy 已保证座位存在");
     player.gold = remaining_gold;
+    player.gold_spent_this_turn = player.gold_spent_this_turn.saturating_add(u16::from(cost));
     if let Some(shop_slot) = player.shop.get_mut(usize::from(slot)) {
         *shop_slot = None;
     }
@@ -334,6 +335,9 @@ pub(crate) fn reroll(
         .get_mut(usize::from(seat))
         .expect("check_reroll 已保证座位存在");
     player.gold -= REROLL_COST;
+    player.gold_spent_this_turn = player
+        .gold_spent_this_turn
+        .saturating_add(u16::from(REROLL_COST));
 
     // 手动刷新取消所有冻结并重抽全部槽位。
     roll_player(engine, state, seat, false);
@@ -466,6 +470,7 @@ fn upgrade(engine: &Engine, state: &mut GameState, seat: Seat) -> Result<Outcome
             .get_mut(usize::from(seat))
             .expect("check_upgrade 已保证座位存在");
         player.gold = remaining_gold;
+        player.gold_spent_this_turn = player.gold_spent_this_turn.saturating_add(u16::from(cost));
         player.era = next;
         player.era_start_turn = state.turn;
     }
@@ -1027,6 +1032,7 @@ fn use_hero_power(
         .get_mut(usize::from(seat))
         .expect("check_hero_power 已保证座位存在");
     player.gold = remaining_gold;
+    player.gold_spent_this_turn = player.gold_spent_this_turn.saturating_add(u16::from(cost));
     let uses = player.hero_uses.entry(skill_id.to_string()).or_insert(0);
     *uses = uses.saturating_add(1);
 
@@ -1174,6 +1180,7 @@ fn use_minion_ability(
         .get_mut(usize::from(seat))
         .expect("check_minion_ability 已保证座位存在");
     player.gold = remaining_gold;
+    player.gold_spent_this_turn = player.gold_spent_this_turn.saturating_add(u16::from(cost));
     let uses = player
         .minion_uses
         .entry((minion, skill_id.to_string()))

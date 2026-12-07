@@ -228,6 +228,20 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
             }
         }
         // 七下西洋只由主动技能结算：选择自身、无目标，回合数上限必须在 1–7。
+        Params::RandomGoldTransfer(params) => {
+            if params.min > params.max {
+                errors.push(format!(
+                    "RandomGoldTransfer 的 min 不能大于 max，实为 {}..={}",
+                    params.min, params.max
+                ));
+            }
+            if params.max < 0 {
+                errors.push(format!(
+                    "RandomGoldTransfer 的 max 不能为负，实为 {}",
+                    params.max
+                ));
+            }
+        }
         Params::SevenVoyages(params) => {
             if !(1..=7).contains(&params.turns_max) {
                 errors.push(format!(

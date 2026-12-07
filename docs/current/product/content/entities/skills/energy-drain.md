@@ -1,7 +1,7 @@
 ---
 id: energy-drain
 name: 虹吸
-template: on-play-effect-drain-all-gold(amount=3)
+template: on-play-effect-steal-next-gold(amount=3)
 ---
 
 # 虹吸
@@ -12,15 +12,15 @@ template: on-play-effect-drain-all-gold(amount=3)
 | --- | --- |
 | id | energy-drain |
 | 关键词 | 无 |
-| 模板 | on-play-effect-drain-all-gold |
+| 模板 | on-play-effect-steal-next-gold |
 
 ## 效果
 
-从每个对手处窃取 3 金
+从即将面对的对手处窃取 3 金
 
 ## 科普背书
 
-**描述**：虹吸是利用液面高度差与大气压使液体越过高处流向低处的装置；技能从每个对手处窃取 3 金，把资源被抽走的感觉具象为虹吸。
+**描述**：虹吸是利用液面高度差与大气压使液体越过高处流向低处的装置；技能从即将面对的对手处窃取 3 金，把资源被抽走的感觉具象为虹吸。
 
 **定义**：虹吸管中液体先在负压作用下上升，再因重力沿另一侧下落并持续流动，其原理长期以大气压解释。
 

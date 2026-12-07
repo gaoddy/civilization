@@ -16,7 +16,7 @@ template: on-combat-win-steal-gold(amount=5)
 
 ## 效果
 
-战斗胜利后，从对手处窃取 5 金
+战斗胜利后，从刚战斗的对手处窃取 5 金
 
 ## 科普背书
 

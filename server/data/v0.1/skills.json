@@ -5116,9 +5116,10 @@
     "cost": null,
     "effects": [
       {
-        "op": "drain_all_gold",
+        "op": "random_gold_transfer",
         "params": {
-          "amount": 5
+          "max": 5,
+          "min": -1
         },
         "selector": {
           "kind": "self"
@@ -5268,9 +5269,10 @@
     "cost": null,
     "effects": [
       {
-        "op": "drain_all_gold",
+        "op": "steal_gold",
         "params": {
-          "amount": 3
+          "amount": 3,
+          "target": "next"
         },
         "selector": {
           "kind": "self"
@@ -9541,10 +9543,8 @@
     "cost": null,
     "effects": [
       {
-        "op": "drain_all_gold",
-        "params": {
-          "amount": 4
-        },
+        "op": "refund_spent_gold",
+        "params": {},
         "selector": {
           "kind": "self"
         },

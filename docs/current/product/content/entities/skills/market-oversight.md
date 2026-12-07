@@ -16,7 +16,7 @@ template: on-turn-start-steal-gold(amount=2)
 
 ## 效果
 
-回合开始时，从对手处窃取 2 金
+回合开始时，从上一场对手处窃取 2 金
 
 ## 科普背书
 

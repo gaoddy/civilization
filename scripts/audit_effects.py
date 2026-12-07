@@ -33,7 +33,8 @@ ENEMY_TARGET_OPS = {"Devour", "Detonate", "Convert"}
 FRIENDLY_OR_ENEMY_TARGET_OPS = {"Mimic"}
 SELF_TARGET_OPS = {"Revive", "Recall", "Salvage", "Latent", "SevenVoyages",
                    "GainGold", "GrantNextTurnGold", "IncreaseGoldCap",
-                   "StealGold", "TakeLoan", "HpForGold", "DrainAllGold"}
+                   "StealGold", "TakeLoan", "HpForGold", "DrainAllGold",
+                   "RandomGoldTransfer", "RefundSpentGold"}
 # 摧毁友方随从换金币必须由玩家指定棋盘上的友方目标。
 BOARD_TARGET_OPS = {"SacrificeForGold"}
 

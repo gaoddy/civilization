@@ -1824,11 +1824,11 @@ skill.dunkleosteus-multi.name,剪切咬合
 skill.dunkleosteus-multi.text,战吼：使一个友方随从获得 +6 攻击力；亡语：对敌方所有随从造成 3 点伤害
 skill.dunkleosteus-multi.text.golden,战吼：使一个友方随从获得 +12 攻击力；亡语：对敌方所有随从造成 6 点伤害
 skill.economic-blockade.name,禁运
-skill.economic-blockade.text,从一个对手处窃取 3 金
-skill.economic-blockade.text.golden,从一个对手处窃取 6 金
+skill.economic-blockade.text,从上一场对手处窃取 3 金
+skill.economic-blockade.text.golden,从上一场对手处窃取 6 金
 skill.economic-crisis.name,挤兑
-skill.economic-crisis.text,从每个对手处窃取 5 金
-skill.economic-crisis.text.golden,从每个对手处窃取 10 金
+skill.economic-crisis.text,对每个其他座位掷 -1..5 金：正数窃取，负数支付
+skill.economic-crisis.text.golden,对每个其他座位掷 -2..10 金：正数窃取，负数支付
 skill.economist-era-gold.name,盐铁官营
 skill.economist-era-gold.text,每当你升级时代，你的回合金币上限永久 +1
 skill.economist-era-gold.text.golden,每当你升级时代，你的回合金币上限永久 +2
@@ -1845,8 +1845,8 @@ skill.energy-absorption-gold.name,能量转化
 skill.energy-absorption-gold.text,下回合开始时额外获得 3 金
 skill.energy-absorption-gold.text.golden,下回合开始时额外获得 6 金
 skill.energy-drain.name,虹吸
-skill.energy-drain.text,从每个对手处窃取 3 金
-skill.energy-drain.text.golden,从每个对手处窃取 6 金
+skill.energy-drain.text,从即将面对的对手处窃取 3 金
+skill.energy-drain.text.golden,从即将面对的对手处窃取 6 金
 skill.era-arbitrage.name,套汇交易
 skill.era-arbitrage.text,每当你升级时代，获得 15 金
 skill.era-arbitrage.text.golden,每当你升级时代，获得 30 金
@@ -2094,8 +2094,8 @@ skill.mammoth-lord.name,冻原
 skill.mammoth-lord.text,战吼：使你的所有随从获得 +0/+2；亡语：对敌方所有随从造成 3 点伤害
 skill.mammoth-lord.text.golden,战吼：使你的所有随从获得 +0/+4；亡语：对敌方所有随从造成 6 点伤害
 skill.market-oversight.name,市易法
-skill.market-oversight.text,回合开始时，从对手处窃取 2 金
-skill.market-oversight.text.golden,回合开始时，从对手处窃取 4 金
+skill.market-oversight.text,回合开始时，从上一场对手处窃取 2 金
+skill.market-oversight.text.golden,回合开始时，从上一场对手处窃取 4 金
 skill.mass-conservation.name,物质不灭
 skill.mass-conservation.text,每当你出售随从，获得 4 金
 skill.mass-conservation.text.golden,每当你出售随从，获得 8 金
@@ -2191,8 +2191,8 @@ skill.phoenix-triple-trigger.name,不死鸟
 skill.phoenix-triple-trigger.text,战吼：召唤一个 2/2 的凤凰蛋；你的鸟纲随从获得 +1/+1；复苏：以 +3/+3 复活一次
 skill.phoenix-triple-trigger.text.golden,战吼：召唤两个 2/2 的凤凰蛋；你的鸟纲随从获得 +2/+2；复苏：以 +6/+6 复活一次
 skill.pirate-steal.name,私掠许可证
-skill.pirate-steal.text,战斗胜利后，从对手处窃取 5 金
-skill.pirate-steal.text.golden,战斗胜利后，从对手处窃取 10 金
+skill.pirate-steal.text,战斗胜利后，从刚战斗的对手处窃取 5 金
+skill.pirate-steal.text.golden,战斗胜利后，从刚战斗的对手处窃取 10 金
 skill.plague-bomb-detonate.name,肺鼠疫
 skill.plague-bomb-detonate.text,对所有敌方随从造成 10 点伤害；使敌方所有随从获得 5 层传染
 skill.plague-doctor.name,鸟嘴面具
@@ -2390,8 +2390,7 @@ skill.time-reversal.text.golden,使敌方所有随从 −10 攻击力
 skill.time-rewind-revive.name,可逆过程
 skill.time-rewind-revive.text,复苏：以原始身材复活一次
 skill.time-rewind.name,时间贴现
-skill.time-rewind.text,从每个对手处窃取 4 金
-skill.time-rewind.text.golden,从每个对手处窃取 8 金
+skill.time-rewind.text,返还本回合已花费的全部金币
 skill.trade-prosperity-refund.name,茶马互市
 skill.trade-prosperity-refund.text,每当你购买随从，获得 1 金
 skill.trade-prosperity-refund.text.golden,每当你购买随从，获得 2 金
