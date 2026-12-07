@@ -70,7 +70,7 @@
 
 ### s9-fix 全链重训与线上候选（2026-12-01）
 
-`s9-fix-2026-12-01` 是「启发式 bot 流派转型卖出无门槛」修复后的验证重训（`make ai-all RUN_ID=s9-fix-2026-12-01`，代码 `c85cc0e8`、`SEED=0`）。该次运行当时的默认配置：棋盘对 2000 局、棋盘估值 20000 步；单座位构筑 1000 局、评测 200 局；八人完整对局 1000 局；评测 2000 种子 × 2 锚点。当前默认已按地基修复调整为棋盘对 8000 局、教师演示 1000 局、行为克隆 20 epoch、单座位构筑 5000 局、八人完整对局 8000 局（见 §「AI 训练地基修复」）。产物写入 `strategy_version = c85cc0e8-seed-0`、`weights_version = 5`、`catalog_hash = 6604841ac0dba96f`。
+`s9-fix-2026-12-01` 是「启发式 bot 流派转型卖出无门槛」修复后的验证重训（`make ai-all RUN_ID=s9-fix-2026-12-01`，代码 `c85cc0e8`、`SEED=0`）。该次运行当时的默认配置：棋盘对 2000 局、棋盘估值 20000 步；单座位构筑 1000 局、评测 200 局；八人完整对局 1000 局；评测 2000 种子 × 2 锚点。当前默认已按地基修复调整为棋盘对 8000 局、教师演示 1000 局、行为克隆 20 epoch、单座位构筑 5000 局，八人完整对局按检查点策略降到 3000 局（见 §「AI 训练地基修复」与 §「检查点策略」）。产物写入 `strategy_version = c85cc0e8-seed-0`、`weights_version = 5`、`catalog_hash = 6604841ac0dba96f`。
 
 | 阶段 | 指标 | 结果 |
 | --- | --- | --- |
@@ -137,6 +137,15 @@
 - **行为克隆数据与训练**：教师演示 `ai-all` 默认 200 → 1000 局；训练 3 → 20 epoch、batch 256 → 512，20% 决策划作验证集，每 2 epoch 评估、patience 5 早停；新增 kind 准确率与随机基线，`ai-all` 未达标时跳过 BC、从棋盘估值初始化。
 - **RL 预算**：单座位构筑 1000 → 5000 局，八人完整对局 1000 → 8000 局。
 - 效果需要下一次全链重训验证（held-out loss 收敛、raw ECE 下降、BC kind 准确率 ≥ 70%、单座位构筑 advantage ≥ 0、八人完整对局 advantage ≥ 2.0）；本轮只改默认配置与训练实现，未提交新的训练结果。
+
+### 检查点策略（2026-12-07）
+
+S11 全链（`s11-2026-12-05`，2000 种子 × 启发式锚点、同口径）显示八人完整对局的强度不在终点最高：每 20 次更新写一次快照，全程优势在 0.43–0.83 震荡，最佳出现在约 24% 进度处（快照 00080，优势 0.831、平均名次 3.773），最终检查点只有 0.539 / 4.028。据此做了两处调整：
+
+- **缩短默认局数**：八人完整对局默认 8000 → 3000 局（`make train-full-game` 与 `ai-all` 的 `FULL_GAME_EPISODES` 缺省）。8000 局的后半程没有带来收益，反而把最终检查点带离最佳区间。单项覆盖仍用 `FULL_GAME_EPISODES` / `EPISODES`。
+- **按评测挑最佳快照**：`ai-all` 在最终评测之后新增一步，对 `full-game/snapshots/` 下的中途快照跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式锚点评测，并把最优的一份复制到 `full-game/best/deploy.safetensors`；没有快照时跳过。手动挑选用 `ai-train eval --dir <快照目录> --copy-best-to <目标路径>`，`eval.json` 的 `best` 字段同时记录来源检查点。
+
+代价与边界：快照评选只按启发式单锚点、300 种子做粗略排序，不替代最终 2000 种子 × 2 锚点的验收评测；`full-game/deploy.safetensors` 仍是训练终点，最佳快照单独落在 `full-game/best/`。
 
 ### 棋盘估值训练配置（2026-12-04 修复）
 
@@ -224,9 +233,10 @@ make ai-report RUN_ID=<id> # 汇总同一 RUN_ID 的各阶段产物到 report.md
 | `DEMO_SHARD_EPISODES` | `250` | 教师演示单片局数；按 8 GiB 单文件上限留余量，1000 局生成 4 片 |
 | `BEHAVIOR_CLONING_EPOCHS` | `20` | `train-behavior-cloning` 训练轮数（验证集早停可提前结束） |
 | `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（沿用 Python 缺省 8192） | `train-behavior-cloning` 透传 `--max-demos-mb`；单片演示超过上限直接拒绝（`train.behavior_cloning` 的 `DEFAULT_MAX_DEMOS_BYTES = 8 GiB`） |
-| `EPISODES` | 单座位构筑 `5000` / 八人完整对局 `8000` | 本次会话对局数；`RECRUIT_EPISODES` / `FULL_GAME_EPISODES` 可分别覆盖（续训时按原始计划退火，见 §6） |
+| `EPISODES` | 单座位构筑 `5000` / 八人完整对局 `3000` | 本次会话对局数；`RECRUIT_EPISODES` / `FULL_GAME_EPISODES` 可分别覆盖（续训时按原始计划退火，见 §6） |
 | `RECRUIT_EPISODES` | 空（用 `EPISODES` 或 `5000`） | 只覆盖单座位构筑局数 |
-| `FULL_GAME_EPISODES` | 空（用 `EPISODES` 或 `8000`） | 只覆盖八人完整对局局数 |
+| `FULL_GAME_EPISODES` | 空（用 `EPISODES` 或 `3000`） | 只覆盖八人完整对局局数 |
+| `SNAPSHOT_EVAL_SEEDS` | `300` | `ai-all` 评测中途快照、挑选最佳检查点的种子数 |
 | `BATCH_EPISODES` | 单座位构筑 `8` / 八人完整对局 `8` | 每次 PPO 更新采集的局数（`--batch-episodes`）；八人完整对局整批同一环境，单座位构筑会把多块累计到 `min_update_decisions` 再提交 |
 | `RECRUIT_EVAL_SEEDS` | `200` | `train-recruit` 的评测局数，种子从 `1_000_000` 起 |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数（`--sample-threads`）；空时取可用核数与本批局数的较小值 |
