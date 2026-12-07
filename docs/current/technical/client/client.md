@@ -351,6 +351,7 @@ client/
 - 直接产物统一在 `output/client/`，文件名 `Civilization-<平台>-<构建号>.<扩展名>`；中间产物在 `output/client/build/<平台>/<构建号>/`；戳记在 `output/client/stamps/<产物基名>.json`。
 - 戳记记录提交、分支、dirty、源码指纹、`SERVER_URL`、`STEAM_APP_ID`、Godot 版本与产物清单。macOS 系 `.app` 还把戳记复制进 `Contents/Resources/build-stamp.json`，iOS 包内的 `Civilization.app` 为 app 根的 `build-stamp.json`。
 - `make export-*` 与 `make run-ios-*` 每次先比对戳记：源码指纹（HEAD + `git status` + 变更文件大小/mtime）与配置一致且产物齐全时直接复用，打印「复用 …」并跳过 Godot 导出与 `xcodebuild`；iOS 的 `client-import` 排在复用判定之后，命中时一并跳过，`make run-ios-*` 直接进入设备安装；否则重建并覆盖同名产物。dirty 工作区同样可复用，内容一变戳记即失效。
+- `make run-ios-*` 在同一次调用内只计算一次构建号并透传给导出步骤，安装使用导出那一次的构建号目录；导出期间 HEAD 前移不会让安装去找另一个目录。
 - `BuildConfig` 同时写入 `BUILD_ENV`、`GIT_COMMIT`、`GIT_DIRTY`、`BUILD_TIME`，安装包内可直接读到构建来源；提交版 `client/generated/build_config.gd` 保留这些常量的空默认值。
 
 Godot 可执行文件通过 `GODOT` 变量覆盖，默认自动探测 `godot` 或 `/Applications/Godot.app/Contents/MacOS/Godot`。引擎补丁版本固定为 `4.7.2`（`Makefile` 的 `GODOT_VERSION`）；`make client-import` 及所有依赖它的客户端目标会先校验本机引擎，版本不符直接失败。
