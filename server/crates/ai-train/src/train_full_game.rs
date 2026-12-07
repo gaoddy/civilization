@@ -659,14 +659,6 @@ impl std::fmt::Display for FullGameError {
     }
 }
 
-impl FullGameError {
-    /// 错误消息是否包含某段文本（测试按关键字断言）。
-    #[cfg(test)]
-    fn contains(&self, needle: &str) -> bool {
-        self.to_string().contains(needle)
-    }
-}
-
 impl std::error::Error for FullGameError {}
 
 impl From<TrainerError> for FullGameError {
@@ -3589,7 +3581,7 @@ mod ablate_tests {
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(5, 8));
         let result = plan_full_game_episode(&mut env, 0, 8);
-        let error = result.err().expect("heuristic_seats=8 应该报错");
+        let error = result.expect_err("heuristic_seats=8 应该报错");
         assert!(
             error.to_string().contains("heuristic_seats"),
             "错误消息应提到 heuristic_seats"
