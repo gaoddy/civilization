@@ -87,7 +87,7 @@ func _build() -> void:
 	status.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
 	column.add_child(status)
 
-	_timer = UIControls.label("00:30", UITheme.font_size("font-title"), false)
+	_timer = UIControls.label("00:45", UITheme.font_size("font-title"), false)
 	_timer.name = "HeroPickTimer"
 	_timer.add_theme_color_override("font_color", UITheme.color("color-accent"))
 	_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE

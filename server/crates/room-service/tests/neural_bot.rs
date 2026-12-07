@@ -6,7 +6,9 @@ use std::time::Instant;
 
 use room_service::clock::{Clock, FixedClock};
 use room_service::envelope::SeatChannel;
-use room_service::game::{GameStage, GameTask, RoomCommand, SeatUpdate, UpdateKind};
+use room_service::game::{
+    GameStage, GameTask, HERO_PICK_SECONDS, RoomCommand, SeatUpdate, UpdateKind,
+};
 use room_service::room::PlayerSlot;
 use rule_engine::data::{Catalog, Playstyle};
 use rule_engine::engine::Engine;
@@ -150,7 +152,7 @@ fn bad_model_path_falls_back_to_heuristic() {
 
     let (mut task, clock) = all_bot_task();
     task.apply_env_policy();
-    clock.advance(30_000);
+    clock.advance(HERO_PICK_SECONDS * 1000);
     let updates = task.tick();
 
     set_env(None, None);

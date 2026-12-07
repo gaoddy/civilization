@@ -10,7 +10,9 @@ use protocol::intents::Intent as ProtocolIntent;
 use protocol::{ErrorCode, ServerMessage};
 use room_service::clock::{Clock, FixedClock};
 use room_service::envelope::SeatChannel;
-use room_service::game::{GameStage, GameTask, RoomCommand, SeatUpdate, UpdateKind};
+use room_service::game::{
+    GameStage, GameTask, HERO_PICK_SECONDS, RoomCommand, SeatUpdate, UpdateKind,
+};
 use room_service::room::PlayerSlot;
 use rule_engine::data::{CardType, Catalog, Playstyle, Skill};
 use rule_engine::state::Seat;
@@ -320,7 +322,7 @@ fn pick_rejects_foreign_candidate() {
 fn tick_at_deadline_auto_picks_and_starts() {
     let (mut task, clock) = human_picking_task();
 
-    clock.advance(29_999);
+    clock.advance(HERO_PICK_SECONDS * 1000 - 1);
     assert!(task.tick().is_empty(), "未到点不得推进");
     assert_eq!(task.stage(), GameStage::HeroPick);
 
@@ -406,7 +408,7 @@ fn deadline_and_last_pick_race_starts_once() {
         let _ = task.handle(select(&format!("p{seat}"), &first_pick(seat)));
     }
 
-    clock.advance(30_000);
+    clock.advance(HERO_PICK_SECONDS * 1000);
     let timeout_updates = task.tick();
     assert_eq!(count_game_started(&timeout_updates), 8);
     assert_eq!(task.stage(), GameStage::Playing);
@@ -430,8 +432,8 @@ fn last_human_disconnect_times_out_and_starts_once() {
     assert!(disconnected.is_empty(), "断线本身不产出下行更新");
     assert_eq!(task.stage(), GameStage::HeroPick, "断线不提前开局");
 
-    // 超过 30 秒选英雄截止（也超过 30 秒断线宽限）：未选真人按确定性公式补选。
-    clock.advance(31_000);
+    // 超过选英雄截止（也超过 30 秒断线宽限）：未选真人按确定性公式补选。
+    clock.advance(HERO_PICK_SECONDS * 1000 + 1_000);
     let updates = task.tick();
     assert_eq!(task.stage(), GameStage::Playing, "到点应开局");
     assert_eq!(
@@ -468,7 +470,7 @@ fn last_pick_then_tick_starts_once() {
     assert_eq!(count_game_started(&last), 8);
     assert_eq!(count_game_over(&last), 0);
 
-    clock.advance(30_000);
+    clock.advance(HERO_PICK_SECONDS * 1000);
     let after = task.tick();
     assert_eq!(task.stage(), GameStage::Playing);
     assert_eq!(
@@ -502,7 +504,7 @@ fn bots_finish_recruit_without_humans() {
     let (mut task, clock) = picking_task(FixedClock::new(1_000_000), &[0, 1, 2, 3, 4, 5, 6, 7]);
     assert_eq!(task.stage(), GameStage::HeroPick);
 
-    clock.advance(30_000);
+    clock.advance(HERO_PICK_SECONDS * 1000);
     let updates = task.tick();
 
     assert_eq!(task.stage(), GameStage::Playing);

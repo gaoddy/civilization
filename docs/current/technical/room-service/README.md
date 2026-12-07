@@ -135,6 +135,7 @@ protocol/
 | `RECRUIT_STEP_SECONDS` | 15 | 每回合递增的招募秒数 |
 | `RECRUIT_CAP_SECONDS` | 120 | 招募时长上限（秒） |
 | `TIMER_WARNING_SECONDS` | 10 | 剩余秒数警告阈值（M1a 只暴露常量与 `seconds_left`） |
+| `HERO_PICK_SECONDS` | 45 | 选英雄阶段时长（秒） |
 | `RECONNECT_GRACE_MS` | 30000 | 对局内断线保留窗口（毫秒）；到期标记离线，整桌都离线时收束对局 |
 | `SEAT_COUNT` | 8 | 固定座位数 |
 

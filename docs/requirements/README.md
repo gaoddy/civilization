@@ -91,6 +91,7 @@
 | `R-ENG-SRV-062` | AI 训练迁移到单台 NVIDIA DGX Spark | 待确认 | v0.2 | 3 项 | [ai-train-dgx-spark.md](ai-train-dgx-spark.md) |
 | `R-SYS-RULE-063` | 招募阶段召唤物参与三连 | 已确认 | v0.1 | 无 | [derivative-triple-merge.md](derivative-triple-merge.md) |
 | `R-SYS-RULE-064` | 金币结算顺序与窃取目标 | 已确认 | v0.1 | 无 | [gold-economy-settlement.md](gold-economy-settlement.md) |
+| `R-SYS-RULE-065` | 选英雄阶段时长 | 已实现 | v0.2 | 无 | [system-hero-pick-duration.md](system-hero-pick-duration.md) |
 
 ## 相关文档
 

@@ -105,7 +105,7 @@ pub const TIMER_WARNING_SECONDS: u64 = 10;
 pub const RECONNECT_GRACE_MS: u64 = 30_000;
 
 /// 选英雄阶段时长（秒）。
-const HERO_PICK_SECONDS: u64 = 30;
+pub const HERO_PICK_SECONDS: u64 = 45;
 
 /// 对局驱动的内部阶段：先选英雄，选完或到点后才启动规则引擎的对局。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

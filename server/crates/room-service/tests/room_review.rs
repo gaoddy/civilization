@@ -25,7 +25,9 @@ use bot_ai::search::{SearchConfig, SearchMode};
 use bot_ai::{DecisionContext, HeuristicPolicy, Policy};
 use room_service::clock::{Clock, FixedClock};
 use room_service::envelope::SeatChannel;
-use room_service::game::{GameStage, GameTask, RoomCommand, SeatUpdate, UpdateKind};
+use room_service::game::{
+    GameStage, GameTask, HERO_PICK_SECONDS, RoomCommand, SeatUpdate, UpdateKind,
+};
 use room_service::room::PlayerSlot;
 use rule_engine::data::Catalog;
 use rule_engine::engine::Engine;
@@ -343,7 +345,7 @@ fn run_game(
     }));
 
     assert_eq!(task.stage(), GameStage::HeroPick);
-    clock.advance(30_000);
+    clock.advance(HERO_PICK_SECONDS * 1000);
     let updates = task.tick();
     assert_eq!(
         task.stage(),
