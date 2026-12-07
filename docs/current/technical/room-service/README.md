@@ -142,7 +142,7 @@ protocol/
 - 招募时长按回合增长：`recruit_seconds(turn) = min(60 + (turn − 1) × 15, 120)`；服务端不估算演示时长，服务端不再有 `PACE_MS` / `TAIL_MS` / 回合预算常量，演示节奏只在客户端。
 - 达到招募截止时刻时由服务端自动推进，不需要客户端 `EndRecruit`；全员结束招募也走同一条路径。
 - 阶段推进分两步，`Combat` 的退出由客户端回报驱动：
-  - `enter_combat`：`finish_recruit → resolve_combat` → 存本场逐座位报告、记录开战时刻 `combat_started_at_ms`、标记参战座位 → 阶段停在 `Combat`，`deadline = now + recruit_seconds(turn + 1)`，逐座位下发带 `startedAt` 的 `CombatResult`。
+  - `enter_combat`：`finish_recruit → resolve_combat` → 存本场逐座位报告、标记参战座位 → 阶段停在 `Combat`，`deadline = now + recruit_seconds(turn + 1)`，逐座位下发 `CombatResult`。
   - `CombatPlayed`（`RoomCommand::CombatPlayed { player_id }`）：参战座位记为已回报；非参战座位与重复回报忽略。全部参战座位回报后立即调用 `finish_combat`。
   - `finish_combat`：`resolve_settle` → 追加战报 `combatLog` →（非 `GameOver`）`start_turn`；不改写 `deadline`，下一回合招募时钟沿用开战时设定的截止。
 - 兜底：`tick` 在 `Combat` 到点（`deadline`）时仍调用 `finish_combat`，覆盖从未回报的座位；因此无论演示是否播完，下一回合都会按开战 + `recruit_seconds(turn + 1)` 起跑。
@@ -196,7 +196,7 @@ protocol/
 ## 10. 断线重连
 
 - 对局内断线：座位保留 30 秒（`RECONNECT_GRACE_MS`）。窗口内重连回一条全量 `Snapshot`；超过窗口只把座位标记为离线，不释放座位、不结束对局（v0.1 不做托管，座位保留到对局结束），也不向其他座位下发通知。若整桌都过了窗口且无人重连，则按弃权结算逐个淘汰、存活降到 1 时进入 `GameOver` 并销毁房间：否则没人提交意图的对局只能靠阶段截止磨满 20 回合，期间 8 个账号一直占房，再建房只会得到 `ALREADY_IN_ROOM`。整桌收束不登记 `departed`；主动 `LeaveRoom` 才登记 `departed`，重连不再回房。
-- `Combat` 阶段重连：快照之后追加补发该座位本场 `CombatResult`（报告保留到 `finish_combat` 为止），客户端据此按 `phaseDeadline` 续播。
+- `Combat` 阶段重连：快照之后追加补发该座位本场 `CombatResult`（报告保留到 `finish_combat` 为止），客户端从头播放本场演示。
 - 对局已结束：房间已在对局结束时销毁，旧 `roomId` 重连只回 `ROOM_NOT_FOUND`（房间 task 已退出）或 `NOT_IN_ROOM`（task 尚未回收），不补发 `GameOver`，也不恢复房间。结算页断线后直接回大厅。
 - 重连与 `RequestSnapshot` 共用全量快照路径；M1 **不重放历史**，`last_seq` 不参与判断，一律回全量快照，快照序号必然大于重连前最后一条。
 - 大厅断线：保留座位一个 `RECONNECT_GRACE_MS`（30 秒）宽限，超时由房间 tick 释放并广播 `RoomUpdate`；宽限内 `Reconnect` 回同一座位与当前等待区状态。等待区不再预分配英雄候选，候选在房主开始对局时分配；本局玩法在房间创建时已确定，重连不重抽。

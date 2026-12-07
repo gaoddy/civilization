@@ -363,13 +363,8 @@
     "CombatResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ownBoard", "opponentBoard", "actions", "damage", "winnerId", "startedAt"],
+      "required": ["ownBoard", "opponentBoard", "actions", "damage", "winnerId"],
       "properties": {
-        "startedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "本场演示开始时刻（服务端时钟，RFC3339）；重连补发时保持同值"
-        },
         "ownBoard": { "type": "array", "items": { "$ref": "view.schema.json#/$defs/BoardMinion" } },
         "opponentBoard": { "type": "array", "items": { "$ref": "view.schema.json#/$defs/BoardMinion" } },
         "actions": {

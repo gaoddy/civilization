@@ -173,27 +173,18 @@ func finished() -> bool:
     )
 
 
-## 装载本场演示：战前阵容与动作序列，并按服务端 `startedAt` 对齐续播进度。
+## 装载本场演示：战前阵容与动作序列；演示始终从第一帧开始，与到达时间无关。
 func _start_combat(combat: Dictionary) -> void:
     _fx.clear()
     _clash_announced = false
-    var started_at := UIFormat.unix_from_rfc3339(str(combat.get("startedAt", "")))
     _combat.start(
         combat.get("actions", []),
         combat.get("ownBoard", []),
-        combat.get("opponentBoard", []),
-        started_at
+        combat.get("opponentBoard", [])
     )
-    var elapsed_ms := 0.0
-    if started_at > 0.0:
-        elapsed_ms = maxf(Time.get_unix_time_from_system() - started_at, 0.0) * 1000.0
-    # 续播只对齐数据，不补演已经过去的动作。
-    _combat.seek(elapsed_ms)
     _combat_turn = GameStore.turn
-    # 首条动作尚未应用才算“开战”；续播已进入中段时不补开战音与开场画面。
-    if elapsed_ms < CombatPlayback.PACE_MS:
-        Sfx.play_cue(Sfx.CUE_COMBAT_START)
-        _intro.present(_state)
+    Sfx.play_cue(Sfx.CUE_COMBAT_START)
+    _intro.present(_state)
 
 
 ## 按动作类型开启演出；数值已在播放器中按服务端快照落地。

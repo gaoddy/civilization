@@ -69,7 +69,8 @@ func _ready() -> void:
     await _check_drop_gate()
     await _check_combat_playback()
     await _check_combat_clash_after_tail()
-    await _check_combat_resume_from_started_at()
+    await _check_combat_replays_from_start()
+    await _check_unix_from_rfc3339_keeps_fraction()
     await _check_combat_playback_uses_sides()
     await _check_combat_playback_new_actions()
     await _check_combat_reborn_reappears()
@@ -2151,10 +2152,10 @@ func _check_combat_clash_after_tail() -> void:
     GameStore.phase = ""
 
 
-## 演示中重连：按 `startedAt` 反推进度，已播动作不重播。
-func _check_combat_resume_from_started_at() -> void:
-    # 总时长 = 3 × 320 + 2000 = 2960ms；开战已过约 1 秒时，3 条动作都应落地
-    # 并留在横幅停留里——续播点直接落到 960ms 之后，不从头重播。
+## 重连进入战斗：演示不按服务端时间跳播，从第一帧播放并补开场。
+func _check_combat_replays_from_start() -> void:
+    # 服务端 `startedAt` 指向约 1 秒前。旧实现会据此 seek 到 960ms，三条动作全部
+    # 落地；现在演示只认本地帧推进，首帧仍是战前阵容。
     GameStore.player_id = "p0"
     GameStore.phase = Protocol.PHASE_COMBAT
     GameStore.turn = 3
@@ -2174,35 +2175,46 @@ func _check_combat_resume_from_started_at() -> void:
         _clear_combat()
         return
     _expect(
-        Sfx.count_cue(Sfx.CUE_COMBAT_START) == 0,
-        "续播进入战斗中段时不应补播战斗开始音效",
+        Sfx.count_cue(Sfx.CUE_COMBAT_START) == 1,
+        "重连进入战斗也应播一次战斗开始音效",
     )
     _expect(
         Sfx.count_cue(Sfx.CUE_COMBAT_END) == 0,
-        "续播尚未到结果时不应播战斗结束音效",
+        "演示尚未播完不应播战斗结束音效",
     )
+    var intro = instance.find_child("CombatIntro", true, false)
+    _expect(intro != null and intro.visible, "重连进入战斗也应显示开战画面")
     var own_row = instance.find_child("CombatOwnRow", true, false)
     var opponent_row = instance.find_child("CombatOpponentRow", true, false)
-    var turn_label = instance.find_child("CombatTurnLabel", true, false)
-    var turn_text := TranslationServer.translate("ui.game.side_panel.turn") % 3
     _expect(
-        own_row != null and own_row.get_child_count() == 4,
-        "续播应按已过时间落地召唤：实际 %d 张" % (0 if own_row == null else own_row.get_child_count())
+        own_row != null and own_row.get_child_count() == 3,
+        "重连应从第一帧开始，召唤不应预先落地：实际 %d 张"
+            % (0 if own_row == null else own_row.get_child_count())
     )
     _expect(
-        opponent_row != null and opponent_row.get_child_count() == 1,
-        "续播点前的阵亡动作应立即落地（阵亡卡离场）：实际 %d 张"
+        opponent_row != null and opponent_row.get_child_count() == 2,
+        "重连应从第一帧开始，阵亡不应预先落地：实际 %d 张"
         % (0 if opponent_row == null else opponent_row.get_child_count())
-    )
-    _expect(
-        turn_label != null and turn_label.text == turn_text,
-        "停留结束前河道只显示回合数，实际「%s」"
-            % ("" if turn_label == null else turn_label.text),
     )
     instance.queue_free()
     await get_tree().process_frame
     GameStore.view = {}
     _clear_combat()
+
+
+## RFC3339 的小数秒必须参与换算：截断会把截止时间整体前移最多 1 秒。
+func _check_unix_from_rfc3339_keeps_fraction() -> void:
+    var whole := UIFormat.unix_from_rfc3339("2026-12-08T10:00:00Z")
+    var with_ms := UIFormat.unix_from_rfc3339("2026-12-08T10:00:00.412Z")
+    _expect(
+        is_equal_approx(with_ms - whole, 0.412),
+        "毫秒应保留在小数秒里，实际差 %.3f" % (with_ms - whole),
+    )
+    var with_micro := UIFormat.unix_from_rfc3339("2026-12-08T10:00:00.123456Z")
+    _expect(
+        is_equal_approx(with_micro - whole, 0.123456),
+        "多位数小数秒应保留，实际差 %.6f" % (with_micro - whole),
+    )
     GameStore.turn = 1
     GameStore.phase = ""
     GameStore.deadline = ""

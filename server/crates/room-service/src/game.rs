@@ -285,9 +285,6 @@ pub struct GameTask {
     /// 而设计 §7.2 要求演示期间名次保持战前值；快照只在 `Combat` 阶段覆盖
     /// `PlayerSummary.rank`，[`GameTask::finish_combat`] 结算时清空、恢复实时计算。
     combat_ranks: Option<[Option<u8>; SEAT_COUNT]>,
-    /// 本场战斗的开始时刻（Unix epoch 毫秒）；随 `CombatResult.startedAt` 下发，
-    /// 客户端据此换算已播放时长。
-    combat_started_at_ms: Option<u64>,
     /// 参战座位是否已回报「演示完成」；非参战座位恒为 `false`。
     combat_acks: [bool; SEAT_COUNT],
     /// 参与等待回报的座位（收到本场 `CombatResult` 的座位）。
@@ -520,7 +517,6 @@ impl GameTask {
             phase_deadline_ms,
             combat_reports: None,
             combat_ranks: None,
-            combat_started_at_ms: None,
             combat_acks: [false; SEAT_COUNT],
             combat_participants: [false; SEAT_COUNT],
             combat_log: Vec::new(),
@@ -621,7 +617,6 @@ impl GameTask {
             phase_deadline_ms: pick_deadline_ms,
             combat_reports: None,
             combat_ranks: None,
-            combat_started_at_ms: None,
             combat_acks: [false; SEAT_COUNT],
             combat_participants: [false; SEAT_COUNT],
             combat_log: Vec::new(),
@@ -1389,7 +1384,6 @@ impl GameTask {
             // 终结时清除演示期临时状态，结果与视图一并下发（视图在前）。
             self.combat_reports = None;
             self.combat_ranks = None;
-            self.combat_started_at_ms = None;
             self.combat_acks = [false; SEAT_COUNT];
             self.combat_participants = [false; SEAT_COUNT];
             self.log_game_over_if_needed();
@@ -1714,7 +1708,6 @@ impl GameTask {
     ///
     /// 幽灵战在 `outcome.reports` 里只有该座位自己的一条，因此只会产生 1 条更新。
     pub fn combat_updates(&self, reports: &BTreeMap<Seat, SeatCombatReport>) -> Vec<SeatUpdate> {
-        let started_at = self.combat_started_at();
         reports
             .iter()
             .filter(|(seat, _)| !self.is_seat_departed(**seat))
@@ -1724,24 +1717,14 @@ impl GameTask {
                     &self.engine.catalog,
                     report,
                     &self.seats,
-                    started_at,
                 ))),
             })
             .collect()
     }
 
-    /// 本场演示开始时刻；尚未进入战斗时退回当前时钟，避免编码失败。
-    fn combat_started_at(&self) -> chrono::DateTime<chrono::Utc> {
-        let ms = self
-            .combat_started_at_ms
-            .unwrap_or_else(|| self.clock.now_ms());
-        chrono::DateTime::from_timestamp_millis(i64::try_from(ms).unwrap_or(i64::MAX))
-            .unwrap_or_else(chrono::Utc::now)
-    }
-
     /// 招募 → 战斗演示：配对、模拟战斗、逐座位下发 `CombatResult`。
     ///
-    /// `finish_recruit → resolve_combat → 存本场报告与开战时刻 → 设下一回合招募截止`。
+    /// `finish_recruit → resolve_combat → 存本场报告 → 设下一回合招募截止`。
     /// 阶段停在 `Combat`，等待全部参战座位回报「演示完成」；到点仍未全部回报时
     /// 由 [`GameTask::finish_combat`] 兜底结算。
     ///
@@ -1781,7 +1764,6 @@ impl GameTask {
         self.record_events(&events);
 
         let now = self.clock.now_ms();
-        self.combat_started_at_ms = Some(now);
         // 下一回合招募计时从开战时刻起算；本截止同时是演示回报的兜底时刻。
         // 演示动作数超过招募时长时延长截止，保证客户端播完再结算。
         let max_actions = outcome
@@ -1844,7 +1826,6 @@ impl GameTask {
             self.record_events_filtered(&turn_events, false);
             events.extend(turn_events);
         }
-        self.combat_started_at_ms = None;
         self.combat_acks = [false; SEAT_COUNT];
         self.combat_participants = [false; SEAT_COUNT];
 
@@ -2115,7 +2096,6 @@ impl GameTask {
                     &self.engine.catalog,
                     report,
                     &self.seats,
-                    self.combat_started_at(),
                 ))),
             });
         }

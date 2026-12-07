@@ -1557,7 +1557,6 @@ impl ::std::default::Default for CombatPlayed {
 ///    "damage",
 ///    "opponentBoard",
 ///    "ownBoard",
-///    "startedAt",
 ///    "winnerId"
 ///  ],
 ///  "properties": {
@@ -1694,11 +1693,6 @@ impl ::std::default::Default for CombatPlayed {
 ///        "$ref": "#/$defs/BoardMinion"
 ///      }
 ///    },
-///    "startedAt": {
-///      "description": "本场演示开始时刻（服务端时钟，RFC3339）；重连补发时保持同值",
-///      "type": "string",
-///      "format": "date-time"
-///    },
 ///    "winnerId": {
 ///      "description": "本场胜者；玩家自己的 playerId 表示胜",
 ///      "type": [
@@ -1724,9 +1718,6 @@ pub struct CombatResult {
     pub opponent_board: ::std::vec::Vec<BoardMinion>,
     #[serde(rename = "ownBoard")]
     pub own_board: ::std::vec::Vec<BoardMinion>,
-    ///本场演示开始时刻（服务端时钟，RFC3339）；重连补发时保持同值
-    #[serde(rename = "startedAt")]
-    pub started_at: ::chrono::DateTime<::chrono::offset::Utc>,
     ///本场胜者；玩家自己的 playerId 表示胜
     #[serde(rename = "winnerId")]
     pub winner_id: ::std::option::Option<::std::string::String>,

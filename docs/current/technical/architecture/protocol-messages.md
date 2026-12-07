@@ -232,7 +232,6 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `startedAt` | string | 是 | 本场演示开始时刻（服务端时钟，RFC3339）；重连补发时保持同值 |
 | `ownBoard` | array<BoardMinion> | 是 |  |
 | `opponentBoard` | array<BoardMinion> | 是 |  |
 | `actions` | array<object> | 是 |  |

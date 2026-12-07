@@ -247,12 +247,7 @@ fn public_turn_events_reach_all_seats() {
 #[test]
 fn combat_result_maps_action_indices() {
     let report = real_report(2);
-    let result = combat_result(
-        &catalog(),
-        &report,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog(), &report, &seats());
 
     assert_eq!(result.own_board.len(), 2);
     assert_eq!(result.opponent_board.len(), 2);
@@ -292,12 +287,7 @@ fn combat_result_maps_action_indices() {
 
 #[test]
 fn combat_result_actions_use_fixed_kinds() {
-    let result = combat_result(
-        &catalog(),
-        &real_report(2),
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog(), &real_report(2), &seats());
     let allowed = ["attack", "death", "reborn", "contagion", "summon"];
 
     for action in &result.actions {
@@ -334,12 +324,7 @@ fn combat_result_maps_detonate_and_convert() {
     });
     report.states.push(vec![snapshot(202, 1, 0, false)]);
 
-    let result = combat_result(
-        &catalog(),
-        &report,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog(), &report, &seats());
 
     let detonated = result
         .actions
@@ -374,12 +359,7 @@ fn combat_result_maps_salvage() {
     });
     report.states.push(Vec::new());
 
-    let result = combat_result(
-        &catalog(),
-        &report,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog(), &report, &seats());
 
     let salvaged = result
         .actions
@@ -420,12 +400,7 @@ fn mirror_combat_result_marked_mirror() {
         winner: Some(1),
     };
 
-    let result = combat_result(
-        &catalog,
-        &won,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &won, &seats());
     assert_eq!(result.mirror, Some(true), "镜像战必须标记 mirror");
     assert_eq!(result.damage, 0, "镜像战不造成伤害");
     assert_eq!(result.winner_id.as_deref(), Some("p1"));
@@ -435,12 +410,7 @@ fn mirror_combat_result_marked_mirror() {
         winner: None,
         ..won
     };
-    let result = combat_result(
-        &catalog,
-        &lost,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &lost, &seats());
     assert_eq!(result.mirror, Some(true));
     assert_eq!(result.damage, 0);
     assert_eq!(result.winner_id, None, "未获胜的镜像战 winnerId 为 null");
@@ -768,12 +738,7 @@ fn combat_stage_attaches_filtered_public_events() {
 #[test]
 fn combat_attack_carries_minion_ids_and_states() {
     let catalog = catalog();
-    let result = combat_result(
-        &catalog,
-        &real_report(0),
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &real_report(0), &seats());
 
     let attack = &result.actions[0];
     assert_eq!(attack.kind, "attack");
@@ -800,12 +765,7 @@ fn combat_attack_carries_minion_ids_and_states() {
 #[test]
 fn combat_summon_maps_side_position_and_minion() {
     let catalog = catalog();
-    let result = combat_result(
-        &catalog,
-        &real_report(0),
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &real_report(0), &seats());
 
     let summon = result.actions[5]
         .summon
@@ -835,12 +795,7 @@ fn combat_summon_maps_side_position_and_minion() {
         states: vec![vec![snapshot(301, 1, 1, true)]],
         ..real_report(0)
     };
-    let own = combat_result(
-        &catalog,
-        &own_report,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let own = combat_result(&catalog, &own_report, &seats());
     assert_eq!(
         own.actions[0].summon.as_ref().map(|summon| summon.side),
         Some(protocol::CombatResultActionsItemSummonSide::Own),
@@ -868,12 +823,7 @@ fn combat_summon_uses_state_snapshot_values() {
         ..real_report(0)
     };
 
-    let result = combat_result(
-        &catalog,
-        &report,
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &report, &seats());
     let summon = result.actions[0]
         .summon
         .as_ref()
@@ -891,12 +841,7 @@ fn combat_summon_uses_state_snapshot_values() {
 #[test]
 fn combat_death_and_reborn_carry_target_state() {
     let catalog = catalog();
-    let result = combat_result(
-        &catalog,
-        &real_report(0),
-        &seats(),
-        chrono::DateTime::<chrono::Utc>::UNIX_EPOCH,
-    );
+    let result = combat_result(&catalog, &real_report(0), &seats());
 
     let death = result.actions[2]
         .target

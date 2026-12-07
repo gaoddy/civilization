@@ -28,9 +28,8 @@ func _ready() -> void:
     await _check_clash_variants()
     await _check_hero_clash()
     await _check_combat_played_once()
-    await _check_started_at_seek()
+    await _check_combat_ignores_started_at()
     await _check_combat_intro_pauses_playback()
-    await _check_combat_intro_skips_on_resume()
     await _check_combat_intro_ghost()
     await _check_combat_hides_countdown()
     await _check_attack_collision_flight()
@@ -205,49 +204,34 @@ func _check_combat_played_once() -> void:
     _fake_disconnect()
 
 
-## `startedAt` 已过去较久：首帧就按服务端开战时刻对齐到结束态，不从头重播。
-func _check_started_at_seek() -> void:
-    GameStore.player_id = "p0"
-    GameStore.phase = Protocol.PHASE_COMBAT
-    GameStore.turn = 3
-    GameStore.deadline = "2030-01-01T00:00:00Z"
-    var view := FixtureScript.game_view()
-    view["phase"] = Protocol.PHASE_COMBAT
-    view["opponentPlayerId"] = "p2"
-    GameStore.view = view
+## 服务端时间字段不参与演示：`startedAt` 早已过期也应从第一帧开始并显示开场。
+func _check_combat_ignores_started_at() -> void:
     var combat := FixtureScript.combat_result()
     combat["startedAt"] = Time.get_datetime_string_from_unix_time(
         int(Time.get_unix_time_from_system()) - 10
     ) + "Z"
-    _set_combat(combat)
-    Sfx.clear_log()
-    var instance := await _check_scene("res://pages/game/game.tscn", false)
+    var instance := await _combat_instance("2030-01-01T00:00:00Z", combat)
     if instance == null:
-        _clear_combat()
+        _reset_store()
         return
+    var intro = instance.find_child("CombatIntro", true, false)
     _expect(
-        Sfx.count_cue(Sfx.CUE_COMBAT_START) == 0,
-        "续播到结束态不应补播战斗开始音效",
+        intro != null and intro.visible,
+        "startedAt 过期也应显示开战画面",
+    )
+    var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+    var first = (
+        opponent_row.get_child(0)
+        if opponent_row != null and opponent_row.get_child_count() > 0
+        else null
     )
     _expect(
-        Sfx.count_cue(Sfx.CUE_COMBAT_END) == 1,
-        "续播到结束态应补播一次战斗结束音效",
+        first != null and _stats_text(first) == "6 / 8",
+        "startedAt 过期也不应预先应用首条动作",
     )
-    var turn_label: Label = instance.find_child("CombatTurnLabel", true, false)
-    var turn_text := TranslationServer.translate("ui.game.side_panel.turn") % 3
-    _expect(
-        turn_label != null and turn_label.text == turn_text,
-        "startedAt 已过去较久时首帧应直接进入结束态，河道实际「%s」"
-            % ("" if turn_label == null else turn_label.text),
-    )
-    _expect(instance.find_child("CombatHeroClash", true, false) != null, "结束态应可进入英雄对冲")
     instance.queue_free()
     await get_tree().process_frame
-    GameStore.view = {}
-    _clear_combat()
-    GameStore.turn = 1
-    GameStore.phase = ""
-    GameStore.deadline = ""
+    _reset_store()
 
 
 ## 开战画面：首条动作前出现，显示期间暂停演示；1.2 秒后淡出并恢复推进。
@@ -304,26 +288,6 @@ func _check_combat_intro_pauses_playback() -> void:
     _expect(
         first != null and _stats_text(first) == "6 / 2",
         "开战画面结束后应恢复推进并应用首条动作",
-    )
-    instance.queue_free()
-    await get_tree().process_frame
-    _reset_store()
-
-
-## 重连续播进入战斗中段：不显示开战画面。
-func _check_combat_intro_skips_on_resume() -> void:
-    var combat := FixtureScript.combat_result()
-    combat["startedAt"] = Time.get_datetime_string_from_unix_time(
-        int(Time.get_unix_time_from_system()) - 1
-    ) + "Z"
-    var instance := await _combat_instance("2030-01-01T00:00:00Z", combat)
-    if instance == null:
-        _reset_store()
-        return
-    var intro = instance.find_child("CombatIntro", true, false)
-    _expect(
-        intro == null or not intro.visible,
-        "续播进入战斗中段不应显示开战画面",
     )
     instance.queue_free()
     await get_tree().process_frame
