@@ -116,7 +116,7 @@ train-full-game: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/full-game/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),8000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),3000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) --shaping $(or $(SHAPING),learned) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -166,7 +166,7 @@ ai-curves: ai-python-setup
 # 逗号分隔的锚点列表（如 `heuristic,weak`）→ 多次 `--anchor`；留空时由 Rust 默认。
 AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
 ai-eval:
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(if $(COPY_BEST),--copy-best-to $(COPY_BEST),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # 房间服务复核：在 `GameTask` 真实驱动路径上复测八人完整对局权重。
 # 口径与 `ai-eval` 对齐（1 学习者 + 7 启发式锚点、学习者座位轮换、贪心解码）；
@@ -223,8 +223,15 @@ ai-all:
 		exit $$status; \
 	fi; \
 	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$$init EPISODES=$(or $(RECRUIT_EPISODES),$(EPISODES),5000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(FULL_GAME_EPISODES),$(EPISODES),8000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(FULL_GAME_EPISODES),$(EPISODES),3000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
 	$(MAKE) ai-eval DIR=$(AI_RUN)/full-game SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
+	@snapshots=$(AI_RUN)/full-game/snapshots; \
+	if [ -d "$$snapshots" ] && [ -n "$$(find "$$snapshots" -mindepth 2 -maxdepth 2 -name deploy.safetensors -print -quit)" ]; then \
+		echo "按评测挑选最佳快照（$(or $(SNAPSHOT_EVAL_SEEDS),300) 种子，启发式锚点）"; \
+		$(MAKE) ai-eval DIR=$$snapshots SEEDS=$(or $(SNAPSHOT_EVAL_SEEDS),300) ANCHOR=heuristic COPY_BEST=$(AI_RUN)/full-game/best/deploy.safetensors$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES)); \
+	else \
+		echo "没有中途快照，跳过最佳快照评选"; \
+	fi
 	$(MAKE) ai-report AI_RUN=$(AI_RUN)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。

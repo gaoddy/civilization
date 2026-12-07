@@ -35,7 +35,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--copy-best-to <路径>] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -1894,6 +1894,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
     let mut ablate = false;
+    // 评测最优检查点的复制目标；供全链把快照里最优的一份固定到标准路径。
+    let mut copy_best: Option<std::path::PathBuf> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -1931,6 +1933,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             }
             "--run-id" => run_id = Some(value),
             "--parent-version" => parent = Some(value),
+            "--copy-best-to" => copy_best = Some(value.into()),
             "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
@@ -2107,6 +2110,16 @@ fn eval(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| format!("写入失败：{error}"))?;
     println!("最佳检查点：{}", best_path.display());
+    if let Some(dest) = copy_best.as_ref() {
+        // 目标与源相同时不复制，避免把文件截断成空。
+        if *dest != best_path {
+            if let Some(parent) = dest.parent() {
+                fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
+            }
+            fs::copy(&best_path, dest).map_err(|error| format!("复制最佳检查点失败：{error}"))?;
+            println!("最佳检查点已复制到 {}", dest.display());
+        }
+    }
     Ok(())
 }
 
