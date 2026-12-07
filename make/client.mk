@@ -194,12 +194,14 @@ _client-run-macos: client-env-check client-import $(if $(filter 1,$(LOCAL_SERVER
 
 # 真机联调默认走 local：空配置，客户端按移动端回落开发机局域网地址。
 # 环境由 ENV 指定；设备类型交给 ios_run.sh 自动选已连接的同类型设备。
-# 安装目标取 client-export 的同一构建号目录；导出被复用时跳过导入与导出，直接装已有产物。
+# 构建号只算一次并透传给导出：导出期间 HEAD 前移时，安装仍找导出那一次的目录。
 client-run-ios-check:
 	@$(if $(filter iphone ipad,$(IOS_DEVICE_TYPE)),,$(error IOS_DEVICE_TYPE 只能是 iphone / ipad，收到：$(IOS_DEVICE_TYPE)))
 
-_client-run-ios: client-run-ios-check client-export
-	@id=$$($(CLIENT_BUILD_INFO) id --env "$(CLIENT_ENV)" --watch client); \
+_client-run-ios: client-run-ios-check
+	@set -e; \
+	id=$$($(CLIENT_BUILD_INFO) id --env "$(CLIENT_ENV)" --watch client); \
+	CLIENT_IOS_BUILD_ID="$$id" $(CLIENT_NESTED_MAKE) --no-print-directory client-export PLATFORM=ios ENV="$(CLIENT_ENV)"; \
 	IOS_APP="$(CURDIR)/$(CLIENT_BUILD_DIR)/ios/$$id/build/Build/Products/Release-iphoneos/Civilization.app" \
 	IOS_DEVICE="$(IOS_DEVICE)" IOS_DEVICE_TYPE="$(IOS_DEVICE_TYPE)" IOS_LAUNCH="$(IOS_LAUNCH)" \
 	bash scripts/ios_run.sh
@@ -531,7 +533,7 @@ _client-export-ios: client-env-check client-export-templates
 	@[ -f "$(GODOT_TEMPLATE_DIR)/ios.zip" ] || { echo "缺少 iOS 导出模板：$(GODOT_TEMPLATE_DIR)/ios.zip" >&2; exit 1; }
 	@set -e; \
 	env="$(CLIENT_ENV)"; \
-	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client); \
+	id="$${CLIENT_IOS_BUILD_ID:-$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client)}"; \
 	work="$(CLIENT_BUILD_DIR)/ios/$$id"; \
 	app="$$work/build/Build/Products/Release-iphoneos/Civilization.app"; \
 	ipa="$(CLIENT_OUTPUT_DIR)/Civilization-ios-$$id.ipa"; \

@@ -25,7 +25,7 @@ if [ -z "$APP" ]; then
   exit 1
 fi
 if [ ! -d "$APP" ]; then
-  echo "缺少 ${APP}，先执行 make client-export PLATFORM=ios" >&2
+  echo "缺少 ${APP}，先执行 make run-ios-<设备>-<环境>（自动导出并安装），或 make export-ios-<环境>" >&2
   exit 1
 fi
 
