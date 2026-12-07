@@ -92,6 +92,7 @@ wss://civilization.satori.host/ws
 
 - 单实例：房间状态与连接登记都在进程内；`replicaCount: 1`，Deployment 使用 `Recreate`。
 - 迁移随进程启动执行，经 `pgbouncer`。sqlx 已关闭语句缓存（事务池兼容）与迁移锁（单实例 + `Recreate` 保证不并发迁移）。扩展到多副本前必须改为独立迁移 Job。
+- 主机时钟：服务端 Pod 与所在节点共用系统时钟，节点必须保持 NTP 同步，`timedatectl` 显示 `System clock synchronized: yes`。客户端倒计时按 `phaseDeadline` 与本地时钟计算，节点时钟偏差会整体平移招募与选英雄倒计时；偏差接近或超过阶段时长时，客户端会提前停在「等待结算」或直接显示时间到。dev 节点访问 `ntp.ubuntu.com` 的 UDP 123 超时，使用可达的 `ntp.aliyun.com`、`ntp.tencent.com`、`time.apple.com`，在 `/etc/systemd/timesyncd.conf.d/50-local.conf` 写入 `[Time] NTP=` 后执行 `systemctl restart systemd-timesyncd`，再用 `timedatectl timesync-status` 确认 offset 为毫秒级、jitter 正常。
 - Gateway 对 WebSocket 的空闲超时未单独配置；客户端有 3 秒自动重连与重新认证兜底。
 
 ## 7. 排障
@@ -106,6 +107,7 @@ wss://civilization.satori.host/ws
 | 公网域名 502 | satori nginx 到 `10.66.66.4:32715` 是否可达、Gateway Pod 是否就绪 | 从 satori 执行 `curl -k https://10.66.66.4:32715/healthz`；检查 `kubectl -n civilization-dev get pods` |
 | 迁移失败 | 数据库是否可达、角色是否有 DDL 权限 | 查看 Pod 日志中的 `执行数据库迁移失败`；必要时先手工确认库与角色 |
 | `migration N was previously applied but has been modified` | 开发阶段是否改过基线迁移文件 | 开发阶段基线变更按约定需要重建库：清空 dev 库 `public` schema 后 rollout，让迁移重新执行；生产阶段不得修改基线 |
+| 招募倒计时归零后长时间停在「等待结算」，或选英雄一进入就显示时间到 | 节点时钟是否同步：`timedatectl` 的 `System clock synchronized`、`timedatectl timesync-status` 的 offset 与 jitter；同时核对客户端与节点的时间差 | 给节点配置可达的 NTP 源并重启 `systemd-timesyncd`，确认同步恢复；不要只在客户端加倒计时兜底，那会掩盖时钟偏差 |
 
 ## 8. 发布记录与待执行
 
