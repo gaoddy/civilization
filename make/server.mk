@@ -4,13 +4,20 @@
 DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5432/civilization
 DEV_PORT ?= 8080
 
-.PHONY: test lint db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
+.PHONY: test test-no-ai lint db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
 	server-build client-e2e dev-bots load-build loadtest loadtest-ramp loadtest-smoke
 
 test:
 	$(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
 		"$(PYTHON) -m unittest discover -s tests -v" \
 		"cd server && cargo test --workspace"
+
+# 合并门禁用：默认 workspace 测试会连带跑 ai-core / ai-model / ai-train 的单测，
+# 合并验证不需要这些 AI crate；AI 专项测试只在 `make ai-test` / `make check` 中执行。
+test-no-ai:
+	$(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
+		"$(PYTHON) -m unittest discover -s tests -v" \
+		"cd server && cargo test --workspace --exclude ai-core --exclude ai-model --exclude ai-train"
 
 lint:
 	cd server && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings

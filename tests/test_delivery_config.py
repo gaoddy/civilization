@@ -101,6 +101,18 @@ class DeliveryConfigTests(unittest.TestCase):
         self.assertEqual(["make deliver-test"], root["verify"])
         self.assertIn("deliver-test", self.targets)
 
+    def test_server_verification_skips_ai_crates(self):
+        server = config_repo(self.config, "server")
+        self.assertEqual(
+            ["make -C .. test-no-ai", "make -C .. lint", "make -C .. sim-determinism"],
+            server["verify"],
+        )
+        server_mk = (ROOT / "make" / "server.mk").read_text()
+        for crate in ("ai-core", "ai-model", "ai-train"):
+            with self.subTest(crate=crate):
+                self.assertIn(f"--exclude {crate}", server_mk)
+        self.assertIn("test-no-ai", self.targets)
+
     def test_client_verification_generates_wireframes_only_for_view_changes(self):
         client = next(repo for repo in self.config["repos"] if repo["name"] == "client")
         self.assertIn("make -C .. deliver-wireframes-if-view-changed", client["verify"])

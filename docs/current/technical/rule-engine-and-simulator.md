@@ -201,6 +201,7 @@ impl Taxonomy {
 | 命令 | 作用 |
 | --- | --- |
 | `make test` | Python unittest 与 `cargo test --workspace` |
+| `make test-no-ai` | 合并门禁用：同 `make test`，但 `cargo test --workspace` 排除 `ai-core`、`ai-model`、`ai-train` |
 | `make lint` | `cargo fmt --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` |
 | `make audit` | effects DSL 审计 |
 | `make data` / `make data-check` | 生成卡牌数据 / 比对漂移并审计；四条生成或八项检查由 `scripts/run_parallel.py` 并行执行（`JOBS` 控制并行度，生成物确定性不变） |
