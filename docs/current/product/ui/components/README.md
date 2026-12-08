@@ -81,7 +81,7 @@
 - 图鉴页的内容加载 / 失败提示由 `client/pages/gallery/gallery_content_status.gd` 的 `GalleryContentStatus` 承担：整屏居中提示与失败重试，只发 `retry_requested`，数据请求仍由 `gallery.gd` 转接。
 - 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 个人主页区块在 `client/pages/profile/`：`ProfileIdentityCard`（头像、显示名与当前段位）、`ProfileStatsRow`（积分 / 最高段位 / 前 4 名比例三联）、`ProfileRecentCard`（最近战绩与单局行）、`ProfileLoadingHint`（加载态）。页头由共享 `PageHeader` 承担；组件只接收页面传入的 `PlayerProfile`，请求仍由 `profile.gd` 经 `GameStore` 发出。
-- 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
+- 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与商店可购买卡带引导流光，方角工具栏按钮 `ToolbarButton` 与图标按钮 `GameIconButton` 默认关闭流光；对局页工具组、商店图标、英雄技能与棋盘/手牌卡框保持静态。胶囊与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
 - 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。
 - `GameEraFlash` 由对局页在首次时代转换时惰性创建并移到最上层：铺一层时代主色，0.12 秒亮起、0.18 秒淡出，本身忽略鼠标。

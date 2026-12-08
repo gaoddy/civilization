@@ -16,7 +16,7 @@
 | 基础框 | `FrameMaterial.apply(target)` | `color-accent` 黄铜、单层倒角、悬停提亮 20% |
 | 时代合金 | 卡面 `era`（`CardFaceBase.add_frame`） | 7 种合金基色，形状与光照不变 |
 | 三连金框 | 卡面 `golden` | 足金 `color-golden`、边框加厚 0.8px、外发光更强，不加内圈线 |
-| 引导流光 | 按钮、可拖拽卡 | `guide` 打开时沿对角线扫过一道亮光；其余表面保持静态 |
+| 引导流光 | 默认按钮、可购买的商店卡（页面可关闭） | `guide` 打开时沿对角线扫过一道亮光；其余表面保持静态 |
 | 数字底板 | `opts.surface` | 内部铺满深铜面，左上受光、右下压暗，细颗粒；边圈与流光仍按自身权重叠在底板上 |
 
 另有一个未启用的对照变体 `FrameMaterial.Style.ETCH`（蚀刻铜锈：暗铜底、强颗粒与锈斑、内侧第二道凹槽），shader 已实现但客户端全部走 `BEVEL`，只在需要换方向对比时手工切换。
@@ -46,12 +46,14 @@
 | --- | --- | --- | --- |
 | 卡面 `CardFace`（手牌、棋盘、商店、图鉴、详情、结算） | `CardFaceBase.add_frame` | 时代合金 + 三连金框 | 由卡面 `card_id` 与 `golden` 自动取值 |
 | 按钮 `UIControls.styled_button` 及复用 `apply_button_style` 的按钮子类 | `UIControls.apply_button_style` | 基础框 + 引导流光 | 所有可操作按钮默认带流光 |
-| 胶囊按钮 `PillButton` | `PillButton._apply_styles` | 基础框 + 引导流光 | 与 `styled_button` 一致 |
+| 胶囊按钮 `PillButton` | `PillButton._apply_styles` | 基础框 + 引导流光 | 与 `styled_button` 一致；对局页工具组由 `GameToolButtons` 关闭流光 |
+| 图标按钮 `GameIconButton` | `GameIconButton._init` | 基础框（无流光） | 商店升级/刷新/冻结与英雄技能共用；创建即挂材质，动态重建的技能按钮同样有边框 |
 | 方角工具栏按钮 `ToolbarButton` | `ToolbarButton._apply_styles` | 基础框（方角）+ 无流光 | 返回按钮与图鉴头部默认静态，偏好写入 meta |
 | 面板 `UIControls.panel`、`UIControls.card_panel` | 控件工厂 | 基础框 | 弹窗、抽屉、区块面板统一走工厂 |
 | 页面静态面板（页面内直接 `new` 的 `PanelContainer` / `Panel`） | `FrameMaterial.dress_page(page)` | 基础框 | 页面 `_ready()` 构建完成后调用一次 |
 | 运行期新建的裸面板 | 组件内 `FrameMaterial.apply(control)` | 基础框 | 不经过工厂与卡面时由组件自行接入 |
-| 可拖拽卡 `HandCard` / `ShopCard` / `BoardCard` | `drag_allowed` setter | 引导流光 | 仅在当前允许拖拽时亮起 |
+| 棋盘 / 手牌卡 `BoardCard` / `HandCard` | `CardFaceBase.add_frame` | 时代合金 + 三连金框 | 卡框静态，不随可拖拽状态亮起流光 |
+| 商店卡 `ShopCard` | `drag_allowed` setter | 时代合金 + 三连金框 + 引导流光 | 仅在当前可购买时亮起 |
 | 胶囊标签 `UIControls.pill_label`（数值、状态与计时；`plain` 除外） | 控件工厂 | 数字底板 | 收费色变体取该变体色作底板基色 |
 | 对局数字徽标（消耗 / 次数） | `GameIconButton._make_badge` | 数字底板 | 运行时创建，必须在创建时自挂；底色压到半透，底板才透得出来 |
 | 无底色的倒计时 / 数字标签 | `UIControls.plate_wrap(label)` | 数字底板 | 排队等待计时、选英雄倒计时；透明面板 + 内边距，标签本身仍由调用方持有 |
@@ -71,7 +73,7 @@
 - 不给整屏背景、遮罩与纯装饰层加材质；需要强调时用描边或发光，不套整圈边框。对局页的商店、我方棋盘、手牌带与战斗组合是舞台容器，不加框体材质；河道保留自身描边。
 - 不在页面里直接创建 `ColorRect` 挂 shader；统一走 `FrameMaterial`，否则悬停、尺寸与时代色不会同步。
 - 引导流光只给「现在就该操作」的表面，不给静态信息卡。
-- 页面可按需收窄流光范围：`FrameMaterial.set_guide_preference(control, false)` 把偏好写进 meta，整页重扫后仍保持静态。大厅主内容区只保留「开始匹配」按钮的流光；进入排队后按钮变「取消匹配」，流光随之移除，其余主内容区按钮一律静态；弹窗与抽屉内的操作按钮沿用默认规则。
+- 页面可按需收窄流光范围：`FrameMaterial.set_guide_preference(control, false)` 把偏好写进 meta，整页重扫后仍保持静态。大厅主内容区只保留「开始匹配」按钮的流光；进入排队后按钮变「取消匹配」，流光随之移除，其余主内容区按钮一律静态；弹窗与抽屉内的操作按钮沿用默认规则。对局页的图鉴/提示/退出工具组、商店升级/刷新/冻结、英雄技能与棋盘/手牌卡框全部静态，不参与引导流光。
 
 ## 使用者
 
