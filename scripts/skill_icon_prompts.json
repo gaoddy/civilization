@@ -1,0 +1,573 @@
+{
+ "style_version": "game-icon-v1",
+ "notes": "每格：主体为大幅技能徽记（约 72% 格宽），背景为大色块 + 放射线/斜带/光晕；方形、无圆环边框、无文字。",
+ "sample_sheet_ids": [
+  "division-of-labor",
+  "nuclear-split",
+  "wealth-of-nations",
+  "faraday-cage",
+  "materia-medica",
+  "universal-manuscript",
+  "free-refresh",
+  "enemy-random-cannot-attack",
+  "mechanical-trap"
+ ],
+ "sheets": [
+  {
+   "sheet": 1,
+   "ids": [
+    "activate-friendly-growth-twice",
+    "dream-pool-essays",
+    "normal-distribution",
+    "algorithm-optimization",
+    "efficient-algorithm",
+    "aura-other-mech-plus-1-plus-1",
+    "invention-factory",
+    "invention-spark",
+    "mechanism-art"
+   ]
+  },
+  {
+   "sheet": 2,
+   "ids": [
+    "steam-engine",
+    "light-speed-strike",
+    "mass-energy-equivalence",
+    "polonium",
+    "radiation",
+    "radium",
+    "time-dilation",
+    "alternating-current",
+    "electromagnetic-induction"
+   ]
+  },
+  {
+   "sheet": 3,
+   "ids": [
+    "wardenclyffe",
+    "observation",
+    "telescope-observation",
+    "binomial-nomenclature",
+    "biology-evolve",
+    "chromosome-map",
+    "dominant-trait",
+    "evolution-discovery",
+    "heredity"
+   ]
+  },
+  {
+   "sheet": 4,
+   "ids": [
+    "natural-selection",
+    "taxonomy-order",
+    "use-and-disuse",
+    "antibiotic-aura",
+    "antibiotic-spread",
+    "cold-damage-treatise",
+    "herbal-remedy",
+    "microbiology",
+    "treatise-fever"
+   ]
+  },
+  {
+   "sheet": 5,
+   "ids": [
+    "virus-growth-once",
+    "combat-optimal-attack",
+    "navigation-master",
+    "seven-voyages",
+    "first-flight",
+    "universal-genius",
+    "copy-script",
+    "lament",
+    "sonnet"
+   ]
+  },
+  {
+   "sheet": 6,
+   "ids": [
+    "destiny-symphony",
+    "human-growth-twice",
+    "awakening",
+    "combat-random-enemy-damage-3",
+    "historical-record",
+    "shout",
+    "aura-other-plus-0-plus-1",
+    "universal-love",
+    "aura-all-plus-0-plus-1"
+   ]
+  },
+  {
+   "sheet": 7,
+   "ids": [
+    "aura-biology-plus-0-plus-1",
+    "aura-biology-plus-1-plus-1",
+    "mass-conservation"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "activate-friendly-growth-twice",
+   "name": "推演",
+   "domain": "math",
+   "subject": "a hand pushing two abacus beads upward with two bold up arrows",
+   "backdrop": "slate blue fields with short white radial rays"
+  },
+  {
+   "id": "algorithm-optimization",
+   "name": "贪心算法",
+   "domain": "algorithm",
+   "subject": "a hand grabbing the largest coin from a row of coins",
+   "backdrop": "steel grey fields with one ochre diagonal band"
+  },
+  {
+   "id": "alternating-current",
+   "name": "交流电",
+   "domain": "electricity",
+   "subject": "a bold sine wave running between two copper coils",
+   "backdrop": "cyan and deep steel fields with radial rays"
+  },
+  {
+   "id": "antibiotic-aura",
+   "name": "抑菌圈",
+   "domain": "medicine",
+   "subject": "a petri dish with a clear inhibition ring around a small paper disk",
+   "backdrop": "deep green fields with a pale flat halo"
+  },
+  {
+   "id": "antibiotic-spread",
+   "name": "耐药性",
+   "domain": "medicine",
+   "subject": "a chain of three bacteria, the middle one wearing a small shield",
+   "backdrop": "green fields with a dark diagonal band"
+  },
+  {
+   "id": "aura-all-plus-0-plus-1",
+   "name": "北辰",
+   "domain": "aura",
+   "subject": "a large north star above three small shields in a row",
+   "backdrop": "indigo fields with long white radial rays"
+  },
+  {
+   "id": "aura-biology-plus-0-plus-1",
+   "name": "苑囿",
+   "domain": "aura",
+   "subject": "a bold animal paw print inside a heart-shaped enclosure",
+   "backdrop": "green fields with a flat pale halo"
+  },
+  {
+   "id": "aura-biology-plus-1-plus-1",
+   "name": "草泽",
+   "domain": "aura",
+   "subject": "a paw print, a wing and a fish tail joined into one ring emblem",
+   "backdrop": "green fields with radial rays"
+  },
+  {
+   "id": "aura-other-mech-plus-1-plus-1",
+   "name": "水排",
+   "domain": "machine",
+   "subject": "a large water wheel driving a wooden bellows",
+   "backdrop": "steel blue fields with white water spray rays"
+  },
+  {
+   "id": "aura-other-plus-0-plus-1",
+   "name": "女墙",
+   "domain": "defense",
+   "subject": "a crenellated stone wall segment with a round shield boss",
+   "backdrop": "stone grey fields with a diagonal band"
+  },
+  {
+   "id": "awakening",
+   "name": "觉醒",
+   "domain": "war",
+   "subject": "an eye opening inside a rising sun",
+   "backdrop": "scarlet fields with gold radial rays"
+  },
+  {
+   "id": "binomial-nomenclature",
+   "name": "双名法",
+   "domain": "biology",
+   "subject": "a leaf specimen under a magnifier beside a small blank tag",
+   "backdrop": "green fields with a flat halo"
+  },
+  {
+   "id": "biology-evolve",
+   "name": "获得性状",
+   "domain": "biology",
+   "subject": "a giraffe neck reaching one high leaf, bold and simplified",
+   "backdrop": "green fields with radial rays"
+  },
+  {
+   "id": "chromosome-map",
+   "name": "染色体图谱",
+   "domain": "biology",
+   "subject": "a large X-shaped chromosome with bold band marks",
+   "backdrop": "teal fields with a diagonal band"
+  },
+  {
+   "id": "cold-damage-treatise",
+   "name": "伤寒论",
+   "domain": "medicine",
+   "subject": "a medicine pot with rising steam and a shield in front",
+   "backdrop": "deep blue-green fields with a flat halo"
+  },
+  {
+   "id": "combat-optimal-attack",
+   "name": "航线",
+   "domain": "navigation",
+   "subject": "a paper plane flying over a map with a crosshair",
+   "backdrop": "sky blue fields with one diagonal band"
+  },
+  {
+   "id": "combat-random-enemy-damage-3",
+   "name": "伏击",
+   "domain": "war",
+   "subject": "a dagger striking down out of a dark shadow",
+   "backdrop": "dark red fields with short radial rays"
+  },
+  {
+   "id": "copy-script",
+   "name": "抄本",
+   "domain": "literature",
+   "subject": "two identical rolled scrolls with a bold copy arrow between them",
+   "backdrop": "plum fields with a teal diagonal band"
+  },
+  {
+   "id": "destiny-symphony",
+   "name": "命运交响曲",
+   "domain": "music",
+   "subject": "a conductor baton striking a large drum with three sound arcs",
+   "backdrop": "crimson fields with black radial rays"
+  },
+  {
+   "id": "division-of-labor",
+   "name": "分工",
+   "domain": "economics",
+   "subject": "three crossed tools, a hammer, a saw and a sickle, forming one emblem",
+   "backdrop": "copper and ochre fields with short radial rays"
+  },
+  {
+   "id": "dominant-trait",
+   "name": "嫡长制",
+   "domain": "biology",
+   "subject": "one large pea pod with big peas beside two small pods",
+   "backdrop": "green fields with a diagonal band"
+  },
+  {
+   "id": "dream-pool-essays",
+   "name": "隙积术",
+   "domain": "math",
+   "subject": "stacked geometric blocks with coins wedged between them",
+   "backdrop": "ochre and steel fields with radial rays"
+  },
+  {
+   "id": "efficient-algorithm",
+   "name": "高效算法",
+   "domain": "algorithm",
+   "subject": "a branching decision tree with one bold lit path",
+   "backdrop": "steel grey fields with white radial rays"
+  },
+  {
+   "id": "electromagnetic-induction",
+   "name": "电磁感应",
+   "domain": "electricity",
+   "subject": "a horseshoe magnet beside a coiled wire with two short arcs",
+   "backdrop": "steel blue fields with a flat halo"
+  },
+  {
+   "id": "enemy-random-cannot-attack",
+   "name": "非攻",
+   "domain": "defense",
+   "subject": "a broken sword tied with a peace knot lying across an olive branch",
+   "backdrop": "plum fields with a flat halo"
+  },
+  {
+   "id": "evolution-discovery",
+   "name": "进化",
+   "domain": "biology",
+   "subject": "an ammonite fossil spiraling outward into a small bird",
+   "backdrop": "green fields with radial rays"
+  },
+  {
+   "id": "faraday-cage",
+   "name": "法拉第笼",
+   "domain": "electricity",
+   "subject": "a wire dome cage struck by one lightning bolt",
+   "backdrop": "storm blue fields with radial rays"
+  },
+  {
+   "id": "first-flight",
+   "name": "首次飞行",
+   "domain": "aviation",
+   "subject": "a biplane with bold wind lines behind it",
+   "backdrop": "sky blue fields with diagonal bands"
+  },
+  {
+   "id": "free-refresh",
+   "name": "启航",
+   "domain": "navigation",
+   "subject": "a ship setting sail inside a bold circular refresh arrow",
+   "backdrop": "slate blue fields with radial rays"
+  },
+  {
+   "id": "heredity",
+   "name": "遗传",
+   "domain": "biology",
+   "subject": "an open pea pod with peas twining into a double helix",
+   "backdrop": "green fields with a flat halo"
+  },
+  {
+   "id": "herbal-remedy",
+   "name": "本草良方",
+   "domain": "medicine",
+   "subject": "a mortar and pestle with herbs and a bold heart",
+   "backdrop": "green fields with a pale halo"
+  },
+  {
+   "id": "historical-record",
+   "name": "军功爵制",
+   "domain": "war",
+   "subject": "a bronze rank seal with a sword and a small stack of coins",
+   "backdrop": "bronze fields with radial rays"
+  },
+  {
+   "id": "human-growth-twice",
+   "name": "技艺",
+   "domain": "music",
+   "subject": "a hand striking a chisel into a stone block with two sparks",
+   "backdrop": "warm brown fields with short radial rays"
+  },
+  {
+   "id": "invention-factory",
+   "name": "发明工厂",
+   "domain": "machine",
+   "subject": "a gear-driven light bulb on a conveyor belt",
+   "backdrop": "steel fields with amber radial rays"
+  },
+  {
+   "id": "invention-spark",
+   "name": "专利转让",
+   "domain": "machine",
+   "subject": "a light bulb held in an open hand with coins falling",
+   "backdrop": "brass and amber fields with radial rays"
+  },
+  {
+   "id": "lament",
+   "name": "天问",
+   "domain": "literature",
+   "subject": "an unrolled scroll under a starry sky with a raised hand",
+   "backdrop": "indigo fields with white radial rays"
+  },
+  {
+   "id": "light-speed-strike",
+   "name": "光速出击",
+   "domain": "physics",
+   "subject": "a comet-like arrow streaking with bold motion lines",
+   "backdrop": "cyan fields with long radial rays"
+  },
+  {
+   "id": "mass-conservation",
+   "name": "物质不灭",
+   "domain": "chemistry",
+   "subject": "a sealed glass flask with a closed loop of swirling matter",
+   "backdrop": "steel green fields with a flat halo"
+  },
+  {
+   "id": "mass-energy-equivalence",
+   "name": "质能方程",
+   "domain": "physics",
+   "subject": "a large atom beside a heavy mass block, energy bursting out",
+   "backdrop": "deep blue fields with radial rays"
+  },
+  {
+   "id": "materia-medica",
+   "name": "本草纲目",
+   "domain": "medicine",
+   "subject": "a large open herb book with a bold sprig of leaves across the page",
+   "backdrop": "deep green fields with a flat halo"
+  },
+  {
+   "id": "mechanical-trap",
+   "name": "机关陷阱",
+   "domain": "machine",
+   "subject": "a large armed bear trap with visible gears and a coiled spring",
+   "backdrop": "clay brown fields with short radial rays"
+  },
+  {
+   "id": "mechanism-art",
+   "name": "机关术",
+   "domain": "machine",
+   "subject": "a wooden gear-and-lever mechanism locked together",
+   "backdrop": "brown fields with a diagonal band"
+  },
+  {
+   "id": "microbiology",
+   "name": "微生物学",
+   "domain": "medicine",
+   "subject": "a ciliated microbe seen through a round lens",
+   "backdrop": "teal green fields with a flat halo"
+  },
+  {
+   "id": "natural-selection",
+   "name": "物竞天择",
+   "domain": "biology",
+   "subject": "a branching tree with one bold surviving branch and a claw",
+   "backdrop": "green fields with radial rays"
+  },
+  {
+   "id": "navigation-master",
+   "name": "远洋贸易",
+   "domain": "navigation",
+   "subject": "a compass rose above coins and a dotted trade route",
+   "backdrop": "slate and ochre fields with radial rays"
+  },
+  {
+   "id": "nuclear-split",
+   "name": "核裂变",
+   "domain": "physics",
+   "subject": "a large split nucleus with two fragments and one orbital arc",
+   "backdrop": "steel blue fields with a sharp radial burst"
+  },
+  {
+   "id": "normal-distribution",
+   "name": "统计均值",
+   "domain": "math",
+   "subject": "a bold bell curve with a single coin balanced at its peak",
+   "backdrop": "slate and ochre fields with a diagonal band"
+  },
+  {
+   "id": "observation",
+   "name": "观测",
+   "domain": "astronomy",
+   "subject": "a telescope aimed at one bright star",
+   "backdrop": "night blue fields with radial rays"
+  },
+  {
+   "id": "polonium",
+   "name": "半衰期",
+   "domain": "physics",
+   "subject": "an hourglass with half of its glowing sand fallen",
+   "backdrop": "indigo fields with green radial rays"
+  },
+  {
+   "id": "radiation",
+   "name": "放射",
+   "domain": "physics",
+   "subject": "a bursting atom throwing many short rays in all directions",
+   "backdrop": "green and black fields with radial rays"
+  },
+  {
+   "id": "radium",
+   "name": "镭",
+   "domain": "physics",
+   "subject": "a glowing vial with bold green rays leaking out",
+   "backdrop": "dark green fields with a bright halo"
+  },
+  {
+   "id": "seven-voyages",
+   "name": "七下西洋",
+   "domain": "navigation",
+   "subject": "three ships riding one wave with a compass behind them",
+   "backdrop": "slate blue fields with radial rays"
+  },
+  {
+   "id": "shout",
+   "name": "助威",
+   "domain": "war",
+   "subject": "a raised fist with three bold shout arcs",
+   "backdrop": "scarlet fields with black radial rays"
+  },
+  {
+   "id": "sonnet",
+   "name": "十四行诗",
+   "domain": "literature",
+   "subject": "a quill writing on a scroll with a laurel sprig",
+   "backdrop": "plum fields with a flat halo"
+  },
+  {
+   "id": "steam-engine",
+   "name": "热效率",
+   "domain": "machine",
+   "subject": "a steam piston with a round pressure gauge and steam",
+   "backdrop": "brass fields with radial rays"
+  },
+  {
+   "id": "taxonomy-order",
+   "name": "模式标本",
+   "domain": "biology",
+   "subject": "a pinned beetle specimen in a small frame",
+   "backdrop": "green and ochre fields with a diagonal band"
+  },
+  {
+   "id": "telescope-observation",
+   "name": "望远镜观测",
+   "domain": "astronomy",
+   "subject": "a large telescope lens close-up with one star in the glass",
+   "backdrop": "night blue fields with radial rays"
+  },
+  {
+   "id": "time-dilation",
+   "name": "时间膨胀",
+   "domain": "physics",
+   "subject": "a pocket watch bending around a spiral",
+   "backdrop": "indigo fields with a diagonal band"
+  },
+  {
+   "id": "treatise-fever",
+   "name": "温病条辨",
+   "domain": "medicine",
+   "subject": "a thermometer beside an herb bundle and a shield",
+   "backdrop": "red and green fields with a flat halo"
+  },
+  {
+   "id": "universal-genius",
+   "name": "全才",
+   "domain": "renaissance",
+   "subject": "a drafting compass and a quill crossed over an open book",
+   "backdrop": "teal and ochre fields with radial rays"
+  },
+  {
+   "id": "universal-love",
+   "name": "兼爱",
+   "domain": "defense",
+   "subject": "two open hands holding a bold heart",
+   "backdrop": "plum fields with a warm halo"
+  },
+  {
+   "id": "universal-manuscript",
+   "name": "万能手稿",
+   "domain": "renaissance",
+   "subject": "a hand lifting one blank card from a fan of blank cards",
+   "backdrop": "teal fields with a diagonal light band"
+  },
+  {
+   "id": "use-and-disuse",
+   "name": "用进废退",
+   "domain": "biology",
+   "subject": "a lizard with one strong bold limb and one faded thin limb",
+   "backdrop": "green fields with a diagonal band"
+  },
+  {
+   "id": "virus-growth-once",
+   "name": "培养",
+   "domain": "medicine",
+   "subject": "a petri dish with one bold virus particle and small growth dots",
+   "backdrop": "deep green fields with a flat halo"
+  },
+  {
+   "id": "wardenclyffe",
+   "name": "沃登克里弗",
+   "domain": "electricity",
+   "subject": "a tall coil tower with electric arcs leaping from its top",
+   "backdrop": "cyan fields with radial rays"
+  },
+  {
+   "id": "wealth-of-nations",
+   "name": "国富论",
+   "domain": "economics",
+   "subject": "a large two-pan balance above a small stack of coins",
+   "backdrop": "ochre gold fields with a diagonal band"
+  }
+ ]
+}

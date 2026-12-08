@@ -493,6 +493,7 @@ func _ready() -> void:
 
 	await _check_hero_skill_list()
 	await _check_skill_trigger_labels()
+	await _check_skill_icons()
 
 	var missing_detail := _classification_text({"playstyle": "", "taxon": "does-not-exist"})
 	_expect(
@@ -830,6 +831,12 @@ func _check_hero_skill_list() -> void:
 			aura != null and str(aura.text) == TranslationServer.translate("ui.skill.trigger.aura"),
 			"光环技能应带光环标签",
 		)
+		var aura_icon := aura_block.find_child("SkillIcon", true, false)
+		_expect(
+			aura_icon is SkillIcon
+			and (aura_icon as SkillIcon).skill_id == "aura-biology-plus-1-plus-1",
+			"技能列表标题行应显示该技能的专属图标",
+		)
 		_expect(
 			aura_block.find_child("SkillCost", true, false) == null,
 			"被动技能不应显示费用与次数",
@@ -924,6 +931,28 @@ func _check_skill_trigger_labels() -> void:
 		"无效技能 id 不应渲染空块",
 	)
 	invalid_box.queue_free()
+	await get_tree().process_frame
+
+
+## 英雄技能图标：每个英雄技能都有专属位图；未知技能无图，控件回退通用图标。
+func _check_skill_icons() -> void:
+	var missing: Array[String] = []
+	for hero_id: Variant in CardDB.heroes:
+		for raw: Variant in CardDB.hero(str(hero_id)).get("skills", []):
+			var skill_id := str(raw)
+			if not SkillIcons.has_icon(skill_id):
+				missing.append(skill_id)
+	_expect(missing.is_empty(), "英雄技能应全部有专属图标，缺图：%s" % str(missing))
+	_expect(not SkillIcons.has_icon("does-not-exist"), "未知技能不应有位图")
+
+	var fallback := SkillIcon.new("does-not-exist", 20.0, "passive_skill")
+	add_child(fallback)
+	await get_tree().process_frame
+	_expect(
+		fallback.fallback_icon == "passive_skill",
+		"技能图标缺图时应保留调用方指定的回退图标",
+	)
+	fallback.queue_free()
 	await get_tree().process_frame
 
 

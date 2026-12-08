@@ -1,10 +1,12 @@
 class_name GameIconButton
 extends Button
-## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48），图标由 `Icons` 绘制，
-## 费用角标在右上、剩余次数角标在左上。
+## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48）；有 `skill_id` 位图时整块铺图标，
+## 否则由 `Icons` 绘制通用图标。费用角标在右上、剩余次数角标在左上。
 ##
 ## 只发出继承的 `pressed` 信号，不构造意图；文案与小字由调用方设置 `tooltip_text`。
 
+## 位图图标向内收，给按钮圆角与描边留出位置。
+const BITMAP_INSET_RATIO := 0.09
 ## 图标区与角标按按钮边长等比缩放；比例取自 40 基准下的 10 / 20 / 15 / 6。
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
@@ -14,6 +16,8 @@ const BADGE_OVERHANG_RATIO := 0.15
 const ICON_STROKE := 2.0
 
 var icon_name := ""
+## 技能 id：有对应位图时优先铺位图，缺图回退 `icon_name` 的矢量图标。
+var skill_id := ""
 var cost := -1
 var uses := 1
 var uses_visible := false:
@@ -79,6 +83,11 @@ func set_uses(value: int) -> void:
 	_refresh_uses_badge()
 
 
+func set_skill(id: String) -> void:
+	skill_id = id
+	queue_redraw()
+
+
 func set_active(value: bool) -> void:
 	active = value
 	_apply_styles()
@@ -88,6 +97,10 @@ func set_active(value: bool) -> void:
 func _draw() -> void:
 	_sync_disabled_visual()
 	var side := _side()
+	var bitmap_inset := side * BITMAP_INSET_RATIO
+	var bitmap_side := side - bitmap_inset * 2.0
+	if SkillIcons.draw(self, skill_id, Rect2(bitmap_inset, bitmap_inset, bitmap_side, bitmap_side)):
+		return
 	var inset := side * ICON_INSET_RATIO
 	var extent := side * ICON_EXTENT_RATIO
 	Icons.draw(

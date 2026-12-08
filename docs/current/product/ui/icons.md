@@ -1,10 +1,10 @@
 # 图标
 
 > 状态：已实现
-> 入口：`client/ui/base/icons.gd`（`Icons`）
-> 使用：`Icons.draw(canvas, icon, rect, color, width)`；时代象形用 `Icons.draw_era(canvas, era_id, rect, color, width)`
+> 入口：`client/ui/base/icons.gd`（`Icons`）、`client/ui/base/skill_icons.gd`（`SkillIcons`）
+> 使用：`Icons.draw(canvas, icon, rect, color, width)`；时代象形用 `Icons.draw_era(canvas, era_id, rect, color, width)`；技能图标用 `SkillIcons.draw(canvas, skill_id, rect)`
 
-图标由代码绘制矢量路径，不引入图片或字体资源；调用方只在 `_draw()` 内调用。
+通用图标与时代象形由代码绘制矢量路径，不引入图片或字体资源；英雄技能图标是唯一一类位图图标，按技能 id 取 `res://assets/common/ui/skill-icons/<id>.png`，缺图时回退通用矢量图标。两类图标都只在 `_draw()` 内调用。
 
 ## 1. 绘制约定
 
@@ -23,8 +23,8 @@
 | `upgrade` | 升级时代 | 竖轴加人字箭头 | 商店操作行「升级时代」按钮 |
 | `reroll` | 刷新商店 | 约 300° 圆弧加箭头头部 | 商店操作行「刷新」按钮 |
 | `freeze` | 冻结商店 | 三条主轴加端点短枝的雪花 | 商店操作行「冻结」按钮 |
-| `hero_power` | 英雄主动技能 | 收腰四角星，实心 | 英雄行主动技能按钮 |
-| `passive_skill` | 英雄被动技能 | 外环加实心圆心的同心圆 | 英雄行被动技能标记 |
+| `hero_power` | 英雄主动技能 | 收腰四角星，实心 | 英雄行主动技能按钮、技能图标缺图回退 |
+| `passive_skill` | 英雄被动技能 | 外环加实心圆心的同心圆 | 英雄行被动技能标记、技能图标缺图回退 |
 | `friends` | 好友 | 两个头像与肩部弧线 | 大厅好友入口 `FriendsButton` |
 | `check` | 已准备、已完成 | 外环加折线勾 | 房间座位格左上角准备状态图标 |
 | `pending` | 未准备、等待中 | 外环加时针与分针 | 房间座位格左上角准备状态图标 |
@@ -42,9 +42,23 @@
 | `modern` | 原子 | 核 + 双轨道 | 同上 |
 | `future` | 火箭 | 箭身 + 舷窗 + 尾翼 + 焰 | 同上 |
 
-## 3. 使用规则
+## 3. 英雄技能图标
 
-- 页面与组件不内联图标路径，新增图标先登记到本文件并在 `Icons.draw` 中实现。
+每个英雄技能一张方形位图，资源名即技能 id。图标是技能专属的彩色徽记：主体大幅居中，背景是适配技能主题的大色块与放射线/斜带/光晕；方形满铺，不画圆形或描边外框。当前覆盖全部 66 个英雄技能。
+
+| 项 | 规则 |
+| --- | --- |
+| 资源 | `client/assets/common/ui/skill-icons/<id>.png`，128×128，无透明通道 |
+| 取用 | `SkillIcons.texture(skill_id)` 缓存加载；`SkillIcons.draw()` 在 `_draw` 内整块铺图 |
+| 缺图 | 主动技能回退 `hero_power`，被动技能回退 `passive_skill`；未知技能不绘制、不报错 |
+| 状态 | 位图不换色；禁用由宿主整枚压暗，激活由按钮边框换色，选中/瞄准由已有覆盖层表达 |
+| 使用场景 | 对局英雄行主动技能按钮与被动技能标记、英雄详情技能列表标题行 |
+| 尺寸 | 图标按钮内收按钮边长的 9% 给圆角留边；技能列表图标边长取 `skill-icon-size`（20） |
+| 生成 | 风格、prompt 模板与批量生成流程见[技能图标生成](../../technical/client/skill-icon-art.md) |
+
+## 4. 使用规则
+
+- 页面与组件不内联图标路径，新增通用图标先登记到本文件并在 `Icons.draw` 中实现；新增英雄技能图标按技能 id 放进 `skill-icons/` 即可，缺图自动回退。
 - 图标按钮的费用与次数角标不是图标，由组件用 `font-micro` 文本绘制。
 - 选目标弧线、候选角标、命中描边与无效叉号不是图标，由[技能瞄准层](components/aim-layer.md)在自身 `_draw()` 中绘制，不进 `Icons`。
 - 图标按钮的尺寸：对局商店按钮取 `shop-icon-size`，房间座位角标按钮取 `room-seat-kick-size`；图标区域在点击区内居中，触控端点击区不小于次要操作命中值。

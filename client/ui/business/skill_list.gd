@@ -24,11 +24,21 @@ static func build(parent: VBoxContainer, skill_ids: Array) -> void:
 
 		var name_text := str(info.get("name", ""))
 		var trigger_text := str(info.get("trigger_label", ""))
+		var skill_id := str(info.get("id", ""))
 		if name_text != "" or trigger_text != "":
 			var header := HBoxContainer.new()
 			header.name = "SkillHeader"
 			header.add_theme_constant_override("separation", UITheme.space("space-sm"))
 			block.add_child(header)
+			if SkillIcons.has_icon(skill_id):
+				var icon := SkillIcon.new(
+					skill_id,
+					UITheme.stage_metric("skill-icon-size"),
+					"hero_power" if bool(info.get("is_active", false)) else "passive_skill",
+				)
+				icon.name = "SkillIcon"
+				icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				header.add_child(icon)
 			if name_text != "":
 				var name_label := UIControls.label(name_text, UITheme.font_size("font-body"), false)
 				name_label.name = "SkillName"

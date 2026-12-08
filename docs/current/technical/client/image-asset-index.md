@@ -164,6 +164,7 @@
 | 售货员头像 | `client/assets/common/characters/avatars/seller_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
 | 英雄头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，256×256 | [纹理登记册](textures.md) §1 |
 | 英雄立绘 | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，1024×1536 | [纹理登记册](textures.md) §1（派生源，运行时不渲染） |
+| 英雄技能图标 | 每个英雄技能 `client/assets/common/ui/skill-icons/<id>.png`，128×128，共 66 张 | [纹理登记册](textures.md) §1、[技能图标生成](skill-icon-art.md) |
 
 ## 4. 整包重新生成
 

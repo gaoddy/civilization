@@ -183,6 +183,7 @@ func _sync_passive_chips(hero_id: String) -> void:
 		var skill_id := ids[index]
 		var chip := PassiveSkillChip.new()
 		chip.name = "HeroPassive%d" % index
+		chip.skill_id = skill_id
 		chip.tooltip_text = _passive_tooltip(skill_id)
 		_passives.add_child(chip)
 		_passive_chips[skill_id] = chip
@@ -261,6 +262,7 @@ func _sync_power_button_ids(ids: PackedStringArray, interactive: bool) -> void:
 		var skill_id := ids[index]
 		var button := GameIconButton.new("hero_power", "HeroPower%d" % index)
 		button.name = "HeroPowerButton%d" % index
+		button.skill_id = skill_id
 		button.uses_visible = true
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if interactive:
@@ -271,10 +273,13 @@ func _sync_power_button_ids(ids: PackedStringArray, interactive: bool) -> void:
 
 
 ## 被动技能标记：保持 24 高 meta 行的静态格，只提供悬停文案，不发信号、不置灰。
+## 有技能位图时铺位图，缺图回退通用被动图标。
 class PassiveSkillChip extends Control:
 	const GLYPH_INSET := 4.0
 	const GLYPH_STROKE := 1.6
+	const BITMAP_INSET := 2.0
 
+	var skill_id := ""
 	var _box: StyleBoxFlat
 
 	func _init() -> void:
@@ -291,6 +296,9 @@ class PassiveSkillChip extends Control:
 
 	func _draw() -> void:
 		draw_style_box(_box, Rect2(Vector2.ZERO, size))
+		var bitmap_side := size.x - BITMAP_INSET * 2.0
+		if SkillIcons.draw(self, skill_id, Rect2(BITMAP_INSET, BITMAP_INSET, bitmap_side, bitmap_side)):
+			return
 		Icons.draw(
 			self,
 			"passive_skill",

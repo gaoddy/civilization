@@ -21,6 +21,7 @@
 | 玩家头像 | 每个可选头像 `client/assets/common/characters/user_avatars/ua_<id>.png`，id 清单随 `client-content.json` 下发 | 256×256 | `UserAvatar.path_for(avatar_id)` | 空 id 或文件缺失时回退 `ua_default.png` |
 | 立绘（不渲染） | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
 | 时代纹样 | `client/assets/common/patterns/era_1_pattern.png`、`client/assets/common/patterns/era_2_pattern.png`、`client/assets/common/patterns/era_3_pattern.png`、`client/assets/common/patterns/era_4_pattern.png`、`client/assets/common/patterns/era_5_pattern.png`、`client/assets/common/patterns/era_6_pattern.png`、`client/assets/common/patterns/era_7_pattern.png` | 512×512 | `FrameMaterial.ERA_PATTERNS`，按 `era_index` 取用 | 不铺纹样，只保留时代主色描边 |
+| 英雄技能图标 | 每个英雄技能 `client/assets/common/ui/skill-icons/<id>.png`（66 个） | 128×128 | `SkillIcons.texture(id)` / `SkillIcons.draw()` | `Icons.draw` 的 `hero_power` / `passive_skill` 通用图标 |
 
 - 卡面与头像的路径和展示尺寸登记在 `client/assets/common/asset_manifest.json`，`CardDB` 启动时加载为 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`。
 - `portrait` 是派生源而非运行时纹理：当前没有组件调用 `art_path(id, "portrait")`；替换源立绘后重跑 `make assets` 即可更新头像与卡面。
@@ -86,11 +87,14 @@
 | 售货员入口 | `GameShopView.SELLER_ART` | 售货员头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_shop_view.gd` | 商店操作行 |
 | 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |
 | 账号头像区块 | `AccountAvatarSection.setup` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_avatar_section.gd` | 账号页头像编辑区块 |
+| 技能图标取图 | `SkillIcons.texture` / `SkillIcons.draw` | 英雄技能图标 | 由调用方在 `_draw` 铺图 | `draw_texture_rect` | `client/ui/base/skill_icons.gd` | 对局英雄行主动技能按钮、被动技能标记、技能列表标题行 |
+| 技能图标控件 | `SkillIcon` | 英雄技能图标 | 自身 `_draw` | `draw_texture_rect` | `client/ui/base/skill_icon.gd` | `client/ui/business/skill_list.gd` |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
 - 战斗开场侧栏在 `client/pages/game/combat_intro.gd` 取 `avatar` 并调用 `GamePortrait.setup`。
 - 玩家头像由 `UserAvatar.create` 拼 `ua_<id>.png` 后走同一条 `AvatarFrame.set_art` 路径；缺图回退 `ua_default.png`，不显示名字首字。
+- 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；图标按钮内收 9% 给按钮圆角留边，技能列表图标边长取 `skill-icon-size`。
 
 ## 3. 页面挂载点
 
@@ -106,7 +110,8 @@
 3. 换卡面：人物与随从走 `make assets`，效果牌走 `make assets-covers`，两者都会重写 `client/assets/common/asset_manifest.json` 与 PNG；随后 `make asset-compress`、`make client-import`。
 4. 换头像：替换 `client/assets/common/characters/avatars/ch_<id>_ava.png`，或替换源立绘后重跑 `make assets`。
 5. 换玩家头像：替换 `client/assets/common/characters/user_avatars/ua_<id>.png`；增删头像文件后重跑 `make content` 更新 `client-content.json` 的 `avatars` 清单，再 `make asset-compress`、`make client-import`。
-6. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
+6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
+7. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
 
 ## 5. 自动校验
 
@@ -125,4 +130,5 @@
 - [Godot 客户端](client.md)：素材生成、纹理压缩、导入与渲染后端。
 - [客户端图片素材索引](image-asset-index.md)：卡面与头像之外各图的页面位置、尺寸与重新出图要求。
 - [卡片封面美术生成](card-cover-art.md)：卡面风格基线、prompt 模板与去水印约束。
+- [技能图标生成](skill-icon-art.md)：技能图标的风格基线、九宫格生成与后处理。
 - [跨设备一致性](cross-device-consistency.md)：页面背景与内容框在多种尺寸下的行为。

@@ -308,6 +308,7 @@ func skill_info(skill_id: String) -> Dictionary:
 	var entry := skill(skill_id)
 	if entry.is_empty():
 		return {
+			"id": skill_id,
 			"name": "", "text": "", "trigger": "", "trigger_label": "",
 			"cost": -1, "uses": -1, "is_active": false, "exists": false,
 		}
@@ -332,6 +333,7 @@ func skill_info(skill_id: String) -> Dictionary:
 	if text == text_key:
 		text = ""
 	return {
+		"id": skill_id,
 		"name": skill_name(skill_id),
 		"text": text,
 		"trigger": trigger,
