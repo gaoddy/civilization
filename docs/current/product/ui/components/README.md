@@ -69,6 +69,7 @@
 | 结算名次行 / 数据区 / 最终阵容 | 页面 | `ResultRanking` / `ResultStatsSection` / `ResultBoard`（`client/pages/result/`） | [pages/result.md](../pages/result.md) |
 | 对局工具组 | 页面 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](../pages/game.md) |
 | 对局状态模态 | 页面 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [game-status-modal.md](game-status-modal.md) |
+| 对局状态块 | 页面 | `GameStatus`（`client/pages/game/game_status.gd`） | [game-status.md](game-status.md) |
 | 房间座位矩阵 / 操作栏 / 邀请弹窗 | 页面 | `RoomSeatGrid` / `RoomActionBar` / `RoomInviteDialog`（`client/pages/room/`） | [pages/room.md](../pages/room.md) |
 | 大厅页组件 | 页面 | `LobbyHallImage`、`LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyLeftActions`、`LobbyQuickActions`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](../pages/lobby.md) |
 | 选英雄覆盖层 / 候选行 / 详情层 | 页面 | `HeroPickOverlay` / `HeroPickList` / `HeroPickCard` / `HeroPickDetailLayer`（`client/pages/game/`） | [pages/game.md](../pages/game.md) |

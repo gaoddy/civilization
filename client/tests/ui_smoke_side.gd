@@ -71,6 +71,7 @@ func _check_shared_layer() -> void:
     _expect(UITheme.metric("hero-card-size") == 84, "英雄卡边长应为 84")
     _expect(UITheme.metric("shop-icon-size") == 56, "商店图标按钮应为 56")
     _expect(UITheme.metric("river-height") == 44, "河道高应为 44")
+    _expect(UITheme.metric("river-status-width") == 120, "河道状态块宽应为 120")
     _expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
     _expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
     _expect(UITheme.metric("opponent-hp-width") == 84, "对手血条宽应为 84")
@@ -481,6 +482,14 @@ func _check_recruit_river() -> void:
         river.queue_free()
         await get_tree().process_frame
         return
+    var status_size := Vector2(
+        UITheme.stage_metric("river-status-width"), UITheme.stage_metric("river-height")
+    )
+    _expect(
+        flip.size.is_equal_approx(status_size),
+        "招募状态块应固定为 %s，实际 %s" % [str(status_size), str(flip.size)],
+    )
+    _expect(flip.size.y == river.size.y, "招募状态块高度应等于河道高度")
     _expect(turn.text == TranslationServer.translate("ui.game.side_panel.turn") % 3, "河道中央应显示回合数")
     _expect(
         absf(turn.get_global_rect().get_center().x - river.get_global_rect().get_center().x) < 1.0,
@@ -530,11 +539,21 @@ func _check_combat_river() -> void:
     await get_tree().process_frame
     var turn_label: Label = river.find_child("CombatTurnLabel", true, false)
     var pill: Label = river.find_child("CombatStatusPill", true, false)
+    var block: Control = river.find_child("CombatStatusBlock", true, false)
     var gold: Label = river.find_child("CombatGoldTile", true, false)
     _expect(turn_label != null and turn_label.visible, "战斗河道应始终显示回合数")
     _expect(gold != null and gold.text.contains("6"), "战斗河道左侧应显示金币")
     _expect(pill != null, "战斗河道右端应有战斗中胶囊")
     _expect(river.find_child("RecruitCountdownFlip", true, false) == null, "战斗河道不应创建倒计时")
+    if block != null:
+        var status_size := Vector2(
+            UITheme.stage_metric("river-status-width"), UITheme.stage_metric("river-height")
+        )
+        _expect(
+            block.size.is_equal_approx(status_size),
+            "战斗状态块应固定为 %s，实际 %s" % [str(status_size), str(block.size)],
+        )
+        _expect(block.size.y == river.size.y, "战斗状态块高度应等于河道高度")
     if turn_label != null and pill != null:
         _expect(
             turn_label.text == TranslationServer.translate("ui.game.side_panel.turn") % 3,
@@ -1310,6 +1329,13 @@ func _check_countdown_touch_single_intent() -> void:
     var flip: Control = instance.find_child("RecruitCountdownFlip", true, false)
     _expect(flip != null, "河道右端应有倒计时翻转区域")
     if flip != null:
+        var phone_size := Vector2(
+            UITheme.stage_metric("river-status-width"), UITheme.stage_metric("river-height")
+        )
+        _expect(
+            flip.size.is_equal_approx(phone_size),
+            "手机端状态块应固定为 %s，实际 %s" % [str(phone_size), str(flip.size)],
+        )
         var captured: Array = []
         instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
         var center := flip.get_global_rect().get_center()
