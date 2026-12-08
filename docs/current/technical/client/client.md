@@ -570,6 +570,13 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - 资源：当前 10 个默认音效由 `make sfx` 调用 `scripts/gen_sfx.py` 合成，作为占位素材随源提交；正式素材可直接替换同名文件。`.import` 被 `client/.gitignore` 忽略，替换后运行 `make client-import`。
 - 测试：`tests/test_client_boundary.py` 断言 `Sfx` 注册与 10 个默认资源存在；`client/tests/ui_smoke.gd` 的 `_check_sfx_events`、`_check_sfx_freeze`、`_check_sfx_combat` 断言事件到 cue 的映射、次数与卡牌 id（含购入与置入棋盘的逐卡回落），并覆盖战斗开始/结束不重复与重连也播开始音；`client/tests/ui_smoke_combat.gd` 的 `_check_combat_ignores_started_at` 覆盖过期的 `startedAt` 不影响开场与首条动作。
 
+## 12. 代码规范
+
+- 缩进：GDScript 与 Godot 资源统一用 Tab（根目录 `.editorconfig`）；`tests/test_client_style.py` 的缩进用例随 `make client-check` 强制执行，新增文件与改动不得回退到空格。
+- 类型：`client/project.godot` 把 `untyped_declaration` 设为解析期错误，变量、参数、返回值与 `for` 迭代变量都必须显式标注类型；动态来源（`Dictionary.get`、JSON 解析、拖拽数据、可替换的桩对象）标注为 `Variant`。第三方 addon 通过 `gdscript/warnings/exclude_addons` 排除。
+- 类型强度：已知调用返回类型收紧到具体类型（`find_child` / `get_node_or_null` → `Node`，字面量数组按元素类型），只在语义上确实是动态值时使用 `Variant`。
+- 其余样式约束（颜色 / 字号 / 间距令牌、`UIControls` 工厂、页面入口组件化）同由 `tests/test_client_style.py` 与 `tests/test_client_boundary.py` 强制，随 `make client-check` 执行。
+
 ## 相关文档
 
 - [Steam 接入](../steam-integration.md)

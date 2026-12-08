@@ -27,6 +27,8 @@ var _gold_tile: Label = null
 
 func _init(river_mode := Mode.RECRUIT) -> void:
 	mode = river_mode
+	# 只有招募河道有倒计时；战斗河道不定义逐帧逻辑。
+	set_process(mode == Mode.RECRUIT)
 	name = "RecruitRiver" if mode == Mode.RECRUIT else "CombatRiver"
 	custom_minimum_size = Vector2(0, UITheme.stage_metric("river-height"))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

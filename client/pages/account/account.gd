@@ -42,13 +42,15 @@ func _ready() -> void:
 	_awaiting_account = true
 	_render()
 	GameStore.request_account()
+	# 倒计时只在发送验证码后运行，归零即停，避免整页常驻逐帧回调。
+	set_process(false)
 
 
 func _process(delta: float) -> void:
-	if _countdown_left <= 0.0:
-		return
 	_countdown_left = maxf(_countdown_left - delta, 0.0)
 	_update_code_button()
+	if _countdown_left <= 0.0:
+		set_process(false)
 
 
 func _build() -> void:
@@ -250,6 +252,7 @@ func _on_code_sent() -> void:
 	_countdown_left = float(COUNTDOWN_SECONDS)
 	_phone_section.set_status(tr("ui.account.code_sent"))
 	_update_code_button()
+	set_process(true)
 
 
 func _on_error() -> void:

@@ -66,8 +66,10 @@ func _init() -> void:
 	add_child(_empty)
 
 
+## 首次布局：容器在进入树后的第一批帧才给出真实宽度，最多重试 3 帧。
+## 契约：`_columns_ready` 置位前列数不可用；调用方不得假设本节点 `_ready()`
+## 返回时已经完成分列，需要列数时延后一帧再取。
 func _ready() -> void:
-	# 容器在首次布局时才会给出真实宽度；最多重试几帧，避免拿到零宽后停在单列占位。
 	for _i in range(3):
 		await get_tree().process_frame
 		_apply_columns()
@@ -87,7 +89,7 @@ func set_cards(ids: Array, selected_id: String, hero := false) -> void:
 ## 只更新选中描边，不重建已加载的卡面。
 func select(selected_id: String) -> void:
 	_selected = selected_id
-	for tile in _tiles:
+	for tile: Variant in _tiles:
 		if tile != null and is_instance_valid(tile):
 			tile.set_selected(str(tile.card_id) == selected_id)
 
@@ -183,7 +185,7 @@ func _apply_columns() -> void:
 	var card_width := floorf((available - float(columns - 1) * gap) / float(columns))
 	_card_size = Vector2(card_width, float(UITheme.card_face_height(int(card_width))))
 	_grid.columns = columns
-	for tile in _tiles:
+	for tile: Variant in _tiles:
 		if tile != null and is_instance_valid(tile):
 			tile.custom_minimum_size = _card_size
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL

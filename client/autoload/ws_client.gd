@@ -14,17 +14,13 @@ const MOBILE_URL := "ws://cooter.local:8080/ws"
 var url := default_url()
 ## 连接句柄：生产环境恒为 `WebSocketPeer`；冒烟可替换成只实现就绪状态的桩，
 ## 以便在没有服务端时验证「已连接」分支。`null` 表示未连接。
-var socket = null
+var socket: Variant = null
 
 var _want_connection := false
 var _was_open := false
 var _retry_left := 0.0
 var _counter := 0
 var _pending_reconnect := false
-
-
-func _ready() -> void:
-	set_process(true)
 
 
 func connect_to(target_url: String) -> void:
@@ -57,7 +53,7 @@ static func default_url_for(mobile: bool, steam := false) -> String:
 ## 非 IPv4 时原样返回，交给连接层报错。
 ##
 ## `wss://` 不做替换：平台入口证书只签域名，换成 IP 后 TLS 按 IP 校验会握手失败。
-static func prefer_ipv4_url(url: String, resolver = null) -> String:
+static func prefer_ipv4_url(url: String, resolver: Variant = null) -> String:
 	var sep := url.find("://")
 	if sep < 0:
 		return url
@@ -202,7 +198,7 @@ func _resume_session() -> void:
 
 
 func _on_packet(text: String) -> void:
-	var parsed = JSON.parse_string(text)
+	var parsed: Variant = JSON.parse_string(text)
 	if not (parsed is Dictionary):
 		return
 	if int(parsed.get("v", 0)) != 1:
@@ -212,7 +208,7 @@ func _on_packet(text: String) -> void:
 		return
 	var seq := int(parsed.get("seq", 0))
 	GameStore.last_seq = maxi(GameStore.last_seq, seq)
-	var payload = parsed.get("payload", {})
+	var payload: Variant = parsed.get("payload", {})
 	if not (payload is Dictionary):
 		payload = {}
 	GameStore.handle(type, payload)

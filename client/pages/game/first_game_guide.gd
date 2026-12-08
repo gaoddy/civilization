@@ -83,7 +83,7 @@ func _build() -> void:
 	margin.name = "GuideBarAnchor"
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right"]:
+	for side: Variant in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, UITheme.space("space-xl"))
 	margin.add_theme_constant_override("margin_top", UITheme.space("space-sm"))
 	# 手牌贴底后占据页面最下 146：提示条上移并留出悬停放大的余量。
@@ -145,11 +145,21 @@ func _build() -> void:
 	actions.add_child(_next)
 
 	visible = false
+	# 遮罩只在引导显示时逐帧跟随布局；隐藏后停掉逐帧回调。
+	visibility_changed.connect(_on_visibility_changed)
+	set_process(false)
+
+
+func _on_visibility_changed() -> void:
+	set_process(visible)
+	if visible:
+		_sync_shade()
+	else:
+		_clear_shade()
 
 
 func _process(_delta: float) -> void:
-	if visible:
-		_sync_shade()
+	_sync_shade()
 
 
 ## 顶部「提示」：从当前阶段对应的步骤开始，不读写本地记录。
@@ -255,7 +265,7 @@ func _set_bar(index: int, rect: Rect2) -> void:
 
 
 func _clear_shade() -> void:
-	for shade in _bars:
+	for shade: Variant in _bars:
 		shade.visible = false
 
 
@@ -263,7 +273,7 @@ func _clear_shade() -> void:
 func _target_rect(names: Array) -> Rect2:
 	var found := Rect2()
 	var has_target := false
-	for node_name in names:
+	for node_name: Variant in names:
 		var control := _find_control(str(node_name))
 		if control == null:
 			continue

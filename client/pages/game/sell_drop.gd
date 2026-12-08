@@ -24,6 +24,8 @@ var _hovering := false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_restore_style()
+	# 悬停校验只在拖拽进入后需要；没有悬停时不逐帧检查。
+	set_process(false)
 
 
 func _notification(what: int) -> void:
@@ -43,6 +45,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		_hovering = true
 		add_theme_stylebox_override("panel", UITheme.panel_style(hover_variant))
 		hover_changed.emit(true, _refund(data))
+		set_process(true)
 	return true
 
 
@@ -70,10 +73,12 @@ func _refund(data: Variant) -> int:
 
 func _clear_hover() -> void:
 	if not _hovering:
+		set_process(false)
 		return
 	_hovering = false
 	_restore_style()
 	hover_changed.emit(false, 0)
+	set_process(false)
 
 
 func _restore_style() -> void:
