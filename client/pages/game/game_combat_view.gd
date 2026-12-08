@@ -2,6 +2,7 @@ class_name GameCombatView
 extends PanelContainer
 ## 战斗组合：高 438 = 对手英雄行 84 + 6 + 对手行 146 + 6 + 河道 44 + 6 + 我方行 146。
 ##
+## 对手英雄行与自己英雄行同组件、同布局，只展示对方英雄与技能，不显示其他身份信息。
 ## 演示进度由 `CombatPlayback` 纯数据播放器驱动；页面只负责在演示中调用
 ## `advance()`，本视图不发送任何意图。演示播完后发出一次英雄对冲请求，
 ## 河道只保留回合数，不再追加胜负文字。
@@ -13,7 +14,8 @@ signal hero_clash_requested(winner_side: String, damage: int)
 var detail: DetailLayer = null
 
 var _state: GameUiState = null
-var _opponent_view: GameOpponentView
+var _opponent_hero_row: GameHeroRow
+var _opponent_waiting: Label
 var _river: GameRiver
 var _opponent_row: HFlowContainer
 var _own_row: HFlowContainer
@@ -39,7 +41,7 @@ func _init() -> void:
 	name = "CombatPanel"
 	add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	custom_minimum_size = Vector2(
-		0, UITheme.stage_metric("hero-card-size")
+		0, UITheme.stage_metric("hero-row-height")
 			+ UITheme.stage_metric("minion-card-height") * 2
 			+ UITheme.stage_metric("river-height")
 			+ _stage_gap() * 3
@@ -52,8 +54,19 @@ func _init() -> void:
 	body.add_theme_constant_override("separation", UITheme.space("space-none"))
 	add_child(body)
 
-	_opponent_view = GameOpponentView.new()
-	body.add_child(_opponent_view)
+	_opponent_hero_row = GameHeroRow.new()
+	_opponent_hero_row.name = "OpponentHeroRow"
+	_opponent_hero_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(_opponent_hero_row)
+
+	# 等待配对时用同高占位保持河道位置；有对手时由英雄行替换。
+	_opponent_waiting = UIControls.empty_hint(tr("ui.game.side_panel.waiting_match"))
+	_opponent_waiting.name = "OpponentWaiting"
+	_opponent_waiting.custom_minimum_size = Vector2(0, UITheme.stage_metric("hero-row-height"))
+	_opponent_waiting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_opponent_waiting.visible = false
+	body.add_child(_opponent_waiting)
+
 	body.add_child(_gap("CombatOpponentGap", _stage_gap()))
 
 	var opponent_center := CenterContainer.new()
@@ -109,12 +122,12 @@ func _new_flow_row(node_name: String) -> HFlowContainer:
 
 func set_detail(value: DetailLayer) -> void:
 	detail = value
-	_opponent_view.detail = value
+	_opponent_hero_row.detail = value
 
 
 func refresh(state: GameUiState) -> void:
 	_state = state
-	_opponent_view.refresh(state)
+	_refresh_opponent(state)
 	_river.refresh(state)
 	if not GameStore.combat_is_current():
 		UIControls.clear(_opponent_row)
@@ -128,6 +141,33 @@ func refresh(state: GameUiState) -> void:
 		_start_combat(combat)
 	_render_combat_rows()
 	_refresh_combat_banner()
+
+
+## 对手行：只展示对方英雄与其技能，与本人英雄行同组件；无对手时显示等待配对。
+func _refresh_opponent(state: GameUiState) -> void:
+	var opponent_id := CardText.optional_text(state.view.get("opponentPlayerId"))
+	var player := _player(state.view, opponent_id)
+	var hero_id := CardText.optional_text(player.get("heroCardId"))
+	var has_opponent := opponent_id != "" and hero_id != ""
+	_opponent_hero_row.visible = has_opponent
+	_opponent_waiting.visible = not has_opponent
+	if not has_opponent:
+		return
+	_opponent_hero_row.present_readonly(
+		hero_id,
+		int(player.get("hp", 0)),
+		state.hp_cap,
+	)
+
+
+## 在视图玩家列表里按 id 取条目；缺失返回空字典。
+func _player(view: Dictionary, player_id: String) -> Dictionary:
+	if player_id == "":
+		return {}
+	for player: Variant in view.get("players", []):
+		if player is Dictionary and str(player.get("playerId", "")) == player_id:
+			return player
+	return {}
 
 
 ## 进入非战斗阶段时丢弃本场演示归属，下一场战斗从头播放。
@@ -356,7 +396,7 @@ func _reconcile_row(row: HFlowContainer, minions: Array) -> void:
 
 ## 对手英雄卡：对冲演出的对手方来源；重建中或等待配对时为 null。
 func opponent_hero_card() -> Control:
-	return _opponent_view.hero_card()
+	return _opponent_hero_row.hero_card()
 
 
 ## 战斗河道的全局矩形：对冲的相遇点以它的中心为准。

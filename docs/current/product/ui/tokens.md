@@ -57,7 +57,7 @@
 | --- | --- | --- |
 | `font-micro` | 8 | 图标按钮的费用与次数角标 |
 | `font-caption` | 11 | 元信息、关键词、标记 |
-| `font-body-sm` | 12 | 手牌、胶囊按钮与对手身份行 |
+| `font-body-sm` | 12 | 手牌、胶囊按钮与英雄行状态文案 |
 | `font-body` | 14 | 区块标题、按钮 |
 | `font-title` | 16 | 随从攻防、英雄名 |
 | `font-title-lg` | 18 | 图鉴详情的卡名 |
@@ -83,7 +83,7 @@
 | `space-2xl` | 24 | | | |
 | `space-3xl` | 32 | | `radius-none` | 0 |
 
-语义透明度：`opacity-dim` = 0.45，用于被淘汰的座位行、幽灵身份块与禁用图标，经 `UIControls.apply_dim` 或 `alpha("color-white", ...)` 应用；`freeze-overlay-alpha` = 0.22，用于冻结蒙层自身，经 `self_modulate.a` 应用，不向下压暗冰晶与「冻」字；`preview-dim` = 0.7，用于卡面预览压暗；遮罩透明度 `scrim-alpha` = 0.55、`scrim-alpha-friends` = 0.58、`scrim-alpha-strong` = 0.6、`scrim-alpha-gallery` = 0.62、`scrim-alpha-choice` = 0.72，按弹层场景取值；页面容器语义面板 `page-surface-alpha` = 0.92，经 `alpha("color-surface", opacity("page-surface-alpha"))` 应用；大厅装饰透明度 `lobby-rank-ring-alpha` = 0.08（段位卡淡金环），只作装饰，不承载状态。
+语义透明度：`opacity-dim` = 0.45，用于被淘汰的座位行与禁用图标，经 `UIControls.apply_dim` 或 `alpha("color-white", ...)` 应用；`freeze-overlay-alpha` = 0.22，用于冻结蒙层自身，经 `self_modulate.a` 应用，不向下压暗冰晶与「冻」字；`preview-dim` = 0.7，用于卡面预览压暗；遮罩透明度 `scrim-alpha` = 0.55、`scrim-alpha-friends` = 0.58、`scrim-alpha-strong` = 0.6、`scrim-alpha-gallery` = 0.62、`scrim-alpha-choice` = 0.72，按弹层场景取值；页面容器语义面板 `page-surface-alpha` = 0.92，经 `alpha("color-surface", opacity("page-surface-alpha"))` 应用；大厅装饰透明度 `lobby-rank-ring-alpha` = 0.08（段位卡淡金环），只作装饰，不承载状态。
 
 ## 5. 组件与场景度量
 
@@ -102,7 +102,6 @@
 | `hero-card-size` | 84 | 对局页英雄卡边长；售货员与对手英雄复用同一尺寸，方形卡与英雄行同高，头像裁切铺满整卡 |
 | `shop-icon-size` | 56 | 商店升时代、刷新、冻结与英雄技能图标按钮边长；与被动行 24、间距 4 合计填满英雄行 84 |
 | `recruit-shop-gap` | 6 | 招募组合中商店整体到河道的间距，与战斗组合的舞台间距一致 |
-| `opponent-hp-width` | 84 | 战斗阶段对手身份列与血量条宽度，与英雄卡同宽；手机 64 |
 | `seat-detail-width` | 236 | 座位悬停详情面板宽度，比通用详情宽一档以容纳一行战报 |
 | `detail-minion-width` | 280 | 棋盘与战斗随从详情单列宽度 |
 | `detail-minion-width-dense` | 360 | 来源超过 8 行时的双列宽度；只有大于基础宽度时才生效 |
@@ -120,7 +119,7 @@
 | `hero-pick-confirm-width` | 240 | 选英雄覆盖层确认按钮固定宽度，水平居中，不随候选行撑满 |
 | `hero-pick-confirm-height` | 48 | 选英雄覆盖层确认按钮视觉高度，比通用操作按钮高一档，桌面与手机一致 |
 | `room-hero-detail-width` | 280 | 旧房间英雄详情宽度；当前实现不使用，保留令牌，手机 200 |
-| `seat-hp-bar-height` | 6 | 座位行与战斗对手身份块的血量条高度 |
+| `seat-hp-bar-height` | 6 | 座位行的血量条高度 |
 | `seat-detail-hp-bar-height` | 16 | 座位详情里叠「当前/上限」数字的生命条高度，圆角取高度一半 |
 | `rank-badge-size` | 18 | 座位行名次圆形角标直径，圆角取直径一半；圆心收在头像内左上 |
 | `freeze-crystal-gap` | 14 | 冻结冰晶细线间距 |
@@ -187,7 +186,6 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `hero-row-height-compact` | 76 | iPhone 英雄行高度，由技能列 48 与被动行 24、间距 4 撑开 |
 | `hero-card-size-compact` | 64 | iPhone 英雄卡、售货员与对手英雄卡边长；英雄行高于 64 时保持正方形居中 |
 | `shop-icon-size-compact` | 48 | iPhone 商店升时代、刷新、冻结与英雄技能图标按钮边长 |
-| `opponent-hp-width-compact` | 64 | iPhone 对手身份列与血量条宽度 |
 | `status-dialog-width-compact` | 280 | iPhone 对局状态模态的提示面板宽度 |
 | `portrait-size-compact` | 48 | iPhone `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长 |
 | `room-hero-detail-width-compact` | 200 | 旧房间英雄详情宽度；当前实现不使用，保留令牌 |

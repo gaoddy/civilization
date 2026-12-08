@@ -196,7 +196,6 @@ const SCENARIO := {
 	# 图标按钮填满英雄行高度：被动 24 + 间距 4 + 图标 56 = 84。
 	"shop-icon-size": 56,
 	"recruit-shop-gap": 6,
-	"opponent-hp-width": 84,
 	"avatar-sm": 22,
 	"avatar-md": 30,
 	"avatar-lg": 38,
@@ -267,7 +266,6 @@ const SCENARIO := {
 	"river-gold-width-compact": 64,
 	"river-gold-height-compact": 20,
 	"recruit-shop-gap-compact": 4,
-	"opponent-hp-width-compact": 64,
 	"status-dialog-width-compact": 280,
 	"portrait-size-compact": 48,
 	# 左栏 8 席需在 960×540 下一屏放下，座位行按紧凑值收缩。

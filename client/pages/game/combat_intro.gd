@@ -6,7 +6,7 @@ extends PopupLayer
 ## 显示期间由 `GameCombatView` 暂停演示推进。覆盖层忽略鼠标，不抢详情与输入；
 ## 遮罩与居中由 `PopupLayer` 承担。
 ##
-## 身份取法与 `GameOpponentView` 一致：`heroCardId` 决定名字、底色与头像；
+## 身份取法与战斗对手行一致：`heroCardId` 决定名字、底色与头像；
 ## 幽灵战对手块压暗并追加「幽灵」角标；对手缺失时回退首字色块与「未知英雄」。
 
 ## 开场总时长。

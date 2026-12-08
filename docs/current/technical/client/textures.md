@@ -81,7 +81,7 @@
 | 选英雄候选卡 | `HeroPickCard._build` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/hero_pick_card.gd` | 选英雄覆盖层 |
 | 头像框 | `AvatarFrame.set_art` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/base/avatar_frame.gd` | 以下头像组件 |
 | 头像块 | `Avatar.create` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/avatar.gd` | 对局左侧座位列表 |
-| 对局英雄卡 | `GameHeroCard.refresh` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_hero_card.gd` | 英雄行、战斗对手身份块 |
+| 对局英雄卡 | `GameHeroCard.refresh` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_hero_card.gd` | 英雄行、战斗对手行 |
 | 对局头像块 | `GamePortrait.setup` | 头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_portrait.gd` | 战斗开场两侧、商店售货员 |
 | 售货员入口 | `GameShopView.SELLER_ART` | 售货员头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_shop_view.gd` | 商店操作行 |
 | 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |

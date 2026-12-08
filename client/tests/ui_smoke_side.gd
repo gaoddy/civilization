@@ -25,7 +25,7 @@ func _ready() -> void:
 	await _check_freeze_toggle()
 	await _check_recruit_view()
 	await _check_minion_ability_badges()
-	await _check_opponent_view()
+	await _check_opponent_hero_row()
 	await _check_recruit_stage()
 	await _check_countdown_flip()
 	await _check_countdown_touch_single_intent()
@@ -74,7 +74,6 @@ func _check_shared_layer() -> void:
 	_expect(UITheme.metric("river-status-width") == 120, "河道状态块宽应为 120")
 	_expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
 	_expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
-	_expect(UITheme.metric("opponent-hp-width") == 84, "对手血条宽应为 84")
 	_expect(UITheme.metric("river-gold-width") == 72, "河道金币宽应为 72")
 	_expect(UITheme.metric("river-gold-height") == 24, "河道金币高应为 24")
 	_expect(UITheme.metric("portrait-size") == 64, "头像尺寸应为 64")
@@ -1044,27 +1043,17 @@ func _check_minion_ability_badges() -> void:
 	await get_tree().process_frame
 
 
-## 对手视图：普通对手显示头像、名字与血量条；幽灵战换身份块并去掉血量条；
-## 对手为空时显示等待配对。
-func _check_opponent_view() -> void:
+## 对手英雄行：只显示对手英雄卡与技能，不显示名字、名次、血量条等其他身份信息。
+func _check_opponent_hero_row() -> void:
 	var host: Control = await _host(Vector2(1148, 84))
-	var opponent := GameOpponentView.new()
-	host.add_child(opponent)
+	var row := GameHeroRow.new()
+	host.add_child(row)
 	await get_tree().process_frame
 
-	var view := FixtureScript.game_view()
-	view["opponentPlayerId"] = "p2"
-	GameStore.turn = 3
-	_clear_combat()
-	opponent.refresh(_state_for(Protocol.PHASE_COMBAT, view))
+	row.present_readonly("edison", 27, 40)
 	await get_tree().process_frame
-	var normal: Control = opponent.find_child("OpponentIdentity", true, false)
-	var portrait: Control = opponent.find_child("OpponentPortrait", true, false)
-	_expect(normal != null, "普通对手应显示身份块")
-	_expect(
-		portrait != null and portrait is GameHeroCard,
-		"对手头像应复用英雄卡组件",
-	)
+	var portrait: Control = row.find_child("HeroCard", true, false)
+	_expect(portrait != null and portrait is GameHeroCard, "对手行应复用英雄卡组件")
 	_expect(
 		portrait != null and portrait.custom_minimum_size == Vector2(84, 84),
 		"对手英雄卡应为 84×84",
@@ -1073,52 +1062,36 @@ func _check_opponent_view() -> void:
 		portrait != null and portrait.size == Vector2(84, 84),
 		"对手英雄卡桌面档位应保持 84×84，实际 %s" % str(portrait.size if portrait != null else Vector2.ZERO),
 	)
-	_expect(
-		_node_text(opponent).contains("机器人C"),
-		"对手视图应显示展示名，实际「%s」" % _node_text(opponent),
-	)
-	_expect(opponent.find_child("HpBar", true, false) != null, "普通对手应有血量条")
 	var hp_plate: Control = portrait.find_child("HeroHpPlate", true, false) if portrait != null else null
-	_expect(hp_plate != null and hp_plate.visible, "普通对手英雄卡应显示生命牌")
+	_expect(hp_plate != null and hp_plate.visible, "对手英雄卡应显示生命牌")
 	_expect(
-		portrait != null and portrait.find_child("AvatarFrameArt", true, false) != null,
-		"对手头像有素材时应显示头像图",
+		row.find_child("AvatarFrameArt", true, false) != null,
+		"对手英雄有素材时应显示头像图",
 	)
-
-	var ghost_view := FixtureScript.game_view()
-	ghost_view["opponentPlayerId"] = "p2"
-	GameStore.phase = Protocol.PHASE_COMBAT
-	_set_combat({"mirror": true})
-	opponent.refresh(_state_for(Protocol.PHASE_COMBAT, ghost_view))
-	await get_tree().process_frame
-	_expect(opponent.find_child("GhostIdentity", true, false) != null, "幽灵战应显示幽灵身份块")
-	_expect(opponent.find_child("GhostBadge", true, false) != null, "幽灵战应有幽灵角标")
-	_expect(opponent.find_child("HpBar", true, false) == null, "幽灵战不应显示血量条")
-	var ghost_portrait: Control = opponent.find_child("OpponentPortrait", true, false)
-	var ghost_plate: Control = (
-		ghost_portrait.find_child("HeroHpPlate", true, false) if ghost_portrait != null else null
-	)
-	_expect(ghost_plate != null and not ghost_plate.visible, "幽灵战英雄卡应隐藏生命牌")
-	_clear_combat()
-
-	var empty_view := FixtureScript.game_view()
-	empty_view["opponentPlayerId"] = null
-	opponent.refresh(_state_for(Protocol.PHASE_COMBAT, empty_view))
-	await get_tree().process_frame
-	_expect(opponent.find_child("OpponentPortrait", true, false) == null, "无对手时不应显示头像")
+	_expect(row.find_child("HeroPassive0", true, false) != null, "对手行应显示被动技能标记")
+	var power: GameIconButton = row.find_child("HeroPowerButton0", true, false)
+	_expect(power != null and power.is_visible_in_tree(), "对手行应显示主动技能图标")
+	if power != null:
+		_expect(power.disabled, "对手主动技能应置灰只读")
+		_expect(not power.uses_visible, "对手主动技能不显示剩余次数")
+		_expect(
+			power.tooltip_text.contains(CardDB.skill_name("invention-factory")),
+			"对手主动技能 tooltip 应包含技能名",
+		)
+	_expect(row.find_child("HpBar", true, false) == null, "对手行不应显示血量条")
 	_expect(
-		_node_text(opponent).contains(TranslationServer.translate("ui.game.side_panel.waiting_match")),
-		"无对手时应显示等待配对",
+		not _node_text(row).contains("机器人C"),
+		"对手行不应显示名字等身份文案",
 	)
 
-	# 手机档位：身份列被窄宽挤压后比英雄卡高，英雄卡必须保持正方形并居中，不被拉伸成长方形。
+	# 手机档位：英雄卡保持 64×64 的正方形。
 	ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
 	var compact_host: Control = await _host(Vector2(960, 540))
-	var compact_opponent := GameOpponentView.new()
-	compact_host.add_child(compact_opponent)
-	compact_opponent.refresh(_state_for(Protocol.PHASE_COMBAT, view))
+	var compact_row := GameHeroRow.new()
+	compact_host.add_child(compact_row)
+	compact_row.present_readonly("edison", 27, 40)
 	await get_tree().process_frame
-	var compact_portrait: Control = compact_opponent.find_child("OpponentPortrait", true, false)
+	var compact_portrait: Control = compact_row.find_child("HeroCard", true, false)
 	_expect(compact_portrait != null, "手机档位对手应显示头像")
 	if compact_portrait != null:
 		_expect(
@@ -1182,7 +1155,9 @@ func _check_recruit_stage() -> void:
 
 	# 英雄行 84，英雄卡 84×84；头像铺满，右下角只显示当前生命。
 	var hero_row: Control = instance.find_child("HeroRow", true, false)
-	var hero_card: Control = instance.find_child("HeroCard", true, false)
+	var hero_card: Control = (
+		hero_row.find_child("HeroCard", true, false) if hero_row != null else null
+	)
 	_expect(
 		hero_row != null and is_equal_approx(hero_row.size.y, 84.0),
 		"英雄行高应为 84，实际 %.1f" % (0.0 if hero_row == null else hero_row.size.y),
@@ -1215,7 +1190,9 @@ func _check_recruit_stage() -> void:
 				"生命牌应贴英雄卡右下角",
 			)
 
-	var power: Control = instance.find_child("HeroPowerButton0", true, false)
+	var power: Control = (
+		hero_row.find_child("HeroPowerButton0", true, false) if hero_row != null else null
+	)
 	_expect(power != null and power.size == _icon_size(), "英雄技能图标应取 shop-icon-size 边长")
 	if power != null:
 		_expect(power.find_child("HeroPower0CostBadge", true, false) != null, "技能应有费用角标")
@@ -1387,12 +1364,21 @@ func _check_combat_stage() -> void:
 	_expect(recruit != null and not recruit.visible, "战斗阶段不应显示招募组合")
 	_expect(combat != null and combat.visible, "战斗阶段应显示战斗组合")
 
-	var opponent: Control = instance.find_child("OpponentView", true, false)
-	_expect(opponent != null and opponent.is_visible_in_tree(), "战斗阶段顶部应显示对手身份块")
+	var opponent: Control = instance.find_child("OpponentHeroRow", true, false)
+	_expect(opponent != null and opponent.is_visible_in_tree(), "战斗阶段顶部应显示对手英雄行")
 	if opponent != null:
-		var text := _node_text(opponent)
-		_expect(text.contains("机器人C"), "战斗阶段应显示对手英雄名")
-		_expect(opponent.find_child("HpBar", true, false) != null, "对手身份应显示血量条")
+		_expect(opponent.find_child("HeroCard", true, false) != null, "对手行应显示英雄卡")
+		_expect(opponent.find_child("HeroPassive0", true, false) != null, "对手行应显示被动技能标记")
+		var opponent_power: Control = opponent.find_child("HeroPowerButton0", true, false)
+		_expect(
+			opponent_power != null and opponent_power.is_visible_in_tree(),
+			"战斗阶段对手主动技能图标应保留",
+		)
+		_expect(opponent.find_child("HpBar", true, false) == null, "对手行不应显示血量条")
+		_expect(
+			not _node_text(opponent).contains("机器人C"),
+			"对手行不应显示名字等身份文案",
+		)
 
 	var pill: Label = instance.find_child("CombatStatusPill", true, false)
 	_expect(
@@ -1401,8 +1387,13 @@ func _check_combat_stage() -> void:
 		"战斗河道右端应显示战斗中",
 	)
 
-	var hero_card: Control = instance.find_child("HeroCard", true, false)
-	var power: Control = instance.find_child("HeroPowerButton0", true, false)
+	var hero_row: Control = instance.find_child("HeroRow", true, false)
+	var hero_card: Control = (
+		hero_row.find_child("HeroCard", true, false) if hero_row != null else null
+	)
+	var power: Control = (
+		hero_row.find_child("HeroPowerButton0", true, false) if hero_row != null else null
+	)
 	_expect(hero_card != null and hero_card.is_visible_in_tree(), "战斗阶段英雄卡应保留")
 	_expect(
 		power == null or not power.is_visible_in_tree(),
@@ -1419,6 +1410,38 @@ func _check_combat_stage() -> void:
 
 	await _unmount(instance)
 
+	# 手机档位：对手行改用英雄行后战斗组合 322 高；两组合同样贴底，河道全局位置一致。
+	ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
+	var phone_view := _base_view(Protocol.PHASE_COMBAT)
+	phone_view["opponentPlayerId"] = "p2"
+	var phone_combat := await _mount(phone_view, FixtureScript.combat_result())
+	var combat_river_y := -1.0
+	if phone_combat != null:
+		var phone_panel: Control = phone_combat.find_child("CombatPanel", true, false)
+		var phone_river: Control = phone_combat.find_child("CombatRiver", true, false)
+		_expect(
+			phone_panel != null and is_equal_approx(phone_panel.size.y, 322.0),
+			"手机档位战斗组合应为 322，实际 %.1f"
+				% (phone_panel.size.y if phone_panel != null else -1.0),
+		)
+		if phone_river != null:
+			combat_river_y = phone_river.get_global_rect().position.y
+		await _unmount(phone_combat)
+	var phone_recruit := await _mount(_base_view(Protocol.PHASE_RECRUIT))
+	if phone_recruit != null:
+		var recruit_river: Control = phone_recruit.find_child("RecruitRiver", true, false)
+		_expect(
+			recruit_river != null and combat_river_y >= 0.0
+				and is_equal_approx(recruit_river.get_global_rect().position.y, combat_river_y),
+			"手机档位切换阶段河道不应移动，招募 %.1f / 战斗 %.1f"
+				% [
+					recruit_river.get_global_rect().position.y if recruit_river != null else -1.0,
+					combat_river_y,
+				],
+		)
+		await _unmount(phone_recruit)
+	ScreenProfile.set_device_for_test("")
+
 
 ## 本人淘汰只影响英雄行：显示观战提示并隐藏英雄卡，不拦截对手展示。
 func _check_eliminated_stage() -> void:
@@ -1433,8 +1456,12 @@ func _check_eliminated_stage() -> void:
 		return
 
 	var hero_row: Control = instance.find_child("HeroRow", true, false)
-	var eliminated: Label = instance.find_child("EliminatedLabel", true, false)
-	var hero_card: Control = instance.find_child("HeroCard", true, false)
+	var eliminated: Label = (
+		hero_row.find_child("EliminatedLabel", true, false) if hero_row != null else null
+	)
+	var hero_card: Control = (
+		hero_row.find_child("HeroCard", true, false) if hero_row != null else null
+	)
 	_expect(
 		eliminated != null and eliminated.is_visible_in_tree()
 			and eliminated.text == TranslationServer.translate("ui.game.side_panel.eliminated"),
@@ -1442,14 +1469,14 @@ func _check_eliminated_stage() -> void:
 	)
 	_expect(hero_card != null and not hero_card.is_visible_in_tree(), "已淘汰时应隐藏英雄卡")
 	_expect(
-		hero_row != null and instance.find_child("OpponentView", true, false).is_visible_in_tree(),
+		hero_row != null and instance.find_child("OpponentHeroRow", true, false).is_visible_in_tree(),
 		"本人淘汰不应拦截对手展示",
 	)
 
 	await _unmount(instance)
 
 
-## 幽灵战：对手身份块带幽灵角标，不显示血量条。
+## 幽灵战：对手行与普通战一致，不压暗、不加角标，英雄卡照常显示生命牌。
 func _check_ghost_stage() -> void:
 	var view := _base_view(Protocol.PHASE_COMBAT)
 	view["opponentPlayerId"] = "p2"
@@ -1460,15 +1487,17 @@ func _check_ghost_stage() -> void:
 	if instance == null:
 		return
 
-	var opponent: Control = instance.find_child("OpponentView", true, false)
-	_expect(opponent != null, "幽灵战应有对手身份块")
+	var opponent: Control = instance.find_child("OpponentHeroRow", true, false)
+	_expect(opponent != null, "幽灵战应有对手英雄行")
 	if opponent != null:
-		_expect(opponent.find_child("GhostIdentity", true, false) != null, "幽灵战应换成幽灵身份块")
-		_expect(opponent.find_child("GhostBadge", true, false) != null, "幽灵战应标注幽灵")
-		_expect(
-			opponent.find_child("HpBar", true, false) == null,
-			"幽灵战不应显示血量条",
+		_expect(opponent.find_child("GhostIdentity", true, false) == null, "幽灵战不再切换身份块")
+		_expect(opponent.find_child("GhostBadge", true, false) == null, "幽灵战不显示幽灵角标")
+		var portrait: Control = opponent.find_child("HeroCard", true, false)
+		var hp_plate: Control = (
+			portrait.find_child("HeroHpPlate", true, false) if portrait != null else null
 		)
+		_expect(hp_plate != null and hp_plate.visible, "幽灵战英雄卡照常显示生命牌")
+		_expect(opponent.modulate == Color.WHITE, "幽灵战对手行不应压暗")
 
 	await _unmount(instance)
 

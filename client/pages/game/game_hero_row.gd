@@ -4,6 +4,7 @@ extends HBoxContainer
 ##
 ## 只发技能按钮信号（带技能 id）；是否可点由 `refresh(state)` 按页面门控决定。
 ## 被动技能只按英雄卡展示，不参与交互、不置灰，也不发信号。
+## `present_readonly()` 复用同一布局只读展示对手英雄与技能，不显示其他身份信息。
 
 ## 技能按钮被点按：参数为该技能的 id。
 signal hero_power_pressed(skill_id: String)
@@ -88,6 +89,22 @@ func refresh(state: GameUiState) -> void:
 	_eliminated_label.visible = eliminated
 	_sync_passive_chips(hero_id)
 	_refresh_powers(state, eliminated)
+
+
+## 只读展示某位玩家的英雄与技能：战斗阶段顶部对手行使用，与自己英雄行同布局。
+##
+## 对手的技能次数与可用性不在视图里，主动技能按英雄卡静态技能表推出并全部置灰；
+## 不显示名字、名次、血量条等身份信息，生命只落在英雄卡的生命牌上。
+func present_readonly(hero_id: String, hp: int, hp_cap: int) -> void:
+	_in_combat = false
+	_hero_card.refresh(hero_id, hp, hp_cap)
+	_hero_card.visible = true
+	_side.visible = true
+	_eliminated_label.visible = false
+	if hero_id != "" and detail != null and is_instance_valid(detail):
+		detail.track(_hero_card, {"detail_kind": "hero", "heroId": hero_id})
+	_sync_passive_chips(hero_id)
+	_refresh_powers_readonly(_active_skill_ids(hero_id))
 
 
 ## 技能按钮的全局矩形：瞄准弧线的起点；未知技能返回空矩形。
@@ -185,6 +202,38 @@ func _passive_tooltip(skill_id: String) -> String:
 	return "\n".join(lines)
 
 
+## 英雄卡上的主动技能 id：按 `skills` 顺序取 `cost` 非 null 的条目。
+func _active_skill_ids(hero_id: String) -> PackedStringArray:
+	var ids := PackedStringArray()
+	for raw_id: Variant in CardDB.hero(hero_id).get("skills", []):
+		var skill_id := str(raw_id)
+		var skill := CardDB.skill(skill_id)
+		if skill.is_empty() or skill.get("cost") == null:
+			continue
+		ids.append(skill_id)
+	return ids
+
+
+## 只读技能列：按 id 保持按钮集合，全部置灰、不接信号、不显示剩余次数。
+func _refresh_powers_readonly(ids: PackedStringArray) -> void:
+	_sync_power_button_ids(ids, false)
+	for skill_id in ids:
+		var button: GameIconButton = _power_buttons.get(skill_id)
+		if button == null:
+			continue
+		var cost := CardDB.skill_cost(skill_id)
+		button.visible = true
+		button.set_cost(cost)
+		button.set_uses(1)
+		button.uses_visible = false
+		button.disabled = true
+		button.set_active(false)
+		var lines := PackedStringArray([CardDB.skill_name(skill_id)])
+		if cost >= 0:
+			lines.append(tr("ui.game.detail.cost_value") % cost)
+		button.tooltip_text = "\n".join(lines)
+
+
 ## 按视图中主动技能的 id 与顺序保持按钮集合；列表变化时重建。
 func _sync_power_buttons(powers: Array) -> void:
 	var ids := PackedStringArray()
@@ -194,6 +243,11 @@ func _sync_power_buttons(powers: Array) -> void:
 		var skill_id := CardText.optional_text(power.get("skillId"))
 		if skill_id != "":
 			ids.append(skill_id)
+	_sync_power_button_ids(ids, true)
+
+
+## 按技能 id 保持按钮集合；只读行不连接信号，避免误发意图。
+func _sync_power_button_ids(ids: PackedStringArray, interactive: bool) -> void:
 	var current := PackedStringArray()
 	for skill_id: Variant in _power_buttons:
 		current.append(skill_id)
@@ -209,8 +263,9 @@ func _sync_power_buttons(powers: Array) -> void:
 		button.name = "HeroPowerButton%d" % index
 		button.uses_visible = true
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		button.pressed.connect(func() -> void: hero_power_pressed.emit(skill_id))
-		button.button_down.connect(func() -> void: hero_power_down.emit(skill_id))
+		if interactive:
+			button.pressed.connect(func() -> void: hero_power_pressed.emit(skill_id))
+			button.button_down.connect(func() -> void: hero_power_down.emit(skill_id))
 		_powers.add_child(button)
 		_power_buttons[skill_id] = button
 

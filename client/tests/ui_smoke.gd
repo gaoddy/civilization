@@ -999,7 +999,10 @@ func _check_game() -> void:
 		await _push_motion(instance, Vector2(-40, -40))
 		_expect(not detail.is_visible_in_tree(), "移出商店卡矩形应隐藏详情面板")
 	# 生命与金币随英雄行展示：英雄卡只显示当前生命，金币在英雄侧列。
-	var hero_card: Node = instance.find_child("HeroCard", true, false)
+	var hero_row: Node = instance.find_child("HeroRow", true, false)
+	var hero_card: Node = (
+		hero_row.find_child("HeroCard", true, false) if hero_row != null else null
+	)
 	var hero_text := "缺失" if hero_card == null else _node_text(hero_card)
 	_expect(
 		hero_card != null and hero_text.contains("35"),
@@ -1148,7 +1151,11 @@ func _check_game_layout() -> void:
 		shop_text.contains(str(int(shop_card.get("health", 0)))),
 		"商店卡应显示原始生命值：%s" % shop_text,
 	)
-	_expect(instance.find_child("HeroCard", true, false) != null, "英雄行应显示我的英雄卡")
+	var hero_row: Node = instance.find_child("HeroRow", true, false)
+	_expect(
+		hero_row != null and hero_row.find_child("HeroCard", true, false) != null,
+		"英雄行应显示我的英雄卡",
+	)
 	instance.queue_free()
 	GameStore.view = {}
 	_clear_combat()
@@ -1551,9 +1558,14 @@ func _check_combat_layout() -> void:
 		end_button == null or not end_button.is_visible_in_tree(),
 		"战斗阶段不应显示结束招募按钮",
 	)
-	var power_button: Node = instance.find_child("HeroPowerButton0", true, false)
+	var hero_row: Node = instance.find_child("HeroRow", true, false)
+	var power_button: Node = (
+		hero_row.find_child("HeroPowerButton0", true, false) if hero_row != null else null
+	)
 	_expect(power_button != null and not power_button.visible, "演示期间不应显示英雄技能按钮")
-	var passive_mark: Node = instance.find_child("HeroPassive0", true, false)
+	var passive_mark: Node = (
+		hero_row.find_child("HeroPassive0", true, false) if hero_row != null else null
+	)
 	_expect(
 		passive_mark != null and passive_mark.is_visible_in_tree(),
 		"演示期间被动技能标记应保留",
@@ -3463,7 +3475,10 @@ func _check_skill_aim() -> void:
 	if instance == null:
 		return
 	var aim: Node = instance.find_child("AimLayer", true, false)
-	var power: Node = instance.find_child("HeroPowerButton0", true, false)
+	var hero_row: Node = instance.find_child("HeroRow", true, false)
+	var power: Node = (
+		hero_row.find_child("HeroPowerButton0", true, false) if hero_row != null else null
+	)
 	var card := _board_card(instance, "mi_1")
 	var detail: Node = instance.find_child("MinionDetailLayer", true, false)
 	_expect(aim != null and power != null and card != null, "技能瞄准夹具缺少节点")

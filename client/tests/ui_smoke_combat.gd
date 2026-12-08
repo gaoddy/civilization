@@ -656,12 +656,12 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 	_expect(instance.find_child("CombatOpponentStrip", true, false) == null, "战斗视图不应有对手英雄条（%s）" % stage)
 	_expect(instance.find_child("CombatSelfStrip", true, false) == null, "战斗视图不应有我方英雄条（%s）" % stage)
 
-	var opponent_view: Node = instance.find_child("OpponentView", true, false)
-	_expect(opponent_view != null, "战斗顶部应恢复对手身份块（%s）" % stage)
+	var opponent_view: Node = instance.find_child("OpponentHeroRow", true, false)
+	_expect(opponent_view != null, "战斗顶部应恢复对手英雄行（%s）" % stage)
 	if opponent_view != null:
-		var portrait: Node = opponent_view.find_child("OpponentPortrait", true, false)
-		_expect(portrait != null, "对手身份块应含头像（%s）" % stage)
-		_expect(portrait is GameHeroCard, "对手头像应复用英雄卡组件（%s）" % stage)
+		var portrait: Node = opponent_view.find_child("HeroCard", true, false)
+		_expect(portrait != null, "对手英雄行应含英雄卡（%s）" % stage)
+		_expect(portrait is GameHeroCard, "对手英雄卡应复用英雄卡组件（%s）" % stage)
 		_expect(
 			portrait != null and portrait.custom_minimum_size == Vector2(84, 84),
 			"对手英雄卡应为 84×84（%s）" % stage,
@@ -706,7 +706,8 @@ func _expect_combat_row_order(instance: Node) -> void:
 	for position: Variant in body.get_child_count():
 		order.append(str(body.get_child(position).name))
 	var expected := [
-		"OpponentView",
+		"OpponentHeroRow",
+		"OpponentWaiting",
 		"CombatOpponentGap",
 		"CombatOpponentRowCenter",
 		"CombatRiverGap",
