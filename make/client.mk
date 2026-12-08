@@ -116,6 +116,7 @@ client-smoke: client-import
 	    $(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --headless --path client res://tests/ui_smoke_$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log; \
 	    grep -q "UI_SMOKE_OK" $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log || exit 1; \
 	    ! grep -q "SCRIPT ERROR" $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log || exit 1; \
+	    ! grep -qE "SHADER ERROR|Shader compilation failed" $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log || exit 1; \
 	  done; \
 	else \
 	  for scene in client/tests/ui_smoke*.tscn; do \
@@ -123,6 +124,7 @@ client-smoke: client-import
 	    $(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --headless --path client res://tests/$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/$$name.log; \
 	    grep -q "UI_SMOKE_OK" $(OUTPUT_LOG_DIR)/$$name.log || exit 1; \
 	    ! grep -q "SCRIPT ERROR" $(OUTPUT_LOG_DIR)/$$name.log || exit 1; \
+	    ! grep -qE "SHADER ERROR|Shader compilation failed" $(OUTPUT_LOG_DIR)/$$name.log || exit 1; \
 	  done; \
 	fi
 
