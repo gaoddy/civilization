@@ -9,22 +9,22 @@ signal shop_dropped(payload: Dictionary)
 
 
 func _ready() -> void:
-    mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-    return accepts_shop(data)
+	return accepts_shop(data)
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-    if not accepts_shop(data):
-        return
-    shop_dropped.emit((data as Dictionary).duplicate())
+	if not accepts_shop(data):
+		return
+	shop_dropped.emit((data as Dictionary).duplicate())
 
 
 ## 商店卡拖拽数据：只接受可购买槽位。
 static func accepts_shop(data: Variant) -> bool:
-    if not (data is Dictionary):
-        return false
-    var dragged: Dictionary = data
-    return dragged.has("shopSlot") and bool(dragged.get("buyable", false))
+	if not (data is Dictionary):
+		return false
+	var dragged: Dictionary = data
+	return dragged.has("shopSlot") and bool(dragged.get("buyable", false))

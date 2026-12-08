@@ -116,515 +116,515 @@ var last_invite_result: Dictionary = {}
 
 
 func handle(type: String, payload: Dictionary) -> void:
-    match type:
-        Protocol.MSG_AUTH_RESULT:
-            player_id = str(payload.get("playerId", ""))
-            player_code = str(payload.get("playerCode", ""))
-            token = str(payload.get("token", ""))
-            session_replaced = false
-            _flush_pending_steam_invite()
-            auth_changed.emit()
-        Protocol.MSG_ACCOUNT_VIEW:
-            account = payload
-            player_code = str(payload.get("playerCode", player_code))
-            display_name = str(payload.get("displayName", display_name))
-            avatar_id = str(payload.get("avatarId", avatar_id))
-            account_changed.emit()
-        Protocol.MSG_PHONE_CODE_SENT:
-            phone_code_expires_at = str(payload.get("expiresAt", ""))
-            phone_code_sent.emit()
-        Protocol.MSG_ROOM_INVITE_CODE:
-            room_invite = payload
-            room_invite_received.emit()
-        Protocol.MSG_ACHIEVEMENT_STATE:
-            var unlocked = payload.get("unlocked", [])
-            if unlocked is Array:
-                for item in unlocked:
-                    if item is Dictionary:
-                        _unlock_achievement(item)
-        Protocol.MSG_ACHIEVEMENT_UNLOCKED:
-            _unlock_achievement(payload)
-        Protocol.MSG_FRIEND_UPDATE:
-            friends = payload.get("friends", [])
-            incoming_requests = payload.get("incoming", [])
-            outgoing_requests = payload.get("outgoing", [])
-            recent_players = payload.get("recent", [])
-            social_changed.emit()
-        Protocol.MSG_FRIEND_INVITE:
-            _upsert_invite(payload)
-            social_changed.emit()
-            invite_received.emit()
-        Protocol.MSG_FRIEND_INVITE_RESULT:
-            last_invite_result = payload
-            _drop_invite(str(payload.get("inviteId", "")))
-            social_changed.emit()
-            invite_result_received.emit()
-        Protocol.MSG_INVITE_ACCEPTED:
-            # 接受邀请只拿到房间码；入房仍走普通 `JoinRoom`，避免跨房间任务挂载。
-            _drop_invite(str(payload.get("inviteId", "")))
-            social_changed.emit()
-            reset_room()
-            Net.send(Protocol.MSG_JOIN_ROOM, {"code": str(payload.get("roomCode", ""))})
-        Protocol.MSG_ROOM_UPDATE:
-            room_id = str(payload.get("roomId", ""))
-            room_code = str(payload.get("code", ""))
-            room_players = payload.get("players", [])
-            room_bot_fill = bool(payload.get("botFill", false))
-            phase = str(payload.get("phase", Protocol.PHASE_LOBBY))
-            room_changed.emit()
-        Protocol.MSG_HERO_PICK_STARTED:
-            # 选英雄阶段还没进入对局视图：只保存载荷并发信号，不改 `view` 与 `phase`。
-            hero_pick = payload
-            hero_pick_started.emit()
-        Protocol.MSG_QUEUE_STATE:
-            queue_state = payload
-            queueing = true
-            queue_changed.emit()
-        Protocol.MSG_MATCH_FOUND:
-            # 匹配房不下发大厅 `RoomUpdate`；这里先写入房间 id，断线重连才能找回该局。
-            match_seat = int(payload.get("seat", -1))
-            room_id = str(payload.get("roomId", room_id))
-            _clear_queue()
-            match_found.emit(match_seat)
-        Protocol.MSG_GAME_STARTED:
-            _apply_view(payload.get("view", {}))
-            clear_hero_pick()
-            game_started.emit()
-            view_changed.emit()
-        Protocol.MSG_STATE_UPDATE:
-            _apply_view(payload.get("view", {}))
-            _emit_events(payload.get("events", []))
-            view_changed.emit()
-        Protocol.MSG_SNAPSHOT:
-            # 只有接管进入进行中对局时本地还没有视图；正常对局重连不触发。
-            var had_view := not view.is_empty()
-            _apply_view(payload.get("view", {}))
-            view_changed.emit()
-            if not had_view and not view.is_empty():
-                game_resumed.emit()
-        Protocol.MSG_PHASE_CHANGED:
-            phase = str(payload.get("phase", phase))
-            turn = int(payload.get("turn", turn))
-            deadline = str(payload.get("deadline", deadline))
-            view_changed.emit()
-        Protocol.MSG_TIMER_WARNING:
-            timer_seconds = int(payload.get("secondsLeft", -1))
-            view_changed.emit()
-        Protocol.MSG_COMBAT_RESULT:
-            last_combat = payload
-            last_combat_turn = turn
-            view_changed.emit()
-        Protocol.MSG_GAME_OVER:
-            ranking = payload.get("ranking", [])
-            game_seed = str(payload.get("seed", ""))
-            self_stats = payload.get("selfStats", {})
-            # 房间局四项为 null；客户端只搬运，不在本地算分。
-            rating_delta = payload.get("ratingDelta")
-            rating_after = payload.get("ratingAfter")
-            tier_before = str(payload.get("tierBefore", "") if payload.get("tierBefore") != null else "")
-            tier_after = str(payload.get("tierAfter", "") if payload.get("tierAfter") != null else "")
-            phase = Protocol.PHASE_GAME_OVER
-            clear_hero_pick()
-            game_over.emit()
-        Protocol.MSG_LEADERBOARD:
-            leaderboard = payload.get("entries", [])
-            leaderboard_changed.emit()
-        Protocol.MSG_PLAYER_PROFILE:
-            profile = payload
-            profile_changed.emit()
-        Protocol.MSG_ROOM_CLOSED:
-            # `reset_room` 会清空关闭原因，先暂存再在清空后写回，页面才能区分提示文案。
-            var reason := str(payload.get("reason", ""))
-            clear_hero_pick()
-            reset_room()
-            room_closed_reason = reason
-            Net.send(Protocol.MSG_LEAVE_ROOM, {})
-            room_closed.emit()
-        Protocol.MSG_ERROR:
-            last_error = payload
-            if str(payload.get("code", "")) == Protocol.ERROR_SESSION_REPLACED:
-                # 顶号统一在这里收口：不当作普通错误弹给当前页面，直接回登录页。
-                apply_session_replaced()
-                _route_login()
-                return
-            # 已在房间时服务端拒绝入队；本地排队态已无意义，直接收起浮层。
-            if str(payload.get("code", "")) == Protocol.ERROR_QUEUE_IN_ROOM:
-                _clear_queue()
-            error_received.emit()
-        _:
-            pass
+	match type:
+		Protocol.MSG_AUTH_RESULT:
+			player_id = str(payload.get("playerId", ""))
+			player_code = str(payload.get("playerCode", ""))
+			token = str(payload.get("token", ""))
+			session_replaced = false
+			_flush_pending_steam_invite()
+			auth_changed.emit()
+		Protocol.MSG_ACCOUNT_VIEW:
+			account = payload
+			player_code = str(payload.get("playerCode", player_code))
+			display_name = str(payload.get("displayName", display_name))
+			avatar_id = str(payload.get("avatarId", avatar_id))
+			account_changed.emit()
+		Protocol.MSG_PHONE_CODE_SENT:
+			phone_code_expires_at = str(payload.get("expiresAt", ""))
+			phone_code_sent.emit()
+		Protocol.MSG_ROOM_INVITE_CODE:
+			room_invite = payload
+			room_invite_received.emit()
+		Protocol.MSG_ACHIEVEMENT_STATE:
+			var unlocked = payload.get("unlocked", [])
+			if unlocked is Array:
+				for item in unlocked:
+					if item is Dictionary:
+						_unlock_achievement(item)
+		Protocol.MSG_ACHIEVEMENT_UNLOCKED:
+			_unlock_achievement(payload)
+		Protocol.MSG_FRIEND_UPDATE:
+			friends = payload.get("friends", [])
+			incoming_requests = payload.get("incoming", [])
+			outgoing_requests = payload.get("outgoing", [])
+			recent_players = payload.get("recent", [])
+			social_changed.emit()
+		Protocol.MSG_FRIEND_INVITE:
+			_upsert_invite(payload)
+			social_changed.emit()
+			invite_received.emit()
+		Protocol.MSG_FRIEND_INVITE_RESULT:
+			last_invite_result = payload
+			_drop_invite(str(payload.get("inviteId", "")))
+			social_changed.emit()
+			invite_result_received.emit()
+		Protocol.MSG_INVITE_ACCEPTED:
+			# 接受邀请只拿到房间码；入房仍走普通 `JoinRoom`，避免跨房间任务挂载。
+			_drop_invite(str(payload.get("inviteId", "")))
+			social_changed.emit()
+			reset_room()
+			Net.send(Protocol.MSG_JOIN_ROOM, {"code": str(payload.get("roomCode", ""))})
+		Protocol.MSG_ROOM_UPDATE:
+			room_id = str(payload.get("roomId", ""))
+			room_code = str(payload.get("code", ""))
+			room_players = payload.get("players", [])
+			room_bot_fill = bool(payload.get("botFill", false))
+			phase = str(payload.get("phase", Protocol.PHASE_LOBBY))
+			room_changed.emit()
+		Protocol.MSG_HERO_PICK_STARTED:
+			# 选英雄阶段还没进入对局视图：只保存载荷并发信号，不改 `view` 与 `phase`。
+			hero_pick = payload
+			hero_pick_started.emit()
+		Protocol.MSG_QUEUE_STATE:
+			queue_state = payload
+			queueing = true
+			queue_changed.emit()
+		Protocol.MSG_MATCH_FOUND:
+			# 匹配房不下发大厅 `RoomUpdate`；这里先写入房间 id，断线重连才能找回该局。
+			match_seat = int(payload.get("seat", -1))
+			room_id = str(payload.get("roomId", room_id))
+			_clear_queue()
+			match_found.emit(match_seat)
+		Protocol.MSG_GAME_STARTED:
+			_apply_view(payload.get("view", {}))
+			clear_hero_pick()
+			game_started.emit()
+			view_changed.emit()
+		Protocol.MSG_STATE_UPDATE:
+			_apply_view(payload.get("view", {}))
+			_emit_events(payload.get("events", []))
+			view_changed.emit()
+		Protocol.MSG_SNAPSHOT:
+			# 只有接管进入进行中对局时本地还没有视图；正常对局重连不触发。
+			var had_view := not view.is_empty()
+			_apply_view(payload.get("view", {}))
+			view_changed.emit()
+			if not had_view and not view.is_empty():
+				game_resumed.emit()
+		Protocol.MSG_PHASE_CHANGED:
+			phase = str(payload.get("phase", phase))
+			turn = int(payload.get("turn", turn))
+			deadline = str(payload.get("deadline", deadline))
+			view_changed.emit()
+		Protocol.MSG_TIMER_WARNING:
+			timer_seconds = int(payload.get("secondsLeft", -1))
+			view_changed.emit()
+		Protocol.MSG_COMBAT_RESULT:
+			last_combat = payload
+			last_combat_turn = turn
+			view_changed.emit()
+		Protocol.MSG_GAME_OVER:
+			ranking = payload.get("ranking", [])
+			game_seed = str(payload.get("seed", ""))
+			self_stats = payload.get("selfStats", {})
+			# 房间局四项为 null；客户端只搬运，不在本地算分。
+			rating_delta = payload.get("ratingDelta")
+			rating_after = payload.get("ratingAfter")
+			tier_before = str(payload.get("tierBefore", "") if payload.get("tierBefore") != null else "")
+			tier_after = str(payload.get("tierAfter", "") if payload.get("tierAfter") != null else "")
+			phase = Protocol.PHASE_GAME_OVER
+			clear_hero_pick()
+			game_over.emit()
+		Protocol.MSG_LEADERBOARD:
+			leaderboard = payload.get("entries", [])
+			leaderboard_changed.emit()
+		Protocol.MSG_PLAYER_PROFILE:
+			profile = payload
+			profile_changed.emit()
+		Protocol.MSG_ROOM_CLOSED:
+			# `reset_room` 会清空关闭原因，先暂存再在清空后写回，页面才能区分提示文案。
+			var reason := str(payload.get("reason", ""))
+			clear_hero_pick()
+			reset_room()
+			room_closed_reason = reason
+			Net.send(Protocol.MSG_LEAVE_ROOM, {})
+			room_closed.emit()
+		Protocol.MSG_ERROR:
+			last_error = payload
+			if str(payload.get("code", "")) == Protocol.ERROR_SESSION_REPLACED:
+				# 顶号统一在这里收口：不当作普通错误弹给当前页面，直接回登录页。
+				apply_session_replaced()
+				_route_login()
+				return
+			# 已在房间时服务端拒绝入队；本地排队态已无意义，直接收起浮层。
+			if str(payload.get("code", "")) == Protocol.ERROR_QUEUE_IN_ROOM:
+				_clear_queue()
+			error_received.emit()
+		_:
+			pass
 
 
 ## 事件只按消息转发一次：同一封 `StateUpdate` 的 `view_changed` 可能来自
 ## 多个字段，音效与动画不能按视图差异重复推断。
 func _emit_events(value) -> void:
-    if value is Array and not value.is_empty():
-        events_received.emit(value)
+	if value is Array and not value.is_empty():
+		events_received.emit(value)
 
 
 func _apply_view(value) -> void:
-    if not (value is Dictionary) or value.is_empty():
-        return
-    var previous_phase := phase
-    view = value
-    # `PlayerView` 必带 `roomId`：匹配房接管没有大厅 `RoomUpdate`，靠这里保留房间上下文，
-    # 断线重连才能找回同一局。
-    var view_room_id := str(view.get("roomId", ""))
-    if view_room_id != "":
-        room_id = view_room_id
-    phase = str(view.get("phase", phase))
-    turn = int(view.get("turn", turn))
-    deadline = str(view.get("phaseDeadline", deadline))
-    # 战报只属于刚结束的这一场：离开战斗（回到招募）即丢弃，否则没有本回合
-    # `CombatResult` 的座位（未配对、已出局、消息丢失）会把旧战斗当新战斗重播。
-    if previous_phase == Protocol.PHASE_COMBAT and phase != Protocol.PHASE_COMBAT:
-        last_combat = {}
-        last_combat_turn = -1
+	if not (value is Dictionary) or value.is_empty():
+		return
+	var previous_phase := phase
+	view = value
+	# `PlayerView` 必带 `roomId`：匹配房接管没有大厅 `RoomUpdate`，靠这里保留房间上下文，
+	# 断线重连才能找回同一局。
+	var view_room_id := str(view.get("roomId", ""))
+	if view_room_id != "":
+		room_id = view_room_id
+	phase = str(view.get("phase", phase))
+	turn = int(view.get("turn", turn))
+	deadline = str(view.get("phaseDeadline", deadline))
+	# 战报只属于刚结束的这一场：离开战斗（回到招募）即丢弃，否则没有本回合
+	# `CombatResult` 的座位（未配对、已出局、消息丢失）会把旧战斗当新战斗重播。
+	if previous_phase == Protocol.PHASE_COMBAT and phase != Protocol.PHASE_COMBAT:
+		last_combat = {}
+		last_combat_turn = -1
 
 
 ## 本端被顶下线：清空会话与房间状态，标记顶号并通知登录页。
 ##
 ## 不负责导航，由调用方决定去向，便于冒烟单独验证状态变化。
 func apply_session_replaced() -> void:
-    session_replaced = true
-    reset_session()
-    last_error = {"code": Protocol.ERROR_SESSION_REPLACED}
-    login_required.emit()
+	session_replaced = true
+	reset_session()
+	last_error = {"code": Protocol.ERROR_SESSION_REPLACED}
+	login_required.emit()
 
 
 ## 顶号后统一回登录页；已经在登录页时不重复切场景，由登录页自己刷新提示。
 func _route_login() -> void:
-    var scene := get_tree().current_scene
-    if scene != null and scene.scene_file_path == UINavigation.PAGE_LOGIN:
-        return
-    UINavigation.navigate(self, UINavigation.PAGE_LOGIN)
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path == UINavigation.PAGE_LOGIN:
+		return
+	UINavigation.navigate(self, UINavigation.PAGE_LOGIN)
 
 
 func reset_room() -> void:
-    room_id = ""
-    room_code = ""
-    room_players = []
-    room_bot_fill = false
-    hero_pick = {}
-    phase = ""
-    turn = 1
-    deadline = ""
-    view = {}
-    last_seq = 0
-    ranking = []
-    game_seed = ""
-    self_stats = {}
-    rating_delta = null
-    rating_after = null
-    tier_before = ""
-    tier_after = ""
-    room_closed_reason = ""
-    last_error = {}
-    last_combat = {}
-    last_combat_turn = -1
-    timer_seconds = -1
-    room_invite = {}
-    match_seat = -1
-    _clear_queue()
-    if is_instance_valid(Platform):
-        Platform.leave_lobby()
+	room_id = ""
+	room_code = ""
+	room_players = []
+	room_bot_fill = false
+	hero_pick = {}
+	phase = ""
+	turn = 1
+	deadline = ""
+	view = {}
+	last_seq = 0
+	ranking = []
+	game_seed = ""
+	self_stats = {}
+	rating_delta = null
+	rating_after = null
+	tier_before = ""
+	tier_after = ""
+	room_closed_reason = ""
+	last_error = {}
+	last_combat = {}
+	last_combat_turn = -1
+	timer_seconds = -1
+	room_invite = {}
+	match_seat = -1
+	_clear_queue()
+	if is_instance_valid(Platform):
+		Platform.leave_lobby()
 
 
 ## 结算页返回等待区：清本局视图与选英雄状态，保留房间成员与社交列表。
 func clear_game_view() -> void:
-    room_bot_fill = false
-    hero_pick = {}
-    phase = ""
-    turn = 1
-    deadline = ""
-    view = {}
-    ranking = []
-    self_stats = {}
-    rating_delta = null
-    rating_after = null
-    tier_before = ""
-    tier_after = ""
-    last_combat = {}
-    last_combat_turn = -1
-    timer_seconds = -1
+	room_bot_fill = false
+	hero_pick = {}
+	phase = ""
+	turn = 1
+	deadline = ""
+	view = {}
+	ranking = []
+	self_stats = {}
+	rating_delta = null
+	rating_after = null
+	tier_before = ""
+	tier_after = ""
+	last_combat = {}
+	last_combat_turn = -1
+	timer_seconds = -1
 
 
 ## 清空选英雄载荷；离开选英雄阶段或回到等待区时调用。
 func clear_hero_pick() -> void:
-    hero_pick = {}
+	hero_pick = {}
 
 
 ## 本人座位号；不在房间时为 -1。
 func my_seat() -> int:
-    for player in room_players:
-        if str(player.get("playerId", "")) == player_id:
-            var seat = player.get("seat")
-            return -1 if seat == null else int(seat)
-    return -1
+	for player in room_players:
+		if str(player.get("playerId", "")) == player_id:
+			var seat = player.get("seat")
+			return -1 if seat == null else int(seat)
+	return -1
 
 
 ## 本人是否房主；以服务端下发的 `isHost` 为准。
 func am_host() -> bool:
-    for player in room_players:
-        if str(player.get("playerId", "")) == player_id:
-            return bool(player.get("isHost", false))
-    return false
+	for player in room_players:
+		if str(player.get("playerId", "")) == player_id:
+			return bool(player.get("isHost", false))
+	return false
 
 
 ## 本人座位是否已确认（准备）；按座位查找，不依赖成员顺序。
 func my_ready() -> bool:
-    var seat := my_seat()
-    if seat < 0:
-        return false
-    for player in room_players:
-        var value = player.get("seat")
-        if value != null and int(value) == seat:
-            return bool(player.get("ready", false))
-    return false
+	var seat := my_seat()
+	if seat < 0:
+		return false
+	for player in room_players:
+		var value = player.get("seat")
+		if value != null and int(value) == seat:
+			return bool(player.get("ready", false))
+	return false
 
 
 ## 战报是否属于当前回合。
 func combat_is_current() -> bool:
-    return not last_combat.is_empty() and last_combat_turn == turn
+	return not last_combat.is_empty() and last_combat_turn == turn
 
 
 func reset_social() -> void:
-    friends = []
-    incoming_requests = []
-    outgoing_requests = []
-    recent_players = []
-    pending_invites = []
-    last_invite_result = {}
+	friends = []
+	incoming_requests = []
+	outgoing_requests = []
+	recent_players = []
+	pending_invites = []
+	last_invite_result = {}
 
 
 func reset_session() -> void:
-    reset_room()
-    reset_social()
-    player_id = ""
-    player_code = ""
-    token = ""
-    display_name = ""
-    avatar_id = ""
-    account = {}
-    leaderboard = []
-    profile = {}
-    profile_target = ""
-    profile_return_page = ""
-    phone_code_expires_at = ""
-    unlocked_achievements = {}
-    pending_steam_invite = ""
+	reset_room()
+	reset_social()
+	player_id = ""
+	player_code = ""
+	token = ""
+	display_name = ""
+	avatar_id = ""
+	account = {}
+	leaderboard = []
+	profile = {}
+	profile_target = ""
+	profile_return_page = ""
+	phone_code_expires_at = ""
+	unlocked_achievements = {}
+	pending_steam_invite = ""
 
 
 ## Steam 登录：票据只在登录时使用，续登与重连仍走令牌。
 ## `override_name` 用于 Steam 首次登录时昵称被占用，玩家在登录页输入新名字后重发；
 ## 非空时优先于 Steam 个人资料名。
 func login_steam(ticket: String, persona_name: String, override_name := "") -> void:
-    var payload := {"steamTicket": ticket}
-    var name := steam_display_name(override_name)
-    if name == "":
-        name = steam_display_name(persona_name)
-    if name != "":
-        payload["displayName"] = name
-        display_name = name
-    Net.send(Protocol.MSG_AUTH_REQUEST, payload)
+	var payload := {"steamTicket": ticket}
+	var name := steam_display_name(override_name)
+	if name == "":
+		name = steam_display_name(persona_name)
+	if name != "":
+		payload["displayName"] = name
+		display_name = name
+	Net.send(Protocol.MSG_AUTH_REQUEST, payload)
 
 
 ## Steam 个人资料名只作展示：去空白后按字符截断到 20，与服务端上限一致。
 static func steam_display_name(value: String) -> String:
-    return value.strip_edges().left(20)
+	return value.strip_edges().left(20)
 
 
 ## 处理 Steam 好友邀请：未认证先缓存，已在房间只提示，成功则消费 token 入房。
 func accept_steam_invite(invite_token: String) -> void:
-    var value := invite_token.strip_edges()
-    if value == "":
-        return
-    if player_id == "" or token == "" or not Net.is_open():
-        pending_steam_invite = value
-        return
-    if room_id != "":
-        # 页面按现有错误码展示「请先离开当前房间」，房间状态保持不变。
-        last_error = {"code": Protocol.ERROR_ALREADY_IN_ROOM}
-        error_received.emit()
-        steam_invite_rejected.emit("already_in_room")
-        return
-    redeem_room_invite(value)
+	var value := invite_token.strip_edges()
+	if value == "":
+		return
+	if player_id == "" or token == "" or not Net.is_open():
+		pending_steam_invite = value
+		return
+	if room_id != "":
+		# 页面按现有错误码展示「请先离开当前房间」，房间状态保持不变。
+		last_error = {"code": Protocol.ERROR_ALREADY_IN_ROOM}
+		error_received.emit()
+		steam_invite_rejected.emit("already_in_room")
+		return
+	redeem_room_invite(value)
 
 
 func _flush_pending_steam_invite() -> void:
-    if pending_steam_invite == "" or room_id != "":
-        return
-    var value := pending_steam_invite
-    pending_steam_invite = ""
-    redeem_room_invite(value)
+	if pending_steam_invite == "" or room_id != "":
+		return
+	var value := pending_steam_invite
+	pending_steam_invite = ""
+	redeem_room_invite(value)
 
 
 func request_account() -> void:
-    Net.send(Protocol.MSG_REQUEST_ACCOUNT, {})
+	Net.send(Protocol.MSG_REQUEST_ACCOUNT, {})
 
 
 ## 更换玩家头像；结果经 `AccountView` 写回 `avatar_id` 并触发 `account_changed`。
 func set_avatar(value: String) -> void:
-    Net.send(Protocol.MSG_SET_AVATAR, {"avatarId": value})
+	Net.send(Protocol.MSG_SET_AVATAR, {"avatarId": value})
 
 
 ## 修改展示名；结果经 `AccountView` 写回 `display_name` 并触发 `account_changed`。
 func set_display_name(value: String) -> void:
-    Net.send(Protocol.MSG_SET_DISPLAY_NAME, {"displayName": value})
+	Net.send(Protocol.MSG_SET_DISPLAY_NAME, {"displayName": value})
 
 
 ## 请求全服排行榜；结果经 `MSG_LEADERBOARD` 写入 `leaderboard`。
 func request_leaderboard() -> void:
-    Net.send(Protocol.MSG_REQUEST_LEADERBOARD, {})
+	Net.send(Protocol.MSG_REQUEST_LEADERBOARD, {})
 
 
 ## 当前账号的段位 id（服务端下发；未登录或缺失时为空串）。
 func my_tier() -> String:
-    return str(account.get("tier", ""))
+	return str(account.get("tier", ""))
 
 
 ## 当前账号积分；服务端未下发时为 0。
 func my_rating() -> int:
-    var value = account.get("rating", 0)
-    return 0 if value == null else int(value)
+	var value = account.get("rating", 0)
+	return 0 if value == null else int(value)
 
 
 ## 打开个人主页：记录目标玩家与返回页面，由页面负责导航。
 func open_profile(target_player_id: String, return_page: String) -> void:
-    profile_target = target_player_id
-    profile_return_page = return_page
+	profile_target = target_player_id
+	profile_return_page = return_page
 
 
 ## 请求个人主页；`target_player_id` 为空时请求本人。
 func request_profile(target_player_id := "") -> void:
-    var payload := {}
-    if target_player_id != "":
-        payload["playerId"] = target_player_id
-    Net.send(Protocol.MSG_REQUEST_PROFILE, payload)
+	var payload := {}
+	if target_player_id != "":
+		payload["playerId"] = target_player_id
+	Net.send(Protocol.MSG_REQUEST_PROFILE, payload)
 
 
 func request_phone_code(phone: String) -> void:
-    Net.send(Protocol.MSG_REQUEST_PHONE_CODE, {"phone": phone.strip_edges()})
+	Net.send(Protocol.MSG_REQUEST_PHONE_CODE, {"phone": phone.strip_edges()})
 
 
 func bind_phone(phone: String, code: String) -> void:
-    Net.send(
-        Protocol.MSG_BIND_PHONE,
-        {"phone": phone.strip_edges(), "code": code.strip_edges()},
-    )
+	Net.send(
+		Protocol.MSG_BIND_PHONE,
+		{"phone": phone.strip_edges(), "code": code.strip_edges()},
+	)
 
 
 ## 房主开始游戏；房主、阶段与准备情况由服务端校验。
 func request_start() -> void:
-    Net.send(Protocol.MSG_START_GAME, {})
+	Net.send(Protocol.MSG_START_GAME, {})
 
 
 ## 房主切换机器人补位；房主与阶段由服务端校验。
 func set_bot_fill(enabled: bool) -> void:
-    Net.send(Protocol.MSG_SET_BOT_FILL, {"enabled": enabled})
+	Net.send(Protocol.MSG_SET_BOT_FILL, {"enabled": enabled})
 
 
 ## 选英雄阶段确认本人英雄；候选范围由服务端校验。
 func select_hero(card_id: String) -> void:
-    Net.send(Protocol.MSG_SELECT_HERO_CARD, {"cardId": card_id})
+	Net.send(Protocol.MSG_SELECT_HERO_CARD, {"cardId": card_id})
 
 
 func create_room_invite() -> void:
-    Net.send(Protocol.MSG_CREATE_ROOM_INVITE, {})
+	Net.send(Protocol.MSG_CREATE_ROOM_INVITE, {})
 
 
 func redeem_room_invite(token: String) -> void:
-    if token.strip_edges() == "":
-        return
-    Net.send(Protocol.MSG_REDEEM_ROOM_INVITE, {"token": token})
+	if token.strip_edges() == "":
+		return
+	Net.send(Protocol.MSG_REDEEM_ROOM_INVITE, {"token": token})
 
 
 ## 进入自动匹配队列；本地先进入排队态，人数与窗口以服务端 `QueueState` 为准。
 func join_queue() -> void:
-    if queueing:
-        return
-    queueing = true
-    queue_state = {}
-    queue_started_at_msec = Time.get_ticks_msec()
-    queue_changed.emit()
-    Net.send(Protocol.MSG_JOIN_QUEUE, {})
+	if queueing:
+		return
+	queueing = true
+	queue_state = {}
+	queue_started_at_msec = Time.get_ticks_msec()
+	queue_changed.emit()
+	Net.send(Protocol.MSG_JOIN_QUEUE, {})
 
 
 ## 取消匹配：本地立即收起浮层；服务端取消不计败，也不扣分。
 func leave_queue() -> void:
-    var was_queueing := queueing
-    _clear_queue()
-    if was_queueing:
-        Net.send(Protocol.MSG_LEAVE_QUEUE, {})
+	var was_queueing := queueing
+	_clear_queue()
+	if was_queueing:
+		Net.send(Protocol.MSG_LEAVE_QUEUE, {})
 
 
 ## 断线或回大厅时丢弃本地排队态；不发送取消，服务端按断线清理。
 func abandon_queue() -> void:
-    _clear_queue()
+	_clear_queue()
 
 
 ## 已等待秒数：从本地入队时刻起算，与服务端 `QueueState` 的下发节奏无关。
 func queue_wait_seconds() -> float:
-    if not queueing or queue_started_at_msec <= 0:
-        return 0.0
-    var elapsed := maxi(0, Time.get_ticks_msec() - queue_started_at_msec)
-    return float(elapsed) / 1000.0
+	if not queueing or queue_started_at_msec <= 0:
+		return 0.0
+	var elapsed := maxi(0, Time.get_ticks_msec() - queue_started_at_msec)
+	return float(elapsed) / 1000.0
 
 
 func _clear_queue() -> void:
-    var changed := queueing or not queue_state.is_empty()
-    queueing = false
-    queue_state = {}
-    queue_started_at_msec = 0
-    if changed:
-        queue_changed.emit()
+	var changed := queueing or not queue_state.is_empty()
+	queueing = false
+	queue_state = {}
+	queue_started_at_msec = 0
+	if changed:
+		queue_changed.emit()
 
 
 func _unlock_achievement(item: Dictionary) -> void:
-    var achievement_id := str(item.get("achievementId", ""))
-    var api_name := str(item.get("steamApiName", ""))
-    if achievement_id == "" or api_name == "":
-        return
-    if str(unlocked_achievements.get(achievement_id, "")) == api_name:
-        return
-    unlocked_achievements[achievement_id] = api_name
-    achievement_unlocked.emit(api_name)
+	var achievement_id := str(item.get("achievementId", ""))
+	var api_name := str(item.get("steamApiName", ""))
+	if achievement_id == "" or api_name == "":
+		return
+	if str(unlocked_achievements.get(achievement_id, "")) == api_name:
+		return
+	unlocked_achievements[achievement_id] = api_name
+	achievement_unlocked.emit(api_name)
 
 
 ## 尚未过期的待处理邀请；服务端仍是最终校验方，这里只用于避免展示已过期的条目。
 func live_invites() -> Array:
-    var now := Time.get_unix_time_from_system()
-    var result: Array = []
-    for invite in pending_invites:
-        var expires := UIFormat.unix_from_rfc3339(str(invite.get("expiresAt", "")))
-        if expires <= 0.0 or expires > now:
-            result.append(invite)
-    return result
+	var now := Time.get_unix_time_from_system()
+	var result: Array = []
+	for invite in pending_invites:
+		var expires := UIFormat.unix_from_rfc3339(str(invite.get("expiresAt", "")))
+		if expires <= 0.0 or expires > now:
+			result.append(invite)
+	return result
 
 
 func _upsert_invite(payload: Dictionary) -> void:
-    var invite_id := str(payload.get("inviteId", ""))
-    if invite_id == "":
-        return
-    _drop_invite(invite_id)
-    pending_invites.push_front(payload)
+	var invite_id := str(payload.get("inviteId", ""))
+	if invite_id == "":
+		return
+	_drop_invite(invite_id)
+	pending_invites.push_front(payload)
 
 
 func _drop_invite(invite_id: String) -> void:
-    if invite_id == "":
-        return
-    for index in range(pending_invites.size() - 1, -1, -1):
-        if str(pending_invites[index].get("inviteId", "")) == invite_id:
-            pending_invites.remove_at(index)
+	if invite_id == "":
+		return
+	for index in range(pending_invites.size() - 1, -1, -1):
+		if str(pending_invites[index].get("inviteId", "")) == invite_id:
+			pending_invites.remove_at(index)
 
 
 func player_name(pid: String) -> String:
-    if pid == "":
-        return ""
-    for player in view.get("players", []):
-        if str(player.get("playerId", "")) == pid:
-            return str(player.get("displayName", pid))
-    for player in room_players:
-        if str(player.get("playerId", "")) == pid:
-            return str(player.get("displayName", pid))
-    return pid
+	if pid == "":
+		return ""
+	for player in view.get("players", []):
+		if str(player.get("playerId", "")) == pid:
+			return str(player.get("displayName", pid))
+	for player in room_players:
+		if str(player.get("playerId", "")) == pid:
+			return str(player.get("displayName", pid))
+	return pid

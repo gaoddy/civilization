@@ -22,59 +22,59 @@ var _hovering := false
 
 
 func _ready() -> void:
-    mouse_filter = Control.MOUSE_FILTER_STOP
-    _restore_style()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_restore_style()
 
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_DRAG_END:
-        _clear_hover()
+	if what == NOTIFICATION_DRAG_END:
+		_clear_hover()
 
 
 func _process(_delta: float) -> void:
-    if _hovering and not get_global_rect().has_point(get_global_mouse_position()):
-        _clear_hover()
+	if _hovering and not get_global_rect().has_point(get_global_mouse_position()):
+		_clear_hover()
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-    if not _accepts(data):
-        return false
-    if not _hovering:
-        _hovering = true
-        add_theme_stylebox_override("panel", UITheme.panel_style(hover_variant))
-        hover_changed.emit(true, _refund(data))
-    return true
+	if not _accepts(data):
+		return false
+	if not _hovering:
+		_hovering = true
+		add_theme_stylebox_override("panel", UITheme.panel_style(hover_variant))
+		hover_changed.emit(true, _refund(data))
+	return true
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-    if not _accepts(data):
-        return
-    var payload: Dictionary = (data as Dictionary).duplicate()
-    _clear_hover()
-    sell_dropped.emit(payload)
+	if not _accepts(data):
+		return
+	var payload: Dictionary = (data as Dictionary).duplicate()
+	_clear_hover()
+	sell_dropped.emit(payload)
 
 
 func _accepts(data: Variant) -> bool:
-    if not enabled or not (data is Dictionary):
-        return false
-    var payload: Dictionary = data
-    if not payload.has("minionId"):
-        return false
-    return bool(payload.get("sellable", false))
+	if not enabled or not (data is Dictionary):
+		return false
+	var payload: Dictionary = data
+	if not payload.has("minionId"):
+		return false
+	return bool(payload.get("sellable", false))
 
 
 func _refund(data: Variant) -> int:
-    var payload: Dictionary = data
-    return 3 if bool(payload.get("golden", false)) else 1
+	var payload: Dictionary = data
+	return 3 if bool(payload.get("golden", false)) else 1
 
 
 func _clear_hover() -> void:
-    if not _hovering:
-        return
-    _hovering = false
-    _restore_style()
-    hover_changed.emit(false, 0)
+	if not _hovering:
+		return
+	_hovering = false
+	_restore_style()
+	hover_changed.emit(false, 0)
 
 
 func _restore_style() -> void:
-    add_theme_stylebox_override("panel", UITheme.panel_style(style_variant))
+	add_theme_stylebox_override("panel", UITheme.panel_style(style_variant))

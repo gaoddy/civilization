@@ -8,14 +8,14 @@ extends RefCounted
 ## `Time.get_unix_time_from_datetime_string` 只认整秒，小数部分必须自己加回去，
 ## 否则带毫秒的截止时间会整体前移最多 1 秒。
 static func unix_from_rfc3339(value: String) -> float:
-    var text := value
-    if text.ends_with("Z"):
-        text = text.substr(0, text.length() - 1)
-    var fraction := 0.0
-    var dot := text.find(".")
-    if dot >= 0:
-        var digits := text.substr(dot + 1)
-        text = text.substr(0, dot)
-        if digits.is_valid_float():
-            fraction = ("0." + digits).to_float()
-    return Time.get_unix_time_from_datetime_string(text) + fraction
+	var text := value
+	if text.ends_with("Z"):
+		text = text.substr(0, text.length() - 1)
+	var fraction := 0.0
+	var dot := text.find(".")
+	if dot >= 0:
+		var digits := text.substr(dot + 1)
+		text = text.substr(0, dot)
+		if digits.is_valid_float():
+			fraction = ("0." + digits).to_float()
+	return Time.get_unix_time_from_datetime_string(text) + fraction

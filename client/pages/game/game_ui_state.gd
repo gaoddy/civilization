@@ -43,25 +43,25 @@ var hp_cap := 40
 
 ## 手牌起始门控：与 `game.gd` 的 `drag_gate` 条件一致。
 func can_drag(playable: bool) -> bool:
-    return (
-        phase == Protocol.PHASE_RECRUIT
-        and not stale
-        and not expired
-        and connected
-        and not self_eliminated()
-        and not target_pending
-        and playable
-    )
+	return (
+		phase == Protocol.PHASE_RECRUIT
+		and not stale
+		and not expired
+		and connected
+		and not self_eliminated()
+		and not target_pending
+		and playable
+	)
 
 
 ## 本人是否已出局：出局后只能观战，服务端拒绝一切招募意图。
 func self_eliminated() -> bool:
-    return view_eliminated(view, GameStore.player_id)
+	return view_eliminated(view, GameStore.player_id)
 
 
 ## 按视图座位表判断指定玩家是否出局；缺失该玩家时按未出局处理。
 static func view_eliminated(view: Dictionary, player_id: String) -> bool:
-    for player in view.get("players", []):
-        if player is Dictionary and str(player.get("playerId", "")) == player_id:
-            return not bool(player.get("alive", true))
-    return false
+	for player in view.get("players", []):
+		if player is Dictionary and str(player.get("playerId", "")) == player_id:
+			return not bool(player.get("alive", true))
+	return false

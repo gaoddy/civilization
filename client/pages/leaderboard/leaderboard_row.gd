@@ -18,53 +18,53 @@ var _from_mouse := false
 
 
 func _init() -> void:
-    alignment = HORIZONTAL_ALIGNMENT_LEFT
-    custom_minimum_size = Vector2(0, UIControls.button_height())
-    # PASS：按下继续冒泡到滚动区，ScrollContainer 才能起手触屏拖拽。
-    mouse_filter = Control.MOUSE_FILTER_PASS
-    gui_input.connect(_on_gui_input)
-    pressed.connect(_on_pressed)
-    mouse_exited.connect(_on_mouse_exited)
+	alignment = HORIZONTAL_ALIGNMENT_LEFT
+	custom_minimum_size = Vector2(0, UIControls.button_height())
+	# PASS：按下继续冒泡到滚动区，ScrollContainer 才能起手触屏拖拽。
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	gui_input.connect(_on_gui_input)
+	pressed.connect(_on_pressed)
+	mouse_exited.connect(_on_mouse_exited)
 
 
 ## `gui_input` 信号先于原生按钮处理触发：在这里判定本次按下与松手是否算点击，
 ## 再交给随后发出的 `pressed` 决定是否上报。
 func _on_gui_input(event: InputEvent) -> void:
-    if not (event is InputEventMouseButton):
-        return
-    var mouse := event as InputEventMouseButton
-    if mouse.button_index != MOUSE_BUTTON_LEFT:
-        return
-    var point := _canvas_point(mouse.position)
-    if mouse.pressed:
-        _pressed_canvas = point
-        _mouse_down = true
-        _mouse_tapped = false
-        _from_mouse = false
-        return
-    if not _mouse_down:
-        return
-    _mouse_down = false
-    _from_mouse = true
-    _mouse_tapped = point.distance_to(_pressed_canvas) <= TAP_SLOP
+	if not (event is InputEventMouseButton):
+		return
+	var mouse := event as InputEventMouseButton
+	if mouse.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var point := _canvas_point(mouse.position)
+	if mouse.pressed:
+		_pressed_canvas = point
+		_mouse_down = true
+		_mouse_tapped = false
+		_from_mouse = false
+		return
+	if not _mouse_down:
+		return
+	_mouse_down = false
+	_from_mouse = true
+	_mouse_tapped = point.distance_to(_pressed_canvas) <= TAP_SLOP
 
 
 func _on_pressed() -> void:
-    # 鼠标与触屏按位移判定；键盘激活没有位移，直接算点击。
-    if _from_mouse:
-        _from_mouse = false
-        if _mouse_tapped:
-            activated.emit()
-        return
-    activated.emit()
+	# 鼠标与触屏按位移判定；键盘激活没有位移，直接算点击。
+	if _from_mouse:
+		_from_mouse = false
+		if _mouse_tapped:
+			activated.emit()
+		return
+	activated.emit()
 
 
 func _on_mouse_exited() -> void:
-    # 拖拽把行滑走后不会在行内松手；清掉按下态，避免把后续键盘激活当成鼠标。
-    _mouse_down = false
-    _from_mouse = false
+	# 拖拽把行滑走后不会在行内松手；清掉按下态，避免把后续键盘激活当成鼠标。
+	_mouse_down = false
+	_from_mouse = false
 
 
 ## 控件局部坐标 → 画布坐标，与视口分发事件时的换算互逆。
 func _canvas_point(local: Vector2) -> Vector2:
-    return get_global_transform_with_canvas() * local
+	return get_global_transform_with_canvas() * local

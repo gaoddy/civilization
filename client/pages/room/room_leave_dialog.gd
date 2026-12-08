@@ -4,8 +4,8 @@ extends ConfirmationDialog
 
 
 func _init() -> void:
-    name = "LeaveConfirm"
-    title = tr("ui.room.leave")
-    dialog_text = tr("ui.room.leave_confirm")
-    ok_button_text = tr("ui.room.leave_confirm_action")
-    cancel_button_text = tr("ui.lobby.close")
+	name = "LeaveConfirm"
+	title = tr("ui.room.leave")
+	dialog_text = tr("ui.room.leave_confirm")
+	ok_button_text = tr("ui.room.leave_confirm_action")
+	cancel_button_text = tr("ui.lobby.close")

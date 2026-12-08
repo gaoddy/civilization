@@ -15,75 +15,75 @@ var _matched := false
 
 
 func _init() -> void:
-    name = "LobbyQueueCard"
-    add_theme_stylebox_override("panel", UITheme.panel_style("accent"))
+	name = "LobbyQueueCard"
+	add_theme_stylebox_override("panel", UITheme.panel_style("accent"))
 
-    var box := VBoxContainer.new()
-    box.alignment = BoxContainer.ALIGNMENT_CENTER
-    box.add_theme_constant_override("separation", UITheme.space("space-sm"))
-    add_child(box)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", UITheme.space("space-sm"))
+	add_child(box)
 
-    _clock = UIControls.label("00:00", UITheme.font_size("font-display-lg"), false)
-    _clock.name = "QueueTimer"
-    _clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    _clock.add_theme_color_override("font_color", UITheme.color("color-accent"))
-    box.add_child(UIControls.plate_wrap(_clock))
+	_clock = UIControls.label("00:00", UITheme.font_size("font-display-lg"), false)
+	_clock.name = "QueueTimer"
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clock.add_theme_color_override("font_color", UITheme.color("color-accent"))
+	box.add_child(UIControls.plate_wrap(_clock))
 
-    var count_row := CenterContainer.new()
-    box.add_child(count_row)
-    _count = UIControls.pill_label("", "accent")
-    _count.name = "QueueCount"
-    count_row.add_child(_count)
+	var count_row := CenterContainer.new()
+	box.add_child(count_row)
+	_count = UIControls.pill_label("", "accent")
+	_count.name = "QueueCount"
+	count_row.add_child(_count)
 
-    _hint = UIControls.label(tr("ui.lobby.queue_hint"), UITheme.font_size("font-body-sm"))
-    _hint.name = "QueueHint"
-    _hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    _hint.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
-    box.add_child(_hint)
+	_hint = UIControls.label(tr("ui.lobby.queue_hint"), UITheme.font_size("font-body-sm"))
+	_hint.name = "QueueHint"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
+	box.add_child(_hint)
 
-    _timer = Timer.new()
-    _timer.name = "QueueRefresh"
-    _timer.wait_time = REFRESH_SECONDS
-    _timer.timeout.connect(_refresh)
-    add_child(_timer)
+	_timer = Timer.new()
+	_timer.name = "QueueRefresh"
+	_timer.wait_time = REFRESH_SECONDS
+	_timer.timeout.connect(_refresh)
+	add_child(_timer)
 
 
 ## 订阅放在进出树而不是 `_ready`：安全区收纳会重挂父容器，子树节点的 `_ready`
 ## 不会重跑，只有进出树回调能保证重挂后订阅恢复。
 func _enter_tree() -> void:
-    if not GameStore.queue_changed.is_connected(_refresh):
-        GameStore.queue_changed.connect(_refresh)
-    # Timer 子节点晚于父节点进树，刷新延后到本帧末，启动计时时它已在树内。
-    _refresh.call_deferred()
+	if not GameStore.queue_changed.is_connected(_refresh):
+		GameStore.queue_changed.connect(_refresh)
+	# Timer 子节点晚于父节点进树，刷新延后到本帧末，启动计时时它已在树内。
+	_refresh.call_deferred()
 
 
 func _exit_tree() -> void:
-    if GameStore.queue_changed.is_connected(_refresh):
-        GameStore.queue_changed.disconnect(_refresh)
+	if GameStore.queue_changed.is_connected(_refresh):
+		GameStore.queue_changed.disconnect(_refresh)
 
 
 ## 匹配成功：停表并显示结果，等待大厅切页。
 func set_matched() -> void:
-    _matched = true
-    _timer.stop()
-    _clock.text = tr("ui.lobby.match_found")
+	_matched = true
+	_timer.stop()
+	_clock.text = tr("ui.lobby.match_found")
 
 
 func _refresh() -> void:
-    if _clock == null or not is_inside_tree():
-        return
-    if not GameStore.queueing:
-        _matched = false
-        _timer.stop()
-        return
-    _matched = false
-    if _timer.is_stopped() and _timer.is_inside_tree():
-        _timer.start()
-    _clock.text = _clock_text(GameStore.queue_wait_seconds())
-    _count.text = tr("ui.queue.players") % int(GameStore.queue_state.get("waitingPlayers", 0))
+	if _clock == null or not is_inside_tree():
+		return
+	if not GameStore.queueing:
+		_matched = false
+		_timer.stop()
+		return
+	_matched = false
+	if _timer.is_stopped() and _timer.is_inside_tree():
+		_timer.start()
+	_clock.text = _clock_text(GameStore.queue_wait_seconds())
+	_count.text = tr("ui.queue.players") % int(GameStore.queue_state.get("waitingPlayers", 0))
 
 
 ## 等待时长按分:秒展示；超过一小时仍用分累计。
 static func _clock_text(seconds: float) -> String:
-    var total := maxi(0, int(seconds))
-    return "%02d:%02d" % [floori(total / 60.0), total % 60]
+	var total := maxi(0, int(seconds))
+	return "%02d:%02d" % [floori(total / 60.0), total % 60]

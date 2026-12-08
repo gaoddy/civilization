@@ -9,35 +9,35 @@ extends RefCounted
 ## phone 未单独出图的页面回退 pad 的同名图，保持手机档位复用 1280×720 构图的行为。
 
 const PAGES := [
-    "login", "lobby", "room", "game", "result",
-    "gallery", "leaderboard", "profile", "account",
+	"login", "lobby", "room", "game", "result",
+	"gallery", "leaderboard", "profile", "account",
 ]
 const BACKGROUND_ROOT := "res://assets/%s/ui/bg/"
 const FALLBACK_BG := "res://assets/common/ui/bg/bg_main.png"
 
 
 static func ambient(page: String) -> String:
-    var path := _find("bg_%s.png" % page)
-    return path if path != "" else FALLBACK_BG
+	var path := _find("bg_%s.png" % page)
+	return path if path != "" else FALLBACK_BG
 
 
 static func surface(page: String) -> String:
-    return _find("bg_%s_surface.png" % page)
+	return _find("bg_%s_surface.png" % page)
 
 
 static func _find(file_name: String) -> String:
-    for dir in _platform_dirs():
-        var path := (BACKGROUND_ROOT % dir) + file_name
-        if ResourceLoader.exists(path):
-            return path
-    return ""
+	for dir in _platform_dirs():
+		var path := (BACKGROUND_ROOT % dir) + file_name
+		if ResourceLoader.exists(path):
+			return path
+	return ""
 
 
 static func _platform_dirs() -> PackedStringArray:
-    match ScreenProfile.device_kind():
-        ScreenProfile.DEVICE_PHONE:
-            return PackedStringArray(["phone", "pad", "common"])
-        ScreenProfile.DEVICE_TABLET:
-            return PackedStringArray(["pad", "common"])
-        _:
-            return PackedStringArray(["desktop", "common"])
+	match ScreenProfile.device_kind():
+		ScreenProfile.DEVICE_PHONE:
+			return PackedStringArray(["phone", "pad", "common"])
+		ScreenProfile.DEVICE_TABLET:
+			return PackedStringArray(["pad", "common"])
+		_:
+			return PackedStringArray(["desktop", "common"])

@@ -25,57 +25,57 @@ var cancelled := false
 
 
 func _init(press_ms := DEFAULT_LONG_PRESS_MS, cancel_px := DEFAULT_CANCEL_DISTANCE) -> void:
-    long_press_ms = press_ms
-    cancel_distance = cancel_px
+	long_press_ms = press_ms
+	cancel_distance = cancel_px
 
 
 func active() -> bool:
-    return index != -1
+	return index != -1
 
 
 func matches(touch_index: int) -> bool:
-    return index == touch_index
+	return index == touch_index
 
 
 ## 开始跟踪；已有触点时忽略并返回 false。
 func begin(touch_index: int, point: Vector2, node: Control) -> bool:
-    if index != -1:
-        return false
-    index = touch_index
-    start = point
-    elapsed_ms = 0.0
-    target = node
-    fired = false
-    cancelled = false
-    return true
+	if index != -1:
+		return false
+	index = touch_index
+	start = point
+	elapsed_ms = 0.0
+	target = node
+	fired = false
+	cancelled = false
+	return true
 
 
 ## 位移判定；返回 true 表示本次刚越过取消距离。
 func dragged(touch_index: int, point: Vector2) -> bool:
-    if index != touch_index or fired or cancelled:
-        return false
-    if point.distance_to(start) <= cancel_distance:
-        return false
-    cancelled = true
-    return true
+	if index != touch_index or fired or cancelled:
+		return false
+	if point.distance_to(start) <= cancel_distance:
+		return false
+	cancelled = true
+	return true
 
 
 ## 按帧累计；返回 true 表示本次刚达到长按阈值。
 func advance(delta: float) -> bool:
-    if index == -1 or fired or cancelled:
-        return false
-    elapsed_ms += delta * 1000.0
-    if elapsed_ms < long_press_ms:
-        return false
-    fired = true
-    return true
+	if index == -1 or fired or cancelled:
+		return false
+	elapsed_ms += delta * 1000.0
+	if elapsed_ms < long_press_ms:
+		return false
+	fired = true
+	return true
 
 
 ## 丢弃当前触点并复位。
 func cancel() -> void:
-    index = -1
-    start = Vector2.ZERO
-    elapsed_ms = 0.0
-    target = null
-    fired = false
-    cancelled = false
+	index = -1
+	start = Vector2.ZERO
+	elapsed_ms = 0.0
+	target = null
+	fired = false
+	cancelled = false

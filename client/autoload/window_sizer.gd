@@ -6,24 +6,24 @@ extends Node
 
 
 func _ready() -> void:
-    if DisplayServer.get_name() == "headless":
-        # 无头窗口默认 64×64；固定为逻辑基准尺寸，保证冒烟按 16:9 基准复现。
-        get_window().size = ScreenProfile.base_canvas()
-        return
-    var target := ScreenProfile.parse_window_size(
-        OS.get_environment("CIVILIZATION_WINDOW_SIZE")
-    )
-    if ScreenProfile.is_touch() and target == Vector2i.ZERO:
-        return
-    var usable := _usable_rect()
-    if usable.size.x <= 0 or usable.size.y <= 0:
-        return
-    if target == Vector2i.ZERO:
-        target = ScreenProfile.launch_window_size(usable.size, ScreenProfile.base_canvas())
-    var window := get_window()
-    window.size = target
-    window.position = usable.position + (usable.size - target) / 2
+	if DisplayServer.get_name() == "headless":
+		# 无头窗口默认 64×64；固定为逻辑基准尺寸，保证冒烟按 16:9 基准复现。
+		get_window().size = ScreenProfile.base_canvas()
+		return
+	var target := ScreenProfile.parse_window_size(
+		OS.get_environment("CIVILIZATION_WINDOW_SIZE")
+	)
+	if ScreenProfile.is_touch() and target == Vector2i.ZERO:
+		return
+	var usable := _usable_rect()
+	if usable.size.x <= 0 or usable.size.y <= 0:
+		return
+	if target == Vector2i.ZERO:
+		target = ScreenProfile.launch_window_size(usable.size, ScreenProfile.base_canvas())
+	var window := get_window()
+	window.size = target
+	window.position = usable.position + (usable.size - target) / 2
 
 
 func _usable_rect() -> Rect2i:
-    return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())

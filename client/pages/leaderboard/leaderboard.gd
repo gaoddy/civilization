@@ -9,100 +9,100 @@ var _received := false
 
 
 func _ready() -> void:
-    UILayout.safe_area(self, PageBackgrounds.surface("leaderboard"))
-    _build()
-    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
+	UILayout.safe_area(self, PageBackgrounds.surface("leaderboard"))
+	_build()
+	FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
-    # 非对局页面应用未来社会（时代 6）装饰
-    var era_transition := EraTransition.new()
-    add_child(era_transition)
-    era_transition.set_era_immediate(6)
+	# 非对局页面应用未来社会（时代 6）装饰
+	var era_transition := EraTransition.new()
+	add_child(era_transition)
+	era_transition.set_era_immediate(6)
 
-    GameStore.leaderboard_changed.connect(_on_leaderboard_changed)
-    _render()
-    GameStore.request_leaderboard()
+	GameStore.leaderboard_changed.connect(_on_leaderboard_changed)
+	_render()
+	GameStore.request_leaderboard()
 
 
 func _build() -> void:
-    add_child(UIControls.background(PageBackgrounds.ambient("leaderboard")))
+	add_child(UIControls.background(PageBackgrounds.ambient("leaderboard")))
 
-    var layout := UIControls.column("space-lg")
-    var margin := UIControls.margin(layout, UITheme.space("space-2xl"))
-    margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-    add_child(margin)
+	var layout := UIControls.column("space-lg")
+	var margin := UIControls.margin(layout, UITheme.space("space-2xl"))
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(margin)
 
-    var header := PageHeader.new(
-        tr("ui.leaderboard.title"),
-        tr("ui.leaderboard.back"),
-        "LeaderboardHeader",
-        "LeaderboardTitle",
-    )
-    header.back_requested.connect(_on_back_pressed)
-    layout.add_child(header)
+	var header := PageHeader.new(
+		tr("ui.leaderboard.title"),
+		tr("ui.leaderboard.back"),
+		"LeaderboardHeader",
+		"LeaderboardTitle",
+	)
+	header.back_requested.connect(_on_back_pressed)
+	layout.add_child(header)
 
-    _status = UIControls.label(tr("ui.leaderboard.loading"), UITheme.font_size("font-body"))
-    _status.name = "LeaderboardStatus"
-    layout.add_child(_status)
+	_status = UIControls.label(tr("ui.leaderboard.loading"), UITheme.font_size("font-body"))
+	_status.name = "LeaderboardStatus"
+	layout.add_child(_status)
 
-    var scroll := ScrollContainer.new()
-    scroll.name = "LeaderboardScroll"
-    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    layout.add_child(scroll)
+	var scroll := ScrollContainer.new()
+	scroll.name = "LeaderboardScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
 
-    _list = UIControls.column("space-sm")
-    _list.name = "LeaderboardList"
-    _list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    scroll.add_child(_list)
+	_list = UIControls.column("space-sm")
+	_list.name = "LeaderboardList"
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 
 
 func _on_leaderboard_changed() -> void:
-    _received = true
-    _render()
+	_received = true
+	_render()
 
 
 func _render() -> void:
-    UIControls.clear(_list)
-    var entries = GameStore.leaderboard
-    var list: Array = entries if entries is Array else []
-    _status.visible = list.is_empty()
-    _status.text = (
-        tr("ui.leaderboard.empty") if _received else tr("ui.leaderboard.loading")
-    )
-    for entry in list:
-        if not (entry is Dictionary):
-            continue
-        var row := LeaderboardRow.new()
-        row.icon = UserAvatar.texture_for(str(entry.get("avatarId", "")), 24)
-        row.text = tr("ui.leaderboard.row") % [
-            _int_of(entry, "rank"),
-            str(entry.get("displayName", "")),
-            UIWording.tier_text(str(entry.get("tier", ""))),
-            _int_of(entry, "rating"),
-        ]
-        row.name = "LeaderboardRow"
-        var player_id := str(entry.get("playerId", ""))
-        if player_id != "":
-            row.activated.connect(func(): _open_profile(player_id))
-        _list.add_child(row)
+	UIControls.clear(_list)
+	var entries = GameStore.leaderboard
+	var list: Array = entries if entries is Array else []
+	_status.visible = list.is_empty()
+	_status.text = (
+		tr("ui.leaderboard.empty") if _received else tr("ui.leaderboard.loading")
+	)
+	for entry in list:
+		if not (entry is Dictionary):
+			continue
+		var row := LeaderboardRow.new()
+		row.icon = UserAvatar.texture_for(str(entry.get("avatarId", "")), 24)
+		row.text = tr("ui.leaderboard.row") % [
+			_int_of(entry, "rank"),
+			str(entry.get("displayName", "")),
+			UIWording.tier_text(str(entry.get("tier", ""))),
+			_int_of(entry, "rating"),
+		]
+		row.name = "LeaderboardRow"
+		var player_id := str(entry.get("playerId", ""))
+		if player_id != "":
+			row.activated.connect(func(): _open_profile(player_id))
+		_list.add_child(row)
 
 
 func _open_profile(player_id: String) -> void:
-    GameStore.open_profile(player_id, UINavigation.PAGE_LEADERBOARD)
-    UINavigation.navigate(self, UINavigation.PAGE_PROFILE)
+	GameStore.open_profile(player_id, UINavigation.PAGE_LEADERBOARD)
+	UINavigation.navigate(self, UINavigation.PAGE_PROFILE)
 
 
 func _on_back_pressed() -> void:
-    UINavigation.navigate(self, UINavigation.PAGE_LOBBY)
+	UINavigation.navigate(self, UINavigation.PAGE_LOBBY)
 
 
 ## Android 系统返回：与页面返回按钮一致，回大厅。
 func system_back() -> bool:
-    _on_back_pressed()
-    return true
+	_on_back_pressed()
+	return true
 
 
 ## 服务端字段缺失或为空时按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-    var value = source.get(key, 0)
-    return 0 if value == null else int(value)
+	var value = source.get(key, 0)
+	return 0 if value == null else int(value)

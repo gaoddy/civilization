@@ -15,34 +15,34 @@ var _group := ButtonGroup.new()
 
 
 func _init() -> void:
-    name = "GalleryModeBar"
-    add_theme_constant_override("separation", UITheme.space("space-none"))
-    _group.allow_unpress = false
-    _minion = _build_button("ModeMinion", tr("ui.gallery.mode_minion"))
-    _hero = _build_button("ModeHero", tr("ui.gallery.mode_hero"))
+	name = "GalleryModeBar"
+	add_theme_constant_override("separation", UITheme.space("space-none"))
+	_group.allow_unpress = false
+	_minion = _build_button("ModeMinion", tr("ui.gallery.mode_minion"))
+	_hero = _build_button("ModeHero", tr("ui.gallery.mode_hero"))
 
 
 ## `mode` 为当前视图；英雄集合为空时禁用英雄段。
 func set_state(mode: String, hero_available: bool) -> void:
-    _minion.set_pressed_no_signal(mode == MODE_MINION)
-    _hero.set_pressed_no_signal(mode == MODE_HERO)
-    _hero.disabled = not hero_available
-    _apply_style(_minion, mode == MODE_MINION)
-    _apply_style(_hero, mode == MODE_HERO and hero_available)
+	_minion.set_pressed_no_signal(mode == MODE_MINION)
+	_hero.set_pressed_no_signal(mode == MODE_HERO)
+	_hero.disabled = not hero_available
+	_apply_style(_minion, mode == MODE_MINION)
+	_apply_style(_hero, mode == MODE_HERO and hero_available)
 
 
 func _build_button(node_name: String, text: String) -> Button:
-    var button := ToolbarButton.new(text)
-    button.name = node_name
-    button.custom_minimum_size.x = 56
-    button.toggle_mode = true
-    button.button_group = _group
-    button.pressed.connect(func() -> void:
-        mode_selected.emit(MODE_HERO if button == _hero else MODE_MINION)
-    )
-    add_child(button)
-    return button
+	var button := ToolbarButton.new(text)
+	button.name = node_name
+	button.custom_minimum_size.x = 56
+	button.toggle_mode = true
+	button.button_group = _group
+	button.pressed.connect(func() -> void:
+		mode_selected.emit(MODE_HERO if button == _hero else MODE_MINION)
+	)
+	add_child(button)
+	return button
 
 
 func _apply_style(button: Button, active: bool) -> void:
-    (button as ToolbarButton).set_variant("primary" if active else "neutral")
+	(button as ToolbarButton).set_variant("primary" if active else "neutral")

@@ -42,6 +42,34 @@ def client_sources():
         yield path, relative
 
 
+INDENT_SPACES = re.compile(r"^ +\S")
+
+
+def gdscript_sources():
+    """客户端全部 GDScript，跳过第三方 addons、生成物与测试夹具。"""
+    for path, relative in client_sources():
+        if relative.startswith("addons/"):
+            continue
+        yield path, relative
+
+
+def code_lines(text):
+    """逐行给出 `(行号, 行内容)`，跳过三引号字符串内部（其缩进属于内容）。"""
+    in_multi = False
+    delim = ""
+    for number, line in enumerate(text.splitlines(), 1):
+        if in_multi:
+            if delim in line:
+                in_multi = False
+            continue
+        stripped = line.lstrip()
+        for quote in ('"""', "'''"):
+            if stripped.startswith(quote) and quote not in stripped[3:]:
+                in_multi, delim = True, quote
+                break
+        yield number, line
+
+
 def function_body(lines, name):
     """取 `func <name>(...)` 的函数体行，缩进回到顶格即结束。"""
     start = None
@@ -296,6 +324,24 @@ class ClientStyleTest(unittest.TestCase):
             [],
             "页面入口只做骨架与装配，展示区块必须拆成组件：\n" + "\n".join(residual),
         )
+
+    def test_gdscript_uses_tab_indentation(self):
+        offenders = []
+        for path, relative in gdscript_sources():
+            for number, line in code_lines(path.read_text(encoding="utf-8")):
+                if INDENT_SPACES.match(line):
+                    offenders.append(f"{relative}:{number}: {line.strip()[:60]}")
+        self.assertEqual(
+            offenders,
+            [],
+            "GDScript 缩进必须使用 Tab（见 .editorconfig）：\n" + "\n".join(offenders),
+        )
+
+    def test_editorconfig_declares_gdscript_tabs(self):
+        text = (ROOT / ".editorconfig").read_text(encoding="utf-8")
+        self.assertIn("[*.gd]", text)
+        block = text.split("[*.gd]", 1)[1].split("\n[", 1)[0]
+        self.assertIn("indent_style = tab", block)
 
     def test_componentization_baseline_has_no_stale_entries(self):
         current = collections.Counter(

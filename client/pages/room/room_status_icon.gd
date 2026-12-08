@@ -13,32 +13,32 @@ var ready_state := false
 
 
 func setup(value: bool, side := -1) -> void:
-    ready_state = value
-    var resolved := side if side >= 0 else UITheme.stage_metric("room-seat-status-size")
-    custom_minimum_size = Vector2(resolved, resolved)
-    size = Vector2(resolved, resolved)
-    tooltip_text = tr("ui.room.seat_ready") if ready_state else tr("ui.room.seat_unready")
-    mouse_filter = Control.MOUSE_FILTER_PASS
-    queue_redraw()
+	ready_state = value
+	var resolved := side if side >= 0 else UITheme.stage_metric("room-seat-status-size")
+	custom_minimum_size = Vector2(resolved, resolved)
+	size = Vector2(resolved, resolved)
+	tooltip_text = tr("ui.room.seat_ready") if ready_state else tr("ui.room.seat_unready")
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	queue_redraw()
 
 
 func _draw() -> void:
-    var diameter := minf(size.x, size.y)
-    if diameter <= 1.0:
-        return
-    var tint := UITheme.color("color-success") if ready_state else UITheme.color("color-text-muted")
-    var background := tint
-    background.a = BACKGROUND_ALPHA
-    if not ready_state:
-        background = UITheme.color("color-surface-sunken")
-        background.a = UNREADY_BACKGROUND_ALPHA
-    draw_circle(size * 0.5, diameter * 0.5, background)
-    var inset := diameter * ICON_INSET_RATIO
-    var extent := diameter - inset * 2.0
-    Icons.draw(
-        self,
-        "check" if ready_state else "pending",
-        Rect2(inset, inset, extent, extent),
-        tint,
-        ICON_STROKE,
-    )
+	var diameter := minf(size.x, size.y)
+	if diameter <= 1.0:
+		return
+	var tint := UITheme.color("color-success") if ready_state else UITheme.color("color-text-muted")
+	var background := tint
+	background.a = BACKGROUND_ALPHA
+	if not ready_state:
+		background = UITheme.color("color-surface-sunken")
+		background.a = UNREADY_BACKGROUND_ALPHA
+	draw_circle(size * 0.5, diameter * 0.5, background)
+	var inset := diameter * ICON_INSET_RATIO
+	var extent := diameter - inset * 2.0
+	Icons.draw(
+		self,
+		"check" if ready_state else "pending",
+		Rect2(inset, inset, extent, extent),
+		tint,
+		ICON_STROKE,
+	)

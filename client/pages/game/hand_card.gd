@@ -12,10 +12,10 @@ extends PanelContainer
 var payload: Dictionary = {}
 
 var drag_allowed := false:
-    set(value):
-        drag_allowed = value
-        # 引导流光只给当前可拖的卡：卡面材质跟着拖拽状态亮起或熄灭。
-        FrameMaterial.set_guide(self, value)
+	set(value):
+		drag_allowed = value
+		# 引导流光只给当前可拖的卡：卡面材质跟着拖拽状态亮起或熄灭。
+		FrameMaterial.set_guide(self, value)
 
 ## 拖拽真正开始时同步发出，供手牌槽在复制预览之前复位悬停缩放。
 signal drag_started
@@ -28,70 +28,70 @@ signal shop_dropped(payload: Dictionary)
 
 
 func _get_drag_data(at_position: Vector2) -> Variant:
-    if not drag_allowed or payload.is_empty():
-        return null
-    # 预览会复制当前的 scale/pivot，必须先复位悬停再复制。
-    # `at_position` 是悬停放大后的局部坐标，先换算到画布再按复位后的卡片取起手点。
-    var grabbed := get_global_transform_with_canvas() * at_position
-    drag_started.emit()
-    var grab := get_global_transform_with_canvas().affine_inverse() * grabbed
-    # 需要目标的效果牌由瞄准层画弧线：不再生成跟手卡牌，原卡保留作为弧线起点。
-    if _aims_at_target():
-        return payload.duplicate()
-    var preview := duplicate() as Control
-    preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))
-    preview.custom_minimum_size = custom_minimum_size
-    set_drag_preview(UIDrag.preview(preview, grab, self))
-    # 预览卡已经跟手，原槽位不再留一张同样的卡。
-    visible = false
-    return payload.duplicate()
+	if not drag_allowed or payload.is_empty():
+		return null
+	# 预览会复制当前的 scale/pivot，必须先复位悬停再复制。
+	# `at_position` 是悬停放大后的局部坐标，先换算到画布再按复位后的卡片取起手点。
+	var grabbed := get_global_transform_with_canvas() * at_position
+	drag_started.emit()
+	var grab := get_global_transform_with_canvas().affine_inverse() * grabbed
+	# 需要目标的效果牌由瞄准层画弧线：不再生成跟手卡牌，原卡保留作为弧线起点。
+	if _aims_at_target():
+		return payload.duplicate()
+	var preview := duplicate() as Control
+	preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))
+	preview.custom_minimum_size = custom_minimum_size
+	set_drag_preview(UIDrag.preview(preview, grab, self))
+	# 预览卡已经跟手，原槽位不再留一张同样的卡。
+	visible = false
+	return payload.duplicate()
 
 
 ## 需要目标且服务端下发了候选的效果牌：拖拽只显示瞄准弧线。
 func _aims_at_target() -> bool:
-    return (
-        str(payload.get("cardKind", "")) == "effect"
-        and bool(payload.get("requiresTarget", false))
-        and not Array(payload.get("targets", [])).is_empty()
-    )
+	return (
+		str(payload.get("cardKind", "")) == "effect"
+		and bool(payload.get("requiresTarget", false))
+		and not Array(payload.get("targets", [])).is_empty()
+	)
 
 
 ## 拖拽结束（落点或取消）恢复原卡：预览层由引擎释放，手牌回到原槽位。
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_DRAG_END:
-        visible = true
+	if what == NOTIFICATION_DRAG_END:
+		visible = true
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-    return not _accepted_target(data).is_empty() or HandDrop.accepts_shop(data)
+	return not _accepted_target(data).is_empty() or HandDrop.accepts_shop(data)
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
-    var target := _accepted_target(data)
-    if not target.is_empty():
-        target_dropped.emit(data as Dictionary, target)
-        return
-    if HandDrop.accepts_shop(data):
-        shop_dropped.emit((data as Dictionary).duplicate())
+	var target := _accepted_target(data)
+	if not target.is_empty():
+		target_dropped.emit(data as Dictionary, target)
+		return
+	if HandDrop.accepts_shop(data):
+		shop_dropped.emit((data as Dictionary).duplicate())
 
 
 ## 本卡作为手牌目标候选时返回拖拽数据里的该候选；否则返回空字典。
 ##
 ## 只接受「需要目标的效果牌」；拖到自己身上（实例编号相同）一律拒绝。
 func _accepted_target(data: Variant) -> Dictionary:
-    if not (data is Dictionary):
-        return {}
-    var dragged: Dictionary = data
-    if not dragged.has("handIndex") or str(dragged.get("cardKind", "")) != "effect":
-        return {}
-    if not bool(dragged.get("requiresTarget", false)):
-        return {}
-    var own_id := str(payload.get("instanceId", ""))
-    if own_id == "" or own_id == str(dragged.get("instanceId", "")):
-        return {}
-    for candidate in dragged.get("targets", []):
-        if not (candidate is Dictionary):
-            continue
-        if str(candidate.get("zone", "")) == "hand" and str(candidate.get("id", "")) == own_id:
-            return candidate
-    return {}
+	if not (data is Dictionary):
+		return {}
+	var dragged: Dictionary = data
+	if not dragged.has("handIndex") or str(dragged.get("cardKind", "")) != "effect":
+		return {}
+	if not bool(dragged.get("requiresTarget", false)):
+		return {}
+	var own_id := str(payload.get("instanceId", ""))
+	if own_id == "" or own_id == str(dragged.get("instanceId", "")):
+		return {}
+	for candidate in dragged.get("targets", []):
+		if not (candidate is Dictionary):
+			continue
+		if str(candidate.get("zone", "")) == "hand" and str(candidate.get("id", "")) == own_id:
+			return candidate
+	return {}

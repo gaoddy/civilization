@@ -38,84 +38,84 @@ var _streams: Dictionary = {}
 
 
 func _ready() -> void:
-    for index in POOL_SIZE:
-        var player := AudioStreamPlayer.new()
-        player.name = "Voice%d" % index
-        player.volume_db = VOLUME_DB
-        add_child(player)
-        _players.append(player)
+	for index in POOL_SIZE:
+		var player := AudioStreamPlayer.new()
+		player.name = "Voice%d" % index
+		player.volume_db = VOLUME_DB
+		add_child(player)
+		_players.append(player)
 
 
 ## 播放场景音效（刷新、冻结、商店入场等）。
 func play_cue(cue: String) -> void:
-    _play(sfx_path(cue), cue, "")
+	_play(sfx_path(cue), cue, "")
 
 
 ## 播放与卡牌挂钩的音效；没有逐卡资源时使用默认公共音效。
 func play_card(card_id: String, cue: String) -> void:
-    _play(card_path(card_id, cue), cue, card_id)
+	_play(card_path(card_id, cue), cue, card_id)
 
 
 ## 场景音效的固定路径。
 func sfx_path(cue: String) -> String:
-    return SFX_ROOT + cue + ".wav"
+	return SFX_ROOT + cue + ".wav"
 
 
 ## 卡牌音效路径：逐卡覆盖优先，其次默认目录。
 func card_path(card_id: String, cue: String) -> String:
-    var override := CARD_ROOT + card_id + "/" + cue + ".wav"
-    if card_id != "" and ResourceLoader.exists(override):
-        return override
-    return CARD_ROOT + CARD_DEFAULT_DIR + "/" + cue + ".wav"
+	var override := CARD_ROOT + card_id + "/" + cue + ".wav"
+	if card_id != "" and ResourceLoader.exists(override):
+		return override
+	return CARD_ROOT + CARD_DEFAULT_DIR + "/" + cue + ".wav"
 
 
 ## 清空播放记录，供冒烟在单个用例内断言。
 func clear_log() -> void:
-    cue_log.clear()
+	cue_log.clear()
 
 
 ## 当前记录中的 cue 列表。
 func cues() -> Array:
-    var result: Array = []
-    for entry in cue_log:
-        result.append(str(entry.get("cue", "")))
-    return result
+	var result: Array = []
+	for entry in cue_log:
+		result.append(str(entry.get("cue", "")))
+	return result
 
 
 ## 取一条 cue 的记录条数。
 func count_cue(cue: String) -> int:
-    var total := 0
-    for entry in cue_log:
-        if str(entry.get("cue", "")) == cue:
-            total += 1
-    return total
+	var total := 0
+	for entry in cue_log:
+		if str(entry.get("cue", "")) == cue:
+			total += 1
+	return total
 
 
 func _play(path: String, cue: String, card_id: String) -> bool:
-    var stream := _stream(path)
-    var played := stream != null
-    if played:
-        var player := _players[_next]
-        _next = (_next + 1) % _players.size()
-        player.stream = stream
-        player.play()
-    cue_log.append({
-        "cue": cue,
-        "cardId": card_id,
-        "path": path,
-        "played": played,
-    })
-    return played
+	var stream := _stream(path)
+	var played := stream != null
+	if played:
+		var player := _players[_next]
+		_next = (_next + 1) % _players.size()
+		player.stream = stream
+		player.play()
+	cue_log.append({
+		"cue": cue,
+		"cardId": card_id,
+		"path": path,
+		"played": played,
+	})
+	return played
 
 
 ## 加载并缓存音频；缺失或类型不符返回 null，不打印加载错误。
 func _stream(path: String) -> AudioStream:
-    if _streams.has(path):
-        return _streams[path]
-    if not ResourceLoader.exists(path):
-        return null
-    var loaded = load(path)
-    if not (loaded is AudioStream):
-        return null
-    _streams[path] = loaded
-    return loaded
+	if _streams.has(path):
+		return _streams[path]
+	if not ResourceLoader.exists(path):
+		return null
+	var loaded = load(path)
+	if not (loaded is AudioStream):
+		return null
+	_streams[path] = loaded
+	return loaded

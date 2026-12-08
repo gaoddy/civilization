@@ -4,9 +4,9 @@ extends CenterContainer
 
 
 func _init(text: String) -> void:
-    name = "ProfileStatusWrap"
-    size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    var status := UIControls.label(text, UITheme.font_size("font-body"), false)
-    status.name = "ProfileStatus"
-    UIControls.apply_text_color(status, UITheme.color("color-text-dim"))
-    add_child(status)
+	name = "ProfileStatusWrap"
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var status := UIControls.label(text, UITheme.font_size("font-body"), false)
+	status.name = "ProfileStatus"
+	UIControls.apply_text_color(status, UITheme.color("color-text-dim"))
+	add_child(status)

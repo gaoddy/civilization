@@ -7,52 +7,52 @@ extends RefCounted
 ## 启动后端；返回空串表示可用，否则返回 `not_running` / `not_logged_in` /
 ## `unavailable` 之一。
 func start() -> String:
-    return ""
+	return ""
 
 
 ## 每帧推进后端回调；开发后端无事可做。
 func poll() -> void:
-    pass
+	pass
 
 
 ## 发起取票；结果由 `take_ticket_result` 取回。
 func request_ticket() -> void:
-    pass
+	pass
 
 
 ## 取回登录票据；空字典表示仍在等待。
 func take_ticket_result() -> Dictionary:
-    return {"ok": false, "reason": "unavailable"}
+	return {"ok": false, "reason": "unavailable"}
 
 
 func persona_name() -> String:
-    return ""
+	return ""
 
 
 ## 创建 Steam 大厅；返回是否已发起请求。
 func create_lobby(_room_code: String, _invite_token: String, _expires_at: String) -> bool:
-    return false
+	return false
 
 
 ## 取回大厅创建结果：`-2` 等待中，`-1` 失败，正数为大厅 id。
 func take_lobby_result() -> int:
-    return -1
+	return -1
 
 
 ## 打开好友邀请面板。
 func invite_friends() -> void:
-    pass
+	pass
 
 
 ## 取回好友通过大厅发来的入房请求；空字典表示没有。
 func take_join_request() -> Dictionary:
-    return {}
+	return {}
 
 
 func leave_lobby() -> void:
-    pass
+	pass
 
 
 ## 同步单个成就；调用失败不改变局内状态。
 func unlock_achievement(_api_name: String) -> void:
-    pass
+	pass

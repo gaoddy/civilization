@@ -22,127 +22,127 @@ var _right: HBoxContainer
 
 
 func _init() -> void:
-    name = "RoomActionBar"
-    size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    add_theme_constant_override("separation", UITheme.space("space-md"))
+	name = "RoomActionBar"
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", UITheme.space("space-md"))
 
-    _left = _group("LeftActions")
-    add_child(_left)
-    invite = UIControls.styled_button(
-        tr("ui.room.invite_section"), "ghost", UITheme.stage_metric("action-button-height")
-    )
-    invite.name = "InviteEntryButton"
-    invite.pressed.connect(func() -> void: invite_pressed.emit())
-    _left.add_child(invite)
+	_left = _group("LeftActions")
+	add_child(_left)
+	invite = UIControls.styled_button(
+		tr("ui.room.invite_section"), "ghost", UITheme.stage_metric("action-button-height")
+	)
+	invite.name = "InviteEntryButton"
+	invite.pressed.connect(func() -> void: invite_pressed.emit())
+	_left.add_child(invite)
 
-    # Steam 构建多一个好友邀请入口；其余构建不创建。
-    if Platform.is_steam():
-        steam_invite = UIControls.button(tr("ui.room.invite_steam.entry"))
-        steam_invite.name = "SteamInviteButton"
-        steam_invite.pressed.connect(func() -> void: steam_invite_pressed.emit())
-        _left.add_child(steam_invite)
+	# Steam 构建多一个好友邀请入口；其余构建不创建。
+	if Platform.is_steam():
+		steam_invite = UIControls.button(tr("ui.room.invite_steam.entry"))
+		steam_invite.name = "SteamInviteButton"
+		steam_invite.pressed.connect(func() -> void: steam_invite_pressed.emit())
+		_left.add_child(steam_invite)
 
-    status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
-    status.name = "StatusLabel"
-    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-    status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    add_child(status)
+	status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
+	status.name = "StatusLabel"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(status)
 
-    _right = _group("RightActions")
-    add_child(_right)
-    ready_button = UIControls.styled_button(
-        tr("ui.room.ready"), "primary", UITheme.stage_metric("action-button-height")
-    )
-    ready_button.name = "ReadyButton"
-    ready_button.pressed.connect(func() -> void: ready_pressed.emit())
-    _right.add_child(ready_button)
+	_right = _group("RightActions")
+	add_child(_right)
+	ready_button = UIControls.styled_button(
+		tr("ui.room.ready"), "primary", UITheme.stage_metric("action-button-height")
+	)
+	ready_button.name = "ReadyButton"
+	ready_button.pressed.connect(func() -> void: ready_pressed.emit())
+	_right.add_child(ready_button)
 
-    bot_fill = _gold_button()
-    bot_fill.name = "BotFillButton"
-    bot_fill.pressed.connect(func() -> void: bot_fill_pressed.emit())
-    _right.add_child(bot_fill)
+	bot_fill = _gold_button()
+	bot_fill.name = "BotFillButton"
+	bot_fill.pressed.connect(func() -> void: bot_fill_pressed.emit())
+	_right.add_child(bot_fill)
 
-    # 开始是等待区唯一主操作：放大到场景令牌高度，并给最小宽度与标题字号。
-    start = UIControls.styled_button(
-        tr("ui.room.start"), "primary", UITheme.stage_metric("room-start-button-height")
-    )
-    start.name = "StartButton"
-    start.custom_minimum_size.x = UITheme.stage_metric("room-start-button-width")
-    start.add_theme_font_size_override("font_size", UITheme.font_size("font-title"))
-    start.pressed.connect(func() -> void: start_pressed.emit())
-    _right.add_child(start)
+	# 开始是等待区唯一主操作：放大到场景令牌高度，并给最小宽度与标题字号。
+	start = UIControls.styled_button(
+		tr("ui.room.start"), "primary", UITheme.stage_metric("room-start-button-height")
+	)
+	start.name = "StartButton"
+	start.custom_minimum_size.x = UITheme.stage_metric("room-start-button-width")
+	start.add_theme_font_size_override("font_size", UITheme.font_size("font-title"))
+	start.pressed.connect(func() -> void: start_pressed.emit())
+	_right.add_child(start)
 
 
 ## state: {ready, is_host, connected, ready_count, human_count, bot_fill,
 ##         can_start, start_reason, bot_count}
 func set_state(state: Dictionary) -> void:
-    var connected := bool(state.get("connected", false))
-    var is_host := bool(state.get("is_host", false))
-    var bot_fill_on := bool(state.get("bot_fill", false))
+	var connected := bool(state.get("connected", false))
+	var is_host := bool(state.get("is_host", false))
+	var bot_fill_on := bool(state.get("bot_fill", false))
 
-    invite.disabled = not connected
+	invite.disabled = not connected
 
-    # 房主默认已准备由服务端保证，等待区不给房主准备按钮。
-    ready_button.visible = not is_host
-    ready_button.text = tr("ui.room.unready") if bool(state.get("ready", false)) else tr("ui.room.ready")
-    ready_button.disabled = not connected
+	# 房主默认已准备由服务端保证，等待区不给房主准备按钮。
+	ready_button.visible = not is_host
+	ready_button.text = tr("ui.room.unready") if bool(state.get("ready", false)) else tr("ui.room.ready")
+	ready_button.disabled = not connected
 
-    start.visible = is_host
-    start.disabled = not connected or not bool(state.get("can_start", false))
-    var reason := str(state.get("start_reason", ""))
-    start.tooltip_text = reason if start.disabled else ""
+	start.visible = is_host
+	start.disabled = not connected or not bool(state.get("can_start", false))
+	var reason := str(state.get("start_reason", ""))
+	start.tooltip_text = reason if start.disabled else ""
 
-    bot_fill.disabled = not is_host or not connected
-    bot_fill.text = "%s %s" % [
-        tr("ui.room.bot_fill"),
-        tr("ui.room.bot_fill_on") if bot_fill_on else tr("ui.room.bot_fill_off"),
-    ]
-    bot_fill.tooltip_text = tr("ui.room.bot_fill_hint") % int(state.get("bot_count", 0))
+	bot_fill.disabled = not is_host or not connected
+	bot_fill.text = "%s %s" % [
+		tr("ui.room.bot_fill"),
+		tr("ui.room.bot_fill_on") if bot_fill_on else tr("ui.room.bot_fill_off"),
+	]
+	bot_fill.tooltip_text = tr("ui.room.bot_fill_hint") % int(state.get("bot_count", 0))
 
 
 ## Steam 邀请入口的可用性与禁用原因；非 Steam 构建没有该控件。
 func set_steam_available(available: bool, reason := "") -> void:
-    if steam_invite == null:
-        return
-    steam_invite.disabled = not available
-    steam_invite.tooltip_text = "" if available else reason
+	if steam_invite == null:
+		return
+	steam_invite.disabled = not available
+	steam_invite.tooltip_text = "" if available else reason
 
 
 func _group(node_name: String) -> HBoxContainer:
-    var node := HBoxContainer.new()
-    node.name = node_name
-    node.alignment = BoxContainer.ALIGNMENT_CENTER
-    node.add_theme_constant_override("separation", UITheme.space("space-sm"))
-    return node
+	var node := HBoxContainer.new()
+	node.name = node_name
+	node.alignment = BoxContainer.ALIGNMENT_CENTER
+	node.add_theme_constant_override("separation", UITheme.space("space-sm"))
+	return node
 
 
 ## 补位开关使用金色描边：共享层没有 gold 变体，这里按令牌组合。
 func _gold_button() -> Button:
-    var node := UIControls.styled_button(
-        "", "default", UITheme.stage_metric("action-button-height")
-    )
-    var accent := UITheme.color("color-accent")
-    for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-        var style := UITheme.button_style("default", state)
-        match state:
-            "disabled":
-                style.bg_color = UITheme.color("color-surface")
-                style.border_color = UITheme.color("color-border")
-            "hover":
-                style.bg_color = UITheme.alpha("color-accent", 0.2)
-                style.border_color = accent
-            "pressed":
-                style.bg_color = UITheme.alpha("color-accent", 0.28)
-                style.border_color = accent
-            _:
-                style.bg_color = UITheme.alpha("color-accent", 0.12)
-                style.border_color = accent
-        node.add_theme_stylebox_override(state, style)
-    node.add_theme_color_override("font_color", accent)
-    node.add_theme_color_override("font_hover_color", accent)
-    node.add_theme_color_override("font_pressed_color", accent)
-    node.add_theme_color_override("font_focus_color", accent)
-    node.add_theme_color_override("font_disabled_color", UITheme.color("color-text-muted"))
-    return node
+	var node := UIControls.styled_button(
+		"", "default", UITheme.stage_metric("action-button-height")
+	)
+	var accent := UITheme.color("color-accent")
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := UITheme.button_style("default", state)
+		match state:
+			"disabled":
+				style.bg_color = UITheme.color("color-surface")
+				style.border_color = UITheme.color("color-border")
+			"hover":
+				style.bg_color = UITheme.alpha("color-accent", 0.2)
+				style.border_color = accent
+			"pressed":
+				style.bg_color = UITheme.alpha("color-accent", 0.28)
+				style.border_color = accent
+			_:
+				style.bg_color = UITheme.alpha("color-accent", 0.12)
+				style.border_color = accent
+		node.add_theme_stylebox_override(state, style)
+	node.add_theme_color_override("font_color", accent)
+	node.add_theme_color_override("font_hover_color", accent)
+	node.add_theme_color_override("font_pressed_color", accent)
+	node.add_theme_color_override("font_focus_color", accent)
+	node.add_theme_color_override("font_disabled_color", UITheme.color("color-text-muted"))
+	return node

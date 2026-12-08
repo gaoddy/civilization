@@ -30,6 +30,13 @@ Platform="*res://autoload/platform.gd"
 LocalServer="*res://autoload/local_server.gd"
 SystemBack="*res://autoload/system_back.gd"
 
+[debug]
+
+; 类型退化按解析期错误处理：未标注类型的变量、参数与返回值直接判错，由引擎强制静态类型。
+gdscript/warnings/untyped_declaration=2
+; 第三方 addon 不纳入本项目的警告策略。
+gdscript/warnings/exclude_addons=true
+
 [display]
 
 window/size/viewport_width=1280

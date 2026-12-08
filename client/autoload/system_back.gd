@@ -15,50 +15,50 @@ const DISMISSIBLE_CLASSES := [&"FriendsPanel", &"GalleryFilterPanel", &"GalleryD
 
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
-        handle_back()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		handle_back()
 
 
 ## 执行一次返回路由；返回是否消费。测试与页面可直接调用。
 func handle_back() -> bool:
-    if _dismiss_top_layer():
-        return true
-    var scene := _current_scene()
-    if scene != null and scene.has_method("system_back"):
-        return bool(scene.call("system_back"))
-    return false
+	if _dismiss_top_layer():
+		return true
+	var scene := _current_scene()
+	if scene != null and scene.has_method("system_back"):
+		return bool(scene.call("system_back"))
+	return false
 
 
 ## 收起最上层的可关闭浮层；没有时返回假。
 func _dismiss_top_layer() -> bool:
-    var scene := _current_scene()
-    if scene == null:
-        return false
-    var layers: Array[Node] = []
-    _collect_dismissible(scene, layers)
-    if layers.is_empty():
-        return false
-    var top: Node = layers[layers.size() - 1]
-    top.call("close")
-    return true
+	var scene := _current_scene()
+	if scene == null:
+		return false
+	var layers: Array[Node] = []
+	_collect_dismissible(scene, layers)
+	if layers.is_empty():
+		return false
+	var top: Node = layers[layers.size() - 1]
+	top.call("close")
+	return true
 
 
 func _collect_dismissible(node: Node, layers: Array[Node]) -> void:
-    for child in node.get_children():
-        if child is CanvasItem and (child as CanvasItem).is_visible_in_tree() and _is_dismissible(child):
-            layers.append(child)
-        _collect_dismissible(child, layers)
+	for child in node.get_children():
+		if child is CanvasItem and (child as CanvasItem).is_visible_in_tree() and _is_dismissible(child):
+			layers.append(child)
+		_collect_dismissible(child, layers)
 
 
 func _is_dismissible(node: Node) -> bool:
-    var script: Variant = node.get_script()
-    if not (script is Script):
-        return false
-    return (script as Script).get_global_name() in DISMISSIBLE_CLASSES
+	var script: Variant = node.get_script()
+	if not (script is Script):
+		return false
+	return (script as Script).get_global_name() in DISMISSIBLE_CLASSES
 
 
 func _current_scene() -> Node:
-    var tree := get_tree()
-    if tree == null:
-        return null
-    return tree.current_scene
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.current_scene

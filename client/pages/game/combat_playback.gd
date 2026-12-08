@@ -31,71 +31,71 @@ var _banner := false
 
 ## 装载一场战斗：动作序列与双方战前阵容（深拷贝，外部改动不影响本对象）。
 func start(
-    actions_in: Array,
-    own_board: Array,
-    opponent_board: Array
+	actions_in: Array,
+	own_board: Array,
+	opponent_board: Array
 ) -> void:
-    actions = actions_in.duplicate(true)
-    own = own_board.duplicate(true)
-    opponent = opponent_board.duplicate(true)
-    _elapsed_ms = 0.0
-    _applied = 0
-    _banner = false
+	actions = actions_in.duplicate(true)
+	own = own_board.duplicate(true)
+	opponent = opponent_board.duplicate(true)
+	_elapsed_ms = 0.0
+	_applied = 0
+	_banner = false
 
 
 ## 演示总时长：动作数 × 节奏 + 横幅停留。
 func total_ms() -> int:
-    return actions.size() * PACE_MS + TAIL_MS
+	return actions.size() * PACE_MS + TAIL_MS
 
 
 ## 推进 `delta_ms` 并按节奏应用到期动作；返回本次真正应用的动作（供视图演出）。
 func advance(delta_ms: float) -> Array:
-    var applied: Array = []
-    if is_finished():
-        return applied
-    _elapsed_ms += delta_ms
-    _apply_due(applied)
-    if _elapsed_ms >= float(total_ms()):
-        _banner = true
-    return applied
+	var applied: Array = []
+	if is_finished():
+		return applied
+	_elapsed_ms += delta_ms
+	_apply_due(applied)
+	if _elapsed_ms >= float(total_ms()):
+		_banner = true
+	return applied
 
 
 ## 动作播完且经过横幅停留。
 func banner_visible() -> bool:
-    return _banner
+	return _banner
 
 
 ## 演示结束（与横幅出现同一时刻）。
 func is_finished() -> bool:
-    return _banner
+	return _banner
 
 
 func _apply_due(applied: Array = []) -> void:
-    while _applied < actions.size() and float((_applied + 1) * PACE_MS) <= _elapsed_ms:
-        var action: Dictionary = actions[_applied]
-        _apply(action)
-        applied.append(action)
-        _applied += 1
+	while _applied < actions.size() and float((_applied + 1) * PACE_MS) <= _elapsed_ms:
+		var action: Dictionary = actions[_applied]
+		_apply(action)
+		applied.append(action)
+		_applied += 1
 
 
 func _apply(action: Dictionary) -> void:
-    match str(action.get("kind", "")):
-        "attack":
-            _apply_state(action.get("source"), str(action.get("sourceSide", "")))
-            _apply_state(action.get("target"), str(action.get("targetSide", "")))
-        "death", "reborn", "revive", "recall":
-            # 这几类动作的定位字段写在 `sourceSide`（受影响的随从），状态在 `target`。
-            _apply_state(action.get("target"), str(action.get("sourceSide", "")))
-        "contagion", "poison", "detonate", "convert":
-            _apply_state(action.get("target"), str(action.get("targetSide", "")))
-        "mimic", "devour":
-            _apply_state(action.get("source"), str(action.get("sourceSide", "")))
-            _apply_state(action.get("target"), str(action.get("targetSide", "")))
-        "summon":
-            _apply_summon(action.get("summon"))
-        _:
-            # 零件回收只把牌写进手牌，随从行没有变化。
-            pass
+	match str(action.get("kind", "")):
+		"attack":
+			_apply_state(action.get("source"), str(action.get("sourceSide", "")))
+			_apply_state(action.get("target"), str(action.get("targetSide", "")))
+		"death", "reborn", "revive", "recall":
+			# 这几类动作的定位字段写在 `sourceSide`（受影响的随从），状态在 `target`。
+			_apply_state(action.get("target"), str(action.get("sourceSide", "")))
+		"contagion", "poison", "detonate", "convert":
+			_apply_state(action.get("target"), str(action.get("targetSide", "")))
+		"mimic", "devour":
+			_apply_state(action.get("source"), str(action.get("sourceSide", "")))
+			_apply_state(action.get("target"), str(action.get("targetSide", "")))
+		"summon":
+			_apply_summon(action.get("summon"))
+		_:
+			# 零件回收只把牌写进手牌，随从行没有变化。
+			pass
 
 
 ## 把服务端快照写进对应随从：只写 `attack`/`health`/`alive`，不做任何推算。
@@ -103,27 +103,27 @@ func _apply(action: Dictionary) -> void:
 ## 侧别优先取动作携带的 `sourceSide`/`targetSide`（幽灵战双方实例编号可能相同，
 ## 只按 id 会写错行）；缺失时退回按 id 在双方列表里查找。
 func _apply_state(state: Variant, side: String = "") -> void:
-    if not (state is Dictionary):
-        return
-    var snapshot: Dictionary = state
-    var minion_id := str(snapshot.get("minionId", ""))
-    var minion := _find_on(side, minion_id) if side != "" else _find(minion_id)
-    if minion.is_empty():
-        return
-    minion["attack"] = int(snapshot.get("attack", minion.get("attack", 0)))
-    minion["health"] = int(snapshot.get("health", minion.get("health", 0)))
-    minion["alive"] = bool(snapshot.get("alive", minion.get("alive", true)))
+	if not (state is Dictionary):
+		return
+	var snapshot: Dictionary = state
+	var minion_id := str(snapshot.get("minionId", ""))
+	var minion := _find_on(side, minion_id) if side != "" else _find(minion_id)
+	if minion.is_empty():
+		return
+	minion["attack"] = int(snapshot.get("attack", minion.get("attack", 0)))
+	minion["health"] = int(snapshot.get("health", minion.get("health", 0)))
+	minion["alive"] = bool(snapshot.get("alive", minion.get("alive", true)))
 
 
 ## 在指定侧按实例 id 找随从；侧别未知时退回双侧查找。
 func _find_on(side: String, minion_id: String) -> Dictionary:
-    if minion_id == "":
-        return {}
-    var board: Array = own if side == "own" else opponent
-    for minion in board:
-        if str(minion.get("minionId", "")) == minion_id:
-            return minion
-    return {}
+	if minion_id == "":
+		return {}
+	var board: Array = own if side == "own" else opponent
+	for minion in board:
+		if str(minion.get("minionId", "")) == minion_id:
+			return minion
+	return {}
 
 
 ## 召唤：按服务端给出的侧别与存活序列下标插入完整随从。
@@ -131,17 +131,17 @@ func _find_on(side: String, minion_id: String) -> Dictionary:
 ## `position` 是召唤后该随从在**存活随从序列**中的下标，已阵亡条目不计数；
 ## 因此不能直接当向量下标用，要找到第 `position` 个存活条目之前插入。
 func _apply_summon(summon: Variant) -> void:
-    if not (summon is Dictionary):
-        return
-    var data: Dictionary = summon
-    var minion_value: Variant = data.get("minion")
-    if not (minion_value is Dictionary):
-        return
-    var minion: Dictionary = (minion_value as Dictionary).duplicate(true)
-    minion["alive"] = true
-    var target := own if str(data.get("side", "")) == "own" else opponent
-    var rank := maxi(int(data.get("position", 0)), 0)
-    target.insert(alive_insert_index(target, rank), minion)
+	if not (summon is Dictionary):
+		return
+	var data: Dictionary = summon
+	var minion_value: Variant = data.get("minion")
+	if not (minion_value is Dictionary):
+		return
+	var minion: Dictionary = (minion_value as Dictionary).duplicate(true)
+	minion["alive"] = true
+	var target := own if str(data.get("side", "")) == "own" else opponent
+	var rank := maxi(int(data.get("position", 0)), 0)
+	target.insert(alive_insert_index(target, rank), minion)
 
 
 ## 存活序列下标换算成向量下标：第 `rank` 个存活条目之前的位置。
@@ -149,24 +149,24 @@ func _apply_summon(summon: Variant) -> void:
 ## 前面的阵亡条目继续占位，因此返回值不小于 `rank`；`rank` 达到存活数时
 ## 追加到最后一个存活条目之后（若没有存活条目则追加到列表末尾）。
 static func alive_insert_index(board: Array, rank: int) -> int:
-    var alive := 0
-    for index in board.size():
-        if not bool((board[index] as Dictionary).get("alive", true)):
-            continue
-        if alive == rank:
-            return index
-        alive += 1
-    return board.size()
+	var alive := 0
+	for index in board.size():
+		if not bool((board[index] as Dictionary).get("alive", true)):
+			continue
+		if alive == rank:
+			return index
+		alive += 1
+	return board.size()
 
 
 ## 在双方列表里按实例 id 找随从字典；找不到返回空字典。
 func _find(minion_id: String) -> Dictionary:
-    if minion_id == "":
-        return {}
-    for minion in own:
-        if str(minion.get("minionId", "")) == minion_id:
-            return minion
-    for minion in opponent:
-        if str(minion.get("minionId", "")) == minion_id:
-            return minion
-    return {}
+	if minion_id == "":
+		return {}
+	for minion in own:
+		if str(minion.get("minionId", "")) == minion_id:
+			return minion
+	for minion in opponent:
+		if str(minion.get("minionId", "")) == minion_id:
+			return minion
+	return {}

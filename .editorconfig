@@ -1,0 +1,17 @@
+root = true
+
+# GDScript 与 Godot 资源统一用 Tab 缩进（Godot 编辑器默认）；由
+# tests/test_client_style.py 的缩进用例强制。
+[*.gd]
+indent_style = tab
+indent_size = 4
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{tscn,tres,cfg,godot}]
+indent_style = tab
+indent_size = 4
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true

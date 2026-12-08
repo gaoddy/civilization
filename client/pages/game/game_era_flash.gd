@@ -11,16 +11,16 @@ const FADE_OUT_SECONDS := 0.18
 
 
 func _init() -> void:
-    name = "EraFlash"
-    mouse_filter = Control.MOUSE_FILTER_IGNORE
-    set_anchors_preset(Control.PRESET_FULL_RECT)
-    modulate.a = 0.0
+	name = "EraFlash"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	modulate.a = 0.0
 
 
 ## 播放一次时代闪光；调用方负责在播放前把本层移到页面最上层。
 func flash(era_index: int) -> void:
-    color = UITheme.get_era_color(era_index, "main")
-    modulate.a = 0.0
-    var tween := create_tween()
-    tween.tween_property(self, "modulate:a", PEAK_ALPHA, FADE_IN_SECONDS)
-    tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_SECONDS)
+	color = UITheme.get_era_color(era_index, "main")
+	modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", PEAK_ALPHA, FADE_IN_SECONDS)
+	tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_SECONDS)

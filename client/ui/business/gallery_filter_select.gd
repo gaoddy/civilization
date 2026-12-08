@@ -10,21 +10,21 @@ var _dimension := ""
 
 ## `node_name` 为节点名；`dimension` 是维度名，例如「时代」。
 func _init(node_name: String, dimension: String) -> void:
-    super("", "neutral")
-    name = node_name
-    _dimension = dimension
-    _refresh("", false)
+	super("", "neutral")
+	name = node_name
+	_dimension = dimension
+	_refresh("", false)
 
 
 ## `value` 为当前筛选展示名；`active` 表示已选非「全部」的筛选项。
 func set_state(value: String, active: bool) -> void:
-    _refresh(value, active)
+	_refresh(value, active)
 
 
 func _refresh(value: String, active: bool) -> void:
-    text = "%s · %s ▾" % [_dimension, value]
-    var font_color := UITheme.color("color-accent" if active else "color-text")
-    add_theme_color_override("font_color", font_color)
-    add_theme_color_override("font_hover_color", UITheme.color("color-accent"))
-    add_theme_color_override("font_pressed_color", UITheme.color("color-accent"))
-    add_theme_color_override("font_focus_color", font_color)
+	text = "%s · %s ▾" % [_dimension, value]
+	var font_color := UITheme.color("color-accent" if active else "color-text")
+	add_theme_color_override("font_color", font_color)
+	add_theme_color_override("font_hover_color", UITheme.color("color-accent"))
+	add_theme_color_override("font_pressed_color", UITheme.color("color-accent"))
+	add_theme_color_override("font_focus_color", font_color)

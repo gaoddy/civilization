@@ -7,10 +7,10 @@ signal confirm_pressed
 
 
 func _init() -> void:
-    name = "ResultActions"
-    UIControls.set_separation(self, "space-md-plus")
-    var confirm := UIControls.button(tr("ui.result.confirm"))
-    confirm.name = "ConfirmButton"
-    confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    confirm.pressed.connect(func() -> void: confirm_pressed.emit())
-    add_child(confirm)
+	name = "ResultActions"
+	UIControls.set_separation(self, "space-md-plus")
+	var confirm := UIControls.button(tr("ui.result.confirm"))
+	confirm.name = "ConfirmButton"
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	confirm.pressed.connect(func() -> void: confirm_pressed.emit())
+	add_child(confirm)

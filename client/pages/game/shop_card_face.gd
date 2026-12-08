@@ -5,20 +5,20 @@ extends RefCounted
 ## 元素组合固定在本组件内；商店视图只负责外层卡片的点击与可用性。
 
 static func build(card_id: String, entry: Dictionary, frozen := false) -> Control:
-    var face_node := CardFaceBase.create_face(card_id, false)
-    CardFaceBase.add_bare_stats(
-        face_node,
-        CardText.stat_text(entry.get("attack")),
-        CardText.stat_text(entry.get("health")),
-    )
-    CardFaceBase.add_frame(face_node)
-    # 卡框压在数值之上、顶栏之下：顶栏最后添加。
-    CardFaceBase.add_corner_badges(
-        face_node,
-        str(CardDB.display_cost(card_id)),
-        str(entry.get("era", "")),
-        "",
-    )
-    if frozen:
-        CardFaceBase.add_freeze(face_node)
-    return face_node
+	var face_node := CardFaceBase.create_face(card_id, false)
+	CardFaceBase.add_bare_stats(
+		face_node,
+		CardText.stat_text(entry.get("attack")),
+		CardText.stat_text(entry.get("health")),
+	)
+	CardFaceBase.add_frame(face_node)
+	# 卡框压在数值之上、顶栏之下：顶栏最后添加。
+	CardFaceBase.add_corner_badges(
+		face_node,
+		str(CardDB.display_cost(card_id)),
+		str(entry.get("era", "")),
+		"",
+	)
+	if frozen:
+		CardFaceBase.add_freeze(face_node)
+	return face_node

@@ -11,56 +11,56 @@ var _rendered_version := ""
 
 
 func _ready() -> void:
-    UILayout.safe_area(self, PageBackgrounds.surface("gallery"))
-    # 页面自带整屏背景，图鉴组件不再叠一层；安全区只约束内容。
-    add_child(UIControls.background(PageBackgrounds.ambient("gallery")))
-    _gallery = CardGallery.new()
-    _gallery.set_anchors_preset(Control.PRESET_FULL_RECT)
-    _gallery.set_background_visible(false)
-    add_child(_gallery)
-    _gallery.closed.connect(_on_closed)
-    _status_root = GalleryContentStatus.new()
-    _status_root.retry_requested.connect(CardDB.fetch)
-    add_child(_status_root)
-    FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
+	UILayout.safe_area(self, PageBackgrounds.surface("gallery"))
+	# 页面自带整屏背景，图鉴组件不再叠一层；安全区只约束内容。
+	add_child(UIControls.background(PageBackgrounds.ambient("gallery")))
+	_gallery = CardGallery.new()
+	_gallery.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gallery.set_background_visible(false)
+	add_child(_gallery)
+	_gallery.closed.connect(_on_closed)
+	_status_root = GalleryContentStatus.new()
+	_status_root.retry_requested.connect(CardDB.fetch)
+	add_child(_status_root)
+	FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
 
-    # 非对局页面应用未来社会（时代 6）装饰
-    var era_transition := EraTransition.new()
-    add_child(era_transition)
-    era_transition.set_era_immediate(6)
+	# 非对局页面应用未来社会（时代 6）装饰
+	var era_transition := EraTransition.new()
+	add_child(era_transition)
+	era_transition.set_era_immediate(6)
 
-    CardDB.content_changed.connect(_refresh)
-    CardDB.content_failed.connect(_on_content_failed)
-    _refresh()
+	CardDB.content_changed.connect(_refresh)
+	CardDB.content_failed.connect(_on_content_failed)
+	_refresh()
 
 
 func _refresh() -> void:
-    _gallery.visible = CardDB.is_loaded()
-    if CardDB.is_loaded():
-        var version := CardDB.content_version()
-        if version != _rendered_version:
-            _gallery.set_catalog(CardDB.cards.keys(), tr("ui.gallery.back_lobby"))
-            _rendered_version = version
-    _sync_status()
+	_gallery.visible = CardDB.is_loaded()
+	if CardDB.is_loaded():
+		var version := CardDB.content_version()
+		if version != _rendered_version:
+			_gallery.set_catalog(CardDB.cards.keys(), tr("ui.gallery.back_lobby"))
+			_rendered_version = version
+	_sync_status()
 
 
 func _on_content_failed(reason: String) -> void:
-    push_warning("图鉴内容不可用：%s" % reason)
-    _sync_status()
+	push_warning("图鉴内容不可用：%s" % reason)
+	_sync_status()
 
 
 func _sync_status() -> void:
-    var loaded := CardDB.is_loaded()
-    _gallery.visible = loaded
-    _status_root.set_state(loaded, CardDB.has_failed())
+	var loaded := CardDB.is_loaded()
+	_gallery.visible = loaded
+	_status_root.set_state(loaded, CardDB.has_failed())
 
 
 func _on_closed() -> void:
-    UINavigation.navigate(self, UINavigation.PAGE_LOBBY)
+	UINavigation.navigate(self, UINavigation.PAGE_LOBBY)
 
 
 ## Android 系统返回：图鉴的筛选面板、详情抽屉由 SystemBack 先收起；
 ## 没有打开的子浮层时执行与页面返回按钮相同的动作，回大厅。
 func system_back() -> bool:
-    _on_closed()
-    return true
+	_on_closed()
+	return true

@@ -10,25 +10,25 @@ const ICON_SIZE := 18.0
 
 
 func _init() -> void:
-    name = "FriendsButton"
-    alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    custom_minimum_size = Vector2(
-        UITheme.stage_metric("lobby-friends-button-width"),
-        UITheme.stage_metric("lobby-left-action-height"),
-    )
-    UIControls.apply_button_style(self)
-    pressed.connect(func() -> void: open_requested.emit())
+	name = "FriendsButton"
+	alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	custom_minimum_size = Vector2(
+		UITheme.stage_metric("lobby-friends-button-width"),
+		UITheme.stage_metric("lobby-left-action-height"),
+	)
+	UIControls.apply_button_style(self)
+	pressed.connect(func() -> void: open_requested.emit())
 
 
 func set_online_count(count: int) -> void:
-    text = tr("ui.lobby.friends_online") % count
-    queue_redraw()
+	text = tr("ui.lobby.friends_online") % count
+	queue_redraw()
 
 
 func _draw() -> void:
-    var icon_side := minf(ICON_SIZE, maxf(0.0, size.y - UITheme.space("space-sm") * 2))
-    var rect := Rect2(
-        Vector2(UITheme.space("space-md"), (size.y - icon_side) * 0.5),
-        Vector2(icon_side, icon_side),
-    )
-    Icons.draw(self, "friends", rect, UITheme.color("color-text"), 2.0)
+	var icon_side := minf(ICON_SIZE, maxf(0.0, size.y - UITheme.space("space-sm") * 2))
+	var rect := Rect2(
+		Vector2(UITheme.space("space-md"), (size.y - icon_side) * 0.5),
+		Vector2(icon_side, icon_side),
+	)
+	Icons.draw(self, "friends", rect, UITheme.color("color-text"), 2.0)
