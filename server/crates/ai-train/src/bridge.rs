@@ -312,18 +312,20 @@ impl From<ai_model::ModelError> for BridgeError {
 }
 
 /// 把一条 JSON 消息编码成「4 字节小端长度 + JSON」帧。
-pub fn encode_frame(message: &Value) -> Vec<u8> {
-    let body = serde_json::to_vec(message).expect("JSON 值序列化不会失败");
-    assert!(
-        body.len() <= MAX_FRAME_BYTES,
-        "控制帧 {} 字节超过上限 {MAX_FRAME_BYTES}",
-        body.len()
-    );
-    let length = u32::try_from(body.len()).expect("控制帧长度必须能用 u32 表示");
+pub fn encode_frame(message: &Value) -> Result<Vec<u8>, BridgeError> {
+    let body = serde_json::to_vec(message)?;
+    if body.len() > MAX_FRAME_BYTES {
+        return Err(BridgeError::Protocol(format!(
+            "控制帧 {} 字节超过上限 {MAX_FRAME_BYTES}",
+            body.len()
+        )));
+    }
+    let length = u32::try_from(body.len())
+        .map_err(|_| BridgeError::Protocol("控制帧长度超出 u32".to_string()))?;
     let mut frame = Vec::with_capacity(4 + body.len());
     frame.extend_from_slice(&length.to_le_bytes());
     frame.extend_from_slice(&body);
-    frame
+    Ok(frame)
 }
 
 /// 解析「4 字节小端长度 + JSON」帧，要求帧长严格匹配且内容是 JSON 对象。
@@ -334,7 +336,11 @@ pub fn decode_frame(bytes: &[u8]) -> Result<Value, BridgeError> {
             bytes.len()
         )));
     }
-    let length = u32::from_le_bytes(bytes[..4].try_into().expect("4 字节前缀")) as usize;
+    let prefix: [u8; 4] = bytes
+        .get(..4)
+        .and_then(|slice| slice.try_into().ok())
+        .ok_or_else(|| BridgeError::Protocol("控制帧长度前缀缺失".to_string()))?;
+    let length = u32::from_le_bytes(prefix) as usize;
     if length == 0 {
         return Err(BridgeError::Protocol("控制帧长度为 0".to_string()));
     }
@@ -359,7 +365,7 @@ pub fn decode_frame(bytes: &[u8]) -> Result<Value, BridgeError> {
 }
 
 fn write_frame(stream: &mut UnixStream, message: &Value) -> Result<(), BridgeError> {
-    stream.write_all(&encode_frame(message))?;
+    stream.write_all(&encode_frame(message)?)?;
     stream.flush()?;
     Ok(())
 }
@@ -1511,14 +1517,14 @@ mod tests {
     #[test]
     fn frame_round_trips() {
         let message = json!({"type": "hello", "obs_dim": 560});
-        let bytes = encode_frame(&message);
+        let bytes = encode_frame(&message).expect("编码");
         let decoded = decode_frame(&bytes).expect("解析");
         assert_eq!(decoded["obs_dim"], 560);
     }
 
     #[test]
     fn frame_prefix_is_little_endian_length() {
-        let bytes = encode_frame(&json!({"type": "ready"}));
+        let bytes = encode_frame(&json!({"type": "ready"})).expect("编码");
         let length = u32::from_le_bytes(bytes[..4].try_into().expect("帧头")) as usize;
         assert_eq!(length, bytes.len() - 4);
         assert_eq!(
@@ -1533,7 +1539,7 @@ mod tests {
         assert!(decode_frame(&[1, 0, 0]).is_err());
         assert!(decode_frame(&[5, 0, 0, 0, b'{', b'}']).is_err());
         assert!(decode_frame(&[0, 0, 0, 0]).is_err());
-        let mut trailing = encode_frame(&json!({"type": "ready"}));
+        let mut trailing = encode_frame(&json!({"type": "ready"})).expect("编码");
         trailing.push(0);
         assert!(decode_frame(&trailing).is_err());
     }
