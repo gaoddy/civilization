@@ -17,7 +17,19 @@ pub struct Plan {
     pub used_cpu_fallback: bool,
 }
 
-pub fn resolve_backend(backend: Backend, quality: Quality, gpu_ok: bool) -> Result<Plan, ExitCode> {
+/// GPU adapter 是否可用；用枚举避免调用点出现裸 `bool`。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GpuAvailability {
+    Available,
+    Unavailable,
+}
+
+pub fn resolve_backend(
+    backend: Backend,
+    quality: Quality,
+    gpu: GpuAvailability,
+) -> Result<Plan, ExitCode> {
+    let gpu_ok = gpu == GpuAvailability::Available;
     match backend {
         Backend::Cpu => Ok(Plan {
             quality: Quality::Exact,

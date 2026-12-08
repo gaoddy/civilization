@@ -157,7 +157,10 @@ fn decode_png_bytes(source: &[u8]) -> Result<Decoded, Error> {
 }
 
 /// 写出一张图的全部产物；`blocks` 顺序固定为 `[BC7, ASTC]`。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "产物写出需要源路径、源字节、资源路径、输出目录与尺寸/双格式编码结果"
+)]
 pub fn write_outputs(
     src_png: &Path,
     source: &[u8],

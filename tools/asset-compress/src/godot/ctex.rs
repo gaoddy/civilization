@@ -90,11 +90,15 @@ pub fn parse_header(bytes: &[u8]) -> Option<CtexHeader> {
     if bytes.len() < HEADER_LEN || &bytes[0..4] != b"GST2" {
         return None;
     }
-    let rd32 = |o: usize| u32::from_le_bytes(bytes[o..o + 4].try_into().unwrap());
+    let rd32 = |o: usize| {
+        let end = o.checked_add(4)?;
+        let slice = bytes.get(o..end)?;
+        Some(u32::from_le_bytes(slice.try_into().ok()?))
+    };
     Some(CtexHeader {
-        width: rd32(8),
-        height: rd32(12),
-        format: rd32(48),
+        width: rd32(8)?,
+        height: rd32(12)?,
+        format: rd32(48)?,
         payload_len: bytes.len() - HEADER_LEN,
     })
 }

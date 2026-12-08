@@ -1,4 +1,4 @@
-use asset_compress::backend::resolve_backend;
+use asset_compress::backend::{GpuAvailability, resolve_backend};
 use asset_compress::cli::{self, Quality};
 use asset_compress::encode::{CpuEncoder, Encoder, GpuEncoder, StandardEncoder};
 use asset_compress::gate;
@@ -18,7 +18,12 @@ fn main() {
 
 fn execute(args: cli::Args) -> i32 {
     let gpu = GpuEncoder::new();
-    let plan = match resolve_backend(args.backend, args.quality, gpu.is_ok()) {
+    let availability = if gpu.is_ok() {
+        GpuAvailability::Available
+    } else {
+        GpuAvailability::Unavailable
+    };
+    let plan = match resolve_backend(args.backend, args.quality, availability) {
         Ok(p) => p,
         Err(code) => {
             eprintln!(

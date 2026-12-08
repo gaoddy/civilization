@@ -30,7 +30,8 @@ impl UidBook {
     pub fn allocate(&mut self, seed: &str) -> String {
         let root = self.root.clone();
         let used = self.used.get_or_insert_with(|| scan(&root));
-        for n in 0u64.. {
+        let mut n = 0u64;
+        loop {
             let candidate = if n == 0 {
                 import::new_uid(seed)
             } else {
@@ -39,8 +40,8 @@ impl UidBook {
             if used.insert(candidate.clone()) {
                 return candidate;
             }
+            n += 1;
         }
-        unreachable!("候选空间远大于项目资源数")
     }
 }
 

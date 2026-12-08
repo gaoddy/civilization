@@ -69,7 +69,11 @@ impl GpuEncoder {
     }
 
     /// 批量编码；返回顺序与输入一致。非 4 倍数尺寸先按边缘复制补齐。
-    pub fn encode_batch(&self, items: &[(&[u8], u32, u32)]) -> Vec<Vec<u8>> {
+    ///
+    /// # Errors
+    ///
+    /// 输入尺寸不合法，或 GPU 轮询/映射失败时返回 [`EncodeError`]。
+    pub fn encode_batch(&self, items: &[(&[u8], u32, u32)]) -> Result<Vec<Vec<u8>>, EncodeError> {
         let mut out = Vec::with_capacity(items.len());
         let mut start = 0;
         while start < items.len() {
@@ -79,13 +83,13 @@ impl GpuEncoder {
                 bytes += items[end].0.len();
                 end += 1;
             }
-            out.extend(self.encode_chunk(&items[start..end]));
+            out.extend(self.encode_chunk(&items[start..end])?);
             start = end;
         }
-        out
+        Ok(out)
     }
 
-    fn encode_chunk(&self, items: &[(&[u8], u32, u32)]) -> Vec<Vec<u8>> {
+    fn encode_chunk(&self, items: &[(&[u8], u32, u32)]) -> Result<Vec<Vec<u8>>, EncodeError> {
         struct Job {
             texture: wgpu::Texture,
             dst: wgpu::Buffer,
@@ -97,8 +101,9 @@ impl GpuEncoder {
         }
         let mut jobs = Vec::with_capacity(items.len());
         for &(rgba, w, h) in items {
-            assert!(w > 0 && h > 0, "GPU 编码要求非零尺寸：{w}x{h}");
-            assert_eq!(rgba.len(), w as usize * h as usize * 4, "{w}x{h} 像素长度不符");
+            if w == 0 || h == 0 || rgba.len() != w as usize * h as usize * 4 {
+                return Err(EncodeError::BadSize { w, h });
+            }
             // 补齐后的尺寸才是上传与分块的依据；补齐像素不进入纹理。
             let padded = super::pad_to_blocks(rgba, w, h);
             let (rgba, w, h) = match &padded {
@@ -129,7 +134,8 @@ impl GpuEncoder {
                 let mut buf = vec![0u8; padded as usize * h as usize];
                 for y in 0..h as usize {
                     let src = &rgba[y * row as usize..(y + 1) * row as usize];
-                    buf[y * padded as usize..y * padded as usize + row as usize].copy_from_slice(src);
+                    buf[y * padded as usize..y * padded as usize + row as usize]
+                        .copy_from_slice(src);
                 }
                 self.queue.write_texture(
                     wgpu::TexelCopyTextureInfo {
@@ -250,16 +256,23 @@ impl GpuEncoder {
                 submission_index: None,
                 timeout: None,
             })
-            .unwrap();
+            .map_err(|err| EncodeError::Bc7(format!("GPU 轮询失败：{err}")))?;
 
-        jobs.iter()
-            .zip(mapped.iter())
-            .map(|(job, slice)| {
-                let data = slice.get_mapped_range().expect("mapped").to_vec();
-                assert_eq!(data.len(), job.out_len);
-                data
-            })
-            .collect()
+        let mut out = Vec::with_capacity(jobs.len());
+        for (job, slice) in jobs.iter().zip(mapped.iter()) {
+            let data = slice
+                .get_mapped_range()
+                .map_err(|err| EncodeError::Bc7(format!("读取映射缓冲失败：{err}")))?;
+            if data.len() != job.out_len {
+                return Err(EncodeError::Bc7(format!(
+                    "GPU 输出 {} 字节，预期 {}",
+                    data.len(),
+                    job.out_len
+                )));
+            }
+            out.push(data.to_vec());
+        }
+        Ok(out)
     }
 }
 
@@ -274,18 +287,28 @@ impl Encoder for GpuEncoder {
                 let fits = |&(rgba, w, h): &(&[u8], u32, u32)| {
                     w > 0 && h > 0 && rgba.len() == w as usize * h as usize * 4
                 };
-                let valid: Vec<(&[u8], u32, u32)> =
-                    items.iter().copied().filter(fits).collect();
-                let mut encoded = GpuEncoder::encode_batch(self, &valid).into_iter();
+                let valid: Vec<(&[u8], u32, u32)> = items.iter().copied().filter(fits).collect();
+                // 原始批处理整批成功或整批失败；这里把结果逐项对回输入位置。
+                let mut encoded = match GpuEncoder::encode_batch(self, &valid) {
+                    Ok(encoded) => encoded.into_iter().map(Ok).collect::<Vec<_>>(),
+                    Err(err) => {
+                        let message = err.to_string();
+                        valid
+                            .iter()
+                            .map(|_| Err(EncodeError::Bc7(message.clone())))
+                            .collect()
+                    }
+                }
+                .into_iter();
                 items
                     .iter()
                     .map(|&(rgba, w, h)| {
-                        let ok = fits(&(rgba, w, h));
-                        if ok {
-                            Ok(encoded.next().expect("批量输出与输入一一对应"))
-                        } else {
-                            Err(EncodeError::BadSize { w, h })
+                        if !fits(&(rgba, w, h)) {
+                            return Err(EncodeError::BadSize { w, h });
                         }
+                        encoded.next().unwrap_or_else(|| {
+                            Err(EncodeError::Bc7("批量输出与输入数量不一致".into()))
+                        })
                     })
                     .collect()
             }
@@ -302,7 +325,9 @@ impl Encoder for GpuEncoder {
                 if w == 0 || h == 0 || rgba.len() != w as usize * h as usize * 4 {
                     return Err(EncodeError::BadSize { w, h });
                 }
-                Ok(self.encode_batch(&[(rgba, w, h)]).pop().unwrap())
+                GpuEncoder::encode_batch(self, &[(rgba, w, h)])?
+                    .pop()
+                    .ok_or_else(|| EncodeError::Bc7("批量输出与输入数量不一致".into()))
             }
             Format::Astc4x4 => Err(EncodeError::Astc("GPU 层只负责 BC7".into())),
         }

@@ -69,7 +69,7 @@ fn batched_output_equals_single_output() {
         })
         .collect();
     let refs: Vec<(&[u8], u32, u32)> = items.iter().map(|(r, w, h)| (r.as_slice(), *w, *h)).collect();
-    let batch = gpu.encode_batch(&refs);
+    let batch = gpu.encode_batch(&refs).expect("GPU 批次编码");
     assert_eq!(batch.len(), items.len());
     for ((rgba, w, h), b) in items.iter().zip(batch.iter()) {
         assert_eq!(&gpu.encode(rgba, *w, *h, Format::Bc7).unwrap(), b);
