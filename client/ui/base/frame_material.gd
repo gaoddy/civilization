@@ -371,7 +371,7 @@ static func _collect(node: Node, out: Array[Control]) -> void:
 
 ## 页面级接入：等首帧布局落定后整页套一遍，页面里的静态面板与按钮一次性接入；
 ## 之后新建的卡与按钮由各自组件自挂，不需要页面再扫。
-## `era_index` 非负时整页再统一换成该时代的合金色与纹样（非对局页面钉住未来社会）。
+## `era_index` 非负时整页再统一换成该时代的合金色与纹样。
 static func dress_page(page: Control, style: int = Style.BEVEL, era_index: int = -1) -> void:
 	if page == null or not page.is_inside_tree():
 		return

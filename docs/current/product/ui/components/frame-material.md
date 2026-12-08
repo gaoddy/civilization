@@ -25,7 +25,7 @@
 
 | 接口 | 说明 |
 | --- | --- |
-| `apply(target, style, opts)` | 给单个控件叠材质；`opts` 支持 `tint`、`golden`、`guide`、`surface`。重复调用只更新参数，未传 `tint` 时保留已有染色（页面时代色不会被按钮切换变体等后续重挂覆盖） |
+| `apply(target, style, opts)` | 给单个控件叠材质；`opts` 支持 `tint`、`golden`、`guide`、`surface`。重复调用只更新参数，未传 `tint` 时保留已有染色（不会被按钮切换变体等后续重挂覆盖） |
 | `apply_to_tree(root, style, opts)` | 给整棵子树里最外层的表面统一叠材质，嵌套面板不重复描边 |
 | `dress_page(page)` | 页面级接入：等首帧布局落定后整页扫一遍，供页面 `_ready()` 调用 |
 | `set_guide(target, guide)` | 切换引导流光；`target` 自身与后代上的材质一起切换 |

@@ -22,12 +22,7 @@ func _ready() -> void:
 	_status_root = GalleryContentStatus.new()
 	_status_root.retry_requested.connect(CardDB.fetch)
 	add_child(_status_root)
-	FrameMaterial.dress_page(self, FrameMaterial.Style.BEVEL, 6)
-
-	# 非对局页面应用未来社会（时代 6）装饰
-	var era_transition := EraTransition.new()
-	add_child(era_transition)
-	era_transition.set_era_immediate(6)
+	FrameMaterial.dress_page(self)
 
 	CardDB.content_changed.connect(_refresh)
 	CardDB.content_failed.connect(_on_content_failed)

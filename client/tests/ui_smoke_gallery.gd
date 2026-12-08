@@ -9,7 +9,6 @@ func _ready() -> void:
 	await _check_categories_and_kinds()
 	await _check_hero_section()
 	await _check_mode_filters()
-	await _check_mode_frame_era_tint()
 	await _check_empty_hero_pool()
 	await _check_detail_art()
 	await _check_empty_catalog()
@@ -341,51 +340,6 @@ func _check_mode_filters() -> void:
 		"切回随从视图应保留史前筛选，实际：%d" % _filtered_count(instance),
 	)
 	await _unmount(instance)
-
-
-## 切换视图不应重置分段按钮外框的时代染色：图鉴页钉住时代 6，
-## 分段切换变体后外框仍应是时代色，而不是回落到默认强调金。
-func _check_mode_frame_era_tint() -> void:
-	var instance := await _mount_gallery()
-	if instance == null:
-		return
-	# `dress_page` 在首帧后统一接入时代装饰，多等几帧确保已套用。
-	for _i in range(4):
-		await get_tree().process_frame
-	var minion := instance.find_child("ModeMinion", true, false) as Button
-	var hero := instance.find_child("ModeHero", true, false) as Button
-	if minion == null or hero == null:
-		_expect(false, "头部缺少视图分段")
-		await _unmount(instance)
-		return
-	var era := UITheme.get_era_color(6, "main")
-	var expected := Vector3(era.r, era.g, era.b)
-	_expect(
-		_frame_tint(minion).is_equal_approx(expected),
-		"随从分段外框应取时代 6 主色，实际 %s" % str(_frame_tint(minion)),
-	)
-	_expect(
-		_frame_tint(hero).is_equal_approx(expected),
-		"英雄分段外框应取时代 6 主色，实际 %s" % str(_frame_tint(hero)),
-	)
-	await _push_click(instance, hero.get_global_rect().get_center())
-	await get_tree().process_frame
-	_expect(
-		_frame_tint(minion).is_equal_approx(expected),
-		"切到英雄视图后随从分段外框不应变金色，实际 %s" % str(_frame_tint(minion)),
-	)
-	_expect(
-		_frame_tint(hero).is_equal_approx(expected),
-		"切到英雄视图后英雄分段外框不应变金色，实际 %s" % str(_frame_tint(hero)),
-	)
-	await _unmount(instance)
-
-
-## 按钮框体材质当前使用的 tint；材质缺失时返回零向量。
-func _frame_tint(button: Button) -> Vector3:
-	var overlay := button.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
-	var material := overlay.material as ShaderMaterial if overlay != null else null
-	return material.get_shader_parameter("tint") if material != null else Vector3.ZERO
 
 
 ## 本局没有可用英雄时，英雄分段禁用且保持随从视图。
