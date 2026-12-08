@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""生成客户端文本表 client/text/zh_CN.csv。
+"""生成客户端各语言文本表 client/text/<locale>.csv。
 
-内容 key（card/skill）由实体文档派生；人工 key（ui/error/枚举）保留在
-CSV 中参与合并。生成部分每次整体重算，人工部分原样保留，未知前缀直接报错。
+默认语言 zh-Hans：内容 key（card/skill）由实体文档派生；人工 key（ui/error/枚举）
+保留在 CSV 中参与合并。生成部分每次整体重算，人工部分原样保留，未知前缀直接报错。
+其他语言：只保留人工 key 与枚举展示 key，key 集合必须与默认语言完全一致；
+内容 key（card/skill）不参与界面翻译，出现即报错。
 """
 
 import argparse
@@ -19,8 +21,11 @@ import skill_templates
 import validate_docs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSV_PATH = ROOT / "client" / "text" / "zh_CN.csv"
+TEXT_DIR = pathlib.Path("client") / "text"
+DEFAULT_LOCALE = "zh-Hans"
 CONTENT = pathlib.Path("docs") / "current" / "product" / "content"
+# 其他语言允许且必须覆盖的 key：人工 key + 可翻译的枚举展示 key。
+INTERFACE_PREFIXES = i18n_terms.MANUAL_PREFIXES + i18n_terms.TRANSLATABLE_ENUM_PREFIXES
 
 
 def _unescape(value):
@@ -49,17 +54,28 @@ def _escape(value):
     return value.replace("\\", "\\\\").replace("\n", "\\n")
 
 
+def locale_paths(root=ROOT):
+    """全部语言文本表，默认语言排第一；默认语言文件必须存在。"""
+    text_dir = pathlib.Path(root) / TEXT_DIR
+    paths = sorted(text_dir.glob("*.csv"))
+    default = text_dir / f"{DEFAULT_LOCALE}.csv"
+    if default not in paths:
+        raise ValueError(f"{default}: 缺少默认语言文本表")
+    return [default] + [path for path in paths if path != default]
+
+
 def load_existing(path):
     """读取已提交的文本表；文件不存在时返回空字典。"""
     path = pathlib.Path(path)
+    locale = path.stem
     if not path.exists():
         return {}
     entries = {}
     with path.open(encoding="utf-8", newline="") as handle:
         rows = csv.reader(handle)
         header = next(rows, None)
-        if header != ["keys", "zh_CN"]:
-            raise ValueError(f"{path}: 表头必须为 keys,zh_CN，实为 {header!r}")
+        if header != ["keys", locale]:
+            raise ValueError(f"{path}: 表头必须为 keys,{locale}，实为 {header!r}")
         for row in rows:
             if not row:
                 continue
@@ -152,49 +168,92 @@ def merge(existing, generated):
     return merged
 
 
-def build(root, existing_path=CSV_PATH):
+def validate_translation(path, existing, default_entries):
+    """非默认语言：只允许界面 key，且集合与默认语言一致。"""
+    required = {key for key in default_entries if key.startswith(INTERFACE_PREFIXES)}
+    for key in existing:
+        if key.startswith(i18n_terms.CONTENT_PREFIXES):
+            raise ValueError(
+                f"{path}: 内容文本不参与界面翻译（见 R-CONT-DATA-018）：{key}")
+        if not key.startswith(INTERFACE_PREFIXES):
+            raise ValueError(f"{path}: 未知前缀的文本 key: {key}")
+    missing = sorted(required - set(existing))
+    extra = sorted(set(existing) - required)
+    if missing:
+        raise ValueError(f"{path}: 缺少 {len(missing)} 个界面 key：{', '.join(missing[:10])}")
+    if extra:
+        raise ValueError(f"{path}: 多出 {len(extra)} 个界面 key：{', '.join(extra[:10])}")
+    return dict(existing)
+
+
+def build(root=ROOT, path=None):
     """返回完整 CSV 文本：表头、按 key 排序、值转义。"""
-    entries = merge(load_existing(existing_path), generated_entries(root))
+    if path is None:
+        path = pathlib.Path(root) / TEXT_DIR / f"{DEFAULT_LOCALE}.csv"
+    path = pathlib.Path(path)
+    locale = path.stem
+    existing = load_existing(path)
+    if locale == DEFAULT_LOCALE:
+        entries = merge(existing, generated_entries(root))
+    else:
+        default_path = path.parent / f"{DEFAULT_LOCALE}.csv"
+        entries = validate_translation(path, existing, load_existing(default_path))
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(["keys", "zh_CN"])
+    writer.writerow(["keys", locale])
     for key in sorted(entries):
         writer.writerow([key, _escape(entries[key])])
     return buffer.getvalue()
 
 
-def write(root, path=CSV_PATH):
-    """按 build 结果写入文本表。"""
-    path = pathlib.Path(path)
+def write(root=ROOT, path=None):
+    """按 build 结果写入一个文本表。"""
+    path = pathlib.Path(path) if path is not None else (
+        pathlib.Path(root) / TEXT_DIR / f"{DEFAULT_LOCALE}.csv")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(build(root, path), encoding="utf-8")
 
 
-def check(path=CSV_PATH):
-    """比较已提交文本表与生成结果；一致返回空列表。"""
-    path = pathlib.Path(path)
-    if path.exists() and path.read_text(encoding="utf-8") == build(ROOT, path):
-        return []
-    try:
-        return [str(path.relative_to(ROOT))]
-    except ValueError:
-        return [str(path)]
+def write_all(root=ROOT):
+    """按默认语言在前的顺序写入全部文本表。"""
+    for path in locale_paths(root):
+        write(root, path)
+
+
+def check(paths=None, root=ROOT):
+    """比较文本表与生成结果；一致返回空列表。"""
+    if paths is None:
+        paths = locale_paths(root)
+    drift = []
+    for path in paths:
+        path = pathlib.Path(path)
+        if not path.exists() or path.read_text(encoding="utf-8") != build(root, path):
+            try:
+                drift.append(str(path.relative_to(root)))
+            except ValueError:
+                drift.append(str(path))
+    return drift
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="检测文本表是否漂移，有差异退出 1")
-    parser.add_argument("--output", default=str(CSV_PATH), help="输出文件")
+    parser.add_argument("--output", default="", help="只处理指定语言文件")
     args = parser.parse_args(argv)
+    paths = [pathlib.Path(args.output)] if args.output else locale_paths(ROOT)
     if args.check:
-        drift = check(args.output)
+        drift = check(paths)
         if drift:
             print(f"文本漂移 {len(drift)} 个文件：{', '.join(drift)}")
             return 1
         print("文本表无漂移")
         return 0
-    write(ROOT, args.output)
-    print(f"已生成文本表 {args.output}")
+    if args.output:
+        write(ROOT, paths[0])
+        print(f"已生成文本表 {paths[0]}")
+    else:
+        write_all(ROOT)
+        print("已生成全部文本表")
     return 0
 
 

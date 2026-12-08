@@ -10,12 +10,13 @@
 
 ```
 client/
-  project.godot              # 主场景 login.tscn；autoload：ScreenProfile、WindowSizer、GameStore、CardDB、Net、Sfx、Platform、LocalServer、SystemBack
+  project.godot              # 主场景 login.tscn；autoload：Locale、ScreenProfile、WindowSizer、GameStore、CardDB、Net、Sfx、Platform、LocalServer、SystemBack
   export_presets.cfg         # macOS 预设（Universal、未签名）、macOS 本地调试预设（embedded_server）、iOS 预设（开发签名）与 Android APK / AAB 预设（release 签名）
   icon.png                   # 应用图标 1024×1024；iOS 与 Android 导出按尺寸缩放生成
   icon.svg                   # 应用图标矢量源；改动图标先改此处再导出 PNG
   .gitignore                 # 忽略 .godot/ 与 *.uid
   autoload/
+    locale.gd                # 界面语言解析与切换：环境变量 → 本机设置 → 系统语言；切换后刷新当前页（autoload Locale）
     screen_profile.gd        # 设备类型、逻辑基准、内容框比例、pt→画布换算、安全区与键盘边距
     window_sizer.gd          # 桌面端启动时按屏幕可用区域 90% 设置窗口，收成 16:9 并居中；触控端跳过
     game_store.gd            # 认证、房间、PlayerView、赛后统计与引导进度的全局状态
@@ -25,7 +26,8 @@ client/
     local_server.gd          # 单机调试包：启动内嵌 room-service 与 sim、读取房间码并交给登录/大厅自动流程（autoload LocalServer）
     system_back.gd           # Android 系统返回键与返回手势路由：先收可关闭浮层，再交给页面 system_back()（autoload SystemBack）
   text/
-    zh_CN.csv                # 唯一的运行时中文文本表（生成物 + 人工 key）
+    zh-Hans.csv              # 默认语言文本表：生成的内容/枚举 key + 人工界面 key
+    en.csv                   # 英文界面文本表：只含界面 key，内容 key 运行时回退简体中文
   assets/
     common/                              # 三端共用：卡面、头像、立绘、音频、字体、软件背景、大厅主视觉
     desktop/                             # 桌面专属：ui/bg/ 下的氛围图与 1280×720 结构框架
@@ -184,6 +186,7 @@ client/
     ui_smoke_cards.tscn/.gd  # 商店卡费用/时代象形、卡框星级、攻防底牌与冻结蒙层
     ui_smoke_era.tscn/.gd    # 时代视觉：七时代配色、框体装饰、时代转换与升星
     ui_smoke_text.tscn/.gd   # 文本表取用、枚举展示与错误文案回退
+    ui_smoke_locale.tscn/.gd # 语言：系统语言映射、英文错误/枚举文案与内容文本回退
     ui_smoke_social.tscn/.gd # 大厅好友浮层、邀请弹窗与房间页邀请行
     ui_smoke_gallery.tscn/.gd # 图鉴页与对局覆盖层：计数、筛选、滚动加载、详情与入口
     ui_smoke_guide.tscn/.gd  # 首局引导：默认隐藏、提示按钮打开、步骤推进、跳过、输入穿透
@@ -218,7 +221,7 @@ client/
 - `GameStore`：保存 `playerId`、`playerCode`、`token`、`roomId`、`roomCode`、房间成员、`PlayerView`、`lastSeq`、排名、种子、本人赛后统计 `self_stats`、`RoomClosed` 原因 `room_closed_reason`，以及社交视图 `friends` / `incoming_requests` / `outgoing_requests` / `recent_players` / `pending_invites`。`handle(type, payload)` 只做字段搬运，发出 `auth_changed`、`room_changed`、`view_changed`、`events_received`、`game_started`、`game_over`、`room_closed`、`error_received`、`social_changed`、`invite_received`、`invite_result_received` 信号；每封 `StateUpdate` 的 `events` 在视图写入后原样转发一次，`Snapshot` 重连补发不转发；`FriendUpdate` 整段替换社交列表，`FriendInvite` 按 `inviteId` 去重后入队，`InviteAccepted` 移除邀请并自动补发 `JoinRoom{roomCode}`。`GameOver` 写入 `ranking`、`game_seed` 与 `selfStats`；`RoomClosed` 先暂存 `reason`，`reset_room()` 后写回 `room_closed_reason`、补发 `LeaveRoom` 并发出 `room_closed`。`reset_room()` 清空房间与对局状态，`clear_game_view()` 只清本局视图（保留房间与社交），`reset_social()` 清空社交，`reset_session()` 两者都清并清空身份与令牌。
 - `Net`：持有一个 `WebSocketPeer`，`_process` 中轮询；连接建立后先认证，断线每 3 秒自动重连。重连时以令牌发 `AuthRequest`，若仍在房间再发 `Reconnect{roomId, lastSeq}`，由服务端回全量 `Snapshot`。连接前用 `prefer_ipv4_url` 把 `ws://` URL 主机名解析成 IPv4（`wss://` 保留域名交给 TLS 证书校验）：`WebSocketPeer` 只尝试解析结果的第一条地址，双栈主机名常先拿到 IPv6。
 - 下行信封只校验 `v == 1` 与 `type`，`payload` 原样交给 `GameStore`；未知类型忽略。上行信封为 `{v, id, type, ts, payload}`，`id` 由时间戳与计数器生成。
-- `CardDB`：启动时从服务端 `GET /content` 下载展示内容，包内不再包含卡牌数据。数据按内容版本缓存到 `user://content_cache.json`：启动先读缓存保证离线可用，再用 `If-None-Match` 请求；`304` 保留缓存，`200` 先写 `user://content_cache.json.tmp` 再用 `DirAccess.rename_absolute` 原子覆盖缓存；临时文件与正式缓存都只在 `user://`，不向工程目录写文件。请求地址由 WebSocket 地址推导（`ws://` → `http://`、`wss://` → `https://`，去掉 `/ws` 后追加 `/content`）。无缓存且请求失败时 `has_failed()` 为真；页面监听 `content_changed` / `content_failed` 重建或提示。本地调试、冒烟、预览与线框图通过 `CIVILIZATION_CONTENT_DIR` 直接读 `server/data/v0.1/client-content.json`，不依赖服务端。卡名、技能文本与时代名不放在下发数据里，而是按文本 id 从 `client/text/zh_CN.csv` 取：`display_name` 取 `card.<id>.name`，`hero_introduction` 取 `card.<id>.introduction`，`display_text` 取 `skill.<id>.text`，`era_name` 取 `enum.era.<id>`。不参与任何规则判定。
+- `CardDB`：启动时从服务端 `GET /content` 下载展示内容，包内不再包含卡牌数据。数据按内容版本缓存到 `user://content_cache.json`：启动先读缓存保证离线可用，再用 `If-None-Match` 请求；`304` 保留缓存，`200` 先写 `user://content_cache.json.tmp` 再用 `DirAccess.rename_absolute` 原子覆盖缓存；临时文件与正式缓存都只在 `user://`，不向工程目录写文件。请求地址由 WebSocket 地址推导（`ws://` → `http://`、`wss://` → `https://`，去掉 `/ws` 后追加 `/content`）。无缓存且请求失败时 `has_failed()` 为真；页面监听 `content_changed` / `content_failed` 重建或提示。本地调试、冒烟、预览与线框图通过 `CIVILIZATION_CONTENT_DIR` 直接读 `server/data/v0.1/client-content.json`，不依赖服务端。卡名、技能文本与时代名不放在下发数据里，而是按文本 id 从默认语言文本表 `client/text/zh-Hans.csv` 取（英文界面缺内容 key 时回退默认语言）：`display_name` 取 `card.<id>.name`，`hero_introduction` 取 `card.<id>.introduction`，`display_text` 取 `skill.<id>.text`，`era_name` 取 `enum.era.<id>`。不参与任何规则判定。
 - `CardDB` 的玩法与分类接口：
   - `taxonomy`：节点 id → `{id, parent, rank}` 的字典，来自下发内容的 `taxonomy.nodes`；
   - `playstyle_name(id)`：取 `enum.playstyle.<id>`，空 id 返回空串，缺键回退为 id；
@@ -315,13 +318,13 @@ client/
 | --- | --- |
 | `make protocol` | 由 `protocol/schema/v1/` 生成 `protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` |
 | `make protocol-check` | 校验协议样例，并比对两处 GDScript 生成物漂移 |
-| `make data` | 生成服务端数据（含 `taxonomy.json`）、客户端下发内容 `server/data/v0.1/client-content.json` 与文本表 `client/text/zh_CN.csv` |
+| `make data` | 生成服务端数据（含 `taxonomy.json`）、客户端下发内容 `server/data/v0.1/client-content.json` 与文本表 `client/text/zh-Hans.csv`；其它语言文件只校验、不回写 |
 | `make data-check` | 比对服务端与客户端生成数据、文本表漂移，运行效果审计（全量） |
 | `make data-check-if-changed` | 条件入口，`client-check` 与合并门禁使用：按改动路径只跑内容、成就、纹理中对应的一组，无对应改动时跳过 |
 | `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/common/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
 | `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/common/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
 | `make sfx` | 生成 10 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |
-| `make font-subset` | 由文本表 + ASCII + GB2312 生成内置中文字体子集 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
+| `make font-subset` | 由全部语言文本表 + ASCII + GB2312 生成内置字体子集 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
 | `make client-import` | 导入客户端工程，默认用 `godot --headless --path client --import`（CPU 压缩）；`CLIENT_IMPORT_GPU=1` 改走非无头导入（仅 S3TC/HDR 纹理能用 GPU 压缩），`auto` 按图形会话自动判断。PNG 纹理导入本身走线程池，见 §10 |
 | `make client-cache-copy` | 从主检出复制 `client/.godot/imported` 与源文件仍存在的 `*.import` 旁车到当前 worktree；`client-import` 已在新 worktree 首次运行时自动播种，本目标保留严格语义：在主检出执行时为空跑，主检出缺缓存时失败并提示先执行 `client-import`，见 §10 |
 | `make client-run` | 先导入再启动桌面客户端；新增或改名 `class_name` 脚本后必须走这个入口，否则沿用旧全局类缓存。`DEVICE` 取 `phone`、`tablet`、`desktop` 时按该设备档位运行，取 `iphone`、`ipad` 时同时套用验收机横屏尺寸；同时传 `WIDTH=<宽> HEIGHT=<高>` 时按指定像素开窗并覆盖预设尺寸。显式传入 `DEVICE` 且环境为 `local` 时默认内嵌启动本机服务端与 7 个机器人（`LOCAL_SERVER=1`），`dev`/`prod` 与不传 `DEVICE` 时保持关闭；也可用 `LOCAL_SERVER=0/1` 显式覆盖。运行前按 `ENV`/`env` 写入连接地址：`local` 为空配置，`dev`/`prod` 临时写入对应 `BuildConfig.SERVER_URL` 并在退出后恢复。`PLATFORM=ios` 改为导出并安装到真机，见 §5、§9 |
@@ -433,8 +436,9 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 
 ## 6. 国际化与文本表
 
-- **唯一运行时中文文件**：`client/text/zh_CN.csv`（表头 `keys,zh_CN`）。客户端 `.gd` 代码不写中文 UI 文案；协议和生成数据只传 id，展示文本全部按 id 从文本表取。
-- **配置**：`client/project.godot` 的 `[internationalization]` 设置 `locale/fallback="zh_CN"` 与 `locale/translations=PackedStringArray("res://text/zh_CN.zh_CN.translation")`。Godot 在导入时把 CSV 编译为 `zh_CN.zh_CN.translation`；`.translation` 与 `.csv.import` 被 `.gitignore` 忽略，CSV 本身随源提交。
+- **语言与文件**：默认语言 `zh-Hans`，另支持 `en`。`client/text/zh-Hans.csv`（表头 `keys,zh-Hans`）含生成的内容/枚举 key 与全部人工界面 key；`en.csv`（表头 `keys,en`）只含界面 key（`ui.*`、`error.*` 与可翻译枚举）。`card.*`、`skill.*` 等卡牌与技能文本不进英文表，英文界面按 Godot 的 fallback 链回退简体中文。客户端 `.gd` 代码不写中文 UI 文案；协议和生成数据只传 id，展示文本全部按 id 从文本表取。
+- **配置**：`client/project.godot` 的 `[internationalization]` 设置 `locale/fallback="zh-Hans"` 与 `locale/translations=PackedStringArray("res://text/zh-Hans.zh_Hans.translation", "res://text/en.en.translation")`。Godot 导入时把 CSV 编译为 `<locale>.<标准化 locale>.translation`：BCP 47 的 `zh-Hans` 被标准化为 `zh_Hans`，即 `zh-Hans.zh_Hans.translation`；`en` 为 `en.en.translation`。`.translation` 与 `.csv.import` 被 `.gitignore` 忽略，CSV 本身随源提交。
+- **语言选择**：`autoload/locale.gd`（autoload `Locale`，注册在场景树最前）。解析顺序为环境变量 `CIVILIZATION_LOCALE`（测试、预览与线框图用，保证产物与 CI 确定）→ `user://settings.cfg` 的 `[locale] code`（玩家手动选择，按设备持久化）→ 系统语言（`zh*` 回落 `zh-Hans`，其它语言回落 `en`）。`Locale.select(code)` 立即切换 `TranslationServer`、写入设置并 `reload_current_scene()` 刷新当前页；入口是 `LanguageSwitch`（`client/ui/business/language_switch.gd`），只在登录页与账号页出现，游戏内不提供切换。
 - **取文本接口**：
   - 实例方法与 autoload 内取静态 key 用 `tr(key)`，带参数时用 `tr(key) % params`；
   - 静态函数（如 `CardText.era_text`、`UIWording.enum_text`）不能用 `tr()`（`tr()` 是 Node 的实例方法），必须用 `TranslationServer.translate(key)`；实例方法与 autoload 内用 `tr(key)`，需要运行时拼接 key 时同样可以调用 `tr(key)`，带参数时用格式化结果；
@@ -443,12 +447,12 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
   - 内容文本：`card.<id>.name`、`card.<id>.introduction`、`skill.<id>.name`、`skill.<id>.text`；
   - 枚举：`enum.card_type.<id>`、`enum.playstyle.<id>`、`enum.taxon.<id>`、`enum.era.<id>`、`enum.keyword.<id>`、`enum.subtype.<slug>`、`enum.evolve.<id>`、`enum.stat_layer.<id>`；
   - 错误与界面：`error.<CODE>`（默认文案）、`error.<CODE>.<detail>`（服务端 `messageId` 的细分文案）、`ui.*`（页面静态文案）。
-- **所有权**：`card.*`、`skill.*` 与 `enum.card_type|playstyle|taxon|era|keyword|subtype.*` 是生成 key，由 `scripts/gen_text.py` 从实体文档与 `spec/taxonomy.md` 整体重算；`ui.*`、`error.*`、`enum.evolve.*`、`enum.stat_layer.*` 是人工 key，原样保留；出现未知前缀直接报错。`make data` 会写入 CSV，`make data-check` 检测漂移。
+- **所有权**：`card.*`、`skill.*` 与 `enum.card_type|playstyle|taxon|era|keyword|subtype.*` 是生成 key，由 `scripts/gen_text.py` 从实体文档与 `spec/taxonomy.md` 整体重算，只写入默认语言文件；`ui.*`、`error.*`、`enum.evolve.*`、`enum.stat_layer.*` 是人工 key，原样保留；出现未知前缀直接报错。非默认语言文件只允许界面 key，且必须与默认语言的界面 key 集合完全一致（缺 key、多 key、夹带内容 key 都会失败）。`make data` 只写默认语言 CSV，`make data-check` 校验全部语言文件的漂移。
 - **前置条件**：修改 CSV 或任何实体文本后必须运行 `make client-import`（或任何以它为前提的目标，如 `client-run`、`client-smoke`、`client-e2e`），让 Godot 重新导入并生成 `.translation`；只在编辑器外改 CSV 而不导入，运行时仍读旧翻译。`make client-check` 已包含 `client-import`。
 - **服务端错误**：`ErrorMessage.messageId` 默认 `error.<CODE>`，`messageParams` 按 `%s` 填充；客户端状态栏先按 `code` 取 `error.<CODE>`，悬停详情优先用 `messageId`/`messageParams`，`message` 仅面向日志。
-- **新增语言**：一个语言一个文件。新增语言需要：新增 `client/text/<locale>.csv`，并扩展 `scripts/gen_text.py` 以支持按语言文件读写与产出（每个语言文件独立生成内容 key 与枚举 key）；用 `make client-import` 导入后把对应 `.translation` 加入 `[internationalization]` 的 `locale/translations`。业务代码（`CardDB`、`UIWording` / `UIControls`、`tr()` 调用）与实体文档、协议均无需改动。
+- **新增语言**：一个语言一个文件。新增 `client/text/<locale>.csv`（表头 `keys,<locale>`），只补界面 key，并与默认语言的界面 key 集合保持一致——`scripts/gen_text.py` 按文件名自动发现语言文件，无需改生成逻辑。随后：`make client-import` 导入，把生成的 `.translation` 加入 `[internationalization]` 的 `locale/translations`；把语言码加入 `autoload/locale.gd` 的 `SUPPORTED` 与 `ui/business/language_switch.gd` 的 `OPTIONS`，并补 `ui.language.<code>` 文案。业务代码（`CardDB`、`UIWording` / `UIControls`、`tr()` 调用）与实体文档、协议均无需改动。
 - **内置字体**：`client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`（Noto Sans SC 子集，OFL 许可见同目录 `OFL.txt`）由 `project.godot` 的 `gui/theme/custom_font` 设为默认主题字体，所有文本不再依赖系统字体回退；iOS 真机因此不再缺字。子集把垂直度量对齐 PingFang SC（`hhea` 1060/−340、`OS/2` typo 860/−140/400），切换前后行高一致，现有布局不需要按字体调整。
-- **字体生成**：`make font-subset` 取 `client/text/zh_CN.csv` 全部字符 + 可打印 ASCII + GB2312 常用字（覆盖玩家自填显示名），输出上述子集。源字体由目标按需下载到 `FONT_SOURCE`（默认 `output/fonts/NotoSansSC[wght].ttf`，Google Fonts 的 Noto Sans SC 变量字体，URL 可用 `FONT_SOURCE_URL` 覆盖）；缺少 fontTools 时自动创建 `output/fonttools-venv` 并安装，`PYTHON` 已装 fontTools 则直接复用。文案出现子集外生僻字时重跑该目标；`client/tests/ui_smoke_text.gd` 断言子集覆盖文本表全部字符。
+- **字体生成**：`make font-subset` 取 `client/text/*.csv` 全部字符 + 可打印 ASCII + GB2312 常用字（覆盖玩家自填显示名），输出上述子集。源字体由目标按需下载到 `FONT_SOURCE`（默认 `output/fonts/NotoSansSC[wght].ttf`，Google Fonts 的 Noto Sans SC 变量字体，URL 可用 `FONT_SOURCE_URL` 覆盖）；缺少 fontTools 时自动创建 `output/fonttools-venv` 并安装，`PYTHON` 已装 fontTools 则直接复用。文案出现子集外生僻字时重跑该目标；`client/tests/ui_smoke_text.gd` 断言子集覆盖文本表全部字符。
 
 ## 7. 与设计的偏差
 

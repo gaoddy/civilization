@@ -2,7 +2,7 @@
 """生成客户端内置的中文字体子集。
 
 工程把这一份子集设成 Godot 默认主题字体，iOS 不再依赖系统字体回退。
-字符集 = `client/text/zh_CN.csv` 的全部字符 + 可打印 ASCII + GB2312 常用字，
+字符集 = `client/text/` 下全部语言文本表的字符并集 + 可打印 ASCII + GB2312 常用字，
 兼顾界面文案与玩家自填显示名；文案新增生僻字时重跑本脚本。
 
 依赖 fontTools：`make font-subset` 会自动把源字体下载到 `output/fonts/`，
@@ -60,10 +60,13 @@ def normalize_metrics(font: TTFont) -> None:
     os2.usWinDescent = round(340 * scale)
 
 
-def csv_chars(path: Path) -> set[str]:
-    """文本表的全部非空白字符。"""
-    text = path.read_text(encoding="utf-8")
-    return {ch for ch in text if not ch.isspace()}
+def text_chars(text_dir: Path) -> set[str]:
+    """全部语言文本表的非空白字符并集。"""
+    chars: set[str] = set()
+    for path in sorted(text_dir.glob("*.csv")):
+        text = path.read_text(encoding="utf-8")
+        chars.update(ch for ch in text if not ch.isspace())
+    return chars
 
 
 def gb2312_chars() -> set[str]:
@@ -110,30 +113,30 @@ def missing_chars(output: Path, charset: set[str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="生成内置中文字体子集")
-    parser.add_argument("--csv", default="client/text/zh_CN.csv", help="文本表路径")
+    parser.add_argument("--text-dir", default="client/text", help="语言文本表目录")
     parser.add_argument("--source", required=True, help="源字体路径（Noto Sans SC）")
     parser.add_argument("--output", required=True, help="输出字体路径")
     parser.add_argument("--no-gb2312", action="store_true", help="不并入 GB2312 常用字")
     args = parser.parse_args()
 
-    csv_path = Path(args.csv)
-    if not csv_path.is_file():
-        print(f"缺少文本表：{csv_path}", file=sys.stderr)
+    text_dir = Path(args.text_dir)
+    if not sorted(text_dir.glob("*.csv")):
+        print(f"缺少文本表：{text_dir}/*.csv", file=sys.stderr)
         return 1
     source = Path(args.source)
     if not source.is_file():
         print(f"缺少源字体：{source}", file=sys.stderr)
         return 1
 
-    text_chars = csv_chars(csv_path)
-    charset = set(text_chars) | PRINTABLE_ASCII | {" "}
+    text_chars_set = text_chars(text_dir)
+    charset = set(text_chars_set) | PRINTABLE_ASCII | {" "}
     if not args.no_gb2312:
         charset |= gb2312_chars()
 
     output = Path(args.output)
     build_subset(source, output, charset)
 
-    missing = missing_chars(output, text_chars)
+    missing = missing_chars(output, text_chars_set)
     if missing:
         print("子集缺少文本表字符：" + "".join(missing), file=sys.stderr)
         return 1

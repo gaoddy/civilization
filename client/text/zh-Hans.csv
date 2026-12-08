@@ -1,4 +1,4 @@
-keys,zh_CN
+keys,zh-Hans
 card.adam-smith.introduction,苏格兰经济学家，1776 年出版《国富论》，以分工与「看不见的手」解释国民财富的增长，被视为现代经济学奠基人。
 card.adam-smith.name,亚当·斯密
 card.adrenaline.name,肾上腺素
@@ -2718,6 +2718,7 @@ ui.account.change_avatar,更换头像
 ui.account.change_name,修改
 ui.account.code_sent,验证码已发送
 ui.account.display_name,显示名
+ui.account.language_title,语言
 ui.account.load_failed,账号加载失败
 ui.account.loading,正在加载账号…
 ui.account.name_cancel,取消
@@ -2898,6 +2899,8 @@ ui.guide.step3.body,准备好后结束招募，倒计时结束会自动进入战
 ui.guide.step3.title,结束招募
 ui.guide.step4.body,战斗自动进行，结果可在战报中查看。
 ui.guide.step4.title,战斗
+ui.language.en,English
+ui.language.zh-Hans,中文
 ui.leaderboard.back,返回大厅
 ui.leaderboard.empty,暂无排行数据
 ui.leaderboard.entry,排行榜

@@ -90,6 +90,24 @@ func _build() -> void:
     _phone_section.retry_requested.connect(_on_retry_pressed)
     column.add_child(_phone_section)
 
+    column.add_child(UIControls.separator())
+    var language_section := UIControls.column("space-md")
+    language_section.name = "LanguageSection"
+    language_section.add_child(
+        UIControls.label(tr("ui.account.language_title"), UITheme.font_size("font-body-sm"), false)
+    )
+    var language_row := UIControls.row("space-sm")
+    language_row.name = "LanguageRow"
+    var language_switch := LanguageSwitch.new(Locale.current())
+    language_switch.locale_selected.connect(_on_language_selected)
+    language_row.add_child(language_switch)
+    language_section.add_child(language_row)
+    column.add_child(language_section)
+
+
+func _on_language_selected(code: String) -> void:
+    Locale.select(code)
+
 
 ## 打开改名弹窗：初始值为当前展示名，取消不改动。
 func _open_name_editor() -> void:

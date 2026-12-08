@@ -1,0 +1,937 @@
+keys,en
+enum.card_type.effect,Effect
+enum.card_type.minion,Minion
+enum.era.classical,Classical
+enum.era.feudal,Feudal
+enum.era.future,Future
+enum.era.industrial,Industrial
+enum.era.modern,Modern
+enum.era.prehistoric,Prehistoric
+enum.era.primitive,Primitive
+enum.evolve.divine_shield,Divine Shield
+enum.evolve.reborn,Reborn
+enum.evolve.stats,+2/+2
+enum.friend_status.inGame,In Match
+enum.friend_status.offline,Offline
+enum.friend_status.online,Online
+enum.keyword.armor,Armor
+enum.keyword.assemble,Assemble
+enum.keyword.battlecry,Battlecry
+enum.keyword.breed,Breed
+enum.keyword.contagion,Contagion
+enum.keyword.deathrattle,Deathrattle
+enum.keyword.decompose,Decompose
+enum.keyword.divine_shield,Divine Shield
+enum.keyword.evolve,Evolve
+enum.keyword.growth,Growth
+enum.keyword.ignore_taunt,Ignore Taunt
+enum.keyword.poison,Poison
+enum.keyword.reborn,Reborn
+enum.keyword.sow,Sow
+enum.keyword.stealth,Stealth
+enum.keyword.taunt,Taunt
+enum.keyword.windfury,Windfury
+enum.playstyle.bacteria,Bacteria
+enum.playstyle.bird,Birds
+enum.playstyle.cephalopod,Cephalopods
+enum.playstyle.cnidarian,Cnidarians
+enum.playstyle.fish,Fish
+enum.playstyle.fungus,Fungi
+enum.playstyle.insect,Insects
+enum.playstyle.machine,Machines
+enum.playstyle.mammal,Mammals
+enum.playstyle.neutral,Neutral
+enum.playstyle.plant,Plants
+enum.playstyle.protozoa,Protozoa
+enum.playstyle.reptile,Reptiles
+enum.playstyle.virus,Viruses
+enum.stat_layer.aura,Aura
+enum.stat_layer.damage,Damage
+enum.stat_layer.initial,Initial
+enum.stat_layer.permanent,Permanent
+enum.stat_layer.turn,Turn
+enum.stat_source_kind.aura_floor,Aura Floor
+enum.stat_source_kind.breed,Breed
+enum.stat_source_kind.combat_growth,Combat Growth
+enum.stat_source_kind.contagion,Contagion
+enum.stat_source_kind.evolve,Evolve
+enum.stat_source_kind.recall,Recall
+enum.stat_source_kind.revive,Revive
+enum.stat_source_kind.unknown,Unknown
+enum.subtype.animal,Animal
+enum.subtype.appliance,Appliance
+enum.subtype.aquatic-plant,Aquatic Plant
+enum.subtype.architecture,Architecture
+enum.subtype.art,Art
+enum.subtype.artisan,Artisan
+enum.subtype.astronomy,Astronomy
+enum.subtype.athlete,Athlete
+enum.subtype.aviation,Aviation
+enum.subtype.bacteria,Bacteria
+enum.subtype.beast,Beast
+enum.subtype.behemoth,Behemoth
+enum.subtype.biology,Biology
+enum.subtype.bird,Bird
+enum.subtype.capital,Capital
+enum.subtype.captain,Captain
+enum.subtype.cell,Cell
+enum.subtype.chemistry,Chemistry
+enum.subtype.city-state,City-State
+enum.subtype.clone,Clone
+enum.subtype.colonist,Colonist
+enum.subtype.communication,Communication
+enum.subtype.computer,Computer
+enum.subtype.crop,Crop
+enum.subtype.disease,Disease
+enum.subtype.economics,Economics
+enum.subtype.engineering,Engineering
+enum.subtype.factory,Factory
+enum.subtype.fern,Fern
+enum.subtype.fish,Fish
+enum.subtype.flight,Flight
+enum.subtype.flower,Flower
+enum.subtype.fruit-tree,Fruit Tree
+enum.subtype.fungus,Fungus
+enum.subtype.genetics,Genetics
+enum.subtype.history,History
+enum.subtype.insect,Insect
+enum.subtype.invention,Invention
+enum.subtype.literature,Literature
+enum.subtype.machine,Machine
+enum.subtype.mammal,Mammal
+enum.subtype.martial-artist,Martial Artist
+enum.subtype.mathematics,Mathematics
+enum.subtype.mecha,Mecha
+enum.subtype.medical,Medical
+enum.subtype.medicinal,Medicinal
+enum.subtype.medicine,Medicine
+enum.subtype.megastructure,Megastructure
+enum.subtype.microbiology,Microbiology
+enum.subtype.microorganism,Microorganism
+enum.subtype.military,Military
+enum.subtype.modification,Modification
+enum.subtype.mollusk,Mollusk
+enum.subtype.moss,Moss
+enum.subtype.music,Music
+enum.subtype.nanotech,Nanotech
+enum.subtype.natural-history,Natural History
+enum.subtype.navigation,Navigation
+enum.subtype.nuclear-physics,Nuclear Physics
+enum.subtype.ocean,Ocean
+enum.subtype.organism,Organism
+enum.subtype.parasite,Parasite
+enum.subtype.pharmacology,Pharmacology
+enum.subtype.philosophy,Philosophy
+enum.subtype.physics,Physics
+enum.subtype.plague,Plague
+enum.subtype.plant,Plant
+enum.subtype.politics,Politics
+enum.subtype.polymath,Polymath
+enum.subtype.power,Power
+enum.subtype.primate,Primate
+enum.subtype.primitive,Primitive
+enum.subtype.protozoa,Protozoa
+enum.subtype.puppet,Puppet
+enum.subtype.quantum,Quantum
+enum.subtype.reptile,Reptile
+enum.subtype.ritual,Ritual
+enum.subtype.robot,Robot
+enum.subtype.science,Science
+enum.subtype.siege,Siege
+enum.subtype.spaceflight,Spaceflight
+enum.subtype.strategist,Strategist
+enum.subtype.synthesis,Synthesis
+enum.subtype.telecommunication,Telecommunication
+enum.subtype.timekeeping,Timekeeping
+enum.subtype.token,Token
+enum.subtype.transport,Transport
+enum.subtype.tree,Tree
+enum.subtype.unit,Unit
+enum.subtype.universe,Universe
+enum.subtype.vehicle,Vehicle
+enum.subtype.vine,Vine
+enum.subtype.virus,Virus
+enum.subtype.worker,Worker
+enum.taxon.accipitridae,Accipitridae
+enum.taxon.accipitriformes,Accipitriformes
+enum.taxon.aconoidasida,Aconoidasida
+enum.taxon.acrididae,Acrididae
+enum.taxon.acroporidae,Acroporidae
+enum.taxon.actiniaria,Actiniaria
+enum.taxon.actiniidae,Actiniidae
+enum.taxon.actinobacteria,Actinobacteria
+enum.taxon.actinomycetia,Actinomycetia
+enum.taxon.actinopterygii,Actinopterygii
+enum.taxon.actinopterygii-incertae-sedis,Incertae sedis
+enum.taxon.agaricaceae,Agaricaceae
+enum.taxon.agaricales,Agaricales
+enum.taxon.agaricomycetes,Agaricomycetes
+enum.taxon.agnatha,Agnatha
+enum.taxon.alcyonacea,Alcyonacea
+enum.taxon.alcyoniidae,Alcyoniidae
+enum.taxon.alphaproteobacteria,Alphaproteobacteria
+enum.taxon.amanitaceae,Amanitaceae
+enum.taxon.amarillovirales,Amarillovirales
+enum.taxon.ammonitida,Ammonitida
+enum.taxon.ammonitidae,Ammonitidae
+enum.taxon.amoebidae,Amoebidae
+enum.taxon.amoebozoa,Amoebozoa
+enum.taxon.angiospermae,Angiospermae
+enum.taxon.anguillidae,Anguillidae
+enum.taxon.anguilliformes,Anguilliformes
+enum.taxon.animalia,Animalia
+enum.taxon.anthoathecata,Anthoathecata
+enum.taxon.anthozoa,Anthozoa
+enum.taxon.apicomplexa,Apicomplexa
+enum.taxon.apidae,Apidae
+enum.taxon.archaeopterygidae,Archaeopterygidae
+enum.taxon.archaeopterygiformes,Archaeopterygiformes
+enum.taxon.architeuthidae,Architeuthidae
+enum.taxon.argonautidae,Argonautidae
+enum.taxon.arthrodira,Arthrodira
+enum.taxon.arthropoda,Arthropoda
+enum.taxon.articulavirales,Articulavirales
+enum.taxon.artiodactyla,Artiodactyla
+enum.taxon.ascomycota,Ascomycota
+enum.taxon.asparagales,Asparagales
+enum.taxon.aspergillaceae,Aspergillaceae
+enum.taxon.asteraceae,Asteraceae
+enum.taxon.asterales,Asterales
+enum.taxon.astronomy,Astronomy
+enum.taxon.automation,Automation
+enum.taxon.aves,Aves
+enum.taxon.bacillaceae,Bacillaceae
+enum.taxon.bacillales,Bacillales
+enum.taxon.bacilli,Bacilli
+enum.taxon.bacteria,Bacteria
+enum.taxon.bacteria-incertae-sedis,Incertae sedis
+enum.taxon.basidiomycota,Basidiomycota
+enum.taxon.beloniformes,Beloniformes
+enum.taxon.biology,Biology
+enum.taxon.blattodea,Blattodea
+enum.taxon.bovidae,Bovidae
+enum.taxon.bryaceae,Bryaceae
+enum.taxon.bryales,Bryales
+enum.taxon.bryophyta,Bryophyta
+enum.taxon.bryopsida,Bryopsida
+enum.taxon.caliciviridae,Caliciviridae
+enum.taxon.canidae,Canidae
+enum.taxon.carnivora,Carnivora
+enum.taxon.cathartiformes,Cathartiformes
+enum.taxon.caudovirales,Caudovirales
+enum.taxon.caudoviricetes,Caudoviricetes
+enum.taxon.cephalopoda,Cephalopoda
+enum.taxon.cheloniidae,Cheloniidae
+enum.taxon.chemistry,Chemistry
+enum.taxon.chirodropida,Chirodropida
+enum.taxon.chirodropidae,Chirodropidae
+enum.taxon.chitovirales,Chitovirales
+enum.taxon.chlorophyceae,Chlorophyceae
+enum.taxon.chlorophyta,Chlorophyta
+enum.taxon.chondrichthyes,Chondrichthyes
+enum.taxon.chordata,Chordata
+enum.taxon.ciliophora,Ciliophora
+enum.taxon.clavicipitaceae,Clavicipitaceae
+enum.taxon.clostridia,Clostridia
+enum.taxon.clostridiaceae,Clostridiaceae
+enum.taxon.clostridiales,Clostridiales
+enum.taxon.cnidaria,Cnidaria
+enum.taxon.coelacanthidae,Coelacanthidae
+enum.taxon.coelacanthiformes,Coelacanthiformes
+enum.taxon.coleoptera,Coleoptera
+enum.taxon.columbidae,Columbidae
+enum.taxon.columbiformes,Columbiformes
+enum.taxon.coralliidae,Coralliidae
+enum.taxon.coronaviridae,Coronaviridae
+enum.taxon.corvidae,Corvidae
+enum.taxon.craft,Craft
+enum.taxon.cranchiidae,Cranchiidae
+enum.taxon.crocodilia,Crocodilia
+enum.taxon.crocodylidae,Crocodylidae
+enum.taxon.crocodylomorpha,Crocodylomorpha
+enum.taxon.cubozoa,Cubozoa
+enum.taxon.cupressaceae,Cupressaceae
+enum.taxon.cyprinidae,Cyprinidae
+enum.taxon.cypriniformes,Cypriniformes
+enum.taxon.diomedeidae,Diomedeidae
+enum.taxon.diplomonadida,Diplomonadida
+enum.taxon.diptera,Diptera
+enum.taxon.drosophilidae,Drosophilidae
+enum.taxon.dunkleosteidae,Dunkleosteidae
+enum.taxon.earth-science,Earth Science
+enum.taxon.economics,Economics
+enum.taxon.elapidae,Elapidae
+enum.taxon.elephantidae,Elephantidae
+enum.taxon.enterobacterales,Enterobacterales
+enum.taxon.enterobacteriaceae,Enterobacteriaceae
+enum.taxon.equidae,Equidae
+enum.taxon.euamoebida,Euamoebida
+enum.taxon.euglenaceae,Euglenaceae
+enum.taxon.euglenida,Euglenida
+enum.taxon.euglenoidea,Euglenoidea
+enum.taxon.euglenozoa,Euglenozoa
+enum.taxon.eurotiales,Eurotiales
+enum.taxon.eurotiomycetes,Eurotiomycetes
+enum.taxon.exocoetidae,Exocoetidae
+enum.taxon.fabaceae,Fabaceae
+enum.taxon.fabales,Fabales
+enum.taxon.felidae,Felidae
+enum.taxon.filoviridae,Filoviridae
+enum.taxon.firmicutes,Firmicutes
+enum.taxon.flasuviricetes,Flasuviricetes
+enum.taxon.flaviviridae,Flaviviridae
+enum.taxon.foraminifera,Foraminifera
+enum.taxon.formicidae,Formicidae
+enum.taxon.fornicata,Fornicata
+enum.taxon.fringillidae,Fringillidae
+enum.taxon.fungi,Fungi
+enum.taxon.fungi-incertae-sedis,Incertae sedis
+enum.taxon.galliformes,Galliformes
+enum.taxon.gammaproteobacteria,Gammaproteobacteria
+enum.taxon.gekkonidae,Gekkonidae
+enum.taxon.ginkgoaceae,Ginkgoaceae
+enum.taxon.ginkgoales,Ginkgoales
+enum.taxon.ginkgophyta,Ginkgophyta
+enum.taxon.ginkgopsida,Ginkgopsida
+enum.taxon.globothalamea,Globothalamea
+enum.taxon.haemosporida,Haemosporida
+enum.taxon.haikouichthyidae,Haikouichthyidae
+enum.taxon.heterotrichea,Heterotrichea
+enum.taxon.heterotrichida,Heterotrichida
+enum.taxon.hexamitidae,Hexamitidae
+enum.taxon.history,History
+enum.taxon.hominidae,Hominidae
+enum.taxon.humanities,Humanities
+enum.taxon.hydridae,Hydridae
+enum.taxon.hydrozoa,Hydrozoa
+enum.taxon.hymenoptera,Hymenoptera
+enum.taxon.hypocreales,Hypocreales
+enum.taxon.information-computing,Information & Computing
+enum.taxon.insecta,Insecta
+enum.taxon.insthoviricetes,Insthoviricetes
+enum.taxon.kinetoplastea,Kinetoplastea
+enum.taxon.lacertidae,Lacertidae
+enum.taxon.lactobacillaceae,Lactobacillaceae
+enum.taxon.lactobacillales,Lactobacillales
+enum.taxon.lamiales,Lamiales
+enum.taxon.lamnidae,Lamnidae
+enum.taxon.lamniformes,Lamniformes
+enum.taxon.lepidoptera,Lepidoptera
+enum.taxon.libellulidae,Libellulidae
+enum.taxon.life-medical,Life & Medicine
+enum.taxon.liliopsida,Liliopsida
+enum.taxon.literature,Literature
+enum.taxon.loliginidae,Loliginidae
+enum.taxon.lophiidae,Lophiidae
+enum.taxon.lophiiformes,Lophiiformes
+enum.taxon.magnoliopsida,Magnoliopsida
+enum.taxon.malpighiales,Malpighiales
+enum.taxon.malvaceae,Malvaceae
+enum.taxon.malvales,Malvales
+enum.taxon.mammalia,Mammalia
+enum.taxon.mammalia-incertae-sedis,Incertae sedis
+enum.taxon.mantidae,Mantidae
+enum.taxon.mantodea,Mantodea
+enum.taxon.mathematics,Mathematics
+enum.taxon.medicine,Medicine
+enum.taxon.meganeuridae,Meganeuridae
+enum.taxon.meganisoptera,Meganisoptera
+enum.taxon.metamonada,Metamonada
+enum.taxon.military,Military Science
+enum.taxon.mollusca,Mollusca
+enum.taxon.monjiviricetes,Monjiviricetes
+enum.taxon.mononegavirales,Mononegavirales
+enum.taxon.mucoraceae,Mucoraceae
+enum.taxon.mucorales,Mucorales
+enum.taxon.mucoromycetes,Mucoromycetes
+enum.taxon.mucoromycota,Mucoromycota
+enum.taxon.muridae,Muridae
+enum.taxon.mycobacteriaceae,Mycobacteriaceae
+enum.taxon.mycobacteriales,Mycobacteriales
+enum.taxon.myllokunmingiida,Myllokunmingiida
+enum.taxon.myopsida,Myopsida
+enum.taxon.myoviridae,Myoviridae
+enum.taxon.nautilida,Nautilida
+enum.taxon.nautilidae,Nautilidae
+enum.taxon.nidovirales,Nidovirales
+enum.taxon.nucleocytoviricota,Nucleocytoviricota
+enum.taxon.oceaniidae,Oceaniidae
+enum.taxon.octopoda,Octopoda
+enum.taxon.octopodidae,Octopodidae
+enum.taxon.odonata,Odonata
+enum.taxon.oegopsida,Oegopsida
+enum.taxon.oleaceae,Oleaceae
+enum.taxon.oligohymenophorea,Oligohymenophorea
+enum.taxon.omphalotaceae,Omphalotaceae
+enum.taxon.ophiocordycipitaceae,Ophiocordycipitaceae
+enum.taxon.orchidaceae,Orchidaceae
+enum.taxon.orectolobiformes,Orectolobiformes
+enum.taxon.ortervirales,Ortervirales
+enum.taxon.orthomyxoviridae,Orthomyxoviridae
+enum.taxon.orthoptera,Orthoptera
+enum.taxon.papilionidae,Papilionidae
+enum.taxon.parameciidae,Parameciidae
+enum.taxon.paramyxoviridae,Paramyxoviridae
+enum.taxon.passeriformes,Passeriformes
+enum.taxon.peniculida,Peniculida
+enum.taxon.perciformes,Perciformes
+enum.taxon.perissodactyla,Perissodactyla
+enum.taxon.pezizales,Pezizales
+enum.taxon.pezizomycetes,Pezizomycetes
+enum.taxon.phasianidae,Phasianidae
+enum.taxon.philosophy,Philosophy
+enum.taxon.pholidosauridae,Pholidosauridae
+enum.taxon.physalacriaceae,Physalacriaceae
+enum.taxon.physaliidae,Physaliidae
+enum.taxon.physics,Physics
+enum.taxon.picornavirales,Picornavirales
+enum.taxon.pinales,Pinales
+enum.taxon.pinophyta,Pinophyta
+enum.taxon.pinopsida,Pinopsida
+enum.taxon.pisoniviricetes,Pisoniviricetes
+enum.taxon.placodermi,Placodermi
+enum.taxon.plantae,Plantae
+enum.taxon.plantae-incertae-sedis,Incertae sedis
+enum.taxon.plasmodiidae,Plasmodiidae
+enum.taxon.poaceae,Poaceae
+enum.taxon.poales,Poales
+enum.taxon.pokkesviricetes,Pokkesviricetes
+enum.taxon.politics,Politics
+enum.taxon.polycystinea,Polycystinea
+enum.taxon.polypodiaceae,Polypodiaceae
+enum.taxon.polypodiales,Polypodiales
+enum.taxon.polypodiopsida,Polypodiopsida
+enum.taxon.pomacentridae,Pomacentridae
+enum.taxon.poritidae,Poritidae
+enum.taxon.power-energy,Power & Energy
+enum.taxon.poxviridae,Poxviridae
+enum.taxon.primates,Primates
+enum.taxon.proboscidea,Proboscidea
+enum.taxon.procellariiformes,Procellariiformes
+enum.taxon.production-construction,Production & Construction
+enum.taxon.proteobacteria,Proteobacteria
+enum.taxon.prototaxales,Prototaxales
+enum.taxon.prototaxitaceae,Prototaxitaceae
+enum.taxon.protozoa,Protozoa
+enum.taxon.psittacidae,Psittacidae
+enum.taxon.psittaciformes,Psittaciformes
+enum.taxon.psychology,Psychology
+enum.taxon.pteridophyta,Pteridophyta
+enum.taxon.pythonidae,Pythonidae
+enum.taxon.radiolaria,Radiolaria
+enum.taxon.reptilia,Reptilia
+enum.taxon.retroviridae,Retroviridae
+enum.taxon.revtraviricetes,Revtraviricetes
+enum.taxon.rhabdoviridae,Rhabdoviridae
+enum.taxon.rhincodontidae,Rhincodontidae
+enum.taxon.rhizophoraceae,Rhizophoraceae
+enum.taxon.rhizostomatidae,Rhizostomatidae
+enum.taxon.rhizostomeae,Rhizostomeae
+enum.taxon.riboviria,Riboviria
+enum.taxon.rickettsiaceae,Rickettsiaceae
+enum.taxon.rickettsiales,Rickettsiales
+enum.taxon.rodentia,Rodentia
+enum.taxon.rotaliida,Rotaliida
+enum.taxon.rotaliidae,Rotaliidae
+enum.taxon.rutaceae,Rutaceae
+enum.taxon.saccharomycetaceae,Saccharomycetaceae
+enum.taxon.saccharomycetales,Saccharomycetales
+enum.taxon.saccharomycetes,Saccharomycetes
+enum.taxon.salmonidae,Salmonidae
+enum.taxon.salmoniformes,Salmoniformes
+enum.taxon.salviniaceae,Salviniaceae
+enum.taxon.salviniales,Salviniales
+enum.taxon.sapindales,Sapindales
+enum.taxon.sarcopterygii,Sarcopterygii
+enum.taxon.scarabaeidae,Scarabaeidae
+enum.taxon.science,Science
+enum.taxon.scleractinia,Scleractinia
+enum.taxon.scombridae,Scombridae
+enum.taxon.scyphozoa,Scyphozoa
+enum.taxon.semaeostomeae,Semaeostomeae
+enum.taxon.sepiida,Sepiida
+enum.taxon.sepiidae,Sepiidae
+enum.taxon.sessilida,Sessilida
+enum.taxon.siphonophorae,Siphonophorae
+enum.taxon.society,Society
+enum.taxon.sordariomycetes,Sordariomycetes
+enum.taxon.spheniscidae,Spheniscidae
+enum.taxon.sphenisciformes,Sphenisciformes
+enum.taxon.spongodiscidae,Spongodiscidae
+enum.taxon.sports,Sports Science
+enum.taxon.spumellarida,Spumellarida
+enum.taxon.squamata,Squamata
+enum.taxon.squamata-incertae-sedis,Incertae sedis
+enum.taxon.staphylococcaceae,Staphylococcaceae
+enum.taxon.stentoridae,Stentoridae
+enum.taxon.streptococcaceae,Streptococcaceae
+enum.taxon.struthionidae,Struthionidae
+enum.taxon.struthioniformes,Struthioniformes
+enum.taxon.suidae,Suidae
+enum.taxon.syngnathidae,Syngnathidae
+enum.taxon.syngnathiformes,Syngnathiformes
+enum.taxon.teratornithidae,Teratornithidae
+enum.taxon.termitidae,Termitidae
+enum.taxon.testudines,Testudines
+enum.taxon.testudinidae,Testudinidae
+enum.taxon.tetraodontidae,Tetraodontidae
+enum.taxon.tetraodontiformes,Tetraodontiformes
+enum.taxon.transport,Transport
+enum.taxon.trypanosomatida,Trypanosomatida
+enum.taxon.trypanosomatidae,Trypanosomatidae
+enum.taxon.tuberaceae,Tuberaceae
+enum.taxon.tubulinea,Tubulinea
+enum.taxon.ulmaridae,Ulmaridae
+enum.taxon.uroviricota,Uroviricota
+enum.taxon.vampyromorphida,Vampyromorphida
+enum.taxon.vampyroteuthidae,Vampyroteuthidae
+enum.taxon.varanidae,Varanidae
+enum.taxon.vibrionaceae,Vibrionaceae
+enum.taxon.virus,Viruses
+enum.taxon.virus-incertae-sedis,Incertae sedis
+enum.taxon.volvocaceae,Volvocaceae
+enum.taxon.volvocales,Volvocales
+enum.taxon.vorticellidae,Vorticellidae
+enum.taxon.weapon-siege,Weapons & Siege
+enum.taxon.yersiniaceae,Yersiniaceae
+error.ALREADY_IN_ROOM,Already in a room
+error.ALREADY_MAX_ERA,Already at the final era
+error.AUTH_FAILED,Sign-in failed
+error.AUTH_FAILED.invalid_code,Incorrect verification code
+error.AUTH_RATE_LIMITED,Too many sign-in attempts. Try again later.
+error.BAD_PAYLOAD,Malformed request
+error.CARD_NOT_IN_HAND,That card is not in your hand
+error.CODE_EXPIRED,Verification code expired
+error.CODE_INVALID,Incorrect verification code
+error.DISPLAY_NAME_COOLDOWN,You can rename again in %s days
+error.DISPLAY_NAME_INVALID,Display name must be 2–20 characters
+error.DISPLAY_NAME_TAKEN,That display name is taken
+error.FRIEND_ALREADY,You are already friends
+error.FRIEND_BUSY,That player is in a match
+error.FRIEND_LIST_FULL,Your friend list is full
+error.FRIEND_NOT_FOUND,Player not found or the request has expired
+error.FRIEND_OFFLINE,That player is offline
+error.FRIEND_REQUEST_FULL,That player has too many pending friend requests. Try again later.
+error.FRIEND_REQUEST_LIMIT,That player has declined too many requests recently. Try again later.
+error.FRIEND_REQUEST_PENDING,A friend request is already pending
+error.FRIEND_SELF,You cannot add yourself
+error.HERO_NOT_SELECTED,Select a hero first
+error.HERO_POWER_LIMIT,Hero Power uses are exhausted
+error.HERO_POWER_LIMIT.minion,This minion's ability is exhausted this turn
+error.INTERNAL_ERROR,Internal server error
+error.INVALID_CHOICE,Invalid choice
+error.INVALID_STAGE,You cannot do that in the current phase
+error.INVITE_EXPIRED,Invite expired
+error.INVITE_NOT_FOUND,Invite not found or already handled
+error.NOT_ACTIVE_SKILL,Passive skills cannot be used manually
+error.NOT_ENOUGH_GOLD,Not enough gold
+error.NOT_FRIENDS,You are not friends
+error.NOT_HOST,Only the host can do that
+error.NOT_IN_ROOM,You are no longer in the room
+error.NO_SPACE,The board or hand is full
+error.NO_SUCH_MINION,Minion not found
+error.NO_VALID_TARGET,A target is required
+error.PHONE_ALREADY_BOUND,That phone number is bound to another account
+error.PHONE_CODE_UNAVAILABLE,Verification codes are unavailable. Try again later.
+error.PHONE_INVALID,Invalid phone number
+error.QUEUE_ALREADY,Already in the match queue
+error.QUEUE_IN_ROOM,You are in a room and cannot match
+error.QUEUE_NOT_JOINED,Not in the match queue
+error.RATE_LIMITED,Too many actions. Try again later.
+error.ROOM_FULL,The room is full
+error.ROOM_NOT_FOUND,Room not found
+error.ROOM_NOT_READY,The room is not ready to start
+error.SEQUENCE_STALE,Stale message sequence
+error.SESSION_REPLACED,Signed in on another device
+error.SEVEN_VOYAGES_ACTIVE,A voyage is already in progress
+error.SHOP_SLOT_EMPTY,That shop slot is empty
+error.STEAM_AUTH_FAILED,Steam sign-in failed
+error.STEAM_DISABLED,Steam sign-in is disabled in this build
+error.STEAM_UNAVAILABLE,Steam is unavailable. Try again later.
+error.TARGET_NOT_ALLOWED,That action cannot target anything
+error.TOKEN_EXPIRED,Session expired. Please sign in again.
+error.TOKEN_EXPIRED.invalid_token,Invalid or expired token
+error.UNKNOWN_TYPE,Unknown message type
+ui.account.avatar_cancel,Cancel
+ui.account.avatar_failed,Failed to save avatar. Try again.
+ui.account.avatar_picker_title,Choose Avatar
+ui.account.avatar_save,Save
+ui.account.avatar_saving,Saving...
+ui.account.avatar_title,Avatar
+ui.account.back,Back to Lobby
+ui.account.bind,Bind
+ui.account.binding,Binding...
+ui.account.bound_note,A bound phone number cannot be changed
+ui.account.change_avatar,Change Avatar
+ui.account.change_name,Change
+ui.account.code_sent,Verification code sent
+ui.account.display_name,Display Name
+ui.account.language_title,Language
+ui.account.load_failed,Failed to load account
+ui.account.loading,Loading account...
+ui.account.name_cancel,Cancel
+ui.account.name_cooldown,You can rename again in %s days
+ui.account.name_editor_title,Change Display Name
+ui.account.name_rule,2–20 characters; you cannot rename again for 30 days
+ui.account.name_save,Save
+ui.account.name_saving,Saving...
+ui.account.phone,Phone Number
+ui.account.phone_bound,Bound: %s
+ui.account.phone_code,Verification Code
+ui.account.phone_login_account,Your phone number is your sign-in account
+ui.account.phone_unbound,No phone number bound
+ui.account.player_code,Player ID
+ui.account.retry,Retry
+ui.account.send_code,Get Code
+ui.account.send_code_wait,Resend in %d s
+ui.account.sending_code,Sending...
+ui.account.title,Account
+ui.avatar.default_name,Default Avatar
+ui.common.got_it,Got it
+ui.common.no_hero,No Hero
+ui.content.failed,Failed to load content
+ui.content.loading,Loading content...
+ui.content.retry,Retry
+ui.content.unavailable,Content is not ready. Check your connection and try again.
+ui.gallery.back_lobby,Back to Lobby
+ui.gallery.back_match,Back to Match
+ui.gallery.chapter_all,All
+ui.gallery.detail_empty,Select a card to view details
+ui.gallery.effect,Effect
+ui.gallery.empty,No matching cards
+ui.gallery.entry,Card Gallery
+ui.gallery.entry_match,Gallery
+ui.gallery.filter_kind,Type
+ui.gallery.kind_all,All
+ui.gallery.kind_effect,Effect
+ui.gallery.kind_minion,Minion
+ui.gallery.load_all_done,All loaded
+ui.gallery.load_more_hint,Scroll down to load more
+ui.gallery.loaded_stats,Showing %d / %d
+ui.gallery.mode_hero,Heroes
+ui.gallery.mode_minion,Minions
+ui.gallery.result_count,%d cards
+ui.gallery.skills,Skills
+ui.gallery.stats,%s / %s
+ui.gallery.stats_labeled,ATK %s / HP %s
+ui.gallery.toc_all,All
+ui.game.aim.skill,Choose a skill target
+ui.game.aim.target,Choose a target
+ui.game.bot_name,Bot %d
+ui.game.card.freeze_glyph,Frz
+ui.game.card.stealth_glyph,Ste
+ui.game.combat.ghost_suffix,(Ghost)
+ui.game.combat.intro,Battle Start
+ui.game.combat.vs,VS
+ui.game.combat.waiting,Waiting for combat actions...
+ui.game.detail.alive,Alive
+ui.game.detail.association,Associations
+ui.game.detail.cost,Cost
+ui.game.detail.cost_value,%d gold
+ui.game.detail.current,Current
+ui.game.detail.eliminated,Eliminated
+ui.game.detail.era,Era
+ui.game.detail.fictional,Fictional
+ui.game.detail.food_chain,Food Chain
+ui.game.detail.gained,Gained
+ui.game.detail.hero,Hero
+ui.game.detail.hero_power,Hero Power
+ui.game.detail.host,Host
+ui.game.detail.initial_stats,Base
+ui.game.detail.keyword.armor,Reduces damage taken by %d
+ui.game.detail.keyword.assemble,"When played, your other Mech minions each gain %d Growth"
+ui.game.detail.keyword.battlecry,Triggers the card's Battlecry when played
+ui.game.detail.keyword.breed,Gains +%d Health at the start of each turn
+ui.game.detail.keyword.contagion,"After dealing damage, the target loses 1 Health each turn"
+ui.game.detail.keyword.deathrattle,Triggers the card's Deathrattle when it dies
+ui.game.detail.keyword.decompose,"After killing a minion or when a friendly minion dies, gain its Health"
+ui.game.detail.keyword.divine_shield,Negates one instance of damage
+ui.game.detail.keyword.evolve,"Choose one: +2/+2, Divine Shield, or Reborn"
+ui.game.detail.keyword.ignore_taunt,Ignores enemy Taunt when attacking
+ui.game.detail.keyword.poison,"After dealing damage, destroys the target if it survives"
+ui.game.detail.keyword.reborn,Revives once with 1 Health
+ui.game.detail.keyword.sow,Summons a 1/1 Seedling when it dies
+ui.game.detail.keyword.stealth,Cannot be targeted by single-target attacks or effects. Breaks after dealing damage.
+ui.game.detail.keyword.taunt,Enemies must attack Taunt minions
+ui.game.detail.keyword.windfury,Can attack twice each turn
+ui.game.detail.minions,Minions
+ui.game.detail.not_recruited,Not Recruited
+ui.game.detail.playstyle,Playstyle
+ui.game.detail.prey,Prey
+ui.game.detail.recruit,Recruit
+ui.game.detail.recruited,Recruited
+ui.game.detail.seller,Seller
+ui.game.detail.shop_hint,"Available during Recruit:\nBuy, Refresh, Upgrade Era, Freeze."
+ui.game.detail.shop_open,Shop Open
+ui.game.detail.source.unknown,Unknown
+ui.game.detail.specialty,Specialty
+ui.game.detail.stat.attack,Attack
+ui.game.detail.stat.aura,Aura
+ui.game.detail.stat.base,Base
+ui.game.detail.stat.health,Health
+ui.game.detail.stat.permanent,Permanent
+ui.game.detail.stat.source,Source
+ui.game.detail.stat.total,Total
+ui.game.detail.stat.turn,This Turn
+ui.game.detail.status,Status
+ui.game.detail.taxonomy,Taxonomy
+ui.game.detail.type,Type
+ui.game.detail.undetermined,Undetermined
+ui.game.era_format,Era %s
+ui.game.hand.empty,Your hand is empty
+ui.game.hand.title,Hand
+ui.game.hero_pick.confirm,Confirm
+ui.game.hero_pick.confirmed,Confirmed
+ui.game.hero_pick.progress,%d/8 selected
+ui.game.hero_pick.timeout,Time's up. Auto-selected.
+ui.game.hero_pick.title,Choose a Hero
+ui.game.hero_pick.waiting,Waiting for other players...
+ui.game.minion_ability.badge,◆%d×%d
+ui.game.overlay.discover_hint,Discover: choose a card
+ui.game.overlay.evolve_hint,Evolve: choose an option
+ui.game.rail.damage,Damage %d
+ui.game.rail.draw,Draw
+ui.game.rail.empty,No players yet
+ui.game.rail.ghost,Ghost
+ui.game.rail.ghost_named,Ghost (%s)
+ui.game.rail.lose,Loss
+ui.game.rail.no_report,No report
+ui.game.rail.turn,Round %d
+ui.game.rail.win,Win
+ui.game.recruit.sell_hint,Release to sell for +%d gold
+ui.game.reward_card.text,Gain a %d-Star minion
+ui.game.side_panel.combat,In Combat
+ui.game.side_panel.eliminated,Eliminated · Spectating
+ui.game.side_panel.end_recruit,End Recruit
+ui.game.side_panel.era,Era
+ui.game.side_panel.era_board,%s · Minions %d
+ui.game.side_panel.era_max,Final Era
+ui.game.side_panel.freeze,Freeze
+ui.game.side_panel.ghost,Ghost
+ui.game.side_panel.gold,Gold
+ui.game.side_panel.hero_power,Hero Power
+ui.game.side_panel.hero_power_uses,Hero Power (%d left)
+ui.game.side_panel.hp,Health
+ui.game.side_panel.hp_line,HP %d/%d · %s · Minions %d
+ui.game.side_panel.passive_skill,Passive Skill
+ui.game.side_panel.rank,Rank %d
+ui.game.side_panel.recruited,Recruit Ended
+ui.game.side_panel.remaining_seconds,%d s left
+ui.game.side_panel.reroll,Refresh
+ui.game.side_panel.reroll_cost,Refresh %d gold
+ui.game.side_panel.seller,Seller
+ui.game.side_panel.seller_glyph,Sell
+ui.game.side_panel.turn,Round %d
+ui.game.side_panel.unfreeze,Unfreeze
+ui.game.side_panel.unknown_hero,Unknown Hero
+ui.game.side_panel.upgrade,Upgrade Era
+ui.game.side_panel.upgrade_cost,Upgrade Era %d gold
+ui.game.side_panel.voyage_status,"Voyage (%d rounds left, %d gold earned)"
+ui.game.side_panel.waiting_match,Waiting for Match
+ui.game.side_panel.waiting_settle,Waiting for Results
+ui.game.status.disconnected,Disconnected · Reconnecting
+ui.game.status.intent_not_sent,Disconnected. Action not sent.
+ui.game.status.reconnecting,Reconnecting...
+ui.game.status.waiting_view,Waiting for match state...
+ui.game.target.required,This action requires a target
+ui.guide.done,Done
+ui.guide.hint,Tip
+ui.guide.manual_title,Tutorial
+ui.guide.next,Next
+ui.guide.skip,Skip
+ui.guide.step1.body,Drag shop cards to your hand to buy them. This costs gold and adds the card to your hand.
+ui.guide.step1.title,Shop and Gold
+ui.guide.step2.body,Drag a card from your hand to an empty board slot to play it.
+ui.guide.step2.title,Play
+ui.guide.step3.body,End Recruit when ready. Combat starts automatically when the timer ends.
+ui.guide.step3.title,End Recruit
+ui.guide.step4.body,Combat resolves automatically; check the report for results.
+ui.guide.step4.title,Combat
+ui.language.en,English
+ui.language.zh-Hans,中文
+ui.leaderboard.back,Back to Lobby
+ui.leaderboard.empty,No leaderboard data yet
+ui.leaderboard.entry,Leaderboard
+ui.leaderboard.loading,Loading leaderboard
+ui.leaderboard.row,Rank %d  %s · %s · %d pts
+ui.leaderboard.title,Global Leaderboard
+ui.lobby.accept,Accept
+ui.lobby.accept_invite,Accept
+ui.lobby.add_friend,Add Friend
+ui.lobby.add_friend_placeholder,6-digit player ID
+ui.lobby.cancel_match,Cancel Matchmaking
+ui.lobby.close,Close
+ui.lobby.connection_lost,Disconnected from server
+ui.lobby.create_room,Create Room
+ui.lobby.decline,Decline
+ui.lobby.decline_invite,Decline
+ui.lobby.friend_row,%s (%s) · %s
+ui.lobby.friends_online,%d
+ui.lobby.friends_section,Friends
+ui.lobby.incoming_section,Friend Requests
+ui.lobby.invalid_player_code,Enter a 6-digit player ID
+ui.lobby.invite_text,%s (%s) invites you to join their room
+ui.lobby.invite_title,Friend Invite
+ui.lobby.match_found,Match found. Entering match...
+ui.lobby.no_friends,No friends yet
+ui.lobby.no_recent,No recent matches
+ui.lobby.not_connected,Not connected to server
+ui.lobby.notice_title,Notice
+ui.lobby.outgoing_hint,Sent %d friend requests
+ui.lobby.queue_hint,Find opponents by rank and rating
+ui.lobby.rank_none,Unranked
+ui.lobby.rank_score,%d pts
+ui.lobby.recent_row,%s (%s)
+ui.lobby.recent_section,Recent Teammates
+ui.lobby.reconnect,Reconnect
+ui.lobby.reconnecting,Reconnecting...
+ui.lobby.remove_friend,Remove
+ui.lobby.request_incoming,%s (%s) wants to add you
+ui.lobby.request_sent,Friend request sent to %s
+ui.lobby.room_invite,Invite Friends
+ui.lobby.start_match,Start Match
+ui.login.authenticating,Signing in...
+ui.login.code,Verification Code
+ui.login.connecting,Connecting to %s ...
+ui.login.default_display_name,Player A
+ui.login.disconnected,Disconnected. Reconnecting automatically...
+ui.login.display_name,Display Name
+ui.login.phone,Phone Number
+ui.login.steam.authenticating,Verifying Steam identity...
+ui.login.steam.connecting,Connecting to server...
+ui.login.steam.exit,Exit Game
+ui.login.steam.failed,Steam sign-in failed. Try again.
+ui.login.steam.name_rule,"2–20 characters, globally unique"
+ui.login.steam.name_submit,Sign in with This Name
+ui.login.steam.network_error,Network error. Try again.
+ui.login.steam.not_logged_in,Sign in to the Steam client first
+ui.login.steam.not_running,Launch the game from Steam
+ui.login.steam.retry,Retry
+ui.login.steam.signing_in,Signing in to Steam...
+ui.login.steam.starting,Starting Steam...
+ui.login.steam.subtitle,Sign in automatically with your Steam account
+ui.login.steam.unavailable,Steam is unavailable. Try again later.
+ui.login.submit,Sign In
+ui.login.subtitle,Development sign-in; verification code is 123456
+ui.login.title,Civilization: Seven Eras
+ui.profile.back,Back
+ui.profile.empty_recent,No recent matches
+ui.profile.hidden,—
+ui.profile.highest_tier,Highest Tier
+ui.profile.loading,Loading profile
+ui.profile.rating,Current Rating
+ui.profile.recent_after,%d pts
+ui.profile.recent_count,%d matches
+ui.profile.recent_delta,%s pts
+ui.profile.recent_hidden,Recent matches are visible only to you and your friends
+ui.profile.recent_placement,Rank %d
+ui.profile.recent_title,Last 10 Matches
+ui.profile.tier,Current Tier
+ui.profile.title,Profile
+ui.profile.top4,Top 4 Rate
+ui.profile.top4_value,%d%%
+ui.queue.cancel,Cancel Matchmaking
+ui.queue.players,%d/8 ready
+ui.queue.title,Matchmaking
+ui.queue.waiting,Waiting for %s
+ui.result.board_empty,No minions
+ui.result.board_item,%s  %d/%d
+ui.result.board_title,Final Board
+ui.result.confirm,OK
+ui.result.demoted,Demoted
+ui.result.my_place,Your place: #%d
+ui.result.my_place_unrecorded,Your place: Unrecorded
+ui.result.place_row,Rank %d   %s
+ui.result.promoted,Promoted
+ui.result.ranking_row,Rank %d  %s · Survived %d rounds · Damage %d
+ui.result.rating_delta,Rating %s · Now %d
+ui.result.rating_title,Ranked Rating
+ui.result.seed,Match seed: %s
+ui.result.stat.buys,Buys
+ui.result.stat.combat,Combat
+ui.result.stat.combat_draws,Draws
+ui.result.stat.combat_losses,Losses
+ui.result.stat.combat_wins,Wins
+ui.result.stat.damage_dealt,Damage Dealt
+ui.result.stat.damage_taken,Damage Taken
+ui.result.stat.economy,Economy
+ui.result.stat.final_era,Final Era
+ui.result.stat.final_hp,Final Health
+ui.result.stat.hero_power_uses,Hero Power Uses
+ui.result.stat.remaining_gold,Gold Left
+ui.result.stat.rerolls,Refreshes
+ui.result.stat.sells,Sells
+ui.result.stat.skills,Skills
+ui.result.stat.survived_turns,Rounds Survived
+ui.result.stat.triples,Triples
+ui.result.stat_row,%s: %s
+ui.result.stats_title,Match Stats
+ui.result.tier_change,Tier %s → %s
+ui.result.title,Match Over
+ui.room.bot_fill,Bot Fill
+ui.room.bot_fill_hint,Adds %d bots when the match starts
+ui.room.bot_fill_off,Off
+ui.room.bot_fill_off_hint,Bot fill is off; %d more players needed
+ui.room.bot_fill_on,On
+ui.room.dissolve,Disband Room
+ui.room.dissolved_notice,The room has been disbanded
+ui.room.exit_game,Exit Match
+ui.room.host,Host
+ui.room.invite_accepted,Your friend accepted the invite
+ui.room.invite_declined,Your friend declined the invite
+ui.room.invite_section,Invite Friends
+ui.room.invite_sent,Invited %s
+ui.room.invite_steam.already_in_room,Leave your current room first
+ui.room.invite_steam.creating,Creating invite...
+ui.room.invite_steam.entry,Invite Steam Friends
+ui.room.invite_steam.sent,Steam friends list opened
+ui.room.invite_steam.unavailable,Steam invites are unavailable. Use friend invites instead.
+ui.room.kick,Remove
+ui.room.kicked_notice,You were removed from the room by the host
+ui.room.leave,Leave Room
+ui.room.leave_confirm,Leave the room?
+ui.room.leave_confirm_action,Leave
+ui.room.no_friends_to_invite,No friends to invite
+ui.room.not_connected,Not connected to server
+ui.room.ready,Ready
+ui.room.ready_progress,%d/8 ready
+ui.room.seat_empty,Waiting to join
+ui.room.seat_ready,Ready
+ui.room.seat_unready,Not Ready
+ui.room.start,Start
+ui.room.start_need_players,Bot fill is off; %d more players needed
+ui.room.start_waiting_ready,Waiting for all players to ready up
+ui.room.title,Room · Waiting to Start
+ui.room.unready,Cancel Ready
+ui.skill.cost,Cost %d
+ui.skill.empty,No skills
+ui.skill.trigger.aura,Aura
+ui.skill.trigger.conditional_aura,Conditional Aura
+ui.skill.trigger.keyword,Keyword
+ui.skill.trigger.on_activate,Active
+ui.skill.trigger.on_ally_evolve,When a friendly minion evolves
+ui.skill.trigger.on_ally_growth,When a friendly minion grows
+ui.skill.trigger.on_ally_kill,When a friendly minion kills
+ui.skill.trigger.on_ally_summon,When you summon a minion
+ui.skill.trigger.on_combat_start,At combat start
+ui.skill.trigger.on_deal_damage,When dealing damage
+ui.skill.trigger.on_death,Deathrattle
+ui.skill.trigger.on_enemy_death,When an enemy dies
+ui.skill.trigger.on_first_refresh,On your first Refresh each turn
+ui.skill.trigger.on_friendly_death,When a friendly minion dies
+ui.skill.trigger.on_kill,On kill
+ui.skill.trigger.on_play,Battlecry
+ui.skill.trigger.on_play_effect,Effect Card
+ui.skill.trigger.on_turn_start,At turn start
+ui.skill.trigger.on_use,When using an effect card
+ui.skill.trigger.passive,Passive
+ui.skill.trigger.unknown,Unknown
+ui.skill.uses,%d per turn
+ui.tier.apprentice,Apprentice
+ui.tier.bronze,Bronze
+ui.tier.diamond,Diamond
+ui.tier.gold,Gold
+ui.tier.grandmaster,Grandmaster
+ui.tier.master,Master
+ui.tier.platinum,Platinum
+ui.tier.silver,Silver

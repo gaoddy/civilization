@@ -56,6 +56,32 @@ func _build() -> void:
     _panel.name_submit_pressed.connect(_on_steam_name_submit)
     center.add_child(_panel)
 
+    _build_language_switch()
+
+
+## 右上角语言切换：未登录也能切换；选择后由 `Locale` 重载当前页面。
+func _build_language_switch() -> void:
+    var language_row := UIControls.row("space-sm")
+    language_row.name = "LanguageRow"
+    language_row.alignment = BoxContainer.ALIGNMENT_END
+    language_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var language_switch := LanguageSwitch.new(Locale.current())
+    language_switch.locale_selected.connect(_on_language_selected)
+    language_row.add_child(language_switch)
+
+    var language_box := UIControls.column("space-sm")
+    language_box.name = "LanguageBox"
+    language_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    language_box.add_child(language_row)
+    var language_wrap := UIControls.margin(language_box, UITheme.space("space-lg"))
+    language_wrap.name = "LanguageWrap"
+    language_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(language_wrap)
+
+
+func _on_language_selected(code: String) -> void:
+    Locale.select(code)
+
 
 func _on_login_pressed() -> void:
     _panel.login_button.disabled = true

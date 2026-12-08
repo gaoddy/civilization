@@ -39,7 +39,7 @@
 | `client/ui/business/avatar.gd`（`Avatar`）、`client/ui/base/hp_bar.gd`（`HpBar`）、`client/ui/base/rank_badge.gd`（`RankBadge`）、`client/ui/business/skill_list.gd`（`SkillList`） | 单组件：头像块、血量条、名次角标、技能列表 |
 | `client/ui/base/selectable_box.gd`（`SelectableBox`） | 可选项框：内容容器、常态 / 悬停 / 选中描边与框内点击；见 [components/selectable-box.md](components/selectable-box.md) |
 | `client/ui/base/icons.gd`（`Icons`） | 代码绘制的矢量图标；清单与绘制约定见 [icons.md](icons.md) |
-| `client/text/zh_CN.csv` | 唯一的运行时中文文本表：卡牌与技能名称、效果、枚举展示、错误与页面文案；来源与取用规则见 [client.md](../../technical/client/client.md)「国际化与文本表」 |
+| `client/text/zh-Hans.csv`、`client/text/en.csv` | 运行时文本表：默认语言含卡牌与技能名称、效果、枚举展示、错误与页面文案；英文只含界面文案，内容文本回退简体中文；来源与取用规则见 [client.md](../../technical/client/client.md)「国际化与文本表」 |
 
 - 页面通过 `UIControls` 等共享构件与 `UITheme.metric` 取值，不直接写颜色、字号、间距与圆角。
 - `UITheme` 的原子层与语义层按刻度扩展，不因单个页面新增。

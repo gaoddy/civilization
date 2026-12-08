@@ -13,10 +13,11 @@ KEYWORD_BASES = ("battlecry", "deathrattle", "reborn", "taunt", "divine_shield",
                  "breed", "assemble", "poison", "armor", "stealth")
 EVOLVE_CHOICES = ("stats", "divine_shield", "reborn")
 STAT_LAYERS = ("initial", "permanent", "turn", "aura", "damage")
-GENERATED_PREFIXES = (
-    "card.", "skill.",
+CONTENT_PREFIXES = ("card.", "skill.")
+TRANSLATABLE_ENUM_PREFIXES = (
     "enum.card_type.", "enum.playstyle.", "enum.taxon.", "enum.era.", "enum.keyword.", "enum.subtype.",
 )
+GENERATED_PREFIXES = CONTENT_PREFIXES + TRANSLATABLE_ENUM_PREFIXES
 MANUAL_PREFIXES = ("ui.", "error.", "enum.evolve.", "enum.stat_layer.",
                    "enum.friend_status.", "enum.stat_source_kind.")
 # 已废弃的生成前缀：合并时直接丢弃，不再视为未知前缀报错。

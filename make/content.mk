@@ -111,7 +111,7 @@ font-subset: font-source
 				"$(FONT_TOOLS_VENV)/bin/pip" install -q --upgrade pip fonttools || exit 1; \
 		fi; \
 	fi; \
-	"$$py" scripts/subset_font.py --csv client/text/zh_CN.csv \
+	"$$py" scripts/subset_font.py --text-dir client/text \
 		--source "$(FONT_SOURCE)" --output client/assets/common/fonts/NotoSansSC-Regular-subset.ttf
 
 balance-check:

@@ -50,16 +50,28 @@ func _check_font_coverage() -> void:
     _check(font != null, "默认主题字体")
     if font == null:
         return
-    var csv := FileAccess.get_file_as_string("res://text/zh_CN.csv")
-    _check(csv != "", "文本表可读")
+    var tables := _text_tables()
+    _check(tables != "", "文本表可读")
     var missing := ""
-    for index in csv.length():
-        var code := csv.unicode_at(index)
+    for index in tables.length():
+        var code := tables.unicode_at(index)
         if code < 0x20:
             continue
-        if not font.has_char(code) and not missing.contains(csv[index]):
-            missing += csv[index]
+        if not font.has_char(code) and not missing.contains(tables[index]):
+            missing += tables[index]
     _check(missing == "", "默认字体缺字：" + missing)
+
+
+## 合并全部语言文本表：英文只增加 ASCII，中文表决定 CJK 字符集。
+func _text_tables() -> String:
+    var merged := ""
+    var dir := DirAccess.open("res://text")
+    if dir == null:
+        return merged
+    for name in dir.get_files():
+        if name.ends_with(".csv"):
+            merged += FileAccess.get_file_as_string("res://text/" + name)
+    return merged
 
 
 func _check(ok: bool, label: String) -> void:

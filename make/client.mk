@@ -5,6 +5,10 @@ GODOT ?= $(shell command -v godot 2>/dev/null || echo /Applications/Godot.app/Co
 # 冒烟、预览与线框图直接读仓库内生成的下发内容，不依赖真实服务端。
 CONTENT_DIR := $(CURDIR)/server/data/v0.1
 CLIENT_CONTENT_ENV := CIVILIZATION_CONTENT_DIR="$(CONTENT_DIR)"
+# 冒烟、预览与线框默认固定简体中文，避免本机保存的语言影响测试与产物；
+# LOCALE=en 可显式切换，用于英文界面验证。
+LOCALE ?= zh-Hans
+CLIENT_LOCALE_ENV := CIVILIZATION_LOCALE="$(LOCALE)"
 # 补丁版本固定，导出模板目录与之精确一致；本机引擎不符时由 client-godot-check 拒绝执行。
 GODOT_VERSION := 4.7.2
 GODOT_INSTALLED_VERSION = $(shell "$(GODOT)" --version 2>/dev/null | head -n 1 | cut -d. -f1-3)
@@ -109,14 +113,14 @@ client-smoke: client-import
 	  for name in $$(echo "$(SMOKE)" | tr ',' ' '); do \
 	    scene="client/tests/ui_smoke_$$name.tscn"; \
 	    [ -f "$$scene" ] || { echo "未找到冒烟场景：$$scene" >&2; exit 1; }; \
-	    $(CLIENT_CONTENT_ENV) $(GODOT) --headless --path client res://tests/ui_smoke_$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log; \
+	    $(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --headless --path client res://tests/ui_smoke_$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log; \
 	    grep -q "UI_SMOKE_OK" $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log || exit 1; \
 	    ! grep -q "SCRIPT ERROR" $(OUTPUT_LOG_DIR)/ui_smoke_$$name.log || exit 1; \
 	  done; \
 	else \
 	  for scene in client/tests/ui_smoke*.tscn; do \
 	    name=$$(basename $$scene .tscn); \
-	    $(CLIENT_CONTENT_ENV) $(GODOT) --headless --path client res://tests/$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/$$name.log; \
+	    $(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --headless --path client res://tests/$$name.tscn 2>&1 | tee $(OUTPUT_LOG_DIR)/$$name.log; \
 	    grep -q "UI_SMOKE_OK" $(OUTPUT_LOG_DIR)/$$name.log || exit 1; \
 	    ! grep -q "SCRIPT ERROR" $(OUTPUT_LOG_DIR)/$$name.log || exit 1; \
 	  done; \
@@ -218,7 +222,7 @@ ui-wireframe: client-import
 	  echo "用法：make ui-wireframe PAGE=gallery [DEVICE=phone]，或 make ui-wireframe ALL=1" >&2; \
 	  exit 1; \
 	fi
-	$(CLIENT_CONTENT_ENV) $(PYTHON) scripts/ui_wireframe.py --godot "$(GODOT)" \
+	$(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(PYTHON) scripts/ui_wireframe.py --godot "$(GODOT)" \
 		$(if $(PAGE),--page $(PAGE),) $(if $(ALL),--all,) $(if $(DEVICE),--device $(DEVICE),)
 
 # 全平台线框图：desktop / tablet / phone 三档全页面依次生成。
@@ -245,7 +249,7 @@ ui-preview: client-import
 	  echo "      make ui-preview SCENE=res://pages/game/game.tscn；组件用 SETUP=res://tests/previews/xxx.gd" >&2; \
 	  exit 1; \
 	fi
-	$(CLIENT_CONTENT_ENV) $(GODOT) --path client res://tests/view_preview.tscn -- \
+	$(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --path client res://tests/view_preview.tscn -- \
 		$(if $(PAGE),--preview-page=$(PAGE),) \
 		$(if $(SCENE),--preview-scene=$(SCENE),) \
 		$(if $(FOCUS),--preview-focus=$(FOCUS),) \
@@ -263,7 +267,7 @@ ui-preview-check: client-import
 	  exit 1; \
 	fi
 	@mkdir -p $(OUTPUT_LOG_DIR)
-	@$(CLIENT_CONTENT_ENV) $(GODOT) --path client --quit-after 900 res://tests/view_preview.tscn -- \
+	@$(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(GODOT) --path client --quit-after 900 res://tests/view_preview.tscn -- \
 		$(if $(PAGE),--preview-page=$(PAGE),) \
 		$(if $(SCENE),--preview-scene=$(SCENE),) \
 		$(if $(FOCUS),--preview-focus=$(FOCUS),) \

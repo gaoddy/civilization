@@ -10,4 +10,4 @@
 
 - 规范层只写字段、约束与校验口径；实体层只放单实体数据；数据总览只放当前数量快照。
 - 未上线素材、诺奖名单与设计库存位于[内容素材库](../../../content-backlog/README.md)，不在 `current/` 下。
-- 卡牌与技能实体是唯一数据源，构建期生成到 `server/data/v0.1/`；客户端展示文本由 `scripts/gen_text.py` 汇总到 `client/text/zh_CN.csv`。
+- 卡牌与技能实体是唯一数据源，构建期生成到 `server/data/v0.1/`；客户端展示文本由 `scripts/gen_text.py` 汇总到默认语言文本表 `client/text/zh-Hans.csv`。

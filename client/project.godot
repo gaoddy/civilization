@@ -19,6 +19,7 @@ config/quit_on_go_back=false
 
 [autoload]
 
+Locale="*res://autoload/locale.gd"
 ScreenProfile="*res://autoload/screen_profile.gd"
 WindowSizer="*res://autoload/window_sizer.gd"
 GameStore="*res://autoload/game_store.gd"
@@ -55,8 +56,8 @@ pointing/emulate_touch_from_mouse=false
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://text/zh_CN.zh_CN.translation")
-locale/fallback="zh_CN"
+locale/translations=PackedStringArray("res://text/zh-Hans.zh_Hans.translation", "res://text/en.en.translation")
+locale/fallback="zh-Hans"
 
 [network]
 

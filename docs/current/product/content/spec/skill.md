@@ -36,7 +36,7 @@
 | `cost` | 条件必填 | 整数 0–3 | **仅主动技能**；每次使用的金币费用；与 `uses_per_turn` 必须成对出现 |
 | `uses_per_turn` | 条件必填 | 整数 1–2 | **仅主动技能**；每回合可使用次数；与 `cost` 必须成对出现 |
 
-**运行时文本来源**：front matter 的 `name`、`text` 与 `text_golden` 是文本的编辑来源（`text` 缺省时取模板渲染结果，`text_golden` 缺省时取模板的金色渲染结果），构建期由 `scripts/gen_text.py` 汇总到 `client/text/zh_CN.csv`（key 分别为 `skill.<id>.name`、`skill.<id>.text`、`skill.<id>.text.golden`），客户端按 id 取文本；金色键只在金色文案与普通文案不同时生成，缺键回落普通文案；服务端生成数据不含这些展示字段。新增语言需要扩展文本生成工具并补充各语言文本、注册对应翻译，业务代码与技能实体结构不改动。
+**运行时文本来源**：front matter 的 `name`、`text` 与 `text_golden` 是文本的编辑来源（`text` 缺省时取模板渲染结果，`text_golden` 缺省时取模板的金色渲染结果），构建期由 `scripts/gen_text.py` 汇总到默认语言文本表 `client/text/zh-Hans.csv`（key 分别为 `skill.<id>.name`、`skill.<id>.text`、`skill.<id>.text.golden`），客户端按 id 取文本；金色键只在金色文案与普通文案不同时生成，缺键回落普通文案；服务端生成数据不含这些展示字段。其它语言文件只承载界面文案，内容 key 缺失时回退默认语言，因此新增界面语言不需要改业务代码与技能实体结构。
 
 **主动与触发的判定**：同时具备 `cost` 与 `uses_per_turn` 的技能是**主动技能**，由玩家支付费用后触发，模板展开后的效果以 `OnActivate` 开头；主动技能可由英雄（`UseHeroPower`，技能在英雄卡上）或棋盘随从（`UseMinionAbility`，技能在该随从卡上）发动。两者都不具备的是**触发式或常驻技能**，按文本前缀在对应时机自动结算。不允许只出现其中一个字段。
 

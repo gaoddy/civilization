@@ -58,6 +58,9 @@ make client-e2e
 | 2026-11-21 | 弹出层公共外壳 | 自动化通过 | `ui_smoke_side` 断言 `PopupLayer` 的内容替换、居中、锚点夹紧与底边贴边；邀请、好友、选择、战斗开场与图鉴分类面板的既有场景全部通过 |
 | 2026-11-21 | 非 16:9 窗口背景铺满 | 自动化与截图验证通过 | `stretch/aspect` 由 `keep_width` 改为 `expand`：1428×440、960×800、1280×720 三档逻辑视口均铺满窗口，内容框居中，框外露出 `PageBackground` 纹理而非引擎黑边；`ui_smoke_platform` 断言同步为 `expand` |
 | 2026-11-23 | `make client-check` / `make client-smoke` / `make m1b-e2e` | 退出码 0 / 17 个场景全部 `UI_SMOKE_OK` / `M1B_E2E_OK` | 当前基线复跑，无 `SCRIPT ERROR`；`m1b-e2e` 输出 `M1B_E2E_OK place=2 ranking=8 intents=166 soft_errors=0` |
+| 2026-12-08 | 界面多语言文本表 | 自动化通过 | `zh_CN.csv` 拆为默认 `zh-Hans.csv` 与界面 `en.csv`；`ui_smoke_locale` 断言系统语言映射、英文错误/枚举文案与 `card.*` 内容回退简体中文；`make client-check` 与 `make data-check` 退出码 0 |
+| 2026-12-08 | 语言切换入口 | 预览通过 | `make ui-preview-check PAGE=login` 与 `PAGE=account` 在 `LOCALE=zh-Hans`/`en` 下均 `VIEW_PREVIEW_OK`，`LanguageSwitch` 各 1 个 |
+| 2026-12-08 | `make client-smoke` 全量 | 基线已知失败（非本改动） | `ui_smoke` 的商店/棋盘 `CardInfo` 紧凑高度与玩法断言在 `develop` 基线同样失败（`8801b0cc` 改为无信息条卡面后断言未同步）；本改动新增的 `ui_smoke_locale`、`ui_smoke_text` 通过 |
 
 ### 3.2 真机项
 
