@@ -151,7 +151,7 @@ func _render_rank() -> void:
 ## 好友入口只显示在线好友数，并把社交快照转给抽屉。
 func _render_friends() -> void:
 	var online := 0
-	for friend in GameStore.friends:
+	for friend: Variant in GameStore.friends:
 		if str(friend.get("status", "")) == "online":
 			online += 1
 	_left_actions.set_online_friends(online)

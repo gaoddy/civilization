@@ -101,7 +101,7 @@ func _pick(id: String) -> void:
 
 
 func _refresh_tiles() -> void:
-	for id in _tiles:
+	for id: Variant in _tiles:
 		var frame: UserAvatar = _tiles[id]
 		var ring := (
 			UITheme.color("color-accent")

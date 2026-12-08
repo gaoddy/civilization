@@ -157,7 +157,7 @@ func _on_card_shop_dropped(payload: Dictionary) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN:
-		var payload = get_viewport().gui_get_drag_data()
+		var payload: Variant = get_viewport().gui_get_drag_data()
 		if HandDrop.accepts_shop(payload):
 			_watching_shop_drag = true
 			set_process(true)

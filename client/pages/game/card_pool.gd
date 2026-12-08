@@ -8,10 +8,10 @@ extends RefCounted
 ## 本局卡池的卡牌 id，按 id 升序；不含非池卡。
 static func card_ids(enabled: Array) -> Array:
 	var enabled_set := {}
-	for id in enabled:
+	for id: Variant in enabled:
 		enabled_set[str(id)] = true
 	var out: Array = []
-	for id in CardDB.cards:
+	for id: Variant in CardDB.cards:
 		var entry: Dictionary = CardDB.cards[id]
 		if not CardDB.in_shop_pool(entry):
 			continue
@@ -24,10 +24,10 @@ static func card_ids(enabled: Array) -> Array:
 ## 本局英雄候选池的卡牌 id，按 id 升序；口径与 `hero_in_pool` 一致。
 static func hero_ids(enabled: Array) -> Array:
 	var enabled_set := {}
-	for id in enabled:
+	for id: Variant in enabled:
 		enabled_set[str(id)] = true
 	var out: Array = []
-	for id in CardDB.heroes:
+	for id: Variant in CardDB.heroes:
 		var entry: Dictionary = CardDB.heroes[id]
 		if in_pool(entry, enabled_set):
 			out.append(str(id))

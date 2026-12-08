@@ -115,7 +115,7 @@ func _sync_disabled_visual() -> void:
 
 
 func _apply_styles() -> void:
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := UITheme.button_style("slot", state)
 		if active and (state == "normal" or state == "hover"):
 			box.border_color = UITheme.color("color-info")

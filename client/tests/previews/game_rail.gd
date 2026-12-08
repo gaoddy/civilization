@@ -27,7 +27,7 @@ static func build(_opts: Dictionary = {}) -> Node:
 		UITheme.stage_metric("rail-width"), float(ScreenProfile.base_canvas().y)
 	)
 	center.add_child(frame)
-	var rail = RailScript.preview({"state": state})
+	var rail: Variant = RailScript.preview({"state": state})
 	rail.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(rail)
 	return root

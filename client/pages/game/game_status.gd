@@ -128,7 +128,7 @@ func _on_gui_input(event: InputEvent) -> void:
 
 ## 固定高度胶囊内的翻转按钮：清掉纵向内边距，文字最小高度不再撑高按钮。
 func _flatten_button_vertical(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := button.get_theme_stylebox(state) as StyleBoxFlat
 		if box != null:
 			box.content_margin_top = 0

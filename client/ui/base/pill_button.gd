@@ -26,14 +26,14 @@ func set_variant(value: String) -> void:
 
 
 func _apply_styles() -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		add_theme_stylebox_override(state, UITheme.pill_button_style(variant, state))
 	var text_color := (
 		UITheme.color("color-bg")
 		if variant == "primary"
 		else UITheme.color("color-text")
 	)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	for state: Variant in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		add_theme_color_override(state, text_color)
 	add_theme_color_override("font_disabled_color", UITheme.color("color-text-muted"))
 	# 材质与 `styled_button` 一致：可操作表面带引导流光。

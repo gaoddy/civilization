@@ -188,12 +188,12 @@ func append_gained_keywords(box: VBoxContainer, minion: Dictionary) -> void:
 	if gained.is_empty():
 		return
 	var names := PackedStringArray()
-	for raw in gained:
+	for raw: Variant in gained:
 		names.append(CardText.keyword_name(str(raw)))
 	var summary := row(tr("ui.game.detail.gained"), "、".join(names))
 	summary.name = "DetailGainedKeywords"
 	box.add_child(summary)
-	for raw in gained:
+	for raw: Variant in gained:
 		var description := CardText.keyword_description(str(raw))
 		if description == "":
 			continue

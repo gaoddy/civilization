@@ -27,14 +27,14 @@ func set_variant(value: String) -> void:
 
 
 func _apply_styles() -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		add_theme_stylebox_override(state, UITheme.toolbar_button_style(variant, state))
 	var text_color := (
 		UITheme.color("color-bg")
 		if variant == "primary"
 		else UITheme.color("color-text")
 	)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	for state: Variant in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		add_theme_color_override(state, text_color)
 	add_theme_color_override("font_disabled_color", UITheme.color("color-text-muted"))
 	# 方角工具条默认不带引导流光：页面需要时用 `FrameMaterial.set_guide_preference` 打开。

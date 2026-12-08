@@ -52,7 +52,7 @@ func refresh(state: GameUiState) -> void:
 	var side := _seat_side(players.size())
 	_last_side = side
 	var rows: Array = []
-	for player in players:
+	for player: Variant in players:
 		var row := _seat_row(player, state, side)
 		_rail.add_child(row)
 		rows.append(row)
@@ -78,7 +78,7 @@ func _layout_rows(rows: Array, side: int) -> void:
 func _sorted_players(view: Dictionary) -> Array:
 	var players: Array = view.get("players", []).duplicate()
 	players.sort_custom(
-		func(a, b):
+		func(a: Variant, b: Variant) -> Variant:
 			var rank_a := _rank_value(a)
 			var rank_b := _rank_value(b)
 			if rank_a != rank_b:
@@ -90,7 +90,7 @@ func _sorted_players(view: Dictionary) -> Array:
 
 ## 排序用的名次值；`rank` 缺失时用哨兵值垫底。
 static func _rank_value(player: Dictionary) -> int:
-	var rank = player.get("rank")
+	var rank: Variant = player.get("rank")
 	return int(rank) if rank != null else 1 << 20
 
 

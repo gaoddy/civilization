@@ -14,7 +14,7 @@ func _ready() -> void:
 ## 7 个时代的三种色值都可用，纹样纹理齐全；正文与深色背景满足 WCAG AA。
 func _check_era_colors() -> void:
 	for era in 7:
-		for color_type in ["main", "accent", "glow"]:
+		for color_type: Variant in ["main", "accent", "glow"]:
 			var color := UITheme.get_era_color(era, color_type)
 			_expect(color.a > 0.0, "时代 %d 的 %s 色缺失" % [era, color_type])
 		var pattern: String = FrameMaterial.ERA_PATTERNS[era]

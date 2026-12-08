@@ -27,7 +27,7 @@ func _init(friend: Dictionary) -> void:
 	)
 	var remove := UIControls.button(tr("ui.lobby.remove_friend"))
 	remove.name = "Remove_%s" % player_id
-	remove.pressed.connect(func(): removed.emit(player_id))
+	remove.pressed.connect(func() -> void: removed.emit(player_id))
 	add_child(remove)
 
 

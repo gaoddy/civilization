@@ -56,7 +56,7 @@ func render(friends: Array) -> void:
 	if friends.is_empty():
 		_list.add_child(UIControls.empty_hint(tr("ui.room.no_friends_to_invite")))
 		return
-	for friend in friends:
+	for friend: Variant in friends:
 		var player_id := str(friend.get("playerId", ""))
 		var friend_name := str(friend.get("displayName", player_id))
 		var button := UIControls.button(friend_name)

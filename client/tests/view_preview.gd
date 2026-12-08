@@ -117,7 +117,7 @@ func _parse_args(raw: PackedStringArray) -> Dictionary:
 
 ## 窗口标题带上当前预览对象：同时开多个窗口时按标题区分。
 func _preview_label(args: Dictionary) -> String:
-	for key in ["page", "scene", "setup"]:
+	for key: Variant in ["page", "scene", "setup"]:
 		var value := str(args.get(key, ""))
 		if value != "":
 			return value.get_file().get_basename()
@@ -145,11 +145,11 @@ func _apply_device(kind: String, label := "") -> void:
 func _build_page(args: Dictionary) -> Node:
 	var setup := str(args.get("setup", ""))
 	if setup != "":
-		var setup_script = load(setup)
+		var setup_script: Variant = load(setup)
 		if not _has_method(setup_script, "build"):
 			_fail("setup_missing_build path=%s" % setup)
 			return null
-		var built = _call_static(setup_script, "build", args)
+		var built: Variant = _call_static(setup_script, "build", args)
 		if not (built is Node):
 			_fail("setup_build_failed path=%s" % setup)
 			return null
@@ -166,19 +166,19 @@ func _build_page(args: Dictionary) -> Node:
 	if page_name != "":
 		var script_path := "res://pages/%s/%s.gd" % [page_name, page_name]
 		if ResourceLoader.exists(script_path):
-			var script = load(script_path)
+			var script: Variant = load(script_path)
 			if _has_method(script, "preview"):
-				var previewed = _call_static(script, "preview", args)
+				var previewed: Variant = _call_static(script, "preview", args)
 				if previewed is Node:
 					print("VIEW_PREVIEW_SCENE page=%s scene=%s entry=preview" % [
 						page_name, scene_path,
 					])
 					return previewed
-	var packed = load(scene_path)
+	var packed: Variant = load(scene_path)
 	if not (packed is PackedScene):
 		_fail("scene_load_failed path=%s" % scene_path)
 		return null
-	var instance = (packed as PackedScene).instantiate()
+	var instance: Variant = (packed as PackedScene).instantiate()
 	if instance == null:
 		_fail("scene_instantiate_failed path=%s" % scene_path)
 		return null
@@ -188,20 +188,20 @@ func _build_page(args: Dictionary) -> Node:
 
 ## 静态方法经由脚本实例调用：GDScript 静态函数可被实例调用，`Object.call`
 ## 也能按名字分派，避免为每种视图写死分支。
-func _has_method(script, method: String) -> bool:
+func _has_method(script: Variant, method: String) -> bool:
 	if not (script is Script):
 		return false
-	for info in script.get_script_method_list():
+	for info: Variant in script.get_script_method_list():
 		if str(info.get("name", "")) == method:
 			return true
 	return false
 
 
-func _call_static(script, method: String, opts: Dictionary):
-	var probe = script.new()
+func _call_static(script: Variant, method: String, opts: Dictionary) -> Variant:
+	var probe: Variant = script.new()
 	if probe == null:
 		return null
-	var result = probe.call(method, opts)
+	var result: Variant = probe.call(method, opts)
 	if result != probe and probe is Node and not probe.is_inside_tree():
 		probe.free()
 	return result
@@ -226,7 +226,7 @@ func _add_focus(target: Control) -> void:
 
 
 func _check_expects(page: Node, specs: Array) -> bool:
-	for spec in specs:
+	for spec: Variant in specs:
 		var parts := str(spec).split("=", true, 1)
 		if parts.size() != 2 or parts[0] == "" or not parts[1].is_valid_int():
 			_fail("expect_bad spec=%s" % str(spec))

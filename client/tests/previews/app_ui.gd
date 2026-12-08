@@ -128,7 +128,7 @@ func _show(index: int) -> void:
 	if spec.has("page"):
 		PreviewFixture.apply(str(spec["fixture"]))
 		var page := str(spec["page"])
-		var packed = load("res://pages/%s/%s.tscn" % [page, page])
+		var packed: Variant = load("res://pages/%s/%s.tscn" % [page, page])
 		if packed is PackedScene:
 			built = (packed as PackedScene).instantiate()
 	else:
@@ -186,7 +186,7 @@ func _build_components() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	column.add_child(row)
-	for sample in ERA_SAMPLES:
+	for sample: Variant in ERA_SAMPLES:
 		row.add_child(_era_column(str(sample["era"]), str(sample["id"]), false))
 	row.add_child(_era_column("feudal", "adam-smith", true))
 	column.add_child(_controls_row())
@@ -221,7 +221,7 @@ func _controls_row() -> Control:
 	var panel := UIControls.card_panel()
 	panel.custom_minimum_size = Vector2(280, 0)
 	var pad := MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
+	for side: Variant in ["left", "top", "right", "bottom"]:
 		pad.add_theme_constant_override("margin_" + str(side), 14)
 	pad.add_child(UIControls.label("面板表面 · 材质与圆角", 13, false))
 	panel.add_child(pad)
@@ -260,7 +260,7 @@ func _build_targeting() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 80)
 	center.add_child(row)
-	for minion in TARGET_MINIONS:
+	for minion: Variant in TARGET_MINIONS:
 		var holder := _card(
 			str(minion["cardId"]), bool(minion["golden"]), TARGET_CARD_SIZE
 		)
@@ -302,7 +302,7 @@ func _card(card_id: String, golden: bool, size: Vector2) -> Control:
 	base.set_corner_radius_all(int(UITheme.radius("radius-md")))
 	holder.add_theme_stylebox_override("panel", base)
 	var pad := MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
+	for side: Variant in ["left", "top", "right", "bottom"]:
 		pad.add_theme_constant_override("margin_" + str(side), 5)
 	var entry := CardDB.card(card_id)
 	pad.add_child(HandCardFace.build({

@@ -24,7 +24,7 @@ func _ready() -> void:
 	_expect(dialog.find_child("ConnectionCard", true, false) != null, "弹窗应有卡片")
 
 	var pressed := [false]
-	dialog.reconnect_requested.connect(func(): pressed[0] = true)
+	dialog.reconnect_requested.connect(func() -> void: pressed[0] = true)
 	if button != null:
 		button.pressed.emit()
 	_expect(pressed[0], "点击重连按钮应发出重连请求")

@@ -287,7 +287,7 @@ func _build_center() -> VBoxContainer:
 	# 只有中央舞台自身撑满：组合与英雄行按固定高度排列。
 	# 桌面由手牌吸收富余高度并保持卡片贴底；手机手牌固定卡高、整组贴底，
 	# 富余高度留在舞台顶部。
-	for view in [_recruit_view, _combat_view, _hero_row, _hand_row]:
+	for view: Variant in [_recruit_view, _combat_view, _hero_row, _hand_row]:
 		(view as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_hand_row.size_flags_vertical = (
 		Control.SIZE_SHRINK_END if compact else Control.SIZE_EXPAND_FILL
@@ -504,7 +504,7 @@ func _on_era_transition_start(_old_era: int, new_era: int) -> void:
 func _on_game_events(events: Array) -> void:
 	var turn_started := false
 	var rolled := false
-	for entry in events:
+	for entry: Variant in events:
 		if not (entry is Dictionary):
 			continue
 		var kind := str(entry.get("kind", ""))
@@ -515,7 +515,7 @@ func _on_game_events(events: Array) -> void:
 	# 重抽会整批换槽位，冻结差异不能当成玩家冻结/解冻。
 	if turn_started or rolled:
 		_suppress_frozen_cue = true
-	for entry in events:
+	for entry: Variant in events:
 		if not (entry is Dictionary):
 			continue
 		var kind := str(entry.get("kind", ""))
@@ -544,7 +544,7 @@ func _play_pending_triple_fx() -> void:
 		return
 	var events := _pending_triple_fx.duplicate()
 	_pending_triple_fx.clear()
-	for entry in events:
+	for entry: Variant in events:
 		var target := _find_self_card(
 			str(entry.get("cardId", "")),
 			str(entry.get("minionId", "")),
@@ -574,7 +574,7 @@ func _find_self_card(card_id: String, minion_id: String) -> Control:
 ## true→false 才播；新建/移除槽位、实例编号变化、重抽与进入新回合都不算。
 func _track_shop_frozen(state: GameUiState) -> void:
 	var frozen_now: Dictionary = {}
-	for slot in state.self_state.get("shop", []):
+	for slot: Variant in state.self_state.get("shop", []):
 		if not (slot is Dictionary) or slot.get("cardId") == null:
 			continue
 		var card_id := str(slot.get("cardId", ""))
@@ -587,7 +587,7 @@ func _track_shop_frozen(state: GameUiState) -> void:
 		frozen_now[key] = bool(slot.get("frozen", false))
 	var froze := false
 	var unfroze := false
-	for key in frozen_now:
+	for key: Variant in frozen_now:
 		if not _shop_frozen.has(key):
 			continue
 		var was := bool(_shop_frozen[key])
@@ -979,7 +979,7 @@ func _on_freeze() -> void:
 
 ## 按技能 id 取本座位视图里的主动技能条目；不存在时为空字典。
 func _hero_power_of(skill_id: String) -> Dictionary:
-	for power in GameStore.view.get("self", {}).get("heroPowers", []):
+	for power: Variant in GameStore.view.get("self", {}).get("heroPowers", []):
 		if power is Dictionary and str(power.get("skillId", "")) == skill_id:
 			return power
 	return {}
@@ -1015,10 +1015,10 @@ func _on_hero_power_down(skill_id: String) -> void:
 
 ## 按随从实例与技能 id 取本人棋盘视图里的主动技能条目；不存在时为空字典。
 func _minion_ability_of(minion_id: String, skill_id: String) -> Dictionary:
-	for minion in GameStore.view.get("self", {}).get("board", []):
+	for minion: Variant in GameStore.view.get("self", {}).get("board", []):
 		if not minion is Dictionary or str(minion.get("minionId", "")) != minion_id:
 			continue
-		for ability in minion.get("abilities", []):
+		for ability: Variant in minion.get("abilities", []):
 			if ability is Dictionary and str(ability.get("skillId", "")) == skill_id:
 				return ability
 	return {}

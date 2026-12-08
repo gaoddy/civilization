@@ -147,7 +147,7 @@ func unlock_achievement(api_name: String) -> void:
 
 
 func _connect_signals() -> void:
-	for item in [
+	for item: Variant in [
 		["get_ticket_for_web_api", _on_ticket],
 		["lobby_created", _on_lobby_created],
 		["lobby_joined", _on_lobby_joined],
@@ -162,7 +162,7 @@ func _on_ticket(result: Dictionary) -> void:
 		return
 	_ticket_pending = false
 	var ticket := ""
-	var buffer = result.get("ticket_buffer")
+	var buffer: Variant = result.get("ticket_buffer")
 	if buffer is PackedByteArray:
 		ticket = buffer.hex_encode()
 	if int(result.get("result", 0)) != RESULT_OK or ticket == "":
@@ -180,7 +180,7 @@ func _on_lobby_created(result: Dictionary) -> void:
 		_lobby_result = -1
 		return
 	_lobby_id = lobby
-	for key in _lobby_metadata:
+	for key: Variant in _lobby_metadata:
 		_steam.setLobbyData(lobby, key, str(_lobby_metadata[key]))
 	_lobby_result = lobby
 

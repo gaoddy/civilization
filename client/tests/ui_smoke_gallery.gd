@@ -53,10 +53,10 @@ func _check_lobby_page() -> void:
 	if instance == null:
 		return
 	_expect(instance.find_child("GalleryTitle", true, false) == null, "图鉴页不应再显示标题")
-	var header = instance.find_child("GalleryHeader", true, false)
-	var mode_bar = instance.find_child("GalleryModeBar", true, false)
-	var minion = instance.find_child("ModeMinion", true, false)
-	var hero = instance.find_child("ModeHero", true, false)
+	var header: Node = instance.find_child("GalleryHeader", true, false)
+	var mode_bar: Node = instance.find_child("GalleryModeBar", true, false)
+	var minion: Node = instance.find_child("ModeMinion", true, false)
+	var hero: Node = instance.find_child("ModeHero", true, false)
 	_expect(
 		header != null and mode_bar != null and mode_bar.get_parent() == header,
 		"视图切换应与筛选、返回同处头部一行",
@@ -69,9 +69,9 @@ func _check_lobby_page() -> void:
 	_expect(instance.find_child("GalleryToc", true, false) == null, "图鉴不应再有左侧分类目录")
 	_expect(instance.find_child("GalleryCategoryPanel", true, false) == null, "图鉴不应再有手机分类面板")
 	_expect(instance.find_child("GallerySubtitle", true, false) == null, "头部不应有副标题")
-	var count = instance.find_child("GalleryCount", true, false)
+	var count: Node = instance.find_child("GalleryCount", true, false)
 	_expect(count != null and count.text.contains("633"), "头部应显示结果计数 633")
-	for node_name in ["GalleryEraSelect", "GalleryPlaySelect", "GalleryKindSelect"]:
+	for node_name: Variant in ["GalleryEraSelect", "GalleryPlaySelect", "GalleryKindSelect"]:
 		var select := instance.find_child(node_name, true, false) as Button
 		_expect(select != null and select.text.contains("全部"), "筛选下拉缺少初始值：%s" % node_name)
 	_expect(
@@ -88,7 +88,7 @@ func _check_lobby_page() -> void:
 		"桌面图鉴头部高度应跟随工具行按钮高度（%d），实际：%s"
 		% [int(header_height), str(header.size) if header != null else "无"],
 	)
-	for node_name in [
+	for node_name: Variant in [
 		"ModeMinion",
 		"ModeHero",
 		"GalleryEraSelect",
@@ -118,14 +118,14 @@ func _check_lobby_page() -> void:
 		_filtered_count(instance) == 633,
 		"大厅图鉴应有 633 张，实际：%d" % _filtered_count(instance),
 	)
-	var rows = instance.find_child("GalleryGridRows", true, false) as GridContainer
+	var rows: Variant = instance.find_child("GalleryGridRows", true, false) as GridContainer
 	_expect(rows != null, "图鉴网格应有行容器")
 	await _expect_columns_fit(rows, "桌面")
 	_expect(rows != null and rows.get_child_count() >= 27, "首屏至少加载一批 27 张卡")
-	var scroll = instance.find_child("GalleryScroll", true, false)
+	var scroll: Node = instance.find_child("GalleryScroll", true, false)
 	_expect(scroll is ScrollContainer, "图鉴网格应有滚动容器")
 	_expect(instance.find_child("GalleryPager", true, false) == null, "图鉴不应再有分页条")
-	var status = instance.find_child("GalleryLoadStatus", true, false)
+	var status: Node = instance.find_child("GalleryLoadStatus", true, false)
 	_expect(
 		status != null and status.text.contains("已显示") and status.text.contains("继续下滑加载"),
 		"网格底部应显示已加载张数与加载提示，实际：%s" % (status.text if status != null else "无"),
@@ -166,9 +166,9 @@ func _check_filters() -> void:
 	var select := instance.find_child("GalleryPlaySelect", true, false) as Button
 	await _push_click(instance, select.get_global_rect().get_center())
 	await get_tree().process_frame
-	var fish = instance.find_child("TaxonFish", true, false)
+	var fish: Node = instance.find_child("TaxonFish", true, false)
 	_expect(fish != null and fish.disabled, "未来章下没有鱼纲卡时该分类应禁用")
-	var mammal = instance.find_child("TaxonMammal", true, false)
+	var mammal: Node = instance.find_child("TaxonMammal", true, false)
 	_expect(mammal != null, "玩法下拉缺少哺乳纲")
 	if mammal != null:
 		await _push_click(instance, mammal.get_global_rect().get_center())
@@ -266,7 +266,7 @@ func _check_hero_section() -> void:
 		"英雄分类清空后应恢复 32 张，实际：%d" % _filtered_count(instance),
 	)
 
-	var rows = instance.find_child("GalleryGridRows", true, false)
+	var rows: Node = instance.find_child("GalleryGridRows", true, false)
 	if rows != null and rows.get_child_count() > 0:
 		var first_tile: Control = rows.get_child(0)
 		_expect(first_tile.find_child("CardBadge", true, false) == null, "英雄卡面不应有角标")
@@ -428,13 +428,13 @@ func _check_scroll_loading() -> void:
 	var instance := await _mount_gallery()
 	if instance == null:
 		return
-	var rows = instance.find_child("GalleryGridRows", true, false)
-	var scroll = instance.find_child("GalleryScroll", true, false) as ScrollContainer
+	var rows: Node = instance.find_child("GalleryGridRows", true, false)
+	var scroll: Variant = instance.find_child("GalleryScroll", true, false) as ScrollContainer
 	if rows == null or scroll == null:
 		_expect(false, "图鉴缺少网格或滚动容器")
 		await _unmount(instance)
 		return
-	var before := rows.get_child_count()
+	var before: Variant = rows.get_child_count()
 	_expect(before >= 27, "首屏应至少加载一批，实际：%d" % before)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -446,7 +446,7 @@ func _check_scroll_loading() -> void:
 		rows.get_child_count() > before,
 		"滚到底部应加载下一批，实际：%d → %d" % [before, rows.get_child_count()],
 	)
-	var status = instance.find_child("GalleryLoadStatus", true, false)
+	var status: Node = instance.find_child("GalleryLoadStatus", true, false)
 	_expect(
 		status != null and status.text.begins_with("已显示"),
 		"加载后应更新底部状态，实际：%s" % (status.text if status != null else "无"),
@@ -524,14 +524,14 @@ func _check_phone_layout() -> void:
 	host.name = "PhoneGalleryHost"
 	host.size = Vector2(960, 540)
 	add_child(host)
-	var page = load("res://pages/gallery/gallery.tscn").instantiate()
+	var page: Variant = load("res://pages/gallery/gallery.tscn").instantiate()
 	host.add_child(page)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
 
 	var bounds := Rect2(host.get_global_rect().position, host.size).grow(1.0)
-	for node_name in ["GalleryHeader", "GalleryEraSelect", "GalleryPlaySelect", "GalleryScroll"]:
+	for node_name: Variant in ["GalleryHeader", "GalleryEraSelect", "GalleryPlaySelect", "GalleryScroll"]:
 		var node := page.find_child(str(node_name), true, false) as Control
 		_expect(node != null and node.is_visible_in_tree(), "手机图鉴缺少可见的 %s" % node_name)
 		if node != null:
@@ -585,7 +585,7 @@ func _check_tablet_layout() -> void:
 	host.name = "TabletGalleryHost"
 	host.size = Vector2(1280, 720)
 	add_child(host)
-	var page = load("res://pages/gallery/gallery.tscn").instantiate()
+	var page: Variant = load("res://pages/gallery/gallery.tscn").instantiate()
 	host.add_child(page)
 	for _i in range(3):
 		await get_tree().process_frame
@@ -653,7 +653,7 @@ func _check_tablet_layout() -> void:
 			is_equal_approx(minion.size.y, pill_height),
 			"触控分段高度应等于胶囊按钮高度，实际：%s" % str(minion.size),
 		)
-		for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		for state: Variant in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 			var style := minion.get_theme_stylebox(state)
 			_expect(
 				style != null
@@ -673,7 +673,7 @@ func _check_detail_drawer() -> void:
 	var instance := await _mount_gallery()
 	if instance == null:
 		return
-	var rows = instance.find_child("GalleryGridRows", true, false)
+	var rows: Node = instance.find_child("GalleryGridRows", true, false)
 	if rows == null or rows.get_child_count() < 2:
 		_expect(false, "图鉴网格不足两张卡")
 		await _unmount(instance)
@@ -692,7 +692,7 @@ func _check_detail_drawer() -> void:
 		"详情抽屉不应再有顶部按钮栏",
 	)
 	_expect(tile.selected, "打开详情后卡面应保持选中描边")
-	var detail_name = instance.find_child("GalleryDetailName", true, false)
+	var detail_name: Node = instance.find_child("GalleryDetailName", true, false)
 	_expect(
 		detail_name != null and detail_name.text == CardDB.display_name(card_id),
 		"详情应切换为 %s" % CardDB.display_name(card_id),
@@ -786,7 +786,7 @@ func _check_detail() -> void:
 	var instance := await _mount_gallery()
 	if instance == null:
 		return
-	var rows = instance.find_child("GalleryGridRows", true, false)
+	var rows: Node = instance.find_child("GalleryGridRows", true, false)
 	if rows == null or rows.get_child_count() < 2:
 		_expect(false, "图鉴网格不足两张卡")
 		await _unmount(instance)
@@ -804,7 +804,7 @@ func _check_detail() -> void:
 		)
 	await _push_click(instance, tile.get_global_rect().get_center())
 	_expect(scroll != null and press_reached[0], "卡面按下应继续冒泡到滚动区，触屏拖拽才能滚动")
-	var detail_name = instance.find_child("GalleryDetailName", true, false)
+	var detail_name: Node = instance.find_child("GalleryDetailName", true, false)
 	_expect(
 		detail_name != null and detail_name.text == CardDB.display_name(card_id),
 		"点击第二张卡后详情应切换为 %s" % CardDB.display_name(card_id),
@@ -852,7 +852,7 @@ func _check_detail() -> void:
 			instance.find_child("GalleryDetailEffectLine0", true, false) != null,
 			"效果应逐行显示在封面下方：%s" % detail_text,
 		)
-	for probe_id in ["adam-smith", "olympic-festival"]:
+	for probe_id: Variant in ["adam-smith", "olympic-festival"]:
 		var probe := GalleryDetail.new()
 		add_child(probe)
 		probe.show_card(probe_id)
@@ -869,8 +869,8 @@ func _check_detail() -> void:
 func _check_skill_names() -> void:
 	var missing := ""
 	var card_id := ""
-	for id in CardDB.cards:
-		for skill_id in CardDB.card(str(id)).get("skills", []):
+	for id: Variant in CardDB.cards:
+		for skill_id: Variant in CardDB.card(str(id)).get("skills", []):
 			if CardDB.skill_name(str(skill_id)) == "":
 				missing = str(skill_id)
 				card_id = str(id)
@@ -895,7 +895,7 @@ func _check_lobby_entry() -> void:
 	var instance := await _check_scene("res://pages/lobby/lobby.tscn", false)
 	if instance == null:
 		return
-	var button = instance.find_child("GalleryButton", true, false)
+	var button: Node = instance.find_child("GalleryButton", true, false)
 	_expect(button != null, "大厅缺少卡牌图鉴入口")
 	if button != null:
 		_expect(button.text == tr("ui.gallery.entry"), "大厅图鉴入口文案不正确")
@@ -913,14 +913,14 @@ func _check_match_overlay() -> void:
 	if instance == null:
 		return
 
-	var button = instance.find_child("GalleryButton", true, false)
+	var button: Node = instance.find_child("GalleryButton", true, false)
 	_expect(button != null, "对局右栏缺少图鉴入口")
 	if button == null:
 		await _unmount(instance)
 		return
 	await _push_click(instance, button.get_global_rect().get_center())
 
-	var overlay = instance.find_child("GalleryOverlay", true, false)
+	var overlay: Node = instance.find_child("GalleryOverlay", true, false)
 	_expect(overlay != null and overlay.is_visible_in_tree(), "对局图鉴覆盖层应打开")
 	if overlay == null:
 		await _unmount(instance)
@@ -944,7 +944,7 @@ func _check_match_overlay() -> void:
 	_expect(instance.is_inside_tree(), "打开图鉴不应切换场景")
 	_expect(instance.find_child("ShopSlot0", true, false) != null, "打开图鉴不应丢失对局内容")
 
-	var close = instance.find_child("GalleryClose", true, false)
+	var close: Node = instance.find_child("GalleryClose", true, false)
 	_expect(close != null, "图鉴缺少返回对局按钮")
 	if close != null:
 		await _push_click(instance, close.get_global_rect().get_center())
@@ -975,7 +975,7 @@ func _mount_gallery() -> Node:
 
 ## 画布坐标处的触摸按下/松开事件，模拟真机触控。
 func _tap(instance: Node, canvas_point: Vector2) -> void:
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var event := InputEventScreenTouch.new()
 		event.index = 0
 		event.pressed = pressed

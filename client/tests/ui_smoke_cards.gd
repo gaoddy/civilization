@@ -262,7 +262,7 @@ func _ready() -> void:
 	# 14 个玩法色互不重复，封面均由玩法色压暗得到。
 	_expect(UITheme.PLAYSTYLE_COLOR.size() == 14, "玩法色表应有 14 个键")
 	var used_colors := {}
-	for playstyle in UITheme.PLAYSTYLE_COLOR:
+	for playstyle: Variant in UITheme.PLAYSTYLE_COLOR:
 		var tint := UITheme.playstyle_color(str(playstyle))
 		_expect(not used_colors.has(tint.to_html()), "玩法色 %s 不应与其他玩法重复" % playstyle)
 		used_colors[tint.to_html()] = true
@@ -279,7 +279,7 @@ func _ready() -> void:
 		{"slot": 3, "card_id": "knight"},
 		{"slot": 4, "card_id": "adam-smith"},
 	]
-	for case in shop_cases:
+	for case: Variant in shop_cases:
 		var card: Control = recruit.find_child("ShopSlot%d" % int(case["slot"]), true, false)
 		var card_id := str(case["card_id"])
 		_expect(card != null, "商店应存在 %s" % card_id)
@@ -533,7 +533,7 @@ func _check_card_frame() -> void:
 
 ## 攻防底牌：记录类型、尺寸随字号、内含带描边的数字。
 func _check_stat_plate() -> void:
-	for kind in ["attack", "health"]:
+	for kind: Variant in ["attack", "health"]:
 		var plate := StatPlate.create(kind, "4", 14, "Card" + kind.capitalize())
 		add_child(plate)
 		await get_tree().process_frame
@@ -545,7 +545,7 @@ func _check_stat_plate() -> void:
 			(label as Label).get_theme_constant("outline_size") >= 1,
 			"数字应有描边",
 		)
-		for sample in ["", "—", " "]:
+		for sample: Variant in ["", "—", " "]:
 			var blank := StatPlate.create(kind, sample, 14)
 			_expect(not blank.draws_chrome(), "空值「%s」不应画底牌" % sample)
 			blank.free()
@@ -557,7 +557,7 @@ func _check_stat_plate() -> void:
 
 ## 时代象形：七个时代都能建，记录 id、按尺寸占位、不拦截鼠标。
 func _check_era_glyph() -> void:
-	for era in ["prehistoric", "primitive", "classical", "feudal", "industrial", "modern", "future"]:
+	for era: Variant in ["prehistoric", "primitive", "classical", "feudal", "industrial", "modern", "future"]:
 		var glyph := EraGlyph.create(era, 14)
 		add_child(glyph)
 		await get_tree().process_frame
@@ -615,9 +615,9 @@ func _check_page_surface() -> void:
 
 ## 页面背景映射：三档设备下每个页面都有氛围图与结构框架图，且落在对应平台目录。
 func _check_page_background_map() -> void:
-	for kind in ["phone", "tablet", "desktop"]:
+	for kind: Variant in ["phone", "tablet", "desktop"]:
 		ScreenProfile.set_device_for_test(kind)
-		for page_key in PageBackgrounds.PAGES:
+		for page_key: Variant in PageBackgrounds.PAGES:
 			_expect(
 				PageBackgrounds.ambient(page_key) != "",
 				"%s 档位 %s 应有氛围背景" % [kind, page_key],

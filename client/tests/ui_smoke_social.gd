@@ -21,7 +21,7 @@ func _check_friends_button() -> void:
 		"好友入口宽度取大厅令牌"
 	)
 	var opened := [false]
-	button.open_requested.connect(func(): opened[0] = true)
+	button.open_requested.connect(func() -> void: opened[0] = true)
 	button.pressed.emit()
 	_expect(opened[0], "点击好友入口应请求打开好友面板")
 	button.queue_free()
@@ -84,7 +84,7 @@ func _check_lobby_social() -> void:
 	var entry := instance.find_child("FriendsButton", true, false)
 	_expect(entry != null, "大厅应有好友入口")
 	_expect(entry != null and str(entry.text) == "1", "好友入口应展示在线好友数")
-	var panel = instance.find_child("FriendsPanel", true, false)
+	var panel: Node = instance.find_child("FriendsPanel", true, false)
 	_expect(panel != null and not panel.visible, "好友浮层初始应隐藏")
 	if entry == null or panel == null:
 		instance.queue_free()
@@ -104,8 +104,8 @@ func _check_lobby_social() -> void:
 	# 邀请模式：在线好友可邀请，对局中的好友禁用。
 	panel.open_invite()
 	await get_tree().process_frame
-	var invite_online = instance.find_child("Invite_p_online", true, false)
-	var invite_game = instance.find_child("Invite_p_game", true, false)
+	var invite_online: Node = instance.find_child("Invite_p_online", true, false)
+	var invite_game: Node = instance.find_child("Invite_p_game", true, false)
 	_expect(invite_online != null and not invite_online.disabled, "在线好友应可邀请")
 	_expect(invite_game != null and invite_game.disabled, "对局中的好友应禁用邀请")
 	panel.open()
@@ -189,7 +189,7 @@ func _check_lobby_social() -> void:
 	await get_tree().process_frame
 	_expect(incoming_title != null and incoming_title.visible, "重新收到申请时应恢复申请区标题")
 
-	var popup = instance.find_child("InvitePopup", true, false)
+	var popup: Node = instance.find_child("InvitePopup", true, false)
 	_expect(popup != null and popup.visible, "有待处理邀请时应显示邀请弹窗")
 	_expect(
 		instance.find_child("AcceptInvite_inv_1", true, false) != null,
@@ -243,8 +243,8 @@ func _check_room_invites() -> void:
 		return
 	await get_tree().process_frame
 
-	var online = instance.find_child("Invite_p_online", true, false)
-	var busy = instance.find_child("Invite_p_game", true, false)
+	var online: Node = instance.find_child("Invite_p_online", true, false)
+	var busy: Node = instance.find_child("Invite_p_game", true, false)
 	_expect(online != null, "房间等待页应列出在线好友")
 	_expect(online != null and not online.disabled, "在线好友应可邀请")
 	_expect(busy != null, "房间等待页应列出对局中的好友")

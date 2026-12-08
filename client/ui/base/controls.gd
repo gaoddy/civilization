@@ -141,7 +141,7 @@ static func pill_label(text: String, variant := "neutral", font_token := "font-b
 
 ## 给单个标签补数字底板：透明面板 + 内边距 + 底板材质。
 ## 用于没有整块底色的倒计时与数字；调用方仍持有标签本身，面板只承担表面。
-static func plate_wrap(label: Label, tint = null) -> PanelContainer:
+static func plate_wrap(label: Label, tint: Variant = null) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 底板贴着数字收口，不随容器拉成整条横带。
@@ -151,9 +151,9 @@ static func plate_wrap(label: Label, tint = null) -> PanelContainer:
 	style.set_corner_radius_all(UITheme.radius("radius-md"))
 	panel.add_theme_stylebox_override("panel", style)
 	var pad := MarginContainer.new()
-	for side in ["left", "right"]:
+	for side: Variant in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, UITheme.space("space-lg"))
-	for side in ["top", "bottom"]:
+	for side: Variant in ["top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, UITheme.space("space-sm"))
 	pad.add_child(label)
 	panel.add_child(pad)
@@ -207,7 +207,7 @@ static func styled_button(text: String, variant := "default", design_height := -
 ## 给已有 Button 套用统一按钮样式；Button 子类复用它，避免重复样式代码。
 static func apply_button_style(node: Button, variant := "default") -> void:
 	node.focus_mode = Control.FOCUS_ALL
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		node.add_theme_stylebox_override(state, UITheme.button_style(variant, state))
 	var text_color := UITheme.color("color-text")
 	if variant == "primary":

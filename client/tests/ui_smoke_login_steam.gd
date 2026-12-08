@@ -28,7 +28,7 @@ func _on_lobby_join_requested(room_code: String, invite_token: String) -> void:
 
 
 func _use_fake(reason := "") -> Object:
-	var fake = FakeBackend.new()
+	var fake: Variant = FakeBackend.new()
 	fake.reason = reason
 	Platform.set_backend_for_test(fake, Platform.CHANNEL_STEAM)
 	return fake
@@ -51,7 +51,7 @@ func _check_platform_url() -> void:
 
 func _check_account_and_achievements() -> void:
 	GameStore.reset_session()
-	var fake = _use_fake()
+	var fake: Variant = _use_fake()
 	GameStore.handle(
 		Protocol.MSG_ACCOUNT_VIEW,
 		{
@@ -85,8 +85,8 @@ func _check_account_and_achievements() -> void:
 
 func _check_login_steam_failure() -> void:
 	GameStore.reset_session()
-	var fake = _use_fake("not_running")
-	var instance = await _check_scene(LOGIN_SCENE, false)
+	var fake: Variant = _use_fake("not_running")
+	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
@@ -101,9 +101,9 @@ func _check_login_steam_failure() -> void:
 		),
 		"Steam 登录不显示手机号表单",
 	)
-	var status = instance.find_child("StatusLabel", true, false)
+	var status: Node = instance.find_child("StatusLabel", true, false)
 	_expect(status != null and str(status.text) == tr("ui.login.steam.not_running"), "未运行 Steam 时给唯一文案")
-	var retry = instance.find_child("RetryButton", true, false)
+	var retry: Node = instance.find_child("RetryButton", true, false)
 	_expect(retry != null and retry.visible, "失败后显示重试")
 	_expect(instance.find_child("ExitButton", true, false) != null, "失败后仍可退出")
 
@@ -121,13 +121,13 @@ func _check_login_steam_failure() -> void:
 func _check_login_steam_success() -> void:
 	GameStore.reset_session()
 	_use_fake()
-	var instance = await _check_scene(LOGIN_SCENE, false)
+	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var status = instance.find_child("StatusLabel", true, false)
+	var status: Node = instance.find_child("StatusLabel", true, false)
 	_expect(status != null and str(status.text) == tr("ui.login.steam.connecting"), "自动登录进入连接状态")
-	var retry = instance.find_child("RetryButton", true, false)
+	var retry: Node = instance.find_child("RetryButton", true, false)
 	_expect(retry != null and not retry.visible, "自动登录不显示重试")
 	Net.disconnect_from_server()
 	instance.queue_free()
@@ -135,7 +135,7 @@ func _check_login_steam_success() -> void:
 
 
 func _check_lobby_transport() -> void:
-	var fake = _use_fake()
+	var fake: Variant = _use_fake()
 	var created: bool = await Platform.create_lobby("ABC234", "inv_1", "2030-01-01T00:00:00Z")
 	_expect(created and Platform.is_in_lobby(), "大厅创建成功后标记已入大厅")
 	Platform.invite_friends()
@@ -155,7 +155,7 @@ func _check_lobby_transport() -> void:
 func _check_dev_login_unchanged() -> void:
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
-	var instance = await _check_scene(LOGIN_SCENE, false)
+	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
@@ -169,7 +169,7 @@ func _check_dev_login_unchanged() -> void:
 func _check_steam_name_prompt() -> void:
 	GameStore.reset_session()
 	_use_fake()
-	var instance = await _check_scene(LOGIN_SCENE, false)
+	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
@@ -179,13 +179,13 @@ func _check_steam_name_prompt() -> void:
 		{"code": "DISPLAY_NAME_TAKEN", "messageId": "error.DISPLAY_NAME_TAKEN"},
 	)
 	await get_tree().process_frame
-	var prompt = instance.find_child("SteamNamePrompt", true, false)
+	var prompt: Node = instance.find_child("SteamNamePrompt", true, false)
 	_expect(prompt != null and prompt.visible, "昵称被占用时展开名字输入")
 	_expect(not instance.find_child("RetryButton", true, false).visible, "输入新名字时收起重试")
 
-	var field = instance.find_child("SteamNameField", true, false)
-	var submit = instance.find_child("SteamNameSubmitButton", true, false)
-	var status = instance.find_child("StatusLabel", true, false)
+	var field: Node = instance.find_child("SteamNameField", true, false)
+	var submit: Node = instance.find_child("SteamNameSubmitButton", true, false)
+	var status: Node = instance.find_child("StatusLabel", true, false)
 	field.text = "A"
 	submit.pressed.emit()
 	await get_tree().process_frame

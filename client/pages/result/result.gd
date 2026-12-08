@@ -79,12 +79,12 @@ func _rating_block() -> ResultRatingBlock:
 
 
 func _stats_data() -> Dictionary:
-	var value = GameStore.self_stats
+	var value: Variant = GameStore.self_stats
 	return value if value is Dictionary else {}
 
 
 func _my_place_text() -> String:
-	for entry in GameStore.ranking:
+	for entry: Variant in GameStore.ranking:
 		if str(entry.get("playerId", "")) == GameStore.player_id:
 			return tr("ui.result.my_place") % int(entry.get("place", 0))
 	return tr("ui.result.my_place_unrecorded")

@@ -22,12 +22,12 @@ func _check_host_controls() -> void:
 	if instance == null:
 		return
 
-	var grid = instance.find_child("RoomSeatGrid", true, false)
+	var grid: Node = instance.find_child("RoomSeatGrid", true, false)
 	_expect(grid != null and grid.get_child_count() == 8, "房主视图应渲染 8 个座位格")
 	if grid != null:
-		var host_cell = grid.get_child(0)
-		var ready_cell = grid.get_child(1)
-		var unready_cell = grid.get_child(2)
+		var host_cell: Variant = grid.get_child(0)
+		var ready_cell: Variant = grid.get_child(1)
+		var unready_cell: Variant = grid.get_child(2)
 		_expect(
 			_node_text(host_cell).contains(TranslationServer.translate("ui.room.host")),
 			"房主座位应有房主徽标：%s" % _node_text(host_cell),
@@ -40,15 +40,15 @@ func _check_host_controls() -> void:
 			_status_tooltip(unready_cell) == TranslationServer.translate("ui.room.seat_unready"),
 			"未准备成员左上角应显示未准备图标",
 		)
-		var avatar = host_cell.find_child("SeatAvatar", true, false)
+		var avatar: Node = host_cell.find_child("SeatAvatar", true, false)
 		_expect(
 			avatar != null
 			and int(avatar.custom_minimum_size.x) == UITheme.stage_metric("room-seat-avatar-size"),
 			"座位头像应按房间令牌放大",
 		)
 
-	for player_id in ["p1", "p2"]:
-		var kick = instance.find_child("Kick_%s" % player_id, true, false)
+	for player_id: Variant in ["p1", "p2"]:
+		var kick: Node = instance.find_child("Kick_%s" % player_id, true, false)
 		_expect(kick != null and kick.is_visible_in_tree(), "房主应看到成员 %s 的移除按钮" % player_id)
 		if kick != null:
 			_expect(str(kick.text) == "", "移除按钮应为图标按钮，不显示文字")
@@ -62,9 +62,9 @@ func _check_host_controls() -> void:
 			)
 	_expect(instance.find_child("Kick_p0", true, false) == null, "房主不应看到移除本人的按钮")
 
-	var dissolve = instance.find_child("DissolveButton", true, false)
+	var dissolve: Node = instance.find_child("DissolveButton", true, false)
 	_expect(dissolve != null and dissolve.is_visible_in_tree(), "房主应看到解散房间按钮")
-	var start = instance.find_child("StartButton", true, false)
+	var start: Node = instance.find_child("StartButton", true, false)
 	_expect(start != null and start.is_visible_in_tree(), "房主应看到开始按钮")
 	_expect(
 		start != null
@@ -74,10 +74,10 @@ func _check_host_controls() -> void:
 		),
 		"开始按钮应按房间令牌放大",
 	)
-	var bot_fill = instance.find_child("BotFillButton", true, false)
+	var bot_fill: Node = instance.find_child("BotFillButton", true, false)
 	_expect(bot_fill != null and bot_fill.is_visible_in_tree(), "房主应看到补位开关")
 	_expect(bot_fill != null and not bot_fill.disabled, "已连接时房主补位开关应可点")
-	var ready = instance.find_child("ReadyButton", true, false)
+	var ready: Node = instance.find_child("ReadyButton", true, false)
 	_expect(
 		ready != null and str(ready.text) == TranslationServer.translate("ui.room.ready"),
 		"本人未准备时应显示「准备」",
@@ -102,22 +102,22 @@ func _check_non_host_controls() -> void:
 	if instance == null:
 		return
 
-	var dissolve = instance.find_child("DissolveButton", true, false)
+	var dissolve: Node = instance.find_child("DissolveButton", true, false)
 	_expect(
 		dissolve == null or not dissolve.is_visible_in_tree(),
 		"非房主不应看到解散房间按钮",
 	)
-	var start = instance.find_child("StartButton", true, false)
+	var start: Node = instance.find_child("StartButton", true, false)
 	_expect(
 		start == null or not start.is_visible_in_tree(),
 		"非房主不应看到开始按钮",
 	)
-	for player_id in ["p1", "p2"]:
+	for player_id: Variant in ["p1", "p2"]:
 		_expect(
 			instance.find_child("Kick_%s" % player_id, true, false) == null,
 			"非房主不应看到成员 %s 的移除按钮" % player_id,
 		)
-	var bot_fill = instance.find_child("BotFillButton", true, false)
+	var bot_fill: Node = instance.find_child("BotFillButton", true, false)
 	_expect(bot_fill != null and bot_fill.disabled, "非房主补位开关应禁用")
 
 	instance.queue_free()
@@ -138,17 +138,17 @@ func _check_invite_dialog() -> void:
 		GameStore.friends = []
 		return
 
-	var entry = instance.find_child("InviteEntryButton", true, false)
+	var entry: Node = instance.find_child("InviteEntryButton", true, false)
 	_expect(entry != null, "房间页应有邀请好友入口")
-	var dialog = instance.find_child("RoomInviteDialog", true, false)
+	var dialog: Node = instance.find_child("RoomInviteDialog", true, false)
 	_expect(dialog != null and not dialog.visible, "邀请弹窗默认收起")
 	if entry != null:
 		entry.pressed.emit()
 	await get_tree().process_frame
 	_expect(dialog != null and dialog.visible, "点击邀请入口应打开弹窗")
 
-	var online = instance.find_child("Invite_f1", true, false)
-	var offline = instance.find_child("Invite_f2", true, false)
+	var online: Node = instance.find_child("Invite_f1", true, false)
+	var offline: Node = instance.find_child("Invite_f2", true, false)
 	_expect(online != null and not online.disabled, "在线好友应可邀请")
 	_expect(offline != null and offline.disabled, "离线好友应置灰")
 	if online != null:
@@ -168,7 +168,7 @@ func _check_room_closed_navigation() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var status = instance.find_child("StatusLabel", true, false)
+	var status: Node = instance.find_child("StatusLabel", true, false)
 
 	# current_scene 必须是 root 的直接子节点：把房间页挂到 root 后再设为当前场景，
 	# change_scene 只替换它，冒烟用例节点仍留在树中继续断言。
@@ -206,8 +206,8 @@ func _check_offline_clicks() -> void:
 	if instance == null:
 		return
 
-	var kick = instance.find_child("Kick_p1", true, false)
-	var dissolve = instance.find_child("DissolveButton", true, false)
+	var kick: Node = instance.find_child("Kick_p1", true, false)
+	var dissolve: Node = instance.find_child("DissolveButton", true, false)
 	_expect(kick != null and dissolve != null, "房主应看到移除与解散按钮")
 	_expect(
 		Net.send(Protocol.MSG_KICK_MEMBER, {"targetPlayerId": "p1"}) == "",
@@ -239,7 +239,7 @@ func _check_steam_invite() -> void:
 	if instance == null:
 		Platform.clear_backend_for_test()
 		return
-	var steam = instance.find_child("SteamInviteButton", true, false) as Button
+	var steam: Variant = instance.find_child("SteamInviteButton", true, false) as Button
 	_expect(steam != null and not steam.disabled, "Steam 构建应有可用的 Steam 邀请入口")
 	if steam != null:
 		steam.pressed.emit()
@@ -252,7 +252,7 @@ func _check_steam_invite() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		_expect(fake.invited, "token 到手后打开 Steam 好友邀请")
-		var status = instance.find_child("StatusLabel", true, false) as Label
+		var status: Variant = instance.find_child("StatusLabel", true, false) as Label
 		_expect(
 			status != null and status.text == tr("ui.room.invite_steam.sent"),
 			"Steam 邀请成功后应在状态行给出结果"

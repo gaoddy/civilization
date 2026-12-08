@@ -57,11 +57,11 @@ func _tile(caption: String, value: String, node_name: String) -> PanelContainer:
 
 ## 服务端字段缺失或为空时按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-	var value = source.get(key, 0)
+	var value: Variant = source.get(key, 0)
 	return 0 if value == null else int(value)
 
 
 ## 服务端字段缺失或为空时按 0.0 处理。
 static func _float_of(source: Dictionary, key: String) -> float:
-	var value = source.get(key, 0.0)
+	var value: Variant = source.get(key, 0.0)
 	return 0.0 if value == null else float(value)

@@ -227,7 +227,7 @@ static func _overlays(root: Node) -> Array[ColorRect]:
 static func clear(target: Control) -> void:
 	if target == null:
 		return
-	for holder_name in [HOLDER_NAME, PLATE_HOLDER_NAME]:
+	for holder_name: Variant in [HOLDER_NAME, PLATE_HOLDER_NAME]:
 		var holder := target.get_node_or_null(holder_name)
 		if holder != null:
 			target.remove_child(holder)
@@ -401,7 +401,7 @@ static func _style_box(control: Control) -> StyleBoxFlat:
 	var names := ["panel", "normal"]
 	if control is Button:
 		names = ["normal", "panel"]
-	for name in names:
+	for name: Variant in names:
 		var box := control.get_theme_stylebox(name)
 		if box is StyleBoxFlat:
 			return box

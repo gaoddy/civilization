@@ -54,7 +54,7 @@ func _icon_color() -> Color:
 
 ## 角标按钮使用透明底的 ghost 外观，圆角取胶囊，点击区即按钮本身。
 func _apply_styles() -> void:
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := UITheme.button_style("ghost", state)
 		box.set_content_margin_all(0)
 		box.set_corner_radius_all(UITheme.radius("radius-pill"))

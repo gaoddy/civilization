@@ -60,7 +60,7 @@ func _skill_tooltip() -> String:
 
 ## 角标沿用紧凑按钮样式，强调色描边表示可发动的主动技能。
 func _apply_styles() -> void:
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := UITheme.button_style("slot", state)
 		box.set_content_margin_all(UITheme.space("space-2xs"))
 		box.content_margin_left = UITheme.space("space-xs")

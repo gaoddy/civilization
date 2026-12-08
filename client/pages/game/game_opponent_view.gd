@@ -103,7 +103,7 @@ func _identity_column(player: Dictionary, hp_cap: int, ghost: bool) -> VBoxConta
 	name_label.max_lines_visible = 1
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_row.add_child(name_label)
-	var rank = player.get("rank")
+	var rank: Variant = player.get("rank")
 	if rank != null:
 		var rank_badge := UIControls.pill_label(tr("ui.game.side_panel.rank") % int(rank), "accent", "font-caption")
 		rank_badge.name = "RankBadge"
@@ -146,7 +146,7 @@ func _meta_label(text: String) -> Label:
 
 
 func _player(view: Dictionary, player_id: String) -> Dictionary:
-	for player in view.get("players", []):
+	for player: Variant in view.get("players", []):
 		if player is Dictionary and str(player.get("playerId", "")) == player_id:
 			return player
 	return {}

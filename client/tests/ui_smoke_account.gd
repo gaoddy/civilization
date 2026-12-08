@@ -48,13 +48,13 @@ func _seed_account(
 
 func _check_unbound_form() -> void:
 	_seed_account(false)
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var form = instance.find_child("BindForm", true, false)
+	var form: Node = instance.find_child("BindForm", true, false)
 	_expect(form != null and form.visible, "未绑定时显示绑定表单")
-	var status = instance.find_child("PhoneStatus", true, false)
+	var status: Node = instance.find_child("PhoneStatus", true, false)
 	_expect(status != null and str(status.text) == tr("ui.account.phone_unbound"), "未绑定文案")
 	_expect(instance.find_child("PhoneField", true, false) != null, "提供手机号输入")
 	_expect(instance.find_child("CodeField", true, false) != null, "提供验证码输入")
@@ -67,13 +67,13 @@ func _check_unbound_form() -> void:
 
 func _check_bound_state() -> void:
 	_seed_account(true, "138****0000")
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var form = instance.find_child("BindForm", true, false)
+	var form: Node = instance.find_child("BindForm", true, false)
 	_expect(form != null and not form.visible, "已绑定时隐藏绑定表单")
-	var status = instance.find_child("PhoneStatus", true, false)
+	var status: Node = instance.find_child("PhoneStatus", true, false)
 	_expect(
 		status != null and str(status.text) == tr("ui.account.phone_bound") % "138****0000",
 		"已绑定显示服务端掩码",
@@ -84,7 +84,7 @@ func _check_bound_state() -> void:
 
 func _check_load_failure() -> void:
 	GameStore.reset_session()
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
@@ -102,12 +102,12 @@ func _check_load_failure() -> void:
 
 func _check_send_code_countdown() -> void:
 	_seed_account(false)
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	instance.set_process(false)
 	await get_tree().process_frame
-	var send = instance.find_child("SendCodeButton", true, false)
+	var send: Node = instance.find_child("SendCodeButton", true, false)
 	GameStore.handle(
 		Protocol.MSG_PHONE_CODE_SENT,
 		{"expiresAt": "2030-01-01T00:10:00Z"},
@@ -123,13 +123,13 @@ func _check_send_code_countdown() -> void:
 
 func _check_bind_failure_keeps_input() -> void:
 	_seed_account(false)
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var phone = instance.find_child("PhoneField", true, false)
-	var code = instance.find_child("CodeField", true, false)
-	var bind = instance.find_child("BindButton", true, false)
+	var phone: Node = instance.find_child("PhoneField", true, false)
+	var code: Node = instance.find_child("CodeField", true, false)
+	var bind: Node = instance.find_child("BindButton", true, false)
 	phone.text = "13900000001"
 	code.text = "123456"
 	bind.emit_signal("pressed")
@@ -148,11 +148,11 @@ func _check_bind_failure_keeps_input() -> void:
 
 func _check_avatar_picker() -> void:
 	_seed_account(true, "138****0000", "davinci")
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var section = instance.find_child("AvatarSection", true, false)
+	var section: Node = instance.find_child("AvatarSection", true, false)
 	_expect(section != null and section.visible, "账号加载后显示头像板块")
 	_expect(instance.find_child("CurrentAvatar", true, false) != null, "显示当前头像")
 	_expect(
@@ -161,11 +161,11 @@ func _check_avatar_picker() -> void:
 		"显示当前头像名称",
 	)
 
-	var change = instance.find_child("ChangeAvatarButton", true, false)
+	var change: Node = instance.find_child("ChangeAvatarButton", true, false)
 	change.pressed.emit()
 	await get_tree().process_frame
 	_expect(instance.find_child("AvatarPickerOverlay", true, false) != null, "打开头像弹窗")
-	var tiles = instance.find_children("AvatarTile_*", "Button", true, false)
+	var tiles: Variant = instance.find_children("AvatarTile_*", "Button", true, false)
 	_expect(
 		tiles.size() == CardDB.user_avatar_ids().size(),
 		"弹窗列出全部 %d 个头像" % CardDB.user_avatar_ids().size(),
@@ -229,7 +229,7 @@ func _check_avatar_picker() -> void:
 func _check_lobby_entry_visibility() -> void:
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
-	var dev_lobby = await _check_scene(LOBBY_SCENE, false)
+	var dev_lobby: Variant = await _check_scene(LOBBY_SCENE, false)
 	if dev_lobby == null:
 		return
 	_expect(dev_lobby.find_child("AccountButton", true, false) != null, "非 Steam 构建也有账号入口")
@@ -237,7 +237,7 @@ func _check_lobby_entry_visibility() -> void:
 	await get_tree().process_frame
 
 	Platform.set_backend_for_test(FakeBackend.new(), Platform.CHANNEL_STEAM)
-	var steam_lobby = await _check_scene(LOBBY_SCENE, false)
+	var steam_lobby: Variant = await _check_scene(LOBBY_SCENE, false)
 	if steam_lobby == null:
 		return
 	_expect(steam_lobby.find_child("AccountButton", true, false) != null, "Steam 构建显示账号入口")
@@ -247,11 +247,11 @@ func _check_lobby_entry_visibility() -> void:
 
 func _check_phone_login_note() -> void:
 	_seed_account(true, "138****0000", "", false)
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var note = instance.find_child("PhoneLoginNote", true, false)
+	var note: Node = instance.find_child("PhoneLoginNote", true, false)
 	_expect(note != null and note.visible, "手机号账号显示登录账号说明")
 	_expect(
 		str(note.text) == tr("ui.account.phone_login_account"), "登录账号说明文案"
@@ -263,17 +263,17 @@ func _check_phone_login_note() -> void:
 
 func _check_name_editor() -> void:
 	_seed_account(true, "138****0000")
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var change = instance.find_child("ChangeNameButton", true, false)
+	var change: Node = instance.find_child("ChangeNameButton", true, false)
 	_expect(change != null and change.visible and not change.disabled, "没有冷却时可修改展示名")
 	change.pressed.emit()
 	await get_tree().process_frame
 	_expect(instance.find_child("NameEditorOverlay", true, false) != null, "打开改名弹窗")
 
-	var field = instance.find_child("NameField", true, false)
+	var field: Node = instance.find_child("NameField", true, false)
 	field.text = "乙"
 	instance.find_child("SaveNameButton", true, false).pressed.emit()
 	await get_tree().process_frame
@@ -312,13 +312,13 @@ func _check_name_editor() -> void:
 
 	# 失败保留弹窗与输入，并在弹窗内提示。
 	_seed_account(true, "138****0000")
-	var another = await _check_scene(ACCOUNT_SCENE, false)
+	var another: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if another == null:
 		return
 	await get_tree().process_frame
 	another.find_child("ChangeNameButton", true, false).pressed.emit()
 	await get_tree().process_frame
-	var name_field = another.find_child("NameField", true, false)
+	var name_field: Node = another.find_child("NameField", true, false)
 	name_field.text = "被占用"
 	another.find_child("SaveNameButton", true, false).pressed.emit()
 	await get_tree().process_frame
@@ -340,13 +340,13 @@ func _check_name_editor() -> void:
 
 func _check_name_cooldown() -> void:
 	_seed_account(true, "138****0000", "", true, "2099-01-01T00:00:00Z")
-	var instance = await _check_scene(ACCOUNT_SCENE, false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	var change = instance.find_child("ChangeNameButton", true, false)
+	var change: Node = instance.find_child("ChangeNameButton", true, false)
 	_expect(change != null and change.disabled, "冷却期内禁用修改入口")
-	var hint = instance.find_child("NameHint", true, false)
+	var hint: Node = instance.find_child("NameHint", true, false)
 	_expect(hint != null and hint.visible and str(hint.text) != "", "冷却期内显示剩余天数")
 	instance.queue_free()
 	await get_tree().process_frame

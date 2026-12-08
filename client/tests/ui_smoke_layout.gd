@@ -179,7 +179,7 @@ func _check_desktop() -> void:
 		"桌面输入框应保留 34 高与指定宽度，实际 %s" % str(input.custom_minimum_size))
 	input.free()
 
-	for page_case in PAGES:
+	for page_case: Variant in PAGES:
 		var page := await _instantiate(str(page_case["path"]))
 		if page == null:
 			continue
@@ -235,11 +235,11 @@ func _check_desktop() -> void:
 			_check(area.get_child_count() == int(page_case["children"]),
 				"%s 安全区内直接子节点数量应为 %d" % [page_case["path"], int(page_case["children"])])
 			_check(_margins(area) == Vector4i.ZERO, "%s 桌面安全区边距应为 0" % page_case["path"])
-			for node_name in page_case["direct_names"]:
+			for node_name: Variant in page_case["direct_names"]:
 				var node := page.find_child(str(node_name), true, false)
 				_check(node != null and node.get_parent() == area,
 					"%s 的 %s 应仍在安全区内" % [page_case["path"], node_name])
-			for node_name in page_case["deep_names"]:
+			for node_name: Variant in page_case["deep_names"]:
 				_check(page.find_child(str(node_name), true, false) != null,
 					"%s 应能按名找到 %s" % [page_case["path"], node_name])
 			var again := UILayout.safe_area(page)
@@ -396,7 +396,7 @@ func _check_compact() -> void:
 	ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
 	_check_card_ratio()
 	var compact := Vector2(960, 540)
-	for page_case in PAGES:
+	for page_case: Variant in PAGES:
 		var host := Control.new()
 		host.name = "CompactHost"
 		host.size = compact
@@ -414,7 +414,7 @@ func _check_compact() -> void:
 					var texture := (surface as TextureRect).texture
 					_check(texture != null and str(texture.resource_path) == compact_mapped,
 						"%s 手机档位应使用 %s" % [compact_key, compact_mapped])
-			for node_name in page_case["deep_names"]:
+			for node_name: Variant in page_case["deep_names"]:
 				var node := page.find_child(str(node_name), true, false)
 				_check(node is Control, "%s 的 %s 应为 Control" % [page_case["path"], node_name])
 				if node is Control:
@@ -443,7 +443,7 @@ func _check_gallery_hero_compact(compact: Vector2) -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			var bounds := Rect2(host.get_global_rect().position, compact).grow(1.0)
-			for node_name in [
+			for node_name: Variant in [
 				"GalleryHeader",
 				"GalleryPlaySelect",
 				"GalleryScroll",
@@ -520,7 +520,7 @@ func _check_game_compact(compact: Vector2) -> void:
 				var first_rect: Rect2 = seat_rows[0].get_global_rect()
 				var min_side := first_rect.size.x
 				var max_side := first_rect.size.x
-				for row in seat_rows:
+				for row: Variant in seat_rows:
 					var rect: Rect2 = row.get_global_rect()
 					_check(
 						rail_rect.grow(1.0).encloses(rect),
@@ -549,7 +549,7 @@ func _check_game_compact(compact: Vector2) -> void:
 					"手机基准头像应为正方形",
 				)
 		var bounds := Rect2(host.get_global_rect().position, compact).grow(1.0)
-		for node_name in ["BoardRow", "HandStrip", "RecruitGoldTile"]:
+		for node_name: Variant in ["BoardRow", "HandStrip", "RecruitGoldTile"]:
 			var node := page.find_child(str(node_name), true, false) as Control
 			_check(node != null, "对局页缺少 %s" % node_name)
 			if node != null:
@@ -632,8 +632,8 @@ func _check_game_compact(compact: Vector2) -> void:
 ## 六个页面铺满宿主，关键节点不越界；对局页手牌仍贴底。
 func _check_tall() -> void:
 	ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_DESKTOP)
-	for size in [Vector2(1280, 800), Vector2(1280, 960)]:
-		for page_case in PAGES:
+	for size: Variant in [Vector2(1280, 800), Vector2(1280, 960)]:
+		for page_case: Variant in PAGES:
 			var host := Control.new()
 			host.name = "TallHost"
 			host.size = size
@@ -646,7 +646,7 @@ func _check_tall() -> void:
 					% [page_case["path"], str(size), str(page.size)],
 				)
 				var bounds := Rect2(host.get_global_rect().position, size).grow(1.0)
-				for node_name in page_case["deep_names"]:
+				for node_name: Variant in page_case["deep_names"]:
 					var node := page.find_child(str(node_name), true, false)
 					_check(node is Control, "%s 的 %s 应为 Control" % [page_case["path"], node_name])
 					if node is Control:
@@ -699,7 +699,7 @@ func _check_game_tall(size: Vector2) -> void:
 				hand_row.get_global_rect().end.y >= bottom - 8.0,
 				"手牌卡应贴住内容框底部，实际底边 %.1f" % hand_row.get_global_rect().end.y,
 			)
-		for node_name in ["BoardRow", "ShopRow", "PlayersPanel"]:
+		for node_name: Variant in ["BoardRow", "ShopRow", "PlayersPanel"]:
 			var node := page.find_child(str(node_name), true, false) as Control
 			_check(
 				node != null and bounds.encloses(node.get_global_rect()),
@@ -728,11 +728,11 @@ func _check_empty_desc(row: Node, label: String) -> void:
 
 
 func _instantiate_into(path: String, host: Control) -> Node:
-	var packed = load(path)
+	var packed: Variant = load(path)
 	if packed == null:
 		_check(false, "无法加载场景 %s" % path)
 		return null
-	var instance = packed.instantiate()
+	var instance: Variant = packed.instantiate()
 	if instance == null:
 		_check(false, "无法实例化场景 %s" % path)
 		return null
@@ -743,11 +743,11 @@ func _instantiate_into(path: String, host: Control) -> Node:
 
 
 func _instantiate(path: String) -> Node:
-	var packed = load(path)
+	var packed: Variant = load(path)
 	if packed == null:
 		_check(false, "无法加载场景 %s" % path)
 		return null
-	var instance = packed.instantiate()
+	var instance: Variant = packed.instantiate()
 	if instance == null:
 		_check(false, "无法实例化场景 %s" % path)
 		return null

@@ -138,12 +138,12 @@ static func gained_keywords(card_id: String, current: Variant) -> Array:
 	var skills: Variant = entry.get("skills", [])
 	var base := {}
 	if skills is Array:
-		for skill_id in skills:
+		for skill_id: Variant in skills:
 			var keyword: Variant = CardDB.skill(str(skill_id)).get("keyword")
 			if keyword != null and str(keyword) != "":
 				base[str(keyword)] = true
 	var gained: Array = []
-	for value in current:
+	for value: Variant in current:
 		var raw := str(value)
 		if raw != "" and not base.has(raw) and not gained.has(raw):
 			gained.append(raw)

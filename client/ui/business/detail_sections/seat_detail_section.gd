@@ -111,7 +111,7 @@ static func _combat_log(player: Dictionary, view: Dictionary) -> VBoxContainer:
 		return log_box
 	entries.reverse()
 	var names := player_names(view)
-	for entry in entries:
+	for entry: Variant in entries:
 		log_box.add_child(_entry_line(entry, player_id, names))
 	return log_box
 
@@ -157,10 +157,10 @@ static func _caption(text: String, color_name: String) -> Label:
 ## 该座位参与过的战报，保持 `view.combatLog` 的回合升序；展示顺序由调用方决定。
 static func combat_entries(view: Dictionary, player_id: String) -> Array:
 	var entries: Array = []
-	for entry in view.get("combatLog", []):
+	for entry: Variant in view.get("combatLog", []):
 		if not (entry is Dictionary):
 			continue
-		for pid in entry.get("participantIds", []):
+		for pid: Variant in entry.get("participantIds", []):
 			if str(pid) == player_id:
 				entries.append(entry)
 				break
@@ -169,7 +169,7 @@ static func combat_entries(view: Dictionary, player_id: String) -> Array:
 
 static func player_names(view: Dictionary) -> Dictionary:
 	var names := {}
-	for player in view.get("players", []):
+	for player: Variant in view.get("players", []):
 		if player is Dictionary:
 			names[str(player.get("playerId", ""))] = CardText.optional_text(
 				player.get("displayName")
@@ -187,7 +187,7 @@ static func _opponent_text(entry: Dictionary, player_id: String, names: Dictiona
 			names.get(ghost_id, ghost_id)
 		)
 	var opponent_id := ""
-	for pid in entry.get("participantIds", []):
+	for pid: Variant in entry.get("participantIds", []):
 		if str(pid) != player_id:
 			opponent_id = str(pid)
 			break

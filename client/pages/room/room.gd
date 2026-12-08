@@ -181,7 +181,7 @@ func _sync_state() -> void:
 		_steam_invite_busy = false
 
 	var ready_count := 0
-	for player in GameStore.room_players:
+	for player: Variant in GameStore.room_players:
 		if bool(player.get("ready", false)):
 			ready_count += 1
 	var human_count := GameStore.room_players.size()

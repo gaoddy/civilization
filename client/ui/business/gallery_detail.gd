@@ -24,7 +24,7 @@ func _init() -> void:
 		if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
 		else UITheme.space("space-xl")
 	)
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, padding)
 	add_child(margin)
 

@@ -134,7 +134,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN:
-		var payload = get_viewport().gui_get_drag_data()
+		var payload: Variant = get_viewport().gui_get_drag_data()
 		if payload is Dictionary and payload.has("shopSlot"):
 			_begin_shop_drag(int(payload.get("shopSlot", -1)))
 	elif what == NOTIFICATION_DRAG_END:
@@ -199,7 +199,7 @@ func _refresh_actions(state: GameUiState) -> void:
 	var aff: Dictionary = state.self_state.get("affordances", {})
 	var blocked := state.stale or state.expired or state.target_pending
 
-	var upgrade_cost = state.self_state.get("upgradeCost")
+	var upgrade_cost: Variant = state.self_state.get("upgradeCost")
 	_upgrade_button.set_cost(-1 if upgrade_cost == null else int(upgrade_cost))
 	_upgrade_button.disabled = blocked or not bool(aff.get("canUpgradeEra", false))
 	var upgrade_text := (
@@ -207,7 +207,7 @@ func _refresh_actions(state: GameUiState) -> void:
 		if upgrade_cost == null
 		else tr("ui.game.side_panel.upgrade_cost") % int(upgrade_cost)
 	)
-	var upgrade_reason = aff.get("upgradeDisabledReason")
+	var upgrade_reason: Variant = aff.get("upgradeDisabledReason")
 	if upgrade_reason != null:
 		upgrade_text += "\n" + UIWording.error_text(str(upgrade_reason))
 	_upgrade_button.tooltip_text = upgrade_text
@@ -237,7 +237,7 @@ func _refresh_shop(state: GameUiState) -> void:
 	_end_shop_drag()
 	UIControls.clear(_shop_row)
 	var aff: Dictionary = state.self_state.get("affordances", {})
-	for slot in state.self_state.get("shop", []):
+	for slot: Variant in state.self_state.get("shop", []):
 		var index := int(slot.get("index", 0))
 		var card_id := CardText.optional_text(slot.get("cardId"))
 		if card_id == "":
@@ -272,7 +272,7 @@ func _refresh_shop(state: GameUiState) -> void:
 
 
 func _find_by_index(items: Array, index: int) -> Dictionary:
-	for item in items:
+	for item: Variant in items:
 		if int(item.get("index", -1)) == index:
 			return item
 	return {}

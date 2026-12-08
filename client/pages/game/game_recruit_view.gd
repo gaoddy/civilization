@@ -69,7 +69,7 @@ func _notification(what: int) -> void:
 
 
 func _set_ability_mouse_filter(value: int) -> void:
-	for badge in _ability_badges.values():
+	for badge: Variant in _ability_badges.values():
 		if is_instance_valid(badge):
 			badge.mouse_filter = value
 
@@ -249,7 +249,7 @@ func _add_ability_badges(
 	)
 	var height := mini(UITheme.hit_small(), maxi(1, available / count))
 	for index in count:
-		var skill = abilities[index]
+		var skill: Variant = abilities[index]
 		if not skill is Dictionary:
 			continue
 		var skill_id := str(skill.get("skillId", ""))
@@ -293,7 +293,7 @@ func _ability_key(minion_id: String, skill_id: String) -> String:
 
 
 func _find_by_index(items: Array, index: int) -> Dictionary:
-	for item in items:
+	for item: Variant in items:
 		if int(item.get("index", -1)) == index:
 			return item
 	return {}

@@ -101,7 +101,7 @@ func _render() -> void:
 
 ## 当前页面目标玩家的资料；收到其他玩家的旧结果时保持加载态，避免串号。
 func _current_profile() -> Dictionary:
-	var value = GameStore.profile
+	var value: Variant = GameStore.profile
 	if not (value is Dictionary) or value.is_empty():
 		return {}
 	var target := GameStore.profile_target

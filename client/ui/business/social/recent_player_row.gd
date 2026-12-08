@@ -22,5 +22,5 @@ func _init(player: Dictionary) -> void:
 	var add := UIControls.button(tr("ui.lobby.add_friend"))
 	add.name = "AddRecent_%s" % player_id
 	var player_code := str(player.get("playerCode", ""))
-	add.pressed.connect(func(): add_requested.emit(player_code))
+	add.pressed.connect(func() -> void: add_requested.emit(player_code))
 	add_child(add)

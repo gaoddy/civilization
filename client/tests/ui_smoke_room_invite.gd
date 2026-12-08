@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func _use_fake() -> Object:
-	var fake = FakeBackend.new()
+	var fake: Variant = FakeBackend.new()
 	Platform.set_backend_for_test(fake, Platform.CHANNEL_STEAM)
 	return fake
 
@@ -44,7 +44,7 @@ func _seed_room() -> void:
 
 
 func _status(instance: Node) -> String:
-	var label = instance.find_child("StatusLabel", true, false)
+	var label: Node = instance.find_child("StatusLabel", true, false)
 	return str(label.text) if label != null else ""
 
 
@@ -52,7 +52,7 @@ func _check_dev_has_no_entry() -> void:
 	Platform.clear_backend_for_test()
 	_seed_room()
 	_fake_connect()
-	var instance = await _check_scene(ROOM_SCENE, false)
+	var instance: Variant = await _check_scene(ROOM_SCENE, false)
 	if instance == null:
 		return
 	_expect(instance.find_child("SteamInviteButton", true, false) == null, "非 Steam 构建没有 Steam 邀请入口")
@@ -61,14 +61,14 @@ func _check_dev_has_no_entry() -> void:
 
 
 func _check_invite_flow() -> void:
-	var fake = _use_fake()
+	var fake: Variant = _use_fake()
 	_seed_room()
-	var instance = await _check_scene(ROOM_SCENE, false)
+	var instance: Variant = await _check_scene(ROOM_SCENE, false)
 	if instance == null:
 		return
 	_fake_connect()
 	await get_tree().process_frame
-	var button = instance.find_child("SteamInviteButton", true, false)
+	var button: Node = instance.find_child("SteamInviteButton", true, false)
 	_expect(button != null and not button.disabled, "Steam 渠道已连接时入口可用")
 
 	button.pressed.emit()
@@ -91,15 +91,15 @@ func _check_invite_flow() -> void:
 
 
 func _check_lobby_failure_disables() -> void:
-	var fake = _use_fake()
+	var fake: Variant = _use_fake()
 	fake.lobby_ok = false
 	_seed_room()
-	var instance = await _check_scene(ROOM_SCENE, false)
+	var instance: Variant = await _check_scene(ROOM_SCENE, false)
 	if instance == null:
 		return
 	_fake_connect()
 	await get_tree().process_frame
-	var button = instance.find_child("SteamInviteButton", true, false)
+	var button: Node = instance.find_child("SteamInviteButton", true, false)
 	button.pressed.emit()
 	await get_tree().process_frame
 	GameStore.handle(
@@ -119,9 +119,9 @@ func _check_lobby_failure_disables() -> void:
 
 
 func _check_reject_while_in_room() -> void:
-	var fake = _use_fake()
+	var fake: Variant = _use_fake()
 	_seed_room()
-	var instance = await _check_scene(ROOM_SCENE, false)
+	var instance: Variant = await _check_scene(ROOM_SCENE, false)
 	if instance == null:
 		return
 	_fake_connect()

@@ -66,7 +66,7 @@ func _init() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, UITheme.space("space-2xl"))
 	add_child(margin)
 
@@ -264,13 +264,13 @@ func _open_filter(dimension: String, source: Control) -> void:
 func _filtered_ids() -> Array:
 	if _mode == MODE_HERO:
 		var heroes: Array = []
-		for id in _hero_ids:
+		for id: Variant in _hero_ids:
 			var entry := CardDB.hero(str(id))
 			if _hero_taxon == "" or CardDB.play_categories(entry).has(_hero_taxon):
 				heroes.append(str(id))
 		return heroes
 	var out: Array = []
-	for id in _ids:
+	for id: Variant in _ids:
 		var entry := CardDB.card(str(id))
 		if not _matches_era(entry) or not _matches_category(entry) or not _matches_kind(entry):
 			continue
@@ -297,7 +297,7 @@ func _hero_category_items() -> Array:
 
 func _count_by_era() -> Dictionary:
 	var counts := {}
-	for id in _ids:
+	for id: Variant in _ids:
 		var entry := CardDB.card(str(id))
 		if not _matches_category(entry) or not _matches_kind(entry):
 			continue
@@ -310,19 +310,19 @@ func _count_by_era() -> Dictionary:
 
 func _count_by_category() -> Dictionary:
 	var counts := {}
-	for id in _ids:
+	for id: Variant in _ids:
 		var entry := CardDB.card(str(id))
 		if not _matches_era(entry) or not _matches_kind(entry):
 			continue
 		counts[""] = int(counts.get("", 0)) + 1
-		for key in _category_keys(entry):
+		for key: Variant in _category_keys(entry):
 			counts[key] = int(counts.get(key, 0)) + 1
 	return counts
 
 
 func _count_by_kind() -> Dictionary:
 	var counts := {}
-	for id in _ids:
+	for id: Variant in _ids:
 		var entry := CardDB.card(str(id))
 		if not _matches_era(entry) or not _matches_category(entry):
 			continue
@@ -335,7 +335,7 @@ func _count_by_kind() -> Dictionary:
 ## 英雄按全部 `play:` 归属计数；「全部」按英雄张数去重。
 func _count_by_hero_category() -> Dictionary:
 	var counts := {"": _hero_ids.size()}
-	for id in _hero_ids:
+	for id: Variant in _hero_ids:
 		for playstyle in CardDB.play_categories(CardDB.hero(str(id))):
 			counts[playstyle] = int(counts.get(playstyle, 0)) + 1
 	return counts
@@ -374,7 +374,7 @@ func _kind_bucket(entry: Dictionary) -> String:
 
 func _categories() -> Array:
 	var out: Array = []
-	for id in CardDB.playstyles:
+	for id: Variant in CardDB.playstyles:
 		out.append({"id": str(id), "name": CardDB.playstyle_name(str(id))})
 	return out
 
@@ -421,7 +421,7 @@ func _kind_name() -> String:
 ## 英雄按展示名排序，与普通卡的「时代 → 名称」顺序区分开。
 func _sorted_hero_ids(hero_ids: Array) -> Array:
 	var out: Array = []
-	for id in hero_ids:
+	for id: Variant in hero_ids:
 		if CardDB.heroes.has(str(id)):
 			out.append(str(id))
 	out.sort_custom(func(a: String, b: String) -> bool:

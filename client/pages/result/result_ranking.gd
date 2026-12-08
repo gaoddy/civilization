@@ -9,8 +9,8 @@ func _init(entries: Array, my_player_id: String, name_of: Callable) -> void:
 	name = "RankingList"
 	add_theme_constant_override("separation", UITheme.space("space-sm"))
 	var sorted := entries.duplicate()
-	sorted.sort_custom(func(a, b): return int(a.get("place", 99)) < int(b.get("place", 99)))
-	for entry in sorted:
+	sorted.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.get("place", 99)) < int(b.get("place", 99)))
+	for entry: Variant in sorted:
 		var player_id := str(entry.get("playerId", ""))
 		var row := UIControls.label(tr("ui.result.ranking_row") % [
 			_int_of(entry, "place"),
@@ -25,7 +25,7 @@ func _init(entries: Array, my_player_id: String, name_of: Callable) -> void:
 
 ## 结算字段一律直接取服务端下发值；缺失、空值按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-	var value = source.get(key, 0)
+	var value: Variant = source.get(key, 0)
 	if value == null:
 		return 0
 	return int(value)

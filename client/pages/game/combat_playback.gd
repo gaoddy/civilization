@@ -120,7 +120,7 @@ func _find_on(side: String, minion_id: String) -> Dictionary:
 	if minion_id == "":
 		return {}
 	var board: Array = own if side == "own" else opponent
-	for minion in board:
+	for minion: Variant in board:
 		if str(minion.get("minionId", "")) == minion_id:
 			return minion
 	return {}
@@ -163,10 +163,10 @@ static func alive_insert_index(board: Array, rank: int) -> int:
 func _find(minion_id: String) -> Dictionary:
 	if minion_id == "":
 		return {}
-	for minion in own:
+	for minion: Variant in own:
 		if str(minion.get("minionId", "")) == minion_id:
 			return minion
-	for minion in opponent:
+	for minion: Variant in opponent:
 		if str(minion.get("minionId", "")) == minion_id:
 			return minion
 	return {}

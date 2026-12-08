@@ -111,7 +111,7 @@ func _check_launch_window() -> void:
 func _check_parse_window_size() -> void:
 	_check(ScreenProfile.parse_window_size("960x540") == Vector2i(960, 540), "解析显式窗口尺寸")
 	_check(ScreenProfile.parse_window_size(" 1280x720 ") == Vector2i(1280, 720), "忽略两端空白")
-	for text in ["", "960", "960x", "x540", "0x540", "960x0", "960x540x1", "宽x高"]:
+	for text: Variant in ["", "960", "960x", "x540", "0x540", "960x0", "960x540x1", "宽x高"]:
 		_check(ScreenProfile.parse_window_size(text) == Vector2i.ZERO, "非法尺寸回退默认：" + text)
 
 
@@ -120,7 +120,7 @@ func _check_parse_device() -> void:
 	_check(ScreenProfile.parse_device("phone") == "phone", "解析 phone 档位")
 	_check(ScreenProfile.parse_device(" Tablet ") == "tablet", "解析 tablet 档位并忽略空白与大小写")
 	_check(ScreenProfile.parse_device("DESKTOP") == "desktop", "解析 desktop 档位")
-	for text in ["", "watch", "ipad", "phone2"]:
+	for text: Variant in ["", "watch", "ipad", "phone2"]:
 		_check(ScreenProfile.parse_device(text) == "", "非法档位视为未指定：" + text)
 
 

@@ -78,7 +78,7 @@ func _push_key(instance: Node, keycode: Key) -> void:
 ## 在画布坐标处用真实鼠标按下/松开事件点击。
 func _push_click(instance: Node, canvas_point: Vector2) -> void:
 	await _push_motion(instance, canvas_point)
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
@@ -96,12 +96,12 @@ func _node_text(node: Node) -> String:
 
 
 func _check_scene(path: String, free_after: bool) -> Node:
-	var packed = load(path)
+	var packed: Variant = load(path)
 	if packed == null:
 		push_error("无法加载场景 %s" % path)
 		_failures += 1
 		return null
-	var instance = packed.instantiate()
+	var instance: Variant = packed.instantiate()
 	if instance == null:
 		push_error("无法实例化场景 %s" % path)
 		_failures += 1
@@ -129,8 +129,8 @@ func _combat_instance(deadline: String, combat: Dictionary = {}) -> Node:
 
 
 func _stats_text(panel: Control) -> String:
-	var attack = panel.find_child("CardAttack", true, false)
-	var health = panel.find_child("CardHealth", true, false)
+	var attack: Node = panel.find_child("CardAttack", true, false)
+	var health: Node = panel.find_child("CardHealth", true, false)
 	if attack == null or health == null:
 		return ""
 	return "%s / %s" % [str(attack.text), str(health.text)]

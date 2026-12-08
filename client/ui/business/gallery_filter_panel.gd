@@ -36,7 +36,7 @@ func open_at(
 	anchor: Vector2, items: Array, counts: Dictionary, selected: String, prefix: String
 ) -> void:
 	UIControls.clear(_list)
-	for item in items:
+	for item: Variant in items:
 		var id := str(item.get("id", ""))
 		_add_item(
 			id,
@@ -65,7 +65,7 @@ func _add_item(id: String, text: String, count: int, selected: bool, prefix: Str
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0, 30)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, UITheme.button_style("ghost", state))
 	var selected_style := UITheme.panel_style("accent-row")
 	selected_style.set_corner_radius_all(UITheme.radius("radius-sm"))

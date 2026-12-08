@@ -38,7 +38,7 @@ static func path_for(avatar_id: String) -> String:
 ## 指定像素尺寸的头像纹理；用于按钮图标等固定小尺寸位置。
 static func texture_for(avatar_id: String, size: int) -> Texture2D:
 	var key := "%s@%d" % [avatar_id, size]
-	var cached = _scaled.get(key)
+	var cached: Variant = _scaled.get(key)
 	if cached is Texture2D:
 		return cached
 	var texture := UIArt.texture(path_for(avatar_id))

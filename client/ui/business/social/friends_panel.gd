@@ -212,7 +212,7 @@ func _render() -> void:
 	_incoming_title.visible = has_incoming
 	_incoming_box.visible = has_incoming
 	UIControls.clear(_incoming_box)
-	for request in _incoming:
+	for request: Variant in _incoming:
 		var row := FriendRequestRow.new(request)
 		row.responded.connect(_on_respond_pressed)
 		_incoming_box.add_child(row)
@@ -220,7 +220,7 @@ func _render() -> void:
 	UIControls.clear(_friends_box)
 	if _friends.is_empty():
 		_friends_box.add_child(UIControls.empty_hint(tr("ui.lobby.no_friends")))
-	for friend in _friends:
+	for friend: Variant in _friends:
 		var row := FriendRow.new(friend)
 		row.removed.connect(_on_remove_pressed)
 		var handler := _on_invite_pressed if _invite_mode else Callable()
@@ -230,7 +230,7 @@ func _render() -> void:
 	UIControls.clear(_recent_box)
 	if _recent.is_empty():
 		_recent_box.add_child(UIControls.empty_hint(tr("ui.lobby.no_recent")))
-	for player in _recent:
+	for player: Variant in _recent:
 		var row := RecentPlayerRow.new(player)
 		row.add_requested.connect(_add_friend_by_code)
 		_recent_box.add_child(row)
@@ -266,7 +266,7 @@ func _on_remove_pressed(player_id: String) -> void:
 func _on_invite_pressed(player_id: String) -> void:
 	friend_invited.emit(player_id)
 	var name := player_id
-	for friend in _friends:
+	for friend: Variant in _friends:
 		if str(friend.get("playerId", "")) == player_id:
 			name = str(friend.get("displayName", player_id))
 			break

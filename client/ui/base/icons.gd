@@ -74,9 +74,9 @@ static func _draw_freeze(canvas: CanvasItem, rect: Rect2, color: Color, stroke: 
 		var first := center - direction * radius
 		var second := center + direction * radius
 		canvas.draw_line(first, second, color, stroke, true)
-		for end in [first, second]:
+		for end: Variant in [first, second]:
 			var inward := -direction if end == second else direction
-			for sign_value in [-1.0, 1.0]:
+			for sign_value: Variant in [-1.0, 1.0]:
 				var twig := inward.rotated(0.7 * sign_value) * branch
 				canvas.draw_line(end, end + twig, color, stroke, true)
 
@@ -261,7 +261,7 @@ static func _era_classical(
 		canvas, rect, [Vector2(2, 6.2), Vector2(8, 2.1), Vector2(14, 6.2)], color, fill, stroke
 	)
 	_era_polyline(canvas, rect, [Vector2(3, 7), Vector2(13, 7)], color, stroke)
-	for x in [4.4, 8.0, 11.6]:
+	for x: Variant in [4.4, 8.0, 11.6]:
 		_era_polyline(canvas, rect, [Vector2(x, 7.7), Vector2(x, 12.2)], color, stroke)
 	_era_polyline(canvas, rect, [Vector2(2.8, 13.5), Vector2(13.2, 13.5)], color, stroke)
 
@@ -312,7 +312,7 @@ static func _era_modern(
 	var scale_factor := _era_scale(rect)
 	var center := _era_map(rect, Vector2(8, 8))
 	canvas.draw_circle(center, 1.5 * scale_factor, color)
-	for sign_value in [1.0, -1.0]:
+	for sign_value: Variant in [1.0, -1.0]:
 		var tilt: float = deg_to_rad(32.0) * float(sign_value)
 		var ring := PackedVector2Array()
 		for index in 40:
@@ -394,7 +394,7 @@ static func _era_polyline(
 	canvas: CanvasItem, rect: Rect2, points: Array, color: Color, stroke: float
 ) -> void:
 	var mapped := PackedVector2Array()
-	for point in points:
+	for point: Variant in points:
 		mapped.append(_era_map(rect, point))
 	if mapped.size() >= 2:
 		canvas.draw_polyline(mapped, color, stroke, true)

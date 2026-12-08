@@ -26,14 +26,14 @@ func _check_leaderboard() -> void:
 	var instance := await _check_scene(LEADERBOARD_SCENE, false)
 	if instance == null:
 		return
-	var list = instance.find_child("LeaderboardList", true, false)
+	var list: Node = instance.find_child("LeaderboardList", true, false)
 	_expect(list != null and list.get_child_count() == 2, "排行榜应渲染两行")
 	if list != null and list.get_child_count() == 2:
 		var expected := TranslationServer.translate("ui.leaderboard.row") % [
 			1, "甲", TranslationServer.translate("ui.tier.gold"), 1300,
 		]
 		_expect(str(list.get_child(0).text) == expected, "排行榜首行不符：%s" % list.get_child(0).text)
-	var status = instance.find_child("LeaderboardStatus", true, false)
+	var status: Node = instance.find_child("LeaderboardStatus", true, false)
 	_expect(status != null and not status.visible, "有数据时不显示空态")
 	var header := instance.find_child("LeaderboardHeader", true, false) as Control
 	var title := instance.find_child("LeaderboardTitle", true, false) as Control
@@ -125,18 +125,18 @@ func _check_profile_visible() -> void:
 	var instance := await _check_scene(PROFILE_SCENE, false)
 	if instance == null:
 		return
-	var title = instance.find_child("ProfileTitle", true, false)
+	var title: Node = instance.find_child("ProfileTitle", true, false)
 	_expect(title != null, "ProfileTitle 节点应存在")
-	var rating = instance.find_child("ProfileRating", true, false)
+	var rating: Node = instance.find_child("ProfileRating", true, false)
 	_expect(rating != null and str(rating.text).contains("1300"), "个人主页应显示当前积分")
-	var highest = instance.find_child("ProfileHighestTier", true, false)
+	var highest: Node = instance.find_child("ProfileHighestTier", true, false)
 	_expect(
 		highest != null and str(highest.text).contains(TranslationServer.translate("ui.tier.platinum")),
 		"个人主页应显示历史最高段位",
 	)
-	var top4 = instance.find_child("ProfileTop4", true, false)
+	var top4: Node = instance.find_child("ProfileTop4", true, false)
 	_expect(top4 != null and str(top4.text).contains("50%"), "前 4 名比例按服务端值展示")
-	var recent = instance.find_child("ProfileRecent", true, false)
+	var recent: Node = instance.find_child("ProfileRecent", true, false)
 	_expect(recent != null and recent.get_child_count() == 2, "最近战绩行数不符")
 	if recent != null and recent.get_child_count() == 2:
 		var first := _node_text(recent.get_child(0))
@@ -169,7 +169,7 @@ func _check_profile_hidden() -> void:
 	await get_tree().process_frame
 
 
-func _seed_result(delta, after, tier_before: String, tier_after: String) -> void:
+func _seed_result(delta: Variant, after: Variant, tier_before: String, tier_after: String) -> void:
 	GameStore.player_id = "p0"
 	GameStore.ranking = [{"playerId": "p0", "place": 1}]
 	GameStore.game_seed = "seed"
@@ -185,13 +185,13 @@ func _check_result_promoted() -> void:
 	var instance := await _check_scene(RESULT_SCENE, false)
 	if instance == null:
 		return
-	var block = instance.find_child("RatingBlock", true, false)
+	var block: Node = instance.find_child("RatingBlock", true, false)
 	_expect(block != null, "天梯局结算应显示积分块")
 	if block != null:
-		var delta = block.find_child("RatingDelta", true, false)
+		var delta: Node = block.find_child("RatingDelta", true, false)
 		var expected := TranslationServer.translate("ui.result.rating_delta") % ["+66", 1066]
 		_expect(delta != null and str(delta.text) == expected, "积分变化文案不符：%s" % delta.text)
-		var trend = block.find_child("TierTrend", true, false)
+		var trend: Node = block.find_child("TierTrend", true, false)
 		_expect(
 			trend != null and str(trend.text) == TranslationServer.translate("ui.result.promoted"),
 			"跨段位上升应提示晋级",
@@ -205,7 +205,7 @@ func _check_result_demoted() -> void:
 	var instance := await _check_scene(RESULT_SCENE, false)
 	if instance == null:
 		return
-	var trend = instance.find_child("TierTrend", true, false)
+	var trend: Node = instance.find_child("TierTrend", true, false)
 	_expect(
 		trend != null and str(trend.text) == TranslationServer.translate("ui.result.demoted"),
 		"跨段位下降应提示降级",

@@ -28,7 +28,7 @@ const SCENES := [
 
 
 func _ready() -> void:
-	for path in SCENES:
+	for path: Variant in SCENES:
 		await _check_scene(path, true)
 	await _check_room_seat_grid()
 	await _check_room_ready_toggle()
@@ -110,13 +110,13 @@ func _ready() -> void:
 
 ## 战斗只读卡（CombatOwnRow / CombatOpponentRow）同样触发详情。
 func _check_combat_detail(instance: Node) -> void:
-	var detail = instance.find_child("MinionDetailPanel", true, false)
-	var own_row = instance.find_child("CombatOwnRow", true, false)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+	var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	if detail == null or own_row == null or opponent_row == null:
 		_expect(false, "战斗视图缺少详情面板或随从行")
 		return
-	for row in [own_row, opponent_row]:
+	for row: Variant in [own_row, opponent_row]:
 		if row.get_child_count() == 0:
 			_expect(false, "战斗随从行为空")
 			continue
@@ -145,8 +145,8 @@ func _check_detail_without_stats() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var detail = instance.find_child("MinionDetailPanel", true, false)
-	var card = instance.find_child("BoardMinion0", true, false)
+	var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
 	if detail == null or card == null:
 		_expect(false, "对局场景缺少详情面板或棋盘随从")
 	else:
@@ -162,7 +162,7 @@ func _check_detail_without_stats() -> void:
 			text.contains(CardDB.display_text("bruce-lee")),
 			"缺少 stats 时仍应显示介绍：%s" % text,
 		)
-		for absent in [
+		for absent: Variant in [
 			TranslationServer.translate("enum.stat_layer.initial"),
 			TranslationServer.translate("enum.stat_layer.permanent"),
 			TranslationServer.translate("enum.stat_layer.aura"),
@@ -235,14 +235,14 @@ func _check_minion_detail_dense() -> void:
 	GameStore.view = view
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance != null:
-		var detail = instance.find_child("MinionDetailPanel", true, false)
-		var card = instance.find_child("BoardMinion0", true, false)
+		var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+		var card: Node = instance.find_child("BoardMinion0", true, false)
 		if detail == null or card == null:
 			_expect(false, "密集来源用例缺少详情面板或棋盘随从")
 		else:
 			await _hover(instance, card, card.size / 2)
 			var text := _node_text(detail)
-			for name in names:
+			for name: Variant in names:
 				_expect(text.contains(name), "密集来源详情应包含「%s」：%s" % [name, text])
 			_expect(
 				is_equal_approx(
@@ -252,29 +252,29 @@ func _check_minion_detail_dense() -> void:
 				"超过 8 行来源时详情宽度应为 360，实际 %.1f"
 				% detail.custom_minimum_size.x,
 			)
-			var rows := detail.find_children("DetailStatSourceRow*", "HBoxContainer", true, false)
+			var rows: Variant = detail.find_children("DetailStatSourceRow*", "HBoxContainer", true, false)
 			_expect(rows.size() == 10, "应渲染 10 行来源，实际 %d" % rows.size())
-			var columns := detail.find_children(
+			var columns: Variant = detail.find_children(
 				"DetailStatSourceColumns*", "HBoxContainer", true, false
 			)
 			_expect(columns.size() == 3, "三层来源应各分两列，实际 %d 组" % columns.size())
-			for column in columns:
+			for column: Variant in columns:
 				_expect(column.get_child_count() == 2,
 					"每组来源应有两个列容器，实际 %d" % column.get_child_count())
 				if column.get_child_count() != 2:
 					continue
-				var left := column.get_child(0)
-				var right := column.get_child(1)
-				var count := left.get_child_count() + right.get_child_count()
+				var left: Variant = column.get_child(0)
+				var right: Variant = column.get_child(1)
+				var count: Variant = left.get_child_count() + right.get_child_count()
 				_expect(
 					left.get_child_count() == int(ceil(float(count) / 2.0)),
 					"左列应取 ceil(n/2)，n=%d，实际左列 %d" % [count, left.get_child_count()],
 				)
-			var box := detail.get_child(0)
-			var total_panel := detail.find_child("DetailStatTotalPanel", true, false)
-			var aura_layer := detail.find_child("DetailStatLayer_aura", true, false)
-			var permanent_layer := detail.find_child("DetailStatLayer_permanent", true, false)
-			var turn_layer := detail.find_child("DetailStatLayer_turn", true, false)
+			var box: Variant = detail.get_child(0)
+			var total_panel: Node = detail.find_child("DetailStatTotalPanel", true, false)
+			var aura_layer: Node = detail.find_child("DetailStatLayer_aura", true, false)
+			var permanent_layer: Node = detail.find_child("DetailStatLayer_permanent", true, false)
+			var turn_layer: Node = detail.find_child("DetailStatLayer_turn", true, false)
 			var expected_names := {
 				"aura": [CardDB.display_name("aristotle")],
 				"permanent": [
@@ -306,7 +306,7 @@ func _check_minion_detail_dense() -> void:
 			}
 			_expect(box is VBoxContainer, "详情面板内容应为 VBoxContainer")
 			if box is VBoxContainer:
-				for group in [
+				for group: Variant in [
 					["aura", aura_layer, permanent_layer],
 					["permanent", permanent_layer, turn_layer],
 					["turn", turn_layer, total_panel],
@@ -314,7 +314,7 @@ func _check_minion_detail_dense() -> void:
 					var layer: String = group[0]
 					var layer_node: Node = group[1]
 					var next_node: Node = group[2]
-					var columns_node := detail.find_child(
+					var columns_node: Variant = detail.find_child(
 						"DetailStatSourceColumns_%s" % layer, true, false
 					)
 					_expect_between(
@@ -346,9 +346,9 @@ func _check_minion_detail_dense() -> void:
 	GameStore.view = view.duplicate(true)
 	var phone := await _check_scene("res://pages/game/game.tscn", false)
 	if phone != null:
-		var phone_detail = phone.find_child("MinionDetailPanel", true, false)
-		var phone_card = phone.find_child("BoardMinion0", true, false)
-		var phone_layer = phone.find_child("MinionDetailLayer", true, false)
+		var phone_detail: Node = phone.find_child("MinionDetailPanel", true, false)
+		var phone_card: Node = phone.find_child("BoardMinion0", true, false)
+		var phone_layer: Node = phone.find_child("MinionDetailLayer", true, false)
 		if phone_detail == null or phone_card == null or phone_layer == null:
 			_expect(false, "手机档位缺少详情面板、棋盘随从或详情层")
 		else:
@@ -369,7 +369,7 @@ func _check_minion_detail_dense() -> void:
 				).is_empty(),
 				"手机档位来源区应保持单列",
 			)
-			for name in names:
+			for name: Variant in names:
 				_expect(phone_text.contains(name),
 					"手机档位来源详情应包含「%s」：%s" % [name, phone_text])
 		phone.queue_free()
@@ -406,8 +406,8 @@ func _check_minion_detail_unknown_source() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var detail = instance.find_child("MinionDetailPanel", true, false)
-	var card = instance.find_child("BoardMinion0", true, false)
+	var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
 	if detail == null or card == null:
 		_expect(false, "缺失来源用例缺少详情面板或棋盘随从")
 	else:
@@ -419,7 +419,7 @@ func _check_minion_detail_unknown_source() -> void:
 		)
 		_expect(not text.contains("no-such-card"), "来源行不应泄露卡牌 id：%s" % text)
 		_expect(not text.contains("unknown"), "未知 kind 不应泄露原始 id：%s" % text)
-		var rows := detail.find_children("DetailStatSourceRow*", "HBoxContainer", true, false)
+		var rows: Variant = detail.find_children("DetailStatSourceRow*", "HBoxContainer", true, false)
 		_expect(rows.size() == 2, "应渲染 2 行来源，实际 %d" % rows.size())
 		if not rows.is_empty():
 			_expect(
@@ -564,16 +564,16 @@ func _check_room_seat_grid() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var grid = instance.find_child("RoomSeatGrid", true, false)
+	var grid: Node = instance.find_child("RoomSeatGrid", true, false)
 	_expect(grid != null, "房间页缺少 RoomSeatGrid")
 	if grid != null:
 		_expect(int(grid.columns) == 4, "座位网格应为 4 列，实际 %s" % str(grid.columns))
 		_expect(grid.get_child_count() == 8, "座位网格应固定 8 格，实际 %d" % grid.get_child_count())
 		var named := 0
 		var empty := 0
-		var self_cell = null
-		for child in grid.get_children():
-			var raw = child.get("player_id")
+		var self_cell: Variant = null
+		for child: Variant in grid.get_children():
+			var raw: Variant = child.get("player_id")
 			var player_id := "" if raw == null else str(raw)
 			if player_id == "":
 				empty += 1
@@ -595,11 +595,11 @@ func _check_room_seat_grid() -> void:
 			not _node_text(instance).contains(GameStore.room_code),
 			"房间页不应展示房间码 %s：%s" % [GameStore.room_code, _node_text(instance)],
 		)
-		var seat_five = grid.get_child(5)
-		var seat_five_id = seat_five.get("player_id")
+		var seat_five: Variant = grid.get_child(5)
+		var seat_five_id: Variant = seat_five.get("player_id")
 		_expect(seat_five_id != null and str(seat_five_id) == "p2", "座位号应按下标对齐")
 		if self_cell != null:
-			var style = self_cell.get_theme_stylebox("panel")
+			var style: Variant = self_cell.get_theme_stylebox("panel")
 			_expect(
 				style is StyleBoxFlat
 				and (style as StyleBoxFlat).border_color == UITheme.color("color-accent"),
@@ -624,7 +624,7 @@ func _check_room_ready_toggle() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var ready = instance.find_child("ReadyButton", true, false)
+	var ready: Node = instance.find_child("ReadyButton", true, false)
 	_expect(ready != null, "房间页缺少 ReadyButton")
 	if ready != null:
 		_expect(
@@ -654,12 +654,12 @@ func _check_room_ready_toggle() -> void:
 	_fake_connect()
 	var host_instance := await _check_scene("res://pages/room/room.tscn", false)
 	if host_instance != null:
-		var host_ready = host_instance.find_child("ReadyButton", true, false)
+		var host_ready: Node = host_instance.find_child("ReadyButton", true, false)
 		_expect(
 			host_ready == null or not host_ready.is_visible_in_tree(),
 			"房主不应看到准备按钮"
 		)
-		var status_icon = host_instance.find_child("ReadyStatus", true, false)
+		var status_icon: Node = host_instance.find_child("ReadyStatus", true, false)
 		_expect(
 			status_icon != null
 			and str(status_icon.tooltip_text) == TranslationServer.translate("ui.room.seat_ready"),
@@ -681,8 +681,8 @@ func _check_room_start_disabled_reasons() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var start = instance.find_child("StartButton", true, false)
-	var status = instance.find_child("StatusLabel", true, false)
+	var start: Node = instance.find_child("StartButton", true, false)
+	var status: Node = instance.find_child("StatusLabel", true, false)
 	_expect(start != null and start.is_visible_in_tree(), "房主应看到开始按钮")
 	_expect(status != null, "房间页缺少状态行 StatusLabel")
 	if start != null and status != null:
@@ -745,8 +745,8 @@ func _check_room_bot_fill_label() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var button = instance.find_child("BotFillButton", true, false)
-	var meta = instance.find_child("RoomMeta", true, false)
+	var button: Node = instance.find_child("BotFillButton", true, false)
+	var meta: Node = instance.find_child("RoomMeta", true, false)
 	_expect(button != null, "房间页缺少 BotFillButton")
 	_expect(meta != null, "房间页缺少 RoomMeta")
 	if button != null and meta != null:
@@ -807,12 +807,12 @@ func _check_room_leave_confirm() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var leave = instance.find_child("LeaveButton", true, false)
+	var leave: Node = instance.find_child("LeaveButton", true, false)
 	_expect(leave != null, "房间页缺少 LeaveButton")
 	if leave != null:
 		leave.pressed.emit()
 		await get_tree().process_frame
-		var dialog = instance.find_child("LeaveConfirm", true, false)
+		var dialog: Node = instance.find_child("LeaveConfirm", true, false)
 		_expect(dialog != null, "点离开应出现确认对话框")
 		if dialog != null:
 			_expect(dialog.visible, "离开确认对话框应可见")
@@ -820,7 +820,7 @@ func _check_room_leave_confirm() -> void:
 				str(dialog.dialog_text) == TranslationServer.translate("ui.room.leave_confirm"),
 				"确认文案应为确定离开房间吗？实际：%s" % str(dialog.dialog_text),
 			)
-			var cancel_button = dialog.get_cancel_button()
+			var cancel_button: Variant = dialog.get_cancel_button()
 			_expect(cancel_button != null, "确认对话框应有取消按钮")
 			if cancel_button != null:
 				cancel_button.pressed.emit()
@@ -856,7 +856,7 @@ func _check_game() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	for index in [0, 1, 3, 5]:
+	for index: Variant in [0, 1, 3, 5]:
 		var name := "ShopSlot%d" % index
 		_expect(instance.find_child(name, true, false) != null, "对局场景缺少 %s" % name)
 	_expect(
@@ -867,12 +867,12 @@ func _check_game() -> void:
 		instance.find_child("ShopSlot4", true, false) == null,
 		"空商店槽不应渲染占位",
 	)
-	var detail = instance.find_child("MinionDetailPanel", true, false)
-	var detail_layer = instance.find_child("MinionDetailLayer", true, false)
+	var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var detail_layer: Node = instance.find_child("MinionDetailLayer", true, false)
 	_expect(detail != null, "对局页应有随从详情面板")
 	_expect(detail != null and not detail.is_visible_in_tree(), "详情面板默认隐藏")
 	_expect(detail_layer != null and not detail_layer.is_visible_in_tree(), "详情层默认隐藏")
-	var card = instance.find_child("BoardMinion0", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
 	if detail != null and card != null:
 		await _hover(instance, card, Vector2(card.size.x / 2, card.size.y * 0.3))
 		_expect(detail.is_visible_in_tree(), "悬停棋盘随从应显示详情面板")
@@ -884,7 +884,7 @@ func _check_game() -> void:
 			TranslationServer.translate("ui.game.detail.stat.turn"),
 			TranslationServer.translate("ui.game.detail.stat.total"),
 		]
-		for expected in [
+		for expected: Variant in [
 			stat_order[0],
 			stat_order[1],
 			stat_order[2],
@@ -899,7 +899,7 @@ func _check_game() -> void:
 		]:
 			_expect(text.contains(expected), "详情面板应包含「%s」：%s" % [expected, text])
 		var previous := -1
-		for label in stat_order:
+		for label: Variant in stat_order:
 			var position := text.find(label)
 			_expect(position > previous, "数值构成顺序应以「%s」推进：%s" % [label, text])
 			previous = position
@@ -908,7 +908,7 @@ func _check_game() -> void:
 		_expect_stat_values(detail, "", "permanent", ["+1", "+3"], stat_order[2])
 		_expect_stat_values(detail, "", "turn", ["+0", "+0"], stat_order[3])
 		_expect_stat_values(detail, "DetailStatTotal", "", ["6", "11"], stat_order[4])
-		var total_panel = detail.find_child("DetailStatTotalPanel", true, false)
+		var total_panel: Node = detail.find_child("DetailStatTotalPanel", true, false)
 		_expect(total_panel != null, "合计行应带 ink-700 底色容器")
 		if total_panel != null:
 			var total_style := total_panel.get_theme_stylebox("panel") as StyleBoxFlat
@@ -916,12 +916,12 @@ func _check_game() -> void:
 				total_style != null and total_style.bg_color == UITheme.color("ink-700"),
 				"合计行底色应为 ink-700",
 			)
-		var box := detail.get_child(0)
+		var box: Variant = detail.get_child(0)
 		_expect(box is VBoxContainer, "详情面板内容应为 VBoxContainer")
 		if box is VBoxContainer:
-			var aura_layer := detail.find_child("DetailStatLayer_aura", true, false)
-			var permanent_layer := detail.find_child("DetailStatLayer_permanent", true, false)
-			var turn_layer := detail.find_child("DetailStatLayer_turn", true, false)
+			var aura_layer: Node = detail.find_child("DetailStatLayer_aura", true, false)
+			var permanent_layer: Node = detail.find_child("DetailStatLayer_permanent", true, false)
+			var turn_layer: Node = detail.find_child("DetailStatLayer_turn", true, false)
 			var aura_row := _expect_source_row(
 				detail, "aura", 0, CardDB.display_name("aristotle"), ["+0", "+1"]
 			)
@@ -949,7 +949,7 @@ func _check_game() -> void:
 			_expect_between(
 				box, turn_layer, total_panel, null, "合计应在层小计与来源之后"
 			)
-		for absent in [
+		for absent: Variant in [
 			TranslationServer.translate("enum.stat_layer.damage"),
 			TranslationServer.translate("ui.game.detail.current"),
 		]:
@@ -973,7 +973,7 @@ func _check_game() -> void:
 		await _hover(instance, card, Vector2(card.size.x / 2, card.size.y + 24))
 		_expect(not detail.is_visible_in_tree(), "移出棋盘随从矩形应隐藏详情面板")
 	# 商店卡：原始数值与类型写在卡面，悬停详情挂在卡片左右且不覆盖卡片。
-	var shop_card = instance.find_child("ShopSlot0", true, false)
+	var shop_card: Node = instance.find_child("ShopSlot0", true, false)
 	if detail != null and shop_card != null:
 		var shop_text := _node_text(shop_card)
 		_expect(
@@ -999,7 +999,7 @@ func _check_game() -> void:
 		await _push_motion(instance, Vector2(-40, -40))
 		_expect(not detail.is_visible_in_tree(), "移出商店卡矩形应隐藏详情面板")
 	# 生命与金币随英雄行展示：英雄卡只显示当前生命，金币在英雄侧列。
-	var hero_card = instance.find_child("HeroCard", true, false)
+	var hero_card: Node = instance.find_child("HeroCard", true, false)
 	var hero_text := "缺失" if hero_card == null else _node_text(hero_card)
 	_expect(
 		hero_card != null and hero_text.contains("35"),
@@ -1010,7 +1010,7 @@ func _check_game() -> void:
 		and not hero_text.contains(TranslationServer.translate("enum.era.primitive")),
 		"英雄卡不应再显示时代，实际：%s" % hero_text,
 	)
-	var gold_tile = instance.find_child("RecruitGoldTile", true, false)
+	var gold_tile: Node = instance.find_child("RecruitGoldTile", true, false)
 	_expect(
 		gold_tile != null and str(gold_tile.text).contains("6"),
 		"招募河道应显示金币 6，实际：%s" % ("缺失" if gold_tile == null else gold_tile.text),
@@ -1033,10 +1033,10 @@ func _check_game_layout() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var rail = instance.find_child("PlayersRail", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	_expect(rail != null and rail.get_child_count() == 8, "积分榜应有 8 个座位")
-	var recruit = instance.find_child("RecruitPanel", true, false)
-	var combat = instance.find_child("CombatPanel", true, false)
+	var recruit: Node = instance.find_child("RecruitPanel", true, false)
+	var combat: Node = instance.find_child("CombatPanel", true, false)
 	_expect(recruit != null and recruit.visible, "招募阶段应显示招募视图")
 	_expect(combat != null and not combat.visible, "招募阶段不应显示战斗视图")
 	_expect(
@@ -1047,16 +1047,16 @@ func _check_game_layout() -> void:
 		instance.find_child("OpponentsRow", true, false) == null,
 		"招募中区不含对手席位行",
 	)
-	var shop = instance.find_child("ShopPanel", true, false)
-	var board_panel = instance.find_child("BoardPanel", true, false)
-	var hand = instance.find_child("HandStrip", true, false)
+	var shop: Node = instance.find_child("ShopPanel", true, false)
+	var board_panel: Node = instance.find_child("BoardPanel", true, false)
+	var hand: Node = instance.find_child("HandStrip", true, false)
 	_expect(shop != null and recruit.is_ancestor_of(shop), "商店应位于招募中区")
 	_expect(board_panel != null and board_panel.get_parent() == recruit, "我方棋盘应位于招募中区")
 	if shop != null:
 		_expect(not _node_text(shop).contains("商店"), "商店面板不再显示标题")
 	if board_panel != null:
 		_expect(not _node_text(board_panel).contains("我方棋盘"), "棋盘面板不再显示标题")
-	var center = instance.find_child("CenterPanel", true, false)
+	var center: Node = instance.find_child("CenterPanel", true, false)
 	_expect(hand != null and hand.get_parent() == center, "手牌应位于中区（招募与战斗共用）")
 	if shop != null and board_panel != null:
 		_expect(
@@ -1065,12 +1065,12 @@ func _check_game_layout() -> void:
 		)
 	if hand != null and combat != null:
 		_expect(hand.get_index() > combat.get_index(), "手牌应位于战斗视图之下")
-	var board = instance.find_child("BoardRow", true, false)
+	var board: Node = instance.find_child("BoardRow", true, false)
 	_expect(board != null and board.get_child_count() == 4, "棋盘只应渲染实际随从，实际 %s"
 		% ("null" if board == null else str(board.get_child_count())))
 	_expect(instance.find_child("EmptySlot", true, false) == null, "棋盘不再渲染空位")
 	var expected_card := Vector2(112, 146)
-	for node_name in ["ShopSlot0", "ShopSlot3", "BoardMinion0", "HandCard0"]:
+	for node_name: Variant in ["ShopSlot0", "ShopSlot3", "BoardMinion0", "HandCard0"]:
 		var card_node: Control = instance.find_child(node_name, true, false)
 		_expect(card_node != null, "布局中缺少 %s" % node_name)
 		if card_node != null:
@@ -1078,13 +1078,13 @@ func _check_game_layout() -> void:
 				card_node.custom_minimum_size == expected_card,
 				"%s 应为 112×146，实际 %s" % [node_name, card_node.custom_minimum_size]
 			)
-	var board_scroll = instance.find_child("BoardScroll", true, false)
+	var board_scroll: Node = instance.find_child("BoardScroll", true, false)
 	_expect(
 		board_scroll != null and is_equal_approx(board_scroll.custom_minimum_size.y, 146.0),
 		"棋盘滚动高度应为 card-height"
 	)
 	# 商店与棋盘卡不显示介绍；手牌保留介绍，且仍在名称上方。
-	for no_desc_node in ["ShopSlot0", "BoardMinion0"]:
+	for no_desc_node: Variant in ["ShopSlot0", "BoardMinion0"]:
 		var plain_card: Control = instance.find_child(str(no_desc_node), true, false)
 		_expect(plain_card != null, "布局中缺少 %s" % str(no_desc_node))
 		if plain_card == null:
@@ -1117,8 +1117,8 @@ func _check_game_layout() -> void:
 				intro_desc.get_global_rect().end.y <= intro_name.get_global_rect().position.y + 1.0,
 				"HandCard0 的介绍应在名称上方",
 			)
-	var layout_detail = instance.find_child("MinionDetailPanel", true, false)
-	var board_minion = instance.find_child("BoardMinion0", true, false)
+	var layout_detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var board_minion: Node = instance.find_child("BoardMinion0", true, false)
 	if layout_detail != null and board_minion != null:
 		await _hover(instance, board_minion, board_minion.size / 2)
 		_expect(
@@ -1126,13 +1126,13 @@ func _check_game_layout() -> void:
 			"棋盘随从详情应显示介绍",
 		)
 		await _push_motion(instance, Vector2(-40, -40))
-	var hand_scroll = instance.find_child("HandScroll", true, false)
+	var hand_scroll: Node = instance.find_child("HandScroll", true, false)
 	_expect(
 		hand != null and is_equal_approx(hand.custom_minimum_size.y, 146.0),
 		"手牌行高度应为 card-height"
 	)
-	var hand_card_zero = instance.find_child("HandCard0", true, false)
-	var hand_slot_one = instance.find_child("HandSlot1", true, false)
+	var hand_card_zero: Node = instance.find_child("HandCard0", true, false)
+	var hand_slot_one: Node = instance.find_child("HandSlot1", true, false)
 	_expect(
 		hand_card_zero != null and hand_slot_one != null
 		and hand_card_zero.get_global_rect().get_center().x < hand_slot_one.get_global_rect().position.x,
@@ -1140,7 +1140,7 @@ func _check_game_layout() -> void:
 	)
 	if board != null:
 		_expect(board.get_global_rect().size.y <= 147.0, "棋盘 7 槽应保持单行")
-	var shop_zero = instance.find_child("ShopSlot0", true, false)
+	var shop_zero: Node = instance.find_child("ShopSlot0", true, false)
 	var shop_text := _node_text(shop_zero) if shop_zero != null else ""
 	_expect(
 		shop_text.contains(TranslationServer.translate("enum.playstyle.reptile")),
@@ -1184,8 +1184,8 @@ func _check_hand_overlap_layout() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var hand_row = instance.find_child("HandRow", true, false)
-	var hand_scroll = instance.find_child("HandScroll", true, false)
+	var hand_row: Node = instance.find_child("HandRow", true, false)
+	var hand_scroll: Node = instance.find_child("HandScroll", true, false)
 	_expect(hand_row != null, "对局页应存在手牌行")
 	_expect(
 		hand_row != null and hand_row.get_theme_constant("h_separation") == 0,
@@ -1246,7 +1246,7 @@ func _check_hand_overlap_layout() -> void:
 				last_card.get_global_rect().end.x <= hand_scroll.get_global_rect().end.x + 0.5,
 				"末张手牌不应超出滚动行右边界",
 			)
-	var hand_strip = instance.find_child("HandStrip", true, false)
+	var hand_strip: Node = instance.find_child("HandStrip", true, false)
 	_expect(
 		hand_strip != null and is_equal_approx(hand_strip.custom_minimum_size.y, 146.0),
 		"手牌行高度应保持 card-height",
@@ -1278,12 +1278,12 @@ func _check_hand_shows_server_stats() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var golden_card = instance.find_child("HandCard0", true, false)
+	var golden_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(golden_card != null, "应渲染金色手牌")
 	if golden_card != null:
-		var face = golden_card.find_child("CardFace", true, false)
-		var attack_label = face.find_child("CardAttack", true, false) if face != null else null
-		var health_label = face.find_child("CardHealth", true, false) if face != null else null
+		var face: Node = golden_card.find_child("CardFace", true, false)
+		var attack_label: Variant = face.find_child("CardAttack", true, false) if face != null else null
+		var health_label: Variant = face.find_child("CardHealth", true, false) if face != null else null
 		_expect(attack_label != null and attack_label.text == "7", "手牌金色应显示继承后的攻击力 7")
 		_expect(health_label != null and health_label.text == "12", "手牌金色应显示继承后的生命值 12")
 		var top_row := face.find_child("CardTopRow", true, false) as CardTopRow if face != null else null
@@ -1294,11 +1294,11 @@ func _check_hand_shows_server_stats() -> void:
 		)
 		_expect(bool(golden_card.payload.get("golden", false)), "手牌拖拽数据应带金色标记")
 		_expect(str(golden_card.payload.get("instanceId", "")) == "2001", "手牌拖拽数据应带实例编号")
-	var effect_card = instance.find_child("HandCard1", true, false)
+	var effect_card: Node = instance.find_child("HandCard1", true, false)
 	_expect(effect_card != null, "应渲染效果牌")
 	if effect_card != null:
-		var effect_face = effect_card.find_child("CardFace", true, false)
-		var effect_attack = effect_face.find_child("CardAttack", true, false) if effect_face != null else null
+		var effect_face: Node = effect_card.find_child("CardFace", true, false)
+		var effect_attack: Variant = effect_face.find_child("CardAttack", true, false) if effect_face != null else null
 		_expect(effect_attack != null and effect_attack.text == "—", "效果牌不显示身材")
 	instance.queue_free()
 	await get_tree().process_frame
@@ -1321,11 +1321,11 @@ func _check_hand_reward_card_badge() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var card = instance.find_child("HandCard0", true, false)
+	var card: Node = instance.find_child("HandCard0", true, false)
 	_expect(card != null, "应渲染奖励牌")
 	if card != null:
-		var face = card.find_child("CardFace", true, false)
-		var badge = face.find_child("CardBadge", true, false) if face != null else null
+		var face: Node = card.find_child("CardFace", true, false)
+		var badge: Variant = face.find_child("CardBadge", true, false) if face != null else null
 		_expect(badge != null and badge.text == "4", "奖励牌角标应显示锁定星级 4")
 		_expect(
 			str(card.tooltip_text) == tr("ui.game.reward_card.text") % 4,
@@ -1352,12 +1352,12 @@ func _check_hand_hover() -> void:
 	_expect(card is HandCard, "布局中缺少 HandCard0")
 	if card is HandCard:
 		var slot: Control = card.get_parent() as Control
-		var row = instance.find_child("HandRow", true, false)
+		var row: Node = instance.find_child("HandRow", true, false)
 		var top_left: Vector2 = card.get_global_rect().position
 		var payload_before: Dictionary = (card as HandCard).payload.duplicate()
 		var order_before: Array = []
 		if row != null:
-			for child in row.get_children():
+			for child: Variant in row.get_children():
 				order_before.append(str(child.name))
 		await _push_motion(instance, Vector2(-40, -40))
 		await _hover(instance, card, card.size / 2)
@@ -1379,7 +1379,7 @@ func _check_hand_hover() -> void:
 		_expect((card as HandCard).payload == payload_before, "悬停不应改变拖拽数据")
 		var order_after: Array = []
 		if row != null:
-			for child in row.get_children():
+			for child: Variant in row.get_children():
 				order_after.append(str(child.name))
 		_expect(order_after == order_before, "悬停不应改变手牌顺序")
 		await _push_motion(instance, Vector2(-40, -40))
@@ -1464,7 +1464,7 @@ func _check_hand_hover_overlap_strip() -> void:
 		if card0 is HandCard and (card0 as HandCard).drag_allowed:
 			var top_left: Vector2 = card0.get_global_rect().position
 			var strip := top_left + Vector2(card0.size.x - 16.0, card0.size.y / 2.0)
-			var viewport = playing.get_viewport()
+			var viewport: Variant = playing.get_viewport()
 			await _push_motion(playing, Vector2(-40, -40))
 			await _hover(playing, card0, card0.size / 2)
 			await _push_motion(playing, strip)
@@ -1529,42 +1529,42 @@ func _check_combat_layout() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var recruit = instance.find_child("RecruitPanel", true, false)
-	var combat = instance.find_child("CombatPanel", true, false)
+	var recruit: Node = instance.find_child("RecruitPanel", true, false)
+	var combat: Node = instance.find_child("CombatPanel", true, false)
 	_expect(combat != null and combat.visible, "战斗阶段应显示战斗视图")
 	_expect(recruit != null and not recruit.visible, "战斗阶段不应显示招募视图")
-	var hand_panel = instance.find_child("HandStrip", true, false)
+	var hand_panel: Node = instance.find_child("HandStrip", true, false)
 	_expect(hand_panel != null and hand_panel.visible, "演示期间手牌仍应可见")
-	var turn_label = instance.find_child("CombatTurnLabel", true, false)
+	var turn_label: Node = instance.find_child("CombatTurnLabel", true, false)
 	var turn_text := TranslationServer.translate("ui.game.side_panel.turn") % 3
 	_expect(
 		turn_label != null and turn_label.text == turn_text,
 		"动作播完前河道只显示回合数，实际「%s」" % ("" if turn_label == null else turn_label.text),
 	)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	_expect(opponent_row != null and opponent_row.get_child_count() == 2, "对手随从行应为 2 张")
-	var own_row = instance.find_child("CombatOwnRow", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
 	_expect(own_row != null and own_row.get_child_count() == 3, "我方随从行应为 3 张")
-	for row in [opponent_row, own_row]:
+	for row: Variant in [opponent_row, own_row]:
 		if row != null and row.get_child_count() > 0:
 			_expect(
 				(row.get_child(0) as Control).custom_minimum_size == Vector2(112, 146),
 				"战斗只读卡应为 112×146",
 			)
-	var end_button = instance.find_child("RecruitEndButton", true, false)
+	var end_button: Node = instance.find_child("RecruitEndButton", true, false)
 	_expect(
 		end_button == null or not end_button.is_visible_in_tree(),
 		"战斗阶段不应显示结束招募按钮",
 	)
-	var power_button = instance.find_child("HeroPowerButton0", true, false)
+	var power_button: Node = instance.find_child("HeroPowerButton0", true, false)
 	_expect(power_button != null and not power_button.visible, "演示期间不应显示英雄技能按钮")
-	var passive_mark = instance.find_child("HeroPassive0", true, false)
+	var passive_mark: Node = instance.find_child("HeroPassive0", true, false)
 	_expect(
 		passive_mark != null and passive_mark.is_visible_in_tree(),
 		"演示期间被动技能标记应保留",
 	)
 	_expect(instance.find_child("ShopPanel", true, false) != null, "商店节点仍在招募面板内")
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(hand_card != null and not hand_card.drag_allowed, "演示期间手牌不可拖动")
 	await _check_combat_no_skip_entry(instance)
 	await _check_combat_detail(instance)
@@ -1615,8 +1615,8 @@ func _check_drop_gate() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var board_row = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	if hand_card != null and board_row != null:
 		var payload: Dictionary = hand_card.payload.duplicate()
 		var captured: Array = []
@@ -1654,7 +1654,7 @@ func _check_combat_reborn_reappears() -> void:
 	if instance == null:
 		_clear_combat()
 		return
-	var own_row = instance.find_child("CombatOwnRow", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
 	_expect(own_row != null and own_row.get_child_count() == 2, "阵亡前我方行应为 2 张")
 	if own_row != null:
 		# 开战画面结束后才开始计数。
@@ -1706,7 +1706,7 @@ func _check_summon_inserts_at_alive_rank() -> void:
 	playback.advance(320.0)
 	playback.advance(320.0)
 	var ids: Array = []
-	for minion in playback.own:
+	for minion: Variant in playback.own:
 		ids.append(str(minion.get("minionId", "")))
 	# 存活序列此时是 mi_1、mi_2；rank 1 应插在 mi_2 之前，即向量下标 2
 	# （mi_0 的阵亡条目仍占向量下标 0）。
@@ -1731,9 +1731,9 @@ func _check_board_stealth_badge() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var stealth_card = instance.find_child("BoardMinion0", true, false)
-	var plain_card = instance.find_child("BoardMinion1", true, false)
-	var veil = stealth_card.find_child("StealthVeil", true, false) if stealth_card != null else null
+	var stealth_card: Node = instance.find_child("BoardMinion0", true, false)
+	var plain_card: Node = instance.find_child("BoardMinion1", true, false)
+	var veil: Variant = stealth_card.find_child("StealthVeil", true, false) if stealth_card != null else null
 	_expect(veil != null, "潜行随从应在封面上压蒙版")
 	if veil != null:
 		var veil_rect: Rect2 = (veil as Control).get_global_rect()
@@ -1765,8 +1765,8 @@ func _check_stale_combat_not_shown() -> void:
 	if instance == null:
 		_clear_combat()
 		return
-	var own_row = instance.find_child("CombatOwnRow", true, false)
-	var turn_label = instance.find_child("CombatTurnLabel", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
+	var turn_label: Node = instance.find_child("CombatTurnLabel", true, false)
 	var view_turn := int(view.get("turn", GameStore.turn))
 	var turn_text := TranslationServer.translate("ui.game.side_panel.turn") % view_turn
 	_expect(own_row != null and own_row.get_child_count() == 0, "上一回合战报不应渲染随从行")
@@ -1783,7 +1783,7 @@ func _check_stale_combat_not_shown() -> void:
 	GameStore.last_combat_turn = 4
 	var fresh := await _check_scene("res://pages/game/game.tscn", false)
 	if fresh != null:
-		var fresh_row = fresh.find_child("CombatOwnRow", true, false)
+		var fresh_row: Node = fresh.find_child("CombatOwnRow", true, false)
 		_expect(fresh_row != null and fresh_row.get_child_count() == 3, "本回合战报应渲染 3 张随从")
 		fresh.queue_free()
 		await get_tree().process_frame
@@ -1808,7 +1808,7 @@ func _check_combat_placeholder_cleared() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	_expect(_placeholder_count(opponent_row) == 1, "战报未到时对手行应显示 1 条等待提示")
 
 	# 战报到达（生产路径由 `CombatResult` 消息写入）。
@@ -1848,14 +1848,14 @@ func _check_board_capacity_from_view() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	_expect(board_row != null and board_row.get_child_count() == 2,
 		"容量为 5 时棋盘只应渲染 2 个随从，实际 %s" % ("null" if board_row == null else str(board_row.get_child_count())))
 	_expect(instance.find_child("BoardHint", true, false) == null, "棋盘不再显示「随从 x/x」提示")
 	_expect(board_row != null and not board_row.board_full, "2/5 不应判定为满场")
 
 	# 空棋盘不渲染占位，但整行拖放区必须保留，否则随从无法首次上场。
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	view["self"]["board"] = []
 	GameStore.view = view
 	GameStore.view_changed.emit()
@@ -1895,8 +1895,8 @@ func _check_combat_playback() -> void:
 	var instance := await _combat_instance("2030-01-01T00:00:00Z")
 	if instance == null:
 		return
-	var own_row = instance.find_child("CombatOwnRow", true, false)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	if own_row == null or opponent_row == null:
 		_expect(false, "战斗视图缺少随从行")
 		instance.queue_free()
@@ -2100,14 +2100,14 @@ func _check_sfx_combat() -> void:
 
 
 func _sfx_played(cue: String) -> bool:
-	for entry in Sfx.cue_log:
+	for entry: Variant in Sfx.cue_log:
 		if str(entry.get("cue", "")) == cue:
 			return bool(entry.get("played", false))
 	return false
 
 
 func _sfx_card_id(cue: String) -> String:
-	for entry in Sfx.cue_log:
+	for entry: Variant in Sfx.cue_log:
 		if str(entry.get("cue", "")) == cue:
 			return str(entry.get("cardId", ""))
 	return ""
@@ -2118,8 +2118,8 @@ func _check_combat_clash_after_tail() -> void:
 	var instance := await _combat_instance("2030-01-01T00:00:00Z")
 	if instance == null:
 		return
-	var turn_label = instance.find_child("CombatTurnLabel", true, false)
-	var clash = instance.find_child("CombatHeroClash", true, false)
+	var turn_label: Node = instance.find_child("CombatTurnLabel", true, false)
+	var clash: Node = instance.find_child("CombatHeroClash", true, false)
 	var turn_text := TranslationServer.translate("ui.game.side_panel.turn") % 3
 	# 开战画面结束后才开始计数。
 	instance._process(CombatIntro.INTRO_MS / 1000.0 + 0.1)
@@ -2182,10 +2182,10 @@ func _check_combat_replays_from_start() -> void:
 		Sfx.count_cue(Sfx.CUE_COMBAT_END) == 0,
 		"演示尚未播完不应播战斗结束音效",
 	)
-	var intro = instance.find_child("CombatIntro", true, false)
+	var intro: Node = instance.find_child("CombatIntro", true, false)
 	_expect(intro != null and intro.visible, "重连进入战斗也应显示开战画面")
-	var own_row = instance.find_child("CombatOwnRow", true, false)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	_expect(
 		own_row != null and own_row.get_child_count() == 3,
 		"重连应从第一帧开始，召唤不应预先落地：实际 %d 张"
@@ -2244,12 +2244,12 @@ func _check_hand_drag_emits_position() -> void:
 		instance.drag_gate(Protocol.PHASE_RECRUIT, false, false, true, false, true),
 		"招募阶段、视图新鲜、已连接且可打出时手牌应允许拖拽"
 	)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(hand_card != null, "对局场景缺少 HandCard0")
 	if hand_card != null:
 		_expect(hand_card.find_child("CardFace", true, false) != null, "手牌卡应使用统一卡面")
 		_expect(hand_card.find_child("CardName", true, false) != null, "手牌卡面应显示卡名")
-	var board_row = instance.find_child("BoardRow", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	_expect(board_row != null, "对局场景缺少 BoardRow")
 	if hand_card != null and board_row != null:
 		_expect(str(hand_card.payload.get("cardKind", "")) == "minion", "archimedes 是随从牌，cardKind 应为 minion")
@@ -2257,7 +2257,7 @@ func _check_hand_drag_emits_position() -> void:
 		# 直接以「允许拖拽」的姿态验证落点换算：指针在第二张卡左半边。
 		var payload: Dictionary = hand_card.payload.duplicate()
 		var second: Control = null
-		for child in board_row.get_children():
+		for child: Variant in board_row.get_children():
 			if child is Control and child.has_meta("minion_id"):
 				second = child
 		_expect(second != null, "棋盘应有两张随从卡")
@@ -2280,7 +2280,7 @@ func _check_hand_drag_emits_position() -> void:
 		# 落在第一张卡上 → 0；落在末尾空白 → 随从数。
 		var first: Control = null
 		var last: Control = null
-		for child in board_row.get_children():
+		for child: Variant in board_row.get_children():
 			if child is Control and child.has_meta("minion_id"):
 				if first == null:
 					first = child
@@ -2336,8 +2336,8 @@ func _check_hand_drag_cursor_rule() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	if board_row != null and hand_card != null:
 		var payload: Dictionary = hand_card.payload.duplicate()
 		# 卡片不足满槽时居中对齐，行内右侧仍是拖放区。
@@ -2404,12 +2404,12 @@ func _check_hand_drag_board_preview() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var last = instance.find_child("BoardMinion1", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var last: Node = instance.find_child("BoardMinion1", true, false)
 	_expect(hand_card != null and board_row != null and last != null, "场景应渲染手牌与两张棋盘随从")
 	if hand_card != null and board_row != null and last != null:
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		var payload: Dictionary = hand_card.payload.duplicate()
 		var gap_point := Vector2(
 			last.get_global_rect().end.x + 16.0,
@@ -2428,7 +2428,7 @@ func _check_hand_drag_board_preview() -> void:
 				"手牌落点占位应与卡片同为 112×146",
 			)
 			_expect(spacer.get_index() == 2, "落在末尾空白时占位应在两张随从卡之后")
-		var first = instance.find_child("BoardMinion0", true, false)
+		var first: Node = instance.find_child("BoardMinion0", true, false)
 		if first != null:
 			var first_point := Vector2(
 				first.get_global_rect().position.x + 8.0,
@@ -2491,8 +2491,8 @@ func _check_hand_drag_drops_on_board_blank() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(hand_card != null and bool(hand_card.drag_allowed), "手牌应允许拖拽")
 	_expect(board_row != null, "棋盘行应存在")
 	if hand_card != null and board_row != null:
@@ -2514,7 +2514,7 @@ func _check_hand_drag_drops_on_board_blank() -> void:
 		await _push_button(instance, start, true)
 		await _push_motion_held(instance, start + Vector2(24, 0), Vector2(24, 0))
 		await _push_motion_held(instance, target, target - start - Vector2(24, 0))
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		_expect(viewport.gui_is_dragging(), "超过拖拽阈值后应进入拖拽状态")
 		_expect(not hand_card.visible, "手牌拖起后原位置不应再显示该卡")
 		_expect(hand_card.scale.is_equal_approx(Vector2.ONE), "拖拽开始后手牌应复位尺寸")
@@ -2556,8 +2556,8 @@ func _check_hand_drag_drops_on_minion_card() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var minion_card = instance.find_child("BoardMinion0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var minion_card: Node = instance.find_child("BoardMinion0", true, false)
 	_expect(hand_card != null and minion_card != null, "场景应渲染手牌与棋盘随从卡")
 	if hand_card != null and minion_card != null:
 		var captured: Array = []
@@ -2572,7 +2572,7 @@ func _check_hand_drag_drops_on_minion_card() -> void:
 			var intent: Dictionary = captured[0]
 			_expect(str(intent.get("kind", "")) == Protocol.INTENT_PLAY_CARD, "落点意图应为出牌")
 			_expect(int(intent.get("position", -1)) == 0, "落在首张卡上应插到下标 0，实际 %s" % [intent])
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.gui_is_dragging():
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -2610,8 +2610,8 @@ func _check_effect_drag_drops_on_hand_minion() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var effect_node = instance.find_child("HandCard0", true, false)
-	var target_node = instance.find_child("HandCard1", true, false)
+	var effect_node: Node = instance.find_child("HandCard0", true, false)
+	var target_node: Node = instance.find_child("HandCard1", true, false)
 	_expect(effect_node != null and target_node != null, "场景应渲染效果牌与手牌随从")
 	if effect_node != null and target_node != null:
 		var captured: Array = []
@@ -2632,7 +2632,7 @@ func _check_effect_drag_drops_on_hand_minion() -> void:
 			var target: Dictionary = intent.get("target", {})
 			_expect(str(target.get("zone", "")) == "hand", "目标应带手牌区域")
 			_expect(str(target.get("id", "")) == "2002", "目标应带所选随从实例编号")
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.gui_is_dragging():
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -2654,11 +2654,11 @@ func _check_shop_drag_buys() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var shop_card = instance.find_child("ShopSlot0", true, false)
-	var sold_out = instance.find_child("ShopSlot1", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var hand_row = instance.find_child("HandStrip", true, false)
-	var board_panel = instance.find_child("BoardPanel", true, false)
+	var shop_card: Node = instance.find_child("ShopSlot0", true, false)
+	var sold_out: Node = instance.find_child("ShopSlot1", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var hand_row: Node = instance.find_child("HandStrip", true, false)
+	var board_panel: Node = instance.find_child("BoardPanel", true, false)
 	_expect(
 		shop_card is ShopCard and sold_out is ShopCard and hand_row is GameHandRow,
 		"场景应渲染商店卡、手牌卡与手牌行"
@@ -2693,13 +2693,13 @@ func _check_shop_drag_buys() -> void:
 		_expect(captured.is_empty(), "拖到棋盘不应购买，实际 %s" % [captured])
 
 		# 起手预览与棋盘一致：隐藏原卡并在原位放同尺寸透明占位，取消后恢复。
-		var shop_row = instance.find_child("ShopRow", true, false)
+		var shop_row: Node = instance.find_child("ShopRow", true, false)
 		_expect(shop_row != null, "商店应有槽位行")
 		if shop_row != null:
 			shop_card.force_drag(shop_card.payload.duplicate(), Control.new())
 			await get_tree().process_frame
 			_expect(not shop_card.visible, "商店卡拖起后原卡应隐藏")
-			var shop_spacer = shop_row.find_child("ShopDragSpacer", true, false)
+			var shop_spacer: Node = shop_row.find_child("ShopDragSpacer", true, false)
 			_expect(
 				shop_spacer != null
 					and (shop_spacer as Control).custom_minimum_size == shop_card.custom_minimum_size,
@@ -2709,7 +2709,7 @@ func _check_shop_drag_buys() -> void:
 				shop_row.get_child_count() == 5,
 				"占位应补齐被隐藏的原卡位，实际 %d" % shop_row.get_child_count(),
 			)
-			var drag_viewport = instance.get_viewport()
+			var drag_viewport: Variant = instance.get_viewport()
 			if drag_viewport != null and drag_viewport.has_method("gui_cancel_drag"):
 				drag_viewport.gui_cancel_drag()
 			await get_tree().process_frame
@@ -2720,7 +2720,7 @@ func _check_shop_drag_buys() -> void:
 			)
 
 		# 落点判定：购买带只覆盖贴底卡带，不可购买数据拒绝。
-		var band = hand_row.find_child("HandDropBand", true, false)
+		var band: Node = hand_row.find_child("HandDropBand", true, false)
 		_expect(band is HandDrop, "手牌行应有购买落点带")
 		if band is HandDrop:
 			var band_rect: Rect2 = (band as Control).get_global_rect()
@@ -2744,7 +2744,7 @@ func _check_shop_drag_buys() -> void:
 			band._drop_data(Vector2.ZERO, stale)
 			_expect(captured.is_empty(), "过期 epoch 不应购买，实际 %s" % [captured])
 
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.gui_is_dragging():
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -2766,9 +2766,9 @@ func _check_drag_preview_keeps_pointer() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var shop_card = instance.find_child("ShopSlot0", true, false)
-	var board_card = instance.find_child("BoardMinion0", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var shop_card: Node = instance.find_child("ShopSlot0", true, false)
+	var board_card: Node = instance.find_child("BoardMinion0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(
 		shop_card is ShopCard and board_card is BoardCard and hand_card is HandCard,
 		"场景应渲染商店、棋盘与手牌三种可拖拽卡片",
@@ -2856,8 +2856,8 @@ func _check_board_drag_sells_over_shop_slot() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var card = instance.find_child("BoardMinion0", true, false)
-	var shop_slot = instance.find_child("ShopSlot0", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
+	var shop_slot: Node = instance.find_child("ShopSlot0", true, false)
 	_expect(card is BoardCard and shop_slot != null, "场景应渲染棋盘随从卡与商店槽位")
 	if card is BoardCard and shop_slot is Control:
 		var captured: Array = []
@@ -2874,7 +2874,7 @@ func _check_board_drag_sells_over_shop_slot() -> void:
 			var intent: Dictionary = captured[0]
 			_expect(str(intent.get("kind", "")) == Protocol.INTENT_SELL_MINION, "落点意图应为出售")
 			_expect(str(intent.get("minionId", "")) == "mi_1", "出售意图应带随从 id")
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.gui_is_dragging():
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -2906,8 +2906,8 @@ func _check_board_drag_reorders() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var card = instance.find_child("BoardMinion1", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var card: Node = instance.find_child("BoardMinion1", true, false)
 	_expect(card is BoardCard, "棋盘随从卡应为 BoardCard")
 	if board_row != null and card is BoardCard:
 		var payload: Dictionary = card.payload.duplicate()
@@ -2920,14 +2920,14 @@ func _check_board_drag_reorders() -> void:
 		await get_tree().process_frame
 		_expect(board_row._drag_id == "mi_2", "拖拽开始通知应触发棋盘预览")
 		_expect(not card.visible, "拖起后原卡应隐藏，不留占位框")
-		var drag_spacer = board_row.find_child("BoardDragSpacer", true, false)
+		var drag_spacer: Node = board_row.find_child("BoardDragSpacer", true, false)
 		_expect(
 			drag_spacer != null and (drag_spacer as Control).custom_minimum_size == Vector2(112, 146),
 			"拖拽占位应与卡片同为 112×146",
 		)
 		# 占位下标要跳过隐藏原卡：gap 2（末尾）落在第 3 个非占位子节点之前。
 		_expect(board_row._gap_child_index(2) == 3, "末尾插入下标应换算到隐藏卡位之后")
-		var last = instance.find_child("BoardMinion2", true, false)
+		var last: Node = instance.find_child("BoardMinion2", true, false)
 		if last != null:
 			var local: Vector2 = board_row.get_global_transform().affine_inverse() * (
 				last.get_global_rect().end + Vector2(8, last.size.y * 0.5)
@@ -2944,7 +2944,7 @@ func _check_board_drag_reorders() -> void:
 				_expect(int(intent.get("fromIndex", -1)) == 1, "换位意图应带原下标 1")
 				_expect(int(intent.get("toIndex", -1)) == 2, "拖到末尾应插到下标 2，实际 %s" % [intent])
 		_expect(card.visible, "落点后应恢复原卡可见")
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.has_method("gui_cancel_drag"):
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -2971,8 +2971,8 @@ func _check_board_drag_survives_public_update() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var card = instance.find_child("BoardMinion1", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var card: Node = instance.find_child("BoardMinion1", true, false)
 	if board_row != null and card is BoardCard:
 		var payload: Dictionary = card.payload.duplicate()
 		card.force_drag(payload.duplicate(), Control.new())
@@ -2989,12 +2989,12 @@ func _check_board_drag_survives_public_update() -> void:
 			is_instance_valid(card) and card.get_parent() == board_row,
 			"公开摘要更新不应重建棋盘卡",
 		)
-		var spacer = board_row.find_child("BoardDragSpacer", true, false)
+		var spacer: Node = board_row.find_child("BoardDragSpacer", true, false)
 		_expect(
 			spacer != null and spacer.get_parent() == board_row,
 			"公开摘要更新不应移除拖拽占位",
 		)
-		var last = instance.find_child("BoardMinion2", true, false)
+		var last: Node = instance.find_child("BoardMinion2", true, false)
 		if last != null:
 			var local: Vector2 = board_row.get_global_transform().affine_inverse() * (
 				last.get_global_rect().end + Vector2(8, last.size.y * 0.5)
@@ -3005,7 +3005,7 @@ func _check_board_drag_survives_public_update() -> void:
 			board_row._drop_data(local, payload)
 			await get_tree().process_frame
 			_expect(captured.size() == 1, "公开摘要更新后落点仍应产生一条意图，实际 %d" % captured.size())
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.has_method("gui_cancel_drag"):
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -3032,13 +3032,13 @@ func _check_board_drag_commits_order_on_drop() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var card = instance.find_child("BoardMinion0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
 	if board_row != null and card is BoardCard:
 		var payload: Dictionary = card.payload.duplicate()
 		card.force_drag(payload.duplicate(), Control.new())
 		await get_tree().process_frame
-		var last = instance.find_child("BoardMinion2", true, false)
+		var last: Node = instance.find_child("BoardMinion2", true, false)
 		if last != null:
 			var local: Vector2 = board_row.get_global_transform().affine_inverse() * (
 				last.get_global_rect().end + Vector2(8, last.size.y * 0.5)
@@ -3046,14 +3046,14 @@ func _check_board_drag_commits_order_on_drop() -> void:
 			board_row._drop_data(local, payload)
 			await get_tree().process_frame
 			var order := []
-			for child in board_row.get_children():
+			for child: Variant in board_row.get_children():
 				if child is Control and child.has_meta("minion_id"):
 					order.append(str(child.get_meta("minion_id")))
 			_expect(
 				order == ["mi_2", "mi_3", "mi_1"],
 				"落点后应立即按预览顺序排列，实际 %s" % str(order),
 			)
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		if viewport != null and viewport.has_method("gui_cancel_drag"):
 			viewport.gui_cancel_drag()
 	instance.queue_free()
@@ -3079,8 +3079,8 @@ func _check_board_sell_drop() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var shop = instance.find_child("ShopPanel", true, false)
-	var card = instance.find_child("BoardMinion0", true, false)
+	var shop: Node = instance.find_child("ShopPanel", true, false)
+	var card: Node = instance.find_child("BoardMinion0", true, false)
 	_expect(shop is SellDrop, "商店面板应为出售落点")
 	if shop != null and card is BoardCard:
 		_expect(shop.enabled, "招募阶段且已连接时商店应接受出售拖拽")
@@ -3093,7 +3093,7 @@ func _check_board_sell_drop() -> void:
 		unsellable["sellable"] = false
 		_expect(not shop._can_drop_data(Vector2.ZERO, unsellable), "不可出售的随从不应被商店接受")
 		_expect(shop._can_drop_data(Vector2.ZERO, payload), "可出售随从应被商店接受")
-		var hint = instance.find_child("SellHint", true, false)
+		var hint: Node = instance.find_child("SellHint", true, false)
 		_expect(
 			hint != null and hint.visible
 			and str(hint.text) == TranslationServer.translate("ui.game.recruit.sell_hint") % 1,
@@ -3142,10 +3142,10 @@ func _check_detail_hidden_while_dragging() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var detail = instance.find_child("MinionDetailPanel", true, false)
-	var layer = instance.find_child("MinionDetailLayer", true, false)
-	var shop_card = instance.find_child("ShopSlot0", true, false)
-	var board_card = instance.find_child("BoardMinion0", true, false)
+	var detail: Node = instance.find_child("MinionDetailPanel", true, false)
+	var layer: Node = instance.find_child("MinionDetailLayer", true, false)
+	var shop_card: Node = instance.find_child("ShopSlot0", true, false)
+	var board_card: Node = instance.find_child("BoardMinion0", true, false)
 	_expect(
 		detail != null and layer != null and shop_card is ShopCard and board_card is BoardCard,
 		"场景应渲染详情面板、商店卡与棋盘随从卡"
@@ -3157,7 +3157,7 @@ func _check_detail_hidden_while_dragging() -> void:
 		GameStore.view = {}
 		GameStore.turn = 1
 		return
-	var viewport = instance.get_viewport()
+	var viewport: Variant = instance.get_viewport()
 	var shop_center: Vector2 = shop_card.get_global_rect().get_center()
 	var board_center: Vector2 = board_card.get_global_rect().get_center()
 
@@ -3224,12 +3224,12 @@ func _check_drag_rejected_when_board_full() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	if board_row != null and hand_card != null:
 		var payload: Dictionary = hand_card.payload.duplicate()
 		var last: Control = null
-		for child in board_row.get_children():
+		for child: Variant in board_row.get_children():
 			if child is Control and child.has_meta("minion_id"):
 				last = child
 		_expect(last != null, "满棋盘应有 7 张随从卡")
@@ -3265,7 +3265,7 @@ func _check_drag_rejected_for_target_effect_on_blank() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var board_row = instance.find_child("BoardRow", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	var payload := {
 		"epoch": 0,
 		"handIndex": 0,
@@ -3276,7 +3276,7 @@ func _check_drag_rejected_for_target_effect_on_blank() -> void:
 	}
 	if board_row != null:
 		var card: Control = null
-		for child in board_row.get_children():
+		for child: Variant in board_row.get_children():
 			if child is Control and child.has_meta("minion_id"):
 				card = child
 		_expect(card != null, "棋盘应有一张随从卡")
@@ -3324,8 +3324,8 @@ func _check_drag_cancelled_after_view_rebuild() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var board_row = instance.find_child("BoardRow", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	if hand_card != null and board_row != null:
 		var payload: Dictionary = hand_card.payload.duplicate()
 		# 本人视图真的变了（手牌被清空）：旧拖拽数据应当失效。
@@ -3359,9 +3359,9 @@ func _check_target_pending_aim() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var overlay = instance.find_child("ChooserOverlay", true, false)
+	var overlay: Node = instance.find_child("ChooserOverlay", true, false)
 	_expect(overlay == null or not overlay.visible, "目标待选不应再弹候选浮层")
-	var aim = instance.find_child("AimLayer", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
 	_expect(aim != null and aim.pending_active(), "目标待选应开启瞄准层")
 	_expect(aim != null and aim._candidates.size() == 2, "瞄准层应收到 2 个候选")
 	var source_card := _board_card(instance, "mi_1")
@@ -3372,10 +3372,10 @@ func _check_target_pending_aim() -> void:
 			"战吼待选应从入场随从卡起画，实际 %s / 卡片 %s"
 				% [aim._source_rect, source_card.get_global_rect()],
 		)
-	for name in ["RerollButton", "UpgradeButton", "FreezeButton", "RecruitEndButton", "HeroPowerButton0"]:
-		var button = instance.find_child(name, true, false)
+	for name: Variant in ["RerollButton", "UpgradeButton", "FreezeButton", "RecruitEndButton", "HeroPowerButton0"]:
+		var button: Node = instance.find_child(name, true, false)
 		_expect(button != null and button.disabled, "目标待选期间 %s 应禁用" % name)
-	var hand_card = instance.find_child("HandCard0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
 	_expect(hand_card != null and not hand_card.drag_allowed, "目标待选期间手牌不应允许拖拽")
 	instance.queue_free()
 	await get_tree().process_frame
@@ -3395,7 +3395,7 @@ func _check_pending_aim_abandon() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var aim = instance.find_child("AimLayer", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
 	var card := _board_card(instance, "mi_2")
 	_expect(aim != null and card != null, "待选瞄准夹具缺少瞄准层或候选随从")
 	if aim != null and card != null:
@@ -3467,10 +3467,10 @@ func _check_skill_aim() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var aim = instance.find_child("AimLayer", true, false)
-	var power = instance.find_child("HeroPowerButton0", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
+	var power: Node = instance.find_child("HeroPowerButton0", true, false)
 	var card := _board_card(instance, "mi_1")
-	var detail = instance.find_child("MinionDetailLayer", true, false)
+	var detail: Node = instance.find_child("MinionDetailLayer", true, false)
 	_expect(aim != null and power != null and card != null, "技能瞄准夹具缺少节点")
 	if aim != null and power != null and card != null:
 		var captured: Array = []
@@ -3480,7 +3480,7 @@ func _check_skill_aim() -> void:
 		await _push_motion(instance, button_point)
 		await _push_button(instance, button_point, true)
 		_expect(aim.skill_active(), "按下需要目标的技能按钮应进入瞄准")
-		var overlay = instance.find_child("ChooserOverlay", true, false)
+		var overlay: Node = instance.find_child("ChooserOverlay", true, false)
 		_expect(overlay == null or not overlay.visible, "技能瞄准不应再弹候选浮层")
 		await _push_motion(instance, card_point)
 		_expect(str(aim._hovered.get("id", "")) == "mi_1", "指针落在候选上应命中该候选")
@@ -3566,10 +3566,10 @@ func _check_minion_ability() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var aim = instance.find_child("AimLayer", true, false)
-	var no_target = instance.find_child("MinionAbility0_0", true, false)
-	var targeted = instance.find_child("MinionAbility0_1", true, false)
-	var disabled_badge = instance.find_child("MinionAbility0_2", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
+	var no_target: Node = instance.find_child("MinionAbility0_0", true, false)
+	var targeted: Node = instance.find_child("MinionAbility0_1", true, false)
+	var disabled_badge: Node = instance.find_child("MinionAbility0_2", true, false)
 	var card := _board_card(instance, "mi_1")
 	var status: Label = instance.find_child("StatusMessage", true, false)
 	_expect(
@@ -3709,8 +3709,8 @@ func _check_minion_ability_drop() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var hand_card = instance.find_child("HandCard0", true, false)
-	var badge = instance.find_child("MinionAbility0_0", true, false)
+	var hand_card: Node = instance.find_child("HandCard0", true, false)
+	var badge: Node = instance.find_child("MinionAbility0_0", true, false)
 	_expect(hand_card != null and badge != null, "角标落点夹具缺少手牌或角标")
 	if hand_card != null and badge != null:
 		var captured: Array = []
@@ -3721,7 +3721,7 @@ func _check_minion_ability_drop() -> void:
 		await _push_button(instance, start, true)
 		await _push_motion_held(instance, start + Vector2(24, 0), Vector2(24, 0))
 		await get_tree().process_frame
-		var viewport = instance.get_viewport()
+		var viewport: Variant = instance.get_viewport()
 		_expect(viewport.gui_is_dragging(), "按住手牌拖动应开始引擎拖拽")
 		_expect(
 			badge.mouse_filter == Control.MOUSE_FILTER_IGNORE,
@@ -3765,7 +3765,7 @@ func _check_effect_drag_aim_visual() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var aim = instance.find_child("AimLayer", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
 	var card := instance.find_child("HandCard0", true, false)
 	var target := _board_card(instance, "mi_1")
 	_expect(aim != null and card != null and target != null, "效果牌瞄准夹具缺少节点")
@@ -3790,7 +3790,7 @@ func _check_effect_drag_aim_visual() -> void:
 		await _push_button(instance, start, false)
 		_expect(aim._mode == GameAimLayer.Mode.NONE, "拖拽结束后收起瞄准视觉")
 		# 无头视口不更新真实指针位置，落点判定直接按棋盘局部坐标调用。
-		var board_row = instance.find_child("BoardRow", true, false)
+		var board_row: Node = instance.find_child("BoardRow", true, false)
 		var local: Vector2 = board_row.get_global_transform().affine_inverse() * point
 		var payload: Dictionary = card.payload.duplicate()
 		_expect(board_row._can_drop_data(local, payload), "需要目标的牌落在候选随从上应被接受")
@@ -3811,10 +3811,10 @@ func _check_effect_drag_aim_visual() -> void:
 
 ## 棋盘上按 `minion_id` 找随从卡。
 func _board_card(instance: Node, minion_id: String) -> Control:
-	var board_row = instance.find_child("BoardRow", true, false)
+	var board_row: Node = instance.find_child("BoardRow", true, false)
 	if board_row == null:
 		return null
-	for child in board_row.get_children():
+	for child: Variant in board_row.get_children():
 		if child is Control and child.has_meta("minion_id"):
 			if str(child.get_meta("minion_id")) == minion_id:
 				return child
@@ -3834,13 +3834,13 @@ func _check_discover_choice_row() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var overlay = instance.find_child("ChooserOverlay", true, false)
-	var row = instance.find_child("ChoiceRow", true, false)
+	var overlay: Node = instance.find_child("ChooserOverlay", true, false)
+	var row: Node = instance.find_child("ChoiceRow", true, false)
 	_expect(overlay != null and overlay.visible, "发现待选应显示选择浮层")
 	_expect(row != null and row.get_child_count() == 3, "发现待选应横排 3 张候选卡面")
 	if row != null and row.get_child_count() == 3:
-		var first_name = row.get_child(0).find_child("CardName", true, false)
-		var second_name = row.get_child(1).find_child("CardName", true, false)
+		var first_name: Variant = row.get_child(0).find_child("CardName", true, false)
+		var second_name: Variant = row.get_child(1).find_child("CardName", true, false)
 		_expect(
 			first_name != null and first_name.text == CardDB.display_name("huo"),
 			"第 1 张卡面应显示候选 huo",
@@ -3881,12 +3881,12 @@ func _check_evolve_choice_row() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var overlay = instance.find_child("ChooserOverlay", true, false)
-	var row = instance.find_child("ChoiceRow", true, false)
+	var overlay: Node = instance.find_child("ChooserOverlay", true, false)
+	var row: Node = instance.find_child("ChoiceRow", true, false)
 	_expect(overlay != null and overlay.visible, "进化待选应显示选择浮层")
 	_expect(row != null and row.get_child_count() == 3, "进化待选应横排 3 个选项块")
 	if row != null and row.get_child_count() == 3:
-		var third_label = row.get_child(2).find_child("ChoiceLabel", true, false)
+		var third_label: Variant = row.get_child(2).find_child("ChoiceLabel", true, false)
 		_expect(
 			third_label != null and third_label.text == UIWording.enum_text("evolve", "stats"),
 			"第 3 个选项块应显示 +2/+2",
@@ -3923,9 +3923,9 @@ func _check_overlay_hidden_in_combat() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var overlay = instance.find_child("ChooserOverlay", true, false)
+	var overlay: Node = instance.find_child("ChooserOverlay", true, false)
 	_expect(overlay != null and not overlay.visible, "战斗阶段不应弹出招募待选弹层")
-	var aim = instance.find_child("AimLayer", true, false)
+	var aim: Node = instance.find_child("AimLayer", true, false)
 	_expect(aim != null and not aim.aiming(), "战斗阶段不应进入瞄准")
 	var captured: Array = []
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
@@ -4092,9 +4092,9 @@ func _check_recruited_gate() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var freeze = instance.find_child("FreezeButton", true, false)
+	var freeze: Node = instance.find_child("FreezeButton", true, false)
 	_expect(freeze != null and freeze.disabled, "已结束招募时冻结按钮应禁用")
-	var overlay = instance.find_child("ChooserOverlay", true, false)
+	var overlay: Node = instance.find_child("ChooserOverlay", true, false)
 	_expect(overlay != null and not overlay.visible, "已结束招募时不应弹出待选弹层")
 	instance.queue_free()
 	GameStore.view = {}
@@ -4110,9 +4110,9 @@ func _check_expired_gate() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var end_button = instance.find_child("RecruitEndButton", true, false)
+	var end_button: Node = instance.find_child("RecruitEndButton", true, false)
 	_expect(end_button != null and end_button.disabled, "倒计时归零后结束招募按钮应禁用")
-	var reroll = instance.find_child("RerollButton", true, false)
+	var reroll: Node = instance.find_child("RerollButton", true, false)
 	_expect(reroll != null and reroll.disabled, "倒计时归零后刷新按钮应禁用")
 	instance.queue_free()
 	GameStore.view = {}
@@ -4129,9 +4129,9 @@ func _check_stale_view_gate() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var end_button = instance.find_child("RecruitEndButton", true, false)
+	var end_button: Node = instance.find_child("RecruitEndButton", true, false)
 	_expect(end_button != null and end_button.disabled, "视图与当前回合不一致时结束招募按钮应禁用")
-	var reroll = instance.find_child("RerollButton", true, false)
+	var reroll: Node = instance.find_child("RerollButton", true, false)
 	_expect(reroll != null and reroll.disabled, "视图与当前回合不一致时刷新按钮应禁用")
 	instance.queue_free()
 	GameStore.view = {}
@@ -4149,8 +4149,8 @@ func _check_disconnected_send() -> void:
 	var instance := await _check_scene("res://pages/game/game.tscn", false)
 	if instance == null:
 		return
-	var reroll = instance.find_child("RerollButton", true, false)
-	var status = instance.find_child("StatusMessage", true, false)
+	var reroll: Node = instance.find_child("RerollButton", true, false)
+	var status: Node = instance.find_child("StatusMessage", true, false)
 	if reroll == null or status == null:
 		_expect(false, "对局场景缺少 RerollButton 或 StatusMessage")
 	else:
@@ -4182,10 +4182,10 @@ func _check_click_gates() -> void:
 		return
 	var captured: Array = []
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
-	for node_name in [
+	for node_name: Variant in [
 		"RerollButton", "UpgradeButton", "FreezeButton", "RecruitEndButton", "HeroPowerButton0"
 	]:
-		var button = instance.find_child(node_name, true, false)
+		var button: Node = instance.find_child(node_name, true, false)
 		if button == null:
 			_expect(false, "对局场景缺少 %s" % node_name)
 			continue
@@ -4205,7 +4205,7 @@ func _check_click_gates() -> void:
 		return
 	captured.clear()
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
-	var reroll = instance.find_child("RerollButton", true, false)
+	var reroll: Node = instance.find_child("RerollButton", true, false)
 	if reroll != null:
 		reroll.pressed.emit()
 		await get_tree().process_frame
@@ -4239,7 +4239,7 @@ func _check_click_gates() -> void:
 		return
 	captured.clear()
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
-	var freeze = instance.find_child("FreezeButton", true, false)
+	var freeze: Node = instance.find_child("FreezeButton", true, false)
 	_expect(freeze != null and freeze.disabled, "出局座位冻结按钮应禁用")
 	if freeze != null:
 		freeze.pressed.emit()
@@ -4259,7 +4259,7 @@ func _check_click_gates() -> void:
 		return
 	captured.clear()
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
-	var end_button = instance.find_child("RecruitEndButton", true, false)
+	var end_button: Node = instance.find_child("RecruitEndButton", true, false)
 	if end_button != null:
 		end_button.pressed.emit()
 		await get_tree().process_frame
@@ -4285,7 +4285,7 @@ func _check_error_notice_lifecycle() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var status = instance.find_child("StatusMessage", true, false)
+	var status: Node = instance.find_child("StatusMessage", true, false)
 	if status == null:
 		_expect(false, "对局场景缺少 StatusMessage")
 		instance.queue_free()
@@ -4421,7 +4421,7 @@ func _check_navigation_guard() -> void:
 	var instance := await _check_scene("res://pages/room/room.tscn", false)
 	if instance == null:
 		return
-	var before = get_tree().current_scene
+	var before: Variant = get_tree().current_scene
 	remove_child(instance)
 	_expect(not instance.is_inside_tree(), "移出树后房间场景应已离树")
 	_expect(not UINavigation.navigate(instance, "res://pages/game/game.tscn"), "已离树的页面不应再执行导航")
@@ -4508,13 +4508,13 @@ func _check_error_text() -> void:
 
 
 func _check_result() -> void:
-	var previous_ranking = GameStore.ranking
-	var previous_seed = GameStore.game_seed
-	var previous_stats = GameStore.self_stats
-	var previous_room_id = GameStore.room_id
-	var previous_player_id = GameStore.player_id
-	var previous_players = GameStore.room_players
-	var previous_view = GameStore.view
+	var previous_ranking: Variant = GameStore.ranking
+	var previous_seed: Variant = GameStore.game_seed
+	var previous_stats: Variant = GameStore.self_stats
+	var previous_room_id: Variant = GameStore.room_id
+	var previous_player_id: Variant = GameStore.player_id
+	var previous_players: Variant = GameStore.room_players
+	var previous_view: Variant = GameStore.view
 
 	GameStore.player_id = "p0"
 	GameStore.room_id = "r_test"
@@ -4554,7 +4554,7 @@ func _check_result() -> void:
 		)
 		return
 
-	var list = instance.find_child("RankingList", true, false)
+	var list: Node = instance.find_child("RankingList", true, false)
 	if list == null:
 		_expect(false, "结算场景缺少 RankingList")
 	else:
@@ -4565,14 +4565,14 @@ func _check_result() -> void:
 			_expect(str(list.get_child(0).text) == first_row, "完整排名行不符：%s" % list.get_child(0).text)
 			_expect(str(list.get_child(1).text) == second_row, "缺失字段应按 0 回退：%s" % list.get_child(1).text)
 
-	var section = instance.find_child("StatsSection", true, false)
+	var section: Node = instance.find_child("StatsSection", true, false)
 	if section == null:
 		_expect(false, "结算场景缺少 StatsSection")
 	else:
-		var rows := section.find_children("StatRow_*", "", true, false)
+		var rows: Variant = section.find_children("StatRow_*", "", true, false)
 		_expect(rows.size() == 12, "结算数据行数为 %d，期望 12" % rows.size())
 		var stats_text := _node_text(section)
-		for expected in [
+		for expected: Variant in [
 			TranslationServer.translate("ui.result.stat.survived_turns") + "：9",
 			TranslationServer.translate("ui.result.stat.final_hp") + "：17",
 			TranslationServer.translate("ui.result.stat.final_era") + "：" + CardDB.era_name(5),
@@ -4590,7 +4590,7 @@ func _check_result() -> void:
 		]:
 			_expect(stats_text.contains(expected), "结算数据缺少「%s」：%s" % [expected, stats_text])
 
-	var board = instance.find_child("BoardList", true, false)
+	var board: Node = instance.find_child("BoardList", true, false)
 	if board == null:
 		_expect(false, "结算场景缺少 BoardList")
 	else:
@@ -4635,12 +4635,12 @@ func _check_result() -> void:
 			previous_player_id, previous_players, previous_view,
 		)
 		return
-	var empty_section = empty_instance.find_child("StatsSection", true, false)
+	var empty_section: Node = empty_instance.find_child("StatsSection", true, false)
 	if empty_section == null:
 		_expect(false, "空统计时结算场景缺少 StatsSection")
 	else:
 		var empty_text := _node_text(empty_section)
-		for expected in [
+		for expected: Variant in [
 			TranslationServer.translate("ui.result.stat.survived_turns") + "：0",
 			TranslationServer.translate("ui.result.stat.final_hp") + "：0",
 			TranslationServer.translate("ui.result.stat.final_era") + "：" + CardDB.era_name(0),
@@ -4649,7 +4649,7 @@ func _check_result() -> void:
 			TranslationServer.translate("ui.result.stat.hero_power_uses") + "：0",
 		]:
 			_expect(empty_text.contains(expected), "空统计应按 0 显示「%s」：%s" % [expected, empty_text])
-	var empty_board = empty_instance.find_child("BoardList", true, false)
+	var empty_board: Node = empty_instance.find_child("BoardList", true, false)
 	if empty_board == null:
 		_expect(false, "空阵容时结算场景缺少 BoardList")
 	else:
@@ -4684,7 +4684,7 @@ func _check_confirm_navigation() -> void:
 	var instance := await _check_scene("res://pages/result/result.tscn", false)
 	if instance == null:
 		return
-	var confirm = instance.find_child("ConfirmButton", true, false)
+	var confirm: Node = instance.find_child("ConfirmButton", true, false)
 	if confirm == null:
 		_expect(false, "结算场景缺少确定按钮")
 		return
@@ -4719,7 +4719,7 @@ func _check_confirm_navigation() -> void:
 
 
 func _restore_result_state(
-	ranking, seed_text, stats, room_id, player_id, players, view,
+	ranking: Variant, seed_text: Variant, stats: Variant, room_id: Variant, player_id: Variant, players: Variant, view: Variant,
 ) -> void:
 	GameStore.ranking = ranking
 	GameStore.game_seed = seed_text

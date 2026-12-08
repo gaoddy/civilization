@@ -69,12 +69,12 @@ func _open_composed(view: Dictionary) -> Node:
 	host.name = "ComposedGameHost"
 	host.size = Vector2(1280, 480)
 	add_child(host)
-	var packed = load("res://pages/game/game.tscn")
+	var packed: Variant = load("res://pages/game/game.tscn")
 	if packed == null:
 		_expect(false, "无法加载对局场景")
 		host.queue_free()
 		return null
-	var instance = packed.instantiate()
+	var instance: Variant = packed.instantiate()
 	host.add_child(instance)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -91,7 +91,7 @@ func _rows(rail: Node) -> Array:
 
 
 func _row_of(rail: Node, player_id: String) -> Node:
-	for row in _rows(rail):
+	for row: Variant in _rows(rail):
 		if str(row.get_meta("player_id", "")) == player_id:
 			return row
 	return null
@@ -112,8 +112,8 @@ func _check_seat_rows() -> void:
 	var instance := await _open(view)
 	if instance == null:
 		return
-	var panel = instance.find_child("PlayersPanel", true, false)
-	var rail = instance.find_child("PlayersRail", true, false)
+	var panel: Node = instance.find_child("PlayersPanel", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	if rail == null:
 		_expect(false, "对局场景缺少积分榜容器 PlayersRail")
 		instance.queue_free()
@@ -148,7 +148,7 @@ func _check_seat_rows() -> void:
 		)
 		var min_side := first_rect.size.x
 		var max_side := first_rect.size.x
-		for row in rows:
+		for row: Variant in rows:
 			var rect: Rect2 = (row as Control).get_global_rect()
 			_expect(
 				is_equal_approx(rect.size.x, rect.size.y),
@@ -160,7 +160,7 @@ func _check_seat_rows() -> void:
 			max_side - min_side <= 1.0,
 			"8 个座位行应等边长：最大 %.1f，最小 %.1f" % [max_side, min_side],
 		)
-	for row in rows:
+	for row: Variant in rows:
 		_expect(row.find_child("Avatar", true, false) != null, "座位行缺少头像")
 		var seat_clip := row.find_child("AvatarFrameClip", true, false) as CanvasItem
 		var seat_border := row.find_child("AvatarFrameBorder", true, false) as Control
@@ -241,7 +241,7 @@ func _check_seat_rows() -> void:
 			"座位行内不应出现随从数：%s" % fixed,
 		)
 		_expect(not fixed.contains("minion"), "座位行内不应回退为类型 id：%s" % fixed)
-		for player_name in names:
+		for player_name: Variant in names:
 			_expect(not fixed.contains(player_name), "座位行内不应出现玩家名：%s" % fixed)
 	# rank 为 null 时不显示名次角标；其余行仍有角标。
 	var unranked := _row_of(rail, "p1")
@@ -249,7 +249,7 @@ func _check_seat_rows() -> void:
 		unranked != null and unranked.find_child("SeatRankBadge", true, false) == null,
 		"rank 为 null 的座位不应显示名次角标",
 	)
-	for player_id in ["p0", "p2", "p7"]:
+	for player_id: Variant in ["p0", "p2", "p7"]:
 		var ranked := _row_of(rail, player_id)
 		_expect(
 			ranked != null and ranked.find_child("SeatRankBadge", true, false) != null,
@@ -294,7 +294,7 @@ func _check_seat_rows() -> void:
 			)
 	# 已淘汰仍然显示名次数字，整行压暗。
 	var dead := _row_of(rail, "p7")
-	var dead_badge = dead.find_child("SeatRankBadge", true, false) if dead != null else null
+	var dead_badge: Variant = dead.find_child("SeatRankBadge", true, false) if dead != null else null
 	_expect(dead_badge != null and _node_text(dead_badge).contains("8"), "淘汰座位仍应显示名次数字")
 	_expect(dead != null and dead.modulate.a < 1.0, "淘汰座位整行应降透明度")
 	instance.queue_free()
@@ -305,14 +305,14 @@ func _check_seat_detail() -> void:
 	var instance := await _open(_view_with_log())
 	if instance == null:
 		return
-	var rail = instance.find_child("PlayersRail", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	var row := _row_of(rail, "p0") if rail != null else null
 	if row == null:
 		_expect(false, "缺少 p0 座位行")
 		instance.queue_free()
 		return
 	await _hover(instance, row, row.size / 2)
-	var panel = instance.find_child("MinionDetailPanel", true, false)
+	var panel: Node = instance.find_child("MinionDetailPanel", true, false)
 	_expect(panel != null and panel.is_visible_in_tree(), "悬停座位行应显示详情面板")
 	var text := _node_text(panel) if panel != null else ""
 	_expect(text.contains("玩家A"), "座位详情应显示名字：%s" % text)
@@ -332,7 +332,7 @@ func _check_seat_detail() -> void:
 		text.contains("%s %d" % [TranslationServer.translate("ui.game.detail.minions"), 4]),
 		"座位详情顶部应显示随从数：%s" % text,
 	)
-	var hp_bar = panel.find_child("DetailHpBar", true, false) if panel != null else null
+	var hp_bar: Variant = panel.find_child("DetailHpBar", true, false) if panel != null else null
 	var hp_label: Label = null
 	if hp_bar != null:
 		hp_label = hp_bar.find_child("HpLabel", true, false) as Label
@@ -355,7 +355,7 @@ func _check_seat_detail() -> void:
 		"生命当前/上限数字应落在生命条范围内",
 	)
 	_expect(not text.contains("生命"), "座位详情不应再显示「生命」字样：%s" % text)
-	for absent in [
+	for absent: Variant in [
 		"ui.game.detail.alive",
 		"ui.game.detail.eliminated",
 		"ui.game.detail.status",
@@ -411,7 +411,7 @@ func _check_detail_variants() -> void:
 	var instance := await _open(_view_with_log())
 	if instance == null:
 		return
-	var rail = instance.find_child("PlayersRail", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	var cases := [
 		["p2", [
 			TranslationServer.translate("ui.game.rail.turn") % 3,
@@ -425,24 +425,24 @@ func _check_detail_variants() -> void:
 		]],
 		["p4", [TranslationServer.translate("ui.game.rail.no_report")]],
 	]
-	for case in cases:
+	for case: Variant in cases:
 		var row := _row_of(rail, str(case[0])) if rail != null else null
 		if row == null:
 			_expect(false, "缺少 %s 座位行" % case[0])
 			continue
 		await _hover(instance, row, row.size / 2)
-		var panel = instance.find_child("MinionDetailPanel", true, false)
+		var panel: Node = instance.find_child("MinionDetailPanel", true, false)
 		var text := _node_text(panel) if panel != null else ""
-		for expected in case[1]:
+		for expected: Variant in case[1]:
 			_expect(
 				text.contains(str(expected)),
 				"%s 的详情应包含 %s：%s" % [case[0], expected, text],
 			)
 		if str(case[0]) == "p2" and panel != null:
-			var log_box = panel.find_child("SeatCombatLog", true, false)
+			var log_box: Node = panel.find_child("SeatCombatLog", true, false)
 			var entry_names: Array = []
 			if log_box != null:
-				for line in log_box.get_children():
+				for line: Variant in log_box.get_children():
 					entry_names.append(str(line.name))
 			_expect(
 				entry_names == ["SeatCombatEntry_3", "SeatCombatEntry_2"],
@@ -454,7 +454,7 @@ func _check_detail_variants() -> void:
 				"ghostId 为 null 时不应出现空括号：%s" % text,
 			)
 	await _push_motion(instance, Vector2(-40, -40))
-	var panel = instance.find_child("MinionDetailPanel", true, false)
+	var panel: Node = instance.find_child("MinionDetailPanel", true, false)
 	_expect(panel != null and not panel.is_visible_in_tree(), "指针移开后座位详情应收起")
 	instance.queue_free()
 	await get_tree().process_frame
@@ -467,7 +467,7 @@ func _check_detail_position_composed() -> void:
 	if instance == null:
 		return
 	var host := instance.get_parent() as Control
-	var rail = instance.find_child("PlayersRail", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	var layer := instance.find_child("MinionDetailLayer", true, false) as Control
 	var row := _row_of(rail, "p0") if rail != null else null
 	if row == null or layer == null:
@@ -507,11 +507,11 @@ func _check_hp_clamp() -> void:
 	var instance := await _open(view)
 	if instance == null:
 		return
-	var rail = instance.find_child("PlayersRail", true, false)
-	for case in [["p0", true], ["p2", true], ["p4", false]]:
+	var rail: Node = instance.find_child("PlayersRail", true, false)
+	for case: Variant in [["p0", true], ["p2", true], ["p4", false]]:
 		var row := _row_of(rail, case[0])
-		var bar = row.find_child("SeatHpBar", true, false) if row != null else null
-		var fill = bar.find_child("HpFill", true, false) if bar != null else null
+		var bar: Variant = row.find_child("SeatHpBar", true, false) if row != null else null
+		var fill: Variant = bar.find_child("HpFill", true, false) if bar != null else null
 		if fill == null:
 			_expect(false, "%s 座位血条缺少 HpFill" % case[0])
 			continue
@@ -537,7 +537,7 @@ func _check_live_rank_order() -> void:
 	var instance := await _open(first)
 	if instance == null:
 		return
-	var rail = instance.find_child("PlayersRail", true, false)
+	var rail: Node = instance.find_child("PlayersRail", true, false)
 	if rail == null:
 		_expect(false, "对局场景缺少积分榜容器 PlayersRail")
 		instance.queue_free()
@@ -570,7 +570,7 @@ func _check_live_rank_order() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var order: Array = []
-	for row in _rows(rail):
+	for row: Variant in _rows(rail):
 		order.append(str(row.get_meta("player_id", "")))
 	_expect(
 		order == ["p6", "p1", "p2", "p3", "p0", "p5", "p7", "p4"],
@@ -591,14 +591,14 @@ func _set_ranks(view: Dictionary, ranks: Array) -> void:
 
 
 func _rank_text(row: Node) -> String:
-	var badge = row.find_child("SeatRankBadge", true, false)
+	var badge: Node = row.find_child("SeatRankBadge", true, false)
 	return _node_text(badge) if badge != null else ""
 
 
 func _expect_rank_order(rail: Node, expected: Array) -> void:
 	var rows := _rows(rail)
 	var actual: Array = []
-	for row in rows:
+	for row: Variant in rows:
 		actual.append(str(row.get_meta("player_id", "")))
 	_expect(
 		actual == expected,
@@ -613,8 +613,8 @@ func _expect_rank_order(rail: Node, expected: Array) -> void:
 
 func _expect_hp_fill(rail: Node, player_id: String, hp: int, cap: int) -> void:
 	var row := _row_of(rail, player_id)
-	var bar = row.find_child("SeatHpBar", true, false) if row != null else null
-	var fill = bar.find_child("HpFill", true, false) if bar != null else null
+	var bar: Variant = row.find_child("SeatHpBar", true, false) if row != null else null
+	var fill: Variant = bar.find_child("HpFill", true, false) if bar != null else null
 	if fill == null:
 		_expect(false, "%s 座位血条缺少 HpFill" % player_id)
 		return

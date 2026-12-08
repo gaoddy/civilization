@@ -105,7 +105,7 @@ func hero_card() -> Control:
 
 func set_combat_mode(in_combat: bool) -> void:
 	_in_combat = in_combat
-	for button in _power_buttons.values():
+	for button: Variant in _power_buttons.values():
 		button.visible = not in_combat
 
 
@@ -113,7 +113,7 @@ func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 	var powers: Array = state.self_state.get("heroPowers", [])
 	_sync_power_buttons(powers)
 	var blocked := state.stale or state.expired or state.target_pending
-	for power in powers:
+	for power: Variant in powers:
 		if not (power is Dictionary):
 			continue
 		var skill_id := CardText.optional_text(power.get("skillId"))
@@ -133,12 +133,12 @@ func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 		])
 		if cost >= 0:
 			lines.append(tr("ui.game.detail.cost_value") % cost)
-		var voyage_remaining = power.get("voyageRemaining")
+		var voyage_remaining: Variant = power.get("voyageRemaining")
 		if voyage_remaining != null:
 			lines.append(tr("ui.game.side_panel.voyage_status") % [
 				int(voyage_remaining), int(power.get("voyagePending", 0)),
 			])
-		var reason = power.get("disabledReason")
+		var reason: Variant = power.get("disabledReason")
 		if reason != null:
 			lines.append(UIWording.error_text(str(reason)))
 		button.tooltip_text = "\n".join(lines)
@@ -147,18 +147,18 @@ func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 ## 按英雄卡的被动技能顺序保持标记集合；英雄变化时重建。
 func _sync_passive_chips(hero_id: String) -> void:
 	var ids := PackedStringArray()
-	for raw_id in CardDB.hero(hero_id).get("skills", []):
+	for raw_id: Variant in CardDB.hero(hero_id).get("skills", []):
 		var skill_id := str(raw_id)
 		var skill := CardDB.skill(skill_id)
 		if skill.is_empty() or skill.get("cost") != null:
 			continue
 		ids.append(skill_id)
 	var current := PackedStringArray()
-	for skill_id in _passive_chips:
+	for skill_id: Variant in _passive_chips:
 		current.append(skill_id)
 	if current == ids:
 		return
-	for chip in _passive_chips.values():
+	for chip: Variant in _passive_chips.values():
 		_passives.remove_child(chip)
 		chip.queue_free()
 	_passive_chips.clear()
@@ -188,18 +188,18 @@ func _passive_tooltip(skill_id: String) -> String:
 ## 按视图中主动技能的 id 与顺序保持按钮集合；列表变化时重建。
 func _sync_power_buttons(powers: Array) -> void:
 	var ids := PackedStringArray()
-	for power in powers:
+	for power: Variant in powers:
 		if not (power is Dictionary):
 			continue
 		var skill_id := CardText.optional_text(power.get("skillId"))
 		if skill_id != "":
 			ids.append(skill_id)
 	var current := PackedStringArray()
-	for skill_id in _power_buttons:
+	for skill_id: Variant in _power_buttons:
 		current.append(skill_id)
 	if current == ids:
 		return
-	for button in _power_buttons.values():
+	for button: Variant in _power_buttons.values():
 		_powers.remove_child(button)
 		button.queue_free()
 	_power_buttons.clear()

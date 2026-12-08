@@ -23,9 +23,9 @@ func _init(request: Dictionary) -> void:
 	)
 	var accept := UIControls.button(tr("ui.lobby.accept"))
 	accept.name = "Accept_%s" % player_id
-	accept.pressed.connect(func(): responded.emit(player_id, true))
+	accept.pressed.connect(func() -> void: responded.emit(player_id, true))
 	add_child(accept)
 	var decline := UIControls.button(tr("ui.lobby.decline"))
 	decline.name = "Decline_%s" % player_id
-	decline.pressed.connect(func(): responded.emit(player_id, false))
+	decline.pressed.connect(func() -> void: responded.emit(player_id, false))
 	add_child(decline)

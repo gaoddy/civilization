@@ -92,12 +92,12 @@ func _check_shared_layer() -> void:
 	state.connected = true
 	_expect(state.can_drag(true), "招募阶段已连接时应允许拖拽")
 	_expect(not state.can_drag(false), "不可出的牌不应允许拖拽")
-	for field in ["stale", "expired", "target_pending"]:
+	for field: Variant in ["stale", "expired", "target_pending"]:
 		state.set(field, true)
 		_expect(not state.can_drag(true), "%s 为真时不应允许拖拽" % field)
 		state.set(field, false)
 
-	for icon_name in ["upgrade", "reroll", "freeze", "hero_power", "missing-icon"]:
+	for icon_name: Variant in ["upgrade", "reroll", "freeze", "hero_power", "missing-icon"]:
 		var probe := IconProbe.new()
 		probe.icon_name = icon_name
 		probe.size = Vector2(20, 20)
@@ -879,7 +879,7 @@ func _check_freeze_toggle() -> void:
 	await _unmount(instance)
 
 	var thawed := _base_view(Protocol.PHASE_RECRUIT)
-	for slot in thawed["self"]["shop"]:
+	for slot: Variant in thawed["self"]["shop"]:
 		slot["frozen"] = false
 	thawed["self"]["affordances"]["canUnfreeze"] = false
 	instance = await _mount(thawed)
@@ -1138,7 +1138,7 @@ func _check_recruit_stage() -> void:
 	if instance == null:
 		return
 
-	for node_name in ["SidePanel", "SideIdentity", "SideStatus", "SideHero", "HandPanel"]:
+	for node_name: Variant in ["SidePanel", "SideIdentity", "SideStatus", "SideHero", "HandPanel"]:
 		_expect(
 			instance.find_child(node_name, true, false) == null,
 			"不应存在右栏与旧手牌节点 %s" % node_name,
@@ -1230,7 +1230,7 @@ func _check_recruit_stage() -> void:
 		seller != null and seller.find_child("PortraitName", true, false) == null,
 		"售货员不应再显示名字条",
 	)
-	for button in [upgrade, reroll, freeze]:
+	for button: Variant in [upgrade, reroll, freeze]:
 		_expect(button != null and button.size == _icon_size(), "商店操作应取 shop-icon-size 边长")
 	if seller != null and upgrade != null and reroll != null and freeze != null:
 		_expect(

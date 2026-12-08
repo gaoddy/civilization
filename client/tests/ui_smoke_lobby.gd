@@ -75,7 +75,7 @@ func _check_frame_fill(lobby: Node) -> void:
 	# 页面级材质在首帧布局后统一接入，等两帧再断言。
 	for _frame in 3:
 		await get_tree().process_frame
-	for node_name in ["LobbyPlayerCard", "LobbyRankCard"]:
+	for node_name: Variant in ["LobbyPlayerCard", "LobbyRankCard"]:
 		_expect_frame_fill(lobby.find_child(node_name, true, false), node_name)
 
 	var friends := lobby.find_child("FriendsPanel", true, false)
@@ -137,7 +137,7 @@ func _check_layout(lobby: Node) -> void:
 		var share := left.size.x / total if total > 0.0 else 0.0
 		_expect(absf(share - 0.7) <= 0.02, "大厅左右两栏应约 7:3，实际 %.3f" % share)
 
-	for node_name in [
+	for node_name: Variant in [
 		"LobbyHallImage",
 		"LobbyPlayerCard",
 		"LobbyRankCard",
@@ -220,7 +220,7 @@ func _check_guide_scope(lobby: Node) -> void:
 		_expect(false, "大厅缺少匹配按钮")
 		return
 	_expect(_guide_on(match_button), "未排队时开始匹配应带引导流光")
-	for node_name in [
+	for node_name: Variant in [
 		"CreateRoomButton",
 		"FriendsButton",
 		"GalleryButton",
@@ -516,7 +516,7 @@ func _check_phone_height() -> void:
 			"ReconnectButton": "action-button-height",
 			"NoticeConfirmButton": "action-button-height",
 		}
-		for node_name in action_buttons:
+		for node_name: Variant in action_buttons:
 			var entry := lobby.find_child(node_name, true, false) as Button
 			var expected := UITheme.stage_metric(action_buttons[node_name])
 			_expect(

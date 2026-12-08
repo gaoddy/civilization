@@ -186,15 +186,15 @@ func _on_request_completed(
 
 ## 应用下发内容；格式不完整时返回 false 且不改动已有数据。
 func _apply(text: String) -> bool:
-	var parsed = JSON.parse_string(text)
+	var parsed: Variant = JSON.parse_string(text)
 	if not (parsed is Dictionary):
 		return false
 	var bundle: Dictionary = parsed
-	var card_list = bundle.get("cards")
-	var hero_list = bundle.get("heroes")
-	var skill_list = bundle.get("skills")
-	var taxonomy_data = bundle.get("taxonomy")
-	var avatar_list = bundle.get("avatars", [])
+	var card_list: Variant = bundle.get("cards")
+	var hero_list: Variant = bundle.get("heroes")
+	var skill_list: Variant = bundle.get("skills")
+	var taxonomy_data: Variant = bundle.get("taxonomy")
+	var avatar_list: Variant = bundle.get("avatars", [])
 	if not (card_list is Array and hero_list is Array and skill_list is Array):
 		return false
 	if not (avatar_list is Array):
@@ -203,27 +203,27 @@ func _apply(text: String) -> bool:
 		return false
 
 	cards.clear()
-	for entry in card_list:
+	for entry: Variant in card_list:
 		if entry is Dictionary:
 			cards[str(entry.get("id", ""))] = entry
 	heroes.clear()
-	for entry in hero_list:
+	for entry: Variant in hero_list:
 		if entry is Dictionary:
 			heroes[str(entry.get("id", ""))] = entry
 	skills.clear()
-	for entry in skill_list:
+	for entry: Variant in skill_list:
 		if entry is Dictionary:
 			skills[str(entry.get("id", ""))] = entry
 	taxonomy.clear()
-	for node in taxonomy_data.get("nodes", []):
+	for node: Variant in taxonomy_data.get("nodes", []):
 		if node is Dictionary:
 			taxonomy[str(node.get("id", ""))] = node
 	playstyles.clear()
-	for entry in taxonomy_data.get("playstyles", []):
+	for entry: Variant in taxonomy_data.get("playstyles", []):
 		if entry is String:
 			playstyles.append(entry)
 	user_avatars.clear()
-	for entry in avatar_list:
+	for entry: Variant in avatar_list:
 		if entry is String:
 			user_avatars.append(entry)
 
@@ -263,10 +263,10 @@ func _load_art(path: String) -> void:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return
-	var parsed = JSON.parse_string(file.get_as_text())
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if not (parsed is Dictionary):
 		return
-	for id in parsed.get("assets", {}):
+	for id: Variant in parsed.get("assets", {}):
 		if parsed["assets"][id] is Dictionary:
 			art[str(id)] = parsed["assets"][id]
 
@@ -312,7 +312,7 @@ func skill_info(skill_id: String) -> Dictionary:
 			"cost": -1, "uses": -1, "is_active": false, "exists": false,
 		}
 	var trigger := ""
-	for effect in entry.get("effects", []):
+	for effect: Variant in entry.get("effects", []):
 		if effect is Dictionary and str(effect.get("trigger", "")) != "":
 			trigger = str(effect.get("trigger", ""))
 			break
@@ -397,7 +397,7 @@ func hero_text(id: String) -> String:
 
 func _skill_text(skill_ids: Array, golden := false) -> String:
 	var lines: Array = []
-	for skill_id in skill_ids:
+	for skill_id: Variant in skill_ids:
 		var key := "skill.%s.text%s" % [str(skill_id), ".golden" if golden else ""]
 		var line := tr(key)
 		if line == key and golden:
@@ -446,7 +446,7 @@ func playstyle_name(id: String) -> String:
 func play_categories(entry: Dictionary) -> Array[String]:
 	var values := category_values(entry, "play")
 	var out: Array[String] = []
-	for id in playstyles:
+	for id: Variant in playstyles:
 		var playstyle := str(id)
 		if values.has(playstyle) and not out.has(playstyle):
 			out.append(playstyle)
@@ -469,7 +469,7 @@ func category_values(entry: Dictionary, kind: String) -> Array[String]:
 	var categories: Variant = entry.get("categories", [])
 	if not (categories is Array):
 		return out
-	for item in categories:
+	for item: Variant in categories:
 		if not (item is Dictionary):
 			continue
 		if str(item.get("kind", "")) != kind:
@@ -496,7 +496,7 @@ func taxon_path(id: String) -> Array:
 	var current := id
 	while current != "" and taxonomy.has(current) and names.size() < 7:
 		names.append(taxon_name(current))
-		var parent = taxonomy[current].get("parent")
+		var parent: Variant = taxonomy[current].get("parent")
 		current = "" if parent == null else str(parent)
 	names.reverse()
 	return names
@@ -505,7 +505,7 @@ func taxon_path(id: String) -> Array:
 ## 全部英雄卡 id，按展示名排序。
 func heroes_array() -> Array:
 	var out: Array = []
-	for id in heroes:
+	for id: Variant in heroes:
 		out.append(str(id))
 	out.sort_custom(func(a: String, b: String) -> bool:
 		var a_name := display_name(a)

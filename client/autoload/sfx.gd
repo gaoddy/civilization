@@ -77,7 +77,7 @@ func clear_log() -> void:
 ## 当前记录中的 cue 列表。
 func cues() -> Array:
 	var result: Array = []
-	for entry in cue_log:
+	for entry: Variant in cue_log:
 		result.append(str(entry.get("cue", "")))
 	return result
 
@@ -85,7 +85,7 @@ func cues() -> Array:
 ## 取一条 cue 的记录条数。
 func count_cue(cue: String) -> int:
 	var total := 0
-	for entry in cue_log:
+	for entry: Variant in cue_log:
 		if str(entry.get("cue", "")) == cue:
 			total += 1
 	return total
@@ -114,7 +114,7 @@ func _stream(path: String) -> AudioStream:
 		return _streams[path]
 	if not ResourceLoader.exists(path):
 		return null
-	var loaded = load(path)
+	var loaded: Variant = load(path)
 	if not (loaded is AudioStream):
 		return null
 	_streams[path] = loaded

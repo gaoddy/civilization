@@ -214,7 +214,7 @@ func _vs_mark() -> HBoxContainer:
 func _player(state: GameUiState, player_id: String) -> Dictionary:
 	if player_id == "":
 		return {}
-	for player in state.view.get("players", []):
+	for player: Variant in state.view.get("players", []):
 		if player is Dictionary and str(player.get("playerId", "")) == player_id:
 			return player
 	return {}

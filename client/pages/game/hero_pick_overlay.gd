@@ -282,7 +282,7 @@ func _format_seconds(total: int) -> String:
 func _self_seat() -> int:
 	if _payload_seat >= 0:
 		return _payload_seat
-	for player in GameStore.room_players:
+	for player: Variant in GameStore.room_players:
 		if str(player.get("playerId", "")) == _self_id:
 			return int(player.get("seat", -1))
 	var room_seat := GameStore.my_seat()
@@ -295,7 +295,7 @@ func _self_seat() -> int:
 func _seat_in_players(players: Array) -> int:
 	if _self_id.is_empty():
 		return -1
-	for entry in players:
+	for entry: Variant in players:
 		if entry is Dictionary and str(entry.get("playerId", "")) == _self_id:
 			return int(entry.get("seat", -1))
 	return -1
@@ -303,7 +303,7 @@ func _seat_in_players(players: Array) -> int:
 
 func _candidate_ids(payload: Dictionary) -> Array[String]:
 	var ids: Array[String] = []
-	for value in payload.get("candidates", []):
+	for value: Variant in payload.get("candidates", []):
 		ids.append(str(value))
 	return ids
 
@@ -311,7 +311,7 @@ func _candidate_ids(payload: Dictionary) -> Array[String]:
 func _render_seats(players: Array) -> void:
 	UIControls.clear(_seats)
 	var self_seat := _self_seat()
-	for entry in players:
+	for entry: Variant in players:
 		if not (entry is Dictionary):
 			continue
 		var seat := int(entry.get("seat", -1))
@@ -361,7 +361,7 @@ func _seat_dot(seat: int, picked: bool, is_self: bool) -> Control:
 
 func _refresh_progress(players: Array) -> void:
 	var picked := 0
-	for entry in players:
+	for entry: Variant in players:
 		if entry is Dictionary and bool(entry.get("picked", false)):
 			picked += 1
 	_progress.text = tr("ui.game.hero_pick.progress") % picked
@@ -373,7 +373,7 @@ func _self_picked(players: Array) -> bool:
 	var seat := _self_seat()
 	if seat < 0:
 		return false
-	for entry in players:
+	for entry: Variant in players:
 		if entry is Dictionary and int(entry.get("seat", -1)) == seat:
 			return bool(entry.get("picked", false))
 	return false

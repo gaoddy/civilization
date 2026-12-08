@@ -67,8 +67,8 @@ var room_bot_fill := false
 var hero_pick: Dictionary = {}
 
 ## 本次结算的实际积分变化与段位前后；房间局四项为 null/空串。
-var rating_delta = null
-var rating_after = null
+var rating_delta: Variant = null
+var rating_after: Variant = null
 var tier_before := ""
 var tier_after := ""
 ## 最近一次查询的全服排行榜条目。
@@ -137,9 +137,9 @@ func handle(type: String, payload: Dictionary) -> void:
 			room_invite = payload
 			room_invite_received.emit()
 		Protocol.MSG_ACHIEVEMENT_STATE:
-			var unlocked = payload.get("unlocked", [])
+			var unlocked: Variant = payload.get("unlocked", [])
 			if unlocked is Array:
-				for item in unlocked:
+				for item: Variant in unlocked:
 					if item is Dictionary:
 						_unlock_achievement(item)
 		Protocol.MSG_ACHIEVEMENT_UNLOCKED:
@@ -257,12 +257,12 @@ func handle(type: String, payload: Dictionary) -> void:
 
 ## 事件只按消息转发一次：同一封 `StateUpdate` 的 `view_changed` 可能来自
 ## 多个字段，音效与动画不能按视图差异重复推断。
-func _emit_events(value) -> void:
+func _emit_events(value: Variant) -> void:
 	if value is Array and not value.is_empty():
 		events_received.emit(value)
 
 
-func _apply_view(value) -> void:
+func _apply_view(value: Variant) -> void:
 	if not (value is Dictionary) or value.is_empty():
 		return
 	var previous_phase := phase
@@ -356,16 +356,16 @@ func clear_hero_pick() -> void:
 
 ## 本人座位号；不在房间时为 -1。
 func my_seat() -> int:
-	for player in room_players:
+	for player: Variant in room_players:
 		if str(player.get("playerId", "")) == player_id:
-			var seat = player.get("seat")
+			var seat: Variant = player.get("seat")
 			return -1 if seat == null else int(seat)
 	return -1
 
 
 ## 本人是否房主；以服务端下发的 `isHost` 为准。
 func am_host() -> bool:
-	for player in room_players:
+	for player: Variant in room_players:
 		if str(player.get("playerId", "")) == player_id:
 			return bool(player.get("isHost", false))
 	return false
@@ -376,8 +376,8 @@ func my_ready() -> bool:
 	var seat := my_seat()
 	if seat < 0:
 		return false
-	for player in room_players:
-		var value = player.get("seat")
+	for player: Variant in room_players:
+		var value: Variant = player.get("seat")
 		if value != null and int(value) == seat:
 			return bool(player.get("ready", false))
 	return false
@@ -485,7 +485,7 @@ func my_tier() -> String:
 
 ## 当前账号积分；服务端未下发时为 0。
 func my_rating() -> int:
-	var value = account.get("rating", 0)
+	var value: Variant = account.get("rating", 0)
 	return 0 if value == null else int(value)
 
 
@@ -595,7 +595,7 @@ func _unlock_achievement(item: Dictionary) -> void:
 func live_invites() -> Array:
 	var now := Time.get_unix_time_from_system()
 	var result: Array = []
-	for invite in pending_invites:
+	for invite: Variant in pending_invites:
 		var expires := UIFormat.unix_from_rfc3339(str(invite.get("expiresAt", "")))
 		if expires <= 0.0 or expires > now:
 			result.append(invite)
@@ -621,10 +621,10 @@ func _drop_invite(invite_id: String) -> void:
 func player_name(pid: String) -> String:
 	if pid == "":
 		return ""
-	for player in view.get("players", []):
+	for player: Variant in view.get("players", []):
 		if str(player.get("playerId", "")) == pid:
 			return str(player.get("displayName", pid))
-	for player in room_players:
+	for player: Variant in room_players:
 		if str(player.get("playerId", "")) == pid:
 			return str(player.get("displayName", pid))
 	return pid

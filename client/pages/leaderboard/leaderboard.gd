@@ -63,13 +63,13 @@ func _on_leaderboard_changed() -> void:
 
 func _render() -> void:
 	UIControls.clear(_list)
-	var entries = GameStore.leaderboard
+	var entries: Variant = GameStore.leaderboard
 	var list: Array = entries if entries is Array else []
 	_status.visible = list.is_empty()
 	_status.text = (
 		tr("ui.leaderboard.empty") if _received else tr("ui.leaderboard.loading")
 	)
-	for entry in list:
+	for entry: Variant in list:
 		if not (entry is Dictionary):
 			continue
 		var row := LeaderboardRow.new()
@@ -83,7 +83,7 @@ func _render() -> void:
 		row.name = "LeaderboardRow"
 		var player_id := str(entry.get("playerId", ""))
 		if player_id != "":
-			row.activated.connect(func(): _open_profile(player_id))
+			row.activated.connect(func() -> void: _open_profile(player_id))
 		_list.add_child(row)
 
 
@@ -104,5 +104,5 @@ func system_back() -> bool:
 
 ## 服务端字段缺失或为空时按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-	var value = source.get(key, 0)
+	var value: Variant = source.get(key, 0)
 	return 0 if value == null else int(value)

@@ -192,7 +192,7 @@ func _start_combat(combat: Dictionary) -> void:
 ## `attack` 只移动与反馈，不改存活；阵亡只由 `death` 触发，因此目标不会在
 ## 攻方到达前消失。
 func _play_events(events: Array) -> void:
-	for action in events:
+	for action: Variant in events:
 		var data: Dictionary = action
 		match str(data.get("kind", "")):
 			"attack":
@@ -224,7 +224,7 @@ func _play_events(events: Array) -> void:
 
 ## 复生 / 召唤的卡片在本帧渲染后出现，再补缩放淡入。
 func _animate_new_cards(events: Array) -> void:
-	for action in events:
+	for action: Variant in events:
 		var data: Dictionary = action
 		var side := ""
 		var minion_id := ""
@@ -267,7 +267,7 @@ func _card_for(side: String, minion_id: String) -> Control:
 			rows = [_opponent_row]
 		_:
 			rows = [_own_row, _opponent_row]
-	for row in rows:
+	for row: Variant in rows:
 		for child in (row as HFlowContainer).get_children():
 			if child is Control and str(child.get_meta("minion_id", "")) == minion_id:
 				return child
@@ -288,8 +288,8 @@ func _card_id_for(side: String, minion_id: String) -> String:
 			boards = [_combat.opponent]
 		_:
 			boards = [_combat.own, _combat.opponent]
-	for board in boards:
-		for minion in board:
+	for board: Variant in boards:
+		for minion: Variant in board:
 			if str(minion.get("minionId", "")) == minion_id:
 				return str(minion.get("cardId", ""))
 	return ""
@@ -308,12 +308,12 @@ func _render_combat_rows() -> void:
 ## 复用靠卡片上的 `minion_id` 元数据：不依赖外部映射表，重画多少次都幂等。
 func _reconcile_row(row: HFlowContainer, minions: Array) -> void:
 	var alive: Array = []
-	for minion in minions:
+	for minion: Variant in minions:
 		if bool(minion.get("alive", true)):
 			alive.append(minion)
 
 	var wanted: Array = []
-	for minion in alive:
+	for minion: Variant in alive:
 		wanted.append(str(minion.get("minionId", "")))
 
 	# 先摘掉不再需要的卡片（阵亡或被服务端撤回的随从），以及非卡片的占位提示：
@@ -371,7 +371,7 @@ func _refresh_combat_banner() -> void:
 	_clash_announced = true
 	Sfx.play_cue(Sfx.CUE_COMBAT_END)
 	var combat: Dictionary = GameStore.last_combat
-	var winner = combat.get("winnerId")
+	var winner: Variant = combat.get("winnerId")
 	var winner_side := ""
 	if winner != null:
 		winner_side = "own" if str(winner) == GameStore.player_id else "opponent"

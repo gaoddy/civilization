@@ -32,7 +32,7 @@ func _init(stats: Dictionary) -> void:
 	add_child(_stat_row("ui.result.stat.hero_power_uses", _int_of(stats, "heroPowerUses")))
 
 	add_child(UIControls.label(tr("ui.result.board_title"), UITheme.font_size("font-title-lg")))
-	var board = stats.get("board", [])
+	var board: Variant = stats.get("board", [])
 	add_child(ResultBoard.new(board if board is Array else []))
 
 
@@ -42,7 +42,7 @@ func _group_label(text: String) -> Label:
 	return label
 
 
-func _stat_row(label_key: String, value) -> Label:
+func _stat_row(label_key: String, value: Variant) -> Label:
 	var row := UIControls.label(tr("ui.result.stat_row") % [tr(label_key), str(value)], UITheme.font_size("font-title"))
 	row.name = "StatRow_" + label_key.get_slice(".", 3)
 	return row
@@ -53,7 +53,7 @@ func _combat_row(stats: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "StatRow_combat"
 	row.add_theme_constant_override("separation", UITheme.space("space-xl"))
-	for entry in [
+	for entry: Variant in [
 		["ui.result.stat.combat_wins", "combatWins"],
 		["ui.result.stat.combat_draws", "combatDraws"],
 		["ui.result.stat.combat_losses", "combatLosses"],
@@ -69,7 +69,7 @@ func _combat_row(stats: Dictionary) -> HBoxContainer:
 
 ## 结算字段一律直接取服务端下发值；缺失、空值按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-	var value = source.get(key, 0)
+	var value: Variant = source.get(key, 0)
 	if value == null:
 		return 0
 	return int(value)

@@ -16,7 +16,7 @@ func _ready() -> void:
 	_finish()
 
 
-func _use(fake) -> void:
+func _use(fake: Variant) -> void:
 	Platform.set_backend_for_test(fake, Platform.CHANNEL_STEAM)
 
 
@@ -29,7 +29,7 @@ func _check_dev_ignores() -> void:
 
 
 func _check_steam_syncs_once() -> void:
-	var fake = FakeBackend.new()
+	var fake: Variant = FakeBackend.new()
 	_use(fake)
 	GameStore.reset_session()
 	GameStore.handle(Protocol.MSG_ACHIEVEMENT_STATE, {"unlocked": [ITEM]})
@@ -48,7 +48,7 @@ func _check_steam_syncs_once() -> void:
 
 
 func _check_single_unlock() -> void:
-	var fake = FakeBackend.new()
+	var fake: Variant = FakeBackend.new()
 	_use(fake)
 	GameStore.reset_session()
 	GameStore.handle(Protocol.MSG_ACHIEVEMENT_UNLOCKED, ITEM)
@@ -58,7 +58,7 @@ func _check_single_unlock() -> void:
 
 
 func _check_reset_clears() -> void:
-	var fake = FakeBackend.new()
+	var fake: Variant = FakeBackend.new()
 	_use(fake)
 	GameStore.reset_session()
 	GameStore.handle(Protocol.MSG_ACHIEVEMENT_STATE, {"unlocked": [ITEM]})

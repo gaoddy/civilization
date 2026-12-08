@@ -19,10 +19,10 @@ func _init() -> void:
 func render(players: Array, self_id: String) -> void:
 	UIControls.clear(self)
 	var by_seat := {}
-	for player in players:
+	for player: Variant in players:
 		if not (player is Dictionary):
 			continue
-		var value = (player as Dictionary).get("seat")
+		var value: Variant = (player as Dictionary).get("seat")
 		if value == null:
 			continue
 		var seat := int(value)

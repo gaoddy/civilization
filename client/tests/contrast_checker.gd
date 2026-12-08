@@ -3,10 +3,10 @@ class_name ContrastChecker
 
 ## 计算两种颜色的对比度比率（WCAG 2.1 标准）
 static func check_contrast(fg: Color, bg: Color) -> float:
-	var l1 = _relative_luminance(fg)
-	var l2 = _relative_luminance(bg)
-	var lighter = max(l1, l2)
-	var darker = min(l1, l2)
+	var l1: Variant = _relative_luminance(fg)
+	var l2: Variant = _relative_luminance(bg)
+	var lighter: Variant = max(l1, l2)
+	var darker: Variant = min(l1, l2)
 	return (lighter + 0.05) / (darker + 0.05)
 
 
@@ -17,9 +17,9 @@ static func meets_wcag_aa(fg: Color, bg: Color) -> bool:
 
 ## 计算相对亮度（WCAG 定义）
 static func _relative_luminance(c: Color) -> float:
-	var r = _linearize(c.r)
-	var g = _linearize(c.g)
-	var b = _linearize(c.b)
+	var r: Variant = _linearize(c.r)
+	var g: Variant = _linearize(c.g)
+	var b: Variant = _linearize(c.b)
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 

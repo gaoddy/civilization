@@ -45,7 +45,7 @@ var edge_margin := 0
 var _anchor := Vector2.ZERO
 
 
-func _init(placement_value := Placement.CENTER, scrim_alpha := -1.0, scrim_tint = null) -> void:
+func _init(placement_value := Placement.CENTER, scrim_alpha := -1.0, scrim_tint: Variant = null) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	placement = placement_value

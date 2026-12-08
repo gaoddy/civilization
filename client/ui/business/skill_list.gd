@@ -8,7 +8,7 @@ extends RefCounted
 
 static func build(parent: VBoxContainer, skill_ids: Array) -> void:
 	var infos: Array[Dictionary] = []
-	for skill_id in skill_ids:
+	for skill_id: Variant in skill_ids:
 		var info := CardDB.skill_info(str(skill_id))
 		if bool(info.get("exists", false)):
 			infos.append(info)

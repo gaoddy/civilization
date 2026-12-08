@@ -124,7 +124,7 @@ func _gold_button() -> Button:
 		"", "default", UITheme.stage_metric("action-button-height")
 	)
 	var accent := UITheme.color("color-accent")
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := UITheme.button_style("default", state)
 		match state:
 			"disabled":

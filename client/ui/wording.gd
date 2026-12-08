@@ -56,7 +56,7 @@ static func error_text_by_id(id: String, params: Array = []) -> String:
 
 ## 错误提示的悬停详情：优先用服务端给出的 messageId 与参数，缺失时回退错误码文案。
 static func error_tooltip(code: String) -> String:
-	var raw_params = GameStore.last_error.get("messageParams", [])
+	var raw_params: Variant = GameStore.last_error.get("messageParams", [])
 	var params: Array = raw_params if raw_params is Array else []
 	var detail := error_text_by_id(
 		str(GameStore.last_error.get("messageId", "")),

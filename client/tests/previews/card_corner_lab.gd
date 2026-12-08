@@ -37,7 +37,7 @@ static func build(_opts: Dictionary = {}) -> Node:
 	var margin := MarginContainer.new()
 	margin.name = "LabMargin"
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+	for side: Variant in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 12)
 	root.add_child(margin)
 
@@ -88,13 +88,13 @@ func _build_section() -> void:
 	)
 	head.add_theme_color_override("font_color", UITheme.color("color-accent"))
 	section.add_child(head)
-	for size_spec in _sizes():
+	for size_spec: Variant in _sizes():
 		section.add_child(_states_line(int(size_spec[0]), str(size_spec[1]), host_device))
 	section.add_child(_sub_head("各时代（等级 1–6）：星色与时代节点随时代合金色变化"))
-	for size_spec in _sizes():
+	for size_spec: Variant in _sizes():
 		section.add_child(_era_line(int(size_spec[0]), str(size_spec[1]), host_device))
 	section.add_child(_sub_head("棋盘费用位：自己棋盘显示发动技能费用，对手棋盘与无主动技能的卡留空"))
-	for size_spec in [[112, "112 桌面"], [70, "70 手牌"]]:
+	for size_spec: Variant in [[112, "112 桌面"], [70, "70 手牌"]]:
 		section.add_child(_board_line(int(size_spec[0]), str(size_spec[1]), host_device))
 	_column.add_child(section)
 
@@ -144,7 +144,7 @@ func _states_line(width: int, tag_text: String, host_device: String) -> Control:
 func _era_line(width: int, tag_text: String, host_device: String) -> Control:
 	var phone := _enter_phone(width)
 	var line := _line_head(tag_text)
-	for pair in ERA_CARDS:
+	for pair: Variant in ERA_CARDS:
 		var era_id := str(pair[0])
 		var caption := TranslationServer.translate("enum.era.%s" % era_id)
 		line.add_child(_specimen(0, width, str(pair[1]), caption))
@@ -163,7 +163,7 @@ func _board_line(width: int, tag_text: String, host_device: String) -> Control:
 		["beethoven", "对手棋盘", ""],
 		["amoeba", "自己棋盘 · 无主动技能", _active_skill_cost("amoeba")],
 	]
-	for item in cases:
+	for item: Variant in cases:
 		line.add_child(_specimen(0, width, str(item[0]), str(item[1]), true, str(item[2])))
 	if phone:
 		ScreenProfile.set_device_for_test(host_device)
@@ -173,7 +173,7 @@ func _board_line(width: int, tag_text: String, host_device: String) -> Control:
 ## 随从主动技能的发动费用；没有主动技能时返回空串，费用位留空。
 static func _active_skill_cost(card_id: String) -> String:
 	var entry := CardDB.card(card_id)
-	for skill_id in entry.get("skills", []):
+	for skill_id: Variant in entry.get("skills", []):
 		var cost := CardDB.skill_cost(str(skill_id))
 		if cost >= 0:
 			return str(cost)

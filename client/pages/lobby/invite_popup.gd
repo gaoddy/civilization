@@ -50,7 +50,7 @@ func _refresh() -> void:
 	UIControls.clear(_list)
 	var invites: Array = GameStore.live_invites()
 	visible = not invites.is_empty()
-	for invite in invites:
+	for invite: Variant in invites:
 		_list.add_child(_invite_card(invite))
 
 
@@ -83,7 +83,7 @@ func _invite_card(invite: Dictionary) -> VBoxContainer:
 
 func _on_respond(invite_id: String, accept: bool) -> void:
 	# 回执到达并移除本条之前，禁用本次邀请的按钮，避免重复发送。
-	for node_name in ["AcceptInvite_%s" % invite_id, "DeclineInvite_%s" % invite_id]:
+	for node_name: Variant in ["AcceptInvite_%s" % invite_id, "DeclineInvite_%s" % invite_id]:
 		var button := _list.find_child(node_name, true, false)
 		if button is Button:
 			(button as Button).disabled = true

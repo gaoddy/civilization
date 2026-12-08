@@ -16,7 +16,7 @@ func set_profile(profile: Dictionary) -> void:
 	add_child(box)
 
 	var visible := bool(profile.get("recentVisible", false))
-	var recent = profile.get("recent", [])
+	var recent: Variant = profile.get("recent", [])
 	var recent_list: Array = recent if recent is Array else []
 
 	var header := UIControls.row("space-md")
@@ -47,7 +47,7 @@ func set_profile(profile: Dictionary) -> void:
 	var rows := UIControls.column("space-sm")
 	rows.name = "ProfileRecent"
 	box.add_child(rows)
-	for entry in recent_list:
+	for entry: Variant in recent_list:
 		if entry is Dictionary:
 			rows.add_child(_row(entry))
 
@@ -113,5 +113,5 @@ func _muted_hint(text: String) -> Label:
 
 ## 服务端字段缺失或为空时按 0 处理。
 static func _int_of(source: Dictionary, key: String) -> int:
-	var value = source.get(key, 0)
+	var value: Variant = source.get(key, 0)
 	return 0 if value == null else int(value)

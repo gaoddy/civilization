@@ -50,7 +50,7 @@ func _init() -> void:
 ## 因此真正的矩形命中判断放在 `_input`，这里只保留就近的进入/离开兜底。
 func track(card: Control, data: Dictionary) -> void:
 	# 重建时旧行已 queue_free；登记新行前裁掉已释放的条目，避免无限累积。
-	_cards = _cards.filter(func(entry): return is_instance_valid(entry))
+	_cards = _cards.filter(func(entry: Variant) -> Variant: return is_instance_valid(entry))
 	card.set_meta("detail_data", data)
 	_cards.append(card)
 	# 常驻节点每轮刷新都会重新登记：信号只连一次，避免重复连接告警。
@@ -201,7 +201,7 @@ func _is_dragging() -> bool:
 
 ## 局部坐标命中的第一张卡片；未登记或已释放的条目直接跳过。
 func _card_at(point: Vector2) -> Control:
-	for card in _cards:
+	for card: Variant in _cards:
 		if is_instance_valid(card) and card.is_visible_in_tree() and _local_rect(card.get_global_rect()).has_point(point):
 			return card
 	return null
@@ -329,7 +329,7 @@ func _place_detail(card_rect: Rect2, kind: String) -> void:
 	var gap := UITheme.space("space-sm")
 	var fallback := Vector2.ZERO
 	var has_fallback := false
-	for side in DETAIL_SIDES.get(kind, DETAIL_SIDES["minion"]):
+	for side: Variant in DETAIL_SIDES.get(kind, DETAIL_SIDES["minion"]):
 		var pos := Vector2.ZERO
 		match side:
 			"right":

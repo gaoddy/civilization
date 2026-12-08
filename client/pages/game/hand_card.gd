@@ -89,7 +89,7 @@ func _accepted_target(data: Variant) -> Dictionary:
 	var own_id := str(payload.get("instanceId", ""))
 	if own_id == "" or own_id == str(dragged.get("instanceId", "")):
 		return {}
-	for candidate in dragged.get("targets", []):
+	for candidate: Variant in dragged.get("targets", []):
 		if not (candidate is Dictionary):
 			continue
 		if str(candidate.get("zone", "")) == "hand" and str(candidate.get("id", "")) == own_id:

@@ -245,7 +245,7 @@ func _update_hover() -> void:
 	_hovered = {}
 	if not _pointer_valid:
 		return
-	for candidate in _candidates:
+	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
 		var rect := _candidate_rect(candidate)
@@ -497,7 +497,7 @@ func _draw_target_spotlight() -> void:
 		scrim,
 	)
 	var glow := UITheme.alpha("color-highlight", SPOTLIGHT_GLOW)
-	for candidate in _candidates:
+	for candidate: Variant in _candidates:
 		var rect := _candidate_rect(candidate)
 		if rect.size != Vector2.ZERO:
 			draw_rect(rect, glow)
@@ -507,7 +507,7 @@ func _draw_target_spotlight() -> void:
 func _candidates_union() -> Rect2:
 	var union := Rect2()
 	var first := true
-	for candidate in _candidates:
+	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
 		var rect := _candidate_rect(candidate)
@@ -547,7 +547,7 @@ func _draw_candidate_marks(color: Color) -> void:
 	var width := _arc_width()
 	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
 	var breathe := 0.5 + 0.5 * (0.5 + 0.5 * sin(_time * TAU / period))
-	for candidate in _candidates:
+	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
 		var rect := _candidate_rect(candidate)
@@ -563,7 +563,7 @@ func _draw_candidate_marks(color: Color) -> void:
 			[ring.end, Vector2(-mark, 0), Vector2(0, -mark)],
 			[Vector2(ring.position.x, ring.end.y), Vector2(mark, 0), Vector2(0, -mark)],
 		]
-		for corner in corners:
+		for corner: Variant in corners:
 			var origin: Vector2 = corner[0]
 			draw_line(origin, origin + Vector2(corner[1]), color, width * 1.2, true)
 			draw_line(origin, origin + Vector2(corner[2]), color, width * 1.2, true)

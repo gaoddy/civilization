@@ -62,7 +62,7 @@ func show_choice(choice: Dictionary) -> void:
 	row.add_theme_constant_override("separation", UITheme.space("space-md"))
 	box.add_child(row)
 	var index := 0
-	for item in items:
+	for item: Variant in items:
 		row.add_child(_build_choice(kind, str(item), index))
 		index += 1
 
@@ -87,7 +87,7 @@ func _build_choice(kind: String, item: String, index: int) -> Button:
 	)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, _choice_style(state))
 	button.pressed.connect(_on_choice_pressed.bind(index))
 	if kind == "discover":

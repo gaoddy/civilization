@@ -47,22 +47,22 @@ func _unmount(instance: Node) -> void:
 	GameStore.turn = 1
 
 
-func _guide(instance: Node):
+func _guide(instance: Node) -> Variant:
 	return instance.find_child("FirstGameGuide", true, false)
 
 
 func _guide_visible(instance: Node) -> bool:
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	return guide != null and bool(guide.visible)
 
 
 func _guide_step(instance: Node) -> int:
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	return -1 if guide == null else int(guide.step)
 
 
 func _guide_text(instance: Node) -> String:
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	return "" if guide == null else _node_text(guide)
 
 
@@ -123,7 +123,7 @@ func _check_skip() -> void:
 	var instance := await _mount(GUIDE_PLAYER, _recruit_view(true, true))
 	if instance == null:
 		return
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	if guide != null:
 		guide.show_manual()
 	await get_tree().process_frame
@@ -144,7 +144,7 @@ func _check_manual_in_combat() -> void:
 	var instance := await _mount(GUIDE_PLAYER, _recruit_view(true, true))
 	if instance == null:
 		return
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	if guide != null:
 		guide.set_phase(Protocol.PHASE_COMBAT, GameStore.view)
 		guide.show_manual()
@@ -161,14 +161,14 @@ func _check_input_passthrough() -> void:
 	if instance == null:
 		_fake_disconnect()
 		return
-	var guide = _guide(instance)
+	var guide: Variant = _guide(instance)
 	if guide != null:
 		guide.show_manual()
 	await get_tree().process_frame
 	_expect(_guide_visible(instance), "验证输入穿透时引导应可见")
-	var overlay := guide.find_child("GuideOverlay", true, false) if guide != null else null
-	var bar := guide.find_child("GuideBar", true, false) if guide != null else null
-	var shade := guide.find_child("GuideShade0", true, false) if guide != null else null
+	var overlay: Variant = guide.find_child("GuideOverlay", true, false) if guide != null else null
+	var bar: Variant = guide.find_child("GuideBar", true, false) if guide != null else null
+	var shade: Variant = guide.find_child("GuideShade0", true, false) if guide != null else null
 	_expect(
 		overlay != null and overlay.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"引导外层应忽略鼠标",

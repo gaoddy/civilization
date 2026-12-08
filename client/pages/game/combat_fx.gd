@@ -118,17 +118,17 @@ func flash(card: Control) -> void:
 
 ## 清理全部演出节点与进行中的动画。
 func clear() -> void:
-	for flight in _flights:
+	for flight: Variant in _flights:
 		_free_node(flight["node"])
-	for fade in _fades:
+	for fade: Variant in _fades:
 		_free_node(fade["node"])
-	for label in _damage_labels:
+	for label: Variant in _damage_labels:
 		_free_node(label["node"])
-	for appear in _appears:
+	for appear: Variant in _appears:
 		_reset_card(appear["node"])
-	for flash in _flashes:
+	for flash: Variant in _flashes:
 		_reset_card(flash["node"])
-	for punch in _punches:
+	for punch: Variant in _punches:
 		_reset_card(punch["node"])
 	_flights.clear()
 	_fades.clear()
@@ -286,11 +286,11 @@ func _advance_rings(delta_ms: float) -> void:
 
 ## 火花与冲击环直接画在覆盖层上：数量固定、无随机，无头冒烟可逐帧断言。
 func _draw() -> void:
-	for spark in _sparks:
+	for spark: Variant in _sparks:
 		var k := clampf(float(spark["t"]) / SPARK_MS, 0.0, 1.0)
 		var color := UITheme.fade(UITheme.color("color-accent"), (1.0 - k) * 0.95)
 		draw_circle(spark["pos"], float(spark["size"]) * (1.0 - k * 0.6), color)
-	for ring in _rings:
+	for ring: Variant in _rings:
 		var k := clampf(float(ring["t"]) / RING_MS, 0.0, 1.0)
 		var fade := (1.0 - k) * (1.0 - k)
 		# 冲击核：命中头 30% 的一团白光。

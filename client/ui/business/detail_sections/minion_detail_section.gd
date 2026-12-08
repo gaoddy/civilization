@@ -77,7 +77,7 @@ static func _append_breakdown(
 
 	var total_a := initial_a
 	var total_h := initial_h
-	for layer in SOURCE_LAYERS:
+	for layer: Variant in SOURCE_LAYERS:
 		var a := int(attack.get(layer, 0))
 		var h := int(health.get(layer, 0))
 		total_a += a
@@ -182,13 +182,13 @@ static func _source_name_width(panel_width: int, two_columns: bool) -> int:
 
 
 static func _sources(stats: Dictionary) -> Array:
-	var raw = stats.get("sources", [])
+	var raw: Variant = stats.get("sources", [])
 	return raw if raw is Array else []
 
 
 static func _group_sources(sources: Array) -> Dictionary:
 	var grouped := {"aura": [], "permanent": [], "turn": []}
-	for raw in sources:
+	for raw: Variant in sources:
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var layer := str(raw.get("layer", ""))

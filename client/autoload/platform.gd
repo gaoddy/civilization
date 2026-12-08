@@ -20,7 +20,7 @@ const LOBBY_WAIT_TIMEOUT_MS := 12_000
 ## Steam 启动失败原因：`not_running` / `not_logged_in` / `unavailable`。
 var startup_error := ""
 
-var _backend = null
+var _backend: Variant = null
 var _channel_override := ""
 var _lobby_active := false
 
@@ -135,7 +135,7 @@ func unlock_achievement(api_name: String) -> void:
 
 
 ## 测试注入：假后端与渠道名只影响当前进程，不写入构建配置。
-func set_backend_for_test(backend, channel_name: String) -> void:
+func set_backend_for_test(backend: Variant, channel_name: String) -> void:
 	_backend = backend
 	_channel_override = channel_name
 	startup_error = ""
@@ -152,7 +152,7 @@ func clear_backend_for_test() -> void:
 
 func _configure() -> void:
 	if is_steam() and int(BuildConfig.STEAM_APP_ID) > 0:
-		var backend = SteamBackend.new(int(BuildConfig.STEAM_APP_ID))
+		var backend: Variant = SteamBackend.new(int(BuildConfig.STEAM_APP_ID))
 		_backend = backend
 		startup_error = str(backend.start())
 	else:

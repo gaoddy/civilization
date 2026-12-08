@@ -94,7 +94,7 @@ func _on_room() -> void:
 	var found_self := false
 	var is_host := false
 	var all_ready := GameStore.room_players.size() == 8
-	for player in GameStore.room_players:
+	for player: Variant in GameStore.room_players:
 		var is_self := str(player.get("playerId", "")) == GameStore.player_id
 		if is_self:
 			found_self = true
@@ -123,7 +123,7 @@ func _on_hero_pick() -> void:
 		return
 	var preferred := OS.get_environment("CIVILIZATION_E2E_HERO")
 	var hero := str(candidates[0])
-	for candidate in candidates:
+	for candidate: Variant in candidates:
 		if str(candidate) == preferred:
 			hero = preferred
 			break
@@ -164,11 +164,11 @@ func _on_view() -> void:
 
 func _debug_view(view: Dictionary, self_state: Dictionary) -> void:
 	var shop := PackedStringArray()
-	for slot in self_state.get("shop", []):
-		var card = slot.get("cardId")
+	for slot: Variant in self_state.get("shop", []):
+		var card: Variant = slot.get("cardId")
 		shop.append("%d:%s" % [int(slot.get("index", 0)), "null" if card == null else str(card)])
 	var buyable := PackedStringArray()
-	for slot_aff in self_state.get("affordances", {}).get("shopSlots", []):
+	for slot_aff: Variant in self_state.get("affordances", {}).get("shopSlots", []):
 		if bool(slot_aff.get("buyable", false)):
 			buyable.append(str(int(slot_aff.get("index", 0))))
 	print("CLIENT_E2E_VIEW seq=%d turn=%d gold=%d hp=%d era=%d hand=%d board=%d recruited=%s shop=[%s] buyable=[%s]" % [
@@ -209,7 +209,7 @@ func _act(self_state: Dictionary) -> void:
 	var aff: Dictionary = self_state.get("affordances", {})
 	var best_slot := -1
 	var best_cost := -1
-	for slot in self_state.get("shop", []):
+	for slot: Variant in self_state.get("shop", []):
 		var card_id := str(slot.get("cardId", ""))
 		if card_id == "":
 			continue
@@ -233,7 +233,7 @@ func _act(self_state: Dictionary) -> void:
 		_send_intent({"kind": Protocol.INTENT_END_RECRUIT})
 		return
 
-	for card in self_state.get("hand", []):
+	for card: Variant in self_state.get("hand", []):
 		var hand_index := int(card.get("index", 0))
 		if not bool(card.get("playable", false)) or _hand_blocked(hand_index):
 			continue
@@ -259,7 +259,7 @@ func _act(self_state: Dictionary) -> void:
 
 
 func _find_by_index(items: Array, index: int) -> Dictionary:
-	for item in items:
+	for item: Variant in items:
 		if int(item.get("index", -1)) == index:
 			return item
 	return {}
@@ -308,7 +308,7 @@ func _retry_with_target(intent: Dictionary) -> bool:
 ## 候选列表里第一个未被拒绝的目标；`after` 非空时从它之后继续。没有时返回空字典。
 func _next_candidate(candidates: Array, after: Dictionary) -> Dictionary:
 	var skip := not after.is_empty()
-	for candidate in candidates:
+	for candidate: Variant in candidates:
 		if not (candidate is Dictionary):
 			continue
 		var key := _target_key(candidate)
@@ -329,7 +329,7 @@ func _target_key(target: Dictionary) -> String:
 
 ## 按手牌下标取视图条目；缺失时返回空字典。
 func _hand_card(hand_index: int) -> Dictionary:
-	for card in GameStore.view.get("self", {}).get("hand", []):
+	for card: Variant in GameStore.view.get("self", {}).get("hand", []):
 		if int(card.get("index", -1)) == hand_index:
 			return card
 	return {}
@@ -398,7 +398,7 @@ func _on_game_over() -> void:
 		return
 	_finished = true
 	var place := 0
-	for entry in GameStore.ranking:
+	for entry: Variant in GameStore.ranking:
 		if str(entry.get("playerId", "")) == GameStore.player_id:
 			place = int(entry.get("place", 0))
 	print("CLIENT_E2E_GAME_OVER place=%d seed=%s ranking=%d intents=%d errors=%d soft=%d" % [

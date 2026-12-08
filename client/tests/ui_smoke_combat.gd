@@ -84,7 +84,7 @@ func _expect_clash_variant(
 	if instance == null:
 		_reset_store()
 		return
-	var clash = instance.find_child("CombatHeroClash", true, false)
+	var clash: Node = instance.find_child("CombatHeroClash", true, false)
 	_expect(clash != null, "%s对局页应有英雄对冲覆盖层" % stage)
 	if clash == null:
 		instance.queue_free()
@@ -95,7 +95,7 @@ func _expect_clash_variant(
 		_expect(false, "%s演示结束后应进入对冲演出" % stage)
 	else:
 		instance._process(CombatHeroClash.HIT_MS / 1000.0 + 0.05)
-		var damage_label = _fx_child(clash, "HeroClashDamage")
+		var damage_label: Variant = _fx_child(clash, "HeroClashDamage")
 		_expect(
 			(damage_label != null) == expect_damage,
 			"%s伤害飘字出现与否不符合预期（实际%s）"
@@ -120,7 +120,7 @@ func _check_hero_clash() -> void:
 	var instance := await _combat_instance("2030-01-01T00:00:00Z")
 	if instance == null:
 		return
-	var clash = instance.find_child("CombatHeroClash", true, false)
+	var clash: Node = instance.find_child("CombatHeroClash", true, false)
 	_expect(clash != null, "对局页应有英雄对冲覆盖层")
 	if clash == null:
 		instance.queue_free()
@@ -147,7 +147,7 @@ func _check_hero_clash() -> void:
 	_expect(own_card != null and own_card.modulate.a < 0.5, "对冲期间我方原卡应隐藏")
 	_expect(opponent_card != null and opponent_card.modulate.a < 0.5, "对冲期间对手原卡应隐藏")
 	instance._process(CombatHeroClash.HIT_MS / 1000.0 + 0.05)
-	var label = _fx_child(clash, "HeroClashDamage")
+	var label: Variant = _fx_child(clash, "HeroClashDamage")
 	_expect(label != null, "胜局命中后应飘出伤害")
 	if label is Label:
 		_expect(
@@ -214,13 +214,13 @@ func _check_combat_ignores_started_at() -> void:
 	if instance == null:
 		_reset_store()
 		return
-	var intro = instance.find_child("CombatIntro", true, false)
+	var intro: Node = instance.find_child("CombatIntro", true, false)
 	_expect(
 		intro != null and intro.visible,
 		"startedAt 过期也应显示开战画面",
 	)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
-	var first = (
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
+	var first: Variant = (
 		opponent_row.get_child(0)
 		if opponent_row != null and opponent_row.get_child_count() > 0
 		else null
@@ -239,7 +239,7 @@ func _check_combat_intro_pauses_playback() -> void:
 	var instance := await _combat_instance("2030-01-01T00:00:00Z")
 	if instance == null:
 		return
-	var intro = instance.find_child("CombatIntro", true, false)
+	var intro: Node = instance.find_child("CombatIntro", true, false)
 	_expect(intro != null, "首次战斗应创建开战画面")
 	if intro != null:
 		_expect(intro.visible, "首条动作前开战画面应可见")
@@ -247,7 +247,7 @@ func _check_combat_intro_pauses_playback() -> void:
 			intro.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"开战画面不应拦截鼠标",
 		)
-		var caption = intro.find_child("CombatIntroCaption", true, false)
+		var caption: Node = intro.find_child("CombatIntroCaption", true, false)
 		_expect(
 			caption is Label
 				and (caption as Label).text
@@ -255,8 +255,8 @@ func _check_combat_intro_pauses_playback() -> void:
 				and (caption as Label).text != "ui.game.combat.intro",
 			"开战画面应显示已翻译的「战斗开始」",
 		)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
-	var first = (
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
+	var first: Variant = (
 		opponent_row.get_child(0)
 		if opponent_row != null and opponent_row.get_child_count() > 0
 		else null
@@ -302,7 +302,7 @@ func _check_combat_intro_ghost() -> void:
 	if instance == null:
 		_reset_store()
 		return
-	var intro = instance.find_child("CombatIntro", true, false)
+	var intro: Node = instance.find_child("CombatIntro", true, false)
 	_expect(intro != null and intro.visible, "幽灵战也应显示开战画面")
 	if intro != null:
 		_expect(
@@ -581,11 +581,11 @@ func _check_fixed_slots() -> void:
 
 ## 阵容行内按实例 id 找随从卡。
 func _combat_card(instance: Node, minion_id: String) -> Control:
-	for row_name in ["CombatOwnRow", "CombatOpponentRow"]:
-		var row = instance.find_child(row_name, true, false)
+	for row_name: Variant in ["CombatOwnRow", "CombatOpponentRow"]:
+		var row: Node = instance.find_child(row_name, true, false)
 		if row == null:
 			continue
-		for child in row.get_children():
+		for child: Variant in row.get_children():
 			if (
 				child is Control
 				and not child.is_queued_for_deletion()
@@ -616,7 +616,7 @@ func _clone_keeps_avatar(clone: Control, source: Control) -> bool:
 	var source_art := source.find_child("AvatarFrameArt", true, false) as TextureRect
 	if clone_art == null or source_art == null or clone_art.texture != source_art.texture:
 		return false
-	var clone_ring = _ring_color(clone)
+	var clone_ring: Variant = _ring_color(clone)
 	return clone_ring != null and clone_ring == _ring_color(source)
 
 
@@ -640,8 +640,8 @@ func _reset_store() -> void:
 ## 已发送的信封中某种消息的数量。
 func _sent_count(socket: RecordingSocket, type: String) -> int:
 	var count := 0
-	for text in socket.sent:
-		var envelope = JSON.parse_string(str(text))
+	for text: Variant in socket.sent:
+		var envelope: Variant = JSON.parse_string(str(text))
 		if envelope is Dictionary and str(envelope.get("type", "")) == type:
 			count += 1
 	return count
@@ -656,10 +656,10 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 	_expect(instance.find_child("CombatOpponentStrip", true, false) == null, "战斗视图不应有对手英雄条（%s）" % stage)
 	_expect(instance.find_child("CombatSelfStrip", true, false) == null, "战斗视图不应有我方英雄条（%s）" % stage)
 
-	var opponent_view = instance.find_child("OpponentView", true, false)
+	var opponent_view: Node = instance.find_child("OpponentView", true, false)
 	_expect(opponent_view != null, "战斗顶部应恢复对手身份块（%s）" % stage)
 	if opponent_view != null:
-		var portrait = opponent_view.find_child("OpponentPortrait", true, false)
+		var portrait: Node = opponent_view.find_child("OpponentPortrait", true, false)
 		_expect(portrait != null, "对手身份块应含头像（%s）" % stage)
 		_expect(portrait is GameHeroCard, "对手头像应复用英雄卡组件（%s）" % stage)
 		_expect(
@@ -667,15 +667,15 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 			"对手英雄卡应为 84×84（%s）" % stage,
 		)
 
-	var turn_label = instance.find_child("CombatTurnLabel", true, false)
-	var river = instance.find_child("CombatRiver", true, false)
-	var combat_gold = instance.find_child("CombatGoldTile", true, false)
+	var turn_label: Node = instance.find_child("CombatTurnLabel", true, false)
+	var river: Node = instance.find_child("CombatRiver", true, false)
+	var combat_gold: Node = instance.find_child("CombatGoldTile", true, false)
 	_expect(
 		combat_gold != null and combat_gold.is_visible_in_tree(),
 		"战斗河道应显示金币（%s）" % stage,
 	)
-	var opponent_row = instance.find_child("CombatOpponentRow", true, false)
-	var own_row = instance.find_child("CombatOwnRow", true, false)
+	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
+	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
 	_expect(river != null, "战斗河道应存在（%s）" % stage)
 	_expect(turn_label != null, "战斗河道应显示回合数（%s）" % stage)
 	_expect(opponent_row != null, "对手随从行仍在（%s）" % stage)
@@ -698,12 +698,12 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 
 ## 战斗组合子节点顺序：对手身份块 → 对手行 → 河道 → 我方行（间距块可在其间）。
 func _expect_combat_row_order(instance: Node) -> void:
-	var body = instance.find_child("CombatBody", true, false)
+	var body: Node = instance.find_child("CombatBody", true, false)
 	if body == null:
 		_expect(false, "战斗视图应有 CombatBody")
 		return
 	var order: Array = []
-	for position in body.get_child_count():
+	for position: Variant in body.get_child_count():
 		order.append(str(body.get_child(position).name))
 	var expected := [
 		"OpponentView",

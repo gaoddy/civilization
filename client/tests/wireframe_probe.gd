@@ -100,7 +100,7 @@ func _collect(node: Node, out: Array, depth: int) -> void:
 				"rect": [rect.position.x, rect.position.y, rect.size.x, rect.size.y],
 				"depth": depth,
 			}
-			for text_class in TEXT_CLASSES:
+			for text_class: Variant in TEXT_CLASSES:
 				if control.is_class(text_class):
 					entry["text"] = control.get("text")
 					break

@@ -38,7 +38,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN:
-		var payload = get_viewport().gui_get_drag_data()
+		var payload: Variant = get_viewport().gui_get_drag_data()
 		if payload is Dictionary and payload.has("minionId"):
 			begin_drag(payload)
 		elif payload is Dictionary and payload.has("handIndex"):
@@ -111,7 +111,7 @@ func end_drag() -> void:
 	if is_instance_valid(_drag_card):
 		_drag_card.visible = true
 	var order := 0
-	for child in _original_order:
+	for child: Variant in _original_order:
 		if is_instance_valid(child) and child.get_parent() == self:
 			move_child(child, order)
 			order += 1
@@ -164,7 +164,7 @@ func _update_hand_cursor() -> void:
 	if viewport == null or not viewport.gui_is_dragging():
 		_stop_hand_watch()
 		return
-	var payload = viewport.gui_get_drag_data()
+	var payload: Variant = viewport.gui_get_drag_data()
 	if not (payload is Dictionary) or not payload.has("handIndex"):
 		_stop_hand_watch()
 		return
@@ -182,7 +182,7 @@ func _update_hand_preview(pointer: Vector2) -> void:
 	if viewport == null or not viewport.gui_is_dragging():
 		_clear_hand_preview()
 		return
-	var payload = viewport.gui_get_drag_data()
+	var payload: Variant = viewport.gui_get_drag_data()
 	if not (payload is Dictionary) or not payload.has("handIndex"):
 		_clear_hand_preview()
 		return
@@ -326,7 +326,7 @@ func _resolve(at_position: Vector2, data: Variant) -> Dictionary:
 func _target_for(payload: Dictionary, zone: String, id: String) -> Dictionary:
 	if id == "":
 		return {}
-	for candidate in payload.get("targets", []):
+	for candidate: Variant in payload.get("targets", []):
 		if not (candidate is Dictionary):
 			continue
 		if str(candidate.get("zone", "")) == zone and str(candidate.get("id", "")) == id:
