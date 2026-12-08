@@ -199,6 +199,10 @@ func _check_icon_button() -> void:
 			"费用角标数字应使用随角标放大后的正文字号",
 		)
 		_expect(
+			cost_badge.z_index > 0,
+			"费用角标应压在按钮框体材质之上，不被图标框切边",
+		)
+		_expect(
 			cost_badge.get_global_rect().get_center().x > button.get_global_rect().get_center().x,
 			"费用角标应位于按钮右上侧",
 		)

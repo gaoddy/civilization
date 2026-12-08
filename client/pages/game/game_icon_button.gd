@@ -174,6 +174,9 @@ func _make_badge(
 		badge_font = UITheme.font_size("font-caption")
 	var badge := UIControls.label("", badge_font, false)
 	badge.name = node_name
+	# 按钮的框体材质会把自己提到子节点的最后；角标必须压在图标框之上，
+	# 否则角标越过按钮边角的部分会被框体的描边与内阴影切出一道暗边。
+	badge.z_index = 1
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
