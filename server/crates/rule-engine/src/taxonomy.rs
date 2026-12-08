@@ -42,7 +42,10 @@ struct TaxonomyFile {
     nodes: Vec<TaxonEntry>,
     /// 玩法 id 清单；引擎以 [`crate::data::Playstyle`] 为准，这里只做结构接受。
     #[serde(default)]
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "serde 反序列化接受该字段，引擎以 data::Playstyle 为准，当前不读取"
+    )]
     playstyles: Vec<String>,
 }
 
@@ -55,7 +58,10 @@ pub struct Taxonomy {
     /// 与 `names` 下标一一对应的父节点下标；根节点为 `None`。
     parents: Vec<Option<u16>>,
     /// 下标到节点 id 的反向映射，与 `parents` 同序。
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "保留与 parents 同序的节点名，供调试与后续按名查询"
+    )]
     names: Vec<String>,
 }
 

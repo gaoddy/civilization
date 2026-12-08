@@ -1534,7 +1534,10 @@ pub fn simulate(
 }
 
 /// 模拟一场战斗，并结算战斗开始、死亡、召唤等卡牌效果。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "战斗模拟需要引擎、双方阵容与修正参数"
+)]
 pub fn simulate_with(
     engine: &Engine,
     attacker: &[MinionInstance],
@@ -1562,7 +1565,10 @@ pub fn simulate_with(
 ///
 /// 批量模拟只需要胜负与写回字段，不消费客户端回放数据；关闭快照可省去
 /// 每条动作的现场状态计算与后续按座位克隆。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "录制的战斗模拟需要引擎、双方阵容与录制参数"
+)]
 pub fn simulate_with_recording(
     engine: &Engine,
     attacker: &[MinionInstance],
@@ -1588,7 +1594,10 @@ pub fn simulate_with_recording(
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "模拟核心需要目录、双方阵容与修正参数"
+)]
 fn simulate_inner(
     catalog: &Catalog,
     attacker: &[MinionInstance],
