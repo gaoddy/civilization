@@ -4,7 +4,7 @@
 DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5432/civilization
 DEV_PORT ?= 8080
 
-.PHONY: test test-no-ai lint rust-audit db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
+.PHONY: test test-no-ai lint rust-audit deny db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
 	server-build client-e2e dev-bots load-build loadtest loadtest-ramp loadtest-smoke
 
 test:
@@ -28,6 +28,13 @@ rust-audit:
 	@command -v ohmyrust >/dev/null 2>&1 || { echo "缺少 ohmyrust（0.2.0）：先安装后再跑 make rust-audit"; exit 1; }
 	ohmyrust audit --cwd server
 	ohmyrust audit --cwd tools/asset-compress
+
+# 依赖安全与许可证检查：cargo-deny 分别覆盖 server workspace 与 tools/asset-compress，
+# 配置在各自的 deny.toml。chrono 的 advisory 例外与理由见 server/deny.toml。
+deny:
+	@command -v cargo deny >/dev/null 2>&1 || { echo "缺少 cargo-deny（0.22）：先安装后再跑 make deny"; exit 1; }
+	cargo deny --manifest-path server/Cargo.toml check
+	cargo deny --manifest-path tools/asset-compress/Cargo.toml check
 
 db-up:
 	docker compose up -d --wait db

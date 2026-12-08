@@ -4,6 +4,8 @@
 name = "asset-compress"
 version = "0.1.0"
 edition = "2024"
+# 仓库内工具，不发布；cargo-deny 据此按私有包跳过 license 检查。
+publish = false
 
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }

@@ -1,0 +1,36 @@
+# cargo-deny 配置，与 server/deny.toml 同口径（cargo-deny 0.22.3）。
+# license allow 列表按本 crate Cargo.lock 的真实依赖校验：ASTC 编码器绑定
+# astcenc-rs / astcenc-sys 使用 Unlicense，其余为 MIT/Apache/BSD/ISC/Zlib/Unicode。
+
+[advisories]
+version = 2
+yanked = "warn"
+
+[licenses]
+version = 2
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  # astcenc-rs / astcenc-sys（ASTC 编码器绑定）使用 Unlicense，OSI 认可。
+  "Unlicense",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.8
+
+# 本 crate 标记 publish = false（仓库内工具，不发布），没有对外 license 字段，
+# 按私有包跳过 license 检查。
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "warn"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
