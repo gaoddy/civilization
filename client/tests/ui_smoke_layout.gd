@@ -11,8 +11,8 @@ var _failures := 0
 const PAGES := [
 	{
 		"path": "res://pages/login/login.tscn",
-		"children": 2,
-		"direct_names": [],
+		"children": 3,
+		"direct_names": ["LanguageWrap"],
 		"deep_names": [],
 	},
 	{

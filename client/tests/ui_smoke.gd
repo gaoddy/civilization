@@ -1083,22 +1083,17 @@ func _check_game_layout() -> void:
 		board_scroll != null and is_equal_approx(board_scroll.custom_minimum_size.y, 146.0),
 		"棋盘滚动高度应为 card-height"
 	)
-	# 商店与棋盘卡不显示介绍；手牌保留介绍，且仍在名称上方。
-	for no_desc_node: Variant in ["ShopSlot0", "BoardMinion0"]:
-		var plain_card: Control = instance.find_child(str(no_desc_node), true, false)
-		_expect(plain_card != null, "布局中缺少 %s" % str(no_desc_node))
+	# 商店与棋盘卡只保留战斗信息：不显示介绍、名称、玩法与信息条底板；手牌保留介绍。
+	for plain_node: Variant in ["ShopSlot0", "BoardMinion0"]:
+		var plain_card: Control = instance.find_child(str(plain_node), true, false)
+		_expect(plain_card != null, "布局中缺少 %s" % str(plain_node))
 		if plain_card == null:
 			continue
-		_expect(
-			plain_card.find_child("CardDesc", true, false) == null,
-			"%s 不应显示卡面介绍" % str(no_desc_node),
-		)
-		var plain_info: Control = plain_card.find_child("CardInfo", true, false)
-		_expect(
-			plain_info != null and absf(plain_info.size.y - 56.0) <= 1.0,
-			"%s 的信息区应为紧凑高度 56，实际 %s"
-			% [str(no_desc_node), plain_info.size.y if plain_info != null else -1.0],
-		)
+		for absent_node: Variant in ["CardDesc", "CardInfo", "CardName", "CardType"]:
+			_expect(
+				plain_card.find_child(str(absent_node), true, false) == null,
+				"%s 不应显示 %s" % [str(plain_node), str(absent_node)],
+			)
 	var intro_card: Control = instance.find_child("HandCard0", true, false)
 	_expect(intro_card != null, "布局中缺少 HandCard0")
 	if intro_card != null:
@@ -1143,8 +1138,8 @@ func _check_game_layout() -> void:
 	var shop_zero: Node = instance.find_child("ShopSlot0", true, false)
 	var shop_text := _node_text(shop_zero) if shop_zero != null else ""
 	_expect(
-		shop_text.contains(TranslationServer.translate("enum.playstyle.reptile")),
-		"商店卡应显示玩法：%s" % shop_text,
+		not shop_text.contains(TranslationServer.translate("enum.playstyle.reptile")),
+		"商店卡不应再显示玩法：%s" % shop_text,
 	)
 	# 生命值取自内容数据：卡牌数值重排后不再回调测试里的硬编码。
 	var shop_card: Dictionary = CardDB.card("aristotle")

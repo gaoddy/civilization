@@ -1030,8 +1030,11 @@ func _check_minion_ability_badges() -> void:
 		_expect(pressed.is_empty(), "点击置灰角标不应发出信号")
 
 	# 无 abilities 字段的随从按空数组处理：不渲染任何角标。
+	# 棋盘只在视图版本变化时重建：生产上棋盘变动会提升服务端视图版本。
 	fixture["self"]["board"] = [FixtureScript.board_minion("mi_2", "lun")]
-	view.refresh(_state_for(Protocol.PHASE_RECRUIT, fixture))
+	var next_state := _state_for(Protocol.PHASE_RECRUIT, fixture)
+	next_state.epoch = 1
+	view.refresh(next_state)
 	await get_tree().process_frame
 	_expect(
 		view.find_children("MinionAbility*", "Button", true, false).is_empty(),

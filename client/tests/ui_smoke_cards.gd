@@ -817,18 +817,21 @@ func _check_hero_skill_list() -> void:
 	)
 
 	if blocks.size() == expected_blocks:
-		var unnamed: Control = blocks[0]
+		# 技能名称现在是内容必填项：每个技能都应渲染名称标题。
+		var aura_block: Control = blocks[0]
+		var aura_info := CardDB.skill_info("aura-biology-plus-1-plus-1")
+		var aura_name := aura_block.find_child("SkillName", true, false)
 		_expect(
-			unnamed.find_child("SkillName", true, false) == null,
-			"无名称技能不应渲染技能名标题",
+			aura_name != null and str(aura_name.text) == str(aura_info.get("name", "")),
+			"有名称技能应渲染技能名标题",
 		)
-		var aura := unnamed.find_child("SkillTrigger", true, false)
+		var aura := aura_block.find_child("SkillTrigger", true, false)
 		_expect(
 			aura != null and str(aura.text) == TranslationServer.translate("ui.skill.trigger.aura"),
-			"无名称技能应带光环标签",
+			"光环技能应带光环标签",
 		)
 		_expect(
-			unnamed.find_child("SkillCost", true, false) == null,
+			aura_block.find_child("SkillCost", true, false) == null,
 			"被动技能不应显示费用与次数",
 		)
 
