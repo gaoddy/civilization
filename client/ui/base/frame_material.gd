@@ -33,6 +33,11 @@ const GOLDEN_BAND_BONUS := 0.8
 ## 卡牌悬停时时代纹样的发光强度与过渡时长。
 const HOVER_GLOW := 1.5
 const HOVER_GLOW_DURATION := 0.2
+## 悬停状态与 tween 记录：重入时先杀旧 tween，重排时不让 `_sync` 把发光打回基础值。
+const GLOW_TWEEN_META := "frame_glow_tween"
+const HOVER_META := "frame_hovered"
+## 信号连接簿记：清空材质时按记录断开，目标控件继续存活也不会累积旧 lambda。
+const LINKS_META := "frame_links"
 ## 7 个时代的纹样纹理：逐条写全，纹理登记校验按字面量比对登记册。
 const ERA_PATTERNS := [
 	"res://assets/common/patterns/era_1_pattern.png",
@@ -118,11 +123,11 @@ static func apply(target: Control, style: int, opts: Dictionary = {}) -> ColorRe
 		overlay.size = target.size
 		holder.add_child(overlay)
 		overlay.ready.connect(func() -> void: _sync(overlay, target), CONNECT_ONE_SHOT)
-		target.resized.connect(func() -> void: _sync(overlay, target))
-		target.mouse_entered.connect(func() -> void: _hover(overlay, 1.0))
-		target.mouse_exited.connect(func() -> void: _hover(overlay, 0.0))
+		_connect(target, "resized", overlay, func() -> void: _sync(overlay, target))
+		_connect(target, "mouse_entered", overlay, func() -> void: _hover(overlay, 1.0))
+		_connect(target, "mouse_exited", overlay, func() -> void: _hover(overlay, 0.0))
 		# 材质是叠在内容之上的装饰：始终保持在最后一个子节点，内容仍从索引 0 开始。
-		target.child_entered_tree.connect(func(_child: Node) -> void: _raise(holder))
+		_connect(target, "child_entered_tree", overlay, func(_child: Node) -> void: _raise(holder))
 	# 重复接入只更新显式给出的参数：未传 tint 时保留已有染色，避免按钮切换变体
 	# 重挂材质时把页面级时代色重置回默认强调色。
 	if created or opts.has("tint"):
@@ -170,7 +175,7 @@ static func _ensure_plate(target: Control, style: int, opts: Dictionary) -> void
 			target.add_child(holder)
 			target.move_child(holder, 0)
 		plate.ready.connect(func() -> void: _sync(plate, target), CONNECT_ONE_SHOT)
-		target.resized.connect(func() -> void: _sync(plate, target))
+		_connect(target, "resized", plate, func() -> void: _sync(plate, target))
 	plate.set_meta("surface", true)
 	plate.set_meta("tint", opts.get("tint", default_tint()))
 	plate.set_meta("golden", bool(opts.get("golden", false)))
@@ -224,19 +229,45 @@ static func _overlays(root: Node) -> Array[ColorRect]:
 	return found
 
 
+## 连接信号并把 [Signal, Callable] 记在 overlay 上，清空材质时按记录断开。
+static func _connect(target: Object, signal_name: String, overlay: ColorRect, callable: Callable) -> void:
+	var sig := Signal(target, signal_name)
+	sig.connect(callable)
+	var links: Array = overlay.get_meta(LINKS_META, [])
+	links.append([sig, callable])
+	overlay.set_meta(LINKS_META, links)
+
+
+static func _disconnect_all(overlay: ColorRect) -> void:
+	if not is_instance_valid(overlay) or not overlay.has_meta(LINKS_META):
+		return
+	for link: Array in overlay.get_meta(LINKS_META, []):
+		var sig: Signal = link[0]
+		var callable: Callable = link[1]
+		var source := sig.get_object()
+		if source != null and is_instance_valid(source) and sig.is_connected(callable):
+			sig.disconnect(callable)
+	overlay.remove_meta(LINKS_META)
+
+
 static func clear(target: Control) -> void:
 	if target == null:
 		return
 	for holder_name: Variant in [HOLDER_NAME, PLATE_HOLDER_NAME]:
 		var holder := target.get_node_or_null(holder_name)
-		if holder != null:
-			target.remove_child(holder)
-			holder.queue_free()
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			if child is ColorRect:
+				_disconnect_all(child as ColorRect)
+		target.remove_child(holder)
+		holder.queue_free()
 
 
 static func clear_tree(root: Node) -> void:
 	for node in root.find_children("*", "ColorRect", true, false):
 		if node.name == OVERLAY_NAME or node.name == PLATE_OVERLAY_NAME:
+			_disconnect_all(node as ColorRect)
 			var holder := node.get_parent()
 			var victim: Node = (
 				holder
@@ -450,14 +481,23 @@ static func _sync(overlay: ColorRect, target: Control) -> void:
 				var era_color := UITheme.get_era_color(era_index, "main")
 				material.set_shader_parameter("era_color", era_color)
 				material.set_shader_parameter("use_pattern", true)
-				material.set_shader_parameter("glow_strength", overlay.get_meta("glow_strength", 0.0))
+				# 悬停中重排不把发光打回基础值，避免 0.2 秒过渡被尺寸同步打断。
+				var glow := float(overlay.get_meta("glow_strength", 0.0))
+				if bool(overlay.get_meta(HOVER_META, false)):
+					glow = HOVER_GLOW
+				material.set_shader_parameter("glow_strength", glow)
 
 
 static func _corner(target: Control) -> float:
 	var box := _style_box(target)
 	if box == null:
 		return 8.0
-	return float(maxi(box.corner_radius_top_left, box.corner_radius_bottom_right))
+	return float(
+		maxi(
+			maxi(box.corner_radius_top_left, box.corner_radius_top_right),
+			maxi(box.corner_radius_bottom_left, box.corner_radius_bottom_right)
+		)
+	)
 
 
 static func _hover(overlay: ColorRect, value: float) -> void:
@@ -466,11 +506,18 @@ static func _hover(overlay: ColorRect, value: float) -> void:
 	var material := overlay.material as ShaderMaterial
 	if material != null:
 		material.set_shader_parameter("hover", value)
+	overlay.set_meta(HOVER_META, value > 0.5)
 	# 时代纹样随悬停发光：0 → 1.5，0.2 秒过渡；移出回到原基础强度。
-	if overlay.has_meta("era_index"):
+	if overlay.has_meta("era_index") and material != null:
 		var base_glow := float(overlay.get_meta("glow_strength", 0.0))
 		var target_glow := HOVER_GLOW if value > 0.5 else base_glow
+		# 快速进出会重入：先杀掉上一段 tween，避免两段同时写 glow_strength。
+		if overlay.has_meta(GLOW_TWEEN_META):
+			var previous := overlay.get_meta(GLOW_TWEEN_META) as Tween
+			if previous != null and previous.is_valid():
+				previous.kill()
 		var tween := overlay.create_tween()
+		overlay.set_meta(GLOW_TWEEN_META, tween)
 		tween.tween_method(func(v: float) -> void:
 			if is_instance_valid(overlay) and is_instance_valid(material):
 				material.set_shader_parameter("glow_strength", v)

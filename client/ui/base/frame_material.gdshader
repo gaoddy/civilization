@@ -1,5 +1,4 @@
 shader_type canvas_item;
-render_mode blend_mix;
 
 // 框体材质（方向 A：黄铜浮雕）。只画边框一圈与内侧阴影，中间透出原有内容。
 // tint   时代合金色：每个时代换一种铜/钢/陶的基色，形状与光照保持一致。
@@ -20,7 +19,7 @@ uniform float guide = 0.0;
 uniform float surface = 0.0;
 
 // 时代纹样系统
-uniform sampler2D pattern_texture : filter_linear, repeat_enable;
+uniform sampler2D pattern_texture : source_color, filter_linear, repeat_enable;
 uniform vec4 era_color : source_color = vec4(0.88, 0.70, 0.34, 1.0);
 uniform float border_width : hint_range(0.0, 10.0) = 2.5;
 uniform float glow_strength : hint_range(0.0, 2.0) = 0.0;
@@ -69,6 +68,8 @@ void fragment() {
 	float shadow_a = 0.0;
 	float grain_a = 0.0;
 	vec3 grain_col = vec3(0.0);
+	// 内侧阴影用显式颜色：不依赖颗粒色的归一化结果，阴影色相不随颗粒变。
+	vec3 shadow_col = dark * 0.5;
 	vec3 glow_col = golden_tint;
 
 	if (style == 0) {
@@ -94,12 +95,13 @@ void fragment() {
 		}
 
 		shadow_a = inner_a * (1.0 - smoothstep(0.0, 13.0, -d - band)) * 0.42;
-		// 内表面顶部受光，底部压暗，让面板读成有厚度的板。
+		// 颗粒只贴内沿一圈：内部保持完全透明，卡面与文字不被罩色。
 		float top_light = clamp(0.5 - p.y / box_size.y, 0.0, 1.0);
-		grain_a = inner_a * 0.05;
+		grain_a = inner_a * (1.0 - smoothstep(0.0, 6.0, -d - band)) * 0.05;
 		grain_col = vec3(1.0, 0.86, 0.62) * top_light;
 	} else {
 		// B 蚀刻铜锈：暗铜底、强颗粒、锈斑，内侧第二道凹槽加重年代感。
+		// 仅供 fx_frame_page 预览对比，客户端全部走 style 0。
 		float metal = 0.34 + 0.66 * abs(light) * abs(slope);
 		float grain = vnoise(UV * box_size * 0.55);
 		float patina = smoothstep(0.60, 0.86, vnoise(UV * box_size * 0.085 + 3.7));
@@ -119,12 +121,14 @@ void fragment() {
 			glow_a = (1.0 - smoothstep(0.0, 7.0, d)) * step(0.0, d) * 0.16;
 		}
 		shadow_a = inner_a * (1.0 - smoothstep(0.0, 10.0, -d - band)) * 0.54;
-		grain_a = inner_a * 0.12;
+		grain_a = inner_a * (1.0 - smoothstep(0.0, 8.0, -d - band)) * 0.12;
 		grain_col = vec3(0.30, 0.25, 0.16) * (0.55 + 0.9 * grain);
 	}
 
 	float total = max(max(max(ring_a, shadow_a), glow_a), grain_a);
-	vec3 col = (ring_col * ring_a + glow_col * glow_a + grain_col * grain_a) / max(total, 0.0001);
+	vec3 col = (
+		ring_col * ring_a + glow_col * glow_a + grain_col * grain_a + shadow_col * shadow_a
+	) / max(total, 0.0001);
 
 	// 纹样叠加：在边框区域应用时代纹样纹理
 	if (use_pattern) {
