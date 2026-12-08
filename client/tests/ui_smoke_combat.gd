@@ -35,6 +35,7 @@ func _ready() -> void:
 	await _check_attack_collision_flight()
 	await _check_fx_local_scaled()
 	await _check_death_fades_after_strike()
+	await _check_flash_after_card_free()
 	await _check_fixed_slots()
 	_finish()
 
@@ -459,6 +460,42 @@ func _check_death_fades_after_strike() -> void:
 	_expect(_fx_child(fx, "CombatFxFade") != null, "阵亡后原位应留一张淡出中的克隆卡")
 	instance._process(CombatFx.FADE_MS / 1000.0)
 	_expect(_fx_child(fx, "CombatFxFade") == null, "淡出结束后克隆卡应释放")
+	instance.queue_free()
+	await get_tree().process_frame
+	_reset_store()
+
+
+## 阵亡发生在命中闪光未结束时：闪光条目引用的原卡已被行内回收，下一帧推进
+## 不得再读到已释放的旧引用。
+func _check_flash_after_card_free() -> void:
+	var instance := await _combat_instance("2030-01-01T00:00:00Z")
+	if instance == null:
+		return
+	var fx: Node = instance.find_child("CombatFxLayer", true, false)
+	_expect(fx != null, "战斗视图应有演出覆盖层")
+	if fx == null:
+		instance.queue_free()
+		await get_tree().process_frame
+		_reset_store()
+		return
+	# 开战画面结束后按小步推进，并在每步之间让 queue_free 在帧末真正执行；
+	# 目标阵亡时命中闪光仍在进行，原卡释放后闪光条目仍指向它。
+	instance._process(CombatIntro.INTRO_MS / 1000.0 + 0.1)
+	var died := false
+	for _step in 40:
+		instance._process(0.05)
+		await get_tree().process_frame
+		if _combat_card(instance, "mo_0") != null:
+			continue
+		died = true
+		instance._process(0.05)
+		await get_tree().process_frame
+		break
+	_expect(died, "攻击后的阵亡动作应让目标卡移出阵容行")
+	_expect(
+		fx._flashes.is_empty() and fx._punches.is_empty(),
+		"阵亡卡释放后闪光与受击条目应被丢弃",
+	)
 	instance.queue_free()
 	await get_tree().process_frame
 	_reset_store()

@@ -297,7 +297,7 @@ client/
   - `death`：受影响卡按原位淡出 160ms 后移除；若攻方本帧阵亡，克隆已回到原位才消失。
   - `reborn`/`summon`：卡片按存活序列位置出现并缩放缓入 160ms。
   - `contagion`：更新数值后卡片短暂变色。
-- 演出用逐帧推进而不是 `Tween`，便于无头冒烟按帧断言；`reset()` 与 `_start_combat()` 清理覆盖层与进行中的动画。
+- 演出用逐帧推进而不是 `Tween`，便于无头冒烟按帧断言；`reset()` 与 `_start_combat()` 清理覆盖层与进行中的动画。闪光、受击回弹与复生淡入的条目引用阵容行持有的原卡：阵亡卡被行内 `queue_free()` 后，条目只剩悬空引用，逐帧推进必须先用 `is_instance_valid(entry["node"])` 按 `Variant` 校验，再赋给带类型变量（把已释放实例赋给 `Control` 本身就会报错），校验失败即丢弃该条目。
 - 战斗结束后 `GameCombatView` 在 `banner_visible()` 首次为真时播一次结束音并发一次 `hero_clash_requested(winner_side, damage)`；页面把请求暂存到下一次 `_process`，待布局完成再取双方英雄卡与河道矩形，启动页面级 `CombatHeroClash`（`APPROACH_MS = 650`、`BREATH_MS = 120`、`STRIKE_MS = 140`、`PUSH_MS = 140`、`HOLD_MS = 80`、`RETURN_MS = 300`，`HIT_MS = 910`、`TOTAL_MS = 1430`）：双方克隆卡先缓慢移到河道上下两岸蓄势，再加速冲进河道中心相撞，胜方顶进、败方后撤并闪白飘出「-伤害」，平局双方互顶后弹回；结束后克隆释放、原卡恢复。英雄卡克隆走 `GameHeroCard.replica()` 按状态重建，避免 `duplicate()` 把 `AvatarFrame._init()` 建的默认子层叠在复制层上、盖住头像与描边。覆盖层铺满内容框、`mouse_filter = IGNORE`，位于详情 / 瞄准 / 状态 / 选择层之下。
 - 演示播完且英雄对冲演出结束后，页面才为该回合发送一次 `CombatPlayed`（`_combat_ack_turn` 去重；`_pending_clash` 与 `playing()` 双重门控），由服务端在全部参战座位回报后结算；避免服务端提前推进到招募截断演出。
 - 对局中主动退出使用 `LeaveRoom`：服务端在对局阶段按弃权结算，客户端收起引导、清空房间并重新连接、以令牌认证回大厅。结算页返回大厅同样清空房间并重新认证；对局结束即销毁房间，结算页不再有返回房间入口，也不显示房间关闭提示。

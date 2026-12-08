@@ -183,14 +183,15 @@ func _advance_flights(delta_ms: float) -> void:
 
 ## 命中反馈：目标闪光并飘出伤害数字。
 func _strike(flight: Dictionary) -> void:
-	var target: Control = flight["target"]
 	var damage := int(flight["damage"])
-	if is_instance_valid(target) and damage > 0:
-		flash(target)
-		var hit: Vector2 = flight["end"] + target.size * 0.5
-		_spawn_impact(hit)
-		_spawn_damage_label(hit, damage)
-		_punches.append({"node": target, "t": 0.0})
+	if not is_instance_valid(flight["target"]) or damage <= 0:
+		return
+	var target: Control = flight["target"]
+	flash(target)
+	var hit: Vector2 = flight["end"] + target.size * 0.5
+	_spawn_impact(hit)
+	_spawn_damage_label(hit, damage)
+	_punches.append({"node": target, "t": 0.0})
 
 
 ## 命中冲击：一圈扩散环 + 一束向外飞散的火花，让「打到了」有重量。
@@ -259,11 +260,13 @@ func _advance_punches(delta_ms: float) -> void:
 	while index >= 0:
 		var punch: Dictionary = _punches[index]
 		punch["t"] += delta_ms
-		var card: Control = punch["node"]
-		if not is_instance_valid(card):
+		# 原卡归阵容行所有，行内回收后这里只剩悬空引用：先按 Variant 校验，
+		# 否则把已释放实例赋给带类型变量本身就会报错。
+		if not is_instance_valid(punch["node"]):
 			_punches.remove_at(index)
 			index -= 1
 			continue
+		var card: Control = punch["node"]
 		var k := clampf(float(punch["t"]) / PUNCH_MS, 0.0, 1.0)
 		var scale := 1.0 - 0.08 * sin(k * PI)
 		card.pivot_offset = card.size * 0.5
@@ -331,11 +334,12 @@ func _advance_appears(delta_ms: float) -> void:
 	while index >= 0:
 		var appear: Dictionary = _appears[index]
 		appear["t"] += delta_ms
-		var card: Control = appear["node"]
-		if not is_instance_valid(card):
+		# 同上：复生 / 召唤卡同样归阵容行所有。
+		if not is_instance_valid(appear["node"]):
 			_appears.remove_at(index)
 			index -= 1
 			continue
+		var card: Control = appear["node"]
 		var k := clampf(float(appear["t"]) / APPEAR_MS, 0.0, 1.0)
 		card.modulate.a = k
 		var scale := 0.85 + 0.15 * k
@@ -351,11 +355,12 @@ func _advance_flashes(delta_ms: float) -> void:
 	while index >= 0:
 		var flash_entry: Dictionary = _flashes[index]
 		flash_entry["t"] += delta_ms
-		var card: Control = flash_entry["node"]
-		if not is_instance_valid(card):
+		# 同上：原卡可能已被阵容行回收，先按 Variant 校验再赋给带类型变量。
+		if not is_instance_valid(flash_entry["node"]):
 			_flashes.remove_at(index)
 			index -= 1
 			continue
+		var card: Control = flash_entry["node"]
 		var k := clampf(float(flash_entry["t"]) / FLASH_MS, 0.0, 1.0)
 		card.modulate = UITheme.color("color-white").lerp(
 			UITheme.color("color-combat-tint"), 1.0 - k
