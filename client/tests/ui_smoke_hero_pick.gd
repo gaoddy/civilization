@@ -4,6 +4,7 @@ extends "res://tests/smoke_case.gd"
 
 func _ready() -> void:
 	await _check_overlay_renders_candidates()
+	await _check_detail_width()
 	await _check_overlay_seat_dots()
 	await _check_match_room_broadcast_unlocks()
 	await _check_payload_player_id_resolves_self()
@@ -158,6 +159,41 @@ func _check_overlay_renders_candidates() -> void:
 		"标题应位于居中内容上方",
 	)
 
+	await _unmount(instance)
+
+
+## 悬停详情宽度取独立的 `hero-pick-detail-width`，不跟随候选卡；且不越出覆盖层。
+func _check_detail_width() -> void:
+	var instance := await _mount(_payload(_candidates(), []))
+	if instance == null:
+		return
+	var overlay := _overlay_of(instance)
+	if overlay == null:
+		_expect(false, "悬停详情检查需要覆盖层")
+		await _unmount(instance)
+		return
+	var list := overlay.find_child("HeroPickCandidates", true, false) as HeroPickList
+	if list == null or list.cards().is_empty():
+		_expect(false, "悬停详情检查需要候选卡")
+		await _unmount(instance)
+		return
+	var card: Control = list.cards()[0]
+	await _hover(instance, card, card.get_global_rect().size * 0.5)
+	# 面板换人后按结算完成的最小尺寸再校正一次，等两帧再断言。
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var panel := overlay.find_child("HeroPickDetail", true, false) as Control
+	_expect(panel != null and panel.visible, "悬停候选卡应显示英雄详情")
+	if panel != null:
+		var expected := UITheme.stage_metric("hero-pick-detail-width")
+		_expect(
+			panel.custom_minimum_size.x == expected,
+			"详情宽度应取 hero-pick-detail-width=%d，实际 %d" % [expected, panel.custom_minimum_size.x],
+		)
+		_expect(
+			overlay.get_global_rect().encloses(panel.get_global_rect()),
+			"详情面板不应越出覆盖层：%s" % str(panel.get_global_rect()),
+		)
 	await _unmount(instance)
 
 
@@ -590,6 +626,26 @@ func _check_phone_layout_fits() -> void:
 		confirm != null and bounds.encloses(confirm.get_global_rect()),
 		"手机档位确认按钮不应溢出",
 	)
+	# 悬停详情独立取 hero-pick-detail-width，手机 200，且落在覆盖层内。
+	var detail := overlay.find_child("HeroPickDetailLayer", true, false) as HeroPickDetailLayer
+	_expect(detail != null, "手机档位应有悬停详情层")
+	if list != null and not list.cards().is_empty() and detail != null:
+		var anchor: Control = list.cards()[1]
+		detail.show_for(anchor, anchor.hero_id)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var panel := detail.find_child("HeroPickDetail", true, false) as Control
+		_expect(panel != null and panel.visible, "手机档位显示候选详情时应可见")
+		if panel != null:
+			var detail_width := UITheme.stage_metric("hero-pick-detail-width")
+			_expect(
+				panel.custom_minimum_size.x == detail_width,
+				"手机档位详情宽应为 %d，实际 %d" % [detail_width, panel.custom_minimum_size.x],
+			)
+			_expect(
+				bounds.encloses(panel.get_global_rect()),
+				"手机档位详情面板不应溢出：%s" % str(panel.get_global_rect()),
+			)
 
 	host.queue_free()
 	await get_tree().process_frame

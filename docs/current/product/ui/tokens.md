@@ -115,7 +115,8 @@
 | `avatar-rail` | 44 | 左栏座位行边长兜底值，左栏尺寸未解算时使用；实际边长取栏内宽与人均可用高度的较小值，头像边长再减两侧描边 4，手机兜底 40 |
 | `seat-row-gap` | 4 | 座位行间距；手机 2 |
 | `portrait-size` | 64 | `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长；售货员与对手英雄改用 `hero-card-size` |
-| `hero-detail-width` | 160 | 对局页选英雄覆盖层的候选卡与悬停详情宽度，手机 120；高度由 `UITheme.card_face_height` 按卡面比例计算 |
+| `hero-detail-width` | 160 | 对局页选英雄覆盖层的候选卡宽度，手机 120；高度由 `UITheme.card_face_height` 按卡面比例计算 |
+| `hero-pick-detail-width` | 280 | 选英雄覆盖层悬停详情面板宽度，比候选卡宽两档以容纳介绍与技能文本，手机 200 |
 | `hero-pick-confirm-width` | 240 | 选英雄覆盖层确认按钮固定宽度，水平居中，不随候选行撑满 |
 | `hero-pick-confirm-height` | 48 | 选英雄覆盖层确认按钮视觉高度，比通用操作按钮高一档，桌面与手机一致 |
 | `room-hero-detail-width` | 280 | 旧房间英雄详情宽度；当前实现不使用，保留令牌，手机 200 |
@@ -190,7 +191,8 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `status-dialog-width-compact` | 280 | iPhone 对局状态模态的提示面板宽度 |
 | `portrait-size-compact` | 48 | iPhone `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长 |
 | `room-hero-detail-width-compact` | 200 | 旧房间英雄详情宽度；当前实现不使用，保留令牌 |
-| `hero-detail-width-compact` | 120 | iPhone 选英雄覆盖层候选卡与悬停详情宽度；高度由 `card_face_height` 计算 |
+| `hero-detail-width-compact` | 120 | iPhone 选英雄覆盖层候选卡宽度；高度由 `card_face_height` 计算 |
+| `hero-pick-detail-width-compact` | 200 | iPhone 选英雄覆盖层悬停详情面板宽度 |
 | `detail-minion-width-compact` | 200 | iPhone 棋盘与战斗随从详情单列宽度 |
 | `detail-minion-width-dense-compact` | 200 | iPhone 双列档位与基础同宽，来源超过 8 行时实际保持单列 |
 | `lobby-friends-button-width-compact` | 62 | iPhone 大厅好友入口宽度 |

@@ -203,6 +203,9 @@ const SCENARIO := {
 	"portrait-size": 64,
 	"hero-detail-width": 160,
 	"hero-detail-width-compact": 120,
+	# 选英雄悬停详情比候选卡宽两档，容纳介绍与技能文本；手机按紧凑档位收窄。
+	"hero-pick-detail-width": 280,
+	"hero-pick-detail-width-compact": 200,
 	# 选英雄确认按钮：独立于通用操作按钮，固定宽度并放大高度，不随候选行撑满。
 	"hero-pick-confirm-width": 240,
 	"hero-pick-confirm-height": 48,

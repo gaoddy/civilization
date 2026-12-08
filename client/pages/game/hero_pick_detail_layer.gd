@@ -13,7 +13,7 @@ func _ready() -> void:
 	if _panel == null:
 		return
 	_panel.name = "HeroPickDetail"
-	_panel.custom_minimum_size = Vector2(UITheme.stage_metric("hero-detail-width"), 0)
+	_panel.custom_minimum_size = Vector2(UITheme.stage_metric("hero-pick-detail-width"), 0)
 
 
 ## 重建候选卡后恢复悬停详情；`hero_id` 由覆盖层从旧卡元数据取出。
@@ -32,9 +32,9 @@ func visible_hero_id() -> String:
 	return str(_hover_card.get_meta("detail_data", {}).get("heroId", ""))
 
 
-## 选英雄页固定使用英雄详情卡宽度，不随详情类别切换。
+## 选英雄页固定使用悬停详情宽度，不随详情类别切换，也不跟随候选卡宽度。
 func _panel_width(_kind: String) -> int:
-	return UITheme.stage_metric("hero-detail-width")
+	return UITheme.stage_metric("hero-pick-detail-width")
 
 
 func _render_hero_detail(box: VBoxContainer, hero_id: Variant) -> void:
