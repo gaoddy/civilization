@@ -65,6 +65,7 @@
 | `font-display` | 22 | 战斗结果横幅、弹层标题 |
 | `font-hero` | 28 | 结算页标题 |
 | `font-display-lg` | 30 | 登录页主标题 |
+| `font-hero-pick-title` | 40 | 选英雄覆盖层贴顶标题 |
 | `font-watermark` | 72 | 选英雄覆盖层候选卡无卡面时的水印首字 |
 
 ## 4. 间距与圆角

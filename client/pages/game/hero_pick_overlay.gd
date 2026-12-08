@@ -1,7 +1,7 @@
 class_name HeroPickOverlay
 extends Control
-## 对局页选英雄覆盖层（方向 A 全屏遮罩）：标题、倒计时、已选进度、
-## 本人候选、8 个座位已选点、确认与超时提示。
+## 对局页选英雄覆盖层（方向 A 全屏遮罩）：顶部标题、本人候选、8 个座位已选点、
+## 倒计时（确认按钮上方）、确认与超时提示。
 ##
 ## 覆盖层铺满屏幕并接收输入；候选选择由本层按指针/长按统一处理，
 ## 确认只发出 `hero_confirmed`，由页面在连接可用时发送意图并回写锁定态。
@@ -18,8 +18,6 @@ var _payload_seat := -1
 
 var _title: Label
 var _timer: Label
-var _progress: Label
-var _waiting: Label
 var _status: Label
 var _timeout: Label
 var _confirm: Button
@@ -60,6 +58,41 @@ func _build() -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
 
+	# 标题贴安全区顶部，不参与下方内容的纵向居中；手机与页面的顶部边距一致。
+	var top := MarginContainer.new()
+	top.name = "HeroPickTop"
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override(
+		"margin_top",
+		UITheme.space("space-sm")
+		if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
+		else UITheme.space("space-lg"),
+	)
+	add_child(top)
+
+	var top_column := VBoxContainer.new()
+	top_column.name = "HeroPickTopColumn"
+	top_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_column.add_theme_constant_override("separation", UITheme.space("space-sm"))
+	top.add_child(top_column)
+
+	_title = UIControls.label(tr("ui.game.hero_pick.title"), UITheme.font_size("font-hero-pick-title"), false)
+	_title.name = "HeroPickTitle"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_color_override("font_color", UITheme.color("color-text"))
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_column.add_child(_title)
+
+	# 断线时确认不会发出意图：提示必须留在覆盖层内，不能交给被遮住的页面模态。
+	_status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
+	_status.name = "HeroPickStatusLine"
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.add_theme_color_override("font_color", UITheme.color("color-danger"))
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.visible = false
+	top_column.add_child(_status)
+
 	var center := CenterContainer.new()
 	center.name = "HeroPickCenter"
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -70,57 +103,9 @@ func _build() -> void:
 	column.name = "HeroPickColumn"
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	# 组间留 `space-xl`：标题信息、候选、座位点与确认按钮分成四段，避免整列挤在一起。
+	# 候选、座位点、倒计时与确认分成四段，组间留 `space-xl`。
 	column.add_theme_constant_override("separation", UITheme.space("space-xl"))
 	center.add_child(column)
-
-	var header := VBoxContainer.new()
-	header.name = "HeroPickHeader"
-	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_theme_constant_override("separation", UITheme.space("space-md"))
-	column.add_child(header)
-
-	_title = UIControls.label(tr("ui.game.hero_pick.title"), UITheme.font_size("font-title-lg"), false)
-	_title.name = "HeroPickTitle"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_color", UITheme.color("color-text"))
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(_title)
-
-	var status := HBoxContainer.new()
-	status.name = "HeroPickStatus"
-	status.alignment = BoxContainer.ALIGNMENT_CENTER
-	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
-	header.add_child(status)
-
-	_timer = UIControls.label("00:45", UITheme.font_size("font-title"), false)
-	_timer.name = "HeroPickTimer"
-	_timer.add_theme_color_override("font_color", UITheme.color("color-accent"))
-	_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status.add_child(UIControls.plate_wrap(_timer))
-
-	_progress = UIControls.label("", UITheme.font_size("font-body"), false)
-	_progress.name = "HeroPickProgress"
-	_progress.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
-	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status.add_child(_progress)
-
-	_waiting = UIControls.label(tr("ui.game.hero_pick.waiting"), UITheme.font_size("font-body-sm"), false)
-	_waiting.name = "HeroPickWaiting"
-	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_waiting.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
-	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(_waiting)
-
-	# 断线时确认不会发出意图：提示必须留在覆盖层内，不能交给被遮住的页面模态。
-	_status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
-	_status.name = "HeroPickStatusLine"
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.add_theme_color_override("font_color", UITheme.color("color-danger"))
-	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status.visible = false
-	header.add_child(_status)
 
 	_list = HeroPickList.new()
 	column.add_child(_list)
@@ -131,6 +116,13 @@ func _build() -> void:
 	_seats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_seats.add_theme_constant_override("separation", UITheme.space("space-xs"))
 	column.add_child(_seats)
+
+	# 倒计时放在确认按钮上方，超时提示紧随其后。
+	_timer = UIControls.label("00:45", UITheme.font_size("font-title"), false)
+	_timer.name = "HeroPickTimer"
+	_timer.add_theme_color_override("font_color", UITheme.color("color-accent"))
+	_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(UIControls.plate_wrap(_timer))
 
 	_timeout = UIControls.label(tr("ui.game.hero_pick.timeout"), UITheme.font_size("font-body-sm"), false)
 	_timeout.name = "HeroPickTimeout"
@@ -180,7 +172,6 @@ func setup(payload: Dictionary, self_id: String) -> void:
 		_selected = ""
 
 	_render_seats(players)
-	_refresh_progress(players)
 
 	_render_candidates()
 	_tick_timer()
@@ -194,7 +185,6 @@ func set_confirmed(card_id: String) -> void:
 	_selected = card_id
 	_list.apply_state(_selected, true)
 	_detail.hide_panel()
-	_waiting.visible = false
 	_status.visible = false
 	_content_notice = false
 	_offline_notice = false
@@ -357,15 +347,6 @@ func _seat_dot(seat: int, picked: bool, is_self: bool) -> Control:
 	dot.add_theme_stylebox_override("panel", dot_style)
 	holder.add_child(dot)
 	return holder
-
-
-func _refresh_progress(players: Array) -> void:
-	var picked := 0
-	for entry: Variant in players:
-		if entry is Dictionary and bool(entry.get("picked", false)):
-			picked += 1
-	_progress.text = tr("ui.game.hero_pick.progress") % picked
-	_waiting.visible = not _locked
 
 
 ## 服务端「本人已选」：本人座位点 picked 为真即视为已确认。

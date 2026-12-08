@@ -135,6 +135,7 @@ const SEMANTIC_FONT := {
 	"font-display": "22",
 	"font-hero": "28",
 	"font-display-lg": "30",
+	"font-hero-pick-title": "40",
 	"font-watermark": "72",
 }
 

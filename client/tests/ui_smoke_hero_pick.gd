@@ -85,7 +85,7 @@ func _overlay_of(instance: Node) -> Control:
 	return instance.find_child("HeroPickOverlay", true, false) as Control
 
 
-## 4 张候选、标题、00:30 倒计时与「已选 0/8」。
+## 4 张候选、贴顶放大的标题、00:30 倒计时；不再显示已选进度与等待提示。
 func _check_overlay_renders_candidates() -> void:
 	var instance := await _mount(_payload(_candidates(), []))
 	if instance == null:
@@ -101,6 +101,18 @@ func _check_overlay_renders_candidates() -> void:
 		title != null and title.text == TranslationServer.translate("ui.game.hero_pick.title"),
 		"覆盖层应显示选英雄标题",
 	)
+	_expect(
+		title != null
+			and title.get_theme_font_size("font_size") == UITheme.font_size("font-hero-pick-title"),
+		"标题应使用放大字号令牌 font-hero-pick-title",
+	)
+	# 标题贴安全区顶部，离覆盖层顶部不超过 space-xl，且位于居中内容之上。
+	_expect(
+		title != null
+			and title.get_global_rect().position.y - overlay.get_global_rect().position.y
+				<= UITheme.space("space-xl"),
+		"标题应贴在覆盖层顶部",
+	)
 	var timer := overlay.find_child("HeroPickTimer", true, false) as Label
 	# 场景首次装载可能耗时一秒左右，允许 30 秒倒计时显示为 29。
 	_expect(
@@ -114,12 +126,14 @@ func _check_overlay_renders_candidates() -> void:
 			and timer_plate.find_child(FrameMaterial.PLATE_OVERLAY_NAME, true, false) != null,
 		"倒计时应带数字底板",
 	)
-	var progress := overlay.find_child("HeroPickProgress", true, false) as Label
+	var confirm := overlay.find_child("HeroPickConfirm", true, false) as Button
 	_expect(
-		progress != null
-			and progress.text == TranslationServer.translate("ui.game.hero_pick.progress") % 0,
-		"应显示已选 0/8，实际「%s」" % ("" if progress == null else progress.text),
+		timer != null and confirm != null
+			and timer.get_global_rect().end.y <= confirm.get_global_rect().position.y,
+		"倒计时应在确认按钮上方",
 	)
+	_expect(overlay.find_child("HeroPickProgress", true, false) == null, "覆盖层不应再显示已选进度")
+	_expect(overlay.find_child("HeroPickWaiting", true, false) == null, "覆盖层不应再显示等待提示")
 
 	var list := overlay.find_child("HeroPickCandidates", true, false) as HeroPickList
 	_expect(list != null, "覆盖层应有候选行")
@@ -132,16 +146,16 @@ func _check_overlay_renders_candidates() -> void:
 				"候选卡顺序应与载荷一致，第 %d 张为 %s" % [index, card.hero_id],
 			)
 
-	# 纵向按分组拉开：组间 space-xl，标题组内 space-md。
+	# 纵向按分组拉开：组间 space-xl；标题独立贴顶，位于居中内容上方。
 	var column := overlay.find_child("HeroPickColumn", true, false) as VBoxContainer
-	var header := overlay.find_child("HeroPickHeader", true, false) as VBoxContainer
 	_expect(
 		column != null and column.get_theme_constant("separation") == UITheme.space("space-xl"),
 		"覆盖层组间间距应为 space-xl",
 	)
 	_expect(
-		header != null and header.get_theme_constant("separation") == UITheme.space("space-md"),
-		"标题组内间距应为 space-md",
+		title != null and column != null
+			and title.get_global_rect().end.y <= column.get_global_rect().position.y,
+		"标题应位于居中内容上方",
 	)
 
 	await _unmount(instance)
@@ -187,12 +201,6 @@ func _check_overlay_seat_dots() -> void:
 	_expect(not other_ring_visible, "非本人座位点不应显示外圈")
 
 	# 本人座位（座位 0）已在服务端 picked：重连后应回填为已确认态。
-	var progress := overlay.find_child("HeroPickProgress", true, false) as Label
-	_expect(
-		progress != null
-			and progress.text == TranslationServer.translate("ui.game.hero_pick.progress") % 3,
-		"已选进度应为已选 3/8，实际「%s」" % ("" if progress == null else progress.text),
-	)
 	var confirm := overlay.find_child("HeroPickConfirm", true, false) as Button
 	_expect(
 		confirm != null and confirm.disabled
@@ -540,6 +548,16 @@ func _check_phone_layout_fits() -> void:
 	_expect(
 		column != null and bounds.encloses(column.get_global_rect()),
 		"手机档位下覆盖层内容不应溢出：%s" % ("" if column == null else str(column.get_global_rect())),
+	)
+	var title := overlay.find_child("HeroPickTitle", true, false) as Control
+	_expect(
+		title != null and bounds.encloses(title.get_global_rect()),
+		"手机档位下标题不应溢出：%s" % ("" if title == null else str(title.get_global_rect())),
+	)
+	_expect(
+		title != null and column != null
+			and title.get_global_rect().end.y <= column.get_global_rect().position.y,
+		"手机档位下标题应位于居中内容上方",
 	)
 	var list := overlay.find_child("HeroPickCandidates", true, false) as HeroPickList
 	var confirm := overlay.find_child("HeroPickConfirm", true, false) as Control
