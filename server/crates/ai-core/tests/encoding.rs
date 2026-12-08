@@ -200,7 +200,10 @@ fn opponent_pressure_is_clamped() {
 /// 掩码可达 8191、卡索引可达 431，主干第一层直接被几千量级的输入打爆
 /// （实测初始类别 logit 跨 ±18，策略一开局就退化成单一动作类别）。
 #[test]
-#[allow(clippy::field_reassign_with_default)] // 逐字段制造极端观测，先取默认再覆盖最直观
+#[allow(
+    clippy::field_reassign_with_default,
+    reason = "逐字段制造极端观测，先取默认再覆盖最直观"
+)]
 fn observation_inputs_stay_within_unit_range() {
     let mut obs = Observation::default();
     obs.hero = 31;
@@ -235,7 +238,10 @@ fn observation_inputs_stay_within_unit_range() {
 
 /// 玩法掩码按位 one-hot 写出，不是一个把位权当数值的整数。
 #[test]
-#[allow(clippy::field_reassign_with_default)] // 与上一条同因
+#[allow(
+    clippy::field_reassign_with_default,
+    reason = "与上一条同因，逐字段制造极端观测"
+)]
 fn playstyles_are_encoded_as_bits() {
     use ai_core::observe::{PLAYSTYLE_BASE, PLAYSTYLE_BITS};
 

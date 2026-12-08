@@ -627,7 +627,10 @@ pub fn eval_full_sharded_with_progress(
 /// 每个分片线程自建 [`FullEnv`]；`catalog`、`weights`、`Encoder`、`Opponent`
 /// 与 `cfg` 都是只读借用，经 [`std::thread::scope`] 跨线程共享。分片只返回
 /// 本片结果，合并与累计全部由主线程完成。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "并行评测需要目录、权重、锚点、种子与分片参数一并传递"
+)]
 fn eval_pass_sharded(
     catalog: &Catalog,
     weights: &Weights,
@@ -722,7 +725,10 @@ fn eval_pass_sharded(
 }
 
 /// 跑一局：同一轮次内 7 个对手座位都使用 `opponent`。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "对局评测需要环境、权重、锚点与种子等上下文"
+)]
 fn eval_game(
     env: &mut FullEnv,
     weights: &Weights,

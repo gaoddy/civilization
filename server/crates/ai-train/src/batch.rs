@@ -330,7 +330,14 @@ impl<'a> BatchWriter<'a> {
     ///
     /// `done` 仅用于与采样侧 `ppo::Batch` 的调用形态对齐：Python 契约用
     /// `advantages`/`returns` 表达时序结构，不需要 `dones` 列，因此不落盘。
-    #[allow(clippy::too_many_arguments)]
+    ///
+    /// 只供测试构造批次使用；生产路径必须走 [`Self::try_push`] 以便把错误
+    /// 传播给调用方。
+    #[cfg(test)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "与 ppo::Batch 的 push 形态对齐，逐列写入训练数据"
+    )]
     pub fn push(
         &mut self,
         obs: &[f32],
@@ -350,7 +357,10 @@ impl<'a> BatchWriter<'a> {
     }
 
     /// 写入一条决策；参数非法时返回错误。
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "与 push 保持同一参数形态，逐列写入训练数据"
+    )]
     pub fn try_push(
         &mut self,
         obs: &[f32],

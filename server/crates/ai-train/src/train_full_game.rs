@@ -335,7 +335,7 @@ struct PythonRound {
 }
 
 impl PythonRound {
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "保留采集耗时样本的入口，当前调度未使用")]
     fn push(&mut self, timing: PythonTiming) {
         // 被 R19 跳过的块 worker 会回三个 0；那不是耗时样本，混进百分位会把
         // p50 拉到 0。只要有一段非零就说明真的做了更新。
@@ -763,7 +763,10 @@ fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, FullG
     })
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "一次决策需要观测、候选、动作与价值各列一并写入"
+)]
 fn record(
     batch: &mut Batch,
     obs: Observation,
@@ -875,7 +878,10 @@ fn check_weights(weights: &Weights, context: &str) -> Result<(), FullGameError> 
 }
 
 /// 跑一局单座位构筑局，把学习者的决策写进批次。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "构筑回合需要环境、权重、对局配置与统计量"
+)]
 fn run_recruit_episode(
     env: &mut RecruitEnv,
     weights: &Weights,
@@ -1179,7 +1185,10 @@ fn plan_full_game_episode(
 /// 开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
 /// 单局入口；并行训练走 `run_full_game_episode_planned`，这里保留给单测。
 #[cfg(test)]
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "完整对局需要目录、环境、权重与对局配置"
+)]
 fn run_full_game_episode(
     catalog: &Catalog,
     env: &mut FullEnv,
@@ -1239,7 +1248,10 @@ fn shaping_observation(env: &FullEnv, seat: Seat, shaping: &dyn Shaping) -> Obse
 type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>, SampleStats);
 
 /// 按预先抽好的座位策略跑一局；返回回报、名次、PFSP 逐对手胜负与决策统计。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "规划式对局需要目录、环境、权重与规划配置"
+)]
 fn run_full_game_episode_planned(
     catalog: &Catalog,
     env: &mut FullEnv,
@@ -1502,7 +1514,10 @@ fn run_full_game_episode_planned(
     ))
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "对手决策需要对手策略、环境与搜索上下文"
+)]
 fn opponent_choice(
     opponent: &Opponent,
     env: &FullEnv,
@@ -1606,7 +1621,10 @@ struct SampleWorker<'a> {
 
 impl<'a> SampleWorker<'a> {
     /// 构造参数与 worker 持有的共享数据一一对应；拆成结构体只会多一层无意义包装。
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "采样器构造需要目录、分布与并行配置"
+    )]
     fn new(
         catalog: &'a Catalog,
         distribution: &'a [BoardSample],
@@ -1724,7 +1742,10 @@ impl<'a> SampleWorker<'a> {
 }
 
 /// 并行跑完一批对局，结果按局序返回。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "并行回合需要目录、分布、权重与并行配置"
+)]
 fn run_episodes_parallel(
     catalog: &Catalog,
     distribution: &[BoardSample],

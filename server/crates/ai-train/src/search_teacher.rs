@@ -124,7 +124,10 @@ struct Defender {
 }
 
 /// 为当前座位规划整轮动作序列（以 `EndRecruit` 结尾）。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "回合规划需要引擎、索引、权重与搜索预算"
+)]
 pub(crate) fn plan_turn(
     engine: &Engine,
     index: &CardIndex,
@@ -449,7 +452,10 @@ fn playstyle_mask_for(state: &GameState) -> u16 {
 }
 
 /// 单个状态的棋盘估值；被淘汰时返回固定的极低值。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "叶子估值需要引擎、索引、权重与状态"
+)]
 fn leaf_value(
     engine: &Engine,
     index: &CardIndex,
@@ -479,7 +485,10 @@ fn leaf_value(
 }
 
 /// 跨回合前瞻：按商店采样若干组，后续回合只用启发式补全本座位。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "前瞻估值需要引擎、索引、权重与深度配置"
+)]
 fn lookahead_value(
     engine: &Engine,
     index: &CardIndex,
@@ -604,7 +613,10 @@ fn greedy_complete_seat(engine: &Engine, state: &mut GameState, seat: Seat) -> R
 }
 
 /// 跑一局搜索教师，返回按执行顺序排列的演示行。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "示范对局需要目录、索引、权重与采集配置"
+)]
 fn run_game(
     catalog: &Catalog,
     index: &CardIndex,
@@ -816,7 +828,10 @@ fn demo_row(
 }
 
 /// 跑 `episodes` 局搜索教师演示并写入 `out`。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "导出需要目录、权重、输出路径与格式参数"
+)]
 pub fn export(
     catalog: &Catalog,
     weights: &Weights,

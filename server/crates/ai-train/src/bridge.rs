@@ -32,7 +32,7 @@ use crate::batch::{LAYOUT_VERSION, Layout};
 /// 三缓冲共享内存（流水线并行优化）。
 #[derive(Debug)]
 pub struct TripleBuffer {
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "持有 File 以维持 mmap 映射的生命周期")]
     file: File,
     map: MmapMut,
     layout: Layout,
@@ -668,9 +668,9 @@ pub struct RoundResult {
 /// 待处理的训练请求记录（用于异步流水线）。
 #[derive(Debug)]
 struct PendingTrain {
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "记录请求轮次，供流水线按轮次定位，当前未读取")]
     round: u64,
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "记录请求占用的槽位，供流水线定位，当前未读取")]
     slot: u8,
 }
 
