@@ -58,9 +58,6 @@ var _error_notice_turn := -1
 # 左栏积分榜。
 var _players_panel: GamePlayersRail
 
-# 分区线：只由控件绘制，位置取自下面各分区的实际矩形。
-var _zone_rules: GameZoneRules
-
 # 中央舞台：招募组合、战斗组合、英雄行与贴底手牌。
 var _center: VBoxContainer
 var _recruit_view: GameRecruitView
@@ -184,14 +181,6 @@ func _build() -> void:
 	body.add_child(_players_panel)
 	_center = _build_center()
 	body.add_child(_center)
-
-	# 分区线由控件画在相邻分区的间隙中线上；背景图只提供分区内部材质。
-	_zone_rules = GameZoneRules.new()
-	_zone_rules.name = "ZoneRules"
-	_zone_rules.rail = _players_panel
-	_zone_rules.center = _center
-	_zone_rules.zones = [_recruit_view, _combat_view, _hero_row, _hand_row]
-	add_child(_zone_rules)
 
 	_build_tools(page_side, page_top)
 

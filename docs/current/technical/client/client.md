@@ -122,7 +122,6 @@ client/
     game/
       game.tscn/.gd          # 对局页面装配入口：右上角工具组、左栏与中央舞台，门控与意图
       game_ui_state.gd       # 一次刷新的页面快照：视图数据与门控结果
-      game_zone_rules.gd     # 对局分区线：按相邻分区实际矩形绘制，不写死百分比（class_name GameZoneRules）
       board_card.gd          # 棋盘随从卡：拖拽换位与出售起手，卡片不放操作按钮（class_name BoardCard）
       shop_card.gd             # 商店卡拖拽源：拖到手牌区购买，点击不发意图（class_name ShopCard）
       shop_card_face.gd        # 商店卡面：费用/时代象形与冻结表现，无名称、玩法、介绍与信息条底板

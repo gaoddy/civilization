@@ -7,10 +7,11 @@ extends Button
 
 ## 位图图标向内收，给按钮圆角与描边留出位置。
 const BITMAP_INSET_RATIO := 0.09
-## 图标区与角标按按钮边长等比缩放；比例取自 40 基准下的 10 / 20 / 15 / 6。
+## 图标区按 40 基准下的 10 / 20 等比缩放；角标从 15 放大到 17，
+## 让费用数字在图标上仍能一眼读出。
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
-const BADGE_SIZE_RATIO := 0.375
+const BADGE_SIZE_RATIO := 0.425
 ## 角标外扩量：费用角标越过按钮右上角，次数角标越过左上角。
 const BADGE_OVERHANG_RATIO := 0.15
 const ICON_STROKE := 2.0
@@ -43,10 +44,13 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
 	FrameMaterial.set_guide_preference(self, false)
 	if show_cost:
+		# 费用是按钮上最需要先读到的信息：实心金色底配深色数字，
+		# 不再用金色文字压在透明金色底上。
 		_cost_badge = _make_badge(
 			badge_prefix + "CostBadge",
 			UITheme.color("color-accent"),
-			UITheme.color("color-accent"),
+			UITheme.color("color-bg"),
+			true,
 			true,
 		)
 	_uses_badge = _make_badge(
@@ -150,13 +154,22 @@ func _refresh_uses_badge() -> void:
 	_uses_badge.visible = uses_visible and uses != 1
 
 
-func _make_badge(node_name: String, background: Color, text_color: Color, right_side: bool) -> Label:
-	# 角标跟按钮一起放大；放大后的角标换用 caption 字号，避免数字缩在角落里。
-	var badge_font := (
-		UITheme.font_size("font-caption")
-		if _badge_side() >= 18.0
-		else UITheme.font_size("font-micro")
-	)
+## `solid` 为真时铺不透明底色与 1px 金边，费用角标走这一档；
+## 次数角标保持半透明底，避免两枚角标抢同一层注意力。
+func _make_badge(
+	node_name: String,
+	background: Color,
+	text_color: Color,
+	right_side: bool,
+	solid := false,
+) -> Label:
+	# 角标跟按钮一起放大；放大后的角标换用更大字号，避免数字缩在角落里。
+	var badge_side := _badge_side()
+	var badge_font := UITheme.font_size("font-micro")
+	if badge_side >= 22.0:
+		badge_font = UITheme.font_size("font-body-sm")
+	elif badge_side >= 18.0:
+		badge_font = UITheme.font_size("font-caption")
 	var badge := UIControls.label("", badge_font, false)
 	badge.name = node_name
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -164,15 +177,20 @@ func _make_badge(node_name: String, background: Color, text_color: Color, right_
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_theme_color_override("font_color", text_color)
 	var box := StyleBoxFlat.new()
-	# 徽标是数字表面：底色压到下层的数字底板之上，底色只保留变体色相。
-	box.bg_color = UITheme.fade(background, 0.35)
-	box.border_color = UITheme.color("color-transparent")
+	if solid:
+		box.bg_color = background
+		box.border_color = UITheme.color("color-accent-strong")
+		box.set_border_width_all(1)
+	else:
+		# 徽标是数字表面：底色压到下层的数字底板之上，底色只保留变体色相。
+		box.bg_color = UITheme.fade(background, 0.35)
+		box.border_color = UITheme.color("color-transparent")
 	box.set_corner_radius_all(UITheme.radius("radius-sm"))
 	box.set_content_margin_all(0)
 	badge.add_theme_stylebox_override("normal", box)
 	FrameMaterial.apply(badge, FrameMaterial.Style.BEVEL, {
-		"tint": UITheme.color("color-accent"),
-		"surface": true,
+		"tint": UITheme.color("color-accent-strong") if solid else UITheme.color("color-accent"),
+		"surface": not solid,
 	})
 	add_child(badge)
 	_layout_badge(badge, right_side)
