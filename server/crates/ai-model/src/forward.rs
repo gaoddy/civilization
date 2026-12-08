@@ -481,14 +481,15 @@ fn matmul_rows(
         // （调用方仍可传空切片，见 `batched_matmul_handles_zero_candidates`）。
         return out;
     }
-    debug_assert_eq!(weight.len(), rows * cols, "weight 必须是 rows × cols");
-    debug_assert_eq!(inputs.len(), count * cols, "inputs 必须是 count × cols");
-    debug_assert!(bias.len() <= rows, "bias 长度不能超过 rows");
+    // 必须用 release 也生效的断言：下方 `sgemm` 按这些长度做裸指针读写，
+    // 形状不符会越界访问而不是 panic。`count == 0` 已在前面提前返回。
+    assert_eq!(weight.len(), rows * cols, "weight 必须是 rows × cols");
+    assert_eq!(inputs.len(), count * cols, "inputs 必须是 count × cols");
+    assert!(bias.len() <= rows, "bias 长度不能超过 rows");
 
     if rows == 0 {
         return out;
     }
-    // SAFETY: 上面的 debug_assert 已校验切片长度与形状一致（release 由调用方保证）。
     // sgemm 计算 `C = alpha · A · B + beta · C`，这里 `m = count`、`k = cols`、`n = rows`：
     // - A = inputs，按行主序 `count × cols` 读取：`rsa = cols`、`csa = 1`；
     // - B = weight 的转置 `Wᵀ`（`cols × rows`）。weight 本身行主序 `rows × cols`，
@@ -496,6 +497,7 @@ fn matmul_rows(
     // - C = out，按行主序 `count × rows` 写入：`rsc = rows`、`csc = 1`。
     // A 读 `0..count*cols`、B 读 `0..rows*cols`、C 写 `0..count*rows`，均落在各自切片内；
     // `out` 是独立分配，与 A/B 不别名，且 C 的行/列步长非零。
+    // SAFETY: 上面的 assert 已校验长度与形状一致；rows > 0 保证 C 行步长非零，cols == 0 时 k = 0 不读取。
     unsafe {
         matrixmultiply::sgemm(
             count,
