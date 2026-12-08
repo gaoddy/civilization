@@ -83,11 +83,6 @@ func set_uses(value: int) -> void:
 	_refresh_uses_badge()
 
 
-func set_skill(id: String) -> void:
-	skill_id = id
-	queue_redraw()
-
-
 func set_active(value: bool) -> void:
 	active = value
 	_apply_styles()

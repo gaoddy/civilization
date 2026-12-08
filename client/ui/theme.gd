@@ -319,7 +319,7 @@ const SCENARIO := {
 	"aim-cross": 6.0,
 	"era-glyph-size": 14,
 	# 技能列表标题行的方形技能图标边长。
-	"skill-icon-size": 20,
+	"skill-icon-size": 24,
 }
 
 const PLAYSTYLE_COLOR := {

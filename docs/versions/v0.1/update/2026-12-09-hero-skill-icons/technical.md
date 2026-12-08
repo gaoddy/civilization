@@ -24,11 +24,11 @@
   - `has_icon(skill_id)` 供调用方决定是否留图标位；
   - `draw(canvas, skill_id, rect)` 返回是否绘制。
 - 新增 `client/ui/base/skill_icon.gd`（`SkillIcon extends Control`）：方形技能图标控件，有图铺图，缺图回退 `Icons` 的 `hero_power` / `passive_skill`。
-- `GameIconButton` 增加 `skill_id` 与 `set_skill()`；有图时按按钮边长内收 9% 铺满，缺图回退原矢量图标。禁用仍由整枚 `modulate` 压暗，激活仍由边框换色，不对位图换色。
+- `GameIconButton` 增加 `skill_id`；有图时按按钮边长内收 9% 铺满，缺图回退原矢量图标。禁用仍由整枚 `modulate` 压暗，激活仍由边框换色，不对位图换色。
 - `GameHeroRow`：主动技能按钮与 `PassiveSkillChip` 在创建时写入 `skill_id`；被动格有图时铺图，缺图回退通用被动图标。
-- `SkillList`：标题行在技能名前插入 `SkillIcon`（边长 `skill-icon-size`，20），仅在该技能有位图时创建。
+- `SkillList`：标题行在技能名前插入 `SkillIcon`（边长 `skill-icon-size`，24），仅在该技能有位图时创建。
 - `CardDB.skill_info()` 返回值补 `id`，供技能列表取图。
-- `UITheme.SCENARIO` 增加 `skill-icon-size: 20`。
+- `UITheme.SCENARIO` 增加 `skill-icon-size: 24`。
 
 ## 4. 文档
 
