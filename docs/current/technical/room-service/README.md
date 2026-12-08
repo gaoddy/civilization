@@ -97,7 +97,7 @@ protocol/
 - 开局：房主发送 `StartGame` 后，`prepare_start` 校验房主、`Lobby` 阶段、至少 1 名真人且全部准备、补位开启或已有 8 名真人；`commit_start` 补入机器人并写入候选，房间 task 进入 `HeroPick` 阶段并逐座位下发 `HeroPickStarted`；选英雄完成后下发 `GameStarted` 进入 `Recruit`。
 - `GameTask::new` 接收房间已抽好的 5 个玩法，开局原样传给 `Engine::new(catalog, seed, playstyles)`；同一局内 `GameOver.seed` 不变，断线重连复用同一组玩法。
 - 对局结束即销毁：`RoomTask::deliver_excluding` 投递完 `GameOver` 后 `self.game.take()`、清空发送端并调用 `RoomRegistry::remove(room_id)`；房间码随之失效，`retire_if_done` 在下一轮发现注册表已无房间，摘除 `hub` 条目并结束 task。不保留等待区，也不重置给下一局。
-- 对局中主动退出：对局阶段收到 `LeaveRoom` 时 `RoomTask.leave` 转成 `RoomCommand::Forfeit`；规则引擎 `settle::forfeit` 把未淘汰座位置 `hp = 0`、`eliminated = true`，把座位插到 `ranking` 最前（最近出局在前），发出 `PlayerEliminated{place: 当时存活人数}`；只剩 1 名未淘汰者时立即补齐排名并进入 `GameOver`。已淘汰座位再次退出返回空事件。退出者发送端立即移除、停止接收该局消息，座位保留到本局结束，房间销毁时一并消失。
+- 对局中主动退出：对局阶段收到 `LeaveRoom` 时 `RoomTask.leave` 转成 `RoomCommand::Forfeit`；规则引擎 `settle::forfeit` 把未淘汰座位置 `hp = 0`、`eliminated = true`，把座位插到 `ranking` 最前（最近出局在前），发出 `PlayerEliminated{place: 当时存活人数}`；只剩 1 名未淘汰者时立即补齐排名并进入 `GameOver`。已淘汰座位再次退出返回空事件。退出者发送端立即移除、停止接收该局消息；注册表同时标记该账号已离开房间（`RoomRegistry::mark_departed`），`room_of_player` 不再命中，因此账号可立即建房、加入或匹配，重登录也不再接管旧局。座位本身保留到本局结束参与结算，房间销毁时一并消失。
 - 房间 task 在 `hub` 条目被摘除后退出：`RoomTask::retire_if_done` 只在注册表已无该房间时摘除 `hub` 条目并结束循环。对局结束、解散与大厅最后一人离开都会删除注册表房间，task 随之退出。
 
 ## 6. 好友、在线状态与房间邀请
@@ -196,7 +196,7 @@ protocol/
 
 ## 10. 断线重连
 
-- 对局内断线：座位保留 30 秒（`RECONNECT_GRACE_MS`）。窗口内重连回一条全量 `Snapshot`；超过窗口只把座位标记为离线，不释放座位、不结束对局（v0.1 不做托管，座位保留到对局结束），也不向其他座位下发通知。若整桌都过了窗口且无人重连，则按弃权结算逐个淘汰、存活降到 1 时进入 `GameOver` 并销毁房间：否则没人提交意图的对局只能靠阶段截止磨满 20 回合，期间 8 个账号一直占房，再建房只会得到 `ALREADY_IN_ROOM`。整桌收束不登记 `departed`；主动 `LeaveRoom` 才登记 `departed`，重连不再回房。
+- 对局内断线：座位保留 30 秒（`RECONNECT_GRACE_MS`）。窗口内重连回一条全量 `Snapshot`；超过窗口只把座位标记为离线，不释放座位、不结束对局（v0.1 不做托管，座位保留到对局结束），也不向其他座位下发通知。若整桌都过了窗口且无人重连，则按弃权结算逐个淘汰、存活降到 1 时进入 `GameOver` 并销毁房间：否则没人提交意图的对局只能靠阶段截止磨满 20 回合，期间 8 个账号一直占房，再建房只会得到 `ALREADY_IN_ROOM`。整桌收束不登记 `departed`；主动 `LeaveRoom` 才登记 `departed`，同时从房间成员查询中移除，重连与重登录都不再回房，账号可立即参与新的对局。
 - `Combat` 阶段重连：快照之后追加补发该座位本场 `CombatResult`（报告保留到 `finish_combat` 为止），客户端从头播放本场演示。
 - 对局已结束：房间已在对局结束时销毁，旧 `roomId` 重连只回 `ROOM_NOT_FOUND`（房间 task 已退出）或 `NOT_IN_ROOM`（task 尚未回收），不补发 `GameOver`，也不恢复房间。结算页断线后直接回大厅。
 - 重连与 `RequestSnapshot` 共用全量快照路径；M1 **不重放历史**，`last_seq` 不参与判断，一律回全量快照，快照序号必然大于重连前最后一条。

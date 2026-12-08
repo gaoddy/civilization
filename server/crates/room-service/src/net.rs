@@ -1282,10 +1282,10 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 let is_member = {
                     let rooms = state.rooms.lock().await;
-                    rooms
-                        .room(&request.room_id)
-                        .and_then(|room| room.seat_of(&authorized.player_id))
-                        .is_some()
+                    rooms.room(&request.room_id).is_some_and(|room| {
+                        room.seat_of(&authorized.player_id).is_some()
+                            && !room.is_departed(&authorized.player_id)
+                    })
                 };
                 if !is_member {
                     send_error(
@@ -2648,6 +2648,13 @@ impl RoomTask {
             };
             self.deliver_excluding(updates, Some(&player_id)).await;
             self.senders.remove(&player_id);
+            // 主动退出即离开房间：座位留给对局结算，但账号不再算房间成员，
+            // 可以立即建房、加入或匹配；旧局也不再向该账号推送。
+            self.state
+                .rooms
+                .lock()
+                .await
+                .mark_departed(&self.room_id, &player_id);
             notify_presence(&self.state, &player_id).await;
             eprintln!(
                 "room-service: forfeit room={} player={} result=ok",

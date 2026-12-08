@@ -8,7 +8,7 @@
 //! - 房间码由注册表的单调计数器派生，6 位大写字母数字，排除易混字符 `0O1I`。
 //! - 本模块不读系统时间；邀请 token 使用进程内随机 UUID，不影响对局确定性。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use protocol::RoomUpdatePlayersItem;
@@ -103,9 +103,10 @@ impl PlayerSlot {
 
 /// 大厅里的一个房间。
 ///
-/// 阶段为 `Lobby` 时成员集合可变；进入 `Recruit` 后成员集合冻结，加入、准备、
-/// 开始与离开都会被拒绝。选英雄在 `GameTask` 内部进行，对局中的断线也由
-/// `GameTask` 维护。
+/// 阶段为 `Lobby` 时成员集合可变；进入 `Recruit` 后座位集合冻结，加入、准备、
+/// 开始与离开都会被拒绝。对局内主动退出不经过本模块的移除路径：座位保留到本局
+/// 结束参与结算，只在 `departed` 里登记账号已离开，成员查询据此跳过。选英雄在
+/// `GameTask` 内部进行，对局中的断线也由 `GameTask` 维护。
 #[derive(Debug, Clone)]
 pub struct Room {
     pub id: RoomId,
@@ -122,6 +123,9 @@ pub struct Room {
     pub bot_fill: bool,
     /// 座位 → 玩家；只保存已占用座位，键即座位号（0 起）。
     slots: BTreeMap<Seat, PlayerSlot>,
+    /// 对局中主动退出、已离开房间的账号。座位保留到本局结束参与结算，
+    /// 但这些账号不再算房间成员：查询、入房校验、在线状态与接管都跳过。
+    departed: BTreeSet<String>,
     /// 本局各座位的候选英雄；`prepare_start` 规划、`commit_start` 写入。
     candidates: BTreeMap<Seat, Vec<String>>,
     /// 一次性邀请 token；只在大厅阶段创建，消费或过期即移除。
@@ -158,6 +162,11 @@ impl Room {
             .iter()
             .find(|(_, slot)| slot.player_id == player_id)
             .map(|(&seat, _)| seat)
+    }
+
+    /// 账号是否已在房间中主动退出；座位仍保留到本局结束。
+    pub fn is_departed(&self, player_id: &str) -> bool {
+        self.departed.contains(player_id)
     }
 
     /// 按座位号升序克隆所有玩家，供对局驱动构造 `GameTask`。
@@ -324,6 +333,7 @@ impl RoomRegistry {
             ranked: false,
             bot_fill: true,
             slots,
+            departed: BTreeSet::new(),
             candidates: BTreeMap::new(),
             invite_tokens: BTreeMap::new(),
         };
@@ -370,6 +380,7 @@ impl RoomRegistry {
             ranked: true,
             bot_fill: false,
             slots,
+            departed: BTreeSet::new(),
             candidates: allocate_candidates(seed, &playstyles, catalog),
             invite_tokens: BTreeMap::new(),
         };
@@ -391,11 +402,27 @@ impl RoomRegistry {
         }
     }
 
-    /// 按玩家查所在房间与座位；不在任何房间返回 `None`。
+    /// 按玩家查所在房间与座位；不在任何房间或已主动退出对局时返回 `None`。
+    ///
+    /// 对局中主动退出的账号仍保留座位到本局结束，但不再算房间成员：建房、匹配、
+    /// 好友在线状态与重登录接管都按 `None` 处理，可立即加入新的对局。
     pub fn room_of_player(&self, player_id: &str) -> Option<(&Room, Seat)> {
-        self.rooms
-            .values()
-            .find_map(|room| room.seat_of(player_id).map(|seat| (room, seat)))
+        self.rooms.values().find_map(|room| {
+            if room.is_departed(player_id) {
+                return None;
+            }
+            room.seat_of(player_id).map(|seat| (room, seat))
+        })
+    }
+
+    /// 标记账号已在对局中主动退出房间；座位保留到本局结束参与结算。
+    ///
+    /// 只改变成员查询，不删除座位、不触发房主转移，也不影响房间回收：
+    /// 注册表房间在对局结束时由既有 `GameOver` 投递路径统一删除。
+    pub fn mark_departed(&mut self, room_id: &str, player_id: &str) {
+        if let Some(room) = self.rooms.get_mut(room_id) {
+            room.departed.insert(player_id.to_string());
+        }
     }
 
     /// 按房间码加入，坐第一个空位（座位号从 0 起）。

@@ -962,6 +962,140 @@ async fn abandoned_game_is_reclaimed_after_grace() {
     );
 }
 
+/// 对局中主动退出即离开房间：账号可立即重新登录、匹配、加入或新建房间，旧局继续。
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn leave_mid_game_frees_account_for_another_game() {
+    let clock = Arc::new(FixedClock::new(1_000_000));
+    let (addr, router, state) = room_service::bind_state("127.0.0.1:0", clock)
+        .await
+        .expect("绑定端口应当成功");
+    tokio::spawn(async move {
+        let _ = room_service::serve(addr, router).await;
+    });
+    wait_for_server(addr).await;
+
+    let GameFixture {
+        room_id,
+        identities,
+        mut clients,
+        ..
+    } = start_eight_raw_clients(addr).await;
+    let (leaver_id, leaver_token) = identities[7].clone();
+    clients[7].send("LeaveRoom", json!({})).await;
+    wait_left_room(&state, &leaver_id).await;
+
+    // 旧局继续：其余座位仍收到状态更新，不因一人退出而结束。
+    let continued = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            match clients[0]
+                .recv_room()
+                .await
+                .expect("等待其余座位状态更新时连接关闭")
+            {
+                (_, ServerMessage::StateUpdate(_)) => return true,
+                (_, ServerMessage::GameOver(_)) => return false,
+                _ => {}
+            }
+        }
+    })
+    .await
+    .expect("一人退出后旧局应继续");
+    assert!(continued, "首个退出不应立即结束对局");
+
+    // 同账号重新登录：不接管回旧局，可直接重新匹配。
+    let mut fresh = RawClient::connect(addr).await;
+    assert_eq!(
+        authenticate_with_token(&mut fresh, &leaver_token).await,
+        leaver_id
+    );
+    fresh.send("JoinQueue", json!({})).await;
+    let queued = next_room_message(&mut fresh).await;
+    assert!(
+        matches!(queued, ServerMessage::QueueState(_)),
+        "退出后应能重新匹配，实际收到 {queued:?}"
+    );
+    fresh.send("LeaveQueue", json!({})).await;
+
+    // 队列不算房间成员：直接建房应立即成功，得到新房间而不是回到旧局。
+    fresh.send("CreateRoom", json!({})).await;
+    let created = loop {
+        match next_room_message(&mut fresh).await {
+            // 取消排队后的队列广播可能晚于建房请求，跳过。
+            ServerMessage::QueueState(_) => continue,
+            other => break other,
+        }
+    };
+    match created {
+        ServerMessage::RoomUpdate(update) => {
+            assert_ne!(update.room_id, room_id, "应新建房间而不是回到旧局");
+        }
+        other => panic!("退出后应能重新建房，实际收到 {other:?}"),
+    }
+
+    // 另一名座位退出后按房间码加入别人的房间也应成功。
+    let (joiner_id, joiner_token) = identities[6].clone();
+    clients[6].send("LeaveRoom", json!({})).await;
+    wait_left_room(&state, &joiner_id).await;
+
+    let mut outsider = RawClient::connect(addr).await;
+    let _ = authenticate(&mut outsider, "outsider").await;
+    outsider.send("CreateRoom", json!({})).await;
+    let outside = match next_room_message(&mut outsider).await {
+        ServerMessage::RoomUpdate(update) => update,
+        other => panic!("测试外应能建房，实际收到 {other:?}"),
+    };
+
+    let mut joiner = RawClient::connect(addr).await;
+    assert_eq!(
+        authenticate_with_token(&mut joiner, &joiner_token).await,
+        joiner_id
+    );
+    joiner
+        .send("JoinRoom", json!({ "code": outside.code }))
+        .await;
+    match next_room_message(&mut joiner).await {
+        ServerMessage::RoomUpdate(update) => {
+            assert_eq!(update.room_id, outside.room_id, "退出后应能加入新的房间");
+        }
+        other => panic!("退出后按房间码加入应成功，实际收到 {other:?}"),
+    }
+}
+
+/// 等注册表不再把该账号算作房间成员；主动退出由房间 task 异步处理。
+async fn wait_left_room(state: &room_service::AppState, player_id: &str) {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let left = {
+                let rooms = state.rooms.lock().await;
+                rooms.room_of_player(player_id).is_none()
+            };
+            if left {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("主动退出后账号应立即离开房间");
+}
+
+/// 取下一房间或队列消息；认证与社交推送不参与断言。
+async fn next_room_message(client: &mut RawClient) -> ServerMessage {
+    loop {
+        let (_, message) = tokio::time::timeout(Duration::from_secs(5), client.recv_room())
+            .await
+            .expect("5 秒内应收到回应")
+            .expect("连接不应关闭");
+        match &message {
+            ServerMessage::AccountView(_)
+            | ServerMessage::AchievementState(_)
+            | ServerMessage::AchievementUnlocked(_)
+            | ServerMessage::FriendUpdate(_) => continue,
+            _ => return message,
+        }
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn rejects_envelope_with_unknown_version() {
     let addr = start_server().await;

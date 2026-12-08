@@ -265,6 +265,31 @@ fn join_same_player_twice_is_idempotent() {
     );
 }
 
+/// 对局中主动退出后座位保留，但账号不再是房间成员。
+#[test]
+fn departed_player_leaves_room_membership() {
+    let (mut registry, room_id, _code, players) = lobby_room();
+    let leaver = &players[SEAT_COUNT - 1];
+    assert!(
+        registry.room_of_player(&leaver.player_id).is_some(),
+        "退出前应在房间成员里"
+    );
+
+    registry.mark_departed(&room_id, &leaver.player_id);
+
+    assert!(
+        registry.room_of_player(&leaver.player_id).is_none(),
+        "已离开的账号不应再被成员查询命中"
+    );
+    let room = registry.room(&room_id).expect("房间应保留到本局结束");
+    assert_eq!(
+        room.seat_of(&leaver.player_id),
+        Some((SEAT_COUNT - 1) as u8),
+        "座位应保留到本局结束参与结算"
+    );
+    assert!(room.is_departed(&leaver.player_id), "应记录已离开标记");
+}
+
 #[test]
 fn create_marks_host_ready() {
     let clock = FixedClock::new(1_000_000);
