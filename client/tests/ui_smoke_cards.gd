@@ -61,16 +61,9 @@ func _ready() -> void:
             )
         _expect(open_card.find_child("FreezeOverlay", true, false) == null, "未冻结卡不应有冻结蒙层")
         _expect(open_card.find_child("FreezeGlyph", true, false) == null, "未冻结卡不应有「冻」字")
-        var name_node := open_card.find_child("CardName", true, false)
-        _expect(name_node != null, "商店卡应有 CardName")
-        # 卡面类型行显示全部玩法，多玩法用「、」连接。
-        var expected_type := CardText.playstyle_text(CardDB.card("olympic-festival"))
-        var type_node := open_card.find_child("CardType", true, false)
-        _expect(
-            type_node != null and str(type_node.text) == expected_type,
-            "卡面应显示全部玩法「%s」，实际：%s"
-            % [expected_type, str(type_node.text) if type_node != null else "缺失"],
-        )
+        _expect(open_card.find_child("CardInfo", true, false) == null, "商店卡不应有信息条底板")
+        _expect(open_card.find_child("CardName", true, false) == null, "商店卡不应显示卡名")
+        _expect(open_card.find_child("CardType", true, false) == null, "商店卡不应显示玩法")
         var cover_node := open_card.find_child("Cover", true, false)
         _expect(cover_node is Panel, "卡面封面应为可绘制圆角的面板")
         if cover_node is Panel:
@@ -93,18 +86,28 @@ func _ready() -> void:
             "卡面应铺满卡片 1px 描边以内的区域，实际 %s"
             % (face_node.size if face_node != null else Vector2.ZERO),
         )
-        if cost != null and era != null and name_node is Control:
+        if cost != null and era != null:
             var card_rect: Rect2 = (open_card as Control).get_global_rect()
             var cost_rect: Rect2 = (cost as Control).get_global_rect()
             var era_rect: Rect2 = (era as Control).get_global_rect()
-            var name_rect: Rect2 = (name_node as Control).get_global_rect()
             _expect(era_rect.position.x < card_rect.get_center().x, "时代节点应在卡片左侧")
             _expect(era_rect.position.y < card_rect.get_center().y, "时代节点应在顶栏")
             _expect(cost_rect.position.x > card_rect.get_center().x, "费用旋钮应在卡片右侧")
             _expect(cost_rect.position.y < card_rect.get_center().y, "费用旋钮应在顶栏")
             _expect(not cost_rect.intersects(era_rect), "费用与时代节点不应相交")
-            _expect(not cost_rect.intersects(name_rect), "费用节点不应与卡名相交")
-            _expect(not era_rect.intersects(name_rect), "时代节点不应与卡名相交")
+        var attack_node := open_card.find_child("AttackPlate", true, false) as Control
+        var health_node := open_card.find_child("HealthPlate", true, false) as Control
+        if attack_node != null and health_node != null:
+            var face_rect: Rect2 = (open_card as Control).get_global_rect()
+            var attack_rect := attack_node.get_global_rect()
+            var health_rect := health_node.get_global_rect()
+            _expect(attack_rect.position.x < face_rect.get_center().x, "攻击底牌应在卡面左侧")
+            _expect(health_rect.position.x > face_rect.get_center().x, "血量底牌应在卡面右侧")
+            _expect(
+                attack_rect.position.y > face_rect.get_center().y
+                and health_rect.position.y > face_rect.get_center().y,
+                "攻/血底牌应落在卡面下半部",
+            )
         var frame := open_card.find_child("CardFrame", true, false)
         _expect(frame is CardFrame, "卡面应有 CardFrame")
         if frame is CardFrame:
@@ -151,6 +154,13 @@ func _ready() -> void:
     )
     await get_tree().process_frame
     _expect(board_face.find_child("CardFrame", true, false) is CardFrame, "棋盘卡应有卡框")
+    _expect(board_face.find_child("CardInfo", true, false) == null, "棋盘卡不应有信息条底板")
+    _expect(board_face.find_child("CardName", true, false) == null, "棋盘卡不应显示卡名")
+    _expect(board_face.find_child("CardType", true, false) == null, "棋盘卡不应显示玩法")
+    _expect(board_face.find_child("AttackPlate", true, false) is StatPlate, "棋盘卡应有攻击底牌")
+    _expect(board_face.find_child("HealthPlate", true, false) is StatPlate, "棋盘卡应有血量底牌")
+    var board_top := board_face.find_child("CardTopRow", true, false) as CardTopRow
+    _expect(board_top != null and board_top.cost == "", "棋盘卡不应显示费用")
     var board_glyph := board_face.find_child("EraGlyph", true, false)
     _expect(board_glyph is EraGlyph, "棋盘卡应有时代象形")
     if board_glyph is EraGlyph:
@@ -246,11 +256,8 @@ func _ready() -> void:
         _expect(minion_cost != null, "随从卡应有 CostBadge")
         if minion_cost != null:
             _expect(str(minion_cost.text) == "3", "随从卡费用角标应为 3，实际：%s" % str(minion_cost.text))
-        var minion_type := minion_card.find_child("CardType", true, false)
-        _expect(
-            minion_type != null and str(minion_type.text) == TranslationServer.translate("enum.playstyle.mammal"),
-            "随从卡应显示玩法「哺乳纲」",
-        )
+        _expect(minion_card.find_child("CardType", true, false) == null, "随从卡不应显示玩法")
+        _expect(minion_card.find_child("CardName", true, false) == null, "随从卡不应显示卡名")
 
     # 14 个玩法色互不重复，封面均由玩法色压暗得到。
     _expect(UITheme.PLAYSTYLE_COLOR.size() == 14, "玩法色表应有 14 个键")
@@ -265,7 +272,7 @@ func _ready() -> void:
         )
     _expect(used_colors.size() == 14, "14 个玩法色应全部可区分")
 
-    # 商店卡不显示介绍：信息区统一退回紧凑高度，名称与数值仍被信息区包住。
+    # 商店卡不显示介绍、名称与玩法：不建信息条底板，只保留底部两端的攻/血。
     var shop_cases := [
         {"slot": 0, "card_id": "olympic-festival"},
         {"slot": 2, "card_id": "einstein-fridge"},
@@ -279,20 +286,10 @@ func _ready() -> void:
         if card == null:
             continue
         _expect(card.find_child("CardDesc", true, false) == null, "%s 不应显示介绍" % card_id)
-        var info: Control = card.find_child("CardInfo", true, false)
-        var name_label: Control = card.find_child("CardName", true, false)
-        var stats: Control = card.find_child("CardStats", true, false)
-        _expect(
-            info != null and absf(info.size.y - 56.0) <= 1.0,
-            "%s 的信息区应为紧凑高度 56，实际 %s"
-            % [card_id, info.size.y if info != null else -1.0],
-        )
-        if info != null and name_label != null and stats != null:
-            _expect(
-                info.get_global_rect().encloses(name_label.get_global_rect())
-                and info.get_global_rect().encloses(stats.get_global_rect()),
-                "%s 的信息区应包住名称与数值" % card_id,
-            )
+        _expect(card.find_child("CardInfo", true, false) == null, "%s 不应有信息条底板" % card_id)
+        _expect(card.find_child("CardName", true, false) == null, "%s 不应显示卡名" % card_id)
+        _expect(card.find_child("CardType", true, false) == null, "%s 不应显示玩法" % card_id)
+        _expect(card.find_child("CardStats", true, false) != null, "%s 应保留攻/血数值" % card_id)
 
     # 图鉴卡显示玩法、不显示效果文本；信息区为紧凑高度。
     var gallery_tile := GalleryCardTile.new("adam-smith")
@@ -663,6 +660,8 @@ func _check_hand_fit() -> void:
     var desc: Label = panel.find_child("CardDesc", true, false)
     var name_label: Control = panel.find_child("CardName", true, false)
     var corners: Control = panel.find_child("CardTopRow", true, false)
+    var hand_top := corners as CardTopRow
+    _expect(hand_top != null and hand_top.cost == "", "手牌卡不应显示费用")
     _expect(info != null and info.size.y > 90.0, "手牌信息区应向封面扩展，实际 %s" % (info.size.y if info else -1.0))
     _expect(desc != null and desc.is_visible_in_tree(), "手牌卡应显示介绍")
     if desc != null and desc_box != null and name_label != null and corners != null:

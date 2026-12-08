@@ -105,8 +105,8 @@ static func add_corner_badges(
 
 
 ## 底部信息区：介绍、居中名称与「攻击 · 类型 · 生命」。
-## `show_desc` 为假时不渲染介绍，信息区退回紧凑高度（商店与棋盘卡在手机上
-## 放不下介绍）。`fit_desc` 为真时介绍不再截断：信息区向上扩展并按可用空间
+## `show_desc` 为假时不渲染介绍，信息区退回紧凑高度（图鉴卡不显示介绍）。
+## `fit_desc` 为真时介绍不再截断：信息区向上扩展并按可用空间
 ## 逐档缩小字号与行距，直到整段介绍放下；角标由调用方在信息区之后添加，
 ## 保证信息区扩大后角标仍绘制在最上层。
 static func add_info(
@@ -238,8 +238,42 @@ static func add_info(
     face_node.add_child(info)
 
 
+## 无信息条数值：不建 CardInfo 底板，也不渲染名称与玩法，只在卡面底边
+## 左右两端各放一枚攻/血底牌。商店与棋盘卡使用这个入口，立绘因此铺满整卡；
+## 战斗演示仍通过 `set_stats` 按 `CardAttack` / `CardHealth` 就地改数值。
+static func add_bare_stats(face_node: Control, attack_text: String, health_text: String) -> void:
+    var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
+    var stats_token := "font-body" if compact else "font-title"
+    var font := UITheme.font_size(stats_token)
+    var edge := UITheme.space("space-xs")
+    var side := font + 4
+
+    var stats_row := HBoxContainer.new()
+    stats_row.name = "CardStats"
+    stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    stats_row.add_theme_constant_override("separation", UITheme.space("space-2xs"))
+    stats_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+    stats_row.offset_left = edge
+    stats_row.offset_right = -edge
+    stats_row.offset_top = -edge - side
+    stats_row.offset_bottom = -edge
+    face_node.add_child(stats_row)
+
+    var attack := StatPlate.create(StatPlate.ATTACK, attack_text, font, "CardAttack")
+    attack.name = "AttackPlate"
+    stats_row.add_child(attack)
+    # 中间留弹性空白，把攻/血分别推到卡面左右两端。
+    var spacer := Control.new()
+    spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    stats_row.add_child(spacer)
+    var health := StatPlate.create(StatPlate.HEALTH, health_text, font, "CardHealth")
+    health.name = "HealthPlate"
+    stats_row.add_child(health)
+
+
 ## 卡框：三条嵌套描边，压在信息区之上；等级星由顶栏 `CardTopRow` 承载。
-## 英雄卡没有等级，不建卡框。在 `add_info` 之后、冻结蒙层与顶栏之前调用。
+## 英雄卡没有等级，不建卡框。在数值或信息区之后、冻结蒙层与顶栏之前调用。
 static func add_frame(face_node: Control, hero := false) -> void:
     if hero:
         return
@@ -376,9 +410,9 @@ static func _line_height(font_size: int, host: Node) -> int:
     return height
 
 
-## 潜行表现：只给封面压一层深色蒙版，信息区与顶栏保持清晰，数值照常可读。
-## 上两角随卡面圆角，下沿停在信息区上沿。必须在 `add_info` 之前调用，
-## 让信息区、卡框与顶栏压在蒙版之上。
+## 潜行表现：只给封面压一层深色蒙版，卡框、顶栏与攻/血保持清晰。
+## 蒙版铺满整卡、上两角随卡面圆角。必须在数值、卡框与顶栏之前调用，
+## 让它们压在蒙版之上。
 static func add_stealth_veil(face_node: Control) -> void:
     var veil := Panel.new()
     veil.name = "StealthVeil"
@@ -391,5 +425,4 @@ static func add_stealth_veil(face_node: Control) -> void:
     veil.add_theme_stylebox_override("panel", style)
     veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
     veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-    veil.offset_bottom = -UITheme.stage_metric("card-info-compact-height")
     face_node.add_child(veil)
