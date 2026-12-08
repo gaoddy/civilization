@@ -10,7 +10,9 @@ const PAGE_SURFACE_NAME := "PageSurface"
 static func clear(node: Node) -> void:
 	for child in node.get_children():
 		# 材质层是挂在控件上的表面装饰，不是内容：清空内容时保留，避免边框闪没。
-		if child.name == FrameMaterial.OVERLAY_NAME:
+		# 材质实际挂在 FrameMaterialHolder / FramePlateHolder 下；只保留 holder，
+		# 不能释放其下的 overlay，否则目标控件上的信号 lambda 会持有已释放节点。
+		if str(child.name) in [FrameMaterial.HOLDER_NAME, FrameMaterial.PLATE_HOLDER_NAME]:
 			continue
 		node.remove_child(child)
 		child.queue_free()

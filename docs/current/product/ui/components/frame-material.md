@@ -35,6 +35,7 @@
 
 - 材质节点命名为 `FrameMaterial`，挂在目标控件下的 `FrameMaterialHolder`（`Node2D`）上并铺满目标矩形；容器只排列 `Control` 子节点，材质层因此不会被 `PanelContainer` 的内容内边距挤进内容区，祖先缩放照常生效。`mouse_filter` 为 `IGNORE`。
 - 数字底板节点命名为 `FramePlate`，挂在 `FramePlateHolder`（`Node2D`）下并铺满目标矩形。`Label` 的文字由控件自身绘制，底板用 `show_behind_parent` 落到文字后面；`PanelContainer` / `Panel` 的底色先于子节点绘制，底板插到第一个子节点，内容仍在底板之上。
+- 清空控件内容（`UIControls.clear`）只移除内容节点，保留两个 holder 及其信号连接；holder 释放时目标控件上的 `resized` / `child_entered_tree` 等回调会持有已释放节点。需要完整移除材质时用 `FrameMaterial.clear` / `clear_tree`。
 - 圆角取控件样式盒的圆角并收敛到短边的一半：胶囊与小角标的圆角不会被画成溢出的倒角。
 - 悬停提亮由目标控件的 `mouse_entered` / `mouse_exited` 驱动，不新增状态机。
 - 页面装载时隐藏的表面同样接入材质（例如排队卡、座位列表、战斗视图）：材质层随控件一起隐藏，显示后按 `resized` 补齐矩形；不按 `visible` 过滤，避免显示后一直没有边框。

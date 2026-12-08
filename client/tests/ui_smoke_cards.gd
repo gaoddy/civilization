@@ -511,8 +511,26 @@ func _ready() -> void:
 	_check_page_background()
 	_check_page_surface()
 	_check_page_background_map()
+	await _check_clear_keeps_material()
 	recruit.queue_free()
 	_finish()
+
+
+## 清空内容只移除内容：材质层是控件表面的装饰，holder 必须保留，
+## 否则目标控件上的信号 lambda 会持有已释放的材质节点，下一次布局回调报 capture freed。
+func _check_clear_keeps_material() -> void:
+	var panel := UIControls.card_panel("raised")
+	add_child(panel)
+	var content := Control.new()
+	content.name = "Content"
+	panel.add_child(content)
+	UIControls.clear(panel)
+	_expect(
+		panel.get_node_or_null(FrameMaterial.HOLDER_NAME) != null,
+		"清空面板内容不应移除材质层",
+	)
+	panel.queue_free()
+	await get_tree().process_frame
 
 
 ## 顶栏独立可建：记录等级、时代、费用与奖励星级，不拦截鼠标。
