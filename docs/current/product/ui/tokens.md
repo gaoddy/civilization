@@ -121,7 +121,6 @@
 | `room-hero-detail-width` | 280 | 旧房间英雄详情宽度；当前实现不使用，保留令牌，手机 200 |
 | `seat-hp-bar-height` | 6 | 座位行的血量条高度 |
 | `seat-detail-hp-bar-height` | 16 | 座位详情里叠「当前/上限」数字的生命条高度，圆角取高度一半 |
-| `rank-badge-size` | 18 | 座位行名次圆形角标直径，圆角取直径一半；圆心收在头像内左上 |
 | `freeze-crystal-gap` | 14 | 冻结冰晶细线间距 |
 | `card-width` / `-height` | 112 / 146 | 手牌、选择浮层候选与通用卡面（含拖拽占位） |
 | `minion-card-width` / `-height` | 112 / 146 | 棋盘与商店的随从卡（含拖拽占位）；桌面与 `card-*` 相同，手机放大一档到 78 / 102 |
@@ -177,7 +176,6 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `avatar-rail-compact` | 40 | iPhone 座位行边长兜底值，左栏尺寸未解算时使用；实际边长按栏内宽与人均可用高度解算 |
 | `seat-hp-bar-height-compact` | 4 | iPhone 座位行血量条高度 |
 | `seat-row-gap-compact` | 2 | iPhone 座位行间距 |
-| `rank-badge-size-compact` | 14 | iPhone 座位名次圆形角标直径 |
 | `river-height-compact` | 30 | iPhone 河道行高度 |
 | `river-status-width-compact` | 96 | iPhone 河道右端状态块宽度 |
 | `river-gold-width-compact` | 64 | iPhone 河道金币胶囊宽度 |

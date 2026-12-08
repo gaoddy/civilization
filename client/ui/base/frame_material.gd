@@ -439,7 +439,10 @@ static func _style_box(control: Control) -> StyleBoxFlat:
 	return null
 
 
+## 透明描边不算描边：`bare` 等无边框样式只保留宽度占位，颜色是全透明。
 static func _has_border(box: StyleBoxFlat) -> bool:
+	if box.border_color.a <= 0.0:
+		return false
 	return (
 		box.border_width_left + box.border_width_top
 		+ box.border_width_right + box.border_width_bottom

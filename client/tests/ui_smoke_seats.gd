@@ -1,5 +1,6 @@
 extends "res://tests/smoke_case.gd"
-## 座位行冒烟：头像 + 名次角标 + 血条、悬停详情内的身份与对战记录、血量夹紧与名次重排。
+## 座位行冒烟：头像 + 血条、悬停详情内的身份与对战记录、血量夹紧与名次重排；
+## 座位行不显示名次角标。
 
 func _ready() -> void:
 	await _check_seat_rows()
@@ -98,7 +99,7 @@ func _row_of(rail: Node, player_id: String) -> Node:
 
 
 ## 行内文本：座位行自身不显示名字、血量与时代，这些只在悬停详情里出现。
-## 头像与血条都可以是纯图形；未定名次的行没有角标文本，空串是合法结果。
+## 头像与血条都是纯图形，行内文本应为空。
 func _fixed_text(row: Node) -> String:
 	var text := ""
 	for child in row.find_children("*", "Label", true, false):
@@ -243,59 +244,13 @@ func _check_seat_rows() -> void:
 		_expect(not fixed.contains("minion"), "座位行内不应回退为类型 id：%s" % fixed)
 		for player_name: Variant in names:
 			_expect(not fixed.contains(player_name), "座位行内不应出现玩家名：%s" % fixed)
-	# rank 为 null 时不显示名次角标；其余行仍有角标。
-	var unranked := _row_of(rail, "p1")
-	_expect(
-		unranked != null and unranked.find_child("SeatRankBadge", true, false) == null,
-		"rank 为 null 的座位不应显示名次角标",
-	)
-	for player_id: Variant in ["p0", "p2", "p7"]:
-		var ranked := _row_of(rail, player_id)
+	# 座位行不再显示名次角标，rank 只决定行顺序。
+	for row: Variant in _rows(rail):
 		_expect(
-			ranked != null and ranked.find_child("SeatRankBadge", true, false) != null,
-			"%s 有 rank 时应显示名次角标" % player_id,
+			row.find_child("SeatRankBadge", true, false) == null,
+			"座位行不应显示名次角标",
 		)
-		if ranked == null:
-			continue
-		var badge_avatar := ranked.find_child("SeatAvatar", true, false) as Control
-		var badge := ranked.find_child("SeatRankBadge", true, false) as Control
-		_expect(
-			badge_avatar != null and badge != null
-				and badge_avatar.get_global_rect().encloses(badge.get_global_rect()),
-			"%s 名次角标应收在头像可选区域内：头像 %s，角标 %s"
-			% [
-				player_id,
-				str(badge_avatar.get_global_rect()) if badge_avatar != null else "缺失",
-				str(badge.get_global_rect()) if badge != null else "缺失",
-			],
-		)
-		if badge != null:
-			var badge_box := badge.get_theme_stylebox("panel") as StyleBoxFlat
-			_expect(
-				badge_box != null
-					and badge_box.corner_radius_top_left * 2 == int(badge.size.x),
-				"名次角标应为圆形，当前圆角 %s，边长 %s"
-				% [
-					str(badge_box.corner_radius_top_left) if badge_box != null else "缺失",
-					str(badge.size.x),
-				],
-			)
-			var rank_text := badge.find_child("RankText", true, false) as Label
-			_expect(
-				rank_text != null
-					and rank_text.get_theme_color("font_color") == UITheme.color("color-white"),
-				"名次角标数字应为白色",
-			)
-			var plate := badge.find_child(FrameMaterial.PLATE_OVERLAY_NAME, true, false) as Control
-			_expect(plate != null, "名次角标应带数字底板")
-			_expect(
-				plate != null and plate.size.is_equal_approx(badge.size),
-				"名次角标数字底板应铺满角标",
-			)
-	# 已淘汰仍然显示名次数字，整行压暗。
 	var dead := _row_of(rail, "p7")
-	var dead_badge: Variant = dead.find_child("SeatRankBadge", true, false) if dead != null else null
-	_expect(dead_badge != null and _node_text(dead_badge).contains("8"), "淘汰座位仍应显示名次数字")
 	_expect(dead != null and dead.modulate.a < 1.0, "淘汰座位整行应降透明度")
 	instance.queue_free()
 	await get_tree().process_frame
@@ -544,7 +499,7 @@ func _check_live_rank_order() -> void:
 		return
 	_expect_rank_order(rail, ["p1", "p3", "p2", "p5", "p0", "p7", "p4", "p6"])
 
-	# 模拟一次 StateUpdate：名次重排、血量变化，行顺序、角标与血条都要实时更新。
+	# 模拟一次 StateUpdate：名次重排、血量变化，行顺序与血条都要实时更新。
 	var second: Dictionary = FixtureScript.game_view()
 	_set_ranks(second, [5, 2, 3, 4, 7, 6, 1, 8])
 	second["players"][6]["hp"] = 40
@@ -556,13 +511,13 @@ func _check_live_rank_order() -> void:
 	_expect_rank_order(rail, ["p6", "p1", "p2", "p3", "p0", "p5", "p4", "p7"])
 	var top := _row_of(rail, "p6")
 	_expect(
-		top != null and _rank_text(top).contains("1"),
-		"名次上升的座位应排到第一行并显示角标 1",
+		top != null and top.find_child("SeatRankBadge", true, false) == null,
+		"名次上升的座位排到第一行但不显示角标",
 	)
 	_expect_hp_fill(rail, "p6", 40, 40)
 	_expect_hp_fill(rail, "p0", 4, 40)
 
-	# `rank` 缺失的座位垫底，且不显示角标。
+	# `rank` 缺失的座位垫底，所有座位行都不显示角标。
 	var third: Dictionary = FixtureScript.game_view()
 	_set_ranks(third, [5, 2, 3, 4, null, 6, 1, 8])
 	GameStore.view = third
@@ -579,7 +534,7 @@ func _check_live_rank_order() -> void:
 	var unranked := _row_of(rail, "p4")
 	_expect(
 		unranked != null and unranked.find_child("SeatRankBadge", true, false) == null,
-		"rank 缺失的座位不应显示角标",
+		"rank 缺失的座位垫底且不显示角标",
 	)
 	instance.queue_free()
 	await get_tree().process_frame
@@ -588,11 +543,6 @@ func _check_live_rank_order() -> void:
 func _set_ranks(view: Dictionary, ranks: Array) -> void:
 	for seat in range(view["players"].size()):
 		view["players"][seat]["rank"] = ranks[seat]
-
-
-func _rank_text(row: Node) -> String:
-	var badge: Node = row.find_child("SeatRankBadge", true, false)
-	return _node_text(badge) if badge != null else ""
 
 
 func _expect_rank_order(rail: Node, expected: Array) -> void:
@@ -604,11 +554,6 @@ func _expect_rank_order(rail: Node, expected: Array) -> void:
 		actual == expected,
 		"积分榜应按名次升序排列，期望 %s，实际 %s" % [expected, actual],
 	)
-	for index in range(rows.size()):
-		_expect(
-			_rank_text(rows[index]).contains(str(index + 1)),
-			"第 %d 行应显示名次 %d，实际 %s" % [index + 1, index + 1, _rank_text(rows[index])],
-		)
 
 
 func _expect_hp_fill(rail: Node, player_id: String, hp: int, cap: int) -> void:

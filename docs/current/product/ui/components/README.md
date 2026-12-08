@@ -33,7 +33,6 @@
 | 区块标题 | 基础 | `UIControls.section_title` | 本文件 |
 | 空态提示 | 基础 | `UIControls.empty_hint` | 本文件 |
 | 血量条 | 基础 | `HpBar.create`（`client/ui/base/hp_bar.gd`） | 本文件 |
-| 名次角标 | 基础 | `RankBadge.create`（`client/ui/base/rank_badge.gd`） | 本文件 |
 | 技能列表 | 业务 | `SkillList.build`（`client/ui/business/skill_list.gd`） | 本文件 |
 | 卡牌图鉴 | 业务 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [card-gallery.md](card-gallery.md) |
 | 图鉴视图切换 | 业务 | `GalleryModeBar` | [gallery-mode-bar.md](gallery-mode-bar.md) |
@@ -82,7 +81,7 @@
 - 图鉴页的内容加载 / 失败提示由 `client/pages/gallery/gallery_content_status.gd` 的 `GalleryContentStatus` 承担：整屏居中提示与失败重试，只发 `retry_requested`，数据请求仍由 `gallery.gd` 转接。
 - 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 个人主页区块在 `client/pages/profile/`：`ProfileIdentityCard`（头像、显示名与当前段位）、`ProfileStatsRow`（积分 / 最高段位 / 前 4 名比例三联）、`ProfileRecentCard`（最近战绩与单局行）、`ProfileLoadingHint`（加载态）。页头由共享 `PageHeader` 承担；组件只接收页面传入的 `PlayerProfile`，请求仍由 `profile.gd` 经 `GameStore` 发出。
-- 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊、名次角标与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
+- 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与可拖拽卡带引导流光，方角工具栏按钮 `ToolbarButton` 默认关闭流光；胶囊与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
 - 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。
 - `GameEraFlash` 由对局页在首次时代转换时惰性创建并移到最上层：铺一层时代主色，0.12 秒亮起、0.18 秒淡出，本身忽略鼠标。
@@ -100,7 +99,6 @@
 - `UIControls.section_title(text)`：区块标题，`font-body` 字号、`color-text-dim` 颜色，单行不换行。
 - `UIControls.empty_hint(text)`：居中占位提示，`font-body-sm` 字号、`color-text-muted` 颜色，用于空棋盘、空手牌、无对手。
 - `HpBar.create(value, cap, width, corner_radius = 0)`：座位使用的血量条，按 `value / cap` 比例填充，不显示数字；`corner_radius` 大于 0 时按圆角绘制，座位行用它做叠在头像底部内侧的胶囊。
-- `RankBadge.create(rank)`：名次角标，`rank` 为 `null` 时不渲染。
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
 - 座位行、商店、河道、英雄行、对手行、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。
 - 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/business/card_face_base.gd`、`client/ui/business/card_text.gd`。

@@ -1502,7 +1502,7 @@ func _check_ghost_stage() -> void:
 	await _unmount(instance)
 
 
-## 数字表面：胶囊与名次角标应带铺满自身的底板，文字仍压在底板之上。
+## 数字表面：胶囊与数字徽标应带铺满自身的底板，文字仍压在底板之上。
 func _expect_plate(control: Control, node_name: String) -> void:
 	_expect(control != null, "%s 应存在" % node_name)
 	if control == null:

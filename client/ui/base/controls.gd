@@ -116,8 +116,9 @@ static func page_surface(texture_path := "") -> Control:
 static func card_panel(variant := "surface") -> PanelContainer:
 	var node := PanelContainer.new()
 	apply_panel_style(node, variant)
-	# 卡面信息条（cover-info）贴在卡框里面，由卡面统一描边，不单独上材质。
-	if variant != "cover-info":
+	# 卡面信息条（cover-info）贴在卡框里面，由卡面统一描边；`bare` 是无底色、
+	# 无描边的装饰性容器。两者都不单独上材质。
+	if variant != "cover-info" and variant != "bare":
 		FrameMaterial.apply(node, FrameMaterial.Style.BEVEL)
 	return node
 

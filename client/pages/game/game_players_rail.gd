@@ -1,7 +1,7 @@
 class_name GamePlayersRail
 extends PanelContainer
 ## 左栏座位列：按服务端名次升序（第 1 名在最上），每个座位是一个方形可选框，
-## 头像铺满框内，名次角标叠在左上、血条叠在头像底部内侧；悬停显示该座位的详情，
+## 头像铺满框内、血条叠在头像底部内侧；悬停显示该座位的详情，
 ## 详情里同时给出身份与对战记录，不再有点击展开的战报浮层。
 ##
 ## 只读 `GameUiState.view`，不持有页面门控与意图。8 席固定一屏放下，不使用滚动容器；
@@ -134,7 +134,7 @@ static func _row_style(is_self: bool) -> StyleBoxFlat:
 	return box
 
 
-## 一个座位：方形框内头像铺满，名次角标与贴底血条叠在头像上。
+## 一个座位：方形框内头像铺满，贴底血条叠在头像上。
 ## 头像自身描边透明，外框由行底板绘制，避免两层描边叠成粗线；淘汰整行压暗。
 func _seat_row(player: Dictionary, state: GameUiState, side: int) -> SelectableBox:
 	var player_id := str(player.get("playerId", ""))
@@ -181,15 +181,6 @@ func _seat_row(player: Dictionary, state: GameUiState, side: int) -> SelectableB
 	hp.name = "SeatHpBar"
 	hp.position = Vector2(hp_inset, inner - hp_height - hp_inset)
 	seat.add_child(hp)
-
-	if player.get("rank") != null:
-		var badge := RankBadge.create(int(player.get("rank")))
-		badge.name = "SeatRankBadge"
-		var badge_inset := UITheme.space("space-2xs")
-		badge.position = Vector2(badge_inset, badge_inset)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		seat.add_child(badge)
-		_ignore_mouse(badge)
 
 	_track_detail(row, player, state)
 	return row

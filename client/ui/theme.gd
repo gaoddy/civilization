@@ -249,8 +249,6 @@ const SCENARIO := {
 	"avatar-rail": 44,
 	"seat-row-gap": 4,
 	"seat-hp-bar-height": 6,
-	"rank-badge-size": 18,
-	"rank-badge-size-compact": 14,
 	"freeze-crystal-gap": 14,
 	# iPhone 基准（960×540）的对局舞台紧凑值。
 	"card-width-compact": 70,

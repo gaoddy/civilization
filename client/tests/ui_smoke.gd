@@ -1068,6 +1068,36 @@ func _check_game_layout() -> void:
 		)
 	if hand != null and combat != null:
 		_expect(hand.get_index() > combat.get_index(), "手牌应位于战斗视图之下")
+	# 等页面级 dress_page 扫完再查框体材质。
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hand_band: Node = hand.find_child("HandDropBand", true, false) if hand != null else null
+	for plain_panel: Variant in [shop, board_panel, hand_band, combat]:
+		_expect(plain_panel != null, "舞台面板缺失")
+		if plain_panel == null:
+			continue
+		var plain_control := plain_panel as Control
+		_expect(
+			plain_control.get_node_or_null(FrameMaterial.HOLDER_NAME) == null,
+			"%s 不应叠框体材质" % plain_control.name,
+		)
+		var plain_box := plain_control.get_theme_stylebox("panel") as StyleBoxFlat
+		if plain_box != null:
+			_expect(
+				plain_box.bg_color.a <= 0.05 and plain_box.border_color.a <= 0.0,
+				"%s 不应画面板边框" % plain_control.name,
+			)
+	# 河道保留自身描边；边框样式不随舞台容器一起移除。
+	var recruit_river: Node = instance.find_child("RecruitRiver", true, false)
+	_expect(recruit_river != null, "招募组合缺少河道")
+	if recruit_river != null:
+		var river_box := recruit_river.get_theme_stylebox("panel") as StyleBoxFlat
+		_expect(
+			river_box != null
+				and river_box.border_color.a > 0.0
+				and river_box.border_width_top > 0,
+			"河道应保留边框",
+		)
 	var board: Node = instance.find_child("BoardRow", true, false)
 	_expect(board != null and board.get_child_count() == 4, "棋盘只应渲染实际随从，实际 %s"
 		% ("null" if board == null else str(board.get_child_count())))
