@@ -4,7 +4,7 @@
 DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5432/civilization
 DEV_PORT ?= 8080
 
-.PHONY: test test-no-ai lint db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
+.PHONY: test test-no-ai lint rust-audit db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
 	server-build client-e2e dev-bots load-build loadtest loadtest-ramp loadtest-smoke
 
 test:
@@ -21,6 +21,13 @@ test-no-ai:
 
 lint:
 	cd server && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings
+
+# Rust 静态审计：ohmyrust 基线分别覆盖 server workspace 与 tools/asset-compress，
+# 不传根目录（根不是 Cargo 项目）。基线规则与接受理由在 server/.ohmyrust/project.json。
+rust-audit:
+	@command -v ohmyrust >/dev/null 2>&1 || { echo "缺少 ohmyrust（0.2.0）：先安装后再跑 make rust-audit"; exit 1; }
+	ohmyrust audit --cwd server
+	ohmyrust audit --cwd tools/asset-compress
 
 db-up:
 	docker compose up -d --wait db

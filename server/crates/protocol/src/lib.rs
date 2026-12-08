@@ -7,7 +7,10 @@
 // 生成代码整体放行 clippy：typify 会产出可派生但手写的 `Default`、对 Copy 类型
 // 调用 `clone` 等，`-D warnings` 下不应据此否定生成物。
 mod generated {
-    #![allow(clippy::all)]
+    #![allow(
+        clippy::all,
+        reason = "typify 生成物含可派生但手写的 Default 与多余 clone，-D warnings 下不据此否定生成结果"
+    )]
 
     include!("../../../../protocol/generated/protocol.rs");
 }

@@ -202,7 +202,8 @@ impl Taxonomy {
 | --- | --- |
 | `make test` | Python unittest 与 `cargo test --workspace` |
 | `make test-no-ai` | 合并门禁用：同 `make test`，但 `cargo test --workspace` 排除 `ai-core`、`ai-model`、`ai-train` |
-| `make lint` | `cargo fmt --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` |
+| `make lint` | `cargo fmt --check` 与 `cargo clippy --workspace --all-targets -- -D warnings`；lint 基线在 `server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` |
+| `make rust-audit` | `ohmyrust audit` 静态审计：分别扫 `server/` 与 `tools/asset-compress/`，基线接受项见 `server/.ohmyrust/project.json`；合并门禁 `server` 模块与 `make check` 包含此项 |
 | `make audit` | effects DSL 审计 |
 | `make data` / `make data-check` | 生成卡牌数据 / 比对漂移并审计；四条生成或八项检查由 `scripts/run_parallel.py` 并行执行（`JOBS` 控制并行度，生成物确定性不变） |
 | `make data-check-if-changed` | 合并门禁与 `client-check` 使用的条件入口：按改动路径只跑内容（`data-check-content`）、成就（`data-check-achievements`）、纹理（`data-check-textures`）中对应的一组，无对应改动时跳过；改到生成或校验工具时跑全量，`FORCE=1` 强制全量 |
@@ -210,7 +211,7 @@ impl Taxonomy {
 | `make sim-determinism` | 运行 `sim_determinism::replay_same_log_100_times_has_same_hash`：同一局用 `sim replay` 重放 100 次，终局状态哈希与事件序列哈希全部一致 |
 | `make sim-batch` | 1000 局 8 AI 批量对局（seed 1），写入 `output/sim-batch.json` |
 | `make check-core` | `data-check`、`test`、`lint`、`sim-determinism` 四项并行执行（基础验收门禁），任一失败整体非 0 |
-| `make check` | 全量验收门禁：`protocol-rs-check`、`protocol-check`、`data-check`、`test`、`lint`、`sim-determinism` 六项并行执行；e2e 由 `make test` 覆盖，详见[房间服务与联网](room-service/README.md) |
+| `make check` | 全量验收门禁：`protocol-rs-check`、`protocol-check`、`data-check`、`test`、`lint`、`rust-audit`、`sim-determinism` 七项并行执行；e2e 由 `make test` 覆盖，详见[房间服务与联网](room-service/README.md) |
 | `make sim-report` | 先校验批量日志（`sim check --expect-games 1000`：局数、每局 8 名排名），再生成基线报告（字段口径见第 7 节）；输出同时写入 `output/logs/<分支>/sim-report.log`。可用 `SIM_BATCH_LOG`、`SIM_GAMES` 指向其他批量日志与局数 |
 | `make load-build` | release 构建 `room-service` 与 `sim`，供压测使用（debug 结果与线上不可比） |
 | `make loadtest` | 并发容量稳态压测：本机起 `room-service`，维持 `LOAD_ROOMS`（默认 10）个活跃房间并补位 `LOAD_DURATION_MS`（默认 30000），报告写 `output/loadtest-steady.json` |

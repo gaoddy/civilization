@@ -21,3 +21,16 @@ edition = "2024"
 # 只影响编译期过程宏，不影响 room-service 产物与运行时行为。
 [profile.release.package.sqlx-macros]
 strip = "none"
+
+# ohmyrust init 的 lint 基线：只启用当前代码库能直接通过的规则。
+# 严格项（unwrap_used、expect_used、panic、fn_params_excessive_bools、cast 系列）需先改造
+# 已基线化的 133 处不变量 expect 与 29 处裸 bool 参数，按排期分步启用；
+# clippy.toml 已保留阈值与测试豁免。新增 crate 需显式写 [lints] workspace = true。
+# rust 侧的 unsafe_code / missing_debug_implementations 会在 -D warnings 下把现有
+# unsafe 与公开类型全部变成错误，同样等到对应改造完成后启用。
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "warn"
+await_holding_lock = "deny"

@@ -68,7 +68,10 @@ pub fn zero_candidate_value(features: &mut ActionFeatures) {
 
 /// 扩展特征在观测向量里的全部下标；仅供测试定位消融位。
 #[cfg(test)]
-#[cfg_attr(not(feature = "train"), allow(dead_code))]
+#[cfg_attr(
+    not(feature = "train"),
+    allow(dead_code, reason = "仅在测试中定位消融位，默认 feature 下没有调用者")
+)]
 pub(crate) fn extended_feature_indices() -> Vec<usize> {
     let mut obs = Observation {
         opponent_era_pressure: 1.0,

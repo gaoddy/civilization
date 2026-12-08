@@ -1,4 +1,4 @@
-#![allow(dead_code)]
+#![allow(dead_code, reason = "测试共享辅助模块，各测试文件按需取用其中一部分")]
 
 use std::collections::BTreeMap;
 

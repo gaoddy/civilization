@@ -38,3 +38,6 @@ ai-model = { path = "../ai-model" }
 sim = { path = "../sim" }
 tokio-tungstenite = "0.29"
 tower = { version = "0.5", features = ["util"] }
+
+[lints]
+workspace = true

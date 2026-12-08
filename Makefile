@@ -58,6 +58,7 @@ check:
 		"$(MAKE) --no-print-directory data-check" \
 		"$(MAKE) --no-print-directory test-with-train" \
 		"$(MAKE) --no-print-directory lint" \
+		"$(MAKE) --no-print-directory rust-audit" \
 		"$(MAKE) --no-print-directory ai-check" \
 		"$(MAKE) --no-print-directory ai-python-check" \
 		"$(MAKE) --no-print-directory sim-determinism"

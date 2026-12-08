@@ -14,3 +14,10 @@ wgpu = "30"
 pollster = "0.4"
 md-5 = "0.10"
 bcn-decode = "0.1"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "warn"
+await_holding_lock = "deny"

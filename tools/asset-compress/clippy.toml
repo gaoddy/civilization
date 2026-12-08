@@ -1,0 +1,11 @@
+# clippy 配置基线，来自 `ohmyrust init`，按项目现状分步启用。
+# 独立 crate 不在 server workspace 内，需自带一份。
+
+# 业务函数不接受裸 bool 参数，优先用两值枚举。
+max-fn-params-bools = 0
+
+# 测试里允许 panic/print 辅助；生产路径由 Cargo.toml 的 [lints] 约束。
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+allow-panic-in-tests = true
