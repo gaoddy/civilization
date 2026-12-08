@@ -133,6 +133,8 @@ fn drive_to_end(task: &mut GameTask, clock: &FixedClock) -> Vec<(String, u8)> {
 }
 
 fn set_env(policy: Option<&str>, model_dir: Option<&str>) {
+    // SAFETY: 每个测试二进制内串行设置环境变量，且在创建机器人线程之前完成；
+    // 没有其他线程并发读写这些变量。
     unsafe {
         match policy {
             Some(value) => std::env::set_var("BOT_POLICY", value),
