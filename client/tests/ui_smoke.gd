@@ -39,6 +39,7 @@ func _ready() -> void:
 	await _check_minion_detail_dense()
 	await _check_minion_detail_unknown_source()
 	await _check_game_layout()
+	await _check_game_static_frames()
 	await _check_hand_overlap_layout()
 	await _check_hand_shows_server_stats()
 	await _check_hand_reward_card_badge()
@@ -1190,6 +1191,51 @@ func _check_game_layout() -> void:
 	GameStore.view = {}
 	_clear_combat()
 	GameStore.turn = 1
+
+
+## 对局页操作面保持静态：工具组、商店图标、英雄技能与棋盘/手牌卡框都有边框，不带引导流光。
+func _check_game_static_frames() -> void:
+	GameStore.player_id = "p0"
+	GameStore.phase = "Recruit"
+	GameStore.turn = 3
+	GameStore.deadline = "2030-01-01T00:00:00Z"
+	GameStore.view = FixtureScript.game_view()
+	_clear_combat()
+	var instance := await _check_scene("res://pages/game/game.tscn", false)
+	if instance == null:
+		return
+	# 页面级 dress_page 在首帧后再扫一遍，等它完成再查材质。
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for node_name: Variant in [
+		"GalleryButton", "HintButton", "LeaveGameButton",
+		"UpgradeButton", "RerollButton", "FreezeButton", "HeroPowerButton0",
+	]:
+		var button: Control = instance.find_child(str(node_name), true, false)
+		_expect(button != null, "对局页缺少 %s" % str(node_name))
+		if button == null:
+			continue
+		var overlay := button.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
+		_expect(overlay != null, "%s 应带框体材质" % str(node_name))
+		_expect(overlay != null and not _frame_guide(overlay), "%s 不应带引导流光" % str(node_name))
+	for node_name: Variant in ["BoardMinion0", "HandCard0"]:
+		var card: Control = instance.find_child(str(node_name), true, false)
+		_expect(card != null, "对局页缺少 %s" % str(node_name))
+		if card == null:
+			continue
+		var overlay := card.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
+		_expect(overlay != null, "%s 卡面应带框体材质" % str(node_name))
+		_expect(overlay != null and not _frame_guide(overlay), "%s 卡面不应带引导流光" % str(node_name))
+	instance.queue_free()
+	GameStore.view = {}
+	_clear_combat()
+	GameStore.turn = 1
+
+
+## 框体材质是否开启引导流光；材质未接入时视为关闭。
+func _frame_guide(overlay: ColorRect) -> bool:
+	var material := overlay.material as ShaderMaterial
+	return material != null and float(material.get_shader_parameter("guide") or 0.0) > 0.5
 
 
 ## 手牌重叠：1–10 张按步进 80 单行，相邻卡重叠 32，悬停放大不被滚动行裁切。

@@ -34,6 +34,10 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 	focus_mode = Control.FOCUS_ALL
 	text = ""
 	_apply_styles()
+	# 图标按钮自带框体材质：商店操作与英雄技能共用同一套边框，
+	# 动态重建的技能按钮在创建时就有边框；对局页内图标按钮不参与引导流光。
+	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
+	FrameMaterial.set_guide_preference(self, false)
 	if show_cost:
 		_cost_badge = _make_badge(
 			badge_prefix + "CostBadge",

@@ -14,8 +14,6 @@ var payload: Dictionary = {}
 var drag_allowed := false:
 	set(value):
 		drag_allowed = value
-		# 引导流光只给当前可拖的卡：卡面材质跟着拖拽状态亮起或熄灭。
-		FrameMaterial.set_guide(self, value)
 
 ## 拖拽真正开始时同步发出，供手牌槽在复制预览之前复位悬停缩放。
 signal drag_started

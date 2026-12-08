@@ -39,4 +39,6 @@ func set_connected(connected: bool) -> void:
 func _action_button(node_name: String, text: String) -> PillButton:
 	var button := PillButton.new(text)
 	button.name = node_name
+	# 工具组只提供入口，不做当前操作引导：保持静态边框，移除引导流光。
+	FrameMaterial.set_guide_preference(button, false)
 	return button

@@ -216,6 +216,15 @@ func _check_icon_button() -> void:
 	power.disabled = true
 	await get_tree().process_frame
 	_expect(power.modulate.a <= 0.5, "禁用态应整枚压暗")
+	# 英雄技能与商店图标共用同一组件：创建即带框体材质，且不参与引导流光。
+	var power_overlay := power.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
+	_expect(power_overlay != null, "英雄技能图标应自带框体材质")
+	var power_material := power_overlay.material as ShaderMaterial if power_overlay != null else null
+	_expect(
+		power_material != null
+			and float(power_material.get_shader_parameter("guide") or 0.0) <= 0.5,
+		"英雄技能图标不应带引导流光",
+	)
 	power.queue_free()
 	await get_tree().process_frame
 
