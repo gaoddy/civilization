@@ -1,11 +1,19 @@
 # cargo-deny 配置基线，来自 `ohmyrust init`。
 # license allow 列表已按 `Cargo.lock` 的真实依赖校验（cargo-deny 0.22.3）。
-# 合并门禁暂未执行 `cargo deny check`：advisories 仍有未处理项（chrono 不再维护、
-# url/serde_json 待升级），处理完再接入。
+# advisories 中仅保留一条无法直接升级的例外，见下方 ignore。
 
 [advisories]
 version = 2
 yanked = "warn"
+
+# chrono 0.4.45 已停止维护（RUSTSEC-2026-0543，全部版本受影响，官方建议改用
+# jiff/time）。当前无法替换：协议生成器 typify 0.4 对 `format: date-time` 固定生成
+# `chrono::DateTime<Utc>`，sqlx 0.8 的 TIMESTAMPTZ 映射也经 chrono feature；迁移需
+# 先升级 typify 与 sqlx 并同步协议生成物，另行排期。该公告是"不再接受维护"而非
+# 已知漏洞，抑制只覆盖这一条，出现新的 chrono 漏洞仍会失败。
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "chrono 停止维护，替换受 typify 0.4 与 sqlx 0.8 约束，迁移另行排期" },
+]
 
 [licenses]
 version = 2
