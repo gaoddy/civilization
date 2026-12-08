@@ -1,0 +1,39 @@
+{
+  "waivers": [
+    {
+      "added_at": "2026-12-08T12:51:10Z",
+      "reason": "内部不变量统一用带说明的 expect 表达：调用前已由 check_* 或构造期校验；逐条核对后接受",
+      "rule": "PROD_UNWRAP"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "bool 参数语义单一且集中在内部/测试调用点，改成枚举是无收益的样板",
+      "rule": "RAW_BOOL_PARAM"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "接收端关闭即房间或任务结束，丢弃是设计意图；子进程日志打开失败已改为 eprintln 上报",
+      "rule": "SILENT_ERROR_DROP"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "启发式计数，包含 Arc/String 的必要复制；需逐点所有权分析，不做机械替换",
+      "rule": "CLONE_DENSITY"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "按领域模块组织的大文件（对局、网络、训练主循环），拆分属独立重构，单列排期",
+      "rule": "LARGE_FILE_LOC"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "剩余 unreachable! 都是 Intent 分派或预检之后的合法不变量",
+      "rule": "PROD_PANIC_MACRO"
+    },
+    {
+      "added_at": "2026-12-08T12:51:15Z",
+      "reason": "规则按文件匹配；proc.rs 的 fs/thread 调用位于同步函数及其子线程，不在 async 上下文",
+      "rule": "BLOCKING_IN_ASYNC_FILE"
+    }
+  ]
+}
