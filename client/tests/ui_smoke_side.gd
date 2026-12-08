@@ -175,8 +175,8 @@ func _check_icon_button() -> void:
 	_expect(cost_badge != null, "图标按钮应有费用角标")
 	if cost_badge != null:
 		_expect(
-			cost_badge.size.x >= button.size.x * 0.4,
-			"费用角标应随按钮等比放大到按钮边长四成以上",
+			cost_badge.size.x >= button.size.x * 0.45,
+			"费用角标应随按钮等比放大到接近按钮边长一半",
 		)
 		_expect(not cost_badge.visible, "默认无费用时不显示费用角标")
 		button.set_cost(4)
@@ -189,6 +189,14 @@ func _check_icon_button() -> void:
 		_expect(
 			cost_badge.get_theme_color("font_color").is_equal_approx(UITheme.color("color-bg")),
 			"费用角标数字应为深色，与金色底形成对比",
+		)
+		_expect(
+			cost_style != null and cost_style.border_width_top >= 2,
+			"费用角标应有深色描边与图标分隔",
+		)
+		_expect(
+			cost_badge.get_theme_font_size("font_size") == UITheme.font_size("font-body"),
+			"费用角标数字应使用随角标放大后的正文字号",
 		)
 		_expect(
 			cost_badge.get_global_rect().get_center().x > button.get_global_rect().get_center().x,

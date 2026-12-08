@@ -7,13 +7,13 @@ extends Button
 
 ## 位图图标向内收，给按钮圆角与描边留出位置。
 const BITMAP_INSET_RATIO := 0.09
-## 图标区按 40 基准下的 10 / 20 等比缩放；角标从 15 放大到 17，
+## 图标区按 40 基准下的 10 / 20 等比缩放；角标取按钮边长的一半，
 ## 让费用数字在图标上仍能一眼读出。
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
-const BADGE_SIZE_RATIO := 0.425
+const BADGE_SIZE_RATIO := 0.5
 ## 角标外扩量：费用角标越过按钮右上角，次数角标越过左上角。
-const BADGE_OVERHANG_RATIO := 0.15
+const BADGE_OVERHANG_RATIO := 0.18
 const ICON_STROKE := 2.0
 
 var icon_name := ""
@@ -166,7 +166,9 @@ func _make_badge(
 	# 角标跟按钮一起放大；放大后的角标换用更大字号，避免数字缩在角落里。
 	var badge_side := _badge_side()
 	var badge_font := UITheme.font_size("font-micro")
-	if badge_side >= 22.0:
+	if badge_side >= 24.0:
+		badge_font = UITheme.font_size("font-body")
+	elif badge_side >= 20.0:
 		badge_font = UITheme.font_size("font-body-sm")
 	elif badge_side >= 18.0:
 		badge_font = UITheme.font_size("font-caption")
@@ -178,20 +180,23 @@ func _make_badge(
 	badge.add_theme_color_override("font_color", text_color)
 	var box := StyleBoxFlat.new()
 	if solid:
+		# 费用角标要压过图标本身：纯亮金底、深色数字与深色描边，不再叠会压暗底色的框体材质。
 		box.bg_color = background
-		box.border_color = UITheme.color("color-accent-strong")
-		box.set_border_width_all(1)
+		box.border_color = UITheme.color("color-bg")
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(UITheme.radius("radius-md"))
 	else:
 		# 徽标是数字表面：底色压到下层的数字底板之上，底色只保留变体色相。
 		box.bg_color = UITheme.fade(background, 0.35)
 		box.border_color = UITheme.color("color-transparent")
-	box.set_corner_radius_all(UITheme.radius("radius-sm"))
+		box.set_corner_radius_all(UITheme.radius("radius-sm"))
 	box.set_content_margin_all(0)
 	badge.add_theme_stylebox_override("normal", box)
-	FrameMaterial.apply(badge, FrameMaterial.Style.BEVEL, {
-		"tint": UITheme.color("color-accent-strong") if solid else UITheme.color("color-accent"),
-		"surface": not solid,
-	})
+	if not solid:
+		FrameMaterial.apply(badge, FrameMaterial.Style.BEVEL, {
+			"tint": UITheme.color("color-accent"),
+			"surface": true,
+		})
 	add_child(badge)
 	_layout_badge(badge, right_side)
 	return badge
