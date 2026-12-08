@@ -78,7 +78,7 @@
 
 ### 选英雄覆盖层
 
-- 结构：`HeroPickOverlay` 铺满页面，`HeroPickScrim` 以 `color-bg` 0.82 压暗并忽略鼠标；内容在 `HeroPickCenter` 内纵向居中，依次为标题、倒计时与已选进度、等待提示、候选行、8 个座位点、超时提示与确认按钮。`HeroPickDetailLayer` 叠在内容之上，只用于悬停详情且不拦截输入。
+- 结构：`HeroPickOverlay` 铺满页面，`HeroPickScrim` 以 `color-bg` 0.82 压暗并忽略鼠标；内容在 `HeroPickCenter` 内纵向居中，依次为标题、倒计时与已选进度、等待提示（以上为标题组，组内间距 `space-md`）、候选行、8 个座位点、超时提示与确认按钮；标题组、候选行、座位点与确认按钮之间用 `space-xl` 拉开，确认按钮固定 `hero-pick-confirm-width` × `hero-pick-confirm-height`（240×48）并水平居中。`HeroPickDetailLayer` 叠在内容之上，只用于悬停详情且不拦截输入。
 - 标题：`ui.game.hero_pick.title`（「选择英雄」）。
 - 倒计时：按 `HeroPickStarted.deadline` 与本地时钟逐秒重算，显示 `mm:ss`；归零后停在 `00:00`，数字转弱化色并显示「时间到，已自动选择」。
 - 进度：`ui.game.hero_pick.progress`（「已选 N/8」），N 取 `players[].picked` 为真的座位数，包含机器人；只表达是否已选，不显示任何人选了哪张英雄。

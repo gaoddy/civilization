@@ -132,6 +132,18 @@ func _check_overlay_renders_candidates() -> void:
                 "候选卡顺序应与载荷一致，第 %d 张为 %s" % [index, card.hero_id],
             )
 
+    # 纵向按分组拉开：组间 space-xl，标题组内 space-md。
+    var column := overlay.find_child("HeroPickColumn", true, false) as VBoxContainer
+    var header := overlay.find_child("HeroPickHeader", true, false) as VBoxContainer
+    _expect(
+        column != null and column.get_theme_constant("separation") == UITheme.space("space-xl"),
+        "覆盖层组间间距应为 space-xl",
+    )
+    _expect(
+        header != null and header.get_theme_constant("separation") == UITheme.space("space-md"),
+        "标题组内间距应为 space-md",
+    )
+
     await _unmount(instance)
 
 
@@ -338,6 +350,23 @@ func _check_confirm_locks() -> void:
         await _unmount(instance)
         return
 
+    # 确认按钮固定 240×48 并在列内居中，不随候选行撑满。
+    var expected_confirm := Vector2(
+        UITheme.metric("hero-pick-confirm-width"), UITheme.metric("hero-pick-confirm-height")
+    )
+    _expect(
+        confirm.custom_minimum_size == expected_confirm,
+        "确认按钮尺寸应为 %s，实际 %s" % [str(expected_confirm), str(confirm.custom_minimum_size)],
+    )
+    var column := overlay.find_child("HeroPickColumn", true, false) as Control
+    _expect(
+        column != null
+            and is_equal_approx(
+                confirm.get_global_rect().get_center().x, column.get_global_rect().get_center().x
+            ),
+        "确认按钮应在列内水平居中",
+    )
+
     var first := list.cards()[0]
     var second := list.cards()[1]
     await _push_click(instance, first.get_global_rect().get_center())
@@ -530,6 +559,15 @@ func _check_phone_layout_fits() -> void:
             cards_width <= host.size.x,
             "手机档位 4 张候选总宽 %.1f 超出 %.1f" % [cards_width, host.size.x],
         )
+    _expect(
+        confirm != null
+            and confirm.custom_minimum_size
+                == Vector2(
+                    UITheme.metric("hero-pick-confirm-width"),
+                    UITheme.metric("hero-pick-confirm-height"),
+                ),
+        "手机档位确认按钮应保持 240×48",
+    )
     _expect(
         confirm != null and bounds.encloses(confirm.get_global_rect()),
         "手机档位确认按钮不应溢出",

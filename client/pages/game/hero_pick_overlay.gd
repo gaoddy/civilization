@@ -70,22 +70,29 @@ func _build() -> void:
 	column.name = "HeroPickColumn"
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", UITheme.space("space-md"))
+	# 组间留 `space-xl`：标题信息、候选、座位点与确认按钮分成四段，避免整列挤在一起。
+	column.add_theme_constant_override("separation", UITheme.space("space-xl"))
 	center.add_child(column)
+
+	var header := VBoxContainer.new()
+	header.name = "HeroPickHeader"
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation", UITheme.space("space-md"))
+	column.add_child(header)
 
 	_title = UIControls.label(tr("ui.game.hero_pick.title"), UITheme.font_size("font-title-lg"), false)
 	_title.name = "HeroPickTitle"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_color_override("font_color", UITheme.color("color-text"))
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_title)
+	header.add_child(_title)
 
 	var status := HBoxContainer.new()
 	status.name = "HeroPickStatus"
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
-	column.add_child(status)
+	header.add_child(status)
 
 	_timer = UIControls.label("00:45", UITheme.font_size("font-title"), false)
 	_timer.name = "HeroPickTimer"
@@ -104,7 +111,7 @@ func _build() -> void:
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_waiting.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
 	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_waiting)
+	header.add_child(_waiting)
 
 	# 断线时确认不会发出意图：提示必须留在覆盖层内，不能交给被遮住的页面模态。
 	_status = UIControls.label("", UITheme.font_size("font-body-sm"), false)
@@ -113,7 +120,7 @@ func _build() -> void:
 	_status.add_theme_color_override("font_color", UITheme.color("color-danger"))
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.visible = false
-	column.add_child(_status)
+	header.add_child(_status)
 
 	_list = HeroPickList.new()
 	column.add_child(_list)
@@ -134,9 +141,14 @@ func _build() -> void:
 	column.add_child(_timeout)
 
 	_confirm = UIControls.styled_button(
-		tr("ui.game.hero_pick.confirm"), "primary", UITheme.stage_metric("action-button-height")
+		tr("ui.game.hero_pick.confirm"), "primary", UITheme.metric("hero-pick-confirm-height")
 	)
 	_confirm.name = "HeroPickConfirm"
+	# 主操作不再随候选行撑满：固定宽度、水平居中，高度比通用操作按钮高一档。
+	_confirm.custom_minimum_size = Vector2(
+		UITheme.metric("hero-pick-confirm-width"), UITheme.metric("hero-pick-confirm-height")
+	)
+	_confirm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_confirm.disabled = true
 	_confirm.pressed.connect(_on_confirm_pressed)
 	column.add_child(_confirm)

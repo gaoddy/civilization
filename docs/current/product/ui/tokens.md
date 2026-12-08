@@ -114,6 +114,8 @@
 | `seat-row-gap` | 4 | 座位行间距；手机 2 |
 | `portrait-size` | 64 | `CombatIntro` 等仍使用 `GamePortrait` 的头像块边长；售货员与对手英雄改用 `hero-card-size` |
 | `hero-detail-width` | 160 | 对局页选英雄覆盖层的候选卡与悬停详情宽度，手机 120；高度由 `UITheme.card_face_height` 按卡面比例计算 |
+| `hero-pick-confirm-width` | 240 | 选英雄覆盖层确认按钮固定宽度，水平居中，不随候选行撑满 |
+| `hero-pick-confirm-height` | 48 | 选英雄覆盖层确认按钮视觉高度，比通用操作按钮高一档，桌面与手机一致 |
 | `room-hero-detail-width` | 280 | 旧房间英雄详情宽度；当前实现不使用，保留令牌，手机 200 |
 | `seat-hp-bar-height` | 6 | 座位行与战斗对手身份块的血量条高度 |
 | `seat-detail-hp-bar-height` | 16 | 座位详情里叠「当前/上限」数字的生命条高度，圆角取高度一半 |
