@@ -153,11 +153,18 @@ fn spawn_drain<R: std::io::Read + Send + 'static>(
     ready: Option<mpsc::Sender<Result<String, String>>>,
 ) {
     std::thread::spawn(move || {
-        let mut log = std::fs::OpenOptions::new()
+        let mut log = match std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(&log_path)
-            .ok();
+        {
+            Ok(file) => Some(file),
+            Err(err) => {
+                // 日志文件打不开时至少留一条线索，否则子进程输出会静默消失。
+                eprintln!("无法打开子进程日志 {}：{err}", log_path.display());
+                None
+            }
+        };
         let mut ready = ready;
         for line in BufReader::new(reader).lines() {
             let Ok(line) = line else { break };
