@@ -1,6 +1,7 @@
 # cargo-deny 配置基线，来自 `ohmyrust init`。
-# 本机尚未安装 cargo-deny，合并门禁暂不执行 `cargo deny check`；安装后
-# 用 `cargo deny check` 校验，按实际依赖补充 license allow 列表。
+# license allow 列表已按 `Cargo.lock` 的真实依赖校验（cargo-deny 0.22.3）。
+# 合并门禁暂未执行 `cargo deny check`：advisories 仍有未处理项（chrono 不再维护、
+# url/serde_json 待升级），处理完再接入。
 
 [advisories]
 version = 2
@@ -14,11 +15,18 @@ allow = [
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  # webpki-roots 的根证书数据许可证，随 rustls/reqwest 引入。
+  "CDLA-Permissive-2.0",
   "ISC",
   "Unicode-3.0",
   "Zlib",
 ]
 confidence-threshold = 0.8
+
+# workspace 内 crate 标记 publish = false（私有，见 server/Cargo.toml 的
+# [workspace.package]），没有对外 license 字段，按私有包跳过 license 检查。
+[licenses.private]
+ignore = true
 
 [bans]
 multiple-versions = "warn"
