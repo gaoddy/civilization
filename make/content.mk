@@ -63,7 +63,7 @@ data-check-images:
 # 合并门禁的路径分组：命中哪组只跑哪组；改到生成/校验工具时跑全量。
 DATA_CHECK_CONTENT_REGEX ?= ^docs/current/product/
 DATA_CHECK_ACHIEVEMENT_REGEX ?= ^docs/versions/v0\.2/product/content/achievements/
-DATA_CHECK_TEXTURE_REGEX ?= ^(client/|docs/current/technical/client/(textures|image-generation)/)
+DATA_CHECK_TEXTURE_REGEX ?= ^(client/|docs/current/technical/client/(textures\.md|image-generation/))
 DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/content\.mk$$|scripts/(validate_docs|gen_card_data|gen_client_data|gen_achievement_data|audit_effects|gen_text|render_docs|validate_textures|validate_image_requirements|run_parallel)\.py$$)
 
 # 纹理使用点与 docs/current/technical/client/textures.md 的登记表比对。

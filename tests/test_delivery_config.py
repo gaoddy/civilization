@@ -165,6 +165,9 @@ class DeliveryConfigTests(unittest.TestCase):
 
         self.assertRegex("client/ui/foo.gd", patterns["TEXTURE"])
         self.assertRegex("docs/current/technical/client/textures.md", patterns["TEXTURE"])
+        self.assertRegex(
+            "docs/current/technical/client/image-generation/requirements.md", patterns["TEXTURE"]
+        )
         self.assertNotRegex("docs/current/technical/client/client.md", patterns["TEXTURE"])
 
         for path in ("Makefile", "make/content.mk", "scripts/gen_text.py", "scripts/run_parallel.py"):
