@@ -26,10 +26,37 @@
 | 座位栏框 | 独立透明图层 88×700，纯绿底出图后抠像；重出底图后合成：桌面/平板贴 `(16,12)`，手机纵向缩至 88×530 贴 `(6,6)`；图层不进客户端包 |
 | 手牌卷轴 | 桌面独立图层 1164×176；左轴 / 纸面 / 右轴三段分别纯绿底出图，严格按 64×176 / 1036×176 / 64×176 裁剪后拼接；平板与手机无卷轴 |
 | 商店/棋盘区域提示 | 可选覆盖层：商店与棋盘各 1 张 1536×192（8:1），只在四角与外缘 7%（宽）/12%（高）内放低对比提示，中央 86%×76% 纯绿抠成透明；三端同一张拉伸，未接入运行时；抠绿后按固定画布裁剪，不按 alpha 收紧 |
-| HUD | 纯绿底 `#00ff00` 拼图生成后抠图；图标 2×2、装饰 2×2、指向 1×2、河流整张、数字 4×3。金币胶囊可按各包 `hud/tasks.md` §2.2 单独出 512×256；底板四边渐变受运行时三段绘制约束：左右渐变只落在 24% 端饰区内，上下渐变不受横向拉伸影响 |
+| HUD | 纯绿底 `#00ff00` 拼图生成后抠图；图标 2×2、装饰 2×2、指向 1×2、河流整张、数字 4×3。金币胶囊可按各包 `hud/tasks.md` §2.2 单独出 512×256；四包的操作图标与方形边框可合成一张 4×4 图一次生成，见 §2.1；底板四边渐变受运行时三段绘制约束：左右渐变只落在 24% 端饰区内，上下渐变不受横向拉伸影响 |
 | 尺寸 | 对局背景桌面/平板 1280×720、手机 960×540；氛围图 512×512；HUD 尺寸见[需求列表](../requirements.md)。每条 prompt 必须写明成品宽×高并强调严格按尺寸裁剪 |
 | 绿幕 | 全部生成图一律纯绿 `#00ff00` 底；主体完整落在绿幕内，裁切只去绿幕边，不裁主体 |
 | 禁止 | 文字、字母、数字、UI 控件、图标、亮部、强对比主体、投影、发光；页面背景不画分区线。渐变只允许出现在金币胶囊底板，且按上一条限制在四边向内渐隐 |
+
+### 2.1 四包合并出图（可选）
+
+四包的升级/刷新/冻结图标与方形边框共 16 张，可合成一张 4×4 图一次生成：每行一个包，列序固定为升级、刷新、冻结、边框。出图画布 1:1 3K（3072×3072），每格 768，抠绿后缩到 256×256 落盘。prompt 已补，现有图未重出。
+
+| 行 | 包 | 列 1 | 列 2 | 列 3 | 列 4 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `default` | `icon_upgrade.png` | `icon_reroll.png` | `icon_freeze.png` | `frame.png` |
+| 2 | `china_ink` | 同上 | 同上 | 同上 | 同上 |
+| 3 | `china_palace` | 同上 | 同上 | 同上 | 同上 |
+| 4 | `greece_marble` | 同上 | 同上 | 同上 | 同上 |
+
+```text
+A 4x4 grid sheet of sixteen separate game UI assets on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into sixteen equal cells, four columns by four rows, edge to edge, with no border, no gap and no grid line. Each row is one resource pack with its own material dialect; each row contains, left to right, exactly four assets: an upgrade icon plaque, a refresh icon plaque, a freeze icon plaque, and a square button frame. The three icon plaques in every row are fully opaque squares occupying about 82 percent of the cell: a solid filled face with a thin rim and a small even corner radius, the icon centered on the face at about 55 percent of the plaque width, with no transparency anywhere inside the plaque. The fourth cell in every row is a square frame with a continuous border of even thickness and a completely transparent hollow center.
+
+Row 1, classic pack: deep indigo faces (#1b2233) with thin brass rims; icons engraved muted brass #f0c66b with a dark outline; frame is antique brass bevel with a crisp outer edge and a thin inner hairline. Row 2, ink-wash pack: ink-black faces (#12191d) with thin muted-gold rims; icons muted gold with soft black ink outlines; frame is dark aged wood with muted-gold hairlines and one tiny cinnabar seal mark. Row 3, palace pack: deep vermilion lacquer faces (#8c2f24) with thin gold trim; icons warm gold with dark-red outlines; frame is gold key-fret with deep vermilion lacquer corner blocks. Row 4, Greek marble pack: deep bronze faces (#4a3b28) with thin bronze rims; icons pale marble with bronze outlines; frame is bronze with a shallow carved Greek-key meander band.
+
+Shared style: flat two-step shading, one crisp upper-left highlight, quiet low luminance, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Icons must read at 24 pixels. Every plaque face must stay completely opaque and every frame center must stay completely transparent after green-screen removal. Crisp clean cut-out edges against the green background.
+```
+
+```sh
+python3 scripts/crop_pack_hud_sheet.py --sheet <四包拼图.png> --kind packs --out client/assets
+```
+
+- 落点由行内相对目录拼出：第 1 行 `client/assets/common/ui/hud/`，其余三行 `client/assets/packs/<id>/common/ui/hud/`。
+- 每格按 alpha 收紧后缩放；方形边框的中心透空区不受影响。
+- 只重出单包时仍按各包 `hud/tasks.md` §1.1、§2.4 单独出图。
 
 ## 3. 已知偏差
 

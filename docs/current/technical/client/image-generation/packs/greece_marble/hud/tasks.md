@@ -24,7 +24,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 
 ### 1.1 升级/刷新/冻结单独出图（可选）
 
-`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。
+`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。四包可合成一张 4×4 图一次出图，见[资源包](../README.md) §2.1。
 
 ```text
 A single square game UI icon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills everything outside the plaque. Flat orthographic front view, no perspective, exact 1:1 composition. One fully opaque square plaque fills about 88 percent of the frame, centered, with a small even corner radius of about 6 percent of its width, a thin continuous bronze rim just inside its edge, and a solid filled deep bronze face (#4a3b28) with no transparency anywhere inside the plaque. Centered on the face: <主体>, occupying about 58 percent of the plaque width, pale marble with a bronze outline, readable at 24 pixels. Ancient Greek marble and bronze language, shallow carved relief, at most two flat tones per object, one crisp upper-left highlight, quiet low luminance. No gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no outer decorative frame beyond the thin rim. Crisp clean cut-out edges against the green background; after green-screen removal the plaque interior must stay fully opaque.

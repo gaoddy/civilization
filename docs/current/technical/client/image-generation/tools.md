@@ -62,6 +62,7 @@ evolink download TASK_ID --output /absolute/output.png --json
 | 指向 | 1×2 | 箭头、目标框 | `--kind aim` |
 | 河流 | 整张 | 河道长条 | `--kind river` |
 | 数字 | 4×3 | `0-9`、`.`、`k` | `--kind digits` |
+| 四包图标与边框 | 4×4 | 四包升级/刷新/冻结与方形边框 | `--kind packs --out client/assets` |
 | 技能图标 | 3×3 / 2×2 | 英雄技能 | 按行数均分 |
 
 - 全部生成图一律纯绿底 `#00ff00`，包括页面背景与对局底图；主体完整落在绿幕内。`scripts/crop_pack_hud_sheet.py` 按绿通道主导度 `g - max(r, b)` 抠 alpha（容差 10–48），不要求像素值为纯绿。
