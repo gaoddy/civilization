@@ -171,9 +171,10 @@ func _check_icon_button() -> void:
 	add_child(button)
 	await get_tree().process_frame
 	_expect(button.custom_minimum_size == _icon_size(), "图标按钮应取 shop-icon-size 边长")
-	var cost_badge: Label = button.find_child("UpgradeCostBadge", true, false)
+	var cost_badge: StatPlate = button.find_child("UpgradeCostBadge", true, false)
 	_expect(cost_badge != null, "图标按钮应有费用角标")
 	if cost_badge != null:
+		_expect(cost_badge.kind == StatPlate.COST, "费用角标应为花费数值牌")
 		_expect(
 			cost_badge.size.x >= button.size.x * 0.32
 				and cost_badge.size.x <= button.size.x * 0.45,
@@ -181,30 +182,16 @@ func _check_icon_button() -> void:
 		)
 		_expect(not cost_badge.visible, "默认无费用时不显示费用角标")
 		button.set_cost(4)
-		_expect(cost_badge.visible and cost_badge.text == "4", "费用角标应显示 4")
-		var cost_style := cost_badge.get_theme_stylebox("normal") as StyleBoxFlat
+		_expect(cost_badge.visible and cost_badge.get_text() == "4", "费用角标应显示 4")
+		var cost_label := cost_badge.get_child(0) as Label
 		_expect(
-			cost_style != null and cost_style.bg_color.a >= 0.99,
-			"费用角标应为不透明底色，实际 %s" % (str(cost_style.bg_color) if cost_style != null else "缺失"),
-		)
-		_expect(
-			cost_badge.get_theme_color("font_color").is_equal_approx(UITheme.color("color-white")),
+			cost_label != null
+				and cost_label.get_theme_color("font_color").is_equal_approx(UITheme.color("color-white")),
 			"费用角标数字应为白色",
 		)
 		_expect(
-			cost_style != null and cost_style.border_width_top >= 2,
-			"费用角标应有深色描边与图标分隔",
-		)
-		_expect(
-			cost_style != null
-				and cost_style.corner_radius_top_left >= int(cost_badge.size.x * 0.5)
-				and cost_style.corner_radius_top_right >= int(cost_badge.size.x * 0.5)
-				and cost_style.corner_radius_bottom_left >= int(cost_badge.size.x * 0.5)
-				and cost_style.corner_radius_bottom_right >= int(cost_badge.size.x * 0.5),
-			"费用角标应为纯圆，四角半径取边长的一半",
-		)
-		_expect(
-			cost_badge.get_theme_font_size("font_size") >= UITheme.font_size("font-caption"),
+			cost_label != null
+				and cost_label.get_theme_font_size("font_size") >= UITheme.font_size("font-caption"),
 			"费用角标数字应保持可读的正文级字号",
 		)
 		_expect(
@@ -875,10 +862,16 @@ func _check_shop_view() -> void:
 	_expect(slot_count == 4, "商店应只渲染 4 个有卡槽位，实际 %d" % slot_count)
 	_expect(shop.find_child("ShopSlot2", true, false) == null, "空商店槽不应渲染占位")
 	_expect(shop.find_child("ShopSlot4", true, false) == null, "空商店槽不应渲染占位")
-	var upgrade_badge: Label = shop.find_child("UpgradeCostBadge", true, false)
-	var reroll_badge: Label = shop.find_child("RerollCostBadge", true, false)
-	_expect(upgrade_badge != null and upgrade_badge.visible and upgrade_badge.text == "5", "升级费用角标应显示 5")
-	_expect(reroll_badge != null and reroll_badge.visible and reroll_badge.text == "1", "刷新费用角标应显示 1")
+	var upgrade_badge: StatPlate = shop.find_child("UpgradeCostBadge", true, false)
+	var reroll_badge: StatPlate = shop.find_child("RerollCostBadge", true, false)
+	_expect(
+		upgrade_badge != null and upgrade_badge.visible and upgrade_badge.get_text() == "5",
+		"升级费用角标应显示 5",
+	)
+	_expect(
+		reroll_badge != null and reroll_badge.visible and reroll_badge.get_text() == "1",
+		"刷新费用角标应显示 1",
+	)
 	_expect(shop.find_child("FreezeCostBadge", true, false) == null, "冻结不应有费用角标")
 	if freeze != null:
 		var box := freeze.get_theme_stylebox("normal") as StyleBoxFlat
@@ -1079,9 +1072,15 @@ func _check_minion_ability_badges() -> void:
 	if badges.size() == 3:
 		var first: Button = badges[0]
 		_expect(first.name == "MinionAbility0_0", "第 1 个角标命名不符：%s" % first.name)
+		var cost_plate := first.find_child("AbilityCost", true, false) as StatPlate
+		var uses_label := first.find_child("AbilityUses", true, false) as Label
 		_expect(
-			first.text.contains("1") and first.text.contains("2"),
-			"角标文本应同时含费用与剩余次数，实际「%s」" % first.text,
+			cost_plate != null and cost_plate.kind == StatPlate.COST and cost_plate.get_text() == "1",
+			"角标费用牌应显示费用 1",
+		)
+		_expect(
+			uses_label != null and uses_label.text.contains("2"),
+			"角标次数牌应显示剩余次数 2，实际「%s」" % (uses_label.text if uses_label != null else ""),
 		)
 		var skill_name := str(CardDB.skill_info("alternating-current").get("name", ""))
 		_expect(

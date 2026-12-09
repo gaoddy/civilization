@@ -10,8 +10,7 @@ var hero_id := ""
 var hp := 0
 var hp_cap := 0
 
-var _hp_plate: PanelContainer
-var _hp_label: Label
+var _hp_plate: StatPlate
 
 
 func _init() -> void:
@@ -47,7 +46,7 @@ func refresh(hero_id: String, hp: int, hp_cap: int) -> void:
 		CardText.initial(hero_id) if hero_id != "" else "?",
 		UITheme.alpha("color-text", GLYPH_ALPHA),
 	)
-	_hp_label.text = str(hp)
+	_hp_plate.set_text(str(hp))
 	_hp_plate.visible = hero_id != "" and hp_cap > 0
 	tooltip_text = CardDB.display_name(hero_id) if hero_id != "" else ""
 
@@ -79,6 +78,7 @@ func replica() -> GameHeroCard:
 
 
 ## 生命牌贴右下角，与英雄行 84 高无关；只显示当前值，上限由悬停详情给出。
+## 牌面复用卡面血量底牌 `StatPlate.HEALTH`：红血滴、白字，尺寸取卡面同档。
 func _build_hp_plate() -> void:
 	var margin := MarginContainer.new()
 	margin.name = "HeroHpMargin"
@@ -103,27 +103,10 @@ func _build_hp_plate() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(row)
 
-	_hp_plate = PanelContainer.new()
+	# 与卡面底牌同档：桌面 font-title 16 → 20，手机 font-body 14 → 18。
+	var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
+	var font := UITheme.font_size("font-body" if compact else "font-title")
+	_hp_plate = StatPlate.create(StatPlate.HEALTH, "", font, "HeroHp")
 	_hp_plate.name = "HeroHpPlate"
 	_hp_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hp_plate.add_theme_stylebox_override("panel", _hp_style())
 	row.add_child(_hp_plate)
-
-	_hp_label = UIControls.label("", UITheme.font_size("font-caption"), false)
-	_hp_label.name = "HeroHp"
-	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hp_label.add_theme_color_override("font_color", UITheme.color("color-white"))
-	_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hp_plate.add_child(_hp_label)
-
-
-## 生命牌：深色半透明底保证压在头像上仍可读，白字只写当前值。
-func _hp_style() -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = UITheme.alpha("color-bg", 0.72)
-	box.border_color = UITheme.alpha("color-white", 0.25)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(UITheme.radius("radius-sm"))
-	box.set_content_margin_all(UITheme.space("space-2xs"))
-	return box

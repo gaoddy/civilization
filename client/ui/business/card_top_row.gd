@@ -12,6 +12,7 @@ extends Control
 const MARGIN := 2.0
 ## 子节点名：外部测试与 `set_stats` 类逻辑按名查找。
 const COST_NAME := "CostBadge"
+const COST_VALUE_NAME := "CostValue"
 const REWARD_NAME := "CardBadge"
 const ERA_NAME := "EraGlyph"
 
@@ -94,14 +95,6 @@ func _draw() -> void:
 		),
 		UITheme.alpha("color-golden", 0.14),
 	)
-	if cost != "":
-		draw_circle(_knob_center, _knob_r, UITheme.color("gold-600"))
-		draw_circle(_knob_center, _knob_r - 1.0, UITheme.color("gold-400"))
-		draw_circle(
-			_knob_center - Vector2(_knob_r * 0.3, _knob_r * 0.35),
-			_knob_r * 0.3,
-			UITheme.alpha("color-golden", 0.7),
-		)
 	_draw_stars()
 	for chip in _chips:
 		_draw_chip(chip)
@@ -217,20 +210,22 @@ func _sync_era(node_d: float) -> void:
 	glyph.size = Vector2(node_d, node_d)
 
 
-## 费用数字：深色数字压在金色旋钮上，靠深色描边保持边缘。
+## 费用：金色圆底、白色数字的共享数值牌，圆心落在顶栏右端节点上。
 func _sync_cost(font_size: int) -> void:
-	var label := get_node_or_null(COST_NAME) as Label
+	var plate := get_node_or_null(COST_NAME) as StatPlate
 	if cost == "":
-		if label != null:
-			label.visible = false
+		if plate != null:
+			plate.visible = false
 		return
-	if label == null:
-		label = _make_label(COST_NAME, UITheme.color("color-bg"), 2)
-		add_child(label)
-	label.visible = true
-	label.text = cost
-	label.add_theme_font_size_override("font_size", font_size)
-	_place_center(label, _knob_center)
+	if plate == null:
+		plate = StatPlate.create(StatPlate.COST, cost, font_size, COST_VALUE_NAME)
+		plate.name = COST_NAME
+		add_child(plate)
+	plate.visible = true
+	plate.set_text(cost)
+	plate.set_font_size(font_size)
+	plate.set_plate_side(_knob_r * 2.0)
+	plate.position = _knob_center - Vector2(_knob_r, _knob_r)
 
 
 ## 奖励角标：深底圆牌 + 语义色描边 + 居中文字；没有奖励时隐藏。

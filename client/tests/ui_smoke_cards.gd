@@ -43,11 +43,12 @@ func _ready() -> void:
 			(open_card as Control).custom_minimum_size == Vector2(112, 146),
 			"商店卡应为 112×146，实际 %s" % (open_card as Control).custom_minimum_size
 		)
-		var cost := open_card.find_child("CostBadge", true, false)
+		var cost := open_card.find_child("CostBadge", true, false) as StatPlate
 		_expect(cost != null, "商店卡左上角应有 CostBadge")
 		if cost != null:
-			_expect(str(cost.text) == str(CardDB.display_cost("olympic-festival")), "CostBadge 文本应为展示费用")
-			_expect(str(cost.text) == "2", "CostBadge 应显示该卡展示费用 2，实际：%s" % str(cost.text))
+			_expect(cost.kind == StatPlate.COST, "商店卡费用角标应为花费数值牌")
+			_expect(cost.get_text() == str(CardDB.display_cost("olympic-festival")), "CostBadge 文本应为展示费用")
+			_expect(cost.get_text() == "2", "CostBadge 应显示该卡展示费用 2，实际：%s" % cost.get_text())
 		var era := open_card.find_child("EraGlyph", true, false)
 		_expect(era is EraGlyph, "商店卡右上角应有 EraGlyph")
 		if era is EraGlyph:
@@ -241,10 +242,10 @@ func _ready() -> void:
 	var minion_card := recruit.find_child("ShopSlot4", true, false)
 	_expect(minion_card != null, "商店应存在 ShopSlot4")
 	if minion_card != null:
-		var minion_cost := minion_card.find_child("CostBadge", true, false)
+		var minion_cost := minion_card.find_child("CostBadge", true, false) as StatPlate
 		_expect(minion_cost != null, "随从卡应有 CostBadge")
 		if minion_cost != null:
-			_expect(str(minion_cost.text) == "3", "随从卡费用角标应为 3，实际：%s" % str(minion_cost.text))
+			_expect(minion_cost.get_text() == "3", "随从卡费用角标应为 3，实际：%s" % minion_cost.get_text())
 		_expect(minion_card.find_child("CardType", true, false) == null, "随从卡不应显示玩法")
 		_expect(minion_card.find_child("CardName", true, false) == null, "随从卡不应显示卡名")
 		var minion_attack := minion_card.find_child("AttackPlate", true, false) as Control

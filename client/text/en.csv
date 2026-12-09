@@ -684,7 +684,7 @@ ui.game.hero_pick.confirm,Confirm
 ui.game.hero_pick.confirmed,Confirmed
 ui.game.hero_pick.timeout,Time's up. Auto-selected.
 ui.game.hero_pick.title,Choose a Hero
-ui.game.minion_ability.badge,◆%d×%d
+ui.game.minion_ability.uses,×%d
 ui.game.overlay.discover_hint,Discover: choose a card
 ui.game.overlay.evolve_hint,Evolve: choose an option
 ui.game.rail.damage,Damage %d

@@ -10,7 +10,7 @@
 
 - 深色酒馆基调：近黑的背景、分层卡片、金色强调，状态色只表达结果（成功、危险、信息）。
 - 资源约束：工程没有字体与主题资源文件，界面由 Godot 内置控件与 `StyleBoxFlat` 构建；位图资源只有卡牌立绘、英雄头像、玩家头像、卡面、每页专属的氛围背景与内容区结构框架图、大厅图，槽位、尺寸、使用组件与回退规则见[纹理登记册](../../technical/client/textures.md)。英雄「头像」无素材时仍是玩法色块加名字首字的排版块；玩家头像缺失时回退默认徽记，不显示首字。
-- 代码绘制：卡框（`CardFrame`）、顶部星级、时代象形（`EraGlyph`）与攻防底牌（`StatPlate`）由代码绘制，不占位图；入口见第 4 节组件表。稀有度不是展示维度，卡面以 `level` 的 1–7 星表达成长档位。
+- 代码绘制：卡框（`CardFrame`）、顶部星级、时代象形（`EraGlyph`）与数值牌（`StatPlate`，攻/血/费用）由代码绘制，不占位图；入口见第 4 节组件表。稀有度不是展示维度，卡面以 `level` 的 1–7 星表达成长档位。
 - 深浅色：只有深色一套，不实现浅色主题与主题切换，UI 评审不做浅色检查。
 
 ## 2. 令牌与共享构件
@@ -81,7 +81,7 @@
 | 卡框描边 | 基础 | `CardFrame`（`client/ui/base/card_frame.gd`） | [tokens.md](tokens.md) |
 | 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
 | 卡面顶栏 | 业务 | `CardTopRow`（`client/ui/business/card_top_row.gd`） | [tokens.md](tokens.md) |
-| 攻防底牌 | 基础 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
+| 数值牌（攻/血/费用） | 基础 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
 | 时代象形 | 基础 | `EraGlyph`（`client/ui/base/era_glyph.gd`） | [icons.md](icons.md) |
 | 卡牌图鉴 | 业务 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |
 | 图鉴视图切换 | 业务 | `GalleryModeBar` | [components/gallery-mode-bar.md](components/gallery-mode-bar.md) |
