@@ -37,7 +37,7 @@
 | default-surface-phone | default | `client/assets/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 四边等宽外缘；与桌面同一张缩放 | AI 出图 | 已生成 | [game/README.md](packs/default/pages/game/README.md) §2 |
 | default-hand-scroll | default | `client/assets/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 足迹 `(108,544)–(1272,720)`；三段 左轴 64 / 纸面 1036 / 右轴 64；原处补干净纸面 | 派生生成 | 派生生成 | [game/README.md](packs/default/pages/game/README.md) §3 |
 | default-seat-frame | default | `docs/current/technical/client/seat-frames/default.png` | 1 | desktop/pad/phone | 88×700 | 未登记 | 1× | 桌面/平板贴 `(16,12)`；手机纵向缩至 88×530 贴 `(6,6)` | AI 出图 | 已生成 | [game/README.md](packs/default/pages/game/README.md) §2.4 |
-| default-hud-icons | default | `client/assets/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 升级/刷新/冻结；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
+| default-hud-icons | default | `client/assets/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 升级/刷新/冻结；纯绿底；图标为不透明方底牌 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-coin | default | `client/assets/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 金币图标；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-plates | default | `client/assets/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 回合/金币/倒计时；中段留安静区 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-frame | default | `client/assets/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明，四周闭合 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
@@ -65,7 +65,7 @@
 | china-ink-surface-phone | `client/assets/packs/china_ink/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 四边等宽外缘；与桌面同一张缩放 | AI 出图 | 已生成 | [game/README.md](packs/china_ink/pages/game/README.md) §2 |
 | china-ink-hand-scroll | `client/assets/packs/china_ink/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 同默认包足迹；三段 左轴 64 / 纸面 1036 / 右轴 64 | 派生生成 | 派生生成 | [game/README.md](packs/china_ink/pages/game/README.md) §3 |
 | china-ink-seat-frame | `docs/current/technical/client/seat-frames/china_ink.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/README.md](packs/china_ink/pages/game/README.md) §2.4 |
-| china-ink-hud-icons | `client/assets/packs/china_ink/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
+| china-ink-hud-icons | `client/assets/packs/china_ink/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底；图标为不透明方底牌 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-coin | `client/assets/packs/china_ink/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-plates | `client/assets/packs/china_ink/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 宣纸与朱砂 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-frame | `client/assets/packs/china_ink/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
@@ -91,7 +91,7 @@
 | china-palace-surface-phone | `client/assets/packs/china_palace/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 四边等宽外缘；与桌面同一张缩放 | AI 出图 | 已生成 | [game/README.md](packs/china_palace/pages/game/README.md) §2 |
 | china-palace-hand-scroll | `client/assets/packs/china_palace/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 三段分别出图（64×176 / 1036×176 / 64×176） | 1× | 同默认包足迹；左轴 64 / 纸面 1036 / 右轴 64 | AI 出图 | 已生成 | [game/README.md](packs/china_palace/pages/game/README.md) §3 |
 | china-palace-seat-frame | `docs/current/technical/client/seat-frames/china_palace.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/README.md](packs/china_palace/pages/game/README.md) §2.4 |
-| china-palace-hud-icons | `client/assets/packs/china_palace/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
+| china-palace-hud-icons | `client/assets/packs/china_palace/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 纯绿底；图标为不透明方底牌 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-coin | `client/assets/packs/china_palace/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-plates | `client/assets/packs/china_palace/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 土黄纸与朱红漆 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-frame | `client/assets/packs/china_palace/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
@@ -117,7 +117,7 @@
 | greece-surface-phone | `client/assets/packs/greece_marble/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 四边等宽外缘；与桌面同一张缩放 | AI 出图 | 已生成 | [game/README.md](packs/greece_marble/pages/game/README.md) §2 |
 | greece-hand-scroll | `client/assets/packs/greece_marble/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 同默认包足迹；三段 左轴 64 / 纸面 1036 / 右轴 64 | 派生生成 | 派生生成 | [game/README.md](packs/greece_marble/pages/game/README.md) §3 |
 | greece-seat-frame | `docs/current/technical/client/seat-frames/greece_marble.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/README.md](packs/greece_marble/pages/game/README.md) §2.4 |
-| greece-hud-icons | `client/assets/packs/greece_marble/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
+| greece-hud-icons | `client/assets/packs/greece_marble/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底；图标为不透明方底牌 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-coin | `client/assets/packs/greece_marble/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-plates | `client/assets/packs/greece_marble/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 大理石与青铜金 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-frame | `client/assets/packs/greece_marble/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |

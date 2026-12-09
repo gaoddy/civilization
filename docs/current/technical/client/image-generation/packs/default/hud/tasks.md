@@ -1,6 +1,6 @@
 # default HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出
 > 范围：默认包对局 HUD 的五次出图任务：图标、装饰拼图、指向拼图、河道与数字图集。成品槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4；河道在页面中的位置见 [game/README.md](../pages/game/README.md) §2。
 
 ## 参数
@@ -21,8 +21,22 @@
 一次出图，格序：左上金币、右上升级、左下刷新、右下冻结。四枚都裁到 256×256。
 
 ```text
-A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one icon, centered, occupying about 70 percent of the cell, with clean silhouette and high contrast so it reads at 24 pixels. Top-left: a brass star-chart coin, round muted-brass disc with a small square hole, one thin engraved ring of four compass points around the hole, a thick deep-indigo outline ring, flat two-step shading with the light from the upper left. Top-right: a bold upward chevron arrow with a short base bar, engraved brass, used as an upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, engraved brass. Bottom-right: a sharp six-point snowflake, engraved pale blue-steel. Shared style: flat vector game icon, single soft light from the upper left, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no decorative frame. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one centered asset. Top-left stays a bare coin glyph with no plaque behind it: a brass star-chart coin, round muted-brass disc with a small square hole, one thin engraved ring of four compass points around the hole, a thick deep-indigo outline ring, flat two-step shading with the light from the upper left, occupying about 70 percent of the cell. The other three quadrants each contain one fully opaque square icon plaque occupying about 78 percent of the cell: a solid filled deep-indigo face (#1b2233) with a thin brass rim and a small even corner radius, and the icon drawn on the face at about 55 percent of the plaque width. Top-right plaque: a bold upward chevron arrow with a short base bar, engraved brass, used as an upgrade icon. Bottom-left plaque: a circular refresh arrow with two arrowheads chasing each other, engraved brass. Bottom-right plaque: a sharp six-point snowflake, engraved pale blue-steel. The three plaque faces must stay completely opaque, with no transparency inside their silhouettes. The coin stays a bare glyph with no plaque behind it. Shared style: flat vector game icon, single soft light from the upper left, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no decorative frame. Crisp clean cut-out edges against the green background.
 ```
+
+### 1.1 升级/刷新/冻结单独出图（可选）
+
+`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。
+
+```text
+A single square game UI icon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills everything outside the plaque. Flat orthographic front view, no perspective, exact 1:1 composition. One fully opaque square plaque fills about 88 percent of the frame, centered, with a small even corner radius of about 6 percent of its width, a thin continuous brass rim just inside its edge, and a solid filled deep-indigo face (#1b2233) with no transparency anywhere inside the plaque. Centered on the face: <主体>, occupying about 58 percent of the plaque width, engraved muted brass #f0c66b with a dark outline, readable at 24 pixels. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no outer decorative frame beyond the thin rim. Crisp clean cut-out edges against the green background; after green-screen removal the plaque interior must stay fully opaque.
+```
+
+| 成品 | `<主体>` |
+| --- | --- |
+| `icon_upgrade.png` | a bold upward chevron arrow with a short base bar |
+| `icon_reroll.png` | a circular refresh arrow with two arrowheads chasing each other |
+| `icon_freeze.png` | a sharp six-point snowflake in pale blue-steel |
 
 ## 2. 装饰拼图（2×2）
 
@@ -57,6 +71,14 @@ A single horizontal round-number ribbon plaque for a dark strategy board game UI
 ```
 
 出图记录：2026-12-10，`doubao-seedream-5.5`，画布 `3072×1536`（2:1 像素格式），抠绿收紧后缩到 512×256；task `task-unified-1796853049-ipc1hblv`，quote `6df74ce9-93a2-473b-8360-4e18da72e934`，client_request_id `cli-473862ad-6bbd-4ce8-9e66-e1f2c5d3faf6.00`。
+
+### 2.4 方形边框单独出图（可选）
+
+`GamePackArt.apply_frame()` 的 `frame.png`，256×256，叠在升级/刷新/冻结按钮上；中心必须完全透空，只保留边框本身。2×2 拼图里边框只占右下格，需要单独重出时按下方模板出图，抠绿后严格裁到 256×256 覆盖 `frame.png`。prompt 已补，现有图未重出。
+
+```text
+A single square button frame for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills both the hollow center and everything outside the frame. Flat orthographic front view, no perspective, exact 1:1 composition. One square frame fills about 92 percent of the image: a continuous border of even thickness, about 10 percent of the frame width, antique brass bevel with a crisp outer edge and a thin inner hairline, small even corner radius about 6 percent of the width. The center opening, about 72 percent of the width, is completely empty and fully transparent — no fill, no tint, no shadow, no ornament, no icon, no text. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No gradient, no glow, no drop shadow, no 3D, no letters, no numbers, no watermark, no extra objects. Crisp clean cut-out edges against the green background; after green-screen removal only the border band stays opaque and the center opening stays fully transparent.
+```
 
 ## 3. 指向拼图（1×2）
 

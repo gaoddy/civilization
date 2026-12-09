@@ -103,9 +103,9 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 底板文字色 | — | — | `GamePackArt.plate_text_color()` | 主题色 |
 | 边框材质 | `frame.png` | 256×256，中心透明 | `GamePackArt.apply_frame()` 叠在升级/刷新/冻结按钮上 | `FrameMaterial` 黄铜倒角 |
 | 金币图标 | `coin_icon.png` | 256×256 RGBA | `RiverGoldPill.CoinIcon` | `client/assets/common/ui/icons/coin.png`，再回退矢量钱币 |
-| 升级图标 | `icon_upgrade.png` | 256×256 RGBA | `GameIconButton.pack_icon` | `Icons.draw("upgrade")` |
-| 刷新图标 | `icon_reroll.png` | 256×256 RGBA | `GameIconButton.pack_icon` | `Icons.draw("reroll")` |
-| 冻结图标 | `icon_freeze.png` | 256×256 RGBA | `GameIconButton.pack_icon` | `Icons.draw("freeze")` |
+| 升级图标 | `icon_upgrade.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("upgrade")` |
+| 刷新图标 | `icon_reroll.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("reroll")` |
+| 冻结图标 | `icon_freeze.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("freeze")` |
 | 技能指向箭头 | `aim_arrow.png` | 256×128 RGBA | `GameAimLayer._draw_arrow_head()` | 矢量三角箭头 |
 | 指向目标框 | `aim_target_frame.png` | 384×384，中心透明 | `GameAimLayer._draw_candidate_marks()` / `_draw_hover_outline()` | 四角角标 + 呼吸描边 |
 
