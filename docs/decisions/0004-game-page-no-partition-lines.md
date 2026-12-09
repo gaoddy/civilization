@@ -18,6 +18,7 @@
 
 ## 执行
 
+- 座位栏的单座位另有 `GameSeatItem` 的黄铜倒角外框（`FrameMaterial`，本人金色、其他座位钢色），与背景里的整列石柱围框并存：围框是列容器，倒角框是单个座位的边界，两者不互相替代。
 - 删除 `client/pages/game/game_zone_rules.gd`，对局页不再创建分区线控件。
 - 分区之间只靠 `CenterPanel` 的间距与 `PageSurface` 材质区分；座位栏围框由 `bg_game_surface.png` 内的合成窄框提供，框占满 `PlayersPanel` 面板矩形，石柱落在 12px 内容内边距、内板与座位行同宽。
 - 手牌卷轴由独立卷轴素材抠绿后合成到桌面 `bg_game_surface.png` 的 `x108–1272, y544–720`，`HandStrip` 控件与手牌卡尺寸、位置不变；平板与手机暂未合成。

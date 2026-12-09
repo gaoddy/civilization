@@ -98,6 +98,7 @@
 | 对局工具组 | 页面 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](pages/game.md) |
 | 对局状态模态 | 页面 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [components/game-status-modal.md](components/game-status-modal.md) |
 | 技能瞄准层 | 页面 | `GameAimLayer`（`client/pages/game/game_aim_layer.gd`） | [components/aim-layer.md](components/aim-layer.md) |
+| 座位项 | 页面 | `GameSeatItem`（`client/pages/game/game_seat_item.gd`） | [components/game-seat-item.md](components/game-seat-item.md) |
 | 房间座位矩阵 | 页面 | `RoomSeatGrid`（`client/pages/room/room_seat_grid.gd`） | [pages/room.md](pages/room.md) |
 | 大厅页组件 | 页面 | `LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyQuickActions`、`LobbyLeftActions`、`LobbyHallImage`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](pages/lobby.md) |
 | 房间座位格 | 页面 | `RoomSeatCell`（`client/pages/room/room_seat_cell.gd`） | [pages/room.md](pages/room.md) |

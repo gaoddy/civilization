@@ -53,6 +53,7 @@
 | 页面静态面板（页面内直接 `new` 的 `PanelContainer` / `Panel`） | `FrameMaterial.dress_page(page)` | 基础框 | 页面 `_ready()` 构建完成后调用一次 |
 | 运行期新建的裸面板 | 组件内 `FrameMaterial.apply(control)` | 基础框 | 不经过工厂与卡面时由组件自行接入 |
 | 棋盘 / 手牌卡 `BoardCard` / `HandCard` | `CardFaceBase.add_frame` | 时代合金 + 三连金框 | 卡框静态，不随可拖拽状态亮起流光 |
+| 座位项 `GameSeatItem` | `GameSeatItem.setup` | 基础框（本人取 `color-accent`，其他座位取 `color-border-strong`） | 常驻无流光；悬停只把染色提亮 18%，不改变尺寸 |
 | 商店卡 `ShopCard` | `drag_allowed` setter | 时代合金 + 三连金框 + 引导流光 | 仅在当前可购买时亮起 |
 | 胶囊标签 `UIControls.pill_label`（数值、状态与计时；`plain` 除外） | 控件工厂 | 数字底板 | 收费色变体取该变体色作底板基色 |
 | 对局数字徽标（消耗 / 次数） | `GameIconButton._make_badge` | 数字底板 | 运行时创建，必须在创建时自挂；底色压到半透，底板才透得出来 |

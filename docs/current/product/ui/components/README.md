@@ -25,6 +25,7 @@
 | 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
 | 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](../tokens.md) |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
+| 座位项 | 页面 | `GameSeatItem`（`client/pages/game/game_seat_item.gd`） | [game-seat-item.md](game-seat-item.md) |
 | 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
 | 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | 本文件 |
 | 好友入口 | 业务 | `FriendsButton`（`client/ui/business/social/friends_button.gd`） | 本文件 |
@@ -101,6 +102,6 @@
 - `UIControls.empty_hint(text)`：居中占位提示，`font-body-sm` 字号、`color-text-muted` 颜色，用于空棋盘、空手牌、无对手。
 - `HpBar.create(value, cap, width, corner_radius = 0)`：座位使用的血量条，按 `value / cap` 比例填充，不显示数字；`corner_radius` 大于 0 时按圆角绘制，座位行用它做叠在头像底部内侧的胶囊。
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
-- 座位行、商店、河道、英雄行、对手行、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。
+- 座位项与座位栏、商店、河道、英雄行、对手行、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_seat_item.gd`、`game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。座位项 `GameSeatItem` 是座位栏的最小单位，座位栏只负责行序与两两交换的位移补间。
 - 卡面按场景拆成独立组件：`shop_card_face.gd`、`hand_card_face.gd`、`board_card_face.gd`（棋盘与战斗只读共用）与 `gallery_card_face.gd`；共享绘制与文本在 `client/ui/business/card_face_base.gd`、`client/ui/business/card_text.gd`。
 - 房间等待区由座位矩阵 `RoomSeatGrid`、座位格 `RoomSeatCell`、准备状态图标 `RoomStatusIcon`、角标图标按钮 `RoomIconButton`、底部操作栏 `RoomActionBar`、邀请弹窗 `RoomInviteDialog` 与离开确认 `RoomLeaveDialog` 组成；对局页选英雄由覆盖层 `HeroPickOverlay`、候选行 `HeroPickList`、候选卡 `HeroPickCard` 与悬停详情层 `HeroPickDetailLayer` 组成。它们只服务各自页面，不进入共享层。

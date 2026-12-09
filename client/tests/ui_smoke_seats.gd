@@ -9,6 +9,7 @@ func _ready() -> void:
 	await _check_detail_position_composed()
 	await _check_hp_clamp()
 	await _check_live_rank_order()
+	await _check_swap_animation()
 	_finish()
 
 
@@ -186,8 +187,8 @@ func _check_seat_rows() -> void:
 			var bar_rect := bar.get_global_rect()
 			var row_rect := (row as Control).get_global_rect()
 			_expect(
-				is_equal_approx(row_rect.size.x - avatar_rect.size.x, 4.0),
-				"行边长应为头像边长加两侧描边：行 %.1f，头像 %.1f"
+				is_equal_approx(row_rect.size.x - avatar_rect.size.x, 6.0),
+				"行边长应为头像边长加两侧倒角框宽：行 %.1f，头像 %.1f"
 				% [row_rect.size.x, avatar_rect.size.x],
 			)
 			_expect(
@@ -536,6 +537,49 @@ func _check_live_rank_order() -> void:
 		unranked != null and unranked.find_child("SeatRankBadge", true, false) == null,
 		"rank 缺失的座位垫底且不显示角标",
 	)
+	instance.queue_free()
+	await get_tree().process_frame
+
+
+## 相邻两两交换：只有一对名次互换时，两行用补间互换槽位，其余座位原地不动。
+func _check_swap_animation() -> void:
+	# 夹具名次 = 座位号 + 1；先让 p0 与 p1 对调，建成 [p1, p0, p2…] 的列。
+	var view: Dictionary = FixtureScript.game_view()
+	_set_ranks(view, [2, 1, 3, 4, 5, 6, 7, 8])
+	var instance := await _open(view)
+	if instance == null:
+		return
+	var rail: Node = instance.find_child("PlayersRail", true, false)
+	if rail == null:
+		_expect(false, "对局场景缺少积分榜容器 PlayersRail")
+		instance.queue_free()
+		return
+	var before := {}
+	for row: Variant in _rows(rail):
+		before[str(row.get_meta("player_id", ""))] = (row as Control).position
+	# 换回默认名次：p0 回到第 1 槽、p1 到第 2 槽，其余座位不应位移。
+	GameStore.view = FixtureScript.game_view()
+	GameStore.view_changed.emit()
+	await get_tree().create_timer(GamePlayersRail.SWAP_SECONDS * 2.0).timeout
+	var p0 := _row_of(rail, "p0") as Control
+	var p1 := _row_of(rail, "p1") as Control
+	_expect(
+		p0 != null and p1 != null
+			and p0.position.is_equal_approx(before["p1"])
+			and p1.position.is_equal_approx(before["p0"]),
+		"相邻两行应互换槽位：p0 %s，p1 %s" % [
+			str(p0.position) if p0 != null else "-",
+			str(p1.position) if p1 != null else "-",
+		],
+	)
+	for player_id: Variant in before.keys():
+		if player_id == "p0" or player_id == "p1":
+			continue
+		var row := _row_of(rail, str(player_id)) as Control
+		_expect(
+			row != null and row.position.is_equal_approx(before[player_id]),
+			"%s 不应在只有一对交换时位移" % str(player_id),
+		)
 	instance.queue_free()
 	await get_tree().process_frame
 

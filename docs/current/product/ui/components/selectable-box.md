@@ -50,4 +50,4 @@
 
 - [图鉴卡面单元](gallery-card-tile.md)：`Outline.INLINE`。
 - [对局页选英雄覆盖层](../pages/game.md) 的候选英雄卡 `HeroPickCard`：`Outline.OUTER`。
-- [对局页](../pages/game.md) 左栏座位行：`Outline.INLINE`，底板 2px 描边、`radius-md` 圆角、内容边距 2，头像铺满框内；只用悬停态，不调用 `set_selected`，座位行的 `activated` 不接行为，对战信息随悬停详情展示。
+- [对局页](../pages/game.md) 左栏座位项 [GameSeatItem](game-seat-item.md)：`Outline.INLINE`，底板描边透明、`radius-md` 圆角、内容边距 3，外框由 `FrameMaterial` 黄铜倒角承担；不接组件的悬停描边（`hover_enabled` 为假），悬停只提亮倒角；不调用 `set_selected`，`activated` 不接行为，对战信息随悬停详情展示。
