@@ -2,9 +2,9 @@
 
 ## 决策
 
-对局页的全部视觉层（氛围图 `bg_game.png`、分区材质 `bg_game_surface.png` 与桌面手牌卷轴 `bg_hand_scroll.png`，桌面/平板/手机三端各一套）收敛为「资源包」。现有视觉是默认包 `default`，路径不变；另配三个免费包：`china_ink`（水墨）、`china_palace`（宫阙）与 `greece_marble`（古希腊大理石神殿），在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。三个包沿用默认包的分区比例，只替换材质方言。桌面手牌卷轴从分区材质中拆成独立贴图层，开局时从中心向两侧展开；分区材质在原卷轴足迹处补成干净纸面。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
+对局页的全部视觉层收敛为「资源包」：氛围图 `bg_game.png`、分区材质 `bg_game_surface.png`、桌面手牌卷轴 `bg_hand_scroll.png`（桌面/平板/手机三端各一套），以及 HUD 层——河流背景、当下回合装饰、金币胶囊、倒计时装饰、边框材质、金币图标、升级/刷新/冻结图标、技能指向箭头与指向目标框、数字字形（`0-9`、`.`、`k`）。现有视觉是默认包 `default`，路径不变；另配三个免费包：`china_ink`（水墨）、`china_palace`（宫阙）与 `greece_marble`（古希腊大理石神殿），在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。三个包沿用默认包的分区比例，只替换材质方言。桌面手牌卷轴从分区材质中拆成独立贴图层，开局时从中心向两侧展开；分区材质在原卷轴足迹处补成干净纸面。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
 
-资源包只是视觉外壳：不改变对局页布局、控件矩形、卡牌尺寸与玩法；卡面、头像、技能图标属于内容资源，不随包切换。
+资源包只是视觉外壳：不改变对局页布局、控件矩形、卡牌尺寸与玩法；卡面、头像、技能图标属于内容资源，不随包切换。卡牌、英雄、商店卡与座位栏的框仍按时代绘制，只有对局页装饰控件（河道、回合、金币、倒计时、三个商店操作按钮）随包换边框与图标。
 
 ## 原因
 
@@ -22,6 +22,9 @@
 ## 执行
 
 - 清单与解析：`client/autoload/appearance.gd`（autoload `Appearance`），`PACKS` 顺序即账号页展示顺序，当前为 `default`、`china_ink`、`china_palace`、`greece_marble`；`game_asset()` 先查当前包、缺图回退默认包；包目录为 `client/assets/packs/<id>/<平台>/ui/bg/`。
+- HUD 贴图：`hud_asset()` 与 `game_asset()` 同一回退规则，目录为 `<包>/<平台>/ui/hud/`；成品放 `common/ui/hud/` 供三端共用，默认包放 `client/assets/common/ui/hud/`。槽位、尺寸与组件回退见[纹理登记册 §1.4](../current/technical/client/textures.md)。
+- 边框材质：`frame.png` 只叠在升级/刷新/冻结三个商店操作按钮上；金币、倒计时与回合底板自带边，不叠第二层框。卡牌、英雄、商店卡与座位栏仍用 `FrameMaterial`。
+- 技能指向：`aim_arrow.png` 与 `aim_target_frame.png` 供战吼待选、英雄技能、随从技能与手牌拖拽的瞄准视觉；线色与选中色按包取主题令牌。
 - 手牌卷轴：从四个包的桌面分区材质中裁出 `bg_hand_scroll.png`（1164×176，足迹 108,544–1272,720），分区材质在原足迹处补成干净纸面；`GameHandScroll` 在桌面档位挂到 `PageBody` 索引 1，开局 0.55 秒 cubic ease-out 展开。
 - 出图：每包 7 张（氛围图 + 三端分区材质 + 桌面手牌卷轴），另出座位栏框 1 张透明素材合成进底图；提示词与台基带约定见 [page-background-prompts §3.2](../current/technical/client/page-background-prompts.md)。
 - 页面接入：`PageBackgrounds` 对 `page == "game"` 走 `Appearance.game_asset()`，其余 8 个页面固定读默认目录。

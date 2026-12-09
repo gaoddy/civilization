@@ -593,6 +593,10 @@ ui.appearance.pack.china_palace,Palace
 ui.appearance.pack.greece_marble,Greek Marble Temple
 ui.appearance.pack.default,Classic
 ui.appearance.selected,In Use
+ui.appearance.preview_hint,Choose a board pack; click a card for a full preview
+ui.appearance.preview_open,Click to preview
+ui.appearance.preview_hud,In-game HUD and number materials
+ui.appearance.preview_use,Use this look
 ui.appearance.title,Appearance
 ui.avatar.default_name,Default Avatar
 ui.common.got_it,Got it

@@ -1101,11 +1101,19 @@ func _check_game_layout() -> void:
 	var recruit_river: Node = instance.find_child("RecruitRiver", true, false)
 	_expect(recruit_river != null, "招募组合缺少河道")
 	if recruit_river != null:
-		var river_box := recruit_river.get_theme_stylebox("panel") as StyleBoxFlat
+		var river_control := recruit_river as Control
+		var river_box: StyleBox = (
+			river_control.get_theme_stylebox("panel") if river_control != null else null
+		)
+		var band := river_box as StyleBoxTexture
+		var flat_box := river_box as StyleBoxFlat
 		_expect(
-			river_box != null
-				and river_box.border_color.a > 0.0
-				and river_box.border_width_top > 0,
+			(band != null and band.texture != null)
+				or (
+					flat_box != null
+					and flat_box.border_color.a > 0.0
+					and flat_box.border_width_top > 0
+				),
 			"河道应保留边框",
 		)
 	var board: Node = instance.find_child("BoardRow", true, false)

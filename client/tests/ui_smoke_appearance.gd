@@ -5,6 +5,22 @@ extends Node
 
 const SETTINGS_PATH := "user://settings.cfg"
 const PACK_IDS := ["china_ink", "china_palace", "greece_marble"]
+## HUD 贴图放在包的 `common/ui/hud/`，三端共用同一组文件。
+const HUD_FILES := [
+	"river_band.png",
+	"turn_plate.png",
+	"gold_plate.png",
+	"countdown_plate.png",
+	"frame.png",
+	"coin_icon.png",
+	"icon_upgrade.png",
+	"icon_reroll.png",
+	"icon_freeze.png",
+	"aim_arrow.png",
+	"aim_target_frame.png",
+	"digits.png",
+	"digits.fnt",
+]
 
 var _failures := 0
 var _original_settings := ""
@@ -18,6 +34,7 @@ func _ready() -> void:
 	_check_manifest()
 	_check_default_resolution()
 	_check_pack_resolution()
+	_check_hud_resolution()
 	_check_persistence()
 	_check_page_backgrounds()
 	ScreenProfile.set_device_for_test(original_device)
@@ -89,6 +106,33 @@ func _check_pack_resolution() -> void:
 		Appearance.game_asset("bg_missing.png") == "",
 		"默认包也没有的文件应返回空串",
 	)
+
+
+## HUD 贴图：默认包落 `assets/common/ui/hud/`，风格包落包内 `common/ui/hud/`，三档一致。
+func _check_hud_resolution() -> void:
+	Appearance.select("default")
+	for kind: String in ["desktop", "tablet", "phone"]:
+		ScreenProfile.set_device_for_test(kind)
+		for file_name: String in HUD_FILES:
+			var expected := "res://assets/common/ui/hud/%s" % file_name
+			_check(ResourceLoader.exists(expected), "默认包 %s 应存在" % file_name)
+			_check(
+				Appearance.hud_asset(file_name) == expected,
+				"%s 档位默认包 HUD 应落 common 目录：%s" % [kind, file_name],
+			)
+	for pack_id: String in PACK_IDS:
+		Appearance.select(pack_id)
+		for kind: String in ["desktop", "tablet", "phone"]:
+			ScreenProfile.set_device_for_test(kind)
+			for file_name: String in HUD_FILES:
+				var expected := "res://assets/packs/%s/common/ui/hud/%s" % [pack_id, file_name]
+				_check(ResourceLoader.exists(expected), "%s 包 %s 应存在" % [pack_id, file_name])
+				_check(
+					Appearance.hud_asset(file_name) == expected,
+					"%s 包 %s 档位应解析到包内 HUD：%s" % [pack_id, kind, file_name],
+				)
+	Appearance.select("default")
+	_check(Appearance.hud_asset("hud_missing.png") == "", "默认包也没有的 HUD 应返回空串")
 
 
 ## 切换持久化：写入 settings.cfg；未知 id 忽略；可切回默认包。

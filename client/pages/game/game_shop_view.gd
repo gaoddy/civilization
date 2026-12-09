@@ -51,7 +51,9 @@ func _init() -> void:
 	actions.custom_minimum_size = Vector2(0, UITheme.stage_metric("hero-card-size"))
 	add_child(actions)
 
-	_upgrade_button = GameIconButton.new("upgrade", "Upgrade")
+	_upgrade_button = GameIconButton.new(
+		"upgrade", "Upgrade", true, GamePackArt.ICON_UPGRADE, true
+	)
 	_upgrade_button.name = "UpgradeButton"
 	_upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit())
@@ -76,13 +78,17 @@ func _init() -> void:
 	right.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
 	actions.set_right_slot(right)
 
-	_reroll_button = GameIconButton.new("reroll", "Reroll")
+	_reroll_button = GameIconButton.new(
+		"reroll", "Reroll", true, GamePackArt.ICON_REROLL, true
+	)
 	_reroll_button.name = "RerollButton"
 	_reroll_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_reroll_button.pressed.connect(func() -> void: reroll_pressed.emit())
 	right.add_child(_reroll_button)
 
-	_freeze_button = GameIconButton.new("freeze", "Freeze", false)
+	_freeze_button = GameIconButton.new(
+		"freeze", "Freeze", false, GamePackArt.ICON_FREEZE, true
+	)
 	_freeze_button.name = "FreezeButton"
 	_freeze_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_freeze_button.pressed.connect(func() -> void: freeze_pressed.emit())

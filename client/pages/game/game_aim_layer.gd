@@ -362,9 +362,9 @@ func _draw() -> void:
 				_draw_source_ring(_source_rect.get_center(), UITheme.color("color-text-muted"))
 		_sync_hint()
 		return
-	var accent := UITheme.color("color-accent")
-	# 选中态用冷色：卡框是黄铜，选中用青蓝，两者不会读成同一条边。
-	var select := UITheme.color("color-highlight")
+	var accent := GamePackArt.aim_line_color()
+	# 选中态用与线色不同的强调色：卡框是黄铜，选中用青蓝或朱砂，不会读成同一条边。
+	var select := GamePackArt.aim_select_color()
 	var muted := UITheme.color("color-text-muted")
 	var danger := UITheme.color("color-danger")
 	var source := _source_center()
@@ -543,6 +543,22 @@ func _sync_hint() -> void:
 
 ## 每个候选四角金色角标：不遮挡卡面内容，同时标出可落点区域。
 func _draw_candidate_marks(color: Color) -> void:
+	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
+	if frame != null:
+		var frame_period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
+		var frame_breathe := 0.45 + 0.25 * (0.5 + 0.5 * sin(_time * TAU / frame_period))
+		for candidate: Variant in _candidates:
+			if not (candidate is Dictionary):
+				continue
+			var rect := _candidate_rect(candidate)
+			if rect.size != Vector2.ZERO:
+				draw_texture_rect(
+					frame,
+					rect.grow(-CANDIDATE_INSET),
+					false,
+					UITheme.alpha("color-white", frame_breathe),
+				)
+		return
 	var mark := UITheme.factor("aim-mark-length", 8.0) * 1.8
 	var width := _arc_width()
 	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
@@ -573,6 +589,15 @@ func _draw_candidate_marks(color: Color) -> void:
 func _draw_hover_outline(rect: Rect2, color: Color) -> void:
 	if rect.size == Vector2.ZERO:
 		return
+	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
+	if frame != null:
+		var frame_period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
+		var frame_pulse := 0.55 + 0.45 * (0.5 + 0.5 * sin(_time * TAU / frame_period))
+		draw_rect(rect, UITheme.fade(color, 0.10), true)
+		draw_texture_rect(
+			frame, rect.grow(-CANDIDATE_INSET), false, UITheme.alpha("color-white", frame_pulse)
+		)
+		return
 	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
 	var pulse := 0.55 + 0.45 * (0.5 + 0.5 * sin(_time * TAU / period))
 	# 命中候选：卡面压一层冷色微光，里侧描边加粗一档；不向外扩，尺寸看起来不变。
@@ -589,6 +614,14 @@ func _draw_arrow_head(points: PackedVector2Array, color: Color) -> void:
 	var previous := points[points.size() - 2]
 	var direction := (tip - previous).normalized()
 	if direction == Vector2.ZERO:
+		return
+	var arrow := GamePackArt.texture(GamePackArt.AIM_ARROW)
+	if arrow != null:
+		var length := UITheme.factor("aim-mark-length", 8.0) * 2.2
+		var arrow_size := Vector2(length * 2.0, length)
+		draw_set_transform(tip, direction.angle(), Vector2.ONE)
+		draw_texture_rect(arrow, Rect2(-arrow_size * 0.5, arrow_size), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	# 实心三角箭头 + 中脊高光：和卡框的倒角用同一套光照语言。
 	var length := UITheme.factor("aim-mark-length", 8.0) * 1.6

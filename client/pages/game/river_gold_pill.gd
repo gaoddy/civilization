@@ -19,14 +19,25 @@ func _init() -> void:
 	var height := UITheme.stage_metric("river-gold-height")
 	custom_minimum_size = Vector2(width, height)
 
-	var box := UITheme.pill_style("accent")
-	# 与 `UIControls.pill_label` 一致：底色压半透，数字底板才透得出来。
-	box.bg_color.a = minf(box.bg_color.a, 0.55)
-	add_theme_stylebox_override("panel", box)
-	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {
-		"tint": UITheme.color("color-accent"),
-		"surface": true,
-	})
+	# 资源包底板自带边与材质：两端等比、中段拉伸，面板本身留空；
+	# 缺图时回退主题胶囊并叠框体材质。
+	var plate := GamePackArt.texture(GamePackArt.GOLD_PLATE)
+	if plate != null:
+		var art := PackPlate.new()
+		art.name = "PackPlate"
+		art.texture = plate
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(art)
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		var box := UITheme.pill_style("accent")
+		# 与 `UIControls.pill_label` 一致：底色压半透，数字底板才透得出来。
+		box.bg_color.a = minf(box.bg_color.a, 0.55)
+		add_theme_stylebox_override("panel", box)
+		FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {
+			"tint": UITheme.color("color-accent"),
+			"surface": true,
+		})
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -41,6 +52,11 @@ func _init() -> void:
 	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.add_theme_color_override("font_color", UITheme.color("color-accent"))
+	if plate != null:
+		_label.add_theme_color_override("font_color", GamePackArt.plate_text_color())
+	var digits := GamePackArt.digits_font()
+	if digits != null:
+		_label.add_theme_font_override("font", digits)
 	row.add_child(_label)
 
 	var icon_side := maxi(10, roundi(float(height) * 0.62))
@@ -66,6 +82,9 @@ class CoinIcon extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var packed := GamePackArt.texture(GamePackArt.COIN_ICON)
+		if packed != null:
+			_texture = packed
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:

@@ -13,6 +13,8 @@ var _name_section: AccountNameSection
 var _avatar_section: AccountAvatarSection
 var _phone_section: AccountPhoneSection
 var _appearance_section: AccountAppearanceSection
+## 资源包预览弹窗；同一时间只开一个。
+var _pack_preview: AccountPackPreview
 
 var _awaiting_account := false
 var _load_failed := false
@@ -105,7 +107,7 @@ func _build() -> void:
 
 	column.add_child(UIControls.separator())
 	_appearance_section = AccountAppearanceSection.new()
-	_appearance_section.pack_selected.connect(_on_pack_selected)
+	_appearance_section.preview_requested.connect(_open_pack_preview)
 	column.add_child(_appearance_section)
 
 
@@ -113,10 +115,25 @@ func _on_language_selected(code: String) -> void:
 	Locale.select(code)
 
 
+## 打开资源包预览：卡片不直接切包，先看完整材质再确认。
+func _open_pack_preview(pack_id: String) -> void:
+	if _pack_preview != null:
+		return
+	_pack_preview = AccountPackPreview.new(pack_id)
+	_pack_preview.pack_chosen.connect(_on_pack_chosen)
+	_pack_preview.closed.connect(_on_pack_preview_closed)
+	add_child(_pack_preview)
+	_pack_preview.open_preview()
+
+
 ## 切换对局页资源包：立即持久化；下一次进入对局页按新包取图。
-func _on_pack_selected(pack_id: String) -> void:
+func _on_pack_chosen(pack_id: String) -> void:
 	Appearance.select(pack_id)
 	_appearance_section.refresh()
+
+
+func _on_pack_preview_closed() -> void:
+	_pack_preview = null
 
 
 ## 打开改名弹窗：初始值为当前展示名，取消不改动。

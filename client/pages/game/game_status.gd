@@ -38,7 +38,20 @@ func _init(
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
 
-	_label = UIControls.pill_label("", variant, "font-caption")
+	var plate := GamePackArt.texture(GamePackArt.COUNTDOWN_PLATE)
+	if plate != null:
+		var art := PackPlate.new()
+		art.name = "PackPlate"
+		art.texture = plate
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(art)
+	_label = UIControls.pill_label("", variant, "font-caption", plate == null)
+	if plate != null:
+		_label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		_label.add_theme_color_override("font_color", GamePackArt.plate_text_color())
+	var digits := GamePackArt.digits_font()
+	if digits != null:
+		_label.add_theme_font_override("font", digits)
 	_label.name = label_name
 	_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

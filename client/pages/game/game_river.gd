@@ -25,6 +25,8 @@ var _turn_label: Label = null
 var _status: GameStatus = null
 var _combat_turn_label: Label = null
 var _gold_pill: RiverGoldPill = null
+## 回合文字底板：只承担视觉，定位按文字宽度计算，不改标签矩形。
+var _turn_badge: PackPlate = null
 
 
 func _init(river_mode := Mode.RECRUIT) -> void:
@@ -43,13 +45,16 @@ func _init(river_mode := Mode.RECRUIT) -> void:
 		_build_recruit(layout)
 	else:
 		_build_combat(layout)
+	resized.connect(_layout_turn_badge)
 
 
 func _build_recruit(layout: Control) -> void:
+	_turn_badge = _build_turn_badge(layout)
 	_turn_label = UIControls.label("", UITheme.font_size("font-body"), false)
 	_turn_label.name = "RecruitTurnLabel"
 	_align_turn_label(_turn_label)
 	_turn_label.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
+	_apply_pack_text(_turn_label)
 	layout.add_child(_turn_label)
 
 	_status = GameStatus.new(
@@ -65,10 +70,12 @@ func _build_recruit(layout: Control) -> void:
 
 
 func _build_combat(layout: Control) -> void:
+	_turn_badge = _build_turn_badge(layout)
 	_combat_turn_label = UIControls.label("", UITheme.font_size("font-display"), false)
 	_combat_turn_label.name = "CombatTurnLabel"
 	_align_turn_label(_combat_turn_label)
 	_combat_turn_label.add_theme_color_override("font_color", UITheme.color("color-accent"))
+	_apply_pack_text(_combat_turn_label)
 	layout.add_child(_combat_turn_label)
 
 	_status = GameStatus.new(
@@ -76,6 +83,47 @@ func _build_combat(layout: Control) -> void:
 	)
 	_status.set_combat(tr("ui.game.side_panel.combat"))
 	layout.add_child(_status)
+
+
+## 回合底板：有包内贴图才创建；挂在布局里、位于文字之下，鼠标穿透。
+func _build_turn_badge(layout: Control) -> PackPlate:
+	var loaded := GamePackArt.texture(GamePackArt.TURN_PLATE)
+	if loaded == null:
+		return null
+	var art := PackPlate.new()
+	art.name = "TurnBadge"
+	art.texture = loaded
+	art.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	layout.add_child(art)
+	return art
+
+
+## 底板可用时：文字改成落在该包底板上的颜色，数字换成包内字形字体。
+func _apply_pack_text(label: Label) -> void:
+	if _turn_badge != null:
+		label.add_theme_color_override("font_color", GamePackArt.plate_text_color())
+	var digits := GamePackArt.digits_font()
+	if digits != null:
+		label.add_theme_font_override("font", digits)
+
+
+## 底板按文字实际宽度收口：标签矩形保持原样，只有视觉层跟随文字。
+func _layout_turn_badge() -> void:
+	if _turn_badge == null:
+		return
+	var label := _turn_label if _turn_label != null else _combat_turn_label
+	if label == null:
+		return
+	var pad := UITheme.space("space-sm")
+	var text_width := label.get_minimum_size().x
+	var height := maxf(
+		UITheme.stage_metric("river-height") - UITheme.space("space-xs") * 2.0, 16.0
+	)
+	var width := maxf(text_width + pad * 2.0, height * 2.0)
+	_turn_badge.offset_left = UITheme.space("space-xs")
+	_turn_badge.offset_right = _turn_badge.offset_left + width
+	_turn_badge.offset_top = -height * 0.5
+	_turn_badge.offset_bottom = height * 0.5
 
 
 ## 回合数固定贴河道最左，垂直居中；左边距与页面外边距同档。
@@ -143,11 +191,13 @@ func _refresh_recruit(state: GameUiState) -> void:
 	)
 	_status.set_end_recruit(_end_flippable, _end_enabled, _end_text)
 	_update_countdown()
+	_layout_turn_badge()
 
 
 func _refresh_combat() -> void:
 	_combat_turn_label.text = _turn_text
 	_status.set_combat(tr("ui.game.side_panel.combat"))
+	_layout_turn_badge()
 
 
 ## 当前阶段剩余秒数：已成功解析的截止时间返回非负秒数（归零后保持 0），
@@ -180,7 +230,10 @@ func _update_countdown() -> void:
 	_status.set_countdown_text(text)
 
 
-func _river_style() -> StyleBoxFlat:
+func _river_style() -> StyleBox:
+	var packed := GamePackArt.plate_style(GamePackArt.RIVER_BAND)
+	if packed != null:
+		return packed
 	var box := StyleBoxFlat.new()
 	box.bg_color = UITheme.alpha("color-surface-sunken", 0.35)
 	box.border_color = UITheme.alpha("color-border", 0.6)

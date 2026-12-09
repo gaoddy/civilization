@@ -149,6 +149,56 @@ One complete horizontal papyrus scroll, fully unrolled, front view, flat orthogr
 
 本轮共出 8 张：氛围图 1、分区材质 3、框 1、卷轴 1，加一次未采用的重出 3 张；采用部分约 $0.144。
 
+### 3.3 对局页资源包 HUD 贴图与数字
+
+**重出资源包时必须连同 HUD 一起重出**：每个包的 HUD 是 5 张拼图——`chrome`（回合绶带 / 金币胶囊 / 倒计时牌 / 方形边框）、`icons`（金币 / 升级 / 刷新 / 冻结）、`aim`（指向箭头 / 指向目标框）、`river`（河道长条）、`digits`（数字图集）。只换背景会得到材质风格不一致的半套包。默认包与 `china_ink`、`china_palace`、`greece_marble` 四包都要出齐，成品放 `<包>/common/ui/hud/`；默认包放 `client/assets/common/ui/hud/`。
+
+参数：`chrome`、`icons`、`digits` 用 `1:1` + `2K`；`aim` 用 `3:2` + `2K`；`river` 用 `16:9` + `2K`；单张约 $0.016。全部是纯绿幕 `#00ff00`，模型常画成偏暗的 `#32c828` 一类绿色，裁剪按绿主导度容差处理，不要求像素等于纯绿。
+
+**icons**：2×2 象限，四件都是裸字形，禁止任何底板、方牌、徽章、卡框、描边或投影——按钮已有 `frame.png`，图标再带板会形成双层框。中国风与希腊包的图标要能落在深色商店按钮（`ink-800`）上：`china_ink` 用浅银灰、骨白墨色 + 朱砂点，金币保持金属金，避免整块黑墨。
+
+```text
+Four separate square game UI icons arranged in a clean 2 by 2 grid on a flat uniform pure green background (#00ff00). Each icon is a bare glyph alone, centered in its own quadrant with wide empty green gaps between icons; no frames, no plaques, no badges, no tiles, no cards, no backing plates, no borders, no shadows; no grid lines, no captions, no text, no letters, no numbers, no watermark. Top-left: a single gold coin with a square hole in the center, facing the viewer. Top-right: an upward arrow made of a vertical stem and a chevron head, meaning upgrade to the next era. Bottom-left: a circular refresh arrow covering about three quarters of a circle with a clear arrowhead, meaning reroll the shop. Bottom-right: a symmetrical six-armed snowflake, meaning freeze the shop. Style: {pack style}. Flat vector-like game icon art, even lighting, crisp clean edges, no cast shadow, no glow, no reflection, no background texture. Each icon must read clearly when displayed at 28 pixels.
+```
+
+**chrome**：2×2 象限，四件都是空心的装饰底板，中心留干净区给文字，不带任何文字与图标。绑定顺序：左上回合绶带、右上金币胶囊、左下倒计时牌、右下方形边框（中心必须完全镂空）。
+
+```text
+Four separate game UI decoration plates arranged in a clean 2 by 2 grid on a flat uniform pure green background (#00ff00). Each plate is centered in its own quadrant with wide empty green gaps; no text, no letters, no numbers, no icons, no figures, no watermark. Top-left: a long horizontal narrow ribbon banner plate, empty quiet center, for a small turn label. Top-right: a small horizontal capsule plate with rounded ends and an empty center, for a gold amount. Bottom-left: a rectangular status plaque with slightly rounded corners and an empty center, for a countdown timer. Bottom-right: a square ornamental frame with a fully hollow open center that shows the green background through it, a closed continuous border, for a square icon button. Style: {pack style}. Flat orthographic front view, crisp closed edges, low-luminance, no cast shadow, no glow, no reflection, no background texture.
+```
+
+**aim**：左右两半，左箭头右目标框，中间留宽绿缝。
+
+```text
+Two separate game UI targeting pieces arranged side by side on a flat uniform pure green background (#00ff00), with a wide empty green gap between them; no text, no letters, no numbers, no watermark. Left: one horizontal arrowhead pointing to the right, symmetrical, with a short tail, used as a skill targeting cursor. Right: one square hollow targeting frame with a fully open center showing green through it, a closed continuous border with small corner accents, used to highlight a target card. Style: {pack style}. Flat orthographic front view, crisp clean edges, no cast shadow, no glow, no reflection, no background texture. Both pieces must stay clearly separated.
+```
+
+**river**：整条横幅，占画面高度约 1/8，中段保持安静，可无缝左右平铺；四包分别用青绿水带、宣纸波纹、漆心回纹、大理石回纹。完整句式见 §3.2 与本节出图记录，核心约束是「straight horizontal axis、quiet middle、repeatable pattern、no text/icons/figures」。
+
+**digits**：严格 4 列 × 3 行，行优先 `0 1 2 3 / 4 5 6 7 / 8 9 . k`；每格同一字号与基线，不做 trim，图集固定 512×528（每格 128×176），裁剪脚本同时写 `digits.fnt`（BMFont）。字形必须是本包自己的材质，不能统一成通用象牙色：
+
+| 包 | 字形材质 |
+| --- | --- |
+| `default` | 暖骨色雕刻字 + 黄铜嵌边、金色细线 |
+| `china_ink` | 浓墨笔触 + 淡朱砂，落在冷灰宣纸上 |
+| `china_palace` | 朱红漆凸字 + 金色回纹边 |
+| `greece_marble` | 浅灰米大理石浅刻 + 青铜金嵌线 |
+
+```text
+Twelve separate game UI glyphs arranged in a strict 4 column by 3 row grid on a flat uniform pure green background (#00ff00): the characters 0 1 2 3 in the top row, 4 5 6 7 in the middle row, 8 9 . and the lowercase letter k in the bottom row, in this exact left-to-right order. Every glyph is centered in its own equal cell with wide green gaps between cells; all glyphs share exactly the same cap height and sit on the same baseline within their cells; no grid lines, no cells, no frames, no plaques, no cards, no borders, no outlines, no captions, no other text, no watermark. Each glyph is made of this pack's own material, {material}, with crisp contrasting edges so the digits stay legible when small; evenly lit, flat orthographic front view, no cast shadow, no glow, no reflection, no background texture. Style: {pack style}.
+```
+
+包风格句（`{pack style}`）：
+
+- `default`：`antique warm parchment and dark indigo, muted brass and engraved gold hairlines, quiet low-luminance`
+- `china_ink`：`cold pale grey xuan paper, soft black ink wash, tiny cinnabar red accents, weathered limestone and dark wood, quiet ink-painting`
+- `china_palace`：`warm beige palace paper, deep vermilion red lacquer, gold key-fret filigree, dark red-brown panels, imperial Chinese palace`
+- `greece_marble`：`pale grey-beige marble, bronze-gold thin lines, shallow carved Greek meander pattern, near-black bronze-green recesses, ancient Greek temple`
+
+**裁剪**：`scripts/crop_pack_hud_sheet.py --sheet <拼图> --kind icons|chrome|aim|river|digits --out <目录>`。绿幕判定为 `d = g - max(r, b)`，`d ≤ 10` 判实体、`d ≥ 48` 判背景，中间线性过渡；绿溢把绿通道压到红蓝较大值附近。输出尺寸：`river_band.png` 1408×96；`turn_plate.png` / `gold_plate.png` / `countdown_plate.png` 512×256（保留源图约 2:1，运行时用 `PackPlate` 三段绘制）；`frame.png` 256×256；四个图标各 256×256；`aim_arrow.png` 256×128；`aim_target_frame.png` 384×384；`digits.png` 512×528 + `digits.fnt`。裁剪后 `make client-import`，`.fnt` 由 `font_data_bmfont` 导入器生成字体资源。
+
+本轮 HUD 共出 4 包 × 5 张 = 20 张，加一次 `china_ink` 图标重出，约 $0.336。
+
 ## 4. 后处理与筛选
 
 1. 下载原图后用 `sips -z <高> <宽>` 缩放到目标尺寸，不裁切。

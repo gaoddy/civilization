@@ -126,7 +126,10 @@ static func card_panel(variant := "surface") -> PanelContainer:
 ## 胶囊标签：数值、状态与计时使用。variant：neutral / accent / success / danger / info / plain。
 ## 胶囊是数字与计时的承载面：带底色的变体统一铺一层数字底板；
 ## `plain` 只留文字，不参与底板，避免在已有面板上再叠一层框。
-static func pill_label(text: String, variant := "neutral", font_token := "font-body") -> Label:
+## `framed` 为 false 时不叠框体材质，供调用方改用资源包贴图边框。
+static func pill_label(
+	text: String, variant := "neutral", font_token := "font-body", framed := true
+) -> Label:
 	var node := label(text, UITheme.font_size(font_token), false)
 	var box := UITheme.pill_style(variant)
 	# 底板铺在胶囊底色之下：不透明变体把底色压半透，底板才透得出来。
@@ -134,7 +137,7 @@ static func pill_label(text: String, variant := "neutral", font_token := "font-b
 	node.add_theme_stylebox_override("normal", box)
 	node.add_theme_color_override("font_color", _pill_text_color(variant))
 	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if variant != "plain":
+	if framed and variant != "plain":
 		FrameMaterial.apply(node, FrameMaterial.Style.BEVEL, {
 			"tint": _pill_tint(variant),
 			"surface": true,

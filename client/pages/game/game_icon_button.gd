@@ -25,6 +25,13 @@ var skill_id := "":
 	set(value):
 		skill_id = value
 		_sync_icon()
+## 资源包 HUD 图标文件名：没有技能位图时在图标区铺包内贴图。
+var pack_icon := "":
+	set(value):
+		pack_icon = value
+		_sync_icon()
+## 是否用包内边框贴图替代 `FrameMaterial`；商店操作按钮打开，英雄技能按钮保持原框。
+var pack_frame := false
 var cost := -1
 var uses := 1
 var uses_visible := false:
@@ -37,10 +44,19 @@ var _cost_badge: StatPlate = null
 var _uses_badge: Label = null
 var _icon_clip: Panel = null
 var _icon_art: TextureRect = null
+var _pack_art: TextureRect = null
 
 
-func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
+func _init(
+	icon_name := "",
+	badge_prefix := "",
+	show_cost := true,
+	pack_icon_name := "",
+	with_pack_frame := false,
+) -> void:
 	self.icon_name = icon_name
+	self.pack_icon = pack_icon_name
+	self.pack_frame = with_pack_frame
 	var side := UITheme.stage_metric("shop-icon-size")
 	custom_minimum_size = Vector2(side, side)
 	size = Vector2(side, side)
@@ -50,7 +66,9 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 	_build_icon_layer()
 	# 图标按钮自带框体材质：商店操作与英雄技能共用同一套边框，
 	# 动态重建的技能按钮在创建时就有边框；对局页内图标按钮不参与引导流光。
-	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
+	# 商店操作按钮改用资源包边框贴图时，贴图层替代框体材质。
+	if not (pack_frame and GamePackArt.apply_frame(self)):
+		FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
 	FrameMaterial.set_guide_preference(self, false)
 	if show_cost:
 		# 费用是按钮上最需要先读到的信息：金色圆牌、白色数字，圆心压在顶部边线上，
@@ -74,6 +92,7 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 		BadgeSlot.TOP_LEFT,
 	)
 	resized.connect(_layout_badges)
+	resized.connect(_layout_pack_art)
 	button_down.connect(_set_icon_pressed.bind(true))
 	button_up.connect(_set_icon_pressed.bind(false))
 	_refresh_cost_badge()
@@ -103,26 +122,55 @@ func _build_icon_layer() -> void:
 	_icon_clip.visible = false
 	add_child(_icon_clip)
 
+	# 包内图标画在图标区里侧，不铺满按钮，避免压住按钮自身的边框。
+	_pack_art = TextureRect.new()
+	_pack_art.name = "PackIcon"
+	_pack_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pack_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pack_art.stretch_mode = TextureRect.STRETCH_SCALE
+	_pack_art.visible = false
+	add_child(_pack_art)
+
 
 func _sync_icon() -> void:
 	if _icon_art == null:
 		return
-	var texture := SkillIcons.texture(skill_id)
-	_icon_art.texture = texture
+	var skill_texture := SkillIcons.texture(skill_id)
+	_icon_art.texture = skill_texture
 	if _icon_clip != null:
-		_icon_clip.visible = texture != null
+		_icon_clip.visible = skill_texture != null
+	var pack_texture: Texture2D = null
+	if skill_texture == null and pack_icon != "":
+		pack_texture = GamePackArt.texture(pack_icon)
+	if _pack_art != null:
+		_pack_art.texture = pack_texture
+		_pack_art.visible = pack_texture != null
+		_layout_pack_art()
 	queue_redraw()
+
+
+## 包内图标落在图标区：与矢量图标同一条内收比例，不铺满按钮。
+func _layout_pack_art() -> void:
+	if _pack_art == null:
+		return
+	var side := _side()
+	var inset := side * ICON_INSET_RATIO
+	var extent := side * ICON_EXTENT_RATIO
+	_pack_art.position = Vector2(inset, inset)
+	_pack_art.size = Vector2(extent, extent)
 
 
 ## 位图铺满后按钮按下的底色变化被盖住，用同一压暗比例直接作用在位图上。
 func _set_icon_pressed(pressed: bool) -> void:
-	if _icon_art == null:
-		return
-	_icon_art.modulate = (
+	var tint := (
 		UITheme.color("color-white").darkened(ICON_PRESS_DIM)
 		if pressed
 		else UITheme.color("color-white")
 	)
+	if _icon_art != null:
+		_icon_art.modulate = tint
+	if _pack_art != null:
+		_pack_art.modulate = tint
 
 
 ## 按钮实际边长：容器可能给出比最小尺寸更大的方形区域，图标与角标跟随实际边长。
@@ -157,6 +205,8 @@ func set_active(value: bool) -> void:
 func _draw() -> void:
 	_sync_disabled_visual()
 	if SkillIcons.has_icon(skill_id):
+		return
+	if _pack_art != null and _pack_art.visible:
 		return
 	var side := _side()
 	var inset := side * ICON_INSET_RATIO

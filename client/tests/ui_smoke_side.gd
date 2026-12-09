@@ -1668,7 +1668,13 @@ func _expect_plate(control: Control, node_name: String) -> void:
 	_expect(control != null, "%s 应存在" % node_name)
 	if control == null:
 		return
-	var plate := control.find_child(FrameMaterial.PLATE_OVERLAY_NAME, true, false) as Control
+	# 默认包带 HUD 贴图时用 `PackPlate` 三段底板铺满；`GameStatus` 的底板是标签的兄弟节点，
+	# 因此标签自身找不到时再查父节点。缺图时才回退 FrameMaterial。
+	var plate := control.find_child("PackPlate", true, false) as Control
+	if plate == null and control.get_parent() != null:
+		plate = control.get_parent().find_child("PackPlate", true, false) as Control
+	if plate == null:
+		plate = control.find_child(FrameMaterial.PLATE_OVERLAY_NAME, true, false) as Control
 	_expect(plate != null, "%s 应带数字底板" % node_name)
 	if plate == null:
 		return
