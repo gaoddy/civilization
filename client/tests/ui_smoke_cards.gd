@@ -103,6 +103,20 @@ func _ready() -> void:
 				(frame as Control).size == (face_node as Control).size,
 				"卡框应铺满卡面",
 			)
+		# 卡面是纯 Control，没有自己的样式盒：框体材质的圆角必须落到卡片圆角，
+		# 不能回落到主题默认面板的 0 圆角，否则边框被画成直角。
+		var frame_overlay := open_card.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
+		_expect(frame_overlay != null, "卡面应带框体材质")
+		if frame_overlay != null:
+			var frame_material := frame_overlay.material as ShaderMaterial
+			var corner: Variant = null
+			if frame_material != null:
+				corner = frame_material.get_shader_parameter("corner")
+			_expect(
+				corner is float
+				and is_equal_approx(float(corner), float(UITheme.radius("radius-md"))),
+				"卡框圆角应取卡片圆角 %d，实际 %s" % [UITheme.radius("radius-md"), corner],
+			)
 		var top_row := open_card.find_child("CardTopRow", true, false) as CardTopRow
 		_expect(top_row != null, "卡面应有顶栏 CardTopRow")
 		if top_row != null:

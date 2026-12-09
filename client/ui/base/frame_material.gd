@@ -439,6 +439,22 @@ static func _style_box(control: Control) -> StyleBoxFlat:
 	return null
 
 
+## 控件自己覆盖的样式盒：只认这一层，不取主题兜底。
+## 纯 `Control`（卡面）本身没有样式，`get_theme_stylebox` 会回落到主题默认面板，
+## 那个面板圆角为 0，照搬给框体材质会把卡框画成直角。
+static func _own_style_box(control: Control) -> StyleBoxFlat:
+	var names := ["panel", "normal"]
+	if control is Button:
+		names = ["normal", "panel"]
+	for name: Variant in names:
+		if not control.has_theme_stylebox_override(str(name)):
+			continue
+		var box := control.get_theme_stylebox(str(name))
+		if box is StyleBoxFlat:
+			return box
+	return null
+
+
 ## 透明描边不算描边：`bare` 等无边框样式只保留宽度占位，颜色是全透明。
 static func _has_border(box: StyleBoxFlat) -> bool:
 	if box.border_color.a <= 0.0:
@@ -492,9 +508,10 @@ static func _sync(overlay: ColorRect, target: Control) -> void:
 
 
 static func _corner(target: Control) -> float:
-	var box := _style_box(target)
+	var box := _own_style_box(target)
+	# 没有自身样式的目标（卡面等纯 Control）退回卡片圆角。
 	if box == null:
-		return 8.0
+		return float(UITheme.radius("radius-md"))
 	return float(
 		maxi(
 			maxi(box.corner_radius_top_left, box.corner_radius_top_right),
