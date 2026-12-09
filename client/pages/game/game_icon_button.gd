@@ -5,11 +5,11 @@ extends Button
 ##
 ## 只发出继承的 `pressed` 信号，不构造意图；文案与小字由调用方设置 `tooltip_text`。
 
-## 图标区按 40 基准下的 10 / 20 等比缩放；角标取按钮边长的一半，
-## 让费用数字在图标上仍能一眼读出。
+## 图标区按 40 基准下的 10 / 20 等比缩放；角标取按钮边长的约 3/8（面积约 1/7），
+## 在 iPad 等大画布上也不会占掉近四分之一按钮，同时保住费用数字的可读性。
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
-const BADGE_SIZE_RATIO := 0.5
+const BADGE_SIZE_RATIO := 0.375
 ## 角标内收量：费用与次数角标都留在图标区内，不越过按钮边角与框体。
 const BADGE_INSET_RATIO := 0.04
 const ICON_STROKE := 2.0
