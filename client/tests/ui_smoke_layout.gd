@@ -599,12 +599,20 @@ func _check_game_compact(compact: Vector2) -> void:
 			"手机手牌卡应保持 %s，实际 %s"
 			% [str(card_size), str(hand_card_node.size) if hand_card_node != null else "缺失"],
 		)
-		var hero_side := page.find_child("HeroSide", true, false) as Control
+		var hero_row := page.find_child("HeroRow", true, false) as Control
+		var hero_card := (
+			hero_row.find_child("HeroCard", true, false) if hero_row != null else null
+		) as Control
 		var hero_size := float(UITheme.stage_metric("hero-card-size"))
 		_check(
-			hero_side != null and is_equal_approx(hero_side.size.x, hero_size),
-			"手机英雄卡不应放大：应为 %.0f，实际 %.0f"
-			% [hero_size, hero_side.size.x if hero_side != null else -1.0],
+			hero_card != null and hero_card.size.is_equal_approx(Vector2(hero_size, hero_size)),
+			"手机英雄卡不应放大：应为 %.0f，实际 %s"
+			% [hero_size, str(hero_card.size) if hero_card != null else "缺失"],
+		)
+		_check(
+			hero_row != null and bounds.encloses(hero_row.get_global_rect()),
+			"手机英雄行不应越界：%s 不在 %s 内"
+			% [str(hero_row.get_global_rect()) if hero_row != null else "缺失", str(bounds)],
 		)
 		# 舞台整组贴底，富余高度留在顶部，河道不再贴住页面顶边。
 		var center_panel := page.find_child("CenterPanel", true, false) as Control

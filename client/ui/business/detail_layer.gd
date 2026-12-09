@@ -287,7 +287,7 @@ func _render_seller_detail(box: VBoxContainer) -> void:
 	SellerDetailSection.render(box, _kit("seller", {}))
 
 
-## 我方英雄详情：介绍、玩法、关联分类与英雄技能；英雄卡不含科学分类与时代。
+## 我方英雄详情：玩法、关联分类与带图标的英雄技能；英雄卡不含科学分类、时代与介绍。
 func _render_hero_detail(box: VBoxContainer, hero_id: Variant) -> void:
 	HeroDetailSection.render(box, hero_id, _kit("hero", {}))
 

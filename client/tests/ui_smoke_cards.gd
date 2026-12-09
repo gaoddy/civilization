@@ -470,9 +470,14 @@ func _ready() -> void:
 
 	var hero_detail := _hero_detail_text("darwin")
 	_expect(
-		hero_detail.contains(CardDB.hero_introduction("darwin")),
-		"英雄详情应显示介绍：%s" % hero_detail,
+		not hero_detail.contains(CardDB.hero_introduction("darwin")),
+		"英雄详情不应显示介绍：%s" % hero_detail,
 	)
+	_expect(
+		hero_detail.contains(CardDB.skill_info("aura-biology-plus-1-plus-1").get("text", "")),
+		"英雄详情应以技能列表显示技能文本：%s" % hero_detail,
+	)
+	_check_hero_detail_skills()
 	_expect(
 		not hero_detail.contains(TranslationServer.translate("ui.game.detail.taxonomy")),
 		"英雄详情不应显示科学分类：%s" % hero_detail,
@@ -1049,6 +1054,27 @@ func _hero_detail_text(hero_id: String) -> String:
 	box.free()
 	layer.free()
 	return text
+
+
+## 对局英雄详情：技能逐条渲染为带专属图标的技能块，主动技能保留费用与次数。
+func _check_hero_detail_skills() -> void:
+	var layer := DetailLayer.new()
+	var box := VBoxContainer.new()
+	layer._render_hero_detail(box, "gauss")
+	var ids: Array = CardDB.hero("gauss").get("skills", [])
+	var blocks := box.find_children("SkillBlock*", "VBoxContainer", true, false)
+	_expect(blocks.size() == ids.size(), "英雄详情应逐条渲染 %d 个技能块，实际 %d" % [ids.size(), blocks.size()])
+	for index in mini(blocks.size(), ids.size()):
+		var block: Control = blocks[index]
+		var skill_id := str(ids[index])
+		var icon := block.find_child("SkillIcon", true, false)
+		_expect(
+			icon is SkillIcon and (icon as SkillIcon).skill_id == skill_id,
+			"技能块 %d 应显示 %s 的专属图标" % [index, skill_id],
+		)
+		_expect(block.find_child("SkillText", true, false) != null, "技能块 %d 应显示技能文本" % index)
+	box.free()
+	layer.free()
 
 
 func _classification_text(entry: Dictionary) -> String:

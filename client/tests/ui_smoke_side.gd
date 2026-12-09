@@ -627,6 +627,22 @@ func _check_hero_row() -> void:
 		)
 		_expect(passive.modulate == Color.WHITE, "被动技能不应置灰")
 
+	var passives: Control = row.find_child("HeroPassives", true, false)
+	var powers: Control = row.find_child("HeroPowers", true, false)
+	_expect(
+		passives != null and powers != null
+			and passives.get_parent() == meta and powers.get_parent() == meta,
+		"被动技能与主动技能应在同一排",
+	)
+	if passive != null and power != null:
+		_expect(
+			is_equal_approx(
+				passive.get_global_rect().get_center().y,
+				power.get_global_rect().get_center().y,
+			),
+			"被动技能标记与主动技能按钮应垂直居中对齐",
+		)
+
 	var empty_power := _state_for(Protocol.PHASE_RECRUIT, view)
 	empty_power.self_state["heroPowers"][0]["usesLeft"] = 0
 	empty_power.self_state["heroPowers"][0]["canUse"] = false

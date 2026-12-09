@@ -1,6 +1,6 @@
 class_name GameHeroRow
 extends HBoxContainer
-## 英雄行：高 84，英雄卡在左，被动技能标记与全部主动技能在右侧窄列。
+## 英雄行：高 84，英雄卡在左，被动技能标记与全部主动技能在右侧同一排。
 ##
 ## 只发技能按钮信号（带技能 id）；是否可点由 `refresh(state)` 按页面门控决定。
 ## 被动技能只按英雄卡展示，不参与交互、不置灰，也不发信号。
@@ -15,7 +15,7 @@ signal hero_power_down(skill_id: String)
 var detail: DetailLayer = null
 
 var _hero_card: GameHeroCard
-var _side: VBoxContainer
+var _side: HBoxContainer
 var _meta: HBoxContainer
 var _passives: HBoxContainer
 var _passive_chips: Dictionary = {}
@@ -35,19 +35,19 @@ func _init() -> void:
 	_hero_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_child(_hero_card)
 
-	_side = VBoxContainer.new()
+	_side = HBoxContainer.new()
 	_side.name = "HeroSide"
 	_side.custom_minimum_size = Vector2(UITheme.stage_metric("hero-card-size"), 0)
 	_side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_side.alignment = BoxContainer.ALIGNMENT_CENTER
-	_side.add_theme_constant_override("separation", UITheme.space("space-xs"))
 	add_child(_side)
 
 	_meta = HBoxContainer.new()
 	_meta.name = "HeroMeta"
 	_meta.custom_minimum_size = Vector2(0, UITheme.stage_metric("hero-meta-row-height"))
 	_meta.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_meta.add_theme_constant_override("separation", UITheme.space("space-2xs"))
+	_meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_meta.add_theme_constant_override("separation", UITheme.space("space-xs"))
 	_side.add_child(_meta)
 
 	_passives = HBoxContainer.new()
@@ -59,8 +59,9 @@ func _init() -> void:
 	_powers = HBoxContainer.new()
 	_powers.name = "HeroPowers"
 	_powers.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_powers.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_powers.add_theme_constant_override("separation", UITheme.space("space-xs"))
-	_side.add_child(_powers)
+	_meta.add_child(_powers)
 
 	_eliminated_label = UIControls.label(tr("ui.game.side_panel.eliminated"), UITheme.font_size("font-body-sm"), false)
 	_eliminated_label.name = "EliminatedLabel"
