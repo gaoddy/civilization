@@ -10,9 +10,9 @@
 | 软件背景 | `client/assets/common/ui/bg/bg_main.png` | 512×512 RGB | 全部页面最底层 `PageBackground` 的通用回退，铺满整个视口 | 统一底色，填充内容框外的背景带 |
 | 页面氛围背景（27 张） | `client/assets/<平台>/ui/bg/bg_<page>.png` | 512×512 RGB | 各页 `PageBackground`，路径见 [纹理登记册](textures.md) §1.1 | 每页独有的身份氛围；phone / pad / desktop 各一份 |
 | 页面结构框架（20 张） | `client/assets/desktop/ui/bg/bg_<page>_surface.png`、`client/assets/pad/ui/bg/bg_<page>_surface.png`、phone 的大厅与对局两张 | 1280×720 或 960×540 RGB | 各页 `PageSurface`，路径见 [纹理登记册](textures.md) §1.2 | 每页独有的 16:9 结构分区；对局页只提供分区材质，不画分区线 |
-| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，桌面档位 | 大战略沙盘 + 羊皮卷 + 星图；只画分区内材质，无边框与分区线 |
-| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，iPad 档位 | 单独出图；羊皮纸更暖、纹样更疏，构图与桌面同构 |
-| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机档位的紧凑布局 |
+| 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，桌面档位 | 干净羊皮纸底 + 顶部窄星空 + 水平直河道；棋盘/英雄行/手牌无物件，座位栏围框由窄框素材合成 |
+| 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，iPad 档位 | 单独出图；羊皮纸更暖、纹样更疏，构图与桌面同构；座位栏围框同法合成 |
+| 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机紧凑布局，座位栏围框同法合成 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` |
 

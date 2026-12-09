@@ -7,4 +7,4 @@
 | [0001](0001-ai-bot-fill-and-no-takeover.md) | 房间局默认机器人补位，自动匹配局不补，断线与 AFK 不做 AI 托管 |
 | [0002](0002-card-art-direction.md) | 卡面美术采用单线平涂版画与七时代方言，附执行指引 |
 | [0003](0003-game-surface-material-only.md) | 对局页分区线由控件绘制，背景图只负责分区材质（画线部分由 0004 取代） |
-| [0004](0004-game-page-no-partition-lines.md) | 对局页不再绘制分区线，只保留间距与分区材质 |
+| [0004](0004-game-page-no-partition-lines.md) | 对局页不再绘制分区线，只保留间距与分区材质；座位栏背景围框是唯一例外 |
