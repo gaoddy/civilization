@@ -11,7 +11,7 @@
 | 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
 | 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
 | 内容位置 | 顶部 6% 头部 + 3% 状态条 + 内容区。 |
-| 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
+| 绿幕/拼图 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪，不拼版 |
 | 成品路径 | `client/assets/{desktop,pad,phone}/ui/bg/bg_profile.png` 与 `bg_profile_surface.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
 | 状态 | 已生成（2026-11-27） |
