@@ -37,4 +37,4 @@
 
 ## 数据与校验
 
-卡牌实体文档是唯一数据源，索引于[卡牌索引](current/product/content/entities/cards/README.md)；32 张英雄卡在 `content/entities/heroes/` 单独索引于[英雄卡索引](current/product/content/entities/heroes/README.md)；一致性由 `python3 scripts/validate_docs.py` 校验。
+卡牌实体文档是唯一数据源，索引于[卡牌索引](current/product/content/entities/cards/README.md)；51 张英雄卡在 `content/entities/heroes/` 单独索引于[英雄卡索引](current/product/content/entities/heroes/README.md)；一致性由 `python3 scripts/validate_docs.py` 校验。

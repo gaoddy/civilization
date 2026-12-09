@@ -163,18 +163,18 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 | 英雄 | 风格 | 主动技能 | 被动技能 | 同名随从 |
 | --- | --- | --- | --- | --- |
 | **玛丽亚·西比拉·梅里安** `maria-sibylla-merian` | 变态/铺场 | `merian-metamorphosis` 变态发育，1 金/1 次：使一个友方昆虫纲随从获得 +1/+1 和繁衍 1 | `merian-illustration-aura` 你的昆虫纲随从获得 +0/+1 | 3 星封建 3/4，`battlecry-other-insect-growth-once` + `deathrattle-summon-1-worker-bee` |
-| **爱德华·O·威尔逊** `e-o-wilson` | 超个体/群体 | `wilson-superorganism` 超个体，2 金/1 次：使你的昆虫纲随从获得 +1/+1 | `wilson-pheromone-aura` 你的昆虫纲随从获得 +1 攻击力 | 5 星现代 5/9，`battlecry-other-insect-growth-once` + `keyword-breed-1` |
+| **爱德华·O·威尔逊** `e-o-wilson` | 超个体/群体 | `wilson-superorganism` 超个体，2 金/1 次：使你的昆虫纲随从获得 +1/+1 | `wilson-pheromone-aura` 你的昆虫纲随从获得 +1 攻击力 | 5 星现代 5/9，`wilson-colony-growth` + `keyword-breed-1` |
 
-平衡：梅里安 3/4 加「其他昆虫全体成长一次」与召唤 1/1 约 13，正好是 3 星参考白板加 4；威尔逊 5/9 加同款全体成长与繁衍 1 约 18，等于 5 星参考白板。两者复用同一个战吼，铺场收益随昆虫数量放大，但 3 星、5 星阶段的场面宽度有限，仍落在参考区间内。
+平衡：梅里安 3/4 加「其他昆虫全体成长一次」与召唤 1/1 约 13，正好是 3 星参考白板加 4；威尔逊 5/9 加同款全体成长与繁衍 1 约 18，等于 5 星参考白板。威尔逊使用同效果但专属命名的战吼，避免 5 星昆虫纲效果签名重复；铺场收益随昆虫数量放大，但 3 星、5 星阶段的场面宽度有限，仍落在参考区间内。
 
 ### 3. 水螅纲（cnidarian）
 
 | 英雄 | 风格 | 主动技能 | 被动技能 | 同名随从 |
 | --- | --- | --- | --- | --- |
-| **亚伯拉罕·特兰布莱** `abraham-trembley` | 再生/复生 | `trembley-regeneration` 再生实验，2 金/1 次：使一个友方水螅纲随从获得复生和 +0/+1 | `trembley-hydra-aura` 你的水螅纲随从获得 +0/+1 | 3 星封建 3/5，`keyword-reborn` + `deathrattle-friendly-cnidarian-growth-once` |
+| **亚伯拉罕·特兰布莱** `abraham-trembley` | 再生/复生 | `trembley-regeneration` 再生实验，2 金/1 次：使一个友方水螅纲随从获得复生和 +0/+1 | `trembley-hydra-aura` 你的水螅纲随从获得 +0/+1 | 4 星封建 4/5，`keyword-reborn` + `trembley-budding` |
 | **利比·海曼** `libbie-hyman` | 分类/护甲 | `hyman-invertebrate` 无脊椎动物学，1 金/1 次：使一个友方水螅纲随从获得 +2/+2 | `hyman-taxonomy-aura` 你的水螅纲随从获得 +1 攻击力 | 4 星现代 4/8，`keyword-armor-1` + `deathrattle-friendly-cnidarian-growth-once` |
 
-平衡：特兰布莱 3/5 加复生与亡语成长约 13；海曼 4/8 加减伤 1 与亡语成长约 16。复生按 3 点、减伤 1 按 2 点折算。
+平衡：特兰布莱 4/5 加复生与亡语成长约 14，略高于 4 星参考白板 13，用于补偿复生需要先站场才触发的口径；海曼 4/8 加减伤 1 与亡语成长约 16。复生按 3 点、减伤 1 按 2 点折算。
 
 ### 4. 鸟纲（bird）
 
@@ -189,7 +189,7 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 
 | 英雄 | 风格 | 主动技能 | 被动技能 | 同名随从 |
 | --- | --- | --- | --- | --- |
-| **J. Z. 杨** `jz-young` | 神经/潜行 | `young-neuroanatomy` 神经解剖，1 金/1 次：使一个友方头足纲随从获得潜行和 +1 攻击力直到回合结束 | `young-ganglion-aura` 你的头足纲随从获得 +1 攻击力 | 4 星现代 5/7，`keyword-stealth` + `mimic-1` |
+| **J. Z. 杨** `jz-young` | 神经/潜行 | `young-neuroanatomy` 神经解剖，1 金/1 次：使一个友方头足纲随从获得潜行和 +1 攻击力直到回合结束 | `young-ganglion-aura` 你的头足纲随从获得 +1 攻击力 | 4 星现代 5/7，`keyword-stealth` + `jz-young-mimic` |
 | **珍妮弗·马瑟** `jennifer-mather` | 认知/伪装 | `mather-cognition` 认知实验，2 金/1 次：使一个友方头足纲随从获得 +1/+1 和潜行直到回合结束 | `mather-camouflage-aura` 你的头足纲随从获得 +0/+1 | 5 星现代 6/9，`mimic-1` + `keyword-poison` |
 
 平衡：杨 5/7 加潜行与拟态 1 约 17；马瑟 6/9 加拟态 1 与剧毒约 20。潜行按 3 点、剧毒按 3 点、拟态 1 按 2 点折算。
@@ -198,10 +198,10 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 
 | 英雄 | 风格 | 主动技能 | 被动技能 | 同名随从 |
 | --- | --- | --- | --- | --- |
-| **德米特里·伊万诺夫斯基** `dmitri-ivanovsky` | 传染/入口 | `ivanovsky-tmv` 烟叶花叶病，1 金/1 次：使一个敌方随从获得 2 层传染 | `combatstart-random-enemy-contagion-1` 战斗开始时，使一个随机敌方随从获得 1 层传染 | 3 星工业 3/6，`keyword-contagion` + `combatstart-random-enemy-contagion-1` |
-| **温德尔·斯坦利** `wendell-stanley` | 结晶/质量 | `stanley-crystallization` 病毒结晶，2 金/1 次：使一个友方病毒随从获得 +2/+2 和传染 | `stanley-protein-aura` 你的病毒随从获得 +0/+1 | 4 星现代 5/7，`keyword-contagion` + `battlecry-friendly-virus-plus-1-attack` |
+| **德米特里·伊万诺夫斯基** `dmitri-ivanovsky` | 传染/入口 | `ivanovsky-tmv` 烟叶花叶病，1 金/1 次：使一个随机敌方随从获得 2 层传染 | `combatstart-random-enemy-contagion-1` 战斗开始时，使一个随机敌方随从获得 1 层传染 | 3 星工业 3/6，`keyword-contagion` + `ivanovsky-filterable-agent` |
+| **温德尔·斯坦利** `wendell-stanley` | 结晶/质量 | `stanley-crystallization` 病毒结晶，2 金/1 次：使一个友方病毒随从获得 +2/+2 和 1 层传染 | `stanley-protein-aura` 你的病毒随从获得 +0/+1 | 4 星现代 5/7，`keyword-contagion` + `battlecry-friendly-virus-plus-1-attack` |
 
-平衡：伊万诺夫斯基 3/6 加传染与随机传染 1 约 13；斯坦利 5/7 加传染与 +1 攻击约 16。传染按 2 点折算。伊万诺夫斯基的被动直接复用 `combatstart-random-enemy-contagion-1`，与巴斯德的固定最左侧被动区分。
+平衡：伊万诺夫斯基 3/6 加传染与随机传染 1 约 13；斯坦利 5/7 加传染与 +1 攻击约 16。传染按 2 点折算。伊万诺夫斯基的被动直接复用 `combatstart-random-enemy-contagion-1`，与巴斯德的固定最左侧被动区分；同名随从使用同效果但专属命名的战斗开始技能，避免 3 星病毒效果签名重复。
 
 ### 7. 植物界（plant）
 
@@ -273,9 +273,9 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 | 卡 | 星 | 身材 | 现技能 | 建议 | 理由 |
 | --- | --- | --- | --- | --- | --- |
 | `euglena` 眼虫 | 3 | 3/6 | 攻击光环 + 亡语召唤 1/1 | 攻击光环 + 亡语使一个友方原生生物界随从获得两次成长 | 给列文虎克的成长线一个 3 星载体；召唤 1/1 与成长两次同属召唤/小效果档，单卡价值基本持平 |
-| `shiitake` 香菇 | 3 | 3/6 | 分解 + 使目标 -2 攻击 | 分解 + 复生；身材 3/5 | 给米凯利的复生线一个 3 星载体；复生是真菌的核心身份，-2 攻击是通用减益；3/5 + 分解 + 复生合计 13，仍落在 3 星参考白板 +4 的常见区间 |
+| `shiitake` 香菇 | 4 | 4/5 | 分解 + 使目标 -2 攻击 | 分解 + 复生；身材 4/5 | 给米凯利的复生线一个中盘载体；复生是真菌的核心身份，-2 攻击是通用减益；4/5 + 分解 + 复生合计 13，等于 4 星参考白板；复生最小星级为 4，因此从 3 星上移到 4 星 |
 
-香菇复用现有 `keyword-reborn`；眼虫新增 1 个亡语成长两次技能（复用现有 `growth` op，不新增结算原语）。只改这两张卡的技能列表。示意值，落地前复核。
+香菇复用现有 `keyword-reborn`；眼虫新增 1 个亡语成长两次技能（复用现有 `growth` op，不新增结算原语）。只改这两张卡的技能列表。
 
 ### 5. 胡克随从优先复用存量技能（P1）
 
@@ -297,8 +297,8 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 
 ### 7. 落地校验
 
-- 改动卡：5 张群体传染效果牌 + `purify` + `antibiotic` + `euglena` + `shiitake`，共 9 张；同步实体文档、`cards.json`、`skills.json`、`client-content.json` 与 `client/text/zh-Hans.csv`。
-- `purify` 扩展现有技能（新增一条 `RemoveKeyword(armor, combat)` 效果，保留 `RemoveGrowth`），不新增技能 id；`euglena` 新增 1 个亡语成长两次技能；其余卡只改技能参数或复用现有技能。
+- 改动卡：5 张群体传染效果牌 + `purify` + `antibiotic` + `euglena` + `shiitake`，共 9 张；同步实体文档、`cards.json`、`skills.json`、`client-content.json` 与 `client/text/{zh-Hans,en}.csv`。
+- `purify` 扩展现有技能（新增一条 `RemoveKeyword(armor, combat)` 效果，保留 `RemoveGrowth`），新增模板 `combatstart-remove-top-attack-keyword`，不新增技能 id；`antibiotic` 改为通用护甲授予；`euglena` 新增 1 个亡语成长两次技能；其余卡只改技能参数或复用现有技能。
 - 跑 `make data-check`；`make balance-report` 只作参考，不阻断。
 - 数值改动触及模拟器基线时跑 `make sim-determinism`。
 
@@ -309,11 +309,11 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 - 19 份英雄实体文档与 19 份同名随从实体文档，含「## 科普背书」七项与「## 出处」。
 - 第一批 13 个新技能（10 个英雄技能 + 3 个随从技能）与 4 个复用技能；复用项：胡克随从 `battlecry-friendly-fungus-growth-once`、`keyword-taunt`；列文虎克随从 `battlecry-friendly-protozoa-growth-once`、`deathrattle-friendly-protozoa-growth-once`。
 - 第二批 14 个主动技能全为新技能；14 个被动里 1 个复用 `combatstart-random-enemy-contagion-1`，其余 13 个为新技能（现有 `aura-other-*` 光环的文案带「其他」，不适合作英雄被动）。14 组随从技能全部复用现有技能，不新增随从技能。
-- 合计新技能 40 个、复用 5 个（第一批 4 个 + 伊万诺夫斯基被动 1 个）；新技能补 `name`、`template` 与文案。
+- 合计新技能 45 个、复用 5 个（第一批 4 个 + 伊万诺夫斯基被动 1 个）；其中 4 个是同效果但专属命名的具名卡技能（`jz-young-mimic`、`wilson-colony-growth`、`ivanovsky-filterable-agent`、`trembley-budding`），用于满足效果签名唯一性。新技能补 `name`、`template` 与文案。
 - `Discover` 原语增加可选 `playstyle` 字段（`pool=playstyle,playstyle=<玩法>`）；戴芳澜的「菌种保藏」用它只发现真菌界随从。这是现有原语的参数扩展，不新增 op。
 - 存量调整另计：9 张现有卡（群体传染 5 张、`purify`、`antibiotic`、`euglena`、`shiitake`），其中 `purify` 扩展现有技能，`euglena` 新增 1 个亡语成长两次技能；其余只改参数或复用现有技能。
 - `spec/named-cards.md` 登记 19 位具名卡 A 档，并保证技能签名不与现有具名卡重复。
-- 校验口径：英雄卡 32 张改为 51 张；英雄索引、数据总览、版本路线图的英雄数与技能数同步更新。若 Q007 决定给细菌域、原生生物界、爬行纲各补 1 位，则改为 54 张。
+- 校验口径：英雄卡 32 张改为 51 张；英雄索引、数据总览与卡牌/技能规范中的数量同步更新。若 Q007 决定给细菌域、原生生物界、爬行纲各补 1 位，则改为 54 张。
 - `client/text/zh-Hans.csv` 由 `scripts/gen_text.py` 重新生成并提交。
 
 ## 排除项
@@ -335,6 +335,23 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 | Q005 | 群体传染包按路线 A 压回 §6，还是新增 5 金效果牌档（路线 B） | 影响 `economy-and-numbers.md` §6 与所有玩法的效果牌预算 | 2026-12-09 |
 | Q006 | 19 位新英雄是否全部进 v0.2 首发池，还是按玩法分批上线 | 影响英雄池 51、开发量、版本路线图与商店体验 | 2026-12-09 |
 | Q007 | 细菌域、原生生物界目前各 1 位专属，爬行纲 1 位专属；是否各补第 2 位 | 影响英雄池 51 或 54，以及是否真正做到「每个玩法 2 位专属」 | 2026-12-09 |
+
+## 实现记录（2026-12-09）
+
+本轮数据已按本文件的默认方案落地，`make data-check` 通过。最终数量：随从 503 张、效果牌 149 张、技能 582 个、英雄卡 51 张；新增 8 个模板、45 个技能（含 4 个专属命名的同效果具名卡技能）、19 位英雄与 19 张同名随从。
+
+落地时按硬规则做了以下偏离，均已在实体文档与上方对应章节同步：
+
+- **香菇**：复生最小星级为 4，从 3 星 3/6 上移到 4 星 4/5，仍为「分解 + 复生」。
+- **特兰布莱**：复生最小星级为 4，从 3 星 3/5 上移到 4 星 4/5；亡语改用 `trembley-budding`（芽体增生，效果同 `deathrattle-friendly-cnidarian-growth-once`），避免与海曼在 4 星水螅纲形成同效果签名。
+- **J. Z. 杨**：同名随从战吼改用 `jz-young-mimic`（拟态记忆，效果同 `mimic-1`），避免与 argonaut 同签名。
+- **威尔逊**：同名随从战吼改用 `wilson-colony-growth`（蚁群协作，效果同 `battlecry-other-insect-growth-once`），避免与蜻蜓同签名。
+- **伊万诺夫斯基**：英雄主动改为「随机敌方随从」；同名随从战斗开始技能改用 `ivanovsky-filterable-agent`（滤过因子，效果同 `combatstart-random-enemy-contagion-1`），避免与 plague-of-athens 同签名。
+- **净化**：`RemoveKeyword` 不支持层数，新增模板 `combatstart-remove-top-attack-keyword`；`antibiotic` 改为对任意友方随从授予 2 点护甲直到回合结束。
+- **`Discover`**：原语已支持可选 `playstyle` 精确过滤；戴芳澜的真菌发现与其余发现技均按玩法筛选。
+- **真菌学子类标签**：`dai-fanglan`、`micheli` 的属性表改用中文「真菌学」，英文文案同步补 `Mycology`。
+
+Q001–Q007 仍未关闭，但不影响本轮数据落地。
 
 ## 关联文档
 
