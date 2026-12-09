@@ -144,6 +144,8 @@ pub struct SelfView {
     pub hp: i32,
     pub era: u8,
     pub gold: u8,
+    /// 本回合开局发放到手的金币总量，用于显示剩余/上限；不含回合内出售等额外收入。
+    pub gold_cap: u8,
     pub hero_card_id: Option<String>,
     /// 英雄卡上的全部主动技能（`skill.cost.is_some()`），按英雄卡 `skills` 顺序排列。
     pub hero_powers: Vec<HeroPowerView>,
@@ -721,6 +723,7 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
             hp: player.hp,
             era: player.era as u8,
             gold: player.gold,
+            gold_cap: player.turn_gold_total,
             hero_card_id: player.hero.clone(),
             hero_powers,
             shop,

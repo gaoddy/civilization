@@ -6821,6 +6821,7 @@ impl ::std::convert::From<&PlayerSummary> for PlayerSummary {
 ///        "board",
 ///        "era",
 ///        "gold",
+///        "goldCap",
 ///        "hand",
 ///        "heroCardId",
 ///        "heroPowers",
@@ -6849,6 +6850,11 @@ impl ::std::convert::From<&PlayerSummary> for PlayerSummary {
 ///          "minimum": 1.0
 ///        },
 ///        "gold": {
+///          "type": "integer",
+///          "minimum": 0.0
+///        },
+///        "goldCap": {
+///          "description": "本回合开局发放到手的金币总量，用于显示剩余/上限；出售等回合内收入不计入",
 ///          "type": "integer",
 ///          "minimum": 0.0
 ///        },
@@ -6972,6 +6978,7 @@ impl ::std::convert::From<&PlayerView> for PlayerView {
 ///    "board",
 ///    "era",
 ///    "gold",
+///    "goldCap",
 ///    "hand",
 ///    "heroCardId",
 ///    "heroPowers",
@@ -7000,6 +7007,11 @@ impl ::std::convert::From<&PlayerView> for PlayerView {
 ///      "minimum": 1.0
 ///    },
 ///    "gold": {
+///      "type": "integer",
+///      "minimum": 0.0
+///    },
+///    "goldCap": {
+///      "description": "本回合开局发放到手的金币总量，用于显示剩余/上限；出售等回合内收入不计入",
 ///      "type": "integer",
 ///      "minimum": 0.0
 ///    },
@@ -7073,6 +7085,9 @@ pub struct PlayerViewSelf {
     pub board: ::std::vec::Vec<BoardMinion>,
     pub era: ::std::num::NonZeroU64,
     pub gold: u64,
+    ///本回合开局发放到手的金币总量，用于显示剩余/上限；出售等回合内收入不计入
+    #[serde(rename = "goldCap")]
+    pub gold_cap: u64,
     pub hand: ::std::vec::Vec<HandCard>,
     #[serde(rename = "heroCardId")]
     pub hero_card_id: ::std::option::Option<::std::string::String>,

@@ -222,6 +222,7 @@ fn view_never_exposes_other_seats_private_state() {
     let private_hand = "private-hand-seat-1".to_string();
 
     state.players[0].gold = 7;
+    state.players[0].turn_gold_total = 7;
     set_shop(&mut state, 0, &[Some("self-shop-seat-0".to_string())]);
     state.players[1].gold = 9;
     set_shop(
@@ -259,6 +260,7 @@ fn view_never_exposes_other_seats_private_state() {
         hp: _,
         era: _,
         gold,
+        gold_cap,
         hero_card_id: _,
         hero_powers: _,
         shop: _,
@@ -271,6 +273,7 @@ fn view_never_exposes_other_seats_private_state() {
         affordances: _,
     } = &seat_view.self_view;
     assert_eq!(*gold, 7, "自身视图只读取本座位金币");
+    assert_eq!(*gold_cap, 7, "自身视图读取本回合到手金币总量");
     assert!(
         seat_view
             .self_view

@@ -524,6 +524,11 @@ pub struct PlayerState {
     pub pending_gold_gain: u16,
     /// 本回合通过购买、刷新、升时代与主动技能实际扣掉的金币；时间倒流返还后清零。
     pub gold_spent_this_turn: u16,
+    /// 本回合开局发放并到手的金币总量，用于客户端显示「剩余/上限」。
+    ///
+    /// 包含金币曲线、金币上限加成、成就奖励、七下西洋到账、回合开始效果收益与借款扣款；
+    /// 回合内出售等额外收入不计入。只用于展示，不参与规则判断，因此不写入 `state_hash`。
+    pub turn_gold_total: u8,
     pub era: Era,
     /// 进入当前时代的回合号；升级费用按它与当前回合的差值递减。
     pub era_start_turn: u8,

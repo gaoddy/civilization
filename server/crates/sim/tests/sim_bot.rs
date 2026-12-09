@@ -38,6 +38,7 @@ fn view(
             "hp": 30,
             "era": 1,
             "gold": gold,
+            "goldCap": gold,
             "heroCardId": "adam-smith",
             "heroPowers": [],
             "shop": shop,

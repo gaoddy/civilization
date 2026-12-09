@@ -248,6 +248,7 @@ fn self_to_protocol(
         board,
         era,
         gold: u64::from(view.gold),
+        gold_cap: u64::from(view.gold_cap),
         hand,
         hero_card_id: view.hero_card_id.clone(),
         hero_powers: view

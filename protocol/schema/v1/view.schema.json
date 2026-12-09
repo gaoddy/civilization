@@ -323,7 +323,7 @@
         "self": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["playerId", "seat", "hp", "era", "gold", "heroCardId", "heroPowers",
+          "required": ["playerId", "seat", "hp", "era", "gold", "goldCap", "heroCardId", "heroPowers",
                        "shop", "hand", "board", "rerollCost", "upgradeCost", "recruited", "pendingChoices", "affordances"],
           "properties": {
             "playerId": { "type": "string" },
@@ -331,6 +331,7 @@
             "hp": { "type": "integer" },
             "era": { "type": "integer", "minimum": 1, "maximum": 7 },
             "gold": { "type": "integer", "minimum": 0 },
+            "goldCap": { "type": "integer", "minimum": 0, "description": "本回合开局发放到手的金币总量，用于显示剩余/上限；出售等回合内收入不计入" },
             "heroCardId": { "type": ["string", "null"] },
             "heroPowers": {
               "type": "array",

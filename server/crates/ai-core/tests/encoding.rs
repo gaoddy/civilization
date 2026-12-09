@@ -305,6 +305,7 @@ fn view_stub(catalog: &Catalog) -> rule_engine::view::SeatView {
             hp: 30,
             era: 2,
             gold: 5,
+            gold_cap: 5,
             hero_card_id: Some(hero),
             hero_powers: vec![HeroPowerView {
                 skill_id: skill.clone(),

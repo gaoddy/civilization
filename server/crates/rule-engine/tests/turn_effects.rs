@@ -254,6 +254,24 @@ fn first_eligible(engine: &Engine, state: &GameState, star: u8) -> Option<String
 // ---------------------------------------------------------------------------
 
 #[test]
+fn turn_gold_total_includes_cap_bonus_and_ignores_spending() {
+    let (engine, mut state) = setup(1);
+    // 进入第 2 回合：曲线 3 金，加上金币上限加成 2。
+    state.players[0].gold_cap_bonus = 2;
+    engine.start_turn(&mut state).expect("开始回合应成功");
+
+    assert_eq!(state.players[0].gold, 5, "到手金币含曲线与金币上限加成");
+    assert_eq!(
+        state.players[0].turn_gold_total, 5,
+        "上限记录本回合到手金币总量"
+    );
+
+    // 回合内消费不影响已记录的上限。
+    state.players[0].gold = 1;
+    assert_eq!(state.players[0].turn_gold_total, 5);
+}
+
+#[test]
 fn breed_adds_health_each_turn() {
     let (engine, mut state) = setup(1);
     place(&engine.catalog, &mut state, 0, 1, "breed2");

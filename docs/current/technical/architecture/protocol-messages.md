@@ -732,6 +732,7 @@
 | `self.hp` | integer | 是 |  |
 | `self.era` | integer | 是 |  |
 | `self.gold` | integer | 是 |  |
+| `self.goldCap` | integer | 是 | 本回合开局发放到手的金币总量，用于显示剩余/上限；出售等回合内收入不计入 |
 | `self.heroCardId` | string | null | 是 |  |
 | `self.heroPowers` | array<HeroPower> | 是 | 英雄卡上的全部主动技能，按英雄卡 skills 顺序排列；没有主动技能时为空 |
 | `self.shop` | array<ShopSlot> | 是 |  |

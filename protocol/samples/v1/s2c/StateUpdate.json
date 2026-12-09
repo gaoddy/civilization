@@ -50,6 +50,7 @@
         "hp": 31,
         "era": 3,
         "gold": 5,
+        "goldCap": 5,
         "heroCardId": "darwin",
         "shop": [
           {

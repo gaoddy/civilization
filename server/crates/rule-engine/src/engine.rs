@@ -73,6 +73,7 @@ impl Engine {
                 gold_debt_installment: 0,
                 pending_gold_gain: 0,
                 gold_spent_this_turn: 0,
+                turn_gold_total: 0,
                 era: Era::Prehistoric,
                 era_start_turn: 1,
                 shop: vec![None; config.shop_slots],
@@ -153,6 +154,7 @@ impl Engine {
         let gold = self.first_turn_gold();
         for player in &mut state.players {
             player.gold = gold;
+            player.turn_gold_total = gold;
             player.pending_gold_gain = 0;
             player.gold_spent_this_turn = 0;
             player.first_refresh_pending = true;
@@ -252,6 +254,7 @@ impl Engine {
                 // 已淘汰玩家只保留可被经济危机窃取的基础金币；
                 // 不刷新商店、不触发回合开始效果、不结算下回合金币/航程/借款。
                 player.gold = gold;
+                player.turn_gold_total = gold;
                 player.pending_gold_gain = 0;
                 continue;
             }
@@ -286,6 +289,8 @@ impl Engine {
                 player.gold = player.gold.saturating_add(pending);
                 player.pending_gold_gain = 0;
             }
+            // 发币全部结算完成后的余额即本回合到手总量，供河道显示「剩余/上限」。
+            player.turn_gold_total = player.gold;
         }
         for seat in 0..state.players.len() {
             if state.players[seat].eliminated {

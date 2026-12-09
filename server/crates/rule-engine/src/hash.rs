@@ -305,6 +305,7 @@ pub fn state_hash(state: &GameState) -> u64 {
     hasher.finish()
 }
 
+/// `turn_gold_total` 只用于客户端展示，不参与规则判断，因此不写入哈希。
 fn hash_player(hasher: &mut Hasher, player: &PlayerState) {
     hasher.u8(player.seat);
     hasher.i32(player.hp);
