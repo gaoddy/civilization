@@ -498,63 +498,63 @@ enum.taxon.yersiniaceae,Yersiniaceae
 error.ALREADY_IN_ROOM,Already in a room
 error.ALREADY_MAX_ERA,Already at the final era
 error.AUTH_FAILED,Sign-in failed
-error.AUTH_FAILED.invalid_code,Incorrect verification code
-error.AUTH_RATE_LIMITED,Too many sign-in attempts. Try again later.
-error.BAD_PAYLOAD,Malformed request
-error.CARD_NOT_IN_HAND,That card is not in your hand
-error.CODE_EXPIRED,Verification code expired
-error.CODE_INVALID,Incorrect verification code
-error.DISPLAY_NAME_COOLDOWN,You can rename again in %s days
-error.DISPLAY_NAME_INVALID,Display name must be 2–20 characters
-error.DISPLAY_NAME_TAKEN,That display name is taken
-error.FRIEND_ALREADY,You are already friends
-error.FRIEND_BUSY,That player is in a match
-error.FRIEND_LIST_FULL,Your friend list is full
-error.FRIEND_NOT_FOUND,Player not found or the request has expired
-error.FRIEND_OFFLINE,That player is offline
-error.FRIEND_REQUEST_FULL,That player has too many pending friend requests. Try again later.
-error.FRIEND_REQUEST_LIMIT,That player has declined too many requests recently. Try again later.
-error.FRIEND_REQUEST_PENDING,A friend request is already pending
-error.FRIEND_SELF,You cannot add yourself
+error.AUTH_FAILED.invalid_code,Wrong verification code
+error.AUTH_RATE_LIMITED,Too many sign-in attempts. Try later.
+error.BAD_PAYLOAD,Bad request
+error.CARD_NOT_IN_HAND,Card not in hand
+error.CODE_EXPIRED,Code expired
+error.CODE_INVALID,Wrong verification code
+error.DISPLAY_NAME_COOLDOWN,Rename again in %s days
+error.DISPLAY_NAME_INVALID,Name must be 2–20 characters
+error.DISPLAY_NAME_TAKEN,Name already taken
+error.FRIEND_ALREADY,Already friends
+error.FRIEND_BUSY,Player is in a match
+error.FRIEND_LIST_FULL,Friend list full
+error.FRIEND_NOT_FOUND,Player not found or request expired
+error.FRIEND_OFFLINE,Player is offline
+error.FRIEND_REQUEST_FULL,Too many pending requests
+error.FRIEND_REQUEST_LIMIT,Too many declined requests
+error.FRIEND_REQUEST_PENDING,Request already pending
+error.FRIEND_SELF,Cannot add yourself
 error.HERO_NOT_SELECTED,Select a hero first
-error.HERO_POWER_LIMIT,Hero Power uses are exhausted
-error.HERO_POWER_LIMIT.minion,This minion's ability is exhausted this turn
-error.INTERNAL_ERROR,Internal server error
+error.HERO_POWER_LIMIT,No Hero Power uses left
+error.HERO_POWER_LIMIT.minion,Minion ability used up this turn
+error.INTERNAL_ERROR,Server error
 error.INVALID_CHOICE,Invalid choice
-error.INVALID_STAGE,You cannot do that in the current phase
+error.INVALID_STAGE,Not available in this phase
 error.INVITE_EXPIRED,Invite expired
-error.INVITE_NOT_FOUND,Invite not found or already handled
-error.NOT_ACTIVE_SKILL,Passive skills cannot be used manually
+error.INVITE_NOT_FOUND,Invite not found or handled
+error.NOT_ACTIVE_SKILL,Passive skills can't be used
 error.NOT_ENOUGH_GOLD,Not enough gold
 error.NOT_FRIENDS,You are not friends
-error.NOT_HOST,Only the host can do that
-error.NOT_IN_ROOM,You are no longer in the room
-error.NO_SPACE,The board or hand is full
+error.NOT_HOST,Host only
+error.NOT_IN_ROOM,No longer in room
+error.NO_SPACE,Board or hand is full
 error.NO_SUCH_MINION,Minion not found
-error.NO_VALID_TARGET,A target is required
-error.PHONE_ALREADY_BOUND,That phone number is bound to another account
-error.PHONE_CODE_UNAVAILABLE,Verification codes are unavailable. Try again later.
+error.NO_VALID_TARGET,Target required
+error.PHONE_ALREADY_BOUND,Phone number already bound
+error.PHONE_CODE_UNAVAILABLE,Codes unavailable. Try later.
 error.PHONE_INVALID,Invalid phone number
-error.QUEUE_ALREADY,Already in the match queue
-error.QUEUE_IN_ROOM,You are in a room and cannot match
-error.QUEUE_NOT_JOINED,Not in the match queue
-error.RATE_LIMITED,Too many actions. Try again later.
+error.QUEUE_ALREADY,Already in queue
+error.QUEUE_IN_ROOM,In a room; can't match
+error.QUEUE_NOT_JOINED,Not in queue
+error.RATE_LIMITED,Too many actions. Try later.
 error.ROOM_FULL,The room is full
 error.ROOM_NOT_FOUND,Room not found
-error.ROOM_NOT_READY,The room is not ready to start
+error.ROOM_NOT_READY,Room not ready
 error.SEQUENCE_STALE,Stale message sequence
-error.SESSION_REPLACED,Signed in on another device
-error.SEVEN_VOYAGES_ACTIVE,A voyage is already in progress
+error.SESSION_REPLACED,Signed in elsewhere
+error.SEVEN_VOYAGES_ACTIVE,Voyage in progress
 error.SHOP_SLOT_EMPTY,That shop slot is empty
 error.STEAM_AUTH_FAILED,Steam sign-in failed
-error.STEAM_DISABLED,Steam sign-in is disabled in this build
-error.STEAM_UNAVAILABLE,Steam is unavailable. Try again later.
-error.TARGET_NOT_ALLOWED,That action cannot target anything
-error.TOKEN_EXPIRED,Session expired. Please sign in again.
+error.STEAM_DISABLED,Steam sign-in disabled in this build
+error.STEAM_UNAVAILABLE,Steam unavailable. Try later.
+error.TARGET_NOT_ALLOWED,Nothing to target
+error.TOKEN_EXPIRED,Session expired. Sign in again.
 error.TOKEN_EXPIRED.invalid_token,Invalid or expired token
 error.UNKNOWN_TYPE,Unknown message type
 ui.account.avatar_cancel,Cancel
-ui.account.avatar_failed,Failed to save avatar. Try again.
+ui.account.avatar_failed,Avatar save failed
 ui.account.avatar_picker_title,Choose Avatar
 ui.account.avatar_save,Save
 ui.account.avatar_saving,Saving...
@@ -562,24 +562,24 @@ ui.account.avatar_title,Avatar
 ui.account.back,Back to Lobby
 ui.account.bind,Bind
 ui.account.binding,Binding...
-ui.account.bound_note,A bound phone number cannot be changed
+ui.account.bound_note,Bound phone can't be changed
 ui.account.change_avatar,Change Avatar
 ui.account.change_name,Change
-ui.account.code_sent,Verification code sent
-ui.account.display_name,Display Name
+ui.account.code_sent,Code sent
+ui.account.display_name,Name
 ui.account.language_title,Language
 ui.account.load_failed,Failed to load account
 ui.account.loading,Loading account...
 ui.account.name_cancel,Cancel
-ui.account.name_cooldown,You can rename again in %s days
-ui.account.name_editor_title,Change Display Name
-ui.account.name_rule,2–20 characters; you cannot rename again for 30 days
+ui.account.name_cooldown,Rename again in %s days
+ui.account.name_editor_title,Change Name
+ui.account.name_rule,2–20 chars; no rename for 30 days
 ui.account.name_save,Save
 ui.account.name_saving,Saving...
-ui.account.phone,Phone Number
+ui.account.phone,Phone
 ui.account.phone_bound,Bound: %s
-ui.account.phone_code,Verification Code
-ui.account.phone_login_account,Your phone number is your sign-in account
+ui.account.phone_code,Code
+ui.account.phone_login_account,Phone number is your sign-in ID
 ui.account.phone_unbound,No phone number bound
 ui.account.player_code,Player ID
 ui.account.retry,Retry
@@ -588,13 +588,13 @@ ui.account.send_code_wait,Resend in %d s
 ui.account.sending_code,Sending...
 ui.account.title,Account
 ui.appearance.free,Free
-ui.appearance.hint,Choose the board style
+ui.appearance.hint,Choose board style
 ui.appearance.pack.china_ink,Ink Wash
 ui.appearance.pack.china_palace,Palace
 ui.appearance.pack.default,Classic
-ui.appearance.pack.greece_marble,Greek Marble Temple
-ui.appearance.preview_hint,Choose a board pack; click a card for a full preview
-ui.appearance.preview_hud,In-game HUD and number materials
+ui.appearance.pack.greece_marble,Greek Marble
+ui.appearance.preview_hint,Click a pack to preview
+ui.appearance.preview_hud,In-game HUD and number art
 ui.appearance.preview_open,Click to preview
 ui.appearance.preview_use,Use this look
 ui.appearance.selected,In Use
@@ -605,11 +605,11 @@ ui.common.no_hero,No Hero
 ui.content.failed,Failed to load content
 ui.content.loading,Loading content...
 ui.content.retry,Retry
-ui.content.unavailable,Content is not ready. Check your connection and try again.
+ui.content.unavailable,Content not ready. Check connection.
 ui.gallery.back_lobby,Back to Lobby
 ui.gallery.back_match,Back to Match
 ui.gallery.chapter_all,All
-ui.gallery.detail_empty,Select a card to view details
+ui.gallery.detail_empty,Select a card for details
 ui.gallery.effect,Effect
 ui.gallery.empty,No matching cards
 ui.gallery.entry,Card Gallery
@@ -619,7 +619,7 @@ ui.gallery.kind_all,All
 ui.gallery.kind_effect,Effect
 ui.gallery.kind_minion,Minion
 ui.gallery.load_all_done,All loaded
-ui.gallery.load_more_hint,Scroll down to load more
+ui.gallery.load_more_hint,Scroll for more
 ui.gallery.loaded_stats,Showing %d / %d
 ui.gallery.mode_hero,Heroes
 ui.gallery.mode_minion,Minions
@@ -628,7 +628,7 @@ ui.gallery.skills,Skills
 ui.gallery.stats,%s / %s
 ui.gallery.stats_labeled,ATK %s / HP %s
 ui.gallery.toc_all,All
-ui.game.aim.skill,Choose a skill target
+ui.game.aim.skill,Choose skill target
 ui.game.aim.target,Choose a target
 ui.game.bot_name,Bot %d
 ui.game.card.freeze_glyph,Frz
@@ -636,7 +636,7 @@ ui.game.card.stealth_glyph,Ste
 ui.game.combat.ghost_suffix,(Ghost)
 ui.game.combat.intro,Battle Start
 ui.game.combat.vs,VS
-ui.game.combat.waiting,Waiting for combat actions...
+ui.game.combat.waiting,Waiting for combat...
 ui.game.detail.alive,Alive
 ui.game.detail.association,Associations
 ui.game.detail.cost,Cost
@@ -652,21 +652,21 @@ ui.game.detail.hero_power,Hero Power
 ui.game.detail.host,Host
 ui.game.detail.initial_stats,Base
 ui.game.detail.keyword.armor,Reduces damage taken by %d
-ui.game.detail.keyword.assemble,"When played, your other Mech minions each gain %d Growth"
-ui.game.detail.keyword.battlecry,Triggers the card's Battlecry when played
-ui.game.detail.keyword.breed,Gains +%d Health at the start of each turn
-ui.game.detail.keyword.contagion,"After dealing damage, the target loses 1 Health each turn"
-ui.game.detail.keyword.deathrattle,Triggers the card's Deathrattle when it dies
-ui.game.detail.keyword.decompose,"After killing a minion or when a friendly minion dies, gain its Health"
+ui.game.detail.keyword.assemble,"When played, other Mech minions gain %d Growth"
+ui.game.detail.keyword.battlecry,Triggers Battlecry when played
+ui.game.detail.keyword.breed,Gains +%d Health at each turn start
+ui.game.detail.keyword.contagion,"After damage, target loses 1 Health each turn"
+ui.game.detail.keyword.deathrattle,Triggers Deathrattle when it dies
+ui.game.detail.keyword.decompose,"After a kill or friendly death, gain its Health"
 ui.game.detail.keyword.divine_shield,Negates one instance of damage
 ui.game.detail.keyword.evolve,"Choose one: +2/+2, Divine Shield, or Reborn"
-ui.game.detail.keyword.ignore_taunt,Ignores enemy Taunt when attacking
-ui.game.detail.keyword.poison,"After dealing damage, destroys the target if it survives"
+ui.game.detail.keyword.ignore_taunt,Ignores Taunt when attacking
+ui.game.detail.keyword.poison,"After damage, destroys target if it survives"
 ui.game.detail.keyword.reborn,Revives once with 1 Health
-ui.game.detail.keyword.sow,Summons a 1/1 Seedling when it dies
-ui.game.detail.keyword.stealth,Cannot be targeted by single-target attacks or effects. Breaks after dealing damage.
+ui.game.detail.keyword.sow,Summons a 1/1 Seedling on death
+ui.game.detail.keyword.stealth,Untargetable by single-target attacks/effects; breaks after damage.
 ui.game.detail.keyword.taunt,Enemies must attack Taunt minions
-ui.game.detail.keyword.windfury,Can attack twice each turn
+ui.game.detail.keyword.windfury,Can attack twice per turn
 ui.game.detail.minions,Minions
 ui.game.detail.not_recruited,Not Recruited
 ui.game.detail.playstyle,Playstyle
@@ -674,7 +674,7 @@ ui.game.detail.prey,Prey
 ui.game.detail.recruit,Recruit
 ui.game.detail.recruited,Recruited
 ui.game.detail.seller,Seller
-ui.game.detail.shop_hint,"Available during Recruit:\nBuy, Refresh, Upgrade Era, Freeze."
+ui.game.detail.shop_hint,"During Recruit:\nBuy, Refresh, Upgrade Era, Freeze."
 ui.game.detail.shop_open,Shop Open
 ui.game.detail.source.unknown,Unknown
 ui.game.detail.specialty,Specialty
@@ -737,7 +737,7 @@ ui.game.side_panel.unfreeze,Unfreeze
 ui.game.side_panel.unknown_hero,Unknown Hero
 ui.game.side_panel.upgrade,Upgrade Era
 ui.game.side_panel.upgrade_cost,Upgrade Era %d gold
-ui.game.side_panel.voyage_status,"Voyage (%d rounds left, %d gold earned)"
+ui.game.side_panel.voyage_status,"Voyage (%d rounds left, %d gold)"
 ui.game.side_panel.waiting_match,Waiting for Match
 ui.game.side_panel.waiting_settle,Waiting for Results
 ui.game.status.disconnected,Disconnected · Reconnecting
@@ -750,13 +750,13 @@ ui.guide.hint,Tip
 ui.guide.manual_title,Tutorial
 ui.guide.next,Next
 ui.guide.skip,Skip
-ui.guide.step1.body,Drag shop cards to your hand to buy them. This costs gold and adds the card to your hand.
+ui.guide.step1.body,Drag shop cards to your hand to buy them with gold.
 ui.guide.step1.title,Shop and Gold
-ui.guide.step2.body,Drag a card from your hand to an empty board slot to play it.
+ui.guide.step2.body,Drag a card from your hand to the board to play it.
 ui.guide.step2.title,Play
-ui.guide.step3.body,End Recruit when ready. Combat starts automatically when the timer ends.
+ui.guide.step3.body,End Recruit when ready; combat starts when the timer ends.
 ui.guide.step3.title,End Recruit
-ui.guide.step4.body,Combat resolves automatically; check the report for results.
+ui.guide.step4.body,Combat plays automatically; check the report after.
 ui.guide.step4.title,Combat
 ui.language.en,English
 ui.language.zh-Hans,中文
@@ -770,7 +770,7 @@ ui.lobby.accept,Accept
 ui.lobby.accept_invite,Accept
 ui.lobby.add_friend,Add Friend
 ui.lobby.add_friend_placeholder,6-digit player ID
-ui.lobby.cancel_match,Cancel Matchmaking
+ui.lobby.cancel_match,Cancel Queue
 ui.lobby.close,Close
 ui.lobby.connection_lost,Disconnected from server
 ui.lobby.create_room,Create Room
@@ -781,15 +781,15 @@ ui.lobby.friends_online,%d
 ui.lobby.friends_section,Friends
 ui.lobby.incoming_section,Friend Requests
 ui.lobby.invalid_player_code,Enter a 6-digit player ID
-ui.lobby.invite_text,%s (%s) invites you to join their room
+ui.lobby.invite_text,%s (%s) invites you to their room
 ui.lobby.invite_title,Friend Invite
-ui.lobby.match_found,Match found. Entering match...
+ui.lobby.match_found,Match found. Entering...
 ui.lobby.no_friends,No friends yet
 ui.lobby.no_recent,No recent matches
 ui.lobby.not_connected,Not connected to server
 ui.lobby.notice_title,Notice
 ui.lobby.outgoing_hint,Sent %d friend requests
-ui.lobby.queue_hint,Find opponents by rank and rating
+ui.lobby.queue_hint,Find opponents by rank/rating
 ui.lobby.rank_none,Unranked
 ui.lobby.rank_score,%d pts
 ui.lobby.recent_row,%s (%s)
@@ -802,28 +802,28 @@ ui.lobby.request_sent,Friend request sent to %s
 ui.lobby.room_invite,Invite Friends
 ui.lobby.start_match,Start Match
 ui.login.authenticating,Signing in...
-ui.login.code,Verification Code
+ui.login.code,Code
 ui.login.connecting,Connecting to %s ...
 ui.login.default_display_name,Player A
-ui.login.disconnected,Disconnected. Reconnecting automatically...
-ui.login.display_name,Display Name
-ui.login.phone,Phone Number
+ui.login.disconnected,Disconnected. Reconnecting...
+ui.login.display_name,Name
+ui.login.phone,Phone
 ui.login.steam.authenticating,Verifying Steam identity...
 ui.login.steam.connecting,Connecting to server...
 ui.login.steam.exit,Exit Game
-ui.login.steam.failed,Steam sign-in failed. Try again.
-ui.login.steam.name_rule,"2–20 characters, globally unique"
-ui.login.steam.name_submit,Sign in with This Name
-ui.login.steam.network_error,Network error. Try again.
-ui.login.steam.not_logged_in,Sign in to the Steam client first
+ui.login.steam.failed,Steam sign-in failed. Retry.
+ui.login.steam.name_rule,"2–20 chars, globally unique"
+ui.login.steam.name_submit,Use This Name
+ui.login.steam.network_error,Network error. Retry.
+ui.login.steam.not_logged_in,Sign in to Steam first
 ui.login.steam.not_running,Launch the game from Steam
 ui.login.steam.retry,Retry
 ui.login.steam.signing_in,Signing in to Steam...
 ui.login.steam.starting,Starting Steam...
-ui.login.steam.subtitle,Sign in automatically with your Steam account
+ui.login.steam.subtitle,Sign in automatically with Steam
 ui.login.steam.unavailable,Steam is unavailable. Try again later.
 ui.login.submit,Sign In
-ui.login.subtitle,Development sign-in; verification code is 123456
+ui.login.subtitle,Development sign-in; code is 123456
 ui.login.title,Civilization: Seven Eras
 ui.profile.back,Back
 ui.profile.empty_recent,No recent matches
@@ -834,14 +834,14 @@ ui.profile.rating,Current Rating
 ui.profile.recent_after,%d pts
 ui.profile.recent_count,%d matches
 ui.profile.recent_delta,%s pts
-ui.profile.recent_hidden,Recent matches are visible only to you and your friends
+ui.profile.recent_hidden,Recent matches visible to you and friends
 ui.profile.recent_placement,Rank %d
 ui.profile.recent_title,Last 10 Matches
 ui.profile.tier,Current Tier
 ui.profile.title,Profile
 ui.profile.top4,Top 4 Rate
 ui.profile.top4_value,%d%%
-ui.queue.cancel,Cancel Matchmaking
+ui.queue.cancel,Cancel Queue
 ui.queue.players,%d/8 ready
 ui.queue.title,Matchmaking
 ui.queue.waiting,Waiting for %s
@@ -850,11 +850,11 @@ ui.result.board_item,%s  %d/%d
 ui.result.board_title,Final Board
 ui.result.confirm,OK
 ui.result.demoted,Demoted
-ui.result.my_place,Your place: #%d
-ui.result.my_place_unrecorded,Your place: Unrecorded
+ui.result.my_place,Place: #%d
+ui.result.my_place_unrecorded,Place: Unrecorded
 ui.result.place_row,Rank %d   %s
 ui.result.promoted,Promoted
-ui.result.ranking_row,Rank %d  %s · Survived %d rounds · Damage %d
+ui.result.ranking_row,Rank %d  %s · %d rounds · Damage %d
 ui.result.rating_delta,Rating %s · Now %d
 ui.result.rating_title,Ranked Rating
 ui.result.seed,Match seed: %s
@@ -880,25 +880,25 @@ ui.result.stats_title,Match Stats
 ui.result.tier_change,Tier %s → %s
 ui.result.title,Match Over
 ui.room.bot_fill,Bot Fill
-ui.room.bot_fill_hint,Adds %d bots when the match starts
+ui.room.bot_fill_hint,Adds %d bots at match start
 ui.room.bot_fill_off,Off
-ui.room.bot_fill_off_hint,Bot fill is off; %d more players needed
+ui.room.bot_fill_off_hint,Bot fill off; %d more players needed
 ui.room.bot_fill_on,On
 ui.room.dissolve,Disband Room
-ui.room.dissolved_notice,The room has been disbanded
+ui.room.dissolved_notice,Room disbanded
 ui.room.exit_game,Exit Match
 ui.room.host,Host
-ui.room.invite_accepted,Your friend accepted the invite
-ui.room.invite_declined,Your friend declined the invite
+ui.room.invite_accepted,Friend accepted invite
+ui.room.invite_declined,Friend declined invite
 ui.room.invite_section,Invite Friends
 ui.room.invite_sent,Invited %s
 ui.room.invite_steam.already_in_room,Leave your current room first
 ui.room.invite_steam.creating,Creating invite...
 ui.room.invite_steam.entry,Invite Steam Friends
 ui.room.invite_steam.sent,Steam friends list opened
-ui.room.invite_steam.unavailable,Steam invites are unavailable. Use friend invites instead.
+ui.room.invite_steam.unavailable,Steam invites unavailable. Use friend invites.
 ui.room.kick,Remove
-ui.room.kicked_notice,You were removed from the room by the host
+ui.room.kicked_notice,Removed by host
 ui.room.leave,Leave Room
 ui.room.leave_confirm,Leave the room?
 ui.room.leave_confirm_action,Leave
@@ -910,8 +910,8 @@ ui.room.seat_empty,Waiting to join
 ui.room.seat_ready,Ready
 ui.room.seat_unready,Not Ready
 ui.room.start,Start
-ui.room.start_need_players,Bot fill is off; %d more players needed
-ui.room.start_waiting_ready,Waiting for all players to ready up
+ui.room.start_need_players,Bot fill off; %d more players needed
+ui.room.start_waiting_ready,Waiting for all players to ready
 ui.room.title,Room · Waiting to Start
 ui.room.unready,Cancel Ready
 ui.skill.cost,Cost %d
