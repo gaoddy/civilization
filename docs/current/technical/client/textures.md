@@ -72,7 +72,7 @@
 | `china_palace`（宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | 同上 |
 | `greece_marble`（古希腊大理石神殿） | `client/assets/packs/greece_marble/<平台>/ui/bg/` | 同上 |
 
-三个风格包沿用默认包的分区比例，只替换材质方言；座位栏围框仍按默认包同一足迹合成进分区材质（框三端），桌面手牌卷轴则拆成独立层 `bg_hand_scroll.png`：从分区材质原足迹裁出，材质在原位置补成干净纸面，开局由 `GameHandScroll` 以左轴向左、右轴向右展开，展开结束回到与整张原图一致。平板与手机没有卷轴层，手牌直接落在纸面上。出图与提示词见[资源包](image-generation/packs/README.md)与各包 `game/surface.md`。
+三个风格包沿用默认包的分区比例，只替换材质方言；座位栏围框仍按默认包同一足迹合成进分区材质（框三端），桌面手牌卷轴则拆成独立层 `bg_hand_scroll.png`：从分区材质原足迹裁出，材质在原位置补成干净纸面，开局由 `GameHandScroll` 以左轴向左、右轴向右展开，展开结束回到与整张原图一致。平板与手机没有卷轴层，手牌直接落在纸面上。出图与提示词见[资源包](image-generation/packs/README.md)与各包 `pages/game/README.md`。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |

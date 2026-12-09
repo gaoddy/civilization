@@ -42,8 +42,8 @@ A cohesive UI art suite for a dark strategy board game, imperial Chinese palace 
 | 任务 | 文档 | 状态 |
 | --- | --- | --- |
 | 9 页氛围图与结构框架 | [pages/README.md](pages/README.md) | 待生成（客户端未接入） |
-| 对局分区材质 | [game/surface.md](game/surface.md) | 已生成 |
-| 桌面手牌卷轴 | [game/hand-scroll.md](game/hand-scroll.md) | 派生生成 |
+| 对局分区材质 | [pages/game/README.md](pages/game/README.md) §2 | 已生成 |
+| 桌面手牌卷轴 | [pages/game/README.md](pages/game/README.md) §3 | 派生生成 |
 | HUD | [hud/tasks.md](hud/tasks.md) | 已生成 |
 
 ## 6. 禁止项

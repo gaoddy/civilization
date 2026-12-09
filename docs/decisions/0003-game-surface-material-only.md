@@ -20,4 +20,4 @@
 
 - 背景图禁止出现边框、矩形内框、纸边、sheet corner、直线分隔；材质带边界允许存在，但必须落在分区边界附近。
 - 分区线颜色与线宽固定在 `GameZoneRules`：`color-golden`、透明度 0.85、1px；不写死百分比。（该控件已由 0004 移除。）
-- 三平台提示词、生成参数与实测偏差见[页面背景提示词](../current/technical/client/image-generation/packs/default/game/surface.md) §3.1 与 §5。
+- 三平台提示词、生成参数与实测偏差见[对局页提示词](../current/technical/client/image-generation/packs/default/pages/game/README.md) §2.1 与 §2.5。

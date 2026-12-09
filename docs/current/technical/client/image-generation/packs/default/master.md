@@ -1,7 +1,7 @@
 # default 套图总 prompt
 
 > 状态：已实现
-> 范围：默认包（经典）的共享风格、色板、尺寸与任务索引。任务 prompt 见同目录 `pages/`、`game/`、`hud/`；不描述客户端取图与回退（见[纹理登记册](../../../textures.md)）。
+> 范围：默认包（经典）的共享风格、色板、尺寸与任务索引。任务 prompt 见同目录 `pages/` 与 `hud/`；不描述客户端取图与回退（见[纹理登记册](../../../textures.md)）。
 
 ## 1. 套图定位
 
@@ -44,8 +44,8 @@ A cohesive UI art suite for a dark strategy board game set in a scientific-revol
 | 任务 | 文档 | 出图次数 |
 | --- | --- | --- |
 | 9 页氛围图与结构框架 | [pages/README.md](pages/README.md) | 每页每平台各 1 张氛围图；结构框架桌面/平板每页 1 张、手机仅大厅与对局 |
-| 对局分区材质 | [game/surface.md](game/surface.md) | 1 次（一张 16:9 图，缩放三端） |
-| 桌面手牌卷轴 | [game/hand-scroll.md](game/hand-scroll.md) | 0（从材质裁切） |
+| 对局分区材质 | [pages/game/README.md](pages/game/README.md) §2 | 1 次（一张 16:9 图，缩放三端） |
+| 桌面手牌卷轴 | [pages/game/README.md](pages/game/README.md) §3 | 0（从材质裁切） |
 | HUD | [hud/tasks.md](hud/tasks.md) | 5 次（图标、装饰、指向、河流、数字） |
 
 ## 6. 禁止项

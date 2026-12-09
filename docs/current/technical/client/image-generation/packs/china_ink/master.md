@@ -1,7 +1,7 @@
 # china_ink 套图总 prompt
 
 > 状态：已实现（对局与 HUD）；页面背景待生成
-> 范围：水墨包的共享风格、色板、材质词与任务索引。任务 prompt 见同目录 `pages/`、`game/`、`hud/`。
+> 范围：水墨包的共享风格、色板、材质词与任务索引。任务 prompt 见同目录 `pages/` 与 `hud/`。
 
 ## 1. 套图定位
 
@@ -42,8 +42,8 @@ A cohesive UI art suite for a dark strategy board game, Chinese ink-wash dialect
 | 任务 | 文档 | 状态 |
 | --- | --- | --- |
 | 9 页氛围图与结构框架 | [pages/README.md](pages/README.md) | 待生成（客户端未接入） |
-| 对局分区材质 | [game/surface.md](game/surface.md) | 已生成 |
-| 桌面手牌卷轴 | [game/hand-scroll.md](game/hand-scroll.md) | 派生生成 |
+| 对局分区材质 | [pages/game/README.md](pages/game/README.md) §2 | 已生成 |
+| 桌面手牌卷轴 | [pages/game/README.md](pages/game/README.md) §3 | 派生生成 |
 | HUD | [hud/tasks.md](hud/tasks.md) | 已生成 |
 
 ## 6. 禁止项

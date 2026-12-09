@@ -1,7 +1,7 @@
 # greece_marble 页面背景
 
 > 状态：待生成
-> 范围：古希腊包 9 个页面的外层氛围图与结构框架图。每个页面结构不同，prompt 与分区位置分别放在 `pages/<page>/README.md`；对局分区材质见 [game/surface.md](../game/surface.md)。
+> 范围：古希腊包 9 个页面的外层氛围图与结构框架图。每个页面结构不同，prompt 与分区位置分别放在 `pages/<page>/README.md`；对局页的分区材质与手牌卷轴见 [game/README.md](game/README.md)。
 
 ## 参数
 
