@@ -20,6 +20,7 @@ config/quit_on_go_back=false
 [autoload]
 
 Locale="*res://autoload/locale.gd"
+Appearance="*res://autoload/appearance.gd"
 ScreenProfile="*res://autoload/screen_profile.gd"
 WindowSizer="*res://autoload/window_sizer.gd"
 GameStore="*res://autoload/game_store.gd"

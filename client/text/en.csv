@@ -586,6 +586,13 @@ ui.account.send_code,Get Code
 ui.account.send_code_wait,Resend in %d s
 ui.account.sending_code,Sending...
 ui.account.title,Account
+ui.appearance.free,Free
+ui.appearance.hint,Choose the board style
+ui.appearance.pack.china_ink,Ink
+ui.appearance.pack.china_palace,Palace
+ui.appearance.pack.default,Classic
+ui.appearance.selected,In Use
+ui.appearance.title,Appearance
 ui.avatar.default_name,Default Avatar
 ui.common.got_it,Got it
 ui.common.no_hero,No Hero

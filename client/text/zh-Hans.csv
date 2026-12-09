@@ -2743,6 +2743,13 @@ ui.account.send_code,获取验证码
 ui.account.send_code_wait,%d 秒后可重发
 ui.account.sending_code,发送中…
 ui.account.title,账号
+ui.appearance.free,免费
+ui.appearance.hint,选择对局页棋盘样式
+ui.appearance.pack.china_ink,水墨
+ui.appearance.pack.china_palace,宫阙
+ui.appearance.pack.default,经典
+ui.appearance.selected,使用中
+ui.appearance.title,外观
 ui.avatar.default_name,默认头像
 ui.common.got_it,知道了
 ui.common.no_hero,未选英雄

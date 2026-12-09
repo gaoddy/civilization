@@ -3,14 +3,16 @@ extends Control
 ##
 ## 进入页面发一次 `RequestAccount` 刷新；绑定成功用返回的 `AccountView` 局部刷新。
 ## 页面不展示 Steam ID、票据或其他敏感标识。
-## 展示区块由 `AccountNameSection` / `AccountAvatarSection` / `AccountPhoneSection`
-## 与 `AccountNameDialog` / `AccountAvatarDialog` 承载；页面只做骨架、装配与状态分发。
+## 展示区块由 `AccountNameSection` / `AccountAvatarSection` / `AccountPhoneSection` /
+## `AccountAppearanceSection` 与 `AccountNameDialog` / `AccountAvatarDialog` 承载；
+## 页面只做骨架、装配与状态分发。
 
 const COUNTDOWN_SECONDS := 60
 
 var _name_section: AccountNameSection
 var _avatar_section: AccountAvatarSection
 var _phone_section: AccountPhoneSection
+var _appearance_section: AccountAppearanceSection
 
 var _awaiting_account := false
 var _load_failed := false
@@ -101,9 +103,20 @@ func _build() -> void:
 	language_section.add_child(language_row)
 	column.add_child(language_section)
 
+	column.add_child(UIControls.separator())
+	_appearance_section = AccountAppearanceSection.new()
+	_appearance_section.pack_selected.connect(_on_pack_selected)
+	column.add_child(_appearance_section)
+
 
 func _on_language_selected(code: String) -> void:
 	Locale.select(code)
+
+
+## 切换对局页资源包：立即持久化；下一次进入对局页按新包取图。
+func _on_pack_selected(pack_id: String) -> void:
+	Appearance.select(pack_id)
+	_appearance_section.refresh()
 
 
 ## 打开改名弹窗：初始值为当前展示名，取消不改动。
