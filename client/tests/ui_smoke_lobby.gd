@@ -22,7 +22,7 @@ class RecordingSocket:
 		return OK
 
 
-## 连接中的假连接：对局结束回大厅会先 `relogin`，此刻句柄存在但尚未就绪。
+## 连接中的假连接：断线自动重连时句柄存在但尚未就绪。
 class ConnectingSocket:
 	extends RefCounted
 
@@ -368,7 +368,7 @@ func _check_disconnect(lobby: Node) -> void:
 	_expect(match_button != null and not match_button.disabled, "重连后快捷操作应恢复")
 
 
-## 对局结束回大厅会先 `relogin`：连接句柄存在但尚未就绪时不得报断线；
+## 断线自动重连期间：连接句柄存在但尚未就绪时不得报断线；
 ## 只有句柄为空（真正断开）才提示并可重连。
 func _check_reconnect_entry() -> void:
 	_seed()

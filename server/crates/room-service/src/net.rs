@@ -252,8 +252,12 @@ pub enum RoomMessage {
         player_id: String,
         reply: oneshot::Sender<bool>,
     },
-    /// 大厅离开房间；同样受代次保护。
-    Leave { player_id: String, generation: u64 },
+    /// 离开房间；同样受代次保护，处理完成后回执，连接据此再处理下一条上行。
+    Leave {
+        player_id: String,
+        generation: u64,
+        reply: oneshot::Sender<()>,
+    },
     /// 一条已映射好的房间命令。
     Command(RoomCommand),
     /// 向房间内某个座位下发非房间消息（社交下行）。
@@ -332,8 +336,9 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
     let mut direct = SeatChannel::new();
     let floor = SeqFloor::default();
     let mut session: Option<Session> = None;
-    // (room_id, 房间入口, 本连接代次)
-    let mut room: Option<(String, mpsc::UnboundedSender<RoomMessage>, u64)> = None;
+    // 本连接当前挂接的房间 id：只是"这条 socket 是否是该房间下行登记者"的会话标记，
+    // 房间归属仍以注册表为准，不缓存房间入口。
+    let mut attached_room: Option<String> = None;
     // 社交下行等不经过房间的消息走控制通道，保证连接 task 是直接通道的唯一写者。
     let (control_tx, mut control_rx) = mpsc::channel::<ControlMessage>(OUTBOUND_CAPACITY);
     let conn_id = next_generation();
@@ -348,8 +353,11 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     }
                     ControlMessage::EnterRoom { room_id, seat } => {
                         let Some(authorized) = session.clone() else { continue; };
-                        // 匹配成局后玩家可能已自行创建/加入房间：以连接本地状态为准。
-                        if room.is_some() {
+                        // 匹配成局后玩家可能已自行创建/加入房间：以注册表成员关系为准。
+                        if let Some((current, _)) =
+                            current_room(&state, &authorized.player_id).await
+                            && current != room_id
+                        {
                             continue;
                         }
                         let Some(handle) = state.hub.lock().await.get(&room_id) else {
@@ -363,7 +371,6 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                             );
                             continue;
                         };
-                        let generation = next_generation();
                         // `MatchFound` 必须先于 `Attach` 编码：房间 task 一旦开始给该座位
                         // 推送，就会与本连接共用同一个序号下限。
                         let found = MatchFound {
@@ -375,9 +382,9 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                             player_id: authorized.player_id.clone(),
                             out: out_tx.clone(),
                             floor: floor.clone(),
-                            generation,
+                            generation: conn_id,
                         });
-                        room = Some((room_id, handle.tx, generation));
+                        attached_room = Some(room_id);
                         notify_presence(&state, &authorized.player_id).await;
                     }
                     ControlMessage::SessionReplaced => {
@@ -403,11 +410,22 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
             Ok(_) => continue,
         };
 
+        // 连接只绑定账号：每条消息按当前会话查一次房间入口，不缓存房间归属。
+        let room = match session.as_ref() {
+            Some(authorized) => current_room(&state, &authorized.player_id).await,
+            None => None,
+        };
+        // 只有本连接是该房间的下行登记者时才允许操作与房间内路由；同一账号的
+        // 第二条连接（令牌续登）只读注册表，不得串用第一条连接的大厅/对局状态。
+        let attached = room
+            .clone()
+            .filter(|(room_id, _)| attached_room.as_deref() == Some(room_id.as_str()));
+
         let envelope: ClientEnvelope = match serde_json::from_str(&text) {
             Ok(envelope) => envelope,
             Err(_) => {
                 route_error(
-                    &room,
+                    &attached,
                     session.as_ref(),
                     &out_tx,
                     &mut direct,
@@ -421,7 +439,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
         // 生成类型不校验 `v`：连接层显式拒绝非 v1，避免按 v1 语义执行 v2 载荷。
         if envelope.v.as_u64() != Some(1) {
             route_error(
-                &room,
+                &attached,
                 session.as_ref(),
                 &out_tx,
                 &mut direct,
@@ -435,7 +453,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
             Ok(message) => message,
             Err(error) => {
                 route_error(
-                    &room,
+                    &attached,
                     session.as_ref(),
                     &out_tx,
                     &mut direct,
@@ -449,17 +467,17 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
 
         match message {
             ClientMessage::AuthRequest(request) => {
-                // 入房后不允许在同一连接上重新认证：否则会切换 player_id 并破坏
-                // 该连接已使用的下行序号；重连应使用新连接 + token。
-                if room.is_some() {
+                // 同一连接只认证一次：连接只认账号，换身份或重连都应新开连接，
+                // 否则会切换 player_id 并破坏该连接已使用的下行序号。
+                if session.is_some() {
                     route_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
                         &floor,
                         "INVALID_STAGE",
-                        "已在房间中，不能重新认证",
+                        "已认证，不能重复认证",
                     );
                     continue;
                 }
@@ -598,10 +616,16 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         // 旧连接的 `Detach` 都进同一房间队列，代次先更新，迟到的
                         // `Detach` 会被忽略。
                         if is_new_login
-                            && let Some(taken_over) =
-                                takeover_room(&state, &authorized.player_id, &out_tx, &floor).await
+                            && let Some(taken_over) = takeover_room(
+                                &state,
+                                &authorized.player_id,
+                                conn_id,
+                                &out_tx,
+                                &floor,
+                            )
+                            .await
                         {
-                            room = Some(taken_over);
+                            attached_room = Some(taken_over);
                         }
                         // 同一连接内重新认证不踢自己；旧连接已无法消费控制消息时
                         // 令牌已失效，由心跳超时关闭，不回滚新登录。
@@ -765,7 +789,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         if let Some(current) = session.as_mut() {
                             current.avatar_id = request.avatar_id.to_string();
                         }
-                        if let Some((_, tx, _)) = room.clone() {
+                        if let Some((_, tx)) = &attached {
                             let _ = tx.send(RoomMessage::Command(RoomCommand::SetAvatar {
                                 player_id: authorized.player_id.clone(),
                                 avatar_id: request.avatar_id.to_string(),
@@ -807,7 +831,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         if let Some(current) = session.as_mut() {
                             current.display_name = display_name.clone();
                         }
-                        if let Some((_, tx, _)) = room.clone() {
+                        if let Some((_, tx)) = &attached {
                             let _ = tx.send(RoomMessage::Command(RoomCommand::SetDisplayName {
                                 player_id: authorized.player_id.clone(),
                                 display_name,
@@ -833,7 +857,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 if room.is_some() {
                     route_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -877,14 +901,13 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     },
                 );
                 spawn_room_task(state.clone(), created.id.clone(), seed, rx);
-                let generation = next_generation();
                 let _ = tx.send(RoomMessage::Attach {
                     player_id: authorized.player_id,
                     out: out_tx.clone(),
                     floor: floor.clone(),
-                    generation,
+                    generation: conn_id,
                 });
-                room = Some((created.id, tx, generation));
+                attached_room = Some(created.id);
             }
             ClientMessage::JoinRoom(request) => {
                 let Some(authorized) = session.clone() else {
@@ -900,7 +923,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 if room.is_some() {
                     route_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -919,10 +942,17 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 match joined {
                     Ok(room_id) => {
-                        match attach_joined_room(&state, room_id, &authorized, &out_tx, &floor)
-                            .await
+                        match attach_joined_room(
+                            &state,
+                            room_id.clone(),
+                            &authorized,
+                            conn_id,
+                            &out_tx,
+                            &floor,
+                        )
+                        .await
                         {
-                            Ok(attached) => room = Some(attached),
+                            Ok(()) => attached_room = Some(room_id),
                             Err((code, text)) => {
                                 send_error(&out_tx, &mut direct, &floor, code, text, false);
                             }
@@ -977,7 +1007,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 if room.is_some() {
                     route_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1001,10 +1031,17 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 };
                 match joined {
                     Ok(room_id) => {
-                        match attach_joined_room(&state, room_id, &authorized, &out_tx, &floor)
-                            .await
+                        match attach_joined_room(
+                            &state,
+                            room_id.clone(),
+                            &authorized,
+                            conn_id,
+                            &out_tx,
+                            &floor,
+                        )
+                        .await
                         {
-                            Ok(attached) => room = Some(attached),
+                            Ok(()) => attached_room = Some(room_id),
                             Err((code, text)) => {
                                 send_error(&out_tx, &mut direct, &floor, code, text, false);
                             }
@@ -1257,9 +1294,11 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 };
-                if room.is_some() {
+                // 本连接已经挂接房间时不再接受重连；新连接认证后没有挂接标记，
+                // 由 `roomId` 从 hub 找回房间 task。
+                if attached.is_some() {
                     route_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1298,16 +1337,15 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 }
-                let generation = next_generation();
                 let player_id = authorized.player_id;
                 let _ = handle.tx.send(RoomMessage::Reconnect {
                     player_id: player_id.clone(),
                     last_seq: request.last_seq,
                     out: out_tx.clone(),
                     floor: floor.clone(),
-                    generation,
+                    generation: conn_id,
                 });
-                room = Some((request.room_id, handle.tx, generation));
+                attached_room = Some(request.room_id);
                 // 认证时的社交视图可能落在旧连接上；重连登记完成后补发一份，
                 // 走房间通道保证与快照共用同一条序号序列。
                 notify_presence(&state, &player_id).await;
@@ -1324,7 +1362,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 };
-                let Some((_, tx, generation)) = room.take() else {
+                let Some((_, tx)) = &attached else {
                     send_error(
                         &out_tx,
                         &mut direct,
@@ -1335,10 +1373,27 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 };
-                let _ = tx.send(RoomMessage::Leave {
-                    player_id: authorized.player_id,
-                    generation,
-                });
+                // 等房间 task 完成成员关系清理再处理下一条上行：紧接着的建房/入队
+                // 依赖注册表已经反映离开，不能与 `Leave` 的处理竞速。
+                let (reply, left) = oneshot::channel();
+                if tx
+                    .send(RoomMessage::Leave {
+                        player_id: authorized.player_id.clone(),
+                        generation: conn_id,
+                        reply,
+                    })
+                    .is_err()
+                {
+                    // 房间 task 已停止：没有可离开的房间，按已离开处理。
+                    attached_room = None;
+                    continue;
+                }
+                let _ = time::timeout(SEAT_PROBE_TIMEOUT, left).await;
+                // 只有注册表确认已离开时才摘下标记；退房报错（例如阶段已切换）
+                // 说明仍在该房间，继续接收房间内下行。
+                if current_room(&state, &authorized.player_id).await.is_none() {
+                    attached_room = None;
+                }
             }
             ClientMessage::FriendRequest(request) => {
                 let Some(authorized) = session.clone() else {
@@ -1366,7 +1421,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         notify_social(&state, &targets).await;
                     }
                     Err(error) => route_social_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1397,7 +1452,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         .await;
                     }
                     Err(error) => route_social_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1426,7 +1481,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         .await;
                     }
                     Err(error) => route_social_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1533,7 +1588,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         send_protocol(&state, &request.friend_id, "FriendInvite", &message).await;
                     }
                     Err(error) => route_social_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1641,7 +1696,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         }
                     }
                     Err(error) => route_social_error(
-                        &room,
+                        &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
@@ -1662,7 +1717,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 };
-                let Some((_, tx, _)) = room.clone() else {
+                let Some((_, tx)) = &attached else {
                     send_error(
                         &out_tx,
                         &mut direct,
@@ -1677,7 +1732,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     Ok(message) => message,
                     Err((code, text)) => {
                         route_error(
-                            &room,
+                            &attached,
                             session.as_ref(),
                             &out_tx,
                             &mut direct,
@@ -1711,12 +1766,15 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
         notify_presence(&state, &authorized.player_id).await;
     }
 
-    if let Some((_, tx, generation)) = room {
+    // 只有本连接是该房间的下行登记者时才需要通知断线；房间退役、主动退房
+    // 或同一账号的旁路连接关闭都不应影响房间内其他连接。
+    if let Some(authorized) = session.as_ref()
+        && let Some((room_id, tx)) = current_room(&state, &authorized.player_id).await
+        && attached_room.as_deref() == Some(room_id.as_str())
+    {
         let _ = tx.send(RoomMessage::Detach {
-            player_id: session
-                .map(|authorized| authorized.player_id)
-                .unwrap_or_default(),
-            generation,
+            player_id: authorized.player_id.clone(),
+            generation: conn_id,
         });
     }
     drop(out_tx);
@@ -1725,16 +1783,34 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
     let _ = tokio::time::timeout(FLUSH_TIMEOUT, writer).await;
 }
 
+/// 账号当前所在房间的入口；连接只读注册表，不缓存房间归属。
+///
+/// 锁序与匹配、接管路径一致：先房间注册表，再 hub。
+async fn current_room(
+    state: &AppState,
+    player_id: &str,
+) -> Option<(String, mpsc::UnboundedSender<RoomMessage>)> {
+    let room_id = {
+        let rooms = state.rooms.lock().await;
+        rooms
+            .room_of_player(player_id)
+            .map(|(room, _)| room.id.clone())
+    }?;
+    let handle = state.hub.lock().await.get(&room_id)?;
+    Some((room_id, handle.tx.clone()))
+}
+
 /// 新登录接管账号当前房间：座位仍有效时按重连路径绑定新连接。
 ///
-/// 返回连接后续使用的房间上下文；账号不在房间、座位已弃权或探测超时都返回 `None`，
-/// 新客户端按正常流程进大厅。
+/// 账号不在房间、座位已弃权或探测超时都返回 `None`，新客户端按正常流程进大厅；
+/// 返回接管到的房间 id，连接只据此记录"本连接已挂接"的会话标记。
 async fn takeover_room(
     state: &AppState,
     player_id: &str,
+    generation: u64,
     out_tx: &mpsc::Sender<ServerEnvelope>,
     floor: &SeqFloor,
-) -> Option<(String, mpsc::UnboundedSender<RoomMessage>, u64)> {
+) -> Option<String> {
     let room_id = {
         let rooms = state.rooms.lock().await;
         rooms
@@ -1756,7 +1832,6 @@ async fn takeover_room(
     ) {
         return None;
     }
-    let generation = next_generation();
     let _ = handle.tx.send(RoomMessage::Reconnect {
         player_id: player_id.to_string(),
         last_seq: 0,
@@ -1764,7 +1839,7 @@ async fn takeover_room(
         floor: floor.clone(),
         generation,
     });
-    Some((room_id, handle.tx, generation))
+    Some(room_id)
 }
 
 /// 把已加入注册表的玩家接到房间 task；失败时回滚刚占的座位。
@@ -1772,9 +1847,10 @@ async fn attach_joined_room(
     state: &AppState,
     room_id: String,
     authorized: &Session,
+    generation: u64,
     out_tx: &mpsc::Sender<ServerEnvelope>,
     floor: &SeqFloor,
-) -> Result<(String, mpsc::UnboundedSender<RoomMessage>, u64), (&'static str, &'static str)> {
+) -> Result<(), (&'static str, &'static str)> {
     let Some(handle) = state.hub.lock().await.get(&room_id) else {
         // 先改注册表后查 hub：失败必须回滚刚加入的座位。
         let _ = state
@@ -1784,14 +1860,13 @@ async fn attach_joined_room(
             .leave(&room_id, &authorized.player_id);
         return Err(("ROOM_NOT_FOUND", "房间任务不存在"));
     };
-    let generation = next_generation();
     let _ = handle.tx.send(RoomMessage::Attach {
         player_id: authorized.player_id.clone(),
         out: out_tx.clone(),
         floor: floor.clone(),
         generation,
     });
-    Ok((room_id, handle.tx, generation))
+    Ok(())
 }
 
 /// 把非大厅入口的上行消息映射成房间消息。
@@ -1921,7 +1996,7 @@ fn send_error(
 /// `GameTask` 通道），避免连接层独立计数器产生倒退的 `seq`。
 /// 只有入房之前才走连接自己的 `direct` 通道。
 fn route_error(
-    room: &Option<(String, mpsc::UnboundedSender<RoomMessage>, u64)>,
+    room: &Option<(String, mpsc::UnboundedSender<RoomMessage>)>,
     session: Option<&Session>,
     out: &mpsc::Sender<ServerEnvelope>,
     direct: &mut SeatChannel,
@@ -1929,7 +2004,7 @@ fn route_error(
     code: &str,
     message: &str,
 ) {
-    if let Some((_, tx, _)) = room
+    if let Some((_, tx)) = room
         && let Some(authorized) = session
     {
         let _ = tx.send(RoomMessage::Command(RoomCommand::Error {
@@ -1944,7 +2019,7 @@ fn route_error(
 
 /// 把社交错误按当前连接状态下发：入房后走房间 task，入房前走直接通道。
 fn route_social_error(
-    room: &Option<(String, mpsc::UnboundedSender<RoomMessage>, u64)>,
+    room: &Option<(String, mpsc::UnboundedSender<RoomMessage>)>,
     session: Option<&Session>,
     out: &mpsc::Sender<ServerEnvelope>,
     direct: &mut SeatChannel,
@@ -2408,7 +2483,8 @@ impl RoomTask {
             RoomMessage::Leave {
                 player_id,
                 generation,
-            } => self.leave(player_id, generation).await,
+                reply,
+            } => self.leave(player_id, generation, reply).await,
             RoomMessage::Command(command) => self.on_command(command).await,
             RoomMessage::Push {
                 player_id,
@@ -2634,8 +2710,9 @@ impl RoomTask {
         }
     }
 
-    async fn leave(&mut self, player_id: String, generation: u64) {
+    async fn leave(&mut self, player_id: String, generation: u64, reply: oneshot::Sender<()>) {
         if self.senders.get(&player_id).map(|sender| sender.generation) != Some(generation) {
+            let _ = reply.send(());
             return;
         }
         if self.game.is_some() {
@@ -2660,6 +2737,7 @@ impl RoomTask {
                 "room-service: forfeit room={} player={} result=ok",
                 self.room_id, player_id
             );
+            let _ = reply.send(());
             return;
         }
         let result = {
@@ -2677,6 +2755,8 @@ impl RoomTask {
                 self.send_lobby_error(&player_id, &code, &message).await;
             }
         }
+        // 成员关系已处理完毕（成功或已不在房间），连接可以继续处理下一条上行。
+        let _ = reply.send(());
     }
 
     async fn on_command(&mut self, command: RoomCommand) {

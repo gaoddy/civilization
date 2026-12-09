@@ -238,7 +238,7 @@ func handle(type: String, payload: Dictionary) -> void:
 			clear_hero_pick()
 			reset_room()
 			room_closed_reason = reason
-			Net.send(Protocol.MSG_LEAVE_ROOM, {})
+			# 房间已在服务端退役（解散或被踢），账号成员关系已清理，不再补发 LeaveRoom。
 			room_closed.emit()
 		Protocol.MSG_ERROR:
 			last_error = payload

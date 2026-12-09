@@ -8,8 +8,8 @@
 ## 1. 连接生命周期
 
 - 单条 WebSocket 承载认证、大厅、房间、对局与好友消息；HTTP 只保留 `/healthz`。
-- 连接状态：`Connected` →（`AuthRequest`）→ `Authenticated` →（`Reconnect` 或创建/加入房间）→ `InRoom` → `Closed`。
-- 未认证连接 10 秒内断开；`Connected` 只接受 `AuthRequest`；`Reconnect` 只在 `Authenticated` 被接受。
+- 连接状态：`Connected` →（`AuthRequest`）→ `Authenticated` → `Closed`。连接只绑定账号；房间与对局归属是账号级的服务端状态，连接可跨房间、对局与对局结束持续存在。
+- 未认证连接 10 秒内断开；`Connected` 只接受 `AuthRequest`；同一连接只认证一次，`Reconnect` 与建房/加入只在已认证连接上处理。
 - 文本帧、UTF-8 JSON；单条 ≤ 256 KiB；不分片、不压缩。
 
 ## 2. 信封与序号

@@ -1866,6 +1866,77 @@ async fn host_dissolve_notifies_members_and_invalidates_code_over_real_ws() {
     println!("dissolve ok: code={code} invalidated");
 }
 
+/// 房间解散后连接只保留账号身份：同一连接可以直接再建房。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn same_connection_creates_after_dissolve() {
+    let addr = common::start_server().await;
+    let mut host = WsClient::connect(addr).await;
+    let (old_code, _host_id) = create_room_ws(&mut host, "ws-recreate-host").await;
+
+    host.send("DissolveRoom", json!({})).await;
+    assert_eq!(
+        host.recv_room_closed().await,
+        RoomClosedReason::Dissolved,
+        "房主应收到 dissolved"
+    );
+
+    host.send("CreateRoom", json!({})).await;
+    let created = host.recv_room_update().await;
+    assert_ne!(created.code, old_code, "应创建新房间");
+    assert_eq!(created.players.len(), 1, "新房只含房主");
+    println!("recreate after dissolve ok: code={}", created.code);
+}
+
+/// 被踢出房间后成员关系已清理，同一连接可以直接再建房。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn kicked_member_creates_on_same_connection() {
+    let addr = common::start_server().await;
+    let mut host = WsClient::connect(addr).await;
+    let (code, _host_id) = create_room_ws(&mut host, "ws-kick2-host").await;
+
+    let mut guest = WsClient::connect(addr).await;
+    let guest_id = authenticate_ws(&mut guest, "ws-kick2-guest").await;
+    guest.send("JoinRoom", json!({ "code": code })).await;
+    let _ = guest.recv_room_update().await;
+
+    host.send("KickMember", json!({ "targetPlayerId": guest_id }))
+        .await;
+    assert_eq!(
+        guest.recv_room_closed().await,
+        RoomClosedReason::Kicked,
+        "被移除者应收到 kicked"
+    );
+
+    guest.send("CreateRoom", json!({})).await;
+    let created = guest.recv_room_update().await;
+    assert_eq!(created.players.len(), 1, "被踢后应能直接建新房");
+    assert_eq!(created.players[0].player_id, guest_id);
+    println!("kicked member recreate ok: code={}", created.code);
+}
+
+/// 大厅退房后同一连接再建房；服务端在回执前已清理成员关系。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn same_connection_creates_after_leave() {
+    let addr = common::start_server().await;
+    let mut host = WsClient::connect(addr).await;
+    let (code, _host_id) = create_room_ws(&mut host, "ws-leave2-host").await;
+
+    let mut guest = WsClient::connect(addr).await;
+    let guest_id = authenticate_ws(&mut guest, "ws-leave2-guest").await;
+    guest.send("JoinRoom", json!({ "code": code })).await;
+    let _ = guest.recv_room_update().await;
+
+    guest.send("LeaveRoom", json!({})).await;
+    let after = host.recv_room_update().await;
+    assert_eq!(after.players.len(), 1, "退房后只剩房主");
+
+    guest.send("CreateRoom", json!({})).await;
+    let created = guest.recv_room_update().await;
+    assert_eq!(created.players.len(), 1, "退房后应能直接建新房");
+    assert_eq!(created.players[0].player_id, guest_id);
+    println!("leave then recreate ok: code={}", created.code);
+}
+
 #[test]
 fn create_room_is_not_ranked() {
     let clock = FixedClock::new(1_000_000);

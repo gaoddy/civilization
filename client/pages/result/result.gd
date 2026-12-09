@@ -86,8 +86,7 @@ func _my_place_text() -> String:
 
 
 func _on_confirm_pressed() -> void:
-	# 房间已在对局结束时销毁，点「确定」只做客户端导航：清本地状态后回大厅，
-	# 不再向服务端发送离开房间请求。
+	# 房间已在对局结束时销毁，点「确定」只做客户端导航：清本地状态后回大厅。
+	# 连接只绑定账号，保留原 WebSocket，回大厅可直接建房或加入。
 	GameStore.reset_room()
-	Net.relogin()
 	UINavigation.navigate(self, UINavigation.PAGE_LOBBY)

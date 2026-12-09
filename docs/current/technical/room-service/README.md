@@ -60,7 +60,8 @@ protocol/
 - 连接拓扑：每个连接一个读端 task 与一个写端 task；每个房间一个房间 task（单写者，独占 `Room`/`GameTask` 可变状态）。连接层从不直接改房间状态，只投递 `RoomMessage`。
 - 上行统一为 `ClientEnvelope { v, id, type, ts, payload }`。**生成类型不校验 `v`**：连接层显式拒绝 `v != 1`，回 `BAD_PAYLOAD`（`不支持的协议版本`）后关闭连接，避免按 v1 语义执行 v2 载荷。
 - `envelope.parse()` 按 `type` 判别并校验 `payload` 结构；未知 `type` 回 `UNKNOWN_TYPE`，载荷不匹配回 `BAD_PAYLOAD`（`上行载荷与类型不匹配`），两者都继续读下一条，不关闭连接。
-- 未入房时，连接层错误走连接自己的 `SeatChannel`；入房后一律经房间 task 走该座位的统一下行通道，保证序号跨来源单调。
+- 连接只绑定账号：连接持有认证会话与 `conn_id`，不保存房间入口；`Attach`/`Reconnect`/`Detach`/`Leave` 统一用 `conn_id` 作代次，账号的房间归属由 `RoomRegistry::room_of_player` 解析。每条上行先按账号查一次当前房间，再决定命令投递与错误通道。
+- 账号不在房间时，连接层错误走连接自己的 `SeatChannel`；在房间中时一律经房间 task 走该座位的统一下行通道，保证序号跨来源单调。
 
 ### 3.1 展示内容下发
 
@@ -79,7 +80,7 @@ protocol/
 
 - 认证：手机号 + 开发验证码 `123456` 或令牌续登；手机号经 `AccountStore` 解析为持久化账号（`playerId`、6 位玩家编号、展示名），同一手机号重新登录恢复同一账号；`playerId`/`token` 为服务端生成的不可预测串，不暴露手机号。认证结果同时下发 6 位数字 `playerCode`，好友申请按编号定位玩家。会话有效期 24 小时（`SESSION_TTL_MS`），过期在下次访问或 `purge_expired` 时清除，M1 不跑后台清理任务；会话仍是进程内状态，不落盘。
 - 单客户端登录：同一账号只保留最新一次登录签发的令牌，`SessionStore::issue` 写入新会话前先删除旧令牌；旧令牌此后再认证返回 `TOKEN_EXPIRED`。令牌续登（`AuthRequest` 的 token 分支）不经过签发，不轮换令牌，也不算新登录。
-- 顶号与接管：新登录认证成功后先按 `RoomRegistry::room_of_player` 找回账号当前房间，经 `RoomMessage::IsSeatActive` 探测座位（对局中要求未弃权，大厅要求仍有座位，500ms 超时按无效），有效则发 `RoomMessage::Reconnect` 复用重连路径接管，再把连接的本地房间上下文指向该房间；随后向被替换的旧连接 `try_send(ControlMessage::SessionReplaced)`，旧连接下发 `SESSION_REPLACED` 后关闭。令牌续登不向旧连接发顶号通知，只替换登记。接管消息先于旧连接的 `Detach` 进入房间队列，房间内代次先更新，迟到的 `Detach` 被忽略；已弃权的座位不接管，新客户端进大厅。
+- 顶号与接管：新登录认证成功后先按 `RoomRegistry::room_of_player` 找回账号当前房间，经 `RoomMessage::IsSeatActive` 探测座位（对局中要求未弃权，大厅要求仍有座位，500ms 超时按无效），有效则发 `RoomMessage::Reconnect`（代次为新连接的 `conn_id`）复用重连路径接管；随后向被替换的旧连接 `try_send(ControlMessage::SessionReplaced)`，旧连接下发 `SESSION_REPLACED` 后关闭。令牌续登不向旧连接发顶号通知，只替换登记。接管消息先于旧连接的 `Detach` 进入房间队列，房间内代次先更新，迟到的 `Detach` 被忽略；已弃权的座位不接管，新客户端进大厅。
 - 建房：创建者坐 0 号座位并成为房主；房间码为 6 位大写字母数字，字母表排除易混字符 `0O1I`，首个房间码 `222222`。对局种子由房间码经 FNV-1a 64 位派生（`seed_for_code`）。
 - 房间玩法：建房时用房间码种子调用 `rule_engine::playstyles::draw(seed_for_code(code))`，抽取 5 个玩法存入 `RoomState.playstyles`；大厅期间与断线重连保持不变。对局结束即销毁房间，不再重抽。玩法必须早于英雄候选确定，因此抽取时点在房间创建，而不是 `Engine::new`。
 - 入房：坐最小空位；同一玩家重复加入同一房间幂等。非 `Lobby` 阶段成员集合冻结，加入/准备/离开返回 `INVALID_STAGE`；`StartGame` 只在 `Lobby` 有效。
@@ -96,7 +97,7 @@ protocol/
 - 解散：`DissolveRoom{}` 映射为 `RoomCommand::Dissolve`；仅房主、仅 `Lobby`。成功后注册表同时删除 `rooms` 与 `by_code`，所有成员收到 `RoomClosed{reason:"dissolved"}`，房间码立即失效；房间 task 由 `retire_if_done` 回收。
 - 开局：房主发送 `StartGame` 后，`prepare_start` 校验房主、`Lobby` 阶段、至少 1 名真人且全部准备、补位开启或已有 8 名真人；`commit_start` 补入机器人并写入候选，房间 task 进入 `HeroPick` 阶段并逐座位下发 `HeroPickStarted`；选英雄完成后下发 `GameStarted` 进入 `Recruit`。
 - `GameTask::new` 接收房间已抽好的 5 个玩法，开局原样传给 `Engine::new(catalog, seed, playstyles)`；同一局内 `GameOver.seed` 不变，断线重连复用同一组玩法。
-- 对局结束即销毁：`RoomTask::deliver_excluding` 投递完 `GameOver` 后 `self.game.take()`、清空发送端并调用 `RoomRegistry::remove(room_id)`；房间码随之失效，`retire_if_done` 在下一轮发现注册表已无房间，摘除 `hub` 条目并结束 task。不保留等待区，也不重置给下一局。
+- 对局结束即销毁：`RoomTask::deliver_excluding` 投递完 `GameOver` 后 `self.game.take()`、清空发送端并调用 `RoomRegistry::remove(room_id)`；房间码随之失效，`retire_if_done` 在下一轮发现注册表已无房间，摘除 `hub` 条目并结束 task。不保留等待区，也不重置给下一局。注册表删除后账号不再属于任何房间，连接无需重连即可继续建房、加入或匹配。
 - 对局中主动退出：对局阶段收到 `LeaveRoom` 时 `RoomTask.leave` 转成 `RoomCommand::Forfeit`；规则引擎 `settle::forfeit` 把未淘汰座位置 `hp = 0`、`eliminated = true`，把座位插到 `ranking` 最前（最近出局在前），发出 `PlayerEliminated{place: 当时存活人数}`；只剩 1 名未淘汰者时立即补齐排名并进入 `GameOver`。已淘汰座位再次退出返回空事件。退出者发送端立即移除、停止接收该局消息；注册表同时标记该账号已离开房间（`RoomRegistry::mark_departed`），`room_of_player` 不再命中，因此账号可立即建房、加入或匹配，重登录也不再接管旧局。座位本身保留到本局结束参与结算，房间销毁时一并消失。
 - 房间 task 在 `hub` 条目被摘除后退出：`RoomTask::retire_if_done` 只在注册表已无该房间时摘除 `hub` 条目并结束循环。对局结束、解散与大厅最后一人离开都会删除注册表房间，task 随之退出。
 
@@ -111,7 +112,7 @@ protocol/
 - 删除：`FriendRemove{friendId}` 双向解除；非好友回 `NOT_FRIENDS`。
 - 最近对局：对局开始时按参战座位记录，每名玩家保留最近 20 名同局玩家，同一人只保留最近一次，最新的在前。
 - 在线状态：`online`（已认证且连接在）、`inGame`（座位处于 `Recruit`/`Combat`）、`offline`。好友列表按 online → inGame → offline、展示名首字符、`playerId` 排序。
-- 连接登记：认证成功后把连接登记进 `ConnectionRegistry`（`playerId` → 控制通道 + 代次），断开时按代次移除；`is_online` 与房间注册表共同决定好友状态。`insert` 返回被替换的旧连接：新登录据此向旧连接发 `SessionReplaced`，同一连接内重新认证不踢自己。
+- 连接登记：认证成功后把连接登记进 `ConnectionRegistry`（`playerId` → 控制通道 + 代次），断开时按代次移除；`is_online` 与房间注册表共同决定好友状态。`insert` 返回被替换的旧连接：新登录据此向旧连接发 `SessionReplaced`；同一连接的重复认证被拒绝，不触发替换。
 - 推送路由：房间内玩家的社交消息投递到房间 task（`RoomMessage::Push`），由房间单写者写回该座位，序号与对局消息共用同一条通道；房间外走连接的控制通道（`ControlMessage`）。锁顺序固定为 connections → rooms → social，避免死锁。
 - 邀请：`InviteToRoom{friendId}` 只在本人处于 `Lobby` 阶段房间、房间未满、对方在线且不在任何房间时成功，否则回 `NOT_IN_ROOM` / `INVALID_STAGE` / `ROOM_FULL` / `FRIEND_OFFLINE` / `FRIEND_BUSY`；邀请 60 秒过期。
 - 接受：被邀请方收 `FriendInvite{inviteId, fromPlayerId, fromDisplayName, fromPlayerCode, roomCode, expiresAt}`；`RespondInvite{inviteId, accept}` 后服务端重新校验房间仍在大厅且未满，通过则给被邀请方 `InviteAccepted{inviteId, roomCode}`、给邀请方 `FriendInviteResult{inviteId, accepted, reason}`。客户端收到 `InviteAccepted` 后自行发普通 `JoinRoom{code}` 入房，房间 task 不跨任务挂载连接。

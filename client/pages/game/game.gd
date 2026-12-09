@@ -1140,12 +1140,12 @@ func _on_notice_acknowledged() -> void:
 		_show_connection_notice()
 
 
-## 对局内主动退出：先发 `LeaveRoom` 由服务端按弃权结算，再清房间并用令牌重连回大厅。
+## 对局内主动退出：先发 `LeaveRoom` 由服务端按弃权结算，再清房间回大厅。
+## 服务端在回执前已把账号移出房间，连接保留，可直接再建房或加入。
 func _on_leave_game() -> void:
 	Net.send(Protocol.MSG_LEAVE_ROOM, {})
 	_guide.hide()
 	GameStore.reset_room()
-	Net.relogin()
 	UINavigation.navigate(self, UINavigation.PAGE_LOBBY)
 
 
