@@ -121,6 +121,24 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 两包各出 6 张（1:1 氛围图 + 桌面/平板/手机分区材质），成品已落在 `client/assets/packs/china_ink/` 与 `client/assets/packs/china_palace/`，氛围图缩到 512×512；二十八宿星图与纯平面俯视长城带按最新一版重出，按 §4 检查无边框、无内框、无横贯直线、四角亮度一致、分区过渡与控件矩形偏差不超过约 2%。
 
+两包另各出 1 张座位栏框与 1 张手牌卷轴，按 §3.1 的同一足迹合成进底图（框：桌面/平板 `88×700` 于 `x 16, y 12`，手机 `88×530` 于 `x 6, y 6`；卷轴：仅桌面 `1164×176` 于 `x 108, y 544`，平板与手机与默认包一致不合成）。两张素材都用 `background: "transparent"` 直出透明 PNG，不再走绿幕抠图；框 `512×4096`、卷轴 `3072×464`（在 `3072×512` 基础上压到目标的 6.61:1），单张 $0.016；宫阙框带 1 张参考图，计 $0.0224。素材为临时产物、不入库，成品底图即真源；合成时按 alpha 边界裁切后 LANCZOS 缩放到足迹尺寸再 `alpha_composite`。宫阙框以用户提供的故宫实景照片为参考图（`image_urls` 临时上传、不入库）：朱漆圆柱、金箍、上下彩画枋带、近黑朱红内板；水墨框为风化石灰木柱、深墨内板、云纹雕刻。卷轴：水墨版冷调宣纸 + 深木轴头，宫阙版暖米绢帛 + 朱漆金箍轴头。
+
+```text
+Narrow vertical frame asset for a dark strategy game UI, front view, flat orthographic, isolated on a fully transparent background, nothing outside the frame. Chinese imperial palace style based on the reference photograph: two slim vermilion-lacquered round pillars run down the left and right edges with thin carved gold rings and small gold capitals; the top and bottom ends carry shallow painted bracket bands in deep green, teal blue and imperial gold (Chinese polychrome beam painting), simplified into bold flat shapes; between the pillars a very dark lacquered panel, near-black maroon, clean and quiet so white seat rows stay readable. The frame fills the image edge to edge vertically and spans the full width; symmetrical; flat illustration with subtle painted texture, no photorealism, no perspective, no courtyard, no sky, no trees, no people, no text, no letters, no symbols, no shadow outside the frame.
+```
+
+```text
+Narrow vertical frame asset for a dark strategy game UI, front view, flat orthographic, isolated on a fully transparent background, nothing outside the frame. A tall slim Chinese ink-wash style border: a dark ink-wash wooden panel fills the center, flanked by two slim weathered wood pilasters in muted grey-brown with faint ink grain and a small stylised cloud-scroll carving near the top and bottom; the frame runs edge to edge vertically, symmetrical, quiet and low-luminance, dark enough for white seat rows. No text, no letters, no symbols, no figures, no scenery, no bright glow, no shadow outside the frame.
+```
+
+```text
+One complete horizontal Chinese hand-scroll, fully unrolled, front view, flat orthographic, no perspective, isolated on a fully transparent background, nothing outside the scroll. Cool pale rice-paper sheet with faint ink fibre, two dark wooden roller ends at the left and right, a thin silk border along the top and bottom edges, subtle ink-wash shading, empty clean center for cards, low-luminance. No text, no letters, no numbers, no symbols, no seals, no figures, no scenery, no shadow, no glow, no reflections.
+```
+
+```text
+One complete horizontal Chinese hand-scroll, fully unrolled, front view, flat orthographic, no perspective, isolated on a fully transparent background, nothing outside the scroll. Warm rice-silk sheet with faint fibre, two vermilion lacquered roller ends with thin imperial-gold bands at the left and right, a thin gold-edged silk border along the top and bottom edges, subtle warm shading, empty clean center for cards, low-luminance. No text, no letters, no numbers, no symbols, no seals, no figures, no scenery, no shadow, no glow, no reflections.
+```
+
 ## 4. 后处理与筛选
 
 1. 下载原图后用 `sips -z <高> <宽>` 缩放到目标尺寸，不裁切。
@@ -139,4 +157,5 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - 中国风包长城带实测约在 35–47%（水墨桌面约 35–44%、宫阙桌面约 40–47%，手机随分档下移），与默认包河道带和 `RecruitRiver` 的位置接近；带为纯平面俯视的墙顶走道（可见上下两侧垛口与两端平置方形敌楼），无立面、侧墙与阴影纵深。顶部星图为二十八宿星官金线，水墨版带星宿名称小字；亮度低，不干扰右上工具组。两包均无内框与横贯装饰线。
 - 座位栏框与 `PlayersPanel` 面板矩形重合（桌面/平板 `x 16–104, y 12–712`，手机 `x 6–94, y 6–536`）：石柱各 12px 落在面板内容内边距内，内板 64px 与座位行对齐，头像不再压住石柱。`PlayersPanel` 本身改为透明面板（只保留 12px 内边距），框完全由底图提供。旧记录里「罗盘允许出现在棋盘带」「卷轴与手牌区基本重合」「顶部仍有约 8% 纸张上沿」三条不再适用，已由本轮结果替换。
 - 手牌卷轴只合成在桌面底图（`x 108–1272, y 544–720`），卷轴顶边距手牌卡上沿 22px、底边到页面底边；两端卷轴头各约 22px，手牌卡在卷轴中央纸面上。平板与手机尚未合成，沿用原底图。
+- 中国风包的座位栏框与卷轴按同一足迹合成：框左右柱落在 12px 内边距内、内板与座位行对齐；卷轴只合桌面，平板与手机沿用无卷轴的底图。水墨框底部左角带一枚约 1px 的朱砂印章（缩到 88px 后不可辨），宫阙框无文字；水墨卷轴两端有小块墨晕，均落在手牌卡区之外。
 - 平板与桌面构图同构，仅羊皮纸更暖、纹样更疏；三端都为独立出图，不互相复制。
