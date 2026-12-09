@@ -129,11 +129,12 @@ client-smoke: client-import
 	fi
 
 # 客户端构建环境：local / dev / prod，默认 local。ENV 与 env 等价，同时传且值不同直接失败。
-# local 写空配置，客户端运行时按平台回落本机调试地址；dev 写开发公网入口；prod 读正式地址
-# （当前为空，配置前运行或导出直接失败，避免把开发包当正式包）。
+# 默认地址来自 client/generated/build_config.gd 的 SERVER_URLS 表（随仓库提交）；显式传
+# CLIENT_DEV_SERVER_URL / CLIENT_PROD_SERVER_URL 可覆盖。prod 默认仍为空，配置前运行或导出
+# 直接失败，避免把开发包当正式包。
 # 定义放在运行参数之前：client-run 的前置依赖在解析期就要读取 CLIENT_ENV。
-CLIENT_DEV_SERVER_URL ?= wss://civilization.satori.host/ws
-CLIENT_PROD_SERVER_URL ?=
+CLIENT_DEV_SERVER_URL ?= $(shell $(PYTHON) scripts/gen_build_config.py --print-url dev)
+CLIENT_PROD_SERVER_URL ?= $(shell $(PYTHON) scripts/gen_build_config.py --print-url prod)
 CLIENT_ENV = $(if $(and $(filter command line environment,$(origin ENV)),$(strip $(ENV))),$(strip $(ENV)),$(if $(and $(filter command line environment,$(origin env)),$(strip $(env))),$(strip $(env)),local))
 CLIENT_SERVER_URL = $(if $(filter prod,$(CLIENT_ENV)),$(CLIENT_PROD_SERVER_URL),$(if $(filter dev,$(CLIENT_ENV)),$(CLIENT_DEV_SERVER_URL),))
 CLIENT_REQUIRE_SERVER = $(if $(filter prod,$(CLIENT_ENV)),--require-server,$(if $(filter dev,$(CLIENT_ENV)),--require-url,))
@@ -180,12 +181,13 @@ client-run-check:
 	@$(if $(filter 0 1,$(LOCAL_SERVER)),,$(error LOCAL_SERVER 只能是 0 或 1，收到：$(LOCAL_SERVER)))
 	@$(if $(strip $(WIDTH)),$(if $(strip $(HEIGHT)),,$(error WIDTH 与 HEIGHT 需同时传入正整数)),$(if $(strip $(HEIGHT)),$(error WIDTH 与 HEIGHT 需同时传入正整数),))
 
-# 编辑器运行接受 ENV：local 写空配置并回落本机地址；dev/prod 在启动前临时写入对应
-# BuildConfig.SERVER_URL，退出后由 EXIT trap 恢复。dev/prod 默认不启本地服务端。
+# 编辑器运行接受 ENV：启动前写入当前环境、地址与构建元数据，退出后由 EXIT trap 恢复提交版，
+# 上一次中断残留的临时配置也会被覆盖。local 写空地址并回落本机；dev/prod 默认不启本地服务端。
 _client-run-macos: client-env-check client-import $(if $(filter 1,$(LOCAL_SERVER)),server-build)
 	@set -e; \
-	if [ "$(CLIENT_ENV)" != "local" ]; then $(CLIENT_BACKUP_CONFIG); fi; \
-	SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
+	env="$(CLIENT_ENV)"; \
+	$(CLIENT_BACKUP_CONFIG); \
+	SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" BUILD_ENV="$$env" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
 	w="$(CLIENT_RUN_WIDTH)"; h="$(CLIENT_RUN_HEIGHT)"; \
 	if [ -n "$$w" ] || [ -n "$$h" ]; then \
 	  case "$$w" in ''|*[!0-9]*) echo "WIDTH 与 HEIGHT 需同时传入正整数：make client-run WIDTH=960 HEIGHT=540" >&2; exit 1 ;; esac; \

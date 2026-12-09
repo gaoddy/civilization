@@ -119,6 +119,16 @@ class ClientBuildEnvTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn(DEV_URL, self._gen_line(proc))
 
+    def test_editor_run_bakes_build_env(self):
+        """编辑器 dev 运行同时写入环境、地址与构建元数据，退出后由 trap 恢复。"""
+        proc = self._run_make(["-n", "client-run", "ENV=dev"])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('env="dev"', proc.stdout)
+        line = self._gen_line(proc)
+        self.assertIn(f'SERVER_URL="{DEV_URL}"', line)
+        self.assertIn('BUILD_ENV="$env"', line)
+        self.assertIn("--require-url", line)
+
     def test_dry_run_uses_configured_prod_url(self):
         proc = self._run_make(
             ["-n", "client-export", "ENV=prod", "CLIENT_PROD_SERVER_URL=wss://civilization.example/ws"]

@@ -16,7 +16,7 @@
 | `make release-macos-notarize ENV=dev\|prod` | 检查凭证 → 导出 Steam 包 → `client-sign-steam` 签名 → `fastlane macos notarize` 提交公证并 staple |
 
 - 三个发布目标都要求显式 `ENV=dev` 或 `ENV=prod`；不传或传其它值在配方开始前失败。`release-setup` 不受 `ENV` 门禁。
-- iOS / Android：`ENV` 决定客户端连接地址的构建配置，规则与普通导出一致；`ENV=dev` 使用 `CLIENT_DEV_SERVER_URL`（有默认值），`ENV=prod` 需要 `CLIENT_PROD_SERVER_URL`（可在 `release-env.sh` 或外部环境提供，source 后由嵌套的 `client-env-check` 校验）。
+- iOS / Android：`ENV` 决定客户端连接地址的构建配置，规则与普通导出一致；`ENV=dev` 默认取 `build_config.gd` 的 `SERVER_URLS.dev`，可用 `CLIENT_DEV_SERVER_URL` 覆盖；`ENV=prod` 需要 `SERVER_URLS.prod` 或 `CLIENT_PROD_SERVER_URL`（可在 `release-env.sh` 或外部环境提供，source 后由嵌套的 `client-env-check` 校验）。
 - macOS：`ENV` 只作为发布门禁，不影响构建配置；Steam 包的服务端地址由 `SERVER_URL` 提供，不调用 `client-env-check`。
 - 凭证在 Godot 导出之前检查，缺变量时不会触发耗时导出。
 - fastlane 负责 iOS 的 gym 构建/签名与 TestFlight 上传、Android 上传、macOS 公证；Godot 导出以及 Android/macOS 的签名仍由根 `make` 与现有脚本完成。
@@ -41,6 +41,7 @@ APP_STORE_CONNECT_API_KEY_PATH="$HOME/Library/Application Support/Civilization/k
 GOOGLE_PLAY_JSON_KEY="$HOME/Library/Application Support/Civilization/keys/google-play.json"
 
 # iOS / Android 发布构建的服务端地址（macOS Steam 包不用，改用 SERVER_URL）
+# 留空时用 client/generated/build_config.gd 的 SERVER_URLS 表；这里写的值优先。
 CLIENT_DEV_SERVER_URL="wss://<开发服务端地址>/ws"
 CLIENT_PROD_SERVER_URL="wss://<发布服务端地址>/ws"
 
@@ -61,8 +62,8 @@ CODESIGN_IDENTITY="Developer ID Application: <名称> (<TEAMID>)"
 | `ANDROID_KEYSTORE_PATH` | Android | release keystore 路径 |
 | `ANDROID_KEYSTORE_USER` | Android | keystore alias |
 | `ANDROID_KEYSTORE_PASSWORD` | Android | keystore 口令 |
-| `CLIENT_DEV_SERVER_URL` | iOS、Android | `ENV=dev` 的构建服务端地址；可选，缺省用 `make/client.mk` 的默认开发地址 |
-| `CLIENT_PROD_SERVER_URL` | iOS、Android | `ENV=prod` 的构建服务端地址，必填；macOS 不用，Steam 包改读 `SERVER_URL` |
+| `CLIENT_DEV_SERVER_URL` | iOS、Android | `ENV=dev` 的构建服务端地址；可选，缺省用 `build_config.gd` 的 `SERVER_URLS.dev` |
+| `CLIENT_PROD_SERVER_URL` | iOS、Android | `ENV=prod` 的构建服务端地址，与 `SERVER_URLS.prod` 二选一必填；macOS 不用，Steam 包改读 `SERVER_URL` |
 | `SERVER_URL` | macOS | 写入 Steam 构建配置的服务端地址 |
 | `STEAM_APP_ID` | macOS | Steam App ID，写入构建戳记 |
 | `CODESIGN_IDENTITY` | macOS | Developer ID Application 签名身份 |

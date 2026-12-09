@@ -14,12 +14,12 @@
 | `client/platform/dev_backend.gd` | 非 Steam 构建与测试用的空实现 |
 | `client/platform/steam_backend.gd` | 唯一调用 Steam 单例的位置；票据、大厅与统计均在此封装 |
 | `client/autoload/game_store.gd` | 账号视图、Steam 登录、绑定、邀请 token、成就状态与幂等记录 |
-| `client/autoload/ws_client.gd` | `BuildConfig.SERVER_URL` 优先；Steam 构建回落到桌面地址 |
+| `client/autoload/ws_client.gd` | `BuildConfig.server_url()` 优先（构建写入的地址或 `SERVER_URLS` 表默认值）；Steam 构建回落到桌面地址 |
 | `client/pages/login/` | Steam 渠道自动登录、失败文案与重试/退出；非 Steam 保持手机号表单 |
 | `client/pages/account/` | 账号页与手机号绑定 |
 | `client/pages/lobby/lobby_left_actions.gd` | Steam 渠道的大厅「账号」入口 |
 | `client/pages/room/room_action_bar.gd` | Steam 渠道的「邀请 Steam 好友」入口 |
-| `client/generated/build_config.gd` | 由 `scripts/gen_build_config.py` 生成；编辑器与本地调试为空配置，release 导出写入构建环境地址 |
+| `client/generated/build_config.gd` | 随仓库提交，`SERVER_URLS` 表保存 local / dev / prod 默认地址；构建期由 `scripts/gen_build_config.py` 改写当前环境地址与构建元数据，结束后恢复 |
 
 - 渠道由导出预设的 `custom_features="steam"` 决定（`OS.has_feature("steam")`）；GDExtension 通过 `Engine.has_singleton("Steam")` 动态获取，不注册 autoload。
 - 票据：`getAuthTicketForWebApi("civilization")` 后等待信号，10 秒超时；登录整体 12 秒超时。票据无效或 Steam 不可用只重试，不切换手机号。

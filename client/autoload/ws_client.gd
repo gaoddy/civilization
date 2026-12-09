@@ -34,14 +34,14 @@ func connect_to(target_url: String) -> void:
 
 
 ## 当前平台的默认调试地址：桌面端连本机，移动端连局域网内的开发机。
-## 发布构建优先使用生成的 `BuildConfig.SERVER_URL`（必须 `wss://`）。
+## 发布构建优先使用 `BuildConfig.server_url()`（构建写入的地址或环境表默认值，必须 `wss://`）。
 static func default_url() -> String:
 	return default_url_for(OS.has_feature("mobile"), OS.has_feature("steam"))
 
 
 ## 平台到默认地址的纯函数，供冒烟按平台直接断言。
 static func default_url_for(mobile: bool, steam := false) -> String:
-	var configured := str(BuildConfig.SERVER_URL).strip_edges()
+	var configured := BuildConfig.server_url().strip_edges()
 	if configured != "":
 		return configured
 	if steam:

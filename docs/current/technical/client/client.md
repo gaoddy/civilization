@@ -325,17 +325,17 @@ client/
 | `make font-subset` | 由全部语言文本表 + ASCII + GB2312 生成内置字体子集 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
 | `make client-import` | 导入客户端工程，默认用 `godot --headless --path client --import`（CPU 压缩）；`CLIENT_IMPORT_GPU=1` 改走非无头导入（仅 S3TC/HDR 纹理能用 GPU 压缩），`auto` 按图形会话自动判断。PNG 纹理导入本身走线程池，见 §10 |
 | `make client-cache-copy` | 从主检出复制 `client/.godot/imported` 与源文件仍存在的 `*.import` 旁车到当前 worktree；`client-import` 已在新 worktree 首次运行时自动播种，本目标保留严格语义：在主检出执行时为空跑，主检出缺缓存时失败并提示先执行 `client-import`，见 §10 |
-| `make client-run` | 先导入再启动桌面客户端；新增或改名 `class_name` 脚本后必须走这个入口，否则沿用旧全局类缓存。`DEVICE` 取 `phone`、`tablet`、`desktop` 时按该设备档位运行，取 `iphone`、`ipad` 时同时套用验收机横屏尺寸；同时传 `WIDTH=<宽> HEIGHT=<高>` 时按指定像素开窗并覆盖预设尺寸。显式传入 `DEVICE` 且环境为 `local` 时默认内嵌启动本机服务端与 7 个机器人（`LOCAL_SERVER=1`），`dev`/`prod` 与不传 `DEVICE` 时保持关闭；也可用 `LOCAL_SERVER=0/1` 显式覆盖。运行前按 `ENV`/`env` 写入连接地址：`local` 为空配置，`dev`/`prod` 临时写入对应 `BuildConfig.SERVER_URL` 并在退出后恢复。`PLATFORM=ios` 改为导出并安装到真机，见 §5、§9 |
+| `make client-run` | 先导入再启动桌面客户端；新增或改名 `class_name` 脚本后必须走这个入口，否则沿用旧全局类缓存。`DEVICE` 取 `phone`、`tablet`、`desktop` 时按该设备档位运行，取 `iphone`、`ipad` 时同时套用验收机横屏尺寸；同时传 `WIDTH=<宽> HEIGHT=<高>` 时按指定像素开窗并覆盖预设尺寸。显式传入 `DEVICE` 且环境为 `local` 时默认内嵌启动本机服务端与 7 个机器人（`LOCAL_SERVER=1`），`dev`/`prod` 与不传 `DEVICE` 时保持关闭；也可用 `LOCAL_SERVER=0/1` 显式覆盖。运行前按 `ENV`/`env` 选地址：`local` 直接使用提交版空配置；`dev`/`prod` 临时写入 `SERVER_URL`、`BUILD_ENV` 与构建元数据，并在退出后恢复。`PLATFORM=ios` 改为导出并安装到真机，见 §5、§9 |
 | `make client-run PLATFORM=ios` | 导出 iOS 签名包后用 `xcrun devicectl` 安装到真机并启动；默认第一台已连接的 iPhone，`IOS_DEVICE_TYPE=ipad` 改选第一台已连接的 iPad，`IOS_DEVICE` 指定具体设备（设备名或 UDID），`IOS_LAUNCH=0` 只安装。自动选择只认真机，已启动的模拟器不参与（设备包在模拟器上无法启动） |
-| `make run-<设备>-<环境>` | `client-run` 的设备与环境别名：设备取 `desktop` / `iphone` / `ipad` / `phone` / `tablet`，环境取 `local` / `dev` / `prod`，共 15 个（如 `run-desktop-dev`、`run-iphone-local`）。设备含义同 `DEVICE`；`local` 默认内嵌本地服务，`dev` / `prod` 默认不启本地服务，并在启动前临时写入对应地址、退出后恢复。`make run` 等价于不带参数的 `client-run` |
+| `make run-<设备>-<环境>` | `client-run` 的设备与环境别名：设备取 `desktop` / `iphone` / `ipad` / `phone` / `tablet`，环境取 `local` / `dev` / `prod`，共 15 个（如 `run-desktop-dev`、`run-iphone-local`）。设备含义同 `DEVICE`；`local` 默认内嵌本地服务，`dev` / `prod` 默认不启本地服务，并在启动前临时写入对应地址与环境、退出后恢复。`make run` 等价于不带参数的 `client-run` |
 | `make run-iphone` / `run-ipad` / `run-desktop` / `run-phone` / `run-tablet` | 旧设备别名，保留为对应 `local` 快捷入口（等价于 `run-<设备>-local`）；`run-iphone` 与 `run-ipad` 同时套用验收机尺寸 |
-| `make run-ios-<设备>-<环境>` | 同时固定 `PLATFORM=ios`、设备类型与 `ENV`：设备取 `iphone` / `ipad`，环境取 `local` / `dev` / `prod`，共 6 个（如 `run-ios-ipad-dev`）。设备类型交给脚本自动选已连接的同类型真机（不含模拟器），`IOS_DEVICE` 仍可覆盖具体设备；`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `CLIENT_PROD_SERVER_URL` |
+| `make run-ios-<设备>-<环境>` | 同时固定 `PLATFORM=ios`、设备类型与 `ENV`：设备取 `iphone` / `ipad`，环境取 `local` / `dev` / `prod`，共 6 个（如 `run-ios-ipad-dev`）。设备类型交给脚本自动选已连接的同类型真机（不含模拟器），`IOS_DEVICE` 仍可覆盖具体设备；`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `SERVER_URLS` 表的 prod 或 `CLIENT_PROD_SERVER_URL` |
 | `make run-ios` | 旧真机别名，保留为 `run-ios-iphone-local`（默认 iPhone） |
 | `make export-macos` / `export-local` / `export-steam` / `export-ios` / `export-android` / `export-aab` | `client-export` 的平台别名，分别固定 `PLATFORM=`；`export-aab` 同时设 `AAB=1`。`make export` 等价于默认 `client-export`（macOS）。`ENV`、`SERVER_URL`、`STEAM_APP_ID` 等参数照常透传 |
-| `make export-<平台>-<环境>` | 同时固定 `PLATFORM` 与 `ENV`：平台取 `macos` / `ios` / `android`，环境取 `local` / `dev` / `prod`，共 9 个（如 `export-ios-dev`、`export-android-prod`）。`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `CLIENT_PROD_SERVER_URL`。Android AAB 仍用 `make export-aab ENV=…` |
+| `make export-<平台>-<环境>` | 同时固定 `PLATFORM` 与 `ENV`：平台取 `macos` / `ios` / `android`，环境取 `local` / `dev` / `prod`，共 9 个（如 `export-ios-dev`、`export-android-prod`）。`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `SERVER_URLS` 表的 prod 或 `CLIENT_PROD_SERVER_URL`。Android AAB 仍用 `make export-aab ENV=…` |
 | `make export-ipad-<环境>` | iPad 命名入口，固定 `PLATFORM=ios` 与 `ENV`，环境取 `local` / `dev` / `prod`，共 3 个（如 `export-ipad-dev`）。iOS 预设是 iPhone & iPad 通用包（`targeted_device_family=2`），产物与 `export-ios-<环境>` 完全相同，只用于与 `run-ios-ipad-<环境>` 对齐；地址规则同上 |
 | `make client-check` | 协议/数据/文本表漂移（数据部分按改动选择分组）+ 客户端边界断言 + 国际化断言 + 工程导入 |
-| `make client-env-check` | 校验客户端构建环境只能是 `local`、`dev` 或 `prod`，默认 `local`；`ENV` 与 `env` 等价，同时传且值不同直接失败；`dev`/`prod` 分别要求 `CLIENT_DEV_SERVER_URL` / `CLIENT_PROD_SERVER_URL`，未配置直接失败 |
+| `make client-env-check` | 校验客户端构建环境只能是 `local`、`dev` 或 `prod`，默认 `local`；`ENV` 与 `env` 等价，同时传且值不同直接失败；`dev` 默认取 `build_config.gd` 的 `SERVER_URLS` 表，可用 `CLIENT_DEV_SERVER_URL` 覆盖；`prod` 要求表或 `CLIENT_PROD_SERVER_URL` 提供地址，未配置直接失败 |
 | `make client-smoke` | 用 glob 逐个运行 `ui_smoke*.tscn` 冒烟场景，要求各自输出 `UI_SMOKE_OK` 且无 `SCRIPT ERROR`；任一场景断言失败时不输出 `UI_SMOKE_OK`，目标以非 0 退出；`SMOKE=<名称>` 只跑 `ui_smoke_<名称>.tscn` |
 | `make client-export PLATFORM=local` | 依赖 `client-export-templates`、`client-import` 与 `server-build`；导出调试用 `output/client/Civilization-local-<构建号>.app`，并把 debug 的 `room-service`、`sim` 复制进 `Contents/MacOS/`；仅 macOS、仅本机调试，见 §8 |
 | `make ui-preview` | 真实窗口装载指定页面/场景并注入夹具，`FOCUS` 高亮子节点；不截图，窗口保持打开；见 §5 |
@@ -353,7 +353,7 @@ client/
 - 戳记记录提交、分支、dirty、源码指纹、`SERVER_URL`、`STEAM_APP_ID`、Godot 版本与产物清单。macOS 系 `.app` 还把戳记复制进 `Contents/Resources/build-stamp.json`，iOS 包内的 `Civilization.app` 为 app 根的 `build-stamp.json`。
 - `make export-*` 与 `make run-ios-*` 每次先比对戳记：源码指纹（HEAD + `git status` + 变更文件大小/mtime）与配置一致且产物齐全时直接复用，打印「复用 …」并跳过 Godot 导出与 `xcodebuild`；iOS 的 `client-import` 排在复用判定之后，命中时一并跳过，`make run-ios-*` 直接进入设备安装；否则重建并覆盖同名产物。dirty 工作区同样可复用，内容一变戳记即失效。
 - `make run-ios-*` 在同一次调用内只计算一次构建号并透传给导出步骤，安装使用导出那一次的构建号目录；导出期间 HEAD 前移不会让安装去找另一个目录。
-- `BuildConfig` 同时写入 `BUILD_ENV`、`GIT_COMMIT`、`GIT_DIRTY`、`BUILD_TIME`，安装包内可直接读到构建来源；提交版 `client/generated/build_config.gd` 保留这些常量的空默认值。
+- `BuildConfig` 同时写入 `BUILD_ENV`、`GIT_COMMIT`、`GIT_DIRTY`、`BUILD_TIME`，安装包内可直接读到构建来源；`client/generated/build_config.gd` 随仓库提交，`SERVER_URLS` 表保存 local / dev / prod 默认地址，提交版其余常量保留空默认值，构建结束后恢复。
 
 Godot 可执行文件通过 `GODOT` 变量覆盖，默认自动探测 `godot` 或 `/Applications/Godot.app/Contents/MacOS/Godot`。引擎补丁版本固定为 `4.7.2`（`Makefile` 的 `GODOT_VERSION`）；`make client-import` 及所有依赖它的客户端目标会先校验本机引擎，版本不符直接失败。
 
@@ -379,7 +379,7 @@ make client-run WIDTH=2556 HEIGHT=1179               # iPhone 横屏物理像素
 
 指定尺寸只改变窗口大小并居中，不改变设备档位；不传时窗口按屏幕可用区自动收拢。尺寸不合法或只传一个时命令直接报错，不启动客户端。
 
-在桌面模拟移动端布局与触控交互时，用 `DEVICE` 指定设备档位：`phone` / `tablet` / `desktop`，也接受整机预设 `iphone` / `ipad`（见下）。其余值直接报错，不再按平台自动回落。手机档使用 960×540 逻辑基准与紧凑卡面，触控端控件尺寸生效，并在启动时开启鼠标模拟触摸，卡牌长按详情、拖拽与瞄准走真实触控路径。非真机触控平台不读系统屏幕安全区与虚拟键盘，避免桌面整屏安全区算出错误边距。设备档位不改变默认连接地址：`local` 环境仍连 `ws://127.0.0.1:8080/ws`；`dev` / `prod` 由 `run-<设备>-<环境>` 在启动前临时写入对应 `BuildConfig.SERVER_URL`，退出后恢复。
+在桌面模拟移动端布局与触控交互时，用 `DEVICE` 指定设备档位：`phone` / `tablet` / `desktop`，也接受整机预设 `iphone` / `ipad`（见下）。其余值直接报错，不再按平台自动回落。手机档使用 960×540 逻辑基准与紧凑卡面，触控端控件尺寸生效，并在启动时开启鼠标模拟触摸，卡牌长按详情、拖拽与瞄准走真实触控路径。非真机触控平台不读系统屏幕安全区与虚拟键盘，避免桌面整屏安全区算出错误边距。设备档位不改变默认连接地址：`local` 环境仍连 `ws://127.0.0.1:8080/ws`；`dev` / `prod` 由 `run-<设备>-<环境>` 在启动前临时写入对应 `SERVER_URL` 与 `BUILD_ENV`，退出后恢复。
 
 常用整机预设同时给出验收机横屏尺寸与设备档位：
 
@@ -466,15 +466,15 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 | 命令 | 内容 |
 | --- | --- |
 | `make client-export-templates` | 按 `make/client.mk` 固定的 `4.7.2` 检查 `$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable/`；缺失时下载并解压官方 `Godot_v4.7.2-stable_export_templates.tpz`，只安装其中的 `templates/` |
-| `make client-env-check` | 校验客户端构建环境只能是 `local`、`dev` 或 `prod`，默认 `local`；`ENV` 与 `env` 等价，同时传且值不同直接失败；`dev`/`prod` 分别要求 `CLIENT_DEV_SERVER_URL` / `CLIENT_PROD_SERVER_URL`，未配置直接失败 |
+| `make client-env-check` | 校验客户端构建环境只能是 `local`、`dev` 或 `prod`，默认 `local`；`ENV` 与 `env` 等价，同时传且值不同直接失败；`dev` 默认取 `build_config.gd` 的 `SERVER_URLS` 表，可用 `CLIENT_DEV_SERVER_URL` 覆盖；`prod` 要求表或 `CLIENT_PROD_SERVER_URL` 提供地址，未配置直接失败 |
 | `make client-export` | 默认 `PLATFORM=macos`，依赖 `client-env-check`、`client-export-templates` 与 `client-import`；按 `ENV`/`env` 临时写入对应环境地址后导出 `output/client/Civilization-macos-<构建号>.app`，校验 `Contents/MacOS/Civilization` 可执行，再用 `ditto` 打包同名 `.zip`。产物带 `build-stamp.json` 戳记，同号同环境且源码指纹一致时直接复用。`PLATFORM` 取 `macos`、`local`、`steam`、`ios`、`android`，其余值直接报错 |
 
-- 客户端构建环境分 `local`、`dev`、`prod` 三档，默认 `local`；参数可写 `ENV=` 或 `env=`，两者等价，同时传且值不同直接失败。`local` 写入空配置，客户端运行时按平台回落本机调试地址；`dev` 写入 `CLIENT_DEV_SERVER_URL`，默认 `wss://civilization.satori.host/ws`；`prod` 写入 `CLIENT_PROD_SERVER_URL`，当前为空，配置前导出直接失败。`dev`/`prod` 必须提供非空地址，`prod` 还必须是 `wss://`；`dev` 可用 `ws://` 连局域网调试端口。导出过程用 `trap` 恢复仓库内的空配置，失败也不会留下脏文件。
+- 客户端构建环境分 `local`、`dev`、`prod` 三档，默认 `local`；参数可写 `ENV=` 或 `env=`，两者等价，同时传且值不同直接失败。`local` 写入空配置，客户端运行时按平台回落本机调试地址；`dev` 取 `client/generated/build_config.gd` 的 `SERVER_URLS.dev`（`CLIENT_DEV_SERVER_URL` 可覆盖），默认 `wss://civilization.satori.host/ws`；`prod` 取 `SERVER_URLS.prod` 或 `CLIENT_PROD_SERVER_URL`，当前两者都为空，配置前导出直接失败。`dev`/`prod` 必须解析出非空地址，`prod` 还必须是 `wss://`；`dev` 可用 `ws://` 连局域网调试端口。导出过程用 `trap` 恢复仓库内的提交版配置，失败也不会留下脏文件。
 
 - 两个目标只在 macOS 上可用，非 Darwin 主机直接报错退出；本机引擎版本与固定版本不符时同样退出非 0。
 - Universal 导出要求 `project.godot` 启用 `rendering/textures/vram_compression/import_etc2_astc` 与 `import_s3tc_bptc`，缺失时 Godot 会拒绝导出。
 - 产物未做正式签名与公证：`codesign/codesign=0` 禁用导出时的重签，但可执行文件仍保留 Godot 模板内置的 ad-hoc 签名。首次打开需右键「打开」，或在「系统设置 → 隐私与安全性」中放行；经 zip 下载后解压的副本同样会被 Gatekeeper 拦截。
-- 导出物内置服务器地址由构建环境决定：release 导出按 `ENV`/`env` 写入地址（`local` 为空配置，`dev` 为 `wss://civilization.satori.host/ws`，`prod` 取 `CLIENT_PROD_SERVER_URL`）；编辑器运行按 `ENV`/`env` 生效：`local` 为空配置（默认），`dev` / `prod` 在启动前临时写入对应地址并在退出后恢复；`make client-export PLATFORM=local` 始终为空配置，回落到桌面 `ws://127.0.0.1:8080/ws`、移动端 `ws://cooter.local:8080/ws`。`PLATFORM=local` 与 `PLATFORM=steam` 不接受 `ENV`：前者始终使用空配置，后者只读 `SERVER_URL` 与 `STEAM_APP_ID`，显式传 `ENV` 直接报错。登录页不提供服务器输入，运行时始终使用构建配置或平台默认值。连接前 `ws://` 地址的主机名先解析为 IPv4，避免双栈主机名拿到 IPv6；`wss://` 保留域名以满足证书校验。
+- 导出物内置服务器地址由构建环境决定：release 导出按 `ENV`/`env` 写入地址（`local` 为空配置，`dev` 取 `SERVER_URLS.dev` 或 `CLIENT_DEV_SERVER_URL`，`prod` 取 `SERVER_URLS.prod` 或 `CLIENT_PROD_SERVER_URL`）；编辑器运行按 `ENV`/`env` 生效：`local` 直接使用提交版空配置（默认），`dev` / `prod` 在启动前临时写入对应地址、环境与构建元数据并在退出后恢复；`make client-export PLATFORM=local` 始终为空配置，回落到桌面 `ws://127.0.0.1:8080/ws`、移动端 `ws://cooter.local:8080/ws`。`PLATFORM=local` 与 `PLATFORM=steam` 不接受 `ENV`：前者始终使用空配置，后者只读 `SERVER_URL` 与 `STEAM_APP_ID`，显式传 `ENV` 直接报错。登录页不提供服务器输入，运行时始终使用构建配置或平台默认值。连接前 `ws://` 地址的主机名先解析为 IPv4，避免双栈主机名拿到 IPv6；`wss://` 保留域名以满足证书校验。
 
 ### 单机调试包
 
@@ -528,7 +528,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 | `make client-run PLATFORM=ios` | 依赖 `client-export PLATFORM=ios`，用 `xcrun devicectl` 把 `output/client/build/ios/<构建号>/build/Build/Products/Release-iphoneos/Civilization.app` 安装到 iPhone 并启动 `com.civilization.banner`；导出被复用时跳过导入与导出，直接安装已有产物 |
 
 - 只在 macOS 上可用；模板目录缺少 `ios.zip` 时直接退出非 0。
-- 构建环境与桌面导出一致：`make client-export PLATFORM=ios` 与 `make client-run PLATFORM=ios` 接受 `ENV`/`env`（默认 `local`）。`local` 写空配置，真机按移动端回落 `ws://cooter.local:8080/ws`；`ENV=dev` 写入 dev 公网入口，`ENV=prod` 取 `CLIENT_PROD_SERVER_URL`。
+- 构建环境与桌面导出一致：`make client-export PLATFORM=ios` 与 `make client-run PLATFORM=ios` 接受 `ENV`/`env`（默认 `local`）。`local` 写空配置，真机按移动端回落 `ws://cooter.local:8080/ws`；`ENV=dev` 写入 dev 公网入口，`ENV=prod` 取 `SERVER_URLS.prod` 或 `CLIENT_PROD_SERVER_URL`。
 - 导出前必须存在 `application/config/icon`（当前 `res://icon.png`）；缺少图标时 Godot 导出失败。图标为 AI 出图后随源提交的 `client/icon.png`，设计原则与尺寸见[应用图标](image-generation/content/app-icon.md)。
 - 签名依赖 Xcode 登录 Apple 团队账号并登记目标真机；缺少账号或描述文件时 `xcodebuild` 失败并打印签名错误，不产出未签名包。
 - 构建产物在 `output/client/build/ios/<构建号>/`，ipa 在 `output/client/`；`output/` 不提交。
@@ -542,7 +542,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - 系统返回键与手势：autoload `SystemBack` 监听 `NOTIFICATION_WM_GO_BACK_REQUEST`，顺序为可关闭浮层（`FriendsPanel`、`GalleryFilterPanel`、`GalleryDetailLayer`）→ 当前场景 `system_back()` → 忽略。账号页执行常驻返回按钮动作，图鉴页回大厅，对局页收起图鉴覆盖层；大厅、房间、结算、登录与对局其它状态没有返回动作，返回键忽略且不退出应用。邀请弹窗、匹配排队浮层、发现 / 进化选择与状态模态有待处理业务状态，不随返回键关闭。
 - 导出预设：`Android`（APK，`gradle_build/export_format=0`，沿用导出模板的 SDK 版本）与 `Android AAB`（`export_format=1`，Gradle 构建，`minSdk 24`、`targetSdk 35`）。两者包名 `com.civilization.banner`、应用名 `Civilization`、arm64-v8a、`package/signed=true`、`screen/immersive_mode=true`、`screen/edge_to_edge=true`。
 - 签名：`make client-export PLATFORM=android` 与 `make client-export PLATFORM=android AAB=1` 只从 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_USER`、`ANDROID_KEYSTORE_PASSWORD` 读取，缺失时目标失败，不产出未签名包。`scripts/android_export.sh` 在导出期间把参数临时写入预设，退出时恢复备份；AAB 首次导出临时安装 Gradle 构建模板并在结束后删除 `client/android/`。口令不进入仓库或命令行。
-- 构建环境：两个 Android 导出路径接受 `ENV`/`env`（默认 `local`），导出期间把地址写入 `client/generated/build_config.gd` 并在退出时恢复空配置；`local` 写空配置，真机按移动端回落开发机局域网地址。
+- 构建环境：两个 Android 导出路径接受 `ENV`/`env`（默认 `local`），导出期间把地址、环境与构建元数据写入 `client/generated/build_config.gd` 并在退出时恢复提交版配置；`local` 写空配置，真机按移动端回落开发机局域网地址。
 - 导出前置条件：Godot 编辑器设置 `export/android/java_sdk_path` 指向 JDK 17+，并配置 `export/android/android_sdk_path`；APK 需要 `android_release.apk` 模板，AAB 另需 `android_source.zip`。`make client-export PLATFORM=android` 不修改编辑器设置，缺失时由 Godot 报错。
 - 已知问题：`client/addons/godotsteam/godotsteam.gdextension` 声明了 Android / Linux / Windows 库，但仓库只保留 macOS 二进制；Android 产物内会出现 0 字节的 `libgodotsteam*.so` 与 `libsteam_api.so`，导出日志报无法打开对应文件。产物仍可生成，Android 端运行时的扩展加载行为未验证。
 - 验证记录（2026-11-23）：`make client-check` 退出码 0（目标内包含 `client-import`）；`make client-export-android` 与 `make client-export-android-aab` 在隔离 HOME（JBR 21 临时编辑设置）与临时测试 keystore 下成功产出 APK / AAB，`apksigner verify` 与 `jarsigner -verify` 通过。Android 手机与平板真机、系统返回手势与软键盘手测未验证（本机无已连接 Android 设备）。

@@ -83,7 +83,7 @@ prod 首次新增 hostname 时，platform 侧还需要同步 satori nginx 转发
 wss://civilization.satori.host/ws
 ```
 
-- 正式构建用 `ENV=prod`，地址取 `CLIENT_PROD_SERVER_URL`；该值当前为空，配置前导出会直接失败，避免把开发地址带进正式包。
+- 正式构建用 `ENV=prod`，地址取 `client/generated/build_config.gd` 的 `SERVER_URLS.prod` 或 `CLIENT_PROD_SERVER_URL`；两者当前都为空，配置前导出会直接失败，避免把开发地址带进正式包。
 
 公网域名由 satori 宿主 nginx 终止 TLS 后反代到 dev Gateway，证书为公共 CA 签发，客户端不需要 hosts 或 `network/allow_insecure_tls`。
 

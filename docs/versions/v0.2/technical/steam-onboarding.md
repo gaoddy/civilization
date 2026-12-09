@@ -82,7 +82,7 @@ make client-export PLATFORM=steam \
 通过标准：
 - 命令退出 0，产出 `output/client/Civilization-steam-<构建号>.app`；
 - 日志显示 `libsteam_api.dylib` 同时包含 `x86_64` 与 `arm64`；
-- `client/generated/build_config.gd` 在命令结束后恢复为空配置（发布配置已嵌入产物）。
+- `client/generated/build_config.gd` 在命令结束后恢复为提交版默认配置（发布配置已嵌入产物）。
 
 随后签名与公证：
 

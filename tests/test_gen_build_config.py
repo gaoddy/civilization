@@ -129,6 +129,40 @@ class GenBuildConfigTest(unittest.TestCase):
         self.assertIn("已生成", output)
         self.assertNotEqual(text, "")
 
+    def test_committed_config_has_env_table(self):
+        """提交版配置自带 local / dev / prod 三档默认地址。"""
+        text = gen_build_config.DEFAULT_OUTPUT.read_text(encoding="utf-8")
+        self.assertIn('"local": "",', text)
+        self.assertIn('"dev": "wss://civilization.satori.host/ws",', text)
+        self.assertIn('"prod": "",', text)
+
+    def test_generation_keeps_env_table(self):
+        """生成只改写当前环境与构建元数据，三档地址表保持提交版原样。"""
+        code, _, text = self._run({"SERVER_URL": "wss://civilization.example/ws", "BUILD_ENV": "dev"})
+        self.assertEqual(code, 0)
+        self.assertIn('"local": "",', text)
+        self.assertIn('"dev": "wss://civilization.satori.host/ws",', text)
+        self.assertIn('"prod": "",', text)
+
+    def test_dev_url_defaults_to_env_table(self):
+        """不传 SERVER_URL 时取表里 dev 的地址，而不是回落本机。"""
+        code, _, text = self._run({"BUILD_ENV": "dev"}, ["--require-url"])
+        self.assertEqual(code, 0)
+        self.assertIn('const SERVER_URL := "wss://civilization.satori.host/ws"', text)
+
+    def test_print_url_reads_env_table(self):
+        cases = (
+            ("dev", "wss://civilization.satori.host/ws"),
+            ("prod", ""),
+            ("local", ""),
+            ("bogus", ""),
+        )
+        for env, expected in cases:
+            with self.subTest(env=env):
+                code, output, _ = self._run({}, ["--print-url", env])
+                self.assertEqual(code, 0)
+                self.assertEqual(output.strip(), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
