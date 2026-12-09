@@ -1,6 +1,6 @@
 # greece_marble HUD 任务
 
-> 状态：已实现
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），现有图未重出
 > 范围：古希腊包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -19,7 +19,7 @@
 ## 1. 图标拼图（2×2）
 
 ```text
-A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: a Greek tetradrachm coin, round pale marble disc with a small square hole and a faint meander ring, thick bronze outline, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, bronze with a dark outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, bronze with a dark outline. Bottom-right: a sharp six-point snowflake, pale marble with bronze accents. Shared style: ancient Greek marble and bronze game icon, bronze outlines, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: a Greek tetradrachm coin: round pale marble disc with a small square hole, one simple flat owl silhouette beside the hole, a faint carved meander ring and a tiny laurel sprig on the rim, thick bronze outline, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, bronze with a dark outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, bronze with a dark outline. Bottom-right: a sharp six-point snowflake, pale marble with bronze accents. Shared style: ancient Greek marble and bronze game icon, bronze outlines, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
 ```
 
 ## 2. 装饰拼图（2×2）
@@ -27,7 +27,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
 
 ```text
-A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, pale marble with a shallow carved Greek-key meander along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, marble face with bronze rim and circular fluted column end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, pale marble with a bronze frame and a small meander frieze, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, bronze border with carved meander corners, completely transparent hollow center, crisp continuous border. Shared style: ancient Greek marble UI, pale grey-beige #d9d3c6 to #c6bfae, bronze-gold, shallow carved relief, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, pale marble with a shallow carved Greek-key meander along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, pale marble face with bronze rim and circular fluted column end caps; all four edges carry a soft inward gradient from bronze-gold and darker marble at the outer rim, fading smoothly into pale marble before the central readable area; the central 70 percent wide by 53 percent tall stays an even, bright marble surface, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, pale marble with a bronze frame and a small meander frieze, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, bronze border with carved meander corners, completely transparent hollow center, crisp continuous border. Shared style: ancient Greek marble UI, pale grey-beige #d9d3c6 to #c6bfae, bronze-gold, shallow carved relief, no gradient except the soft four-edge inward fade on the capsule plate, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
 ```
 
 ### 2.1 倒计时牌单独出图（可选）
@@ -36,6 +36,14 @@ A 2x2 grid sheet of four separate horizontal game UI decorations on one square c
 
 ```text
 A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a pale grey-beige marble outer frame with a dark band carrying a shallow carved Greek-key meander, bronze acanthus scroll ornaments at the four corners, perfectly mirrored left to right; the middle is a warm pale marble slab (#d9d3c6 to #c6bfae) with faint veining. The central 80 percent wide by 72 percent tall is a smooth, even, empty marble surface for UI text, with no ornament, no dark band, no gradient, no dark corners. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
+```
+
+### 2.2 金币胶囊单独出图（可选）
+
+`RiverGoldPill` 的底板 `gold_plate.png`；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 96×24（手机 80×20）。2×2 拼图里 4:1 的胶囊只占格内约 70% 宽，四边细渐变在裁切与缩放后容易糊掉，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `gold_plate.png`；仍走拼图时把出图回填右上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 70%×53%。prompt 已更新，现有图未重出。
+
+```text
+A single horizontal gold-capsule plate for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal capsule fills the frame: a bronze-gold rim with circular fluted column end caps, and a pale marble face (#d9d3c6 to #c6bfae) with faint veining. All four edges carry a soft inward gradient: bronze-gold and darker marble at the outer rim, fading smoothly into pale marble. The gradient is fully contained in the outer 15 percent of the width and the outer 22 percent of the height, with extra clearance at the bottom, so it never reaches under the text. The central 70 percent wide by 53 percent tall is a smooth, even, bright marble surface for UI text, with no ornament, no dark band, no texture. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
 ## 3. 指向拼图（1×2）

@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），现有图未重出
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -19,7 +19,7 @@
 ## 1. 图标拼图（2×2）
 
 ```text
-A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: a Chinese ancient cash coin, round pale-gold disc with a small square hole, thick black ink outline, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, muted gold with black ink outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, muted gold with black ink outline. Bottom-right: a sharp six-point snowflake, pale blue-grey with black ink outline. Shared style: Chinese ink-wash and woodcut game icon, soft black ink outlines, at most two flat tones per object, one cinnabar accent at most, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: an ink-wash cash coin: round pale-gold disc with a small square hole, thick black ink outline, one dry-brush ink ring around the hole, one tiny cinnabar accent on the rim, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, muted gold with black ink outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, muted gold with black ink outline. Bottom-right: a sharp six-point snowflake, pale blue-grey with black ink outline. Shared style: Chinese ink-wash and woodcut game icon, soft black ink outlines, at most two flat tones per object, one cinnabar accent at most, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
 ```
 
 ## 2. 装饰拼图（2×2）
@@ -27,7 +27,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
 
 ```text
-A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, cold grey xuan paper with thin muted-gold rules and a tiny cinnabar seal at one end, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, xuan paper face with dark aged wood rim, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, ink-washed paper with a dark wood frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, dark aged wood and muted gold, completely transparent hollow center, crisp continuous border. Shared style: Chinese ink-wash UI, soft black ink outlines, cold grey #d6d0c2, ink-black #12191d, muted gold, tiny cinnabar, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, cold grey xuan paper with thin muted-gold rules and a tiny cinnabar seal at one end, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, xuan paper face with dark aged wood rim; all four edges carry a soft inward gradient from ink-black #12191d and dark aged wood at the outer rim, fading smoothly into cold grey xuan paper before the central readable area; the central 56 percent wide by 80 percent tall stays an even, quiet xuan paper surface, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, ink-washed paper with a dark wood frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, dark aged wood and muted gold, completely transparent hollow center, crisp continuous border. Shared style: Chinese ink-wash UI, soft black ink outlines, cold grey #d6d0c2, ink-black #12191d, muted gold, tiny cinnabar, no gradient except the soft four-edge inward fade on the capsule plate, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
 ```
 
 ### 2.1 倒计时牌单独出图（可选）
@@ -36,6 +36,14 @@ A 2x2 grid sheet of four separate horizontal game UI decorations on one square c
 
 ```text
 A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a stepped ink-black and dark aged wood frame with thin muted-gold hairlines and small cinnabar accents at the corners, perfectly mirrored left to right, its corners notched in two flat steps like a woodblock bracket; the middle is cold pale grey xuan paper (#d6d0c2) with very faint soft ink-wash clouds, one tiny leaf sprig at the lower left and a faint wave line at the lower right, all low contrast. The central 80 percent wide by 72 percent tall is a quiet, even, empty xuan paper surface for UI text, with no ornament, no dark band, no gradient, no dark corners. Soft black ink outlines, flat woodcut-and-ink language, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
+```
+
+### 2.2 金币胶囊单独出图（可选）
+
+`RiverGoldPill` 的底板 `gold_plate.png`；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 96×24（手机 80×20）。2×2 拼图里 4:1 的胶囊只占格内约 70% 宽，四边细渐变在裁切与缩放后容易糊掉，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `gold_plate.png`；仍走拼图时把出图回填右上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 56%×80%。prompt 已更新，现有图未重出。
+
+```text
+A single horizontal gold-capsule plate for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal capsule fills the frame: a dark aged wood rim with small mirrored end caps, and a cold grey xuan paper face (#d6d0c2) with very faint ink wash. All four edges carry a soft inward gradient: ink-black #12191d and dark aged wood at the outer rim, fading smoothly into cold grey xuan paper. The gradient is fully contained in the outer 22 percent of the width and the outer 10 percent of the height, so it never reaches under the text. The central 56 percent wide by 80 percent tall is a quiet, even xuan paper surface for UI text, with no ornament, no dark band, no dry-brush texture. One crisp upper-left highlight, soft black ink outlines, flat woodcut-and-ink language, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
 ## 3. 指向拼图（1×2）

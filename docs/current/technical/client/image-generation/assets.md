@@ -175,6 +175,12 @@
 Game UI icon: a single gold coin, front view, perfectly centered. Chinese ancient cash coin: round gold disc with a small square hole punched in the middle, thick dark-brown ink outline ring, flat two-step shading (bright warm gold upper-left, deeper amber lower-right), one crisp highlight along the upper-left rim. Style: flat vector game icon, limited palette of #ffe7ae, #f0c66b, #d29e42, #7c5117, clean silhouette, high contrast, readable when scaled down to 12 pixels. Transparent background, no shadow, no glow, no text, no border, no extra objects.
 ```
 
+**2026-12-10 prompt 调整（未重出）**：公共回退改按默认包方言「黄铜星图钱」出图，与四包各自的金币图标区分；现有 `coin.png` 仍是 2026-12-09 的方孔钱，运行时视觉不变。重出时用下方 prompt，透明背景与 12 px 可辨要求保持。
+
+```text
+Game UI icon: a single brass star-chart coin, front view, perfectly centered. Round muted-brass disc with a small square hole punched in the middle, one thin engraved ring of four compass points around the hole, a deep indigo shadow ring and a thick dark-brown outline ring, flat two-step shading (bright muted brass upper-left, deeper amber lower-right), one crisp highlight along the upper-left rim. Style: antique parchment and indigo star-chart game icon, limited palette of #f0c66b, #d29e42, #7c5117, #2b3a52, clean silhouette, high contrast, readable when scaled down to 12 pixels. Transparent background, no shadow, no glow, no text, no border, no extra objects.
+```
+
 **后处理**：按 alpha > 8 求内容外接框（1024 画布上约 780×785），以框心裁 1.06 倍边长的正方形，再按面积平均（子采样 4×4、alpha 加权）降到 256×256，透明背景保持透明。
 
 **重新生成**：替换 `client/assets/common/ui/icons/coin.png` 后执行 `make asset-compress` 与 `make client-import`；验收看桌面 96×24 与手机 80×20 胶囊里的实际显示，不只看放大图。

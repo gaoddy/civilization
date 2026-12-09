@@ -1,6 +1,6 @@
 # china_palace HUD 任务
 
-> 状态：已实现
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），现有图未重出
 > 范围：宫阙包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -19,7 +19,7 @@
 ## 1. 图标拼图（2×2）
 
 ```text
-A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: a Chinese ancient cash coin, round gold disc with a small square hole, thick dark-red outline ring, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, gold with a dark-red outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, gold with a dark-red outline. Bottom-right: a sharp six-point snowflake, pale gold with vermilion accents. Shared style: imperial Chinese palace game icon, warm gold, deep vermilion, dark brown outlines, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Each quadrant contains exactly one centered icon at about 70 percent of the cell, readable at 24 pixels. Top-left: a palace cash coin: round gold disc with a small square hole, thick dark-red outline ring, one thin gold key-fret ring around the hole, flat two-step shading. Top-right: a bold upward chevron arrow with a short base bar, gold with a dark-red outline, upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, gold with a dark-red outline. Bottom-right: a sharp six-point snowflake, pale gold with vermilion accents. Shared style: imperial Chinese palace game icon, warm gold, deep vermilion, dark brown outlines, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no decorative frame. Crisp clean cut-out edges against the green background.
 ```
 
 ## 2. 装饰拼图（2×2）
@@ -27,7 +27,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
 
 ```text
-A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, warm beige palace paper with thin gold key-fret rules and a small vermilion seal, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm beige paper face with deep vermilion lacquer rim and gold end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, warm beige paper with a vermilion lacquer frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, gold key-fret border with vermilion lacquer corners, completely transparent hollow center, crisp continuous border. Shared style: imperial Chinese palace UI, warm beige #d9c9a8, deep vermilion red, muted gold, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
+A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, warm beige palace paper with thin gold key-fret rules and a small vermilion seal, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm beige paper face with deep vermilion lacquer rim and gold end caps; all four edges carry a soft inward gradient from deep vermilion lacquer and gold trim at the outer rim, fading smoothly into warm beige palace paper before the central readable area; the central 76 percent wide by 64 percent tall stays an even, bright paper surface, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, warm beige paper with a vermilion lacquer frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, gold key-fret border with vermilion lacquer corners, completely transparent hollow center, crisp continuous border. Shared style: imperial Chinese palace UI, warm beige #d9c9a8, deep vermilion red, muted gold, no gradient except the soft four-edge inward fade on the capsule plate, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
 ```
 
 ### 2.1 倒计时牌单独出图（可选）
@@ -36,6 +36,14 @@ A 2x2 grid sheet of four separate horizontal game UI decorations on one square c
 
 ```text
 A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a deep vermilion red lacquer frame with thin gold trim, gold floral corner brackets in all four corners, one small gold knotted ornament centered on the top edge rising just above the frame, and two small gold pendant drops on the bottom edge, perfectly mirrored left to right; the middle is warm beige palace paper (#d9c9a8) with fine paper fibres and a very faint vermilion wash. The central 80 percent wide by 68 percent tall is a smooth, even, empty paper surface for UI text, with no ornament, no dark band, no gradient, no dark corners. One crisp upper-left highlight, flat printmaking language, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
+```
+
+### 2.2 金币胶囊单独出图（可选）
+
+`RiverGoldPill` 的底板 `gold_plate.png`；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 96×24（手机 80×20）。2×2 拼图里 4:1 的胶囊只占格内约 70% 宽，四边细渐变在裁切与缩放后容易糊掉，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `gold_plate.png`；仍走拼图时把出图回填右上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 76%×64%。prompt 已更新，现有图未重出。
+
+```text
+A single horizontal gold-capsule plate for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal capsule fills the frame: a deep vermilion lacquer rim with thin gold trim and small mirrored gold end caps, and a warm beige palace paper face (#d9c9a8). All four edges carry a soft inward gradient: deep vermilion red lacquer and gold trim at the outer rim, fading smoothly into warm beige palace paper. The gradient is fully contained in the outer 12 percent of the width and the outer 18 percent of the height, so it never reaches under the text. The central 76 percent wide by 64 percent tall is a smooth, even, bright paper surface for UI text, with no ornament, no dark band, no texture. One crisp upper-left highlight, flat printmaking language, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
 ## 3. 指向拼图（1×2）
