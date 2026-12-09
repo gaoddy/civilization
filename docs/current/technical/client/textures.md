@@ -91,10 +91,13 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 槽位 | 文件 | 像素尺寸 | 取用入口 | 无图回退 |
 | --- | --- | --- | --- | --- |
 | 河流背景 | `river_band.png` | 1408×96 | `GamePackArt.plate_style()` → `GameRiver` 面板 | `color-surface-sunken` 半透明面 + 上下细线 |
+| 河流样式 | 默认青绿水带；`china_ink` / `china_palace` 长城走道；`greece_marble` 台基带 | — | 同上；底图不再绘制河道带 | — |
 | 当下回合装饰 | `turn_plate.png` | 512×256 | `GameRiver._build_turn_badge()` → `PackPlate` | 不建底板，文字直接落在河道上 |
 | 金币胶囊底板 | `gold_plate.png` | 512×256 | `RiverGoldPill` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 倒计时周围装饰 | `countdown_plate.png` | 512×256 | `GameStatus` 的 `PackPlate` | 主题胶囊 + 框体材质 |
-| 数字字形 | `digits.png` + `digits.fnt` | 512×528，4×3 格（0-9、`.`、`k`） | `GamePackArt.digits_font()`，BMFont 经 `FontFile` 缩放 | 主题字体 |
+| 数字字形 | `digits.png` + `digits.fnt` | 512×528，4×3 格（0-9、`.`、`k`）；单色遮罩，em 163 | `GamePackArt.digits_font()`，BMFont 经 `FontFile` 缩放 | 主题字体 |
+| 数字单色化 | `scripts/restyle_pack_digits.py` | RGB 置白，alpha 按亮度保留浮雕 | 数字与中文共用 `font_color` | — |
+| 底板内容区 | `PLATE_CONTENT` | 回合/金币/倒计时底板的可读区比例 | `GamePackArt.plate_content_rect()` / `plate_size_for_content()` / `fit_font_size()` | 缺条目时按整张底板 |
 | 底板文字色 | — | — | `GamePackArt.plate_text_color()` | 主题色 |
 | 边框材质 | `frame.png` | 256×256，中心透明 | `GamePackArt.apply_frame()` 叠在升级/刷新/冻结按钮上 | `FrameMaterial` 黄铜倒角 |
 | 金币图标 | `coin_icon.png` | 256×256 RGBA | `RiverGoldPill.CoinIcon` | `client/assets/common/ui/icons/coin.png`，再回退矢量钱币 |

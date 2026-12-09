@@ -113,6 +113,8 @@ GLYPHS = "0123456789.k"
 ## BMFont 基线：`digits.png` 每格 176 高，墨迹下沿约在格内 91%。
 GLYPH_ASCENT = 140
 GLYPH_ADVANCE = 104
+## 归一后的 em：墨高约 0.86em，与中文回退字体同高；格子仍保留 176 像素。
+GLYPH_EM = 163
 
 
 def write_bmfont(atlas_path: pathlib.Path, size: tuple[int, int], layout: dict) -> pathlib.Path:
@@ -121,9 +123,9 @@ def write_bmfont(atlas_path: pathlib.Path, size: tuple[int, int], layout: dict) 
     cell_width, cell_height = layout["cell"]
     scrolls: list[str] = [
         'info face="digits" size=%d bold=0 italic=0 charset="" unicode=0 '
-        "stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0" % cell_height,
+        "stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0" % GLYPH_EM,
         "common lineHeight=%d base=%d scaleW=%d scaleH=%d pages=1 packed=0"
-        % (cell_height, GLYPH_ASCENT, size[0], size[1]),
+        % (GLYPH_EM, GLYPH_ASCENT, size[0], size[1]),
         'page id=0 file="%s"' % atlas_path.name,
         "chars count=%d" % len(GLYPHS),
     ]
