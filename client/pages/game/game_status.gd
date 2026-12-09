@@ -220,9 +220,9 @@ func _refresh_flip_style() -> void:
 	var normal := _flip_style(accent)
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		_button.add_theme_stylebox_override(state, normal)
-	_button.add_theme_stylebox_override(
-		"disabled", _flip_style(Color(0.0, 0.0, 0.0, FLIP_TINT_DISABLED))
-	)
+	var dim := UITheme.color("color-black")
+	dim.a = FLIP_TINT_DISABLED
+	_button.add_theme_stylebox_override("disabled", _flip_style(dim))
 	_button.add_theme_color_override(
 		"font_color",
 		UITheme.color("color-text-muted") if _button.disabled else GamePackArt.plate_text_color(),
