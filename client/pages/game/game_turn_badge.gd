@@ -1,6 +1,7 @@
 class_name GameTurnBadge
 extends Control
-## 河道最左的回合数：固定尺寸（桌面 120×44、手机 96×30），文字落在包内可读内容区。
+## 河道最左的回合数：固定尺寸（桌面 120×44、手机 96×30）。
+## 文字在包内可读内容区内水平居中，垂直居中于组件；可读内容区只决定左右留白与可用字号。
 ##
 ## 只负责呈现：回合文案由调用方翻译后传入（`set_text`），组件不读全局状态。
 ## 高度随河道行高度，底板铺满组件；缺 `turn_plate` 时不建底板，文字直接居中。
@@ -51,12 +52,15 @@ func _build_plate() -> PackPlate:
 	return art
 
 
-## 文字矩形取底板可读内容区；无底板时退化为整个固定盒。
+## 文字矩形取底板可读内容区的宽高，垂直居中于组件；无底板时退化为整个固定盒。
+## `PLATE_CONTENT` 的上下留白并不对称（各包上下沿不同），直接沿用会让文字偏高或偏低。
 func _content_rect() -> Rect2:
 	if _plate != null:
-		return GamePackArt.plate_content_rect(
+		var content := GamePackArt.plate_content_rect(
 			GamePackArt.TURN_PLATE, Rect2(Vector2.ZERO, _box)
 		)
+		var top := (_box.y - content.size.y) * 0.5
+		return Rect2(Vector2(content.position.x, top), content.size)
 	return Rect2(Vector2.ZERO, _box)
 
 

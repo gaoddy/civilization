@@ -528,9 +528,12 @@ func _expect_turn_badge_fits(river: Control, badge: Control, label: Label) -> vo
 	var content_global := Rect2(badge.get_global_rect().position + content.position, content.size)
 	var label_center := label.get_global_rect().get_center()
 	_expect(
-		absf(label_center.x - content_global.get_center().x) <= 1.0
-		and absf(label_center.y - content_global.get_center().y) <= 1.0,
-		"回合文字应居中于底板内容区",
+		absf(label_center.x - content_global.get_center().x) <= 1.0,
+		"回合文字应水平居中于底板内容区",
+	)
+	_expect(
+		absf(label_center.y - badge.get_global_rect().get_center().y) <= 1.0,
+		"回合文字应垂直居中于回合组件",
 	)
 	var font := label.get_theme_font("font")
 	var font_size := label.get_theme_font_size("font_size")
