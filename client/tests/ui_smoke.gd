@@ -971,7 +971,8 @@ func _check_game() -> void:
 				detail.get_global_rect(), card.get_global_rect(),
 			]
 		)
-		await _hover(instance, card, Vector2(card.size.x / 2, card.size.y + 24))
+		# 移出点必须落在所有登记卡片之外：卡下方紧邻英雄卡，改到卡上方。
+		await _hover(instance, card, Vector2(card.size.x / 2, -24))
 		_expect(not detail.is_visible_in_tree(), "移出棋盘随从矩形应隐藏详情面板")
 	# 商店卡：原始数值与类型写在卡面，悬停详情挂在卡片左右且不覆盖卡片。
 	var shop_card: Node = instance.find_child("ShopSlot0", true, false)
