@@ -10,7 +10,7 @@
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
 | 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
-| 内容位置 | 顶部夜空桌面/平板 8%、手机 6%；其余一整块连续纸面；分区线由控件绘制。 |
+| 内容位置 | 对局分区材质整张一整块连续纸面，材质直通顶部，无夜空；分区线由控件绘制。 |
 | 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
 | 成品路径 | `client/assets/packs/greece_marble/{desktop,pad,phone}/ui/bg/bg_game.png` 与 `bg_game_surface.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
@@ -30,7 +30,7 @@ Seamless ambient texture, square, outermost background layer of a dark strategy 
 
 ## 3. 分区位置
 
-顶部夜空桌面/平板 8%、手机 6%；其余一整块连续纸面；分区线由控件绘制。
+对局分区材质整张一整块连续纸面，材质直通顶部，无夜空；分区线由控件绘制。
 
 重出后与 `output/wireframes/game.json` 的实测矩形对照，偏差超过约 2% 时重出或调整比例。
 

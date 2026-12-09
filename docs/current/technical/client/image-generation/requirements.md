@@ -32,9 +32,9 @@
 | default-ambient-desktop | default | `client/assets/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 天狼星与猎犬座；无主体 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
 | default-ambient-pad | default | `client/assets/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
 | default-ambient-phone | default | `client/assets/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
-| default-surface-desktop | default | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 顶部夜空 8%，其余连续纸面；无分区线 | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
-| default-surface-pad | default | `client/assets/pad/ui/bg/bg_game_surface.png` | 1 | pad | 1280×720 | 2816×1584 | 2.2× | 夜空 8%；纸面更暖、纹样更疏 | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
-| default-surface-phone | default | `client/assets/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 夜空 6% | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
+| default-surface-desktop | default | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 整张连续纸面，材质直通顶部；无分区线 | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
+| default-surface-pad | default | `client/assets/pad/ui/bg/bg_game_surface.png` | 1 | pad | 1280×720 | 2816×1584 | 2.2× | 材质直通顶部；纸面更暖、纹样更疏 | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
+| default-surface-phone | default | `client/assets/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
 | default-hand-scroll | default | `client/assets/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 足迹 `(108,544)–(1272,720)`；三段 左轴 64 / 纸面 1036 / 右轴 64；原处补干净纸面 | 派生生成 | 派生生成 | [game/hand-scroll.md](packs/default/game/hand-scroll.md) |
 | default-seat-frame | default | `docs/current/technical/client/seat-frames/default.png` | 1 | desktop/pad/phone | 88×700 | 未登记 | 1× | 桌面/平板贴 `(16,12)`；手机纵向缩至 88×530 贴 `(6,6)` | AI 出图 | 已生成 | [game/surface.md](packs/default/game/surface.md) |
 | default-hud-icons | default | `client/assets/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 升级/刷新/冻结；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
@@ -60,9 +60,9 @@
 | china-ink-ambient-desktop | `client/assets/packs/china_ink/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 二十八宿，墨蓝黑夜空 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
 | china-ink-ambient-pad | `client/assets/packs/china_ink/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
 | china-ink-ambient-phone | `client/assets/packs/china_ink/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
-| china-ink-surface-desktop | `client/assets/packs/china_ink/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 冷灰宣纸，夜空 8% | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
+| china-ink-surface-desktop | `client/assets/packs/china_ink/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 冷灰宣纸，材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
 | china-ink-surface-pad | `client/assets/packs/china_ink/pad/ui/bg/bg_game_surface.png` | 1 | pad | 1280×720 | 2816×1584 | 2.2× | 同上，纹样更疏 | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
-| china-ink-surface-phone | `client/assets/packs/china_ink/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 夜空 6% | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
+| china-ink-surface-phone | `client/assets/packs/china_ink/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
 | china-ink-hand-scroll | `client/assets/packs/china_ink/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 同默认包足迹；三段 左轴 64 / 纸面 1036 / 右轴 64 | 派生生成 | 派生生成 | [game/hand-scroll.md](packs/china_ink/game/hand-scroll.md) |
 | china-ink-seat-frame | `docs/current/technical/client/seat-frames/china_ink.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/surface.md](packs/china_ink/game/surface.md) |
 | china-ink-hud-icons | `client/assets/packs/china_ink/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
@@ -86,9 +86,9 @@
 | china-palace-ambient-desktop | `client/assets/packs/china_palace/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 二十八宿，暖褐黑夜空 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
 | china-palace-ambient-pad | `client/assets/packs/china_palace/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
 | china-palace-ambient-phone | `client/assets/packs/china_palace/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
-| china-palace-surface-desktop | `client/assets/packs/china_palace/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 暖米纸，夜空 8% | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
+| china-palace-surface-desktop | `client/assets/packs/china_palace/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 暖米纸，材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
 | china-palace-surface-pad | `client/assets/packs/china_palace/pad/ui/bg/bg_game_surface.png` | 1 | pad | 1280×720 | 2816×1584 | 2.2× | 同上，纹样更疏 | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
-| china-palace-surface-phone | `client/assets/packs/china_palace/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 夜空 6% | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
+| china-palace-surface-phone | `client/assets/packs/china_palace/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
 | china-palace-hand-scroll | `client/assets/packs/china_palace/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 同默认包足迹；三段 左轴 64 / 纸面 1036 / 右轴 64 | 派生生成 | 派生生成 | [game/hand-scroll.md](packs/china_palace/game/hand-scroll.md) |
 | china-palace-seat-frame | `docs/current/technical/client/seat-frames/china_palace.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/surface.md](packs/china_palace/game/surface.md) |
 | china-palace-hud-icons | `client/assets/packs/china_palace/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
@@ -112,9 +112,9 @@
 | greece-ambient-desktop | `client/assets/packs/greece_marble/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 希腊神话星座，墨绿夜空 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |
 | greece-ambient-pad | `client/assets/packs/greece_marble/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |
 | greece-ambient-phone | `client/assets/packs/greece_marble/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |
-| greece-surface-desktop | `client/assets/packs/greece_marble/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 浅灰米大理石，夜空 8% | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
+| greece-surface-desktop | `client/assets/packs/greece_marble/desktop/ui/bg/bg_game_surface.png` | 1 | desktop | 1280×720 | 2816×1584 | 2.2× | 浅灰米大理石，材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
 | greece-surface-pad | `client/assets/packs/greece_marble/pad/ui/bg/bg_game_surface.png` | 1 | pad | 1280×720 | 2816×1584 | 2.2× | 同上，纹样更疏 | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
-| greece-surface-phone | `client/assets/packs/greece_marble/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 夜空 6% | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
+| greece-surface-phone | `client/assets/packs/greece_marble/phone/ui/bg/bg_game_surface.png` | 1 | phone | 960×540 | 2816×1584 | 2.93× | 材质直通顶部 | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
 | greece-hand-scroll | `client/assets/packs/greece_marble/desktop/ui/bg/bg_hand_scroll.png` | 1 | desktop | 1164×176 | 从分区材质裁出 | 1× | 同默认包足迹；三段 左轴 64 / 纸面 1036 / 右轴 64 | 派生生成 | 派生生成 | [game/hand-scroll.md](packs/greece_marble/game/hand-scroll.md) |
 | greece-seat-frame | `docs/current/technical/client/seat-frames/greece_marble.png` | 1 | 全平台 | 88×700 | 未登记 | 1× | 同默认包足迹 | AI 出图 | 已生成 | [game/surface.md](packs/greece_marble/game/surface.md) |
 | greece-hud-icons | `client/assets/packs/greece_marble/common/ui/hud/icon_*.png` | 3 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
