@@ -29,7 +29,7 @@ REQUIRED_STATUSES = {"已生成", "程序生成", "派生生成"}
 GENERATORS = {"AI 出图", "程序生成", "派生生成", "拼图裁切", "未登记"}
 PARAM_KEYS = ("平台", "成品尺寸", "出图画布", "内容位置", "绿幕/拼图", "成品路径", "后处理")
 PACKS = ("default", "china_ink", "china_palace", "greece_marble")
-HUD_PNG = 12
+HUD_PNG = 14
 
 SIZE_RE = re.compile(r"^(\d+)×(\d+)$")
 SCALE_RE = re.compile(r"^([0-9]+(?:\.[0-9]+)?)×$")

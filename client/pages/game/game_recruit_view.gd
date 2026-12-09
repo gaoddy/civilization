@@ -97,6 +97,7 @@ func _build_board() -> MinionSlotPanel:
 	board_panel.name = "BoardPanel"
 	_board_row = board_panel.row as BoardDrop
 	_board_row.dropped.connect(_on_board_dropped)
+	RegionOverlay.new().setup(board_panel.stack, "board_region.png")
 	return board_panel
 
 

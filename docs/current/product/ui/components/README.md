@@ -26,6 +26,7 @@
 | 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
 | 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
 | 随从卡行基础组件 | 页面 | `MinionSlotPanel` / `MinionSlotRow` / `MinionSlotCard`（`client/pages/game/`） | [minion-slot.md](minion-slot.md) |
+| 商店/棋盘区域提示 | 页面 | `RegionOverlay`（`client/pages/game/region_overlay.gd`） | [pages/game.md](../pages/game.md) |
 | 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](../tokens.md) |
 | 圆形角标 | 基础 | `CornerBadge`（`client/ui/base/corner_badge.gd`）与 `EraGlyph`（时代变体，`client/ui/base/era_glyph.gd`） | 本文件 |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |

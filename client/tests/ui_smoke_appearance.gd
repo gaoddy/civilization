@@ -20,6 +20,8 @@ const HUD_FILES := [
 	"aim_target_frame.png",
 	"digits.png",
 	"digits.fnt",
+	"shop_region.png",
+	"board_region.png",
 ]
 
 var _failures := 0
