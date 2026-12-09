@@ -74,7 +74,7 @@ func _check_shared_layer() -> void:
 	_expect(UITheme.metric("river-status-width") == 120, "河道状态块宽应为 120")
 	_expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
 	_expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
-	_expect(UITheme.metric("river-gold-width") == 72, "河道金币宽应为 72")
+	_expect(UITheme.metric("river-gold-width") == 96, "河道金币宽应为 96")
 	_expect(UITheme.metric("river-gold-height") == 24, "河道金币高应为 24")
 	_expect(UITheme.metric("portrait-size") == 64, "头像尺寸应为 64")
 	_expect(UITheme.font_size("font-micro") == 8, "微型字号应为 8")
@@ -489,7 +489,7 @@ func _check_status_modal() -> void:
 	await get_tree().process_frame
 
 
-## 招募河道：中央回合数、右端倒计时、悬停翻转与结束招募。
+## 招募河道：左侧回合数、中央金币「剩余/上限」、右端倒计时、悬停翻转与结束招募。
 func _check_recruit_river() -> void:
 	GameStore.deadline = "2030-01-01T00:00:00Z"
 	var host: Control = await _host(Vector2(1148, 32))
@@ -505,9 +505,14 @@ func _check_recruit_river() -> void:
 	var flip: Control = river.find_child("RecruitCountdownFlip", true, false)
 	var timer: Label = river.find_child("RecruitTimerLabel", true, false)
 	var end_button: Button = river.find_child("RecruitEndButton", true, false)
-	var gold: Label = river.find_child("RecruitGoldTile", true, false)
+	var gold: Control = river.find_child("RecruitGoldTile", true, false)
+	var gold_value: Label = river.find_child("RiverGoldValue", true, false)
+	var gold_icon: Control = river.find_child("RiverGoldCoin", true, false)
 	_expect(turn != null and flip != null and timer != null and end_button != null, "招募河道节点应齐全")
-	_expect(gold != null and gold.text.contains("6"), "招募河道左侧应显示金币")
+	_expect(
+		gold != null and gold_value != null and gold_icon != null and gold_value.text == "6/6",
+		"招募河道应在中央显示带图标的「剩余/上限」金币",
+	)
 	_expect_plate(timer, "RecruitTimerLabel")
 	_expect_plate(gold, "RecruitGoldTile")
 	if turn == null or flip == null or timer == null or end_button == null:
@@ -522,11 +527,21 @@ func _check_recruit_river() -> void:
 		"招募状态块应固定为 %s，实际 %s" % [str(status_size), str(flip.size)],
 	)
 	_expect(flip.size.y == river.size.y, "招募状态块高度应等于河道高度")
-	_expect(turn.text == TranslationServer.translate("ui.game.side_panel.turn") % 3, "河道中央应显示回合数")
+	_expect(turn.text == TranslationServer.translate("ui.game.side_panel.turn") % 3, "河道应显示回合数")
 	_expect(
-		absf(turn.get_global_rect().get_center().x - river.get_global_rect().get_center().x) < 1.0,
-		"回合数应位于河道中央",
+		turn.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT
+		and absf(
+			turn.get_global_rect().position.x
+			- river.get_global_rect().position.x
+			- UITheme.space("space-lg")
+		) <= 1.0,
+		"回合数应贴河道最左",
 	)
+	if gold != null:
+		_expect(
+			absf(gold.get_global_rect().get_center().x - river.get_global_rect().get_center().x) < 1.0,
+			"金币胶囊应位于河道中央",
+		)
 	_expect(
 		absf(flip.get_global_rect().end.x - river.get_global_rect().end.x) < 4.0,
 		"倒计时区域应贴河道右端",
@@ -572,9 +587,9 @@ func _check_combat_river() -> void:
 	var turn_label: Label = river.find_child("CombatTurnLabel", true, false)
 	var pill: Label = river.find_child("CombatStatusPill", true, false)
 	var block: Control = river.find_child("CombatStatusBlock", true, false)
-	var gold: Label = river.find_child("CombatGoldTile", true, false)
+	var gold := river.find_child("CombatGoldTile", true, false)
 	_expect(turn_label != null and turn_label.visible, "战斗河道应始终显示回合数")
-	_expect(gold != null and gold.text.contains("6"), "战斗河道左侧应显示金币")
+	_expect(gold == null and river.find_child("RecruitGoldTile", true, false) == null, "战斗河道不应显示金币")
 	_expect(pill != null, "战斗河道右端应有战斗中胶囊")
 	_expect(river.find_child("RecruitCountdownFlip", true, false) == null, "战斗河道不应创建倒计时")
 	if block != null:
@@ -590,6 +605,15 @@ func _check_combat_river() -> void:
 		_expect(
 			turn_label.text == TranslationServer.translate("ui.game.side_panel.turn") % 3,
 			"战斗河道应只显示回合数，实际「%s」" % turn_label.text,
+		)
+		_expect(
+			turn_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT
+			and absf(
+				turn_label.get_global_rect().position.x
+				- river.get_global_rect().position.x
+				- UITheme.space("space-lg")
+			) <= 1.0,
+			"战斗河道回合数应贴河道最左",
 		)
 		_expect(pill.text == TranslationServer.translate("ui.game.side_panel.combat"), "右端应显示战斗中文案")
 	host.queue_free()
@@ -1329,8 +1353,8 @@ func _check_recruit_stage() -> void:
 		_expect(icon_art != null and icon_art.modulate != Color.WHITE, "技能按下时位图应压暗")
 		power.emit_signal("button_up")
 		_expect(icon_art != null and icon_art.modulate == Color.WHITE, "技能松开后位图应恢复")
-	var gold_tile: Label = instance.find_child("RecruitGoldTile", true, false)
-	_expect(gold_tile != null and gold_tile.text.contains("6"), "招募河道应显示金币")
+	var gold_value: Label = instance.find_child("RiverGoldValue", true, false)
+	_expect(gold_value != null and gold_value.text == "6/6", "招募河道应显示金币剩余/上限")
 
 	# 商店操作行：升时代在售货员左侧，刷新与冻结在右侧，均为 shop-icon-size 边长图标按钮。
 	var seller: Control = instance.find_child("SellerTile", true, false)
@@ -1352,7 +1376,7 @@ func _check_recruit_stage() -> void:
 			"商店操作顺序应为升时代—售货员—刷新—冻结",
 		)
 
-	# 河道在商店与棋盘之间，回合数居中、倒计时贴右端。
+	# 河道在商店与棋盘之间，回合数贴左、倒计时贴右端。
 	var shop_panel: Control = instance.find_child("ShopPanel", true, false)
 	var river: Control = instance.find_child("RecruitRiver", true, false)
 	var board_row: Control = instance.find_child("BoardRow", true, false)
@@ -1367,8 +1391,13 @@ func _check_recruit_stage() -> void:
 		var flip: Control = river.find_child("RecruitCountdownFlip", true, false)
 		_expect(
 			turn != null
-				and absf(turn.get_global_rect().get_center().x - river.get_global_rect().get_center().x) < 1.0,
-			"回合数应位于河道中央",
+				and turn.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT
+				and absf(
+					turn.get_global_rect().position.x
+					- river.get_global_rect().position.x
+					- UITheme.space("space-lg")
+				) <= 1.0,
+			"回合数应贴河道最左",
 		)
 		_expect(
 			flip != null and absf(flip.get_global_rect().end.x - river.get_global_rect().end.x) < 4.0,

@@ -707,10 +707,7 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 	var turn_label: Node = instance.find_child("CombatTurnLabel", true, false)
 	var river: Node = instance.find_child("CombatRiver", true, false)
 	var combat_gold: Node = instance.find_child("CombatGoldTile", true, false)
-	_expect(
-		combat_gold != null and combat_gold.is_visible_in_tree(),
-		"战斗河道应显示金币（%s）" % stage,
-	)
+	_expect(combat_gold == null, "战斗河道不应显示金币（%s）" % stage)
 	var opponent_row: Node = instance.find_child("CombatOpponentRow", true, false)
 	var own_row: Node = instance.find_child("CombatOwnRow", true, false)
 	_expect(river != null, "战斗河道应存在（%s）" % stage)

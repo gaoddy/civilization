@@ -2,8 +2,10 @@ class_name GameRiver
 extends PanelContainer
 ## 河道行：高 44（手机 30），位于商店与棋盘之间、双方棋盘之间。
 ##
-## 招募模式：左端剩余金币，中央回合数，右端 `GameStatus` 的倒计时形态（悬停翻成「结束招募」）。
-## 战斗模式：左端剩余金币，中央回合数，右端同一组件的「战斗中」形态；胜负由战斗结束的英雄对冲演出承载。
+## 两种模式的回合数都固定在最左；招募模式在横向中央显示「剩余/上限」金币胶囊，
+## 右端是 `GameStatus` 的倒计时形态（悬停翻成「结束招募」）；
+## 战斗模式中央留空、不显示金币，右端是同一组件的「战斗中」形态；
+## 胜负由战斗结束的英雄对冲演出承载。
 
 enum Mode { RECRUIT, COMBAT }
 
@@ -22,7 +24,7 @@ var _end_enabled := false
 var _turn_label: Label = null
 var _status: GameStatus = null
 var _combat_turn_label: Label = null
-var _gold_tile: Label = null
+var _gold_pill: RiverGoldPill = null
 
 
 func _init(river_mode := Mode.RECRUIT) -> void:
@@ -46,11 +48,8 @@ func _init(river_mode := Mode.RECRUIT) -> void:
 func _build_recruit(layout: Control) -> void:
 	_turn_label = UIControls.label("", UITheme.font_size("font-body"), false)
 	_turn_label.name = "RecruitTurnLabel"
-	_turn_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_align_turn_label(_turn_label)
 	_turn_label.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
-	_turn_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_turn_label)
 
 	_status = GameStatus.new(
@@ -60,17 +59,16 @@ func _build_recruit(layout: Control) -> void:
 	_status.end_recruit_pressed.connect(func() -> void: end_recruit_pressed.emit())
 	layout.add_child(_status)
 
-	_gold_tile = _build_gold(layout, "RecruitGoldTile")
+	_gold_pill = RiverGoldPill.new()
+	_center_gold_pill(_gold_pill)
+	layout.add_child(_gold_pill)
 
 
 func _build_combat(layout: Control) -> void:
 	_combat_turn_label = UIControls.label("", UITheme.font_size("font-display"), false)
 	_combat_turn_label.name = "CombatTurnLabel"
-	_combat_turn_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_combat_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combat_turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_align_turn_label(_combat_turn_label)
 	_combat_turn_label.add_theme_color_override("font_color", UITheme.color("color-accent"))
-	_combat_turn_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_combat_turn_label)
 
 	_status = GameStatus.new(
@@ -79,25 +77,25 @@ func _build_combat(layout: Control) -> void:
 	_status.set_combat(tr("ui.game.side_panel.combat"))
 	layout.add_child(_status)
 
-	_gold_tile = _build_gold(layout, "CombatGoldTile")
+
+## 回合数固定贴河道最左，垂直居中；左边距与页面外边距同档。
+func _align_turn_label(label: Label) -> void:
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.offset_left = UITheme.space("space-lg")
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## 河道左端金币胶囊：两条河道用不同节点名，避免隐藏实例被 `find_child` 命中。
-func _build_gold(layout: Control, node_name: String) -> Label:
-	var gold := UIControls.pill_label("", "accent", "font-caption")
-	gold.name = node_name
+## 金币胶囊落在河道横向中央。
+func _center_gold_pill(pill: RiverGoldPill) -> void:
 	var width := UITheme.stage_metric("river-gold-width")
 	var height := UITheme.stage_metric("river-gold-height")
-	gold.custom_minimum_size = Vector2(width, height)
-	gold.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	gold.offset_left = UITheme.space("space-xs")
-	gold.offset_right = UITheme.space("space-xs") + width
-	gold.offset_top = -height * 0.5
-	gold.offset_bottom = height * 0.5
-	gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_child(gold)
-	return gold
+	pill.set_anchors_preset(Control.PRESET_CENTER)
+	pill.offset_left = -width * 0.5
+	pill.offset_right = width * 0.5
+	pill.offset_top = -height * 0.5
+	pill.offset_bottom = height * 0.5
 
 
 func _process(_delta: float) -> void:
@@ -113,23 +111,24 @@ func refresh(state: GameUiState) -> void:
 	_deadline = GameStore.deadline if GameStore.deadline != "" else view_deadline
 	_recruited = state.recruited
 	_turn_text = tr("ui.game.side_panel.turn") % int(state.view.get("turn", GameStore.turn))
-	_refresh_gold(state)
 	if mode == Mode.RECRUIT:
 		_refresh_recruit(state)
 	else:
 		_refresh_combat()
 
 
-## 金币在两条河道都显示；淘汰后只观战，隐藏金币。
+## 金币只在招募河道显示；淘汰后只观战，隐藏金币。
 func _refresh_gold(state: GameUiState) -> void:
-	_gold_tile.text = "%d %s" % [
-		int(state.self_state.get("gold", 0)), tr("ui.game.side_panel.gold")
-	]
-	_gold_tile.visible = not state.self_eliminated()
+	var gold := int(state.self_state.get("gold", 0))
+	# 旧视图缺 `goldCap` 时回退剩余值，避免显示「N/0」。
+	var cap := int(state.self_state.get("goldCap", gold))
+	_gold_pill.set_amount(gold, cap)
+	_gold_pill.visible = not state.self_eliminated()
 
 
 func _refresh_recruit(state: GameUiState) -> void:
 	_turn_label.text = _turn_text
+	_refresh_gold(state)
 	_end_text = (
 		tr("ui.game.side_panel.recruited") if state.recruited else tr("ui.game.side_panel.end_recruit")
 	)

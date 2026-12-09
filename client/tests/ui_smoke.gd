@@ -1022,9 +1022,11 @@ func _check_game() -> void:
 		"英雄卡不应再显示时代，实际：%s" % hero_text,
 	)
 	var gold_tile: Node = instance.find_child("RecruitGoldTile", true, false)
+	var gold_value: Label = instance.find_child("RiverGoldValue", true, false)
 	_expect(
-		gold_tile != null and str(gold_tile.text).contains("6"),
-		"招募河道应显示金币 6，实际：%s" % ("缺失" if gold_tile == null else gold_tile.text),
+		gold_tile != null and gold_value != null and gold_value.text == "6/6",
+		"招募河道应显示金币剩余/上限 6/6，实际：%s"
+		% ("缺失" if gold_value == null else gold_value.text),
 	)
 	instance.queue_free()
 	await get_tree().process_frame

@@ -33,6 +33,8 @@ static func draw(canvas: CanvasItem, icon: String, rect: Rect2, color: Color, wi
 			_draw_pending(canvas, rect, color, stroke)
 		"remove_member":
 			_draw_remove_member(canvas, rect, color, stroke)
+		"coin":
+			_draw_coin(canvas, rect, color, stroke)
 		_:
 			pass
 
@@ -155,6 +157,22 @@ static func _draw_remove_member(
 	var shoulders := _map(rect, Vector2(9.2, 16.0))
 	canvas.draw_arc(shoulders, 5.4 * scale, PI, TAU, ARC_SEGMENTS, color, stroke, true)
 	_line(canvas, rect, Vector2(16.2, 17.6), Vector2(21.4, 17.6), color, stroke)
+
+
+## 圆形方孔钱：外圆加中心方孔，表示金币。
+static func _draw_coin(canvas: CanvasItem, rect: Rect2, color: Color, stroke: float) -> void:
+	var scale := _scale(rect)
+	var center := _map(rect, Vector2(12, 12))
+	canvas.draw_arc(center, 9.0 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true)
+	var half := 3.0 * scale
+	var hole := PackedVector2Array([
+		center + Vector2(-half, -half),
+		center + Vector2(half, -half),
+		center + Vector2(half, half),
+		center + Vector2(-half, half),
+		center + Vector2(-half, -half),
+	])
+	canvas.draw_polyline(hole, color, stroke, true)
 
 
 static func _line(

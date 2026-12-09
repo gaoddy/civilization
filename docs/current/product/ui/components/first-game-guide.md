@@ -46,7 +46,7 @@ FirstGameGuide（CanvasLayer，layer 100）
 
 - 从「提示」打开时从当前阶段对应的步骤开始，非招募/战斗阶段回退到第 1 步；之后按步骤顺序推进，不按手牌/棋盘条件跳步。
 - 引导打开期间阶段变化时切换到新阶段对应的步骤；`GameOver` 时收起。
-- `RecruitGoldTile` 是招募河道左端的金币胶囊，供步骤 1 定位；步骤 3 的 `RecruitEndButton` 在倒计时悬停翻转后才可见，高亮取 `RecruitTimerLabel` 与翻转区的并集。
+- `RecruitGoldTile` 是招募河道中央的金币胶囊，供步骤 1 定位；步骤 3 的 `RecruitEndButton` 在倒计时悬停翻转后才可见，高亮取 `RecruitTimerLabel` 与翻转区的并集。
 
 ## 打开与关闭
 

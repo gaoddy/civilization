@@ -34,6 +34,7 @@ static func view() -> Dictionary:
 			"hp": 35,
 			"era": 2,
 			"gold": 6,
+			"goldCap": 6,
 			"heroCardId": "darwin",
 			"heroPowers": [
 				{

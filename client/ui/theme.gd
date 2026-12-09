@@ -188,7 +188,7 @@ const SCENARIO := {
 	"river-height": 44,
 	# 河道右端状态块宽度：倒计时、结束招募与战斗中三种形态共用，高度取 river-height。
 	"river-status-width": 120,
-	"river-gold-width": 72,
+	"river-gold-width": 96,
 	"river-gold-height": 24,
 	"hero-row-height": 84,
 	"hero-meta-row-height": 24,
@@ -266,7 +266,7 @@ const SCENARIO := {
 	"shop-icon-size-compact": 48,
 	"river-height-compact": 30,
 	"river-status-width-compact": 96,
-	"river-gold-width-compact": 64,
+	"river-gold-width-compact": 80,
 	"river-gold-height-compact": 20,
 	"recruit-shop-gap-compact": 4,
 	"status-dialog-width-compact": 280,
