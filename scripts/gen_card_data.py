@@ -266,7 +266,11 @@ def check_structured(effect):
         # 传染作为战斗期限的关键词可以不写层数；永久授予仍必须带层数。
         bare_combat_contagion = (
             base == "contagion" and layer is None and params.get("duration") == "combat")
-        if bare_combat_contagion:
+        if op == "remove_keyword":
+            # 引擎按压制的关键词整体生效，层数语义未定义，带层数直接拒绝。
+            if layer is not None:
+                violations.append(f"keyword {base} 禁止层数与 value")
+        elif bare_combat_contagion:
             pass
         elif base in audit_effects.VALUE_KEYWORDS:
             if layer is None:

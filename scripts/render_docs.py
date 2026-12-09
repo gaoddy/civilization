@@ -240,6 +240,7 @@ def _render_context(content, renderer, keyword_labels):
         text = path.read_text(encoding="utf-8")
         attrs = validate_docs.expected_hero_attrs(doc, skills)
         text = _set_section(text, "属性", _table(_attrs_rows(attrs)))
+        text = _set_section(text, "效果", _card_body(doc, skills, renderer))
         rendered[path.relative_to(content).as_posix()] = text
     readme_path = content / "entities" / "skills" / README
     if readme_path.exists():

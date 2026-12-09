@@ -5,11 +5,11 @@ name: 香菇
 categories: [play:fungus]
 taxon: omphalotaceae
 subtype: fungus
-level: 3
+level: 4
 era: feudal
-attack: 3
-health: 6
-skills: [decompose-kill-original, attack-target-minus-2-attack]
+attack: 4
+health: 5
+skills: [decompose-kill-original, keyword-reborn]
 in_shop_pool: true
 ---
 
@@ -24,24 +24,25 @@ in_shop_pool: true
 | 类型 | 随从 |
 | 玩法 | 真菌界 |
 | 子类 | 真菌 |
-| 星级 | 3 |
+| 星级 | 4 |
 | 时代 | 封建 |
-| 攻击力 | 3 |
-| 生命值 | 6 |
-| 关键词 | 分解 |
-| 技能 | decompose-kill-original；attack-target-minus-2-attack |
+| 攻击力 | 4 |
+| 生命值 | 5 |
+| 关键词 | 分解；复生 |
+| 技能 | decompose-kill-original；keyword-reborn |
 | 科学分类 | 真菌界 › 担子菌门 › 伞菌纲 › 伞菌目 › 光茸菌科 |
 
 ## 效果
 
-分解：本随从击杀随从后，获得其原始生命值；进击：使目标获得 -2 攻击力直到本回合结束
+分解：本随从击杀随从后，获得其原始生命值；复生：以 1 点生命复活一次
 
 ## 设计说明
 
-定位：真菌界 3 星分解单位，靠击杀累积生命值。
-实现口径：分解按被击杀者原始生命值结算，最多随交换次数持续增长。
-使用建议：放在能稳定收头的位置，与亡语分裂单位配合。
-进击折算：+2 点属性（小效果），合计 11。
+定位：真菌界 4 星分解与复生单位，靠击杀累积生命值并提供第二次站场。
+实现口径：分解按被击杀者原始生命值结算，最多随交换次数持续增长；复生以 1 点生命复活一次。
+使用建议：放在能稳定收头的位置，复生让它在交换后再次站场，继续叠加分解收益。
+
+题材对应：香菇的菌丝在枯木中持续生长并可再次出菇 → 随从自带复生；分解木材获取养分 → 分解关键词。
 
 ## 出处
 

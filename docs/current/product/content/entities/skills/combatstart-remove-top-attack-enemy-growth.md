@@ -1,7 +1,7 @@
 ---
 id: combatstart-remove-top-attack-enemy-growth
 name: 钝兵
-template: combatstart-remove-top-attack-growth
+template: combatstart-remove-top-attack-keyword(keyword=armor,duration=combat)；combatstart-remove-top-attack-growth
 ---
 
 # 钝兵
@@ -12,11 +12,11 @@ template: combatstart-remove-top-attack-growth
 | --- | --- |
 | id | combatstart-remove-top-attack-enemy-growth |
 | 关键词 | 无 |
-| 模板 | combatstart-remove-top-attack-growth |
+| 模板 | combatstart-remove-top-attack-keyword；combatstart-remove-top-attack-growth |
 
 ## 效果
 
-战斗开始时，移除敌方攻击力最高随从的全部成长
+战斗开始时，移除敌方攻击力最高随从的减伤直到回合结束；战斗开始时，移除敌方攻击力最高随从的全部成长
 
 ## 科普背书
 

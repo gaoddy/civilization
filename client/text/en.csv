@@ -113,6 +113,7 @@ enum.subtype.modification,Modification
 enum.subtype.mollusk,Mollusk
 enum.subtype.moss,Moss
 enum.subtype.music,Music
+enum.subtype.mycology,Mycology
 enum.subtype.nanotech,Nanotech
 enum.subtype.natural-history,Natural History
 enum.subtype.navigation,Navigation
@@ -590,8 +591,8 @@ ui.appearance.free,Free
 ui.appearance.hint,Choose the board style
 ui.appearance.pack.china_ink,Ink Wash
 ui.appearance.pack.china_palace,Palace
-ui.appearance.pack.greece_marble,Greek Marble Temple
 ui.appearance.pack.default,Classic
+ui.appearance.pack.greece_marble,Greek Marble Temple
 ui.appearance.selected,In Use
 ui.appearance.preview_hint,Choose a board pack; click a card for a full preview
 ui.appearance.preview_open,Click to preview

@@ -463,6 +463,76 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "artedi-fin-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "ignore_taunt"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "artedi-ichthyology",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "grant_keyword",
         "params": {
           "duration": "combat",
@@ -1812,6 +1882,61 @@
       }
     ],
     "id": "battlecry-friendly-fungus-growth-once",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 3
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-friendly-fungus-growth-thrice",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "reborn"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-friendly-fungus-reborn",
     "keyword": "battlecry",
     "uses_per_turn": null
   },
@@ -3392,6 +3517,32 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "combatstart-leftmost-enemy-contagion-2",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "deal_damage",
         "params": {
           "amount": 3
@@ -3532,6 +3683,22 @@
     "cost": null,
     "effects": [
       {
+        "op": "remove_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "armor"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "top_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      },
+      {
         "op": "remove_growth",
         "params": {},
         "selector": {
@@ -3614,7 +3781,7 @@
       {
         "op": "deal_damage",
         "params": {
-          "amount": 4
+          "amount": 3
         },
         "selector": {
           "filters": [],
@@ -3630,9 +3797,9 @@
           "duration": "permanent",
           "keyword": {
             "keyword": "contagion",
-            "value": 4
+            "value": 3
           },
-          "value": 4
+          "value": 3
         },
         "selector": {
           "filters": [],
@@ -3653,7 +3820,7 @@
       {
         "op": "deal_damage",
         "params": {
-          "amount": 6
+          "amount": 3
         },
         "selector": {
           "filters": [],
@@ -3669,9 +3836,9 @@
           "duration": "permanent",
           "keyword": {
             "keyword": "contagion",
-            "value": 3
+            "value": 1
           },
-          "value": 3
+          "value": 1
         },
         "selector": {
           "filters": [],
@@ -3927,6 +4094,54 @@
     "uses_per_turn": null
   },
   {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "discover",
+        "params": {
+          "choose": 1,
+          "playstyle": "fungus",
+          "pool": "playstyle"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "dai-fungus-archive",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "dai-fungus-taxonomy",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": null,
     "effects": [
       {
@@ -4165,6 +4380,32 @@
       }
     ],
     "id": "deathrattle-friendly-protozoa-growth-once",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "protozoa"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "deathrattle-friendly-protozoa-growth-twice",
     "keyword": "deathrattle",
     "uses_per_turn": null
   },
@@ -5124,6 +5365,78 @@
     "uses_per_turn": null
   },
   {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "ignore_taunt"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "earle-deep-sea",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fish"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "earle-ocean-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": null,
     "effects": [
       {
@@ -6079,6 +6392,76 @@
     "uses_per_turn": null
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "hooke-cell-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "taunt"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "hooke-micrographia",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -6129,6 +6512,62 @@
       }
     ],
     "id": "humus-bloom",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "hyman-invertebrate",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "hyman-taxonomy-aura",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -6338,6 +6777,80 @@
     ],
     "id": "invention-spark",
     "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "ivanovsky-filterable-agent",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "ivanovsky-tmv",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "mimic",
+        "params": {
+          "duration": "combat",
+          "stats_only": true
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "jz-young-mimic",
+    "keyword": "battlecry",
     "uses_per_turn": null
   },
   {
@@ -6649,6 +7162,58 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "koch-pathogen",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 2
+          },
+          "value": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "top_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "koch-postulates",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "mimic",
         "params": {
           "duration": "combat",
@@ -6747,6 +7312,60 @@
     "id": "latent-3",
     "keyword": null,
     "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "protozoa"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "leeuwenhoek-animalcules",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "protozoa"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "leeuwenhoek-microscope",
+    "keyword": null,
+    "uses_per_turn": 1
   },
   {
     "cost": null,
@@ -7100,6 +7719,213 @@
     "uses_per_turn": 1
   },
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "mather-camouflage-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "stealth"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "mather-cognition",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "mayr-isolation-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "mayr-speciation",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "mcclintock-genome-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "breed",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "mcclintock-transposon",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
     "cost": 2,
     "effects": [
       {
@@ -7200,6 +8026,80 @@
       {
         "op": "modify_stats",
         "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "merian-illustration-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "breed",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "merian-metamorphosis",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
           "attack": 1,
           "duration": "permanent"
         },
@@ -7235,6 +8135,59 @@
     ],
     "id": "michelangelo-sculpture",
     "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "reborn"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "micheli-inoculation",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "taunt"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "micheli-mycelium-aura",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -7937,7 +8890,7 @@
       {
         "op": "deal_damage",
         "params": {
-          "amount": 10
+          "amount": 4
         },
         "selector": {
           "filters": [],
@@ -7953,9 +8906,9 @@
           "duration": "permanent",
           "keyword": {
             "keyword": "contagion",
-            "value": 5
+            "value": 2
           },
-          "value": 5
+          "value": 2
         },
         "selector": {
           "filters": [],
@@ -7979,9 +8932,9 @@
           "duration": "permanent",
           "keyword": {
             "keyword": "contagion",
-            "value": 8
+            "value": 5
           },
-          "value": 8
+          "value": 5
         },
         "selector": {
           "filters": [],
@@ -7994,7 +8947,7 @@
       {
         "op": "deal_damage",
         "params": {
-          "amount": 8
+          "amount": 2
         },
         "selector": {
           "filters": [],
@@ -8108,7 +9061,25 @@
       {
         "op": "deal_damage",
         "params": {
-          "amount": 3
+          "amount": 5
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
         },
         "selector": {
           "filters": [],
@@ -9240,6 +10211,80 @@
     "uses_per_turn": null
   },
   {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "virus"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "contagion",
+            "value": 1
+          },
+          "value": 1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "stanley-crystallization",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "virus"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "stanley-protein-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": null,
     "effects": [
       {
@@ -9570,6 +10615,78 @@
     "uses_per_turn": null
   },
   {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "sow"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "theophrastus-botany",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "plant"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "theophrastus-plant-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": null,
     "effects": [
       {
@@ -9667,6 +10784,63 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "tinbergen-behavior-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "windfury"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bird"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "tinbergen-instinct",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "gain_gold",
         "params": {
           "amount": 1
@@ -9703,6 +10877,104 @@
     "id": "treatise-fever",
     "keyword": null,
     "uses_per_turn": 2
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "trembley-budding",
+    "keyword": "deathrattle",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "trembley-hydra-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
+            "keyword": "reborn"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cnidarian"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "trembley-regeneration",
+    "keyword": null,
+    "uses_per_turn": 1
   },
   {
     "cost": null,
@@ -9971,12 +11243,7 @@
           "value": 2
         },
         "selector": {
-          "filters": [
-            {
-              "key": "playstyle",
-              "value": "bacteria"
-            }
-          ],
+          "filters": [],
           "kind": "side",
           "pick": "single",
           "side": "friendly"
@@ -12499,6 +13766,169 @@
     "id": "whale-fall",
     "keyword": null,
     "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            },
+            {
+              "key": "other",
+              "value": "true"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "wilson-colony-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "wilson-pheromone-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 2,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "insect"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "wilson-superorganism",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "young-ganglion-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "stealth"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      },
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "combat",
+          "health": 0
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "cephalopod"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "young-neuroanatomy",
+    "keyword": null,
+    "uses_per_turn": 1
   },
   {
     "cost": null,

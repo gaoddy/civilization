@@ -1,7 +1,7 @@
 ---
 id: trigger-bacteria-single-armor-2-this-turn
 name: 荚膜
-template: on-play-keyword-single-ps(playstyle=bacteria,keyword=armor 2,duration=combat)
+template: on-play-keyword-single(keyword=armor 2,duration=combat)
 ---
 
 # 荚膜
@@ -12,11 +12,11 @@ template: on-play-keyword-single-ps(playstyle=bacteria,keyword=armor 2,duration=
 | --- | --- |
 | id | trigger-bacteria-single-armor-2-this-turn |
 | 关键词 | 无 |
-| 模板 | on-play-keyword-single-ps |
+| 模板 | on-play-keyword-single |
 
 ## 效果
 
-使一个友方细菌域随从获得减伤 2 直到回合结束
+使一个友方随从获得减伤 2 直到回合结束
 
 ## 科普背书
 

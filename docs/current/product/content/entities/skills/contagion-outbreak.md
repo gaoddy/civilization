@@ -1,8 +1,8 @@
 ---
 id: contagion-outbreak
 name: 超级传播
-template: on-play-effect-damage-enemy-all(amount=6)；on-play-effect-contagion-all(level=3)
-text: 对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 层传染
+template: on-play-effect-damage-enemy-all(amount=3)；on-play-effect-contagion-all(level=1)
+text: 对所有敌方随从造成 3 点伤害；使敌方所有随从获得 1 层传染
 ---
 
 # 超级传播
@@ -17,7 +17,7 @@ text: 对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 �
 
 ## 效果
 
-对所有敌方随从造成 6 点伤害；使敌方所有随从获得 3 层传染
+对所有敌方随从造成 3 点伤害；使敌方所有随从获得 1 层传染
 
 ## 科普背书
 

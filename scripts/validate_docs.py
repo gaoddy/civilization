@@ -135,7 +135,7 @@ OP_SPEC = {
     "DealDamage": ({"amount"}, {"when", "canKill"}, set()),
     "Summon": ({"count"}, {"token", "card", "when"}, {("token", "card")}),
     "Copy": ({"to"}, {"from", "type", "state"}, set()),
-    "Discover": ({"pool"}, {"choose"}, set()),
+    "Discover": ({"pool"}, {"choose", "playstyle"}, set()),
     "RefreshShop": (set(), {"free"}, set()),
     "AddShopSlot": ({"era", "count"}, set(), set()),
     "GainMinion": ({"level", "to"}, {"from"}, set()),
@@ -182,9 +182,9 @@ KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "poison": 3, "armor": 2, "stealth": 3}
 EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
-              "classical": 63,
-              "feudal": 85, "industrial": 52, "modern": 169, "future": 86}
-EXPECT_LEVEL = {1: 78, 2: 58, 3: 66, 4: 85, 5: 84, 6: 76, 7: 37}
+              "classical": 64,
+              "feudal": 90, "industrial": 55, "modern": 179, "future": 86}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 90, 6: 76, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name"}
@@ -212,7 +212,7 @@ EFFECT_FIELDS = ["id", "name", "card_type", "level", "era", "taxon",
                  "cost"]
 HERO_REQUIRED_FIELDS = ["id", "name", "categories", "introduction"]
 HERO_OPTIONAL_FIELDS = {"skills"}
-HERO_COUNT = 32
+HERO_COUNT = 51
 LEGACY_HERO_FIELDS = ["hero_skill", "hero_skill_cost", "hero_skill_type",
                       "hero_skill_uses_per_turn", "hero_skill_trigger"]
 
@@ -1556,8 +1556,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 537:
-        fail(f"技能数量 {len(skills)}，期望 537")
+    if len(skills) != 582:
+        fail(f"技能数量 {len(skills)}，期望 582")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1946,7 +1946,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 484, "effect": 149}:
+    if counts != {"minion": 503, "effect": 149}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

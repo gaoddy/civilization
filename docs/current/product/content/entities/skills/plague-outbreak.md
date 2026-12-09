@@ -1,7 +1,7 @@
 ---
 id: plague-outbreak
 name: 瘟疫
-template: on-play-effect-damage-enemy-all(amount=3)
+template: on-play-effect-damage-enemy-all(amount=5)；on-play-effect-contagion-all(level=1)
 ---
 
 # 瘟疫
@@ -12,11 +12,11 @@ template: on-play-effect-damage-enemy-all(amount=3)
 | --- | --- |
 | id | plague-outbreak |
 | 关键词 | 无 |
-| 模板 | on-play-effect-damage-enemy-all |
+| 模板 | on-play-effect-damage-enemy-all；on-play-effect-contagion-all |
 
 ## 效果
 
-对敌方所有随从造成 3 点伤害
+对敌方所有随从造成 5 点伤害；使敌方所有随从获得 1 层传染
 
 ## 科普背书
 

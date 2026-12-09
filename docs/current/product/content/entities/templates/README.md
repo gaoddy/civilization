@@ -1,14 +1,17 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 237 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 245 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
 | [activate-cannot-attack-random](activate-cannot-attack-random.md) | effect | OnActivate | CannotAttack |
+| [activate-contagion-random](activate-contagion-random.md) | effect | OnActivate | GrantKeyword |
+| [activate-contagion-top-attack](activate-contagion-top-attack.md) | effect | OnActivate | GrantKeyword |
 | [activate-copy-hand-minion](activate-copy-hand-minion.md) | effect | OnActivate | Copy |
 | [activate-damage-all](activate-damage-all.md) | effect | OnActivate | DealDamage |
 | [activate-damage-random](activate-damage-random.md) | effect | OnActivate | DealDamage |
 | [activate-discover-playstyle](activate-discover-playstyle.md) | effect | OnActivate | Discover |
+| [activate-discover-playstyle-filtered](activate-discover-playstyle-filtered.md) | effect | OnActivate | Discover |
 | [activate-grant-next-turn-gold](activate-grant-next-turn-gold.md) | effect | OnActivate | GrantNextTurnGold |
 | [activate-growth-all](activate-growth-all.md) | effect | OnActivate | Growth |
 | [activate-growth-all-ps-other-each](activate-growth-all-ps-other-each.md) | effect | OnActivate | Growth |
@@ -19,13 +22,17 @@
 | [activate-growth-single-taxon](activate-growth-single-taxon.md) | effect | OnActivate | Growth |
 | [activate-keyword-all](activate-keyword-all.md) | effect | OnActivate | GrantKeyword |
 | [activate-keyword-single](activate-keyword-single.md) | effect | OnActivate | GrantKeyword |
+| [activate-keyword-single-ps-this-turn](activate-keyword-single-ps-this-turn.md) | effect | OnActivate | GrantKeyword |
 | [activate-keyword-single-taxon](activate-keyword-single-taxon.md) | effect | OnActivate | GrantKeyword |
 | [activate-keyword-single-this-turn](activate-keyword-single-this-turn.md) | effect | OnActivate | GrantKeyword |
 | [activate-refresh-shop-free-again](activate-refresh-shop-free-again.md) | effect | OnActivate | RefreshShop |
 | [activate-seven-voyages](activate-seven-voyages.md) | effect | OnActivate | SevenVoyages |
 | [activate-stats-all-both](activate-stats-all-both.md) | effect | OnActivate | ModifyStats |
 | [activate-stats-all-health](activate-stats-all-health.md) | effect | OnActivate | ModifyStats |
+| [activate-stats-all-playstyle-both](activate-stats-all-playstyle-both.md) | effect | OnActivate | ModifyStats |
 | [activate-stats-single-both](activate-stats-single-both.md) | effect | OnActivate | ModifyStats |
+| [activate-stats-single-playstyle-both](activate-stats-single-playstyle-both.md) | effect | OnActivate | ModifyStats |
+| [activate-stats-single-playstyle-this-turn](activate-stats-single-playstyle-this-turn.md) | effect | OnActivate | ModifyStats |
 | [activate-summon-token](activate-summon-token.md) | effect | OnActivate | Summon |
 | [ally-evolve-self-stats](ally-evolve-self-stats.md) | effect | OnAllyEvolve | ModifyStats |
 | [ally-growth-self-attack](ally-growth-self-attack.md) | effect | OnAllyGrowth | ModifyStats |
@@ -77,6 +84,7 @@
 | [combatstart-mimic-stats-permanent](combatstart-mimic-stats-permanent.md) | effect | OnCombatStart | Mimic |
 | [combatstart-remove-all-taxon-growth](combatstart-remove-all-taxon-growth.md) | effect | OnCombatStart | RemoveGrowth |
 | [combatstart-remove-top-attack-growth](combatstart-remove-top-attack-growth.md) | effect | OnCombatStart | RemoveGrowth |
+| [combatstart-remove-top-attack-keyword](combatstart-remove-top-attack-keyword.md) | effect | OnCombatStart | RemoveKeyword |
 | [combatstart-stats-enemy-all-attack](combatstart-stats-enemy-all-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-stats-enemy-random-attack](combatstart-stats-enemy-random-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-stats-enemy-top-health](combatstart-stats-enemy-top-health.md) | effect | OnCombatStart | ModifyStats |

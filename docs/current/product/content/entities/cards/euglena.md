@@ -9,7 +9,7 @@ level: 3
 era: classical
 attack: 3
 health: 6
-skills: [aura-other-protozoa-plus-1-attack, deathrattle-summon-amoeba-larva-1]
+skills: [aura-other-protozoa-plus-1-attack, deathrattle-friendly-protozoa-growth-twice]
 aura_core: true
 in_shop_pool: true
 ---
@@ -30,18 +30,20 @@ in_shop_pool: true
 | 攻击力 | 3 |
 | 生命值 | 6 |
 | 关键词 | 亡语 |
-| 技能 | aura-other-protozoa-plus-1-attack；deathrattle-summon-amoeba-larva-1 |
+| 技能 | aura-other-protozoa-plus-1-attack；deathrattle-friendly-protozoa-growth-twice |
 | 科学分类 | 原生生物界 › 眼虫门 › 眼虫纲 › 眼虫目 › 眼虫科 |
 
 ## 效果
 
-你的其他原生生物界随从获得 +1 攻击力；分裂：死亡时召唤一个 1/1 的变形虫幼体
+你的其他原生生物界随从获得 +1 攻击力；亡语：使一个友方原生生物界随从获得两次成长
 
 ## 设计说明
 
-定位：原生生物界的中期攻击光环，提高全族输出。
-平衡边界：只加攻击不加生命；光环离场后全量重算。
-使用建议：与吞噬单位配合，让低攻随从也具备交换能力。
+定位：原生生物界的中期攻击光环与亡语成长载体，提高全族输出并补身材。
+平衡边界：只加攻击不加生命；亡语成长两次与召唤 1/1 同属小效果档，单卡价值基本持平。
+使用建议：与吞噬单位配合，让低攻随从也具备交换能力；阵亡后把两次成长留给后续原生生物。
+
+题材对应：眼虫通过纵裂繁殖并延续细胞结构 → 亡语使一个友方原生生物界随从获得两次成长。
 
 ## 出处
 

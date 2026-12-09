@@ -1,5 +1,29 @@
 [
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 5,
+    "id": "abraham-trembley",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "keyword-reborn",
+      "trembley-budding"
+    ],
+    "subtype": "natural-history",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 6,
     "aura_core": false,
     "card_type": "minion",
@@ -1311,6 +1335,30 @@
     ],
     "subtype": "economics",
     "taxon": "economics"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "barbara-mcclintock",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "keyword-breed-1",
+      "battlecry-plant-growth-twice"
+    ],
+    "subtype": "genetics",
+    "taxon": "hominidae"
   },
   {
     "attack": 3,
@@ -2680,7 +2728,7 @@
         "value": "virus"
       }
     ],
-    "cost": 3,
+    "cost": 2,
     "era": "modern",
     "health": null,
     "id": "contagion-outbreak",
@@ -3146,6 +3194,29 @@
     "taxon": "sepiidae"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "dai-fanglan",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-fungus-growth-thrice"
+    ],
+    "subtype": "mycology",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 0,
     "aura_core": true,
     "card_type": "minion",
@@ -3392,6 +3463,30 @@
     "taxon": "biology"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 6,
+    "id": "dmitri-ivanovsky",
+    "in_shop_pool": true,
+    "level": 3,
+    "scientist": true,
+    "skills": [
+      "keyword-contagion",
+      "ivanovsky-filterable-agent"
+    ],
+    "subtype": "microbiology",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -3563,6 +3658,30 @@
     ],
     "subtype": "bacteria",
     "taxon": "enterobacteriaceae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "e-o-wilson",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "wilson-colony-growth",
+      "keyword-breed-1"
+    ],
+    "subtype": "biology",
+    "taxon": "hominidae"
   },
   {
     "attack": 6,
@@ -4029,6 +4148,30 @@
     "taxon": "clavicipitaceae"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "ernst-mayr",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-bird-growth-once",
+      "keyword-reborn"
+    ],
+    "subtype": "biology",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -4070,7 +4213,7 @@
     "scientist": false,
     "skills": [
       "aura-other-protozoa-plus-1-attack",
-      "deathrattle-summon-amoeba-larva-1"
+      "deathrattle-friendly-protozoa-growth-twice"
     ],
     "subtype": "protozoa",
     "taxon": "euglenaceae"
@@ -6322,6 +6465,54 @@
     "taxon": "sports"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "jennifer-mather",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "mimic-1",
+      "keyword-poison"
+    ],
+    "subtype": "biology",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 7,
+    "id": "jz-young",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "keyword-stealth",
+      "jz-young-mimic"
+    ],
+    "subtype": "biology",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 4,
     "aura_core": false,
     "card_type": "minion",
@@ -6597,6 +6788,54 @@
       "battlecry-friendly-plus-0-plus-2"
     ],
     "subtype": "primitive",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 6,
+    "id": "leeuwenhoek",
+    "in_shop_pool": true,
+    "level": 3,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-protozoa-growth-once",
+      "deathrattle-friendly-protozoa-growth-once"
+    ],
+    "subtype": "microbiology",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 8,
+    "id": "libbie-hyman",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "keyword-armor-1",
+      "deathrattle-friendly-cnidarian-growth-once"
+    ],
+    "subtype": "biology",
     "taxon": "hominidae"
   },
   {
@@ -7095,6 +7334,30 @@
     "taxon": "mantidae"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 4,
+    "id": "maria-sibylla-merian",
+    "in_shop_pool": true,
+    "level": 3,
+    "scientist": true,
+    "skills": [
+      "battlecry-other-insect-growth-once",
+      "deathrattle-summon-1-worker-bee"
+    ],
+    "subtype": "natural-history",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -7350,6 +7613,29 @@
       "michelangelo-chisel"
     ],
     "subtype": "art",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 8,
+    "id": "micheli",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-fungus-reborn"
+    ],
+    "subtype": "mycology",
     "taxon": "hominidae"
   },
   {
@@ -8135,6 +8421,30 @@
       "newton-gravity"
     ],
     "subtype": "physics",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 7,
+    "id": "niko-tinbergen",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-bird-growth-once",
+      "keyword-windfury"
+    ],
+    "subtype": "biology",
     "taxon": "hominidae"
   },
   {
@@ -8962,6 +9272,30 @@
     "taxon": "aspergillaceae"
   },
   {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 7,
+    "id": "peter-artedi",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-fish-growth-once",
+      "keyword-ignore-taunt"
+    ],
+    "subtype": "natural-history",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",
@@ -9426,7 +9760,7 @@
     "health": null,
     "id": "plague-spread",
     "in_shop_pool": true,
-    "level": 5,
+    "level": 6,
     "scientist": false,
     "skills": [
       "plague-outbreak"
@@ -10751,6 +11085,53 @@
     "taxon": "paramyxoviridae"
   },
   {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "cost": null,
+    "era": "feudal",
+    "health": 7,
+    "id": "robert-hooke",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-fungus-growth-once",
+      "keyword-taunt"
+    ],
+    "subtype": "microbiology",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "era": "industrial",
+    "health": 7,
+    "id": "robert-koch",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "combatstart-leftmost-enemy-contagion-2"
+    ],
+    "subtype": "microbiology",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 6,
     "aura_core": false,
     "card_type": "minion",
@@ -11508,7 +11889,7 @@
     "taxon": "military"
   },
   {
-    "attack": 3,
+    "attack": 4,
     "aura_core": false,
     "card_type": "minion",
     "categories": [
@@ -11519,14 +11900,14 @@
     ],
     "cost": null,
     "era": "feudal",
-    "health": 6,
+    "health": 5,
     "id": "shiitake",
     "in_shop_pool": true,
-    "level": 3,
+    "level": 4,
     "scientist": false,
     "skills": [
       "decompose-kill-original",
-      "attack-target-minus-2-attack"
+      "keyword-reborn"
     ],
     "subtype": "fungus",
     "taxon": "omphalotaceae"
@@ -12759,6 +13140,30 @@
     "categories": [
       {
         "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 9,
+    "id": "sylvia-earle",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": true,
+    "skills": [
+      "battlecry-friendly-fish-growth-once",
+      "keyword-windfury"
+    ],
+    "subtype": "ocean",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
         "value": "bacteria"
       }
     ],
@@ -13169,6 +13574,30 @@
     ],
     "subtype": null,
     "taxon": "physics"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "cost": null,
+    "era": "classical",
+    "health": 7,
+    "id": "theophrastus",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "keyword-sow",
+      "battlecry-friendly-plant-kingdom-growth-once"
+    ],
+    "subtype": "natural-history",
+    "taxon": "hominidae"
   },
   {
     "attack": null,
@@ -14443,6 +14872,30 @@
     ],
     "subtype": "machine",
     "taxon": "automation"
+  },
+  {
+    "attack": 5,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 7,
+    "id": "wendell-stanley",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": true,
+    "skills": [
+      "keyword-contagion",
+      "battlecry-friendly-virus-plus-1-attack"
+    ],
+    "subtype": "chemistry",
+    "taxon": "hominidae"
   },
   {
     "attack": 6,

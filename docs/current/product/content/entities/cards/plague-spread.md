@@ -4,7 +4,7 @@ card_type: effect
 name: 瘟疫扩散
 categories: [play:bacteria]
 taxon: medicine
-level: 5
+level: 6
 era: modern
 cost: 4
 skills: [plague-outbreak]
@@ -20,7 +20,7 @@ in_shop_pool: true
 | id | plague-spread |
 | 名称 | 瘟疫扩散 |
 | 类型 | 效果 |
-| 星级 | 5 |
+| 星级 | 6 |
 | 时代 | 现代 |
 | 玩法 | 细菌域 |
 | 技能 | plague-outbreak |
@@ -29,11 +29,11 @@ in_shop_pool: true
 
 ## 效果
 
-对敌方所有随从造成 3 点伤害
+对敌方所有随从造成 5 点伤害；使敌方所有随从获得 1 层传染
 
 ## 设计说明
 
-瘟疫在敌方全体扩散，造成跨随从的持续伤害。
+4 费群体伤害上限，附带一层传染，用于兑现已铺开的疫病场面。
 
 ## 出处
 

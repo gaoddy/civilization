@@ -3,6 +3,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "id": "abraham-trembley",
+    "scientist": true,
+    "skills": [
+      "trembley-regeneration",
+      "trembley-hydra-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -17,6 +31,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "id": "barbara-mcclintock",
+    "scientist": true,
+    "skills": [
+      "mcclintock-transposon",
+      "mcclintock-genome-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -25,6 +53,20 @@
     "skills": [
       "human-growth-twice",
       "destiny-symphony"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "id": "dai-fanglan",
+    "scientist": true,
+    "skills": [
+      "dai-fungus-archive",
+      "dai-fungus-taxonomy"
     ]
   },
   {
@@ -88,6 +130,34 @@
     "categories": [
       {
         "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "id": "dmitri-ivanovsky",
+    "scientist": true,
+    "skills": [
+      "ivanovsky-tmv",
+      "combatstart-random-enemy-contagion-1"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "id": "e-o-wilson",
+    "scientist": true,
+    "skills": [
+      "wilson-superorganism",
+      "wilson-pheromone-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "machine"
       }
     ],
@@ -115,6 +185,20 @@
       "mass-energy-equivalence",
       "light-speed-strike",
       "time-dilation"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "id": "ernst-mayr",
+    "scientist": true,
+    "skills": [
+      "mayr-speciation",
+      "mayr-isolation-aura"
     ]
   },
   {
@@ -181,6 +265,34 @@
     "categories": [
       {
         "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "id": "jennifer-mather",
+    "scientist": true,
+    "skills": [
+      "mather-cognition",
+      "mather-camouflage-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cephalopod"
+      }
+    ],
+    "id": "jz-young",
+    "scientist": true,
+    "skills": [
+      "young-neuroanatomy",
+      "young-ganglion-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "machine"
       }
     ],
@@ -241,6 +353,34 @@
     "skills": [
       "aura-other-plus-0-plus-1",
       "mass-conservation"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "protozoa"
+      }
+    ],
+    "id": "leeuwenhoek",
+    "scientist": true,
+    "skills": [
+      "leeuwenhoek-microscope",
+      "leeuwenhoek-animalcules"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "cnidarian"
+      }
+    ],
+    "id": "libbie-hyman",
+    "scientist": true,
+    "skills": [
+      "hyman-invertebrate",
+      "hyman-taxonomy-aura"
     ]
   },
   {
@@ -327,6 +467,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "insect"
+      }
+    ],
+    "id": "maria-sibylla-merian",
+    "scientist": true,
+    "skills": [
+      "merian-metamorphosis",
+      "merian-illustration-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       },
       {
@@ -354,6 +508,20 @@
     "skills": [
       "heredity",
       "dominant-trait"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "id": "micheli",
+    "scientist": true,
+    "skills": [
+      "micheli-inoculation",
+      "micheli-mycelium-aura"
     ]
   },
   {
@@ -412,6 +580,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "id": "niko-tinbergen",
+    "scientist": true,
+    "skills": [
+      "tinbergen-instinct",
+      "tinbergen-behavior-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "virus"
       }
     ],
@@ -426,6 +608,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "id": "peter-artedi",
+    "scientist": true,
+    "skills": [
+      "artedi-ichthyology",
+      "artedi-fin-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -434,6 +630,34 @@
     "skills": [
       "shout",
       "lament"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "fungus"
+      }
+    ],
+    "id": "robert-hooke",
+    "scientist": true,
+    "skills": [
+      "hooke-micrographia",
+      "hooke-cell-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "id": "robert-koch",
+    "scientist": true,
+    "skills": [
+      "koch-postulates",
+      "koch-pathogen"
     ]
   },
   {
@@ -514,6 +738,20 @@
     "categories": [
       {
         "kind": "play",
+        "value": "fish"
+      }
+    ],
+    "id": "sylvia-earle",
+    "scientist": true,
+    "skills": [
+      "earle-deep-sea",
+      "earle-ocean-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "bird"
       },
       {
@@ -526,6 +764,34 @@
     "skills": [
       "alternating-current",
       "wardenclyffe"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "plant"
+      }
+    ],
+    "id": "theophrastus",
+    "scientist": true,
+    "skills": [
+      "theophrastus-botany",
+      "theophrastus-plant-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "virus"
+      }
+    ],
+    "id": "wendell-stanley",
+    "scientist": true,
+    "skills": [
+      "stanley-crystallization",
+      "stanley-protein-aura"
     ]
   },
   {

@@ -141,7 +141,7 @@ class RealHeroCardsTest(unittest.TestCase):
             for sid in vd.card_skills(doc):
                 self.assertIn(sid, skills, f"{doc['id']} 引用了不存在的技能 {sid}")
 
-        self.assertEqual(len(heroes), 32)
+        self.assertEqual(len(heroes), vd.HERO_COUNT)
         # 13 张原英雄各有一个专属技能，扩到 32 张后这些技能仍被引用。
         referenced = {sid for doc in heroes for sid in vd.card_skills(doc)}
         self.assertLessEqual(HERO_SKILLS, referenced)
@@ -289,20 +289,20 @@ class HeroCardsTest(unittest.TestCase):
                 vd.check_hero_cards(cards, minions, list(effects), skills)
             return list(vd.errors)
 
-    def test_thirty_two_heroes_pass(self):
+    def test_all_heroes_pass(self):
         heroes = [hero_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}")
-                  for i in range(32)]
+                  for i in range(vd.HERO_COUNT)]
         minions = [minion_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}")
-                   for i in range(32)]
+                   for i in range(vd.HERO_COUNT)]
         self.assertEqual(self.run_check(heroes, minions, cards=minions), [])
 
-    def test_thirty_one_heroes_are_rejected(self):
+    def test_one_missing_hero_is_rejected(self):
         heroes = [hero_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}")
-                  for i in range(31)]
+                  for i in range(vd.HERO_COUNT - 1)]
         minions = [minion_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}")
-                   for i in range(32)]
+                   for i in range(vd.HERO_COUNT)]
         errors = self.run_check(heroes, minions, cards=minions)
-        self.assertTrue(any("期望 32" in e for e in errors), errors)
+        self.assertTrue(any(f"期望 {vd.HERO_COUNT}" in e for e in errors), errors)
 
     def test_hero_without_named_minion_is_rejected(self):
         heroes = [hero_doc(_file="ghost.md", id="ghost", name="ghost")]
@@ -311,9 +311,9 @@ class HeroCardsTest(unittest.TestCase):
 
     def test_hero_skills_may_differ_from_named_minion(self):
         heroes = [hero_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}", skills=[])
-                  for i in range(32)]
+                  for i in range(vd.HERO_COUNT)]
         minions = [minion_doc(_file=f"h{i}.md", id=f"h{i}", name=f"h{i}")
-                   for i in range(32)]
+                   for i in range(vd.HERO_COUNT)]
         self.assertEqual(self.run_check(heroes, minions, cards=minions), [])
 
     def test_hero_skill_with_keyword_is_rejected(self):

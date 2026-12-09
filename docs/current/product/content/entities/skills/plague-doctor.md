@@ -1,8 +1,8 @@
 ---
 id: plague-doctor
 name: 鸟嘴面具
-template: on-play-effect-contagion-all(level=8)；on-play-effect-damage-enemy-all(amount=8)
-text: 使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 点伤害
+template: on-play-effect-contagion-all(level=5)；on-play-effect-damage-enemy-all(amount=2)
+text: 使敌方所有随从获得 5 层传染；对所有敌方随从造成 2 点伤害
 ---
 
 # 鸟嘴面具
@@ -17,7 +17,7 @@ text: 使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 �
 
 ## 效果
 
-使敌方所有随从获得 8 层传染；对所有敌方随从造成 8 点伤害
+使敌方所有随从获得 5 层传染；对所有敌方随从造成 2 点伤害
 
 ## 科普背书
 
