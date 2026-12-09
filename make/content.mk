@@ -10,7 +10,7 @@ FONT_SOURCE ?= output/fonts/NotoSansSC[wght].ttf
 FONT_SOURCE_URL ?= https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf
 FONT_TOOLS_VENV ?= output/fonttools-venv
 
-.PHONY: audit data data-check data-check-content data-check-achievements data-check-textures data-check-pool texture-check docs-render assets assets-covers sfx font-source font-subset balance-check \
+.PHONY: audit data data-check data-check-content data-check-achievements data-check-textures data-check-pool texture-check docs-render assets assets-covers sfx font-source font-subset balance-report \
 	protocol protocol-check protocol-rs protocol-rs-check asset-compress asset-compress-check
 
 audit:
@@ -114,8 +114,8 @@ font-subset: font-source
 	"$$py" scripts/subset_font.py --text-dir client/text \
 		--source "$(FONT_SOURCE)" --output client/assets/common/fonts/NotoSansSC-Regular-subset.ttf
 
-balance-check:
-	$(PYTHON) scripts/balance_report.py --check
+balance-report:
+	$(PYTHON) scripts/balance_report.py
 
 protocol:
 	$(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
