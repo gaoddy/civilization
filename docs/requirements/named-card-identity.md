@@ -47,6 +47,6 @@
 
 ## 关联文档
 
-- [技术方案](../../versions/v0.1/update/2026-12-02-named-card-identity/technical.md)
-- [设计基线](../../current/product/overview/design-overview.md)
-- [卡牌规范](../../current/product/content/spec/card.md)
+- [技术方案](../versions/v0.1/update/2026-12-02-named-card-identity/technical.md)
+- [设计基线](../current/product/overview/design-overview.md)
+- [卡牌规范](../current/product/content/spec/card.md)

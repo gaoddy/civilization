@@ -69,7 +69,7 @@
 
 ## 关联文档
 
-- [技术方案](../../versions/v0.1/update/2026-12-02-taunt-mechanics-gaps/technical.md)
-- [产品增量](../../versions/v0.1/update/2026-12-02-taunt-mechanics-gaps/product.md)
-- [关键词与机制](../../current/product/rules/keywords-and-mechanics.md)
-- [卡牌规范](../../current/product/content/spec/card.md)
+- [技术方案](../versions/v0.1/update/2026-12-02-taunt-mechanics-gaps/technical.md)
+- [产品增量](../versions/v0.1/update/2026-12-02-taunt-mechanics-gaps/product.md)
+- [关键词与机制](../current/product/rules/keywords-and-mechanics.md)
+- [卡牌规范](../current/product/content/spec/card.md)

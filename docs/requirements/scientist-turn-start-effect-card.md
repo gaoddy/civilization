@@ -68,7 +68,7 @@ A 档具名人物（历史人物随从）与同名英雄目前只是普通卡牌
 
 ## 关联文档
 
-- [核心规则 · 科学家特性](../../current/product/rules/core-rules.md)
-- [卡牌规范](../../current/product/content/spec/card.md)
-- [具名卡清单](../../current/product/content/spec/named-cards.md)
-- [英雄卡索引](../../current/product/content/entities/heroes/README.md)
+- [核心规则 · 科学家特性](../current/product/rules/core-rules.md)
+- [卡牌规范](../current/product/content/spec/card.md)
+- [具名卡清单](../current/product/content/spec/named-cards.md)
+- [英雄卡索引](../current/product/content/entities/heroes/README.md)

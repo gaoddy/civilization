@@ -231,3 +231,9 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 - **`tests/baseline` 夹具失效**：夹具权重为 `weights_version = 5`，当前代码要求 6，两条 baseline 测试在 `develop` 上失败；需按当前版本重建夹具后恢复门禁。
 - **后续规划**：迁移到单台 DGX Spark 的调研与技术方案见 `docs/requirements/ai-train-dgx-spark.md` 与 `docs/versions/v0.2/update/2026-12-05-ai-train-dgx-spark/technical.md`。
 - **已否决方向（一句话）**：特征整组置零的实验只有方向意义、未据此改产品；棋盘槽位自注意力对照未达合入判据，保持 MLP 主干；「给解码加站位限流」和「加大结束回合罚项」都更差，已放弃。
+
+## 相关文档
+
+- [技术现状索引](../README.md)
+- [房间服务与联网](room-service/README.md)
+- [DGX Spark 训练需求](../../requirements/ai-train-dgx-spark.md)

@@ -37,3 +37,8 @@
 - 招募河道 `RecruitRiver` 的 `RecruitCountdownFlip`（内含 `RecruitTimerLabel` / `RecruitEndButton`）。
 - 战斗河道 `CombatRiver` 的 `CombatStatusBlock`（内含 `CombatStatusPill`）。
 - 首局引导步骤 3 通过 `RecruitEndButton` 与 `RecruitTimerLabel` 定位。
+
+## 相关
+
+- [组件索引](README.md)
+- [对局页](../pages/game.md)

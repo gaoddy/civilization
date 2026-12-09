@@ -240,3 +240,9 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 - 14 个键的颜色互不重复（`red-400` 与语义 `color-danger` 同值，但中立色不与任何玩法色重复）；卡牌不再使用 `neutral`，该键只作未知玩法的兜底色；未知玩法色彩回退 `snow-500`。
 - 取值入口：`UITheme.playstyle_color(id)` 返回玩法色；`playstyle_cover(id)` 返回压暗 0.62 的玩法色，作为卡面与 `HeroPickCard`（选英雄覆盖层候选卡）的封面底色。未知 id 回退 `snow-500`。
 - 玩法色用于卡面封面、英雄头像块描边与名字首字、英雄小卡描边，不改变布局与结构。
+
+## 相关
+
+- [客户端 UI 索引](README.md)
+- [组件索引](components/README.md)
+- [图标](icons.md)

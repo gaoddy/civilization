@@ -75,3 +75,8 @@ PopupLayer（Control，全屏，默认隐藏）
 
 - `make client-check`、`make client-smoke`：`ui_smoke_side` 覆盖居中、锚点夹紧、底边贴边与内容替换。
 - 邀请、好友、选择、战斗开场与图鉴筛选面板的既有冒烟场景全部通过。
+
+## 相关
+
+- [组件索引](README.md)
+- [对局页](../pages/game.md)

@@ -61,7 +61,7 @@
 
 ### 1.3 对局页资源包
 
-对局页的氛围图与分区材质先经资源包解析：`Appearance.game_asset()` 按当前包查 `client/assets/packs/<id>/<平台>/ui/bg/`，包内缺图回退默认包的同一文件名；默认包仍读 `client/assets/<平台>/ui/bg/`。其余 8 个页面固定读默认目录，不随资源包变化。清单、切换与持久化见[决策 0005](../../../../decisions/0005-board-resource-packs.md)。
+对局页的氛围图与分区材质先经资源包解析：`Appearance.game_asset()` 按当前包查 `client/assets/packs/<id>/<平台>/ui/bg/`，包内缺图回退默认包的同一文件名；默认包仍读 `client/assets/<平台>/ui/bg/`。其余 8 个页面固定读默认目录，不随资源包变化。清单、切换与持久化见[决策 0005](../../../decisions/0005-board-resource-packs.md)。
 
 | 资源包 | 目录 | 文件 |
 | --- | --- | --- |

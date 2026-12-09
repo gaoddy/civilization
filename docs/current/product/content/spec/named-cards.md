@@ -1,7 +1,7 @@
 # 具名卡清单
 
 > 用途：校验具名卡的效果签名唯一性与「题材对应」说明。档位 A = 具名人物，B = 具名概念牌。
-> 规则见[卡牌规范](card.md)与[具名卡强化技术方案](../../../versions/v0.1/update/2026-12-02-named-card-identity/technical.md)。
+> 规则见[卡牌规范](card.md)与[具名卡强化技术方案](../../../../versions/v0.1/update/2026-12-02-named-card-identity/technical.md)。
 > A 档具名人物同时带「科学家」特性：同名英雄卡与该随从卡在每回合开始时各发一张自身玩法的效果牌，规则见[核心规则](../../rules/core-rules.md) §4.5。
 
 ## 清单
