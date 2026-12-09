@@ -19,7 +19,7 @@
 - `GameHeroRow.PassiveSkillChip`：
   - 边长改取 `shop-icon-size`，底板改用 `UITheme.button_style("slot", "normal")`，并挂 `FrameMaterial` BEVEL（关闭引导流光），与 `GameIconButton` 同框。
   - 技能位图与矢量图标的内收比例沿用主动按钮（`0.09` / `0.25`、`0.5`），缺图回退 `passive_skill`。
-  - 不接信号、不置灰、不创建费用与次数角标；tooltip 仍为「被动技能：名称 + 效果」。
+  - 不接信号、不置灰、不创建费用与次数角标；无障碍名仍为「被动技能：名称 + 效果」。
 
 ## 3. 文档
 

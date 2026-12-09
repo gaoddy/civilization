@@ -16,7 +16,7 @@
 
 - 默认最小尺寸为 `card-width` × `card-height`（112×146）；图鉴网格会按可用宽度放大到铺满整行，由网格写入 `custom_minimum_size` 并让列参与横向扩展。
 - 卡面按满幅锚点铺满可选项框的内容区，不依赖容器撑开。
-- 节点名为 `GalleryCard_<id>`；原生 tooltip 为卡名。
+- 节点名为 `GalleryCard_<id>`；无障碍名为卡名。
 - 普通随从卡面由 `GalleryCardFace.build` 构建：原始攻防、玩法、`display_cost` 与时代，不显示效果文本；效果牌没有身材，卡面不显示攻防。
 - `hero` 为真时改由 `GalleryCardFace.build_hero` 构建：封面、名称与玩法，不含角标、技能文本、费用、时代与攻击/生命。
 

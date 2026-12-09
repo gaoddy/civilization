@@ -70,7 +70,7 @@
 | 登录状态 | `GameStore.auth_changed`、`GameStore.error_received`、`GameStore.login_required` |
 | 连接状态 | `Net.connected`、`Net.disconnected` |
 | 本地调试启动 | `LocalServer.enabled`、`LocalServer.auto_flow`、`LocalServer.server_ready`、`LocalServer.failed` |
-| 错误文案 | `UIWording.error_text` / `UIWording.error_tooltip`；Steam 本地失败原因走 `ui.login.steam.*` |
+| 错误文案 | `UIWording.error_text` / `UIWording.error_detail`；Steam 本地失败原因走 `ui.login.steam.*` |
 
 - 认证消息统一经 `GameStore.login_steam` 与 `Net.send(Protocol.MSG_AUTH_REQUEST, ...)` 发出，页面不拼协议字面量。
 - 顶号后连接会被主动停下：再次登录先 `Net.resume()` 再走连接回调，不自动重登。

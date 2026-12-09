@@ -13,11 +13,11 @@
 | 悬停 | 底色提亮、描边转为 `color-border-strong` | 只改变视觉，不改变可用性 |
 | 按下 | 底色压暗 | 松开后发出一次操作 |
 | 聚焦 | 描边转为 `color-accent` | 键盘 `Tab` 可遍历主要操作 |
-| 禁用 | 底色退回 `color-surface`、文本转 `color-text-muted` | 禁用原因写入 `tooltip_text`，不只置灰 |
+| 禁用 | 底色退回 `color-surface`、文本转 `color-text-muted` | 禁用原因写入 `accessibility_name`，不只置灰 |
 
 - 主操作（倒计时悬停后翻出的「结束招募」）使用 `primary` 变体，其余使用 `default`；棋盘随从卡不放卡内按钮，换位与出售由拖拽完成。
-- 禁用原因取 `affordances` 的 `disabledReason`，经 `UIWording.error_text` 转为中文后放入 tooltip。
-- 主动技能按钮的 tooltip 依次列出技能名、剩余次数、费用；七下西洋航程进行中（`voyageRemaining` 非空）再追加「航程（剩 N 回合，已累计 X 金）」，已有航程时按钮禁用并显示「已有进行中的航程」（`SEVEN_VOYAGES_ACTIVE`），到账清除状态后恢复可用。
+- 禁用原因取 `affordances` 的 `disabledReason`，经 `UIWording.error_text` 转为中文后写入 `accessibility_name`。
+- 主动技能按钮的无障碍名依次列出技能名、剩余次数、费用；七下西洋航程进行中（`voyageRemaining` 非空）再追加「航程（剩 N 回合，已累计 X 金）」，已有航程时按钮禁用并显示「已有进行中的航程」（`SEVEN_VOYAGES_ACTIVE`），到账清除状态后恢复可用。
 
 ## 2. 操作反馈
 
@@ -90,6 +90,7 @@
 - 页面结构在每次视图更新时整体重建，避免状态叠加；仅战斗演示、牌桌演出与技能瞄准层单独逐帧更新。
 - 选目标弧线与流动光点按固定节奏绘制；Godot 4 读不到系统「减少动态效果」设置，无法按系统偏好降级。
 - 所有操作控件都有中文文本；主要操作可用键盘完成，焦点可见。
+- 客户端禁止使用 Godot 原生 tooltip（`tooltip_text`）：控件语义一律写入 `accessibility_name`，需要解释的视觉信息交给悬停详情层或页面内可见文案。
 - 界面不依赖位图与图标资源，文字本身承载全部语义。
 
 ## 6. 图鉴浏览

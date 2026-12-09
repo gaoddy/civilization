@@ -31,7 +31,7 @@
 | `client/ui/theme.gd`（`UITheme`） | 原子 → 语义 → 组件与场景三层令牌；取值见 [tokens.md](tokens.md) |
 | `client/ui/base/controls.gd`（`UIControls`） | 共用控件构造：标签、按钮、输入框、面板与卡片容器、间距 / 网格 / 分隔 / 弹性占位、胶囊、背景、页面容器背景、区块标题与空态 |
 | `client/ui/navigation.gd`（`UINavigation`） | 页面路径常量、统一导航入口 `navigate` 与错误码去向 `error_route` |
-| `client/ui/wording.gd`（`UIWording`） | 枚举展示与错误文案取用（`enum_text` / `error_text` / `error_tooltip`） |
+| `client/ui/wording.gd`（`UIWording`） | 枚举展示与错误文案取用（`enum_text` / `error_text` / `error_detail`） |
 | `client/ui/format.gd`（`UIFormat`） | RFC3339 时间格式化 |
 | `client/ui/base/layout.gd`（`UILayout`） | 安全区包裹、内容框与共享图层 |
 | `client/ui/page_backgrounds.gd`（`PageBackgrounds`） | 页面名到外层氛围图与内容区结构框架图的映射，图片缺失时回退统一底图 |

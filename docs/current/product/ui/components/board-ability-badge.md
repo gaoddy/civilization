@@ -14,12 +14,12 @@
 - 牌面由两枚数值牌组成：左侧费用牌 `AbilityCost` 复用共享数值牌 `StatPlate.COST`（`client/ui/base/stat_plate.gd`，金色圆底、白色数字、2px 深色圆边），右侧次数牌 `AbilityUses` 显示 `×<剩余次数>`（文案键 `ui.game.minion_ability.uses`，默认模板 `×%d`）。费用牌边长取按钮短边收一档并夹在 12–20，字号随边长取 `font-micro` 到 `font-body-sm`。
 - 高度上限取 `hit_small()`，宽度取 `space-3xl + space-lg`；样式取 `UITheme.button_style("slot", state)`，可发动时用强调色描边。
 - 不可用（`can_use = false`）时整枚置灰、不响应点击。
-- 悬停 tooltip 依次显示技能名与技能文本（`CardDB.skill_info`），缺省时留空，不暴露技能 id。
+- 无障碍名依次为技能名与技能文本（`CardDB.skill_info`），缺省时留空，不暴露技能 id。
 
 ## 接口
 
 - 字段：`minion_id`、`skill_id`、`cost`、`uses_left`、`can_use`。
-- `refresh()`：按字段刷新费用牌、次数牌、tooltip 与可用状态；尺寸由调用方按卡片剩余空间设置。
+- `refresh()`：按字段刷新费用牌、次数牌、无障碍名与可用状态；尺寸由调用方按卡片剩余空间设置。
 - 只发出继承的 `pressed` / `button_down`，不携带意图参数，也不做本地扣费或次数预判。
 - 可用性由对局页注入：服务端 `abilities[].canUse` 与拖拽同批的 `can_rearrange` 相与；`disabledReason` 随视图下发，但控件与页面当前都不消费。
 

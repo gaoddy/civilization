@@ -30,6 +30,7 @@
 - 用户规模：v0.1 面向小规模内测，房间制、8 人一局，服务端单实例；不做公开匹配与容量承诺，大规模用户量目标在 v0.2 上线时确定。
 - 客户端平台：macOS 桌面端与 iOS 已实现（Godot 4 + GDScript）；Android 端在 v0.2。
 - 视觉主题：客户端 UI 只有深色一套，不实现浅色主题与主题切换；UI 验证不做浅色检查。
+- 客户端禁止使用 Godot 原生 tooltip（`tooltip_text`）：控件语义写入 `accessibility_name`，视觉解释由悬停详情层或页面内可见文案承担；禁止再新增 `tooltip_text` 赋值。
 - 包名：`com.civilization.banner`（macOS bundle id），应用名 `Civilization`。
 - 初始版本号：`v0.1`；版本记录在 `docs/versions/v0.1/`，已实现的产品与技术基线在 `docs/current/`。
 

@@ -138,7 +138,7 @@
 - 匹配主按钮与创建房间次按钮取 `lobby-primary-action-height` / `lobby-secondary-action-height`，按令牌固定视觉高度，不按触控命中二次抬升。
 - 右栏各卡片与快捷操作统一走 `UITheme.stage_metric`：手机取 `<令牌>-compact`，桌面取原值。
 - 好友抽屉在两种档位都取 600 宽，并夹紧在 `[360, 视口宽]` 内；抽屉整高，列表滚动。
-- 触屏端没有 hover：大厅按钮不依赖 tooltip 传达必要信息，点击不受影响。
+- 触屏端没有 hover：大厅按钮不依赖悬停提示传达必要信息，点击不受影响。
 
 ## 8. 关联
 
