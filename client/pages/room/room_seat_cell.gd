@@ -59,7 +59,7 @@ func set_kick_handler(handler: Callable, visible: bool) -> void:
 	var inset := UITheme.space(CORNER_INSET)
 	_kick = RoomIconButton.new("remove_member", side)
 	_kick.name = "Kick_%s" % player_id
-	_kick.tooltip_text = tr("ui.room.kick")
+	_kick.accessibility_name = tr("ui.room.kick")
 	var hit := int(_kick.custom_minimum_size.x)
 	_kick.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_kick.offset_left = -inset - hit

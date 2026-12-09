@@ -166,7 +166,7 @@ func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 		var reason: Variant = power.get("disabledReason")
 		if reason != null:
 			lines.append(UIWording.error_text(str(reason)))
-		button.tooltip_text = "" if _has_detail() else "\n".join(lines)
+		button.accessibility_name = "\n".join(lines)
 		if _has_detail():
 			detail.track(button, {
 				"detail_kind": "skill",
@@ -199,7 +199,7 @@ func _sync_passive_chips(hero_id: String) -> void:
 		var chip := PassiveSkillChip.new()
 		chip.name = "HeroPassive%d" % index
 		chip.skill_id = skill_id
-		chip.tooltip_text = "" if _has_detail() else _passive_tooltip(skill_id)
+		chip.accessibility_name = _passive_text(skill_id)
 		_passives.add_child(chip)
 		_passive_chips[skill_id] = chip
 
@@ -215,24 +215,21 @@ func _track_passives() -> void:
 		})
 
 
-## 详情层晚于节点注入时补登记已有技能，并把原生 tooltip 让给详情层。
+## 详情层晚于节点注入时补登记已有技能；无障碍名不受详情层影响，保留给读屏。
 func _track_skills() -> void:
 	if not _has_detail():
 		return
-	for chip: Variant in _passive_chips.values():
-		chip.tooltip_text = ""
 	_track_passives()
 	for skill_id: Variant in _power_buttons:
 		var button: GameIconButton = _power_buttons[skill_id]
-		button.tooltip_text = ""
 		detail.track(button, {
 			"detail_kind": "skill",
 			"skillId": str(skill_id),
 		})
 
 
-## 被动技能悬停文案：先标明被动，再给名称与完整效果。
-func _passive_tooltip(skill_id: String) -> String:
+## 被动技能无障碍名：先标明被动，再给名称与完整效果。
+func _passive_text(skill_id: String) -> String:
 	var label := tr("ui.game.side_panel.passive_skill")
 	var skill_title := CardDB.skill_name(skill_id)
 	var lines := PackedStringArray([
@@ -274,7 +271,7 @@ func _refresh_powers_readonly(ids: PackedStringArray) -> void:
 		var lines := PackedStringArray([CardDB.skill_name(skill_id)])
 		if cost >= 0:
 			lines.append(tr("ui.game.detail.cost_value") % cost)
-		button.tooltip_text = "" if _has_detail() else "\n".join(lines)
+		button.accessibility_name = "\n".join(lines)
 		if _has_detail():
 			detail.track(button, {"detail_kind": "skill", "skillId": skill_id})
 

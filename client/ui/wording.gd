@@ -54,8 +54,18 @@ static func error_text_by_id(id: String, params: Array = []) -> String:
 	return text
 
 
-## 错误提示的悬停详情：优先用服务端给出的 messageId 与参数，缺失时回退错误码文案。
-static func error_tooltip(code: String) -> String:
+## 无障碍名：可见文案与补充详情按行拼接，任一侧为空或与另一侧相同时只保留一次。
+## 客户端不使用原生 tooltip，补充说明统一进 `accessibility_name`，由读屏与键盘用户获取。
+static func accessible_text(label: String, detail: String) -> String:
+	if label == "":
+		return detail
+	if detail == "" or detail == label:
+		return label
+	return label + "\n" + detail
+
+
+## 错误提示的详情文案：优先用服务端给出的 messageId 与参数，缺失时回退错误码文案。
+static func error_detail(code: String) -> String:
 	var raw_params: Variant = GameStore.last_error.get("messageParams", [])
 	var params: Array = raw_params if raw_params is Array else []
 	var detail := error_text_by_id(

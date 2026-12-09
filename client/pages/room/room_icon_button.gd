@@ -3,7 +3,7 @@ extends Button
 ## 房间座位格的角标图标按钮：右上角移除成员。
 ##
 ## 只发出继承的 `pressed` 信号，不构造业务意图；图标由 `Icons` 绘制，
-## 文案与可访问名称由调用方写入 `tooltip_text`。
+## 可访问名称由调用方写入 `accessibility_name`（客户端不使用原生 tooltip）。
 
 const ICON_INSET_RATIO := 0.22
 const ICON_STROKE := 2.0

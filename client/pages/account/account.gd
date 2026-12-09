@@ -256,7 +256,7 @@ func _on_error() -> void:
 		# 改名失败：保留弹窗与输入，在弹窗内展示错误（冷却会带剩余天数）。
 		_name_saving = false
 		if _name_dialog != null:
-			_name_dialog.show_error(UIWording.error_tooltip(code))
+			_name_dialog.show_error(UIWording.error_detail(code))
 		return
 	if _avatar_saving:
 		_finish_avatar_save(false)

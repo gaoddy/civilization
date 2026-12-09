@@ -83,7 +83,7 @@ func _avatar_tile(id: String) -> Button:
 	button.flat = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(56, 56)
-	button.tooltip_text = CardDB.user_avatar_name(id)
+	button.accessibility_name = CardDB.user_avatar_name(id)
 	button.pressed.connect(_pick.bind(id))
 	var frame := UserAvatar.create(id, 56)
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)

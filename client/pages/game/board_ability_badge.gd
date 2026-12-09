@@ -3,7 +3,7 @@ extends Button
 ## 棋盘随从主动技能角标：金色费用牌与剩余次数牌并排，只发出继承的 `pressed` / `button_down`。
 ##
 ## 可用性、费用与次数一律由页面按服务端 `abilities` 注入；本控件不判断规则、
-## 不构造意图。悬停详情取技能名称与文本，缺省时留空，不泄露内部技能 id。
+## 不构造意图。无障碍名取技能名称与文本，缺省时留空，不泄露内部技能 id。
 ## 费用牌复用共享数值牌 `StatPlate.COST`，与英雄技能按钮的费用角标同款。
 
 ## 所属随从实例 id，与 `SellMinion` 的 `minionId` 一致。
@@ -32,12 +32,12 @@ func _init() -> void:
 	resized.connect(_layout_plates)
 
 
-## 按注入字段刷新牌面、悬停详情与可用状态；尺寸由调用方按卡片空间设置。
+## 按注入字段刷新牌面、无障碍名与可用状态；尺寸由调用方按卡片空间设置。
 func refresh() -> void:
 	_cost_plate.set_text(str(cost))
 	# 次数文案表控制乘号字形；费用只以牌面数字表达。
 	_uses_label.text = TranslationServer.translate("ui.game.minion_ability.uses") % uses_left
-	tooltip_text = _skill_tooltip()
+	accessibility_name = _skill_text()
 	_sync_enabled()
 	_layout_plates()
 
@@ -56,7 +56,7 @@ func _sync_enabled() -> void:
 		_uses_label.modulate = tint
 
 
-func _skill_tooltip() -> String:
+func _skill_text() -> String:
 	var info := CardDB.skill_info(skill_id)
 	var parts: Array[String] = []
 	var display_name := str(info.get("name", ""))

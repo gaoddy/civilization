@@ -92,10 +92,10 @@ func _build_choice(kind: String, item: String, index: int) -> Button:
 	button.pressed.connect(_on_choice_pressed.bind(index))
 	if kind == "discover":
 		_add_card_face(button, item)
-		button.tooltip_text = CardDB.display_text(item)
+		button.accessibility_name = CardDB.display_text(item)
 	else:
 		_add_option_label(button, item)
-		button.tooltip_text = UIWording.enum_text("evolve", item)
+		button.accessibility_name = UIWording.enum_text("evolve", item)
 	return button
 
 

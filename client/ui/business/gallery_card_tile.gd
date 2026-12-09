@@ -17,7 +17,7 @@ func _init(id: String, selected := false, hero := false) -> void:
 	# PASS：按下继续冒泡到滚动区，ScrollContainer 才能起手触屏拖拽。
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = CardDB.display_name(id)
+	accessibility_name = CardDB.display_name(id)
 
 	configure(UITheme.panel_style("raised-flush"), SelectableBox.Outline.INLINE)
 	var face: Control = (

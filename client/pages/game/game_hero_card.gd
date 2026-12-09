@@ -2,7 +2,7 @@ class_name GameHeroCard
 extends AvatarFrame
 ## 英雄卡：方形头像铺满整卡，右下角只叠当前生命。
 ##
-## 卡只承载身份与当前生命，不显示名字、时代与攻击力；名字只出现在 tooltip 与悬停详情，
+## 卡只承载身份与当前生命，不显示名字、时代与攻击力；名字只出现在无障碍名与悬停详情，
 ## 生命取服务端视图的当前值。无头像素材时回退玩法色封面与名字首字。
 ## 头像、圆角描边与遮罩由 `AvatarFrame` 提供，生命牌挂在内容叠层。
 
@@ -48,7 +48,7 @@ func refresh(hero_id: String, hp: int, hp_cap: int) -> void:
 	)
 	_hp_plate.set_text(str(hp))
 	_hp_plate.visible = hero_id != "" and hp_cap > 0
-	tooltip_text = CardDB.display_name(hero_id) if hero_id != "" else ""
+	accessibility_name = CardDB.display_name(hero_id) if hero_id != "" else ""
 
 
 ## 非英雄头像：售货员等复用英雄卡的尺寸、圆角、描边与首字回退，隐藏生命牌。
@@ -64,7 +64,7 @@ func present_portrait(display_name: String, glyph: String, tint: Color, art_path
 	set_art(art_path)
 	set_glyph(glyph, glyph_color)
 	_hp_plate.visible = false
-	tooltip_text = display_name
+	accessibility_name = display_name
 
 
 ## 演出克隆：按当前英雄与生命重建一张同状态卡。

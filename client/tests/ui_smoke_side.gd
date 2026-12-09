@@ -303,7 +303,7 @@ func _check_hero_card() -> void:
 			card_rect.encloses(plate_rect),
 			"生命牌应完全位于卡内：卡 %s，牌 %s" % [str(card_rect), str(plate_rect)],
 		)
-	_expect(card.tooltip_text == CardDB.display_name("adam-smith"), "英雄名应由 tooltip 承担")
+	_expect(card.accessibility_name == CardDB.display_name("adam-smith"), "英雄名应由无障碍名承担")
 	card.refresh("", 0, 0)
 	await get_tree().process_frame
 	_expect(card.find_child("AvatarFrameArt", true, false) == null, "无英雄时应移除封面图")
@@ -641,8 +641,8 @@ func _check_hero_row() -> void:
 		)
 		var passive_text := TranslationServer.translate("skill.aura-biology-plus-1-plus-1.text")
 		_expect(
-			passive.tooltip_text.contains(passive_text),
-			"被动技能 tooltip 应包含效果文本",
+			passive.accessibility_name.contains(passive_text),
+			"被动技能无障碍名应包含效果文本",
 		)
 		_expect(passive.modulate == Color.WHITE, "被动技能不应置灰")
 
@@ -728,7 +728,7 @@ func _check_hero_row() -> void:
 			"两个主动技能应各自发出带 skill_id 的信号",
 		)
 
-	# 七下西洋：tooltip 展示航程剩余回合与已累计金币。
+	# 七下西洋：无障碍名展示航程剩余回合与已累计金币。
 	var voyage_view := FixtureScript.game_view()
 	voyage_view["self"]["heroCardId"] = "zhenghe"
 	voyage_view["self"]["heroPowers"] = [
@@ -759,10 +759,10 @@ func _check_hero_row() -> void:
 	_expect(voyage_button != null, "郑和应显示两个主动技能按钮")
 	if voyage_button != null:
 		var voyage_text: String = tr("ui.game.side_panel.voyage_status") % [3, 12]
-		_expect(voyage_button.tooltip_text.contains(voyage_text), "七下西洋 tooltip 应显示航程进度")
+		_expect(voyage_button.accessibility_name.contains(voyage_text), "七下西洋无障碍名应显示航程进度")
 		_expect(voyage_button.disabled, "航程进行中七下西洋不可用")
 
-	# 技能悬停详情：详情层接管后不再使用原生 tooltip，面板给出技能名、文本与剩余次数。
+	# 技能悬停详情：详情层给出技能名、文本与剩余次数；原生 tooltip 始终不用。
 	var detail := DetailLayer.new()
 	detail.set_anchors_preset(Control.PRESET_FULL_RECT)
 	host.add_child(detail)
@@ -782,7 +782,8 @@ func _check_hero_row() -> void:
 		"被动技能应登记技能详情",
 	)
 	if active_button != null:
-		_expect(active_button.tooltip_text == "", "详情层接管后主动技能不再使用原生 tooltip")
+		_expect(active_button.tooltip_text == "", "客户端应始终不使用原生 tooltip")
+		_expect(active_button.accessibility_name != "", "主动技能应保留无障碍名")
 		var info := CardDB.skill_info(str(active_data.get("skillId", "")))
 		detail._show_detail(active_data, active_button)
 		await get_tree().process_frame
@@ -922,8 +923,8 @@ func _check_shop_view() -> void:
 			"有卡牌被冻结时冻结按钮应高亮",
 		)
 		_expect(
-			freeze.tooltip_text == TranslationServer.translate("ui.game.side_panel.unfreeze"),
-			"有卡牌被冻结时冻结按钮 tooltip 应为解冻",
+			freeze.accessibility_name == TranslationServer.translate("ui.game.side_panel.unfreeze"),
+			"有卡牌被冻结时冻结按钮无障碍名应为解冻",
 		)
 	var slot0: Control = shop.find_child("ShopSlot0", true, false)
 	var slot1: Control = shop.find_child("ShopSlot1", true, false)
@@ -937,7 +938,7 @@ func _check_shop_view() -> void:
 	await get_tree().process_frame
 
 
-## 冻结按钮按商店冻结状态切换意图与 tooltip。
+## 冻结按钮按商店冻结状态切换意图与无障碍名。
 func _check_freeze_toggle() -> void:
 	var view := _base_view(Protocol.PHASE_RECRUIT)
 	var instance := await _mount(view)
@@ -949,8 +950,8 @@ func _check_freeze_toggle() -> void:
 		await _unmount(instance)
 		return
 	_expect(
-		freeze.tooltip_text == TranslationServer.translate("ui.game.side_panel.unfreeze"),
-		"存在冻结槽位时 tooltip 应为解冻",
+		freeze.accessibility_name == TranslationServer.translate("ui.game.side_panel.unfreeze"),
+		"存在冻结槽位时无障碍名应为解冻",
 	)
 	var captured: Array = []
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
@@ -975,8 +976,8 @@ func _check_freeze_toggle() -> void:
 		await _unmount(instance)
 		return
 	_expect(
-		freeze.tooltip_text == TranslationServer.translate("ui.game.side_panel.freeze"),
-		"跨回合保留冻结时 tooltip 应为冻结",
+		freeze.accessibility_name == TranslationServer.translate("ui.game.side_panel.freeze"),
+		"跨回合保留冻结时无障碍名应为冻结",
 	)
 	captured = []
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
@@ -1002,8 +1003,8 @@ func _check_freeze_toggle() -> void:
 		await _unmount(instance)
 		return
 	_expect(
-		freeze.tooltip_text == TranslationServer.translate("ui.game.side_panel.freeze"),
-		"无冻结槽位时 tooltip 应为冻结",
+		freeze.accessibility_name == TranslationServer.translate("ui.game.side_panel.freeze"),
+		"无冻结槽位时无障碍名应为冻结",
 	)
 	captured = []
 	instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
@@ -1126,8 +1127,8 @@ func _check_minion_ability_badges() -> void:
 		)
 		var skill_name := str(CardDB.skill_info("alternating-current").get("name", ""))
 		_expect(
-			skill_name != "" and first.tooltip_text.contains(skill_name),
-			"角标悬停应显示技能名，实际「%s」" % first.tooltip_text,
+			skill_name != "" and first.accessibility_name.contains(skill_name),
+			"角标无障碍名应含技能名，实际「%s」" % first.accessibility_name,
 		)
 		_expect(not first.disabled, "canUse=true 的角标应可交互")
 		var disabled_badge: Button = badges[2]
@@ -1193,8 +1194,8 @@ func _check_opponent_hero_row() -> void:
 		_expect(power.disabled, "对手主动技能应置灰只读")
 		_expect(not power.uses_visible, "对手主动技能不显示剩余次数")
 		_expect(
-			power.tooltip_text.contains(CardDB.skill_name("invention-factory")),
-			"对手主动技能 tooltip 应包含技能名",
+			power.accessibility_name.contains(CardDB.skill_name("invention-factory")),
+			"对手主动技能无障碍名应包含技能名",
 		)
 	_expect(row.find_child("HpBar", true, false) == null, "对手行不应显示血量条")
 	_expect(

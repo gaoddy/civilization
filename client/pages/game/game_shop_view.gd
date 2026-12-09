@@ -209,11 +209,11 @@ func _refresh_actions(state: GameUiState) -> void:
 	var upgrade_reason: Variant = aff.get("upgradeDisabledReason")
 	if upgrade_reason != null:
 		upgrade_text += "\n" + UIWording.error_text(str(upgrade_reason))
-	_upgrade_button.tooltip_text = upgrade_text
+	_upgrade_button.accessibility_name = upgrade_text
 
 	_reroll_button.set_cost(int(state.self_state.get("rerollCost", 0)))
 	_reroll_button.disabled = blocked or not bool(aff.get("canReroll", false))
-	_reroll_button.tooltip_text = tr("ui.game.side_panel.reroll_cost") % int(
+	_reroll_button.accessibility_name = tr("ui.game.side_panel.reroll_cost") % int(
 		state.self_state.get("rerollCost", 0)
 	)
 
@@ -226,7 +226,7 @@ func _refresh_actions(state: GameUiState) -> void:
 	# 冻结标记跨回合保留，但解冻权只在冻结的当回合有效，按钮态跟随 `canUnfreeze`。
 	var can_unfreeze := bool(aff.get("canUnfreeze", false))
 	_freeze_button.set_active(can_unfreeze)
-	_freeze_button.tooltip_text = tr(
+	_freeze_button.accessibility_name = tr(
 		"ui.game.side_panel.unfreeze" if can_unfreeze else "ui.game.side_panel.freeze"
 	)
 

@@ -110,8 +110,8 @@ func _check_lobby_failure_disables() -> void:
 	await get_tree().process_frame
 	_expect(button.disabled, "大厅创建失败后入口置灰")
 	_expect(
-		str(button.tooltip_text) == tr("ui.room.invite_steam.unavailable"),
-		"置灰时提示可用房间码",
+		str(button.accessibility_name).contains(tr("ui.room.invite_steam.unavailable")),
+		"置灰时无障碍名应提示可用房间码",
 	)
 	_expect(_status(instance) == tr("ui.room.invite_steam.unavailable"), "大厅失败给出状态")
 	instance.queue_free()

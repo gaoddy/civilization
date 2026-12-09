@@ -181,7 +181,7 @@ func _show_steam_name_prompt(code: String) -> void:
 	_panel.name_prompt.visible = true
 	_panel.name_submit.disabled = false
 	_panel.name_submit.text = tr("ui.login.steam.name_submit")
-	_panel.status.text = UIWording.error_tooltip(code)
+	_panel.status.text = UIWording.error_detail(code)
 	_panel.steam_name.grab_focus()
 
 
@@ -258,7 +258,9 @@ func _show_session_replaced() -> void:
 		_show_steam_failure(Protocol.ERROR_SESSION_REPLACED)
 		return
 	_panel.status.text = UIWording.error_text(Protocol.ERROR_SESSION_REPLACED)
-	_panel.status.tooltip_text = UIWording.error_tooltip(Protocol.ERROR_SESSION_REPLACED)
+	_panel.status.accessibility_name = UIWording.accessible_text(
+		_panel.status.text, UIWording.error_detail(Protocol.ERROR_SESSION_REPLACED)
+	)
 	_panel.login_button.disabled = false
 
 
@@ -294,5 +296,7 @@ func _on_error() -> void:
 		_show_steam_failure(code)
 		return
 	_panel.status.text = UIWording.error_text(code)
-	_panel.status.tooltip_text = UIWording.error_tooltip(code)
+	_panel.status.accessibility_name = UIWording.accessible_text(
+		_panel.status.text, UIWording.error_detail(code)
+	)
 	_panel.login_button.disabled = false

@@ -194,7 +194,7 @@ func _sync_state() -> void:
 		start_reason = tr("ui.room.start_need_players") % (SEAT_COUNT - human_count)
 	var can_start := start_reason == ""
 
-	# 补位人数并进顶部元信息：触屏端没有 hover，不能只依赖按钮 tooltip。
+	# 补位人数并进顶部元信息：触屏端没有 hover，不能只依赖按钮悬停提示。
 	var meta_parts := [
 		tr("ui.room.ready_progress") % ready_count,
 		"%s %s" % [
@@ -218,7 +218,7 @@ func _sync_state() -> void:
 		"bot_count": bot_count,
 	})
 
-	# 触屏端看不到按钮 tooltip：未连接或无法开始时把原因写到状态行。
+	# 未连接或无法开始时把原因写到状态行，不依赖悬停提示。
 	if not _status_is_error:
 		var state_status := ""
 		if not connected:
@@ -382,8 +382,10 @@ func _on_error() -> void:
 			return
 	# 请求被拒时没有新的 RoomUpdate：先按当前状态重算按钮，否则会一直停在禁用。
 	_sync_state()
-	# 错误文案最后写入，并在下一次房间状态变化前保持；桌面端 tooltip 同步更新。
+	# 错误文案最后写入，并在下一次房间状态变化前保持；明细写入无障碍名。
 	_actions.status.text = UIWording.error_text(code)
-	_actions.status.tooltip_text = UIWording.error_tooltip(code)
+	_actions.status.accessibility_name = UIWording.accessible_text(
+		_actions.status.text, UIWording.error_detail(code)
+	)
 	_state_status = _actions.status.text
 	_status_is_error = true

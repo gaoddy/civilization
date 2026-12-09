@@ -33,11 +33,11 @@ func _check_host_controls() -> void:
 			"房主座位应有房主徽标：%s" % _node_text(host_cell),
 		)
 		_expect(
-			_status_tooltip(ready_cell) == TranslationServer.translate("ui.room.seat_ready"),
+			_status_name(ready_cell) == TranslationServer.translate("ui.room.seat_ready"),
 			"已准备成员左上角应显示已准备图标",
 		)
 		_expect(
-			_status_tooltip(unready_cell) == TranslationServer.translate("ui.room.seat_unready"),
+			_status_name(unready_cell) == TranslationServer.translate("ui.room.seat_unready"),
 			"未准备成员左上角应显示未准备图标",
 		)
 		var avatar: Node = host_cell.find_child("SeatAvatar", true, false)
@@ -53,8 +53,8 @@ func _check_host_controls() -> void:
 		if kick != null:
 			_expect(str(kick.text) == "", "移除按钮应为图标按钮，不显示文字")
 			_expect(
-				str(kick.tooltip_text) == TranslationServer.translate("ui.room.kick"),
-				"移除图标按钮应提供「移除」悬停提示",
+				str(kick.accessibility_name) == TranslationServer.translate("ui.room.kick"),
+				"移除图标按钮应提供「移除」无障碍名",
 			)
 			_expect(
 				str(kick.get("icon_name")) == "remove_member",
@@ -88,10 +88,10 @@ func _check_host_controls() -> void:
 	_reset_room_state()
 
 
-## 座位格左上角准备状态图标的悬停提示；无图标返回空串。
-func _status_tooltip(cell: Node) -> String:
+## 座位格左上角准备状态图标的无障碍名；无图标返回空串。
+func _status_name(cell: Node) -> String:
 	var icon := cell.find_child("ReadyStatus", true, false)
-	return "" if icon == null else str(icon.tooltip_text)
+	return "" if icon == null else str(icon.accessibility_name)
 
 
 ## 非房主：移除、解散与开始都不可见，补位开关禁用。

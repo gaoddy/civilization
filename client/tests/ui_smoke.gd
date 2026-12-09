@@ -663,7 +663,7 @@ func _check_room_ready_toggle() -> void:
 		var status_icon: Node = host_instance.find_child("ReadyStatus", true, false)
 		_expect(
 			status_icon != null
-			and str(status_icon.tooltip_text) == TranslationServer.translate("ui.room.seat_ready"),
+			and str(status_icon.accessibility_name) == TranslationServer.translate("ui.room.seat_ready"),
 			"房主座位左上角应显示已准备图标"
 		)
 		host_instance.queue_free()
@@ -699,7 +699,7 @@ func _check_room_start_disabled_reasons() -> void:
 			str(status.text) == UIWording.error_text("ROOM_NOT_READY"),
 			"服务端错误应留在状态行，实际：%s" % str(status.text),
 		)
-		_expect(not status.tooltip_text.is_empty(), "服务端错误应保留 tooltip")
+		_expect(not status.accessibility_name.is_empty(), "服务端错误应保留无障碍名")
 		GameStore.room_changed.emit()
 		await get_tree().process_frame
 		_expect(
@@ -716,7 +716,7 @@ func _check_room_start_disabled_reasons() -> void:
 			str(status.text) == need_players,
 			"状态行应写明还差 5 人，实际：%s" % str(status.text),
 		)
-		_expect(not start.tooltip_text.is_empty(), "开始按钮的 tooltip 应保留禁用原因")
+		_expect(not start.accessibility_name.is_empty(), "开始按钮的无障碍名应保留禁用原因")
 		GameStore.room_bot_fill = true
 		GameStore.room_changed.emit()
 		await get_tree().process_frame
@@ -735,7 +735,7 @@ func _check_room_start_disabled_reasons() -> void:
 	_reset_room_players()
 
 
-## 补位开关：房主可点，文案带开/关；补入人数并入顶部 RoomMeta，按钮 tooltip 同步。
+## 补位开关：房主可点，文案带开/关；补入人数并入顶部 RoomMeta，按钮无障碍名同步。
 func _check_room_bot_fill_label() -> void:
 	_seed_room_players([
 		{"playerId": "p0", "displayName": "玩家A", "seat": 0, "ready": true, "isHost": true},
@@ -766,8 +766,8 @@ func _check_room_bot_fill_label() -> void:
 			"关闭时应显示「关」，实际：%s" % str(button.text),
 		)
 		_expect(
-			str(button.tooltip_text).contains(hint),
-			"补位提示应写明补入 5 人，实际：%s" % str(button.tooltip_text),
+			str(button.accessibility_name).contains(hint),
+			"补位提示应写明补入 5 人，实际：%s" % str(button.accessibility_name),
 		)
 		GameStore.room_bot_fill = true
 		GameStore.room_changed.emit()
@@ -781,8 +781,8 @@ func _check_room_bot_fill_label() -> void:
 			"开启时不应再显示「关」，实际：%s" % str(button.text),
 		)
 		_expect(
-			str(button.tooltip_text).contains(hint),
-			"开启时仍应给出补入人数，实际：%s" % str(button.tooltip_text),
+			str(button.accessibility_name).contains(hint),
+			"开启时仍应给出补入人数，实际：%s" % str(button.accessibility_name),
 		)
 		GameStore.room_players[0]["isHost"] = false
 		GameStore.room_players[1]["isHost"] = true
@@ -1413,7 +1413,7 @@ func _check_hand_reward_card_badge() -> void:
 		var badge: Variant = face.find_child("CardBadge", true, false) if face != null else null
 		_expect(badge != null and badge.text == "4", "奖励牌角标应显示锁定星级 4")
 		_expect(
-			str(card.tooltip_text) == tr("ui.game.reward_card.text") % 4,
+			str(card.accessibility_name) == tr("ui.game.reward_card.text") % 4,
 			"奖励牌悬停文案应写明发现 4 星随从",
 		)
 		_expect(not bool(card.payload.get("golden", true)), "奖励牌不是金色牌")

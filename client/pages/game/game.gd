@@ -1111,7 +1111,7 @@ func _on_error() -> void:
 	if code == Protocol.ERROR_HERO_POWER_LIMIT and _last_intent_kind == Protocol.INTENT_USE_MINION_ABILITY:
 		context = "minion"
 	var text := UIWording.error_text_for(code, context)
-	var detail := UIWording.error_tooltip(code)
+	var detail := UIWording.error_detail(code)
 	# 无错误详情时不要把通用文案再当作详情重复显示。
 	if detail == UIWording.error_text(code):
 		detail = text

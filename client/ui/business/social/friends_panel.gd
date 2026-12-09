@@ -162,7 +162,9 @@ func close() -> void:
 ## 服务端错误就地显示，不跳回大厅主页面。
 func show_error(code: String) -> void:
 	_status.text = UIWording.error_text(code)
-	_status.tooltip_text = UIWording.error_tooltip(code)
+	_status.accessibility_name = UIWording.accessible_text(
+		_status.text, UIWording.error_detail(code)
+	)
 	_status.add_theme_color_override("font_color", UITheme.color("color-danger"))
 	_sync_scroll_height()
 
@@ -275,7 +277,7 @@ func _on_invite_pressed(player_id: String) -> void:
 
 func _set_status(text: String, is_error := false) -> void:
 	_status.text = text
-	_status.tooltip_text = ""
+	_status.accessibility_name = text
 	_status.add_theme_color_override(
 		"font_color",
 		UITheme.color("color-danger") if is_error else UITheme.color("color-text-muted"),

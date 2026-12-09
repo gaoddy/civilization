@@ -92,14 +92,18 @@ func set_state(state: Dictionary) -> void:
 	start.visible = is_host
 	start.disabled = not connected or not bool(state.get("can_start", false))
 	var reason := str(state.get("start_reason", ""))
-	start.tooltip_text = reason if start.disabled else ""
+	start.accessibility_name = UIWording.accessible_text(
+		tr("ui.room.start"), reason if start.disabled else ""
+	)
 
 	bot_fill.disabled = not is_host or not connected
 	bot_fill.text = "%s %s" % [
 		tr("ui.room.bot_fill"),
 		tr("ui.room.bot_fill_on") if bot_fill_on else tr("ui.room.bot_fill_off"),
 	]
-	bot_fill.tooltip_text = tr("ui.room.bot_fill_hint") % int(state.get("bot_count", 0))
+	bot_fill.accessibility_name = UIWording.accessible_text(
+		bot_fill.text, tr("ui.room.bot_fill_hint") % int(state.get("bot_count", 0))
+	)
 
 
 ## Steam 邀请入口的可用性与禁用原因；非 Steam 构建没有该控件。
@@ -107,7 +111,9 @@ func set_steam_available(available: bool, reason := "") -> void:
 	if steam_invite == null:
 		return
 	steam_invite.disabled = not available
-	steam_invite.tooltip_text = "" if available else reason
+	steam_invite.accessibility_name = UIWording.accessible_text(
+		tr("ui.room.invite_steam.entry"), "" if available else reason
+	)
 
 
 func _group(node_name: String) -> HBoxContainer:

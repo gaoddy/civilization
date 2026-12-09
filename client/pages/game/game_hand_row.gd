@@ -116,15 +116,18 @@ func _build_card(card: Dictionary, state: GameUiState) -> HandCard:
 	)
 	node.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
 	var golden := bool(card.get("golden", false))
-	node.tooltip_text = CardDB.display_text(card_id, golden)
+	node.accessibility_name = CardDB.display_text(card_id, golden)
 	if card.get("disabledReason") != null:
-		node.tooltip_text = UIWording.error_text(str(card.get("disabledReason")))
+		node.accessibility_name = UIWording.accessible_text(
+			node.accessibility_name,
+			UIWording.error_text(str(card.get("disabledReason"))),
+		)
 
 	# 随从牌显示服务端给出的真实身材（含成长等全部层数），效果牌不显示身材。
 	var reward_level: Variant = card.get("rewardLevel")
 	node.add_child(HandCardFace.build(card, self))
 	if reward_level != null:
-		node.tooltip_text = tr("ui.game.reward_card.text") % int(reward_level)
+		node.accessibility_name = tr("ui.game.reward_card.text") % int(reward_level)
 
 	node.payload = {
 		"epoch": state.epoch,
