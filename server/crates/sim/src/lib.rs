@@ -181,11 +181,11 @@ pub fn assign_heroes(
 /// 加载仓库中已提交的 v0.1 数据（编译期嵌入，不依赖当前目录）。
 pub fn embedded_catalog() -> Result<Catalog, EngineError> {
     Catalog::from_json(
-        include_str!("../../../data/v0.1/cards.json"),
-        include_str!("../../../data/v0.1/heroes.json"),
-        include_str!("../../../data/v0.1/skills.json"),
-        include_str!("../../../data/v0.1/config.json"),
-        include_str!("../../../data/v0.1/taxonomy.json"),
+        include_str!("../../../data/current/cards.json"),
+        include_str!("../../../data/current/heroes.json"),
+        include_str!("../../../data/current/skills.json"),
+        include_str!("../../../data/current/config.json"),
+        include_str!("../../../data/current/taxonomy.json"),
     )
     .map_err(|err| EngineError(format!("加载卡牌目录失败: {err}")))
 }

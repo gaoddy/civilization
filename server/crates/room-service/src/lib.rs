@@ -31,12 +31,12 @@ use axum::Router;
 use rule_engine::data::{Catalog, CategoryKind, Playstyle};
 use tokio::sync::Mutex;
 
-const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
-const ACHIEVEMENTS_JSON: &str = include_str!("../../../data/v0.2/achievements.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
+const ACHIEVEMENTS_JSON: &str = include_str!("../../../data/current/achievements.json");
 
 /// 成就定义目录：成就 id → Steamworks 成就 API 名。
 ///

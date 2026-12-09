@@ -82,7 +82,7 @@ make data-check-pool
 ```
 
 - `validate_docs.py` 打印时代、玩法、星级、关键词与技能引用统计，并校验字段、分类树、技能引用与渲染一致性。
-- `make data-check` 在脚本校验之外比对生成物，确保 `server/data/v0.1/` 与实体文档一致。
+- `make data-check` 在脚本校验之外比对生成物，确保 `server/data/current/` 与实体文档一致。
 - `make data-check-pool` 是上线池配额门禁：单玩法进池随从 ≤25、效果牌 ≤12，任意 5 玩法单局池 200–280；当前卡池仍有越界项（哺乳纲、机械等），门禁在正式挑卡与发版前必须清零。
 
 ## 相关文档

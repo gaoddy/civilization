@@ -30,11 +30,11 @@ use sim::bot::client::{BotConfig, run};
 use tokio::sync::{mpsc, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 
-const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 
 /// 8 个座位各用一张不同的英雄卡；下标 1 是达尔文（主动技能「进化」）。
 const HEROES: [&str; 8] = [

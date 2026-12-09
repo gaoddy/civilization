@@ -1716,11 +1716,11 @@ mod tests {
     use super::*;
     use crate::hash::state_hash;
 
-    const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-    const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-    const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-    const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-    const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
+    const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+    const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+    const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+    const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+    const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 
     fn test_catalog() -> Catalog {
         Catalog::from_json(

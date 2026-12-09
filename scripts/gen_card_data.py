@@ -2,7 +2,7 @@
 """从 v0.1 实体文档生成卡牌、技能与经济配置数据。
 
 只读 docs/current/product 下的实体文档与数值系统文档，输出确定性 JSON
-到 server/data/v0.1/。front matter 解析复用 scripts/validate_docs.py，不重复实现。
+到 server/data/current/。front matter 解析复用 scripts/validate_docs.py，不重复实现。
 输出使用 ensure_ascii=False、indent=2、sort_keys=True，并以换行结尾。
 """
 
@@ -19,7 +19,7 @@ import audit_effects
 import skill_templates
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_OUTPUT = ROOT / "server" / "data" / "v0.1"
+DEFAULT_OUTPUT = ROOT / "server" / "data" / "current"
 FILES = ("cards.json", "heroes.json", "skills.json", "config.json", "taxonomy.json")
 
 # 产品基线常量；来源 docs/current/product/systems/economy-and-numbers.md

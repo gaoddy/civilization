@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """玩法身材与效果牌平衡报告。
 
-读取 ``server/data/v0.1/cards.json``（或 ``--cards`` 指定文件），统计：
+读取 ``server/data/current/cards.json``（或 ``--cards`` 指定文件），统计：
 
 - 每个玩法攻击力非 0 随从的平均攻血比（攻击力 ÷（攻击力 + 生命值））与各星级分布；
 - 3–4 星、5–7 星的多技能密度；
@@ -16,8 +16,8 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_CARDS = ROOT / "server/data/v0.1/cards.json"
-DEFAULT_SKILLS = ROOT / "server/data/v0.1/skills.json"
+DEFAULT_CARDS = ROOT / "server/data/current/cards.json"
+DEFAULT_SKILLS = ROOT / "server/data/current/skills.json"
 
 # 产品 §5.2「玩法机制词汇」；键为 cards.json 的 playstyle 值。
 MECHANISM_VOCAB = {

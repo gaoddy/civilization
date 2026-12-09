@@ -1438,7 +1438,7 @@ health: 2
 | 2. 模板 | 39 个新模板；模板渲染与校验 | `render_docs.py --check` 无差异 |
 | 3. 技能 | 69 个新技能实例；复用清单核对 | 技能命名空间无重名 |
 | 4. 卡牌 | 86 随从 + 58 效果 + 8 英雄 + 7 衍生物 | `validate_docs.py` 退出码 0 |
-| 5. 数据与模拟 | 重新生成 `server/data/v0.2/`；跑平衡与批量模拟 | `make balance-report`、`make sim-batch && make sim-report` 有结果 |
+| 5. 数据与模拟 | 重新生成 `server/data/current/`；跑平衡与批量模拟 | `make balance-report`、`make sim-batch && make sim-report` 有结果 |
 
 #### 9.2 落地时必须改的计数
 

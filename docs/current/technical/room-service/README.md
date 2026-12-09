@@ -65,7 +65,7 @@ protocol/
 
 ### 3.1 展示内容下发
 
-- `GET /content` 返回 `server/data/v0.1/client-content.json` 原文（`{version, cards, heroes, skills, taxonomy}`），`ETag` 取内容版本，`Cache-Control: no-cache`。
+- `GET /content` 返回 `server/data/current/client-content.json` 原文（`{version, cards, heroes, skills, taxonomy}`），`ETag` 取内容版本，`Cache-Control: no-cache`。
 - 请求带匹配的 `If-None-Match` 时返回 `304 Not Modified`，客户端保留本地缓存；无匹配或未带时返回 `200`。
 - 内容与规则数据同源（`scripts/gen_client_data.py` 从同一份生成结果组装，仅额外附加展示费用 `display_cost`），但不参与规则判定；接口无鉴权，只读公开数据。
 

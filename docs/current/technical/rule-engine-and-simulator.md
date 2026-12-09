@@ -11,7 +11,7 @@
 server/
   Cargo.toml                 # workspace：crates/rule-engine、crates/sim
   rust-toolchain.toml        # 工具链 1.94.1，edition 2024
-  data/v0.1/
+  data/current/
     cards.json               # 生成物：随从与效果牌
     heroes.json              # 生成物：英雄卡（只含身份与技能）
     skills.json              # 生成物：537 个技能
@@ -45,7 +45,7 @@ server/
       tests/sim_bot.rs       # 机器人决策优先级
       tests/sim_determinism.rs # 同一局重放 100 次
 scripts/
-  gen_card_data.py           # 实体文档与 taxonomy.md → server/data/v0.1/*.json（含 taxonomy.json）
+  gen_card_data.py           # 实体文档与 taxonomy.md → server/data/current/*.json（含 taxonomy.json）
   gen_text.py                # 实体文档与人工 key → 默认语言文本表 client/text/zh-Hans.csv
   i18n_terms.py              # 枚举、关键词与文本 id 的命名规则
   audit_effects.py           # effects DSL 审计
@@ -111,7 +111,7 @@ pub struct Card {
 - `Playstyle::ALL` 固定 13 项且不含 `Neutral`；`id()` / `from_id()` 是数据文件与协议中的玩法 id；`ordinal()` 是状态哈希中的序号（0..13，`Neutral` 为 13）。`Neutral` 只服务引擎内部哨兵，不进入卡牌 `categories`，也不参与 `Playstyle::ALL`。
 - `CategoryKind` 对应卡牌 `categories` 的三种前缀：`Play`（`play:`）、`Prey`（`prey:`）、`Host`（`host:`）；每条为 `{ kind, value }`。
 - 卡牌不再区分独立 Token 实体：衍生物、生成卡（三连奖励）与普通卡共用 `Card` 结构，靠 `in_shop_pool` 区分。`in_shop_pool: false` 的卡不要求 `play:`，其 `taxon`、`era`、`subtype`、`level` 等字段照常参与筛选与展示；非池随从参与三连，非池效果牌不参与。
-- 成就映射数据在 `server/data/v0.2/achievements.json`，由 `scripts/gen_achievement_data.py` 从 v0.2 成就实体文档生成；规则引擎只使用其中的 `id` 与 `steam_api_name`，条件文本不参与解析。
+- 成就映射数据在 `server/data/current/achievements.json`，由 `scripts/gen_achievement_data.py` 从 v0.2 成就实体文档生成；规则引擎只使用其中的 `id` 与 `steam_api_name`，条件文本不参与解析。
 
 ### 3.2 分类树
 
@@ -189,11 +189,11 @@ impl Taxonomy {
 ## 4. 卡牌数据生成
 
 - 唯一数据源：`docs/current/product/content/entities/` 下的卡牌、技能实体文档与 `content/spec/taxonomy.md`；`scripts/gen_card_data.py` 复用 `validate_docs.py` 的 front matter 与分类树解析。
-- 分类树与玩法清单由 `content/spec/taxonomy.md` §1 / §2 解析为 `taxonomy.json`（`{nodes, playstyles}`）；客户端下发内容 `server/data/v0.1/client-content.json` 同源，由 `scripts/gen_client_data.py` 从同一份生成结果组装并附加展示费用 `display_cost`。展示名不进 JSON，由文本表 `enum.taxon.<id>` 与 `enum.playstyle.<id>` 提供。
+- 分类树与玩法清单由 `content/spec/taxonomy.md` §1 / §2 解析为 `taxonomy.json`（`{nodes, playstyles}`）；客户端下发内容 `server/data/current/client-content.json` 同源，由 `scripts/gen_client_data.py` 从同一份生成结果组装并附加展示费用 `display_cost`。展示名不进 JSON，由文本表 `enum.taxon.<id>` 与 `enum.playstyle.<id>` 提供。
 - 生成数据只含规则与标识，不含展示文本：`cards.json`、`skills.json` 没有 `name`、`text` 字段。卡牌 `card_type` / `categories` / `taxon` / `era` / `subtype`、`in_shop_pool`，技能与效果中的 `keyword`、DSL 筛选与枚举（`playstyle`、`taxon`、`play`、`prey`、`host`、`type`、`keyword`、进化选项等）一律为英文 id（如 `minion`、`mammal`、`felidae`、`industrial`、`ignore_taunt`）。展示文本由 `scripts/gen_text.py` 汇总到默认语言文本表 `client/text/zh-Hans.csv`，按 `card.<id>.name`、`skill.<id>.text` 等文本 id 取用；其它界面语言缺这些内容 key 时回退默认语言；非池卡同样使用 `card.<id>.name`。
 - 经济与对局配置由生成器从产品数值文档口径抄录到 `config.json`（初始生命、棋盘/手牌/商店槽位、回合上限、伤害上下限、升时代费用、星级牌份数、商店概率、金币曲线）。
 - 输出确定性 JSON（UTF-8、两空格缩进、键排序、末尾换行）；生成物随源提交。
-- 引擎用 `include_str!` 嵌入 `server/data/v0.1/*.json`，加载期由 serde 校验结构化字段与枚举，再由 `validate` 校验跨字段组合；未知字段或非法组合直接失败。源文档 `effects` 仍写 DSL，由生成器编译为结构化数组，生成期用与 `validate` 同规则的 `check_structured` 预检，避免 `make data` 通过而引擎加载失败。
+- 引擎用 `include_str!` 嵌入 `server/data/current/*.json`，加载期由 serde 校验结构化字段与枚举，再由 `validate` 校验跨字段组合；未知字段或非法组合直接失败。源文档 `effects` 仍写 DSL，由生成器编译为结构化数组，生成期用与 `validate` 同规则的 `check_structured` 预检，避免 `make data` 通过而引擎加载失败。
 - 效果参数按 `op` 类型化：`skills.json` 的 `params` 仍是扁平对象，自定义 `Effect` 反序列化按 `op` 把对象解码为 `Params` 的对应变体（如 `Params::Decompose(DecomposeParams)`），不属于该原语的字段与缺失的必填字段都在加载期被拒绝；跨字段规则（光环可用原语、`token`/`card` 二选一、`level` 取值等）仍由 `validate` 校验。执行层按变体解构，不再共享可空参数包。
 - `make data-check` 重新生成到临时文件并比对（含文本表漂移检测），同时运行 DSL 审计。
 

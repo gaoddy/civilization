@@ -36,7 +36,7 @@ pub enum Achievement {
 
 - `Achievement::id()` 返回实体文档的 `id`；`from_id()` 为反向解析。
 - `Achievement::ALL` 按 id 升序排列，用作同一操作内多个成就同时满足时的固定结算顺序。
-- 规则引擎不解析 `server/data/v0.2/achievements.json` 的条件文本；六个成就的行为在引擎内实现，测试断言引擎标识与生成数据 id 一一对应，防止数据漂移。
+- 规则引擎不解析 `server/data/current/achievements.json` 的条件文本；六个成就的行为在引擎内实现，测试断言引擎标识与生成数据 id 一一对应，防止数据漂移。
 
 ### 2.2 玩家状态
 

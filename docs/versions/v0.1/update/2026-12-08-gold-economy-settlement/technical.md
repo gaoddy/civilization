@@ -8,7 +8,7 @@
 ## 1. 边界
 
 - 改规则引擎：回合开始金币收益延迟入账、`StealGold` 目标参数、经济危机与时间倒流两个新原语、配对时机、弃权配对调整、已淘汰玩家金币发放。
-- 改内容数据：新增 3 个模板，改 3 个窃取模板文本与 6 个技能文本，重新生成 `server/data/v0.1/`。
+- 改内容数据：新增 3 个模板，改 3 个窃取模板文本与 6 个技能文本，重新生成 `server/data/current/`。
 - 改校验与生成脚本、规则与内容文档。
 - 不改协议字段、客户端代码与招募阶段的对手展示。
 
@@ -158,7 +158,7 @@ pub struct RefundSpentGoldParams {}
 - `scripts/gen_card_data.py`：`OP_JSON` 增加两个原语；`INTEGER_KEYS` 与 `_json_params` 支持 `min` / `max`；`StealGold` 的 `target` 按字符串透传。
 - `scripts/validate_docs.py`：`EFFECT_OPS`、`OP_SPEC`、`NUMERIC_KEYS` 同步；`StealGold` 的 `target` 只接受 `previous` / `next`。
 - `scripts/audit_effects.py`：按需补参数白名单。
-- 重新生成 `server/data/v0.1/{cards,skills,client-content}.json`。
+- 重新生成 `server/data/current/{cards,skills,client-content}.json`。
 
 ## 4. 文档回写
 

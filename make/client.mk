@@ -3,7 +3,7 @@
 
 GODOT ?= $(shell command -v godot 2>/dev/null || echo /Applications/Godot.app/Contents/MacOS/Godot)
 # 冒烟、预览与线框图直接读仓库内生成的下发内容，不依赖真实服务端。
-CONTENT_DIR := $(CURDIR)/server/data/v0.1
+CONTENT_DIR := $(CURDIR)/server/data/current
 CLIENT_CONTENT_ENV := CIVILIZATION_CONTENT_DIR="$(CONTENT_DIR)"
 # 冒烟、预览与线框默认固定简体中文，避免本机保存的语言影响测试与产物；
 # LOCALE=en 可显式切换，用于英文界面验证。

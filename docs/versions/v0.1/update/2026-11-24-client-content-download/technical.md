@@ -6,8 +6,8 @@
 
 ### 数据来源
 
-- `server/data/v0.1/cards.json` 保持规则字段不变；展示字段 `display_cost`（随从固定 3，其余取 `cost`）只在下发 bundle 中附加，避免规则引擎的 `RawCard`（`deny_unknown_fields`）反序列化失败。
-- 新增生成物 `server/data/v0.1/client-content.json`：由 `scripts/gen_client_data.py` 用 `gen_card_data.build()` 的同一份结果组装，结构与下发一致：
+- `server/data/current/cards.json` 保持规则字段不变；展示字段 `display_cost`（随从固定 3，其余取 `cost`）只在下发 bundle 中附加，避免规则引擎的 `RawCard`（`deny_unknown_fields`）反序列化失败。
+- 新增生成物 `server/data/current/client-content.json`：由 `scripts/gen_client_data.py` 用 `gen_card_data.build()` 的同一份结果组装，结构与下发一致：
 
   ```json
   {"version": "<内容版本>", "cards": [...], "heroes": [...], "skills": [...], "taxonomy": {...}}
@@ -59,9 +59,9 @@
 
 - 删除 `client/generated/{cards,heroes,skills,taxonomy}.json`，保留同目录的 `protocol.gd` 与 `build_config.gd`。
 - `client-smoke`、`ui-preview`、`ui-preview-check`、`ui-wireframe` 在命令前设置
-  `CIVILIZATION_CONTENT_DIR="$(CURDIR)/server/data/v0.1"`，避免冒烟依赖真实服务端。
-- `scripts/gen_client_data.py` 输出目录改为 `server/data/v0.1`，只产出 `client-content.json`；`make data` / `data-check` 入口不变。
-- `tests/test_gen_data.py` 改为解析 bundle 并断言四个数据段与 `gen_card_data.build()` 一致；`tests/test_i18n.py` 检查目录改为 `server/data/v0.1`。
+  `CIVILIZATION_CONTENT_DIR="$(CURDIR)/server/data/current"`，避免冒烟依赖真实服务端。
+- `scripts/gen_client_data.py` 输出目录改为 `server/data/current`，只产出 `client-content.json`；`make data` / `data-check` 入口不变。
+- `tests/test_gen_data.py` 改为解析 bundle 并断言四个数据段与 `gen_card_data.build()` 一致；`tests/test_i18n.py` 检查目录改为 `server/data/current`。
 
 ## 文档
 

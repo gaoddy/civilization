@@ -1,6 +1,6 @@
 //! 客户端展示内容下发：构建期内嵌 `client-content.json`，按内容版本支持条件请求。
 //!
-//! 内容由 `scripts/gen_client_data.py` 生成，与 `server/data/v0.1/` 下各表同源；
+//! 内容由 `scripts/gen_client_data.py` 生成，与 `server/data/current/` 下各表同源；
 //! 客户端只用于展示，规则判定仍走 `rule-engine`。
 
 use std::sync::OnceLock;
@@ -10,7 +10,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 
 /// 客户端展示内容 bundle：`{version, cards, heroes, skills, taxonomy}`。
-pub const CONTENT_JSON: &str = include_str!("../../../data/v0.1/client-content.json");
+pub const CONTENT_JSON: &str = include_str!("../../../data/current/client-content.json");
 
 static VERSION: OnceLock<String> = OnceLock::new();
 

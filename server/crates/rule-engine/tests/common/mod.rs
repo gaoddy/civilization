@@ -8,11 +8,11 @@ use rule_engine::effects::{Effect, parse_effects};
 use rule_engine::engine::Engine;
 use rule_engine::state::{GameState, InstanceId, MinionInstance, Phase, Seat, ShopSlot};
 
-pub const CARDS_JSON: &str = include_str!("../../../../data/v0.1/cards.json");
-pub const HEROES_JSON: &str = include_str!("../../../../data/v0.1/heroes.json");
-pub const SKILLS_JSON: &str = include_str!("../../../../data/v0.1/skills.json");
-pub const CONFIG_JSON: &str = include_str!("../../../../data/v0.1/config.json");
-pub const TAXONOMY_JSON: &str = include_str!("../../../../data/v0.1/taxonomy.json");
+pub const CARDS_JSON: &str = include_str!("../../../../data/current/cards.json");
+pub const HEROES_JSON: &str = include_str!("../../../../data/current/heroes.json");
+pub const SKILLS_JSON: &str = include_str!("../../../../data/current/skills.json");
+pub const CONFIG_JSON: &str = include_str!("../../../../data/current/config.json");
+pub const TAXONOMY_JSON: &str = include_str!("../../../../data/current/taxonomy.json");
 
 /// 加载仓库中已提交的 v0.1 数据，供各集成测试复用。
 pub fn test_catalog() -> Catalog {

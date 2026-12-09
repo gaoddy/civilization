@@ -59,11 +59,11 @@ mod tests {
 
     fn catalog() -> Catalog {
         Catalog::from_json(
-            include_str!("../../../data/v0.1/cards.json"),
-            include_str!("../../../data/v0.1/heroes.json"),
-            include_str!("../../../data/v0.1/skills.json"),
-            include_str!("../../../data/v0.1/config.json"),
-            include_str!("../../../data/v0.1/taxonomy.json"),
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
         )
         .expect("卡表")
     }

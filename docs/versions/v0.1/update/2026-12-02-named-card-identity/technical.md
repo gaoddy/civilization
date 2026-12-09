@@ -38,6 +38,6 @@
 
 ## 5. 影响面
 
-- `server/data/v0.1/*.json` 与 `client/text/zh_CN.csv` 重新生成；新增文案字符需重跑 `make font-subset`。
+- `server/data/current/*.json` 与 `client/text/zh_CN.csv` 重新生成；新增文案字符需重跑 `make font-subset`。
 - `rule-engine` 只消费数据；`ai-core` 目录指纹已由 `181ba7463bedeace` 变为 `430a820b21cbc482`（具名卡改动后为 `e45de3c07909746f`，随后按「技能不删除」策略恢复两个未引用技能），旧训练权重会被 `NeuralPolicy::load` 拒绝，需要重训；是否重训按需求 Q001 在合入后决定，本任务不执行。
 - 文档回写：`design-overview.md` §4 硬约束 2（科学家可按身份带攻击）、`card.md` 具名卡规则、`data-overview.md` 与卡牌索引计数。

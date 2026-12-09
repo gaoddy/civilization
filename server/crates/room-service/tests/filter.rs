@@ -20,11 +20,11 @@ use rule_engine::events::GameEvent;
 use rule_engine::settle::SeatCombatReport;
 use rule_engine::state::{MinionInstance, Seat, StatSourceLayer, StatSourceOrigin};
 
-const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 
 /// 8 个座位各用一张不同的英雄卡。
 const HEROES: [&str; 8] = [

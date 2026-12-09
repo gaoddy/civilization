@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""组装客户端下发内容 `server/data/v0.1/client-content.json`。
+"""组装客户端下发内容 `server/data/current/client-content.json`。
 
 与 `gen_card_data.py` 使用同一份生成结果，只额外附加展示费用 `display_cost`，
 其余字段原样下发。文本仍由客户端本地文本表提供，客户端不做规则计算。
@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gen_card_data  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_OUTPUT = ROOT / "server" / "data" / "v0.1"
+DEFAULT_OUTPUT = ROOT / "server" / "data" / "current"
 FILE = "client-content.json"
 TABLE_SECTIONS = ("cards", "heroes", "skills", "taxonomy")
 VERSION_LENGTH = 16

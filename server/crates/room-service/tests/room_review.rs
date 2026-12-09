@@ -34,11 +34,11 @@ use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
 use rule_engine::state::{GameState, Seat};
 
-const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 
 /// 单局最多推进的回合数；规则上限 20 回合，留足终止余量。
 const MAX_TURNS: usize = 40;

@@ -1,6 +1,6 @@
 //! 物种分类树：节点、祖先匹配与路径。
 //!
-//! 数据来自 `server/data/v0.1/taxonomy.json`，节点按 id 去重。
+//! 数据来自 `server/data/current/taxonomy.json`，节点按 id 去重。
 //! 祖先匹配沿父链上溯，深度不超过 5；240 张卡规模下无需缓存。
 
 use std::collections::{BTreeMap, HashMap};

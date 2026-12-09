@@ -219,7 +219,7 @@ pub fn format_hash(hash: u64) -> String {
     format!("{hash:016x}")
 }
 
-/// 玩法 id，与 `data/v0.1` 中的写法一致。
+/// 玩法 id，与 `data/current` 中的写法一致。
 pub fn playstyle_name(playstyle: Playstyle) -> &'static str {
     playstyle.id()
 }

@@ -114,7 +114,7 @@ pub struct PendingEffectCard {
 - `scripts/gen_card_data.py`：`OP_JSON` 增加 `"RemoveKeyword": "remove_keyword"`。
 - `scripts/validate_docs.py`：`EFFECT_OPS` 增加 `RemoveKeyword`；`OP_SPEC` 增加 `"RemoveKeyword": ({"keyword"}, {"duration"}, set())`。
 - `scripts/audit_effects.py`：沿用通用检查，无需新增白名单。
-- 生成物：`server/data/v0.1/{cards,skills,client-content}.json`、`client/text/zh_CN.csv`。
+- 生成物：`server/data/current/{cards,skills,client-content}.json`、`client/text/zh_CN.csv`。
 
 ## 4. 文档回写
 
@@ -137,6 +137,6 @@ pub struct PendingEffectCard {
 
 ## 6. 影响面
 
-- `server/data/v0.1/*.json` 与 `client/text/zh_CN.csv` 重新生成；新增文案需要重跑字体子集时按 `make font-subset` 处理。
+- `server/data/current/*.json` 与 `client/text/zh_CN.csv` 重新生成；新增文案需要重跑字体子集时按 `make font-subset` 处理。
 - `ai-core` 目录指纹变化，旧训练权重会被拒绝加载；本任务不重训。
 - 现有敌方目标效果牌行为变化需要在版本更新说明中列出。

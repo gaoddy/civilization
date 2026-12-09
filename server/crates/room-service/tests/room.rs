@@ -21,11 +21,11 @@ use rule_engine::state::Phase;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 
-const CARDS_JSON: &str = include_str!("../../../data/v0.1/cards.json");
-const HEROES_JSON: &str = include_str!("../../../data/v0.1/heroes.json");
-const SKILLS_JSON: &str = include_str!("../../../data/v0.1/skills.json");
-const CONFIG_JSON: &str = include_str!("../../../data/v0.1/config.json");
-const TAXONOMY_JSON: &str = include_str!("../../../data/v0.1/taxonomy.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
+const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
+const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 
 /// 真实卡表；英雄卡用 `adam-smith`，非英雄卡用 `agi`。
 fn catalog() -> Catalog {

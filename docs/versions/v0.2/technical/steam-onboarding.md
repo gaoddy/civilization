@@ -21,7 +21,7 @@
 | 安装目录 | depot 解包后 `Civilization.app` 位于安装根目录 |
 | 商店页与定价 | 本仓库不涉及；上线前单独完成 |
 
-6 个成就的 API 名以 `server/data/v0.2/achievements.json` 为准：
+6 个成就的 API 名以 `server/data/current/achievements.json` 为准：
 
 | 成就 id | 中文名 | Steam API 名 |
 | --- | --- | --- |

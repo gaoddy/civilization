@@ -63,7 +63,7 @@ fn combat_pairing(state: &mut GameState) {
 /// 引擎内的成就标识必须与生成数据一一对应，防止实体文档与运行时漂移。
 #[test]
 fn achievement_ids_match_generated_data() {
-    let raw = include_str!("../../../data/v0.2/achievements.json");
+    let raw = include_str!("../../../data/current/achievements.json");
     let records: Vec<serde_json::Value> = serde_json::from_str(raw).expect("成就数据应可解析");
     let mut ids: Vec<String> = records
         .iter()

@@ -1302,11 +1302,11 @@ mod tests {
     #[cfg(test)]
     fn embedded_catalog() -> Result<rule_engine::data::Catalog, rule_engine::error::EngineError> {
         rule_engine::data::Catalog::from_json(
-            include_str!("../../../data/v0.1/cards.json"),
-            include_str!("../../../data/v0.1/heroes.json"),
-            include_str!("../../../data/v0.1/skills.json"),
-            include_str!("../../../data/v0.1/config.json"),
-            include_str!("../../../data/v0.1/taxonomy.json"),
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
         )
         .map_err(|err| rule_engine::error::EngineError(format!("加载卡牌目录失败: {err}")))
     }

@@ -1082,11 +1082,11 @@ mod tests {
 
     fn tiny_catalog() -> Catalog {
         let mut catalog = Catalog::from_json(
-            include_str!("../../../data/v0.1/cards.json"),
-            include_str!("../../../data/v0.1/heroes.json"),
-            include_str!("../../../data/v0.1/skills.json"),
-            include_str!("../../../data/v0.1/config.json"),
-            include_str!("../../../data/v0.1/taxonomy.json"),
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
         )
         .expect("卡表");
         catalog.config.turn_limit = 2;
@@ -1149,11 +1149,11 @@ mod tests {
     #[test]
     fn heuristic_anchor_never_ends_on_unmapped_intent() {
         let catalog = Catalog::from_json(
-            include_str!("../../../data/v0.1/cards.json"),
-            include_str!("../../../data/v0.1/heroes.json"),
-            include_str!("../../../data/v0.1/skills.json"),
-            include_str!("../../../data/v0.1/config.json"),
-            include_str!("../../../data/v0.1/taxonomy.json"),
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
         )
         .expect("卡表");
         let seed = EVAL_SEED_BASE;

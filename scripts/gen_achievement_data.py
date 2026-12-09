@@ -2,7 +2,7 @@
 """从 v0.2 成就实体文档生成成就映射数据。
 
 只读 docs/versions/v0.2/product/content/achievements/ 下的实体文档，输出确定性 JSON
-到 server/data/v0.2/achievements.json。front matter 解析复用 scripts/validate_docs.py，
+到 server/data/current/achievements.json。front matter 解析复用 scripts/validate_docs.py，
 不重复实现。输出使用 ensure_ascii=False、indent=2、sort_keys=True，并以换行结尾。
 
 服务端按 `id` 建立 `steam_api_name` 映射；其余字段原样保留，供后续成就运行时读取。
@@ -19,7 +19,7 @@ import validate_docs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "docs" / "versions" / "v0.2" / "product" / "content"
-DEFAULT_OUTPUT = ROOT / "server" / "data" / "v0.2" / "achievements.json"
+DEFAULT_OUTPUT = ROOT / "server" / "data" / "current" / "achievements.json"
 FIELDS = validate_docs.ACHIEVEMENT_FIELDS
 
 

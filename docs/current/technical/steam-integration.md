@@ -60,7 +60,7 @@
 - 配置：`STEAM_WEB_API_KEY` 与 `STEAM_APP_ID` 同时存在才启用验票；任一缺失为 `STEAM_DISABLED`，手机号登录不受影响。日志不记录票据、publisher key、验证码与完整手机号。
 - 绑定：只允许 Steam 账号绑定一次；同号重复请求幂等，占用他人手机号返回 `PHONE_ALREADY_BOUND`；事务内 `SELECT ... FOR UPDATE` 后检查并更新。
 - 邀请：`CreateRoomInvite` 要求已入房且处于大厅；`RedeemRoomInvite` 复用 `JoinRoom` 的阶段、容量与 `RoomUpdate` 路径；已在房间返回 `ALREADY_IN_ROOM`。
-- 成就：`server/data/v0.2/achievements.json` 由 `scripts/gen_achievement_data.py` 从成就实体文档生成，`AchievementCatalog` 建立 `achievement_id → steam_api_name` 映射；认证/重连下发账号已解锁状态，局内首次解锁下发 `AchievementUnlocked`，账号级记录存于 `account_achievement` 表，同一账号只同步一次。
+- 成就：`server/data/current/achievements.json` 由 `scripts/gen_achievement_data.py` 从成就实体文档生成，`AchievementCatalog` 建立 `achievement_id → steam_api_name` 映射；认证/重连下发账号已解锁状态，局内首次解锁下发 `AchievementUnlocked`，账号级记录存于 `account_achievement` 表，同一账号只同步一次。
 
 ## 4. 构建与发布
 
