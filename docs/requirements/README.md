@@ -62,7 +62,7 @@
 | `R-SYS-RULE-030` | 连续 run | 待确认 | 待定 | 1 项 | [system-continuous-run.md](system-continuous-run.md) |
 | `R-SYS-SRV-031` | 违规与消极比赛处理 | 待确认 | 待定 | 1 项 | [system-misconduct-handling.md](system-misconduct-handling.md) |
 | `R-SOC-ACCT-032` | 好友榜与好友小队 | 已确认 | 待定 | 1 项 | [social-friends-rank-squad.md](social-friends-rank-squad.md) |
-| `R-SOC-SHOP-033` | 商业化 | 待确认 | 待定 | 2 项 | [commercialization.md](commercialization.md) |
+| `R-SOC-SHOP-033` | 商业化 | 待确认 | 待定 | 3 项 | [commercialization.md](commercialization.md) |
 | `R-BAL-RULE-036` | 单局 20–30 分钟目标验证 | 已确认 | 待定 | 无 | [balance-match-duration.md](balance-match-duration.md) |
 | `R-BAL-RULE-039` | 天梯积分与段位校准 | 待确认 | v0.2 | 1 项 | [balance-ranked-calibration.md](balance-ranked-calibration.md) |
 | `R-BAL-SRV-040` | 已修复缺陷的环境复验 | 实施中 | v0.2 | 无 | [balance-fixed-defect-recheck.md](balance-fixed-defect-recheck.md) |

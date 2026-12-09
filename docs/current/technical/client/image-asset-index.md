@@ -13,6 +13,7 @@
 | 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，桌面档位 | 干净羊皮纸底 + 顶部窄星空 + 水平直河道；棋盘与英雄行保持干净，座位栏围框与手牌完整卷轴由独立素材合成 |
 | 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，iPad 档位 | 单独出图；羊皮纸更暖、纹样更疏，构图与桌面同构；座位栏围框同法合成 |
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机紧凑布局，座位栏围框同法合成 |
+| 对局资源包（中国风，12 张） | `client/assets/packs/{china_ink,china_palace}/<平台>/ui/bg/bg_game.png`、`bg_game_surface.png` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | 对局页 `PageBackground` 与 `PageSurface`，账号页「外观」选中后生效 | 中国风棋盘材质，分区带为长城带；缺图回退默认包，机制见[决策 0005](../../../decisions/0005-board-resource-packs.md) |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` |
 | 金币图标 | `client/assets/common/ui/icons/coin.png` | 256×256 RGBA | 对局页招募河道金币胶囊 `RiverGoldPill` 的 `RiverGoldCoin` | 12–15 px 下可辨认的金色圆形方孔钱 |
@@ -86,6 +87,16 @@
 **构图**：顶部窄横条 1.5–6.3%（中央小八角徽记）、左缘竖栏 1.2–4.4%（罗盘徽记列）、商店大区 6.3–42.4%、窄隔离带 42.4–48.4%、棋盘带 48.4–65.1%（双线框 + 左侧装饰框）、英雄带 69.7–81.2%、手牌带 81.2–98.4%；元素与桌面版一一对应，纵向按 540 重排、横向按 960 收窄。
 
 **重新生成**：必须精确 960×540，与桌面版同批出图、各自出图；不通过裁切或缩放桌面版替代，否则分区会与手机档位布局错位。
+
+### 2.3.1 中国风资源包
+
+**页面位置**：对局页最底层 `PageBackground`（氛围图）与 `PageSurface`（分区材质），三端各一套；账号页「外观」选中 `china_ink`（宣纸水墨）或 `china_palace`（朱砂宫阙）后经 `Appearance.game_asset()` 取用；其余页面不受影响。
+
+**画面目的**：在保持对局页分区比例、亮度与安静程度的前提下，把棋盘材质换成中国风方言；卡牌、英雄与文字的可读性优先于装饰。
+
+**构图**：分区比例与同一档位的默认包一致（顶部天空带、水平直带、上下两段纸面），分区带为平视无透视的灰石长城（城垛等距、左右各一座小敌楼），不再使用河道；两包只替换纸面材质、长城色调与外缘装饰（水墨冷灰宣纸 / 宫阙暖米纸 + 金回纹）。禁止出现整页边框、矩形内框、横贯装饰直线、文字与主体。
+
+**重新生成**：每包六张图分别出图（`bg_game.png` 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540），不通过缩放其他档位替代；出图提示词与实测偏差记录见[页面背景出图记录](page-background-prompts.md) §3.2。
 
 ### 2.4 大厅主视觉
 

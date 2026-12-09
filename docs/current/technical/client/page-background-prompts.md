@@ -100,6 +100,27 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 Narrow vertical frame asset for a dark strategy game, front view, flat orthographic, no perspective. The image is extremely tall and narrow, like a single column page. Two weathered pale limestone pilasters with faint fluting run the full height along the left and right edges, with simple capitals and bases, like the columns of the Temple of Zeus at Olympia; a thin stone lintel joins them at the top and a stone base at the bottom. Between the pilasters a flat dark ink-wash parchment panel, empty and quiet. Muted, low-luminance, warm grey stone. The frame fills the image from edge to edge and is symmetrical. No text, no letters, no symbols, no figures, no creatures, no scenery, no bright glow, no outer background.
 ```
 
+### 3.2 对局页资源包（中国风）
+
+资源包与默认包共用分区比例，只替换材质方言；目录、切换与付费边界见[决策 0005](../../../decisions/0005-board-resource-packs.md)。已落两个免费包：`china_ink`「宣纸水墨」与 `china_palace`「朱砂宫阙」。出图参数沿用 §3.1：`doubao-seedream-5.5`、`16:9`、`2K`（2816×1584），桌面/平板缩放到 1280×720、手机缩放到 960×540，用 `sips -z` 不裁切；单张约 $0.028。
+
+中国风包的分区带是**长城带**，不是河道：在默认包河道所在的同一水平区间内，画一段平视、无透视的灰石长城，城垛等距，左右各一座小敌楼；带上下过渡融进纸面，不画山体与远景纵深。两包的差异只在纸面 palette 与外缘装饰。
+
+- `china_ink`「宣纸水墨」：冷灰宣纸 + 淡墨远山 + 极小朱砂印，`#d6d0c2` 纸面、灰石长城、`#a63a2a` 朱砂。
+- `china_palace`「朱砂宫阙」：暖米纸 + 远景宫阙剪影 + 金色回纹，`#d9c9a8` 纸面、灰石长城带淡金边、`#9e3b2e` 朱砂、`#c9a227` 金。
+
+两包的 prompt 都以 §3.1 桌面底图为骨架，保留「顶部天空带 8%、长城带 35–41%（手机 41–47%）、其余纸面」的分区比例与全部禁止项（无边框、无内框、无横贯线、无文字、无主体、低亮度）；平板在 desktop prompt 中追加 `Tablet variant` 一句，手机把带区间改为 6 / 41–47 / 48–99。
+
+```text
+Flat top-down background for a dark strategy board game, exact 16:9, no perspective. Chinese ink-wash style. A broad sheet of cool pale rice paper fills almost the whole image: one continuous painted page, no page frame, no inset rectangle, no fold line, band boundaries blend seamlessly. Only a narrow strip of dark indigo night sky with faint Chinese constellation dots runs along the very top edge, 8 percent of the height; rice paper begins at 8 percent and covers everything below. Palette: indigo #0a1018, cool rice paper #d6d0c2 to #c2bba9, pale ink grey, muted grey stone, tiny vermilion accent #a63a2a. Bands by height percent: 8-34 rice paper with extremely faint ink-wash mountain ridges and drifting cloud hairlines, no pagodas, no pavilions, no boats; 35-41 a straight horizontal Great Wall band: a flat top-down section of ancient Chinese grey stone wall running perfectly horizontally across the full width, low crenellated parapet with evenly spaced merlons, one small square watchtower near the left end and one near the right end, muted grey stone against a thin dark ink ridge line, no perspective, no hills, no mountains, no trees, no people, no flags, no gates, no stairs; 42-99 one continuous clean rice paper surface, smooth and even, no stains, no tears, only extremely faint ink fibre texture and a few thin hairlines, no rocks, no trees, no objects. Rolled paper ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width. Decoration only in outer margins: faint ink specks and one tiny vermilion seal square. NO page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls except the horizontal Great Wall band, no towers except the two watchtowers, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance.
+```
+
+```text
+Flat top-down background for a dark strategy board game, exact 16:9, no perspective. Chinese imperial palace style. A broad sheet of warm rice paper fills almost the whole image: one continuous painted page, no page frame, no inset rectangle, no fold line, band boundaries blend seamlessly. Only a narrow strip of dark indigo night sky with faint Chinese constellation dots runs along the very top edge, 8 percent of the height; rice paper begins at 8 percent and covers everything below. Palette: indigo #0a1018, warm rice paper #d9c9a8 to #c4b190, vermilion #9e3b2e, imperial gold #c9a227, muted grey stone. Bands by height percent: 8-34 rice paper with extremely faint distant palace roofline silhouettes and thin golden fret-pattern hairlines, no palaces, no gates, no figures; 35-41 a straight horizontal Great Wall band: a flat top-down section of ancient Chinese grey stone wall running perfectly horizontally across the full width, low crenellated parapet with evenly spaced merlons, one small square watchtower near the left end and one near the right end, muted grey stone with a faint golden edge line, no perspective, no hills, no mountains, no trees, no people, no flags, no gates, no stairs; 42-99 one continuous clean rice paper surface, smooth and even, no stains, no tears, only extremely faint paper fibre and a few thin golden hairlines, no rocks, no trees, no objects. Rolled paper ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width. Decoration only in outer margins: tiny golden fret motifs and faint ink specks. NO page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls except the horizontal Great Wall band, no towers except the two watchtowers, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance.
+```
+
+两包各出 6 张（1:1 氛围图 + 桌面/平板/手机分区材质），成品已落在 `client/assets/packs/china_ink/` 与 `client/assets/packs/china_palace/`，氛围图缩到 512×512；按 §4 检查无边框、无内框、无横贯直线、四角亮度一致、分区过渡与控件矩形偏差不超过约 2%。
+
 ## 4. 后处理与筛选
 
 1. 下载原图后用 `sips -z <高> <宽>` 缩放到目标尺寸，不裁切。
@@ -115,6 +136,7 @@ Narrow vertical frame asset for a dark strategy game, front view, flat orthograp
 - 大厅手机档位与对局页按设备档位单独取图；其余页面在 960×540 下由 1280×720 等比缩放，分区比例偏差约 1% 以内，未单独出图。
 - 对局底图三张：顶部夜空与羊皮纸交界约 7–10%（桌面 <8%、平板约 7%、手机约 10%）；河道桌面约 35.1–39.4%、平板约 37.2–41.0%、手机约 42–47%，与 RecruitRiver 35.3–41.4%（手机 41.7–47.2%）相比，桌面上沿基本重合、下沿早收约 2pp，平板整体低约 1.5pp；河道不进入棋盘卡区（棋盘卡从 42.2%/48.0% 起）。
 - 棋盘、英雄行、手牌三处为连续干净羊皮纸，无罗盘、丘陵、卷轴与污渍；底部两角只保留卷边，宽度不超过 8%，手牌卡区 21.4–86.4%（手机 29.7–80.1%）内无物件。
+- 中国风包长城带实测约在 35–47%（水墨桌面约 35–44%、宫阙桌面约 40–47%，手机随分档下移），与默认包河道带和 `RecruitRiver` 的位置接近；带为平视直带，无山体透视，两包均无内框与横贯装饰线。
 - 座位栏框与 `PlayersPanel` 面板矩形重合（桌面/平板 `x 16–104, y 12–712`，手机 `x 6–94, y 6–536`）：石柱各 12px 落在面板内容内边距内，内板 64px 与座位行对齐，头像不再压住石柱。`PlayersPanel` 本身改为透明面板（只保留 12px 内边距），框完全由底图提供。旧记录里「罗盘允许出现在棋盘带」「卷轴与手牌区基本重合」「顶部仍有约 8% 纸张上沿」三条不再适用，已由本轮结果替换。
 - 手牌卷轴只合成在桌面底图（`x 108–1272, y 544–720`），卷轴顶边距手牌卡上沿 22px、底边到页面底边；两端卷轴头各约 22px，手牌卡在卷轴中央纸面上。平板与手机尚未合成，沿用原底图。
 - 平板与桌面构图同构，仅羊皮纸更暖、纹样更疏；三端都为独立出图，不互相复制。

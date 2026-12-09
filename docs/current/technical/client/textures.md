@@ -14,6 +14,7 @@
 | 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)`；不画分区线 | 统一语义面板 `panel_style("page")` |
 | 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/`；单独出图 | 同上 |
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/`；单独出图 | 同上 |
+| 对局资源包（中国风，桌面/平板/手机） | `client/assets/packs/china_ink/<平台>/ui/bg/`、`client/assets/packs/china_palace/<平台>/ui/bg/` 下的 `bg_game.png`、`bg_game_surface.png` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | `Appearance.game_asset()`，经 `PageBackgrounds.ambient/surface("game")`；缺图回退默认包 | 回退默认包同名图 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
 | 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
@@ -57,6 +58,18 @@
 - 因此移动包必须同时带 `phone/` 与 `pad/`：`pad/` 是 `phone` 未单独出图的 7 个页面的框架图回退源，移动预设只排除 `assets/desktop/*`。
 - 全部缺失时 `PageBackgrounds.surface()` 返回空串，`UIControls.page_surface("")` 回退统一语义面板。
 
+### 1.3 对局页资源包
+
+对局页的氛围图与分区材质先经资源包解析：`Appearance.game_asset()` 按当前包查 `client/assets/packs/<id>/<平台>/ui/bg/`，包内缺图回退默认包的同一文件名；默认包仍读 `client/assets/<平台>/ui/bg/`。其余 8 个页面固定读默认目录，不随资源包变化。清单、切换与持久化见[决策 0005](../../../../decisions/0005-board-resource-packs.md)。
+
+| 资源包 | 目录 | 文件 |
+| --- | --- | --- |
+| `default`（经典） | `client/assets/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
+| `china_ink`（宣纸水墨） | `client/assets/packs/china_ink/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
+| `china_palace`（朱砂宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
+
+两个中国风包沿用默认包的分区比例，分区带为平视长城带而非河道；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
+
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
 | 登录 | `client/assets/<平台>/ui/bg/bg_login_surface.png` | desktop / pad 1280×720，phone 回退 pad |
@@ -76,7 +89,8 @@
 | 共享取图 | `UIArt.texture` / `UIArt.layer` | 全部 | 由调用方命名 | 由调用方指定 | `client/ui/art.gd` | 下列所有组件 |
 | 软件背景 | `UIControls.background` | 软件背景 | `PageBackground` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/base/controls.gd` | 登录、大厅、房间、对局、图鉴、结算、排行榜、账号、个人资料共 9 个页面，路径由 `PageBackgrounds.ambient(page)` 提供 |
 | 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/base/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
-| 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串 |
+| 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串；对局页先走资源包解析 |
+| 资源包缩略图 | `AccountAppearanceSection._build_card` | 对局分区材质缩略图 | `PackThumb` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_appearance_section.gd` | 账号页外观区块，每个资源包一张 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
 | 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
 | 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/gallery_detail.gd` | 图鉴详情浮层 |
@@ -117,6 +131,7 @@
 6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
 7. 换金币图标：替换 `client/assets/common/ui/icons/coin.png`（256×256 RGBA，透明背景），随后 `make asset-compress`、`make client-import`；缺图回退 `Icons` 的 `coin` 矢量图标。
 8. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
+9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名两张图，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。
 
 ## 5. 自动校验
 
