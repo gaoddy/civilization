@@ -64,6 +64,8 @@ var _recruit_view: GameRecruitView
 var _combat_view: GameCombatView
 var _hero_row: GameHeroRow
 var _hand_row: GameHandRow
+# 桌面手牌卷轴独立层：开局从中心向两侧展开。
+var _hand_scroll: GameHandScroll
 
 var _overlay: GameChoiceOverlay
 
@@ -103,6 +105,7 @@ var _pending_triple_fx: Array = []
 func _ready() -> void:
 	UILayout.safe_area(self, _page_texture())
 	_build()
+	_mount_hand_scroll()
 	FrameMaterial.dress_page(self)
 
 	# 初始化时代转换系统
@@ -158,6 +161,19 @@ func _on_hero_confirmed(card_id: String) -> void:
 ## 对局页页面容器背景：按设备档位取分区构图，坐标对齐设计画布内的真实控件矩形。
 func _page_texture() -> String:
 	return PageBackgrounds.surface("game")
+
+
+## 手牌卷轴层：只在桌面档位存在，插在分区材质之上、安全区内容之下。
+func _mount_hand_scroll() -> void:
+	if ScreenProfile.device_kind() != ScreenProfile.DEVICE_DESKTOP:
+		return
+	var body := find_child(UILayout.PAGE_BODY_NAME, true, false) as Control
+	if body == null:
+		return
+	_hand_scroll = GameHandScroll.new()
+	body.add_child(_hand_scroll)
+	if _hand_scroll.get_parent() == body:
+		body.move_child(_hand_scroll, 1)
 
 
 func _build() -> void:
@@ -475,6 +491,8 @@ func _play_initial_shop_enter() -> void:
 		return
 	_initial_shop_enter_done = true
 	Sfx.play_cue(Sfx.CUE_SHOP_ENTER)
+	if is_instance_valid(_hand_scroll):
+		_hand_scroll.play_open()
 
 
 ## 时代转换开始：整页铺一层时代主色，0.12 秒亮起、0.18 秒淡出，与 0.3 秒转换同步。

@@ -14,7 +14,8 @@
 | 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)`；不画分区线 | 统一语义面板 `panel_style("page")` |
 | 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/`；单独出图 | 同上 |
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/`；单独出图 | 同上 |
-| 对局资源包（古希腊，桌面/平板/手机） | `client/assets/packs/greece_marble/<平台>/ui/bg/` 下的 `bg_game.png`、`bg_game_surface.png` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | `Appearance.game_asset()`，经 `PageBackgrounds.ambient/surface("game")`；缺图回退默认包 | 回退默认包同名图 |
+| 对局资源包（水墨、宫阙、古希腊，桌面/平板/手机） | `client/assets/packs/<id>/<平台>/ui/bg/` 下的 `bg_game.png`、`bg_game_surface.png`，`<id>` 为 `china_ink`、`china_palace`、`greece_marble` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | `Appearance.game_asset()`，经 `PageBackgrounds.ambient/surface("game")`；缺图回退默认包 | 回退默认包同名图 |
+| 对局手牌卷轴（桌面，各资源包） | 默认包 `client/assets/desktop/ui/bg/bg_hand_scroll.png`；风格包 `client/assets/packs/<id>/desktop/ui/bg/bg_hand_scroll.png` | 1164×176 | `Appearance.game_asset("bg_hand_scroll.png")`，由 `GameHandScroll` 自绘；缺图回退默认包 | `GameHandScroll` 不创建，手牌直接落在纸面上 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
 | 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
@@ -64,10 +65,12 @@
 
 | 资源包 | 目录 | 文件 |
 | --- | --- | --- |
-| `default`（经典） | `client/assets/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
-| `greece_marble`（古希腊大理石神殿） | `client/assets/packs/greece_marble/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
+| `default`（经典） | `client/assets/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png`；桌面另有 `bg_hand_scroll.png` |
+| `china_ink`（水墨） | `client/assets/packs/china_ink/<平台>/ui/bg/` | 同上 |
+| `china_palace`（宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | 同上 |
+| `greece_marble`（古希腊大理石神殿） | `client/assets/packs/greece_marble/<平台>/ui/bg/` | 同上 |
 
-古希腊包沿用默认包的分区比例，分区带为平面俯视的大理石神殿台基带而非河道，顶部天空带为希腊神话星座星图；座位栏围框与桌面手牌卷轴已按默认包同一足迹合成进分区材质（框三端、卷轴仅桌面），独立素材不入库；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
+三个风格包沿用默认包的分区比例，只替换材质方言；座位栏围框仍按默认包同一足迹合成进分区材质（框三端），桌面手牌卷轴则拆成独立层 `bg_hand_scroll.png`：从分区材质原足迹裁出，材质在原位置补成干净纸面，开局由 `GameHandScroll` 以左轴向左、右轴向右展开，展开结束回到与整张原图一致。平板与手机没有卷轴层，手牌直接落在纸面上。出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
@@ -90,6 +93,7 @@
 | 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/base/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
 | 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串；对局页先走资源包解析 |
 | 资源包缩略图 | `AccountAppearanceSection._build_card` | 对局分区材质缩略图 | `PackThumb` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_appearance_section.gd` | 账号页外观区块，每个资源包一张 |
+| 手牌卷轴层 | `GameHandScroll` / `play_open` | 对局手牌卷轴 | 自身 `_draw` | `draw_texture_rect_region` | `client/pages/game/game_hand_scroll.gd` | 对局页桌面档位，`PageBody` 索引 1 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
 | 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
 | 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/gallery_detail.gd` | 图鉴详情浮层 |
@@ -112,6 +116,7 @@
 - 战斗开场侧栏在 `client/pages/game/combat_intro.gd` 取 `avatar` 并调用 `GamePortrait.setup`。
 - 玩家头像由 `UserAvatar.create` 拼 `ua_<id>.png` 后走同一条 `AvatarFrame.set_art` 路径；缺图回退 `ua_default.png`，不显示名字首字。
 - 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；图标按钮与被动技能图标格把位图铺满整枚按钮，放在带 `radius-sm` 圆角裁切的 `IconClip` 内，四角随按钮圆角裁掉、不留内收缝；技能列表图标边长取 `skill-icon-size`。
+- 手牌卷轴层只在桌面档位创建：贴图按包解析，`_draw` 把它分成左轴 `[0,64)`、纸面 `[64,W-64)`、右轴 `[W-64,W)`；开局 0.55 秒内纸面固定、两轴分别向左向右外移，纸面可见区间同步变宽，结束时三段拼接与整张贴图逐像素一致。材质中卷轴足迹已补成干净纸面，动画期间露出的是纸面而不是残影。
 
 ## 3. 页面挂载点
 
@@ -119,6 +124,7 @@
 | --- | --- | --- |
 | 软件背景 | `PageBackground` | `client/ui/business/card_gallery.gd`、`client/pages/account/account.gd`、`client/pages/gallery/gallery.gd`、`client/pages/game/game.gd`、`client/pages/leaderboard/leaderboard.gd`、`client/pages/lobby/lobby.gd`、`client/pages/login/login.gd`、`client/pages/profile/profile.gd`、`client/pages/result/result.gd`、`client/pages/room/room.gd` |
 | 页面容器背景 | `PageSurface` | `client/ui/base/layout.gd` |
+| 手牌卷轴层 | `GameHandScroll` | `client/pages/game/game.gd` |
 
 ## 4. 替换与新增
 
@@ -130,7 +136,7 @@
 6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
 7. 换金币图标：替换 `client/assets/common/ui/icons/coin.png`（256×256 RGBA，透明背景），随后 `make asset-compress`、`make client-import`；缺图回退 `Icons` 的 `coin` 矢量图标。
 8. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
-9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名两张图，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。
+9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名图（`bg_game.png`、`bg_game_surface.png`，桌面另加 `bg_hand_scroll.png`），在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。桌面卷轴固定 1164×176、足迹 `(108,544)–(1272,720)`，重出分区材质后按同一足迹裁出卷轴并把材质原位补成干净纸面。
 
 ## 5. 自动校验
 

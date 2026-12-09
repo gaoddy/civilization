@@ -1,0 +1,89 @@
+class_name GameHandScroll
+extends Control
+## 对局页桌面手牌卷轴：独立贴图层，开局时从中心向两侧展开。
+##
+## 卷轴贴图已从分区材质中拆出，挂在 `PageBody` 的 `PageSurface` 之上、安全区内容之下；
+## 左右两端是轴，中间是纸面。展开时纸面按进度从中心向两侧露出，两端轴同步外移。
+## 只在桌面档位存在；贴图缺失时本层不创建。
+
+## 资源包内文件名，经 `Appearance.game_asset()` 解析，缺图回退默认包。
+const TEXTURE_FILE := "bg_hand_scroll.png"
+## 设计画布 1280×720 中的卷轴足迹，与分区材质里原有的位置一致。
+const SCROLL_RECT := Rect2(108, 544, 1164, 176)
+## 两端轴在贴图里的宽度；只影响展开过程，静止时三段的拼接恒等于整张贴图。
+const AXIS_WIDTH := 64.0
+const OPEN_SECONDS := 0.55
+
+var _texture: Texture2D
+var _progress := 1.0
+var _tween: Tween
+
+
+func _init() -> void:
+	name = "GameHandScroll"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	position = SCROLL_RECT.position
+	size = SCROLL_RECT.size
+
+
+func _ready() -> void:
+	var path := Appearance.game_asset(TEXTURE_FILE)
+	if path == "" or not ResourceLoader.exists(path):
+		queue_free()
+		return
+	_texture = load(path) as Texture2D
+	if _texture == null:
+		queue_free()
+		return
+	queue_redraw()
+
+
+## 从收拢状态展开到满幅；重复调用会从头重播。
+func play_open() -> void:
+	if _texture == null:
+		return
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_progress = 0.0
+	queue_redraw()
+	_tween = create_tween()
+	_tween.tween_method(_set_progress, 0.0, 1.0, OPEN_SECONDS)
+	_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _set_progress(value: float) -> void:
+	_progress = value
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _texture == null:
+		return
+	var width := size.x
+	var height := size.y
+	var axis := AXIS_WIDTH
+	if _progress >= 0.999:
+		draw_texture_rect(_texture, Rect2(0.0, 0.0, width, height), false)
+		return
+	var paper_width := width - axis * 2.0
+	# 纸面固定在最终位置，只按进度露出中间一段；两端轴从中心向外滑到两端。
+	var left_axis_x := lerpf(width * 0.5 - axis, 0.0, _progress)
+	var right_axis_x := lerpf(width * 0.5, width - axis, _progress)
+	var visible_x := left_axis_x + axis
+	var visible_width := maxf(right_axis_x - visible_x, 0.0)
+	if visible_width > 0.0:
+		draw_texture_rect_region(
+			_texture,
+			Rect2(visible_x, 0.0, visible_width, height),
+			Rect2(visible_x, 0.0, visible_width, height)
+		)
+	draw_texture_rect_region(
+		_texture,
+		Rect2(left_axis_x, 0.0, axis, height),
+		Rect2(0.0, 0.0, axis, height)
+	)
+	draw_texture_rect_region(
+		_texture,
+		Rect2(right_axis_x, 0.0, axis, height),
+		Rect2(paper_width + axis, 0.0, axis, height)
+	)

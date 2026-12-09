@@ -2745,6 +2745,8 @@ ui.account.sending_code,发送中…
 ui.account.title,账号
 ui.appearance.free,免费
 ui.appearance.hint,选择对局页棋盘样式
+ui.appearance.pack.china_ink,水墨
+ui.appearance.pack.china_palace,宫阙
 ui.appearance.pack.greece_marble,古希腊大理石神殿
 ui.appearance.pack.default,经典
 ui.appearance.selected,使用中

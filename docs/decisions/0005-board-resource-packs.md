@@ -2,13 +2,13 @@
 
 ## 决策
 
-对局页的全部视觉层（氛围图 `bg_game.png` 与分区材质 `bg_game_surface.png`，桌面/平板/手机三端各一套）收敛为「资源包」。现有视觉是默认包 `default`，路径不变；另配一个免费包 `greece_marble`（古希腊大理石神殿），在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。该包沿用默认包的分区比例，把分区带从河道改成纯平面俯视的大理石神殿台基带（stylobate），顶部星空改为希腊神话星座。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
+对局页的全部视觉层（氛围图 `bg_game.png`、分区材质 `bg_game_surface.png` 与桌面手牌卷轴 `bg_hand_scroll.png`，桌面/平板/手机三端各一套）收敛为「资源包」。现有视觉是默认包 `default`，路径不变；另配三个免费包：`china_ink`（水墨）、`china_palace`（宫阙）与 `greece_marble`（古希腊大理石神殿），在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。三个包沿用默认包的分区比例，只替换材质方言。桌面手牌卷轴从分区材质中拆成独立贴图层，开局时从中心向两侧展开；分区材质在原卷轴足迹处补成干净纸面。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
 
 资源包只是视觉外壳：不改变对局页布局、控件矩形、卡牌尺寸与玩法；卡面、头像、技能图标属于内容资源，不随包切换。
 
 ## 原因
 
-对局页的视觉全部合并在两张背景图里，座位栏围框、手牌卷轴等外饰也已合成进分区材质，包化只需要替换文件而不必拆分控件。把默认视觉显式建模成包，后续新增包只增加一组图与一条清单项，不必改动页面代码。免费包先验证切换、持久化、分包与登记链路；付费包依赖账号、服务端清单下发、购买校验与下载，超出本轮范围，先写清前置依赖避免机制设计返工。
+对局页的视觉原本合并在两张背景图里，包化只需要替换文件而不必改动布局。手牌卷轴必须独立成层才能做展开动画：卷轴与纸面拆开后，开局时纸面按进度从中心露出、两端轴外移，动画结束后三段拼接与整张原图逐像素一致。把默认视觉显式建模成包，后续新增包只增加一组图与一条清单项，不必改动页面代码。免费包先验证切换、持久化、分包与登记链路；付费包依赖账号、服务端清单下发、购买校验与下载，超出本轮范围，先写清前置依赖避免机制设计返工。
 
 免费与付费只影响获取方式，不改变资源包的内容结构与解析路径，付费包接入时不需要重做客户端表现层。
 
@@ -21,8 +21,9 @@
 
 ## 执行
 
-- 清单与解析：`client/autoload/appearance.gd`（autoload `Appearance`），`PACKS` 顺序即账号页展示顺序，当前为 `default`、`greece_marble`；`game_asset()` 先查当前包、缺图回退默认包；包目录为 `client/assets/packs/<id>/<平台>/ui/bg/`。
-- 出图：6 张（氛围图 + 三端分区材质），另出座位栏框与手牌卷轴各 1 张透明素材合成进底图；提示词与台基带约定见 [page-background-prompts §3.2](../current/technical/client/page-background-prompts.md)。
+- 清单与解析：`client/autoload/appearance.gd`（autoload `Appearance`），`PACKS` 顺序即账号页展示顺序，当前为 `default`、`china_ink`、`china_palace`、`greece_marble`；`game_asset()` 先查当前包、缺图回退默认包；包目录为 `client/assets/packs/<id>/<平台>/ui/bg/`。
+- 手牌卷轴：从四个包的桌面分区材质中裁出 `bg_hand_scroll.png`（1164×176，足迹 108,544–1272,720），分区材质在原足迹处补成干净纸面；`GameHandScroll` 在桌面档位挂到 `PageBody` 索引 1，开局 0.55 秒 cubic ease-out 展开。
+- 出图：每包 7 张（氛围图 + 三端分区材质 + 桌面手牌卷轴），另出座位栏框 1 张透明素材合成进底图；提示词与台基带约定见 [page-background-prompts §3.2](../current/technical/client/page-background-prompts.md)。
 - 页面接入：`PageBackgrounds` 对 `page == "game"` 走 `Appearance.game_asset()`，其余 8 个页面固定读默认目录。
 - 账号页：`AccountAppearanceSection` 展示缩略图、名称、免费标记与选中态；切换只调用 `Appearance.select()`。
 - 分包：`client/export_presets.cfg` 的桌面预设排除 `assets/packs/*/phone/*` 与 `assets/packs/*/pad/*`，移动预设排除 `assets/packs/*/desktop/*`。

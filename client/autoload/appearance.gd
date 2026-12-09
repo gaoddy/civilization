@@ -1,7 +1,7 @@
 extends Node
 ## 对局页外观资源包：清单、当前选择与本机持久化。
 ##
-## 只负责对局页棋盘资源（氛围图与分区材质）的解析与切换；其他页面背景、
+## 只负责对局页棋盘资源（氛围图、分区材质与桌面手牌卷轴）的解析与切换；其他页面背景、
 ## 卡面与头像不随资源包变化。默认包沿用 `client/assets/<平台>/ui/bg/` 现有
 ## 路径，不复制文件；其余包放在 `client/assets/packs/<id>/<平台>/ui/bg/`，
 ## 缺图按同一平台回退顺序落到默认包。
@@ -25,6 +25,8 @@ const BG_SUBDIR := "/ui/bg/"
 ## 本轮只有免费包，切换不做解锁校验。
 const PACKS := [
 	{"id": DEFAULT_PACK, "name_key": "ui.appearance.pack.default", "free": true},
+	{"id": "china_ink", "name_key": "ui.appearance.pack.china_ink", "free": true},
+	{"id": "china_palace", "name_key": "ui.appearance.pack.china_palace", "free": true},
 	{"id": "greece_marble", "name_key": "ui.appearance.pack.greece_marble", "free": true},
 ]
 

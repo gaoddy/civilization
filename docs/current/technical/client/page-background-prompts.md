@@ -70,7 +70,7 @@ no outer margin, the frame runs to the edges; one large empty framed area occupy
 
 生成参数：`doubao-seedream-5.5`，`16:9`，`2K`（输出 2848×1600），提示词均低于 2000 字符；桌面/平板缩放到 1280×720，手机缩放到 960×540，都用 `sips -z` 不裁切。单张成本约 $0.028。
 
-手牌区的完整羊皮卷轴同样单独出图后合成：`doubao-seedream-5.5`，`3072×512`，`2K`，估 $0.016。素材画在纯绿背景上，合成时按绿通道主导度抠 alpha（`d = g - max(r, b)`，过渡带 30–60，边缘去绿溢），再缩放到桌面 `x 108–1272, y 544–720`（1164×176）。卷轴中央纸面承托手牌卡（卡片 `566–712`），两端卷轴头约 22px；不新增控件、不改卡片尺寸与位置。平板与手机暂未合成。
+手牌区的完整羊皮卷轴同样单独出图后合成：`doubao-seedream-5.5`，`3072×512`，`2K`，估 $0.016。素材画在纯绿背景上，合成时按绿通道主导度抠 alpha（`d = g - max(r, b)`，过渡带 30–60，边缘去绿溢），再缩放到桌面 `x 108–1272, y 544–720`（1164×176）。卷轴中央纸面承托手牌卡（卡片 `566–712`），两端卷轴头约 22px；不新增控件、不改卡片尺寸与位置。平板与手机不合成卷轴；桌面成品已把卷轴拆成独立 `bg_hand_scroll.png`，底图对应区域补成干净纸面，开局由 `GameHandScroll` 从中心向两侧展开。
 
 ```text
 One complete horizontal parchment scroll, fully unrolled, front view, flat orthographic, no perspective. Two thick rolled parchment cylinders at the left and right ends, clearly rolled with visible spiral curls and small wooden axle ends; between them a continuous blank warm parchment sheet, empty and clean, smooth even tone. A thin rolled lip runs along the top and bottom edges of the sheet, slightly curled outward. The scroll is isolated on a flat uniform pure green background (#00ff00) that fills all margins; crisp clean cut-out edges, no shadow, no glow, no ground, no reflection. Palette: warm parchment #cdb488 to #b89a6d, muted olive-sand, faint dark ink shading only at the rolls and edges. No text, no letters, no numbers, no symbols, no writing, no seals, no figures, no creatures, no scenery, no columns, no architecture, no icons, no UI, no frame inside the sheet. Quiet, low-luminance, dark enough for bright cards and white text.
@@ -100,9 +100,16 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 Narrow vertical frame asset for a dark strategy game, front view, flat orthographic, no perspective. The image is extremely tall and narrow, like a single column page. Two weathered pale limestone pilasters with faint fluting run the full height along the left and right edges, with simple capitals and bases, like the columns of the Temple of Zeus at Olympia; a thin stone lintel joins them at the top and a stone base at the bottom. Between the pilasters a flat dark ink-wash parchment panel, empty and quiet. Muted, low-luminance, warm grey stone. The frame fills the image from edge to edge and is symmetrical. No text, no letters, no symbols, no figures, no creatures, no scenery, no bright glow, no outer background.
 ```
 
-### 3.2 对局页资源包（古希腊）
+### 3.2 对局页资源包（水墨 / 宫阙 / 古希腊）
 
-资源包与默认包共用分区比例，只替换材质方言；目录、切换与付费边界见[决策 0005](../../../decisions/0005-board-resource-packs.md)。当前免费包为 `greece_marble`「古希腊大理石神殿」。出图参数沿用 §3.1：`doubao-seedream-5.5`、`16:9`、`2K`（2816×1584），桌面/平板缩放到 1280×720、手机缩放到 960×540；氛围图用 `1:1`、`2K` 后缩到 512×512；单张约 $0.028。
+资源包与默认包共用分区比例，只替换材质方言；目录、切换与付费边界见[决策 0005](../../../decisions/0005-board-resource-packs.md)。当前免费包为 `china_ink`「宣纸水墨」、`china_palace`「朱砂宫阙」与 `greece_marble`「古希腊大理石神殿」。出图参数沿用 §3.1：`doubao-seedream-5.5`、`16:9`、`2K`（2816×1584），桌面/平板缩放到 1280×720、手机缩放到 960×540；氛围图用 `1:1`、`2K` 后缩到 512×512；单张约 $0.028。
+
+两个中国风包的分区带是**长城带**：在默认包河道所在的同一水平区间内，以纯平面正交俯视画长城，只看见石板墙顶走道与上下两侧等距垛口，左右各一座平置的方形敌楼，不带城墙立面、侧墙、透视、等距投影与阴影纵深。顶部星空带改画**二十八宿**：二十八组星官以极细金线相连，按四象方位分组，金色与朱砂星点、极淡云纹；不画西式黄道十二宫、现代星座、随机星点与银河。水墨版的星图带允许带二十八宿名称小字，属「无文字」约束的刻意例外。两包差异只在纸面 palette 与外缘装饰：
+
+- `china_ink`「宣纸水墨」：冷灰宣纸 + 淡墨远山 + 极小朱砂印，`#d6d0c2` 纸面、灰石长城、`#a63a2a` 朱砂；座位栏框为风化石灰木柱 + 深墨内板 + 云纹雕刻，卷轴为冷调宣纸 + 深木轴头。
+- `china_palace`「朱砂宫阙」：暖米纸 + 远景宫阙剪影 + 金色回纹，`#d9c9a8` 纸面、灰石长城带淡金边、`#9e3b2e` 朱砂、`#c9a227` 金；框以故宫实景为参考（朱漆圆柱、金箍、彩画枋带、近黑朱红内板），卷轴为暖米绢帛 + 朱漆金箍轴头。
+
+中国风包各出 6 张（1:1 氛围图 + 桌面/平板/手机分区材质），成品在 `client/assets/packs/china_ink/` 与 `client/assets/packs/china_palace/`；长城带实测约 35–47%，顶部为二十八宿星图，无内框与横贯装饰线。
 
 希腊包的分区带是**神殿台基带**（stylobate），不是河道：在默认包河道所在的同一水平区间内，以纯平面正交俯视画三段横向石阶与浅刻回纹，左右各一枚平置圆形柱础（俯视为圆环 + 方形中心孔），不带柱身立面、透视、等距投影与阴影纵深。顶部星空带改画希腊神话星座：猎户座、大熊座、天琴座、仙后座、天蝎座等，极细金线与金色星点，不画黄道轮、现代星图、银河与文字。纸面为浅灰米色大理石，外缘只有极淡的神殿剪影浮雕、铜金细线与回纹。禁止整页边框、矩形内框、横贯装饰直线、柱身立面、雕像、人物与文字。
 
@@ -130,7 +137,7 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 Flat top-down background for a dark strategy board game, exact 16:9, no perspective. Ancient Greek marble temple style. A broad sheet of pale warm marble fills almost the whole image: one continuous polished stone surface, faint grey veining, no page frame, no inset rectangle, no fold line, band boundaries blend seamlessly. Only a narrow strip of dark indigo night sky along the very top edge, 6 percent of the height, painted as a classical Greek star chart: a few mythological constellations drawn with extremely fine gold hairlines and small gold star dots (Orion, Ursa Major, Lyra, Cassiopeia), sparse and faint, no zodiac wheel, no modern star grid, no Milky Way, no text, no labels; marble begins at 6 percent and covers everything below. Palette: indigo #0a1018, pale marble #d9d3c6 to #c6bfae, muted bronze #8a6a3a, faint Aegean teal. Bands by height percent: 6-41 pale marble with extremely faint distant temple colonnade and pediment silhouettes, thin bronze hairlines, sparse meander motifs; 41-47 a straight horizontal temple stylobate band in pure flat orthographic top-down view like a flat map: three shallow continuous marble steps run perfectly horizontally across the full width, a faint carved Greek-key meander frieze along the middle step, and near the left and right ends one flat circular fluted column plinth seen from directly above, each a pale marble ring with a dark square center hole, completely flat and depthless, no columns in elevation, no capitals in perspective, no vertical faces, no isometric, no 3D, no shadow depth, no statues, no figures, no trees; 48-99 one continuous clean pale marble surface, smooth and even, no stains, no cracks, no objects, only extremely faint veining and a few thin bronze hairlines. Decoration only in outer margins: faint meander motifs and tiny star specks. NO page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls except the horizontal stylobate band, no columns except the two flat plinths, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
 ```
 
-座位栏框与手牌卷轴各出 1 张透明素材，按 §3.1 的同一足迹合成（框：桌面/平板 `88×700` 于 `x 16, y 12`，手机 `88×530` 于 `x 6, y 6`；卷轴：仅桌面 `1164×176` 于 `x 108, y 544`）。用 `background: "transparent"` 直出透明 PNG；框 `512×4096`、卷轴 `3072×464`，各 $0.016。素材为临时产物、不入库，成品底图即真源；合成时按 alpha 边界裁切，LANCZOS 缩放到足迹尺寸再 `alpha_composite`。框为大理石凹槽壁柱 + 近黑青铜绿内板 + 回纹压顶；卷轴为纸草纸面 + 青铜轴头。
+座位栏框与手牌卷轴各出 1 张透明素材，按 §3.1 的同一足迹合成（框：桌面/平板 `88×700` 于 `x 16, y 12`，手机 `88×530` 于 `x 6, y 6`；卷轴：仅桌面 `1164×176` 于 `x 108, y 544`）。用 `background: "transparent"` 直出透明 PNG；框 `512×4096`、卷轴 `3072×464`，各 $0.016。素材为临时产物、不入库；合成时按 alpha 边界裁切，LANCZOS 缩放到足迹尺寸再 `alpha_composite`。框为大理石凹槽壁柱 + 近黑青铜绿内板 + 回纹压顶；卷轴为纸草纸面 + 青铜轴头。卷轴合成后从成品桌面材质裁出 1164×176 的 `bg_hand_scroll.png`，材质在原足迹处补成干净纸面（补丁取足迹上方同尺寸纸面带垂直镜像），开局由 `GameHandScroll` 展开；平板与手机不合成卷轴。
 
 ```text
 Narrow vertical frame asset for a dark strategy game UI, front view, flat orthographic, isolated on a fully transparent background, nothing outside the frame. Ancient Greek marble temple style: two slim pale marble pilasters with shallow vertical fluting run down the left and right edges, each with a simple Doric capital at the top and a simple base at the bottom, thin bronze accents; between the pilasters a very dark patinated bronze-green panel, near-black, clean and quiet so white seat rows stay readable; a shallow carved meander band caps the top and bottom. The frame fills the image edge to edge vertically and spans the full width; symmetrical; flat illustration with subtle stone texture, no photorealism, no perspective, no columns beyond the two pilasters, no architecture scene, no statues, no text, no letters, no symbols, no shadow outside the frame.
@@ -160,6 +167,6 @@ One complete horizontal papyrus scroll, fully unrolled, front view, flat orthogr
 - 古希腊包台基带经逐行重映射后与默认包河道对齐：桌面/平板 35.3–41.4%、手机 41.7–47.2%，夜空 8% / 6%；带为纯平面俯视的三段石阶、浅刻回纹与两端圆形柱础，无柱身立面与阴影纵深。重映射把带高压缩到原稿的约 0.45–0.67，柱础成椭圆、带外石纹纵向拉伸约 12–23%；第二次出图（写入「六分之一高度」「不得低于 41%」）仍落在 37–49% / 48–57%，未采用。
 - 古希腊包的分区材质没有整页边框与内框，但桌面/平板在上半区带极淡的神殿剪影浮雕，属于材质装饰而非主体；亮度与石材接近，不干扰商店与棋盘内容。
 - 座位栏框与 `PlayersPanel` 面板矩形重合（桌面/平板 `x 16–104, y 12–712`，手机 `x 6–94, y 6–536`）：石柱各 12px 落在面板内容内边距内，内板 64px 与座位行对齐，头像不再压住石柱。`PlayersPanel` 本身改为透明面板（只保留 12px 内边距），框完全由底图提供。旧记录里「罗盘允许出现在棋盘带」「卷轴与手牌区基本重合」「顶部仍有约 8% 纸张上沿」三条不再适用，已由本轮结果替换。
-- 手牌卷轴只合成在桌面底图（`x 108–1272, y 544–720`），卷轴顶边距手牌卡上沿 22px、底边到页面底边；两端卷轴头各约 22px，手牌卡在卷轴中央纸面上。平板与手机尚未合成，沿用原底图。
-- 古希腊包的座位栏框与卷轴按同一足迹合成：框左右壁柱落在 12px 内边距内、内板与座位行对齐；卷轴只合桌面，平板与手机沿用无卷轴的底图；两件素材都没有文字、印章与主体。
+- 手牌卷轴只合成在桌面底图（`x 108–1272, y 544–720`），卷轴顶边距手牌卡上沿 22px、底边到页面底边；两端卷轴头各约 22px，手牌卡在卷轴中央纸面上。成品已把卷轴拆成独立 `bg_hand_scroll.png`，底图对应区域补成干净纸面；平板与手机不合成卷轴。
+- 古希腊包的座位栏框与卷轴按同一足迹合成：框左右壁柱落在 12px 内边距内、内板与座位行对齐；卷轴只合桌面后拆成独立层，平板与手机沿用无卷轴的底图；两件素材都没有文字、印章与主体。
 - 平板与桌面构图同构，仅羊皮纸更暖、纹样更疏；三端都为独立出图，不互相复制。
