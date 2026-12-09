@@ -1,24 +1,27 @@
 class_name GameIconButton
 extends Button
-## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48）；有 `skill_id` 位图时整块铺图标，
-## 否则由 `Icons` 绘制通用图标。费用角标在右上、剩余次数角标在左上。
+## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48）；有 `skill_id` 位图时铺满按钮，
+## 否则由 `Icons` 绘制通用图标。费用角标与剩余次数角标都落在图标区内。
 ##
 ## 只发出继承的 `pressed` 信号，不构造意图；文案与小字由调用方设置 `tooltip_text`。
 
-## 位图图标向内收，给按钮圆角与描边留出位置。
-const BITMAP_INSET_RATIO := 0.09
 ## 图标区按 40 基准下的 10 / 20 等比缩放；角标取按钮边长的一半，
 ## 让费用数字在图标上仍能一眼读出。
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
 const BADGE_SIZE_RATIO := 0.5
-## 角标外扩量：费用角标越过按钮右上角，次数角标越过左上角。
-const BADGE_OVERHANG_RATIO := 0.18
+## 角标内收量：费用与次数角标都留在图标区内，不越过按钮边角与框体。
+const BADGE_INSET_RATIO := 0.04
 const ICON_STROKE := 2.0
+## 按下时位图压暗的比例：位图铺满后按钮自身的按下底色被盖住，由图标承担按下反馈。
+const ICON_PRESS_DIM := 0.18
 
 var icon_name := ""
 ## 技能 id：有对应位图时优先铺位图，缺图回退 `icon_name` 的矢量图标。
-var skill_id := ""
+var skill_id := "":
+	set(value):
+		skill_id = value
+		_sync_icon()
 var cost := -1
 var uses := 1
 var uses_visible := false:
@@ -29,6 +32,8 @@ var active := false
 
 var _cost_badge: Label = null
 var _uses_badge: Label = null
+var _icon_clip: Panel = null
+var _icon_art: TextureRect = null
 
 
 func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
@@ -39,6 +44,7 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 	focus_mode = Control.FOCUS_ALL
 	text = ""
 	_apply_styles()
+	_build_icon_layer()
 	# 图标按钮自带框体材质：商店操作与英雄技能共用同一套边框，
 	# 动态重建的技能按钮在创建时就有边框；对局页内图标按钮不参与引导流光。
 	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
@@ -60,8 +66,55 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 		false,
 	)
 	resized.connect(_layout_badges)
+	button_down.connect(_set_icon_pressed.bind(true))
+	button_up.connect(_set_icon_pressed.bind(false))
 	_refresh_cost_badge()
 	_refresh_uses_badge()
+	_sync_icon()
+
+
+## 位图层挂在带圆角裁切的 Panel 下：位图铺满整枚按钮，四角随按钮圆角裁掉；
+## 矢量回退仍由按钮自身 `_draw` 绘制，位图层只在有专属图时显示。
+func _build_icon_layer() -> void:
+	_icon_clip = Panel.new()
+	_icon_clip.name = "IconClip"
+	_icon_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# 面板自身的圆角绘制就是子节点的裁切遮罩，位图不会露出方角。
+	_icon_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var clip_style := UITheme.button_style("slot", "normal")
+	clip_style.set_content_margin_all(0)
+	_icon_clip.add_theme_stylebox_override("panel", clip_style)
+	_icon_art = TextureRect.new()
+	_icon_art.name = "IconArt"
+	_icon_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_icon_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon_art.stretch_mode = TextureRect.STRETCH_SCALE
+	_icon_clip.add_child(_icon_art)
+	_icon_clip.visible = false
+	add_child(_icon_clip)
+
+
+func _sync_icon() -> void:
+	if _icon_art == null:
+		return
+	var texture := SkillIcons.texture(skill_id)
+	_icon_art.texture = texture
+	if _icon_clip != null:
+		_icon_clip.visible = texture != null
+	queue_redraw()
+
+
+## 位图铺满后按钮按下的底色变化被盖住，用同一压暗比例直接作用在位图上。
+func _set_icon_pressed(pressed: bool) -> void:
+	if _icon_art == null:
+		return
+	_icon_art.modulate = (
+		UITheme.color("color-white").darkened(ICON_PRESS_DIM)
+		if pressed
+		else UITheme.color("color-white")
+	)
 
 
 ## 按钮实际边长：容器可能给出比最小尺寸更大的方形区域，图标与角标跟随实际边长。
@@ -73,8 +126,8 @@ func _badge_side() -> float:
 	return roundf(_side() * BADGE_SIZE_RATIO)
 
 
-func _badge_overhang() -> float:
-	return roundf(_side() * BADGE_OVERHANG_RATIO)
+func _badge_inset() -> float:
+	return roundf(_side() * BADGE_INSET_RATIO)
 
 
 func set_cost(value: int) -> void:
@@ -95,11 +148,9 @@ func set_active(value: bool) -> void:
 
 func _draw() -> void:
 	_sync_disabled_visual()
-	var side := _side()
-	var bitmap_inset := side * BITMAP_INSET_RATIO
-	var bitmap_side := side - bitmap_inset * 2.0
-	if SkillIcons.draw(self, skill_id, Rect2(bitmap_inset, bitmap_inset, bitmap_side, bitmap_side)):
+	if SkillIcons.has_icon(skill_id):
 		return
+	var side := _side()
 	var inset := side * ICON_INSET_RATIO
 	var extent := side * ICON_EXTENT_RATIO
 	Icons.draw(
@@ -174,9 +225,6 @@ func _make_badge(
 		badge_font = UITheme.font_size("font-caption")
 	var badge := UIControls.label("", badge_font, false)
 	badge.name = node_name
-	# 按钮的框体材质会把自己提到子节点的最后；角标必须压在图标框之上，
-	# 否则角标越过按钮边角的部分会被框体的描边与内阴影切出一道暗边。
-	badge.z_index = 1
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -214,16 +262,16 @@ func _layout_badges() -> void:
 
 func _layout_badge(badge: Label, right_side: bool) -> void:
 	var badge_side := _badge_side()
-	var overhang := _badge_overhang()
+	var inset := _badge_inset()
 	badge.custom_minimum_size = Vector2(badge_side, badge_side)
 	badge.size = Vector2(badge_side, badge_side)
 	if right_side:
 		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		badge.offset_left = overhang - badge_side
-		badge.offset_right = overhang
+		badge.offset_left = -inset - badge_side
+		badge.offset_right = -inset
 	else:
 		badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		badge.offset_left = -overhang
-		badge.offset_right = -overhang + badge_side
-	badge.offset_top = -overhang
-	badge.offset_bottom = -overhang + badge_side
+		badge.offset_left = inset
+		badge.offset_right = inset + badge_side
+	badge.offset_top = inset
+	badge.offset_bottom = inset + badge_side

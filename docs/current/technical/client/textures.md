@@ -89,12 +89,14 @@
 | 账号头像区块 | `AccountAvatarSection.setup` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_avatar_section.gd` | 账号页头像编辑区块 |
 | 技能图标取图 | `SkillIcons.texture` / `SkillIcons.draw` | 英雄技能图标 | 由调用方在 `_draw` 铺图 | `draw_texture_rect` | `client/ui/base/skill_icons.gd` | 对局英雄行主动与被动技能图标、技能列表标题行 |
 | 技能图标控件 | `SkillIcon` | 英雄技能图标 | 自身 `_draw` | `draw_texture_rect` | `client/ui/base/skill_icon.gd` | `client/ui/business/skill_list.gd` |
+| 技能图标按钮 | `GameIconButton._build_icon_layer` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_icon_button.gd` | 商店升级/刷新/冻结、英雄行主动技能 |
+| 被动技能图标格 | `PassiveSkillChip._init` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_hero_row.gd` | 英雄行被动技能 |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
 - 战斗开场侧栏在 `client/pages/game/combat_intro.gd` 取 `avatar` 并调用 `GamePortrait.setup`。
 - 玩家头像由 `UserAvatar.create` 拼 `ua_<id>.png` 后走同一条 `AvatarFrame.set_art` 路径；缺图回退 `ua_default.png`，不显示名字首字。
-- 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；图标按钮内收 9% 给按钮圆角留边，技能列表图标边长取 `skill-icon-size`。
+- 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；图标按钮与被动技能图标格把位图铺满整枚按钮，放在带 `radius-sm` 圆角裁切的 `IconClip` 内，四角随按钮圆角裁掉、不留内收缝；技能列表图标边长取 `skill-icon-size`。
 
 ## 3. 页面挂载点
 

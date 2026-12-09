@@ -271,15 +271,19 @@ func _sync_power_button_ids(ids: PackedStringArray, interactive: bool) -> void:
 
 
 ## 被动技能标记：与主动技能按钮同尺寸、同框体的静态图标格，只提供悬停文案，
-## 不发信号、不置灰、不显示费用与次数角标。位图内收与矢量图标比例同 `GameIconButton`。
+## 不发信号、不置灰、不显示费用与次数角标。位图铺满格子并按圆角裁切，矢量图标比例同 `GameIconButton`。
 class PassiveSkillChip extends Control:
-	const BITMAP_INSET_RATIO := 0.09
 	const ICON_INSET_RATIO := 0.25
 	const ICON_EXTENT_RATIO := 0.5
 	const ICON_STROKE := 2.0
 
-	var skill_id := ""
+	var skill_id := "":
+		set(value):
+			skill_id = value
+			_sync_icon()
 	var _box: StyleBoxFlat
+	var _icon_clip: Panel
+	var _icon_art: TextureRect
 
 	func _init() -> void:
 		var side := float(UITheme.stage_metric("shop-icon-size"))
@@ -288,20 +292,40 @@ class PassiveSkillChip extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
 		_box = UITheme.button_style("slot", "normal")
+		_icon_clip = Panel.new()
+		_icon_clip.name = "IconClip"
+		_icon_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# 面板自身的圆角绘制就是子节点的裁切遮罩，位图不会露出方角。
+		_icon_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		_icon_clip.add_theme_stylebox_override("panel", _box)
+		_icon_art = TextureRect.new()
+		_icon_art.name = "IconArt"
+		_icon_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_icon_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon_art.stretch_mode = TextureRect.STRETCH_SCALE
+		_icon_clip.add_child(_icon_art)
+		_icon_clip.visible = false
+		add_child(_icon_clip)
 		FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
 		FrameMaterial.set_guide_preference(self, false)
 		queue_redraw()
 
+	func _sync_icon() -> void:
+		if _icon_art == null:
+			return
+		var texture := SkillIcons.texture(skill_id)
+		_icon_art.texture = texture
+		if _icon_clip != null:
+			_icon_clip.visible = texture != null
+		queue_redraw()
+
 	func _draw() -> void:
+		if SkillIcons.has_icon(skill_id):
+			return
 		draw_style_box(_box, Rect2(Vector2.ZERO, size))
 		var side := minf(size.x, size.y)
-		var bitmap_inset := side * BITMAP_INSET_RATIO
-		if SkillIcons.draw(
-			self,
-			skill_id,
-			Rect2(bitmap_inset, bitmap_inset, side - bitmap_inset * 2.0, side - bitmap_inset * 2.0),
-		):
-			return
 		var inset := side * ICON_INSET_RATIO
 		var extent := side * ICON_EXTENT_RATIO
 		Icons.draw(

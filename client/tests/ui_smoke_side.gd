@@ -199,8 +199,12 @@ func _check_icon_button() -> void:
 			"费用角标数字应使用随角标放大后的正文字号",
 		)
 		_expect(
-			cost_badge.z_index > 0,
-			"费用角标应压在按钮框体材质之上，不被图标框切边",
+			cost_badge.z_index == 0,
+			"费用角标应留在图标层，不单独抬高层级",
+		)
+		_expect(
+			button.get_global_rect().encloses(cost_badge.get_global_rect()),
+			"费用角标应落在图标区内，不越过按钮边角",
 		)
 		_expect(
 			cost_badge.get_global_rect().get_center().x > button.get_global_rect().get_center().x,
@@ -1259,6 +1263,19 @@ func _check_recruit_stage() -> void:
 	if power != null:
 		_expect(power.find_child("HeroPower0CostBadge", true, false) != null, "技能应有费用角标")
 		_expect(power.find_child("HeroPower0UsesBadge", true, false) != null, "技能应有次数角标")
+		var icon_clip: Control = power.find_child("IconClip", true, false)
+		var icon_art: TextureRect = power.find_child("IconArt", true, false)
+		_expect(
+			icon_clip != null
+				and icon_clip.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
+				and icon_clip.get_global_rect().is_equal_approx(power.get_global_rect()),
+			"技能位图应铺满图标区并按按钮圆角裁切",
+		)
+		_expect(icon_art != null and icon_art.texture != null, "技能应铺专属位图")
+		power.emit_signal("button_down")
+		_expect(icon_art != null and icon_art.modulate != Color.WHITE, "技能按下时位图应压暗")
+		power.emit_signal("button_up")
+		_expect(icon_art != null and icon_art.modulate == Color.WHITE, "技能松开后位图应恢复")
 	var gold_tile: Label = instance.find_child("RecruitGoldTile", true, false)
 	_expect(gold_tile != null and gold_tile.text.contains("6"), "招募河道应显示金币")
 
