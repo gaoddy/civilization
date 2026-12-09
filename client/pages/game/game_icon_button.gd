@@ -1,23 +1,18 @@
 class_name GameIconButton
 extends Button
-## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48）；有 `skill_id` 位图时铺满按钮，
-## 否则由 `Icons` 绘制通用图标。费用角标是圆心落在按钮顶部中央边线上的金色圆牌，
-## 剩余次数角标落在图标区左上角。
+## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48），图标绘制复用 `IconTile`——
+## 有 `skill_id` 位图时铺满按钮，否则铺内收的包内贴图，再缺图时回退 `Icons` 矢量图标。
+## 费用角标是圆心落在按钮顶部中央边线上的金色圆牌，剩余次数角标落在图标区左上角。
 ##
 ## 只发出继承的 `pressed` 信号，不构造意图；无障碍名由调用方设置 `accessibility_name`。
 
-## 图标区按 40 基准下的 10 / 20 等比缩放；角标取按钮边长的约 3/8（面积约 1/7），
-## 在 iPad 等大画布上也不会占掉近四分之一按钮，同时保住费用数字的可读性。
-const ICON_INSET_RATIO := 0.25
-const ICON_EXTENT_RATIO := 0.5
+## 角标取按钮边长的约 3/8（面积约 1/7），在 iPad 等大画布上也不会占掉近四分之一按钮，
+## 同时保住费用数字的可读性。
 const BADGE_SIZE_RATIO := 0.375
 ## 角标落点：费用角标压在顶部中央边线上，次数角标收在图标区左上角。
 enum BadgeSlot { TOP_CENTER_EDGE, TOP_LEFT }
 ## 次数角标在图标区内的内收量。
 const BADGE_INSET_RATIO := 0.04
-const ICON_STROKE := 2.0
-## 按下时位图压暗的比例：位图铺满后按钮自身的按下底色被盖住，由图标承担按下反馈。
-const ICON_PRESS_DIM := 0.18
 
 var icon_name := ""
 ## 技能 id：有对应位图时优先铺位图，缺图回退 `icon_name` 的矢量图标。
@@ -40,11 +35,9 @@ var uses_visible := false:
 		_refresh_uses_badge()
 var active := false
 
+var _tile: IconTile = null
 var _cost_badge: StatPlate = null
 var _uses_badge: Label = null
-var _icon_clip: Panel = null
-var _icon_art: TextureRect = null
-var _pack_art: TextureRect = null
 
 
 func _init(
@@ -63,7 +56,10 @@ func _init(
 	focus_mode = Control.FOCUS_ALL
 	text = ""
 	_apply_styles()
-	_build_icon_layer()
+	# 图标层是纯绘制部件：按钮只管框体、角标与交互，与被动技能格共用同一份绘制。
+	_tile = IconTile.new()
+	_tile.name = "IconTile"
+	add_child(_tile)
 	# 图标按钮自带框体材质：商店操作与英雄技能共用同一套边框，
 	# 动态重建的技能按钮在创建时就有边框；对局页内图标按钮不参与引导流光。
 	# 商店操作按钮改用资源包边框贴图时，贴图层替代框体材质。
@@ -92,88 +88,27 @@ func _init(
 		BadgeSlot.TOP_LEFT,
 	)
 	resized.connect(_layout_badges)
-	resized.connect(_layout_pack_art)
-	button_down.connect(_set_icon_pressed.bind(true))
-	button_up.connect(_set_icon_pressed.bind(false))
+	button_down.connect(_tile.set_pressed.bind(true))
+	button_up.connect(_tile.set_pressed.bind(false))
 	_refresh_cost_badge()
 	_refresh_uses_badge()
 	_sync_icon()
 
 
-## 位图层挂在带圆角裁切的 Panel 下：位图铺满整枚按钮，四角随按钮圆角裁掉；
-## 矢量回退仍由按钮自身 `_draw` 绘制，位图层只在有专属图时显示。
-func _build_icon_layer() -> void:
-	_icon_clip = Panel.new()
-	_icon_clip.name = "IconClip"
-	_icon_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_icon_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# 面板自身的圆角绘制就是子节点的裁切遮罩，位图不会露出方角。
-	_icon_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var clip_style := UITheme.button_style("slot", "normal")
-	clip_style.set_content_margin_all(0)
-	_icon_clip.add_theme_stylebox_override("panel", clip_style)
-	_icon_art = TextureRect.new()
-	_icon_art.name = "IconArt"
-	_icon_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_icon_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_icon_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon_art.stretch_mode = TextureRect.STRETCH_SCALE
-	_icon_clip.add_child(_icon_art)
-	_icon_clip.visible = false
-	add_child(_icon_clip)
-
-	# 包内图标画在图标区里侧，不铺满按钮，避免压住按钮自身的边框。
-	_pack_art = TextureRect.new()
-	_pack_art.name = "PackIcon"
-	_pack_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pack_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pack_art.stretch_mode = TextureRect.STRETCH_SCALE
-	_pack_art.visible = false
-	add_child(_pack_art)
-
-
+## 取图：技能位图铺满，缺图时取包内贴图内收，再缺图由矢量图标兜底。
 func _sync_icon() -> void:
-	if _icon_art == null:
+	if _tile == null:
 		return
 	var skill_texture := SkillIcons.texture(skill_id)
-	_icon_art.texture = skill_texture
-	if _icon_clip != null:
-		_icon_clip.visible = skill_texture != null
-	var pack_texture: Texture2D = null
-	if skill_texture == null and pack_icon != "":
-		pack_texture = GamePackArt.texture(pack_icon)
-	if _pack_art != null:
-		_pack_art.texture = pack_texture
-		_pack_art.visible = pack_texture != null
-		_layout_pack_art()
-	queue_redraw()
-
-
-## 包内图标落在图标区：与矢量图标同一条内收比例，不铺满按钮。
-func _layout_pack_art() -> void:
-	if _pack_art == null:
-		return
-	var side := _side()
-	var inset := side * ICON_INSET_RATIO
-	var extent := side * ICON_EXTENT_RATIO
-	_pack_art.position = Vector2(inset, inset)
-	_pack_art.size = Vector2(extent, extent)
-
-
-## 位图铺满后按钮按下的底色变化被盖住，用同一压暗比例直接作用在位图上。
-func _set_icon_pressed(pressed: bool) -> void:
-	var tint := (
-		UITheme.color("color-white").darkened(ICON_PRESS_DIM)
-		if pressed
-		else UITheme.color("color-white")
+	_tile.art_texture = skill_texture
+	_tile.inset_texture = (
+		GamePackArt.texture(pack_icon)
+		if skill_texture == null and pack_icon != ""
+		else null
 	)
-	if _icon_art != null:
-		_icon_art.modulate = tint
-	if _pack_art != null:
-		_pack_art.modulate = tint
 
 
-## 按钮实际边长：容器可能给出比最小尺寸更大的方形区域，图标与角标跟随实际边长。
+## 按钮实际边长：容器可能给出比最小尺寸更大的方形区域，角标跟随实际边长。
 func _side() -> float:
 	return minf(size.x, size.y)
 
@@ -204,20 +139,8 @@ func set_active(value: bool) -> void:
 
 func _draw() -> void:
 	_sync_disabled_visual()
-	if SkillIcons.has_icon(skill_id):
-		return
-	if _pack_art != null and _pack_art.visible:
-		return
-	var side := _side()
-	var inset := side * ICON_INSET_RATIO
-	var extent := side * ICON_EXTENT_RATIO
-	Icons.draw(
-		self,
-		icon_name,
-		Rect2(inset, inset, extent, extent),
-		_icon_color(),
-		ICON_STROKE,
-	)
+	if _tile != null:
+		_tile.icon_color = _icon_color()
 
 
 func _icon_color() -> Color:
