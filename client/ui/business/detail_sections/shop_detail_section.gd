@@ -12,10 +12,12 @@ static func render(box: VBoxContainer, data: Dictionary, kit: DetailKit) -> void
 	kit.append_classification(box, entry)
 	kit.append_association(box, entry)
 	box.add_child(kit.row(TranslationServer.translate("ui.game.detail.cost"), TranslationServer.translate("ui.game.detail.cost_value") % CardDB.display_cost(card_id)))
-	box.add_child(kit.row(TranslationServer.translate("ui.game.detail.initial_stats"), "%s / %s" % [
-		CardText.stat_text(entry.get("attack")),
-		CardText.stat_text(entry.get("health")),
-	]))
+	# 效果牌没有身材，详情不显示「原始」行。
+	if CardText.has_stats(entry):
+		box.add_child(kit.row(TranslationServer.translate("ui.game.detail.initial_stats"), "%s / %s" % [
+			CardText.stat_text(entry.get("attack")),
+			CardText.stat_text(entry.get("health")),
+		]))
 	var era := str(entry.get("era", ""))
 	if era != "":
 		box.add_child(kit.row(TranslationServer.translate("ui.game.detail.era"), UIWording.enum_text("era", era)))

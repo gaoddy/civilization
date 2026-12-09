@@ -1,6 +1,7 @@
 class_name GalleryCardFace
 extends RefCounted
-## 图鉴卡面：普通卡含攻防、玩法、费用/时代与名称，不显示效果文本；英雄卡只展示名称与玩法。
+## 图鉴卡面：普通随从卡含攻防、玩法、费用/时代与名称，不显示效果文本；
+## 效果牌没有身材，只留玩法、费用/时代与名称；英雄卡只展示名称与玩法。
 ##
 ## 图鉴网格与图鉴详情共用同一条目；尺寸由调用方的卡片容器决定。
 
@@ -15,6 +16,9 @@ static func build(card_id: String, entry: Dictionary) -> Control:
 		CardText.stat_text(entry.get("health")),
 		CardText.playstyle_text(entry),
 		false,
+		false,
+		null,
+		CardText.has_stats(entry),
 	)
 	CardFaceBase.add_frame(face_node)
 	# 卡框压在信息区之上、顶栏之下：顶栏最后添加。

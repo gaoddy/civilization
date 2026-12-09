@@ -67,6 +67,12 @@ static func stat_text(value: Variant) -> String:
 	return str(int(value))
 
 
+## 是否带身材：随从牌必有攻击与生命，效果牌两者都不存在。
+## 卡面与详情据此决定是否渲染攻/血，不给效果牌留占位文字。
+static func has_stats(entry: Dictionary) -> bool:
+	return entry.get("attack") != null or entry.get("health") != null
+
+
 static func stat_layers(value: Variant) -> Dictionary:
 	if typeof(value) == TYPE_DICTIONARY:
 		return value

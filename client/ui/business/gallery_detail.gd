@@ -126,7 +126,7 @@ func _build_meta(card_id: String, entry: Dictionary) -> Control:
 	if era_id != "":
 		parts.append(UIWording.enum_text("era", era_id))
 	parts.append(tr("ui.game.detail.cost_value") % CardDB.display_cost(card_id))
-	if entry.get("attack") != null or entry.get("health") != null:
+	if CardText.has_stats(entry):
 		parts.append(
 			tr("ui.gallery.stats_labeled") % [
 				CardText.stat_text(entry.get("attack")),

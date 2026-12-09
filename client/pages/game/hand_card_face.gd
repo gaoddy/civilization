@@ -25,7 +25,7 @@ static func build(card: Dictionary, measure_host: Node = null) -> Control:
 		true,
 		true,
 		measure_host,
-		true,
+		CardText.has_stats(card),
 		false,
 		golden,
 	)

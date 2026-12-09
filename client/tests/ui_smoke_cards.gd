@@ -95,19 +95,6 @@ func _ready() -> void:
 			_expect(cost_rect.position.x > card_rect.get_center().x, "费用旋钮应在卡片右侧")
 			_expect(cost_rect.position.y < card_rect.get_center().y, "费用旋钮应在顶栏")
 			_expect(not cost_rect.intersects(era_rect), "费用与时代节点不应相交")
-		var attack_node := open_card.find_child("AttackPlate", true, false) as Control
-		var health_node := open_card.find_child("HealthPlate", true, false) as Control
-		if attack_node != null and health_node != null:
-			var face_rect: Rect2 = (open_card as Control).get_global_rect()
-			var attack_rect := attack_node.get_global_rect()
-			var health_rect := health_node.get_global_rect()
-			_expect(attack_rect.position.x < face_rect.get_center().x, "攻击底牌应在卡面左侧")
-			_expect(health_rect.position.x > face_rect.get_center().x, "血量底牌应在卡面右侧")
-			_expect(
-				attack_rect.position.y > face_rect.get_center().y
-				and health_rect.position.y > face_rect.get_center().y,
-				"攻/血底牌应落在卡面下半部",
-			)
 		var frame := open_card.find_child("CardFrame", true, false)
 		_expect(frame is CardFrame, "卡面应有 CardFrame")
 		if frame is CardFrame:
@@ -129,8 +116,10 @@ func _ready() -> void:
 				(frame as Control).get_index() < top_row.get_index(),
 				"卡框应绘制在顶栏之下",
 			)
-		_expect(open_card.find_child("AttackPlate", true, false) is StatPlate, "卡面应有攻击底牌")
-		_expect(open_card.find_child("HealthPlate", true, false) is StatPlate, "卡面应有血量底牌")
+		# 效果牌没有身材：商店卡面不建攻/血底牌，也不留占位数值行。
+		_expect(open_card.find_child("AttackPlate", true, false) == null, "效果牌商店卡不应有攻击底牌")
+		_expect(open_card.find_child("HealthPlate", true, false) == null, "效果牌商店卡不应有血量底牌")
+		_expect(open_card.find_child("CardStats", true, false) == null, "效果牌商店卡不应有攻/血数值行")
 
 	# 英雄卡：无星级、无攻防底牌、无时代象形、无角标与技能文本。
 	var hero_face := GalleryCardFace.build_hero("adam-smith", CardDB.hero("adam-smith"))
@@ -165,9 +154,9 @@ func _ready() -> void:
 	_expect(board_glyph is EraGlyph, "棋盘卡应有时代象形")
 	if board_glyph is EraGlyph:
 		_expect((board_glyph as EraGlyph).era_id == "classical", "棋盘卡时代象形应取卡表 era id")
-	var effect_plate := StatPlate.create(StatPlate.ATTACK, "—", UITheme.font_size("font-title"), "CardAttack")
-	_expect(effect_plate.get_child(0).text == "—", "效果牌身材文字应保持「—」")
-	effect_plate.free()
+	var blank_plate := StatPlate.create(StatPlate.ATTACK, "—", UITheme.font_size("font-title"), "CardAttack")
+	_expect(blank_plate.get_child(0).text == "—", "空身材占位文字应保持「—」")
+	blank_plate.free()
 	board_face.queue_free()
 
 	# 冻结卡：整卡蒙层 + 冰晶 + 右下「冻」字，且不再使用「冻」角标。
@@ -258,6 +247,23 @@ func _ready() -> void:
 			_expect(str(minion_cost.text) == "3", "随从卡费用角标应为 3，实际：%s" % str(minion_cost.text))
 		_expect(minion_card.find_child("CardType", true, false) == null, "随从卡不应显示玩法")
 		_expect(minion_card.find_child("CardName", true, false) == null, "随从卡不应显示卡名")
+		var minion_attack := minion_card.find_child("AttackPlate", true, false) as Control
+		var minion_health := minion_card.find_child("HealthPlate", true, false) as Control
+		_expect(
+			minion_attack is StatPlate and minion_health is StatPlate,
+			"随从商店卡应有攻/血底牌",
+		)
+		if minion_attack != null and minion_health != null:
+			var minion_rect: Rect2 = (minion_card as Control).get_global_rect()
+			var minion_attack_rect := minion_attack.get_global_rect()
+			var minion_health_rect := minion_health.get_global_rect()
+			_expect(minion_attack_rect.position.x < minion_rect.get_center().x, "攻击底牌应在卡面左侧")
+			_expect(minion_health_rect.position.x > minion_rect.get_center().x, "血量底牌应在卡面右侧")
+			_expect(
+				minion_attack_rect.position.y > minion_rect.get_center().y
+				and minion_health_rect.position.y > minion_rect.get_center().y,
+				"攻/血底牌应落在卡面下半部",
+			)
 
 	# 14 个玩法色互不重复，封面均由玩法色压暗得到。
 	_expect(UITheme.PLAYSTYLE_COLOR.size() == 14, "玩法色表应有 14 个键")
@@ -289,7 +295,10 @@ func _ready() -> void:
 		_expect(card.find_child("CardInfo", true, false) == null, "%s 不应有信息条底板" % card_id)
 		_expect(card.find_child("CardName", true, false) == null, "%s 不应显示卡名" % card_id)
 		_expect(card.find_child("CardType", true, false) == null, "%s 不应显示玩法" % card_id)
-		_expect(card.find_child("CardStats", true, false) != null, "%s 应保留攻/血数值" % card_id)
+		if CardText.has_stats(CardDB.card(card_id)):
+			_expect(card.find_child("CardStats", true, false) != null, "%s 应保留攻/血数值" % card_id)
+		else:
+			_expect(card.find_child("CardStats", true, false) == null, "%s 不应有攻/血数值行" % card_id)
 
 	# 图鉴卡显示玩法、不显示效果文本；信息区为紧凑高度。
 	var gallery_tile := GalleryCardTile.new("adam-smith")

@@ -3,14 +3,16 @@ extends RefCounted
 ## 商店槽卡面：费用与时代角标、冻结表现；不显示名称、玩法、介绍与信息条底板。
 ##
 ## 元素组合固定在本组件内；商店视图只负责外层卡片的点击与可用性。
+## 效果牌没有身材，卡面底边不留攻/血底牌。
 
 static func build(card_id: String, entry: Dictionary, frozen := false) -> Control:
 	var face_node := CardFaceBase.create_face(card_id, false)
-	CardFaceBase.add_bare_stats(
-		face_node,
-		CardText.stat_text(entry.get("attack")),
-		CardText.stat_text(entry.get("health")),
-	)
+	if CardText.has_stats(entry):
+		CardFaceBase.add_bare_stats(
+			face_node,
+			CardText.stat_text(entry.get("attack")),
+			CardText.stat_text(entry.get("health")),
+		)
 	CardFaceBase.add_frame(face_node)
 	# 卡框压在数值之上、顶栏之下：顶栏最后添加。
 	CardFaceBase.add_corner_badges(

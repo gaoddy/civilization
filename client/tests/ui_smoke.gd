@@ -988,10 +988,16 @@ func _check_game() -> void:
 			"商店详情面板应挂在卡片左右且不覆盖卡片"
 		)
 		var detail_text := _node_text(detail)
+		var detail_has_stats := detail_text.contains(
+			TranslationServer.translate("ui.game.detail.initial_stats")
+		)
 		_expect(
-			detail_text.contains(TranslationServer.translate("ui.game.detail.cost"))
-			and detail_text.contains(TranslationServer.translate("ui.game.detail.initial_stats")),
-			"商店详情应显示费用与原始数值：%s" % detail_text
+			detail_text.contains(TranslationServer.translate("ui.game.detail.cost")),
+			"商店详情应显示费用：%s" % detail_text
+		)
+		_expect(
+			detail_has_stats == CardText.has_stats(CardDB.card("huo")),
+			"商店详情只在卡有身材时显示原始数值：%s" % detail_text
 		)
 		var captured: Array = []
 		instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
@@ -1377,7 +1383,8 @@ func _check_hand_shows_server_stats() -> void:
 	if effect_card != null:
 		var effect_face: Node = effect_card.find_child("CardFace", true, false)
 		var effect_attack: Variant = effect_face.find_child("CardAttack", true, false) if effect_face != null else null
-		_expect(effect_attack != null and effect_attack.text == "—", "效果牌不显示身材")
+		var effect_health: Variant = effect_face.find_child("CardHealth", true, false) if effect_face != null else null
+		_expect(effect_attack == null and effect_health == null, "效果牌不显示身材")
 	instance.queue_free()
 	await get_tree().process_frame
 	GameStore.view = {}
