@@ -14,7 +14,7 @@
 | 对局分区背景（桌面） | `client/assets/desktop/ui/bg/bg_game_surface.png` | 1280×720 | `game.gd::_page_texture()` → `UILayout.safe_area(page, path)`；不画分区线 | 统一语义面板 `panel_style("page")` |
 | 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 | 同上，`ScreenProfile.device_kind()` 为 `DEVICE_TABLET` 时取 `pad/`；单独出图 | 同上 |
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 | 同上，`DEVICE_PHONE` 时取 `phone/`；单独出图 | 同上 |
-| 对局资源包（中国风，桌面/平板/手机） | `client/assets/packs/china_ink/<平台>/ui/bg/`、`client/assets/packs/china_palace/<平台>/ui/bg/` 下的 `bg_game.png`、`bg_game_surface.png` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | `Appearance.game_asset()`，经 `PageBackgrounds.ambient/surface("game")`；缺图回退默认包 | 回退默认包同名图 |
+| 对局资源包（古希腊，桌面/平板/手机） | `client/assets/packs/greece_marble/<平台>/ui/bg/` 下的 `bg_game.png`、`bg_game_surface.png` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | `Appearance.game_asset()`，经 `PageBackgrounds.ambient/surface("game")`；缺图回退默认包 | 回退默认包同名图 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 | `LobbyHallImage.HALL_PATH` | `sunken` 面板底色 |
 | 卡面 | 每张卡 `client/assets/common/cards/faces/card_<id>_face.png`，清单键 `card_face` | 448×584 | `CardDB.art_path(id, "card_face")` | 玩法色封面 + 首字 |
 | 头像 | 每个英雄 `client/assets/common/characters/avatars/ch_<id>_ava.png`，清单键 `avatar` | 256×256 | `CardDB.art_path(id, "avatar")` | 玩法色封面 + 首字 |
@@ -65,10 +65,9 @@
 | 资源包 | 目录 | 文件 |
 | --- | --- | --- |
 | `default`（经典） | `client/assets/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
-| `china_ink`（宣纸水墨） | `client/assets/packs/china_ink/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
-| `china_palace`（朱砂宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
+| `greece_marble`（古希腊大理石神殿） | `client/assets/packs/greece_marble/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
 
-两个中国风包沿用默认包的分区比例，分区带为平面俯视长城带而非河道，顶部天空带为二十八宿星图；座位栏围框与桌面手牌卷轴已按默认包同一足迹合成进分区材质（框三端、卷轴仅桌面），独立素材不入库；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
+古希腊包沿用默认包的分区比例，分区带为平面俯视的大理石神殿台基带而非河道，顶部天空带为希腊神话星座星图；座位栏围框与桌面手牌卷轴已按默认包同一足迹合成进分区材质（框三端、卷轴仅桌面），独立素材不入库；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |

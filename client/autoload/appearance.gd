@@ -25,8 +25,7 @@ const BG_SUBDIR := "/ui/bg/"
 ## 本轮只有免费包，切换不做解锁校验。
 const PACKS := [
 	{"id": DEFAULT_PACK, "name_key": "ui.appearance.pack.default", "free": true},
-	{"id": "china_ink", "name_key": "ui.appearance.pack.china_ink", "free": true},
-	{"id": "china_palace", "name_key": "ui.appearance.pack.china_palace", "free": true},
+	{"id": "greece_marble", "name_key": "ui.appearance.pack.greece_marble", "free": true},
 ]
 
 var _current := DEFAULT_PACK

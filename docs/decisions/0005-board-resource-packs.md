@@ -2,7 +2,7 @@
 
 ## 决策
 
-对局页的全部视觉层（氛围图 `bg_game.png` 与分区材质 `bg_game_surface.png`，桌面/平板/手机三端各一套）收敛为「资源包」。现有视觉是默认包 `default`，路径不变；新增两个中国风包 `china_ink`（宣纸水墨）与 `china_palace`（朱砂宫阙），与默认包一起免费，在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。中国风包沿用默认包的分区比例，但把分区带从河道改成平视长城带。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
+对局页的全部视觉层（氛围图 `bg_game.png` 与分区材质 `bg_game_surface.png`，桌面/平板/手机三端各一套）收敛为「资源包」。现有视觉是默认包 `default`，路径不变；另配一个免费包 `greece_marble`（古希腊大理石神殿），在账号页「外观」区块切换，选择存本机 `user://settings.cfg` 的 `[appearance] board_pack`，下一次进入对局页生效。该包沿用默认包的分区比例，把分区带从河道改成纯平面俯视的大理石神殿台基带（stylobate），顶部星空改为希腊神话星座。后续付费资源包只做规划：不在本轮实现购买、服务端校验与下载。
 
 资源包只是视觉外壳：不改变对局页布局、控件矩形、卡牌尺寸与玩法；卡面、头像、技能图标属于内容资源，不随包切换。
 
@@ -21,8 +21,8 @@
 
 ## 执行
 
-- 清单与解析：`client/autoload/appearance.gd`（autoload `Appearance`），`PACKS` 顺序即账号页展示顺序，当前为 `default`、`china_ink`、`china_palace`；`game_asset()` 先查当前包、缺图回退默认包；包目录为 `client/assets/packs/<id>/<平台>/ui/bg/`。
-- 出图：两包各 6 张（氛围图 + 三端分区材质），提示词与长城带约定见 [page-background-prompts §3.2](../current/technical/client/page-background-prompts.md)。
+- 清单与解析：`client/autoload/appearance.gd`（autoload `Appearance`），`PACKS` 顺序即账号页展示顺序，当前为 `default`、`greece_marble`；`game_asset()` 先查当前包、缺图回退默认包；包目录为 `client/assets/packs/<id>/<平台>/ui/bg/`。
+- 出图：6 张（氛围图 + 三端分区材质），另出座位栏框与手牌卷轴各 1 张透明素材合成进底图；提示词与台基带约定见 [page-background-prompts §3.2](../current/technical/client/page-background-prompts.md)。
 - 页面接入：`PageBackgrounds` 对 `page == "game"` 走 `Appearance.game_asset()`，其余 8 个页面固定读默认目录。
 - 账号页：`AccountAppearanceSection` 展示缩略图、名称、免费标记与选中态；切换只调用 `Appearance.select()`。
 - 分包：`client/export_presets.cfg` 的桌面预设排除 `assets/packs/*/phone/*` 与 `assets/packs/*/pad/*`，移动预设排除 `assets/packs/*/desktop/*`。

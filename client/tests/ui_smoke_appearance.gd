@@ -28,17 +28,14 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## 清单：默认包与中国风包都在，名称 key 与免费标记齐全，未知 id 不认。
+## 清单：默认包与古希腊包都在，名称 key 与免费标记齐全，未知 id 不认。
 func _check_manifest() -> void:
 	_check(Appearance.has_pack("default"), "默认资源包应在清单中")
-	_check(Appearance.has_pack("china_ink"), "水墨资源包应在清单中")
-	_check(Appearance.has_pack("china_palace"), "宫阙资源包应在清单中")
+	_check(Appearance.has_pack("greece_marble"), "古希腊资源包应在清单中")
 	_check(not Appearance.has_pack("nope"), "未知资源包不应在清单中")
 	_check(Appearance.name_key("default") != "", "默认包应有名称 key")
-	_check(Appearance.name_key("china_ink") != "", "水墨包应有名称 key")
-	_check(Appearance.name_key("china_palace") != "", "宫阙包应有名称 key")
-	_check(Appearance.is_free("china_ink"), "水墨包应为免费包")
-	_check(Appearance.is_free("china_palace"), "宫阙包应为免费包")
+	_check(Appearance.name_key("greece_marble") != "", "古希腊包应有名称 key")
+	_check(Appearance.is_free("greece_marble"), "古希腊包应为免费包")
 
 
 ## 默认包：三档设备都落到现有平台目录，文件名不变。
@@ -58,7 +55,7 @@ func _check_default_resolution() -> void:
 
 ## 非默认包：三端资源存在时解析到包内目录；缺图回退默认包。
 func _check_pack_resolution() -> void:
-	for pack_id: String in ["china_ink", "china_palace"]:
+	for pack_id: String in ["greece_marble"]:
 		Appearance.select(pack_id)
 		for kind: String in ["desktop", "tablet", "phone"]:
 			ScreenProfile.set_device_for_test(kind)
@@ -82,15 +79,15 @@ func _check_pack_resolution() -> void:
 
 ## 切换持久化：写入 settings.cfg；未知 id 忽略；可切回默认包。
 func _check_persistence() -> void:
-	Appearance.select("china_ink")
+	Appearance.select("greece_marble")
 	var config := ConfigFile.new()
 	_check(config.load(SETTINGS_PATH) == OK, "settings.cfg 应可读取")
 	_check(
-		str(config.get_value("appearance", "board_pack", "")) == "china_ink",
+		str(config.get_value("appearance", "board_pack", "")) == "greece_marble",
 		"选择应写入 settings.cfg",
 	)
 	Appearance.select("nope")
-	_check(Appearance.current() == "china_ink", "未知包不应改变当前选择")
+	_check(Appearance.current() == "greece_marble", "未知包不应改变当前选择")
 	Appearance.select("default")
 	_check(Appearance.current() == "default", "应可切回默认包")
 

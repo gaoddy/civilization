@@ -588,8 +588,7 @@ ui.account.sending_code,Sending...
 ui.account.title,Account
 ui.appearance.free,Free
 ui.appearance.hint,Choose the board style
-ui.appearance.pack.china_ink,Ink
-ui.appearance.pack.china_palace,Palace
+ui.appearance.pack.greece_marble,Greek Marble Temple
 ui.appearance.pack.default,Classic
 ui.appearance.selected,In Use
 ui.appearance.title,Appearance
