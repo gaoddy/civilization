@@ -60,7 +60,7 @@ client/
       era_glyph.gd           # 时代象形（class_name EraGlyph）
       frame_material.gd      # 框体材质：给控件叠 shader 倒角边框与内侧阴影（class_name FrameMaterial）
       frame_material.gdshader # 黄铜浮雕边框：时代合金色、三连足金与引导流光
-      icon_tile.gd           # 图标格：方形图标区的纯绘制部件，位图铺满并按圆角裁切、内收贴图与矢量回退（class_name IconTile）
+      icon_tile.gd           # 图标格：方形图标区的纯绘制部件，位图铺满整格并按圆角裁切，缺图回退矢量图标（class_name IconTile）
     business/                # 业务层：认识卡牌、英雄、玩家、图鉴与好友等业务概念；不得引用页面类
       avatar.gd              # 头像块：继承 AvatarFrame 的圆角头像，贴图或玩法色封面 + 首字（class_name Avatar）
       user_avatar.gd         # 玩家头像：按头像 id 取图，空 id 或缺失回退默认徽记（class_name UserAvatar）
