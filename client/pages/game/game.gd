@@ -618,7 +618,6 @@ static func drag_gate(
 func _set_combat_mode(in_combat: bool) -> void:
 	_recruit_view.visible = not in_combat
 	_combat_view.visible = in_combat
-	_hero_row.set_combat_mode(in_combat)
 	if not in_combat:
 		_pending_clash = {}
 		_hero_clash.clear()

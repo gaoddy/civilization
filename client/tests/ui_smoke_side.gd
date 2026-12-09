@@ -593,7 +593,7 @@ func _check_combat_river() -> void:
 	await get_tree().process_frame
 
 
-## 英雄行：英雄卡、金币、技能角标、战斗隐藏与淘汰替换。
+## 英雄行：英雄卡、金币、技能角标、战斗置灰与淘汰替换。
 func _check_hero_row() -> void:
 	GameStore.player_id = "p0"
 	var host: Control = await _host(Vector2(1148, 84))
@@ -652,8 +652,13 @@ func _check_hero_row() -> void:
 	_expect(power.disabled, "不可用时技能按钮应禁用")
 	_expect(passive != null and passive.modulate == Color.WHITE, "主动技能禁用时被动技能仍不置灰")
 
-	row.set_combat_mode(true)
-	_expect(not power.visible, "战斗阶段应隐藏技能按钮")
+	var combat_view := FixtureScript.game_view()
+	combat_view["self"]["heroPowers"][0]["usesLeft"] = 2
+	row.refresh(_state_for(Protocol.PHASE_COMBAT, combat_view))
+	await get_tree().process_frame
+	_expect(power.visible, "战斗阶段应保留技能按钮")
+	_expect(power.disabled, "战斗阶段技能按钮应置灰禁用")
+	_expect(uses_badge != null and uses_badge.visible and uses_badge.text == "2", "战斗阶段应保留次数角标")
 	_expect(card.visible, "战斗阶段英雄卡应保留")
 	_expect(passive != null and passive.is_visible_in_tree(), "战斗阶段被动技能标记应保留")
 
@@ -667,7 +672,6 @@ func _check_hero_row() -> void:
 	_expect(passive == null or not passive.is_visible_in_tree(), "本人淘汰时应隐藏被动技能标记")
 
 	# 多个主动技能：按视图顺序各出一个按钮。
-	row.set_combat_mode(false)
 	var multi_view := FixtureScript.game_view()
 	multi_view["self"]["heroCardId"] = "einstein"
 	multi_view["self"]["heroPowers"] = [
@@ -1397,7 +1401,7 @@ func _restore_touch_test_input() -> void:
 	ScreenProfile.set_device_for_test("")
 
 
-## 战斗阶段页面结构：战斗组合替换招募组合，顶部恢复对手身份；英雄卡保留、技能图标隐藏。
+## 战斗阶段页面结构：战斗组合替换招募组合，顶部恢复对手身份；英雄卡与技能图标保留并置灰。
 func _check_combat_stage() -> void:
 	var view := _base_view(Protocol.PHASE_COMBAT)
 	view["opponentPlayerId"] = "p2"
@@ -1442,8 +1446,8 @@ func _check_combat_stage() -> void:
 	)
 	_expect(hero_card != null and hero_card.is_visible_in_tree(), "战斗阶段英雄卡应保留")
 	_expect(
-		power == null or not power.is_visible_in_tree(),
-		"战斗阶段应隐藏英雄技能图标",
+		power != null and power.is_visible_in_tree() and power.disabled,
+		"战斗阶段应保留英雄技能图标并置灰",
 	)
 
 	var hand: Control = instance.find_child("HandStrip", true, false)

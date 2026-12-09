@@ -22,7 +22,6 @@ var _passive_chips: Dictionary = {}
 var _powers: HBoxContainer
 var _power_buttons: Dictionary = {}
 var _eliminated_label: Label
-var _in_combat := false
 
 
 func _init() -> void:
@@ -97,7 +96,6 @@ func refresh(state: GameUiState) -> void:
 ## 对手的技能次数与可用性不在视图里，主动技能按英雄卡静态技能表推出并全部置灰；
 ## 不显示名字、名次、血量条等身份信息，生命只落在英雄卡的生命牌上。
 func present_readonly(hero_id: String, hp: int, hp_cap: int) -> void:
-	_in_combat = false
 	_hero_card.refresh(hero_id, hp, hp_cap)
 	_hero_card.visible = true
 	_side.visible = true
@@ -121,16 +119,15 @@ func hero_card() -> Control:
 	return _hero_card
 
 
-func set_combat_mode(in_combat: bool) -> void:
-	_in_combat = in_combat
-	for button: Variant in _power_buttons.values():
-		button.visible = not in_combat
-
-
 func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 	var powers: Array = state.self_state.get("heroPowers", [])
 	_sync_power_buttons(powers)
-	var blocked := state.stale or state.expired or state.target_pending
+	var blocked := (
+		state.phase != Protocol.PHASE_RECRUIT
+		or state.stale
+		or state.expired
+		or state.target_pending
+	)
 	for power: Variant in powers:
 		if not (power is Dictionary):
 			continue
@@ -140,7 +137,7 @@ func _refresh_powers(state: GameUiState, eliminated: bool) -> void:
 			continue
 		var uses := int(power.get("usesLeft", 0))
 		var cost := CardDB.skill_cost(skill_id)
-		button.visible = not _in_combat and not eliminated
+		button.visible = not eliminated
 		button.set_cost(cost)
 		button.set_uses(uses)
 		button.disabled = blocked or not bool(power.get("canUse", false))

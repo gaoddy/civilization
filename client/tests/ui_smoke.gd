@@ -1638,7 +1638,10 @@ func _check_combat_layout() -> void:
 	var power_button: Node = (
 		hero_row.find_child("HeroPowerButton0", true, false) if hero_row != null else null
 	)
-	_expect(power_button != null and not power_button.visible, "演示期间不应显示英雄技能按钮")
+	_expect(
+		power_button != null and power_button.visible and power_button.disabled,
+		"演示期间应保留英雄技能按钮并置灰",
+	)
 	var passive_mark: Node = (
 		hero_row.find_child("HeroPassive0", true, false) if hero_row != null else null
 	)
