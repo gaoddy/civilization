@@ -52,7 +52,7 @@ evolink download TASK_ID --output /absolute/output.png --json
 - 模型未登记的历史素材按「未登记」保留，不反推模型。重出时先 `models search/show` 选支持目标画布的模型，并把模型、画布与费用写回任务文档。
 - 新任务的出图画布优先取成品尺寸的整数倍；模型不支持精确画布时，在需求列表的「缩放」列登记实际比例。
 
-## 3. 拼图与绿幕
+## 3. 绿幕与裁切
 
 | 拼图 | 格数 | 用途 | 裁切 |
 | --- | --- | --- | --- |
@@ -63,9 +63,11 @@ evolink download TASK_ID --output /absolute/output.png --json
 | 数字 | 4×3 | `0-9`、`.`、`k` | `--kind digits` |
 | 技能图标 | 3×3 / 2×2 | 英雄技能 | 按行数均分 |
 
-- 切图素材一律纯绿底 `#00ff00`。`scripts/crop_pack_hud_sheet.py` 按绿通道主导度 `g - max(r, b)` 抠 alpha（容差 10–48），不要求像素值为纯绿。
+- 全部生成图一律纯绿底 `#00ff00`，包括页面背景与对局底图；主体完整落在绿幕内。`scripts/crop_pack_hud_sheet.py` 按绿通道主导度 `g - max(r, b)` 抠 alpha（容差 10–48），不要求像素值为纯绿。
+- 每条 prompt 必须写明目标成品宽×高（例如 `exactly 1280 pixels wide and 720 pixels tall`），并包含 `crop strictly to this exact pixel size without scaling or distortion`。
+- 出图后先抠绿收紧，再严格按目标尺寸裁剪；禁止缩放变形。模型不支持目标比例时用整数倍画布出图，再按目标尺寸裁剪。
 - 数字图集按 4×3 等分，不做单格 alpha 收紧，保证字号、基线与格位一致。
-- 页面背景与整幅底图不抠图；座位栏框与手牌卷轴是独立透明图层，不随底图重出。
+- 座位栏框与手牌卷轴是独立透明图层，不随底图重出。
 
 ## 4. 后处理
 

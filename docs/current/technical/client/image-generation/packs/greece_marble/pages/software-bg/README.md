@@ -11,7 +11,7 @@
 | 成品尺寸 | 512×512 |
 | 出图画布 | `1:1`、`quality=2K` |
 | 内容位置 | 整屏铺底，任意裁切成立；无主体、无边框 |
-| 绿幕/拼图 | 不用绿幕，整张出图 |
+| 绿幕/拼图 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪，不拼版 |
 | 成品路径 | `client/assets/packs/greece_marble/common/ui/bg/bg_main.png` |
 | 后处理 | `sips -z 512 512`；`make asset-compress`、`make client-import` |
 | 状态 | 待生成；客户端按包解析待接入 |

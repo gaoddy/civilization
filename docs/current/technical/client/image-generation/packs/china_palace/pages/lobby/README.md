@@ -11,7 +11,7 @@
 | 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
 | 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
 | 内容位置 | 左 66% 大框 + 右 30% 四段 + 底 7% 操作条；手机改为左 70%、底 8%。 |
-| 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
+| 绿幕/拼图 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪，不拼版 |
 | 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_lobby.png` 与 `bg_lobby_surface.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
 | 状态 | 待生成；客户端页面背景接入待做 |
