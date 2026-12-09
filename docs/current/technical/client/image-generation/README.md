@@ -31,6 +31,7 @@
 | [资源包](packs/README.md) | 四套对局视觉包的套图总 prompt 与任务 prompt |
 | [卡面](content/card-covers.md) | 卡面与英雄立绘的风格、prompt 模板与水印处理 |
 | [技能图标](content/skill-icons.md) | 技能图标的九宫格生成与裁切 |
+| [角标](content/corner-badges.md) | 费用/攻击/生命底盘与七个时代象形的四包拼图生成与裁切 |
 | [应用图标](content/app-icon.md) | 应用图标构图、导出与商店渠道规格 |
 
 ## 相关文档

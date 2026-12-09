@@ -32,6 +32,14 @@ PACK_DIRS = [
     "packs/greece_marble/common/ui/hud",
 ]
 
+# 四包角标的落点：与 HUD 同构，独立目录。
+CORNER_BADGE_DIRS = [
+    "common/ui/corner-badges",
+    "packs/china_ink/common/ui/corner-badges",
+    "packs/china_palace/common/ui/corner-badges",
+    "packs/greece_marble/common/ui/corner-badges",
+]
+
 # 象限与切分顺序对应的输出文件与目标尺寸。
 LAYOUTS = {
     "icons": {
@@ -98,6 +106,41 @@ LAYOUTS = {
             ("frame.png", (256, 256)),
         ],
     },
+    # 四包角标：行 = 包，列 = 费用、攻击、生命。角标是圆形或血滴，
+    # 收紧后按 `square` 居中补成透明方画布再缩放，保持原比例不被拉伸。
+    "corner-badges": {
+        "cells": ["packs"],
+        "rows": CORNER_BADGE_DIRS,
+        "columns": [
+            ("cost.png", (256, 256)),
+            ("attack.png", (256, 256)),
+            ("health.png", (256, 256)),
+        ],
+        "square": True,
+    },
+    # 四包时代角标（史前–封建）：4 行 × 4 列，行 = 包，列按时代顺序。
+    "corner-eras-four": {
+        "cells": ["packs"],
+        "rows": CORNER_BADGE_DIRS,
+        "columns": [
+            ("eras/prehistoric.png", (256, 256)),
+            ("eras/primitive.png", (256, 256)),
+            ("eras/classical.png", (256, 256)),
+            ("eras/feudal.png", (256, 256)),
+        ],
+        "square": True,
+    },
+    # 四包时代角标（工业–未来）：4 行 × 3 列；与上一张同为时代列序的续段。
+    "corner-eras": {
+        "cells": ["packs"],
+        "rows": CORNER_BADGE_DIRS,
+        "columns": [
+            ("eras/industrial.png", (256, 256)),
+            ("eras/modern.png", (256, 256)),
+            ("eras/future.png", (256, 256)),
+        ],
+        "square": True,
+    },
 }
 
 
@@ -141,6 +184,15 @@ def trim_alpha(image: Image.Image) -> Image.Image:
     top, bottom = int(np.argmax(rows)), int(len(rows) - np.argmax(rows[::-1]))
     left, right = int(np.argmax(columns)), int(len(columns) - np.argmax(columns[::-1]))
     return image.crop((left, top, right, bottom))
+
+
+def pad_square(image: Image.Image) -> Image.Image:
+    """把收紧后的内容居中放进透明方画布，避免圆形以外的血滴、象形被拉伸。"""
+    width, height = image.size
+    side = max(width, height)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.alpha_composite(image, ((side - width) // 2, (side - height) // 2))
+    return canvas
 
 
 ## 数字图集的字符顺序：行优先，4 列 × 3 行。
@@ -229,6 +281,8 @@ def crop_packs(source: Image.Image, layout: dict, out: pathlib.Path, inset: int)
             top = round(height * row_index / len(rows))
             bottom = round(height * (row_index + 1) / len(rows))
             trimmed = trim_alpha(source.crop((left, top, right, bottom)))
+            if layout.get("square"):
+                trimmed = pad_square(trimmed)
             if inset > 0:
                 cell_width, cell_height = trimmed.size
                 apply_inset = min(inset, cell_width // 2 - 1, cell_height // 2 - 1)
@@ -238,6 +292,7 @@ def crop_packs(source: Image.Image, layout: dict, out: pathlib.Path, inset: int)
                     )
             resized = trimmed.resize(size, Image.Resampling.LANCZOS)
             path = target / file_name
+            path.parent.mkdir(parents=True, exist_ok=True)
             resized.save(path)
             print(f"{path} {resized.size[0]}x{resized.size[1]}")
     return 0

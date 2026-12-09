@@ -10,7 +10,7 @@
 - `内容位置`：背景图写分区比例或足迹；素材写拼图格位与使用位置。
 - `数量`：具体路径固定为 1；含 `<id>`、`<page>` 的模式按匹配文件数校验。
 - `状态`：`已生成`、`待生成`、`程序生成`、`派生生成`、`待接入`。
-- `套图` 为 `default`、`china_ink`、`china_palace`、`greece_marble` 的行随资源包切换；`content` 行不进资源包（大厅主视觉、应用图标、卡面、头像、技能图标、时代纹样等）。
+- `套图` 为 `default`、`china_ink`、`china_palace`、`greece_marble` 的行随资源包切换；`四包` 表示同一任务四套包各一份；`content` 行不进资源包（大厅主视觉、应用图标、卡面、头像、技能图标、时代纹样等）。
 - 手牌卷轴现有成品为派生裁切；三段出图（左轴 / 纸面 / 右轴）是可选重出路径，左右轴可用不同 prompt。
 
 ## 2. 基础与页面背景（默认包）
@@ -145,6 +145,10 @@
 | user-avatar | content | `client/assets/common/characters/user_avatars/ua_<id>.png` | 25 | 全平台 | 256×256 | 未登记 | 1× | 账号头像，5×5 选择网格 | 未登记 | 已生成 | [assets.md §3](assets.md#3-排除项) |
 | skill-icon | content | `client/assets/common/ui/skill-icons/<id>.png` | 66 | 全平台 | 128×128 | 1024×1024 拼图 | 8× | 3×3 / 2×2 拼版，单主体徽记 | 拼图裁切 | 已生成 | [skill-icons.md](content/skill-icons.md) |
 | era-pattern | content | `client/assets/common/patterns/era_<n>_pattern.png` | 7 | 全平台 | 512×512 | 未登记 | 1× | 时代纹样，低对比 | 未登记 | 已生成 | [assets.md §3](assets.md#3-排除项) |
+| corner-badges-default | 四包 | `client/assets/common/ui/corner-badges/*.png` | 3 | 全平台 | 256×256 | 4×3 拼图 | 裁切后缩放 | 费用/攻击/生命；中心留空，四包各一套 | 拼图裁切 | 已生成 | [corner-badges.md](content/corner-badges.md) |
+| corner-badges-packs | 四包 | `client/assets/packs/*/common/ui/corner-badges/*.png` | 9 | 全平台 | 256×256 | 4×3 拼图 | 裁切后缩放 | 同上，三个风格包 | 拼图裁切 | 已生成 | [corner-badges.md](content/corner-badges.md) |
+| corner-eras-default | 四包 | `client/assets/common/ui/corner-badges/eras/*.png` | 7 | 全平台 | 256×256 | 4×4 / 4×3 拼图 | 裁切后缩放 | 七个时代象形；中心为象形，不叠数字 | 拼图裁切 | 已生成 | [corner-badges.md](content/corner-badges.md) |
+| corner-eras-packs | 四包 | `client/assets/packs/*/common/ui/corner-badges/eras/*.png` | 21 | 全平台 | 256×256 | 4×4 / 4×3 拼图 | 裁切后缩放 | 同上，三个风格包 | 拼图裁切 | 已生成 | [corner-badges.md](content/corner-badges.md) |
 
 ## 6. 排除项
 

@@ -16,6 +16,7 @@
 | 对局资源包（水墨、宫阙、古希腊，各 6 张） | `client/assets/packs/<id>/<平台>/ui/bg/bg_game.png`、`bg_game_surface.png`，`<id>` 为 `china_ink`、`china_palace`、`greece_marble` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | 对局页 `PageBackground` 与 `PageSurface`，账号页「外观」选中后生效 | 三种材质方言；座位栏框已合成进分区材质；缺图回退默认包，机制见[决策 0005](../../../../decisions/0005-board-resource-packs.md) | 是 |
 | 手牌卷轴（桌面，各资源包，4 张） | 默认包 `client/assets/desktop/ui/bg/bg_hand_scroll.png`；风格包 `client/assets/packs/<id>/desktop/ui/bg/bg_hand_scroll.png` | 1164×176 RGB | 对局页 `GameHandScroll`，位于 `PageBody` 索引 1 | 从分区材质原足迹拆出的卷轴，开局从中心向两侧展开；分区材质在原位置补成干净纸面 | 是（桌面） |
 | 对局 HUD 贴图（四包，各 12 张 PNG + 1 个 BMFont 描述） | 默认包 `client/assets/common/ui/hud/`；风格包 `client/assets/packs/<id>/common/ui/hud/` | 河流 1408×96；回合/金币/倒计时各 512×256；方形边框 256×256；图标 256×256；指向箭头 256×128；目标框 384×384；数字图集 512×528 | 对局页 `GameRiver`、`RiverGoldPill`、`GameStatus`、`GameIconButton` 与 `GameAimLayer`，经 `Appearance.hud_asset()` 取图；数字经 `GamePackArt.digits_font()` | 四包各自一套材质方言，数字 `0-9 . k` 也随包换材质；缺图回退默认包，再回退代码绘制与主题字体 | 是 |
+| 角标贴图（四包，各 10 张） | 默认包 `client/assets/common/ui/corner-badges/`；风格包 `client/assets/packs/<id>/common/ui/corner-badges/` | 每张 256×256 RGBA；`cost.png`、`attack.png`、`health.png` 与 `eras/<era>.png` 七个时代 | 卡面四角、图标按钮费用角标与棋盘技能角标；当前仍由 `CornerBadge` / `StatPlate` / `EraGlyph` 代码绘制，位图尚未接入 | 四包各自的金属方言；语义色不换：费用金、攻击铜与暗井、生命红；图为底盘与边框，数字由 Label 叠在中心 | 是（尚未接入运行时） |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 | 否 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` | 否 |
 | 金币图标 | `client/assets/common/ui/icons/coin.png` | 256×256 RGBA | 对局页招募河道金币胶囊 `RiverGoldPill` 的 `RiverGoldCoin` | 12–15 px 下可辨认的金色圆形方孔钱 | 否（HUD 回退） |
@@ -29,7 +30,7 @@
 
 | 归属 | 图片 |
 | --- | --- |
-| 进资源包 | 软件背景、对局页氛围图、对局分区材质（桌面/平板/手机）、桌面手牌卷轴、座位栏框、HUD 贴图（河道、回合、金币、倒计时、边框、金币图标、升级/刷新/冻结图标、指向箭头、目标框、数字字形） |
+| 进资源包 | 软件背景、对局页氛围图、对局分区材质（桌面/平板/手机）、桌面手牌卷轴、座位栏框、HUD 贴图（河道、回合、金币、倒计时、边框、金币图标、升级/刷新/冻结图标、指向箭头、目标框、数字字形）、角标贴图（费用、攻击、生命与七个时代象形） |
 | 不进资源包 | 其余 8 个页面的氛围图与结构框架、大厅主视觉、应用图标、卡面、英雄立绘与头像、售货员头像、玩家头像、技能图标、时代纹样、公共金币图标（仅作 HUD 回退） |
 
 - 软件背景四包各一张：默认包 `client/assets/common/ui/bg/bg_main.png`，风格包 `client/assets/packs/<id>/common/ui/bg/bg_main.png`；当前只有默认包落盘，客户端按包解析待接入，规则见[决策 0007](../../../../decisions/0007-software-background-in-pack.md)。
@@ -136,6 +137,18 @@
 **构图**：河道为横向装饰带，中间平直、上下边缘略有起伏；回合为窄缎带，金币为胶囊，倒计时为矩形牌匾，方形边框中心完全透空；四个小图标（方孔钱、升级箭、刷新环、雪花）在 28px 下仍可辨认，其中升级、刷新、冻结各自画在一块整块不透明的方形底牌上（底色取本包方言，抠绿后牌面 alpha 全为 255），方孔钱保持裸字形圆币、不带底板；指向箭头向右、目标框中心透空；数字 `0-9`、`.` 与 `k` 排成 4×3 图集，统一字号与基线。边框与底板都要求闭合边缘、无投影、无发光。
 
 **重新生成**：每包 5 次出图——图标 2×2 拼图、装饰 2×2 拼图、指向 1×2 拼图、河流 16:9 长条、数字 4×3 图集；纯绿底生成后用 `python3 scripts/crop_pack_hud_sheet.py` 抠绿、按象限/网格裁切、按 alpha 收紧（数字不做单格收紧）并缩放到登记尺寸，数字同时生成 `digits.fnt`。重出整个资源包时 HUD 五类必须一起重出；只重出升级/刷新/冻结图标或方形边框时，按各包 HUD 任务 §1.1、§2.4 的模板逐枚出图；四包合计 16 张可合成一张 4×4 图，按[资源包](packs/README.md) §2.1 出图后用 `--kind packs` 分发到各包。提示词与实测偏差见[HUD 任务](packs/default/hud/tasks.md)与[资源包](packs/README.md) §3。
+
+### 2.3.3 角标贴图
+
+**资源包**：是（四包各一套），但运行时尚未接入。
+
+**页面位置**：卡面四角（时代、费用、攻击、生命）、图标按钮顶部中央的费用角标、棋盘随从的主动技能角标。当前由 `CornerBadge`（费用与时代底盘）、`StatPlate`（攻击与生命底盘）与 `EraGlyph`（时代象形）在 `_draw()` 里绘制；位图只作为后续替换素材，接入前不生效。
+
+**画面目的**：让角标在 18–20 px 仍能靠形状与颜色区分费用、攻击、生命与七个时代，并随资源包换金属方言；数字仍由运行时 Label 叠加，图片中心必须留空。
+
+**构图**：费用是正圆金底 + 深色圆边；攻击是铜环 + 暗井，左上金色亮弧；生命是深红外缘的正红血滴；时代是近黑圆盘 + 时代色合金细环 + 单一象形（石斧、篝火、神庙、城堡、齿轮、原子、火箭）。全部平视、居中、主体完整落在绿幕内。
+
+**重新生成**：三张拼图——属性 4×3（行=包，列=费用/攻击/生命）、时代 4×4（史前–封建）、时代 4×3（工业–未来）；纯绿底出图后用 `scripts/crop_pack_hud_sheet.py` 的 `--kind corner-badges`、`--kind corner-eras-four`、`--kind corner-eras` 按格裁切、alpha 收紧、补透明方画布后缩到 256×256。prompt、格序与方言见[角标生成](content/corner-badges.md)。
 
 ### 2.4 大厅主视觉
 
