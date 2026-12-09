@@ -1,6 +1,6 @@
 # greece_marble HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出；四件底板四包合成一张 4×4 图的 prompt 于 2026-12-10 补齐，现有图未按 4×4 重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）
 > 范围：古希腊包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -46,7 +46,7 @@ A 2x2 grid sheet of four separate horizontal game UI decorations on one square c
 
 ### 2.1 倒计时牌单独出图（可选）
 
-`GameStatus` 的倒计时、结束招募翻转与战斗中三态共用同一张牌；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 120×44（手机 96×30）。需要单独重出时按下方模板出图，抠绿后严格裁到 512×256 覆盖 `countdown_plate.png`；仍走拼图时把出图回填左下格再跑 `--kind chrome`。中段可读区按 `PLATE_CONTENT` 留白，本包约 80%×72%。prompt 已补，现有图未重出。
+`GameStatus` 的倒计时、结束招募翻转与战斗中三态共用同一张牌；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 120×44（手机 96×30）。需要单独重出时按下方模板出图，抠绿后严格裁到 512×256 覆盖 `countdown_plate.png`；仍走拼图时把出图回填左下格再跑 `--kind chrome`。中段可读区按 `PLATE_CONTENT` 留白，本包约 80%×72%。2026-12-10 已按四包 4×4 图重出，记录见[资源包](../../README.md) §2.1.2。
 
 ```text
 A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a pale grey-beige marble outer frame with a dark band carrying a shallow carved Greek-key meander, bronze acanthus scroll ornaments at the four corners, perfectly mirrored left to right; the middle is a warm pale marble slab (#d9d3c6 to #c6bfae) with faint veining. The central 80 percent wide by 72 percent tall is a smooth, even, empty marble surface for UI text, with no ornament, no dark band, no gradient, no dark corners. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
@@ -54,7 +54,7 @@ A single rectangular countdown plaque for a dark strategy board game UI, isolate
 
 ### 2.2 金币胶囊单独出图（可选）
 
-`RiverGoldPill` 的底板 `gold_plate.png`；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 96×24（手机 80×20）。2×2 拼图里 4:1 的胶囊只占格内约 70% 宽，四边细渐变在裁切与缩放后容易糊掉，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `gold_plate.png`；仍走拼图时把出图回填右上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 70%×53%。prompt 已更新，现有图未重出。
+`RiverGoldPill` 的底板 `gold_plate.png`；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 96×24（手机 80×20）。2×2 拼图里 4:1 的胶囊只占格内约 70% 宽，四边细渐变在裁切与缩放后容易糊掉，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `gold_plate.png`；仍走拼图时把出图回填右上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 70%×53%。2026-12-10 已重出：默认、宫阙、古希腊取自四包 4×4 图，水墨单独重出，记录见[资源包](../../README.md) §2.1.2。
 
 ```text
 A single horizontal gold-capsule plate for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal capsule fills the frame: a bronze-gold rim with circular fluted column end caps, and a pale marble face (#d9d3c6 to #c6bfae) with faint veining. All four edges carry a soft inward gradient: bronze-gold and darker marble at the outer rim, fading smoothly into pale marble. The gradient is fully contained in the outer 15 percent of the width and the outer 22 percent of the height, with extra clearance at the bottom, so it never reaches under the text. The central 70 percent wide by 53 percent tall is a smooth, even, bright marble surface for UI text, with no ornament, no dark band, no texture. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
@@ -62,17 +62,15 @@ A single horizontal gold-capsule plate for a dark strategy board game UI, isolat
 
 ### 2.3 回合底板单独出图（可选）
 
-`GameTurnBadge` 的底板 `turn_plate.png`；组件固定为 120×44（手机 96×30），运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸。2×2 拼图里 8:1 的绶带只占格内一条窄带，缩到 512×256 会横向压扁端饰，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `turn_plate.png`；仍走拼图时把出图回填左上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 66%×56%。prompt 已补，图已于 2026-12-10 重出（见下方出图记录）。
+`GameTurnBadge` 的底板 `turn_plate.png`；组件固定为 120×44（手机 96×30），运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸。2×2 拼图里 8:1 的绶带只占格内一条窄带，缩到 512×256 会横向压扁端饰，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `turn_plate.png`；仍走拼图时把出图回填左上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 66%×56%。2026-12-10 已按四包 4×4 图重出，记录见[资源包](../../README.md) §2.1.2。
 
 ```text
 A single horizontal round-number ribbon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal ribbon fills the frame: a pale marble ribbon face with a shallow carved Greek-key meander band running along the top and bottom edges, bronze trim at both short ends, perfectly mirrored left to right; all ornament is confined to the outer 24 percent of the width at each end. The central 66 percent wide by 56 percent tall, positioned 16 percent from the top, is a smooth, even, empty marble surface for UI text, with no ornament, no meander, no gradient, no dark corners. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
-出图记录：2026-12-10，`doubao-seedream-5.5`，画布 `3072×1536`（2:1 像素格式），抠绿收紧后缩到 512×256；task `task-unified-1796853050-0zi06m6u`，quote `6df74ce9-93a2-473b-8360-4e18da72e934`，client_request_id `cli-473862ad-6bbd-4ce8-9e66-e1f2c5d3faf6.03`。
-
 ### 2.4 方形边框单独出图（可选）
 
-`GamePackArt.apply_frame()` 的 `frame.png`，256×256，叠在升级/刷新/冻结按钮上；中心必须完全透空，只保留边框本身。2×2 拼图里边框只占右下格，需要单独重出时按下方模板出图，抠绿后严格裁到 256×256 覆盖 `frame.png`。prompt 已补，现有图未重出。
+`GamePackArt.apply_frame()` 的 `frame.png`，256×256，叠在升级/刷新/冻结按钮上；中心必须完全透空，只保留边框本身。2×2 拼图里边框只占右下格，需要单独重出时按下方模板出图，抠绿后严格裁到 256×256 覆盖 `frame.png`。2026-12-10 已按四包 4×4 图重出，记录见[资源包](../../README.md) §2.1.2。
 
 ```text
 A single square button frame for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills both the hollow center and everything outside the frame. Flat orthographic front view, no perspective, exact 1:1 composition. One square frame fills about 92 percent of the image: a continuous border of even thickness, about 10 percent of the frame width, bronze with a shallow carved Greek-key meander band running along the middle of the border, a crisp outer edge and a thin inner hairline, small even corner radius about 6 percent of the width. The center opening, about 72 percent of the width, is completely empty and fully transparent — no fill, no tint, no shadow, no ornament, no icon, no text. One crisp upper-left highlight, ancient Greek marble and bronze language, quiet low luminance. No gradient, no glow, no drop shadow, no 3D, no letters, no numbers, no watermark, no extra objects. Crisp clean cut-out edges against the green background; after green-screen removal only the border band stays opaque and the center opening stays fully transparent.
