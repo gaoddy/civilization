@@ -32,6 +32,14 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one wide decoration, centered, seen flat and orthographic. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, antique parchment with a thin double brass rule along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm parchment face with brass rim and small end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, dark aged parchment with a brass frame and a small ornamental bracket at each short end, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, antique brass bevel with a completely transparent hollow center and a crisp continuous border. Shared style: flat antique map and parchment UI, muted brass #f0c66b and #b98a2f, indigo shadows, low-luminance, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons, no objects inside the plaques. Crisp clean cut-out edges against the green background.
 ```
 
+### 2.1 倒计时牌单独出图（可选）
+
+`GameStatus` 的倒计时、结束招募翻转与战斗中三态共用同一张牌；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 120×44（手机 96×30）。需要单独重出时按下方模板出图，抠绿后严格裁到 512×256 覆盖 `countdown_plate.png`；仍走拼图时把出图回填左下格再跑 `--kind chrome`。中段可读区按 `PLATE_CONTENT` 留白，本包约 80%×72%。prompt 已补，现有图未重出。
+
+```text
+A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: an antique indigo-black chart-leather outer frame with engraved muted brass acanthus scrollwork and four corner rosettes, perfectly mirrored left to right, and a warm parchment face (#cdb488 to #b89a6d) with faint aged paper grain in the middle. The central 80 percent wide by 72 percent tall is a smooth, even, empty parchment surface for UI text, with no ornament, no gradient, no dark corners. One crisp upper-left highlight, flat two-step shading, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
+```
+
 ## 3. 指向拼图（1×2）
 
 一次出图，左箭头、右目标框。

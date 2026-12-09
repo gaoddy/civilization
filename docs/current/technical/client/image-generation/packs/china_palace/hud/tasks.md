@@ -24,8 +24,18 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 
 ## 2. 装饰拼图（2×2）
 
+一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
+
 ```text
 A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, warm beige palace paper with thin gold key-fret rules and a small vermilion seal, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm beige paper face with deep vermilion lacquer rim and gold end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, warm beige paper with a vermilion lacquer frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, gold key-fret border with vermilion lacquer corners, completely transparent hollow center, crisp continuous border. Shared style: imperial Chinese palace UI, warm beige #d9c9a8, deep vermilion red, muted gold, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
+```
+
+### 2.1 倒计时牌单独出图（可选）
+
+`GameStatus` 的倒计时、结束招募翻转与战斗中三态共用同一张牌；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 120×44（手机 96×30）。需要单独重出时按下方模板出图，抠绿后严格裁到 512×256 覆盖 `countdown_plate.png`；仍走拼图时把出图回填左下格再跑 `--kind chrome`。中段可读区按 `PLATE_CONTENT` 留白，本包约 80%×68%。prompt 已补，现有图未重出。
+
+```text
+A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a deep vermilion red lacquer frame with thin gold trim, gold floral corner brackets in all four corners, one small gold knotted ornament centered on the top edge rising just above the frame, and two small gold pendant drops on the bottom edge, perfectly mirrored left to right; the middle is warm beige palace paper (#d9c9a8) with fine paper fibres and a very faint vermilion wash. The central 80 percent wide by 68 percent tall is a smooth, even, empty paper surface for UI text, with no ornament, no dark band, no gradient, no dark corners. One crisp upper-left highlight, flat printmaking language, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
 ## 3. 指向拼图（1×2）

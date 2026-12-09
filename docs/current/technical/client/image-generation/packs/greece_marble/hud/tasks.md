@@ -24,8 +24,18 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 
 ## 2. 装饰拼图（2×2）
 
+一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
+
 ```text
 A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, pale marble with a shallow carved Greek-key meander along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, marble face with bronze rim and circular fluted column end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, pale marble with a bronze frame and a small meander frieze, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, bronze border with carved meander corners, completely transparent hollow center, crisp continuous border. Shared style: ancient Greek marble UI, pale grey-beige #d9d3c6 to #c6bfae, bronze-gold, shallow carved relief, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.
+```
+
+### 2.1 倒计时牌单独出图（可选）
+
+`GameStatus` 的倒计时、结束招募翻转与战斗中三态共用同一张牌；运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸，画布 120×44（手机 96×30）。需要单独重出时按下方模板出图，抠绿后严格裁到 512×256 覆盖 `countdown_plate.png`；仍走拼图时把出图回填左下格再跑 `--kind chrome`。中段可读区按 `PLATE_CONTENT` 留白，本包约 80%×72%。prompt 已补，现有图未重出。
+
+```text
+A single rectangular countdown plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: a pale grey-beige marble outer frame with a dark band carrying a shallow carved Greek-key meander, bronze acanthus scroll ornaments at the four corners, perfectly mirrored left to right; the middle is a warm pale marble slab (#d9d3c6 to #c6bfae) with faint veining. The central 80 percent wide by 72 percent tall is a smooth, even, empty marble surface for UI text, with no ornament, no dark band, no gradient, no dark corners. One crisp upper-left highlight, flat engraving language with shallow carved relief, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
 
 ## 3. 指向拼图（1×2）
