@@ -13,6 +13,7 @@ const DETAIL_SIDES := {
 	"minion": ["bottom", "top"],
 	"seller": ["bottom", "top"],
 	"hero": ["left", "right"],
+	"skill": ["top", "bottom"],
 }
 ## 面板宽度令牌：座位详情要比通用详情宽一档，容纳一行战报文案。
 const DETAIL_WIDTHS := {"seat": "seat-detail-width"}
@@ -53,9 +54,11 @@ func _init() -> void:
 func track(card: Control, data: Dictionary) -> void:
 	# 重建时旧行已 queue_free；登记新行前裁掉已释放的条目，避免无限累积。
 	_cards = _cards.filter(func(entry: Variant) -> Variant: return is_instance_valid(entry))
+	# 常驻节点每轮刷新都会重新登记：只更新详情数据，不重复追加与连接。
 	card.set_meta("detail_data", data)
+	if _cards.has(card):
+		return
 	_cards.append(card)
-	# 常驻节点每轮刷新都会重新登记：信号只连一次，避免重复连接告警。
 	if card.has_meta("detail_bound"):
 		return
 	card.set_meta("detail_bound", true)
@@ -259,6 +262,8 @@ func _show_detail(data: Dictionary, anchor: Control) -> void:
 		_render_seller_detail(box)
 	elif kind == "hero":
 		_render_hero_detail(box, data.get("heroId"))
+	elif kind == "skill":
+		_render_skill_detail(box, data)
 	else:
 		_render_minion_detail(box, data.get("minion", {}), width)
 
@@ -308,6 +313,11 @@ func _render_seller_detail(box: VBoxContainer) -> void:
 ## 我方英雄详情：玩法、关联分类与带图标的英雄技能；英雄卡不含科学分类、时代与介绍。
 func _render_hero_detail(box: VBoxContainer, hero_id: Variant) -> void:
 	HeroDetailSection.render(box, hero_id, _kit("hero", {}))
+
+
+## 技能详情：技能名、触发、完整文本、费用与次数，附当前剩余次数与不可用原因。
+func _render_skill_detail(box: VBoxContainer, data: Dictionary) -> void:
+	SkillDetailSection.render(box, data, _kit("skill", data))
 
 
 ## 棋盘随从详情：名称、科学分类、玩法、关联分类与攻击/生命的构成分层。

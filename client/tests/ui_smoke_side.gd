@@ -194,9 +194,10 @@ func _check_icon_button() -> void:
 				and cost_label.get_theme_font_size("font_size") >= UITheme.font_size("font-caption"),
 			"费用角标数字应保持可读的正文级字号",
 		)
+		var frame_overlay := button.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
 		_expect(
-			cost_badge.z_index == 0,
-			"费用角标应留在图标层，不单独抬高层级",
+			frame_overlay != null and cost_badge.z_index > frame_overlay.z_index,
+			"费用角标应压在框体材质之上，不被边框切边",
 		)
 		var button_rect := button.get_global_rect()
 		var badge_rect := cost_badge.get_global_rect()
@@ -612,6 +613,10 @@ func _check_hero_row() -> void:
 	var meta: Control = row.find_child("HeroMeta", true, false)
 	var power: Control = row.find_child("HeroPowerButton0", true, false)
 	_expect(card != null and card.custom_minimum_size == Vector2(84, 84), "英雄行应含 84×84 英雄卡")
+	_expect(
+		card != null and absf(card.get_global_rect().get_center().x - row.get_global_rect().get_center().x) < 1.0,
+		"英雄卡应停在英雄行横向中央",
+	)
 	_expect(row.find_child("GoldTile", true, false) == null, "英雄行不应再显示金币")
 	_expect(meta != null and meta.custom_minimum_size.y == 24, "英雄 meta 行应保持 24 高")
 	_expect(power != null and power.custom_minimum_size == _icon_size(), "英雄技能按钮应取 shop-icon-size 边长")
@@ -756,6 +761,38 @@ func _check_hero_row() -> void:
 		var voyage_text: String = tr("ui.game.side_panel.voyage_status") % [3, 12]
 		_expect(voyage_button.tooltip_text.contains(voyage_text), "七下西洋 tooltip 应显示航程进度")
 		_expect(voyage_button.disabled, "航程进行中七下西洋不可用")
+
+	# 技能悬停详情：详情层接管后不再使用原生 tooltip，面板给出技能名、文本与剩余次数。
+	var detail := DetailLayer.new()
+	detail.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(detail)
+	row.detail = detail
+	row.refresh(_state_for(Protocol.PHASE_RECRUIT, FixtureScript.game_view()))
+	await get_tree().process_frame
+	var active_button: Control = row.find_child("HeroPowerButton0", true, false)
+	var passive_chip: Control = row.find_child("HeroPassive0", true, false)
+	var active_data: Dictionary = active_button.get_meta("detail_data", {}) if active_button != null else {}
+	var passive_data: Dictionary = passive_chip.get_meta("detail_data", {}) if passive_chip != null else {}
+	_expect(
+		str(active_data.get("detail_kind", "")) == "skill",
+		"主动技能应登记技能详情",
+	)
+	_expect(
+		str(passive_data.get("detail_kind", "")) == "skill",
+		"被动技能应登记技能详情",
+	)
+	if active_button != null:
+		_expect(active_button.tooltip_text == "", "详情层接管后主动技能不再使用原生 tooltip")
+		var info := CardDB.skill_info(str(active_data.get("skillId", "")))
+		detail._show_detail(active_data, active_button)
+		await get_tree().process_frame
+		var detail_text := _node_text(detail)
+		_expect(detail_text.contains(str(info.get("name", ""))), "技能详情应显示技能名")
+		_expect(detail_text.contains(str(info.get("text", ""))), "技能详情应显示技能说明")
+		_expect(
+			detail_text.contains(tr("ui.game.side_panel.hero_power_uses") % int(active_data.get("usesLeft", 0))),
+			"技能详情应显示当前剩余次数",
+		)
 	host.queue_free()
 	await get_tree().process_frame
 
@@ -827,6 +864,11 @@ func _check_shop_view() -> void:
 	var reroll: Button = shop.find_child("RerollButton", true, false)
 	var freeze: Button = shop.find_child("FreezeButton", true, false)
 	_expect(actions != null and actions.get_global_rect().size.y == 84, "商店操作行高应为 84")
+	_expect(
+		seller != null and actions != null
+			and absf(seller.get_global_rect().get_center().x - actions.get_global_rect().get_center().x) < 1.0,
+		"售货员应停在操作行横向中央",
+	)
 	_expect(upgrade != null and upgrade.custom_minimum_size == _icon_size(), "升级按钮应取 shop-icon-size 边长")
 	_expect(seller != null and seller is GameHeroCard, "售货员应复用英雄卡组件")
 	_expect(seller != null and seller.custom_minimum_size == Vector2(84, 84), "售货员应为 84×84")

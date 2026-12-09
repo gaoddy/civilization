@@ -62,6 +62,9 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 			badge_prefix + "CostValue",
 		)
 		_cost_badge.name = badge_prefix + "CostBadge"
+		# 框体材质会把自己提到子节点末尾；费用牌压在顶部边线上，必须比框体更高一层，
+		# 否则探出按钮边角的部分会被描边与内阴影切出暗边。
+		_cost_badge.z_index = 1
 		add_child(_cost_badge)
 		_layout_badge(_cost_badge, BadgeSlot.TOP_CENTER_EDGE)
 	_uses_badge = _make_badge(
@@ -222,6 +225,8 @@ func _make_badge(
 	var badge_font := _badge_font_size(badge_side)
 	var badge := UIControls.label("", badge_font, false)
 	badge.name = node_name
+	# 与费用牌一致：角标整体压在框体材质之上，不被边框切边。
+	badge.z_index = 1
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

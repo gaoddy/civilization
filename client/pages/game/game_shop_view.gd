@@ -45,18 +45,17 @@ func _init() -> void:
 	)
 	add_theme_constant_override("separation", UITheme.space("space-none"))
 
-	var actions := HBoxContainer.new()
+	# 操作行以售货员为中间槽，永远停在横向正中；升级与刷新/冻结按内容宽度分列两侧。
+	var actions := CenteredActionRow.new(UITheme.space("space-lg"))
 	actions.name = "ShopActions"
 	actions.custom_minimum_size = Vector2(0, UITheme.stage_metric("hero-card-size"))
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", UITheme.space("space-lg"))
 	add_child(actions)
 
 	_upgrade_button = GameIconButton.new("upgrade", "Upgrade")
 	_upgrade_button.name = "UpgradeButton"
 	_upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit())
-	actions.add_child(_upgrade_button)
+	actions.set_left_slot(_upgrade_button)
 
 	var seller := GameHeroCard.new()
 	seller.name = "SellerTile"
@@ -68,14 +67,14 @@ func _init() -> void:
 		UITheme.playstyle_color("neutral"),
 		SELLER_ART,
 	)
-	actions.add_child(seller)
+	actions.set_center_slot(seller)
 
 	var right := HBoxContainer.new()
 	right.name = "ShopActionRight"
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	# 刷新与冻结之间留出费用角标的外扩量，避免角标压到相邻按钮。
 	right.add_theme_constant_override("separation", UITheme.space("space-md-plus"))
-	actions.add_child(right)
+	actions.set_right_slot(right)
 
 	_reroll_button = GameIconButton.new("reroll", "Reroll")
 	_reroll_button.name = "RerollButton"
