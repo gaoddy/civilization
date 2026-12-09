@@ -159,12 +159,16 @@ static func _draw_remove_member(
 	_line(canvas, rect, Vector2(16.2, 17.6), Vector2(21.4, 17.6), color, stroke)
 
 
-## 圆形方孔钱：外圆加中心方孔，表示金币。
+## 圆形方孔钱：近实心的圆盘加中心方孔，表示金币。
+##
+## 以厚环贴出一枚实心钱币，只让中心方孔透出底色；细线描边在 12–15 px 下会退化成
+## 一圈灰环并丢掉钱币轮廓，因此环宽按网格比例取，`stroke` 只作为最小线宽兜底。
 static func _draw_coin(canvas: CanvasItem, rect: Rect2, color: Color, stroke: float) -> void:
 	var scale := _scale(rect)
 	var center := _map(rect, Vector2(12, 12))
-	canvas.draw_arc(center, 9.0 * scale, 0.0, TAU, ARC_SEGMENTS, color, stroke, true)
-	var half := 3.0 * scale
+	var ring := maxf(4.8 * scale, stroke * 2.0)
+	canvas.draw_arc(center, 8.0 * scale, 0.0, TAU, ARC_SEGMENTS, color, ring, true)
+	var half := 3.4 * scale
 	var hole := PackedVector2Array([
 		center + Vector2(-half, -half),
 		center + Vector2(half, -half),
@@ -172,7 +176,7 @@ static func _draw_coin(canvas: CanvasItem, rect: Rect2, color: Color, stroke: fl
 		center + Vector2(-half, half),
 		center + Vector2(-half, -half),
 	])
-	canvas.draw_polyline(hole, color, stroke, true)
+	canvas.draw_polyline(hole, color, maxf(1.0, 1.6 * scale), true)
 
 
 static func _line(

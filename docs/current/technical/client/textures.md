@@ -22,6 +22,7 @@
 | 立绘（不渲染） | 每个英雄 `client/assets/common/characters/portraits/ch_<id>_full.png`，清单键 `portrait` | 1024×1536 | 运行时不取用；`make assets` 由它派生头像与卡面 | — |
 | 时代纹样 | `client/assets/common/patterns/era_1_pattern.png`、`client/assets/common/patterns/era_2_pattern.png`、`client/assets/common/patterns/era_3_pattern.png`、`client/assets/common/patterns/era_4_pattern.png`、`client/assets/common/patterns/era_5_pattern.png`、`client/assets/common/patterns/era_6_pattern.png`、`client/assets/common/patterns/era_7_pattern.png` | 512×512 | `FrameMaterial.ERA_PATTERNS`，按 `era_index` 取用 | 不铺纹样，只保留时代主色描边 |
 | 英雄技能图标 | 每个英雄技能 `client/assets/common/ui/skill-icons/<id>.png`（66 个） | 128×128 | `SkillIcons.texture(id)` / `SkillIcons.draw()` | `Icons.draw` 的 `hero_power` / `passive_skill` 通用图标 |
+| 金币图标 | `client/assets/common/ui/icons/coin.png` | 256×256 RGBA | `RiverGoldPill.CoinIcon` 内的 `UIArt.texture()` | `Icons.draw` 的 `coin` 矢量圆形方孔钱 |
 
 - 卡面与头像的路径和展示尺寸登记在 `client/assets/common/asset_manifest.json`，`CardDB` 启动时加载为 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`。
 - `portrait` 是派生源而非运行时纹理：当前没有组件调用 `art_path(id, "portrait")`；替换源立绘后重跑 `make assets` 即可更新头像与卡面。
@@ -91,6 +92,7 @@
 | 技能图标控件 | `SkillIcon` | 英雄技能图标 | 自身 `_draw` | `draw_texture_rect` | `client/ui/base/skill_icon.gd` | `client/ui/business/skill_list.gd` |
 | 技能图标按钮 | `GameIconButton._build_icon_layer` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_icon_button.gd` | 商店升级/刷新/冻结、英雄行主动技能 |
 | 被动技能图标格 | `PassiveSkillChip._init` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_hero_row.gd` | 英雄行被动技能 |
+| 金币图标 | `RiverGoldPill.CoinIcon` | 金币图标 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/river_gold_pill.gd` | 对局招募河道中央的 `RecruitGoldTile`，图标在「剩余/上限」右侧 |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
@@ -113,7 +115,8 @@
 4. 换头像：替换 `client/assets/common/characters/avatars/ch_<id>_ava.png`，或替换源立绘后重跑 `make assets`。
 5. 换玩家头像：替换 `client/assets/common/characters/user_avatars/ua_<id>.png`；增删头像文件后重跑 `make content` 更新 `client-content.json` 的 `avatars` 清单，再 `make asset-compress`、`make client-import`。
 6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
-7. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
+7. 换金币图标：替换 `client/assets/common/ui/icons/coin.png`（256×256 RGBA，透明背景），随后 `make asset-compress`、`make client-import`；缺图回退 `Icons` 的 `coin` 矢量图标。
+8. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
 
 ## 5. 自动校验
 

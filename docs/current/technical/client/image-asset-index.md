@@ -1,7 +1,7 @@
 # 客户端图片素材索引
 
 > 状态：已实现
-> 范围：本文登记卡面、售货员头像、英雄头像与立绘之外的 50 张客户端图片，按「页面位置 / 文件名 / 尺寸 / 画面目的 / 构图与裁切 / 重新生成方式」给出整包重出所需的全部信息。纹理槽位、铺图组件与自动校验以 [纹理登记册](textures.md) 为准；卡面、售货员头像与英雄头像见 [纹理登记册](textures.md) §1 与 [卡片封面美术生成](card-cover-art.md)。§2.5 另登记导出与商店素材规格，这些素材不进入客户端包。
+> 范围：本文登记卡面、售货员头像、英雄头像与立绘之外的 51 张客户端图片，按「页面位置 / 文件名 / 尺寸 / 画面目的 / 构图与裁切 / 重新生成方式」给出整包重出所需的全部信息。纹理槽位、铺图组件与自动校验以 [纹理登记册](textures.md) 为准；卡面、售货员头像与英雄头像见 [纹理登记册](textures.md) §1 与 [卡片封面美术生成](card-cover-art.md)。§2.5 另登记导出与商店素材规格，这些素材不进入客户端包。
 
 ## 1. 总览
 
@@ -15,8 +15,9 @@
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机紧凑布局，座位栏围框同法合成 |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` |
+| 金币图标 | `client/assets/common/ui/icons/coin.png` | 256×256 RGBA | 对局页招募河道金币胶囊 `RiverGoldPill` 的 `RiverGoldCoin` | 12–15 px 下可辨认的金色圆形方孔钱 |
 
-- 尺寸为像素实际尺寸；这些图片均为不透明 RGB，不带 alpha 通道。
+- 尺寸为像素实际尺寸；除金币图标外均为不透明 RGB，金币图标带 alpha、背景透明。
 - 页面位置只列为「使用页面 + 节点」，节点创建与铺图参数见 [纹理登记册](textures.md) §2、§3。
 
 ## 2. 逐图说明
@@ -156,6 +157,24 @@
 | Library Hero | 3840×1240 | 必需，主体放在中央 860×380 安全区 |
 | Library Logo | 宽 1280 / 高 720 以内 | 必需，PNG 透明背景，只放 logo |
 
+### 2.6 金币图标
+
+**页面位置**：对局页招募河道中央的金币胶囊；`RiverGoldPill.CoinIcon` 用 `UIArt.texture()` 载入后按控件边长铺满，显示在「剩余/上限」文本右侧，缺图回退 `Icons.draw("coin")` 的矢量钱币。
+
+**画面目的**：在 12–15 px 下仍能认出「金色圆形方孔钱」。矢量细线在该尺寸会退成灰环，因此这一枚用位图，是[图标](../../product/ui/icons.md)里唯一的通用位图例外。
+
+**构图**：正圆金盘 + 深褐外环 + 中心方孔，左上受光、右下压暗的两级平涂，孔沿用深褐倒角。透明背景，无投影、无外发光、无文字、无其它物件。色值 `#ffe7ae`、`#f0c66b`、`#d29e42`、`#7c5117`。
+
+**出图记录**：2026-12-09 用 EvoLink `gpt-image-2.5-flare` 生成，`size 1024x1024`、`quality medium`、`background transparent`、`output_format png`，费用 $0.0126。prompt：
+
+```text
+Game UI icon: a single gold coin, front view, perfectly centered. Chinese ancient cash coin: round gold disc with a small square hole punched in the middle, thick dark-brown ink outline ring, flat two-step shading (bright warm gold upper-left, deeper amber lower-right), one crisp highlight along the upper-left rim. Style: flat vector game icon, limited palette of #ffe7ae, #f0c66b, #d29e42, #7c5117, clean silhouette, high contrast, readable when scaled down to 12 pixels. Transparent background, no shadow, no glow, no text, no border, no extra objects.
+```
+
+**后处理**：按 alpha > 8 求内容外接框（1024 画布上约 780×785），以框心裁 1.06 倍边长的正方形，再按面积平均（子采样 4×4、alpha 加权）降到 256×256，透明背景保持透明。
+
+**重新生成**：替换 `client/assets/common/ui/icons/coin.png` 后执行 `make asset-compress` 与 `make client-import`；验收看桌面 96×24 与手机 80×20 胶囊里的实际显示，不只看放大图。
+
 ## 3. 排除项
 
 | 图片 | 数量与路径 | 说明文档 |
@@ -168,7 +187,7 @@
 
 ## 4. 整包重新生成
 
-1. 程序化背景图重跑脚本：`python3 scripts/gen_ui_assets.py`；应用图标按 §2.5 以 `client/icon.svg` 重新渲染，同名覆盖 `client/icon.png`。
+1. 程序化背景图重跑脚本：`python3 scripts/gen_ui_assets.py`；应用图标按 §2.5 以 `client/icon.svg` 重新渲染，金币图标按 §2.6 重新出图并裁切降采样，同名覆盖原文件。
 2. 三张插画按第 2 节逐张出图，同名覆盖原文件；对局两张必须同批出图并各自保持档位尺寸。
 3. 覆盖后按 [纹理登记册](textures.md) §4 的替换流程执行：`make asset-compress` → `make client-import`；应用图标不在压缩范围内，替换后直接重跑导出。
 4. 运行 `make data-check`，确认纹理登记与实际资源一致。
