@@ -18,6 +18,7 @@
 | 头像块 | 业务 | `Avatar.create`（`client/ui/business/avatar.gd`） | [avatar.md](avatar.md) |
 | 玩家头像 | 业务 | `UserAvatar.create`（`client/ui/business/user_avatar.gd`） | [user-avatar.md](user-avatar.md) |
 | 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [frame-material.md](frame-material.md) |
+| 图标格 | 基础 | `IconTile`（`client/ui/base/icon_tile.gd`） | 本文件 |
 | 头像框 | 基础 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
 | 数值胶囊 | 基础 | `UIControls.pill_label`（`client/ui/base/controls.gd`） | [pill.md](pill.md) |
 | 文字胶囊按钮 | 基础 | `PillButton`（`client/ui/base/pill_button.gd`） | [pill-button.md](pill-button.md) |
@@ -71,8 +72,10 @@
 | 排行榜行 | 页面 | `LeaderboardRow`（`client/pages/leaderboard/leaderboard_row.gd`） | [pages/leaderboard.md](../pages/leaderboard.md) |
 | 结算名次行 / 数据区 / 最终阵容 | 页面 | `ResultRanking` / `ResultStatsSection` / `ResultBoard`（`client/pages/result/`） | [pages/result.md](../pages/result.md) |
 | 对局工具组 | 页面 | `GameToolButtons`（`client/pages/game/game_tool_buttons.gd`） | [pages/game.md](../pages/game.md) |
+| 被动技能标记 | 页面 | `PassiveSkillChip`（`client/pages/game/passive_skill_chip.gd`） | [pages/game.md](../pages/game.md) |
 | 对局状态模态 | 页面 | `GameStatusModal`（`client/pages/game/game_status_modal.gd`） | [game-status-modal.md](game-status-modal.md) |
 | 对局状态块 | 页面 | `GameStatus`（`client/pages/game/game_status.gd`） | [game-status.md](game-status.md) |
+| 河道回合数 | 页面 | `GameTurnBadge`（`client/pages/game/game_turn_badge.gd`） | [pages/game.md](../pages/game.md) |
 | 房间座位矩阵 / 操作栏 / 邀请弹窗 | 页面 | `RoomSeatGrid` / `RoomActionBar` / `RoomInviteDialog`（`client/pages/room/`） | [pages/room.md](../pages/room.md) |
 | 大厅页组件 | 页面 | `LobbyHallImage`、`LobbyPlayerCard`、`LobbyRankCard`、`LobbyQueueCard`、`LobbyLeftActions`、`LobbyQuickActions`、`LobbyNoticeDialog`（`client/pages/lobby/`） | [pages/lobby.md](../pages/lobby.md) |
 | 选英雄覆盖层 / 候选行 / 详情层 | 页面 | `HeroPickOverlay` / `HeroPickList` / `HeroPickCard` / `HeroPickDetailLayer`（`client/pages/game/`） | [pages/game.md](../pages/game.md) |

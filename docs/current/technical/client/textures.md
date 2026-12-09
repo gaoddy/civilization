@@ -94,12 +94,12 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | --- | --- | --- | --- | --- |
 | 河流背景 | `river_band.png` | 1408×96 | `GamePackArt.plate_style()` → `GameRiver` 面板 | `color-surface-sunken` 半透明面 + 上下细线 |
 | 河流样式 | 默认青绿水带；`china_ink` 长城走道；`china_palace` 汉白玉栏杆御道；`greece_marble` 台基带 | — | 同上；底图不再绘制河道带 | — |
-| 当下回合装饰 | `turn_plate.png` | 512×256 | `GameRiver._build_turn_badge()` → `PackPlate` | 不建底板，文字直接落在河道上 |
+| 当下回合装饰 | `turn_plate.png` | 512×256 | `GameTurnBadge` 的 `PackPlate` | 不建底板，文字直接居中在组件内 |
 | 金币胶囊底板 | `gold_plate.png` | 512×256 | `RiverGoldPill` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 倒计时周围装饰 | `countdown_plate.png` | 512×256 | `GameStatus` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 数字字形 | `digits.png` + `digits.fnt` | 512×528，4×3 格（0-9、`.`、`k`）；单色遮罩，em 163 | `GamePackArt.digits_font()`，BMFont 经 `FontFile` 缩放 | 主题字体 |
 | 数字单色化 | `scripts/restyle_pack_digits.py` | RGB 置白，alpha 按亮度保留浮雕 | 数字与中文共用 `font_color` | — |
-| 底板内容区 | `PLATE_CONTENT` | 回合/金币/倒计时底板的可读区比例 | `GamePackArt.plate_content_rect()` / `plate_size_for_content()` / `fit_font_size()` | 缺条目时按整张底板 |
+| 底板内容区 | `PLATE_CONTENT` | 回合/金币/倒计时底板的可读区比例 | `GamePackArt.plate_content_rect()` / `fit_font_size()`；`plate_size_for_content()` 与 `plate_origin_for_content()` 保留为通用底板辅助，回合底板已不再使用 | 缺条目时按整张底板 |
 | 底板文字色 | — | — | `GamePackArt.plate_text_color()` | 主题色 |
 | 边框材质 | `frame.png` | 256×256，中心透明 | `GamePackArt.apply_frame()` 叠在升级/刷新/冻结按钮上 | `FrameMaterial` 黄铜倒角 |
 | 金币图标 | `coin_icon.png` | 256×256 RGBA | `RiverGoldPill.CoinIcon` | `client/assets/common/ui/icons/coin.png`，再回退矢量钱币 |
@@ -133,22 +133,22 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 账号头像区块 | `AccountAvatarSection.setup` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_avatar_section.gd` | 账号页头像编辑区块 |
 | 技能图标取图 | `SkillIcons.texture` / `SkillIcons.draw` | 英雄技能图标 | 由调用方在 `_draw` 铺图 | `draw_texture_rect` | `client/ui/base/skill_icons.gd` | 对局英雄行主动与被动技能图标、技能列表标题行 |
 | 技能图标控件 | `SkillIcon` | 英雄技能图标 | 自身 `_draw` | `draw_texture_rect` | `client/ui/base/skill_icon.gd` | `client/ui/business/skill_list.gd` |
-| 技能图标按钮 | `GameIconButton._build_icon_layer` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_icon_button.gd` | 商店升级/刷新/冻结、英雄行主动技能 |
+| 图标格专属位图 | `IconTile._build` / `_sync_art` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/ui/base/icon_tile.gd` | 商店升级/刷新/冻结、英雄行主动与被动技能 |
 | 资源包 HUD 取图 | `GamePackArt.texture` / `plate_style` / `draw_plate` / `digits_font` / `apply_frame` | 对局页资源包 HUD 贴图 | 由调用方命名 | `STRETCH_SCALE` 或 `draw_texture_rect` | `client/pages/game/game_pack_art.gd` | 河道、回合、金币、倒计时、数字字形、商店按钮与瞄准层 |
-| 资源包底板 | `PackPlate` | 回合绶带、金币胶囊、倒计时牌 | `PackPlate` | 三段绘制：两端等比、中段横向拉伸 | `client/pages/game/pack_plate.gd` | `GameRiver`、`RiverGoldPill`、`GameStatus` |
-| 回合底板 | `GameRiver._build_turn_badge` | 当下回合装饰 | `TurnBadge` | `STRETCH_SCALE` | `client/pages/game/game_river.gd` | 招募与战斗河道 |
+| 资源包底板 | `PackPlate` | 回合绶带、金币胶囊、倒计时牌 | `PackPlate` | 三段绘制：两端等比、中段横向拉伸 | `client/pages/game/pack_plate.gd` | `GameTurnBadge`、`RiverGoldPill`、`GameStatus` |
+| 回合底板 | `GameTurnBadge._build_plate` | 当下回合装饰 | `TurnBadge` | 三段绘制：两端等比、中段横向拉伸 | `client/pages/game/game_turn_badge.gd` | 招募与战斗河道 |
 | 金币图标 | `RiverGoldPill.CoinIcon` | 金币图标 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/river_gold_pill.gd` | 招募河道金币胶囊 |
 | 倒计时底板 | `GameStatus._init` | 倒计时周围装饰 | 标签 `normal` 样式 | `StyleBoxTexture` | `client/pages/game/game_status.gd` | 河道右端状态块 |
-| 商店按钮包图标与边框 | `GameIconButton._sync_icon` / `GamePackArt.apply_frame` | 升级/刷新/冻结图标、边框材质 | `PackIcon` / `PackFrame` | `STRETCH_SCALE` | `client/pages/game/game_icon_button.gd` | 商店升级、刷新、冻结 |
+| 商店按钮包图标与边框 | `IconTile._build` / `GameIconButton._sync_icon` / `GamePackArt.apply_frame` | 升级/刷新/冻结图标、边框材质 | `PackIcon` / `PackFrame` | `STRETCH_SCALE` | `client/ui/base/icon_tile.gd` / `client/pages/game/game_icon_button.gd` | 商店升级、刷新、冻结 |
 | 瞄准层包贴图 | `GameAimLayer._draw_arrow_head` / `_draw_candidate_marks` / `_draw_hover_outline` | 技能指向箭头、指向目标框 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/game_aim_layer.gd` | 战吼待选、英雄技能与随从技能瞄准、手牌拖拽视觉 |
-| 被动技能图标格 | `PassiveSkillChip._init` | 英雄技能图标 | `IconArt` | `STRETCH_SCALE` | `client/pages/game/game_hero_row.gd` | 英雄行被动技能 |
+| 被动技能图标格 | `PassiveSkillChip._init` | 英雄技能图标 | `IconTile` 的 `IconArt` | `STRETCH_SCALE` | `client/pages/game/passive_skill_chip.gd` | 英雄行被动技能 |
 | 金币图标 | `RiverGoldPill.CoinIcon` | 金币图标 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/river_gold_pill.gd` | 对局招募河道中央的 `RecruitGoldTile`，图标在「剩余/上限」右侧 |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。
 - 头像纹理由 `AvatarFrame.set_art` 铺在裁切层索引 0，随框的 `radius-md` 一起裁到圆角；有图时隐藏首字，路径为空或加载失败时恢复首字。
 - 战斗开场侧栏在 `client/pages/game/combat_intro.gd` 取 `avatar` 并调用 `GamePortrait.setup`。
 - 玩家头像由 `UserAvatar.create` 拼 `ua_<id>.png` 后走同一条 `AvatarFrame.set_art` 路径；缺图回退 `ua_default.png`，不显示名字首字。
-- 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；图标按钮与被动技能图标格把位图铺满整枚按钮，放在带 `radius-sm` 圆角裁切的 `IconClip` 内，四角随按钮圆角裁掉、不留内收缝；技能列表图标边长取 `skill-icon-size`。
+- 技能图标按技能 id 拼路径，`SkillIcons` 缓存加载结果（含缺图），缺图回退 `Icons` 的 `hero_power` / `passive_skill`；`IconTile` 把位图铺满整枚按钮，放在带 `radius-sm` 圆角裁切的 `IconClip` 内，四角随按钮圆角裁掉、不留内收缝；技能列表图标边长取 `skill-icon-size`。
 - 手牌卷轴层只在桌面档位创建：贴图按包解析，`_draw` 把它分成左轴 `[0,64)`、纸面 `[64,W-64)`、右轴 `[W-64,W)`；开局 0.55 秒内纸面固定、两轴分别向左向右外移，纸面可见区间同步变宽，结束时三段拼接与整张贴图逐像素一致。材质中卷轴足迹已补成干净纸面，动画期间露出的是纸面而不是残影。
 
 ## 3. 页面挂载点
