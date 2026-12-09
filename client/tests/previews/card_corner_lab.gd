@@ -1,12 +1,14 @@
 extends Node
-## 卡顶栏实验台：直接调用共享 `CardTopRow`，覆盖三档卡宽、五种状态、七种时代与棋盘费用位。
+## 卡面四角实验台：直接调用共享 `CardTopRow` 与 `CardCornerLayer`，覆盖三档卡宽、
+## 五种状态、七种时代与棋盘费用位。
 ##
 ## 入口：
 ##   make ui-preview SETUP=res://tests/previews/card_corner_lab.gd
 ## 一个窗口同时摆 112×146 / 78×102 / 70×91 三档宽：78 与 70 在手机令牌下构建，
 ## 字号与信息区高度和真机一致。
 ##
-## 卡面、信息区、卡框、框体材质、潜行蒙版与顶栏全部走共享层，实验台只负责摆样，
+## 时代在左上、费用或奖励在右上、攻/血在左下与右下；四角共用同一边长与贴边距离。
+## 卡面、信息区、卡框、框体材质、潜行蒙版与四角全部走共享层，实验台只负责摆样，
 ## 因此这里看到的就是卡面实装后的样子。
 
 const CARD_ID := "adam-smith"
@@ -62,7 +64,7 @@ static func build(_opts: Dictionary = {}) -> Node:
 
 
 func _start() -> void:
-	_hud = UIControls.label("时代在左 / 等级居中 / 费用在右", UITheme.font_size("font-body-sm"), false)
+	_hud = UIControls.label("时代左上 / 等级居中 / 费用右上 / 攻血下角，四角等大等距", UITheme.font_size("font-body-sm"), false)
 	_hud.name = "LabHud"
 	_hud.add_theme_color_override("font_color", UITheme.color("color-text"))
 	_hud.add_theme_constant_override("outline_size", 4)
@@ -82,7 +84,7 @@ func _build_section() -> void:
 	section.name = "SectionA"
 	section.add_theme_constant_override("separation", 4)
 	var head := UIControls.label(
-		"卡顶栏 — 时代在左、等级居中、费用在右；只有等级星带胶囊底，星色随时代合金色",
+		"卡面四角 — 时代左上、费用右上、攻/血下角；边长与贴边距离四角一致，等级星居中",
 		UITheme.font_size("font-caption"),
 		false,
 	)

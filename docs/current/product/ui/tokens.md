@@ -125,6 +125,8 @@
 | `card-width` / `-height` | 112 / 146 | 手牌、选择浮层候选与通用卡面（含拖拽占位） |
 | `minion-card-width` / `-height` | 112 / 146 | 棋盘与商店的随从卡（含拖拽占位）；桌面与 `card-*` 相同，手机放大一档到 78 / 102 |
 | `card-cover-inset` | 3 | 卡面美术向内收的距离，保证方形美术的四角落在卡面圆角以内 |
+| `card-corner-side` | 20 | 卡面四角内容（时代、费用/奖励、攻击、生命）的统一边长，手机 18；四角容器 `CardCornerLayer` 与顶栏共用 |
+| `card-corner-inset` | 6 | 四角内容到卡面四边的统一内缩距离，手机 4 |
 | `card-info-height` | 90 | 有介绍时的卡面信息区基础高度，容纳名称与数值；手牌介绍超出时信息区向上扩展 |
 | `card-info-compact-height` | 56 | 无介绍时的卡面信息区高度，只容纳名称与数值 |
 | `hand-card-overlap` | 32 | 手牌相邻卡的交叠宽度；槽位步进 = `card-width - hand-card-overlap`，桌面 80、手机 46，十张单行 |
@@ -159,10 +161,9 @@
 | `aim-outline-width` | 2 | 命中候选呼吸描边的线宽 |
 | `aim-pulse` | 1.2 | 命中候选描边的呼吸周期（秒） |
 | `aim-cross` | 6 | 无效落点叉号的半边长 |
-| `era-glyph-size` | 14 | 卡面顶栏时代象形与费用牌的基准边长；按卡宽缩放并夹在 13–16 |
 
 - 瞄准相关令牌都是小数，统一用 `UITheme.factor` 读取；颜色只用语义层的 `color-accent`、`color-text-muted`、`color-danger`。
-- 数值牌 `StatPlate` 覆盖攻击、血量与花费三种牌面，边长不是独立令牌：攻击与血量按内嵌 Label 的字号推导 `边长 = 字号 + 4`（卡面默认 `font-title` 16 → 20；手牌 `font-body` 14 → 18；紧凑手牌 `font-caption` 11 → 15）；花费牌取所在容器的边长（图标按钮约按钮短边 3/8、卡面顶栏取 `era-glyph-size` 13–16、随从技能角标取按钮短边收一档 12–20），深色圆边固定 2px。
+- 数值牌 `StatPlate` 覆盖攻击、血量与花费三种牌面：卡面攻击与血量由调用方传入 `card-corner-side`（桌面 20、手机 18），字号只决定字形不决定牌面尺寸；卡面费用取同一边长。其他容器仍按容器尺寸推导（图标按钮约按钮短边 3/8、随从技能角标取按钮短边收一档 12–20），深色圆边固定 2px。
 
 ### 5.1 手机基准紧凑值
 
@@ -173,6 +174,8 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `card-width-compact` / `card-height-compact` | 70 / 91 | iPhone 手牌与选择浮层候选卡；保持桌面 112:146 的卡形 |
 | `minion-card-width-compact` / `minion-card-height-compact` | 78 / 102 | iPhone 棋盘与商店的随从卡；比手牌大一档，保持 112:146 的卡形 |
 | `card-info-height-compact` | 60 | iPhone 有介绍时的卡面信息区（手牌） |
+| `card-corner-side-compact` | 18 | iPhone 卡面四角内容的统一边长 |
+| `card-corner-inset-compact` | 4 | iPhone 四角内容到卡面四边的统一内缩距离 |
 | `avatar-rail-compact` | 40 | iPhone 座位行边长兜底值，左栏尺寸未解算时使用；实际边长按栏内宽与人均可用高度解算 |
 | `seat-hp-bar-height-compact` | 4 | iPhone 座位行血量条高度 |
 | `seat-row-gap-compact` | 2 | iPhone 座位行间距 |

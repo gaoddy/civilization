@@ -219,6 +219,9 @@ const SCENARIO := {
 	"card-width": 112,
 	"card-height": 146,
 	"card-cover-inset": 3,
+	# 卡面四角：时代、费用/奖励、攻击与生命共用同一边长与同一贴边距离。
+	"card-corner-side": 20,
+	"card-corner-inset": 6,
 	"card-info-height": 90,
 	"card-info-compact-height": 56,
 	# 随从卡（棋盘与商店）尺寸：手机端比手牌大一档，英雄卡不放大。
@@ -253,6 +256,8 @@ const SCENARIO := {
 	# iPhone 基准（960×540）的对局舞台紧凑值。
 	"card-width-compact": 70,
 	"card-height-compact": 91,
+	"card-corner-side-compact": 18,
+	"card-corner-inset-compact": 4,
 	"card-info-height-compact": 60,
 	"hand-card-overlap-compact": 24,
 	"hero-row-height-compact": 76,
@@ -317,7 +322,6 @@ const SCENARIO := {
 	"aim-outline-width": 2.0,
 	"aim-pulse": 1.2,
 	"aim-cross": 6.0,
-	"era-glyph-size": 14,
 	# 技能列表标题行的方形技能图标边长。
 	"skill-icon-size": 24,
 }

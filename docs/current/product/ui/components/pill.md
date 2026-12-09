@@ -42,4 +42,4 @@
 ## 使用者
 
 - 招募河道的 `RecruitTimerLabel` 倒计时与 `RecruitGoldTile` 金币、战斗河道的 `CombatStatusPill` 与 `CombatGoldTile` 金币；倒计时与战斗中胶囊都由 [对局状态块](game-status.md) 创建，宽度与高度相同。
-- 图标按钮与英雄技能的 `CostBadge` / `UsesBadge` 由 `GameIconButton` 另行绘制（费用牌复用 `StatPlate.COST`）。卡面顶栏的时代象形由 `CardTopRow` 直接绘制、费用牌由子节点 `StatPlate.COST` 绘制，都不使用胶囊底。
+- 图标按钮与英雄技能的 `CostBadge` / `UsesBadge` 由 `GameIconButton` 另行绘制（费用牌复用 `StatPlate.COST`）。卡面时代象形与费用牌分别放进 `CardTopRow` 内的 `CardCornerLayer` 左上、右上槽位（费用为 `StatPlate.COST`），都不使用胶囊底。

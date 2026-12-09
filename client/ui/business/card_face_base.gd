@@ -82,7 +82,7 @@ static func create_face(card_id: String, show_desc: bool, hero := false) -> Cont
 	return face_node
 
 
-## 顶栏：时代在左、等级居中、费用在右，由共享 `CardTopRow` 绘制并压在封面之上。
+## 顶栏：等级星居中，时代在左上、费用或奖励在右上，四角由共享 `CardCornerLayer` 排布。
 ## 等级取卡表 level；棋盘卡没有购买费用，只显示等级星、时代与发动技能费用。
 ## 金色与潜行都不再占顶栏：金色由金框与金色星点表达，潜行由封面蒙版表达。
 static func add_corner_badges(
@@ -95,16 +95,29 @@ static func add_corner_badges(
 	var level := int(entry.get("level", 0))
 	if cost_text == "" and era_id == "" and badge_text == "" and level <= 0:
 		return
-	face_node.add_child(CardTopRow.create(
+	var row := _top_row(face_node)
+	row.configure(
 		level,
 		era_id,
 		cost_text,
 		badge_text,
 		bool(face_node.get_meta("golden", false)),
-	))
+	)
 
 
-## 底部信息区：介绍、居中名称与「攻击 · 类型 · 生命」。
+## 顶栏兼四角容器：卡面已有顶栏时复用它，并始终挪到最上层，
+## 保证角标压在信息区、卡框与框体材质之上。
+static func _top_row(face_node: Control) -> CardTopRow:
+	var row := face_node.get_node_or_null("CardTopRow") as CardTopRow
+	if row == null:
+		row = CardTopRow.create(0)
+		face_node.add_child(row)
+	else:
+		face_node.move_child(row, face_node.get_child_count() - 1)
+	return row
+
+
+## 底部信息区：介绍、居中名称与玩法文字；攻击与生命并入卡面下角。
 ## `show_desc` 为假时不渲染介绍，信息区退回紧凑高度（图鉴卡不显示介绍）。
 ## `fit_desc` 为真时介绍不再截断：信息区向上扩展并按可用空间
 ## 逐档缩小字号与行距，直到整段介绍放下；角标由调用方在信息区之后添加，
@@ -125,7 +138,8 @@ static func add_info(
 	var desc_text := _desc_text(card_id, hero, golden) if show_desc else ""
 	var padding := UITheme.space("space-sm")
 	var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
-	# 手机卡面更窄：名称与数值各收一档，避免「攻击 · 类型 · 生命」挤成省略号。
+	var corner_side := int(CardCornerLayer.side())
+	# 手机卡面更窄：名称收一档，避免挤成省略号；数值牌已并入四角，字号不再影响底行高度。
 	var name_token := "font-caption" if compact else "font-body-sm"
 	var stats_token := "font-body" if compact else "font-title"
 	var desc_font := UITheme.font_size("font-caption")
@@ -136,25 +150,19 @@ static func add_info(
 	)
 	var fitting := desc_text != "" and fit_desc and _can_measure(measure_host)
 	if fitting:
-		# 手牌卡不显示费用/时代之外的封面信息，名称与数值各收一档，把高度让给介绍。
+		# 手牌卡不显示费用/时代之外的封面信息，名称收一档，把高度让给介绍。
 		name_token = "font-caption"
-		stats_token = "font-caption" if compact else "font-body"
 		var face_width := UITheme.stage_metric("card-width") - 2
 		var face_height := UITheme.stage_metric("card-height") - 2
 		var desc_width := face_width - padding * 2
-		# 角标行贴顶：上边距 + 胶囊高度。信息区顶边越过角标底边时由绘制顺序兜底，
-		# 介绍文字从信息区内边距之后开始，正好落在角标下方。
-		var badge_bottom := (
-			1
-			+ UITheme.space("space-xs")
-			+ _line_height(UITheme.font_size("font-caption"), measure_host)
-			+ UITheme.space("space-2xs") * 2
-		)
+		# 角标行贴顶：贴边距离 + 角标边长。信息区内容从自身内边距之后开始，
+		# 正好落在角标下方；不再额外留缝隙，把高度让给手牌介绍。
+		var badge_bottom := int(CardCornerLayer.inset()) + corner_side
 		var max_info := face_height - (badge_bottom - padding)
 		var non_desc := (
 			padding * 2
 			+ _line_height(UITheme.font_size(name_token), measure_host)
-			+ _line_height(UITheme.font_size(stats_token), measure_host)
+			+ corner_side
 			+ UITheme.space("space-2xs") * 2
 		)
 		var fit := _fit_desc(desc_text, desc_width, max_info - non_desc, measure_host)
@@ -205,19 +213,13 @@ static func add_info(
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info_box.add_child(name_label)
 
+	# 底行只承载玩法文字：攻/血已并入四角容器，底行高度固定为角标边长。
 	var stats_row := HBoxContainer.new()
 	stats_row.name = "CardStats"
 	stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_row.custom_minimum_size = Vector2(0, corner_side)
 	stats_row.add_theme_constant_override("separation", UITheme.space("space-2xs"))
 	info_box.add_child(stats_row)
-
-	# 底牌始终创建：文本可能为空或稍后由 `set_stats` 写入，空值时不画装饰。
-	if show_stats:
-		var attack := StatPlate.create(
-			StatPlate.ATTACK, attack_text, UITheme.font_size(stats_token), "CardAttack"
-		)
-		attack.name = "AttackPlate"
-		stats_row.add_child(attack)
 
 	var type_label := UIControls.label(type_text, UITheme.font_size("font-caption"), false)
 	type_label.name = "CardType"
@@ -228,48 +230,37 @@ static func add_info(
 	type_label.add_theme_color_override("font_color", UITheme.color("color-text-muted"))
 	type_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_row.add_child(type_label)
-
-	if show_stats:
-		var health := StatPlate.create(
-			StatPlate.HEALTH, health_text, UITheme.font_size(stats_token), "CardHealth"
-		)
-		health.name = "HealthPlate"
-		stats_row.add_child(health)
 	face_node.add_child(info)
 
+	# 底牌与顶栏共用一个四角容器：先建顶栏（挪到最上层），再把攻/血放进下角槽位。
+	# 文本可能为空或稍后由 `set_stats` 写入，空值时不画装饰。
+	if show_stats:
+		var layer := _top_row(face_node).corner_layer()
+		var font := UITheme.font_size(stats_token)
+		var attack := StatPlate.create(StatPlate.ATTACK, attack_text, font, "CardAttack", corner_side)
+		attack.name = "AttackPlate"
+		layer.put(CardCornerLayer.BOTTOM_LEFT, attack)
+		var health := StatPlate.create(StatPlate.HEALTH, health_text, font, "CardHealth", corner_side)
+		health.name = "HealthPlate"
+		layer.put(CardCornerLayer.BOTTOM_RIGHT, health)
 
-## 无信息条数值：不建 CardInfo 底板，也不渲染名称与玩法，只在卡面底边
+
+## 无信息条数值：不建 CardInfo 底板，也不渲染名称与玩法，只在卡面下角
 ## 左右两端各放一枚攻/血底牌。商店与棋盘卡使用这个入口，立绘因此铺满整卡；
 ## 战斗演示仍通过 `set_stats` 按 `CardAttack` / `CardHealth` 就地改数值。
 static func add_bare_stats(face_node: Control, attack_text: String, health_text: String) -> void:
 	var compact := ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE
 	var stats_token := "font-body" if compact else "font-title"
 	var font := UITheme.font_size(stats_token)
-	var edge := UITheme.space("space-xs")
-	var side := font + 4
+	var side := CardCornerLayer.side()
+	var layer := _top_row(face_node).corner_layer()
 
-	var stats_row := HBoxContainer.new()
-	stats_row.name = "CardStats"
-	stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_row.add_theme_constant_override("separation", UITheme.space("space-2xs"))
-	stats_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	stats_row.offset_left = edge
-	stats_row.offset_right = -edge
-	stats_row.offset_top = -edge - side
-	stats_row.offset_bottom = -edge
-	face_node.add_child(stats_row)
-
-	var attack := StatPlate.create(StatPlate.ATTACK, attack_text, font, "CardAttack")
+	var attack := StatPlate.create(StatPlate.ATTACK, attack_text, font, "CardAttack", side)
 	attack.name = "AttackPlate"
-	stats_row.add_child(attack)
-	# 中间留弹性空白，把攻/血分别推到卡面左右两端。
-	var spacer := Control.new()
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_row.add_child(spacer)
-	var health := StatPlate.create(StatPlate.HEALTH, health_text, font, "CardHealth")
+	layer.put(CardCornerLayer.BOTTOM_LEFT, attack)
+	var health := StatPlate.create(StatPlate.HEALTH, health_text, font, "CardHealth", side)
 	health.name = "HealthPlate"
-	stats_row.add_child(health)
+	layer.put(CardCornerLayer.BOTTOM_RIGHT, health)
 
 
 ## 卡框：三条嵌套描边，压在信息区之上；等级星由顶栏 `CardTopRow` 承载。

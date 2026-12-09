@@ -23,6 +23,7 @@
 | 按钮 | 基础 | `UIControls.styled_button`（`client/ui/base/controls.gd`） | [button.md](button.md) |
 | 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
 | 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
+| 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](../tokens.md) |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
 | 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
 | 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | 本文件 |

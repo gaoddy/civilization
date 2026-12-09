@@ -81,6 +81,7 @@
 | 卡框描边 | 基础 | `CardFrame`（`client/ui/base/card_frame.gd`） | [tokens.md](tokens.md) |
 | 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [components/frame-material.md](components/frame-material.md) |
 | 卡面顶栏 | 业务 | `CardTopRow`（`client/ui/business/card_top_row.gd`） | [tokens.md](tokens.md) |
+| 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](tokens.md) |
 | 数值牌（攻/血/费用） | 基础 | `StatPlate`（`client/ui/base/stat_plate.gd`） | [tokens.md](tokens.md) |
 | 时代象形 | 基础 | `EraGlyph`（`client/ui/base/era_glyph.gd`） | [icons.md](icons.md) |
 | 卡牌图鉴 | 业务 | `CardGallery`（`client/ui/business/card_gallery.gd`） | [components/card-gallery.md](components/card-gallery.md) |

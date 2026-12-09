@@ -1,5 +1,5 @@
 extends "res://tests/smoke_case.gd"
-## 商店卡角标与冻结表现：费用在左上、时代在右上，冻结用整卡蒙层 + 冰晶 + 右下「冻」字。
+## 商店卡角标与冻结表现：时代在左上、费用在右上，冻结用整卡蒙层 + 冰晶 + 右下「冻」字。
 
 
 func _ready() -> void:
@@ -265,6 +265,45 @@ func _ready() -> void:
 				and minion_health_rect.position.y > minion_rect.get_center().y,
 				"攻/血底牌应落在卡面下半部",
 			)
+		# 四角共用同一个容器：四个槽位等大，四个边距等距，内容铺满槽位。
+		var corner_layer := minion_card.find_child("CardCorners", true, false) as CardCornerLayer
+		var minion_face := minion_card.find_child("CardFace", true, false) as Control
+		_expect(corner_layer != null and minion_face != null, "随从卡应有四角容器与卡面")
+		if corner_layer != null and minion_face != null:
+			var face_rect := minion_face.get_global_rect()
+			var side := CardCornerLayer.side()
+			var inset := CardCornerLayer.inset()
+			for corner: String in CardCornerLayer.CORNERS:
+				var slot := corner_layer.slot(corner)
+				_expect(slot != null, "四角容器应有 %s 槽位" % corner)
+				if slot == null:
+					continue
+				_expect(
+					slot.size == Vector2(side, side),
+					"%s 槽位应为 %s，实际 %s" % [corner, Vector2(side, side), slot.size],
+				)
+				var rect := slot.get_global_rect()
+				var horizontal := (
+					rect.position.x - face_rect.position.x
+					if corner in [CardCornerLayer.TOP_LEFT, CardCornerLayer.BOTTOM_LEFT]
+					else face_rect.end.x - rect.end.x
+				)
+				var vertical := (
+					rect.position.y - face_rect.position.y
+					if corner in [CardCornerLayer.TOP_LEFT, CardCornerLayer.TOP_RIGHT]
+					else face_rect.end.y - rect.end.y
+				)
+				_expect(
+					is_equal_approx(horizontal, inset) and is_equal_approx(vertical, inset),
+					"%s 应贴边 %s，实际 横 %s / 纵 %s" % [corner, inset, horizontal, vertical],
+				)
+				_expect(slot.get_child_count() == 1, "%s 应有一枚角标内容" % corner)
+				if slot.get_child_count() == 1:
+					var content := slot.get_child(0) as Control
+					_expect(
+						content != null and content.size == Vector2(side, side),
+						"%s 的角标内容应铺满槽位" % corner,
+					)
 
 	# 14 个玩法色互不重复，封面均由玩法色压暗得到。
 	_expect(UITheme.PLAYSTYLE_COLOR.size() == 14, "玩法色表应有 14 个键")
@@ -296,10 +335,15 @@ func _ready() -> void:
 		_expect(card.find_child("CardInfo", true, false) == null, "%s 不应有信息条底板" % card_id)
 		_expect(card.find_child("CardName", true, false) == null, "%s 不应显示卡名" % card_id)
 		_expect(card.find_child("CardType", true, false) == null, "%s 不应显示玩法" % card_id)
-		if CardText.has_stats(CardDB.card(card_id)):
-			_expect(card.find_child("CardStats", true, false) != null, "%s 应保留攻/血数值" % card_id)
-		else:
-			_expect(card.find_child("CardStats", true, false) == null, "%s 不应有攻/血数值行" % card_id)
+		var has_stats := CardText.has_stats(CardDB.card(card_id))
+		_expect(
+			(card.find_child("AttackPlate", true, false) != null) == has_stats,
+			"%s 的攻击底牌应与身材一致" % card_id,
+		)
+		_expect(
+			(card.find_child("HealthPlate", true, false) != null) == has_stats,
+			"%s 的血量底牌应与身材一致" % card_id,
+		)
 
 	# 图鉴卡显示玩法、不显示效果文本；信息区为紧凑高度。
 	var gallery_tile := GalleryCardTile.new("adam-smith")
