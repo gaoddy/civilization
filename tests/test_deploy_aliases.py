@@ -53,13 +53,13 @@ class DeployAliasTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("ssh root@example", proc.stdout)
 
-    def test_smoke_dev_resolves_gateway_without_cert_check(self):
-        """dev 无内网 DNS 且网关自签：smoke 从集群取地址并跳过证书校验。"""
+    def test_smoke_dev_uses_local_gateway_nodeport(self):
+        """dev 无内网 DNS、网关自签且 443 归 nginx：smoke 直连本机 NodePort 并跳过校验。"""
         proc = self._run_make(["-n", "deploy-smoke-dev"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("--resolve civilization.dev.platform.internal:443:", proc.stdout)
+        self.assertIn("--resolve civilization.dev.platform.internal:32715:127.0.0.1", proc.stdout)
         self.assertIn("-k ", proc.stdout)
-        self.assertIn("platform-dev get gateway platform-gateway", proc.stdout)
+        self.assertIn("https://civilization.dev.platform.internal:32715/healthz", proc.stdout)
 
     def test_smoke_prod_uses_dns_and_cert_check(self):
         proc = self._run_make(["-n", "deploy-smoke-prod"])

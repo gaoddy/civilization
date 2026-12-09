@@ -2,7 +2,7 @@
 # ENV 是部署环境（dev / prod），与客户端构建的 ENV/env 相互独立。
 
 ENV ?= dev
-SERVER ?= root@dell.local
+SERVER ?= root@satori.host
 DEPLOY_CHART ?= deploy/helm/civilization-server
 DEPLOY_VALUES ?= deploy/helm/values.$(ENV).yaml
 DEPLOY_NAMESPACE ?= $(if $(filter prod,$(ENV)),civilization,civilization-dev)
@@ -45,13 +45,16 @@ deploy-rollout: deploy-check-env
 deploy-status: deploy-check-env
 	ssh $(SERVER) "kubectl get pods,service,httproute -n $(DEPLOY_NAMESPACE) -l app.kubernetes.io/name=civilization-server"
 
-# dev 节点没有 *.platform.internal 的 DNS，且 dev Gateway 用自签证书：
-# 直连集群内网关地址并跳过证书校验；prod 仍走 DNS 与正常证书校验。
-DEPLOY_GATEWAY_NS ?= platform-dev
-DEPLOY_SMOKE_CURL ?= $(if $(filter dev,$(ENV)),-k --resolve $(DEPLOY_HOST):443:$$(kubectl -n $(DEPLOY_GATEWAY_NS) get gateway platform-gateway -o jsonpath="{.status.addresses[0].value}"),)
+# satori 节点没有 *.platform.internal 的 DNS，443 由宿主 nginx 占用，且 dev Gateway
+# 用自签证书：smoke 直连本机 NodePort 并跳过证书校验。NodePort 由 platform 仓库
+# deploy/profiles/satori-dev/envoyproxy-address.yaml 固定为 32715，与 nginx 反代一致。
+# prod 仍走 DNS 与正常证书校验。
+DEPLOY_DEV_SMOKE_PORT ?= 32715
+DEPLOY_SMOKE_CURL ?= $(if $(filter dev,$(ENV)),-k --resolve $(DEPLOY_HOST):$(DEPLOY_DEV_SMOKE_PORT):127.0.0.1,)
+DEPLOY_SMOKE_URL ?= $(if $(filter dev,$(ENV)),https://$(DEPLOY_HOST):$(DEPLOY_DEV_SMOKE_PORT),https://$(DEPLOY_HOST))
 
 deploy-smoke: deploy-check-env
-	ssh $(SERVER) 'curl -fsS $(DEPLOY_SMOKE_CURL) https://$(DEPLOY_HOST)/healthz && curl -fsS $(DEPLOY_SMOKE_CURL) https://$(DEPLOY_HOST)/readyz'
+	ssh $(SERVER) 'curl -fsS $(DEPLOY_SMOKE_CURL) $(DEPLOY_SMOKE_URL)/healthz && curl -fsS $(DEPLOY_SMOKE_CURL) $(DEPLOY_SMOKE_URL)/readyz'
 
 deploy: deploy-check-env deploy-image deploy-load deploy-preflight deploy-apply deploy-rollout deploy-smoke
 
