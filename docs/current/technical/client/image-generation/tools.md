@@ -42,6 +42,7 @@ evolink download TASK_ID --output /absolute/output.png --json
 | 回合底板（单独出图） | `doubao-seedream-5.5` | `3072×1536`（2:1 像素格式，按 3K 档计费） | 512×256 | 抠绿按 alpha 收紧后缩放到 512×256 | 2026-12-10 |
 | 指向拼图 | `doubao-seedream-5.5` | `16:9`、`quality=2K`（2816×1584） | 256×128 / 384×384 | 按左右两半裁切后缩放 | 2026-12-10 |
 | 河流长条 | `doubao-seedream-5.5` | `16:9`、`quality=2K`（2816×1584） | 1408×96 | 抠绿后按 alpha 收紧 | 2026-12-10 |
+| 商店/棋盘区域覆盖层 | `doubao-seedream-5.5` | `3328×632`（832×158 的 4×，约 5.27:1） | 928×158 | 抠绿后按固定画布缩放到 832×158，再复制左右 48px 角饰带 | 2026-12-10 |
 | 数字图集 | `doubao-seedream-5.5` | `1:1`、`quality=2K`（2048×2048）方形拼图 | 512×528 | 抠绿后按格裁切 | 2026-12-10 |
 | 手牌卷轴（整条） | `gemini-nano-banana-3` | `aspect_ratio 6:1`（实际 16:9）、`resolution 2K` | 1164×176 | 抠绿后按轴/纸拆分重拼 | 2026-12-10 |
 | 大厅主视觉 | 未登记 | 1600×1000 | 1600×1000 | 1× | 2026-11-27 |
@@ -62,6 +63,7 @@ evolink download TASK_ID --output /absolute/output.png --json
 | 指向 | 1×2 | 箭头、目标框 | `--kind aim` |
 | 河流 | 整张 | 河道长条 | `--kind river` |
 | 数字 | 4×3 | `0-9`、`.`、`k` | `--kind digits` |
+| 四包图标与边框 | 4×4 | 四包升级/刷新/冻结与方形边框 | `--kind packs --out client/assets` |
 | 技能图标 | 3×3 / 2×2 | 英雄技能 | 按行数均分 |
 
 - 全部生成图一律纯绿底 `#00ff00`，包括页面背景与对局底图；主体完整落在绿幕内。`scripts/crop_pack_hud_sheet.py` 按绿通道主导度 `g - max(r, b)` 抠 alpha（容差 10–48），不要求像素值为纯绿。

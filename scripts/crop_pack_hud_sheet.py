@@ -7,6 +7,8 @@
 用法：
     python3 scripts/crop_pack_hud_sheet.py --sheet 拼图.png --kind icons --out 输出目录
     python3 scripts/crop_pack_hud_sheet.py --sheet 长条.png --kind river --out 输出目录
+    python3 scripts/crop_pack_hud_sheet.py --sheet 四包拼图.png --kind packs --out client/assets
+    python3 scripts/crop_pack_hud_sheet.py --sheet 四包底板拼图.png --kind plates --out client/assets
 
 依赖 Pillow 与 numpy；本机没有时用 uv 运行：
     uv run --with pillow --with numpy python scripts/crop_pack_hud_sheet.py ...
@@ -21,6 +23,14 @@ from PIL import Image
 # 绿幕阈值：d = g - max(r, b)，绿色主导度越高越接近背景。
 KEY_LOW = 10.0
 KEY_HIGH = 48.0
+
+# 四包合并出图的行序与落点：`--out` 指 `client/assets` 时由这些相对目录拼出。
+PACK_DIRS = [
+    "common/ui/hud",
+    "packs/china_ink/common/ui/hud",
+    "packs/china_palace/common/ui/hud",
+    "packs/greece_marble/common/ui/hud",
+]
 
 # 象限与切分顺序对应的输出文件与目标尺寸。
 LAYOUTS = {
@@ -62,6 +72,31 @@ LAYOUTS = {
         "grid": (4, 3),
         "cell": (128, 176),
         "files": [("digits.png", (512, 528))],
+    },
+    # 四包合并：4 行 × 4 列，每行一个包，列序为升级、刷新、冻结、方形边框。
+    # 行序固定 default / china_ink / china_palace / greece_marble；`--out` 指
+    # `client/assets`，落点由行内的相对目录拼出，一次出图覆盖四包同名槽位。
+    "packs": {
+        "cells": ["packs"],
+        "rows": PACK_DIRS,
+        "columns": [
+            ("icon_upgrade.png", (256, 256)),
+            ("icon_reroll.png", (256, 256)),
+            ("icon_freeze.png", (256, 256)),
+            ("frame.png", (256, 256)),
+        ],
+    },
+    # 四包底板合并：与 `packs` 同为 4 行 × 4 列，行序相同，列序换成
+    # 回合、金币、倒计时、方形边框。前三列格内是 2:1 横牌，收紧后仍是 2:1。
+    "plates": {
+        "cells": ["packs"],
+        "rows": PACK_DIRS,
+        "columns": [
+            ("turn_plate.png", (512, 256)),
+            ("gold_plate.png", (512, 256)),
+            ("countdown_plate.png", (512, 256)),
+            ("frame.png", (256, 256)),
+        ],
     },
 }
 
@@ -176,6 +211,38 @@ def crop_grid(source: Image.Image, layout: dict, out: pathlib.Path) -> int:
     return 0
 
 
+def crop_packs(source: Image.Image, layout: dict, out: pathlib.Path, inset: int) -> int:
+    """按行分资源包、按列分槽位等分，落到各包自己的 HUD 目录。
+
+    `packs`（图标与边框）与 `plates`（底板四件）共用这条路径：行数取 `rows`、
+    列数取 `columns`，每格按 alpha 收紧后缩放到登记尺寸。
+    """
+    rows = layout["rows"]
+    columns = layout["columns"]
+    width, height = source.size
+    for row_index, relative in enumerate(rows):
+        target = out / relative
+        target.mkdir(parents=True, exist_ok=True)
+        for column_index, (file_name, size) in enumerate(columns):
+            left = round(width * column_index / len(columns))
+            right = round(width * (column_index + 1) / len(columns))
+            top = round(height * row_index / len(rows))
+            bottom = round(height * (row_index + 1) / len(rows))
+            trimmed = trim_alpha(source.crop((left, top, right, bottom)))
+            if inset > 0:
+                cell_width, cell_height = trimmed.size
+                apply_inset = min(inset, cell_width // 2 - 1, cell_height // 2 - 1)
+                if apply_inset > 0:
+                    trimmed = trimmed.crop(
+                        (apply_inset, apply_inset, cell_width - apply_inset, cell_height - apply_inset)
+                    )
+            resized = trimmed.resize(size, Image.Resampling.LANCZOS)
+            path = target / file_name
+            resized.save(path)
+            print(f"{path} {resized.size[0]}x{resized.size[1]}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sheet", required=True, type=pathlib.Path)
@@ -193,6 +260,8 @@ def main() -> int:
     source = key_green(Image.open(args.sheet))
     if layout["cells"][0] == "grid":
         return crop_grid(source, layout, args.out)
+    if layout["cells"][0] == "packs":
+        return crop_packs(source, layout, args.out, args.inset)
     cells = split_cells(source, layout["cells"][0])
     if len(cells) != len(layout["files"]):
         parser.error(f"{args.kind} 需要 {len(layout['files'])} 个切块，实际 {len(cells)}")

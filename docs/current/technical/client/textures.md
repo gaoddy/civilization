@@ -139,7 +139,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 回合底板 | `GameTurnBadge._build_plate` | 当下回合装饰 | `TurnBadge` | 三段绘制：两端等比、中段横向拉伸 | `client/pages/game/game_turn_badge.gd` | 招募与战斗河道 |
 | 金币图标 | `RiverGoldPill.CoinIcon` | 金币图标 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/river_gold_pill.gd` | 招募河道金币胶囊 |
 | 倒计时底板 | `GameStatus._init` | 倒计时周围装饰 | 标签 `normal` 样式 | `StyleBoxTexture` | `client/pages/game/game_status.gd` | 河道右端状态块 |
-| 商店按钮包图标与边框 | `IconTile._build` / `GameIconButton._sync_icon` / `GamePackArt.apply_frame` | 升级/刷新/冻结图标、边框材质 | `PackIcon` / `PackFrame` | `STRETCH_SCALE` | `client/ui/base/icon_tile.gd` / `client/pages/game/game_icon_button.gd` | 商店升级、刷新、冻结 |
+| 商店按钮包图标与边框 | `IconTile._build` / `GameIconButton._sync_icon` / `GamePackArt.apply_frame` | 升级/刷新/冻结图标、边框材质 | `IconArt` / `PackFrame` | `STRETCH_SCALE` | `client/ui/base/icon_tile.gd` / `client/pages/game/game_icon_button.gd` | 商店升级、刷新、冻结 |
 | 瞄准层包贴图 | `GameAimLayer._draw_arrow_head` / `_draw_candidate_marks` / `_draw_hover_outline` | 技能指向箭头、指向目标框 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/game_aim_layer.gd` | 战吼待选、英雄技能与随从技能瞄准、手牌拖拽视觉 |
 | 被动技能图标格 | `PassiveSkillChip._init` | 英雄技能图标 | `IconTile` 的 `IconArt` | `STRETCH_SCALE` | `client/pages/game/passive_skill_chip.gd` | 英雄行被动技能 |
 | 金币图标 | `RiverGoldPill.CoinIcon` | 金币图标 | 自身 `_draw` | `draw_texture_rect` | `client/pages/game/river_gold_pill.gd` | 对局招募河道中央的 `RecruitGoldTile`，图标在「剩余/上限」右侧 |

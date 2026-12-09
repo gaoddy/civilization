@@ -57,30 +57,41 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 ### 2.6 商店与棋盘区域提示（可选，未接入）
 
-商店（`GameShopView`）与棋盘（`GameRecruitView`）各出 1 张宽幅透明覆盖层，压在页面分区材质之上：只在四角与外缘放极低对比的材质提示，中央完全不画，抠绿后透出底图；不改变分区材质本身，也不新增面板底色。
+商店（`GameShopView`）与棋盘（`GameRecruitView`）各出 1 张宽幅透明覆盖层，压在 7 张随从卡的卡行上：卡区宽度等于 7 张牌（桌面 `7×112 + 6×8 = 832`），左右各 48px 角饰带，成品 928×158；高度为卡高 146 再加上下各 6px 露边（158）；上下两条 6px 带落在现有舞台间隙内，不改变商店/棋盘块高。中央 146px 高、832 宽的卡牌区完全不画，抠绿后透出底图；角饰带在卡区之外，不被卡牌遮挡。
 
 | 项 | 商店区域 | 棋盘区域 |
 | --- | --- | --- |
-| 成品尺寸 | 1536×192（8:1） | 1536×192（8:1） |
+| 成品尺寸 | 928×158（7 张牌卡区 832 + 左右各 48px 角饰带） | 928×158（同左） |
 | 取图路径（预留） | `client/assets/packs/china_ink/common/ui/hud/shop_region.png` | `client/assets/packs/china_ink/common/ui/hud/board_region.png` |
-| 运行时 | 未接入；接入时按区域矩形拉伸，覆盖层整体透明度建议 0.25–0.35 | 同左 |
-| 出图 | 纯绿 `#00ff00` 底，抠绿后按 1536×192 固定画布裁剪，**不按 alpha 收紧** | 同左 |
+| 运行时 | 未接入；接入时按 928 宽居中、卡区 832 居中、上下各伸出 6px，覆盖层整体透明度建议 0.25–0.35 | 同左 |
+| 出图 | 纯绿 `#00ff00` 底，抠绿后按 832×158 固定画布裁剪，**不按 alpha 收紧**；再左右各复制 48px 角饰带，成品 928×158 | 同左 |
 
-- 中央 86%×76% 必须整片纯绿，抠绿后完全透明；所有颜料只落在四边外缘 7%（宽）/12%（高）以内与四角。
-- 提示要像水印：低对比、低亮度，不与宣纸、卡牌、白字抢视线；外缘线在中点断开，不连成整框。
-- 不画文字、数字、图标、主体、渐变、投影、发光；除四角与短边线外没有其他元素。
+- 只有顶部 6px 与底部 6px 两条带内保留颜料；y=6 到 y=152 的整幅卡牌区，以及图案之间的空隙，全部纯绿抠成透明。
+- 左右各 48px 角饰带复制自出图层的两端，位于卡区之外；卡牌覆盖 x=48–880，角饰带不被卡牌遮挡。
+- 任何装饰不得高于 6px：四角各一枚横向小饰，外缘线只走上下两条带；不画左右竖边、内框、色带或蒙层。
+- 提示要像水印：低对比、低亮度，不与宣纸、卡牌、白字抢视线；上下外缘线在中点断开，不连成整框。
+- 不画文字、数字、图标、主体、渐变、投影、发光；除上下两条带内的图案外没有其他元素。
 
 商店 prompt：
 
 ```text
-A wide, extremely subtle decorative overlay strip for the shop region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 8:1 aspect ratio, flat orthographic front view, no perspective, Chinese ink-wash dialect. All pigment is confined to the outer 7 percent of the width and the outer 12 percent of the height, plus four small corner motifs; the entire central 86 percent wide by 76 percent tall, and every other area between the motifs, is flat pure green with no pigment, no gradient, no texture, so it keys to fully transparent. Four corners: a tiny cinnabar seal square with one very short dry-brush ink stroke, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom edges only: a faint ink hairline with dry-brush breaks that thins into sparse dashes and stops 30 percent from each corner, never meeting in the middle. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over xuan paper without competing with cards or white text. The final asset is exactly 1536 pixels wide and 192 pixels tall; crop strictly to this exact pixel size without scaling or distortion. Crisp clean cut-out edges against the green background.
+A wide, extremely subtle decorative overlay strip for the shop region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 3328:632 aspect ratio, flat orthographic front view, no perspective. Only the top 24 pixels and the bottom 24 pixels of the 632-pixel-tall canvas carry pigment; every pixel between y=24 and y=608, across the full 3328-pixel width, and all space between the ornament strokes, is flat pure green with no pigment, no gradient, no texture, so every non-decorative pixel keys to fully transparent. All ornament is no taller than 24 pixels and stays inside the top and bottom bands; there is no vertical side border, no side ornament, no inner frame, no tint band, no filled panel, no mask, no gradient and no texture outside the thin ornament strokes. Four corners: a tiny flattened cinnabar seal square with one very short dry-brush ink stroke, flattened to fit within the 24-pixel band, at the left and right ends of the top and bottom bands, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom bands only: a faint ink hairline with dry-brush breaks that thins into sparse dashes, no taller than 24 pixels, broken at the exact middle, stopping 30 percent from each corner, never forming a closed frame. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over cold grey xuan paper without competing with cards or white text. The generated canvas is exactly 3328 pixels wide and 632 pixels tall; keep the composition exactly 3328:632. The final asset will be cropped strictly to 832 pixels wide by 158 pixels tall afterward, without changing the composition. Crisp clean cut-out edges against the green background.
 ```
 
 棋盘 prompt：
 
 ```text
-A wide, extremely subtle decorative overlay strip for the player board region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 8:1 aspect ratio, flat orthographic front view, no perspective, Chinese ink-wash dialect. All pigment is confined to the outer 7 percent of the width and the outer 12 percent of the height, plus four small corner motifs; the entire central 86 percent wide by 76 percent tall, and every other area between the motifs, is flat pure green with no pigment, no gradient, no texture, so it keys to fully transparent. Four corners: a tiny ink-drawn four-point star with one very short cinnabar seal stroke, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom edges only: a faint ink-wash hairline broken at the exact middle, stopping 30 percent from each corner, never forming a closed frame. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over xuan paper without competing with cards or white text. The final asset is exactly 1536 pixels wide and 192 pixels tall; crop strictly to this exact pixel size without scaling or distortion. Crisp clean cut-out edges against the green background.
+A wide, extremely subtle decorative overlay strip for the player board region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 3328:632 aspect ratio, flat orthographic front view, no perspective. Only the top 24 pixels and the bottom 24 pixels of the 632-pixel-tall canvas carry pigment; every pixel between y=24 and y=608, across the full 3328-pixel width, and all space between the ornament strokes, is flat pure green with no pigment, no gradient, no texture, so every non-decorative pixel keys to fully transparent. All ornament is no taller than 24 pixels and stays inside the top and bottom bands; there is no vertical side border, no side ornament, no inner frame, no tint band, no filled panel, no mask, no gradient and no texture outside the thin ornament strokes. Four corners: a tiny flattened ink-drawn four-point star with one very short cinnabar seal stroke, flattened to fit within the 24-pixel band, at the left and right ends of the top and bottom bands, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom bands only: a faint ink hairline with dry-brush breaks that thins into sparse dashes, no taller than 24 pixels, broken at the exact middle, stopping 30 percent from each corner, never forming a closed frame. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over cold grey xuan paper without competing with cards or white text. The generated canvas is exactly 3328 pixels wide and 632 pixels tall; keep the composition exactly 3328:632. The final asset will be cropped strictly to 832 pixels wide by 158 pixels tall afterward, without changing the composition. Crisp clean cut-out edges against the green background.
 ```
+
+出图记录（2026-12-10，`doubao-seedream-5.5`，画布 `3328×632`，成品 `832×158`；quote `00d2bdbb-7d71-47c9-bfab-dfa92ab8d467`，client_request_id `cli-33f558d1-98ee-40e6-8fb0-8dbbf0b52582`）：
+
+| 区域 | task |
+| --- | --- |
+| 商店 | `task-unified-1796855844-foi9hz3h` |
+| 棋盘 | `task-unified-1796855844-qlwiw1j7` |
+
+出图层仍为 832×158（卡区）；出图后左右各复制 48px 角饰带，成品 928×158，卡区 832 居中。本轮记录中的 task 对应 832 层。
 
 ## 3. 桌面手牌卷轴
 

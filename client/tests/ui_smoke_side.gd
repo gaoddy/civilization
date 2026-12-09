@@ -1570,6 +1570,33 @@ func _check_countdown_flip() -> void:
 		"点击翻转后的倒计时应发出结束招募意图，实际 %s" % [captured],
 	)
 
+	# 结束招募显示同一张底板，按钮只叠半透明强调色；不可用时压暗并禁用。
+	_expect(flip.find_child("PackPlate", true, false) != null, "结束招募应显示倒计时底板")
+	var flip_style := end_button.get_theme_stylebox("normal") as StyleBoxFlat
+	_expect(
+		flip_style != null
+			and is_equal_approx(flip_style.bg_color.a, GameStatus.FLIP_TINT),
+		"结束招募应叠 %.2f 强调色，实际 %s"
+			% [
+				GameStatus.FLIP_TINT,
+				"null" if flip_style == null else str(flip_style.bg_color.a),
+			],
+	)
+	var status := flip as GameStatus
+	status.set_end_recruit(true, false, end_button.text)
+	var dimmed := end_button.get_theme_stylebox("disabled") as StyleBoxFlat
+	_expect(end_button.disabled, "结束招募不可用时应禁用按钮")
+	_expect(
+		dimmed != null
+			and is_equal_approx(dimmed.bg_color.a, GameStatus.FLIP_TINT_DISABLED),
+		"结束招募禁用时应叠 %.2f 黑色遮罩，实际 %s"
+			% [
+				GameStatus.FLIP_TINT_DISABLED,
+				"null" if dimmed == null else str(dimmed.bg_color.a),
+			],
+	)
+	status.set_end_recruit(true, true, end_button.text)
+
 	await _push_motion(instance, Vector2(-40, -40))
 	_expect(timer.visible and not end_button.visible, "移出倒计时区域应恢复剩余时间")
 	await _unmount(instance)

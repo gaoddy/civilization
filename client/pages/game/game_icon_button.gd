@@ -92,16 +92,15 @@ func _init(
 	_sync_icon()
 
 
-## 取图：技能位图铺满，缺图时取包内贴图内收，再缺图由矢量图标兜底。
+## 取图：技能位图优先，缺图取包内贴图，两者都按整格铺满；再缺图由矢量图标兜底。
 func _sync_icon() -> void:
 	if _tile == null:
 		return
 	var skill_texture := SkillIcons.texture(skill_id)
-	_tile.art_texture = skill_texture
-	_tile.inset_texture = (
-		GamePackArt.texture(pack_icon)
-		if skill_texture == null and pack_icon != ""
-		else null
+	_tile.art_texture = (
+		skill_texture
+		if skill_texture != null
+		else (GamePackArt.texture(pack_icon) if pack_icon != "" else null)
 	)
 
 
