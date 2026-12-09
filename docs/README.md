@@ -6,7 +6,7 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| [versions/](versions/README.md) | 未实现版本的规划与目标形态 |
+| [versions/](versions/README.md) | 版本规划、目标形态与进行中的版本记录 |
 | [current/](current/README.md) | 当前代码已实现的状态；只写现状，不复制版本规划 |
 | [releases/](releases/README.md) | 已发布版本的更新内容 |
 | [decisions/](decisions/README.md) | 跨版本的已采用决策与已否决请求 |
@@ -22,7 +22,7 @@
 | 版本 | 状态 | 文档 |
 | --- | --- | --- |
 | v0.1 | 已完成 | [v0.1](versions/v0.1/README.md) |
-| v0.2 | 规划中 | [v0.2](versions/v0.2/README.md) |
+| v0.2 | 开发中 | [v0.2](versions/v0.2/README.md) |
 | v0.3 | 规划中 | [v0.3](versions/v0.3/README.md) |
 
 版本状态与后续版本的内容增量见[版本总览](versions/README.md)。
@@ -34,7 +34,3 @@
 | [版本路线与风险](version-roadmap.md) | 开发顺序、里程碑、各版本内容增量、风险与止损线 |
 | [销量预测](sales-forecast.md) | 分档销量预测、四层预测方法与达成目标的执行清单 |
 | [销量预测外部数据](sales-forecast-sources.md) | 预测引用的外部数据、原始值、获取方式与已知偏差 |
-
-## 数据与校验
-
-卡牌实体文档是唯一数据源，索引于[卡牌索引](current/product/content/entities/cards/README.md)；51 张英雄卡在 `content/entities/heroes/` 单独索引于[英雄卡索引](current/product/content/entities/heroes/README.md)；一致性由 `python3 scripts/validate_docs.py` 校验。

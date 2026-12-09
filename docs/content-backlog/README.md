@@ -42,6 +42,9 @@
 | [诺贝尔奖得主与获奖理由](nobel-laureates.md) | 1901–2026 年六奖全部得主与官方英文获奖理由 |
 | [诺贝尔奖得主与获奖理由（中文版）](nobel-laureates-zh.md) | 同一名单的中文译本，供中文阅读与内容设计使用 |
 | [卡牌与机制增强设计指导](design-guidance.md) | 后续内容设计：可玩性、探索性、娱乐性优先，星级不设上限，附跨流派配合方法 |
+| [原型流派分析](archetype-analysis.md) | 现有卡池的流派原型、强度与补强方向 |
+| [卡牌优化分析](card-optimization-analysis.md) | 逐卡可玩性与定位问题、优化候选与取舍 |
+| [头足纲新卡设计](new-cards-cephalopod.md) | 头足纲玩法的新卡草案、机制与数值 |
 
 - 库存中的设计均为草案，未排期、未进入卡池；落地时以 `python3 scripts/validate_docs.py` 与 `make data-check` 为准。
 - 库存与上线池的落地机制：卡牌 front matter 的 `in_shop_pool` 缺省为 `false`，新卡默认只进库存；挑选上线时改为 `true`。

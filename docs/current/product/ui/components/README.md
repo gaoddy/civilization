@@ -20,6 +20,7 @@
 | 框体材质 | 基础 | `FrameMaterial`（`client/ui/base/frame_material.gd`） | [frame-material.md](frame-material.md) |
 | 头像框 | 基础 | `AvatarFrame`（`client/ui/base/avatar_frame.gd`） | [avatar-frame.md](avatar-frame.md) |
 | 数值胶囊 | 基础 | `UIControls.pill_label`（`client/ui/base/controls.gd`） | [pill.md](pill.md) |
+| 文字胶囊按钮 | 基础 | `PillButton`（`client/ui/base/pill_button.gd`） | [pill-button.md](pill-button.md) |
 | 按钮 | 基础 | `UIControls.styled_button`（`client/ui/base/controls.gd`） | [button.md](button.md) |
 | 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [toolbar-button.md](toolbar-button.md) |
 | 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
