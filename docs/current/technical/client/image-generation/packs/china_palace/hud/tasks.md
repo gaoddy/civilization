@@ -37,7 +37,7 @@ A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isola
 ## 4. 河道（16:9 长条）
 
 ```text
-A single straight horizontal Great Wall walkway band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9, flat orthographic top-down, no perspective, no elevation. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. Inside the band: the top view of the Great Wall of China, a grey stone slab walkway with evenly spaced crenellated parapets along both the top and bottom edges, one plain square watchtower near the left end and one near the right end seen from directly above, flat and depthless, no wall face, no side walls, no perspective, no shadow depth. Style: warm beige palace paper, deep vermilion red lacquer, gold key-fret filigree, imperial Chinese palace. Quiet empty middle of the walkway for UI text, no objects, no people, no flags, no weapons, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Seamlessly repeatable left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture.
+A single straight horizontal white marble balustrade walkway band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9, flat orthographic top-down, no perspective, no elevation. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. Inside the band: the top view of an imperial palace marble terrace walkway, a long quiet warm beige stone path down the middle, framed along both the top and bottom edges by white marble balustrades seen from directly above: evenly spaced square carved posts with simple flat caps, low plain marble panels between them, and a thin gold key-fret inlay along the stone; one deep vermilion red lacquer end block with gold key-fret filigree at each end of the band, low and flat, no side face, no height, no shadow depth. Style: warm beige palace paper, warm beige stone path, white marble, deep vermilion red lacquer, gold key-fret filigree, imperial Chinese palace. Quiet empty middle of the path for UI text, no objects, no people, no flags, no weapons, no water, no steps, no crenellation, no battlement, no watchtower, no wall, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Mirrored left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture.
 ```
 
 ## 5. 数字图集（4×3）
@@ -68,3 +68,8 @@ python3 scripts/restyle_pack_digits.py --atlas client/assets/packs/china_palace/
 - 数字图集：`task-unified-1796841360-0vclch0m`，`1:1`（2048×2048）
 - 公共 quote：`54dee497-7743-4572-865f-cb4bf5a79f0d`
 - 后处理：`crop_pack_hud_sheet.py` 按 kind 裁切抠绿，数字图集再走 `restyle_pack_digits.py --mode shade`。
+
+河道改为汉白玉栏杆御道后单独重出一次（2026-12-10，MCP `estimate_cost` 估价 1.904 credits ≈ $0.028）：
+
+- 河道：`task-unified-1796849207-ylnftf67`，`16:9`（2816×1584），`background=opaque`、`output_format=png`；计价 `request_hash 37ac5c89…`、`request_id 20261210044722910745596jIwvdesE`；实测扣费 1.904 credits。
+- 后处理：`crop_pack_hud_sheet.py --kind river` 抠绿按 alpha 收紧后缩放到 1408×96。

@@ -97,7 +97,7 @@
 | china-palace-hud-frame | `client/assets/packs/china_palace/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-aim-arrow | `client/assets/packs/china_palace/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 金色箭头 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-aim-frame | `client/assets/packs/china_palace/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
-| china-palace-hud-river | `client/assets/packs/china_palace/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K（2816×1584） | 抠绿后收紧 | 长城俯视走道 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
+| china-palace-hud-river | `client/assets/packs/china_palace/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K（2816×1584） | 抠绿后收紧 | 汉白玉栏杆御道 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-digits | `client/assets/packs/china_palace/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 1:1 2K 拼图（2048×2048） | 抠绿后按格裁切 | 单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-page-ambient | `client/assets/packs/china_palace/*/ui/bg/bg_<page>.png` | 27 | 三端 | 512×512 | 1:1 2K | 等比缩放 | 同默认包分区比例 | AI 出图 | 待生成 | [pages/README.md](packs/china_palace/pages/README.md) |
 | china-palace-page-surface-desktop | `client/assets/packs/china_palace/desktop/ui/bg/bg_<page>_surface.png` | 9 | desktop | 1280×720 | 2816×1584 | 2.2× | 同默认包分区比例 | AI 出图 | 待生成 | [pages/README.md](packs/china_palace/pages/README.md) |

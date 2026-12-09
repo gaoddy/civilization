@@ -93,7 +93,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 槽位 | 文件 | 像素尺寸 | 取用入口 | 无图回退 |
 | --- | --- | --- | --- | --- |
 | 河流背景 | `river_band.png` | 1408×96 | `GamePackArt.plate_style()` → `GameRiver` 面板 | `color-surface-sunken` 半透明面 + 上下细线 |
-| 河流样式 | 默认青绿水带；`china_ink` / `china_palace` 长城走道；`greece_marble` 台基带 | — | 同上；底图不再绘制河道带 | — |
+| 河流样式 | 默认青绿水带；`china_ink` 长城走道；`china_palace` 汉白玉栏杆御道；`greece_marble` 台基带 | — | 同上；底图不再绘制河道带 | — |
 | 当下回合装饰 | `turn_plate.png` | 512×256 | `GameRiver._build_turn_badge()` → `PackPlate` | 不建底板，文字直接落在河道上 |
 | 金币胶囊底板 | `gold_plate.png` | 512×256 | `RiverGoldPill` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 倒计时周围装饰 | `countdown_plate.png` | 512×256 | `GameStatus` 的 `PackPlate` | 主题胶囊 + 框体材质 |

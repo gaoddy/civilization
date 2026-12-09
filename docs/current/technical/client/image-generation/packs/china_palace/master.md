@@ -16,7 +16,7 @@
 | 星点 | 金色 | muted gold stars |
 | 外缘装饰 | 远景宫阙剪影、金色回纹 | distant palace silhouette, gold key-fret filigree |
 | 卷轴轴 | 朱红漆 | deep vermilion red lacquer rods |
-| 河道 | 长城俯视走道 + 宫阙材质 | grey stone Great Wall walkway, warm beige palace paper, vermilion lacquer, gold key-fret |
+| 河道 | 汉白玉栏杆御道 + 宫阙材质 | white marble balustrade and carved stone posts, warm beige palace stone path, vermilion lacquer end blocks, gold key-fret |
 
 ## 3. 套图总 prompt
 
