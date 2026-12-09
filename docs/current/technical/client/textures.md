@@ -68,7 +68,7 @@
 | `china_ink`（宣纸水墨） | `client/assets/packs/china_ink/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
 | `china_palace`（朱砂宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | `bg_game.png`、`bg_game_surface.png` |
 
-两个中国风包沿用默认包的分区比例，分区带为平视长城带而非河道；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
+两个中国风包沿用默认包的分区比例，分区带为俯视长城带而非河道，顶部天空带为正统中式星图；出图与提示词见 [page-background-prompts §3.2](page-background-prompts.md)。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
