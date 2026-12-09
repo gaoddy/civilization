@@ -26,14 +26,18 @@
 | 座位栏框 | 独立透明图层 88×700，纯绿底出图后抠像；重出底图后合成：桌面/平板贴 `(16,12)`，手机纵向缩至 88×530 贴 `(6,6)`；图层不进客户端包 |
 | 手牌卷轴 | 桌面独立图层 1164×176；左轴 / 纸面 / 右轴三段分别纯绿底出图，严格按 64×176 / 1036×176 / 64×176 裁剪后拼接；平板与手机无卷轴 |
 | 商店/棋盘区域提示 | 可选覆盖层：商店与棋盘各 1 张 1536×192（8:1），只在四角与外缘 7%（宽）/12%（高）内放低对比提示，中央 86%×76% 纯绿抠成透明；三端同一张拉伸，未接入运行时；抠绿后按固定画布裁剪，不按 alpha 收紧 |
-| HUD | 纯绿底 `#00ff00` 拼图生成后抠图；图标 2×2、装饰 2×2、指向 1×2、河流整张、数字 4×3。金币胶囊可按各包 `hud/tasks.md` §2.2 单独出 512×256；四包的操作图标与方形边框可合成一张 4×4 图一次生成，见 §2.1；底板四边渐变受运行时三段绘制约束：左右渐变只落在 24% 端饰区内，上下渐变不受横向拉伸影响 |
+| HUD | 纯绿底 `#00ff00` 拼图生成后抠图；图标 2×2、装饰 2×2、指向 1×2、河流整张、数字 4×3。金币胶囊可按各包 `hud/tasks.md` §2.2 单独出 512×256；四包的操作图标与方形边框、四件底板可各合成一张 4×4 图一次生成，见 §2.1.1、§2.1.2；底板四边渐变受运行时三段绘制约束：左右渐变只落在 24% 端饰区内，上下渐变不受横向拉伸影响 |
 | 尺寸 | 对局背景桌面/平板 1280×720、手机 960×540；氛围图 512×512；HUD 尺寸见[需求列表](../requirements.md)。每条 prompt 必须写明成品宽×高并强调严格按尺寸裁剪 |
 | 绿幕 | 全部生成图一律纯绿 `#00ff00` 底；主体完整落在绿幕内，裁切只去绿幕边，不裁主体 |
 | 禁止 | 文字、字母、数字、UI 控件、图标、亮部、强对比主体、投影、发光；页面背景不画分区线。渐变只允许出现在金币胶囊底板，且按上一条限制在四边向内渐隐 |
 
 ### 2.1 四包合并出图（可选）
 
-四包的升级/刷新/冻结图标与方形边框共 16 张，可合成一张 4×4 图一次生成：每行一个包，列序固定为升级、刷新、冻结、边框。出图画布 1:1 3K（3072×3072），每格 768，抠绿后缩到 256×256 落盘。prompt 已补，现有图未重出。
+两组各 16 张资产都可合成一张 4×4 图一次生成：图标与方形边框见 §2.1.1，四件底板见 §2.1.2。两组行序相同，每行一个包；出图画布 1:1 3K（3072×3072），每格 768。两组 prompt 均已补齐；现有图仍是 2×2 拼图裁出的旧图，尚未按 4×4 图重出。
+
+#### 2.1.1 图标与方形边框
+
+四包的升级/刷新/冻结图标与方形边框共 16 张：每行一个包，列序固定为升级、刷新、冻结、边框，抠绿后缩到 256×256 落盘。
 
 | 行 | 包 | 列 1 | 列 2 | 列 3 | 列 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -57,6 +61,40 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <四包拼图.png> --kind packs -
 - 落点由行内相对目录拼出：第 1 行 `client/assets/common/ui/hud/`，其余三行 `client/assets/packs/<id>/common/ui/hud/`。
 - 每格按 alpha 收紧后缩放；方形边框的中心透空区不受影响。
 - 只重出单包时仍按各包 `hud/tasks.md` §1.1、§2.4 单独出图。
+
+#### 2.1.2 四件底板
+
+四包的回合、金币、倒计时与方形边框共 16 张：每行一个包，列序固定为回合、金币、倒计时、边框。行序与落点同 §2.1.1；前三列收紧后缩到 512×256，第四列缩到 256×256。方形格内前三列是 2:1 横牌，占格宽约 92%、格高约 46%，上下留绿，收紧只去绿边、不拉伸；边框占格约 82%。
+
+| 行 | 包 | 列 1 | 列 2 | 列 3 | 列 4 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `default` | `turn_plate.png` | `gold_plate.png` | `countdown_plate.png` | `frame.png` |
+| 2 | `china_ink` | 同上 | 同上 | 同上 | 同上 |
+| 3 | `china_palace` | 同上 | 同上 | 同上 | 同上 |
+| 4 | `greece_marble` | 同上 | 同上 | 同上 | 同上 |
+
+```text
+A 4x4 grid sheet of sixteen separate game UI assets on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into sixteen equal cells, four columns by four rows, edge to edge, with no border, no gap and no grid line. Each row is one resource pack with its own material dialect. In every row the first three cells each contain one wide horizontal plate, flat orthographic front view, exact 2:1 aspect ratio, about 92 percent of the cell width and 46 percent of the cell height, vertically centered, with green margin above and below, never stretched to fill the square cell. The fourth cell in every row contains one square button frame with a continuous border and a completely transparent hollow center, about 82 percent of the cell.
+
+Left to right, every row holds exactly: a round-number ribbon plate, a gold-capsule plate, a countdown plate, and a square button frame.
+
+Row 1, classic pack: warm parchment (#cdb488 to #b89a6d), deep indigo, brass. Ribbon: parchment face, thin double brass rule along the top and bottom edges, small flat brass end caps, all ornament inside the outer 24 percent of each end, readable center 66 percent wide by 56 percent tall starting 16 percent from the top. Capsule: brass rim with small mirrored end caps, soft inward gradient of brass #f0c66b and indigo shadow confined to the outer 14 percent of the width and the outer 18 percent of the height, readable center 72 percent wide by 64 percent tall. Countdown: indigo-black chart-leather outer frame with engraved brass acanthus scrollwork and four corner rosettes, parchment face, readable center 80 percent wide by 72 percent tall. Frame: antique brass bevel with a crisp outer edge and a thin inner hairline, fully transparent center.
+
+Row 2, ink-wash pack: cold pale grey xuan paper (#d6d0c2), soft black ink, dark aged wood, muted gold, tiny cinnabar. Ribbon: xuan paper face, thin muted-gold rules, a tiny cinnabar seal at each end, ornament inside the outer 24 percent, readable center 66 percent wide by 48 percent tall starting 10 percent from the top. Capsule: dark aged wood rim with mirrored end caps, soft inward gradient of ink-black #12191d and dark wood confined to the outer 22 percent of the width and the outer 10 percent of the height, readable center 56 percent wide by 80 percent tall. Countdown: stepped ink-black and dark aged wood frame with thin muted-gold hairlines and small cinnabar corner accents, corners notched in two flat steps, xuan paper face with very faint ink-wash clouds, readable center 80 percent wide by 72 percent tall. Frame: dark aged wood with muted-gold hairlines on both edges, one tiny cinnabar seal mark on the border only, fully transparent center.
+
+Row 3, palace pack: warm beige palace paper (#d9c9a8), deep vermilion red lacquer, gold key-fret. Ribbon: beige paper face with thin gold key-fret rules along the top and bottom, a small vermilion seal at each end, ornament inside the outer 24 percent, readable center 66 percent wide by 48 percent tall starting 12 percent from the top. Capsule: deep vermilion lacquer rim with thin gold trim and small mirrored gold end caps, soft inward gradient of vermilion lacquer and gold confined to the outer 12 percent of the width and the outer 18 percent of the height, readable center 76 percent wide by 64 percent tall. Countdown: deep vermilion lacquer frame with thin gold trim, gold floral corner brackets, one small gold knotted ornament centered on the top edge, two small gold pendant drops on the bottom edge, beige paper face, readable center 80 percent wide by 68 percent tall. Frame: gold key-fret band with deep vermilion lacquer corner blocks, fully transparent center.
+
+Row 4, Greek marble pack: pale grey-beige marble (#d9d3c6 to #c6bfae), bronze-gold, shallow carved Greek-key meander. Ribbon: marble face with a carved meander band along the top and bottom edges, bronze trim at both ends, ornament inside the outer 24 percent, readable center 66 percent wide by 56 percent tall starting 16 percent from the top. Capsule: bronze-gold rim with circular fluted column end caps, soft inward gradient of bronze-gold and darker marble confined to the outer 15 percent of the width and the outer 22 percent of the height, readable center 70 percent wide by 53 percent tall. Countdown: pale marble outer frame with a dark band carrying a shallow carved meander, bronze acanthus scroll ornaments at the four corners, marble face with faint veining, readable center 80 percent wide by 72 percent tall. Frame: bronze with a shallow carved meander band running along the middle of the border, fully transparent center.
+
+Shared rules: every readable center stays smooth, even and empty, with no ornament, no dark band, no texture and no gradient; gradients appear only on the capsule plates and stay inside the stated outer margins; ornament stays inside the outer 24 percent of each plate end. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No text, no letters, no numbers, no watermark, no glow, no drop shadow, no 3D, no extra objects, no bright focal point. Every frame center must stay completely transparent and every plate must stay fully opaque inside its silhouette after green-screen removal. Crisp clean cut-out edges against the green background.
+```
+
+```sh
+python3 scripts/crop_pack_hud_sheet.py --sheet <四包底板拼图.png> --kind plates --out client/assets
+```
+
+- 落点与 §2.1.1 相同；`--kind plates` 的列序由 `LAYOUTS` 固定，不手改名。
+- 只重出单包时仍按各包 `hud/tasks.md` §2.1–§2.4 单独出图。
 
 ## 3. 已知偏差
 

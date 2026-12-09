@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出；四件底板四包合成一张 4×4 图的 prompt 于 2026-12-10 补齐，现有图未按 4×4 重出
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -24,7 +24,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 
 ### 1.1 升级/刷新/冻结单独出图（可选）
 
-`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。四包可合成一张 4×4 图一次出图，见[资源包](../README.md) §2.1。
+`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。四包可合成一张 4×4 图一次出图，见[资源包](../../README.md) §2.1.1。
 
 ```text
 A single square game UI icon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills everything outside the plaque. Flat orthographic front view, no perspective, exact 1:1 composition. One fully opaque square plaque fills about 88 percent of the frame, centered, with a small even corner radius of about 6 percent of its width, a thin continuous muted-gold rim just inside its edge, and a solid filled ink-black face (#12191d) with no transparency anywhere inside the plaque. Centered on the face: <主体>, occupying about 58 percent of the plaque width, muted gold with a soft black ink outline, readable at 24 pixels. Soft black ink outlines, Chinese ink-wash and woodcut language, at most two flat tones plus one tiny cinnabar accent, quiet low luminance, one crisp upper-left highlight. No gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no outer decorative frame beyond the thin rim. Crisp clean cut-out edges against the green background; after green-screen removal the plaque interior must stay fully opaque.
@@ -38,7 +38,7 @@ A single square game UI icon plaque for a dark strategy board game UI, isolated 
 
 ## 2. 装饰拼图（2×2）
 
-一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
+一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。四包的四件底板也可合成一张 4×4 图一次生成，见[资源包](../../README.md) §2.1.2。
 
 ```text
 A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00). Four equal quadrants edge to edge, no border, no frame, no gap, no grid line. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, cold grey xuan paper with thin muted-gold rules and a tiny cinnabar seal at one end, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, xuan paper face with dark aged wood rim; all four edges carry a soft inward gradient from ink-black #12191d and dark aged wood at the outer rim, fading smoothly into cold grey xuan paper before the central readable area; the central 56 percent wide by 80 percent tall stays an even, quiet xuan paper surface, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, ink-washed paper with a dark wood frame, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, dark aged wood and muted gold, completely transparent hollow center, crisp continuous border. Shared style: Chinese ink-wash UI, soft black ink outlines, cold grey #d6d0c2, ink-black #12191d, muted gold, tiny cinnabar, no gradient except the soft four-edge inward fade on the capsule plate, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons or objects inside the plaques. Crisp clean cut-out edges against the green background.

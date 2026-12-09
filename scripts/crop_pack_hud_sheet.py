@@ -8,6 +8,7 @@
     python3 scripts/crop_pack_hud_sheet.py --sheet 拼图.png --kind icons --out 输出目录
     python3 scripts/crop_pack_hud_sheet.py --sheet 长条.png --kind river --out 输出目录
     python3 scripts/crop_pack_hud_sheet.py --sheet 四包拼图.png --kind packs --out client/assets
+    python3 scripts/crop_pack_hud_sheet.py --sheet 四包底板拼图.png --kind plates --out client/assets
 
 依赖 Pillow 与 numpy；本机没有时用 uv 运行：
     uv run --with pillow --with numpy python scripts/crop_pack_hud_sheet.py ...
@@ -22,6 +23,14 @@ from PIL import Image
 # 绿幕阈值：d = g - max(r, b)，绿色主导度越高越接近背景。
 KEY_LOW = 10.0
 KEY_HIGH = 48.0
+
+# 四包合并出图的行序与落点：`--out` 指 `client/assets` 时由这些相对目录拼出。
+PACK_DIRS = [
+    "common/ui/hud",
+    "packs/china_ink/common/ui/hud",
+    "packs/china_palace/common/ui/hud",
+    "packs/greece_marble/common/ui/hud",
+]
 
 # 象限与切分顺序对应的输出文件与目标尺寸。
 LAYOUTS = {
@@ -69,16 +78,23 @@ LAYOUTS = {
     # `client/assets`，落点由行内的相对目录拼出，一次出图覆盖四包同名槽位。
     "packs": {
         "cells": ["packs"],
-        "rows": [
-            "common/ui/hud",
-            "packs/china_ink/common/ui/hud",
-            "packs/china_palace/common/ui/hud",
-            "packs/greece_marble/common/ui/hud",
-        ],
+        "rows": PACK_DIRS,
         "columns": [
             ("icon_upgrade.png", (256, 256)),
             ("icon_reroll.png", (256, 256)),
             ("icon_freeze.png", (256, 256)),
+            ("frame.png", (256, 256)),
+        ],
+    },
+    # 四包底板合并：与 `packs` 同为 4 行 × 4 列，行序相同，列序换成
+    # 回合、金币、倒计时、方形边框。前三列格内是 2:1 横牌，收紧后仍是 2:1。
+    "plates": {
+        "cells": ["packs"],
+        "rows": PACK_DIRS,
+        "columns": [
+            ("turn_plate.png", (512, 256)),
+            ("gold_plate.png", (512, 256)),
+            ("countdown_plate.png", (512, 256)),
             ("frame.png", (256, 256)),
         ],
     },
@@ -196,7 +212,11 @@ def crop_grid(source: Image.Image, layout: dict, out: pathlib.Path) -> int:
 
 
 def crop_packs(source: Image.Image, layout: dict, out: pathlib.Path, inset: int) -> int:
-    """按 4×4 等分：每行一个资源包、每列一个槽位，落到各包自己的 HUD 目录。"""
+    """按行分资源包、按列分槽位等分，落到各包自己的 HUD 目录。
+
+    `packs`（图标与边框）与 `plates`（底板四件）共用这条路径：行数取 `rows`、
+    列数取 `columns`，每格按 alpha 收紧后缩放到登记尺寸。
+    """
     rows = layout["rows"]
     columns = layout["columns"]
     width, height = source.size

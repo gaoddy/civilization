@@ -1,6 +1,6 @@
 # default HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框单独出图 prompt 于 2026-12-10 补齐（操作图标改为整块不透明方底牌），这两类现有图未重出；四件底板四包合成一张 4×4 图的 prompt 于 2026-12-10 补齐，现有图未按 4×4 重出
 > 范围：默认包对局 HUD 的五次出图任务：图标、装饰拼图、指向拼图、河道与数字图集。成品槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4；河道在页面中的位置见 [game/README.md](../pages/game/README.md) §2。
 
 ## 参数
@@ -26,7 +26,7 @@ A 2x2 grid sheet of four separate square game UI icons on one square canvas, iso
 
 ### 1.1 升级/刷新/冻结单独出图（可选）
 
-`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。四包可合成一张 4×4 图一次出图，见[资源包](../README.md) §2.1。
+`GameIconButton` 的三枚操作图标各 256×256；2×2 拼图里每枚只占一格，需要单独重出时按下方骨架逐枚出图，抠绿后严格裁到 256×256，分别覆盖 `icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png`。每枚是整块不透明的方形底牌：抠绿只去牌外一圈绿幕，牌面内 alpha 全为 255；图标画在牌面中央，占牌宽约 58%。prompt 已补，现有图未重出。四包可合成一张 4×4 图一次出图，见[资源包](../../README.md) §2.1.1。
 
 ```text
 A single square game UI icon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills everything outside the plaque. Flat orthographic front view, no perspective, exact 1:1 composition. One fully opaque square plaque fills about 88 percent of the frame, centered, with a small even corner radius of about 6 percent of its width, a thin continuous brass rim just inside its edge, and a solid filled deep-indigo face (#1b2233) with no transparency anywhere inside the plaque. Centered on the face: <主体>, occupying about 58 percent of the plaque width, engraved muted brass #f0c66b with a dark outline, readable at 24 pixels. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no outer decorative frame beyond the thin rim. Crisp clean cut-out edges against the green background; after green-screen removal the plaque interior must stay fully opaque.
@@ -40,7 +40,7 @@ A single square game UI icon plaque for a dark strategy board game UI, isolated 
 
 ## 2. 装饰拼图（2×2）
 
-一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
+一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。四包的四件底板也可合成一张 4×4 图一次生成，见[资源包](../../README.md) §2.1.2。
 
 ```text
 A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one wide decoration, centered, seen flat and orthographic. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, antique parchment with a thin double brass rule along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm parchment face with brass rim and small end caps; all four edges carry a soft inward gradient from muted brass #f0c66b and indigo shadow at the outer rim, fading smoothly into warm parchment before the central readable area; the central 72 percent wide by 64 percent tall stays an even, bright parchment surface, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, dark aged parchment with a brass frame and a small ornamental bracket at each short end, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, antique brass bevel with a completely transparent hollow center and a crisp continuous border. Shared style: flat antique map and parchment UI, muted brass #f0c66b and #b98a2f, indigo shadows, low-luminance, no gradient except the soft four-edge inward fade on the capsule plate, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons, no objects inside the plaques. Crisp clean cut-out edges against the green background.
