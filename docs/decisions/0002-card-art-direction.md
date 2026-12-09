@@ -2,7 +2,7 @@
 
 ## 决策
 
-卡面（随从、效果牌、英雄立绘与头像）统一采用「单线平涂版画」语法：一条结构线加最多两级平涂、单一左上柔光，禁用交叉排线；七个时代各用一套方言，方言只改背景载体纹样、载体色域与装饰线色，不改构图与渲染方式；装饰线色取现有 `color-era-*`，主体用博物图谱固有色；存量 432 张不批量重出，新增与重画卡按本指引执行。存量素材尚未按本方向重画，现有生成基线仍见[卡片封面美术生成](../current/technical/client/card-cover-art.md)。
+卡面（随从、效果牌、英雄立绘与头像）统一采用「单线平涂版画」语法：一条结构线加最多两级平涂、单一左上柔光，禁用交叉排线；七个时代各用一套方言，方言只改背景载体纹样、载体色域与装饰线色，不改构图与渲染方式；装饰线色取现有 `color-era-*`，主体用博物图谱固有色；存量 432 张不批量重出，新增与重画卡按本指引执行。存量素材尚未按本方向重画，现有生成基线仍见[卡面与立绘生成](../current/technical/client/image-generation/content/card-covers.md)。
 
 原因是现有 432 张卡面在扁平矢量与写实厚涂之间漂移：生成模板同时要求 `stylized flat vector illustration` 与 `elegant refined painterly vector style`，两个词指向相反的渲染方式。而卡面在游戏内最小只有 78×102，可见主体带最紧 78×42，排线与多层渐变在该尺寸下会糊成灰块。时代已由框体与顶栏角标识别，画面方言只做冗余加强；单主题深色要求卡面底色统一为 `#070a0f`。
 
@@ -38,7 +38,7 @@ Game card artwork, screen-print poster illustration with a limited flat palette,
 3. `{时代方言}`：取第 3 节对应行的 prompt 片段，逐字写入。
 4. `{色域}`：取第 3 节载体色域列，最多 3 个平涂色 + 底色。
 5. `{装饰线色}`：取该时代 `color-era-*` 的 hex。史前与原始两色明度低（`#b4552a`、`#8f8b46`），美术里提亮 15–20% 再用，令牌不改。
-6. `{主题符号}`：沿用[卡片封面美术生成](../current/technical/client/card-cover-art.md) §3 的映射表；新增卡按同一口径取 2–3 个符号。
+6. `{主题符号}`：沿用[卡面与立绘生成](../current/technical/client/image-generation/content/card-covers.md) §3 的映射表；新增卡按同一口径取 2–3 个符号。
 7. 固定尾不省略。`elegant refined painterly vector style` 与 `stylized flat vector illustration` 从模板中删除，禁止回到任何 prompt。
 
 生成参数沿用现有流程：`size 448x576`、`quality high`、`background opaque`；后处理仍按 `scripts/process_assets.py` 的水印框输出 448×584。
@@ -92,13 +92,13 @@ Game card artwork, screen-print poster illustration with a limited flat palette,
 ### 6. 实施边界
 
 - 本指引适用于新增卡与重画卡；存量 432 张不批量重生成，单卡替换按需进行，替换时满足第 5 节。
-- 效果牌 prompt 数据在 `scripts/effect_cover_prompts.json`；英雄与随从按[卡片封面美术生成](../current/technical/client/card-cover-art.md) §2 的流程生成。
+- 效果牌 prompt 数据在 `scripts/effect_cover_prompts.json`；英雄与随从按[卡面与立绘生成](../current/technical/client/image-generation/content/card-covers.md) §2 的流程生成。
 - 素材落盘与验收命令：`make assets-covers`（效果牌封面）或 `make assets`（立绘与派生卡面），随后 `make client-import`；屏幕上看实际效果用 `make ui-preview PAGE=game`。
-- 卡面按新方向重画并落盘后，回写[卡片封面美术生成](../current/technical/client/card-cover-art.md) §1 风格基线与 §2 prompt 模板。
+- 卡面按新方向重画并落盘后，回写[卡面与立绘生成](../current/technical/client/image-generation/content/card-covers.md) §1 风格基线与 §2 prompt 模板。
 
 ## 相关文档
 
-- [卡片封面美术生成](../current/technical/client/card-cover-art.md)：现有素材的生成基线、主题符号映射与后处理约束
+- [卡面与立绘生成](../current/technical/client/image-generation/content/card-covers.md)：现有素材的生成基线、主题符号映射与后处理约束
 - [时代与场景](../current/product/rules/eras-and-scenarios.md)：七个时代的定义与解锁关系
 - [设计令牌](../current/product/ui/tokens.md)：`color-era-*` 与背景底色的取值
 - [框体材质](../current/product/ui/components/frame-material.md)：时代合金框的绘制

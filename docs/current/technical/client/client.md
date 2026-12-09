@@ -529,7 +529,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 
 - 只在 macOS 上可用；模板目录缺少 `ios.zip` 时直接退出非 0。
 - 构建环境与桌面导出一致：`make client-export PLATFORM=ios` 与 `make client-run PLATFORM=ios` 接受 `ENV`/`env`（默认 `local`）。`local` 写空配置，真机按移动端回落 `ws://cooter.local:8080/ws`；`ENV=dev` 写入 dev 公网入口，`ENV=prod` 取 `CLIENT_PROD_SERVER_URL`。
-- 导出前必须存在 `application/config/icon`（当前 `res://icon.png`）；缺少图标时 Godot 导出失败。图标为 AI 出图后随源提交的 `client/icon.png`，设计原则与尺寸见[客户端图片素材索引](image-asset-index.md#25-应用图标)。
+- 导出前必须存在 `application/config/icon`（当前 `res://icon.png`）；缺少图标时 Godot 导出失败。图标为 AI 出图后随源提交的 `client/icon.png`，设计原则与尺寸见[应用图标](image-generation/content/app-icon.md)。
 - 签名依赖 Xcode 登录 Apple 团队账号并登记目标真机；缺少账号或描述文件时 `xcodebuild` 失败并打印签名错误，不产出未签名包。
 - 构建产物在 `output/client/build/ios/<构建号>/`，ipa 在 `output/client/`；`output/` 不提交。
 - `make client-run PLATFORM=ios` 默认取 `devicectl` 中第一台已连接（`connected`）的 iPhone，并打印所选设备名与 UDID；`IOS_DEVICE=<设备名|UDID>` 指定其他设备，`IOS_LAUNCH=0` 只安装不启动（设备锁屏或未解锁时启动失败，安装不受影响）。
@@ -554,7 +554,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - 加载：`CardDB` 启动时读取清单到 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`；清单缺失或条目缺字段时返回空串，不报错。
 - 回退：`UIArt.texture()` / `UIArt.layer()` 统一取图与铺层，路径为空、资源缺失或加载失败时返回空，由调用方回退程序化绘制；逐组件的纹理节点与回退规则见[纹理登记册](textures.md)。
 - 取图范围：图鉴网格与详情、选英雄覆盖层候选卡取 `card_face`；对局英雄卡、座位头像、战斗开场与售货员取 `avatar`；对局英雄详情与选英雄覆盖层悬停详情（`HeroPickDetailLayer`）不显示图片。
-- 生成：`make assets` 调用 `scripts/process_assets.py`，按 `ASSET_MAP`（`client/assets/common/characters/portraits/asset_map.json`，随仓库提交，内容为 `card_id → common/characters/portraits/ 下的立绘文件名`）处理源立绘，并更新清单中对应条目；清单内不在映射中的条目（如直接生成的随从封面）原样保留。映射文件缺失时目标直接失败。效果牌封面走 `make assets-covers`：取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584，清单只写入 `card_face` 与 `display.card_face`，保留条目已有的 `portrait` / `avatar`。逐张处理按 `--jobs`（默认 CPU 数、上限 8）分给子进程并行执行，清单条目与日志顺序仍按串行顺序产出，`--jobs 1` 退回串行。运行前需安装 Pillow（`python3 -m pip install pillow`）。封面生成风格、prompt 模板、主题符号映射与去水印约束见 [卡片封面美术生成](card-cover-art.md)。
+- 生成：`make assets` 调用 `scripts/process_assets.py`，按 `ASSET_MAP`（`client/assets/common/characters/portraits/asset_map.json`，随仓库提交，内容为 `card_id → common/characters/portraits/ 下的立绘文件名`）处理源立绘，并更新清单中对应条目；清单内不在映射中的条目（如直接生成的随从封面）原样保留。映射文件缺失时目标直接失败。效果牌封面走 `make assets-covers`：取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584，清单只写入 `card_face` 与 `display.card_face`，保留条目已有的 `portrait` / `avatar`。逐张处理按 `--jobs`（默认 CPU 数、上限 8）分给子进程并行执行，清单条目与日志顺序仍按串行顺序产出，`--jobs 1` 退回串行。运行前需安装 Pillow（`python3 -m pip install pillow`）。封面生成风格、prompt 模板、主题符号映射与去水印约束见 [卡面与立绘生成](image-generation/content/card-covers.md)。
 - 批次：英雄与已生成的随从、效果牌封面随仓库提交，统一按卡面 112:146 展示；尚无封面的卡牌继续走程序化绘制，由玩法色与首字回退。
 - 平台分包：`client/assets/common/` 三端共用；`desktop/`、`phone/`、`pad/` 只放页面背景（氛围图与结构框架）。`client/export_presets.cfg` 让 macOS / Steam / macOS Local Debug 排除 `assets/phone/*`、`assets/pad/*` 与 `assets/packs/*/phone/*`、`assets/packs/*/pad/*`，iOS / Android / Android AAB 排除 `assets/desktop/*` 与 `assets/packs/*/desktop/*`；移动包仍同时带 phone 与 pad，运行时按设备档位取图，回退顺序见[纹理登记册](textures.md) §1.2。
 - 离线产物：纹理压缩产物由 `tools/asset-compress` 生成（`make asset-compress`），不依赖 Godot。BC7 走 GPU（wgpu/Metal，`standard` 档：60 张卡面 mean 44.05 dB、min 39.58 dB），ASTC 4x4 走 CPU astcenc `PRESET_MEDIUM`（与 Godot 同档，单张产物与 Godot 逐字节一致）；写出 `.ctex`、`.import`、`.md5` 后，`make client-import` 不会重导（实测 540 张 0 变更）。质量门禁用 `make asset-compress-check`。全量 588 张在 M1 Max 上约 1 分钟，瓶颈是 ASTC 的 CPU 编码。

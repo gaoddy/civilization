@@ -15,7 +15,7 @@
 - 夜空：桌面/平板 8%、手机 6%。中国风两包仍用二十八宿，希腊包仍用希腊神话星座。
 - 夜空底色按包写入提示词并重新出图，不改旧图：默认靛蓝 `#0a1018`、`china_ink` 墨蓝黑 `#12191d`、`china_palace` 暖褐黑 `#1d100d`、`greece_marble` 爱琴海墨绿 `#0c1a1e`。
 - 座位栏框不参与底图生成，出图后按包把 `docs/current/technical/client/seat-frames/<包>.png`（88×700 RGBA）合成回底图：桌面/平板贴 `(16,12)`，手机纵向缩放到 88×530 贴 `(6,6)`；框图层沿用 2026-12-09 生成的四张窄条素材，避免重出底图时丢失。
-- 提示词与实测偏差写入 `docs/current/technical/client/page-background-prompts.md`。
+- 提示词与实测偏差写入 `docs/current/technical/client/image-generation/packs/README.md`。
 
 ## 3. 河道条
 

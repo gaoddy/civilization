@@ -53,7 +53,7 @@
 | 造型 | 正圆金盘 + 深褐外环 + 中心方孔，左上受光、右下压暗的两级平涂，孔沿用深褐倒角；透明背景，无投影、无外发光、无文字 |
 | 色值 | `#ffe7ae`、`#f0c66b`、`#d29e42`、`#7c5117`，与 `color-accent` 同族 |
 | 尺寸 | 源图 1024×1024 透明背景，裁到内容居中后的 256×256 入库；显示边长取胶囊高度 × 0.62（桌面 15、手机 12），固定在「剩余/上限」文本右侧 |
-| 重新生成 | EvoLink `gpt-image-2.5-flare` 出图，prompt 与后处理见[图片素材索引](../../technical/client/image-asset-index.md) §2.6；覆盖同名文件后 `make asset-compress`、`make client-import` |
+| 重新生成 | EvoLink `gpt-image-2.5-flare` 出图，prompt 与后处理见[图片素材索引](../../technical/client/image-generation/assets.md) §2.6；覆盖同名文件后 `make asset-compress`、`make client-import` |
 
 ## 4. 英雄技能图标
 
@@ -67,7 +67,7 @@
 | 状态 | 位图不换色；禁用由宿主整枚压暗，激活由按钮边框换色，选中/瞄准由已有覆盖层表达 |
 | 使用场景 | 对局英雄行主动与被动技能图标、英雄详情技能列表标题行 |
 | 尺寸 | 图标按钮的位图铺满整枚按钮，放进按钮圆角裁切层，四角不留内收缝；技能列表图标边长取 `skill-icon-size`（24） |
-| 生成 | 风格、prompt 模板与批量生成流程见[技能图标生成](../../technical/client/skill-icon-art.md) |
+| 生成 | 风格、prompt 模板与批量生成流程见[技能图标](../../technical/client/image-generation/content/skill-icons.md) |
 
 ## 5. 使用规则
 

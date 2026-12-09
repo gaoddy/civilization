@@ -86,5 +86,5 @@
 
 - [UI 文档入口](../current/product/ui/README.md)
 - [卡面美术方向](../decisions/0002-card-art-direction.md)
-- [卡片封面美术生成](../current/technical/client/card-cover-art.md)
+- [卡片封面美术生成](../current/technical/client/image-generation/content/card-covers.md)
 - [v0.1 版本入口](../versions/v0.1/README.md)

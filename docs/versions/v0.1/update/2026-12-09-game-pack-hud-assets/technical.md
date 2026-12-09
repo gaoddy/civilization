@@ -78,7 +78,7 @@
 - 绿幕抠像按主导度 `g - max(r, b)` 计算 alpha，容差 10–48，不要求像素值是纯绿。
 - 河流长条用 16:9 生成后裁出中央横向装饰带，缩放到 1408×96。
 - 成品 PNG 即真源；拼图源图与临时裁剪产物不入库。
-- 提示词、模型参数与实测偏差记录写入 `docs/current/technical/client/page-background-prompts.md`。
+- 提示词、模型参数与实测偏差记录写入 `docs/current/technical/client/image-generation/packs/default/hud/tasks.md`。
 
 ## 5. 验证
 

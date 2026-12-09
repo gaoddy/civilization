@@ -13,7 +13,7 @@
 - 路径：`client/assets/common/ui/skill-icons/<skill_id>.png`，128×128、不透明 RGB。
 - 文件名即技能 id，与 `docs/current/product/content/entities/skills/<id>.md` 一一对应。
 - 生成清单：`scripts/skill_icon_prompts.json`，记录每个技能的主体与背景配色，以及九宫格分组。
-- 风格、prompt 模板与裁切流程见[技能图标生成](../../../../current/technical/client/skill-icon-art.md)。
+- 风格、prompt 模板与裁切流程见[技能图标生成](../../../../current/technical/client/image-generation/content/skill-icons.md)。
 - 压缩与导入走现有 `make asset-compress` 与 `make client-import`，产物为 BC7/ASTC、不开 mipmap。
 
 ## 3. 客户端
@@ -34,8 +34,8 @@
 
 - `docs/current/product/ui/icons.md`：新增「英雄技能图标」一节，明确位图是唯一一类非矢量图标。
 - `docs/current/technical/client/textures.md`：登记技能图标槽位、`SkillIcons` / `SkillIcon` 组件与替换流程。
-- `docs/current/technical/client/skill-icon-art.md`：新增生成规范。
-- `docs/current/product/ui/pages/game.md`、`components/gallery-detail.md`、`technical/client/image-asset-index.md`：同步图标表现与资源索引。
+- `docs/current/technical/client/image-generation/content/skill-icons.md`：新增生成规范。
+- `docs/current/product/ui/pages/game.md`、`components/gallery-detail.md`、`technical/client/image-generation/assets.md`：同步图标表现与资源索引。
 
 ## 5. 验证
 

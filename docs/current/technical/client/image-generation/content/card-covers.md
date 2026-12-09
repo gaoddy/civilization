@@ -1,7 +1,7 @@
-# 卡片封面美术生成
+# 卡面与立绘生成
 
 > 状态：已实现
-> 范围：本文记录已落盘卡面素材的生成风格、prompt 模板、主题符号映射与后处理约束；不描述 UI 如何取图与回退（见 [Godot 客户端](client.md) §10），也不描述批量处理的脚本实现（见 `scripts/process_assets.py`）。
+> 范围：本文记录已落盘卡面素材的生成风格、prompt 模板、主题符号映射与后处理约束；不描述 UI 如何取图与回退（见 [Godot 客户端](../../client.md) §10），也不描述批量处理的脚本实现（见 `scripts/process_assets.py`）。
 
 ## 1. 风格基线
 
@@ -69,11 +69,11 @@ Game character portrait, stylized flat vector illustration, half-body front-faci
 2. 立绘水印框由 `WM_BOX`（`886, 1452, 1016, 1535`）与采样行 `SAMPLE_Y = 1446` 固定，按首批立绘设定；新批次水印位置可能变化，执行 `make assets` 前须核对输出图右下角。
 3. 封面水印比立绘更靠右下，可贴到图片边缘。封面处理使用 `COVER_WM_BOX`（`392, 544, 452, 580`）、采样行 `COVER_SAMPLE_Y = 540` 与羽化宽度 `COVER_FEATHER = 4`；水印框越过图片的部分由脚本按边界裁剪，保证贴边像素也被完整填充。
 4. 效果牌封面按 `448x576` 生成；`make assets-covers` 取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584（112:146）写入客户端卡面，清单只登记 `card_face`。早期英雄封面由立绘中心裁切派生，头像由面部区域裁切到 256×256，仍从去水印后的立绘派生。
-5. 产物路径与清单登记见 [Godot 客户端](client.md) §10；改图后先运行 `make assets-covers`（效果牌封面）或 `make assets`（英雄立绘），再运行 `make client-import`。
+5. 产物路径与清单登记见 [Godot 客户端](../../client.md) §10；改图后先运行 `make assets-covers`（效果牌封面）或 `make assets`（英雄立绘），再运行 `make client-import`。
 
 ## 相关文档
 
-- [卡面美术方向](../../../decisions/0002-card-art-direction.md)：新增与重画卡采用的单线平涂版画与七时代方言指引
-- [Godot 客户端](client.md) §10 美术素材层：素材路径、加载、展示位与回退
-- [设计总纲](../../product/overview/design-overview.md) §9：卡牌美术风格只约定科学史气质、不做奇幻
-- [卡面容器](../../product/ui/components/card-panel.md)：卡面在 UI 中的封面与信息区结构
+- [卡面美术方向](../../../../../decisions/0002-card-art-direction.md)：新增与重画卡采用的单线平涂版画与七时代方言指引
+- [Godot 客户端](../../client.md) §10 美术素材层：素材路径、加载、展示位与回退
+- [设计总纲](../../../../product/overview/design-overview.md) §9：卡牌美术风格只约定科学史气质、不做奇幻
+- [卡面容器](../../../../product/ui/components/card-panel.md)：卡面在 UI 中的封面与信息区结构

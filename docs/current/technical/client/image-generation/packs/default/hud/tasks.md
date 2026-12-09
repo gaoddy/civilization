@@ -1,0 +1,72 @@
+# default HUD 任务
+
+> 状态：已实现
+> 范围：默认包对局 HUD 的五次出图任务：图标、装饰拼图、指向拼图、河道与数字图集。成品槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4；河道在页面中的位置见 [game/surface.md](../game/surface.md)。
+
+## 参数
+
+| 项 | 取值 |
+| --- | --- |
+| 平台 | 全平台共用（`common/ui/hud/`） |
+| 成品尺寸 | 图标 256×256；回合/金币/倒计时 512×256；边框 256×256；箭头 256×128；目标框 384×384；河道 1408×96；数字 512×528 |
+| 出图画布 | 拼图用方形画布（未登记）；河道 `16:9`、`quality=2K` |
+| 内容位置 | 拼图按 2×2 / 1×2 / 4×3 等分；格内主体不贴边；底板中段留安静区 |
+| 绿幕/拼图 | 纯绿底 `#00ff00`；生成后抠绿、按格裁切、按 alpha 收紧 |
+| 成品路径 | `client/assets/common/ui/hud/` |
+| 后处理 | `scripts/crop_pack_hud_sheet.py`、`scripts/restyle_pack_digits.py`、`make asset-compress`、`make client-import` |
+| 状态 | 已生成（2026-12-09） |
+
+## 1. 图标拼图（2×2）
+
+一次出图，格序：左上金币、右上升级、左下刷新、右下冻结。四枚都裁到 256×256。
+
+```text
+A 2x2 grid sheet of four separate square game UI icons on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one icon, centered, occupying about 70 percent of the cell, with clean silhouette and high contrast so it reads at 24 pixels. Top-left: a Chinese ancient cash coin, round gold disc with a small square hole, thick dark-brown outline ring, flat two-step shading with the light from the upper left. Top-right: a bold upward chevron arrow with a short base bar, engraved brass, used as an upgrade icon. Bottom-left: a circular refresh arrow with two arrowheads chasing each other, engraved brass. Bottom-right: a sharp six-point snowflake, engraved pale blue-steel. Shared style: flat vector game icon, single soft light from the upper left, at most two flat tones per object, one crisp highlight, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects, no decorative frame. Crisp clean cut-out edges against the green background.
+```
+
+## 2. 装饰拼图（2×2）
+
+一次出图，格序：左上回合绶带、右上金币胶囊、左下倒计时牌匾、右下方形边框。
+
+```text
+A 2x2 grid sheet of four separate horizontal game UI decorations on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into four equal quadrants edge to edge, with no border, no frame, no gap and no grid line. Each quadrant contains exactly one wide decoration, centered, seen flat and orthographic. Top-left: a narrow horizontal ribbon plaque, roughly 8:1, antique parchment with a thin double brass rule along the top and bottom edges, quiet empty center. Top-right: a horizontal capsule plate, roughly 4:1, warm parchment face with brass rim and small end caps, quiet empty center. Bottom-left: a rectangular hanging plaque, roughly 3:1, dark aged parchment with a brass frame and a small ornamental bracket at each short end, quiet empty center. Bottom-right: a single square picture frame, roughly 1:1, antique brass bevel with a completely transparent hollow center and a crisp continuous border. Shared style: flat antique map and parchment UI, muted brass #f0c66b and #b98a2f, indigo shadows, low-luminance, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no icons, no objects inside the plaques. Crisp clean cut-out edges against the green background.
+```
+
+## 3. 指向拼图（1×2）
+
+一次出图，左箭头、右目标框。
+
+```text
+A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into two equal halves edge to edge, with no border, no frame, no gap and no grid line. Left half: a single sharp arrowhead pointing exactly to the right, flat engraved brass with a dark outline, symmetric, centered, about half the cell height. Right half: a square targeting frame, antique brass corner brackets and a thin continuous outline, completely hollow and transparent in the center. Shared style: flat antique map UI, muted brass #f0c66b and #b98a2f, low-luminance, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Crisp clean cut-out edges against the green background.
+```
+
+## 4. 河道（16:9 长条）
+
+成品 1408×96；纯绿底，河道带占画面高度约 1/8、水平居中。
+
+```text
+A single straight horizontal river band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9, flat orthographic top-down, no perspective. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. Inside the band: even dark teal water #163038 with very subtle broad wave arcs, two thin muted-gold lines running along the top and bottom banks, straight parallel banks, quiet empty middle, no bends, no curves, no walls, no stairs, no bridges, no buildings, no reflections, no glints, no objects, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Seamlessly repeatable left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture. Style: antique warm parchment and dark indigo, muted brass and engraved gold hairlines, quiet low-luminance.
+```
+
+## 5. 数字图集（4×3）
+
+四列三行，行优先：`0 1 2 3 / 4 5 6 7 / 8 9 . k`；格位严格等分，不做单格收缩。
+
+```text
+A 4x3 grid atlas of sixteen game UI glyphs on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into twelve equal cells, four columns by three rows, edge to edge, with no border, no frame, no gap and no grid line. Reading left to right, top to bottom, the cells contain exactly: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, a period, and a lowercase k. Each glyph is a bold engraved numeral, centered in its cell, with consistent height, baseline and stroke weight, occupying about 70 percent of the cell height, warm parchment face with a thin dark outline and a single upper-left highlight. All glyphs share exactly the same size and optical weight. No other symbols, no text, no letters beyond k, no watermark, no decorative frame, no shadow, no glow, no 3D. Crisp clean cut-out edges against the green background.
+```
+
+## 6. 后处理
+
+```sh
+python3 scripts/crop_pack_hud_sheet.py --sheet <icons.png> --kind icons --out client/assets/common/ui/hud
+python3 scripts/crop_pack_hud_sheet.py --sheet <chrome.png> --kind chrome --out client/assets/common/ui/hud
+python3 scripts/crop_pack_hud_sheet.py --sheet <aim.png> --kind aim --out client/assets/common/ui/hud
+python3 scripts/crop_pack_hud_sheet.py --sheet <river.png> --kind river --out client/assets/common/ui/hud
+python3 scripts/crop_pack_hud_sheet.py --sheet <digits.png> --kind digits --out client/assets/common/ui/hud
+python3 scripts/restyle_pack_digits.py --atlas client/assets/common/ui/hud/digits.png --mode shade
+```
+
+- 输出文件名与尺寸由 `crop_pack_hud_sheet.py` 的 `LAYOUTS` 固定，不手改名。
+- 数字图集单色化后 RGB 置白、alpha 保留浮雕，颜色由运行时 `plate_text_color()` 给出。
+- 完成后执行 `make asset-compress` 与 `make client-import`，并用 `make ui-preview PAGE=game FIXTURE=game` 检查四类材质。

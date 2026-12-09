@@ -1,11 +1,11 @@
 # 技能图标生成
 
 > 状态：已实现
-> 范围：本文记录英雄技能位图图标的风格基线、九宫格生成方式、prompt 模板与后处理约束；不描述 UI 如何取图与回退（见 [纹理登记册](textures.md) 与 [图标](../../product/ui/icons.md)）。逐技能的题材与背景配色见 `scripts/skill_icon_prompts.json`。
+> 范围：本文记录英雄技能位图图标的风格基线、九宫格生成方式、prompt 模板与后处理约束；不描述 UI 如何取图与回退（见 [纹理登记册](../../textures.md) 与 [图标](../../../../product/ui/icons.md)）。逐技能的题材与背景配色见 `scripts/skill_icon_prompts.json`。
 
 ## 1. 风格基线
 
-技能图标是「彩色木刻游戏技能徽记」：单个主体放大成徽记，背景只提供主题配色与氛围，不画完整场景。目标是在 24–56 像素下仍能靠剪影辨认，同时保留[卡面美术方向](../../../decisions/0002-card-art-direction.md)的单线平涂语言。
+技能图标是「彩色木刻游戏技能徽记」：单个主体放大成徽记，背景只提供主题配色与氛围，不画完整场景。目标是在 24–56 像素下仍能靠剪影辨认，同时保留[卡面美术方向](../../../../../decisions/0002-card-art-direction.md)的单线平涂语言。
 
 | 要素 | 取值 |
 | --- | --- |
@@ -59,7 +59,7 @@ no watermark, no logo, no decorative border. Cell order, reading left to right, 
 
 ## 相关文档
 
-- [图标](../../product/ui/icons.md)：图标清单与使用规则。
-- [纹理登记册](textures.md)：技能图标槽位、组件登记与自动校验。
-- [Godot 客户端](client.md)：素材压缩、导入与渲染后端。
-- [卡片封面美术生成](card-cover-art.md)：卡面风格基线。
+- [图标](../../../../product/ui/icons.md)：图标清单与使用规则。
+- [纹理登记册](../../textures.md)：技能图标槽位、组件登记与自动校验。
+- [Godot 客户端](../../client.md)：素材压缩、导入与渲染后端。
+- [卡面与立绘生成](card-covers.md)：卡面风格基线。
