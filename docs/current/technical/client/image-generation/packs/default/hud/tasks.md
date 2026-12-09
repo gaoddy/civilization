@@ -1,6 +1,6 @@
 # default HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 于 2026-12-10 补齐，现有图均未重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出
 > 范围：默认包对局 HUD 的五次出图任务：图标、装饰拼图、指向拼图、河道与数字图集。成品槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4；河道在页面中的位置见 [game/README.md](../pages/game/README.md) §2。
 
 ## 参数
@@ -14,7 +14,7 @@
 | 绿幕/拼图 | 纯绿底 `#00ff00`；生成后抠绿、按格裁切、按 alpha 收紧 |
 | 成品路径 | `client/assets/common/ui/hud/` |
 | 后处理 | `scripts/crop_pack_hud_sheet.py`、`scripts/restyle_pack_digits.py`、`make asset-compress`、`make client-import` |
-| 状态 | 已生成（2026-12-09） |
+| 状态 | 已生成（2026-12-10 重出回合底板） |
 
 ## 1. 图标拼图（2×2）
 
@@ -50,11 +50,13 @@ A single horizontal gold-capsule plate for a dark strategy board game UI, isolat
 
 ### 2.3 回合底板单独出图（可选）
 
-`GameTurnBadge` 的底板 `turn_plate.png`；组件固定为 120×44（手机 96×30），运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸。2×2 拼图里 8:1 的绶带只占格内一条窄带，缩到 512×256 会横向压扁端饰，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `turn_plate.png`；仍走拼图时把出图回填左上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 66%×56%。prompt 已补，现有图未重出。
+`GameTurnBadge` 的底板 `turn_plate.png`；组件固定为 120×44（手机 96×30），运行时按 2:1 源图三段绘制，端饰区取源图宽度的 24%、按高度等比缩放，中段横向拉伸。2×2 拼图里 8:1 的绶带只占格内一条窄带，缩到 512×256 会横向压扁端饰，重出时优先按下方模板单独出图，抠绿后严格裁到 512×256 覆盖 `turn_plate.png`；仍走拼图时把出图回填左上格再跑 `--kind chrome`。可读区按 `PLATE_CONTENT` 留白，本包约 66%×56%。prompt 已补，图已于 2026-12-10 重出（见下方出图记录）。
 
 ```text
 A single horizontal round-number ribbon plaque for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective, exact 2:1 aspect ratio. One wide horizontal plaque fills the frame: an antique parchment ribbon face with a thin double brass rule running along the top and bottom edges, small flat brass end caps at both short ends, perfectly mirrored left to right; all ornament is confined to the outer 24 percent of the width at each end. The central 66 percent wide by 56 percent tall, positioned 16 percent from the top, is a smooth, even, empty parchment surface for UI text, with no ornament, no rule, no gradient, no dark corners. One crisp upper-left highlight, flat two-step shading, quiet low luminance. The final asset is exactly 512 pixels wide and 256 pixels tall; crop strictly to this exact pixel size without scaling or distortion. No text, no letters, no numbers, no watermark, no shadow, no glow, no 3D, no extra objects, no bright focal point. Crisp clean cut-out edges against the green background.
 ```
+
+出图记录：2026-12-10，`doubao-seedream-5.5`，画布 `3072×1536`（2:1 像素格式），抠绿收紧后缩到 512×256；task `task-unified-1796853049-ipc1hblv`，quote `6df74ce9-93a2-473b-8360-4e18da72e934`，client_request_id `cli-473862ad-6bbd-4ce8-9e66-e1f2c5d3faf6.00`。
 
 ## 3. 指向拼图（1×2）
 
