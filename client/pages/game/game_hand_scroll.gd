@@ -1,29 +1,36 @@
 class_name GameHandScroll
 extends Control
-## 对局页桌面手牌卷轴：独立贴图层，开局时从中心向两侧展开。
+## 对局页手牌卷轴：独立贴图层，开局时从中心向两侧展开。
 ##
 ## 卷轴贴图已从分区材质中拆出，挂在 `PageBody` 的 `PageSurface` 之上、安全区内容之下；
 ## 左右两端是轴，中间是纸面。展开时纸面按进度从中心向两侧露出，两端轴同步外移。
-## 只在桌面档位存在；贴图缺失时本层不创建。
+## 桌面、平板、手机三档都挂，足迹与轴宽按设计画布 1280 宽等比缩放到当前基准画布；
+## 贴图缺失时本层不创建。
 
 ## 资源包内文件名，经 `Appearance.game_asset()` 解析，缺图回退默认包。
 const TEXTURE_FILE := "bg_hand_scroll.png"
 ## 设计画布 1280×720 中的卷轴足迹，与分区材质里原有的位置一致。
 const SCROLL_RECT := Rect2(108, 544, 1164, 176)
-## 两端轴在贴图里的宽度；只影响展开过程，静止时三段的拼接恒等于整张贴图。
+## 足迹换算的基准画布宽度；手机 960×540 按 0.75 缩放。
+const DESIGN_CANVAS_WIDTH := 1280.0
+## 两端轴在贴图里的宽度（设计画布下）；只影响展开过程，静止时三段的拼接恒等于整张贴图。
 const AXIS_WIDTH := 64.0
 const OPEN_SECONDS := 0.55
 
+## 当前档位下的轴宽，由 `AXIS_WIDTH` 按基准画布缩放得到。
+var _axis_width := AXIS_WIDTH
 var _texture: Texture2D
 var _progress := 1.0
 var _tween: Tween
 
 
 func _init() -> void:
+	var scale := float(ScreenProfile.base_canvas().x) / DESIGN_CANVAS_WIDTH
 	name = "GameHandScroll"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = SCROLL_RECT.position
-	size = SCROLL_RECT.size
+	position = SCROLL_RECT.position * scale
+	size = SCROLL_RECT.size * scale
+	_axis_width = AXIS_WIDTH * scale
 
 
 func _ready() -> void:
@@ -61,7 +68,7 @@ func _draw() -> void:
 		return
 	var width := size.x
 	var height := size.y
-	var axis := AXIS_WIDTH
+	var axis := _axis_width
 	if _progress >= 0.999:
 		draw_texture_rect(_texture, Rect2(0.0, 0.0, width, height), false)
 		return

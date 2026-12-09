@@ -12,7 +12,7 @@
 | 出图画布 | `1:1`、`quality=2K` | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 | 左轴 `1280×3520`、纸面 `5180×880`、右轴 `1280×3520`（左右轴为 64:176 的 20 倍）；三段各自纯绿 `#00ff00` 底，分开生成 |
 | 内容位置 | 整面均匀星图，无主体、无边框、无方向结构 | 整张为一整块连续纸面，四边等宽材质外缘（约 2.5% 画幅），无夜空、无深色带；棋盘、英雄行与手牌区干净 | 足迹 `(108,544)–(1272,720)`；左轴 `[0,64)`、纸面 `[64,1100)`、右轴 `[1100,1164)` |
 | 绿幕/拼图 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪，不拼版 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪；座位栏框单独合成 | 三张各自抠绿收紧，严格按 64×176 / 1036×176 / 64×176 裁剪，不缩放变形 |
-| 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game.png` | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game_surface.png` | `client/assets/packs/china_palace/desktop/ui/bg/bg_hand_scroll.png` |
+| 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game.png` | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game_surface.png` | `client/assets/packs/china_palace/common/ui/bg/bg_hand_scroll.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` | `sips -z` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` | 三张抠绿后严格按 64×176 / 1036×176 / 64×176 裁剪，横向拼接 1164×176；`make asset-compress`、`make client-import` |
 | 状态 | 已生成 | 已生成（2026-12-10 第五轮：四边 2.5% 硬边外缘，三端同源；本轮出图早于纯绿底规范）；prompt 已加入左右两侧石狮浅影，现有图未重出 | 整条出图拆分（现有）；下次按三段重出 |
 

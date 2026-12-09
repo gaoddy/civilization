@@ -163,10 +163,8 @@ func _page_texture() -> String:
 	return PageBackgrounds.surface("game")
 
 
-## 手牌卷轴层：只在桌面档位存在，插在分区材质之上、安全区内容之下。
+## 手牌卷轴层：三档都挂，插在分区材质之上、安全区内容之下；缺图时自层内退出。
 func _mount_hand_scroll() -> void:
-	if ScreenProfile.device_kind() != ScreenProfile.DEVICE_DESKTOP:
-		return
 	var body := find_child(UILayout.PAGE_BODY_NAME, true, false) as Control
 	if body == null:
 		return

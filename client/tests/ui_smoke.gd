@@ -373,6 +373,17 @@ func _check_minion_detail_dense() -> void:
 			for name: Variant in names:
 				_expect(phone_text.contains(name),
 					"手机档位来源详情应包含「%s」：%s" % [name, phone_text])
+		# 手牌卷轴三档都挂：手机足迹按 960/1280 等比缩放到设计画布坐标。
+		var phone_scroll: Control = phone.find_child("GameHandScroll", true, false) as Control
+		_expect(phone_scroll != null, "手机档位对局页应有手牌卷轴层")
+		if phone_scroll != null:
+			var scroll_scale := float(ScreenProfile.base_canvas().x) / 1280.0
+			_expect(
+				phone_scroll.position.is_equal_approx(Vector2(108, 544) * scroll_scale)
+				and phone_scroll.size.is_equal_approx(Vector2(1164, 176) * scroll_scale),
+				"手机档位卷轴足迹应按基准画布缩放，实际 %s / %s"
+				% [phone_scroll.position, phone_scroll.size],
+			)
 		phone.queue_free()
 		await get_tree().process_frame
 	ScreenProfile.set_device_for_test("")

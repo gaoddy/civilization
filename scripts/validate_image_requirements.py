@@ -246,7 +246,7 @@ def check_packs(root: Path, report: Report) -> None:
         expected += [
             base / platform / "ui" / "bg" / "bg_game_surface.png" for platform in ("desktop", "pad", "phone")
         ]
-        expected.append(base / "desktop" / "ui" / "bg" / "bg_hand_scroll.png")
+        expected.append(base / "common" / "ui" / "bg" / "bg_hand_scroll.png")
         hud = base / "common" / "ui" / "hud"
         expected.append(hud / "digits.fnt")
         for path in expected:

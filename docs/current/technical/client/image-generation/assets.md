@@ -14,7 +14,7 @@
 | 对局分区背景（iPad） | `client/assets/pad/ui/bg/bg_game_surface.png` | 1280×720 RGB | 对局页 `PageSurface`，iPad 档位 | 单独出图；羊皮纸更暖、纹样更疏，构图与桌面同构；座位栏围框同法合成 | 是 |
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机紧凑布局，座位栏围框同法合成 | 是 |
 | 对局资源包（水墨、宫阙、古希腊，各 6 张） | `client/assets/packs/<id>/<平台>/ui/bg/bg_game.png`、`bg_game_surface.png`，`<id>` 为 `china_ink`、`china_palace`、`greece_marble` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | 对局页 `PageBackground` 与 `PageSurface`，账号页「外观」选中后生效 | 三种材质方言；座位栏框已合成进分区材质；缺图回退默认包，机制见[决策 0005](../../../../decisions/0005-board-resource-packs.md) | 是 |
-| 手牌卷轴（桌面，各资源包，4 张） | 默认包 `client/assets/desktop/ui/bg/bg_hand_scroll.png`；风格包 `client/assets/packs/<id>/desktop/ui/bg/bg_hand_scroll.png` | 1164×176 RGB | 对局页 `GameHandScroll`，位于 `PageBody` 索引 1 | 从分区材质原足迹拆出的卷轴，开局从中心向两侧展开；分区材质在原位置补成干净纸面 | 是（桌面） |
+| 手牌卷轴（三档，各资源包，4 张） | 默认包 `client/assets/common/ui/bg/bg_hand_scroll.png`；风格包 `client/assets/packs/<id>/common/ui/bg/bg_hand_scroll.png` | 1164×176 RGB | 对局页 `GameHandScroll`，位于 `PageBody` 索引 1 | 从桌面分区材质原足迹拆出的卷轴，开局从中心向两侧展开；分区材质在原位置补成干净纸面；手机/平板按同一素材缩放 | 是 |
 | 对局 HUD 贴图（四包，各 12 张 PNG + 1 个 BMFont 描述） | 默认包 `client/assets/common/ui/hud/`；风格包 `client/assets/packs/<id>/common/ui/hud/` | 河流 1408×96；回合/金币/倒计时各 512×256；方形边框 256×256；图标 256×256；指向箭头 256×128；目标框 384×384；数字图集 512×528 | 对局页 `GameRiver`、`RiverGoldPill`、`GameStatus`、`GameIconButton` 与 `GameAimLayer`，经 `Appearance.hud_asset()` 取图；数字经 `GamePackArt.digits_font()` | 四包各自一套材质方言，数字 `0-9 . k` 也随包换材质；缺图回退默认包，再回退代码绘制与主题字体 | 是 |
 | 角标贴图（四包，各 10 张） | 默认包 `client/assets/common/ui/corner-badges/`；风格包 `client/assets/packs/<id>/common/ui/corner-badges/` | 每张 256×256 RGBA；`cost.png`、`attack.png`、`health.png` 与 `eras/<era>.png` 七个时代 | 卡面四角、图标按钮费用角标与棋盘技能角标；当前仍由 `CornerBadge` / `StatPlate` / `EraGlyph` 代码绘制，位图尚未接入 | 四包各自的金属方言；语义色不换：费用金、攻击铜与暗井、生命红；图为底盘与边框，数字由 Label 叠在中心 | 是（尚未接入运行时） |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 | 否 |
@@ -30,7 +30,7 @@
 
 | 归属 | 图片 |
 | --- | --- |
-| 进资源包 | 软件背景、对局页氛围图、对局分区材质（桌面/平板/手机）、桌面手牌卷轴、座位栏框、HUD 贴图（河道、回合、金币、倒计时、边框、金币图标、升级/刷新/冻结图标、指向箭头、目标框、数字字形）、角标贴图（费用、攻击、生命与七个时代象形） |
+| 进资源包 | 软件背景、对局页氛围图、对局分区材质（桌面/平板/手机）、手牌卷轴（三档共用）、座位栏框、HUD 贴图（河道、回合、金币、倒计时、边框、金币图标、升级/刷新/冻结图标、指向箭头、目标框、数字字形）、角标贴图（费用、攻击、生命与七个时代象形） |
 | 不进资源包 | 其余 8 个页面的氛围图与结构框架、大厅主视觉、应用图标、卡面、英雄立绘与头像、售货员头像、玩家头像、技能图标、时代纹样、公共金币图标（仅作 HUD 回退） |
 
 - 软件背景四包各一张：默认包 `client/assets/common/ui/bg/bg_main.png`，风格包 `client/assets/packs/<id>/common/ui/bg/bg_main.png`；当前只有默认包落盘，客户端按包解析待接入，规则见[决策 0007](../../../../decisions/0007-software-background-in-pack.md)。
@@ -112,17 +112,17 @@
 
 **重新生成**：必须精确 960×540，与桌面版同批出图、各自出图；不通过裁切或缩放桌面版替代，否则分区会与手机档位布局错位。
 
-### 2.3.1 风格资源包与桌面手牌卷轴
+### 2.3.1 风格资源包与手牌卷轴
 
 **资源包**：是。
 
-**页面位置**：对局页最底层 `PageBackground`（氛围图）与 `PageSurface`（分区材质），三端各一套；账号页「外观」在 `default`、`china_ink`、`china_palace`、`greece_marble` 间切换后经 `Appearance.game_asset()` 取用。桌面档位另有 `GameHandScroll` 卷轴层，挂在 `PageBody` 索引 1；其余页面不受影响。
+**页面位置**：对局页最底层 `PageBackground`（氛围图）与 `PageSurface`（分区材质），三端各一套；账号页「外观」在 `default`、`china_ink`、`china_palace`、`greece_marble` 间切换后经 `Appearance.game_asset()` 取用。三档都另有 `GameHandScroll` 卷轴层，挂在 `PageBody` 索引 1，素材统一放包内 `common/ui/bg/`；其余页面不受影响。
 
 **画面目的**：在保持对局页分区比例、亮度与安静程度的前提下替换材质方言；卡牌、英雄与文字的可读性优先于装饰。
 
 **构图**：三个风格包的分区比例与同一档位的默认包一致，只替换材质：`china_ink`（水墨）为宣纸、墨晕与深木轴；`china_palace`（宫阙）为宫墙土黄纸、朱红漆轴与金色回纹；`greece_marble`（古希腊大理石神殿）为浅灰米色大理石、平面俯视的神殿台基带（三段横向石阶、浅刻回纹、左右平置圆形柱础）与希腊神话星座星图。座位栏框仍按默认包同一足迹合成进分区材质（框三端）。
 
-**手牌卷轴**：桌面分区材质原有的卷轴足迹 `(108,544)–(1272,720)` 已拆成独立 `bg_hand_scroll.png`（1164×176），材质在原位置补成干净纸面。四个包各一张，颜色随包：默认羊皮纸 + 木轴、水墨宣纸 + 深木轴、宫阙土黄纸 + 朱红漆轴、古希腊纸草 + 青铜轴。开局 0.55 秒内左轴向左、右轴向右展开，纸面从中部露出，结束时回到与整张原图一致。重出可拆左轴 `[0,64)`、纸面 `[64,1100)`、右轴 `[1100,1164)` 三段分别出图，左右轴可用不同 prompt，拼回 1164×176 后运行时切分不变。
+**手牌卷轴**：桌面分区材质原有的卷轴足迹 `(108,544)–(1272,720)` 已拆成独立 `bg_hand_scroll.png`（1164×176），材质在原位置补成干净纸面；素材存包内 `common/ui/bg/`，三档共用，手机 960×540 与平板 1280×720 按基准画布等比缩放足迹与轴宽。四个包各一张，颜色随包：默认羊皮纸 + 木轴、水墨宣纸 + 深木轴、宫阙土黄纸 + 朱红漆轴、古希腊纸草 + 青铜轴。开局 0.55 秒内左轴向左、右轴向右展开，纸面从中部露出，结束时回到与整张原图一致。重出可拆左轴 `[0,64)`、纸面 `[64,1100)`、右轴 `[1100,1164)` 三段分别出图，左右轴可用不同 prompt，拼回 1164×176 后运行时切分不变。
 
 **重新生成**：每包 5 张（`bg_game.png` 氛围图三端各 1 张 512×512；分区材质 1 张 16:9 出图，由同一张缩放到桌面/平板 1280×720、手机 960×540；桌面卷轴 1164×176 从分区材质裁出）；座位栏框是独立透明图层，按包存 `docs/current/technical/client/seat-frames/<包>.png`（88×700 RGBA），重出底图后合成到足迹位置（框三端），图层不进客户端包。卷轴现有成品从重出的桌面分区材质按同一足迹裁出（裁完把材质该区域补成干净纸面，补丁取足迹上方同尺寸纸面带垂直镜像）；也可按三段分别出图再拼接，见各包 `pages/game/README.md` §3。出图提示词见[分区材质](packs/default/pages/game/README.md) §2 与[手牌卷轴](packs/default/pages/game/README.md) §3；各包材质词见[资源包](packs/README.md)。
 
@@ -212,7 +212,7 @@ Game UI icon: a single brass star-chart coin, front view, perfectly centered. Ro
 
 1. 程序化背景图重跑脚本：`python3 scripts/gen_ui_assets.py`；应用图标按 §2.5 以 `client/icon.svg` 重新渲染，金币图标按 §2.6 重新出图并裁切降采样，同名覆盖原文件。
 2. 三张插画按第 2 节逐张出图，同名覆盖原文件；对局两张必须同批出图并各自保持档位尺寸。
-3. 重出桌面分区材质后，按 `(108,544)–(1272,720)` 裁出各包 `bg_hand_scroll.png`，并把材质该区域原位补成干净纸面（补丁取足迹上方同尺寸纸面带垂直镜像），否则开局展开动画会露出残影。
+3. 重出桌面分区材质后，按 `(108,544)–(1272,720)` 裁出各包 `bg_hand_scroll.png` 放到包内 `common/ui/bg/`，并把材质该区域原位补成干净纸面（补丁取足迹上方同尺寸纸面带垂直镜像），否则开局展开动画会露出残影。
 4. 覆盖后按 [纹理登记册](../textures.md) §4 的替换流程执行：`make asset-compress` → `make client-import`；应用图标不在压缩范围内，替换后直接重跑导出。
 5. 运行 `make data-check`，确认纹理登记与实际资源一致。
 

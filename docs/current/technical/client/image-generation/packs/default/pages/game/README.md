@@ -12,7 +12,7 @@
 | 出图画布 | `1:1`、`quality=2K` | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 | 现有成品从分区材质裁出；三段重出时按整数倍画布分别出图 |
 | 内容位置 | 整面均匀星图，无主体、无边框、无方向结构 | 整张为一整块连续纸面，四边等宽材质外缘（约 2.5% 画幅），无夜空、无深色带；棋盘、英雄行与手牌区保持干净 | 足迹 `(108,544)–(1272,720)`；左轴 `[0,64)`、纸面 `[64,1100)`、右轴 `[1100,1164)` |
 | 绿幕/拼图 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪，不拼版 | 纯绿 `#00ff00` 底出图，抠绿后严格按目标尺寸裁剪；座位栏框单独合成 | 三段分别纯绿 `#00ff00` 底出图，抠绿后严格按 64×176 / 1036×176 / 64×176 裁剪拼接 |
-| 成品路径 | `client/assets/{desktop,pad,phone}/ui/bg/bg_game.png` | `client/assets/{desktop,pad,phone}/ui/bg/bg_game_surface.png` | `client/assets/desktop/ui/bg/bg_hand_scroll.png` |
+| 成品路径 | `client/assets/{desktop,pad,phone}/ui/bg/bg_game.png` | `client/assets/{desktop,pad,phone}/ui/bg/bg_game_surface.png` | `client/assets/common/ui/bg/bg_hand_scroll.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` | `sips -z <高> <宽>` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` | 裁切后把材质原足迹补成干净纸面；`make asset-compress`、`make client-import` |
 | 状态 | 已生成（2026-11-27） | 现有图为旧版（2026-12-09，带顶部夜空、无外缘）；prompt 已改为四边等宽外缘，待重出 | 派生生成（现有）；三段出图为可选重出路径 |
 
@@ -103,7 +103,7 @@ A wide, extremely subtle decorative overlay strip for the player board region of
 1. 取该包桌面 `bg_game_surface.png`。
 2. 按足迹 `x 108–1272、y 544–720` 裁出 1164×176，保存为 `bg_hand_scroll.png`。
 3. 材质在原足迹处补成干净纸面：补丁取足迹上方同尺寸纸面带，垂直镜像后贴回；补丁需覆盖整块足迹，避免接缝。底边外缘（约 32px）不补，保留分区材质自身的外缘，卷轴展开时外缘不随卷轴移动。
-4. 平板与手机没有卷轴层，手牌直接落在纸面上。
+4. 成品存 `common/ui/bg/`，三档共用；手机与平板按基准画布等比缩放足迹，手牌都落在卷轴纸面上。
 
 ### 3.2 展开
 

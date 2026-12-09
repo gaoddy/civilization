@@ -72,11 +72,11 @@ func _check_default_resolution() -> void:
 			Appearance.game_asset("bg_game_surface.png") == _expected("bg_game_surface.png"),
 			"%s 档位默认包分区材质应落在平台目录" % kind,
 		)
-		if kind == ScreenProfile.DEVICE_DESKTOP:
-			_check(
-				Appearance.game_asset("bg_hand_scroll.png") == _expected("bg_hand_scroll.png"),
-				"桌面档位默认包手牌卷轴应落在平台目录",
-			)
+		_check(
+			Appearance.game_asset("bg_hand_scroll.png")
+			== "res://assets/common/ui/bg/bg_hand_scroll.png",
+			"%s 档位默认包手牌卷轴应落在 common 目录" % kind,
+		)
 
 
 ## 非默认包：三端资源存在时解析到包内目录；缺图回退默认包。
@@ -94,13 +94,12 @@ func _check_pack_resolution() -> void:
 			)
 			var packed_bg := "res://assets/packs/%s/%s/ui/bg/bg_game.png" % [pack_id, dir]
 			_check(ResourceLoader.exists(packed_bg), "%s 包 %s 档位氛围图应存在" % [pack_id, kind])
-			if kind == ScreenProfile.DEVICE_DESKTOP:
-				var scroll := "res://assets/packs/%s/desktop/ui/bg/bg_hand_scroll.png" % pack_id
-				_check(ResourceLoader.exists(scroll), "%s 包桌面手牌卷轴应存在" % pack_id)
-				_check(
-					Appearance.game_asset("bg_hand_scroll.png") == scroll,
-					"%s 包桌面应解析到包内手牌卷轴" % pack_id,
-				)
+			var scroll := "res://assets/packs/%s/common/ui/bg/bg_hand_scroll.png" % pack_id
+			_check(ResourceLoader.exists(scroll), "%s 包手牌卷轴应存在" % pack_id)
+			_check(
+				Appearance.game_asset("bg_hand_scroll.png") == scroll,
+				"%s 包 %s 档位应解析到包内手牌卷轴" % [pack_id, kind],
+			)
 		_check(Appearance.preview_path(pack_id) != "", "%s 包缩略图应可解析" % pack_id)
 	# 包内没有的文件仍回退默认包，不返回空串。
 	Appearance.select("default")
