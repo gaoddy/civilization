@@ -66,7 +66,7 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <四包拼图.png> --kind packs -
 
 #### 2.1.2 四件底板
 
-四包的回合、金币、倒计时与方形边框共 16 张：每行一个包，列序固定为回合、金币、倒计时、边框。行序与落点同 §2.1.1；前三列收紧后缩到 512×256，第四列缩到 256×256。方形格内前三列是 2:1 横牌，占格宽约 92%、格高约 46%，上下留绿，收紧只去绿边、不拉伸；边框占格约 82%。
+四包的回合、金币、倒计时与方形边框共 16 张：每行一个包，列序固定为回合、金币、倒计时、边框。行序与落点同 §2.1.1；前三列收紧后缩到 512×256，第四列缩到 256×256。方形格内前三列是 2:1 横牌，占格宽约 92%、格高约 46%，上下留绿，收紧只去绿边、不拉伸；边框占格约 82%。倒计时牌同时承载结束招募按钮，翻转时叠 15% 主题金（按下 30%、不可用 35% 黑），中段必须保持均匀浅色。
 
 | 行 | 包 | 列 1 | 列 2 | 列 3 | 列 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Row 3, palace pack: warm beige palace paper (#d9c9a8), deep vermilion red lacque
 
 Row 4, Greek marble pack: pale grey-beige marble (#d9d3c6 to #c6bfae), bronze-gold, shallow carved Greek-key meander. Ribbon: marble face with a carved meander band along the top and bottom edges, bronze trim at both ends, ornament inside the outer 24 percent, readable center 66 percent wide by 56 percent tall starting 16 percent from the top. Capsule: bronze-gold rim with circular fluted column end caps, soft inward gradient of bronze-gold and darker marble confined to the outer 15 percent of the width and the outer 22 percent of the height, readable center 70 percent wide by 53 percent tall. Countdown: pale marble outer frame with a dark band carrying a shallow carved meander, bronze acanthus scroll ornaments at the four corners, marble face with faint veining, readable center 80 percent wide by 72 percent tall. Frame: bronze with a shallow carved meander band running along the middle of the border, fully transparent center.
 
-Shared rules: every readable center stays smooth, even and empty, with no ornament, no dark band, no texture and no gradient; gradients appear only on the capsule plates and stay inside the stated outer margins; ornament stays inside the outer 24 percent of each plate end. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No text, no letters, no numbers, no watermark, no glow, no drop shadow, no 3D, no extra objects, no bright focal point. Every frame center must stay completely transparent and every plate must stay fully opaque inside its silhouette after green-screen removal. Crisp clean cut-out edges against the green background.
+Shared rules: every readable center stays smooth, even and empty, with no ornament, no dark band, no texture and no gradient; gradients appear only on the capsule plates and stay inside the stated outer margins; ornament stays inside the outer 24 percent of each plate end. Each countdown plate also carries the end-recruit button, so its readable center must stay light and even enough for dark text under a translucent gold overlay. One crisp upper-left highlight, flat two-step shading, quiet low luminance. No text, no letters, no numbers, no watermark, no glow, no drop shadow, no 3D, no extra objects, no bright focal point. Every frame center must stay completely transparent and every plate must stay fully opaque inside its silhouette after green-screen removal. Crisp clean cut-out edges against the green background.
 ```
 
 ```sh

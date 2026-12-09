@@ -10,12 +10,20 @@ signal end_recruit_pressed
 
 enum State { COUNTDOWN, END_RECRUIT, COMBAT }
 
+## 翻转态叠在底板上的强调色透明度：显示、按下与不可用。
+const FLIP_TINT := 0.15
+const FLIP_TINT_PRESSED := 0.30
+const FLIP_TINT_DISABLED := 0.35
+
 var _hovered := false
 var _flippable := false
 var _combat := false
+var _pressed := false
 
 var _label: Label = null
 var _button: Button = null
+## 有底板时翻转按钮改为半透明强调色，底板始终可见；缺图时保持主题主按钮。
+var _has_plate := false
 ## 底板可读内容区尺寸：三种形态的文字都按它收紧字号。
 var _content_size := Vector2.ZERO
 
@@ -43,6 +51,7 @@ func _init(
 	gui_input.connect(_on_gui_input)
 
 	var plate := GamePackArt.texture(GamePackArt.COUNTDOWN_PLATE)
+	_has_plate = plate != null
 	if plate != null:
 		var art := PackPlate.new()
 		art.name = "PackPlate"
@@ -77,6 +86,7 @@ func _init(
 	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button.visible = false
 	add_child(_button)
+	_refresh_flip_style()
 
 
 ## 当前形态：由战斗中标记与悬停翻转共同决定。
@@ -118,6 +128,7 @@ func _fit_text() -> void:
 ## 结束招募翻转态的门控：`flippable` 决定悬停是否翻出按钮，`enabled` 决定按钮能否点击。
 func set_end_recruit(flippable: bool, enabled: bool, text: String) -> void:
 	_flippable = flippable
+	_pressed = false
 	_button.disabled = not enabled
 	_button.text = text
 	_button.add_theme_font_size_override(
@@ -138,6 +149,7 @@ func set_combat(text: String) -> void:
 	_combat = true
 	_hovered = false
 	_flippable = false
+	_pressed = false
 	_label.text = text
 	_fit_text()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -152,6 +164,9 @@ func _apply() -> void:
 	var flipped := _display_flipped()
 	_label.visible = not flipped
 	_button.visible = flipped
+	if not flipped:
+		_pressed = false
+	_refresh_flip_style()
 
 
 func _on_mouse_entered() -> void:
@@ -170,11 +185,19 @@ func _on_gui_input(event: InputEvent) -> void:
 	# 真机触控端一次触摸会同时产生触摸与模拟鼠标事件：触控平台只认触摸，桌面只认鼠标，
 	# 否则同一次点击会发出两条 `EndRecruit`。
 	var pressed := false
+	var handled := false
 	if ScreenProfile.is_touch():
 		if event is InputEventScreenTouch:
 			pressed = event.pressed
+			handled = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = event.pressed
+		handled = true
+	if not handled:
+		return
+	# 按下与抬起都刷新翻转态色块：按下加深，抬起回到悬停强调。
+	_pressed = pressed and not _button.disabled
+	_refresh_flip_style()
 	if pressed and not _button.disabled:
 		end_recruit_pressed.emit()
 
@@ -186,3 +209,31 @@ func _flatten_button_vertical(button: Button) -> void:
 		if box != null:
 			box.content_margin_top = 0
 			box.content_margin_bottom = 0
+
+
+## 翻转态按钮叠在底板上：只改底色透明度，牌面始终可见；缺图时保持主题主按钮。
+func _refresh_flip_style() -> void:
+	if not _has_plate or _button == null:
+		return
+	var accent := UITheme.color("color-accent")
+	accent.a = FLIP_TINT_PRESSED if _pressed else FLIP_TINT
+	var normal := _flip_style(accent)
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		_button.add_theme_stylebox_override(state, normal)
+	_button.add_theme_stylebox_override(
+		"disabled", _flip_style(Color(0.0, 0.0, 0.0, FLIP_TINT_DISABLED))
+	)
+	_button.add_theme_color_override(
+		"font_color",
+		UITheme.color("color-text-muted") if _button.disabled else GamePackArt.plate_text_color(),
+	)
+	_button.add_theme_color_override("font_disabled_color", UITheme.color("color-text-muted"))
+
+
+## 半透明色块贴住牌面：无边框、无内容边距，文字位置沿用按钮自身。
+func _flip_style(fill: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(UITheme.radius("radius-md"))
+	style.set_content_margin_all(0)
+	return style
