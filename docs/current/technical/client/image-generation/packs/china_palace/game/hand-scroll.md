@@ -14,7 +14,7 @@
 | 绿幕/拼图 | 不用绿幕；按足迹裁切 |
 | 成品路径 | `client/assets/packs/china_palace/desktop/ui/bg/bg_hand_scroll.png` |
 | 后处理 | 材质原足迹补干净米纸；`make asset-compress`、`make client-import` |
-| 状态 | 派生生成（现有）；三段出图为可选重出路径 |
+| 状态 | 派生生成（2026-12-10 随分区材质重出）；三段出图为可选重出路径 |
 
 ## 1. 裁切与补面
 

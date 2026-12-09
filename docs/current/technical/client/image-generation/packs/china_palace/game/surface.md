@@ -14,7 +14,7 @@
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
 | 后处理 | `sips -z` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` |
-| 状态 | 已生成（2026-12-09） |
+| 状态 | 已生成（2026-12-10 第三轮重出） |
 
 ## 1. 桌面（1280×720）
 
@@ -42,3 +42,13 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - 棋盘、英雄行与手牌区无宫阙、回纹、树木、卷轴主体与污渍。
 - 夜空以下整块连续，禁止横贯装饰带。
 - 与 `make ui-wireframe PAGE=game` 的分区矩形对照，只看材质过渡。
+
+## 6. 出图记录
+
+2026-12-10 用 EvoLink `doubao-seedream-5.5` 重出三档，`size 16:9`、`quality 2K`（实测 2816×1584）、`output_format png`、`n 1`；每张结算 1.904 credits（≈$0.028）。
+
+- quote：`54dee497-7743-4572-865f-cb4bf5a79f0d`
+- desktop：`task-unified-1796841359-8x9bf6bk`（client request `cli-b54f0fd9-7211-440b-953a-00a7fcbfb768.00`）
+- pad：`task-unified-1796841359-nwiqtce8`（`...768.01`）
+- phone：`task-unified-1796841359-x9nhifxm`（`...768.02`）
+- 后处理：`sips -z` 不裁切到 1280×720 / 960×540，复用现有座位栏框图层合成；手牌卷轴按足迹派生。

@@ -9,12 +9,12 @@
 | --- | --- |
 | 平台 | 全平台共用 |
 | 成品尺寸 | 图标 256×256；底板 512×256；边框 256×256；箭头 256×128；目标框 384×384；河道 1408×96；数字 512×528 |
-| 出图画布 | 拼图用方形画布（未登记）；河道 `16:9`、`quality=2K` |
+| 出图画布 | 图标/装饰/数字 `1:1`、`quality=2K`（2048×2048）；指向 `16:9`、`quality=2K`（2816×1584）；河道 `16:9`、`quality=2K`（2816×1584） |
 | 内容位置 | 拼图按 2×2 / 1×2 / 4×3 等分；格内主体不贴边；底板中段留安静区 |
 | 绿幕/拼图 | 纯绿底 `#00ff00`；抠绿后按格裁切 |
 | 成品路径 | `client/assets/packs/china_palace/common/ui/hud/` |
 | 后处理 | `crop_pack_hud_sheet.py`、`restyle_pack_digits.py --mode shade`、`make asset-compress`、`make client-import` |
-| 状态 | 已生成（2026-12-09） |
+| 状态 | 已生成（2026-12-10 重出） |
 
 ## 1. 图标拼图（2×2）
 
@@ -56,3 +56,15 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <sheet.png> --kind river --out cl
 python3 scripts/crop_pack_hud_sheet.py --sheet <sheet.png> --kind digits --out client/assets/packs/china_palace/common/ui/hud
 python3 scripts/restyle_pack_digits.py --atlas client/assets/packs/china_palace/common/ui/hud/digits.png --mode shade
 ```
+
+## 7. 出图记录
+
+2026-12-10 用 EvoLink `doubao-seedream-5.5` 重出五类素材，`quality 2K`、`output_format png`、`n 1`；每张结算 1.904 credits（≈$0.028）。
+
+- 图标拼图：`task-unified-1796841360-eocx1z5s`，`1:1`（2048×2048）
+- 装饰拼图：`task-unified-1796841360-h30z2j06`，`1:1`（2048×2048）
+- 指向拼图：`task-unified-1796843741-cdjt9341`，`16:9`（2816×1584），独立 quote `0d9daae0-2699-4138-b5b7-294b4a91ac86`；最初的 4096×2048 像素画布被服务端以 `invalid_parameter` 拒绝，未落库
+- 河道：`task-unified-1796841359-ltfwkagj`，`16:9`（2816×1584）
+- 数字图集：`task-unified-1796841360-0vclch0m`，`1:1`（2048×2048）
+- 公共 quote：`54dee497-7743-4572-865f-cb4bf5a79f0d`
+- 后处理：`crop_pack_hud_sheet.py` 按 kind 裁切抠绿，数字图集再走 `restyle_pack_digits.py --mode shade`。
