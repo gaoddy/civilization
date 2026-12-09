@@ -10,16 +10,16 @@
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 桌面/平板 1280×720；手机 960×540 |
 | 出图画布 | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 |
-| 内容位置 | 整张为一整块连续纸面，材质直通顶部与底部，无夜空、无深色带；棋盘、英雄行与手牌区保持干净 |
+| 内容位置 | 整张为一整块连续纸面，四边等宽材质外缘（约 1.25% 画幅），无夜空、无深色带；棋盘、英雄行与手牌区保持干净 |
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
 | 后处理 | `sips -z <高> <宽>` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` |
-| 状态 | 现有图为旧版（2026-12-09，带顶部夜空）；prompt 已改为材质直通顶部，待重出 |
+| 状态 | 现有图为旧版（2026-12-09，带顶部夜空、无外缘）；prompt 已改为四边等宽外缘，待重出 |
 
 ## 1. 桌面（1280×720）
 
 ```text
-Flat top-down background for a dark strategy board game, exact 16:9, no perspective. A broad sheet of warm parchment fills almost the whole image: one continuous painted page, no page frame, no inset rectangle, no fold line, no horizontal band, no band boundaries anywhere. The parchment fills the full image from the very top edge to the bottom edge in one uninterrupted surface: no sky, no night sky, no star field, no dark band or border along the top. Palette: indigo #0a1018, medium warm parchment #cdb488 to #b89a6d, olive-sand, muted gold. The parchment is smooth and even, fresh rather than aged, medium tone, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin hairlines; no compass, no hills, no trees, no rocks, no relief, no objects. Rolled parchment ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, curled at the very edge. Decoration only in outer margins: tiny constellations, faint ink specks. NO sky, no night sky, no star field, no dark band, no horizontal band, no river, no water strip, no wall, no steps, no page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
+Flat top-down background for a dark strategy board game, exact 16:9, no perspective. The image is one wide rectangular game board seen straight on, filling the frame to every edge. The board has a raised outer rim on all four sides: a dark indigo-black leather band about 1.25 percent of the image width, identical in width and tone on the top, bottom, left and right edges, mirrored horizontally and vertically, its own outer contour on the image edge. The rim is one step darker and slightly desaturated compared with the field; where the rim meets the parchment it is a material seam, never a drawn line and never a highlight. Inside the rim a broad sheet of warm parchment fills the rest of the image: one continuous painted page, no inset rectangle, no inner frame, no fold line, no second boundary. Palette: indigo #0a1018, medium warm parchment #cdb488 to #b89a6d, olive-sand, muted gold. The parchment is smooth and even, fresh rather than aged, medium tone, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin hairlines; no compass, no hills, no trees, no rocks, no relief, no objects. Rolled parchment ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, lying just inside the bottom rim. Decoration only just inside the rim, away from it: tiny constellations, faint ink specks. NO sky, no night sky, no star field, no horizontal band, no band other than the outer rim, no river, no water strip, no wall, no steps, no inner rectangle, no second frame, no corner ornament, no single-side shadow, no drop shadow, no bevel highlight, no glow, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
 ```
 
 ## 2. 平板（1280×720）
@@ -36,10 +36,12 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - 桌面/平板贴 `(16,12)`；手机先把图层纵向缩放到 88×530，再贴 `(6,6)`。
 - 框两侧柱各 12px、中间内板 64px，占满 `PlayersPanel` 矩形；`PlayersPanel` 本身为透明面板，只保留 12px 内边距。
 - 重出底图时先贴框再压缩，不重新生成框。
+- 桌面卷轴足迹 `(108,544)–(1272,720)` 含底边外缘一段：卷轴从底图裁出后外缘随卷轴移动，展开动画（0.55s）期间可见；底图补面时底边外缘不补，保证卷轴移开处仍有外缘。
 
 ## 5. 筛选
 
-- 棋盘、英雄行与手牌三处内部无罗盘、丘陵、树木、卷轴与污渍；装饰只留在外缘与底部两角。
-- 整张一整块连续，顶部无天空、无深色装饰带。
+- 棋盘、英雄行与手牌三处内部无罗盘、丘陵、树木、卷轴与污渍；装饰只留在外缘内侧与底部两角，不压外缘。
+- 整张一整块连续，除四边外缘外无深色带、无天空。
+- 外缘四边等宽同色（1280 下约 16px，偏差 ≤2px），无角饰、无单边暗边、无斜面高光；外缘是材质收口，不是描边线。
 - 与 `make ui-wireframe PAGE=game` 的分区矩形对照，只看分区内的材质过渡，不画分区线。
 - 古希腊包与宫阙包的已知残边见[资源包](../../README.md) §3。

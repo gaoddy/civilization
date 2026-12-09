@@ -10,16 +10,16 @@
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 桌面/平板 1280×720；手机 960×540 |
 | 出图画布 | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 |
-| 内容位置 | 整张为一整块连续纸面，材质直通顶部与底部，无夜空、无深色带；棋盘、英雄行与手牌区干净 |
+| 内容位置 | 整张为一整块连续纸面，四边等宽材质外缘（约 1.25% 画幅），无夜空、无深色带；棋盘、英雄行与手牌区干净 |
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
 | 后处理 | `sips -z` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` |
-| 状态 | 已生成（2026-12-10 第四轮：材质直通顶部，三端由同一张缩放） |
+| 状态 | 已生成（2026-12-10 第四轮，无外缘）；prompt 已改为四边等宽外缘，待重出 |
 
 ## 1. 桌面（1280×720）
 
 ```text
-Flat top-down background for a dark strategy board game, exact 16:9, no perspective, imperial Chinese palace dialect. A broad sheet of warm beige palace paper (#d9c9a8) fills almost the whole image: one continuous painted page with fine fibres and a faint vermilion wash, no page frame, no inset rectangle, no fold line, no horizontal band, no band boundaries anywhere. The paper fills the full image from the very top edge to the bottom edge in one uninterrupted surface: no sky, no night sky, no star field, no dark band or border along the top. Palette: deep brown-black #1d100d, warm beige paper #d9c9a8, deep vermilion red, muted gold. The paper is smooth and even, fresh rather than aged, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin gold hairlines; no palace, no walls, no gates, no hills, no trees, no rocks, no relief, no objects. Rolled paper ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, curled around deep vermilion red lacquer rods. Decoration only in outer margins: distant palace roof silhouettes, gold key-fret filigree, tiny gold stars and faint ink specks. NO sky, no night sky, no star field, no dark band, no horizontal band, no river, no water strip, no wall, no crenellation, no watchtower, no steps, no page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
+Flat top-down background for a dark strategy board game, exact 16:9, no perspective, imperial Chinese palace dialect. The image is one wide rectangular game board seen straight on, filling the frame to every edge. The board has a raised outer rim on all four sides: a deep vermilion-brown lacquered wood band about 1.25 percent of the image width, identical in width and tone on the top, bottom, left and right edges, mirrored horizontally and vertically, its own outer contour on the image edge. The rim is one step darker and slightly desaturated compared with the field; where the rim meets the paper it is a material seam, never a drawn line and never a highlight. Inside the rim a broad sheet of warm beige palace paper (#d9c9a8) fills the rest of the image: one continuous painted page with fine fibres and a faint vermilion wash, no inset rectangle, no inner frame, no fold line, no second boundary. Palette: deep brown-black #1d100d, warm beige paper #d9c9a8, deep vermilion red, muted gold. The paper is smooth and even, fresh rather than aged, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin gold hairlines; no palace, no walls, no gates, no hills, no trees, no rocks, no relief, no objects. Rolled paper ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, lying just inside the bottom rim, curled around deep vermilion red lacquer rods. Decoration only just inside the rim, away from it: distant palace roof silhouettes, gold key-fret filigree, tiny gold stars and faint ink specks. NO sky, no night sky, no star field, no horizontal band, no band other than the outer rim, no river, no water strip, no wall, no crenellation, no watchtower, no steps, no inner rectangle, no second frame, no corner ornament, no single-side shadow, no drop shadow, no bevel highlight, no glow, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
 ```
 
 ## 2. 平板（1280×720）
@@ -36,11 +36,13 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - 桌面/平板贴 `(16,12)`；手机纵向缩放到 88×530 贴 `(6,6)`。
 - 框两侧柱各 12px、中间内板 64px；`PlayersPanel` 为透明面板。
 - 重出底图时先贴框再压缩，不重新生成框。
+- 桌面卷轴足迹 `(108,544)–(1272,720)` 含底边外缘一段：卷轴从底图裁出后外缘随卷轴移动，展开动画（0.55s）期间可见；底图补面时底边外缘不补，保证卷轴移开处仍有外缘。
 
 ## 5. 筛选
 
-- 棋盘、英雄行与手牌区无宫阙、回纹、树木、卷轴主体与污渍。
-- 整张整块连续，顶部无天空、无深色装饰带，禁止横贯装饰带。
+- 棋盘、英雄行与手牌区无宫阙、回纹、树木、卷轴主体与污渍；装饰只留在外缘内侧，不压外缘。
+- 整张整块连续，除四边外缘外无天空、无深色装饰带，禁止横贯装饰带。
+- 外缘四边等宽同色（1280 下约 16px，偏差 ≤2px），四角无回纹角框、无单边暗边、无斜面高光；外缘是材质收口，不是描边线。
 - 与 `make ui-wireframe PAGE=game` 的分区矩形对照，只看材质过渡。
 
 ## 6. 出图记录
