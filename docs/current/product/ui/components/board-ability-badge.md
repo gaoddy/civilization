@@ -11,7 +11,7 @@
 ## 外观与尺寸
 
 - 叠在卡片右上角、纵向排列，不进入卡面内部；顶部避开卡面顶栏（时代 / 等级星 / 费用），底部为攻血数值留出空间。
-- 牌面由两枚数值牌组成：左侧费用牌 `AbilityCost` 复用共享数值牌 `StatPlate.COST`（`client/ui/base/stat_plate.gd`，金色圆底、白色数字、2px 深色圆边），右侧次数牌 `AbilityUses` 显示 `×<剩余次数>`（文案键 `ui.game.minion_ability.uses`，默认模板 `×%d`）。费用牌边长取按钮短边收一档并夹在 12–20，字号随边长取 `font-micro` 到 `font-body-sm`。
+- 牌面由两枚数值牌组成：左侧费用牌 `AbilityCost` 复用共享圆形角标 `CornerBadge` 的费用变体（`client/ui/base/corner_badge.gd`，金色圆底、白色数字、2px 深色圆边），右侧次数牌 `AbilityUses` 显示 `×<剩余次数>`（文案键 `ui.game.minion_ability.uses`，默认模板 `×%d`）。费用牌边长取按钮短边收一档并夹在 12–20，字号随边长取 `font-micro` 到 `font-body-sm`。
 - 高度上限取 `hit_small()`，宽度取 `space-3xl + space-lg`；样式取 `UITheme.button_style("slot", state)`，可发动时用强调色描边。
 - 不可用（`can_use = false`）时整枚置灰、不响应点击。
 - 无障碍名依次为技能名与技能文本（`CardDB.skill_info`），缺省时留空，不暴露技能 id。

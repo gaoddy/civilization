@@ -89,18 +89,16 @@ static func add_corner_badges(
 	face_node: Control,
 	cost_text: String,
 	era_id: String,
-	badge_text: String,
 ) -> void:
 	var entry := CardDB.card(str(face_node.get_meta("card_id", "")))
 	var level := int(entry.get("level", 0))
-	if cost_text == "" and era_id == "" and badge_text == "" and level <= 0:
+	if cost_text == "" and era_id == "" and level <= 0:
 		return
 	var row := _top_row(face_node)
 	row.configure(
 		level,
 		era_id,
 		cost_text,
-		badge_text,
 		bool(face_node.get_meta("golden", false)),
 	)
 

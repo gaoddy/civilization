@@ -1383,10 +1383,6 @@ func _check_hand_shows_server_stats() -> void:
 		_expect(health_label != null and health_label.text == "12", "手牌金色应显示继承后的生命值 12")
 		var top_row := face.find_child("CardTopRow", true, false) as CardTopRow if face != null else null
 		_expect(top_row != null and top_row.golden, "手牌金色应由顶栏的金色星点表达")
-		_expect(
-			face.find_child("CardBadge", true, false) == null,
-			"金色不再单独出角标",
-		)
 		_expect(bool(golden_card.payload.get("golden", false)), "手牌拖拽数据应带金色标记")
 		_expect(str(golden_card.payload.get("instanceId", "")) == "2001", "手牌拖拽数据应带实例编号")
 	var effect_card: Node = instance.find_child("HandCard1", true, false)
@@ -1402,7 +1398,7 @@ func _check_hand_shows_server_stats() -> void:
 	GameStore.turn = 1
 
 
-## 三连奖励牌：角标显示锁定星级，悬停文案写明发现星级。
+## 三连奖励牌：不再出星级角标，金色边框表达来源；悬停文案仍写明发现星级。
 func _check_hand_reward_card_badge() -> void:
 	GameStore.player_id = "p0"
 	GameStore.phase = "Recruit"
@@ -1422,7 +1418,7 @@ func _check_hand_reward_card_badge() -> void:
 	if card != null:
 		var face: Node = card.find_child("CardFace", true, false)
 		var badge: Variant = face.find_child("CardBadge", true, false) if face != null else null
-		_expect(badge != null and badge.text == "4", "奖励牌角标应显示锁定星级 4")
+		_expect(badge == null, "奖励牌不再显示星级角标")
 		_expect(
 			str(card.accessibility_name) == tr("ui.game.reward_card.text") % 4,
 			"奖励牌悬停文案应写明发现 4 星随从",

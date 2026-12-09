@@ -2,7 +2,7 @@ class_name CardTopRow
 extends Control
 ## 卡面顶栏：等级星居中，四个角的内容交给 `CardCornerLayer` 的角槽。
 ##
-## 时代在左上、费用或奖励在右上；攻击与生命由卡面构建方放进左下与右下槽位。
+## 时代在左上、费用在右上；攻击与生命由卡面构建方放进左下与右下槽位。
 ## 四角共用 `card-corner-side` 与 `card-corner-inset`，因此等大、等距；
 ## 只有等级星带深底胶囊，星条压在封面立绘上并避让两侧角标。
 ##
@@ -12,8 +12,6 @@ extends Control
 ## 子节点名：外部测试与 `set_stats` 类逻辑按名查找。
 const COST_NAME := "CostBadge"
 const COST_VALUE_NAME := "CostValue"
-const REWARD_NAME := "CardBadge"
-const REWARD_BADGE_NAME := "RewardBadge"
 const ERA_NAME := "EraGlyph"
 
 ## 等级（1–7）。棋盘卡同样有等级，由卡表取值。
@@ -22,8 +20,6 @@ const ERA_NAME := "EraGlyph"
 @export var era := ""
 ## 费用位文本：购买卡为展示费用，自己棋盘的随从为发动技能费用；空串不画旋钮。
 @export var cost := ""
-## 奖励牌锁定的发现星级；空串不画角标。金色不再单独出角标，由金框与金色星点表达。
-@export var reward := ""
 ## 三连：星点换成足金。
 @export var golden := false
 
@@ -37,7 +33,6 @@ static func create(
 	level_value: int,
 	era_id := "",
 	cost_text := "",
-	reward_text := "",
 	is_golden := false,
 ) -> CardTopRow:
 	var node := CardTopRow.new()
@@ -45,7 +40,6 @@ static func create(
 	node.level = level_value
 	node.era = era_id
 	node.cost = cost_text
-	node.reward = reward_text
 	node.golden = is_golden
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -58,13 +52,11 @@ func configure(
 	level_value: int,
 	era_id: String,
 	cost_text: String,
-	reward_text: String,
 	is_golden: bool,
 ) -> void:
 	level = level_value
 	era = era_id
 	cost = cost_text
-	reward = reward_text
 	golden = is_golden
 	refresh()
 
@@ -198,7 +190,7 @@ static func _star_points(center: Vector2, radius: float) -> PackedVector2Array:
 	return points
 
 
-## 两个上角：时代象形在左上；费用优先，没有费用时右上看奖励星级。
+## 两个上角：时代象形在左上，费用在右上；空位不画占位。
 func _sync_corners() -> void:
 	var layer := corner_layer()
 	var side := CardCornerLayer.side()
@@ -209,11 +201,8 @@ func _sync_corners() -> void:
 	else:
 		layer.clear(CardCornerLayer.TOP_LEFT)
 	if cost != "":
-		var plate := StatPlate.create(StatPlate.COST, cost, _corner_font_size(side), COST_VALUE_NAME)
-		plate.name = COST_NAME
+		var plate := CornerBadge.cost(cost, _corner_font_size(side), COST_VALUE_NAME, COST_NAME)
 		layer.put(CardCornerLayer.TOP_RIGHT, plate)
-	elif reward != "":
-		layer.put(CardCornerLayer.TOP_RIGHT, _make_reward_badge(side))
 	else:
 		layer.clear(CardCornerLayer.TOP_RIGHT)
 
@@ -222,25 +211,3 @@ func _sync_corners() -> void:
 static func _corner_font_size(side: float) -> int:
 	return clampi(roundi(side * 0.62), 9, 13)
 
-
-## 奖励角标：深底圆牌 + 语义色描边 + 居中数字，直径与四角同档。
-func _make_reward_badge(side: float) -> Panel:
-	var badge := Panel.new()
-	badge.name = REWARD_BADGE_NAME
-	var style := StyleBoxFlat.new()
-	style.bg_color = UITheme.alpha("color-bg", 0.88)
-	style.border_color = UITheme.color("color-accent-strong")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(roundi(side * 0.5))
-	style.set_content_margin_all(0)
-	badge.add_theme_stylebox_override("panel", style)
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := UIControls.label(reward, _corner_font_size(side), false)
-	label.name = REWARD_NAME
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", UITheme.color("color-text"))
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_child(label)
-	return badge

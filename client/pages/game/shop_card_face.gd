@@ -19,7 +19,6 @@ static func build(card_id: String, entry: Dictionary, frozen := false) -> Contro
 		face_node,
 		str(CardDB.display_cost(card_id)),
 		str(entry.get("era", "")),
-		"",
 	)
 	if frozen:
 		CardFaceBase.add_freeze(face_node)

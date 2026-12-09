@@ -9,8 +9,6 @@ extends Button
 ## 角标取按钮边长的约 3/8（面积约 1/7），在 iPad 等大画布上也不会占掉近四分之一按钮，
 ## 同时保住费用数字的可读性。
 const BADGE_SIZE_RATIO := 0.375
-## 角标落点：费用角标压在顶部中央边线上，次数角标收在图标区左上角。
-enum BadgeSlot { TOP_CENTER_EDGE, TOP_LEFT }
 ## 次数角标在图标区内的内收量。
 const BADGE_INSET_RATIO := 0.04
 
@@ -36,7 +34,7 @@ var uses_visible := false:
 var active := false
 
 var _tile: IconTile = null
-var _cost_badge: StatPlate = null
+var _cost_badge: CornerBadge = null
 var _uses_badge: Label = null
 
 
@@ -68,24 +66,23 @@ func _init(
 	FrameMaterial.set_guide_preference(self, false)
 	if show_cost:
 		# 费用是按钮上最需要先读到的信息：金色圆牌、白色数字，圆心压在顶部边线上，
-		# 像钉在框上的一枚代币。牌面由共享数值牌 `StatPlate.COST` 绘制。
-		_cost_badge = StatPlate.create(
-			StatPlate.COST,
+		# 像钉在框上的一枚代币。牌面由共享圆形角标 `CornerBadge` 绘制。
+		_cost_badge = CornerBadge.cost(
 			"",
 			UITheme.font_size("font-micro"),
 			badge_prefix + "CostValue",
+			badge_prefix + "CostBadge",
 		)
-		_cost_badge.name = badge_prefix + "CostBadge"
 		# 框体材质会把自己提到子节点末尾；费用牌压在顶部边线上，必须比框体更高一层，
 		# 否则探出按钮边角的部分会被描边与内阴影切出暗边。
 		_cost_badge.z_index = 1
 		add_child(_cost_badge)
-		_layout_badge(_cost_badge, BadgeSlot.TOP_CENTER_EDGE)
+		_layout_badge(_cost_badge, CornerBadge.Slot.TOP_CENTER_EDGE)
 	_uses_badge = _make_badge(
 		badge_prefix + "UsesBadge",
 		UITheme.color("color-surface-sunken"),
 		UITheme.color("color-text"),
-		BadgeSlot.TOP_LEFT,
+		CornerBadge.Slot.TOP_LEFT,
 	)
 	resized.connect(_layout_badges)
 	button_down.connect(_tile.set_pressed.bind(true))
@@ -174,8 +171,7 @@ func _apply_styles() -> void:
 func _refresh_cost_badge() -> void:
 	if _cost_badge == null:
 		return
-	_cost_badge.visible = cost >= 0
-	_cost_badge.set_text(str(cost) if cost >= 0 else "")
+	_cost_badge.set_cost(cost)
 
 
 ## 默认 1 次不显示；0 次与 2 次以上显示数字。
@@ -191,11 +187,11 @@ func _make_badge(
 	node_name: String,
 	background: Color,
 	text_color: Color,
-	slot: BadgeSlot,
+	slot: CornerBadge.Slot,
 ) -> Label:
 	# 角标跟按钮一起放大；放大后的角标换用更大字号，避免数字缩在角落里。
 	var badge_side := _badge_side()
-	var badge_font := _badge_font_size(badge_side)
+	var badge_font := CornerBadge.font_for_side(badge_side)
 	var badge := UIControls.label("", badge_font, false)
 	badge.name = node_name
 	# 与费用牌一致：角标整体压在框体材质之上，不被边框切边。
@@ -220,44 +216,21 @@ func _make_badge(
 	return badge
 
 
-## 角标字号档位：边长越大字号越大，费用牌与次数角标共用。
-static func _badge_font_size(badge_side: float) -> int:
-	if badge_side >= 24.0:
-		return UITheme.font_size("font-body")
-	if badge_side >= 20.0:
-		return UITheme.font_size("font-body-sm")
-	if badge_side >= 18.0:
-		return UITheme.font_size("font-caption")
-	return UITheme.font_size("font-micro")
-
-
 func _layout_badges() -> void:
 	if _cost_badge != null:
-		_layout_badge(_cost_badge, BadgeSlot.TOP_CENTER_EDGE)
+		_layout_badge(_cost_badge, CornerBadge.Slot.TOP_CENTER_EDGE)
 	if _uses_badge != null:
-		_layout_badge(_uses_badge, BadgeSlot.TOP_LEFT)
+		_layout_badge(_uses_badge, CornerBadge.Slot.TOP_LEFT)
 
 
-func _layout_badge(badge: Control, slot: BadgeSlot) -> void:
+func _layout_badge(badge: Control, slot: CornerBadge.Slot) -> void:
 	var badge_side := _badge_side()
 	var inset := _badge_inset()
-	if badge is StatPlate:
+	if badge is CornerBadge:
 		# 费用牌按按钮实际边长重设牌面与字号，圆仍由组件按边长取半径绘制。
-		(badge as StatPlate).set_plate_side(badge_side)
-		(badge as StatPlate).set_font_size(_badge_font_size(badge_side))
+		(badge as CornerBadge).fit_side(badge_side)
 	else:
 		badge.custom_minimum_size = Vector2(badge_side, badge_side)
 		badge.size = Vector2(badge_side, badge_side)
-	if slot == BadgeSlot.TOP_CENTER_EDGE:
-		# 圆心落在按钮顶部中央边线上：水平居中，垂直半枚探出框外。
-		badge.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		badge.offset_left = -badge_side * 0.5
-		badge.offset_right = badge_side * 0.5
-		badge.offset_top = -badge_side * 0.5
-		badge.offset_bottom = badge_side * 0.5
-	else:
-		badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		badge.offset_left = inset
-		badge.offset_right = inset + badge_side
-		badge.offset_top = inset
-		badge.offset_bottom = inset + badge_side
+	# 落点几何由角标组件统一给出，次数角标沿用同一套锚点。
+	CornerBadge.place_in(badge, slot, badge_side, inset)

@@ -4,7 +4,7 @@ extends Button
 ##
 ## 可用性、费用与次数一律由页面按服务端 `abilities` 注入；本控件不判断规则、
 ## 不构造意图。无障碍名取技能名称与文本，缺省时留空，不泄露内部技能 id。
-## 费用牌复用共享数值牌 `StatPlate.COST`，与英雄技能按钮的费用角标同款。
+## 费用牌复用共享圆形角标 `CornerBadge` 的费用变体，与英雄技能按钮的费用角标同款。
 
 ## 所属随从实例 id，与 `SellMinion` 的 `minionId` 一致。
 var minion_id := ""
@@ -18,7 +18,7 @@ var can_use := true:
 		can_use = value
 		_sync_enabled()
 
-var _cost_plate: StatPlate = null
+var _cost_plate: CornerBadge = null
 var _uses_label: Label = null
 
 
@@ -34,7 +34,7 @@ func _init() -> void:
 
 ## 按注入字段刷新牌面、无障碍名与可用状态；尺寸由调用方按卡片空间设置。
 func refresh() -> void:
-	_cost_plate.set_text(str(cost))
+	_cost_plate.set_cost(cost)
 	# 次数文案表控制乘号字形；费用只以牌面数字表达。
 	_uses_label.text = TranslationServer.translate("ui.game.minion_ability.uses") % uses_left
 	accessibility_name = _skill_text()
@@ -70,14 +70,12 @@ func _skill_text() -> String:
 
 ## 费用牌与次数牌：费用沿左侧、次数沿右侧，均垂直居中，按钮框保持可点击区。
 func _build_plates() -> void:
-	_cost_plate = StatPlate.create(
-		StatPlate.COST,
+	_cost_plate = CornerBadge.cost(
 		"",
 		UITheme.font_size("font-micro"),
 		"AbilityCost",
+		"AbilityCost",
 	)
-	_cost_plate.name = "AbilityCost"
-	_cost_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_cost_plate)
 
 	_uses_label = UIControls.label("", UITheme.font_size("font-micro"), false)
@@ -101,11 +99,10 @@ func _layout_plates() -> void:
 		return
 	var padding := UITheme.space("space-2xs")
 	var plate_side := clampf(size.y - UITheme.space("space-xs"), 12.0, 20.0)
-	_cost_plate.set_plate_side(plate_side)
-	_cost_plate.set_font_size(_font_for_side(plate_side))
-	_cost_plate.position = Vector2(padding, (size.y - plate_side) * 0.5)
+	_cost_plate.fit_side(plate_side)
+	_cost_plate.place(CornerBadge.Slot.LEFT_CENTER, padding)
 
-	var uses_font := maxi(UITheme.font_size("font-micro"), _font_for_side(plate_side) - 2)
+	var uses_font := maxi(UITheme.font_size("font-micro"), CornerBadge.font_for_side(plate_side) - 2)
 	_uses_label.add_theme_font_size_override("font_size", uses_font)
 	_uses_label.reset_size()
 	var minimum := _uses_label.get_combined_minimum_size()
@@ -114,17 +111,6 @@ func _layout_plates() -> void:
 		maxf(padding, size.x - padding - minimum.x),
 		(size.y - minimum.y) * 0.5,
 	)
-
-
-## 牌面字号档位：边长越大字号越大，与图标按钮的费用角标一致。
-static func _font_for_side(side: float) -> int:
-	if side >= 24.0:
-		return UITheme.font_size("font-body")
-	if side >= 20.0:
-		return UITheme.font_size("font-body-sm")
-	if side >= 18.0:
-		return UITheme.font_size("font-caption")
-	return UITheme.font_size("font-micro")
 
 
 ## 角标沿用紧凑按钮样式，强调色描边表示可发动的主动技能。

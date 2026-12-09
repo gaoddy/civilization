@@ -1,22 +1,18 @@
 class_name StatPlate
 extends Control
-## 数值牌：攻击为黄铜圆、血量为红血滴、花费为金色圆牌，数字白字。
+## 数值牌：攻击为黄铜圆、血量为红血滴，数字白字。
 ##
-## 花费牌与图标按钮的费用角标同一套样式：不透明金底、白色数字、2px 深色圆边，
-## 四角为纯圆；攻击与血量保持卡面底牌的黄铜圆与红血滴。
+## 只覆盖卡面底牌的攻/血；费用与时代等圆形角标由 `CornerBadge` 承担。
 ## 空值与「—」不画底牌，只留描边文字，效果牌与未知身材保持原排版。
 
 const ATTACK := "attack"
 const HEALTH := "health"
-const COST := "cost"
-## 花费牌深色圆边的宽度。
-const COST_BORDER := 2.0
 
 ## 底牌类型。导出以便 `Node.duplicate()` 复制：拖拽预览与战斗克隆都由
 ## `duplicate()` 生成卡面，非导出脚本变量在副本里会回退成默认攻击圆。
 @export var kind := ATTACK
 
-## 显式边长（0 表示按字号推导）；图标按钮角标与卡顶栏费用牌按容器尺寸改写。
+## 显式边长（0 表示按字号推导）；卡面四角的攻/血按角槽尺寸铺满。
 var _plate_side := 0.0
 var _font_size := 0
 
@@ -41,10 +37,9 @@ static func create(
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_color", UITheme.color("color-white"))
-	if kind_value != COST:
-		# 攻/血数字压在卡面立绘上，靠黑描边保持边缘；花费牌由深色圆边承托，不再叠文字描边。
-		label.add_theme_color_override("font_outline_color", UITheme.color("color-black"))
-		label.add_theme_constant_override("outline_size", 2)
+	# 数字压在卡面立绘上，靠黑描边保持边缘。
+	label.add_theme_color_override("font_outline_color", UITheme.color("color-black"))
+	label.add_theme_constant_override("outline_size", 2)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.add_child(label)
 	node.resized.connect(node.queue_redraw)
@@ -93,20 +88,10 @@ func draws_chrome() -> bool:
 func _draw() -> void:
 	if not draws_chrome():
 		return
-	if kind == COST:
-		_draw_cost()
-	elif kind == HEALTH:
+	if kind == HEALTH:
 		_draw_drop()
 	else:
 		_draw_circle()
-
-
-## 花费：纯亮金圆底，外圈 2px 深色圆边压在图标框上，白字落在圆心。
-func _draw_cost() -> void:
-	var center := size * 0.5
-	var radius := minf(size.x, size.y) * 0.5
-	draw_circle(center, radius, UITheme.color("color-bg"))
-	draw_circle(center, maxf(radius - COST_BORDER, 0.0), UITheme.color("color-accent"))
 
 
 ## 攻击：带厚度的铜环 + 深井，数字落在井底，比原来的三层圆更有实物感。

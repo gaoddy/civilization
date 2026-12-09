@@ -26,7 +26,6 @@ static func build(card_id: String, entry: Dictionary) -> Control:
 		face_node,
 		str(CardDB.display_cost(card_id)),
 		era_id,
-		"",
 	)
 	return face_node
 

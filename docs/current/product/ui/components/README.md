@@ -27,6 +27,7 @@
 | 卡片容器 | 基础 | `UIControls.card_panel`（`client/ui/base/controls.gd`） | [card-panel.md](card-panel.md) |
 | 随从卡行基础组件 | 页面 | `MinionSlotPanel` / `MinionSlotRow` / `MinionSlotCard`（`client/pages/game/`） | [minion-slot.md](minion-slot.md) |
 | 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](../tokens.md) |
+| 圆形角标 | 基础 | `CornerBadge`（`client/ui/base/corner_badge.gd`）与 `EraGlyph`（时代变体，`client/ui/base/era_glyph.gd`） | 本文件 |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
 | 座位项 | 页面 | `GameSeatItem`（`client/pages/game/game_seat_item.gd`） | [game-seat-item.md](game-seat-item.md) |
 | 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
@@ -89,6 +90,7 @@
 - 账号页区块与弹窗都在 `client/pages/account/`：`AccountNameSection`（展示名与玩家编号）、`AccountAvatarSection`、`AccountPhoneSection` 与 `AccountNameDialog`、`AccountAvatarDialog`。区块组件只发信号、接收页面传入的展示数据；请求仍由 `account.gd` 经 `GameStore` 发出。弹窗按需实例化，关闭即释放。
 - 个人主页区块在 `client/pages/profile/`：`ProfileIdentityCard`（头像、显示名与当前段位）、`ProfileStatsRow`（积分 / 最高段位 / 前 4 名比例三联）、`ProfileRecentCard`（最近战绩与单局行）、`ProfileLoadingHint`（加载态）。页头由共享 `PageHeader` 承担；组件只接收页面传入的 `PlayerProfile`，请求仍由 `profile.gd` 经 `GameStore` 发出。
 - 框体材质 `FrameMaterial` 是卡面、按钮与面板共用的边框层：卡面按时代取合金色、三连换足金，可操作按钮（`styled_button`、`PillButton`）与商店可购买卡带引导流光，方角工具栏按钮 `ToolbarButton` 与图标按钮 `GameIconButton` 默认关闭流光；对局页工具组、商店图标、英雄技能与棋盘/手牌卡框保持静态。胶囊与数字徽标另铺一层 `surface` 数字底板，页面在 `_ready()` 末尾调用 `dress_page(self)` 补齐静态面板；需要材质的组件清单见 [frame-material.md](frame-material.md#需要材质的组件清单)。
+- 圆形角标由 `CornerBadge`（`client/ui/base/corner_badge.gd`）承担：费用变体为不透明金底、2px 深色圆边与白字，时代变体为深底、时代色铜边与顶部受光；底盘、边长→字号档与三种落点（按钮顶边圆心、左上内收、左侧垂直居中）都在组件内。`EraGlyph` 是时代变体子类，只负责画象形；`StatPlate` 只保留攻/血。奖励星级不再出角标，由金框与金色星点表达。
 - 卡牌图鉴与 `Gallery*` 组件由 `client/ui/business/` 承载，供大厅图鉴页与对局覆盖层共用；它们的卡牌数据仍来自 `CardDB`。
 - `FirstGameGuide` 由对局页实例化并挂载，只服务对局页；高亮层忽略鼠标，提示条自身接收点击。
 - `GameEraFlash` 由对局页在首次时代转换时惰性创建并移到最上层：铺一层时代主色，0.12 秒亮起、0.18 秒淡出，本身忽略鼠标。

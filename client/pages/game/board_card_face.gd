@@ -39,7 +39,7 @@ static func build(minion: Dictionary) -> Control:
 	CardFaceBase.add_frame(face_node)
 	# 卡框压在数值之上、顶栏之下。时代取卡表，与其他卡面一致；棋盘不再显示
 	# 费用位，技能发动费用也不上卡面。
-	CardFaceBase.add_corner_badges(face_node, "", str(entry.get("era", "")), "")
+	CardFaceBase.add_corner_badges(face_node, "", str(entry.get("era", "")))
 	return face_node
 
 

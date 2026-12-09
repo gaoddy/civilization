@@ -43,10 +43,10 @@ func _ready() -> void:
 			(open_card as Control).custom_minimum_size == Vector2(112, 146),
 			"商店卡应为 112×146，实际 %s" % (open_card as Control).custom_minimum_size
 		)
-		var cost := open_card.find_child("CostBadge", true, false) as StatPlate
+		var cost := open_card.find_child("CostBadge", true, false) as CornerBadge
 		_expect(cost != null, "商店卡左上角应有 CostBadge")
 		if cost != null:
-			_expect(cost.kind == StatPlate.COST, "商店卡费用角标应为花费数值牌")
+			_expect(cost.kind == CornerBadge.Kind.COST, "商店卡费用角标应为花费圆盘角标")
 			_expect(cost.get_text() == str(CardDB.display_cost("olympic-festival")), "CostBadge 文本应为展示费用")
 			_expect(cost.get_text() == "2", "CostBadge 应显示该卡展示费用 2，实际：%s" % cost.get_text())
 		var era := open_card.find_child("EraGlyph", true, false)
@@ -143,7 +143,7 @@ func _ready() -> void:
 	_expect(hero_face.find_child("CardFrame", true, false) == null, "英雄卡不应有卡框星级")
 	_expect(hero_face.find_child("AttackPlate", true, false) == null, "英雄卡不应有攻击底牌")
 	_expect(hero_face.find_child("EraGlyph", true, false) == null, "英雄卡不应有时代象形")
-	_expect(hero_face.find_child("CardBadge", true, false) == null, "英雄卡不应有角标")
+	_expect(hero_face.find_child("CostBadge", true, false) == null, "英雄卡不应有费用角标")
 	_expect(hero_face.find_child("CardDesc", true, false) == null, "英雄卡不应显示技能文本")
 	hero_face.queue_free()
 
@@ -245,18 +245,12 @@ func _ready() -> void:
 				"「冻」字应位于卡片右下象限",
 			)
 			_expect(frozen_rect.encloses(glyph_rect), "「冻」字应落在卡片内")
-		var old_badge := false
-		var freeze_glyph := TranslationServer.translate("ui.game.card.freeze_glyph")
-		for badge in frozen_card.find_children("CardBadge", "Label", true, false):
-			if str(badge.text) == freeze_glyph:
-				old_badge = true
-		_expect(not old_badge, "冻结卡不应再用 text 为「冻」的 CardBadge")
 
 	# 随从卡费用固定为 3：商店里已渲染的随从卡也要显示费用角标。
 	var minion_card := recruit.find_child("ShopSlot4", true, false)
 	_expect(minion_card != null, "商店应存在 ShopSlot4")
 	if minion_card != null:
-		var minion_cost := minion_card.find_child("CostBadge", true, false) as StatPlate
+		var minion_cost := minion_card.find_child("CostBadge", true, false) as CornerBadge
 		_expect(minion_cost != null, "随从卡应有 CostBadge")
 		if minion_cost != null:
 			_expect(minion_cost.get_text() == "3", "随从卡费用角标应为 3，实际：%s" % minion_cost.get_text())
@@ -608,9 +602,9 @@ func _check_clear_keeps_material() -> void:
 	await get_tree().process_frame
 
 
-## 顶栏独立可建：记录等级、时代、费用与奖励星级，不拦截鼠标。
+## 顶栏独立可建：记录等级、时代与费用，不拦截鼠标。
 func _check_card_frame() -> void:
-	var row := CardTopRow.create(5, "classical", "3", "4", true)
+	var row := CardTopRow.create(5, "classical", "3", true)
 	row.name = "StandaloneTopRow"
 	add_child(row)
 	row.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -619,7 +613,6 @@ func _check_card_frame() -> void:
 	_expect(row.level == 5, "顶栏应记录星级")
 	_expect(row.era == "classical", "顶栏应记录时代")
 	_expect(row.cost == "3", "顶栏应记录费用")
-	_expect(row.reward == "4", "顶栏应记录奖励星级")
 	_expect(row.mouse_filter == Control.MOUSE_FILTER_IGNORE, "顶栏不应拦截鼠标")
 	row.queue_free()
 

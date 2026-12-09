@@ -268,7 +268,6 @@ func _check_hero_section() -> void:
 	var rows: Node = instance.find_child("GalleryGridRows", true, false)
 	if rows != null and rows.get_child_count() > 0:
 		var first_tile: Control = rows.get_child(0)
-		_expect(first_tile.find_child("CardBadge", true, false) == null, "英雄卡面不应有角标")
 		_expect(first_tile.find_child("CardDesc", true, false) == null, "英雄卡面不应显示技能文本")
 		_expect(first_tile.find_child("CostBadge", true, false) == null, "英雄卡面不应有费用角标")
 		_expect(

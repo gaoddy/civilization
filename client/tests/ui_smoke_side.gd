@@ -174,10 +174,10 @@ func _check_icon_button() -> void:
 	add_child(button)
 	await get_tree().process_frame
 	_expect(button.custom_minimum_size == _icon_size(), "图标按钮应取 shop-icon-size 边长")
-	var cost_badge: StatPlate = button.find_child("UpgradeCostBadge", true, false)
+	var cost_badge: CornerBadge = button.find_child("UpgradeCostBadge", true, false)
 	_expect(cost_badge != null, "图标按钮应有费用角标")
 	if cost_badge != null:
-		_expect(cost_badge.kind == StatPlate.COST, "费用角标应为花费数值牌")
+		_expect(cost_badge.kind == CornerBadge.Kind.COST, "费用角标应为花费圆盘角标")
 		_expect(
 			cost_badge.size.x >= button.size.x * 0.32
 				and cost_badge.size.x <= button.size.x * 0.45,
@@ -1019,8 +1019,8 @@ func _check_shop_view() -> void:
 	_expect(slot_count == 4, "商店应只渲染 4 个有卡槽位，实际 %d" % slot_count)
 	_expect(shop.find_child("ShopSlot2", true, false) == null, "空商店槽不应渲染占位")
 	_expect(shop.find_child("ShopSlot4", true, false) == null, "空商店槽不应渲染占位")
-	var upgrade_badge: StatPlate = shop.find_child("UpgradeCostBadge", true, false)
-	var reroll_badge: StatPlate = shop.find_child("RerollCostBadge", true, false)
+	var upgrade_badge: CornerBadge = shop.find_child("UpgradeCostBadge", true, false)
+	var reroll_badge: CornerBadge = shop.find_child("RerollCostBadge", true, false)
 	_expect(
 		upgrade_badge != null and upgrade_badge.visible and upgrade_badge.get_text() == "5",
 		"升级费用角标应显示 5",
@@ -1265,10 +1265,10 @@ func _check_minion_ability_badges() -> void:
 	if badges.size() == 3:
 		var first: Button = badges[0]
 		_expect(first.name == "MinionAbility0_0", "第 1 个角标命名不符：%s" % first.name)
-		var cost_plate := first.find_child("AbilityCost", true, false) as StatPlate
+		var cost_plate := first.find_child("AbilityCost", true, false) as CornerBadge
 		var uses_label := first.find_child("AbilityUses", true, false) as Label
 		_expect(
-			cost_plate != null and cost_plate.kind == StatPlate.COST and cost_plate.get_text() == "1",
+			cost_plate != null and cost_plate.kind == CornerBadge.Kind.COST and cost_plate.get_text() == "1",
 			"角标费用牌应显示费用 1",
 		)
 		_expect(

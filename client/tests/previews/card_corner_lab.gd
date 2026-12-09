@@ -7,12 +7,12 @@ extends Node
 ## 一个窗口同时摆 112×146 / 78×102 / 70×91 三档宽：78 与 70 在手机令牌下构建，
 ## 字号与信息区高度和真机一致。
 ##
-## 时代在左上、费用或奖励在右上、攻/血在左下与右下；四角共用同一边长与贴边距离。
+## 时代在左上、费用在右上、攻/血在左下与右下；四角共用同一边长与贴边距离。
 ## 卡面、信息区、卡框、框体材质、潜行蒙版与四角全部走共享层，实验台只负责摆样，
 ## 因此这里看到的就是卡面实装后的样子。
 
 const CARD_ID := "adam-smith"
-const STATES := ["普通", "金色", "奖励牌 L2", "潜行", "冻结"]
+const STATES := ["普通", "金色", "零费", "潜行", "冻结"]
 
 ## 每个时代一张真实随从卡：等级 1–6 各一张，用来检查星色与时代节点
 ## 在七种时代合金色下是否都成立。
@@ -193,7 +193,7 @@ static func _specimen(
 ) -> Control:
 	var height := UITheme.card_face_height(width)
 	var golden := state == 1
-	var reward := "2" if state == 2 else ""
+	var zero_cost := state == 2
 	var stealth := state == 3
 	var frozen := state == 4
 	var entry := CardDB.card(card_id)
@@ -204,7 +204,7 @@ static func _specimen(
 		# 自己棋盘的费用位改显示发动技能的费用；对手棋盘与无主动技能的卡留空。
 		cost = skill_cost
 	elif not stealth:
-		cost = str(CardDB.display_cost(card_id))
+		cost = "0" if zero_cost else str(CardDB.display_cost(card_id))
 
 	var cell := VBoxContainer.new()
 	cell.name = "Cell_%d_%s" % [state, card_id]
@@ -237,7 +237,7 @@ static func _specimen(
 	)
 
 	CardFaceBase.add_frame(face)
-	CardFaceBase.add_corner_badges(face, cost, era, reward)
+	CardFaceBase.add_corner_badges(face, cost, era)
 
 	if frozen:
 		CardFaceBase.add_freeze(face)
