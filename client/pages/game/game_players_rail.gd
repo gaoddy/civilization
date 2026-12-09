@@ -23,7 +23,9 @@ var _last_side := 0
 
 func _init() -> void:
 	name = "PlayersPanel"
-	add_theme_stylebox_override("panel", UITheme.panel_style("surface"))
+	# 面板本身不铺底板：座位栏围框由背景底图提供，面板只负责把座位行按内容区内缩 12px，
+	# 让围框两侧石柱落在内边距里、不被行覆盖。
+	add_theme_stylebox_override("panel", UITheme.panel_style("transparent"))
 	custom_minimum_size = Vector2(UITheme.stage_metric("rail-width"), 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", UITheme.space("space-sm"))
