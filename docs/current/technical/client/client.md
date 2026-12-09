@@ -434,6 +434,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 
 ## 6. 国际化与文本表
 
+- **翻译原则**：界面外语求短不求全。按钮、字段名与状态标签控制在 1–2 个词；句子删去冠词、`please`、`automatically` 等冗余修饰；空间紧张处用通行缩写（`Code`、`ID`、`HP`、`ATK`、`pts`、`chars`、`s`），不自造缩写。说明性文案可以成句，但要在不丢规则语义的前提下压缩。卡牌、技能与英雄等内容文本仍只用简体中文，见[内容多语言](../../../requirements/content-multilingual.md)，不适用本条。
 - **语言与文件**：默认语言 `zh-Hans`，另支持 `en`。`client/text/zh-Hans.csv`（表头 `keys,zh-Hans`）含生成的内容/枚举 key 与全部人工界面 key；`en.csv`（表头 `keys,en`）只含界面 key（`ui.*`、`error.*` 与可翻译枚举）。`card.*`、`skill.*` 等卡牌与技能文本不进英文表，英文界面按 Godot 的 fallback 链回退简体中文。客户端 `.gd` 代码不写中文 UI 文案；协议和生成数据只传 id，展示文本全部按 id 从文本表取。
 - **配置**：`client/project.godot` 的 `[internationalization]` 设置 `locale/fallback="zh-Hans"` 与 `locale/translations=PackedStringArray("res://text/zh-Hans.zh_Hans.translation", "res://text/en.en.translation")`。Godot 导入时把 CSV 编译为 `<locale>.<标准化 locale>.translation`：BCP 47 的 `zh-Hans` 被标准化为 `zh_Hans`，即 `zh-Hans.zh_Hans.translation`；`en` 为 `en.en.translation`。`.translation` 与 `.csv.import` 被 `.gitignore` 忽略，CSV 本身随源提交。
 - **语言选择**：`autoload/locale.gd`（autoload `Locale`，注册在场景树最前）。解析顺序为环境变量 `CIVILIZATION_LOCALE`（测试、预览与线框图用，保证产物与 CI 确定）→ `user://settings.cfg` 的 `[locale] code`（玩家手动选择，按设备持久化）→ 系统语言（`zh*` 回落 `zh-Hans`，其它语言回落 `en`）。`Locale.select(code)` 立即切换 `TranslationServer`、写入设置并 `reload_current_scene()` 刷新当前页；入口是 `LanguageSwitch`（`client/ui/business/language_switch.gd`），只在登录页与账号页出现，游戏内不提供切换。
