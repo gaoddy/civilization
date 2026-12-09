@@ -32,6 +32,7 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 ## 4. 座位栏框合成
 
+- 参考图：https://zdimg.lifeweek.com.cn/bg/20220428/1651155672701bvdel.png
 - 图层：`docs/current/technical/client/seat-frames/china_palace.png`，88×700 RGBA。
 - 桌面/平板贴 `(16,12)`；手机纵向缩放到 88×530 贴 `(6,6)`。
 - 框两侧柱各 12px、中间内板 64px；`PlayersPanel` 为透明面板。
