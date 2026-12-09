@@ -81,7 +81,7 @@ introduction: 中国真菌学奠基人，二十世纪三十年代创建真菌学
 
 | 技能 | 类型 | 费用 / 次数 | 效果 |
 | --- | --- | --- | --- |
-| `dai-fungus-archive` 菌种保藏 | 主动 | 2 金 / 1 次 | 发现一张本局玩法的随从 |
+| `dai-fungus-archive` 菌种保藏 | 主动 | 2 金 / 1 次 | 发现一张真菌界随从 |
 | `dai-fungus-taxonomy` 分类学 | 被动光环 | — | 你的真菌界随从获得 +1 攻击力 |
 
 **同名随从**：`dai-fanglan`，5 星，现代，5/9，真菌界，`taxon: hominidae`，`subtype: mycology`；技能「菌种志」：战吼，使一个友方真菌界随从获得三次成长。
@@ -310,6 +310,7 @@ introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察�
 - 第一批 13 个新技能（10 个英雄技能 + 3 个随从技能）与 4 个复用技能；复用项：胡克随从 `battlecry-friendly-fungus-growth-once`、`keyword-taunt`；列文虎克随从 `battlecry-friendly-protozoa-growth-once`、`deathrattle-friendly-protozoa-growth-once`。
 - 第二批 14 个主动技能全为新技能；14 个被动里 1 个复用 `combatstart-random-enemy-contagion-1`，其余 13 个为新技能（现有 `aura-other-*` 光环的文案带「其他」，不适合作英雄被动）。14 组随从技能全部复用现有技能，不新增随从技能。
 - 合计新技能 40 个、复用 5 个（第一批 4 个 + 伊万诺夫斯基被动 1 个）；新技能补 `name`、`template` 与文案。
+- `Discover` 原语增加可选 `playstyle` 字段（`pool=playstyle,playstyle=<玩法>`）；戴芳澜的「菌种保藏」用它只发现真菌界随从。这是现有原语的参数扩展，不新增 op。
 - 存量调整另计：9 张现有卡（群体传染 5 张、`purify`、`antibiotic`、`euglena`、`shiitake`），其中 `purify` 扩展现有技能，`euglena` 新增 1 个亡语成长两次技能；其余只改参数或复用现有技能。
 - `spec/named-cards.md` 登记 19 位具名卡 A 档，并保证技能签名不与现有具名卡重复。
 - 校验口径：英雄卡 32 张改为 51 张；英雄索引、数据总览、版本路线图的英雄数与技能数同步更新。若 Q007 决定给细菌域、原生生物界、爬行纲各补 1 位，则改为 54 张。
