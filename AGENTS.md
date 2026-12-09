@@ -15,6 +15,7 @@
 3. 先查仓库事实，只对无法查证的关键歧义提问；产品规则、验收标准与方案取舍不明确时先确认再动手。
 4. 用户当轮限定的范围与边界优先于默认流程；推送、部署与发版只在明确要求时执行。
 5. 文档与流程手册留在 runbook 仓库，本文件只保留项目事实与项目独有规则。
+6. 文档遵循 [文档写作原则](https://github.com/gaoddy/YongChun/blob/main/runbooks/docs/docs-writing.md)：言简意赅、不重复、不冲突、多引用、做好索引；本文件不复制写作细节。
 
 ## 项目阶段
 
@@ -58,8 +59,8 @@
 - 合并门禁：`server` 模块验证跑 `make test-no-ai`（Python unittest + `cargo test --workspace` 排除 `ai-core`/`ai-model`/`ai-train`，AI 测试不参与合并）、`make lint`、`make rust-audit` 与 `make sim-determinism`；`client` 模块验证跑 `make -C .. client-check`，随后按 `make -C .. deliver-wireframes-if-view-changed` 判定：分支相对 `develop` 改了视图路径（`client/pages`、`client/ui`、`client/scenes`、`client/autoload`、字体、`project.godot`、线框探针、`scripts/ui_wireframe.py`）才生成三档线框并复制到 `output/wireframes-<分支名>/`，否则跳过；`FORCE=1` 强制生成。`content`、`docs` 模块与 `client-check` 内的数据校验走 `make data-check-if-changed`：按改动路径只跑内容文档、成就、纹理中对应的一组，无对应改动时跳过；改到生成或校验工具时跑全量，`FORCE=1` 强制全量。`root` 模块跑轻量 `make deliver-test`；手动全量门禁用 `make deliver-verify`。
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
-- 服务端测试：`make test`（Python unittest + `cargo test --workspace`）；合并门禁用 `make test-no-ai`（排除 `ai-core`/`ai-model`/`ai-train`）；静态检查：`make lint`；Rust 审计：`make rust-audit`（ohmyrust 0.2.0，基线分别覆盖 `server/` 与 `tools/asset-compress/`，规则接受理由在 `server/.ohmyrust/project.json`）；依赖检查：`make deny`（cargo-deny 0.22，分别检查 `server/` 与 `tools/asset-compress/` 的 advisories、licenses、bans 与 sources，例外见各自的 `deny.toml`）。`server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` 是分步启用的 lint 基线：`unwrap_used`/`expect_used`/`panic`、裸 bool 参数与 cast 系列待既有签名改造后开启。
-- AI 训练：`make ai-python-setup` / `make ai-python-check`（安装并检查 Python 环境：ruff + ty + pytest）；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`（棋盘对 → 棋盘估值 → 教师演示 → 行为克隆 → 单座位构筑 → 八人完整对局 → 多锚点评测 → 报告；默认棋盘对 8000 局、教师演示 1000 局、行为克隆 20 epoch + 验证集早停、单座位构筑 5000 局、八人完整对局 3000 局（训练中每 20 次更新写快照，评测后按 300 种子挑最佳快照并复制到 `full-game/best/deploy.safetensors`）；教师演示按 `DEMO_SHARD_EPISODES`（默认 250 局）分片写不压缩的列式二进制 `demos-<n>.bin`（格式 v2，1000 局约 4 片、每片约 3.8 GiB），Python 用 mmap 零拷贝读取，行为克隆读取同一次 run 的全部分片，单片守 `train.behavior_cloning` 的 8 GiB 上限；BC kind 准确率 < 70% 且 top1 < 3× 随机基线时跳过 BC、从棋盘估值初始化；旧 `demos.jsonl` 已不支持）；分阶段 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`、`make ai-report`；长链后台投递 `make ai-chain RUN_ID=<id>`（tmux 会话，输出写 `output/logs/<分支>/ai-all-<id>.log`，结束写 `chain.done`/`chain.failed`），查看 `make ai-chain-status [RUN_ID=<id>]`；扫参与分析 `make ai-sweep`、`make ai-curves RUN=<run-id|metrics.jsonl|运行目录>`、`make ai-profile`、`make ai-bench`；AI 检查 `make ai-test`、`make ai-check`。
+- 服务端测试与静态检查：`make test`、`make lint`、`make rust-audit`、`make deny`；合并门禁用 `make test-no-ai`（排除 `ai-core`/`ai-model`/`ai-train`）。Rust 审计规则接受理由在 `server/.ohmyrust/project.json`，依赖例外见各自的 `deny.toml`；`server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` 是分步启用的 lint 基线。细节见[技术现状](docs/current/technical/README.md)。
+- AI 训练：环境 `make ai-python-setup` / `make ai-python-check`；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`，分阶段 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`、`make ai-report`；长链 `make ai-chain RUN_ID=<id>`（tmux，日志 `output/logs/<分支>/ai-all-<id>.log`，结束写 `chain.done`/`chain.failed`），查看 `make ai-chain-status [RUN_ID=<id>]`；分析与检查 `make ai-sweep`、`make ai-curves`、`make ai-profile`、`make ai-bench`、`make ai-test`、`make ai-check`。训练参数、分片格式与产物落点见 [AI 机器人与训练](docs/current/technical/ai-bot-training.md)。
 - 文档与数据：`make data-check`（全量）、`make data-check-if-changed`（按改动路径选分组）、`python3 scripts/validate_docs.py`。
 - 端到端入口：
   - 服务端真实 WebSocket：`cargo test -p room-service --test e2e`（8 个机器人打完一局）；
@@ -86,6 +87,6 @@
 
 ### 文档
 
-- `docs/` 骨架：`current/` 写已实现状态，`versions/<版本>/` 写未实现或规划中的版本，`docs/plan/` 放实施计划（本地忽略、不提交）。
+- `docs/` 骨架：`current/` 写已实现状态，`versions/<版本>/` 写版本规划、目标与进行中的记录，`docs/plan/` 放实施计划（本地忽略、不提交）；目录职责见 [docs/README.md](docs/README.md)。
 - 版本入口：`docs/versions/v0.1/README.md`；验收记录：`docs/versions/v0.1/acceptance.md`。
 - 跨版本路线：`docs/version-roadmap.md`。
