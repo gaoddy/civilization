@@ -18,12 +18,18 @@ class FakeSocket extends RefCounted:
 		return OK
 
 
+## 预览与冒烟用的阶段截止时间：从当前时间起算，倒计时显示真实位数。
+static func deadline_in(seconds: int) -> String:
+	var at := int(Time.get_unix_time_from_system()) + seconds
+	return Time.get_datetime_string_from_unix_time(at) + "Z"
+
+
 static func view() -> Dictionary:
 	return {
 		"roomId": "r_test",
 		"phase": "Recruit",
 		"turn": 3,
-		"phaseDeadline": "2030-01-01T00:00:00Z",
+		"phaseDeadline": deadline_in(30),
 		"boardSlots": 7,
 		"hpCap": 40,
 		"combatLog": [],

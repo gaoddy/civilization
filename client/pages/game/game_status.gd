@@ -16,6 +16,8 @@ var _combat := false
 
 var _label: Label = null
 var _button: Button = null
+## 底板可读内容区尺寸：三种形态的文字都按它收紧字号。
+var _content_size := Vector2.ZERO
 
 
 ## `node_name`、`label_name` 与 `button_name` 由调用方传入：招募与战斗两条河道
@@ -28,6 +30,8 @@ func _init(
 		UITheme.stage_metric("river-status-width"), UITheme.stage_metric("river-height")
 	)
 	custom_minimum_size = box
+	var plate_rect := Rect2(Vector2.ZERO, box)
+	_content_size = box
 	set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	offset_left = -box.x
 	offset_right = 0
@@ -45,6 +49,9 @@ func _init(
 		art.texture = plate
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(art)
+		_content_size = GamePackArt.plate_content_rect(
+			GamePackArt.COUNTDOWN_PLATE, plate_rect
+		).size
 	_label = UIControls.pill_label("", variant, "font-caption", plate == null)
 	if plate != null:
 		_label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -84,6 +91,28 @@ func current_state() -> State:
 ## 倒计时形态的文本：剩余秒数、等待结算或已结束招募。
 func set_countdown_text(text: String) -> void:
 	_label.text = text
+	_fit_text()
+
+
+## 状态块字号：桌面取正文字号，手机取紧凑正文；三种形态共用同一上限。
+func _status_font_size() -> int:
+	if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE:
+		return UITheme.font_size("font-body-sm")
+	return UITheme.font_size("font-body")
+
+
+## 固定尺寸内按底板内容区收紧字号；倒计时、等待结算与战斗中三种形态共用。
+func _fit_text() -> void:
+	_label.add_theme_font_size_override(
+		"font_size",
+		GamePackArt.fit_font_size(
+			_label.get_theme_font("font"),
+			_label.text,
+			_content_size,
+			_status_font_size(),
+			UITheme.font_size("font-micro"),
+		),
+	)
 
 
 ## 结束招募翻转态的门控：`flippable` 决定悬停是否翻出按钮，`enabled` 决定按钮能否点击。
@@ -91,6 +120,16 @@ func set_end_recruit(flippable: bool, enabled: bool, text: String) -> void:
 	_flippable = flippable
 	_button.disabled = not enabled
 	_button.text = text
+	_button.add_theme_font_size_override(
+		"font_size",
+		GamePackArt.fit_font_size(
+			_button.get_theme_font("font"),
+			text,
+			_content_size - Vector2(UITheme.space("space-sm") * 2.0, 0.0),
+			_status_font_size(),
+			UITheme.font_size("font-micro"),
+		),
+	)
 	_apply()
 
 
@@ -100,6 +139,7 @@ func set_combat(text: String) -> void:
 	_hovered = false
 	_flippable = false
 	_label.text = text
+	_fit_text()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply()
 

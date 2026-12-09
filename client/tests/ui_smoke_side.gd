@@ -489,6 +489,28 @@ func _check_status_modal() -> void:
 	await get_tree().process_frame
 
 
+## 回合底板：文字宽度与字号必须落在底板内容区内，底板不高过河道。
+func _expect_turn_badge_fits(river: Control, label: Label) -> void:
+	var badge := river.find_child("TurnBadge", true, false) as Control
+	_expect(badge != null, "回合数应有底板")
+	if badge == null or label == null:
+		return
+	var content := GamePackArt.plate_content_rect(
+		GamePackArt.TURN_PLATE, Rect2(Vector2.ZERO, badge.size)
+	)
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var text_width := font.get_string_size(
+		label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
+	).x
+	_expect(
+		content.size.x + 0.5 >= text_width + UITheme.space("space-sm"),
+		"回合文字应落在底板内容区内：内容 %.1f / 文字 %.1f" % [content.size.x, text_width],
+	)
+	_expect(content.size.y + 0.5 >= float(font_size), "底板内容区高度应容纳回合字号")
+	_expect(badge.size.y <= river.size.y + 1.0, "回合底板不应高过河道")
+
+
 ## 招募河道：左侧回合数、中央金币「剩余/上限」、右端倒计时、悬停翻转与结束招募。
 func _check_recruit_river() -> void:
 	GameStore.deadline = "2030-01-01T00:00:00Z"
@@ -537,10 +559,45 @@ func _check_recruit_river() -> void:
 		) <= 1.0,
 		"回合数应贴河道最左",
 	)
+	_expect_turn_badge_fits(river, turn)
 	if gold != null:
 		_expect(
 			absf(gold.get_global_rect().get_center().x - river.get_global_rect().get_center().x) < 1.0,
 			"金币胶囊应位于河道中央",
+		)
+		if gold_value != null:
+			var gold_content := GamePackArt.plate_content_rect(
+				GamePackArt.GOLD_PLATE, Rect2(Vector2.ZERO, gold.size)
+			)
+			var gold_font := gold_value.get_theme_font("font")
+			var gold_size := gold_value.get_theme_font_size("font_size")
+			var gold_text := gold_font.get_string_size(
+				gold_value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, gold_size
+			).x
+			var icon_reserve := (
+				gold_icon.size.x if gold_icon != null else 0.0
+			) + UITheme.space("space-xs")
+			_expect(
+				gold_text + icon_reserve <= gold_content.size.x + 0.5,
+				"金币文字与图标应落在底板内容区内",
+			)
+			_expect(
+				float(gold_size) <= gold_content.size.y + 0.5,
+				"金币字号应容纳在底板内容区高度内",
+			)
+	if timer != null and timer.visible and timer.text != "":
+		var timer_content := GamePackArt.plate_content_rect(
+			GamePackArt.COUNTDOWN_PLATE, Rect2(Vector2.ZERO, flip.size)
+		)
+		var timer_font := timer.get_theme_font("font")
+		var timer_size := timer.get_theme_font_size("font_size")
+		var timer_width := timer_font.get_string_size(
+			timer.text, HORIZONTAL_ALIGNMENT_LEFT, -1, timer_size
+		).x
+		_expect(
+			timer_width <= timer_content.size.x + 0.5,
+			"倒计时文字应落在底板内容区内：内容 %.1f / 文字 %.1f"
+			% [timer_content.size.x, timer_width],
 		)
 	_expect(
 		absf(flip.get_global_rect().end.x - river.get_global_rect().end.x) < 4.0,
@@ -615,6 +672,11 @@ func _check_combat_river() -> void:
 			) <= 1.0,
 			"战斗河道回合数应贴河道最左",
 		)
+		_expect(
+			turn_label.get_theme_font_size("font_size") == UITheme.font_size("font-body"),
+			"战斗河道回合字号应与招募一致（font-body）",
+		)
+		_expect_turn_badge_fits(river, turn_label)
 		_expect(pill.text == TranslationServer.translate("ui.game.side_panel.combat"), "右端应显示战斗中文案")
 	host.queue_free()
 	await get_tree().process_frame

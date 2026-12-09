@@ -131,6 +131,13 @@ func _check_hud_resolution() -> void:
 					Appearance.hud_asset(file_name) == expected,
 					"%s 包 %s 档位应解析到包内 HUD：%s" % [pack_id, kind, file_name],
 				)
+		var fnt := FileAccess.get_file_as_string(
+			Appearance.pack_hud_asset(pack_id, "digits.fnt")
+		)
+		_check(
+			fnt.contains("size=163") and fnt.contains("lineHeight=163"),
+			"%s 包数字字号应归一为 163" % pack_id,
+		)
 	Appearance.select("default")
 	_check(Appearance.hud_asset("hud_missing.png") == "", "默认包也没有的 HUD 应返回空串")
 

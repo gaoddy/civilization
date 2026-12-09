@@ -50,10 +50,9 @@ func _init(river_mode := Mode.RECRUIT) -> void:
 
 func _build_recruit(layout: Control) -> void:
 	_turn_badge = _build_turn_badge(layout)
-	_turn_label = UIControls.label("", UITheme.font_size("font-body"), false)
+	_turn_label = UIControls.label("", _turn_font_size(), false)
 	_turn_label.name = "RecruitTurnLabel"
 	_align_turn_label(_turn_label)
-	_turn_label.add_theme_color_override("font_color", UITheme.color("color-text-dim"))
 	_apply_pack_text(_turn_label)
 	layout.add_child(_turn_label)
 
@@ -71,10 +70,9 @@ func _build_recruit(layout: Control) -> void:
 
 func _build_combat(layout: Control) -> void:
 	_turn_badge = _build_turn_badge(layout)
-	_combat_turn_label = UIControls.label("", UITheme.font_size("font-display"), false)
+	_combat_turn_label = UIControls.label("", _turn_font_size(), false)
 	_combat_turn_label.name = "CombatTurnLabel"
 	_align_turn_label(_combat_turn_label)
-	_combat_turn_label.add_theme_color_override("font_color", UITheme.color("color-accent"))
 	_apply_pack_text(_combat_turn_label)
 	layout.add_child(_combat_turn_label)
 
@@ -99,31 +97,52 @@ func _build_turn_badge(layout: Control) -> PackPlate:
 
 
 ## 底板可用时：文字改成落在该包底板上的颜色，数字换成包内字形字体。
+## 数字图集已归一为单色遮罩，颜色仍由 `font_color` 统一决定。
 func _apply_pack_text(label: Label) -> void:
-	if _turn_badge != null:
-		label.add_theme_color_override("font_color", GamePackArt.plate_text_color())
+	var color := (
+		GamePackArt.plate_text_color() if _turn_badge != null
+		else UITheme.color("color-text-dim")
+	)
+	label.add_theme_color_override("font_color", color)
 	var digits := GamePackArt.digits_font()
 	if digits != null:
 		label.add_theme_font_override("font", digits)
 
 
+## 回合字号：招募与战斗共用，手机取紧凑档。
+func _turn_font_size() -> int:
+	if ScreenProfile.device_kind() == ScreenProfile.DEVICE_PHONE:
+		return UITheme.font_size("font-body-sm")
+	return UITheme.font_size("font-body")
+
+
 ## 底板按文字实际宽度收口：标签矩形保持原样，只有视觉层跟随文字。
+## 底板尺寸由内容区反推，文字始终落在底板可读区域内，不压住两端装饰。
 func _layout_turn_badge() -> void:
 	if _turn_badge == null:
 		return
 	var label := _turn_label if _turn_label != null else _combat_turn_label
 	if label == null:
 		return
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
 	var pad := UITheme.space("space-sm")
-	var text_width := label.get_minimum_size().x
-	var height := maxf(
-		UITheme.stage_metric("river-height") - UITheme.space("space-xs") * 2.0, 16.0
+	var vpad := 2.0
+	var text_width := font.get_string_size(
+		label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
+	).x
+	var content_size := Vector2(text_width + pad * 2.0, float(font_size) + vpad * 2.0)
+	var plate_size := GamePackArt.plate_size_for_content(GamePackArt.TURN_PLATE, content_size)
+	var origin := GamePackArt.plate_origin_for_content(GamePackArt.TURN_PLATE, plate_size)
+	# 内容区左沿对齐文字左沿，内容区中心对齐河道垂直中心。
+	var content_left := UITheme.space("space-lg") - pad
+	var content_top := (
+		UITheme.stage_metric("river-height") * 0.5 - content_size.y * 0.5
 	)
-	var width := maxf(text_width + pad * 2.0, height * 2.0)
-	_turn_badge.offset_left = UITheme.space("space-xs")
-	_turn_badge.offset_right = _turn_badge.offset_left + width
-	_turn_badge.offset_top = -height * 0.5
-	_turn_badge.offset_bottom = height * 0.5
+	_turn_badge.offset_left = content_left + origin.x
+	_turn_badge.offset_right = _turn_badge.offset_left + plate_size.x
+	_turn_badge.offset_top = content_top + origin.y - UITheme.stage_metric("river-height") * 0.5
+	_turn_badge.offset_bottom = _turn_badge.offset_top + plate_size.y
 
 
 ## 回合数固定贴河道最左，垂直居中；左边距与页面外边距同档。
