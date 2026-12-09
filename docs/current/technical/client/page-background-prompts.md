@@ -70,6 +70,12 @@ no outer margin, the frame runs to the edges; one large empty framed area occupy
 
 生成参数：`doubao-seedream-5.5`，`16:9`，`2K`（输出 2848×1600），提示词均低于 2000 字符；桌面/平板缩放到 1280×720，手机缩放到 960×540，都用 `sips -z` 不裁切。单张成本约 $0.028。
 
+手牌区的完整羊皮卷轴同样单独出图后合成：`doubao-seedream-5.5`，`3072×512`，`2K`，估 $0.016。素材画在纯绿背景上，合成时按绿通道主导度抠 alpha（`d = g - max(r, b)`，过渡带 30–60，边缘去绿溢），再缩放到桌面 `x 108–1272, y 544–720`（1164×176）。卷轴中央纸面承托手牌卡（卡片 `566–712`），两端卷轴头约 22px；不新增控件、不改卡片尺寸与位置。平板与手机暂未合成。
+
+```text
+One complete horizontal parchment scroll, fully unrolled, front view, flat orthographic, no perspective. Two thick rolled parchment cylinders at the left and right ends, clearly rolled with visible spiral curls and small wooden axle ends; between them a continuous blank warm parchment sheet, empty and clean, smooth even tone. A thin rolled lip runs along the top and bottom edges of the sheet, slightly curled outward. The scroll is isolated on a flat uniform pure green background (#00ff00) that fills all margins; crisp clean cut-out edges, no shadow, no glow, no ground, no reflection. Palette: warm parchment #cdb488 to #b89a6d, muted olive-sand, faint dark ink shading only at the rolls and edges. No text, no letters, no numbers, no symbols, no writing, no seals, no figures, no creatures, no scenery, no columns, no architecture, no icons, no UI, no frame inside the sheet. Quiet, low-luminance, dark enough for bright cards and white text.
+```
+
 桌面底图（`client/assets/desktop/ui/bg/bg_game_surface.png`，1280×720）：
 
 ```text
@@ -110,4 +116,5 @@ Narrow vertical frame asset for a dark strategy game, front view, flat orthograp
 - 对局底图三张：顶部夜空与羊皮纸交界约 7–10%（桌面 <8%、平板约 7%、手机约 10%）；河道桌面约 35.1–39.4%、平板约 37.2–41.0%、手机约 42–47%，与 RecruitRiver 35.3–41.4%（手机 41.7–47.2%）相比，桌面上沿基本重合、下沿早收约 2pp，平板整体低约 1.5pp；河道不进入棋盘卡区（棋盘卡从 42.2%/48.0% 起）。
 - 棋盘、英雄行、手牌三处为连续干净羊皮纸，无罗盘、丘陵、卷轴与污渍；底部两角只保留卷边，宽度不超过 8%，手牌卡区 21.4–86.4%（手机 29.7–80.1%）内无物件。
 - 座位栏框与 `PlayersPanel` 面板矩形重合（桌面/平板 `x 16–104, y 12–712`，手机 `x 6–94, y 6–536`）：石柱各 12px 落在面板内容内边距内，内板 64px 与座位行对齐，头像不再压住石柱。`PlayersPanel` 本身改为透明面板（只保留 12px 内边距），框完全由底图提供。旧记录里「罗盘允许出现在棋盘带」「卷轴与手牌区基本重合」「顶部仍有约 8% 纸张上沿」三条不再适用，已由本轮结果替换。
+- 手牌卷轴只合成在桌面底图（`x 108–1272, y 544–720`），卷轴顶边距手牌卡上沿 22px、底边到页面底边；两端卷轴头各约 22px，手牌卡在卷轴中央纸面上。平板与手机尚未合成，沿用原底图。
 - 平板与桌面构图同构，仅羊皮纸更暖、纹样更疏；三端都为独立出图，不互相复制。
