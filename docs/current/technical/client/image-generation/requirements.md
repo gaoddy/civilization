@@ -17,7 +17,7 @@
 
 | 任务 id | 套图 | 成品路径 | 数量 | 平台 | 成品尺寸 | 出图画布 | 缩放 | 内容位置/构图 | 生成方式 | 状态 | 任务文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default-software-bg | default | `client/assets/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 程序绘制 | 1× | 整屏铺底，中心椭圆提亮，无主体 | 程序生成 | 程序生成 | [assets.md §2.1](assets.md#21-软件背景) |
+| default-software-bg | default | `client/assets/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 程序绘制 | 1× | 整屏铺底，中心椭圆提亮，无主体 | 程序生成 | 程序生成 | [software-bg/README.md](packs/default/pages/software-bg/README.md) |
 | page-ambient-desktop | default | `client/assets/desktop/ui/bg/bg_<page>.png` | 9 | desktop | 512×512 | 1:1 2K | 等比缩放 | 均匀星点与星座线，任意裁切成立 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
 | page-ambient-pad | default | `client/assets/pad/ui/bg/bg_<page>.png` | 9 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
 | page-ambient-phone | default | `client/assets/phone/ui/bg/bg_<page>.png` | 9 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [pages/README.md](packs/default/pages/README.md) |
@@ -56,7 +56,7 @@
 
 | 任务 id | 成品路径 | 数量 | 平台 | 成品尺寸 | 出图画布 | 缩放 | 内容位置/构图 | 生成方式 | 状态 | 任务文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| china-ink-software-bg | `client/assets/packs/china_ink/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [pages/README.md](packs/china_ink/pages/README.md) |
+| china-ink-software-bg | `client/assets/packs/china_ink/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [software-bg/README.md](packs/china_ink/pages/software-bg/README.md) |
 | china-ink-ambient-desktop | `client/assets/packs/china_ink/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 二十八宿，墨蓝黑夜空 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
 | china-ink-ambient-pad | `client/assets/packs/china_ink/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
 | china-ink-ambient-phone | `client/assets/packs/china_ink/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_ink/master.md) |
@@ -82,7 +82,7 @@
 
 | 任务 id | 成品路径 | 数量 | 平台 | 成品尺寸 | 出图画布 | 缩放 | 内容位置/构图 | 生成方式 | 状态 | 任务文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| china-palace-software-bg | `client/assets/packs/china_palace/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [pages/README.md](packs/china_palace/pages/README.md) |
+| china-palace-software-bg | `client/assets/packs/china_palace/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [software-bg/README.md](packs/china_palace/pages/software-bg/README.md) |
 | china-palace-ambient-desktop | `client/assets/packs/china_palace/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 二十八宿，暖褐黑夜空 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
 | china-palace-ambient-pad | `client/assets/packs/china_palace/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
 | china-palace-ambient-phone | `client/assets/packs/china_palace/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/china_palace/master.md) |
@@ -108,7 +108,7 @@
 
 | 任务 id | 成品路径 | 数量 | 平台 | 成品尺寸 | 出图画布 | 缩放 | 内容位置/构图 | 生成方式 | 状态 | 任务文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| greece-software-bg | `client/assets/packs/greece_marble/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [pages/README.md](packs/greece_marble/pages/README.md) |
+| greece-software-bg | `client/assets/packs/greece_marble/common/ui/bg/bg_main.png` | 1 | 全平台 | 512×512 | 1:1 2K | 等比缩放 | 整屏铺底，均匀星点，无主体 | AI 出图 | 待生成 | [software-bg/README.md](packs/greece_marble/pages/software-bg/README.md) |
 | greece-ambient-desktop | `client/assets/packs/greece_marble/desktop/ui/bg/bg_game.png` | 1 | desktop | 512×512 | 1:1 2K | 等比缩放 | 希腊神话星座，墨绿夜空 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |
 | greece-ambient-pad | `client/assets/packs/greece_marble/pad/ui/bg/bg_game.png` | 1 | pad | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |
 | greece-ambient-phone | `client/assets/packs/greece_marble/phone/ui/bg/bg_game.png` | 1 | phone | 512×512 | 1:1 2K | 等比缩放 | 同上 | AI 出图 | 已生成 | [master.md](packs/greece_marble/master.md) |

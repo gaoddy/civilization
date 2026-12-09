@@ -1,0 +1,41 @@
+# 对局 页面背景（greece_marble）
+
+> 状态：已生成
+> 范围：对局 的外层氛围图与结构框架图任务。页面结构按本页布局单独生成；通用口径见[页面索引](../README.md)，运行时取图见[纹理登记册](../../../../../textures.md) §1.1、§1.2。
+
+## 参数
+
+| 项 | 取值 |
+| --- | --- |
+| 平台 | desktop / pad / phone |
+| 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
+| 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
+| 内容位置 | 顶部夜空桌面/平板 8%、手机 6%；其余一整块连续纸面；分区线由控件绘制。 |
+| 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
+| 成品路径 | `client/assets/packs/greece_marble/{desktop,pad,phone}/ui/bg/bg_game.png` 与 `bg_game_surface.png` |
+| 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
+| 状态 | 已生成 |
+
+## 1. 外层氛围背景
+
+```text
+Seamless ambient texture, square, outermost background layer of a dark strategy game, ancient Greek marble dialect. Deep Aegean blue-green vellum (#081215 to #0c1a1e) with very faint marble dust and bronze hairlines. Only tiny scattered dim gold star specks and extremely subtle Greek-constellation hairlines at very low contrast, evenly distributed across the ENTIRE surface. Theme hint, very faint: the Sirius star with a small hunting dog constellation. Absolutely no compass rose, no border, no frame, no emblem, no large object, no horizon, no directional structure, no corner decorations, no bright spots, no focal point, no vignette. Uniform brightness and detail everywhere so any crop from any position looks the same. No text, no letters, no symbols.
+```
+
+## 2. 结构框架
+
+对局底图独立成文，见 [game/surface.md](../../game/surface.md)；本页不套用结构框架模板。
+
+对局分区材质已随资源包落盘。
+
+## 3. 分区位置
+
+顶部夜空桌面/平板 8%、手机 6%；其余一整块连续纸面；分区线由控件绘制。
+
+重出后与 `output/wireframes/game.json` 的实测矩形对照，偏差超过约 2% 时重出或调整比例。
+
+## 4. 验收
+
+- 与 `make ui-wireframe PAGE=game` 的线框叠加，分区边界偏差不超过约 2%。
+- 画面无主体、无边框、无强对比；大理石纹与青铜金细线不压卡牌与白字。
+- 三端为独立出图，不通过缩放其他档位替代。

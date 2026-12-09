@@ -262,9 +262,11 @@ def check_task_docs(root: Path, report: Report) -> None:
     if not packs.exists():
         report.error("packs 目录不存在")
         return
-    for path in sorted(packs.glob("*/pages/*.md")) + sorted(packs.glob("*/game/*.md")) + sorted(
-        packs.glob("*/hud/*.md")
-    ):
+    paths = []
+    for pack in sorted(path for path in packs.iterdir() if path.is_dir()):
+        for sub in ("pages", "game", "hud"):
+            paths.extend(sorted((pack / sub).rglob("*.md")))
+    for path in paths:
         text = path.read_text(encoding="utf-8")
         relative = path.relative_to(root)
         if "## 参数" not in text:

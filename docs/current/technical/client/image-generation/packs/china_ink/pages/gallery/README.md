@@ -1,0 +1,43 @@
+# 卡牌图鉴 页面背景（china_ink）
+
+> 状态：待生成
+> 范围：卡牌图鉴 的外层氛围图与结构框架图任务。页面结构按本页布局单独生成；通用口径见[页面索引](../README.md)，运行时取图见[纹理登记册](../../../../../textures.md) §1.1、§1.2。
+
+## 参数
+
+| 项 | 取值 |
+| --- | --- |
+| 平台 | desktop / pad / phone |
+| 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
+| 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
+| 内容位置 | 顶部 6% 工具条 + 整块网格区。 |
+| 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
+| 成品路径 | `client/assets/packs/china_ink/{desktop,pad,phone}/ui/bg/bg_gallery.png` 与 `bg_gallery_surface.png` |
+| 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
+| 状态 | 待生成；客户端页面背景接入待做 |
+
+## 1. 外层氛围背景
+
+```text
+Seamless ambient texture, square, outermost background layer of a dark strategy game, Chinese ink-wash dialect. Deep ink-blue black vellum (#0b1116 to #12191d) with very faint ink wash blooms and fine xuan-paper grain. Only tiny scattered dim gold star specks and extremely subtle lunar-mansion hairlines at very low contrast, evenly distributed across the ENTIRE surface. Theme hint, very faint: the Lyra constellation. Absolutely no compass rose, no border, no frame, no emblem, no large object, no horizon, no directional structure, no corner decorations, no bright spots, no focal point, no vignette. Uniform brightness and detail everywhere so any crop from any position looks the same. No text, no letters, no symbols.
+```
+
+## 2. 结构框架
+
+```text
+Flat page background for a dark strategy game menu, exact 16:9 composition, Chinese ink-wash dialect. Cold pale grey xuan paper (#d6d0c2) with soft black ink wash, faint ink brush grid and wash blooms, thin muted gold and cinnabar hairlines, fibrous xuan paper texture. LAYOUT, strictly observed: one horizontal band across the top 6 percent of the height, separated by a single gold rule; the entire remaining area below is one large open framed region. A few tiny lunar-mansion dots, faint ink-wash mountains and a small cinnabar seal tucked into empty corners. Very low contrast everywhere, muted, quiet. NO text, NO letters, NO numbers, NO characters, NO creatures, NO UI buttons, NO icons, NO bright highlights, NO glowing center, NO vignette. The artwork must read as a quiet structural frame behind dense UI.
+```
+
+手机档位仅大厅单独出 960×540；其余页面手机回退 `pad/` 的 1280×720。
+
+## 3. 分区位置
+
+顶部 6% 工具条 + 整块网格区。
+
+重出后与 `output/wireframes/gallery.json` 的实测矩形对照，偏差超过约 2% 时重出或调整比例。
+
+## 4. 验收
+
+- 与 `make ui-wireframe PAGE=gallery` 的线框叠加，分区边界偏差不超过约 2%。
+- 画面无主体、无边框、无强对比；墨色、朱砂与金色细线不压卡牌与白字。
+- 三端为独立出图，不通过缩放其他档位替代。

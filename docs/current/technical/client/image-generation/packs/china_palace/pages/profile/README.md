@@ -1,0 +1,43 @@
+# 个人主页 页面背景（china_palace）
+
+> 状态：待生成
+> 范围：个人主页 的外层氛围图与结构框架图任务。页面结构按本页布局单独生成；通用口径见[页面索引](../README.md)，运行时取图见[纹理登记册](../../../../../textures.md) §1.1、§1.2。
+
+## 参数
+
+| 项 | 取值 |
+| --- | --- |
+| 平台 | desktop / pad / phone |
+| 成品尺寸 | 氛围图 512×512；结构框架桌面/平板 1280×720，手机大厅与对局 960×540 |
+| 出图画布 | 氛围图 `1:1`、`quality=2K`；结构框架 `16:9`、`quality=2K`（2816×1584） |
+| 内容位置 | 顶部 6% 头部 + 3% 状态条 + 内容区。 |
+| 绿幕/拼图 | 不用绿幕，整张出图，不拼版 |
+| 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_profile.png` 与 `bg_profile_surface.png` |
+| 后处理 | `sips -z <高> <宽>` 不裁切；`make asset-compress`、`make client-import` |
+| 状态 | 待生成；客户端页面背景接入待做 |
+
+## 1. 外层氛围背景
+
+```text
+Seamless ambient texture, square, outermost background layer of a dark strategy game, imperial Chinese palace dialect. Deep warm brown-black vellum (#140c0a to #1d100d) with very faint paper fibre and vermilion wash. Only tiny scattered dim gold star specks and extremely subtle lunar-mansion hairlines at very low contrast, evenly distributed across the ENTIRE surface. Theme hint, very faint: the Cassiopeia constellation. Absolutely no compass rose, no border, no frame, no emblem, no large object, no horizon, no directional structure, no corner decorations, no bright spots, no focal point, no vignette. Uniform brightness and detail everywhere so any crop from any position looks the same. No text, no letters, no symbols.
+```
+
+## 2. 结构框架
+
+```text
+Flat page background for a dark strategy game menu, exact 16:9 composition, imperial Chinese palace dialect. Warm beige palace paper (#d9c9a8), faint gold key-fret grid, thin vermilion and gold hairlines, warm fibre texture and a faint vermilion wash. LAYOUT, strictly observed: one horizontal band across the top 6 percent of the height; below it a thin strip of 3 percent; then one large open framed region down to the bottom. A few tiny gold stars, distant palace roof silhouettes and gold key-fret borders tucked into empty corners. Very low contrast everywhere, muted, quiet. NO text, NO letters, NO numbers, NO characters, NO creatures, NO UI buttons, NO icons, NO bright highlights, NO glowing center, NO vignette. The artwork must read as a quiet structural frame behind dense UI.
+```
+
+手机档位仅大厅单独出 960×540；其余页面手机回退 `pad/` 的 1280×720。
+
+## 3. 分区位置
+
+顶部 6% 头部 + 3% 状态条 + 内容区。
+
+重出后与 `output/wireframes/profile.json` 的实测矩形对照，偏差超过约 2% 时重出或调整比例。
+
+## 4. 验收
+
+- 与 `make ui-wireframe PAGE=profile` 的线框叠加，分区边界偏差不超过约 2%。
+- 画面无主体、无边框、无强对比；朱红与金色细线不压卡牌与白字。
+- 三端为独立出图，不通过缩放其他档位替代。
