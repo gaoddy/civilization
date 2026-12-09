@@ -9,12 +9,12 @@
 | --- | --- |
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 桌面/平板 1280×720；手机 960×540 |
-| 出图画布 | `16:9`、`quality=2K`（2816×1584） |
+| 出图画布 | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 |
 | 内容位置 | 整张为一整块连续纸面，材质直通顶部与底部，无夜空、无深色带；棋盘、英雄行与手牌区干净 |
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/packs/china_palace/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
 | 后处理 | `sips -z` 不裁切；合成座位栏框；`make asset-compress`、`make client-import` |
-| 状态 | 现有图为旧版（2026-12-10 第三轮，带顶部夜空）；prompt 已改为材质直通顶部，待重出 |
+| 状态 | 已生成（2026-12-10 第四轮：材质直通顶部，三端由同一张缩放） |
 
 ## 1. 桌面（1280×720）
 
@@ -24,11 +24,11 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 ## 2. 平板（1280×720）
 
-同一 prompt 追加 `Tablet variant: broader calmer motifs, fewer fine hairlines.`；纸面略暖至 `#dccdaa`。
+与桌面同一张缩放，不再单独出图，也不再追加平板变体。
 
 ## 3. 手机（960×540）
 
-材质直通顶部，三档 prompt 内容一致，仅画布尺寸不同。
+与桌面同一张，缩放到 960×540。
 
 ## 4. 座位栏框合成
 
@@ -52,3 +52,12 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - pad：`task-unified-1796841359-nwiqtce8`（`...768.01`）
 - phone：`task-unified-1796841359-x9nhifxm`（`...768.02`）
 - 后处理：`sips -z` 不裁切到 1280×720 / 960×540，复用现有座位栏框图层合成；手牌卷轴按足迹派生。
+
+2026-12-10 第四轮：按「三端同一张、仅尺寸不同」重出，三张均完成，采用 desktop 一张。
+
+- quote：`6c51d049-3bcf-4ab2-a60c-176ac2b04321`（batch；报价 $0.048 / 3.264 credits，实际结算 3×1.904 = 5.712 credits ≈ $0.084）
+- desktop：`task-unified-1796845592-urypchxf`（`cli-6f6286f1-605d-41fe-835d-37a06af5ac57.00`）
+- pad：`task-unified-1796845592-dmpztozv`（`...857.01`）
+- phone：`task-unified-1796845593-f7gv3eql`（`...857.02`）
+- 采用 desktop：纸面直通顶部、无天空与深色带；pad 出图带内框、phone 出图顶部有深色带，均弃用。
+- 后处理：同一张 `sips -z` 到 1280×720（桌面/平板）与 960×540（手机）；桌面/平板贴座位栏框 `(16,12)`，手机框缩到 88×530 贴 `(6,6)`；桌面按足迹 `(108,544)–(1272,720)` 裁出手牌卷轴，原处用上方同尺寸条带垂直镜像补洞。

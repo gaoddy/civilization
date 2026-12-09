@@ -9,7 +9,7 @@
 | --- | --- |
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 桌面/平板 1280×720；手机 960×540 |
-| 出图画布 | `16:9`、`quality=2K`（2816×1584） |
+| 出图画布 | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 |
 | 内容位置 | 整张为一整块连续石面，材质直通顶部与底部，无夜空、无深色带；棋盘、英雄行与手牌区干净 |
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/packs/greece_marble/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
@@ -24,11 +24,11 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 ## 2. 平板（1280×720）
 
-同一 prompt 追加 `Tablet variant: broader calmer motifs, fewer fine veins.`；石面可略暖至 `#dcd7cb`。
+与桌面同一张缩放，不再单独出图，也不再追加平板变体。
 
 ## 3. 手机（960×540）
 
-材质直通顶部，三档 prompt 内容一致，仅画布尺寸不同；重出时把 `no page border` 写得更具体，避免残框。
+与桌面同一张，缩放到 960×540；重出时把 `no page border` 写得更具体，避免残框。
 
 ## 4. 座位栏框合成
 

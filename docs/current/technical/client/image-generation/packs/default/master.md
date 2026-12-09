@@ -44,7 +44,7 @@ A cohesive UI art suite for a dark strategy board game set in a scientific-revol
 | 任务 | 文档 | 出图次数 |
 | --- | --- | --- |
 | 9 页氛围图与结构框架 | [pages/README.md](pages/README.md) | 每页每平台各 1 张氛围图；结构框架桌面/平板每页 1 张、手机仅大厅与对局 |
-| 对局分区材质 | [game/surface.md](game/surface.md) | 3 次（桌面/平板/手机各 1） |
+| 对局分区材质 | [game/surface.md](game/surface.md) | 1 次（一张 16:9 图，缩放三端） |
 | 桌面手牌卷轴 | [game/hand-scroll.md](game/hand-scroll.md) | 0（从材质裁切） |
 | HUD | [hud/tasks.md](hud/tasks.md) | 5 次（图标、装饰、指向、河流、数字） |
 

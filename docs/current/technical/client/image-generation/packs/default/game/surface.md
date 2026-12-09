@@ -9,7 +9,7 @@
 | --- | --- |
 | 平台 | desktop / pad / phone |
 | 成品尺寸 | 桌面/平板 1280×720；手机 960×540 |
-| 出图画布 | `16:9`、`quality=2K`（2816×1584） |
+| 出图画布 | 每包 1 张 `16:9`、`quality=2K`（2816×1584）；三端由同一张缩放 |
 | 内容位置 | 整张为一整块连续纸面，材质直通顶部与底部，无夜空、无深色带；棋盘、英雄行与手牌区保持干净 |
 | 绿幕/拼图 | 不用绿幕，整张出图；座位栏框单独合成 |
 | 成品路径 | `client/assets/{desktop,pad,phone}/ui/bg/bg_game_surface.png` |
@@ -24,19 +24,11 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 
 ## 2. 平板（1280×720）
 
-在桌面 prompt 中保留全部约束，并追加一句 `Tablet variant: warmer parchment, broader calmer motifs, fewer fine hairlines.`；纸面改用 `#d2b98c` → `#bda272`。
-
-```text
-Flat top-down background for a dark strategy board game, exact 16:9, no perspective. A broad sheet of warm parchment fills almost the whole image: one continuous painted page, no page frame, no inset rectangle, no fold line, no horizontal band, no band boundaries anywhere. The parchment fills the full image from the very top edge to the bottom edge in one uninterrupted surface: no sky, no night sky, no star field, no dark band or border along the top. Tablet variant: warmer parchment, broader calmer motifs, fewer fine hairlines. Palette: indigo #0a1018, warm parchment #d2b98c to #bda272, olive-sand, muted gold. The parchment is smooth and even, fresh rather than aged, medium tone, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin hairlines; no compass, no hills, no trees, no rocks, no relief, no objects. Rolled parchment ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, curled at the very edge. Decoration only in outer margins: tiny constellations, faint ink specks. NO sky, no night sky, no star field, no dark band, no horizontal band, no river, no water strip, no wall, no steps, no page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
-```
+与桌面同一张缩放，不再单独出图，也不再追加平板变体。
 
 ## 3. 手机（960×540）
 
-材质直通顶部，与桌面同构；三档 prompt 内容一致，仅画布尺寸不同。
-
-```text
-Flat top-down background for a dark strategy board game, exact 16:9, no perspective. A broad sheet of warm parchment fills almost the whole image: one continuous painted page, no page frame, no inset rectangle, no fold line, no horizontal band, no band boundaries anywhere. The parchment fills the full image from the very top edge to the bottom edge in one uninterrupted surface: no sky, no night sky, no star field, no dark band or border along the top. Palette: indigo #0a1018, medium warm parchment #cdb488 to #b89a6d, olive-sand, muted gold. The parchment is smooth and even, fresh rather than aged, medium tone, no stains, no blotches, no tears, no dark wear, no torn edges, only extremely faint ink shading and a few thin hairlines; no compass, no hills, no trees, no rocks, no relief, no objects. Rolled parchment ends only at the extreme bottom-left and bottom-right corners, each no wider than 8 percent of the width, curled at the very edge. Decoration only in outer margins: tiny constellations, faint ink specks. NO sky, no night sky, no star field, no dark band, no horizontal band, no river, no water strip, no wall, no steps, no page border, no straight rule crossing the page, no vertical pole, no scroll rod, no text, no letters, no numbers, no UI, no icons, no cities, no walls, no towers, no shields, no banners, no buildings, no creatures, no people, no bright glow. Quiet and low-luminance, dark enough for bright cards and white text.
-```
+与桌面同一张，缩放到 960×540。
 
 ## 4. 座位栏框合成
 
