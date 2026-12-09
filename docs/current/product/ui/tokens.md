@@ -95,6 +95,7 @@
 | `status-dialog-width` | 360 | 对局状态模态的提示面板宽度 |
 | `river-height` | 44 | 对局页河道行高度，商店与棋盘、双方棋盘之间 |
 | `river-status-width` | 120 | 河道右端状态块宽度，倒计时、结束招募与战斗中三态共用；手机 96 |
+| `river-turn-width` | 120 | 河道最左回合数组件宽度，高度取 `river-height`，不随文案变化；手机 96 |
 | `river-gold-width` | 96 | 招募河道居中金币胶囊「剩余/上限」的宽度；手机 80 |
 | `river-gold-height` | 24 | 招募河道金币胶囊高度；手机 20 |
 | `hero-row-height` | 84 | 对局页英雄行高度，容纳英雄卡与同一排的被动/主动技能 |
@@ -181,6 +182,7 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `seat-row-gap-compact` | 2 | iPhone 座位行间距 |
 | `river-height-compact` | 30 | iPhone 河道行高度 |
 | `river-status-width-compact` | 96 | iPhone 河道右端状态块宽度 |
+| `river-turn-width-compact` | 96 | iPhone 河道回合数组件宽度 |
 | `river-gold-width-compact` | 80 | iPhone 招募河道金币胶囊宽度 |
 | `river-gold-height-compact` | 20 | iPhone 河道金币胶囊高度 |
 | `recruit-shop-gap-compact` | 4 | iPhone 商店整体到河道的间距 |
