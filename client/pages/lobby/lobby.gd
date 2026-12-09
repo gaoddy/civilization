@@ -39,7 +39,9 @@ func _ready() -> void:
 	_render_rank()
 	_render_friends()
 	_apply_mode()
-	if not _connected:
+	# 对局结束回大厅会先 relogin：句柄存在说明握手还在进行，不算断线；
+	# 只有没有任何连接尝试时才提示，尝试失败后由 `connect_failed` 补弹窗。
+	if not _connected and Net.socket == null:
 		_connection.show_disconnected()
 	_show_room_closed_reason()
 	_maybe_local_join()
@@ -131,6 +133,7 @@ func _connect_signals() -> void:
 	GameStore.game_started.connect(_on_game_started)
 	GameStore.game_resumed.connect(_on_game_resumed)
 	Net.disconnected.connect(_on_disconnected)
+	Net.connect_failed.connect(_on_disconnected)
 	Net.connected.connect(_on_connected)
 
 

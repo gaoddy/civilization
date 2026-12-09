@@ -3,6 +3,9 @@ extends Node
 
 signal connected
 signal disconnected
+## 连接尝试从未打开就失败；与已建立连接后断开的 `disconnected` 区分，
+## 登录页在重试期间保持「正在连接」，不受此信号影响。
+signal connect_failed
 
 const BuildConfig = preload("res://generated/build_config.gd")
 const RETRY_SECONDS := 3.0
@@ -159,9 +162,13 @@ func _process(delta: float) -> void:
 			_on_packet(socket.get_packet().get_string_from_utf8())
 	elif state == WebSocketPeer.STATE_CLOSED:
 		socket = null
-		if _was_open:
-			_was_open = false
+		var was_open := _was_open
+		_was_open = false
+		if was_open:
 			disconnected.emit()
+		elif _want_connection:
+			# 等待重连的页面需要从「重连中」回落到断线提示。
+			connect_failed.emit()
 		_tick_retry(delta)
 
 

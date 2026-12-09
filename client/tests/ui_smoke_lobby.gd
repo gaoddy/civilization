@@ -22,6 +22,20 @@ class RecordingSocket:
 		return OK
 
 
+## 连接中的假连接：对局结束回大厅会先 `relogin`，此刻句柄存在但尚未就绪。
+class ConnectingSocket:
+	extends RefCounted
+
+	func get_ready_state() -> int:
+		return WebSocketPeer.STATE_CONNECTING
+
+	func poll() -> void:
+		pass
+
+	func get_available_packet_count() -> int:
+		return 0
+
+
 func _ready() -> void:
 	_seed()
 	Net.socket = RecordingSocket.new()
@@ -45,6 +59,7 @@ func _ready() -> void:
 	await _check_room_navigation()
 	await _check_player_card_navigation()
 	await _check_phone_height()
+	await _check_reconnect_entry()
 	ScreenProfile.set_device_for_test("")
 	Net.socket = null
 	_finish()
@@ -351,6 +366,46 @@ func _check_disconnect(lobby: Node) -> void:
 	await get_tree().process_frame
 	_expect(dialog != null and not dialog.visible, "重连后应收起连接弹窗")
 	_expect(match_button != null and not match_button.disabled, "重连后快捷操作应恢复")
+
+
+## 对局结束回大厅会先 `relogin`：连接句柄存在但尚未就绪时不得报断线；
+## 只有句柄为空（真正断开）才提示并可重连。
+func _check_reconnect_entry() -> void:
+	_seed()
+	Net.socket = ConnectingSocket.new()
+	var reconnecting := await _check_scene("res://pages/lobby/lobby.tscn", false)
+	if reconnecting != null:
+		var reconnecting_dialog := reconnecting.find_child("ConnectionDialog", true, false)
+		_expect(
+			reconnecting_dialog != null and not reconnecting_dialog.visible,
+			"重连中进入大厅不应显示断线弹窗",
+		)
+		Net.connect_failed.emit()
+		await get_tree().process_frame
+		_expect(
+			reconnecting_dialog != null and reconnecting_dialog.visible,
+			"重连尝试失败后应回到断线弹窗",
+		)
+		Net.connected.emit()
+		await get_tree().process_frame
+		var match_button := reconnecting.find_child("MatchButton", true, false) as Button
+		_expect(
+			match_button != null and not match_button.disabled,
+			"重连成功后快捷操作应恢复",
+		)
+		reconnecting.queue_free()
+		await get_tree().process_frame
+
+	Net.socket = null
+	var offline := await _check_scene("res://pages/lobby/lobby.tscn", false)
+	if offline != null:
+		var offline_dialog := offline.find_child("ConnectionDialog", true, false)
+		_expect(
+			offline_dialog != null and offline_dialog.visible,
+			"无连接进入大厅应显示断线弹窗",
+		)
+		offline.queue_free()
+		await get_tree().process_frame
 
 
 func _check_error(lobby: Node) -> void:
