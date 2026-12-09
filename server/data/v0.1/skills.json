@@ -6780,32 +6780,6 @@
     "uses_per_turn": null
   },
   {
-    "cost": null,
-    "effects": [
-      {
-        "op": "grant_keyword",
-        "params": {
-          "duration": "permanent",
-          "keyword": {
-            "keyword": "contagion",
-            "value": 1
-          },
-          "value": 1
-        },
-        "selector": {
-          "filters": [],
-          "kind": "side",
-          "pick": "random",
-          "side": "enemy"
-        },
-        "trigger": "on_combat_start"
-      }
-    ],
-    "id": "ivanovsky-filterable-agent",
-    "keyword": null,
-    "uses_per_turn": null
-  },
-  {
     "cost": 1,
     "effects": [
       {
@@ -6830,28 +6804,6 @@
     "id": "ivanovsky-tmv",
     "keyword": null,
     "uses_per_turn": 1
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "mimic",
-        "params": {
-          "duration": "combat",
-          "stats_only": true
-        },
-        "selector": {
-          "filters": [],
-          "kind": "side",
-          "pick": "single",
-          "side": "friendly"
-        },
-        "trigger": "on_play"
-      }
-    ],
-    "id": "jz-young-mimic",
-    "keyword": "battlecry",
-    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -10882,32 +10834,6 @@
     "cost": null,
     "effects": [
       {
-        "op": "growth",
-        "params": {
-          "times": 1
-        },
-        "selector": {
-          "filters": [
-            {
-              "key": "playstyle",
-              "value": "cnidarian"
-            }
-          ],
-          "kind": "side",
-          "pick": "single",
-          "side": "friendly"
-        },
-        "trigger": "on_death"
-      }
-    ],
-    "id": "trembley-budding",
-    "keyword": "deathrattle",
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
         "op": "modify_stats",
         "params": {
           "attack": 0,
@@ -13765,36 +13691,6 @@
     ],
     "id": "whale-fall",
     "keyword": null,
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "growth",
-        "params": {
-          "times": 1
-        },
-        "selector": {
-          "filters": [
-            {
-              "key": "playstyle",
-              "value": "insect"
-            },
-            {
-              "key": "other",
-              "value": "true"
-            }
-          ],
-          "kind": "side",
-          "pick": "all",
-          "side": "friendly"
-        },
-        "trigger": "on_play"
-      }
-    ],
-    "id": "wilson-colony-growth",
-    "keyword": "battlecry",
     "uses_per_turn": null
   },
   {

@@ -108,7 +108,7 @@ class GenClientDataTest(unittest.TestCase):
         cards = bundle["cards"]
         skills = bundle["skills"]
         self.assertEqual(len(cards), 652)
-        self.assertEqual(len(skills), 582)
+        self.assertEqual(len(skills), 578)
         heroes = bundle["heroes"]
         self.assertEqual(len(heroes), 51)
         self.assertEqual([hero["id"] for hero in heroes],

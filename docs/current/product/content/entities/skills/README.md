@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 582 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 578 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -77,7 +77,7 @@
 | [battlecry-friendly-fungus-growth-once](battlecry-friendly-fungus-growth-once.md) | battlecry | 战吼：使一个友方真菌界随从获得一次成长 | 2 |
 | [battlecry-friendly-fungus-growth-thrice](battlecry-friendly-fungus-growth-thrice.md) | battlecry | 战吼：使一个友方真菌界随从获得三次成长 | 1 |
 | [battlecry-friendly-fungus-reborn](battlecry-friendly-fungus-reborn.md) | battlecry | 战吼：使一个友方真菌界随从获得复生 | 1 |
-| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 5 |
+| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 6 |
 | [battlecry-friendly-growth-plant-twice](battlecry-friendly-growth-plant-twice.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为植物，改为两次 | 1 |
 | [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 5 |
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
@@ -167,7 +167,7 @@
 | [curse-source](curse-source.md) | deathrattle | 亡语：对敌方所有随从造成 3 点伤害 | 1 |
 | [dai-fungus-archive](dai-fungus-archive.md) | 无 | 发现一张真菌界随从 | 0 |
 | [dai-fungus-taxonomy](dai-fungus-taxonomy.md) | 无 | 你的真菌界随从获得 +1/+0 | 0 |
-| [deathrattle-all-enemies-contagion-1](deathrattle-all-enemies-contagion-1.md) | deathrattle | 亡语：使敌方所有随从获得 1 层传染 | 2 |
+| [deathrattle-all-enemies-contagion-1](deathrattle-all-enemies-contagion-1.md) | deathrattle | 亡语：使敌方所有随从获得 1 层传染 | 3 |
 | [deathrattle-all-enemies-damage-2](deathrattle-all-enemies-damage-2.md) | deathrattle | 亡语：对敌方所有随从造成 2 点伤害 | 2 |
 | [deathrattle-all-enemies-humans-minus-2-health](deathrattle-all-enemies-humans-minus-2-health.md) | deathrattle | 亡语：使敌方所有人科随从获得 -2 生命 | 1 |
 | [deathrattle-all-enemies-minus-1-health](deathrattle-all-enemies-minus-1-health.md) | deathrattle | 亡语：使敌方所有随从获得 -1 生命 | 4 |
@@ -197,7 +197,7 @@
 | [deathrattle-summon-3-termites](deathrattle-summon-3-termites.md) | deathrattle | 分裂：死亡时召唤三个 2/2 的白蚁 | 1 |
 | [deathrattle-summon-4-volvox-cells](deathrattle-summon-4-volvox-cells.md) | deathrattle | 分裂：死亡时召唤四个 1/1 的团藻细胞 | 1 |
 | [deathrattle-summon-amoeba-larva-1](deathrattle-summon-amoeba-larva-1.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的变形虫幼体 | 1 |
-| [deathrattle-summon-coral-polyp](deathrattle-summon-coral-polyp.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的珊瑚虫 | 1 |
+| [deathrattle-summon-coral-polyp](deathrattle-summon-coral-polyp.md) | deathrattle | 分裂：死亡时召唤一个 1/1 的珊瑚虫 | 2 |
 | [deathrattle-summon-cordyceps](deathrattle-summon-cordyceps.md) | deathrattle | 分裂：死亡时召唤一个 3/3 的虫草 | 1 |
 | [deathrattle-summon-fish-fry-2](deathrattle-summon-fish-fry-2.md) | deathrattle | 分裂：死亡时召唤两个 1/1 的鱼苗 | 3 |
 | [deathrattle-summon-fish-fry-3](deathrattle-summon-fish-fry-3.md) | deathrattle | 分裂：死亡时召唤三个 1/1 的鱼苗 | 1 |
@@ -285,9 +285,7 @@
 | [insect-conditional-growth](insect-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为昆虫纲，改为五次 | 1 |
 | [invention-factory](invention-factory.md) | 无 | 使你的其他机械随从各获得一次成长 | 2 |
 | [invention-spark](invention-spark.md) | 无 | 每当你出售随从，获得 3 金 | 0 |
-| [ivanovsky-filterable-agent](ivanovsky-filterable-agent.md) | 无 | 战斗开始时，使一个随机敌方随从获得 1 层传染 | 1 |
 | [ivanovsky-tmv](ivanovsky-tmv.md) | 无 | 使一个随机敌方随从获得 2 层传染 | 0 |
-| [jz-young-mimic](jz-young-mimic.md) | battlecry | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 1 |
 | [kanzi-symbol](kanzi-symbol.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +0/+1 | 1 |
 | [keyword-armor-1](keyword-armor-1.md) | armor 1 | 减伤 1：受到伤害时，减免 1 点伤害 | 11 |
 | [keyword-armor-10](keyword-armor-10.md) | armor 10 | 减伤 10：受到伤害时，减免 10 点伤害 | 0 |
@@ -360,7 +358,7 @@
 | [micheli-mycelium-aura](micheli-mycelium-aura.md) | 无 | 你的真菌界随从获得嘲讽 | 0 |
 | [microbiology](microbiology.md) | 无 | 战斗开始时使敌方最左侧随从获得 1 层传染 | 5 |
 | [mimic-1](mimic-1.md) | 无 | 战吼：复制一个友方随从的当前攻击力与生命值直到本回合结束 | 5 |
-| [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 2 |
+| [mimic-2](mimic-2.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力与生命值直到本回合结束 | 3 |
 | [mimic-3](mimic-3.md) | 无 | 拟态：战斗开始时，复制一个敌方随从的当前攻击力、生命值与关键词直到本回合结束 | 2 |
 | [mimicry-copy](mimicry-copy.md) | 无 | 复制一个友方随从 | 1 |
 | [mitosis-split](mitosis-split.md) | 无 | 使一个友方随从获得复生 | 1 |
@@ -465,7 +463,6 @@
 | [tinbergen-instinct](tinbergen-instinct.md) | 无 | 使一个友方鸟纲随从本回合获得连击 | 0 |
 | [trade-prosperity-refund](trade-prosperity-refund.md) | 无 | 每当你购买随从，获得 1 金 | 1 |
 | [treatise-fever](treatise-fever.md) | 无 | 使一个友方随从获得 +0/+5 | 0 |
-| [trembley-budding](trembley-budding.md) | deathrattle | 亡语：使一个友方水螅纲随从获得一次成长 | 1 |
 | [trembley-hydra-aura](trembley-hydra-aura.md) | 无 | 你的水螅纲随从获得 +0/+1 | 0 |
 | [trembley-regeneration](trembley-regeneration.md) | 无 | 使一个友方随从获得复生；使一个友方水螅纲随从获得 +0/+1 | 0 |
 | [trigger-2-humans-self-plus-1-attack](trigger-2-humans-self-plus-1-attack.md) | 无 | 若你控制至少 2 个人科随从，获得 +1 攻击力 | 1 |
@@ -579,7 +576,6 @@
 | [wealth-accumulation-cap](wealth-accumulation-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [wealth-of-nations](wealth-of-nations.md) | 无 | 回合开始时，获得 5 金 | 0 |
 | [whale-fall](whale-fall.md) | 无 | 你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4 | 1 |
-| [wilson-colony-growth](wilson-colony-growth.md) | battlecry | 战吼：使你的其他昆虫纲随从获得一次成长 | 1 |
 | [wilson-pheromone-aura](wilson-pheromone-aura.md) | 无 | 你的昆虫纲随从获得 +1/+0 | 0 |
 | [wilson-superorganism](wilson-superorganism.md) | 无 | 使你的昆虫纲随从获得 +1/+1 | 0 |
 | [young-ganglion-aura](young-ganglion-aura.md) | 无 | 你的头足纲随从获得 +1/+0 | 0 |

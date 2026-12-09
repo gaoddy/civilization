@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 4
 health: 5
-skills: [keyword-reborn, trembley-budding]
+skills: [keyword-reborn, deathrattle-friendly-cnidarian-growth-once]
 in_shop_pool: true
 ---
 # 亚伯拉罕·特兰布莱
@@ -28,7 +28,7 @@ in_shop_pool: true
 | 攻击力 | 4 |
 | 生命值 | 5 |
 | 关键词 | 复生；亡语 |
-| 技能 | keyword-reborn；trembley-budding |
+| 技能 | keyword-reborn；deathrattle-friendly-cnidarian-growth-once |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果

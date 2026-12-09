@@ -9,7 +9,7 @@ level: 5
 era: modern
 attack: 5
 health: 9
-skills: [wilson-colony-growth, keyword-breed-1]
+skills: [battlecry-other-insect-growth-once, keyword-breed-1]
 in_shop_pool: true
 ---
 # 爱德华·O·威尔逊
@@ -28,7 +28,7 @@ in_shop_pool: true
 | 攻击力 | 5 |
 | 生命值 | 9 |
 | 关键词 | 战吼；繁衍 1 |
-| 技能 | wilson-colony-growth；keyword-breed-1 |
+| 技能 | battlecry-other-insect-growth-once；keyword-breed-1 |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果

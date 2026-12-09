@@ -9,7 +9,7 @@ level: 3
 era: industrial
 attack: 3
 health: 6
-skills: [keyword-contagion, ivanovsky-filterable-agent]
+skills: [combatstart-random-enemy-contagion-1, keyword-contagion]
 in_shop_pool: true
 ---
 # 德米特里·伊万诺夫斯基
@@ -28,12 +28,12 @@ in_shop_pool: true
 | 攻击力 | 3 |
 | 生命值 | 6 |
 | 关键词 | 传染 |
-| 技能 | keyword-contagion；ivanovsky-filterable-agent |
+| 技能 | combatstart-random-enemy-contagion-1；keyword-contagion |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-传染：造成伤害后，目标每回合 -1 生命；战斗开始时，使一个随机敌方随从获得 1 层传染
+战斗开始时，使一个随机敌方随从获得 1 层传染；传染：造成伤害后，目标每回合 -1 生命
 
 ## 设计说明
 

@@ -9,7 +9,7 @@ level: 4
 era: modern
 attack: 4
 health: 8
-skills: [keyword-armor-1, deathrattle-friendly-cnidarian-growth-once]
+skills: [keyword-armor-1, deathrattle-summon-coral-polyp]
 in_shop_pool: true
 ---
 # 利比·海曼
@@ -28,20 +28,20 @@ in_shop_pool: true
 | 攻击力 | 4 |
 | 生命值 | 8 |
 | 关键词 | 减伤 1；亡语 |
-| 技能 | keyword-armor-1；deathrattle-friendly-cnidarian-growth-once |
+| 技能 | keyword-armor-1；deathrattle-summon-coral-polyp |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-减伤 1：受到伤害时，减免 1 点伤害；亡语：使一个友方水螅纲随从获得一次成长
+减伤 1：受到伤害时，减免 1 点伤害；分裂：死亡时召唤一个 1/1 的珊瑚虫
 
 ## 设计说明
 
-定位：水螅流的中期承伤随从，自带减伤 1 并在亡语时强化同线。
-平衡边界：4/8 加减伤 1 与亡语成长约 16，落在 4 星参考白板加三的区间。
-使用建议：放在前排吸收伤害，亡语把成长留给后续水螅单位。
+定位：水螅流的中期承伤随从，自带减伤 1 并在亡语时留下珊瑚虫。
+平衡边界：4/8 加减伤 1 与亡语召唤 1/1 约 15，略高于 4 星参考白板 13。
+使用建议：放在前排吸收伤害，亡语召唤的珊瑚虫继续站场。
 
-题材对应：海曼系统整理无脊椎动物结构 → 随从自带减伤；她对水螅纲的比较研究 → 亡语使友方水螅成长。
+题材对应：海曼系统整理无脊椎动物结构 → 随从自带减伤；她对珊瑚与水螅体的分类研究 → 亡语召唤珊瑚虫。
 
 ## 出处
 

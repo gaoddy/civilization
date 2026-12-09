@@ -18,7 +18,7 @@
     "scientist": true,
     "skills": [
       "keyword-reborn",
-      "trembley-budding"
+      "deathrattle-friendly-cnidarian-growth-once"
     ],
     "subtype": "natural-history",
     "taxon": "hominidae"
@@ -864,7 +864,7 @@
     "scientist": false,
     "skills": [
       "keyword-stealth",
-      "mimic-1"
+      "mimic-2"
     ],
     "subtype": "mollusk",
     "taxon": "argonautidae"
@@ -3480,8 +3480,8 @@
     "level": 3,
     "scientist": true,
     "skills": [
-      "keyword-contagion",
-      "ivanovsky-filterable-agent"
+      "combatstart-random-enemy-contagion-1",
+      "keyword-contagion"
     ],
     "subtype": "microbiology",
     "taxon": "hominidae"
@@ -3560,7 +3560,7 @@
     "scientist": false,
     "skills": [
       "keyword-windfury",
-      "battlecry-other-insect-growth-once"
+      "battlecry-friendly-growth-once"
     ],
     "subtype": "insect",
     "taxon": "libellulidae"
@@ -3677,7 +3677,7 @@
     "level": 5,
     "scientist": true,
     "skills": [
-      "wilson-colony-growth",
+      "battlecry-other-insect-growth-once",
       "keyword-breed-1"
     ],
     "subtype": "biology",
@@ -6507,7 +6507,7 @@
     "scientist": true,
     "skills": [
       "keyword-stealth",
-      "jz-young-mimic"
+      "mimic-1"
     ],
     "subtype": "biology",
     "taxon": "hominidae"
@@ -6833,7 +6833,7 @@
     "scientist": true,
     "skills": [
       "keyword-armor-1",
-      "deathrattle-friendly-cnidarian-growth-once"
+      "deathrattle-summon-coral-polyp"
     ],
     "subtype": "biology",
     "taxon": "hominidae"
@@ -9694,7 +9694,7 @@
     "level": 3,
     "scientist": false,
     "skills": [
-      "combatstart-random-enemy-contagion-1"
+      "deathrattle-all-enemies-contagion-1"
     ],
     "subtype": "plague",
     "taxon": "virus-incertae-sedis"

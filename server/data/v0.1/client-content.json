@@ -47,7 +47,7 @@
       "scientist": true,
       "skills": [
         "keyword-reborn",
-        "trembley-budding"
+        "deathrattle-friendly-cnidarian-growth-once"
       ],
       "subtype": "natural-history",
       "taxon": "hominidae"
@@ -929,7 +929,7 @@
       "scientist": false,
       "skills": [
         "keyword-stealth",
-        "mimic-1"
+        "mimic-2"
       ],
       "subtype": "mollusk",
       "taxon": "argonautidae"
@@ -3654,8 +3654,8 @@
       "level": 3,
       "scientist": true,
       "skills": [
-        "keyword-contagion",
-        "ivanovsky-filterable-agent"
+        "combatstart-random-enemy-contagion-1",
+        "keyword-contagion"
       ],
       "subtype": "microbiology",
       "taxon": "hominidae"
@@ -3737,7 +3737,7 @@
       "scientist": false,
       "skills": [
         "keyword-windfury",
-        "battlecry-other-insect-growth-once"
+        "battlecry-friendly-growth-once"
       ],
       "subtype": "insect",
       "taxon": "libellulidae"
@@ -3859,7 +3859,7 @@
       "level": 5,
       "scientist": true,
       "skills": [
-        "wilson-colony-growth",
+        "battlecry-other-insect-growth-once",
         "keyword-breed-1"
       ],
       "subtype": "biology",
@@ -6806,7 +6806,7 @@
       "scientist": true,
       "skills": [
         "keyword-stealth",
-        "jz-young-mimic"
+        "mimic-1"
       ],
       "subtype": "biology",
       "taxon": "hominidae"
@@ -7145,7 +7145,7 @@
       "scientist": true,
       "skills": [
         "keyword-armor-1",
-        "deathrattle-friendly-cnidarian-growth-once"
+        "deathrattle-summon-coral-polyp"
       ],
       "subtype": "biology",
       "taxon": "hominidae"
@@ -10126,7 +10126,7 @@
       "level": 3,
       "scientist": false,
       "skills": [
-        "combatstart-random-enemy-contagion-1"
+        "deathrattle-all-enemies-contagion-1"
       ],
       "subtype": "plague",
       "taxon": "virus-incertae-sedis"
@@ -23874,32 +23874,6 @@
       "uses_per_turn": null
     },
     {
-      "cost": null,
-      "effects": [
-        {
-          "op": "grant_keyword",
-          "params": {
-            "duration": "permanent",
-            "keyword": {
-              "keyword": "contagion",
-              "value": 1
-            },
-            "value": 1
-          },
-          "selector": {
-            "filters": [],
-            "kind": "side",
-            "pick": "random",
-            "side": "enemy"
-          },
-          "trigger": "on_combat_start"
-        }
-      ],
-      "id": "ivanovsky-filterable-agent",
-      "keyword": null,
-      "uses_per_turn": null
-    },
-    {
       "cost": 1,
       "effects": [
         {
@@ -23924,28 +23898,6 @@
       "id": "ivanovsky-tmv",
       "keyword": null,
       "uses_per_turn": 1
-    },
-    {
-      "cost": null,
-      "effects": [
-        {
-          "op": "mimic",
-          "params": {
-            "duration": "combat",
-            "stats_only": true
-          },
-          "selector": {
-            "filters": [],
-            "kind": "side",
-            "pick": "single",
-            "side": "friendly"
-          },
-          "trigger": "on_play"
-        }
-      ],
-      "id": "jz-young-mimic",
-      "keyword": "battlecry",
-      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -27976,32 +27928,6 @@
       "cost": null,
       "effects": [
         {
-          "op": "growth",
-          "params": {
-            "times": 1
-          },
-          "selector": {
-            "filters": [
-              {
-                "key": "playstyle",
-                "value": "cnidarian"
-              }
-            ],
-            "kind": "side",
-            "pick": "single",
-            "side": "friendly"
-          },
-          "trigger": "on_death"
-        }
-      ],
-      "id": "trembley-budding",
-      "keyword": "deathrattle",
-      "uses_per_turn": null
-    },
-    {
-      "cost": null,
-      "effects": [
-        {
           "op": "modify_stats",
           "params": {
             "attack": 0,
@@ -30865,36 +30791,6 @@
       "cost": null,
       "effects": [
         {
-          "op": "growth",
-          "params": {
-            "times": 1
-          },
-          "selector": {
-            "filters": [
-              {
-                "key": "playstyle",
-                "value": "insect"
-              },
-              {
-                "key": "other",
-                "value": "true"
-              }
-            ],
-            "kind": "side",
-            "pick": "all",
-            "side": "friendly"
-          },
-          "trigger": "on_play"
-        }
-      ],
-      "id": "wilson-colony-growth",
-      "keyword": "battlecry",
-      "uses_per_turn": null
-    },
-    {
-      "cost": null,
-      "effects": [
-        {
           "op": "modify_stats",
           "params": {
             "attack": 1,
@@ -32803,5 +32699,5 @@
       "machine"
     ]
   },
-  "version": "d42a2ae5b2753df3"
+  "version": "c2cd9bce9ac71453"
 }

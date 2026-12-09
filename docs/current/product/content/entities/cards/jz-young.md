@@ -9,7 +9,7 @@ level: 4
 era: modern
 attack: 5
 health: 7
-skills: [keyword-stealth, jz-young-mimic]
+skills: [keyword-stealth, mimic-1]
 in_shop_pool: true
 ---
 # J. Z. 杨
@@ -27,8 +27,8 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 5 |
 | 生命值 | 7 |
-| 关键词 | 潜行；战吼 |
-| 技能 | keyword-stealth；jz-young-mimic |
+| 关键词 | 潜行 |
+| 技能 | keyword-stealth；mimic-1 |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
@@ -39,7 +39,7 @@ in_shop_pool: true
 
 定位：头足流的中期潜行随从，自带潜行与拟态 1。
 平衡边界：5/7 加潜行与拟态 1 约 17，4 星参考白板 13，仍在常见区间内。
-使用建议：利用潜行保护自身，再以拟态复制对手的关键身材或关键词。
+使用建议：利用潜行保护自身，再以拟态复制友方随从的当前身材。
 
 题材对应：杨研究头足动物的神经与伪装能力 → 随从自带潜行；他对章鱼脑与行为的比较研究 → 拟态 1 象征学习与模仿。
 

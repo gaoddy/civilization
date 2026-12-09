@@ -9,7 +9,7 @@ level: 5
 era: classical
 attack: 9
 health: 8
-skills: [keyword-windfury, battlecry-other-insect-growth-once]
+skills: [keyword-windfury, battlecry-friendly-growth-once]
 in_shop_pool: true
 ---
 
@@ -29,18 +29,18 @@ in_shop_pool: true
 | 攻击力 | 9 |
 | 生命值 | 8 |
 | 关键词 | 连击；战吼 |
-| 技能 | keyword-windfury；battlecry-other-insect-growth-once |
+| 技能 | keyword-windfury；battlecry-friendly-growth-once |
 | 科学分类 | 动物界 › 节肢动物门 › 昆虫纲 › 蜻蜓目 › 蜻科 |
 
 ## 效果
 
-连击：每回合可攻击两次；战吼：使你的其他昆虫纲随从获得一次成长
+连击：每回合可攻击两次；战吼：使一个友方随从获得一次成长
 
 ## 设计说明
 
 定位：5 星连击单位，输出节奏快。
-平衡边界：5 星 9/8；攻击力取该星级偏上，生命值取该星级下限；关键词折算 5 点，合计 22，等于 22 上限。
-使用建议：配合成长与光环打出双次攻击。
+平衡边界：5 星 9/8；攻击力取该星级偏上，生命值取该星级下限；连击折算 5 点、战吼成长折算 2 点，合计 24，略高于 22 上限，用单体成长替代群体成长以压缩收益。
+使用建议：先让一个友方随从吃到成长，再配合光环打出双次攻击。
 
 ## 出处
 
