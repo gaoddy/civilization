@@ -87,7 +87,7 @@
 | 售货员入口 | `GameShopView.SELLER_ART` | 售货员头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/game/game_shop_view.gd` | 商店操作行 |
 | 玩家头像块 | `UserAvatar.create` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/user_avatar.gd` | 大厅玩家卡 `client/pages/lobby/lobby_player_card.gd`、房间座位格、排行榜行、个人主页头部、好友/好友申请/最近对手行 |
 | 账号头像区块 | `AccountAvatarSection.setup` | 玩家头像 | `AvatarFrameArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_avatar_section.gd` | 账号页头像编辑区块 |
-| 技能图标取图 | `SkillIcons.texture` / `SkillIcons.draw` | 英雄技能图标 | 由调用方在 `_draw` 铺图 | `draw_texture_rect` | `client/ui/base/skill_icons.gd` | 对局英雄行主动技能按钮、被动技能标记、技能列表标题行 |
+| 技能图标取图 | `SkillIcons.texture` / `SkillIcons.draw` | 英雄技能图标 | 由调用方在 `_draw` 铺图 | `draw_texture_rect` | `client/ui/base/skill_icons.gd` | 对局英雄行主动与被动技能图标、技能列表标题行 |
 | 技能图标控件 | `SkillIcon` | 英雄技能图标 | 自身 `_draw` | `draw_texture_rect` | `client/ui/base/skill_icon.gd` | `client/ui/business/skill_list.gd` |
 
 - 卡面纹理向内收 `card-cover-inset`（3px），方形四角落在卡框圆角以内；有卡面纹理时隐藏首字水印，无图时保留玩法色封面与首字。

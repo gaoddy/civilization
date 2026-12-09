@@ -98,9 +98,9 @@
 | `river-gold-width` | 72 | 河道左端金币胶囊宽度；手机 64 |
 | `river-gold-height` | 24 | 河道左端金币胶囊高度；手机 20 |
 | `hero-row-height` | 84 | 对局页英雄行高度，容纳英雄卡与同一排的被动/主动技能 |
-| `hero-meta-row-height` | 24 | 英雄行被动技能标记的边长；被动标记与主动技能按钮同排，标记垂直居中 |
+| `hero-meta-row-height` | 24 | 英雄行技能排的最小高度；被动与主动技能图标同取 `shop-icon-size` 边长，实际高度由图标撑开 |
 | `hero-card-size` | 84 | 对局页英雄卡边长；售货员与对手英雄复用同一尺寸，方形卡与英雄行同高，头像裁切铺满整卡 |
-| `shop-icon-size` | 56 | 商店升时代、刷新、冻结与英雄技能图标按钮边长；英雄行高 84，主动按钮与 24 高被动标记同排垂直居中 |
+| `shop-icon-size` | 56 | 商店升时代、刷新、冻结与英雄主动/被动技能图标边长；英雄行高 84，主动与被动图标同尺寸同排、垂直居中 |
 | `recruit-shop-gap` | 6 | 招募组合中商店整体到河道的间距，与战斗组合的舞台间距一致 |
 | `seat-detail-width` | 236 | 座位悬停详情面板宽度，比通用详情宽一档以容纳一行战报 |
 | `detail-minion-width` | 280 | 棋盘与战斗随从详情单列宽度 |
@@ -181,7 +181,7 @@ iPhone 以 960×540 为宽度基准（高度随窗口扩展），对局页通过
 | `river-gold-width-compact` | 64 | iPhone 河道金币胶囊宽度 |
 | `river-gold-height-compact` | 20 | iPhone 河道金币胶囊高度 |
 | `recruit-shop-gap-compact` | 4 | iPhone 商店整体到河道的间距 |
-| `hero-row-height-compact` | 76 | iPhone 英雄行高度，由主动技能按钮 48 撑开；被动标记 24 在同排垂直居中 |
+| `hero-row-height-compact` | 76 | iPhone 英雄行高度，由主动与被动技能图标 48 撑开、同尺寸同排垂直居中 |
 | `hero-card-size-compact` | 64 | iPhone 英雄卡、售货员与对手英雄卡边长；英雄行高于 64 时保持正方形居中 |
 | `shop-icon-size-compact` | 48 | iPhone 商店升时代、刷新、冻结与英雄技能图标按钮边长 |
 | `status-dialog-width-compact` | 280 | iPhone 对局状态模态的提示面板宽度 |

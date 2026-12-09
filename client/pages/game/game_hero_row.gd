@@ -270,37 +270,44 @@ func _sync_power_button_ids(ids: PackedStringArray, interactive: bool) -> void:
 		_power_buttons[skill_id] = button
 
 
-## 被动技能标记：保持 24 高 meta 行的静态格，只提供悬停文案，不发信号、不置灰。
-## 有技能位图时铺位图，缺图回退通用被动图标。
+## 被动技能标记：与主动技能按钮同尺寸、同框体的静态图标格，只提供悬停文案，
+## 不发信号、不置灰、不显示费用与次数角标。位图内收与矢量图标比例同 `GameIconButton`。
 class PassiveSkillChip extends Control:
-	const GLYPH_INSET := 4.0
-	const GLYPH_STROKE := 1.6
-	const BITMAP_INSET := 2.0
+	const BITMAP_INSET_RATIO := 0.09
+	const ICON_INSET_RATIO := 0.25
+	const ICON_EXTENT_RATIO := 0.5
+	const ICON_STROKE := 2.0
 
 	var skill_id := ""
 	var _box: StyleBoxFlat
 
 	func _init() -> void:
-		var side := float(UITheme.stage_metric("hero-meta-row-height"))
+		var side := float(UITheme.stage_metric("shop-icon-size"))
 		custom_minimum_size = Vector2(side, side)
 		size = Vector2(side, side)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE
-		_box = UITheme.panel_style("sunken")
-		_box.set_corner_radius_all(UITheme.radius("radius-sm"))
-		_box.border_color = UITheme.color("color-border")
-		_box.set_border_width_all(1)
+		_box = UITheme.button_style("slot", "normal")
+		FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
+		FrameMaterial.set_guide_preference(self, false)
 		queue_redraw()
 
 	func _draw() -> void:
 		draw_style_box(_box, Rect2(Vector2.ZERO, size))
-		var bitmap_side := size.x - BITMAP_INSET * 2.0
-		if SkillIcons.draw(self, skill_id, Rect2(BITMAP_INSET, BITMAP_INSET, bitmap_side, bitmap_side)):
+		var side := minf(size.x, size.y)
+		var bitmap_inset := side * BITMAP_INSET_RATIO
+		if SkillIcons.draw(
+			self,
+			skill_id,
+			Rect2(bitmap_inset, bitmap_inset, side - bitmap_inset * 2.0, side - bitmap_inset * 2.0),
+		):
 			return
+		var inset := side * ICON_INSET_RATIO
+		var extent := side * ICON_EXTENT_RATIO
 		Icons.draw(
 			self,
 			"passive_skill",
-			Rect2(GLYPH_INSET, GLYPH_INSET, size.x - GLYPH_INSET * 2.0, size.y - GLYPH_INSET * 2.0),
+			Rect2(inset, inset, extent, extent),
 			UITheme.color("color-text"),
-			GLYPH_STROKE,
+			ICON_STROKE,
 		)

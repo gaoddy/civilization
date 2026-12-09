@@ -619,7 +619,19 @@ func _check_hero_row() -> void:
 	var passive: Control = row.find_child("HeroPassive0", true, false)
 	_expect(passive != null, "英雄行应显示被动技能标记")
 	if passive != null:
-		_expect(passive.custom_minimum_size == Vector2(24, 24), "被动技能应为 24×24 标记")
+		_expect(
+			passive.custom_minimum_size == _icon_size(),
+			"被动技能应与主动技能同取 shop-icon-size 边长",
+		)
+		_expect(
+			passive.find_child("FrameMaterialHolder", true, false) != null,
+			"被动技能应与主动技能同用框体材质",
+		)
+		_expect(
+			passive.find_child("HeroPassive0CostBadge", true, false) == null
+			and passive.find_child("HeroPassive0UsesBadge", true, false) == null,
+			"被动技能不应显示费用或次数角标",
+		)
 		var passive_text := TranslationServer.translate("skill.aura-biology-plus-1-plus-1.text")
 		_expect(
 			passive.tooltip_text.contains(passive_text),

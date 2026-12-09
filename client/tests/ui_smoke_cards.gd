@@ -478,6 +478,7 @@ func _ready() -> void:
 		"英雄详情应以技能列表显示技能文本：%s" % hero_detail,
 	)
 	_check_hero_detail_skills()
+	await _check_hero_detail_panel_height()
 	_expect(
 		not hero_detail.contains(TranslationServer.translate("ui.game.detail.taxonomy")),
 		"英雄详情不应显示科学分类：%s" % hero_detail,
@@ -1057,6 +1058,37 @@ func _hero_detail_text(hero_id: String) -> String:
 
 
 ## 对局英雄详情：技能逐条渲染为带专属图标的技能块，主动技能保留费用与次数。
+## 对局英雄悬停详情：面板高度随技能文本换行后的内容自适应，不裁切底部。
+func _check_hero_detail_panel_height() -> void:
+	var host := Control.new()
+	host.size = Vector2(420, 520)
+	add_child(host)
+	var layer := DetailLayer.new()
+	layer.size = host.size
+	host.add_child(layer)
+	var anchor := Control.new()
+	anchor.size = Vector2(84, 84)
+	anchor.position = Vector2(320, 40)
+	host.add_child(anchor)
+	await get_tree().process_frame
+	layer._show_detail({"detail_kind": "hero", "heroId": "zhenghe"}, anchor)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var panel := layer.find_child("MinionDetailPanel", true, false) as Control
+	_expect(panel != null and panel.visible, "英雄详情面板应显示")
+	if panel != null and panel.get_child_count() > 0:
+		var content := panel.get_child(0) as Control
+		var needed := content.get_combined_minimum_size().y
+		var chrome := panel.get_theme_stylebox("panel").get_minimum_size().y
+		_expect(
+			absf(panel.size.y - (needed + chrome)) <= 1.0,
+			"英雄详情面板高度应按换行后的内容自适应，面板 %.0f / 内容 %.0f + 内边距 %.0f"
+				% [panel.size.y, needed, chrome],
+		)
+	host.queue_free()
+	await get_tree().process_frame
+
+
 func _check_hero_detail_skills() -> void:
 	var layer := DetailLayer.new()
 	var box := VBoxContainer.new()

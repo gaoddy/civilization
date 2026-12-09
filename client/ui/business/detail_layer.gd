@@ -26,6 +26,8 @@ var blocked := false
 var _panel: PanelContainer
 var _cards: Array = []
 var _hover_card: Control = null
+## 当前面板的详情类别：延迟校正尺寸后按同一类别重新定位。
+var _hover_kind := "minion"
 ## 触控长按状态：只跟踪第一个触点；`fired` 表示长按已触发显示。
 var _touch := LongPressTracker.new()
 
@@ -87,6 +89,7 @@ func hide_panel() -> void:
 		_panel.visible = false
 	visible = false
 	_hover_card = null
+	_hover_kind = "minion"
 
 
 func _on_card_gui_input(event: InputEvent, data: Dictionary, card: Control) -> void:
@@ -232,6 +235,7 @@ func _show_detail(data: Dictionary, anchor: Control) -> void:
 	if _panel == null or anchor == null or not is_instance_valid(anchor):
 		return
 	var kind := str(data.get("detail_kind", "minion"))
+	_hover_kind = kind
 	# 同一张卡已在展示：只校正位置，避免每次按下/移入都重建整块面板。
 	# `reset()` 会先隐藏面板，因此数据更新仍会触发重建。
 	if anchor == _hover_card and _panel.visible:
@@ -263,6 +267,20 @@ func _show_detail(data: Dictionary, anchor: Control) -> void:
 	# 面板不在容器内，只靠最小尺寸不会在换到更窄的类别时收缩。
 	_panel.reset_size()
 	_place_detail(_local_rect(anchor.get_global_rect()), kind)
+	# 自动换行文本的最小高度按当前宽度结算：首次 reset 时宽度还是零，
+	# 会把每段技能文本算成几百行。等布局完成后再收紧尺寸并重新定位。
+	_correct_panel_size.call_deferred()
+
+
+## 内容换行后的最小尺寸要到下一帧才结算：按结算结果重设面板尺寸并重新定位。
+## 面板不在容器内，自身不会随内容收缩；不校正就会保留按零宽换行算出的超高值。
+func _correct_panel_size() -> void:
+	if _panel == null or not _panel.visible:
+		return
+	if _hover_card == null or not is_instance_valid(_hover_card):
+		return
+	_panel.reset_size()
+	_place_detail(_local_rect(_hover_card.get_global_rect()), _hover_kind)
 
 
 ## 商店卡详情：类型、科学分类、玩法、关联分类、费用、原始数值、时代、
