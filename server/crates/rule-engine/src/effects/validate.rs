@@ -147,14 +147,20 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
             }
         }
         Params::Discover(params) => {
-            if params.pool.is_empty() {
-                errors.push("参数 pool 不能为空".to_string());
+            if params.pool != "playstyle" {
+                errors.push(format!(
+                    "Discover 的 pool 只支持 playstyle，实为 {:?}",
+                    params.pool
+                ));
             }
             if params.choose != 1 {
                 errors.push(format!(
                     "Discover 的 choose 必须为 1，实为 {}",
                     params.choose
                 ));
+            }
+            if matches!(params.playstyle, Some(Playstyle::Neutral)) {
+                errors.push("Discover 的 playstyle 不能是 neutral".to_string());
             }
         }
         Params::RefreshShop(_) => {}

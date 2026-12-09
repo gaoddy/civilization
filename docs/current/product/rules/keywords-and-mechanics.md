@@ -305,7 +305,7 @@
 | 伤害 | `DealDamage {selector, amount, source}` | 经过护盾与复生 |
 | 召唤 | `Summon {selector, token 或 card, count}` | 召唤位置由 `selector` 决定；`token` 取非池卡（`in_shop_pool: false`）id，`card` 取进池卡 id |
 | 复制 | `Copy {selector, to}` | `to` 为手牌或战场 |
-| 发现 | `Discover {pool, choose}` | 三选一 |
+| 发现 | `Discover {pool, choose, playstyle}` | 三选一；`playstyle` 可选，限定只从该玩法的随从中抽候选 |
 | 刷新商店 | `RefreshShop {free}` | 主动技能专用 |
 | 增加商店槽位 | `AddShopSlot {era, count}` | 主动技能专用；商店额外出现 `count` 张 `era=current` 的随从 |
 | 获得随从 | `GainMinion {from, level, to}` | 主动技能专用 |
@@ -380,7 +380,7 @@
 | `to` | `hand` / `board` | 复制或获得的目标区域；`GrantMinion` 只接受 `hand` |
 | `from` | `hand` / `board` / `shop` | 复制或获得的来源 |
 | `type` | `minion` / `effect` | 从手牌复制时限定卡牌类型 |
-| `pool` / `choose` | 发现池、可选数量 | `Discover` |
+| `pool` / `choose` / `playstyle` | 发现池、可选数量、玩法限定 | `Discover` |
 | `free` | `true` / `false` | 免费刷新 |
 | `era` / `level` | `current` 或具体值 | 商店槽位时代、获得随从的星级；`GrantMinion` 的 `level` 另接受 `next`（玩家当前时代 +1，6 星封顶；奖励牌使用获得时锁定的星级） |
 | `turns_max` | 整数 1–7 | 七下西洋的航程回合数上限 |

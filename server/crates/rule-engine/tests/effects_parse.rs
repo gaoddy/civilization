@@ -1,7 +1,7 @@
 mod common;
 
 use common::{CONFIG_JSON, TAXONOMY_JSON, effects_of};
-use rule_engine::data::{CardType, Catalog};
+use rule_engine::data::{CardType, Catalog, Playstyle};
 use rule_engine::effects::{
     Basis, Compare, Duration, Filter, FilterKey, KeywordSpec, Op, Params, Pick, Selector, Side,
     TimesIf, Trigger, Zone, parse_effects,
@@ -282,6 +282,11 @@ fn parses_structured_params() {
     let discover = params!(e[0], Discover);
     assert_eq!(discover.pool, "playstyle");
     assert_eq!(discover.choose, 1);
+    assert_eq!(discover.playstyle, None);
+
+    let e =
+        parse_effects("OnActivate|Discover|self|pool=playstyle,playstyle=fish,choose=1").unwrap();
+    assert_eq!(params!(e[0], Discover).playstyle, Some(Playstyle::Fish));
 
     let e = parse_effects("OnFirstRefresh|AddShopSlot|self|era=current,count=1").unwrap();
     let slots = params!(e[0], AddShopSlot);
@@ -392,6 +397,8 @@ fn semantic_rules_live_in_validate_only() {
     let semantic = [
         "OnActivate|GainMinion|self|from=board,level=current,to=hand",
         "OnActivate|Discover|self|pool=playstyle,choose=2",
+        "OnActivate|Discover|self|pool=minion,choose=1",
+        "OnActivate|Discover|self|pool=playstyle,playstyle=neutral,choose=1",
         "OnCombatStart|GrantKeyword|enemy:all|keyword=繁殖",
         "OnCombatStart|GrantKeyword|enemy:all|keyword=taunt 1",
         "Aura|DealDamage|enemy:all|amount=1",

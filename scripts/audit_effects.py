@@ -104,6 +104,13 @@ def check_effect(trigger, op, params, selector=""):
             violations.append("Discover 必须同时有 pool 与 choose")
         elif params["choose"] != "1":
             violations.append(f"Discover 的 choose 必须为 1，实为 {params['choose']!r}")
+        if params.get("pool") not in (None, "playstyle"):
+            violations.append(
+                f"Discover 的 pool 只支持 playstyle，实为 {params['pool']!r}")
+        playstyle = params.get("playstyle")
+        if playstyle is not None and playstyle not in validate_docs.PLAYSTYLE_IDS:
+            violations.append(
+                f"Discover 的 playstyle 必须是已存在玩法，实为 {playstyle!r}")
     if op == "GainMinion":
         missing = [key for key in ("level", "to") if key not in params]
         if missing:

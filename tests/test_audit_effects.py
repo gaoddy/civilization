@@ -35,6 +35,20 @@ class AuditEffectsTest(unittest.TestCase):
             "OnPlay", "Growth", {"times": "1", "when": "taxon=animalia"}, "self")
         self.assertTrue(any("when" in v for v in violations))
 
+    def test_discover_playstyle_must_be_known(self):
+        violations = audit_effects.check_effect(
+            "OnActivate", "Discover",
+            {"pool": "playstyle", "choose": "1", "playstyle": "dragon"}, "self")
+        self.assertTrue(any("playstyle" in v for v in violations))
+        self.assertFalse(audit_effects.check_effect(
+            "OnActivate", "Discover",
+            {"pool": "playstyle", "choose": "1", "playstyle": "fish"}, "self"))
+
+    def test_discover_pool_must_be_playstyle(self):
+        violations = audit_effects.check_effect(
+            "OnActivate", "Discover", {"pool": "minion", "choose": "1"}, "self")
+        self.assertTrue(any("pool" in v for v in violations))
+
     def test_missing_template_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = pathlib.Path(tmp) / "bad.md"

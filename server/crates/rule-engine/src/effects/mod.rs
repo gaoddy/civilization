@@ -19,7 +19,7 @@ pub(crate) use exec::{target_in_other_zone, target_in_own_zone};
 
 use serde::{Deserialize, Serialize};
 
-use crate::data::CardType;
+use crate::data::{CardType, Playstyle};
 use crate::state::InstanceId;
 
 /// 效果触发时机。
@@ -416,6 +416,8 @@ pub struct CopyParams {
 pub struct DiscoverParams {
     pub pool: String,
     pub choose: u8,
+    /// 可选玩法限定；缺省时从本局启用的全部玩法中抽取。
+    pub playstyle: Option<Playstyle>,
 }
 
 /// `RefreshShop` 的参数。

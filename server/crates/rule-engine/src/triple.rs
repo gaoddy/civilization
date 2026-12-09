@@ -119,12 +119,8 @@ impl Engine {
     /// 从指定星级的合格池中无放回抽取最多三张不重复候选。
     ///
     /// 合格池按卡牌 id 顺序枚举，随机只走 [`Stream::Discover`]，且每抽一张推进一次；
-    /// 三连发现与效果发现共用这一口径（关键词机制 §8 的「三选一」）。
-    fn draw_discover_candidates(&self, state: &mut GameState, level: u8) -> Vec<String> {
-        self.draw_discover_candidates_for(state, level, None)
-    }
-
-    /// 同 [`Engine::draw_discover_candidates`]，可额外限制玩法（成就奖励用）。
+    /// 可额外限制玩法（效果原语与成就奖励共用）。三连发现与效果发现共用这一口径
+    /// （关键词机制 §8 的「三选一」）。
     pub(crate) fn draw_discover_candidates_for(
         &self,
         state: &mut GameState,
@@ -194,7 +190,7 @@ impl Engine {
         if !self.discover_has_hand_space(state, ctx.seat) {
             return Vec::new();
         }
-        let candidates = self.draw_discover_candidates(state, level);
+        let candidates = self.draw_discover_candidates_for(state, level, params.playstyle);
         if candidates.is_empty() {
             return Vec::new();
         }

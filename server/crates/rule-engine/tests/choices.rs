@@ -188,6 +188,22 @@ fn discover_effect() -> Effect {
     effect("OnActivate|Discover|self|pool=playstyle,choose=1")
 }
 
+fn discover_effect_for(playstyle: Playstyle) -> Effect {
+    effect(&format!(
+        "OnActivate|Discover|self|pool=playstyle,playstyle={},choose=1",
+        playstyle.id()
+    ))
+}
+
+fn started_with_playstyles(playstyles: [Playstyle; 5]) -> (Engine, GameState) {
+    let (engine, mut state) = Engine::new(test_catalog(), [2; 32], playstyles);
+    engine
+        .start_game(&mut state, &common::heroes())
+        .expect("开局应成功");
+    engine.start_turn(&mut state).expect("开始回合应成功");
+    (engine, state)
+}
+
 // ---------------------------------------------------------------------------
 // 发现与待选
 // ---------------------------------------------------------------------------
@@ -225,6 +241,56 @@ fn discover_pool_uses_enabled_playstyles() {
         );
         assert!(pool_count(&state, card_id) > 0, "候选必须在共享池中");
     }
+}
+
+#[test]
+fn discover_pool_honors_explicit_playstyle() {
+    let (engine, mut state) = started_with_playstyles([
+        Playstyle::Fish,
+        Playstyle::Plant,
+        Playstyle::Virus,
+        Playstyle::Fungus,
+        Playstyle::Bacteria,
+    ]);
+
+    engine.apply_op(
+        &mut state,
+        &discover_effect_for(Playstyle::Fish),
+        &ctx(0),
+        None,
+    );
+
+    let candidates = discover_candidates_at(&state, 0).expect("应登记一条发现待选");
+    assert!(!candidates.is_empty(), "鱼纲应有候选");
+    for card_id in candidates {
+        let card = engine.catalog.cards.get(&card_id).expect("候选应在目录中");
+        assert!(
+            common::card_has_play(card, Playstyle::Fish.id()),
+            "候选 {card_id} 不属于鱼纲：{:?}",
+            card.categories
+        );
+    }
+}
+
+#[test]
+fn discover_playstyle_outside_enabled_offers_nothing() {
+    let (engine, mut state) = started_with_playstyles([
+        Playstyle::Fish,
+        Playstyle::Plant,
+        Playstyle::Virus,
+        Playstyle::Fungus,
+        Playstyle::Bacteria,
+    ]);
+
+    // 鸟纲本身有 1 星候选，但本局没有启用，筛选后应为空且不登记待选。
+    engine.apply_op(
+        &mut state,
+        &discover_effect_for(Playstyle::Bird),
+        &ctx(0),
+        None,
+    );
+
+    assert_eq!(pending_count(&state), 0, "没有合格候选时不登记发现");
 }
 
 #[test]

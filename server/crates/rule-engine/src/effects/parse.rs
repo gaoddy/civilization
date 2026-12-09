@@ -330,7 +330,9 @@ fn assign_json(
             "effect" => "effect",
             _ => return Err(format!("参数 {key} 非法 {value:?}（{chunk}）")),
         }),
-        "pool" | "era" | "level" => serde_json::Value::from(non_empty(key, value, chunk)?),
+        "pool" | "playstyle" | "era" | "level" => {
+            serde_json::Value::from(non_empty(key, value, chunk)?)
+        }
         "choose" => serde_json::Value::from(parse_u8(key, value, chunk)?),
         "state" => serde_json::Value::from(match value {
             "base" => "base",
