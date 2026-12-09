@@ -9,7 +9,7 @@ level: 4
 era: industrial
 attack: 3
 health: 9
-skills: [gold-mine-cap]
+skills: [gold-mine-cap, gold-mine-interest]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 3 |
 | 生命值 | 9 |
 | 关键词 | 无 |
-| 技能 | gold-mine-cap |
+| 技能 | gold-mine-cap；gold-mine-interest |
 | 科学分类 | 造物 › 自动机械 |
 
 ## 效果
 
-回合开始时，你的回合金币上限永久 +1
+回合开始时，你的回合金币上限永久 +1；回合开始时，获得等同于当前金币的成长
 
 ## 设计说明
 

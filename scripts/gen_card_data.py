@@ -212,7 +212,8 @@ def _json_keyword(value, params):
 
 I32_MIN, I32_MAX = -(2**31), 2**31 - 1
 INTEGER_KEYS = ("times", "count", "amount", "attack", "health", "value", "choose",
-                "per_attack", "per_health", "max_count", "threshold", "min", "max")
+                "per_attack", "per_health", "max_count", "threshold", "min", "max",
+                "multiplier")
 IDENTIFIER_KEYS = ("token", "card", "pool", "era")
 
 
@@ -245,6 +246,14 @@ def check_structured(effect):
 
     if "condition" in params and not 0 <= params["condition"]["count"] <= I32_MAX:
         violations.append(f"condition 的 count 非法：{params['condition']['count']}")
+
+    if "multiplier" in params:
+        if "times_from" not in params:
+            violations.append("multiplier 只能与 timesFrom 同时出现")
+        elif params["multiplier"] < 0:
+            violations.append(f"multiplier 不能为负：{params['multiplier']}")
+    if params.get("times_from") == "gold" and trigger not in ("on_turn_start", "on_play"):
+        violations.append("timesFrom=gold 只能用于回合开始时或战吼")
 
     for key in IDENTIFIER_KEYS:
         if key in params and not params[key]:
@@ -326,6 +335,7 @@ def _json_params(params):
             "turns",
             "min",
             "max",
+            "multiplier",
         ):
             name = {
                 "perAttack": "per_attack",
@@ -343,6 +353,8 @@ def _json_params(params):
             result[name] = value == "true"
         elif key == "timesIf":
             result["times_if"] = _json_times_if(value)
+        elif key == "timesFrom":
+            result["times_from"] = value
         elif key == "condition":
             result["condition"] = _json_condition(value)
         elif key == "when":

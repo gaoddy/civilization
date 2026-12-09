@@ -286,6 +286,10 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// `find_triple` 不再按 `in_shop_pool` 过滤，效果牌、英雄技能、随从主动技能与
 /// 招募期死亡触发的召唤也补上三连判定；机器人对局中召回的召唤物会合成金色并
 /// 改变手牌与后续买牌路径，20 局最终哈希按实测重定，`games[]` 明细同步重生成。
+/// 2026-12-09 第四十三次重定：战吼不再以敌方为目标，5 张流矢卡与病毒母体的
+/// 敌方效果改挂战斗开始时；1–7 星成长阶梯新增动态成长（按成长层数、传染层数
+/// 与金币），机器人购买与战斗路径改变；金矿「生息」的 `timesFrom=gold` 在回合
+/// 开始改读本回合应发金币，20 局最终哈希按实测重定，`games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

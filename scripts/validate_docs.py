@@ -119,10 +119,12 @@ DURATIONS = {"permanent", "combat"}
 DECOMPOSE_BASES = {"original", "combat_start", "pre_kill"}
 NUMERIC_KEYS = {"times", "count", "amount", "attack", "health", "value",
                 "perAttack", "perHealth", "maxCount", "threshold", "turns_max",
-                "hp", "repay", "turns", "min", "max"}
+                "hp", "repay", "turns", "min", "max", "multiplier"}
 AURA_OPS = {"ModifyStats", "GrantKeyword"}
+GROWTH_BASES = {"growth", "source_growth", "event_target_contagion", "gold"}
 OP_SPEC = {
-    "Growth": ({"times"}, {"healthOnly", "timesIf", "condition", "when"}, {("times",)}),
+    "Growth": ({"times"}, {"multiplier", "timesFrom", "healthOnly", "timesIf",
+                          "condition", "when"}, {("times",)}),
     "ModifyStats": (set(), {"attack", "health", "duration", "canKill", "condition", "when",
                             "perAttack", "perHealth", "maxCount"},
                     {("attack", "health")}),
@@ -383,6 +385,8 @@ def check_params(op, params, chunk):
             errors.append(f"keyword 非法 {val!r}（{chunk}）")
         elif key == "basis" and val not in DECOMPOSE_BASES:
             errors.append(f"basis 非法 {val!r}（{chunk}）")
+        elif key == "timesFrom" and val not in GROWTH_BASES:
+            errors.append(f"timesFrom 非法 {val!r}（{chunk}）")
         elif key == "target" and val not in ("previous", "next"):
             errors.append(f"target 非法 {val!r}（{chunk}）")
         elif key == "condition":
@@ -448,6 +452,12 @@ def parse_effects(value):
             errors.append(f"未知原语 {op!r}（{chunk}）")
         errors.extend(check_selector(selector, chunk))
         errors.extend(check_params(op, params, chunk))
+        if op == "Growth":
+            if "multiplier" in params and "timesFrom" not in params:
+                errors.append(f"multiplier 只能与 timesFrom 同时出现（{chunk}）")
+            if params.get("timesFrom") == "gold" \
+                    and trigger not in ("OnTurnStart", "OnPlay"):
+                errors.append(f"timesFrom=gold 只能用于回合开始时或战吼（{chunk}）")
         if selector not in ("self", "target") and not selector.startswith("target:"):
             parts = selector.split(":")
             if len(parts) > 1 and parts[1] == "adjacent" \
@@ -470,7 +480,7 @@ def allowed_triggers(text):
     if text.startswith("分解："):
         return {"OnKill", "OnFriendlyDeath", "OnAllyKill"}
     if text.startswith("战吼"):
-        return {"OnPlay", "OnCombatStart"}
+        return {"OnPlay"}
     if text.startswith("亡语"):
         return {"OnDeath"}
     if text.startswith("进击："):
@@ -884,8 +894,8 @@ def skill_count_errors(doc, skill_map):
         return [f"{label}: 无技能随从只允许造物工具卡"]
     level = doc.get("level")
     errors = []
-    if level in (1, 2) and len(skills) > 1:
-        errors.append(f"{label}: {level} 星最多 1 个技能，实为 {len(skills)} 个")
+    if level in (1, 2) and len(skills) > 2:
+        errors.append(f"{label}: {level} 星最多 2 个技能，实为 {len(skills)} 个")
     elif level in (3, 4) and len(skills) > 2:
         errors.append(f"{label}: {level} 星最多 2 个技能，实为 {len(skills)} 个")
     elif level in (5, 6, 7):
@@ -1349,7 +1359,7 @@ def expected_skill_attrs(skill):
 
 
 def keyword_text_errors(skills):
-    """技能文本前缀必须与登记的关键词一致（战吼 / 亡语）。"""
+    """技能文本前缀必须与登记的关键词一致（战吼 / 亡语），且战吼不得以敌方为目标。"""
     errors = []
     hits = set()
     for skill in skills:
@@ -1368,6 +1378,18 @@ def keyword_text_errors(skills):
                 errors.append(
                     f"{skill.get('_file', skill['id'])}: 文本以「{prefix}」开头，"
                     f"但 keyword 为 {keyword!r}，必须登记 {base}")
+        keyword = skill.get("keyword")
+        if not keyword or str(keyword).split()[0] != "battlecry":
+            continue
+        effects, _ = parse_effects(skill.get("_rendered_effects"))
+        for effect in effects:
+            if effect["trigger"] != "OnPlay":
+                continue
+            selector = effect["selector"]
+            if selector == "enemy" or selector.startswith("enemy:"):
+                errors.append(
+                    f"{skill.get('_file', skill['id'])}: 战吼不得以敌方为目标，"
+                    f"请改用战斗开始时、亡语或进击触发（{selector}）")
     for skill_id in sorted(KEYWORD_TEXT_LEGACY_ALLOWLIST - hits):
         errors.append(
             f"关键词-文本 allowlist 条目 {skill_id} 已不再命中，请移除")
@@ -1534,8 +1556,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 533:
-        fail(f"技能数量 {len(skills)}，期望 533")
+    if len(skills) != 537:
+        fail(f"技能数量 {len(skills)}，期望 537")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")

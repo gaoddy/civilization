@@ -17,6 +17,10 @@
 //! 2026-12-02 重定：具名卡题材贴合与独特性强化重做了多张卡的效果与技能，机器人
 //! 的购买与战斗路径改变，两个种子的最终哈希与事件哈希同步更新；驱动逻辑未变。
 //!
+//! 2026-12-09 重定：战吼不再以敌方为目标，5 张流矢卡与病毒母体的敌方效果改
+//! 挂战斗开始时；1–7 星成长阶梯新增动态成长（按成长层数、传染层数与金币），
+//! 卡池与机器人决策路径改变，两个种子的最终哈希与事件哈希同步更新。
+//!
 //! 2026-12-02 重定：嘲讽缺口补齐新增 3 张卡、关键词移除与效果牌敌方目标延迟结算
 //! 进入状态哈希，机器人对局路径改变，两个种子的最终哈希与事件哈希同步更新；
 //! 驱动逻辑未变。
@@ -44,10 +48,10 @@
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x23a5_5dbf_9878_bc8a);
-    assert_eq!(seed7.games[0].event_hash, 0xe121_552f_8011_93cc);
+    assert_eq!(seed7.games[0].final_hash, 0x00d0_702a_572b_9cff);
+    assert_eq!(seed7.games[0].event_hash, 0x2cf3_b3df_a769_e304);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x1eeb_2f00_46fe_388d);
-    assert_eq!(seed11.games[0].event_hash, 0x0e6b_2700_5ac2_ec02);
+    assert_eq!(seed11.games[0].final_hash, 0x3fb5_50b5_19f2_a653);
+    assert_eq!(seed11.games[0].event_hash, 0x0f99_d184_bfb1_eefa);
 }

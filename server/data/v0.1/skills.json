@@ -1544,7 +1544,8 @@
       {
         "op": "growth",
         "params": {
-          "times": 2
+          "times": 0,
+          "times_from": "growth"
         },
         "selector": {
           "filters": [],
@@ -2158,6 +2159,33 @@
     "cost": null,
     "effects": [
       {
+        "op": "growth",
+        "params": {
+          "times": 0,
+          "times_from": "growth"
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "fungus"
+            }
+          ],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-fungus-growth-by-growth",
+    "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "modify_stats",
         "params": {
           "attack": 1,
@@ -2291,7 +2319,7 @@
       }
     ],
     "id": "battlecry-random-enemy-damage-1",
-    "keyword": "battlecry",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -2312,7 +2340,7 @@
       }
     ],
     "id": "battlecry-random-enemy-damage-2",
-    "keyword": "battlecry",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -4041,7 +4069,8 @@
       {
         "op": "growth",
         "params": {
-          "times": 1
+          "times": 0,
+          "times_from": "source_growth"
         },
         "selector": {
           "filters": [
@@ -5842,6 +5871,25 @@
     "cost": null,
     "effects": [
       {
+        "op": "growth",
+        "params": {
+          "times": 0,
+          "times_from": "gold"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_turn_start"
+      }
+    ],
+    "id": "gold-mine-interest",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "modify_stats",
         "params": {
           "attack": 0,
@@ -6168,6 +6216,25 @@
       }
     ],
     "id": "infinite-vault-cap",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 0,
+          "times_from": "event_target_contagion"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "influenza-transfection",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -7580,6 +7647,28 @@
       }
     ],
     "id": "normal-distribution",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "growth",
+        "params": {
+          "times": 0,
+          "times_from": "growth"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "nuclear-chain-reaction",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -12132,7 +12221,7 @@
           "pick": "random",
           "side": "enemy"
         },
-        "trigger": "on_play"
+        "trigger": "on_combat_start"
       },
       {
         "op": "modify_stats",
@@ -12159,7 +12248,7 @@
       }
     ],
     "id": "virus-matriarch",
-    "keyword": "battlecry",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -12213,7 +12302,8 @@
       {
         "op": "growth",
         "params": {
-          "times": 2
+          "times": 0,
+          "times_from": "growth"
         },
         "selector": {
           "filters": [

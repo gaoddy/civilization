@@ -188,7 +188,8 @@
     "level": 3,
     "scientist": false,
     "skills": [
-      "battlecry-random-enemy-damage-1"
+      "battlecry-random-enemy-damage-1",
+      "battlecry-friendly-growth-twice"
     ],
     "subtype": "chemistry",
     "taxon": "hominidae"
@@ -767,7 +768,8 @@
     "level": 1,
     "scientist": false,
     "skills": [
-      "battlecry-random-enemy-damage-1"
+      "battlecry-random-enemy-damage-1",
+      "battlecry-friendly-growth-once"
     ],
     "subtype": "unit",
     "taxon": "hominidae"
@@ -1328,7 +1330,8 @@
     "level": 2,
     "scientist": false,
     "skills": [
-      "battlecry-random-enemy-damage-1"
+      "battlecry-random-enemy-damage-1",
+      "battlecry-friendly-growth-once"
     ],
     "subtype": "siege",
     "taxon": "weapon-siege"
@@ -3019,7 +3022,8 @@
     "level": 2,
     "scientist": false,
     "skills": [
-      "battlecry-random-enemy-damage-1"
+      "battlecry-random-enemy-damage-1",
+      "battlecry-friendly-growth-once"
     ],
     "subtype": "unit",
     "taxon": "hominidae"
@@ -5174,7 +5178,8 @@
     "level": 4,
     "scientist": false,
     "skills": [
-      "gold-mine-cap"
+      "gold-mine-cap",
+      "gold-mine-interest"
     ],
     "subtype": "machine",
     "taxon": "automation"
@@ -6094,7 +6099,8 @@
     "level": 3,
     "scientist": false,
     "skills": [
-      "keyword-contagion"
+      "keyword-contagion",
+      "influenza-transfection"
     ],
     "subtype": "virus",
     "taxon": "orthomyxoviridae"
@@ -8246,7 +8252,8 @@
     "level": 7,
     "scientist": false,
     "skills": [
-      "keyword-assemble-5"
+      "keyword-assemble-5",
+      "nuclear-chain-reaction"
     ],
     "subtype": "power",
     "taxon": "power-energy"
@@ -14911,7 +14918,8 @@
     "level": 1,
     "scientist": false,
     "skills": [
-      "deathrattle-summon-spore-token-1"
+      "deathrattle-summon-spore-token-1",
+      "battlecry-fungus-growth-by-growth"
     ],
     "subtype": "fungus",
     "taxon": "saccharomycetaceae"

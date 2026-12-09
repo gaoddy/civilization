@@ -75,9 +75,9 @@ class ParseEffectsTest(unittest.TestCase):
         errors = vd.check_text_trigger("战斗开始时，对敌方所有随从造成 2 点伤害", "OnPlay|DealDamage|enemy:all|amount=2")
         self.assertTrue(errors)
 
-    def test_delayed_battlecry_enemy_effect_may_use_combat_start(self):
+    def test_battlecry_enemy_effect_must_not_use_combat_start(self):
         errors = vd.check_text_trigger("战吼：对随机一个敌方随从造成 1 点伤害", "OnCombatStart|DealDamage|enemy:random|amount=1")
-        self.assertEqual(errors, [])
+        self.assertTrue(errors)
 
     def test_until_turn_end_suffix_does_not_skip_prefix_check(self):
         errors = vd.check_text_trigger(

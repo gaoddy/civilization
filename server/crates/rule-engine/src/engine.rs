@@ -536,6 +536,34 @@ impl Engine {
             .copied()
             .ok_or_else(|| EngineError(format!("回合 {turn} 超出金币曲线范围")))
     }
+
+    /// 回合开始发币前，该玩家本回合将得到的金币。
+    ///
+    /// 与 [`Engine::start_turn`] 的发币顺序一致：基础曲线 + 金币上限加成 +
+    /// 上回合成就奖励 + 七下西洋到账，再扣除本期借款扣款；不含回合开始效果
+    /// 通过 `pending_gold_gain` 追加的部分。回合开始效果先于发币结算，
+    /// `Growth` 的 `timesFrom=gold` 用它读取玩家本回合实际看到的金币，
+    /// 而不是上回合剩余的金币。
+    ///
+    /// 回合号由引擎维护，必然落在金币曲线内，越界按 0 处理。
+    pub(crate) fn turn_start_gold(&self, player: &PlayerState, turn: u8) -> u8 {
+        let mut gold = self.gold_for_turn(turn).unwrap_or(0);
+        gold = gold.saturating_add(player.gold_cap_bonus);
+        gold = gold.saturating_add(player.achievements.next_turn_gold_bonus);
+        let voyage_gold = player
+            .seven_voyages
+            .as_ref()
+            .filter(|voyage| voyage.remaining == 0)
+            .map(|voyage| u8::try_from(voyage.pending).unwrap_or(u8::MAX))
+            .unwrap_or(0);
+        gold = gold.saturating_add(voyage_gold);
+        if player.gold_debt > 0 && player.gold_debt_installment > 0 {
+            let due = u16::from(player.gold_debt_installment).min(player.gold_debt);
+            let paid = u16::from(gold).min(due);
+            gold -= paid as u8;
+        }
+        gold
+    }
 }
 
 /// 把调用方传入的 5 个玩法转为集合；拒绝 `Neutral` 与重复。

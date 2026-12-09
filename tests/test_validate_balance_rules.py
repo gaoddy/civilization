@@ -112,11 +112,16 @@ class SkillCountTest(unittest.TestCase):
             "p": {},
         }
 
-    def test_one_two_star_allows_one(self):
+    def test_one_two_star_allows_two(self):
         doc = {"level": 2, "categories": ["play:mammal"], "taxon": "hominidae",
                "skills": ["k1", "k2"]}
+        self.assertEqual(vd.skill_count_errors(doc, self.skill_map), [])
+
+    def test_one_two_star_max_two(self):
+        doc = {"level": 1, "categories": ["play:mammal"], "taxon": "hominidae",
+               "skills": ["k1", "k2", "k3"]}
         errors = vd.skill_count_errors(doc, self.skill_map)
-        self.assertTrue(any("最多 1 个技能" in e for e in errors))
+        self.assertTrue(any("最多 2 个技能" in e for e in errors))
 
     def test_three_four_star_allows_two(self):
         doc = {"level": 4, "categories": ["play:mammal"], "taxon": "hominidae",

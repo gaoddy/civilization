@@ -290,14 +290,21 @@ fn assign_json(
         "healthOnly" => "health_only",
         "statsOnly" => "stats_only",
         "timesIf" => "times_if",
+        "timesFrom" => "times_from",
         "type" => "card_type",
         other => other,
     };
     let entry = match key {
         "times" | "count" | "amount" | "attack" | "health" | "perAttack" | "perHealth"
-        | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" | "min" | "max" => {
-            serde_json::Value::from(parse_i32(key, value, chunk)?)
-        }
+        | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" | "min" | "max"
+        | "multiplier" => serde_json::Value::from(parse_i32(key, value, chunk)?),
+        "timesFrom" => serde_json::Value::from(match value {
+            "growth" => "growth",
+            "source_growth" => "source_growth",
+            "event_target_contagion" => "event_target_contagion",
+            "gold" => "gold",
+            _ => return Err(format!("timesFrom 非法 {value:?}（{chunk}）")),
+        }),
         "duration" => serde_json::Value::from(match value {
             "permanent" => "permanent",
             "combat" => "combat",

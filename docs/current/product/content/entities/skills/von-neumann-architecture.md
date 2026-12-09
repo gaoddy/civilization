@@ -2,7 +2,7 @@
 id: von-neumann-architecture
 name: 存储程序
 keyword: battlecry
-template: on-play-battlecry-growth-single-ps(playstyle=machine,times=2)
+template: on-play-battlecry-growth-single-ps-by-growth(playstyle=machine)
 ---
 
 # 存储程序
@@ -13,15 +13,15 @@ template: on-play-battlecry-growth-single-ps(playstyle=machine,times=2)
 | --- | --- |
 | id | von-neumann-architecture |
 | 关键词 | 战吼 |
-| 模板 | on-play-battlecry-growth-single-ps |
+| 模板 | on-play-battlecry-growth-single-ps-by-growth |
 
 ## 效果
 
-战吼：使一个友方机械随从获得两次成长
+战吼：使一个友方机械随从获得等同于其成长层数的成长
 
 ## 科普背书
 
-**描述**：「存储程序」指把程序指令与数据一同存放在可读写存储器中，计算机按地址顺序取指执行。游戏以战吼让机械随从获得两次成长，比喻指令复用的倍增。
+**描述**：「存储程序」指把程序指令与数据一同存放在可读写存储器中，计算机按地址顺序取指执行。游戏以战吼让一个机械随从按自身成长层数复制成长，比喻程序在存储器中的复制与复用。
 
 **定义**：存储程序结构通常包括运算器、控制器、存储器、输入与输出，程序可像数据一样被修改和加载，这一构想常被称为冯·诺依曼结构。
 

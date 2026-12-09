@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 533 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 537 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@
 | [battle-spoils](battle-spoils.md) | 无 | 战斗胜利后，获得 10 金 | 1 |
 | [battlecry-all-biology-growth-once](battlecry-all-biology-growth-once.md) | battlecry | 战吼：使你的所有动物随从获得一次成长 | 0 |
 | [battlecry-all-friendly-growth-once](battlecry-all-friendly-growth-once.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 3 |
-| [battlecry-all-friendly-growth-twice](battlecry-all-friendly-growth-twice.md) | battlecry | 战吼：使你的所有随从获得两次成长 | 1 |
+| [battlecry-all-friendly-growth-twice](battlecry-all-friendly-growth-twice.md) | battlecry | 战吼：使你的所有随从获得等同于其成长层数的成长 | 1 |
 | [battlecry-all-friendly-plus-0-plus-1](battlecry-all-friendly-plus-0-plus-1.md) | battlecry | 战吼：使你的所有随从获得 +0/+1 | 0 |
 | [battlecry-all-friendly-plus-0-plus-2](battlecry-all-friendly-plus-0-plus-2.md) | battlecry | 战吼：使你的所有随从获得 +0/+2 | 1 |
 | [battlecry-all-mech-growth-once](battlecry-all-mech-growth-once.md) | battlecry | 战吼：使你的所有机械随从获得一次成长 | 2 |
@@ -73,9 +73,9 @@
 | [battlecry-friendly-bird-growth-once](battlecry-friendly-bird-growth-once.md) | battlecry | 战吼：使一个友方鸟纲随从获得一次成长 | 5 |
 | [battlecry-friendly-fish-growth-once](battlecry-friendly-fish-growth-once.md) | battlecry | 战吼：使一个友方鱼纲随从获得一次成长 | 2 |
 | [battlecry-friendly-fungus-growth-once](battlecry-friendly-fungus-growth-once.md) | battlecry | 战吼：使一个友方真菌界随从获得一次成长 | 1 |
-| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 2 |
+| [battlecry-friendly-growth-once](battlecry-friendly-growth-once.md) | battlecry | 战吼：使一个友方随从获得一次成长 | 5 |
 | [battlecry-friendly-growth-plant-twice](battlecry-friendly-growth-plant-twice.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为植物，改为两次 | 1 |
-| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 4 |
+| [battlecry-friendly-growth-twice](battlecry-friendly-growth-twice.md) | battlecry | 战吼：使一个友方随从获得两次成长 | 5 |
 | [battlecry-friendly-human-plus-0-plus-1](battlecry-friendly-human-plus-0-plus-1.md) | battlecry | 战吼：使一个友方人科随从获得 +0/+1 | 1 |
 | [battlecry-friendly-mammal-growth-once](battlecry-friendly-mammal-growth-once.md) | battlecry | 战吼：使一个友方哺乳纲随从获得一次成长 | 1 |
 | [battlecry-friendly-mech-growth-once](battlecry-friendly-mech-growth-once.md) | battlecry | 战吼：使一个友方机械随从获得一次成长 | 2 |
@@ -87,12 +87,13 @@
 | [battlecry-friendly-plus-1-health](battlecry-friendly-plus-1-health.md) | battlecry | 战吼：使一个友方随从获得 +1 生命值 | 1 |
 | [battlecry-friendly-protozoa-growth-once](battlecry-friendly-protozoa-growth-once.md) | battlecry | 战吼：使一个友方原生生物界随从获得一次成长 | 1 |
 | [battlecry-friendly-virus-plus-1-attack](battlecry-friendly-virus-plus-1-attack.md) | battlecry | 战吼：使一个友方病毒随从获得 +1 攻击力 | 1 |
+| [battlecry-fungus-growth-by-growth](battlecry-fungus-growth-by-growth.md) | battlecry | 战吼：使一个友方真菌随从获得等同于其成长层数的成长 | 1 |
 | [battlecry-other-bird-plus-1-plus-1](battlecry-other-bird-plus-1-plus-1.md) | battlecry | 战吼：使你的其他鸟纲随从获得 +1/+1 | 1 |
 | [battlecry-other-friendly-humans-plus-1-attack](battlecry-other-friendly-humans-plus-1-attack.md) | battlecry | 战吼：使你的其他人科随从获得 +1 攻击力 | 4 |
 | [battlecry-other-insect-growth-once](battlecry-other-insect-growth-once.md) | battlecry | 战吼：使你的其他昆虫纲随从获得一次成长 | 2 |
 | [battlecry-plant-growth-twice](battlecry-plant-growth-twice.md) | battlecry | 战吼：使一个友方植物随从获得两次成长 | 1 |
-| [battlecry-random-enemy-damage-1](battlecry-random-enemy-damage-1.md) | battlecry | 战吼：对随机一个敌方随从造成 1 点伤害 | 4 |
-| [battlecry-random-enemy-damage-2](battlecry-random-enemy-damage-2.md) | battlecry | 战吼：对随机一个敌方随从造成 2 点伤害 | 1 |
+| [battlecry-random-enemy-damage-1](battlecry-random-enemy-damage-1.md) | 无 | 战斗开始时，随机对一个敌方随从造成 1 点伤害 | 4 |
+| [battlecry-random-enemy-damage-2](battlecry-random-enemy-damage-2.md) | 无 | 战斗开始时，随机对一个敌方随从造成 2 点伤害 | 1 |
 | [battlecry-self-growth-twice](battlecry-self-growth-twice.md) | battlecry | 战吼：获得两次成长 | 1 |
 | [battlecry-self-plus-1-health](battlecry-self-plus-1-health.md) | battlecry | 战吼：获得 +1 生命值 | 1 |
 | [battlecry-summon-2-worker-bees](battlecry-summon-2-worker-bees.md) | battlecry | 战吼：召唤两个 2/2 的工蜂 | 1 |
@@ -165,7 +166,7 @@
 | [deathrattle-all-enemies-minus-1-health](deathrattle-all-enemies-minus-1-health.md) | deathrattle | 亡语：使敌方所有随从获得 -1 生命 | 4 |
 | [deathrattle-all-friendly-plus-0-plus-1](deathrattle-all-friendly-plus-0-plus-1.md) | deathrattle | 亡语：使你的所有随从获得 +0/+1 | 1 |
 | [deathrattle-amoeba-offspring](deathrattle-amoeba-offspring.md) | deathrattle | 亡语：召唤一个 4/10 的变形虫孢子 | 1 |
-| [deathrattle-friendly-bacteria-growth-once](deathrattle-friendly-bacteria-growth-once.md) | deathrattle | 亡语：使一个友方细菌域随从获得一次成长 | 1 |
+| [deathrattle-friendly-bacteria-growth-once](deathrattle-friendly-bacteria-growth-once.md) | deathrattle | 亡语：使一个友方细菌域随从获得等同于本随从成长层数的成长 | 1 |
 | [deathrattle-friendly-cnidarian-growth-once](deathrattle-friendly-cnidarian-growth-once.md) | deathrattle | 亡语：使一个友方水螅纲随从获得一次成长 | 1 |
 | [deathrattle-friendly-insect-growth-twice](deathrattle-friendly-insect-growth-twice.md) | deathrattle | 亡语：使一个友方昆虫纲随从获得两次成长 | 1 |
 | [deathrattle-friendly-protozoa-growth-once](deathrattle-friendly-protozoa-growth-once.md) | deathrattle | 亡语：使一个友方原生生物界随从获得一次成长 | 1 |
@@ -250,6 +251,7 @@
 | [global-disaster](global-disaster.md) | 无 | 使所有敌方随从获得 -5/-5 | 1 |
 | [gold-magic](gold-magic.md) | 无 | 获得 50 金，分 五 回合偿还 100 金 | 1 |
 | [gold-mine-cap](gold-mine-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
+| [gold-mine-interest](gold-mine-interest.md) | 无 | 回合开始时，获得等同于当前金币的成长 | 1 |
 | [growth-bloom](growth-bloom.md) | 无 | 使你的所有随从获得 +0/+1 | 1 |
 | [gutenberg-press](gutenberg-press.md) | battlecry | 战吼：复制一张你手牌中的随从牌 | 1 |
 | [gutenberg-press-finish](gutenberg-press-finish.md) | battlecry | 战吼：使一个友方机械随从获得 +0/+1 | 1 |
@@ -264,6 +266,7 @@
 | [immortal-revive](immortal-revive.md) | 无 | 复苏：以 +2/+2 复活一次 | 1 |
 | [immunity-aura](immunity-aura.md) | 无 | 你的细菌域随从获得护盾 | 1 |
 | [infinite-vault-cap](infinite-vault-cap.md) | 无 | 你的回合金币上限永久 +15 | 1 |
+| [influenza-transfection](influenza-transfection.md) | 无 | 进击：获得等同于目标传染层数的成长 | 1 |
 | [insect-aura-plus-5](insect-aura-plus-5.md) | 无 | 你的昆虫纲随从获得 +5/+5 | 1 |
 | [insect-conditional-growth](insect-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为昆虫纲，改为五次 | 1 |
 | [invention-factory](invention-factory.md) | 无 | 使你的其他机械随从各获得一次成长 | 2 |
@@ -340,6 +343,7 @@
 | [navigation-master](navigation-master.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [newton-gravity](newton-gravity.md) | 无 | 你的其他哺乳纲随从获得 +1/+1 | 1 |
 | [normal-distribution](normal-distribution.md) | 无 | 回合开始时，获得 2 金 | 0 |
+| [nuclear-chain-reaction](nuclear-chain-reaction.md) | 无 | 战斗开始时，使你的所有随从获得等同于其成长层数的成长 | 1 |
 | [nuclear-split](nuclear-split.md) | 无 | 对一个随机敌方随从造成 12 点伤害 | 0 |
 | [observation](observation.md) | 无 | 每回合首次刷新时额外出现一张当前时代的随机随从 | 0 |
 | [octopus-sage](octopus-sage.md) | battlecry | 战吼：使你的所有头足纲随从获得一次成长；你的其他头足纲随从获得 +1 攻击力 | 1 |
@@ -524,10 +528,10 @@
 | [virus-copy-chain](virus-copy-chain.md) | deathrattle | 亡语：召唤一个 5/9 的病毒复制体 | 1 |
 | [virus-economy](virus-economy.md) | 无 | 回合开始时，若你控制至少 3 个病毒随从，获得 2 金 | 1 |
 | [virus-growth-once](virus-growth-once.md) | 无 | 使一个友方病毒随从获得一次成长 | 1 |
-| [virus-matriarch](virus-matriarch.md) | battlecry | 战吼：使随机一个敌方随从获得 3 层传染；你的其他病毒随从获得 +1 攻击力 | 1 |
+| [virus-matriarch](virus-matriarch.md) | 无 | 战斗开始时，使一个随机敌方随从获得 3 层传染；你的其他病毒随从获得 +1 攻击力 | 1 |
 | [virus-replicator](virus-replicator.md) | 无 | 每当本随从击杀随从，召唤一个 2/2 的病毒副本 | 1 |
 | [virus-spread](virus-spread.md) | 无 | 使敌方所有随从获得 5 层传染 | 1 |
-| [von-neumann-architecture](von-neumann-architecture.md) | battlecry | 战吼：使一个友方机械随从获得两次成长 | 1 |
+| [von-neumann-architecture](von-neumann-architecture.md) | battlecry | 战吼：使一个友方机械随从获得等同于其成长层数的成长 | 1 |
 | [war-horn-all-attack](war-horn-all-attack.md) | 无 | 使你的所有随从获得 +5 攻击力直到回合结束 | 1 |
 | [war-wealth](war-wealth.md) | 无 | 战斗胜利后，获得 20 金 | 1 |
 | [wardenclyffe](wardenclyffe.md) | 无 | 使你的所有随从获得连击直到回合结束 | 0 |

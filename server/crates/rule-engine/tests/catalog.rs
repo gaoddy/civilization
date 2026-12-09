@@ -11,7 +11,7 @@ fn loads_all_committed_data() {
     let catalog = test_catalog();
     assert_eq!(catalog.cards.len(), 633);
     assert_eq!(catalog.heroes.len(), 32);
-    assert_eq!(catalog.skills().len(), 533);
+    assert_eq!(catalog.skills().len(), 537);
     assert_eq!(
         catalog
             .cards

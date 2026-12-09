@@ -9,7 +9,7 @@ level: 7
 era: modern
 attack: 8
 health: 20
-skills: [keyword-assemble-5]
+skills: [keyword-assemble-5, nuclear-chain-reaction]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 8 |
 | 生命值 | 20 |
 | 关键词 | 装配 5 |
-| 技能 | keyword-assemble-5 |
+| 技能 | keyword-assemble-5；nuclear-chain-reaction |
 | 科学分类 | 造物 › 动力与能源 |
 
 ## 效果
 
-装配 5：进入战场时，使你的其他机械随从各获得 5 次成长
+装配 5：进入战场时，使你的其他机械随从各获得 5 次成长；战斗开始时，使你的所有随从获得等同于其成长层数的成长
 
 ## 设计说明
 

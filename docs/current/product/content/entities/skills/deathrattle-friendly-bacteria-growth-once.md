@@ -2,7 +2,7 @@
 id: deathrattle-friendly-bacteria-growth-once
 name: 传代
 keyword: deathrattle
-template: on-death-growth-single-ps(playstyle=bacteria,times=1)
+template: on-death-growth-single-ps-by-source-growth(playstyle=bacteria)
 ---
 
 # 传代
@@ -13,11 +13,11 @@ template: on-death-growth-single-ps(playstyle=bacteria,times=1)
 | --- | --- |
 | id | deathrattle-friendly-bacteria-growth-once |
 | 关键词 | 亡语 |
-| 模板 | on-death-growth-single-ps |
+| 模板 | on-death-growth-single-ps-by-source-growth |
 
 ## 效果
 
-亡语：使一个友方细菌域随从获得一次成长
+亡语：使一个友方细菌域随从获得等同于本随从成长层数的成长
 
 ## 科普背书
 

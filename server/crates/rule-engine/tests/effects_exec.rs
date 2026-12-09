@@ -642,8 +642,8 @@ fn coverage_counts_all_effect_segments() {
 
     let total: usize = coverage.values().sum();
     // 英雄主动技能各带一段 `OnActivate` 效果，效果段总数随之上升。
-    assert_eq!(total, 538, "已提交数据的全部效果段都应被统计");
-    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::Growth)), Some(&44));
+    assert_eq!(total, 542, "已提交数据的全部效果段都应被统计");
+    assert_eq!(coverage.get(&(Trigger::OnPlay, Op::Growth)), Some(&45));
     assert_eq!(coverage.get(&(Trigger::OnPlay, Op::ModifyStats)), Some(&29));
     assert_eq!(coverage.get(&(Trigger::OnUse, Op::ModifyStats)), Some(&1));
     assert_eq!(coverage.get(&(Trigger::OnActivate, Op::Growth)), Some(&14));
@@ -1307,4 +1307,186 @@ fn mimic_in_combat_excludes_aura_stats_and_keywords() {
         !combat::keyword_set(&engine.catalog, source).contains_name("ignore_taunt"),
         "光环授予的关键词不复制"
     );
+}
+
+/// 动态成长：目标已有的成长层数作为基数。
+#[test]
+fn growth_by_target_growth_uses_existing_layers() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-base", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-base");
+    place(&engine.catalog, &mut state, 0, 2, "test-growth-base");
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=3"),
+        &ctx(0),
+        Some(1),
+    );
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=0,timesFrom=growth"),
+        &ctx(0),
+        Some(1),
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 6);
+    assert_eq!(board_minion(&state, 0, 1).stats.attack.growth, 0);
+}
+
+/// 动态成长：来源随从的成长层数作为基数，来源自身不变。
+#[test]
+fn growth_by_source_growth_copies_source_layers() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-source", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-source");
+    place(&engine.catalog, &mut state, 0, 2, "test-growth-source");
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=4"),
+        &ctx(0),
+        Some(1),
+    );
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=0,timesFrom=source_growth"),
+        &EffectCtx {
+            source: Some(1),
+            ..ctx(0)
+        },
+        Some(2),
+    );
+
+    assert_eq!(
+        board_minion(&state, 0, 0).stats.attack.growth,
+        4,
+        "来源不成长"
+    );
+    assert_eq!(
+        board_minion(&state, 0, 1).stats.attack.growth,
+        4,
+        "目标复制来源层数"
+    );
+}
+
+/// 动态成长：乘数与固定次数相加。
+#[test]
+fn growth_multiplier_scales_basis() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-mul", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-mul");
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=3"),
+        &ctx(0),
+        Some(1),
+    );
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=1,timesFrom=growth,multiplier=2"),
+        &ctx(0),
+        Some(1),
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 10);
+}
+
+/// 动态成长：金色按单次结算把动态基数一并翻倍。
+#[test]
+fn golden_growth_doubles_dynamic_basis() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-golden", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-golden");
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=3"),
+        &ctx(0),
+        Some(1),
+    );
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|friendly:single|times=0,timesFrom=growth"),
+        &EffectCtx {
+            golden: true,
+            ..ctx(0)
+        },
+        Some(1),
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 9);
+}
+
+/// 动态成长：回合开始时以本回合应发金币为基数，不读上回合剩余金币。
+#[test]
+fn growth_by_gold_uses_turn_start_payout() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-gold", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-gold");
+    state.turn = 3;
+    // 金币曲线第 3 回合为 4；本局金币上限加成 2；上回合剩余 7 不应计入。
+    state.players[0].gold_cap_bonus = 2;
+    state.players[0].gold = 7;
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnTurnStart|Growth|self|times=0,timesFrom=gold"),
+        &EffectCtx {
+            source: Some(1),
+            ..ctx(0)
+        },
+        None,
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 6);
+}
+
+/// 动态成长：战吼（招募阶段）以玩家当前持有的金币为基数。
+#[test]
+fn growth_by_gold_uses_current_gold_on_play() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-gold-battlecry", 2, 2, &[]);
+    place(
+        &engine.catalog,
+        &mut state,
+        0,
+        1,
+        "test-growth-gold-battlecry",
+    );
+    state.players[0].gold = 7;
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|Growth|self|times=0,timesFrom=gold"),
+        &EffectCtx {
+            source: Some(1),
+            ..ctx(0)
+        },
+        None,
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 7);
+}
+
+/// 动态成长：进击事件目标的传染层数作为基数。
+#[test]
+fn growth_by_event_target_contagion_uses_target_layers() {
+    let (mut engine, mut state) = setup(11);
+    add_card(&mut engine, "test-growth-virus", 2, 2, &[]);
+    place(&engine.catalog, &mut state, 0, 1, "test-growth-virus");
+    place(&engine.catalog, &mut state, 0, 2, "test-growth-virus");
+    state.players[0].board[1].contagion = 5;
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnAttack|Growth|self|times=0,timesFrom=event_target_contagion"),
+        &EffectCtx {
+            source: Some(1),
+            event_target: Some(2),
+            ..ctx(0)
+        },
+        None,
+    );
+
+    assert_eq!(board_minion(&state, 0, 0).stats.attack.growth, 5);
 }

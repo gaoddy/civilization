@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 232 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 237 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -34,6 +34,7 @@
 | [attack-self-armor](attack-self-armor.md) | effect | OnAttack | GrantKeyword |
 | [attack-self-contagion](attack-self-contagion.md) | effect | OnAttack | GrantKeyword |
 | [attack-self-growth](attack-self-growth.md) | effect | OnAttack | Growth |
+| [attack-self-growth-by-target-contagion](attack-self-growth-by-target-contagion.md) | effect | OnAttack | Growth |
 | [attack-self-plus-attack](attack-self-plus-attack.md) | effect | OnAttack | ModifyStats |
 | [attack-self-plus-both](attack-self-plus-both.md) | effect | OnAttack | ModifyStats |
 | [attack-self-plus-health](attack-self-plus-health.md) | effect | OnAttack | ModifyStats |
@@ -63,11 +64,13 @@
 | [combatstart-damage-leftmost](combatstart-damage-leftmost.md) | effect | OnCombatStart | DealDamage |
 | [combatstart-damage-leftmost-adjacent](combatstart-damage-leftmost-adjacent.md) | effect | OnCombatStart | DealDamage |
 | [combatstart-damage-lowest-attack](combatstart-damage-lowest-attack.md) | effect | OnCombatStart | DealDamage |
+| [combatstart-damage-random](combatstart-damage-random.md) | effect | OnCombatStart | DealDamage |
 | [combatstart-damage-random-b](combatstart-damage-random-b.md) | effect | OnCombatStart | DealDamage |
 | [combatstart-damage-random-nocomma](combatstart-damage-random-nocomma.md) | effect | OnCombatStart | DealDamage |
 | [combatstart-detonate](combatstart-detonate.md) | effect | OnCombatStart | Detonate |
 | [combatstart-devour](combatstart-devour.md) | effect | OnCombatStart | Devour |
 | [combatstart-dive](combatstart-dive.md) | effect | OnCombatStart | DealDamage |
+| [combatstart-growth-all-by-growth](combatstart-growth-all-by-growth.md) | effect | OnCombatStart | Growth |
 | [combatstart-mimic-keywords](combatstart-mimic-keywords.md) | effect | OnCombatStart | Mimic |
 | [combatstart-mimic-permanent](combatstart-mimic-permanent.md) | effect | OnCombatStart | Mimic |
 | [combatstart-mimic-stats](combatstart-mimic-stats.md) | effect | OnCombatStart | Mimic |
@@ -110,6 +113,7 @@
 | [on-death-damage-all](on-death-damage-all.md) | effect | OnDeath | DealDamage |
 | [on-death-damage-random](on-death-damage-random.md) | effect | OnDeath | DealDamage |
 | [on-death-growth-single-ps](on-death-growth-single-ps.md) | effect | OnDeath | Growth |
+| [on-death-growth-single-ps-by-source-growth](on-death-growth-single-ps-by-source-growth.md) | effect | OnDeath | Growth |
 | [on-death-keyword-contagion-all](on-death-keyword-contagion-all.md) | effect | OnDeath | GrantKeyword |
 | [on-death-keyword-single](on-death-keyword-single.md) | effect | OnDeath | GrantKeyword |
 | [on-death-recall](on-death-recall.md) | effect | OnDeath | Recall |
@@ -133,16 +137,16 @@
 | [on-friendly-death-all-attack](on-friendly-death-all-attack.md) | effect | OnFriendlyDeath | ModifyStats |
 | [on-kill-summon](on-kill-summon.md) | effect | OnKill | Summon |
 | [on-play-battlecry-assemble](on-play-battlecry-assemble.md) | effect | OnPlay | Growth |
-| [on-play-battlecry-contagion-random](on-play-battlecry-contagion-random.md) | effect | OnPlay | GrantKeyword |
 | [on-play-battlecry-copy-hand-minion](on-play-battlecry-copy-hand-minion.md) | effect | OnPlay | Copy |
-| [on-play-battlecry-damage-random](on-play-battlecry-damage-random.md) | effect | OnCombatStart | DealDamage |
 | [on-play-battlecry-growth-all](on-play-battlecry-growth-all.md) | effect | OnPlay | Growth |
+| [on-play-battlecry-growth-all-by-growth](on-play-battlecry-growth-all-by-growth.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-all-ps](on-play-battlecry-growth-all-ps.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-all-ps-other](on-play-battlecry-growth-all-ps-other.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-all-taxon](on-play-battlecry-growth-all-taxon.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-self](on-play-battlecry-growth-self.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-single](on-play-battlecry-growth-single.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-single-ps](on-play-battlecry-growth-single-ps.md) | effect | OnPlay | Growth |
+| [on-play-battlecry-growth-single-ps-by-growth](on-play-battlecry-growth-single-ps-by-growth.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-single-timesif-ps](on-play-battlecry-growth-single-timesif-ps.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-growth-single-timesif-ps-5](on-play-battlecry-growth-single-timesif-ps-5.md) | effect | OnPlay | Growth |
 | [on-play-battlecry-mimic](on-play-battlecry-mimic.md) | effect | OnPlay | Mimic |
@@ -235,4 +239,5 @@
 | [on-turn-start-steal-gold](on-turn-start-steal-gold.md) | effect | OnTurnStart | StealGold |
 | [on-use-friendly-health](on-use-friendly-health.md) | effect | OnUse | ModifyStats |
 | [turn-start-latent](turn-start-latent.md) | effect | OnTurnStart | Latent |
+| [turn-start-self-growth-by-gold](turn-start-self-growth-by-gold.md) | effect | OnTurnStart | Growth |
 | [turn-start-self-health](turn-start-self-health.md) | effect | OnTurnStart | ModifyStats |

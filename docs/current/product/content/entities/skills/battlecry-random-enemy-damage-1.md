@@ -1,8 +1,7 @@
 ---
 id: battlecry-random-enemy-damage-1
 name: 流矢
-keyword: battlecry
-template: on-play-battlecry-damage-random(amount=1)
+template: combatstart-damage-random(amount=1)
 ---
 
 # 流矢
@@ -12,12 +11,12 @@ template: on-play-battlecry-damage-random(amount=1)
 | 属性 | 值 |
 | --- | --- |
 | id | battlecry-random-enemy-damage-1 |
-| 关键词 | 战吼 |
-| 模板 | on-play-battlecry-damage-random |
+| 关键词 | 无 |
+| 模板 | combatstart-damage-random |
 
 ## 效果
 
-战吼：对随机一个敌方随从造成 1 点伤害
+战斗开始时，随机对一个敌方随从造成 1 点伤害
 
 ## 科普背书
 

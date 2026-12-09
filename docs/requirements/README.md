@@ -93,6 +93,7 @@
 | `R-SYS-RULE-064` | 金币结算顺序与窃取目标 | 已确认 | v0.1 | 无 | [gold-economy-settlement.md](gold-economy-settlement.md) |
 | `R-SYS-RULE-065` | 选英雄阶段时长 | 已实现 | v0.2 | 无 | [system-hero-pick-duration.md](system-hero-pick-duration.md) |
 | `R-PLAT-CLI-066` | 界面多语言与语言切换 | 已实现 | v0.1 | 无 | [ui-language-switch.md](ui-language-switch.md) |
+| `R-SYS-RULE-067` | 战吼目标约束与动态成长 | 已确认 | v0.1 | 无 | [battlecry-and-growth.md](battlecry-and-growth.md) |
 
 ## 相关文档
 

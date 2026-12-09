@@ -126,7 +126,6 @@
 2. 效果牌中待结算的敌方部分随后结算，按先手方 → 后手方，同一玩家按打出顺序；
 3. 随从效果按先手方 → 后手方，各自按站位从左到右，单卡文本从上到下；
 4. 每条效果结算后立即执行死亡判定与死亡结算（§2.4）；
-5. 招募阶段触发、但因目标在敌方而延迟的战吼，在本阶段结算；该随从若已离场，效果取消。
 
 ## 3. 时长与永久成长
 
@@ -190,7 +189,7 @@
 | 分解 | 「分解：<触发>后，<时长>获得其<口径>生命值」 | 「分解：友方随从死亡后，获得其原始生命值」 |
 | 选择目标 | 「使一个<对象>…」 | 「使随机一个敌方随从失去所有成长」 |
 
-**目标选择器必须显式写出**：随机、最左侧、最左侧及相邻、攻击力最高、全体。招募阶段的战吼不能指定敌方目标；写成「对随机一个敌方随从…」的战吼延迟到 `CombatStart` 结算（§2.7 第 4 条）。
+**目标选择器必须显式写出**：随机、最左侧、最左侧及相邻、攻击力最高、全体。战吼不能指定敌方目标；需要作用于敌方时改用「战斗开始时」「亡语」或「进击」触发（§2.7）。
 
 **条件变体**写作「若其为<筛选对象>，改为<效果>」，不拆成两条独立效果。
 
@@ -297,7 +296,7 @@
 
 | 原语 | 结构 | 说明 |
 | --- | --- | --- |
-| 成长 | `Growth {selector, times, healthOnly, timesIf}` | 永久；`healthOnly` 只加生命值；`timesIf` 按筛选键改次数 |
+| 成长 | `Growth {selector, times, timesFrom, multiplier, healthOnly, timesIf}` | 永久；`healthOnly` 只加生命值；`timesIf` 按筛选键改次数；`timesFrom` 把动态基数（成长层数、传染层数或金币）乘以 `multiplier` 后与 `times` 相加 |
 | 属性修改 | `ModifyStats {selector, attack, health, duration, canKill}` | 永久、临时与负向修改 |
 | 赋予关键词 | `GrantKeyword {selector, keyword, value, duration}` | 含赋予繁衍 N、传染层数 |
 | 移除关键词 | `RemoveKeyword {selector, keyword, duration}` | 压制同一关键词的全部来源；`duration` 为 `permanent` / `combat` |
@@ -371,6 +370,8 @@
 | `canKill` | `true` / `false` | 负向修改是否可致死 |
 | `healthOnly` | `true` / `false` | 成长只加生命值 |
 | `timesIf` | `<键>:<值>:<次数>` | 目标匹配该筛选键值时改次数，如 `timesIf=playstyle:plant:2`、`timesIf=taxon:hominidae:2` |
+| `timesFrom` | `growth` / `source_growth` / `event_target_contagion` / `gold` | 成长次数的动态基数：目标自身成长层数、来源随从成长层数、进击目标传染层数、金币；`gold` 只用于回合开始时或战吼，回合开始时读本回合应发金币（基础曲线 + 金币上限加成等），战吼读当前持有金币 |
+| `multiplier` | 整数，缺省 1 | 动态基数的乘数，不能为负；金色时翻倍 |
 | `condition` | `count:<阵营>:<键>=<值>:<比较符><数值>` | 控制数量条件，如 `count:friendly:taxon=hominidae:>=3` |
 | `when` | `<键>=<值>` | 限定触发事件的对象，如 `when=taxon=animalia` |
 | `basis` | `original` / `combat_start` / `pre_kill` | 分解的生命值口径，`Decompose` 必填 |

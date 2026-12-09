@@ -224,7 +224,8 @@
       "level": 3,
       "scientist": false,
       "skills": [
-        "battlecry-random-enemy-damage-1"
+        "battlecry-random-enemy-damage-1",
+        "battlecry-friendly-growth-twice"
       ],
       "subtype": "chemistry",
       "taxon": "hominidae"
@@ -828,7 +829,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "battlecry-random-enemy-damage-1"
+        "battlecry-random-enemy-damage-1",
+        "battlecry-friendly-growth-once"
       ],
       "subtype": "unit",
       "taxon": "hominidae"
@@ -1413,7 +1415,8 @@
       "level": 2,
       "scientist": false,
       "skills": [
-        "battlecry-random-enemy-damage-1"
+        "battlecry-random-enemy-damage-1",
+        "battlecry-friendly-growth-once"
       ],
       "subtype": "siege",
       "taxon": "weapon-siege"
@@ -3175,7 +3178,8 @@
       "level": 2,
       "scientist": false,
       "skills": [
-        "battlecry-random-enemy-damage-1"
+        "battlecry-random-enemy-damage-1",
+        "battlecry-friendly-growth-once"
       ],
       "subtype": "unit",
       "taxon": "hominidae"
@@ -5418,7 +5422,8 @@
       "level": 4,
       "scientist": false,
       "skills": [
-        "gold-mine-cap"
+        "gold-mine-cap",
+        "gold-mine-interest"
       ],
       "subtype": "machine",
       "taxon": "automation"
@@ -6376,7 +6381,8 @@
       "level": 3,
       "scientist": false,
       "skills": [
-        "keyword-contagion"
+        "keyword-contagion",
+        "influenza-transfection"
       ],
       "subtype": "virus",
       "taxon": "orthomyxoviridae"
@@ -8617,7 +8623,8 @@
       "level": 7,
       "scientist": false,
       "skills": [
-        "keyword-assemble-5"
+        "keyword-assemble-5",
+        "nuclear-chain-reaction"
       ],
       "subtype": "power",
       "taxon": "power-energy"
@@ -15564,7 +15571,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "deathrattle-summon-spore-token-1"
+        "deathrattle-summon-spore-token-1",
+        "battlecry-fungus-growth-by-growth"
       ],
       "subtype": "fungus",
       "taxon": "saccharomycetaceae"
@@ -17892,7 +17900,8 @@
         {
           "op": "growth",
           "params": {
-            "times": 2
+            "times": 0,
+            "times_from": "growth"
           },
           "selector": {
             "filters": [],
@@ -18506,6 +18515,33 @@
       "cost": null,
       "effects": [
         {
+          "op": "growth",
+          "params": {
+            "times": 0,
+            "times_from": "growth"
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "fungus"
+              }
+            ],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "battlecry-fungus-growth-by-growth",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": 1,
@@ -18639,7 +18675,7 @@
         }
       ],
       "id": "battlecry-random-enemy-damage-1",
-      "keyword": "battlecry",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -18660,7 +18696,7 @@
         }
       ],
       "id": "battlecry-random-enemy-damage-2",
-      "keyword": "battlecry",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -20389,7 +20425,8 @@
         {
           "op": "growth",
           "params": {
-            "times": 1
+            "times": 0,
+            "times_from": "source_growth"
           },
           "selector": {
             "filters": [
@@ -22190,6 +22227,25 @@
       "cost": null,
       "effects": [
         {
+          "op": "growth",
+          "params": {
+            "times": 0,
+            "times_from": "gold"
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_turn_start"
+        }
+      ],
+      "id": "gold-mine-interest",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "modify_stats",
           "params": {
             "attack": 0,
@@ -22516,6 +22572,25 @@
         }
       ],
       "id": "infinite-vault-cap",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 0,
+            "times_from": "event_target_contagion"
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_attack"
+        }
+      ],
+      "id": "influenza-transfection",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -23928,6 +24003,28 @@
         }
       ],
       "id": "normal-distribution",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "growth",
+          "params": {
+            "times": 0,
+            "times_from": "growth"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "nuclear-chain-reaction",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -28480,7 +28577,7 @@
             "pick": "random",
             "side": "enemy"
           },
-          "trigger": "on_play"
+          "trigger": "on_combat_start"
         },
         {
           "op": "modify_stats",
@@ -28507,7 +28604,7 @@
         }
       ],
       "id": "virus-matriarch",
-      "keyword": "battlecry",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -28561,7 +28658,8 @@
         {
           "op": "growth",
           "params": {
-            "times": 2
+            "times": 0,
+            "times_from": "growth"
           },
           "selector": {
             "filters": [
@@ -30537,5 +30635,5 @@
       "machine"
     ]
   },
-  "version": "1635831c5101a4c6"
+  "version": "ebcc68595d7ef324"
 }

@@ -9,7 +9,7 @@ level: 2
 era: feudal
 attack: 3
 health: 3
-skills: [battlecry-random-enemy-damage-1]
+skills: [battlecry-random-enemy-damage-1, battlecry-friendly-growth-once]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 3 |
 | 生命值 | 3 |
 | 关键词 | 战吼 |
-| 技能 | battlecry-random-enemy-damage-1 |
+| 技能 | battlecry-random-enemy-damage-1；battlecry-friendly-growth-once |
 | 科学分类 | 动物界 › 脊索动物门 › 哺乳纲 › 灵长目 › 人科 |
 
 ## 效果
 
-战吼：对随机一个敌方随从造成 1 点伤害
+战斗开始时，随机对一个敌方随从造成 1 点伤害；战吼：使一个友方随从获得一次成长
 
 ## 出处
 

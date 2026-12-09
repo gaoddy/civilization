@@ -298,11 +298,29 @@ pub struct TimesIf {
     pub times: i32,
 }
 
+/// 成长次数的动态基数；最终次数为 `times + 基数 × multiplier`。
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GrowthBasis {
+    /// 目标自身已有的成长层数。
+    Growth,
+    /// 效果来源随从的成长层数。
+    SourceGrowth,
+    /// 进击目标（事件目标）的传染层数。
+    EventTargetContagion,
+    /// 当前金币；只在招募阶段的触发中可用。
+    Gold,
+}
+
 /// `Growth` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GrowthParams {
     pub times: i32,
+    /// 动态基数；省略时为纯固定次数。
+    pub times_from: Option<GrowthBasis>,
+    /// 动态基数的乘数，省略按 1；金色时翻倍。
+    pub multiplier: Option<i32>,
     pub health_only: Option<bool>,
     pub times_if: Option<TimesIf>,
     pub condition: Option<Condition>,
@@ -663,6 +681,11 @@ impl Params {
         match self {
             Params::Growth(p) => Params::Growth(GrowthParams {
                 times: double(p.times),
+                multiplier: if p.times_from.is_some() {
+                    Some(double(p.multiplier.unwrap_or(1)))
+                } else {
+                    p.multiplier
+                },
                 times_if: p.times_if.as_ref().map(|times_if| TimesIf {
                     times: double(times_if.times),
                     ..times_if.clone()

@@ -1,6 +1,8 @@
 use crate::data::Playstyle;
 
-use super::{Duration, Effect, Filter, FilterKey, Op, Params, Pick, Selector, Trigger, Zone};
+use super::{
+    Duration, Effect, Filter, FilterKey, GrowthBasis, Op, Params, Pick, Selector, Trigger, Zone,
+};
 
 /// 光环触发允许的原语。
 pub(crate) const AURA_OPS: &[Op] = &[Op::ModifyStats, Op::GrantKeyword];
@@ -80,6 +82,20 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
             errors.push("timesIf 的次数不能为负".to_string());
         }
         validate_times_if_filter(times_if, &mut errors);
+    }
+
+    if let Params::Growth(params) = &effect.params {
+        if params.multiplier.is_some() && params.times_from.is_none() {
+            errors.push("multiplier 只能与 timesFrom 同时出现".to_string());
+        }
+        if params.multiplier.is_some_and(|value| value < 0) {
+            errors.push("multiplier 不能为负".to_string());
+        }
+        if params.times_from == Some(GrowthBasis::Gold)
+            && !matches!(effect.trigger, Trigger::OnTurnStart | Trigger::OnPlay)
+        {
+            errors.push("timesFrom=gold 只能用于回合开始时或战吼".to_string());
+        }
     }
 
     if let Some(when) = effect.params.when() {

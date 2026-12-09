@@ -17,8 +17,8 @@ use crate::data::{
     CardFilterFacts, CardType, Catalog, Playstyle, SkillId, card_in_pool, play_bit, play_categories,
 };
 use crate::effects::{
-    CopyState, Duration, Effect, Filter, FilterKey, Op, Params, Pick, Selector, Side, StealTarget,
-    TargetRef, TimesIf, Trigger, Zone,
+    CopyState, Duration, Effect, Filter, FilterKey, GrowthBasis, Op, Params, Pick, Selector, Side,
+    StealTarget, TargetRef, TimesIf, Trigger, Zone,
 };
 use crate::engine::Engine;
 use crate::events::GameEvent;
@@ -194,7 +194,7 @@ impl Engine {
 
         match effect.op {
             Op::Growth => {
-                self.apply_growth(state, ctx.seat, effect, &targets, origin);
+                self.apply_growth(state, &effective, effect, &targets, origin);
                 self.fire_ally_growth_recruit(state, ctx.seat, &targets);
                 Vec::new()
             }
@@ -1169,7 +1169,7 @@ impl Engine {
     fn apply_growth(
         &self,
         state: &mut GameState,
-        seat: Seat,
+        ctx: &EffectCtx,
         effect: &Effect,
         targets: &[InstanceId],
         origin: Option<&EffectOrigin>,
@@ -1178,9 +1178,23 @@ impl Engine {
             return;
         };
         let base_times = params.times;
+        let multiplier = params.multiplier.unwrap_or(1);
         let health_only = params.health_only == Some(true);
+        let seat = ctx.seat;
+        // 回合开始效果先于发币结算：`timesFrom=gold` 在这里读本回合应发金币，
+        // 其余时机（战吼等）读玩家当前持有的金币。
+        let gold_basis = state
+            .players
+            .iter()
+            .find(|player| player.seat == seat)
+            .map(|player| match effect.trigger {
+                Trigger::OnTurnStart => i32::from(self.turn_start_gold(player, state.turn)),
+                _ => i32::from(player.gold),
+            })
+            .unwrap_or(0);
 
         for id in targets {
+            let basis = recruit_growth_basis(state, ctx, *id, params.times_from, gold_basis);
             let (card_id, times) = {
                 let Some((_, minion)) = locate_mut(state, *id) else {
                     continue;
@@ -1189,7 +1203,7 @@ impl Engine {
                     Some(times_if) if self.times_if_matches(&minion.card_id, times_if) => {
                         times_if.times
                     }
-                    _ => base_times,
+                    _ => base_times.saturating_add(basis.saturating_mul(multiplier)),
                 };
                 let (attack, health) = if health_only {
                     minion.stats.health.add_growth(times);
@@ -2277,7 +2291,27 @@ impl Engine {
                 };
                 let health_only = params.health_only == Some(true);
                 let base_times = params.times;
+                let multiplier = params.multiplier.unwrap_or(1);
                 for id in targets {
+                    let basis = match params.times_from {
+                        Some(GrowthBasis::Growth) => field
+                            .minion(id)
+                            .map(|minion| minion.stats.attack.growth)
+                            .unwrap_or(0),
+                        Some(GrowthBasis::SourceGrowth) => ctx
+                            .source
+                            .and_then(|source| field.minion(source))
+                            .map(|minion| minion.stats.attack.growth)
+                            .unwrap_or(0),
+                        Some(GrowthBasis::EventTargetContagion) => ctx
+                            .event_target
+                            .or(ctx.target)
+                            .and_then(|target| field.minion(target))
+                            .map(|minion| minion.contagion)
+                            .unwrap_or(0),
+                        // 校验层禁止战斗内使用金币；这里按 0 处理保持确定性。
+                        Some(GrowthBasis::Gold) | None => 0,
+                    };
                     let Some(minion) = field.minion(id) else {
                         continue;
                     };
@@ -2285,7 +2319,7 @@ impl Engine {
                         Some(times_if) if self.times_if_matches(&minion.card_id, times_if) => {
                             times_if.times
                         }
-                        _ => base_times,
+                        _ => base_times.saturating_add(basis.saturating_mul(multiplier)),
                     };
                     field.add_growth(id, times, health_only, origin);
                     if let Some((side, _)) = field.locate(id) {
@@ -3244,6 +3278,36 @@ pub fn effect_coverage(catalog: &Catalog) -> BTreeMap<(Trigger, Op), usize> {
 
 fn reject_no_valid_target() -> Reject {
     Reject::new(RejectCode::NoValidTarget, "该效果需要一个合法目标")
+}
+
+/// 招募阶段成长次数的动态基数：目标成长、来源成长、事件目标传染或当前金币。
+///
+/// `gold` 由调用方按触发时机预计算：回合开始用本回合应发金币，其余时机用
+/// 玩家当前持有的金币。
+fn recruit_growth_basis(
+    state: &GameState,
+    ctx: &EffectCtx,
+    target: InstanceId,
+    basis: Option<GrowthBasis>,
+    gold: i32,
+) -> i32 {
+    let growth = |id: InstanceId| {
+        locate(state, id)
+            .map(|(_, minion)| minion.stats.attack.growth)
+            .unwrap_or(0)
+    };
+    match basis {
+        None => 0,
+        Some(GrowthBasis::Growth) => growth(target),
+        Some(GrowthBasis::SourceGrowth) => ctx.source.map(growth).unwrap_or(0),
+        Some(GrowthBasis::EventTargetContagion) => ctx
+            .event_target
+            .or(ctx.target)
+            .and_then(|id| locate(state, id))
+            .map(|(_, minion)| minion.contagion)
+            .unwrap_or(0),
+        Some(GrowthBasis::Gold) => gold,
+    }
 }
 
 fn locate(state: &GameState, id: InstanceId) -> Option<(Seat, &MinionInstance)> {

@@ -9,7 +9,7 @@ level: 1
 era: prehistoric
 attack: 1
 health: 3
-skills: [deathrattle-summon-spore-token-1]
+skills: [deathrattle-summon-spore-token-1, battlecry-fungus-growth-by-growth]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 史前 |
 | 攻击力 | 1 |
 | 生命值 | 3 |
-| 关键词 | 亡语 |
-| 技能 | deathrattle-summon-spore-token-1 |
+| 关键词 | 亡语；战吼 |
+| 技能 | deathrattle-summon-spore-token-1；battlecry-fungus-growth-by-growth |
 | 科学分类 | 真菌界 › 子囊菌门 › 酵母纲 › 酵母目 › 酵母科 |
 
 ## 效果
 
-分裂：死亡时召唤一个 1/1 的孢子
+分裂：死亡时召唤一个 1/1 的孢子；战吼：使一个友方真菌随从获得等同于其成长层数的成长
 
 ## 设计说明
 
