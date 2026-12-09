@@ -33,7 +33,7 @@
 
 ### 2.1 四包合并出图（可选）
 
-两组各 16 张资产都可合成一张 4×4 图一次生成：图标与方形边框见 §2.1.1，四件底板见 §2.1.2。两组行序相同，每行一个包；出图画布 1:1、`quality 2K`（2048×2048），每格 512。seedream 5.5 的像素格式总像素上限为 4,624,220，3072×3072 会被拒绝。图标组尚未按 4×4 图重出；底板组已于 2026-12-10 重出（水墨金币单独重出）。
+两组各 16 张资产都可合成一张 4×4 图一次生成：图标与方形边框见 §2.1.1，四件底板见 §2.1.2。两组行序相同，每行一个包；出图画布 1:1、`quality 2K`（2048×2048），每格 512。seedream 5.5 的像素格式总像素上限为 4,624,220，3072×3072 会被拒绝。图标组与底板组均已于 2026-12-10 按 4×4 图重出（图标组见 §2.1.1，底板组见 §2.1.2；水墨金币单独重出）。
 
 #### 2.1.1 图标与方形边框
 
@@ -47,11 +47,11 @@
 | 4 | `greece_marble` | 同上 | 同上 | 同上 | 同上 |
 
 ```text
-A 4x4 grid sheet of sixteen separate game UI assets on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into sixteen equal cells, four columns by four rows, edge to edge, with no border, no gap and no grid line. Each row is one resource pack with its own material dialect; each row contains, left to right, exactly four assets: an upgrade icon plaque, a refresh icon plaque, a freeze icon plaque, and a square button frame. The three icon plaques in every row are fully opaque squares occupying about 82 percent of the cell: a solid filled face with a thin rim and a small even corner radius, the icon centered on the face at about 55 percent of the plaque width, with no transparency anywhere inside the plaque. The fourth cell in every row is a square frame with a continuous border of even thickness and a completely transparent hollow center.
+A 4x4 grid sheet of sixteen separate game UI assets on one square canvas, isolated on a flat uniform pure green background (#00ff00) that fills the whole image. The canvas is divided into sixteen equal cells, four columns by four rows, edge to edge, with no border, no gap and no grid line. Each row is one resource pack with its own material dialect; each row contains, left to right, exactly four assets: an upgrade icon plaque, a refresh icon plaque, a freeze icon plaque, and a square button frame. The three icon plaques in every row are fully opaque squares occupying about 82 percent of the cell: a plain flat matte face with a thin rim and a small even corner radius, the icon centered on the face at about 55 percent of the plaque width as a flat solid shape, with no transparency anywhere inside the plaque. The fourth cell in every row is a square frame with a continuous border of even thickness and a completely transparent hollow center.
 
-Row 1, classic pack: deep indigo faces (#1b2233) with thin brass rims; icons engraved muted brass #f0c66b with a dark outline; frame is antique brass bevel with a crisp outer edge and a thin inner hairline. Row 2, ink-wash pack: ink-black faces (#12191d) with thin muted-gold rims; icons muted gold with soft black ink outlines; frame is dark aged wood with muted-gold hairlines and one tiny cinnabar seal mark. Row 3, palace pack: deep vermilion lacquer faces (#8c2f24) with thin gold trim; icons warm gold with dark-red outlines; frame is gold key-fret with deep vermilion lacquer corner blocks. Row 4, Greek marble pack: deep bronze faces (#4a3b28) with thin bronze rims; icons pale marble with bronze outlines; frame is bronze with a shallow carved Greek-key meander band.
+Row 1, classic pack: flat deep indigo faces (#1b2233) with a thin brass rim; icons flat muted brass #f0c66b with one dark outline. Row 2, ink-wash pack: flat ink-black faces (#12191d) with a thin muted-gold rim; icons flat muted gold with one black ink outline. Row 3, palace pack: flat vermilion lacquer faces (#8c2f24) with a thin gold trim; icons flat warm gold with one dark-red outline. Row 4, Greek marble pack: flat deep bronze faces (#4a3b28) with a thin bronze rim; icons flat pale marble with one bronze outline. Frames: row 1 a flat brass band with a crisp outer edge and a thin inner hairline; row 2 a flat dark wood-toned band with muted-gold hairlines; row 3 a flat gold key-fret band with vermilion corner blocks; row 4 a flat bronze band with a shallow meander pattern.
 
-Shared style: flat two-step shading, one crisp upper-left highlight, quiet low luminance, no gradient, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Icons must read at 24 pixels. Every plaque face must stay completely opaque and every frame center must stay completely transparent after green-screen removal. Crisp clean cut-out edges against the green background.
+Shared style: strict flat single-line woodcut printing, plain matte flat color areas, single-weight outlines, at most two flat tones per object, no bevel, no raised or embossed edge, no inner shadow, no drop shadow, no 3D relief, no paper grain, no crackle, no texture noise, no gradient, no glow, no sheen, no highlight. No text, no letters, no numbers, no characters, no seal, no stamp, no logo, no watermark, no extra objects. Icons must read at 24 pixels as flat solid silhouettes. Every plaque face must stay completely opaque and every frame center must stay completely transparent after green-screen removal. Crisp clean cut-out edges against the green background.
 ```
 
 ```sh
@@ -61,6 +61,8 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <四包拼图.png> --kind packs -
 - 落点由行内相对目录拼出：第 1 行 `client/assets/common/ui/hud/`，其余三行 `client/assets/packs/<id>/common/ui/hud/`。
 - 每格按 alpha 收紧后缩放；方形边框的中心透空区不受影响。
 - 只重出单包时仍按各包 `hud/tasks.md` §1.1、§2.4 单独出图。
+
+出图记录：2026-12-10，`doubao-seedream-5.5`，画布 `2048×2048`（每格 512）。首版带立体浮雕与水墨包「墨」字印章，按第二版 prompt（去立体、去印章）重出后采用；task `task-unified-1796855436-18q9vta4`，quote `95e89e5b-b426-467b-b69c-4f634563469f`，client_request_id `cli-5e8bb535-aca0-4cd1-a3c1-367a0ba0b6ec`。
 
 #### 2.1.2 四件底板
 
@@ -99,6 +101,9 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <四包底板拼图.png> --kind p
 出图记录：2026-12-10，`doubao-seedream-5.5`，`1:1`、`quality 2K`（2048×2048），`output_format png`，结算 1.904 credits（≈$0.028），task `task-unified-1796855259-fq8q5rt7`；四包 16 张一次出图。水墨 `gold_plate.png` 因中段深木色覆盖可读区（中心亮度约 45，`ink-1000` 文字不可读）单独重出：`2048x1024`，1.088 credits（≈$0.016），task `task-unified-1796855432-9m2zoela`，抠绿收紧后缩到 512×256。其余 15 格中心亮度 148–186，可直接使用。
 
 ## 3. 已知偏差
+
+- 四包合并图 2026-12-10 实出的升级图标是单向上箭头（带短杆），刷新图标是逆时针环，与 `hud/tasks.md` §1.1 主体句里的双 chevron 描述不同；语义不变，重出时写 `two stacked chevrons` 或按单箭头更新文案。
+- 四包合并图 2026-12-10 实出仍有轻微斜边高光与边缘阴影，未完全达到「strict flat」；可接受，要更扁需继续压低 prompt 中的方牌厚度描述。
 
 - 默认、水墨、古希腊三包现有对局底图仍为无外缘版本；宫阙包已于 2026-12-10 第五轮按 2.5% 外缘重出。
 - 希腊包手机底图仍带一圈很淡的回纹角框与底部残垣；重出时按 `only the outer rim, no corner ornament` 确认四角与外缘，残框不再允许。
