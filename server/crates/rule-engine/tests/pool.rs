@@ -158,11 +158,10 @@ fn zero_attack_minion_enters_pool_by_play_association() {
 }
 
 #[test]
-fn hero_pool_documents_playstyles_without_direct_heroes() {
-    // 真实英雄数据当前只覆盖 10 个玩法：真菌、细菌、原生生物没有直接归属英雄。
-    // 房间层依赖 `assign_candidates` 在过滤后池为空时回退全部英雄（32 张，见
-    // room-service 的 `empty_filtered_pool_falls_back_to_all_heroes`）。本用例
-    // 固定这一数据事实；后续若为这三个玩法补英雄，应随数据一并更新。
+fn hero_pool_covers_all_playstyles() {
+    // 真实英雄数据覆盖全部 13 个玩法。房间层仍保留 `assign_candidates` 在
+    // 过滤后池为空时回退全部英雄的逻辑（见 room-service 的
+    // `empty_filtered_pool_falls_back_to_all_heroes`），但正常数据不会触发。
     let catalog = test_catalog();
     let direct = |playstyle: Playstyle| {
         let enabled = BTreeSet::from([playstyle]);
@@ -173,28 +172,14 @@ fn hero_pool_documents_playstyles_without_direct_heroes() {
             .count()
     };
 
-    for playstyle in [Playstyle::Fungus, Playstyle::Bacteria, Playstyle::Protozoa] {
-        assert_eq!(
-            direct(playstyle),
-            0,
-            "{} 目前没有直接归属英雄，房间层依赖回退",
-            playstyle.id()
-        );
-    }
     for playstyle in Playstyle::ALL {
-        if matches!(
-            playstyle,
-            Playstyle::Fungus | Playstyle::Bacteria | Playstyle::Protozoa
-        ) {
-            continue;
-        }
         assert!(
             direct(playstyle) > 0,
             "{} 应至少有一张直接归属英雄",
             playstyle.id()
         );
     }
-    assert_eq!(catalog.heroes.len(), 32, "回退池为全部英雄卡");
+    assert_eq!(catalog.heroes.len(), 51, "回退池为全部英雄卡");
 }
 
 // ---------------------------------------------------------------------------

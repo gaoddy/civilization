@@ -44,14 +44,18 @@
 //! 2026-12-08 重定：招募阶段召唤物参与三连（R-SYS-RULE-063），机器人买到的
 //! 召唤物与召唤链路会合成金色并改变手牌与后续买牌路径，两个种子的最终哈希与
 //! 事件哈希同步更新；驱动逻辑未变。
+//!
+//! 2026-12-09 重定：补齐 19 位英雄与同名随从并调整存量卡技能后，卡池构成与
+//! 机器人购买、战斗路径改变，两个种子的最终哈希与事件哈希同步更新；驱动逻辑
+//! 未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x00d0_702a_572b_9cff);
-    assert_eq!(seed7.games[0].event_hash, 0x2cf3_b3df_a769_e304);
+    assert_eq!(seed7.games[0].final_hash, 0x6acf_ff9b_04bb_b120);
+    assert_eq!(seed7.games[0].event_hash, 0x4068_f77e_a6f0_b190);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x3fb5_50b5_19f2_a653);
-    assert_eq!(seed11.games[0].event_hash, 0x0f99_d184_bfb1_eefa);
+    assert_eq!(seed11.games[0].final_hash, 0xdb2c_1dd5_a54f_7afb);
+    assert_eq!(seed11.games[0].event_hash, 0xa541_ab5d_27e6_9b0b);
 }

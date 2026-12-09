@@ -52,12 +52,22 @@ pub fn card_has_play(card: &rule_engine::data::Card, playstyle: &str) -> bool {
 
 /// 按卡牌 id 顺序取前 8 张英雄卡，映射到座位 0..8，供开局测试复用。
 pub fn heroes() -> BTreeMap<Seat, String> {
-    test_catalog()
-        .heroes
-        .values()
-        .take(8)
+    // 固定基线 8 位英雄：用例依赖座位 0 为亚当·斯密，且默认英雄的被动
+    // 不改变手牌与金币。新增英雄会改变目录排序，因此不能按目录顺序取前 8。
+    const BASELINE_HEROES: [&str; 8] = [
+        "adam-smith",
+        "beethoven",
+        "darwin",
+        "davinci",
+        "edison",
+        "einstein",
+        "faraday",
+        "fleming",
+    ];
+    BASELINE_HEROES
+        .iter()
         .enumerate()
-        .map(|(index, hero)| (index as Seat, hero.id.clone()))
+        .map(|(index, hero)| (index as Seat, (*hero).to_string()))
         .collect()
 }
 

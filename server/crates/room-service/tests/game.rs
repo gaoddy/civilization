@@ -588,7 +588,7 @@ fn catalog_with_discover_on_play() -> Catalog {
     let skill_id = catalog.insert_skill(Skill {
         id: "test-discover-on-play".to_string(),
         keyword: None,
-        effects: effects_of("OnPlay|Discover|self|pool=tribe,choose=1"),
+        effects: effects_of("OnPlay|Discover|self|pool=playstyle,choose=1"),
         cost: None,
         uses_per_turn: None,
     });

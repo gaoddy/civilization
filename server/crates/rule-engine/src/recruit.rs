@@ -1738,12 +1738,20 @@ mod tests {
     }
 
     fn heroes() -> BTreeMap<Seat, String> {
-        test_catalog()
-            .heroes
-            .values()
-            .take(8)
+        // 用例依赖座位 0 的英雄及其主动技能，固定亚当·斯密在座位 0，
+        // 其余座位按目录顺序补齐，避免新增英雄改变排序后破坏用例前提。
+        let mut ids = vec!["adam-smith".to_string()];
+        ids.extend(
+            test_catalog()
+                .heroes
+                .keys()
+                .filter(|id| id.as_str() != "adam-smith")
+                .take(7)
+                .cloned(),
+        );
+        ids.into_iter()
             .enumerate()
-            .map(|(index, hero)| (index as Seat, hero.id.clone()))
+            .map(|(index, hero)| (index as Seat, hero))
             .collect()
     }
 

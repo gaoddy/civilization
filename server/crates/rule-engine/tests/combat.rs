@@ -946,13 +946,15 @@ fn combat_state_hash_matches_golden_baseline() {
     // 金刚不坏、金钟罩、铁布衫改为效果牌改变共享牌池构成，金标准同步；战斗行为不变。
     // 金币经济新增 pending_gold_gain 与 gold_spent_this_turn 字段，且配对提前到
     // 回合开始生成（Matchmaking 流消耗时点前移），金标准同步；战斗行为不变。
+    // 本批补齐 19 位英雄与同名随从并调整存量卡技能后共享牌池构成变化，金标准同步；
+    // 战斗行为不变。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "2e2ebefc4e7a9318",
+        "bfc547f7e4a84f75",
         "固定场景的 state_hash 金标准"
     );
 }

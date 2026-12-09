@@ -9,9 +9,9 @@ use rule_engine::effects::{
 #[test]
 fn loads_all_committed_data() {
     let catalog = test_catalog();
-    assert_eq!(catalog.cards.len(), 633);
-    assert_eq!(catalog.heroes.len(), 32);
-    assert_eq!(catalog.skills().len(), 537);
+    assert_eq!(catalog.cards.len(), 652);
+    assert_eq!(catalog.heroes.len(), 51);
+    assert_eq!(catalog.skills().len(), 578);
     assert_eq!(
         catalog
             .cards
@@ -34,14 +34,14 @@ fn loads_aura_core_flags() {
 #[test]
 fn loads_scientist_flags_from_named_tier_a() {
     let catalog = test_catalog();
-    assert_eq!(catalog.scientists.len(), 65);
+    assert_eq!(catalog.scientists.len(), 84);
     assert_eq!(
         catalog
             .heroes
             .keys()
             .filter(|id| catalog.scientists.contains(*id))
             .count(),
-        32
+        51
     );
     assert!(catalog.scientists.contains("einstein"));
     assert!(!catalog.scientists.contains("archer"));

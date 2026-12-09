@@ -290,6 +290,9 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 敌方效果改挂战斗开始时；1–7 星成长阶梯新增动态成长（按成长层数、传染层数
 /// 与金币），机器人购买与战斗路径改变；金矿「生息」的 `timesFrom=gold` 在回合
 /// 开始改读本回合应发金币，20 局最终哈希按实测重定，`games[]` 明细同步重生成。
+/// 2026-12-09 第四十四次重定：补齐 19 位英雄与同名随从并调整存量卡技能后，
+/// 共享牌池、英雄候选与机器人购买路径改变，20 局最终哈希按实测重定，
+/// `games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

@@ -1223,10 +1223,11 @@ fn empty_filtered_pool_falls_back_to_all_heroes() {
         assert_eq!(candidates.len(), 4, "回退到全部英雄后每座位仍取 4 张");
         for id in candidates {
             assert!(all_heroes.contains(id), "回退候选必须来自全部英雄卡");
-            assert!(seen.insert(id.clone()), "回退到 32 张时应互不重复");
+            assert!(seen.insert(id.clone()), "回退后各座位候选应互不重复");
         }
     }
-    assert_eq!(seen, all_heroes, "回退应覆盖全部英雄卡");
+    assert_eq!(seen.len(), 32, "8 座各 4 张，回退候选共 32 张");
+    assert!(seen.is_subset(&all_heroes), "回退候选必须来自全部英雄卡");
 }
 
 #[test]
