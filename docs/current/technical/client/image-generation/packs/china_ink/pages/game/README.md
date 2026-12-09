@@ -1,7 +1,7 @@
 # 对局（china_ink）
 
 > 状态：已生成
-> 范围：水墨包对局页的外层氛围图、分区材质、座位栏框合成、桌面手牌卷轴与验收。通用口径见[页面索引](../README.md)，运行时取图见[纹理登记册](../../../../../textures.md) §1.1、§1.2 与 §1.4；河道见 [hud/tasks.md](../../hud/tasks.md)。
+> 范围：水墨包对局页的外层氛围图、分区材质、座位栏框合成、商店与棋盘区域提示（可选）、桌面手牌卷轴与验收。通用口径见[页面索引](../README.md)，运行时取图见[纹理登记册](../../../../../textures.md) §1.1、§1.2 与 §1.4；河道见 [hud/tasks.md](../../hud/tasks.md)。
 
 ## 参数
 
@@ -54,6 +54,33 @@ Flat top-down background for a dark strategy board game, exact 16:9, no perspect
 - 整张整块连续，除四边外缘外无天空、无深色装饰带，禁止横贯装饰带。
 - 外缘四边视觉等宽（1280 下 30–36px），无单边暗边、无斜面高光；外缘与纸面硬边相接，无渐变、无渗色、无阴影；外缘是材质收口，不是描边线。
 - 与 `make ui-wireframe PAGE=game` 的分区矩形对照，只看材质过渡。
+
+### 2.6 商店与棋盘区域提示（可选，未接入）
+
+商店（`GameShopView`）与棋盘（`GameRecruitView`）各出 1 张宽幅透明覆盖层，压在页面分区材质之上：只在四角与外缘放极低对比的材质提示，中央完全不画，抠绿后透出底图；不改变分区材质本身，也不新增面板底色。
+
+| 项 | 商店区域 | 棋盘区域 |
+| --- | --- | --- |
+| 成品尺寸 | 1536×192（8:1） | 1536×192（8:1） |
+| 取图路径（预留） | `client/assets/packs/china_ink/common/ui/hud/shop_region.png` | `client/assets/packs/china_ink/common/ui/hud/board_region.png` |
+| 运行时 | 未接入；接入时按区域矩形拉伸，覆盖层整体透明度建议 0.25–0.35 | 同左 |
+| 出图 | 纯绿 `#00ff00` 底，抠绿后按 1536×192 固定画布裁剪，**不按 alpha 收紧** | 同左 |
+
+- 中央 86%×76% 必须整片纯绿，抠绿后完全透明；所有颜料只落在四边外缘 7%（宽）/12%（高）以内与四角。
+- 提示要像水印：低对比、低亮度，不与宣纸、卡牌、白字抢视线；外缘线在中点断开，不连成整框。
+- 不画文字、数字、图标、主体、渐变、投影、发光；除四角与短边线外没有其他元素。
+
+商店 prompt：
+
+```text
+A wide, extremely subtle decorative overlay strip for the shop region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 8:1 aspect ratio, flat orthographic front view, no perspective, Chinese ink-wash dialect. All pigment is confined to the outer 7 percent of the width and the outer 12 percent of the height, plus four small corner motifs; the entire central 86 percent wide by 76 percent tall, and every other area between the motifs, is flat pure green with no pigment, no gradient, no texture, so it keys to fully transparent. Four corners: a tiny cinnabar seal square with one very short dry-brush ink stroke, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom edges only: a faint ink hairline with dry-brush breaks that thins into sparse dashes and stops 30 percent from each corner, never meeting in the middle. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over xuan paper without competing with cards or white text. The final asset is exactly 1536 pixels wide and 192 pixels tall; crop strictly to this exact pixel size without scaling or distortion. Crisp clean cut-out edges against the green background.
+```
+
+棋盘 prompt：
+
+```text
+A wide, extremely subtle decorative overlay strip for the player board region of a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 8:1 aspect ratio, flat orthographic front view, no perspective, Chinese ink-wash dialect. All pigment is confined to the outer 7 percent of the width and the outer 12 percent of the height, plus four small corner motifs; the entire central 86 percent wide by 76 percent tall, and every other area between the motifs, is flat pure green with no pigment, no gradient, no texture, so it keys to fully transparent. Four corners: a tiny ink-drawn four-point star with one very short cinnabar seal stroke, mirrored left to right and top to bottom, barely visible, watermark-like. Along the top and bottom edges only: a faint ink-wash hairline broken at the exact middle, stopping 30 percent from each corner, never forming a closed frame. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over xuan paper without competing with cards or white text. The final asset is exactly 1536 pixels wide and 192 pixels tall; crop strictly to this exact pixel size without scaling or distortion. Crisp clean cut-out edges against the green background.
+```
 
 ## 3. 桌面手牌卷轴
 
