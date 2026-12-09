@@ -89,32 +89,14 @@ func _gap(node_name: String, height: int) -> Control:
 	return gap
 
 
-func _build_board() -> PanelContainer:
-	var board_panel := UIControls.card_panel("bare")
+func _build_board() -> MinionSlotPanel:
+	# 面板与居中卡行由共用基础组件提供；棋盘行本身就是落点。
+	var board_panel := MinionSlotPanel.new(
+		BoardDrop.new(), "BoardScroll", "BoardCenter", "BoardRow"
+	)
 	board_panel.name = "BoardPanel"
-	board_panel.custom_minimum_size = Vector2(0, UITheme.stage_metric("minion-card-height"))
-
-	# 棋盘行整体居中；棋盘槽宽固定、最大 7 张，不会超出舞台宽度。
-	var board_scroll := Control.new()
-	board_scroll.name = "BoardScroll"
-	board_scroll.custom_minimum_size = Vector2(0, UITheme.stage_metric("minion-card-height"))
-	board_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_panel.add_child(board_scroll)
-
-	var center := CenterContainer.new()
-	center.name = "BoardCenter"
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_scroll.add_child(center)
-
-	_board_row = BoardDrop.new()
-	_board_row.name = "BoardRow"
-	_board_row.alignment = FlowContainer.ALIGNMENT_CENTER
-	_board_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_board_row.add_theme_constant_override("h_separation", UITheme.space("space-md"))
-	_board_row.add_theme_constant_override("v_separation", UITheme.space("space-md"))
+	_board_row = board_panel.row as BoardDrop
 	_board_row.dropped.connect(_on_board_dropped)
-	center.add_child(_board_row)
 	return board_panel
 
 
@@ -154,7 +136,7 @@ func _refresh_board(state: GameUiState) -> void:
 	if state.epoch == _applied_epoch:
 		return
 	_applied_epoch = state.epoch
-	UIControls.clear(_board_row)
+	_board_row.clear_slots()
 	_ability_badges.clear()
 	var aff: Dictionary = state.self_state.get("affordances", {})
 	var board: Array = state.self_state.get("board", [])
@@ -171,12 +153,8 @@ func _refresh_board(state: GameUiState) -> void:
 		var minion: Dictionary = board[position]
 		var minion_aff := _find_by_index(aff.get("boardMinions", []), int(minion.get("index", position)))
 		_board_row.add_child(_minion_card(minion, minion_aff, can_rearrange, position, state.epoch))
-	# HFlowContainer 的最小尺寸只按子卡计算：棋盘为空时高度会收缩为 0，
-	# 拖放区随之消失。显式给出整行宽高，既保留整行拖放区，也让不足满槽的卡片居中。
-	_board_row.custom_minimum_size = Vector2(
-		slots * UITheme.stage_metric("minion-card-width") + maxi(slots - 1, 0) * UITheme.space("space-md"),
-		UITheme.stage_metric("minion-card-height"),
-	)
+	# 行宽按槽位数显式给出：棋盘为空时高度仍固定，整行落点区不收缩。
+	_board_row.set_capacity(slots, true)
 
 
 func _minion_card(

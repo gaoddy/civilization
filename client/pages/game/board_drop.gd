@@ -1,6 +1,6 @@
 class_name BoardDrop
-extends HFlowContainer
-## 我方棋盘的拖拽落点：接受手牌与棋盘随从两种拖拽数据。
+extends MinionSlotRow
+## 我方棋盘的拖拽落点：接受手牌与棋盘随从两种拖拽数据；卡行几何由 `MinionSlotRow` 提供。
 ##
 ## 手牌落点：按指针位置判定是否接受，把落点换算成插入下标，并在拖拽期间用
 ## 同尺寸透明占位实时预览插入位。

@@ -1,8 +1,9 @@
 class_name SellDrop
-extends PanelContainer
+extends MinionSlotPanel
 ## 商店面板兼作出售落点：拖入我方棋盘随从时金色描边，松手发出出售数据。
 ##
-## 只接受棋盘卡拖拽数据；手牌拖到商店不产生任何动作。是否可卖由拖拽数据里的
+## 面板与居中卡行由 `MinionSlotPanel` 提供；本组件只补出售落点行为。
+## 只接受棋盘卡拖拽数据，手牌拖到商店不产生任何动作。是否可卖由拖拽数据里的
 ## `sellable` 决定，页面再用视图版本 `epoch` 与操作门控做落点复查。
 
 ## 松手时发出完整拖拽数据，页面据此校验 `epoch` 并发送 `SellMinion`。
@@ -14,11 +15,14 @@ signal hover_changed(hovering: bool, refund: int)
 ## 由页面按阶段、视图新鲜度、连接与待选汇总；`false` 时整块商店不接收拖拽。
 var enabled := false
 
-## 静息与悬停时的面板样式变体；默认沿用带底色的 surface / accent。
-var style_variant := "surface"
-var hover_variant := "accent"
+## 悬停态面板样式；静息态沿用基类的 `bare`。
+var hover_variant := "accent-bare"
 
 var _hovering := false
+
+
+func _init() -> void:
+	super(MinionSlotRow.new(), "ShopStack", "ShopCenter", "ShopRow")
 
 
 func _ready() -> void:

@@ -122,8 +122,11 @@ client/
     game/
       game.tscn/.gd          # 对局页面装配入口：右上角工具组、左栏与中央舞台，门控与意图
       game_ui_state.gd       # 一次刷新的页面快照：视图数据与门控结果
-      board_card.gd          # 棋盘随从卡：拖拽换位与出售起手，卡片不放操作按钮（class_name BoardCard）
-      shop_card.gd             # 商店卡拖拽源：拖到手牌区购买，点击不发意图（class_name ShopCard）
+      minion_slot_card.gd    # 随从卡容器基类：拖拽起手、预览与鼠标过滤（class_name MinionSlotCard）
+      minion_slot_row.gd     # 随从卡行基类：居中卡行、整行宽度与拖拽占位（class_name MinionSlotRow）
+      minion_slot_panel.gd   # 随从卡面板基类：面板 + 居中卡行，商店与棋盘共用（class_name MinionSlotPanel）
+      board_card.gd          # 棋盘随从卡：继承 MinionSlotCard，只提供拖拽起手，卡片不放操作按钮（class_name BoardCard）
+      shop_card.gd             # 商店卡：继承 MinionSlotCard，拖到手牌区购买，点击不发意图（class_name ShopCard）
       shop_card_face.gd        # 商店卡面：费用/时代象形与冻结表现，无名称、玩法、介绍与信息条底板
       hand_card_face.gd        # 手牌卡面：时代、★ 或奖励星级与完整介绍（字号自适应），不显示费用
       board_card_face.gd       # 棋盘与战斗只读卡面：★/潜行与当前身材
@@ -146,8 +149,8 @@ client/
       hand_card.gd             # 手牌卡：拖拽数据与预览，兼作商店卡落点（class_name HandCard）
       hand_slot.gd             # 手牌槽：80 步进重叠、悬停缩放与层级（class_name HandSlot）
       hand_drop.gd             # 手牌带底部购买落点：只接受可购买的商店卡（class_name HandDrop）
-      board_drop.gd            # 我方棋盘落点：命中判定与插入下标（class_name BoardDrop）
-      sell_drop.gd             # 商店面板兼出售落点：只接受棋盘卡拖拽，悬停描边与返还提示（class_name SellDrop）
+      board_drop.gd            # 我方棋盘落点：继承 MinionSlotRow，命中判定与插入下标（class_name BoardDrop）
+      sell_drop.gd             # 商店面板兼出售落点：继承 MinionSlotPanel，只接受棋盘卡拖拽，悬停描边与返还提示（class_name SellDrop）
       combat_playback.gd       # 战斗动作落地器：节奏与状态应用（class_name CombatPlayback）
       combat_fx.gd             # 战斗演出覆盖层：碰撞往返、闪光、飘字、淡出与出现（class_name CombatFx）
       combat_intro.gd          # 战斗开场覆盖层：双方头像、VS 与「战斗开始」，帧驱动淡入淡出（class_name CombatIntro）

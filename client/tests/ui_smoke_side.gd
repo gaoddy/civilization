@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _check_shop_view()
 	await _check_freeze_toggle()
 	await _check_recruit_view()
+	await _check_minion_slot_capacity()
 	await _check_minion_ability_badges()
 	await _check_opponent_hero_row()
 	await _check_recruit_stage()
@@ -981,8 +982,10 @@ func _check_shop_view() -> void:
 		)
 	var panel: Control = shop.find_child("ShopPanel", true, false)
 	_expect(panel is SellDrop, "商店面板应为出售落点")
+	_expect(panel is MinionSlotPanel, "商店面板应复用随从卡面板基类")
 	_expect(panel != null and panel.get_global_rect().size.y == 146, "商店面板高应为 146")
 	var shop_row: Control = shop.find_child("ShopRow", true, false)
+	_expect(shop_row is MinionSlotRow, "商店卡行应复用随从卡行基类")
 	var slot_count := 0
 	if shop_row != null:
 		for child in shop_row.get_children():
@@ -1015,6 +1018,7 @@ func _check_shop_view() -> void:
 	var slot0: Control = shop.find_child("ShopSlot0", true, false)
 	var slot1: Control = shop.find_child("ShopSlot1", true, false)
 	_expect(slot0 is ShopCard and slot1 is ShopCard, "商店槽位应由 ShopCard 承载")
+	_expect(slot0 is MinionSlotCard, "商店卡应复用随从卡容器基类")
 	if slot0 is ShopCard and slot1 is ShopCard:
 		_expect(int(slot0.payload.get("shopSlot", -1)) == 0, "商店卡拖拽数据应带槽位 0")
 		_expect(slot0.drag_allowed, "可购买商店卡应允许拖拽")
@@ -1139,6 +1143,7 @@ func _check_recruit_view() -> void:
 		is_equal_approx(river_offset, 242.0),
 		"招募河道应位于组合顶部下方 242，实际 %.1f" % river_offset,
 	)
+	_expect(board is MinionSlotPanel, "棋盘面板应复用随从卡面板基类")
 	_expect(board != null and board.get_global_rect().size.y == 146, "棋盘块高应为 146")
 	var turn: Label = view.find_child("RecruitTurnLabel", true, false)
 	_expect(
@@ -1148,7 +1153,41 @@ func _check_recruit_view() -> void:
 	var board_scroll: Control = view.find_child("BoardScroll", true, false)
 	_expect(board_scroll != null and board_scroll.get_global_rect().size.y == 146, "棋盘滚动区高应为 146")
 	var board_row: Control = view.find_child("BoardRow", true, false)
+	_expect(board_row is MinionSlotRow, "棋盘行应复用随从卡行基类")
 	_expect(board_row != null and board_row.get_child_count() == 1, "棋盘只应渲染实际随从")
+	host.queue_free()
+	await get_tree().process_frame
+
+
+## 共用卡行：7 槽时整行宽度按槽位给出，流式容器保持单行。
+func _check_minion_slot_capacity() -> void:
+	var host: Control = await _host(Vector2(960, 200))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(center)
+	var row := MinionSlotRow.new()
+	center.add_child(row)
+	row.set_capacity(7)
+	for index in 7:
+		var card := Control.new()
+		card.custom_minimum_size = Vector2(
+			UITheme.stage_metric("minion-card-width"),
+			UITheme.stage_metric("minion-card-height"),
+		)
+		row.add_child(card)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var expected_width := (
+		7 * UITheme.stage_metric("minion-card-width") + 6 * UITheme.space("space-md")
+	)
+	_expect(
+		is_equal_approx(row.size.x, float(expected_width)),
+		"7 槽卡行应占满整行宽度，实际 %.1f" % row.size.x,
+	)
+	_expect(
+		is_equal_approx(row.size.y, float(UITheme.stage_metric("minion-card-height"))),
+		"7 槽卡行应保持单行，实际高 %.1f" % row.size.y,
+	)
 	host.queue_free()
 	await get_tree().process_frame
 

@@ -22,12 +22,8 @@ var _upgrade_button: GameIconButton
 var _reroll_button: GameIconButton
 var _freeze_button: GameIconButton
 var _shop_panel: SellDrop
-var _shop_row: HBoxContainer
+var _shop_row: MinionSlotRow
 var _sell_hint: Label
-
-## 商店卡拖拽预览：被拖卡片与同尺寸透明占位，起手与棋盘卡保持一致。
-var _drag_card: Control = null
-var _drag_spacer: Control = null
 
 
 ## 舞台内小间距：iPhone 基准下再收紧一档。
@@ -102,29 +98,10 @@ func _init() -> void:
 
 	_shop_panel = SellDrop.new()
 	_shop_panel.name = "ShopPanel"
-	_shop_panel.style_variant = "bare"
-	_shop_panel.hover_variant = "accent-bare"
-	_shop_panel.custom_minimum_size = Vector2(0, UITheme.stage_metric("minion-card-height"))
 	_shop_panel.sell_dropped.connect(func(payload: Dictionary) -> void: sell_dropped.emit(payload))
 	_shop_panel.hover_changed.connect(func(hovering: bool, refund: int) -> void: sell_hover.emit(hovering, refund))
 	add_child(_shop_panel)
-
-	var stack := Control.new()
-	stack.name = "ShopStack"
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shop_panel.add_child(stack)
-
-	var center := CenterContainer.new()
-	center.name = "ShopCenter"
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(center)
-
-	_shop_row = HBoxContainer.new()
-	_shop_row.name = "ShopRow"
-	_shop_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shop_row.add_theme_constant_override("separation", UITheme.space("space-md"))
-	center.add_child(_shop_row)
+	_shop_row = _shop_panel.row
 
 	_sell_hint = UIControls.label("", UITheme.font_size("font-caption"), false)
 	_sell_hint.name = "SellHint"
@@ -134,7 +111,7 @@ func _init() -> void:
 	_sell_hint.add_theme_color_override("font_color", UITheme.color("color-accent"))
 	_sell_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sell_hint.visible = false
-	stack.add_child(_sell_hint)
+	_shop_panel.stack.add_child(_sell_hint)
 
 
 func _notification(what: int) -> void:
@@ -146,32 +123,17 @@ func _notification(what: int) -> void:
 		_end_shop_drag()
 
 
-## 起手与棋盘卡一致：隐藏被拖商店卡，并在原位放同尺寸透明占位，保持 6 槽布局。
+## 起手与棋盘卡一致：隐藏被拖商店卡，并在原位放同尺寸透明占位，保持槽位布局。
 func _begin_shop_drag(slot: int) -> void:
-	_end_shop_drag()
 	var card := _shop_card_at(slot)
 	if card == null:
 		return
-	_drag_card = card
-	_drag_spacer = Control.new()
-	_drag_spacer.name = "ShopDragSpacer"
-	_drag_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_drag_spacer.custom_minimum_size = card.custom_minimum_size
-	_shop_row.add_child(_drag_spacer)
-	_shop_row.move_child(_drag_spacer, card.get_index())
-	card.visible = false
+	_shop_row.begin_drag_preview(card, "ShopDragSpacer")
 
 
 ## 结束预览（落点或取消）：移除占位并恢复原商店卡。
 func _end_shop_drag() -> void:
-	if _drag_spacer == null and _drag_card == null:
-		return
-	if is_instance_valid(_drag_spacer):
-		_drag_spacer.queue_free()
-	_drag_spacer = null
-	if is_instance_valid(_drag_card):
-		_drag_card.visible = true
-	_drag_card = null
+	_shop_row.end_drag_preview()
 
 
 func _shop_card_at(slot: int) -> ShopCard:
@@ -238,10 +200,10 @@ func _refresh_actions(state: GameUiState) -> void:
 
 
 func _refresh_shop(state: GameUiState) -> void:
-	# 拖拽途中重建会整块换掉槽位：先按取消收尾，旧占位与旧卡随重建释放。
-	_end_shop_drag()
-	UIControls.clear(_shop_row)
+	# 拖拽途中重建会整块换掉槽位：清空时一并取消旧占位与旧卡。
+	_shop_row.clear_slots()
 	var aff: Dictionary = state.self_state.get("affordances", {})
+	var rendered := 0
 	for slot: Variant in state.self_state.get("shop", []):
 		var index := int(slot.get("index", 0))
 		var card_id := CardText.optional_text(slot.get("cardId"))
@@ -274,6 +236,9 @@ func _refresh_shop(state: GameUiState) -> void:
 		if not panel.drag_allowed:
 			UIControls.apply_dim(panel)
 		_shop_row.add_child(panel)
+		rendered += 1
+	# 流式卡行按单卡计算最小宽度；显式给出整行宽度才能保持单行居中。
+	_shop_row.set_capacity(rendered)
 
 
 func _find_by_index(items: Array, index: int) -> Dictionary:
