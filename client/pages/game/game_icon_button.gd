@@ -1,7 +1,8 @@
 class_name GameIconButton
 extends Button
 ## 图标按钮：边长取 `shop-icon-size`（桌面 56、手机 48）；有 `skill_id` 位图时铺满按钮，
-## 否则由 `Icons` 绘制通用图标。费用角标与剩余次数角标都落在图标区内。
+## 否则由 `Icons` 绘制通用图标。费用角标是圆心落在按钮顶部中央边线上的金色圆牌，
+## 剩余次数角标落在图标区左上角。
 ##
 ## 只发出继承的 `pressed` 信号，不构造意图；文案与小字由调用方设置 `tooltip_text`。
 
@@ -10,7 +11,9 @@ extends Button
 const ICON_INSET_RATIO := 0.25
 const ICON_EXTENT_RATIO := 0.5
 const BADGE_SIZE_RATIO := 0.375
-## 角标内收量：费用与次数角标都留在图标区内，不越过按钮边角与框体。
+## 角标落点：费用角标压在顶部中央边线上，次数角标收在图标区左上角。
+enum BadgeSlot { TOP_CENTER_EDGE, TOP_LEFT }
+## 次数角标在图标区内的内收量。
 const BADGE_INSET_RATIO := 0.04
 const ICON_STROKE := 2.0
 ## 按下时位图压暗的比例：位图铺满后按钮自身的按下底色被盖住，由图标承担按下反馈。
@@ -32,6 +35,7 @@ var active := false
 
 var _cost_badge: Label = null
 var _uses_badge: Label = null
+var _cost_box: StyleBoxFlat = null
 var _icon_clip: Panel = null
 var _icon_art: TextureRect = null
 
@@ -50,20 +54,20 @@ func _init(icon_name := "", badge_prefix := "", show_cost := true) -> void:
 	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
 	FrameMaterial.set_guide_preference(self, false)
 	if show_cost:
-		# 费用是按钮上最需要先读到的信息：实心金色底配深色数字，
-		# 不再用金色文字压在透明金色底上。
+		# 费用是按钮上最需要先读到的信息：金色圆牌、白色数字，圆心压在顶部边线上，
+		# 像钉在框上的一枚代币。
 		_cost_badge = _make_badge(
 			badge_prefix + "CostBadge",
 			UITheme.color("color-accent"),
-			UITheme.color("color-bg"),
-			true,
+			UITheme.color("color-white"),
+			BadgeSlot.TOP_CENTER_EDGE,
 			true,
 		)
 	_uses_badge = _make_badge(
 		badge_prefix + "UsesBadge",
 		UITheme.color("color-surface-sunken"),
 		UITheme.color("color-text"),
-		false,
+		BadgeSlot.TOP_LEFT,
 	)
 	resized.connect(_layout_badges)
 	button_down.connect(_set_icon_pressed.bind(true))
@@ -205,13 +209,13 @@ func _refresh_uses_badge() -> void:
 	_uses_badge.visible = uses_visible and uses != 1
 
 
-## `solid` 为真时铺不透明底色与 1px 金边，费用角标走这一档；
+## `solid` 为真时铺不透明底色与深色细描边，费用角标走这一档并做成纯圆；
 ## 次数角标保持半透明底，避免两枚角标抢同一层注意力。
 func _make_badge(
 	node_name: String,
 	background: Color,
 	text_color: Color,
-	right_side: bool,
+	slot: BadgeSlot,
 	solid := false,
 ) -> Label:
 	# 角标跟按钮一起放大；放大后的角标换用更大字号，避免数字缩在角落里。
@@ -231,17 +235,20 @@ func _make_badge(
 	badge.add_theme_color_override("font_color", text_color)
 	var box := StyleBoxFlat.new()
 	if solid:
-		# 费用角标要压过图标本身：纯亮金底、深色数字与深色描边，不再叠会压暗底色的框体材质。
+		# 费用角标要压过图标本身：纯亮金底、白色数字与深色细描边，
+		# 不再叠会压暗底色的框体材质；圆角在布局时按边长取一半，画成纯圆。
 		box.bg_color = background
 		box.border_color = UITheme.color("color-bg")
 		box.set_border_width_all(2)
-		box.set_corner_radius_all(UITheme.radius("radius-md"))
+		box.set_corner_radius_all(int(roundf(badge_side * 0.5)))
+		box.set_content_margin_all(0)
+		_cost_box = box
 	else:
 		# 徽标是数字表面：底色压到下层的数字底板之上，底色只保留变体色相。
 		box.bg_color = UITheme.fade(background, 0.35)
 		box.border_color = UITheme.color("color-transparent")
 		box.set_corner_radius_all(UITheme.radius("radius-sm"))
-	box.set_content_margin_all(0)
+		box.set_content_margin_all(0)
 	badge.add_theme_stylebox_override("normal", box)
 	if not solid:
 		FrameMaterial.apply(badge, FrameMaterial.Style.BEVEL, {
@@ -249,29 +256,35 @@ func _make_badge(
 			"surface": true,
 		})
 	add_child(badge)
-	_layout_badge(badge, right_side)
+	_layout_badge(badge, slot)
 	return badge
 
 
 func _layout_badges() -> void:
 	if _cost_badge != null:
-		_layout_badge(_cost_badge, true)
+		_layout_badge(_cost_badge, BadgeSlot.TOP_CENTER_EDGE)
 	if _uses_badge != null:
-		_layout_badge(_uses_badge, false)
+		_layout_badge(_uses_badge, BadgeSlot.TOP_LEFT)
 
 
-func _layout_badge(badge: Label, right_side: bool) -> void:
+func _layout_badge(badge: Label, slot: BadgeSlot) -> void:
 	var badge_side := _badge_side()
 	var inset := _badge_inset()
 	badge.custom_minimum_size = Vector2(badge_side, badge_side)
 	badge.size = Vector2(badge_side, badge_side)
-	if right_side:
-		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		badge.offset_left = -inset - badge_side
-		badge.offset_right = -inset
+	if slot == BadgeSlot.TOP_CENTER_EDGE:
+		# 圆心落在按钮顶部中央边线上：水平居中，垂直半枚探出框外。
+		badge.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		badge.offset_left = -badge_side * 0.5
+		badge.offset_right = badge_side * 0.5
+		badge.offset_top = -badge_side * 0.5
+		badge.offset_bottom = badge_side * 0.5
 	else:
 		badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		badge.offset_left = inset
 		badge.offset_right = inset + badge_side
-	badge.offset_top = inset
-	badge.offset_bottom = inset + badge_side
+		badge.offset_top = inset
+		badge.offset_bottom = inset + badge_side
+	if badge == _cost_badge and _cost_box != null:
+		# 圆角取边长的一半，边长大小时也保持正圆。
+		_cost_box.set_corner_radius_all(int(roundf(badge_side * 0.5)))

@@ -188,12 +188,20 @@ func _check_icon_button() -> void:
 			"费用角标应为不透明底色，实际 %s" % (str(cost_style.bg_color) if cost_style != null else "缺失"),
 		)
 		_expect(
-			cost_badge.get_theme_color("font_color").is_equal_approx(UITheme.color("color-bg")),
-			"费用角标数字应为深色，与金色底形成对比",
+			cost_badge.get_theme_color("font_color").is_equal_approx(UITheme.color("color-white")),
+			"费用角标数字应为白色",
 		)
 		_expect(
 			cost_style != null and cost_style.border_width_top >= 2,
 			"费用角标应有深色描边与图标分隔",
+		)
+		_expect(
+			cost_style != null
+				and cost_style.corner_radius_top_left >= int(cost_badge.size.x * 0.5)
+				and cost_style.corner_radius_top_right >= int(cost_badge.size.x * 0.5)
+				and cost_style.corner_radius_bottom_left >= int(cost_badge.size.x * 0.5)
+				and cost_style.corner_radius_bottom_right >= int(cost_badge.size.x * 0.5),
+			"费用角标应为纯圆，四角半径取边长的一半",
 		)
 		_expect(
 			cost_badge.get_theme_font_size("font_size") >= UITheme.font_size("font-caption"),
@@ -203,13 +211,15 @@ func _check_icon_button() -> void:
 			cost_badge.z_index == 0,
 			"费用角标应留在图标层，不单独抬高层级",
 		)
+		var button_rect := button.get_global_rect()
+		var badge_rect := cost_badge.get_global_rect()
 		_expect(
-			button.get_global_rect().encloses(cost_badge.get_global_rect()),
-			"费用角标应落在图标区内，不越过按钮边角",
+			absf(badge_rect.get_center().x - button_rect.get_center().x) <= 1.0,
+			"费用角标应在按钮水平中央",
 		)
 		_expect(
-			cost_badge.get_global_rect().get_center().x > button.get_global_rect().get_center().x,
-			"费用角标应位于按钮右上侧",
+			absf(badge_rect.get_center().y - button_rect.position.y) <= 1.0,
+			"费用角标圆心应落在按钮顶部边线上",
 		)
 		button.set_cost(-1)
 		_expect(not cost_badge.visible, "费用为 -1 时应隐藏费用角标")
