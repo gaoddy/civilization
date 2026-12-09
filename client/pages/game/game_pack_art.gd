@@ -33,11 +33,11 @@ const AIM_COLORS := {
 	"greece_marble": {"line": "color-pack-marble-aim", "select": "color-pack-marble-select"},
 }
 
-## 底板上的文字色：宫阙底板是深朱红漆心，用浅字；其余三包底板是浅纸/石面，用墨字。
+## 底板上的文字色：四包底板都是浅纸/石面，统一用墨字。
 const PLATE_TEXT_COLORS := {
 	"default": "ink-1000",
 	"china_ink": "ink-1000",
-	"china_palace": "snow-100",
+	"china_palace": "ink-1000",
 	"greece_marble": "ink-1000",
 }
 
