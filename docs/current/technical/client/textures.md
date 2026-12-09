@@ -36,6 +36,8 @@
 
 取用入口统一为 `PageBackgrounds.ambient(page)`（`client/ui/page_backgrounds.gd`），路径按设备档位解析：`phone` 取 `phone/`，iPad（`tablet`）取 `pad/`，桌面取 `desktop/`；全部缺失时回退 `client/assets/common/ui/bg/bg_main.png`。
 
+软件背景已纳入资源包分类（四包各一张），见[决策 0007](../../../decisions/0007-software-background-in-pack.md)；当前实现仍是四包共用默认包同一张，客户端按包解析待接入。
+
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
 | 登录 | `client/assets/<平台>/ui/bg/bg_login.png` | 512×512 |

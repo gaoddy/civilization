@@ -27,7 +27,7 @@
 - HUD 贴图：`hud_asset()` 与 `game_asset()` 同一回退规则，目录为 `<包>/<平台>/ui/hud/`；成品放 `common/ui/hud/` 供三端共用，默认包放 `client/assets/common/ui/hud/`。槽位、尺寸与组件回退见[纹理登记册 §1.4](../current/technical/client/textures.md)。
 - 边框材质：`frame.png` 只叠在升级/刷新/冻结三个商店操作按钮上；金币、倒计时与回合底板自带边，不叠第二层框。卡牌、英雄、商店卡与座位栏仍用 `FrameMaterial`。
 - 技能指向：`aim_arrow.png` 与 `aim_target_frame.png` 供战吼待选、英雄技能、随从技能与手牌拖拽的瞄准视觉；线色与选中色按包取主题令牌。
-- 手牌卷轴：从四个包的桌面分区材质中裁出 `bg_hand_scroll.png`（1164×176，足迹 108,544–1272,720），分区材质在原足迹处补成干净纸面；`GameHandScroll` 在桌面档位挂到 `PageBody` 索引 1，开局 0.55 秒 cubic ease-out 展开。
+- 手牌卷轴：从四个包的桌面分区材质中裁出 `bg_hand_scroll.png`（1164×176，足迹 108,544–1272,720），分区材质在原足迹处补成干净纸面；重出时可拆左轴、纸面、右轴三段分别出图，左右轴使用不同提示词，拼回同一尺寸；`GameHandScroll` 在桌面档位挂到 `PageBody` 索引 1，开局 0.55 秒 cubic ease-out 展开。
 - 出图：每包 7 张（氛围图 + 三端分区材质 + 桌面手牌卷轴）；座位栏框按包保存透明图层（`docs/current/technical/client/seat-frames/<包>.png`，88×700），重出底图后合成进足迹；提示词与台基带约定见 [资源包](../current/technical/client/image-generation/packs/README.md) 与各包 `game/surface.md`。
 - 页面接入：`PageBackgrounds` 对 `page == "game"` 走 `Appearance.game_asset()`，其余 8 个页面固定读默认目录。
 - 账号页：`AccountAppearanceSection` 展示缩略图、名称、免费标记与选中态；切换只调用 `Appearance.select()`。
