@@ -828,7 +828,7 @@ fn target_candidates_list_only_the_selector_zone() {
 
     let hand_copy = effect("OnActivate|Copy|target:hand:type=minion|from=hand,to=hand");
     assert_eq!(
-        engine.target_candidates(&state, &[hand_copy], &ctx(0), false),
+        engine.target_candidates(&state, &[hand_copy], &ctx(0), false, false),
         vec![TargetRef {
             zone: Zone::Hand,
             id: hand_id
@@ -838,7 +838,7 @@ fn target_candidates_list_only_the_selector_zone() {
 
     let shop_stats = effect("OnActivate|ModifyStats|target:shop|attack=1");
     assert_eq!(
-        engine.target_candidates(&state, &[shop_stats], &ctx(0), false),
+        engine.target_candidates(&state, &[shop_stats], &ctx(0), false, false),
         vec![TargetRef {
             zone: Zone::Shop,
             id: shop_id
@@ -848,7 +848,7 @@ fn target_candidates_list_only_the_selector_zone() {
 
     let board_stats = effect("OnActivate|ModifyStats|target|attack=1");
     assert_eq!(
-        engine.target_candidates(&state, &[board_stats], &ctx(0), false),
+        engine.target_candidates(&state, &[board_stats], &ctx(0), false, false),
         vec![TargetRef {
             zone: Zone::Board,
             id: 1
@@ -864,10 +864,28 @@ fn target_candidates_empty_when_selector_zone_is_empty() {
     let hand_copy = effect("OnActivate|Copy|target:hand:type=minion|from=hand,to=hand");
     assert!(
         engine
-            .target_candidates(&state, &[hand_copy], &ctx(0), false)
+            .target_candidates(&state, &[hand_copy], &ctx(0), false, false)
             .is_empty(),
         "手牌没有随从时没有候选"
     );
+}
+
+/// 主动技能多效果段 + 过滤池空：`reject_on_empty_pool=true`（主动技能结算口径）
+/// 时候选为空，`false`（效果牌/待选落空口径）时池空段被跳过、仍返回非空候选。
+/// 锁住候选生成与结算的池空口径一致，避免枚举出结算必拒的动作。
+#[test]
+fn target_candidates_reject_on_empty_pool_matches_settlement() {
+    let (engine, mut state) = turn_started(2);
+    state.players[0].board = vec![dummy(&engine.catalog, 1, "amoeba")];
+    let no_effect = effect("OnActivate|ModifyStats|friendly:single:type=effect|attack=1");
+    let any_friendly = effect("OnActivate|ModifyStats|friendly:single|attack=1");
+    let effects = vec![no_effect, any_friendly];
+
+    let relaxed = engine.target_candidates(&state, &effects, &ctx(0), false, false);
+    assert!(!relaxed.is_empty(), "落空口径下池空段被跳过，仍有候选");
+
+    let strict = engine.target_candidates(&state, &effects, &ctx(0), false, true);
+    assert!(strict.is_empty(), "主动技能口径下池空段导致无候选");
 }
 
 // ---------------------------------------------------------------------------

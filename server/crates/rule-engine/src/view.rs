@@ -47,7 +47,10 @@ pub(crate) fn hero_power_targets(
         level_override: None,
     };
     let effects = engine.skill_effects_of(skill_id, Trigger::OnActivate);
-    (true, engine.target_candidates(state, &effects, &ctx, false))
+    (
+        true,
+        engine.target_candidates(state, &effects, &ctx, false, true),
+    )
 }
 
 /// 手牌是否需要目标，以及当前合法目标。
@@ -81,7 +84,10 @@ pub(crate) fn hand_card_targets(
     if !declared && !blocked_without_target {
         return (false, Vec::new());
     }
-    (true, engine.target_candidates(state, &effects, &ctx, true))
+    (
+        true,
+        engine.target_candidates(state, &effects, &ctx, true, false),
+    )
 }
 
 /// 棋盘随从主动技能是否需要目标，以及当前合法目标。
@@ -105,7 +111,10 @@ pub(crate) fn minion_ability_targets(
         level_override: None,
     };
     let effects = engine.skill_effects_of(skill_id, Trigger::OnActivate);
-    (true, engine.target_candidates(state, &effects, &ctx, false))
+    (
+        true,
+        engine.target_candidates(state, &effects, &ctx, false, true),
+    )
 }
 
 /// 一个座位当前可见的全部状态。
@@ -672,6 +681,7 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
                         state,
                         &engine.effects_of(hand_card.card_id(), Trigger::OnPlay),
                         &ctx,
+                        false,
                         false,
                     ),
                 }

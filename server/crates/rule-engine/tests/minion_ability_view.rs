@@ -61,7 +61,7 @@ fn target_candidates_match_engine_pool() {
         golden: false,
         level_override: None,
     };
-    let expected = engine.target_candidates(&state, &effects, &ctx, false);
+    let expected = engine.target_candidates(&state, &effects, &ctx, false, true);
 
     assert!(!expected.is_empty(), "应存在合法友方目标");
     assert_eq!(

@@ -286,5 +286,6 @@ fn pending_target_candidates(
         &engine.effects_of(hand_card.card_id(), Trigger::OnPlay),
         &ctx,
         false,
+        false,
     )
 }

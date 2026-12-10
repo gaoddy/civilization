@@ -926,6 +926,8 @@ impl Engine {
     /// 不需要目标，候选为空。否则逐个尝试本人在三个区域中的实例编号，同时满足
     /// 效果预检（以及 `include_on_use` 时的响应预检）的才保留。
     ///
+    /// `reject_on_empty_pool` 与调用方的结算口径一致：主动技能（英雄技能、随从
+    /// 技能）池空视为不可用，传 `true`；效果牌 / 待选目标池空视为落空，传 `false`。
     /// 与拒绝校验共用同一套 `check_targets`，避免视图与结算漂移；只读，不推进随机流。
     pub fn target_candidates(
         &self,
@@ -933,12 +935,15 @@ impl Engine {
         effects: &[Effect],
         ctx: &EffectCtx,
         include_on_use: bool,
+        reject_on_empty_pool: bool,
     ) -> Vec<TargetRef> {
         let probe = EffectCtx {
             target: None,
             ..*ctx
         };
-        if self.check_targets(state, effects, &probe, false).is_ok()
+        if self
+            .check_targets(state, effects, &probe, reject_on_empty_pool)
+            .is_ok()
             && (!include_on_use || self.check_on_use_targets(state, &probe).is_ok())
         {
             return Vec::new();
@@ -950,7 +955,10 @@ impl Engine {
                 target: Some(target.id),
                 ..*ctx
             };
-            if self.check_targets(state, effects, &chosen, false).is_err() {
+            if self
+                .check_targets(state, effects, &chosen, reject_on_empty_pool)
+                .is_err()
+            {
                 continue;
             }
             if include_on_use && self.check_on_use_targets(state, &chosen).is_err() {

@@ -455,7 +455,7 @@ fn hero_power_use(
         golden: false,
         level_override: None,
     };
-    let candidates = engine.target_candidates(state, &effects, &ctx, false);
+    let candidates = engine.target_candidates(state, &effects, &ctx, false, true);
     if candidates.is_empty() {
         return None;
     }

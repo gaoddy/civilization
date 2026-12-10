@@ -729,7 +729,7 @@ fn play_card(
             let needs_target = engine.check_targets(state, &effects, &ctx, false).is_err();
             let has_candidates = needs_target
                 && !engine
-                    .target_candidates(state, &effects, &ctx, false)
+                    .target_candidates(state, &effects, &ctx, false, false)
                     .is_empty();
             if has_candidates {
                 // 待选期间的入场副作用（金色奖励、三连、入场观察者）推迟到选定
