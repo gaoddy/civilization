@@ -231,13 +231,13 @@ fn filter_chips(s: &State, theme: &Theme, dark: bool) -> El {
     let shop = s.card_filters.in_shop_pool;
     let (scientist_label, scientist_next) = match scientist {
         None => ("科学家", Some(true)),
-        Some(true) => ("科学家 ✓", Some(false)),
-        Some(false) => ("科学家 ✕", None),
+        Some(true) => ("科学家 是", Some(false)),
+        Some(false) => ("科学家 否", None),
     };
     let (shop_label, shop_next) = match shop {
         None => ("商店池", Some(true)),
-        Some(true) => ("商店池 ✓", Some(false)),
-        Some(false) => ("商店池 ✕", None),
+        Some(true) => ("商店池 是", Some(false)),
+        Some(false) => ("商店池 否", None),
     };
     row()
         .gap(4.0)

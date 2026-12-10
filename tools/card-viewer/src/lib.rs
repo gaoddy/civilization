@@ -15,6 +15,10 @@ pub use api::DEFAULT_URL;
 /// 列表行高，供键盘选择时估算滚动位置。
 pub const ROW_H: f32 = 34.0;
 
+/// 中文字体：与客户端共用同一份子集，覆盖全部卡牌/技能文本与工具界面用字。
+const CJK_FONT: &[u8] =
+    include_bytes!("../../../client/assets/common/fonts/NotoSansSC-Regular-subset.ttf");
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Cards,
@@ -456,11 +460,16 @@ fn on_key(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
 
 pub fn app() -> App<State> {
     rune::set_app_id("com.civilization.cardviewer");
+    // iOS 的系统字体回退覆盖不全，内置中文字体并注册为 Han 脚本回退。
+    let cjk_families = rune::text::add_static_font(CJK_FONT);
     let spec = AppSpec {
         on_key: Some(on_key),
         ..AppSpec::new("卡牌查看", (1100.0, 760.0), State::default, view::view)
     };
-    let app = App::new(spec);
+    let mut app = App::new(spec);
+    for family in &cjk_families {
+        app = app.script_fallback(*b"Hani", family);
+    }
     let handle = app.handle();
     app.init(move || State {
         handle: Some(handle),
@@ -544,6 +553,12 @@ mod tests {
             selected_skill: Some("division-of-labor".to_string()),
             ..State::default()
         }
+    }
+
+    #[test]
+    fn cjk_font_registers() {
+        let families = rune::text::add_static_font(CJK_FONT);
+        assert!(!families.is_empty(), "内置中文字体应能注册");
     }
 
     #[test]
