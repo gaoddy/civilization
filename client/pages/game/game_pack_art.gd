@@ -16,6 +16,7 @@ const ICON_REROLL := "icon_reroll.png"
 const ICON_FREEZE := "icon_freeze.png"
 const AIM_ARROW := "aim_arrow.png"
 const AIM_TARGET_FRAME := "aim_target_frame.png"
+const AIM_GUIDE_LINE := "aim_guide_line.png"
 ## 数字图集与 BMFont 描述：0-9、`.`、`k` 共 12 格，4 列 × 3 行。
 const DIGITS := "digits.png"
 const DIGITS_FONT := "digits.fnt"

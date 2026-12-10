@@ -109,7 +109,8 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 刷新图标 | `icon_reroll.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("reroll")` |
 | 冻结图标 | `icon_freeze.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("freeze")` |
 | 技能指向箭头 | `aim_arrow.png` | 256×128 RGBA | `GameAimLayer._draw_arrow_head()` | 矢量三角箭头 |
-| 指向目标框 | `aim_target_frame.png` | 384×384，中心透明 | `GameAimLayer._draw_candidate_marks()` / `_draw_hover_outline()` | 四角角标 + 呼吸描边 |
+| 指向目标框 | `aim_target_frame.png` | 384×384，四角角标、中心与边中段透明 | `GameAimLayer._draw_candidate_marks()` / `_draw_hover_outline()` | 四角 L 形线 + 呼吸描边 |
+| 指向引导线段 | `aim_guide_line.png` | 128×40 RGBA | `GameAimLayer._draw_guide_line()` | 方言色虚线 |
 
 ## 2. 组件登记
 

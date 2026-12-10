@@ -45,6 +45,8 @@ const SPOTLIGHT_GLOW := 0.05
 const HINT_GAP := 10.0
 ## 候选选中描边相对卡片内缩的距离：只画在卡片里侧，不改变卡片看上去的尺寸。
 const CANDIDATE_INSET := 2.0
+## 目标框贴图取角区的比例：只取四角画成固定边长角标，不随卡面比例拉伸。
+const CORNER_SOURCE_RATIO := 0.34
 
 var _mode := Mode.NONE
 var _candidates: Array = []
@@ -372,11 +374,11 @@ func _draw() -> void:
 	var valid := not _hovered.is_empty()
 	var line := accent if valid else muted
 
-	_draw_dashed_curve(curve, line)
+	_draw_guide_line(curve, line, valid)
 	_draw_flow(curve, line)
 	_draw_source_ring(source, line)
 	_draw_candidate_marks(select)
-	_draw_arrow_head(curve, line)
+	_draw_arrow_head(curve, line, valid)
 	if valid:
 		_draw_hover_outline(_candidate_rect(_hovered), select)
 	elif _pressed:
@@ -408,24 +410,53 @@ func _curve_points(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 
 func _arc_width() -> float:
-	return UITheme.factor("aim-arc-width", 2.5)
+	return UITheme.factor("aim-arc-width", 3.5)
 
 
-func _draw_dashed_curve(points: PackedVector2Array, color: Color) -> void:
+func _draw_guide_line(points: PackedVector2Array, color: Color, use_texture: bool) -> void:
 	if points.size() < 2:
 		return
-	var dash := UITheme.factor("aim-dash", 10.0)
-	var gap := UITheme.factor("aim-gap", 6.0)
-	var width := _arc_width()
-	# 光晕：整条弧先铺一层宽而淡的底，虚线压在上面，弧线才有金属反光感。
+	# 深色底衬：贴图线段与程序虚线共用，压在花哨卡面上也能读。
+	var underlay := UITheme.alpha("color-bg", UITheme.factor("aim-arc-underlay", 0.34))
+	var underlay_width := _arc_width() * 3.0
 	for index in points.size() - 1:
-		draw_line(
-			points[index],
-			points[index + 1],
-			UITheme.fade(color, 0.12),
-			width * 3.4,
-			true,
-		)
+		draw_line(points[index], points[index + 1], underlay, underlay_width, true)
+	var texture: Texture2D = GamePackArt.texture(GamePackArt.AIM_GUIDE_LINE) if use_texture else null
+	if texture != null:
+		_draw_texture_dashes(points, texture)
+		return
+	_draw_dashed_line(points, color)
+
+
+## 沿弧线按 `aim-dash` / `aim-gap` 重复贴图：每段按切线旋转，高度取源图比例。
+func _draw_texture_dashes(points: PackedVector2Array, texture: Texture2D) -> void:
+	var texture_size := texture.get_size()
+	if texture_size.x <= 0.0:
+		return
+	var dash := UITheme.factor("aim-dash", 26.0)
+	var gap := UITheme.factor("aim-gap", 12.0)
+	if dash <= 0.0:
+		return
+	var total := 0.0
+	for index in points.size() - 1:
+		total += points[index].distance_to(points[index + 1])
+	var travelled := 0.0
+	while travelled < total:
+		var dash_end := minf(travelled + dash, total)
+		var length := dash_end - travelled
+		if length > 0.5:
+			var sample: Dictionary = _point_at_distance(points, (travelled + dash_end) * 0.5)
+			var size := Vector2(length, length * texture_size.y / texture_size.x)
+			draw_set_transform(sample["position"], float(sample["angle"]), Vector2.ONE)
+			draw_texture_rect(texture, Rect2(-size * 0.5, size), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		travelled = dash_end + gap
+
+
+func _draw_dashed_line(points: PackedVector2Array, color: Color) -> void:
+	var dash := UITheme.factor("aim-dash", 26.0)
+	var gap := UITheme.factor("aim-gap", 12.0)
+	var width := _arc_width()
 	var drawing := true
 	var remaining := dash
 	for index in points.size() - 1:
@@ -451,6 +482,28 @@ func _draw_dashed_curve(points: PackedVector2Array, color: Color) -> void:
 			if remaining <= 0.0001:
 				drawing = not drawing
 				remaining = dash if drawing else gap
+
+
+## 弧线按累计长度取点与切线方向；超出总长时夹到终点。
+func _point_at_distance(points: PackedVector2Array, distance: float) -> Dictionary:
+	var remaining := maxf(distance, 0.0)
+	for index in points.size() - 1:
+		var start_point := points[index]
+		var end_point := points[index + 1]
+		var segment := start_point.distance_to(end_point)
+		if segment <= 0.0001:
+			continue
+		if remaining <= segment:
+			return {
+				"position": start_point.lerp(end_point, remaining / segment),
+				"angle": (end_point - start_point).angle(),
+			}
+		remaining -= segment
+	var last := points.size() - 1
+	return {
+		"position": points[last],
+		"angle": (points[last] - points[last - 1]).angle(),
+	}
 
 
 ## 沿弧线流动的光点：按时间推进，首尾循环。
@@ -541,38 +594,27 @@ func _sync_hint() -> void:
 	)
 
 
-## 每个候选四角金色角标：不遮挡卡面内容，同时标出可落点区域。
+## 每个候选四角角标：贴图只取四角、按固定边长画，不随卡面比例拉伸。
 func _draw_candidate_marks(color: Color) -> void:
 	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
 	if frame != null:
-		var frame_period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
-		var frame_breathe := 0.45 + 0.25 * (0.5 + 0.5 * sin(_time * TAU / frame_period))
+		var alpha := UITheme.factor("aim-candidate-alpha", 0.62)
 		for candidate: Variant in _candidates:
 			if not (candidate is Dictionary):
 				continue
 			var rect := _candidate_rect(candidate)
 			if rect.size != Vector2.ZERO:
-				draw_texture_rect(
-					frame,
-					rect.grow(-CANDIDATE_INSET),
-					false,
-					UITheme.alpha("color-white", frame_breathe),
-				)
+				_draw_corner_marks(rect, frame, alpha, 1.0)
 		return
-	var mark := UITheme.factor("aim-mark-length", 8.0) * 1.8
+	var mark := float(UITheme.stage_metric("aim-mark-size")) * 0.55
 	var width := _arc_width()
-	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
-	var breathe := 0.5 + 0.5 * (0.5 + 0.5 * sin(_time * TAU / period))
 	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
 		var rect := _candidate_rect(candidate)
 		if rect.size == Vector2.ZERO:
 			continue
-		# 选中态画在卡片里侧、用冷色：不动卡片尺寸，也不和黄铜卡框抢同一条边。
 		var ring := rect.grow(-CANDIDATE_INSET)
-		draw_rect(ring, UITheme.fade(color, 0.10 * breathe), true)
-		draw_rect(ring, UITheme.fade(color, 0.90 * breathe), false, 2.0, true)
 		var corners := [
 			[ring.position, Vector2(mark, 0), Vector2(0, mark)],
 			[Vector2(ring.end.x, ring.position.y), Vector2(-mark, 0), Vector2(0, mark)],
@@ -581,33 +623,61 @@ func _draw_candidate_marks(color: Color) -> void:
 		]
 		for corner: Variant in corners:
 			var origin: Vector2 = corner[0]
-			draw_line(origin, origin + Vector2(corner[1]), color, width * 1.2, true)
-			draw_line(origin, origin + Vector2(corner[2]), color, width * 1.2, true)
+			draw_line(origin, origin + Vector2(corner[1]), color, width * 1.6, true)
+			draw_line(origin, origin + Vector2(corner[2]), color, width * 1.6, true)
 
 
-## 命中候选的呼吸描边：金色随 `aim-pulse` 起伏。
+## 把目标框贴图按四角分别画成固定边长的角标；`alpha` 控制候选/选中亮度。
+func _draw_corner_marks(rect: Rect2, texture: Texture2D, alpha: float, scale: float) -> void:
+	if rect.size == Vector2.ZERO or alpha <= 0.0:
+		return
+	var texture_size := texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return
+	var mark := float(UITheme.stage_metric("aim-mark-size")) * scale
+	var inner := rect.grow(-UITheme.factor("aim-mark-inset", 3.0))
+	if mark <= 0.0 or inner.size.x <= 0.0 or inner.size.y <= 0.0:
+		return
+	mark = minf(mark, minf(inner.size.x, inner.size.y) * 0.5)
+	var source_size := texture_size * CORNER_SOURCE_RATIO
+	var source_tail := texture_size - source_size
+	var modulate := UITheme.alpha("color-white", clampf(alpha, 0.0, 1.0))
+	var corners := [
+		[inner.position, Vector2.ZERO],
+		[Vector2(inner.end.x - mark, inner.position.y), Vector2(source_tail.x, 0.0)],
+		[Vector2(inner.position.x, inner.end.y - mark), Vector2(0.0, source_tail.y)],
+		[inner.end - Vector2(mark, mark), source_tail],
+	]
+	for corner: Variant in corners:
+		var dest_position: Vector2 = corner[0]
+		var source_position: Vector2 = corner[1]
+		draw_texture_rect_region(
+			texture,
+			Rect2(dest_position, Vector2(mark, mark)),
+			Rect2(source_position, source_size),
+			modulate,
+		)
+
+
+## 命中候选的呼吸角标：放大一档、提亮并按 `aim-pulse` 起伏。
 func _draw_hover_outline(rect: Rect2, color: Color) -> void:
 	if rect.size == Vector2.ZERO:
 		return
-	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
-	if frame != null:
-		var frame_period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
-		var frame_pulse := 0.55 + 0.45 * (0.5 + 0.5 * sin(_time * TAU / frame_period))
-		draw_rect(rect, UITheme.fade(color, 0.10), true)
-		draw_texture_rect(
-			frame, rect.grow(-CANDIDATE_INSET), false, UITheme.alpha("color-white", frame_pulse)
-		)
-		return
 	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
 	var pulse := 0.55 + 0.45 * (0.5 + 0.5 * sin(_time * TAU / period))
-	# 命中候选：卡面压一层冷色微光，里侧描边加粗一档；不向外扩，尺寸看起来不变。
+	# 命中候选：卡面压一层冷色微光，角标在候选态之上再放大提亮。
 	draw_rect(rect, UITheme.fade(color, 0.10), true)
+	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
+	if frame != null:
+		var scale := UITheme.factor("aim-selected-scale", 1.14) * (1.0 + 0.04 * pulse)
+		_draw_corner_marks(rect, frame, 0.72 + 0.28 * pulse, scale)
+		return
 	var ring := rect.grow(-CANDIDATE_INSET)
 	draw_rect(ring, UITheme.fade(color, 0.45 * pulse), false, 5.0, true)
 	draw_rect(ring, UITheme.fade(color, pulse), false, 2.5, true)
 
 
-func _draw_arrow_head(points: PackedVector2Array, color: Color) -> void:
+func _draw_arrow_head(points: PackedVector2Array, color: Color, use_texture_color: bool) -> void:
 	if points.size() < 2:
 		return
 	var tip := points[points.size() - 1]
@@ -617,14 +687,20 @@ func _draw_arrow_head(points: PackedVector2Array, color: Color) -> void:
 		return
 	var arrow := GamePackArt.texture(GamePackArt.AIM_ARROW)
 	if arrow != null:
-		var length := UITheme.factor("aim-mark-length", 8.0) * 2.2
-		var arrow_size := Vector2(length * 2.0, length)
+		var texture_size := arrow.get_size()
+		if texture_size.x <= 0.0:
+			return
+		var length := float(UITheme.stage_metric("aim-arrow-length"))
+		var arrow_size := Vector2(length, length * texture_size.y / texture_size.x)
+		var modulate := (
+			UITheme.color("color-white") if use_texture_color else UITheme.color("color-text-muted")
+		)
 		draw_set_transform(tip, direction.angle(), Vector2.ONE)
-		draw_texture_rect(arrow, Rect2(-arrow_size * 0.5, arrow_size), false)
+		draw_texture_rect(arrow, Rect2(-arrow_size * 0.5, arrow_size), false, modulate)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	# 实心三角箭头 + 中脊高光：和卡框的倒角用同一套光照语言。
-	var length := UITheme.factor("aim-mark-length", 8.0) * 1.6
+	var length := float(UITheme.stage_metric("aim-arrow-length")) * 0.7
 	var back := tip - direction * length
 	var side := direction.rotated(PI * 0.5) * length * 0.45
 	draw_colored_polygon(PackedVector2Array([tip, back + side, back - side]), color)
@@ -633,8 +709,8 @@ func _draw_arrow_head(points: PackedVector2Array, color: Color) -> void:
 
 ## 无效落点的红色叉号：替换箭头延续到指针后的终点标记。
 func _draw_cross(point: Vector2, color: Color) -> void:
-	var size := UITheme.factor("aim-cross", 6.0)
-	var width := UITheme.factor("aim-outline-width", 2.0)
+	var size := UITheme.factor("aim-cross", 8.0)
+	var width := UITheme.factor("aim-cross-width", 3.0)
 	draw_line(point + Vector2(-size, -size), point + Vector2(size, size), color, width, true)
 	draw_line(point + Vector2(-size, size), point + Vector2(size, -size), color, width, true)
 

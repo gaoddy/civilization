@@ -153,17 +153,22 @@
 | `profile-placement-width` | 88 | 个人主页战绩行「第 N 名」列最小宽度；手机 76 |
 | `profile-delta-width` | 72 | 个人主页战绩行积分变化列最小宽度；手机 64 |
 | `profile-after-width` | 88 | 个人主页战绩行结算后积分列最小宽度；手机 76 |
-| `aim-arc-width` | 2.5 | 选目标弧线与角标的线宽 |
-| `aim-dash` / `aim-gap` | 10 / 6 | 弧线虚线段长与间隔 |
+| `aim-arc-width` | 3.5 | 选目标引导线与回退角标的线宽 |
+| `aim-arc-underlay` | 0.34 | 引导线深色底衬透明度，底衬宽度为线宽的 3 倍 |
+| `aim-dash` / `aim-gap` | 26 / 12 | 引导线段长与间隔 |
 | `aim-dot-radius` | 2.5 | 弧线上流动光点的半径 |
 | `aim-flow-speed` | 0.55 | 光点沿弧线循环的速度（每秒圈数） |
-| `aim-source-radius` | 12 | 弧线起点圆环半径，起点为技能按钮或入场随从中心 |
-| `aim-mark-length` / `aim-mark-inset` | 8 / 3 | 候选卡四角角标的臂长与向内收的距离 |
-| `aim-outline-width` | 2 | 命中候选呼吸描边的线宽 |
-| `aim-pulse` | 1.2 | 命中候选描边的呼吸周期（秒） |
-| `aim-cross` | 6 | 无效落点叉号的半边长 |
+| `aim-source-radius` | 14 | 弧线起点圆环半径，起点为技能按钮或入场随从中心 |
+| `aim-mark-size` | 30 | 候选与选中角标的绘制边长；手机 24（`-compact`） |
+| `aim-candidate-alpha` | 0.62 | 候选态角标透明度 |
+| `aim-selected-scale` | 1.14 | 选中态角标相对候选态的放大倍数 |
+| `aim-arrow-length` | 44 | 指向箭头沿切线方向的长度；手机 36（`-compact`） |
+| `aim-mark-length` / `aim-mark-inset` | 8 / 3 | 回退 L 形角标的臂长与向内收的距离 |
+| `aim-outline-width` | 2 | 回退命中态呼吸描边的线宽 |
+| `aim-pulse` | 1.2 | 选中角标的呼吸周期（秒） |
+| `aim-cross` / `aim-cross-width` | 8 / 3 | 无效落点叉号的半边长与线宽 |
 
-- 瞄准相关令牌都是小数，统一用 `UITheme.factor` 读取；颜色只用语义层的 `color-accent`、`color-text-muted`、`color-danger`。
+- 瞄准相关整数边长用 `UITheme.stage_metric`（手机取 `<name>-compact`），小数用 `UITheme.factor`；颜色只用语义层的 `color-accent`、`color-text-muted`、`color-danger`，贴图自带本包方言色。
 - 数值牌 `StatPlate` 只覆盖卡面攻击与血量：边长由调用方传入 `card-corner-side`（桌面 20、手机 18），字号只决定字形不决定牌面尺寸。圆形角标 `CornerBadge` 承担费用与时代：卡面费用取同一边长，其他容器按容器尺寸推导（图标按钮约按钮短边 3/8、随从技能角标取按钮短边收一档 12–20），费用牌深色圆边固定 2px。
 
 ### 5.1 手机基准紧凑值
