@@ -38,6 +38,7 @@
 | `client/ui/art.gd`（`UIArt`） | 图片取用与铺层（`texture` / `layer`） |
 | `client/ui/business/avatar.gd`（`Avatar`）、`client/ui/base/hp_bar.gd`（`HpBar`）、`client/ui/business/skill_list.gd`（`SkillList`） | 单组件：头像块、血量条、技能列表 |
 | `client/ui/base/selectable_box.gd`（`SelectableBox`） | 可选项框：内容容器、常态 / 悬停 / 选中描边与框内点击；见 [components/selectable-box.md](components/selectable-box.md) |
+| `client/ui/base/selectable_rim.gd`（`SelectableRim`） | 可选外圈：内容外侧空隙、可选态呼吸、悬停流光与目标四角角标；见 [components/selectable-rim.md](components/selectable-rim.md) |
 | `client/ui/base/icons.gd`（`Icons`） | 代码绘制的矢量图标；清单与绘制约定见 [icons.md](icons.md) |
 | `client/text/zh-Hans.csv`、`client/text/en.csv` | 运行时文本表：默认语言含卡牌与技能名称、效果、枚举展示、错误与页面文案；英文只含界面文案，内容文本回退简体中文；来源与取用规则见 [client.md](../../technical/client/client.md)「国际化与文本表」 |
 
@@ -70,6 +71,7 @@
 | 方角工具栏按钮 | 基础 | `ToolbarButton`（`client/ui/base/toolbar_button.gd`） | [components/toolbar-button.md](components/toolbar-button.md) |
 | 卡片容器 | 基础 | `UIControls.card_panel` | [components/card-panel.md](components/card-panel.md) |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [components/selectable-box.md](components/selectable-box.md) |
+| 可选外圈 | 基础 | `SelectableRim`（`client/ui/base/selectable_rim.gd`） | [components/selectable-rim.md](components/selectable-rim.md) |
 | 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [components/popup-layer.md](components/popup-layer.md) |
 | 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | [components/README.md](components/README.md) |
 | 页头 | 基础 | `PageHeader`（`client/ui/base/page_header.gd`） | [components/README.md](components/README.md) |

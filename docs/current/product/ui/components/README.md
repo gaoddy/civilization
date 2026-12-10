@@ -30,6 +30,7 @@
 | 卡面四角容器 | 业务 | `CardCornerLayer`（`client/ui/business/card_corner_layer.gd`） | [tokens.md](../tokens.md) |
 | 圆形角标 | 基础 | `CornerBadge`（`client/ui/base/corner_badge.gd`）与 `EraGlyph`（时代变体，`client/ui/base/era_glyph.gd`） | 本文件 |
 | 可选项框 | 基础 | `SelectableBox`（`client/ui/base/selectable_box.gd`） | [selectable-box.md](selectable-box.md) |
+| 可选外圈 | 基础 | `SelectableRim`（`client/ui/base/selectable_rim.gd`） | [selectable-rim.md](selectable-rim.md) |
 | 座位项 | 页面 | `GameSeatItem`（`client/pages/game/game_seat_item.gd`） | [game-seat-item.md](game-seat-item.md) |
 | 弹出层外壳 | 基础 | `PopupLayer`（`client/ui/base/popup_layer.gd`） | [popup-layer.md](popup-layer.md) |
 | 表单行 | 基础 | `FormField`（`client/ui/base/form_field.gd`） | 本文件 |
@@ -98,7 +99,8 @@
 - `GameAimLayer` 由对局页实例化并挂载，承接技能与战吼的选目标手势；全屏但忽略鼠标，只有瞄准期间临时接管按下与抬起。
 - `DetailLayer` 统一承载商店、座位、售货员、英雄与随从详情；对局页选英雄覆盖层的 `HeroPickDetailLayer` 继承它，只覆盖内容与定位。座位详情由 `SeatDetailSection` 渲染身份、叠字的生命条与无标题对战记录，面板宽度按类别取 `seat-detail-width`（座位）或 `detail-panel-width`（其余）。
 - 长按判定由 `LongPressTracker`（`client/ui/base/long_press.gd`）承担，详情层与选英雄覆盖层共用同一套 450ms 阈值与 8 画布单位的位移取消距离。
-- 可选项框由 `SelectableBox`（`client/ui/base/selectable_box.gd`）承担内容承载、常态 / 悬停 / 选中三态描边与框内点击；`HeroPickCard` 与 `GalleryCardTile` 继承它，分别使用外扩与内联两种选中描边。
+- 可选项框由 `SelectableBox`（`client/ui/base/selectable_box.gd`）承担内容承载、常态 / 悬停 / 选中三态描边与框内点击；`GalleryCardTile` 使用内联选中描边，`HeroPickCard` 使用 `Outline.NONE` 把选中态交给可选外圈。
+- 可选外圈由 `SelectableRim`（`client/ui/base/selectable_rim.gd`）承担内容外侧空隙、可选态呼吸、悬停流光与目标态四角角标；对局页经 `GameSelectableRim` 取资源包线色与角标参数，商店 / 棋盘 / 手牌卡、技能与操作按钮、结束招募、工具组、选英雄候选等可点或可触达控件统一使用它。
 - 头像框由 `AvatarFrame`（`client/ui/base/avatar_frame.gd`）承担圆角头像裁切、头像之上的圆角描边与首字回退；`GameHeroCard` 继承它，业务内容（生命牌）挂在 `content()`；`Avatar` 与 `GamePortrait` 同样基于它，满宽贴底的名字条挂在 `clipped_content()`。
 - 玩家头像由 `UserAvatar`（`client/ui/business/user_avatar.gd`）承担：按头像 id 取 `ua_<id>.png`，空 id 或缺失回退默认头像，不显示名字首字；账号页、大厅玩家卡、房间座位、个人主页、排行榜与社交列表共用。
 - 弹出层外壳由 `PopupLayer`（`client/ui/base/popup_layer.gd`）承担遮罩、居中 / 锚点 / 四向贴边定位与点击遮罩关闭；`InvitePopup`、`FriendsPanel`、`GameChoiceOverlay`、`CombatIntro` 与图鉴筛选面板 `GalleryFilterPanel` 继承它，内容仍由各自构建。

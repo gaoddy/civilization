@@ -90,6 +90,8 @@ func _build_choice(kind: String, item: String, index: int) -> Button:
 	for state: Variant in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, _choice_style(state))
 	button.pressed.connect(_on_choice_pressed.bind(index))
+	var rim := GameSelectableRim.attach(button, {"radius": UITheme.radius("radius-md")})
+	rim.set_available(true)
 	if kind == "discover":
 		_add_card_face(button, item)
 		button.accessibility_name = CardDB.display_text(item)
@@ -108,10 +110,11 @@ func _add_card_face(button: Button, card_id: String) -> void:
 		"health": entry.get("health"),
 	}, self)
 	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	face.offset_left = FACE_INSET
-	face.offset_top = FACE_INSET
-	face.offset_right = -FACE_INSET
-	face.offset_bottom = -FACE_INSET
+	var inset := FACE_INSET + float(UITheme.stage_metric("selectable-gutter"))
+	face.offset_left = inset
+	face.offset_top = inset
+	face.offset_right = -inset
+	face.offset_bottom = -inset
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(face)
 
@@ -123,8 +126,9 @@ func _add_option_label(button: Button, option: String) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.offset_left = UITheme.space("space-sm")
-	label.offset_right = -UITheme.space("space-sm")
+	var inset := UITheme.space("space-sm") + UITheme.stage_metric("selectable-gutter")
+	label.offset_left = inset
+	label.offset_right = -inset
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
 

@@ -15,12 +15,25 @@ var drag_allowed := false:
 	set(value):
 		drag_allowed = value
 		_sync_guide()
+		_sync_rim()
 
 ## 是否启用引导流光；商店卡开启，棋盘卡保持关闭。
 var guide := false:
 	set(value):
 		guide = value
 		_sync_guide()
+
+## 可选外圈；由构建方在设置面板样式后调用 `install_rim()` 挂上。
+var rim: SelectableRim = null
+
+
+## 挂可选外圈并把面板内容向内收出空隙；同一实例只执行一次。
+func install_rim(opts: Dictionary = {}) -> SelectableRim:
+	if rim != null:
+		return rim
+	rim = GameSelectableRim.attach_panel(self, opts)
+	_sync_rim()
+	return rim
 
 
 func _ready() -> void:
@@ -42,3 +55,9 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 func _sync_guide() -> void:
 	if guide:
 		FrameMaterial.set_guide(self, drag_allowed)
+
+
+## 可选态跟随「现在能不能拖」，与拖拽起手同一判定。
+func _sync_rim() -> void:
+	if rim != null:
+		rim.set_available(drag_allowed)

@@ -28,6 +28,8 @@ func _init() -> void:
 	add_child(_tile)
 	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"guide": false})
 	FrameMaterial.set_guide_preference(self, false)
+	# 只读可触达：悬停时外圈提亮，不参与可选态呼吸。
+	GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-sm")})
 
 
 func _sync_icon() -> void:

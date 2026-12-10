@@ -140,17 +140,23 @@ static func draw_corners(
 	texture: Texture2D,
 	style: Dictionary,
 	time: float,
-	hovered: bool
+	hovered: bool,
+	mark_size := -1.0,
+	inset := -1.0
 ) -> void:
 	if canvas == null or texture == null or rect.size == Vector2.ZERO:
 		return
 	var texture_size := texture.get_size()
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		return
-	var inner := rect.grow(-CORNER_INSET)
+	var inner := rect.grow(-(CORNER_INSET if inset < 0.0 else inset))
 	if inner.size.x <= 0.0 or inner.size.y <= 0.0:
 		return
-	var base_mark := float(UITheme.stage_metric("aim-mark-size"))
+	var base_mark := (
+		float(UITheme.stage_metric("aim-mark-size"))
+		if mark_size <= 0.0
+		else mark_size
+	)
 	if hovered:
 		base_mark *= float(style.get("hover_scale", 1.14)) * (1.0 + 0.04 * hover_pulse(style, time))
 	base_mark = minf(base_mark, minf(inner.size.x, inner.size.y) * 0.5)
@@ -188,14 +194,20 @@ static func draw_fallback_corners(
 	color: Color,
 	style: Dictionary,
 	time: float,
-	hovered: bool
+	hovered: bool,
+	mark_size := -1.0,
+	inset := -1.0
 ) -> void:
 	if canvas == null or rect.size == Vector2.ZERO:
 		return
-	var inner := rect.grow(-CORNER_INSET)
+	var inner := rect.grow(-(CORNER_INSET if inset < 0.0 else inset))
 	if inner.size.x <= 0.0 or inner.size.y <= 0.0:
 		return
-	var mark := float(UITheme.stage_metric("aim-mark-size")) * 0.55
+	var mark := (
+		float(UITheme.stage_metric("aim-mark-size")) * 0.55
+		if mark_size <= 0.0
+		else mark_size
+	)
 	mark = minf(mark, minf(inner.size.x, inner.size.y) * 0.5)
 	var width := UITheme.factor("aim-arc-width", 3.5) * 1.6
 	var weights := weights(style, time)

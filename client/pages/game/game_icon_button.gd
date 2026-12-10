@@ -33,6 +33,9 @@ var uses_visible := false:
 		_refresh_uses_badge()
 var active := false
 
+## 可选外圈：可用态按 `disabled` 切换，目标态由瞄准层设置。
+var rim: SelectableRim = null
+
 var _tile: IconTile = null
 var _cost_badge: CornerBadge = null
 var _uses_badge: Label = null
@@ -58,6 +61,12 @@ func _init(
 	_tile = IconTile.new()
 	_tile.name = "IconTile"
 	add_child(_tile)
+	# 可选外圈：图标向内收出空隙，外圈画在按钮边缘与图标之间。
+	SelectableRim.inset_child(_tile, float(UITheme.stage_metric("selectable-gutter")))
+	rim = GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-sm")})
+	# 按钮的 `disabled` 是内建属性，没有变更信号；可用态在每帧同步，
+	# 只在状态变化时触发外圈重绘，按钮数量很小。
+	set_process(true)
 	# 图标按钮自带框体材质：商店操作与英雄技能共用同一套边框，
 	# 动态重建的技能按钮在创建时就有边框；对局页内图标按钮不参与引导流光。
 	# 商店操作按钮改用资源包边框贴图时，贴图层替代框体材质。
@@ -133,10 +142,21 @@ func set_active(value: bool) -> void:
 	queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	_sync_rim()
+
+
 func _draw() -> void:
 	_sync_disabled_visual()
+	_sync_rim()
 	if _tile != null:
 		_tile.icon_color = _icon_color()
+
+
+## 技能/操作按钮的可用态与 `disabled` 同步；外圈不拦截按钮自身的按下与瞄准。
+func _sync_rim() -> void:
+	if rim != null:
+		rim.set_available(not disabled)
 
 
 func _icon_color() -> Color:

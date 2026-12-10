@@ -62,6 +62,17 @@ func _init() -> void:
 	_apply_styles()
 
 
+## 头像、描边与内容整体向内收，给外部可选外圈留出空隙；外框尺寸不变。
+func set_gutter(gutter: float) -> void:
+	for node: Control in [_clip, _border, _content]:
+		if node == null:
+			continue
+		node.offset_left = gutter
+		node.offset_top = gutter
+		node.offset_right = -gutter
+		node.offset_bottom = -gutter
+
+
 ## 设置封面底色与描边色；圆角与描边宽度取组件固定规则。
 func configure(cover_color: Color, border_color: Color) -> void:
 	_cover_color = cover_color

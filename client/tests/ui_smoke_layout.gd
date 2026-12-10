@@ -148,7 +148,7 @@ func _check_control_defaults() -> void:
 	default_margin.free()
 
 
-## 对局页英雄卡封面：方形头像铺满整张方形卡，手机档位 64×64。
+## 对局页英雄卡封面：方形头像铺满可选外圈以内的区域，手机档位 64×64。
 func _check_hero_cover_art() -> void:
 	ScreenProfile.set_device_for_test(ScreenProfile.DEVICE_PHONE)
 	var card := GameHeroCard.new()
@@ -162,8 +162,12 @@ func _check_hero_cover_art() -> void:
 	if art != null:
 		_check(art.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED,
 			"英雄卡封面应裁切铺满，当前拉伸模式 %d" % art.stretch_mode)
-		_check(art.size.x >= card.size.x - 4.0 and art.size.y >= card.size.y - 4.0,
-			"英雄卡封面应铺满整卡，封面 %s，卡 %s" % [str(art.size), str(card.size)])
+		var gutter := float(UITheme.stage_metric("selectable-gutter"))
+		_check(
+			art.size.x >= card.size.x - gutter * 2.0 - 1.0
+			and art.size.y >= card.size.y - gutter * 2.0 - 1.0,
+			"英雄卡封面应铺满可选外圈以内的区域，封面 %s，卡 %s" % [str(art.size), str(card.size)],
+		)
 	card.queue_free()
 	await get_tree().process_frame
 

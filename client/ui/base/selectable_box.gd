@@ -15,6 +15,8 @@ enum Outline {
 	INLINE,
 	## 选中时在面板外扩出一圈 2px 强调色描边，面板本身不变。
 	OUTER,
+	## 不画选中描边：选中态由外部 `SelectableRim` 的四角角标承担。
+	NONE,
 }
 
 ## 点击判定阈值：按下与松开的画布坐标位移不超过该值才算点击。
@@ -102,6 +104,10 @@ func _apply_style() -> void:
 	if _base_style == null:
 		return
 	var box: StyleBoxFlat = _base_style.duplicate()
+	if _outline == Outline.NONE:
+		# 选中与悬停由外部外圈表达，面板始终保持底板原样。
+		add_theme_stylebox_override("panel", box)
+		return
 	if _outline == Outline.INLINE and selected:
 		box.border_color = UITheme.color("color-accent")
 		box.set_border_width_all(SELECTED_BORDER_WIDTH)

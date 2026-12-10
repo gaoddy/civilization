@@ -217,6 +217,7 @@ func _refresh_shop(state: GameUiState) -> void:
 		var panel := ShopCard.new()
 		panel.name = "ShopSlot%d" % index
 		panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
+		panel.install_rim()
 		panel.custom_minimum_size = Vector2(UITheme.stage_metric("minion-card-width"), UITheme.stage_metric("minion-card-height"))
 		panel.payload = {
 			"epoch": state.epoch,

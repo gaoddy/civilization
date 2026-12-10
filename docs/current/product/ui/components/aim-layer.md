@@ -44,8 +44,8 @@
 | 引导线 | 二次贝塞尔，控制点在中垂线向上弯曲，弯曲比例 `aim-bend` = 0.22；先铺 `color-bg` 底衬（`aim-arc-underlay`、3 倍线宽），再按 `aim-dash` / `aim-gap` 沿弧重复 `aim_guide_line.png`，每段按切线旋转、高度取源图比例；缺图时画方言色虚线，线宽 `aim-arc-width` |
 | 流动光点 | 沿弧线等距 3 个，按 `aim-flow-speed` 循环前进，半径 `aim-dot-radius` |
 | 起点圆环 | 技能按钮或入场随从中心，半径 `aim-source-radius`；待选模式逐帧按来源卡当前矩形校准，布局落定前后都从卡片起画；触控端按下前也显示 |
-| 候选角标 | 每张候选卡四角向内收 `aim-mark-inset` 的角标，边长 `aim-mark-size`（手机 `-compact`），透明度 `aim-candidate-alpha`；贴图按四角分别取角区绘制，不随卡面比例拉伸；缺图时画 L 形线，臂长 `aim-mark-length`；进入瞄准即全部显示，不依赖指针 |
-| 选中角标 | 指针所在候选的同一组四角标放大 `aim-selected-scale`、提亮并按 `aim-pulse` 呼吸，卡面叠一层冷色微光；缺图时用 `aim-outline-width` 描边 |
+| 候选角标 | 由候选卡自己的 [可选外圈](selectable-rim.md) 目标态绘制，画在卡面外侧空隙；边长 `selectable-mark-size`（手机 `-compact`），明暗与推进取当前包 `AimMarkStyle`；进入瞄准即全部显示，不依赖指针 |
+| 选中角标 | 指针所在候选置 `set_target_hovered(true)`，同一组四角标放大提亮并按包参数呼吸，卡面由本层叠一层冷色微光 |
 | 指向箭头 | 按 `aim-arrow-length`（手机 `-compact`）缩放贴图并沿切线旋转；无效落点用 `color-text-muted` 调制贴图 |
 | 无效终点 | 按住但未命中时引导线转 `color-text-muted`，指针处画 `color-danger` 叉（`aim-cross`，线宽 `aim-cross-width`） |
 

@@ -19,6 +19,9 @@ func _init() -> void:
 	var side := UITheme.stage_metric("hero-card-size")
 	custom_minimum_size = Vector2(side, side)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# 头像与生命牌向内收出可选外圈的空隙；悬停详情仍由页面登记。
+	set_gutter(float(UITheme.stage_metric("selectable-gutter")))
+	GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-md")})
 
 	_build_hp_plate()
 	refresh("", 0, 0)

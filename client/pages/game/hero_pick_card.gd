@@ -7,6 +7,8 @@ extends SelectableBox
 ## 宽度由候选行给出：桌面取 `hero-detail-width`，手机档位按同一令牌缩放。
 
 var _card_size := Vector2.ZERO
+## 选中四角角标由可选外圈承担，`SelectableBox` 只保留点击与悬停判定。
+var _rim: SelectableRim = null
 
 var hero_id := ""
 var locked := false
@@ -27,10 +29,21 @@ func setup(id: String, is_selected: bool, is_locked: bool) -> void:
 	_build()
 	set_selected(is_selected)
 	set_locked(is_locked)
+	if _rim != null:
+		_rim.set_available(not is_locked)
+
+
+## 选中态改写为外圈四角角标：不再使用 `SelectableBox` 的外扩描边。
+func set_selected(value: bool) -> void:
+	selected = value
+	if _rim != null:
+		_rim.set_target(value)
 
 
 func set_locked(value: bool) -> void:
 	locked = value
+	if _rim != null:
+		_rim.set_available(not value)
 	if content() == null:
 		return
 	var alpha := UITheme.opacity("opacity-dim") if value else 1.0
@@ -48,14 +61,16 @@ func _build() -> void:
 	_built = true
 
 	var base_style := UITheme.panel_style("raised")
-	# 封面要铺满整张卡：面板样式默认带 `space-lg` 内边距，会把封面缩进一圈。
-	base_style.set_content_margin_all(0)
-	# 候选卡保持直角，外扩选中框也随之走直角，不被铺满的卡面遮住四角。
+	# 封面与卡边之间留出可选外圈的空隙；外框占位仍取候选行给出的卡片尺寸。
+	var gutter := float(UITheme.stage_metric("selectable-gutter"))
+	base_style.set_content_margin_all(gutter)
+	# 候选卡保持直角，四角角标随卡片走直角，不被铺满的卡面遮住四角。
 	base_style.set_corner_radius_all(0)
-	configure(base_style, SelectableBox.Outline.OUTER, not ScreenProfile.is_touch())
+	configure(base_style, SelectableBox.Outline.NONE, not ScreenProfile.is_touch())
+	_rim = GameSelectableRim.attach(self, {"radius": 0.0})
 
 	var stack := content()
-	stack.custom_minimum_size = _card_size
+	stack.custom_minimum_size = _card_size - Vector2(gutter * 2.0, gutter * 2.0)
 
 	var entry := CardDB.hero(hero_id)
 	var playstyle := CardDB.primary_playstyle(entry)

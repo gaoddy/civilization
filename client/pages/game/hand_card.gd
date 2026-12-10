@@ -14,6 +14,19 @@ var payload: Dictionary = {}
 var drag_allowed := false:
 	set(value):
 		drag_allowed = value
+		_sync_rim()
+
+## 可选外圈；由手牌行在设置面板样式后调用 `install_rim()` 挂上。
+var rim: SelectableRim = null
+
+
+## 挂可选外圈并把面板内容向内收出空隙；同一实例只执行一次。
+func install_rim(opts: Dictionary = {}) -> SelectableRim:
+	if rim != null:
+		return rim
+	rim = GameSelectableRim.attach_panel(self, opts)
+	_sync_rim()
+	return rim
 
 ## 拖拽真正开始时同步发出，供手牌槽在复制预览之前复位悬停缩放。
 signal drag_started
@@ -93,3 +106,9 @@ func _accepted_target(data: Variant) -> Dictionary:
 		if str(candidate.get("zone", "")) == "hand" and str(candidate.get("id", "")) == own_id:
 			return candidate
 	return {}
+
+
+## 可选态跟随「现在能不能拖」，与拖拽起手同一判定。
+func _sync_rim() -> void:
+	if rim != null:
+		rim.set_available(drag_allowed)

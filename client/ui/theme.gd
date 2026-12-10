@@ -344,6 +344,14 @@ const SCENARIO := {
 	"aim-pulse": 1.2,
 	"aim-cross": 8.0,
 	"aim-cross-width": 3.0,
+	# 可选外圈：内容向内收出的留白、外圈线宽、目标四角标与呼吸/流光周期。
+	"selectable-gutter": 4,
+	"selectable-rim-width": 2.0,
+	"selectable-rim-width-hover": 2.5,
+	"selectable-mark-size": 10,
+	"selectable-mark-size-compact": 8,
+	"selectable-pulse": 2.0,
+	"selectable-flow": 1.8,
 	# 技能列表标题行的方形技能图标边长。
 	"skill-icon-size": 24,
 }

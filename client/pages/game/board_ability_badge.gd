@@ -20,6 +20,8 @@ var can_use := true:
 
 var _cost_plate: CornerBadge = null
 var _uses_label: Label = null
+## 可选外圈：主动技能可用时呼吸，不可用时收起。
+var _rim: SelectableRim = null
 
 
 func _init() -> void:
@@ -29,7 +31,9 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, UITheme.hit_small())
 	_apply_styles()
 	_build_plates()
+	_rim = GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-sm")})
 	resized.connect(_layout_plates)
+	_sync_enabled()
 
 
 ## 按注入字段刷新牌面、无障碍名与可用状态；尺寸由调用方按卡片空间设置。
@@ -44,6 +48,8 @@ func refresh() -> void:
 
 func _sync_enabled() -> void:
 	disabled = not can_use
+	if _rim != null:
+		_rim.set_available(can_use)
 	# 牌面是子节点，不随按钮的禁用样式变化；整枚压暗，与图标按钮的禁用表现一致。
 	var tint := (
 		UITheme.alpha("color-white", UITheme.opacity("opacity-dim"))

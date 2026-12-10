@@ -167,6 +167,12 @@
 | `aim-outline-width` | 2 | 回退命中态呼吸描边的线宽 |
 | `aim-pulse` | 1.2 | 选中角标的呼吸周期（秒） |
 | `aim-cross` / `aim-cross-width` | 8 / 3 | 无效落点叉号的半边长与线宽 |
+| `selectable-gutter` | 4 | 可选外圈内容内缩量与描边落点；三端同一值 |
+| `selectable-rim-width` | 2 | 可选态外圈线宽 |
+| `selectable-rim-width-hover` | 2.5 | 悬停态外圈线宽 |
+| `selectable-mark-size` | 10 | 目标态四角角标边长；手机 8（`-compact`） |
+| `selectable-pulse` | 2.0 | 可选态外圈呼吸周期（秒） |
+| `selectable-flow` | 1.8 | 悬停流光沿外圈走一圈的周期（秒） |
 
 - 瞄准相关整数边长用 `UITheme.stage_metric`（手机取 `<name>-compact`），小数用 `UITheme.factor`；颜色只用语义层的 `color-accent`、`color-text-muted`、`color-danger`，贴图自带本包方言色。
 - 数值牌 `StatPlate` 只覆盖卡面攻击与血量：边长由调用方传入 `card-corner-side`（桌面 20、手机 18），字号只决定字形不决定牌面尺寸。圆形角标 `CornerBadge` 承担费用与时代：卡面费用取同一边长，其他容器按容器尺寸推导（图标按钮约按钮短边 3/8、随从技能角标取按钮短边收一档 12–20），费用牌深色圆边固定 2px。

@@ -22,6 +22,8 @@ var _pressed := false
 
 var _label: Label = null
 var _button: Button = null
+## 可选外圈：结束招募可用时显示，战斗与不可用时收起。
+var _rim: SelectableRim = null
 ## 有底板时翻转按钮改为半透明强调色，底板始终可见；缺图时保持主题主按钮。
 var _has_plate := false
 ## 底板可读内容区尺寸：三种形态的文字都按它收紧字号。
@@ -87,6 +89,8 @@ func _init(
 	_button.visible = false
 	add_child(_button)
 	_refresh_flip_style()
+	_rim = GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-sm")})
+	_sync_rim()
 
 
 ## 当前形态：由战斗中标记与悬停翻转共同决定。
@@ -167,6 +171,13 @@ func _apply() -> void:
 	if not flipped:
 		_pressed = false
 	_refresh_flip_style()
+	_sync_rim()
+
+
+## 结束招募可用时外圈呼吸；战斗、已结束招募与断开时不显示。
+func _sync_rim() -> void:
+	if _rim != null:
+		_rim.set_available(not _combat and _flippable and not _button.disabled)
 
 
 func _on_mouse_entered() -> void:

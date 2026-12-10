@@ -32,6 +32,8 @@ func setup(id: String) -> void:
 	set_meta("player_id", id)
 	configure(_frame_style(_is_self()), SelectableBox.Outline.INLINE, false)
 	FrameMaterial.apply(self, FrameMaterial.Style.BEVEL, {"tint": _brass_tint(_is_self())})
+	# 只读可触达：悬停时在倒角框内侧再提亮一圈，不参与可选态呼吸。
+	GameSelectableRim.attach(self, {"radius": UITheme.radius("radius-md")})
 	_seat = content()
 	mouse_entered.connect(set_hovered.bind(true))
 	mouse_exited.connect(set_hovered.bind(false))

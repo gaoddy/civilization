@@ -43,8 +43,6 @@ const SPOTLIGHT_ALPHA := 0.42
 const SPOTLIGHT_GLOW := 0.05
 ## 「选择目标」提示与候选区顶边的间距。
 const HINT_GAP := 10.0
-## 候选选中描边相对卡片内缩的距离：只画在卡片里侧，不改变卡片看上去的尺寸。
-const CANDIDATE_INSET := 2.0
 
 var _mode := Mode.NONE
 ## 当前资源包的角标动画参数；进入瞄准时按包解析一次。
@@ -57,6 +55,8 @@ var _pointer_valid := false
 var _pressed := false
 var _touch_index := -1
 var _hovered: Dictionary = {}
+## 当前目标候选的外圈：进入瞄准时为候选置目标态，退出时逐个清除。
+var _rim_targets: Array[SelectableRim] = []
 var _time := 0.0
 ## 待选/技能时的「选择目标」提示：浮在候选区上方，不接收鼠标。
 var _hint: Label = null
@@ -131,7 +131,8 @@ func begin_pending(source_minion_id: String, candidates: Array) -> void:
 	_pointer_valid = not ScreenProfile.is_touch()
 	_pressed = false
 	_touch_index = -1
-	_hovered = {}
+	# 触控端按下前没有指针，也要先把候选卡置为目标态；角标不依赖指针。
+	_update_hover()
 	queue_redraw()
 
 
@@ -151,6 +152,7 @@ func clear() -> void:
 	_pressed = false
 	_touch_index = -1
 	_hovered = {}
+	_clear_rim_targets()
 	queue_redraw()
 
 
@@ -247,15 +249,56 @@ func _set_pointer(point: Vector2) -> void:
 
 func _update_hover() -> void:
 	_hovered = {}
-	if not _pointer_valid:
-		return
+	if _pointer_valid:
+		for candidate: Variant in _candidates:
+			if not (candidate is Dictionary):
+				continue
+			var rect := _candidate_rect(candidate)
+			if rect.size != Vector2.ZERO and rect.has_point(_pointer):
+				_hovered = candidate
+				break
+	_sync_candidate_rims()
+
+
+## 候选态与命中态交给候选卡自己的可选外圈：四角角标画在卡片留白里，
+## 本层只保留压暗、引导线与箭头。
+func _sync_candidate_rims() -> void:
+	var next: Array[SelectableRim] = []
+	var hovered_rim: SelectableRim = null
 	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
-		var rect := _candidate_rect(candidate)
-		if rect.size != Vector2.ZERO and rect.has_point(_pointer):
-			_hovered = candidate
-			return
+		var item: Dictionary = candidate
+		var control := _find_control(str(item.get("zone", "")), str(item.get("id", "")))
+		var rim := _rim_of(control)
+		if rim == null:
+			continue
+		if not next.has(rim):
+			next.append(rim)
+		if item == _hovered:
+			hovered_rim = rim
+	for rim: SelectableRim in _rim_targets:
+		if not is_instance_valid(rim) or next.has(rim):
+			continue
+		rim.set_target(false)
+	for rim: SelectableRim in next:
+		rim.set_target(true)
+		rim.set_target_hovered(rim == hovered_rim)
+	_rim_targets = next
+
+
+func _rim_of(control: Control) -> SelectableRim:
+	if control == null:
+		return null
+	var value: Variant = control.get("rim")
+	return value if value is SelectableRim else null
+
+
+func _clear_rim_targets() -> void:
+	for rim: SelectableRim in _rim_targets:
+		if is_instance_valid(rim):
+			rim.set_target(false)
+	_rim_targets.clear()
 
 
 # ── 拖动视觉 ──────────────────────────────────────────────────────────────
@@ -270,8 +313,8 @@ func _process(delta: float) -> void:
 		_source_rect = _board_rect(_source_id)
 	if _mode == Mode.PENDING and not _pressed and not ScreenProfile.is_touch():
 		_set_pointer(_local_point(get_global_mouse_position()))
-	elif _mode != Mode.NONE and _pointer_valid:
-		# 视图重建可能移动候选卡：按住期间逐帧重判命中。
+	elif _mode != Mode.NONE and (_pointer_valid or _mode == Mode.PENDING):
+		# 视图重建可能移动或重建候选卡：按住期间逐帧重判命中并重挂外圈。
 		_update_hover()
 	if _mode != Mode.NONE:
 		queue_redraw()
@@ -360,12 +403,10 @@ func _draw() -> void:
 		return
 	# 待选/技能时先压暗非候选区，视线自然落到能点的卡上。
 	_draw_target_spotlight()
-	# 触控待选按下前没有指针：先画出候选角标与来源环，按下后再续画弧线、箭头与描边。
+	# 触控待选按下前没有指针：候选角标由候选卡自己的可选外圈常驻，本层只画来源环。
 	if not _pointer_valid:
-		if draws_pending_guide():
-			_draw_candidate_marks(UITheme.color("color-highlight"))
-			if _source_rect.size != Vector2.ZERO:
-				_draw_source_ring(_source_rect.get_center(), UITheme.color("color-text-muted"))
+		if draws_pending_guide() and _source_rect.size != Vector2.ZERO:
+			_draw_source_ring(_source_rect.get_center(), UITheme.color("color-text-muted"))
 		_sync_hint()
 		return
 	var accent := GamePackArt.aim_line_color()
@@ -381,10 +422,9 @@ func _draw() -> void:
 	_draw_guide_line(curve, line, valid)
 	_draw_flow(curve, line)
 	_draw_source_ring(source, line)
-	_draw_candidate_marks(select)
 	_draw_arrow_head(curve, line, valid)
 	if valid:
-		_draw_hover_outline(_candidate_rect(_hovered), select)
+		_draw_hover_tint(_candidate_rect(_hovered), select)
 	elif _pressed:
 		_draw_cross(_pointer, danger)
 	_sync_hint()
@@ -598,35 +638,11 @@ func _sync_hint() -> void:
 	)
 
 
-## 每个候选四角角标：贴图只取四角、按固定边长画；明暗与缩放由当前包的角标参数决定。
-func _draw_candidate_marks(color: Color) -> void:
-	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
-	for candidate: Variant in _candidates:
-		if not (candidate is Dictionary):
-			continue
-		var rect := _candidate_rect(candidate)
-		if rect.size == Vector2.ZERO:
-			continue
-		if frame != null:
-			AimMarkStyle.draw_corners(self, rect, frame, _style, _time, false)
-		else:
-			AimMarkStyle.draw_fallback_corners(self, rect, color, _style, _time, false)
-
-
-## 命中候选的呼吸角标：放大一档、提亮，幅度与节奏取当前包的角标参数。
-func _draw_hover_outline(rect: Rect2, color: Color) -> void:
+## 命中候选的卡面微光：四角角标由候选卡自己的可选外圈画，本层只叠一层冷色。
+func _draw_hover_tint(rect: Rect2, color: Color) -> void:
 	if rect.size == Vector2.ZERO:
 		return
-	var pulse := 0.55 + 0.45 * AimMarkStyle.hover_pulse(_style, _time)
-	# 命中候选：卡面压一层冷色微光，角标在候选态之上再放大提亮。
 	draw_rect(rect, UITheme.fade(color, 0.10), true)
-	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
-	if frame != null:
-		AimMarkStyle.draw_corners(self, rect, frame, _style, _time, true)
-		return
-	var ring := rect.grow(-CANDIDATE_INSET)
-	draw_rect(ring, UITheme.fade(color, 0.45 * pulse), false, 5.0, true)
-	draw_rect(ring, UITheme.fade(color, pulse), false, 2.5, true)
 
 
 func _draw_arrow_head(points: PackedVector2Array, color: Color, use_texture_color: bool) -> void:

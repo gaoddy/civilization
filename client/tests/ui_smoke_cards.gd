@@ -82,10 +82,16 @@ func _ready() -> void:
 				"卡面封面应带卡片圆角",
 			)
 		var face_node := (open_card as Control).get_child(0) as Control
+		# 卡面让出 1px 描边与可选外圈的空隙，外框占位不变。
+		var face_inset := 1.0 + float(UITheme.stage_metric("selectable-gutter"))
+		var face_size := Vector2(
+			UITheme.stage_metric("minion-card-width") - face_inset * 2.0,
+			UITheme.stage_metric("minion-card-height") - face_inset * 2.0,
+		)
 		_expect(
-			face_node != null and face_node.size == Vector2(110, 144),
-			"卡面应铺满卡片 1px 描边以内的区域，实际 %s"
-			% (face_node.size if face_node != null else Vector2.ZERO),
+			face_node != null and face_node.size == face_size,
+			"卡面应铺满 1px 描边与可选外圈以内的区域，期望 %s，实际 %s"
+			% [str(face_size), str(face_node.size if face_node != null else Vector2.ZERO)],
 		)
 		if cost != null and era != null:
 			var card_rect: Rect2 = (open_card as Control).get_global_rect()
@@ -459,6 +465,59 @@ func _ready() -> void:
 		"直角底板的选中框应保持直角",
 	)
 	square.queue_free()
+	await get_tree().process_frame
+
+	# 可选外圈：面板内容按空隙内缩，可选与目标态由调用方设置，角标贴图随资源包。
+	var rim_host := PanelContainer.new()
+	rim_host.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
+	rim_host.custom_minimum_size = Vector2(112, 146)
+	add_child(rim_host)
+	await get_tree().process_frame
+	var rim := GameSelectableRim.attach_panel(rim_host)
+	await get_tree().process_frame
+	var rim_box := rim_host.get_theme_stylebox("panel") as StyleBoxFlat
+	var gutter := float(UITheme.stage_metric("selectable-gutter"))
+	_expect(rim != null and is_equal_approx(rim.gutter, gutter), "可选外圈应使用空隙令牌")
+	_expect(
+		rim_box != null and is_equal_approx(rim_box.content_margin_left, 1.0 + gutter),
+		"可选外圈应把面板内容按空隙内缩",
+	)
+	_expect(rim != null and rim.mark_texture != null, "可选外圈应取资源包目标角标贴图")
+	rim.set_available(true)
+	await get_tree().process_frame
+	_expect(rim.available, "可选外圈应记录可选态")
+	rim.set_hovered(true)
+	await get_tree().process_frame
+	_expect(rim.hovered, "可选外圈应记录悬停态")
+	rim.set_target(true)
+	await get_tree().process_frame
+	_expect(rim.target, "可选外圈应记录目标态")
+	rim_host.queue_free()
+	await get_tree().process_frame
+
+	# 瞄准候选：目标态由卡片外圈承担，瞄准层退出时清除。
+	var aim_host := Control.new()
+	aim_host.name = "AimRimHost"
+	add_child(aim_host)
+	var aim := GameAimLayer.new()
+	aim.name = "AimRimLayer"
+	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aim_host.add_child(aim)
+	var target_card := ShopCard.new()
+	target_card.name = "AimRimTarget"
+	target_card.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
+	target_card.install_rim()
+	target_card.set_meta("target_zone", "shop")
+	target_card.set_meta("target_id", "rim-target")
+	aim_host.add_child(target_card)
+	await get_tree().process_frame
+	aim.begin_skill(target_card.get_global_rect(), [{"zone": "shop", "id": "rim-target"}])
+	await get_tree().process_frame
+	_expect(target_card.rim != null and target_card.rim.target, "瞄准候选应交给卡片外圈显示目标态")
+	aim.clear()
+	await get_tree().process_frame
+	_expect(target_card.rim != null and not target_card.rim.target, "退出瞄准应清除卡片外圈目标态")
+	aim_host.queue_free()
 	await get_tree().process_frame
 
 	# 关联分类行文案：界面直接展示该键，必须是「关联分类」而非旧的「关联玩法」。

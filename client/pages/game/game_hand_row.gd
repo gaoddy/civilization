@@ -115,6 +115,7 @@ func _build_card(card: Dictionary, state: GameUiState) -> HandCard:
 		UITheme.stage_metric("card-width"), UITheme.stage_metric("card-height")
 	)
 	node.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
+	node.install_rim()
 	var golden := bool(card.get("golden", false))
 	node.accessibility_name = CardDB.display_text(card_id, golden)
 	if card.get("disabledReason") != null:

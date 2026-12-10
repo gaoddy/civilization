@@ -18,6 +18,7 @@ static func build_card(minion: Dictionary, minion_index: int) -> BoardCard:
 	panel.custom_minimum_size = Vector2(
 		UITheme.stage_metric("minion-card-width"), UITheme.stage_metric("minion-card-height")
 	)
+	panel.install_rim()
 	panel.add_child(build(minion))
 	return panel
 

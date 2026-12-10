@@ -21,6 +21,7 @@ var _timer: Label
 var _status: Label
 var _timeout: Label
 var _confirm: Button
+var _confirm_rim: SelectableRim
 var _list: HeroPickList
 var _seats: HBoxContainer
 var _detail: HeroPickDetailLayer
@@ -144,6 +145,9 @@ func _build() -> void:
 	_confirm.disabled = true
 	_confirm.pressed.connect(_on_confirm_pressed)
 	column.add_child(_confirm)
+	_confirm_rim = GameSelectableRim.attach(
+		_confirm, {"radius": UITheme.radius("radius-sm")}
+	)
 
 	# 详情层位于内容之上但不拦截输入；锚点与详情行由覆盖层设置。
 	_detail = HeroPickDetailLayer.new()
@@ -364,9 +368,11 @@ func _sync_confirm_state() -> void:
 	if _locked:
 		_confirm.text = tr("ui.game.hero_pick.confirmed")
 		_confirm.disabled = true
-		return
-	_confirm.text = tr("ui.game.hero_pick.confirm")
-	_confirm.disabled = _selected == "" or _expired()
+	else:
+		_confirm.text = tr("ui.game.hero_pick.confirm")
+		_confirm.disabled = _selected == "" or _expired()
+	if _confirm_rim != null:
+		_confirm_rim.set_available(not _confirm.disabled)
 
 
 ## 确认只发出意图；本地锁定由页面在发送成功后回写 `set_confirmed`。

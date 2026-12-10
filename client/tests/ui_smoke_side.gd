@@ -1494,11 +1494,16 @@ func _check_recruit_stage() -> void:
 		_expect(power.find_child("HeroPower0UsesBadge", true, false) != null, "技能应有次数角标")
 		var icon_clip: Control = power.find_child("IconClip", true, false)
 		var icon_art: TextureRect = power.find_child("IconArt", true, false)
+		var gutter := float(UITheme.stage_metric("selectable-gutter"))
+		var icon_rect := Rect2(
+			power.get_global_rect().position + Vector2(gutter, gutter),
+			power.get_global_rect().size - Vector2(gutter * 2.0, gutter * 2.0),
+		)
 		_expect(
 			icon_clip != null
 				and icon_clip.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
-				and icon_clip.get_global_rect().is_equal_approx(power.get_global_rect()),
-			"技能位图应铺满图标区并按按钮圆角裁切",
+				and icon_clip.get_global_rect().is_equal_approx(icon_rect),
+			"技能位图应铺满可选外圈以内的图标区并按按钮圆角裁切",
 		)
 		_expect(icon_art != null and icon_art.texture != null, "技能应铺专属位图")
 		power.emit_signal("button_down")

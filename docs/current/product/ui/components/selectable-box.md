@@ -5,7 +5,7 @@
 
 ## 用途
 
-承载任意内容的可选中容器：负责常态、悬停与选中三态描边，以及框内点击判定。选中值由调用方设置，本组件不读取业务状态，也不发送业务意图。
+承载任意内容的可选中容器：负责常态、悬停与选中三态描边（或把选中态交给外部可选外圈），以及框内点击判定。选中值由调用方设置，本组件不读取业务状态，也不发送业务意图。
 
 ## 属性
 
@@ -29,6 +29,7 @@
 | --- | --- |
 | `Outline.INLINE` | 常态沿用底板描边（宽度由调用方决定）；悬停改 `color-border-strong`；选中改 2px `color-accent`，选中优先于悬停 |
 | `Outline.OUTER` | 底板描边不变；悬停改 `color-border-strong`；选中在内容区外扩 `space-2xs` 显示 2px `color-accent` 的 `SelectedFrame`，圆角跟随底板 |
+| `Outline.NONE` | 底板描边与悬停都不改；选中态由外部 [可选外圈](selectable-rim.md) 的四角角标承担 |
 | 按下 | 不改变样式；位移超过 12 画布单位视为拖拽，不发出 `activated` |
 
 - 悬停态只在 `hover_enabled` 为真时生效；触控端调用方传 `false`，保持无悬停态。
@@ -49,5 +50,5 @@
 ## 使用者
 
 - [图鉴卡面单元](gallery-card-tile.md)：`Outline.INLINE`。
-- [对局页选英雄覆盖层](../pages/game.md) 的候选英雄卡 `HeroPickCard`：`Outline.OUTER`。
+- [对局页选英雄覆盖层](../pages/game.md) 的候选英雄卡 `HeroPickCard`：`Outline.NONE`，选中态改由 [可选外圈](selectable-rim.md) 的四角角标表达。
 - [对局页](../pages/game.md) 左栏座位项 [GameSeatItem](game-seat-item.md)：`Outline.INLINE`，底板描边透明、`radius-md` 圆角、内容边距 3，外框由 `FrameMaterial` 黄铜倒角承担；不接组件的悬停描边（`hover_enabled` 为假），悬停只提亮倒角；不调用 `set_selected`，`activated` 不接行为，对战信息随悬停详情展示。

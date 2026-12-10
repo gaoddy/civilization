@@ -138,11 +138,13 @@ func _build() -> void:
 	_skip.add_theme_font_size_override("font_size", UITheme.font_size("font-body-sm"))
 	_skip.pressed.connect(_on_skip_pressed)
 	actions.add_child(_skip)
+	GameSelectableRim.attach(_skip, {"radius": UITheme.radius("radius-sm")}).set_available(true)
 	_next = UIControls.styled_button("", "primary", UITheme.stage_metric("action-button-height"))
 	_next.name = "GuideNext"
 	_next.add_theme_font_size_override("font_size", UITheme.font_size("font-body-sm"))
 	_next.pressed.connect(_on_next_pressed)
 	actions.add_child(_next)
+	GameSelectableRim.attach(_next, {"radius": UITheme.radius("radius-sm")}).set_available(true)
 
 	visible = false
 	# 遮罩只在引导显示时逐帧跟随布局；隐藏后停掉逐帧回调。
