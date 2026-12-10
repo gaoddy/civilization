@@ -45,6 +45,10 @@ pub struct State {
     handle: Option<AppHandle<State>>,
     url: TextEdit,
     tab: Tab,
+    detail_open: bool,
+    /// 详情页横向拖动中的位移（点）；`None` 时按开关取静止位置。
+    detail_drag: Option<f32>,
+    settings_open: bool,
     connected_base: Option<String>,
     loading: bool,
     status: String,
@@ -80,6 +84,9 @@ impl Default for State {
             handle: None,
             url: TextEdit::new(DEFAULT_URL),
             tab: Tab::Cards,
+            detail_open: false,
+            detail_drag: None,
+            settings_open: false,
             connected_base: None,
             loading: false,
             status: "未连接".to_string(),
@@ -114,6 +121,36 @@ impl Default for State {
 impl State {
     pub fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
+        self.close_detail();
+        self.settings_open = false;
+    }
+
+    /// 点卡后打开手机端的全屏详情页。
+    pub fn open_card_detail(&mut self, id: &str) {
+        self.tab = Tab::Cards;
+        self.select_card(id);
+        self.detail_open = true;
+    }
+
+    /// 点技能后打开手机端的全屏详情页。
+    pub fn open_skill_detail(&mut self, id: &str) {
+        self.tab = Tab::Skills;
+        self.select_skill(id);
+        self.detail_open = true;
+    }
+
+    /// 关闭全屏详情页，并清理拖动中的位移。
+    pub fn close_detail(&mut self) {
+        self.detail_open = false;
+        self.detail_drag = None;
+    }
+
+    pub fn open_settings(&mut self) {
+        self.settings_open = true;
+    }
+
+    pub fn close_settings(&mut self) {
+        self.settings_open = false;
     }
 
     /// 切换当前页签的详情内页签。
@@ -164,6 +201,7 @@ impl State {
         self.url = TextEdit::new(base.clone());
         self.loading = true;
         self.error = None;
+        self.settings_open = false;
         self.status = format!("连接 {base}…");
         self.connected_base = Some(base);
         self.version.clear();
@@ -238,14 +276,13 @@ impl State {
 
     /// 选中卡牌并请求详情与卡面；过期响应按序号丢弃。
     pub fn select_card(&mut self, id: &str) {
-        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
-            return;
-        };
         self.selected_card = Some(id.to_string());
         self.card_detail = None;
         self.card_detail_json.clear();
-        self.card_detail_tab = DetailTab::Overview;
         self.face = Face::Loading;
+        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
+            return;
+        };
 
         self.card_seq += 1;
         let card_seq = self.card_seq;
@@ -369,13 +406,12 @@ impl State {
 
     /// 选中技能并请求详情。
     pub fn select_skill(&mut self, id: &str) {
-        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
-            return;
-        };
         self.selected_skill = Some(id.to_string());
         self.skill_detail = None;
         self.skill_detail_json.clear();
-        self.skill_detail_tab = DetailTab::Overview;
+        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
+            return;
+        };
         self.skill_seq += 1;
         let seq = self.skill_seq;
         let skill_id = id.to_string();
@@ -410,6 +446,7 @@ impl State {
     pub fn open_card(&mut self, id: &str) {
         self.tab = Tab::Cards;
         self.select_card(id);
+        self.detail_open = true;
     }
 
     fn apply_version(&mut self, body: &Value) {
@@ -492,7 +529,7 @@ pub extern "C" fn card_viewer_create_view() -> *mut std::ffi::c_void {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rune::{Env, Runtime};
+    use rune::{Env, Runtime, TouchPhase};
     use serde_json::json;
 
     fn sample_state() -> State {
@@ -594,6 +631,37 @@ mod tests {
         rt.frame(0.0);
         rt.frame(1.0 / 60.0);
         assert!(rt.find("card-adam-smith").is_some());
-        assert!(rt.find("card-detail").is_some());
+        assert!(rt.find("phone-search").is_some());
+        assert!(rt.find("phone-tab-skills").is_some());
+        assert!(rt.find("detail-page").is_some());
+    }
+
+    #[test]
+    fn tapping_a_row_opens_the_full_screen_detail() {
+        let state = sample_state();
+        let mut rt = Runtime::new(state, view::view, (393.0, 852.0), Env::new(true, 3.0));
+        rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        assert!(!rt.state.detail_open);
+        rt.click("card-adam-smith");
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.detail_open);
+        assert!(rt.find("detail-back").is_some());
+    }
+
+    #[test]
+    fn edge_swipe_returns_from_the_detail_page() {
+        let mut state = sample_state();
+        state.detail_open = true;
+        let mut rt = Runtime::new(state, view::view, (393.0, 852.0), Env::new(true, 3.0));
+        rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        rt.touch(1, TouchPhase::Started, 8.0, 420.0, 0.0);
+        rt.touch(1, TouchPhase::Moved, 300.0, 420.0, 0.05);
+        rt.touch(1, TouchPhase::Ended, 300.0, 420.0, 0.1);
+        rt.frame(1.0 / 60.0);
+        assert!(!rt.state.detail_open);
     }
 }
