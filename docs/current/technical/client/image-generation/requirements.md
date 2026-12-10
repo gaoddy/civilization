@@ -12,6 +12,7 @@
 - `状态`：`已生成`、`待生成`、`程序生成`、`派生生成`、`待接入`。
 - `套图` 为 `default`、`china_ink`、`china_palace`、`greece_marble` 的行随资源包切换；`四包` 表示同一任务四套包各一份；`content` 行不进资源包（大厅主视觉、应用图标、卡面、头像、技能图标、时代纹样等）。
 - 手牌卷轴现有成品为派生裁切；三段出图（左轴 / 纸面 / 右轴）是可选重出路径，左右轴可用不同 prompt。
+- 指向箭头与目标框要求醒目：箭头为粗实心并带深色描边，目标框只由四个粗 L 形角标组成、中心与四边中段全透空。2026-12-10 已更新提示词，成品待重出；覆盖前状态保持 `已生成`。
 
 ## 2. 基础与页面背景（默认包）
 
@@ -41,8 +42,8 @@
 | default-hud-coin | default | `client/assets/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 金币图标；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-plates | default | `client/assets/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 回合/金币/倒计时；中段留安静区 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-frame | default | `client/assets/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明，四周闭合 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
-| default-hud-aim-arrow | default | `client/assets/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 箭头向右；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
-| default-hud-aim-frame | default | `client/assets/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
+| default-hud-aim-arrow | default | `client/assets/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 粗实心右向箭头，深描边，高对比；纯绿底 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
+| default-hud-aim-frame | default | `client/assets/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 四角粗 L 形角标；中心与边中段透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-river | default | `client/assets/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K | 抠绿后收紧 | 横向河道，中段安静 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-digits | default | `client/assets/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 4×3 拼图 | 抠绿后按格裁切 | `0-9`、`.`、`k`；单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/default/hud/tasks.md) |
 | default-hud-shop-region | default | `client/assets/common/ui/hud/shop_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/default/pages/game/README.md) §2.6 |
@@ -71,8 +72,8 @@
 | china-ink-hud-coin | `client/assets/packs/china_ink/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-plates | `client/assets/packs/china_ink/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 宣纸与朱砂 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-frame | `client/assets/packs/china_ink/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
-| china-ink-hud-aim-arrow | `client/assets/packs/china_ink/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 朱砂箭头 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
-| china-ink-hud-aim-frame | `client/assets/packs/china_ink/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
+| china-ink-hud-aim-arrow | `client/assets/packs/china_ink/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 粗实心朱砂箭头，黑描边 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
+| china-ink-hud-aim-frame | `client/assets/packs/china_ink/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 四角粗 L 形朱砂角标；中心与边中段透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-river | `client/assets/packs/china_ink/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K | 抠绿后收紧 | 淡墨水面，可含远山/长城剪影，中段安静 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-digits | `client/assets/packs/china_ink/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 4×3 拼图 | 抠绿后按格裁切 | 单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-shop-region | `client/assets/packs/china_ink/common/ui/hud/shop_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/china_ink/pages/game/README.md) §2.6 |
@@ -99,8 +100,8 @@
 | china-palace-hud-coin | `client/assets/packs/china_palace/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-plates | `client/assets/packs/china_palace/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 土黄纸与朱红漆 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-frame | `client/assets/packs/china_palace/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 1:1 2K 拼图（2048×2048） | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
-| china-palace-hud-aim-arrow | `client/assets/packs/china_palace/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 金色箭头 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
-| china-palace-hud-aim-frame | `client/assets/packs/china_palace/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
+| china-palace-hud-aim-arrow | `client/assets/packs/china_palace/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 粗实心金色箭头，朱红描边 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
+| china-palace-hud-aim-frame | `client/assets/packs/china_palace/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 16:9 2K 拼图（2816×1584） | 裁切后缩放 | 四角粗 L 形金/朱红角标；中心与边中段透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-river | `client/assets/packs/china_palace/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K（2816×1584） | 抠绿后收紧 | 汉白玉栏杆御道 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-digits | `client/assets/packs/china_palace/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 1:1 2K 拼图（2048×2048） | 抠绿后按格裁切 | 单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_palace/hud/tasks.md) |
 | china-palace-hud-shop-region | `client/assets/packs/china_palace/common/ui/hud/shop_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/china_palace/pages/game/README.md) §2.6 |
@@ -127,8 +128,8 @@
 | greece-hud-coin | `client/assets/packs/greece_marble/common/ui/hud/coin_icon.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 方孔钱 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-plates | `client/assets/packs/greece_marble/common/ui/hud/*_plate.png` | 3 | 全平台 | 512×256 | 2×2 拼图 | 裁切后缩放 | 大理石与青铜金 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-frame | `client/assets/packs/greece_marble/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
-| greece-hud-aim-arrow | `client/assets/packs/greece_marble/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 青铜金箭头 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
-| greece-hud-aim-frame | `client/assets/packs/greece_marble/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
+| greece-hud-aim-arrow | `client/assets/packs/greece_marble/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 粗实心青铜金箭头，深描边 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
+| greece-hud-aim-frame | `client/assets/packs/greece_marble/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 四角粗 L 形青铜金角标；中心与边中段透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-river | `client/assets/packs/greece_marble/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K | 抠绿后收紧 | 神殿台基带 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-digits | `client/assets/packs/greece_marble/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 4×3 拼图 | 抠绿后按格裁切 | 单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/greece_marble/hud/tasks.md) |
 | greece-hud-shop-region | `client/assets/packs/greece_marble/common/ui/hud/shop_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/greece_marble/pages/game/README.md) §2.6 |

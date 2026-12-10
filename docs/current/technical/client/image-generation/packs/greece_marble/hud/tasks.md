@@ -1,6 +1,6 @@
 # greece_marble HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；指向箭头与目标框 prompt 于 2026-12-10 改为醒目规格（粗实心箭头、四角粗 L 形角标），成品待重出
 > 范围：古希腊包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -78,8 +78,10 @@ A single square button frame for a dark strategy board game UI, isolated on a fl
 
 ## 3. 指向拼图（1×2）
 
+指向贴图必须醒目：箭头粗实心，目标框只由四个粗 L 形角标组成，两者都要能在花哨卡面上直接辨认。现有成品为细箭头与整框，待按下方 prompt 重出。
+
 ```text
-A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isolated on a flat uniform pure green background (#00ff00). Two equal halves edge to edge, no border, no gap, no grid line. Left half: a single sharp arrowhead pointing exactly right, bronze-gold with a dark outline, centered, about half the cell height. Right half: a square targeting frame, bronze-gold thin outline with four small carved meander corner brackets, hollow transparent center. Shared style: ancient Greek marble UI, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Crisp clean cut-out edges against the green background.
+A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isolated on a flat uniform pure green background (#00ff00). Two equal halves edge to edge, no border, no gap, no grid line. Left half: one single large solid arrowhead pointing exactly right, broad and chunky, about 80 percent of the half width and 55 percent of the half height, flat bronze-gold #c9a24e with a short solid tail and a thick dark bronze #3a2c1a outline about 9 percent of the arrow height on every edge, centered; it must read as a bold solid silhouette at 32 pixels. Right half: one square targeting mark made of exactly four separate bold L-shaped corner brackets, one at each corner, each with two straight arms of equal length about 32 percent of the half width and a thick even stroke about 16 percent of the half width, flat bronze-gold #c9a24e with a thick dark bronze #3a2c1a outline on both sides; the center and the middle of all four edges stay completely transparent, with clear green gaps between the four brackets; no continuous outline, no connecting rail, no meander pattern between the brackets. Shared style: bold high-contrast ancient Greek marble flat engraving, solid flat color areas, thick dark outlines, no low-contrast hairlines, no gradient, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Both assets must stay clearly legible over busy marble card art. The right half is cropped to exactly 384 by 384 pixels and the left half to exactly 256 by 128 pixels; crop strictly to these exact sizes without scaling or distortion. Crisp clean cut-out edges against the green background.
 ```
 
 ## 4. 河道（16:9 长条）
