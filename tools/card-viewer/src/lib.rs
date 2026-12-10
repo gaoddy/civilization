@@ -1,17 +1,22 @@
-//! 文明战旗卡牌查看工具：连接服务端 `GET /content`，浏览卡牌与卡面。
+//! 文明战旗卡牌查看工具：连接服务端卡牌/技能索引与详情接口。
 //!
 //! 桌面端 `cargo run` 直接启动；iOS 通过 [`rune::ios::view_app`] 暴露 C 工厂，
 //! 由 `ios/ios-app` 打包成独立应用。
 
-mod content;
+mod api;
 mod view;
 
-use std::collections::HashMap;
-
+use api::CardFilters;
 use rune::{App, AppHandle, AppSpec, Pixels, TextEdit};
 use serde_json::Value;
 
-pub use content::DEFAULT_URL;
+pub use api::DEFAULT_URL;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Cards,
+    Skills,
+}
 
 /// 详情区的卡面状态。
 pub enum Face {
@@ -24,22 +29,32 @@ pub enum Face {
 pub struct State {
     handle: Option<AppHandle<State>>,
     url: TextEdit,
-    query: TextEdit,
+    tab: Tab,
     connected_base: Option<String>,
     loading: bool,
     status: String,
     error: Option<String>,
     version: String,
-    cards: Vec<Value>,
-    skills: HashMap<String, Value>,
-    filtered: Vec<usize>,
-    selected: Option<usize>,
-    detail_lines: Vec<(String, String)>,
-    detail_skills: Vec<(String, String)>,
-    detail_json: String,
+    locale: String,
+    card_query: TextEdit,
+    card_filters: CardFilters,
+    card_items: Vec<Value>,
+    card_total: Option<usize>,
+    selected_card: Option<String>,
+    card_detail: Option<Value>,
+    card_detail_json: String,
     face: Face,
-    content_seq: u64,
+    cards_seq: u64,
+    card_seq: u64,
     face_seq: u64,
+    skill_query: TextEdit,
+    skill_items: Vec<Value>,
+    skill_total: Option<usize>,
+    selected_skill: Option<String>,
+    skill_detail: Option<Value>,
+    skill_detail_json: String,
+    skills_seq: u64,
+    skill_seq: u64,
 }
 
 impl Default for State {
@@ -47,131 +62,165 @@ impl Default for State {
         Self {
             handle: None,
             url: TextEdit::new(DEFAULT_URL),
-            query: TextEdit::new(""),
+            tab: Tab::Cards,
             connected_base: None,
             loading: false,
             status: "未连接".to_string(),
             error: None,
             version: String::new(),
-            cards: Vec::new(),
-            skills: HashMap::new(),
-            filtered: Vec::new(),
-            selected: None,
-            detail_lines: Vec::new(),
-            detail_skills: Vec::new(),
-            detail_json: String::new(),
+            locale: String::new(),
+            card_query: TextEdit::new(""),
+            card_filters: CardFilters::default(),
+            card_items: Vec::new(),
+            card_total: None,
+            selected_card: None,
+            card_detail: None,
+            card_detail_json: String::new(),
             face: Face::None,
-            content_seq: 0,
+            cards_seq: 0,
+            card_seq: 0,
             face_seq: 0,
+            skill_query: TextEdit::new(""),
+            skill_items: Vec::new(),
+            skill_total: None,
+            selected_skill: None,
+            skill_detail: None,
+            skill_detail_json: String::new(),
+            skills_seq: 0,
+            skill_seq: 0,
         }
     }
 }
 
 impl State {
-    /// 重新计算搜索过滤结果。
-    pub fn refresh_filter(&mut self) {
-        let query = self.query.text.clone();
-        self.filtered = (0..self.cards.len())
-            .filter(|&index| content::matches_query(&self.cards[index], &query))
-            .collect();
+    pub fn switch_tab(&mut self, tab: Tab) {
+        self.tab = tab;
     }
 
-    /// 连接当前地址，结果通过 [`AppHandle::update`] 回到界面线程。
+    /// 连接当前地址，同时拉取卡牌与技能索引。
     pub fn connect(&mut self) {
-        let base = content::normalize_base(&self.url.text);
+        let base = api::normalize_base(&self.url.text);
         self.url = TextEdit::new(base.clone());
         self.loading = true;
         self.error = None;
         self.status = format!("连接 {base}…");
-        let Some(handle) = self.handle.clone() else {
-            self.loading = false;
-            self.error = Some("应用句柄未就绪".to_string());
+        self.connected_base = Some(base);
+        self.version.clear();
+        self.locale.clear();
+        self.card_total = None;
+        self.skill_total = None;
+        self.card_items.clear();
+        self.skill_items.clear();
+        self.clear_card_detail();
+        self.clear_skill_detail();
+        self.reload_cards();
+        self.reload_skills();
+    }
+
+    /// 按当前搜索词与筛选条件重新请求卡牌索引。
+    pub fn reload_cards(&mut self) {
+        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
             return;
         };
-        self.content_seq += 1;
-        let seq = self.content_seq;
-        let spawn = rune::task::spawn("card-viewer content", move || {
-            let result = content::fetch_content(&base);
+        let query = self.card_query.text.clone();
+        let filters = self.card_filters;
+        self.cards_seq += 1;
+        let seq = self.cards_seq;
+        let spawn = rune::task::spawn("card-viewer cards", move || {
+            let result = api::fetch_cards(&base, &query, filters);
             handle.update(move |state, tx| {
-                if state.content_seq != seq {
+                if state.cards_seq != seq {
                     return;
                 }
                 state.loading = false;
                 match result {
-                    Ok(content) => state.apply_content(&base, content),
-                    Err(error) => {
-                        state.error = Some(error);
-                        state.status = String::new();
-                    }
+                    Ok(body) => state.apply_card_index(body),
+                    Err(error) => state.error = Some(error),
                 }
                 tx.instant();
             });
         });
         if let Err(error) = spawn {
             self.loading = false;
-            self.error = Some(format!("无法启动连接任务：{error}"));
+            self.error = Some(format!("无法启动卡牌索引任务：{error}"));
         }
     }
 
-    fn apply_content(&mut self, base: &str, content: content::Content) {
-        self.version = content.version;
-        self.cards = content.cards;
-        self.skills = content.skills;
-        self.connected_base = Some(base.to_string());
-        self.status = format!(
-            "已连接 {base} · 内容版本 {} · {} 张卡牌",
-            if self.version.is_empty() {
-                "（无）"
-            } else {
-                self.version.as_str()
-            },
-            self.cards.len()
-        );
-        self.selected = None;
-        self.face = Face::None;
-        self.detail_lines.clear();
-        self.detail_skills.clear();
-        self.detail_json.clear();
-        self.refresh_filter();
-        if let Some(&first) = self.filtered.first() {
-            self.select(first);
+    fn apply_card_index(&mut self, body: Value) {
+        self.apply_version(&body);
+        self.card_items = body
+            .get("items")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        self.card_total = Some(self.card_items.len());
+        let ids: Vec<String> = self
+            .card_items
+            .iter()
+            .filter_map(|item| item.get("id").and_then(Value::as_str))
+            .map(str::to_string)
+            .collect();
+        let keep_selection = self
+            .selected_card
+            .as_ref()
+            .is_some_and(|selected| ids.iter().any(|id| id == selected));
+        if !keep_selection {
+            self.clear_card_detail();
         }
+        if self.selected_card.is_none()
+            && let Some(first) = ids.first()
+        {
+            self.select_card(first);
+        }
+        self.refresh_status();
     }
 
-    /// 选中卡牌并请求卡面；过期响应按序号丢弃。
-    pub fn select(&mut self, index: usize) {
-        if index >= self.cards.len() {
-            return;
-        }
-        let (lines, skills, json) = {
-            let card = &self.cards[index];
-            (
-                content::detail_lines(card),
-                content::skill_lines(card, &self.skills),
-                content::raw_json(card),
-            )
-        };
-        self.selected = Some(index);
-        self.detail_lines = lines;
-        self.detail_skills = skills;
-        self.detail_json = json;
-
+    /// 选中卡牌并请求详情与卡面；过期响应按序号丢弃。
+    pub fn select_card(&mut self, id: &str) {
         let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
-            self.face = Face::None;
             return;
         };
-        let id = content::card_id(&self.cards[index]).to_string();
+        self.selected_card = Some(id.to_string());
+        self.card_detail = None;
+        self.card_detail_json.clear();
         self.face = Face::Loading;
+
+        self.card_seq += 1;
+        let card_seq = self.card_seq;
+        let card_id = id.to_string();
+        let card_base = base.clone();
+        let card_handle = handle.clone();
+        let spawn = rune::task::spawn("card-viewer card", move || {
+            let result = api::fetch_card(&card_base, &card_id);
+            card_handle.update(move |state, tx| {
+                if state.card_seq != card_seq {
+                    return;
+                }
+                match result {
+                    Ok(body) => {
+                        state.card_detail_json = api::pretty(&body);
+                        state.card_detail = Some(body);
+                    }
+                    Err(error) => state.error = Some(error),
+                }
+                tx.instant();
+            });
+        });
+        if let Err(error) = spawn {
+            self.error = Some(format!("无法启动卡牌详情任务：{error}"));
+        }
+
         self.face_seq += 1;
-        let seq = self.face_seq;
+        let face_seq = self.face_seq;
+        let face_id = id.to_string();
         let spawn = rune::task::spawn("card-viewer face", move || {
-            let result = content::fetch_face(&base, &id);
+            let result = api::fetch_face(&base, &face_id);
             handle.update(move |state, tx| {
-                if state.face_seq != seq {
+                if state.face_seq != face_seq {
                     return;
                 }
                 state.face = match result {
-                    Ok(Some(bytes)) => match content::decode_png(&bytes) {
+                    Ok(Some(bytes)) => match api::decode_png(&bytes) {
                         Some((width, height, rgba)) => {
                             Face::Image(Pixels::from_rgba(width, height, rgba))
                         }
@@ -190,6 +239,145 @@ impl State {
             self.face = Face::Missing;
             self.error = Some(format!("无法启动卡面任务：{error}"));
         }
+    }
+
+    fn clear_card_detail(&mut self) {
+        self.selected_card = None;
+        self.card_detail = None;
+        self.card_detail_json.clear();
+        self.face = Face::None;
+    }
+
+    /// 按当前搜索词重新请求技能索引。
+    pub fn reload_skills(&mut self) {
+        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
+            return;
+        };
+        let query = self.skill_query.text.clone();
+        self.skills_seq += 1;
+        let seq = self.skills_seq;
+        let spawn = rune::task::spawn("card-viewer skills", move || {
+            let result = api::fetch_skills(&base, &query);
+            handle.update(move |state, tx| {
+                if state.skills_seq != seq {
+                    return;
+                }
+                state.loading = false;
+                match result {
+                    Ok(body) => state.apply_skill_index(body),
+                    Err(error) => state.error = Some(error),
+                }
+                tx.instant();
+            });
+        });
+        if let Err(error) = spawn {
+            self.loading = false;
+            self.error = Some(format!("无法启动技能索引任务：{error}"));
+        }
+    }
+
+    fn apply_skill_index(&mut self, body: Value) {
+        self.apply_version(&body);
+        self.skill_items = body
+            .get("items")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        self.skill_total = Some(self.skill_items.len());
+        let ids: Vec<String> = self
+            .skill_items
+            .iter()
+            .filter_map(|item| item.get("id").and_then(Value::as_str))
+            .map(str::to_string)
+            .collect();
+        let keep_selection = self
+            .selected_skill
+            .as_ref()
+            .is_some_and(|selected| ids.iter().any(|id| id == selected));
+        if !keep_selection {
+            self.clear_skill_detail();
+        }
+        if self.selected_skill.is_none()
+            && let Some(first) = ids.first()
+        {
+            self.select_skill(first);
+        }
+        self.refresh_status();
+    }
+
+    /// 选中技能并请求详情。
+    pub fn select_skill(&mut self, id: &str) {
+        let (Some(base), Some(handle)) = (self.connected_base.clone(), self.handle.clone()) else {
+            return;
+        };
+        self.selected_skill = Some(id.to_string());
+        self.skill_detail = None;
+        self.skill_detail_json.clear();
+        self.skill_seq += 1;
+        let seq = self.skill_seq;
+        let skill_id = id.to_string();
+        let spawn = rune::task::spawn("card-viewer skill", move || {
+            let result = api::fetch_skill(&base, &skill_id);
+            handle.update(move |state, tx| {
+                if state.skill_seq != seq {
+                    return;
+                }
+                match result {
+                    Ok(body) => {
+                        state.skill_detail_json = api::pretty(&body);
+                        state.skill_detail = Some(body);
+                    }
+                    Err(error) => state.error = Some(error),
+                }
+                tx.instant();
+            });
+        });
+        if let Err(error) = spawn {
+            self.error = Some(format!("无法启动技能详情任务：{error}"));
+        }
+    }
+
+    fn clear_skill_detail(&mut self) {
+        self.selected_skill = None;
+        self.skill_detail = None;
+        self.skill_detail_json.clear();
+    }
+
+    /// 从技能详情跳到引用它的卡牌。
+    pub fn open_card(&mut self, id: &str) {
+        self.tab = Tab::Cards;
+        self.select_card(id);
+    }
+
+    fn apply_version(&mut self, body: &Value) {
+        if let Some(version) = body.get("version").and_then(Value::as_str)
+            && !version.is_empty()
+        {
+            self.version = version.to_string();
+        }
+        if let Some(locale) = body.get("locale").and_then(Value::as_str)
+            && !locale.is_empty()
+        {
+            self.locale = locale.to_string();
+        }
+    }
+
+    fn refresh_status(&mut self) {
+        let Some(base) = self.connected_base.clone() else {
+            return;
+        };
+        let cards = self
+            .card_total
+            .map_or_else(|| "…".to_string(), |total| format!("{total} 张卡牌"));
+        let skills = self
+            .skill_total
+            .map_or_else(|| "…".to_string(), |total| format!("{total} 个技能"));
+        let version = if self.version.is_empty() {
+            "（无）"
+        } else {
+            self.version.as_str()
+        };
+        self.status = format!("已连接 {base} · 版本 {version} · {cards} · {skills}");
     }
 }
 
@@ -227,67 +415,93 @@ mod tests {
     use serde_json::json;
 
     fn sample_state() -> State {
-        let mut state = State {
+        State {
             connected_base: Some("http://127.0.0.1:8080".to_string()),
-            cards: vec![
-                json!({
+            version: "abc123".to_string(),
+            locale: "zh-Hans".to_string(),
+            card_items: vec![json!({
+                "id": "adam-smith",
+                "name": "亚当·斯密",
+                "card_type": "minion",
+                "era": "industrial",
+                "level": 4,
+                "display_cost": 3,
+                "attack": 6,
+                "health": 6,
+                "scientist": true,
+                "in_shop_pool": true,
+                "play": ["mammal"]
+            })],
+            card_total: Some(1),
+            card_detail: Some(json!({
+                "card": {
                     "id": "adam-smith",
+                    "name": "亚当·斯密",
                     "card_type": "minion",
-                    "era": "industrial",
                     "display_cost": 3,
-                    "attack": 4,
-                    "health": 5,
-                    "skills": ["wealth-of-nations"]
-                }),
-                json!({
-                    "id": "louis-pasteur",
-                    "card_type": "minion",
-                    "era": "industrial",
-                    "skills": []
-                }),
-            ],
+                    "introduction": "苏格兰经济学家。",
+                    "play": ["mammal"]
+                },
+                "skills": [{
+                    "id": "division-of-labor",
+                    "name": "分工",
+                    "text": "使一个友方人科随从获得一次成长",
+                    "effects": []
+                }]
+            })),
+            card_detail_json: "{}".to_string(),
+            selected_card: Some("adam-smith".to_string()),
+            skill_items: vec![json!({
+                "id": "division-of-labor",
+                "name": "分工",
+                "keyword": null,
+                "cost": 1,
+                "uses_per_turn": null
+            })],
+            skill_total: Some(1),
+            skill_detail: Some(json!({
+                "skill": {
+                    "id": "division-of-labor",
+                    "name": "分工",
+                    "text": "使一个友方人科随从获得一次成长",
+                    "effects": []
+                },
+                "cards": [{"id": "adam-smith", "name": "亚当·斯密"}]
+            })),
+            skill_detail_json: "{}".to_string(),
+            selected_skill: Some("division-of-labor".to_string()),
             ..State::default()
-        };
-        state.skills.insert(
-            "wealth-of-nations".to_string(),
-            json!({"id": "wealth-of-nations", "keyword": "battlecry"}),
-        );
-        state.refresh_filter();
-        state
+        }
     }
 
     #[test]
-    fn filter_and_selection_fill_the_detail() {
-        let mut state = sample_state();
-        state.select(0);
-        assert_eq!(state.filtered, vec![0, 1]);
-        assert_eq!(state.selected, Some(0));
-        assert!(state.detail_json.contains("adam-smith"));
-        assert_eq!(state.detail_skills.len(), 1);
-        assert!(state.detail_skills[0].1.contains("battlecry"));
-
-        state.query = TextEdit::new("pasteur");
-        state.refresh_filter();
-        assert_eq!(state.filtered, vec![1]);
-    }
-
-    #[test]
-    fn view_renders_the_selected_card() {
-        let mut state = sample_state();
-        state.select(0);
+    fn view_renders_cards_tab_and_detail() {
+        let state = sample_state();
         let mut rt = Runtime::new(state, view::view, (1100.0, 760.0), Env::new(true, 2.0));
         rt.frame(0.0);
         rt.frame(1.0 / 60.0);
         assert!(rt.find("card-adam-smith").is_some());
         assert!(rt.find("card-detail").is_some());
         assert!(rt.find("server-url").is_some());
-        assert!(rt.find("search").is_some());
+        assert!(rt.find("search-cards").is_some());
+        assert!(rt.find("tab-skills").is_some());
+    }
+
+    #[test]
+    fn view_renders_skills_tab() {
+        let mut state = sample_state();
+        state.switch_tab(Tab::Skills);
+        let mut rt = Runtime::new(state, view::view, (1100.0, 760.0), Env::new(true, 2.0));
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.find("skill-division-of-labor").is_some());
+        assert!(rt.find("skill-detail").is_some());
+        assert!(rt.find("search-skills").is_some());
     }
 
     #[test]
     fn view_renders_on_a_phone_viewport() {
-        let mut state = sample_state();
-        state.select(0);
+        let state = sample_state();
         let mut rt = Runtime::new(state, view::view, (393.0, 852.0), Env::new(true, 3.0));
         rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
         rt.frame(0.0);
