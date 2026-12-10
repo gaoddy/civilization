@@ -212,7 +212,7 @@ Game UI icon: a single brass star-chart coin, front view, perfectly centered. Ro
 
 1. 程序化背景图重跑脚本：`python3 scripts/gen_ui_assets.py`；应用图标按 §2.5 以 `client/icon.svg` 重新渲染，金币图标按 §2.6 重新出图并裁切降采样，同名覆盖原文件。
 2. 三张插画按第 2 节逐张出图，同名覆盖原文件；对局两张必须同批出图并各自保持档位尺寸。
-3. 重出桌面分区材质后，分区材质的手牌足迹保持干净纸面；卷轴按整张或三段独立出图，底部中央可透空，底图足迹补成干净纸面，透空处只透纸；不要把外缘画进卷轴材质，否则会多出一条素材上没有的深色带。详见各包 `pages/game/README.md`。
+3. 重出桌面分区材质后，分区材质的手牌足迹保持干净纸面；卷轴按整张出图后只保留两端轴头，中间透空，由分区材质纸面承托；不要把纸面层或外缘画进卷轴材质，否则会多出一层素材上没有的纸面或深色带。详见各包 `pages/game/README.md`。
 4. 覆盖后按 [纹理登记册](../textures.md) §4 的替换流程执行：`make asset-compress` → `make client-import`；应用图标不在压缩范围内，替换后直接重跑导出。
 5. 运行 `make data-check`，确认纹理登记与实际资源一致。
 
