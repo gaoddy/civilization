@@ -44,6 +44,7 @@
     5
   ],
   "shop_slots": 6,
+  "shop_strategy": "most_relevant",
   "shop_weights": [
     [
       100,

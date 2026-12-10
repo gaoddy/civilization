@@ -10,6 +10,7 @@ use crate::effects::{EffectCtx, Op, TargetRef, Trigger, target_in_other_zone, ta
 use crate::engine::Engine;
 use crate::events::GameEvent;
 use crate::intent::{Intent, Outcome, Reject, RejectCode};
+use crate::relations::{MAX_RELEVANCE, ShopStrategy};
 use crate::rng::{RngStreams, Stream};
 use crate::state::{
     GameState, HandCard, InstanceId, MinionInstance, PendingChoice, PendingEffectCard, Phase,
@@ -1530,6 +1531,15 @@ pub(crate) fn roll_player(
         }
     }
 
+    // 协同关系上下文：当前英雄 + 棋盘随从 + 手牌卡牌；在可变借用随机流与池之前拍快照。
+    let context: Vec<String> = current
+        .board
+        .iter()
+        .map(|minion| minion.card_id.clone())
+        .chain(current.hand.iter().map(|card| card.card_id().to_string()))
+        .collect();
+    let hero = current.hero.clone();
+
     let (rng, pool, playstyles) = (&mut state.rng, &mut state.pool, &state.enabled_playstyles);
     // 冻结槽位沿用原实例编号；其余槽位在确定卡牌后统一分配新编号。
     let mut drawn: Vec<Option<(Option<InstanceId>, String, bool)>> = Vec::with_capacity(slot_count);
@@ -1547,9 +1557,17 @@ pub(crate) fn roll_player(
             )));
             continue;
         }
-        let card_id = weights
-            .as_ref()
-            .and_then(|weights| draw_shop_card(engine, rng, pool, playstyles, weights));
+        let card_id = weights.as_ref().and_then(|weights| {
+            draw_shop_card(
+                engine,
+                rng,
+                pool,
+                playstyles,
+                weights,
+                &context,
+                hero.as_deref(),
+            )
+        });
         drawn.push(card_id.map(|card_id| (None, card_id, false)));
     }
 
@@ -1593,15 +1611,20 @@ pub(crate) fn return_shop_to_pool(state: &mut GameState, seat: Seat) {
     }
 }
 
-/// 抽一张商店卡：先按整数权重选星级，再在合格候选中均匀抽取。
+/// 抽一张商店卡：先按整数权重选星级，再在合格候选中抽取。
 ///
-/// 抽到随从后立即从共享牌池扣除 1 份；效果牌不在池中，不扣。
+/// 策略为 `most_relevant` 时，先在该星级候选中筛出与玩家上下文相关性为 10 的
+/// 随从；子集非空时按原随从/效果牌比例决定类别，随从只在子集里抽、效果牌仍在
+/// 全部效果牌里抽；子集为空时回到全部候选。相关性 10 的随从不足时剩余槽位
+/// 自然回落到随机。抽到随从后立即从共享牌池扣除 1 份；效果牌不在池中，不扣。
 fn draw_shop_card(
     engine: &Engine,
     rng: &mut RngStreams,
     pool: &mut BTreeMap<String, u16>,
     playstyles: &BTreeSet<Playstyle>,
     weights: &[u16; 7],
+    context: &[String],
+    hero: Option<&str>,
 ) -> Option<String> {
     for _ in 0..EMPTY_STAR_RETRIES {
         let star = pick_star(rng, weights)?;
@@ -1614,14 +1637,77 @@ fn draw_shop_card(
         if candidates.is_empty() {
             continue;
         }
-        let index = rng.below(Stream::Shop, candidates.len() as u64) as usize;
-        let card = candidates.get(index).copied()?;
+        let card = select_shop_card(engine, &candidates, context, hero, rng)?;
         if let Some(count) = pool.get_mut(&card.id) {
             *count = count.saturating_sub(1);
         }
         return Some(card.id.clone());
     }
     None
+}
+
+/// 按商店策略从候选集合中抽一张。
+///
+/// `random`、关系表为空或该星级没有相关性 10 的随从时，保持原有口径：在全部
+/// 候选里均匀抽一张。只有存在相关性 10 的随从时才进入策略路径：先按原有随从/
+/// 效果牌数量比例决定类别，随从只在相关性 10 的子集里抽，效果牌仍按原概率在
+/// 全部效果牌里抽，避免关系筛选把效果牌挤出商店。
+fn select_shop_card<'a>(
+    engine: &Engine,
+    candidates: &[&'a Card],
+    context: &[String],
+    hero: Option<&str>,
+    rng: &mut RngStreams,
+) -> Option<&'a Card> {
+    if engine.catalog.config.shop_strategy == ShopStrategy::Random
+        || engine.catalog.relations.is_empty()
+    {
+        return draw_uniform(rng, candidates);
+    }
+    let relevant = relevant_minions(engine, candidates, context, hero);
+    if relevant.is_empty() {
+        return draw_uniform(rng, candidates);
+    }
+    let effects: Vec<&Card> = candidates
+        .iter()
+        .copied()
+        .filter(|card| card.card_type == CardType::Effect)
+        .collect();
+    // 先按原候选数量决定类别，保持效果牌在商店中的比例不变。
+    let roll = rng.below(Stream::Shop, candidates.len() as u64) as usize;
+    if roll < effects.len() {
+        return effects.get(roll).copied();
+    }
+    draw_uniform(rng, &relevant)
+}
+
+/// 候选里与玩家上下文相关性为 10 的随从。
+///
+/// 效果牌不参与关系打分：它们没有训练关系，保留在原有随机口径里。
+fn relevant_minions<'a>(
+    engine: &Engine,
+    candidates: &[&'a Card],
+    context: &[String],
+    hero: Option<&str>,
+) -> Vec<&'a Card> {
+    candidates
+        .iter()
+        .copied()
+        .filter(|card| {
+            card.card_type == CardType::Minion
+                && engine
+                    .catalog
+                    .relations
+                    .relevance(&card.id, hero, context.iter())
+                    == MAX_RELEVANCE
+        })
+        .collect()
+}
+
+/// 在候选集合中等概率取一张。
+fn draw_uniform<'a>(rng: &mut RngStreams, cards: &[&'a Card]) -> Option<&'a Card> {
+    let index = rng.below(Stream::Shop, cards.len() as u64) as usize;
+    cards.get(index).copied()
 }
 
 /// 按整数权重选择一个 1 起的星级；全零权重返回 `None`。
@@ -2249,6 +2335,71 @@ mod tests {
             pending_before - 1,
             "apply 应消费该进化待选"
         );
+    }
+
+    fn shop_cards(level: u8) -> Vec<String> {
+        test_catalog()
+            .cards
+            .values()
+            .filter(|card| {
+                card.card_type == CardType::Minion && card.level == level && card.in_shop_pool
+            })
+            .map(|card| card.id.clone())
+            .collect()
+    }
+
+    fn relations_json(card: &str, partner: &str, relevance: u8) -> String {
+        format!(
+            r#"{{"schema_version":1,"catalog_hash":"test","card_card":{{"{card}":{{"{partner}":{relevance}}}}}}}"#
+        )
+    }
+
+    #[test]
+    fn most_relevant_selects_only_top_relevance() {
+        let minions = shop_cards(1);
+        let (a, b, c) = (&minions[0], &minions[1], &minions[2]);
+        let mut catalog = test_catalog();
+        catalog
+            .set_relations(&relations_json(a, b, MAX_RELEVANCE))
+            .expect("关系表应加载成功");
+        let engine = Engine::from_catalog(catalog);
+        let candidates = vec![
+            engine.catalog.cards.get(a).expect("卡牌存在"),
+            engine.catalog.cards.get(b).expect("卡牌存在"),
+            engine.catalog.cards.get(c).expect("卡牌存在"),
+        ];
+        let context = vec![a.clone()];
+
+        let selected = relevant_minions(&engine, &candidates, &context, None);
+
+        assert_eq!(selected.len(), 1, "只保留相关性 10 的随从");
+        assert_eq!(selected[0].id, *b);
+    }
+
+    #[test]
+    fn most_relevant_has_no_top_when_target_is_outside_candidates() {
+        let minions = shop_cards(1);
+        let partner = shop_cards(2)
+            .into_iter()
+            .next()
+            .expect("数据中应存在 2 星随从");
+        let (a, b, c) = (&minions[0], &minions[1], &minions[2]);
+        let mut catalog = test_catalog();
+        // 相关性 10 的目标不在本次候选里：该星级没有可用子集，应回落随机。
+        catalog
+            .set_relations(&relations_json(a, &partner, MAX_RELEVANCE))
+            .expect("关系表应加载成功");
+        let engine = Engine::from_catalog(catalog);
+        let candidates = vec![
+            engine.catalog.cards.get(a).expect("卡牌存在"),
+            engine.catalog.cards.get(b).expect("卡牌存在"),
+            engine.catalog.cards.get(c).expect("卡牌存在"),
+        ];
+        let context = vec![a.clone()];
+
+        let selected = relevant_minions(&engine, &candidates, &context, None);
+
+        assert!(selected.is_empty(), "候选里没有相关性 10 的随从");
     }
 
     #[test]

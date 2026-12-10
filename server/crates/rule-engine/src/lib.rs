@@ -15,6 +15,7 @@ pub mod legal;
 pub mod playstyles;
 pub mod rating;
 pub mod recruit;
+pub mod relations;
 pub mod rng;
 pub mod scientist;
 pub mod settle;

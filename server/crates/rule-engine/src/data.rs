@@ -1,10 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::effects::{Effect, validate_effects};
 use crate::error::CatalogError;
 use crate::keyword::KeywordSet;
+use crate::relations::{Relations, ShopStrategy};
 use crate::taxonomy::Taxonomy;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -314,6 +316,9 @@ pub struct GameConfig {
     pub pool_counts: [u16; 7],
     pub shop_weights: [[u16; 7]; 7],
     pub gold_curve: [u8; 20],
+    /// 商店刷新策略；缺省 `most_relevant`，关系表为空时行为等价于 `random`。
+    #[serde(default)]
+    pub shop_strategy: ShopStrategy,
 }
 
 /// 加载期构建的只读目录。
@@ -343,6 +348,10 @@ pub struct Catalog {
     card_keywords: BTreeMap<String, KeywordSet>,
     /// 筛选键的预计算事实；由 `from_json` 生成，测试直接插卡时回退即时计算。
     card_filter_facts: BTreeMap<String, CardFilterFacts>,
+    /// 协同关系表；`from_json` 默认空表，由调用方通过 [`Catalog::set_relations`] 加载。
+    ///
+    /// 用 `Arc` 共享：`Catalog` 会随 `AppState` 按请求克隆，关系表较大，不能跟着深拷贝。
+    pub relations: Arc<Relations>,
 }
 
 /// 卡牌是否在本局卡池内。
@@ -535,7 +544,28 @@ impl Catalog {
             taxonomy,
             card_keywords,
             card_filter_facts,
+            relations: Arc::new(Relations::default()),
         })
+    }
+
+    /// 加载协同关系表；所有卡牌与英雄 id 都必须存在于当前目录。
+    ///
+    /// # Errors
+    ///
+    /// 关系表解析失败、版本不支持、值越界或 id 不在目录中时返回错误。
+    pub fn set_relations(&mut self, raw: &str) -> Result<(), CatalogError> {
+        self.relations = Arc::new(Relations::from_json(raw, &self.cards, &self.heroes)?);
+        Ok(())
+    }
+
+    /// 带协同关系表构造目录，便于加载点链式调用。
+    ///
+    /// # Errors
+    ///
+    /// 同 [`Catalog::set_relations`]。
+    pub fn with_relations(mut self, raw: &str) -> Result<Self, CatalogError> {
+        self.set_relations(raw)?;
+        Ok(self)
     }
 
     /// 技能表。
