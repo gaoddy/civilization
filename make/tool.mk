@@ -13,7 +13,7 @@ CARD_VIEWER_IOS_PROFILE ?= $(shell ls -t "$$HOME/Library/Developer/Xcode/UserDat
 CARD_VIEWER_RUSTUP_CARGO ?= $(HOME)/.cargo/bin/cargo
 CARD_VIEWER_RUSTUP_TOOLCHAIN ?= 1.99.1
 
-.PHONY: card-viewer-run card-viewer-check card-viewer-ios-device
+.PHONY: card-viewer-run card-viewer-check card-viewer-ios-device build-card-viewer-release-to-iphone
 
 # 启动 macOS 版；默认连接 http://127.0.0.1:8080。
 card-viewer-run:
@@ -45,3 +45,23 @@ card-viewer-ios-device:
 		--provisioning-profile "$(CARD_VIEWER_IOS_PROFILE)" \
 		--out $(CURDIR)/$(CARD_VIEWER_OUTPUT)/ios
 	xcrun devicectl device install app --device $(CARD_VIEWER_IOS_DEVICE) $(CARD_VIEWER_IOS_APP)
+
+# 构建 release、签名并安装到第一台已连接的 iPhone；CARD_VIEWER_IOS_DEVICE 指定设备时优先。
+build-card-viewer-release-to-iphone:
+	@set -e; \
+	device="$(CARD_VIEWER_IOS_DEVICE)"; \
+	if [ -z "$$device" ]; then \
+	  json=$$(mktemp); \
+	  trap 'rm -f "$$json"' EXIT; \
+	  xcrun devicectl list devices --json-output "$$json" >/dev/null; \
+	  selected=$$(/usr/bin/python3 scripts/ios_device.py "$$json" iPhone) || selected=""; \
+	  if [ -z "$$selected" ]; then \
+	    echo "没有可用的 iPhone：先接线并在 Xcode → Window → Devices and Simulators 中信任设备，或用 CARD_VIEWER_IOS_DEVICE=<udid> 指定。" >&2; \
+	    xcrun devicectl list devices >&2; \
+	    exit 1; \
+	  fi; \
+	  device=$$(printf '%s' "$$selected" | cut -f1); \
+	  name=$$(printf '%s' "$$selected" | cut -f2); \
+	  echo "构建 release 并安装到 $$name（$$device）"; \
+	fi; \
+	$(MAKE) --no-print-directory card-viewer-ios-device CARD_VIEWER_IOS_DEVICE="$$device"

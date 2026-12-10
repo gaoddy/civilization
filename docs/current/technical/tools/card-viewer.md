@@ -83,10 +83,11 @@ make card-viewer-run     # macOS 版工具
 依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `tools/card-viewer/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；Rune 依赖固定在 `tools/card-viewer/Cargo.toml`。
 
 ```sh
-xcrun devicectl list devices
-make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>
+make build-card-viewer-release-to-iphone              # 自动选第一台已连接的 iPhone
+make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>  # 指定设备
 ```
 
+- `build-card-viewer-release-to-iphone` 用 `scripts/ios_device.py` 自动选第一台可用的 iPhone，再走下面同一套构建、签名与安装流程；`CARD_VIEWER_IOS_DEVICE` 有值时直接使用该设备，不再自动选择。
 - 签名身份默认取 Keychain 中第一个 `Apple Development`；描述文件默认取 `~/Library/Developer/Xcode/UserData/Provisioning Profiles` 下最新的一个。可用 `CARD_VIEWER_IOS_SIGN`、`CARD_VIEWER_IOS_PROFILE` 覆盖。
 - 脚本从描述文件读取 TeamIdentifier，生成 `application-identifier`、`com.apple.developer.team-identifier` 与 `get-task-allow` 三项 entitlement。
 - 内置 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`，启动时注册为 Han 脚本回退；iOS 系统字体回退覆盖不全，不能依赖系统字体显示中文。
