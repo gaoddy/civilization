@@ -36,7 +36,7 @@ verify = ["make -C .. protocol-rs-check", "make -C .. protocol-check"]
 name = "server"
 path = "server"
 role = "server"
-verify = ["make -C .. test-no-ai", "make -C .. lint", "make -C .. rust-audit", "make -C .. sim-determinism"]
+verify = ["make -C .. server-test-if-changed", "make -C .. lint", "make -C .. rust-audit"]
 
 [[repos]]
 name = "client"

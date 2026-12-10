@@ -105,10 +105,9 @@ class DeliveryConfigTests(unittest.TestCase):
         server = config_repo(self.config, "server")
         self.assertEqual(
             [
-                "make -C .. test-no-ai",
+                "make -C .. server-test-if-changed",
                 "make -C .. lint",
                 "make -C .. rust-audit",
-                "make -C .. sim-determinism",
             ],
             server["verify"],
         )
@@ -118,6 +117,9 @@ class DeliveryConfigTests(unittest.TestCase):
                 self.assertIn(f"--exclude {crate}", server_mk)
         self.assertIn("test-no-ai", self.targets)
         self.assertIn("rust-audit", self.targets)
+        # 确定性测试已在 `cargo test -p sim` 内执行，合并门禁不再单独跑一次。
+        self.assertNotIn("make -C .. sim-determinism", server["verify"])
+        self.assertIn("server-test-if-changed", self.targets)
 
     def test_client_verification_generates_wireframes_only_for_view_changes(self):
         client = next(repo for repo in self.config["repos"] if repo["name"] == "client")
@@ -127,6 +129,11 @@ class DeliveryConfigTests(unittest.TestCase):
         self.assertIn("deliver-wireframes-if-view-changed", self.targets)
         self.assertIn("ui-wireframe-all", self.targets)
         self.assertIn("deliver-wireframes", self.targets)
+        # 只有页面目录改动时按页面生成三档，共享视图改动才退回全量。
+        deliver_mk = (ROOT / "make" / "deliver.mk").read_text()
+        self.assertIn("WIREFRAME_SHARED_REGEX", deliver_mk)
+        self.assertIn("ui-wireframe PAGES=", deliver_mk)
+        self.assertIn("client/pages/", deliver_mk)
 
     def test_relative_make_targets_resolve_to_a_makefile(self):
         for repo in self.config["repos"]:

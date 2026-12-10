@@ -330,6 +330,7 @@ client/
 | `make data` | 生成服务端数据（含 `taxonomy.json`）、客户端下发内容 `server/data/current/client-content.json` 与文本表 `client/text/zh-Hans.csv`；其它语言文件只校验、不回写 |
 | `make data-check` | 比对服务端与客户端生成数据、文本表漂移，运行效果审计（全量） |
 | `make data-check-if-changed` | 条件入口，`client-check` 与合并门禁使用：按改动路径只跑内容、成就、纹理中对应的一组，无对应改动时跳过 |
+| `make ui-wireframe` | 无头装载页面解算布局，输出 `output/wireframes/<页面>[-<设备>].{json,svg,png}`；`PAGE=<页面>`、`PAGES=<逗号列表>`、`ALL=1`、`DEVICE=desktop\|tablet\|phone`。合并门禁用 `deliver-wireframes-if-view-changed`：只改 `client/pages/<页面>/` 时只生成这些页面三档，改共享视图路径时生成全部页面 |
 | `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/common/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
 | `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/common/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
 | `make sfx` | 生成 10 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |

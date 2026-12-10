@@ -218,16 +218,18 @@ _client-run-invalid:
 	@exit 2
 
 # 页面线框图：无头装载真实场景解算布局，导出 SVG 与 PNG 到 output/wireframes/。
-# PAGE 取 client/pages 下的页面名（gallery、room 等）；ALL=1 生成全部；DEVICE=phone 出手机档位。
+# PAGE 取 client/pages 下的页面名（gallery、room 等）；PAGES 传逗号分隔的页面列表；
+# ALL=1 生成全部；DEVICE=phone 出手机档位。
 PAGE ?=
+PAGES ?=
 
 ui-wireframe: client-import
-	@if [ -z "$(PAGE)" ] && [ "$(ALL)" != "1" ]; then \
-	  echo "用法：make ui-wireframe PAGE=gallery [DEVICE=phone]，或 make ui-wireframe ALL=1" >&2; \
+	@if [ -z "$(PAGE)" ] && [ -z "$(PAGES)" ] && [ "$(ALL)" != "1" ]; then \
+	  echo "用法：make ui-wireframe PAGE=gallery [DEVICE=phone]，PAGES=gallery,login，或 ALL=1" >&2; \
 	  exit 1; \
 	fi
 	$(CLIENT_CONTENT_ENV) $(CLIENT_LOCALE_ENV) $(PYTHON) scripts/ui_wireframe.py --godot "$(GODOT)" \
-		$(if $(PAGE),--page $(PAGE),) $(if $(ALL),--all,) $(if $(DEVICE),--device $(DEVICE),)
+		$(if $(PAGE),--page $(PAGE),) $(if $(PAGES),--pages $(PAGES),) $(if $(ALL),--all,) $(if $(DEVICE),--device $(DEVICE),)
 
 # 全平台线框图：desktop / tablet / phone 三档全页面依次生成。
 ui-wireframe-all: client-import

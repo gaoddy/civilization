@@ -7,6 +7,7 @@ SVG 与 PNG 都按设计画布 1:1 输出，便于与同尺寸背景图叠加对
 
 用法：
     python3 scripts/ui_wireframe.py --godot <godot> --page gallery [--device phone]
+    python3 scripts/ui_wireframe.py --godot <godot> --pages gallery,login
     python3 scripts/ui_wireframe.py --godot <godot> --all
 
 产物写到 `output/wireframes/<页面>[-<设备>].{json,svg,png}`（该目录被 git 忽略）。
@@ -51,6 +52,21 @@ COLOR = {
 
 def discover_pages() -> list[str]:
     return sorted(p.parent.name for p in PAGES_DIR.glob("*/*.tscn"))
+
+
+def resolve_pages(
+    available: list[str], page: str | None, pages: str | None, all_pages: bool
+) -> tuple[list[str], list[str]]:
+    """解析要生成的页面；返回（页面列表，未知页面）。"""
+    if all_pages:
+        chosen = list(available)
+    elif pages:
+        chosen = [name.strip() for name in pages.split(",") if name.strip()]
+    elif page:
+        chosen = [page]
+    else:
+        chosen = []
+    return chosen, sorted(set(chosen) - set(available))
 
 
 def page_scene(page: str) -> str:
@@ -294,16 +310,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="生成 Godot 页面线框图")
     parser.add_argument("--godot", required=True, help="Godot 可执行文件路径")
     parser.add_argument("--page", help="client/pages 下的页面名，如 gallery")
+    parser.add_argument("--pages", help="逗号分隔的页面名列表，如 gallery,login")
     parser.add_argument("--all", action="store_true", help="生成全部页面")
     parser.add_argument(
         "--device", choices=["desktop", "tablet", "phone"], default="", help="设备档位"
     )
     args = parser.parse_args()
-    pages = discover_pages() if args.all else [args.page] if args.page else []
+    available = discover_pages()
+    pages, unknown = resolve_pages(available, args.page, args.pages, args.all)
     if not pages:
-        parser.error("需要 --page <页面> 或 --all")
-    if args.page and args.page not in discover_pages():
-        parser.error(f"没有页面 {args.page}；可用：{', '.join(discover_pages())}")
+        parser.error("需要 --page <页面>、--pages <页面列表> 或 --all")
+    if unknown:
+        parser.error(f"没有页面 {', '.join(unknown)}；可用：{', '.join(available)}")
 
     failures = 0
     for page in pages:

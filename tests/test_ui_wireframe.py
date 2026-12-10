@@ -31,6 +31,23 @@ def svg_root(svg):
     return ET.fromstring(svg)
 
 
+class PageSelectionTest(unittest.TestCase):
+    available = ["account", "gallery", "login"]
+
+    def test_pages_list_keeps_order_and_strips_spaces(self):
+        pages, unknown = wireframe.resolve_pages(self.available, None, "gallery, login", False)
+        self.assertEqual(["gallery", "login"], pages)
+        self.assertEqual([], unknown)
+
+    def test_single_page_and_all(self):
+        self.assertEqual(["login"], wireframe.resolve_pages(self.available, "login", None, False)[0])
+        self.assertEqual(self.available, wireframe.resolve_pages(self.available, None, None, True)[0])
+
+    def test_unknown_page_is_reported(self):
+        _, unknown = wireframe.resolve_pages(self.available, None, "gallery,missing", False)
+        self.assertEqual(["missing"], unknown)
+
+
 class ClipTest(unittest.TestCase):
     def test_drops_nodes_entirely_outside_canvas(self):
         svg = render(node("Below", "Label", (100, 800, 200, 20), text="看不见"))

@@ -157,7 +157,7 @@ make ai-report RUN_ID=<id>
 
 搜索教师（`ai-train search-teacher`，仅 `train` feature）用束搜索生成演示：默认 `--beam 4`、`--lookahead 2`、`--samples 8`、`--opponents 4`，单局内存随 beam × 采样 × 前瞻急剧上升，满参 400 局在 64 GiB 机器上 RSS 约 33 GB。长任务必须用 `--shard-episodes N` 每 N 局落一片 `demos-<n>.bin` 并释放该片决策，再用 `--threads` 限制并发线程；进程中途被杀只丢当前片。降参到 beam 2 / 前瞻 1 / 采样 4 / 对手 3 时单局约 8 秒、峰值约 1.2 GB。
 
-训练代码全部在 `train` feature 后：`cargo test --workspace` 与 `make lint` 默认不编译；`make check` 中 `test` 与 `ai-test` 串行执行（两者用不同 feature 构建同一测试二进制）。合并队列的 `server` 模块验证用 `make test-no-ai`，`cargo test --workspace` 排除 `ai-core`、`ai-model`、`ai-train`，合并门禁不跑 AI crate 测试。
+训练代码全部在 `train` feature 后：`cargo test --workspace` 与 `make lint` 默认不编译；`make check` 中 `test` 与 `ai-test` 串行执行（两者用不同 feature 构建同一测试二进制）。合并队列的 `server` 模块验证用 `make server-test-if-changed`：按改动 crate 选择测试包，只跑受影响 crate 与其依赖方，无服务端改动时跳过；AI crate 自身测试不参与合并门禁，改动 AI crate 时只测试依赖它的非 AI crate。
 
 ## 7. 产物与日志
 

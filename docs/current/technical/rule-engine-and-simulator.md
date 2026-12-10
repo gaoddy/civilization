@@ -202,7 +202,8 @@ impl Taxonomy {
 | 命令 | 作用 |
 | --- | --- |
 | `make test` | Python unittest 与 `cargo test --workspace` |
-| `make test-no-ai` | 合并门禁用：同 `make test`，但 `cargo test --workspace` 排除 `ai-core`、`ai-model`、`ai-train` |
+| `make test-no-ai` | 全量服务端测试：同 `make test`，但 `cargo test --workspace` 排除 `ai-core`、`ai-model`、`ai-train` |
+| `make server-test-if-changed` | 合并门禁 `server` 模块入口：按改动路径只跑受影响的 crate 与其依赖方（`scripts/select_changed_crates.py`）；workspace 清单、卡牌数据等无法定位的改动跑全量，无服务端改动跳过；`FORCE=1` 全量。确定性测试随 `cargo test -p sim` 执行，不再单独跑 `sim-determinism` |
 | `make lint` | `cargo fmt --check` 与 `cargo clippy --workspace --all-targets -- -D warnings`；lint 基线在 `server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` |
 | `make rust-audit` | `ohmyrust audit` 静态审计：分别扫 `server/` 与 `tools/asset-compress/`，基线接受项见 `server/.ohmyrust/project.json`；合并门禁 `server` 模块与 `make check` 包含此项 |
 | `make deny` | `cargo deny check` 依赖检查：分别覆盖 `server/` 与 `tools/asset-compress/` 的 advisories、licenses、bans 与 sources；配置为各自的 `deny.toml`，chrono 停止维护的例外与理由见 `server/deny.toml`；暂未接入合并门禁 |

@@ -18,7 +18,7 @@ MERGE_QUEUE_ARGS := --stages $(MERGE_QUEUE_STAGES) $(if $(MERGE_QUEUE_STATE_FILE
 .PHONY: merge-queue-status merge-queue-enqueue merge-queue-claim merge-queue-require-active
 .PHONY: merge-queue-require-stage merge-queue-advance merge-queue-mark-root-merged
 .PHONY: merge-queue-root-merged-checklist merge-queue-finish merge-queue-drop merge-queue-release-after-merge
-.PHONY: deliver-verify deliver-test deliver-wireframes deliver-wireframes-if-view-changed data-check-if-changed
+.PHONY: deliver-verify deliver-test deliver-wireframes deliver-wireframes-if-view-changed data-check-if-changed server-test-if-changed
 
 worktree-create:
 	@branch="$(BRANCH)"; \
@@ -215,23 +215,52 @@ deliver-verify:
 deliver-test:
 	$(PYTHON) -m unittest discover -s tests
 
-# 视图相关路径：命中才重新生成三档线框图；背景图不参与布局，不计入。
+# 视图相关路径：命中才重新生成线框图；背景图不参与布局，不计入。
 VIEW_CHANGED_REGEX ?= ^(client/(pages|ui|scenes|autoload)/|client/assets/common/fonts/|client/project\.godot$$|client/tests/wireframe_probe\.(gd|tscn)$$|scripts/ui_wireframe\.py$$)
 
-# 合并门禁用：分支相对 BASE 有视图改动时才生成三档线框图并复制到主检出；FORCE=1 强制。
+# 共享视图路径：改动会影响全部页面，线框图退回全量；其余改动只重生成命中的页面。
+WIREFRAME_SHARED_REGEX ?= ^(client/(ui|scenes|autoload)/|client/assets/common/fonts/|client/project\.godot$$|client/tests/wireframe_probe\.(gd|tscn)$$|scripts/ui_wireframe\.py$$)
+
+# 合并门禁用：分支相对 BASE 有视图改动时才生成线框图并复制到主检出。
+# 只有 client/pages/<页面>/ 改动时只生成这些页面的三档；共享视图改动时生成全部页面。
+# 生成前清空 output/wireframes，复制到主检出的产物只包含本次改动页面。FORCE=1 强制全量；
+# PATH_FILTER 仅供测试注入改动路径，正常调用不传。
 deliver-wireframes-if-view-changed:
 	@if [ -n "$(FORCE)" ]; then \
-	  echo "FORCE=1：强制重新生成三档线框图"; \
+	  echo "FORCE=1：强制重新生成全部页面三档线框图"; \
+	  $(MAKE) --no-print-directory ui-wireframe-all && \
+	  $(MAKE) --no-print-directory deliver-wireframes; \
+	  exit $$?; \
+	fi; \
+	if [ -n "$(PATH_FILTER)" ]; then \
+	  changed="$$(printf '%s\n' "$(PATH_FILTER)" | tr ' ' '\n' | sort -u)"; \
 	else \
 	  changed="$$( (git diff --name-only "$(BASE)...HEAD"; git diff --name-only HEAD; git ls-files --others --exclude-standard) | sort -u )"; \
-	  if printf '%s\n' "$$changed" | grep -Eq '$(VIEW_CHANGED_REGEX)'; then \
-	    echo "视图文件有改动，重新生成三档线框图"; \
+	fi; \
+	if ! printf '%s\n' "$$changed" | grep -Eq '$(VIEW_CHANGED_REGEX)'; then \
+	  echo "视图文件未改动，跳过线框图"; \
+	  exit 0; \
+	fi; \
+	if printf '%s\n' "$$changed" | grep -Eq '$(WIREFRAME_SHARED_REGEX)'; then \
+	  echo "共享视图文件有改动，重新生成全部页面三档线框图"; \
+	  pages="ALL"; \
+	else \
+	  pages="$$(printf '%s\n' "$$changed" | sed -n 's#^client/pages/\([^/]*\)/.*#\1#p' | sort -u | paste -sd, -)"; \
+	  if [ -z "$$pages" ]; then \
+	    echo "未解析出改动页面，重新生成全部页面三档线框图"; \
+	    pages="ALL"; \
 	  else \
-	    echo "视图文件未改动，跳过三档线框图"; \
-	    exit 0; \
+	    echo "改动页面：$$pages，只生成这些页面的三档线框图"; \
 	  fi; \
 	fi; \
-	$(MAKE) --no-print-directory ui-wireframe-all && \
+	rm -rf output/wireframes; \
+	for device in desktop tablet phone; do \
+	  if [ "$$pages" = "ALL" ]; then \
+	    $(MAKE) --no-print-directory ui-wireframe ALL=1 DEVICE=$$device || exit 1; \
+	  else \
+	    $(MAKE) --no-print-directory ui-wireframe PAGES="$$pages" DEVICE=$$device || exit 1; \
+	  fi; \
+	done; \
 	$(MAKE) --no-print-directory deliver-wireframes
 
 # 合并门禁按改动路径选择 data-check 分组：内容、成就、纹理各自独立，改到数据工具时跑全量。
@@ -262,6 +291,28 @@ data-check-if-changed:
 	printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_ACHIEVEMENT_REGEX)' && run_group "成就文档有改动，执行 data-check-achievements" data-check-achievements; \
 	printf '%s\n' "$$changed" | grep -Eq '$(DATA_CHECK_TEXTURE_REGEX)' && run_group "客户端或纹理登记有改动，执行 data-check-textures" data-check-textures; \
 	[ "$$ran" -eq 1 ] || echo "无对应内容改动，跳过 data-check"
+
+# 合并门禁按改动路径选择服务端测试 crate：只跑改动 crate 与其依赖方（见 scripts/select_changed_crates.py）。
+# workspace 清单、卡牌数据等无法定位到单个 crate 的改动跑全量；无服务端改动时跳过。
+# 确定性测试包含在 `cargo test -p sim` 内，不再单独执行。FORCE=1 强制全量；PATH_FILTER 仅供测试注入。
+server-test-if-changed:
+	@if [ -n "$(FORCE)" ]; then \
+	  echo "FORCE=1：执行全量服务端测试"; \
+	  $(MAKE) --no-print-directory test-no-ai; \
+	  exit $$?; \
+	fi; \
+	if [ -n "$(PATH_FILTER)" ]; then \
+	  crates="$$($(PYTHON) scripts/select_changed_crates.py --changed "$(PATH_FILTER)")"; \
+	else \
+	  crates="$$($(PYTHON) scripts/select_changed_crates.py --base "$(BASE)")"; \
+	fi; \
+	case "$$crates" in \
+	  "") echo "服务端无改动，跳过测试"; exit 0 ;; \
+	  --all) echo "服务端有全量级改动，执行全量测试"; $(MAKE) --no-print-directory test-no-ai; exit $$? ;; \
+	esac; \
+	pkgs=""; for crate in $$crates; do pkgs="$$pkgs -p $$crate"; done; \
+	echo "服务端改动涉及 crate：$$(printf '%s' "$$crates" | tr '\n' ' ')"; \
+	cd server && cargo test $$pkgs
 
 # 把当前任务 worktree 的线框图复制到主检出，worktree 清理后仍可查看。
 deliver-wireframes:
