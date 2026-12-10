@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 取消长城强制，改为淡墨水面为主、长城可自由保留，新 prompt 已就绪、素材可选重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 取消长城强制，改为淡墨水面为主、长城可自由保留；对局页组件已按参考图重做（底板/图标/指向合并 4×3，区域提示合并双条，河道重出），记录见 §7
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -92,6 +92,8 @@ A single straight horizontal ink-wash river band for a dark strategy board game 
 
 出图：按上面 prompt 生成后，抠绿并按 alpha 收紧缩放到 1408×96，覆盖 `client/assets/packs/china_ink/common/ui/hud/river_band.png`；随后 `make asset-compress`、`make client-import`，并更新需求列表与纹理登记册。
 
+2026-12-10 按本 prompt 重出（含允许的低对比长城剪影）：task `task-unified-1796881736-5k8ksn4a`，1.904 credits；抠绿收紧后 1408×96。成品左端与右端各有一段低对比城垛剪影，中段为安静水面。
+
 旧版记录（2026-12-10，长城方向，已被上方自由方向取代；`doubao-seedream-5.5`，`16:9`、`quality=2K`（2816×1584），`background=opaque`，`output_format=png`）：`task-unified-1796877183-lpew6y3i`，1.904 credits；抠绿后按 alpha 收紧缩放到 1408×96。
 
 ## 5. 数字图集（4×3）
@@ -110,3 +112,63 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <sheet.png> --kind river --out cl
 python3 scripts/crop_pack_hud_sheet.py --sheet <sheet.png> --kind digits --out client/assets/packs/china_ink/common/ui/hud
 python3 scripts/restyle_pack_digits.py --atlas client/assets/packs/china_ink/common/ui/hud/digits.png --mode ink
 ```
+
+## 7. 组件重做合并图（2026-12-10）
+
+按参考图统一材质后，底板、图标、金币与指向合并为一张 4×3 图出图；商店与棋盘区域提示合并为一张双条图出图；河道按 §4 的新 prompt 重出。批量 quote `1837239a-d262-45e7-8c7b-2119ccc9e4bd`，本页三项合计 5.712 credits。§1–§3 的单类 prompt 保留，单件重出时仍可用。
+
+### 7.1 底板 / 图标 / 金币 / 指向（4×3）
+
+成品：`turn_plate.png`、`gold_plate.png`、`countdown_plate.png` 各 512×256；`frame.png` 256×256；`coin_icon.png`、`icon_upgrade.png`、`icon_reroll.png`、`icon_freeze.png` 各 256×256；`aim_arrow.png` 256×128；`aim_target_frame.png` 384×384。
+
+```text
+A 4x3 grid sheet of ten separate game UI assets on one canvas, 2048x1536, isolated on a flat uniform pure green background (#00ff00). Four equal columns and three equal rows of 512x512 cells, edge to edge, no border, no frame, no gap, no grid line. Row 1, left to right: a narrow horizontal ribbon plaque roughly 8:1 (xuan paper face, thin muted-gold rules along top and bottom, tiny cinnabar seal at one end, quiet center); a horizontal capsule plate roughly 4:1 (xuan paper face, dark aged wood rim, soft inward fade from ink-black and dark wood confined to the outer edges, central 56 percent wide by 80 percent tall quiet paper); a rectangular countdown plaque roughly 3:1 (stepped ink-black and dark aged wood frame, thin muted-gold hairlines, small cinnabar corner accents, xuan paper face with faint ink clouds, quiet center); a square picture frame roughly 1:1 (dark aged wood band, thin muted-gold hairlines, completely transparent hollow center). Row 2, left to right: a bare ink-wash cash coin glyph with no plaque (round pale-gold disc, small square hole, thick black ink outline, one dry-brush ring, one tiny cinnabar accent, flat two-step shading); a fully opaque square upgrade icon plaque (solid ink-black face #12191d, thin muted-gold rim, bold upward chevron with short base bar in muted gold with black ink outline); a fully opaque square reroll icon plaque (same plaque, circular refresh arrow with two arrowheads in muted gold); a fully opaque square freeze icon plaque (same plaque, sharp six-point snowflake in pale blue-grey). Row 3, left to right: a single sharp cinnabar arrowhead pointing exactly right with a soft black ink outline; a square cinnabar targeting frame with four small corner brackets and a hollow transparent center; the two rightmost cells stay completely empty flat green with no pigment. Shared style: Chinese ink-wash and woodcut UI, soft black ink outlines, cold grey #d6d0c2, ink-black #12191d, muted gold, tiny cinnabar; flat two-tone rendering, matte, no bevel, no highlight, no glossy sheen; no gradient except the soft four-edge inward fade on the capsule plate; no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Every plaque face stays fully opaque and the frame center and target center stay fully transparent. Crisp clean cut-out edges against the green background. The final assets are cropped from this sheet to 512x256 plates, 256x256 frame and icons and coin, 256x128 arrow, 384x384 target frame; keep each object at its stated proportions inside its cell.
+```
+
+```sh
+uv run --with pillow --with numpy python scripts/crop_pack_hud_sheet.py \
+  --sheet <合并图.png> --kind hud-combo --out client/assets/packs/china_ink/common/ui/hud
+```
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796881736-fnvvgydx` |
+| client_request_id | `cli-62e87015-5435-4a83-a959-47b893aa774d.04` |
+| 画布 / 费用 | `2048×1536`；1.904 credits |
+
+**已知偏差**：回合绶带实出带两端卷轴头，像一条小卷轴而不是纯绶带；金币胶囊的墨晕比参考图更强，但中央 56%×80% 仍亮；方形边框有轻微木材斜面与纹理。均在 120×44 / 56×56 的实际尺寸下不明显。
+
+### 7.2 商店 / 棋盘区域提示（双条）
+
+成品：`shop_region.png`、`board_region.png` 各 928×158；中央 832 透明，左右各 48px 角饰带。
+
+```text
+A sheet of two wide, extremely subtle decorative overlay strips for a dark strategy board game UI, stacked vertically on one canvas, exact 3328:1296, isolated on a flat uniform pure green background (#00ff00), flat orthographic front view, no perspective. Each strip is exactly 3328 pixels wide and 632 pixels tall; the top strip occupies y=0..632, the bottom strip occupies y=664..1296, and the 32-pixel band between them is flat pure green with no pigment. Within each strip only the top 24 pixels and the bottom 24 pixels carry pigment; every pixel between y=24 and y=608 of that strip, across the full width, and all space between ornament strokes, is flat pure green with no pigment, no gradient, no texture, so every non-decorative pixel keys to fully transparent. All ornament is no taller than 24 pixels and stays inside each strip's top and bottom bands; no vertical side border, no side ornament, no inner frame, no tint band, no filled panel, no mask. Top strip, shop region: tiny flattened cinnabar seal squares at the left and right ends of the top and bottom bands, mirrored, with one very short dry-brush ink stroke; along the top and bottom bands only, a faint ink hairline with dry-brush breaks that thins into sparse dashes, broken at the exact middle, stopping 30 percent from each corner, never forming a closed frame. Bottom strip, player board region: tiny flattened ink-drawn four-point stars with one short cinnabar stroke at the same four positions; the same broken ink hairline along the top and bottom bands. Palette: ink-blue black #12191d, cold grey xuan paper tone #d6d0c2, soft black ink, tiny cinnabar red, muted gold. No fill, no vignette, no glow, no drop shadow, no bevel, no bright focal point, no text, no letters, no numbers, no UI, no icons, no watermark, no extra objects. Quiet enough to sit over cold grey xuan paper without competing with cards or white text. The final assets are cropped from the top and bottom strips to 832x158 each, then extended left and right by 48 pixels with copied corner bands; keep the composition exactly 3328:1296. Crisp clean cut-out edges against the green background.
+```
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796881736-f65yynwl` |
+| client_request_id | `cli-62e87015-5435-4a83-a959-47b893aa774d.05` |
+| 画布 / 费用 | `3328×1296`；1.904 credits |
+
+后处理：抠绿；上条取 `y 0–632`、下条取 `y 664–1296`，各缩到 832×158；左右各复制 48px 角饰带到 928×158。**已知偏差**：实出颜料带在 632 高源图中约 68px（提示词要求 24px），缩到 158 后约 17px；转角印章仍只落在两端，中央仍是透明卡区，实际覆盖层透明度 0.25–0.35 下不明显。
+
+### 7.3 底板 / 图标按视觉重心修正（2026-12-10）
+
+首批底板与图标的金线偏亮、墨云与红块偏重，小组件抢过了卡牌。按「卡牌与棋盘是主角，小组件退后」重出：金线细而暗、朱砂极小、图标牌面低对比、边框无斜面、回合底板改回无轴头的绶带。
+
+```text
+A 4x3 grid sheet of ten separate game UI assets on one canvas, 2048x1536, isolated on a flat uniform pure green background (#00ff00). Four equal columns and three equal rows of 512x512 cells, edge to edge, no border, no frame, no gap, no grid line. These are small interface parts and must recede behind the playing cards: low contrast, low saturation, no bright gold, no bright red block, no strong focal point. Row 1, left to right: a narrow horizontal paper ribbon roughly 8:1 (pale xuan paper face, two thin dark muted-brass rules along top and bottom, one tiny low-contrast cinnabar seal, quiet center, no rods); a horizontal capsule plate roughly 4:1 (pale xuan paper face, thin dark aged wood rim, only a very soft inward fade at the outer 10 percent, central 60 percent wide by 80 percent tall quiet paper); a rectangular countdown plaque roughly 3:1 (flat dark aged wood frame with thin dark muted-brass hairlines, tiny cinnabar accents only at the corners, pale paper face, quiet center); a square picture frame roughly 1:1 (flat dark aged wood band, thin dark muted-brass hairline, completely transparent hollow center, no bevel). Row 2, left to right: a bare muted-gold cash coin glyph with no plaque (round pale muted-gold disc, small square hole, thin black ink outline, one tiny cinnabar accent, low contrast, no bright gold fill); a fully opaque square upgrade icon plaque (flat ink-black face #12191d, thin dark muted-brass rim, upward chevron in muted brass at low contrast, no bright gold, no bevel); a fully opaque square reroll icon plaque (same plaque, circular refresh arrow in muted brass); a fully opaque square freeze icon plaque (same plaque, six-point snowflake in pale blue-grey at low contrast). Row 3, left to right: a small cinnabar arrowhead pointing right, low saturation, thin soft black ink outline; a square cinnabar targeting frame with four small corner brackets, hollow transparent center, low saturation, thin outline; the two rightmost cells stay completely empty flat green. Shared style: soft Chinese ink-wash and woodcut UI, low contrast, low saturation, thin dark lines, paper texture, flat matte, no bevel, no highlight, no glossy sheen, no gradient except the soft capsule fade, no glow, no drop shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Every plaque face stays fully opaque and the frame center and target center stay fully transparent. The small parts must read as quiet furniture around the cards, never as the focal point. Crisp clean cut-out edges against the green background. The final assets are cropped from this sheet to 512x256 plates, 256x256 frame and icons and coin, 256x128 arrow, 384x384 target frame; keep each object at its stated proportions inside its cell.
+```
+
+- 画布 `2048×1536`（4×3），纯绿底；仍用 `--kind hud-combo` 裁切。
+- 出图记录（2026-12-10，`doubao-seedream-5.5`，`2048×1536`，`background=opaque`）：
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796882462-8dhtwkvd` |
+| client_request_id | `cli-26ba6317-488c-452d-bbee-b8d5af71f076.01` |
+| 费用 | 1.904 credits |
+
+- §7.1 的首批底板/图标由此版覆盖；回合绶带已去掉两端卷轴头，图标金线改为细暗 muted brass，朱砂与红块收小。

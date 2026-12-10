@@ -9,6 +9,7 @@
     python3 scripts/crop_pack_hud_sheet.py --sheet 长条.png --kind river --out 输出目录
     python3 scripts/crop_pack_hud_sheet.py --sheet 四包拼图.png --kind packs --out client/assets
     python3 scripts/crop_pack_hud_sheet.py --sheet 四包底板拼图.png --kind plates --out client/assets
+    python3 scripts/crop_pack_hud_sheet.py --sheet 单包合并图.png --kind hud-combo --out 输出目录
 
 依赖 Pillow 与 numpy；本机没有时用 uv 运行：
     uv run --with pillow --with numpy python scripts/crop_pack_hud_sheet.py ...
@@ -67,6 +68,26 @@ LAYOUTS = {
         "files": [
             ("aim_arrow.png", (256, 128)),
             ("aim_target_frame.png", (384, 384)),
+        ],
+    },
+    # 单包合并图：4 列 × 3 行，行 1 底板与边框、行 2 图标与金币、行 3 指向。
+    # 第三行右侧两格留空（纯绿），`files` 用 `None` 占位。
+    "hud-combo": {
+        "cells": ["combo"],
+        "grid": (4, 3),
+        "files": [
+            ("turn_plate.png", (512, 256)),
+            ("gold_plate.png", (512, 256)),
+            ("countdown_plate.png", (512, 256)),
+            ("frame.png", (256, 256)),
+            ("coin_icon.png", (256, 256)),
+            ("icon_upgrade.png", (256, 256)),
+            ("icon_reroll.png", (256, 256)),
+            ("icon_freeze.png", (256, 256)),
+            ("aim_arrow.png", (256, 128)),
+            ("aim_target_frame.png", (384, 384)),
+            (None, None),
+            (None, None),
         ],
     },
     "river": {
@@ -298,6 +319,27 @@ def crop_packs(source: Image.Image, layout: dict, out: pathlib.Path, inset: int)
     return 0
 
 
+def crop_combo(source: Image.Image, layout: dict, out: pathlib.Path) -> int:
+    """按固定网格裁单包合并图：每格 alpha 收紧后缩放到登记尺寸，空格跳过。"""
+    columns, rows = layout["grid"]
+    width, height = source.size
+    out.mkdir(parents=True, exist_ok=True)
+    for index, (file_name, size) in enumerate(layout["files"]):
+        if file_name is None:
+            continue
+        row, column = divmod(index, columns)
+        left = round(width * column / columns)
+        right = round(width * (column + 1) / columns)
+        top = round(height * row / rows)
+        bottom = round(height * (row + 1) / rows)
+        trimmed = trim_alpha(source.crop((left, top, right, bottom)))
+        resized = trimmed.resize(size, Image.Resampling.LANCZOS)
+        path = out / file_name
+        resized.save(path)
+        print(f"{path} {resized.size[0]}x{resized.size[1]}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sheet", required=True, type=pathlib.Path)
@@ -317,6 +359,8 @@ def main() -> int:
         return crop_grid(source, layout, args.out)
     if layout["cells"][0] == "packs":
         return crop_packs(source, layout, args.out, args.inset)
+    if layout["cells"][0] == "combo":
+        return crop_combo(source, layout, args.out)
     cells = split_cells(source, layout["cells"][0])
     if len(cells) != len(layout["files"]):
         parser.error(f"{args.kind} 需要 {len(layout['files'])} 个切块，实际 {len(cells)}")

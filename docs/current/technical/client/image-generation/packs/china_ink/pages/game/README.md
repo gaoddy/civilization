@@ -195,3 +195,83 @@ A finished full-screen game board UI concept for a dark strategy card game, Chin
 - 纸面带较柔的左上明暗过渡，手牌卷轴轴有轻微圆柱明暗；这两项都不进入目标，重出组件时按[决策 0010](../../../../../../../../decisions/0010-ink-game-page-style-reference.md)的硬参数执行（纸面均匀、轴为扁平平涂）。
 - 四边外缘在参考图里不严格等宽，底边被卷轴压住；外缘几何以[决策 0008](../../../../../../../../decisions/0008-game-page-outer-rim.md)与底图实测为准。
 - 卡面为空黑矩形加淡剪影，只用于表达占比；真实卡面按[决策 0002](../../../../../../../../decisions/0002-card-art-direction.md)的时代方言，不在本图统一范围。
+
+## 6. 组件重做（2026-12-10）
+
+按参考图统一材质语言后，对局页的分区材质、座位栏框与手牌卷轴重出如下；HUD 底板、图标、指向、河道与区域提示见 [hud/tasks.md §7](../../hud/tasks.md)。本批共 7 次出图，批量 quote `1837239a-d262-45e7-8c7b-2119ccc9e4bd`，合计 10.88 credits。
+
+### 6.1 分区材质
+
+成品：`client/assets/packs/china_ink/{desktop,pad,phone}/ui/bg/bg_game_surface.png`。桌面/平板 1280×720，手机 960×540；桌面与平板同一张，手机单独缩放。座位栏框在缩放后合成。
+
+```text
+Flat top-down background for a dark strategy board game, exact 16:9, no perspective, Chinese ink-wash and woodcut dialect. One wide rectangular game board fills the frame edge to edge. The board has a raised outer rim on all four sides: a dark ink-blue silk mounting band about 2.6 percent of the image width, about 73 pixels wide on a 2816-pixel-wide canvas, identical in width and tone on the top, bottom, left and right edges, its own outer contour on the image edge. The rim is one step darker and slightly desaturated compared with the field. The boundary between rim and field is a clean hard edge: no gradient, no soft transition, no colour bleed, no glow, no shadow spreading from the rim into the paper. Inside the rim one continuous broad sheet of cold pale grey xuan paper (#d6d0c2) fills the rest: smooth, evenly lit, fresh, with very faint paper fibres, no large light-to-dark gradient, no stains, no blotches, no tears, no dark wear, no folded or curled corners, no inset rectangle, no inner frame, no second boundary, no paper edge inside the field. Decoration only in a narrow band just inside the rim, small and low-contrast: faint distant ink-wash mountain silhouettes, a few tiny muted-gold star specks, sparse ink specks, one small cinnabar seal; all decoration stays in the outer ten percent margin and away from the rim, and none of it grows into a large mountain mass. The central area and the lower quarter of the board stay completely plain: no mountains, no trees, no rocks, no objects, no stains, no ink clouds. Palette: ink-blue black #12191d, cold grey xuan paper #d6d0c2, soft black ink, muted gold, tiny cinnabar red. No sky, no night sky, no star field, no horizontal band other than the outer rim, no river, no water strip, no wall, no crenellation, no watchtower, no steps, no inner rectangle, no inset panel, no second frame, no corner ornament, no scroll, no rod, no straight rule crossing the page, no text, no letters, no numbers, no UI, no icons, no cities, no towers, no shields, no banners, no buildings, no creatures, no people, no gradient, no glow, no bloom, no 3D, no bevel, no drop shadow, no bright focal point, no photorealism. Quiet, even, low-luminance, dark enough for bright cards and white text.
+```
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796881735-qxwnst85` |
+| client_request_id | `cli-62e87015-5435-4a83-a959-47b893aa774d.00` |
+| 画布 / 费用 | `16:9`、`quality=2K`（2816×1584）；1.904 credits |
+
+后处理：2816×1584 缩到 1280×720（桌面/平板）与 960×540（手机），再按 §2.4 合成座位栏框。
+
+### 6.2 座位栏框
+
+成品：`docs/current/technical/client/seat-frames/china_ink.png`（88×700 RGBA）。框外透明；两侧柱约 12px、内板 64px；桌面/平板贴 `(16,12)`，手机纵向缩到 88×530 贴 `(6,6)`。
+
+```text
+A single tall vertical seat-rail frame for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills everything outside the frame, flat orthographic front view, no perspective, exact 1:8 aspect ratio, portrait orientation. One narrow vertical frame fills the full canvas height and about 88 percent of the canvas width, centered horizontally, perfectly straight and symmetrical left to right. Two straight side posts, each about 14 percent of the frame width, run the full height: flat matte dark aged ink-stone wood in two flat tones with a thin muted-gold hairline on the inner edge and a soft black ink outline. A simple flat top cap and bottom cap, each a shallow horizontal bar, no arch, no bracket, no curl, no ornate carving. Between the posts, one long inner panel about 72 percent of the frame width and the full height: a very dark ink-blue-grey wash (#12191d, one step lighter than black) with extremely faint ink clouds, matte and even, no gradient, no vignette, no highlight. One tiny cinnabar seal near the top of the inner panel only. The posts and inner panel stay fully opaque; only the space outside the frame silhouette keys to green. Chinese ink-wash and woodcut language, flat two-tone rendering, single-weight soft black ink outlines, quiet low luminance. No seats, no tiles, no figures, no faces, no text, no letters, no numbers, no watermark, no ornament beyond the thin gold hairlines and one seal, no glow, no bevel, no drop shadow, no 3D, no photorealistic wood grain, no glossy varnish. Crisp clean cut-out edges against the green background. The final asset will be cropped strictly to 88 pixels wide by 700 pixels tall afterward, without distortion; keep the composition exactly 88:700.
+```
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796881735-kmnja7w0` |
+| client_request_id | `cli-62e87015-5435-4a83-a959-47b893aa774d.01` |
+| 画布 / 费用 | `352×2800`；1.088 credits |
+
+后处理：抠绿、按 alpha 收紧后缩放到 88×700。**已知偏差**：实出双柱略窄于 12px（约 9–10px），内板因此略宽；座位 64px 仍居中可放，不挡头像。
+
+### 6.3 手牌卷轴
+
+成品：`client/assets/packs/china_ink/common/ui/bg/bg_hand_scroll.png`（1164×176）。左轴 `[0,64)`、纸面 `[64,1100)`、右轴 `[1100,1164)`；右轴镜像左轴；底部外缘取自分区材质。
+
+左轴：
+
+```text
+A single vertical scroll end cap for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 64:176 aspect ratio, flat orthographic front view, no perspective. A thick straight vertical rod fills the full height and about 78 percent of the canvas width, centered horizontally: flat matte dark aged wood in two flat tones, with a dull muted-gold ferrule band near the top and near the bottom, drawn in flat Chinese ink-wash and woodcut style with a soft black ink outline. Matte, no wood grain, no glossy varnish, no metallic sheen, no cylindrical shading, no 3D bevel, no drop shadow, no cast shadow, no glow, no highlight, no extra objects, no text, no letters, no numbers, no watermark. Quiet and low-luminance. Crisp clean cut-out edges against the green background. The final asset is exactly 64 pixels wide and 176 pixels tall; keep the composition exactly 64:176 and crop strictly to this exact pixel size without distortion.
+```
+
+纸面：
+
+```text
+A narrow horizontal strip of cool pale grey xuan paper, flat neutral grey #d6d0c2, exact 1036:176 aspect ratio, flat orthographic front view, no perspective. The paper is one continuous sheet filling the full width of the canvas edge to edge and about 40 percent of the canvas height, centered vertically, isolated on a flat uniform pure green background (#00ff00) above and below. Seamless and evenly lit, very faint fibre texture, no large gradient. One soft, very low-contrast ink wash at the far left end and one at the far right end only; the central 70 percent stays smooth, even and empty for playing cards. Cool neutral grey, no yellow, no cream, no warm beige, no tan, no brown. Quiet low contrast, no border, no dark end blocks, no wooden rod, no axle, no cap, no stains, no objects, no text, no letters, no numbers, no watermark, no shadow, no glow, no highlight. Both short edges must butt cleanly against the axle strips with no highlight and no seam. The final asset is exactly 1036 pixels wide and 176 pixels tall; keep the composition exactly 1036:176 and crop strictly to this exact pixel size without distortion.
+```
+
+| 段 | task | client_request_id | 画布 / 费用 |
+| --- | --- | --- | --- |
+| 左轴 | `task-unified-1796881736-yihiad6w` | `cli-62e87015-5435-4a83-a959-47b893aa774d.02` | `640×1760`；1.088 credits |
+| 纸面 | `task-unified-1796881736-he15l5nk` | `cli-62e87015-5435-4a83-a959-47b893aa774d.03` | `3108×528`；1.088 credits |
+
+后处理：左轴抠绿收紧后缩放到 28×176，右轴水平镜像；纸面取绿幕内条带、横向缩放到 1036×176，按分区材质中央纸面亮度匹配（实测 ×1.04）；纸面左右各镜像延伸 64px，边缘复制 8px 并置 alpha 255 去掉源图亮边与接缝；底部 32px 复制分区材质 `(108,688)–(1272,720)`。**已知偏差**：左轴实出的金色箍带有菱形回纹，参考图是素面箍带；28px 宽下几乎不可辨，暂不重出。
+
+### 6.4 卷轴按视觉重心修正（2026-12-10）
+
+首批卷轴轴头只有 28px，纸面通到两端，整体像一条纸带而非参考图里的实体卷轴。按「中间纸面、两端实体木质轴头、纸上下带纹理、小组件不抢眼」重出为一张完整卷轴：
+
+```text
+A single complete horizontal hand-scroll for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00), exact 1164:176 aspect ratio, flat orthographic front view, no perspective. The scroll is one continuous horizontal object: a wide central paper panel in cool pale grey xuan paper (#d6d0c2), and at the far left and far right one solid dark aged wooden axle head each, each about 5 percent of the total width, round and clearly wooden, with a dull muted-gold ferrule band, a soft black ink outline, flat matte two-tone shading, no ornate carving, no chevrons. The paper panel spans between the two axle heads edge to edge, smooth and evenly lit with very faint fibres; the top and bottom edges of the paper carry a thin, soft paper-edge texture — a slightly darker fibrous lip and a very faint ink wash — so the scroll reads as a real sheet rather than a flat rectangle. The central 70 percent of the paper stays quiet, even and almost empty for playing cards; only a very faint ink wash near the two axle heads. Soft Chinese ink-wash and woodcut language, low contrast, quiet luminance; no bright gold, no glossy varnish, no cylindrical highlight, no 3D bevel, no drop shadow, no glow, no text, no letters, no numbers, no watermark, no extra objects. Crisp clean cut-out edges against the green background. The final asset is exactly 1164 pixels wide and 176 pixels tall; keep the composition exactly 1164:176 and crop strictly to this exact pixel size without distortion.
+```
+
+- 画布 `4656×704`（1164×176 的 4×），纯绿底；抠绿收紧后缩放到 1164×176。
+- 轴头各约 5% 宽（约 58px），落在运行时 `[0,64)` 与 `[1100,1164)` 两端；纸面中段保持安静。
+- 不再拆左轴/纸面两张；运行时仍按三段位置切分，整张成品直接覆盖 `bg_hand_scroll.png`。
+- 出图记录（2026-12-10，`doubao-seedream-5.5`，`4656×704`，`background=opaque`）：
+
+| 项 | 取值 |
+| --- | --- |
+| task | `task-unified-1796882462-qea9u84z` |
+| client_request_id | `cli-26ba6317-488c-452d-bbee-b8d5af71f076.00` |
+| 费用 | 1.904 credits |
+
+- 后处理：抠绿收紧后缩放到 1164×176；底部 32px 复制分区材质 `(108,688)–(1272,720)`，保证展开动画期间底边外缘连续。§6.3 的左轴/纸面两张方案与 28px 细轴头由本节取代。
