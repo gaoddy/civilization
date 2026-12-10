@@ -2,8 +2,8 @@
 
 use rune::tok::{self, Theme, type_};
 use rune::{
-    Cx, Drag, El, GrowthSpec, Phase, ScrollSpec, SurfaceFit, SwipeEdge, Tx, col, el, row, text,
-    text_input,
+    Align, Cx, Drag, El, GrowthSpec, Phase, ScrollSpec, SurfaceFit, SwipeEdge, Tx, col, el, row,
+    text, text_input,
 };
 use serde_json::Value;
 
@@ -123,6 +123,7 @@ fn header(s: &State, theme: &Theme, wide: bool, control_h: f32, dark: bool) -> E
         .min_h(control_h)
         .px(10.0)
         .py(4.0)
+        .align_y(Align::Center)
         .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
@@ -133,6 +134,7 @@ fn header(s: &State, theme: &Theme, wide: bool, control_h: f32, dark: bool) -> E
         .font(type_::LABEL)
         .color(tok::accent(0, dark))
         .min_h(control_h)
+        .align_y(Align::Center)
         .px(14.0)
         .py(4.0)
         .radius(8.0)
@@ -244,6 +246,7 @@ fn cards_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32) 
         .min_h(control_h)
         .px(10.0)
         .py(4.0)
+        .align_y(Align::Center)
         .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
@@ -679,6 +682,7 @@ fn skills_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32)
         .min_h(control_h)
         .px(10.0)
         .py(4.0)
+        .align_y(Align::Center)
         .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
@@ -1049,6 +1053,7 @@ fn phone_top(s: &State, theme: &Theme, dark: bool) -> El {
         .min_h(TOUCH)
         .px(12.0)
         .py(4.0)
+        .align_y(Align::Center)
         .radius(12.0)
         .fill(theme.card)
         .border(1.0, theme.card_border)
@@ -1062,6 +1067,8 @@ fn phone_top(s: &State, theme: &Theme, dark: bool) -> El {
         .color(theme.text_secondary)
         .size(TOUCH, TOUCH)
         .center()
+        .align(Align::Center)
+        .align_y(Align::Center)
         .radius(12.0)
         .fill(theme.card)
         .border(1.0, theme.card_border)
@@ -1295,6 +1302,8 @@ fn phone_tab(
         .grow(1.0)
         .h(TOUCH)
         .center()
+        .align(Align::Center)
+        .align_y(Align::Center)
         .radius(14.0)
         .fill(if active { theme.card } else { theme.bg })
         .border(
@@ -1391,6 +1400,7 @@ fn phone_chip(
         .color(if active { accent } else { theme.text_secondary })
         .min_h(TOUCH)
         .center()
+        .align_y(Align::Center)
         .px(12.0)
         .radius(10.0)
         .fill(if active { theme.card } else { theme.bg })
@@ -1476,6 +1486,8 @@ fn detail_page(s: &State, theme: &Theme, vp: Viewport) -> El {
                 .color(theme.text)
                 .size(TOUCH, TOUCH)
                 .center()
+                .align(Align::Center)
+                .align_y(Align::Center)
                 .radius(12.0)
                 .fill(theme.card)
                 .border(1.0, theme.card_border)
@@ -1499,6 +1511,8 @@ fn detail_page(s: &State, theme: &Theme, vp: Viewport) -> El {
                 .color(theme.text_secondary)
                 .size(TOUCH, TOUCH)
                 .center()
+                .align(Align::Center)
+                .align_y(Align::Center)
                 .radius(12.0)
                 .fill(theme.card)
                 .border(1.0, theme.card_border)
@@ -1701,6 +1715,8 @@ fn phone_tab_pill(
         .grow(1.0)
         .h(TOUCH)
         .center()
+        .align(Align::Center)
+        .align_y(Align::Center)
         .radius(12.0)
         .fill(if active { theme.card } else { theme.bg })
         .border(
@@ -1744,6 +1760,7 @@ fn settings_layer(s: &State, theme: &Theme, vp: Viewport) -> El {
         .on_edit(|s: &mut State| &mut s.url)
         .min_h(TOUCH)
         .px(12.0)
+        .align_y(Align::Center)
         .radius(12.0)
         .fill(theme.bg)
         .border(1.0, theme.card_border);
@@ -1755,6 +1772,8 @@ fn settings_layer(s: &State, theme: &Theme, vp: Viewport) -> El {
         .min_h(TOUCH)
         .px(18.0)
         .center()
+        .align(Align::Center)
+        .align_y(Align::Center)
         .radius(12.0)
         .fill(theme.bg)
         .border(1.0, theme.card_border);
@@ -1805,6 +1824,7 @@ fn settings_layer(s: &State, theme: &Theme, vp: Viewport) -> El {
                         .min_h(TOUCH)
                         .px(14.0)
                         .center()
+                        .align_y(Align::Center)
                         .radius(10.0)
                         .fill(theme.bg)
                         .on_press(|s: &mut State| s.close_settings()),
