@@ -71,6 +71,7 @@
 | `china_ink-reference.png` | 水墨包对局页整页概念图：座位栏、商店操作行与 6 槽、河道与三件底板、棋盘 7 槽、英雄行与技能图标、手牌卷轴 | 2048×1152 |
 
 - 用途：`china_ink` 材质组件的风格基准，后续重出底图、座位栏框、卷轴、底板、图标、边框、指向与区域提示时并排对齐；不进入运行时。图以招募阶段为例，战斗阶段的对手行复用同一套组件与材质。
+- 每套资源包一张：包开始出图时先出整页效果图，后续组件出图与重出都对齐它，保证同包跨页面材质一致，见[资源包](../current/technical/client/image-generation/packs/README.md) §2。
 - 不是像素与几何验收依据：布局、尺寸与分区以[对局页](../current/product/ui/pages/game.md)和 `make ui-wireframe PAGE=game` 为准；卡面按[卡面美术方向](../decisions/0002-card-art-direction.md)的时代方言，不在本图统一范围。
 - 参考图河道保留了一小段低对比长城剪影，是本方向的允许样例，不是必须照搬的构图；河道可保留，也可换成纯水面与远山，按[水墨 HUD 任务 §4](../current/technical/client/image-generation/packs/china_ink/hud/tasks.md)的新 prompt 单独重出。
 - 决策与硬参数见[决策 0010](../decisions/0010-ink-game-page-style-reference.md)，生成记录与 prompt 见[对局页出图记录 §5](../current/technical/client/image-generation/packs/china_ink/pages/game/README.md)。
