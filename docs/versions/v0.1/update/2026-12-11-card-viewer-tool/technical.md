@@ -23,7 +23,7 @@
 | `GET /skills` | 技能索引，返回摘要列表，支持筛选 |
 | `GET /skills/{id}` | 技能详情，含翻译文本与引用它的卡牌 |
 
-- 索引不分页，返回全部命中项；数据量约 668 张卡、595 个技能。
+- 索引不分页，返回全部命中项；数据量约 668 张卡、600 个技能。
 - 所有响应带 `version`（沿用 `/content` 的内容版本）与 `locale`。
 - 未知 id 返回 `404` 与 `{"error":"not_found"}`；参数不合法按不命中处理，不返回 400。
 - 成功响应 `Content-Type: application/json; charset=utf-8`，`Cache-Control: no-cache`。
