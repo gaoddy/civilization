@@ -22,6 +22,7 @@ data:
 		"$(PYTHON) scripts/gen_client_data.py" \
 		"$(PYTHON) scripts/gen_achievement_data.py" \
 		"$(PYTHON) scripts/gen_text.py"
+	$(PYTHON) scripts/gen_server_text.py
 
 # data-check 的九项校验按输入分组：全量入口不变，合并门禁只跑与改动相关的组。
 DC_JOBS = $(if $(JOBS),--jobs $(JOBS),)
@@ -29,7 +30,7 @@ DC_DOCS = "$(PYTHON) scripts/validate_docs.py"
 DC_CARDS = "$(PYTHON) scripts/gen_card_data.py --check" "$(PYTHON) scripts/gen_client_data.py --check"
 DC_ACHIEVEMENTS = "$(PYTHON) scripts/gen_achievement_data.py --check"
 DC_EFFECTS = "$(PYTHON) scripts/audit_effects.py"
-DC_TEXT = "$(PYTHON) scripts/gen_text.py --check"
+DC_TEXT = "$(PYTHON) scripts/gen_text.py --check" "$(PYTHON) scripts/gen_server_text.py --check"
 DC_RENDER = "$(PYTHON) scripts/render_docs.py --check"
 DC_TEXTURES = "$(PYTHON) scripts/validate_textures.py"
 DC_IMAGES = "$(PYTHON) scripts/validate_image_requirements.py"
@@ -62,10 +63,10 @@ data-check-images:
 	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) $(DC_IMAGES)
 
 # 合并门禁的路径分组：命中哪组只跑哪组；改到生成/校验工具时跑全量。
-DATA_CHECK_CONTENT_REGEX ?= ^(docs/current/product/|server/data/current/relations\.json)
+DATA_CHECK_CONTENT_REGEX ?= ^(docs/current/product/|server/data/current/(relations|client-text)\.json)
 DATA_CHECK_ACHIEVEMENT_REGEX ?= ^docs/versions/v0\.2/product/content/achievements/
 DATA_CHECK_TEXTURE_REGEX ?= ^(client/|docs/current/technical/client/(textures\.md|image-generation/))
-DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/(content|ai)\.mk$$|scripts/(validate_docs|validate_relations|gen_card_data|gen_client_data|gen_achievement_data|audit_effects|gen_text|render_docs|validate_textures|validate_image_requirements|run_parallel)\.py$$)
+DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/(content|ai)\.mk$$|scripts/(validate_docs|validate_relations|gen_card_data|gen_client_data|gen_achievement_data|gen_server_text|audit_effects|gen_text|render_docs|validate_textures|validate_image_requirements|run_parallel)\.py$$)
 
 # 纹理使用点与 docs/current/technical/client/textures.md 的登记表比对。
 texture-check:

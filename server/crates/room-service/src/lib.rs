@@ -10,6 +10,7 @@ pub mod auth;
 pub mod clock;
 pub mod content;
 pub mod db;
+pub mod dev_api;
 pub mod envelope;
 pub mod error;
 pub mod faces;
