@@ -13,10 +13,11 @@
 | --- | --- | --- |
 | `show_card(card_id)` | `void` | 重建为指定普通卡的详情；空 id 显示占位提示 |
 | `show_hero(card_id)` | `void` | 重建为指定英雄卡的详情；空 id 显示占位提示 |
+| `suggestion_requested(card_id, hero)` | `signal` | 点「提出建议」时发出；`hero` 表示当前详情是否为英雄 |
 
 - 本身是 `ScrollContainer`，纵向撑满抽屉；内容在 `GalleryDetailMargin → GalleryDetailBody` 中纵向排列。
 - 内边距桌面 `space-xl`（16）、手机 `space-md`（8），纵向间距 `space-sm`。
-- 内部节点名：`GalleryDetailMargin`、`GalleryDetailBody`、`GalleryDetailHeader`、`GalleryDetailArtFrame`、`GalleryDetailCover`、`GalleryDetailArt`、`GalleryDetailArtPlaceholder`、`GalleryDetailInfo`、`GalleryDetailName`、`GalleryDetailIntroduction`、`GalleryDetailMeta`、`GalleryDetailDivider`、`GalleryDetailEffectLine<N>`。
+- 内部节点名：`GalleryDetailMargin`、`GalleryDetailBody`、`GalleryDetailHeader`、`GalleryDetailArtFrame`、`GalleryDetailCover`、`GalleryDetailArt`、`GalleryDetailArtPlaceholder`、`GalleryDetailInfo`、`GalleryDetailName`、`GalleryDetailIntroduction`、`GalleryDetailMeta`、`GalleryDetailDivider`、`GalleryDetailEffectLine<N>`、`GallerySuggestRow`、`GallerySuggestButton`。
 
 ## 变体与状态
 
@@ -31,11 +32,12 @@
 - 英雄技能列表按 `skills` 顺序逐条展示：技能专属方形图标（有图时）、技能名（没有名称时省略）、触发类型标签、完整技能文本；主动技能追加「费用 N · 每回合 N 次」，无技能时显示空态。
 - 属性行为「小标题 + 值」的横向两栏：标题桌面固定宽 64（手机 52）、`font-caption`、`color-text-muted`、顶部对齐；值 `font-body-sm`、横向扩展、自动换行。
 - 分隔线为 1px `color-border`，上下各留 `space-sm`。
+- 信息列末尾是右对齐的「提出建议」按钮（`GallerySuggestRow` + `GallerySuggestButton`，高 `action-button-height`）；普通卡与英雄详情都有。
 - 内容超出高度时纵向滚动，不做水平滚动。
 
 ## 事件
 
-无。详情只读，不响应点击。
+- 点「提出建议」发出 `suggestion_requested(card_id, hero)`；详情本身不打开弹窗、不访问网络，由 [图鉴详情浮层](gallery-detail-layer.md) 与页面装配建议弹窗。
 
 ## 禁用场景
 

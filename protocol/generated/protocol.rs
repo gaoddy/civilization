@@ -2379,6 +2379,9 @@ impl ::std::convert::From<ErrorMessage> for Error {
 ///    "QUEUE_ALREADY",
 ///    "QUEUE_IN_ROOM",
 ///    "QUEUE_NOT_JOINED",
+///    "SUGGESTION_TARGET_INVALID",
+///    "SUGGESTION_CONTENT_INVALID",
+///    "SUGGESTION_FILTER_INVALID",
 ///    "INTERNAL_ERROR"
 ///  ]
 ///}
@@ -2505,6 +2508,12 @@ pub enum ErrorCode {
     QueueInRoom,
     #[serde(rename = "QUEUE_NOT_JOINED")]
     QueueNotJoined,
+    #[serde(rename = "SUGGESTION_TARGET_INVALID")]
+    SuggestionTargetInvalid,
+    #[serde(rename = "SUGGESTION_CONTENT_INVALID")]
+    SuggestionContentInvalid,
+    #[serde(rename = "SUGGESTION_FILTER_INVALID")]
+    SuggestionFilterInvalid,
     #[serde(rename = "INTERNAL_ERROR")]
     InternalError,
 }
@@ -2570,6 +2579,9 @@ impl ::std::fmt::Display for ErrorCode {
             Self::QueueAlready => f.write_str("QUEUE_ALREADY"),
             Self::QueueInRoom => f.write_str("QUEUE_IN_ROOM"),
             Self::QueueNotJoined => f.write_str("QUEUE_NOT_JOINED"),
+            Self::SuggestionTargetInvalid => f.write_str("SUGGESTION_TARGET_INVALID"),
+            Self::SuggestionContentInvalid => f.write_str("SUGGESTION_CONTENT_INVALID"),
+            Self::SuggestionFilterInvalid => f.write_str("SUGGESTION_FILTER_INVALID"),
             Self::InternalError => f.write_str("INTERNAL_ERROR"),
         }
     }
@@ -2634,6 +2646,9 @@ impl ::std::str::FromStr for ErrorCode {
             "QUEUE_ALREADY" => Ok(Self::QueueAlready),
             "QUEUE_IN_ROOM" => Ok(Self::QueueInRoom),
             "QUEUE_NOT_JOINED" => Ok(Self::QueueNotJoined),
+            "SUGGESTION_TARGET_INVALID" => Ok(Self::SuggestionTargetInvalid),
+            "SUGGESTION_CONTENT_INVALID" => Ok(Self::SuggestionContentInvalid),
+            "SUGGESTION_FILTER_INVALID" => Ok(Self::SuggestionFilterInvalid),
             "INTERNAL_ERROR" => Ok(Self::InternalError),
             _ => Err("invalid value".into()),
         }

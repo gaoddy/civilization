@@ -18,6 +18,9 @@ func _ready() -> void:
 	await _check_tablet_layout()
 	await _check_detail_drawer()
 	await _check_detail()
+	await _check_suggestion_entry()
+	await _check_hero_suggestion_default()
+	await _check_suggestion_target_picker()
 	await _check_skill_names()
 	await _check_lobby_entry()
 	await _check_match_overlay()
@@ -816,6 +819,150 @@ func _check_detail() -> void:
 		)
 		probe.queue_free()
 	await _unmount(instance)
+
+
+## 建议入口：详情内打开弹窗，默认分类与对象取当前卡牌；可切换分类与对象。
+func _check_suggestion_entry() -> void:
+	var instance := await _mount_gallery()
+	if instance == null:
+		return
+	var rows: Node = instance.find_child("GalleryGridRows", true, false)
+	if rows == null or rows.get_child_count() == 0:
+		_expect(false, "图鉴网格为空，无法验证建议入口")
+		await _unmount(instance)
+		return
+	var tile := rows.get_child(0) as GalleryCardTile
+	await _push_click(instance, tile.get_global_rect().get_center())
+	var suggest := instance.find_child("GallerySuggestButton", true, false) as Button
+	_expect(suggest != null, "卡牌详情应提供「提出建议」入口")
+	if suggest == null:
+		await _unmount(instance)
+		return
+	await _push_click(instance, suggest.get_global_rect().get_center())
+	await get_tree().process_frame
+	var dialog := instance.find_child("SuggestionDialog", true, false) as SuggestionDialog
+	_expect(dialog != null and dialog.is_layer_open(), "点「提出建议」应打开建议弹窗")
+	if dialog == null:
+		await _unmount(instance)
+		return
+	var card_button := dialog.find_child("CategoryCard", true, false) as Button
+	_expect(
+		card_button != null and card_button.button_pressed,
+		"从卡牌详情进入时默认分类应为卡牌",
+	)
+	var target := dialog.find_child("SuggestionTargetSelect", true, false) as Button
+	var detail_name := instance.find_child("GalleryDetailName", true, false) as Label
+	_expect(
+		target != null
+		and detail_name != null
+		and target.text.contains(detail_name.text),
+		"默认对象应为详情中的卡牌：详情=%s，对象=%s"
+		% [
+			detail_name.text if detail_name != null else "无",
+			target.text if target != null else "无",
+		],
+	)
+
+	await _push_click(
+		dialog,
+		(dialog.find_child("CategoryMechanic", true, false) as Button).get_global_rect().get_center(),
+	)
+	var target_row := dialog.find_child("SuggestionTargetRow", true, false) as Control
+	_expect(target_row != null and not target_row.visible, "机制分类不应显示对象选择")
+
+	await _push_click(
+		dialog,
+		(dialog.find_child("CategorySkill", true, false) as Button).get_global_rect().get_center(),
+	)
+	_expect(target_row != null and target_row.visible, "技能分类应恢复对象选择")
+	_expect(
+		target != null and not target.text.contains(tr("ui.suggestion.target_none")),
+		"技能分类应默认选中一个技能：%s" % (target.text if target != null else "无"),
+	)
+
+	await _push_click(
+		dialog,
+		(dialog.find_child("SuggestionSubmit", true, false) as Button).get_global_rect().get_center(),
+	)
+	var error := dialog.find_child("SuggestionError", true, false) as Label
+	_expect(
+		error != null and error.text == tr("ui.suggestion.content_empty"),
+		"空正文提交应就地提示",
+	)
+	await _push_click(
+		dialog,
+		(dialog.find_child("SuggestionCancel", true, false) as Button).get_global_rect().get_center(),
+	)
+	await get_tree().process_frame
+	_expect(
+		instance.find_child("SuggestionDialog", true, false) == null,
+		"取消应关闭建议弹窗",
+	)
+	await _unmount(instance)
+
+
+## 英雄详情进入时默认分类为英雄、对象为当前英雄。
+func _check_hero_suggestion_default() -> void:
+	var dialog := SuggestionDialog.new()
+	add_child(dialog)
+	dialog.open_dialog("beethoven", true)
+	await get_tree().process_frame
+	var hero_button := dialog.find_child("CategoryHero", true, false) as Button
+	_expect(
+		hero_button != null and hero_button.button_pressed,
+		"从英雄详情进入时默认分类应为英雄",
+	)
+	var target := dialog.find_child("SuggestionTargetSelect", true, false) as Button
+	_expect(
+		target != null and target.text.contains(CardDB.display_name("beethoven")),
+		"默认对象应为当前英雄：%s" % (target.text if target != null else "无"),
+	)
+	dialog.close_dialog(true)
+	await get_tree().process_frame
+
+
+## 对象选择器：点条目回传 id，搜索按名称或 id 过滤。
+func _check_suggestion_target_picker() -> void:
+	var picker := SuggestionTargetPicker.new()
+	add_child(picker)
+	var selected: Array = []
+	picker.target_selected.connect(func(id: String) -> void: selected.append(id))
+	picker.open_picker(
+		[
+			{"id": "alpha", "name": "Alpha"},
+			{"id": "beta", "name": "Beta"},
+		],
+		"alpha",
+	)
+	await get_tree().process_frame
+	var list := picker.find_child("SuggestionTargetList", true, false) as VBoxContainer
+	_expect(list != null and list.get_child_count() == 2, "选择器应列出全部条目")
+	if list != null and list.get_child_count() == 2:
+		var beta := list.get_child(1) as Button
+		await _push_click(picker, beta.get_global_rect().get_center())
+	_expect(selected == ["beta"], "点选条目应回传对象 id")
+
+	var probe := SuggestionTargetPicker.new()
+	add_child(probe)
+	probe.open_picker(
+		[
+			{"id": "alpha", "name": "Alpha"},
+			{"id": "beta", "name": "Beta"},
+		],
+		"alpha",
+	)
+	await get_tree().process_frame
+	var search := probe.find_child("SuggestionTargetSearch", true, false) as LineEdit
+	search.text = "beta"
+	search.text_changed.emit("beta")
+	await get_tree().process_frame
+	var filtered := probe.find_child("SuggestionTargetList", true, false) as VBoxContainer
+	_expect(
+		filtered != null and filtered.get_child_count() == 1,
+		"搜索应按名称过滤条目",
+	)
+	probe.close_picker()
+	await get_tree().process_frame
 
 
 ## 缺技能展示名时，详情不得把内部技能 id 当成名称泄露出来。

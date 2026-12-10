@@ -12,6 +12,7 @@
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `closed` | `signal` | 收起时发出，由页面同步状态 |
+| `suggestion_requested(card_id, hero)` | `signal` | 详情内点「提出建议」时透传 |
 | `open_card(card_id, hero)` | `void` | 载入普通卡或英雄详情并显示；0.12 秒淡入 |
 | `close()` / `is_open()` | `void` / `bool` | 收起 / 查询显隐 |
 

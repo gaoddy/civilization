@@ -128,6 +128,20 @@ protocol/
 - 邀请 id 为 `inv_<uuid>`，跨重启与多实例不依赖进程内自增序号；房间本身仍在进程内，重启后邀请指向的房间已不存在，接受时按 `ROOM_NOT_FOUND` 失败。
 - 测试：`room-service/tests/persistence.rs` 为每个用例建独立 schema（`CREATE SCHEMA` + `search_path`），在真实 PostgreSQL 上验证重启恢复；`make db-up` / `make db-test` / `make db-reset` 封装起库、跑持久化测试与重建库。未设置 `TEST_DATABASE_URL` / `DATABASE_URL` 时用例打印跳过原因并返回。
 
+## 6.1 玩家建议 HTTP 接口
+
+- 存储：`player_suggestion` 表，字段、JSON 结构与索引见 [player_suggestion 表](models/player-suggestion-table.md)。SQL 只在 `db.rs`；校验、存储与 HTTP handler 在 `suggestion.rs`。
+- 写接口：`POST /api/v1/suggestions`，必须带 `Authorization: Bearer <token>`；令牌通过 `SessionStore` 校验，失效或缺失返回 401。
+  - 请求体：`{"category": "card|mechanic|skill|hero|other", "targetId": "<id>", "content": "<1–1000 字>"}`；`targetId` 仅 `card` / `skill` / `hero` 必填，`mechanic` / `other` 不得携带。
+  - 成功返回 201 `{"suggestionId": "s_<uuid>", "createdAt": "<RFC3339>"}`，新建议状态为 `pending`。
+  - 对象不存在或与分类不匹配返回 422 `SUGGESTION_TARGET_INVALID`；正文去首尾空白后不在 1–1000 字符返回 422 `SUGGESTION_CONTENT_INVALID`；未知分类或请求体格式错误返回 400 `BAD_PAYLOAD`。
+- 读接口：`GET /api/v1/suggestions`，不鉴权。
+  - 查询参数：`status`（`pending` / `considering` / `accepted` / `rejected` / `implemented`）、`category`（五个分类）、`limit`（默认 50，最大 200）、`cursor`（上一页 `nextCursor`）。
+  - 按 `created_at DESC, suggestion_id DESC` 稳定排序；满页返回 `nextCursor`，否则省略。未知筛选值或游标返回 400 `SUGGESTION_FILTER_INVALID`。
+  - 返回 `{"items": [...], "nextCursor": "..."}`；条目含 `suggestionId`、`category`、`targetId`、`content`、`status`、`implementationNote`、`createdAt`、`updatedAt`，不返回 `accountId`。
+- 未配置数据库时 `SuggestionStore` 退化为进程内存储，读写接口行为一致，仅供本地开发与测试。
+- 测试：`room-service/tests/suggestion_http.rs` 覆盖鉴权、分类/对象校验、状态与分类筛选、游标分页；`persistence.rs` 覆盖真实 PostgreSQL 重启恢复。
+
 ## 7. 对局计时与阶段推进
 
 | 常量 | 值 | 含义 |

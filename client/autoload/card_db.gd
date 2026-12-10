@@ -106,14 +106,7 @@ func fetch() -> void:
 
 ## 内容地址：由 WebSocket 地址推导，`ws://` → `http://`、`wss://` → `https://`。
 static func content_url_for(ws_url: String) -> String:
-	var base := ws_url.strip_edges()
-	if base.ends_with("/ws"):
-		base = base.substr(0, base.length() - 3)
-	if base.begins_with("wss://"):
-		base = "https://" + base.substr(6)
-	elif base.begins_with("ws://"):
-		base = "http://" + base.substr(5)
-	return base.trim_suffix("/") + "/content"
+	return WsClientScript.http_url_for(ws_url, "/content")
 
 
 func content_url() -> String:

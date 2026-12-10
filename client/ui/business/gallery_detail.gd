@@ -4,6 +4,10 @@ extends ScrollContainer
 ##
 ## 只读展示；数据全部来自 `CardDB` 的只读展示表。外层抽屉的尺寸、遮罩与
 ## 关闭方式由 `GalleryDetailLayer` 提供。
+##
+## 详情内的「提出建议」按钮只发出意图，不访问网络；建议弹窗由页面层装配。
+
+signal suggestion_requested(card_id: String, hero: bool)
 
 var _box: VBoxContainer
 
@@ -115,7 +119,23 @@ func _build_header(card_id: String, entry: Dictionary, hero: bool) -> Control:
 		_add_row(info, tr("ui.game.detail.association"), associations)
 	if not hero:
 		_add_row(info, tr("ui.game.detail.taxonomy"), _taxonomy_text(entry))
+	info.add_child(_build_suggestion_row(card_id, hero))
 	return header
+
+
+## 建议入口：右对齐的小按钮，点击后由页面打开建议弹窗。
+func _build_suggestion_row(card_id: String, hero: bool) -> Control:
+	var row := UIControls.row("space-sm")
+	row.name = "GallerySuggestRow"
+	row.add_child(UIControls.spacer())
+	var button := UIControls.styled_button(
+		tr("ui.gallery.suggest"), "default", UITheme.stage_metric("action-button-height")
+	)
+	button.name = "GallerySuggestButton"
+	button.accessibility_name = tr("ui.gallery.suggest")
+	button.pressed.connect(func() -> void: suggestion_requested.emit(card_id, hero))
+	row.add_child(button)
+	return row
 
 
 ## 元信息一行：类型 · 时代 · 费用 · 攻/血，全部写成文字，不额外引入图标。

@@ -7,6 +7,8 @@ extends Control
 ## 发出 `closed`，由页面决定是返回大厅还是收起覆盖层。
 
 signal closed
+## 建议弹窗请求提交；页面层负责调用网络层并回传结果。
+signal suggestion_submit_requested(category: String, target_id: String, content: String)
 
 const ERA_IDS := [
 	"prehistoric",
@@ -45,6 +47,7 @@ var _close_button: Button
 var _grid: GalleryGrid
 var _filter_layer: GalleryFilterPanel
 var _detail_layer: GalleryDetailLayer
+var _suggestion_dialog: SuggestionDialog
 var _background: Control
 var _filter_dimension := ""
 
@@ -122,6 +125,7 @@ func _init() -> void:
 	add_child(_filter_layer)
 
 	_detail_layer = GalleryDetailLayer.new(UITheme.space("space-2xl") + header_height)
+	_detail_layer.suggestion_requested.connect(_on_suggestion_requested)
 	add_child(_detail_layer)
 
 
@@ -146,6 +150,7 @@ func set_catalog(card_ids: Array, close_text: String, hero_ids: Variant = null) 
 	_selected = ""
 	_filter_layer.close()
 	_detail_layer.close()
+	_close_suggestion_dialog()
 	_rebuild()
 
 
@@ -153,7 +158,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if _filter_layer.is_open():
+		if _suggestion_dialog != null and is_instance_valid(_suggestion_dialog):
+			_suggestion_dialog.close_dialog()
+		elif _filter_layer.is_open():
 			_filter_layer.close()
 		elif _detail_layer.is_open():
 			_detail_layer.close()
@@ -214,6 +221,37 @@ func _on_card_selected(card_id: String) -> void:
 	_selected = card_id
 	_grid.select(card_id)
 	_detail_layer.open_card(card_id, _mode == MODE_HERO)
+
+
+## 打开建议弹窗：默认分类与对象取当前详情卡牌/英雄。
+func _on_suggestion_requested(card_id: String, hero: bool) -> void:
+	if _suggestion_dialog != null and is_instance_valid(_suggestion_dialog):
+		return
+	_suggestion_dialog = SuggestionDialog.new()
+	_suggestion_dialog.submit_requested.connect(
+		func(category: String, target_id: String, content: String) -> void:
+			suggestion_submit_requested.emit(category, target_id, content)
+	)
+	_suggestion_dialog.closed.connect(func() -> void: _suggestion_dialog = null)
+	add_child(_suggestion_dialog)
+	_suggestion_dialog.open_dialog(card_id, hero)
+
+
+## 提交成功：建议弹窗切换为成功态。
+func finish_suggestion_success() -> void:
+	if _suggestion_dialog != null and is_instance_valid(_suggestion_dialog):
+		_suggestion_dialog.show_success()
+
+
+## 提交失败：建议弹窗展示稳定错误码对应的文案。
+func finish_suggestion_error(code: String) -> void:
+	if _suggestion_dialog != null and is_instance_valid(_suggestion_dialog):
+		_suggestion_dialog.show_error(UIWording.error_text(code))
+
+
+func _close_suggestion_dialog() -> void:
+	if _suggestion_dialog != null and is_instance_valid(_suggestion_dialog):
+		_suggestion_dialog.close_dialog(true)
 
 
 func _on_close() -> void:

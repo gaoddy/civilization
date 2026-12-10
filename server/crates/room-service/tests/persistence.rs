@@ -14,6 +14,7 @@ use futures_util::{SinkExt, StreamExt};
 use protocol::{ErrorCode, FriendUpdate, RoomUpdate, ServerEnvelope, ServerMessage};
 use room_service::rating::{MatchRecord, RankedConfig, RatingStore};
 use room_service::social::{FriendStatus, SocialError, SocialStore};
+use room_service::suggestion::{Category, ListFilter, Status, SuggestionStore};
 use room_service::{AccountStore, Clock, FixedClock, SystemClock};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
@@ -829,6 +830,58 @@ async fn display_name_rename_and_cooldown_survive_restart() {
         "另一个",
         "改名不影响其他账号"
     );
+
+    store.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn player_suggestion_survives_restart() {
+    let Some(store) = test_db().await else {
+        skip("player_suggestion_survives_restart");
+        return;
+    };
+
+    let mut accounts = AccountStore::load(store.db.clone())
+        .await
+        .expect("账号应能载入");
+    let account = accounts
+        .login("13800000020", Some("建议者"), NOW)
+        .await
+        .expect("账号应能创建");
+    let at = room_service::db::ms_to_utc(NOW);
+    let mut suggestions = SuggestionStore::with_database(store.db.clone());
+    let suggestion_id = suggestions
+        .submit(
+            &account.player_id,
+            Category::Card,
+            Some("adam-smith"),
+            "让亚当·斯密更强",
+            at,
+        )
+        .await
+        .expect("建议应能写入");
+    drop(suggestions);
+
+    // 模拟重启：新的存储从库重建并读回。
+    let reloaded = SuggestionStore::with_database(store.db.clone());
+    let rows = reloaded
+        .list(&ListFilter {
+            status: Some(Status::Pending),
+            category: Some(Category::Card),
+            limit: 10,
+            cursor: None,
+        })
+        .await
+        .expect("建议应能读回");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].suggestion_id, suggestion_id);
+    assert_eq!(rows[0].category, "card");
+    assert_eq!(rows[0].target_id.as_deref(), Some("adam-smith"));
+    assert_eq!(rows[0].content, "让亚当·斯密更强");
+    assert_eq!(rows[0].status, "pending");
+    assert!(rows[0].implementation_note.is_none());
+    assert_eq!(rows[0].created_at, at);
+    assert_eq!(rows[0].updated_at, at);
 
     store.cleanup().await;
 }

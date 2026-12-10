@@ -34,10 +34,17 @@ signal match_found(seat: int)
 signal leaderboard_changed
 ## 个人主页已更新；个人主页据此重排。
 signal profile_changed
+## 建议提交成功；建议弹窗据此展示成功态。
+signal suggestion_submitted
+## 建议提交失败；参数为稳定错误码。
+signal suggestion_failed(code: String)
 ## 账号在别处登录、本端已被顶下线；登录页据此显示提示并停留，不自动重登。
 signal login_required
 ## 接管进入进行中的对局：快照到达时本地还没有对局视图；页面据此进入对局页。
 signal game_resumed
+
+const SUGGESTION_PATH := "/api/v1/suggestions"
+const SUGGESTION_TIMEOUT_SECONDS := 15.0
 
 var player_id := ""
 var player_code := ""
@@ -113,6 +120,10 @@ var recent_players: Array = []
 ## 待处理的好友邀请；收到 `InviteAccepted` 或回执后按 `inviteId` 移除。
 var pending_invites: Array = []
 var last_invite_result: Dictionary = {}
+
+## 建议提交 HTTP 客户端；首次提交时创建。
+var _suggestion_http: HTTPRequest = null
+var _suggestion_in_flight := false
 
 
 func handle(type: String, payload: Dictionary) -> void:
@@ -400,6 +411,10 @@ func reset_social() -> void:
 func reset_session() -> void:
 	reset_room()
 	reset_social()
+	# 先清在途标记再取消：取消若同步触发 `request_completed`，迟到结果直接忽略。
+	_suggestion_in_flight = false
+	if _suggestion_http != null:
+		_suggestion_http.cancel_request()
 	player_id = ""
 	player_code = ""
 	token = ""
@@ -501,6 +516,59 @@ func request_profile(target_player_id := "") -> void:
 	if target_player_id != "":
 		payload["playerId"] = target_player_id
 	Net.send(Protocol.MSG_REQUEST_PROFILE, payload)
+
+
+## 提交一条玩家建议；写接口用会话令牌鉴权，结果经信号回传。
+##
+## `target_id` 为空时不发送该字段，服务端按机制/其他分类校验。
+func submit_suggestion(category: String, target_id: String, content: String) -> bool:
+	if token == "":
+		suggestion_failed.emit(Protocol.ERROR_AUTH_FAILED)
+		return false
+	if _suggestion_in_flight:
+		return false
+	if _suggestion_http == null:
+		_suggestion_http = HTTPRequest.new()
+		_suggestion_http.timeout = SUGGESTION_TIMEOUT_SECONDS
+		_suggestion_http.request_completed.connect(_on_suggestion_completed)
+		add_child(_suggestion_http)
+	var body := {"category": category, "content": content}
+	if target_id != "":
+		body["targetId"] = target_id
+	var headers := PackedStringArray([
+		"Content-Type: application/json",
+		"Accept: application/json",
+		"Authorization: Bearer %s" % token,
+	])
+	var err := _suggestion_http.request(
+		Net.http_url_for(Net.url, SUGGESTION_PATH),
+		headers,
+		HTTPClient.METHOD_POST,
+		JSON.stringify(body),
+	)
+	if err != OK:
+		suggestion_failed.emit(Protocol.ERROR_INTERNAL_ERROR)
+		return false
+	_suggestion_in_flight = true
+	return true
+
+
+func _on_suggestion_completed(
+	result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray
+) -> void:
+	if not _suggestion_in_flight:
+		return
+	_suggestion_in_flight = false
+	if result == HTTPRequest.RESULT_SUCCESS and response_code == 201:
+		suggestion_submitted.emit()
+		return
+	var code := Protocol.ERROR_INTERNAL_ERROR
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if parsed is Dictionary:
+		var value := str(parsed.get("code", ""))
+		if value != "":
+			code = value
+	suggestion_failed.emit(code)
 
 
 func request_phone_code(phone: String) -> void:

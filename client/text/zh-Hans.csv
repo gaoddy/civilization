@@ -1269,6 +1269,9 @@ error.SHOP_SLOT_EMPTY,商店槽位为空
 error.STEAM_AUTH_FAILED,Steam 登录失败
 error.STEAM_DISABLED,此版本未启用 Steam 登录
 error.STEAM_UNAVAILABLE,Steam 服务暂不可用，请稍后重试
+error.SUGGESTION_CONTENT_INVALID,建议内容需为 1–1000 个字符
+error.SUGGESTION_FILTER_INVALID,筛选条件不合法
+error.SUGGESTION_TARGET_INVALID,建议对象不存在或与分类不匹配
 error.TARGET_NOT_ALLOWED,该操作不能指定目标
 error.TOKEN_EXPIRED,登录已过期，请重新登录
 error.TOKEN_EXPIRED.invalid_token,令牌无效或已过期
@@ -3010,6 +3013,7 @@ ui.gallery.result_count,%d 张
 ui.gallery.skills,技能
 ui.gallery.stats,%s / %s
 ui.gallery.stats_labeled,攻 %s / 血 %s
+ui.gallery.suggest,提出建议
 ui.gallery.toc_all,全部
 ui.game.aim.skill,选择技能目标
 ui.game.aim.target,选择目标
@@ -3322,6 +3326,30 @@ ui.skill.trigger.on_use,使用效果牌时
 ui.skill.trigger.passive,常驻
 ui.skill.trigger.unknown,未知
 ui.skill.uses,每回合 %d 次
+ui.suggestion.cancel,取消
+ui.suggestion.category,分类
+ui.suggestion.category_card,卡牌
+ui.suggestion.category_hero,英雄
+ui.suggestion.category_mechanic,机制
+ui.suggestion.category_other,其他
+ui.suggestion.category_skill,技能
+ui.suggestion.close,关闭
+ui.suggestion.content,建议内容
+ui.suggestion.content_empty,建议内容不能为空
+ui.suggestion.content_placeholder,请描述你的建议…
+ui.suggestion.counter,%s / 1000
+ui.suggestion.picker_empty,没有匹配的对象
+ui.suggestion.picker_hint,显示前 %s 项，输入名称或 id 搜索更多
+ui.suggestion.picker_search,搜索名称或 id
+ui.suggestion.picker_title,选择对象
+ui.suggestion.submit,提交
+ui.suggestion.submitting,提交中…
+ui.suggestion.success,感谢你的建议，我们会认真阅读。
+ui.suggestion.success_title,已提交
+ui.suggestion.target,对象
+ui.suggestion.target_none,未选择
+ui.suggestion.target_required,请选择建议对象
+ui.suggestion.title,提出建议
 ui.tier.apprentice,学徒
 ui.tier.bronze,青铜
 ui.tier.diamond,钻石

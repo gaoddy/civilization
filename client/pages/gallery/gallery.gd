@@ -19,6 +19,9 @@ func _ready() -> void:
 	_gallery.set_background_visible(false)
 	add_child(_gallery)
 	_gallery.closed.connect(_on_closed)
+	_gallery.suggestion_submit_requested.connect(_on_suggestion_submit_requested)
+	GameStore.suggestion_submitted.connect(_on_suggestion_submitted)
+	GameStore.suggestion_failed.connect(_on_suggestion_failed)
 	_status_root = GalleryContentStatus.new()
 	_status_root.retry_requested.connect(CardDB.fetch)
 	add_child(_status_root)
@@ -48,6 +51,21 @@ func _sync_status() -> void:
 	var loaded := CardDB.is_loaded()
 	_gallery.visible = loaded
 	_status_root.set_state(loaded, CardDB.has_failed())
+
+
+## 建议弹窗提交：网络请求统一走 GameStore，结果经信号回到本页。
+func _on_suggestion_submit_requested(
+	category: String, target_id: String, content: String
+) -> void:
+	GameStore.submit_suggestion(category, target_id, content)
+
+
+func _on_suggestion_submitted() -> void:
+	_gallery.finish_suggestion_success()
+
+
+func _on_suggestion_failed(code: String) -> void:
+	_gallery.finish_suggestion_error(code)
 
 
 func _on_closed() -> void:

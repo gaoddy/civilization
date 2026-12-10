@@ -550,6 +550,9 @@ error.SHOP_SLOT_EMPTY,That shop slot is empty
 error.STEAM_AUTH_FAILED,Steam sign-in failed
 error.STEAM_DISABLED,Steam sign-in disabled in this build
 error.STEAM_UNAVAILABLE,Steam unavailable. Try later.
+error.SUGGESTION_CONTENT_INVALID,Suggestion must be 1–1000 characters
+error.SUGGESTION_FILTER_INVALID,Invalid filter
+error.SUGGESTION_TARGET_INVALID,Suggestion target does not exist or does not match the category
 error.TARGET_NOT_ALLOWED,Nothing to target
 error.TOKEN_EXPIRED,Session expired. Sign in again.
 error.TOKEN_EXPIRED.invalid_token,Invalid or expired token
@@ -628,6 +631,7 @@ ui.gallery.result_count,%d cards
 ui.gallery.skills,Skills
 ui.gallery.stats,%s / %s
 ui.gallery.stats_labeled,ATK %s / HP %s
+ui.gallery.suggest,Suggest
 ui.gallery.toc_all,All
 ui.game.aim.skill,Choose skill target
 ui.game.aim.target,Choose a target
@@ -940,6 +944,30 @@ ui.skill.trigger.on_use,When using an effect card
 ui.skill.trigger.passive,Passive
 ui.skill.trigger.unknown,Unknown
 ui.skill.uses,%d per turn
+ui.suggestion.cancel,Cancel
+ui.suggestion.category,Category
+ui.suggestion.category_card,Card
+ui.suggestion.category_hero,Hero
+ui.suggestion.category_mechanic,Mechanic
+ui.suggestion.category_other,Other
+ui.suggestion.category_skill,Skill
+ui.suggestion.close,Close
+ui.suggestion.content,Suggestion
+ui.suggestion.content_empty,Suggestion cannot be empty
+ui.suggestion.content_placeholder,Describe your suggestion…
+ui.suggestion.counter,%s / 1000
+ui.suggestion.picker_empty,No matching target
+ui.suggestion.picker_hint,Showing first %s items; type a name or id to search
+ui.suggestion.picker_search,Search by name or id
+ui.suggestion.picker_title,Choose a target
+ui.suggestion.submit,Submit
+ui.suggestion.submitting,Submitting…
+ui.suggestion.success,Thanks for your suggestion. We will read it carefully.
+ui.suggestion.success_title,Submitted
+ui.suggestion.target,Target
+ui.suggestion.target_none,Not selected
+ui.suggestion.target_required,Choose a suggestion target
+ui.suggestion.title,Suggest an idea
 ui.tier.apprentice,Apprentice
 ui.tier.bronze,Bronze
 ui.tier.diamond,Diamond

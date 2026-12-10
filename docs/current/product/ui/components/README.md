@@ -50,6 +50,8 @@
 | 图鉴卡面单元 | 业务 | `GalleryCardTile` | [gallery-card-tile.md](gallery-card-tile.md) |
 | 图鉴详情浮层 | 业务 | `GalleryDetailLayer` | [gallery-detail-layer.md](gallery-detail-layer.md) |
 | 图鉴详情 | 业务 | `GalleryDetail` | [gallery-detail.md](gallery-detail.md) |
+| 建议弹窗 | 业务 | `SuggestionDialog`（`client/ui/business/suggestion_dialog.gd`） | [suggestion-dialog.md](suggestion-dialog.md) |
+| 建议对象选择器 | 业务 | `SuggestionTargetPicker`（`client/ui/business/suggestion_target_picker.gd`） | [suggestion-target-picker.md](suggestion-target-picker.md) |
 | 详情层 | 业务 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | 本文件 |
 | 首局引导 | 页面 | `FirstGameGuide`（`client/pages/game/first_game_guide.gd`） | [first-game-guide.md](first-game-guide.md) |
 | 时代转换闪光 | 页面 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | 本文件 |

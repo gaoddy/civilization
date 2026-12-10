@@ -49,6 +49,19 @@ static func default_url_for(mobile: bool, steam := false) -> String:
 	return MOBILE_URL if mobile else DESKTOP_URL
 
 
+## WebSocket 地址到同源 HTTP 地址：`ws://` → `http://`、`wss://` → `https://`，
+## 去掉 `/ws` 后拼接 `path`。
+static func http_url_for(ws_url: String, path: String) -> String:
+	var base := ws_url.strip_edges()
+	if base.ends_with("/ws"):
+		base = base.substr(0, base.length() - 3)
+	if base.begins_with("wss://"):
+		base = "https://" + base.substr(6)
+	elif base.begins_with("ws://"):
+		base = "http://" + base.substr(5)
+	return base.trim_suffix("/") + path
+
+
 ## 连接前把 `ws://` URL 里的主机名换成解析出的 IPv4。
 ##
 ## `WebSocketPeer` 只取解析结果的第一条地址，双栈主机名（如 `cooter.local`）常先拿到

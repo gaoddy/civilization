@@ -94,6 +94,8 @@
 | 图鉴卡面单元 | 业务 | `GalleryCardTile` | [components/gallery-card-tile.md](components/gallery-card-tile.md) |
 | 图鉴详情浮层 | 业务 | `GalleryDetailLayer` | [components/gallery-detail-layer.md](components/gallery-detail-layer.md) |
 | 图鉴详情 | 业务 | `GalleryDetail` | [components/gallery-detail.md](components/gallery-detail.md) |
+| 建议弹窗 | 业务 | `SuggestionDialog` | [components/suggestion-dialog.md](components/suggestion-dialog.md) |
+| 建议对象选择器 | 业务 | `SuggestionTargetPicker` | [components/suggestion-target-picker.md](components/suggestion-target-picker.md) |
 | 详情层 | 业务 | `DetailLayer`（`client/ui/business/detail_layer.gd`） | [components/README.md](components/README.md) |
 | 首局引导 | 页面 | `FirstGameGuide` | [components/first-game-guide.md](components/first-game-guide.md) |
 | 时代转换闪光 | 页面 | `GameEraFlash`（`client/pages/game/game_era_flash.gd`） | [pages/game.md](pages/game.md) |

@@ -98,6 +98,7 @@
 | `R-SYS-RULE-069` | 商店刷新协同关系策略 | 已确认 | v0.1 | 无 | [system-shop-synergy-strategy.md](system-shop-synergy-strategy.md) |
 | `R-SYS-RULE-070` | 瘟疫链式传播 | 待确认 | v0.1 | 无 | [plague-chain.md](plague-chain.md) |
 | `R-SYS-RULE-071` | 吸收机制与属性来源明细 | 已实现 | v0.2 | 无 | [absorb-mechanic.md](absorb-mechanic.md) |
+| `R-SOC-ACCT-072` | 玩家建议收集 | 已实现 | v0.2 | 无 | [player-suggestions.md](player-suggestions.md) |
 
 ## 相关文档
 

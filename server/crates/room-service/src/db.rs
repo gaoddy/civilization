@@ -149,6 +149,19 @@ pub struct StoredMasterRank {
     pub rank: i32,
 }
 
+/// 玩家建议行；`kind` 的两个字段在查询时展开为列。
+#[derive(Debug, Clone, FromRow)]
+pub struct StoredSuggestion {
+    pub suggestion_id: String,
+    pub category: String,
+    pub target_id: Option<String>,
+    pub content: String,
+    pub status: String,
+    pub implementation_note: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
 /// 待写入的一条天梯结算。
 #[derive(Debug, Clone)]
 pub struct NewRankedResult<'a> {
@@ -1109,6 +1122,109 @@ impl Db {
             .await?;
         }
         tx.commit().await
+    }
+
+    /// 写入一条玩家建议；`category` 与 `target_id` 组装为 `kind` JSON 对象。
+    ///
+    /// `target_id` 为 `None` 时不写 `targetId` 键，供机制与其他分类使用。
+    ///
+    /// # Errors
+    ///
+    /// 写入失败时返回错误。
+    pub async fn insert_suggestion(
+        &self,
+        suggestion_id: &str,
+        account_id: &str,
+        category: &str,
+        target_id: Option<&str>,
+        content: &str,
+        at: DateTime<Utc>,
+    ) -> DbResult<()> {
+        let mut kind = serde_json::Map::new();
+        kind.insert(
+            "category".to_string(),
+            serde_json::Value::String(category.to_string()),
+        );
+        if let Some(target_id) = target_id {
+            kind.insert(
+                "targetId".to_string(),
+                serde_json::Value::String(target_id.to_string()),
+            );
+        }
+        sqlx::query(
+            "INSERT INTO player_suggestion
+                 (suggestion_id, account_id, kind, content, status, created_at, updated_at)
+             VALUES ($1, $2, $3::jsonb, $4, 'pending', $5, $5)",
+        )
+        .bind(suggestion_id)
+        .bind(account_id)
+        .bind(serde_json::Value::Object(kind).to_string())
+        .bind(content)
+        .bind(at)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// 查询建议游标所在行的排序键；游标不存在时返回 `None`。
+    ///
+    /// # Errors
+    ///
+    /// 查询失败时返回错误。
+    pub async fn suggestion_cursor(
+        &self,
+        suggestion_id: &str,
+    ) -> DbResult<Option<(DateTime<Utc>, String)>> {
+        sqlx::query_as::<_, (DateTime<Utc>, String)>(
+            "SELECT created_at, suggestion_id FROM player_suggestion
+             WHERE suggestion_id = $1",
+        )
+        .bind(suggestion_id)
+        .fetch_optional(&self.pool)
+        .await
+    }
+
+    /// 按状态、分类与游标筛选建议，最新在前。
+    ///
+    /// `cursor` 为上一页最后一条的排序键；查询严格早于该行。
+    ///
+    /// # Errors
+    ///
+    /// 查询失败时返回错误。
+    pub async fn load_suggestions(
+        &self,
+        status: Option<&str>,
+        category: Option<&str>,
+        cursor: Option<(DateTime<Utc>, &str)>,
+        limit: i64,
+    ) -> DbResult<Vec<StoredSuggestion>> {
+        let (cursor_at, cursor_id) = match cursor {
+            Some((at, id)) => (Some(at), Some(id)),
+            None => (None, None),
+        };
+        sqlx::query_as::<_, StoredSuggestion>(
+            "SELECT suggestion_id,
+                    kind ->> 'category' AS category,
+                    kind ->> 'targetId' AS target_id,
+                    content,
+                    status,
+                    implementation_note,
+                    created_at,
+                    updated_at
+             FROM player_suggestion
+             WHERE ($1::text IS NULL OR status = $1)
+               AND ($2::text IS NULL OR kind ->> 'category' = $2)
+               AND ($3::timestamptz IS NULL OR (created_at, suggestion_id) < ($3, $4))
+             ORDER BY created_at DESC, suggestion_id DESC
+             LIMIT $5",
+        )
+        .bind(status)
+        .bind(category)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
     }
 }
 

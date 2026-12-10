@@ -23,6 +23,7 @@ pub mod rating;
 pub mod room;
 pub mod social;
 pub mod steam;
+pub mod suggestion;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -137,6 +138,8 @@ pub struct AppState {
     pub achievements: Arc<AchievementCatalog>,
     /// 手机号绑定验证码；进程内，重启失效。
     pub phone_codes: Arc<Mutex<phone_code::PhoneCodeStore>>,
+    /// 玩家建议；配置数据库时以库为准，否则只存进程内。
+    pub suggestions: Arc<Mutex<suggestion::SuggestionStore>>,
     /// 持久化数据库；未配置 `DATABASE_URL` 时为 `None`，就绪探针直接通过。
     pub db: Option<Arc<db::Db>>,
     /// 开发工具的卡面目录；未找到时 `/cards/{id}/face` 返回 404。
@@ -166,6 +169,7 @@ impl AppState {
             steam: Arc::new(steam::SteamVerifier::disabled()),
             achievements: Arc::new(load_achievements()?),
             phone_codes: Arc::new(Mutex::new(phone_code::PhoneCodeStore::new())),
+            suggestions: Arc::new(Mutex::new(suggestion::SuggestionStore::new())),
             db: None,
             card_face_dir: faces::resolve_dir(),
         })
@@ -199,6 +203,9 @@ impl AppState {
             steam: Arc::new(steam::SteamVerifier::disabled()),
             achievements: Arc::new(load_achievements()?),
             phone_codes: Arc::new(Mutex::new(phone_code::PhoneCodeStore::new())),
+            suggestions: Arc::new(Mutex::new(suggestion::SuggestionStore::with_database(
+                db.clone(),
+            ))),
             db: Some(db),
             card_face_dir: faces::resolve_dir(),
         })

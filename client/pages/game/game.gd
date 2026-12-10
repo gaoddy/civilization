@@ -121,6 +121,8 @@ func _ready() -> void:
 	GameStore.events_received.connect(_on_game_events)
 	GameStore.error_received.connect(_on_error)
 	GameStore.game_over.connect(_on_game_over)
+	GameStore.suggestion_submitted.connect(_on_suggestion_submitted)
+	GameStore.suggestion_failed.connect(_on_suggestion_failed)
 	Net.connected.connect(_refresh_connection)
 	Net.disconnected.connect(_refresh_connection)
 	# 房间页在收到 `HeroPickStarted` 后立刻导航过来，`_ready` 时载荷可能已经就位。
@@ -827,6 +829,7 @@ func _open_gallery() -> void:
 		_gallery.name = "GalleryOverlay"
 		_gallery.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_gallery.closed.connect(_close_gallery)
+		_gallery.suggestion_submit_requested.connect(_on_suggestion_submit_requested)
 		UILayout.safe_layer(self).add_child(_gallery)
 	var enabled: Array = GameStore.view.get("enabledFactions", [])
 	_gallery.set_catalog(
@@ -840,6 +843,23 @@ func _open_gallery() -> void:
 func _close_gallery() -> void:
 	if _gallery != null:
 		_gallery.visible = false
+
+
+## 对局内图鉴的建议提交：网络请求统一走 GameStore。
+func _on_suggestion_submit_requested(
+	category: String, target_id: String, content: String
+) -> void:
+	GameStore.submit_suggestion(category, target_id, content)
+
+
+func _on_suggestion_submitted() -> void:
+	if _gallery != null:
+		_gallery.finish_suggestion_success()
+
+
+func _on_suggestion_failed(code: String) -> void:
+	if _gallery != null:
+		_gallery.finish_suggestion_error(code)
 
 
 ## Android 系统返回：图鉴覆盖层带页内返回按钮，先收起它；其余状态没有返回动作，

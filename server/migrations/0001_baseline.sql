@@ -126,3 +126,28 @@ CREATE TABLE master_snapshot (
 );
 
 CREATE INDEX master_snapshot_rank_idx ON master_snapshot (snapshot_day, rank);
+
+-- 玩家建议：图鉴卡牌/英雄详情入口提交；运营直接改库维护处理状态与实现描述。
+-- kind 为 JSON 对象：{"category": "card|mechanic|skill|hero|other", "targetId": "<对象 id>"}；
+-- 只有 card / hero / skill 带 targetId。
+CREATE TABLE player_suggestion (
+    suggestion_id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES account (account_id) ON DELETE CASCADE,
+    kind JSONB NOT NULL CHECK (jsonb_typeof(kind) = 'object'),
+    content TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 1000),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'considering', 'accepted', 'rejected', 'implemented')),
+    -- 真正实现的描述；运营在状态改为 implemented 时填写，其余状态可为空。
+    implementation_note TEXT,
+    created_at TIMESTAMPTZ(3) NOT NULL,
+    updated_at TIMESTAMPTZ(3) NOT NULL
+);
+
+CREATE INDEX player_suggestion_account_idx
+    ON player_suggestion (account_id, created_at DESC);
+CREATE INDEX player_suggestion_status_idx
+    ON player_suggestion (status, created_at DESC, suggestion_id DESC);
+CREATE INDEX player_suggestion_category_idx
+    ON player_suggestion ((kind ->> 'category'), created_at DESC, suggestion_id DESC);
+CREATE INDEX player_suggestion_created_idx
+    ON player_suggestion (created_at DESC, suggestion_id DESC);

@@ -6,6 +6,8 @@ extends Control
 ## `GalleryDetail` 与页面层。桌面与手机都是贴右的整高抽屉，只差右侧外边距。
 
 signal closed
+## 详情内点「提出建议」；`card_id` 为当前卡牌/英雄 id。
+signal suggestion_requested(card_id: String, hero: bool)
 
 var _scrim: ColorRect
 var _drawer: PanelContainer
@@ -62,6 +64,9 @@ func _init(top: int) -> void:
 
 	_detail = GalleryDetail.new()
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail.suggestion_requested.connect(func(card_id: String, hero: bool) -> void:
+		suggestion_requested.emit(card_id, hero)
+	)
 	box.add_child(_detail)
 
 

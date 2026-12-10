@@ -11,5 +11,6 @@
 | [friend_request_attempt 表](friend-request-attempt-table.md) | 24 小时内好友申请发送次数记录 |
 | [recent_opponent 表](recent-opponent-table.md) | 最近对局对手与时间 |
 | [room_invite 表](room-invite-table.md) | 房间邀请、房间码与过期时刻 |
+| [player_suggestion 表](player-suggestion-table.md) | 玩家建议、分类 JSON、处理状态与实现描述 |
 
 全部表定义在基线迁移 `server/migrations/0001_baseline.sql`。
