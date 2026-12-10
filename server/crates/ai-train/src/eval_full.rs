@@ -1478,7 +1478,8 @@ mod tests {
     #[test]
     fn ablated_eval_runs_and_changes_reported_results() {
         let catalog = tiny_catalog();
-        let learner = weights_for(&catalog, 11);
+        // 该夹具在 seed 0 下对消融敏感，能证明开关改变了喂给网络的输入。
+        let learner = weights_for(&catalog, 0);
         let league = League::new(0, 0);
         let base = EvalConfig {
             seeds: (0..4).collect(),

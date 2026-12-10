@@ -1,7 +1,7 @@
 """臂 B:棋盘自注意力的输入切片。
 
-偏移与 Rust `ai-core/src/observe.rs::to_vec` 的布局一致(OBS_DIM=560):
-棋盘槽位 7x11、关键词 7x19、能力 7x4,按槽位拼成 34 维 token。
+偏移与 Rust `ai-core/src/observe.rs::to_vec` 的布局一致(OBS_DIM=567):
+棋盘槽位 7x11、关键词 7x20、能力 7x4,按槽位拼成 35 维 token。
 """
 
 from __future__ import annotations
@@ -14,13 +14,13 @@ from train.model import _Attn
 
 BOARD_SLOTS = 7
 SLOT_FEATURES = 11
-KEYWORD_FEATURES = 19
+KEYWORD_FEATURES = 20
 ABILITY_FEATURES = 4
 TOKEN_DIM = SLOT_FEATURES + KEYWORD_FEATURES + ABILITY_FEATURES
 
 BOARD_START = 198
 KEYWORD_START = 385
-ABILITY_START = 525
+ABILITY_START = 532
 
 
 def _segment(obs: mx.array, start: int, width: int) -> mx.array:

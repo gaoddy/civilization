@@ -3647,16 +3647,18 @@ mod ablate_tests {
         let catalog = catalog();
         let cfg = FullGameConfig::default();
         let weights = initial_weights(&cfg, &catalog);
-        let candidates = allocate_candidates(0, &playstyles::draw(0), &catalog);
+        // seed 2 下能同时出现「候选被过滤」和「重试到非 End 动作」。
+        const SEED: u64 = 2;
+        let candidates = allocate_candidates(SEED, &playstyles::draw(SEED), &catalog);
         let mut env = FullEnv::new(&catalog, League::new(0, 0));
-        env.reset(0, &candidates).expect("重置");
+        env.reset(SEED, &candidates).expect("重置");
         let heroes: BTreeMap<Seat, String> = candidates
             .iter()
             .map(|(seat, list)| (*seat, list[0].clone()))
             .collect();
         env.start_with_heroes(&heroes).expect("开局");
 
-        let mut rng = RandomPolicy::new(0);
+        let mut rng = RandomPolicy::new(SEED);
         let mut filtered = 0usize;
         let mut retried_to_action = 0usize;
         let mut steps = 0usize;

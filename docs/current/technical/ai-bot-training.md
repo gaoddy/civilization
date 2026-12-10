@@ -15,7 +15,7 @@
 | `output/models/full-game` | 仍是 `s9-fix-2026-12-01` 的权重（`weights_version = 5`、旧 `catalog_hash`），与当前卡表不一致会被拒绝加载，实际回退启发式；s11 产物尚未接入 |
 | 最新全链 | `s11-2026-12-05`：棋盘估值早停于 step 500，行为克隆以 top1 过门槛，单座位构筑胜率 0.785，八人完整对局 8000 局、评测优势 +0.539 ±0.097 |
 | 训练默认规模 | 棋盘对 8000 局、教师演示 1000 局、行为克隆 20 epoch、单座位构筑 5000 局、八人完整对局 3000 局、评测 2000 种子 × 2 锚点 |
-| 已知短板 | 行为克隆 kind 准确率 0.55 未到 70%；完整对局强度在训练早期最高；搜索解码（rerank）明显劣于贪心；`tests/baseline` 夹具待按当前版本重建 |
+| 已知短板 | 行为克隆 kind 准确率 0.55 未到 70%；完整对局强度在训练早期最高；搜索解码（rerank）明显劣于贪心 |
 
 s11 各阶段实测：
 
@@ -52,9 +52,9 @@ s11 各阶段实测：
 
 ## 3. 观测、动作与模型
 
-`OBS_DIM = 560`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 6`。`NeuralPolicy::load` 校验 `weights_version` 与 `catalog_hash`，不匹配直接拒绝并回退启发式。观测布局变化必须同时递增 `SCHEMA_VERSION` 与 `WEIGHTS_VERSION` 并重训。
+`OBS_DIM = 567`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 6`。`NeuralPolicy::load` 校验 `weights_version` 与 `catalog_hash`，不匹配直接拒绝并回退启发式。观测布局变化必须同时递增 `SCHEMA_VERSION` 与 `WEIGHTS_VERSION` 并重训。
 
-观测内容：框头（座位、回合、阶段、英雄、玩法掩码、血量、金币、时代）、商店/手牌/棋盘槽位、其余 7 人与本人见过的最近棋盘（`History`，按观察者分份、槽位是对手座位）、商店可购买性（引擎 affordance 口径）、棋盘关键词 16 位 multi-hot 与 `breed`/`assemble`/`armor` 层数、英雄与随从主动技能剩余次数与可用性、发现候选卡索引与目标待选候选数、本回合对手座位。
+观测内容：框头（座位、回合、阶段、英雄、玩法掩码、血量、金币、时代）、商店/手牌/棋盘槽位、其余 7 人与本人见过的最近棋盘（`History`，按观察者分份、槽位是对手座位）、商店可购买性（引擎 affordance 口径）、棋盘关键词 17 位 multi-hot 与 `breed`/`assemble`/`armor` 层数、英雄与随从主动技能剩余次数与可用性、发现候选卡索引与目标待选候选数、本回合对手座位。
 
 输入归一化：卡/英雄/技能索引按 `(index + 1) / divisor` 写出（分母 512 / 64 / 512），缺失为 0；玩法掩码为 13 位 one-hot；位置类候选按最大合法下标 6 归一化，发现/进化按「实际候选数 − 1」归一化；技能剩余次数上限 2、关键词层数 3、目标待选上限 23。
 
@@ -234,7 +234,6 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 - **训练强度不单调**：完整对局全程优势 0.43–0.83 震荡、最佳在约 24% 进度处，已用「缩短默认局数 + 快照评选」缓解；根本原因未查明（联赛/熵底/价值头都可能）。
 - **搜索解码不可用**：`rerank` 明显劣于贪心，根因是价值头对回合中状态系统性低估；修复方向是价值头标定（回合中状态的训练样本与目标）。线上 `BOT_SEARCH` 缺省仍是 `rerank`，神经策略必须显式 `off`。
 - **无可用神经权重**：`output/models` 里是旧卡表的 s9-fix 权重，被 `catalog_hash` 校验拒绝；s11 产物未经房间复核，尚未接入。
-- **`tests/baseline` 夹具失效**：夹具权重为 `weights_version = 5`，当前代码要求 6，两条 baseline 测试在 `develop` 上失败；需按当前版本重建夹具后恢复门禁。
 - **后续规划**：迁移到单台 DGX Spark 的调研与技术方案见 `docs/requirements/ai-train-dgx-spark.md` 与 `docs/versions/v0.2/update/2026-12-05-ai-train-dgx-spark/technical.md`。
 - **已否决方向（一句话）**：特征整组置零的实验只有方向意义、未据此改产品；棋盘槽位自注意力对照未达合入判据，保持 MLP 主干；「给解码加站位限流」和「加大结束回合罚项」都更差，已放弃。
 

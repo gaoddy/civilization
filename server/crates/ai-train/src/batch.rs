@@ -886,19 +886,19 @@ mod tests {
     fn production_layout_fits_i32_candidate_counts() {
         // 生产布局：4500 决策 × 256 候选。单槽按列宽公式重算：
         // header 32
-        // + obs 4500·560·4 = 10_080_000
+        // + obs 4500·567·4 = 10_206_000
         // + features 4500·256·42·4 = 193_536_000
         // + logps/values/advantages/returns 4·4500·4 = 72_000
         // + cards/heroes/skills/targets/kinds 5·4500·256·4 = 23_040_000
         // + offsets (4500+1)·4 = 18_004
         // + actions 4500·4 = 18_000
         // + masks 4500·256 = 1_152_000
-        // = 227_916_036；已是 4 的倍数，无尾部 padding。
+        // = 228_042_036；已是 4 的倍数，无尾部 padding。
         let layout = Layout::production(4500, 256);
         assert!(layout.n_cap * layout.m_cap <= i32::MAX as usize);
         assert!(layout.byte_len() < 256 * 1024 * 1024, "单槽应约 228 MB");
         // 钉住生产布局的字节数（Python reader 按 hello 对拍）。
-        assert_eq!(layout.byte_len(), 227_916_036);
+        assert_eq!(layout.byte_len(), 228_042_036);
     }
 
     #[test]

@@ -6,36 +6,50 @@
     {
       "path": "crates/ai-train/tests/baseline/deploy.safetensors",
       "report": {
-        "advantage": -3.942857265472412,
-        "advantage_ci95": 0.11199997365474701,
+        "advantage": -3.7714285850524902,
+        "advantage_ci95": 0.2620340883731842,
         "anchor_losses": 20,
-        "anchor_mean": 4.007142543792725,
+        "anchor_mean": 4.028571128845215,
         "anchor_wins": 0,
         "anchors": [
           {
-            "advantage": -3.942857265472412,
-            "advantage_ci95": 0.11199997365474701,
+            "advantage": -3.7714285850524902,
+            "advantage_ci95": 0.2620340883731842,
             "anchor": "heuristic",
             "games": 20,
             "losses": 20,
-            "mean": 4.007142543792725,
+            "mean": 4.028571128845215,
             "truncated": 0,
             "wins": 0
           }
         ],
-        "ci95": 0.09799997508525848,
-        "decisions": 232,
-        "empty_level_rerolls": 0.0,
+        "ci95": 0.22927989065647125,
+        "decisions": 1401,
+        "empty_level_rerolls": 2.049999952316284,
         "empty_shop_games": 0,
         "empty_shop_slots_end": 0.0,
         "era_arrivals": {
-          "prehistoric": 20
+          "prehistoric": 8,
+          "primitive": 12
         },
         "games": 20,
         "max_era_games": 0,
         "max_era_mean_turn": 0.0,
-        "mean_placement": 7.949999809265137,
+        "mean_placement": 7.800000190734863,
+        "placement_distribution": {
+          "6": 1,
+          "7": 2,
+          "8": 17
+        },
         "placements": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          6,
+          7,
           8,
           8,
           8,
@@ -47,17 +61,11 @@
           8,
           8,
           8,
-          8,
-          8,
-          8,
-          8,
-          8,
-          8,
-          8,
-          8,
           8
         ],
-        "playstyle_top4": {},
+        "playstyle_top4": {
+          "insect": 0.0
+        },
         "primary_anchor": "heuristic",
         "primary_games": 20,
         "rearrange_decisions": 0,
@@ -77,5 +85,5 @@
   "schema": 2,
   "seed_base": 1000000,
   "seeds": 20,
-  "strategy_version": "c326c1cb-seed-1000000"
+  "strategy_version": "4bebf44a-seed-1000000"
 }

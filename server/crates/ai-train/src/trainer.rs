@@ -625,23 +625,23 @@ mod tests {
     fn production_layout_size_is_pinned() {
         // 单槽字节数按列宽公式重算：
         // header 32
-        // + obs 4500·560·4 = 10_080_000
+        // + obs 4500·567·4 = 10_206_000
         // + features 4500·256·42·4 = 193_536_000
         // + logps/values/advantages/returns 4·4500·4 = 72_000
         // + cards/heroes/skills/targets/kinds 5·4500·256·4 = 23_040_000
         // + offsets (4500+1)·4 = 18_004
         // + actions 4500·4 = 18_000
         // + masks 4500·256 = 1_152_000
-        // = 227_916_036；已是 4 的倍数，无尾部 padding。
+        // = 228_042_036；已是 4 的倍数，无尾部 padding。
         let layout = production_layout();
         assert_eq!(layout.n_cap, 4500);
         assert_eq!(layout.m_cap, 256);
         assert_eq!(
             layout.byte_len(),
-            227_916_036,
+            228_042_036,
             "单槽字节数变化需同步 Python"
         );
-        assert_eq!(3 * layout.byte_len(), 683_748_108, "三缓冲总字节数");
+        assert_eq!(3 * layout.byte_len(), 684_126_108, "三缓冲总字节数");
     }
 
     /// `byte_len()` 必须与 `batch.rs` 的列宽公式一致（防止容量与列序漂移）。

@@ -33,7 +33,7 @@ pub use value::{CardFact, CardFacts, normalize_value, raw_card_value};
 /// 5：观测输入归一化——卡/英雄/技能索引与玩法掩码不再按原始整数写出，
 ///    玩法位 one-hot，`OBS_DIM` 431→443。
 /// 6：效果层 R1–R6——槽位份数/三连/光环核心/边际价值/玩法匹配，
-///    观测级对手压力；`OBS_DIM` 443 → 560，`ACTION_FEATURE_DIM` 40 → 42。
+///    观测级对手压力；`OBS_DIM` 443 → 567（吸收关键词位追加 7 维），`ACTION_FEATURE_DIM` 40 → 42。
 pub const SCHEMA_VERSION: u32 = 6;
 
 #[cfg(test)]

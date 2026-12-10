@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn ablate_on_reaches_env_and_full_env_observations() {
         const SEED: u64 = 23;
-        assert_eq!(OBS_DIM, 560, "当前观测维度应为 560");
+        assert_eq!(OBS_DIM, 567, "当前观测维度应为 567");
         let catalog = catalog();
         let heroes = heroes(&catalog);
 
