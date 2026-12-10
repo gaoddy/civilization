@@ -14,6 +14,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{ACTION_FEATURE_DIM, Action, ActionFeatures, Observation};
 use rule_engine::data::Catalog;
@@ -131,10 +132,49 @@ pub fn export(
     version: &str,
     ablate: bool,
 ) -> Result<DemoStats, String> {
+    export_sharded(
+        catalog,
+        out,
+        episodes,
+        seed,
+        episode_offset,
+        version,
+        ablate,
+        default_threads(),
+    )
+}
+
+/// 默认导出线程数：`available_parallelism()`，取不到时 1。
+fn default_threads() -> usize {
+    std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+}
+
+/// 与 [`export`] 相同，但显式指定并行导出线程数；结果与线程数无关。
+///
+/// 各局按 `local = game_index - episode_offset` 分片（`local % threads`）并行跑，
+/// 每片自建 `Env` 收集本片各局的演示行；主线程按 `local` 升序逐条写回单一
+/// `DemoBinaryWriter`，保证 `demos.bin` 逐字节与串行一致。任一局失败时按局号
+/// 升序返回首个错误。`threads == 0` 按 1 处理，线程数按局数截断。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "并行导出需要目录、种子、偏移、版本与分片参数一并传递"
+)]
+fn export_sharded(
+    catalog: &Catalog,
+    out: &Path,
+    episodes: usize,
+    seed: u64,
+    episode_offset: usize,
+    version: &str,
+    ablate: bool,
+    threads: usize,
+) -> Result<DemoStats, String> {
     if episodes == 0 {
         return Err("局数必须为正".to_string());
     }
-    let end = episode_offset.checked_add(episodes).ok_or("局号范围溢出")?;
+    episode_offset.checked_add(episodes).ok_or("局号范围溢出")?;
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
@@ -147,43 +187,143 @@ pub fn export(
         episodes: episodes_u32,
     };
     let mut writer = DemoBinaryWriter::create(out, metadata, flags)?;
-    for game_index in episode_offset..end {
-        let game_seed = sim::derive_seed(seed, game_index);
-        let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
-        let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
-        let mut env = Env::new(catalog);
-        env.set_ablation(ablate);
-        env.reset(game_seed, &heroes)
-            .map_err(|error| format!("第 {game_index} 局开局失败：{error}"))?;
 
-        let mut steps = 0usize;
-        while env.current_seat().is_some() {
-            if steps >= sim::MAX_STEPS_PER_GAME {
-                return Err(format!("第 {game_index} 局超过 {steps} 步仍未结束"));
-            }
-            let seat = env
-                .current_seat()
-                .ok_or_else(|| format!("第 {game_index} 局没有待决策座位"))?;
-            let decision = decide(&mut env, seat, version)
-                .map_err(|error| format!("第 {game_index} 局座位 {seat}：{error}"))?;
-            let done = match decision {
-                TeacherDecision::Recorded { row, done, .. } => {
-                    writer.write_row(&row)?;
-                    done
-                }
-                TeacherDecision::TimedOut { done } => done,
-            };
-            steps += 1;
-            if done {
-                break;
-            }
+    let games_rows = export_games_sharded(
+        catalog,
+        seed,
+        episode_offset,
+        episodes,
+        version,
+        ablate,
+        threads,
+    )?;
+    for rows in games_rows {
+        for row in rows {
+            writer.write_row(&row)?;
         }
     }
+
     let written = writer.finish()?;
     Ok(DemoStats {
         episodes,
         decisions: written.decisions as usize,
     })
+}
+
+/// 分片并行跑 `episodes` 局，返回每局演示行（按 `local` 升序）。
+fn export_games_sharded(
+    catalog: &Catalog,
+    seed: u64,
+    episode_offset: usize,
+    episodes: usize,
+    version: &str,
+    ablate: bool,
+    threads: usize,
+) -> Result<Vec<Vec<DemoRow>>, String> {
+    let threads = threads.max(1).min(episodes.max(1));
+    let error_indices: Vec<AtomicUsize> =
+        (0..threads).map(|_| AtomicUsize::new(usize::MAX)).collect();
+    let shard_results: Vec<Result<Vec<Vec<DemoRow>>, String>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|shard| {
+                let error_index = &error_indices[shard];
+                scope.spawn(move || {
+                    let mut games_rows = Vec::new();
+                    let mut local = shard;
+                    while local < episodes {
+                        let game_index = episode_offset + local;
+                        match export_game(catalog, seed, game_index, version, ablate) {
+                            Ok(rows) => games_rows.push(rows),
+                            Err(error) => {
+                                error_index.store(local, Ordering::Relaxed);
+                                return Err(error);
+                            }
+                        }
+                        local += threads;
+                    }
+                    Ok(games_rows)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(result) => result,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+
+    let mut slots: Vec<Option<Vec<DemoRow>>> = (0..episodes).map(|_| None).collect();
+    let mut first_error: Option<(usize, String)> = None;
+    for (shard, result) in shard_results.into_iter().enumerate() {
+        match result {
+            Ok(games_rows) => {
+                for (offset, rows) in games_rows.into_iter().enumerate() {
+                    slots[shard + offset * threads] = Some(rows);
+                }
+            }
+            Err(error) => {
+                let index = error_indices[shard].load(Ordering::Relaxed);
+                let earlier = match &first_error {
+                    None => true,
+                    Some((first, _)) => index < *first,
+                };
+                if earlier {
+                    first_error = Some((index, error));
+                }
+            }
+        }
+    }
+    if let Some((_, error)) = first_error {
+        return Err(error);
+    }
+    Ok(slots
+        .into_iter()
+        .map(|rows| rows.expect("分片覆盖全部局"))
+        .collect())
+}
+
+/// 跑一局教师演示，返回该局全部决策的演示行（按决策顺序）。
+fn export_game(
+    catalog: &Catalog,
+    seed: u64,
+    game_index: usize,
+    version: &str,
+    ablate: bool,
+) -> Result<Vec<DemoRow>, String> {
+    let game_seed = sim::derive_seed(seed, game_index);
+    let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
+    let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
+    let mut env = Env::new(catalog);
+    env.set_ablation(ablate);
+    env.reset(game_seed, &heroes)
+        .map_err(|error| format!("第 {game_index} 局开局失败：{error}"))?;
+
+    let mut rows = Vec::new();
+    let mut steps = 0usize;
+    while env.current_seat().is_some() {
+        if steps >= sim::MAX_STEPS_PER_GAME {
+            return Err(format!("第 {game_index} 局超过 {steps} 步仍未结束"));
+        }
+        let seat = env
+            .current_seat()
+            .ok_or_else(|| format!("第 {game_index} 局没有待决策座位"))?;
+        let decision = decide(&mut env, seat, version)
+            .map_err(|error| format!("第 {game_index} 局座位 {seat}：{error}"))?;
+        let done = match decision {
+            TeacherDecision::Recorded { row, done, .. } => {
+                rows.push(*row);
+                done
+            }
+            TeacherDecision::TimedOut { done } => done,
+        };
+        steps += 1;
+        if done {
+            break;
+        }
+    }
+    Ok(rows)
 }
 
 /// 教师动作在候选列表中的下标；找不到说明教师给出的不是合法动作。
@@ -454,6 +594,22 @@ mod tests {
         let mut sharded = read_rows(&first);
         sharded.extend(read_rows(&second));
         assert_eq!(read_rows(&full), sharded, "分片拼接应与整段导出一致");
+    }
+
+    /// 同一局数与种子下 1 线程与多线程写出的演示文件逐字节相等。
+    #[test]
+    fn export_is_thread_count_invariant() {
+        let catalog = catalog();
+        let dir = TempDir::new();
+        let single = dir.path().join("single.bin");
+        let parallel = dir.path().join("parallel.bin");
+        export_sharded(&catalog, &single, 2, 0, 0, "v-test", false, 1).expect("单线程导出");
+        export_sharded(&catalog, &parallel, 2, 0, 0, "v-test", false, 4).expect("多线程导出");
+        assert_eq!(
+            fs::read(&single).expect("读取单线程"),
+            fs::read(&parallel).expect("读取多线程"),
+            "1 线程与 4 线程写出的演示文件应逐字节相等"
+        );
     }
 
     /// 回归：`seed = 0` 的第 46 局（`derive_seed(0, 46) = 46`）里教师会打出

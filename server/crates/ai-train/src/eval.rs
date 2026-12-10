@@ -63,56 +63,127 @@ pub fn eval_recruit_with_ablation(
             games: 0,
         };
     }
+    eval_recruit_sharded(
+        catalog,
+        weights,
+        distribution,
+        seeds,
+        ablate,
+        default_threads(),
+    )
+}
+
+/// 默认评测线程数：`available_parallelism()`，取不到时 1。
+fn default_threads() -> usize {
+    std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+}
+
+/// 按 `position % threads` 分片并行跑构筑评测；结果与线程数无关。
+///
+/// 每个分片线程自建 [`RecruitEnv`]，只返回本片各局的最终战斗奖励（按 `position`
+/// 升序）；主线程按 `position` 升序累计胜负与奖励，浮点累计顺序与串行一致。
+/// `threads == 0` 按 1 处理；线程数按种子数截断，不存在空分片。
+fn eval_recruit_sharded(
+    catalog: &Catalog,
+    weights: &Weights,
+    distribution: &[BoardSample],
+    seeds: &[u64],
+    ablate: bool,
+    threads: usize,
+) -> EvalReport {
+    let seed_count = seeds.len();
+    let threads = threads.max(1).min(seed_count.max(1));
     let model = ModelConfig::from_weights(weights).expect("权重应能反推结构");
-    let mut env = RecruitEnv::new(catalog, Some(weights.clone()), model);
-    env.set_ablation(ablate);
-    env.set_reward_mode(RewardMode::Combat);
+    let shard_rewards: Vec<Vec<f32>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|shard| {
+                scope.spawn(move || {
+                    let mut env = RecruitEnv::new(catalog, Some(weights.clone()), model);
+                    env.set_ablation(ablate);
+                    env.set_reward_mode(RewardMode::Combat);
+                    let mut rewards = Vec::new();
+                    let mut position = shard;
+                    while position < seed_count {
+                        let seed = seeds[position];
+                        let opponent = &distribution[position % distribution.len()];
+                        rewards.push(eval_one_game(&mut env, weights, &model, seed, opponent));
+                        position += threads;
+                    }
+                    rewards
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(rewards) => rewards,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+
+    let mut slots = vec![0.0f32; seed_count];
+    for (shard, rewards) in shard_rewards.into_iter().enumerate() {
+        for (offset, reward) in rewards.into_iter().enumerate() {
+            slots[shard + offset * threads] = reward;
+        }
+    }
     let mut wins = 0usize;
     let mut margin = 0.0f64;
-    for (position, seed) in seeds.iter().enumerate() {
-        let opponent = &distribution[position % distribution.len()];
-        env.reset(*seed, &opponent.hero, opponent)
-            .expect("评测重置失败");
-        let mut last_reward = 0.0f32;
-        let mut steps = 0usize;
-        let mut turn = env.turn();
-        let mut per_turn = 0usize;
-        while !env.is_done() && steps < STEP_GUARD {
-            if env.turn() != turn {
-                turn = env.turn();
-                per_turn = 0;
-            }
-            let candidates = env.action_candidates();
-            let features: Vec<_> = candidates.iter().map(|(_, feature)| *feature).collect();
-            let (logits, _) =
-                forward(weights, &model, &env.observe(), &features).expect("评测前向");
-            let forced = if per_turn >= DECISIONS_PER_TURN {
-                candidates
-                    .iter()
-                    .position(|(candidate, _)| matches!(candidate, Action::End))
-            } else {
-                None
-            };
-            let best = forced.unwrap_or_else(|| argmax(&logits));
-            let action = candidates[best].0.clone();
-            let stepped = env.step(action).expect("贪心动作应是合法动作");
-            if stepped.combat.is_some() {
-                last_reward = stepped.reward;
-            }
-            steps += 1;
-            per_turn += 1;
-        }
-        if last_reward > 0.0 {
+    for reward in slots {
+        if reward > 0.0 {
             wins += 1;
         }
-        margin += f64::from(last_reward);
+        margin += f64::from(reward);
     }
-    let games = seeds.len();
     EvalReport {
-        win_rate: wins as f32 / games as f32,
-        mean_margin: (margin / games as f64) as f32,
-        games,
+        win_rate: wins as f32 / seed_count as f32,
+        mean_margin: (margin / seed_count as f64) as f32,
+        games: seed_count,
     }
+}
+
+/// 跑一局构筑评测：重置后贪心推进到结束，返回本局最终战斗奖励。
+fn eval_one_game(
+    env: &mut RecruitEnv,
+    weights: &Weights,
+    model: &ModelConfig,
+    seed: u64,
+    opponent: &BoardSample,
+) -> f32 {
+    env.reset(seed, &opponent.hero, opponent)
+        .expect("评测重置失败");
+    let mut last_reward = 0.0f32;
+    let mut steps = 0usize;
+    let mut turn = env.turn();
+    let mut per_turn = 0usize;
+    while !env.is_done() && steps < STEP_GUARD {
+        if env.turn() != turn {
+            turn = env.turn();
+            per_turn = 0;
+        }
+        let candidates = env.action_candidates();
+        let features: Vec<_> = candidates.iter().map(|(_, feature)| *feature).collect();
+        let (logits, _) = forward(weights, model, &env.observe(), &features).expect("评测前向");
+        let forced = if per_turn >= DECISIONS_PER_TURN {
+            candidates
+                .iter()
+                .position(|(candidate, _)| matches!(candidate, Action::End))
+        } else {
+            None
+        };
+        let best = forced.unwrap_or_else(|| argmax(&logits));
+        let action = candidates[best].0.clone();
+        let stepped = env.step(action).expect("贪心动作应是合法动作");
+        if stepped.combat.is_some() {
+            last_reward = stepped.reward;
+        }
+        steps += 1;
+        per_turn += 1;
+    }
+    last_reward
 }
 
 fn argmax(logits: &[f32]) -> usize {
@@ -123,4 +194,59 @@ fn argmax(logits: &[f32]) -> usize {
         }
     }
     best
+}
+
+#[cfg(all(test, feature = "train"))]
+mod tests {
+    use super::*;
+    use ai_core::CardIndex;
+
+    use crate::weights_init::seeded_weights;
+
+    fn tiny_catalog() -> Catalog {
+        let mut catalog = Catalog::from_json(
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
+        )
+        .expect("卡表");
+        catalog.config.turn_limit = 2;
+        catalog
+    }
+
+    fn weights_for(catalog: &Catalog, seed: u64) -> Weights {
+        let index = CardIndex::build(catalog);
+        let model = ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 16,
+            hidden: 64,
+            layers: 2,
+        };
+        seeded_weights(
+            &model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            seed,
+        )
+    }
+
+    /// 同一分布、同一种子集下 1 线程与多线程的评测报告逐字段相等。
+    #[test]
+    fn eval_recruit_is_thread_count_invariant() {
+        let catalog = tiny_catalog();
+        let weights = weights_for(&catalog, 7);
+        let hero = catalog.heroes.keys().next().expect("英雄").clone();
+        let distribution = vec![BoardSample {
+            hero: hero.clone(),
+            playstyles: 0,
+            board: Vec::new(),
+        }];
+        let seeds: Vec<u64> = eval_seeds(8);
+        let single = eval_recruit_sharded(&catalog, &weights, &distribution, &seeds, false, 1);
+        let parallel = eval_recruit_sharded(&catalog, &weights, &distribution, &seeds, false, 4);
+        assert_eq!(single, parallel);
+    }
 }

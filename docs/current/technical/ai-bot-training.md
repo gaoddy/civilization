@@ -80,6 +80,7 @@ s11 各阶段实测：
 - **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，`Φ` 取价值头的棋盘读数；终局塑形恒 0。`--shaping learned|rule`，默认 `learned`。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
+- **数据与评测阶段并行**：棋盘对生成（`board_pairs`）、教师演示导出（`teacher`）与单座位构筑评测（`eval_recruit`）同样按样本分片（`% threads`）并行，各片自建环境、主线程按样本序合并，结果与线程数无关（`generate_pairs_is_thread_count_invariant`、`export_is_thread_count_invariant`、`eval_recruit_is_thread_count_invariant` 各对比 1/N 线程逐字段/逐字节一致）。
 - **训练种子池** `0..100_000`，与评测种子（`1_000_000` 起）不相交；开训前校验，重叠直接报错。
 
 ## 5. 评测口径

@@ -56,31 +56,28 @@ pub fn pair_seed(seed: u64, pair_index: usize) -> u64 {
 ///
 /// 返回的每一对都已由战斗模拟给出明确胜者；平局对被丢弃。
 pub fn generate_pairs(catalog: &Catalog, games: usize, seed: u64) -> Vec<BoardPair> {
-    let mut engine = Engine::from_catalog(catalog.clone());
-    let mut pool = Vec::new();
-    for game in 0..games {
-        let game_seed = pair_seed(seed, game);
-        let drawn = playstyles::draw(game_seed);
-        let playstyle_ids: Vec<String> = drawn.iter().map(|style| style.id().to_string()).collect();
-        let mut state = engine.initial_state(seed_from_u64(game_seed), drawn);
-        let mut policy = RecordingPolicy::new(playstyle_mask(&playstyle_ids));
-        sim::play_game_with(
-            &mut engine,
-            &mut state,
-            game_seed,
-            PLAYER_COUNT,
-            &mut policy,
-        )
-        .expect("启发式对局不应失败");
+    generate_pairs_sharded(catalog, games, seed, default_threads())
+}
 
-        let mut rng = RandomPolicy::new(game_seed ^ 0xA5A5_5A5A_1234_5678);
-        for sample in policy.finish() {
-            if let Some(perturbed) = perturb(catalog, &sample, &mut rng) {
-                pool.push(perturbed);
-            }
-            pool.push(sample);
-        }
-    }
+/// 默认采样线程数：`available_parallelism()`，取不到时 1。
+fn default_threads() -> usize {
+    std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+}
+
+/// 与 [`generate_pairs`] 相同，但显式指定采样线程数；结果与线程数无关。
+///
+/// 采样按 `game % threads` 分片并行，各片自建引擎；主线程按 `game` 升序合并
+/// 棋盘池后再洗牌与两两成对，与串行口径逐字段一致。`threads == 0` 按 1 处理，
+/// 线程数按局数截断，不存在空分片。
+fn generate_pairs_sharded(
+    catalog: &Catalog,
+    games: usize,
+    seed: u64,
+    threads: usize,
+) -> Vec<BoardPair> {
+    let mut pool = sample_pool(catalog, games, seed, threads);
 
     let mut rng = RandomPolicy::new(seed ^ 0xC0FF_EE00_1234_5678);
     for index in (1..pool.len()).rev() {
@@ -108,6 +105,67 @@ pub fn generate_pairs(catalog: &Catalog, games: usize, seed: u64) -> Vec<BoardPa
         });
     }
     pairs
+}
+
+/// 按 `game % threads` 分片并行采样棋盘，各片结果按 `game` 升序合并回一个棋盘池。
+fn sample_pool(catalog: &Catalog, games: usize, seed: u64, threads: usize) -> Vec<BoardSample> {
+    let threads = threads.max(1).min(games.max(1));
+    let shard_games: Vec<Vec<Vec<BoardSample>>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|shard| {
+                scope.spawn(move || {
+                    let mut engine = Engine::from_catalog(catalog.clone());
+                    let mut games_samples = Vec::new();
+                    let mut game = shard;
+                    while game < games {
+                        games_samples.push(sample_game(catalog, &mut engine, seed, game));
+                        game += threads;
+                    }
+                    games_samples
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(samples) => samples,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+
+    let mut slots: Vec<Vec<BoardSample>> = (0..games).map(|_| Vec::new()).collect();
+    for (shard, games_samples) in shard_games.into_iter().enumerate() {
+        for (offset, samples) in games_samples.into_iter().enumerate() {
+            slots[shard + offset * threads] = samples;
+        }
+    }
+    let mut pool = Vec::new();
+    for samples in slots {
+        pool.extend(samples);
+    }
+    pool
+}
+
+/// 跑一局启发式对局，采样该局全部存活座位在快照回合的棋盘并加扰动副本。
+fn sample_game(catalog: &Catalog, engine: &mut Engine, seed: u64, game: usize) -> Vec<BoardSample> {
+    let game_seed = pair_seed(seed, game);
+    let drawn = playstyles::draw(game_seed);
+    let playstyle_ids: Vec<String> = drawn.iter().map(|style| style.id().to_string()).collect();
+    let mut state = engine.initial_state(seed_from_u64(game_seed), drawn);
+    let mut policy = RecordingPolicy::new(playstyle_mask(&playstyle_ids));
+    sim::play_game_with(engine, &mut state, game_seed, PLAYER_COUNT, &mut policy)
+        .expect("启发式对局不应失败");
+
+    let mut rng = RandomPolicy::new(game_seed ^ 0xA5A5_5A5A_1234_5678);
+    let mut samples = Vec::new();
+    for sample in policy.finish() {
+        if let Some(perturbed) = perturb(catalog, &sample, &mut rng) {
+            samples.push(perturbed);
+        }
+        samples.push(sample);
+    }
+    samples
 }
 
 /// 把棋盘实例编号重排到互不重叠的区间，供一场独立模拟使用。
@@ -276,5 +334,30 @@ fn empty_slot() -> Slot {
     Slot {
         card: -1,
         ..Slot::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn catalog() -> Catalog {
+        Catalog::from_json(
+            include_str!("../../../data/current/cards.json"),
+            include_str!("../../../data/current/heroes.json"),
+            include_str!("../../../data/current/skills.json"),
+            include_str!("../../../data/current/config.json"),
+            include_str!("../../../data/current/taxonomy.json"),
+        )
+        .expect("卡表")
+    }
+
+    /// 同一局数与种子下 1 线程与多线程生成的棋盘对逐字段相等。
+    #[test]
+    fn generate_pairs_is_thread_count_invariant() {
+        let catalog = catalog();
+        let single = generate_pairs_sharded(&catalog, 4, 0, 1);
+        let parallel = generate_pairs_sharded(&catalog, 4, 0, 4);
+        assert_eq!(single, parallel);
     }
 }
