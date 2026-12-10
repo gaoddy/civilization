@@ -33,15 +33,16 @@ DC_TEXT = "$(PYTHON) scripts/gen_text.py --check"
 DC_RENDER = "$(PYTHON) scripts/render_docs.py --check"
 DC_TEXTURES = "$(PYTHON) scripts/validate_textures.py"
 DC_IMAGES = "$(PYTHON) scripts/validate_image_requirements.py"
+DC_RELATIONS = "$(PYTHON) scripts/validate_relations.py"
 
 data-check:
 	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) \
-		$(DC_DOCS) $(DC_CARDS) $(DC_ACHIEVEMENTS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER) $(DC_TEXTURES) $(DC_IMAGES)
+		$(DC_DOCS) $(DC_CARDS) $(DC_ACHIEVEMENTS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER) $(DC_TEXTURES) $(DC_IMAGES) $(DC_RELATIONS)
 
 # 内容文档、卡牌数据与文本/派生小节校验。
 data-check-content:
 	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) \
-		$(DC_DOCS) $(DC_CARDS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER)
+		$(DC_DOCS) $(DC_CARDS) $(DC_EFFECTS) $(DC_TEXT) $(DC_RENDER) $(DC_RELATIONS)
 
 # 上线池配额硬门禁：单玩法进池上限与任意 5 玩法单局池区间。
 # 默认 data-check 只打印告警；正式挑卡或发版前跑本目标。
@@ -61,10 +62,10 @@ data-check-images:
 	$(PYTHON) scripts/run_parallel.py $(DC_JOBS) $(DC_IMAGES)
 
 # 合并门禁的路径分组：命中哪组只跑哪组；改到生成/校验工具时跑全量。
-DATA_CHECK_CONTENT_REGEX ?= ^docs/current/product/
+DATA_CHECK_CONTENT_REGEX ?= ^(docs/current/product/|server/data/current/relations\.json)
 DATA_CHECK_ACHIEVEMENT_REGEX ?= ^docs/versions/v0\.2/product/content/achievements/
 DATA_CHECK_TEXTURE_REGEX ?= ^(client/|docs/current/technical/client/(textures\.md|image-generation/))
-DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/content\.mk$$|scripts/(validate_docs|gen_card_data|gen_client_data|gen_achievement_data|audit_effects|gen_text|render_docs|validate_textures|validate_image_requirements|run_parallel)\.py$$)
+DATA_CHECK_TOOLING_REGEX ?= ^(Makefile$$|make/(content|ai)\.mk$$|scripts/(validate_docs|validate_relations|gen_card_data|gen_client_data|gen_achievement_data|audit_effects|gen_text|render_docs|validate_textures|validate_image_requirements|run_parallel)\.py$$)
 
 # 纹理使用点与 docs/current/technical/client/textures.md 的登记表比对。
 texture-check:

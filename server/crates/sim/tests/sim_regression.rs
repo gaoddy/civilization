@@ -48,14 +48,18 @@
 //! 2026-12-09 重定：补齐 19 位英雄与同名随从并调整存量卡技能后，卡池构成与
 //! 机器人购买、战斗路径改变，两个种子的最终哈希与事件哈希同步更新；驱动逻辑
 //! 未变。
+//!
+//! 2026-12-10 重定：商店刷新接入协同关系策略（R-SYS-RULE-068），默认
+//! `most_relevant` 改变机器人看到的商店并影响买牌路径，两个种子的最终哈希与
+//! 事件哈希同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x6acf_ff9b_04bb_b120);
-    assert_eq!(seed7.games[0].event_hash, 0x4068_f77e_a6f0_b190);
+    assert_eq!(seed7.games[0].final_hash, 0x7708_75ce_c5dc_2c93);
+    assert_eq!(seed7.games[0].event_hash, 0x951b_5577_a6f2_fe5a);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0xdb2c_1dd5_a54f_7afb);
-    assert_eq!(seed11.games[0].event_hash, 0xa541_ab5d_27e6_9b0b);
+    assert_eq!(seed11.games[0].final_hash, 0xd901_177f_6e7d_2872);
+    assert_eq!(seed11.games[0].event_hash, 0xe090_412e_ecc1_8051);
 }

@@ -37,6 +37,7 @@ const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
 const CONFIG_JSON: &str = include_str!("../../../data/current/config.json");
 const TAXONOMY_JSON: &str = include_str!("../../../data/current/taxonomy.json");
 const ACHIEVEMENTS_JSON: &str = include_str!("../../../data/current/achievements.json");
+const RELATIONS_JSON: &str = include_str!("../../../data/current/relations.json");
 
 /// 成就定义目录：成就 id → Steamworks 成就 API 名。
 ///
@@ -229,7 +230,9 @@ fn load_catalog() -> Result<Catalog, String> {
     )
     .map_err(|err| format!("加载卡牌目录失败: {err}"))?;
     ensure_hero_pool(&catalog)?;
-    Ok(catalog)
+    catalog
+        .with_relations(RELATIONS_JSON)
+        .map_err(|err| format!("加载协同关系表失败: {err}"))
 }
 
 /// 加载仓库内嵌成就映射。

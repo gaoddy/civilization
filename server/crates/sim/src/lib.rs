@@ -187,7 +187,9 @@ pub fn embedded_catalog() -> Result<Catalog, EngineError> {
         include_str!("../../../data/current/config.json"),
         include_str!("../../../data/current/taxonomy.json"),
     )
-    .map_err(|err| EngineError(format!("加载卡牌目录失败: {err}")))
+    .map_err(|err| EngineError(format!("加载卡牌目录失败: {err}")))?
+    .with_relations(include_str!("../../../data/current/relations.json"))
+    .map_err(|err| EngineError(format!("加载协同关系表失败: {err}")))
 }
 
 fn check_players(players: usize) -> Result<(), EngineError> {
