@@ -552,6 +552,93 @@
     "cost": null,
     "effects": [
       {
+        "op": "chain_spread",
+        "params": {
+          "damage": 1,
+          "layer_delta": -1,
+          "layers": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "exclude": true,
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "chain",
+          "side": "enemy"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-plague-chain-decay",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "chain_spread",
+        "params": {
+          "damage": 2,
+          "layer_delta": 0,
+          "layers": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "exclude": true,
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "chain",
+          "side": "enemy"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-plague-chain-flat",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "chain_spread",
+        "params": {
+          "damage": 3,
+          "layer_delta": 1,
+          "layers": 2
+        },
+        "selector": {
+          "filters": [
+            {
+              "exclude": true,
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "chain",
+          "side": "enemy"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-plague-chain-grow",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "grant_keyword",
         "params": {
           "duration": "combat",
@@ -568,27 +655,6 @@
       }
     ],
     "id": "attack-self-armor-2",
-    "keyword": null,
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "grant_keyword",
-        "params": {
-          "duration": "combat",
-          "keyword": {
-            "keyword": "contagion"
-          }
-        },
-        "selector": {
-          "kind": "self"
-        },
-        "trigger": "on_attack"
-      }
-    ],
-    "id": "attack-self-contagion",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -665,29 +731,6 @@
       }
     ],
     "id": "attack-self-plus-2-attack",
-    "keyword": null,
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "grant_keyword",
-        "params": {
-          "duration": "permanent",
-          "keyword": {
-            "keyword": "contagion",
-            "value": 1
-          },
-          "value": 1
-        },
-        "selector": {
-          "kind": "target"
-        },
-        "trigger": "on_attack"
-      }
-    ],
-    "id": "attack-target-contagion-1",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -5152,27 +5195,6 @@
       {
         "op": "detonate",
         "params": {
-          "amount": 1
-        },
-        "selector": {
-          "filters": [],
-          "kind": "side",
-          "pick": "single",
-          "side": "enemy"
-        },
-        "trigger": "on_combat_start"
-      }
-    ],
-    "id": "detonate-1",
-    "keyword": null,
-    "uses_per_turn": null
-  },
-  {
-    "cost": null,
-    "effects": [
-      {
-        "op": "detonate",
-        "params": {
           "amount": 2
         },
         "selector": {
@@ -8959,6 +8981,35 @@
     ],
     "id": "olympic-festival-boost",
     "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "chain_spread",
+        "params": {
+          "attack": 2,
+          "layer_delta": 0,
+          "layers": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "exclude": true,
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "chain",
+          "side": "friendly"
+        },
+        "trigger": "on_death"
+      }
+    ],
+    "id": "on-death-plague-chain-flat",
+    "keyword": "deathrattle",
     "uses_per_turn": null
   },
   {

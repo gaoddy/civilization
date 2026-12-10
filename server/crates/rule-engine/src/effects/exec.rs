@@ -261,7 +261,13 @@ impl Engine {
                 Vec::new()
             }
             // 新玩法的原语在招募阶段尚无数据使用；结算由各玩法机制任务接入。
-            Op::Detonate | Op::Convert | Op::Revive | Op::Recall | Op::Salvage => Vec::new(),
+            // 链式传播只发生在战斗内，招募阶段落空。
+            Op::Detonate
+            | Op::Convert
+            | Op::Revive
+            | Op::Recall
+            | Op::Salvage
+            | Op::ChainSpread => Vec::new(),
             Op::Latent => self.apply_latent(state, effect, ctx, origin),
             Op::SevenVoyages => self.apply_seven_voyages(state, effect, ctx),
             Op::GainGold => {
@@ -1098,7 +1104,7 @@ impl Engine {
         let Some(facts) = card_facts(&self.catalog, card_id) else {
             return false;
         };
-        match filter.key {
+        let matched = match filter.key {
             FilterKey::Keyword => minion.is_some_and(|minion| {
                 combat::keyword_set(&self.catalog, minion).contains_name(&filter.value)
             }),
@@ -1110,7 +1116,8 @@ impl Engine {
                 }
             }
             key => facts.matches(&self.catalog, key, &filter.value),
-        }
+        };
+        matched != filter.exclude
     }
 
     fn apply_pick(
@@ -1162,7 +1169,8 @@ impl Engine {
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
             }
             // 相邻只服务光环，招募路径不会用到；机制任务接入光环实现。
-            Pick::Adjacent => Vec::new(),
+            // 链式传播只发生在战斗内，招募路径不使用。
+            Pick::Adjacent | Pick::Chain => Vec::new(),
         }
     }
 
@@ -2424,6 +2432,7 @@ impl Engine {
                     };
                 }
             }
+            Op::ChainSpread => self.apply_combat_chain_spread(field, rng, effect, ctx, origin),
             // 分解：取事件目标（被分解随从）的生命值，加到选择器选出的随从上。
             Op::Decompose => self.apply_combat_decompose(field, effect, &targets, ctx, origin),
             Op::Mimic => self.apply_combat_mimic(field, effect, &targets, ctx, origin),
@@ -2434,6 +2443,139 @@ impl Engine {
             Op::Summon => self.apply_combat_summon(field, rng, effect, ctx),
             Op::Copy => self.apply_combat_copy(field, effect, ctx, &targets),
             _ => {}
+        }
+    }
+
+    /// 链式传播：从事件起点沿所在行向右逐跳叠层并造成伤害或增加攻击力。
+    ///
+    /// 起点与目标行由触发决定：进击取事件目标，亡语取来源右侧第一个随从。
+    /// 目标顺序在触发瞬间固定；筛选不匹配或层数归零即停止。
+    fn apply_combat_chain_spread(
+        &self,
+        field: &mut BattleField,
+        rng: &mut RngStreams,
+        effect: &Effect,
+        ctx: &EffectCtx,
+        origin: Option<&StatSourceOrigin>,
+    ) {
+        let Params::ChainSpread(params) = &effect.params else {
+            return;
+        };
+        let Selector::Side { filters, .. } = &effect.selector else {
+            return;
+        };
+        let Some(source_side) = field.side_of(ctx.seat) else {
+            return;
+        };
+        let target_side = match effect.trigger {
+            Trigger::OnAttack => 1 - source_side,
+            Trigger::OnDeath => source_side,
+            _ => return,
+        };
+        let start = match effect.trigger {
+            Trigger::OnAttack => ctx
+                .event_target
+                .and_then(|id| field.locate(id))
+                .filter(|(side, _)| *side == target_side)
+                .map(|(_, index)| index),
+            // 携带者已离场，链从它右侧第一个随从开始。
+            Trigger::OnDeath => ctx
+                .source
+                .and_then(|id| field.locate(id))
+                .filter(|(side, _)| *side == target_side)
+                .map(|(_, index)| index + 1),
+            _ => None,
+        };
+        let Some(start) = start else {
+            return;
+        };
+
+        // 触发瞬间固定实例序列；链内死亡、召唤与复生不改变已定顺序。
+        let ids: Vec<InstanceId> = field.sides[target_side]
+            .minions
+            .iter()
+            .skip(start)
+            .map(|minion| minion.instance_id)
+            .collect();
+
+        let Some(mut value) = params.damage.or(params.attack) else {
+            return;
+        };
+        let mut layers = params.layers;
+        let mut first = true;
+        for id in ids {
+            if !field.is_alive(id) {
+                continue;
+            }
+            if !filters
+                .iter()
+                .all(|filter| self.combat_filter_matches(field, filter, id, ctx))
+            {
+                break;
+            }
+            if !first {
+                layers = layers.saturating_add(params.layer_delta);
+                if layers <= 0 {
+                    break;
+                }
+                // 每跳在上一跳的一半范围内随机加强或减弱，结果不低于 0。
+                let half = value.max(0) / 2;
+                if half > 0 {
+                    let span = (half * 2 + 1) as u64;
+                    let offset = rng.below(Stream::Combat, span) as i32 - half;
+                    value = (value + offset).max(0);
+                }
+            } else if layers <= 0 {
+                // 首跳层数就为 0：整条链不生效。
+                break;
+            }
+
+            if let Some(minion) = field.minion_mut(id) {
+                minion.contagion = minion.contagion.saturating_add(layers);
+            }
+            if params.damage.is_some() {
+                if value > 0 {
+                    // 护盾抵消整跳伤害并置为已用；减伤由伤害入口结算。
+                    let shielded = field.minion(id).is_some_and(|minion| {
+                        combat::keyword_set(&self.catalog, minion).contains(Keyword::DivineShield)
+                            && !minion.shield_used
+                    });
+                    if shielded {
+                        if let Some(minion) = field.minion_mut(id) {
+                            minion.shield_used = true;
+                        }
+                    } else {
+                        match ctx.source {
+                            Some(source) => {
+                                field.apply_damage(
+                                    &self.catalog,
+                                    id,
+                                    value,
+                                    true,
+                                    DamageSource::Minion(source),
+                                );
+                            }
+                            None => {
+                                field.deal_damage(&self.catalog, id, value, true);
+                            }
+                        }
+                    }
+                }
+            } else if params.attack.is_some() && value > 0 {
+                field.modify_stats(
+                    id,
+                    Modifier {
+                        attack: value,
+                        health: 0,
+                        duration: Duration::Permanent,
+                    },
+                    origin,
+                );
+            }
+
+            let states = field.snapshots(&self.catalog, &[id]);
+            field.push_action(CombatAction::ContagionApplied { target: id }, states);
+            first = false;
         }
     }
 
@@ -3203,7 +3345,8 @@ impl Engine {
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
             }
             // 相邻只服务光环；战斗路径的选择器不使用该选取方式。
-            Pick::Adjacent => Vec::new(),
+            // 链式传播由 `apply_combat_chain_spread` 自行遍历，不经候选池。
+            Pick::Adjacent | Pick::Chain => Vec::new(),
         }
     }
 
@@ -3220,7 +3363,7 @@ impl Engine {
         let Some(facts) = card_facts(&self.catalog, &minion.card_id) else {
             return false;
         };
-        match filter.key {
+        let matched = match filter.key {
             FilterKey::Keyword => {
                 combat::keyword_set(&self.catalog, minion).contains_name(&filter.value)
             }
@@ -3232,7 +3375,8 @@ impl Engine {
                 }
             }
             key => facts.matches(&self.catalog, key, &filter.value),
-        }
+        };
+        matched != filter.exclude
     }
 
     fn combat_condition_holds(

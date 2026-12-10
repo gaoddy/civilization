@@ -75,6 +75,54 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
         errors.push("Adjacent 只能用于光环".to_string());
     }
 
+    // 链式传播：只允许进击（敌方行）与亡语（己方行），且必须使用 chain 选取。
+    let chain_pick = matches!(
+        effect.selector,
+        Selector::Side {
+            pick: Pick::Chain,
+            ..
+        }
+    );
+    if effect.op == Op::ChainSpread {
+        match &effect.selector {
+            Selector::Side { side, pick, .. } if *pick == Pick::Chain => match effect.trigger {
+                Trigger::OnAttack if *side == super::Side::Enemy => {}
+                Trigger::OnDeath if *side == super::Side::Friendly => {}
+                Trigger::OnAttack => {
+                    errors.push("ChainSpread 的进击版必须以 enemy 选择器指定目标".into())
+                }
+                Trigger::OnDeath => {
+                    errors.push("ChainSpread 的亡语版必须以 friendly 选择器指定目标".into())
+                }
+                _ => errors.push("ChainSpread 只能用于进击或亡语".into()),
+            },
+            Selector::Side { .. } => errors.push("ChainSpread 必须使用 chain 选取".into()),
+            _ => errors.push("ChainSpread 必须使用 side 选择器".into()),
+        }
+        if let Params::ChainSpread(params) = &effect.params {
+            if params.layers < 0 {
+                errors.push("ChainSpread 的 layers 不能为负".into());
+            }
+            match (effect.trigger, params.damage, params.attack) {
+                (Trigger::OnAttack, Some(damage), None) if damage >= 0 => {}
+                (Trigger::OnDeath, None, Some(attack)) if attack >= 0 => {}
+                (Trigger::OnAttack, _, _) => {
+                    errors.push("ChainSpread 的进击版必须且只能带 damage".into())
+                }
+                (Trigger::OnDeath, _, _) => {
+                    errors.push("ChainSpread 的亡语版必须且只能带 attack".into())
+                }
+                (_, Some(damage), None) if damage >= 0 => {}
+                (_, None, Some(attack)) if attack >= 0 => {}
+                _ => errors.push("ChainSpread 的 damage 或 attack 不能为负".into()),
+            }
+        } else {
+            errors.push("ChainSpread 参数类型不匹配".into());
+        }
+    } else if chain_pick {
+        errors.push("chain 选取只能用于 ChainSpread".into());
+    }
+
     if let Params::Growth(params) = &effect.params
         && let Some(times_if) = &params.times_if
     {

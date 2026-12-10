@@ -77,6 +77,7 @@
 - 科学分类与玩法是两条独立维度：`taxon` 按科学分类筛选；`playstyle` / `play` 按玩法归属筛选，任一条 `play:` 命中即可。非池卡同样按自身 `categories` 参与匹配。
 - 技能文本必须与筛选键一致：写「你的犬科随从」用 `taxon=canidae`，写「你的机械随从」用 `playstyle=machine`，「你的动物随从」用 `taxon=animalia`。
 - 召唤物按自身玩法与科学分类参与匹配；它们与普通卡同为 `cards.json` 中的卡牌实体，不再有独立注册表或回退路径。
+- 筛选键前加 `!` 表示「不匹配」，如 `!playstyle=machine`；多个筛选仍按同时满足组合。链式传播的筛选条件写在技能选择器上，引擎只按参数判定。
 - 当前数据只有 `taxon`、`playstyle`、`play`、`id`、`type`、`keyword`、`other` 被实际使用；`play`、`prey`、`host`、`subtype` 已定义，暂无技能使用。
 
 ### 2.3 次数与条件参数

@@ -52,14 +52,18 @@
 //! 2026-12-10 重定：商店刷新接入协同关系策略（R-SYS-RULE-069），默认
 //! `most_relevant` 改变机器人看到的商店并影响买牌路径，两个种子的最终哈希与
 //! 事件哈希同步更新；驱动逻辑未变。
+//!
+//! 2026-12-10 重定：瘟疫链式传播（R-SYS-RULE-070）替换 4 张卡的技能，合并
+//! 16 张学科效果牌后卡池与战斗随机流消耗改变，两个种子的最终哈希与事件哈希
+//! 同步更新；驱动逻辑未变。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x96a9_086d_5438_bc63);
-    assert_eq!(seed7.games[0].event_hash, 0x76b1_d2f6_8a0f_0d40);
+    assert_eq!(seed7.games[0].final_hash, 0xa8a0_1398_2584_89ad);
+    assert_eq!(seed7.games[0].event_hash, 0x3d47_8e53_7e56_af5c);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x7ad0_0d7d_79ef_24a3);
-    assert_eq!(seed11.games[0].event_hash, 0x8fb1_6c0e_3a56_3193);
+    assert_eq!(seed11.games[0].final_hash, 0x613a_eaa7_b35a_b903);
+    assert_eq!(seed11.games[0].event_hash, 0x7746_05b4_3b07_0550);
 }

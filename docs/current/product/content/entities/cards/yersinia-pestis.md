@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 4
 health: 10
-skills: [keyword-contagion, detonate-1]
+skills: [keyword-contagion, attack-plague-chain-decay]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 4 |
 | 生命值 | 10 |
 | 关键词 | 传染 |
-| 技能 | keyword-contagion；detonate-1 |
+| 技能 | keyword-contagion；attack-plague-chain-decay |
 | 科学分类 | 细菌域 › 变形菌门 › γ-变形菌纲 › 肠杆菌目 › 耶尔森菌科 |
 
 ## 效果
 
-传染：造成伤害后，目标每回合 -1 生命；引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 1 点伤害
+传染：造成伤害后，目标每回合 -1 生命；进击：对目标造成 1 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数-1、伤害随机波动，直到无法感染或层数归零
 
 ## 设计说明
 

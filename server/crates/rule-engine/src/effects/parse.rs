@@ -66,6 +66,7 @@ const OPS: &[(&str, Op)] = &[
     ("DrainAllGold", Op::DrainAllGold),
     ("RandomGoldTransfer", Op::RandomGoldTransfer),
     ("RefundSpentGold", Op::RefundSpentGold),
+    ("ChainSpread", Op::ChainSpread),
 ];
 
 /// 把单个技能的 `effects` 字符串解析为类型化 AST。
@@ -207,6 +208,7 @@ fn parse_selector(raw: &str, chunk: &str) -> Result<Selector, Vec<String>> {
         Some("topAttack") => Some(Pick::TopAttack),
         Some("lowestAttack") => Some(Pick::LowestAttack),
         Some("adjacent") => Some(Pick::Adjacent),
+        Some("chain") => Some(Pick::Chain),
         Some(other) if !other.is_empty() => {
             errors.push(format!("选择器选取非法 {other:?}（{chunk}）"));
             None
@@ -291,13 +293,16 @@ fn assign_json(
         "statsOnly" => "stats_only",
         "timesIf" => "times_if",
         "timesFrom" => "times_from",
+        "layerDelta" => "layer_delta",
         "type" => "card_type",
         other => other,
     };
     let entry = match key {
         "times" | "count" | "amount" | "attack" | "health" | "perAttack" | "perHealth"
         | "maxCount" | "threshold" | "value" | "hp" | "repay" | "turns" | "min" | "max"
-        | "multiplier" => serde_json::Value::from(parse_i32(key, value, chunk)?),
+        | "multiplier" | "layers" | "layerDelta" | "damage" => {
+            serde_json::Value::from(parse_i32(key, value, chunk)?)
+        }
         "timesFrom" => serde_json::Value::from(match value {
             "growth" => "growth",
             "source_growth" => "source_growth",
@@ -430,6 +435,7 @@ fn parse_condition(value: &str, chunk: &str) -> Result<Condition, String> {
         filter: Filter {
             key,
             value: filter_value,
+            exclude: false,
         },
         compare,
         count: digits.parse().map_err(|_| invalid())?,
@@ -515,12 +521,17 @@ fn parse_filter(raw: &str, chunk: &str) -> Result<Filter, String> {
         return Err(format!("筛选缺少 =: {raw:?}（{chunk}）"));
     };
     let key = key.trim();
+    let (exclude, key) = match key.strip_prefix('!') {
+        Some(rest) => (true, rest.trim()),
+        None => (false, key),
+    };
     let Some(key) = FilterKey::from_id(key) else {
         return Err(format!("未知筛选键 {key:?}（{chunk}）"));
     };
     Ok(Filter {
         key,
         value: value.trim().to_string(),
+        exclude,
     })
 }
 

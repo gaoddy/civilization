@@ -190,6 +190,7 @@ fn parses_aura_and_keyword_value() {
             filters: vec![Filter {
                 key: FilterKey::Playstyle,
                 value: "machine".into(),
+                exclude: false,
             }],
         }
     );
@@ -246,6 +247,7 @@ fn parses_structured_params() {
         Filter {
             key: FilterKey::Playstyle,
             value: "mammal".into(),
+            exclude: false,
         }
     );
     assert_eq!(condition.compare, Compare::Ge);
@@ -268,6 +270,7 @@ fn parses_structured_params() {
         Some(Filter {
             key: FilterKey::Playstyle,
             value: "mammal".into(),
+            exclude: false,
         })
     );
 

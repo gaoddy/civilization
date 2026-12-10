@@ -58,6 +58,7 @@ template: on-death-summon(token=seedling,count=1)
 | `keyword` | 关键词 id，可带层数（`breed 2`） | 名称 + 层数 | `.name`、`.level`、`.text` |
 | `int` | 整数 | 数字 | `.cn` → 中文数词、`.x2` → 金色时 ×2 |
 | `count` | 整数 1–4 | 中文数词（一/两/三/四） | `.num` → 数字、`.x2` → 金色时 ×2 |
+| `delta` | 有符号整数 | `+N` / `-N` / `不变` | 用于逐跳增减量；金色时数值 ×2 |
 | `duration` | `permanent` / `combat` | 空串 | `.suffix` → 「直到回合结束」/ 空 |
 
 - 未声明默认值的参数必须由实例提供；声明默认值的参数可省略。

@@ -299,6 +299,9 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-10 第四十六次重定：新增 16 张物理、化学、生物、数学学科效果牌，
 /// 共享牌池与商店候选改变，机器人购买与战斗路径随之变化，20 局最终哈希
 /// 按实测重定，`games[]` 明细同步重生成。
+/// 2026-12-10 第四十七次重定：瘟疫链式传播（R-SYS-RULE-070）替换 4 张卡的技能
+/// 并新增链式结算与战斗随机流消耗，合并学科效果牌后按实测重定 20 局最终哈希，
+/// `games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

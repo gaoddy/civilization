@@ -15,7 +15,7 @@ NOUN_FILE = "spec/glossary.md"
 
 ARG_TYPES = (
     "token", "card", "taxon", "playstyle",
-    "keyword", "int", "count", "duration",
+    "keyword", "int", "count", "duration", "delta",
 )
 
 
@@ -291,7 +291,7 @@ class Renderer:
             match = _KEYWORD_RE.fullmatch(value)
             if not match or match.group(1) not in self.nouns.keyword_text:
                 raise ValueError(f"参数 {spec.name} 的关键词非法 {value!r}")
-        elif spec.type == "int":
+        elif spec.type in ("int", "delta"):
             if not re.fullmatch(r"-?\d+", value):
                 raise ValueError(f"参数 {spec.name} 必须为整数，实为 {value!r}")
         elif spec.type == "count":
@@ -409,7 +409,7 @@ class Renderer:
 
     def _golden_value(self, spec, value):
         """金色状态下把数字参数翻倍；非数字参数原样返回。"""
-        if spec.type in ("int", "count"):
+        if spec.type in ("int", "count", "delta"):
             return str(int(value) * 2)
         if spec.type == "keyword":
             match = _KEYWORD_RE.fullmatch(value)
@@ -446,6 +446,15 @@ class Renderer:
                 return str(int(value))
             if modifier == "x2":
                 return str(int(value) * (2 if golden else 1))
+        elif spec.type == "delta":
+            if modifier is not None:
+                raise ValueError(f"参数 {spec.name} 不支持修饰符 {modifier!r}")
+            number = int(value)
+            if number > 0:
+                return f"+{number}"
+            if number < 0:
+                return str(number)
+            return "不变"
         elif spec.type == "duration":
             if modifier is None:
                 return ""

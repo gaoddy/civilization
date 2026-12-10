@@ -457,14 +457,22 @@ fn attack_trigger_cancel_keeps_windfury_second_attack() {
     assert!(log.action_count < 200);
 }
 
-/// 细菌王者的「进击：获得传染」是战斗期限的关键词，不是永久叠层：
+/// 「进击：获得传染」是战斗期限的关键词，不是永久叠层：
 /// 本次攻击给目标上传染，自身持久层数不增长。
 #[test]
-fn committed_attack_contagion_grants_keyword_not_layers() {
+fn attack_contagion_grants_keyword_not_layers() {
     let mut catalog = test_catalog();
+    add_attack_card(
+        &mut catalog,
+        "plaguer",
+        1,
+        5,
+        &[],
+        "OnAttack|GrantKeyword|self|keyword=contagion,duration=combat",
+    );
     add_attack_card(&mut catalog, "wall", 0, 5, &[], "[]");
     let (engine, _) = Engine::new(catalog, [31u8; 32], test_playstyles());
-    let attacker = minion(&engine.catalog, 1, "bacteria-king");
+    let attacker = minion(&engine.catalog, 1, "plaguer");
     let mut wall = minion(&engine.catalog, 2, "wall");
     wall.cannot_attack = true;
 

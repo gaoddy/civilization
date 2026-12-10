@@ -9,7 +9,7 @@ level: 7
 era: future
 attack: 8
 health: 21
-skills: [exponential-contagion]
+skills: [exponential-contagion, attack-plague-chain-grow]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 8 |
 | 生命值 | 21 |
 | 关键词 | 传染 |
-| 技能 | exponential-contagion |
+| 技能 | exponential-contagion；attack-plague-chain-grow |
 | 科学分类 | 病毒 › 未定科 |
 
 ## 效果
 
-传染 N（N 为目标当前传染层数 ×2 +1）
+传染 N（N 为目标当前传染层数 ×2 +1）；进击：对目标造成 3 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数+1、伤害随机波动，直到无法感染或层数归零
 
 ## 设计说明
 

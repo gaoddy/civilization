@@ -96,6 +96,7 @@
 | `R-SYS-RULE-067` | 战吼目标约束与动态成长 | 已确认 | v0.1 | 无 | [battlecry-and-growth.md](battlecry-and-growth.md) |
 | `R-SYS-CLI-068` | 技能指向角标按资源包动效 | 已实现 | v0.1 | 无 | [ui-aim-mark-pack-animation.md](ui-aim-mark-pack-animation.md) |
 | `R-SYS-RULE-069` | 商店刷新协同关系策略 | 已确认 | v0.1 | 无 | [system-shop-synergy-strategy.md](system-shop-synergy-strategy.md) |
+| `R-SYS-RULE-070` | 瘟疫链式传播 | 待确认 | v0.1 | 无 | [plague-chain.md](plague-chain.md) |
 
 ## 相关文档
 

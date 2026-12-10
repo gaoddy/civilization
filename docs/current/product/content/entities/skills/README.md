@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 594 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 595 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -23,13 +23,14 @@
 | [aristotle-classification](aristotle-classification.md) | 无 | 你的爬行纲随从获得 +0/+1 | 1 |
 | [artedi-fin-aura](artedi-fin-aura.md) | 无 | 你的鱼纲随从获得 +0/+1 | 0 |
 | [artedi-ichthyology](artedi-ichthyology.md) | 无 | 使一个友方鱼纲随从获得一次成长；使一个友方随从本回合获得无视嘲讽 | 0 |
+| [attack-plague-chain-decay](attack-plague-chain-decay.md) | 无 | 进击：对目标造成 1 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数-1、伤害随机波动，直到无法感染或层数归零 | 1 |
+| [attack-plague-chain-flat](attack-plague-chain-flat.md) | 无 | 进击：对目标造成 2 点伤害并使其获得 1 层传染；随后向右侧传播，每跳传染层数不变、伤害随机波动，直到无法感染或层数归零 | 1 |
+| [attack-plague-chain-grow](attack-plague-chain-grow.md) | 无 | 进击：对目标造成 3 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数+1、伤害随机波动，直到无法感染或层数归零 | 1 |
 | [attack-self-armor-2](attack-self-armor-2.md) | 无 | 进击：获得减伤 2 直到本回合结束 | 2 |
-| [attack-self-contagion](attack-self-contagion.md) | 无 | 进击：获得传染直到本回合结束 | 1 |
 | [attack-self-growth-once](attack-self-growth-once.md) | 无 | 进击：获得一次成长 | 1 |
 | [attack-self-plus-0-plus-3](attack-self-plus-0-plus-3.md) | 无 | 进击：获得 +0/+3 直到本回合结束 | 2 |
 | [attack-self-plus-1-plus-1](attack-self-plus-1-plus-1.md) | 无 | 进击：获得 +1/+1 直到本回合结束 | 1 |
 | [attack-self-plus-2-attack](attack-self-plus-2-attack.md) | 无 | 进击：获得 +2 攻击力直到本回合结束 | 5 |
-| [attack-target-contagion-1](attack-target-contagion-1.md) | 无 | 进击：使目标获得 1 层传染 | 1 |
 | [attack-target-damage-2](attack-target-damage-2.md) | 无 | 进击：对目标造成 2 点伤害 | 3 |
 | [attack-target-minus-2-attack](attack-target-minus-2-attack.md) | 无 | 进击：使目标获得 -2 攻击力直到本回合结束 | 2 |
 | [auction-house](auction-house.md) | 无 | 每当你出售随从，获得 10 金 | 1 |
@@ -215,7 +216,6 @@
 | [decompose-friendly-death-original](decompose-friendly-death-original.md) | decompose | 分解：友方随从死亡后，获得其原始生命值 | 4 |
 | [decompose-kill-original](decompose-kill-original.md) | decompose | 分解：本随从击杀随从后，获得其原始生命值 | 12 |
 | [destiny-symphony](destiny-symphony.md) | 无 | 使你的所有随从获得 +5/+5 | 0 |
-| [detonate-1](detonate-1.md) | 无 | 引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 1 点伤害 | 1 |
 | [detonate-2](detonate-2.md) | 无 | 引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害 | 4 |
 | [devour-1](devour-1.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 1 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 1 |
 | [devour-2](devour-2.md) | 无 | 吞噬：战斗开始时，消灭一个攻击力不高于 2 的敌方随从，在本场战斗内永久获得其攻击力与生命值 | 1 |
@@ -389,6 +389,7 @@
 | [observation](observation.md) | 无 | 每回合首次刷新时额外出现一张当前时代的随机随从 | 0 |
 | [octopus-sage](octopus-sage.md) | battlecry | 战吼：使你的所有头足纲随从获得一次成长；你的其他头足纲随从获得 +1 攻击力 | 1 |
 | [olympic-festival-boost](olympic-festival-boost.md) | 无 | 使你的所有随从获得 +1/+1 直到回合结束 | 1 |
+| [on-death-plague-chain-flat](on-death-plague-chain-flat.md) | deathrattle | 亡语：使右侧友方随从获得 2 点攻击力与 1 层传染；随后向右侧传播，每跳传染层数不变、攻击力随机波动，直到无法感染或层数归零 | 1 |
 | [overdraft-future](overdraft-future.md) | 无 | 回合开始时，失去 3 点生命并获得 5 金 | 1 |
 | [parasite-breed-chain](parasite-breed-chain.md) | deathrattle | 亡语：召唤一个 4/7 的寄生幼体 | 1 |
 | [parasite-emperor](parasite-emperor.md) | 无 | 战斗开始时，复制一个敌方随从的攻击力、生命值与关键词，直到本局结束 | 1 |

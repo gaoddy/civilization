@@ -1194,7 +1194,7 @@
     "scientist": false,
     "skills": [
       "bacteria-conditional-growth",
-      "attack-self-contagion"
+      "on-death-plague-chain-flat"
     ],
     "subtype": "bacteria",
     "taxon": "enterobacteriaceae"
@@ -13342,7 +13342,8 @@
     "level": 7,
     "scientist": false,
     "skills": [
-      "exponential-contagion"
+      "exponential-contagion",
+      "attack-plague-chain-grow"
     ],
     "subtype": "virus",
     "taxon": "virus-incertae-sedis"
@@ -14783,7 +14784,7 @@
     "scientist": false,
     "skills": [
       "virus-conditional-growth",
-      "attack-target-contagion-1"
+      "attack-plague-chain-flat"
     ],
     "subtype": "virus",
     "taxon": "virus-incertae-sedis"
@@ -15827,7 +15828,7 @@
     "scientist": false,
     "skills": [
       "keyword-contagion",
-      "detonate-1"
+      "attack-plague-chain-decay"
     ],
     "subtype": "bacteria",
     "taxon": "yersiniaceae"

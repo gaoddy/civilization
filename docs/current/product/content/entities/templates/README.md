@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 246 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 248 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -38,6 +38,7 @@
 | [ally-growth-self-attack](ally-growth-self-attack.md) | effect | OnAllyGrowth | ModifyStats |
 | [ally-growth-target-health](ally-growth-target-health.md) | effect | OnAllyGrowth | ModifyStats |
 | [ally-summon-taxon-self-attack](ally-summon-taxon-self-attack.md) | effect | OnAllySummon | ModifyStats |
+| [attack-plague-chain](attack-plague-chain.md) | effect | OnAttack | ChainSpread |
 | [attack-self-armor](attack-self-armor.md) | effect | OnAttack | GrantKeyword |
 | [attack-self-contagion](attack-self-contagion.md) | effect | OnAttack | GrantKeyword |
 | [attack-self-growth](attack-self-growth.md) | effect | OnAttack | Growth |
@@ -124,6 +125,7 @@
 | [on-death-growth-single-ps-by-source-growth](on-death-growth-single-ps-by-source-growth.md) | effect | OnDeath | Growth |
 | [on-death-keyword-contagion-all](on-death-keyword-contagion-all.md) | effect | OnDeath | GrantKeyword |
 | [on-death-keyword-single](on-death-keyword-single.md) | effect | OnDeath | GrantKeyword |
+| [on-death-plague-chain](on-death-plague-chain.md) | effect | OnDeath | ChainSpread |
 | [on-death-recall](on-death-recall.md) | effect | OnDeath | Recall |
 | [on-death-revive](on-death-revive.md) | effect | OnDeath | Revive |
 | [on-death-salvage-machine](on-death-salvage-machine.md) | effect | OnDeath | Salvage |

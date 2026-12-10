@@ -9,7 +9,7 @@ level: 5
 era: modern
 attack: 6
 health: 12
-skills: [bacteria-conditional-growth, attack-self-contagion]
+skills: [bacteria-conditional-growth, on-death-plague-chain-flat]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 6 |
 | 生命值 | 12 |
-| 关键词 | 战吼 |
-| 技能 | bacteria-conditional-growth；attack-self-contagion |
+| 关键词 | 战吼；亡语 |
+| 技能 | bacteria-conditional-growth；on-death-plague-chain-flat |
 | 科学分类 | 细菌域 › 变形菌门 › γ-变形菌纲 › 肠杆菌目 › 肠杆菌科 |
 
 ## 效果
 
-战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次；进击：获得传染直到本回合结束
+战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次；亡语：使右侧友方随从获得 2 点攻击力与 1 层传染；随后向右侧传播，每跳传染层数不变、攻击力随机波动，直到无法感染或层数归零
 
 ## 设计说明
 

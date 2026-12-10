@@ -129,6 +129,7 @@ OP_JSON = {
     "DrainAllGold": "drain_all_gold",
     "RandomGoldTransfer": "random_gold_transfer",
     "RefundSpentGold": "refund_spent_gold",
+    "ChainSpread": "chain_spread",
 }
 
 # timesIf 的键与取值域；与 validate_docs.FILTER_KEYS / check_filter_value 一致。
@@ -144,6 +145,7 @@ PICK_JSON = {
     "topAttack": "top_attack",
     "lowestAttack": "lowest_attack",
     "adjacent": "adjacent",
+    "chain": "chain",
 }
 
 COMPARE_JSON = (
@@ -167,7 +169,13 @@ def _json_selector(selector):
         if not segment:
             continue
         key, value = segment.split("=", 1)
-        filters.append({"key": key, "value": value})
+        exclude = key.startswith("!")
+        if exclude:
+            key = key[1:]
+        filter_obj = {"key": key, "value": value}
+        if exclude:
+            filter_obj["exclude"] = True
+        filters.append(filter_obj)
     if parts[0] == "target":
         return {
             "kind": "target",
@@ -341,11 +349,15 @@ def _json_params(params):
             "min",
             "max",
             "multiplier",
+            "layers",
+            "layerDelta",
+            "damage",
         ):
             name = {
                 "perAttack": "per_attack",
                 "perHealth": "per_health",
                 "maxCount": "max_count",
+                "layerDelta": "layer_delta",
             }.get(key, key)
             result[name] = int(value)
         elif key in ("canKill", "healthOnly", "statsOnly", "free"):

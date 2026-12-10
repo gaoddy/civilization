@@ -146,7 +146,7 @@ class ScienceBackingLengthTest(unittest.TestCase):
 
 class ScienceBackingDocsTest(unittest.TestCase):
     def test_skills_include_all(self):
-        self.assertEqual(len(vd.science_backing_docs("skills")), 594)
+        self.assertEqual(len(vd.science_backing_docs("skills")), 595)
 
     def test_heroes_count(self):
         self.assertEqual(len(vd.science_backing_docs("heroes")), vd.HERO_COUNT)

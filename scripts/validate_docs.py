@@ -107,19 +107,20 @@ EFFECT_OPS = {
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
     "GainGold", "GrantNextTurnGold", "IncreaseGoldCap", "StealGold", "TakeLoan",
     "HpForGold", "SacrificeForGold", "DrainAllGold", "RandomGoldTransfer",
-    "RefundSpentGold",
+    "RefundSpentGold", "ChainSpread",
 }
 SELECTOR_SIDES = {"friendly", "enemy", "both", "self", "target"}
 SELECTOR_TARGET_ZONES = {"hand", "shop", "board"}
 SELECTOR_PICKS = {"single", "all", "random", "leftmost", "leftmost+adjacent", "topAttack",
-                  "lowestAttack", "adjacent"}
+                  "lowestAttack", "adjacent", "chain"}
 FILTER_KEYS = {"taxon", "playstyle", "play", "prey", "host", "subtype", "id", "type",
                "keyword", "other"}
 DURATIONS = {"permanent", "combat"}
 DECOMPOSE_BASES = {"original", "combat_start", "pre_kill"}
 NUMERIC_KEYS = {"times", "count", "amount", "attack", "health", "value",
                 "perAttack", "perHealth", "maxCount", "threshold", "turns_max",
-                "hp", "repay", "turns", "min", "max", "multiplier"}
+                "hp", "repay", "turns", "min", "max", "multiplier",
+                "layers", "layerDelta", "damage"}
 AURA_OPS = {"ModifyStats", "GrantKeyword"}
 GROWTH_BASES = {"growth", "source_growth", "event_target_contagion", "gold"}
 OP_SPEC = {
@@ -160,6 +161,7 @@ OP_SPEC = {
     "DrainAllGold": ({"amount"}, set(), set()),
     "RandomGoldTransfer": ({"min", "max"}, set(), set()),
     "RefundSpentGold": (set(), set(), set()),
+    "ChainSpread": ({"layers", "layerDelta"}, {"damage", "attack"}, set()),
 }
 # 群聚参数只允许出现在光环的 ModifyStats 上。
 CROWD_PARAMS = {"perAttack", "perHealth", "maxCount"}
@@ -309,6 +311,8 @@ def check_filters(segments, chunk):
             continue
         key, val = segment.split("=", 1)
         key, val = key.strip(), val.strip()
+        if key.startswith("!"):
+            key = key[1:].strip()
         if key not in FILTER_KEYS:
             errors.append(f"未知筛选键 {key!r}（{chunk}）")
         elif not val:
@@ -458,6 +462,8 @@ def parse_effects(value):
             if params.get("timesFrom") == "gold" \
                     and trigger not in ("OnTurnStart", "OnPlay"):
                 errors.append(f"timesFrom=gold 只能用于回合开始时或战吼（{chunk}）")
+        if op == "ChainSpread" and (selector in ("self", "target") or selector.startswith("target:")):
+            errors.append(f"ChainSpread 必须使用 side 选择器（{chunk}）")
         if selector not in ("self", "target") and not selector.startswith("target:"):
             parts = selector.split(":")
             if len(parts) > 1 and parts[1] == "adjacent" \
@@ -465,6 +471,32 @@ def parse_effects(value):
                 errors.append(f"相邻选择器只能用于光环，实为 {trigger}（{chunk}）")
             if len(parts) > 1 and parts[1] == "adjacent" and parts[0] != "friendly":
                 errors.append(f"相邻选择器必须以 friendly: 开头，实为 {selector!r}（{chunk}）")
+            chain = len(parts) > 1 and parts[1] == "chain"
+            if chain and op != "ChainSpread":
+                errors.append(f"chain 选择器只能用于 ChainSpread，实为 {op}（{chunk}）")
+            if op == "ChainSpread":
+                if not chain:
+                    errors.append(f"ChainSpread 必须使用 chain 选择器（{chunk}）")
+                if trigger == "OnAttack" and parts[0] != "enemy":
+                    errors.append(f"ChainSpread 的进击版必须以 enemy 开头（{chunk}）")
+                elif trigger == "OnDeath" and parts[0] != "friendly":
+                    errors.append(f"ChainSpread 的亡语版必须以 friendly 开头（{chunk}）")
+                elif trigger not in ("OnAttack", "OnDeath"):
+                    errors.append(f"ChainSpread 只能用于进击或亡语，实为 {trigger}（{chunk}）")
+                present = [key for key in ("damage", "attack") if key in params]
+                if len(present) != 1:
+                    errors.append(f"ChainSpread 必须且只能有 damage 或 attack 之一（{chunk}）")
+                elif trigger == "OnAttack" and present[0] != "damage":
+                    errors.append(f"ChainSpread 的进击版必须带 damage（{chunk}）")
+                elif trigger == "OnDeath" and present[0] != "attack":
+                    errors.append(f"ChainSpread 的亡语版必须带 attack（{chunk}）")
+                if "layers" in params and params["layers"].lstrip("-").isdigit() \
+                        and int(params["layers"]) < 0:
+                    errors.append(f"ChainSpread 的 layers 不能为负（{chunk}）")
+                for key in ("damage", "attack"):
+                    if key in params and params[key].lstrip("-").isdigit() \
+                            and int(params[key]) < 0:
+                        errors.append(f"ChainSpread 的 {key} 不能为负（{chunk}）")
         if CROWD_PARAMS & set(params) and trigger not in ("Aura", "ConditionalAura"):
             errors.append(f"群聚参数 {sorted(CROWD_PARAMS & set(params))} 只能用于光环（{chunk}）")
         if trigger in ("Aura", "ConditionalAura") and op not in AURA_OPS:
@@ -1556,8 +1588,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 594:
-        fail(f"技能数量 {len(skills)}，期望 594")
+    if len(skills) != 595:
+        fail(f"技能数量 {len(skills)}，期望 595")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")

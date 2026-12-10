@@ -1325,11 +1325,18 @@ skill.artedi-fin-aura.text.golden,你的鱼纲随从获得 +0/+2
 skill.artedi-ichthyology.name,鱼类学基础
 skill.artedi-ichthyology.text,使一个友方鱼纲随从获得一次成长；使一个友方随从本回合获得无视嘲讽
 skill.artedi-ichthyology.text.golden,使一个友方鱼纲随从获得两次成长；使一个友方随从本回合获得无视嘲讽
+skill.attack-plague-chain-decay.name,衰减传播
+skill.attack-plague-chain-decay.text,进击：对目标造成 1 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数-1、伤害随机波动，直到无法感染或层数归零
+skill.attack-plague-chain-decay.text.golden,进击：对目标造成 2 点伤害并使其获得 4 层传染；随后向右侧传播，每跳传染层数-2、伤害随机波动，直到无法感染或层数归零
+skill.attack-plague-chain-flat.name,疫潮
+skill.attack-plague-chain-flat.text,进击：对目标造成 2 点伤害并使其获得 1 层传染；随后向右侧传播，每跳传染层数不变、伤害随机波动，直到无法感染或层数归零
+skill.attack-plague-chain-flat.text.golden,进击：对目标造成 4 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数不变、伤害随机波动，直到无法感染或层数归零
+skill.attack-plague-chain-grow.name,指数扩散
+skill.attack-plague-chain-grow.text,进击：对目标造成 3 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数+1、伤害随机波动，直到无法感染或层数归零
+skill.attack-plague-chain-grow.text.golden,进击：对目标造成 6 点伤害并使其获得 4 层传染；随后向右侧传播，每跳传染层数+2、伤害随机波动，直到无法感染或层数归零
 skill.attack-self-armor-2.name,重甲
 skill.attack-self-armor-2.text,进击：获得减伤 2 直到本回合结束
 skill.attack-self-armor-2.text.golden,进击：获得减伤 4 直到本回合结束
-skill.attack-self-contagion.name,染疫
-skill.attack-self-contagion.text,进击：获得传染直到本回合结束
 skill.attack-self-growth-once.name,蓄锐
 skill.attack-self-growth-once.text,进击：获得一次成长
 skill.attack-self-growth-once.text.golden,进击：获得两次成长
@@ -1342,9 +1349,6 @@ skill.attack-self-plus-1-plus-1.text.golden,进击：获得 +2/+2 直到本回�
 skill.attack-self-plus-2-attack.name,淬砺
 skill.attack-self-plus-2-attack.text,进击：获得 +2 攻击力直到本回合结束
 skill.attack-self-plus-2-attack.text.golden,进击：获得 +4 攻击力直到本回合结束
-skill.attack-target-contagion-1.name,投毒
-skill.attack-target-contagion-1.text,进击：使目标获得 1 层传染
-skill.attack-target-contagion-1.text.golden,进击：使目标获得 2 层传染
 skill.attack-target-damage-2.name,突刺
 skill.attack-target-damage-2.text,进击：对目标造成 2 点伤害
 skill.attack-target-damage-2.text.golden,进击：对目标造成 4 点伤害
@@ -1877,9 +1881,6 @@ skill.decompose-kill-original.text,分解：本随从击杀随从后，获得其
 skill.destiny-symphony.name,命运交响曲
 skill.destiny-symphony.text,使你的所有随从获得 +5/+5
 skill.destiny-symphony.text.golden,使你的所有随从获得 +10/+10
-skill.detonate-1.name,疫点消杀
-skill.detonate-1.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 1 点伤害
-skill.detonate-1.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
 skill.detonate-2.name,终末消毒
 skill.detonate-2.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
 skill.detonate-2.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 4 点伤害
@@ -2349,6 +2350,9 @@ skill.octopus-sage.text.golden,战吼：使你的所有头足纲随从获得两�
 skill.olympic-festival-boost.name,竞技鼓舞
 skill.olympic-festival-boost.text,使你的所有随从获得 +1/+1 直到回合结束
 skill.olympic-festival-boost.text.golden,使你的所有随从获得 +2/+2 直到回合结束
+skill.on-death-plague-chain-flat.name,菌群遗赠
+skill.on-death-plague-chain-flat.text,亡语：使右侧友方随从获得 2 点攻击力与 1 层传染；随后向右侧传播，每跳传染层数不变、攻击力随机波动，直到无法感染或层数归零
+skill.on-death-plague-chain-flat.text.golden,亡语：使右侧友方随从获得 4 点攻击力与 2 层传染；随后向右侧传播，每跳传染层数不变、攻击力随机波动，直到无法感染或层数归零
 skill.overdraft-future.name,当铺
 skill.overdraft-future.text,回合开始时，失去 3 点生命并获得 5 金
 skill.overdraft-future.text.golden,回合开始时，失去 6 点生命并获得 10 金

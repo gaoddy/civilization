@@ -90,6 +90,7 @@ pub enum Op {
     DrainAllGold,
     RandomGoldTransfer,
     RefundSpentGold,
+    ChainSpread,
 }
 
 /// 选择器的阵营。
@@ -115,6 +116,8 @@ pub enum Pick {
     LowestAttack,
     /// 携带者左右的存活随从；仅用于光环。
     Adjacent,
+    /// 从事件起点沿当前行向右逐格传播；只与 `ChainSpread` 搭配。
+    Chain,
 }
 
 /// 选择器筛选键；数据与协议中的字符串在加载期解析成该枚举。
@@ -176,6 +179,9 @@ impl FilterKey {
 pub struct Filter {
     pub key: FilterKey,
     pub value: String,
+    /// 为真时要求目标不匹配该筛选；DSL 写作 `!key=value`。
+    #[serde(default)]
+    pub exclude: bool,
 }
 
 /// 效果作用对象。
@@ -387,6 +393,22 @@ pub struct DealDamageParams {
     pub amount: i32,
     pub can_kill: Option<bool>,
     pub when: Option<Filter>,
+}
+
+/// `ChainSpread` 的参数：沿随从行向右逐跳传播。
+///
+/// `damage` 与 `attack` 二选一，由触发决定：进击造成伤害，亡语增加攻击力。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChainSpreadParams {
+    /// 首跳传染层数，非负。
+    pub layers: i32,
+    /// 每跳层数增减量，可为负；结果降到 0 或以下时停止。
+    pub layer_delta: i32,
+    /// 每跳伤害；进击版必填。
+    pub damage: Option<i32>,
+    /// 每跳永久攻击力；亡语版必填。
+    pub attack: Option<i32>,
 }
 
 /// `Summon` 的参数；`token` 与 `card` 只能二选一。
@@ -668,6 +690,7 @@ pub enum Params {
     DrainAllGold(DrainAllGoldParams),
     RandomGoldTransfer(RandomGoldTransferParams),
     RefundSpentGold(RefundSpentGoldParams),
+    ChainSpread(ChainSpreadParams),
 }
 
 impl Params {
@@ -772,6 +795,12 @@ impl Params {
             }),
             Params::DrainAllGold(p) => Params::DrainAllGold(DrainAllGoldParams {
                 amount: p.amount.saturating_mul(2),
+            }),
+            Params::ChainSpread(p) => Params::ChainSpread(ChainSpreadParams {
+                layers: p.layers.saturating_mul(2),
+                layer_delta: p.layer_delta.saturating_mul(2),
+                damage: p.damage.map(|value| value.saturating_mul(2)),
+                attack: p.attack.map(|value| value.saturating_mul(2)),
             }),
             // 条件、阈值、上限与无数字产出的原语保持原样。
             other => other.clone(),
@@ -904,5 +933,6 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::DrainAllGold => Params::DrainAllGold(decode(value)?),
         Op::RandomGoldTransfer => Params::RandomGoldTransfer(decode(value)?),
         Op::RefundSpentGold => Params::RefundSpentGold(decode(value)?),
+        Op::ChainSpread => Params::ChainSpread(decode(value)?),
     })
 }

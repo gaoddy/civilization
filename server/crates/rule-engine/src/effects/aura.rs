@@ -389,6 +389,8 @@ fn pick_targets(
             }
             best.map(|(id, _)| vec![id]).unwrap_or_default()
         }
+        // 链式传播只发生在战斗内，光环求值不使用。
+        Pick::Chain => Vec::new(),
     }
 }
 

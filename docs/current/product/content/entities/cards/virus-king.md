@@ -9,7 +9,7 @@ level: 5
 era: modern
 attack: 6
 health: 12
-skills: [virus-conditional-growth, attack-target-contagion-1]
+skills: [virus-conditional-growth, attack-plague-chain-flat]
 in_shop_pool: true
 ---
 
@@ -29,12 +29,12 @@ in_shop_pool: true
 | 攻击力 | 6 |
 | 生命值 | 12 |
 | 关键词 | 战吼 |
-| 技能 | virus-conditional-growth；attack-target-contagion-1 |
+| 技能 | virus-conditional-growth；attack-plague-chain-flat |
 | 科学分类 | 病毒 › 未定科 |
 
 ## 效果
 
-战吼：使一个友方随从获得一次成长；若其为病毒，改为五次；进击：使目标获得 1 层传染
+战吼：使一个友方随从获得一次成长；若其为病毒，改为五次；进击：对目标造成 2 点伤害并使其获得 1 层传染；随后向右侧传播，每跳传染层数不变、伤害随机波动，直到无法感染或层数归零
 
 ## 设计说明
 

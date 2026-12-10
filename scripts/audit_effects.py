@@ -125,6 +125,29 @@ def check_effect(trigger, op, params, selector=""):
             violations.append(
                 f"Decompose 的 duration 必须为 {sorted(validate_docs.DURATIONS)} 之一，实为 {params.get('duration')!r}"
             )
+    if op == "ChainSpread":
+        if selector in ("self", "target") or selector.startswith("target:"):
+            violations.append(f"ChainSpread 必须使用 side 选择器，实为 {selector!r}")
+        selector_parts = selector.split(":")
+        if len(selector_parts) < 2 or selector_parts[1] != "chain":
+            violations.append(f"ChainSpread 必须使用 chain 选择器，实为 {selector!r}")
+        if trigger == "OnAttack" and selector_parts[0] != "enemy":
+            violations.append(f"ChainSpread 的进击版必须以 enemy 开头，实为 {selector!r}")
+        if trigger == "OnDeath" and selector_parts[0] != "friendly":
+            violations.append(f"ChainSpread 的亡语版必须以 friendly 开头，实为 {selector!r}")
+        if trigger not in ("OnAttack", "OnDeath"):
+            violations.append(f"ChainSpread 只能用于进击或亡语，实为 {trigger}")
+        present = [key for key in ("damage", "attack") if key in params]
+        if len(present) != 1:
+            violations.append("ChainSpread 必须且只能有 damage 或 attack 之一")
+        elif trigger == "OnAttack" and present[0] != "damage":
+            violations.append("ChainSpread 的进击版必须带 damage")
+        elif trigger == "OnDeath" and present[0] != "attack":
+            violations.append("ChainSpread 的亡语版必须带 attack")
+        for key in ("layers", "damage", "attack"):
+            value = params.get(key)
+            if value is not None and value.lstrip("-").isdigit() and int(value) < 0:
+                violations.append(f"ChainSpread 的 {key} 不能为负")
     return violations
 
 
