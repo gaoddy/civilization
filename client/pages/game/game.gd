@@ -66,6 +66,8 @@ var _hero_row: GameHeroRow
 var _hand_row: GameHandRow
 # 桌面手牌卷轴独立层：开局从中心向两侧展开。
 var _hand_scroll: GameHandScroll
+# 车道背景：商店/棋盘区域提示固定在页面容器上，不随阶段切换消失。
+var _lane_backdrop: GameLaneBackdrop
 
 var _overlay: GameChoiceOverlay
 
@@ -105,6 +107,7 @@ var _pending_triple_fx: Array = []
 func _ready() -> void:
 	UILayout.safe_area(self, _page_texture())
 	_build()
+	_mount_lane_backdrop()
 	_mount_hand_scroll()
 	FrameMaterial.dress_page(self)
 
@@ -161,6 +164,63 @@ func _on_hero_confirmed(card_id: String) -> void:
 ## 对局页页面容器背景：按设备档位取分区构图，坐标对齐设计画布内的真实控件矩形。
 func _page_texture() -> String:
 	return PageBackgrounds.surface("game")
+
+
+## 车道背景层：商店/棋盘两张区域提示图挂在页面容器上，插在分区材质之上、安全区内容之下；
+## 阶段切换只换车道来源，不销毁本层，背景因此始终显示。
+func _mount_lane_backdrop() -> void:
+	var body := find_child(UILayout.PAGE_BODY_NAME, true, false) as Control
+	if body == null:
+		return
+	_lane_backdrop = GameLaneBackdrop.new()
+	body.add_child(_lane_backdrop)
+	if _lane_backdrop.get_parent() == body:
+		body.move_child(_lane_backdrop, 1)
+	_lane_backdrop.sync_textures()
+	Appearance.pack_changed.connect(_on_pack_changed)
+	resized.connect(_layout_lane_backdrop)
+	_center.resized.connect(_layout_lane_backdrop)
+	_recruit_view.visibility_changed.connect(_layout_lane_backdrop.call_deferred)
+	_combat_view.visibility_changed.connect(_layout_lane_backdrop.call_deferred)
+	_layout_lane_backdrop.call_deferred()
+
+
+func _on_pack_changed(_pack_id: String) -> void:
+	if _lane_backdrop == null or not is_instance_valid(_lane_backdrop):
+		return
+	_lane_backdrop.sync_textures()
+	_layout_lane_backdrop()
+
+
+## 车道矩形取当前可见视图：招募用商店/棋盘面板，战斗用双方随从行容器；
+## 两阶段共用同一组车道，切换时保留上一次位置，避免闪断。
+func _layout_lane_backdrop() -> void:
+	if _lane_backdrop == null or not is_instance_valid(_lane_backdrop):
+		return
+	var shop_lane: Control = null
+	var board_lane: Control = null
+	if _recruit_view.visible:
+		shop_lane = _recruit_view.shop_lane()
+		board_lane = _recruit_view.board_lane()
+	elif _combat_view.visible:
+		shop_lane = _combat_view.opponent_lane()
+		board_lane = _combat_view.own_lane()
+	if shop_lane == null or board_lane == null:
+		return
+	var body := _lane_backdrop.get_parent() as Control
+	if body == null:
+		return
+	var to_body := body.get_global_transform().affine_inverse()
+	var scale := body.get_global_transform().get_scale()
+	_lane_backdrop.place(
+		_lane_rect(shop_lane, to_body, scale),
+		_lane_rect(board_lane, to_body, scale),
+	)
+
+
+func _lane_rect(lane: Control, to_body: Transform2D, scale: Vector2) -> Rect2:
+	var global := lane.get_global_rect()
+	return Rect2(to_body * global.position, global.size * scale)
 
 
 ## 手牌卷轴层：三档都挂，插在分区材质之上、安全区内容之下；缺图时自层内退出。
@@ -652,6 +712,7 @@ static func drag_gate(
 func _set_combat_mode(in_combat: bool) -> void:
 	_recruit_view.visible = not in_combat
 	_combat_view.visible = in_combat
+	_layout_lane_backdrop.call_deferred()
 	if not in_combat:
 		_pending_clash = {}
 		_hero_clash.clear()

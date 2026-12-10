@@ -22,6 +22,7 @@ var detail: DetailLayer = null
 
 var _shop: GameShopView
 var _river: GameRiver
+var _board_panel: MinionSlotPanel
 var _board_row: BoardDrop
 ## 已应用的视图版本：版本未变时棋盘保持原节点，不重建。
 var _applied_epoch := -1
@@ -91,20 +92,28 @@ func _gap(node_name: String, height: int) -> Control:
 
 func _build_board() -> MinionSlotPanel:
 	# 面板与居中卡行由共用基础组件提供；棋盘行本身就是落点。
-	var board_panel := MinionSlotPanel.new(
+	_board_panel = MinionSlotPanel.new(
 		BoardDrop.new(), "BoardScroll", "BoardCenter", "BoardRow"
 	)
-	board_panel.name = "BoardPanel"
-	_board_row = board_panel.row as BoardDrop
+	_board_panel.name = "BoardPanel"
+	_board_row = _board_panel.row as BoardDrop
 	_board_row.dropped.connect(_on_board_dropped)
-	RegionOverlay.new().setup(board_panel.stack, "board_region.png")
-	return board_panel
+	return _board_panel
 
 
 ## 注入悬停详情层；商店视图同享同一层。
 func set_detail(value: DetailLayer) -> void:
 	detail = value
 	_shop.detail = value
+
+
+## 商店/棋盘车道控件：页面级车道背景按两者的矩形取位。
+func shop_lane() -> Control:
+	return _shop.shop_lane()
+
+
+func board_lane() -> Control:
+	return _board_panel
 
 
 func refresh(state: GameUiState) -> void:

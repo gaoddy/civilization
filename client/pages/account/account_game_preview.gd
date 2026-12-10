@@ -14,7 +14,7 @@ const SEAT_COUNT := 8
 const SHOP_SLOTS := 6
 const BOARD_SLOTS := 7
 const HAND_CARDS := 10
-## 区域提示的设计稿尺寸与卡宽，与 `RegionOverlay` 一致。
+## 区域提示的设计稿尺寸与卡宽，与 `GameLaneBackdrop` 一致。
 const REGION_DESIGN_SIZE := Vector2(928.0, 158.0)
 const REGION_DESIGN_CARD_WIDTH := 112.0
 ## 河道的静态文案：回合数、金币剩余/上限与倒计时。

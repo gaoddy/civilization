@@ -103,7 +103,6 @@ func _init() -> void:
 	_shop_panel.hover_changed.connect(func(hovering: bool, refund: int) -> void: sell_hover.emit(hovering, refund))
 	add_child(_shop_panel)
 	_shop_row = _shop_panel.row
-	RegionOverlay.new().setup(_shop_panel.stack, "shop_region.png")
 
 	_sell_hint = UIControls.label("", UITheme.font_size("font-caption"), false)
 	_sell_hint.name = "SellHint"
@@ -114,6 +113,11 @@ func _init() -> void:
 	_sell_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sell_hint.visible = false
 	_shop_panel.stack.add_child(_sell_hint)
+
+
+## 商店车道控件：页面级车道背景按它的矩形取位。
+func shop_lane() -> Control:
+	return _shop_panel
 
 
 func _notification(what: int) -> void:

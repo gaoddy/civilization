@@ -1011,19 +1011,6 @@ func _check_shop_view() -> void:
 	_expect(panel != null and panel.get_global_rect().size.y == 146, "商店面板高应为 146")
 	var shop_row: Control = shop.find_child("ShopRow", true, false)
 	_expect(shop_row is MinionSlotRow, "商店卡行应复用随从卡行基类")
-	var shop_overlay: Control = shop.find_child("RegionOverlay", true, false)
-	_expect(shop_overlay is RegionOverlay, "商店应创建区域覆盖层")
-	if shop_overlay != null:
-		var shop_stack: Control = shop_overlay.get_parent()
-		_expect(shop_overlay.texture != null, "商店区域覆盖层应有贴图")
-		_expect(shop_overlay.size == Vector2(928, 158), "商店区域覆盖层应为 928×158")
-		_expect(is_equal_approx(shop_overlay.position.y, -6.0), "商店区域覆盖层应上下各露出 6px")
-		_expect(shop_overlay.mouse_filter == Control.MOUSE_FILTER_IGNORE, "区域覆盖层不应接收输入")
-		_expect(shop_stack.get_child(0) == shop_overlay, "区域覆盖层应压在卡行下层")
-		_expect(
-			is_equal_approx(shop_overlay.position.x, floorf((shop_stack.size.x - 928.0) * 0.5)),
-			"商店区域覆盖层应横向居中",
-		)
 	var slot_count := 0
 	if shop_row != null:
 		for child in shop_row.get_children():
@@ -1193,19 +1180,6 @@ func _check_recruit_view() -> void:
 	var board_row: Control = view.find_child("BoardRow", true, false)
 	_expect(board_row is MinionSlotRow, "棋盘行应复用随从卡行基类")
 	_expect(board_row != null and board_row.get_child_count() == 1, "棋盘只应渲染实际随从")
-	var board_overlay: Control = view.find_child("RegionOverlay", true, false)
-	_expect(board_overlay is RegionOverlay, "棋盘应创建区域覆盖层")
-	if board_overlay != null:
-		var board_stack: Control = board_overlay.get_parent()
-		_expect(board_overlay.texture != null, "棋盘区域覆盖层应有贴图")
-		_expect(board_overlay.size == Vector2(928, 158), "棋盘区域覆盖层应为 928×158")
-		_expect(is_equal_approx(board_overlay.position.y, -6.0), "棋盘区域覆盖层应上下各露出 6px")
-		_expect(board_overlay.mouse_filter == Control.MOUSE_FILTER_IGNORE, "区域覆盖层不应接收输入")
-		_expect(board_stack.get_child(0) == board_overlay, "区域覆盖层应压在卡行下层")
-		_expect(
-			is_equal_approx(board_overlay.position.x, floorf((board_stack.size.x - 928.0) * 0.5)),
-			"棋盘区域覆盖层应横向居中",
-		)
 	host.queue_free()
 	await get_tree().process_frame
 

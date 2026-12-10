@@ -129,7 +129,7 @@ client/
       minion_slot_card.gd    # 随从卡容器基类：拖拽起手、预览与鼠标过滤（class_name MinionSlotCard）
       minion_slot_row.gd     # 随从卡行基类：居中卡行、整行宽度与拖拽占位（class_name MinionSlotRow）
       minion_slot_panel.gd   # 随从卡面板基类：面板 + 居中卡行，商店与棋盘共用（class_name MinionSlotPanel）
-      region_overlay.gd      # 商店/棋盘区域提示：928×158 按卡宽缩放居中，挂在面板内容栈第 0 层（class_name RegionOverlay）
+      game_lane_backdrop.gd  # 车道背景：商店/棋盘区域提示常驻页面容器，顶/底车道各一张（class_name GameLaneBackdrop）
       board_card.gd          # 棋盘随从卡：继承 MinionSlotCard，只提供拖拽起手，卡片不放操作按钮（class_name BoardCard）
       shop_card.gd             # 商店卡：继承 MinionSlotCard，拖到手牌区购买，点击不发意图（class_name ShopCard）
       shop_card_face.gd        # 商店卡面：费用/时代象形与冻结表现，无名称、玩法、介绍与信息条底板
@@ -142,7 +142,7 @@ client/
       game_status_modal.gd     # 状态模态：等待、断线/重连、错误与未发出，居中且不锁对局（class_name GameStatusModal）
       game_seat_item.gd        # 座位项：头像、贴底血条与黄铜倒角外框（class_name GameSeatItem）
       game_players_rail.gd     # 左栏座位栏：按名次建行、相邻两两交换补间与座位详情登记
-      game_shop_view.gd        # 商店：售货员两侧的图标操作行、6 槽、区域提示与出售落点（class_name GameShopView）
+      game_shop_view.gd        # 商店：售货员两侧的图标操作行、6 槽与出售落点（class_name GameShopView）
       game_icon_button.gd      # 边长取 shop-icon-size 的图标按钮（桌面 56、手机 48），图标绘制复用 IconTile；费用角标由 CornerBadge 的费用变体绘制、圆心落在顶部中央边线上，次数角标在图标区左上角；创建时自挂框体材质、默认关闭引导流光（class_name GameIconButton）
       passive_skill_chip.gd    # 被动技能标记：与主动技能同尺寸同框体的只读图标格，组合 IconTile，不显示费用与次数（class_name PassiveSkillChip）
       board_ability_badge.gd   # 棋盘技能徽章（class_name BoardAbilityBadge）
@@ -152,7 +152,7 @@ client/
       game_hero_row.gd         # 英雄行：身高 84，英雄卡与同排的被动、主动技能图标（同尺寸同框）；`present_readonly()` 供对手行只读复用（class_name GameHeroRow）
       game_hero_card.gd        # 英雄卡：84×84，继承 AvatarFrame，头像按圆角裁切铺满、描边压在头像上、右下角只显示当前生命（class_name GameHeroCard）
       game_hand_row.gd         # 贴底手牌行：80 步进重叠（手机 46）、整行居中（class_name GameHandRow）
-      game_recruit_view.gd     # 招募视图：商店、河道与我方棋盘（含棋盘区域提示）
+      game_recruit_view.gd     # 招募视图：商店、河道与我方棋盘
       game_combat_view.gd      # 战斗视图：对手英雄行、对手随从行、河道与我方随从行
       hand_card.gd             # 手牌卡：拖拽数据与预览，兼作商店卡落点（class_name HandCard）
       hand_slot.gd             # 手牌槽：80 步进重叠、悬停缩放与层级（class_name HandSlot）

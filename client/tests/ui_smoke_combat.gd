@@ -355,6 +355,7 @@ func _check_combat_hides_countdown() -> void:
 			recruit_timer != null and recruit_timer.text.contains(remaining_prefix),
 			"招募阶段应恢复剩余秒数，实际「%s」" % ("" if recruit_timer == null else recruit_timer.text),
 		)
+		_expect_lane_backdrop(recruit, "ShopPanel", "BoardPanel", "招募")
 		recruit.queue_free()
 		await get_tree().process_frame
 	GameStore.view = {}
@@ -715,7 +716,7 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 	_expect(opponent_row != null, "对手随从行仍在（%s）" % stage)
 	_expect(own_row != null, "我方随从行仍在（%s）" % stage)
 	_expect_combat_row_order(instance)
-	_expect_combat_board_plates(instance, stage)
+	_expect_lane_backdrop(instance, "CombatOpponentRowCenter", "CombatOwnRowCenter", stage)
 
 	if turn_label == null:
 		return
@@ -731,34 +732,45 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 			_expect(own_row.get_child_count() == 3, "我方随从行应为 3 张")
 
 
-## 棋盘区域提示：与招募棋盘同图，叠在双方随从行背后并对中。
-func _expect_combat_board_plates(instance: Node, stage: String) -> void:
-	var panel := instance.find_child("CombatPanel", true, false)
-	if panel == null:
-		_expect(false, "战斗视图应存在 CombatPanel（%s）" % stage)
+## 车道背景：商店/棋盘两张区域提示图常驻页面容器，随阶段换车道来源但不消失。
+## `shop_lane` / `board_lane` 给出当前阶段两条车道的控件名，用于核对水平居中。
+func _expect_lane_backdrop(page: Node, shop_lane: String, board_lane: String, stage: String) -> void:
+	var backdrop := page.find_child("GameLaneBackdrop", true, false) as Control
+	_expect(backdrop != null, "对局页应有车道背景层（%s）" % stage)
+	if backdrop == null:
 		return
-	var plates: Node = instance.find_child("CombatBoardPlates", true, false)
-	_expect(plates != null, "战斗组合应有棋盘区域提示层（%s）" % stage)
-	if plates != null:
+	var body := page.find_child(UILayout.PAGE_BODY_NAME, true, false) as Control
+	_expect(
+		body != null and backdrop.get_parent() == body,
+		"车道背景应挂在 PageBody 下（%s）" % stage,
+	)
+	var surface := page.find_child(UILayout.PAGE_SURFACE_NAME, true, false) as Control
+	var area := page.find_child(UILayout.SAFE_AREA_NAME, true, false) as Control
+	if body != null and surface != null and area != null:
 		_expect(
-			panel.get_child(0) == plates,
-			"区域提示层应在战斗组合最底层（%s）" % stage,
+			surface.get_index() < backdrop.get_index()
+				and backdrop.get_index() < area.get_index(),
+			"车道背景应位于分区材质之上、安全区内容之下（%s）" % stage,
 		)
 	for entry: Variant in [
-		["CombatOpponentBoardPlate", "CombatOpponentRow"],
-		["CombatOwnBoardPlate", "CombatOwnRow"],
+		["ShopLanePlate", shop_lane],
+		["BoardLanePlate", board_lane],
 	]:
-		var plate := instance.find_child(str(entry[0]), true, false) as TextureRect
-		var row := instance.find_child(str(entry[1]), true, false) as Control
+		var plate := page.find_child(str(entry[0]), true, false) as TextureRect
+		var lane := page.find_child(str(entry[1]), true, false) as Control
 		_expect(
-			plate != null and plate.texture != null and plate.visible,
-			"战斗阶段应显示棋盘区域提示 %s（%s）" % [entry[0], stage],
+			plate != null and plate.texture != null and plate.is_visible_in_tree(),
+			"车道背景应显示 %s（%s）" % [entry[0], stage],
 		)
-		if plate == null or row == null:
+		_expect(
+			plate != null and plate.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"车道背景不应接收输入（%s）" % stage,
+		)
+		if plate == null or lane == null:
 			continue
 		_expect(
-			absf(plate.get_global_rect().get_center().x - row.get_global_rect().get_center().x) < 1.5,
-			"棋盘区域提示应对中随从行 %s（%s）" % [entry[1], stage],
+			absf(plate.get_global_rect().get_center().x - lane.get_global_rect().get_center().x) < 1.5,
+			"车道背景应对中 %s（%s）" % [entry[1], stage],
 		)
 
 
