@@ -164,6 +164,7 @@ func _page_texture() -> String:
 
 
 ## 手牌卷轴层：三档都挂，插在分区材质之上、安全区内容之下；缺图时自层内退出。
+## 位置不写死：排版完成后按手牌组件中心对中，组件尺寸变化（如安全区）时重算。
 func _mount_hand_scroll() -> void:
 	var body := find_child(UILayout.PAGE_BODY_NAME, true, false) as Control
 	if body == null:
@@ -172,6 +173,23 @@ func _mount_hand_scroll() -> void:
 	body.add_child(_hand_scroll)
 	if _hand_scroll.get_parent() == body:
 		body.move_child(_hand_scroll, 1)
+	_hand_row.resized.connect(_align_hand_scroll)
+	_align_hand_scroll.call_deferred()
+
+
+## 卷轴中心对齐手牌组件中心；卷轴比组件大时居中溢出，不做裁切。
+func _align_hand_scroll() -> void:
+	if _hand_scroll == null or not is_instance_valid(_hand_scroll):
+		return
+	if _hand_row == null or not is_instance_valid(_hand_row):
+		return
+	var body := _hand_scroll.get_parent() as Control
+	if body == null:
+		return
+	var center: Vector2 = (
+		body.get_global_transform().affine_inverse() * _hand_row.get_global_rect().get_center()
+	)
+	_hand_scroll.center_at(center)
 
 
 func _build() -> void:

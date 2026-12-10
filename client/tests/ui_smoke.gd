@@ -339,6 +339,18 @@ func _check_minion_detail_dense() -> void:
 								ordered_rows[index] == row,
 								"%s 层第 %d 条来源应位于左列优先的读取顺序" % [layer, index],
 							)
+		# 卷轴按手牌组件中心定位：桌面档两中心重合，贴图允许超出组件足迹。
+		var desktop_scroll: Control = instance.find_child("GameHandScroll", true, false) as Control
+		var desktop_strip: Control = instance.find_child("HandStrip", true, false) as Control
+		_expect(desktop_scroll != null and desktop_strip != null, "对局页缺少手牌卷轴或手牌组件")
+		if desktop_scroll != null and desktop_strip != null:
+			var desktop_scroll_rect := desktop_scroll.get_global_rect()
+			var desktop_strip_rect := desktop_strip.get_global_rect()
+			_expect(
+				desktop_scroll_rect.get_center().is_equal_approx(desktop_strip_rect.get_center()),
+				"桌面档卷轴中心应对齐手牌组件中心：%s / %s"
+				% [desktop_scroll_rect.get_center(), desktop_strip_rect.get_center()],
+			)
 		instance.queue_free()
 		await get_tree().process_frame
 
@@ -373,16 +385,28 @@ func _check_minion_detail_dense() -> void:
 			for name: Variant in names:
 				_expect(phone_text.contains(name),
 					"手机档位来源详情应包含「%s」：%s" % [name, phone_text])
-		# 手牌卷轴三档都挂：手机足迹按 960/1280 等比缩放到设计画布坐标。
+		# 手牌卷轴三档都挂：尺寸按 960/1280 缩放，位置取手牌组件中心并允许溢出。
 		var phone_scroll: Control = phone.find_child("GameHandScroll", true, false) as Control
+		var phone_strip: Control = phone.find_child("HandStrip", true, false) as Control
 		_expect(phone_scroll != null, "手机档位对局页应有手牌卷轴层")
-		if phone_scroll != null:
+		_expect(phone_strip != null, "手机档位对局页应有手牌组件")
+		if phone_scroll != null and phone_strip != null:
 			var scroll_scale := float(ScreenProfile.base_canvas().x) / 1280.0
 			_expect(
-				phone_scroll.position.is_equal_approx(Vector2(108, 544) * scroll_scale)
-				and phone_scroll.size.is_equal_approx(Vector2(1164, 176) * scroll_scale),
-				"手机档位卷轴足迹应按基准画布缩放，实际 %s / %s"
-				% [phone_scroll.position, phone_scroll.size],
+				phone_scroll.size.is_equal_approx(Vector2(1164, 176) * scroll_scale),
+				"手机档位卷轴尺寸应按基准画布缩放，实际 %s" % phone_scroll.size,
+			)
+			var scroll_rect := phone_scroll.get_global_rect()
+			var strip_rect := phone_strip.get_global_rect()
+			_expect(
+				scroll_rect.get_center().is_equal_approx(strip_rect.get_center()),
+				"手机档位卷轴中心应对齐手牌组件中心：%s / %s"
+				% [scroll_rect.get_center(), strip_rect.get_center()],
+			)
+			_expect(
+				scroll_rect.position.x < strip_rect.position.x
+				and scroll_rect.end.y > strip_rect.end.y,
+				"卷轴应超出组件区域且不被裁切：%s / %s" % [scroll_rect, strip_rect],
 			)
 		phone.queue_free()
 		await get_tree().process_frame

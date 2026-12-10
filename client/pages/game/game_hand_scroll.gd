@@ -2,14 +2,14 @@ class_name GameHandScroll
 extends Control
 ## 对局页手牌卷轴：独立贴图层，开局时从中心向两侧展开。
 ##
-## 卷轴贴图已从分区材质中拆出，挂在 `PageBody` 的 `PageSurface` 之上、安全区内容之下；
-## 左右两端是轴，中间是纸面，底部 32px 透空，由页面纸面/底边外缘透出。展开时纸面按进度从中心向两侧露出，两端轴同步外移。
-## 桌面、平板、手机三档都挂，足迹与轴宽按设计画布 1280 宽等比缩放到当前基准画布；
-## 贴图缺失时本层不创建。
+## 卷轴贴图挂在 `PageBody` 的 `PageSurface` 之上、安全区内容之下；左右两端是轴，中间是纸面。
+## 展开时纸面按进度从中心向两侧露出，两端轴同步外移。
+## 三档都挂，尺寸与轴宽按设计画布 1280 宽等比缩放到当前基准画布；
+## 位置由页面按手牌组件中心设置，允许超出组件与内容框；贴图缺失时本层不创建。
 
 ## 资源包内文件名，经 `Appearance.game_asset()` 解析，缺图回退默认包。
 const TEXTURE_FILE := "bg_hand_scroll.png"
-## 设计画布 1280×720 中的卷轴足迹，与分区材质里原有的位置一致。
+## 设计画布 1280×720 中的卷轴足迹：尺寸决定缩放后的贴图大小，位置只是排版前的初值。
 const SCROLL_RECT := Rect2(108, 544, 1164, 176)
 ## 足迹换算的基准画布宽度；手机 960×540 按 0.75 缩放。
 const DESIGN_CANVAS_WIDTH := 1280.0
@@ -61,6 +61,11 @@ func play_open() -> void:
 func _set_progress(value: float) -> void:
 	_progress = value
 	queue_redraw()
+
+
+## 把卷轴中心放到父坐标的给定位置；贴图超出组件区域的部分照常绘制。
+func center_at(center: Vector2) -> void:
+	position = center - size * 0.5
 
 
 func _draw() -> void:

@@ -21,12 +21,14 @@
 - `client/pages/game/game.gd::_mount_hand_scroll()` 去掉桌面档位门槛，三档都创建 `GameHandScroll` 并挂到 `PageBody` 索引 1（分区材质之上、安全区内容之下）。
 - 缺图时 `GameHandScroll._ready()` 仍 `queue_free()`，页面不留空层。
 
-## 4. 足迹换算
+## 4. 尺寸换算与定位
 
 - `client/pages/game/game_hand_scroll.gd` 以设计画布宽 1280 为基准做等比缩放：`scale = ScreenProfile.base_canvas().x / 1280.0`。
-- 位置与尺寸：`SCROLL_RECT`（1280×720 下的 `(108,544,1164,176)`）乘 `scale`；手机 960×540 得到 `(81,408,873,132)`，平板与桌面不变。
+- 尺寸：`SCROLL_RECT.size`（1280×720 下的 1164×176）乘 `scale`；手机 960×540 得到 873×132，平板与桌面不变。
+- 位置：页面在排版完成后调用 `GameHandScroll.center_at()`，把卷轴中心放到手牌组件 `HandStrip` 的中心；`_hand_row.resized` 触发时重算。`SCROLL_RECT.position` 只作为排版前的初值。
+- 卷轴大于组件时居中溢出，不裁切；手机档卷轴底边与右边会超出 16:9 内容框。
 - 轴宽 `AXIS_WIDTH` 64 乘同一 `scale`（手机 48），`_draw()` 的三段切分与展开过程因此在各档一致。
-- 卷轴贴图本身不缩放：仍按控件矩形整张绘制，比例随足迹变化。
+- 卷轴贴图本身不缩放：仍按控件矩形整张绘制，比例随尺寸变化。
 
 ## 5. 影响文件
 
@@ -39,7 +41,7 @@
 
 - `make asset-compress`、`make client-import`：移动后的贴图重新导入。
 - `make client-smoke SMOKE=appearance`：三档解析断言。
-- `make client-smoke SMOKE=`: 手机档位对局页卷轴存在与足迹断言（`ui_smoke`）。
+- `make client-smoke SMOKE=`: 手机档位对局页卷轴存在、尺寸与中心对齐断言（`ui_smoke`）。
 - `python3 scripts/validate_image_requirements.py`、`python3 scripts/validate_textures.py`。
 - `make ui-preview PAGE=game FIXTURE=game DEVICE=phone` 与默认桌面档位逐包目视：卷轴在三档都显示、覆盖整条手牌、无残影。
 - `make client-check`。
