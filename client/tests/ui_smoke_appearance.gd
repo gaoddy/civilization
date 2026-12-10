@@ -22,6 +22,7 @@ const HUD_FILES := [
 	"digits.fnt",
 	"shop_region.png",
 	"board_region.png",
+	"aim_marks.json",
 ]
 
 var _failures := 0
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_check_default_resolution()
 	_check_pack_resolution()
 	_check_hud_resolution()
+	_check_aim_style()
 	_check_persistence()
 	_check_page_backgrounds()
 	_check_preview_composition()
@@ -154,6 +156,57 @@ func _check_hud_resolution() -> void:
 		)
 	Appearance.select("default")
 	_check(Appearance.hud_asset("hud_missing.png") == "", "默认包也没有的 HUD 应返回空串")
+
+
+## 角标参数：四包都能解析，缺字段回退默认，越界值夹紧，三种模式权重不同且可复现。
+func _check_aim_style() -> void:
+	var defaults := AimMarkStyle.parse({})
+	_check(str(defaults["mode"]) == AimMarkStyle.MODE_STATIC, "缺省角标参数应为静态模式")
+	_check(
+		is_equal_approx(float(defaults["alpha_min"]), 0.62),
+		"缺省角标透明度应保持接入前的 0.62",
+	)
+	_check(
+		str(AimMarkStyle.parse({"mode": "nope"})["mode"]) == AimMarkStyle.MODE_STATIC,
+		"未知角标模式应回退静态",
+	)
+	_check(
+		str(AimMarkStyle.parse("bad")["mode"]) == AimMarkStyle.MODE_STATIC,
+		"非字典角标数据应回退静态",
+	)
+	var clamped := AimMarkStyle.parse({"period": -5.0, "alpha_min": 3.0, "alpha_max": -1.0})
+	_check(float(clamped["period"]) >= 0.2, "角标周期应夹到有效区间")
+	_check(
+		float(clamped["alpha_min"]) <= float(clamped["alpha_max"]),
+		"角标透明度下限不应高于上限",
+	)
+	for pack_id: String in ["default"] + PACK_IDS:
+		var style := AimMarkStyle.for_pack(pack_id)
+		_check(AimMarkStyle.MODES.has(str(style["mode"])), "%s 包角标模式应合法" % pack_id)
+		for mode: String in AimMarkStyle.MODES:
+			style["mode"] = mode
+			var weights := AimMarkStyle.weights(style, 0.37)
+			_check(
+				weights.size() == AimMarkStyle.CORNER_COUNT,
+				"%s 包 %s 应输出四角权重" % [pack_id, mode],
+			)
+			for weight: float in weights:
+				_check(
+					weight >= 0.0 and weight <= 1.0,
+					"%s 包 %s 权重应在 0..1" % [pack_id, mode],
+				)
+	var sample := AimMarkStyle.parse({"mode": "breath"})
+	var breath := AimMarkStyle.weights(sample, 0.23)
+	sample["mode"] = AimMarkStyle.MODE_SEQUENCE
+	var sequence := AimMarkStyle.weights(sample, 0.23)
+	sample["mode"] = AimMarkStyle.MODE_SWEEP
+	var sweep := AimMarkStyle.weights(sample, 0.23)
+	_check(breath != sequence and sequence != sweep, "三种角标模式应产生不同权重")
+	_check(
+		AimMarkStyle.weights(AimMarkStyle.parse({"mode": "sequence"}), 0.5)
+		== AimMarkStyle.weights(AimMarkStyle.parse({"mode": "sequence"}), 0.5),
+		"同一时刻的角标权重应可复现",
+	)
 
 
 ## 切换持久化：写入 settings.cfg；未知 id 忽略；可切回默认包。

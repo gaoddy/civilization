@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "mode": "breath",
+  "period": 1.2,
+  "alpha_min": 0.6,
+  "alpha_max": 1.0,
+  "scale_min": 1.0,
+  "scale_max": 1.06,
+  "stagger": 0.14,
+  "width": 0.32,
+  "direction": 1,
+  "hover_scale": 1.15,
+  "hover_alpha": 0.98
+}

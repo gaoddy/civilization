@@ -45,10 +45,10 @@ const SPOTLIGHT_GLOW := 0.05
 const HINT_GAP := 10.0
 ## 候选选中描边相对卡片内缩的距离：只画在卡片里侧，不改变卡片看上去的尺寸。
 const CANDIDATE_INSET := 2.0
-## 目标框贴图取角区的比例：只取四角画成固定边长角标，不随卡面比例拉伸。
-const CORNER_SOURCE_RATIO := 0.34
 
 var _mode := Mode.NONE
+## 当前资源包的角标动画参数；进入瞄准时按包解析一次。
+var _style: Dictionary = {}
 var _candidates: Array = []
 var _source_id := ""
 var _source_rect := Rect2()
@@ -101,6 +101,7 @@ func begin_skill(source_rect: Rect2, candidates: Array) -> void:
 	if candidates.is_empty():
 		return
 	_mode = Mode.SKILL
+	_style = AimMarkStyle.for_pack()
 	_source_id = ""
 	_source_rect = _local_rect(source_rect)
 	_candidates = candidates.duplicate()
@@ -122,6 +123,7 @@ func begin_pending(source_minion_id: String, candidates: Array) -> void:
 		return
 	var source := _find_control("board", source_minion_id)
 	_mode = Mode.PENDING
+	_style = AimMarkStyle.for_pack()
 	_source_id = source_minion_id
 	_source_rect = _local_rect(source.get_global_rect()) if source != null else Rect2()
 	_candidates = candidates.duplicate()
@@ -293,6 +295,8 @@ func _refresh_drag_mode() -> void:
 		_clear_drag()
 		return
 	_mode = Mode.DRAG
+	if _style.is_empty():
+		_style = AimMarkStyle.for_pack()
 	# 候选必须复制：`clear()` 会清空数组，直接持有拖拽数据里的数组会污染卡片的载荷。
 	_candidates = targets.duplicate()
 	_source_id = instance_id
@@ -594,83 +598,31 @@ func _sync_hint() -> void:
 	)
 
 
-## 每个候选四角角标：贴图只取四角、按固定边长画，不随卡面比例拉伸。
+## 每个候选四角角标：贴图只取四角、按固定边长画；明暗与缩放由当前包的角标参数决定。
 func _draw_candidate_marks(color: Color) -> void:
 	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
-	if frame != null:
-		var alpha := UITheme.factor("aim-candidate-alpha", 0.62)
-		for candidate: Variant in _candidates:
-			if not (candidate is Dictionary):
-				continue
-			var rect := _candidate_rect(candidate)
-			if rect.size != Vector2.ZERO:
-				_draw_corner_marks(rect, frame, alpha, 1.0)
-		return
-	var mark := float(UITheme.stage_metric("aim-mark-size")) * 0.55
-	var width := _arc_width()
 	for candidate: Variant in _candidates:
 		if not (candidate is Dictionary):
 			continue
 		var rect := _candidate_rect(candidate)
 		if rect.size == Vector2.ZERO:
 			continue
-		var ring := rect.grow(-CANDIDATE_INSET)
-		var corners := [
-			[ring.position, Vector2(mark, 0), Vector2(0, mark)],
-			[Vector2(ring.end.x, ring.position.y), Vector2(-mark, 0), Vector2(0, mark)],
-			[ring.end, Vector2(-mark, 0), Vector2(0, -mark)],
-			[Vector2(ring.position.x, ring.end.y), Vector2(mark, 0), Vector2(0, -mark)],
-		]
-		for corner: Variant in corners:
-			var origin: Vector2 = corner[0]
-			draw_line(origin, origin + Vector2(corner[1]), color, width * 1.6, true)
-			draw_line(origin, origin + Vector2(corner[2]), color, width * 1.6, true)
+		if frame != null:
+			AimMarkStyle.draw_corners(self, rect, frame, _style, _time, false)
+		else:
+			AimMarkStyle.draw_fallback_corners(self, rect, color, _style, _time, false)
 
 
-## 把目标框贴图按四角分别画成固定边长的角标；`alpha` 控制候选/选中亮度。
-func _draw_corner_marks(rect: Rect2, texture: Texture2D, alpha: float, scale: float) -> void:
-	if rect.size == Vector2.ZERO or alpha <= 0.0:
-		return
-	var texture_size := texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
-		return
-	var mark := float(UITheme.stage_metric("aim-mark-size")) * scale
-	var inner := rect.grow(-UITheme.factor("aim-mark-inset", 3.0))
-	if mark <= 0.0 or inner.size.x <= 0.0 or inner.size.y <= 0.0:
-		return
-	mark = minf(mark, minf(inner.size.x, inner.size.y) * 0.5)
-	var source_size := texture_size * CORNER_SOURCE_RATIO
-	var source_tail := texture_size - source_size
-	var modulate := UITheme.alpha("color-white", clampf(alpha, 0.0, 1.0))
-	var corners := [
-		[inner.position, Vector2.ZERO],
-		[Vector2(inner.end.x - mark, inner.position.y), Vector2(source_tail.x, 0.0)],
-		[Vector2(inner.position.x, inner.end.y - mark), Vector2(0.0, source_tail.y)],
-		[inner.end - Vector2(mark, mark), source_tail],
-	]
-	for corner: Variant in corners:
-		var dest_position: Vector2 = corner[0]
-		var source_position: Vector2 = corner[1]
-		draw_texture_rect_region(
-			texture,
-			Rect2(dest_position, Vector2(mark, mark)),
-			Rect2(source_position, source_size),
-			modulate,
-		)
-
-
-## 命中候选的呼吸角标：放大一档、提亮并按 `aim-pulse` 起伏。
+## 命中候选的呼吸角标：放大一档、提亮，幅度与节奏取当前包的角标参数。
 func _draw_hover_outline(rect: Rect2, color: Color) -> void:
 	if rect.size == Vector2.ZERO:
 		return
-	var period := maxf(UITheme.factor("aim-pulse", 1.2), 0.1)
-	var pulse := 0.55 + 0.45 * (0.5 + 0.5 * sin(_time * TAU / period))
+	var pulse := 0.55 + 0.45 * AimMarkStyle.hover_pulse(_style, _time)
 	# 命中候选：卡面压一层冷色微光，角标在候选态之上再放大提亮。
 	draw_rect(rect, UITheme.fade(color, 0.10), true)
 	var frame := GamePackArt.texture(GamePackArt.AIM_TARGET_FRAME)
 	if frame != null:
-		var scale := UITheme.factor("aim-selected-scale", 1.14) * (1.0 + 0.04 * pulse)
-		_draw_corner_marks(rect, frame, 0.72 + 0.28 * pulse, scale)
+		AimMarkStyle.draw_corners(self, rect, frame, _style, _time, true)
 		return
 	var ring := rect.grow(-CANDIDATE_INSET)
 	draw_rect(ring, UITheme.fade(color, 0.45 * pulse), false, 5.0, true)

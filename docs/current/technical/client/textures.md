@@ -109,8 +109,20 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 刷新图标 | `icon_reroll.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("reroll")` |
 | 冻结图标 | `icon_freeze.png` | 256×256 RGBA，方形底牌不透明 | `GameIconButton.pack_icon` | `Icons.draw("freeze")` |
 | 技能指向箭头 | `aim_arrow.png` | 256×128 RGBA | `GameAimLayer._draw_arrow_head()` | 矢量三角箭头 |
-| 指向目标框 | `aim_target_frame.png` | 384×384，四角角标、中心与边中段透明 | `GameAimLayer._draw_candidate_marks()` / `_draw_hover_outline()` | 四角 L 形线 + 呼吸描边 |
+| 指向目标框 | `aim_target_frame.png` | 384×384，四角角标、中心与边中段透明 | `AimMarkStyle.draw_corners()`（`GameAimLayer._draw_candidate_marks()` / `_draw_hover_outline()` 调用） | 四角 L 形线 + 呼吸描边 |
 | 指向引导线段 | `aim_guide_line.png` | 128×40 RGBA | `GameAimLayer._draw_guide_line()` | 方言色虚线 |
+
+### 1.5 对局页资源包动画参数
+
+候选角标的动效由包内参数表决定，贴图仍是 `aim_target_frame.png`。默认包 `client/assets/common/ui/hud/aim_marks.json`，风格包 `client/assets/packs/<id>/common/ui/hud/aim_marks.json`；经 `Appearance.hud_asset("aim_marks.json")` 解析，缺文件回退默认包，仍缺时用 `AimMarkStyle.defaults()`。
+
+| 项 | 说明 |
+| --- | --- |
+| 解析 | `AimMarkStyle.for_pack()`，按解析路径缓存；进入技能、待选与拖拽瞄准时读取 |
+| 模式 | `static` / `breath` / `sequence` / `sweep`；本版四包均为 `breath` |
+| 字段 | `period`、`alpha_min` / `alpha_max`、`scale_min` / `scale_max`、`stagger`、`width`、`direction`、`hover_scale` / `hover_alpha`；`version` 预留 |
+| 回退 | 缺字段、坏 JSON、未知模式与越界值逐项回退默认值；默认值复刻接入前的静态角标 |
+| 导出 | `.json` 按资源收集，`all_resources` 即可随包分发，不需要 `include_filter`；已用 `--export-pack` 验证 |
 
 ## 2. 组件登记
 

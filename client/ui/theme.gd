@@ -337,8 +337,6 @@ const SCENARIO := {
 	"aim-mark-size": 30,
 	"aim-mark-size-compact": 24,
 	"aim-mark-inset": 3.0,
-	"aim-candidate-alpha": 0.62,
-	"aim-selected-scale": 1.14,
 	"aim-arrow-length": 44,
 	"aim-arrow-length-compact": 36,
 	"aim-arc-underlay": 0.34,
