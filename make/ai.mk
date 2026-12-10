@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -45,6 +45,12 @@ ai-python-check:
 	$(AI_UV) run --locked --project train ruff check train
 	$(AI_UV) run --locked --project train ty check --project train train
 	$(AI_UV) run --locked --project train pytest -q train/tests
+
+# 商店协同关系表：用当前卡表跑启发式自博弈统计卡牌-卡牌、卡牌-英雄共现。
+# 产物随卡表提交；卡表变化后重跑，并确保 --seed 与 --games 不变时结果可复现。
+RELATION_GAMES ?= 5000
+ai-relations:
+	cd server && cargo run --release -p ai-train -- relations --out data/current/relations.json --games $(RELATION_GAMES) --seed $(SEED)
 
 # 棋盘对：train-board-value 只读不生成，重训前先跑这一步。
 ai-board-pairs:
