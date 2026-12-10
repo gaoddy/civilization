@@ -276,3 +276,21 @@ A single complete horizontal hand-scroll for a dark strategy board game UI, isol
 
 - 后处理：抠绿收紧后缩放到 1164×176；保留中间纸面与两端木轴头，中央纸面底部 32px 置 alpha=0；底图足迹不补面，页面纸面/底边外缘原样透出；不把外缘画进卷轴。§6.3 的左轴/纸面两张方案、28px 细轴头与 §2.4/§3.1 的「复制底边外缘进卷轴」旧做法由本节取代。
 - 成品保留整张卷轴（中间纸面 + 两端轴头），底部 32px 透空；底图足迹不补面、不烘焙外缘，透空处露出页面纸面/底边外缘。
+
+## 6.5 按整页参考图用 Nano Banana 2 重出（2026-12-10）
+
+按 `docs/assets/game-page-style/china_ink-reference.png` 重出对局页整套贴图，模型 `gemini-3.1-flash-image-preview`（Nano Banana 2），参考图作为 `image_urls` 输入；整页材质用 16:9 / 1:1，独立图层与拼图用纯绿底。批量 quote `26260000-541f-401b-b314-ae1a32eb739e`（8 个任务，51.3776 credits），client_request_id `cli-0d612e41-d179-4841-96a7-e47e490f12df`。
+
+| 产物 | 任务 | 出图 / 后处理 |
+| --- | --- | --- |
+| 外层氛围（三档同图） | `task-unified-1796914001-as6joqa8` | 1:1 2K（2048×2048）→ 512×512 |
+| 分区材质（桌面/平板同图，手机缩放） | `task-unified-1796914001-v8hs9tgd` | 16:9 2K（2752×1536）→ 1280×720 / 960×540；合成座位栏框 |
+| 座位栏框 | `task-unified-1796914002-7ux4ducb` | 1:8 2K（704×5856）→ 抠绿收紧 → 88×700 |
+| 手牌卷轴 + 河道（上下双条） | `task-unified-1796914001-pon5dtlb` | 4:1 2K（4128×1024），两条各 8:1；上条 → 1164×176（底部 32px 透空），下条 → 1408×96（12/18px 羽化） |
+| HUD 合并图（底板/图标/金币/指向） | `task-unified-1796914001-zz3v6y9a` | 4:3 2K（2400×1792），`--kind hud-combo` 裁切 |
+| 数字图集（重出） | `task-unified-1796914406-nqdv7my7` | 4:3 2K（2400×1792），`--kind digits` + `--mode ink` |
+| 引导线段（重出） | `task-unified-1796914406-yrtusiql` | 4:1 2K（4128×1024），`--kind aim-line` → 128×40 |
+
+- 数字与引导线首版（`task-unified-1796914001-4gu0vb5f`、`task-unified-1796914002-dkrsx27x`）把纸底画进了绿幕区，无法抠图；重出改「不带参考图 + 强制纯绿底」，quote `bf3e0010-2d2a-4f82-a24a-45dbb498a3f9`（4 个任务，25.5798 credits）。
+- 商店与棋盘区域提示两次出图（`task-unified-1796914002-t97zgbuf`、`task-unified-1796914406-siuedb5m`、`task-unified-1796914406-p2cacxnu`）仍为整幅纸底或渐变面板，抠不出「只保留上下两条带」的透明覆盖层，保留现有 `shop_region.png` / `board_region.png`。
+- 参考图只作材质语言基准；HUD 合并图仍按 4×3 格序裁切，底板中段与图标牌面按低对比执行。

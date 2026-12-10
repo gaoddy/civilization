@@ -202,3 +202,17 @@ A 4x3 grid sheet of ten separate game UI assets on one canvas, 2048x1536, isolat
 | 费用 | 1.904 credits |
 
 - §7.1 的首批底板/图标由此版覆盖；回合绶带已去掉两端卷轴头，图标金线改为细暗 muted brass，朱砂与红块收小。
+
+## 8. 按参考图用 Nano Banana 2 重出（2026-12-10）
+
+模型 `gemini-3.1-flash-image-preview`（Nano Banana 2），参考图 `docs/assets/game-page-style/china_ink-reference.png`。HUD 合并图、数字与引导线重出；区域提示两次失败后保留旧图，详见[对局页 §6.5](../pages/game/README.md#65-按整页参考图用-nano-banana-2-重出2026-12-10)。
+
+| 项 | 取值 |
+| --- | --- |
+| HUD 合并图 | `task-unified-1796914001-zz3v6y9a`，4:3 2K（2400×1792），`--kind hud-combo` |
+| 数字图集（重出） | `task-unified-1796914406-nqdv7my7`，4:3 2K，`--kind digits` + `--mode ink` |
+| 引导线段（重出） | `task-unified-1796914406-yrtusiql`，4:1 2K，`--kind aim-line` |
+| 区域提示 | 保留现有 `shop_region.png` / `board_region.png` |
+
+- **已知偏差**：合并图实出 2400×1792（不是 2048×1536），`--kind hud-combo` 按 4×3 均分仍成立；底板与图标的金线、朱砂仍需以 120×44 / 56×56 实际尺寸复核，若偏亮按 §7.3 的 prompt 单独重出单件。
+- 数字与引导线首版画了纸底，重出时去掉参考图并写明「非字形/非笔画像素全部纯绿」。
