@@ -47,11 +47,12 @@
 - 协议契约：唯一来源 `protocol/schema/v1/`；生成物 `protocol/generated/protocol.rs`、`protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` 随源提交。
 - 数据库迁移：`server/migrations/`，启动时由 `sqlx::migrate!` 执行。
 - 纹理压缩工具：`tools/asset-compress/`，独立 Rust crate（不属于 `server/` workspace），把 `client/assets/**/*.png` 编码成 Godot 可识别的 BPTC/ASTC 产物与 `.import`/`.md5`；入口 `tools/asset-compress/src/main.rs`。
+- 卡牌查看工具：`tools/card-viewer/`，Rune（Rust）原生应用，支持 macOS 与 iOS 真机；连接服务端 `GET /content` 浏览卡牌列表、搜索、详情与原始 JSON，卡面走 `GET /cards/{id}/face`。Rune 固定 rev 见 `tools/card-viewer/Cargo.toml`，iOS 打包脚本 `tools/card-viewer/ios/ios-app` 复制自 Rune（MIT）。
 - 部署：`deploy/helm/` 与 `server/Dockerfile`，入口为 `make deploy-*`；另有 `make deploy-dev` / `deploy-prod` 整包别名与 `deploy-<步骤>-<环境>` 单步别名。
 
 ### 命令与验证
 
-- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`release.mk`（客户端商店发布）、`deliver.mk`（任务 worktree 与合并队列）。
+- 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`release.mk`（客户端商店发布）、`deliver.mk`（任务 worktree 与合并队列）、`tool.mk`（开发工具：卡牌查看器）。
 - 全量检查：`make check`（协议生成物、文档数据、测试、静态检查、Rust 审计、确定性，外加训练 feature 的 `ai-test`/`ai-check` 与 `ai-python-check`）；基础检查 `make check-core`（不含协议与 AI 专项检查）；客户端另有 `make client-check`、`make client-smoke`（`TESTS=<模块>`、`SMOKE=<场景>` 只跑单项，逗号分隔可多选）。
 - 页面线框图：`make ui-wireframe PAGE=gallery`（`ALL=1` 出全部页面，`DEVICE=phone` 出手机档位），无头解算真实布局后写到 `output/wireframes/`（忽略目录）；`make ui-wireframe-all` 依次出 `desktop`/`tablet`/`phone` 三档全页面。日常改动不逐次重生成，只在合并到 `develop` 时由合并队列触发。
 - 任务 worktree：`make worktree-create BRANCH=<完整分支名> [BASE=develop]`（委托 `worktree_create.sh`，前缀按 runbook 白名单，路径 `.worktrees/<分支名 / 换成 ->`；插件根取 `YONGCHUN_ROOT`，默认 `$HOME/Projects/YongChun`）、`make worktree-clean BRANCH=<完整分支名>`（分支已并入基线时移除 worktree 并删除任务分支）、`make worktree-list`、`make worktree-verify BRANCH=<完整分支名>`。
@@ -59,6 +60,7 @@
 - 合并门禁：`server` 模块验证跑 `make test-no-ai`（Python unittest + `cargo test --workspace` 排除 `ai-core`/`ai-model`/`ai-train`，AI 测试不参与合并）、`make lint`、`make rust-audit` 与 `make sim-determinism`；`client` 模块验证跑 `make -C .. client-check`，随后按 `make -C .. deliver-wireframes-if-view-changed` 判定：分支相对 `develop` 改了视图路径（`client/pages`、`client/ui`、`client/scenes`、`client/autoload`、字体、`project.godot`、线框探针、`scripts/ui_wireframe.py`）才生成三档线框并复制到 `output/wireframes-<分支名>/`，否则跳过；`FORCE=1` 强制生成。`content`、`docs` 模块与 `client-check` 内的数据校验走 `make data-check-if-changed`：按改动路径只跑内容文档、成就、纹理中对应的一组，无对应改动时跳过；改到生成或校验工具时跑全量，`FORCE=1` 强制全量。`root` 模块跑轻量 `make deliver-test`；手动全量门禁用 `make deliver-verify`。
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
+- 卡牌查看工具：`make server-run` 只起服务端（不拉机器人）；`make card-viewer-run` 启动 macOS 版；`make card-viewer-check` 跑格式、clippy 与单测；`make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>` 构建、签名并安装到真机。接口与 iOS 步骤见 [卡牌查看工具](docs/current/technical/tools/card-viewer.md)。
 - 服务端测试与静态检查：`make test`、`make lint`、`make rust-audit`、`make deny`；合并门禁用 `make test-no-ai`（排除 `ai-core`/`ai-model`/`ai-train`）。Rust 审计规则接受理由在 `server/.ohmyrust/project.json`，依赖例外见各自的 `deny.toml`；`server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` 是分步启用的 lint 基线。细节见[技术现状](docs/current/technical/README.md)。
 - AI 训练：环境 `make ai-python-setup` / `make ai-python-check`；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`，分阶段 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`、`make ai-report`；长链 `make ai-chain RUN_ID=<id>`（tmux，日志 `output/logs/<分支>/ai-all-<id>.log`，结束写 `chain.done`/`chain.failed`），查看 `make ai-chain-status [RUN_ID=<id>]`；分析与检查 `make ai-sweep`、`make ai-curves`、`make ai-profile`、`make ai-bench`、`make ai-test`、`make ai-check`。训练参数、分片格式与产物落点见 [AI 机器人与训练](docs/current/technical/ai-bot-training.md)。
 - 文档与数据：`make data-check`（全量）、`make data-check-if-changed`（按改动路径选分组）、`python3 scripts/validate_docs.py`。
@@ -77,7 +79,7 @@
 ### 本地产物目录 output/
 
 - `output/` 是纯缓存目录：任何内容都可随时整体删除，不保证下次还在。真源（素材源、发布记录、实验结论）一律不放这里。
-- 固定路径只由 `make` 目标写入，不手改：`client/`（直接产物 `Civilization-<平台>-<构建号>.{app,zip,ipa,apk,aab}`、中间产物 `build/<平台>/<构建号>/`、戳记 `stamps/`）、`wireframes/`、`wireframes-<分支名>/`、`logs/<分支>/`、`loadtest-*.json`、`sim-batch.json`、`merge-queue/state.json`、AI 训练的 `ai-runs/<分支>/`、`ai-curves/<分支>/`、`ai-profile/`、`ai-venv/`。
+- 固定路径只由 `make` 目标写入，不手改：`client/`（直接产物 `Civilization-<平台>-<构建号>.{app,zip,ipa,apk,aab}`、中间产物 `build/<平台>/<构建号>/`、戳记 `stamps/`）、`wireframes/`、`wireframes-<分支名>/`、`logs/<分支>/`、`loadtest-*.json`、`sim-batch.json`、`merge-queue/state.json`、AI 训练的 `ai-runs/<分支>/`、`ai-curves/<分支>/`、`ai-profile/`、`ai-venv/`、卡牌查看工具的 `card-viewer/`（iOS 产物与独立 target）。
 - 客户端构建号：桌面与 iOS 为 `<git 短号>[-dirty]-<环境>`；Android AAB 再加 `-aab`，发布时再加 `-vc<N>`；`make export-*` / `run-ios-*` 比对产物戳记，源码与配置未变时直接复用，不重复导出；`run-ios-*` 命中时连导入一并跳过，直接安装已有产物。
 - 日志统一写 `output/logs/<当前分支>/`（分支名中的 `/` 换成 `-`；detached HEAD 用短提交号，取不到时回落 `local`）：`ui_smoke_<场景>.log`、`ui_preview.log`、`sim-report.log`、`loadtest-server.log`、`ai_profile.log`、`ai_bench.log`，以及 `client-e2e/`、`dev-bots/` 子目录；切分支后日志互不覆盖。
 - 一次性探针、截图与临时数据统一放 `output/scratch/<日期>-<主题>/`；任务结束前要么迁到真源位置，要么删除。
