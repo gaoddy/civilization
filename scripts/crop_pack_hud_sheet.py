@@ -70,6 +70,13 @@ LAYOUTS = {
             ("aim_target_frame.png", (384, 384)),
         ],
     },
+    # 指向引导线段：单张横向笔触虚线段，运行时沿弧线重复贴图。
+    "aim-line": {
+        "cells": ["whole"],
+        "files": [
+            ("aim_guide_line.png", (128, 40)),
+        ],
+    },
     # 单包合并图：4 列 × 3 行，行 1 底板与边框、行 2 图标与金币、行 3 指向。
     # 第三行右侧两格留空（纯绿），`files` 用 `None` 占位。
     "hud-combo": {

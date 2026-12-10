@@ -15,7 +15,7 @@
 | 对局分区背景（手机） | `client/assets/phone/ui/bg/bg_game_surface.png` | 960×540 RGB | 对局页 `PageSurface`，iPhone 档位 | 单独出图；分区材质对齐手机紧凑布局，座位栏围框同法合成 | 是 |
 | 对局资源包（水墨、宫阙、古希腊，各 6 张） | `client/assets/packs/<id>/<平台>/ui/bg/bg_game.png`、`bg_game_surface.png`，`<id>` 为 `china_ink`、`china_palace`、`greece_marble` | 氛围图 512×512；分区材质桌面/平板 1280×720、手机 960×540 | 对局页 `PageBackground` 与 `PageSurface`，账号页「外观」选中后生效 | 三种材质方言；座位栏框已合成进分区材质；缺图回退默认包，机制见[决策 0005](../../../../decisions/0005-board-resource-packs.md) | 是 |
 | 手牌卷轴（三档，各资源包，4 张） | 默认包 `client/assets/common/ui/bg/bg_hand_scroll.png`；风格包 `client/assets/packs/<id>/common/ui/bg/bg_hand_scroll.png` | 1164×176 RGB | 对局页 `GameHandScroll`，位于 `PageBody` 索引 1 | 从桌面分区材质原足迹拆出的卷轴，开局从中心向两侧展开；分区材质在原位置补成干净纸面；手机/平板按同一素材缩放 | 是 |
-| 对局 HUD 贴图（四包，各 12 张 PNG + 1 个 BMFont 描述） | 默认包 `client/assets/common/ui/hud/`；风格包 `client/assets/packs/<id>/common/ui/hud/` | 河流 1408×96；回合/金币/倒计时各 512×256；方形边框 256×256；图标 256×256；指向箭头 256×128；目标框 384×384；数字图集 512×528 | 对局页 `GameRiver`、`RiverGoldPill`、`GameStatus`、`GameIconButton` 与 `GameAimLayer`，经 `Appearance.hud_asset()` 取图；数字经 `GamePackArt.digits_font()` | 四包各自一套材质方言，数字 `0-9 . k` 也随包换材质；缺图回退默认包，再回退代码绘制与主题字体 | 是 |
+| 对局 HUD 贴图（四包，各 13 张 PNG + 1 个 BMFont 描述） | 默认包 `client/assets/common/ui/hud/`；风格包 `client/assets/packs/<id>/common/ui/hud/` | 河流 1408×96；回合/金币/倒计时各 512×256；方形边框 256×256；图标 256×256；指向箭头 256×128；目标框 384×384；引导线段 128×40；数字图集 512×528 | 对局页 `GameRiver`、`RiverGoldPill`、`GameStatus`、`GameIconButton` 与 `GameAimLayer`，经 `Appearance.hud_asset()` 取图；数字经 `GamePackArt.digits_font()` | 四包各自一套材质方言，数字 `0-9 . k` 也随包换材质；缺图回退默认包，再回退代码绘制与主题字体 | 是 |
 | 角标贴图（四包，各 10 张） | 默认包 `client/assets/common/ui/corner-badges/`；风格包 `client/assets/packs/<id>/common/ui/corner-badges/` | 每张 256×256 RGBA；`cost.png`、`attack.png`、`health.png` 与 `eras/<era>.png` 七个时代 | 卡面四角、图标按钮费用角标与棋盘技能角标；当前仍由 `CornerBadge` / `StatPlate` / `EraGlyph` 代码绘制，位图尚未接入 | 四包各自的金属方言；语义色不换：费用金、攻击铜与暗井、生命红；图为底盘与边框，数字由 Label 叠在中心 | 是（尚未接入运行时） |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 | 否 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` | 否 |
@@ -134,7 +134,7 @@
 
 **画面目的**：让 HUD 与资源包的材质方言一致；底板类素材中间保持安静，文字与数字直接叠在上面，不把可读性交给插画。
 
-**构图**：河道为横向装饰带，中间平直、上下边缘略有起伏；回合为窄缎带，金币为胶囊，倒计时为矩形牌匾，方形边框中心完全透空；四个小图标（方孔钱、升级箭、刷新环、雪花）在 28px 下仍可辨认，其中升级、刷新、冻结各自画在一块整块不透明的方形底牌上（底色取本包方言，抠绿后牌面 alpha 全为 255），方孔钱保持裸字形圆币、不带底板；指向箭头为粗实心右向箭头并带深色描边，目标框只由四个粗 L 形角标组成、中心与四边中段全透空，两者都要在花哨卡面上醒目可辨；数字 `0-9`、`.` 与 `k` 排成 4×3 图集，统一字号与基线。边框与底板都要求闭合边缘、无投影、无发光。
+**构图**：河道为横向装饰带，中间平直、上下边缘略有起伏；回合为窄缎带，金币为胶囊，倒计时为矩形牌匾，方形边框中心完全透空；四个小图标（方孔钱、升级箭、刷新环、雪花）在 28px 下仍可辨认，其中升级、刷新、冻结各自画在一块整块不透明的方形底牌上（底色取本包方言，抠绿后牌面 alpha 全为 255），方孔钱保持裸字形圆币、不带底板；指向箭头为粗实心右向箭头并带深色描边，目标框只由四个粗 L 形角标组成、中心与四边中段全透空，引导线段是粗实心横向笔触并带深色描边，三者都要在花哨卡面上醒目可辨；数字 `0-9`、`.` 与 `k` 排成 4×3 图集，统一字号与基线。边框与底板都要求闭合边缘、无投影、无发光。
 
 **重新生成**：每包 5 次出图——图标 2×2 拼图、装饰 2×2 拼图、指向 1×2 拼图、河流 16:9 长条、数字 4×3 图集；纯绿底生成后用 `python3 scripts/crop_pack_hud_sheet.py` 抠绿、按象限/网格裁切、按 alpha 收紧（数字不做单格收紧）并缩放到登记尺寸，数字同时生成 `digits.fnt`。重出整个资源包时 HUD 五类必须一起重出；只重出升级/刷新/冻结图标或方形边框时，按各包 HUD 任务 §1.1、§2.4 的模板逐枚出图；四包合计 16 张可合成一张 4×4 图，按[资源包](packs/README.md) §2.1 出图后用 `--kind packs` 分发到各包。提示词与实测偏差见[HUD 任务](packs/default/hud/tasks.md)与[资源包](packs/README.md) §3。
 

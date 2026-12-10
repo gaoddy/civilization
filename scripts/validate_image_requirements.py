@@ -29,7 +29,23 @@ REQUIRED_STATUSES = {"已生成", "程序生成", "派生生成"}
 GENERATORS = {"AI 出图", "程序生成", "派生生成", "拼图裁切", "未登记"}
 PARAM_KEYS = ("平台", "成品尺寸", "出图画布", "内容位置", "绿幕/拼图", "成品路径", "后处理")
 PACKS = ("default", "china_ink", "china_palace", "greece_marble")
-HUD_PNG = 14
+# 每包必需的 HUD 贴图；新增槽位在四包重出前后都可以先只落部分包，缺文件由包回退默认包。
+HUD_REQUIRED = (
+    "river_band.png",
+    "turn_plate.png",
+    "gold_plate.png",
+    "countdown_plate.png",
+    "frame.png",
+    "coin_icon.png",
+    "icon_upgrade.png",
+    "icon_reroll.png",
+    "icon_freeze.png",
+    "aim_arrow.png",
+    "aim_target_frame.png",
+    "digits.png",
+    "shop_region.png",
+    "board_region.png",
+)
 
 SIZE_RE = re.compile(r"^(\d+)×(\d+)$")
 SCALE_RE = re.compile(r"^([0-9]+(?:\.[0-9]+)?)×$")
@@ -252,9 +268,9 @@ def check_packs(root: Path, report: Report) -> None:
         for path in expected:
             if not path.exists():
                 report.error(f"资源包 {pack} 缺少 {path.relative_to(root)}")
-        hud_pngs = sorted(hud.glob("*.png")) if hud.exists() else []
-        if len(hud_pngs) != HUD_PNG:
-            report.error(f"资源包 {pack} HUD PNG 为 {len(hud_pngs)} 张，应为 {HUD_PNG} 张")
+        for file_name in HUD_REQUIRED:
+            if not (hud / file_name).exists():
+                report.error(f"资源包 {pack} HUD 缺少 {file_name}")
 
 
 def check_task_docs(root: Path, report: Report) -> None:

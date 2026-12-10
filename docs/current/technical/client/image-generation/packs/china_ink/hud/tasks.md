@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 取消长城强制，改为淡墨水面为主、长城可自由保留；对局页组件已按参考图重做（底板/图标/指向合并 4×3，区域提示合并双条，河道重出），记录见 §7；指向箭头与目标框 prompt 于 2026-12-10 改为醒目规格并已重出（粗实心箭头、四角粗 L 形角标）
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 取消长城强制，改为淡墨水面为主、长城可自由保留；对局页组件已按参考图重做（底板/图标/指向合并 4×3，区域提示合并双条，河道重出），记录见 §7；指向箭头与目标框 prompt 于 2026-12-10 改为醒目规格并已重出（粗实心箭头、四角粗 L 形角标）；引导线段已于 2026-12-10 单独出图（128×40）
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -83,6 +83,20 @@ A single square button frame for a dark strategy board game UI, isolated on a fl
 ```text
 A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isolated on a flat uniform pure green background (#00ff00). Two equal halves edge to edge, no border, no gap, no grid line. Left half: one single large solid arrowhead pointing exactly right, broad and chunky, about 80 percent of the half width and 55 percent of the half height, flat cinnabar red #b5432f with a short solid tail and a thick deep-ink #12191d outline about 9 percent of the arrow height on every edge, centered; it must read as a bold solid silhouette at 32 pixels. Right half: one square targeting mark made of exactly four separate bold L-shaped corner brackets, one at each corner, each with two straight arms of equal length about 32 percent of the half width and a thick even stroke about 16 percent of the half width, flat cinnabar red #b5432f with a thick deep-ink #12191d outline on both sides; the center and the middle of all four edges stay completely transparent, with clear green gaps between the four brackets; no continuous outline, no connecting rail, no ornament. Shared style: bold high-contrast Chinese ink-wash woodcut, solid flat color areas, thick black ink outlines, no low-contrast hairlines, no wash gradient inside the marks, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. Both assets must stay clearly legible over busy xuan-paper card art. The right half is cropped to exactly 384 by 384 pixels and the left half to exactly 256 by 128 pixels; crop strictly to these exact sizes without scaling or distortion. Crisp clean cut-out edges against the green background.
 ```
+
+### 3.1 引导线段（单独出图）
+
+`GameAimLayer` 沿弧线重复贴图的单个虚线段，成品 128×40，运行时按切线旋转并缩放到 `aim-dash` 长度。要求粗实心、带深色描边，与箭头同一醒目规格。
+
+```text
+A single horizontal brush-stroke dash segment for a game UI aiming guide line, isolated on a flat uniform pure green background (#00ff00) that fills everything around the stroke. One bold horizontal brush stroke fills about 90 percent of the canvas width and 42 percent of the canvas height, centered, with tapered brush ends, flat cinnabar red #b5432f with a thick deep-ink #12191d outline on every edge, a solid even core, no arrowhead, no head, no circle, no knot, no ornamental curl, no dry-brush holes, no gradient; the stroke must read as a bold solid dash at 26 pixels long and 8 pixels thick. Shared style: bold high-contrast Chinese ink-wash woodcut, solid flat color areas, thick black ink outlines, no low-contrast hairlines, no glow, no shadow, no 3D, no text, no letters, no numbers, no watermark, no extra objects. The final asset is exactly 128 pixels wide and 40 pixels tall; crop strictly to this exact pixel size without scaling or distortion. Crisp clean cut-out edges against the green background.
+```
+
+```sh
+uv run --with pillow --with numpy python scripts/crop_pack_hud_sheet.py --sheet <线段.png> --kind aim-line --out client/assets/packs/china_ink/common/ui/hud
+```
+
+2026-12-10 已按本 prompt 出图：task `task-unified-1796894497-kecliy1p`，quote `fc02dda6-2bd8-42e6-89c9-f0d22aef3c88`，client_request_id `cli-55bb95e9-8fdf-4bc2-bdaf-2dfa231e1886`，1.088 credits；抠绿后 128×40。
 
 ## 4. 河道（16:9 长条）
 
