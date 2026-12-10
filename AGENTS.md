@@ -43,11 +43,11 @@
 - 客户端引擎补丁版本固定 `4.7.2`（`make/client.mk` 的 `GODOT_VERSION`）；`make client-import` 与导出目标先校验本机引擎，版本不符直接失败。
 - 规则引擎：`server/crates/rule-engine`，纯库，不依赖网络、数据库、时钟或文件 I/O；所有对局结算只在这里。
 - 训练栈：Rust 编排在 `server/crates/ai-train`；Python 训练包在 `train/`（Python 3.13 + MLX 0.32.5，版本由 `train/uv.lock` 锁定），环境由 `make ai-python-setup` 装到 `output/ai-venv/`；线上推理只用纯 Rust 的 `server/crates/ai-model`，不依赖 Python/MLX。
-- 卡牌数据：唯一数据源在 `docs/current/product/content/`，生成到 `server/data/current/`；其中 `client-content.json` 是客户端下发的展示内容（`GET /content`），客户端包内不内置卡牌数据；生成物随源提交。
+- 卡牌数据：唯一数据源在 `docs/current/product/content/`，生成到 `server/data/current/`；其中 `client-content.json` 是客户端下发的展示内容（`GET /content`），`client-text.json` 是开发工具接口内嵌的内容文本（`scripts/gen_server_text.py` 生成），客户端包内不内置卡牌数据；生成物随源提交。
 - 协议契约：唯一来源 `protocol/schema/v1/`；生成物 `protocol/generated/protocol.rs`、`protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` 随源提交。
 - 数据库迁移：`server/migrations/`，启动时由 `sqlx::migrate!` 执行。
 - 纹理压缩工具：`tools/asset-compress/`，独立 Rust crate（不属于 `server/` workspace），把 `client/assets/**/*.png` 编码成 Godot 可识别的 BPTC/ASTC 产物与 `.import`/`.md5`；入口 `tools/asset-compress/src/main.rs`。
-- 卡牌查看工具：`tools/card-viewer/`，Rune（Rust）原生应用，支持 macOS 与 iOS 真机；连接服务端 `GET /content` 浏览卡牌列表、搜索、详情与原始 JSON，卡面走 `GET /cards/{id}/face`。Rune 固定 rev 见 `tools/card-viewer/Cargo.toml`，iOS 打包脚本 `tools/card-viewer/ios/ios-app` 复制自 Rune（MIT）。
+- 卡牌查看工具：`tools/card-viewer/`，Rune（Rust）原生应用，支持 macOS 与 iOS 真机；通过服务端 `GET /cards`、`GET /cards/{id}`、`GET /skills`、`GET /skills/{id}` 浏览卡牌与技能（含中文名、英雄介绍、技能文本与规则数据），卡面走 `GET /cards/{id}/face`。Rune 固定 rev 见 `tools/card-viewer/Cargo.toml`，iOS 打包脚本 `tools/card-viewer/ios/ios-app` 复制自 Rune（MIT）。
 - 部署：`deploy/helm/` 与 `server/Dockerfile`，入口为 `make deploy-*`；另有 `make deploy-dev` / `deploy-prod` 整包别名与 `deploy-<步骤>-<环境>` 单步别名。
 
 ### 命令与验证

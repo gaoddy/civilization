@@ -1,10 +1,10 @@
 # 卡牌查看工具
 
 > 代码：`tools/card-viewer`、`make/tool.mk`
-> 服务端接口：`server/crates/room-service/src/faces.rs`
+> 服务端接口：`server/crates/room-service/src/dev_api.rs`、`faces.rs`
 > 验收：`make card-viewer-check`、`make card-viewer-run`、`make card-viewer-ios-device`
 
-开发期查看服务端实际下发的卡牌内容：连接 `GET /content`，浏览卡牌列表、搜索、字段详情、技能定义与单卡原始 JSON，并按需显示卡面。
+开发期查看服务端卡牌与技能：卡牌索引支持服务端筛选，详情包含中文名、英雄介绍、技能文本与完整规则数据；技能有独立索引与详情；卡面按需读取。
 
 ## 1. 启动
 
@@ -13,15 +13,34 @@ make server-run          # 本地服务端，默认 127.0.0.1:8080
 make card-viewer-run     # macOS 版工具
 ```
 
-工具默认地址 `http://127.0.0.1:8080`；输入其他地址时省略协议会按 `http://` 补全，末尾斜杠会被去掉。连接成功后在状态行显示内容版本与卡牌数，左侧自动选中第一张卡。
+工具默认地址 `http://127.0.0.1:8080`；省略协议按 `http://` 补全，末尾斜杠会去掉。连接成功后在状态行显示内容版本、当前卡牌命中数与技能总数。
 
 ## 2. 界面
 
-- 左侧：搜索框按 id、`card_type`、`era`、`subtype`、`taxon` 与分类值过滤；列表行显示 id、类型、时代、费用、攻击与生命。
-- 右侧：卡面、字段表、技能列表（按 `skills` 引用解析 `content.skills`）与单卡原始 JSON。
-- 无卡面、卡面请求失败或未配置卡面目录时显示「无卡面」，其他功能不受影响。
+- 「卡牌」页签：搜索框按 id 或中文名过滤；筛选按钮支持类型（全部/随从/效果）、科学家（全部/是/否）、商店池（全部/是/否）；列表行显示中文名与 `id · 类型 · 时代 · 费用/攻击/生命`。
+- 卡牌详情：卡面、中文名、id/语言/版本、字段表、玩法、英雄介绍、技能（名称、文本、金色文本、效果 JSON）与原始 JSON。
+- 「技能」页签：搜索框按 id、中文名或技能文本过滤；列表行显示中文名与 `id · 关键词`。
+- 技能详情：名称、文本与金色文本、效果 JSON、引用该技能的卡牌（点击跳到卡牌详情）与原始 JSON。
+- 搜索与筛选都通过接口参数发给服务端，不在本地过滤；输入变化即重新请求。
 
-## 3. 服务端卡面接口
+## 3. 服务端接口
+
+四个接口与 `/content`、`/ws` 同级挂在根路径。
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /cards` | 卡牌索引，返回摘要列表 |
+| `GET /cards/{id}` | 卡牌详情，含 `name`、`introduction`（英雄卡）、`display_cost` 与完整 `skills` |
+| `GET /skills` | 技能索引，返回摘要列表 |
+| `GET /skills/{id}` | 技能详情，含 `name`、`text`、`text_golden` 与引用卡牌 |
+
+- 索引不分页，返回全部命中项；未知 id 返回 `404` 与 `{"error":"not_found"}`。
+- 响应带 `version`（内容版本）与 `locale`；`Cache-Control: no-cache`。
+- 卡牌筛选参数：`q`（id/中文名）、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool`、`play`。
+- 技能筛选参数：`q`（id/中文名/文本）、`keyword`、`cost`。
+- `locale` 缺省或该语言没有内容文本时回落 `zh-Hans`；当前 `en` 只有界面文案。
+
+### 卡面
 
 `GET /cards/{id}/face`：
 
@@ -30,6 +49,10 @@ make card-viewer-run     # macOS 版工具
 - 目录按以下顺序取第一个存在的：`CIVILIZATION_CARD_FACE_DIR` → 构建机仓库内 `client/assets/common/cards/faces` → 从 `server/` 启动时的 `../client/assets/common/cards/faces`。
 - dev/prod 部署默认没有 `client/assets`；需要卡面时显式设置 `CIVILIZATION_CARD_FACE_DIR` 或同步 `card_<id>_face.png` 到该目录。
 - 卡面按 id 直接拼 `card_<id>_face.png`；`client-content.json` 中约有 432/668 张卡有卡面，其余返回 404。
+
+### 文本生成
+
+`scripts/gen_server_text.py` 从 `client/text/<locale>.csv` 提取内容 key，生成 `server/data/current/client-text.json`（随源提交，服务端内嵌）。`make data` 在 `gen_text.py` 之后执行；`make data-check` 校验漂移。
 
 ## 4. iOS
 
@@ -48,5 +71,6 @@ make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>
 ## 5. 限制
 
 - 工具只读，不修改服务端或卡牌数据。
+- 索引一次返回全部命中项，没有分页；当前数据量约 668 张卡、595 个技能。
 - 卡面请求为整张 PNG，未做缩略图；弱网与大量切换时等待时间取决于单张大小（约 0.5 MB）。
 - 工具不参与 `make check`，依赖 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu。
