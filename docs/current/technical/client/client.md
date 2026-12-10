@@ -559,7 +559,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 ## 10. 美术素材层
 
 - 位置与清单：三端共用的素材在 `client/assets/common/`，页面背景按平台放在 `client/assets/{desktop,phone,pad}/ui/bg/`，对局页资源包放在 `client/assets/packs/<id>/<平台>/ui/bg/`；`client/assets/common/asset_manifest.json` 按卡牌 id 登记 `portrait`、`avatar`、`card_face` 三类路径与展示尺寸；页面背景、大厅图与售货员头像不经过清单。各槽位的资源、尺寸、使用组件与回退见[纹理登记册](textures.md)。
-- 资源包：`Appearance`（autoload）维护对局页资源包清单，默认包读上述平台目录，其余包读 `packs/<id>/`；当前选择存 `user://settings.cfg` 的 `[appearance] board_pack`，账号页「外观」区块切换；包内缺图回退默认包。机制与免费/付费边界见[决策 0005](../../../decisions/0005-board-resource-packs.md)。
+- 资源包：`Appearance`（autoload）维护对局页资源包清单，默认包读上述平台目录，其余包读 `packs/<id>/`；当前选择存 `user://settings.cfg` 的 `[appearance] board_pack`，账号页「外观」区块切换；包内缺图回退默认包。账号页卡片点开「对局页预览」：`AccountGamePreview` 按对局页招募结构静态合成一屏，素材按被点击的包取用，不改全局选择。机制与免费/付费边界见[决策 0005](../../../decisions/0005-board-resource-packs.md)。
 - 加载：`CardDB` 启动时读取清单到 `art`，提供 `has_art(id)` 与 `art_path(id, kind)`；清单缺失或条目缺字段时返回空串，不报错。
 - 回退：`UIArt.texture()` / `UIArt.layer()` 统一取图与铺层，路径为空、资源缺失或加载失败时返回空，由调用方回退程序化绘制；逐组件的纹理节点与回退规则见[纹理登记册](textures.md)。
 - 取图范围：图鉴网格与详情、选英雄覆盖层候选卡取 `card_face`；对局英雄卡、座位头像、战斗开场与售货员取 `avatar`；对局英雄详情与选英雄覆盖层悬停详情（`HeroPickDetailLayer`）不显示图片。

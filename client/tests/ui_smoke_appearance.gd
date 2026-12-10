@@ -39,6 +39,7 @@ func _ready() -> void:
 	_check_hud_resolution()
 	_check_persistence()
 	_check_page_backgrounds()
+	_check_preview_composition()
 	ScreenProfile.set_device_for_test(original_device)
 	_restore_settings()
 	if _failures > 0:
@@ -100,12 +101,24 @@ func _check_pack_resolution() -> void:
 				Appearance.game_asset("bg_hand_scroll.png") == scroll,
 				"%s 包 %s 档位应解析到包内手牌卷轴" % [pack_id, kind],
 			)
+			_check(
+				Appearance.pack_bg_asset(pack_id, "bg_game_surface.png") == packed,
+				"%s 包按 id 应解析到分区材质" % pack_id,
+			)
+			_check(
+				Appearance.pack_bg_asset(pack_id, "bg_hand_scroll.png") == scroll,
+				"%s 包按 id 应解析到手牌卷轴" % pack_id,
+			)
 		_check(Appearance.preview_path(pack_id) != "", "%s 包缩略图应可解析" % pack_id)
 	# 包内没有的文件仍回退默认包，不返回空串。
 	Appearance.select("default")
 	_check(
 		Appearance.game_asset("bg_missing.png") == "",
 		"默认包也没有的文件应返回空串",
+	)
+	_check(
+		Appearance.pack_bg_asset("nope", "bg_game_surface.png") == Appearance.preview_path("default"),
+		"未知包按 id 取图应回退默认包",
 	)
 
 
@@ -169,6 +182,28 @@ func _check_page_backgrounds() -> void:
 			PageBackgrounds.ambient("lobby") == _expected("bg_lobby.png"),
 			"%s 档位大厅背景不应受资源包影响" % kind,
 		)
+
+
+## 对局页预览：四个包都能按自身素材合成，结构完整。
+func _check_preview_composition() -> void:
+	for pack_id: String in [Appearance.DEFAULT_PACK] + PACK_IDS:
+		var page := AccountGamePreview.new(pack_id)
+		var surface := page.find_child("PreviewSurface", true, false) as TextureRect
+		_check(surface != null and surface.texture != null, "%s 包预览应有分区材质" % pack_id)
+		if surface != null and surface.texture != null:
+			_check(
+				surface.texture.resource_path == Appearance.preview_path(pack_id),
+				"%s 包预览分区材质应按包取图" % pack_id,
+			)
+		_check(
+			page.find_children("PreviewSeat_*", "", true, false).size() == 8,
+			"%s 包预览应有 8 个座位框" % pack_id,
+		)
+		var river := page.find_child("PreviewRiver", true, false)
+		_check(river != null, "%s 包预览应有河道" % pack_id)
+		var scroll := page.find_child("PreviewHandScroll", true, false)
+		_check(scroll != null, "%s 包预览应有手牌卷轴" % pack_id)
+		page.free()
 
 
 ## 当前档位下默认包的目标路径；phone 与 tablet 的回退在资源齐全时不会触发。

@@ -16,6 +16,7 @@ func _ready() -> void:
 	await _check_phone_login_note()
 	await _check_name_editor()
 	await _check_name_cooldown()
+	await _check_pack_preview()
 	await _check_lobby_entry_visibility()
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
@@ -222,6 +223,61 @@ func _check_avatar_picker() -> void:
 		== tr("ui.account.avatar_failed"),
 		"失败提示",
 	)
+	instance.queue_free()
+	await get_tree().process_frame
+
+
+## 资源包预览：弹窗内是该包的对局页静态合成，素材按传入包解析。
+func _check_pack_preview() -> void:
+	_seed_account(false)
+	var instance: Variant = await _check_scene(ACCOUNT_SCENE, false)
+	if instance == null:
+		return
+	await get_tree().process_frame
+	instance._open_pack_preview("china_ink")
+	for _frame in range(3):
+		await get_tree().process_frame
+	var overlay: Node = instance.find_child("PackPreviewOverlay", true, false)
+	_expect(overlay != null, "点击资源包应打开预览弹窗")
+	if overlay != null:
+		var page: Node = overlay.find_child("PackPreviewPage", true, false)
+		_expect(page != null, "预览弹窗应包含对局页合成")
+		if page != null:
+			_expect(
+				page.find_children("PreviewSeat_*", "", true, false).size() == 8,
+				"对局页预览应有 8 个座位框",
+			)
+			_expect(
+				page.find_children("PreviewShopCard_*", "", true, false).size() == 6,
+				"对局页预览应有 6 个商店卡位",
+			)
+			_expect(
+				page.find_children("PreviewBoardCard_*", "", true, false).size() == 7,
+				"对局页预览应有 7 个棋盘卡位",
+			)
+			_expect(
+				page.find_children("PreviewHandCard_*", "", true, false).size() == 10,
+				"对局页预览应有 10 张手牌占位",
+			)
+			var surface := page.find_child("PreviewSurface", true, false) as TextureRect
+			_expect(surface != null and surface.texture != null, "预览应有分区材质")
+			if surface != null and surface.texture != null:
+				_expect(
+					surface.texture.resource_path == Appearance.preview_path("china_ink"),
+					"预览分区材质应按所选资源包取图",
+				)
+			var scroll := page.find_child("PreviewHandScroll", true, false) as TextureRect
+			_expect(scroll != null and scroll.texture != null, "预览应有手牌卷轴")
+			if scroll != null and scroll.texture != null:
+				_expect(
+					scroll.texture.resource_path
+					== Appearance.pack_bg_asset("china_ink", "bg_hand_scroll.png"),
+					"预览卷轴应按所选资源包取图",
+				)
+			var turn := page.find_child("PreviewTurnLabel", true, false) as Label
+			_expect(turn != null and str(turn.text) == "3", "回合底板应有静态回合数")
+			var gold := page.find_child("PreviewGoldLabel", true, false) as Label
+			_expect(gold != null and str(gold.text) == "10/10", "金币胶囊应有静态数值")
 	instance.queue_free()
 	await get_tree().process_frame
 

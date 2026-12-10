@@ -78,12 +78,22 @@ func hud_asset(file_name: String) -> String:
 
 ## 指定包的 HUD 贴图，不受当前选择影响；账号页预览其它包时使用。
 func pack_hud_asset(pack_id: String, file_name: String) -> String:
+	return _pack_file(pack_id, HUD_SUBDIR, file_name)
+
+
+## 指定包的对局背景贴图（分区材质、手牌卷轴），不受当前选择影响。
+func pack_bg_asset(pack_id: String, file_name: String) -> String:
+	return _pack_file(pack_id, BG_SUBDIR, file_name)
+
+
+## 指定包在某个子目录下的文件，缺图回退默认包；未知 id 按默认包处理。
+func _pack_file(pack_id: String, subdir: String, file_name: String) -> String:
 	var id := pack_id if has_pack(pack_id) else DEFAULT_PACK
 	if id != DEFAULT_PACK:
-		var packed := _find_in(id, HUD_SUBDIR, file_name)
+		var packed := _find_in(id, subdir, file_name)
 		if packed != "":
 			return packed
-	return _find_in(DEFAULT_PACK, HUD_SUBDIR, file_name)
+	return _find_in(DEFAULT_PACK, subdir, file_name)
 
 
 func _game_file(subdir: String, file_name: String) -> String:
@@ -96,16 +106,7 @@ func _game_file(subdir: String, file_name: String) -> String:
 
 ## 资源包缩略图：取该包的分区材质，缺图回退默认包；即账号页卡片预览。
 func preview_path(pack_id: String) -> String:
-	var id := pack_id if has_pack(pack_id) else DEFAULT_PACK
-	if id != DEFAULT_PACK:
-		var packed := _find(id, "bg_game_surface.png")
-		if packed != "":
-			return packed
-	return _find(DEFAULT_PACK, "bg_game_surface.png")
-
-
-func _find(pack_id: String, file_name: String) -> String:
-	return _find_in(pack_id, BG_SUBDIR, file_name)
+	return pack_bg_asset(pack_id, "bg_game_surface.png")
 
 
 func _find_in(pack_id: String, subdir: String, file_name: String) -> String:

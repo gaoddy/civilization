@@ -2907,7 +2907,7 @@ ui.appearance.pack.china_palace,宫阙
 ui.appearance.pack.default,经典
 ui.appearance.pack.greece_marble,古希腊大理石神殿
 ui.appearance.preview_hint,选择对局页资源包；点击卡片查看完整预览
-ui.appearance.preview_hud,对局控件与数字材质
+ui.appearance.preview_page,对局页预览
 ui.appearance.preview_open,点击预览完整外观
 ui.appearance.preview_use,使用该外观
 ui.appearance.selected,使用中

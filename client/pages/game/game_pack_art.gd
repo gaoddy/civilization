@@ -48,7 +48,12 @@ static var _fonts: Dictionary = {}
 
 ## 包内 HUD 贴图；当前包与默认包都缺图时返回 null。
 static func texture(asset_name: String) -> Texture2D:
-	var path := Appearance.hud_asset(asset_name)
+	return texture_for(Appearance.current(), asset_name)
+
+
+## 指定包的 HUD 贴图，不受当前选择影响；账号页预览其它包时使用。
+static func texture_for(pack_id: String, asset_name: String) -> Texture2D:
+	var path := Appearance.pack_hud_asset(pack_id, asset_name)
 	if path == "":
 		return null
 	if not _textures.has(path):
@@ -163,17 +168,27 @@ const PLATE_CONTENT_MIN_HEIGHT := 1.0
 
 ## 当前包在指定底板上的可读内容区（源图比例）；缺条目时退回整张图。
 static func plate_content(asset_name: String) -> Rect2:
+	return plate_content_for(Appearance.current(), asset_name)
+
+
+## 指定包在指定底板上的可读内容区；账号页预览其它包时使用。
+static func plate_content_for(pack_id: String, asset_name: String) -> Rect2:
 	var per_pack: Dictionary = PLATE_CONTENT.get(asset_name, {})
-	return per_pack.get(Appearance.current(), per_pack.get("default", Rect2(0.0, 0.0, 1.0, 1.0)))
+	return per_pack.get(pack_id, per_pack.get("default", Rect2(0.0, 0.0, 1.0, 1.0)))
 
 
 ## 把源图内容区映射到目标底板矩形：两端按高度等比缩放，中段横向拉伸。
 static func plate_content_rect(asset_name: String, plate_rect: Rect2) -> Rect2:
-	var loaded := texture(asset_name)
+	return plate_content_rect_for(Appearance.current(), asset_name, plate_rect)
+
+
+## 指定包的内容区映射；预览按包取图时使用。
+static func plate_content_rect_for(pack_id: String, asset_name: String, plate_rect: Rect2) -> Rect2:
+	var loaded := texture_for(pack_id, asset_name)
 	if loaded == null or plate_rect.size.x <= 0.0 or plate_rect.size.y <= 0.0:
 		return plate_rect
 	var source := loaded.get_size()
-	var content := plate_content(asset_name)
+	var content := plate_content_for(pack_id, asset_name)
 	var x0 := _plate_map_x(content.position.x, source, plate_rect.size)
 	var x1 := _plate_map_x(content.end.x, source, plate_rect.size)
 	var top := content.position.y * plate_rect.size.y

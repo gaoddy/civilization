@@ -101,7 +101,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 倒计时周围装饰 | `countdown_plate.png` | 512×256 | `GameStatus` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 数字字形 | `digits.png` + `digits.fnt` | 512×528，4×3 格（0-9、`.`、`k`）；单色遮罩，em 163 | `GamePackArt.digits_font()`，BMFont 经 `FontFile` 缩放 | 主题字体 |
 | 数字单色化 | `scripts/restyle_pack_digits.py` | RGB 置白，alpha 按亮度保留浮雕 | 数字与中文共用 `font_color` | — |
-| 底板内容区 | `PLATE_CONTENT` | 回合/金币/倒计时底板的可读区比例 | `GamePackArt.plate_content_rect()` / `fit_font_size()`；`plate_size_for_content()` 与 `plate_origin_for_content()` 保留为通用底板辅助，回合底板已不再使用 | 缺条目时按整张底板 |
+| 底板内容区 | `PLATE_CONTENT` | 回合/金币/倒计时底板的可读区比例 | `GamePackArt.plate_content_rect()` / `plate_content_rect_for()` / `fit_font_size()`；`plate_size_for_content()` 与 `plate_origin_for_content()` 保留为通用底板辅助，回合底板已不再使用 | 缺条目时按整张底板 |
 | 底板文字色 | — | — | `GamePackArt.plate_text_color()` | 主题色 |
 | 边框材质 | `frame.png` | 256×256，中心透明 | `GamePackArt.apply_frame()` 叠在升级/刷新/冻结按钮上 | `FrameMaterial` 黄铜倒角 |
 | 金币图标 | `coin_icon.png` | 256×256 RGBA | `RiverGoldPill.CoinIcon` | `client/assets/common/ui/icons/coin.png`，再回退矢量钱币 |
@@ -120,7 +120,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 页面结构框架 | `UIControls.page_surface` | 页面结构框架 | `PageSurface` | `STRETCH_SCALE` | `client/ui/base/controls.gd` | 9 个页面，路径由 `PageBackgrounds.surface(page)` 提供；无图时回退语义面板 |
 | 页面背景映射 | `PageBackgrounds.ambient` / `PageBackgrounds.surface` | 软件背景、页面结构框架 | 由调用方传入 | 由调用方指定 | `client/ui/page_backgrounds.gd` | 上述两行的取图入口；按设备目录解析，氛围图缺失回 `bg_main.png`，框架图缺失返回空串；对局页先走资源包解析 |
 | 资源包缩略图 | `AccountAppearanceSection._build_card` | 对局分区材质缩略图 | `PackThumb` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_appearance_section.gd` | 账号页外观区块，每个资源包一张 |
-| 资源包预览大图 | `AccountPackPreview._build` | 对局页资源包预览 | `PackPreviewTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_pack_preview.gd` | 账号页外观预览弹窗；同弹窗的 HUD 材质条逐项取该包 `Appearance.pack_hud_asset` |
+| 资源包对局页预览 | `AccountGamePreview` | 对局页静态合成：分区材质、手牌卷轴、区域提示、HUD 底板/图标/数字 | `PreviewSurface`、`PreviewHandScroll`、`PreviewRegion`、`PreviewRiver` 等 | `STRETCH_SCALE`；图标 `STRETCH_KEEP_ASPECT_CENTERED` | `client/pages/account/account_game_preview.gd` | 账号页外观预览弹窗；逐项取所选包的 `Appearance.pack_bg_asset` / `pack_hud_asset`，不读当前选择 |
 | 手牌卷轴层 | `GameHandScroll` / `play_open` | 对局手牌卷轴 | 自身 `_draw` | `draw_texture_rect_region` | `client/pages/game/game_hand_scroll.gd` | 对局页三档，`PageBody` 索引 1 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
 | 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
