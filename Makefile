@@ -7,6 +7,7 @@
 #   make/deploy.mk   服务端部署
 #   make/deliver.mk  任务 worktree 与合并队列
 #   make/release.mk  客户端商店发布（fastlane）
+#   make/tool.mk     开发工具（卡牌查看器）
 # 命令说明见 AGENTS.md 与 docs/current/technical/。
 
 PYTHON ?= python3
@@ -29,6 +30,7 @@ include make/ai.mk
 include make/deploy.mk
 include make/deliver.mk
 include make/release.mk
+include make/tool.mk
 
 .PHONY: check-core test-with-train check
 

@@ -5,7 +5,11 @@ DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5432/civilization
 DEV_PORT ?= 8080
 
 .PHONY: test test-no-ai lint rust-audit deny db-up db-down db-reset db-test sim-determinism sim-batch sim-report \
-	server-build client-e2e dev-bots load-build loadtest loadtest-ramp loadtest-smoke
+	server-build server-run client-e2e dev-bots load-build loadtest loadtest-ramp loadtest-smoke
+
+# 只起服务端，不拉起机器人；供卡牌查看器等工具联调。
+server-run:
+	cd server && cargo run -p room-service
 
 test:
 	$(PYTHON) scripts/run_parallel.py $(if $(JOBS),--jobs $(JOBS),) \
