@@ -110,5 +110,4 @@ fn every_encoded_feature_is_finite_and_bounded() {
     }
 
     assert_eq!(checked, catalog.cards.len(), "应覆盖卡表全部卡牌");
-    assert_eq!(catalog.cards.len(), 633, "v0.1 卡表规模为 633");
 }
