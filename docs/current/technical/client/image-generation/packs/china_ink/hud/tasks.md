@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 由俯视走道改为低斜俯视 3/4 并重出
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -85,8 +85,10 @@ A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isola
 ## 4. 河道（16:9 长条）
 
 ```text
-A single straight horizontal Great Wall walkway band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9, flat orthographic top-down, no perspective, no elevation. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. Inside the band: the top view of the Great Wall of China, a grey stone slab walkway with evenly spaced crenellated parapets along both the top and bottom edges, one plain square watchtower near the left end and one near the right end seen from directly above, flat and depthless, no wall face, no side walls, no perspective, no shadow depth. Ink-wash style: cold pale grey xuan paper tonality, soft black ink shading, weathered limestone, tiny cinnabar accents. Quiet empty middle of the walkway for UI text, no objects, no people, no flags, no weapons, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Seamlessly repeatable left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture. Style: cold pale grey xuan paper, soft black ink wash, tiny cinnabar red accents, quiet ink-painting.
+A single straight horizontal Great Wall band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. View: a low three-quarter oblique view from the front, slightly above the walkway, never a top-down plan view and never a high aerial view; the wall is seen in gentle foreshortening. Along the top edge of the band the crenellated parapet reads as a broken silhouette with visible merlon faces; below the parapet a shallow strip of grey stone wall face is visible, then the walkway. One plain square watchtower near the left end and one near the right end, seen in the same low oblique profile from the side, not from directly above. No vanishing point, no strong perspective, no elevation drama, no deep shadow depth; keep the band graphic and flat. Ink-wash style: cold pale grey xuan paper tonality, soft black ink shading, weathered limestone, tiny cinnabar accents. Quiet empty middle of the walkway for UI text, no objects, no people, no flags, no weapons, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Seamlessly repeatable left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture. Style: cold pale grey xuan paper, soft black ink wash, tiny cinnabar red accents, quiet ink-painting.
 ```
+
+出图记录（2026-12-10，`doubao-seedream-5.5`，`16:9`、`quality=2K`（2816×1584），`background=opaque`，`output_format=png`）：`task-unified-1796877183-lpew6y3i`，1.904 credits；抠绿后按 alpha 收紧缩放到 1408×96。
 
 ## 5. 数字图集（4×3）
 

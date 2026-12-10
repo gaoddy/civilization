@@ -16,7 +16,7 @@
 | 星点 | 金 + 朱砂 | muted gold stars, tiny cinnabar accents |
 | 外缘装饰 | 淡墨远山、朱砂小印 | faint distant ink-wash mountains, a small cinnabar seal |
 | 卷轴轴 | 深木 | dark aged wood rods |
-| 河道 | 长城俯视走道 | grey stone Great Wall walkway, crenellated parapets, square watchtowers |
+| 河道 | 长城低斜俯视 3/4 | grey stone Great Wall in low three-quarter oblique view, crenellated parapet silhouette, square watchtowers in profile |
 
 ## 3. 套图总 prompt
 
@@ -31,7 +31,7 @@ A cohesive UI art suite for a dark strategy board game, Chinese ink-wash dialect
 | 页面氛围图 | 512×512 | 1:1 2K | 等比 |
 | 页面结构框架 | 1280×720 / 960×540 | 2816×1584 | 2.2× / 2.93× |
 | 对局底图 | 1280×720 / 960×540 | 2816×1584 | 2.2× / 2.93× |
-| 手牌卷轴 | 1164×176 | 从分区材质裁出 | 1× |
+| 手牌卷轴 | 1164×176 | 三段出图：轴 640×1760、纸面 3108×528 | 轴 10×、纸面 3× |
 | 座位栏框 | 88×700 | 未登记 | 1× |
 | HUD 图标 / 装饰 | 256×256 / 512×256 | 2×2 拼图 | 裁切后缩放 |
 | 河道 | 1408×96 | 16:9 2K | 抠绿后收紧 |
@@ -43,7 +43,7 @@ A cohesive UI art suite for a dark strategy board game, Chinese ink-wash dialect
 | --- | --- | --- |
 | 9 页氛围图与结构框架 | [pages/README.md](pages/README.md) | 待生成（客户端未接入） |
 | 对局分区材质 | [pages/game/README.md](pages/game/README.md) §2 | 已生成 |
-| 桌面手牌卷轴 | [pages/game/README.md](pages/game/README.md) §3 | 派生生成 |
+| 桌面手牌卷轴 | [pages/game/README.md](pages/game/README.md) §3 | 已生成（三段独立出图） |
 | HUD | [hud/tasks.md](hud/tasks.md) | 已生成 |
 
 ## 6. 禁止项

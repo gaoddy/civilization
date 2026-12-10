@@ -72,7 +72,7 @@
 | `china_palace`（宫阙） | `client/assets/packs/china_palace/<平台>/ui/bg/` | 同上 |
 | `greece_marble`（古希腊大理石神殿） | `client/assets/packs/greece_marble/<平台>/ui/bg/` | 同上 |
 
-三个风格包沿用默认包的分区比例，只替换材质方言；座位栏围框仍按默认包同一足迹合成进分区材质（框三端），手牌卷轴拆成独立层 `bg_hand_scroll.png`（放在包内 `common/ui/bg/`，随三端导出）：从桌面分区材质原足迹裁出，材质在原位置补成干净纸面，开局由 `GameHandScroll` 以左轴向左、右轴向右展开，展开结束回到与整张原图一致。三档都挂卷轴层，手机与平板的足迹、轴宽按基准画布等比缩放（手机 0.75、平板 1.0）。出图与提示词见[资源包](image-generation/packs/README.md)与各包 `pages/game/README.md`。
+三个风格包沿用默认包的分区比例，只替换材质方言；座位栏围框仍按默认包同一足迹合成进分区材质（框三端），手牌卷轴拆成独立层 `bg_hand_scroll.png`（放在包内 `common/ui/bg/`，随三端导出）：可从桌面分区材质原足迹裁出并把材质原位置补成干净纸面，也可按左轴 / 纸面 / 右轴三段独立出图后拼接（水墨包为三段独立出图）；开局由 `GameHandScroll` 以左轴向左、右轴向右展开，展开结束回到与整张原图一致。三档都挂卷轴层，手机与平板的足迹、轴宽按基准画布等比缩放（手机 0.75、平板 1.0）。出图与提示词见[资源包](image-generation/packs/README.md)与各包 `pages/game/README.md`。
 
 | 页面 | 资源 | 像素尺寸 |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
 7. 换金币图标：替换 `client/assets/common/ui/icons/coin.png`（256×256 RGBA，透明背景），随后 `make asset-compress`、`make client-import`；缺图回退 `Icons` 的 `coin` 矢量图标。
 8. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
-9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名图（`bg_game.png`、`bg_game_surface.png`），卷轴放包内 `common/ui/bg/bg_hand_scroll.png`，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。卷轴固定 1164×176（设计画布 1280 宽下的足迹 `(108,544)–(1272,720)`），重出桌面分区材质后按同一足迹裁出卷轴并把材质原位补成干净纸面。
+9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名图（`bg_game.png`、`bg_game_surface.png`），卷轴放包内 `common/ui/bg/bg_hand_scroll.png`，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。卷轴固定 1164×176（设计画布 1280 宽下的足迹 `(108,544)–(1272,720)`），重出桌面分区材质后按同一足迹裁出卷轴并把材质原位补成干净纸面，或按三段独立出图拼接；两种方式都要求底部外缘与分区材质连续。
 
 ## 5. 自动校验
 
