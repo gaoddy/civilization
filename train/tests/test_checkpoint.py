@@ -104,8 +104,8 @@ def test_tensor_prefixes_and_metadata(tmp_path):
     metadata = {
         "strategy_version": "seed-0",
         "catalog_hash": "abc123",
-        "weights_version": "6",
-        "schema_version": "6",
+        "weights_version": "7",
+        "schema_version": "7",
     }
     save_checkpoint(model, _optimizer(model), 3, metadata, path)
 
@@ -122,8 +122,8 @@ def test_tensor_prefixes_and_metadata(tmp_path):
     assert step == 3
     assert loaded["strategy_version"] == "seed-0"
     assert loaded["catalog_hash"] == "abc123"
-    assert loaded["weights_version"] == "6"
-    assert loaded["schema_version"] == "6"
+    assert loaded["weights_version"] == "7"
+    assert loaded["schema_version"] == "7"
     assert int(optimizer_state["step"].item()) == 0  # optimizer.init 不推进 step
 
 

@@ -23,7 +23,8 @@ use crate::ModelError;
 /// 5：效果层 R1–R6 带来的观测/候选布局变化。
 /// 6：估值前向接入英雄嵌入（`value.0` 的输入语义变化：主干前 `card_emb`
 ///    维叠加 `hero.emb`），旧权重的估值读数不再兼容。
-pub const WEIGHTS_VERSION: u32 = 6;
+/// 7：吸收关键词位带来的观测维度变化（`OBS_DIM` 560 → 567），旧权重输入维度不兼容。
+pub const WEIGHTS_VERSION: u32 = 7;
 
 /// 落盘文件名；`save` 收到目录时写到 `<目录>/deploy.safetensors`。
 pub const WEIGHTS_FILE: &str = "deploy.safetensors";

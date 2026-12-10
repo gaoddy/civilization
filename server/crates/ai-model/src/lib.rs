@@ -79,6 +79,6 @@ mod tests {
     /// 版本必须递增，否则加载端会按错位维度静默读错权重。
     #[test]
     fn weights_version_tracks_observation_layout() {
-        assert_eq!(super::WEIGHTS_VERSION, 6);
+        assert_eq!(super::WEIGHTS_VERSION, 7);
     }
 }

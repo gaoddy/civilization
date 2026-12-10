@@ -37,7 +37,7 @@ def test_frame_round_trip():
 
 
 def test_frame_has_little_endian_length_prefix():
-    data = encode_frame({"type": "hello", "obs_dim": 560})
+    data = encode_frame({"type": "hello", "obs_dim": 567})
     assert struct.unpack("<I", data[:4])[0] == len(data) - 4
 
 
@@ -88,7 +88,7 @@ def test_production_layout_matches_rust_pin():
     """生产布局字节数必须与 Rust `trainer.rs` 的 pin 一致.
 
     对应 Rust 测试 `production_layout_size_is_pinned`: 单槽
-    227_916_036 字节, 三缓冲 683_748_108 字节. 这里只用纯计算复算,
+    228_042_036 字节, 三缓冲 684_126_108 字节. 这里只用纯计算复算,
     不分配内存; 公式漂移(列宽, 容量, 对齐)都会在这里变红. 生产布局末列
     恰好 4 字节对齐, 非对齐特例由 `test_layout_aligns_masks_tail_to_four_bytes`
     覆盖.
@@ -96,12 +96,12 @@ def test_production_layout_matches_rust_pin():
     layout = BatchLayout(
         n_cap=4500,
         m_cap=256,
-        obs_dim=560,
+        obs_dim=567,
         feature_dim=42,
         kind_slots=16,
     )
-    assert layout.byte_len() == 227_916_036
-    assert layout.byte_len() * 3 == 683_748_108
+    assert layout.byte_len() == 228_042_036
+    assert layout.byte_len() * 3 == 684_126_108
     assert layout.spans()[-1][2] % 4 == 0
 
 
@@ -109,8 +109,8 @@ def _hello() -> dict[str, object]:
     return {
         "type": "hello",
         "layout_version": LAYOUT_VERSION,
-        "schema_version": 6,
-        "weights_version": 6,
+        "schema_version": 7,
+        "weights_version": 7,
         "obs_dim": OBS_DIM,
         "feature_dim": FEATURE_DIM,
         "kind_slots": KIND_SLOTS,
@@ -128,7 +128,7 @@ def _hello() -> dict[str, object]:
 
 def _production_hello() -> dict[str, object]:
     hello = _hello()
-    hello.update({"obs_dim": 560, "feature_dim": 42, "hidden": 16, "card_emb": 8})
+    hello.update({"obs_dim": 567, "feature_dim": 42, "hidden": 16, "card_emb": 8})
     return hello
 
 
@@ -268,7 +268,7 @@ def test_validate_hello_reports_both_schema_versions():
         validate_hello(hello)
     message = str(info.value)
     assert "999" in message
-    assert "6" in message
+    assert "7" in message
 
 
 def test_validate_hello_rejects_feature_width_not_42():

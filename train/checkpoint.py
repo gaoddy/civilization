@@ -57,9 +57,9 @@ MODEL_PREFIX = "model."
 OPTIMIZER_PREFIX = "optimizer."
 
 #: 与 Rust `ai_model::WEIGHTS_VERSION` 镜像;权重布局或估值语义变化时同步提升。
-WEIGHTS_VERSION = 6
+WEIGHTS_VERSION = 7
 #: 与 Rust `ai_core::SCHEMA_VERSION` 镜像;观测/动作 schema 变化时同步提升。
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 _METADATA_STEP = "step"
 _METADATA_WEIGHTS_VERSION = "weights_version"

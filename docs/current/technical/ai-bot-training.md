@@ -52,7 +52,7 @@ s11 各阶段实测：
 
 ## 3. 观测、动作与模型
 
-`OBS_DIM = 567`、`SCHEMA_VERSION = 6`、`WEIGHTS_VERSION = 6`。`NeuralPolicy::load` 校验 `weights_version` 与 `catalog_hash`，不匹配直接拒绝并回退启发式。观测布局变化必须同时递增 `SCHEMA_VERSION` 与 `WEIGHTS_VERSION` 并重训。
+`OBS_DIM = 567`、`SCHEMA_VERSION = 7`、`WEIGHTS_VERSION = 7`。`NeuralPolicy::load` 校验 `weights_version` 与 `catalog_hash`，不匹配直接拒绝并回退启发式。观测布局变化必须同时递增 `SCHEMA_VERSION` 与 `WEIGHTS_VERSION` 并重训。
 
 观测内容：框头（座位、回合、阶段、英雄、玩法掩码、血量、金币、时代）、商店/手牌/棋盘槽位、其余 7 人与本人见过的最近棋盘（`History`，按观察者分份、槽位是对手座位）、商店可购买性（引擎 affordance 口径）、棋盘关键词 17 位 multi-hot 与 `breed`/`assemble`/`armor` 层数、英雄与随从主动技能剩余次数与可用性、发现候选卡索引与目标待选候选数、本回合对手座位。
 
