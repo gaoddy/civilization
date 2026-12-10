@@ -109,7 +109,7 @@
 - `ConnectionDialog`（`client/ui/business/connection_dialog.gd`）承担断线提示与重连入口：只发 `reconnect_requested`，由宿主决定重连时机；不直接调用 `Net`。
 
 - `UIControls.section_title(text)`：区块标题，`font-body` 字号、`color-text-dim` 颜色，单行不换行。
-- `UIControls.empty_hint(text)`：居中占位提示，`font-body-sm` 字号、`color-text-muted` 颜色，用于空棋盘、空手牌、无对手。
+- `UIControls.empty_hint(text)`：居中占位提示，`font-body-sm` 字号、`color-text-muted` 颜色，用于无座位、无对手与列表为空等占位场景。
 - `HpBar.create(value, cap, width, corner_radius = 0)`：座位使用的血量条，按 `value / cap` 比例填充，不显示数字；`corner_radius` 大于 0 时按圆角绘制，座位行用它做叠在头像底部内侧的胶囊。
 - `SkillList.build(parent, skill_ids)`：英雄技能列表，按 `skills` 顺序逐条展示技能名、触发类型、完整文本与主动技能费用/次数。
 - 座位项与座位栏、商店、河道、英雄行、对手行、手牌行、选择浮层与随从卡等页面私有结构位于 `client/pages/game/` 的 `game_*` 视图文件（如 `game_seat_item.gd`、`game_players_rail.gd`、`game_shop_view.gd`、`game_river.gd`、`game_hero_row.gd`、`game_hand_row.gd`、`game_choice_overlay.gd`），不进入共享层。座位项 `GameSeatItem` 是座位栏的最小单位，座位栏只负责行序与两两交换的位移补间。

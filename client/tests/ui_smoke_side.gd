@@ -955,7 +955,7 @@ func _check_hand_row() -> void:
 	row.refresh(_state_for(Protocol.PHASE_RECRUIT, empty_view))
 	await get_tree().process_frame
 	var empty_row: HBoxContainer = row.find_child("HandRow", true, false)
-	_expect(empty_row != null and empty_row.get_child_count() == 1, "空手牌应只有一条空态提示")
+	_expect(empty_row != null and empty_row.get_child_count() == 0, "空手牌不显示空态提示")
 	host.queue_free()
 	await get_tree().process_frame
 

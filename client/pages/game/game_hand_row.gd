@@ -75,7 +75,7 @@ func refresh(state: GameUiState) -> void:
 	UIControls.clear(_row)
 	var hand: Array = state.self_state.get("hand", [])
 	if hand.is_empty():
-		_row.add_child(_empty_hint())
+		# 空手牌只留拖拽落点，不显示空态提示。
 		return
 	var card_step := UITheme.stage_metric("card-width") - UITheme.stage_metric("hand-card-overlap")
 	var last_index := hand.size() - 1
@@ -93,14 +93,6 @@ func refresh(state: GameUiState) -> void:
 		entry.target_dropped.connect(_on_target_dropped)
 		entry.shop_dropped.connect(_on_card_shop_dropped)
 		_row.add_child(slot)
-
-
-func _empty_hint() -> Label:
-	var label := UIControls.empty_hint(tr("ui.game.hand.empty"))
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# 空手牌时提示文本不能截断商店卡的落点。
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
 
 
 func _build_card(card: Dictionary, state: GameUiState) -> HandCard:
