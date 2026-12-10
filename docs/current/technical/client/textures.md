@@ -95,7 +95,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 河流背景 | `river_band.png` | 1408×96 | `GamePackArt.plate_style()` → `GameRiver` 面板 | `color-surface-sunken` 半透明面 + 上下细线 |
 | 河流样式 | 默认青绿水带；`china_ink` 淡墨水面（长城剪影可保留但不强制）；`china_palace` 汉白玉栏杆御道；`greece_marble` 台基带 | — | 同上；底图不再绘制河道带 | — |
 | 商店区域提示 | `shop_region.png` | 928×158 RGBA | `RegionOverlay.setup()` → `GamePackArt.texture()` | 不创建覆盖层 |
-| 棋盘区域提示 | `board_region.png` | 928×158 RGBA | `RegionOverlay.setup()` → `GamePackArt.texture()` | 不创建覆盖层 |
+| 棋盘区域提示 | `board_region.png` | 928×158 RGBA | 招募：`RegionOverlay.setup()`；战斗：`GameCombatView` 的双方行底板层 → `GamePackArt.texture()` | 不创建覆盖层 |
 | 当下回合装饰 | `turn_plate.png` | 512×256 | `GameTurnBadge` 的 `PackPlate` | 不建底板，文字直接居中在组件内 |
 | 金币胶囊底板 | `gold_plate.png` | 512×256 | `RiverGoldPill` 的 `PackPlate` | 主题胶囊 + 框体材质 |
 | 倒计时周围装饰 | `countdown_plate.png` | 512×256 | `GameStatus` 的 `PackPlate` | 主题胶囊 + 框体材质 |
@@ -135,6 +135,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 | 资源包缩略图 | `AccountAppearanceSection._build_card` | 对局分区材质缩略图 | `PackThumb` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/account/account_appearance_section.gd` | 账号页外观区块，每个资源包一张 |
 | 资源包对局页预览 | `AccountGamePreview` | 对局页静态合成：分区材质、手牌卷轴、区域提示、HUD 底板/图标/数字 | `PreviewSurface`、`PreviewHandScroll`、`PreviewRegion`、`PreviewRiver` 等 | `STRETCH_SCALE`；图标 `STRETCH_KEEP_ASPECT_CENTERED` | `client/pages/account/account_game_preview.gd` | 账号页外观预览弹窗；逐项取所选包的 `Appearance.pack_bg_asset` / `pack_hud_asset`，不读当前选择 |
 | 手牌卷轴层 | `GameHandScroll` / `play_open` | 对局手牌卷轴 | 自身 `_draw` | `draw_texture_rect_region` | `client/pages/game/game_hand_scroll.gd` | 对局页三档，`PageBody` 索引 1 |
+| 战斗棋盘区域提示 | `GameCombatView._new_region_plate` | 棋盘区域提示 | `CombatOpponentBoardPlate`、`CombatOwnBoardPlate` | `STRETCH_SCALE` | `client/pages/game/game_combat_view.gd` | 战斗阶段双方随从行背后，随行中心居中 |
 | 大厅主视觉 | `LobbyHallImage` | 大厅主视觉 | `HallTexture` | `STRETCH_KEEP_ASPECT_COVERED` | `client/pages/lobby/lobby_hall_image.gd` | 大厅左栏 |
 | 卡面 | `CardFaceBase.create_face` | 卡面 | `CoverArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/card_face_base.gd` | `ShopCardFace`、`HandCardFace`、`BoardCardFace`、`GalleryCardFace`（图鉴网格与图鉴英雄视图） |
 | 图鉴详情封面 | `GalleryDetail._build_preview` | 卡面 | `GalleryDetailArt` | `STRETCH_KEEP_ASPECT_COVERED` | `client/ui/business/gallery_detail.gd` | 图鉴详情浮层 |

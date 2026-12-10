@@ -715,6 +715,7 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 	_expect(opponent_row != null, "对手随从行仍在（%s）" % stage)
 	_expect(own_row != null, "我方随从行仍在（%s）" % stage)
 	_expect_combat_row_order(instance)
+	_expect_combat_board_plates(instance, stage)
 
 	if turn_label == null:
 		return
@@ -728,6 +729,37 @@ func _expect_combat_center(instance: Node, finished: bool) -> void:
 			_expect(opponent_row.get_child_count() == 2, "对手随从行应为 2 张")
 		if own_row != null:
 			_expect(own_row.get_child_count() == 3, "我方随从行应为 3 张")
+
+
+## 棋盘区域提示：与招募棋盘同图，叠在双方随从行背后并对中。
+func _expect_combat_board_plates(instance: Node, stage: String) -> void:
+	var panel := instance.find_child("CombatPanel", true, false)
+	if panel == null:
+		_expect(false, "战斗视图应存在 CombatPanel（%s）" % stage)
+		return
+	var plates: Node = instance.find_child("CombatBoardPlates", true, false)
+	_expect(plates != null, "战斗组合应有棋盘区域提示层（%s）" % stage)
+	if plates != null:
+		_expect(
+			panel.get_child(0) == plates,
+			"区域提示层应在战斗组合最底层（%s）" % stage,
+		)
+	for entry: Variant in [
+		["CombatOpponentBoardPlate", "CombatOpponentRow"],
+		["CombatOwnBoardPlate", "CombatOwnRow"],
+	]:
+		var plate := instance.find_child(str(entry[0]), true, false) as TextureRect
+		var row := instance.find_child(str(entry[1]), true, false) as Control
+		_expect(
+			plate != null and plate.texture != null and plate.visible,
+			"战斗阶段应显示棋盘区域提示 %s（%s）" % [entry[0], stage],
+		)
+		if plate == null or row == null:
+			continue
+		_expect(
+			absf(plate.get_global_rect().get_center().x - row.get_global_rect().get_center().x) < 1.5,
+			"棋盘区域提示应对中随从行 %s（%s）" % [entry[1], stage],
+		)
 
 
 ## 战斗组合子节点顺序：对手身份块 → 对手行 → 河道 → 我方行（间距块可在其间）。

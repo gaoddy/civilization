@@ -28,6 +28,16 @@ var _clash_announced := false
 var _fx: CombatFx
 ## 开战画面：双方对阵约 1.2 秒，显示期间暂停演示推进。
 var _intro: CombatIntro
+## 棋盘区域提示：与招募棋盘同一张图，叠在双方随从行背后。
+var _plates: Control
+var _opponent_plate: TextureRect
+var _own_plate: TextureRect
+
+
+## 区域提示设计尺寸与卡宽基准：与招募棋盘的 `RegionOverlay` 同源。
+const BOARD_REGION_ASSET := "board_region.png"
+const BOARD_REGION_DESIGN := Vector2(928, 158)
+const DESIGN_CARD_WIDTH := 112.0
 
 
 ## 舞台内小间距：iPhone 基准下再收紧一档。
@@ -48,6 +58,14 @@ func _init() -> void:
 	)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	visible = false
+
+	# 区域提示层置底：只画视觉，不参与布局、不接收输入。
+	_plates = Control.new()
+	_plates.name = "CombatBoardPlates"
+	_plates.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_plates)
+	_opponent_plate = _new_region_plate("CombatOpponentBoardPlate")
+	_own_plate = _new_region_plate("CombatOwnBoardPlate")
 
 	var body := VBoxContainer.new()
 	body.name = "CombatBody"
@@ -99,6 +117,55 @@ func _init() -> void:
 	# 开战画面最后加入，盖住阵容与碰撞演出；不参与布局、不拦截鼠标。
 	_intro = CombatIntro.new()
 	add_child(_intro)
+
+
+func _ready() -> void:
+	_sync_region_plates()
+	resized.connect(_layout_region_plates)
+	visibility_changed.connect(_layout_region_plates.call_deferred)
+	_opponent_row.resized.connect(_layout_region_plates)
+	_own_row.resized.connect(_layout_region_plates)
+	_layout_region_plates.call_deferred()
+
+
+## 区域提示与招募棋盘同图；当前资源包缺图时整层不显示。
+func _sync_region_plates() -> void:
+	var texture := GamePackArt.texture(BOARD_REGION_ASSET)
+	for plate: Variant in [_opponent_plate, _own_plate]:
+		if plate == null:
+			continue
+		plate.texture = texture
+		plate.visible = texture != null
+
+
+func _new_region_plate(node_name: String) -> TextureRect:
+	var plate := TextureRect.new()
+	plate.name = node_name
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.visible = false
+	_plates.add_child(plate)
+	return plate
+
+
+## 两张提示随所在随从行的中心定位；行内卡片增减时重新对中。
+func _layout_region_plates() -> void:
+	if _plates == null or not is_instance_valid(_plates):
+		return
+	var scale := UITheme.stage_metric("minion-card-width") / DESIGN_CARD_WIDTH
+	var plate_size := (BOARD_REGION_DESIGN * scale).round()
+	_place_region_plate(_opponent_plate, _opponent_row, plate_size)
+	_place_region_plate(_own_plate, _own_row, plate_size)
+
+
+func _place_region_plate(plate: TextureRect, row: Control, plate_size: Vector2) -> void:
+	if plate == null or not plate.visible or row == null:
+		return
+	plate.size = plate_size
+	var center := row.get_global_rect().get_center()
+	var local := _plates.get_global_transform().affine_inverse() * center
+	plate.position = (local - plate_size * 0.5).round()
 
 
 func _gap(node_name: String, height: int) -> Control:
@@ -339,6 +406,7 @@ func _card_id_for(side: String, minion_id: String) -> String:
 func _render_combat_rows() -> void:
 	_reconcile_row(_opponent_row, _combat.opponent)
 	_reconcile_row(_own_row, _combat.own)
+	_layout_region_plates.call_deferred()
 
 
 ## 把一行对齐到 `minions` 里的存活条目：按下标复用同实例的卡片，多余的同步释放。
