@@ -3,6 +3,8 @@
 > 状态：2026-12-10 追加——手牌卷轴改为三档共用，素材从 `<平台>/ui/bg/` 移到包内 `common/ui/bg/`，手机与平板按基准画布等比缩放足迹；见[技术方案](../versions/v0.1/update/2026-12-10-mobile-hand-scroll/technical.md)。
 
 > 状态：底图「材质直通顶部」的口径由 [0008](0008-game-page-outer-rim.md) 修订为四边等宽材质外缘。
+>
+> 状态：2026-12-10 追加——`china_ink` 河道取消长城强制，默认淡墨水面 + 两端远山雾，长城可自由保留；见 [0010](0010-ink-game-page-style-reference.md)。
 
 ## 决策
 

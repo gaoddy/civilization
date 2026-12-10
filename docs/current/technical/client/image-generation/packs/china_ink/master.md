@@ -5,7 +5,7 @@
 
 ## 1. 套图定位
 
-冷灰宣纸与墨晕：墨蓝黑夜空、淡墨远山、朱砂小印、深木卷轴。构图与默认包一致，只换材质与星图；画面保持低对比，不压卡牌与文字。
+冷灰宣纸与墨晕：墨蓝黑夜空、淡墨远山、朱砂小印、深木卷轴。构图与默认包一致，只换材质与星图；画面保持低对比，不压卡牌与文字。对局页各组件的材质语言以整页概念图为准，见[决策 0010](../../../../../../decisions/0010-ink-game-page-style-reference.md)与[对局页出图记录 §5](pages/game/README.md#5-整页风格参考图)。
 
 ## 2. 色板与材质词
 
@@ -16,7 +16,7 @@
 | 星点 | 金 + 朱砂 | muted gold stars, tiny cinnabar accents |
 | 外缘装饰 | 淡墨远山、朱砂小印 | faint distant ink-wash mountains, a small cinnabar seal |
 | 卷轴轴 | 深木 | dark aged wood rods |
-| 河道 | 长城低斜俯视 3/4 | grey stone Great Wall in low three-quarter oblique view, crenellated parapet silhouette, square watchtowers in profile |
+| 河道 | 淡墨水面为主，长城可保留但不强制 | pale ink-wash water band with dry-brush ripple strokes, soft mist and faint distant ink mountains at both ends; a low-contrast Great Wall silhouette is allowed but not required; quiet empty centre |
 
 ## 3. 套图总 prompt
 
@@ -49,6 +49,7 @@ A cohesive UI art suite for a dark strategy board game, Chinese ink-wash dialect
 ## 6. 禁止项
 
 - 对局底图不画长城、河道、台基、分区线、内框或横贯装饰带。
+- 河道不强制长城；可保留低对比长城、远山等水墨剪影，但垛口、敌楼与建筑剪影不得进入中央可读区，也不得与回合、金币、倒计时文字抢注意力。
 - 页面背景不画主体、边框与罗盘；装饰只留外缘。
 - HUD 不烘焙文字与控件；底板中段留安静区。
 - 全部任务无文字、无字母、无数字、无水印、无强发光、无 3D 写实。

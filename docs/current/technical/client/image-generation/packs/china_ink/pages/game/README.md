@@ -161,3 +161,37 @@ A narrow horizontal strip of cool pale grey xuan paper, flat neutral grey #d6d0c
 - 外缘四边视觉等宽、与纸面硬边相接；分区内无主体装饰，河道与分区线不由底图承担。
 - 卷轴展开结束后的三段拼接与整张贴图逐像素一致。
 - 卷轴底部外缘与分区材质底边逐像素一致，展开期间轴与纸面移开处不露出残影或断开的边线。
+
+## 5. 整页风格参考图
+
+> 状态：已生成（2026-12-10，第一版）
+> 用途：`china_ink` 材质组件的风格基准，不是运行时素材；不参与像素与几何验收。
+
+整页概念图把座位栏、商店操作行与 6 槽、河道与三件底板、棋盘 7 槽、英雄行与技能图标、手牌卷轴放在同一屏，供后续组件重出时对齐材质语言。参考图以招募阶段为例；战斗阶段的对手英雄行与随从行复用同一套组件与材质，不另立风格。成品存 `docs/assets/game-page-style/china_ink-reference.png`（2048×1152），决策见[0010](../../../../../../../../decisions/0010-ink-game-page-style-reference.md)。
+
+### 5.1 prompt
+
+```text
+A finished full-screen game board UI concept for a dark strategy card game, Chinese ink-wash dialect, exact 16:9, flat orthographic front view, no perspective, filling the frame edge to edge. The whole screen is one wide rectangular board of cold pale grey xuan paper (#d6d0c2) with soft black ink-wash shading and visible paper fibre, enclosed by a dark ink-blue silk mounting rim about 2.5 percent of the width on all four sides, equal on every edge, with a clean hard edge between rim and paper. Layout, left to right and top to bottom: a narrow vertical seat rail along the left edge, about seven percent of the width, holding eight evenly spaced square seat tiles, each with a plain dark ink-wood frame and a simple inked silhouette portrait, the rail reading as a quiet vertical ink-stone column. The wide central column: at the top, a shop operation row with one small square upgrade plaque on the left, one centered half-length merchant figure in an ink-wood portrait frame, two small square plaques on the right bearing a refresh arrow and a snowflake, and three small capsule buttons floating at the very top right; below it, a row of six tall rectangular cards with ink-black faces and thin muted-gold frames. Below the shop, one horizontal river band about six percent of the board height, running the full width: pale ink-wash water in soft grey tones, a few dry-brush ripple strokes, faint distant ink mountains and mist dissolving at both ends, an empty calm centre; absolutely no wall, no crenellation, no watchtower, no architecture. On the river band, three small interface plaques sit as objects: a narrow ribbon plate at the far left, a small horizontal capsule plate in the centre, and a rectangular plaque at the far right; all in cold xuan paper with thin muted-gold rules, dark aged wood edges and one tiny cinnabar seal each. Below the river, a row of seven tall rectangular cards with ink-black faces and thin muted-gold frames. Below that, a hero row: one square hero portrait card in the exact centre with a dark wood frame, flanked on the right by a row of four small square skill plaques with simple ink symbols. At the bottom, a strip of eight to ten overlapping tall cards resting on one continuous unfolded paper hand-scroll, with dark aged wood rods at both ends and a clean xuan paper centre. Style: Chinese ink-wash and woodcut, single-weight soft black ink outlines, two flat tones per object at most, one soft light from the upper left, generous quiet negative space, muted gold hairlines, tiny cinnabar seal accents, dark ink-blue #12191d, cold grey #d6d0c2, soft black ink, muted gold, little cinnabar. Everything matte and flat; no gradient, no glow, no bloom, no 3D, no bevel, no drop shadow, no bright focal point, no photorealism. Cards are simple dark rectangles with restrained frames, no readable illustration. No text, no letters, no numbers, no words, no logos, no watermark.
+```
+
+### 5.2 出图记录
+
+| 项 | 取值 |
+| --- | --- |
+| 日期 | 2026-12-10 |
+| 模型 | `doubao-seedream-5.5` |
+| 画布 | `16:9`、`quality=2K`（2816×1584） |
+| 背景 / 格式 | `opaque` / `png` |
+| task | `task-unified-1796880608-5caoqvte` |
+| quote | `7f2fee37-5a25-4416-8607-dca63e43ffd3` |
+| client_request_id | `cli-a563829f-b986-41ec-ae29-b6a79dc0f649` |
+| 费用 | 1.904 credits（≈$0.028） |
+| 成品 | `docs/assets/game-page-style/china_ink-reference.png`，由 2816×1584 缩到 2048×1152 |
+
+### 5.3 已知偏差
+
+- 参考图河道左端保留了一小段低对比长城剪影（墙体、垛口、敌楼），属于本方向允许的样例，不是必须照搬的构图；河道组件可保留，也可换成纯水面与远山，按 [hud/tasks.md §4](../../hud/tasks.md) 的新 prompt 单独重出。
+- 纸面带较柔的左上明暗过渡，手牌卷轴轴有轻微圆柱明暗；这两项都不进入目标，重出组件时按[决策 0010](../../../../../../../../decisions/0010-ink-game-page-style-reference.md)的硬参数执行（纸面均匀、轴为扁平平涂）。
+- 四边外缘在参考图里不严格等宽，底边被卷轴压住；外缘几何以[决策 0008](../../../../../../../../decisions/0008-game-page-outer-rim.md)与底图实测为准。
+- 卡面为空黑矩形加淡剪影，只用于表达占比；真实卡面按[决策 0002](../../../../../../../../decisions/0002-card-art-direction.md)的时代方言，不在本图统一范围。

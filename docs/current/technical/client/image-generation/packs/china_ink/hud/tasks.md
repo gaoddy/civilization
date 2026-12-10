@@ -1,6 +1,6 @@
 # china_ink HUD 任务
 
-> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 由俯视走道改为低斜俯视 3/4 并重出
+> 状态：已实现；金币 prompt 于 2026-12-10 调整（胶囊四边渐变、图标主题化），回合 prompt 与图于 2026-12-10 补齐并重出，操作图标与方形边框于 2026-12-10 按四包 4×4 图重出（整块不透明方底牌，记录见[资源包](../../README.md) §2.1.1）；四件底板已于 2026-12-10 按四包 4×4 图重出（水墨金币单独重出）；河道于 2026-12-10 取消长城强制，改为淡墨水面为主、长城可自由保留，新 prompt 已就绪、素材可选重出
 > 范围：水墨包 HUD 的五次出图任务。槽位与组件回退见[纹理登记册](../../../../textures.md) §1.4。
 
 ## 参数
@@ -84,11 +84,15 @@ A 1x2 grid sheet of two separate game aiming UI assets on one wide canvas, isola
 
 ## 4. 河道（16:9 长条）
 
+> 2026-12-10 方向变更：不再强制长城低斜俯视 3/4；默认淡墨水面 + 两端远山雾，长城可保留也可换成纯水面，由美术自由发挥。垛口、敌楼与建筑剪影不得进入中央可读区，也不得与回合、金币、倒计时文字抢注意力。原因与硬参数见[决策 0010](../../../../../../../decisions/0010-ink-game-page-style-reference.md)。现有 `river_band.png` 仍是旧版长城条，可保留；要换方向时按本 prompt 重出。
+
 ```text
-A single straight horizontal Great Wall band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. View: a low three-quarter oblique view from the front, slightly above the walkway, never a top-down plan view and never a high aerial view; the wall is seen in gentle foreshortening. Along the top edge of the band the crenellated parapet reads as a broken silhouette with visible merlon faces; below the parapet a shallow strip of grey stone wall face is visible, then the walkway. One plain square watchtower near the left end and one near the right end, seen in the same low oblique profile from the side, not from directly above. No vanishing point, no strong perspective, no elevation drama, no deep shadow depth; keep the band graphic and flat. Ink-wash style: cold pale grey xuan paper tonality, soft black ink shading, weathered limestone, tiny cinnabar accents. Quiet empty middle of the walkway for UI text, no objects, no people, no flags, no weapons, no text, no letters, no numbers, no UI, no icons, no figures, no creatures, no bright glow. Seamlessly repeatable left to right, crisp clean cut-out edges, no shadow, no glow, no ground, no background texture. Style: cold pale grey xuan paper, soft black ink wash, tiny cinnabar red accents, quiet ink-painting.
+A single straight horizontal ink-wash river band for a dark strategy board game UI, isolated on a flat uniform pure green background (#00ff00) that fills the whole image above and below the band. Exact 16:9. The band runs perfectly horizontally across the full width and occupies about one eighth of the image height, centered vertically. The band is calm pale ink-wash water in soft grey tones on cold xuan paper tonality: a few long dry-brush ripple strokes, thin horizontal ink hairlines, soft mist gathering at both ends, and faint distant ink-wash mountain silhouettes dissolving into the paper at the far left and far right; the central half stays quiet, even and almost empty for UI text. A low-contrast distant Great Wall silhouette with soft crenellations may sit near one or both ends, but it is optional and must stay outside the central readable half, soft and low-contrast, never a focal point; no watchtower, pavilion, bridge or boat inside the central half, no figures, no flags, no weapons. Quiet empty middle, no bright focal point. No text, no letters, no numbers, no UI, no icons, no creatures. Seamlessly repeatable left to right, crisp clean cut-out edges against the green background, no shadow, no glow, no ground, no background texture. Style: cold pale grey xuan paper, soft black ink wash, tiny cinnabar red accents at the far ends only, quiet ink-painting.
 ```
 
-出图记录（2026-12-10，`doubao-seedream-5.5`，`16:9`、`quality=2K`（2816×1584），`background=opaque`，`output_format=png`）：`task-unified-1796877183-lpew6y3i`，1.904 credits；抠绿后按 alpha 收紧缩放到 1408×96。
+出图：按上面 prompt 生成后，抠绿并按 alpha 收紧缩放到 1408×96，覆盖 `client/assets/packs/china_ink/common/ui/hud/river_band.png`；随后 `make asset-compress`、`make client-import`，并更新需求列表与纹理登记册。
+
+旧版记录（2026-12-10，长城方向，已被上方自由方向取代；`doubao-seedream-5.5`，`16:9`、`quality=2K`（2816×1584），`background=opaque`，`output_format=png`）：`task-unified-1796877183-lpew6y3i`，1.904 credits；抠绿后按 alpha 收紧缩放到 1408×96。
 
 ## 5. 数字图集（4×3）
 

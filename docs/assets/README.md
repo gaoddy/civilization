@@ -1,6 +1,6 @@
 # 素材原始文件
 
-> 用途：美术与 UI 设计参考用的刻线矢量源，供卡面与界面「单线平涂版画」方向取材。素材不进入客户端运行时，也不在纹理登记册中占槽位。
+> 用途：美术与 UI 设计参考用的刻线矢量源与风格概念图，供卡面与界面「单线平涂版画」方向取材。素材不进入客户端运行时，也不在纹理登记册中占槽位。
 
 ## 目录
 
@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | [golden-record/](golden-record/) | 旅行者金唱片封面刻线的矢量重绘，7 个图组 + 整盘 | CC BY-SA 4.0 |
 | [pioneer-plaque/](pioneer-plaque/) | 先锋号金属板（Pioneer plaque）五个子元素的清理线稿与原始文件 | 公有领域 |
+| [game-page-style/](game-page-style/) | 对局页整页风格基准概念图，按资源包分文件 | 项目自有 |
 
 两套素材都是白线透明底的 SVG，可直接在设计软件或 Godot 中着色、缩放；`preview/` 下是按深底（`#0a0d12`）合成的浏览用 PNG，只看效果，不作为素材使用。
 
@@ -62,6 +63,17 @@
 
 - NASA 先锋板由美国政府雇员创作，属公有领域（PD-USGov）。矢量重绘来自 Wikimedia Commons（作者 Mysid 与 Jossifresco，均标注公有领域），随游戏分发无署名与同协议义务。
 - 建议在致谢页写一行「Pioneer plaque imagery: NASA / public domain」，属礼节而非要求。
+
+## 对局页风格基准 `game-page-style/`
+
+| 文件 | 内容 | 尺寸 |
+| --- | --- | --- |
+| `china_ink-reference.png` | 水墨包对局页整页概念图：座位栏、商店操作行与 6 槽、河道与三件底板、棋盘 7 槽、英雄行与技能图标、手牌卷轴 | 2048×1152 |
+
+- 用途：`china_ink` 材质组件的风格基准，后续重出底图、座位栏框、卷轴、底板、图标、边框、指向与区域提示时并排对齐；不进入运行时。图以招募阶段为例，战斗阶段的对手行复用同一套组件与材质。
+- 不是像素与几何验收依据：布局、尺寸与分区以[对局页](../current/product/ui/pages/game.md)和 `make ui-wireframe PAGE=game` 为准；卡面按[卡面美术方向](../decisions/0002-card-art-direction.md)的时代方言，不在本图统一范围。
+- 参考图河道保留了一小段低对比长城剪影，是本方向的允许样例，不是必须照搬的构图；河道可保留，也可换成纯水面与远山，按[水墨 HUD 任务 §4](../current/technical/client/image-generation/packs/china_ink/hud/tasks.md)的新 prompt 单独重出。
+- 决策与硬参数见[决策 0010](../decisions/0010-ink-game-page-style-reference.md)，生成记录与 prompt 见[对局页出图记录 §5](../current/technical/client/image-generation/packs/china_ink/pages/game/README.md)。
 
 ## 使用约定
 

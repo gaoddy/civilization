@@ -73,7 +73,7 @@
 | china-ink-hud-frame | `client/assets/packs/china_ink/common/ui/hud/frame.png` | 1 | 全平台 | 256×256 | 2×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-aim-arrow | `client/assets/packs/china_ink/common/ui/hud/aim_arrow.png` | 1 | 全平台 | 256×128 | 1×2 拼图 | 裁切后缩放 | 朱砂箭头 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-aim-frame | `client/assets/packs/china_ink/common/ui/hud/aim_target_frame.png` | 1 | 全平台 | 384×384 | 1×2 拼图 | 裁切后缩放 | 中心透明 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
-| china-ink-hud-river | `client/assets/packs/china_ink/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K | 抠绿后收紧 | 长城低斜俯视 3/4，中段安静 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
+| china-ink-hud-river | `client/assets/packs/china_ink/common/ui/hud/river_band.png` | 1 | 全平台 | 1408×96 | 16:9 2K | 抠绿后收紧 | 淡墨水面，可含远山/长城剪影，中段安静 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-digits | `client/assets/packs/china_ink/common/ui/hud/digits.png` | 1 | 全平台 | 512×528 | 4×3 拼图 | 抠绿后按格裁切 | 单色遮罩 | 拼图裁切 | 已生成 | [hud/tasks.md](packs/china_ink/hud/tasks.md) |
 | china-ink-hud-shop-region | `client/assets/packs/china_ink/common/ui/hud/shop_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/china_ink/pages/game/README.md) §2.6 |
 | china-ink-hud-board-region | `client/assets/packs/china_ink/common/ui/hud/board_region.png` | 1 | 全平台 | 928×158 | 3328×632 | 4× → 832×158；再左右各补 48px | 卡区 832 居中；上下 6px 露边；中央透明 | 派生生成 | 已生成 | [game/README.md](packs/china_ink/pages/game/README.md) §2.6 |
