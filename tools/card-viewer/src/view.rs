@@ -1,10 +1,11 @@
-//! 卡牌查看界面：顶部连接栏、卡牌/技能页签、索引与详情。
+//! 卡牌查看界面：紧凑控制台布局，卡牌/技能页签与详情内页签。
 
 use rune::tok::{self, Theme, type_};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, SurfaceFit, col, el, row, text, text_input};
 use serde_json::Value;
 
-use crate::{Face, State, Tab, api};
+use crate::api;
+use crate::{DetailTab, Face, ROW_H, State, Tab};
 
 const CARD_FIELDS: [(&str, &str); 9] = [
     ("类型", "card_type"),
@@ -25,32 +26,31 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let (width, _) = cx.window_size();
     let wide = width >= 760.0;
     let touch = cx.touch_controls();
-    let control_h = if touch { 44.0 } else { 34.0 };
-    let row_h = if touch { 54.0 } else { 48.0 };
+    let control_h = if touch { 44.0 } else { 32.0 };
     let bottom_pad = bottom.max(cx.keyboard_inset());
 
     let body = match s.tab {
-        Tab::Cards => cards_page(s, &theme, wide, dark, control_h, row_h),
-        Tab::Skills => skills_page(s, &theme, wide, dark, control_h, row_h),
+        Tab::Cards => cards_page(s, &theme, wide, dark, control_h),
+        Tab::Skills => skills_page(s, &theme, wide, dark, control_h),
     };
 
     col()
         .w_full()
         .h_full()
-        .pt(12.0 + top)
-        .pr(12.0 + right)
-        .pb(12.0 + bottom_pad)
-        .pl(12.0 + left_inset)
-        .gap(8.0)
+        .pt(10.0 + top)
+        .pr(10.0 + right)
+        .pb(10.0 + bottom_pad)
+        .pl(10.0 + left_inset)
+        .gap(6.0)
         .fill(theme.bg)
         .child(header(s, &theme, wide, control_h, dark))
         .child(
             row()
                 .w_full()
-                .gap(10.0)
+                .justify_between()
                 .center_y()
                 .child(tabs(s, &theme, dark))
-                .child(status_line(s, &theme, dark)),
+                .child(status_line(s, &theme, dark, wide)),
         )
         .child(body)
 }
@@ -65,9 +65,9 @@ fn header(s: &State, theme: &Theme, wide: bool, control_h: f32, dark: bool) -> E
         .on_edit(|s: &mut State| &mut s.url)
         .grow(1.0)
         .min_h(control_h)
-        .px(12.0)
-        .py(6.0)
-        .radius(10.0)
+        .px(10.0)
+        .py(4.0)
+        .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
 
@@ -77,9 +77,9 @@ fn header(s: &State, theme: &Theme, wide: bool, control_h: f32, dark: bool) -> E
         .font(type_::LABEL)
         .color(tok::accent(0, dark))
         .min_h(control_h)
-        .px(18.0)
-        .py(6.0)
-        .radius(10.0)
+        .px(14.0)
+        .py(4.0)
+        .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
     if !s.loading {
@@ -99,7 +99,7 @@ fn header(s: &State, theme: &Theme, wide: bool, control_h: f32, dark: bool) -> E
 
 fn tabs(s: &State, theme: &Theme, dark: bool) -> El {
     row()
-        .gap(6.0)
+        .gap(4.0)
         .child(tab_button(
             "卡牌",
             "tab-cards",
@@ -131,9 +131,9 @@ fn tab_button(
         .key(key)
         .font(type_::LABEL)
         .color(if active { accent } else { theme.text_secondary })
-        .px(14.0)
-        .py(6.0)
-        .radius(8.0)
+        .px(12.0)
+        .py(5.0)
+        .radius(7.0)
         .fill(if active { theme.card } else { theme.bg })
         .border(
             1.0,
@@ -146,15 +146,29 @@ fn tab_button(
         .on_press(on_press)
 }
 
-fn status_line(s: &State, theme: &Theme, dark: bool) -> El {
+fn status_line(s: &State, theme: &Theme, dark: bool, wide: bool) -> El {
     let (message, color) = match &s.error {
         Some(error) => (format!("错误：{error}"), tok::accent(2, dark)),
-        None => (s.status.clone(), theme.text_secondary),
+        None if wide => (s.status.clone(), theme.text_secondary),
+        None => {
+            let cards = s
+                .card_total
+                .map_or_else(|| "…".to_string(), |total| format!("{total}卡"));
+            let skills = s
+                .skill_total
+                .map_or_else(|| "…".to_string(), |total| format!("{total}技"));
+            (format!("{cards} · {skills}"), theme.text_secondary)
+        }
     };
-    text(message).font(type_::LABEL).color(color)
+    text(message)
+        .font(type_::LABEL)
+        .color(color)
+        .max_lines(1)
+        .grow(1.0)
+        .pl(12.0)
 }
 
-fn cards_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32, row_h: f32) -> El {
+fn cards_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32) -> El {
     let search = text_input(&s.card_query, type_::BODY)
         .key("search-cards")
         .label("搜索卡牌")
@@ -166,33 +180,49 @@ fn cards_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32, 
             &mut s.card_query
         })
         .min_h(control_h)
-        .px(12.0)
-        .py(6.0)
-        .radius(10.0)
+        .px(10.0)
+        .py(4.0)
+        .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
 
-    let filters = filter_chips(s, theme, dark);
-    let list_view = col()
-        .scroll(ScrollSpec::default())
-        .grow(1.0)
-        .shrink()
-        .min_h(0.0)
-        .child(card_list(s, theme, row_h));
-    let mut left = col()
-        .w_full()
-        .gap(6.0)
-        .child(search)
-        .child(filters)
-        .child(list_view);
-    if wide {
-        left = left.w(380.0).h_full();
+    let chips = filter_chips(s, theme, dark);
+    let toolbar = if wide {
+        row()
+            .w_full()
+            .gap(6.0)
+            .center_y()
+            .child(search.grow(1.0))
+            .child(chips)
     } else {
-        left = left.h(300.0);
-    }
+        col().w_full().gap(4.0).child(search.w_full()).child(chips)
+    };
 
-    let detail = card_detail_pane(s, theme, wide);
-    split(left, detail, wide)
+    let left = col()
+        .w_full()
+        .gap(4.0)
+        .child(list_header(wide, "名称", "id", "费 · 攻/血", theme))
+        .child(
+            col()
+                .key("card-list-scroll")
+                .scroll(ScrollSpec::default())
+                .grow(1.0)
+                .shrink()
+                .min_h(0.0)
+                .child(card_list(s, theme, wide)),
+        );
+    let left = if wide {
+        left.w(430.0).h_full()
+    } else {
+        left.h(260.0)
+    };
+
+    col()
+        .w_full()
+        .grow(1.0)
+        .gap(6.0)
+        .child(toolbar)
+        .child(split(left, card_detail_pane(s, theme, wide), wide))
 }
 
 fn filter_chips(s: &State, theme: &Theme, dark: bool) -> El {
@@ -200,18 +230,17 @@ fn filter_chips(s: &State, theme: &Theme, dark: bool) -> El {
     let scientist = s.card_filters.scientist;
     let shop = s.card_filters.in_shop_pool;
     let (scientist_label, scientist_next) = match scientist {
-        None => ("科学家：全部", Some(true)),
-        Some(true) => ("科学家：是", Some(false)),
-        Some(false) => ("科学家：否", None),
+        None => ("科学家", Some(true)),
+        Some(true) => ("科学家 ✓", Some(false)),
+        Some(false) => ("科学家 ✕", None),
     };
     let (shop_label, shop_next) = match shop {
-        None => ("商店池：全部", Some(true)),
-        Some(true) => ("商店池：是", Some(false)),
-        Some(false) => ("商店池：否", None),
+        None => ("商店池", Some(true)),
+        Some(true) => ("商店池 ✓", Some(false)),
+        Some(false) => ("商店池 ✕", None),
     };
     row()
-        .w_full()
-        .gap(6.0)
+        .gap(4.0)
         .scroll_x()
         .child(chip(
             "全部",
@@ -276,9 +305,9 @@ fn chip(
     text(label.to_string())
         .font(type_::LABEL)
         .color(if active { accent } else { theme.text_secondary })
-        .px(10.0)
-        .py(4.0)
-        .radius(7.0)
+        .px(8.0)
+        .py(3.0)
+        .radius(6.0)
         .fill(if active { theme.card } else { theme.bg })
         .border(
             1.0,
@@ -291,16 +320,39 @@ fn chip(
         .on_press(on_press)
 }
 
-fn card_list(s: &State, theme: &Theme, row_h: f32) -> El {
+fn list_header(wide: bool, name: &str, id: &str, stats: &str, theme: &Theme) -> El {
+    let mut header = row().w_full().gap(8.0).px(8.0).py(2.0).child(
+        text(name.to_string())
+            .font(type_::SECTION)
+            .color(theme.text_secondary)
+            .grow(1.0),
+    );
+    if wide {
+        header = header.child(
+            text(id.to_string())
+                .font(type_::SECTION)
+                .color(theme.text_secondary)
+                .w(170.0),
+        );
+    }
+    header.child(
+        text(stats.to_string())
+            .font(type_::SECTION)
+            .color(theme.text_secondary)
+            .w(92.0),
+    )
+}
+
+fn card_list(s: &State, theme: &Theme, wide: bool) -> El {
     let theme = *theme;
     col()
         .key("card-rows")
         .w_full()
-        .gap(2.0)
+        .gap(1.0)
         .growth(GrowthSpec::default())
         .virtual_rows(
             s.card_items.len(),
-            row_h,
+            ROW_H,
             move |s: &State, index| {
                 format!("card-{}", api::text_field(&s.card_items[index], "id")).into()
             },
@@ -308,89 +360,89 @@ fn card_list(s: &State, theme: &Theme, row_h: f32) -> El {
                 let item = &s.card_items[index];
                 let id = api::text_field(item, "id");
                 let name = api::text_field(item, "name");
-                let line = card_row_line(item);
+                let stats = card_stats(item);
                 let selected = s.selected_card.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                col()
+                let mut line = row()
                     .w_full()
-                    .px(10.0)
-                    .py(6.0)
-                    .gap(2.0)
-                    .radius(6.0)
+                    .h(ROW_H)
+                    .px(8.0)
+                    .gap(8.0)
+                    .center_y()
+                    .radius(4.0)
                     .fill(if selected { theme.card } else { theme.bg })
                     .on_press(move |s: &mut State| s.select_card(&press_id))
-                    .child(text(name).font(type_::BODY).color(theme.text))
-                    .child(text(line).font(type_::LABEL).color(theme.text_secondary))
+                    .child(
+                        text(name)
+                            .font(type_::BODY)
+                            .color(theme.text)
+                            .grow(1.0)
+                            .max_lines(1),
+                    );
+                if wide {
+                    line = line.child(
+                        text(id)
+                            .font(type_::MONO_CAPTION.mono())
+                            .color(theme.text_secondary)
+                            .w(170.0)
+                            .max_lines(1),
+                    );
+                }
+                line.child(
+                    text(stats)
+                        .font(type_::LABEL)
+                        .color(theme.text_secondary)
+                        .w(92.0),
+                )
             },
         )
 }
 
-fn card_row_line(item: &Value) -> String {
-    let id = api::text_field(item, "id");
-    let card_type = api::display_field(item, "card_type");
-    let era = api::display_field(item, "era");
+fn card_stats(item: &Value) -> String {
     let cost = api::display_field(item, "display_cost");
-    let attack = api::display_field(item, "attack");
-    let health = api::display_field(item, "health");
-    format!("{id} · {card_type} · {era} · 费{cost} 攻{attack} 血{health}")
+    match (item.get("attack"), item.get("health")) {
+        (Some(Value::Number(attack)), Some(Value::Number(health))) => {
+            format!("费{cost} · {attack}/{health}")
+        }
+        _ => format!("费{cost}"),
+    }
 }
 
 fn card_detail_pane(s: &State, theme: &Theme, wide: bool) -> El {
-    let face_height = if wide { 220.0 } else { 170.0 };
+    let face_size = if wide { (96.0, 118.0) } else { (76.0, 94.0) };
     let face = match &s.face {
         Face::Image(pixels) => el()
             .key("card-face")
-            .w_full()
-            .h(face_height)
-            .radius(10.0)
+            .w(face_size.0)
+            .h(face_size.1)
+            .radius(8.0)
             .pixels_fit(pixels, SurfaceFit::Fill),
-        Face::Loading => placeholder("加载卡面…", theme, face_height),
-        Face::Missing => placeholder("无卡面", theme, face_height),
-        Face::None => placeholder("选择一张卡牌", theme, face_height),
+        Face::Loading => small_placeholder("加载中", theme, face_size),
+        Face::Missing => small_placeholder("无卡面", theme, face_size),
+        Face::None => small_placeholder("未选择", theme, face_size),
     };
 
-    let mut body = col().key("card-detail").w_full().gap(8.0).child(face);
+    let mut body = col().key("card-detail").w_full().gap(8.0);
     if let Some(detail) = &s.card_detail {
         let card = api::detail_card(detail);
         let id = api::text_field(card, "id");
-        body = body
-            .child(
-                text(api::text_field(card, "name"))
-                    .font(type_::TITLE)
-                    .color(theme.text),
-            )
-            .child(
-                text(format!("{id} · 语言 {} · 版本 {}", s.locale, s.version))
-                    .font(type_::LABEL)
-                    .color(theme.text_secondary),
-            );
-        for (label, key) in CARD_FIELDS {
-            body = body.child(field_row(label, &api::display_field(card, key), theme));
-        }
-        body = body.child(field_row("玩法", &api::play_text(card), theme));
-        if let Some(introduction) = card.get("introduction").and_then(Value::as_str) {
-            body = body.child(section_title("英雄介绍", theme)).child(
-                text(introduction.to_string())
-                    .font(type_::BODY)
-                    .color(theme.text),
-            );
-        }
         let skills = detail
             .get("skills")
             .and_then(Value::as_array)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        if !skills.is_empty() {
-            body = body.child(section_title("技能", theme));
-            for skill in skills {
-                body = body.child(skill_block(skill, theme));
-            }
-        }
-        body = body.child(section_title("原始 JSON", theme)).child(
-            text(s.card_detail_json.clone())
-                .font(type_::MONO_CAPTION.mono())
-                .color(theme.text_secondary),
-        );
+        body = body.child(card_header(card, &id, s, theme, face, skills.len(), wide));
+        body = body.child(detail_tabs(
+            s.card_detail_tab,
+            Tab::Cards,
+            theme,
+            |s, tab| s.switch_detail_tab(tab),
+        ));
+        body = body.child(match s.card_detail_tab {
+            DetailTab::Overview => card_overview(card, theme),
+            DetailTab::Skills => card_skills(skills, theme),
+            DetailTab::Json => json_block(&s.card_detail_json, theme),
+        });
     } else if s.selected_card.is_some() {
         body = body.child(
             text("加载详情…")
@@ -398,11 +450,7 @@ fn card_detail_pane(s: &State, theme: &Theme, wide: bool) -> El {
                 .color(theme.text_secondary),
         );
     } else {
-        body = body.child(
-            text("连接服务器后，在左侧选择一张卡牌。")
-                .font(type_::BODY)
-                .color(theme.text_secondary),
-        );
+        body = body.child(detail_hint(s, "卡牌", theme));
     }
 
     col()
@@ -414,7 +462,156 @@ fn card_detail_pane(s: &State, theme: &Theme, wide: bool) -> El {
         .child(body)
 }
 
-fn skills_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32, row_h: f32) -> El {
+fn card_header(
+    card: &Value,
+    id: &str,
+    s: &State,
+    theme: &Theme,
+    face: El,
+    skill_count: usize,
+    wide: bool,
+) -> El {
+    let name = api::text_field(card, "name");
+    let mut meta = col()
+        .grow(1.0)
+        .gap(4.0)
+        .child(text(name).font(type_::TITLE).color(theme.text).max_lines(1));
+    let mut info = row().gap(8.0).center_y();
+    if wide {
+        info = info.child(
+            text(id.to_string())
+                .font(type_::MONO_CAPTION.mono())
+                .color(theme.text_secondary)
+                .max_lines(1),
+        );
+    }
+    info = info.child(
+        text(s.locale.clone())
+            .font(type_::LABEL)
+            .color(theme.text_secondary),
+    );
+    meta = meta.child(info);
+    meta = meta.child(stat_chips(card, skill_count, theme));
+    row().w_full().gap(12.0).child(face).child(meta)
+}
+
+fn stat_chips(card: &Value, skill_count: usize, theme: &Theme) -> El {
+    let cost = api::display_field(card, "display_cost");
+    let attack = api::display_field(card, "attack");
+    let health = api::display_field(card, "health");
+    let level = api::display_field(card, "level");
+    let mut chips = row().gap(4.0).scroll_x();
+    for label in [
+        format!("费 {cost}"),
+        format!("攻 {attack}"),
+        format!("血 {health}"),
+        format!("级 {level}"),
+        format!("技能 {skill_count}"),
+    ] {
+        chips = chips.child(stat_chip(&label, theme));
+    }
+    chips
+}
+
+fn stat_chip(label: &str, theme: &Theme) -> El {
+    text(label.to_string())
+        .font(type_::LABEL)
+        .color(theme.text_secondary)
+        .px(7.0)
+        .py(2.0)
+        .radius(5.0)
+        .fill(theme.card)
+}
+
+fn detail_tabs(
+    current: DetailTab,
+    page: Tab,
+    theme: &Theme,
+    on_pick: impl Fn(&mut State, DetailTab) + Copy + 'static,
+) -> El {
+    let second = match page {
+        Tab::Cards => ("技能", DetailTab::Skills, "detail-skills"),
+        Tab::Skills => ("效果", DetailTab::Skills, "detail-effects"),
+    };
+    row()
+        .gap(4.0)
+        .child(detail_tab_button(
+            "概览",
+            "detail-overview",
+            current == DetailTab::Overview,
+            theme,
+            move |s: &mut State| on_pick(s, DetailTab::Overview),
+        ))
+        .child(detail_tab_button(
+            second.0,
+            second.2,
+            current == DetailTab::Skills,
+            theme,
+            move |s: &mut State| on_pick(s, second.1),
+        ))
+        .child(detail_tab_button(
+            "JSON",
+            "detail-json",
+            current == DetailTab::Json,
+            theme,
+            move |s: &mut State| on_pick(s, DetailTab::Json),
+        ))
+}
+
+fn detail_tab_button(
+    label: &str,
+    key: &str,
+    active: bool,
+    theme: &Theme,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    text(label)
+        .key(key)
+        .font(type_::LABEL)
+        .color(if active {
+            theme.text
+        } else {
+            theme.text_secondary
+        })
+        .px(10.0)
+        .py(3.0)
+        .radius(6.0)
+        .fill(if active { theme.card } else { theme.bg })
+        .border(1.0, theme.card_border)
+        .on_press(on_press)
+}
+
+fn card_overview(card: &Value, theme: &Theme) -> El {
+    let mut body = col().w_full().gap(2.0);
+    for (label, key) in CARD_FIELDS {
+        body = body.child(field_row(label, &api::display_field(card, key), theme));
+    }
+    body = body.child(field_row("玩法", &api::play_text(card), theme));
+    if let Some(introduction) = card.get("introduction").and_then(Value::as_str) {
+        body = body.child(section_title("英雄介绍", theme)).child(
+            text(introduction.to_string())
+                .font(type_::BODY)
+                .color(theme.text)
+                .wrap_anywhere(),
+        );
+    }
+    body
+}
+
+fn card_skills(skills: &[Value], theme: &Theme) -> El {
+    if skills.is_empty() {
+        return text("该卡没有技能。")
+            .font(type_::BODY)
+            .color(theme.text_secondary);
+    }
+    let mut body = col().w_full().gap(6.0);
+    for skill in skills {
+        body = body.child(skill_block(skill, theme));
+    }
+    body
+}
+
+fn skills_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32) -> El {
     let search = text_input(&s.skill_query, type_::BODY)
         .key("search-skills")
         .label("搜索技能")
@@ -426,39 +623,54 @@ fn skills_page(s: &State, theme: &Theme, wide: bool, dark: bool, control_h: f32,
             &mut s.skill_query
         })
         .min_h(control_h)
-        .px(12.0)
-        .py(6.0)
-        .radius(10.0)
+        .px(10.0)
+        .py(4.0)
+        .radius(8.0)
         .fill(theme.card)
         .border(1.0, theme.card_border);
 
-    let list_view = col()
-        .scroll(ScrollSpec::default())
-        .grow(1.0)
-        .shrink()
-        .min_h(0.0)
-        .child(skill_list(s, theme, row_h));
-    let mut left = col().w_full().gap(6.0).child(search).child(list_view);
-    if wide {
-        left = left.w(380.0).h_full();
+    let left = col()
+        .w_full()
+        .gap(4.0)
+        .child(list_header(wide, "名称", "id", "关键词", theme))
+        .child(
+            col()
+                .key("skill-list-scroll")
+                .scroll(ScrollSpec::default())
+                .grow(1.0)
+                .shrink()
+                .min_h(0.0)
+                .child(skill_list(s, theme, wide)),
+        );
+    let left = if wide {
+        left.w(430.0).h_full()
     } else {
-        left = left.h(300.0);
-    }
+        left.h(260.0)
+    };
 
-    let detail = skill_detail_pane(s, theme);
-    split(left, detail, wide)
+    let search_row = if wide {
+        row().w_full().child(row().w(460.0).child(search.grow(1.0)))
+    } else {
+        row().w_full().child(search.w_full())
+    };
+    col()
+        .w_full()
+        .grow(1.0)
+        .gap(6.0)
+        .child(search_row)
+        .child(split(left, skill_detail_pane(s, theme), wide))
 }
 
-fn skill_list(s: &State, theme: &Theme, row_h: f32) -> El {
+fn skill_list(s: &State, theme: &Theme, wide: bool) -> El {
     let theme = *theme;
     col()
         .key("skill-rows")
         .w_full()
-        .gap(2.0)
+        .gap(1.0)
         .growth(GrowthSpec::default())
         .virtual_rows(
             s.skill_items.len(),
-            row_h,
+            ROW_H,
             move |s: &State, index| {
                 format!("skill-{}", api::text_field(&s.skill_items[index], "id")).into()
             },
@@ -467,19 +679,40 @@ fn skill_list(s: &State, theme: &Theme, row_h: f32) -> El {
                 let id = api::text_field(item, "id");
                 let name = api::text_field(item, "name");
                 let keyword = api::display_field(item, "keyword");
-                let line = format!("{id} · {keyword}");
                 let selected = s.selected_skill.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                col()
+                let mut line = row()
                     .w_full()
-                    .px(10.0)
-                    .py(6.0)
-                    .gap(2.0)
-                    .radius(6.0)
+                    .h(ROW_H)
+                    .px(8.0)
+                    .gap(8.0)
+                    .center_y()
+                    .radius(4.0)
                     .fill(if selected { theme.card } else { theme.bg })
                     .on_press(move |s: &mut State| s.select_skill(&press_id))
-                    .child(text(name).font(type_::BODY).color(theme.text))
-                    .child(text(line).font(type_::LABEL).color(theme.text_secondary))
+                    .child(
+                        text(name)
+                            .font(type_::BODY)
+                            .color(theme.text)
+                            .grow(1.0)
+                            .max_lines(1),
+                    );
+                if wide {
+                    line = line.child(
+                        text(id)
+                            .font(type_::MONO_CAPTION.mono())
+                            .color(theme.text_secondary)
+                            .w(200.0)
+                            .max_lines(1),
+                    );
+                }
+                line.child(
+                    text(keyword)
+                        .font(type_::LABEL)
+                        .color(theme.text_secondary)
+                        .w(92.0)
+                        .max_lines(1),
+                )
             },
         )
 }
@@ -489,68 +722,45 @@ fn skill_detail_pane(s: &State, theme: &Theme) -> El {
     if let Some(detail) = &s.skill_detail {
         let skill = detail.get("skill").unwrap_or(detail);
         let id = api::text_field(skill, "id");
-        body = body
-            .child(
-                text(api::text_field(skill, "name"))
-                    .font(type_::TITLE)
-                    .color(theme.text),
-            )
-            .child(
-                text(format!("{id} · 语言 {} · 版本 {}", s.locale, s.version))
-                    .font(type_::LABEL)
-                    .color(theme.text_secondary),
-            )
-            .child(field_row(
-                "关键词",
-                &api::display_field(skill, "keyword"),
-                theme,
-            ))
-            .child(field_row("费用", &api::display_field(skill, "cost"), theme))
-            .child(field_row(
-                "每回合次数",
-                &api::display_field(skill, "uses_per_turn"),
-                theme,
-            ));
-        let plain = api::text_field(skill, "text");
-        if !plain.is_empty() {
-            body = body.child(text(plain.clone()).font(type_::BODY).color(theme.text));
-        }
-        if let Some(golden) = skill.get("text_golden").and_then(Value::as_str)
-            && golden != plain
-        {
-            body = body.child(
-                text(format!("金色：{golden}"))
-                    .font(type_::BODY)
-                    .color(tok::accent(0, true)),
-            );
-        }
-        if let Some(effects) = skill.get("effects") {
-            body = body.child(section_title("效果", theme)).child(
-                text(api::pretty(effects))
-                    .font(type_::MONO_CAPTION.mono())
-                    .color(theme.text_secondary),
-            );
-        }
-        if let Some(cards) = detail.get("cards").and_then(Value::as_array)
-            && !cards.is_empty()
-        {
-            body = body.child(section_title("引用卡牌", theme));
-            for card in cards {
-                let card_id = api::text_field(card, "id");
-                let press_id = card_id.clone();
-                body = body.child(
-                    text(api::text_field(card, "name"))
-                        .font(type_::LABEL)
-                        .color(tok::accent(0, true))
-                        .on_press(move |s: &mut State| s.open_card(&press_id)),
-                );
-            }
-        }
-        body = body.child(section_title("原始 JSON", theme)).child(
-            text(s.skill_detail_json.clone())
+        let mut header = col().w_full().gap(4.0).child(
+            text(api::text_field(skill, "name"))
+                .font(type_::TITLE)
+                .color(theme.text)
+                .max_lines(1),
+        );
+        header = header.child(
+            text(format!("{id} · {}", s.locale))
                 .font(type_::MONO_CAPTION.mono())
                 .color(theme.text_secondary),
         );
+        header = header.child(
+            row()
+                .gap(4.0)
+                .child(stat_chip(
+                    &format!("关键词 {}", api::display_field(skill, "keyword")),
+                    theme,
+                ))
+                .child(stat_chip(
+                    &format!("费用 {}", api::display_field(skill, "cost")),
+                    theme,
+                ))
+                .child(stat_chip(
+                    &format!("每回合 {}", api::display_field(skill, "uses_per_turn")),
+                    theme,
+                )),
+        );
+        body = body.child(header);
+        body = body.child(detail_tabs(
+            s.skill_detail_tab,
+            Tab::Skills,
+            theme,
+            |s, tab| s.switch_detail_tab(tab),
+        ));
+        body = body.child(match s.skill_detail_tab {
+            DetailTab::Overview => skill_overview(skill, detail, theme),
+            DetailTab::Skills => skill_effects(skill, theme),
+            DetailTab::Json => json_block(&s.skill_detail_json, theme),
+        });
     } else if s.selected_skill.is_some() {
         body = body.child(
             text("加载详情…")
@@ -558,11 +768,7 @@ fn skill_detail_pane(s: &State, theme: &Theme) -> El {
                 .color(theme.text_secondary),
         );
     } else {
-        body = body.child(
-            text("连接服务器后，在左侧选择一个技能。")
-                .font(type_::BODY)
-                .color(theme.text_secondary),
-        );
+        body = body.child(detail_hint(s, "技能", theme));
     }
 
     col()
@@ -574,45 +780,102 @@ fn skill_detail_pane(s: &State, theme: &Theme) -> El {
         .child(body)
 }
 
-fn split(left: El, detail: El, wide: bool) -> El {
-    if wide {
-        row()
-            .w_full()
-            .grow(1.0)
-            .gap(12.0)
-            .child(left)
-            .child(col().h_full().grow(1.0).child(detail))
-    } else {
-        col()
-            .w_full()
-            .grow(1.0)
-            .gap(10.0)
-            .child(left)
-            .child(detail.grow(1.0))
+fn skill_overview(skill: &Value, detail: &Value, theme: &Theme) -> El {
+    let mut body = col().w_full().gap(6.0);
+    let plain = api::text_field(skill, "text");
+    if !plain.is_empty() {
+        body = body.child(
+            text(plain.clone())
+                .font(type_::BODY)
+                .color(theme.text)
+                .wrap_anywhere(),
+        );
     }
+    if let Some(golden) = skill.get("text_golden").and_then(Value::as_str)
+        && golden != plain
+    {
+        body = body.child(
+            text(format!("金色：{golden}"))
+                .font(type_::BODY)
+                .color(tok::accent(0, true))
+                .wrap_anywhere(),
+        );
+    }
+    if let Some(cards) = detail.get("cards").and_then(Value::as_array)
+        && !cards.is_empty()
+    {
+        body = body.child(section_title("引用卡牌", theme));
+        for card in cards {
+            let card_id = api::text_field(card, "id");
+            let press_id = card_id.clone();
+            body = body.child(
+                text(api::text_field(card, "name"))
+                    .font(type_::LABEL)
+                    .color(tok::accent(0, true))
+                    .on_press(move |s: &mut State| s.open_card(&press_id)),
+            );
+        }
+    }
+    body
+}
+
+fn skill_effects(skill: &Value, theme: &Theme) -> El {
+    match skill.get("effects") {
+        Some(effects) => json_block(&api::pretty(effects), theme),
+        None => text("该技能没有效果数据。")
+            .font(type_::BODY)
+            .color(theme.text_secondary),
+    }
+}
+
+fn json_block(json: &str, theme: &Theme) -> El {
+    text(json.to_string())
+        .font(type_::MONO_CAPTION.mono())
+        .color(theme.text_secondary)
+        .wrap_anywhere()
+}
+
+fn detail_hint(s: &State, kind: &str, theme: &Theme) -> El {
+    let message = if s.connected_base.is_some() {
+        format!("没有匹配的{kind}。")
+    } else {
+        format!("连接服务器后，在左侧选择一张{kind}。")
+    };
+    text(message).font(type_::BODY).color(theme.text_secondary)
 }
 
 fn skill_block(skill: &Value, theme: &Theme) -> El {
     let mut block = col()
         .w_full()
-        .gap(3.0)
+        .gap(2.0)
         .px(8.0)
         .py(6.0)
         .radius(6.0)
         .fill(theme.card)
         .child(
-            text(api::text_field(skill, "name"))
-                .font(type_::BODY)
-                .color(theme.text),
-        )
-        .child(
-            text(format!("id: {}", api::text_field(skill, "id")))
-                .font(type_::LABEL)
-                .color(theme.text_secondary),
+            row()
+                .w_full()
+                .gap(8.0)
+                .child(
+                    text(api::text_field(skill, "name"))
+                        .font(type_::BODY)
+                        .color(theme.text)
+                        .grow(1.0),
+                )
+                .child(
+                    text(api::text_field(skill, "id"))
+                        .font(type_::MONO_CAPTION.mono())
+                        .color(theme.text_secondary),
+                ),
         );
     let plain = api::text_field(skill, "text");
     if !plain.is_empty() {
-        block = block.child(text(plain.clone()).font(type_::BODY).color(theme.text));
+        block = block.child(
+            text(plain.clone())
+                .font(type_::BODY)
+                .color(theme.text)
+                .wrap_anywhere(),
+        );
     }
     if let Some(golden) = skill.get("text_golden").and_then(Value::as_str)
         && golden != plain
@@ -620,7 +883,8 @@ fn skill_block(skill: &Value, theme: &Theme) -> El {
         block = block.child(
             text(format!("金色：{golden}"))
                 .font(type_::LABEL)
-                .color(tok::accent(0, true)),
+                .color(tok::accent(0, true))
+                .wrap_anywhere(),
         );
     }
     if let Some(effects) = skill.get("effects")
@@ -629,40 +893,62 @@ fn skill_block(skill: &Value, theme: &Theme) -> El {
         block = block.child(
             text(api::pretty(effects))
                 .font(type_::MONO_CAPTION.mono())
-                .color(theme.text_secondary),
+                .color(theme.text_secondary)
+                .wrap_anywhere()
+                .max_lines(6),
         );
     }
     block
 }
 
-fn placeholder(label: &str, theme: &Theme, height: f32) -> El {
-    el().w_full()
+fn split(left: El, detail: El, wide: bool) -> El {
+    if wide {
+        row()
+            .w_full()
+            .grow(1.0)
+            .gap(10.0)
+            .child(left)
+            .child(col().h_full().grow(1.0).child(detail))
+    } else {
+        col()
+            .w_full()
+            .grow(1.0)
+            .gap(8.0)
+            .child(left)
+            .child(detail.grow(1.0))
+    }
+}
+
+fn small_placeholder(label: &str, theme: &Theme, (width, height): (f32, f32)) -> El {
+    el().w(width)
         .h(height)
-        .radius(10.0)
+        .radius(8.0)
         .center()
         .fill(theme.card)
         .border(1.0, theme.card_border)
-        .child(text(label).font(type_::BODY).color(theme.text_secondary))
+        .child(text(label).font(type_::LABEL).color(theme.text_secondary))
 }
 
 fn section_title(label: &str, theme: &Theme) -> El {
-    text(label).font(type_::SECTION).color(theme.text)
+    text(label).font(type_::SECTION).color(theme.text).pt(4.0)
 }
 
 fn field_row(label: &str, value: &str, theme: &Theme) -> El {
     row()
         .w_full()
-        .gap(10.0)
+        .gap(8.0)
+        .py(1.0)
         .child(
             text(label.to_string())
                 .font(type_::LABEL)
                 .color(theme.text_secondary)
-                .w(110.0),
+                .w(88.0),
         )
         .child(
             text(value.to_string())
                 .font(type_::BODY)
                 .color(theme.text)
-                .grow(1.0),
+                .grow(1.0)
+                .wrap_anywhere(),
         )
 }

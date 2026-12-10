@@ -7,15 +7,26 @@ mod api;
 mod view;
 
 use api::CardFilters;
-use rune::{App, AppHandle, AppSpec, Pixels, TextEdit};
+use rune::{App, AppHandle, AppSpec, Key, KeyEvent, Pixels, TextEdit, Tx};
 use serde_json::Value;
 
 pub use api::DEFAULT_URL;
+
+/// 列表行高，供键盘选择时估算滚动位置。
+pub const ROW_H: f32 = 34.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Cards,
     Skills,
+}
+
+/// 详情内页签；技能页的第二页由界面标为「效果」。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DetailTab {
+    Overview,
+    Skills,
+    Json,
 }
 
 /// 详情区的卡面状态。
@@ -43,6 +54,7 @@ pub struct State {
     selected_card: Option<String>,
     card_detail: Option<Value>,
     card_detail_json: String,
+    card_detail_tab: DetailTab,
     face: Face,
     cards_seq: u64,
     card_seq: u64,
@@ -53,6 +65,7 @@ pub struct State {
     selected_skill: Option<String>,
     skill_detail: Option<Value>,
     skill_detail_json: String,
+    skill_detail_tab: DetailTab,
     skills_seq: u64,
     skill_seq: u64,
 }
@@ -76,6 +89,7 @@ impl Default for State {
             selected_card: None,
             card_detail: None,
             card_detail_json: String::new(),
+            card_detail_tab: DetailTab::Overview,
             face: Face::None,
             cards_seq: 0,
             card_seq: 0,
@@ -86,6 +100,7 @@ impl Default for State {
             selected_skill: None,
             skill_detail: None,
             skill_detail_json: String::new(),
+            skill_detail_tab: DetailTab::Overview,
             skills_seq: 0,
             skill_seq: 0,
         }
@@ -95,6 +110,48 @@ impl Default for State {
 impl State {
     pub fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
+    }
+
+    /// 切换当前页签的详情内页签。
+    pub fn switch_detail_tab(&mut self, tab: DetailTab) {
+        match self.tab {
+            Tab::Cards => self.card_detail_tab = tab,
+            Tab::Skills => self.skill_detail_tab = tab,
+        }
+    }
+
+    /// 键盘上下移动选中项，并把列表滚到该项估算位置。
+    pub fn move_selection(&mut self, delta: i32, tx: &mut Tx) {
+        let (id, scroll_key, y, cards) = {
+            let (items, selected, scroll_key) = match self.tab {
+                Tab::Cards => (&self.card_items, &self.selected_card, "card-list-scroll"),
+                Tab::Skills => (&self.skill_items, &self.selected_skill, "skill-list-scroll"),
+            };
+            if items.is_empty() {
+                return;
+            }
+            let current = selected.as_ref().and_then(|selected| {
+                items
+                    .iter()
+                    .position(|item| api::text_field(item, "id") == *selected)
+            });
+            let next = match current {
+                Some(index) => (index as i32 + delta).clamp(0, items.len() as i32 - 1) as usize,
+                None => 0,
+            };
+            (
+                api::text_field(&items[next], "id"),
+                scroll_key,
+                next as f32 * ROW_H,
+                self.tab == Tab::Cards,
+            )
+        };
+        if cards {
+            self.select_card(&id);
+        } else {
+            self.select_skill(&id);
+        }
+        tx.scroll_to_y(scroll_key, y);
     }
 
     /// 连接当前地址，同时拉取卡牌与技能索引。
@@ -183,6 +240,7 @@ impl State {
         self.selected_card = Some(id.to_string());
         self.card_detail = None;
         self.card_detail_json.clear();
+        self.card_detail_tab = DetailTab::Overview;
         self.face = Face::Loading;
 
         self.card_seq += 1;
@@ -313,6 +371,7 @@ impl State {
         self.selected_skill = Some(id.to_string());
         self.skill_detail = None;
         self.skill_detail_json.clear();
+        self.skill_detail_tab = DetailTab::Overview;
         self.skill_seq += 1;
         let seq = self.skill_seq;
         let skill_id = id.to_string();
@@ -381,14 +440,27 @@ impl State {
     }
 }
 
+fn on_key(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+    match &event.key {
+        Key::Down => {
+            state.move_selection(1, tx);
+            true
+        }
+        Key::Up => {
+            state.move_selection(-1, tx);
+            true
+        }
+        _ => false,
+    }
+}
+
 pub fn app() -> App<State> {
     rune::set_app_id("com.civilization.cardviewer");
-    let app = App::new(AppSpec::new(
-        "卡牌查看",
-        (1100.0, 760.0),
-        State::default,
-        view::view,
-    ));
+    let spec = AppSpec {
+        on_key: Some(on_key),
+        ..AppSpec::new("卡牌查看", (1100.0, 760.0), State::default, view::view)
+    };
+    let app = App::new(spec);
     let handle = app.handle();
     app.init(move || State {
         handle: Some(handle),
