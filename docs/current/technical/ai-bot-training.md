@@ -102,6 +102,7 @@ make ai-check            # Rust format + clippy（--features train，警告即�
 
 # 数据、演示与分阶段训练
 make ai-board-pairs      # 生成棋盘对
+make ai-relations        # 生成商店协同关系表（默认 5000 局）
 make train-board-value   # 训练估值网络并校准
 make ai-teacher-demos    # 启发式教师演示（分片写 demos-<n>.bin）
 make train-behavior-cloning  # 行为克隆热启动
@@ -127,6 +128,7 @@ make ai-report RUN_ID=<id>
 | `RUN_ID` | 空（用时间戳） | `ai-all` 的子目录名，落在 `output/ai-runs/<分支>/<RUN_ID>/` |
 | `SEED` | `0` | 各阶段随机种子 |
 | `GAMES` | `8000` | 棋盘对局数 |
+| `RELATION_GAMES` | `5000` | `ai-relations` 的自博弈局数 |
 | `DEMO_EPISODES` | `1000` | `ai-all` 的教师演示局数 |
 | `DEMO_SHARD_EPISODES` | `250` | 演示单片局数 |
 | `BEHAVIOR_CLONING_EPOCHS` | `20` | 行为克隆轮数（验证集早停可提前结束） |
@@ -231,6 +233,22 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 - **`tests/baseline` 夹具失效**：夹具权重为 `weights_version = 5`，当前代码要求 6，两条 baseline 测试在 `develop` 上失败；需按当前版本重建夹具后恢复门禁。
 - **后续规划**：迁移到单台 DGX Spark 的调研与技术方案见 `docs/requirements/ai-train-dgx-spark.md` 与 `docs/versions/v0.2/update/2026-12-05-ai-train-dgx-spark/technical.md`。
 - **已否决方向（一句话）**：特征整组置零的实验只有方向意义、未据此改产品；棋盘槽位自注意力对照未达合入判据，保持 MLP 主干；「给解码加站位限流」和「加大结束回合罚项」都更差，已放弃。
+
+## 11. 卡牌协同关系与商店策略
+
+商店刷新的「最相关」策略读取 `server/data/current/relations.json`：卡牌-卡牌与卡牌-英雄的两级关系，取值 `0..10`。关系表由 `ai-train relations` 用当前卡表跑启发式自博弈统计，不依赖神经权重，因此卡表变化后可以直接重生。
+
+**生成口径**（`make ai-relations`，默认 5000 局、seed 0）：
+
+- 每局按最终名次加权（第 1 名 8，第 8 名 1），统计每名玩家最终棋盘内的卡牌两两共现、每张卡与英雄的共现，以及单卡/英雄/总权重。
+- 共现强度用平滑提升度 `(共现 + 1) × 总权重 / ((单卡 + 1) × (另一侧 + 1))`；只保留 `> 1` 的关系，单卡与英雄权重低于 20、关系另一端低于 5 的不进表。
+- 每一行按提升度降序、id 升序稳定排序，行内分档：前 10% 为 `10`，最低为 `1`，无正相关为 `0`。卡牌-卡牌查询取双向最大值。
+
+**规则引擎接入**：`Catalog::set_relations` 在加载期校验 id 与 `0..10`；`GameConfig.shop_strategy` 选择策略，缺省 `most_relevant`。`roll_player` 仍先用 `shop_weights` 定星级，再在合格随从中筛相关性为 `10` 的子集；子集为空时回到全部候选，子集非空时先按原「随从 / 效果牌」数量比例决定类别——随从只在子集里抽，效果牌仍在全部效果牌里抽，保持原商店比例。关系表为空时行为与 `random` 完全一致。训练栈通过 `Catalog::from_json` 构造目录、不加载关系表，因此训练与评测的商店分布与测试夹具保持不变；关系表只影响房间服务与 `sim::embedded_catalog`，`sim` 的确定性基线已按新分布重定。
+
+**数据校验**：`scripts/validate_relations.py` 比对 `catalog_hash`（卡牌、英雄、全部技能 id 的 FNV-1a）并检查所有 id；已接入 `make data-check`。卡表或技能表变化后必须重跑 `make ai-relations`，否则校验失败。
+
+**限制**：统计口径用最终棋盘作为玩家构筑的代理，受启发式打法与最终阵容数量限制；关系是统计关联，不是因果协同。分档是行内相对排名，因此 `10` 表示「该卡关系集合中的最高一档」，不表示绝对强度。
 
 ## 相关文档
 
