@@ -126,18 +126,37 @@ pub enum ControlKind {
     HeroRecruit,
 }
 
-/// 技能在战斗内生效的英雄：光环（折进棋盘）与战斗开始被动。
-pub const COMBAT_HEROES: [&str; 10] = [
+/// 技能在战斗内生效的英雄：光环（折进棋盘）与战斗开始/胜利被动。
+pub const COMBAT_HEROES: [&str; 29] = [
+    "abraham-trembley",
+    "barbara-mcclintock",
+    "dai-fanglan",
     "darwin",
+    "dmitri-ivanovsky",
+    "e-o-wilson",
+    "ernst-mayr",
+    "jennifer-mather",
+    "jz-young",
     "lavoisier",
+    "leeuwenhoek",
+    "libbie-hyman",
     "linnaeus",
+    "maria-sibylla-merian",
     "marie-curie",
+    "micheli",
     "morgan",
     "mozi",
+    "niko-tinbergen",
     "pasteur",
+    "peter-artedi",
+    "robert-hooke",
+    "robert-koch",
     "rutherford",
     "simaqian",
     "stephenson",
+    "sylvia-earle",
+    "theophrastus",
+    "wendell-stanley",
 ];
 /// 每份基准棋盘尝试的换英雄次数。
 const HERO_TRIES: usize = 2;

@@ -35,7 +35,7 @@ use rule_engine::state::{GameState, MinionInstance};
 use crate::board_pairs::{BoardPair, BoardSample, pair_seed};
 use crate::control_pairs::{ControlKind, ControlPair, FINE_MIN_DELTA, win_rate};
 
-/// 技能不在战斗内生效的 22 个英雄；与 `COMBAT_HEROES` 一起覆盖全部 32 个英雄。
+/// 技能不在战斗内生效的 22 个英雄；与 `COMBAT_HEROES` 一起覆盖全部 51 个英雄。
 pub const RECRUIT_HEROES: [&str; 22] = [
     "adam-smith",
     "beethoven",
