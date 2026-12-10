@@ -13,7 +13,7 @@ make server-run          # 本地服务端，默认 127.0.0.1:8080
 make card-viewer-run     # macOS 版工具
 ```
 
-工具默认地址 `http://127.0.0.1:8080`；省略协议按 `http://` 补全，末尾斜杠会去掉。连接成功后在状态行显示内容版本、当前卡牌命中数与技能总数。
+默认地址随构建类型：debug（`cargo run`）为 `http://127.0.0.1:8080`，release（iOS 安装包等）为 `https://civilization.satori.host`。地址可随时在界面里修改；省略协议按 `http://` 补全，末尾斜杠会去掉。连接成功后在状态行显示内容版本、当前卡牌命中数与技能总数。
 
 ## 2. 界面
 
@@ -67,6 +67,7 @@ make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>
 - 签名身份默认取 Keychain 中第一个 `Apple Development`；描述文件默认取 `~/Library/Developer/Xcode/UserData/Provisioning Profiles` 下最新的一个。可用 `CARD_VIEWER_IOS_SIGN`、`CARD_VIEWER_IOS_PROFILE` 覆盖。
 - 脚本从描述文件读取 TeamIdentifier，生成 `application-identifier`、`com.apple.developer.team-identifier` 与 `get-task-allow` 三项 entitlement。
 - 内置 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`，启动时注册为 Han 脚本回退；iOS 系统字体回退覆盖不全，不能依赖系统字体显示中文。
+- iOS 安装包为 release 构建，默认连接 `https://civilization.satori.host`；调试本地服务端时在地址栏改成 Mac 的局域网地址。
 - `ios/Info.plist` 允许 HTTP 与本地网络（`NSAllowsArbitraryLoads`、`NSAllowsLocalNetworking`），仅用于开发工具；真机连接 Mac 时填写 Mac 的局域网地址，例如 `192.168.1.10:8080`。
 - 首次连接局域网地址时系统会弹出本地网络权限，需要允许。
 

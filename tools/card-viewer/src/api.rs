@@ -5,8 +5,16 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-/// 未填写地址时连接的本地服务端。
-pub const DEFAULT_URL: &str = "http://127.0.0.1:8080";
+/// 调试构建的默认地址：本地开发服务端。
+pub const LOCAL_URL: &str = "http://127.0.0.1:8080";
+/// 发布构建的默认地址。
+pub const RELEASE_URL: &str = "https://civilization.satori.host";
+
+/// 未填写地址时连接的默认服务端：debug 用本地，release 用线上。
+#[cfg(debug_assertions)]
+pub const DEFAULT_URL: &str = LOCAL_URL;
+#[cfg(not(debug_assertions))]
+pub const DEFAULT_URL: &str = RELEASE_URL;
 
 /// 卡牌索引筛选条件。
 #[derive(Clone, Copy, Default)]
@@ -176,6 +184,15 @@ pub fn pretty(value: &Value) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn default_url_follows_the_build_profile() {
+        #[cfg(debug_assertions)]
+        assert_eq!(DEFAULT_URL, LOCAL_URL);
+        #[cfg(not(debug_assertions))]
+        assert_eq!(DEFAULT_URL, RELEASE_URL);
+        assert!(!RELEASE_URL.ends_with('/'));
+    }
 
     #[test]
     fn base_url_gets_a_scheme_and_no_trailing_slash() {

@@ -10,7 +10,7 @@ use api::CardFilters;
 use rune::{App, AppHandle, AppSpec, Key, KeyEvent, Pixels, TextEdit, Tx};
 use serde_json::Value;
 
-pub use api::DEFAULT_URL;
+pub use api::{DEFAULT_URL, LOCAL_URL, RELEASE_URL};
 
 /// 列表行高，供键盘选择时估算滚动位置。
 pub const ROW_H: f32 = 34.0;
