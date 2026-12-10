@@ -1,5 +1,24 @@
 [
   {
+    "cost": null,
+    "effects": [
+      {
+        "op": "remove_growth",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "acid-base-neutralization",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
     "cost": 1,
     "effects": [
       {
@@ -2921,6 +2940,35 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "windfury"
+          }
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "catalysis",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "summon",
         "params": {
           "count": 1,
@@ -3754,6 +3802,27 @@
       }
     ],
     "id": "combatstart-top-attack-enemy-minus-0-minus-2",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "deal_damage",
+        "params": {
+          "amount": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "combustion",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -5440,6 +5509,34 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "protozoa"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "ecological-niche",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "steal_gold",
         "params": {
           "amount": 3
@@ -5623,6 +5720,29 @@
       }
     ],
     "id": "energy-drain",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -1,
+          "duration": "permanent",
+          "health": -1
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "entropy",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -6619,6 +6739,30 @@
         "params": {
           "duration": "permanent",
           "keyword": {
+            "keyword": "reborn"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "immune-response",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "permanent",
+          "keyword": {
             "keyword": "divine_shield"
           }
         },
@@ -6637,6 +6781,27 @@
       }
     ],
     "id": "immunity-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "inertia",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -7406,6 +7571,24 @@
     "cost": null,
     "effects": [
       {
+        "op": "increase_gold_cap",
+        "params": {
+          "value": 3
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "limit",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "growth",
         "params": {
           "times": 2
@@ -7426,6 +7609,28 @@
     ],
     "id": "linnaeus-taxonomy",
     "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": -3,
+          "duration": "permanent"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "logarithm",
+    "keyword": null,
     "uses_per_turn": null
   },
   {
@@ -7746,6 +7951,28 @@
     "id": "mather-cognition",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "copy",
+        "params": {
+          "state": "current",
+          "to": "hand"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "matrix",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -8400,6 +8627,30 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "divine_shield"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "mutualism",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "growth",
         "params": {
           "times": 1
@@ -8502,6 +8753,27 @@
       }
     ],
     "id": "navigation-master",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "nerve-impulse",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -8745,6 +9017,25 @@
       }
     ],
     "id": "parasite-emperor",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "discover",
+        "params": {
+          "choose": 1,
+          "pool": "playstyle"
+        },
+        "selector": {
+          "kind": "self"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "periodic-table",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -9201,6 +9492,29 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 2,
+          "duration": "combat",
+          "health": 2
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "probability-theory",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "grant_next_turn_gold",
         "params": {
           "amount": 2
@@ -9573,6 +9887,30 @@
     "cost": null,
     "effects": [
       {
+        "op": "grant_keyword",
+        "params": {
+          "duration": "combat",
+          "keyword": {
+            "keyword": "taunt"
+          }
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "refraction",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "summon",
         "params": {
           "count": 1,
@@ -9640,6 +9978,34 @@
     ],
     "id": "reptile-conditional-growth",
     "keyword": "battlecry",
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "modify_stats",
+        "params": {
+          "attack": 1,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "machine"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "resonance",
+    "keyword": null,
     "uses_per_turn": null
   },
   {

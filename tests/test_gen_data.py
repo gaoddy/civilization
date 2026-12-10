@@ -19,7 +19,7 @@ import validate_docs  # noqa: E402
 class GenCardDataTest(unittest.TestCase):
     def test_counts_and_sorted_ids(self):
         data = json.loads(gen_card_data.build(ROOT)["cards.json"])
-        self.assertEqual(len(data), 652)
+        self.assertEqual(len(data), 668)
         self.assertEqual(sum(c["card_type"] == "minion" for c in data), 503)
         self.assertEqual([c["id"] for c in data], sorted(c["id"] for c in data))
 
@@ -107,8 +107,8 @@ class GenClientDataTest(unittest.TestCase):
         bundle = self._bundle()
         cards = bundle["cards"]
         skills = bundle["skills"]
-        self.assertEqual(len(cards), 652)
-        self.assertEqual(len(skills), 578)
+        self.assertEqual(len(cards), 668)
+        self.assertEqual(len(skills), 594)
         heroes = bundle["heroes"]
         self.assertEqual(len(heroes), 51)
         self.assertEqual([hero["id"] for hero in heroes],

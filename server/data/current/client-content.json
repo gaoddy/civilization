@@ -53,6 +53,34 @@
       "taxon": "hominidae"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "bacteria"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "industrial",
+      "health": null,
+      "id": "acid-base-neutralization",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "acid-base-neutralization"
+      ],
+      "subtype": null,
+      "taxon": "chemistry"
+    },
+    {
       "attack": 6,
       "aura_core": false,
       "card_type": "minion",
@@ -2266,6 +2294,34 @@
       "taxon": "columbidae"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "bacteria"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "industrial",
+      "health": null,
+      "id": "catalysis",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "catalysis"
+      ],
+      "subtype": null,
+      "taxon": "chemistry"
+    },
+    {
       "attack": 3,
       "aura_core": false,
       "card_type": "minion",
@@ -2759,6 +2815,30 @@
       ],
       "subtype": "beast",
       "taxon": "felidae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "industrial",
+      "health": null,
+      "id": "combustion",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "combustion"
+      ],
+      "subtype": null,
+      "taxon": "chemistry"
     },
     {
       "attack": 6,
@@ -3901,6 +3981,34 @@
       "categories": [
         {
           "kind": "play",
+          "value": "plant"
+        },
+        {
+          "kind": "play",
+          "value": "protozoa"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "modern",
+      "health": null,
+      "id": "ecological-niche",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "ecological-niche"
+      ],
+      "subtype": null,
+      "taxon": "biology"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "machine"
         }
       ],
@@ -4242,6 +4350,30 @@
       ],
       "subtype": "virus",
       "taxon": "virus-incertae-sedis"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "industrial",
+      "health": null,
+      "id": "entropy",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "entropy"
+      ],
+      "subtype": null,
+      "taxon": "physics"
     },
     {
       "attack": null,
@@ -6363,6 +6495,34 @@
       "taxon": "oceaniidae"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "bacteria"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "modern",
+      "health": null,
+      "id": "immune-response",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "immune-response"
+      ],
+      "subtype": null,
+      "taxon": "biology"
+    },
+    {
       "attack": 2,
       "aura_core": true,
       "card_type": "minion",
@@ -6458,6 +6618,30 @@
       ],
       "subtype": "worker",
       "taxon": "hominidae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "classical",
+      "health": null,
+      "id": "inertia",
+      "in_shop_pool": true,
+      "level": 6,
+      "scientist": false,
+      "skills": [
+        "inertia"
+      ],
+      "subtype": null,
+      "taxon": "physics"
     },
     {
       "attack": 10,
@@ -7247,6 +7431,30 @@
       "taxon": "medicine"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "industrial",
+      "health": null,
+      "id": "limit",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "limit"
+      ],
+      "subtype": null,
+      "taxon": "mathematics"
+    },
+    {
       "attack": 0,
       "aura_core": false,
       "card_type": "minion",
@@ -7366,6 +7574,30 @@
       ],
       "subtype": "insect",
       "taxon": "acrididae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 1,
+      "display_cost": 1,
+      "era": "classical",
+      "health": null,
+      "id": "logarithm",
+      "in_shop_pool": true,
+      "level": 3,
+      "scientist": false,
+      "skills": [
+        "logarithm"
+      ],
+      "subtype": null,
+      "taxon": "mathematics"
     },
     {
       "attack": 3,
@@ -7766,6 +7998,30 @@
       ],
       "subtype": null,
       "taxon": "physics"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "industrial",
+      "health": null,
+      "id": "matrix",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "matrix"
+      ],
+      "subtype": null,
+      "taxon": "mathematics"
     },
     {
       "attack": 4,
@@ -8452,6 +8708,34 @@
       "categories": [
         {
           "kind": "play",
+          "value": "plant"
+        },
+        {
+          "kind": "play",
+          "value": "fungus"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "industrial",
+      "health": null,
+      "id": "mutualism",
+      "in_shop_pool": true,
+      "level": 3,
+      "scientist": false,
+      "skills": [
+        "mutualism"
+      ],
+      "subtype": null,
+      "taxon": "biology"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "fungus"
         }
       ],
@@ -8713,6 +8997,34 @@
       ],
       "subtype": "primate",
       "taxon": "hominidae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "cephalopod"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "industrial",
+      "health": null,
+      "id": "nerve-impulse",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "nerve-impulse"
+      ],
+      "subtype": null,
+      "taxon": "biology"
     },
     {
       "attack": 9,
@@ -9686,6 +9998,34 @@
       "taxon": "aspergillaceae"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "bacteria"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "industrial",
+      "health": null,
+      "id": "periodic-table",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "periodic-table"
+      ],
+      "subtype": null,
+      "taxon": "chemistry"
+    },
+    {
       "attack": 5,
       "aura_core": false,
       "card_type": "minion",
@@ -10484,6 +10824,34 @@
       "categories": [
         {
           "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 1,
+      "display_cost": 1,
+      "era": "classical",
+      "health": null,
+      "id": "probability-theory",
+      "in_shop_pool": true,
+      "level": 2,
+      "scientist": false,
+      "skills": [
+        "probability-theory"
+      ],
+      "subtype": null,
+      "taxon": "mathematics"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "machine"
         }
       ],
@@ -11253,6 +11621,34 @@
       "categories": [
         {
           "kind": "play",
+          "value": "cephalopod"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "classical",
+      "health": null,
+      "id": "refraction",
+      "in_shop_pool": true,
+      "level": 3,
+      "scientist": false,
+      "skills": [
+        "refraction"
+      ],
+      "subtype": null,
+      "taxon": "physics"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "mammal"
         },
         {
@@ -11392,6 +11788,30 @@
       ],
       "subtype": "reptile",
       "taxon": "varanidae"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 2,
+      "display_cost": 2,
+      "era": "classical",
+      "health": null,
+      "id": "resonance",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "resonance"
+      ],
+      "subtype": null,
+      "taxon": "physics"
     },
     {
       "attack": 7,
@@ -17094,6 +17514,25 @@
   ],
   "skills": [
     {
+      "cost": null,
+      "effects": [
+        {
+          "op": "remove_growth",
+          "params": {},
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "acid-base-neutralization",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
       "cost": 1,
       "effects": [
         {
@@ -20015,6 +20454,35 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "windfury"
+            }
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "catalysis",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "summon",
           "params": {
             "count": 1,
@@ -20848,6 +21316,27 @@
         }
       ],
       "id": "combatstart-top-attack-enemy-minus-0-minus-2",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "deal_damage",
+          "params": {
+            "amount": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "combustion",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -22534,6 +23023,34 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "protozoa"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "ecological-niche",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "steal_gold",
           "params": {
             "amount": 3
@@ -22717,6 +23234,29 @@
         }
       ],
       "id": "energy-drain",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": -1,
+            "duration": "permanent",
+            "health": -1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "entropy",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -23713,6 +24253,30 @@
           "params": {
             "duration": "permanent",
             "keyword": {
+              "keyword": "reborn"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "immune-response",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
               "keyword": "divine_shield"
             }
           },
@@ -23731,6 +24295,27 @@
         }
       ],
       "id": "immunity-aura",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "cannot_attack",
+          "params": {
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "all",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "inertia",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -24500,6 +25085,24 @@
       "cost": null,
       "effects": [
         {
+          "op": "increase_gold_cap",
+          "params": {
+            "value": 3
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "limit",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "growth",
           "params": {
             "times": 2
@@ -24520,6 +25123,28 @@
       ],
       "id": "linnaeus-taxonomy",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": -3,
+            "duration": "permanent"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "logarithm",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -24840,6 +25465,28 @@
       "id": "mather-cognition",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "copy",
+          "params": {
+            "state": "current",
+            "to": "hand"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "matrix",
+      "keyword": null,
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -25494,6 +26141,30 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "divine_shield"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "mutualism",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "growth",
           "params": {
             "times": 1
@@ -25596,6 +26267,27 @@
         }
       ],
       "id": "navigation-master",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "cannot_attack",
+          "params": {
+            "duration": "combat"
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "enemy"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "nerve-impulse",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -25839,6 +26531,25 @@
         }
       ],
       "id": "parasite-emperor",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "discover",
+          "params": {
+            "choose": 1,
+            "pool": "playstyle"
+          },
+          "selector": {
+            "kind": "self"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "periodic-table",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -26295,6 +27006,29 @@
       "cost": null,
       "effects": [
         {
+          "op": "modify_stats",
+          "params": {
+            "attack": 2,
+            "duration": "combat",
+            "health": 2
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "random",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "probability-theory",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "grant_next_turn_gold",
           "params": {
             "amount": 2
@@ -26667,6 +27401,30 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "refraction",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "summon",
           "params": {
             "count": 1,
@@ -26734,6 +27492,34 @@
       ],
       "id": "reptile-conditional-growth",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "modify_stats",
+          "params": {
+            "attack": 1,
+            "duration": "permanent",
+            "health": 1
+          },
+          "selector": {
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "machine"
+              }
+            ],
+            "kind": "side",
+            "pick": "all",
+            "side": "friendly"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "resonance",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -32699,5 +33485,5 @@
       "machine"
     ]
   },
-  "version": "c2cd9bce9ac71453"
+  "version": "5d521ca936942fb7"
 }

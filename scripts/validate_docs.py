@@ -182,8 +182,8 @@ KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "poison": 3, "armor": 2, "stealth": 3}
 EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
-              "classical": 64,
-              "feudal": 90, "industrial": 55, "modern": 179, "future": 86}
+              "classical": 69,
+              "feudal": 90, "industrial": 64, "modern": 181, "future": 86}
 EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 90, 6: 76, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
@@ -1556,8 +1556,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 578:
-        fail(f"技能数量 {len(skills)}，期望 578")
+    if len(skills) != 594:
+        fail(f"技能数量 {len(skills)}，期望 594")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1946,7 +1946,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 503, "effect": 149}:
+    if counts != {"minion": 503, "effect": 165}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

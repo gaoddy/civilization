@@ -296,6 +296,9 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-10 第四十五次重定：商店刷新接入协同关系策略（R-SYS-RULE-069），
 /// 默认 `most_relevant` 改变商店内容与机器人买牌路径，20 局最终哈希按实测重定，
 /// `games[]` 明细同步重生成。
+/// 2026-12-10 第四十六次重定：新增 16 张物理、化学、生物、数学学科效果牌，
+/// 共享牌池与商店候选改变，机器人购买与战斗路径随之变化，20 局最终哈希
+/// 按实测重定，`games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

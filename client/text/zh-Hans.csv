@@ -1,6 +1,7 @@
 keys,zh-Hans
 card.abraham-trembley.introduction,瑞士博物学家，十八世纪通过切割水螅系统研究再生，证明片段可以重建完整个体，推动实验生物学发展。
 card.abraham-trembley.name,亚伯拉罕·特兰布莱
+card.acid-base-neutralization.name,酸碱中和
 card.adam-smith.introduction,苏格兰经济学家，1776 年出版《国富论》，以分工与「看不见的手」解释国民财富的增长，被视为现代经济学奠基人。
 card.adam-smith.name,亚当·斯密
 card.adrenaline.name,肾上腺素
@@ -94,6 +95,7 @@ card.cancer-cell.name,癌细胞
 card.cancer-proliferator.name,癌增殖体
 card.carp.name,鲤鱼
 card.carrier-pigeon.name,信鸽
+card.catalysis.name,催化
 card.catapult.name,投石机
 card.cave-painter.name,洞穴画家
 card.cell-daughter.name,细胞子体
@@ -115,6 +117,7 @@ card.coelacanth.name,腔棘鱼
 card.colossal-squid.name,大王酸浆鱿
 card.colosseum-lion.name,斗兽场狮子
 card.combustion-engine.name,内燃机
+card.combustion.name,燃烧
 card.confucius.name,孔子
 card.conscription-order.name,征兵令
 card.contagion-chain.name,传染连锁
@@ -163,6 +166,7 @@ card.e-coli.name,大肠杆菌
 card.e-o-wilson.introduction,美国昆虫学家与社会生物学家，以蚂蚁研究闻名，提出超个体与生物多样性保护理念，两度获普利策奖。
 card.e-o-wilson.name,爱德华·O·威尔逊
 card.ebola.name,埃博拉
+card.ecological-niche.name,生态位
 card.economic-blockade.name,经济封锁
 card.economic-crisis.name,经济危机
 card.economist.name,经济学家
@@ -179,6 +183,7 @@ card.energy-absorption.name,能量吸收
 card.energy-conversion.name,能量转换
 card.energy-drain.name,能量吸取
 card.engineered-virus.name,基因工程病毒
+card.entropy.name,熵增
 card.envenom.name,淬毒
 card.era-arbitrage.name,时代套利
 card.era-leap.name,时代跃迁
@@ -268,10 +273,12 @@ card.hydra.name,水螅
 card.ice-melt.name,冰雪融化
 card.immortal-jellyfish.name,永生水母
 card.immortal.name,永生者
+card.immune-response.name,免疫应答
 card.immunity.name,免疫力
 card.incubation-period.name,潜伏期
 card.indestructible.name,金刚不坏
 card.industrial-worker.name,工业工人
+card.inertia.name,惯性
 card.infinite-nesting-doll.name,无限套娃
 card.infinite-vault.name,无限金库
 card.influenza-mutation.name,流感病毒·变异
@@ -310,12 +317,14 @@ card.lier.name,李耳
 card.life-pawn.name,生命典当
 card.life-reaping.name,生命收割
 card.life-trade.name,生命交易
+card.limit.name,极限
 card.linnaeus.introduction,瑞典博物学家，1735 年《自然系统》建立双名法，为物种分类提供统一命名体系，至今仍是生物命名的基础。
 card.linnaeus.name,林奈
 card.lisshi.introduction,明代医药学家，《本草纲目》历时二十七年编成，收录药物一千八百余种，系统整理了中国传统药物知识。
 card.lisshi.name,李时珍
 card.lizard.name,蜥蜴
 card.locust.name,蝗虫
+card.logarithm.name,对数
 card.luban.introduction,春秋时期鲁国工匠公输般，先秦文献多次称道其器械制作技艺，被后世奉为木工与营造业的祖师。
 card.luban.name,鲁班
 card.lush-growth.name,繁茂
@@ -336,6 +345,7 @@ card.marie-curie.introduction,波兰裔法国科学家，发现钋与镭，是�
 card.marie-curie.name,玛丽·居里
 card.market-oversight.name,监督市场
 card.mass-energy-equivalence.name,质能等价
+card.matrix.name,矩阵
 card.mechanical-finance.name,机械金融
 card.mechanical-self-replication.name,机械自我复制
 card.mechanical-trap-token.name,机关陷阱
@@ -367,6 +377,7 @@ card.musketeer.name,火枪手
 card.mutant-virus.name,变异病毒
 card.mutation-evolution.name,变异进化
 card.mutation.name,变异
+card.mutualism.name,共生
 card.mycelium-network.name,菌丝网络
 card.mycelium-throne.name,菌丝王座
 card.mycobacterium-tuberculosis.name,结核分枝杆菌
@@ -378,6 +389,7 @@ card.nanovirus.name,纳米病毒
 card.nautilus-juvenile.name,鹦鹉螺幼体
 card.nautilus.name,鹦鹉螺
 card.neanderthal.name,尼安德特人
+card.nerve-impulse.name,神经冲动
 card.nesting-doll-fragment.name,套娃残片
 card.nesting-doll-shard.name,套娃碎片
 card.neutral-token-2-2.name,基础细胞
@@ -420,6 +432,7 @@ card.peafowl.name,孔雀
 card.penguin.name,企鹅
 card.penicillin-purification.name,青霉素·提纯
 card.penicillium.name,青霉
+card.periodic-table.name,元素周期表
 card.peter-artedi.introduction,瑞典博物学家，十八世纪系统整理鱼类分类与解剖特征，被后世称为鱼类学之父，其手稿由林奈整理出版。
 card.peter-artedi.name,彼得·阿特迪
 card.petri-dish.name,培养皿
@@ -453,6 +466,7 @@ card.primordial-aura.name,原生光环
 card.primordial-fungus.name,原始真菌
 card.primordial-king.name,原生王者
 card.printing.name,印刷术
+card.probability-theory.name,概率论
 card.prospecting.name,勘探
 card.prototaxites.name,原杉菌
 card.provoke.name,挑衅
@@ -485,12 +499,14 @@ card.rebirth-warrior-token.name,重生残影
 card.reborn-warrior.name,重生战士
 card.reborn.name,复生
 card.red-coral.name,红珊瑚
+card.refraction.name,折射
 card.refresh.name,刷新
 card.regeneration.name,再生
 card.reincarnation-token.name,转世体
 card.reincarnation.name,轮回转世
 card.reptile-aura.name,爬行光环
 card.reptile-king.name,爬行王者
+card.resonance.name,共振
 card.resurrection-ritual.name,复活祭祀
 card.reverse-magic.name,逆转魔法
 card.revive-acolyte-token.name,祭祀继承者
@@ -1256,6 +1272,8 @@ error.TARGET_NOT_ALLOWED,该操作不能指定目标
 error.TOKEN_EXPIRED,登录已过期，请重新登录
 error.TOKEN_EXPIRED.invalid_token,令牌无效或已过期
 error.UNKNOWN_TYPE,未知消息类型
+skill.acid-base-neutralization.name,酸碱中和
+skill.acid-base-neutralization.text,移除所有敌方随从的全部成长
 skill.activate-friendly-growth-twice.name,推演
 skill.activate-friendly-growth-twice.text,使一个友方随从获得两次成长
 skill.activate-friendly-growth-twice.text.golden,使一个友方随从获得四次成长
@@ -1585,6 +1603,8 @@ skill.bond.text.golden,获得 30 金，分 四 回合偿还 36 金
 skill.cancer-proliferate.name,癌转移
 skill.cancer-proliferate.text,每当本随从击杀随从，召唤一个 3/3 的癌增殖体
 skill.cancer-proliferate.text.golden,每当本随从击杀随从，召唤两个 3/3 的癌增殖体
+skill.catalysis.name,催化作用
+skill.catalysis.text,使你的机械随从获得连击直到回合结束
 skill.cell-split-chain.name,减数分裂
 skill.cell-split-chain.text,亡语：召唤一个 3/6 的细胞子体
 skill.cell-split-chain.text.golden,亡语：召唤两个 3/6 的细胞子体
@@ -1689,6 +1709,9 @@ skill.combatstart-top-attack-enemy-cant-attack.text,战斗开始时，使敌方�
 skill.combatstart-top-attack-enemy-minus-0-minus-2.name,挫锐
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text,战斗开始时，使敌方攻击力最高的随从获得 -0/-2
 skill.combatstart-top-attack-enemy-minus-0-minus-2.text.golden,战斗开始时，使敌方攻击力最高的随从获得 -0/-4
+skill.combustion.name,燃烧
+skill.combustion.text,对敌方所有随从造成 2 点伤害
+skill.combustion.text.golden,对敌方所有随从造成 4 点伤害
 skill.commercial-empire-refund.name,市舶司
 skill.commercial-empire-refund.text,每当你购买随从，获得 3 金
 skill.commercial-empire-refund.text.golden,每当你购买随从，获得 6 金
@@ -1890,6 +1913,9 @@ skill.earle-deep-sea.text.golden,使一个友方鱼纲随从获得 +4/+4；使�
 skill.earle-ocean-aura.name,深海层带
 skill.earle-ocean-aura.text,你的鱼纲随从获得 +1/+0
 skill.earle-ocean-aura.text.golden,你的鱼纲随从获得 +2/+0
+skill.ecological-niche.name,生态位
+skill.ecological-niche.text,使你的原生生物界随从获得 +1/+1
+skill.ecological-niche.text.golden,使你的原生生物界随从获得 +2/+2
 skill.economic-blockade.name,禁运
 skill.economic-blockade.text,从上一场对手处窃取 3 金
 skill.economic-blockade.text.golden,从上一场对手处窃取 6 金
@@ -1914,6 +1940,9 @@ skill.energy-absorption-gold.text.golden,下回合开始时额外获得 6 金
 skill.energy-drain.name,虹吸
 skill.energy-drain.text,从即将面对的对手处窃取 3 金
 skill.energy-drain.text.golden,从即将面对的对手处窃取 6 金
+skill.entropy.name,熵增
+skill.entropy.text,使敌方所有随从 −1/−1
+skill.entropy.text.golden,使敌方所有随从 −2/−2
 skill.era-arbitrage.name,套汇交易
 skill.era-arbitrage.text,每当你升级时代，获得 15 金
 skill.era-arbitrage.text.golden,每当你升级时代，获得 30 金
@@ -2030,8 +2059,12 @@ skill.ice-seal.text,使随机一个敌方随从本回合无法攻击
 skill.immortal-revive.name,续命
 skill.immortal-revive.text,复苏：以 +2/+2 复活一次
 skill.immortal-revive.text.golden,复苏：以 +4/+4 复活一次
+skill.immune-response.name,免疫应答
+skill.immune-response.text,使一个友方随从获得复生
 skill.immunity-aura.name,菌膜
 skill.immunity-aura.text,你的细菌域随从获得护盾
+skill.inertia.name,惯性
+skill.inertia.text,使敌方所有随从本回合无法攻击
 skill.infinite-vault-cap.name,可数无穷
 skill.infinite-vault-cap.text,你的回合金币上限永久 +15
 skill.infinite-vault-cap.text.golden,你的回合金币上限永久 +30
@@ -2171,9 +2204,15 @@ skill.life-trade.text,回合开始时，失去 4 点生命并获得 8 金
 skill.life-trade.text.golden,回合开始时，失去 8 点生命并获得 16 金
 skill.light-speed-strike.name,光速出击
 skill.light-speed-strike.text,使一个友方随从本回合获得连击
+skill.limit.name,极限
+skill.limit.text,你的回合金币上限永久 +3
+skill.limit.text.golden,你的回合金币上限永久 +6
 skill.linnaeus-taxonomy.name,分类阶元
 skill.linnaeus-taxonomy.text,战吼：使你的所有动物随从获得两次成长
 skill.linnaeus-taxonomy.text.golden,战吼：使你的所有动物随从获得四次成长
+skill.logarithm.name,对数
+skill.logarithm.text,使随机一个敌方随从 −3 攻击力
+skill.logarithm.text.golden,使随机一个敌方随从 −6 攻击力
 skill.luban-carpentry.name,榫卯
 skill.luban-carpentry.text,装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
 skill.luban-carpentry.text.golden,装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
@@ -2209,6 +2248,8 @@ skill.mather-camouflage-aura.text.golden,你的头足纲随从获得 +0/+2
 skill.mather-cognition.name,认知实验
 skill.mather-cognition.text,使一个友方头足纲随从获得 +1/+1；使一个友方头足纲随从本回合获得潜行
 skill.mather-cognition.text.golden,使一个友方头足纲随从获得 +2/+2；使一个友方头足纲随从本回合获得潜行
+skill.matrix.name,矩阵
+skill.matrix.text,复制一个友方随从
 skill.mayr-isolation-aura.name,生殖隔离
 skill.mayr-isolation-aura.text,你的鸟纲随从获得 +0/+1
 skill.mayr-isolation-aura.text.golden,你的鸟纲随从获得 +0/+2
@@ -2274,6 +2315,8 @@ skill.mushroom-king.text.golden,你的其他真菌界随从获得 +2 攻击力�
 skill.mutation-evolution.name,诱变
 skill.mutation-evolution.text,回合开始时，一个随机友方随从获得 两 次成长
 skill.mutation-evolution.text.golden,回合开始时，一个随机友方随从获得 四 次成长
+skill.mutualism.name,互利共生
+skill.mutualism.text,使一个友方随从获得护盾直到回合结束
 skill.mycelium-network.name,菌根
 skill.mycelium-network.text,战吼：使你的所有真菌界随从获得一次成长；你的其他真菌界随从获得 +0/+2
 skill.mycelium-network.text.golden,战吼：使你的所有真菌界随从获得两次成长；你的其他真菌界随从获得 +0/+4
@@ -2285,6 +2328,8 @@ skill.natural-selection.text,战斗胜利后，你的所有随从获得 +1/+1
 skill.navigation-master.name,远洋贸易
 skill.navigation-master.text,回合开始时，获得 2 金
 skill.navigation-master.text.golden,回合开始时，获得 4 金
+skill.nerve-impulse.name,神经冲动
+skill.nerve-impulse.text,使随机一个敌方随从本回合无法攻击
 skill.newton-gravity.name,潮汐锁定
 skill.newton-gravity.text,你的其他哺乳纲随从获得 +1/+1
 skill.newton-gravity.text.golden,你的其他哺乳纲随从获得 +2/+2
@@ -2312,6 +2357,8 @@ skill.parasite-breed-chain.text,亡语：召唤一个 4/7 的寄生幼体
 skill.parasite-breed-chain.text.golden,亡语：召唤两个 4/7 的寄生幼体
 skill.parasite-emperor.name,铁线虫
 skill.parasite-emperor.text,战斗开始时，复制一个敌方随从的攻击力、生命值与关键词，直到本局结束
+skill.periodic-table.name,元素周期表
+skill.periodic-table.text,发现一张本局玩法的随从
 skill.phoenix-revive-self.name,浴火
 skill.phoenix-revive-self.text,亡语：获得 +5/+5
 skill.phoenix-revive-self.text.golden,亡语：获得 +10/+10
@@ -2353,6 +2400,9 @@ skill.plunderer-loot.text,战斗胜利后，获得 15 金
 skill.plunderer-loot.text.golden,战斗胜利后，获得 30 金
 skill.polonium.name,半衰期
 skill.polonium.text,回合开始时，你的所有随从获得 +0/+1
+skill.probability-theory.name,概率论
+skill.probability-theory.text,使随机一个友方随从获得 +2/+2 直到回合结束
+skill.probability-theory.text.golden,使随机一个友方随从获得 +4/+4 直到回合结束
 skill.prospecting-gold.name,探矿
 skill.prospecting-gold.text,下回合开始时额外获得 2 金
 skill.prospecting-gold.text.golden,下回合开始时额外获得 4 金
@@ -2402,6 +2452,8 @@ skill.recall-1.text,回手：死亡时返回手牌并保留成长
 skill.recursive-deathrattle.name,自相似
 skill.recursive-deathrattle.text,亡语：召唤一个 9/18 的套娃残片
 skill.recursive-deathrattle.text.golden,亡语：召唤两个 9/18 的套娃残片
+skill.refraction.name,折射
+skill.refraction.text,使一个友方随从获得嘲讽直到回合结束
 skill.reincarnation-death.name,夺舍
 skill.reincarnation-death.text,亡语：召唤一个 5/5 的转世体
 skill.reincarnation-death.text.golden,亡语：召唤两个 5/5 的转世体
@@ -2411,6 +2463,9 @@ skill.reptile-aura-plus-5.text.golden,你的爬行纲随从获得 +10/+10
 skill.reptile-conditional-growth.name,晒背
 skill.reptile-conditional-growth.text,战吼：使一个友方随从获得一次成长；若其为爬行纲，改为五次
 skill.reptile-conditional-growth.text.golden,战吼：使一个友方随从获得两次成长；若其为爬行纲，改为十次
+skill.resonance.name,共振
+skill.resonance.text,使你的机械随从获得 +1/+1
+skill.resonance.text.golden,使你的机械随从获得 +2/+2
 skill.reverse-magic.name,祛魅
 skill.reverse-magic.text,移除所有敌方随从的全部成长
 skill.revive-1.name,还阳
