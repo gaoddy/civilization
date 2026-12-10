@@ -529,6 +529,7 @@ pub extern "C" fn card_viewer_create_view() -> *mut std::ffi::c_void {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rune::render::cpu_boot::{self, Scene, Target};
     use rune::{Env, Runtime, TouchPhase};
     use serde_json::json;
 
@@ -663,5 +664,151 @@ mod tests {
         rt.touch(1, TouchPhase::Ended, 300.0, 420.0, 0.1);
         rt.frame(1.0 / 60.0);
         assert!(!rt.state.detail_open);
+    }
+
+    const PHONE_W: u32 = 393;
+    const PHONE_H: u32 = 852;
+
+    fn phone_runtime(state: State) -> Runtime<State> {
+        let mut rt = Runtime::new(
+            state,
+            view::view,
+            (PHONE_W as f32, PHONE_H as f32),
+            Env::new(true, 1.0),
+        );
+        rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        rt
+    }
+
+    fn paint_once(rt: &Runtime<State>) -> Vec<u8> {
+        let mut pixels = vec![0u8; (PHONE_W * PHONE_H * 4) as usize];
+        let scene = Scene::new(
+            &rt.instances,
+            &rt.text.atlas,
+            &rt.images,
+            (PHONE_W, PHONE_H),
+            [0.0; 4],
+        );
+        cpu_boot::paint(&scene, &mut Target::new(&mut pixels, PHONE_W, PHONE_H), 1)
+            .expect("headless CPU paint");
+        pixels
+    }
+
+    /// 元素内容区里字形墨迹的包围盒中心（窗口点）。内容区取矩形减去 padding 与 border，
+    /// 圆角裁掉的角落不计入，避免把背景色当成墨迹。
+    fn ink_center(pixels: &[u8], e: &rune::ElementInfo) -> (f32, f32) {
+        let [x, y, w, h] = e.rect;
+        let [inset_left, inset_top, inset_right, inset_bottom] = e.inset;
+        let left = (x + inset_left).max(0.0);
+        let top = (y + inset_top).max(0.0);
+        let right = (x + w - inset_right).min(PHONE_W as f32);
+        let bottom = (y + h - inset_bottom).min(PHONE_H as f32);
+        let radius = e.radius.max(0.0);
+
+        let x0 = left.floor() as u32;
+        let y0 = top.floor() as u32;
+        let x1 = (right.ceil() as u32).min(PHONE_W);
+        let y1 = (bottom.ceil() as u32).min(PHONE_H);
+
+        let mut histogram: std::collections::HashMap<[u8; 4], u32> =
+            std::collections::HashMap::new();
+        let mut inside = Vec::new();
+        for py in y0..y1 {
+            for pxx in x0..x1 {
+                let fx = pxx as f32 + 0.5;
+                let fy = py as f32 + 0.5;
+                let corner_x = fx.clamp(x + radius, x + w - radius);
+                let corner_y = fy.clamp(y + radius, y + h - radius);
+                if (fx - corner_x).hypot(fy - corner_y) > radius {
+                    continue;
+                }
+                let i = ((py * PHONE_W + pxx) * 4) as usize;
+                let color = [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]];
+                *histogram.entry(color).or_insert(0) += 1;
+                inside.push((pxx, py, color));
+            }
+        }
+
+        let background = histogram
+            .into_iter()
+            .max_by_key(|(_, count)| *count)
+            .expect("元素内容区为空")
+            .0;
+
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0;
+        let mut max_y = 0;
+        let mut any = false;
+        for (pxx, py, color) in inside {
+            let diff = |a: u8, b: u8| (i32::from(a) - i32::from(b)).abs();
+            let delta = diff(color[0], background[0])
+                .max(diff(color[1], background[1]))
+                .max(diff(color[2], background[2]))
+                .max(diff(color[3], background[3]));
+            if delta > 8 {
+                any = true;
+                min_x = min_x.min(pxx);
+                min_y = min_y.min(py);
+                max_x = max_x.max(pxx);
+                max_y = max_y.max(py);
+            }
+        }
+        assert!(any, "元素内容区里没有找到字形墨迹");
+        (
+            (min_x as f32 + max_x as f32 + 1.0) / 2.0,
+            (min_y as f32 + max_y as f32 + 1.0) / 2.0,
+        )
+    }
+
+    /// 输入框只要求字形垂直居中，文字仍从左起排。
+    fn assert_glyphs_centered(
+        rt: &Runtime<State>,
+        pixels: &[u8],
+        key: &str,
+        center_horizontally: bool,
+    ) {
+        let e = rt
+            .elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("找不到元素 {key}"));
+        let [x, y, w, h] = e.rect;
+        let [inset_left, inset_top, inset_right, inset_bottom] = e.inset;
+        let center_x = x + inset_left + (w - inset_left - inset_right) / 2.0;
+        let center_y = y + inset_top + (h - inset_top - inset_bottom) / 2.0;
+        let (ink_x, ink_y) = ink_center(pixels, &e);
+        if center_horizontally {
+            assert!(
+                (ink_x - center_x).abs() <= 3.0,
+                "{key} 水平未居中：墨迹中心 {ink_x:.1}，内容区中心 {center_x:.1}"
+            );
+        }
+        assert!(
+            (ink_y - center_y).abs() <= 4.0,
+            "{key} 垂直未居中：墨迹中心 {ink_y:.1}，内容区中心 {center_y:.1}"
+        );
+    }
+
+    #[test]
+    fn phone_controls_center_their_glyphs() {
+        let rt = phone_runtime(sample_state());
+        let pixels = paint_once(&rt);
+        assert_glyphs_centered(&rt, &pixels, "phone-search", false);
+        for key in ["phone-tab-cards", "phone-tab-skills"] {
+            assert_glyphs_centered(&rt, &pixels, key, true);
+        }
+    }
+
+    #[test]
+    fn settings_controls_center_their_glyphs() {
+        let mut state = sample_state();
+        state.settings_open = true;
+        let rt = phone_runtime(state);
+        let pixels = paint_once(&rt);
+        assert_glyphs_centered(&rt, &pixels, "settings-url", false);
+        assert_glyphs_centered(&rt, &pixels, "settings-connect", true);
     }
 }

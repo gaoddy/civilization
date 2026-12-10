@@ -16,6 +16,7 @@
 4. 用户当轮限定的范围与边界优先于默认流程；推送、部署与发版只在明确要求时执行。
 5. 文档与流程手册留在 runbook 仓库，本文件只保留项目事实与项目独有规则。
 6. 文档遵循 [文档写作原则](https://github.com/gaoddy/YongChun/blob/main/runbooks/docs/docs-writing.md)：言简意赅、不重复、不冲突、多引用、做好索引；本文件不复制写作细节。
+7. Rune app 优先使用 Rattune 组件（`tools/rattune/`），不直接拼按钮、输入框、页签与芯片的样式链；新增控件先补 Rattune 与组件测试，再用于 app。
 
 ## 项目阶段
 
@@ -48,6 +49,7 @@
 - 数据库迁移：`server/migrations/`，启动时由 `sqlx::migrate!` 执行。
 - 纹理压缩工具：`tools/asset-compress/`，独立 Rust crate（不属于 `server/` workspace），把 `client/assets/**/*.png` 编码成 Godot 可识别的 BPTC/ASTC 产物与 `.import`/`.md5`；入口 `tools/asset-compress/src/main.rs`。
 - 卡牌查看工具：`tools/card-viewer/`，Rune（Rust）原生应用，支持 macOS 与 iOS 真机；通过服务端 `GET /cards`、`GET /cards/{id}`、`GET /skills`、`GET /skills/{id}` 浏览卡牌与技能（含中文名、英雄介绍、技能文本与规则数据），卡面走 `GET /cards/{id}/face`。Rune 固定 rev 见 `tools/card-viewer/Cargo.toml`，iOS 打包脚本 `tools/card-viewer/ios/ios-app` 复制自 Rune（MIT）。
+- 组件系统：`tools/rattune/`，Rune app 的项目组件层（令牌、容器、控件、状态）；card-viewer 以 path 依赖使用。Rune rev 与 card-viewer 固定一致，见 [Rattune](docs/current/technical/tools/rattune.md)。
 - 部署：`deploy/helm/` 与 `server/Dockerfile`，入口为 `make deploy-*`；另有 `make deploy-dev` / `deploy-prod` 整包别名与 `deploy-<步骤>-<环境>` 单步别名。
 
 ### 命令与验证
@@ -61,6 +63,7 @@
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
 - 卡牌查看工具：`make server-run` 只起服务端（不拉机器人）；`make card-viewer-run` 启动 macOS 版；`make card-viewer-check` 跑格式、clippy 与单测；`make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>` 构建、签名并安装到真机；`make build-card-viewer-release-to-iphone` 自动选第一台已连接的 iPhone 做同样的事。接口与 iOS 步骤见 [卡牌查看工具](docs/current/technical/tools/card-viewer.md)。
+- Rattune：`make rattune-check` 跑格式、clippy 与单测；组件与令牌说明见 [Rattune](docs/current/technical/tools/rattune.md)。
 - 服务端测试与静态检查：`make test`、`make lint`、`make rust-audit`、`make deny`；全量对照用 `make test-no-ai`（排除 `ai-core`/`ai-model`/`ai-train`），合并门禁用增量入口 `make server-test-if-changed`。Rust 审计规则接受理由在 `server/.ohmyrust/project.json`，依赖例外见各自的 `deny.toml`；`server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` 是分步启用的 lint 基线。细节见[技术现状](docs/current/technical/README.md)。
 - AI 训练：环境 `make ai-python-setup` / `make ai-python-check`；全链 `make ai-all RUN_ID=<id> [ABLATE_FEATURES=on]`，分阶段 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`、`make ai-report`；长链 `make ai-chain RUN_ID=<id>`（tmux，日志 `output/logs/<分支>/ai-all-<id>.log`，结束写 `chain.done`/`chain.failed`），查看 `make ai-chain-status [RUN_ID=<id>]`；分析与检查 `make ai-sweep`、`make ai-curves`、`make ai-profile`、`make ai-bench`、`make ai-test`、`make ai-check`。训练参数、分片格式与产物落点见 [AI 机器人与训练](docs/current/technical/ai-bot-training.md)。
 - 文档与数据：`make data-check`（全量）、`make data-check-if-changed`（按改动路径选分组）、`python3 scripts/validate_docs.py`。

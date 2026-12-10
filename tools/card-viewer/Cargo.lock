@@ -523,6 +523,7 @@ name = "card-viewer"
 version = "0.1.0"
 dependencies = [
  "image",
+ "rattune",
  "reqwest",
  "rune",
  "serde_json",
@@ -2785,6 +2786,13 @@ name = "range-alloc"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08"
+
+[[package]]
+name = "rattune"
+version = "0.1.0"
+dependencies = [
+ "rune",
+]
 
 [[package]]
 name = "raw-window-handle"

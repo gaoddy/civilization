@@ -1,5 +1,6 @@
 # 开发工具构建与运行。由根 Makefile include。
 
+RATTUNE_DIR := tools/rattune
 CARD_VIEWER_DIR := tools/card-viewer
 CARD_VIEWER_OUTPUT := output/card-viewer
 CARD_VIEWER_IOS_APP := $(CARD_VIEWER_OUTPUT)/ios/CardViewer.app
@@ -13,7 +14,13 @@ CARD_VIEWER_IOS_PROFILE ?= $(shell ls -t "$$HOME/Library/Developer/Xcode/UserDat
 CARD_VIEWER_RUSTUP_CARGO ?= $(HOME)/.cargo/bin/cargo
 CARD_VIEWER_RUSTUP_TOOLCHAIN ?= 1.99.1
 
-.PHONY: card-viewer-run card-viewer-check card-viewer-ios-device build-card-viewer-release-to-iphone
+.PHONY: rattune-check card-viewer-run card-viewer-check card-viewer-ios-device build-card-viewer-release-to-iphone
+
+# Rattune 组件库：格式、静态检查与单测。
+rattune-check:
+	cd $(RATTUNE_DIR) && cargo fmt --check
+	cd $(RATTUNE_DIR) && cargo clippy --all-targets -- -D warnings
+	cd $(RATTUNE_DIR) && cargo test
 
 # 启动 macOS 版；默认连接 http://127.0.0.1:8080。
 card-viewer-run:

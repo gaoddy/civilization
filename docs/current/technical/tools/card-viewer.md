@@ -1,6 +1,6 @@
 # 卡牌查看工具
 
-> 代码：`tools/card-viewer`、`make/tool.mk`
+> 代码：`tools/card-viewer`、`tools/rattune`、`make/tool.mk`
 > 服务端接口：`server/crates/room-service/src/dev_api.rs`、`faces.rs`
 > 验收：`make card-viewer-check`、`make card-viewer-run`、`make card-viewer-ios-device`
 
@@ -40,6 +40,7 @@ make card-viewer-run     # macOS 版工具
 - 左缘右滑返回：`El::on_edge_drag(SwipeEdge::Left, 44.0)`，`Drag::dx` 实时改位移，松手按 32% 宽度或速度阈值决定关闭，`Drag::cancelled()` 复位。
 - 设置层与键盘：`El::modal`、`El::on_background_press`、`El::on_escape`；`Cx::keyboard_inset()` 处理底部回避。
 - 可访问性：页签用 `role("tab")` + `a11y_selected`，按钮补齐 `label`。
+- 控件统一走 [Rattune](rattune.md) 组件（按钮、图标按钮、输入框、页签、芯片、列表行、徽章）；居中、触控尺寸与无障碍语义由 Rattune 负责，`view.rs` 不再直接拼这些控件的样式链。
 
 ### 数据行为
 
@@ -100,4 +101,4 @@ make card-viewer-ios-device CARD_VIEWER_IOS_DEVICE=<udid>  # 指定设备
 - 工具只读，不修改服务端或卡牌数据。
 - 索引一次返回全部命中项，没有分页；当前数据量约 668 张卡、600 个技能。
 - 卡面请求为整张 PNG，未做缩略图；弱网与大量切换时等待时间取决于单张大小（约 0.5 MB）。
-- 工具不参与 `make check`，依赖 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu。
+- 工具不参与 `make check`；card-viewer 与 Rattune 分别用 `make card-viewer-check`、`make rattune-check` 校验。两者依赖同一 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu。
