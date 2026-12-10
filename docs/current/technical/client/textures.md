@@ -171,7 +171,7 @@ HUD 贴图放在 `<包>/common/ui/hud/`，默认包为 `client/assets/common/ui/
 6. 换技能图标：替换 `client/assets/common/ui/skill-icons/<id>.png`（以技能 id 命名），随后 `make asset-compress`、`make client-import`；增删英雄技能后按新增技能补图，缺图自动回退通用图标。
 7. 换金币图标：替换 `client/assets/common/ui/icons/coin.png`（256×256 RGBA，透明背景），随后 `make asset-compress`、`make client-import`；缺图回退 `Icons` 的 `coin` 矢量图标。
 8. 新增纹理组件或槽位：先在第 1、2、3 节补行，再运行 `make data-check`；校验通过后才算完成。
-9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名图（`bg_game.png`、`bg_game_surface.png`），卷轴放包内 `common/ui/bg/bg_hand_scroll.png`，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。卷轴固定 1164×176（设计画布 1280 宽下的足迹 `(108,544)–(1272,720)`），重出桌面分区材质后按同一足迹裁出卷轴并把材质原位补成干净纸面，或按整张/三段独立出图；底部外缘由分区材质自身提供，卷轴底部中央可透空让外缘透出，不要把外缘画进卷轴材质；展开动画期间底边必须连续。
+9. 新增或替换资源包：在 `client/assets/packs/<id>/<平台>/ui/bg/` 放同名图（`bg_game.png`、`bg_game_surface.png`），卷轴放包内 `common/ui/bg/bg_hand_scroll.png`，在该包清单项与决策 0005 的范围内同步；资源包路径由模板拼接，不走 `.png` 字面量，由 `ui_smoke_appearance.gd` 遍历三档设备断言存在与解析结果。卷轴固定 1164×176（设计画布 1280 宽下的足迹 `(108,544)–(1272,720)`），重出桌面分区材质后按同一足迹裁出卷轴并把材质原位补成干净纸面，或按整张/三段独立出图；卷轴底部中央可透空，底图足迹必须补成干净纸面，透空处只透纸，不透外缘或山影；不要把外缘画进卷轴材质；展开动画期间底边必须连续。
 
 ## 5. 自动校验
 
