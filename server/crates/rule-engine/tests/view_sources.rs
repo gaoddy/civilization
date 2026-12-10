@@ -22,6 +22,7 @@ fn add_buff_card(engine: &mut Engine, card_id: &str, attack: i32, health: i32) {
         )),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     engine.catalog.cards.insert(
         card_id.to_string(),
@@ -108,6 +109,7 @@ fn add_skill(engine: &mut Engine, skill_id: &str) -> rule_engine::data::SkillId 
         effects: Vec::new(),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     })
 }
 
@@ -152,9 +154,10 @@ fn same_card_different_skills_stay_separate() {
         2,
         "同卡不同技能必须分行，技能 id 是合并键的一部分"
     );
-    // 数值降序：+2 的技能排在 +1 之前；技能 id 经 `Catalog::skill_name` 还原。
-    assert_eq!(permanent[0].skill_id.as_deref(), Some("twin-second"));
-    assert_eq!(permanent[1].skill_id.as_deref(), Some("twin-first"));
+    // 先按技能分组：`twin-first` 在 `twin-second` 之前；技能 id 经
+    // `Catalog::skill_name` 还原。
+    assert_eq!(permanent[0].skill_id.as_deref(), Some("twin-first"));
+    assert_eq!(permanent[1].skill_id.as_deref(), Some("twin-second"));
     assert!(
         permanent
             .iter()
@@ -291,7 +294,7 @@ fn system_sources_carry_kind_without_card_or_skill() {
         assert_eq!(row.skill_id, None, "系统来源不带技能 id");
         assert_eq!((row.attack, row.health), (attack, health));
     }
-    // 层序固定；永久层内按权重降序：Breed(2) 在 Evolve(1) 之前。
+    // 层序固定；同层系统来源按 kind 枚举顺序排列。
     let layers: Vec<_> = stats.sources.iter().map(|source| source.layer).collect();
     assert_eq!(
         layers,
@@ -307,8 +310,8 @@ fn system_sources_carry_kind_without_card_or_skill() {
         kinds,
         vec![
             StatSourceKindView::AuraFloor,
-            StatSourceKindView::Breed,
             StatSourceKindView::Evolve,
+            StatSourceKindView::Breed,
             StatSourceKindView::Contagion,
         ]
     );

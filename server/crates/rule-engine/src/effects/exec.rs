@@ -353,6 +353,7 @@ impl Engine {
                     _ => 0,
                 };
                 let mut gained = 0u8;
+                let mut removed = Vec::new();
                 for id in targets {
                     let Some(player) = state.players.get_mut(usize::from(ctx.seat)) else {
                         break;
@@ -364,12 +365,26 @@ impl Engine {
                     else {
                         continue;
                     };
+                    let source = player.board[position].clone();
+                    let neighbors = crate::recruit::neighbor_ids(&player.board, position);
                     let minion = player.board.remove(position);
                     gained = gained.saturating_add(amount);
                     let count = state.pool.entry(minion.card_id).or_insert(0);
                     *count = count.saturating_add(u16::from(minion.pool_copies));
+                    removed.push((position, source, neighbors));
                 }
                 self.credit_gold(state, ctx.seat, gained, effect.trigger);
+                // 摧毁效果本身先结算；同一效果移除多个随从时按原站位从左到右吸收。
+                removed.sort_by_key(|(position, _, _)| *position);
+                for (_, source, neighbors) in removed {
+                    self.absorb_recruit_departure(
+                        state,
+                        ctx.seat,
+                        &source,
+                        &neighbors,
+                        source.health(),
+                    );
+                }
                 Vec::new()
             }
             Op::DrainAllGold => {
@@ -1250,6 +1265,12 @@ impl Engine {
         let turn_scoped = params.duration == Some(Duration::Combat);
         for id in targets {
             if let Some((_, minion)) = locate_mut(state, *id) {
+                if health < 0
+                    && minion.stats.health.current.saturating_add(health) <= 0
+                    && minion.recruit_pre_kill_health.is_none()
+                {
+                    minion.recruit_pre_kill_health = Some(minion.stats.health.current);
+                }
                 let layer = if turn_scoped {
                     minion.stats.attack.add_turn(attack);
                     minion.stats.health.add_turn(health);
@@ -1618,6 +1639,11 @@ impl Engine {
         if dealt == 0 {
             return 0;
         }
+        if minion.stats.health.current.saturating_sub(dealt) <= 0
+            && minion.recruit_pre_kill_health.is_none()
+        {
+            minion.recruit_pre_kill_health = Some(minion.stats.health.current);
+        }
         minion.stats.health.add_permanent(-dealt);
         if let Some(origin) = origin {
             minion.record_stat_source(StatSourceLayer::Permanent, origin.stat_origin(), 0, -dealt);
@@ -1650,6 +1676,12 @@ impl Engine {
             } else {
                 -amount
             };
+            if health < 0
+                && minion.stats.health.current.saturating_add(health) <= 0
+                && minion.recruit_pre_kill_health.is_none()
+            {
+                minion.recruit_pre_kill_health = Some(minion.stats.health.current);
+            }
             minion.stats.health.add_turn(health);
             if let Some(origin) = origin {
                 // 效果的负向生命修正落在本回合层；受击本身不产生来源。
@@ -1744,7 +1776,12 @@ impl Engine {
     }
 
     /// 友方随从获得成长后，触发其他随从的 `OnAllyGrowth`。
-    fn fire_ally_growth_recruit(&self, state: &mut GameState, seat: Seat, grown: &[InstanceId]) {
+    pub(crate) fn fire_ally_growth_recruit(
+        &self,
+        state: &mut GameState,
+        seat: Seat,
+        grown: &[InstanceId],
+    ) {
         if grown.is_empty() {
             return;
         }
@@ -1957,6 +1994,8 @@ impl Engine {
         copy.cannot_attack = false;
         // 复制品未从公共池扣除份数，出售时不归还。
         copy.pool_copies = 0;
+        // 招募死前快照只属于来源实例，不随复制品继承。
+        copy.recruit_pre_kill_health = None;
         // 副本是新的入场，延迟战吼不继承来源的结算标记。
         copy.delayed_battlecry_used = false;
         copy
@@ -1964,10 +2003,54 @@ impl Engine {
 
     /// 回合开始传染致死：结算亡语（不含播种技能本身）。
     /// 金色由 `apply_op_from` 内部按数值产出 ×2 单次结算。
-    pub(crate) fn fire_death_recruit(&self, state: &mut GameState, card_id: &str, ctx: &EffectCtx) {
-        let effects =
-            self.recruit_effects_filtered_sourced(card_id, Trigger::OnDeath, Some(SOW_KEYWORD));
-        let _ = self.run_effects(state, &effects, Some(card_id), ctx);
+    pub(crate) fn fire_death_recruit(
+        &self,
+        state: &mut GameState,
+        minion: &MinionInstance,
+        ctx: &EffectCtx,
+    ) {
+        let effects = self.recruit_effects_for_minion(minion, Trigger::OnDeath, Some(SOW_KEYWORD));
+        let card_id = minion.card_id.clone();
+        let _ = self.run_effects(state, &effects, Some(&card_id), ctx);
+    }
+
+    /// 随从实例在招募时机上的效果：卡面技能与完全吸收转移来的亡语技能。
+    fn recruit_effects_for_minion(
+        &self,
+        minion: &MinionInstance,
+        trigger: Trigger,
+        skip_keyword: Option<&str>,
+    ) -> Vec<SourcedEffect> {
+        let mut effects =
+            self.recruit_effects_filtered_sourced(&minion.card_id, trigger, skip_keyword);
+        for (skill_id, duration) in &minion.granted_skills {
+            if *duration == Duration::Instant {
+                continue;
+            }
+            let skill = self.catalog.skill(*skill_id);
+            if let Some(skip) = skip_keyword
+                && skill.keyword.as_deref() == Some(skip)
+            {
+                continue;
+            }
+            // 转移来的技能同样受「失去关键词」压制；压制亡语时整条亡语失效。
+            if let Some(keyword) = skill.keyword.as_deref()
+                && minion.is_keyword_revoked(keyword)
+            {
+                continue;
+            }
+            effects.extend(
+                skill
+                    .effects
+                    .iter()
+                    .filter(|effect| effect.trigger == trigger)
+                    .map(|effect| SourcedEffect {
+                        skill: Some(*skill_id),
+                        effect: effect.clone(),
+                    }),
+            );
+        }
+        effects
     }
 
     fn recruit_effects_filtered_sourced(
@@ -2147,19 +2230,20 @@ impl Engine {
         &self,
         field: &mut BattleField,
         rng: &mut RngStreams,
-        card_id: &str,
+        minion: &MinionInstance,
         ctx: EffectCtx,
     ) {
-        let effects = self.combat_effects_filtered(card_id, Trigger::OnDeath, Some(SOW_KEYWORD));
-        self.fire_combat_effects(field, rng, &effects, ctx, Some(card_id));
+        let effects = self.combat_effects_for_minion(minion, Trigger::OnDeath, Some(SOW_KEYWORD));
+        let card_id = minion.card_id.clone();
+        self.fire_combat_effects(field, rng, &effects, ctx, Some(&card_id));
     }
 
     /// 读取 `OnDeath | Revive` 的声明加成；没有该效果时返回 `None`。
     ///
     /// 复活本身由死亡结算执行；这里只负责提供卡面参数，避免把 `Revive`
     /// 当成普通效果重复执行（金色也只复活一次）。
-    pub(crate) fn death_revive(&self, card_id: &str) -> Option<(i32, i32)> {
-        self.combat_effects(card_id, Trigger::OnDeath)
+    pub(crate) fn death_revive(&self, minion: &MinionInstance) -> Option<(i32, i32)> {
+        self.combat_effects_for_minion(minion, Trigger::OnDeath, None)
             .into_iter()
             .find_map(|sourced| match sourced.effect.op {
                 Op::Revive => match &sourced.effect.params {
@@ -2173,8 +2257,8 @@ impl Engine {
     /// 是否携带 `OnDeath | Recall | to=hand`。
     ///
     /// 只有显式回到手牌的 Recall 才由死亡结算处理；`to` 为其他区域时落空。
-    pub(crate) fn death_recall(&self, card_id: &str) -> bool {
-        self.combat_effects(card_id, Trigger::OnDeath)
+    pub(crate) fn death_recall(&self, minion: &MinionInstance) -> bool {
+        self.combat_effects_for_minion(minion, Trigger::OnDeath, None)
             .into_iter()
             .any(|sourced| {
                 matches!(
@@ -3187,6 +3271,44 @@ impl Engine {
 
     fn combat_effects(&self, card_id: &str, trigger: Trigger) -> Vec<SourcedEffect> {
         self.combat_effects_filtered(card_id, trigger, None)
+    }
+
+    /// 随从实例在战斗时机上的效果：卡面技能与完全吸收转移来的亡语技能。
+    fn combat_effects_for_minion(
+        &self,
+        minion: &MinionInstance,
+        trigger: Trigger,
+        skip_keyword: Option<&str>,
+    ) -> Vec<SourcedEffect> {
+        let mut effects = self.combat_effects_filtered(&minion.card_id, trigger, skip_keyword);
+        for (skill_id, duration) in &minion.granted_skills {
+            if *duration == Duration::Instant {
+                continue;
+            }
+            let skill = self.catalog.skill(*skill_id);
+            if let Some(skip) = skip_keyword
+                && skill.keyword.as_deref() == Some(skip)
+            {
+                continue;
+            }
+            // 转移来的技能同样受「失去关键词」压制；压制亡语时整条亡语失效。
+            if let Some(keyword) = skill.keyword.as_deref()
+                && minion.is_keyword_revoked(keyword)
+            {
+                continue;
+            }
+            effects.extend(
+                skill
+                    .effects
+                    .iter()
+                    .filter(|effect| effect.trigger == trigger)
+                    .map(|effect| SourcedEffect {
+                        skill: Some(*skill_id),
+                        effect: effect.clone(),
+                    }),
+            );
+        }
+        effects
     }
 
     /// 英雄的战斗时机效果：技能只走英雄池，同名随从卡的战斗技能不参与。

@@ -245,6 +245,32 @@ fn public_turn_events_reach_all_seats() {
 }
 
 #[test]
+fn combat_result_maps_absorb_action() {
+    let report = SeatCombatReport {
+        seat: 0,
+        opponent_seat: Some(1),
+        mirror: false,
+        own_board: vec![minion(101)],
+        opponent_board: vec![minion(201)],
+        actions: vec![CombatAction::Absorbed {
+            absorber: 101,
+            source: 201,
+            full: true,
+        }],
+        states: vec![vec![snapshot(101, 7, 9, true), snapshot(201, 3, 0, false)]],
+        damage: 0,
+        winner: None,
+    };
+    let result = combat_result(&catalog(), &report, &seats());
+    let action = &result.actions[0];
+    assert_eq!(action.kind, "absorb");
+    assert_eq!(action.source_minion_id.as_deref(), Some("101"));
+    assert_eq!(action.target_minion_id.as_deref(), Some("201"));
+    assert_eq!(action.source_index, Some(0));
+    assert_eq!(action.target_index, Some(0));
+}
+
+#[test]
 fn combat_result_maps_action_indices() {
     let report = real_report(2);
     let result = combat_result(&catalog(), &report, &seats());

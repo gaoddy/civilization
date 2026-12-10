@@ -20,6 +20,7 @@ fn add_aura_card(engine: &mut Engine, card_id: &str, attack: i32, health: i32) {
         effects: effects_of(&aura_effects(attack, health)),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     engine.catalog.cards.insert(
         card_id.to_string(),

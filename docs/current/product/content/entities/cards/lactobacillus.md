@@ -9,7 +9,7 @@ level: 1
 era: prehistoric
 attack: 1
 health: 4
-skills: [battlecry-friendly-bacteria-plus-0-plus-1]
+skills: [battlecry-friendly-bacteria-plus-0-plus-1, absorb-adjacent-combat]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 史前 |
 | 攻击力 | 1 |
 | 生命值 | 4 |
-| 关键词 | 战吼 |
-| 技能 | battlecry-friendly-bacteria-plus-0-plus-1 |
+| 关键词 | 战吼；吸收 |
+| 技能 | battlecry-friendly-bacteria-plus-0-plus-1；absorb-adjacent-combat |
 | 科学分类 | 细菌域 › 厚壁菌门 › 芽孢杆菌纲 › 乳杆菌目 › 乳杆菌科 |
 
 ## 效果
 
-战吼：使一个友方细菌域随从获得 +0/+1
+战吼：使一个友方细菌域随从获得 +0/+1；吸收：相邻友方随从离场后，获得其攻击力与生命值（本场战斗）
 
 ## 设计说明
 

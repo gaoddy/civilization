@@ -123,7 +123,7 @@ fn observation_layout_is_stable() {
         .encode(&view(&engine, &state, 0).expect("视图"), &History::new());
     let values = obs.to_vec();
     assert_eq!(values.len(), OBS_DIM);
-    assert_eq!(ai_core::OBS_DIM, 560);
+    assert_eq!(ai_core::OBS_DIM, 567);
     assert_eq!(ai_core::SCHEMA_VERSION, 6);
     assert_eq!(values[0], 0.0);
     assert_eq!(values[1], 1.0 / 20.0);
@@ -137,7 +137,8 @@ fn observation_layout_is_stable() {
     // 升时代费用改为回合递减后，升级费用观测值改变，金标准同步。
     // 进击机制新增 9 个技能，卡牌事实与索引顺序改变，金标准同步。
     // 瘟疫链式传播替换 4 张卡的技能，技能索引顺序改变，金标准同步。
-    assert_eq!(fnv(&values), 0x2226_0735_2fa3_fc78);
+    // 吸收关键词把关键词位图从 16 位扩到 17 位，布局与金标准同步。
+    assert_eq!(fnv(&values), 0x0e6a_026d_f1b7_eaa8);
 }
 
 #[test]
@@ -432,8 +433,8 @@ fn encoder_reads_public_shop_keyword_and_skill_state() {
     let values = obs.to_vec();
     assert_eq!(values[379], 1.0);
     assert_eq!(values[384], 0.0);
-    assert_eq!(values[558], 1.0);
-    assert_eq!(values[559], 5.0 / 7.0);
+    assert_eq!(values[565], 1.0);
+    assert_eq!(values[566], 5.0 / 7.0);
 }
 
 /// 手工拼一张手牌视图；只测编码，不依赖对局推进。
@@ -688,5 +689,5 @@ fn target_pending_carries_only_the_candidate_count() {
     assert_eq!(obs.discover_count, 0);
     assert_eq!(obs.discover, [-1, -1, -1]);
     assert_eq!(obs.target_candidates, 2);
-    assert_eq!(obs.to_vec()[557], 2.0 / 23.0);
+    assert_eq!(obs.to_vec()[564], 2.0 / 23.0);
 }

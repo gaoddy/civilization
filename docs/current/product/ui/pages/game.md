@@ -154,7 +154,7 @@
 | 座位血量条 | `players[].hp` 与 `view.hpCap` 的比例；`hpCap` 缺失按 40 |
 | 座位对战记录 | `view.combatLog`：按 `participantIds` 过滤出该玩家参与的全部条目 |
 | 战斗双方与结果 | `CombatResult`：`ownBoard`、`opponentBoard`、`actions`、`damage`、`winnerId`、`mirror`；当前对手为 `view.opponentPlayerId` |
-| 战斗动作 | `CombatResult.actions` 的 `kind`（`attack`/`death`/`reborn`/`contagion`/`summon`）、`sourceMinionId`/`targetMinionId`、动作后的 `source`/`target` 随从状态（`minionId`/`attack`/`health`/`alive`）与 `summon`（`side`/`position`/`minion`） |
+| 战斗动作 | `CombatResult.actions` 的 `kind`（`attack`/`death`/`reborn`/`contagion`/`absorb`/`summon`）、`sourceMinionId`/`targetMinionId`、动作后的 `source`/`target` 随从状态（`minionId`/`attack`/`health`/`alive`）与 `summon`（`side`/`position`/`minion`） |
 | 手牌目标与候选 | `self.hand[].requiresTarget` 与 `self.hand[].targetCandidates`；队首待选类型与候选取 `self.pendingChoices[]` 的 `kind` / `candidates`；英雄技能逐个取 `self.heroPowers[].requiresTarget` / `targetCandidates` |
 | 随从详情分层数值 | `stats.attack` / `stats.health` 的 `initial`、`permanent`（已含成长）、`turn`、`aura`；`damage` / `current` 仍下发但详情不展示；`stats` 缺失时退化为顶层 `attack` / `health` |
 | 随从详情逐来源加成 | `stats.sources[]`：`layer`（`aura` / `permanent` / `turn`）、`kind`（`card` / `evolve` / `breed` / `contagion` / `revive` / `recall` / `combat_growth` / `aura_floor` / `unknown`）、`cardId` 与 `skillId`（可为 `null`）、`attack` 与 `health`（可为负）；服务端已合并、过滤并排序，客户端按序渲染 |
@@ -169,9 +169,10 @@
 - 战斗演示期间还没有本场 `combatLog`：战报在结算时才下发，演示中悬停座位只看到既往回合条目。
 - 座位对战记录不设标题，一条一行，依次为「第 N 回合」「对手名」「胜/负/平」「伤害 X」：胜负用 `color-success` / `color-danger`，平局用 `color-text-muted`；平局无胜者时输出「平」；幽灵战的对手写「幽灵（名字）」，`ghostId` 为空时只写「幽灵」；`damage` 为 0 时省略伤害段；记录按回合倒序展示，最近一场在最上；没有条目时记录区显示「无战报」。
 - 详情面板直接展示 `stats` 的分层数值与 `stats.sources`，不自行重算层和、当前值或来源归属；来源顺序完全按服务端下发，客户端不重排。
-- 来源排序由服务端固定：层序为光环 → 永久 → 本回合，层内按 `|attack| + |health|` 降序，再按 `cardId`、`skillId`、`kind` 升序；成长来源已并入永久层。
+- 来源排序由服务端固定：层序为光环 → 永久 → 本回合；层内先按技能分组（`skillId`，系统来源按 `kind`），再按 `|attack| + |health|` 降序，最后按 `cardId` 升序；成长来源已并入永久层。
 - 某层聚合值为 0 时服务端不下发该层的任何来源，即使来源之间互相抵消；单个来源攻防双 0 也不下发。客户端仍显示该层 `+0 / +0`，其下没有来源行。
 - 来源卡或技能名无法解析时该行显示「未知来源」，攻防数值照常显示。
+- 吸收来源的 `cardId` 是被吸收者、`skillId` 是吸收技能，名称显示为「吸收技能 · 被吸收者」；完全吸收转移的关键词与亡语按同一来源记录。
 - 来源行超过 8 行时详情宽度取 360，来源按层分左右两列（左列取 `ceil(n/2)`），层小计、合计与技能文本跨两列；手机档位两档宽度都是 200，保持单列，面板向下变长并仍受视口夹紧规则约束。
 - 商店卡的攻击力与生命值只读卡表的原始值，不参与任何判定。
 - 重排（拖拽换位）与冻结没有对应的槽位 affordance，按阶段、`recruited` 与下标本地门控，与服务端拒绝条件一致；冻结按钮按 `affordances.canUnfreeze` 选择冻结或解冻意图，无障碍名同步显示「冻结」或「解冻」。`canUnfreeze` 只在本回合冻结过且仍有冻结槽位时为其，跨回合保留的冻结仍显示「冻结」。冻结按钮的激活态同样取 `canUnfreeze`，商店卡本身的冻结蒙层按各槽位 `frozen` 绘制。
@@ -234,7 +235,7 @@
 - 页面内容固定 16:9 居中等比缩放（contain）：桌面与 iPad 以 1280×720、iPhone 以 960×540 为设计基准，窗口比例变化只在内容框外露出软件背景；分区图属于设计画布内的 `PageSurface`，随内容框整体缩放，不做整窗裁切，窗口比例变化时仍与控件矩形对齐；没有竖屏布局。
 - 只有中央舞台自适应，左栏固定宽；商店、棋盘、手牌与战斗行都用居中容器承载固定宽度子行。桌面在 1148 的舞台可用宽下，棋盘 7 槽与手牌十张各需 832；iPhone 在紧凑卡宽 84 下，棋盘 7 槽需 636、手牌十张需 624。手牌与棋盘的最小宽度按整行显式给出，避免流式容器按单卡计算导致换行。
 - 战斗开场在 `CombatIntro` 覆盖层上完成：总时长 1200ms，前 160ms 缩放 0.94→1 并淡入，末尾 160ms 淡出并微放大；显示期间不推进动作与碰撞演出。双方身份放在一块独立底板上，避免与河道回合数、随从卡重叠。覆盖层铺满战斗组合、不参与布局、不拦截鼠标；点击不可跳过。
-- 战斗演示逐帧按 320ms 一步推进并重画两行；卡片按 `minionId` 原地更新，不整行重建。
+- 战斗演示逐帧按 320ms 一步推进并重画两行；卡片按 `minionId` 原地更新，不整行重建。吸收动作同时闪动吸收者与被吸收者，数值取动作前后的服务端快照差值；完全吸收转移关键词与亡语时卡面同步更新。
 - 碰撞演出在覆盖层 `CombatFxLayer` 上完成：攻方单程 150ms，命中时目标闪光 180ms、挤压回弹 280ms，并同时冲出扩散环、飞散火花与「-伤害」飘字；伤害飘字 950ms 内先放大再上浮淡出，压在一块深色底牌上。阵亡卡原位淡出 260ms，复生与召唤卡缩放缓入 260ms。单程与淡出都短于 320ms 的动作节拍。覆盖层铺满战斗组合、不参与布局、不拦截鼠标。
 - 战斗结束的英雄对冲出独立页面级覆盖层 `CombatHeroClash` 承担：双方英雄卡克隆后从原位缓慢移到河道上下两岸（650ms，平滑曲线），蓄势 120ms 后加速冲进河道中央（140ms），胜方顶进、败方后撤（140ms），停顿 80ms 后回到原位（300ms）；命中时败方闪白并在其卡面中心飘出 `-伤害`，平局双方互顶后弹回、不飘伤害。克隆卡按英雄与生命重建，头像、描边与生命牌与原卡一致。覆盖层铺满内容框、不参与布局、不拦截鼠标；演出期间原英雄卡隐藏，结束后恢复。
 - 每次 `view_changed` 重建左栏与中央舞台，节点上限为 8 个座位、按 `boardSlots` 的棋盘点位、6 个商店槽、10 张手牌；不使用图片与字体资源。

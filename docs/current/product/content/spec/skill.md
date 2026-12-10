@@ -29,10 +29,15 @@
 | --- | --- | --- | --- |
 | `id` | 是 | `^[a-z][a-z0-9-]*$` | 技能命名空间内唯一；必须等于文件名 |
 | `name` | 条件必填 | 自由 | 显示名；被效果牌引用或属于主动技能的技能必填，普通随从技能可省略；运行时由文本表 `skill.<id>.name` 承载 |
-| `keyword` | 否 | 16 个常驻关键词的英文 id（含层数：`breed N`、`assemble N`、`armor N`） | 该技能使携带者登记的关键词；赋予他人关键词的效果不填。取值见[关键词与机制](../../rules/keywords-and-mechanics.md) §1 |
+| `keyword` | 否 | 16 个常驻关键词与 5 个专属词的英文 id（含层数：`breed N`、`assemble N`、`armor N`） | 该技能使携带者登记的关键词；赋予他人关键词的效果不填。取值见[关键词与机制](../../rules/keywords-and-mechanics.md) §1 |
 | `text` | 否 | 自由 | 文案覆盖；不填时由模板渲染，填写后优先于模板渲染。运行时由文本表 `skill.<id>.text` 承载 |
 | `text_golden` | 否 | 自由 | 金色文案覆盖；不填时由模板的 `text_golden` 或按模板文案自动翻倍数字参数。运行时由文本表 `skill.<id>.text.golden` 承载，与普通文案相同时不生成该键 |
 | `template` | 是 | `模板 id(参数=值, ...)`，多个模板以 `；` 分隔 | 模板调用；参数只绑定到同一条模板。语法见 §2.1 |
+| `absorb_duration` | 条件必填 | `permanent` / `combat` | 仅 `keyword: absorb` 必填；吸收得到的属性、关键词与亡语的时长 |
+| `absorb_full` | 条件必填 | `true` / `false` | 仅 `keyword: absorb` 必填；是否完全吸收 |
+| `absorb_adjacent` | 条件必填 | `true` / `false` | 仅 `keyword: absorb` 必填；是否吸收相邻友方离场 |
+| `absorb_kill` | 条件必填 | `true` / `false` | 仅 `keyword: absorb` 必填；是否吸收携带者击杀 |
+
 | `cost` | 条件必填 | 整数 0–3 | **仅主动技能**；每次使用的金币费用；与 `uses_per_turn` 必须成对出现 |
 | `uses_per_turn` | 条件必填 | 整数 1–2 | **仅主动技能**；每回合可使用次数；与 `cost` 必须成对出现 |
 
@@ -158,7 +163,7 @@ python3 scripts/validate_docs.py
 12. 派生小节由 `python3 scripts/render_docs.py --check` 校验：技能 `## 属性` 的派生行、技能与卡牌的 `## 效果` 无漂移；`make data-check` 已包含这一步。
 13. `OnActivate` 有两个可达入口：英雄通过 `UseHeroPower` 结算英雄卡 `skills` 中的主动技能，棋盘随从通过 `UseMinionAbility` 结算该随从卡 `skills` 中的主动技能；随从入口要求技能属于该随从卡且为主动技能。随从引用 `OnPlayEffect`（效果牌入口）仍不可达，校验器直接报错。
 
-期望：输出包含 `随从 503 张、效果牌 165 张、技能 594 个、英雄卡 51 张，校验通过`，退出码 0；否则逐条打印违规并以退出码 1 结束。
+期望：输出包含 `随从 503 张、效果牌 165 张、技能 600 个、英雄卡 51 张，校验通过`，退出码 0；否则逐条打印违规并以退出码 1 结束。
 
 模板渲染、`effects` 解析与校验函数有独立单元测试，改动校验逻辑后运行：
 

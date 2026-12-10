@@ -457,6 +457,34 @@ def hero_entry(doc, scientists=None):
     }
 
 
+ABSORB_FIELDS = ("absorb_duration", "absorb_full", "absorb_adjacent", "absorb_kill")
+
+
+def absorb_entry(doc):
+    """把吸收技能的四个 front matter 字段整理为 `absorb` 对象。"""
+    present = [field for field in ABSORB_FIELDS if field in doc]
+    if not present:
+        return None
+    keyword = str(doc.get("keyword") or "").split()[0] if doc.get("keyword") else ""
+    if keyword != "absorb":
+        raise ValueError(f"{doc['id']}: 吸收参数只允许 keyword=absorb")
+    missing = [field for field in ABSORB_FIELDS if field not in doc]
+    if missing:
+        raise ValueError(f"{doc['id']}: 吸收参数缺少 {missing}")
+    duration = doc["absorb_duration"]
+    if duration not in ("permanent", "combat"):
+        raise ValueError(f"{doc['id']}: 吸收时长非法 {duration!r}")
+    for field in ("absorb_full", "absorb_adjacent", "absorb_kill"):
+        if type(doc[field]) is not bool:
+            raise ValueError(f"{doc['id']}: {field} 必须是布尔值")
+    return {
+        "duration": duration,
+        "full": doc["absorb_full"],
+        "adjacent": doc["absorb_adjacent"],
+        "kill": doc["absorb_kill"],
+    }
+
+
 def skill_entry(doc, renderer=None):
     if "template" not in doc:
         raise ValueError(f"{doc['id']}: 缺少 template 字段")
@@ -464,13 +492,17 @@ def skill_entry(doc, renderer=None):
         raise ValueError(f"{doc['id']}: 模板实例需要 renderer")
     segments = renderer.instance_segments(doc)
     effects = structured_effects(";".join(segments) if segments else "[]")
-    return {
+    entry = {
         "id": doc["id"],
         "keyword": doc.get("keyword"),
         "effects": effects,
         "cost": doc.get("cost"),
         "uses_per_turn": doc.get("uses_per_turn"),
     }
+    absorb = absorb_entry(doc)
+    if absorb is not None:
+        entry["absorb"] = absorb
+    return entry
 
 
 TAXONOMY_FILE = "spec/taxonomy.md"

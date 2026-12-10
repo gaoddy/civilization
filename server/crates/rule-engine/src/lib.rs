@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod absorb;
 pub mod achievements;
 pub mod candidates;
 pub mod combat;

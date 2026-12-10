@@ -9,7 +9,7 @@ level: 4
 era: modern
 attack: 4
 health: 8
-skills: [keyword-assemble-2]
+skills: [keyword-assemble-2, absorb-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 4 |
 | 生命值 | 8 |
-| 关键词 | 装配 2 |
-| 技能 | keyword-assemble-2 |
+| 关键词 | 装配 2；吸收 |
+| 技能 | keyword-assemble-2；absorb-adjacent-permanent |
 | 科学分类 | 造物 › 动力与能源 |
 
 ## 效果
 
-装配 2：进入战场时，使你的其他机械随从各获得 2 次成长
+装配 2：进入战场时，使你的其他机械随从各获得 2 次成长；吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
 
 ## 出处
 

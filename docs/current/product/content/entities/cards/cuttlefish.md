@@ -9,7 +9,7 @@ level: 1
 era: prehistoric
 attack: 1
 health: 3
-skills: [battlecry-summon-tentacle-token]
+skills: [battlecry-summon-tentacle-token, absorb-adjacent-combat]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 史前 |
 | 攻击力 | 1 |
 | 生命值 | 3 |
-| 关键词 | 战吼 |
-| 技能 | battlecry-summon-tentacle-token |
+| 关键词 | 战吼；吸收 |
+| 技能 | battlecry-summon-tentacle-token；absorb-adjacent-combat |
 | 科学分类 | 动物界 › 软体动物门 › 头足纲 › 乌贼目 › 乌贼科 |
 
 ## 效果
 
-战吼：召唤一个 1/1 的触手
+战吼：召唤一个 1/1 的触手；吸收：相邻友方随从离场后，获得其攻击力与生命值（本场战斗）
 
 ## 设计说明
 

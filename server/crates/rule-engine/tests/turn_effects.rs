@@ -30,6 +30,7 @@ fn add_card(
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog.cards.insert(
         id.to_string(),

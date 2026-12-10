@@ -440,6 +440,12 @@ fn hash_minion(hasher: &mut Hasher, minion: &MinionInstance) {
         hasher.u8(duration_tag(*duration));
     }
 
+    hasher.len(minion.granted_skills.len());
+    for (skill, duration) in &minion.granted_skills {
+        hasher.u64(skill.index() as u64);
+        hasher.u8(duration_tag(*duration));
+    }
+
     hasher.len(minion.revoked.len());
     for (keyword, duration) in &minion.revoked {
         hasher.str(keyword);

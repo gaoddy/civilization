@@ -9,7 +9,7 @@ level: 6
 era: future
 attack: 6
 health: 15
-skills: [nanobot-chain]
+skills: [nanobot-chain, absorb-full-kill-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 未来 |
 | 攻击力 | 6 |
 | 生命值 | 15 |
-| 关键词 | 亡语 |
-| 技能 | nanobot-chain |
+| 关键词 | 亡语；吸收 |
+| 技能 | nanobot-chain；absorb-full-kill-permanent |
 | 科学分类 | 造物 › 自动机械 |
 
 ## 效果
 
-亡语：召唤一个 4/10 的纳米机
+亡语：召唤一个 4/10 的纳米机；完全吸收：击杀敌方随从后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 设计说明
 

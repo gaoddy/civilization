@@ -34,6 +34,7 @@ fn add_card(engine: &mut Engine, id: &str, attack: i32, health: i32, keywords: &
             effects: Vec::new(),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         });
         skill_ids.push(skill_id);
     }
@@ -74,6 +75,7 @@ fn add_effect_card(
             effects: effects_of(raw),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         });
         engine
             .catalog

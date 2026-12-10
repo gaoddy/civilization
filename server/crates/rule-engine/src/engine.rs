@@ -12,8 +12,8 @@ use crate::intent::{Intent, Outcome, Reject};
 use crate::recruit;
 use crate::rng::{RngStreams, Stream};
 use crate::state::{
-    GameState, InstanceId, Phase, PlayerState, Seat, StatSourceLayer, StatSourceOrigin,
-    StatSystemSource,
+    GameState, InstanceId, MinionInstance, Phase, PlayerState, Seat, StatSourceLayer,
+    StatSourceOrigin, StatSystemSource,
 };
 
 /// 固定 8 人对局。
@@ -399,6 +399,11 @@ impl Engine {
         };
         for minion in &mut player.board {
             if minion.contagion > 0 {
+                if minion.stats.health.current.saturating_sub(minion.contagion) <= 0
+                    && minion.recruit_pre_kill_health.is_none()
+                {
+                    minion.recruit_pre_kill_health = Some(minion.stats.health.current);
+                }
                 minion.stats.health.add_permanent(-minion.contagion);
                 minion.record_stat_source(
                     StatSourceLayer::Permanent,
@@ -419,25 +424,31 @@ impl Engine {
     /// 本函数只做死亡、亡语与播种结算，不做三连判定：调用方在死亡结算后统一
     /// 执行 [`Engine::check_triple`]（核心规则 §6.1）。
     pub(crate) fn resolve_recruit_deaths(&self, state: &mut GameState, seat: Seat) {
-        let dead = {
+        let mut dead = {
             let Some(player) = state.players.get_mut(usize::from(seat)) else {
                 return;
             };
             let board = std::mem::take(&mut player.board);
             let mut kept = Vec::with_capacity(board.len());
-            let mut dead = Vec::new();
-            for minion in board {
-                if combat::effective_health(&self.catalog, &minion) > 0 {
-                    kept.push(minion);
+            let mut dead: Vec<(usize, MinionInstance, Vec<InstanceId>)> = Vec::new();
+            for (index, minion) in board.iter().enumerate() {
+                if combat::effective_health(&self.catalog, minion) > 0 {
+                    kept.push(minion.clone());
                 } else {
-                    dead.push(minion);
+                    let neighbors = crate::recruit::neighbor_ids(&board, index);
+                    dead.push((index, minion.clone(), neighbors));
                 }
             }
             player.board = kept;
             dead
         };
-
-        for minion in dead {
+        // 死亡队列按原站位从左到右结算亡语、播种与吸收。
+        dead.sort_by_key(|(index, _, _)| *index);
+        for (_, mut minion, neighbors) in dead {
+            let source_health = minion
+                .recruit_pre_kill_health
+                .take()
+                .unwrap_or_else(|| minion.stats.health.layers().max(1));
             let ctx = EffectCtx {
                 seat,
                 source: Some(minion.instance_id),
@@ -446,13 +457,14 @@ impl Engine {
                 golden: minion.golden,
                 level_override: None,
             };
-            self.fire_death_recruit(state, &minion.card_id, &ctx);
-            if self.card_has_keyword(&minion.card_id, "sow") {
+            self.fire_death_recruit(state, &minion, &ctx);
+            if combat::keyword_set(&self.catalog, &minion).contains(crate::keyword::Keyword::Sow) {
                 let count = if minion.golden { 2 } else { 1 };
                 for _ in 0..count {
                     let _ = self.summon_recruit(state, seat, combat::SEEDLING_TOKEN, None, false);
                 }
             }
+            self.absorb_recruit_departure(state, seat, &minion, &neighbors, source_health);
         }
     }
 

@@ -9,7 +9,7 @@ level: 6
 era: future
 attack: 4
 health: 22
-skills: [aura-mech-plus-2-plus-2]
+skills: [aura-mech-plus-2-plus-2, absorb-full-adjacent-permanent]
 aura_core: true
 in_shop_pool: true
 ---
@@ -29,13 +29,13 @@ in_shop_pool: true
 | 时代 | 未来 |
 | 攻击力 | 4 |
 | 生命值 | 22 |
-| 关键词 | 无 |
-| 技能 | aura-mech-plus-2-plus-2 |
+| 关键词 | 吸收 |
+| 技能 | aura-mech-plus-2-plus-2；absorb-full-adjacent-permanent |
 | 科学分类 | 造物 › 动力与能源 |
 
 ## 效果
 
-你的机械随从获得 +2/+2
+你的机械随从获得 +2/+2；完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 出处
 

@@ -88,7 +88,7 @@ func _apply(action: Dictionary) -> void:
 			_apply_state(action.get("target"), str(action.get("sourceSide", "")))
 		"contagion", "poison", "detonate", "convert":
 			_apply_state(action.get("target"), str(action.get("targetSide", "")))
-		"mimic", "devour":
+		"mimic", "devour", "absorb":
 			_apply_state(action.get("source"), str(action.get("sourceSide", "")))
 			_apply_state(action.get("target"), str(action.get("targetSide", "")))
 		"summon":

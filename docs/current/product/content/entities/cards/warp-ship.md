@@ -9,7 +9,7 @@ level: 7
 era: future
 attack: 12
 health: 15
-skills: [keyword-ignore-taunt]
+skills: [keyword-ignore-taunt, absorb-full-kill-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 未来 |
 | 攻击力 | 12 |
 | 生命值 | 15 |
-| 关键词 | 无视嘲讽 |
-| 技能 | keyword-ignore-taunt |
+| 关键词 | 无视嘲讽；吸收 |
+| 技能 | keyword-ignore-taunt；absorb-full-kill-permanent |
 | 科学分类 | 造物 › 交通与运载 |
 
 ## 效果
 
-无视嘲讽：攻击时无视敌方嘲讽
+无视嘲讽：攻击时无视敌方嘲讽；完全吸收：击杀敌方随从后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 出处
 

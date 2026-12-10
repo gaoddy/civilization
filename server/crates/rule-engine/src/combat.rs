@@ -57,6 +57,12 @@ pub enum CombatAction {
     Death { minion: InstanceId },
     /// 随从以 1 点生命复生。
     Reborn { minion: InstanceId },
+    /// 吸收：`absorber` 获得 `source` 的攻击/生命；`full` 表示同时转移关键词与亡语。
+    Absorbed {
+        absorber: InstanceId,
+        source: InstanceId,
+        full: bool,
+    },
     /// 目标被叠加一层传染。
     ContagionApplied { target: InstanceId },
     /// 目标被剧毒致死。
@@ -1030,7 +1036,7 @@ impl BattleField {
                 };
                 let id = self.sides[side].minions[index].instance_id;
                 let golden = self.sides[side].minions[index].golden;
-                let card_id = self.sides[side].minions[index].card_id.clone();
+                let death_minion = self.sides[side].minions[index].clone();
                 self.sides[side].alive[index] = false;
                 let states = self.snapshots(catalog, &[id]);
                 self.push_action(CombatAction::Death { minion: id }, states);
@@ -1044,8 +1050,8 @@ impl BattleField {
                         golden,
                         level_override: None,
                     };
-                    engine.fire_combat_death(self, rng, &card_id, ctx);
-                    if keyword_set(catalog, &self.sides[side].minions[index]).contains(Keyword::Sow)
+                    engine.fire_combat_death(self, rng, &death_minion, ctx);
+                    if keyword_set(catalog, &death_minion).contains(Keyword::Sow)
                         && catalog.cards.contains_key(SEEDLING_TOKEN)
                     {
                         let count = if golden { 2 } else { 1 };
@@ -1064,9 +1070,9 @@ impl BattleField {
                     }
                 }
 
-                let can_reborn = keyword_set(catalog, &self.sides[side].minions[index])
+                let can_reborn = keyword_set(catalog, &death_minion)
                     .contains(Keyword::Reborn)
-                    && !self.sides[side].minions[index].reborn_used
+                    && !death_minion.reborn_used
                     // 死亡 → 召唤 → 复生：召唤占满棋盘时复生作废。
                     && self.has_room(catalog, side);
                 if can_reborn {
@@ -1094,7 +1100,7 @@ impl BattleField {
                         // `reborn_used`，避免同一次死亡再触发复生。
                         if !self.sides[side].minions[index_now].revive_used
                             && let Some((bonus_attack, bonus_health)) =
-                                engine.death_revive(&card_id)
+                                engine.death_revive(&death_minion)
                         {
                             let minion = &mut self.sides[side].minions[index_now];
                             minion.stats.attack.add_permanent(bonus_attack);
@@ -1117,7 +1123,7 @@ impl BattleField {
 
                         // 回手：仍处于死亡态且携带 `Recall` 时克隆进手牌。
                         if !self.sides[side].alive[index_now]
-                            && engine.death_recall(&card_id)
+                            && engine.death_recall(&death_minion)
                             && self.hand_len[side] < self.hand_slots
                             && let Some(mut hand_minion) = self.minion(id).cloned()
                         {
@@ -1167,6 +1173,16 @@ impl BattleField {
                             self.push_action(CombatAction::Recalled { minion: id }, states);
                         }
                     }
+                }
+                // 复生/复苏已把随从救回时跳过吸收；仍死亡时按死亡瞬间邻位结算。
+                if let Some(engine) = engine
+                    && self.locate(id).is_some_and(|(side_now, index_now)| {
+                        side_now == side
+                            && !self.sides[side].alive[index_now]
+                            && self.sides[side].minions[index_now].stats.health.current <= 0
+                    })
+                {
+                    engine.absorb_death_neighbors(self, rng, id);
                 }
                 dead_ids.push((side, id));
             }
@@ -1221,6 +1237,8 @@ impl BattleField {
                 continue;
             };
 
+            // 击杀吸收在 `OnKill` 之前结算；复生/复苏撤销的死亡由吸收方法自身跳过。
+            engine.absorb_from_kill(self, rng, kill.killer, kill.victim);
             engine.fire_combat_single(self, rng, kill.killer, Trigger::OnKill, Some(kill.victim));
             if victim_side != kill.killer_side {
                 engine.fire_combat_board_trigger(

@@ -42,6 +42,7 @@ fn add_aura_card(catalog: &mut Catalog, id: &str, level: u8, attack: i32, health
         effects: effects_of("Aura|ModifyStats|friendly:all|attack=1,health=1,duration=permanent"),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     add_minion_card(catalog, id, level, attack, health);
     catalog
@@ -67,6 +68,7 @@ fn add_keyword_card(
         effects: effects_of("[]"),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog.cards.insert(
         id.to_string(),
@@ -600,6 +602,7 @@ fn delayed_battlecry_runs_once_across_combats() {
         effects: effects_of("OnPlay|DealDamage|enemy:all|amount=3"),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     engine
         .catalog

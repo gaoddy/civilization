@@ -62,6 +62,7 @@ fn base_keywords_falls_back_for_directly_inserted_card() {
         effects: effects_of("[]"),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog.cards.insert(
         "fallback-card".to_string(),
@@ -94,5 +95,5 @@ fn all_is_ordered_like_bits() {
     for (index, keyword) in rule_engine::keyword::ALL.into_iter().enumerate() {
         assert_eq!(keyword.index(), index, "{} 的位序", keyword.id());
     }
-    assert_eq!(rule_engine::keyword::ALL.len(), 16);
+    assert_eq!(rule_engine::keyword::ALL.len(), 17);
 }

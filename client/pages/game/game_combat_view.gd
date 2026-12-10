@@ -271,6 +271,19 @@ func _play_events(events: Array) -> void:
 				)
 				if infected != null:
 					_fx.flash(infected)
+			"absorb":
+				var absorber := _card_for(
+					str(data.get("sourceSide", "")),
+					_minion_id(data.get("sourceMinionId"), data.get("source"))
+				)
+				var absorbed := _card_for(
+					str(data.get("targetSide", "")),
+					_minion_id(data.get("targetMinionId"), data.get("target"))
+				)
+				if absorber != null and absorbed != null:
+					_fx.play_absorb(absorber, absorbed)
+				elif absorber != null:
+					_fx.flash(absorber)
 
 
 ## 复生 / 召唤的卡片在本帧渲染后出现，再补缩放淡入。

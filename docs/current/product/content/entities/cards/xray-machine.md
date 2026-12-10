@@ -9,7 +9,7 @@ level: 4
 era: modern
 attack: 7
 health: 7
-skills: [keyword-ignore-taunt]
+skills: [keyword-ignore-taunt, absorb-full-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 7 |
 | 生命值 | 7 |
-| 关键词 | 无视嘲讽 |
-| 技能 | keyword-ignore-taunt |
+| 关键词 | 无视嘲讽；吸收 |
+| 技能 | keyword-ignore-taunt；absorb-full-adjacent-permanent |
 | 科学分类 | 造物 › 生活与医疗 |
 
 ## 效果
 
-无视嘲讽：攻击时无视敌方嘲讽
+无视嘲讽：攻击时无视敌方嘲讽；完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 出处
 

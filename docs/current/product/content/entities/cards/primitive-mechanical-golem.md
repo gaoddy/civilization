@@ -9,7 +9,7 @@ level: 3
 era: primitive
 attack: 5
 health: 4
-skills: [keyword-assemble-1]
+skills: [keyword-assemble-1, absorb-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 原始 |
 | 攻击力 | 5 |
 | 生命值 | 4 |
-| 关键词 | 装配 1 |
-| 技能 | keyword-assemble-1 |
+| 关键词 | 装配 1；吸收 |
+| 技能 | keyword-assemble-1；absorb-adjacent-permanent |
 | 科学分类 | 造物 › 自动机械 |
 
 ## 效果
 
-装配 1：进入战场时，使你的其他机械随从各获得 1 次成长
+装配 1：进入战场时，使你的其他机械随从各获得 1 次成长；吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
 
 ## 出处
 

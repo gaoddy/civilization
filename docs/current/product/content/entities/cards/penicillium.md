@@ -9,7 +9,7 @@ level: 1
 era: primitive
 attack: 2
 health: 3
-skills: [battlecry-friendly-fungus-growth-once]
+skills: [battlecry-friendly-fungus-growth-once, absorb-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 原始 |
 | 攻击力 | 2 |
 | 生命值 | 3 |
-| 关键词 | 战吼 |
-| 技能 | battlecry-friendly-fungus-growth-once |
+| 关键词 | 战吼；吸收 |
+| 技能 | battlecry-friendly-fungus-growth-once；absorb-adjacent-permanent |
 | 科学分类 | 真菌界 › 子囊菌门 › 散囊菌纲 › 散囊菌目 › 曲霉科 |
 
 ## 效果
 
-战吼：使一个友方真菌界随从获得一次成长
+战吼：使一个友方真菌界随从获得一次成长；吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
 
 ## 设计说明
 

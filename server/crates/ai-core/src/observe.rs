@@ -40,7 +40,7 @@ pub const SKILL_INDEX_DIVISOR: f32 = 512.0;
 /// 商店可购买性特征数：每槽 1 位。
 pub const SHOP_AFFORD_FEATURES: usize = SHOP_SLOTS;
 /// 关键词基名位数，位序见 [`rule_engine::keyword::ALL`]。
-pub const KEYWORD_BITS: usize = 16;
+pub const KEYWORD_BITS: usize = 17;
 /// 关键词叠加层数特征：`breed` / `assemble` / `armor`。
 pub const KEYWORD_LAYERS: usize = 3;
 /// 每个棋盘槽的关键词特征数。

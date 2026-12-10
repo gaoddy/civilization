@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 2
 health: 8
-skills: [bacteria-aura-plus-5]
+skills: [bacteria-aura-plus-5, absorb-full-adjacent-permanent]
 aura_core: true
 in_shop_pool: true
 ---
@@ -29,13 +29,13 @@ in_shop_pool: true
 | 时代 | 封建 |
 | 攻击力 | 2 |
 | 生命值 | 8 |
-| 关键词 | 无 |
-| 技能 | bacteria-aura-plus-5 |
+| 关键词 | 吸收 |
+| 技能 | bacteria-aura-plus-5；absorb-full-adjacent-permanent |
 | 科学分类 | 细菌域 › 厚壁菌门 › 芽孢杆菌纲 › 乳杆菌目 › 链球菌科 |
 
 ## 效果
 
-你的细菌域随从获得 +5/+5
+你的细菌域随从获得 +5/+5；完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 设计说明
 

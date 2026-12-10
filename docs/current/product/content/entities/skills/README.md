@@ -1,9 +1,14 @@
 # 技能索引
 
-本文索引 v0.1 的 595 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 600 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
+| [absorb-adjacent-combat](absorb-adjacent-combat.md) | absorb | 吸收：相邻友方随从离场后，获得其攻击力与生命值（本场战斗） | 3 |
+| [absorb-adjacent-permanent](absorb-adjacent-permanent.md) | absorb | 吸收：相邻友方随从离场后，获得其攻击力与生命值（永久） | 5 |
+| [absorb-full-adjacent-permanent](absorb-full-adjacent-permanent.md) | absorb | 完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久） | 5 |
+| [absorb-full-kill-permanent](absorb-full-kill-permanent.md) | absorb | 完全吸收：击杀敌方随从后，获得其攻击力、生命值、关键词与亡语（永久） | 2 |
+| [absorb-kill-permanent](absorb-kill-permanent.md) | absorb | 吸收：击杀敌方随从后，获得其攻击力与生命值（永久） | 1 |
 | [acid-base-neutralization](acid-base-neutralization.md) | 无 | 移除所有敌方随从的全部成长 | 1 |
 | [activate-friendly-growth-twice](activate-friendly-growth-twice.md) | 无 | 使一个友方随从获得两次成长 | 1 |
 | [activate-mass-contagion](activate-mass-contagion.md) | 无 | 使敌方所有随从获得 3 层传染 | 1 |

@@ -10,7 +10,7 @@ use rule_engine::effects::{
 fn loads_all_committed_data() {
     let catalog = test_catalog();
     assert_eq!(catalog.heroes.len(), 51);
-    assert_eq!(catalog.skills().len(), 595);
+    assert_eq!(catalog.skills().len(), 600);
     assert_eq!(
         catalog
             .cards

@@ -9,7 +9,7 @@ level: 2
 era: prehistoric
 attack: 3
 health: 3
-skills: [trigger-tentacle-growth]
+skills: [trigger-tentacle-growth, absorb-kill-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 史前 |
 | 攻击力 | 3 |
 | 生命值 | 3 |
-| 关键词 | 无 |
-| 技能 | trigger-tentacle-growth |
+| 关键词 | 吸收 |
+| 技能 | trigger-tentacle-growth；absorb-kill-permanent |
 | 科学分类 | 动物界 › 软体动物门 › 头足纲 › 八腕目 › 章鱼科 |
 
 ## 效果
 
-每当一个友方头足纲随从进入战场，获得 +1 攻击力
+每当一个友方头足纲随从进入战场，获得 +1 攻击力；吸收：击杀敌方随从后，获得其攻击力与生命值（永久）
 
 ## 设计说明
 

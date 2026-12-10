@@ -9,7 +9,7 @@ level: 2
 era: primitive
 attack: 2
 health: 4
-skills: [deathrattle-summon-spore-token-2]
+skills: [deathrattle-summon-spore-token-2, absorb-adjacent-combat]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 原始 |
 | 攻击力 | 2 |
 | 生命值 | 4 |
-| 关键词 | 亡语 |
-| 技能 | deathrattle-summon-spore-token-2 |
+| 关键词 | 亡语；吸收 |
+| 技能 | deathrattle-summon-spore-token-2；absorb-adjacent-combat |
 | 科学分类 | 真菌界 › 担子菌门 › 伞菌纲 › 伞菌目 › 蘑菇科 |
 
 ## 效果
 
-分裂：死亡时召唤一个 2/2 的孢子
+分裂：死亡时召唤一个 2/2 的孢子；吸收：相邻友方随从离场后，获得其攻击力与生命值（本场战斗）
 
 ## 设计说明
 

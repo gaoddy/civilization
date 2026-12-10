@@ -9,7 +9,7 @@ level: 2
 era: primitive
 attack: 2
 health: 4
-skills: [keyword-taunt]
+skills: [keyword-taunt, absorb-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 原始 |
 | 攻击力 | 2 |
 | 生命值 | 4 |
-| 关键词 | 嘲讽 |
-| 技能 | keyword-taunt |
+| 关键词 | 嘲讽；吸收 |
+| 技能 | keyword-taunt；absorb-adjacent-permanent |
 | 科学分类 | 动物界 › 软体动物门 › 头足纲 › 鹦鹉螺目 › 鹦鹉螺科 |
 
 ## 效果
 
-嘲讽
+嘲讽；吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
 
 ## 设计说明
 

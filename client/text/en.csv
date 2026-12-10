@@ -14,6 +14,7 @@ enum.evolve.stats,+2/+2
 enum.friend_status.inGame,In Match
 enum.friend_status.offline,Offline
 enum.friend_status.online,Online
+enum.keyword.absorb,Absorb
 enum.keyword.armor,Armor
 enum.keyword.assemble,Assemble
 enum.keyword.battlecry,Battlecry
@@ -633,6 +634,7 @@ ui.game.aim.target,Choose a target
 ui.game.bot_name,Bot %d
 ui.game.card.freeze_glyph,Frz
 ui.game.card.stealth_glyph,Ste
+ui.game.combat.absorb,Absorb
 ui.game.combat.ghost_suffix,(Ghost)
 ui.game.combat.intro,Battle Start
 ui.game.combat.vs,VS

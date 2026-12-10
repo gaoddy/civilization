@@ -29,7 +29,7 @@ RULES_FILE = ROOT.parent / "rules" / "keywords-and-mechanics.md"
 ID_RE = re.compile(r"[a-z][a-z0-9-]*")
 _KEYWORD_NAMES = (
     "battlecry|deathrattle|reborn|taunt|divine_shield|windfury|contagion|"
-    "ignore_taunt|sow|evolve|poison|stealth|decompose"
+    "ignore_taunt|sow|evolve|poison|stealth|decompose|absorb"
 )
 KEYWORD_RE = re.compile(rf"^({_KEYWORD_NAMES}|breed \d+|assemble \d+|armor \d+)$")
 # 技能上的 keyword 是携带者自身登记的常驻关键词，不接受卡牌层的「无」哨兵值。
@@ -189,7 +189,8 @@ EXPECT_ERA = {"prehistoric": 114,
 EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 90, 6: 76, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
-                         "uses_per_turn", "name"}
+                         "uses_per_turn", "name", "absorb_duration", "absorb_full",
+                         "absorb_adjacent", "absorb_kill"}
 # 技能展示名：纯汉字、1–6 字；新补名称按 2–6 字约定，校验放宽到 1 字以容纳「镭」。
 SKILL_NAME_RE = re.compile(r"[一-鿿]{1,6}")
 
@@ -858,7 +859,14 @@ def keyword_errors(doc, keyword):
     label = card_label(doc)
     base = str(keyword).split()[0]
     plays = set(effective_playstyles(doc))
-    if base in KEYWORD_PLAYSTYLE:
+    if base == "absorb":
+        allowed = plays & {"machine", "bacteria", "fungus"}
+        animal = bool(TAXONOMY_NODES) and _root_of(
+            TAXONOMY_NODES, doc.get("taxon")) == "animalia"
+        if not allowed and not animal:
+            return [f"{label}: 关键词 {keyword!r} 只允许机械/动物/细菌/真菌，"
+                    f"实为 {sorted(plays)}"]
+    elif base in KEYWORD_PLAYSTYLE:
         allowed = KEYWORD_PLAYSTYLE[base]
         if not plays & allowed:
             return [f"{label}: 关键词 {keyword!r} 只允许 play 命中 {sorted(allowed)}，"
@@ -1551,6 +1559,21 @@ def skill_field_errors(skill):
         if has_uses and (type(skill["uses_per_turn"]) is not int
                          or skill["uses_per_turn"] not in (1, 2)):
             messages.append(f"{name}: 每回合次数非法 {skill['uses_per_turn']!r}")
+    absorb_fields = ("absorb_duration", "absorb_full", "absorb_adjacent", "absorb_kill")
+    present = [field for field in absorb_fields if field in skill]
+    keyword = str(skill.get("keyword") or "").split()[0] if skill.get("keyword") else None
+    if keyword == "absorb" or present:
+        if keyword != "absorb":
+            messages.append(f"{name}: 吸收参数只允许 keyword=absorb")
+        missing = [field for field in absorb_fields if field not in skill]
+        if missing:
+            messages.append(f"{name}: 吸收参数缺少 {missing}")
+        else:
+            if skill["absorb_duration"] not in ("permanent", "combat"):
+                messages.append(f"{name}: 吸收时长非法 {skill['absorb_duration']!r}")
+            for field in ("absorb_full", "absorb_adjacent", "absorb_kill"):
+                if type(skill[field]) is not bool:
+                    messages.append(f"{name}: {field} 必须是布尔值")
     return messages
 
 
@@ -1588,8 +1611,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 595:
-        fail(f"技能数量 {len(skills)}，期望 595")
+    if len(skills) != 600:
+        fail(f"技能数量 {len(skills)}，期望 600")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")

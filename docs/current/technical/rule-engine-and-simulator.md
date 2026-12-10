@@ -364,6 +364,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 金币结算顺序的基线重定（R-SYS-RULE-064，2026-12-08）：回合开始的金币类效果改为先记入 `pending_gold_gain`、基础金币与欠款结算后再入账，`gold_spent_this_turn` 进入状态哈希，配对提前到回合开始生成，机器人的买牌与刷新路径随之改变；`rule-engine/tests/combat.rs` 的战斗状态哈希重定为 `2e2ebefc4e7a9318`，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十二次重定）。
 - 战吼目标约束与动态成长的基线重定（R-SYS-RULE-067，2026-12-09）：战吼不再以敌方为目标，5 张流矢卡与病毒母体的敌方效果改挂战斗开始时；成长新增 `timesFrom` / `multiplier` 动态基数，1–7 星成长阶梯接入按成长层数、传染层数与金币的成长；金矿「生息」的 `timesFrom=gold` 在回合开始改读本回合应发金币（`Engine::turn_start_gold`，含金币上限加成与借款扣款），而不是发币前的上回合剩余金币。卡池与机器人购买、战斗路径改变，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim/tests/sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希复核不变（第四十三次重定）；`rule-engine/tests/combat.rs` 的战斗状态哈希不变。
 - 商店协同关系策略的基线重定（R-SYS-RULE-069，2026-12-10）：默认 `most_relevant` 改变商店内容与机器人买牌路径，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十五次重定）。`Catalog::from_json` 默认不加载关系表，`rule-engine`、`ai-train` 与既有测试夹具的商店行为不变；关系表只由 `sim::embedded_catalog` 与房间服务加载。
+- 吸收机制的基线重定（R-SYS-RULE-071，2026-12-11）：关键词位图扩到 17 位，新增 5 个吸收技能并为 16 张现有卡追加吸收技能；合并后的 `seed-1-games-20.json` 与 `sim_regression.rs` 哈希、`ai-core/tests/encoding.rs` 金标准（`0x0e6a_026d_f1b7_eaa8`）与 `relations.json` 按实测重生成。
 - 瘟疫链式传播的基线重定（R-SYS-RULE-070，2026-12-10）：新增 `ChainSpread` 原语与 `chain` 选取，进击从受击目标、亡语从死亡随从右侧沿同一行向右逐跳叠层并造成伤害或永久加攻；`Filter` 新增 `exclude`，DSL 写作 `!key=value`。4 张卡的技能替换改变技能索引与战斗随机流消耗，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，合并 16 张学科效果牌后，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十七次重定）；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0x2226_0735_2fa3_fc78`。链式传播只写 `ContagionApplied` 动作，不新增视图字段。
 - 关键词编码：光环关键词存 `KeywordSet` 位图，`hash.rs` 经 `names()` 输出排序后的原文逐条写入；随从的 `granted` 仍按 `(关键词原文, 时长)` 逐条写入。战斗内部的位图判定与层数累加不改变哈希口径，因此关键词位图化不改变既有日志与黄金基线的哈希。
 
@@ -438,7 +439,21 @@ pub enum Params {
 - 触发时点由技能数据选择（`OnKill` / `OnFriendlyDeath` / `OnAllyKill`），引擎不限制 `Decompose` 只能配这些触发。
 - 复生不撤销本次死亡事件：已经按死亡结算过的分解仍使用死前快照。
 
-### 10.3 七下西洋（SevenVoyages）
+### 10.3 吸收（Absorb）
+
+`rule-engine/src/absorb.rs`、`keyword.rs`、`data.rs`、`state.rs`：
+
+- `Keyword::Absorb` 是第 17 个已知关键词，`KeywordSet::bits` 与 `Keyword::bit()` 从 `u16` 扩到 `u32`；`ai-core::observe::KEYWORD_BITS` 同步改为 17，观测维度与金标准随发布重定。
+- `Skill` 新增 `absorb: Option<AbsorbConfig>`，四项必填：`duration`（`permanent` / `combat`）、`full`、`adjacent`、`kill`；内容生成器读取同名的四个 front matter 字段。
+- `MinionInstance` 新增 `granted_skills: Vec<(SkillId, Duration)>`，参与状态哈希，随克隆、复制与回手保留，`clear_combat_duration` 清除 `Duration::Combat` 条目。
+- `Engine::absorb_configs` 按卡面技能与已授予技能收集吸收配置；`absorb` 关键词被压制时整条跳过，同一随从多个吸收技能各自独立结算。
+- 战斗路径：`resolve_deaths` 在亡语、播种、复生、复苏/回手之后，按死亡瞬间左右邻位结算相邻吸收；`fire_kill_triggers` 在 `OnKill` 前按击杀记录结算击杀吸收；复生/复苏实际发生、互杀、吸收者已离场或生命 ≤0 时跳过。
+- 招募路径：`recruit::sell` 先结算 `OnSell`、`SacrificeForGold` 先结算金币，再按离场前快照吸收；`resolve_recruit_deaths` 保存原站位与死前生命，按左到右结算；三连不接入。招募吸收一律按永久记录。
+- 数值：攻击与生命分别写入成长层，来源记 `StatSourceOrigin::Card { card_id: 被吸收者, skill_id: 吸收技能 }`；每次吸收计一次成长事件并触发 `OnAllyGrowth`，金色两份。完全吸收把来源实际关键词与全部 `OnDeath` 技能按吸收技能时长写入 `granted` / `granted_skills`，转移来的亡语受 `deathrattle` 压制。
+- 回写：`write_back_persistent` 保留吸收的成长来源，不并入「战斗成长」；永久关键词与亡语随战斗回写，本场时长在 `Settle` 前清除。
+- 视图：`stat_source_views` 层内先按技能分组排序；新增 `CombatAction::Absorbed`，房间服务映射为 `kind = "absorb"`，客户端播放吸收特效并更新卡面。
+
+### 10.4 七下西洋（SevenVoyages）
 
 - 数据：`entities/templates/activate-seven-voyages.md` 编译为 `on_activate | SevenVoyages | self | { turns_max }`；`turns_max` 取值 1–7、默认 7，校验要求 `OnActivate` 与 `Selector::SelfCard`。
 - 激活：`recruit::check_hero_power` 与 `check_minion_ability` 共用 `check_voyage_available`，在费用与次数校验后检查「技能含 `Op::SevenVoyages` 且 `player.seven_voyages.is_some()`」，命中返回 `SEVEN_VOYAGES_ACTIVE`；通过后先扣金币与次数，再由 `apply_seven_voyages` 以 `state.rng.below(Stream::Effects, turns_max) + 1` 得到 n，写入 `SevenVoyagesState { remaining: n, pending: 0, total: n }`。激活当回合计为第 1 个航行回合，当回合战斗结算即累计第一笔。

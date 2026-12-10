@@ -799,8 +799,8 @@ type SourceMergeKey = (
 ///
 /// - `Growth` 与 `Permanent` 合并为永久层，同 `(kind, card_id, skill_id)` 求和；
 /// - 数值为 0 的来源不输出；某层聚合值与生命都为 0 时整层不输出；
-/// - 按光环 → 永久 → 本回合、层内 `|attack| + |health|` 降序排列，
-///   再按 `card_id`、`skill_id`、`kind` 升序稳定。
+/// - 按光环 → 永久 → 本回合、层内先按技能（`skill_id`，系统来源按 `kind`）
+///   分组，再按 `|attack| + |health|` 降序排列，最后按 `card_id` 升序稳定。
 fn stat_source_views(catalog: &Catalog, minion: &MinionInstance) -> Vec<StatSourceView> {
     use std::collections::BTreeMap;
 
@@ -863,10 +863,10 @@ fn stat_source_views(catalog: &Catalog, minion: &MinionInstance) -> Vec<StatSour
             u64::from(right.attack.unsigned_abs()) + u64::from(right.health.unsigned_abs());
         left.layer
             .cmp(&right.layer)
-            .then_with(|| right_weight.cmp(&left_weight))
-            .then_with(|| left.card_id.cmp(&right.card_id))
             .then_with(|| left.skill_id.cmp(&right.skill_id))
             .then_with(|| left.kind.cmp(&right.kind))
+            .then_with(|| right_weight.cmp(&left_weight))
+            .then_with(|| left.card_id.cmp(&right.card_id))
     });
 
     rows

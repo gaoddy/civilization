@@ -41,6 +41,7 @@ fn add_combat_card(
                 effects: effects_of(raw),
                 cost: None,
                 uses_per_turn: None,
+                absorb: None,
             })
         })
         .collect();

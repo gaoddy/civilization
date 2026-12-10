@@ -254,6 +254,12 @@ pub struct MinionInstance {
     pub breed_applied: i32,
     pub contagion: i32,
     pub granted: Vec<(String, Duration)>,
+    /// 完全吸收转移来的亡语技能；与卡面技能一起参与死亡触发。
+    /// 允许重复，重复条目各自触发一次。
+    pub granted_skills: Vec<(SkillId, Duration)>,
+    /// 招募阶段承受致命伤害前的当前生命；由吸收取值，结算后清空。
+    /// 只服务离场吸收，不参与规则判定，也不进入 `state_hash`。
+    pub recruit_pre_kill_health: Option<i32>,
     /// 被压制的关键词；同名词来自卡面、授予或光环都不再生效。
     pub revoked: Vec<(String, Duration)>,
     pub shield_used: bool,
@@ -285,6 +291,8 @@ impl MinionInstance {
             breed_applied: 0,
             contagion: 0,
             granted: Vec::new(),
+            granted_skills: Vec::new(),
+            recruit_pre_kill_health: None,
             revoked: Vec::new(),
             shield_used: false,
             reborn_used: false,

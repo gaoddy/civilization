@@ -1199,7 +1199,8 @@
       "level": 5,
       "scientist": false,
       "skills": [
-        "keyword-assemble-3"
+        "keyword-assemble-3",
+        "absorb-full-adjacent-permanent"
       ],
       "subtype": "robot",
       "taxon": "automation"
@@ -1248,7 +1249,8 @@
       "level": 4,
       "scientist": false,
       "skills": [
-        "bacteria-aura-plus-5"
+        "bacteria-aura-plus-5",
+        "absorb-full-adjacent-permanent"
       ],
       "subtype": "bacteria",
       "taxon": "streptococcaceae"
@@ -3431,7 +3433,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "battlecry-summon-tentacle-token"
+        "battlecry-summon-tentacle-token",
+        "absorb-adjacent-combat"
       ],
       "subtype": "mollusk",
       "taxon": "sepiidae"
@@ -3915,7 +3918,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "deathrattle-friendly-bacteria-growth-once"
+        "deathrattle-friendly-bacteria-growth-once",
+        "absorb-adjacent-permanent"
       ],
       "subtype": "bacteria",
       "taxon": "enterobacteriaceae"
@@ -5148,7 +5152,8 @@
       "level": 6,
       "scientist": false,
       "skills": [
-        "aura-mech-plus-2-plus-2"
+        "aura-mech-plus-2-plus-2",
+        "absorb-full-adjacent-permanent"
       ],
       "subtype": "power",
       "taxon": "power-energy"
@@ -7159,7 +7164,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "battlecry-friendly-bacteria-plus-0-plus-1"
+        "battlecry-friendly-bacteria-plus-0-plus-1",
+        "absorb-adjacent-combat"
       ],
       "subtype": "bacteria",
       "taxon": "lactobacillaceae"
@@ -8575,7 +8581,8 @@
       "level": 2,
       "scientist": false,
       "skills": [
-        "deathrattle-summon-spore-token-2"
+        "deathrattle-summon-spore-token-2",
+        "absorb-adjacent-combat"
       ],
       "subtype": "fungus",
       "taxon": "agaricaceae"
@@ -8821,7 +8828,8 @@
       "level": 6,
       "scientist": false,
       "skills": [
-        "nanobot-chain"
+        "nanobot-chain",
+        "absorb-full-kill-permanent"
       ],
       "subtype": "robot",
       "taxon": "automation"
@@ -8944,7 +8952,8 @@
       "level": 2,
       "scientist": false,
       "skills": [
-        "keyword-taunt"
+        "keyword-taunt",
+        "absorb-adjacent-permanent"
       ],
       "subtype": "mollusk",
       "taxon": "nautilidae"
@@ -9307,7 +9316,8 @@
       "level": 2,
       "scientist": false,
       "skills": [
-        "trigger-tentacle-growth"
+        "trigger-tentacle-growth",
+        "absorb-kill-permanent"
       ],
       "subtype": "mollusk",
       "taxon": "octopodidae"
@@ -9992,7 +10002,8 @@
       "level": 1,
       "scientist": false,
       "skills": [
-        "battlecry-friendly-fungus-growth-once"
+        "battlecry-friendly-fungus-growth-once",
+        "absorb-adjacent-permanent"
       ],
       "subtype": "fungus",
       "taxon": "aspergillaceae"
@@ -10712,7 +10723,8 @@
       "level": 3,
       "scientist": false,
       "skills": [
-        "keyword-assemble-1"
+        "keyword-assemble-1",
+        "absorb-adjacent-permanent"
       ],
       "subtype": "puppet",
       "taxon": "automation"
@@ -13606,7 +13618,8 @@
       "level": 4,
       "scientist": false,
       "skills": [
-        "keyword-assemble-2"
+        "keyword-assemble-2",
+        "absorb-adjacent-permanent"
       ],
       "subtype": "power",
       "taxon": "power-energy"
@@ -14865,7 +14878,8 @@
       "level": 4,
       "scientist": false,
       "skills": [
-        "decompose-friendly-death-original"
+        "decompose-friendly-death-original",
+        "absorb-full-adjacent-permanent"
       ],
       "subtype": "fungus",
       "taxon": "tuberaceae"
@@ -15820,7 +15834,8 @@
       "level": 7,
       "scientist": false,
       "skills": [
-        "keyword-ignore-taunt"
+        "keyword-ignore-taunt",
+        "absorb-full-kill-permanent"
       ],
       "subtype": "spaceflight",
       "taxon": "transport"
@@ -16440,7 +16455,8 @@
       "level": 4,
       "scientist": false,
       "skills": [
-        "keyword-ignore-taunt"
+        "keyword-ignore-taunt",
+        "absorb-full-adjacent-permanent"
       ],
       "subtype": "medical",
       "taxon": "life-medical"
@@ -17514,6 +17530,71 @@
     }
   ],
   "skills": [
+    {
+      "absorb": {
+        "adjacent": true,
+        "duration": "combat",
+        "full": false,
+        "kill": false
+      },
+      "cost": null,
+      "effects": [],
+      "id": "absorb-adjacent-combat",
+      "keyword": "absorb",
+      "uses_per_turn": null
+    },
+    {
+      "absorb": {
+        "adjacent": true,
+        "duration": "permanent",
+        "full": false,
+        "kill": false
+      },
+      "cost": null,
+      "effects": [],
+      "id": "absorb-adjacent-permanent",
+      "keyword": "absorb",
+      "uses_per_turn": null
+    },
+    {
+      "absorb": {
+        "adjacent": true,
+        "duration": "permanent",
+        "full": true,
+        "kill": false
+      },
+      "cost": null,
+      "effects": [],
+      "id": "absorb-full-adjacent-permanent",
+      "keyword": "absorb",
+      "uses_per_turn": null
+    },
+    {
+      "absorb": {
+        "adjacent": false,
+        "duration": "permanent",
+        "full": true,
+        "kill": true
+      },
+      "cost": null,
+      "effects": [],
+      "id": "absorb-full-kill-permanent",
+      "keyword": "absorb",
+      "uses_per_turn": null
+    },
+    {
+      "absorb": {
+        "adjacent": false,
+        "duration": "permanent",
+        "full": false,
+        "kill": true
+      },
+      "cost": null,
+      "effects": [],
+      "id": "absorb-kill-permanent",
+      "keyword": "absorb",
+      "uses_per_turn": null
+    },
     {
       "cost": null,
       "effects": [
@@ -33537,5 +33618,5 @@
       "machine"
     ]
   },
-  "version": "2e0589ae84ae366b"
+  "version": "745200372e7e3959"
 }

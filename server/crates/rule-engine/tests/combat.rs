@@ -32,6 +32,7 @@ fn add_card_with(
             effects: effects_of("[]"),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         });
         skill_ids.push(skill_id);
     }
@@ -73,6 +74,7 @@ fn add_effect_skill(
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog
         .cards
@@ -948,13 +950,14 @@ fn combat_state_hash_matches_golden_baseline() {
     // 回合开始生成（Matchmaking 流消耗时点前移），金标准同步；战斗行为不变。
     // 本批补齐 19 位英雄与同名随从并调整存量卡技能后共享牌池构成变化，金标准同步；
     // 战斗行为不变。
+    // 吸收新增 `granted_skills` 哈希段（空表也写长度），金标准同步。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "bfc547f7e4a84f75",
+        "827d116a6c421c15",
         "固定场景的 state_hash 金标准"
     );
 }

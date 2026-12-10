@@ -24,6 +24,7 @@ fn add_card(catalog: &mut Catalog, id: &str, attack: i32, health: i32, keyword_l
             effects: effects_of("[]"),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         }));
     }
     catalog.cards.insert(
@@ -53,6 +54,7 @@ fn add_effect_card(catalog: &mut Catalog, id: &str, attack: i32, health: i32, ef
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog.cards.insert(
         id.to_string(),
@@ -92,6 +94,7 @@ fn add_effect_card_with_keywords(
             effects: effects_of("[]"),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         }));
     }
     let effect_skill_id = catalog.insert_skill(Skill {
@@ -100,6 +103,7 @@ fn add_effect_card_with_keywords(
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     skill_ids.push(effect_skill_id);
     catalog.cards.insert(

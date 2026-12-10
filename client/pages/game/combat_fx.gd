@@ -110,6 +110,18 @@ func appear(card: Control) -> void:
 
 
 ## 卡片短暂变色提示（传染等非碰撞动作）。
+## 吸收：闪动吸收者与被吸收者，并在吸收者上方飘出「吸收」。
+func play_absorb(source: Control, target: Control) -> void:
+	flash(source)
+	flash(target)
+	_spawn_text_label(
+		source.get_global_rect().get_center(),
+		TranslationServer.translate("ui.game.combat.absorb"),
+		"CombatFxAbsorb",
+		UITheme.color("color-success")
+	)
+
+
 func flash(card: Control) -> void:
 	if card == null:
 		return
@@ -211,20 +223,29 @@ func _spawn_impact(center: Vector2) -> void:
 
 ## 伤害数字：深色底牌 + 亮红数字，压在立绘上也一眼能读到。
 func _spawn_damage_label(center: Vector2, damage: int, label_name := "CombatFxDamage") -> void:
+	_spawn_text_label(
+		center,
+		"-%d" % damage,
+		label_name,
+		UITheme.color("color-damage")
+	)
+
+
+func _spawn_text_label(center: Vector2, text: String, label_name: String, color: Color) -> void:
 	var holder := PanelContainer.new()
 	holder.name = label_name
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = UITheme.alpha("color-bg", 0.78)
-	plate.border_color = UITheme.alpha("color-danger", 0.55)
+	plate.border_color = color
 	plate.set_border_width_all(1)
 	plate.set_corner_radius_all(9)
 	plate.set_content_margin_all(5)
 	holder.add_theme_stylebox_override("panel", plate)
 
-	# 关闭自动换行：底牌宽度按内容增长，负号与数字不会被拆成两行。
-	var label := UIControls.label("-%d" % damage, UITheme.font_size("font-hero") * 1.35, false)
-	label.add_theme_color_override("font_color", UITheme.color("color-damage"))
+	# 关闭自动换行：底牌宽度按内容增长，负数与数字不会被拆成两行。
+	var label := UIControls.label(text, UITheme.font_size("font-hero") * 1.35, false)
+	label.add_theme_color_override("font_color", color)
 	label.add_theme_constant_override("outline_size", 5)
 	label.add_theme_color_override("font_outline_color", UITheme.alpha("color-black", 0.85))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

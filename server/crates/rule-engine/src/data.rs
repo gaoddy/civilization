@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::effects::{Effect, validate_effects};
+use crate::effects::{Duration, Effect, validate_effects};
 use crate::error::CatalogError;
 use crate::keyword::KeywordSet;
 use crate::relations::{Relations, ShopStrategy};
@@ -292,6 +292,20 @@ struct RawHeroCard {
     skills: Vec<String>,
 }
 
+/// 「吸收」技能的参数；只有 `keyword = absorb` 的技能可以携带。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AbsorbConfig {
+    /// 吸收得到的属性、关键词与亡语的持续时长。
+    pub duration: Duration,
+    /// 是否完全吸收（额外转移关键词与亡语）。
+    pub full: bool,
+    /// 是否吸收相邻友方的离场。
+    pub adjacent: bool,
+    /// 是否吸收自身击杀的敌方目标。
+    pub kill: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Skill {
@@ -300,6 +314,9 @@ pub struct Skill {
     pub effects: Vec<Effect>,
     pub cost: Option<u8>,
     pub uses_per_turn: Option<u8>,
+    /// 仅 `keyword = absorb` 的技能携带；加载期校验四项必填。
+    #[serde(default)]
+    pub absorb: Option<AbsorbConfig>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

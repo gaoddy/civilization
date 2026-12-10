@@ -46,6 +46,7 @@ fn add_card(
             effects: effects_of(effects),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         });
         skill_ids.push(skill_id);
     }

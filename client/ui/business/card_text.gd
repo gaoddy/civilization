@@ -8,7 +8,7 @@ extends RefCounted
 const KEYWORD_ORDER := [
 	"breed", "battlecry", "deathrattle", "reborn", "taunt", "divine_shield",
 	"windfury", "contagion", "ignore_taunt", "poison", "armor",
-	"stealth", "assemble", "sow", "evolve", "decompose",
+	"stealth", "assemble", "sow", "evolve", "decompose", "absorb",
 ]
 
 

@@ -733,6 +733,7 @@ enum.evolve.stats,+2/+2
 enum.friend_status.inGame,对局中
 enum.friend_status.offline,离线
 enum.friend_status.online,在线
+enum.keyword.absorb,吸收
 enum.keyword.armor,减伤
 enum.keyword.assemble,装配
 enum.keyword.battlecry,战吼
@@ -1272,6 +1273,16 @@ error.TARGET_NOT_ALLOWED,该操作不能指定目标
 error.TOKEN_EXPIRED,登录已过期，请重新登录
 error.TOKEN_EXPIRED.invalid_token,令牌无效或已过期
 error.UNKNOWN_TYPE,未知消息类型
+skill.absorb-adjacent-combat.name,临时汲取
+skill.absorb-adjacent-combat.text,吸收：相邻友方随从离场后，获得其攻击力与生命值（本场战斗）
+skill.absorb-adjacent-permanent.name,能量回收
+skill.absorb-adjacent-permanent.text,吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
+skill.absorb-full-adjacent-permanent.name,同化吸收
+skill.absorb-full-adjacent-permanent.text,完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
+skill.absorb-full-kill-permanent.name,吞噬同化
+skill.absorb-full-kill-permanent.text,完全吸收：击杀敌方随从后，获得其攻击力、生命值、关键词与亡语（永久）
+skill.absorb-kill-permanent.name,以战养战
+skill.absorb-kill-permanent.text,吸收：击杀敌方随从后，获得其攻击力与生命值（永久）
 skill.acid-base-neutralization.name,酸碱中和
 skill.acid-base-neutralization.text,移除所有敌方随从的全部成长
 skill.activate-friendly-growth-twice.name,推演
@@ -3005,6 +3016,7 @@ ui.game.aim.target,选择目标
 ui.game.bot_name,机器人 %d
 ui.game.card.freeze_glyph,冻
 ui.game.card.stealth_glyph,潜
+ui.game.combat.absorb,吸收
 ui.game.combat.ghost_suffix,（幽灵）
 ui.game.combat.intro,战斗开始
 ui.game.combat.vs,VS

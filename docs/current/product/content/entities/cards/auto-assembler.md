@@ -9,7 +9,7 @@ level: 5
 era: industrial
 attack: 7
 health: 9
-skills: [keyword-assemble-3]
+skills: [keyword-assemble-3, absorb-full-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 工业 |
 | 攻击力 | 7 |
 | 生命值 | 9 |
-| 关键词 | 装配 3 |
-| 技能 | keyword-assemble-3 |
+| 关键词 | 装配 3；吸收 |
+| 技能 | keyword-assemble-3；absorb-full-adjacent-permanent |
 | 科学分类 | 造物 › 自动机械 |
 
 ## 效果
 
-装配 3：进入战场时，使你的其他机械随从各获得 3 次成长
+装配 3：进入战场时，使你的其他机械随从各获得 3 次成长；完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 设计说明
 

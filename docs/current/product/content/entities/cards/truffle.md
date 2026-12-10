@@ -9,7 +9,7 @@ level: 4
 era: feudal
 attack: 6
 health: 7
-skills: [decompose-friendly-death-original]
+skills: [decompose-friendly-death-original, absorb-full-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 封建 |
 | 攻击力 | 6 |
 | 生命值 | 7 |
-| 关键词 | 分解 |
-| 技能 | decompose-friendly-death-original |
+| 关键词 | 分解；吸收 |
+| 技能 | decompose-friendly-death-original；absorb-full-adjacent-permanent |
 | 科学分类 | 真菌界 › 子囊菌门 › 盘菌纲 › 盘菌目 › 块菌科 |
 
 ## 效果
 
-分解：友方随从死亡后，获得其原始生命值
+分解：友方随从死亡后，获得其原始生命值；完全吸收：相邻友方随从离场后，获得其攻击力、生命值、关键词与亡语（永久）
 
 ## 设计说明
 

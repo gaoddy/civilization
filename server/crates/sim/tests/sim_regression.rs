@@ -56,14 +56,17 @@
 //! 2026-12-10 重定：瘟疫链式传播（R-SYS-RULE-070）替换 4 张卡的技能，合并
 //! 16 张学科效果牌后卡池与战斗随机流消耗改变，两个种子的最终哈希与事件哈希
 //! 同步更新；驱动逻辑未变。
+//!
+//! 2026-12-11 重定：新增吸收关键词并为 16 张现有卡追加吸收技能，卡池构成、
+//! 战斗结算与机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xa8a0_1398_2584_89ad);
-    assert_eq!(seed7.games[0].event_hash, 0x3d47_8e53_7e56_af5c);
+    assert_eq!(seed7.games[0].final_hash, 0xc932_af14_8676_7f2a);
+    assert_eq!(seed7.games[0].event_hash, 0xa787_472b_7007_28a5);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x613a_eaa7_b35a_b903);
-    assert_eq!(seed11.games[0].event_hash, 0x7746_05b4_3b07_0550);
+    assert_eq!(seed11.games[0].final_hash, 0x0702_f0e2_d28e_8e61);
+    assert_eq!(seed11.games[0].event_hash, 0xed43_1945_6f66_ed52);
 }

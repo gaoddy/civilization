@@ -17,6 +17,7 @@ fn add_effect_card(catalog: &mut Catalog, id: &str, effects: &str) {
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     catalog.cards.insert(
         id.to_string(),

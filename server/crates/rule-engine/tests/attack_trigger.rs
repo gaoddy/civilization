@@ -28,6 +28,7 @@ fn add_attack_card(
             effects: effects_of("[]"),
             cost: None,
             uses_per_turn: None,
+            absorb: None,
         }));
     }
     let effect_id = catalog.insert_skill(Skill {
@@ -36,6 +37,7 @@ fn add_attack_card(
         effects: effects_of(effects),
         cost: None,
         uses_per_turn: None,
+        absorb: None,
     });
     skill_ids.push(effect_id);
     catalog.cards.insert(

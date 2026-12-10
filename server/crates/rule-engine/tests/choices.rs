@@ -35,6 +35,7 @@ fn skill(id: &str, keyword: Option<&str>, effects: &str, cost: Option<u8>) -> Sk
         effects: effects_of(effects),
         cost,
         uses_per_turn: cost.map(|_| 1),
+        absorb: None,
     }
 }
 

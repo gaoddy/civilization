@@ -9,7 +9,7 @@ level: 1
 era: modern
 attack: 1
 health: 5
-skills: [deathrattle-friendly-bacteria-growth-once]
+skills: [deathrattle-friendly-bacteria-growth-once, absorb-adjacent-permanent]
 in_shop_pool: true
 ---
 
@@ -28,13 +28,13 @@ in_shop_pool: true
 | 时代 | 现代 |
 | 攻击力 | 1 |
 | 生命值 | 5 |
-| 关键词 | 亡语 |
-| 技能 | deathrattle-friendly-bacteria-growth-once |
+| 关键词 | 亡语；吸收 |
+| 技能 | deathrattle-friendly-bacteria-growth-once；absorb-adjacent-permanent |
 | 科学分类 | 细菌域 › 变形菌门 › γ-变形菌纲 › 肠杆菌目 › 肠杆菌科 |
 
 ## 效果
 
-亡语：使一个友方细菌域随从获得等同于本随从成长层数的成长
+亡语：使一个友方细菌域随从获得等同于本随从成长层数的成长；吸收：相邻友方随从离场后，获得其攻击力与生命值（永久）
 
 ## 设计说明
 

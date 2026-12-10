@@ -27,10 +27,11 @@ pub enum Keyword {
     Armor,
     Stealth,
     Decompose,
+    Absorb,
 }
 
 /// 全部已知关键词，顺序即位图位序。
-pub const ALL: [Keyword; 16] = [
+pub const ALL: [Keyword; 17] = [
     Keyword::Battlecry,
     Keyword::Deathrattle,
     Keyword::Reborn,
@@ -47,6 +48,7 @@ pub const ALL: [Keyword; 16] = [
     Keyword::Armor,
     Keyword::Stealth,
     Keyword::Decompose,
+    Keyword::Absorb,
 ];
 
 impl Keyword {
@@ -69,6 +71,7 @@ impl Keyword {
             Keyword::Armor => "armor",
             Keyword::Stealth => "stealth",
             Keyword::Decompose => "decompose",
+            Keyword::Absorb => "absorb",
         }
     }
 
@@ -78,8 +81,8 @@ impl Keyword {
     }
 
     /// 位图中使用的单个二进制位。
-    fn bit(self) -> u16 {
-        1u16 << (self as u8)
+    fn bit(self) -> u32 {
+        1u32 << (self as u8)
     }
 
     /// 位序，与 [`ALL`] 下标一致；观测编码按此顺序排位。
@@ -125,7 +128,7 @@ pub fn parse_keyword(raw: &str) -> Option<(Keyword, u8)> {
 /// 关键词位图集合；与字符串集合同口径，但查询不分配。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KeywordSet {
-    bits: u16,
+    bits: u32,
     breed: u32,
     assemble: u32,
     armor: u32,

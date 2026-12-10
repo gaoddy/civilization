@@ -109,6 +109,7 @@ fn hero_power_reads_hero_pool() {
         effects: effects_of("OnActivate|DealDamage|enemy:single|amount=1"),
         cost: Some(1),
         uses_per_turn: None,
+        absorb: None,
     });
     // 只把技能挂到英雄池；同名随从卡保持原技能。
     engine.catalog.heroes.get_mut(&hero_id).unwrap().skills = vec![skill_id];

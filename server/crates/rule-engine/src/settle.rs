@@ -480,8 +480,8 @@ fn resolve_real(
     );
     write_back_combat_log(catalog, state, &log);
     // 战斗内写入的传染层数（以及成长记录）需要回到持久棋盘；其余字段保持不变。
-    write_back_persistent(state, a, &log.attacker_final);
-    write_back_persistent(state, b, &log.defender_final);
+    write_back_persistent(catalog, state, a, &log.attacker_final);
+    write_back_persistent(catalog, state, b, &log.defender_final);
     // 战斗内成长与入场在写回后统一结算：写回本身不重复计成长。
     engine.apply_combat_achievements(state, a, 0, &log);
     engine.apply_combat_achievements(state, b, 1, &log);
@@ -666,7 +666,7 @@ fn resolve_ghost(
     log.actions = kept_actions;
     log.states = kept_states;
     write_back_combat_log(catalog, state, &log);
-    write_back_persistent(state, seat, &log.attacker_final);
+    write_back_persistent(catalog, state, seat, &log.attacker_final);
     // 幽灵侧（side 1）的成长与入场不归落单座位，按阵营过滤后只结算己方。
     engine.apply_combat_achievements(state, seat, 0, &log);
 
@@ -918,6 +918,9 @@ fn clear_combat_duration(state: &mut GameState) {
             minion.clear_turn_sources();
             minion
                 .granted
+                .retain(|(_, duration)| *duration != Duration::Combat);
+            minion
+                .granted_skills
                 .retain(|(_, duration)| *duration != Duration::Combat);
             minion
                 .revoked
@@ -1196,7 +1199,12 @@ fn player_mut(state: &mut GameState, seat: Seat) -> Option<&mut PlayerState> {
 /// 只写传染层数与成长层；回写后按分层重算 `current`（携带持久实例自身的
 /// 永久与回合层，但不携带战斗伤害与光环）。授予关键词、护盾/复生等战斗标记
 /// 保持原样。
-fn write_back_persistent(state: &mut GameState, seat: Seat, final_board: &[MinionInstance]) {
+fn write_back_persistent(
+    catalog: &Catalog,
+    state: &mut GameState,
+    seat: Seat,
+    final_board: &[MinionInstance],
+) {
     let Some(player) = player_mut(state, seat) else {
         return;
     };
@@ -1212,6 +1220,27 @@ fn write_back_persistent(state: &mut GameState, seat: Seat, final_board: &[Minio
                     stored.revoke_keyword(keyword, Duration::Permanent);
                 }
             }
+            // 永久授予的关键词与亡语随战斗回写；本场时长的条目由 Settle 清除。
+            let permanent_granted = updated
+                .granted
+                .iter()
+                .filter(|(_, duration)| *duration == Duration::Permanent)
+                .cloned()
+                .collect::<Vec<_>>();
+            stored
+                .granted
+                .retain(|(_, duration)| *duration != Duration::Permanent);
+            stored.granted.extend(permanent_granted);
+            let permanent_skills = updated
+                .granted_skills
+                .iter()
+                .filter(|(_, duration)| *duration == Duration::Permanent)
+                .copied()
+                .collect::<Vec<_>>();
+            stored
+                .granted_skills
+                .retain(|(_, duration)| *duration != Duration::Permanent);
+            stored.granted_skills.extend(permanent_skills);
             // 延迟战吼只在首次进入战斗时结算一次，标记必须回到持久棋盘，
             // 否则每场战斗都会重放同一条战吼。
             stored.delayed_battlecry_used |= updated.delayed_battlecry_used;
@@ -1225,21 +1254,63 @@ fn write_back_persistent(state: &mut GameState, seat: Seat, final_board: &[Minio
                 .health
                 .growth
                 .saturating_sub(stored.stats.health.growth);
+            // 吸收的成长来源单独保留，其余战斗内成长合并为一条「战斗成长」。
+            let mut carried_attack: i32 = 0;
+            let mut carried_health: i32 = 0;
+            let mut absorbed = Vec::new();
+            for source in updated
+                .stat_sources
+                .iter()
+                .filter(|source| source.layer == StatSourceLayer::Growth)
+            {
+                if !is_absorb_source(catalog, &source.origin) {
+                    continue;
+                }
+                let prior = stored
+                    .stat_sources
+                    .iter()
+                    .find(|stored| {
+                        stored.layer == StatSourceLayer::Growth && stored.origin == source.origin
+                    })
+                    .map(|stored| (stored.attack, stored.health))
+                    .unwrap_or((0, 0));
+                let attack = source.attack.saturating_sub(prior.0);
+                let health = source.health.saturating_sub(prior.1);
+                if attack == 0 && health == 0 {
+                    continue;
+                }
+                carried_attack = carried_attack.saturating_add(attack);
+                carried_health = carried_health.saturating_add(health);
+                absorbed.push((source.origin.clone(), attack, health));
+            }
             stored.stats.attack.add_growth(attack_delta);
             stored.stats.health.add_growth(health_delta);
-            // 持久棋盘保留原有成长来源；战斗内新增的成长合并为一条「战斗成长」。
             stored.record_stat_source(
                 StatSourceLayer::Growth,
                 StatSourceOrigin::System(StatSystemSource::CombatGrowth),
-                attack_delta,
-                health_delta,
+                attack_delta.saturating_sub(carried_attack),
+                health_delta.saturating_sub(carried_health),
             );
+            for (origin, attack, health) in absorbed {
+                stored.record_stat_source(StatSourceLayer::Growth, origin, attack, health);
+            }
             for stat in [&mut stored.stats.attack, &mut stored.stats.health] {
                 debug_assert_eq!(stat.aura, 0, "持久实例不应携带光环层");
                 stat.revive_to(stat.layers());
             }
         }
     }
+}
+
+/// 来源是否由「吸收」技能写入的成长。
+fn is_absorb_source(catalog: &Catalog, origin: &StatSourceOrigin) -> bool {
+    matches!(
+        origin,
+        StatSourceOrigin::Card {
+            skill_id: Some(skill_id),
+            ..
+        } if catalog.skill(*skill_id).keyword.as_deref() == Some("absorb")
+    )
 }
 
 /// 把战斗日志里的持久副作用写回对局状态：

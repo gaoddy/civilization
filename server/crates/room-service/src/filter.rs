@@ -387,6 +387,29 @@ fn combat_action(
                 target_side: slot.map(|(_, side)| target_side(side)),
             }
         }
+        CombatAction::Absorbed {
+            absorber,
+            source,
+            full,
+        } => {
+            let absorber_slot = locate(report, *absorber);
+            let source_slot = locate(report, *source);
+            let _ = full;
+            CombatResultActionsItem {
+                damage: None,
+                card_id: None,
+                kind: "absorb".to_string(),
+                source: state_at(states, 0),
+                source_index: absorber_slot.map(|(index, _)| index as i64),
+                source_minion_id: Some(absorber.to_string()),
+                source_side: absorber_slot.map(|(_, side)| source_side(side)),
+                summon: None,
+                target: state_at(states, 1),
+                target_index: source_slot.map(|(index, _)| index as i64),
+                target_minion_id: Some(source.to_string()),
+                target_side: source_slot.map(|(_, side)| target_side(side)),
+            }
+        }
         CombatAction::Mimicked { source, target } => {
             let source_slot = locate(report, *source);
             let target_slot = locate(report, *target);

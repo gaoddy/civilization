@@ -275,6 +275,18 @@ pub(crate) fn check_sell(state: &GameState, seat: Seat, minion: InstanceId) -> R
     Ok(())
 }
 
+/// 离场前的左右邻居实例编号；越界的位置直接跳过。
+pub(crate) fn neighbor_ids(board: &[MinionInstance], index: usize) -> Vec<InstanceId> {
+    let mut ids = Vec::with_capacity(2);
+    if let Some(left) = index.checked_sub(1).and_then(|at| board.get(at)) {
+        ids.push(left.instance_id);
+    }
+    if let Some(right) = index.checked_add(1).and_then(|at| board.get(at)) {
+        ids.push(right.instance_id);
+    }
+    ids
+}
+
 fn sell(
     engine: &Engine,
     state: &mut GameState,
@@ -293,6 +305,8 @@ fn sell(
     let card_id = player.board[index].card_id.clone();
     let refund = if player.board[index].golden { 3 } else { 1 };
     let pool_copies = player.board[index].pool_copies;
+    let sold = player.board[index].clone();
+    let neighbors = neighbor_ids(&player.board, index);
 
     let player = state
         .players
@@ -305,6 +319,8 @@ fn sell(
 
     let mut events = vec![GameEvent::MinionSold { seat, minion }];
     events.extend(engine.fire_board(state, seat, Trigger::OnSell));
+    // 出售本身先结算，再按离场前快照让相邻随从吸收。
+    engine.absorb_recruit_departure(state, seat, &sold, &neighbors, sold.health());
     Ok(Outcome::with(events))
 }
 
