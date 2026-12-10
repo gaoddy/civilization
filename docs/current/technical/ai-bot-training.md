@@ -77,7 +77,7 @@ s11 各阶段实测：
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
-- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，`Φ` 取价值头的棋盘读数；终局塑形恒 0。`--shaping learned|rule`，默认 `learned`。
+- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping learned|rule`，默认 `learned`。`Φ` 做尺度归一化：学习型取价值头读数再过 `tanh`，规则型取棋盘槽价值均值，两者都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
 - **数据与评测阶段并行**：棋盘对生成（`board_pairs`）、教师演示导出（`teacher`）与单座位构筑评测（`eval_recruit`）同样按样本分片（`% threads`）并行，各片自建环境、主线程按样本序合并，结果与线程数无关（`generate_pairs_is_thread_count_invariant`、`export_is_thread_count_invariant`、`eval_recruit_is_thread_count_invariant` 各对比 1/N 线程逐字段/逐字节一致）。
@@ -110,6 +110,7 @@ make train-behavior-cloning  # 行为克隆热启动
 make train-recruit       # 单座位构筑（RESUME=1 续训 / CLEAN=1 重跑）
 make train-full-game     # 八人自博弈混训（RESUME / CLEAN 同上）
 make ai-eval             # 评测并挑最佳检查点
+make ai-value-diagnostic # 价值头诊断：固定种子贪心对局，输出尺度/排序结论
 make room-review         # 房间服务真实驱动路径复核
 
 # 全链、扫描与分析
@@ -153,6 +154,8 @@ make ai-report RUN_ID=<id>
 | `RESUME` / `CLEAN` | 空 | 续训 / 删 `run/` 重跑 |
 | `AI_PROFILE_BATCH` / `ITERS` | `2` / `10000` | 分段计时每轮局数 / 微基准迭代数 |
 | `MODEL_DIR` / `SEEDS` / `SEED_BASE` / `THREADS` / `ANCHORS` | `output/models/full-game` / `200` / `1_000_000` / 自动 / `full` | `room-review` 参数 |
+
+价值头诊断（`make ai-value-diagnostic DIR=<权重目录> SEEDS=200 ANCHOR=heuristic`）只跑贪心对局，记录学习者每步 `V(s)` 与最终名次回报，报告 Pearson/Spearman、仿射标定系数与分箱校准误差，默认写 `output/value-diagnostic.json`。它不参与验收门槛：`Spearman` 接近 0 说明排序失效，应先重训 critic；排序正常但 `slope` 远离 1 或 `intercept` 远离 0 说明尺度偏差，仿射标定即可。诊断只覆盖状态级校准，不评估动作级反事实排序。
 
 阶段依赖固定：棋盘估值的 `pairs.jsonl` 与 `deploy.safetensors` 是行为克隆与单座位构筑的输入；行为克隆的产物作为单座位构筑初始化；单座位构筑的产物是八人完整对局的演员初始化（缺失时允许随机初始化，仅冒烟用）。
 

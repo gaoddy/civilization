@@ -24,6 +24,7 @@ use crate::env::PLAYER_COUNT;
 use crate::env_full::FullEnv;
 use crate::league::{League, PolicyId};
 use crate::random_policy::RandomPolicy;
+use crate::value_diag::{ValueDiagnosticReport, ValueGame, ValueSample, build_report};
 
 /// 单局最多推进的决策数；超过视为异常并报错，避免评测挂死。
 const GUARD: usize = 200_000;
@@ -73,6 +74,8 @@ pub struct EvalConfig {
     pub decode: bot_ai::search::SearchConfig,
     /// 是否置零 R1–R6 扩展观测/候选特征；必须与训练时的开关一致。
     pub ablate_features: bool,
+    /// 是否记录学习者每步的 `V(s)`；只用于价值头诊断，默认关闭。
+    pub record_values: bool,
 }
 
 impl Default for EvalConfig {
@@ -88,6 +91,7 @@ impl Default for EvalConfig {
                 end_turn_penalty: 0.0,
             },
             ablate_features: false,
+            record_values: false,
         }
     }
 }
@@ -327,6 +331,8 @@ struct GameOutcome {
     empty_shop_slots_end: Option<usize>,
     /// 学习者「商店没有当前时代星级卡却仍重抽」的次数（代理量，见 `EvalReport` 注释）。
     empty_level_rerolls: usize,
+    /// 学习者每步决策前的 `V(s)`；`record_values` 关闭时为空。
+    value_samples: Vec<ValueSample>,
 }
 
 /// 一个锚点轮次的累计。
@@ -621,6 +627,78 @@ pub fn eval_full_sharded_with_progress(
     ))
 }
 
+/// 跑价值头诊断：固定种子与锚点，记录学习者每步 `V(s)`，按最终名次回报聚合。
+///
+/// 只支持贪心解码；搜索解码不返回逐步价值读数，无法诊断。`threads == 0`
+/// 按机器并行度处理。结果只用于判断价值头的尺度与排序，不替代验收评测。
+pub fn value_diagnostic(
+    catalog: &Catalog,
+    weights: &Weights,
+    league: &League,
+    cfg: &EvalConfig,
+    threads: usize,
+) -> Result<ValueDiagnosticReport, EvalError> {
+    if !matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
+        return Err(EvalError::NoData(
+            "价值诊断只支持贪心解码（decode=off）".to_string(),
+        ));
+    }
+    if cfg.seeds.is_empty() {
+        return Err(EvalError::NoData("诊断种子为空".to_string()));
+    }
+    if cfg.learner_seats == 0 || cfg.learner_seats > SEAT_COUNT {
+        return Err(EvalError::NoData(format!(
+            "learner_seats 应在 1..={SEAT_COUNT}，实际 {}",
+            cfg.learner_seats
+        )));
+    }
+    let threads = if threads == 0 {
+        default_eval_threads()
+    } else {
+        threads
+    };
+    let mut cfg = cfg.clone();
+    cfg.record_values = true;
+    let learner_model = ModelConfig::from_weights(weights)?;
+    let encoder = Encoder::new(
+        CardIndex::build(catalog),
+        ai_core::CardFacts::build(catalog),
+    );
+    let mut anchor_list = cfg.anchors.clone();
+    if anchor_list.is_empty() {
+        anchor_list.push(Anchor::Heuristic);
+    }
+    let opponents: Vec<Opponent> = anchor_list
+        .iter()
+        .map(|anchor| resolve_opponent(league, *anchor))
+        .collect::<Result<_, _>>()?;
+
+    let mut games = Vec::new();
+    let mut truncated = 0usize;
+    for opponent in &opponents {
+        let outcomes = eval_pass_sharded(
+            catalog,
+            weights,
+            &learner_model,
+            &encoder,
+            opponent,
+            &cfg,
+            threads,
+            None,
+        )?;
+        for outcome in outcomes {
+            if outcome.placement.is_none() {
+                truncated += 1;
+            }
+            games.push(ValueGame {
+                placement: outcome.placement,
+                samples: outcome.value_samples,
+            });
+        }
+    }
+    Ok(build_report(&games, truncated))
+}
+
 /// 跑一个锚点轮次：按 `seed_index % threads` 分片并行，返回按种子序排列的
 /// 单局结果。
 ///
@@ -751,6 +829,7 @@ fn eval_game(
     let mut rearrange_decisions = 0usize;
     let mut max_era_turn: Option<u8> = None;
     let mut empty_level_rerolls = 0usize;
+    let mut value_samples: Vec<ValueSample> = Vec::new();
     while steps < cfg.max_steps_per_game {
         // 选英雄阶段：所有座位先各自选定，再统一应用开局，与房间服务
         // 「暂存选择、阶段结束统一结算」同口径；后选者看不到先选者的状态。
@@ -768,7 +847,10 @@ fn eval_game(
                 let choice = if seat == learner {
                     let features: Vec<ActionFeatures> =
                         candidates.iter().map(|(_, feature)| *feature).collect();
-                    let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                    let (logits, value) = forward(weights, learner_model, &obs, &features)?;
+                    if cfg.record_values {
+                        value_samples.push(ValueSample { turn: 0, value });
+                    }
                     argmax(&logits)
                 } else {
                     // 权重锚点用自己的英雄头；启发式/弱贪心沿用候选第一张。
@@ -821,7 +903,13 @@ fn eval_game(
             .unwrap_or_else(|| end_index(&candidates))
         } else if seat == learner {
             if matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
-                let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                let (logits, value) = forward(weights, learner_model, &obs, &features)?;
+                if cfg.record_values {
+                    value_samples.push(ValueSample {
+                        turn: env.turn(),
+                        value,
+                    });
+                }
                 argmax(&logits)
             } else {
                 let context = bot_ai::search::SearchContext {
@@ -838,7 +926,13 @@ fn eval_game(
                         .unwrap_or_else(|| end_index(&candidates)),
                     // 选英雄等搜索不处理的阶段退回贪心，与线上回退启发式同义。
                     None => {
-                        let (logits, _) = forward(weights, learner_model, &obs, &features)?;
+                        let (logits, value) = forward(weights, learner_model, &obs, &features)?;
+                        if cfg.record_values {
+                            value_samples.push(ValueSample {
+                                turn: env.turn(),
+                                value,
+                            });
+                        }
                         argmax(&logits)
                     }
                 }
@@ -890,6 +984,7 @@ fn eval_game(
             final_era: env.state().players[usize::from(learner)].era as u8,
             empty_shop_slots_end: None,
             empty_level_rerolls,
+            value_samples,
         });
     };
     let anchor_placements: Vec<f32> = (0..PLAYER_COUNT as Seat)
@@ -927,6 +1022,7 @@ fn eval_game(
         final_era: player.era as u8,
         empty_shop_slots_end,
         empty_level_rerolls,
+        value_samples,
     })
 }
 
@@ -1488,6 +1584,7 @@ mod tests {
             },
             empty_shop_slots_end,
             empty_level_rerolls,
+            value_samples: Vec::new(),
         }
     }
 

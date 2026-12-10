@@ -44,6 +44,7 @@ pub mod train_full_game;
 pub mod train_recruit;
 #[cfg(feature = "train")]
 pub mod trainer;
+pub mod value_diag;
 pub mod weak_greedy;
 #[cfg(feature = "train")]
 pub mod weights_init;

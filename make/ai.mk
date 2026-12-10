@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -173,6 +173,11 @@ ai-curves: ai-python-setup
 AI_ANCHOR_FLAGS := $(foreach anchor,$(subst $(comma), ,$(ANCHOR)),--anchor $(anchor))
 ai-eval:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- eval --seeds $(or $(SEEDS),2000) $(if $(RUN),--run $(RUN),) $(if $(DIR),--dir $(DIR),) $(if $(DECODE),--decode $(DECODE),) $(if $(TOP_K),--top-k $(TOP_K),) $(if $(SIMS),--sims $(SIMS),) $(if $(END_TURN_PENALTY),--end-turn-penalty $(END_TURN_PENALTY),) $(if $(COPY_BEST),--copy-best-to $(COPY_BEST),) $(AI_ANCHOR_FLAGS)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+
+# 价值头诊断：固定种子与锚点跑贪心对局，记录学习者每步 V(s)，输出尺度/排序结论。
+# 只做诊断，不参与验收门槛；报告默认写 output/value-diagnostic.json。
+ai-value-diagnostic:
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- value-diagnostic --dir $(or $(DIR),$(CURDIR)/output/models/full-game) --out $(or $(OUT),$(CURDIR)/output/value-diagnostic.json) --seeds $(or $(SEEDS),200) $(AI_ANCHOR_FLAGS)$(if $(THREADS),--threads $(THREADS),)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # 房间服务复核：在 `GameTask` 真实驱动路径上复测八人完整对局权重。
 # 口径与 `ai-eval` 对齐（1 学习者 + 7 启发式锚点、学习者座位轮换、贪心解码）；

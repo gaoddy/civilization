@@ -25,6 +25,7 @@ fn main() {
         Some("train-full-game") => train_full_game(&args[1..]),
         Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
+        Some("value-diagnostic") => value_diagnostic(&args[1..]),
         Some("baseline-export") => baseline_export(&args[1..]),
         Some("golden-export") => golden_export(&args[1..]),
         Some("teacher-demos") => teacher_demos(&args[1..]),
@@ -36,7 +37,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--copy-best-to <路径>] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--copy-best-to <路径>] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -1922,6 +1923,111 @@ fn era_distribution_line(counts: &std::collections::BTreeMap<String, usize>) -> 
         }
     }
     parts.join("，")
+}
+
+/// `value-diagnostic`：记录学习者每步 `V(s)` 与最终名次，输出价值头诊断 JSON。
+fn value_diagnostic(args: &[String]) -> Result<(), String> {
+    use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, value_diagnostic as diagnose};
+    use ai_train::league::{League, PolicyId};
+
+    let root = repo_root();
+    let mut dir = root.join("output/models/full-game");
+    let mut seeds = 200usize;
+    let mut learner_seats = 8usize;
+    let mut threads = 0usize;
+    let mut ablate = false;
+    let mut anchor_specs: Vec<String> = Vec::new();
+    let mut out = root.join("output/value-diagnostic.json");
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--dir" => dir = value.into(),
+            "--seeds" => {
+                seeds = value
+                    .parse()
+                    .map_err(|_| format!("--seeds 不是整数：{value}"))?;
+            }
+            "--learner-seats" => {
+                learner_seats = value
+                    .parse()
+                    .map_err(|_| format!("--learner-seats 不是整数：{value}"))?;
+            }
+            "--threads" => {
+                threads = value
+                    .parse()
+                    .map_err(|_| format!("--threads 不是整数：{value}"))?;
+            }
+            "--anchor" => anchor_specs.push(value),
+            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
+            "--out" => out = value.into(),
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+
+    let weights_path = if dir.is_file() {
+        dir.clone()
+    } else {
+        dir.join(ai_model::WEIGHTS_FILE)
+    };
+    let weights =
+        ai_model::Weights::load(&weights_path).map_err(|error| format!("加载权重失败：{error}"))?;
+
+    let mut league = League::new(0, 0);
+    let mut anchors = Vec::new();
+    for spec in anchor_specs {
+        match spec.as_str() {
+            "heuristic" => anchors.push(Anchor::Heuristic),
+            "weak" | "weak_greedy" => anchors.push(Anchor::WeakGreedy),
+            other => {
+                let path = other.strip_prefix("weights:").unwrap_or(other);
+                let anchor_weights = ai_model::Weights::load(std::path::Path::new(path))
+                    .map_err(|error| format!("加载锚点权重 {path} 失败：{error}"))?;
+                let index = league.anchors().len();
+                league.add_anchor(anchor_weights);
+                anchors.push(Anchor::Weights(PolicyId::Anchor(index)));
+            }
+        }
+    }
+    if anchors.is_empty() {
+        anchors.push(Anchor::Heuristic);
+    }
+
+    let cfg = EvalConfig {
+        seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
+        learner_seats,
+        anchors,
+        ablate_features: ablate,
+        ..EvalConfig::default()
+    };
+    let catalog = catalog();
+    let report =
+        diagnose(&catalog, &weights, &league, &cfg, threads).map_err(|error| error.to_string())?;
+
+    if let Some(parent) = out.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("创建输出目录失败：{error}"))?;
+    }
+    let json = serde_json::to_string_pretty(&report)
+        .map_err(|error| format!("序列化诊断报告失败：{error}"))?;
+    fs::write(&out, json).map_err(|error| format!("写诊断报告失败：{error}"))?;
+
+    println!(
+        "价值诊断：{} 局（截断 {}），{} 个决策，Pearson {:.3}，Spearman {:.3}，标定 target ≈ {:.3}·V + {:.3}，ECE(标定) {:.3}",
+        report.games,
+        report.truncated,
+        report.decisions,
+        report.pearson,
+        report.spearman,
+        report.slope,
+        report.intercept,
+        report.ece_calibrated
+    );
+    println!("结论：{}", report.verdict);
+    println!("报告：{}", out.display());
+    Ok(())
 }
 
 fn eval(args: &[String]) -> Result<(), String> {

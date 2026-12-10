@@ -1,8 +1,11 @@
 //! 势函数 Φ 的可切换实现。
 //!
 //! 八人完整对局训练用 `γΦ(s') − Φ(s)` 塑形奖励。学习型取棋盘估值价值头的棋盘强度读数
-//! （与迁移前逐位一致）；规则型直接累加观测棋盘槽的卡牌规则价值，供 R8
-//! 「规则型 Φ vs 学习型 Φ」消融对照。
+//! 并压缩到 `[-1, 1]`；规则型取观测棋盘槽卡牌规则价值的均值（同样落在 `[-1, 1]`）。
+//!
+//! 两种实现都做尺度归一化：终局名次奖励是 `[0, 1]`，未归一化的 Φ 会让
+//! `γΦ(s') − Φ(s)` 的量级压过真实奖励，虽然不改变最优策略，但会放大方差并干扰
+//! 熵与探索。缩放是单调变换，仍是合法势函数。
 
 use ai_core::Observation;
 use ai_model::{ModelConfig, ModelError, Weights, board_value};
@@ -16,14 +19,17 @@ pub trait Shaping: Send + Sync {
 
     /// 是否需要未消融的观测。
     ///
-    /// 学习型与网络输入同口径，消融开启时读消融观测；规则型直接累加
+    /// 学习型与网络输入同口径，消融开启时读消融观测；规则型读取
     /// `Slot::value`，而该字段正是消融面，必须始终读未消融观测，否则势恒为 0。
     fn uses_unablated_observation(&self) -> bool {
         false
     }
 }
 
-/// 学习型势函数：棋盘估值价值头的棋盘强度读数。
+/// 学习型势函数：棋盘估值价值头的棋盘强度读数，经 `tanh` 压到 `[-1, 1]`。
+///
+/// 价值头是 Bradley-Terry 相对强度，绝对尺度任意；`tanh` 不改变排序，
+/// 只把塑形项限制在与终局奖励可比的范围内。
 pub struct LearnedShaping<'a> {
     pub weights: &'a Weights,
     pub cfg: &'a ModelConfig,
@@ -31,21 +37,26 @@ pub struct LearnedShaping<'a> {
 
 impl Shaping for LearnedShaping<'_> {
     fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
-        board_value(self.weights, self.cfg, obs)
+        Ok(board_value(self.weights, self.cfg, obs)?.tanh())
     }
 }
 
-/// 规则型势函数：棋盘槽上卡牌规则价值的和。
+/// 规则型势函数：棋盘槽上卡牌规则价值的均值。
 ///
-/// 口径是 `sum(obs.board[i].value)`。`Slot::value` 来自
+/// 口径是 `sum(obs.board[i].value) / 槽位数`。`Slot::value` 来自
 /// `ai_core::value::CardFact::value`，按 `clamp(raw / 100, -1, 1)` 归一化到
-/// `[-1, 1]`；空槽为 0，所以无需再判 `valid`。这里不再额外归一化：棋盘最多
-/// 7 槽，势的理论上界是 7，与学习型价值头的量级差异留给消融实验比较。
+/// `[-1, 1]`；空槽为 0，所以无需再判 `valid`。除以槽位数后势落在
+/// `[-1, 1]`，与终局名次奖励同量级。
 pub struct RuleShaping;
 
 impl Shaping for RuleShaping {
     fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
-        Ok(obs.board.iter().map(|slot| slot.value).sum())
+        let slots = obs.board.len();
+        if slots == 0 {
+            return Ok(0.0);
+        }
+        let sum: f32 = obs.board.iter().map(|slot| slot.value).sum();
+        Ok(sum / slots as f32)
     }
 
     fn uses_unablated_observation(&self) -> bool {
@@ -70,7 +81,7 @@ pub enum ShapingKind {
     /// 学习型：棋盘估值价值头。
     #[default]
     Learned,
-    /// 规则型：棋盘槽卡牌价值求和。
+    /// 规则型：棋盘槽卡牌价值均值。
     Rule,
 }
 
@@ -186,14 +197,32 @@ mod tests {
         obs
     }
 
-    const EXPECTED_SUM: f32 = 0.9;
+    /// 夹具两槽规则价值 0.9；势取全部槽位的均值，所以再除以槽位数。
+    fn expected_rule_potential() -> f32 {
+        0.9 / fixture_obs().board.len() as f32
+    }
 
     #[test]
-    fn rule_shaping_sums_slot_values() {
+    fn rule_shaping_averages_slot_values() {
+        let expected = expected_rule_potential();
         let potential = RuleShaping.potential(&fixture_obs()).expect("规则势");
         assert!(
-            (potential - EXPECTED_SUM).abs() < 1e-6,
-            "规则势应为 {EXPECTED_SUM}，实际 {potential}"
+            (potential - expected).abs() < 1e-6,
+            "规则势应为 {expected}，实际 {potential}"
+        );
+    }
+
+    #[test]
+    fn rule_shaping_stays_within_unit_range() {
+        let mut obs = Observation::default();
+        for slot in &mut obs.board {
+            slot.valid = 1.0;
+            slot.value = 1.0;
+        }
+        let potential = RuleShaping.potential(&obs).expect("规则势");
+        assert!(
+            (potential - 1.0).abs() < 1e-6,
+            "满盘规则势应为 1，实际 {potential}"
         );
     }
 
@@ -221,13 +250,31 @@ mod tests {
     }
 
     #[test]
-    fn learned_shaping_matches_board_value() {
+    fn learned_shaping_is_tanh_of_board_value() {
         let cfg = small_cfg();
         let weights = linear_board_value_weights(&cfg);
         let obs = fixture_obs();
         let shaping = select(ShapingKind::Learned, Some(&weights), &cfg);
         let direct = ai_model::board_value(&weights, &cfg, &obs).expect("价值头");
-        assert_eq!(shaping.potential(&obs).expect("学习势"), direct);
+        assert_eq!(shaping.potential(&obs).expect("学习势"), direct.tanh());
+    }
+
+    #[test]
+    fn learned_shaping_stays_within_unit_range() {
+        let cfg = small_cfg();
+        let weights = linear_board_value_weights(&cfg);
+        let mut obs = Observation::default();
+        for (index, slot) in obs.board.iter_mut().enumerate() {
+            // 给价值头一个远超 1 的读数，确认 tanh 把它压回范围内。
+            slot.valid = 1.0;
+            slot.value = 100.0 + index as f32;
+        }
+        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg);
+        let potential = shaping.potential(&obs).expect("学习势");
+        assert!(
+            potential.abs() <= 1.0 + 1e-6,
+            "学习型势函数应落在 [-1, 1]，实际 {potential}"
+        );
     }
 
     #[test]
@@ -241,8 +288,9 @@ mod tests {
     fn rule_shaping_needs_no_weights() {
         let cfg = small_cfg();
         let shaping = select(ShapingKind::Rule, None, &cfg);
+        let expected = expected_rule_potential();
         let potential = shaping.potential(&fixture_obs()).expect("规则势");
-        assert!((potential - EXPECTED_SUM).abs() < 1e-6);
+        assert!((potential - expected).abs() < 1e-6);
     }
 
     #[test]
