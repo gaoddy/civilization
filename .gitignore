@@ -28,7 +28,7 @@ docs/plan/
 
 # Rust 构建产物
 server/target/
-tools/card-viewer/target/
+admin/target/
 train/target/
 
 # 任务 worktree

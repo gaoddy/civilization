@@ -30,7 +30,7 @@ s11 各阶段实测：
 
 ## 2. 训练管线
 
-全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → `ai-eval` → 快照评选 → 报告，由训练管理服务端 `hub-server` 按阶段表直接驱动。
+全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → `ai-eval` → 快照评选 → 报告，由管理平台服务端 `admin-server` 按阶段表直接驱动。
 
 | 阶段 | 目标 | 门槛 |
 | --- | --- | --- |
@@ -114,10 +114,10 @@ make ai-value-diagnostic # 价值头诊断：固定种子贪心对局，输出�
 make room-review         # 房间服务真实驱动路径复核
 
 # 训练管理（启动、监控、停止、续跑与报告）
-make hub-build           # 构建 hub-server 与 hub-app
-make hub-server-run      # 本机启动训练管理服务端（默认 127.0.0.1:8790）
-make hub-app-run         # 启动 macOS 客户端
-make train-hub-check     # train/ workspace 的格式、clippy 与测试
+make admin-build           # 构建 admin-server 与 admin-app
+make admin-server-run      # 本机启动管理平台服务端（默认 127.0.0.1:8790）
+make admin-app-run         # 启动 macOS 客户端
+make admin-check           # admin/ workspace 的格式、clippy 与测试
 
 # 扫描与分析
 make ai-sweep            # 串行跑 train/configs/*.toml，汇总 summary.tsv
@@ -167,9 +167,11 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 ### 训练管理
 
-服务端 `train/target/release/hub-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `TRAIN_HUB_TOKEN`）。首次启动生成 32 位令牌写 `output/train-hub/token`（0600），并写 `output/train-hub/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `hub-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `hub-server serve`；远程地址只连接、不拉起。
+服务端 `admin/target/release/admin-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `ADMIN_TOKEN`）。首次启动生成 32 位令牌写 `output/admin/token`（0600），并写 `output/admin/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `admin-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `admin-server serve`；远程地址只连接、不拉起。
 
 接口统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`：`GET /api/health`、`GET/POST /api/runs`、`GET /api/runs/{id}`、`POST /api/runs/{id}/stop|resume`、`GET /api/runs/{id}/report?source=eval|train&role=`、`GET /api/runs/{id}/log?tail=`、`GET /api/runs/{id}/games|heroes|champions|champion-stats|card-stats|economy`。错误体固定为 `{"error": code, "message": ...}`。
+
+卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
 run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。旧 run 没有这些文件，只读展示且不支持续跑。
 
@@ -219,7 +221,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-训练全链由训练管理服务端 `hub-server` 启动：`make hub-server-run` 起本机服务，`make hub-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。
+训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。
 
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段起重跑并清空该阶段及其后的运行目录与明细，已完成阶段的产物不动；阶段内部不续训。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 

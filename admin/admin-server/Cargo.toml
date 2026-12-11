@@ -1,0 +1,44 @@
+[package]
+name = "admin-server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "admin_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "admin-server"
+path = "src/main.rs"
+
+# 集成测试用的可控 ai-train 替身：真实二进制，不写 shell 脚本。
+[[bin]]
+name = "admin-fake-train"
+path = "tests/support/fake_train.rs"
+
+[dependencies]
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "sync",
+    "time",
+    "fs",
+    "process",
+    "signal",
+    "io-util",
+] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+[lints]
+workspace = true

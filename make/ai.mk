@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review hub-build hub-server-run hub-app-run train-hub-check
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -210,19 +210,3 @@ AI_BENCH_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_bench.log
 ai-bench:
 	@mkdir -p $(dir $(AI_BENCH_LOG))
 	@bash -c 'set -o pipefail; cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- bench --iters $(or $(ITERS),10000) | tee $(AI_BENCH_LOG)'
-
-# 训练管理：本机 Rust 服务端与 macOS Rune 客户端；训练编排不再经过 make。
-HUB_DIR := $(CURDIR)/train
-
-hub-build:
-	cd $(HUB_DIR) && cargo build --release -p hub-server -p hub-app
-
-hub-server-run:
-	cd $(HUB_DIR) && cargo run --release -p hub-server --bin hub-server -- serve --repo-root $(CURDIR)
-
-hub-app-run:
-	cd $(HUB_DIR) && cargo run --release -p hub-app
-
-# 训练管理 workspace 的格式、静态检查与单测；合并队列按 train/ 改动执行。
-train-hub-check:
-	cd $(HUB_DIR) && cargo fmt --check --all && cargo clippy --all-targets -- -D warnings && cargo test

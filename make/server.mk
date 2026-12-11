@@ -26,13 +26,13 @@ test-no-ai:
 lint:
 	cd server && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings
 
-# Rust 静态审计：ohmyrust 基线分别覆盖 server workspace、tools/asset-compress 与 train workspace，
-# 不传根目录（根不是 Cargo 项目）。基线规则与接受理由在 server/.ohmyrust/project.json。
+# Rust 静态审计：ohmyrust 基线分别覆盖 server workspace、tools/asset-compress 与 admin workspace，
+# 不传根目录（根不是 Cargo 项目）。基线规则与接受理由在各自的 .ohmyrust/project.json。
 rust-audit:
 	@command -v ohmyrust >/dev/null 2>&1 || { echo "缺少 ohmyrust（0.2.0）：先安装后再跑 make rust-audit"; exit 1; }
 	ohmyrust audit --cwd server
 	ohmyrust audit --cwd tools/asset-compress
-	ohmyrust audit --cwd train
+	ohmyrust audit --cwd admin
 
 # 依赖安全与许可证检查：cargo-deny 分别覆盖 server workspace 与 tools/asset-compress，
 # 配置在各自的 deny.toml。chrono 的 advisory 例外与理由见 server/deny.toml。

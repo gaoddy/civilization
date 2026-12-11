@@ -2,6 +2,8 @@
 
 状态：已实现
 
+> 路径说明：本工具的客户端、iOS 打包与卡牌接口已在[文明战旗管理平台](../../../v0.2/update/2026-12-11-admin-platform/technical.md)中并入 `admin/`；`tools/card-viewer` 与 `room-service` 的卡牌开发接口已退役。
+
 ## 1. 边界
 
 - 新增开发工具 `tools/card-viewer`：Rune（Rust）原生应用，支持 macOS 与 iOS 真机。

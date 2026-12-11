@@ -1,6 +1,8 @@
 # AI 训练管理与对局报告增强技术方案
 
 状态：已实现
+
+> 路径说明：本方案记录的 `train/hub-server` 与 `train/hub-app` 已在[文明战旗管理平台](../2026-12-11-admin-platform/technical.md)中迁到 `admin/admin-server` 与 `admin/admin-app`；训练接口与行为不变。
 关联需求：[R-ENG-SRV-073 AI 训练管理与对局报告增强](../../../../requirements/ai-train-dashboard.md)
 
 ## 1. 边界

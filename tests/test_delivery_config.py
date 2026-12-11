@@ -86,7 +86,7 @@ class DeliveryConfigTests(unittest.TestCase):
     def test_repos_cover_module_paths_and_have_single_root(self):
         names = [repo["name"] for repo in self.config["repos"]]
         self.assertEqual(
-            ["protocol", "server", "client", "content", "docs", "train", "root"],
+            ["protocol", "server", "client", "content", "docs", "train", "admin", "root"],
             names,
         )
         roots = [repo for repo in self.config["repos"] if repo["role"] == "root"]
@@ -123,6 +123,11 @@ class DeliveryConfigTests(unittest.TestCase):
         # 确定性测试已在 `cargo test -p sim` 内执行，合并门禁不再单独跑一次。
         self.assertNotIn("make -C .. sim-determinism", server["verify"])
         self.assertIn("server-test-if-changed", self.targets)
+
+    def test_admin_verification_runs_admin_check(self):
+        admin = config_repo(self.config, "admin")
+        self.assertEqual(["make -C .. admin-check"], admin["verify"])
+        self.assertIn("admin-check", self.targets)
 
     def test_client_verification_generates_wireframes_only_for_view_changes(self):
         client = next(repo for repo in self.config["repos"] if repo["name"] == "client")

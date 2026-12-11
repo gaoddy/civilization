@@ -10,10 +10,8 @@ pub mod auth;
 pub mod clock;
 pub mod content;
 pub mod db;
-pub mod dev_api;
 pub mod envelope;
 pub mod error;
-pub mod faces;
 pub mod filter;
 pub mod game;
 pub mod net;
@@ -142,8 +140,6 @@ pub struct AppState {
     pub suggestions: Arc<Mutex<suggestion::SuggestionStore>>,
     /// 持久化数据库；未配置 `DATABASE_URL` 时为 `None`，就绪探针直接通过。
     pub db: Option<Arc<db::Db>>,
-    /// 开发工具的卡面目录；未找到时 `/cards/{id}/face` 返回 404。
-    pub card_face_dir: Option<Arc<std::path::PathBuf>>,
 }
 
 impl AppState {
@@ -171,7 +167,6 @@ impl AppState {
             phone_codes: Arc::new(Mutex::new(phone_code::PhoneCodeStore::new())),
             suggestions: Arc::new(Mutex::new(suggestion::SuggestionStore::new())),
             db: None,
-            card_face_dir: faces::resolve_dir(),
         })
     }
 
@@ -207,7 +202,6 @@ impl AppState {
                 db.clone(),
             ))),
             db: Some(db),
-            card_face_dir: faces::resolve_dir(),
         })
     }
 

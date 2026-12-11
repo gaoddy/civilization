@@ -60,7 +60,13 @@ verify = ["make -C .. data-check-if-changed"]
 name = "train"
 path = "train"
 role = "server"
-verify = ["make -C .. train-hub-check"]
+verify = ["make -C .. ai-python-check"]
+
+[[repos]]
+name = "admin"
+path = "admin"
+role = "server"
+verify = ["make -C .. admin-check"]
 
 [[repos]]
 name = "root"

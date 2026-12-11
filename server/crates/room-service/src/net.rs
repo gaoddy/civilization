@@ -271,17 +271,11 @@ pub enum RoomMessage {
 }
 
 /// 构造路由：`GET /ws` 升级为 WebSocket，`GET /content` 下发客户端展示内容，
-/// `/cards`、`/skills` 及其详情供开发工具检索，`GET /cards/{id}/face` 读取卡面，
 /// `/api/v1/suggestions` 提供玩家建议读写，`/healthz` 与 `/readyz` 供探针使用。
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/ws", get(ws_handler))
         .route("/content", get(crate::content::content))
-        .route("/cards", get(crate::dev_api::cards))
-        .route("/cards/{id}", get(crate::dev_api::card))
-        .route("/cards/{id}/face", get(crate::faces::face))
-        .route("/skills", get(crate::dev_api::skills))
-        .route("/skills/{id}", get(crate::dev_api::skill))
         .route(
             "/api/v1/suggestions",
             get(crate::suggestion::list).post(crate::suggestion::submit),
