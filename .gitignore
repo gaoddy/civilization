@@ -40,3 +40,6 @@ vendor/bundle/
 # Fastlane 运行生成物
 fastlane/README.md
 fastlane/report.xml
+
+# 任务本地草稿/计划目录（AGENTS.md 约定整体忽略、不提交）
+/.yongchun/
