@@ -26,8 +26,12 @@ run_dir="$runs_root/$run_id"
 log="$root/output/logs/$branch/ai-all-$run_id.log"
 session="ai-$branch-$run_id"
 
+launchd_label="civ-ai-$branch-$run_id"
+
 echo "产物：$run_dir"
-if command -v tmux >/dev/null 2>&1 && tmux has-session -t "$session" 2>/dev/null; then
+if launchctl print "gui/$(id -u)/$launchd_label" >/dev/null 2>&1; then
+	echo "会话：运行中（launchd ${launchd_label}）"
+elif command -v tmux >/dev/null 2>&1 && tmux has-session -t "$session" 2>/dev/null; then
 	echo "会话：运行中（${session}）"
 else
 	echo "会话：未运行（${session}）"

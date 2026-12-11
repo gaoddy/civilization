@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status ai-chain-report ai-chain-report-serve
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-launch ai-chain-launch-stop ai-chain-status ai-chain-report ai-chain-report-serve
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -275,6 +275,13 @@ ai-chain:
 	@echo "日志：$(AI_CHAIN_LOG)"
 	@echo "产物：$(AI_CHAIN_RUN_DIR)"
 	@echo "查看：make ai-chain-status RUN_ID=$(AI_CHAIN_RUN_ID)"
+
+# launchd 一次性投递：终端与登录会话断开也继续跑，作业退出后不重启（不用 launchctl submit）。
+ai-chain-launch:
+	@bash "$(CURDIR)/scripts/ai_chain_launch.sh" '$(AI_CHAIN_RUN_ID)' '$(AI_CHAIN_GOAL)' $(AI_CHAIN_VARS)
+
+ai-chain-launch-stop:
+	@bash "$(CURDIR)/scripts/ai_chain_launch.sh" --stop '$(AI_CHAIN_RUN_ID)'
 
 # 只看状态，不等待：会话、完成标记、最近阶段与日志末尾。
 ai-chain-status:
