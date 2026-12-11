@@ -66,8 +66,12 @@
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 24px; }
   .chart { display: grid; gap: 6px; }
   .chart .head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-  .chart svg { width: 100%; height: 96px; display: block; background: var(--panel-strong); border: 1px solid var(--line); border-radius: 8px; }
-  .chart polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .chart svg { width: 100%; height: 260px; display: block; background: var(--panel-strong); border: 1px solid var(--line); border-radius: 8px; }
+  .chart polyline { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-strong); font-size: 12px; cursor: pointer; user-select: none; }
+  .chip.off { opacity: .4; }
+  .chip i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
   .chart .axis { stroke: var(--line); stroke-width: 1; }
   .pill.stopped { color: var(--muted); }
   @media (max-width: 640px) {
@@ -428,53 +432,94 @@ function renderArtifacts(data) {
   artifactsNode.appendChild(table(["产物", "状态", "大小"], rows, [2]));
 }
 
-function chart(title, points, digits) {
-  const box = el("div", "chart");
-  const head = el("div", "head");
-  head.appendChild(el("span", "", title));
-  const values = (points || []).map((point) => Number(point[1]));
-  if (!values.length) {
-    head.appendChild(el("span", "", "无数据"));
-  } else {
-    const last = values[values.length - 1];
-    head.appendChild(
-      el("span", "", `${fmt(Math.min(...values), digits)} ~ ${fmt(Math.max(...values), digits)}｜最新 ${fmt(last, digits)}`)
-    );
-  }
-  box.appendChild(head);
+const SERIES_META = [
+  ["entropy", "熵", "#7aa7ff", 3],
+  ["value_loss", "价值损失", "#ef7d7d", 3],
+  ["placement", "名次", "#e2b93b", 2],
+  ["grad_norm", "梯度范数", "#6fcf97", 2],
+  ["rank_advantage", "名次优势", "#c39bd3", 2],
+  ["decision_count", "决策数", "#5ec8d8", 0],
+];
+const hiddenSeries = new Set();
+
+function renderCharts(series) {
   const svgNS = "http://www.w3.org/2000/svg";
+  clear(chartsNode);
+  const visible = SERIES_META.filter(
+    ([key]) => !hiddenSeries.has(key) && (series[key] || []).length >= 2
+  );
+  const wrapper = el("div", "chart");
+  const head = el("div", "head");
+  head.appendChild(el("span", "", "全部曲线（横轴 = 训练轮次，纵轴按各序列自身量程归一）"));
+  head.appendChild(el("span", "", "点击图例可隐藏/显示"));
+  wrapper.appendChild(head);
+
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("preserveAspectRatio", "none");
-  if (values.length >= 2) {
-    const xs = points.map((point) => Number(point[0]));
-    const x0 = Math.min(...xs);
-    const x1 = Math.max(...xs);
-    const y0 = Math.min(...values);
-    const y1 = Math.max(...values);
-    const spanX = x1 - x0 || 1;
-    const spanY = y1 - y0 || Math.abs(y1) || 1;
-    const coords = points
-      .map(([x, y]) => {
-        const px = 2 + ((Number(x) - x0) / spanX) * 96;
-        const py = 98 - ((Number(y) - y0) / spanY) * 92;
-        return `${px.toFixed(2)},${py.toFixed(2)}`;
-      })
-      .join(" ");
-    const line = document.createElementNS(svgNS, "polyline");
-    line.setAttribute("points", coords);
-    svg.appendChild(line);
-  } else {
+  wrapper.appendChild(svg);
+
+  if (!visible.length) {
     const text = document.createElementNS(svgNS, "text");
     text.setAttribute("x", "4");
     text.setAttribute("y", "52");
     text.setAttribute("fill", "#9aa3ad");
     text.setAttribute("font-size", "8");
-    text.textContent = values.length ? "仅 1 个数据点" : "等待数据";
+    text.textContent = "暂无足够数据（每个序列至少 2 个点）";
     svg.appendChild(text);
+  } else {
+    const xs = [];
+    visible.forEach(([key]) => series[key].forEach((point) => xs.push(Number(point[0]))));
+    const x0 = Math.min(...xs);
+    const x1 = Math.max(...xs);
+    const spanX = x1 - x0 || 1;
+    visible.forEach(([key, , color]) => {
+      const points = series[key];
+      const values = points.map((point) => Number(point[1]));
+      const y0 = Math.min(...values);
+      const y1 = Math.max(...values);
+      const spanY = y1 - y0 || Math.abs(y1) || 1;
+      const coords = points
+        .map(([x, y]) => {
+          const px = 2 + ((Number(x) - x0) / spanX) * 96;
+          const py = 98 - ((Number(y) - y0) / spanY) * 92;
+          return `${px.toFixed(2)},${py.toFixed(2)}`;
+        })
+        .join(" ");
+      const line = document.createElementNS(svgNS, "polyline");
+      line.setAttribute("points", coords);
+      line.setAttribute("stroke", color);
+      svg.appendChild(line);
+    });
   }
-  box.appendChild(svg);
-  return box;
+  chartsNode.appendChild(wrapper);
+
+  const legend = el("div", "legend");
+  SERIES_META.forEach(([key, label, color, digits]) => {
+    const points = series[key] || [];
+    const values = points.map((point) => Number(point[1]));
+    const chip = el("span", hiddenSeries.has(key) ? "chip off" : "chip");
+    const swatch = el("i");
+    swatch.style.background = color;
+    chip.appendChild(swatch);
+    chip.appendChild(
+      document.createTextNode(
+        values.length
+          ? `${label} ${fmt(values[values.length - 1], digits)}`
+          : `${label} —`
+      )
+    );
+    if (values.length) {
+      chip.title = `${label}：${fmt(Math.min(...values), digits)} ~ ${fmt(Math.max(...values), digits)}，${points.length} 个点`;
+    }
+    chip.addEventListener("click", () => {
+      if (hiddenSeries.has(key)) hiddenSeries.delete(key);
+      else hiddenSeries.add(key);
+      renderCharts(series);
+    });
+    legend.appendChild(chip);
+  });
+  chartsNode.appendChild(legend);
 }
 
 function renderTraining(data) {
@@ -529,14 +574,7 @@ function renderTraining(data) {
 
   clear(metricsNode);
   chartsCard.hidden = false;
-  clear(chartsNode);
-  const series = data.series || {};
-  chartsNode.appendChild(chart("熵（每批）", series.entropy, 3));
-  chartsNode.appendChild(chart("价值损失（每次更新）", series.value_loss, 3));
-  chartsNode.appendChild(chart("名次（每次更新）", series.placement, 2));
-  chartsNode.appendChild(chart("梯度范数（每批）", series.grad_norm, 2));
-  chartsNode.appendChild(chart("名次优势（每批）", series.rank_advantage, 2));
-  chartsNode.appendChild(chart("决策数（每批）", series.decision_count, 0));
+  renderCharts(data.series || {});
 
   stagesCard.hidden = true;
   artifactsCard.hidden = false;

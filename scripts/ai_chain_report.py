@@ -668,6 +668,8 @@ def _collect_run(root: Path, run_dir: Path, log_path: Path | None) -> dict[str, 
     skipped_updates = 0
     last_round = 0
     last_batch: dict[str, Any] = {}
+    # 第 N 次更新发生在哪一轮；日志里的名次/价值损失按轮次对齐到同一横轴。
+    update_rounds: list[int] = []
     if metrics.is_file():
         for raw in metrics.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
@@ -686,8 +688,16 @@ def _collect_run(root: Path, run_dir: Path, log_path: Path | None) -> dict[str, 
             # 跳过的批次字段全空；最近一行常是跳过项，所以只取真正训练过的那批。
             if skipped == 0:
                 last_batch = row
-    series["value_loss"] = [[update["index"], update["value_loss"]] for update in updates]
-    series["placement"] = [[update["index"], update["placement"]] for update in updates]
+                if round_index is not None:
+                    update_rounds.append(int(round_index))
+
+    def update_round(index: int) -> int:
+        return update_rounds[index - 1] if 0 < index <= len(update_rounds) else last_round
+
+    series["value_loss"] = [
+        [update_round(update["index"]), update["value_loss"]] for update in updates
+    ]
+    series["placement"] = [[update_round(update["index"]), update["placement"]] for update in updates]
 
     snapshots = []
     snap_root = run_dir / "snapshots"
