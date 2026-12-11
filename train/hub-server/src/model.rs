@@ -382,6 +382,7 @@ pub struct CardStat {
 pub struct ChampionEntry {
     pub seed: u64,
     pub turn: u16,
+    pub era: u8,
     pub hero_id: Option<String>,
     pub hero_name: Option<String>,
     pub board: Vec<BoardMinion>,

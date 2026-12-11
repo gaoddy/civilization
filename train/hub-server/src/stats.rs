@@ -228,6 +228,7 @@ pub fn champions(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<Cha
             Some(ChampionEntry {
                 seed: game.seed,
                 turn: game.turn,
+                era: seat.era,
                 hero_id: seat.hero_id.clone(),
                 hero_name,
                 board: seat.board.clone(),

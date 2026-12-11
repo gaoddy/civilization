@@ -583,10 +583,11 @@ fn report_page(t: &Tokens, state: &State) -> El {
     page = page.child(data::table(
         t,
         &[
-            Column::new("种子", 0.9),
-            Column::new("英雄", 1.2),
-            Column::new("终局回合", 0.6),
-            Column::new("阵型", 3.0),
+            Column::new("种子", 0.8),
+            Column::new("英雄", 1.0),
+            Column::new("回合", 0.5),
+            Column::new("时代", 0.5),
+            Column::new("阵型（位置顺序）", 4.0),
         ],
         &champion_rows(report),
         "暂无冠军阵容",
