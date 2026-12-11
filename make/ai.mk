@@ -218,7 +218,7 @@ hub-build:
 	cd $(HUB_DIR) && cargo build --release -p hub-server -p hub-app
 
 hub-server-run:
-	cd $(HUB_DIR) && cargo run --release -p hub-server -- serve --repo-root $(CURDIR)
+	cd $(HUB_DIR) && cargo run --release -p hub-server --bin hub-server -- serve --repo-root $(CURDIR)
 
 hub-app-run:
 	cd $(HUB_DIR) && cargo run --release -p hub-app
