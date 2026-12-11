@@ -8,7 +8,7 @@ use rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, 
 use serde_json::Value;
 
 use crate::api;
-use crate::{DetailTab, Face, ROW_H, State, Tab};
+use crate::{Appearance, DetailTab, Face, ROW_H, State, Tab};
 
 const CARD_FIELDS: [(&str, &str); 9] = [
     ("类型", "card_type"),
@@ -40,7 +40,7 @@ struct Viewport {
 }
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let dark = cx.system_dark();
+    let dark = s.appearance.resolve(cx.system_dark());
     let t = Tokens::new(dark);
     let [top, right, bottom, left] = cx.safe_area();
     let (width, height) = cx.window_size();
@@ -94,7 +94,8 @@ fn desktop(s: &State, t: &Tokens, top: f32, right: f32, bottom: f32, left: f32) 
                 .justify_between()
                 .center_y()
                 .child(tabs(s, t))
-                .child(status_line(s, t, true)),
+                .child(status_line(s, t, true))
+                .child(appearance_tabs(s, t, TabStyle::Compact)),
         )
         .child(body)
 }
@@ -150,6 +151,33 @@ fn tabs(s: &State, t: &Tokens) -> El {
             )
             .key("tab-skills"),
         )
+}
+
+const APPEARANCE_ITEMS: [(&str, &str, Appearance); 3] = [
+    ("appearance-system", "系统", Appearance::System),
+    ("appearance-light", "浅色", Appearance::Light),
+    ("appearance-dark", "深色", Appearance::Dark),
+];
+
+/// 外观三选一：跟随系统、固定浅色、固定深色。
+fn appearance_tabs(s: &State, t: &Tokens, style: TabStyle) -> El {
+    let mut bar = row().gap(t.space.sm);
+    if style == TabStyle::Fill {
+        bar = bar.grow(1.0);
+    }
+    for (key, label, appearance) in APPEARANCE_ITEMS {
+        bar = bar.child(
+            controls::tab(
+                t,
+                label,
+                s.appearance == appearance,
+                style,
+                move |s: &mut State| s.set_appearance(appearance),
+            )
+            .key(key),
+        );
+    }
+    bar
 }
 
 fn status_line(s: &State, t: &Tokens, wide: bool) -> El {
@@ -880,10 +908,8 @@ fn phone_top(s: &State, t: &Tokens) -> El {
     .key("phone-search")
     .grow(1.0);
 
-    let settings = controls::icon_button(t, "⋯", "设置服务器", |s: &mut State| {
-        s.open_settings()
-    })
-    .key("phone-settings");
+    let settings = controls::icon_button(t, "⋯", "设置", |s: &mut State| s.open_settings())
+        .key("phone-settings");
 
     layout::bar(t).child(search).child(settings)
 }
@@ -1414,9 +1440,9 @@ fn settings_layer(s: &State, t: &Tokens, vp: Viewport) -> El {
 
     let panel = layout::sheet(t)
         .key("settings-sheet")
-        .absolute(0.0, (height - 300.0).max(0.0))
+        .absolute(0.0, (height - 340.0).max(0.0))
         .w_full()
-        .h(300.0)
+        .h(340.0)
         .pt(t.space.lg)
         .pb(bottom.max(t.space.lg))
         .pl(left + pad)
@@ -1432,7 +1458,7 @@ fn settings_layer(s: &State, t: &Tokens, vp: Viewport) -> El {
                 .w_full()
                 .center_y()
                 .child(
-                    text("服务器")
+                    text("设置")
                         .font(t.text.title)
                         .color(t.color.text)
                         .grow(1.0),
@@ -1448,6 +1474,14 @@ fn settings_layer(s: &State, t: &Tokens, vp: Viewport) -> El {
         )
         .child(url)
         .child(connect)
+        .child(
+            row()
+                .w_full()
+                .gap(t.space.md)
+                .center_y()
+                .child(text("外观").font(t.text.label).color(t.color.muted))
+                .child(appearance_tabs(s, t, TabStyle::Fill)),
+        )
         .child(feedback::status(t, status, tone, 2))
         .child(feedback::status(
             t,

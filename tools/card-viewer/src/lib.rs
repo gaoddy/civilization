@@ -7,7 +7,7 @@ mod api;
 mod view;
 
 use api::CardFilters;
-use rune::{App, AppHandle, AppSpec, Key, KeyEvent, Pixels, TextEdit, Tx};
+use rune::{App, AppHandle, AppSpec, ColorScheme, Key, KeyEvent, Pixels, TextEdit, Tx};
 use serde_json::Value;
 
 pub use api::{DEFAULT_URL, LOCAL_URL, RELEASE_URL};
@@ -33,6 +33,34 @@ pub enum DetailTab {
     Json,
 }
 
+/// 界面外观：跟随系统，或固定浅色 / 深色。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Appearance {
+    System,
+    Light,
+    Dark,
+}
+
+impl Appearance {
+    /// 解析为令牌用的深色标志。
+    #[must_use]
+    pub(crate) fn resolve(self, system_dark: bool) -> bool {
+        match self {
+            Self::System => system_dark,
+            Self::Light => false,
+            Self::Dark => true,
+        }
+    }
+
+    fn color_scheme(self) -> ColorScheme {
+        match self {
+            Self::System => ColorScheme::System,
+            Self::Light => ColorScheme::Light,
+            Self::Dark => ColorScheme::Dark,
+        }
+    }
+}
+
 /// 详情区的卡面状态。
 pub enum Face {
     None,
@@ -49,6 +77,7 @@ pub struct State {
     /// 详情页横向拖动中的位移（点）；`None` 时按开关取静止位置。
     detail_drag: Option<f32>,
     settings_open: bool,
+    appearance: Appearance,
     connected_base: Option<String>,
     loading: bool,
     status: String,
@@ -87,6 +116,7 @@ impl Default for State {
             detail_open: false,
             detail_drag: None,
             settings_open: false,
+            appearance: Appearance::System,
             connected_base: None,
             loading: false,
             status: "未连接".to_string(),
@@ -151,6 +181,17 @@ impl State {
 
     pub fn close_settings(&mut self) {
         self.settings_open = false;
+    }
+
+    /// 切换界面外观：下次重建视图时使用新令牌，原生窗口外观同步。
+    pub fn set_appearance(&mut self, appearance: Appearance) {
+        if self.appearance == appearance {
+            return;
+        }
+        self.appearance = appearance;
+        if let Some(handle) = &self.handle {
+            handle.set_color_scheme(appearance.color_scheme());
+        }
     }
 
     /// 切换当前页签的详情内页签。
@@ -638,6 +679,45 @@ mod tests {
     }
 
     #[test]
+    fn appearance_resolves_against_the_system() {
+        assert!(Appearance::System.resolve(true));
+        assert!(!Appearance::System.resolve(false));
+        assert!(!Appearance::Light.resolve(true));
+        assert!(Appearance::Dark.resolve(false));
+    }
+
+    #[test]
+    fn appearance_tabs_rebuild_the_desktop_palette() {
+        let mut rt = Runtime::new(
+            sample_state(),
+            view::view,
+            (1100.0, 760.0),
+            Env::new(true, 1.0),
+        );
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        assert_eq!(rt.state.appearance, Appearance::System);
+        let dark = pixel(&paint(&rt, 1100, 760), 1100, 4, 4);
+
+        rt.click("appearance-light");
+        rt.frame(1.0 / 60.0);
+        assert_eq!(rt.state.appearance, Appearance::Light);
+        let light = pixel(&paint(&rt, 1100, 760), 1100, 4, 4);
+        assert_ne!(dark, light, "切到浅色后背景应换色");
+    }
+
+    #[test]
+    fn phone_settings_switch_the_appearance() {
+        let mut state = sample_state();
+        state.settings_open = true;
+        let mut rt = phone_runtime(state);
+        assert!(rt.find("appearance-light").is_some());
+        rt.click("appearance-dark");
+        rt.frame(1.0 / 60.0);
+        assert_eq!(rt.state.appearance, Appearance::Dark);
+    }
+
+    #[test]
     fn tapping_a_row_opens_the_full_screen_detail() {
         let state = sample_state();
         let mut rt = Runtime::new(state, view::view, (393.0, 852.0), Env::new(true, 3.0));
@@ -682,18 +762,27 @@ mod tests {
         rt
     }
 
-    fn paint_once(rt: &Runtime<State>) -> Vec<u8> {
-        let mut pixels = vec![0u8; (PHONE_W * PHONE_H * 4) as usize];
+    fn paint(rt: &Runtime<State>, width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = vec![0u8; (width * height * 4) as usize];
         let scene = Scene::new(
             &rt.instances,
             &rt.text.atlas,
             &rt.images,
-            (PHONE_W, PHONE_H),
+            (width, height),
             [0.0; 4],
         );
-        cpu_boot::paint(&scene, &mut Target::new(&mut pixels, PHONE_W, PHONE_H), 1)
+        cpu_boot::paint(&scene, &mut Target::new(&mut pixels, width, height), 1)
             .expect("headless CPU paint");
         pixels
+    }
+
+    fn paint_once(rt: &Runtime<State>) -> Vec<u8> {
+        paint(rt, PHONE_W, PHONE_H)
+    }
+
+    fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> [u8; 4] {
+        let i = ((y * width + x) * 4) as usize;
+        [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
     }
 
     /// 元素内容区里字形墨迹的包围盒中心（窗口点）。内容区取矩形减去 padding 与 border，
