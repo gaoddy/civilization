@@ -55,7 +55,7 @@
 ### 命令与验证
 
 - 顶层入口统一走根目录 `Makefile`，不手写等效命令。根 `Makefile` 只保留共享变量与验收入口，目标分册在 `make/`：`client.mk`（客户端构建、运行、检查、导出）、`content.mk`（内容、协议、资产、文档）、`server.mk`（服务端测试、模拟器、压测、联调）、`deploy.mk`（部署）、`release.mk`（客户端商店发布）、`deliver.mk`（任务 worktree 与合并队列）、`tool.mk`（开发工具：卡牌查看器）。
-- 全量检查：`make check`（协议生成物、文档数据、测试、静态检查、Rust 审计、确定性，外加训练 feature 的 `ai-test`/`ai-check` 与 `ai-python-check`）；基础检查 `make check-core`（不含协议与 AI 专项检查）；客户端另有 `make client-check`、`make client-smoke`（`TESTS=<模块>`、`SMOKE=<场景>` 只跑单项，逗号分隔可多选）。
+- 全量检查：`make check`（协议生成物、文档数据、测试、静态检查、Rust 审计、确定性，外加训练 feature 的 `ai-test`/`ai-check`、`ai-python-check` 与 `train-hub-check`）；基础检查 `make check-core`（不含协议与 AI 专项检查）；客户端另有 `make client-check`、`make client-smoke`（`TESTS=<模块>`、`SMOKE=<场景>` 只跑单项，逗号分隔可多选）。
 - 页面线框图：`make ui-wireframe PAGE=gallery`（`ALL=1` 出全部页面，`DEVICE=phone` 出手机档位），无头解算真实布局后写到 `output/wireframes/`（忽略目录）；`make ui-wireframe-all` 依次出 `desktop`/`tablet`/`phone` 三档全页面。日常改动不逐次重生成，只在合并到 `develop` 时由合并队列触发。
 - 任务 worktree：`make worktree-create BRANCH=<完整分支名> [BASE=develop]`（委托 `worktree_create.sh`，前缀按 runbook 白名单，路径 `.worktrees/<分支名 / 换成 ->`；插件根取 `YONGCHUN_ROOT`，默认 `$HOME/Projects/YongChun`）、`make worktree-clean BRANCH=<完整分支名>`（分支已并入基线时移除 worktree 并删除任务分支）、`make worktree-list`、`make worktree-verify BRANCH=<完整分支名>`。
 - 合并队列：配置在 `.yongchun/worktree-merge-queue.toml`，日常查看用 `make merge-queue-status`，正式合并走 `python3 <插件根>/skills/delivery/delivery-merge-queue/scripts/delivery_helper.py plan|run --config .yongchun/worktree-merge-queue.toml --branch <分支> --root <worktree 绝对路径>`。队列按改动路径选择模块验证：`protocol`、`server`、`train`、`client`、`content`、`docs`、`root`；`train/` 改动跑 `make train-hub-check`。

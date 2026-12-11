@@ -62,5 +62,6 @@ check:
 		"$(MAKE) --no-print-directory lint" \
 		"$(MAKE) --no-print-directory rust-audit" \
 		"$(MAKE) --no-print-directory ai-check" \
+		"$(MAKE) --no-print-directory train-hub-check" \
 		"$(MAKE) --no-print-directory ai-python-check" \
 		"$(MAKE) --no-print-directory sim-determinism"
