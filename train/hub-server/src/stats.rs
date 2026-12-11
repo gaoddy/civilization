@@ -220,12 +220,18 @@ pub fn champions(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<Cha
             let champion = game.champion_seat?;
             let seat = game.seats.iter().find(|seat| seat.seat == champion)?;
             let hero_name = seat.hero_id.as_deref().map(|id| names.name(id));
+            let board_names = seat
+                .board
+                .iter()
+                .map(|minion| names.name(&minion.card_id))
+                .collect();
             Some(ChampionEntry {
                 seed: game.seed,
                 turn: game.turn,
                 hero_id: seat.hero_id.clone(),
                 hero_name,
                 board: seat.board.clone(),
+                names: board_names,
             })
         })
         .collect();

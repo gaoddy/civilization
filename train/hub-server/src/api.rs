@@ -194,7 +194,11 @@ async fn run_report(
     let branch = locate_or_error(&hub, &id)?;
     let source = source(&query)?;
     Ok(Json(crate::report::build(
-        &hub.paths, &branch, &id, source,
+        &hub.paths,
+        &branch,
+        &id,
+        source,
+        query.role.as_deref().filter(|role| !role.is_empty()),
     )?))
 }
 
@@ -283,7 +287,11 @@ async fn run_heroes(
     let source = source(&query)?;
     let names = NameMap::load(&hub.paths.repo_root);
     let details = details_for(&hub, &branch, &id, source);
-    let heroes = stats::hero_stats(&details.games, query.role.as_deref(), &names);
+    let heroes = stats::hero_stats(
+        &details.games,
+        query.role.as_deref().filter(|role| !role.is_empty()),
+        &names,
+    );
     Ok(Json(json!({
         "items": heroes,
         "skipped_lines": details.skipped_lines,
@@ -334,7 +342,7 @@ async fn run_card_stats(
     let names = NameMap::load(&hub.paths.repo_root);
     let details = details_for(&hub, &branch, &id, source);
     Ok(Json(json!({
-        "items": stats::card_stats(&details.games, query.role.as_deref(), &names),
+        "items": stats::card_stats(&details.games, query.role.as_deref().filter(|role| !role.is_empty()), &names),
         "skipped_lines": details.skipped_lines,
     })))
 }
@@ -353,8 +361,13 @@ async fn run_economy(
     let details = details_for(&hub, &branch, &id, source);
     let offset = query.offset.unwrap_or(0);
     let limit = query.limit.unwrap_or(100).clamp(1, 500);
-    let (items, total) =
-        stats::economy_rows(&details.games, query.role.as_deref(), &names, offset, limit);
+    let (items, total) = stats::economy_rows(
+        &details.games,
+        query.role.as_deref().filter(|role| !role.is_empty()),
+        &names,
+        offset,
+        limit,
+    );
     Ok(Json(json!({
         "items": items,
         "offset": offset,

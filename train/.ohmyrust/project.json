@@ -1,0 +1,24 @@
+{
+  "waivers": [
+    {
+      "added_at": "2026-12-11T21:00:00Z",
+      "reason": "run 目录与 stage 文件是显式的小 JSON 读写，同步 fs 调用集中在编排与路径解析；改成 tokio::fs 会把简单流程拆散，收益有限",
+      "rule": "BLOCKING_IN_ASYNC_FILE"
+    },
+    {
+      "added_at": "2026-12-11T21:00:00Z",
+      "reason": "编排器要跨任务传递 run 标识与分支名，Arc/String 的必要复制；逐点所有权改造属于独立重构",
+      "rule": "CLONE_DENSITY"
+    },
+    {
+      "added_at": "2026-12-11T21:00:00Z",
+      "reason": "finalize / active 是流程分支，调用点少且语义清晰；改成枚举会增加样板",
+      "rule": "RAW_BOOL_PARAM"
+    },
+    {
+      "added_at": "2026-12-11T21:00:00Z",
+      "reason": "界面按页签聚合在单个 view 模块，拆分 view/ 属独立重构，本次不改变功能",
+      "rule": "LARGE_FILE_LOC"
+    }
+  ]
+}

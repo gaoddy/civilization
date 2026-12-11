@@ -70,6 +70,7 @@ pub fn build(
     branch: &str,
     run_id: &str,
     source: GameSource,
+    role: Option<&str>,
 ) -> Result<Report, HubError> {
     let run_dir = paths.run_dir(branch, run_id);
     if !run_dir.is_dir() {
@@ -91,11 +92,14 @@ pub fn build(
         meta,
         stages: stages.clone(),
         metrics: metrics_summary(&run_dir),
-        heroes: stats::hero_stats(games, None, &names),
+        heroes: stats::hero_stats(games, role, &names),
         champion_stats: stats::champion_stats(games, &names),
         champions: stats::champions(games, &names, 100),
-        card_stats: stats::card_stats(games, None, &names),
-        economy_averages: stats::economy_averages(games),
+        card_stats: stats::card_stats(games, role, &names),
+        economy_averages: stats::economy_averages(games)
+            .into_iter()
+            .filter(|row| role.is_none_or(|role| row.role == role))
+            .collect(),
         economy_rows,
         source: source.as_str().to_string(),
         games_total: games.len(),
@@ -105,7 +109,7 @@ pub fn build(
 
 /// 写 `report.md`；供 `report` 阶段与手动重新生成调用。
 pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<(), HubError> {
-    let report = build(paths, branch, run_id, GameSource::Train)?;
+    let report = build(paths, branch, run_id, GameSource::Train, None)?;
     let mut text = String::new();
     text.push_str(&format!("# 训练报告：{run_id}\n\n"));
     text.push_str(&format!("- 分支：`{branch}`\n"));

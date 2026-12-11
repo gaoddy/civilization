@@ -2,7 +2,7 @@
 # 与 `server/` 是独立 workspace，构建产物落在 `train/target/`；
 # 与同目录的 Python 训练包（uv 管理）互不影响。
 [workspace]
-members = ["hub-server"]
+members = ["hub-server", "hub-app"]
 resolver = "3"
 
 [workspace.package]
@@ -17,3 +17,11 @@ allow_attributes_without_reason = "deny"
 dbg_macro = "deny"
 todo = "warn"
 await_holding_lock = "deny"
+
+# Rune 的宿主依赖必须与 Rune 自身 pin 到同一 rev，见 Rune README「Add it」。
+[patch.crates-io]
+naga = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }

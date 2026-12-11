@@ -385,6 +385,9 @@ pub struct ChampionEntry {
     pub hero_id: Option<String>,
     pub hero_name: Option<String>,
     pub board: Vec<BoardMinion>,
+    /// 与 `board` 等长的随从中文名，供客户端直接展示。
+    #[serde(default)]
+    pub names: Vec<String>,
 }
 
 /// 座位经济摘要（按角色均值）。

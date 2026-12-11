@@ -38,7 +38,7 @@ pub fn spawn_training(
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr));
     // 独立会话：服务端/终端退出时不向训练进程组转发 SIGHUP。
-    // Safety: `setsid` 是 async-signal-safe 的系统调用；pre_exec 闭包只调用它，
+    // SAFETY: `setsid` 是 async-signal-safe 的系统调用；pre_exec 闭包只调用它，
     // 不分配内存、不加锁，失败时返回的错误由标准库转交。
     unsafe {
         command.pre_exec(|| {
@@ -59,7 +59,7 @@ pub fn is_alive(pid: u32) -> bool {
     if pid == 0 {
         return false;
     }
-    // Safety: `kill` 只读取/发送信号，不涉及内存访问。
+    // SAFETY: `kill` 只读取/发送信号，不涉及内存访问。
     let result = unsafe { libc::kill(pid as libc::pid_t, 0) };
     result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
@@ -108,7 +108,7 @@ pub fn signal_group(pgid: u32, signal: libc::c_int) -> bool {
     if pgid == 0 {
         return false;
     }
-    // Safety: 负 PID 表示向整个进程组发信号；只发送信号，不访问内存。
+    // SAFETY: 负 PID 表示向整个进程组发信号；只发送信号，不访问内存。
     unsafe { libc::kill(-(pgid as libc::pid_t), signal) == 0 }
 }
 

@@ -116,7 +116,7 @@ pub fn acquire_lock(paths: &HubPaths) -> Result<fs::File, String> {
         .write(true)
         .open(&path)
         .map_err(|error| format!("打开实例锁失败 {}：{error}", path.display()))?;
-    // Safety: `flock` 只操作文件描述符，不访问内存；锁随文件关闭释放。
+    // SAFETY: `flock` 只操作文件描述符，不访问内存；锁随文件关闭释放。
     let locked = unsafe {
         libc::flock(
             std::os::fd::AsRawFd::as_raw_fd(&file),
