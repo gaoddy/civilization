@@ -135,11 +135,26 @@ async fn run_once(args: &[String]) -> Result<(), String> {
         serde_json::from_value(value).map_err(|error| format!("训练参数无效：{error}"))?;
     let paths = HubPaths::new(&repo_root);
     let hub = Arc::new(hub_server::Hub::new(paths, String::new()));
-    let summary = hub_server::orchestrator::start(hub, run_id, params)
+    let summary = hub_server::orchestrator::start(hub.clone(), run_id, params)
         .await
         .map_err(|error| error.message().to_string())?;
     println!("已启动：{}（分支 {}）", summary.run_id, summary.branch);
-    Ok(())
+    // 编排靠本进程的任务推进；`run` 必须等到终态再退出，否则只起第一阶段就中断。
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        let current =
+            hub_server::run_dir::summarize(&hub.paths, &summary.branch, &summary.run_id, false);
+        match current.status {
+            hub_server::model::RunStatus::Completed => return Ok(()),
+            hub_server::model::RunStatus::Failed => {
+                return Err(format!("训练失败：{}", summary.run_id));
+            }
+            hub_server::model::RunStatus::Cancelled => {
+                return Err(format!("训练已取消：{}", summary.run_id));
+            }
+            _ => {}
+        }
+    }
 }
 
 fn parse_common(
