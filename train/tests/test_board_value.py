@@ -568,7 +568,7 @@ def test_main_writes_deploy_metadata_from_header_and_board_value_json(tmp_path: 
     assert summary["held_out_pairs"] == 4
     assert np.isfinite(summary["brier"])
     assert np.isfinite(summary["ece"])
-    # 早停口径必须进入摘要、供 `train.report` 读取。
+    # 早停口径必须进入摘要、供训练管理服务端报告读取。
     assert summary["early_stopped"] is False
     assert summary["best_step"] == 1
     assert np.isfinite(summary["final_held_out_loss"])

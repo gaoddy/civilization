@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-launch ai-chain-launch-stop ai-chain-status ai-chain-report ai-chain-report-serve ai-run-report ai-run-report-serve
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review hub-build hub-server-run hub-app-run train-hub-check
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -203,110 +203,6 @@ room-review:
 train-behavior-cloning: ai-python-setup
 	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.behavior_cloning --demos $(AI_RUN)/demos-*.bin --init $(AI_RUN)/board-value/deploy.safetensors --out $(AI_RUN)/behavior-cloning --epochs $(or $(BEHAVIOR_CLONING_EPOCHS),20) --seed $(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), --max-demos-mb $(BEHAVIOR_CLONING_MAX_DEMOS_MB))
 
-# 汇总一次 run 的各阶段产物；只读，不改写任何训练产物。
-ai-report: ai-python-setup
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.report --run $(AI_RUN) --out $(AI_RUN)/report.md
-
-# 全链重训：每步失败即停。所有阶段显式传绝对路径，不依赖 Rust 的 repo_root 缺省值。
-ai-all:
-	@echo "[stage] 棋盘对 开始 $$(date '+%F %T')"
-	@echo "ai-all 产物目录：$(AI_RUN)"
-	$(MAKE) ai-board-pairs AI_MODELS=$(AI_RUN) GAMES=$(or $(GAMES),8000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	@echo "[stage] 棋盘估值 开始 $$(date '+%F %T')"
-	$(MAKE) train-board-value AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl SEED=$(SEED)
-	@echo "[stage] 教师演示 开始 $$(date '+%F %T')"
-	$(MAKE) ai-teacher-demos AI_MODELS=$(AI_RUN) EPISODES=$(or $(DEMO_EPISODES),1000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	@echo "[stage] 行为克隆 开始 $$(date '+%F %T')"
-	$(MAKE) train-behavior-cloning AI_RUN=$(AI_RUN) BEHAVIOR_CLONING_EPOCHS=$(or $(BEHAVIOR_CLONING_EPOCHS),20) SEED=$(SEED)$(if $(BEHAVIOR_CLONING_MAX_DEMOS_MB), BEHAVIOR_CLONING_MAX_DEMOS_MB=$(BEHAVIOR_CLONING_MAX_DEMOS_MB))
-	@echo "[stage] 行为克隆门槛 开始 $$(date '+%F %T')"
-	@init=$(AI_RUN)/behavior-cloning/deploy.safetensors; \
-	summary=$(AI_RUN)/behavior-cloning/behavior-cloning.json; \
-	if [ ! -f "$$summary" ]; then \
-		echo "缺少 BC 汇总 $$summary：无法判定门槛" >&2; \
-		exit 1; \
-	fi; \
-	if ! PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict)' "$$summary" >/dev/null 2>&1; then \
-		echo "BC 汇总无法解析：$$summary" >&2; \
-		exit 2; \
-	fi; \
-	status=0; \
-	PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -c 'import json,sys; d=json.load(open(sys.argv[1])); kind=float(d.get("validation_kind_accuracy") or 0.0); top1=float(d.get("validation_top1_accuracy") or 0.0); base=float(d.get("validation_random_baseline") or 0.043); sys.exit(0 if kind >= 0.70 or top1 >= 3.0 * base else 1)' "$$summary" || status=$$?; \
-	if [ "$$status" -eq 1 ]; then \
-		echo "BC 未达标（kind 与 top1 均低于门槛），跳过 BC，从棋盘估值初始化"; \
-		init=$(AI_RUN)/board-value/deploy.safetensors; \
-	elif [ "$$status" -ne 0 ]; then \
-		echo "BC 汇总无效（退出码 $$status）：$$summary" >&2; \
-		exit $$status; \
-	fi; \
-	echo "[stage] 单座位构筑 开始 $$(date '+%F %T')"; \
-	$(MAKE) train-recruit AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl RECRUIT_INIT=$$init EPISODES=$(or $(RECRUIT_EPISODES),$(EPISODES),5000) RECRUIT_EVAL_SEEDS=$(or $(RECRUIT_EVAL_SEEDS),200) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	@echo "[stage] 八人完整对局 开始 $$(date '+%F %T')"
-	$(MAKE) train-full-game AI_MODELS=$(AI_RUN) PAIRS=$(AI_RUN)/board-value/pairs.jsonl BOARD_VALUE=$(AI_RUN)/board-value RECRUIT=$(AI_RUN)/recruit EPISODES=$(or $(FULL_GAME_EPISODES),$(EPISODES),3000) SEED=$(SEED)$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	@echo "[stage] 最终评测 开始 $$(date '+%F %T')"
-	$(MAKE) ai-eval DIR=$(AI_RUN)/full-game SEEDS=$(or $(SEEDS),2000) ANCHOR=$(or $(ANCHOR),$(AI_ALL_ANCHOR))$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES))
-	@snapshots=$(AI_RUN)/full-game/snapshots; \
-	if [ -d "$$snapshots" ] && [ -n "$$(find "$$snapshots" -mindepth 2 -maxdepth 2 -name deploy.safetensors -print -quit)" ]; then \
-		echo "[stage] 快照评选 开始 $$(date '+%F %T')"; \
-		echo "按评测挑选最佳快照（$(or $(SNAPSHOT_EVAL_SEEDS),300) 种子，启发式锚点）"; \
-		$(MAKE) ai-eval DIR=$$snapshots SEEDS=$(or $(SNAPSHOT_EVAL_SEEDS),300) ANCHOR=heuristic COPY_BEST=$(AI_RUN)/full-game/best/deploy.safetensors$(if $(ABLATE_FEATURES), ABLATE_FEATURES=$(ABLATE_FEATURES)); \
-	else \
-		echo "没有中途快照，跳过最佳快照评选"; \
-	fi
-	@echo "[stage] 报告 开始 $$(date '+%F %T')"
-	$(MAKE) ai-report AI_RUN=$(AI_RUN)
-
-# 长链后台投递：tmux 会话与当前会话解耦，日志与完成标记落到 output/。
-# 监控用 ai-chain-status（一次读完），不要前台等待 ai-all。
-AI_CHAIN_RUN_ID := $(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
-AI_CHAIN_GOAL ?= ai-all
-AI_CHAIN_SESSION := ai-$(OUTPUT_LOG_BRANCH)-$(AI_CHAIN_RUN_ID)
-AI_CHAIN_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai-all-$(AI_CHAIN_RUN_ID).log
-AI_CHAIN_RUN_DIR := $(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(AI_CHAIN_RUN_ID)
-# 只透传用户显式给出的调参变量；空值不进入子 make，避免覆盖缺省。
-AI_CHAIN_VARS := $(foreach v,AI_MODELS PAIRS BOARD_VALUE RECRUIT SHAPING OBJECTIVE SEED GAMES DEMO_EPISODES DEMO_SHARD_EPISODES BEHAVIOR_CLONING_EPOCHS BEHAVIOR_CLONING_MAX_DEMOS_MB EPISODES RECRUIT_EPISODES FULL_GAME_EPISODES BATCH_EPISODES RECRUIT_EVAL_SEEDS SAMPLE_THREADS ABLATE_FEATURES SEEDS ANCHOR SNAPSHOT_EVAL_SEEDS,$(if $($(v)),$(v)=$($(v)),))
-
-ai-chain:
-	@command -v tmux >/dev/null 2>&1 || { echo "需要 tmux：brew install tmux" >&2; exit 2; }
-	@if tmux has-session -t "$(AI_CHAIN_SESSION)" 2>/dev/null; then echo "会话已存在：$(AI_CHAIN_SESSION)" >&2; exit 1; fi
-	@mkdir -p "$(dir $(AI_CHAIN_LOG))" "$(AI_CHAIN_RUN_DIR)"
-	@tmux new-session -d -s "$(AI_CHAIN_SESSION)" \
-		"MAKE_BIN='$(MAKE)' PATH='$(PATH)' bash '$(CURDIR)/scripts/ai_chain.sh' '$(AI_CHAIN_RUN_ID)' '$(AI_CHAIN_GOAL)' $(AI_CHAIN_VARS)"
-	@echo "已投递：会话 $(AI_CHAIN_SESSION)"
-	@echo "日志：$(AI_CHAIN_LOG)"
-	@echo "产物：$(AI_CHAIN_RUN_DIR)"
-	@echo "查看：make ai-chain-status RUN_ID=$(AI_CHAIN_RUN_ID)"
-
-# launchd 一次性投递：终端与登录会话断开也继续跑，作业退出后不重启（不用 launchctl submit）。
-ai-chain-launch:
-	@bash "$(CURDIR)/scripts/ai_chain_launch.sh" '$(AI_CHAIN_RUN_ID)' '$(AI_CHAIN_GOAL)' $(AI_CHAIN_VARS)
-
-ai-chain-launch-stop:
-	@bash "$(CURDIR)/scripts/ai_chain_launch.sh" --stop '$(AI_CHAIN_RUN_ID)'
-
-# 只看状态，不等待：会话、完成标记、最近阶段与日志末尾。
-ai-chain-status:
-	@bash "$(CURDIR)/scripts/ai_chain_status.sh" "$(RUN_ID)"
-
-# 生成进度数据与查看页：JSON 是唯一数据源，HTML 每 5 秒 fetch 刷新，MD=1 时同源出 Markdown。
-# 只读日志与产物；与全链结束后的 `ai-report`（写 <run>/report.md）职责不同。
-ai-chain-report:
-	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" $(if $(RUN_ID),--run-id "$(RUN_ID)",) $(if $(OUT_DIR),--out-dir "$(OUT_DIR)",) $(if $(MD),--md,)
-
-# 生成后起本地 HTTP 服务（默认 8765），浏览器打开页面；Ctrl-C 结束。
-ai-chain-report-serve:
-	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" --serve $(if $(RUN_ID),--run-id "$(RUN_ID)",) $(if $(PORT),--port $(PORT),) $(if $(NO_OPEN),--no-open,)
-
-# 单次训练 run 的实时页面：读 <run>/run/metrics.jsonl，LOG= 可再解析每次更新的名次与损失。
-# 与 ai-chain-report 的区别：不需要全链 `[stage]` 日志，直接看某个阶段（如完整对局）的训练。
-AI_RUN_REPORT_DIR := $(or $(RUN_DIR),$(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(AI_CHAIN_RUN_ID))/full-game)
-AI_RUN_REPORT_ARGS := --run-dir "$(AI_RUN_REPORT_DIR)" $(if $(LOG),--log "$(LOG)",) $(if $(OUT_DIR),--out-dir "$(OUT_DIR)",)
-
-ai-run-report:
-	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" $(AI_RUN_REPORT_ARGS)
-
-ai-run-report-serve:
-	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" --serve $(AI_RUN_REPORT_ARGS) $(if $(PORT),--port $(PORT),) $(if $(NO_OPEN),--no-open,)
-
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
 # `pipefail` 保证 cargo/bench 的失败码不会被 tee 吞掉。
 AI_BENCH_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_bench.log
@@ -314,3 +210,19 @@ AI_BENCH_LOG := $(CURDIR)/$(OUTPUT_LOG_DIR)/ai_bench.log
 ai-bench:
 	@mkdir -p $(dir $(AI_BENCH_LOG))
 	@bash -c 'set -o pipefail; cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- bench --iters $(or $(ITERS),10000) | tee $(AI_BENCH_LOG)'
+
+# 训练管理：本机 Rust 服务端与 macOS Rune 客户端；训练编排不再经过 make。
+HUB_DIR := $(CURDIR)/train
+
+hub-build:
+	cd $(HUB_DIR) && cargo build --release -p hub-server -p hub-app
+
+hub-server-run:
+	cd $(HUB_DIR) && cargo run --release -p hub-server -- serve --repo-root $(CURDIR)
+
+hub-app-run:
+	cd $(HUB_DIR) && cargo run --release -p hub-app
+
+# 训练管理 workspace 的格式、静态检查与单测；合并队列按 train/ 改动执行。
+train-hub-check:
+	cd $(HUB_DIR) && cargo fmt --check --all && cargo clippy --all-targets -- -D warnings && cargo test

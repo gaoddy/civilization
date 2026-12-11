@@ -57,6 +57,12 @@ role = "docs"
 verify = ["make -C .. data-check-if-changed"]
 
 [[repos]]
+name = "train"
+path = "train"
+role = "server"
+verify = ["make -C .. train-hub-check"]
+
+[[repos]]
 name = "root"
 path = "."
 role = "root"

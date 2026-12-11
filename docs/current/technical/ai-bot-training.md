@@ -30,7 +30,7 @@ s11 各阶段实测：
 
 ## 2. 训练管线
 
-全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → `train-recruit` → `train-full-game` → `ai-eval` → `ai-report`（`make ai-all` 一次跑完）。
+全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → `ai-eval` → 快照评选 → 报告，由训练管理服务端 `hub-server` 按阶段表直接驱动。
 
 | 阶段 | 目标 | 门槛 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ s11 各阶段实测：
 
 **八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。每 20 次更新写一份联盟快照到 `full-game/snapshots/<更新次数>/`。
 
-**检查点策略**：s11 显示强度在训练早期最高（全程优势 0.43–0.83 震荡，最佳在约 24% 进度处），因此默认局数从 8000 降到 3000，并在 `ai-all` 中新增一步：对快照跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式评测，最优复制到 `full-game/best/deploy.safetensors`。快照评选只是粗排序，不替代最终 2000 种子 × 2 锚点的验收评测；`full-game/deploy.safetensors` 仍是训练终点。
+**检查点策略**：s11 显示强度在训练早期最高（全程优势 0.43–0.83 震荡，最佳在约 24% 进度处），因此默认局数从 8000 降到 3000，并在编排队列中新增一步：对快照跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式评测，最优复制到 `full-game/best/deploy.safetensors`。快照评选只是粗排序，不替代最终 2000 种子 × 2 锚点的验收评测；`full-game/deploy.safetensors` 仍是训练终点。
 
 ## 3. 观测、动作与模型
 
@@ -113,31 +113,27 @@ make ai-eval             # 评测并挑最佳检查点
 make ai-value-diagnostic # 价值头诊断：固定种子贪心对局，输出尺度/排序结论
 make room-review         # 房间服务真实驱动路径复核
 
-# 全链、扫描与分析
-make ai-all              # 全链：棋盘对 → … → 多锚点评测 → 快照评选 → 报告
-make ai-chain RUN_ID=<id>           # 把全链投递到 tmux 后台会话
-make ai-chain-launch RUN_ID=<id>    # 把全链投递到 launchd 一次性作业（断开登录会话也继续）
-make ai-chain-launch-stop RUN_ID=<id>  # 停止 launchd 作业
-make ai-chain-status [RUN_ID=<id>]  # 只读状态：会话、完成标记、最近阶段、日志末尾
-make ai-chain-report [RUN_ID=<id>]  # 生成进度 JSON 与 HTML 查看页（MD=1 同源出 Markdown）
-make ai-chain-report-serve [RUN_ID=<id>]  # 起本地 HTTP 服务打开页面，每 5 秒刷新
-make ai-run-report RUN_DIR=<run>/full-game [LOG=<日志>]  # 单次训练的实时页面（读 run/metrics.jsonl）
-make ai-run-report-serve RUN_DIR=<run>/full-game [LOG=<日志>]  # 同上，起 HTTP 服务打开页面
+# 训练管理（启动、监控、停止、续跑与报告）
+make hub-build           # 构建 hub-server 与 hub-app
+make hub-server-run      # 本机启动训练管理服务端（默认 127.0.0.1:8790）
+make hub-app-run         # 启动 macOS 客户端
+make train-hub-check     # train/ workspace 的格式、clippy 与测试
+
+# 扫描与分析
 make ai-sweep            # 串行跑 train/configs/*.toml，汇总 summary.tsv
 make ai-curves RUN=<run-id|metrics.jsonl|运行目录>
 make ai-profile          # 固定 20 次更新的分段计时
 make ai-bench            # release 微基准，stdout 一行 JSON
-make ai-report RUN_ID=<id>
 ```
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
 | `AI_MODELS` | `../output/models`（相对 `server/`） | 分阶段训练产物根目录 |
-| `RUN_ID` | 空（用时间戳） | `ai-all` 的子目录名，落在 `output/ai-runs/<分支>/<RUN_ID>/` |
+| `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `output/ai-runs/<分支>/<RUN_ID>/` |
 | `SEED` | `0` | 各阶段随机种子 |
 | `GAMES` | `8000` | 棋盘对局数 |
 | `RELATION_GAMES` | `5000` | `ai-relations` 的自博弈局数 |
-| `DEMO_EPISODES` | `1000` | `ai-all` 的教师演示局数 |
+| `DEMO_EPISODES` | `1000` | 编排队列的教师演示局数 |
 | `DEMO_SHARD_EPISODES` | `250` | 演示单片局数 |
 | `BEHAVIOR_CLONING_EPOCHS` | `20` | 行为克隆轮数（验证集早停可提前结束） |
 | `BEHAVIOR_CLONING_MAX_DEMOS_MB` | 空（Python 缺省 8192） | 单片演示大小上限 |
@@ -169,6 +165,14 @@ make ai-report RUN_ID=<id>
 
 训练代码全部在 `train` feature 后：`cargo test --workspace` 与 `make lint` 默认不编译；`make check` 中 `test` 与 `ai-test` 串行执行（两者用不同 feature 构建同一测试二进制）。合并队列的 `server` 模块验证用 `make server-test-if-changed`：按改动 crate 选择测试包，只跑受影响 crate 与其依赖方，无服务端改动时跳过；AI crate 自身测试不参与合并门禁，改动 AI crate 时只测试依赖它的非 AI crate。
 
+### 训练管理
+
+服务端 `train/target/release/hub-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `TRAIN_HUB_TOKEN`）。首次启动生成 32 位令牌写 `output/train-hub/token`（0600），并写 `output/train-hub/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `hub-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `hub-server serve`；远程地址只连接、不拉起。
+
+接口统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`：`GET /api/health`、`GET/POST /api/runs`、`GET /api/runs/{id}`、`POST /api/runs/{id}/stop|resume`、`GET /api/runs/{id}/report?source=eval|train&role=`、`GET /api/runs/{id}/log?tail=`、`GET /api/runs/{id}/games|heroes|champions|champion-stats|card-stats|economy`。错误体固定为 `{"error": code, "message": ...}`。
+
+run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。旧 run 没有这些文件，只读展示且不支持续跑。
+
 ## 7. 产物与日志
 
 `output/` 是纯缓存，可整体删除；真源是卡表与训练代码。
@@ -179,15 +183,15 @@ output/models/board-value/deploy.safetensors     # 棋盘估值网络
 output/models/board-value/manifest.json          # schema、weights_version、catalog_hash、结构参数、指标
 output/models/recruit/{deploy.safetensors,manifest.json,eval.json,run/}
 output/models/full-game/{deploy.safetensors,manifest.json,eval.json,run/,snapshots/}
-output/models/full-game/best/deploy.safetensors  # 快照评选出的最佳检查点（由 ai-all 写出）
+output/models/full-game/best/deploy.safetensors  # 快照评选出的最佳检查点（由编排队列写出）
 output/models/demos.bin                          # 单阶段教师演示（全链为 demos-<n>.bin 分片）
 ```
 
-全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）与 `report.md`（`ai-report` 汇总）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
+全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）与 `report.md`（服务端生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
-日志：`output/logs/<分支>/ai-all-<run>.log`（`ai-chain` 全链）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
+日志：`output/logs/<分支>/<run>.log`（训练管理服务端；旧 run 回退 `ai-all-<run>.log`）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
 ## 8. 线上接入与回退
 
@@ -215,13 +219,11 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-长链不要放在会超时的前台命令里：`make ai-chain RUN_ID=<id>` 在 tmux 会话 `ai-<分支>-<id>` 中执行 `make ai-all`，`GAMES`、`SEED`、`ANCHOR` 等变量原样透传；只跑单个阶段（如 `AI_CHAIN_GOAL=train-full-game` 复用上一轮产物）时，`AI_MODELS`、`PAIRS`、`BOARD_VALUE`、`RECRUIT` 与 `SHAPING` 也会传进去；输出写 `output/logs/<分支>/ai-all-<id>.log`，每个阶段开始前写一行 `[stage]` 时间戳，结束时在产物目录写 `chain.done` 或 `chain.failed`。`make ai-chain-status [RUN_ID=<id>]` 一次输出会话是否在跑、完成标记、最近阶段与日志末尾，不等待、不轮询。`make ai-chain-report [RUN_ID=<id>]` 读同一份日志与阶段产物，采集一次数据后写 `output/logs/<分支>/ai-chain-progress-<RUN_ID>.json`（唯一数据源）与同名 `.html` 查看页，页面每 5 秒重新 fetch JSON；加 `MD=1` 时再由同一份数据渲染 Markdown。`make ai-chain-report-serve [RUN_ID=<id>]` 在同目录起本地 HTTP 服务（默认 8765）并打开页面，服务每 5 秒重新采集并改写 JSON、页面同步 fetch——直接以 `file://` 打开时浏览器禁止 fetch 本地 JSON。它面向运行中的训练链，与全链结束后汇总的 `make ai-report`（写 `<run>/report.md`）不是同一份报告。tmux 只负责保活，进度以检查点、分片与报告为准；会话丢失后从已完成阶段或快照继续。
+训练全链由训练管理服务端 `hub-server` 启动：`make hub-server-run` 起本机服务，`make hub-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。
 
-`make ai-chain-launch RUN_ID=<id>` 走 launchd：在 `output/launchd/` 生成 LaunchAgent plist 后 `launchctl bootstrap` 到当前用户图形域，作业标签 `civ-ai-<分支>-<id>`，`RunAtLoad` 起一次、`KeepAlive=false` 不再重启，日志同 `ai-all-<id>.log`（plist 自身的 stdout/stderr 写 `ai-all-<id>.launchd.log`），停止用 `make ai-chain-launch-stop RUN_ID=<id>`。不要用 `launchctl submit` 投递长链：submit 的作业退出后会被 launchd 反复重启，同一 RUN_ID 会二刷并覆盖已完成产物。`ai_chain.sh` 自身也拒绝重复启动：`chain.done`/`chain.failed` 已存在时退出码 78（确实要重跑加 `FORCE=1`），同一 RUN_ID 有存活实例时退出码 75（运行锁 `output/logs/<分支>/ai-all-<id>.lock`）。`make ai-chain-status` 同时识别 tmux 会话与 launchd 作业。
+断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段起重跑并清空该阶段及其后的运行目录与明细，已完成阶段的产物不动；阶段内部不续训。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 
-`make ai-run-report RUN_DIR=<run>/full-game [LOG=<日志>]` 是同一套页面的单次训练形态：不需要全链 `[stage]` 日志，直接读 `run/metrics.jsonl`（每批一行：熵、梯度范数、名次优势、决策数、学习率）与可选日志里的 `更新 N` 行（名次、策略损失、价值损失、熵、clip），输出 `output/logs/<分支>/ai-run-progress-<run>.json` 与同名 `.html`，页面用 Apache ECharts 6.1.0 把六条曲线画在同一张图上（库随 `scripts/vendor/echarts.min.js` 复制到页面同目录、离线可用；按 ECharts 折线图的标准形态画：横轴为训练轮次（类目轴），单纵轴自动量程，图例在顶部可隐藏或显示，悬停看各序列原始数值，右上角可勾选「纵轴归一化」把每条曲线映射到自身最小–最大（量级差异大时用），并可另存图片），并列出中途快照的评测优势；`ai-run-report-serve` 起本地 HTTP 服务，服务每 5 秒重新采集、页面每 5 秒刷新，训练进行中数字会自己变。调参或消融时用它在训练过程中盯指标，不必等全链结束。
-
-1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或直接 `make ai-all RUN_ID=<id>`。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
+1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或在管理页启动一个新 run。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：
 
    ```bash
