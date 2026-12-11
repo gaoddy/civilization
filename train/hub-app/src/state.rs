@@ -170,7 +170,7 @@ impl State {
         let _ = rune::task::spawn("hub connect", move || {
             let mut result = api::get(&base, &token, "/api/health");
             if result.is_err() && auto_launch && api::is_loopback(&base) {
-                if let Err(error) = api::launch_server() {
+                if let Err(error) = api::launch_server(&base) {
                     result = Err(error);
                 } else {
                     let token = token.clone();

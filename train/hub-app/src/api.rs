@@ -89,8 +89,9 @@ fn endpoint_is_alive() -> bool {
 }
 
 /// 本机自动拉起 hub-server；失败时返回错误文本。
-pub fn launch_server() -> Result<(), String> {
+pub fn launch_server(base: &str) -> Result<(), String> {
     let root = repo_root();
+    let bind = server_bind(base);
     let binary = root.join("train/target/release/hub-server");
     if !binary.is_file() {
         return Err(format!(
@@ -115,6 +116,7 @@ pub fn launch_server() -> Result<(), String> {
     std::process::Command::new(&binary)
         .args(["serve", "--repo-root"])
         .arg(&root)
+        .args(["--bind", &bind])
         .current_dir(&root)
         .stdin(std::process::Stdio::null())
         .stdout(out)
@@ -129,6 +131,20 @@ pub fn launch_server() -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(100));
     }
     Err("hub-server 已启动但未写出 endpoint.json".to_string())
+}
+
+/// 从客户端地址取服务端监听地址；缺省端口 8790。
+pub fn server_bind(base: &str) -> String {
+    let rest = base
+        .strip_prefix("http://")
+        .or_else(|| base.strip_prefix("https://"))
+        .unwrap_or(base);
+    let host_port = rest.split('/').next().unwrap_or(rest);
+    if host_port.contains(':') {
+        host_port.to_string()
+    } else {
+        format!("{host_port}:8790")
+    }
 }
 
 fn send(
@@ -186,6 +202,12 @@ mod tests {
         assert_eq!(normalize_base("127.0.0.1:8790/"), "http://127.0.0.1:8790");
         assert_eq!(normalize_base("http://x:1"), "http://x:1");
         assert_eq!(normalize_base("  "), "http://127.0.0.1:8790");
+    }
+
+    #[test]
+    fn bind_from_base() {
+        assert_eq!(server_bind("http://127.0.0.1:8791"), "127.0.0.1:8791");
+        assert_eq!(server_bind("http://localhost"), "localhost:8790");
     }
 
     #[test]
