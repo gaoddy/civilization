@@ -2810,6 +2810,8 @@ mod tests {
             seeds: 0..1,
             model: small_model(),
             recruit_mix: 0.0,
+            // 默认已是规则型，这里必须显式选学习型，否则两条奖励流同源。
+            shaping: ShapingKind::Learned,
             ..FullGameConfig::default()
         };
         let rule_cfg = FullGameConfig {
