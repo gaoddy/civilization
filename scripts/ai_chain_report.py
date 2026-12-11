@@ -232,9 +232,10 @@ def _full_game_start(lines: list[str]) -> int | None:
 
 
 def _full_game_updates(lines: list[str]) -> list[Update]:
+    # 全链日志有 `[stage] 八人完整对局` 分界；单次训练的日志没有，从第一行开始扫。
     start = _full_game_start(lines)
     if start is None:
-        return []
+        start = 0
     updates = []
     for raw in lines[start:]:
         match = UPDATE_RE.match(raw.rstrip())
@@ -633,6 +634,153 @@ def _collect(root: Path, run_id: str, branch: str, log: Path, run_dir: Path) -> 
     }
 
 
+RUN_SERIES_KEYS = ("entropy", "grad_norm", "rank_advantage", "decision_count", "lr")
+RUN_ACTIVE_SECONDS = 180
+
+
+def _collect_run(root: Path, run_dir: Path, log_path: Path | None) -> dict[str, Any]:
+    """采集单次训练 run（`run/metrics.jsonl` + 可选日志），供页面实时查看。"""
+    now = datetime.now()
+    metrics = run_dir / "run" / "metrics.jsonl"
+    manifest = _load_json(run_dir / "manifest.json")
+    lines: list[str] = []
+    if log_path is not None and log_path.is_file():
+        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+    updates = [
+        {
+            "index": update.index,
+            "games": update.games,
+            "placement": update.placement,
+            "policy_loss": update.policy_loss,
+            "value_loss": update.value_loss,
+            "entropy": update.entropy,
+            "clip": update.clip,
+            "decisions": update.decisions,
+        }
+        for update in _full_game_updates(lines)
+    ]
+
+    series: dict[str, list[list[float]]] = {key: [] for key in RUN_SERIES_KEYS}
+    skipped_updates = 0
+    last_round = 0
+    last_batch: dict[str, Any] = {}
+    if metrics.is_file():
+        for raw in metrics.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                row = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            skipped = int(row.get("skipped_updates") or 0)
+            skipped_updates += skipped
+            round_index = _as_float(row.get("round"))
+            if round_index is not None:
+                last_round = int(round_index)
+            for key in RUN_SERIES_KEYS:
+                value = _as_float(row.get(key))
+                if value is not None and round_index is not None:
+                    series[key].append([int(round_index), round(value, 6)])
+            # 跳过的批次字段全空；最近一行常是跳过项，所以只取真正训练过的那批。
+            if skipped == 0:
+                last_batch = row
+    series["value_loss"] = [[update["index"], update["value_loss"]] for update in updates]
+    series["placement"] = [[update["index"], update["placement"]] for update in updates]
+
+    snapshots = []
+    snap_root = run_dir / "snapshots"
+    if snap_root.is_dir():
+        for child in sorted(path for path in snap_root.iterdir() if path.is_dir()):
+            weights = child / "deploy.safetensors"
+            if not weights.is_file():
+                continue
+            entry: dict[str, Any] = {
+                "name": child.name,
+                "size_bytes": weights.stat().st_size,
+                "modified": datetime.fromtimestamp(weights.stat().st_mtime).strftime(TIME_FORMAT),
+                "advantage": None,
+                "ci95": None,
+                "mean": None,
+            }
+            evaluation = _load_json(child / "eval.json")
+            checkpoints = evaluation.get("checkpoints") or []
+            if checkpoints:
+                report = checkpoints[0].get("report") or {}
+                entry["advantage"] = _as_float(report.get("advantage"))
+                entry["ci95"] = _as_float(report.get("advantage_ci95"))
+                entry["mean"] = _as_float(report.get("mean_placement"))
+            snapshots.append(entry)
+
+    active = metrics.is_file() and (now.timestamp() - metrics.stat().st_mtime) < RUN_ACTIVE_SECONDS
+    finished = any("训练完成" in raw for raw in lines)
+    if not metrics.is_file():
+        status = "not_started"
+    elif finished and not active:
+        status = "completed"
+    elif active:
+        status = "running"
+    else:
+        status = "stopped"
+
+    latest = updates[-1] if updates else None
+    latest_row: dict[str, Any] = {
+        "update": latest["index"] if latest else None,
+        "round": last_round,
+        "games": latest["games"] if latest else None,
+        "placement": latest["placement"] if latest else None,
+        "policy_loss": latest["policy_loss"] if latest else None,
+        "value_loss": latest["value_loss"] if latest else None,
+        "entropy": _as_float(last_batch.get("entropy")) if last_batch else None,
+        "grad_norm": _as_float(last_batch.get("grad_norm")) if last_batch else None,
+        "lr": _as_float(last_batch.get("lr")) if last_batch else None,
+        "rank_advantage": _as_float(last_batch.get("rank_advantage")) if last_batch else None,
+        "decision_count": _as_float(last_batch.get("decision_count")) if last_batch else None,
+    }
+    if latest_row["entropy"] is None and latest:
+        latest_row["entropy"] = latest["entropy"]
+
+    # manifest.json 在训练结束时才写；运行中从日志里取势函数口径。
+    shaping = manifest.get("shaping")
+    if not shaping:
+        for raw in lines:
+            match = re.search(r"势函数：(\S+)", raw)
+            if match:
+                shaping = match.group(1)
+                break
+
+    run_id = run_dir.name if run_dir.name != "full-game" else run_dir.parent.name
+    return {
+        "schema": 1,
+        "kind": "train-run",
+        "run_id": run_id,
+        "branch": _branch(root),
+        "generated_at": now.strftime(TIME_FORMAT),
+        "status": status,
+        "run_dir": _display(run_dir, root),
+        "log": _display(log_path, root) if log_path is not None and log_path.is_file() else None,
+        "episodes_done": latest["games"] if latest else 0,
+        "episodes_target": manifest.get("episodes") or _full_game_total(lines),
+        "updates": len(updates),
+        "rounds": last_round,
+        "skipped_updates": skipped_updates,
+        "series": series,
+        "latest": latest_row,
+        "snapshots": snapshots,
+        "manifest": {
+            "shaping": shaping,
+            "objective": manifest.get("objective"),
+            "lr": _as_float(manifest.get("lr")),
+            "entropy": _as_float(manifest.get("entropy")),
+            "grad_clip": _as_float(manifest.get("grad_clip")),
+            "recruit_mix": _as_float(manifest.get("recruit_mix")),
+            "league_size": manifest.get("league_size"),
+            "snapshot_every": manifest.get("snapshot_every"),
+            "episodes": manifest.get("episodes"),
+            "seed": manifest.get("seed"),
+            "obs_dim": manifest.get("obs_dim"),
+        },
+    }
+
+
 def _num(value: float | None, digits: int) -> str:
     return "—" if value is None else f"{value:.{digits}f}"
 
@@ -795,23 +943,27 @@ def _write_outputs(
     data: dict[str, Any],
     out_dir: Path,
     want_markdown: bool,
+    prefix: str = "ai-chain-progress",
 ) -> tuple[Path, Path, Path | None]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    json_path = out_dir / f"ai-chain-progress-{run_id}.json"
+    json_path = out_dir / f"{prefix}-{run_id}.json"
     json_path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     template = TEMPLATE.read_text(encoding="utf-8")
-    html_path = out_dir / f"ai-chain-progress-{run_id}.html"
-    html_path.write_text(template.replace("__RUN_ID__", run_id), encoding="utf-8")
+    html_path = out_dir / f"{prefix}-{run_id}.html"
+    html_path.write_text(
+        template.replace("__RUN_ID__", run_id).replace("__PREFIX__", prefix),
+        encoding="utf-8",
+    )
     md_path = None
     if want_markdown:
-        md_path = out_dir / f"ai-chain-progress-{run_id}.md"
+        md_path = out_dir / f"{prefix}-{run_id}.md"
         md_path.write_text(_render_markdown(data), encoding="utf-8")
     return json_path, html_path, md_path
 
 
-def _serve(directory: Path, page: str, port: int, no_open: bool) -> int:
+def _serve(directory: Path, page: str, port: int, no_open: bool, prefix: str = "ai-chain-progress") -> int:
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
     try:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
@@ -820,7 +972,7 @@ def _serve(directory: Path, page: str, port: int, no_open: bool) -> int:
         return 1
     url = f"http://127.0.0.1:{server.server_port}/{page}"
     print(f"打开：{url}")
-    print(f"数据：http://127.0.0.1:{server.server_port}/ai-chain-progress-*.json（页面每 {REFRESH_SECONDS} 秒刷新）")
+    print(f"数据：http://127.0.0.1:{server.server_port}/{prefix}-*.json（页面每 {REFRESH_SECONDS} 秒刷新）")
     if not no_open:
         webbrowser.open(url)
     try:
@@ -835,6 +987,18 @@ def _serve(directory: Path, page: str, port: int, no_open: bool) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="生成 AI 训练链进度报告（JSON / HTML / Markdown）")
     parser.add_argument("--run-id", default="", help="训练 RUN_ID；缺省取最新非 sweep 目录")
+    parser.add_argument(
+        "--run-dir",
+        type=Path,
+        default=None,
+        help="单次训练目录（含 run/metrics.jsonl）；给出时直接看该 run，不读全链日志",
+    )
+    parser.add_argument(
+        "--log",
+        type=Path,
+        default=None,
+        help="--run-dir 时可选：该次训练的输出日志，用于解析每次更新的名次与损失",
+    )
     parser.add_argument("--root", type=Path, default=ROOT, help="仓库根目录")
     parser.add_argument("--out-dir", type=Path, default=None, help="输出目录")
     parser.add_argument("--md", action="store_true", help="同时生成 Markdown 报告")
@@ -845,6 +1009,25 @@ def main(argv: list[str]) -> int:
 
     root = args.root.resolve()
     branch = _branch(root)
+
+    if args.run_dir is not None:
+        run_dir = args.run_dir.resolve()
+        if not (run_dir / "run").is_dir():
+            print(f"不是训练目录（缺少 run/）：{run_dir}", file=sys.stderr)
+            return 2
+        data = _collect_run(root, run_dir, args.log.resolve() if args.log else None)
+        out_dir = args.out_dir or (root / "output" / "logs" / branch)
+        json_path, html_path, md_path = _write_outputs(
+            root, data["run_id"], data, out_dir, False, prefix="ai-run-progress"
+        )
+        print(f"JSON：{json_path}")
+        print(f"页面：{html_path}")
+        if md_path is not None:
+            print(f"Markdown：{md_path}")
+        if args.serve:
+            return _serve(out_dir, html_path.name, args.port, args.no_open, prefix="ai-run-progress")
+        return 0
+
     runs_root = root / "output" / "ai-runs" / branch
     run_id = args.run_id or _latest_run(runs_root)
     if not run_id:

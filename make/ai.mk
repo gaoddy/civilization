@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-launch ai-chain-launch-stop ai-chain-status ai-chain-report ai-chain-report-serve
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-launch ai-chain-launch-stop ai-chain-status ai-chain-report ai-chain-report-serve ai-run-report ai-run-report-serve
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -295,6 +295,17 @@ ai-chain-report:
 # 生成后起本地 HTTP 服务（默认 8765），浏览器打开页面；Ctrl-C 结束。
 ai-chain-report-serve:
 	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" --serve $(if $(RUN_ID),--run-id "$(RUN_ID)",) $(if $(PORT),--port $(PORT),) $(if $(NO_OPEN),--no-open,)
+
+# 单次训练 run 的实时页面：读 <run>/run/metrics.jsonl，LOG= 可再解析每次更新的名次与损失。
+# 与 ai-chain-report 的区别：不需要全链 `[stage]` 日志，直接看某个阶段（如完整对局）的训练。
+AI_RUN_REPORT_DIR := $(or $(RUN_DIR),$(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(AI_CHAIN_RUN_ID))/full-game)
+AI_RUN_REPORT_ARGS := --run-dir "$(AI_RUN_REPORT_DIR)" $(if $(LOG),--log "$(LOG)",) $(if $(OUT_DIR),--out-dir "$(OUT_DIR)",)
+
+ai-run-report:
+	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" $(AI_RUN_REPORT_ARGS)
+
+ai-run-report-serve:
+	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" --serve $(AI_RUN_REPORT_ARGS) $(if $(PORT),--port $(PORT),) $(if $(NO_OPEN),--no-open,)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
 # `pipefail` 保证 cargo/bench 的失败码不会被 tee 吞掉。
