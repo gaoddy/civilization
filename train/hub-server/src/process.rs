@@ -64,7 +64,9 @@ pub fn is_alive(pid: u32) -> bool {
     result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
-/// 读取 `ps` 的 CPU、RSS 与已用时长；进程不存在时返回全空。
+/// 读取训练进程组的 CPU、RSS 与已用时长；进程不存在时返回全空。
+///
+/// 进程树按同一进程组累计：`ai-train` 与它启动的 Python worker 共享 pgid。
 pub fn probe(pid: u32) -> ProcessInfo {
     if !is_alive(pid) {
         return ProcessInfo {
@@ -74,7 +76,7 @@ pub fn probe(pid: u32) -> ProcessInfo {
         };
     }
     let output = std::process::Command::new("ps")
-        .args(["-o", "pid=,pgid=,%cpu=,rss=,etime=", "-p", &pid.to_string()])
+        .args(["-A", "-o", "pid=,pgid=,%cpu=,rss=,etime=,command="])
         .output();
     let Ok(output) = output else {
         return ProcessInfo {
@@ -84,22 +86,41 @@ pub fn probe(pid: u32) -> ProcessInfo {
         };
     };
     let text = String::from_utf8_lossy(&output.stdout);
-    let fields: Vec<&str> = text.split_whitespace().collect();
-    if fields.len() < 5 {
+    let rows: Vec<(u32, u32, f64, u64, String)> = text
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            Some((
+                fields.next()?.parse().ok()?,
+                fields.next()?.parse().ok()?,
+                fields.next()?.parse().ok()?,
+                fields.next()?.parse().ok()?,
+                fields.next()?.to_string(),
+            ))
+        })
+        .collect();
+    let Some(main) = rows.iter().find(|row| row.0 == pid) else {
         return ProcessInfo {
             alive: true,
             pid: Some(pid),
             ..ProcessInfo::default()
         };
+    };
+    let pgid = main.1;
+    let mut cpu = 0.0f64;
+    let mut rss_kib = 0u64;
+    for row in rows.iter().filter(|row| row.1 == pgid) {
+        cpu += row.2;
+        // `ps` 的 rss 单位是 KiB。
+        rss_kib = rss_kib.saturating_add(row.3);
     }
     ProcessInfo {
         alive: true,
-        pid: fields[0].parse().ok(),
-        pgid: fields[1].parse().ok(),
-        cpu_percent: fields[2].parse().ok(),
-        // `ps` 的 rss 单位是 KiB。
-        rss_bytes: fields[3].parse::<u64>().ok().map(|kib| kib * 1024),
-        elapsed: Some(fields[4].to_string()),
+        pid: Some(pid),
+        pgid: Some(pgid),
+        cpu_percent: Some(cpu),
+        rss_bytes: Some(rss_kib * 1024),
+        elapsed: Some(main.4.clone()),
     }
 }
 
