@@ -215,8 +215,8 @@ impl State {
                 self.reload_detail();
                 self.reload_log();
             }
-            Tab::Report => self.reload_report(),
-            Tab::Settings => {}
+            // 报告按明细全量聚合，不在 2 秒轮询里重复读取；切页签或点刷新时更新。
+            Tab::Report | Tab::Settings => {}
         }
     }
 
