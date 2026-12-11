@@ -85,7 +85,10 @@ class DeliveryConfigTests(unittest.TestCase):
 
     def test_repos_cover_module_paths_and_have_single_root(self):
         names = [repo["name"] for repo in self.config["repos"]]
-        self.assertEqual(["protocol", "server", "client", "content", "docs", "root"], names)
+        self.assertEqual(
+            ["protocol", "server", "client", "content", "docs", "train", "root"],
+            names,
+        )
         roots = [repo for repo in self.config["repos"] if repo["role"] == "root"]
         self.assertEqual(1, len(roots))
         self.assertEqual(".", roots[0]["path"])
