@@ -1831,6 +1831,7 @@ fn build_episode_detail(
         Some(task.episode_index as u64),
         Some(plan.heuristic_seats.as_slice()),
         Some(placements[usize::from(plan.learner)].is_some()),
+        placements[usize::from(plan.learner)].is_none(),
     ))
 }
 

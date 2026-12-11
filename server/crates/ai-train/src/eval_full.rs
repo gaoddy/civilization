@@ -1105,6 +1105,7 @@ fn build_tracked_detail(
         None,
         None,
         None,
+        env.placement(learner).is_none(),
     ))
 }
 

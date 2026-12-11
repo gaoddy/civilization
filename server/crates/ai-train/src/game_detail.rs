@@ -234,12 +234,16 @@ pub fn build_detail(
     episode_index: Option<u64>,
     heuristic_seats: Option<&[u8]>,
     complete: Option<bool>,
+    truncated: bool,
 ) -> GameDetail {
-    let champion_seat = placements
-        .iter()
-        .position(|placement| *placement == Some(1))
-        .map(|seat| seat as u8);
-    let truncated = champion_seat.is_none();
+    let champion_seat = if truncated {
+        None
+    } else {
+        placements
+            .iter()
+            .position(|placement| *placement == Some(1))
+            .map(|seat| seat as u8)
+    };
     let seats = (0..PLAYER_COUNT)
         .map(|index| {
             let player = &state.players[index];
