@@ -94,6 +94,8 @@ pub struct State {
     pub token: TextEdit,
     pub auto_launch: bool,
     pub connected: bool,
+    /// 启动后是否已尝试过一次自动连接。
+    pub auto_connect_tried: bool,
     pub status: String,
     pub error: Option<String>,
     pub runs: Vec<Value>,
@@ -122,6 +124,7 @@ impl Default for State {
             token: TextEdit::new(""),
             auto_launch: true,
             connected: false,
+            auto_connect_tried: false,
             status: "未连接".to_string(),
             error: None,
             runs: Vec::new(),
@@ -202,6 +205,10 @@ impl State {
 
     /// 每 2 秒刷新当前页签的数据；训练结束后自动降频。
     pub fn tick(&mut self) {
+        if !self.connected && !self.auto_connect_tried {
+            self.auto_connect_tried = true;
+            self.connect();
+        }
         if !self.connected {
             return;
         }
