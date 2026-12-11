@@ -23,6 +23,7 @@ fn main() {
         Some("train-board-value") => board_value(&args[1..]),
         Some("train-recruit") => train_recruit(&args[1..]),
         Some("train-full-game") => train_full_game(&args[1..]),
+        Some("train-behavior-cloning") => train_behavior_cloning(&args[1..]),
         Some("profile") => profile(&args[1..]),
         Some("eval") => eval(&args[1..]),
         Some("value-diagnostic") => value_diagnostic(&args[1..]),
@@ -1174,6 +1175,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut heuristic_seats = 0usize;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
+    let mut detail_out: Option<PathBuf> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -1186,6 +1188,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
             .clone();
         match flag.as_str() {
             "--config" => config_path = Some(value.into()),
+            "--detail-out" => detail_out = Some(value.into()),
             "--pairs" => pairs_path = value.into(),
             "--board-value" => board_value_path = value.into(),
             "--recruit" => recruit_path = value.into(),
@@ -1419,6 +1422,13 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
             min_update_decisions: settings.min_update_decisions,
             ..ai_train::ppo::PpoConfig::default()
         },
+        detail_out,
+        detail_run_id: run_id.clone().unwrap_or_else(|| {
+            out_dir
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_else(|| "unknown".to_string())
+        }),
         ..FullGameConfig::default()
     };
     let output = train(
@@ -1498,6 +1508,16 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
 #[cfg(not(feature = "train"))]
 fn train_full_game(_args: &[String]) -> Result<(), String> {
     Err("train-full-game 需要 --features train".to_string())
+}
+
+#[cfg(feature = "train")]
+fn train_behavior_cloning(args: &[String]) -> Result<(), String> {
+    ai_train::behavior_cloning::run(args)
+}
+
+#[cfg(not(feature = "train"))]
+fn train_behavior_cloning(_args: &[String]) -> Result<(), String> {
+    Err("train-behavior-cloning 需要 --features train".to_string())
 }
 
 /// R28 `profile`：固定 N 次更新、开分段计时、打印分段表、不写模型。
@@ -2030,6 +2050,49 @@ fn value_diagnostic(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// 从检查点路径取出相对 run 目录的标识：`full-game/...`。
+fn checkpoint_label(path: &Path) -> String {
+    use std::path::Component;
+
+    let mut parts: Vec<String> = Vec::new();
+    for component in path.components() {
+        if let Component::Normal(part) = component {
+            let text = part.to_string_lossy().to_string();
+            if text == "full-game" {
+                parts.clear();
+            }
+            parts.push(text);
+        }
+    }
+    if parts.is_empty() {
+        path.file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_default()
+    } else {
+        parts.join("/")
+    }
+}
+
+/// 从评测目录推断 run 标识：取 `full-game` 的前一级目录名。
+fn run_id_from_dir(dir: &Path) -> String {
+    use std::path::Component;
+
+    let parts: Vec<String> = dir
+        .components()
+        .filter_map(|component| match component {
+            Component::Normal(part) => Some(part.to_string_lossy().to_string()),
+            _ => None,
+        })
+        .collect();
+    parts
+        .iter()
+        .rposition(|part| part == "full-game")
+        .and_then(|index| index.checked_sub(1))
+        .map(|index| parts[index].clone())
+        .or_else(|| parts.last().cloned())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
 fn eval(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{
         Anchor, EVAL_SEED_BASE, EvalConfig, EvalProgress, eval_full_with_progress,
@@ -2052,6 +2115,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut ablate = false;
     // 评测最优检查点的复制目标；供全链把快照里最优的一份固定到标准路径。
     let mut copy_best: Option<std::path::PathBuf> = None;
+    // 逐局明细输出；供训练管理服务端统计英雄名次与冠军阵容。
+    let mut detail_out: Option<std::path::PathBuf> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         let value = iter
@@ -2090,6 +2155,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             "--run-id" => run_id = Some(value),
             "--parent-version" => parent = Some(value),
             "--copy-best-to" => copy_best = Some(value.into()),
+            "--detail-out" => detail_out = Some(value.into()),
             "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
@@ -2173,6 +2239,9 @@ fn eval(args: &[String]) -> Result<(), String> {
             anchors: anchors.clone(),
             decode,
             ablate_features: ablate,
+            detail_out: detail_out.clone(),
+            detail_run_id: run_id.clone().unwrap_or_else(|| run_id_from_dir(&dir)),
+            detail_checkpoint: detail_out.as_ref().map(|_| checkpoint_label(&path)),
             ..EvalConfig::default()
         };
         let report = eval_full_with_progress(&catalog, &weights, &league, &cfg, &progress)

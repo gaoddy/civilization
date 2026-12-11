@@ -6,6 +6,8 @@
 pub mod ablation;
 #[cfg(feature = "train")]
 pub mod batch;
+#[cfg(feature = "train")]
+pub mod behavior_cloning;
 pub mod board_pairs;
 #[cfg(feature = "train")]
 pub mod board_value;
@@ -20,6 +22,7 @@ pub mod env_full;
 pub mod env_recruit;
 pub mod eval;
 pub mod eval_full;
+pub mod game_detail;
 #[cfg(feature = "train")]
 pub mod golden;
 pub mod league;

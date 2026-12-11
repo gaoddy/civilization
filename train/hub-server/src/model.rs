@@ -1,0 +1,512 @@
+//! 训练管理服务端的数据结构：run 元信息、阶段状态、逐局明细与报告。
+//!
+//! 这些类型同时是磁盘格式（`run-meta.json`、`stages/*.json`、`*-games.jsonl`）
+//! 与 REST 响应的契约；字段改名会破坏旧 run 的只读展示。
+
+use serde::{Deserialize, Serialize};
+
+/// 磁盘与接口共用的 schema 版本。
+pub const SCHEMA_VERSION: u32 = 1;
+
+/// 启动训练的参数；重启时唯一参数来源。
+///
+/// 严格拒绝未知字段：新增参数必须同时改客户端表单与阶段拼装，
+/// 不能让拼错的键在重启时静默漂移。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunParams {
+    #[serde(default)]
+    pub seed: u64,
+    #[serde(default = "default_games")]
+    pub games: u32,
+    #[serde(default = "default_demo_episodes")]
+    pub demo_episodes: u32,
+    #[serde(default = "default_demo_shard_episodes")]
+    pub demo_shard_episodes: u32,
+    #[serde(default = "default_behavior_cloning_epochs")]
+    pub behavior_cloning_epochs: u32,
+    #[serde(default = "default_episodes")]
+    pub episodes: u32,
+    #[serde(default = "default_full_game_episodes")]
+    pub full_game_episodes: u32,
+    #[serde(default = "default_batch_episodes")]
+    pub batch_episodes: u32,
+    #[serde(default = "default_recruit_eval_seeds")]
+    pub recruit_eval_seeds: u32,
+    #[serde(default = "default_seeds")]
+    pub seeds: u32,
+    #[serde(default = "default_anchors")]
+    pub anchors: Vec<String>,
+    #[serde(default = "default_snapshot_eval_seeds")]
+    pub snapshot_eval_seeds: u32,
+    #[serde(default)]
+    pub ablate_features: bool,
+}
+
+fn default_games() -> u32 {
+    8000
+}
+fn default_demo_episodes() -> u32 {
+    1000
+}
+fn default_demo_shard_episodes() -> u32 {
+    250
+}
+fn default_behavior_cloning_epochs() -> u32 {
+    20
+}
+fn default_episodes() -> u32 {
+    5000
+}
+fn default_full_game_episodes() -> u32 {
+    3000
+}
+fn default_batch_episodes() -> u32 {
+    8
+}
+fn default_recruit_eval_seeds() -> u32 {
+    200
+}
+fn default_seeds() -> u32 {
+    2000
+}
+fn default_anchors() -> Vec<String> {
+    vec!["heuristic".to_string(), "weak".to_string()]
+}
+fn default_snapshot_eval_seeds() -> u32 {
+    300
+}
+
+impl Default for RunParams {
+    fn default() -> Self {
+        Self {
+            seed: 0,
+            games: default_games(),
+            demo_episodes: default_demo_episodes(),
+            demo_shard_episodes: default_demo_shard_episodes(),
+            behavior_cloning_epochs: default_behavior_cloning_epochs(),
+            episodes: default_episodes(),
+            full_game_episodes: default_full_game_episodes(),
+            batch_episodes: default_batch_episodes(),
+            recruit_eval_seeds: default_recruit_eval_seeds(),
+            seeds: default_seeds(),
+            anchors: default_anchors(),
+            snapshot_eval_seeds: default_snapshot_eval_seeds(),
+            ablate_features: false,
+        }
+    }
+}
+
+/// 一次训练 run 的元信息，`output/ai-runs/<分支>/<run_id>/run-meta.json`。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunMeta {
+    pub schema: u32,
+    pub run_id: String,
+    pub branch: String,
+    pub created_at: String,
+    pub commit: String,
+    pub repo_root: String,
+    pub ai_train_bin: String,
+    pub pid: u32,
+    pub pgid: u32,
+    pub log: String,
+    pub restart_count: u32,
+    pub last_restart_at: Option<String>,
+    pub params: RunParams,
+}
+
+/// 阶段列表的顺序与 key 固定；key 同时是 `stages/<key>.json` 的文件名。
+pub const STAGE_KEYS: [&str; 10] = [
+    "board-pairs",
+    "board-value",
+    "teacher-demos",
+    "behavior-cloning",
+    "bc-gate",
+    "recruit",
+    "full-game",
+    "eval",
+    "snapshot-eval",
+    "report",
+];
+
+/// 阶段中文名，用于客户端与报告展示。
+pub fn stage_name(key: &str) -> &'static str {
+    match key {
+        "board-pairs" => "棋盘对",
+        "board-value" => "棋盘估值",
+        "teacher-demos" => "教师演示",
+        "behavior-cloning" => "行为克隆",
+        "bc-gate" => "行为克隆门槛",
+        "recruit" => "单座位构筑",
+        "full-game" => "八人完整对局",
+        "eval" => "最终评测",
+        "snapshot-eval" => "快照评选",
+        "report" => "报告",
+        _ => "未知阶段",
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StageStatus {
+    Pending,
+    Running,
+    Done,
+    Failed,
+    Skipped,
+    Cancelled,
+}
+
+impl StageStatus {
+    pub fn is_done(self) -> bool {
+        self == Self::Done || self == Self::Skipped
+    }
+}
+
+/// 阶段产物校验结果。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArtifactCheck {
+    pub ok: bool,
+    #[serde(default)]
+    pub missing: Vec<String>,
+}
+
+/// `stages/<key>.json`。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StageState {
+    pub schema: u32,
+    pub stage: String,
+    pub status: StageStatus,
+    pub attempt: u32,
+    pub started_at: Option<String>,
+    pub ended_at: Option<String>,
+    pub exit_code: Option<i32>,
+    pub artifacts: ArtifactCheck,
+    pub note: Option<String>,
+}
+
+impl StageState {
+    pub fn pending(key: &str) -> Self {
+        Self {
+            schema: SCHEMA_VERSION,
+            stage: key.to_string(),
+            status: StageStatus::Pending,
+            attempt: 0,
+            started_at: None,
+            ended_at: None,
+            exit_code: None,
+            artifacts: ArtifactCheck {
+                ok: true,
+                missing: Vec::new(),
+            },
+            note: None,
+        }
+    }
+}
+
+/// run 的派生状态。`run-meta.json` 不存终态，避免与进程和阶段状态不一致。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunStatus {
+    Pending,
+    Running,
+    Completed,
+    Cancelled,
+    Failed,
+    /// 旧 run：没有 `run-meta.json`，只读展示。
+    Legacy,
+}
+
+/// 浏览器/客户端展示用的 run 摘要。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunSummary {
+    pub run_id: String,
+    pub branch: String,
+    pub status: RunStatus,
+    pub current_stage: Option<String>,
+    pub started_at: Option<String>,
+    pub elapsed_seconds: u64,
+    pub progress: Progress,
+    pub legacy: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct Progress {
+    pub done: usize,
+    pub total: usize,
+}
+
+/// 终局棋盘上的一名随从。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardMinion {
+    pub position: u8,
+    pub card_id: String,
+    pub golden: bool,
+    pub attack: i32,
+    pub health: i32,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+}
+
+/// 单个座位的整局经济与操作摘要。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SeatEconomy {
+    pub gold_earned: u32,
+    pub gold_spent: u32,
+    pub final_gold: u8,
+    pub rerolls: u16,
+    pub buys: u16,
+    pub sells: u16,
+    pub cards_played: u16,
+    pub era_upgrades: u8,
+    #[serde(default)]
+    pub era_upgrade_turns: Vec<u8>,
+    pub hero_power_uses: u16,
+    pub minion_ability_uses: u16,
+    pub damage_dealt: i32,
+}
+
+/// 一局中一个座位的终局明细。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SeatDetail {
+    pub seat: u8,
+    pub role: String,
+    pub hero_id: Option<String>,
+    pub placement: Option<u8>,
+    pub era: u8,
+    pub hp: i32,
+    pub eliminated: bool,
+    pub board: Vec<BoardMinion>,
+    pub economy: SeatEconomy,
+}
+
+/// `eval-games.jsonl` / `train-games.jsonl` 的一行。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GameDetail {
+    pub schema: u32,
+    /// `eval` 或 `train`。
+    pub source: String,
+    pub run_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
+    pub seed: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub learner_seat: Option<u8>,
+    #[serde(default)]
+    pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete: Option<bool>,
+    pub turn: u16,
+    pub champion_seat: Option<u8>,
+    pub seats: Vec<SeatDetail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub episode_index: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heuristic_seats: Option<Vec<u8>>,
+}
+
+/// 对局数据源。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameSource {
+    Eval,
+    Train,
+}
+
+impl GameSource {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "eval" => Some(Self::Eval),
+            "train" => Some(Self::Train),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Eval => "eval",
+            Self::Train => "train",
+        }
+    }
+
+    pub fn file_name(self) -> &'static str {
+        match self {
+            Self::Eval => "eval-games.jsonl",
+            Self::Train => "train-games.jsonl",
+        }
+    }
+}
+
+/// 英雄名次统计。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HeroStat {
+    pub hero_id: String,
+    pub name: String,
+    pub games: u32,
+    pub mean_placement: f64,
+    pub win_rate: f64,
+    pub top4_rate: f64,
+    pub champion_count: u32,
+}
+
+/// 冠军随从统计。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChampionCardStat {
+    pub card_id: String,
+    pub name: String,
+    pub appearances: u32,
+    pub appearance_rate: f64,
+    pub mean_attack: f64,
+    pub mean_health: f64,
+    pub golden_rate: f64,
+    pub mean_position: f64,
+}
+
+/// 全部座位随从统计。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CardStat {
+    pub card_id: String,
+    pub name: String,
+    pub appearances: u32,
+    pub seat_appearance_rate: f64,
+    pub mean_placement: f64,
+    pub mean_attack: f64,
+    pub mean_health: f64,
+    pub golden_rate: f64,
+    pub mean_position: f64,
+}
+
+/// 冠军阵容历史的一条。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChampionEntry {
+    pub seed: u64,
+    pub turn: u16,
+    pub hero_id: Option<String>,
+    pub hero_name: Option<String>,
+    pub board: Vec<BoardMinion>,
+}
+
+/// 座位经济摘要（按角色均值）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EconomyAverage {
+    pub role: String,
+    pub seats: u32,
+    pub gold_earned: f64,
+    pub gold_spent: f64,
+    pub rerolls: f64,
+    pub buys: f64,
+    pub sells: f64,
+    pub cards_played: f64,
+    pub era_upgrades: f64,
+    pub hero_power_uses: f64,
+    pub minion_ability_uses: f64,
+    pub damage_dealt: f64,
+}
+
+/// 座位经济明细（分页）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EconomyRow {
+    pub seed: u64,
+    pub seat: u8,
+    pub role: String,
+    pub hero_id: Option<String>,
+    pub hero_name: Option<String>,
+    pub placement: Option<u8>,
+    pub economy: SeatEconomy,
+}
+
+/// 训练曲线：从 `full-game/run/metrics.jsonl` 等聚合指标读取。
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct MetricsSummary {
+    #[serde(default)]
+    pub series: Vec<MetricSeries>,
+    #[serde(default)]
+    pub anchors: Vec<AnchorSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MetricSeries {
+    pub name: String,
+    pub points: Vec<MetricPoint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MetricPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnchorSummary {
+    pub anchor: String,
+    pub games: u64,
+    pub mean_placement: f64,
+    pub advantage: f64,
+    pub advantage_ci95: f64,
+}
+
+/// `GET /api/runs/{id}/report` 的完整响应。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Report {
+    pub run: RunSummary,
+    pub meta: Option<RunMeta>,
+    pub stages: Vec<StageState>,
+    #[serde(default)]
+    pub metrics: MetricsSummary,
+    #[serde(default)]
+    pub heroes: Vec<HeroStat>,
+    #[serde(default)]
+    pub champion_stats: Vec<ChampionCardStat>,
+    #[serde(default)]
+    pub champions: Vec<ChampionEntry>,
+    #[serde(default)]
+    pub card_stats: Vec<CardStat>,
+    #[serde(default)]
+    pub economy_averages: Vec<EconomyAverage>,
+    #[serde(default)]
+    pub economy_rows: Vec<EconomyRow>,
+    pub source: String,
+    pub games_total: usize,
+    pub skipped_lines: usize,
+}
+
+/// 分页响应。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub offset: usize,
+    pub limit: usize,
+    pub total: usize,
+    #[serde(default)]
+    pub skipped_lines: usize,
+}
+
+/// 进程监控信息。
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ProcessInfo {
+    pub alive: bool,
+    pub pid: Option<u32>,
+    pub pgid: Option<u32>,
+    pub cpu_percent: Option<f64>,
+    pub rss_bytes: Option<u64>,
+    pub elapsed: Option<String>,
+}
+
+/// run 概览响应。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunDetail {
+    pub run: RunSummary,
+    pub meta: Option<RunMeta>,
+    pub stages: Vec<StageState>,
+    pub process: ProcessInfo,
+    #[serde(default)]
+    pub metrics: MetricsSummary,
+}
+
+/// 错误响应体。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ErrorBody {
+    pub error: String,
+    pub message: String,
+}

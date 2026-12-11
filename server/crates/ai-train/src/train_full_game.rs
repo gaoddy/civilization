@@ -19,7 +19,7 @@ use rule_engine::candidates::allocate_candidates;
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
 use rule_engine::playstyles;
-use rule_engine::state::{MinionInstance, Seat};
+use rule_engine::state::{GameState, MinionInstance, Seat};
 
 use crate::board_pairs::BoardSample;
 use crate::bridge::{Hello, RoundResult, UpdateStats};
@@ -28,6 +28,7 @@ use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
 use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
 use crate::eval::DECISIONS_PER_TURN;
+use crate::game_detail::{GameDetail, GameTracker, SeatEconomy, SeatRole, build_detail};
 use crate::league::{League, PolicyId};
 use crate::ppo::{
     Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, annealing_progress,
@@ -161,6 +162,10 @@ pub struct FullGameConfig {
     ///
     /// 默认 0，即全部座位按联盟抽样；这些座位不消耗联盟随机流，也不进 PFSP 池。
     pub heuristic_seats: usize,
+    /// 逐局明细输出路径；`Some` 时主线程按局序追加 `train-games.jsonl`。
+    pub detail_out: Option<PathBuf>,
+    /// 写入逐局明细的 run 标识。
+    pub detail_run_id: String,
 }
 
 impl Default for FullGameConfig {
@@ -196,6 +201,8 @@ impl Default for FullGameConfig {
             max_updates: None,
             worker_checkpoint_every: None,
             heuristic_seats: 0,
+            detail_out: None,
+            detail_run_id: String::new(),
         }
     }
 }
@@ -1206,7 +1213,7 @@ fn run_full_game_episode(
     rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), FullGameError> {
     let plan = plan_full_game_episode(env, episode_index, 0)?;
-    let (episode_return, placement, outcomes, _stats) = run_full_game_episode_planned(
+    let (episode_return, placement, outcomes, _stats, _economy) = run_full_game_episode_planned(
         catalog,
         env,
         weights,
@@ -1222,6 +1229,7 @@ fn run_full_game_episode(
         max_rearrange,
         rearrange_dedupe,
         &plan,
+        false,
         None,
     )?;
     // PFSP 记账留在抽样线程：worker 只跑对局，不碰共享联盟统计。
@@ -1245,7 +1253,13 @@ fn shaping_observation(env: &FullEnv, seat: Seat, shaping: &dyn Shaping) -> Obse
 }
 
 /// 一局八人完整对局的执行结果：回报、名次、PFSP 逐对手胜负与受控决策统计。
-type EpisodeResult = (f32, Option<u8>, Vec<(PolicyId, bool)>, SampleStats);
+type EpisodeResult = (
+    f32,
+    Option<u8>,
+    Vec<(PolicyId, bool)>,
+    SampleStats,
+    Vec<SeatEconomy>,
+);
 
 /// 按预先抽好的座位策略跑一局；返回回报、名次、PFSP 逐对手胜负与决策统计。
 #[allow(
@@ -1268,11 +1282,13 @@ fn run_full_game_episode_planned(
     max_rearrange: usize,
     rearrange_dedupe: bool,
     plan: &FullGamePlan,
+    track_detail: bool,
     mut timing: Option<&mut Segments>,
 ) -> Result<EpisodeResult, FullGameError> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), catalog);
     env.reset(seed, &candidates)?;
     let learner = plan.learner;
+    let mut detail_tracker = track_detail.then(|| GameTracker::new(env.state()));
 
     let mut controlled = [false; PLAYER_COUNT];
     for (seat, policy) in plan.seat_policies.iter().enumerate() {
@@ -1403,9 +1419,16 @@ fn run_full_game_episode_planned(
         if pending.is_some() {
             stats.observe(&action, board);
         }
+        let detail_action = detail_tracker.as_ref().map(|_| action.clone());
+        if let Some(tracker) = detail_tracker.as_mut() {
+            tracker.begin_step(env.state());
+        }
         let clock = Clock::start(timing.is_some());
         let stepped = env.step(action)?;
         clock.stop(&mut timing, Segment::Apply);
+        if let (Some(tracker), Some(action)) = (detail_tracker.as_mut(), detail_action.as_ref()) {
+            tracker.record_action(seat, action, env.turn());
+        }
         if is_rearrange {
             rearrange_used[index] += 1;
         }
@@ -1506,11 +1529,19 @@ fn run_full_game_episode_planned(
             stats.heuristic_mean_placement = sum as f32 / heuristic_placements.len() as f32;
         }
     }
+    if let Some(tracker) = detail_tracker.as_mut() {
+        tracker.finish(env.state());
+    }
+    let economy = detail_tracker
+        .as_ref()
+        .map(|tracker| tracker.economy().to_vec())
+        .unwrap_or_default();
     Ok((
         traces[usize::from(learner)].episode_return,
         env.placement(learner),
         outcomes,
         stats,
+        economy,
     ))
 }
 
@@ -1596,6 +1627,8 @@ struct EpisodeOutcome {
     learner: Option<Seat>,
     /// 八人完整对局才有：本局固定为启发式对手的座位。
     heuristic_seats: Vec<Seat>,
+    /// 逐局明细；未配置 `detail_out` 时为 `None`。
+    details: Option<GameDetail>,
 }
 
 /// 采样 worker：独立环境、独立随机流、独立的权重快照。
@@ -1690,35 +1723,47 @@ impl<'a> SampleWorker<'a> {
                     placements: Vec::new(),
                     learner: None,
                     heuristic_seats: Vec::new(),
+                    details: None,
                 }
             }
             EnvMix::FullGame => {
                 let plan = task.plan.as_ref().ok_or_else(|| {
                     FullGameError::NoData("八人完整对局任务缺少座位计划".to_string())
                 })?;
-                let (episode_return, placement, outcomes, stats) = run_full_game_episode_planned(
-                    self.catalog,
-                    &mut self.full_game_env,
-                    &self.weights,
-                    &self.cfg.model,
-                    self.filter.as_ref(),
-                    self.shaping,
-                    self.cfg.ppo.gamma,
-                    task.episode_index,
-                    task.seed,
-                    &mut rng,
-                    &mut self.traces,
-                    self.cfg.max_steps_per_episode,
-                    self.cfg.max_rearrange,
-                    self.cfg.rearrange_dedupe,
-                    plan,
-                    self.timing.as_mut(),
-                )?;
+                let (episode_return, placement, outcomes, stats, economy) =
+                    run_full_game_episode_planned(
+                        self.catalog,
+                        &mut self.full_game_env,
+                        &self.weights,
+                        &self.cfg.model,
+                        self.filter.as_ref(),
+                        self.shaping,
+                        self.cfg.ppo.gamma,
+                        task.episode_index,
+                        task.seed,
+                        &mut rng,
+                        &mut self.traces,
+                        self.cfg.max_steps_per_episode,
+                        self.cfg.max_rearrange,
+                        self.cfg.rearrange_dedupe,
+                        plan,
+                        self.cfg.detail_out.is_some(),
+                        self.timing.as_mut(),
+                    )?;
                 let mut batch = empty_batch();
                 finish_full_game_episode(&mut self.traces, &self.cfg.ppo, &mut batch);
-                let placements = (0..PLAYER_COUNT)
+                let placements: Vec<Option<u8>> = (0..PLAYER_COUNT)
                     .map(|index| self.full_game_env.placement(index as Seat))
                     .collect();
+                let details = build_episode_detail(
+                    self.catalog,
+                    self.full_game_env.state(),
+                    self.cfg,
+                    plan,
+                    &economy,
+                    &placements,
+                    task,
+                );
                 EpisodeOutcome {
                     kind: EnvMix::FullGame,
                     batch,
@@ -1730,6 +1775,7 @@ impl<'a> SampleWorker<'a> {
                     placements,
                     learner: Some(plan.learner),
                     heuristic_seats: plan.heuristic_seats.clone(),
+                    details,
                 }
             }
         };
@@ -1739,6 +1785,53 @@ impl<'a> SampleWorker<'a> {
         }
         Ok(outcome)
     }
+}
+
+/// 组装一局训练明细；未开启明细时返回 `None`。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "明细组装需要目录、终局状态、配置、座位计划与经济累计"
+)]
+fn build_episode_detail(
+    catalog: &Catalog,
+    state: &GameState,
+    cfg: &FullGameConfig,
+    plan: &FullGamePlan,
+    economy: &[SeatEconomy],
+    placements: &[Option<u8>],
+    task: &EpisodeTask,
+) -> Option<GameDetail> {
+    cfg.detail_out.as_ref()?;
+    let economy: [SeatEconomy; PLAYER_COUNT] =
+        std::array::from_fn(|index| economy.get(index).cloned().unwrap_or_default());
+    let placements: [Option<u8>; PLAYER_COUNT] =
+        std::array::from_fn(|index| placements.get(index).copied().flatten());
+    let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|index| {
+        let seat = index as Seat;
+        if seat == plan.learner {
+            SeatRole::Learner
+        } else if plan.heuristic_seats.contains(&seat) {
+            SeatRole::Heuristic
+        } else {
+            SeatRole::League
+        }
+    });
+    Some(build_detail(
+        catalog,
+        state,
+        &economy,
+        &roles,
+        &placements,
+        "train",
+        &cfg.detail_run_id,
+        None,
+        None,
+        task.seed,
+        Some(plan.learner),
+        Some(task.episode_index as u64),
+        Some(plan.heuristic_seats.as_slice()),
+        Some(placements[usize::from(plan.learner)].is_some()),
+    ))
 }
 
 /// 并行跑完一批对局，结果按局序返回。
@@ -2066,6 +2159,10 @@ pub fn train_full_game(
         let mut round_stats = RoundStatsAccumulator::default();
         for outcome in outcomes {
             round_stats.observe(&outcome);
+            let detail = cfg
+                .detail_out
+                .as_ref()
+                .and_then(|_| outcome.details.clone());
             match outcome.kind {
                 EnvMix::Recruit => append_batch(&mut recruit_batch, outcome.batch),
                 EnvMix::FullGame => {
@@ -2095,6 +2192,14 @@ pub fn train_full_game(
                         }
                     }
                 }
+            }
+            if let (Some(path), Some(detail)) = (&cfg.detail_out, detail.as_ref()) {
+                crate::game_detail::append_detail(path, detail).map_err(|error| {
+                    FullGameError::NoData(format!(
+                        "写入训练逐局明细失败 {}：{error}",
+                        path.display()
+                    ))
+                })?;
             }
         }
         let mut batches: Vec<&mut Batch> = Vec::new();
@@ -3265,6 +3370,7 @@ mod grpo_tests {
             placements,
             learner,
             heuristic_seats: Vec::new(),
+            details: None,
         }
     }
 

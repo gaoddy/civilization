@@ -1,0 +1,19 @@
+# AI 训练管理：本机 Rust 服务端与 macOS Rune 客户端。
+# 与 `server/` 是独立 workspace，构建产物落在 `train/target/`；
+# 与同目录的 Python 训练包（uv 管理）互不影响。
+[workspace]
+members = ["hub-server"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 与 `server/Cargo.toml` 的 lint 基线保持一致；新增 crate 需显式写 [lints] workspace = true。
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "warn"
+await_holding_lock = "deny"

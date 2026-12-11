@@ -9,6 +9,7 @@
 //! 实际取用的轮次由 `primary_anchor`/`primary_games` 标明。
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ai_core::{Action, ActionFeatures, CardIndex, Encoder, Observation, dominant_playstyle};
@@ -22,6 +23,7 @@ use serde::Serialize;
 
 use crate::env::PLAYER_COUNT;
 use crate::env_full::FullEnv;
+use crate::game_detail::{GameDetail, GameTracker, SeatRole, build_detail};
 use crate::league::{League, PolicyId};
 use crate::random_policy::RandomPolicy;
 use crate::value_diag::{ValueDiagnosticReport, ValueGame, ValueSample, build_report};
@@ -76,6 +78,12 @@ pub struct EvalConfig {
     pub ablate_features: bool,
     /// 是否记录学习者每步的 `V(s)`；只用于价值头诊断，默认关闭。
     pub record_values: bool,
+    /// 逐局明细输出路径；`Some` 时按种子序追加 JSONL。
+    pub detail_out: Option<PathBuf>,
+    /// 写入明细的 run 标识。
+    pub detail_run_id: String,
+    /// 写入明细的检查点标识（相对 run 目录）。
+    pub detail_checkpoint: Option<String>,
 }
 
 impl Default for EvalConfig {
@@ -92,6 +100,9 @@ impl Default for EvalConfig {
             },
             ablate_features: false,
             record_values: false,
+            detail_out: None,
+            detail_run_id: String::new(),
+            detail_checkpoint: None,
         }
     }
 }
@@ -333,6 +344,8 @@ struct GameOutcome {
     empty_level_rerolls: usize,
     /// 学习者每步决策前的 `V(s)`；`record_values` 关闭时为空。
     value_samples: Vec<ValueSample>,
+    /// 逐局终局明细；未配置 `detail_out` 时为 `None`。
+    detail: Option<GameDetail>,
 }
 
 /// 一个锚点轮次的累计。
@@ -564,11 +577,12 @@ pub fn eval_full_sharded_with_progress(
     let total_progress = cfg.seeds.len().saturating_mul(opponents.len());
     let completed = AtomicUsize::new(0);
     for (index, opponent) in opponents.iter().enumerate() {
+        let anchor_label = anchor_list[index].label();
         let context = progress.map(|sink| ProgressContext {
             sink,
             completed: &completed,
             total: total_progress,
-            anchor: anchor_list[index].label(),
+            anchor: anchor_label.clone(),
         });
         let outcomes = eval_pass_sharded(
             catalog,
@@ -576,6 +590,7 @@ pub fn eval_full_sharded_with_progress(
             &learner_model,
             &encoder,
             opponent,
+            &anchor_label,
             cfg,
             threads,
             context.as_ref(),
@@ -583,6 +598,14 @@ pub fn eval_full_sharded_with_progress(
         let mut stats = PassStats::default();
         // 槽位已按种子序填好，这里保持串行累计顺序。
         for outcome in outcomes {
+            if let (Some(path), Some(detail)) = (&cfg.detail_out, outcome.detail.as_ref())
+                && let Err(error) = crate::game_detail::append_detail(path, detail)
+            {
+                return Err(EvalError::NoData(format!(
+                    "写入逐局明细失败 {}：{error}",
+                    path.display()
+                )));
+            }
             stats.record(outcome);
         }
         passes.push(stats);
@@ -675,13 +698,15 @@ pub fn value_diagnostic(
 
     let mut games = Vec::new();
     let mut truncated = 0usize;
-    for opponent in &opponents {
+    for (index, opponent) in opponents.iter().enumerate() {
+        let anchor_label = anchor_list[index].label();
         let outcomes = eval_pass_sharded(
             catalog,
             weights,
             &learner_model,
             &encoder,
             opponent,
+            &anchor_label,
             &cfg,
             threads,
             None,
@@ -715,6 +740,7 @@ fn eval_pass_sharded(
     learner_model: &ModelConfig,
     encoder: &Encoder,
     opponent: &Opponent,
+    anchor_label: &str,
     cfg: &EvalConfig,
     threads: usize,
     progress: Option<&ProgressContext<'_>>,
@@ -744,6 +770,7 @@ fn eval_pass_sharded(
                             seed,
                             learner,
                             opponent,
+                            anchor_label,
                             cfg,
                         ) {
                             Ok(outcome) => {
@@ -815,11 +842,16 @@ fn eval_game(
     seed: u64,
     learner: Seat,
     opponent: &Opponent,
+    anchor_label: &str,
     cfg: &EvalConfig,
 ) -> Result<GameOutcome, EvalError> {
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), &env.engine().catalog);
     env.reset(seed, &candidates)
         .map_err(|error| EvalError::NoData(error.0))?;
+    let mut detail_tracker = cfg
+        .detail_out
+        .as_ref()
+        .map(|_| GameTracker::new(env.state()));
     let mut rng = RandomPolicy::new(seed ^ 0xE7A1_0BEE ^ u64::from(learner));
 
     let mut turn = env.turn();
@@ -963,8 +995,15 @@ fn eval_game(
                 empty_level_rerolls += 1;
             }
         }
+        let tracked_action = detail_tracker.as_ref().map(|_| action.clone());
+        if let Some(tracker) = detail_tracker.as_mut() {
+            tracker.begin_step(env.state());
+        }
         env.step(action)
             .map_err(|error| EvalError::NoData(error.0))?;
+        if let (Some(tracker), Some(action)) = (detail_tracker.as_mut(), tracked_action.as_ref()) {
+            tracker.record_action(seat, action, env.turn());
+        }
         steps += 1;
         per_turn[index] += 1;
         if max_era_turn.is_none() && env.state().players[usize::from(learner)].era == Era::Future {
@@ -974,6 +1013,8 @@ fn eval_game(
 
     // 截断局没有名次：跳过该局并计数，不让一局异常把整批评测打掉。
     let Some(placement) = env.placement(learner) else {
+        let detail =
+            build_tracked_detail(env, &mut detail_tracker, seed, learner, anchor_label, cfg);
         return Ok(GameOutcome {
             placement: None,
             anchor_mean: None,
@@ -985,6 +1026,7 @@ fn eval_game(
             empty_shop_slots_end: None,
             empty_level_rerolls,
             value_samples,
+            detail,
         });
     };
     let anchor_placements: Vec<f32> = (0..PLAYER_COUNT as Seat)
@@ -1012,6 +1054,7 @@ fn eval_game(
         .collect();
     let dominant =
         dominant_playstyle(board_cards, encoder.facts()).map(|index| Playstyle::ALL[index].id());
+    let detail = build_tracked_detail(env, &mut detail_tracker, seed, learner, anchor_label, cfg);
     Ok(GameOutcome {
         placement: Some(placement),
         anchor_mean,
@@ -1023,7 +1066,46 @@ fn eval_game(
         empty_shop_slots_end,
         empty_level_rerolls,
         value_samples,
+        detail,
     })
+}
+
+/// 把对局累计器收尾并组装逐局明细；未开启明细时返回 `None`。
+fn build_tracked_detail(
+    env: &FullEnv,
+    tracker: &mut Option<GameTracker>,
+    seed: u64,
+    learner: Seat,
+    anchor_label: &str,
+    cfg: &EvalConfig,
+) -> Option<GameDetail> {
+    let tracker = tracker.as_mut()?;
+    tracker.finish(env.state());
+    let placements: [Option<u8>; PLAYER_COUNT] =
+        std::array::from_fn(|seat| env.placement(seat as Seat));
+    let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|seat| {
+        if seat == usize::from(learner) {
+            SeatRole::Learner
+        } else {
+            SeatRole::Anchor
+        }
+    });
+    Some(build_detail(
+        &env.engine().catalog,
+        env.state(),
+        tracker.economy(),
+        &roles,
+        &placements,
+        "eval",
+        &cfg.detail_run_id,
+        cfg.detail_checkpoint.as_deref(),
+        Some(anchor_label),
+        seed,
+        Some(learner),
+        None,
+        None,
+        None,
+    ))
 }
 
 /// 商店里是否没有任何「当前时代星级」的卡。
@@ -1586,6 +1668,7 @@ mod tests {
             empty_shop_slots_end,
             empty_level_rerolls,
             value_samples: Vec::new(),
+            detail: None,
         }
     }
 

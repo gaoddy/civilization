@@ -29,6 +29,7 @@ docs/plan/
 # Rust 构建产物
 server/target/
 tools/card-viewer/target/
+train/target/
 
 # 任务 worktree
 .worktrees/

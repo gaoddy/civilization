@@ -1,0 +1,561 @@
+//! 逐局明细的聚合：英雄名次、冠军阵容、随从统计与座位经济。
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::model::{
+    CardStat, ChampionCardStat, ChampionEntry, EconomyAverage, EconomyRow, GameDetail, HeroStat,
+    SeatEconomy,
+};
+
+/// 读取 JSONL；跳过解析失败的行（含最后一条写了一半的记录）。
+#[derive(Debug, Clone, Default)]
+pub struct DetailSet {
+    pub games: Vec<GameDetail>,
+    pub skipped_lines: usize,
+}
+
+pub fn load_details(path: &Path) -> DetailSet {
+    let data = match fs::read_to_string(path) {
+        Ok(data) => data,
+        Err(_) => return DetailSet::default(),
+    };
+    let mut set = DetailSet::default();
+    for line in data.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        match serde_json::from_str::<GameDetail>(line) {
+            Ok(game) => set.games.push(game),
+            Err(_) => set.skipped_lines += 1,
+        }
+    }
+    set
+}
+
+/// 卡牌 id → 中文名；缺失回退为 id。
+#[derive(Debug, Clone, Default)]
+pub struct NameMap {
+    names: HashMap<String, String>,
+}
+
+impl NameMap {
+    /// 从 `server/data/current/client-text.json` 读取 `locales[default_locale]`。
+    pub fn load(repo_root: &Path) -> Self {
+        let path = repo_root.join("server/data/current/client-text.json");
+        let Ok(data) = fs::read(&path) else {
+            return Self::default();
+        };
+        let Ok(value) = serde_json::from_slice::<Value>(&data) else {
+            return Self::default();
+        };
+        let locale = value
+            .get("default_locale")
+            .and_then(Value::as_str)
+            .unwrap_or("zh-Hans");
+        let mut names = HashMap::new();
+        if let Some(entries) = value
+            .get("locales")
+            .and_then(|locales| locales.get(locale))
+            .and_then(Value::as_object)
+        {
+            for (key, text) in entries {
+                let Some(id) = key
+                    .strip_prefix("card.")
+                    .and_then(|rest| rest.strip_suffix(".name"))
+                else {
+                    continue;
+                };
+                if let Some(text) = text.as_str() {
+                    names.insert(id.to_string(), text.to_string());
+                }
+            }
+        }
+        Self { names }
+    }
+
+    pub fn name(&self, id: &str) -> String {
+        self.names
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_string())
+    }
+}
+
+fn role_matches(role: Option<&str>) -> impl Fn(&crate::model::SeatDetail) -> bool {
+    let role = role.map(str::to_string);
+    move |seat| role.as_deref().is_none_or(|role| seat.role == role)
+}
+
+/// 英雄名次统计；只计有名次的座位。
+pub fn hero_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> Vec<HeroStat> {
+    struct Acc {
+        games: u32,
+        placement_sum: u64,
+        wins: u32,
+        top4: u32,
+        champions: u32,
+    }
+    let mut map: HashMap<String, Acc> = HashMap::new();
+    for game in games {
+        let matches = role_matches(role);
+        for seat in game.seats.iter().filter(|seat| matches(seat)) {
+            let Some(hero_id) = seat.hero_id.as_deref() else {
+                continue;
+            };
+            let Some(placement) = seat.placement else {
+                continue;
+            };
+            let acc = map.entry(hero_id.to_string()).or_insert(Acc {
+                games: 0,
+                placement_sum: 0,
+                wins: 0,
+                top4: 0,
+                champions: 0,
+            });
+            acc.games += 1;
+            acc.placement_sum += u64::from(placement);
+            if placement == 1 {
+                acc.wins += 1;
+                acc.champions += 1;
+            }
+            if placement <= 4 {
+                acc.top4 += 1;
+            }
+        }
+    }
+    let mut heroes: Vec<HeroStat> = map
+        .into_iter()
+        .map(|(hero_id, acc)| {
+            let games = f64::from(acc.games);
+            HeroStat {
+                name: names.name(&hero_id),
+                mean_placement: acc.placement_sum as f64 / games,
+                win_rate: f64::from(acc.wins) / games,
+                top4_rate: f64::from(acc.top4) / games,
+                champion_count: acc.champions,
+                games: acc.games,
+                hero_id,
+            }
+        })
+        .collect();
+    heroes.sort_by(|left, right| {
+        right
+            .games
+            .cmp(&left.games)
+            .then_with(|| left.hero_id.cmp(&right.hero_id))
+    });
+    heroes
+}
+
+/// 冠军随从统计；分母为有冠军的局数。
+pub fn champion_stats(games: &[GameDetail], names: &NameMap) -> Vec<ChampionCardStat> {
+    struct Acc {
+        appearances: u32,
+        attack: i64,
+        health: i64,
+        golden: u32,
+        position: i64,
+    }
+    let mut map: HashMap<String, Acc> = HashMap::new();
+    let mut champions = 0u32;
+    for game in games {
+        let Some(champion) = game.champion_seat else {
+            continue;
+        };
+        let Some(seat) = game.seats.iter().find(|seat| seat.seat == champion) else {
+            continue;
+        };
+        champions += 1;
+        for minion in &seat.board {
+            let acc = map.entry(minion.card_id.clone()).or_insert(Acc {
+                appearances: 0,
+                attack: 0,
+                health: 0,
+                golden: 0,
+                position: 0,
+            });
+            acc.appearances += 1;
+            acc.attack += i64::from(minion.attack);
+            acc.health += i64::from(minion.health);
+            acc.golden += u32::from(minion.golden);
+            acc.position += i64::from(minion.position);
+        }
+    }
+    let denominator = f64::from(champions.max(1));
+    let mut stats: Vec<ChampionCardStat> = map
+        .into_iter()
+        .map(|(card_id, acc)| {
+            let count = f64::from(acc.appearances);
+            ChampionCardStat {
+                name: names.name(&card_id),
+                appearance_rate: f64::from(acc.appearances) / denominator,
+                mean_attack: acc.attack as f64 / count,
+                mean_health: acc.health as f64 / count,
+                golden_rate: f64::from(acc.golden) / count,
+                mean_position: acc.position as f64 / count,
+                appearances: acc.appearances,
+                card_id,
+            }
+        })
+        .collect();
+    stats.sort_by(|left, right| {
+        right
+            .appearances
+            .cmp(&left.appearances)
+            .then_with(|| left.card_id.cmp(&right.card_id))
+    });
+    stats
+}
+
+/// 冠军阵容历史，按种子倒序。
+pub fn champions(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<ChampionEntry> {
+    let mut entries: Vec<ChampionEntry> = games
+        .iter()
+        .filter(|game| !game.truncated)
+        .filter_map(|game| {
+            let champion = game.champion_seat?;
+            let seat = game.seats.iter().find(|seat| seat.seat == champion)?;
+            let hero_name = seat.hero_id.as_deref().map(|id| names.name(id));
+            Some(ChampionEntry {
+                seed: game.seed,
+                turn: game.turn,
+                hero_id: seat.hero_id.clone(),
+                hero_name,
+                board: seat.board.clone(),
+            })
+        })
+        .collect();
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.seed));
+    entries.truncate(limit);
+    entries
+}
+
+/// 全部座位随从统计；只统计未截断局。
+pub fn card_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> Vec<CardStat> {
+    struct Acc {
+        appearances: u32,
+        placement_sum: u64,
+        placements: u32,
+        attack: i64,
+        health: i64,
+        golden: u32,
+        position: i64,
+    }
+    let valid: Vec<&GameDetail> = games.iter().filter(|game| !game.truncated).collect();
+    let mut matched_seats = 0u64;
+    let mut map: HashMap<String, Acc> = HashMap::new();
+    for game in &valid {
+        let matches = role_matches(role);
+        for seat in game.seats.iter().filter(|seat| matches(seat)) {
+            matched_seats += 1;
+            for minion in &seat.board {
+                let acc = map.entry(minion.card_id.clone()).or_insert(Acc {
+                    appearances: 0,
+                    placement_sum: 0,
+                    placements: 0,
+                    attack: 0,
+                    health: 0,
+                    golden: 0,
+                    position: 0,
+                });
+                acc.appearances += 1;
+                if let Some(placement) = seat.placement {
+                    acc.placement_sum += u64::from(placement);
+                    acc.placements += 1;
+                }
+                acc.attack += i64::from(minion.attack);
+                acc.health += i64::from(minion.health);
+                acc.golden += u32::from(minion.golden);
+                acc.position += i64::from(minion.position);
+            }
+        }
+    }
+    let denominator = (matched_seats as f64).max(1.0);
+    let mut stats: Vec<CardStat> = map
+        .into_iter()
+        .map(|(card_id, acc)| {
+            let count = f64::from(acc.appearances.max(1));
+            CardStat {
+                name: names.name(&card_id),
+                seat_appearance_rate: f64::from(acc.appearances) / denominator,
+                mean_placement: if acc.placements == 0 {
+                    0.0
+                } else {
+                    acc.placement_sum as f64 / f64::from(acc.placements)
+                },
+                mean_attack: acc.attack as f64 / count,
+                mean_health: acc.health as f64 / count,
+                golden_rate: f64::from(acc.golden) / count,
+                mean_position: acc.position as f64 / count,
+                appearances: acc.appearances,
+                card_id,
+            }
+        })
+        .collect();
+    stats.sort_by(|left, right| {
+        right
+            .appearances
+            .cmp(&left.appearances)
+            .then_with(|| left.card_id.cmp(&right.card_id))
+    });
+    stats
+}
+
+/// 按角色的经济均值；截断局不进入均值。
+pub fn economy_averages(games: &[GameDetail]) -> Vec<EconomyAverage> {
+    #[derive(Default)]
+    struct Acc {
+        seats: u32,
+        gold_earned: f64,
+        gold_spent: f64,
+        rerolls: f64,
+        buys: f64,
+        sells: f64,
+        cards_played: f64,
+        era_upgrades: f64,
+        hero_power_uses: f64,
+        minion_ability_uses: f64,
+        damage_dealt: f64,
+    }
+    let mut map: HashMap<String, Acc> = HashMap::new();
+    for game in games.iter().filter(|game| !game.truncated) {
+        for seat in &game.seats {
+            let acc = map.entry(seat.role.clone()).or_default();
+            let economy = &seat.economy;
+            acc.seats += 1;
+            acc.gold_earned += f64::from(economy.gold_earned);
+            acc.gold_spent += f64::from(economy.gold_spent);
+            acc.rerolls += f64::from(economy.rerolls);
+            acc.buys += f64::from(economy.buys);
+            acc.sells += f64::from(economy.sells);
+            acc.cards_played += f64::from(economy.cards_played);
+            acc.era_upgrades += f64::from(economy.era_upgrades);
+            acc.hero_power_uses += f64::from(economy.hero_power_uses);
+            acc.minion_ability_uses += f64::from(economy.minion_ability_uses);
+            acc.damage_dealt += f64::from(economy.damage_dealt);
+        }
+    }
+    let mut averages: Vec<EconomyAverage> = map
+        .into_iter()
+        .map(|(role, acc)| {
+            let count = f64::from(acc.seats.max(1));
+            EconomyAverage {
+                role,
+                seats: acc.seats,
+                gold_earned: acc.gold_earned / count,
+                gold_spent: acc.gold_spent / count,
+                rerolls: acc.rerolls / count,
+                buys: acc.buys / count,
+                sells: acc.sells / count,
+                cards_played: acc.cards_played / count,
+                era_upgrades: acc.era_upgrades / count,
+                hero_power_uses: acc.hero_power_uses / count,
+                minion_ability_uses: acc.minion_ability_uses / count,
+                damage_dealt: acc.damage_dealt / count,
+            }
+        })
+        .collect();
+    averages.sort_by(|left, right| left.role.cmp(&right.role));
+    averages
+}
+
+/// 座位经济明细（含截断局，便于核对单局）。
+pub fn economy_rows(
+    games: &[GameDetail],
+    role: Option<&str>,
+    names: &NameMap,
+    offset: usize,
+    limit: usize,
+) -> (Vec<EconomyRow>, usize) {
+    let mut rows: Vec<EconomyRow> = Vec::new();
+    for game in games {
+        let matches = role_matches(role);
+        for seat in game.seats.iter().filter(|seat| matches(seat)) {
+            rows.push(EconomyRow {
+                seed: game.seed,
+                seat: seat.seat,
+                role: seat.role.clone(),
+                hero_name: seat.hero_id.as_deref().map(|id| names.name(id)),
+                hero_id: seat.hero_id.clone(),
+                placement: seat.placement,
+                economy: seat.economy.clone(),
+            });
+        }
+    }
+    rows.sort_by(|left, right| {
+        right
+            .seed
+            .cmp(&left.seed)
+            .then_with(|| left.seat.cmp(&right.seat))
+    });
+    let total = rows.len();
+    let items = rows.into_iter().skip(offset).take(limit).collect();
+    (items, total)
+}
+
+/// 读取 `full-game/eval.json` 里的锚点汇总，供训练曲线与概要卡使用。
+pub fn anchor_summaries(eval_json: &Path) -> Vec<crate::model::AnchorSummary> {
+    let Ok(data) = fs::read(eval_json) else {
+        return Vec::new();
+    };
+    let Ok(value) = serde_json::from_slice::<Value>(&data) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let Some(checkpoints) = value.get("checkpoints").and_then(Value::as_array) else {
+        return out;
+    };
+    for checkpoint in checkpoints {
+        let Some(rows) = checkpoint
+            .get("report")
+            .and_then(|report| report.get("anchors"))
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for row in rows {
+            out.push(crate::model::AnchorSummary {
+                anchor: row
+                    .get("anchor")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown")
+                    .to_string(),
+                games: row.get("games").and_then(Value::as_u64).unwrap_or(0),
+                mean_placement: row.get("mean").and_then(Value::as_f64).unwrap_or(0.0),
+                advantage: row.get("advantage").and_then(Value::as_f64).unwrap_or(0.0),
+                advantage_ci95: row
+                    .get("advantage_ci95")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0),
+            });
+        }
+    }
+    out
+}
+
+/// 座位经济默认值，供测试与缺字段读取。
+pub fn empty_economy() -> SeatEconomy {
+    SeatEconomy::default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{BoardMinion, GameDetail, SeatDetail};
+
+    fn minion(card: &str, position: u8, attack: i32, health: i32, golden: bool) -> BoardMinion {
+        BoardMinion {
+            position,
+            card_id: card.to_string(),
+            golden,
+            attack,
+            health,
+            keywords: Vec::new(),
+        }
+    }
+
+    fn game(seed: u64, truncated: bool) -> GameDetail {
+        let champion = !truncated;
+        let seats = (0..8u8)
+            .map(|seat| SeatDetail {
+                seat,
+                role: if seat == 0 {
+                    "learner".into()
+                } else {
+                    "league".into()
+                },
+                hero_id: Some(format!("hero-{seat}")),
+                placement: if truncated { None } else { Some(seat + 1) },
+                era: 7,
+                hp: 0,
+                eliminated: true,
+                board: if seat == 0 {
+                    vec![
+                        minion("alpha", 0, 10, 20, false),
+                        minion("beta", 1, 4, 6, true),
+                    ]
+                } else {
+                    vec![minion("alpha", 0, 2, 3, false)]
+                },
+                economy: crate::model::SeatEconomy {
+                    gold_earned: 100,
+                    gold_spent: 90,
+                    ..Default::default()
+                },
+            })
+            .collect();
+        GameDetail {
+            schema: 1,
+            source: "train".into(),
+            run_id: "r".into(),
+            checkpoint: None,
+            anchor: None,
+            seed,
+            learner_seat: Some(0),
+            truncated,
+            complete: Some(!truncated),
+            turn: 18,
+            champion_seat: champion.then_some(0),
+            seats,
+            episode_index: Some(0),
+            heuristic_seats: None,
+        }
+    }
+
+    #[test]
+    fn hero_totals_equal_valid_seats() {
+        let games = vec![game(1, false), game(2, false), game(3, true)];
+        let heroes = hero_stats(&games, None, &NameMap::default());
+        let total: u32 = heroes.iter().map(|hero| hero.games).sum();
+        assert_eq!(total, 2 * 8, "截断局不计入英雄名次");
+        let alpha = heroes
+            .iter()
+            .find(|hero| hero.hero_id == "hero-0")
+            .expect("learner 英雄");
+        assert_eq!(alpha.champion_count, 2);
+        assert_eq!(alpha.win_rate, 1.0);
+    }
+
+    #[test]
+    fn champion_stats_count_one_per_game() {
+        let games = vec![game(1, false), game(2, false)];
+        let stats = champion_stats(&games, &NameMap::default());
+        let alpha = stats
+            .iter()
+            .find(|card| card.card_id == "alpha")
+            .expect("冠军随从");
+        // 每局冠军棋盘都有 alpha：出现率 100%，两局各一次。
+        assert_eq!(alpha.appearances, 2);
+        assert!((alpha.appearance_rate - 1.0).abs() < f64::EPSILON);
+        assert!((alpha.mean_attack - 10.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn card_stats_skip_truncated_and_use_denominator() {
+        let games = vec![game(1, false), game(2, true)];
+        let stats = card_stats(&games, None, &NameMap::default());
+        let alpha = stats
+            .iter()
+            .find(|card| card.card_id == "alpha")
+            .expect("随从");
+        // 只有未截断局参与：8 个座位都带 alpha，分母 8。
+        assert_eq!(alpha.appearances, 8);
+        assert!((alpha.seat_appearance_rate - 1.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn economy_averages_exclude_truncated() {
+        let games = vec![game(1, false), game(2, true)];
+        let averages = economy_averages(&games);
+        let learner = averages
+            .iter()
+            .find(|row| row.role == "learner")
+            .expect("学习者均值");
+        assert_eq!(learner.seats, 1);
+        assert!((learner.gold_earned - 100.0).abs() < f64::EPSILON);
+    }
+}
