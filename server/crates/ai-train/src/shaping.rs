@@ -76,12 +76,15 @@ impl Shaping for NoShaping {
 }
 
 /// 塑形实现的选择。
+///
+/// 默认规则型：S14 消融里学习型（tanh 价值头读数）20 次更新内崩坏
+/// （优势 +0.41，之后掉到 −3），规则型同期 +1.49 且稳定。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ShapingKind {
-    /// 学习型：棋盘估值价值头。
-    #[default]
+    /// 学习型：棋盘估值价值头，过 `tanh` 压到 [-1, 1]；用于消融对照。
     Learned,
-    /// 规则型：棋盘槽卡牌价值均值。
+    /// 规则型：棋盘槽卡牌价值均值，默认口径。
+    #[default]
     Rule,
 }
 
@@ -294,8 +297,8 @@ mod tests {
     }
 
     #[test]
-    fn shaping_kind_defaults_to_learned_and_rejects_unknown() {
-        assert_eq!(ShapingKind::default(), ShapingKind::Learned);
+    fn shaping_kind_defaults_to_rule_and_rejects_unknown() {
+        assert_eq!(ShapingKind::default(), ShapingKind::Rule);
         assert_eq!(ShapingKind::parse("learned"), Some(ShapingKind::Learned));
         assert_eq!(ShapingKind::parse("rule"), Some(ShapingKind::Rule));
         assert_eq!(ShapingKind::parse("bogus"), None);

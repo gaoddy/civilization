@@ -77,7 +77,7 @@ s11 各阶段实测：
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
-- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping learned|rule`，默认 `learned`。`Φ` 做尺度归一化：学习型取价值头读数再过 `tanh`，规则型取棋盘槽价值均值，两者都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。
+- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping learned|rule`，默认 `rule`（棋盘槽价值均值）。学习型取价值头读数再过 `tanh`，只用于消融对照：S14 消融里学习型 20 次更新内崩坏（优势 +0.41 后掉到 −3），规则型同期 +1.49，因此默认改为规则型；两种 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
 - **数据与评测阶段并行**：棋盘对生成（`board_pairs`）、教师演示导出（`teacher`）与单座位构筑评测（`eval_recruit`）同样按样本分片（`% threads`）并行，各片自建环境、主线程按样本序合并，结果与线程数无关（`generate_pairs_is_thread_count_invariant`、`export_is_thread_count_invariant`、`eval_recruit_is_thread_count_invariant` 各对比 1/N 线程逐字段/逐字节一致）。
@@ -153,7 +153,7 @@ make ai-report RUN_ID=<id>
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
-| `SHAPING` | `learned` | 塑形来源 |
+| `SHAPING` | `rule` | 塑形来源（`learned` 仅作消融对照） |
 | `MAX_REARRANGE` | `2` | 训练采样的站位预算 |
 | `HEURISTIC_SEATS` | `0` | 把 N 个非学习者座位固定为启发式（实验项） |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |

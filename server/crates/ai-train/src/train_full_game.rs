@@ -191,7 +191,7 @@ impl Default for FullGameConfig {
             seed: 0,
             sample_threads: 0,
             resume: false,
-            shaping: ShapingKind::Learned,
+            shaping: ShapingKind::default(),
             timing_log: None,
             max_updates: None,
             worker_checkpoint_every: None,
@@ -1889,6 +1889,11 @@ pub fn train_full_game(
     );
     // 势函数选择直接改变训练奖励口径，必须写进日志与 manifest，便于消融归因。
     println!("势函数：{}", cfg.shaping.as_str());
+    if cfg.shaping == ShapingKind::Learned {
+        println!(
+            "注意：学习型塑形（tanh 价值头读数）在 S14 消融中崩坏，默认已改为 rule；保留该选项仅用于对照。"
+        );
+    }
     // 特征消融只改变网络输入，打印出来便于在长日志里确认本次训练口径。
     println!(
         "特征消融：{}",

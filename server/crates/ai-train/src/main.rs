@@ -1169,7 +1169,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut objective = ai_train::ppo::Objective::Ppo;
     let mut candidate_prune = false;
     let mut rearrange_dedupe = true;
-    let mut shaping = ShapingKind::Learned;
+    let mut shaping = ShapingKind::default();
     let mut batch_episodes: Option<usize> = None;
     let mut heuristic_seats = 0usize;
     let mut sample_threads: Option<usize> = None;
