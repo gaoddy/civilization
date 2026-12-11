@@ -390,7 +390,10 @@ async fn create_run(
         .and_then(|object| object.remove("run_id"))
     {
         None => None,
-        Some(Value::String(run_id)) => Some(run_id),
+        Some(Value::String(run_id)) => {
+            let run_id = run_id.trim().to_string();
+            (!run_id.is_empty()).then_some(run_id)
+        }
         Some(_) => {
             return Err(HubError::InvalidParams("run_id 必须是字符串".to_string()));
         }

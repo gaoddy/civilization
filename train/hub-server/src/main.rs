@@ -128,7 +128,10 @@ async fn run_once(args: &[String]) -> Result<(), String> {
         .and_then(|object| object.remove("run_id"))
     {
         None => None,
-        Some(serde_json::Value::String(run_id)) => Some(run_id),
+        Some(serde_json::Value::String(run_id)) => {
+            let run_id = run_id.trim().to_string();
+            (!run_id.is_empty()).then_some(run_id)
+        }
         Some(_) => return Err("配置里的 run_id 必须是字符串".to_string()),
     };
     let params: RunParams =
