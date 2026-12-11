@@ -41,6 +41,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_DIR = Path(__file__).resolve().parent
 TEMPLATE = SCRIPT_DIR / "ai_chain_report.html"
+ECHARTS = SCRIPT_DIR / "vendor" / "echarts.min.js"
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 MISSING = "缺失"
@@ -959,6 +960,15 @@ def _write_outputs(
     prefix: str = "ai-chain-progress",
 ) -> tuple[Path, Path, Path | None]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 页面用相对路径加载 echarts；复制到页面同目录，离线也能打开。
+    vendor_dir = out_dir / "vendor"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+    vendor_target = vendor_dir / ECHARTS.name
+    if ECHARTS.is_file() and (
+        not vendor_target.is_file()
+        or vendor_target.stat().st_size != ECHARTS.stat().st_size
+    ):
+        vendor_target.write_bytes(ECHARTS.read_bytes())
     json_path = out_dir / f"{prefix}-{run_id}.json"
     json_path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

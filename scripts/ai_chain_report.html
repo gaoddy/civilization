@@ -63,23 +63,11 @@
   .badge.bad { color: var(--bad); border-color: #6b3434; }
   .muted { color: var(--muted); }
   ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-  .charts { display: grid; grid-template-columns: 1fr; }
-  .chart-stack { display: grid; gap: 8px; }
-  .chart { display: grid; gap: 6px; }
-  .chart .head { display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-  .chart svg { width: 100%; height: 260px; display: block; background: var(--panel-strong); border: 1px solid var(--line); border-radius: 8px; }
-  .chart polyline { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-  .chart-body { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
-  .y-axis { display: flex; flex-direction: column; justify-content: space-between; height: 260px; min-width: 56px; text-align: right; font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .x-axis { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .x-axis .ticks { display: flex; justify-content: space-between; }
+  .charts { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .charts .head { display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .chart-canvas { width: 100%; height: 340px; }
   .ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .ctl select { background: var(--panel-strong); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; }
-  .legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-strong); font-size: 11px; line-height: 1.6; white-space: nowrap; cursor: pointer; user-select: none; }
-  .chip.off { opacity: .4; }
-  .chip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
-  .chart .axis { stroke: var(--line); stroke-width: 1; }
   .pill.stopped { color: var(--muted); }
   @media (max-width: 640px) {
     .side { text-align: left; justify-items: start; }
@@ -124,6 +112,7 @@
   </section>
 </main>
 
+<script src="vendor/echarts.min.js"></script>
 <script>
 'use strict';
 
@@ -447,149 +436,152 @@ const SERIES_META = [
   ["rank_advantage", "名次优势", "#c39bd3", 2],
   ["decision_count", "决策数", "#5ec8d8", 0],
 ];
-const hiddenSeries = new Set();
 let axisKey = "entropy";
+let chartInstance = null;
+let chartSeries = {};
+let legendSelected = {};
 
-function axisTicks(series, key) {
-  if (key === "__norm__") return ["100%", "75%", "50%", "25%", "0%"];
-  const meta = SERIES_META.find(([name]) => name === key);
-  const digits = meta ? meta[3] : 2;
-  const values = (series[key] || []).map((point) => Number(point[1]));
-  if (!values.length) return ["—", "", "", "", "—"];
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  return [1, 0.75, 0.5, 0.25, 0].map((ratio) => fmt(min + (max - min) * ratio, digits));
+function seriesMeta(key) {
+  return SERIES_META.find(([name]) => name === key);
 }
 
-function renderCharts(series) {
-  const svgNS = "http://www.w3.org/2000/svg";
+function buildChartOption(series) {
+  const metas = SERIES_META.filter(([key]) => (series[key] || []).length >= 2);
+  if (metas.length && !metas.some(([key]) => key === axisKey)) axisKey = metas[0][0];
+  const keys = metas.map(([key]) => key);
+  const ordered = keys.includes(axisKey)
+    ? [axisKey, ...keys.filter((key) => key !== axisKey)]
+    : keys;
+  const yAxes = ordered.map((key, index) => {
+    const [, label, , digits] = seriesMeta(key);
+    return {
+      type: "value",
+      show: index === 0,
+      scale: true,
+      name: index === 0 ? label : "",
+      nameTextStyle: { color: "#9aa3ad" },
+      axisLabel: { color: "#9aa3ad", fontSize: 11, formatter: (value) => fmt(value, digits) },
+      axisLine: { show: index === 0, lineStyle: { color: "#2b333b" } },
+      splitLine: { show: index === 0, lineStyle: { color: "#2b333b" } },
+    };
+  });
+  return {
+    animation: false,
+    grid: { left: 62, right: 24, top: 30, bottom: 52 },
+    tooltip: {
+      trigger: "axis",
+      formatter: (params) => {
+        const round = params.length && Array.isArray(params[0].value) ? params[0].value[0] : "";
+        const rows = params.map((item) => {
+          const meta = SERIES_META.find(([, label]) => label === item.seriesName);
+          const digits = meta ? meta[3] : 2;
+          const value = Array.isArray(item.value) ? item.value[1] : item.value;
+          return `${item.marker}${item.seriesName}：${fmt(value, digits)}`;
+        });
+        return `第 ${fmtInt(round)} 轮<br>${rows.join("<br>")}`;
+      },
+    },
+    legend: {
+      bottom: 0,
+      type: "scroll",
+      textStyle: { color: "#9aa3ad" },
+      inactiveColor: "#4b5560",
+      selected: legendSelected,
+    },
+    xAxis: {
+      type: "value",
+      min: "dataMin",
+      max: "dataMax",
+      axisLabel: {
+        color: "#9aa3ad",
+        fontSize: 11,
+        formatter: (value) => `第 ${fmtInt(value)} 轮`,
+      },
+      axisLine: { lineStyle: { color: "#2b333b" } },
+      splitLine: { show: false },
+    },
+    yAxis: yAxes,
+    series: ordered.map((key, index) => {
+      const [, label, color] = seriesMeta(key);
+      return {
+        name: label,
+        type: "line",
+        showSymbol: false,
+        yAxisIndex: index,
+        data: series[key].map(([x, y]) => [Number(x), Number(y)]),
+        lineStyle: { width: index === 0 ? 2 : 1.2, color },
+        itemStyle: { color },
+        emphasis: { focus: "series" },
+        animation: false,
+      };
+    }),
+  };
+}
+
+function ensureChartShell(series) {
+  if (chartsNode.dataset.ready) return;
   clear(chartsNode);
-  const visible = SERIES_META.filter(
-    ([key]) => !hiddenSeries.has(key) && (series[key] || []).length >= 2
-  );
-  const stack = el("div", "chart-stack");
-  const wrapper = el("div", "chart");
   const head = el("div", "head");
   head.appendChild(
-    el("span", "", "全部曲线（横轴 = 训练轮次；纵轴按各序列自身量程归一，左侧刻度跟随所选序列）")
+    el("span", "", "训练曲线（纵轴跟随左侧所选序列，其余曲线按自身量程映射，悬停看数值）")
   );
   const control = el("label", "ctl");
   control.appendChild(document.createTextNode("左侧坐标"));
   const select = document.createElement("select");
-  [["__norm__", "归一化 %"], ...SERIES_META.map(([key, label]) => [key, label])].forEach(
-    ([value, label]) => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      if (value === axisKey) option.selected = true;
-      select.appendChild(option);
-    }
-  );
+  select.id = "chart-axis";
   select.addEventListener("change", () => {
     axisKey = select.value;
-    renderCharts(series);
+    if (chartInstance) {
+      chartInstance.setOption(buildChartOption(chartSeries), { notMerge: true });
+    }
   });
   control.appendChild(select);
   head.appendChild(control);
-  wrapper.appendChild(head);
-
-  const body = el("div", "chart-body");
-  const yAxis = el("div", "y-axis");
-  axisTicks(series, axisKey).forEach((label) => yAxis.appendChild(el("span", "", label)));
-  body.appendChild(yAxis);
-
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("viewBox", "0 0 100 100");
-  svg.setAttribute("preserveAspectRatio", "none");
-  body.appendChild(svg);
-  wrapper.appendChild(body);
-
-  let x0 = 0;
-  let x1 = 0;
-  if (visible.length) {
-    const xs = [];
-    visible.forEach(([key]) => series[key].forEach((point) => xs.push(Number(point[0]))));
-    x0 = Math.min(...xs);
-    x1 = Math.max(...xs);
-  }
-  const xAxis = el("div", "x-axis");
-  xAxis.appendChild(el("span", "", ""));
-  const xTicks = el("div", "ticks");
-  [x0, Math.round((x0 + x1) / 2), x1].forEach((value) => {
-    xTicks.appendChild(el("span", "", `第 ${fmtInt(value)} 轮`));
-  });
-  xAxis.appendChild(xTicks);
-  wrapper.appendChild(xAxis);
-
-  if (!visible.length) {
-    const text = document.createElementNS(svgNS, "text");
-    text.setAttribute("x", "4");
-    text.setAttribute("y", "52");
-    text.setAttribute("fill", "#9aa3ad");
-    text.setAttribute("font-size", "8");
-    text.textContent = "暂无足够数据（每个序列至少 2 个点）";
-    svg.appendChild(text);
-  } else {
-    [2, 26, 50, 74, 98].forEach((line_y) => {
-      const line = document.createElementNS(svgNS, "line");
-      line.setAttribute("x1", "0");
-      line.setAttribute("x2", "100");
-      line.setAttribute("y1", String(line_y));
-      line.setAttribute("y2", String(line_y));
-      line.setAttribute("stroke", "#2b333b");
-      line.setAttribute("stroke-width", "0.4");
-      svg.appendChild(line);
-    });
-    const spanX = x1 - x0 || 1;
-    visible.forEach(([key, , color]) => {
-      const points = series[key];
-      const values = points.map((point) => Number(point[1]));
-      const y0 = Math.min(...values);
-      const y1 = Math.max(...values);
-      const spanY = y1 - y0 || Math.abs(y1) || 1;
-      const coords = points
-        .map(([x, y]) => {
-          const px = ((Number(x) - x0) / spanX) * 100;
-          const py = 98 - ((Number(y) - y0) / spanY) * 96;
-          return `${px.toFixed(2)},${py.toFixed(2)}`;
-        })
-        .join(" ");
-      const line = document.createElementNS(svgNS, "polyline");
-      line.setAttribute("points", coords);
-      line.setAttribute("stroke", color);
-      if (key === axisKey) line.setAttribute("stroke-width", "2.5");
-      svg.appendChild(line);
-    });
-  }
-  stack.appendChild(wrapper);
-
-  const legend = el("div", "legend");
-  SERIES_META.forEach(([key, label, color, digits]) => {
-    const points = series[key] || [];
-    const values = points.map((point) => Number(point[1]));
-    const chip = el("span", hiddenSeries.has(key) ? "chip off" : "chip");
-    const swatch = el("i");
-    swatch.style.background = color;
-    chip.appendChild(swatch);
-    chip.appendChild(
-      document.createTextNode(
-        values.length
-          ? `${label} ${fmt(values[values.length - 1], digits)}`
-          : `${label} —`
-      )
+  chartsNode.appendChild(head);
+  const canvas = el("div", "chart-canvas");
+  chartsNode.appendChild(canvas);
+  if (typeof echarts === "undefined") {
+    canvas.appendChild(
+      el("p", "sub", "echarts 加载失败：确认页面同目录的 vendor/echarts.min.js 存在。")
     );
-    if (values.length) {
-      chip.title = `${label}：${fmt(Math.min(...values), digits)} ~ ${fmt(Math.max(...values), digits)}，${points.length} 个点`;
-    }
-    chip.addEventListener("click", () => {
-      if (hiddenSeries.has(key)) hiddenSeries.delete(key);
-      else hiddenSeries.add(key);
-      renderCharts(series);
-    });
-    legend.appendChild(chip);
+    chartsNode.dataset.ready = "1";
+    return;
+  }
+  chartInstance = echarts.init(canvas, null, { renderer: "svg" });
+  chartInstance.on("legendselectchanged", (event) => {
+    legendSelected = event.selected;
   });
-  stack.appendChild(legend);
-  chartsNode.appendChild(stack);
+  window.addEventListener("resize", () => {
+    if (chartInstance) chartInstance.resize();
+  });
+  chartsNode.dataset.ready = "1";
+}
+
+function syncAxisOptions(series) {
+  const select = document.getElementById("chart-axis");
+  if (!select) return;
+  const keys = SERIES_META.filter(([key]) => (series[key] || []).length >= 2).map(
+    ([key]) => key
+  );
+  const current = Array.from(select.options).map((option) => option.value).join(",");
+  if (current !== keys.join(",")) {
+    while (select.firstChild) select.removeChild(select.firstChild);
+    keys.forEach((key) => {
+      const option = document.createElement("option");
+      option.value = key;
+      option.textContent = seriesMeta(key)[1];
+      select.appendChild(option);
+    });
+  }
+  if (keys.includes(axisKey)) select.value = axisKey;
+}
+
+function renderCharts(series) {
+  chartSeries = series;
+  ensureChartShell(series);
+  syncAxisOptions(series);
+  if (!chartInstance) return;
+  chartInstance.setOption(buildChartOption(series), { notMerge: true });
 }
 
 function renderTraining(data) {
