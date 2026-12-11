@@ -66,9 +66,15 @@
   .charts { display: grid; grid-template-columns: 1fr; }
   .chart-stack { display: grid; gap: 8px; }
   .chart { display: grid; gap: 6px; }
-  .chart .head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .chart .head { display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
   .chart svg { width: 100%; height: 260px; display: block; background: var(--panel-strong); border: 1px solid var(--line); border-radius: 8px; }
   .chart polyline { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .chart-body { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; height: 260px; min-width: 56px; text-align: right; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .x-axis { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .x-axis .ticks { display: flex; justify-content: space-between; }
+  .ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .ctl select { background: var(--panel-strong); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; }
   .legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-strong); font-size: 11px; line-height: 1.6; white-space: nowrap; cursor: pointer; user-select: none; }
   .chip.off { opacity: .4; }
@@ -442,6 +448,18 @@ const SERIES_META = [
   ["decision_count", "决策数", "#5ec8d8", 0],
 ];
 const hiddenSeries = new Set();
+let axisKey = "entropy";
+
+function axisTicks(series, key) {
+  if (key === "__norm__") return ["100%", "75%", "50%", "25%", "0%"];
+  const meta = SERIES_META.find(([name]) => name === key);
+  const digits = meta ? meta[3] : 2;
+  const values = (series[key] || []).map((point) => Number(point[1]));
+  if (!values.length) return ["—", "", "", "", "—"];
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  return [1, 0.75, 0.5, 0.25, 0].map((ratio) => fmt(min + (max - min) * ratio, digits));
+}
 
 function renderCharts(series) {
   const svgNS = "http://www.w3.org/2000/svg";
@@ -452,14 +470,56 @@ function renderCharts(series) {
   const stack = el("div", "chart-stack");
   const wrapper = el("div", "chart");
   const head = el("div", "head");
-  head.appendChild(el("span", "", "全部曲线（横轴 = 训练轮次，纵轴按各序列自身量程归一）"));
-  head.appendChild(el("span", "", "点击图例可隐藏/显示"));
+  head.appendChild(
+    el("span", "", "全部曲线（横轴 = 训练轮次；纵轴按各序列自身量程归一，左侧刻度跟随所选序列）")
+  );
+  const control = el("label", "ctl");
+  control.appendChild(document.createTextNode("左侧坐标"));
+  const select = document.createElement("select");
+  [["__norm__", "归一化 %"], ...SERIES_META.map(([key, label]) => [key, label])].forEach(
+    ([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      if (value === axisKey) option.selected = true;
+      select.appendChild(option);
+    }
+  );
+  select.addEventListener("change", () => {
+    axisKey = select.value;
+    renderCharts(series);
+  });
+  control.appendChild(select);
+  head.appendChild(control);
   wrapper.appendChild(head);
+
+  const body = el("div", "chart-body");
+  const yAxis = el("div", "y-axis");
+  axisTicks(series, axisKey).forEach((label) => yAxis.appendChild(el("span", "", label)));
+  body.appendChild(yAxis);
 
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("preserveAspectRatio", "none");
-  wrapper.appendChild(svg);
+  body.appendChild(svg);
+  wrapper.appendChild(body);
+
+  let x0 = 0;
+  let x1 = 0;
+  if (visible.length) {
+    const xs = [];
+    visible.forEach(([key]) => series[key].forEach((point) => xs.push(Number(point[0]))));
+    x0 = Math.min(...xs);
+    x1 = Math.max(...xs);
+  }
+  const xAxis = el("div", "x-axis");
+  xAxis.appendChild(el("span", "", ""));
+  const xTicks = el("div", "ticks");
+  [x0, Math.round((x0 + x1) / 2), x1].forEach((value) => {
+    xTicks.appendChild(el("span", "", `第 ${fmtInt(value)} 轮`));
+  });
+  xAxis.appendChild(xTicks);
+  wrapper.appendChild(xAxis);
 
   if (!visible.length) {
     const text = document.createElementNS(svgNS, "text");
@@ -470,10 +530,16 @@ function renderCharts(series) {
     text.textContent = "暂无足够数据（每个序列至少 2 个点）";
     svg.appendChild(text);
   } else {
-    const xs = [];
-    visible.forEach(([key]) => series[key].forEach((point) => xs.push(Number(point[0]))));
-    const x0 = Math.min(...xs);
-    const x1 = Math.max(...xs);
+    [2, 26, 50, 74, 98].forEach((line_y) => {
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", "0");
+      line.setAttribute("x2", "100");
+      line.setAttribute("y1", String(line_y));
+      line.setAttribute("y2", String(line_y));
+      line.setAttribute("stroke", "#2b333b");
+      line.setAttribute("stroke-width", "0.4");
+      svg.appendChild(line);
+    });
     const spanX = x1 - x0 || 1;
     visible.forEach(([key, , color]) => {
       const points = series[key];
@@ -483,14 +549,15 @@ function renderCharts(series) {
       const spanY = y1 - y0 || Math.abs(y1) || 1;
       const coords = points
         .map(([x, y]) => {
-          const px = 2 + ((Number(x) - x0) / spanX) * 96;
-          const py = 98 - ((Number(y) - y0) / spanY) * 92;
+          const px = ((Number(x) - x0) / spanX) * 100;
+          const py = 98 - ((Number(y) - y0) / spanY) * 96;
           return `${px.toFixed(2)},${py.toFixed(2)}`;
         })
         .join(" ");
       const line = document.createElementNS(svgNS, "polyline");
       line.setAttribute("points", coords);
       line.setAttribute("stroke", color);
+      if (key === axisKey) line.setAttribute("stroke-width", "2.5");
       svg.appendChild(line);
     });
   }
