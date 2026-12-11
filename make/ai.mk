@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status ai-chain-report
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning ai-report ai-all room-review ai-chain ai-chain-status ai-chain-report ai-chain-report-serve
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -280,10 +280,14 @@ ai-chain:
 ai-chain-status:
 	@bash "$(CURDIR)/scripts/ai_chain_status.sh" "$(RUN_ID)"
 
-# 生成 Markdown 进度报告（阶段时间线、指标、完整对局进度与 ETA）。
+# 生成进度数据与查看页：JSON 是唯一数据源，HTML 每 5 秒 fetch 刷新，MD=1 时同源出 Markdown。
 # 只读日志与产物；与全链结束后的 `ai-report`（写 <run>/report.md）职责不同。
 ai-chain-report:
-	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" $(if $(RUN_ID),--run-id "$(RUN_ID)",)$(if $(OUT),--out "$(OUT)",)
+	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" $(if $(RUN_ID),--run-id "$(RUN_ID)",)$(if $(OUT_DIR),--out-dir "$(OUT_DIR)",)$(if $(MD),--md,)
+
+# 生成后起本地 HTTP 服务（默认 8765），浏览器打开页面；Ctrl-C 结束。
+ai-chain-report-serve:
+	@python3 "$(CURDIR)/scripts/ai_chain_report.py" --root "$(CURDIR)" --serve $(if $(RUN_ID),--run-id "$(RUN_ID)",)$(if $(PORT),--port $(PORT),)$(if $(NO_OPEN),--no-open,)
 
 # 微基准：release 下真实计时，stdout 一行 JSON；日志按分支落到 output/logs/。
 # `pipefail` 保证 cargo/bench 的失败码不会被 tee 吞掉。

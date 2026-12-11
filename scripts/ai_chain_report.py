@@ -1,37 +1,59 @@
 #!/usr/bin/env python3
-"""AI 训练链进度报告。
+"""AI 训练链进度报告：JSON 数据 + Markdown 渲染 + HTML 查看页。
 
-读取 ``output/logs/<分支>/ai-all-<RUN_ID>.log`` 与
-``output/ai-runs/<分支>/<RUN_ID>/`` 下的阶段产物，生成一份 Markdown 进度报告。
+采集只做一次（``_collect``），三种输出同源：
+
+- JSON ``ai-chain-progress-<RUN_ID>.json``：页面刷新读取的数据源；
+- HTML ``ai-chain-progress-<RUN_ID>.html``：静态模板，每 5 秒 fetch JSON 重绘；
+- Markdown ``--md`` 时额外生成，由同一份数据渲染。
+
 与 ``make ai-report``（``train/report.py``，只在全链结束后汇总 run）不同，
 本脚本面向运行中的训练链：阶段时间线、关键指标、完整对局进度与预计完成时间。
 
 用法::
 
     python3 scripts/ai_chain_report.py
-    python3 scripts/ai_chain_report.py --run-id s14-2026-12-11
-    python3 scripts/ai_chain_report.py --root /path/to/Civilization --out /tmp/progress.md
+    python3 scripts/ai_chain_report.py --run-id s14-2026-12-11 --md
+    python3 scripts/ai_chain_report.py --serve [--port 8765] [--no-open]
 
 ``--run-id`` 缺省取 ``output/ai-runs/<分支>/`` 下最新的非 ``sweep-`` 目录；
-``--out`` 缺省 ``output/logs/<分支>/ai-chain-progress-<RUN_ID>.md``。
+输出目录缺省 ``output/logs/<分支>/``，HTML 通过同目录的 HTTP 服务读取 JSON。
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import json
 import re
 import subprocess
 import sys
+import webbrowser
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = Path(__file__).resolve().parent
+TEMPLATE = SCRIPT_DIR / "ai_chain_report.html"
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 MISSING = "缺失"
+REFRESH_SECONDS = 5
+
+STATUS_TEXT = {
+    "completed": "完成",
+    "failed": "失败",
+    "running": "运行中",
+    "not_started": "未开始",
+}
+STAGE_STATUS_TEXT = {
+    "completed": "完成",
+    "failed": "失败",
+    "running": "进行中",
+}
 
 STAGE_RE = re.compile(r"^\[stage\] (.+?) 开始 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})")
 CHAIN_END_RE = re.compile(
@@ -49,6 +71,7 @@ RECRUIT_RE = re.compile(
 FULL_GAME_MAKE_RE = re.compile(r"train-full-game.*?EPISODES=(\d+)")
 FULL_GAME_ARGS_RE = re.compile(r"--episodes (\d+)")
 BC_GATE_FAIL_RE = re.compile(r"BC 未达标")
+ACCEPTANCE_MIN_ADVANTAGE = 0.3
 
 
 @dataclass
@@ -92,6 +115,13 @@ def _fmt_size(size: int) -> str:
             return f"{size} B" if unit == "B" else f"{value:.1f} {unit}"
         value /= 1024
     return f"{size} B"
+
+
+def _as_float(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _display(path: Path, root: Path) -> str:
@@ -187,10 +217,10 @@ def _stage_status(
     stage: Stage, chain_end: datetime | None, exit_code: int | None
 ) -> str:
     if stage.end is None:
-        return "进行中"
+        return "running"
     if chain_end is not None and stage.end == chain_end and exit_code not in (None, 0):
-        return "失败"
-    return "完成"
+        return "failed"
+    return "completed"
 
 
 def _full_game_start(lines: list[str]) -> int | None:
@@ -269,6 +299,29 @@ def _best_eval_row(summary: dict[str, Any]) -> tuple[str, dict[str, Any]] | None
     return rows[0]
 
 
+def _eval_metrics(root: Path, summary: dict[str, Any]) -> dict[str, Any] | None:
+    row = _best_eval_row(summary)
+    if row is None:
+        return None
+    path, anchor = row
+    advantage = _as_float(anchor.get("advantage"))
+    ci = _as_float(anchor.get("advantage_ci95"))
+    passed = None
+    if advantage is not None and ci is not None:
+        passed = advantage >= ACCEPTANCE_MIN_ADVANTAGE and advantage - ci > 0
+    return {
+        "checkpoint": _display(Path(path), root),
+        "anchor": anchor.get("anchor"),
+        "mean": _as_float(anchor.get("mean")),
+        "advantage": advantage,
+        "ci95": ci,
+        "wins": anchor.get("wins"),
+        "losses": anchor.get("losses"),
+        "games": anchor.get("games"),
+        "passed": passed,
+    }
+
+
 def _gate_text(summary: dict[str, Any], lines: list[str]) -> str:
     kind = _as_float(summary.get("validation_kind_accuracy"))
     top1 = _as_float(summary.get("validation_top1_accuracy"))
@@ -281,98 +334,121 @@ def _gate_text(summary: dict[str, Any], lines: list[str]) -> str:
     return "通过" if passed else "未达标（已跳过 BC，从棋盘估值初始化）"
 
 
-def _as_float(value: Any) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _stage_summary(name: str, lines: list[str], data: dict[str, Any]) -> str:
+def _stage_summary(name: str, ctx: dict[str, Any]) -> str:
     if name == "棋盘对":
-        pairs = data.get("pairs")
-        return f"{pairs:,} 对" if isinstance(pairs, int) else "—"
+        board = ctx.get("board_value") or {}
+        train_pairs = board.get("train_pairs")
+        held_out = board.get("held_out_pairs")
+        if train_pairs is None or held_out is None:
+            return "—"
+        return f"{train_pairs + held_out:,} 对"
     if name == "棋盘估值":
-        board = data.get("board")
+        board = ctx.get("board_value")
         if not board:
             return MISSING
-        brier = _as_float(board.get("brier"))
-        ece = _as_float(board.get("ece"))
-        best_step = board.get("best_step")
         parts = []
-        if brier is not None:
-            parts.append(f"brier {brier:.4f}")
-        if ece is not None:
-            parts.append(f"ECE {ece:.4f}")
-        if board.get("early_stopped") and best_step is not None:
-            parts.append(f"早停于第 {best_step} 步")
+        if board["brier"] is not None:
+            parts.append(f"brier {board['brier']:.4f}")
+        if board["ece"] is not None:
+            parts.append(f"ECE {board['ece']:.4f}")
+        if board["early_stopped"] and board["best_step"] is not None:
+            parts.append(f"早停于第 {board['best_step']} 步")
         return " · ".join(parts) if parts else MISSING
     if name == "教师演示":
-        demo = data.get("demo")
-        return f"{demo[0]} 个分片、共 {demo[1]} 局" if demo else MISSING
+        demo = ctx.get("demo")
+        return f"{demo['shards']} 个分片、共 {demo['episodes']} 局" if demo else MISSING
     if name == "行为克隆":
-        bc = data.get("bc")
+        bc = ctx.get("behavior_cloning")
         if not bc:
             return MISSING
-        top1 = _as_float(bc.get("validation_top1_accuracy"))
-        kind = _as_float(bc.get("validation_kind_accuracy"))
         parts = []
-        if top1 is not None:
-            parts.append(f"top1 {top1:.4f}")
-        if kind is not None:
-            parts.append(f"kind {kind:.4f}")
+        if bc["top1"] is not None:
+            parts.append(f"top1 {bc['top1']:.4f}")
+        if bc["kind"] is not None:
+            parts.append(f"kind {bc['kind']:.4f}")
         return " · ".join(parts) if parts else MISSING
     if name == "行为克隆门槛":
-        return _gate_text(data.get("bc") or {}, lines)
+        return ctx.get("gate", MISSING)
     if name == "单座位构筑":
-        recruit = data.get("recruit")
-        if not recruit:
+        recruit = ctx.get("recruit")
+        if not recruit or recruit["win_rate"] is None:
             return MISSING
-        win_rate = _as_float(recruit.get("win_rate"))
-        return f"胜率 {win_rate:.3f}" if win_rate is not None else MISSING
+        return f"胜率 {recruit['win_rate']:.3f}"
     if name == "八人完整对局":
-        games, total = data.get("games"), data.get("total")
-        if games is None:
+        full = ctx.get("full_game")
+        if not full or full["games"] is None:
             return MISSING
-        return f"局 {games}/{total}" if total else f"局 {games}"
+        if full["total"]:
+            return f"局 {full['games']}/{full['total']}"
+        return f"局 {full['games']}"
     if name == "最终评测":
-        row = data.get("best_eval")
-        if not row:
+        final = ctx.get("final_eval")
+        if not final or final["advantage"] is None:
             return MISSING
-        _path, anchor = row
-        advantage = _as_float(anchor.get("advantage"))
-        ci = _as_float(anchor.get("advantage_ci95"))
-        if advantage is None:
-            return MISSING
-        return f"{anchor.get('anchor')} 优势 {advantage:+.3f} ±{ci:.3f}" if ci is not None else f"{anchor.get('anchor')} 优势 {advantage:+.3f}"
+        text = f"{final['anchor']} 优势 {final['advantage']:+.3f}"
+        if final["ci95"] is not None:
+            text += f" ±{final['ci95']:.3f}"
+        return text
     if name == "快照评选":
-        row = data.get("snapshot_best")
-        if row:
-            return _display(Path(row[0]), data["root"])
-        best = data.get("best_path")
-        return _display(best, data["root"]) if best else MISSING
+        snapshot = ctx.get("snapshot_eval")
+        if snapshot:
+            return snapshot["checkpoint"]
+        return MISSING
     if name == "报告":
-        report = data.get("report")
-        return _display(report, data["root"]) if report else MISSING
+        report = ctx.get("report")
+        return report or MISSING
     return "—"
 
 
-def _collect(root: Path, run_dir: Path, lines: list[str]) -> dict[str, Any]:
+def _collect(root: Path, run_id: str, branch: str, log: Path, run_dir: Path) -> dict[str, Any]:
+    now = datetime.now()
+    text = log.read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
+    stages_raw, chain_end, exit_code = _parse_stages(lines)
+
+    if (run_dir / "chain.done").exists():
+        status = "completed"
+    elif (run_dir / "chain.failed").exists():
+        status = "failed"
+    elif stages_raw:
+        status = "running"
+    else:
+        status = "not_started"
+
+    started = stages_raw[0].start if stages_raw else None
+    ended = chain_end or now
+    elapsed_seconds = int((ended - started).total_seconds()) if started else 0
+
     board = _load_json(run_dir / "board-value" / "board-value.json")
+    board_value = None
+    if board:
+        board_value = {
+            "brier": _as_float(board.get("brier")),
+            "ece": _as_float(board.get("ece")),
+            "train_pairs": board.get("train_pairs"),
+            "held_out_pairs": board.get("held_out_pairs"),
+            "steps": board.get("steps"),
+            "early_stopped": bool(board.get("early_stopped")),
+            "best_step": board.get("best_step"),
+        }
+
     bc = _load_json(run_dir / "behavior-cloning" / "behavior-cloning.json")
+    gate = _gate_text(bc, lines)
+    behavior_cloning = None
+    if bc:
+        behavior_cloning = {
+            "top1": _as_float(bc.get("validation_top1_accuracy")),
+            "kind": _as_float(bc.get("validation_kind_accuracy")),
+            "random_baseline": _as_float(bc.get("validation_random_baseline")),
+            "epochs": bc.get("epochs"),
+            "best_epoch": bc.get("best_epoch"),
+            "early_stopped": bool(bc.get("early_stopped")),
+            "gate": gate,
+        }
+
     recruit_eval = _load_json(run_dir / "recruit" / "eval.json")
     recruit_manifest = _load_json(run_dir / "recruit" / "manifest.json")
-    updates = _full_game_updates(lines)
-    total = _full_game_total(lines)
-    games = updates[-1].games if updates else None
-
-    demo_match = None
-    for raw in lines:
-        match = DEMO_RE.search(raw)
-        if match:
-            demo_match = (int(match.group(1)), int(match.group(2)))
-
-    recruit_line = None
+    recruit_line: dict[str, Any] = {}
     for raw in lines:
         match = RECRUIT_RE.search(raw)
         if match:
@@ -384,233 +460,315 @@ def _collect(root: Path, run_dir: Path, lines: list[str]) -> dict[str, Any]:
                 "win_rate": float(match.group(5)),
                 "margin": float(match.group(6)),
             }
+    recruit: dict[str, Any] | None = None
+    if recruit_eval or recruit_manifest or recruit_line:
+        merged = dict(recruit_manifest)
+        merged.update(recruit_eval)
+        merged.update(recruit_line)
+        recruit = {
+            "episodes": merged.get("episodes"),
+            "updates": merged.get("updates"),
+            "skipped": merged.get("skipped_updates", merged.get("skipped", 0)),
+            "mean_return": _as_float(merged.get("mean_return")),
+            "win_rate": _as_float(merged.get("win_rate")),
+            "margin": _as_float(merged.get("margin")),
+        }
 
-    recruit = dict(recruit_manifest)
-    recruit.update(recruit_eval)
-    if recruit_line:
-        recruit.update(recruit_line)
+    demo = None
+    for raw in lines:
+        match = DEMO_RE.search(raw)
+        if match:
+            demo = {"shards": int(match.group(1)), "episodes": int(match.group(2))}
 
-    full_game = run_dir / "full-game"
-    eval_summary = _load_json(full_game / "eval.json")
-    best_eval = _best_eval_row(eval_summary)
-    snapshot_eval = _load_json(full_game / "snapshots" / "eval.json")
-    snapshot_best = _best_eval_row(snapshot_eval)
-    best_path = full_game / "best" / "deploy.safetensors"
-    report = run_dir / "report.md"
+    updates = _full_game_updates(lines)
+    total = _full_game_total(lines)
+    games = updates[-1].games if updates else None
+    full_game_stage = next((item for item in stages_raw if item.name == "八人完整对局"), None)
+    full_game = None
+    if full_game_stage is not None or updates:
+        in_progress = full_game_stage is not None and full_game_stage.end is None
+        stage_end = full_game_stage.end if full_game_stage else None
+        elapsed = (
+            int(((stage_end or now) - full_game_stage.start).total_seconds())
+            if full_game_stage
+            else 0
+        )
+        rate = None
+        eta = None
+        progress = None
+        if games is not None and total:
+            progress = games / total
+        # 阶段已结束时不再外推：完成态的总局数、速率与 ETA 没有意义。
+        if in_progress and games and total and total > games and elapsed > 0:
+            rate = games / (elapsed / 60.0)
+            remaining = (total - games) / rate * 60.0
+            eta = ((stage_end or now) + timedelta(seconds=remaining)).strftime(TIME_FORMAT)
+        last_update = None
+        if updates:
+            last = updates[-1]
+            last_update = {
+                "index": last.index,
+                "games": last.games,
+                "placement": last.placement,
+                "policy_loss": last.policy_loss,
+                "value_loss": last.value_loss,
+                "entropy": last.entropy,
+                "clip": last.clip,
+                "decisions": last.decisions,
+            }
+        full_game = {
+            "games": games,
+            "total": total,
+            "progress": progress,
+            "elapsed_seconds": elapsed,
+            "rate_per_minute": rate,
+            "eta": eta,
+            "in_progress": in_progress,
+            "last_update": last_update,
+            "snapshots": None,
+            "skipped_updates": (_read_metrics_tail(run_dir / "full-game" / "run" / "metrics.jsonl")).get(
+                "skipped_updates"
+            ),
+        }
+
+    snapshots_dir = run_dir / "full-game" / "snapshots"
+    if snapshots_dir.is_dir() and full_game is not None:
+        full_game["snapshots"] = len([path for path in snapshots_dir.glob("*") if path.is_dir()])
+
+    final_eval = _eval_metrics(root, _load_json(run_dir / "full-game" / "eval.json"))
+    snapshot_eval = _eval_metrics(
+        root, _load_json(run_dir / "full-game" / "snapshots" / "eval.json")
+    )
+    report_path = run_dir / "report.md"
+
+    acceptance = None
+    if final_eval and final_eval["advantage"] is not None:
+        ci = final_eval["ci95"]
+        passed = final_eval["advantage"] >= ACCEPTANCE_MIN_ADVANTAGE and (
+            ci is None or final_eval["advantage"] - ci > 0
+        )
+        acceptance = {
+            "anchor": final_eval["anchor"],
+            "threshold": ACCEPTANCE_MIN_ADVANTAGE,
+            "advantage": final_eval["advantage"],
+            "ci95": ci,
+            "passed": passed,
+        }
+
+    artifacts: list[dict[str, Any]] = []
+    demos = sorted(run_dir.glob("demos-*.bin"))
+    artifacts.append(
+        {
+            "name": "demos-*.bin",
+            "exists": bool(demos),
+            "count": len(demos),
+            "size_bytes": sum(path.stat().st_size for path in demos),
+        }
+    )
+    for name in (
+        "board-value/pairs.jsonl",
+        "board-value/obs.bin",
+        "board-value/deploy.safetensors",
+        "behavior-cloning/deploy.safetensors",
+        "recruit/deploy.safetensors",
+        "full-game/deploy.safetensors",
+        "full-game/best/deploy.safetensors",
+        "report.md",
+    ):
+        path = run_dir / name
+        artifacts.append(
+            {
+                "name": name,
+                "exists": path.is_file(),
+                "count": None,
+                "size_bytes": path.stat().st_size if path.is_file() else None,
+            }
+        )
+
+    ctx = {
+        "board_value": board_value,
+        "behavior_cloning": behavior_cloning,
+        "recruit": recruit,
+        "demo": demo,
+        "full_game": full_game,
+        "final_eval": final_eval,
+        "snapshot_eval": snapshot_eval,
+        "gate": gate,
+        "report": _display(report_path, root) if report_path.is_file() else None,
+    }
+
+    stages = []
+    for stage in stages_raw:
+        stage_end = stage.end or now
+        stages.append(
+            {
+                "name": stage.name,
+                "start": stage.start.strftime(TIME_FORMAT),
+                "end": stage.end.strftime(TIME_FORMAT) if stage.end else None,
+                "duration_seconds": int((stage_end - stage.start).total_seconds()),
+                "status": _stage_status(stage, chain_end, exit_code),
+                "summary": _stage_summary(stage.name, ctx),
+            }
+        )
 
     return {
-        "root": root,
-        "board": board,
-        "pairs": (board.get("train_pairs") or 0) + (board.get("held_out_pairs") or 0)
-        if board
-        else None,
-        "bc": bc,
+        "schema": 1,
+        "run_id": run_id,
+        "branch": branch,
+        "generated_at": now.strftime(TIME_FORMAT),
+        "status": status,
+        "started_at": started.strftime(TIME_FORMAT) if started else None,
+        "elapsed_seconds": elapsed_seconds,
+        "run_dir": _display(run_dir, root),
+        "log": _display(log, root),
+        "stages": stages,
+        "board_value": board_value,
+        "behavior_cloning": behavior_cloning,
         "recruit": recruit,
-        "demo": demo_match,
-        "updates": updates,
-        "games": games,
-        "total": total,
-        "eval": eval_summary,
-        "best_eval": best_eval,
+        "full_game": full_game,
+        "final_eval": final_eval,
         "snapshot_eval": snapshot_eval,
-        "snapshot_best": snapshot_best,
-        "best_path": best_path if best_path.exists() else None,
-        "report": report if report.exists() else None,
-        "metrics_tail": _read_metrics_tail(full_game / "run" / "metrics.jsonl"),
+        "acceptance": acceptance,
+        "artifacts": artifacts,
     }
 
 
-def _full_game_section(data: dict[str, Any], stages: list[Stage], now: datetime) -> list[str]:
-    lines: list[str] = []
-    games, total = data.get("games"), data.get("total")
-    stage = next((item for item in stages if item.name == "八人完整对局"), None)
-    if games is None or stage is None:
-        return lines
-    lines.append("### 八人完整对局进度")
-    lines.append("")
-    if total:
-        percent = games / total * 100.0
-        lines.append(f"- 已跑：**{games} / {total} 局**（{percent:.1f}%）")
-    else:
-        lines.append(f"- 已跑：**{games} 局**（未从日志解析到总局数）")
-    in_progress = stage.end is None
-    end = stage.end or now
-    elapsed = (end - stage.start).total_seconds()
-    lines.append(f"- 已用：{_fmt_duration(elapsed)}")
-    # 阶段已结束时不再外推：完成态的总局数、速率与 ETA 没有意义。
-    if in_progress and games > 0 and elapsed > 0 and total and total > games:
-        rate = games / (elapsed / 60.0)
-        remaining = (total - games) / rate * 60.0
-        eta = end + timedelta(seconds=remaining)
-        lines.append(f"- 速度：{rate:.1f} 局/分钟")
-        lines.append(
-            f"- 预计完成：**{eta.strftime(TIME_FORMAT)}**（约 {_fmt_duration(remaining)} 后）"
-        )
-    last: Update | None = data["updates"][-1] if data.get("updates") else None
-    if last is not None:
-        lines.append(
-            f"- 最近更新 #{last.index}：名次 {last.placement:.2f}、策略损失 {last.policy_loss:+.4f}、"
-            f"价值损失 {last.value_loss:.4f}、熵 {last.entropy:.3f}、clip {last.clip:.2f}"
-        )
-    tail = data.get("metrics_tail") or {}
-    if tail:
-        skipped = tail.get("skipped_updates")
-        if skipped:
-            lines.append(f"- 最近一轮：跳过更新 {skipped} 次")
-    snapshots = data.get("snapshots")
-    if snapshots is not None:
-        lines.append(f"- 中途快照：{snapshots} 份")
-    lines.append("")
-    return lines
+def _num(value: float | None, digits: int) -> str:
+    return "—" if value is None else f"{value:.{digits}f}"
 
 
-def _report_body(root: Path, run_id: str, branch: str, log: Path, run_dir: Path) -> str:
-    text = log.read_text(encoding="utf-8", errors="replace")
-    lines = text.splitlines()
-    stages, chain_end, exit_code = _parse_stages(lines)
-    now = datetime.now()
-
-    data = _collect(root, run_dir, lines)
-    snapshots_dir = run_dir / "full-game" / "snapshots"
-    data["snapshots"] = (
-        len([path for path in snapshots_dir.glob("*") if path.is_dir()])
-        if snapshots_dir.is_dir()
-        else None
-    )
-
-    if (run_dir / "chain.done").exists():
-        status = "完成"
-    elif (run_dir / "chain.failed").exists():
-        status = "失败"
-    elif stages:
-        status = "运行中"
-    else:
-        status = "未开始"
-
-    start = stages[0].start if stages else None
-    end = chain_end or now
-    elapsed = _fmt_duration((end - start).total_seconds()) if start else MISSING
-
+def _render_markdown(data: dict[str, Any]) -> str:
     out: list[str] = []
-    out.append(f"# AI 训练链进度：{run_id}")
+    out.append(f"# AI 训练链进度：{data['run_id']}")
     out.append("")
     out.append("| 项 | 值 |")
     out.append("| --- | --- |")
-    out.append(f"| 分支 | {branch} |")
-    out.append(f"| 状态 | {status} |")
-    out.append(f"| 生成时间 | {now.strftime(TIME_FORMAT)} |")
-    out.append(f"| 已用时长 | {elapsed} |")
-    out.append(f"| 产物目录 | {_display(run_dir, root)} |")
-    out.append(f"| 日志 | {_display(log, root)} |")
+    out.append(f"| 分支 | {data['branch']} |")
+    out.append(f"| 状态 | {STATUS_TEXT.get(data['status'], data['status'])} |")
+    out.append(f"| 生成时间 | {data['generated_at']} |")
+    out.append(f"| 已用时长 | {_fmt_duration(data['elapsed_seconds'])} |")
+    out.append(f"| 产物目录 | {data['run_dir']} |")
+    out.append(f"| 日志 | {data['log']} |")
     out.append("")
 
-    if stages:
+    if data["stages"]:
         out.append("## 阶段时间线")
         out.append("")
         out.append("| 阶段 | 开始 | 结束 | 耗时 | 状态 | 摘要 |")
         out.append("| --- | --- | --- | --- | --- | --- |")
-        for stage in stages:
-            stage_end = stage.end or now
-            summary = _stage_summary(stage.name, lines, data)
+        for stage in data["stages"]:
             out.append(
-                f"| {stage.name} | {stage.start.strftime(TIME_FORMAT)} | "
-                f"{stage.end.strftime(TIME_FORMAT) if stage.end else '—'} | "
-                f"{_fmt_duration((stage_end - stage.start).total_seconds())} | "
-                f"{_stage_status(stage, chain_end, exit_code)} | {summary} |"
+                f"| {stage['name']} | {stage['start']} | {stage['end'] or '—'} | "
+                f"{_fmt_duration(stage['duration_seconds'])} | "
+                f"{STAGE_STATUS_TEXT.get(stage['status'], stage['status'])} | {stage['summary']} |"
             )
         out.append("")
 
     out.append("## 关键指标")
     out.append("")
 
-    board = data.get("board") or {}
+    board = data.get("board_value")
     if board:
         out.append("### 棋盘估值")
         out.append("")
-        out.append(
-            f"- brier {_as_float(board.get('brier')):.4f}、ECE {_as_float(board.get('ece')):.4f}"
-        )
-        train_pairs = board.get("train_pairs")
-        held_out = board.get("held_out_pairs")
-        if train_pairs is not None and held_out is not None:
-            out.append(f"- 训练 {train_pairs:,} 对、留出 {held_out:,} 对")
-        steps = board.get("steps")
-        best_step = board.get("best_step")
-        if board.get("early_stopped"):
-            out.append(f"- 早停于第 {best_step} 步（上限 {steps} 步）")
-        elif steps is not None:
-            out.append(f"- 跑满 {steps} 步（未触发早停）")
+        out.append(f"- brier {_num(board['brier'], 4)}、ECE {_num(board['ece'], 4)}")
+        if board["train_pairs"] is not None and board["held_out_pairs"] is not None:
+            out.append(
+                f"- 训练 {board['train_pairs']:,} 对、留出 {board['held_out_pairs']:,} 对"
+            )
+        if board["early_stopped"]:
+            out.append(f"- 早停于第 {board['best_step']} 步（上限 {board['steps']} 步）")
+        elif board["steps"] is not None:
+            out.append(f"- 跑满 {board['steps']} 步（未触发早停）")
         out.append("")
 
-    bc = data.get("bc") or {}
+    bc = data.get("behavior_cloning")
     if bc:
         out.append("### 行为克隆")
         out.append("")
-        top1 = _as_float(bc.get("validation_top1_accuracy"))
-        kind = _as_float(bc.get("validation_kind_accuracy"))
-        baseline = _as_float(bc.get("validation_random_baseline"))
-        if top1 is not None:
-            out.append(f"- 验证集 top1：{top1:.4f}")
-        if kind is not None:
-            out.append(f"- 验证集 kind：{kind:.4f}")
-        if baseline:
-            out.append(f"- 随机基线：{baseline:.4f}（top1 为基线 {top1 / baseline:.1f} 倍）" if top1 else f"- 随机基线：{baseline:.4f}")
-        if bc.get("early_stopped"):
-            out.append(
-                f"- 早停于第 {bc.get('epochs')} 轮，best epoch {bc.get('best_epoch')}"
-            )
-        out.append(f"- 门槛：{_gate_text(bc, lines)}")
+        out.append(f"- 验证集 top1：{_num(bc['top1'], 4)}")
+        out.append(f"- 验证集 kind：{_num(bc['kind'], 4)}")
+        if bc["random_baseline"]:
+            text = f"- 随机基线：{bc['random_baseline']:.4f}"
+            if bc["top1"] is not None:
+                text += f"（top1 为基线 {bc['top1'] / bc['random_baseline']:.1f} 倍）"
+            out.append(text)
+        if bc["early_stopped"]:
+            out.append(f"- 早停于第 {bc['epochs']} 轮，best epoch {bc['best_epoch']}")
+        out.append(f"- 门槛：{bc['gate']}")
         out.append("")
 
-    recruit = data.get("recruit") or {}
+    recruit = data.get("recruit")
     if recruit:
         out.append("### 单座位构筑")
         out.append("")
-        if recruit.get("episodes") is not None:
-            out.append(f"- 训练局数：{recruit.get('episodes')} 局")
-        if recruit.get("updates") is not None:
-            out.append(f"- 更新次数：{recruit.get('updates')}（跳过 {recruit.get('skipped', 0)}）")
-        mean_return = _as_float(recruit.get("mean_return"))
-        if mean_return is not None:
-            out.append(f"- 平均回报：{mean_return:.3f}")
-        win_rate = _as_float(recruit.get("win_rate"))
-        margin = _as_float(recruit.get("margin"))
-        if win_rate is not None:
-            text = f"- 200 局评测胜率：{win_rate:.3f}"
-            if margin is not None:
-                text += f"、均差 {margin:+.3f}"
+        if recruit["episodes"] is not None:
+            out.append(f"- 训练局数：{recruit['episodes']} 局")
+        if recruit["updates"] is not None:
+            out.append(f"- 更新次数：{recruit['updates']}（跳过 {recruit['skipped']}）")
+        if recruit["mean_return"] is not None:
+            out.append(f"- 平均回报：{recruit['mean_return']:.3f}")
+        if recruit["win_rate"] is not None:
+            text = f"- 200 局评测胜率：{recruit['win_rate']:.3f}"
+            if recruit["margin"] is not None:
+                text += f"、均差 {recruit['margin']:+.3f}"
             out.append(text)
         out.append("")
 
-    out.extend(_full_game_section(data, stages, now))
+    full = data.get("full_game")
+    if full and full["games"] is not None:
+        out.append("### 八人完整对局进度")
+        out.append("")
+        if full["total"]:
+            out.append(
+                f"- 已跑：**{full['games']} / {full['total']} 局**"
+                f"（{full['progress'] * 100:.1f}%）"
+            )
+        else:
+            out.append(f"- 已跑：**{full['games']} 局**（未从日志解析到总局数）")
+        out.append(f"- 已用：{_fmt_duration(full['elapsed_seconds'])}")
+        if full["rate_per_minute"] is not None and full["eta"]:
+            out.append(f"- 速度：{full['rate_per_minute']:.1f} 局/分钟")
+            out.append(f"- 预计完成：**{full['eta']}**")
+        last = full["last_update"]
+        if last:
+            out.append(
+                f"- 最近更新 #{last['index']}：名次 {last['placement']:.2f}、"
+                f"策略损失 {last['policy_loss']:+.4f}、价值损失 {last['value_loss']:.4f}、"
+                f"熵 {last['entropy']:.3f}、clip {last['clip']:.2f}"
+            )
+        if full["skipped_updates"]:
+            out.append(f"- 最近一轮：跳过更新 {full['skipped_updates']} 次")
+        if full["snapshots"] is not None:
+            out.append(f"- 中途快照：{full['snapshots']} 份")
+        out.append("")
 
-    best_eval = data.get("best_eval")
-    if best_eval:
-        path, anchor = best_eval
+    final_eval = data.get("final_eval")
+    if final_eval:
         out.append("### 最终评测")
         out.append("")
-        out.append(f"- 检查点：{path}")
+        out.append(f"- 检查点：{final_eval['checkpoint']}")
         out.append(
-            f"- 锚点 {anchor.get('anchor')}：名次 {_as_float(anchor.get('mean')):.2f}、"
-            f"优势 {_as_float(anchor.get('advantage')):+.3f} ±{_as_float(anchor.get('advantage_ci95')):.3f}、"
-            f"胜/负 {anchor.get('wins')}/{anchor.get('losses')}、{anchor.get('games')} 局"
+            f"- 锚点 {final_eval['anchor']}：名次 {_num(final_eval['mean'], 2)}、"
+            f"优势 {final_eval['advantage']:+.3f} ±{_num(final_eval['ci95'], 3)}、"
+            f"胜/负 {final_eval['wins']}/{final_eval['losses']}、{final_eval['games']} 局"
         )
-        advantage = _as_float(anchor.get("advantage"))
-        ci = _as_float(anchor.get("advantage_ci95"))
-        if advantage is not None and ci is not None:
-            passed = advantage >= 0.3 and advantage - ci > 0
-            out.append(f"- 验收对照（优势 ≥ 0.3 且 95% CI 不跨 0）：{'通过' if passed else '未达标'}")
+        acceptance = data.get("acceptance")
+        if acceptance:
+            verdict = "通过" if acceptance["passed"] else "未达标"
+            out.append(
+                f"- 验收对照（优势 ≥ {acceptance['threshold']} 且 95% CI 不跨 0）：{verdict}"
+            )
         out.append("")
 
-    snapshot_best = data.get("snapshot_best")
-    if snapshot_best:
-        path, anchor = snapshot_best
+    snapshot_eval = data.get("snapshot_eval")
+    if snapshot_eval:
         out.append("### 快照评选")
         out.append("")
-        out.append(f"- 最佳快照：{path}")
+        out.append(f"- 最佳快照：{snapshot_eval['checkpoint']}")
         out.append(
-            f"- 锚点 {anchor.get('anchor')}：名次 {_as_float(anchor.get('mean')):.2f}、"
-            f"优势 {_as_float(anchor.get('advantage')):+.3f} ±{_as_float(anchor.get('advantage_ci95')):.3f}"
+            f"- 锚点 {snapshot_eval['anchor']}：名次 {_num(snapshot_eval['mean'], 2)}、"
+            f"优势 {snapshot_eval['advantage']:+.3f} ±{_num(snapshot_eval['ci95'], 3)}"
         )
         out.append("")
 
@@ -618,36 +776,71 @@ def _report_body(root: Path, run_id: str, branch: str, log: Path, run_dir: Path)
     out.append("")
     out.append("| 产物 | 状态 |")
     out.append("| --- | --- |")
-    artifacts: tuple[tuple[str, Path], ...] = (
-        ("board-value/pairs.jsonl", run_dir / "board-value" / "pairs.jsonl"),
-        ("board-value/obs.bin", run_dir / "board-value" / "obs.bin"),
-        ("board-value/deploy.safetensors", run_dir / "board-value" / "deploy.safetensors"),
-        ("behavior-cloning/deploy.safetensors", run_dir / "behavior-cloning" / "deploy.safetensors"),
-        ("recruit/deploy.safetensors", run_dir / "recruit" / "deploy.safetensors"),
-        ("full-game/deploy.safetensors", run_dir / "full-game" / "deploy.safetensors"),
-        ("full-game/best/deploy.safetensors", run_dir / "full-game" / "best" / "deploy.safetensors"),
-        ("report.md", run_dir / "report.md"),
-    )
-    demos = sorted(run_dir.glob("demos-*.bin"))
-    if demos:
-        total_size = sum(path.stat().st_size for path in demos)
-        out.append(f"| demos-*.bin | 存在（{len(demos)} 个，{_fmt_size(total_size)}） |")
-    else:
-        out.append("| demos-*.bin | 缺失 |")
-    for label, path in artifacts:
-        if path.exists():
-            out.append(f"| {label} | 存在（{_fmt_size(path.stat().st_size)}） |")
+    for artifact in data["artifacts"]:
+        if not artifact["exists"]:
+            out.append(f"| {artifact['name']} | 缺失 |")
+            continue
+        size = _fmt_size(artifact["size_bytes"] or 0)
+        if artifact["count"]:
+            out.append(f"| {artifact['name']} | 存在（{artifact['count']} 个，{size}） |")
         else:
-            out.append(f"| {label} | 缺失 |")
+            out.append(f"| {artifact['name']} | 存在（{size}） |")
     out.append("")
     return "\n".join(out) + "\n"
 
 
+def _write_outputs(
+    root: Path,
+    run_id: str,
+    data: dict[str, Any],
+    out_dir: Path,
+    want_markdown: bool,
+) -> tuple[Path, Path, Path | None]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / f"ai-chain-progress-{run_id}.json"
+    json_path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    template = TEMPLATE.read_text(encoding="utf-8")
+    html_path = out_dir / f"ai-chain-progress-{run_id}.html"
+    html_path.write_text(template.replace("__RUN_ID__", run_id), encoding="utf-8")
+    md_path = None
+    if want_markdown:
+        md_path = out_dir / f"ai-chain-progress-{run_id}.md"
+        md_path.write_text(_render_markdown(data), encoding="utf-8")
+    return json_path, html_path, md_path
+
+
+def _serve(directory: Path, page: str, port: int, no_open: bool) -> int:
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError as error:
+        print(f"无法监听 127.0.0.1:{port}：{error}", file=sys.stderr)
+        return 1
+    url = f"http://127.0.0.1:{server.server_port}/{page}"
+    print(f"打开：{url}")
+    print(f"数据：http://127.0.0.1:{server.server_port}/ai-chain-progress-*.json（页面每 {REFRESH_SECONDS} 秒刷新）")
+    if not no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="生成 AI 训练链进度报告（Markdown）")
+    parser = argparse.ArgumentParser(description="生成 AI 训练链进度报告（JSON / HTML / Markdown）")
     parser.add_argument("--run-id", default="", help="训练 RUN_ID；缺省取最新非 sweep 目录")
     parser.add_argument("--root", type=Path, default=ROOT, help="仓库根目录")
-    parser.add_argument("--out", type=Path, default=None, help="报告输出路径")
+    parser.add_argument("--out-dir", type=Path, default=None, help="输出目录")
+    parser.add_argument("--md", action="store_true", help="同时生成 Markdown 报告")
+    parser.add_argument("--serve", action="store_true", help="生成后用 HTTP 服务提供页面")
+    parser.add_argument("--port", type=int, default=8765, help="--serve 端口（0 表示随机）")
+    parser.add_argument("--no-open", action="store_true", help="--serve 时不自动打开浏览器")
     args = parser.parse_args(argv)
 
     root = args.root.resolve()
@@ -664,10 +857,16 @@ def main(argv: list[str]) -> int:
         print(f"没有找到训练日志：{log}", file=sys.stderr)
         return 2
 
-    out = args.out or (root / "output" / "logs" / branch / f"ai-chain-progress-{run_id}.md")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(_report_body(root, run_id, branch, log, run_dir), encoding="utf-8")
-    print(f"报告：{out}")
+    out_dir = args.out_dir or (root / "output" / "logs" / branch)
+    data = _collect(root, run_id, branch, log, run_dir)
+    json_path, html_path, md_path = _write_outputs(root, run_id, data, out_dir, args.md)
+    print(f"JSON：{json_path}")
+    print(f"页面：{html_path}")
+    if md_path is not None:
+        print(f"Markdown：{md_path}")
+
+    if args.serve:
+        return _serve(out_dir, html_path.name, args.port, args.no_open)
     return 0
 
 

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 训练链进度</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111417;
+    --panel: #181d22;
+    --panel-strong: #20262c;
+    --line: #2b333b;
+    --text: #e6e9ec;
+    --muted: #9aa3ad;
+    --accent: #7aa7ff;
+    --ok: #6fcf97;
+    --warn: #e2b93b;
+    --bad: #ef7d7d;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 14px/1.55 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    padding: 28px clamp(16px, 4vw, 48px) 56px;
+  }
+  main { max-width: 1080px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; letter-spacing: .01em; }
+  .meta { margin: 0; color: var(--muted); font-size: 13px; }
+  .side { text-align: right; display: grid; gap: 6px; justify-items: end; }
+  .refresh { margin: 0; color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--panel-strong); }
+  .pill.completed { color: var(--ok); border-color: #2f5f46; }
+  .pill.failed { color: var(--bad); border-color: #6b3434; }
+  .pill.running { color: var(--warn); border-color: #6b5a24; }
+  .pill.not_started { color: var(--muted); }
+  .error { margin: 0; padding: 12px 14px; border: 1px solid #6b3434; background: #2a1b1b; color: #f0c0c0; border-radius: 10px; font-size: 13px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: none; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 24px; margin: 0; }
+  .kv div { display: flex; gap: 8px; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 6px; min-width: 0; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td.num, th.num { font-family: var(--mono); white-space: nowrap; }
+  td.wrap { overflow-wrap: anywhere; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .status { font-size: 12px; font-weight: 600; }
+  .status.completed { color: var(--ok); }
+  .status.failed { color: var(--bad); }
+  .status.running { color: var(--warn); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--panel-strong); overflow: hidden; border: 1px solid var(--line); }
+  .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4f7cd1, var(--accent)); transition: width .4s ease; }
+  .big { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); }
+  .badge.ok { color: var(--ok); border-color: #2f5f46; }
+  .badge.bad { color: var(--bad); border-color: #6b3434; }
+  .muted { color: var(--muted); }
+  ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  @media (max-width: 640px) {
+    .side { text-align: left; justify-items: start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="title">AI 训练链进度</h1>
+      <p class="meta" id="meta">加载中…</p>
+    </div>
+    <div class="side">
+      <span id="status" class="pill">…</span>
+      <p class="refresh" id="refresh">尚未刷新</p>
+    </div>
+  </header>
+
+  <p id="error" class="error" hidden></p>
+
+  <section class="card" id="overview-card" hidden>
+    <h2>概览</h2>
+    <dl class="kv" id="overview"></dl>
+  </section>
+
+  <section class="card" id="stages-card" hidden>
+    <h2>阶段时间线</h2>
+    <div id="stages"></div>
+  </section>
+
+  <section class="grid" id="metrics"></section>
+
+  <section class="card" id="artifacts-card" hidden>
+    <h2>产物</h2>
+    <div id="artifacts"></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+const RUN_ID = "__RUN_ID__";
+const INTERVAL = 5000;
+const STATUS_TEXT = { completed: "完成", failed: "失败", running: "运行中", not_started: "未开始" };
+const STAGE_TEXT = { completed: "完成", failed: "失败", running: "进行中" };
+
+const params = new URLSearchParams(location.search);
+const runId = params.get("run") || RUN_ID;
+const jsonUrl = `ai-chain-progress-${encodeURIComponent(runId)}.json`;
+
+const titleNode = document.getElementById("title");
+const metaNode = document.getElementById("meta");
+const statusNode = document.getElementById("status");
+const refreshNode = document.getElementById("refresh");
+const errorNode = document.getElementById("error");
+const overviewCard = document.getElementById("overview-card");
+const overviewNode = document.getElementById("overview");
+const stagesCard = document.getElementById("stages-card");
+const stagesNode = document.getElementById("stages");
+const metricsNode = document.getElementById("metrics");
+const artifactsCard = document.getElementById("artifacts-card");
+const artifactsNode = document.getElementById("artifacts");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function fmtDuration(seconds) {
+  if (seconds === null || seconds === undefined) return "—";
+  let total = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(total / 3600);
+  total -= h * 3600;
+  const m = Math.floor(total / 60);
+  const s = total - m * 60;
+  if (h) return `${h}h${String(m).padStart(2, "0")}m`;
+  if (m) return `${m}m${String(s).padStart(2, "0")}s`;
+  return `${s}s`;
+}
+
+function fmtSize(bytes) {
+  if (bytes === null || bytes === undefined) return "—";
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let value = Number(bytes);
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return index === 0 ? `${value} B` : `${value.toFixed(1)} ${units[index]}`;
+}
+
+function fmt(value, digits) {
+  return value === null || value === undefined ? "—" : Number(value).toFixed(digits);
+}
+
+function fmtInt(value) {
+  return value === null || value === undefined ? "—" : Number(value).toLocaleString("zh-CN");
+}
+
+function table(headers, rows, numericColumns) {
+  const wrapper = el("div");
+  const tableNode = el("table");
+  const head = el("thead");
+  const headRow = el("tr");
+  headers.forEach((header, index) => {
+    headRow.appendChild(el("th", numericColumns && numericColumns.includes(index) ? "num" : "", header));
+  });
+  head.appendChild(headRow);
+  tableNode.appendChild(head);
+  const body = el("tbody");
+  rows.forEach((row) => {
+    const rowNode = el("tr");
+    row.forEach((cell, index) => {
+      if (cell instanceof Node) {
+        const holder = el("td", numericColumns && numericColumns.includes(index) ? "num" : "");
+        holder.appendChild(cell);
+        rowNode.appendChild(holder);
+      } else {
+        rowNode.appendChild(
+          el("td", numericColumns && numericColumns.includes(index) ? "num" : "", cell)
+        );
+      }
+    });
+    body.appendChild(rowNode);
+  });
+  tableNode.appendChild(body);
+  wrapper.appendChild(tableNode);
+  return wrapper;
+}
+
+function kvList(entries) {
+  const list = el("dl", "kv");
+  entries.forEach(([label, value]) => {
+    const row = el("div");
+    row.appendChild(el("dt", "", label));
+    row.appendChild(el("dd", "", value));
+    list.appendChild(row);
+  });
+  return list;
+}
+
+function card(title) {
+  const section = el("section", "card");
+  section.appendChild(el("h2", "", title));
+  return section;
+}
+
+function metricCard(title, entries) {
+  const section = card(title);
+  section.appendChild(kvList(entries));
+  return section;
+}
+
+function setStatus(status) {
+  statusNode.className = `pill ${status}`;
+  statusNode.textContent = STATUS_TEXT[status] || status;
+}
+
+function renderOverview(data) {
+  overviewCard.hidden = false;
+  clear(overviewNode);
+  [
+    ["RUN_ID", data.run_id],
+    ["分支", data.branch],
+    ["已用时长", fmtDuration(data.elapsed_seconds)],
+    ["产物目录", data.run_dir],
+    ["日志", data.log],
+    ["生成时间", data.generated_at],
+  ].forEach(([label, value]) => {
+    const row = el("div");
+    row.appendChild(el("dt", "", label));
+    row.appendChild(el("dd", "", value || "—"));
+    overviewNode.appendChild(row);
+  });
+}
+
+function renderStages(data) {
+  stagesCard.hidden = false;
+  clear(stagesNode);
+  const rows = (data.stages || []).map((stage) => {
+    const status = el("span", `status ${stage.status}`, STAGE_TEXT[stage.status] || stage.status);
+    return [stage.name, stage.start, stage.end || "—", fmtDuration(stage.duration_seconds), status, stage.summary];
+  });
+  stagesNode.appendChild(table(["阶段", "开始", "结束", "耗时", "状态", "摘要"], rows, [1, 2, 3]));
+}
+
+function metricBoard(board) {
+  if (!board) return metricCard("棋盘估值", [["状态", "缺失"]]);
+  const entries = [
+    ["brier", fmt(board.brier, 4)],
+    ["ECE", fmt(board.ece, 4)],
+  ];
+  if (board.train_pairs !== null && board.held_out_pairs !== null) {
+    entries.push(["训练 / 留出对", `${fmtInt(board.train_pairs)} / ${fmtInt(board.held_out_pairs)}`]);
+  }
+  if (board.early_stopped) {
+    entries.push(["早停", `第 ${board.best_step} 步（上限 ${board.steps}）`]);
+  } else if (board.steps !== null) {
+    entries.push(["步数", `${board.steps}（未早停）`]);
+  }
+  return metricCard("棋盘估值", entries);
+}
+
+function metricBehaviorCloning(bc) {
+  if (!bc) return metricCard("行为克隆", [["状态", "缺失"]]);
+  const entries = [
+    ["top1", fmt(bc.top1, 4)],
+    ["kind", fmt(bc.kind, 4)],
+  ];
+  if (bc.random_baseline) {
+    entries.push(["随机基线", `${fmt(bc.random_baseline, 4)}（top1 ${fmt(bc.top1 / bc.random_baseline, 1)}×）`]);
+  }
+  if (bc.early_stopped) {
+    entries.push(["早停", `第 ${bc.epochs} 轮，best epoch ${bc.best_epoch}`]);
+  }
+  entries.push(["门槛", bc.gate]);
+  return metricCard("行为克隆", entries);
+}
+
+function metricRecruit(recruit) {
+  if (!recruit) return metricCard("单座位构筑", [["状态", "缺失"]]);
+  const entries = [];
+  if (recruit.episodes !== null) entries.push(["训练局数", `${fmtInt(recruit.episodes)} 局`]);
+  if (recruit.updates !== null) entries.push(["更新次数", `${recruit.updates}（跳过 ${recruit.skipped || 0}）`]);
+  if (recruit.mean_return !== null) entries.push(["平均回报", fmt(recruit.mean_return, 3)]);
+  if (recruit.win_rate !== null) {
+    let text = fmt(recruit.win_rate, 3);
+    if (recruit.margin !== null) text += `（均差 ${recruit.margin >= 0 ? "+" : ""}${fmt(recruit.margin, 3)}）`;
+    entries.push(["200 局胜率", text]);
+  }
+  return metricCard("单座位构筑", entries);
+}
+
+function metricFullGame(full) {
+  const section = card("八人完整对局");
+  if (!full || full.games === null) {
+    section.appendChild(el("p", "sub", "尚未开始或暂无更新记录。"));
+    return section;
+  }
+  const head = el("div");
+  head.style.display = "flex";
+  head.style.justifyContent = "space-between";
+  head.style.alignItems = "baseline";
+  head.style.marginBottom = "8px";
+  const progressText = full.total
+    ? `${fmtInt(full.games)} / ${fmtInt(full.total)} 局`
+    : `${fmtInt(full.games)} 局`;
+  head.appendChild(el("span", "big", progressText));
+  if (full.total) head.appendChild(el("span", "sub", `${(full.progress * 100).toFixed(1)}%`));
+  section.appendChild(head);
+
+  if (full.total) {
+    const bar = el("div", "bar");
+    const fill = el("span");
+    fill.style.width = `${Math.min(100, (full.progress || 0) * 100)}%`;
+    bar.appendChild(fill);
+    section.appendChild(bar);
+  }
+
+  const entries = [["已用", fmtDuration(full.elapsed_seconds)]];
+  if (full.rate_per_minute !== null) entries.push(["速度", `${fmt(full.rate_per_minute, 1)} 局/分钟`]);
+  if (full.eta) entries.push(["预计完成", full.eta]);
+  if (full.snapshots !== null) entries.push(["中途快照", `${full.snapshots} 份`]);
+  if (full.skipped_updates) entries.push(["跳过更新", `${full.skipped_updates} 次`]);
+  const list = kvList(entries);
+  list.style.marginTop = "12px";
+  section.appendChild(list);
+
+  if (full.last_update) {
+    const last = full.last_update;
+    const line = el("p", "sub");
+    line.textContent =
+      `最近更新 #${last.index}：名次 ${last.placement.toFixed(2)}、` +
+      `策略损失 ${last.policy_loss >= 0 ? "+" : ""}${last.policy_loss.toFixed(4)}、` +
+      `价值损失 ${last.value_loss.toFixed(4)}、熵 ${last.entropy.toFixed(3)}、clip ${last.clip.toFixed(2)}`;
+    section.appendChild(line);
+  }
+  return section;
+}
+
+function metricEval(title, evaluation) {
+  if (!evaluation) return metricCard(title, [["状态", "缺失"]]);
+  const entries = [
+    ["检查点", evaluation.checkpoint],
+    ["锚点", evaluation.anchor || "—"],
+    ["名次", fmt(evaluation.mean, 2)],
+    ["优势", evaluation.advantage === null ? "—" : `${evaluation.advantage >= 0 ? "+" : ""}${fmt(evaluation.advantage, 3)} ± ${fmt(evaluation.ci95, 3)}`],
+  ];
+  if (evaluation.wins !== undefined && evaluation.games !== undefined) {
+    entries.push(["胜 / 负", `${evaluation.wins} / ${evaluation.losses}（${evaluation.games} 局）`]);
+  }
+  return metricCard(title, entries);
+}
+
+function metricAcceptance(acceptance) {
+  if (!acceptance) return null;
+  const section = card("验收对照");
+  const badge = el(
+    "span",
+    `badge ${acceptance.passed ? "ok" : "bad"}`,
+    acceptance.passed ? "通过" : "未达标"
+  );
+  const line = el("p", "sub");
+  line.appendChild(
+    document.createTextNode(
+      `锚点 ${acceptance.anchor}：优势 ${acceptance.advantage >= 0 ? "+" : ""}${fmt(acceptance.advantage, 3)}`
+    )
+  );
+  if (acceptance.ci95 !== null) {
+    line.appendChild(document.createTextNode(` ± ${fmt(acceptance.ci95, 3)}`));
+  }
+  line.appendChild(document.createTextNode("；门槛：优势 ≥ "));
+  line.appendChild(el("code", "", String(acceptance.threshold)));
+  line.appendChild(document.createTextNode(" 且 95% CI 不跨 0。"));
+  section.appendChild(badge);
+  section.appendChild(line);
+  return section;
+}
+
+function renderMetrics(data) {
+  clear(metricsNode);
+  metricsNode.appendChild(metricBoard(data.board_value));
+  metricsNode.appendChild(metricBehaviorCloning(data.behavior_cloning));
+  metricsNode.appendChild(metricRecruit(data.recruit));
+  metricsNode.appendChild(metricFullGame(data.full_game));
+  if (data.final_eval) metricsNode.appendChild(metricEval("最终评测", data.final_eval));
+  if (data.snapshot_eval) metricsNode.appendChild(metricEval("快照评选", data.snapshot_eval));
+  const acceptance = metricAcceptance(data.acceptance);
+  if (acceptance) metricsNode.appendChild(acceptance);
+}
+
+function renderArtifacts(data) {
+  artifactsCard.hidden = false;
+  clear(artifactsNode);
+  const rows = (data.artifacts || []).map((artifact) => {
+    if (!artifact.exists) return [artifact.name, "缺失", "—"];
+    const size = fmtSize(artifact.size_bytes || 0);
+    const status = artifact.count ? `存在（${artifact.count} 个）` : "存在";
+    return [artifact.name, status, size];
+  });
+  artifactsNode.appendChild(table(["产物", "状态", "大小"], rows, [2]));
+}
+
+function render(data) {
+  document.title = `AI 训练链进度：${data.run_id}`;
+  titleNode.textContent = `AI 训练链进度：${data.run_id}`;
+  metaNode.textContent = `${data.branch} · 开始 ${data.started_at || "—"} · 生成 ${data.generated_at}`;
+  setStatus(data.status);
+  renderOverview(data);
+  renderStages(data);
+  renderMetrics(data);
+  renderArtifacts(data);
+}
+
+async function refresh() {
+  try {
+    const response = await fetch(jsonUrl, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    render(data);
+    errorNode.hidden = true;
+    const time = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    refreshNode.textContent = `最后刷新 ${time} · 每 ${INTERVAL / 1000} 秒自动刷新`;
+  } catch (error) {
+    errorNode.hidden = false;
+    errorNode.textContent =
+      `无法加载 ${jsonUrl}：${error.message}。请用 make ai-chain-report-serve 打开页面；` +
+      `直接以 file:// 打开时浏览器会禁止读取本地 JSON。`;
+    refreshNode.textContent = `刷新失败 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })}`;
+  }
+}
+
+refresh();
+setInterval(() => {
+  if (!document.hidden) refresh();
+}, INTERVAL);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});
+</script>
+</body>
+</html>
