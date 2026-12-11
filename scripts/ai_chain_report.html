@@ -66,6 +66,9 @@
   .charts { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .charts .head { display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
   .chart-canvas { width: 100%; height: 340px; }
+  .chart-head { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .toggle input { accent-color: var(--accent); }
   .pill.stopped { color: var(--muted); }
   @media (max-width: 640px) {
     .side { text-align: left; justify-items: start; }
@@ -437,6 +440,7 @@ const SERIES_META = [
 let chartInstance = null;
 let chartSeries = {};
 let legendSelected = {};
+let normalizeAxis = false;
 
 function seriesMeta(key) {
   return SERIES_META.find(([name]) => name === key);
@@ -448,22 +452,46 @@ function buildChartOption(series) {
   const rounds = Array.from(new Set(points)).sort((a, b) => a - b);
   const byRound = {};
   metas.forEach(([key]) => {
-    const lookup = new Map(series[key].map(([x, y]) => [Number(x), Number(y)]));
-    byRound[key] = lookup;
+    byRound[key] = new Map(series[key].map(([x, y]) => [Number(x), Number(y)]));
   });
+  const normalise = (values) => {
+    const known = values.filter((value) => value !== null && value !== undefined);
+    if (!known.length) return values;
+    const min = Math.min(...known);
+    const max = Math.max(...known);
+    const span = max - min;
+    return values.map((value) => {
+      if (value === null || value === undefined) return null;
+      return span === 0 ? 0.5 : (value - min) / span;
+    });
+  };
+  const yAxis = {
+    type: "value",
+    axisLabel: { color: "#9aa3ad", fontSize: 11 },
+    splitLine: { lineStyle: { color: "#2b333b" } },
+    axisLine: { show: true, lineStyle: { color: "#2b333b" } },
+  };
+  if (normalizeAxis) {
+    yAxis.min = 0;
+    yAxis.max = 1;
+    yAxis.axisLabel.formatter = (value) => `${Math.round(value * 100)}%`;
+  }
   return {
     animation: false,
     tooltip: {
       trigger: "axis",
       formatter: (params) => {
-        const round = params.length ? params[0].axisValue : "";
+        const round = params.length ? Number(params[0].axisValue) : NaN;
         const rows = params
           .filter((item) => item.value !== null && item.value !== undefined)
           .map((item) => {
             const meta = SERIES_META.find(([, label]) => label === item.seriesName);
-            return `${item.marker}${item.seriesName}：${fmt(item.value, meta ? meta[3] : 2)}`;
+            const digits = meta ? meta[3] : 2;
+            const lookup = meta ? byRound[meta[0]] : null;
+            const raw = lookup && lookup.has(round) ? lookup.get(round) : item.value;
+            return `${item.marker}${item.seriesName}：${fmt(raw, digits)}`;
           });
-        return `第 ${round} 轮<br>${rows.join("<br>")}`;
+        return `第 ${params.length ? params[0].axisValue : ""} 轮<br>${rows.join("<br>")}`;
       },
     },
     legend: {
@@ -486,31 +514,46 @@ function buildChartOption(series) {
       axisLabel: { color: "#9aa3ad", fontSize: 11 },
       axisLine: { lineStyle: { color: "#2b333b" } },
     },
-    yAxis: {
-      type: "value",
-      axisLabel: { color: "#9aa3ad", fontSize: 11 },
-      splitLine: { lineStyle: { color: "#2b333b" } },
-      axisLine: { show: true, lineStyle: { color: "#2b333b" } },
-    },
-    series: metas.map(([key, label, color]) => ({
-      name: label,
-      type: "line",
-      showSymbol: false,
-      connectNulls: true,
-      emphasis: { focus: "series" },
-      lineStyle: { width: 1.6, color },
-      itemStyle: { color },
-      data: rounds.map((round) => {
+    yAxis,
+    series: metas.map(([key, label, color]) => {
+      const values = rounds.map((round) => {
         const value = byRound[key].get(round);
         return value === undefined ? null : value;
-      }),
-    })),
+      });
+      return {
+        name: label,
+        type: "line",
+        showSymbol: false,
+        connectNulls: true,
+        emphasis: { focus: "series" },
+        lineStyle: { width: 1.6, color },
+        itemStyle: { color },
+        data: normalizeAxis ? normalise(values) : values,
+      };
+    }),
   };
 }
 
 function ensureChartShell(series) {
   if (chartsNode.dataset.ready) return;
   clear(chartsNode);
+  const head = el("div", "chart-head");
+  const toggle = el("label", "toggle");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.id = "norm-toggle";
+  checkbox.checked = normalizeAxis;
+  checkbox.addEventListener("change", () => {
+    normalizeAxis = checkbox.checked;
+    if (chartInstance) {
+      chartInstance.setOption(buildChartOption(chartSeries), { notMerge: true });
+    }
+  });
+  toggle.appendChild(checkbox);
+  toggle.appendChild(document.createTextNode("纵轴归一化（每条曲线映射到自身最小–最大）"));
+  head.appendChild(toggle);
+  chartsNode.appendChild(head);
+
   const canvas = el("div", "chart-canvas");
   chartsNode.appendChild(canvas);
   if (typeof echarts === "undefined") {
