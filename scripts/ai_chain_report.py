@@ -29,7 +29,10 @@ import json
 import re
 import subprocess
 import sys
+import threading
+import time
 import webbrowser
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -963,7 +966,14 @@ def _write_outputs(
     return json_path, html_path, md_path
 
 
-def _serve(directory: Path, page: str, port: int, no_open: bool, prefix: str = "ai-chain-progress") -> int:
+def _serve(
+    directory: Path,
+    page: str,
+    port: int,
+    no_open: bool,
+    prefix: str = "ai-chain-progress",
+    regenerate: Callable[[], None] | None = None,
+) -> int:
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
     try:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
@@ -973,6 +983,18 @@ def _serve(directory: Path, page: str, port: int, no_open: bool, prefix: str = "
     url = f"http://127.0.0.1:{server.server_port}/{page}"
     print(f"打开：{url}")
     print(f"数据：http://127.0.0.1:{server.server_port}/{prefix}-*.json（页面每 {REFRESH_SECONDS} 秒刷新）")
+    if regenerate is not None:
+        print(f"采集：每 {REFRESH_SECONDS} 秒重新采集并改写 JSON，直到 Ctrl-C")
+
+        def loop() -> None:
+            while True:
+                time.sleep(REFRESH_SECONDS)
+                try:
+                    regenerate()
+                except Exception as error:  # noqa: BLE001 - 采集失败不能让服务退出
+                    print(f"采集失败：{error}", file=sys.stderr)
+
+        threading.Thread(target=loop, daemon=True).start()
     if not no_open:
         webbrowser.open(url)
     try:
@@ -1015,7 +1037,8 @@ def main(argv: list[str]) -> int:
         if not (run_dir / "run").is_dir():
             print(f"不是训练目录（缺少 run/）：{run_dir}", file=sys.stderr)
             return 2
-        data = _collect_run(root, run_dir, args.log.resolve() if args.log else None)
+        run_log = args.log.resolve() if args.log else None
+        data = _collect_run(root, run_dir, run_log)
         out_dir = args.out_dir or (root / "output" / "logs" / branch)
         json_path, html_path, md_path = _write_outputs(
             root, data["run_id"], data, out_dir, False, prefix="ai-run-progress"
@@ -1025,7 +1048,19 @@ def main(argv: list[str]) -> int:
         if md_path is not None:
             print(f"Markdown：{md_path}")
         if args.serve:
-            return _serve(out_dir, html_path.name, args.port, args.no_open, prefix="ai-run-progress")
+
+            def regenerate() -> None:
+                fresh = _collect_run(root, run_dir, run_log)
+                _write_outputs(root, fresh["run_id"], fresh, out_dir, False, prefix="ai-run-progress")
+
+            return _serve(
+                out_dir,
+                html_path.name,
+                args.port,
+                args.no_open,
+                prefix="ai-run-progress",
+                regenerate=regenerate,
+            )
         return 0
 
     runs_root = root / "output" / "ai-runs" / branch
@@ -1049,7 +1084,18 @@ def main(argv: list[str]) -> int:
         print(f"Markdown：{md_path}")
 
     if args.serve:
-        return _serve(out_dir, html_path.name, args.port, args.no_open)
+
+        def regenerate_chain() -> None:
+            fresh = _collect(root, run_id, branch, log, run_dir)
+            _write_outputs(root, run_id, fresh, out_dir, args.md)
+
+        return _serve(
+            out_dir,
+            html_path.name,
+            args.port,
+            args.no_open,
+            regenerate=regenerate_chain,
+        )
     return 0
 
 
