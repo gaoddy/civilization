@@ -27,7 +27,9 @@
 - 新增控件先补令牌与组件测试，再迁移调用点。
 - 校验入口：`make rattune-check`、`make card-viewer-check`。
 
+> 2026-12-11 起 Rattune 迁至独立仓库；`tools/rattune` 与 `make rattune-check` 不再存在，组件库改在新仓库执行 `make check`，见[决策 0014](0014-rattune-standalone-repo.md)。
+
 ## 相关文档
 
-- [Rattune](../current/technical/tools/rattune.md)
+- [决策 0014：Rattune 迁至独立仓库](0014-rattune-standalone-repo.md)
 - [卡牌查看工具](../current/technical/tools/card-viewer.md)

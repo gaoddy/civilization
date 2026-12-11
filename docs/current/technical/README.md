@@ -12,7 +12,6 @@
 | [Steam 接入](steam-integration.md) | 渠道抽象、Steam 登录与邀请、账号与绑定、成就契约、导出/签名/公证/上传入口 | `client/autoload/platform.gd`、`client/platform/`、`server/crates/room-service/src/{steam,phone_code,account,room,net}.rs`、`deploy/steam` |
 | [部署与接入](deployment/README.md) | platform Kubernetes 接入、Helm 清单、镜像与发布入口、健康检查、客户端连接方式 | `deploy/helm`、`server/Dockerfile`、`.dockerignore`、`Makefile` |
 | [卡牌查看工具](tools/card-viewer.md) | 开发期连接服务端浏览卡牌与卡面；服务端 `GET /cards/{id}/face`、macOS/iOS 构建入口与限制 | `tools/card-viewer`、`server/crates/room-service/src/faces.rs`、`make/tool.mk` |
-| [Rattune](tools/rattune.md) | Rune app 的组件系统：令牌、容器、控件、状态与校验入口 | `tools/rattune`、`make/tool.mk` |
 
 客户端为 Godot 4 + GDScript，服务端为 Rust；工程与部署事项已确定，遗留事项见 [v0.1 待确认事项](../../versions/v0.1/open-questions.md)。
 
