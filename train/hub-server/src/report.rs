@@ -53,8 +53,10 @@ fn metrics_summary(run_dir: &Path) -> MetricsSummary {
             }
         }
     }
-    summary.series = series
-        .into_iter()
+    // 按固定优先级输出，客户端取前几条画图时优先熵与名次优势。
+    summary.series = keys
+        .iter()
+        .filter_map(|key| series.remove(key).map(|points| (*key, points)))
         .map(|(name, points)| MetricSeries {
             name: name.to_string(),
             points,
