@@ -18,8 +18,11 @@ ADMIN_RUSTUP_TOOLCHAIN ?= 1.99.1
 admin-build:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server -p admin-app
 
+# 先 release 构建，再直接用产物启动：构建失败不会带起服务，启动也不再等编译；
+# 产物路径与客户端自动拉起所用的 `admin/target/release/admin-server` 一致。
 admin-server-run:
-	cd $(ADMIN_DIR) && cargo run --release -p admin-server --bin admin-server -- serve --repo-root $(CURDIR)
+	cd $(ADMIN_DIR) && cargo build --release -p admin-server --bin admin-server
+	cd $(ADMIN_DIR) && exec ./target/release/admin-server serve --repo-root $(CURDIR)
 
 admin-app-run:
 	cd $(ADMIN_DIR) && cargo run --release -p admin-app
