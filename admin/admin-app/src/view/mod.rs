@@ -6,14 +6,20 @@ mod cards;
 mod settings;
 mod train;
 
-use rattune::controls::{self, TabStyle};
-use rattune::{Tokens, navigation};
+use rattune::controls::{self, RattuneTabStyle};
+use rattune::{RattuneTokens, RattuneTokensCx, navigation};
 use rune::{Cx, El, col, row, text};
 
 use crate::state::{Module, State};
 
 pub fn view(state: &State, cx: &mut Cx<State>) -> El {
-    let t = Tokens::new(state.appearance.resolve(cx.system_dark()));
+    let t = RattuneTokens::new(state.appearance.resolve(cx.system_dark()));
+    // 组件从作用域读令牌；同一作用域跨帧复用，虚拟列表据此缓存行。
+    state.tokens.sync(t);
+    cx.with_scope(&state.tokens, |cx| shell(state, cx, &t))
+}
+
+fn shell(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
     let [top, right, bottom, left] = cx.safe_area();
     // macOS 的透明标题栏不提供安全区，给红绿灯留出固定高度。
     let top_inset = if cfg!(target_os = "ios") {
@@ -22,9 +28,9 @@ pub fn view(state: &State, cx: &mut Cx<State>) -> El {
         top.max(28.0)
     };
     let content = match state.module {
-        Module::Train => train::page(state, &t),
-        Module::Cards => cards::page(state, cx, &t),
-        Module::Settings => settings::page(state, &t),
+        Module::Train => train::page(state, t),
+        Module::Cards => cards::page(state, cx, t),
+        Module::Settings => settings::page(state, t),
     };
     if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
         row()
@@ -35,7 +41,7 @@ pub fn view(state: &State, cx: &mut Cx<State>) -> El {
             .pl(left)
             .pr(right)
             .fill(t.color.bg)
-            .child(sidebar(&t, state))
+            .child(sidebar(t, state))
             .child(col().grow(1.0).h_full().child(content))
     } else {
         col()
@@ -46,12 +52,12 @@ pub fn view(state: &State, cx: &mut Cx<State>) -> El {
             .pl(left)
             .pr(right)
             .fill(t.color.bg)
-            .child(module_bar(&t, state))
+            .child(module_bar(t, state))
             .child(col().w_full().grow(1.0).child(content))
     }
 }
 
-fn sidebar(t: &Tokens, state: &State) -> El {
+fn sidebar(t: &RattuneTokens, state: &State) -> El {
     let mut rail = col()
         .w(210.0)
         .h_full()
@@ -67,7 +73,6 @@ fn sidebar(t: &Tokens, state: &State) -> El {
     for module in Module::ALL {
         rail = rail.child(
             navigation::row_surface(
-                t,
                 state.module == module,
                 t.size.row,
                 t.comp.row_radius,
@@ -94,7 +99,7 @@ fn sidebar(t: &Tokens, state: &State) -> El {
     )
 }
 
-fn module_bar(t: &Tokens, state: &State) -> El {
+fn module_bar(t: &RattuneTokens, state: &State) -> El {
     col()
         .w_full()
         .padding(t.space.md)
@@ -113,12 +118,11 @@ fn module_bar(t: &Tokens, state: &State) -> El {
                 .child(connection_text(t, state)),
         )
         .child(controls::tab_bar(
-            t,
-            TabStyle::Fill,
+            RattuneTabStyle::Fill,
             Module::ALL
                 .into_iter()
                 .map(|module| {
-                    controls::TabItem::new(
+                    controls::RattuneTabItem::new(
                         module.label(),
                         state.module == module,
                         move |state: &mut State| state.set_module(module),
@@ -128,7 +132,7 @@ fn module_bar(t: &Tokens, state: &State) -> El {
         ))
 }
 
-fn connection_text(t: &Tokens, state: &State) -> El {
+fn connection_text(t: &RattuneTokens, state: &State) -> El {
     if state.connected {
         text("● 已连接").font(t.text.label).color(t.color.accent)
     } else {

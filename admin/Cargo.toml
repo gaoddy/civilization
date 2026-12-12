@@ -20,8 +20,8 @@ await_holding_lock = "deny"
 
 # Rune 的宿主依赖必须与 Rune 自身 pin 到同一 rev，见 Rune README「Add it」。
 [patch.crates-io]
-naga = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
-winit = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }

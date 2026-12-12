@@ -4,6 +4,7 @@
 
 use std::time::{Duration, Instant};
 
+use rattune::{RattuneTokens, RattuneTokensScope};
 use rune::{AppHandle, ColorScheme, Pixels, TextEdit};
 use serde_json::{Value, json};
 
@@ -175,6 +176,8 @@ pub struct State {
     pub module: Module,
     /// 界面外观；三档，默认跟随系统，不持久化。
     pub appearance: Appearance,
+    /// 组件令牌作用域：跨帧复用后，其下的虚拟列表与 memo 才能按 id 缓存。
+    pub tokens: RattuneTokensScope,
     pub tab: Tab,
     pub server: TextEdit,
     pub token: TextEdit,
@@ -242,6 +245,7 @@ impl Default for State {
             handle: None,
             module: Module::Train,
             appearance: Appearance::System,
+            tokens: RattuneTokensScope::new(RattuneTokens::new(true)),
             tab: Tab::Runs,
             server: TextEdit::new("http://127.0.0.1:8790"),
             token: TextEdit::new(""),

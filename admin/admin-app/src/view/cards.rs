@@ -1,8 +1,8 @@
 //! 卡牌查看界面：桌面保留多列控制台，手机按方向提供列表下钻、底部抽屉与横向翻卡。
 
-use rattune::Tokens;
-use rattune::controls::{self, ControlSize, TabStyle};
-use rattune::feedback::{self, Tone};
+use rattune::RattuneTokens;
+use rattune::controls::{self, RattuneControlSize, RattuneTabStyle};
+use rattune::feedback::{self, RattuneTone};
 use rattune::layout;
 use rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, row, text};
 use serde_json::Value;
@@ -39,7 +39,7 @@ struct Viewport {
     keyboard: f32,
 }
 
-pub fn page(s: &State, cx: &mut Cx<State>, t: &Tokens) -> El {
+pub fn page(s: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
     let [top, right, bottom, left] = cx.safe_area();
     let (width, height) = cx.window_size();
     let keyboard = cx.keyboard_inset();
@@ -70,7 +70,7 @@ pub fn page(s: &State, cx: &mut Cx<State>, t: &Tokens) -> El {
 // 桌面：现有多列控制台
 // ---------------------------------------------------------------------------
 
-fn desktop(s: &State, t: &Tokens, top: f32, right: f32, bottom: f32, left: f32) -> El {
+fn desktop(s: &State, t: &RattuneTokens, top: f32, right: f32, bottom: f32, left: f32) -> El {
     let body = match s.cards_tab {
         CardTab::Cards => cards_page(s, t, true),
         CardTab::Skills => skills_page(s, t, true),
@@ -96,42 +96,38 @@ fn desktop(s: &State, t: &Tokens, top: f32, right: f32, bottom: f32, left: f32) 
         .child(body)
 }
 
-fn tabs(s: &State, t: &Tokens) -> El {
+fn tabs(s: &State, t: &RattuneTokens) -> El {
     row()
         .gap(t.space.sm)
         .child(
             controls::tab(
-                t,
                 "卡牌",
                 s.cards_tab == CardTab::Cards,
-                TabStyle::Compact,
+                RattuneTabStyle::Compact,
                 |s: &mut State| s.cards_switch_tab(CardTab::Cards),
             )
             .key("tab-cards"),
         )
         .child(
             controls::tab(
-                t,
                 "技能",
                 s.cards_tab == CardTab::Skills,
-                TabStyle::Compact,
+                RattuneTabStyle::Compact,
                 |s: &mut State| s.cards_switch_tab(CardTab::Skills),
             )
             .key("tab-skills"),
         )
 }
 
-fn status_line(s: &State, t: &Tokens, wide: bool) -> El {
+fn status_line(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let (message, tone) = status_text(s, wide);
-    feedback::status(t, message, tone, 1)
-        .grow(1.0)
-        .pl(t.space.lg)
+    feedback::status(message, tone, 1).grow(1.0).pl(t.space.lg)
 }
 
-fn status_text(s: &State, wide: bool) -> (String, Tone) {
+fn status_text(s: &State, wide: bool) -> (String, RattuneTone) {
     match &s.cards_error {
-        Some(error) => (format!("错误：{error}"), Tone::Error),
-        None if wide => (s.cards_status.clone(), Tone::Muted),
+        Some(error) => (format!("错误：{error}"), RattuneTone::Error),
+        None if wide => (s.cards_status.clone(), RattuneTone::Muted),
         None => {
             let cards = s
                 .card_total
@@ -139,18 +135,17 @@ fn status_text(s: &State, wide: bool) -> (String, Tone) {
             let skills = s
                 .skill_total
                 .map_or_else(|| "…".to_string(), |total| format!("{total}技"));
-            (format!("{cards} · {skills}"), Tone::Muted)
+            (format!("{cards} · {skills}"), RattuneTone::Muted)
         }
     }
 }
 
-fn cards_page(s: &State, t: &Tokens, wide: bool) -> El {
+fn cards_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let search = controls::text_field(
-        t,
         &s.card_query,
         "搜索卡牌",
         "按 id 或中文名搜索",
-        ControlSize::Compact,
+        RattuneControlSize::Compact,
         |s: &mut State| {
             s.cards_reload_cards();
             &mut s.card_query
@@ -179,7 +174,7 @@ fn cards_page(s: &State, t: &Tokens, wide: bool) -> El {
         .gap(t.space.sm)
         .child(list_header(wide, "名称", "id", "费 · 攻/血", t))
         .child(
-            layout::scroll(t)
+            layout::scroll()
                 .key("card-list-scroll")
                 .child(card_list(s, t, wide)),
         );
@@ -194,10 +189,10 @@ fn cards_page(s: &State, t: &Tokens, wide: bool) -> El {
         .grow(1.0)
         .gap(t.space.md)
         .child(toolbar)
-        .child(layout::split(t, left, card_detail_pane(s, t, wide), wide))
+        .child(layout::split(left, card_detail_pane(s, t, wide), wide))
 }
 
-fn filter_chips(s: &State, t: &Tokens) -> El {
+fn filter_chips(s: &State, t: &RattuneTokens) -> El {
     let type_value = s.card_filters.card_type;
     let scientist = s.card_filters.scientist;
     let shop = s.card_filters.in_shop_pool;
@@ -215,7 +210,6 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
         .gap(t.space.sm)
         .scroll_x()
         .child(controls::chip(
-            t,
             "全部",
             type_value.is_none(),
             false,
@@ -225,7 +219,6 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             "随从",
             type_value == Some("minion"),
             false,
@@ -235,7 +228,6 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             "效果",
             type_value == Some("effect"),
             false,
@@ -245,7 +237,6 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             scientist_label,
             scientist.is_some(),
             false,
@@ -255,7 +246,6 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             shop_label,
             shop.is_some(),
             false,
@@ -266,7 +256,7 @@ fn filter_chips(s: &State, t: &Tokens) -> El {
         ))
 }
 
-fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &Tokens) -> El {
+fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &RattuneTokens) -> El {
     let mut header = row()
         .w_full()
         .gap(t.space.md)
@@ -294,7 +284,7 @@ fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &Tokens) -> El 
     )
 }
 
-fn card_list(s: &State, t: &Tokens, wide: bool) -> El {
+fn card_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let t = *t;
     col()
         .key("card-rows")
@@ -314,20 +304,17 @@ fn card_list(s: &State, t: &Tokens, wide: bool) -> El {
                 let stats = card_stats(item);
                 let selected = s.selected_card.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                let mut line = controls::row_surface(
-                    &t,
-                    selected,
-                    ROW_H,
-                    t.radius.row,
-                    move |s: &mut State| s.cards_select_card(&press_id),
-                )
-                .child(
-                    text(name)
-                        .font(t.text.body)
-                        .color(t.color.text)
-                        .grow(1.0)
-                        .max_lines(1),
-                );
+                let mut line =
+                    controls::row_surface(selected, ROW_H, t.radius.row, move |s: &mut State| {
+                        s.cards_select_card(&press_id)
+                    })
+                    .child(
+                        text(name)
+                            .font(t.text.body)
+                            .color(t.color.text)
+                            .grow(1.0)
+                            .max_lines(1),
+                    );
                 if wide {
                     line = line.child(
                         text(id)
@@ -352,7 +339,7 @@ fn card_stats(item: &Value) -> String {
     }
 }
 
-fn card_detail_pane(s: &State, t: &Tokens, wide: bool) -> El {
+fn card_detail_pane(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let face_size = if wide { (96.0, 118.0) } else { (76.0, 94.0) };
     let face = face_el(s, t, face_size.0, face_size.1);
 
@@ -378,19 +365,19 @@ fn card_detail_pane(s: &State, t: &Tokens, wide: bool) -> El {
             DetailTab::Json => json_block(&s.card_detail_json, t),
         });
     } else if s.selected_card.is_some() {
-        body = body.child(feedback::placeholder(t, "加载详情…"));
+        body = body.child(feedback::placeholder("加载详情…"));
     } else {
-        body = body.child(detail_hint(s, "卡牌", t));
+        body = body.child(detail_hint(s, "卡牌"));
     }
 
-    layout::scroll(t).child(body)
+    layout::scroll().child(body)
 }
 
 fn card_header(
     card: &Value,
     id: &str,
     s: &State,
-    t: &Tokens,
+    t: &RattuneTokens,
     face: El,
     skill_count: usize,
     wide: bool,
@@ -421,7 +408,7 @@ fn card_header(
     row().w_full().gap(t.space.lg).child(face).child(meta)
 }
 
-fn stat_chips(card: &Value, skill_count: usize, t: &Tokens) -> El {
+fn stat_chips(card: &Value, skill_count: usize, t: &RattuneTokens) -> El {
     let cost = api::display_field(card, "display_cost");
     let attack = api::display_field(card, "attack");
     let health = api::display_field(card, "health");
@@ -434,7 +421,7 @@ fn stat_chips(card: &Value, skill_count: usize, t: &Tokens) -> El {
         format!("级 {level}"),
         format!("技能 {skill_count}"),
     ] {
-        chips = chips.child(controls::badge(t, label));
+        chips = chips.child(controls::badge(label));
     }
     chips
 }
@@ -442,7 +429,7 @@ fn stat_chips(card: &Value, skill_count: usize, t: &Tokens) -> El {
 fn detail_tabs(
     current: DetailTab,
     page: CardTab,
-    t: &Tokens,
+    t: &RattuneTokens,
     on_pick: impl Fn(&mut State, DetailTab) + Copy + 'static,
 ) -> El {
     let second = match page {
@@ -453,48 +440,41 @@ fn detail_tabs(
         .gap(t.space.sm)
         .child(
             controls::tab(
-                t,
                 "概览",
                 current == DetailTab::Overview,
-                TabStyle::Compact,
+                RattuneTabStyle::Compact,
                 move |s: &mut State| on_pick(s, DetailTab::Overview),
             )
             .key("detail-overview"),
         )
         .child(
             controls::tab(
-                t,
                 second.0,
                 current == DetailTab::Skills,
-                TabStyle::Compact,
+                RattuneTabStyle::Compact,
                 move |s: &mut State| on_pick(s, second.1),
             )
             .key(second.2),
         )
         .child(
             controls::tab(
-                t,
                 "JSON",
                 current == DetailTab::Json,
-                TabStyle::Compact,
+                RattuneTabStyle::Compact,
                 move |s: &mut State| on_pick(s, DetailTab::Json),
             )
             .key("detail-json"),
         )
 }
 
-fn card_overview(card: &Value, t: &Tokens) -> El {
+fn card_overview(card: &Value, t: &RattuneTokens) -> El {
     let mut body = col().w_full().gap(t.space.xs);
     for (label, key) in CARD_FIELDS {
-        body = body.child(feedback::field_row(
-            t,
-            label,
-            &api::display_field(card, key),
-        ));
+        body = body.child(feedback::field_row(label, &api::display_field(card, key)));
     }
-    body = body.child(feedback::field_row(t, "玩法", &api::play_text(card)));
+    body = body.child(feedback::field_row("玩法", &api::play_text(card)));
     if let Some(introduction) = card.get("introduction").and_then(Value::as_str) {
-        body = body.child(feedback::section_title(t, "英雄介绍")).child(
+        body = body.child(feedback::section_title("英雄介绍")).child(
             text(introduction.to_string())
                 .font(t.text.body)
                 .color(t.color.text)
@@ -504,9 +484,9 @@ fn card_overview(card: &Value, t: &Tokens) -> El {
     body
 }
 
-fn card_skills(skills: &[Value], t: &Tokens) -> El {
+fn card_skills(skills: &[Value], t: &RattuneTokens) -> El {
     if skills.is_empty() {
-        return feedback::placeholder(t, "该卡没有技能。");
+        return feedback::placeholder("该卡没有技能。");
     }
     let mut body = col().w_full().gap(t.space.sm);
     for skill in skills {
@@ -515,13 +495,12 @@ fn card_skills(skills: &[Value], t: &Tokens) -> El {
     body
 }
 
-fn skills_page(s: &State, t: &Tokens, wide: bool) -> El {
+fn skills_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let search = controls::text_field(
-        t,
         &s.skill_query,
         "搜索技能",
         "按 id、中文名或文本搜索",
-        ControlSize::Compact,
+        RattuneControlSize::Compact,
         |s: &mut State| {
             s.cards_reload_skills();
             &mut s.skill_query
@@ -534,7 +513,7 @@ fn skills_page(s: &State, t: &Tokens, wide: bool) -> El {
         .gap(t.space.sm)
         .child(list_header(wide, "名称", "id", "关键词", t))
         .child(
-            layout::scroll(t)
+            layout::scroll()
                 .key("skill-list-scroll")
                 .child(skill_list(s, t, wide)),
         );
@@ -554,10 +533,10 @@ fn skills_page(s: &State, t: &Tokens, wide: bool) -> El {
         .grow(1.0)
         .gap(t.space.md)
         .child(search_row)
-        .child(layout::split(t, left, skill_detail_pane(s, t), wide))
+        .child(layout::split(left, skill_detail_pane(s, t), wide))
 }
 
-fn skill_list(s: &State, t: &Tokens, wide: bool) -> El {
+fn skill_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
     let t = *t;
     col()
         .key("skill-rows")
@@ -577,20 +556,17 @@ fn skill_list(s: &State, t: &Tokens, wide: bool) -> El {
                 let keyword = api::display_field(item, "keyword");
                 let selected = s.selected_skill.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                let mut line = controls::row_surface(
-                    &t,
-                    selected,
-                    ROW_H,
-                    t.radius.row,
-                    move |s: &mut State| s.cards_select_skill(&press_id),
-                )
-                .child(
-                    text(name)
-                        .font(t.text.body)
-                        .color(t.color.text)
-                        .grow(1.0)
-                        .max_lines(1),
-                );
+                let mut line =
+                    controls::row_surface(selected, ROW_H, t.radius.row, move |s: &mut State| {
+                        s.cards_select_skill(&press_id)
+                    })
+                    .child(
+                        text(name)
+                            .font(t.text.body)
+                            .color(t.color.text)
+                            .grow(1.0)
+                            .max_lines(1),
+                    );
                 if wide {
                     line = line.child(
                         text(id)
@@ -611,7 +587,7 @@ fn skill_list(s: &State, t: &Tokens, wide: bool) -> El {
         )
 }
 
-fn skill_detail_pane(s: &State, t: &Tokens) -> El {
+fn skill_detail_pane(s: &State, t: &RattuneTokens) -> El {
     let mut body = col().key("skill-detail").w_full().gap(t.space.md);
     if let Some(detail) = &s.skill_detail {
         let skill = detail.get("skill").unwrap_or(detail);
@@ -630,18 +606,18 @@ fn skill_detail_pane(s: &State, t: &Tokens) -> El {
         header = header.child(
             row()
                 .gap(t.space.sm)
-                .child(controls::badge(
-                    t,
-                    format!("关键词 {}", api::display_field(skill, "keyword")),
-                ))
-                .child(controls::badge(
-                    t,
-                    format!("费用 {}", api::display_field(skill, "cost")),
-                ))
-                .child(controls::badge(
-                    t,
-                    format!("每回合 {}", api::display_field(skill, "uses_per_turn")),
-                )),
+                .child(controls::badge(format!(
+                    "关键词 {}",
+                    api::display_field(skill, "keyword")
+                )))
+                .child(controls::badge(format!(
+                    "费用 {}",
+                    api::display_field(skill, "cost")
+                )))
+                .child(controls::badge(format!(
+                    "每回合 {}",
+                    api::display_field(skill, "uses_per_turn")
+                ))),
         );
         body = body.child(header);
         body = body.child(detail_tabs(
@@ -656,15 +632,15 @@ fn skill_detail_pane(s: &State, t: &Tokens) -> El {
             DetailTab::Json => json_block(&s.skill_detail_json, t),
         });
     } else if s.selected_skill.is_some() {
-        body = body.child(feedback::placeholder(t, "加载详情…"));
+        body = body.child(feedback::placeholder("加载详情…"));
     } else {
-        body = body.child(detail_hint(s, "技能", t));
+        body = body.child(detail_hint(s, "技能"));
     }
 
-    layout::scroll(t).child(body)
+    layout::scroll().child(body)
 }
 
-fn skill_overview(skill: &Value, detail: &Value, t: &Tokens) -> El {
+fn skill_overview(skill: &Value, detail: &Value, t: &RattuneTokens) -> El {
     let mut body = col().w_full().gap(t.space.sm);
     let plain = api::text_field(skill, "text");
     if !plain.is_empty() {
@@ -688,7 +664,7 @@ fn skill_overview(skill: &Value, detail: &Value, t: &Tokens) -> El {
     if let Some(cards) = detail.get("cards").and_then(Value::as_array)
         && !cards.is_empty()
     {
-        body = body.child(feedback::section_title(t, "引用卡牌"));
+        body = body.child(feedback::section_title("引用卡牌"));
         for card in cards {
             let card_id = api::text_field(card, "id");
             let press_id = card_id.clone();
@@ -703,30 +679,30 @@ fn skill_overview(skill: &Value, detail: &Value, t: &Tokens) -> El {
     body
 }
 
-fn skill_effects(skill: &Value, t: &Tokens) -> El {
+fn skill_effects(skill: &Value, t: &RattuneTokens) -> El {
     match skill.get("effects") {
         Some(effects) => json_block(&api::pretty(effects), t),
-        None => feedback::placeholder(t, "该技能没有效果数据。"),
+        None => feedback::placeholder("该技能没有效果数据。"),
     }
 }
 
-fn json_block(json: &str, t: &Tokens) -> El {
+fn json_block(json: &str, t: &RattuneTokens) -> El {
     text(json.to_string())
         .font(t.text.mono.mono())
         .color(t.color.muted)
         .wrap_anywhere()
 }
 
-fn detail_hint(s: &State, kind: &str, t: &Tokens) -> El {
+fn detail_hint(s: &State, kind: &str) -> El {
     let message = if s.cards_connected_base.is_some() {
         format!("没有匹配的{kind}。")
     } else {
         format!("连接服务器后，在左侧选择一张{kind}。")
     };
-    feedback::placeholder(t, message)
+    feedback::placeholder(message)
 }
 
-fn skill_block(skill: &Value, t: &Tokens) -> El {
+fn skill_block(skill: &Value, t: &RattuneTokens) -> El {
     let mut block = col()
         .w_full()
         .gap(t.space.xs)
@@ -787,7 +763,7 @@ fn skill_block(skill: &Value, t: &Tokens) -> El {
 // 手机：壳层、列表与共用控件
 // ---------------------------------------------------------------------------
 
-fn phone(s: &State, t: &Tokens, vp: Viewport) -> El {
+fn phone(s: &State, t: &RattuneTokens, vp: Viewport) -> El {
     let Viewport {
         top,
         right,
@@ -799,12 +775,12 @@ fn phone(s: &State, t: &Tokens, vp: Viewport) -> El {
     } = vp;
     let bottom_pad = bottom.max(keyboard);
 
-    let mut shell = layout::screen(t)
+    let mut shell = layout::screen()
         .pt(top + t.space.md)
         .pr(right + pad)
         .pb(bottom_pad + t.space.md)
         .pl(left + pad)
-        .child(phone_top(s, t));
+        .child(phone_top(s));
     if s.cards_tab == CardTab::Cards {
         shell = shell.child(phone_filter_chips(s, t));
     }
@@ -823,7 +799,7 @@ fn phone(s: &State, t: &Tokens, vp: Viewport) -> El {
     detail_layer(s, root, t, vp)
 }
 
-fn phone_top(s: &State, t: &Tokens) -> El {
+fn phone_top(s: &State) -> El {
     let (placeholder, is_cards) = match s.cards_tab {
         CardTab::Cards => ("搜索卡牌…", true),
         CardTab::Skills => ("搜索技能…", false),
@@ -833,11 +809,10 @@ fn phone_top(s: &State, t: &Tokens) -> El {
         CardTab::Skills => &s.skill_query,
     };
     let search = controls::text_field(
-        t,
         field,
         placeholder,
         placeholder,
-        ControlSize::Touch,
+        RattuneControlSize::Touch,
         move |s: &mut State| {
             if is_cards {
                 s.cards_reload_cards();
@@ -851,20 +826,20 @@ fn phone_top(s: &State, t: &Tokens) -> El {
     .key("phone-search")
     .grow(1.0);
 
-    let settings = controls::icon_button(t, "⋯", "设置", |s: &mut State| {
+    let settings = controls::icon_button("⋯", "设置", |s: &mut State| {
         s.set_module(Module::Settings)
     })
     .key("phone-settings");
 
-    layout::bar(t).child(search).child(settings)
+    layout::bar().child(search).child(settings)
 }
 
-fn phone_status(s: &State, t: &Tokens) -> El {
+fn phone_status(s: &State, t: &RattuneTokens) -> El {
     let (message, tone) = match &s.cards_error {
-        Some(error) => (format!("错误：{error}"), Tone::Error),
-        None if s.cards_loading => ("加载中…".to_string(), Tone::Muted),
+        Some(error) => (format!("错误：{error}"), RattuneTone::Error),
+        None if s.cards_loading => ("加载中…".to_string(), RattuneTone::Muted),
         None if s.cards_connected_base.is_none() => {
-            ("未连接 · 右上角设置服务器".to_string(), Tone::Muted)
+            ("未连接 · 右上角设置服务器".to_string(), RattuneTone::Muted)
         }
         None => {
             let cards = s
@@ -873,20 +848,20 @@ fn phone_status(s: &State, t: &Tokens) -> El {
             let skills = s
                 .skill_total
                 .map_or_else(|| "…".to_string(), |total| format!("{total} 技"));
-            (format!("{cards} · {skills}"), Tone::Muted)
+            (format!("{cards} · {skills}"), RattuneTone::Muted)
         }
     };
-    feedback::status(t, message, tone, 2).min_h(t.space.xl)
+    feedback::status(message, tone, 2).min_h(t.space.xl)
 }
 
-fn phone_body(s: &State, t: &Tokens) -> El {
+fn phone_body(s: &State, t: &RattuneTokens) -> El {
     match s.cards_tab {
         CardTab::Cards => phone_list(s, t, true),
         CardTab::Skills => phone_list(s, t, false),
     }
 }
 
-fn phone_list(s: &State, t: &Tokens, cards: bool) -> El {
+fn phone_list(s: &State, t: &RattuneTokens, cards: bool) -> El {
     let (items, empty) = match cards {
         true => (s.card_items.len(), "没有匹配的卡牌。"),
         false => (s.skill_items.len(), "没有匹配的技能。"),
@@ -899,7 +874,7 @@ fn phone_list(s: &State, t: &Tokens, cards: bool) -> El {
         } else {
             "未连接服务器。"
         };
-        return feedback::empty_state(t, message);
+        return feedback::empty_state(message);
     }
 
     let t = *t;
@@ -913,7 +888,7 @@ fn phone_list(s: &State, t: &Tokens, cards: bool) -> El {
     } else {
         "phone-skill-rows"
     };
-    layout::scroll(&t).key(scroll_key).child(
+    layout::scroll().key(scroll_key).child(
         col()
             .key(rows_key)
             .w_full()
@@ -933,16 +908,16 @@ fn phone_list(s: &State, t: &Tokens, cards: bool) -> El {
                 },
                 move |s: &State, index| {
                     if cards {
-                        phone_card_row(s, &t, index)
+                        phone_card_row(s, index)
                     } else {
-                        phone_skill_row(s, &t, index)
+                        phone_skill_row(s, index)
                     }
                 },
             ),
     )
 }
 
-fn phone_card_row(s: &State, t: &Tokens, index: usize) -> El {
+fn phone_card_row(s: &State, index: usize) -> El {
     let item = &s.card_items[index];
     let id = api::text_field(item, "id");
     let name = api::text_field(item, "name");
@@ -957,7 +932,6 @@ fn phone_card_row(s: &State, t: &Tokens, index: usize) -> El {
     let stats = card_stats(item);
 
     controls::list_row(
-        t,
         &name,
         &meta,
         &stats,
@@ -967,7 +941,7 @@ fn phone_card_row(s: &State, t: &Tokens, index: usize) -> El {
     )
 }
 
-fn phone_skill_row(s: &State, t: &Tokens, index: usize) -> El {
+fn phone_skill_row(s: &State, index: usize) -> El {
     let item = &s.skill_items[index];
     let id = api::text_field(item, "id");
     let name = api::text_field(item, "name");
@@ -979,39 +953,37 @@ fn phone_skill_row(s: &State, t: &Tokens, index: usize) -> El {
         api::display_field(item, "cost"),
     );
 
-    controls::list_row(t, &name, &meta, "", selected, true, move |s: &mut State| {
+    controls::list_row(&name, &meta, "", selected, true, move |s: &mut State| {
         s.cards_open_skill_detail(&press_id)
     })
 }
 
-fn phone_tab_bar(s: &State, t: &Tokens) -> El {
+fn phone_tab_bar(s: &State, t: &RattuneTokens) -> El {
     row()
         .w_full()
         .h(t.size.tab_bar)
         .gap(t.space.sm)
         .child(
             controls::tab(
-                t,
                 "卡牌",
                 s.cards_tab == CardTab::Cards,
-                TabStyle::Fill,
+                RattuneTabStyle::Fill,
                 |s: &mut State| s.cards_switch_tab(CardTab::Cards),
             )
             .key("phone-tab-cards"),
         )
         .child(
             controls::tab(
-                t,
                 "技能",
                 s.cards_tab == CardTab::Skills,
-                TabStyle::Fill,
+                RattuneTabStyle::Fill,
                 |s: &mut State| s.cards_switch_tab(CardTab::Skills),
             )
             .key("phone-tab-skills"),
         )
 }
 
-fn phone_filter_chips(s: &State, t: &Tokens) -> El {
+fn phone_filter_chips(s: &State, t: &RattuneTokens) -> El {
     let type_value = s.card_filters.card_type;
     let scientist = s.card_filters.scientist;
     let shop = s.card_filters.in_shop_pool;
@@ -1030,7 +1002,6 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
         .gap(t.space.sm)
         .scroll_x()
         .child(controls::chip(
-            t,
             "全部",
             type_value.is_none(),
             true,
@@ -1040,7 +1011,6 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             "随从",
             type_value == Some("minion"),
             true,
@@ -1050,7 +1020,6 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             "效果",
             type_value == Some("effect"),
             true,
@@ -1060,7 +1029,6 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             scientist_label,
             scientist.is_some(),
             true,
@@ -1070,7 +1038,6 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
             },
         ))
         .child(controls::chip(
-            t,
             shop_label,
             shop.is_some(),
             true,
@@ -1085,7 +1052,7 @@ fn phone_filter_chips(s: &State, t: &Tokens) -> El {
 // 方向 A：全屏详情 + 左缘右滑返回
 // ---------------------------------------------------------------------------
 
-fn detail_layer(s: &State, mut root: El, t: &Tokens, vp: Viewport) -> El {
+fn detail_layer(s: &State, mut root: El, t: &RattuneTokens, vp: Viewport) -> El {
     let Viewport { width, height, .. } = vp;
     let detail_x = match s.cards_detail_drag {
         Some(x) => x,
@@ -1126,7 +1093,7 @@ fn detail_layer(s: &State, mut root: El, t: &Tokens, vp: Viewport) -> El {
     root
 }
 
-fn detail_page(s: &State, t: &Tokens, vp: Viewport) -> El {
+fn detail_page(s: &State, t: &RattuneTokens, vp: Viewport) -> El {
     let Viewport {
         height,
         top,
@@ -1137,9 +1104,9 @@ fn detail_page(s: &State, t: &Tokens, vp: Viewport) -> El {
         inner_w,
         ..
     } = vp;
-    let bar = layout::bar(t)
+    let bar = layout::bar()
         .child(
-            controls::icon_button(t, "‹", "返回", |s: &mut State| s.cards_close_detail())
+            controls::icon_button("‹", "返回", |s: &mut State| s.cards_close_detail())
                 .key("detail-back"),
         )
         .child(
@@ -1153,7 +1120,6 @@ fn detail_page(s: &State, t: &Tokens, vp: Viewport) -> El {
             .grow(1.0),
         )
         .child(controls::icon_button(
-            t,
             "⋯",
             "设置服务器",
             |s: &mut State| {
@@ -1172,13 +1138,13 @@ fn detail_page(s: &State, t: &Tokens, vp: Viewport) -> El {
         .gap(t.space.md)
         .fill(t.color.bg)
         .child(bar)
-        .child(layout::scroll(t).child(match s.cards_tab {
+        .child(layout::scroll().child(match s.cards_tab {
             CardTab::Cards => card_phone_detail(s, t, inner_w),
             CardTab::Skills => skill_phone_detail(s, t),
         }))
 }
 
-fn card_phone_detail(s: &State, t: &Tokens, inner_w: f32) -> El {
+fn card_phone_detail(s: &State, t: &RattuneTokens, inner_w: f32) -> El {
     let mut body = col().w_full().gap(t.space.md).pb(t.space.xl);
     let face_h = inner_w * 584.0 / 448.0;
     body = body.child(face_el(s, t, inner_w, face_h));
@@ -1203,19 +1169,16 @@ fn card_phone_detail(s: &State, t: &Tokens, inner_w: f32) -> El {
             DetailTab::Json => json_block(&s.card_detail_json, t),
         });
     } else {
-        body = body.child(feedback::placeholder(
-            t,
-            if s.selected_card.is_some() {
-                "加载详情…"
-            } else {
-                "选择一张卡牌。"
-            },
-        ));
+        body = body.child(feedback::placeholder(if s.selected_card.is_some() {
+            "加载详情…"
+        } else {
+            "选择一张卡牌。"
+        }));
     }
     body
 }
 
-fn skill_phone_detail(s: &State, t: &Tokens) -> El {
+fn skill_phone_detail(s: &State, t: &RattuneTokens) -> El {
     let mut body = col().w_full().gap(t.space.md).pb(t.space.xl);
     if let Some(detail) = &s.skill_detail {
         let skill = detail.get("skill").unwrap_or(detail);
@@ -1232,19 +1195,16 @@ fn skill_phone_detail(s: &State, t: &Tokens) -> El {
             DetailTab::Json => json_block(&s.skill_detail_json, t),
         });
     } else {
-        body = body.child(feedback::placeholder(
-            t,
-            if s.selected_skill.is_some() {
-                "加载详情…"
-            } else {
-                "选择一个技能。"
-            },
-        ));
+        body = body.child(feedback::placeholder(if s.selected_skill.is_some() {
+            "加载详情…"
+        } else {
+            "选择一个技能。"
+        }));
     }
     body
 }
 
-fn phone_card_heading(card: &Value, s: &State, t: &Tokens, skill_count: usize) -> El {
+fn phone_card_heading(card: &Value, s: &State, t: &RattuneTokens, skill_count: usize) -> El {
     let name = api::text_field(card, "name");
     let id = api::text_field(card, "id");
     let mut body = col()
@@ -1266,7 +1226,7 @@ fn phone_card_heading(card: &Value, s: &State, t: &Tokens, skill_count: usize) -
     body
 }
 
-fn phone_skill_heading(skill: &Value, s: &State, t: &Tokens) -> El {
+fn phone_skill_heading(skill: &Value, s: &State, t: &RattuneTokens) -> El {
     let name = api::text_field(skill, "name");
     let id = api::text_field(skill, "id");
     col()
@@ -1287,25 +1247,25 @@ fn phone_skill_heading(skill: &Value, s: &State, t: &Tokens) -> El {
         .child(
             row()
                 .gap(t.space.sm)
-                .child(controls::badge(
-                    t,
-                    format!("关键词 {}", api::display_field(skill, "keyword")),
-                ))
-                .child(controls::badge(
-                    t,
-                    format!("费用 {}", api::display_field(skill, "cost")),
-                ))
-                .child(controls::badge(
-                    t,
-                    format!("每回合 {}", api::display_field(skill, "uses_per_turn")),
-                )),
+                .child(controls::badge(format!(
+                    "关键词 {}",
+                    api::display_field(skill, "keyword")
+                )))
+                .child(controls::badge(format!(
+                    "费用 {}",
+                    api::display_field(skill, "cost")
+                )))
+                .child(controls::badge(format!(
+                    "每回合 {}",
+                    api::display_field(skill, "uses_per_turn")
+                ))),
         )
 }
 
 fn phone_detail_tabs(
     current: DetailTab,
     page: CardTab,
-    t: &Tokens,
+    t: &RattuneTokens,
     on_pick: impl Fn(&mut State, DetailTab) + Copy + 'static,
 ) -> El {
     let second = match page {
@@ -1316,24 +1276,21 @@ fn phone_detail_tabs(
         .w_full()
         .gap(t.space.sm)
         .child(controls::tab(
-            t,
             "概览",
             current == DetailTab::Overview,
-            TabStyle::Fill,
+            RattuneTabStyle::Fill,
             move |s: &mut State| on_pick(s, DetailTab::Overview),
         ))
         .child(controls::tab(
-            t,
             second.0,
             current == DetailTab::Skills,
-            TabStyle::Fill,
+            RattuneTabStyle::Fill,
             move |s: &mut State| on_pick(s, second.1),
         ))
         .child(controls::tab(
-            t,
             "JSON",
             current == DetailTab::Json,
-            TabStyle::Fill,
+            RattuneTabStyle::Fill,
             move |s: &mut State| on_pick(s, DetailTab::Json),
         ))
 }
@@ -1342,7 +1299,7 @@ fn phone_detail_tabs(
 // 设置层与共用小件
 // ---------------------------------------------------------------------------
 
-fn face_el(s: &State, t: &Tokens, width: f32, height: f32) -> El {
+fn face_el(s: &State, t: &RattuneTokens, width: f32, height: f32) -> El {
     match &s.face {
         Face::Image(pixels) => el()
             .key("phone-face")
@@ -1357,7 +1314,7 @@ fn face_el(s: &State, t: &Tokens, width: f32, height: f32) -> El {
     }
 }
 
-fn face_placeholder(label: &str, t: &Tokens, width: f32, height: f32) -> El {
+fn face_placeholder(label: &str, t: &RattuneTokens, width: f32, height: f32) -> El {
     col()
         .w(width)
         .h(height)

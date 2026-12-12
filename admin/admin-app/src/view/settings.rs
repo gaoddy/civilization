@@ -1,8 +1,8 @@
 //! 设置模块：服务端地址与令牌、本机自动拉起、外观与连接状态。
 
-use rattune::controls::{self, ControlSize, TabStyle};
-use rattune::feedback::{self, Tone};
-use rattune::{Tokens, container, layout};
+use rattune::controls::{self, RattuneControlSize, RattuneTabStyle};
+use rattune::feedback::{self, RattuneTone};
+use rattune::{RattuneTokens, container, layout};
 use rune::{El, col, row};
 
 use crate::state::{Appearance, State};
@@ -13,7 +13,7 @@ const APPEARANCE_ITEMS: [(&str, &str, Appearance); 3] = [
     ("appearance-dark", "深色", Appearance::Dark),
 ];
 
-pub fn page(state: &State, t: &Tokens) -> El {
+pub fn page(state: &State, t: &RattuneTokens) -> El {
     let mut page = col()
         .w_full()
         .grow(1.0)
@@ -21,48 +21,41 @@ pub fn page(state: &State, t: &Tokens) -> El {
         .gap(t.space.lg);
     if let Some(error) = &state.error {
         page = page.child(container::banner(
-            t,
             error.clone(),
-            container::BannerTone::Warning,
+            container::RattuneBannerTone::Warning,
         ));
     }
     page = page
-        .child(feedback::section_title(t, "服务器"))
+        .child(feedback::section_title("服务器"))
         .child(
-            container::card(t)
+            container::card()
                 .child(feedback::form_row(
-                    t,
                     "服务器地址",
                     controls::text_field(
-                        t,
                         &state.server,
                         "服务器地址",
                         "http://127.0.0.1:8790",
-                        ControlSize::Compact,
+                        RattuneControlSize::Compact,
                         |state: &mut State| &mut state.server,
                     ),
                 ))
                 .child(feedback::form_row(
-                    t,
                     "访问令牌",
                     controls::text_field(
-                        t,
                         &state.token,
                         "访问令牌",
                         "留空时读取本机 endpoint.json",
-                        ControlSize::Compact,
+                        RattuneControlSize::Compact,
                         |state: &mut State| &mut state.token,
                     ),
                 ))
                 .child(feedback::form_row(
-                    t,
                     "本机自动拉起",
                     row()
                         .gap(t.space.sm)
                         .children([(true, "开"), (false, "关")].into_iter().map(
                             |(value, label)| {
                                 controls::chip(
-                                    t,
                                     label,
                                     state.auto_launch == value,
                                     false,
@@ -72,34 +65,36 @@ pub fn page(state: &State, t: &Tokens) -> El {
                         )),
                 ))
                 .child(row().w_full().gap(t.space.md).child(col().grow(1.0)).child(
-                    controls::button(t, "连接", ControlSize::Touch, |state: &mut State| {
+                    controls::button("连接", RattuneControlSize::Touch, |state: &mut State| {
                         state.connect();
                     }),
                 )),
         )
-        .child(feedback::section_title(t, "外观"))
+        .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
-        .child(feedback::section_title(t, "状态"))
-        .child(feedback::status(t, state.status.clone(), Tone::Normal, 4))
+        .child(feedback::section_title("状态"))
         .child(feedback::status(
-            t,
+            state.status.clone(),
+            RattuneTone::Normal,
+            4,
+        ))
+        .child(feedback::status(
             format!("当前地址：{}", state.base()),
-            Tone::Muted,
+            RattuneTone::Muted,
             2,
         ));
-    layout::scroll(t).child(page)
+    layout::scroll().child(page)
 }
 
-fn appearance_tabs(state: &State, t: &Tokens) -> El {
+fn appearance_tabs(state: &State, t: &RattuneTokens) -> El {
     row().gap(t.space.sm).children(
         APPEARANCE_ITEMS
             .into_iter()
             .map(|(key, label, appearance)| {
                 controls::tab(
-                    t,
                     label,
                     state.appearance == appearance,
-                    TabStyle::Compact,
+                    RattuneTabStyle::Compact,
                     move |state: &mut State| state.set_appearance(appearance),
                 )
                 .key(key)

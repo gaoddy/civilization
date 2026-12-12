@@ -20,7 +20,7 @@ reqwest = { version = "0.12", default-features = false, features = [
     "json",
     "rustls-tls",
 ] }
-rune = { git = "https://github.com/anomalyco/rune", rev = "eb55b61a13473307437afbb0f68c5047da52c6ab" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "3c6fb2a3f0a5a0d528fc260517f177b041e9f9fa" }
 serde_json = "1"
 
 [lints]
