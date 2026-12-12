@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use rattune::{RattuneTokens, RattuneTokensScope};
+use rattune_ui::{RattuneTokens, RattuneTokensScope};
 use rune::{AppHandle, ColorScheme, Pixels, TextEdit};
 use serde_json::{Value, json};
 

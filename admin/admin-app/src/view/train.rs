@@ -2,9 +2,9 @@
 //!
 //! 只组合 Rattune 的令牌、布局与组件；统计值全部来自服务端返回。
 
-use rattune::data::{self, RattuneColumn, RattuneLineSeries};
-use rattune::feedback;
-use rattune::{RattuneTokens, container, controls, layout, navigation};
+use rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
+use rattune_ui::feedback;
+use rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use rune::{El, col, row, text};
 use serde_json::Value;
 

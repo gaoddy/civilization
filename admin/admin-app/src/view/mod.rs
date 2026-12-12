@@ -6,8 +6,8 @@ mod cards;
 mod settings;
 mod train;
 
-use rattune::controls::{self, RattuneTabStyle};
-use rattune::{RattuneTokens, RattuneTokensCx, navigation};
+use rattune_ui::controls::{self, RattuneTabStyle};
+use rattune_ui::{RattuneTokens, RattuneTokensCx, navigation};
 use rune::{Cx, El, col, row, text};
 
 use crate::state::{Module, State};

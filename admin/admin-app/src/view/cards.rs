@@ -1,9 +1,9 @@
 //! 卡牌查看界面：桌面保留多列控制台，手机按方向提供列表下钻、底部抽屉与横向翻卡。
 
-use rattune::RattuneTokens;
-use rattune::controls::{self, RattuneControlSize, RattuneTabStyle};
-use rattune::feedback::{self, RattuneTone};
-use rattune::layout;
+use rattune_ui::RattuneTokens;
+use rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use rattune_ui::feedback::{self, RattuneTone};
+use rattune_ui::layout;
 use rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, row, text};
 use serde_json::Value;
 
