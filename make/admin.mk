@@ -27,8 +27,10 @@ admin-server-run:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server --bin admin-server
 	cd $(ADMIN_DIR) && exec ./target/release/admin-server serve --repo-root $(CURDIR) --bind $(ADMIN_BIND)
 
+# 与 admin-server-run 一致：先 release 构建，再直接运行产物。
 admin-app-run:
-	cd $(ADMIN_DIR) && cargo run --release -p admin-app
+	cd $(ADMIN_DIR) && cargo build --release -p admin-app
+	cd $(ADMIN_DIR) && exec ./target/release/admin-app
 
 # 管理平台 workspace 的格式、静态检查与单测；合并队列按 admin/ 改动执行。
 admin-check:
