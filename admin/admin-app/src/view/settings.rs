@@ -1,8 +1,8 @@
 //! 设置模块：服务端地址与令牌、本机自动拉起、外观与连接状态。
 
-use rattune::controls::{self, RattuneControlSize, RattuneTabStyle};
-use rattune::feedback::{self, RattuneTone};
-use rattune::{RattuneTokens, container, layout};
+use rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use rattune_ui::feedback::{self, RattuneTone};
+use rattune_ui::{RattuneTokens, container, layout};
 use rune::{El, col, row};
 
 use crate::state::{Appearance, State};
