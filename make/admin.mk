@@ -4,6 +4,8 @@ ADMIN_DIR := $(CURDIR)/admin
 ADMIN_IOS_OUTPUT := output/admin/ios
 ADMIN_IOS_APP := $(CURDIR)/$(ADMIN_IOS_OUTPUT)/AdminApp.app
 ADMIN_TARGET_DIR := $(CURDIR)/output/admin/target
+# admin-server-run 的绑定地址；默认回环 8790，可用 ADMIN_BIND=<host>:<port> 覆盖。
+ADMIN_BIND ?= 127.0.0.1:8790
 ADMIN_IOS_BUNDLE := com.civilization.admin
 # 真机 UDID；用 `xcrun devicectl list devices` 查看。
 ADMIN_IOS_DEVICE ?=
@@ -20,9 +22,10 @@ admin-build:
 
 # 先 release 构建，再直接用产物启动：构建失败不会带起服务，启动也不再等编译；
 # 产物路径与客户端自动拉起所用的 `admin/target/release/admin-server` 一致。
+# 绑定地址由 ADMIN_BIND 传入，如 `make admin-server-run ADMIN_BIND=127.0.0.1:8791`。
 admin-server-run:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server --bin admin-server
-	cd $(ADMIN_DIR) && exec ./target/release/admin-server serve --repo-root $(CURDIR)
+	cd $(ADMIN_DIR) && exec ./target/release/admin-server serve --repo-root $(CURDIR) --bind $(ADMIN_BIND)
 
 admin-app-run:
 	cd $(ADMIN_DIR) && cargo run --release -p admin-app

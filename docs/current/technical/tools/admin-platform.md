@@ -11,8 +11,11 @@
 ```sh
 make admin-build          # 构建 admin-server 与 admin-app
 make admin-server-run     # 先 release 构建 admin-server，再启动；默认 127.0.0.1:8790
+make admin-server-run ADMIN_BIND=127.0.0.1:8791   # 换绑定端口
 make admin-app-run        # macOS 客户端
 ```
+
+`ADMIN_BIND` 只影响 `admin-server-run` 的监听地址；客户端要连非默认端口时，在「设置」里改服务器地址。
 
 本机服务地址为 `http://127.0.0.1:8790`。客户端首次启动自动连接本机；连接失败且开启自动拉起时启动 `admin/target/release/admin-server serve`。地址与访问令牌在「设置」模块修改，训练与卡牌共用同一组地址和 token。
 
