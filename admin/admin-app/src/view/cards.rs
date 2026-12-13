@@ -190,7 +190,7 @@ fn cards_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
         .grow(1.0)
         .gap(t.space.md)
         .child(toolbar)
-        .child(layout::split(left, card_detail_pane(s, t, wide), wide))
+        .child(layout::split(left, card_detail_pane(s, t, wide)))
 }
 
 fn filter_chips(s: &State, t: &RattuneTokens) -> El {
@@ -541,7 +541,7 @@ fn skills_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
         .grow(1.0)
         .gap(t.space.md)
         .child(search_row)
-        .child(layout::split(left, skill_detail_pane(s, t), wide))
+        .child(layout::split(left, skill_detail_pane(s, t)))
 }
 
 fn skill_list(s: &State, t: &RattuneTokens, wide: bool) -> El {

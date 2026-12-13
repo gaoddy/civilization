@@ -82,7 +82,7 @@ fn runs_page(t: &RattuneTokens, state: &State) -> El {
         .gap(t.space.sm)
         .child(feedback::section_title("启动训练"))
         .child(start_form(t, state));
-    let mut body = layout::split(list, form, true);
+    let mut body = layout::split(list, form);
     if let Some(banner) = error_banner(state) {
         body = col().w_full().gap(t.space.md).child(banner).child(body);
     }
