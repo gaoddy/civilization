@@ -191,7 +191,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）与 `report.md`（服务端生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
-`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
+`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
 日志：`output/logs/<分支>/<run>.log`（训练管理服务端；旧 run 回退 `ai-all-<run>.log`）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
@@ -223,7 +223,12 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。
 
-断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段起重跑并清空该阶段及其后的运行目录与明细，已完成阶段的产物不动；阶段内部不续训。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
+断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
+
+- **重跑本阶段**（默认）：清空该阶段及其后的运行目录与明细，从阶段起点重跑。
+- **阶段内续训**：保留该阶段目录并给该阶段命令加 `--resume`，只补剩余局数；其后阶段照常清理。只有单座位构筑与八人完整对局支持，停在其他阶段或缺 `run/checkpoint.safetensors`、`run/progress.json` 时返回参数错误并要求改用重跑。
+
+模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 
 1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或在管理页启动一个新 run。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：
@@ -236,7 +241,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
    make ai-eval DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000 ANCHOR=heuristic,weak
    ```
 
-3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局首次运行把退火计划写入 `run/plan.json`，续训按 `step / 原始总计划` 重算，不会叠加。换计划（如改 `EPISODES`）需新起运行目录或删 `plan.json`。
+3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局首次运行把退火计划写入 `run/plan.json`，续训按 `step / 原始总计划` 重算，不会叠加。续训读 `run/progress.json` 的已完成局数，只补剩余局数并从原种子流继续；没有进度记录时报错，旧运行目录用重跑本阶段。换计划（如改 `EPISODES`）需新起运行目录或删 `plan.json`。续训不恢复联盟快照池，联赛从锚点重新累积。
 4. **版本递增**：观测布局变化同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION`；只改权重格式递增 `WEIGHTS_VERSION`。加载端按版本与 `catalog_hash` 拒绝。
 5. **检查点选择**：只看固定种子集上的评测指标，不看训练损失或训练内胜率；优先看 `full-game/best/` 与快照对比。
 6. **验收对照**：新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于当前基线时才值得替换 `output/models/full-game`。当前同口径基线是 s11：启发式优势 +0.539 ±0.097、平均名次 4.028。
