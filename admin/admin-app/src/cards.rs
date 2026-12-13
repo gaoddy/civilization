@@ -2,7 +2,7 @@
 //!
 //! 地址与访问令牌来自训练模块的设置；本模块只保存卡牌相关状态与请求序号。
 
-use rune::{Pixels, Tx};
+use crate::rune::{Pixels, Tx};
 use serde_json::Value;
 
 use crate::cards_api as api;
@@ -106,7 +106,7 @@ impl State {
         let filters = self.card_filters;
         self.cards_seq += 1;
         let seq = self.cards_seq;
-        let spawn = rune::task::spawn("admin cards", move || {
+        let spawn = crate::rune::task::spawn("admin cards", move || {
             let result = api::fetch_cards(&base, &token, &query, filters);
             handle.update(move |state, tx| {
                 if state.cards_seq != seq {
@@ -176,7 +176,7 @@ impl State {
         let card_base = base.clone();
         let card_token = token.clone();
         let card_handle = handle.clone();
-        let spawn = rune::task::spawn("admin card", move || {
+        let spawn = crate::rune::task::spawn("admin card", move || {
             let result = api::fetch_card(&card_base, &card_token, &card_id);
             card_handle.update(move |state, tx| {
                 if state.card_seq != card_seq {
@@ -199,7 +199,7 @@ impl State {
         self.face_seq += 1;
         let face_seq = self.face_seq;
         let face_id = id.to_string();
-        let spawn = rune::task::spawn("admin face", move || {
+        let spawn = crate::rune::task::spawn("admin face", move || {
             let result = api::fetch_face(&base, &token, &face_id);
             handle.update(move |state, tx| {
                 if state.face_seq != face_seq {
@@ -244,7 +244,7 @@ impl State {
         let query = self.skill_query.text.clone();
         self.skills_seq += 1;
         let seq = self.skills_seq;
-        let spawn = rune::task::spawn("admin skills", move || {
+        let spawn = crate::rune::task::spawn("admin skills", move || {
             let result = api::fetch_skills(&base, &token, &query);
             handle.update(move |state, tx| {
                 if state.skills_seq != seq {
@@ -309,7 +309,7 @@ impl State {
         self.skill_seq += 1;
         let seq = self.skill_seq;
         let skill_id = id.to_string();
-        let spawn = rune::task::spawn("admin skill", move || {
+        let spawn = crate::rune::task::spawn("admin skill", move || {
             let result = api::fetch_skill(&base, &token, &skill_id);
             handle.update(move |state, tx| {
                 if state.skill_seq != seq {

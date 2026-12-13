@@ -1,6 +1,6 @@
 # 文明战旗管理平台
 
-> 代码：`admin/`、`make/admin.mk`；组件见独立仓库 Rattune
+> 代码：`admin/`、`make/admin.mk`；应用栈与组件见独立仓库 Rattune
 > 服务端：`admin/admin-server`；客户端：`admin/admin-app`
 > 验收：`make admin-check`、`make admin-build`、`make admin-ios-build`
 
@@ -53,7 +53,7 @@ macOS 宽度 ≥760pt 时使用左侧边栏 + 工作区；iOS 与窄窗口使用
 
 ## 5. iOS
 
-依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；Rune 依赖固定在 `admin/admin-app/Cargo.toml`。
+依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；应用清单只声明本机绝对路径的 `rattune-app`，组件库与 Rune 经其重导出，Rune rev 随 Rattune 统一。
 
 ```sh
 make admin-ios-build                                        # 只编译打包，不签名
@@ -73,4 +73,4 @@ make admin-ios-device ADMIN_IOS_DEVICE=<udid>               # 指定设备
 - 卡牌索引一次返回全部命中项，没有分页；当前数据量约 668 张卡、600 个技能。
 - 卡面请求为整张 PNG，未做缩略图；弱网与大量切换时等待时间取决于单张大小（约 0.5 MB）。
 - 平台只读卡牌与训练数据，不修改服务端、卡牌或训练产物。
-- `admin/` 不参与 `make check`；用 `make admin-check` 校验，组件库在独立仓库 Rattune 内用 `make check` 校验。两者依赖同一 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu；本机需同时 checkout Civilization 与 Rattune。
+- `admin/` 不参与 `make check`；用 `make admin-check` 校验，应用栈与组件在独立仓库 Rattune 内用 `make check` 校验。两者依赖同一 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu；本机需同时 checkout Civilization 与 Rattune。

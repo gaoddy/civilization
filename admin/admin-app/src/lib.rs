@@ -8,7 +8,10 @@ pub mod cards_api;
 pub mod state;
 pub mod view;
 
-use rune::{App, AppSpec, Key, KeyEvent, Tx};
+/// 组件库与 Rune 都经 `rattune-app` 重导出，应用清单只声明 `rattune-app`。
+pub(crate) use rattune_app::{rattune_ui, rune};
+
+use crate::rune::{App, AppSpec, Key, KeyEvent, Tx};
 use state::{Module, State};
 
 /// 中文字体：与客户端共用同一份子集。
@@ -16,8 +19,8 @@ const CJK_FONT: &[u8] =
     include_bytes!("../../../client/assets/common/fonts/NotoSansSC-Regular-subset.ttf");
 
 pub fn app() -> App<State> {
-    rune::set_app_id("com.civilization.admin");
-    let cjk_families = rune::text::add_static_font(CJK_FONT);
+    crate::rune::set_app_id("com.civilization.admin");
+    let cjk_families = crate::rune::text::add_static_font(CJK_FONT);
     let spec = AppSpec {
         poll: Some(poll),
         on_key: Some(on_key),
@@ -74,5 +77,5 @@ pub fn start() {
 )]
 #[unsafe(no_mangle)]
 pub extern "C" fn admin_app_create_view() -> *mut std::ffi::c_void {
-    rune::ios::view_app(app())
+    crate::rune::ios::view_app(app())
 }

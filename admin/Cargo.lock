@@ -60,9 +60,8 @@ name = "admin-app"
 version = "0.1.0"
 dependencies = [
  "image",
- "rattune-ui",
+ "rattune-app",
  "reqwest",
- "rune",
  "serde_json",
 ]
 
@@ -2922,6 +2921,17 @@ name = "range-alloc"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08"
+
+[[package]]
+name = "rattune-app"
+version = "0.1.0"
+dependencies = [
+ "objc2-foundation 0.3.2",
+ "rattune-ui",
+ "rune",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "rattune-ui"

@@ -4,8 +4,8 @@
 
 use std::time::{Duration, Instant};
 
-use rattune_ui::{RattuneTokens, RattuneTokensScope};
-use rune::{AppHandle, ColorScheme, Pixels, TextEdit};
+use crate::rattune_ui::{RattuneTokens, RattuneTokensScope};
+use crate::rune::{AppHandle, ColorScheme, Pixels, TextEdit};
 use serde_json::{Value, json};
 
 use crate::api;
@@ -356,7 +356,7 @@ impl State {
             return;
         };
         let auto_launch = self.auto_launch;
-        let _ = rune::task::spawn("hub connect", move || {
+        let _ = crate::rune::task::spawn("hub connect", move || {
             let mut result = api::get(&base, &token, "/api/health");
             if result.is_err() && auto_launch && api::is_loopback(&base) {
                 if let Err(error) = api::launch_server(&base) {
@@ -423,7 +423,7 @@ impl State {
         let (base, token) = (self.base(), self.effective_token());
         self.runs_seq += 1;
         let seq = self.runs_seq;
-        let _ = rune::task::spawn("hub runs", move || {
+        let _ = crate::rune::task::spawn("hub runs", move || {
             let result = api::get(&base, &token, "/api/runs");
             handle.update(move |state, tx| {
                 if state.runs_seq != seq {
@@ -465,7 +465,7 @@ impl State {
         let (base, token) = (self.base(), self.effective_token());
         self.detail_seq += 1;
         let seq = self.detail_seq;
-        let _ = rune::task::spawn("hub detail", move || {
+        let _ = crate::rune::task::spawn("hub detail", move || {
             let result = api::get(&base, &token, &format!("/api/runs/{run_id}"));
             handle.update(move |state, tx| {
                 if state.detail_seq != seq {
@@ -494,7 +494,7 @@ impl State {
         let (base, token) = (self.base(), self.effective_token());
         self.log_seq += 1;
         let seq = self.log_seq;
-        let _ = rune::task::spawn("hub log", move || {
+        let _ = crate::rune::task::spawn("hub log", move || {
             let result = api::get(&base, &token, &format!("/api/runs/{run_id}/log?tail=500"));
             handle.update(move |state, tx| {
                 if state.log_seq != seq {
@@ -524,7 +524,7 @@ impl State {
         let role = self.role.clone().unwrap_or_default();
         self.report_seq += 1;
         let seq = self.report_seq;
-        let _ = rune::task::spawn("hub report", move || {
+        let _ = crate::rune::task::spawn("hub report", move || {
             let result = api::get(
                 &base,
                 &token,
@@ -583,7 +583,7 @@ impl State {
         let (base, token) = (self.base(), self.effective_token());
         self.action_seq += 1;
         let seq = self.action_seq;
-        let _ = rune::task::spawn("hub action", move || {
+        let _ = crate::rune::task::spawn("hub action", move || {
             let result = api::post(&base, &token, &path, body);
             handle.update(move |state, tx| {
                 if state.action_seq != seq {

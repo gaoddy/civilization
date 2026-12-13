@@ -48,8 +48,8 @@
 - 协议契约：唯一来源 `protocol/schema/v1/`；生成物 `protocol/generated/protocol.rs`、`protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` 随源提交。
 - 数据库迁移：`server/migrations/`，启动时由 `sqlx::migrate!` 执行。
 - 纹理压缩工具：`tools/asset-compress/`，独立 Rust crate（不属于 `server/` workspace），把 `client/assets/**/*.png` 编码成 Godot 可识别的 BPTC/ASTC 产物与 `.import`/`.md5`；入口 `tools/asset-compress/src/main.rs`。
-- 管理平台：`admin/`，独立 Rust workspace，crate 为 `admin-server`（训练编排、进程管理、统计报告与卡牌/技能/卡面 REST）与 `admin-app`（Rune 客户端，macOS 与 iOS 全功能），构建产物在 `admin/target/`。卡牌接口挂在 `/api/cards`、`/api/cards/{id}`、`/api/skills`、`/api/skills/{id}`，卡面走 `/api/cards/{id}/face`，与训练接口共用 Bearer 鉴权。Rune 固定 rev 见 `admin/admin-app/Cargo.toml`，iOS 打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune（MIT）。
-- 组件系统：独立仓库 `Rattune`（`/Users/gaoddy/Projects/Rattune`），Rune app 的组件层（令牌、容器、控件、状态）；`admin-app` 以绝对路径 `/Users/gaoddy/Projects/Rattune/crates/rattune` 引用同一份源码，不复制组件与令牌。Rune rev 必须与 admin-app 一致；本机需同时 checkout Civilization 与 Rattune。组件与主题说明见该仓库 `docs/current/technical/rattune.md`。
+- 管理平台：`admin/`，独立 Rust workspace，crate 为 `admin-server`（训练编排、进程管理、统计报告与卡牌/技能/卡面 REST）与 `admin-app`（Rune 客户端，macOS 与 iOS 全功能），构建产物在 `admin/target/`。卡牌接口挂在 `/api/cards`、`/api/cards/{id}`、`/api/skills`、`/api/skills/{id}`，卡面走 `/api/cards/{id}/face`，与训练接口共用 Bearer 鉴权。admin-app 清单只声明 `rattune-app`，Rune 固定 rev 随其统一，iOS 打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune（MIT）。
+- 组件系统：独立仓库 `Rattune`（`/Users/gaoddy/Projects/Rattune`），组件库 `crates/rattune-ui`（令牌、容器、控件、状态）与应用栈 `crates/rattune-app`（骨架、导航、持久化、平台集成）。`admin-app` 以绝对路径引用 `crates/rattune-app`，组件库与 Rune 经其重导出，不复制组件与令牌。Rune rev 必须与 admin-app 一致；本机需同时 checkout Civilization 与 Rattune。应用栈与组件说明见该仓库 `docs/ai/technical/app-stack/app-stack.md` 与 `docs/ai/technical/component-library/rattune.md`。
 - 部署：`deploy/helm/` 与 `server/Dockerfile`，入口为 `make deploy-*`；另有 `make deploy-dev` / `deploy-prod` 整包别名与 `deploy-<步骤>-<环境>` 单步别名。
 
 ### 命令与验证
@@ -63,7 +63,7 @@
 - 运行态视图预览：`make ui-preview PAGE=game FIXTURE=game FOCUS=PlayersPanel`（`SCENE=` 任意场景、`SETUP=` 组件脚本、`DEVICE=phone` 手机档位），真实窗口直接查看；自检用 `make ui-preview-check ... EXPECT=SeatRow=8`。
 - 纹理产物：`make asset-compress`（增量，源图未变按 source_md5 跳过）、`make asset-compress-check`（工具测试 + clippy + 60 张卡面 BC7 门禁）。
 - 管理平台：`make admin-build` 构建服务端与客户端；`make admin-server-run` 启动本机服务（默认 `127.0.0.1:8790`）；`make admin-app-run` 启动 macOS 客户端；`make admin-check` 跑格式、clippy 与单测；`make admin-ios-build` 只编译打包 iOS 产物，`make admin-ios-device ADMIN_IOS_DEVICE=<udid>` 构建、签名并安装到真机，`make build-admin-release-to-iphone` 自动选第一台已连接的 iPhone。接口与 iOS 步骤见 [管理平台](docs/current/technical/tools/admin-platform.md)。
-- Rattune：独立仓库 `/Users/gaoddy/Projects/Rattune` 内 `make check` 跑格式、clippy 与单测。组件与令牌说明见该仓库 `docs/current/technical/rattune.md`。
+- Rattune：独立仓库 `/Users/gaoddy/Projects/Rattune` 内 `make check` 跑格式、clippy 与单测。应用栈与组件说明见该仓库 `docs/ai/technical/app-stack/app-stack.md` 与 `docs/ai/technical/component-library/rattune.md`。
 - 服务端测试与静态检查：`make test`、`make lint`、`make rust-audit`、`make deny`；全量对照用 `make test-no-ai`（排除 `ai-core`/`ai-model`/`ai-train`），合并门禁用增量入口 `make server-test-if-changed`。Rust 审计规则接受理由在 `server/.ohmyrust/project.json`，依赖例外见各自的 `deny.toml`；`server/clippy.toml`、`server/deny.toml` 与 `[workspace.lints]` 是分步启用的 lint 基线。细节见[技术现状](docs/current/technical/README.md)。
 - AI 训练：环境 `make ai-python-setup` / `make ai-python-check`；全链由管理平台服务端启动：`make admin-build` 构建 `admin-server`/`admin-app`，`make admin-server-run` 起本机服务，`make admin-app-run` 起客户端，启动、停止、续跑与报告在管理页完成；`make admin-check` 跑 `admin/` workspace 的格式、clippy 与测试。单阶段调试仍可 `make ai-board-pairs`、`make train-board-value`、`make ai-teacher-demos`、`make train-behavior-cloning`、`make train-recruit`、`make train-full-game`、`make ai-eval`；分析与检查 `make ai-sweep`、`make ai-curves`、`make ai-profile`、`make ai-bench`、`make ai-test`、`make ai-check`。训练参数、分片格式与产物落点见 [AI 机器人与训练](docs/current/technical/ai-bot-training.md)。
 - 文档与数据：`make data-check`（全量）、`make data-check-if-changed`（按改动路径选分组）、`python3 scripts/validate_docs.py`。

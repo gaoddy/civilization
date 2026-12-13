@@ -2,10 +2,10 @@
 //!
 //! 只组合 Rattune 的令牌、布局与组件；统计值全部来自服务端返回。
 
-use rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
-use rattune_ui::feedback;
-use rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use rune::{El, col, row, text};
+use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
+use crate::rattune_ui::feedback;
+use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
+use crate::rune::{El, col, row, text};
 use serde_json::Value;
 
 use crate::state::{Source, State, Tab};
@@ -242,9 +242,9 @@ fn start_form(t: &RattuneTokens, state: &State) -> El {
         )
 }
 
-fn form_text<F>(label: &str, edit: &rune::TextEdit, placeholder: &str, pick: F) -> El
+fn form_text<F>(label: &str, edit: &crate::rune::TextEdit, placeholder: &str, pick: F) -> El
 where
-    F: for<'a> Fn(&'a mut State) -> &'a mut rune::TextEdit + 'static,
+    F: for<'a> Fn(&'a mut State) -> &'a mut crate::rune::TextEdit + 'static,
 {
     feedback::form_row(
         label,
@@ -774,8 +774,8 @@ mod tests {
 #[cfg(test)]
 mod render_tests {
     use super::*;
+    use crate::rune::{Env, Runtime};
     use crate::state::State;
-    use rune::{Env, Runtime};
 
     fn render(state: State) {
         let mut runtime = Runtime::new(

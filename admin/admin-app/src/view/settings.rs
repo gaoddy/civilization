@@ -1,9 +1,9 @@
 //! 设置模块：服务端地址与令牌、本机自动拉起、外观与连接状态。
 
-use rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
-use rattune_ui::feedback::{self, RattuneTone};
-use rattune_ui::{RattuneTokens, container, layout};
-use rune::{El, col, row};
+use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use crate::rattune_ui::feedback::{self, RattuneTone};
+use crate::rattune_ui::{RattuneTokens, container, layout};
+use crate::rune::{El, col, row};
 
 use crate::state::{Appearance, State};
 
@@ -104,8 +104,8 @@ fn appearance_tabs(state: &State, t: &RattuneTokens) -> El {
 
 #[cfg(test)]
 mod tests {
+    use crate::rune::{Env, Runtime};
     use crate::state::{Appearance, Module, State};
-    use rune::{Env, Runtime};
 
     #[test]
     fn appearance_tabs_switch_the_palette() {

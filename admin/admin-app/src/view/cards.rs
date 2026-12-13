@@ -1,11 +1,11 @@
 //! 卡牌查看界面：桌面保留多列控制台，手机按方向提供列表下钻、底部抽屉与横向翻卡。
 
-use rattune_ui::RattuneTokens;
-use rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
-use rattune_ui::feedback::{self, RattuneTone};
-use rattune_ui::layout;
-use rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
-use rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, row, text};
+use crate::rattune_ui::RattuneTokens;
+use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use crate::rattune_ui::feedback::{self, RattuneTone};
+use crate::rattune_ui::layout;
+use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
+use crate::rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, row, text};
 use serde_json::Value;
 
 use crate::cards_api as api;
@@ -1371,8 +1371,8 @@ fn level_label(level: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::rune::{Env, Runtime};
     use crate::state::{CardTab, Face, Module, State};
-    use rune::{Env, Runtime};
     use serde_json::json;
 
     fn sample() -> State {
