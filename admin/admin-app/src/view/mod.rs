@@ -72,12 +72,9 @@ fn sidebar(t: &RattuneTokens, state: &State) -> El {
         .child(connection_text(t, state));
     for module in Module::ALL {
         rail = rail.child(
-            navigation::row_surface(
-                state.module == module,
-                t.size.row,
-                t.comp.row_radius,
-                move |state: &mut State| state.set_module(module),
-            )
+            navigation::row_surface(state.module == module, move |state: &mut State| {
+                state.set_module(module)
+            })
             .role("tab")
             .a11y_selected(state.module == module)
             .key(format!("module-{}", module.key()))

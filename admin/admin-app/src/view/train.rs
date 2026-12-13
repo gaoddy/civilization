@@ -409,7 +409,7 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
         .child(feedback::section_title("阶段时间线"))
         .child(stages)
         .child(feedback::section_title("日志尾部"))
-        .child(data::log_panel(&state.log, 320.0))
+        .child(data::log_panel(&state.log, "暂无日志", 320.0))
 }
 
 // ── 报告 ──────────────────────────────────────────────────────────────────
@@ -487,7 +487,12 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
             &format!("{games} 局（跳过坏行 {skipped}）"),
         ));
     page = page.child(feedback::section_title("训练曲线"));
-    page = page.child(data::line_chart(chart_series(t, report), 220.0, "训练曲线"));
+    page = page.child(data::line_chart(
+        chart_series(t, report),
+        220.0,
+        "训练曲线",
+        "暂无训练曲线",
+    ));
     page = page.child(feedback::section_title("英雄名次"));
     page = page.child(data::table(
         &[

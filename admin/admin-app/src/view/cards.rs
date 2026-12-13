@@ -4,6 +4,7 @@ use rattune_ui::RattuneTokens;
 use rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use rattune_ui::feedback::{self, RattuneTone};
 use rattune_ui::layout;
+use rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use rune::{Cx, Drag, El, GrowthSpec, Phase, SurfaceFit, SwipeEdge, Tx, col, el, row, text};
 use serde_json::Value;
 
@@ -304,17 +305,24 @@ fn card_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
                 let stats = card_stats(item);
                 let selected = s.selected_card.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                let mut line =
-                    controls::row_surface(selected, ROW_H, t.radius.row, move |s: &mut State| {
-                        s.cards_select_card(&press_id)
-                    })
-                    .child(
-                        text(name)
-                            .font(t.text.body)
-                            .color(t.color.text)
-                            .grow(1.0)
-                            .max_lines(1),
-                    );
+                let mut line = navigation::custom_row_surface(
+                    RattuneRowSpec {
+                        disabled: false,
+                        selected,
+                    },
+                    RattuneRowFrameContent {
+                        height: ROW_H,
+                        radius: t.radius.row,
+                    },
+                    move |s: &mut State| s.cards_select_card(&press_id),
+                )
+                .child(
+                    text(name)
+                        .font(t.text.body)
+                        .color(t.color.text)
+                        .grow(1.0)
+                        .max_lines(1),
+                );
                 if wide {
                     line = line.child(
                         text(id)
@@ -556,17 +564,24 @@ fn skill_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
                 let keyword = api::display_field(item, "keyword");
                 let selected = s.selected_skill.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
-                let mut line =
-                    controls::row_surface(selected, ROW_H, t.radius.row, move |s: &mut State| {
-                        s.cards_select_skill(&press_id)
-                    })
-                    .child(
-                        text(name)
-                            .font(t.text.body)
-                            .color(t.color.text)
-                            .grow(1.0)
-                            .max_lines(1),
-                    );
+                let mut line = navigation::custom_row_surface(
+                    RattuneRowSpec {
+                        disabled: false,
+                        selected,
+                    },
+                    RattuneRowFrameContent {
+                        height: ROW_H,
+                        radius: t.radius.row,
+                    },
+                    move |s: &mut State| s.cards_select_skill(&press_id),
+                )
+                .child(
+                    text(name)
+                        .font(t.text.body)
+                        .color(t.color.text)
+                        .grow(1.0)
+                        .max_lines(1),
+                );
                 if wide {
                     line = line.child(
                         text(id)
@@ -931,7 +946,7 @@ fn phone_card_row(s: &State, index: usize) -> El {
     );
     let stats = card_stats(item);
 
-    controls::list_row(
+    navigation::list_row(
         &name,
         &meta,
         &stats,
@@ -953,7 +968,7 @@ fn phone_skill_row(s: &State, index: usize) -> El {
         api::display_field(item, "cost"),
     );
 
-    controls::list_row(&name, &meta, "", selected, true, move |s: &mut State| {
+    navigation::list_row(&name, &meta, "", selected, true, move |s: &mut State| {
         s.cards_open_skill_detail(&press_id)
     })
 }
