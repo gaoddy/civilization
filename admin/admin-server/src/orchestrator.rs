@@ -10,7 +10,7 @@ use std::sync::Arc;
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageState, StageStatus,
+    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageState, StageStatus,
 };
 use crate::run_dir::{
     check_artifacts, current_branch, list_run_ids, load_meta, load_stage, load_stages, new_meta,
@@ -69,12 +69,27 @@ pub async fn start(
     meta.pgid = 0;
     save_meta(&hub.paths, &meta);
     mark_active(&hub, &run_id, true);
-    spawn_runner(hub.clone(), branch.clone(), run_id.clone(), 0);
+    spawn_runner(hub.clone(), branch.clone(), run_id.clone(), 0, None);
     Ok(summarize(&hub.paths, &branch, &run_id, false))
 }
 
-/// 断点续跑；第二个返回值为是否真的启动了进程。
-pub async fn resume(hub: Arc<Hub>, run_id: &str) -> Result<(RunSummary, bool), HubError> {
+/// 续跑决策：从哪个阶段开始、是否在该阶段保留目录续训、从哪个阶段起清理。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResumeDecision {
+    pub start: usize,
+    /// 需要加 `--resume` 并保留目录的阶段；`None` 表示重跑该阶段。
+    pub resume_key: Option<String>,
+    /// 从该下标起清理阶段目录；续训时等于 `start + 1`。
+    pub clean_from: usize,
+    pub mode: ResumeMode,
+}
+
+/// 断点续跑；第三个返回值为是否真的启动了进程。
+pub async fn resume(
+    hub: Arc<Hub>,
+    run_id: &str,
+    mode: Option<ResumeMode>,
+) -> Result<(RunSummary, bool, ResumeMode), HubError> {
     validate_run_id(run_id).map_err(HubError::InvalidParams)?;
     let (branch, mut meta) = match load_meta_any_branch(&hub, run_id) {
         Some(found) => found,
@@ -100,23 +115,21 @@ pub async fn resume(hub: Arc<Hub>, run_id: &str) -> Result<(RunSummary, bool), H
     }
     reject_active_branch(&hub, &branch)?;
 
-    let stages = load_stages(&hub.paths, &branch, run_id);
-    let start = stages.iter().position(|state| {
-        if state.status == StageStatus::Skipped {
-            // 跳过阶段没有产物，不因缺文件重跑。
-            return false;
-        }
-        let artifacts = check_artifacts(&hub.paths, &branch, run_id, &state.stage);
-        !state.status.is_done() || !artifacts.ok
-    });
-    let Some(start) = start else {
-        return Ok((summarize(&hub.paths, &branch, run_id, false), false));
+    let decision = decide_resume(&hub.paths, &branch, run_id, &meta, mode)?;
+    let Some(decision) = decision else {
+        return Ok((
+            summarize(&hub.paths, &branch, run_id, false),
+            false,
+            mode.unwrap_or(meta.params.resume_mode),
+        ));
     };
 
     preflight(&hub.paths).await?;
     let run_dir = hub.paths.run_dir(&branch, run_id);
-    for key in &STAGE_KEYS[start..] {
+    for key in &STAGE_KEYS[decision.clean_from..] {
         stages::clean_stage(&run_dir, key).map_err(HubError::Internal)?;
+    }
+    for key in &STAGE_KEYS[decision.start..] {
         let mut state = load_stage(&hub.paths, &branch, run_id, key);
         state.status = StageStatus::Pending;
         state.started_at = None;
@@ -135,8 +148,76 @@ pub async fn resume(hub: Arc<Hub>, run_id: &str) -> Result<(RunSummary, bool), H
     meta.pgid = 0;
     save_meta(&hub.paths, &meta);
     mark_active(&hub, run_id, true);
-    spawn_runner(hub.clone(), branch.clone(), run_id.to_string(), start);
-    Ok((summarize(&hub.paths, &branch, run_id, false), true))
+    spawn_runner(
+        hub.clone(),
+        branch.clone(),
+        run_id.to_string(),
+        decision.start,
+        decision.resume_key.clone(),
+    );
+    Ok((
+        summarize(&hub.paths, &branch, run_id, false),
+        true,
+        decision.mode,
+    ))
+}
+
+/// 计算续跑起点与清理范围；支持续训的阶段缺少检查点或进度记录时直接报错，
+/// 不做静默降级。
+pub fn decide_resume(
+    paths: &crate::run_dir::HubPaths,
+    branch: &str,
+    run_id: &str,
+    meta: &RunMeta,
+    mode: Option<ResumeMode>,
+) -> Result<Option<ResumeDecision>, HubError> {
+    let stages = load_stages(paths, branch, run_id);
+    let start = stages.iter().position(|state| {
+        if state.status == StageStatus::Skipped {
+            // 跳过阶段没有产物，不因缺文件重跑。
+            return false;
+        }
+        let artifacts = check_artifacts(paths, branch, run_id, &state.stage);
+        !state.status.is_done() || !artifacts.ok
+    });
+    let Some(start) = start else {
+        return Ok(None);
+    };
+    let mode = mode.unwrap_or(meta.params.resume_mode);
+    let key = STAGE_KEYS[start];
+    if mode == ResumeMode::RestartStage {
+        return Ok(Some(ResumeDecision {
+            start,
+            resume_key: None,
+            clean_from: start,
+            mode,
+        }));
+    }
+    if !stages::supports_resume(key) {
+        return Err(HubError::InvalidParams(format!(
+            "当前停在「{}」阶段，该阶段不支持阶段内续训；请选择「重跑本阶段」",
+            crate::model::stage_name(key)
+        )));
+    }
+    let run_dir = paths.run_dir(branch, run_id);
+    let Some((checkpoint, progress)) = stages::resume_files(&run_dir, key) else {
+        return Err(HubError::InvalidParams(format!(
+            "「{}」阶段不支持阶段内续训；请选择「重跑本阶段」",
+            crate::model::stage_name(key)
+        )));
+    };
+    if !checkpoint.is_file() || !progress.is_file() {
+        return Err(HubError::InvalidParams(format!(
+            "「{}」阶段还没有可续训的检查点或进度记录；请选择「重跑本阶段」",
+            crate::model::stage_name(key)
+        )));
+    }
+    Ok(Some(ResumeDecision {
+        start,
+        resume_key: Some(key.to_string()),
+        clean_from: start + 1,
+        mode,
+    }))
 }
 
 /// 停止 run：先标记当前阶段取消，再向进程组发信号。
@@ -281,15 +362,34 @@ async fn ensure_python(paths: &crate::run_dir::HubPaths) -> Result<(), HubError>
     Ok(())
 }
 
-fn spawn_runner(hub: Arc<Hub>, branch: String, run_id: String, start: usize) {
+fn spawn_runner(
+    hub: Arc<Hub>,
+    branch: String,
+    run_id: String,
+    start: usize,
+    resume_key: Option<String>,
+) {
     tokio::spawn(async move {
-        run_chain(hub.clone(), branch.clone(), run_id.clone(), start).await;
+        run_chain(
+            hub.clone(),
+            branch.clone(),
+            run_id.clone(),
+            start,
+            resume_key,
+        )
+        .await;
         mark_active(&hub, &run_id, false);
     });
 }
 
 /// 顺序执行剩余阶段；失败即停。
-async fn run_chain(hub: Arc<Hub>, branch: String, run_id: String, start: usize) {
+async fn run_chain(
+    hub: Arc<Hub>,
+    branch: String,
+    run_id: String,
+    start: usize,
+    resume_key: Option<String>,
+) {
     for key in &STAGE_KEYS[start..] {
         let Some(meta) = load_meta(&hub.paths, &branch, &run_id) else {
             return;
@@ -301,7 +401,8 @@ async fn run_chain(hub: Arc<Hub>, branch: String, run_id: String, start: usize) 
         if state.status == StageStatus::Cancelled {
             return;
         }
-        run_stage(&hub, &branch, &run_id, &meta, key).await;
+        let resume = resume_key.as_deref() == Some(*key);
+        run_stage(&hub, &branch, &run_id, &meta, key, resume).await;
         let state = load_stage(&hub.paths, &branch, &run_id, key);
         if state.status != StageStatus::Done && state.status != StageStatus::Skipped {
             return;
@@ -309,7 +410,7 @@ async fn run_chain(hub: Arc<Hub>, branch: String, run_id: String, start: usize) 
     }
 }
 
-async fn run_stage(hub: &Hub, branch: &str, run_id: &str, meta: &RunMeta, key: &str) {
+async fn run_stage(hub: &Hub, branch: &str, run_id: &str, meta: &RunMeta, key: &str, resume: bool) {
     if key == "bc-gate" {
         run_gate(hub, branch, run_id, key);
         return;
@@ -331,7 +432,7 @@ async fn run_stage(hub: &Hub, branch: &str, run_id: &str, meta: &RunMeta, key: &
     } else {
         None
     };
-    let action = match stages::stage_action(&hub.paths, meta, key, init.as_deref()) {
+    let action = match stages::stage_action(&hub.paths, meta, key, init.as_deref(), resume) {
         Ok(action) => action,
         Err(message) => {
             fail_stage(hub, branch, run_id, key, None, message);
@@ -548,4 +649,164 @@ pub fn log_path(
 /// 路径存在性检查（测试辅助）。
 pub fn is_file(path: &Path) -> bool {
     path.is_file()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{ResumeMode, StageState};
+    use crate::run_dir::{HubPaths, load_meta, new_meta, save_meta, save_stage};
+
+    fn unique_root(tag: &str) -> std::path::PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("系统时钟")
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "admin-orchestrator-{tag}-{}-{nanos}",
+            std::process::id()
+        ))
+    }
+
+    /// 造一个 run：前 6 个阶段标记跳过，停在 `full-game`（failed）。
+    fn fixture(tag: &str, mode: ResumeMode) -> (HubPaths, String, RunMeta) {
+        let paths = HubPaths::new(unique_root(tag));
+        let branch = "develop".to_string();
+        let run_id = "run-1".to_string();
+        let params = RunParams {
+            resume_mode: mode,
+            ..RunParams::default()
+        };
+        let meta = new_meta(&paths, &branch, &run_id, params);
+        save_meta(&paths, &meta);
+        for (index, key) in STAGE_KEYS.iter().enumerate() {
+            let mut state = StageState::pending(key);
+            state.status = if index < 6 {
+                StageStatus::Skipped
+            } else if index == 6 {
+                StageStatus::Failed
+            } else {
+                StageStatus::Pending
+            };
+            save_stage(&paths, &branch, &run_id, &state).expect("写入阶段");
+        }
+        (paths, branch, meta)
+    }
+
+    fn touch_checkpoint(paths: &HubPaths, branch: &str, run_id: &str) {
+        let (checkpoint, progress) =
+            stages::resume_files(&paths.run_dir(branch, run_id), "full-game").expect("支持续训");
+        std::fs::create_dir_all(checkpoint.parent().expect("父目录")).expect("创建目录");
+        std::fs::write(&checkpoint, b"checkpoint").expect("写检查点");
+        std::fs::write(&progress, b"{\"episodes_done\":24,\"updates\":3}").expect("写进度");
+    }
+
+    #[test]
+    fn resume_mode_parses_and_defaults() {
+        let params: RunParams =
+            serde_json::from_value(serde_json::json!({ "resume_mode": "continue-stage" }))
+                .expect("解析续跑模式");
+        assert_eq!(params.resume_mode, ResumeMode::ContinueStage);
+        let defaulted: RunParams =
+            serde_json::from_value(serde_json::json!({})).expect("旧参数缺省");
+        assert_eq!(defaulted.resume_mode, ResumeMode::RestartStage);
+        assert_eq!(ResumeMode::ContinueStage.as_str(), "continue-stage");
+    }
+
+    #[test]
+    fn restart_mode_runs_stage_from_scratch() {
+        let (paths, branch, meta) = fixture("restart", ResumeMode::RestartStage);
+        let decision = decide_resume(
+            &paths,
+            &branch,
+            "run-1",
+            &meta,
+            Some(ResumeMode::RestartStage),
+        )
+        .expect("续跑决策")
+        .expect("有未完成阶段");
+        assert_eq!(
+            decision.start,
+            STAGE_KEYS.iter().position(|k| *k == "full-game").unwrap()
+        );
+        assert_eq!(decision.resume_key, None);
+        assert_eq!(decision.clean_from, decision.start);
+        assert_eq!(decision.mode, ResumeMode::RestartStage);
+    }
+
+    #[test]
+    fn continue_mode_keeps_stage_dir() {
+        let (paths, branch, meta) = fixture("continue", ResumeMode::RestartStage);
+        touch_checkpoint(&paths, &branch, "run-1");
+        let decision = decide_resume(
+            &paths,
+            &branch,
+            "run-1",
+            &meta,
+            Some(ResumeMode::ContinueStage),
+        )
+        .expect("续跑决策")
+        .expect("有未完成阶段");
+        assert_eq!(decision.resume_key.as_deref(), Some("full-game"));
+        assert_eq!(
+            decision.clean_from,
+            decision.start + 1,
+            "不清理续训阶段本身"
+        );
+        // 手动续跑只影响本次，不写回 run-meta 的默认模式。
+        assert_eq!(
+            load_meta(&paths, &branch, "run-1")
+                .expect("读取元信息")
+                .params
+                .resume_mode,
+            ResumeMode::RestartStage
+        );
+        assert_eq!(decision.mode, ResumeMode::ContinueStage);
+    }
+
+    #[test]
+    fn continue_mode_uses_run_default_when_unspecified() {
+        let (paths, branch, meta) = fixture("default", ResumeMode::ContinueStage);
+        touch_checkpoint(&paths, &branch, "run-1");
+        let decision = decide_resume(&paths, &branch, "run-1", &meta, None)
+            .expect("续跑决策")
+            .expect("有未完成阶段");
+        assert_eq!(decision.mode, ResumeMode::ContinueStage);
+        assert_eq!(decision.resume_key.as_deref(), Some("full-game"));
+    }
+
+    #[test]
+    fn continue_rejects_unsupported_stage() {
+        let paths = HubPaths::new(unique_root("unsupported"));
+        let branch = "develop".to_string();
+        let run_id = "run-1".to_string();
+        let meta = new_meta(&paths, &branch, &run_id, RunParams::default());
+        save_meta(&paths, &meta);
+        // 停在第一个阶段（棋盘对），不支持续训。
+        let error = decide_resume(
+            &paths,
+            &branch,
+            &run_id,
+            &meta,
+            Some(ResumeMode::ContinueStage),
+        )
+        .expect_err("不支持续训的阶段必须报错");
+        assert_eq!(error.code(), "invalid_params");
+        assert!(error.message().contains("重跑本阶段"), "{error}");
+    }
+
+    #[test]
+    fn continue_requires_checkpoint() {
+        let (paths, branch, meta) = fixture("no-checkpoint", ResumeMode::RestartStage);
+        let error = decide_resume(
+            &paths,
+            &branch,
+            "run-1",
+            &meta,
+            Some(ResumeMode::ContinueStage),
+        )
+        .expect_err("缺少检查点必须报错");
+        assert_eq!(error.code(), "invalid_params");
+        assert!(error.message().contains("检查点"), "{error}");
+    }
 }

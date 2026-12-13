@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use admin_server::model::{RunParams, RunStatus, StageStatus};
+use admin_server::model::{ResumeMode, RunParams, RunStatus, StageStatus};
 use admin_server::run_dir::{HubPaths, current_branch, load_stages, summarize};
 use admin_server::{Hub, orchestrator};
 use axum::body::Body;
@@ -55,6 +55,7 @@ fn params() -> RunParams {
         anchors: vec!["heuristic".to_string()],
         snapshot_eval_seeds: 1,
         ablate_features: false,
+        resume_mode: ResumeMode::default(),
     }
 }
 
@@ -173,7 +174,7 @@ async fn resume_skips_completed_stages() {
     )
     .expect("删除中间产物");
 
-    let (_, started) = orchestrator::resume(hub.clone(), "run-2")
+    let (_, started, _) = orchestrator::resume(hub.clone(), "run-2", None)
         .await
         .expect("续跑");
     assert!(started);
@@ -199,7 +200,7 @@ async fn resume_skips_completed_stages() {
         .expect("重新读取时间戳")
     );
 
-    let (_, started) = orchestrator::resume(hub.clone(), "run-2")
+    let (_, started, _) = orchestrator::resume(hub.clone(), "run-2", None)
         .await
         .expect("再次续跑");
     assert!(!started, "全完成时不应启动进程");

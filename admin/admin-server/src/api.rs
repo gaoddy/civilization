@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    ErrorBody, GameDetail, GameSource, Page, RunDetail, RunParams, RunSummary, StageState,
+    ErrorBody, GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary,
+    StageState,
 };
 use crate::run_dir::{
     current_branch, list_run_ids, load_meta, load_stages, run_dir_status, summarize,
@@ -422,12 +423,29 @@ async fn resume_run(
     State(hub): State<Arc<Hub>>,
     Path(id): Path<String>,
     headers: HeaderMap,
+    Json(body): Json<Value>,
 ) -> Result<Json<Value>, HubError> {
     require_json(&headers)?;
-    let (summary, started) = crate::orchestrator::resume(hub, &id).await?;
+    let mode = match body.get("mode") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) => Some(ResumeMode::parse(text).ok_or_else(|| {
+            HubError::InvalidParams(format!(
+                "续跑模式只支持 restart-stage 或 continue-stage：{text}"
+            ))
+        })?),
+        Some(_) => {
+            return Err(HubError::InvalidParams("续跑模式必须是字符串".to_string()));
+        }
+    };
+    let (summary, started, mode) = crate::orchestrator::resume(hub, &id, mode).await?;
     Ok(Json(json!({
         "started": started,
-        "message": if started { "已从断点续跑" } else { "已完成全部阶段，无需重启" },
+        "mode": mode.as_str(),
+        "message": if started {
+            format!("已按「{}」续跑", mode.label())
+        } else {
+            "已完成全部阶段，无需重启".to_string()
+        },
         "run": summary,
     })))
 }

@@ -127,6 +127,31 @@ impl Source {
     }
 }
 
+/// 续跑模式，与服务端 `resume_mode` 取值一致。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ResumeMode {
+    RestartStage,
+    ContinueStage,
+}
+
+impl ResumeMode {
+    pub const ALL: [ResumeMode; 2] = [ResumeMode::RestartStage, ResumeMode::ContinueStage];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::RestartStage => "restart-stage",
+            Self::ContinueStage => "continue-stage",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::RestartStage => "重跑本阶段",
+            Self::ContinueStage => "阶段内续训",
+        }
+    }
+}
+
 /// 启动表单的文本字段。
 pub struct Form {
     pub run_id: TextEdit,
@@ -143,6 +168,7 @@ pub struct Form {
     pub anchors: TextEdit,
     pub snapshot_eval_seeds: TextEdit,
     pub ablate_features: bool,
+    pub resume_mode: ResumeMode,
 }
 
 impl Default for Form {
@@ -162,6 +188,7 @@ impl Default for Form {
             anchors: TextEdit::new("heuristic,weak"),
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
+            resume_mode: ResumeMode::RestartStage,
         }
     }
 }
@@ -570,9 +597,13 @@ impl State {
         }
     }
 
-    pub fn resume_run(&mut self) {
+    pub fn resume_run(&mut self, mode: ResumeMode) {
         if let Some(run_id) = self.selected.clone() {
-            self.action(format!("/api/runs/{run_id}/resume"), json!({}), false);
+            self.action(
+                format!("/api/runs/{run_id}/resume"),
+                json!({ "mode": mode.as_str() }),
+                false,
+            );
         }
     }
 
@@ -630,6 +661,7 @@ impl State {
             "anchors": parse_anchors(&self.form.anchors.text),
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
             "ablate_features": self.form.ablate_features,
+            "resume_mode": self.form.resume_mode.as_str(),
         });
         params
     }

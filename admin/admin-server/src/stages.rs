@@ -134,12 +134,32 @@ pub fn evaluate_gate(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, Str
     }
 }
 
-/// 拼装某阶段的执行动作；`init` 是单座位构筑的初始化权重。
+/// 支持阶段内续训的阶段。
+pub fn supports_resume(key: &str) -> bool {
+    matches!(key, "recruit" | "full-game")
+}
+
+/// 阶段续训需要的检查点与进度文件；不支持续训的阶段返回 `None`。
+pub fn resume_files(run_dir: &Path, key: &str) -> Option<(PathBuf, PathBuf)> {
+    let stage = match key {
+        "recruit" => run_dir.join("recruit").join("run"),
+        "full-game" => run_dir.join("full-game").join("run"),
+        _ => return None,
+    };
+    Some((
+        stage.join("checkpoint.safetensors"),
+        stage.join("progress.json"),
+    ))
+}
+
+/// 拼装某阶段的执行动作；`init` 是单座位构筑的初始化权重，`resume` 为真时
+/// 给支持续训的阶段加 `--resume`（由编排器保证只在阶段内续训的起始阶段使用）。
 pub fn stage_action(
     paths: &HubPaths,
     meta: &RunMeta,
     key: &str,
     init: Option<&Path>,
+    resume: bool,
 ) -> Result<StageAction, String> {
     let layout = Layout::new(paths, meta);
     let params = &meta.params;
@@ -147,6 +167,13 @@ pub fn stage_action(
     if params.ablate_features {
         common.push("--ablate-features".to_string());
         common.push("on".to_string());
+    }
+    if resume {
+        debug_assert!(
+            supports_resume(key),
+            "只有单座位构筑与八人完整对局支持续训：{key}"
+        );
+        common.push("--resume".to_string());
     }
     let string = |path: &Path| path.display().to_string();
 
@@ -390,10 +417,37 @@ mod tests {
     }
 
     #[test]
+    fn stage_action_passes_resume_only_when_requested() {
+        let paths = HubPaths::new("/repo");
+        let meta = meta();
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, true).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        assert!(args.iter().any(|arg| arg == "--resume"));
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        assert!(!args.iter().any(|arg| arg == "--resume"));
+        let init = Path::new("/repo/board-value/deploy.safetensors");
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "recruit", Some(init), true).unwrap()
+        else {
+            panic!("recruit 应为进程阶段");
+        };
+        assert!(args.iter().any(|arg| arg == "--resume"));
+        assert!(supports_resume("recruit"));
+        assert!(supports_resume("full-game"));
+        assert!(!supports_resume("behavior-cloning"));
+    }
+
+    #[test]
     fn eval_passes_anchors_and_detail() {
         let paths = HubPaths::new("/repo");
         let meta = meta();
-        let StageAction::Run(args) = stage_action(&paths, &meta, "eval", None).unwrap() else {
+        let StageAction::Run(args) = stage_action(&paths, &meta, "eval", None, false).unwrap()
+        else {
             panic!("eval 应为进程阶段");
         };
         assert!(args.iter().any(|arg| arg == "--detail-out"));

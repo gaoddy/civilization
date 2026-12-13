@@ -8,6 +8,44 @@ use serde::{Deserialize, Serialize};
 /// 磁盘与接口共用的 schema 版本。
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// 续跑模式：决定中断后从阶段起点重跑，还是保留阶段目录从检查点续训。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ResumeMode {
+    /// 清空该阶段目录，从阶段起点重跑（默认）。
+    #[default]
+    RestartStage,
+    /// 保留该阶段目录，从 `checkpoint.safetensors` 续训并补剩余局数。
+    ///
+    /// 只有单座位构筑与八人完整对局支持；其他阶段或缺少检查点/进度记录时续跑直接报错。
+    ContinueStage,
+}
+
+impl ResumeMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::RestartStage => "restart-stage",
+            Self::ContinueStage => "continue-stage",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "restart-stage" => Some(Self::RestartStage),
+            "continue-stage" => Some(Self::ContinueStage),
+            _ => None,
+        }
+    }
+
+    /// 客户端与提示文案用的中文名。
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::RestartStage => "重跑本阶段",
+            Self::ContinueStage => "阶段内续训",
+        }
+    }
+}
+
 /// 启动训练的参数；重启时唯一参数来源。
 ///
 /// 严格拒绝未知字段：新增参数必须同时改客户端表单与阶段拼装，
@@ -41,6 +79,9 @@ pub struct RunParams {
     pub snapshot_eval_seeds: u32,
     #[serde(default)]
     pub ablate_features: bool,
+    /// 中断后默认使用的续跑模式；手动续跑可以为本次覆盖，不写回。
+    #[serde(default)]
+    pub resume_mode: ResumeMode,
 }
 
 fn default_games() -> u32 {
@@ -93,6 +134,7 @@ impl Default for RunParams {
             anchors: default_anchors(),
             snapshot_eval_seeds: default_snapshot_eval_seeds(),
             ablate_features: false,
+            resume_mode: ResumeMode::default(),
         }
     }
 }

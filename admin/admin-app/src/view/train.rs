@@ -8,7 +8,7 @@ use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use crate::rune::{El, col, row, text};
 use serde_json::Value;
 
-use crate::state::{Source, State, Tab};
+use crate::state::{ResumeMode, Source, State, Tab};
 
 pub fn page(state: &State, t: &RattuneTokens) -> El {
     col()
@@ -227,6 +227,19 @@ fn start_form(t: &RattuneTokens, state: &State) -> El {
                         }),
                 ),
         ))
+        .child(feedback::form_row(
+            "续跑模式",
+            row()
+                .gap(t.space.sm)
+                .children(ResumeMode::ALL.into_iter().map(|mode| {
+                    controls::chip(
+                        mode.label(),
+                        state.form.resume_mode == mode,
+                        false,
+                        move |state: &mut State| state.form.resume_mode = mode,
+                    )
+                })),
+        ))
         .child(
             row()
                 .w_full()
@@ -295,10 +308,17 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
             },
         ))
         .child(controls::button(
-            "断点续跑",
+            "重跑本阶段",
             controls::RattuneControlSize::Compact,
             |state: &mut State| {
-                state.resume_run();
+                state.resume_run(ResumeMode::RestartStage);
+            },
+        ))
+        .child(controls::button(
+            "从检查点续训",
+            controls::RattuneControlSize::Compact,
+            |state: &mut State| {
+                state.resume_run(ResumeMode::ContinueStage);
             },
         ));
     let info = row()
@@ -366,6 +386,16 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
             process
                 .get("elapsed")
                 .and_then(Value::as_str)
+                .unwrap_or("-"),
+        ))
+        .child(feedback::field_row(
+            "默认续跑",
+            detail
+                .get("meta")
+                .and_then(|meta| meta.get("params"))
+                .and_then(|params| params.get("resume_mode"))
+                .and_then(Value::as_str)
+                .map(resume_mode_label)
                 .unwrap_or("-"),
         ));
     let stage_rows: Vec<Vec<String>> = detail["stages"]
@@ -734,6 +764,14 @@ fn stage_label(key: &str) -> String {
         other => other,
     }
     .to_string()
+}
+
+fn resume_mode_label(value: &str) -> &str {
+    match value {
+        "restart-stage" => "重跑本阶段",
+        "continue-stage" => "阶段内续训",
+        other => other,
+    }
 }
 
 fn format_duration(seconds: u64) -> String {
