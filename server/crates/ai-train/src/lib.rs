@@ -30,6 +30,8 @@ pub mod league;
 pub mod pairs_dataset;
 #[cfg(feature = "train")]
 pub mod ppo;
+#[cfg(feature = "train")]
+pub mod progress;
 pub mod random_policy;
 pub mod rearrange;
 pub mod relations;

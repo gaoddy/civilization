@@ -43,6 +43,7 @@ pub struct RecruitConfig {
     /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
     pub sample_threads: usize,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
+    /// 续训只补 `run/progress.json` 记录的剩余局数；没有进度记录时报错。
     pub resume: bool,
     /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
     pub ablate_features: bool,
@@ -404,18 +405,66 @@ pub fn train_recruit(
         return Err(RecruitError::NoData("价值奖励需要棋盘估值权重".to_string()));
     }
 
+    // 续训从进度文件接着跑：只补剩余局数。没有进度记录时明确报错，
+    // 不退回「再跑满全部局数」的旧行为；检查放在启动 worker 之前，失败不必拉起 Python。
+    let saved_progress = if cfg.resume {
+        let Some(saved) = crate::progress::load(run_dir).map_err(|error| {
+            RecruitError::NoData(format!(
+                "读取训练进度 {} 失败：{error}",
+                crate::progress::progress_path(run_dir).display()
+            ))
+        })?
+        else {
+            return Err(RecruitError::NoData(format!(
+                "续训需要 {}，但运行目录 {} 没有进度记录；旧运行目录请用「重跑本阶段」",
+                crate::progress::PROGRESS_FILE,
+                run_dir.display()
+            )));
+        };
+        if saved.episodes_done > cfg.episodes {
+            return Err(RecruitError::NoData(format!(
+                "进度记录已完成 {} 局，超过本次总预算 {} 局；请调大 --episodes 或换运行目录",
+                saved.episodes_done, cfg.episodes
+            )));
+        }
+        println!(
+            "从进度续训：已完成 {} / {} 局，更新 {} 次",
+            saved.episodes_done, cfg.episodes, saved.updates
+        );
+        Some(saved)
+    } else {
+        None
+    };
+
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
     let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
+    if saved_progress.is_none() {
+        // 只有全新运行才清旧进度；`Trainer::start` 已保证没有可续训的检查点。
+        crate::progress::clear(run_dir)
+            .map_err(|error| RecruitError::NoData(format!("清理旧进度失败：{error}")))?;
+    }
 
     let mut returns = Vec::with_capacity(cfg.episodes);
-    let mut episodes = 0usize;
+    let mut episodes = saved_progress
+        .as_ref()
+        .map(|progress| progress.episodes_done)
+        .unwrap_or(0);
     let mut last_metrics = Metrics::default();
     let mut rounds = 0usize;
-    let mut updates = 0usize;
+    let mut updates = saved_progress
+        .as_ref()
+        .map(|progress| progress.updates)
+        .unwrap_or(0);
     let mut skipped_updates = 0usize;
     let sync_every = 3; // 每 3 轮同步一次权重
     while episodes < cfg.episodes {
+        // 每批采样前先落进度：中断时最多重跑最后一批，不会跳过未训练的局。
+        crate::progress::save(
+            run_dir,
+            &crate::progress::RunProgress::new(episodes, updates),
+        )
+        .map_err(|error| RecruitError::NoData(format!("写入训练进度失败：{error}")))?;
         // 同一轮的所有样本都来自同一份权重快照；累计到阈值再提交，避免
         // 「不足 512 条就整批丢弃」。提交后重新取快照，不把旧策略样本带进
         // 下一次更新。
@@ -463,6 +512,11 @@ pub fn train_recruit(
 
     // 等待所有待处理训练完成
     let pending_results = trainer.drain_pending()?;
+    crate::progress::save(
+        run_dir,
+        &crate::progress::RunProgress::new(episodes, updates),
+    )
+    .map_err(|error| RecruitError::NoData(format!("写入训练进度失败：{error}")))?;
     for result in pending_results {
         let step_metrics = Metrics::from_json(&result.metrics);
         let step_skipped = result

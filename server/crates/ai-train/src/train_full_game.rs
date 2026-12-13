@@ -146,6 +146,7 @@ pub struct FullGameConfig {
     pub ppo: PpoConfig,
     pub seed: u64,
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
+    /// 续训只补 `run/progress.json` 记录的剩余局数；没有进度记录时报错。
     pub resume: bool,
     /// 势函数实现；默认学习型（棋盘估值价值头），规则型供 R8 消融对照。
     pub shaping: ShapingKind,
@@ -2018,9 +2019,45 @@ pub fn train_full_game(
     }
     let mut env = FullEnv::new(catalog, league);
 
+    // 续训从进度文件接着跑：只补剩余局数。没有进度记录时明确报错，
+    // 不退回「再跑满全部局数」的旧行为；检查放在启动 worker 之前，失败不必拉起 Python。
+    let saved_progress = if cfg.resume {
+        let Some(saved) = crate::progress::load(run_dir).map_err(|error| {
+            FullGameError::Io(format!(
+                "读取训练进度 {} 失败：{error}",
+                crate::progress::progress_path(run_dir).display()
+            ))
+        })?
+        else {
+            return Err(FullGameError::Plan(format!(
+                "续训需要 {}，但运行目录 {} 没有进度记录；旧运行目录请用「重跑本阶段」",
+                crate::progress::PROGRESS_FILE,
+                run_dir.display()
+            )));
+        };
+        if saved.episodes_done > cfg.episodes {
+            return Err(FullGameError::Plan(format!(
+                "进度记录已完成 {} 局，超过本次总预算 {} 局；请调大 --episodes 或换运行目录",
+                saved.episodes_done, cfg.episodes
+            )));
+        }
+        println!(
+            "从进度续训：已完成 {} / {} 局，更新 {} 次",
+            saved.episodes_done, cfg.episodes, saved.updates
+        );
+        Some(saved)
+    } else {
+        None
+    };
+
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
     let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
+    if saved_progress.is_none() {
+        // 只有全新运行才清旧进度；`Trainer::start` 已保证没有可续训的检查点。
+        crate::progress::clear(run_dir)
+            .map_err(|error| FullGameError::Io(format!("清理旧进度失败：{error}")))?;
+    }
 
     let mut mix = MixSampler::new(cfg.recruit_mix);
     let mut returns = Vec::with_capacity(cfg.episodes);
@@ -2029,8 +2066,14 @@ pub fn train_full_game(
     let mut heuristic_places: Vec<f32> = Vec::new();
     let mut heuristic_games = 0usize;
     let mut heuristic_wins = 0usize;
-    let mut episodes = 0usize;
-    let mut updates = 0usize;
+    let mut episodes = saved_progress
+        .as_ref()
+        .map(|progress| progress.episodes_done)
+        .unwrap_or(0);
+    let mut updates = saved_progress
+        .as_ref()
+        .map(|progress| progress.updates)
+        .unwrap_or(0);
     // 已提交批次数（含被 worker 跳过的块）；同步节拍用它推进，不能用 updates。
     let mut submitted = 0usize;
     // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
@@ -2040,7 +2083,11 @@ pub fn train_full_game(
     // 本次会话计划再加到起点上，否则默认 `RESUME=1` 会把进度压到约一半。
     // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
     let start_optimizer_step = trainer.optimizer_step();
-    let total_updates = cfg.episodes.div_ceil(cfg.batch_episodes).max(1);
+    let total_updates = cfg
+        .episodes
+        .saturating_sub(episodes)
+        .div_ceil(cfg.batch_episodes)
+        .max(1);
     let session_planned_steps = planned_optimizer_steps(total_updates, cfg.ppo.epochs);
     let total_planned_steps = resolve_annealing_plan(
         run_dir,
@@ -2062,6 +2109,12 @@ pub fn train_full_game(
     let mut timing_round = 0usize;
     let mut pending_python: Option<PythonRound> = None;
     while episodes < cfg.episodes {
+        // 每批采样前先落进度：中断时最多重跑最后一批，不会跳过未训练的局。
+        crate::progress::save(
+            run_dir,
+            &crate::progress::RunProgress::new(episodes, updates),
+        )
+        .map_err(|error| FullGameError::Io(format!("写入训练进度失败：{error}")))?;
         // 检查更新上限前，先完成所有待处理的异步训练
         if let Some(max_updates) = cfg.max_updates {
             if updates >= max_updates {
@@ -2289,6 +2342,11 @@ pub fn train_full_game(
 
     // 训练循环结束后，等待所有剩余的待处理批次（如果最后几轮不满 3 轮倍数）
     let _pending_results = trainer.drain_pending()?;
+    crate::progress::save(
+        run_dir,
+        &crate::progress::RunProgress::new(episodes, updates),
+    )
+    .map_err(|error| FullGameError::Io(format!("写入训练进度失败：{error}")))?;
     // 循环内已按真实更新累计 transitions；这里只确保 worker 完成，剩余批次
     // 不计入 updates 与指标（与循环内口径一致）。
 
@@ -3111,10 +3169,24 @@ mod tests {
 
         let resumed_cfg = FullGameConfig {
             resume: true,
+            // `max_updates` 是会话内绝对上限；首次运行已用掉 2 次，续训不再设上限。
+            max_updates: None,
             ..cfg.clone()
         };
+        let progress = crate::progress::load(&run_dir)
+            .expect("读取进度")
+            .expect("首次运行应写进度");
+        assert_eq!(progress.episodes_done, 2, "首次运行因更新上限停在 2 局");
         train_full_game(&catalog, &[], None, None, &resumed_cfg, &python, &run_dir)
-            .expect("续训应跑完更新预算");
+            .expect("续训应跑完剩余局数");
+        assert_eq!(
+            crate::progress::load(&run_dir)
+                .expect("读取进度")
+                .expect("续训后应有进度")
+                .episodes_done,
+            4,
+            "续训只补剩余局数，结束时总进度等于总预算"
+        );
         let after = metrics_rows(&run_dir);
         let resumed_row = after.get(before.len()).expect("续训应追加 metrics 行");
         let observed = resumed_row["lr"].as_f64().expect("metrics 行应带 lr") as f32;
@@ -3134,6 +3206,36 @@ mod tests {
             start_step as f32 / 4.0
         );
 
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// 续训缺少进度记录时直接报错，不拉起 Python worker。
+    #[test]
+    fn resume_without_progress_file_reports_plan_error() {
+        let root = unique_run_dir("no-progress");
+        let run_dir = root.join("run");
+        std::fs::create_dir_all(&run_dir).expect("创建目录");
+        let catalog = catalog();
+        let cfg = FullGameConfig {
+            episodes: 1,
+            recruit_mix: 0.0,
+            resume: true,
+            sample_threads: 1,
+            model: small_model(),
+            max_steps_per_episode: 4,
+            ..FullGameConfig::default()
+        };
+        let error = train_full_game(
+            &catalog,
+            &[],
+            None,
+            None,
+            &cfg,
+            Path::new("/nonexistent/python"),
+            &run_dir,
+        )
+        .expect_err("缺少进度必须报错");
+        assert!(error.to_string().contains("进度记录"), "{error}");
         std::fs::remove_dir_all(&root).ok();
     }
 }
