@@ -2928,6 +2928,8 @@ version = "0.1.0"
 dependencies = [
  "objc2-foundation 0.3.2",
  "rattune-ui",
+ "rr-compiler",
+ "rr-runtime",
  "rune",
  "serde",
  "serde_json",
@@ -3116,6 +3118,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "rr-compiler"
+version = "0.1.0"
+dependencies = [
+ "rr-runtime",
+]
+
+[[package]]
+name = "rr-runtime"
+version = "0.1.0"
+dependencies = [
+ "rattune-ui",
+ "rune",
 ]
 
 [[package]]
