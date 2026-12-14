@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::error::HubError;
 use crate::model::{
-    GameSource, MetricPoint, MetricSeries, MetricsSummary, Report, STAGE_KEYS, stage_name,
+    GameSource, MetricPoint, MetricSeries, MetricsSummary, Report, STAGE_KEYS, Stats4, stage_name,
 };
 use crate::run_dir::{HubPaths, load_meta, load_stages, summarize};
 use crate::stats::{self, NameMap};
@@ -144,6 +144,7 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
         ));
     }
 
+    write_diagnostics(&mut text, &run_dir);
     write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
     write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
@@ -192,10 +193,17 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
             } else {
                 ("", String::new())
             };
-            text.push_str(&format!(
-                "| {role} | {seats} | {} | {:.1} | {:.1} | {:.1} | {:.1} |\n",
-                metric.metric, stats.min, stats.median, stats.max, stats.mean
-            ));
+            if metric.metric == "金币利用率" {
+                text.push_str(&format!(
+                    "| {role} | {seats} | {} | {:.2} | {:.2} | {:.2} | {:.2} |\n",
+                    metric.metric, stats.min, stats.median, stats.max, stats.mean
+                ));
+            } else {
+                text.push_str(&format!(
+                    "| {role} | {seats} | {} | {:.1} | {:.1} | {:.1} | {:.1} |\n",
+                    metric.metric, stats.min, stats.median, stats.max, stats.mean
+                ));
+            }
         }
     }
 
@@ -256,14 +264,19 @@ fn str_at<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
-/// 检查点名取权重目录名：`.../snapshots/00040/deploy.safetensors` → `00040`。
+/// 检查点名取权重目录名：`.../snapshots/00040/deploy.safetensors` → `00040`；
+/// 训练终点 `.../full-game/deploy.safetensors` 记为 `final`。
 fn checkpoint_name(path: &str) -> String {
-    Path::new(path)
+    let name = Path::new(path)
         .parent()
         .and_then(Path::file_name)
         .and_then(|name| name.to_str())
-        .unwrap_or_default()
-        .to_string()
+        .unwrap_or_default();
+    if name == "full-game" {
+        "final".to_string()
+    } else {
+        name.to_string()
+    }
 }
 
 fn checkpoint_eval(checkpoint: &Value) -> Option<CheckpointEval> {
@@ -322,6 +335,206 @@ fn load_eval(path: &Path) -> Option<EvalFile> {
     })
 }
 
+/// 一条自动诊断。
+struct DiagnosticCheck {
+    name: &'static str,
+    level: &'static str,
+    detail: String,
+}
+
+/// 训练曲线里的健康标记：跳过更新数、NaN 数、最大截断率。
+fn metrics_health(path: &Path) -> Option<(u64, u64, f64)> {
+    let data = fs::read_to_string(path).ok()?;
+    let mut skipped = 0u64;
+    let mut nan = 0u64;
+    let mut truncation: f64 = 0.0;
+    for line in data.lines() {
+        let Ok(value) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        skipped += f64_at(&value, "skipped_updates") as u64;
+        nan += f64_at(&value, "nan_count") as u64;
+        truncation = truncation.max(f64_at(&value, "truncation_rate"));
+    }
+    Some((skipped, nan, truncation))
+}
+
+/// 写自动诊断：塌缩、时代推进、金币利用率、快照退化与异常值。
+fn write_diagnostics(text: &mut String, run_dir: &Path) {
+    let mut checks: Vec<DiagnosticCheck> = Vec::new();
+
+    match metrics_health(&run_dir.join("full-game/run/metrics.jsonl")) {
+        Some((skipped, nan, truncation)) => {
+            // 跳过更新是批次不足 min_update_decisions 的正常路径，只算注意。
+            let level = if nan > 0 {
+                "失败"
+            } else if skipped > 0 || truncation > 0.0 {
+                "注意"
+            } else {
+                "通过"
+            };
+            checks.push(DiagnosticCheck {
+                name: "训练健康",
+                level,
+                detail: format!("跳过更新 {skipped}，NaN {nan}，最大截断率 {truncation:.3}"),
+            });
+        }
+        None => checks.push(DiagnosticCheck {
+            name: "训练健康",
+            level: "注意",
+            detail: "没有训练曲线 metrics.jsonl".to_string(),
+        }),
+    }
+
+    let details = stats::load_details(&run_dir.join("full-game/eval-games.jsonl"));
+    let learner: Vec<&crate::model::SeatDetail> = details
+        .games
+        .iter()
+        .flat_map(|game| game.seats.iter())
+        .filter(|seat| seat.role == "learner")
+        .collect();
+    if learner.is_empty() {
+        checks.push(DiagnosticCheck {
+            name: "经济动作",
+            level: "注意",
+            detail: "没有 eval-games.jsonl，经济与时代检查跳过".to_string(),
+        });
+    } else {
+        let rerolls: Vec<f64> = learner
+            .iter()
+            .map(|seat| f64::from(seat.economy.rerolls))
+            .collect();
+        let sells: Vec<f64> = learner
+            .iter()
+            .map(|seat| f64::from(seat.economy.sells))
+            .collect();
+        let upgrades: Vec<f64> = learner
+            .iter()
+            .map(|seat| f64::from(seat.economy.era_upgrades))
+            .collect();
+        let reroll_median = Stats4::of(&rerolls).median;
+        let sell_median = Stats4::of(&sells).median;
+        let upgrade_median = Stats4::of(&upgrades).median;
+        let level = if reroll_median == 0.0 && sell_median == 0.0 && upgrade_median == 0.0 {
+            "失败"
+        } else if reroll_median == 0.0 || sell_median == 0.0 || upgrade_median == 0.0 {
+            "注意"
+        } else {
+            "通过"
+        };
+        checks.push(DiagnosticCheck {
+            name: "经济动作",
+            level,
+            detail: format!(
+                "刷新中位 {reroll_median:.1}，出售中位 {sell_median:.1}，升时代中位 {upgrade_median:.1}"
+            ),
+        });
+
+        let utilization: Vec<f64> = learner
+            .iter()
+            .map(|seat| {
+                let earned = f64::from(seat.economy.gold_earned);
+                if earned > 0.0 {
+                    f64::from(seat.economy.gold_spent) / earned
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let utilization_mean = Stats4::of(&utilization).mean;
+        let level = if utilization_mean < 0.6 {
+            "失败"
+        } else if utilization_mean < 0.8 {
+            "注意"
+        } else {
+            "通过"
+        };
+        checks.push(DiagnosticCheck {
+            name: "金币利用率",
+            level,
+            detail: format!("支出/收入 {:.2}", utilization_mean),
+        });
+
+        let upgrade_total: u32 = learner
+            .iter()
+            .map(|seat| u32::from(seat.economy.era_upgrades))
+            .sum();
+        let max_era = learner.iter().map(|seat| seat.era).max().unwrap_or(0);
+        let level = if upgrade_total == 0 && max_era <= 1 {
+            "失败"
+        } else {
+            "通过"
+        };
+        checks.push(DiagnosticCheck {
+            name: "时代推进",
+            level,
+            detail: format!("学习方升时代 {upgrade_total} 次，终局最高时代 {max_era}"),
+        });
+
+        let max_attack = details
+            .games
+            .iter()
+            .flat_map(|game| game.seats.iter())
+            .flat_map(|seat| seat.board.iter())
+            .map(|minion| minion.attack)
+            .max()
+            .unwrap_or(0);
+        let level = if max_attack > 1_000_000 {
+            "注意"
+        } else {
+            "通过"
+        };
+        checks.push(DiagnosticCheck {
+            name: "数值异常",
+            level,
+            detail: format!("全座位最大攻击 {max_attack}"),
+        });
+    }
+
+    if let Some(eval) = load_eval(&run_dir.join("full-game/snapshots/eval.json"))
+        && let Some(best) = eval
+            .checkpoints
+            .iter()
+            .max_by(|left, right| left.advantage.total_cmp(&right.advantage))
+        && let Some(final_checkpoint) = eval
+            .checkpoints
+            .iter()
+            .find(|checkpoint| checkpoint.name == "final")
+    {
+        let drop = best.advantage - final_checkpoint.advantage;
+        checks.push(DiagnosticCheck {
+            name: "后期退化",
+            level: if drop > 0.15 { "注意" } else { "通过" },
+            detail: format!(
+                "最优 {} {:+.2}，训练终点 final {:+.2}",
+                best.name, best.advantage, final_checkpoint.advantage
+            ),
+        });
+    }
+
+    if let Some(eval) = load_eval(&run_dir.join("full-game/eval.json"))
+        && let Some(checkpoint) = eval.checkpoints.first()
+    {
+        let lower = checkpoint.advantage - checkpoint.advantage_ci95;
+        checks.push(DiagnosticCheck {
+            name: "验收优势",
+            level: if lower <= 0.0 { "注意" } else { "通过" },
+            detail: format!(
+                "主锚点 {}，优势 {:+.2} ±{:.2}",
+                checkpoint.primary_anchor, checkpoint.advantage, checkpoint.advantage_ci95
+            ),
+        });
+    }
+
+    text.push_str("\n## 诊断\n\n| 检查 | 结果 | 说明 |\n| --- | --- | --- |\n");
+    for check in checks {
+        text.push_str(&format!(
+            "| {} | {} | {} |\n",
+            check.name, check.level, check.detail
+        ));
+    }
+}
+
 /// 写「最终评测」：验收口径的锚点结果，缺失时跳过。
 fn write_final_eval(text: &mut String, path: &Path) {
     let Some(eval) = load_eval(path) else {
@@ -331,6 +544,7 @@ fn write_final_eval(text: &mut String, path: &Path) {
         return;
     };
     text.push_str("\n## 最终评测\n\n");
+    text.push_str(&format!("- 验收检查点：`{}`\n", checkpoint.name));
     text.push_str(&format!(
         "- 种子：{}，学习座位：{}，解码：{}，截断：{}\n",
         eval.seeds, eval.learner_seats, eval.decode, checkpoint.truncated
@@ -520,6 +734,7 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("- 全部锚点：4000 局"), "{text}");
+        assert!(text.contains("- 验收检查点：`final`"), "{text}");
     }
 
     fn detail_game(
@@ -605,5 +820,10 @@ mod tests {
             text.contains("|  |  | 支出 | 60.0 | 70.0 | 80.0 | 70.0 |"),
             "{text}"
         );
+        assert!(
+            text.contains("|  |  | 金币利用率 | 0.60 | 0.63 | 0.67 | 0.63 |"),
+            "{text}"
+        );
+        assert!(text.contains("## 诊断"), "{text}");
     }
 }

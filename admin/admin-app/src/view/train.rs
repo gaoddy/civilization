@@ -8,7 +8,7 @@ use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
-use crate::state::{ResumeMode, RunTab, Source, State, TrainPage};
+use crate::state::{ResumeMode, RunTab, Source, State, TrainPage, TrainPreset};
 
 /// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
 pub(crate) const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
@@ -257,6 +257,21 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
     col()
         .w_full()
         .gap(t.space.sm)
+        .child(feedback::form_row(
+            "参数预设",
+            row()
+                .gap(t.space.sm)
+                .child(controls::button(
+                    "默认",
+                    controls::RattuneControlSize::Touch,
+                    |state: &mut State| state.apply_preset(TrainPreset::Default),
+                ))
+                .child(controls::button(
+                    "快速诊断",
+                    controls::RattuneControlSize::Touch,
+                    |state: &mut State| state.apply_preset(TrainPreset::Smoke),
+                )),
+        ))
         .child(form_text(
             "RUN_ID（留空自动生成）",
             &state.form.run_id,

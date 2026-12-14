@@ -81,6 +81,40 @@ impl Layout {
     }
 }
 
+/// 验收评测的检查点：best 优先，缺失时回落到训练终点。
+fn eval_checkpoints(layout: &Layout) -> Vec<PathBuf> {
+    if layout.best.is_file() {
+        return vec![layout.best.clone()];
+    }
+    let final_weights = layout.full_game.join("deploy.safetensors");
+    if final_weights.is_file() {
+        vec![final_weights]
+    } else {
+        Vec::new()
+    }
+}
+
+/// 快照评选候选：各快照目录下的权重，外加训练终点。
+fn snapshot_checkpoints(layout: &Layout) -> Vec<PathBuf> {
+    let mut checkpoints = Vec::new();
+    let Ok(entries) = fs::read_dir(&layout.snapshots) else {
+        return checkpoints;
+    };
+    let mut dirs: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+    dirs.sort();
+    for dir in dirs {
+        let candidate = dir.join("deploy.safetensors");
+        if candidate.is_file() {
+            checkpoints.push(candidate);
+        }
+    }
+    let final_weights = layout.full_game.join("deploy.safetensors");
+    if final_weights.is_file() {
+        checkpoints.push(final_weights);
+    }
+    checkpoints
+}
+
 /// 教师演示分片路径：`demos-0.bin ...`。
 pub fn demo_shards(run: &Path, params: &RunParams) -> Vec<PathBuf> {
     if params.demo_episodes == 0 || params.demo_shard_episodes == 0 {
@@ -305,15 +339,19 @@ pub fn stage_action(
                 "--detail-out".into(),
                 string(&layout.full_game.join("eval-games.jsonl")),
             ];
+            // 验收评测只跑 best 检查点：best 由快照评选选出，早于本阶段。
+            for path in eval_checkpoints(&layout) {
+                extra.push("--checkpoint".into());
+                extra.push(string(&path));
+            }
             for anchor in &params.anchors {
                 extra.push("--anchor".into());
                 extra.push(anchor.clone());
             }
             Ok(StageAction::Run(with_args("eval", extra, &common)))
         }
-        "snapshot-eval" => Ok(StageAction::Run(with_args(
-            "eval",
-            vec![
+        "snapshot-eval" => {
+            let mut extra = vec![
                 "--dir".into(),
                 string(&layout.snapshots),
                 "--seeds".into(),
@@ -324,9 +362,14 @@ pub fn stage_action(
                 string(&layout.best),
                 "--detail-out".into(),
                 string(&layout.snapshots.join("eval-games.jsonl")),
-            ],
-            &common,
-        ))),
+            ];
+            // 显式列出快照与训练终点，避免目录扫描漏掉终点权重。
+            for path in snapshot_checkpoints(&layout) {
+                extra.push("--checkpoint".into());
+                extra.push(string(&path));
+            }
+            Ok(StageAction::Run(with_args("eval", extra, &common)))
+        }
         "report" => Ok(StageAction::Report),
         other => Err(format!("未知阶段：{other}")),
     }
@@ -454,6 +497,66 @@ mod tests {
         assert_eq!(
             args.iter().filter(|arg| *arg == "--anchor").count(),
             meta.params.anchors.len()
+        );
+    }
+
+    #[test]
+    fn eval_prefers_best_checkpoint() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
+        let run = paths.run_dir("develop", "run-1");
+        fs::create_dir_all(run.join("full-game/best")).unwrap();
+        fs::write(run.join("full-game/best/deploy.safetensors"), b"x").unwrap();
+        fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
+
+        let StageAction::Run(args) = stage_action(&paths, &meta, "eval", None, false).unwrap()
+        else {
+            panic!("eval 应为进程阶段");
+        };
+        let checkpoints: Vec<&String> = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--checkpoint")
+            .map(|pair| &pair[1])
+            .collect();
+        assert_eq!(checkpoints.len(), 1);
+        assert!(checkpoints[0].ends_with("full-game/best/deploy.safetensors"));
+    }
+
+    #[test]
+    fn snapshot_eval_includes_snapshots_and_final() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
+        let run = paths.run_dir("develop", "run-1");
+        fs::create_dir_all(run.join("full-game/snapshots/00020")).unwrap();
+        fs::write(
+            run.join("full-game/snapshots/00020/deploy.safetensors"),
+            b"x",
+        )
+        .unwrap();
+        fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
+
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
+        else {
+            panic!("snapshot-eval 应为进程阶段");
+        };
+        let checkpoints: Vec<&String> = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--checkpoint")
+            .map(|pair| &pair[1])
+            .collect();
+        assert_eq!(checkpoints.len(), 2);
+        assert!(
+            checkpoints
+                .iter()
+                .any(|path| path.ends_with("snapshots/00020/deploy.safetensors"))
+        );
+        assert!(
+            checkpoints
+                .iter()
+                .any(|path| path.ends_with("full-game/deploy.safetensors"))
         );
     }
 

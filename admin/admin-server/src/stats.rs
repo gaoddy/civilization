@@ -386,6 +386,8 @@ pub fn economy_distributions(games: &[GameDetail]) -> Vec<EconomyDistribution> {
         era_upgrades: Vec<f64>,
         hero_power_uses: Vec<f64>,
         damage_dealt: Vec<f64>,
+        /// 支出 / 收入；收入为 0 时记 0。
+        utilization: Vec<f64>,
     }
     let mut map: HashMap<String, Acc> = HashMap::new();
     for game in games.iter().filter(|game| !game.truncated) {
@@ -401,6 +403,12 @@ pub fn economy_distributions(games: &[GameDetail]) -> Vec<EconomyDistribution> {
             acc.era_upgrades.push(f64::from(economy.era_upgrades));
             acc.hero_power_uses.push(f64::from(economy.hero_power_uses));
             acc.damage_dealt.push(f64::from(economy.damage_dealt));
+            let earned = f64::from(economy.gold_earned);
+            acc.utilization.push(if earned > 0.0 {
+                f64::from(economy.gold_spent) / earned
+            } else {
+                0.0
+            });
         }
     }
     let mut distributions: Vec<EconomyDistribution> = map
@@ -409,6 +417,7 @@ pub fn economy_distributions(games: &[GameDetail]) -> Vec<EconomyDistribution> {
             let metrics = [
                 ("收入", &acc.gold_earned),
                 ("支出", &acc.gold_spent),
+                ("金币利用率", &acc.utilization),
                 ("刷新", &acc.rerolls),
                 ("购买", &acc.buys),
                 ("出售", &acc.sells),

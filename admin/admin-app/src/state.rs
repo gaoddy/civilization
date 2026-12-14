@@ -157,6 +157,15 @@ impl ResumeMode {
     }
 }
 
+/// 启动表单的参数预设。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrainPreset {
+    /// 正式训练默认值。
+    Default,
+    /// 快速诊断：最小参数跑完整链，尽快暴露结构性退化。
+    Smoke,
+}
+
 /// 启动表单的文本字段。
 pub struct Form {
     pub run_id: TextEdit,
@@ -347,6 +356,30 @@ impl Default for State {
 impl State {
     pub fn base(&self) -> String {
         api::normalize_base(&self.server.text)
+    }
+
+    /// 应用启动参数预设；种子、RUN_ID、消融与续跑模式保持不变。
+    pub fn apply_preset(&mut self, preset: TrainPreset) {
+        let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
+            match preset {
+                TrainPreset::Default => (
+                    "8000", "1000", "250", "20", "5000", "3000", "8", "200", "2000", "300",
+                ),
+                TrainPreset::Smoke => (
+                    "1000", "200", "50", "5", "500", "200", "8", "50", "200", "50",
+                ),
+            };
+        self.form.games.text = games.to_string();
+        self.form.demo_episodes.text = demos.to_string();
+        self.form.demo_shard_episodes.text = shard.to_string();
+        self.form.behavior_cloning_epochs.text = epochs.to_string();
+        self.form.episodes.text = episodes.to_string();
+        self.form.full_game_episodes.text = full.to_string();
+        self.form.batch_episodes.text = batch.to_string();
+        self.form.recruit_eval_seeds.text = recruit.to_string();
+        self.form.seeds.text = seeds.to_string();
+        self.form.snapshot_eval_seeds.text = snapshot.to_string();
+        self.form.anchors.text = "heuristic,weak".to_string();
     }
 
     /// 切换一级模块；首次进入卡牌模块时加载卡牌数据。
@@ -852,6 +885,19 @@ mod tests {
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
+    }
+
+    #[test]
+    fn smoke_preset_minimizes_params() {
+        let mut state = State::default();
+        state.apply_preset(TrainPreset::Smoke);
+        let body = state.form_body();
+        assert_eq!(body["games"], 1000);
+        assert_eq!(body["demo_episodes"], 200);
+        assert_eq!(body["full_game_episodes"], 200);
+        assert_eq!(body["seeds"], 200);
+        assert_eq!(body["snapshot_eval_seeds"], 50);
+        assert_eq!(body["anchors"][0], "heuristic");
     }
 
     #[test]

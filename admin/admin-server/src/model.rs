@@ -166,8 +166,8 @@ pub const STAGE_KEYS: [&str; 10] = [
     "bc-gate",
     "recruit",
     "full-game",
-    "eval",
     "snapshot-eval",
+    "eval",
     "report",
 ];
 

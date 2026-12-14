@@ -30,7 +30,7 @@ s11 各阶段实测：
 
 ## 2. 训练管线
 
-全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → `ai-eval` → 快照评选 → 报告，由管理平台服务端 `admin-server` 按阶段表直接驱动。
+全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → 快照评选 → 最终评测（best）→ 报告，由管理平台服务端 `admin-server` 按阶段表直接驱动。
 
 | 阶段 | 目标 | 门槛 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ s11 各阶段实测：
 
 **八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。每 20 次更新写一份联盟快照到 `full-game/snapshots/<更新次数>/`。
 
-**检查点策略**：s11 显示强度在训练早期最高（全程优势 0.43–0.83 震荡，最佳在约 24% 进度处），因此默认局数从 8000 降到 3000，并在编排队列中新增一步：对快照跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式评测，最优复制到 `full-game/best/deploy.safetensors`。快照评选只是粗排序，不替代最终 2000 种子 × 2 锚点的验收评测；`full-game/deploy.safetensors` 仍是训练终点。
+**检查点策略**：s11 显示强度在训练早期最高（全程优势 0.43–0.83 震荡，最佳在约 24% 进度处），因此默认局数从 8000 降到 3000，并在编排队列中新增一步：对全部中途快照与训练终点跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式评测，最优复制到 `full-game/best/deploy.safetensors`。最终评测只评测 best（`ai-eval --checkpoint`），不再评测训练终点；训练终点作为候选参与快照评选，保持「终点 vs best」的可比数据。部署同样使用 `full-game/best/deploy.safetensors`。
 
 ## 3. 观测、动作与模型
 
@@ -85,7 +85,7 @@ s11 各阶段实测：
 
 ## 5. 评测口径
 
-`make ai-eval` 的口径即验收口径：每局 1 个学习者座位 + 7 个锚点座位、贪心解码、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
+`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：每局 1 个学习者座位 + 7 个锚点座位、贪心解码、座位轮换；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
 
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。
@@ -173,7 +173,11 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
-run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。旧 run 没有这些文件，只读展示且不支持续跑。
+run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
+
+**快速诊断预设**：管理页「启动训练」抽屉的「参数预设 → 快速诊断」把参数缩到棋盘对 1000、演示 200（分片 50）、行为克隆 5 轮、构筑 500、完整对局 200、最终评测 200、快照评测 50。它用最小代价跑完整链，先看报告诊断是否命中塌缩、不升时代与金币闲置，不替代 2000 种子的验收评测。
+
+**深度分析报告**：`python3 scripts/ai_run_report.py output/ai-runs/<分支>/<run>` 直接读原始产物生成 `<run>/report-deep.md`，内容含阶段耗时、训练动态、最终评测、快照评选、训练/评测画像与自动诊断，不依赖 admin-server；`--out` 可改输出路径。
 
 ## 7. 产物与日志
 
@@ -189,7 +193,7 @@ output/models/full-game/best/deploy.safetensors  # 快照评选出的最佳检�
 output/models/demos.bin                          # 单阶段教师演示（全链为 demos-<n>.bin 分片）
 ```
 
-全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）与 `report.md`（服务端生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
+全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
