@@ -209,6 +209,8 @@ pub struct State {
     pub server: TextEdit,
     pub token: TextEdit,
     pub auto_launch: bool,
+    /// 本机重启 admin-server 期间为真，用于防重复点击并压住轮询与自动连接。
+    pub restarting: bool,
     pub connected: bool,
     /// 启动后是否已尝试过一次自动连接。
     pub auto_connect_tried: bool,
@@ -277,6 +279,7 @@ impl Default for State {
             server: TextEdit::new("http://127.0.0.1:8790"),
             token: TextEdit::new(""),
             auto_launch: true,
+            restarting: false,
             connected: false,
             auto_connect_tried: false,
             status: "未连接".to_string(),
@@ -394,6 +397,10 @@ impl State {
                 }
             }
             handle.update(move |state, tx| {
+                // 重启期间的连接检查会被停机打断，结果不能覆盖重启结果。
+                if state.restarting {
+                    return;
+                }
                 match result {
                     Ok(_) => {
                         state.connected = true;
@@ -419,8 +426,78 @@ impl State {
         });
     }
 
+    /// 本机重启 admin-server：结束后按当前地址重新拉起并刷新数据。
+    pub fn restart(&mut self) {
+        if self.restarting {
+            return;
+        }
+        let Some(handle) = self.handle.clone() else {
+            return;
+        };
+        let base = self.base();
+        self.restarting = true;
+        self.status = "正在重启服务器…".to_string();
+        self.error = None;
+        // 停机前的在途请求可能晚到；递增序列号让它们的结果失效。
+        self.runs_seq += 1;
+        self.detail_seq += 1;
+        self.log_seq += 1;
+        self.report_seq += 1;
+        self.cards_seq += 1;
+        self.card_seq += 1;
+        self.skill_seq += 1;
+        self.face_seq += 1;
+        let spawned = crate::rune::task::spawn("hub restart", move || {
+            let result = api::restart_server(&base);
+            handle.update(move |state, tx| {
+                state.restarting = false;
+                // 地址在重启期间被改过：只结束标志，不把旧地址的结果写回。
+                if state.base() != base {
+                    tx.instant();
+                    return;
+                }
+                match result {
+                    Ok(outcome) => {
+                        state.connected = true;
+                        state.error = None;
+                        state.status = if outcome.was_running {
+                            format!("已重启 {}", state.base())
+                        } else {
+                            format!("已启动 {}", state.base())
+                        };
+                        state.last_poll = Instant::now();
+                        state.reload_runs_inner();
+                        if state.selected.is_some() {
+                            state.reload_detail_inner();
+                            state.reload_log_inner();
+                        }
+                        if state.module == Module::Cards {
+                            // 地址没变时 `ensure_cards` 不会重载，这里强制取一次。
+                            state.cards_connected_base = None;
+                            state.ensure_cards();
+                        }
+                    }
+                    Err(error) => {
+                        state.connected = false;
+                        state.status = "重启失败".to_string();
+                        state.error = Some(error);
+                    }
+                }
+                tx.instant();
+            });
+        });
+        if spawned.is_err() {
+            self.restarting = false;
+            self.status = "重启失败".to_string();
+            self.error = Some("无法启动重启任务".to_string());
+        }
+    }
+
     /// 每 2 秒刷新当前页签的数据；训练结束后自动降频。
     pub fn tick(&mut self) {
+        if self.restarting {
+            return;
+        }
         if !self.connected && !self.auto_connect_tried {
             self.auto_connect_tried = true;
             self.connect();
@@ -717,5 +794,13 @@ mod tests {
         assert_eq!(parse_u32("x", 7), 7);
         assert_eq!(parse_u32("12", 7), 12);
         assert_eq!(parse_u64("9"), 9);
+    }
+
+    #[test]
+    fn restart_without_handle_is_noop() {
+        let mut state = State::default();
+        state.restart();
+        assert!(!state.restarting);
+        assert!(state.error.is_none());
     }
 }

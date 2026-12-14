@@ -25,6 +25,32 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
             container::RattuneBannerTone::Warning,
         ));
     }
+    let mut actions =
+        row()
+            .w_full()
+            .gap(t.space.md)
+            .child(col().grow(1.0))
+            .child(controls::button(
+                "连接",
+                RattuneControlSize::Touch,
+                |state: &mut State| {
+                    state.connect();
+                },
+            ));
+    if state.restarting {
+        actions = actions.child(feedback::status("正在重启服务器…", RattuneTone::Normal, 1));
+    } else if crate::api::is_loopback(&state.base()) {
+        actions = actions.child(
+            controls::button(
+                "重启服务器",
+                RattuneControlSize::Touch,
+                |state: &mut State| {
+                    state.restart();
+                },
+            )
+            .key("restart-server"),
+        );
+    }
     page = page
         .child(feedback::section_title("服务器"))
         .child(
@@ -64,11 +90,7 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
                             },
                         )),
                 ))
-                .child(row().w_full().gap(t.space.md).child(col().grow(1.0)).child(
-                    controls::button("连接", RattuneControlSize::Touch, |state: &mut State| {
-                        state.connect();
-                    }),
-                )),
+                .child(actions),
         )
         .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
@@ -104,8 +126,36 @@ fn appearance_tabs(state: &State, t: &RattuneTokens) -> El {
 
 #[cfg(test)]
 mod tests {
-    use crate::rune::{Env, Runtime};
+    use crate::rune::{Env, Runtime, TextEdit};
     use crate::state::{Appearance, Module, State};
+
+    fn render(state: State) -> Runtime<State> {
+        let mut rt = Runtime::new(
+            state,
+            crate::view::view,
+            (1280.0, 860.0),
+            Env::new(true, 2.0),
+        );
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        rt
+    }
+
+    #[test]
+    fn restart_button_only_for_loopback() {
+        let rt = render(State {
+            module: Module::Settings,
+            ..State::default()
+        });
+        assert!(rt.find("restart-server").is_some());
+
+        let rt = render(State {
+            module: Module::Settings,
+            server: TextEdit::new("http://10.0.0.2:8790"),
+            ..State::default()
+        });
+        assert!(rt.find("restart-server").is_none());
+    }
 
     #[test]
     fn appearance_tabs_switch_the_palette() {
