@@ -228,8 +228,11 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
                 )),
         )
         .child(
+            // layout::scroll() 自带 grow(1.0)，会把 flex-basis 设为 0；抽屉内容列是
+            // 自动高度，必须显式给 flex-basis，否则表单区塌成 0 高度。
             layout::scroll()
                 .h(form_h)
+                .flex_basis(form_h)
                 .child(start_form_fields(t, state)),
         )
         .child(
@@ -999,6 +1002,11 @@ mod render_tests {
         assert!(
             dialog.rect[1] + dialog.rect[3] > 700.0,
             "抽屉未贴在窗口底部：{:?}",
+            dialog.rect
+        );
+        assert!(
+            dialog.rect[3] > 400.0,
+            "抽屉表单区高度不足：{:?}",
             dialog.rect
         );
         runtime.click_by_role("button", "取消");
