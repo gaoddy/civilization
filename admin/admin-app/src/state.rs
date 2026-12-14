@@ -423,7 +423,10 @@ impl State {
         self.pending.fetch_add(1, Ordering::Relaxed);
         let tx = self.updates_tx.clone();
         crate::rune::task::spawn("admin update", move || {
-            let _ = tx.send(job());
+            // 接收端随 State 销毁时（应用退出）结果无处可送；显式记录而不是静默丢弃。
+            if let Err(error) = tx.send(job()) {
+                eprintln!("admin update 结果丢弃：{error}");
+            }
         })
         .map_err(|error| {
             self.pending.fetch_sub(1, Ordering::Relaxed);

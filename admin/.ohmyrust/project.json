@@ -19,6 +19,12 @@
       "added_at": "2026-12-11T21:00:00Z",
       "reason": "界面按页签聚合在单个 view 模块，拆分 view/ 属独立重构，本次不改变功能",
       "rule": "LARGE_FILE_LOC"
+    },
+    {
+      "added_at": "2026-12-14T11:30:08Z",
+      "file": "admin-app/src/state.rs",
+      "reason": "RattuneRouter::new 只在一组入口为空时返回 None；这里三个入口是编译期非空字面量，None 分支不可达",
+      "rule": "PROD_UNWRAP"
     }
   ]
 }
