@@ -468,6 +468,13 @@ fn hash_minion(hasher: &mut Hasher, minion: &MinionInstance) {
         None => hasher.bool(false),
     }
     hasher.bool(minion.entangle_stun);
+    match minion.duality_choice {
+        Some(id) => {
+            hasher.bool(true);
+            hasher.u64(id.index() as u64);
+        }
+        None => hasher.bool(false),
+    }
 }
 
 fn hash_stat(hasher: &mut Hasher, stat: &StatComponent) {

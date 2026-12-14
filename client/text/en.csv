@@ -696,6 +696,7 @@ ui.game.detail.status,Status
 ui.game.detail.taxonomy,Taxonomy
 ui.game.detail.type,Type
 ui.game.detail.undetermined,Undetermined
+ui.game.duality_skill.text,This turn's observed form: %s
 ui.game.era_format,Era %s
 ui.game.hand.empty,Your hand is empty
 ui.game.hand.title,Hand

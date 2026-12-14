@@ -42,6 +42,7 @@ fn add_combat_card(
                 cost: None,
                 uses_per_turn: None,
                 absorb: None,
+            kind: None,
             })
         })
         .collect();

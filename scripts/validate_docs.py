@@ -187,12 +187,12 @@ KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
 EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
               "classical": 69,
-              "feudal": 90, "industrial": 64, "modern": 184, "future": 87}
-EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 91, 6: 77, 7: 37}
+              "feudal": 90, "industrial": 64, "modern": 184, "future": 88}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 92, 6: 77, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name", "absorb_duration", "absorb_full",
-                         "absorb_adjacent", "absorb_kill"}
+                         "absorb_adjacent", "absorb_kill", "kind"}
 # 技能展示名：纯汉字、1–6 字；新补名称按 2–6 字约定，校验放宽到 1 字以容纳「镭」。
 SKILL_NAME_RE = re.compile(r"[一-鿿]{1,6}")
 
@@ -1613,8 +1613,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 605:
-        fail(f"技能数量 {len(skills)}，期望 605")
+    if len(skills) != 607:
+        fail(f"技能数量 {len(skills)}，期望 607")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -1636,19 +1636,24 @@ def check_skills():
         unknown = set(skill) - set(SKILL_FIELDS) - SKILL_OPTIONAL_FIELDS - {"_file"}
         if unknown:
             fail(f"{name}: 未知字段 {sorted(unknown)}")
-        if "template" not in skill:
-            fail(f"{name}: 缺少 template 字段")
-            continue
-        template_errors = validate_skill_template(skill, templates, renderer)
-        if template_errors:
-            for message in template_errors:
-                fail(message)
-            continue
-        segments = renderer.instance_segments(skill)
-        raw_effects = ";".join(segments) if segments else "[]"
-        text = renderer.instance_text(skill)
-        skill["_rendered_text"] = text
-        skill["_rendered_effects"] = raw_effects
+        if skill.get("kind") == "holder":
+            text = str(skill.get("text") or "")
+            skill["_rendered_text"] = text
+            skill["_rendered_effects"] = "[]"
+        else:
+            if "template" not in skill:
+                fail(f"{name}: 缺少 template 字段")
+                continue
+            template_errors = validate_skill_template(skill, templates, renderer)
+            if template_errors:
+                for message in template_errors:
+                    fail(message)
+                continue
+            segments = renderer.instance_segments(skill)
+            raw_effects = ";".join(segments) if segments else "[]"
+            text = renderer.instance_text(skill)
+            skill["_rendered_text"] = text
+            skill["_rendered_effects"] = raw_effects
         if not text.strip():
             fail(f"{name}: text 为空")
         keyword = skill.get("keyword")
@@ -2003,7 +2008,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 505, "effect": 167}:
+    if counts != {"minion": 506, "effect": 167}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

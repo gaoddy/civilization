@@ -33,6 +33,7 @@ fn add_card_with(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         });
         skill_ids.push(skill_id);
     }
@@ -75,6 +76,7 @@ fn add_effect_skill(
         cost: None,
         uses_per_turn: None,
         absorb: None,
+            kind: None,
     });
     catalog
         .cards
@@ -952,13 +954,14 @@ fn combat_state_hash_matches_golden_baseline() {
     // 战斗行为不变。
     // 吸收新增 `granted_skills` 哈希段（空表也写长度），金标准同步。
     // 量子纠缠新增 `entangled_with` / `entangle_stun` 哈希段（默认空也写标记），金标准同步。
+    // 波粒二象性新增 `duality_choice` 哈希段（默认空也写标记），金标准同步。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "65a386cd9a46a392",
+        "3a6d377d577a5c36",
         "固定场景的 state_hash 金标准"
     );
 }

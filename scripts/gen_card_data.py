@@ -492,6 +492,15 @@ def absorb_entry(doc):
 
 
 def skill_entry(doc, renderer=None):
+    if doc.get("kind") == "holder":
+        return {
+            "id": doc["id"],
+            "keyword": None,
+            "effects": [],
+            "cost": None,
+            "uses_per_turn": None,
+            "kind": "holder",
+        }
     if "template" not in doc:
         raise ValueError(f"{doc['id']}: 缺少 template 字段")
     if renderer is None:

@@ -635,7 +635,7 @@ fn play_card(
             };
             engine.check_targets(
                 state,
-                &engine.effects_of(hand_card.card_id(), Trigger::OnPlayEffect),
+                &engine.effects_of_hand(&hand_card, Trigger::OnPlayEffect),
                 &ctx,
                 false,
             )?;
@@ -725,7 +725,7 @@ fn play_card(
 
             // 战吼需要单一目标时改为先入场、再推入目标待选：合法池按入场后的棋盘
             // 判定，因此池内包含刚入场的这个随从本身；候选为空时战吼直接落空。
-            let effects = engine.effects_of(hand_card.card_id(), Trigger::OnPlay);
+            let effects = engine.effects_of_hand(&hand_card, Trigger::OnPlay);
             let needs_target = engine.check_targets(state, &effects, &ctx, false).is_err();
             let has_candidates = needs_target
                 && !engine

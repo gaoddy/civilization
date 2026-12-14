@@ -719,6 +719,16 @@ impl Engine {
             .collect()
     }
 
+    /// 收集一张手牌在指定触发时机下的效果；容器卡只使用本回合显性技能。
+    pub(crate) fn effects_of_hand(&self, hand: &HandCard, trigger: Trigger) -> Vec<Effect> {
+        if let HandCard::Minion(minion) = hand
+            && let Some(choice) = minion.duality_choice
+        {
+            return self.skill_effects_of(&self.catalog.skill(choice).id, trigger);
+        }
+        self.effects_of(hand.card_id(), trigger)
+    }
+
     /// 收集一张英雄卡在指定触发时机下的效果；英雄查询只走英雄池。
     pub(crate) fn hero_effects_of(&self, hero_id: &str, trigger: Trigger) -> Vec<Effect> {
         self.hero_effects_of_sourced(hero_id, trigger)

@@ -9359,6 +9359,32 @@
       "taxon": "power-energy"
     },
     {
+      "attack": 6,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "future",
+      "health": 9,
+      "id": "observer",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "wave-particle-duality",
+        "galileo-inertia",
+        "battlecry-friendly-taunt"
+      ],
+      "subtype": "physics",
+      "taxon": "hominidae"
+    },
+    {
       "attack": null,
       "aura_core": false,
       "card_type": "effect",
@@ -20077,6 +20103,30 @@
         }
       ],
       "id": "battlecry-friendly-protozoa-growth-once",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "battlecry-friendly-taunt",
       "keyword": "battlecry",
       "uses_per_turn": null
     },
@@ -31863,6 +31913,14 @@
     },
     {
       "cost": null,
+      "effects": [],
+      "id": "wave-particle-duality",
+      "keyword": null,
+      "kind": "holder",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
       "effects": [
         {
           "op": "increase_gold_cap",
@@ -33854,5 +33912,5 @@
       "machine"
     ]
   },
-  "version": "83d1661edd4cb661"
+  "version": "dba4f17ed1d461ab"
 }

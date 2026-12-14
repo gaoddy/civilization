@@ -306,6 +306,15 @@ pub struct AbsorbConfig {
     pub kill: bool,
 }
 
+/// 技能类型：普通技能产生效果；`holder` 只持有被卡牌定义的子技能。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkillKind {
+    #[default]
+    Normal,
+    Holder,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Skill {
@@ -317,6 +326,9 @@ pub struct Skill {
     /// 仅 `keyword = absorb` 的技能携带；加载期校验四项必填。
     #[serde(default)]
     pub absorb: Option<AbsorbConfig>,
+    /// 容器技能标记；缺省为普通技能。
+    #[serde(default)]
+    pub kind: Option<SkillKind>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -601,6 +613,17 @@ impl Catalog {
     }
 
     /// 技能 id 的整数标识；未知 id 返回 `None`。
+    /// 卡牌 `skills` 中容器技能之后的被持有技能；没有容器或不足 2 个时返回 `None`。
+    pub fn held_skills(&self, card_id: &str) -> Option<Vec<SkillId>> {
+        let card = self.cards.get(card_id)?;
+        let position = card
+            .skills
+            .iter()
+            .position(|id| self.skill(*id).kind == Some(SkillKind::Holder))?;
+        let held = &card.skills[position + 1..];
+        (held.len() >= 2).then(|| held.to_vec())
+    }
+
     pub fn skill_id(&self, id: &str) -> Option<SkillId> {
         self.skill_ids.get(id).copied()
     }

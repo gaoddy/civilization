@@ -97,9 +97,13 @@ def generated_entries(root):
     for doc in gen_card_data.load_docs(content, "skills"):
         if doc.get("name"):
             entries[f"skill.{doc['id']}.name"] = doc["name"]
-        text = renderer.instance_text(doc)
+        if doc.get("kind") == "holder":
+            text = str(doc.get("text") or "")
+            golden = text
+        else:
+            text = renderer.instance_text(doc)
+            golden = renderer.instance_text(doc, golden=True)
         entries[f"skill.{doc['id']}.text"] = text
-        golden = renderer.instance_text(doc, golden=True)
         if golden != text:
             entries[f"skill.{doc['id']}.text.golden"] = golden
 

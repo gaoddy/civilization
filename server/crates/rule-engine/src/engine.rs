@@ -12,7 +12,7 @@ use crate::intent::{Intent, Outcome, Reject};
 use crate::recruit;
 use crate::rng::{RngStreams, Stream};
 use crate::state::{
-    GameState, InstanceId, MinionInstance, Phase, PlayerState, Seat, StatSourceLayer,
+    GameState, HandCard, InstanceId, MinionInstance, Phase, PlayerState, Seat, StatSourceLayer,
     StatSourceOrigin, StatSystemSource,
 };
 
@@ -217,6 +217,9 @@ impl Engine {
         // 配对在回合开始前生成：能量吸取等「即将面对的对手」效果按本回合配对结算，
         // 招募结束不再重新洗牌。
         state.pairings = crate::settle::pair_round(state);
+
+        // 波粒二象性：手牌中的容器卡在回合开始时重新观测一个被持有技能。
+        self.roll_duality_choices(state);
 
         let mut events = vec![GameEvent::TurnStarted { turn }];
         if previous_phase != Phase::Recruit {
@@ -615,4 +618,28 @@ fn build_pool(catalog: &Catalog) -> BTreeMap<String, u16> {
         }
     }
     pool
+}
+
+impl Engine {
+    /// 波粒二象性：手牌中的容器卡在回合开始时随机选择一个被持有技能。
+    fn roll_duality_choices(&self, state: &mut GameState) {
+        let mut rolls = Vec::new();
+        for (player_index, player) in state.players.iter().enumerate() {
+            for (hand_index, hand) in player.hand.iter().enumerate() {
+                let HandCard::Minion(minion) = hand else {
+                    continue;
+                };
+                let Some(held) = self.catalog.held_skills(&minion.card_id) else {
+                    continue;
+                };
+                let choice = held[state.rng.below(Stream::Effects, held.len() as u64) as usize];
+                rolls.push((player_index, hand_index, choice));
+            }
+        }
+        for (player_index, hand_index, choice) in rolls {
+            if let HandCard::Minion(minion) = &mut state.players[player_index].hand[hand_index] {
+                minion.duality_choice = Some(choice);
+            }
+        }
+    }
 }

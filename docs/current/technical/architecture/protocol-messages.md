@@ -548,6 +548,7 @@
 | `requiresTarget` | boolean | 是 | 该牌是否需要玩家指定单一目标 |
 | `targetCandidates` | array<TargetRef> | 是 | 该牌的合法目标；随从牌为空数组 |
 | `disabledReason` | string | null | 是 | 不可操作时的错误码 |
+| `dualitySkill` | string | null | 否 | 波粒二象性容器本回合选中的被持有技能 id；没有容器时为 null |
 
 ### MinionAbility
 

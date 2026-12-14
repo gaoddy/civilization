@@ -278,6 +278,8 @@ pub struct MinionInstance {
     pub entangled_with: Option<InstanceId>,
     /// 量子纠缠的停攻标记：链接来源死亡后，本随从下一轮攻击被跳过。
     pub entangle_stun: bool,
+    /// 波粒二象性容器在本回合选中的被持有技能；仅在持有容器时使用。
+    pub duality_choice: Option<SkillId>,
 }
 
 impl MinionInstance {
@@ -308,6 +310,7 @@ impl MinionInstance {
             cannot_attack: false,
             entangled_with: None,
             entangle_stun: false,
+            duality_choice: None,
         }
     }
 

@@ -170,6 +170,8 @@ def audit(skills_dir):
     docs.sort(key=lambda item: item[0])
     renderer = None
     for skill_id, doc in docs:
+        if doc.get("kind") == "holder":
+            continue
         if "template" not in doc:
             violations.append(f"{skill_id}: 缺少 template 字段")
             continue

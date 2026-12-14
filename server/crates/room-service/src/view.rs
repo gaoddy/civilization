@@ -157,6 +157,7 @@ fn self_to_protocol(
                     .iter()
                     .map(target_to_protocol)
                     .collect(),
+                duality_skill: card.duality_skill.clone(),
                 disabled_reason: affordance
                     .and_then(|candidate| candidate.disabled_reason)
                     .map(reject_reason),

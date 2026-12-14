@@ -986,6 +986,7 @@ fn add_summon_skill(
         cost,
         uses_per_turn: None,
         absorb: None,
+            kind: None,
     })
 }
 

@@ -8960,6 +8960,31 @@
     "taxon": "power-energy"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 9,
+    "id": "observer",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "wave-particle-duality",
+      "galileo-inertia",
+      "battlecry-friendly-taunt"
+    ],
+    "subtype": "physics",
+    "taxon": "hominidae"
+  },
+  {
     "attack": null,
     "aura_core": false,
     "card_type": "effect",

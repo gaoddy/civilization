@@ -121,6 +121,22 @@ func _build_card(card: Dictionary, state: GameUiState) -> HandCard:
 	node.add_child(HandCardFace.build(card, self))
 	if reward_level != null:
 		node.accessibility_name = tr("ui.game.reward_card.text") % int(reward_level)
+	# 波粒二象性：手牌必须显示本回合观测到的显性技能，否则玩家无法判断效果。
+	var duality_value: Variant = card.get("dualitySkill")
+	var duality_skill := "" if duality_value == null else str(duality_value)
+	if duality_skill != "":
+		var duality_text: String = tr("ui.game.duality_skill.text") % CardDB.skill_name(duality_skill)
+		node.accessibility_name = UIWording.accessible_text(node.accessibility_name, duality_text)
+		var duality_label := UIControls.label(
+			duality_text, UITheme.font_size("font-micro"), false
+		)
+		duality_label.name = "DualitySkill"
+		duality_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		duality_label.offset_top = -float(UITheme.font_size("font-micro") + 6)
+		duality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		duality_label.add_theme_color_override("font_color", UITheme.color("color-info"))
+		duality_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.add_child(duality_label)
 
 	node.payload = {
 		"epoch": state.epoch,

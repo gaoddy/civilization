@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 605 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 607 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -99,6 +99,7 @@
 | [battlecry-friendly-plus-1-attack](battlecry-friendly-plus-1-attack.md) | battlecry | 战吼：使一个友方随从获得 +1 攻击力 | 1 |
 | [battlecry-friendly-plus-1-health](battlecry-friendly-plus-1-health.md) | battlecry | 战吼：使一个友方随从获得 +1 生命值 | 1 |
 | [battlecry-friendly-protozoa-growth-once](battlecry-friendly-protozoa-growth-once.md) | battlecry | 战吼：使一个友方原生生物界随从获得一次成长 | 2 |
+| [battlecry-friendly-taunt](battlecry-friendly-taunt.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
 | [battlecry-friendly-virus-plus-1-attack](battlecry-friendly-virus-plus-1-attack.md) | battlecry | 战吼：使一个友方病毒随从获得 +1 攻击力 | 2 |
 | [battlecry-fungus-growth-by-growth](battlecry-fungus-growth-by-growth.md) | battlecry | 战吼：使一个友方真菌随从获得等同于其成长层数的成长 | 1 |
 | [battlecry-other-bird-plus-1-plus-1](battlecry-other-bird-plus-1-plus-1.md) | battlecry | 战吼：使你的其他鸟纲随从获得 +1/+1 | 1 |
@@ -270,7 +271,7 @@
 | [fungus-spore-chain](fungus-spore-chain.md) | deathrattle | 亡语：召唤一个 4/10 的孢子链孢子 | 1 |
 | [future-investment](future-investment.md) | battlecry | 战吼：下回合开始时额外获得 20 金 | 1 |
 | [gain-next-level-minion](gain-next-level-minion.md) | 无 | 获得一张获得此牌时你当前时代 +1 星的随从 | 1 |
-| [galileo-inertia](galileo-inertia.md) | battlecry | 战吼：使一个友方随从获得连击直到回合结束 | 1 |
+| [galileo-inertia](galileo-inertia.md) | battlecry | 战吼：使一个友方随从获得连击直到回合结束 | 2 |
 | [gene-mutation-evolve](gene-mutation-evolve.md) | 无 | 使一个友方随从获得进化 | 1 |
 | [general-relativity-gravity](general-relativity-gravity.md) | 无 | 战斗开始时，使敌方所有随从获得 -1 攻击力 | 1 |
 | [global-disaster](global-disaster.md) | 无 | 使所有敌方随从获得 -5/-5 | 1 |
@@ -600,6 +601,7 @@
 | [war-wealth](war-wealth.md) | 无 | 战斗胜利后，获得 20 金 | 1 |
 | [wardenclyffe](wardenclyffe.md) | 无 | 使你的所有随从获得连击直到回合结束 | 0 |
 | [watt-steam](watt-steam.md) | 无 | 你的其他机械随从获得 +1/+2 | 1 |
+| [wave-particle-duality](wave-particle-duality.md) | 无 | 波粒二象性：置入手牌后，回合开始时随机选择一个被持有技能；置入战场时只保留当回合选中的技能 | 1 |
 | [wealth-accumulation-cap](wealth-accumulation-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [wealth-of-nations](wealth-of-nations.md) | 无 | 回合开始时，获得 5 金 | 0 |
 | [whale-fall](whale-fall.md) | 无 | 你的其他哺乳纲随从获得 +0/+3；亡语：使你的所有随从获得 +0/+4 | 1 |

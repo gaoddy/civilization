@@ -23,6 +23,7 @@ fn add_buff_card(engine: &mut Engine, card_id: &str, attack: i32, health: i32) {
         cost: None,
         uses_per_turn: None,
         absorb: None,
+            kind: None,
     });
     engine.catalog.cards.insert(
         card_id.to_string(),
@@ -110,6 +111,7 @@ fn add_skill(engine: &mut Engine, skill_id: &str) -> rule_engine::data::SkillId 
         cost: None,
         uses_per_turn: None,
         absorb: None,
+            kind: None,
     })
 }
 

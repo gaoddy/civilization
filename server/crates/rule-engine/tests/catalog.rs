@@ -10,7 +10,7 @@ use rule_engine::effects::{
 fn loads_all_committed_data() {
     let catalog = test_catalog();
     assert_eq!(catalog.heroes.len(), 51);
-    assert_eq!(catalog.skills().len(), 605);
+    assert_eq!(catalog.skills().len(), 607);
     assert_eq!(
         catalog
             .cards
@@ -19,6 +19,15 @@ fn loads_all_committed_data() {
             .count(),
         50
     );
+}
+
+#[test]
+fn holder_skills_follow_container() {
+    let catalog = test_catalog();
+    let held = catalog.held_skills("observer").expect("观测者应带容器技能");
+    assert_eq!(held.len(), 2, "容器之后应有两个被持有技能");
+    let names: Vec<&str> = held.iter().map(|id| catalog.skill(*id).id.as_str()).collect();
+    assert_eq!(names, ["galileo-inertia", "battlecry-friendly-taunt"]);
 }
 
 #[test]

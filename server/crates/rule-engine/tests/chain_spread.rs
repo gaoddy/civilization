@@ -28,6 +28,7 @@ fn add_card(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         }));
     }
     if effects != "[]" {
@@ -38,6 +39,7 @@ fn add_card(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         });
         skill_ids.push(effect_id);
     }

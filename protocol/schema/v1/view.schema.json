@@ -48,7 +48,8 @@
         "playable": { "type": "boolean", "description": "服务端算好的可打出提示" },
         "requiresTarget": { "type": "boolean", "description": "该牌是否需要玩家指定单一目标" },
         "targetCandidates": { "type": "array", "items": { "$ref": "view.schema.json#/$defs/TargetRef" }, "description": "该牌的合法目标；随从牌为空数组" },
-        "disabledReason": { "type": ["string", "null"], "description": "不可操作时的错误码" }
+        "disabledReason": { "type": ["string", "null"], "description": "不可操作时的错误码" },
+        "dualitySkill": { "type": ["string", "null"], "description": "波粒二象性容器本回合选中的被持有技能 id；没有容器时为 null" }
       }
     },
     "MinionAbility": {

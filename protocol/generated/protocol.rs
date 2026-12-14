@@ -4389,6 +4389,13 @@ impl ::std::convert::From<&HandAffordance> for HandAffordance {
 ///        "null"
 ///      ]
 ///    },
+///    "dualitySkill": {
+///      "description": "波粒二象性容器本回合选中的被持有技能 id；没有容器时为 null",
+///      "type": [
+///        "string",
+///        "null"
+///      ]
+///    },
 ///    "golden": {
 ///      "description": "随从牌为金色三连结果；效果牌恒为 false",
 ///      "type": "boolean"
@@ -4448,6 +4455,13 @@ pub struct HandCard {
     ///不可操作时的错误码
     #[serde(rename = "disabledReason")]
     pub disabled_reason: ::std::option::Option<::std::string::String>,
+    ///波粒二象性容器本回合选中的被持有技能 id；没有容器时为 null
+    #[serde(
+        rename = "dualitySkill",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub duality_skill: ::std::option::Option<::std::string::String>,
     ///随从牌为金色三连结果；效果牌恒为 false
     pub golden: bool,
     ///随从牌的当前生命值；效果牌为 null

@@ -35,6 +35,7 @@ fn add_card(engine: &mut Engine, id: &str, attack: i32, health: i32, keywords: &
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         });
         skill_ids.push(skill_id);
     }
@@ -76,6 +77,7 @@ fn add_effect_card(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         });
         engine
             .catalog
@@ -644,7 +646,7 @@ fn coverage_counts_all_effect_segments() {
 
     let total: usize = coverage.values().sum();
     // 英雄主动技能各带一段 `OnActivate` 效果，效果段总数随之上升。
-    assert_eq!(total, 618, "已提交数据的全部效果段都应被统计");
+    assert_eq!(total, 619, "已提交数据的全部效果段都应被统计");
     assert_eq!(
         coverage.get(&(Trigger::OnAttack, Op::ChainSpread)),
         Some(&3)

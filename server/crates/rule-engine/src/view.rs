@@ -199,6 +199,8 @@ pub struct HandCardView {
     pub requires_target: bool,
     /// 该效果牌的合法目标候选；随从牌恒为空。
     pub target_candidates: Vec<TargetRef>,
+    /// 波粒二象性容器本回合选中的被持有技能；没有容器时为 `None`。
+    pub duality_skill: Option<String>,
 }
 
 /// 单项属性（攻击或生命）的分层构成视图。
@@ -531,6 +533,9 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
                 reward_level: hand_card.reward_level(),
                 requires_target,
                 target_candidates,
+                duality_skill: minion
+                    .and_then(|minion| minion.duality_choice)
+                    .map(|skill| engine.catalog.skill(skill).id.clone()),
             }
         })
         .collect::<Vec<_>>();

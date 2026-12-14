@@ -30,6 +30,7 @@ fn add_card(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         }));
     }
     if let Some(config) = absorb {
@@ -40,6 +41,7 @@ fn add_card(
             cost: None,
             uses_per_turn: None,
             absorb: Some(config),
+            kind: None,
         }));
     }
     if !effects.is_empty() {
@@ -50,6 +52,7 @@ fn add_card(
             cost: None,
             uses_per_turn: None,
             absorb: None,
+            kind: None,
         }));
     }
     engine.catalog.cards.insert(
