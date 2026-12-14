@@ -321,6 +321,7 @@
 | 移除关键词 | `RemoveKeyword {selector, keyword, duration}` | 压制同一关键词的全部来源；`duration` 为 `permanent` / `combat` |
 | 移除成长 | `RemoveGrowth {selector}` | 移除全部成长 |
 | 消灭 | `Eliminate {selector}` | 不造成伤害，直接消灭；绕过护盾与减伤，触发亡语与复生 |
+| 纠缠 | `Entangle {selector, onDeath}` | 攻击目标后与其建立链接：来源存活时目标只能攻击来源；来源死亡时目标停攻一轮 |
 | 禁止攻击 | `CannotAttack {selector, duration}` | 本场无法攻击 |
 | 伤害 | `DealDamage {selector, amount, source}` | 经过护盾与复生 |
 | 召唤 | `Summon {selector, token 或 card, count}` | 召唤位置由 `selector` 决定；`token` 取非池卡（`in_shop_pool: false`）id，`card` 取进池卡 id |

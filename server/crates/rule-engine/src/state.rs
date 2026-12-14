@@ -274,6 +274,10 @@ pub struct MinionInstance {
     pub delayed_battlecry_used: bool,
     pub attacks_left: u8,
     pub cannot_attack: bool,
+    /// 量子纠缠：与之建立链接的随从实例；任一方离场即解除。
+    pub entangled_with: Option<InstanceId>,
+    /// 量子纠缠的停攻标记：链接来源死亡后，本随从下一轮攻击被跳过。
+    pub entangle_stun: bool,
 }
 
 impl MinionInstance {
@@ -302,6 +306,8 @@ impl MinionInstance {
             delayed_battlecry_used: false,
             attacks_left: 0,
             cannot_attack: false,
+            entangled_with: None,
+            entangle_stun: false,
         }
     }
 

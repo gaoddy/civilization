@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 604 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 605 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@
 | [aristotle-classification](aristotle-classification.md) | 无 | 你的爬行纲随从获得 +0/+1 | 1 |
 | [artedi-fin-aura](artedi-fin-aura.md) | 无 | 你的鱼纲随从获得 +0/+1 | 0 |
 | [artedi-ichthyology](artedi-ichthyology.md) | 无 | 使一个友方鱼纲随从获得一次成长；使一个友方随从本回合获得无视嘲讽 | 0 |
+| [attack-entangle](attack-entangle.md) | 无 | 攻击一个敌方随从后，与其建立纠缠：本随从存活时，该随从只能攻击本随从；本随从死亡时，该随从停止攻击一轮；本随从可自由选择攻击目标 | 1 |
 | [attack-plague-chain-decay](attack-plague-chain-decay.md) | 无 | 进击：对目标造成 1 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数-1、伤害随机波动，直到无法感染或层数归零 | 1 |
 | [attack-plague-chain-flat](attack-plague-chain-flat.md) | 无 | 进击：对目标造成 2 点伤害并使其获得 1 层传染；随后向右侧传播，每跳传染层数不变、伤害随机波动，直到无法感染或层数归零 | 1 |
 | [attack-plague-chain-grow](attack-plague-chain-grow.md) | 无 | 进击：对目标造成 3 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数+1、伤害随机波动，直到无法感染或层数归零 | 1 |

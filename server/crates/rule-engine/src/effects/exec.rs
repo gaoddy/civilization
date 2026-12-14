@@ -268,7 +268,8 @@ impl Engine {
             | Op::Recall
             | Op::Salvage
             | Op::ChainSpread
-            | Op::Eliminate => Vec::new(),
+            | Op::Eliminate
+            | Op::Entangle => Vec::new(),
             Op::Latent => self.apply_latent(state, effect, ctx, origin),
             Op::SevenVoyages => self.apply_seven_voyages(state, effect, ctx),
             Op::GainGold => {
@@ -2545,6 +2546,7 @@ impl Engine {
                     field.apply_damage(&self.catalog, id, amount, true, DamageSource::None);
                 }
             }
+            Op::Entangle => self.apply_combat_entangle(field, &targets, ctx),
             Op::CannotAttack => {
                 for id in targets {
                     field.cannot_attack(id);
@@ -3882,4 +3884,53 @@ fn select_tied_keyword_diff(
         }
     }
     Vec::new()
+}
+
+impl Engine {
+    /// 量子纠缠：攻击者与本次攻击目标建立链接；已有存活链接时不覆盖。
+    fn apply_combat_entangle(
+        &self,
+        field: &mut BattleField,
+        targets: &[InstanceId],
+        ctx: &EffectCtx,
+    ) {
+        let Some(source_id) = ctx.source else {
+            return;
+        };
+        let Some(target_id) = targets.first().copied() else {
+            return;
+        };
+        let Some((source_side, _)) = field.locate(source_id) else {
+            return;
+        };
+        let Some((target_side, _)) = field.locate(target_id) else {
+            return;
+        };
+        if source_side == target_side
+            || !field.is_alive(source_id)
+            || !field.is_alive(target_id)
+        {
+            return;
+        }
+        let source_linked = field
+            .minion(source_id)
+            .and_then(|minion| minion.entangled_with)
+            .is_some_and(|id| field.is_alive(id));
+        if source_linked {
+            return;
+        }
+        let target_linked = field
+            .minion(target_id)
+            .and_then(|minion| minion.entangled_with)
+            .is_some_and(|id| field.is_alive(id));
+        if target_linked {
+            return;
+        }
+        if let Some(source) = field.minion_mut(source_id) {
+            source.entangled_with = Some(target_id);
+        }
+        if let Some(target) = field.minion_mut(target_id) {
+            target.entangled_with = Some(source_id);
+        }
+    }
 }

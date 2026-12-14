@@ -38,6 +38,7 @@ const OPS: &[(&str, Op)] = &[
     ("RemoveKeyword", Op::RemoveKeyword),
     ("RemoveGrowth", Op::RemoveGrowth),
     ("Eliminate", Op::Eliminate),
+    ("Entangle", Op::Entangle),
     ("CannotAttack", Op::CannotAttack),
     ("DealDamage", Op::DealDamage),
     ("Summon", Op::Summon),
@@ -297,6 +298,7 @@ fn assign_json(
         "timesIf" => "times_if",
         "timesFrom" => "times_from",
         "layerDelta" => "layer_delta",
+        "onDeath" => "on_death",
         "type" => "card_type",
         other => other,
     };
@@ -357,6 +359,10 @@ fn assign_json(
             "previous" => "previous",
             "next" => "next",
             _ => return Err(format!("target 非法 {value:?}（{chunk}）")),
+        }),
+        "onDeath" => serde_json::Value::from(match value {
+            "skipAttackRound" => "skipAttackRound",
+            _ => return Err(format!("onDeath 非法 {value:?}（{chunk}）")),
         }),
         other => {
             return Err(format!("参数 {other:?} 不属于原语 {op:?}（{chunk}）"));

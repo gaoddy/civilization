@@ -10767,6 +10767,29 @@
     "taxon": "information-computing"
   },
   {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "future",
+    "health": 14,
+    "id": "quantum-entanglement",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "attack-entangle"
+    ],
+    "subtype": "robot",
+    "taxon": "automation"
+  },
+  {
     "attack": 8,
     "aura_core": false,
     "card_type": "minion",

@@ -101,6 +101,7 @@ OP_JSON = {
     "RemoveKeyword": "remove_keyword",
     "RemoveGrowth": "remove_growth",
     "Eliminate": "eliminate",
+    "Entangle": "entangle",
     "CannotAttack": "cannot_attack",
     "DealDamage": "deal_damage",
     "Summon": "summon",
@@ -382,6 +383,8 @@ def _json_params(params):
             result["when"] = {"key": filter_key, "value": filter_value}
         elif key == "keyword":
             result["keyword"] = _json_keyword(value, params)
+        elif key == "onDeath":
+            result["on_death"] = value
         else:
             result[key] = value
     return result

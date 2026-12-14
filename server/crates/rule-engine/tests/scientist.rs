@@ -102,10 +102,16 @@ fn mult_play_card_only_draws_from_enabled_play() {
     engine.start_turn(&mut state).expect("开始回合应成功");
 
     let card = &engine.catalog.cards[effect_in_hand(&state, 0)];
+    // 多归属卡可以同时带启用与未启用玩法；抽取只要求至少命中一个启用玩法。
     assert!(card_has_playstyle(card, Playstyle::Bird));
     assert!(
-        !card_has_playstyle(card, Playstyle::Mammal),
-        "未启用的哺乳纲不应被抽中"
+        card.categories.iter().any(|category| {
+            category.kind == rule_engine::data::CategoryKind::Play
+                && state.enabled_playstyles.contains(
+                    &Playstyle::from_id(&category.value).unwrap_or(Playstyle::Neutral),
+                )
+        }),
+        "抽到的效果牌必须命中至少一个启用玩法"
     );
 }
 

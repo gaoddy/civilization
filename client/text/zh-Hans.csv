@@ -482,6 +482,7 @@ card.pythagoras.name,毕达哥拉斯
 card.python.name,蟒蛇
 card.quantum-clone.name,量子副本
 card.quantum-computer.name,量子计算机
+card.quantum-entanglement.name,量子纠缠
 card.quantum-split-token.name,分裂副本
 card.quantum-split.name,量子分裂
 card.quantum-superimpose.name,量子叠加
@@ -1342,6 +1343,8 @@ skill.artedi-fin-aura.text.golden,你的鱼纲随从获得 +0/+2
 skill.artedi-ichthyology.name,鱼类学基础
 skill.artedi-ichthyology.text,使一个友方鱼纲随从获得一次成长；使一个友方随从本回合获得无视嘲讽
 skill.artedi-ichthyology.text.golden,使一个友方鱼纲随从获得两次成长；使一个友方随从本回合获得无视嘲讽
+skill.attack-entangle.name,纠缠
+skill.attack-entangle.text,攻击一个敌方随从后，与其建立纠缠：本随从存活时，该随从只能攻击本随从；本随从死亡时，该随从停止攻击一轮；本随从可自由选择攻击目标
 skill.attack-plague-chain-decay.name,衰减传播
 skill.attack-plague-chain-decay.text,进击：对目标造成 1 点伤害并使其获得 2 层传染；随后向右侧传播，每跳传染层数-1、伤害随机波动，直到无法感染或层数归零
 skill.attack-plague-chain-decay.text.golden,进击：对目标造成 2 点伤害并使其获得 4 层传染；随后向右侧传播，每跳传染层数-2、伤害随机波动，直到无法感染或层数归零

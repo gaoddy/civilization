@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 251 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 252 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -118,6 +118,7 @@
 | [keyword-self](keyword-self.md) | keyword | — | — |
 | [on-activate-gain-minion](on-activate-gain-minion.md) | effect | OnActivate | GainMinion |
 | [on-activate-refresh-shop](on-activate-refresh-shop.md) | effect | OnActivate | RefreshShop |
+| [on-attack-entangle](on-attack-entangle.md) | effect | OnAttack | Entangle |
 | [on-buy-gain-gold](on-buy-gain-gold.md) | effect | OnBuy | GainGold |
 | [on-combat-loss-gain-gold](on-combat-loss-gain-gold.md) | effect | OnCombatLoss | GainGold |
 | [on-combat-win-gain-gold](on-combat-win-gain-gold.md) | effect | OnCombatWin | GainGold |

@@ -11242,6 +11242,30 @@
       "taxon": "information-computing"
     },
     {
+      "attack": 3,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "future",
+      "health": 14,
+      "id": "quantum-entanglement",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "attack-entangle"
+      ],
+      "subtype": "robot",
+      "taxon": "automation"
+    },
+    {
       "attack": 8,
       "aura_core": false,
       "card_type": "minion",
@@ -18228,6 +18252,24 @@
       "id": "artedi-ichthyology",
       "keyword": null,
       "uses_per_turn": 1
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "entangle",
+          "params": {
+            "on_death": "skipAttackRound"
+          },
+          "selector": {
+            "kind": "target"
+          },
+          "trigger": "on_attack"
+        }
+      ],
+      "id": "attack-entangle",
+      "keyword": null,
+      "uses_per_turn": null
     },
     {
       "cost": null,
@@ -33812,5 +33854,5 @@
       "machine"
     ]
   },
-  "version": "7985a8aa436aeaa8"
+  "version": "83d1661edd4cb661"
 }

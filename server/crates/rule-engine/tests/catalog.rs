@@ -10,7 +10,7 @@ use rule_engine::effects::{
 fn loads_all_committed_data() {
     let catalog = test_catalog();
     assert_eq!(catalog.heroes.len(), 51);
-    assert_eq!(catalog.skills().len(), 600);
+    assert_eq!(catalog.skills().len(), 605);
     assert_eq!(
         catalog
             .cards
@@ -33,7 +33,7 @@ fn loads_aura_core_flags() {
 #[test]
 fn loads_scientist_flags_from_named_tier_a() {
     let catalog = test_catalog();
-    assert_eq!(catalog.scientists.len(), 84);
+    assert_eq!(catalog.scientists.len(), 85);
     assert_eq!(
         catalog
             .heroes

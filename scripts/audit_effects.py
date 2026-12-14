@@ -63,6 +63,8 @@ class Report:
 def check_effect(trigger, op, params, selector=""):
     """返回单段效果的审计违规消息（不含技能 id 前缀）。"""
     violations = []
+    if op == "Entangle" and selector != "target":
+        violations.append(f"Entangle 必须以 target 选择器指向本次攻击目标，实为 {selector!r}")
     if op in ENEMY_TARGET_OPS and not selector.startswith("enemy:"):
         violations.append(f"{op} 必须以 enemy 选择器指定目标，实为 {selector!r}")
     if op in FRIENDLY_OR_ENEMY_TARGET_OPS and not selector.startswith(("enemy:", "friendly:")):

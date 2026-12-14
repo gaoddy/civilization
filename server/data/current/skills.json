@@ -617,6 +617,24 @@
     "cost": null,
     "effects": [
       {
+        "op": "entangle",
+        "params": {
+          "on_death": "skipAttackRound"
+        },
+        "selector": {
+          "kind": "target"
+        },
+        "trigger": "on_attack"
+      }
+    ],
+    "id": "attack-entangle",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "chain_spread",
         "params": {
           "damage": 1,

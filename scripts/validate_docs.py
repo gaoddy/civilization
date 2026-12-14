@@ -101,7 +101,7 @@ EFFECT_TRIGGERS = {
     "OnCombatLoss", "Aura", "ConditionalAura",
 }
 EFFECT_OPS = {
-    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "CannotAttack",
+    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "CannotAttack",
     "DealDamage", "Summon", "Copy", "Discover", "RefreshShop", "AddShopSlot",
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
@@ -133,6 +133,7 @@ OP_SPEC = {
     "RemoveKeyword": ({"keyword"}, {"duration"}, set()),
     "RemoveGrowth": (set(), {"condition", "when"}, set()),
     "Eliminate": (set(), set(), set()),
+    "Entangle": (set(), {"onDeath"}, set()),
     "CannotAttack": (set(), {"duration"}, set()),
     "DealDamage": ({"amount"}, {"when", "canKill"}, set()),
     "Summon": ({"count"}, {"token", "card", "when"}, {("token", "card")}),
@@ -186,8 +187,8 @@ KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
 EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
               "classical": 69,
-              "feudal": 90, "industrial": 64, "modern": 184, "future": 86}
-EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 90, 6: 77, 7: 37}
+              "feudal": 90, "industrial": 64, "modern": 184, "future": 87}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 91, 6: 77, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name", "absorb_duration", "absorb_full",
@@ -1612,8 +1613,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 604:
-        fail(f"技能数量 {len(skills)}，期望 604")
+    if len(skills) != 605:
+        fail(f"技能数量 {len(skills)}，期望 605")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -2002,7 +2003,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 504, "effect": 167}:
+    if counts != {"minion": 505, "effect": 167}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

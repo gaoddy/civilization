@@ -460,6 +460,14 @@ fn hash_minion(hasher: &mut Hasher, minion: &MinionInstance) {
     hasher.bool(minion.delayed_battlecry_used);
     hasher.u8(minion.attacks_left);
     hasher.bool(minion.cannot_attack);
+    match minion.entangled_with {
+        Some(id) => {
+            hasher.bool(true);
+            hasher.u64(id);
+        }
+        None => hasher.bool(false),
+    }
+    hasher.bool(minion.entangle_stun);
 }
 
 fn hash_stat(hasher: &mut Hasher, stat: &StatComponent) {

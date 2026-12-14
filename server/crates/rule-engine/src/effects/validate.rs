@@ -57,6 +57,24 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
         errors.push("Eliminate 只支持 OnCombatStart".to_string());
     }
 
+    // 量子纠缠只在攻击携带者时建立；目标固定为本次攻击的敌方随从。
+    if effect.op == Op::Entangle {
+        if effect.trigger != Trigger::OnAttack {
+            errors.push("Entangle 只支持 OnAttack".to_string());
+        }
+        if !matches!(effect.selector, Selector::Target { .. }) {
+            errors.push("Entangle 必须使用 target 选择器".to_string());
+        }
+        if let Params::Entangle(params) = &effect.params
+            && params
+                .on_death
+                .as_deref()
+                .is_some_and(|value| value != "skipAttackRound")
+        {
+            errors.push("Entangle 的 onDeath 只接受 skipAttackRound".to_string());
+        }
+    }
+
     // 群聚参数只属于光环的 ModifyStats。
     if let Params::ModifyStats(params) = &effect.params {
         let clustered = params.per_attack.is_some()

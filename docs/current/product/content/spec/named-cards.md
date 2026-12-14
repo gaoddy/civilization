@@ -187,3 +187,4 @@
 | mutualism | B |
 | complementarity | B |
 | bell-inequality | B |
+| quantum-entanglement | B |

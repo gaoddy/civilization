@@ -462,6 +462,13 @@ impl SideBoard {
                 && self.minions[self.pointer].stats.health.current > 0
                 && self.minions[self.pointer].attacks_left > 0
             {
+                // 量子纠缠的停攻：链接来源死亡后，本随从跳过本轮全部攻击。
+                if self.minions[self.pointer].entangle_stun {
+                    self.minions[self.pointer].entangle_stun = false;
+                    self.minions[self.pointer].attacks_left = 0;
+                    self.pointer += 1;
+                    continue;
+                }
                 return Some(self.pointer);
             }
             self.pointer += 1;
@@ -1037,6 +1044,7 @@ impl BattleField {
                 let id = self.sides[side].minions[index].instance_id;
                 let golden = self.sides[side].minions[index].golden;
                 let death_minion = self.sides[side].minions[index].clone();
+                self.clear_entangle_on_death(id);
                 self.sides[side].alive[index] = false;
                 let states = self.snapshots(catalog, &[id]);
                 self.push_action(CombatAction::Death { minion: id }, states);
@@ -1264,6 +1272,18 @@ fn pick_target(
     defender: &SideBoard,
     rng: &mut RngStreams,
 ) -> Option<usize> {
+    // 量子纠缠：被链接的随从只能攻击链接来源，且来源必须仍存活。
+    if let Some(linked) = attacker.entangled_with {
+        for (index, minion) in defender.minions.iter().enumerate() {
+            if defender.alive[index]
+                && minion.instance_id == linked
+                && minion.stats.health.current > 0
+            {
+                return Some(index);
+            }
+        }
+    }
+
     let all_candidates: Vec<usize> = (0..defender.minions.len())
         .filter(|index| defender.alive[*index])
         .collect();
@@ -1762,5 +1782,21 @@ fn simulate_inner(
         entered_machines: std::mem::take(&mut field.entered_machines),
         attacker_final: field.sides[0].minions.clone(),
         defender_final: field.sides[1].minions.clone(),
+    }
+}
+
+impl BattleField {
+    /// 量子纠缠的离场结算：清除双向链接，并让仍存活的另一方跳过下一轮攻击。
+    fn clear_entangle_on_death(&mut self, id: InstanceId) {
+        let Some((side, index)) = self.locate(id) else {
+            return;
+        };
+        let Some(other) = self.sides[side].minions[index].entangled_with.take() else {
+            return;
+        };
+        if let Some((other_side, other_index)) = self.locate(other) {
+            self.sides[other_side].minions[other_index].entangled_with = None;
+            self.sides[other_side].minions[other_index].entangle_stun = true;
+        }
     }
 }

@@ -62,6 +62,7 @@ pub enum Op {
     RemoveKeyword,
     RemoveGrowth,
     Eliminate,
+    Entangle,
     CannotAttack,
     DealDamage,
     Summon,
@@ -503,6 +504,14 @@ pub struct MimicParams {
 #[serde(deny_unknown_fields)]
 pub struct EliminateParams {}
 
+/// `Entangle` 的参数；`on_death` 目前只接受 `skipAttackRound`。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntangleParams {
+    #[serde(default)]
+    pub on_death: Option<String>,
+}
+
 /// `Devour` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -672,6 +681,7 @@ pub enum Params {
     RemoveKeyword(RemoveKeywordParams),
     RemoveGrowth(RemoveGrowthParams),
     Eliminate(EliminateParams),
+    Entangle(EntangleParams),
     CannotAttack(CannotAttackParams),
     DealDamage(DealDamageParams),
     Summon(SummonParams),
@@ -916,6 +926,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::RemoveKeyword => Params::RemoveKeyword(decode(value)?),
         Op::RemoveGrowth => Params::RemoveGrowth(decode(value)?),
         Op::Eliminate => Params::Eliminate(decode(value)?),
+        Op::Entangle => Params::Entangle(decode(value)?),
         Op::CannotAttack => Params::CannotAttack(decode(value)?),
         Op::DealDamage => Params::DealDamage(decode(value)?),
         Op::Summon => Params::Summon(decode(value)?),

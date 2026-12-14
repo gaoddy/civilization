@@ -644,7 +644,7 @@ fn coverage_counts_all_effect_segments() {
 
     let total: usize = coverage.values().sum();
     // 英雄主动技能各带一段 `OnActivate` 效果，效果段总数随之上升。
-    assert_eq!(total, 612, "已提交数据的全部效果段都应被统计");
+    assert_eq!(total, 618, "已提交数据的全部效果段都应被统计");
     assert_eq!(
         coverage.get(&(Trigger::OnAttack, Op::ChainSpread)),
         Some(&3)
@@ -669,6 +669,8 @@ fn coverage_counts_all_effect_segments() {
         Op::GrantKeyword,
         Op::RemoveKeyword,
         Op::RemoveGrowth,
+        Op::Eliminate,
+        Op::Entangle,
         Op::CannotAttack,
         Op::DealDamage,
         Op::Summon,
