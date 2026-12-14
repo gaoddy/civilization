@@ -112,6 +112,7 @@ pub fn build(
 /// 写 `report.md`；供 `report` 阶段与手动重新生成调用。
 pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<(), HubError> {
     let report = build(paths, branch, run_id, GameSource::Train, None)?;
+    let run_dir = paths.run_dir(branch, run_id);
     let mut text = String::new();
     text.push_str(&format!("# 训练报告：{run_id}\n\n"));
     text.push_str(&format!("- 分支：`{branch}`\n"));
@@ -138,6 +139,9 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
             stage.ended_at.as_deref().unwrap_or("-")
         ));
     }
+
+    write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
+    write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
     text.push_str("\n## 英雄名次\n\n| 英雄 | 局数 | 平均名次 | 第一名率 | 前四率 |\n| --- | --- | --- | --- | --- |\n");
     for hero in report.heroes.iter().take(30) {
@@ -189,6 +193,194 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
         .map_err(|error| HubError::Internal(format!("写入报告失败 {}：{error}", path.display())))
 }
 
+/// `eval.json` 里的一个锚点结果。
+struct AnchorEval {
+    anchor: String,
+    games: u64,
+    mean: f64,
+    advantage: f64,
+    advantage_ci95: f64,
+    wins: u64,
+    losses: u64,
+}
+
+/// `eval.json` 里的一个检查点结果。
+struct CheckpointEval {
+    name: String,
+    primary_anchor: String,
+    games: u64,
+    mean_placement: f64,
+    anchor_mean: f64,
+    advantage: f64,
+    advantage_ci95: f64,
+    win_rate: f64,
+    top4_rate: f64,
+    truncated: u64,
+    anchors: Vec<AnchorEval>,
+}
+
+/// 一个评测文件（最终评测或快照评选）。
+struct EvalFile {
+    seeds: u64,
+    learner_seats: u64,
+    decode: String,
+    best: String,
+    checkpoints: Vec<CheckpointEval>,
+}
+
+fn u64_at(value: &Value, key: &str) -> u64 {
+    value.get(key).and_then(Value::as_u64).unwrap_or(0)
+}
+
+fn f64_at(value: &Value, key: &str) -> f64 {
+    value.get(key).and_then(Value::as_f64).unwrap_or(0.0)
+}
+
+fn str_at<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+/// 检查点名取权重目录名：`.../snapshots/00040/deploy.safetensors` → `00040`。
+fn checkpoint_name(path: &str) -> String {
+    Path::new(path)
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn checkpoint_eval(checkpoint: &Value) -> Option<CheckpointEval> {
+    let report = checkpoint.get("report")?;
+    let anchors = report
+        .get("anchors")
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .map(|row| AnchorEval {
+                    anchor: str_at(row, "anchor").to_string(),
+                    games: u64_at(row, "games"),
+                    mean: f64_at(row, "mean"),
+                    advantage: f64_at(row, "advantage"),
+                    advantage_ci95: f64_at(row, "advantage_ci95"),
+                    wins: u64_at(row, "wins"),
+                    losses: u64_at(row, "losses"),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(CheckpointEval {
+        name: checkpoint_name(str_at(checkpoint, "path")),
+        primary_anchor: str_at(report, "primary_anchor").to_string(),
+        games: u64_at(report, "games"),
+        mean_placement: f64_at(report, "mean_placement"),
+        anchor_mean: f64_at(report, "anchor_mean"),
+        advantage: f64_at(report, "advantage"),
+        advantage_ci95: f64_at(report, "advantage_ci95"),
+        win_rate: f64_at(report, "win_rate"),
+        top4_rate: f64_at(report, "top4_rate"),
+        truncated: u64_at(report, "truncated"),
+        anchors,
+    })
+}
+
+fn load_eval(path: &Path) -> Option<EvalFile> {
+    let data = fs::read(path).ok()?;
+    let value = serde_json::from_slice::<Value>(&data).ok()?;
+    let checkpoints = value
+        .get("checkpoints")?
+        .as_array()?
+        .iter()
+        .filter_map(checkpoint_eval)
+        .collect();
+    Some(EvalFile {
+        seeds: u64_at(&value, "seeds"),
+        learner_seats: u64_at(&value, "learner_seats"),
+        decode: value
+            .get("decode")
+            .map(|decode| str_at(decode, "mode").to_string())
+            .unwrap_or_else(|| "unknown".to_string()),
+        best: str_at(&value, "best").to_string(),
+        checkpoints,
+    })
+}
+
+/// 写「最终评测」：验收口径的锚点结果，缺失时跳过。
+fn write_final_eval(text: &mut String, path: &Path) {
+    let Some(eval) = load_eval(path) else {
+        return;
+    };
+    let Some(checkpoint) = eval.checkpoints.first() else {
+        return;
+    };
+    text.push_str("\n## 最终评测\n\n");
+    text.push_str(&format!(
+        "- 种子：{}，学习座位：{}，解码：{}，局数：{}，截断：{}\n",
+        eval.seeds, eval.learner_seats, eval.decode, checkpoint.games, checkpoint.truncated
+    ));
+    text.push_str(&format!(
+        "- 学习方平均名次：{:.2}，吃鸡：{:.2}%，前四：{:.2}%\n",
+        checkpoint.mean_placement,
+        checkpoint.win_rate * 100.0,
+        checkpoint.top4_rate * 100.0
+    ));
+    if !checkpoint.anchors.is_empty() {
+        text.push_str(
+            "\n| 锚点 | 局数 | 锚点名次 | 优势 | 95% 区间 | 胜/负 |\n| --- | --- | --- | --- | --- | --- |\n",
+        );
+        for anchor in &checkpoint.anchors {
+            text.push_str(&format!(
+                "| {} | {} | {:.2} | {:+.2} | ±{:.2} | {}/{} |\n",
+                anchor.anchor,
+                anchor.games,
+                anchor.mean,
+                anchor.advantage,
+                anchor.advantage_ci95,
+                anchor.wins,
+                anchor.losses
+            ));
+        }
+    }
+}
+
+/// 写「快照评选」：各快照的粗排序与最佳检查点，缺失时跳过。
+fn write_snapshot_eval(text: &mut String, path: &Path) {
+    let Some(eval) = load_eval(path) else {
+        return;
+    };
+    if eval.checkpoints.is_empty() {
+        return;
+    }
+    let best = checkpoint_name(&eval.best);
+    text.push_str("\n## 快照评选\n\n");
+    text.push_str(&format!(
+        "- 种子：{}，锚点：{}，最佳检查点：`{}`\n",
+        eval.seeds,
+        eval.checkpoints
+            .first()
+            .map(|checkpoint| checkpoint.primary_anchor.as_str())
+            .unwrap_or("unknown"),
+        best
+    ));
+    text.push_str(
+        "\n| 快照 | 局数 | 平均名次 | 锚点名次 | 优势 | 95% 区间 | 吃鸡 | 前四 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n",
+    );
+    for checkpoint in &eval.checkpoints {
+        let mark = if checkpoint.name == best { "★ " } else { "" };
+        text.push_str(&format!(
+            "| {mark}{} | {} | {:.2} | {:.2} | {:+.2} | ±{:.2} | {:.2}% | {:.2}% |\n",
+            checkpoint.name,
+            checkpoint.games,
+            checkpoint.mean_placement,
+            checkpoint.anchor_mean,
+            checkpoint.advantage,
+            checkpoint.advantage_ci95,
+            checkpoint.win_rate * 100.0,
+            checkpoint.top4_rate * 100.0
+        ));
+    }
+}
+
 /// 已完成阶段数，供测试与摘要使用。
 pub fn done_count(stages: &[crate::model::StageState]) -> usize {
     stages.iter().filter(|stage| stage.status.is_done()).count()
@@ -197,4 +389,107 @@ pub fn done_count(stages: &[crate::model::StageState]) -> usize {
 /// 阶段总数。
 pub fn total_stages() -> usize {
     STAGE_KEYS.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::run_dir::HubPaths;
+
+    fn unique_root(tag: &str) -> std::path::PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("系统时钟")
+            .as_nanos();
+        std::env::temp_dir().join(format!("admin-report-{tag}-{}-{nanos}", std::process::id()))
+    }
+
+    #[test]
+    fn markdown_includes_eval_sections() {
+        let paths = HubPaths::new(unique_root("eval"));
+        let run_dir = paths.run_dir("develop", "run-1");
+        fs::create_dir_all(run_dir.join("full-game/snapshots")).expect("创建目录");
+        let final_eval = serde_json::json!({
+            "seeds": 2000,
+            "learner_seats": 8,
+            "decode": {"mode": "greedy"},
+            "best": "/tmp/run-1/full-game/deploy.safetensors",
+            "checkpoints": [{
+                "path": "/tmp/run-1/full-game/deploy.safetensors",
+                "report": {
+                    "games": 4000,
+                    "mean_placement": 4.146,
+                    "anchor_mean": 4.55,
+                    "advantage": 0.4046,
+                    "advantage_ci95": 0.0965,
+                    "win_rate": 0.128,
+                    "top4_rate": 0.5415,
+                    "truncated": 0,
+                    "anchors": [{
+                        "anchor": "heuristic",
+                        "games": 2000,
+                        "mean": 4.55,
+                        "advantage": 0.4046,
+                        "advantage_ci95": 0.0965,
+                        "wins": 1083,
+                        "losses": 917
+                    }]
+                }
+            }]
+        });
+        let snapshot_eval = serde_json::json!({
+            "seeds": 300,
+            "best": "/tmp/run-1/full-game/snapshots/00040/deploy.safetensors",
+            "checkpoints": [
+                {
+                    "path": "/tmp/run-1/full-game/snapshots/00020/deploy.safetensors",
+                    "report": {
+                        "primary_anchor": "heuristic",
+                        "games": 300,
+                        "mean_placement": 4.02,
+                        "anchor_mean": 4.57,
+                        "advantage": 0.55,
+                        "advantage_ci95": 0.23,
+                        "win_rate": 0.1167,
+                        "top4_rate": 0.5933,
+                        "truncated": 0,
+                        "anchors": []
+                    }
+                },
+                {
+                    "path": "/tmp/run-1/full-game/snapshots/00040/deploy.safetensors",
+                    "report": {
+                        "primary_anchor": "heuristic",
+                        "games": 300,
+                        "mean_placement": 4.0,
+                        "anchor_mean": 4.57,
+                        "advantage": 0.58,
+                        "advantage_ci95": 0.23,
+                        "win_rate": 0.1233,
+                        "top4_rate": 0.59,
+                        "truncated": 0,
+                        "anchors": []
+                    }
+                }
+            ]
+        });
+        fs::write(run_dir.join("full-game/eval.json"), final_eval.to_string()).expect("写最终评测");
+        fs::write(
+            run_dir.join("full-game/snapshots/eval.json"),
+            snapshot_eval.to_string(),
+        )
+        .expect("写快照评选");
+
+        write_markdown(&paths, "develop", "run-1").expect("生成报告");
+
+        let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
+        assert!(text.contains("## 最终评测"), "{text}");
+        assert!(
+            text.contains("| heuristic | 2000 | 4.55 | +0.40 | ±0.10 | 1083/917 |"),
+            "{text}"
+        );
+        assert!(text.contains("## 快照评选"), "{text}");
+        assert!(text.contains("最佳检查点：`00040`"), "{text}");
+        assert!(text.contains("| ★ 00040 |"), "{text}");
+    }
 }
