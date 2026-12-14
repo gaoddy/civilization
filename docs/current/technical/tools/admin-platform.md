@@ -55,7 +55,7 @@ macOS 宽度 ≥760pt 时使用左侧边栏 + 工作区；iOS 与窄窗口使用
 
 ## 5. iOS
 
-依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；应用清单只声明本机绝对路径的 `rattune-app`，组件库与 Rune 经其重导出，Rune rev 随 Rattune 统一。
+依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；应用清单只声明本机绝对路径的 `rattune-app`，组件库与 Rune 经其重导出，Rune rev 随 Rattune 统一。客户端经 `rattune_app::run` 启动：骨架接管令牌、安全区、启动占位与错误界面；模块与训练记录二级页走 `RattuneRouter` 页面栈。详情与报告的数据表按最小列宽横向滚动，窄屏保留全部列。
 
 ```sh
 make admin-ios-build                                        # 只编译打包，不签名

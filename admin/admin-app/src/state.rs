@@ -2,14 +2,55 @@
 //!
 //! 所有聚合数据来自服务端；这里只保存原始 JSON 与界面状态。
 
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
-use crate::rattune_ui::{RattuneTokens, RattuneTokensScope};
-use crate::rune::{AppHandle, ColorScheme, Pixels, TextEdit};
+use crate::rune::{Pixels, TextEdit};
+use rattune_app::{RattunePage, RattuneRouter};
 use serde_json::{Value, json};
 
 use crate::api;
 use crate::cards_api::CardFilters;
+
+/// 页面身份：三个模块入口加训练记录二级页。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Train,
+    Cards,
+    Settings,
+    Record,
+}
+
+impl Page {
+    fn module(self) -> Module {
+        match self {
+            Self::Train | Self::Record => Module::Train,
+            Self::Cards => Module::Cards,
+            Self::Settings => Module::Settings,
+        }
+    }
+}
+
+impl RattunePage for Page {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Train => "train",
+            Self::Cards => "cards",
+            Self::Settings => "settings",
+            Self::Record => "train-record",
+        }
+    }
+
+    fn title(&self) -> &'static str {
+        match self {
+            Self::Train => "训练",
+            Self::Cards => "卡牌",
+            Self::Settings => "设置",
+            Self::Record => "训练记录",
+        }
+    }
+}
 
 /// 一级模块：训练管理、卡牌浏览与设置。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -96,14 +137,6 @@ impl Appearance {
             Self::System => system_dark,
             Self::Light => false,
             Self::Dark => true,
-        }
-    }
-
-    fn color_scheme(self) -> ColorScheme {
-        match self {
-            Self::System => ColorScheme::System,
-            Self::Light => ColorScheme::Light,
-            Self::Dark => ColorScheme::Dark,
         }
     }
 }
@@ -210,17 +243,20 @@ impl Default for Form {
 /// 卡牌列表行高，供键盘选择时估算滚动位置。
 pub const ROW_H: f32 = 34.0;
 
+/// 后台任务回推的状态更新；`poll` 每帧逐条应用。
+pub type StateUpdate = Box<dyn FnOnce(&mut State) + Send>;
+
 /// 客户端整体状态。
 pub struct State {
-    pub handle: Option<AppHandle<State>>,
-    /// 当前一级模块。
-    pub module: Module,
+    /// 导航：模块入口各自的页面栈；训练记录二级页压在训练入口上。
+    pub router: RattuneRouter<Page>,
+    /// 后台任务回推通道；`poll` 排空后逐条应用。
+    pub(crate) updates_tx: Sender<StateUpdate>,
+    pub(crate) updates_rx: Receiver<StateUpdate>,
+    /// 在途后台任务数；大于零时继续请求下一帧。
+    pub(crate) pending: AtomicU32,
     /// 界面外观；三档，默认跟随系统，不持久化。
     pub appearance: Appearance,
-    /// 组件令牌作用域：跨帧复用后，其下的虚拟列表与 memo 才能按 id 缓存。
-    pub tokens: RattuneTokensScope,
-    /// 训练模块当前页：记录列表或 run 二级页。
-    pub train_page: TrainPage,
     /// run 二级页内的页签。
     pub run_tab: RunTab,
     /// 启动训练底部抽屉是否打开。
@@ -289,12 +325,14 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
+        let (updates_tx, updates_rx) = mpsc::channel();
         Self {
-            handle: None,
-            module: Module::Train,
+            router: RattuneRouter::new([Page::Train, Page::Cards, Page::Settings])
+                .expect("三个模块入口"),
+            updates_tx,
+            updates_rx,
+            pending: AtomicU32::new(0),
             appearance: Appearance::System,
-            tokens: RattuneTokensScope::new(RattuneTokens::new(true)),
-            train_page: TrainPage::List,
             run_tab: RunTab::Detail,
             start_sheet: false,
             server: TextEdit::new("http://127.0.0.1:8790"),
@@ -358,6 +396,67 @@ impl State {
         api::normalize_base(&self.server.text)
     }
 
+    /// 当前页面。
+    pub fn page(&self) -> Page {
+        *self.router.page()
+    }
+
+    /// 当前一级模块；训练记录二级页归属训练模块。
+    pub fn module(&self) -> Module {
+        self.page().module()
+    }
+
+    /// 训练模块当前页；记录二级页以外都是列表。
+    pub fn train_page(&self) -> TrainPage {
+        if self.page() == Page::Record {
+            TrainPage::Record
+        } else {
+            TrainPage::List
+        }
+    }
+
+    /// 后台任务：线程计算结果后回推一笔状态更新，由 `poll_updates` 应用。
+    pub fn spawn_update(
+        &self,
+        job: impl FnOnce() -> StateUpdate + Send + 'static,
+    ) -> Result<(), String> {
+        self.pending.fetch_add(1, Ordering::Relaxed);
+        let tx = self.updates_tx.clone();
+        crate::rune::task::spawn("admin update", move || {
+            let _ = tx.send(job());
+        })
+        .map_err(|error| {
+            self.pending.fetch_sub(1, Ordering::Relaxed);
+            format!("{error}")
+        })
+    }
+
+    /// 排空后台更新；返回本轮是否应用了更新。
+    pub(crate) fn apply_updates(&mut self) -> bool {
+        let mut changed = false;
+        while let Ok(update) = self.updates_rx.try_recv() {
+            update(self);
+            self.pending.fetch_sub(1, Ordering::Relaxed);
+            changed = true;
+        }
+        changed
+    }
+
+    /// 每帧应用后台更新并驱动轮询；在途任务与 2 秒刷新用定时唤醒保持节奏。
+    pub fn poll_updates(&mut self, tx: &mut crate::rune::Tx) -> bool {
+        let changed = self.apply_updates();
+        self.tick();
+        if self.pending.load(Ordering::Relaxed) > 0 {
+            tx.wake_after(Duration::from_millis(16));
+        } else {
+            tx.wake_after(Duration::from_secs(2));
+        }
+        if changed {
+            tx.instant();
+        }
+        changed
+    }
+
     /// 应用启动参数预设；种子、RUN_ID、消融与续跑模式保持不变。
     pub fn apply_preset(&mut self, preset: TrainPreset) {
         let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
@@ -384,21 +483,23 @@ impl State {
 
     /// 切换一级模块；首次进入卡牌模块时加载卡牌数据。
     pub fn set_module(&mut self, module: Module) {
-        self.module = module;
+        let entry = match module {
+            Module::Train => Page::Train,
+            Module::Cards => Page::Cards,
+            Module::Settings => Page::Settings,
+        };
+        self.router.activate(&entry);
         if module == Module::Cards {
             self.ensure_cards();
         }
     }
 
-    /// 切换界面外观：下次重建视图时使用新令牌，原生窗口外观同步。
+    /// 切换界面外观：下次重建视图时使用新令牌。
     pub fn set_appearance(&mut self, appearance: Appearance) {
         if self.appearance == appearance {
             return;
         }
         self.appearance = appearance;
-        if let Some(handle) = &self.handle {
-            handle.set_color_scheme(appearance.color_scheme());
-        }
     }
 
     /// 卡牌数据未按当前地址加载时重新加载；未连接时等连接成功后再加载。
@@ -425,13 +526,9 @@ impl State {
 
     /// 连接检查；本机地址失败且允许时自动拉起服务端后重试。
     pub fn connect(&self) {
-        let (Some(handle), base, token) =
-            (self.handle.clone(), self.base(), self.effective_token())
-        else {
-            return;
-        };
+        let (base, token) = (self.base(), self.effective_token());
         let auto_launch = self.auto_launch;
-        let _ = crate::rune::task::spawn("hub connect", move || {
+        let _ = self.spawn_update(move || {
             let mut result = api::get(&base, &token, "/api/health");
             if result.is_err() && auto_launch && api::is_loopback(&base) {
                 if let Err(error) = api::launch_server(&base) {
@@ -441,7 +538,7 @@ impl State {
                     result = api::get(&base, &token, "/api/health");
                 }
             }
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 // 重启期间的连接检查会被停机打断，结果不能覆盖重启结果。
                 if state.restarting {
                     return;
@@ -455,13 +552,13 @@ impl State {
                         if state.selected.is_some() {
                             state.reload_detail_inner();
                             state.reload_log_inner();
-                            if state.train_page == TrainPage::Record
+                            if state.train_page() == TrainPage::Record
                                 && state.run_tab == RunTab::Report
                             {
                                 state.reload_report();
                             }
                         }
-                        if state.module == Module::Cards {
+                        if state.module() == Module::Cards {
                             state.ensure_cards();
                         }
                     }
@@ -471,8 +568,7 @@ impl State {
                         state.error = Some(error);
                     }
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -481,9 +577,6 @@ impl State {
         if self.restarting {
             return;
         }
-        let Some(handle) = self.handle.clone() else {
-            return;
-        };
         let base = self.base();
         self.restarting = true;
         self.status = "正在重启服务器…".to_string();
@@ -497,13 +590,12 @@ impl State {
         self.card_seq += 1;
         self.skill_seq += 1;
         self.face_seq += 1;
-        let spawned = crate::rune::task::spawn("hub restart", move || {
+        let _ = self.spawn_update(move || {
             let result = api::restart_server(&base);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 state.restarting = false;
                 // 地址在重启期间被改过：只结束标志，不把旧地址的结果写回。
                 if state.base() != base {
-                    tx.instant();
                     return;
                 }
                 match result {
@@ -521,7 +613,7 @@ impl State {
                             state.reload_detail_inner();
                             state.reload_log_inner();
                         }
-                        if state.module == Module::Cards {
+                        if state.module() == Module::Cards {
                             // 地址没变时 `ensure_cards` 不会重载，这里强制取一次。
                             state.cards_connected_base = None;
                             state.ensure_cards();
@@ -533,14 +625,8 @@ impl State {
                         state.error = Some(error);
                     }
                 }
-                tx.instant();
-            });
+            })
         });
-        if spawned.is_err() {
-            self.restarting = false;
-            self.status = "重启失败".to_string();
-            self.error = Some("无法启动重启任务".to_string());
-        }
     }
 
     /// 每 2 秒刷新当前页签的数据；训练结束后自动降频。
@@ -559,7 +645,7 @@ impl State {
             return;
         }
         self.last_poll = Instant::now();
-        match self.train_page {
+        match self.train_page() {
             TrainPage::List => self.reload_runs(),
             TrainPage::Record => match self.run_tab {
                 RunTab::Detail => {
@@ -573,15 +659,12 @@ impl State {
     }
 
     pub fn reload_runs(&mut self) {
-        let Some(handle) = self.handle.clone() else {
-            return;
-        };
         let (base, token) = (self.base(), self.effective_token());
         self.runs_seq += 1;
         let seq = self.runs_seq;
-        let _ = crate::rune::task::spawn("hub runs", move || {
+        let _ = self.spawn_update(move || {
             let result = api::get(&base, &token, "/api/runs");
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.runs_seq != seq {
                     return;
                 }
@@ -596,8 +679,7 @@ impl State {
                         state.error = Some(error);
                     }
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -608,7 +690,9 @@ impl State {
     /// 打开训练记录二级页，落在「详情」页签。
     pub fn select_run(&mut self, run_id: String) {
         self.selected = Some(run_id);
-        self.train_page = TrainPage::Record;
+        if self.page() != Page::Record {
+            self.router.push(Page::Record);
+        }
         self.run_tab = RunTab::Detail;
         self.detail = None;
         self.report = None;
@@ -621,7 +705,9 @@ impl State {
 
     /// 返回训练记录列表并清空当前记录数据。
     pub fn close_run(&mut self) {
-        self.train_page = TrainPage::List;
+        if self.page() == Page::Record {
+            self.router.pop();
+        }
         self.selected = None;
         self.detail = None;
         self.report = None;
@@ -653,7 +739,7 @@ impl State {
     /// 顶栏刷新：列表页刷新记录；记录页刷新当前页签的数据。
     pub fn refresh(&mut self) {
         self.reload_runs();
-        if self.train_page != TrainPage::Record {
+        if self.train_page() != TrainPage::Record {
             return;
         }
         match self.run_tab {
@@ -666,15 +752,15 @@ impl State {
     }
 
     pub fn reload_detail(&mut self) {
-        let (Some(handle), Some(run_id)) = (self.handle.clone(), self.selected.clone()) else {
+        let Some(run_id) = self.selected.clone() else {
             return;
         };
         let (base, token) = (self.base(), self.effective_token());
         self.detail_seq += 1;
         let seq = self.detail_seq;
-        let _ = crate::rune::task::spawn("hub detail", move || {
+        let _ = self.spawn_update(move || {
             let result = api::get(&base, &token, &format!("/api/runs/{run_id}"));
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.detail_seq != seq {
                     return;
                 }
@@ -685,8 +771,7 @@ impl State {
                     }
                     Err(error) => state.error = Some(error),
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -695,15 +780,15 @@ impl State {
     }
 
     pub fn reload_log(&mut self) {
-        let (Some(handle), Some(run_id)) = (self.handle.clone(), self.selected.clone()) else {
+        let Some(run_id) = self.selected.clone() else {
             return;
         };
         let (base, token) = (self.base(), self.effective_token());
         self.log_seq += 1;
         let seq = self.log_seq;
-        let _ = crate::rune::task::spawn("hub log", move || {
+        let _ = self.spawn_update(move || {
             let result = api::get(&base, &token, &format!("/api/runs/{run_id}/log?tail=500"));
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.log_seq != seq {
                     return;
                 }
@@ -714,8 +799,7 @@ impl State {
                         .unwrap_or_default()
                         .to_string();
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -724,20 +808,20 @@ impl State {
     }
 
     pub fn reload_report(&mut self) {
-        let (Some(handle), Some(run_id)) = (self.handle.clone(), self.selected.clone()) else {
+        let Some(run_id) = self.selected.clone() else {
             return;
         };
         let (base, token, source) = (self.base(), self.effective_token(), self.source.as_str());
         let role = self.role.clone().unwrap_or_default();
         self.report_seq += 1;
         let seq = self.report_seq;
-        let _ = crate::rune::task::spawn("hub report", move || {
+        let _ = self.spawn_update(move || {
             let result = api::get(
                 &base,
                 &token,
                 &format!("/api/runs/{run_id}/report?source={source}&role={role}"),
             );
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.report_seq != seq {
                     return;
                 }
@@ -748,8 +832,7 @@ impl State {
                     }
                     Err(error) => state.error = Some(error),
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -788,15 +871,12 @@ impl State {
     }
 
     fn action(&mut self, path: String, body: Value, start: bool) {
-        let Some(handle) = self.handle.clone() else {
-            return;
-        };
         let (base, token) = (self.base(), self.effective_token());
         self.action_seq += 1;
         let seq = self.action_seq;
-        let _ = crate::rune::task::spawn("hub action", move || {
+        let _ = self.spawn_update(move || {
             let result = api::post(&base, &token, &path, body);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.action_seq != seq {
                     return;
                 }
@@ -805,7 +885,9 @@ impl State {
                         state.error = None;
                         if start && let Some(run_id) = value.get("run_id").and_then(Value::as_str) {
                             state.selected = Some(run_id.to_string());
-                            state.train_page = TrainPage::Record;
+                            if state.page() != Page::Record {
+                                state.router.push(Page::Record);
+                            }
                             state.run_tab = RunTab::Detail;
                             state.detail = None;
                             state.report = None;
@@ -824,8 +906,7 @@ impl State {
                     }
                     Err(error) => state.error = Some(error),
                 }
-                tx.instant();
-            });
+            })
         });
     }
 
@@ -917,18 +998,26 @@ mod tests {
     }
 
     #[test]
-    fn restart_without_handle_is_noop() {
+    fn pushed_updates_apply_on_poll() {
         let mut state = State::default();
-        state.restart();
-        assert!(!state.restarting);
-        assert!(state.error.is_none());
+        state
+            .spawn_update(|| Box::new(|state: &mut State| state.status = "已更新".to_string()))
+            .expect("后台任务应启动");
+        for _ in 0..100 {
+            if state.apply_updates() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(state.status, "已更新");
+        assert_eq!(state.pending.load(Ordering::Relaxed), 0);
     }
 
     #[test]
     fn selecting_run_opens_detail_tab() {
         let mut state = State::default();
         state.select_run("s15".to_string());
-        assert_eq!(state.train_page, TrainPage::Record);
+        assert_eq!(state.page(), Page::Record);
         assert_eq!(state.run_tab, RunTab::Detail);
         assert_eq!(state.selected.as_deref(), Some("s15"));
     }
@@ -938,7 +1027,7 @@ mod tests {
         let mut state = State::default();
         state.select_run("s15".to_string());
         state.close_run();
-        assert_eq!(state.train_page, TrainPage::List);
+        assert_eq!(state.page(), Page::Train);
         assert_eq!(state.selected, None);
         assert_eq!(state.detail, None);
         assert_eq!(state.report, None);

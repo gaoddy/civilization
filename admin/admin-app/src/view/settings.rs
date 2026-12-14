@@ -6,6 +6,7 @@ use crate::rattune_ui::{RattuneTokens, container, layout};
 use crate::rune::{El, col, row};
 
 use crate::state::{Appearance, State};
+use rattune_app::RattuneAppHost;
 
 const APPEARANCE_ITEMS: [(&str, &str, Appearance); 3] = [
     ("appearance-system", "系统", Appearance::System),
@@ -33,8 +34,8 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
             .child(controls::button(
                 "连接",
                 RattuneControlSize::Touch,
-                |state: &mut State| {
-                    state.connect();
+                |host: &mut RattuneAppHost<State>| {
+                    host.state.connect();
                 },
             ));
     if state.restarting {
@@ -44,8 +45,8 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
             controls::button(
                 "重启服务器",
                 RattuneControlSize::Touch,
-                |state: &mut State| {
-                    state.restart();
+                |host: &mut RattuneAppHost<State>| {
+                    host.state.restart();
                 },
             )
             .key("restart-server"),
@@ -62,7 +63,7 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
                         "服务器地址",
                         "http://127.0.0.1:8790",
                         RattuneControlSize::Compact,
-                        |state: &mut State| &mut state.server,
+                        |host: &mut RattuneAppHost<State>| &mut host.state.server,
                     ),
                 ))
                 .child(feedback::form_row(
@@ -72,7 +73,7 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
                         "访问令牌",
                         "留空时读取本机 endpoint.json",
                         RattuneControlSize::Compact,
-                        |state: &mut State| &mut state.token,
+                        |host: &mut RattuneAppHost<State>| &mut host.state.token,
                     ),
                 ))
                 .child(feedback::form_row(
@@ -85,7 +86,9 @@ pub fn page(state: &State, t: &RattuneTokens) -> El {
                                     label,
                                     state.auto_launch == value,
                                     false,
-                                    move |state: &mut State| state.auto_launch = value,
+                                    move |host: &mut RattuneAppHost<State>| {
+                                        host.state.auto_launch = value
+                                    },
                                 )
                             },
                         )),
@@ -117,7 +120,7 @@ fn appearance_tabs(state: &State, t: &RattuneTokens) -> El {
                     label,
                     state.appearance == appearance,
                     RattuneTabStyle::Compact,
-                    move |state: &mut State| state.set_appearance(appearance),
+                    move |host: &mut RattuneAppHost<State>| host.state.set_appearance(appearance),
                 )
                 .key(key)
             }),
@@ -128,10 +131,13 @@ fn appearance_tabs(state: &State, t: &RattuneTokens) -> El {
 mod tests {
     use crate::rune::{Env, Runtime, TextEdit};
     use crate::state::{Appearance, Module, State};
+    use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 
-    fn render(state: State) -> Runtime<State> {
+    fn runtime(state: State) -> Runtime<RattuneAppHost<State>> {
+        let mut host = RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()));
+        host.shell.finish_launching();
         let mut rt = Runtime::new(
-            state,
+            host,
             crate::view::view,
             (1280.0, 860.0),
             Env::new(true, 2.0),
@@ -141,38 +147,29 @@ mod tests {
         rt
     }
 
+    fn settings_state() -> State {
+        let mut state = State::default();
+        state.set_module(Module::Settings);
+        state
+    }
+
     #[test]
     fn restart_button_only_for_loopback() {
-        let rt = render(State {
-            module: Module::Settings,
-            ..State::default()
-        });
+        let rt = runtime(settings_state());
         assert!(rt.find("restart-server").is_some());
 
-        let rt = render(State {
-            module: Module::Settings,
+        let rt = runtime(State {
             server: TextEdit::new("http://10.0.0.2:8790"),
-            ..State::default()
+            ..settings_state()
         });
         assert!(rt.find("restart-server").is_none());
     }
 
     #[test]
     fn appearance_tabs_switch_the_palette() {
-        let state = State {
-            module: Module::Settings,
-            ..State::default()
-        };
-        let mut rt = Runtime::new(
-            state,
-            crate::view::view,
-            (1280.0, 860.0),
-            Env::new(true, 2.0),
-        );
-        rt.frame(0.0);
-        rt.frame(1.0 / 60.0);
+        let mut rt = runtime(settings_state());
         rt.click("appearance-light");
         rt.frame(1.0 / 60.0);
-        assert_eq!(rt.state.appearance, Appearance::Light);
+        assert_eq!(rt.state.state.appearance, Appearance::Light);
     }
 }

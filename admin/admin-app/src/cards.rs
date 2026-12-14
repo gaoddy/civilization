@@ -97,8 +97,7 @@ impl State {
 
     /// 按当前搜索词与筛选条件重新请求卡牌索引。
     pub fn cards_reload_cards(&mut self) {
-        let (Some(base), Some(handle)) = (self.cards_connected_base.clone(), self.handle.clone())
-        else {
+        let Some(base) = self.cards_connected_base.clone() else {
             return;
         };
         let token = self.effective_token();
@@ -106,9 +105,9 @@ impl State {
         let filters = self.card_filters;
         self.cards_seq += 1;
         let seq = self.cards_seq;
-        let spawn = crate::rune::task::spawn("admin cards", move || {
+        let spawn = self.spawn_update(move || {
             let result = api::fetch_cards(&base, &token, &query, filters);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.cards_seq != seq {
                     return;
                 }
@@ -120,8 +119,7 @@ impl State {
                         state.cards_error = Some(error);
                     }
                 }
-                tx.instant();
-            });
+            })
         });
         if let Err(error) = spawn {
             self.cards_loading = false;
@@ -164,8 +162,7 @@ impl State {
         self.card_detail = None;
         self.card_detail_json.clear();
         self.face = Face::Loading;
-        let (Some(base), Some(handle)) = (self.cards_connected_base.clone(), self.handle.clone())
-        else {
+        let Some(base) = self.cards_connected_base.clone() else {
             return;
         };
         let token = self.effective_token();
@@ -175,10 +172,9 @@ impl State {
         let card_id = id.to_string();
         let card_base = base.clone();
         let card_token = token.clone();
-        let card_handle = handle.clone();
-        let spawn = crate::rune::task::spawn("admin card", move || {
+        let spawn = self.spawn_update(move || {
             let result = api::fetch_card(&card_base, &card_token, &card_id);
-            card_handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.card_seq != card_seq {
                     return;
                 }
@@ -189,8 +185,7 @@ impl State {
                     }
                     Err(error) => state.cards_error = Some(error),
                 }
-                tx.instant();
-            });
+            })
         });
         if let Err(error) = spawn {
             self.cards_error = Some(format!("无法启动卡牌详情任务：{error}"));
@@ -199,9 +194,9 @@ impl State {
         self.face_seq += 1;
         let face_seq = self.face_seq;
         let face_id = id.to_string();
-        let spawn = crate::rune::task::spawn("admin face", move || {
+        let spawn = self.spawn_update(move || {
             let result = api::fetch_face(&base, &token, &face_id);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.face_seq != face_seq {
                     return;
                 }
@@ -218,8 +213,7 @@ impl State {
                         Face::Missing
                     }
                 };
-                tx.instant();
-            });
+            })
         });
         if let Err(error) = spawn {
             self.face = Face::Missing;
@@ -236,17 +230,16 @@ impl State {
 
     /// 按当前搜索词重新请求技能索引。
     pub fn cards_reload_skills(&mut self) {
-        let (Some(base), Some(handle)) = (self.cards_connected_base.clone(), self.handle.clone())
-        else {
+        let Some(base) = self.cards_connected_base.clone() else {
             return;
         };
         let token = self.effective_token();
         let query = self.skill_query.text.clone();
         self.skills_seq += 1;
         let seq = self.skills_seq;
-        let spawn = crate::rune::task::spawn("admin skills", move || {
+        let spawn = self.spawn_update(move || {
             let result = api::fetch_skills(&base, &token, &query);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.skills_seq != seq {
                     return;
                 }
@@ -258,8 +251,7 @@ impl State {
                         state.cards_error = Some(error);
                     }
                 }
-                tx.instant();
-            });
+            })
         });
         if let Err(error) = spawn {
             self.cards_loading = false;
@@ -301,17 +293,16 @@ impl State {
         self.selected_skill = Some(id.to_string());
         self.skill_detail = None;
         self.skill_detail_json.clear();
-        let (Some(base), Some(handle)) = (self.cards_connected_base.clone(), self.handle.clone())
-        else {
+        let Some(base) = self.cards_connected_base.clone() else {
             return;
         };
         let token = self.effective_token();
         self.skill_seq += 1;
         let seq = self.skill_seq;
         let skill_id = id.to_string();
-        let spawn = crate::rune::task::spawn("admin skill", move || {
+        let spawn = self.spawn_update(move || {
             let result = api::fetch_skill(&base, &token, &skill_id);
-            handle.update(move |state, tx| {
+            Box::new(move |state: &mut State| {
                 if state.skill_seq != seq {
                     return;
                 }
@@ -322,8 +313,7 @@ impl State {
                     }
                     Err(error) => state.cards_error = Some(error),
                 }
-                tx.instant();
-            });
+            })
         });
         if let Err(error) = spawn {
             self.cards_error = Some(format!("无法启动技能详情任务：{error}"));

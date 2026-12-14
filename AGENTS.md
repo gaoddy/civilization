@@ -48,7 +48,7 @@
 - 协议契约：唯一来源 `protocol/schema/v1/`；生成物 `protocol/generated/protocol.rs`、`protocol/generated/protocol.gd` 与 `client/generated/protocol.gd` 随源提交。
 - 数据库迁移：`server/migrations/`，启动时由 `sqlx::migrate!` 执行。
 - 纹理压缩工具：`tools/asset-compress/`，独立 Rust crate（不属于 `server/` workspace），把 `client/assets/**/*.png` 编码成 Godot 可识别的 BPTC/ASTC 产物与 `.import`/`.md5`；入口 `tools/asset-compress/src/main.rs`。
-- 管理平台：`admin/`，独立 Rust workspace，crate 为 `admin-server`（训练编排、进程管理、统计报告与卡牌/技能/卡面 REST）与 `admin-app`（Rune 客户端，macOS 与 iOS 全功能），构建产物在 `admin/target/`。卡牌接口挂在 `/api/cards`、`/api/cards/{id}`、`/api/skills`、`/api/skills/{id}`，卡面走 `/api/cards/{id}/face`，与训练接口共用 Bearer 鉴权。admin-app 清单只声明 `rattune-app`，Rune 固定 rev 随其统一，iOS 打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune（MIT）。
+- 管理平台：`admin/`，独立 Rust workspace，crate 为 `admin-server`（训练编排、进程管理、统计报告与卡牌/技能/卡面 REST）与 `admin-app`（Rune 客户端，macOS 与 iOS 全功能），构建产物在 `admin/target/`。卡牌接口挂在 `/api/cards`、`/api/cards/{id}`、`/api/skills`、`/api/skills/{id}`，卡面走 `/api/cards/{id}/face`，与训练接口共用 Bearer 鉴权。admin-app 清单只声明 `rattune-app`，经 `rattune_app::run` 启动并由统一骨架接管窗口、令牌、安全区与错误界面，模块与记录二级页走 `RattuneRouter` 页面栈；Rune 固定 rev 随其统一，iOS 打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune（MIT）。
 - 组件系统：独立仓库 `Rattune`（`/Users/gaoddy/Projects/Rattune`），组件库 `crates/rattune-ui`（令牌、容器、控件、状态）与应用栈 `crates/rattune-app`（骨架、导航、持久化、平台集成）。`admin-app` 以绝对路径引用 `crates/rattune-app`，组件库与 Rune 经其重导出，不复制组件与令牌。Rune rev 必须与 admin-app 一致；本机需同时 checkout Civilization 与 Rattune。应用栈与组件说明见该仓库 `docs/ai/technical/app-stack/app-stack.md` 与 `docs/ai/technical/component-library/rattune.md`。
 - 部署：`deploy/helm/` 与 `server/Dockerfile`，入口为 `make deploy-*`；另有 `make deploy-dev` / `deploy-prod` 整包别名与 `deploy-<步骤>-<环境>` 单步别名。
 

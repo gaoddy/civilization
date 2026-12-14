@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::cards_api as api;
 use crate::state::{CardTab, DetailTab, Face, Module, ROW_H, State};
+use rattune_app::RattuneAppHost;
 
 const CARD_FIELDS: [(&str, &str); 9] = [
     ("类型", "card_type"),
@@ -41,24 +42,24 @@ struct Viewport {
 }
 
 pub fn page(s: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
-    let [top, right, bottom, left] = cx.safe_area();
+    // 安全区由应用骨架在内容外统一内缩，页面不再自己处理。
     let (width, height) = cx.window_size();
     let keyboard = cx.keyboard_inset();
     if width >= 760.0 {
-        desktop(s, t, top, right, bottom, left)
+        desktop(s, t)
     } else {
         let pad = t.size.screen_pad;
-        let inner_w = (width - pad * 2.0 - right - left).max(200.0);
+        let inner_w = (width - pad * 2.0).max(200.0);
         phone(
             s,
             t,
             Viewport {
                 width,
                 height,
-                top,
-                right,
-                bottom,
-                left,
+                top: 0.0,
+                right: 0.0,
+                bottom: 0.0,
+                left: 0.0,
                 pad,
                 inner_w,
                 keyboard,
@@ -71,7 +72,7 @@ pub fn page(s: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
 // 桌面：现有多列控制台
 // ---------------------------------------------------------------------------
 
-fn desktop(s: &State, t: &RattuneTokens, top: f32, right: f32, bottom: f32, left: f32) -> El {
+fn desktop(s: &State, t: &RattuneTokens) -> El {
     let body = match s.cards_tab {
         CardTab::Cards => cards_page(s, t, true),
         CardTab::Skills => skills_page(s, t, true),
@@ -80,10 +81,7 @@ fn desktop(s: &State, t: &RattuneTokens, top: f32, right: f32, bottom: f32, left
     col()
         .w_full()
         .h_full()
-        .pt(t.space.md + top)
-        .pr(t.space.md + right)
-        .pb(t.space.md + bottom)
-        .pl(t.space.md + left)
+        .padding(t.space.md)
         .gap(t.space.md)
         .fill(t.color.bg)
         .child(
@@ -105,7 +103,7 @@ fn tabs(s: &State, t: &RattuneTokens) -> El {
                 "卡牌",
                 s.cards_tab == CardTab::Cards,
                 RattuneTabStyle::Compact,
-                |s: &mut State| s.cards_switch_tab(CardTab::Cards),
+                |host: &mut RattuneAppHost<State>| host.state.cards_switch_tab(CardTab::Cards),
             )
             .key("tab-cards"),
         )
@@ -114,7 +112,7 @@ fn tabs(s: &State, t: &RattuneTokens) -> El {
                 "技能",
                 s.cards_tab == CardTab::Skills,
                 RattuneTabStyle::Compact,
-                |s: &mut State| s.cards_switch_tab(CardTab::Skills),
+                |host: &mut RattuneAppHost<State>| host.state.cards_switch_tab(CardTab::Skills),
             )
             .key("tab-skills"),
         )
@@ -147,9 +145,9 @@ fn cards_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
         "搜索卡牌",
         "按 id 或中文名搜索",
         RattuneControlSize::Compact,
-        |s: &mut State| {
-            s.cards_reload_cards();
-            &mut s.card_query
+        |host: &mut RattuneAppHost<State>| {
+            host.state.cards_reload_cards();
+            &mut host.state.card_query
         },
     )
     .key("search-cards");
@@ -214,45 +212,45 @@ fn filter_chips(s: &State, t: &RattuneTokens) -> El {
             "全部",
             type_value.is_none(),
             false,
-            |s: &mut State| {
-                s.card_filters.card_type = None;
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = None;
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             "随从",
             type_value == Some("minion"),
             false,
-            |s: &mut State| {
-                s.card_filters.card_type = Some("minion");
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = Some("minion");
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             "效果",
             type_value == Some("effect"),
             false,
-            |s: &mut State| {
-                s.card_filters.card_type = Some("effect");
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = Some("effect");
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             scientist_label,
             scientist.is_some(),
             false,
-            move |s: &mut State| {
-                s.card_filters.scientist = scientist_next;
-                s.cards_reload_cards();
+            move |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.scientist = scientist_next;
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             shop_label,
             shop.is_some(),
             false,
-            move |s: &mut State| {
-                s.card_filters.in_shop_pool = shop_next;
-                s.cards_reload_cards();
+            move |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.in_shop_pool = shop_next;
+                host.state.cards_reload_cards();
             },
         ))
 }
@@ -295,15 +293,15 @@ fn card_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
         .virtual_rows(
             s.card_items.len(),
             ROW_H,
-            move |s: &State, index| {
-                format!("card-{}", api::text_field(&s.card_items[index], "id")).into()
+            move |s: &RattuneAppHost<State>, index| {
+                format!("card-{}", api::text_field(&s.state.card_items[index], "id")).into()
             },
-            move |s: &State, index| {
-                let item = &s.card_items[index];
+            move |s: &RattuneAppHost<State>, index| {
+                let item = &s.state.card_items[index];
                 let id = api::text_field(item, "id");
                 let name = api::text_field(item, "name");
                 let stats = card_stats(item);
-                let selected = s.selected_card.as_deref() == Some(id.as_str());
+                let selected = s.state.selected_card.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
                 let mut line = navigation::custom_row_surface(
                     RattuneRowSpec {
@@ -314,7 +312,7 @@ fn card_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
                         height: ROW_H,
                         radius: t.radius.row,
                     },
-                    move |s: &mut State| s.cards_select_card(&press_id),
+                    move |host: &mut RattuneAppHost<State>| host.state.cards_select_card(&press_id),
                 )
                 .child(
                     text(name)
@@ -451,7 +449,9 @@ fn detail_tabs(
                 "概览",
                 current == DetailTab::Overview,
                 RattuneTabStyle::Compact,
-                move |s: &mut State| on_pick(s, DetailTab::Overview),
+                move |host: &mut RattuneAppHost<State>| {
+                    on_pick(&mut host.state, DetailTab::Overview)
+                },
             )
             .key("detail-overview"),
         )
@@ -460,7 +460,7 @@ fn detail_tabs(
                 second.0,
                 current == DetailTab::Skills,
                 RattuneTabStyle::Compact,
-                move |s: &mut State| on_pick(s, second.1),
+                move |host: &mut RattuneAppHost<State>| on_pick(&mut host.state, second.1),
             )
             .key(second.2),
         )
@@ -469,7 +469,7 @@ fn detail_tabs(
                 "JSON",
                 current == DetailTab::Json,
                 RattuneTabStyle::Compact,
-                move |s: &mut State| on_pick(s, DetailTab::Json),
+                move |host: &mut RattuneAppHost<State>| on_pick(&mut host.state, DetailTab::Json),
             )
             .key("detail-json"),
         )
@@ -509,9 +509,9 @@ fn skills_page(s: &State, t: &RattuneTokens, wide: bool) -> El {
         "搜索技能",
         "按 id、中文名或文本搜索",
         RattuneControlSize::Compact,
-        |s: &mut State| {
-            s.cards_reload_skills();
-            &mut s.skill_query
+        |host: &mut RattuneAppHost<State>| {
+            host.state.cards_reload_skills();
+            &mut host.state.skill_query
         },
     )
     .key("search-skills");
@@ -554,15 +554,19 @@ fn skill_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
         .virtual_rows(
             s.skill_items.len(),
             ROW_H,
-            move |s: &State, index| {
-                format!("skill-{}", api::text_field(&s.skill_items[index], "id")).into()
+            move |s: &RattuneAppHost<State>, index| {
+                format!(
+                    "skill-{}",
+                    api::text_field(&s.state.skill_items[index], "id")
+                )
+                .into()
             },
-            move |s: &State, index| {
-                let item = &s.skill_items[index];
+            move |s: &RattuneAppHost<State>, index| {
+                let item = &s.state.skill_items[index];
                 let id = api::text_field(item, "id");
                 let name = api::text_field(item, "name");
                 let keyword = api::display_field(item, "keyword");
-                let selected = s.selected_skill.as_deref() == Some(id.as_str());
+                let selected = s.state.selected_skill.as_deref() == Some(id.as_str());
                 let press_id = id.clone();
                 let mut line = navigation::custom_row_surface(
                     RattuneRowSpec {
@@ -573,7 +577,9 @@ fn skill_list(s: &State, t: &RattuneTokens, wide: bool) -> El {
                         height: ROW_H,
                         radius: t.radius.row,
                     },
-                    move |s: &mut State| s.cards_select_skill(&press_id),
+                    move |host: &mut RattuneAppHost<State>| {
+                        host.state.cards_select_skill(&press_id)
+                    },
                 )
                 .child(
                     text(name)
@@ -687,7 +693,9 @@ fn skill_overview(skill: &Value, detail: &Value, t: &RattuneTokens) -> El {
                 text(api::text_field(card, "name"))
                     .font(t.text.label)
                     .color(t.color.accent)
-                    .on_press(move |s: &mut State| s.cards_open_card(&press_id)),
+                    .on_press(move |host: &mut RattuneAppHost<State>| {
+                        host.state.cards_open_card(&press_id)
+                    }),
             );
         }
     }
@@ -828,21 +836,21 @@ fn phone_top(s: &State) -> El {
         placeholder,
         placeholder,
         RattuneControlSize::Touch,
-        move |s: &mut State| {
+        move |host: &mut RattuneAppHost<State>| {
             if is_cards {
-                s.cards_reload_cards();
-                &mut s.card_query
+                host.state.cards_reload_cards();
+                &mut host.state.card_query
             } else {
-                s.cards_reload_skills();
-                &mut s.skill_query
+                host.state.cards_reload_skills();
+                &mut host.state.skill_query
             }
         },
     )
     .key("phone-search")
     .grow(1.0);
 
-    let settings = controls::icon_button("⋯", "设置", |s: &mut State| {
-        s.set_module(Module::Settings)
+    let settings = controls::icon_button("⋯", "设置", |host: &mut RattuneAppHost<State>| {
+        host.state.set_module(Module::Settings)
     })
     .key("phone-settings");
 
@@ -912,8 +920,12 @@ fn phone_list(s: &State, t: &RattuneTokens, cards: bool) -> El {
             .virtual_rows(
                 items,
                 t.size.phone_row,
-                move |s: &State, index| {
-                    let items = if cards { &s.card_items } else { &s.skill_items };
+                move |s: &RattuneAppHost<State>, index| {
+                    let items = if cards {
+                        &s.state.card_items
+                    } else {
+                        &s.state.skill_items
+                    };
                     format!(
                         "{}-{}",
                         if cards { "card" } else { "skill" },
@@ -921,11 +933,11 @@ fn phone_list(s: &State, t: &RattuneTokens, cards: bool) -> El {
                     )
                     .into()
                 },
-                move |s: &State, index| {
+                move |s: &RattuneAppHost<State>, index| {
                     if cards {
-                        phone_card_row(s, index)
+                        phone_card_row(&s.state, index)
                     } else {
-                        phone_skill_row(s, index)
+                        phone_skill_row(&s.state, index)
                     }
                 },
             ),
@@ -952,7 +964,7 @@ fn phone_card_row(s: &State, index: usize) -> El {
         &stats,
         selected,
         true,
-        move |s: &mut State| s.cards_open_card_detail(&press_id),
+        move |host: &mut RattuneAppHost<State>| host.state.cards_open_card_detail(&press_id),
     )
 }
 
@@ -968,9 +980,14 @@ fn phone_skill_row(s: &State, index: usize) -> El {
         api::display_field(item, "cost"),
     );
 
-    navigation::list_row(&name, &meta, "", selected, true, move |s: &mut State| {
-        s.cards_open_skill_detail(&press_id)
-    })
+    navigation::list_row(
+        &name,
+        &meta,
+        "",
+        selected,
+        true,
+        move |host: &mut RattuneAppHost<State>| host.state.cards_open_skill_detail(&press_id),
+    )
 }
 
 fn phone_tab_bar(s: &State, t: &RattuneTokens) -> El {
@@ -983,7 +1000,7 @@ fn phone_tab_bar(s: &State, t: &RattuneTokens) -> El {
                 "卡牌",
                 s.cards_tab == CardTab::Cards,
                 RattuneTabStyle::Fill,
-                |s: &mut State| s.cards_switch_tab(CardTab::Cards),
+                |host: &mut RattuneAppHost<State>| host.state.cards_switch_tab(CardTab::Cards),
             )
             .key("phone-tab-cards"),
         )
@@ -992,7 +1009,7 @@ fn phone_tab_bar(s: &State, t: &RattuneTokens) -> El {
                 "技能",
                 s.cards_tab == CardTab::Skills,
                 RattuneTabStyle::Fill,
-                |s: &mut State| s.cards_switch_tab(CardTab::Skills),
+                |host: &mut RattuneAppHost<State>| host.state.cards_switch_tab(CardTab::Skills),
             )
             .key("phone-tab-skills"),
         )
@@ -1020,45 +1037,45 @@ fn phone_filter_chips(s: &State, t: &RattuneTokens) -> El {
             "全部",
             type_value.is_none(),
             true,
-            |s: &mut State| {
-                s.card_filters.card_type = None;
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = None;
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             "随从",
             type_value == Some("minion"),
             true,
-            |s: &mut State| {
-                s.card_filters.card_type = Some("minion");
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = Some("minion");
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             "效果",
             type_value == Some("effect"),
             true,
-            |s: &mut State| {
-                s.card_filters.card_type = Some("effect");
-                s.cards_reload_cards();
+            |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.card_type = Some("effect");
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             scientist_label,
             scientist.is_some(),
             true,
-            move |s: &mut State| {
-                s.card_filters.scientist = scientist_next;
-                s.cards_reload_cards();
+            move |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.scientist = scientist_next;
+                host.state.cards_reload_cards();
             },
         ))
         .child(controls::chip(
             shop_label,
             shop.is_some(),
             true,
-            move |s: &mut State| {
-                s.card_filters.in_shop_pool = shop_next;
-                s.cards_reload_cards();
+            move |host: &mut RattuneAppHost<State>| {
+                host.state.card_filters.in_shop_pool = shop_next;
+                host.state.cards_reload_cards();
             },
         ))
 }
@@ -1121,8 +1138,10 @@ fn detail_page(s: &State, t: &RattuneTokens, vp: Viewport) -> El {
     } = vp;
     let bar = layout::bar()
         .child(
-            controls::icon_button("‹", "返回", |s: &mut State| s.cards_close_detail())
-                .key("detail-back"),
+            controls::icon_button("‹", "返回", |host: &mut RattuneAppHost<State>| {
+                host.state.cards_close_detail()
+            })
+            .key("detail-back"),
         )
         .child(
             text(if s.cards_tab == CardTab::Cards {
@@ -1137,8 +1156,8 @@ fn detail_page(s: &State, t: &RattuneTokens, vp: Viewport) -> El {
         .child(controls::icon_button(
             "⋯",
             "设置服务器",
-            |s: &mut State| {
-                s.set_module(Module::Settings);
+            |host: &mut RattuneAppHost<State>| {
+                host.state.set_module(Module::Settings);
             },
         ));
 
@@ -1294,19 +1313,19 @@ fn phone_detail_tabs(
             "概览",
             current == DetailTab::Overview,
             RattuneTabStyle::Fill,
-            move |s: &mut State| on_pick(s, DetailTab::Overview),
+            move |host: &mut RattuneAppHost<State>| on_pick(&mut host.state, DetailTab::Overview),
         ))
         .child(controls::tab(
             second.0,
             current == DetailTab::Skills,
             RattuneTabStyle::Fill,
-            move |s: &mut State| on_pick(s, second.1),
+            move |host: &mut RattuneAppHost<State>| on_pick(&mut host.state, second.1),
         ))
         .child(controls::tab(
             "JSON",
             current == DetailTab::Json,
             RattuneTabStyle::Fill,
-            move |s: &mut State| on_pick(s, DetailTab::Json),
+            move |host: &mut RattuneAppHost<State>| on_pick(&mut host.state, DetailTab::Json),
         ))
 }
 
@@ -1373,11 +1392,11 @@ fn level_label(level: &str) -> String {
 mod tests {
     use crate::rune::{Env, Runtime};
     use crate::state::{CardTab, Face, Module, State};
+    use rattune_app::{RattuneAppHost, RattuneMemoryStore};
     use serde_json::json;
 
     fn sample() -> State {
-        State {
-            module: Module::Cards,
+        let mut state = State {
             cards_connected_base: Some("http://127.0.0.1:8790".to_string()),
             cards_status: "已连接".to_string(),
             cards_version: "abc123".to_string(),
@@ -1435,19 +1454,23 @@ mod tests {
             selected_skill: Some("division-of-labor".to_string()),
             face: Face::None,
             ..State::default()
-        }
+        };
+        state.set_module(Module::Cards);
+        state
+    }
+
+    fn runtime(state: State, size: (f32, f32), scale: f32) -> Runtime<RattuneAppHost<State>> {
+        let mut host = RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()));
+        host.shell.finish_launching();
+        let mut rt = Runtime::new(host, crate::view::view, size, Env::new(true, scale));
+        rt.frame(0.0);
+        rt.frame(1.0 / 60.0);
+        rt
     }
 
     #[test]
     fn desktop_renders_sidebar_and_card_detail() {
-        let mut rt = Runtime::new(
-            sample(),
-            crate::view::view,
-            (1280.0, 860.0),
-            Env::new(true, 2.0),
-        );
-        rt.frame(0.0);
-        rt.frame(1.0 / 60.0);
+        let rt = runtime(sample(), (1280.0, 860.0), 2.0);
         assert!(rt.find("module-cards").is_some());
         assert!(rt.find("card-adam-smith").is_some());
         assert!(rt.find("card-detail").is_some());
@@ -1457,26 +1480,16 @@ mod tests {
     fn skills_tab_renders_the_skill_detail() {
         let mut state = sample();
         state.cards_tab = CardTab::Skills;
-        let mut rt = Runtime::new(
-            state,
-            crate::view::view,
-            (1280.0, 860.0),
-            Env::new(true, 2.0),
-        );
-        rt.frame(0.0);
-        rt.frame(1.0 / 60.0);
+        let rt = runtime(state, (1280.0, 860.0), 2.0);
         assert!(rt.find("skill-division-of-labor").is_some());
         assert!(rt.find("skill-detail").is_some());
     }
 
     #[test]
     fn phone_renders_search_and_detail_layer() {
-        let mut rt = Runtime::new(
-            sample(),
-            crate::view::view,
-            (393.0, 852.0),
-            Env::new(true, 3.0),
-        );
+        let mut host = RattuneAppHost::with_state(sample(), Box::new(RattuneMemoryStore::new()));
+        host.shell.finish_launching();
+        let mut rt = Runtime::new(host, crate::view::view, (393.0, 852.0), Env::new(true, 3.0));
         rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
         rt.frame(0.0);
         rt.frame(1.0 / 60.0);

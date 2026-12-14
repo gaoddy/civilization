@@ -9,6 +9,7 @@ use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
 use crate::state::{ResumeMode, RunTab, Source, State, TrainPage, TrainPreset};
+use rattune_app::RattuneAppHost;
 
 /// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
 pub(crate) const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
@@ -19,7 +20,7 @@ pub fn page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
         .grow(1.0)
         .padding(t.size.screen_pad)
         .gap(t.space.md)
-        .child(match state.train_page {
+        .child(match state.train_page() {
             TrainPage::List => list_page(state, cx, t),
             TrainPage::Record => record_page(state, cx, t),
         })
@@ -38,7 +39,7 @@ fn list_page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
     let mut start = controls::button(
         "启动训练",
         controls::RattuneControlSize::Compact,
-        |state: &mut State| state.show_start_sheet(),
+        |host: &mut RattuneAppHost<State>| host.state.show_start_sheet(),
     )
     .key("start-run");
     if state.start_sheet {
@@ -59,7 +60,7 @@ fn list_page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
             .child(controls::button(
                 "刷新",
                 controls::RattuneControlSize::Compact,
-                |state: &mut State| state.refresh(),
+                |host: &mut RattuneAppHost<State>| host.state.refresh(),
             ))
             .child(start),
     )
@@ -90,7 +91,7 @@ fn record_page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
                     controls::RattuneTabItem::new(
                         tab.label(),
                         state.run_tab == tab,
-                        move |state: &mut State| state.open_run_tab(tab),
+                        move |host: &mut RattuneAppHost<State>| host.state.open_run_tab(tab),
                     )
                 })
                 .collect(),
@@ -124,8 +125,10 @@ fn record_bar(state: &State, t: &RattuneTokens, wide: bool) -> El {
         })
         .map(status_label)
         .unwrap_or("-");
-    let back =
-        controls::icon_button("‹", "返回", |state: &mut State| state.close_run()).key("run-back");
+    let back = controls::icon_button("‹", "返回", |host: &mut RattuneAppHost<State>| {
+        host.state.close_run()
+    })
+    .key("run-back");
     let title = || text(run_id.clone()).font(t.text.title).color(t.color.text);
     let state_text = || text(status).font(t.text.label).color(t.color.accent);
     if wide {
@@ -156,17 +159,17 @@ fn run_actions(t: &RattuneTokens) -> El {
         .child(controls::button(
             "停止",
             controls::RattuneControlSize::Compact,
-            |state: &mut State| state.stop_run(),
+            |host: &mut RattuneAppHost<State>| host.state.stop_run(),
         ))
         .child(controls::button(
             "重跑本阶段",
             controls::RattuneControlSize::Compact,
-            |state: &mut State| state.resume_run(ResumeMode::RestartStage),
+            |host: &mut RattuneAppHost<State>| host.state.resume_run(ResumeMode::RestartStage),
         ))
         .child(controls::button(
             "从检查点续训",
             controls::RattuneControlSize::Compact,
-            |state: &mut State| state.resume_run(ResumeMode::ContinueStage),
+            |host: &mut RattuneAppHost<State>| host.state.resume_run(ResumeMode::ContinueStage),
         ))
 }
 
@@ -203,8 +206,8 @@ fn run_row(state: &State, run: &Value) -> El {
         "",
         selected,
         false,
-        move |state: &mut State| {
-            state.select_run(id.clone());
+        move |host: &mut RattuneAppHost<State>| {
+            host.state.select_run(id.clone());
         },
     )
     .key(format!("run-{run_id}"))
@@ -224,7 +227,7 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
                 .child(controls::button(
                     "取消",
                     controls::RattuneControlSize::Compact,
-                    |state: &mut State| state.close_start_sheet(),
+                    |host: &mut RattuneAppHost<State>| host.state.close_start_sheet(),
                 )),
         )
         .child(
@@ -243,14 +246,14 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
                 .child(controls::button(
                     "启动训练",
                     controls::RattuneControlSize::Touch,
-                    |state: &mut State| state.start_run(),
+                    |host: &mut RattuneAppHost<State>| host.state.start_run(),
                 )),
         );
     let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
-        .on_background_press(|_: &mut State| {});
+        .on_background_press(|_host: &mut RattuneAppHost<State>| {});
     feedback::overlay(popup)
         .key("start-sheet")
-        .on_background_press(|state: &mut State| state.close_start_sheet())
+        .on_background_press(|host: &mut RattuneAppHost<State>| host.state.close_start_sheet())
 }
 
 fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
@@ -264,91 +267,93 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                 .child(controls::button(
                     "默认",
                     controls::RattuneControlSize::Touch,
-                    |state: &mut State| state.apply_preset(TrainPreset::Default),
+                    |host: &mut RattuneAppHost<State>| {
+                        host.state.apply_preset(TrainPreset::Default)
+                    },
                 ))
                 .child(controls::button(
                     "快速诊断",
                     controls::RattuneControlSize::Touch,
-                    |state: &mut State| state.apply_preset(TrainPreset::Smoke),
+                    |host: &mut RattuneAppHost<State>| host.state.apply_preset(TrainPreset::Smoke),
                 )),
         ))
         .child(form_text(
             "RUN_ID（留空自动生成）",
             &state.form.run_id,
             "RUN_ID",
-            |state: &mut State| &mut state.form.run_id,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
         ))
         .child(form_text(
             "种子",
             &state.form.seed,
             "0",
-            |state: &mut State| &mut state.form.seed,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.seed,
         ))
         .child(form_text(
             "棋盘对局数",
             &state.form.games,
             "8000",
-            |state: &mut State| &mut state.form.games,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.games,
         ))
         .child(form_text(
             "教师演示局数",
             &state.form.demo_episodes,
             "1000",
-            |state: &mut State| &mut state.form.demo_episodes,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_episodes,
         ))
         .child(form_text(
             "演示分片局数",
             &state.form.demo_shard_episodes,
             "250",
-            |state: &mut State| &mut state.form.demo_shard_episodes,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_shard_episodes,
         ))
         .child(form_text(
             "行为克隆轮数",
             &state.form.behavior_cloning_epochs,
             "20",
-            |state: &mut State| &mut state.form.behavior_cloning_epochs,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.behavior_cloning_epochs,
         ))
         .child(form_text(
             "单座位构筑局数",
             &state.form.episodes,
             "5000",
-            |state: &mut State| &mut state.form.episodes,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.episodes,
         ))
         .child(form_text(
             "完整对局局数",
             &state.form.full_game_episodes,
             "3000",
-            |state: &mut State| &mut state.form.full_game_episodes,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.full_game_episodes,
         ))
         .child(form_text(
             "每批局数",
             &state.form.batch_episodes,
             "8",
-            |state: &mut State| &mut state.form.batch_episodes,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.batch_episodes,
         ))
         .child(form_text(
             "构筑评测种子",
             &state.form.recruit_eval_seeds,
             "200",
-            |state: &mut State| &mut state.form.recruit_eval_seeds,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.recruit_eval_seeds,
         ))
         .child(form_text(
             "最终评测种子",
             &state.form.seeds,
             "2000",
-            |state: &mut State| &mut state.form.seeds,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.seeds,
         ))
         .child(form_text(
             "快照评测种子",
             &state.form.snapshot_eval_seeds,
             "300",
-            |state: &mut State| &mut state.form.snapshot_eval_seeds,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.snapshot_eval_seeds,
         ))
         .child(form_text(
             "锚点（逗号分隔）",
             &state.form.anchors,
             "heuristic,weak",
-            |state: &mut State| &mut state.form.anchors,
+            |host: &mut RattuneAppHost<State>| &mut host.state.form.anchors,
         ))
         .child(feedback::form_row(
             "特征消融",
@@ -362,7 +367,9 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                                 label,
                                 state.form.ablate_features == value,
                                 false,
-                                move |state: &mut State| state.form.ablate_features = value,
+                                move |host: &mut RattuneAppHost<State>| {
+                                    host.state.form.ablate_features = value
+                                },
                             )
                         }),
                 ),
@@ -376,7 +383,7 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                         mode.label(),
                         state.form.resume_mode == mode,
                         false,
-                        move |state: &mut State| state.form.resume_mode = mode,
+                        move |host: &mut RattuneAppHost<State>| host.state.form.resume_mode = mode,
                     )
                 })),
         ))
@@ -384,7 +391,7 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
 
 fn form_text<F>(label: &str, edit: &crate::rune::TextEdit, placeholder: &str, pick: F) -> El
 where
-    F: for<'a> Fn(&'a mut State) -> &'a mut crate::rune::TextEdit + 'static,
+    F: for<'a> Fn(&'a mut RattuneAppHost<State>) -> &'a mut crate::rune::TextEdit + 'static,
 {
     feedback::form_row(
         label,
@@ -512,12 +519,12 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
                 .collect()
         })
         .unwrap_or_default();
-    let stages = data::table(
+    let stages = data::table_scroll_x(
         &[
-            RattuneColumn::new("阶段", 1.4),
-            RattuneColumn::new("状态", 0.8),
-            RattuneColumn::new("开始", 1.4),
-            RattuneColumn::new("结束", 1.4),
+            RattuneColumn::new("阶段", 1.4).min_width(120.0),
+            RattuneColumn::new("状态", 0.8).min_width(72.0),
+            RattuneColumn::new("开始", 1.4).min_width(150.0),
+            RattuneColumn::new("结束", 1.4).min_width(150.0),
         ],
         &stage_rows,
         "暂无阶段记录",
@@ -550,16 +557,16 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
             "训练明细",
             state.source == Source::Train,
             false,
-            |state: &mut State| {
-                state.set_source(Source::Train);
+            |host: &mut RattuneAppHost<State>| {
+                host.state.set_source(Source::Train);
             },
         ))
         .child(controls::chip(
             "评测明细",
             state.source == Source::Eval,
             false,
-            |state: &mut State| {
-                state.set_source(Source::Eval);
+            |host: &mut RattuneAppHost<State>| {
+                host.state.set_source(Source::Eval);
             },
         ));
     let games = report
@@ -590,8 +597,8 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
                     label,
                     state.role.as_deref() == role,
                     false,
-                    move |state: &mut State| {
-                        state.set_role(value.clone());
+                    move |host: &mut RattuneAppHost<State>| {
+                        host.state.set_role(value.clone());
                     },
                 )
             }),
@@ -611,13 +618,13 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
         "暂无训练曲线",
     ));
     page = page.child(feedback::section_title("英雄名次"));
-    page = page.child(data::table(
+    page = page.child(data::table_scroll_x(
         &[
-            RattuneColumn::new("英雄", 1.6),
-            RattuneColumn::new("局数", 0.6),
-            RattuneColumn::new("平均名次", 0.8),
-            RattuneColumn::new("第一名率", 0.8),
-            RattuneColumn::new("前四率", 0.8),
+            RattuneColumn::new("英雄", 1.6).min_width(120.0),
+            RattuneColumn::new("局数", 0.6).min_width(56.0),
+            RattuneColumn::new("平均名次", 0.8).min_width(72.0),
+            RattuneColumn::new("第一名率", 0.8).min_width(72.0),
+            RattuneColumn::new("前四率", 0.8).min_width(72.0),
         ],
         &numeric_rows(
             report,
@@ -627,13 +634,13 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
         "该数据源暂无英雄统计",
     ));
     page = page.child(feedback::section_title("冠军随从"));
-    page = page.child(data::table(
+    page = page.child(data::table_scroll_x(
         &[
-            RattuneColumn::new("随从", 1.6),
-            RattuneColumn::new("出现率", 0.8),
-            RattuneColumn::new("平均攻击", 0.8),
-            RattuneColumn::new("平均生命", 0.8),
-            RattuneColumn::new("金色占比", 0.8),
+            RattuneColumn::new("随从", 1.6).min_width(120.0),
+            RattuneColumn::new("出现率", 0.8).min_width(72.0),
+            RattuneColumn::new("平均攻击", 0.8).min_width(72.0),
+            RattuneColumn::new("平均生命", 0.8).min_width(72.0),
+            RattuneColumn::new("金色占比", 0.8).min_width(72.0),
         ],
         &numeric_rows(
             report,
@@ -649,25 +656,25 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
         "暂无冠军阵容",
     ));
     page = page.child(feedback::section_title("冠军阵容历史"));
-    page = page.child(data::table(
+    page = page.child(data::table_scroll_x(
         &[
-            RattuneColumn::new("种子", 0.8),
-            RattuneColumn::new("英雄", 1.0),
-            RattuneColumn::new("回合", 0.5),
-            RattuneColumn::new("时代", 0.5),
-            RattuneColumn::new("阵型（位置顺序）", 4.0),
+            RattuneColumn::new("种子", 0.8).min_width(56.0),
+            RattuneColumn::new("英雄", 1.0).min_width(80.0),
+            RattuneColumn::new("回合", 0.5).min_width(48.0),
+            RattuneColumn::new("时代", 0.5).min_width(48.0),
+            RattuneColumn::new("阵型（位置顺序）", 4.0).min_width(200.0),
         ],
         &champion_rows(report),
         "暂无冠军阵容",
     ));
     page = page.child(feedback::section_title("随从统计（全部座位）"));
-    page = page.child(data::table(
+    page = page.child(data::table_scroll_x(
         &[
-            RattuneColumn::new("随从", 1.6),
-            RattuneColumn::new("出现率", 0.8),
-            RattuneColumn::new("平均名次", 0.8),
-            RattuneColumn::new("平均攻击", 0.8),
-            RattuneColumn::new("平均生命", 0.8),
+            RattuneColumn::new("随从", 1.6).min_width(120.0),
+            RattuneColumn::new("出现率", 0.8).min_width(72.0),
+            RattuneColumn::new("平均名次", 0.8).min_width(72.0),
+            RattuneColumn::new("平均攻击", 0.8).min_width(72.0),
+            RattuneColumn::new("平均生命", 0.8).min_width(72.0),
         ],
         &numeric_rows(
             report,
@@ -683,15 +690,15 @@ fn report_page(t: &RattuneTokens, state: &State) -> El {
         "暂无随从统计",
     ));
     page = page.child(feedback::section_title("座位经济均值"));
-    page.child(data::table(
+    page.child(data::table_scroll_x(
         &[
-            RattuneColumn::new("角色", 0.8),
-            RattuneColumn::new("座位数", 0.6),
-            RattuneColumn::new("收入", 0.8),
-            RattuneColumn::new("支出", 0.8),
-            RattuneColumn::new("刷新", 0.6),
-            RattuneColumn::new("购买", 0.6),
-            RattuneColumn::new("伤害", 0.6),
+            RattuneColumn::new("角色", 0.8).min_width(64.0),
+            RattuneColumn::new("座位数", 0.6).min_width(56.0),
+            RattuneColumn::new("收入", 0.8).min_width(64.0),
+            RattuneColumn::new("支出", 0.8).min_width(64.0),
+            RattuneColumn::new("刷新", 0.6).min_width(56.0),
+            RattuneColumn::new("购买", 0.6).min_width(56.0),
+            RattuneColumn::new("伤害", 0.6).min_width(56.0),
         ],
         &numeric_rows(
             report,
@@ -900,15 +907,26 @@ mod tests {
 mod render_tests {
     use super::*;
     use crate::rune::{Env, Runtime};
-    use crate::state::State;
+    use crate::state::{Page, State};
+    use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 
-    fn runtime(state: State) -> Runtime<State> {
+    fn host(state: State) -> RattuneAppHost<State> {
+        let mut host = RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()));
+        host.shell.finish_launching();
+        host
+    }
+
+    fn runtime_with_width(state: State, width: f32) -> Runtime<RattuneAppHost<State>> {
         Runtime::new(
-            state,
+            host(state),
             crate::view::view,
-            (1180.0, 820.0),
+            (width, 820.0),
             Env::new(true, 1.0),
         )
+    }
+
+    fn runtime(state: State) -> Runtime<RattuneAppHost<State>> {
+        runtime_with_width(state, 1180.0)
     }
 
     fn render(state: State) {
@@ -924,10 +942,9 @@ mod render_tests {
 
     /// 运行中的详情页数据：字段齐全，供渲染与宽度检查使用。
     fn running_detail_state() -> State {
-        State {
+        let mut state = State {
             selected: Some("s15".to_string()),
             log: "[stage] 八人完整对局 开始".to_string(),
-            train_page: TrainPage::Record,
             run_tab: RunTab::Detail,
             detail: Some(serde_json::json!({
             "run": {"run_id": "s15", "status": "running", "current_stage": "full-game",
@@ -944,7 +961,9 @@ mod render_tests {
             "metrics": {"series": [], "anchors": []}
             })),
             ..Default::default()
-        }
+        };
+        state.router.push(Page::Record);
+        state
     }
 
     #[test]
@@ -955,17 +974,19 @@ mod render_tests {
     #[test]
     fn detail_page_fits_window_width() {
         for width in [1180.0, 900.0, 390.0] {
-            let mut runtime = Runtime::new(
-                running_detail_state(),
-                crate::view::view,
-                (width, 820.0),
-                Env::new(true, 1.0),
-            );
+            let mut runtime = runtime_with_width(running_detail_state(), width);
             runtime.frame(0.0);
             runtime.frame(1.0 / 60.0);
+            // 表格内容按最小列宽横向滚动，超出视口是预期；控件与标题必须留在窗口内。
             let overflowing: Vec<String> = runtime
                 .elements()
                 .into_iter()
+                .filter(|element| {
+                    matches!(
+                        element.role,
+                        "button" | "tab" | "textbox" | "tablist" | "heading"
+                    )
+                })
                 .filter(|element| element.rect[0] + element.rect[2] > width + 0.5)
                 .map(|element| {
                     format!(
@@ -976,16 +997,15 @@ mod render_tests {
                 .collect();
             assert!(
                 overflowing.is_empty(),
-                "窗口宽 {width} 时元素横向溢出：{overflowing:#?}"
+                "窗口宽 {width} 时控件横向溢出：{overflowing:#?}"
             );
         }
     }
 
     #[test]
     fn completed_report_renders() {
-        let state = State {
+        let mut state = State {
             selected: Some("s15".to_string()),
-            train_page: TrainPage::Record,
             run_tab: RunTab::Report,
             report: Some(serde_json::json!({
             "games_total": 3000,
@@ -1007,18 +1027,19 @@ mod render_tests {
             })),
             ..Default::default()
         };
+        state.router.push(Page::Record);
         render(state);
     }
 
     #[test]
     fn failed_run_without_report_renders() {
-        let state = State {
+        let mut state = State {
             selected: Some("bad".to_string()),
-            train_page: TrainPage::Record,
             run_tab: RunTab::Report,
             error: Some("连接失败".to_string()),
             ..Default::default()
         };
+        state.router.push(Page::Record);
         render(state);
     }
 
@@ -1036,7 +1057,7 @@ mod render_tests {
         let mut runtime = runtime(State::default());
         runtime.frame(0.0);
         runtime.click("start-run");
-        assert!(runtime.state.start_sheet);
+        assert!(runtime.state.state.start_sheet);
         let field = runtime
             .find_by_role("textbox", "RUN_ID（留空自动生成）")
             .expect("抽屉表单字段可见");
@@ -1061,7 +1082,7 @@ mod render_tests {
             dialog.rect
         );
         runtime.click_by_role("button", "取消");
-        assert!(!runtime.state.start_sheet);
+        assert!(!runtime.state.state.start_sheet);
     }
 
     #[test]
@@ -1081,11 +1102,11 @@ mod render_tests {
         let mut runtime = runtime(state);
         runtime.frame(0.0);
         runtime.click("run-s15");
-        assert_eq!(runtime.state.train_page, TrainPage::Record);
-        assert_eq!(runtime.state.run_tab, RunTab::Detail);
+        assert_eq!(runtime.state.state.train_page(), TrainPage::Record);
+        assert_eq!(runtime.state.state.run_tab, RunTab::Detail);
         runtime.click_by_role("tab", "报告");
-        assert_eq!(runtime.state.run_tab, RunTab::Report);
+        assert_eq!(runtime.state.state.run_tab, RunTab::Report);
         runtime.click("run-back");
-        assert_eq!(runtime.state.train_page, TrainPage::List);
+        assert_eq!(runtime.state.state.train_page(), TrainPage::List);
     }
 }
