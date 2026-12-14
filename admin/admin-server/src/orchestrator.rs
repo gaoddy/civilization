@@ -489,15 +489,17 @@ fn run_report(hub: &Hub, branch: &str, run_id: &str, key: &str) {
     state.attempt = state.attempt.saturating_add(1);
     state.started_at = Some(now_string());
     let _ = save_stage(&hub.paths, branch, run_id, &state);
+    // 报告内容包含报告阶段自身的状态：先落终态再生成，否则读到 Running
+    // 且进程已退出，整份报告会被判成 Failed。
+    state.status = StageStatus::Done;
+    state.ended_at = Some(now_string());
+    state.exit_code = Some(0);
+    let _ = save_stage(&hub.paths, branch, run_id, &state);
     match crate::report::write_markdown(&hub.paths, branch, run_id) {
-        Ok(()) => {
-            state.status = StageStatus::Done;
-            state.ended_at = Some(now_string());
-            state.exit_code = Some(0);
-        }
+        Ok(()) => {}
         Err(error) => {
             state.status = StageStatus::Failed;
-            state.ended_at = Some(now_string());
+            state.exit_code = None;
             state.note = Some(error.message().to_string());
         }
     }
@@ -793,6 +795,39 @@ mod tests {
         .expect_err("不支持续训的阶段必须报错");
         assert_eq!(error.code(), "invalid_params");
         assert!(error.message().contains("重跑本阶段"), "{error}");
+    }
+
+    #[test]
+    fn report_stage_writes_completed_status() {
+        let paths = HubPaths::new(unique_root("report"));
+        let branch = "develop".to_string();
+        let run_id = "run-1".to_string();
+        let meta = new_meta(&paths, &branch, &run_id, RunParams::default());
+        save_meta(&paths, &meta);
+        // 报告前的阶段全部完成，报告阶段待执行（进程已退出，PID 为 0）。
+        for (index, key) in STAGE_KEYS.iter().enumerate() {
+            let mut state = StageState::pending(key);
+            if index + 1 < STAGE_KEYS.len() {
+                state.status = StageStatus::Done;
+                state.ended_at = Some("2026-12-14 10:00:00".to_string());
+                state.exit_code = Some(0);
+            }
+            save_stage(&paths, &branch, &run_id, &state).expect("写入阶段");
+        }
+        let hub = Hub::new(paths.clone(), "token".to_string());
+
+        run_report(&hub, &branch, &run_id, "report");
+
+        let markdown = std::fs::read_to_string(paths.run_dir(&branch, &run_id).join("report.md"))
+            .expect("生成报告");
+        assert!(
+            markdown.contains("- 状态：Completed，进度 10/10"),
+            "报告头部应反映终态：{markdown}"
+        );
+        assert!(
+            markdown.contains("| 报告 | Done |"),
+            "报告阶段应为已完成：{markdown}"
+        );
     }
 
     #[test]
