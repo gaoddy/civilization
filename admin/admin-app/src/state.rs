@@ -39,20 +39,25 @@ impl Module {
     }
 }
 
-/// 训练页签。
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Tab {
-    Runs,
+/// 训练模块当前页面：训练记录列表或 run 二级页。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrainPage {
+    List,
+    Record,
+}
+
+/// run 二级页内的页签。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunTab {
     Detail,
     Report,
 }
 
-impl Tab {
-    pub const ALL: [Tab; 3] = [Tab::Runs, Tab::Detail, Tab::Report];
+impl RunTab {
+    pub const ALL: [RunTab; 2] = [RunTab::Detail, RunTab::Report];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Runs => "训练",
             Self::Detail => "详情",
             Self::Report => "报告",
         }
@@ -205,7 +210,12 @@ pub struct State {
     pub appearance: Appearance,
     /// 组件令牌作用域：跨帧复用后，其下的虚拟列表与 memo 才能按 id 缓存。
     pub tokens: RattuneTokensScope,
-    pub tab: Tab,
+    /// 训练模块当前页：记录列表或 run 二级页。
+    pub train_page: TrainPage,
+    /// run 二级页内的页签。
+    pub run_tab: RunTab,
+    /// 启动训练底部抽屉是否打开。
+    pub start_sheet: bool,
     pub server: TextEdit,
     pub token: TextEdit,
     pub auto_launch: bool,
@@ -275,7 +285,9 @@ impl Default for State {
             module: Module::Train,
             appearance: Appearance::System,
             tokens: RattuneTokensScope::new(RattuneTokens::new(true)),
-            tab: Tab::Runs,
+            train_page: TrainPage::List,
+            run_tab: RunTab::Detail,
+            start_sheet: false,
             server: TextEdit::new("http://127.0.0.1:8790"),
             token: TextEdit::new(""),
             auto_launch: true,
@@ -410,6 +422,11 @@ impl State {
                         if state.selected.is_some() {
                             state.reload_detail_inner();
                             state.reload_log_inner();
+                            if state.train_page == TrainPage::Record
+                                && state.run_tab == RunTab::Report
+                            {
+                                state.reload_report();
+                            }
                         }
                         if state.module == Module::Cards {
                             state.ensure_cards();
@@ -509,14 +526,16 @@ impl State {
             return;
         }
         self.last_poll = Instant::now();
-        match self.tab {
-            Tab::Runs => self.reload_runs(),
-            Tab::Detail => {
-                self.reload_detail();
-                self.reload_log();
-            }
-            // 报告按明细全量聚合，不在 2 秒轮询里重复读取；切页签或点刷新时更新。
-            Tab::Report => {}
+        match self.train_page {
+            TrainPage::List => self.reload_runs(),
+            TrainPage::Record => match self.run_tab {
+                RunTab::Detail => {
+                    self.reload_detail();
+                    self.reload_log();
+                }
+                // 报告按明细全量聚合，不在 2 秒轮询里重复读取；切页签或点刷新时更新。
+                RunTab::Report => {}
+            },
         }
     }
 
@@ -553,13 +572,64 @@ impl State {
         self.reload_runs();
     }
 
+    /// 打开训练记录二级页，落在「详情」页签。
     pub fn select_run(&mut self, run_id: String) {
         self.selected = Some(run_id);
-        self.tab = Tab::Detail;
+        self.train_page = TrainPage::Record;
+        self.run_tab = RunTab::Detail;
         self.detail = None;
         self.report = None;
+        // 新记录的报告默认看训练明细，不沿用上一条记录的筛选。
+        self.source = Source::Train;
+        self.role = None;
         self.reload_detail();
         self.reload_log();
+    }
+
+    /// 返回训练记录列表并清空当前记录数据。
+    pub fn close_run(&mut self) {
+        self.train_page = TrainPage::List;
+        self.selected = None;
+        self.detail = None;
+        self.report = None;
+        self.log.clear();
+    }
+
+    /// 切换 run 二级页的页签；进入报告页签时重新读取报告。
+    pub fn open_run_tab(&mut self, tab: RunTab) {
+        self.run_tab = tab;
+        match tab {
+            RunTab::Detail => {
+                self.reload_detail();
+                self.reload_log();
+            }
+            RunTab::Report => self.reload_report(),
+        }
+    }
+
+    /// 打开启动训练底部抽屉。
+    pub fn show_start_sheet(&mut self) {
+        self.start_sheet = true;
+    }
+
+    /// 关闭启动训练底部抽屉。
+    pub fn close_start_sheet(&mut self) {
+        self.start_sheet = false;
+    }
+
+    /// 顶栏刷新：列表页刷新记录；记录页刷新当前页签的数据。
+    pub fn refresh(&mut self) {
+        self.reload_runs();
+        if self.train_page != TrainPage::Record {
+            return;
+        }
+        match self.run_tab {
+            RunTab::Detail => {
+                self.reload_detail();
+                self.reload_log();
+            }
+            RunTab::Report => self.reload_report(),
+        }
     }
 
     pub fn reload_detail(&mut self) {
@@ -702,7 +772,11 @@ impl State {
                         state.error = None;
                         if start && let Some(run_id) = value.get("run_id").and_then(Value::as_str) {
                             state.selected = Some(run_id.to_string());
-                            state.tab = Tab::Detail;
+                            state.train_page = TrainPage::Record;
+                            state.run_tab = RunTab::Detail;
+                            state.detail = None;
+                            state.report = None;
+                            state.start_sheet = false;
                         }
                         state.status = value
                             .get("message")
@@ -802,5 +876,33 @@ mod tests {
         state.restart();
         assert!(!state.restarting);
         assert!(state.error.is_none());
+    }
+
+    #[test]
+    fn selecting_run_opens_detail_tab() {
+        let mut state = State::default();
+        state.select_run("s15".to_string());
+        assert_eq!(state.train_page, TrainPage::Record);
+        assert_eq!(state.run_tab, RunTab::Detail);
+        assert_eq!(state.selected.as_deref(), Some("s15"));
+    }
+
+    #[test]
+    fn closing_run_returns_to_list() {
+        let mut state = State::default();
+        state.select_run("s15".to_string());
+        state.close_run();
+        assert_eq!(state.train_page, TrainPage::List);
+        assert_eq!(state.selected, None);
+        assert_eq!(state.detail, None);
+        assert_eq!(state.report, None);
+    }
+
+    #[test]
+    fn opening_report_tab_switches_tab() {
+        let mut state = State::default();
+        state.select_run("s15".to_string());
+        state.open_run_tab(RunTab::Report);
+        assert_eq!(state.run_tab, RunTab::Report);
     }
 }

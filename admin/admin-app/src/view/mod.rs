@@ -8,7 +8,7 @@ mod train;
 
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
 use crate::rattune_ui::{RattuneTokens, RattuneTokensCx, navigation};
-use crate::rune::{Cx, El, col, row, text};
+use crate::rune::{Cx, El, col, el, row, text};
 
 use crate::state::{Module, State};
 
@@ -28,11 +28,11 @@ fn shell(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
         top.max(28.0)
     };
     let content = match state.module {
-        Module::Train => train::page(state, t),
+        Module::Train => train::page(state, cx, t),
         Module::Cards => cards::page(state, cx, t),
         Module::Settings => settings::page(state, t),
     };
-    if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
+    let root = if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
         row()
             .w_full()
             .h_full()
@@ -54,7 +54,17 @@ fn shell(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
             .fill(t.color.bg)
             .child(module_bar(t, state))
             .child(col().w_full().grow(1.0).child(content))
+    };
+    let mut root = root;
+    if state.start_sheet {
+        // 弹层宿主铺满窗口，训练启动抽屉经 portal 移入这里，覆盖侧边栏与整页内容。
+        root = root.child(
+            el().key("train-start-sheet-host")
+                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                .overlay_target(train::START_SHEET),
+        );
     }
+    root
 }
 
 fn sidebar(t: &RattuneTokens, state: &State) -> El {

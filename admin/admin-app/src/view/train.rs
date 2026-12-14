@@ -1,57 +1,28 @@
-//! 训练模块：训练列表、启动表单、run 详情与报告。
+//! 训练模块：训练记录列表、启动表单底部抽屉、run 二级页（详情与报告）。
 //!
 //! 只组合 Rattune 的令牌、布局与组件；统计值全部来自服务端返回。
 
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use crate::rune::{El, col, row, text};
+use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
-use crate::state::{ResumeMode, Source, State, Tab};
+use crate::state::{ResumeMode, RunTab, Source, State, TrainPage};
 
-pub fn page(state: &State, t: &RattuneTokens) -> El {
+/// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
+pub(crate) const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
+
+pub fn page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
     col()
         .w_full()
         .grow(1.0)
         .padding(t.size.screen_pad)
         .gap(t.space.md)
-        .child(top_bar(state))
-        .child(layout::scroll().child(match state.tab {
-            Tab::Runs => runs_page(t, state),
-            Tab::Detail => detail_page(t, state),
-            Tab::Report => report_page(t, state),
-        }))
-}
-
-fn top_bar(state: &State) -> El {
-    let tabs = controls::tab_bar(
-        controls::RattuneTabStyle::Compact,
-        Tab::ALL
-            .into_iter()
-            .map(|tab| {
-                controls::RattuneTabItem::new(
-                    tab.label(),
-                    state.tab == tab,
-                    move |state: &mut State| state.tab = tab,
-                )
-            })
-            .collect(),
-    );
-    layout::bar()
-        .child(tabs)
-        .child(col().grow(1.0))
-        .child(controls::button(
-            "刷新",
-            controls::RattuneControlSize::Compact,
-            |state: &mut State| {
-                state.reload_runs();
-                if state.selected.is_some() {
-                    state.reload_detail();
-                    state.reload_log();
-                }
-            },
-        ))
+        .child(match state.train_page {
+            TrainPage::List => list_page(state, cx, t),
+            TrainPage::Record => record_page(state, cx, t),
+        })
 }
 
 fn error_banner(state: &State) -> Option<El> {
@@ -61,32 +32,142 @@ fn error_banner(state: &State) -> Option<El> {
         .map(|error| container::banner(error.clone(), container::RattuneBannerTone::Warning))
 }
 
-// ── 训练列表与启动 ─────────────────────────────────────────────────────────
+// ── 训练记录列表 ───────────────────────────────────────────────────────────
 
-fn runs_page(t: &RattuneTokens, state: &State) -> El {
-    let list = col()
-        .w(420.0)
-        .grow(1.0)
-        .gap(t.space.sm)
-        .child(feedback::section_title("训练记录"))
-        .child(if state.runs.is_empty() {
-            feedback::empty_state("暂无训练记录")
-        } else {
-            col()
-                .w_full()
-                .gap(2.0)
-                .children(state.runs.iter().map(|run| run_row(state, run)))
-        });
-    let form = col()
-        .w_full()
-        .gap(t.space.sm)
-        .child(feedback::section_title("启动训练"))
-        .child(start_form(t, state));
-    let mut body = layout::split(list, form);
-    if let Some(banner) = error_banner(state) {
-        body = col().w_full().gap(t.space.md).child(banner).child(body);
+fn list_page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
+    let mut start = controls::button(
+        "启动训练",
+        controls::RattuneControlSize::Compact,
+        |state: &mut State| state.show_start_sheet(),
+    )
+    .key("start-run");
+    if state.start_sheet {
+        let (_, height) = cx.window_size();
+        // 抽屉总高约为窗口的八成；表单区给确定高度，滚动区才不会在没有剩余空间的
+        // 自动高度父列里塌成 0。
+        let form_h = (height * 0.8 - t.size.touch * 2.0).clamp(160.0, 680.0);
+        start = start.portal(START_SHEET, start_sheet(state, t, form_h));
     }
-    body
+    let mut page = col().w_full().grow(1.0).gap(t.space.md);
+    if let Some(banner) = error_banner(state) {
+        page = page.child(banner);
+    }
+    page.child(
+        layout::bar()
+            .child(feedback::section_title("训练记录"))
+            .child(col().grow(1.0))
+            .child(controls::button(
+                "刷新",
+                controls::RattuneControlSize::Compact,
+                |state: &mut State| state.refresh(),
+            ))
+            .child(start),
+    )
+    .child(layout::scroll().child(if state.runs.is_empty() {
+        feedback::empty_state("暂无训练记录")
+    } else {
+        col()
+            .w_full()
+            .gap(2.0)
+            .children(state.runs.iter().map(|run| run_row(state, run)))
+    }))
+}
+
+// ── run 二级页 ────────────────────────────────────────────────────────────
+
+fn record_page(state: &State, cx: &mut Cx<State>, t: &RattuneTokens) -> El {
+    let wide = cx.window_size().0 >= 760.0;
+    let mut page = col().w_full().grow(1.0).gap(t.space.md);
+    if let Some(banner) = error_banner(state) {
+        page = page.child(banner);
+    }
+    page.child(record_bar(state, t, wide))
+        .child(controls::tab_bar(
+            controls::RattuneTabStyle::Compact,
+            RunTab::ALL
+                .into_iter()
+                .map(|tab| {
+                    controls::RattuneTabItem::new(
+                        tab.label(),
+                        state.run_tab == tab,
+                        move |state: &mut State| state.open_run_tab(tab),
+                    )
+                })
+                .collect(),
+        ))
+        .child(
+            layout::scroll()
+                // 页签各自独立滚动位置；换页签时回到顶部。
+                .key(match state.run_tab {
+                    RunTab::Detail => "run-detail-scroll",
+                    RunTab::Report => "run-report-scroll",
+                })
+                .child(match state.run_tab {
+                    RunTab::Detail => detail_page(t, state),
+                    RunTab::Report => report_page(t, state),
+                }),
+        )
+}
+
+fn record_bar(state: &State, t: &RattuneTokens, wide: bool) -> El {
+    let run_id = state.selected.clone().unwrap_or_default();
+    let status = state
+        .detail
+        .as_ref()
+        .and_then(|detail| detail["run"]["status"].as_str())
+        .or_else(|| {
+            state
+                .runs
+                .iter()
+                .find(|run| run["run_id"].as_str() == Some(run_id.as_str()))
+                .and_then(|run| run["status"].as_str())
+        })
+        .map(status_label)
+        .unwrap_or("-");
+    let back =
+        controls::icon_button("‹", "返回", |state: &mut State| state.close_run()).key("run-back");
+    let title = || text(run_id.clone()).font(t.text.title).color(t.color.text);
+    let state_text = || text(status).font(t.text.label).color(t.color.accent);
+    if wide {
+        layout::bar()
+            .child(back)
+            .child(title())
+            .child(state_text())
+            .child(col().grow(1.0))
+            .child(run_actions(t))
+    } else {
+        col()
+            .w_full()
+            .gap(t.space.sm)
+            .child(
+                layout::bar()
+                    .child(back)
+                    .child(title())
+                    .child(state_text())
+                    .child(col().grow(1.0)),
+            )
+            .child(run_actions(t))
+    }
+}
+
+fn run_actions(t: &RattuneTokens) -> El {
+    row()
+        .gap(t.space.sm)
+        .child(controls::button(
+            "停止",
+            controls::RattuneControlSize::Compact,
+            |state: &mut State| state.stop_run(),
+        ))
+        .child(controls::button(
+            "重跑本阶段",
+            controls::RattuneControlSize::Compact,
+            |state: &mut State| state.resume_run(ResumeMode::RestartStage),
+        ))
+        .child(controls::button(
+            "从检查点续训",
+            controls::RattuneControlSize::Compact,
+            |state: &mut State| state.resume_run(ResumeMode::ContinueStage),
+        ))
 }
 
 fn run_row(state: &State, run: &Value) -> El {
@@ -126,12 +207,53 @@ fn run_row(state: &State, run: &Value) -> El {
             state.select_run(id.clone());
         },
     )
+    .key(format!("run-{run_id}"))
 }
 
-fn start_form(t: &RattuneTokens, state: &State) -> El {
-    let wide = t.size.screen_pad;
-    let _ = wide;
-    container::card()
+/// 启动训练底部抽屉：遮罩上点击关闭，抽屉内容吸收空白区按压。
+fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
+    let content = col()
+        .w_full()
+        .gap(t.space.md)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(feedback::section_title("启动训练"))
+                .child(col().grow(1.0))
+                .child(controls::button(
+                    "取消",
+                    controls::RattuneControlSize::Compact,
+                    |state: &mut State| state.close_start_sheet(),
+                )),
+        )
+        .child(
+            layout::scroll()
+                .h(form_h)
+                .child(start_form_fields(t, state)),
+        )
+        .child(
+            row()
+                .w_full()
+                .gap(t.space.md)
+                .child(col().grow(1.0))
+                .child(controls::button(
+                    "启动训练",
+                    controls::RattuneControlSize::Touch,
+                    |state: &mut State| state.start_run(),
+                )),
+        );
+    let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
+        .on_background_press(|_: &mut State| {});
+    feedback::overlay(popup)
+        .key("start-sheet")
+        .on_background_press(|state: &mut State| state.close_start_sheet())
+}
+
+fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
+    col()
+        .w_full()
+        .gap(t.space.sm)
         .child(form_text(
             "RUN_ID（留空自动生成）",
             &state.form.run_id,
@@ -240,19 +362,6 @@ fn start_form(t: &RattuneTokens, state: &State) -> El {
                     )
                 })),
         ))
-        .child(
-            row()
-                .w_full()
-                .gap(t.space.md)
-                .child(col().grow(1.0))
-                .child(controls::button(
-                    "启动训练",
-                    controls::RattuneControlSize::Touch,
-                    |state: &mut State| {
-                        state.start_run();
-                    },
-                )),
-        )
 }
 
 fn form_text<F>(label: &str, edit: &crate::rune::TextEdit, placeholder: &str, pick: F) -> El
@@ -275,52 +384,11 @@ where
 
 fn detail_page(t: &RattuneTokens, state: &State) -> El {
     let Some(detail) = &state.detail else {
-        return feedback::empty_state("选择左侧训练记录查看详情");
+        return feedback::empty_state("训练详情加载中…");
     };
     let run = &detail["run"];
     let process = &detail["process"];
-    let mut page = col().w_full().gap(t.space.lg);
-    if let Some(banner) = error_banner(state) {
-        page = page.child(banner);
-    }
-    let header = row()
-        .w_full()
-        .gap(t.space.md)
-        .center_y()
-        .child(
-            text(string_of(run, "run_id"))
-                .font(t.text.title)
-                .color(t.color.text),
-        )
-        .child(
-            text(status_label(
-                run.get("status").and_then(Value::as_str).unwrap_or(""),
-            ))
-            .font(t.text.label)
-            .color(t.color.accent),
-        )
-        .child(col().grow(1.0))
-        .child(controls::button(
-            "停止",
-            controls::RattuneControlSize::Compact,
-            |state: &mut State| {
-                state.stop_run();
-            },
-        ))
-        .child(controls::button(
-            "重跑本阶段",
-            controls::RattuneControlSize::Compact,
-            |state: &mut State| {
-                state.resume_run(ResumeMode::RestartStage);
-            },
-        ))
-        .child(controls::button(
-            "从检查点续训",
-            controls::RattuneControlSize::Compact,
-            |state: &mut State| {
-                state.resume_run(ResumeMode::ContinueStage);
-            },
-        ));
+    let page = col().w_full().gap(t.space.lg);
     let info = row()
         .w_full()
         .gap(t.space.xxl)
@@ -434,8 +502,7 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
         &stage_rows,
         "暂无阶段记录",
     );
-    page.child(header)
-        .child(info)
+    page.child(info)
         .child(feedback::section_title("阶段时间线"))
         .child(stages)
         .child(feedback::section_title("日志尾部"))
@@ -446,18 +513,18 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
 
 fn report_page(t: &RattuneTokens, state: &State) -> El {
     let Some(report) = &state.report else {
-        return feedback::empty_state("选择训练后查看报告");
+        return feedback::empty_state(if state.error.is_some() {
+            "报告加载失败"
+        } else {
+            "报告加载中…"
+        });
     };
     let mut page = col().w_full().gap(t.space.lg);
-    if let Some(banner) = error_banner(state) {
-        page = page.child(banner);
-    }
-    let selected = state.selected.clone().unwrap_or_default();
     let source_row = row()
         .w_full()
         .gap(t.space.sm)
         .center_y()
-        .child(feedback::section_title(format!("报告：{selected}")))
+        .child(text("数据源").font(t.text.label).color(t.color.muted))
         .child(col().grow(1.0))
         .child(controls::chip(
             "训练明细",
@@ -815,13 +882,17 @@ mod render_tests {
     use crate::rune::{Env, Runtime};
     use crate::state::State;
 
-    fn render(state: State) {
-        let mut runtime = Runtime::new(
+    fn runtime(state: State) -> Runtime<State> {
+        Runtime::new(
             state,
             crate::view::view,
             (1180.0, 820.0),
             Env::new(true, 1.0),
-        );
+        )
+    }
+
+    fn render(state: State) {
+        let mut runtime = runtime(state);
         runtime.frame(0.0);
         runtime.frame(1.0 / 60.0);
     }
@@ -836,7 +907,8 @@ mod render_tests {
         let state = State {
             selected: Some("s15".to_string()),
             log: "[stage] 八人完整对局 开始".to_string(),
-            tab: Tab::Detail,
+            train_page: TrainPage::Record,
+            run_tab: RunTab::Detail,
             detail: Some(serde_json::json!({
             "run": {"run_id": "s15", "status": "running", "current_stage": "full-game",
                     "progress": {"done": 6, "total": 10}},
@@ -859,7 +931,8 @@ mod render_tests {
     fn completed_report_renders() {
         let state = State {
             selected: Some("s15".to_string()),
-            tab: Tab::Report,
+            train_page: TrainPage::Record,
+            run_tab: RunTab::Report,
             report: Some(serde_json::json!({
             "games_total": 3000,
             "skipped_lines": 0,
@@ -887,10 +960,73 @@ mod render_tests {
     fn failed_run_without_report_renders() {
         let state = State {
             selected: Some("bad".to_string()),
-            tab: Tab::Report,
+            train_page: TrainPage::Record,
+            run_tab: RunTab::Report,
             error: Some("连接失败".to_string()),
             ..Default::default()
         };
         render(state);
+    }
+
+    #[test]
+    fn list_with_start_sheet_renders() {
+        let state = State {
+            start_sheet: true,
+            ..Default::default()
+        };
+        render(state);
+    }
+
+    #[test]
+    fn start_button_opens_and_cancels_sheet() {
+        let mut runtime = runtime(State::default());
+        runtime.frame(0.0);
+        runtime.click("start-run");
+        assert!(runtime.state.start_sheet);
+        let field = runtime
+            .find_by_role("textbox", "RUN_ID（留空自动生成）")
+            .expect("抽屉表单字段可见");
+        assert!(
+            field.rect[3] > 0.0,
+            "抽屉表单字段高度为 0：{:?}",
+            field.rect
+        );
+        let dialog = runtime
+            .elements()
+            .into_iter()
+            .find(|element| element.role == "dialog")
+            .expect("抽屉为对话层");
+        assert!(
+            dialog.rect[1] + dialog.rect[3] > 700.0,
+            "抽屉未贴在窗口底部：{:?}",
+            dialog.rect
+        );
+        runtime.click_by_role("button", "取消");
+        assert!(!runtime.state.start_sheet);
+    }
+
+    #[test]
+    fn record_row_opens_detail_and_report_tabs() {
+        let state = State {
+            connected: true,
+            runs: vec![serde_json::json!({
+                "run_id": "s15",
+                "status": "completed",
+                "current_stage": "report",
+                "progress": {"done": 10, "total": 10},
+                "started_at": "2026-12-11 10:00:00",
+                "elapsed_seconds": 3600
+            })],
+            ..Default::default()
+        };
+        let mut runtime = runtime(state);
+        runtime.frame(0.0);
+        runtime.click("run-s15");
+        assert_eq!(runtime.state.train_page, TrainPage::Record);
+        assert_eq!(runtime.state.run_tab, RunTab::Detail);
+        runtime.click_by_role("tab", "报告");
+        assert_eq!(runtime.state.run_tab, RunTab::Report);
+        runtime.click("run-back");
+        assert_eq!(runtime.state.train_page, TrainPage::List);
     }
 }
