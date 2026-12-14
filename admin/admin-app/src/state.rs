@@ -195,7 +195,7 @@ impl ResumeMode {
 pub enum TrainPreset {
     /// 正式训练默认值。
     Default,
-    /// 快速诊断：最小参数跑完整链，尽快暴露结构性退化。
+    /// 快速诊断：能判定策略形态的最低参数，可验证是否塌缩与 argmax 行为。
     Smoke,
 }
 
@@ -468,7 +468,7 @@ impl State {
                     "8000", "1000", "250", "20", "5000", "3000", "8", "200", "2000", "300",
                 ),
                 TrainPreset::Smoke => (
-                    "1000", "200", "50", "5", "500", "200", "8", "50", "200", "50",
+                    "4000", "800", "200", "20", "2000", "1500", "8", "50", "200", "50",
                 ),
             };
         self.form.games.text = games.to_string();
@@ -976,9 +976,12 @@ mod tests {
         let mut state = State::default();
         state.apply_preset(TrainPreset::Smoke);
         let body = state.form_body();
-        assert_eq!(body["games"], 1000);
-        assert_eq!(body["demo_episodes"], 200);
-        assert_eq!(body["full_game_episodes"], 200);
+        assert_eq!(body["games"], 4000);
+        assert_eq!(body["demo_episodes"], 800);
+        assert_eq!(body["demo_shard_episodes"], 200);
+        assert_eq!(body["behavior_cloning_epochs"], 20);
+        assert_eq!(body["episodes"], 2000);
+        assert_eq!(body["full_game_episodes"], 1500);
         assert_eq!(body["seeds"], 200);
         assert_eq!(body["snapshot_eval_seeds"], 50);
         assert_eq!(body["anchors"][0], "heuristic");
