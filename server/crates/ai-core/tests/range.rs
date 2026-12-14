@@ -53,6 +53,7 @@ fn ensure_scan_slots(self_view: &mut SelfView) {
             reward_level: None,
             requires_target: false,
             target_candidates: Vec::new(),
+            duality_skill: None,
         });
     }
     if self_view.board.is_empty() {

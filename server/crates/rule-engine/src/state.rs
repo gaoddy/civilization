@@ -572,6 +572,13 @@ pub struct PlayerState {
 }
 
 /// 等待玩家做出的选择。
+///
+/// `Target` 持有整张手牌的副本用于放弃时原样退回；为保持状态结构简单，
+/// 允许该变体比其它变体大。
+#[allow(
+    clippy::large_enum_variant,
+    reason = "Target 持有整张手牌副本，便于放弃时原样退回"
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PendingChoice {
     /// 三连或效果驱动的发现：从 `candidates` 中选一张进入手牌，扣 1 份共享池。

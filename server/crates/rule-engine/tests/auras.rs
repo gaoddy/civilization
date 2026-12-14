@@ -27,7 +27,7 @@ fn add_aura_source(engine: &mut Engine, card_id: &str, playstyle: Playstyle, eff
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     engine.catalog.cards.insert(
         card_id.to_string(),

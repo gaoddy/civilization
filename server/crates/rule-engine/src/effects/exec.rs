@@ -3916,10 +3916,7 @@ impl Engine {
         let Some((target_side, _)) = field.locate(target_id) else {
             return;
         };
-        if source_side == target_side
-            || !field.is_alive(source_id)
-            || !field.is_alive(target_id)
-        {
+        if source_side == target_side || !field.is_alive(source_id) || !field.is_alive(target_id) {
             return;
         }
         let source_linked = field

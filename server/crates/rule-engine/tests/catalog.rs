@@ -26,7 +26,10 @@ fn holder_skills_follow_container() {
     let catalog = test_catalog();
     let held = catalog.held_skills("observer").expect("观测者应带容器技能");
     assert_eq!(held.len(), 2, "容器之后应有两个被持有技能");
-    let names: Vec<&str> = held.iter().map(|id| catalog.skill(*id).id.as_str()).collect();
+    let names: Vec<&str> = held
+        .iter()
+        .map(|id| catalog.skill(*id).id.as_str())
+        .collect();
     assert_eq!(names, ["galileo-inertia", "battlecry-friendly-taunt"]);
 }
 

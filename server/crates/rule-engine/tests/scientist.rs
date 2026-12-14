@@ -107,9 +107,9 @@ fn mult_play_card_only_draws_from_enabled_play() {
     assert!(
         card.categories.iter().any(|category| {
             category.kind == rule_engine::data::CategoryKind::Play
-                && state.enabled_playstyles.contains(
-                    &Playstyle::from_id(&category.value).unwrap_or(Playstyle::Neutral),
-                )
+                && state
+                    .enabled_playstyles
+                    .contains(&Playstyle::from_id(&category.value).unwrap_or(Playstyle::Neutral))
         }),
         "抽到的效果牌必须命中至少一个启用玩法"
     );

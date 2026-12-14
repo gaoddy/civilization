@@ -31,7 +31,7 @@ fn add_card(
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     catalog.cards.insert(
         id.to_string(),

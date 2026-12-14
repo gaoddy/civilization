@@ -63,7 +63,7 @@ fn base_keywords_falls_back_for_directly_inserted_card() {
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     catalog.cards.insert(
         "fallback-card".to_string(),

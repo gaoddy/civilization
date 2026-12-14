@@ -28,7 +28,7 @@ fn add_skill_card(
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     catalog.cards.insert(
         id.to_string(),
@@ -429,7 +429,7 @@ fn education_for_all_grants_effect_immediately_after_combat() {
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     engine
         .catalog

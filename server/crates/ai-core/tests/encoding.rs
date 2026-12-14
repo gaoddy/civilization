@@ -450,6 +450,7 @@ fn hand_card(index: u8, instance_id: u64, card_id: &str) -> rule_engine::view::H
         reward_level: None,
         requires_target: false,
         target_candidates: Vec::new(),
+        duality_skill: None,
     }
 }
 

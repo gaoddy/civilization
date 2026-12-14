@@ -39,7 +39,7 @@ fn add_attack_card(
         cost: None,
         uses_per_turn: None,
         absorb: None,
-            kind: None,
+        kind: None,
     });
     skill_ids.push(effect_id);
     catalog.cards.insert(
