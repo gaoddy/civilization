@@ -353,8 +353,12 @@ class Policy(Module):
         kinds: mx.array,
         offsets: mx.array,
         actions: mx.array,
+        temperature: float = 1.0,
     ) -> tuple[mx.array, mx.array, mx.array]:
         """一次给整批 `[N, M]` 决策打分, 返回 `logps`、熵与价值各 `[N]`。
+
+        `temperature` 与采样端共用: 小于 1 时按 `softmax(logits / T)` 计算
+        log 概率与熵, 保证 PPO 的重要性采样比率对应真实的采样分布.
 
         按每行有效候选数 `c_i = offsets[i+1] - offsets[i]` 分桶：同一桶内所有行
         恰好 `c` 个有效候选, 所以不需要 padding 与注意力掩码, 注意力语义与
@@ -412,6 +416,7 @@ class Policy(Module):
                 targets_b,
                 kinds_b,
                 hero_rows,
+                temperature,
             )
             logps_b = mx.take_along_axis(
                 logp_all, chosen[:, None], axis=1
@@ -478,10 +483,18 @@ class Policy(Module):
         targets: mx.array,
         kinds: mx.array,
         hero_rows: np.ndarray,
+        temperature: float = 1.0,
     ) -> tuple[mx.array, mx.array]:
-        """一个同候选数的桶：逐行选英雄头或普通头, 返回整行 logp `[B, c]` 与熵 `[B]`。"""
+        """一个同候选数的桶：逐行选英雄头或普通头, 返回整行 logp `[B, c]` 与熵 `[B]`。
+
+        温度在归一化之前作用: 类别 logits 与组内 logits 同时除以 `T`, 等价于
+        对最终候选 logits 缩放; 熵也按同一温度口径计算.
+        """
+        scale = 1.0 / temperature if temperature > 0.0 else 1.0
         if bool(np.all(hero_rows)):
             scores = self._hero_scores_batched(trunk, heroes)
+            if scale != 1.0:
+                scores = scores * scale
             logp_all = _log_softmax_rows(scores)
             entropies = -mx.sum(mx.exp(logp_all) * logp_all, axis=1)
         elif not bool(np.any(hero_rows)):
@@ -490,6 +503,9 @@ class Policy(Module):
             )
             group_logits = self._group_scores(self.attn.batched(tokens))
             kind_logits = self.kind(trunk)
+            if scale != 1.0:
+                kind_logits = kind_logits * scale
+                group_logits = group_logits * scale
             logp_all = _hierarchical_logits_batched(kind_logits, group_logits, kinds)
             entropies = _hierarchical_entropy_batched(kind_logits, group_logits, kinds)
         else:
@@ -498,11 +514,16 @@ class Policy(Module):
             )
             group_logits = self._group_scores(self.attn.batched(tokens))
             kind_logits = self.kind(trunk)
+            if scale != 1.0:
+                kind_logits = kind_logits * scale
+                group_logits = group_logits * scale
             normal_logp = _hierarchical_logits_batched(kind_logits, group_logits, kinds)
             normal_entropy = _hierarchical_entropy_batched(
                 kind_logits, group_logits, kinds
             )
             hero_scores = self._hero_scores_batched(trunk, heroes)
+            if scale != 1.0:
+                hero_scores = hero_scores * scale
             hero_logp = _log_softmax_rows(hero_scores)
             hero_entropy = -mx.sum(mx.exp(hero_logp) * hero_logp, axis=1)
             mask = mx.array(hero_rows)

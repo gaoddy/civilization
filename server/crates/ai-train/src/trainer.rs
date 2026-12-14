@@ -52,6 +52,8 @@ pub struct SubmitOptions {
     pub lr: Option<f32>,
     /// 本轮熵奖励系数（已完成退火的绝对值）。
     pub entropy: Option<f32>,
+    /// 本轮采样温度；`None` 表示不缩放（1.0），必须与采样端一致。
+    pub sample_temperature: Option<f32>,
     /// 本轮稳定性统计（R20）；`None` 时 worker 把四项写 `null`。
     pub stats: Option<UpdateStats>,
     /// 请求 worker 返回 Python 三段耗时（R28）；只有 profile 打开。
@@ -319,6 +321,7 @@ impl Trainer {
                 checkpoint_every: options.checkpoint_every,
                 lr: options.lr,
                 entropy: options.entropy,
+                sample_temperature: options.sample_temperature,
                 stats: options.stats,
                 timing: options.timing,
             })?;
@@ -413,6 +416,7 @@ impl Trainer {
                 checkpoint_every: options.checkpoint_every,
                 lr: options.lr,
                 entropy: options.entropy,
+                sample_temperature: options.sample_temperature,
                 stats: options.stats,
                 timing: options.timing,
             })?;

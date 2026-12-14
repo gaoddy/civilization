@@ -33,7 +33,7 @@ use crate::league::{League, PolicyId};
 use crate::ppo::{
     Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, annealing_progress,
     cosine_lr, gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns,
-    sample_action, total_planned_optimizer_steps,
+    sample_action, scaled_logits, total_planned_optimizer_steps,
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
@@ -108,15 +108,18 @@ pub struct FullGameConfig {
     pub recruit_mix: f32,
     /// 联盟保留的快照数。
     pub league_size: usize,
-    /// 每多少次 PPO 更新加一份快照。
+    /// 每多少**局**加一份联盟快照；0 表示自动按总局数四等分。
+    ///
+    /// 旧实现按更新次数记账，短链（如 200 局只有 9 次更新）永远命中不了 20 次
+    /// 的间隔，导致没有中途快照可选。按局数记账后，短链也能留下 3–4 份快照。
     pub snapshot_every: usize,
     /// 检查点根目录；`None` 表示不落盘。
     pub checkpoint_dir: Option<PathBuf>,
     /// 并行采样线程数；0 表示按可用 CPU 核数自动取。
     pub sample_threads: usize,
-    /// 每多少次 PPO 更新写一份检查点；0 表示不落盘。
+    /// 每多少**局**写一份检查点；0 表示跟随 `snapshot_every`。
     ///
-    /// 只存权重（`<dir>/<更新次数>/deploy.safetensors`），不存优化器状态：崩了以后
+    /// 只存权重（`<dir>/<局数进度>/deploy.safetensors`），不存优化器状态：崩了以后
     /// 可以从最近检查点接着评测或继续训练，但不是一个逐位可复现的续训点。
     pub checkpoint_every: usize,
     /// 对局种子池；按对局序号循环取用。
@@ -140,6 +143,13 @@ pub struct FullGameConfig {
     pub lr_floor: f32,
     /// 熵系数的终点：最后一个更新降到该值（默认 0，即不再探索）。
     pub entropy_final: f32,
+    /// 训练采样温度：按 `softmax(logits / temperature)` 采样。
+    ///
+    /// 1.0 是默认（不缩放）。小于 1 让采样更集中，但 200 局对照显示它会把
+    /// 训练分布也推向「每回合结束」的退化模式（评测优势 −2.29 → −3.51），
+    /// 因此只作为实验开关，不默认启用。采样、log-prob 与 worker 的
+    /// `logp_new` 用同一温度，重要性采样不变。
+    pub sample_temperature: f32,
     pub episodes: usize,
     pub batch_episodes: usize,
     pub model: ModelConfig,
@@ -174,7 +184,7 @@ impl Default for FullGameConfig {
         Self {
             recruit_mix: 0.3,
             league_size: 32,
-            snapshot_every: 20,
+            snapshot_every: 0,
             checkpoint_dir: None,
             checkpoint_every: 0,
             seeds: 0..100_000,
@@ -185,6 +195,7 @@ impl Default for FullGameConfig {
             ablate_features: false,
             lr_floor: 0.1,
             entropy_final: 0.0,
+            sample_temperature: 1.0,
             episodes: 1000,
             batch_episodes: 8,
             model: ModelConfig {
@@ -204,6 +215,26 @@ impl Default for FullGameConfig {
             heuristic_seats: 0,
             detail_out: None,
             detail_run_id: String::new(),
+        }
+    }
+}
+
+impl FullGameConfig {
+    /// 联盟快照间隔（局）；`snapshot_every=0` 时按总局数四等分，至少 1 局。
+    pub fn snapshot_stride(&self) -> usize {
+        if self.snapshot_every > 0 {
+            self.snapshot_every
+        } else {
+            (self.episodes / 4).max(1)
+        }
+    }
+
+    /// 检查点间隔（局）；`checkpoint_every=0` 时跟随快照间隔。
+    pub fn checkpoint_stride(&self) -> usize {
+        if self.checkpoint_every > 0 {
+            self.checkpoint_every
+        } else {
+            self.snapshot_stride()
         }
     }
 }
@@ -1229,6 +1260,8 @@ fn run_full_game_episode(
         max_steps,
         max_rearrange,
         rearrange_dedupe,
+        // 包装函数只给测试与计时用，保持旧采样（T=1）。
+        1.0,
         &plan,
         false,
         None,
@@ -1282,6 +1315,7 @@ fn run_full_game_episode_planned(
     max_steps: usize,
     max_rearrange: usize,
     rearrange_dedupe: bool,
+    sample_temperature: f32,
     plan: &FullGamePlan,
     track_detail: bool,
     mut timing: Option<&mut Segments>,
@@ -1380,9 +1414,12 @@ fn run_full_game_episode_planned(
                     env.turn()
                 ),
             )?;
+            // 采样与 log-prob 都用温度缩放后的 logits：行为分布与 PPO 的重要性
+            // 采样口径保持一致，否则 ratio 会偏离实际采样概率。
+            let scaled = scaled_logits(&logits, sample_temperature);
             let choice =
-                forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), rng));
-            let logp = log_prob(&logits, &mask, choice);
+                forced.unwrap_or_else(|| sample_action(&masked_probs(&scaled, &mask), rng));
+            let logp = log_prob(&scaled, &mask, choice);
             (choice, Some((mask, logp, value)))
         } else {
             let opponent = plan.opponents[index]
@@ -1747,6 +1784,7 @@ impl<'a> SampleWorker<'a> {
                         self.cfg.max_steps_per_episode,
                         self.cfg.max_rearrange,
                         self.cfg.rearrange_dedupe,
+                        self.cfg.sample_temperature,
                         plan,
                         self.cfg.detail_out.is_some(),
                         self.timing.as_mut(),
@@ -2108,6 +2146,17 @@ pub fn train_full_game(
     let mut timing_report = cfg.timing_log.as_ref().map(|_| TimingReport::default());
     let mut timing_round = 0usize;
     let mut pending_python: Option<PythonRound> = None;
+    // 快照与检查点按局数进度触发：短链也保证有多种进度可选，不再依赖更新次数。
+    let snapshot_stride = cfg.snapshot_stride();
+    let checkpoint_stride = cfg.checkpoint_stride();
+    let mut next_snapshot = snapshot_stride;
+    let mut next_checkpoint = checkpoint_stride;
+    while next_snapshot <= episodes {
+        next_snapshot += snapshot_stride;
+    }
+    while next_checkpoint <= episodes {
+        next_checkpoint += checkpoint_stride;
+    }
     while episodes < cfg.episodes {
         // 每批采样前先落进度：中断时最多重跑最后一批，不会跳过未训练的局。
         crate::progress::save(
@@ -2143,17 +2192,22 @@ pub fn train_full_game(
                         last_metrics.clip_fraction,
                         last_metrics.decisions
                     );
-                    if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
+                    if episodes >= next_snapshot {
                         env.league_mut().add_snapshot(trainer.weights().clone());
+                        while next_snapshot <= episodes {
+                            next_snapshot += snapshot_stride;
+                        }
                     }
                     if let Some(dir) = &cfg.checkpoint_dir
-                        && cfg.checkpoint_every > 0
-                        && updates.is_multiple_of(cfg.checkpoint_every)
+                        && episodes >= next_checkpoint
                     {
                         trainer.weights().save(
-                            &dir.join(format!("{updates:05}"))
+                            &dir.join(format!("{episodes:05}"))
                                 .join(ai_model::WEIGHTS_FILE),
                         )?;
+                        while next_checkpoint <= episodes {
+                            next_checkpoint += checkpoint_stride;
+                        }
                     }
                 }
                 if updates >= max_updates {
@@ -2274,6 +2328,8 @@ pub fn train_full_game(
                     cfg.entropy_final,
                     progress,
                 )),
+                // worker 用同一温度计算 log-prob 与熵，保持重要性采样一致。
+                sample_temperature: Some(cfg.sample_temperature),
                 stats: Some(round_stats.stats()),
                 timing: timing_sink.is_some(),
             };
@@ -2325,17 +2381,22 @@ pub fn train_full_game(
                 last_metrics.clip_fraction,
                 last_metrics.decisions
             );
-            if cfg.snapshot_every > 0 && updates.is_multiple_of(cfg.snapshot_every) {
+            if episodes >= next_snapshot {
                 env.league_mut().add_snapshot(trainer.weights().clone());
+                while next_snapshot <= episodes {
+                    next_snapshot += snapshot_stride;
+                }
             }
             if let Some(dir) = &cfg.checkpoint_dir
-                && cfg.checkpoint_every > 0
-                && updates.is_multiple_of(cfg.checkpoint_every)
+                && episodes >= next_checkpoint
             {
                 trainer.weights().save(
-                    &dir.join(format!("{updates:05}"))
+                    &dir.join(format!("{episodes:05}"))
                         .join(ai_model::WEIGHTS_FILE),
                 )?;
+                while next_checkpoint <= episodes {
+                    next_checkpoint += checkpoint_stride;
+                }
             }
         }
     }
@@ -3076,6 +3137,28 @@ mod tests {
             .collect()
     }
 
+    /// 快照与检查点间隔按局数记账：默认四等分总局数，显式值优先。
+    #[test]
+    fn snapshot_stride_scales_with_episodes() {
+        let auto = FullGameConfig {
+            episodes: 200,
+            snapshot_every: 0,
+            checkpoint_every: 0,
+            ..FullGameConfig::default()
+        };
+        assert_eq!(auto.snapshot_stride(), 50, "200 局应每 50 局一份快照");
+        assert_eq!(auto.checkpoint_stride(), 50, "检查点默认跟随快照");
+
+        let explicit = FullGameConfig {
+            episodes: 200,
+            snapshot_every: 7,
+            checkpoint_every: 3,
+            ..FullGameConfig::default()
+        };
+        assert_eq!(explicit.snapshot_stride(), 7);
+        assert_eq!(explicit.checkpoint_stride(), 3);
+    }
+
     /// plan.json 首次写入、续训读取；旧运行缺文件时才回退到起点加本次计划。
     #[test]
     fn annealing_plan_prefers_original_plan_file() {
@@ -3123,7 +3206,8 @@ mod tests {
             batch_episodes: 1,
             recruit_mix: 0.0,
             league_size: 2,
-            snapshot_every: 0,
+            // 远离总局数，等价于关闭快照（0 现在是「自动四等分」）。
+            snapshot_every: 100,
             seeds: 0..16,
             sample_threads: 1,
             model: small_model(),

@@ -330,6 +330,18 @@ def _round_overrides(
     return replace(config, **overrides) if overrides else config
 
 
+def _sample_temperature(message: Mapping[str, Any]) -> float:
+    """本轮采样温度;缺省 1.0。必须与 Rust 侧采样用的温度一致。"""
+    value = message.get("sample_temperature")
+    if value is None:
+        return 1.0
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"sample_temperature 必须是数值,实际为 {value!r}")
+    if not math.isfinite(float(value)) or float(value) <= 0.0:
+        raise ValueError(f"sample_temperature 必须为正数,实际为 {value!r}")
+    return float(value)
+
+
 def _check_embedding_counts(model: Policy, hello: Mapping[str, Any]) -> None:
     """初始权重/检查点的嵌入行数必须与 hello 一致,避免自相矛盾的权重。"""
     for attribute, key in (
@@ -685,6 +697,7 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
                 expected_candidates=_int_field(message, "n_candidates"),
             )
             round_config = _round_overrides(config, message)
+            temperature = _sample_temperature(message)
             timing_requested = message.get("timing") is True
             timings: dict[str, float] | None = {} if timing_requested else None
             metrics = update(
@@ -695,6 +708,7 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
                 initial_entropy,
                 guard,
                 timings,
+                temperature,
             )
             save_weights(model, run_dir, hello, round_no)
             save_round_checkpoint(

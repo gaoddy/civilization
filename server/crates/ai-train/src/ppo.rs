@@ -263,6 +263,18 @@ pub fn normalise_advantages(values: &[f32]) -> Vec<f32> {
 }
 
 /// 掩码 softmax：被屏蔽项严格为 0；全部屏蔽时全 0。
+/// 温度缩放后的 logits：`logits / temperature`。
+///
+/// `temperature = 1`（或非法取值）时原样返回，保持旧行为与逐位兼容；小于 1 让
+/// 采样分布更尖锐，缩小训练采样与评测/线上 `argmax` 的差距。采样与 log-prob 必须
+/// 用同一份缩放结果，否则 PPO 的重要性采样比率不等于真实行为概率。
+pub fn scaled_logits(logits: &[f32], temperature: f32) -> Vec<f32> {
+    if !temperature.is_finite() || temperature <= 0.0 || (temperature - 1.0).abs() < f32::EPSILON {
+        return logits.to_vec();
+    }
+    logits.iter().map(|value| value / temperature).collect()
+}
+
 pub fn masked_probs(logits: &[f32], mask: &[bool]) -> Vec<f32> {
     assert_eq!(logits.len(), mask.len(), "logit 与掩码长度不符");
     let mut probs = vec![0.0f32; logits.len()];
@@ -372,6 +384,25 @@ pub fn total_planned_optimizer_steps(start_optimizer_step: u64, session_planned_
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 温度缩放：1 与非法值原样返回；小于 1 放大 logits 差值、提高最大项概率。
+    #[test]
+    fn scaled_logits_sharpens_sampling() {
+        let logits = [2.0f32, 1.0, 0.0];
+        assert_eq!(scaled_logits(&logits, 1.0), logits.to_vec());
+        assert_eq!(scaled_logits(&logits, 0.0), logits.to_vec());
+        assert_eq!(scaled_logits(&logits, f32::NAN), logits.to_vec());
+        assert_eq!(scaled_logits(&logits, 0.5), vec![4.0, 2.0, 0.0]);
+        let mask = [true, true, true];
+        let base = masked_probs(&logits, &mask);
+        let sharp = masked_probs(&scaled_logits(&logits, 0.5), &mask);
+        assert!(
+            sharp[0] > base[0],
+            "温度小于 1 时最大项概率应更高：{} vs {}",
+            sharp[0],
+            base[0]
+        );
+    }
 
     /// GRPO：优势是组内相对值（回报减组均值再除以组标准差），组均值本身不进梯度。
     #[test]

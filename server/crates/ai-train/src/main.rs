@@ -38,7 +38,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -1163,7 +1163,12 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut distribution = 200usize;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
-    let mut checkpoint_every = 20usize;
+    // 快照与检查点按局数记账；0 表示自动按总局数四等分。
+    let mut snapshot_every = 0usize;
+    let mut checkpoint_every = 0usize;
+    // 训练采样温度；1.0 为默认（不缩放）。小于 1 会放大「每回合结束」的退化
+    // 模式，只作实验开关。
+    let mut sample_temperature = 1.0f32;
     let mut max_rearrange = ai_core::MAX_REARRANGE_PER_TURN;
     let mut lr_floor = 0.1f32;
     let mut entropy_final = 0.0f32;
@@ -1292,6 +1297,19 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
                     .parse()
                     .map_err(|_| format!("--checkpoint-every 不是整数：{value}"))?;
             }
+            "--snapshot-every" => {
+                snapshot_every = value
+                    .parse()
+                    .map_err(|_| format!("--snapshot-every 不是整数：{value}"))?;
+            }
+            "--sample-temperature" => {
+                sample_temperature = value
+                    .parse()
+                    .map_err(|_| format!("--sample-temperature 不是小数：{value}"))?;
+                if !sample_temperature.is_finite() || sample_temperature <= 0.0 {
+                    return Err(format!("--sample-temperature 必须为正数：{value}"));
+                }
+            }
             "--lr-floor" => {
                 lr_floor = value
                     .parse()
@@ -1392,9 +1410,11 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         episodes,
         recruit_mix,
         seed,
-        // 长训练按更新次数落盘，崩溃后最近的检查点还能拿去评测。
-        checkpoint_dir: (checkpoint_every > 0).then(|| out_dir.join("snapshots")),
+        // 按局数进度落盘，短链也有中途检查点可评；崩溃后最近的检查点还能拿去评测。
+        checkpoint_dir: Some(out_dir.join("snapshots")),
         checkpoint_every,
+        snapshot_every,
+        sample_temperature,
         max_rearrange,
         candidate_prune,
         rearrange_dedupe,
@@ -1460,8 +1480,9 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         "transitions": output.transitions,
         "recruit_mix": cfg.recruit_mix,
         "league_size": cfg.league_size,
-        "snapshot_every": cfg.snapshot_every,
-        "checkpoint_every": cfg.checkpoint_every,
+        "snapshot_every_episodes": cfg.snapshot_stride(),
+        "checkpoint_every_episodes": cfg.checkpoint_stride(),
+        "sample_temperature": cfg.sample_temperature,
         "max_rearrange": cfg.max_rearrange,
         "candidate_prune": cfg.candidate_prune,
         "rearrange_dedupe": cfg.rearrange_dedupe,
@@ -1612,6 +1633,8 @@ fn profile(args: &[String]) -> Result<(), String> {
         seed,
         checkpoint_dir: None,
         checkpoint_every: 0,
+        // 只计时：不在联赛里塞快照，保持每轮对手组成稳定。
+        snapshot_every: usize::MAX,
         // profile 只产出计时数据：worker 的续训检查点也关掉，运行目录里不该出现
         // `checkpoint.safetensors`（频率取 `usize::MAX`，实际不会命中取模）。
         worker_checkpoint_every: Some(usize::MAX),
@@ -2106,6 +2129,9 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut learner_seats = 8usize;
     let mut anchor_specs: Vec<String> = Vec::new();
     let mut decode_name = "greedy".to_string();
+    // 对照解码：同一检查点再跑一套解码，写进 eval.json 的 `alternate`。
+    // 用于上线前比较 greedy 与 rerank；默认不跑，避免评测耗时翻倍。
+    let mut compare_decode_name: Option<String> = None;
     // 与线上 BOT_SEARCH_TOP_K 默认值一致：评测必须按线上真实解码方式跑。
     let mut top_k = 2usize;
     let mut simulations = 64usize;
@@ -2139,6 +2165,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             }
             "--anchor" => anchor_specs.push(value),
             "--decode" => decode_name = value,
+            "--compare-decode" => compare_decode_name = Some(value),
             "--top-k" => {
                 top_k = value
                     .parse()
@@ -2164,22 +2191,32 @@ fn eval(args: &[String]) -> Result<(), String> {
         }
     }
 
-    let decode = match decode_name.as_str() {
-        "greedy" | "off" => SearchConfig {
-            mode: SearchMode::Off,
-            end_turn_penalty,
-        },
-        "rerank" => SearchConfig {
-            mode: SearchMode::Rerank { top_k },
-            end_turn_penalty,
-        },
-        "puct" => SearchConfig {
-            mode: SearchMode::Puct { simulations },
-            end_turn_penalty,
-        },
-        other => return Err(format!("未知解码模式：{other}（greedy/rerank/puct）")),
+    let decode_for = |name: &str| -> Result<SearchConfig, String> {
+        Ok(match name {
+            "greedy" | "off" => SearchConfig {
+                mode: SearchMode::Off,
+                end_turn_penalty,
+            },
+            "rerank" => SearchConfig {
+                mode: SearchMode::Rerank { top_k },
+                end_turn_penalty,
+            },
+            "puct" => SearchConfig {
+                mode: SearchMode::Puct { simulations },
+                end_turn_penalty,
+            },
+            other => return Err(format!("未知解码模式：{other}（greedy/rerank/puct）")),
+        })
+    };
+    let decode = decode_for(&decode_name)?;
+    let compare_decode = match compare_decode_name.as_deref() {
+        Some(name) => Some(decode_for(name)?),
+        None => None,
     };
     println!("解码：{decode_name}（top_k={top_k}，sims={simulations}，罚项 {end_turn_penalty}）");
+    if let Some(name) = &compare_decode_name {
+        println!("对照解码：{name}（同一检查点再跑一遍，结果写入 eval.json 的 alternate）");
+    }
 
     let catalog = catalog();
     let mut league = League::new(0, 0);
@@ -2307,6 +2344,31 @@ fn eval(args: &[String]) -> Result<(), String> {
                 anchor.truncated
             );
         }
+        let alternate = match compare_decode {
+            Some(alternate_decode) => {
+                let alt_cfg = EvalConfig {
+                    decode: alternate_decode,
+                    // 对照结果不写逐局明细，避免与主口径混在同一份 JSONL。
+                    detail_out: None,
+                    detail_checkpoint: None,
+                    ..cfg.clone()
+                };
+                let alt = eval_full_with_progress(&catalog, &weights, &league, &alt_cfg, &progress)
+                    .map_err(|error| error.to_string())?;
+                println!(
+                    "  对照解码 {}：平均名次 {:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}",
+                    compare_decode_name.as_deref().unwrap_or(""),
+                    alt.mean_placement,
+                    alt.anchor_mean,
+                    alt.advantage,
+                    alt.advantage_ci95,
+                    alt.win_rate,
+                    alt.top4_rate
+                );
+                Some(alt)
+            }
+            None => None,
+        };
         let better = best
             .as_ref()
             .map(|(mean, _)| report.mean_placement < *mean)
@@ -2314,10 +2376,17 @@ fn eval(args: &[String]) -> Result<(), String> {
         if better {
             best = Some((report.mean_placement, path.clone()));
         }
-        rows.push(serde_json::json!({
+        let mut row = serde_json::json!({
             "path": path.display().to_string(),
             "report": report,
-        }));
+        });
+        if let Some(alt) = alternate {
+            row["alternate"] = serde_json::json!({
+                "decode": compare_decode_name.clone().unwrap_or_default(),
+                "report": alt,
+            });
+        }
+        rows.push(row);
     }
 
     let best_path = best

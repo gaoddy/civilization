@@ -255,11 +255,14 @@ def _validate(batch: PpoBatch) -> None:
             raise ValueError(f"{name} 形状 {shape} 应为 ({decisions},)")
 
 
-def _evaluate(model: Policy, batch: PpoBatch) -> tuple[mx.array, mx.array, mx.array]:
+def _evaluate(
+    model: Policy, batch: PpoBatch, temperature: float = 1.0
+) -> tuple[mx.array, mx.array, mx.array]:
     """整批一次前向, 返回 `logp_new`、熵与价值, 各 `[N]`。
 
     模型按每行有效候选数分桶, 桶内不 padding; `actions` 仍是组内下标。
     候选数为 0 的决策不参与策略项(`logp = 0`、熵 = 0), 只保留价值项。
+    `temperature` 必须与采样端一致, 否则 `logp_old` 与实际行为分布不符。
     """
     return model.score_batch(
         batch.obs,
@@ -271,11 +274,12 @@ def _evaluate(model: Policy, batch: PpoBatch) -> tuple[mx.array, mx.array, mx.ar
         batch.kinds,
         batch.offsets,
         batch.actions,
+        temperature,
     )
 
 
 def ppo_loss(
-    model: Policy, batch: PpoBatch, cfg: PpoConfig
+    model: Policy, batch: PpoBatch, cfg: PpoConfig, temperature: float = 1.0
 ) -> tuple[mx.array, dict[str, mx.array]]:
     """PPO 损失：策略裁剪 + 价值裁剪 + 熵奖励。
 
@@ -297,7 +301,7 @@ def ppo_loss(
         normalise_advantages(np.asarray(batch.advantages, dtype=np.float64)),
         dtype=mx.float32,
     )
-    new_logps, entropies, values = _evaluate(model, batch)
+    new_logps, entropies, values = _evaluate(model, batch, temperature)
     old_logps = batch.logps.astype(mx.float32)
     old_values = batch.values.astype(mx.float32)
     returns = batch.returns.astype(mx.float32)
@@ -330,9 +334,11 @@ def ppo_loss(
     }
 
 
-def _loss_only(model: Policy, batch: PpoBatch, cfg: PpoConfig) -> mx.array:
+def _loss_only(
+    model: Policy, batch: PpoBatch, cfg: PpoConfig, temperature: float = 1.0
+) -> mx.array:
     """`value_and_grad` 的标量目标。"""
-    loss, _ = ppo_loss(model, batch, cfg)
+    loss, _ = ppo_loss(model, batch, cfg, temperature)
     return loss
 
 
@@ -426,6 +432,7 @@ def update(
     initial_entropy: float,
     guard: EntropyGuard | None = None,
     timings: dict[str, float] | None = None,
+    temperature: float = 1.0,
 ) -> UpdateResult:
     """跑 `cfg.epochs` 次 PPO 更新并返回指标(R14、R17-R19、R21)。
 
@@ -481,10 +488,12 @@ def update(
     if timings is not None:
         # 独立前向：只评估 loss 图,不含反传;MLX 惰性求值,必须 eval 后读钟。
         started = time.perf_counter()
-        probe_loss, _ = ppo_loss(model, batch, effective)
+        probe_loss, _ = ppo_loss(model, batch, effective, temperature)
         mx.eval(probe_loss)
         timings["python_forward_us"] += (time.perf_counter() - started) * 1e6
-    loss_and_grad = value_and_grad(model, _loss_only)
+    loss_and_grad = value_and_grad(
+        model, lambda m, b, c: _loss_only(m, b, c, temperature)
+    )
     grad_norm = 0.0
     grad_norm_after = 0.0
     clipped_any = False
@@ -554,7 +563,7 @@ def update(
         if timings is not None:
             timings["python_optimizer_us"] += (time.perf_counter() - optimizer_started) * 1e6
 
-    final_loss, metrics = ppo_loss(model, batch, effective)
+    final_loss, metrics = ppo_loss(model, batch, effective, temperature)
     mx.eval(final_loss, *metrics.values())
     entropy_value = _scalar(metrics["entropy"])
     monitor.observe(entropy_value)

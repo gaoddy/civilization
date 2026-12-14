@@ -45,6 +45,15 @@ pub struct SeatEconomy {
     pub hero_power_uses: u16,
     pub minion_ability_uses: u16,
     pub damage_dealt: i32,
+    /// 主动结束回合的次数：判断「不买牌」是结束得太快，还是被别的动作挤占。
+    #[serde(default)]
+    pub ends: u16,
+    /// 冻结商店的次数。
+    #[serde(default)]
+    pub freezes: u16,
+    /// 解冻商店的次数。
+    #[serde(default)]
+    pub unfreezes: u16,
 }
 
 /// 一局中一个座位的终局明细。
@@ -146,10 +155,10 @@ impl GameTracker {
             Action::MinionAbility { .. } => {
                 economy.minion_ability_uses = economy.minion_ability_uses.saturating_add(1);
             }
+            Action::End => economy.ends = economy.ends.saturating_add(1),
+            Action::Freeze { .. } => economy.freezes = economy.freezes.saturating_add(1),
+            Action::Unfreeze { .. } => economy.unfreezes = economy.unfreezes.saturating_add(1),
             Action::Rearrange { .. }
-            | Action::Freeze { .. }
-            | Action::Unfreeze { .. }
-            | Action::End
             | Action::ChooseDiscover { .. }
             | Action::ChooseTarget { .. }
             | Action::AbandonTarget
@@ -334,6 +343,9 @@ mod tests {
         };
         tracker.record_action(2, &Action::Buy { slot: 1 }, 3);
         tracker.record_action(2, &Action::Upgrade, 4);
+        tracker.record_action(2, &Action::End, 4);
+        tracker.record_action(2, &Action::Freeze { slot: Some(1) }, 4);
+        tracker.record_action(2, &Action::Unfreeze { slot: Some(1) }, 4);
         tracker.record_action(
             2,
             &Action::MinionAbility {
@@ -348,5 +360,20 @@ mod tests {
         assert_eq!(seat.era_upgrades, 1);
         assert_eq!(seat.era_upgrade_turns, vec![4]);
         assert_eq!(seat.minion_ability_uses, 1);
+        assert_eq!(seat.ends, 1);
+        assert_eq!(seat.freezes, 1);
+        assert_eq!(seat.unfreezes, 1);
+    }
+
+    /// 新增的动作计数要能从旧的 JSONL 反序列化（旧行没有这些字段）。
+    #[test]
+    fn old_detail_rows_default_action_counts() {
+        let line = r#"{"gold_earned":1,"gold_spent":1,"final_gold":0,"rerolls":0,
+            "buys":0,"sells":0,"cards_played":0,"era_upgrades":0,
+            "hero_power_uses":0,"minion_ability_uses":0,"damage_dealt":0}"#;
+        let economy: SeatEconomy = serde_json::from_str(line).expect("旧明细应可反序列化");
+        assert_eq!(economy.ends, 0);
+        assert_eq!(economy.freezes, 0);
+        assert_eq!(economy.unfreezes, 0);
     }
 }

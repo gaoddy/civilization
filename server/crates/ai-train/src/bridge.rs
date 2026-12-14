@@ -654,6 +654,9 @@ pub struct TrainRequest {
     pub lr: Option<f32>,
     /// 本轮熵奖励系数覆盖（已完成退火的绝对值）；`None` 时用 hello 的值或默认。
     pub entropy: Option<f32>,
+    /// 本轮采样温度；worker 用它计算 `logp_new` 与熵，必须与采样端一致。
+    /// `None` 或 1.0 表示不缩放。
+    pub sample_temperature: Option<f32>,
     /// 本轮稳定性统计；`None` 时 Python 把四个字段都写 `null`。
     pub stats: Option<UpdateStats>,
     /// 请求 Python 返回 forward / backward / optimizer 三段耗时；正式训练为假。
@@ -913,6 +916,9 @@ impl Worker {
         if let Some(entropy) = request.entropy {
             message["entropy"] = json!(entropy);
         }
+        if let Some(temperature) = request.sample_temperature {
+            message["sample_temperature"] = json!(temperature);
+        }
         if let Some(stats) = request.stats {
             message["stats"] = serde_json::to_value(stats)?;
         }
@@ -979,6 +985,9 @@ impl Worker {
         }
         if let Some(entropy) = request.entropy {
             message["entropy"] = json!(entropy);
+        }
+        if let Some(temperature) = request.sample_temperature {
+            message["sample_temperature"] = json!(temperature);
         }
         if let Some(stats) = request.stats {
             message["stats"] = serde_json::to_value(stats)?;
@@ -1830,6 +1839,7 @@ mod tests {
                 checkpoint_every: None,
                 lr: None,
                 entropy: None,
+                sample_temperature: None,
                 stats: None,
                 timing: false,
             })
@@ -1890,6 +1900,7 @@ mod tests {
                 checkpoint_every: Some(1),
                 lr: None,
                 entropy: None,
+                sample_temperature: None,
                 stats: None,
                 timing: false,
             })
@@ -1930,6 +1941,7 @@ mod tests {
                 checkpoint_every: None,
                 lr: None,
                 entropy: None,
+                sample_temperature: None,
                 stats: None,
                 timing: false,
             })
