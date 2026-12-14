@@ -407,9 +407,11 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
     let run = &detail["run"];
     let process = &detail["process"];
     let page = col().w_full().gap(t.space.lg);
+    // 字段行本身是满宽行，并排时用自适应网格换行；普通行不收缩，内容会把页面撑出窗口。
     let info = row()
         .w_full()
-        .gap(t.space.xxl)
+        .auto_fit_columns(220.0)
+        .gap(t.space.md)
         .child(feedback::field_row(
             "进程",
             if process
@@ -920,9 +922,9 @@ mod render_tests {
         render(State::default());
     }
 
-    #[test]
-    fn running_detail_renders() {
-        let state = State {
+    /// 运行中的详情页数据：字段齐全，供渲染与宽度检查使用。
+    fn running_detail_state() -> State {
+        State {
             selected: Some("s15".to_string()),
             log: "[stage] 八人完整对局 开始".to_string(),
             train_page: TrainPage::Record,
@@ -938,11 +940,45 @@ mod render_tests {
                 {"stage": "full-game", "status": "running", "started_at": "2026-12-11 11:00:00",
                  "ended_at": null}
             ],
+            "meta": {"params": {"resume_mode": "continue"}},
             "metrics": {"series": [], "anchors": []}
             })),
             ..Default::default()
-        };
-        render(state);
+        }
+    }
+
+    #[test]
+    fn running_detail_renders() {
+        render(running_detail_state());
+    }
+
+    #[test]
+    fn detail_page_fits_window_width() {
+        for width in [1180.0, 900.0, 390.0] {
+            let mut runtime = Runtime::new(
+                running_detail_state(),
+                crate::view::view,
+                (width, 820.0),
+                Env::new(true, 1.0),
+            );
+            runtime.frame(0.0);
+            runtime.frame(1.0 / 60.0);
+            let overflowing: Vec<String> = runtime
+                .elements()
+                .into_iter()
+                .filter(|element| element.rect[0] + element.rect[2] > width + 0.5)
+                .map(|element| {
+                    format!(
+                        "role={} label={:?} rect={:?}",
+                        element.role, element.label, element.rect
+                    )
+                })
+                .collect();
+            assert!(
+                overflowing.is_empty(),
+                "窗口宽 {width} 时元素横向溢出：{overflowing:#?}"
+            );
+        }
     }
 
     #[test]
