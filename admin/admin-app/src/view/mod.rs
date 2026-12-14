@@ -9,7 +9,7 @@ mod train;
 
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
 use crate::rattune_ui::{RattuneTokens, navigation};
-use crate::rune::{Cx, El, col, row, text};
+use crate::rune::{Cx, El, col, el, row, text};
 use rattune_app::{RattuneAppHost, navigation::page_stack_with};
 
 use crate::state::{Module, Page, State};
@@ -45,7 +45,7 @@ fn shell(state: &State, cx: &mut Cx<State>, content: El) -> El {
     } else {
         cx.titlebar_inset()
     };
-    if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
+    let mut root = if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
         row()
             .w_full()
             .h_full()
@@ -75,7 +75,16 @@ fn shell(state: &State, cx: &mut Cx<State>, content: El) -> El {
                     .min_h(0.0)
                     .child(content),
             )
+    };
+    if state.start_sheet {
+        // 启动训练抽屉经 portal 移入这里，覆盖侧边栏与整页内容。
+        root = root.child(
+            el().key("train-start-sheet-host")
+                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                .overlay_target(train::START_SHEET),
+        );
     }
+    root
 }
 
 fn sidebar(t: &RattuneTokens, state: &State) -> El {
