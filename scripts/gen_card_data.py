@@ -100,6 +100,7 @@ OP_JSON = {
     "GrantKeyword": "grant_keyword",
     "RemoveKeyword": "remove_keyword",
     "RemoveGrowth": "remove_growth",
+    "Eliminate": "eliminate",
     "CannotAttack": "cannot_attack",
     "DealDamage": "deal_damage",
     "Summon": "summon",
@@ -143,7 +144,9 @@ PICK_JSON = {
     "leftmost": "leftmost",
     "leftmost+adjacent": "leftmost_adjacent",
     "topAttack": "top_attack",
+    "topHealth": "top_health",
     "lowestAttack": "lowest_attack",
+    "tiedAttackKeywordDiff": "tied_attack_keyword_diff",
     "adjacent": "adjacent",
     "chain": "chain",
 }

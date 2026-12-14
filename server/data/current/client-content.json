@@ -1606,6 +1606,34 @@
       "categories": [
         {
           "kind": "play",
+          "value": "bird"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "modern",
+      "health": null,
+      "id": "bell-inequality",
+      "in_shop_pool": true,
+      "level": 5,
+      "scientist": false,
+      "skills": [
+        "bell-verdict"
+      ],
+      "subtype": null,
+      "taxon": "physics"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
           "value": "mammal"
         }
       ],
@@ -1944,6 +1972,34 @@
       ],
       "subtype": "mollusk",
       "taxon": "octopodidae"
+    },
+    {
+      "attack": 0,
+      "aura_core": false,
+      "card_type": "minion",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": null,
+      "display_cost": 3,
+      "era": "modern",
+      "health": 20,
+      "id": "bohr",
+      "in_shop_pool": true,
+      "level": 6,
+      "scientist": true,
+      "skills": [
+        "battlecry-complementary-form"
+      ],
+      "subtype": "quantum",
+      "taxon": "hominidae"
     },
     {
       "attack": null,
@@ -2866,6 +2922,35 @@
       ],
       "subtype": "power",
       "taxon": "power-energy"
+    },
+    {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "modern",
+      "health": null,
+      "id": "complementarity",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "combatstart-observe-attack-form",
+        "combatstart-observe-defense-form"
+      ],
+      "subtype": null,
+      "taxon": "physics"
     },
     {
       "attack": 0,
@@ -19388,6 +19473,48 @@
       "cost": null,
       "effects": [
         {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        },
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "armor",
+              "value": 1
+            },
+            "value": 1
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "single",
+            "side": "friendly"
+          },
+          "trigger": "on_play"
+        }
+      ],
+      "id": "battlecry-complementary-form",
+      "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "copy",
           "params": {
             "card_type": "minion",
@@ -20237,6 +20364,25 @@
       ],
       "id": "battlecry-summon-three-tentacles",
       "keyword": "battlecry",
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "eliminate",
+          "params": {},
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "tied_attack_keyword_diff",
+            "side": "enemy"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "bell-verdict",
+      "keyword": null,
       "uses_per_turn": null
     },
     {
@@ -21244,6 +21390,54 @@
         }
       ],
       "id": "combatstart-lowest-attack-enemy-damage-3",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "combat",
+            "keyword": {
+              "keyword": "windfury"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "top_attack",
+            "side": "friendly"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "combatstart-observe-attack-form",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
+          "op": "grant_keyword",
+          "params": {
+            "duration": "permanent",
+            "keyword": {
+              "keyword": "taunt"
+            }
+          },
+          "selector": {
+            "filters": [],
+            "kind": "side",
+            "pick": "top_health",
+            "side": "friendly"
+          },
+          "trigger": "on_combat_start"
+        }
+      ],
+      "id": "combatstart-observe-defense-form",
       "keyword": null,
       "uses_per_turn": null
     },
@@ -33618,5 +33812,5 @@
       "machine"
     ]
   },
-  "version": "745200372e7e3959"
+  "version": "7985a8aa436aeaa8"
 }

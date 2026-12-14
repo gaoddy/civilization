@@ -1514,6 +1514,33 @@
     "categories": [
       {
         "kind": "play",
+        "value": "bird"
+      },
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "bell-inequality",
+    "in_shop_pool": true,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "bell-verdict"
+    ],
+    "subtype": null,
+    "taxon": "physics"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -1838,6 +1865,33 @@
     ],
     "subtype": "mollusk",
     "taxon": "octopodidae"
+  },
+  {
+    "attack": 0,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "era": "modern",
+    "health": 20,
+    "id": "bohr",
+    "in_shop_pool": true,
+    "level": 6,
+    "scientist": true,
+    "skills": [
+      "battlecry-complementary-form"
+    ],
+    "subtype": "quantum",
+    "taxon": "hominidae"
   },
   {
     "attack": null,
@@ -2723,6 +2777,34 @@
     ],
     "subtype": "power",
     "taxon": "power-energy"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 3,
+    "era": "modern",
+    "health": null,
+    "id": "complementarity",
+    "in_shop_pool": true,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "combatstart-observe-attack-form",
+      "combatstart-observe-defense-form"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 0,

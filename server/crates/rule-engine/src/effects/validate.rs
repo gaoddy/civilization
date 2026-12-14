@@ -52,6 +52,11 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
         errors.push(format!("光环触发只能用 {AURA_OPS:?}，实为 {:?}", effect.op));
     }
 
+    // 消灭只在战斗开始时结算；招募期没有可复用的「直接消灭」路径。
+    if effect.op == Op::Eliminate && effect.trigger != Trigger::OnCombatStart {
+        errors.push("Eliminate 只支持 OnCombatStart".to_string());
+    }
+
     // 群聚参数只属于光环的 ModifyStats。
     if let Params::ModifyStats(params) = &effect.params {
         let clustered = params.per_attack.is_some()

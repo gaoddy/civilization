@@ -1,6 +1,6 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 248 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 251 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
@@ -63,6 +63,7 @@
 | [aura-school-perattack](aura-school-perattack.md) | effect | Aura | ModifyStats |
 | [aura-school-perattack-duration](aura-school-perattack-duration.md) | effect | Aura | ModifyStats |
 | [aura-school-perhealth](aura-school-perhealth.md) | effect | Aura | ModifyStats |
+| [combatstart-bell-keyword-verdict](combatstart-bell-keyword-verdict.md) | effect | OnCombatStart | Eliminate |
 | [combatstart-condition-self-attack](combatstart-condition-self-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-contagion-all](combatstart-contagion-all.md) | effect | OnCombatStart | GrantKeyword |
 | [combatstart-contagion-leftmost](combatstart-contagion-leftmost.md) | effect | OnCombatStart | GrantKeyword |
@@ -78,6 +79,8 @@
 | [combatstart-detonate](combatstart-detonate.md) | effect | OnCombatStart | Detonate |
 | [combatstart-devour](combatstart-devour.md) | effect | OnCombatStart | Devour |
 | [combatstart-dive](combatstart-dive.md) | effect | OnCombatStart | DealDamage |
+| [combatstart-grant-taunt-top-health](combatstart-grant-taunt-top-health.md) | effect | OnCombatStart | GrantKeyword |
+| [combatstart-grant-windfury-top-attack](combatstart-grant-windfury-top-attack.md) | effect | OnCombatStart | GrantKeyword |
 | [combatstart-growth-all-by-growth](combatstart-growth-all-by-growth.md) | effect | OnCombatStart | Growth |
 | [combatstart-mimic-keywords](combatstart-mimic-keywords.md) | effect | OnCombatStart | Mimic |
 | [combatstart-mimic-permanent](combatstart-mimic-permanent.md) | effect | OnCombatStart | Mimic |

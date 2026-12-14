@@ -61,6 +61,7 @@ pub enum Op {
     GrantKeyword,
     RemoveKeyword,
     RemoveGrowth,
+    Eliminate,
     CannotAttack,
     DealDamage,
     Summon,
@@ -112,8 +113,12 @@ pub enum Pick {
     Leftmost,
     LeftmostAdjacent,
     TopAttack,
+    /// 生命值最高者；并列时按棋盘顺序取前者。
+    TopHealth,
     /// 攻击力最低者；仅用于 `DealDamage` 的敌方选择器。
     LowestAttack,
+    /// 同攻组中关键词不完全相同的低攻组，组内取最左侧；服务贝尔裁决。
+    TiedAttackKeywordDiff,
     /// 携带者左右的存活随从；仅用于光环。
     Adjacent,
     /// 从事件起点沿当前行向右逐格传播；只与 `ChainSpread` 搭配。
@@ -493,6 +498,11 @@ pub struct MimicParams {
     pub stats_only: Option<bool>,
 }
 
+/// `Eliminate` 的参数；消灭不造成伤害，不经过护盾与减伤。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EliminateParams {}
+
 /// `Devour` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -661,6 +671,7 @@ pub enum Params {
     GrantKeyword(GrantKeywordParams),
     RemoveKeyword(RemoveKeywordParams),
     RemoveGrowth(RemoveGrowthParams),
+    Eliminate(EliminateParams),
     CannotAttack(CannotAttackParams),
     DealDamage(DealDamageParams),
     Summon(SummonParams),
@@ -904,6 +915,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::GrantKeyword => Params::GrantKeyword(decode(value)?),
         Op::RemoveKeyword => Params::RemoveKeyword(decode(value)?),
         Op::RemoveGrowth => Params::RemoveGrowth(decode(value)?),
+        Op::Eliminate => Params::Eliminate(decode(value)?),
         Op::CannotAttack => Params::CannotAttack(decode(value)?),
         Op::DealDamage => Params::DealDamage(decode(value)?),
         Op::Summon => Params::Summon(decode(value)?),

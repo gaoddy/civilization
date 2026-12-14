@@ -37,6 +37,7 @@ const OPS: &[(&str, Op)] = &[
     ("GrantKeyword", Op::GrantKeyword),
     ("RemoveKeyword", Op::RemoveKeyword),
     ("RemoveGrowth", Op::RemoveGrowth),
+    ("Eliminate", Op::Eliminate),
     ("CannotAttack", Op::CannotAttack),
     ("DealDamage", Op::DealDamage),
     ("Summon", Op::Summon),
@@ -206,7 +207,9 @@ fn parse_selector(raw: &str, chunk: &str) -> Result<Selector, Vec<String>> {
         Some("leftmost") => Some(Pick::Leftmost),
         Some("leftmost+adjacent") => Some(Pick::LeftmostAdjacent),
         Some("topAttack") => Some(Pick::TopAttack),
+        Some("topHealth") => Some(Pick::TopHealth),
         Some("lowestAttack") => Some(Pick::LowestAttack),
+        Some("tiedAttackKeywordDiff") => Some(Pick::TiedAttackKeywordDiff),
         Some("adjacent") => Some(Pick::Adjacent),
         Some("chain") => Some(Pick::Chain),
         Some(other) if !other.is_empty() => {

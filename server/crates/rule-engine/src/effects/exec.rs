@@ -267,7 +267,8 @@ impl Engine {
             | Op::Revive
             | Op::Recall
             | Op::Salvage
-            | Op::ChainSpread => Vec::new(),
+            | Op::ChainSpread
+            | Op::Eliminate => Vec::new(),
             Op::Latent => self.apply_latent(state, effect, ctx, origin),
             Op::SevenVoyages => self.apply_seven_voyages(state, effect, ctx),
             Op::GainGold => {
@@ -1178,6 +1179,19 @@ impl Engine {
                 }
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
             }
+            Pick::TopHealth => {
+                let mut best: Option<(InstanceId, i32)> = None;
+                for id in pool {
+                    let Some((_, minion)) = locate(state, id) else {
+                        continue;
+                    };
+                    let health = combat::effective_health(&self.catalog, minion);
+                    if best.is_none_or(|(_, current)| health > current) {
+                        best = Some((id, health));
+                    }
+                }
+                best.map(|(id, _)| vec![id]).unwrap_or_default()
+            }
             Pick::LowestAttack => {
                 let mut best: Option<(InstanceId, i32)> = None;
                 for id in pool {
@@ -1190,6 +1204,20 @@ impl Engine {
                     }
                 }
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
+            }
+            Pick::TiedAttackKeywordDiff => {
+                let entries: Vec<(InstanceId, i32, crate::keyword::KeywordSet)> = pool
+                    .into_iter()
+                    .filter_map(|id| {
+                        let (_, minion) = locate(state, id)?;
+                        Some((
+                            id,
+                            combat::effective_attack(&self.catalog, minion),
+                            combat::keyword_set(&self.catalog, minion),
+                        ))
+                    })
+                    .collect();
+                select_tied_keyword_diff(&entries)
             }
             // 相邻只服务光环，招募路径不会用到；机制任务接入光环实现。
             // 链式传播只发生在战斗内，招募路径不使用。
@@ -2499,6 +2527,24 @@ impl Engine {
                     field.remove_growth(id);
                 }
             }
+            Op::Eliminate => {
+                for id in targets {
+                    if !field.is_alive(id) {
+                        continue;
+                    }
+                    let Some(minion) = field.minion(id) else {
+                        continue;
+                    };
+                    // 消灭不造成伤害：按当前生命 + 减伤层直接打空，绕过护盾。
+                    let amount = minion
+                        .stats
+                        .health
+                        .current
+                        .max(0)
+                        .saturating_add(combat::armor_value(&self.catalog, minion));
+                    field.apply_damage(&self.catalog, id, amount, true, DamageSource::None);
+                }
+            }
             Op::CannotAttack => {
                 for id in targets {
                     field.cannot_attack(id);
@@ -3461,6 +3507,19 @@ impl Engine {
                 }
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
             }
+            Pick::TopHealth => {
+                let mut best: Option<(InstanceId, i32)> = None;
+                for id in pool {
+                    let Some(minion) = field.minion(id) else {
+                        continue;
+                    };
+                    let health = combat::effective_health(&self.catalog, minion);
+                    if best.is_none_or(|(_, current)| health > current) {
+                        best = Some((id, health));
+                    }
+                }
+                best.map(|(id, _)| vec![id]).unwrap_or_default()
+            }
             Pick::LowestAttack => {
                 let mut best: Option<(InstanceId, i32)> = None;
                 for id in pool {
@@ -3473,6 +3532,20 @@ impl Engine {
                     }
                 }
                 best.map(|(id, _)| vec![id]).unwrap_or_default()
+            }
+            Pick::TiedAttackKeywordDiff => {
+                let entries: Vec<(InstanceId, i32, crate::keyword::KeywordSet)> = pool
+                    .into_iter()
+                    .filter_map(|id| {
+                        let minion = field.minion(id)?;
+                        Some((
+                            id,
+                            combat::effective_attack(&self.catalog, minion),
+                            combat::keyword_set(&self.catalog, minion),
+                        ))
+                    })
+                    .collect();
+                select_tied_keyword_diff(&entries)
             }
             // 相邻只服务光环；战斗路径的选择器不使用该选取方式。
             // 链式传播由 `apply_combat_chain_spread` 自行遍历，不经候选池。
@@ -3785,4 +3858,28 @@ fn record_grant(minion: &mut MinionInstance, name: &str, duration: Duration, kee
 /// 记录关键词压制；同名保留时长更长的版本。
 fn record_revoke(minion: &mut MinionInstance, name: &str, duration: Duration) {
     minion.revoke_keyword(name, duration);
+}
+
+/// 从同攻组中选出「组内关键词不完全相同」的最低攻击组，组内取最左侧。
+/// 只服务贝尔裁决；没有满足条件的组时返回空。
+fn select_tied_keyword_diff(
+    entries: &[(InstanceId, i32, crate::keyword::KeywordSet)],
+) -> Vec<InstanceId> {
+    let mut attacks: Vec<i32> = entries.iter().map(|(_, attack, _)| *attack).collect();
+    attacks.sort_unstable();
+    attacks.dedup();
+    for attack in attacks {
+        let group: Vec<&(InstanceId, i32, crate::keyword::KeywordSet)> = entries
+            .iter()
+            .filter(|(_, group_attack, _)| *group_attack == attack)
+            .collect();
+        if group.len() < 2 {
+            continue;
+        }
+        let first = &group[0].2;
+        if group.iter().any(|(_, _, keywords)| keywords != first) {
+            return vec![group[0].0];
+        }
+    }
+    Vec::new()
 }

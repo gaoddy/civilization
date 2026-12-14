@@ -73,6 +73,7 @@
 | godel | A |
 | heisenberg | A |
 | schrodinger | A |
+| bohr | A |
 | robert-hooke | A |
 | dai-fanglan | A |
 | micheli | A |
@@ -184,3 +185,5 @@
 | ecological-niche | B |
 | nerve-impulse | B |
 | mutualism | B |
+| complementarity | B |
+| bell-inequality | B |

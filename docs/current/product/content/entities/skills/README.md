@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 600 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 604 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -76,6 +76,7 @@
 | [battlecry-all-friendly-plus-0-plus-2](battlecry-all-friendly-plus-0-plus-2.md) | battlecry | 战吼：使你的所有随从获得 +0/+2 | 1 |
 | [battlecry-all-mech-growth-once](battlecry-all-mech-growth-once.md) | battlecry | 战吼：使你的所有机械随从获得一次成长 | 2 |
 | [battlecry-all-mech-growth-once-no-keyword](battlecry-all-mech-growth-once-no-keyword.md) | 无 | 战吼：使你的所有机械随从获得一次成长 | 1 |
+| [battlecry-complementary-form](battlecry-complementary-form.md) | battlecry | 战吼：使一个友方随从同时获得嘲讽和减伤 1 | 1 |
 | [battlecry-copy-hand-minion](battlecry-copy-hand-minion.md) | battlecry | 战吼：复制一张你手牌中的随从牌 | 1 |
 | [battlecry-friendly-archers-plus-2-attack](battlecry-friendly-archers-plus-2-attack.md) | battlecry | 战吼：使你的弓箭手获得 +2 攻击力 | 1 |
 | [battlecry-friendly-bacteria-plus-0-plus-1](battlecry-friendly-bacteria-plus-0-plus-1.md) | battlecry | 战吼：使一个友方细菌域随从获得 +0/+1 | 1 |
@@ -111,6 +112,7 @@
 | [battlecry-summon-3-3-synthetic-cell](battlecry-summon-3-3-synthetic-cell.md) | battlecry | 战吼：召唤一个 3/3 的合成细胞（幼体） | 1 |
 | [battlecry-summon-tentacle-token](battlecry-summon-tentacle-token.md) | battlecry | 战吼：召唤一个 1/1 的触手 | 1 |
 | [battlecry-summon-three-tentacles](battlecry-summon-three-tentacles.md) | battlecry | 战吼：召唤三个 1/1 的触手 | 1 |
+| [bell-verdict](bell-verdict.md) | 无 | 战斗开始时，若敌方有至少 2 个攻击力相同的随从且关键词不全相同，消灭其中攻击力最低的一个 | 1 |
 | [berserk-all-attack](berserk-all-attack.md) | 无 | 使你的所有随从获得 +5 攻击力直到回合结束 | 1 |
 | [binomial-nomenclature](binomial-nomenclature.md) | 无 | 使你的所有动物随从获得一次成长 | 0 |
 | [biology-evolve](biology-evolve.md) | 无 | 使一个友方动物随从获得进化 | 1 |
@@ -154,6 +156,8 @@
 | [combatstart-leftmost-damage-6](combatstart-leftmost-damage-6.md) | 无 | 战斗开始时，对敌方最左侧随从造成 6 点伤害 | 1 |
 | [combatstart-leftmost-enemy-contagion-2](combatstart-leftmost-enemy-contagion-2.md) | 无 | 战斗开始时使敌方最左侧随从获得 2 层传染 | 1 |
 | [combatstart-lowest-attack-enemy-damage-3](combatstart-lowest-attack-enemy-damage-3.md) | 无 | 战斗开始时，对攻击力最低的敌方随从造成 3 点伤害 | 1 |
+| [combatstart-observe-attack-form](combatstart-observe-attack-form.md) | 无 | 战斗开始时，使你的攻击力最高的随从获得连击直到回合结束 | 1 |
+| [combatstart-observe-defense-form](combatstart-observe-defense-form.md) | 无 | 战斗开始时，使你的生命值最高的随从获得嘲讽 | 1 |
 | [combatstart-random-enemy-contagion-1](combatstart-random-enemy-contagion-1.md) | 无 | 战斗开始时，使一个随机敌方随从获得 1 层传染 | 6 |
 | [combatstart-random-enemy-contagion-2](combatstart-random-enemy-contagion-2.md) | 无 | 战斗开始时，使一个随机敌方随从获得 2 层传染 | 5 |
 | [combatstart-random-enemy-damage-2](combatstart-random-enemy-damage-2.md) | 无 | 战斗开始时，随机对一个敌方随从造成 2 点伤害 | 1 |

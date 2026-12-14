@@ -354,6 +354,18 @@ fn pick_targets(
             }
             best.map(|(id, _)| vec![id]).unwrap_or_default()
         }
+        Pick::TopHealth => {
+            let mut best: Option<(InstanceId, i32)> = None;
+            for id in pool {
+                let Some(health) = board_health(engine, state, id) else {
+                    continue;
+                };
+                if best.is_none_or(|(_, current)| health > current) {
+                    best = Some((id, health));
+                }
+            }
+            best.map(|(id, _)| vec![id]).unwrap_or_default()
+        }
         // 相邻只作用于来源左右两侧的存活随从；英雄卡没有来源实例，返回空。
         // 邻居仍需满足选择器筛选（`pool` 已过滤），携带者自身不在候选内。
         Pick::Adjacent => {
@@ -389,6 +401,8 @@ fn pick_targets(
             }
             best.map(|(id, _)| vec![id]).unwrap_or_default()
         }
+        // 同攻关键词差异只服务战斗开始时的贝尔裁决，光环求值不使用。
+        Pick::TiedAttackKeywordDiff => Vec::new(),
         // 链式传播只发生在战斗内，光环求值不使用。
         Pick::Chain => Vec::new(),
     }
@@ -401,6 +415,15 @@ fn board_attack(engine: &Engine, state: &GameState, id: InstanceId) -> Option<i3
         .flat_map(|player| player.board.iter())
         .find(|minion| minion.instance_id == id)
         .map(|minion| combat::effective_attack(&engine.catalog, minion))
+}
+
+fn board_health(engine: &Engine, state: &GameState, id: InstanceId) -> Option<i32> {
+    state
+        .players
+        .iter()
+        .flat_map(|player| player.board.iter())
+        .find(|minion| minion.instance_id == id)
+        .map(|minion| combat::effective_health(&engine.catalog, minion))
 }
 
 fn aura_ctx(seat: Seat, source: Option<InstanceId>) -> EffectCtx {

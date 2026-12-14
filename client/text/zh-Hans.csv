@@ -67,6 +67,7 @@ card.bee.name,蜜蜂
 card.beethoven.introduction,德国作曲家，1808 年完成《第五交响曲》，以四音动机贯穿全曲，在失聪后仍持续创作，把古典主义推向浪漫主义。
 card.beethoven.name,贝多芬
 card.beetle.name,甲虫
+card.bell-inequality.name,贝尔不等式
 card.berserk-potion.name,狂暴药水
 card.bioweapon.name,生化武器
 card.bird-aura.name,鸟光环
@@ -81,6 +82,7 @@ card.blood-for-gold.name,以血换金
 card.blood-sacrifice.name,血祭
 card.bloom.name,开花
 card.blue-ringed-octopus.name,蓝环章鱼
+card.bohr.name,玻尔
 card.bond.name,债券
 card.box-jellyfish.name,箱水母
 card.boxer.name,拳击手
@@ -118,6 +120,7 @@ card.colossal-squid.name,大王酸浆鱿
 card.colosseum-lion.name,斗兽场狮子
 card.combustion-engine.name,内燃机
 card.combustion.name,燃烧
+card.complementarity.name,互补原理
 card.confucius.name,孔子
 card.conscription-order.name,征兵令
 card.contagion-chain.name,传染连锁
@@ -1480,6 +1483,8 @@ skill.battlecry-all-mech-growth-once-no-keyword.text.golden,战吼：使你的�
 skill.battlecry-all-mech-growth-once.name,营造
 skill.battlecry-all-mech-growth-once.text,战吼：使你的所有机械随从获得一次成长
 skill.battlecry-all-mech-growth-once.text.golden,战吼：使你的所有机械随从获得两次成长
+skill.battlecry-complementary-form.name,互补双形态
+skill.battlecry-complementary-form.text,战吼：使一个友方随从同时获得嘲讽和减伤 1
 skill.battlecry-copy-hand-minion.name,临摹
 skill.battlecry-copy-hand-minion.text,战吼：复制一张你手牌中的随从牌
 skill.battlecry-friendly-archers-plus-2-attack.name,鸣镝
@@ -1582,6 +1587,8 @@ skill.battlecry-summon-tentacle-token.text.golden,战吼：召唤两个 1/1 的�
 skill.battlecry-summon-three-tentacles.name,触腕
 skill.battlecry-summon-three-tentacles.text,战吼：召唤三个 1/1 的触手
 skill.battlecry-summon-three-tentacles.text.golden,战吼：召唤六个 1/1 的触手
+skill.bell-verdict.name,世纪裁决
+skill.bell-verdict.text,战斗开始时，若敌方有至少 2 个攻击力相同的随从且关键词不全相同，消灭其中攻击力最低的一个
 skill.berserk-all-attack.name,陷阵
 skill.berserk-all-attack.text,使你的所有随从获得 +5 攻击力直到回合结束
 skill.berserk-all-attack.text.golden,使你的所有随从获得 +10 攻击力直到回合结束
@@ -1706,6 +1713,10 @@ skill.combatstart-leftmost-enemy-contagion-2.text.golden,战斗开始时使敌�
 skill.combatstart-lowest-attack-enemy-damage-3.name,剪翼
 skill.combatstart-lowest-attack-enemy-damage-3.text,战斗开始时，对攻击力最低的敌方随从造成 3 点伤害
 skill.combatstart-lowest-attack-enemy-damage-3.text.golden,战斗开始时，对攻击力最低的敌方随从造成 6 点伤害
+skill.combatstart-observe-attack-form.name,分型攻
+skill.combatstart-observe-attack-form.text,战斗开始时，使你的攻击力最高的随从获得连击直到回合结束
+skill.combatstart-observe-defense-form.name,分型守
+skill.combatstart-observe-defense-form.text,战斗开始时，使你的生命值最高的随从获得嘲讽
 skill.combatstart-random-enemy-contagion-1.name,飞沫
 skill.combatstart-random-enemy-contagion-1.text,战斗开始时，使一个随机敌方随从获得 1 层传染
 skill.combatstart-random-enemy-contagion-1.text.golden,战斗开始时，使一个随机敌方随从获得 2 层传染

@@ -309,7 +309,7 @@
 | 区域 | 战场 / 手牌 |
 | 阵营 | 己方 / 敌方 / 双方 / 自身 / 事件目标 |
 | 筛选 | 科学分类节点、玩法、玩法关联、捕食分类、寄生分类、子类、卡牌 id、类型、是否带某关键词、「其他」；可加 `!` 取反 |
-| 选取 | 玩家指定 / 随机（走种子）/ 最左侧 / 最左侧及相邻 / 攻击力最高 / 全部 / 随机 N 个 / 链式（从事件起点向右，仅 `ChainSpread`） |
+| 选取 | 玩家指定 / 随机（走种子）/ 最左侧 / 最左侧及相邻 / 攻击力最高 / 生命值最高 / 全部 / 随机 N 个 / 链式（从事件起点向右，仅 `ChainSpread`） |
 
 ### 9.3 动作原语
 
@@ -320,6 +320,7 @@
 | 赋予关键词 | `GrantKeyword {selector, keyword, value, duration}` | 含赋予繁衍 N、传染层数 |
 | 移除关键词 | `RemoveKeyword {selector, keyword, duration}` | 压制同一关键词的全部来源；`duration` 为 `permanent` / `combat` |
 | 移除成长 | `RemoveGrowth {selector}` | 移除全部成长 |
+| 消灭 | `Eliminate {selector}` | 不造成伤害，直接消灭；绕过护盾与减伤，触发亡语与复生 |
 | 禁止攻击 | `CannotAttack {selector, duration}` | 本场无法攻击 |
 | 伤害 | `DealDamage {selector, amount, source}` | 经过护盾与复生 |
 | 召唤 | `Summon {selector, token 或 card, count}` | 召唤位置由 `selector` 决定；`token` 取非池卡（`in_shop_pool: false`）id，`card` 取进池卡 id |
@@ -368,7 +369,7 @@
 | `<阵营>:<选取>[:<筛选>...]` | 按阵营与选取方式取一组随从 |
 
 - 阵营：`friendly` / `enemy` / `both`；
-- 选取：`single`（玩家指定）/ `all` / `random` / `leftmost` / `leftmost+adjacent` / `topAttack` / `chain`（链式传播，只能与 `ChainSpread` 搭配）；
+- 选取：`single`（玩家指定）/ `all` / `random` / `leftmost` / `leftmost+adjacent` / `topAttack` / `topHealth` / `tiedAttackKeywordDiff`（同攻组关键词差异，服务贝尔裁决）/ `chain`（链式传播，只能与 `ChainSpread` 搭配）；
 - 筛选：`taxon=<分类节点 id>`、`playstyle=<玩法 id>`、`play=<玩法 id>`、`prey=<分类节点 id>`、`host=<分类节点 id>`、`subtype=<subtype slug>`、`id=<卡牌 id>`、`type=<minion|effect>`、`keyword=<关键词 id>`、`other=<true|false>`；多个筛选并列即同时满足；键前加 `!` 表示「不匹配」，如 `!playstyle=machine`。
 
 **筛选键口径**：
