@@ -380,6 +380,38 @@ impl GameSource {
     }
 }
 
+/// 一组数值的四统计量：最小、中位、最大与平均。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct Stats4 {
+    pub min: f64,
+    pub median: f64,
+    pub max: f64,
+    pub mean: f64,
+}
+
+impl Stats4 {
+    /// 空样本返回全零。
+    pub fn of(values: &[f64]) -> Self {
+        if values.is_empty() {
+            return Self::default();
+        }
+        let mut sorted = values.to_vec();
+        sorted.sort_by(f64::total_cmp);
+        let count = sorted.len();
+        let median = if count.is_multiple_of(2) {
+            (sorted[count / 2 - 1] + sorted[count / 2]) / 2.0
+        } else {
+            sorted[count / 2]
+        };
+        Self {
+            min: sorted[0],
+            median,
+            max: sorted[count - 1],
+            mean: sorted.iter().sum::<f64>() / count as f64,
+        }
+    }
+}
+
 /// 英雄名次统计。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HeroStat {
@@ -387,6 +419,8 @@ pub struct HeroStat {
     pub name: String,
     pub games: u32,
     pub mean_placement: f64,
+    #[serde(default)]
+    pub placement_stats: Stats4,
     pub win_rate: f64,
     pub top4_rate: f64,
     pub champion_count: u32,
@@ -400,7 +434,11 @@ pub struct ChampionCardStat {
     pub appearances: u32,
     pub appearance_rate: f64,
     pub mean_attack: f64,
+    #[serde(default)]
+    pub attack_stats: Stats4,
     pub mean_health: f64,
+    #[serde(default)]
+    pub health_stats: Stats4,
     pub golden_rate: f64,
     pub mean_position: f64,
 }
@@ -448,6 +486,21 @@ pub struct EconomyAverage {
     pub hero_power_uses: f64,
     pub minion_ability_uses: f64,
     pub damage_dealt: f64,
+}
+
+/// 经济分项的四统计量；`metric` 为中文指标名。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EconomyMetricStat {
+    pub metric: String,
+    pub stats: Stats4,
+}
+
+/// 按角色的经济分布；供报告展示最小、中位、最大与平均。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EconomyDistribution {
+    pub role: String,
+    pub seats: u32,
+    pub metrics: Vec<EconomyMetricStat>,
 }
 
 /// 座位经济明细（分页）。
@@ -510,6 +563,8 @@ pub struct Report {
     pub card_stats: Vec<CardStat>,
     #[serde(default)]
     pub economy_averages: Vec<EconomyAverage>,
+    #[serde(default)]
+    pub economy_distributions: Vec<EconomyDistribution>,
     #[serde(default)]
     pub economy_rows: Vec<EconomyRow>,
     pub source: String,

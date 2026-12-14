@@ -102,6 +102,10 @@ pub fn build(
             .into_iter()
             .filter(|row| role.is_none_or(|role| row.role == role))
             .collect(),
+        economy_distributions: stats::economy_distributions(games)
+            .into_iter()
+            .filter(|row| role.is_none_or(|role| row.role == role))
+            .collect(),
         economy_rows,
         source: source.as_str().to_string(),
         games_total: games.len(),
@@ -143,45 +147,56 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
     write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
     write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
-    text.push_str("\n## 英雄名次\n\n| 英雄 | 局数 | 平均名次 | 第一名率 | 前四率 |\n| --- | --- | --- | --- | --- |\n");
+    text.push_str("\n## 英雄名次\n\n| 英雄 | 局数 | 名次最小 | 名次中位 | 名次最大 | 平均名次 | 第一名率 | 前四率 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n");
     for hero in report.heroes.iter().take(30) {
+        let stats = hero.placement_stats;
         text.push_str(&format!(
-            "| {} | {} | {:.2} | {:.2}% | {:.2}% |\n",
+            "| {} | {} | {:.0} | {:.1} | {:.0} | {:.2} | {:.2}% | {:.2}% |\n",
             hero.name,
             hero.games,
+            stats.min,
+            stats.median,
+            stats.max,
             hero.mean_placement,
             hero.win_rate * 100.0,
             hero.top4_rate * 100.0
         ));
     }
 
-    text.push_str("\n## 冠军随从\n\n| 随从 | 出现率 | 平均攻击 | 平均生命 | 金色占比 |\n| --- | --- | --- | --- | --- |\n");
+    text.push_str("\n## 冠军随从\n\n| 随从 | 出现率 | 攻击最小 | 攻击中位 | 攻击最大 | 平均攻击 | 生命最小 | 生命中位 | 生命最大 | 平均生命 | 金色占比 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
     for card in report.champion_stats.iter().take(30) {
+        let attack = card.attack_stats;
+        let health = card.health_stats;
         text.push_str(&format!(
-            "| {} | {:.2}% | {:.1} | {:.1} | {:.1}% |\n",
+            "| {} | {:.2}% | {:.0} | {:.0} | {:.0} | {:.1} | {:.0} | {:.0} | {:.0} | {:.1} | {:.1}% |\n",
             card.name,
             card.appearance_rate * 100.0,
+            attack.min,
+            attack.median,
+            attack.max,
             card.mean_attack,
+            health.min,
+            health.median,
+            health.max,
             card.mean_health,
             card.golden_rate * 100.0
         ));
     }
 
-    text.push_str("\n## 座位经济（按角色均值）\n\n| 角色 | 座位数 | 收入 | 支出 | 刷新 | 购买 | 出售 | 升时代 | 技能 | 伤害 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
-    for row in &report.economy_averages {
-        text.push_str(&format!(
-            "| {} | {} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} |\n",
-            row.role,
-            row.seats,
-            row.gold_earned,
-            row.gold_spent,
-            row.rerolls,
-            row.buys,
-            row.sells,
-            row.era_upgrades,
-            row.hero_power_uses,
-            row.damage_dealt
-        ));
+    text.push_str("\n## 座位经济（按角色分布）\n\n| 角色 | 座位数 | 指标 | 最小 | 中位 | 最大 | 平均 |\n| --- | --- | --- | --- | --- | --- | --- |\n");
+    for row in &report.economy_distributions {
+        for (index, metric) in row.metrics.iter().enumerate() {
+            let stats = metric.stats;
+            let (role, seats) = if index == 0 {
+                (row.role.as_str(), row.seats.to_string())
+            } else {
+                ("", String::new())
+            };
+            text.push_str(&format!(
+                "| {role} | {seats} | {} | {:.1} | {:.1} | {:.1} | {:.1} |\n",
+                metric.metric, stats.min, stats.median, stats.max, stats.mean
+            ));
+        }
     }
 
     let path = paths.run_dir(branch, run_id).join("report.md");
@@ -208,6 +223,7 @@ struct AnchorEval {
 struct CheckpointEval {
     name: String,
     primary_anchor: String,
+    primary_games: u64,
     games: u64,
     mean_placement: f64,
     anchor_mean: f64,
@@ -272,6 +288,7 @@ fn checkpoint_eval(checkpoint: &Value) -> Option<CheckpointEval> {
     Some(CheckpointEval {
         name: checkpoint_name(str_at(checkpoint, "path")),
         primary_anchor: str_at(report, "primary_anchor").to_string(),
+        primary_games: u64_at(report, "primary_games"),
         games: u64_at(report, "games"),
         mean_placement: f64_at(report, "mean_placement"),
         anchor_mean: f64_at(report, "anchor_mean"),
@@ -315,15 +332,20 @@ fn write_final_eval(text: &mut String, path: &Path) {
     };
     text.push_str("\n## 最终评测\n\n");
     text.push_str(&format!(
-        "- 种子：{}，学习座位：{}，解码：{}，局数：{}，截断：{}\n",
-        eval.seeds, eval.learner_seats, eval.decode, checkpoint.games, checkpoint.truncated
+        "- 种子：{}，学习座位：{}，解码：{}，截断：{}\n",
+        eval.seeds, eval.learner_seats, eval.decode, checkpoint.truncated
     ));
     text.push_str(&format!(
-        "- 学习方平均名次：{:.2}，吃鸡：{:.2}%，前四：{:.2}%\n",
+        "- 主锚点 {}：{} 局，学习方平均名次 {:.2}，吃鸡：{:.2}%，前四：{:.2}%\n",
+        checkpoint.primary_anchor,
+        checkpoint.primary_games,
         checkpoint.mean_placement,
         checkpoint.win_rate * 100.0,
         checkpoint.top4_rate * 100.0
     ));
+    if checkpoint.games > checkpoint.primary_games {
+        text.push_str(&format!("- 全部锚点：{} 局\n", checkpoint.games));
+    }
     if !checkpoint.anchors.is_empty() {
         text.push_str(
             "\n| 锚点 | 局数 | 锚点名次 | 优势 | 95% 区间 | 胜/负 |\n| --- | --- | --- | --- | --- | --- |\n",
@@ -417,6 +439,8 @@ mod tests {
             "checkpoints": [{
                 "path": "/tmp/run-1/full-game/deploy.safetensors",
                 "report": {
+                    "primary_anchor": "heuristic",
+                    "primary_games": 2000,
                     "games": 4000,
                     "mean_placement": 4.146,
                     "anchor_mean": 4.55,
@@ -491,5 +515,95 @@ mod tests {
         assert!(text.contains("## 快照评选"), "{text}");
         assert!(text.contains("最佳检查点：`00040`"), "{text}");
         assert!(text.contains("| ★ 00040 |"), "{text}");
+        assert!(
+            text.contains("- 主锚点 heuristic：2000 局，学习方平均名次 4.15"),
+            "{text}"
+        );
+        assert!(text.contains("- 全部锚点：4000 局"), "{text}");
+    }
+
+    fn detail_game(
+        seed: u64,
+        placement: u8,
+        attack: i32,
+        health: i32,
+        earned: u32,
+        spent: u32,
+    ) -> serde_json::Value {
+        serde_json::json!({
+            "schema": 1,
+            "source": "train",
+            "run_id": "run-1",
+            "seed": seed,
+            "learner_seat": 0,
+            "truncated": false,
+            "complete": true,
+            "turn": 20,
+            "champion_seat": 0,
+            "seats": [{
+                "seat": 0,
+                "role": "learner",
+                "hero_id": "alpha",
+                "placement": placement,
+                "era": 1,
+                "hp": 0,
+                "eliminated": false,
+                "board": [{
+                    "position": 0,
+                    "card_id": "m1",
+                    "golden": false,
+                    "attack": attack,
+                    "health": health,
+                    "keywords": []
+                }],
+                "economy": {
+                    "gold_earned": earned,
+                    "gold_spent": spent,
+                    "final_gold": 0,
+                    "rerolls": 0,
+                    "buys": 0,
+                    "sells": 0,
+                    "cards_played": 0,
+                    "era_upgrades": 0,
+                    "era_upgrade_turns": [],
+                    "hero_power_uses": 0,
+                    "minion_ability_uses": 0,
+                    "damage_dealt": 0
+                }
+            }]
+        })
+    }
+
+    #[test]
+    fn markdown_includes_four_stat_tables() {
+        let paths = HubPaths::new(unique_root("stats4"));
+        let run_dir = paths.run_dir("develop", "run-1");
+        fs::create_dir_all(run_dir.join("full-game")).expect("创建目录");
+        let lines = [
+            detail_game(1, 1, 5, 5, 100, 60).to_string(),
+            detail_game(2, 3, 9, 7, 120, 80).to_string(),
+        ]
+        .join("\n");
+        fs::write(run_dir.join("full-game/train-games.jsonl"), lines).expect("写训练明细");
+
+        write_markdown(&paths, "develop", "run-1").expect("生成报告");
+
+        let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
+        assert!(
+            text.contains("| alpha | 2 | 1 | 2.0 | 3 | 2.00 | 50.00% | 100.00% |"),
+            "{text}"
+        );
+        assert!(
+            text.contains("| m1 | 100.00% | 5 | 7 | 9 | 7.0 | 5 | 6 | 7 | 6.0 | 0.0% |"),
+            "{text}"
+        );
+        assert!(
+            text.contains("| learner | 2 | 收入 | 100.0 | 110.0 | 120.0 | 110.0 |"),
+            "{text}"
+        );
+        assert!(
+            text.contains("|  |  | 支出 | 60.0 | 70.0 | 80.0 | 70.0 |"),
+            "{text}"
+        );
     }
 }

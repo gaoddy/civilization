@@ -7,8 +7,8 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::model::{
-    CardStat, ChampionCardStat, ChampionEntry, EconomyAverage, EconomyRow, GameDetail, HeroStat,
-    SeatEconomy,
+    CardStat, ChampionCardStat, ChampionEntry, EconomyAverage, EconomyDistribution,
+    EconomyMetricStat, EconomyRow, GameDetail, HeroStat, SeatEconomy, Stats4,
 };
 
 /// 读取 JSONL；跳过解析失败的行（含最后一条写了一半的记录）。
@@ -94,7 +94,7 @@ fn role_matches(role: Option<&str>) -> impl Fn(&crate::model::SeatDetail) -> boo
 pub fn hero_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> Vec<HeroStat> {
     struct Acc {
         games: u32,
-        placement_sum: u64,
+        placements: Vec<f64>,
         wins: u32,
         top4: u32,
         champions: u32,
@@ -111,13 +111,13 @@ pub fn hero_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> 
             };
             let acc = map.entry(hero_id.to_string()).or_insert(Acc {
                 games: 0,
-                placement_sum: 0,
+                placements: Vec::new(),
                 wins: 0,
                 top4: 0,
                 champions: 0,
             });
             acc.games += 1;
-            acc.placement_sum += u64::from(placement);
+            acc.placements.push(f64::from(placement));
             if placement == 1 {
                 acc.wins += 1;
                 acc.champions += 1;
@@ -133,7 +133,8 @@ pub fn hero_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> 
             let games = f64::from(acc.games);
             HeroStat {
                 name: names.name(&hero_id),
-                mean_placement: acc.placement_sum as f64 / games,
+                mean_placement: acc.placements.iter().sum::<f64>() / games,
+                placement_stats: Stats4::of(&acc.placements),
                 win_rate: f64::from(acc.wins) / games,
                 top4_rate: f64::from(acc.top4) / games,
                 champion_count: acc.champions,
@@ -155,8 +156,8 @@ pub fn hero_stats(games: &[GameDetail], role: Option<&str>, names: &NameMap) -> 
 pub fn champion_stats(games: &[GameDetail], names: &NameMap) -> Vec<ChampionCardStat> {
     struct Acc {
         appearances: u32,
-        attack: i64,
-        health: i64,
+        attacks: Vec<f64>,
+        healths: Vec<f64>,
         golden: u32,
         position: i64,
     }
@@ -173,14 +174,14 @@ pub fn champion_stats(games: &[GameDetail], names: &NameMap) -> Vec<ChampionCard
         for minion in &seat.board {
             let acc = map.entry(minion.card_id.clone()).or_insert(Acc {
                 appearances: 0,
-                attack: 0,
-                health: 0,
+                attacks: Vec::new(),
+                healths: Vec::new(),
                 golden: 0,
                 position: 0,
             });
             acc.appearances += 1;
-            acc.attack += i64::from(minion.attack);
-            acc.health += i64::from(minion.health);
+            acc.attacks.push(f64::from(minion.attack));
+            acc.healths.push(f64::from(minion.health));
             acc.golden += u32::from(minion.golden);
             acc.position += i64::from(minion.position);
         }
@@ -193,8 +194,10 @@ pub fn champion_stats(games: &[GameDetail], names: &NameMap) -> Vec<ChampionCard
             ChampionCardStat {
                 name: names.name(&card_id),
                 appearance_rate: f64::from(acc.appearances) / denominator,
-                mean_attack: acc.attack as f64 / count,
-                mean_health: acc.health as f64 / count,
+                mean_attack: acc.attacks.iter().sum::<f64>() / count,
+                attack_stats: Stats4::of(&acc.attacks),
+                mean_health: acc.healths.iter().sum::<f64>() / count,
+                health_stats: Stats4::of(&acc.healths),
                 golden_rate: f64::from(acc.golden) / count,
                 mean_position: acc.position as f64 / count,
                 appearances: acc.appearances,
@@ -370,6 +373,66 @@ pub fn economy_averages(games: &[GameDetail]) -> Vec<EconomyAverage> {
     averages
 }
 
+/// 按角色的经济分项分布；截断局不进入分布。
+pub fn economy_distributions(games: &[GameDetail]) -> Vec<EconomyDistribution> {
+    #[derive(Default)]
+    struct Acc {
+        seats: u32,
+        gold_earned: Vec<f64>,
+        gold_spent: Vec<f64>,
+        rerolls: Vec<f64>,
+        buys: Vec<f64>,
+        sells: Vec<f64>,
+        era_upgrades: Vec<f64>,
+        hero_power_uses: Vec<f64>,
+        damage_dealt: Vec<f64>,
+    }
+    let mut map: HashMap<String, Acc> = HashMap::new();
+    for game in games.iter().filter(|game| !game.truncated) {
+        for seat in &game.seats {
+            let acc = map.entry(seat.role.clone()).or_default();
+            let economy = &seat.economy;
+            acc.seats += 1;
+            acc.gold_earned.push(f64::from(economy.gold_earned));
+            acc.gold_spent.push(f64::from(economy.gold_spent));
+            acc.rerolls.push(f64::from(economy.rerolls));
+            acc.buys.push(f64::from(economy.buys));
+            acc.sells.push(f64::from(economy.sells));
+            acc.era_upgrades.push(f64::from(economy.era_upgrades));
+            acc.hero_power_uses.push(f64::from(economy.hero_power_uses));
+            acc.damage_dealt.push(f64::from(economy.damage_dealt));
+        }
+    }
+    let mut distributions: Vec<EconomyDistribution> = map
+        .into_iter()
+        .map(|(role, acc)| {
+            let metrics = [
+                ("收入", &acc.gold_earned),
+                ("支出", &acc.gold_spent),
+                ("刷新", &acc.rerolls),
+                ("购买", &acc.buys),
+                ("出售", &acc.sells),
+                ("升时代", &acc.era_upgrades),
+                ("技能", &acc.hero_power_uses),
+                ("伤害", &acc.damage_dealt),
+            ]
+            .into_iter()
+            .map(|(metric, values)| EconomyMetricStat {
+                metric: metric.to_string(),
+                stats: Stats4::of(values),
+            })
+            .collect();
+            EconomyDistribution {
+                role,
+                seats: acc.seats,
+                metrics,
+            }
+        })
+        .collect();
+    distributions.sort_by(|left, right| left.role.cmp(&right.role));
+    distributions
+}
+
 /// 座位经济明细（含截断局，便于核对单局）。
 pub fn economy_rows(
     games: &[GameDetail],
@@ -511,6 +574,24 @@ mod tests {
             episode_index: Some(0),
             heuristic_seats: None,
         }
+    }
+
+    #[test]
+    fn stats4_reports_min_median_max_mean() {
+        assert_eq!(Stats4::of(&[]), Stats4::default());
+        let odd = Stats4::of(&[3.0, 1.0, 2.0]);
+        assert_eq!(
+            odd,
+            Stats4 {
+                min: 1.0,
+                median: 2.0,
+                max: 3.0,
+                mean: 2.0,
+            }
+        );
+        let even = Stats4::of(&[4.0, 1.0, 3.0, 2.0]);
+        assert_eq!(even.median, 2.5);
+        assert_eq!(even.mean, 2.5);
     }
 
     #[test]
