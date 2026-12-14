@@ -592,6 +592,7 @@ fn catalog_with_discover_on_play() -> Catalog {
         cost: None,
         uses_per_turn: None,
         absorb: None,
+        kind: None,
     });
     for card in catalog.cards.values_mut() {
         if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {
@@ -2528,6 +2529,7 @@ fn catalog_with_minion_skills() -> Catalog {
         cost: Some(1),
         uses_per_turn: Some(1),
         absorb: None,
+        kind: None,
     });
     let passive = catalog.insert_skill(Skill {
         id: MINION_PASSIVE_SKILL.to_string(),
@@ -2536,6 +2538,7 @@ fn catalog_with_minion_skills() -> Catalog {
         cost: None,
         uses_per_turn: None,
         absorb: None,
+        kind: None,
     });
     for card in catalog.cards.values_mut() {
         if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {
@@ -2555,6 +2558,7 @@ fn catalog_with_targeting_minion_skill() -> Catalog {
         cost: Some(1),
         uses_per_turn: Some(1),
         absorb: None,
+        kind: None,
     });
     for card in catalog.cards.values_mut() {
         if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {

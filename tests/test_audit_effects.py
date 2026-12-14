@@ -13,6 +13,8 @@ def expected_counts():
     segments = 0
     for path in paths:
         doc = validate_docs.parse_front_matter(path)
+        if doc.get("kind") == "holder":
+            continue
         raw = ";".join(renderer.instance_segments(doc)) or "[]"
         effects, _ = validate_docs.parse_effects(raw)
         segments += len(effects)
