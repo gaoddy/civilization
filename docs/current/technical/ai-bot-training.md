@@ -46,7 +46,9 @@ s11 各阶段实测：
 
 **单座位构筑**：默认 5000 局、每块 8 局，评测 200 局（种子从 `1_000_000` 起）。同一份策略快照内按块累计到 `min_update_decisions`（默认 512）才提交一次；manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`。
 
-**八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。每 20 次更新写一份联盟快照到 `full-game/snapshots/<更新次数>/`。
+**八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。训练采样温度 `sample_temperature`（默认 1.0）可按 `softmax(logits / T)` 缩放 logits；采样、PPO 的 log-prob 与 worker 的 `logp_new`/熵共用同一温度，重要性采样不失真。2026-12-14 的 200 局对照显示 T=0.5 会把训练分布也推向「每回合结束」的退化模式（评测 heuristic 优势 −2.29 → −3.51），所以默认保持 1.0，温度只作实验开关。退化发生在「买牌」动作上：同一权重采样时每局买 14.9 张、argmax 只买 2.2 张（`ends` 计数显示 argmax 每回合都直接结束）。根因是奖励信号不足以让策略的模式学会买牌，不是单纯的解码口径问题。
+
+快照与检查点按**局数**记账：默认每总局数 1/4 写一份联盟快照到 `full-game/snapshots/<局数>/`，检查点跟随同一间隔；`--snapshot-every` / `--checkpoint-every` 可显式覆盖。旧实现按更新次数记账，200 局的短链只有 9 次更新，`snapshot_every=20` 永远命中不了，导致没有中途快照可选。
 
 **检查点策略**：s11 显示强度在训练早期最高（全程优势 0.43–0.83 震荡，最佳在约 24% 进度处），因此默认局数从 8000 降到 3000，并在编排队列中新增一步：对全部中途快照与训练终点跑 `SNAPSHOT_EVAL_SEEDS`（默认 300）种子的启发式评测，最优复制到 `full-game/best/deploy.safetensors`。最终评测只评测 best（`ai-eval --checkpoint`），不再评测训练终点；训练终点作为候选参与快照评选，保持「终点 vs best」的可比数据。部署同样使用 `full-game/best/deploy.safetensors`。
 
@@ -89,7 +91,8 @@ s11 各阶段实测：
 
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。
-- **搜索解码不可用**：线上真实锚点下 `rerank(top_k=2)` 比贪心差约 1 个名次（4.6975 → 5.6715），决策数少约 30%，表现为「不买、不升、草草结束回合」；结束回合罚项斜率太小，要到 2 左右才能追平，等于禁止结束回合。原因是价值头系统性看低行动后的状态。价值头标定前，神经策略显式使用 `BOT_SEARCH=off`。
+- **搜索解码不可用**：线上真实锚点下 `rerank(top_k=2)` 比贪心差约 1 个名次（4.6975 → 5.6715），决策数少约 30%，表现为「不买、不升、草草结束回合」；结束回合罚项斜率太小，要到 2 左右才能追平，等于禁止结束回合。原因是价值头系统性看低行动后的状态。价值头标定前，神经策略显式使用 `BOT_SEARCH=off`；room-service 的 `BOT_SEARCH` 未设置时也默认 `off`，重排只在显式设置时启用。run-20261214-160606 复核：同一检查点 greedy −2.29 ±0.34、rerank −3.20 ±0.39，rerank 仍更差。
+- **对照解码**：`ai-train eval --compare-decode rerank` 会在主解码之外再跑一套解码，结果写进 `eval.json` 的 `alternate`（不写逐局明细），用于上线前比较 greedy 与 rerank；默认不跑，评测耗时不变。
 - **房间复核一致性**：`make room-review` 与离线评测同种子集逐局名次一致（历史 2000 局 100%），按线上真实锚点运行；s11 尚未做房间复核。
 
 ## 6. 命令与参数
@@ -146,6 +149,9 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `ANCHOR` | 空（只跑启发式） | 评测锚点，逗号分隔；`AI_ALL_ANCHOR` 缺省 `heuristic,weak` |
 | `DIR` / `RUN` | 空 | `ai-eval` 的目录或运行目录 |
 | `DECODE` / `TOP_K` / `SIMS` / `END_TURN_PENALTY` | `greedy` / `2` / `64` / `0` | 评测解码方式 |
+| `COMPARE_DECODE` | 空（不跑） | 评测对照解码，结果写 `eval.json` 的 `alternate` |
+| `SAMPLE_TEMPERATURE` | `1.0` | 八人完整对局训练采样温度（小于 1 会放大退化模式，仅实验用） |
+| `SNAPSHOT_EVERY` / `CHECKPOINT_EVERY` | `0`（按总局数四等分） | 联盟快照 / 检查点间隔（局） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
@@ -173,7 +179,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
-run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
+run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。座位经济含买/卖/刷新/升时代/技能，以及新增的 `ends`、`freezes`、`unfreezes`：定位「不买牌」是结束回合太快还是被冻结等动作挤占。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
 
 **快速诊断预设**：管理页「启动训练」抽屉的「参数预设 → 快速诊断」把参数缩到棋盘对 1000、演示 200（分片 50）、行为克隆 5 轮、构筑 500、完整对局 200、最终评测 200、快照评测 50。它用最小代价跑完整链，先看报告诊断是否命中塌缩、不升时代与金币闲置，不替代 2000 种子的验收评测。
 
