@@ -330,7 +330,11 @@ pub struct GameTask {
 
 /// 解析 `BOT_SEARCH` 系列取值。
 ///
-/// 模式取 `off` / `rerank` / `puct`；未设置时默认 `rerank`，未知值回退 `off`。
+/// 模式取 `off` / `rerank` / `puct`；未设置时默认 `off`，未知值同样回退 `off`。
+///
+/// 文档的口径是「价值头标定前神经策略显式使用 `off`」；评测里 rerank 在
+/// run-20261214-160606 上比 argmax 还差（优势 −2.29 → −3.20），所以默认值
+/// 跟随文档，重排只在显式设置时启用。
 /// 重排预算默认 `top_k=2`：实测放宽到 16 会让价值头把无关候选排上来。
 /// 预算与罚项非法时回退默认值。独立成纯函数便于测试，环境变量只在
 /// [`search_config_from_env`] 里读。
@@ -349,7 +353,7 @@ fn search_config_from_values(
     let end_turn_penalty = end_turn_penalty
         .and_then(|value| value.parse().ok())
         .unwrap_or(0.0);
-    let mode = match mode.unwrap_or("rerank") {
+    let mode = match mode.unwrap_or("off") {
         "rerank" => SearchMode::Rerank { top_k },
         "puct" => SearchMode::Puct { simulations },
         _ => SearchMode::Off,
@@ -2400,10 +2404,10 @@ mod tests {
             search_config_from_values(Some("rerank"), Some("x"), None, None).mode,
             SearchMode::Rerank { top_k: 2 }
         ));
-        // BOT_SEARCH 未设置时神经策略默认走重排（top_k=2：实测 16 会把无关候选排上来）。
+        // BOT_SEARCH 未设置时神经策略默认走贪心：价值头标定前不用重排。
         assert!(matches!(
             search_config_from_values(None, None, None, None).mode,
-            SearchMode::Rerank { top_k: 2 }
+            SearchMode::Off
         ));
         assert_eq!(
             search_config_from_values(Some("rerank"), None, None, Some("1.5")).end_turn_penalty,
