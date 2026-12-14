@@ -1,6 +1,6 @@
 # 约束检查清单
 
-本清单分两段：**方向阶段**先按 `design-direction-review.md` 的 I1–I15 核对；用户确认方向后，**详细阶段**再按本文件的 A–M 核对。未通过方向评审前，不进入 A–M。
+本清单分两段：**方向阶段**先按 `design-direction-review.md` 的 I1–I16 核对；用户确认方向后，**详细阶段**再按本文件的 A–M 核对。未通过方向评审前，不进入 A–M。
 
 详细阶段按「机制 → 技能 → 卡牌」顺序核对：先过 M（机制），再过 C/D（技能与关键词），最后过 A/B/E/F/G（卡牌与平衡）。
 
@@ -14,9 +14,10 @@
 | 0.2 | 是否给出 2–3 个可比较方向，并通过四维、曲线、流派、反制检查？ | `design-direction-review.md` I4–I10 |
 | 0.3 | 是否给出明确推荐与评审请求？ | `design-direction-review.md` I10 |
 | 0.4 | 是否在评审前停下，没有输出完整 front matter、技能实例与科普背书全文？ | `design-direction-review.md` I11 |
-| 0.5 | 方向提案是否已写入 `.yongchun/card-skill-design/<输入摘要>.md` 并标「待评审」？ | `workflow.md` §7 |
+| 0.5 | 方向提案是否已写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md` 并标「待评审」？ | `workflow.md` §7 |
 | 0.6 | 文件名是否为输入文本摘要、已去泛词并清理非法字符？ | `workflow.md` §7.2 |
-| 0.7 | 方向是否按「机制 → 技能 → 卡牌」分层描述？ | `design-direction-review.md` I12 |
+| 0.7 | 方向是否按请求层描述（组合请求按机制 → 技能 → 卡牌分层）？ | `design-direction-review.md` I12 |
+| 0.8 | 输出层是否与请求一致（只要机制/技能/卡牌时不强行补全无关层）？ | `workflow.md` §5.0 |
 
 ## A. 卡牌字段
 
