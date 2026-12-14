@@ -14,7 +14,7 @@
 | 0.2 | 是否给出 2–3 个可比较方向，并通过四维、曲线、流派、反制检查？ | `design-direction-review.md` I4–I10 |
 | 0.3 | 是否给出明确推荐与评审请求？ | `design-direction-review.md` I10 |
 | 0.4 | 是否在评审前停下，没有输出完整 front matter、技能实例与科普背书全文？ | `design-direction-review.md` I11 |
-| 0.5 | 方向提案是否已写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md` 并标「待评审」？ | `workflow.md` §7 |
+| 0.5 | 方向提案是否已写入 `.yongchun/card-skill-mechanic-design/<输入摘要>.md` 并标「待评审」？ | `workflow.md` §7 |
 | 0.6 | 文件名是否为输入文本摘要、已去泛词并清理非法字符？ | `workflow.md` §7.2 |
 | 0.7 | 方向是否按请求层描述（组合请求按机制 → 技能 → 卡牌分层）？ | `design-direction-review.md` I12 |
 | 0.8 | 输出层是否与请求一致（只要机制/技能/卡牌时不强行补全无关层）？ | `workflow.md` §5.0 |

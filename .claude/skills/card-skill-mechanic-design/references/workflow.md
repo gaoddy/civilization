@@ -405,7 +405,7 @@ text_golden: <金色文案模板，可选>
   - 分布约束与具名卡签名。
   - 模板调用参数与渲染文案一致。
   - 四维评估与题材对应是否齐全。
-  - 方案是否写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md`，阶段状态是否正确。
+  - 方案是否写入 `.yongchun/card-skill-mechanic-design/<输入摘要>.md`，阶段状态是否正确。
   - 输出层是否与请求一致，未强行补全无关层，依赖层已写明。
 
 详细方案末尾固定写：
@@ -418,7 +418,7 @@ text_golden: <金色文案模板，可选>
 
 ### 7.1 落点
 
-- 方向提案与详细方案统一写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md`。
+- 方向提案与详细方案统一写入 `.yongchun/card-skill-mechanic-design/<输入摘要>.md`。
 - 目录取主仓库根目录：`dirname "$(git rev-parse --git-common-dir)"`（worktree 内也指向主仓库，不是 `--show-toplevel`），不存在时先创建；`.yongchun/` 已整体忽略，不提交。
 - 同一输入始终复用同一文件：方向阶段写入并标注「待评审」；用户确认后在选定方向下追加详细方案并标注「已确认」，不新建第二份文件。
 - 只有用户明确要求把方案提交进 `docs/content-backlog/` 时才写该目录并更新 `README.md` 索引；默认不再写。

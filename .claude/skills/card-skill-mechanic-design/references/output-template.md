@@ -2,7 +2,7 @@
 
 按输入类型选用对应模板。模板中的 `<...>` 是占位符；交付时替换为实际内容，不保留占位符。
 
-**所有模板都写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md`**，文件名取输入文本的摘要，规则见 `workflow.md` §7。方向提案写入后标「待评审」，确认后在选定方向下追加详细方案并标「已确认」。
+**所有模板都写入 `.yongchun/card-skill-mechanic-design/<输入摘要>.md`**，文件名取输入文本的摘要，规则见 `workflow.md` §7。方向提案写入后标「待评审」，确认后在选定方向下追加详细方案并标「已确认」。
 
 **可单独生成任一层**：只要机制用第 5 节，只要技能用第 3 节，只要卡牌用第 1/2 节；其余层只写依赖。三层组合时按「机制 → 技能 → 卡牌」的顺序写（第 5 → 3 → 1/2 节）。
 
@@ -455,7 +455,7 @@ template: <template-id>(<参数=值>)
 | 分布约束 | 通过 / 风险 | <说明> |
 | 具名卡签名 | 通过 / 风险 / 不适用 | <说明> |
 | 模板调用与文案一致 | 通过 / 风险 | <说明> |
-| 文档落点 | 通过 / 风险 | <`.yongchun/mechanic-skill-card-design/<摘要>.md` 与阶段状态> |
+| 文档落点 | 通过 / 风险 | <`.yongchun/card-skill-mechanic-design/<摘要>.md` 与阶段状态> |
 
 ### 已核对
 
@@ -467,7 +467,7 @@ template: <template-id>(<参数=值>)
 
 ### 下一步
 
-- [ ] 方案已写入 `.yongchun/mechanic-skill-card-design/<输入摘要>.md`
+- [ ] 方案已写入 `.yongchun/card-skill-mechanic-design/<输入摘要>.md`
 - [ ] 确认后落库：写实体文档并运行 `python3 scripts/validate_docs.py`
 - [ ] 机制方案确认后回写对应规范文档（`keywords-and-mechanics.md` 等）
 - [ ] 先做小范围试玩或模拟评估
