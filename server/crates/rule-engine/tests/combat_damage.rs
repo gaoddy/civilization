@@ -306,11 +306,11 @@ fn reborn_revives_current_to_one_beyond_layers() {
     );
 }
 
-/// 6) 战后持久棋盘：存活随从满血写在 `current`，战斗内临时层不写回。
+/// 6) 战后持久棋盘：存活随从满血写在 `current`，永久层写回、临时层不写回。
 #[test]
 fn combat_write_back_restores_full_health() {
     let mut catalog = test_catalog();
-    // 战斗开始给自身叠加永久与回合层，验证这些战斗内临时层不会写回；
+    // 战斗开始给自身叠加永久与回合层，验证永久层写回、临时层不写回；
     // 同时让幸存者在战斗中真实掉 2 点生命，确保战后满血不是「本来就没掉血」。
     add_effect_card(
         &mut catalog,
@@ -342,7 +342,7 @@ fn combat_write_back_restores_full_health() {
         .board
         .push(minion(&engine.catalog, 2, "weakling"));
 
-    // 战前已有成长层：战后应按 `initial + growth` 满血。
+    // 战前已有成长层：战后应按 `initial + growth + permanent` 满血。
     state.players[0].board[0].stats.attack.add_growth(1);
     state.players[0].board[0].stats.health.add_growth(2);
     // 战斗只作用于克隆，持久实例不会因战斗扣血；这里先扣 2 点，让写回的
@@ -356,14 +356,18 @@ fn combat_write_back_restores_full_health() {
     let health = &state.players[0].board[0].stats.health;
     assert_eq!(health.initial, 5);
     assert_eq!(health.growth, 2);
-    assert_eq!(health.current, 7, "存活随从战后满血 = initial + growth");
+    assert_eq!(health.permanent, 5, "战斗内永久层应写回");
+    assert_eq!(
+        health.current, 12,
+        "存活随从战后满血 = initial + growth + permanent"
+    );
     assert_eq!(health.damage(), 0, "战斗伤害不写回");
     assert_eq!(health.turn, 0, "战斗内回合层不写回");
-    assert_eq!(health.permanent, 0, "战斗内永久层不写回");
     assert_eq!(health.aura, 0, "光环折叠不写回");
     let attack = &state.players[0].board[0].stats.attack;
     assert_eq!(attack.turn, 0);
-    assert_eq!(attack.permanent, 0);
+    assert_eq!(attack.permanent, 5, "战斗内永久攻击层应写回");
+    assert_eq!(attack.current, 11);
     assert_eq!(attack.aura, 0);
 }
 

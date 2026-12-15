@@ -12,7 +12,8 @@ use rule_engine::combat::{CombatLog, CombatSetup, simulate_with};
 use rule_engine::data::{Card, CardType, Playstyle, Skill};
 use rule_engine::engine::Engine;
 use rule_engine::rng::RngStreams;
-use rule_engine::state::{InstanceId, MinionInstance, Seat};
+use rule_engine::settle::Pairing;
+use rule_engine::state::{InstanceId, MinionInstance, Phase, Seat};
 
 fn add_card(
     engine: &mut Engine,
@@ -341,6 +342,39 @@ fn friendly_death_trigger_decomposes_dead_ally() {
         final_minion(&log, 1).stats.health.permanent,
         3,
         "友方死亡触发分解，取死者基础生命"
+    );
+}
+
+#[test]
+fn soul_collector_decompose_persists_after_combat() {
+    let (mut engine, mut state) = setup_with_gold(31);
+    add_card(&mut engine, "martyr", 0, 4, &[(Some("taunt"), "[]")]);
+    add_card(&mut engine, "executioner", 2, 30, &[]);
+    state.players[0].board = vec![
+        minion(&engine.catalog, 1, "soul-collector"),
+        minion(&engine.catalog, 2, "martyr"),
+    ];
+    state.players[1].board = vec![minion(&engine.catalog, 3, "executioner")];
+    state.phase = Phase::Combat;
+    state.turn = 2;
+    state.first_seat = 1;
+    state.last_winner = None;
+    state.pairings = vec![Pairing {
+        a: 0,
+        b: 1,
+        ghost: None,
+    }];
+
+    engine.resolve_combat(&mut state).expect("战斗结算应成功");
+
+    let stored = &state.players[0].board[0];
+    assert_eq!(
+        stored.stats.health.permanent, 34,
+        "友方死亡 +4 与击杀 +30 都应写入持久棋盘的永久层"
+    );
+    assert_eq!(
+        stored.stats.health.current, 50,
+        "结算后当前生命应包含战斗内获得的永久生命"
     );
 }
 

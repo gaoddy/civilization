@@ -338,7 +338,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 视图 `MinionStatsView.sources` 由 `view::stat_source_views` 生成：`Growth` 与 `Permanent` 合并为 `Permanent` 层，同 `(kind, card_id, skill_id)` 再求和；攻防双 0 的来源不输出，某层聚合值为 0 时整层来源都不输出；排序为层序 `Aura → Permanent → Turn`，层内按 `|attack| + |health|` 降序，再按 `card_id`、`skill_id`、`kind` 升序。`kind` 升序取 `StatSourceKindView` 的枚举声明序（`Card` → `Evolve` → `Breed` → `Contagion` → `Revive` → `Recall` → `CombatGrowth` → `AuraFloor` → `Unknown`），不是字符串字典序。`stats_breakdown` 用 `debug_assert_eq!` 断言每层来源和等于对应聚合层。
 - 协议 `MinionStats.sources` 为必填数组，元素 `MinionStatSource` 字段为 `layer` / `kind` / `cardId` / `skillId` / `attack` / `health`；`layer` 枚举 `aura` / `permanent` / `turn`，`kind` 枚举 `card` / `evolve` / `breed` / `contagion` / `revive` / `recall` / `combat_growth` / `aura_floor` / `unknown`，`cardId` / `skillId` 为 `string | null`，攻防可为负。`room-service::view::to_protocol` 逐项映射，战斗报告的 `board_minion_from` 复用同一映射。
 - 光环来源由 `GameState.aura_sources: BTreeMap<InstanceId, Vec<AuraSource>>` 提供，与 `state.auras` 由 `recompute_auras` / `recompute_auras_for` 成对重算；逐来源按来源卡 id 合并，英雄光环使用英雄卡 id，卡表缺失时为空串。`fold_auras` 把 Aura 层来源整体替换进折叠克隆的账本，持久实例的 `aura` 层与 Aura 来源始终为空；触发「光环失效不致死」夹紧时，差额并入生命增量最负的来源（同值按卡 id 升序），没有负向来源时追加一条 `System(AuraFloor)`，保证来源之和等于聚合层。
-- 回手与战斗成长：战斗回手时清除临时层与 Aura 来源，保留成长数值但把成长来源整体替换为一条 `System(Recall)`，不再保留原始成长来源卡；`write_back_persistent` 保留持久棋盘原有的成长来源，只把 `updated.growth - stored.growth` 的差值补记为一条 `System(CombatGrowth)`，战斗克隆里的技能级来源只留在快照、不回写持久棋盘。
+- 回手与战斗成长：战斗回手时清除临时层与 Aura 来源，保留成长数值但把成长来源整体替换为一条 `System(Recall)`，不再保留原始成长来源卡；`write_back_persistent` 保留持久棋盘原有的成长与永久来源，把 `updated.growth - stored.growth` 与 `updated.permanent - stored.permanent` 的差值分别补记为对应层的 `System(CombatGrowth)`，战斗克隆里的技能级来源只留在快照、不回写持久棋盘。
 
 ## 10. 战斗伤害、复生与快照
 
@@ -352,7 +352,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 复生直接调用 `MinionStats::revive_to(1)`，把 `current` 置为 1，允许大于层和；这是 `current` 正向偏离层和的唯一入口，不复用 `apply_damage`。
 - `SideBoard` 不再持有独立生命数组，战斗内所有当前生命读写都落在 `stats.health.current`。
 - `CombatLog` 除动作序列外记录与动作同序同长的 `states`：每条动作执行后受影响随从的快照 `MinionSnapshot { instance_id, attack, health, alive }`——`attack` 只记录主动攻击这一条，带攻方与受方两个快照，反击伤害已并入快照（不再单独记录反击动作）；`death`/`reborn`/`contagion`/`summon` 各带一个。`CombatLog.stalemate` 标记无伤害僵局；为真时 `winner` 为空，结算层判平。召唤动作 `CombatAction::Summon { minion, card_id, golden, seat, position }` 记录插入位置，`position` 是该随从在存活随从序列中的下标（阵亡条目不计数，上界由 `board_slots` 决定），召唤物不在战前快照中，位置只从该字段读取；它的那条快照带召唤瞬间的实际攻防（含光环折叠与战斗内加成），房间服务用它填展示数值。
-- 战后 `write_back_persistent`（`server/crates/rule-engine/src/settle.rs`）只回写 `contagion` 与 `stats.*.growth`；持久棋盘上的随从按层和重算当前值（满血进入下一回合），死亡不改变持久棋盘，战斗伤害、回合效果与光环都不回写。
+- 战后 `write_back_persistent`（`server/crates/rule-engine/src/settle.rs`）回写 `contagion` 与 `stats.*.growth`、`stats.*.permanent`；持久棋盘上的随从按层和重算当前值（满血进入下一回合），死亡不改变持久棋盘，战斗伤害、回合效果与光环都不回写。
 - 进入结算时 `clear_combat_duration` 调用 `clear_turn` 清除攻防的 `turn` 层，同时保留 `granted` 的时长清理与禁攻规则。
 - 幽灵战（`settle.rs::resolve_ghost`）的幽灵来自 `state.ranking`（全部出局者，最近出局在前）：每回合用 `Stream::Matchmaking` 随机抽一名，可能连续抽到同一人；没有出局者时幽灵为空阵容，落单座位仍产生配对与战报。幽灵取其最终棋盘（死亡时的真实数值，保留成长与永久增益），并按幽灵自己的光环来源（`player_auras`）折叠一次；不结算英雄被动、不产生手牌、不写回牌池与持久棋盘。若幽灵与己方棋盘实例编号重号，`renumber_ghost` 只在本次模拟的克隆上改号。双方同回合清场或双方都无伤害来源时判平局；幽灵获胜时落单座位按伤害公式扣血，落单座位获胜时计入 `last_won`/`last_winner`。
 - 光环只经 `fold_auras` 折叠进克隆：把 `state.auras` 的派生值写入克隆的 `aura` 层并保留「光环失效不致死」的夹紧，持久实例的 `aura` 层始终为 0。
@@ -367,6 +367,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 - 商店协同关系策略的基线重定（R-SYS-RULE-069，2026-12-10）：默认 `most_relevant` 改变商店内容与机器人买牌路径，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十五次重定）。`Catalog::from_json` 默认不加载关系表，`rule-engine`、`ai-train` 与既有测试夹具的商店行为不变；关系表只由 `sim::embedded_catalog` 与房间服务加载。
 - 吸收机制的基线重定（R-SYS-RULE-071，2026-12-11）：关键词位图扩到 17 位，新增 5 个吸收技能并为 16 张现有卡追加吸收技能；合并后的 `seed-1-games-20.json` 与 `sim_regression.rs` 哈希、`ai-core/tests/encoding.rs` 金标准（`0x0e6a_026d_f1b7_eaa8`）与 `relations.json` 按实测重生成。
 - 瘟疫链式传播的基线重定（R-SYS-RULE-070，2026-12-10）：新增 `ChainSpread` 原语与 `chain` 选取，进击从受击目标、亡语从死亡随从右侧沿同一行向右逐跳叠层并造成伤害或永久加攻；`Filter` 新增 `exclude`，DSL 写作 `!key=value`。4 张卡的技能替换改变技能索引与战斗随机流消耗，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，合并 16 张学科效果牌后，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十七次重定）；`ai-core/tests/encoding.rs` 的观察编码金标准重定为 `0x2226_0735_2fa3_fc78`。链式传播只写 `ContagionApplied` 动作，不新增视图字段。
+- 战斗内永久属性回写的基线重定（2026-12-16）：`write_back_persistent` 除成长层外同时回写战斗内产生的永久层增量（分解、复苏、吞噬与 `duration=permanent` 修正等），持久随从按层和恢复满血；后续战斗数值与机器人路径改变，`sim/tests/golden/seed-1-games-20.json` 的 `games[]` 与顶层 `hashes` 按实测重生成，`sim_regression.rs` 的 seed 7 / seed 11 最终哈希与事件哈希同步重定（第四十八次重定）。
 - 关键词编码：光环关键词存 `KeywordSet` 位图，`hash.rs` 经 `names()` 输出排序后的原文逐条写入；随从的 `granted` 仍按 `(关键词原文, 时长)` 逐条写入。战斗内部的位图判定与层数累加不改变哈希口径，因此关键词位图化不改变既有日志与黄金基线的哈希。
 
 ### 10.1 伤害来源与击杀归属

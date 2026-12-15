@@ -1200,9 +1200,9 @@ fn player_mut(state: &mut GameState, seat: Seat) -> Option<&mut PlayerState> {
 
 /// 把战斗结束时的克隆中需要持久化的字段写回存储随从（按 `instance_id` 匹配）。
 ///
-/// 只写传染层数与成长层；回写后按分层重算 `current`（携带持久实例自身的
-/// 永久与回合层，但不携带战斗伤害与光环）。授予关键词、护盾/复生等战斗标记
-/// 保持原样。
+/// 写回传染层数、成长层与永久层增量；回写后按分层重算 `current`（携带持久
+/// 实例自身的永久与回合层，但不携带战斗伤害与光环）。授予关键词、护盾/复生
+/// 等战斗标记保持原样。
 fn write_back_persistent(
     catalog: &Catalog,
     state: &mut GameState,
@@ -1258,6 +1258,16 @@ fn write_back_persistent(
                 .health
                 .growth
                 .saturating_sub(stored.stats.health.growth);
+            let permanent_attack_delta = updated
+                .stats
+                .attack
+                .permanent
+                .saturating_sub(stored.stats.attack.permanent);
+            let permanent_health_delta = updated
+                .stats
+                .health
+                .permanent
+                .saturating_sub(stored.stats.health.permanent);
             // 吸收的成长来源单独保留，其余战斗内成长合并为一条「战斗成长」。
             let mut carried_attack: i32 = 0;
             let mut carried_health: i32 = 0;
@@ -1289,11 +1299,19 @@ fn write_back_persistent(
             }
             stored.stats.attack.add_growth(attack_delta);
             stored.stats.health.add_growth(health_delta);
+            stored.stats.attack.add_permanent(permanent_attack_delta);
+            stored.stats.health.add_permanent(permanent_health_delta);
             stored.record_stat_source(
                 StatSourceLayer::Growth,
                 StatSourceOrigin::System(StatSystemSource::CombatGrowth),
                 attack_delta.saturating_sub(carried_attack),
                 health_delta.saturating_sub(carried_health),
+            );
+            stored.record_stat_source(
+                StatSourceLayer::Permanent,
+                StatSourceOrigin::System(StatSystemSource::CombatGrowth),
+                permanent_attack_delta,
+                permanent_health_delta,
             );
             for (origin, attack, health) in absorbed {
                 stored.record_stat_source(StatSourceLayer::Growth, origin, attack, health);
