@@ -2,9 +2,12 @@
 //!
 //! 只读训练页状态并派发 Action，不做副作用。
 
-use crate::rattune_ui::controls::RattuneButtonContent;
+use crate::rattune_ui::controls::{
+    RattuneButtonContent, RattuneButtonSpec, RattuneControlSize, RattunePrimaryButtonContent,
+};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::interactive::RattuneControlSpec;
+use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use crate::rune::{El, col, row, text};
 use rattune_app::RattuneAppHost;
@@ -46,79 +49,126 @@ pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
 }
 
 /// 抽屉标题栏：左取消、中标题、右「参数说明」与主按钮「启动训练」。
+///
+/// 栏内整块区域由 `custom_top_bar` 交给内容闭包；左右槽等宽以保持标题居中。
 fn sheet_bar(state: &AppState) -> El {
     let help_open = state.train().form().help_open();
-    navigation::custom_top_bar(
-        SHEET_TITLE,
-        Some(navigation::RattuneTopBarAction::new(
-            "取消",
-            |host: &mut RattuneAppHost<AppState>| {
-                dispatch(host, Action::CloseStartSheet);
-            },
-        )),
-        vec![
-            navigation::RattuneTopBarAction::new(
-                SHEET_HELP,
-                |host: &mut RattuneAppHost<AppState>| {
-                    dispatch(host, Action::ToggleHelp);
-                },
-            ),
-            navigation::RattuneTopBarAction::new(
-                SHEET_TITLE,
-                |host: &mut RattuneAppHost<AppState>| {
-                    dispatch(host, Action::StartRun);
-                },
-            ),
-        ],
-        move |action| {
-            if action.label == SHEET_TITLE {
-                SheetBarFace::Primary {
-                    label: action.label.clone(),
-                }
-            } else {
-                SheetBarFace::Plain {
-                    label: action.label.clone(),
-                    active: action.label == SHEET_HELP && help_open,
-                }
-            }
+    navigation::custom_top_bar(move || {
+        let t = RattuneTokens::current();
+        row()
+            .w_full()
+            .h_full()
+            .px(t.space.md)
+            .gap(t.space.sm)
+            .center_y()
+            .role("toolbar")
+            .label(SHEET_TITLE)
+            .child(
+                row()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .h_full()
+                    .center_y()
+                    .justify_start()
+                    .child(plain_action(
+                        "取消",
+                        false,
+                        |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::CloseStartSheet);
+                        },
+                    )),
+            )
+            .child(
+                typography::text_with(
+                    SHEET_TITLE,
+                    RattuneTextOptions::new().role(RattuneTextRole::Title),
+                )
+                .max_lines(1),
+            )
+            .child(
+                row()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .h_full()
+                    .center_y()
+                    .justify_end()
+                    .gap(t.space.xs)
+                    .child(plain_action(
+                        SHEET_HELP,
+                        help_open,
+                        |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::ToggleHelp);
+                        },
+                    ))
+                    .child(primary_action(
+                        SHEET_TITLE,
+                        |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::StartRun);
+                        },
+                    )),
+            )
+    })
+}
+
+/// 标题栏普通文字入口：无底色描边，开启态用主色。
+fn plain_action(
+    label: &str,
+    selected: bool,
+    on_press: impl Fn(&mut RattuneAppHost<AppState>) + 'static,
+) -> El {
+    controls::custom_button(
+        RattuneButtonSpec {
+            disabled: false,
+            selected,
         },
+        label,
+        PlainActionContent {
+            label: label.to_string(),
+        },
+        Some(on_press),
     )
 }
 
-/// 标题栏入口外观：普通文字入口按开启态着色，主操作使用主按钮。
-enum SheetBarFace {
-    Plain { label: String, active: bool },
-    Primary { label: String },
+/// 标题栏主操作入口：主按钮外观，紧凑尺寸。
+fn primary_action(label: &str, on_press: impl Fn(&mut RattuneAppHost<AppState>) + 'static) -> El {
+    controls::custom_button(
+        RattuneButtonSpec {
+            disabled: false,
+            selected: false,
+        },
+        label,
+        RattunePrimaryButtonContent {
+            text: label.to_string(),
+            icon: None,
+            size: RattuneControlSize::Compact,
+        },
+        Some(on_press),
+    )
 }
 
-impl RattuneButtonContent for SheetBarFace {
+/// 普通文字入口外观：无底色、无描边；开启时用主色。
+struct PlainActionContent {
+    label: String,
+}
+
+impl RattuneButtonContent for PlainActionContent {
     fn render(&self, spec: &RattuneControlSpec) -> El {
-        match self {
-            Self::Primary { label } => controls::RattunePrimaryButtonContent {
-                text: label.clone(),
-                icon: None,
-                size: controls::RattuneControlSize::Compact,
-            }
-            .render(spec),
-            Self::Plain { label, active } => {
-                let t = RattuneTokens::current();
-                row()
-                    .min_h(t.size.touch)
-                    .px(t.space.sm)
-                    .center_y()
-                    .radius(t.comp.button_radius)
-                    .child(
-                        text(label.clone())
-                            .font(t.text.label)
-                            .color(if *active {
-                                t.color.accent
-                            } else {
-                                t.color.muted
-                            })
-                            .a11y_hidden(),
-                    )
-            }
-        }
+        let t = RattuneTokens::current();
+        row()
+            .min_h(t.size.touch)
+            .px(t.space.sm)
+            .center_y()
+            .radius(t.comp.button_radius)
+            .child(
+                text(self.label.clone())
+                    .font(t.text.label)
+                    .color(if spec.selected {
+                        t.color.accent
+                    } else {
+                        t.color.muted
+                    })
+                    .a11y_hidden(),
+            )
     }
 }
 
