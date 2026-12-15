@@ -55,7 +55,7 @@
 | `R-SYS-SRV-023` | 赛季 | 待确认 | v0.3 | 1 项 | [system-season.md](system-season.md) |
 | `R-SYS-DATA-024` | 剧情模式第一章 | 已确认 | 待定 | 1 项 | [system-story-chapter-one.md](system-story-chapter-one.md) |
 | `R-SYS-DATA-025` | 关卡编辑器与剧情文本 | 待确认 | 待定 | 1 项 | [system-level-editor.md](system-level-editor.md) |
-| `R-SYS-SRV-026` | 观战与赛事 | 待确认 | 待定 | 2 项 | [system-spectating-events.md](system-spectating-events.md) |
+| `R-SYS-SRV-026` | 观战与赛事 | 已确认 | v0.2 | 3 项 | [system-spectating-events.md](system-spectating-events.md) |
 | `R-SYS-SRV-027` | 每日种子局与排行榜 | 待确认 | 待定 | 1 项 | [system-daily-seed-leaderboard.md](system-daily-seed-leaderboard.md) |
 | `R-SYS-RULE-028` | 单人模式与难度递进 | 待确认 | 待定 | 1 项 | [system-single-player-difficulty.md](system-single-player-difficulty.md) |
 | `R-SYS-SRV-029` | 局外解锁与教学局 | 待确认 | 待定 | 1 项 | [system-meta-unlock-tutorial.md](system-meta-unlock-tutorial.md) |
