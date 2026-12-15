@@ -1,9 +1,10 @@
 //! 势函数 Φ 的可切换实现。
 //!
 //! 八人完整对局训练用 `γΦ(s') − Φ(s)` 塑形奖励。学习型取棋盘估值价值头的棋盘强度读数
-//! 并压缩到 `[-1, 1]`；规则型取观测棋盘槽卡牌规则价值的均值（同样落在 `[-1, 1]`）。
+//! 并压缩到 `[-1, 1]`；规则型取观测棋盘槽卡牌规则价值的均值（同样落在 `[-1, 1]`）；
+//! 增强型在棋盘之外加入手牌与可购商店的正价值，并扣减闲置金币惩罚。
 //!
-//! 两种实现都做尺度归一化：终局名次奖励是 `[0, 1]`，未归一化的 Φ 会让
+//! 各实现都做尺度归一化：终局名次奖励是 `[0, 1]`，未归一化的 Φ 会让
 //! `γΦ(s') − Φ(s)` 的量级压过真实奖励，虽然不改变最优策略，但会放大方差并干扰
 //! 熵与探索。缩放是单调变换，仍是合法势函数。
 
@@ -64,6 +65,85 @@ impl Shaping for RuleShaping {
     }
 }
 
+/// 增强规则型四面势的权重：棋盘 0.60、手牌 0.15、可购商店 0.15、闲置金币惩罚 0.10。
+///
+/// 绝对值之和为 1，各分量都在 `[-1, 1]` 内，因此 Φ 整个落在 `[-1, 1]`。
+pub const ENHANCED_BOARD_WEIGHT: f32 = 0.60;
+pub const ENHANCED_HAND_WEIGHT: f32 = 0.15;
+pub const ENHANCED_SHOP_WEIGHT: f32 = 0.15;
+pub const ENHANCED_GOLD_WEIGHT: f32 = 0.10;
+
+/// 增强规则型势函数：棋盘 + 手牌 + 可购商店正价值 − 闲置金币。
+///
+/// 各分量口径：
+/// - 棋盘：棋盘槽 `value` 均值（与规则型相同）；
+/// - 手牌：手牌槽 `max(value, 0)` 均值，空格为 0；
+/// - 商店：`shop_buyable[i] * max(shop[i].value, 0)` 对全部商店槽求均值，
+///   不可购买或空槽为 0；
+/// - 闲置金币：`(gold / 10).clamp(0, 1) * (1 - clamp(手牌 + 商店, 0, 1))`。
+///
+/// 手牌与商店的正价值抬高势，有金币却缺少可用手牌/可购牌时扣势。这样在棋盘已满、
+/// 手牌打不出、手里还有金币的局面里，刷新出更好商店会提高势；花掉金币也会减少闲置
+/// 惩罚，给「刷新找效果牌」提供正向势差。
+pub struct EnhancedShaping;
+
+impl Shaping for EnhancedShaping {
+    fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
+        let board = mean_board(obs);
+        let hand = mean_positive(&obs.hand);
+        let shop = mean_shop(obs);
+        let gold_norm = (f32::from(obs.gold) / 10.0).clamp(0.0, 1.0);
+        let options = (hand + shop).clamp(0.0, 1.0);
+        let idle_gold = gold_norm * (1.0 - options);
+        Ok(ENHANCED_BOARD_WEIGHT * board
+            + ENHANCED_HAND_WEIGHT * hand
+            + ENHANCED_SHOP_WEIGHT * shop
+            - ENHANCED_GOLD_WEIGHT * idle_gold)
+    }
+
+    fn uses_unablated_observation(&self) -> bool {
+        true
+    }
+}
+
+fn mean_board(obs: &Observation) -> f32 {
+    if obs.board.is_empty() {
+        return 0.0;
+    }
+    obs.board.iter().map(|slot| slot.value).sum::<f32>() / obs.board.len() as f32
+}
+
+fn mean_positive(slots: &[ai_core::Slot]) -> f32 {
+    if slots.is_empty() {
+        return 0.0;
+    }
+    slots
+        .iter()
+        .map(|slot| slot.value.clamp(0.0, 1.0))
+        .sum::<f32>()
+        / slots.len() as f32
+}
+
+fn mean_shop(obs: &Observation) -> f32 {
+    if obs.shop.is_empty() {
+        return 0.0;
+    }
+    obs.shop
+        .iter()
+        .enumerate()
+        .map(|(index, slot)| {
+            let buyable = obs
+                .shop_buyable
+                .get(index)
+                .copied()
+                .unwrap_or(0.0)
+                .clamp(0.0, 1.0);
+            buyable * slot.value.clamp(0.0, 1.0)
+        })
+        .sum::<f32>()
+        / obs.shop.len() as f32
+}
+
 /// 不塑形：学习型缺少棋盘估值权重时的占位，势恒为 0。
 ///
 /// 保持迁移前「没有棋盘估值权重就关闭塑形」的数值口径，而不是静默换成规则型。
@@ -86,14 +166,17 @@ pub enum ShapingKind {
     /// 规则型：棋盘槽卡牌价值均值，默认口径。
     #[default]
     Rule,
+    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币。
+    Enhanced,
 }
 
 impl ShapingKind {
-    /// 解析命令行取值；只接受 `learned` / `rule`。
+    /// 解析命令行取值；只接受 `learned` / `rule` / `enhanced`。
     pub fn parse(value: &str) -> Option<Self> {
         match value {
             "learned" => Some(Self::Learned),
             "rule" => Some(Self::Rule),
+            "enhanced" => Some(Self::Enhanced),
             _ => None,
         }
     }
@@ -102,13 +185,14 @@ impl ShapingKind {
         match self {
             Self::Learned => "learned",
             Self::Rule => "rule",
+            Self::Enhanced => "enhanced",
         }
     }
 }
 
 /// 按配置选一个塑形器。
 ///
-/// 学习型没有权重时返回 [`NoShaping`]；规则型不依赖权重。
+/// 学习型没有权重时返回 [`NoShaping`]；规则型与增强型不依赖权重。
 pub fn select<'a>(
     kind: ShapingKind,
     weights: Option<&'a Weights>,
@@ -120,6 +204,7 @@ pub fn select<'a>(
             None => Box::new(NoShaping),
         },
         ShapingKind::Rule => Box::new(RuleShaping),
+        ShapingKind::Enhanced => Box::new(EnhancedShaping),
     }
 }
 
@@ -301,8 +386,137 @@ mod tests {
         assert_eq!(ShapingKind::default(), ShapingKind::Rule);
         assert_eq!(ShapingKind::parse("learned"), Some(ShapingKind::Learned));
         assert_eq!(ShapingKind::parse("rule"), Some(ShapingKind::Rule));
+        assert_eq!(ShapingKind::parse("enhanced"), Some(ShapingKind::Enhanced));
         assert_eq!(ShapingKind::parse("bogus"), None);
         assert_eq!(ShapingKind::Learned.as_str(), "learned");
         assert_eq!(ShapingKind::Rule.as_str(), "rule");
+        assert_eq!(ShapingKind::Enhanced.as_str(), "enhanced");
+    }
+
+    fn enhanced_fixture() -> Observation {
+        let mut obs = Observation::default();
+        obs.board[0].value = 0.5;
+        obs.hand[0].value = 0.8;
+        obs.shop[0].value = 0.6;
+        obs.shop_buyable[0] = 1.0;
+        obs.gold = 4;
+        obs
+    }
+
+    #[test]
+    fn enhanced_shaping_matches_weighted_formula() {
+        let obs = enhanced_fixture();
+        let board = 0.5 / obs.board.len() as f32;
+        let hand = 0.8 / obs.hand.len() as f32;
+        let shop = 0.6 / obs.shop.len() as f32;
+        let options = (hand + shop).clamp(0.0, 1.0);
+        let idle_gold = (4.0 / 10.0) * (1.0 - options);
+        let expected = ENHANCED_BOARD_WEIGHT * board
+            + ENHANCED_HAND_WEIGHT * hand
+            + ENHANCED_SHOP_WEIGHT * shop
+            - ENHANCED_GOLD_WEIGHT * idle_gold;
+        let potential = EnhancedShaping.potential(&obs).expect("增强势");
+        assert!(
+            (potential - expected).abs() < 1e-6,
+            "增强势应为 {expected}，实际 {potential}"
+        );
+    }
+
+    #[test]
+    fn enhanced_shaping_rewards_refresh_from_bad_shop_with_idle_gold() {
+        let mut before = Observation::default();
+        before.board[0].valid = 1.0;
+        before.board[0].value = 0.4;
+        before.shop[0].valid = 1.0;
+        before.shop[0].value = 0.1;
+        before.shop_buyable[0] = 1.0;
+        before.gold = 5;
+        let mut after = before;
+        after.gold = 4;
+        after.shop[0].value = 0.8;
+        let before_potential = EnhancedShaping.potential(&before).expect("刷新前势");
+        let after_potential = EnhancedShaping.potential(&after).expect("刷新后势");
+        assert!(
+            after_potential > before_potential,
+            "刷新找到更好商店应提高势：{before_potential} -> {after_potential}"
+        );
+    }
+
+    #[test]
+    fn enhanced_shaping_penalizes_idle_gold_when_no_options() {
+        let poor = Observation::default();
+        let mut rich = poor;
+        rich.gold = 5;
+        let poor_potential = EnhancedShaping.potential(&poor).expect("无金币势");
+        let rich_potential = EnhancedShaping.potential(&rich).expect("闲置金币势");
+        assert!(
+            rich_potential < poor_potential,
+            "没有可用手牌或商店时，闲置金币应扣势：{poor_potential} vs {rich_potential}"
+        );
+        assert!(
+            (poor_potential - rich_potential - ENHANCED_GOLD_WEIGHT * 0.5).abs() < 1e-6,
+            "闲置金币扣势口径不符"
+        );
+    }
+
+    #[test]
+    fn enhanced_shaping_gold_penalty_disappears_with_options() {
+        let mut obs = Observation::default();
+        for slot in &mut obs.shop {
+            slot.value = 1.0;
+        }
+        for buyable in &mut obs.shop_buyable {
+            *buyable = 1.0;
+        }
+        let mut rich = obs;
+        rich.gold = 10;
+        let poor_potential = EnhancedShaping.potential(&obs).expect("无金币势");
+        let rich_potential = EnhancedShaping.potential(&rich).expect("有金币势");
+        assert!(
+            (poor_potential - rich_potential).abs() < 1e-6,
+            "商店可购选项充足时不应再扣闲置金币：{poor_potential} vs {rich_potential}"
+        );
+    }
+
+    #[test]
+    fn enhanced_shaping_stays_within_unit_range() {
+        let mut low = Observation::default();
+        for slot in &mut low.board {
+            slot.value = -1.0;
+        }
+        low.gold = 10;
+        let low_potential = EnhancedShaping.potential(&low).expect("最低势");
+        assert!(
+            low_potential.abs() <= 1.0 + 1e-6,
+            "增强势下限应在 [-1, 1]，实际 {low_potential}"
+        );
+
+        let mut high = Observation::default();
+        for slot in &mut high.board {
+            slot.value = 1.0;
+        }
+        for slot in &mut high.hand {
+            slot.value = 1.0;
+        }
+        for slot in &mut high.shop {
+            slot.value = 1.0;
+        }
+        for buyable in &mut high.shop_buyable {
+            *buyable = 1.0;
+        }
+        let high_potential = EnhancedShaping.potential(&high).expect("最高势");
+        assert!(
+            high_potential.abs() <= 1.0 + 1e-6,
+            "增强势上限应在 [-1, 1]，实际 {high_potential}"
+        );
+    }
+
+    #[test]
+    fn enhanced_shaping_needs_no_weights_and_reads_unablated_obs() {
+        let cfg = small_cfg();
+        let shaping = select(ShapingKind::Enhanced, None, &cfg);
+        assert!(shaping.uses_unablated_observation());
+        let potential = shaping.potential(&enhanced_fixture()).expect("增强势");
+        assert!(potential.is_finite());
     }
 }
