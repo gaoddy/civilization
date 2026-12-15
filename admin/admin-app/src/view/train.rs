@@ -327,13 +327,12 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
     fields
 }
 
-/// 抽屉顶部：RUN_ID 与参数预设；阶段列表里只放阶段自己的开关与参数。
+/// 抽屉顶部：RUN_ID 与参数预设，各占一行；阶段列表里只放阶段自己的开关与参数。
 fn top_row(t: &RattuneTokens, state: &State) -> El {
     with_help(
         t,
-        row()
+        col()
             .w_full()
-            .auto_fit_columns(300.0)
             .gap(t.space.md)
             .child(vertical_field(
                 t,
@@ -433,30 +432,18 @@ fn stage_card(t: &RattuneTokens, state: &State, index: usize, option: &StageOpti
     card
 }
 
-/// 阶段参数区：数字参数进两列网格，选择参数各占一行。
+/// 阶段参数区：每个参数一行，标签在上、控件整行，不并排。
 fn stage_param_area(t: &RattuneTokens, state: &State, key: &str) -> El {
     let fields = stage_fields(key);
-    let mut numbers = Vec::new();
-    let mut chips = Vec::new();
-    for field in fields {
-        match field {
-            StageField::Number(param) => numbers.push(*param),
-            StageField::Chips(kind) => chips.push(*kind),
-        }
-    }
     let mut column = col().w_full().gap(t.space.sm);
-    if numbers.is_empty() && chips.is_empty() {
+    if fields.is_empty() {
         return column.child(text("本阶段无参数").font(t.text.label).color(t.color.muted));
     }
-    if !numbers.is_empty() {
-        let mut grid = row().w_full().auto_fit_columns(260.0).gap(t.space.md);
-        for param in numbers {
-            grid = grid.child(param_text(t, state, param));
-        }
-        column = column.child(grid);
-    }
-    for kind in chips {
-        column = column.child(chip_row(t, state, kind));
+    for field in fields {
+        column = column.child(match field {
+            StageField::Number(param) => param_text(t, state, *param),
+            StageField::Chips(kind) => chip_row(t, state, *kind),
+        });
     }
     column
 }
@@ -1734,6 +1721,28 @@ mod render_tests {
         runtime.frame(0.0);
         assert!(runtime.find_by_role("textbox", "棋盘对局数").is_ok());
         assert!(runtime.find_by_role("button", "不共用").is_err());
+    }
+
+    #[test]
+    fn start_sheet_params_stack_one_per_row() {
+        let mut runtime = runtime(State {
+            start_sheet: true,
+            ..Default::default()
+        });
+        runtime.frame(0.0);
+        // 同一阶段的两个参数各占一行，不并排。
+        let games = runtime
+            .find_by_role_in("stage-board-pairs", "textbox", "棋盘对局数")
+            .expect("棋盘对局数字段")
+            .rect;
+        let seed = runtime
+            .find_by_role_in("stage-board-pairs", "textbox", "种子")
+            .expect("种子字段")
+            .rect;
+        assert!(
+            seed[1] >= games[1] + games[3],
+            "同一阶段参数应各占一行：棋盘对局数 {games:?} 种子 {seed:?}"
+        );
     }
 
     #[test]
