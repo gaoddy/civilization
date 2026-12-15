@@ -74,7 +74,20 @@ fn empty_state_renders() {
 
 #[test]
 fn running_detail_renders() {
-    render(running_detail_state());
+    let mut runtime = runtime(running_detail_state());
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+    // 页头之外的详情内容必须真正占高：外层居中曾把整列高度压成 0，只剩标题。
+    let timeline = runtime
+        .elements()
+        .into_iter()
+        .find(|element| element.label.as_deref() == Some("阶段时间线"))
+        .expect("阶段时间线");
+    assert!(
+        timeline.rect[3] > 0.0,
+        "详情内容高度塌陷：{:?}",
+        timeline.rect
+    );
 }
 
 #[test]

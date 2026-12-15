@@ -16,7 +16,7 @@ use super::data::{Action, RunTab, dispatch};
 
 /// 训练记录页：页头、页签与当前页签的内容。
 pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
-    let mut page = col().w_full().gap(t.space.md);
+    let mut page = col().w_full().max_w(1100.0).h_full().gap(t.space.md);
     if let Some(error) = state.error() {
         page = page.child(container::banner(
             error.to_string(),
@@ -56,8 +56,7 @@ pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         .w_full()
         .grow(1.0)
         .padding(t.space.xxl)
-        .center()
-        .child(page.max_w(1100.0))
+        .child(row().w_full().grow(1.0).justify_center().child(page))
 }
 
 /// 页头：返回、run 编号、状态与停止/续跑操作。
