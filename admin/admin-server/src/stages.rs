@@ -310,7 +310,10 @@ fn demo_catalog_hash(path: &Path, label: &str) -> Result<String, String> {
     if &header[..8] != b"CIVDEMO\0" {
         return Err(format!("{label}不是有效的演示文件：{}", path.display()));
     }
-    let metadata_len = u64::from_le_bytes(header[44..52].try_into().expect("固定长度"));
+    let metadata_len = u64::from_le_bytes([
+        header[44], header[45], header[46], header[47], header[48], header[49], header[50],
+        header[51],
+    ]);
     if metadata_len == 0 || metadata_len > 64 * 1024 * 1024 {
         return Err(format!("{label}元数据长度无效：{}", path.display()));
     }
