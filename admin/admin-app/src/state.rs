@@ -256,6 +256,48 @@ impl ReuseField {
     }
 }
 
+/// 势函数塑形口径，与服务端 `shaping` 取值一致。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ShapingMode {
+    Rule,
+    Enhanced,
+    Learned,
+}
+
+impl ShapingMode {
+    pub const ALL: [ShapingMode; 3] = [
+        ShapingMode::Rule,
+        ShapingMode::Enhanced,
+        ShapingMode::Learned,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Rule => "rule",
+            Self::Enhanced => "enhanced",
+            Self::Learned => "learned",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Rule => "规则型",
+            Self::Enhanced => "增强规则型",
+            Self::Learned => "学习型",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Rule => "棋盘槽卡牌规则价值的均值（默认）。",
+            Self::Enhanced => {
+                "棋盘 + 手牌 + 可购商店正价值 − 闲置金币，鼓励刷新找效果牌与花掉闲置金币。"
+            }
+            Self::Learned => "棋盘估值价值头的读数（tanh），仅建议用于消融对照。",
+        }
+    }
+}
+
 /// 启动表单的文本字段。
 pub struct Form {
     pub run_id: TextEdit,
@@ -273,6 +315,8 @@ pub struct Form {
     pub snapshot_eval_seeds: TextEdit,
     pub ablate_features: bool,
     pub resume_mode: ResumeMode,
+    /// 完整对局势函数塑形口径。
+    pub shaping: ShapingMode,
     /// 按阶段复用已有 run 的产物。
     pub reuse: [ReuseField; 6],
     /// 当前带出复用路径的来源 run；`None` 表示不共用。
@@ -299,6 +343,7 @@ impl Default for Form {
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
+            shaping: ShapingMode::Rule,
             reuse: std::array::from_fn(|_| ReuseField::new()),
             reuse_source: None,
             reuse_notice: String::new(),
@@ -1072,6 +1117,7 @@ impl State {
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
+            "shaping": self.form.shaping.as_str(),
             "reuse": Value::Object(reuse),
         });
         params
@@ -1112,7 +1158,16 @@ mod tests {
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
+        assert_eq!(body["shaping"], "rule");
         assert_eq!(body["reuse"], serde_json::json!({}));
+    }
+
+    #[test]
+    fn form_body_sends_selected_shaping() {
+        let mut state = State::default();
+        state.form.shaping = ShapingMode::Enhanced;
+        let body = state.form_body();
+        assert_eq!(body["shaping"], "enhanced");
     }
 
     #[test]

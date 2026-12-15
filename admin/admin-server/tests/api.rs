@@ -57,6 +57,7 @@ fn params() -> RunParams {
         ablate_features: false,
         resume_mode: ResumeMode::default(),
         reuse: Default::default(),
+        shaping: admin_server::model::Shaping::default(),
     }
 }
 

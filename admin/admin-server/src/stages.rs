@@ -887,6 +887,8 @@ pub fn stage_action(
                 string(&layout.recruit),
                 "--detail-out".into(),
                 string(&layout.new_full_game.join("train-games.jsonl")),
+                "--shaping".into(),
+                params.shaping.as_str().to_string(),
             ],
             &common,
         ))),
@@ -1046,6 +1048,32 @@ mod tests {
     }
 
     #[test]
+    fn full_game_passes_selected_shaping() {
+        let paths = HubPaths::new("/repo");
+        let mut meta = meta();
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        let shaping = args
+            .windows(2)
+            .find(|pair| pair[0] == "--shaping")
+            .map(|pair| pair[1].clone());
+        assert_eq!(shaping.as_deref(), Some("rule"));
+
+        meta.params.shaping = crate::model::Shaping::Enhanced;
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        let shaping = args
+            .windows(2)
+            .find(|pair| pair[0] == "--shaping")
+            .map(|pair| pair[1].clone());
+        assert_eq!(shaping.as_deref(), Some("enhanced"));
+    }
+
+    #[test]
     fn eval_passes_anchors_and_detail() {
         let paths = HubPaths::new("/repo");
         let meta = meta();
@@ -1161,7 +1189,7 @@ mod tests {
             r#"{{"strategy_version":"test","catalog_hash":"{catalog_hash}","producer":"test","episodes":1}}"#
         );
         let mut data = vec![0u8; 136];
-        data[..8].copy_from_slice(b"CIVDEMO ");
+        data[..8].copy_from_slice(b"CIVDEMO\0");
         data[44..52].copy_from_slice(&(metadata.len() as u64).to_le_bytes());
         data.extend_from_slice(metadata.as_bytes());
         data

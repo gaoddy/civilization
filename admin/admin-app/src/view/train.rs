@@ -5,11 +5,12 @@
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use crate::rune::{Cx, El, OverlayTarget, col, el, row, text};
+use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
 use crate::state::{
-    REUSE_STAGES, ResumeMode, ReuseStage, RunTab, Source, State, TrainPage, TrainPreset,
+    REUSE_STAGES, ResumeMode, ReuseStage, RunTab, ShapingMode, Source, State, TrainPage,
+    TrainPreset,
 };
 use rattune_app::RattuneAppHost;
 
@@ -259,183 +260,257 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
 }
 
 fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
-    col()
+    let shaping_help = format!(
+        "完整对局 PPO 势函数塑形口径（--shaping {}）：{}",
+        state.form.shaping.as_str(),
+        state.form.shaping.description()
+    );
+    let mut fields = col()
         .w_full()
         .gap(t.space.sm)
-        .child(feedback::form_row(
-            "参数预设",
-            row()
-                .gap(t.space.sm)
-                .child(controls::button(
-                    "默认",
-                    controls::RattuneControlSize::Touch,
-                    |host: &mut RattuneAppHost<State>| {
-                        host.state.apply_preset(TrainPreset::Default)
-                    },
-                ))
-                .child(controls::button(
-                    "快速诊断",
-                    controls::RattuneControlSize::Touch,
-                    |host: &mut RattuneAppHost<State>| host.state.apply_preset(TrainPreset::Smoke),
-                )),
+        .child(with_help(
+            t,
+            feedback::form_row(
+                "参数预设",
+                row()
+                    .gap(t.space.sm)
+                    .child(controls::button(
+                        "默认",
+                        controls::RattuneControlSize::Touch,
+                        |host: &mut RattuneAppHost<State>| {
+                            host.state.apply_preset(TrainPreset::Default)
+                        },
+                    ))
+                    .child(controls::button(
+                        "快速诊断",
+                        controls::RattuneControlSize::Touch,
+                        |host: &mut RattuneAppHost<State>| {
+                            host.state.apply_preset(TrainPreset::Smoke)
+                        },
+                    )),
+            ),
+            "默认=完整生产参数；快速诊断=最小参数跑完整链，只用于看是否塌缩与流程是否跑通，不能用于策略形态验收。",
         ))
         .child(feedback::section_title(
             "复用已有训练成果（引用旧 run 产物，不复制）",
         ))
-        .child(feedback::form_row(
-            "来源 run",
-            row()
-                .gap(t.space.sm)
-                .scroll_x()
-                .child(controls::chip(
-                    "不共用",
-                    state.form.reuse_source.is_none(),
-                    false,
-                    |host: &mut RattuneAppHost<State>| host.state.clear_reuse(),
-                ))
-                .children(state.runs.iter().map(|run| {
-                    let run_id = string_of(run, "run_id");
-                    let active = state.form.reuse_source.as_deref() == Some(run_id.as_str());
-                    let id = run_id.clone();
-                    controls::chip(
-                        run_id,
-                        active,
+        .child(
+            text("勾选阶段直接复用来源 run 的产物并跳过生成，下游阶段引用其路径；来源须位于当前卡表指纹目录下且产物指纹一致。")
+                .font(t.text.label)
+                .color(t.color.muted),
+        )
+        .child(with_help(
+            t,
+            feedback::form_row(
+                "来源 run",
+                row()
+                    .gap(t.space.sm)
+                    .scroll_x()
+                    .child(controls::chip(
+                        "不共用",
+                        state.form.reuse_source.is_none(),
                         false,
-                        move |host: &mut RattuneAppHost<State>| {
-                            host.state.select_reuse_run(id.clone());
-                        },
-                    )
-                })),
-        ))
-        .child(if state.form.reuse_notice.is_empty() {
-            el()
-        } else {
+                        |host: &mut RattuneAppHost<State>| host.state.clear_reuse(),
+                    ))
+                    .children(state.runs.iter().map(|run| {
+                        let run_id = string_of(run, "run_id");
+                        let active = state.form.reuse_source.as_deref() == Some(run_id.as_str());
+                        let id = run_id.clone();
+                        controls::chip(
+                            run_id,
+                            active,
+                            false,
+                            move |host: &mut RattuneAppHost<State>| {
+                                host.state.select_reuse_run(id.clone());
+                            },
+                        )
+                    })),
+            ),
+            "选择已有 run 会自动带出六个阶段的产物路径并只勾选可用阶段；不同卡表指纹的 run 六个阶段都不可用。",
+        ));
+    if !state.form.reuse_notice.is_empty() {
+        fields = fields.child(
             text(state.form.reuse_notice.clone())
                 .font(t.text.label)
-                .color(t.color.muted)
-        })
-        .children(
-            REUSE_STAGES
-                .iter()
-                .enumerate()
-                .map(|(index, stage)| reuse_field_row(t, state, index, stage)),
-        )
+                .color(t.color.muted),
+        );
+    }
+    for (index, stage) in REUSE_STAGES.iter().enumerate() {
+        fields = fields.child(reuse_field_row(t, state, index, stage));
+    }
+    fields = fields
         .child(form_text(
+            t,
             "RUN_ID（留空自动生成）",
             &state.form.run_id,
             "RUN_ID",
+            "本次训练的子目录名；留空按时间自动生成，产物落在 ai-runs/<卡表指纹>/<分支>/<RUN_ID>/。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
         ))
         .child(form_text(
+            t,
             "种子",
             &state.form.seed,
             "0",
+            "全局随机种子，影响数据生成、训练采样与评测的可复现性；与评测种子池分离。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.seed,
         ))
         .child(form_text(
+            t,
             "棋盘对局数",
             &state.form.games,
             "8000",
+            "生成棋盘强弱样本对的自博弈局数，用于训练棋盘估值网络；默认 8000。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.games,
         ))
         .child(form_text(
+            t,
             "教师演示局数",
             &state.form.demo_episodes,
             "1000",
+            "启发式教师完整对局的演示局数，行为克隆模仿这些决策；默认 1000。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_episodes,
         ))
         .child(form_text(
+            t,
             "演示分片局数",
             &state.form.demo_shard_episodes,
             "250",
+            "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_shard_episodes,
         ))
         .child(form_text(
+            t,
             "行为克隆轮数",
             &state.form.behavior_cloning_epochs,
             "20",
+            "在教师演示上训练的行为克隆 epoch 上限；验证集早停可提前结束；默认 20。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.behavior_cloning_epochs,
         ))
         .child(form_text(
+            t,
             "单座位构筑局数",
             &state.form.episodes,
             "5000",
+            "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.episodes,
         ))
         .child(form_text(
+            t,
             "完整对局局数",
             &state.form.full_game_episodes,
             "3000",
+            "八人完整对局 PPO 的自博弈局数，是最终策略的主训练阶段；默认 3000。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.full_game_episodes,
         ))
         .child(form_text(
+            t,
             "每批局数",
             &state.form.batch_episodes,
             "8",
+            "每次 PPO 更新采集的对局批大小；单座位构筑与完整对局共用；默认 8。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.batch_episodes,
         ))
         .child(form_text(
+            t,
             "构筑评测种子",
             &state.form.recruit_eval_seeds,
             "200",
+            "单座位构筑阶段评测使用的种子数，用于阶段内胜率门槛；默认 200。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.recruit_eval_seeds,
         ))
         .child(form_text(
+            t,
             "最终评测种子",
             &state.form.seeds,
             "2000",
+            "最终验收评测的种子数，每个种子含 1 个学习方与 7 个锚点座位；验收默认 2000。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.seeds,
         ))
         .child(form_text(
+            t,
             "快照评测种子",
             &state.form.snapshot_eval_seeds,
             "300",
+            "中途快照评选最佳检查点时的启发式评测种子数；默认 300。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.snapshot_eval_seeds,
         ))
         .child(form_text(
+            t,
             "锚点（逗号分隔）",
             &state.form.anchors,
             "heuristic,weak",
+            "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。",
             |host: &mut RattuneAppHost<State>| &mut host.state.form.anchors,
         ))
-        .child(feedback::form_row(
-            "特征消融",
-            row()
-                .gap(t.space.sm)
-                .children(
-                    [(false, "关"), (true, "开")]
-                        .into_iter()
-                        .map(|(value, label)| {
-                            controls::chip(
-                                label,
-                                state.form.ablate_features == value,
-                                false,
-                                move |host: &mut RattuneAppHost<State>| {
-                                    host.state.form.ablate_features = value
-                                },
-                            )
-                        }),
-                ),
+        .child(with_help(
+            t,
+            feedback::form_row(
+                "势函数（shaping）",
+                row()
+                    .gap(t.space.sm)
+                    .children(ShapingMode::ALL.into_iter().map(|mode| {
+                        controls::chip(
+                            mode.label(),
+                            state.form.shaping == mode,
+                            false,
+                            move |host: &mut RattuneAppHost<State>| {
+                                host.state.form.shaping = mode
+                            },
+                        )
+                    })),
+            ),
+            &shaping_help,
         ))
-        .child(feedback::form_row(
-            "续跑模式",
-            row()
-                .gap(t.space.sm)
-                .children(ResumeMode::ALL.into_iter().map(|mode| {
-                    controls::chip(
-                        mode.label(),
-                        state.form.resume_mode == mode,
-                        false,
-                        move |host: &mut RattuneAppHost<State>| host.state.form.resume_mode = mode,
-                    )
-                })),
+        .child(with_help(
+            t,
+            feedback::form_row(
+                "特征消融",
+                row()
+                    .gap(t.space.sm)
+                    .children(
+                        [(false, "关"), (true, "开")]
+                            .into_iter()
+                            .map(|(value, label)| {
+                                controls::chip(
+                                    label,
+                                    state.form.ablate_features == value,
+                                    false,
+                                    move |host: &mut RattuneAppHost<State>| {
+                                        host.state.form.ablate_features = value
+                                    },
+                                )
+                            }),
+                    ),
+            ),
+            "开启后把新增特征整组置零，贯穿数据、演示、训练与评测，用于消融对照；默认关。",
         ))
+        .child(with_help(
+            t,
+            feedback::form_row(
+                "续跑模式",
+                row()
+                    .gap(t.space.sm)
+                    .children(ResumeMode::ALL.into_iter().map(|mode| {
+                        controls::chip(
+                            mode.label(),
+                            state.form.resume_mode == mode,
+                            false,
+                            move |host: &mut RattuneAppHost<State>| {
+                                host.state.form.resume_mode = mode
+                            },
+                        )
+                    })),
+            ),
+            "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数（仅单座位构筑与完整对局支持）。",
+        ));
+    fields
 }
 
 fn reuse_field_row(t: &RattuneTokens, state: &State, index: usize, stage: &ReuseStage) -> El {
     let field = &state.form.reuse[index];
     let placeholder = format!("{}产物路径或旧 run 目录", stage.label);
-    feedback::form_row(
+    let row = feedback::form_row(
         &format!("复用 · {}", stage.label),
         row()
             .w_full()
@@ -465,22 +540,57 @@ fn reuse_field_row(t: &RattuneTokens, state: &State, index: usize, stage: &Reuse
                 .grow(1.0)
                 .min_w(0.0),
             ),
+    );
+    with_help(
+        t,
+        row,
+        format!(
+            "复用=直接引用旧 run 的{}产物、不复制文件；重新生成=本次训练重新产出该阶段。路径可填旧 run 目录或阶段产物路径。",
+            stage.label
+        ),
     )
 }
 
-fn form_text<F>(label: &str, edit: &crate::rune::TextEdit, placeholder: &str, pick: F) -> El
+/// 表单行下方常驻说明小字，与控件列对齐。
+fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>) -> El {
+    col().w_full().gap(2.0).child(content).child(
+        row()
+            .w_full()
+            .gap(t.space.md)
+            .child(col().w(t.comp.form_label_w))
+            .child(
+                text(help.into())
+                    .font(t.text.label)
+                    .color(t.color.muted)
+                    .grow(1.0),
+            ),
+    )
+}
+
+fn form_text<F>(
+    t: &RattuneTokens,
+    label: &str,
+    edit: &crate::rune::TextEdit,
+    placeholder: &str,
+    help: &str,
+    pick: F,
+) -> El
 where
     F: for<'a> Fn(&'a mut RattuneAppHost<State>) -> &'a mut crate::rune::TextEdit + 'static,
 {
-    feedback::form_row(
-        label,
-        controls::text_field(
-            edit,
+    with_help(
+        t,
+        feedback::form_row(
             label,
-            placeholder,
-            controls::RattuneControlSize::Compact,
-            pick,
+            controls::text_field(
+                edit,
+                label,
+                placeholder,
+                controls::RattuneControlSize::Compact,
+                pick,
+            ),
         ),
+        help,
     )
 }
 

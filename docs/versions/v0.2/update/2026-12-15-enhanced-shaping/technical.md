@@ -20,6 +20,7 @@ idle  = gold * (1 - clamp(hand + shop, 0, 1))
 - 权重常量见 `ENHANCED_*_WEIGHT`；绝对值之和为 1，Φ 始终落在 `[-1, 1]`。
 - `uses_unablated_observation()` 返回 `true`：读数依赖 `Slot::value`，消融臂下仍读未消融观测。
 - 默认口径仍为 `rule`；`enhanced` 通过 `--shaping enhanced` 或 `SHAPING=enhanced` 显式启用。
+- 管理端：`RunParams` 增加 `shaping`（`rule` / `enhanced` / `learned`，缺省 `rule`），完整对局阶段命令固定传 `--shaping`；客户端启动表单增加「势函数（shaping）」芯片选项与口径说明。
 
 ## 2. 行为口径
 

@@ -46,6 +46,46 @@ impl ResumeMode {
     }
 }
 
+/// 势函数塑形口径；与 `ai-train --shaping` 取值一致。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Shaping {
+    /// 规则型：棋盘槽卡牌价值均值（默认）。
+    #[default]
+    Rule,
+    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币。
+    Enhanced,
+    /// 学习型：棋盘估值价值头；用于消融对照。
+    Learned,
+}
+
+impl Shaping {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "rule" => Some(Self::Rule),
+            "enhanced" => Some(Self::Enhanced),
+            "learned" => Some(Self::Learned),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Rule => "rule",
+            Self::Enhanced => "enhanced",
+            Self::Learned => "learned",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Rule => "规则型",
+            Self::Enhanced => "增强规则型",
+            Self::Learned => "学习型",
+        }
+    }
+}
+
 /// 各阶段复用已有产物的来源路径；空字符串或缺失表示不复用。
 ///
 /// 路径直接引用旧 run，不复制；字段名与阶段 key 一一对应（`-` 换成 `_`）。
@@ -129,6 +169,9 @@ pub struct RunParams {
     /// 按阶段复用已有 run 的产物；缺省全部重新生成。
     #[serde(default)]
     pub reuse: ReuseParams,
+    /// 完整对局 PPO 的势函数塑形口径；缺省 `rule`。
+    #[serde(default)]
+    pub shaping: Shaping,
 }
 
 fn default_games() -> u32 {
@@ -183,6 +226,7 @@ impl Default for RunParams {
             ablate_features: false,
             resume_mode: ResumeMode::default(),
             reuse: ReuseParams::default(),
+            shaping: Shaping::default(),
         }
     }
 }
