@@ -248,6 +248,8 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 
+按阶段复用已有产物：启动表单可选择已有 run 带出六个阶段（棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局）的产物路径，也可手填旧 run 目录或阶段产物路径；勾选的阶段直接记为 `skipped`，备注写明复用路径，下游命令参数引用旧 run 路径，不复制文件。混合部分复用时其余阶段照常执行；复用完整对局时最终评测与快照评选仍写新 run 的 `full-game/`，训练指标与训练明细读旧 run。参数存 `run-meta.json` 的 `params.reuse`，启动与续跑前校验来源文件，缺失返回参数错误。接口 `GET /api/runs/{id}/reuse-sources` 返回各阶段路径与可用状态，方案见[训练产物按阶段复用](../../versions/v0.2/update/2026-12-15-train-artifact-reuse/technical.md)。
+
 1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或在管理页启动一个新 run。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：
 

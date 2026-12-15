@@ -46,6 +46,50 @@ impl ResumeMode {
     }
 }
 
+/// 各阶段复用已有产物的来源路径；空字符串或缺失表示不复用。
+///
+/// 路径直接引用旧 run，不复制；字段名与阶段 key 一一对应（`-` 换成 `_`）。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ReuseParams {
+    pub board_pairs: Option<String>,
+    pub board_value: Option<String>,
+    pub teacher_demos: Option<String>,
+    pub behavior_cloning: Option<String>,
+    pub recruit: Option<String>,
+    pub full_game: Option<String>,
+}
+
+impl ReuseParams {
+    /// 取某阶段的复用路径；空白字符串视为未配置。
+    pub fn source(&self, stage: &str) -> Option<&str> {
+        let value = match stage {
+            "board-pairs" => self.board_pairs.as_deref(),
+            "board-value" => self.board_value.as_deref(),
+            "teacher-demos" => self.teacher_demos.as_deref(),
+            "behavior-cloning" => self.behavior_cloning.as_deref(),
+            "recruit" => self.recruit.as_deref(),
+            "full-game" => self.full_game.as_deref(),
+            _ => None,
+        };
+        value.map(str::trim).filter(|text| !text.is_empty())
+    }
+
+    /// 是否配置了任一阶段的复用。
+    pub fn is_empty(&self) -> bool {
+        [
+            "board-pairs",
+            "board-value",
+            "teacher-demos",
+            "behavior-cloning",
+            "recruit",
+            "full-game",
+        ]
+        .iter()
+        .all(|stage| self.source(stage).is_none())
+    }
+}
+
 /// 启动训练的参数；重启时唯一参数来源。
 ///
 /// 严格拒绝未知字段：新增参数必须同时改客户端表单与阶段拼装，
@@ -82,6 +126,9 @@ pub struct RunParams {
     /// 中断后默认使用的续跑模式；手动续跑可以为本次覆盖，不写回。
     #[serde(default)]
     pub resume_mode: ResumeMode,
+    /// 按阶段复用已有 run 的产物；缺省全部重新生成。
+    #[serde(default)]
+    pub reuse: ReuseParams,
 }
 
 fn default_games() -> u32 {
@@ -135,6 +182,7 @@ impl Default for RunParams {
             snapshot_eval_seeds: default_snapshot_eval_seeds(),
             ablate_features: false,
             resume_mode: ResumeMode::default(),
+            reuse: ReuseParams::default(),
         }
     }
 }

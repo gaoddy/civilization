@@ -56,6 +56,7 @@ fn params() -> RunParams {
         snapshot_eval_seeds: 1,
         ablate_features: false,
         resume_mode: ResumeMode::default(),
+        reuse: Default::default(),
     }
 }
 
@@ -250,4 +251,190 @@ async fn api_requires_token_and_json_content_type() {
         .expect("请求");
     let response = router.oneshot(request).await.expect("响应");
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+/// 复用阶段产物：复用阶段跳过且下游读旧 run 路径，续跑保持跳过。
+#[tokio::test]
+async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let branch = current_branch(&fixture.root).expect("读取分支");
+    orchestrator::start(hub.clone(), Some("source".to_string()), params())
+        .await
+        .expect("启动来源 run");
+    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+
+    let source = fixture.root.join("output/ai-runs/develop/source");
+    let mut reused = params();
+    reused.reuse.board_pairs = Some(source.display().to_string());
+    reused.reuse.board_value = Some(source.display().to_string());
+    reused.reuse.teacher_demos = Some(source.display().to_string());
+    reused.reuse.behavior_cloning = Some(source.display().to_string());
+    reused.reuse.recruit = Some(source.display().to_string());
+
+    orchestrator::start(hub.clone(), Some("reuse-run".to_string()), reused)
+        .await
+        .expect("启动复用 run");
+    wait_status(&hub, &branch, "reuse-run", RunStatus::Completed).await;
+
+    let stages = load_stages(&hub.paths, &branch, "reuse-run");
+    for key in [
+        "board-pairs",
+        "board-value",
+        "teacher-demos",
+        "behavior-cloning",
+        "recruit",
+    ] {
+        let stage = stages
+            .iter()
+            .find(|stage| stage.stage == key)
+            .expect("复用阶段存在");
+        assert_eq!(stage.status, StageStatus::Skipped, "{key} 应跳过");
+        assert!(
+            stage
+                .note
+                .as_deref()
+                .unwrap_or_default()
+                .contains("复用已有产物"),
+            "{key} 备注应写明复用：{:?}",
+            stage.note
+        );
+    }
+    assert_eq!(
+        stages
+            .iter()
+            .find(|stage| stage.stage == "full-game")
+            .expect("完整对局阶段")
+            .status,
+        StageStatus::Done
+    );
+    assert!(
+        fixture
+            .root
+            .join("output/ai-runs/develop/reuse-run/report.md")
+            .is_file()
+    );
+
+    // 续跑：复用阶段仍保持跳过。
+    let (_, started, _) = orchestrator::resume(hub.clone(), "reuse-run", None)
+        .await
+        .expect("续跑");
+    assert!(!started);
+    let stages = load_stages(&hub.paths, &branch, "reuse-run");
+    for key in ["board-pairs", "board-value", "recruit"] {
+        let stage = stages
+            .iter()
+            .find(|stage| stage.stage == key)
+            .expect("复用阶段存在");
+        assert_eq!(stage.status, StageStatus::Skipped, "{key} 续跑后仍跳过");
+    }
+}
+
+/// 复用完整对局：只跑快照评选、评测与报告，训练指标与明细读旧 run。
+#[tokio::test]
+async fn reuse_full_game_runs_eval_and_report() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let branch = current_branch(&fixture.root).expect("读取分支");
+    orchestrator::start(hub.clone(), Some("source".to_string()), params())
+        .await
+        .expect("启动来源 run");
+    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+
+    let source = fixture.root.join("output/ai-runs/develop/source");
+    fs::create_dir_all(source.join("full-game/snapshots/00001")).expect("创建快照目录");
+    fs::write(
+        source.join("full-game/snapshots/00001/deploy.safetensors"),
+        b"snap",
+    )
+    .expect("写快照");
+
+    let mut reused = params();
+    reused.reuse.full_game = Some(source.display().to_string());
+    orchestrator::start(hub.clone(), Some("reuse-fg".to_string()), reused)
+        .await
+        .expect("启动复用 run");
+    wait_status(&hub, &branch, "reuse-fg", RunStatus::Completed).await;
+
+    let stages = load_stages(&hub.paths, &branch, "reuse-fg");
+    let full_game = stages
+        .iter()
+        .find(|stage| stage.stage == "full-game")
+        .expect("完整对局阶段");
+    assert_eq!(full_game.status, StageStatus::Skipped);
+    assert!(
+        stages
+            .iter()
+            .find(|stage| stage.stage == "snapshot-eval")
+            .expect("快照评选")
+            .status
+            == StageStatus::Done
+    );
+    assert!(
+        stages
+            .iter()
+            .find(|stage| stage.stage == "eval")
+            .expect("最终评测")
+            .status
+            == StageStatus::Done
+    );
+    assert!(
+        fixture
+            .root
+            .join("output/ai-runs/develop/reuse-fg/full-game/best/deploy.safetensors")
+            .is_file()
+    );
+    assert!(
+        fixture
+            .root
+            .join("output/ai-runs/develop/reuse-fg/report.md")
+            .is_file()
+    );
+
+    // 复用来源接口：列出六个阶段路径与可用状态。
+    let router = admin_server::api::router(hub.clone());
+    let response = router
+        .oneshot(
+            Request::builder()
+                .uri("/api/runs/source/reuse-sources")
+                .header("authorization", "Bearer test-token")
+                .body(Body::empty())
+                .expect("请求"),
+        )
+        .await
+        .expect("响应");
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response
+        .into_body()
+        .collect()
+        .await
+        .expect("读取体")
+        .to_bytes();
+    let value: serde_json::Value = serde_json::from_slice(&body).expect("解析 JSON");
+    let stages = value["stages"].as_array().expect("stages 数组");
+    assert_eq!(stages.len(), 6);
+    assert!(
+        stages.iter().all(|stage| {
+            stage["available"].as_bool().unwrap_or(false)
+                && stage["path"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .contains("source")
+        }),
+        "来源 run 六个阶段都应可用：{value}"
+    );
+}
+
+/// 复用来源缺失产物时启动前直接拒绝。
+#[tokio::test]
+async fn reuse_missing_source_is_rejected_before_start() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let mut params = params();
+    params.reuse.recruit = Some(fixture.root.join("not-exist").display().to_string());
+    let error = orchestrator::start(hub, Some("bad-reuse".to_string()), params)
+        .await
+        .expect_err("缺失复用来源应报错");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("复用来源无效"), "{error}");
 }

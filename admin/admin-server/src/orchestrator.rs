@@ -57,13 +57,19 @@ pub async fn start(
         )));
     }
     reject_active_branch(&hub, &branch)?;
+    let reuse = stages::resolve_reuse(&hub.paths, &params)
+        .map_err(|message| HubError::InvalidParams(format!("复用来源无效：{message}")))?;
     preflight(&hub.paths).await?;
 
     let mut meta = new_meta(&hub.paths, &branch, &run_id, params);
     save_meta(&hub.paths, &meta);
     for key in STAGE_KEYS {
-        save_stage(&hub.paths, &branch, &run_id, &StageState::pending(key))
-            .map_err(HubError::Internal)?;
+        let mut state = StageState::pending(key);
+        if let Some(note) = stages::reuse_note(&reuse, key) {
+            state.status = StageStatus::Skipped;
+            state.note = Some(note);
+        }
+        save_stage(&hub.paths, &branch, &run_id, &state).map_err(HubError::Internal)?;
     }
     meta.pid = 0;
     meta.pgid = 0;
@@ -124,6 +130,8 @@ pub async fn resume(
         ));
     };
 
+    let reuse = stages::resolve_reuse(&hub.paths, &meta.params)
+        .map_err(|message| HubError::InvalidParams(format!("复用来源无效：{message}")))?;
     preflight(&hub.paths).await?;
     let run_dir = hub.paths.run_dir(&branch, run_id);
     for key in &STAGE_KEYS[decision.clean_from..] {
@@ -131,15 +139,21 @@ pub async fn resume(
     }
     for key in &STAGE_KEYS[decision.start..] {
         let mut state = load_stage(&hub.paths, &branch, run_id, key);
-        state.status = StageStatus::Pending;
         state.started_at = None;
         state.ended_at = None;
         state.exit_code = None;
-        state.note = None;
         state.artifacts = crate::model::ArtifactCheck {
             ok: true,
             missing: Vec::new(),
         };
+        if let Some(note) = stages::reuse_note(&reuse, key) {
+            // 复用阶段重算状态时保持跳过，不因续跑改回待执行。
+            state.status = StageStatus::Skipped;
+            state.note = Some(note);
+        } else {
+            state.status = StageStatus::Pending;
+            state.note = None;
+        }
         save_stage(&hub.paths, &branch, run_id, &state).map_err(HubError::Internal)?;
     }
     meta.restart_count = meta.restart_count.saturating_add(1);
@@ -423,12 +437,36 @@ async fn run_stage(hub: &Hub, branch: &str, run_id: &str, meta: &RunMeta, key: &
         skip_stage(hub, branch, run_id, key, "没有中途快照，跳过最佳快照评选");
         return;
     }
+    if matches!(key, "eval" | "snapshot-eval") {
+        // 复用完整对局时新 run 的 full-game 目录还没有创建，评测输出需要它存在。
+        let dir = if key == "eval" {
+            hub.paths.run_dir(branch, run_id).join("full-game")
+        } else {
+            hub.paths
+                .run_dir(branch, run_id)
+                .join("full-game/snapshots")
+        };
+        if let Err(error) = std::fs::create_dir_all(&dir) {
+            fail_stage(
+                hub,
+                branch,
+                run_id,
+                key,
+                None,
+                format!("创建目录失败 {}：{error}", dir.display()),
+            );
+            return;
+        }
+    }
     let init = if key == "recruit" {
-        Some(
-            stages::read_gate(&hub.paths, meta)
-                .unwrap_or(GateChoice::BoardValue)
-                .init_path(&hub.paths.run_dir(branch, run_id)),
-        )
+        let choice = stages::read_gate(&hub.paths, meta).unwrap_or(GateChoice::BoardValue);
+        match stages::gate_init_path(&hub.paths, meta, choice) {
+            Ok(path) => Some(path),
+            Err(message) => {
+                fail_stage(hub, branch, run_id, key, None, message);
+                return;
+            }
+        }
     } else {
         None
     };
@@ -588,7 +626,11 @@ async fn run_process(
 }
 
 fn has_snapshot_checkpoint(paths: &crate::run_dir::HubPaths, branch: &str, run_id: &str) -> bool {
-    let dir = paths.run_dir(branch, run_id).join("full-game/snapshots");
+    let full_game = load_meta(paths, branch, run_id)
+        .and_then(|meta| stages::resolve_reuse(paths, &meta.params).ok())
+        .and_then(|reuse| reuse.full_game)
+        .unwrap_or_else(|| paths.run_dir(branch, run_id).join("full-game"));
+    let dir = full_game.join("snapshots");
     let Ok(entries) = std::fs::read_dir(dir) else {
         return false;
     };

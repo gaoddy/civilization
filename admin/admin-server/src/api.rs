@@ -36,6 +36,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/skills/{id}", get(crate::cards::skill))
         .route("/api/runs", get(list_runs).post(create_run))
         .route("/api/runs/{id}", get(run_detail))
+        .route("/api/runs/{id}/reuse-sources", get(run_reuse_sources))
         .route(
             "/api/runs/{id}/report",
             get(run_report).post(regenerate_report),
@@ -172,6 +173,25 @@ async fn run_detail(
         process,
         metrics: crate::report::public_metrics(&hub.paths, &branch, &id),
     }))
+}
+
+/// `GET /api/runs/{id}/reuse-sources`：供启动表单带出各阶段复用路径。
+async fn run_reuse_sources(
+    State(hub): State<Arc<Hub>>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, HubError> {
+    let branch = locate_or_error(&hub, &id)?;
+    let meta = load_meta(&hub.paths, &branch, &id).ok_or_else(|| {
+        HubError::NotFound(format!(
+            "run {id} 没有 run-meta.json，旧 run 只读，不能作为复用来源"
+        ))
+    })?;
+    let stages = crate::stages::reuse_candidates(&hub.paths, &meta).map_err(HubError::Internal)?;
+    Ok(Json(json!({
+        "run_id": id,
+        "branch": branch,
+        "stages": stages,
+    })))
 }
 
 #[derive(Debug, Deserialize)]

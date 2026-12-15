@@ -5,10 +5,12 @@
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use crate::rune::{Cx, El, OverlayTarget, col, row, text};
+use crate::rune::{Cx, El, OverlayTarget, col, el, row, text};
 use serde_json::Value;
 
-use crate::state::{ResumeMode, RunTab, Source, State, TrainPage, TrainPreset};
+use crate::state::{
+    REUSE_STAGES, ResumeMode, ReuseStage, RunTab, Source, State, TrainPage, TrainPreset,
+};
 use rattune_app::RattuneAppHost;
 
 /// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
@@ -277,6 +279,47 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                     |host: &mut RattuneAppHost<State>| host.state.apply_preset(TrainPreset::Smoke),
                 )),
         ))
+        .child(feedback::section_title(
+            "复用已有训练成果（引用旧 run 产物，不复制）",
+        ))
+        .child(feedback::form_row(
+            "来源 run",
+            row()
+                .gap(t.space.sm)
+                .scroll_x()
+                .child(controls::chip(
+                    "不共用",
+                    state.form.reuse_source.is_none(),
+                    false,
+                    |host: &mut RattuneAppHost<State>| host.state.clear_reuse(),
+                ))
+                .children(state.runs.iter().map(|run| {
+                    let run_id = string_of(run, "run_id");
+                    let active = state.form.reuse_source.as_deref() == Some(run_id.as_str());
+                    let id = run_id.clone();
+                    controls::chip(
+                        run_id,
+                        active,
+                        false,
+                        move |host: &mut RattuneAppHost<State>| {
+                            host.state.select_reuse_run(id.clone());
+                        },
+                    )
+                })),
+        ))
+        .child(if state.form.reuse_notice.is_empty() {
+            el()
+        } else {
+            text(state.form.reuse_notice.clone())
+                .font(t.text.label)
+                .color(t.color.muted)
+        })
+        .children(
+            REUSE_STAGES
+                .iter()
+                .enumerate()
+                .map(|(index, stage)| reuse_field_row(t, state, index, stage)),
+        )
         .child(form_text(
             "RUN_ID（留空自动生成）",
             &state.form.run_id,
@@ -387,6 +430,42 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                     )
                 })),
         ))
+}
+
+fn reuse_field_row(t: &RattuneTokens, state: &State, index: usize, stage: &ReuseStage) -> El {
+    let field = &state.form.reuse[index];
+    let placeholder = format!("{}产物路径或旧 run 目录", stage.label);
+    feedback::form_row(
+        &format!("复用 · {}", stage.label),
+        row()
+            .w_full()
+            .gap(t.space.sm)
+            .center_y()
+            .child(controls::chip(
+                if field.enabled {
+                    "复用"
+                } else {
+                    "重新生成"
+                },
+                field.enabled,
+                false,
+                move |host: &mut RattuneAppHost<State>| {
+                    let field = &mut host.state.form.reuse[index];
+                    field.enabled = !field.enabled;
+                },
+            ))
+            .child(
+                controls::text_field(
+                    &field.path,
+                    &format!("{}复用路径", stage.label),
+                    &placeholder,
+                    controls::RattuneControlSize::Compact,
+                    move |host: &mut RattuneAppHost<State>| &mut host.state.form.reuse[index].path,
+                )
+                .grow(1.0)
+                .min_w(0.0),
+            ),
+    )
 }
 
 fn form_text<F>(label: &str, edit: &crate::rune::TextEdit, placeholder: &str, pick: F) -> El
@@ -505,6 +584,11 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
                             stage.get("status").and_then(Value::as_str).unwrap_or(""),
                         ),
                         stage
+                            .get("note")
+                            .and_then(Value::as_str)
+                            .unwrap_or("-")
+                            .to_string(),
+                        stage
                             .get("started_at")
                             .and_then(Value::as_str)
                             .unwrap_or("-")
@@ -523,6 +607,7 @@ fn detail_page(t: &RattuneTokens, state: &State) -> El {
         &[
             RattuneColumn::new("阶段", 1.4).min_width(120.0),
             RattuneColumn::new("状态", 0.8).min_width(72.0),
+            RattuneColumn::new("备注", 2.0).min_width(160.0),
             RattuneColumn::new("开始", 1.4).min_width(150.0),
             RattuneColumn::new("结束", 1.4).min_width(150.0),
         ],

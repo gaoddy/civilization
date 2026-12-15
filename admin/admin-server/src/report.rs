@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -18,12 +18,23 @@ use crate::stats::{self, NameMap};
 
 /// run 概览里的指标摘要。
 pub fn public_metrics(paths: &HubPaths, branch: &str, run_id: &str) -> MetricsSummary {
-    metrics_summary(&paths.run_dir(branch, run_id))
+    metrics_summary(paths, branch, run_id)
 }
 
-/// 读取 `full-game/run/metrics.jsonl` 的关键曲线。
-fn metrics_summary(run_dir: &Path) -> MetricsSummary {
-    let path = run_dir.join("full-game/run/metrics.jsonl");
+/// 训练指标与训练明细所在的 `full-game` 目录；复用完整对局时取旧 run。
+fn train_full_game_dir(paths: &HubPaths, branch: &str, run_id: &str) -> PathBuf {
+    let run_dir = paths.run_dir(branch, run_id);
+    load_meta(paths, branch, run_id)
+        .and_then(|meta| crate::stages::resolve_reuse(paths, &meta.params).ok())
+        .and_then(|reuse| reuse.full_game)
+        .unwrap_or_else(|| run_dir.join("full-game"))
+}
+
+/// 读取 `full-game/run/metrics.jsonl` 的关键曲线；锚点摘要取新 run 的评测结果。
+fn metrics_summary(paths: &HubPaths, branch: &str, run_id: &str) -> MetricsSummary {
+    let run_dir = paths.run_dir(branch, run_id);
+    let train_dir = train_full_game_dir(paths, branch, run_id);
+    let path = train_dir.join("run/metrics.jsonl");
     let mut summary = MetricsSummary::default();
     let Ok(data) = fs::read_to_string(&path) else {
         return summary;
@@ -79,7 +90,10 @@ pub fn build(
         return Err(HubError::NotFound(format!("run 不存在：{run_id}")));
     }
     let names = NameMap::load(&paths.repo_root);
-    let detail_path = run_dir.join("full-game").join(source.file_name());
+    let detail_path = match source {
+        GameSource::Train => train_full_game_dir(paths, branch, run_id).join(source.file_name()),
+        GameSource::Eval => run_dir.join("full-game").join(source.file_name()),
+    };
     let details = stats::load_details(&detail_path);
     let games = &details.games;
     let alive = load_meta(paths, branch, run_id)
@@ -93,7 +107,7 @@ pub fn build(
         run: summary,
         meta,
         stages: stages.clone(),
-        metrics: metrics_summary(&run_dir),
+        metrics: metrics_summary(paths, branch, run_id),
         heroes: stats::hero_stats(games, role, &names),
         champion_stats: stats::champion_stats(games, &names),
         champions: stats::champions(games, &names, 100),
@@ -133,18 +147,21 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
         report.games_total, report.skipped_lines
     ));
 
-    text.push_str("## 阶段\n\n| 阶段 | 状态 | 开始 | 结束 |\n| --- | --- | --- | --- |\n");
+    text.push_str(
+        "## 阶段\n\n| 阶段 | 状态 | 备注 | 开始 | 结束 |\n| --- | --- | --- | --- | --- |\n",
+    );
     for stage in &report.stages {
         text.push_str(&format!(
-            "| {} | {:?} | {} | {} |\n",
+            "| {} | {:?} | {} | {} | {} |\n",
             stage_name(&stage.stage),
             stage.status,
+            stage.note.as_deref().unwrap_or("-"),
             stage.started_at.as_deref().unwrap_or("-"),
             stage.ended_at.as_deref().unwrap_or("-")
         ));
     }
 
-    write_diagnostics(&mut text, &run_dir);
+    write_diagnostics(&mut text, paths, branch, run_id);
     write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
     write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
@@ -360,10 +377,12 @@ fn metrics_health(path: &Path) -> Option<(u64, u64, f64)> {
 }
 
 /// 写自动诊断：塌缩、时代推进、金币利用率、快照退化与异常值。
-fn write_diagnostics(text: &mut String, run_dir: &Path) {
+fn write_diagnostics(text: &mut String, paths: &HubPaths, branch: &str, run_id: &str) {
+    let run_dir = paths.run_dir(branch, run_id);
+    let train_dir = train_full_game_dir(paths, branch, run_id);
     let mut checks: Vec<DiagnosticCheck> = Vec::new();
 
-    match metrics_health(&run_dir.join("full-game/run/metrics.jsonl")) {
+    match metrics_health(&train_dir.join("run/metrics.jsonl")) {
         Some((skipped, nan, truncation)) => {
             // 跳过更新是批次不足 min_update_decisions 的正常路径，只算注意。
             let level = if nan > 0 {

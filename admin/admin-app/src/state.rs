@@ -199,6 +199,63 @@ pub enum TrainPreset {
     Smoke,
 }
 
+/// 可复用训练产物的阶段；顺序与服务端阶段表一致。
+pub struct ReuseStage {
+    /// 请求体 `reuse` 的字段名。
+    pub key: &'static str,
+    /// 阶段 key，与服务端 `reuse-sources` 响应一致。
+    pub stage: &'static str,
+    pub label: &'static str,
+}
+
+pub const REUSE_STAGES: [ReuseStage; 6] = [
+    ReuseStage {
+        key: "board_pairs",
+        stage: "board-pairs",
+        label: "棋盘对",
+    },
+    ReuseStage {
+        key: "board_value",
+        stage: "board-value",
+        label: "棋盘估值",
+    },
+    ReuseStage {
+        key: "teacher_demos",
+        stage: "teacher-demos",
+        label: "教师演示",
+    },
+    ReuseStage {
+        key: "behavior_cloning",
+        stage: "behavior-cloning",
+        label: "行为克隆",
+    },
+    ReuseStage {
+        key: "recruit",
+        stage: "recruit",
+        label: "单座位构筑",
+    },
+    ReuseStage {
+        key: "full_game",
+        stage: "full-game",
+        label: "八人完整对局",
+    },
+];
+
+/// 单个阶段的复用设置：是否复用与产物路径。
+pub struct ReuseField {
+    pub enabled: bool,
+    pub path: TextEdit,
+}
+
+impl ReuseField {
+    fn new() -> Self {
+        Self {
+            enabled: false,
+            path: TextEdit::new(""),
+        }
+    }
+}
+
 /// 启动表单的文本字段。
 pub struct Form {
     pub run_id: TextEdit,
@@ -216,6 +273,12 @@ pub struct Form {
     pub snapshot_eval_seeds: TextEdit,
     pub ablate_features: bool,
     pub resume_mode: ResumeMode,
+    /// 按阶段复用已有 run 的产物。
+    pub reuse: [ReuseField; 6],
+    /// 当前带出复用路径的来源 run；`None` 表示不共用。
+    pub reuse_source: Option<String>,
+    /// 复用来源读取状态提示。
+    pub reuse_notice: String,
 }
 
 impl Default for Form {
@@ -236,6 +299,9 @@ impl Default for Form {
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
+            reuse: std::array::from_fn(|_| ReuseField::new()),
+            reuse_source: None,
+            reuse_notice: String::new(),
         }
     }
 }
@@ -851,6 +917,74 @@ impl State {
         self.reload_report();
     }
 
+    /// 选择已有 run 作为复用来源：拉取各阶段产物路径并填入表单。
+    pub fn select_reuse_run(&mut self, run_id: String) {
+        let (base, token) = (self.base(), self.effective_token());
+        self.form.reuse_source = Some(run_id.clone());
+        self.form.reuse_notice = "正在读取产物路径…".to_string();
+        let _ = self.spawn_update(move || {
+            let result = api::get(&base, &token, &format!("/api/runs/{run_id}/reuse-sources"));
+            Box::new(move |state: &mut State| {
+                if state.form.reuse_source.as_deref() != Some(run_id.as_str()) {
+                    return;
+                }
+                match result {
+                    Ok(value) => {
+                        let filled = state.apply_reuse_sources(&value);
+                        state.form.reuse_notice = format!(
+                            "已带出 {filled}/{} 个阶段产物路径，可按需勾选或手改",
+                            REUSE_STAGES.len()
+                        );
+                        state.error = None;
+                    }
+                    Err(error) => {
+                        state.form.reuse_notice.clear();
+                        state.error = Some(error);
+                    }
+                }
+            })
+        });
+    }
+
+    /// 应用 `reuse-sources` 响应：可用阶段填路径并勾选，其余清空。
+    pub fn apply_reuse_sources(&mut self, value: &Value) -> usize {
+        let stages = value
+            .get("stages")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut filled = 0;
+        for (index, stage) in REUSE_STAGES.iter().enumerate() {
+            let item = stages
+                .iter()
+                .find(|item| item.get("stage").and_then(Value::as_str) == Some(stage.stage));
+            let path = item
+                .and_then(|item| item.get("path"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let available = item
+                .and_then(|item| item.get("available"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            self.form.reuse[index].path.text = path.to_string();
+            self.form.reuse[index].enabled = available;
+            if available && !path.is_empty() {
+                filled += 1;
+            }
+        }
+        filled
+    }
+
+    /// 清空复用来源与全部阶段路径。
+    pub fn clear_reuse(&mut self) {
+        self.form.reuse_source = None;
+        self.form.reuse_notice.clear();
+        for field in &mut self.form.reuse {
+            field.enabled = false;
+            field.path.text.clear();
+        }
+    }
+
     /// 用当前表单启动训练。
     pub fn start_run(&mut self) {
         let body = self.form_body();
@@ -914,6 +1048,14 @@ impl State {
     }
 
     fn form_body(&self) -> Value {
+        let mut reuse = serde_json::Map::new();
+        for (index, stage) in REUSE_STAGES.iter().enumerate() {
+            let field = &self.form.reuse[index];
+            let path = field.path.text.trim();
+            if field.enabled && !path.is_empty() {
+                reuse.insert(stage.key.to_string(), Value::String(path.to_string()));
+            }
+        }
         let params = json!({
             "run_id": self.form.run_id.text.trim(),
             "seed": parse_u64(&self.form.seed.text),
@@ -930,6 +1072,7 @@ impl State {
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
+            "reuse": Value::Object(reuse),
         });
         params
     }
@@ -969,6 +1112,61 @@ mod tests {
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
+        assert_eq!(body["reuse"], serde_json::json!({}));
+    }
+
+    #[test]
+    fn form_body_sends_only_enabled_non_empty_reuse() {
+        let mut state = State::default();
+        state.form.reuse[0].enabled = true;
+        state.form.reuse[0].path.text = "/old/run/board-value/pairs.jsonl".to_string();
+        state.form.reuse[2].enabled = false;
+        state.form.reuse[2].path.text = "/old/run".to_string();
+        state.form.reuse[4].enabled = true;
+        state.form.reuse[4].path.text = "   ".to_string();
+        let body = state.form_body();
+        assert_eq!(
+            body["reuse"]["board_pairs"],
+            "/old/run/board-value/pairs.jsonl"
+        );
+        assert!(body["reuse"].get("teacher_demos").is_none());
+        assert!(body["reuse"].get("recruit").is_none());
+    }
+
+    #[test]
+    fn apply_reuse_sources_fills_available_and_clears_rest() {
+        let mut state = State::default();
+        let value = serde_json::json!({
+            "run_id": "old",
+            "stages": [
+                {"stage": "board-pairs", "path": "/old/board-value/pairs.jsonl", "available": true},
+                {"stage": "board-value", "path": "/old/board-value", "available": true},
+                {"stage": "teacher-demos", "path": "/old", "available": false},
+                {"stage": "behavior-cloning", "path": "/old/behavior-cloning", "available": true},
+                {"stage": "recruit", "path": "/old/recruit", "available": true},
+                {"stage": "full-game", "path": "/old/full-game", "available": true}
+            ]
+        });
+        let filled = state.apply_reuse_sources(&value);
+        assert_eq!(filled, 5);
+        assert!(state.form.reuse[0].enabled);
+        assert_eq!(
+            state.form.reuse[0].path.text,
+            "/old/board-value/pairs.jsonl"
+        );
+        assert!(!state.form.reuse[2].enabled);
+        assert_eq!(state.form.reuse[2].path.text, "/old");
+        assert!(state.form.reuse[5].enabled);
+
+        state.clear_reuse();
+        assert!(
+            state
+                .form
+                .reuse
+                .iter()
+                .all(|field| !field.enabled && field.path.text.is_empty())
+        );
+        assert!(state.form.reuse_source.is_none());
     }
 
     #[test]

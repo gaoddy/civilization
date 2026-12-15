@@ -40,48 +40,449 @@ impl GateChoice {
             Self::BoardValue => "board-value",
         }
     }
+}
 
-    pub fn init_path(self, run_dir: &Path) -> PathBuf {
-        match self {
-            Self::BehaviorCloning => run_dir.join("behavior-cloning/deploy.safetensors"),
-            Self::BoardValue => run_dir.join("board-value/deploy.safetensors"),
-        }
+/// 支持复用已有产物的阶段；按阶段表顺序排列。
+pub const REUSABLE_STAGES: [&str; 6] = [
+    "board-pairs",
+    "board-value",
+    "teacher-demos",
+    "behavior-cloning",
+    "recruit",
+    "full-game",
+];
+
+/// 解析后的复用产物路径；全部指向旧 run，不复制。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ResolvedReuse {
+    /// 含 `pairs.jsonl` 与 `obs.bin` 的目录。
+    pub board_pairs: Option<PathBuf>,
+    /// 含 `deploy.safetensors` 与 `board-value.json` 的目录。
+    pub board_value: Option<PathBuf>,
+    /// 教师演示分片，按文件名排序。
+    pub teacher_demos: Option<Vec<PathBuf>>,
+    /// 含 `deploy.safetensors` 与 `behavior-cloning.json` 的目录。
+    pub behavior_cloning: Option<PathBuf>,
+    /// 含 `deploy.safetensors` 与 `eval.json` 的目录。
+    pub recruit: Option<PathBuf>,
+    /// 含 `deploy.safetensors` 与 `manifest.json` 的目录。
+    pub full_game: Option<PathBuf>,
+}
+
+/// 供客户端启动表单展示的单个阶段复用来源。
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct ReuseCandidate {
+    pub stage: String,
+    pub name: String,
+    pub path: String,
+    pub available: bool,
+}
+
+fn require_file(path: &Path, label: &str) -> Result<(), String> {
+    let ok = fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() > 0)
+        .unwrap_or(false);
+    if ok {
+        Ok(())
+    } else {
+        Err(format!("{label} 缺失或为空：{}", path.display()))
     }
+}
+
+fn require_dir(path: &Path, label: &str) -> Result<(), String> {
+    if path.is_dir() {
+        Ok(())
+    } else {
+        Err(format!("{label} 目录不存在：{}", path.display()))
+    }
+}
+
+/// 把用户填写的路径转为绝对路径：相对路径按仓库根解析，支持 `~/`。
+fn absolute_source(repo_root: &Path, raw: &str) -> Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("复用路径为空".to_string());
+    }
+    let expanded = if trimmed == "~" {
+        std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(trimmed))
+    } else if let Some(rest) = trimmed.strip_prefix("~/") {
+        std::env::var_os("HOME")
+            .map(|home| PathBuf::from(home).join(rest))
+            .unwrap_or_else(|| PathBuf::from(trimmed))
+    } else {
+        PathBuf::from(trimmed)
+    };
+    let path = if expanded.is_absolute() {
+        expanded
+    } else {
+        repo_root.join(expanded)
+    };
+    fs::canonicalize(&path).map_err(|error| format!("复用路径不可用 {}：{error}", path.display()))
+}
+
+/// 来源填 run 目录时取其中的阶段子目录；直接填阶段目录时原样返回。
+fn stage_dir(source: PathBuf, stage: &str) -> PathBuf {
+    let nested = source.join(stage);
+    if nested.is_dir() { nested } else { source }
+}
+
+/// 模型类阶段来源：允许填阶段目录，也允许直接填 `deploy.safetensors`。
+fn model_source(repo_root: &Path, raw: &str, stage: &str, label: &str) -> Result<PathBuf, String> {
+    let source = absolute_source(repo_root, raw)?;
+    let dir = if source.is_file() {
+        if source.file_name().and_then(|name| name.to_str()) == Some("deploy.safetensors") {
+            source
+                .parent()
+                .map(Path::to_path_buf)
+                .ok_or_else(|| format!("{label} 复用路径没有父目录：{}", source.display()))?
+        } else {
+            return Err(format!(
+                "{label} 复用路径应为目录或 deploy.safetensors：{}",
+                source.display()
+            ));
+        }
+    } else {
+        stage_dir(source, stage)
+    };
+    require_dir(&dir, label)?;
+    Ok(dir)
+}
+
+fn resolve_board_pairs(repo_root: &Path, raw: &str) -> Result<PathBuf, String> {
+    let source = absolute_source(repo_root, raw)?;
+    let dir = if source.is_file() {
+        if source.file_name().and_then(|name| name.to_str()) == Some("pairs.jsonl") {
+            source
+                .parent()
+                .map(Path::to_path_buf)
+                .ok_or_else(|| format!("棋盘对复用路径没有父目录：{}", source.display()))?
+        } else {
+            return Err(format!(
+                "棋盘对复用路径应为目录或 pairs.jsonl：{}",
+                source.display()
+            ));
+        }
+    } else {
+        let nested = source.join("board-value");
+        if nested.join("pairs.jsonl").is_file() {
+            nested
+        } else {
+            source
+        }
+    };
+    require_dir(&dir, "棋盘对")?;
+    require_file(&dir.join("pairs.jsonl"), "棋盘对 pairs.jsonl")?;
+    require_file(&dir.join("obs.bin"), "棋盘对 obs.bin")?;
+    Ok(dir)
+}
+
+fn resolve_teacher_demos(repo_root: &Path, raw: &str) -> Result<Vec<PathBuf>, String> {
+    let source = absolute_source(repo_root, raw)?;
+    let dir = if source.is_dir() {
+        source
+    } else if source
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with("demos-") && name.ends_with(".bin"))
+    {
+        source
+            .parent()
+            .map(Path::to_path_buf)
+            .ok_or_else(|| format!("教师演示复用路径没有父目录：{}", source.display()))?
+    } else {
+        return Err(format!(
+            "教师演示复用路径应为目录或 demos-*.bin：{}",
+            source.display()
+        ));
+    };
+    require_dir(&dir, "教师演示")?;
+    let mut shards: Vec<PathBuf> = fs::read_dir(&dir)
+        .map_err(|error| format!("读取教师演示目录失败 {}：{error}", dir.display()))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("demos-") && name.ends_with(".bin"))
+        })
+        .collect();
+    shards.sort();
+    if shards.is_empty() {
+        return Err(format!(
+            "教师演示复用路径下没有 demos-*.bin：{}",
+            dir.display()
+        ));
+    }
+    for shard in &shards {
+        require_file(shard, "教师演示分片")?;
+    }
+    Ok(shards)
+}
+
+/// 解析并校验 `params.reuse` 的全部来源；任一缺失返回可读错误。
+pub fn resolve_reuse(paths: &HubPaths, params: &RunParams) -> Result<ResolvedReuse, String> {
+    let repo_root = &paths.repo_root;
+    let mut resolved = ResolvedReuse::default();
+    if let Some(raw) = params.reuse.source("board-pairs") {
+        resolved.board_pairs = Some(resolve_board_pairs(repo_root, raw)?);
+    }
+    if let Some(raw) = params.reuse.source("board-value") {
+        let dir = model_source(repo_root, raw, "board-value", "棋盘估值")?;
+        require_file(&dir.join("deploy.safetensors"), "棋盘估值权重")?;
+        require_file(&dir.join("board-value.json"), "棋盘估值汇总")?;
+        resolved.board_value = Some(dir);
+    }
+    if let Some(raw) = params.reuse.source("teacher-demos") {
+        resolved.teacher_demos = Some(resolve_teacher_demos(repo_root, raw)?);
+    }
+    if let Some(raw) = params.reuse.source("behavior-cloning") {
+        let dir = model_source(repo_root, raw, "behavior-cloning", "行为克隆")?;
+        require_file(&dir.join("deploy.safetensors"), "行为克隆权重")?;
+        require_file(&dir.join("behavior-cloning.json"), "行为克隆汇总")?;
+        resolved.behavior_cloning = Some(dir);
+    }
+    if let Some(raw) = params.reuse.source("recruit") {
+        let dir = model_source(repo_root, raw, "recruit", "单座位构筑")?;
+        require_file(&dir.join("deploy.safetensors"), "单座位构筑权重")?;
+        require_file(&dir.join("eval.json"), "单座位构筑评测")?;
+        resolved.recruit = Some(dir);
+    }
+    if let Some(raw) = params.reuse.source("full-game") {
+        let dir = model_source(repo_root, raw, "full-game", "八人完整对局")?;
+        require_file(&dir.join("deploy.safetensors"), "八人完整对局权重")?;
+        require_file(&dir.join("manifest.json"), "八人完整对局清单")?;
+        resolved.full_game = Some(dir);
+    }
+    Ok(resolved)
+}
+
+/// 复用阶段的备注文案；未复用返回 `None`。
+pub fn reuse_note(resolved: &ResolvedReuse, key: &str) -> Option<String> {
+    let label = match key {
+        "board-pairs" => resolved
+            .board_pairs
+            .as_ref()
+            .map(|path| path.join("pairs.jsonl")),
+        "board-value" => resolved.board_value.clone(),
+        "teacher-demos" => resolved
+            .teacher_demos
+            .as_ref()
+            .and_then(|shards| shards.first())
+            .and_then(|path| path.parent().map(Path::to_path_buf)),
+        "behavior-cloning" => resolved.behavior_cloning.clone(),
+        "recruit" => resolved.recruit.clone(),
+        "full-game" => resolved.full_game.clone(),
+        _ => None,
+    }?;
+    Some(format!("复用已有产物：{}", label.display()))
+}
+
+/// 列出某个 run 的六个可复用阶段路径与可用状态，供启动表单自动带出。
+pub fn reuse_candidates(paths: &HubPaths, meta: &RunMeta) -> Result<Vec<ReuseCandidate>, String> {
+    let run_dir = paths.run_dir(&meta.branch, &meta.run_id);
+    let resolved = resolve_reuse(paths, &meta.params).unwrap_or_default();
+    let candidate = |stage: &str, path: PathBuf, available: bool| ReuseCandidate {
+        stage: stage.to_string(),
+        name: crate::model::stage_name(stage).to_string(),
+        path: path.display().to_string(),
+        available,
+    };
+    let mut items = Vec::with_capacity(REUSABLE_STAGES.len());
+
+    let (pairs_path, pairs_ok) = match &resolved.board_pairs {
+        Some(dir) => (dir.join("pairs.jsonl"), true),
+        None => {
+            let dir = run_dir.join("board-value");
+            let ok = fs::metadata(dir.join("pairs.jsonl"))
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+                && fs::metadata(dir.join("obs.bin"))
+                    .map(|meta| meta.len() > 0)
+                    .unwrap_or(false);
+            (dir.join("pairs.jsonl"), ok)
+        }
+    };
+    items.push(candidate("board-pairs", pairs_path, pairs_ok));
+
+    let (board_dir, board_ok) = match &resolved.board_value {
+        Some(dir) => (dir.clone(), true),
+        None => {
+            let dir = run_dir.join("board-value");
+            let ok = fs::metadata(dir.join("deploy.safetensors"))
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+                && fs::metadata(dir.join("board-value.json"))
+                    .map(|meta| meta.len() > 0)
+                    .unwrap_or(false);
+            (dir, ok)
+        }
+    };
+    items.push(candidate("board-value", board_dir, board_ok));
+
+    let (demos_dir, demos_ok) = match &resolved.teacher_demos {
+        Some(shards) => {
+            let dir = shards
+                .first()
+                .and_then(|path| path.parent())
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| run_dir.clone());
+            (dir, true)
+        }
+        None => {
+            let ok = fs::read_dir(&run_dir)
+                .map(|entries| {
+                    entries.flatten().any(|entry| {
+                        entry.file_name().to_str().is_some_and(|name| {
+                            name.starts_with("demos-") && name.ends_with(".bin")
+                        })
+                    })
+                })
+                .unwrap_or(false);
+            (run_dir.clone(), ok)
+        }
+    };
+    items.push(candidate("teacher-demos", demos_dir, demos_ok));
+
+    let (bc_dir, bc_ok) = match &resolved.behavior_cloning {
+        Some(dir) => (dir.clone(), true),
+        None => {
+            let dir = run_dir.join("behavior-cloning");
+            let ok = fs::metadata(dir.join("deploy.safetensors"))
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+                && fs::metadata(dir.join("behavior-cloning.json"))
+                    .map(|meta| meta.len() > 0)
+                    .unwrap_or(false);
+            (dir, ok)
+        }
+    };
+    items.push(candidate("behavior-cloning", bc_dir, bc_ok));
+
+    let (recruit_dir, recruit_ok) = match &resolved.recruit {
+        Some(dir) => (dir.clone(), true),
+        None => {
+            let dir = run_dir.join("recruit");
+            let ok = fs::metadata(dir.join("deploy.safetensors"))
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+                && fs::metadata(dir.join("eval.json"))
+                    .map(|meta| meta.len() > 0)
+                    .unwrap_or(false);
+            (dir, ok)
+        }
+    };
+    items.push(candidate("recruit", recruit_dir, recruit_ok));
+
+    let (full_dir, full_ok) = match &resolved.full_game {
+        Some(dir) => (dir.clone(), true),
+        None => {
+            let dir = run_dir.join("full-game");
+            let ok = fs::metadata(dir.join("deploy.safetensors"))
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+                && fs::metadata(dir.join("manifest.json"))
+                    .map(|meta| meta.len() > 0)
+                    .unwrap_or(false);
+            (dir, ok)
+        }
+    };
+    items.push(candidate("full-game", full_dir, full_ok));
+    Ok(items)
 }
 
 #[derive(Debug, Clone)]
 struct Layout {
     run: PathBuf,
-    pairs: PathBuf,
+    /// 新 run 自己的棋盘估值目录（训练输出落点）。
+    new_board_value: PathBuf,
+    /// 棋盘对解析后的目录（复用来源或新 run）。
+    pairs_dir: PathBuf,
+    /// 下游读取的棋盘估值目录（复用来源或新 run）。
     board_value: PathBuf,
+    /// 行为克隆输入分片（复用来源或新 run）。
     demos: Vec<PathBuf>,
+    /// 下游读取的行为克隆目录（复用来源或新 run）。
     behavior_cloning: PathBuf,
+    /// 下游读取的单座位构筑目录（复用来源或新 run）。
     recruit: PathBuf,
+    /// 新 run 自己的八人完整对局目录（训练与评测输出落点）。
+    new_full_game: PathBuf,
+    /// 快照评选与最终评测读取检查点的完整对局目录（复用来源或新 run）。
     full_game: PathBuf,
+    /// 快照评选输出目录，固定在新 run。
     snapshots: PathBuf,
+    /// 最佳检查点固定复制到新 run。
     best: PathBuf,
 }
 
 impl Layout {
-    fn new(paths: &HubPaths, meta: &RunMeta) -> Self {
+    fn new(paths: &HubPaths, meta: &RunMeta) -> Result<Self, String> {
         let run = paths.run_dir(&meta.branch, &meta.run_id);
-        let board_value = run.join("board-value");
-        let full_game = run.join("full-game");
-        Self {
-            pairs: board_value.join("pairs.jsonl"),
-            board_value,
-            demos: demo_shards(&run, &meta.params),
-            behavior_cloning: run.join("behavior-cloning"),
-            recruit: run.join("recruit"),
-            snapshots: full_game.join("snapshots"),
-            best: full_game.join("best/deploy.safetensors"),
-            full_game,
+        let reuse = resolve_reuse(paths, &meta.params)?;
+        let new_board_value = run.join("board-value");
+        let pairs_dir = reuse
+            .board_pairs
+            .clone()
+            .unwrap_or_else(|| new_board_value.clone());
+        let board_value = reuse
+            .board_value
+            .clone()
+            .unwrap_or_else(|| new_board_value.clone());
+        let demos = match &reuse.teacher_demos {
+            Some(shards) => shards.clone(),
+            None => demo_shards(&run, &meta.params),
+        };
+        let behavior_cloning = reuse
+            .behavior_cloning
+            .clone()
+            .unwrap_or_else(|| run.join("behavior-cloning"));
+        let recruit = reuse.recruit.clone().unwrap_or_else(|| run.join("recruit"));
+        let new_full_game = run.join("full-game");
+        let full_game = reuse
+            .full_game
+            .clone()
+            .unwrap_or_else(|| new_full_game.clone());
+        let snapshots = new_full_game.join("snapshots");
+        let best = new_full_game.join("best/deploy.safetensors");
+        Ok(Self {
             run,
-        }
+            new_board_value,
+            pairs_dir,
+            board_value,
+            demos,
+            behavior_cloning,
+            recruit,
+            new_full_game,
+            full_game,
+            snapshots,
+            best,
+        })
+    }
+
+    fn pairs(&self) -> PathBuf {
+        self.pairs_dir.join("pairs.jsonl")
+    }
+
+    fn behavior_cloning_init(&self) -> PathBuf {
+        self.board_value.join("deploy.safetensors")
+    }
+
+    fn behavior_cloning_out(&self) -> PathBuf {
+        self.run.join("behavior-cloning")
+    }
+
+    fn recruit_out(&self) -> PathBuf {
+        self.run.join("recruit")
+    }
+
+    fn full_game_out(&self) -> PathBuf {
+        self.new_full_game.clone()
     }
 }
 
-/// 验收评测的检查点：best 优先，缺失时回落到训练终点。
+/// 验收评测的检查点：best 优先，缺失时回落到训练终点（完整对局复用时取旧 run）。
 fn eval_checkpoints(layout: &Layout) -> Vec<PathBuf> {
     if layout.best.is_file() {
         return vec![layout.best.clone()];
@@ -94,10 +495,11 @@ fn eval_checkpoints(layout: &Layout) -> Vec<PathBuf> {
     }
 }
 
-/// 快照评选候选：各快照目录下的权重，外加训练终点。
+/// 快照评选候选：各快照目录下的权重，外加训练终点（完整对局复用时取旧 run）。
 fn snapshot_checkpoints(layout: &Layout) -> Vec<PathBuf> {
     let mut checkpoints = Vec::new();
-    let Ok(entries) = fs::read_dir(&layout.snapshots) else {
+    let snapshots = layout.full_game.join("snapshots");
+    let Ok(entries) = fs::read_dir(&snapshots) else {
         return checkpoints;
     };
     let mut dirs: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
@@ -141,10 +543,11 @@ pub fn read_gate(paths: &HubPaths, meta: &RunMeta) -> Option<GateChoice> {
 }
 
 /// 判定行为克隆门槛；读不到汇总文件时报错，避免静默选错初始化。
+///
+/// 行为克隆复用时读旧 run 的汇总，门槛口径不变。
 pub fn evaluate_gate(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, String> {
-    let summary = paths
-        .run_dir(&meta.branch, &meta.run_id)
-        .join("behavior-cloning/behavior-cloning.json");
+    let layout = Layout::new(paths, meta)?;
+    let summary = layout.behavior_cloning.join("behavior-cloning.json");
     let data = fs::read(&summary)
         .map_err(|error| format!("读取行为克隆汇总失败 {}：{error}", summary.display()))?;
     let value: Value = serde_json::from_slice(&data)
@@ -186,6 +589,19 @@ pub fn resume_files(run_dir: &Path, key: &str) -> Option<(PathBuf, PathBuf)> {
     ))
 }
 
+/// 单座位构筑的初始化权重：按门槛选择行为克隆或棋盘估值，并解析复用来源。
+pub fn gate_init_path(
+    paths: &HubPaths,
+    meta: &RunMeta,
+    choice: GateChoice,
+) -> Result<PathBuf, String> {
+    let layout = Layout::new(paths, meta)?;
+    Ok(match choice {
+        GateChoice::BehaviorCloning => layout.behavior_cloning.join("deploy.safetensors"),
+        GateChoice::BoardValue => layout.behavior_cloning_init(),
+    })
+}
+
 /// 拼装某阶段的执行动作；`init` 是单座位构筑的初始化权重，`resume` 为真时
 /// 给支持续训的阶段加 `--resume`（由编排器保证只在阶段内续训的起始阶段使用）。
 pub fn stage_action(
@@ -195,7 +611,7 @@ pub fn stage_action(
     init: Option<&Path>,
     resume: bool,
 ) -> Result<StageAction, String> {
-    let layout = Layout::new(paths, meta);
+    let layout = Layout::new(paths, meta)?;
     let params = &meta.params;
     let mut common = Vec::new();
     if params.ablate_features {
@@ -216,7 +632,7 @@ pub fn stage_action(
             "board-pairs",
             vec![
                 "--out".into(),
-                string(&layout.pairs),
+                string(&layout.new_board_value.join("pairs.jsonl")),
                 "--games".into(),
                 params.games.to_string(),
                 "--seed".into(),
@@ -228,9 +644,9 @@ pub fn stage_action(
             "train-board-value",
             vec![
                 "--pairs".into(),
-                string(&layout.pairs),
+                string(&layout.pairs()),
                 "--out-dir".into(),
-                string(&layout.board_value),
+                string(&layout.new_board_value),
                 "--seed".into(),
                 params.seed.to_string(),
             ],
@@ -274,9 +690,9 @@ pub fn stage_action(
             args.extend(demos);
             args.extend([
                 "--init".into(),
-                string(&layout.board_value.join("deploy.safetensors")),
+                string(&layout.behavior_cloning_init()),
                 "--out".into(),
-                string(&layout.behavior_cloning),
+                string(&layout.behavior_cloning_out()),
                 "--epochs".into(),
                 params.behavior_cloning_epochs.to_string(),
                 "--seed".into(),
@@ -291,7 +707,7 @@ pub fn stage_action(
                 "train-recruit",
                 vec![
                     "--out-dir".into(),
-                    string(&layout.recruit),
+                    string(&layout.recruit_out()),
                     "--seed".into(),
                     params.seed.to_string(),
                     "--episodes".into(),
@@ -301,7 +717,7 @@ pub fn stage_action(
                     "--eval-seeds".into(),
                     params.recruit_eval_seeds.to_string(),
                     "--pairs".into(),
-                    string(&layout.pairs),
+                    string(&layout.pairs()),
                     "--board-value".into(),
                     string(init),
                 ],
@@ -312,7 +728,7 @@ pub fn stage_action(
             "train-full-game",
             vec![
                 "--out-dir".into(),
-                string(&layout.full_game),
+                string(&layout.full_game_out()),
                 "--seed".into(),
                 params.seed.to_string(),
                 "--episodes".into(),
@@ -320,24 +736,24 @@ pub fn stage_action(
                 "--batch-episodes".into(),
                 params.batch_episodes.to_string(),
                 "--pairs".into(),
-                string(&layout.pairs),
+                string(&layout.pairs()),
                 "--board-value".into(),
                 string(&layout.board_value),
                 "--recruit".into(),
                 string(&layout.recruit),
                 "--detail-out".into(),
-                string(&layout.full_game.join("train-games.jsonl")),
+                string(&layout.new_full_game.join("train-games.jsonl")),
             ],
             &common,
         ))),
         "eval" => {
             let mut extra = vec![
                 "--dir".into(),
-                string(&layout.full_game),
+                string(&layout.new_full_game),
                 "--seeds".into(),
                 params.seeds.to_string(),
                 "--detail-out".into(),
-                string(&layout.full_game.join("eval-games.jsonl")),
+                string(&layout.new_full_game.join("eval-games.jsonl")),
             ];
             // 验收评测只跑 best 检查点：best 由快照评选选出，早于本阶段。
             for path in eval_checkpoints(&layout) {
@@ -585,5 +1001,291 @@ mod tests {
         )
         .unwrap();
         assert_eq!(read_gate(&paths, &meta), Some(GateChoice::BoardValue));
+    }
+
+    fn write_file(path: &Path) {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).unwrap();
+        }
+        fs::write(path, b"ok").unwrap();
+    }
+
+    /// 造一个来源 run 的完整产物目录。
+    fn reuse_source(root: &Path) -> PathBuf {
+        let root = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let source = root.join("output/ai-runs/develop/source");
+        write_file(&source.join("board-value/pairs.jsonl"));
+        write_file(&source.join("board-value/obs.bin"));
+        write_file(&source.join("board-value/deploy.safetensors"));
+        write_file(&source.join("board-value/board-value.json"));
+        write_file(&source.join("demos-0.bin"));
+        write_file(&source.join("demos-1.bin"));
+        write_file(&source.join("behavior-cloning/deploy.safetensors"));
+        fs::write(
+            source.join("behavior-cloning/behavior-cloning.json"),
+            br#"{"validation_kind_accuracy":0.9,"validation_top1_accuracy":0.4,"validation_random_baseline":0.043}"#,
+        )
+        .unwrap();
+        write_file(&source.join("recruit/deploy.safetensors"));
+        write_file(&source.join("recruit/eval.json"));
+        write_file(&source.join("full-game/deploy.safetensors"));
+        write_file(&source.join("full-game/manifest.json"));
+        write_file(&source.join("full-game/snapshots/00010/deploy.safetensors"));
+        source
+    }
+
+    fn reuse_meta(paths: &HubPaths, source: &Path, stages: &[&str]) -> RunMeta {
+        let mut params = RunParams::default();
+        let text = source.display().to_string();
+        for stage in stages {
+            match *stage {
+                "board-pairs" => params.reuse.board_pairs = Some(text.clone()),
+                "board-value" => params.reuse.board_value = Some(text.clone()),
+                "teacher-demos" => params.reuse.teacher_demos = Some(text.clone()),
+                "behavior-cloning" => params.reuse.behavior_cloning = Some(text.clone()),
+                "recruit" => params.reuse.recruit = Some(text.clone()),
+                "full-game" => params.reuse.full_game = Some(text.clone()),
+                other => panic!("未知阶段 {other}"),
+            }
+        }
+        new_meta(paths, "develop", "run-1", params)
+    }
+
+    #[test]
+    fn resolve_reuse_accepts_run_dir_and_artifact_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        let meta = reuse_meta(&paths, &source, REUSABLE_STAGES.as_slice());
+        let resolved = resolve_reuse(&paths, &meta.params).unwrap();
+        assert_eq!(resolved.board_pairs, Some(source.join("board-value")));
+        assert_eq!(resolved.board_value, Some(source.join("board-value")));
+        assert_eq!(
+            resolved.teacher_demos,
+            Some(vec![source.join("demos-0.bin"), source.join("demos-1.bin")])
+        );
+        assert_eq!(
+            resolved.behavior_cloning,
+            Some(source.join("behavior-cloning"))
+        );
+        assert_eq!(resolved.recruit, Some(source.join("recruit")));
+        assert_eq!(resolved.full_game, Some(source.join("full-game")));
+
+        // 直接填阶段产物路径也可解析。
+        let mut params = RunParams::default();
+        params.reuse.board_pairs =
+            Some(source.join("board-value/pairs.jsonl").display().to_string());
+        params.reuse.recruit = Some(
+            source
+                .join("recruit/deploy.safetensors")
+                .display()
+                .to_string(),
+        );
+        let resolved = resolve_reuse(&paths, &params).unwrap();
+        assert_eq!(resolved.board_pairs, Some(source.join("board-value")));
+        assert_eq!(resolved.recruit, Some(source.join("recruit")));
+    }
+
+    #[test]
+    fn resolve_reuse_rejects_missing_artifact() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let empty = dir.path().join("empty");
+        fs::create_dir_all(&empty).unwrap();
+        let mut params = RunParams::default();
+        params.reuse.recruit = Some(empty.display().to_string());
+        let error = resolve_reuse(&paths, &params).unwrap_err();
+        assert!(error.contains("单座位构筑权重"), "{error}");
+    }
+
+    #[test]
+    fn downstream_args_point_to_reused_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        let meta = reuse_meta(
+            &paths,
+            &source,
+            &[
+                "board-pairs",
+                "board-value",
+                "teacher-demos",
+                "behavior-cloning",
+            ],
+        );
+        let run = paths.run_dir("develop", "run-1");
+
+        let init = gate_init_path(&paths, &meta, GateChoice::BehaviorCloning).unwrap();
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "recruit", Some(&init), false).unwrap()
+        else {
+            panic!("recruit 应为进程阶段");
+        };
+        let pairs = args
+            .windows(2)
+            .find(|pair| pair[0] == "--pairs")
+            .map(|pair| &pair[1])
+            .unwrap();
+        assert_eq!(
+            pairs,
+            &source.join("board-value/pairs.jsonl").display().to_string()
+        );
+        let init = args
+            .windows(2)
+            .find(|pair| pair[0] == "--board-value")
+            .map(|pair| &pair[1])
+            .unwrap();
+        assert_eq!(
+            init,
+            &source
+                .join("behavior-cloning/deploy.safetensors")
+                .display()
+                .to_string()
+        );
+        assert_eq!(
+            args.windows(2)
+                .find(|pair| pair[0] == "--out-dir")
+                .map(|pair| pair[1].clone()),
+            Some(run.join("recruit").display().to_string()),
+            "训练输出去新 run 目录"
+        );
+
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        for (flag, expected) in [
+            ("--pairs", source.join("board-value/pairs.jsonl")),
+            ("--board-value", source.join("board-value")),
+        ] {
+            let value = args
+                .windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| &pair[1])
+                .unwrap();
+            assert_eq!(value, &expected.display().to_string(), "{flag}");
+        }
+        assert_eq!(
+            args.windows(2)
+                .find(|pair| pair[0] == "--out-dir")
+                .map(|pair| pair[1].clone()),
+            Some(run.join("full-game").display().to_string())
+        );
+
+        // 行为克隆门槛读旧 run 汇总，初始化权重解析到复用的行为克隆目录。
+        assert_eq!(
+            evaluate_gate(&paths, &meta).unwrap(),
+            GateChoice::BehaviorCloning
+        );
+        assert_eq!(
+            gate_init_path(&paths, &meta, GateChoice::BehaviorCloning).unwrap(),
+            source.join("behavior-cloning/deploy.safetensors")
+        );
+        assert_eq!(
+            gate_init_path(&paths, &meta, GateChoice::BoardValue).unwrap(),
+            source.join("board-value/deploy.safetensors")
+        );
+    }
+
+    #[test]
+    fn reused_behavior_cloning_uses_source_demos() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        let meta = reuse_meta(&paths, &source, &["teacher-demos", "behavior-cloning"]);
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "behavior-cloning", None, false).unwrap()
+        else {
+            panic!("behavior-cloning 应为进程阶段");
+        };
+        let demos: Vec<String> = args
+            .iter()
+            .position(|arg| arg == "--demos")
+            .map(|index| {
+                args[index + 1..]
+                    .iter()
+                    .take_while(|arg| !arg.starts_with("--"))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(
+            demos,
+            vec![
+                source.join("demos-0.bin").display().to_string(),
+                source.join("demos-1.bin").display().to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn reused_full_game_keeps_eval_output_in_new_run() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        let meta = reuse_meta(&paths, &source, &["full-game"]);
+        let run = paths.run_dir("develop", "run-1");
+
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
+        else {
+            panic!("snapshot-eval 应为进程阶段");
+        };
+        let checkpoints: Vec<&String> = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--checkpoint")
+            .map(|pair| &pair[1])
+            .collect();
+        assert_eq!(checkpoints.len(), 2);
+        assert!(checkpoints.iter().all(|path| path.contains("source/")));
+        assert_eq!(
+            args.windows(2)
+                .find(|pair| pair[0] == "--copy-best-to")
+                .map(|pair| pair[1].clone()),
+            Some(
+                run.join("full-game/best/deploy.safetensors")
+                    .display()
+                    .to_string()
+            ),
+            "最佳检查点复制到新 run"
+        );
+        assert_eq!(
+            args.windows(2)
+                .find(|pair| pair[0] == "--dir")
+                .map(|pair| pair[1].clone()),
+            Some(run.join("full-game/snapshots").display().to_string())
+        );
+    }
+
+    #[test]
+    fn reuse_candidates_lists_paths_and_availability() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        let meta = new_meta(
+            &paths,
+            "develop",
+            "run-1",
+            RunParams {
+                reuse: crate::model::ReuseParams {
+                    recruit: Some(source.display().to_string()),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let candidates = reuse_candidates(&paths, &meta).unwrap();
+        assert_eq!(candidates.len(), 6);
+        let recruit = candidates
+            .iter()
+            .find(|item| item.stage == "recruit")
+            .unwrap();
+        assert!(recruit.available);
+        assert_eq!(recruit.path, source.join("recruit").display().to_string());
+        let board_pairs = candidates
+            .iter()
+            .find(|item| item.stage == "board-pairs")
+            .unwrap();
+        assert!(!board_pairs.available, "新 run 没有本地棋盘对产物");
     }
 }
