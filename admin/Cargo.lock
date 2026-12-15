@@ -2980,6 +2980,7 @@ dependencies = [
 name = "rattune-ui"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "rune",
  "rune-kit-core",
  "serde",
