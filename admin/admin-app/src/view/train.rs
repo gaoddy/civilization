@@ -2,8 +2,10 @@
 //!
 //! 只组合 Rattune 的令牌、布局与组件；统计值全部来自服务端返回。
 
+use crate::rattune_ui::controls::RattuneButtonContent;
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::feedback;
+use crate::rattune_ui::interactive::RattuneControlSpec;
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
@@ -216,30 +218,18 @@ fn run_row(state: &State, run: &Value) -> El {
     .key(format!("run-{run_id}"))
 }
 
+/// 抽屉标题栏的固定文案；也用于在标题栏入口里挑选外观。
+const SHEET_TITLE: &str = "启动训练";
+const SHEET_HELP: &str = "参数说明";
+
 /// 启动训练底部抽屉：遮罩上点击关闭，抽屉内容吸收空白区按压。
+///
+/// 标题栏沿用 Rattune 顶部导航栏：左侧取消、标题居中、右侧参数说明与启动训练。
 fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
     let content = col()
         .w_full()
         .gap(t.space.md)
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .gap(t.space.sm)
-                .child(feedback::section_title("启动训练"))
-                .child(col().grow(1.0))
-                .child(controls::chip(
-                    "参数说明",
-                    state.form.help_open,
-                    false,
-                    |host: &mut RattuneAppHost<State>| host.state.toggle_help(),
-                ))
-                .child(controls::button(
-                    "取消",
-                    controls::RattuneControlSize::Compact,
-                    |host: &mut RattuneAppHost<State>| host.state.close_start_sheet(),
-                )),
-        )
+        .child(sheet_bar(state))
         .child(
             // layout::scroll() 自带 grow(1.0)，会把 flex-basis 设为 0；抽屉内容列是
             // 自动高度，必须显式给 flex-basis，否则表单区塌成 0 高度。
@@ -247,23 +237,82 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
                 .h(form_h)
                 .flex_basis(form_h)
                 .child(start_form_fields(t, state)),
-        )
-        .child(
-            row()
-                .w_full()
-                .gap(t.space.md)
-                .child(col().grow(1.0))
-                .child(controls::button(
-                    "启动训练",
-                    controls::RattuneControlSize::Touch,
-                    |host: &mut RattuneAppHost<State>| host.state.start_run(),
-                )),
         );
     let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
         .on_background_press(|_host: &mut RattuneAppHost<State>| {});
     feedback::overlay(popup)
         .key("start-sheet")
         .on_background_press(|host: &mut RattuneAppHost<State>| host.state.close_start_sheet())
+}
+
+/// 抽屉标题栏：左取消、中标题、右「参数说明」与主按钮「启动训练」。
+fn sheet_bar(state: &State) -> El {
+    let help_open = state.form.help_open;
+    navigation::custom_top_bar(
+        SHEET_TITLE,
+        Some(navigation::RattuneTopBarAction::new(
+            "取消",
+            |host: &mut RattuneAppHost<State>| host.state.close_start_sheet(),
+        )),
+        vec![
+            navigation::RattuneTopBarAction::new(SHEET_HELP, |host: &mut RattuneAppHost<State>| {
+                host.state.toggle_help()
+            }),
+            navigation::RattuneTopBarAction::new(
+                SHEET_TITLE,
+                |host: &mut RattuneAppHost<State>| host.state.start_run(),
+            ),
+        ],
+        move |action| {
+            if action.label == SHEET_TITLE {
+                SheetBarFace::Primary {
+                    label: action.label.clone(),
+                }
+            } else {
+                SheetBarFace::Plain {
+                    label: action.label.clone(),
+                    active: action.label == SHEET_HELP && help_open,
+                }
+            }
+        },
+    )
+}
+
+/// 标题栏入口外观：普通文字入口按开启态着色，主操作使用主按钮。
+enum SheetBarFace {
+    Plain { label: String, active: bool },
+    Primary { label: String },
+}
+
+impl RattuneButtonContent for SheetBarFace {
+    fn render(&self, spec: &RattuneControlSpec) -> El {
+        match self {
+            Self::Primary { label } => controls::RattunePrimaryButtonContent {
+                text: label.clone(),
+                icon: None,
+                size: controls::RattuneControlSize::Compact,
+            }
+            .render(spec),
+            Self::Plain { label, active } => {
+                let t = RattuneTokens::current();
+                row()
+                    .min_h(t.size.touch)
+                    .px(t.space.sm)
+                    .center_y()
+                    .radius(t.comp.button_radius)
+                    .child(
+                        text(label.clone())
+                            .font(t.text.label)
+                            .color(if *active {
+                                t.color.accent
+                            } else {
+                                t.color.muted
+                            })
+                            .a11y_hidden(),
+                    )
+            }
+        }
+    }
 }
 
 fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
@@ -286,7 +335,8 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
             .w_full()
             .auto_fit_columns(300.0)
             .gap(t.space.md)
-            .child(feedback::form_row(
+            .child(vertical_field(
+                t,
                 "RUN_ID",
                 controls::text_field(
                     &state.form.run_id,
@@ -296,10 +346,11 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
                     |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
                 ),
             ))
-            .child(
+            .child(vertical_field(
+                t,
+                "参数预设",
                 row()
                     .gap(t.space.sm)
-                    .center_y()
                     .child(controls::chip(
                         "默认",
                         false,
@@ -316,10 +367,19 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
                             host.state.apply_preset(TrainPreset::Smoke)
                         },
                     )),
-            ),
+            )),
         "RUN_ID 留空按时间自动生成；默认=完整生产参数，快速诊断=最小参数跑完整链，只验证流程与塌缩。",
         state.form.help_open,
     )
+}
+
+/// 参数项垂直排布：标签一行、控件一整行，不再左右分栏。
+fn vertical_field(t: &RattuneTokens, label: &str, control: El) -> El {
+    col()
+        .w_full()
+        .gap(t.space.xs)
+        .child(text(label).font(t.text.label).color(t.color.muted))
+        .child(control.w_full())
 }
 
 // ── 阶段卡片 ──────────────────────────────────────────────────────────────
@@ -640,7 +700,8 @@ fn stage_fields(key: &str) -> &'static [StageField] {
 fn param_text(t: &RattuneTokens, state: &State, param: Param) -> El {
     with_help(
         t,
-        feedback::form_row(
+        vertical_field(
+            t,
             param.label(),
             controls::text_field(
                 param.edit(&state.form),
@@ -659,19 +720,19 @@ fn chip_row(t: &RattuneTokens, state: &State, kind: ChipKind) -> El {
     match kind {
         ChipKind::Shaping => with_help(
             t,
-            feedback::form_row("势函数（shaping）", shaping_chips(t, state)),
+            vertical_field(t, "势函数（shaping）", shaping_chips(t, state)),
             shaping_help(state),
             state.form.help_open,
         ),
         ChipKind::Ablate => with_help(
             t,
-            feedback::form_row("特征消融", ablate_chips(t, state)),
+            vertical_field(t, "特征消融", ablate_chips(t, state)),
             "开启后把新增特征整组置零，贯穿数据、演示、训练与评测；各阶段共用同一开关。",
             state.form.help_open,
         ),
         ChipKind::Resume => with_help(
             t,
-            feedback::form_row("续跑模式", resume_chips(t, state)),
+            vertical_field(t, "续跑模式", resume_chips(t, state)),
             "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数。",
             state.form.help_open,
         ),
@@ -731,23 +792,16 @@ fn resume_chips(t: &RattuneTokens, state: &State) -> El {
         }))
 }
 
-/// 表单行下方的参数说明；默认收起，由抽屉顶部的「参数说明」开关控制。
+/// 参数项下方的说明；默认收起，由标题栏的「参数说明」开关控制。
 fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool) -> El {
     if !show {
         return content;
     }
-    col().w_full().gap(2.0).child(content).child(
-        row()
-            .w_full()
-            .gap(t.space.md)
-            .child(col().w(t.comp.form_label_w))
-            .child(
-                text(help.into())
-                    .font(t.text.label)
-                    .color(t.color.muted)
-                    .grow(1.0),
-            ),
-    )
+    col()
+        .w_full()
+        .gap(2.0)
+        .child(content)
+        .child(text(help.into()).font(t.text.label).color(t.color.muted))
 }
 
 /// 分组说明：抽屉内的状态提示一行。
@@ -1532,6 +1586,51 @@ mod render_tests {
             ..Default::default()
         };
         render(state);
+    }
+
+    #[test]
+    fn start_sheet_header_centers_title_between_actions() {
+        let width = 1180.0;
+        let mut runtime = runtime(State {
+            start_sheet: true,
+            ..Default::default()
+        });
+        runtime.frame(0.0);
+        // 列表页还有打开抽屉的「启动训练」按钮，标题栏内的控件按抽屉层限定。
+        let cancel = runtime
+            .find_by_role_in("start-sheet", "button", "取消")
+            .expect("取消按钮")
+            .rect;
+        let title = runtime
+            .find_by_role_in("start-sheet", "heading", "启动训练")
+            .expect("居中标题")
+            .rect;
+        let help = runtime
+            .find_by_role_in("start-sheet", "button", "参数说明")
+            .expect("参数说明入口")
+            .rect;
+        let start = runtime
+            .find_by_role_in("start-sheet", "button", "启动训练")
+            .expect("启动训练按钮")
+            .rect;
+        assert!(
+            cancel[0] + cancel[2] <= title[0],
+            "取消应在标题左侧：取消 {cancel:?} 标题 {title:?}"
+        );
+        assert!(
+            title[0] + title[2] <= help[0],
+            "标题应在右侧入口左侧：标题 {title:?} 参数说明 {help:?}"
+        );
+        assert!(
+            help[0] + help[2] <= start[0],
+            "参数说明应在启动训练左侧：参数说明 {help:?} 启动训练 {start:?}"
+        );
+        let left_gap = title[0];
+        let right_gap = width - (title[0] + title[2]);
+        assert!(
+            (left_gap - right_gap).abs() < 40.0,
+            "标题未居中：左留白 {left_gap} 右留白 {right_gap}"
+        );
     }
 
     #[test]
