@@ -8,7 +8,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use crate::rune::{TextEdit, Tx};
-use rattune_app::{RattunePage, RattuneRouter};
+use rattune_app::{RattunePage, RattuneTabPage};
 
 use crate::api;
 use crate::pages::cards::data::CardsData;
@@ -164,7 +164,7 @@ pub type StateUpdate = Box<dyn FnOnce(&mut AppState) + Send>;
 /// 客户端整体状态：跨页共享的会话状态与四个页面的数据。
 pub struct AppState {
     /// 导航：模块入口各自的页面栈；训练记录二级页压在训练入口上。
-    router: RattuneRouter<Page>,
+    tabs: RattuneTabPage<Page>,
     /// 后台任务回推通道；`poll` 排空后逐条应用。
     pub(crate) updates_tx: Sender<StateUpdate>,
     pub(crate) updates_rx: Receiver<StateUpdate>,
@@ -201,7 +201,7 @@ impl Default for AppState {
     fn default() -> Self {
         let (updates_tx, updates_rx) = mpsc::channel();
         Self {
-            router: RattuneRouter::new([Page::Train, Page::Cards, Page::Settings])
+            tabs: RattuneTabPage::new([Page::Train, Page::Cards, Page::Settings])
                 .expect("三个模块入口"),
             updates_tx,
             updates_rx,
@@ -228,18 +228,18 @@ impl Default for AppState {
 impl AppState {
     // ── 会话与共享状态 ────────────────────────────────────────────────────
 
-    pub fn router(&self) -> &RattuneRouter<Page> {
-        &self.router
+    pub fn tabs(&self) -> &RattuneTabPage<Page> {
+        &self.tabs
     }
 
     /// 宿主访问器用的可变路由；页面栈的压栈弹栈仍只经 `dispatch_app`。
-    pub(crate) fn router_mut(&mut self) -> &mut RattuneRouter<Page> {
-        &mut self.router
+    pub(crate) fn tabs_mut(&mut self) -> &mut RattuneTabPage<Page> {
+        &mut self.tabs
     }
 
     /// 当前页面。
     pub fn page(&self) -> Page {
-        *self.router.page()
+        *self.tabs.page()
     }
 
     /// 当前一级模块；训练记录二级页归属训练模块。
@@ -403,7 +403,7 @@ impl AppState {
 
     /// 切换一级模块；首次进入卡牌模块时加载卡牌数据。
     fn set_module(&mut self, module: Module) {
-        self.router.activate(&module.entry());
+        self.tabs.activate(&module.entry());
         if module == Module::Cards {
             crate::pages::cards::data::ensure(self);
         }
@@ -420,7 +420,7 @@ impl AppState {
     pub fn open_run(&mut self, run_id: String) {
         self.selected_run = Some(run_id);
         if self.page() != Page::Record {
-            self.router.push(Page::Record);
+            self.tabs.push(Page::Record);
         }
         self.record_data.open();
     }
@@ -428,7 +428,7 @@ impl AppState {
     /// 返回训练记录列表并清空当前记录数据。
     pub fn close_run(&mut self) {
         if self.page() == Page::Record {
-            self.router.pop();
+            self.tabs.pop();
         }
         self.selected_run = None;
         self.record_data.clear();

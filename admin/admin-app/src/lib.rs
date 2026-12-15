@@ -17,7 +17,7 @@ pub(crate) use rattune_app::{rattune_ui, rune};
 
 use crate::rattune_ui::RattuneTokens;
 use crate::rune::{Cx, El, Key, KeyEvent, Tx, el};
-use rattune_app::{RattuneApp, RattuneAppHost, RattunePreferences, navigation::page_stack_with};
+use rattune_app::{RattuneApp, RattuneAppHost, RattunePreferences, navigation::tab_page_with};
 use state::AppState;
 
 /// 中文字体：与客户端共用同一份子集。
@@ -27,13 +27,20 @@ const CJK_FONT: &[u8] =
 /// 整窗装配：应用外壳 + 页面栈；启动训练抽屉的浮层宿主挂在外壳上。
 fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) -> El {
     let state = &host.state;
-    let stacked = page_stack_with(host, state.router(), cx, |host, page, cx| {
-        // 页面按应用状态类型构建：重定型后事件处理器仍按 `AppState` 注册。
-        let mut own = cx.retype::<AppState>();
-        let element = pages::view(*page, &host.state, &mut own);
-        cx.absorb(own);
-        element
-    });
+    // 模块导航由外壳的侧边栏 / 顶部模块条承担，底栏留空。
+    let stacked = tab_page_with(
+        host,
+        state.tabs(),
+        cx,
+        |host, page, cx| {
+            // 页面按应用状态类型构建：重定型后事件处理器仍按 `AppState` 注册。
+            let mut own = cx.retype::<AppState>();
+            let element = pages::view(*page, &host.state, &mut own);
+            cx.absorb(own);
+            element
+        },
+        |_host| el(),
+    );
     // 抽屉盖住侧边栏与整页内容，宿主必须挂在外壳而非页面内。
     let overlay = state.train().start_sheet_open().then(|| {
         el().key("train-start-sheet-host")
@@ -67,13 +74,13 @@ impl RattuneApp for AppState {
         RattuneTokens::new(self.appearance().resolve(system_dark))
     }
 
-    /// 导航交给模块页面栈：返回与边缘返回都走路由。
+    /// 导航交给模块 Tab 页面：返回与边缘返回都走当前模块的页面栈。
     fn router(&self) -> Option<&dyn rattune_app::navigation::RattuneRouterAccess> {
-        Some(self.router())
+        Some(self.tabs())
     }
 
     fn router_mut(&mut self) -> Option<&mut dyn rattune_app::navigation::RattuneRouterAccess> {
-        Some(self.router_mut())
+        Some(self.tabs_mut())
     }
 
     /// 卡牌模块用方向键上下移动列表选中项；其他模块不拦截。

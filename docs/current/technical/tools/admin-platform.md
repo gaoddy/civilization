@@ -57,7 +57,7 @@ macOS 宽度 ≥760pt 时使用左侧边栏 + 工作区；iOS 与窄窗口使用
 
 ## 5. iOS
 
-依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；应用清单只声明本机绝对路径的 `rattune-app`，组件库与 Rune 经其重导出，Rune rev 随 Rattune 统一。客户端经 `rattune_app::run` 启动：骨架接管令牌、安全区、启动占位与错误界面；模块与训练记录二级页走 `RattuneRouter` 页面栈。详情与报告的数据表按最小列宽横向滚动，窄屏保留全部列。
+依赖 Rust 的 `aarch64-apple-ios` 目标（`rustup target add aarch64-apple-ios`）。打包脚本 `admin/admin-app/ios/ios-app` 复制自 Rune 仓库（MIT），不依赖本地 Rune 检出；应用清单只声明本机绝对路径的 `rattune-app`，组件库与 Rune 经其重导出，Rune rev 随 Rattune 统一。客户端经 `rattune_app::run` 启动：骨架接管令牌、安全区、启动占位与错误界面；三个模块是 `RattuneTabPage` 的三个 Tab 栈（侧边栏与顶部模块条做切换，不渲染底部栏），训练记录二级页压在训练模块的栈上。详情与报告的数据表按最小列宽横向滚动，窄屏保留全部列。
 
 ```sh
 make admin-ios-build                                        # 只编译打包，不签名
@@ -79,3 +79,4 @@ make admin-ios-device ADMIN_IOS_DEVICE=<udid>               # 指定设备
 - 平台只读卡牌与训练数据，不修改服务端、卡牌或训练产物。
 - 「重启服务器」只支持本机（回环）地址，iOS 与局域网连接不显示；有 `pending` / `running` 训练时拒绝重启，endpoint 记录的监听端口与当前地址不一致时也拒绝，均返回可读错误。
 - `admin/` 不参与 `make check`；用 `make admin-check` 校验，应用栈与组件在独立仓库 Rattune 内用 `make check` 校验。两者依赖同一 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu；本机需同时 checkout Civilization 与 Rattune。
+- 升级 Rune rev 时，`admin/Cargo.toml` 的 `[patch.crates-io]` 与 Rattune 根清单的 patch 段一起改，保持同一 rev 与同一集合；只改 `rattune-app` 的 rev 会让 `parley_engine` 等仍取自旧 rev，编译在 `rune-text` 报缺失的 API。
