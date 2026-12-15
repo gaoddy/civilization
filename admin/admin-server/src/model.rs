@@ -172,6 +172,32 @@ pub struct RunParams {
     /// 完整对局 PPO 的势函数塑形口径；缺省 `rule`。
     #[serde(default)]
     pub shaping: Shaping,
+    /// 本次要执行的阶段 key；`None` 表示旧 run 未记录选择，按复用字段推导。
+    ///
+    /// 数组只表达集合，执行顺序固定按 `STAGE_KEYS`；执行与复用互斥。
+    #[serde(default = "default_stages", skip_serializing_if = "Option::is_none")]
+    pub stages: Option<Vec<String>>,
+}
+
+impl RunParams {
+    /// 某阶段是否在本次执行范围内。
+    ///
+    /// 旧 `run-meta.json` 没有 `stages` 时沿用旧语义：配了复用来源的阶段跳过，其余执行。
+    pub fn stage_selected(&self, key: &str) -> bool {
+        match &self.stages {
+            Some(stages) => stages.iter().any(|stage| stage == key),
+            None => self.reuse.source(key).is_none(),
+        }
+    }
+}
+
+/// 全部阶段 key；新建 run 的默认选择。
+pub fn all_stages() -> Vec<String> {
+    STAGE_KEYS.iter().map(|key| (*key).to_string()).collect()
+}
+
+fn default_stages() -> Option<Vec<String>> {
+    Some(all_stages())
 }
 
 fn default_games() -> u32 {
@@ -227,6 +253,7 @@ impl Default for RunParams {
             resume_mode: ResumeMode::default(),
             reuse: ReuseParams::default(),
             shaping: Shaping::default(),
+            stages: default_stages(),
         }
     }
 }

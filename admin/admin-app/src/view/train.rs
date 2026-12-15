@@ -9,8 +9,8 @@ use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
 use crate::state::{
-    REUSE_STAGES, ResumeMode, ReuseStage, RunTab, ShapingMode, Source, State, TrainPage,
-    TrainPreset,
+    REUSE_STAGES, ResumeMode, ReuseStage, RunTab, STAGE_OPTIONS, ShapingMode, Source, State,
+    TrainPage, TrainPreset,
 };
 use rattune_app::RattuneAppHost;
 
@@ -291,11 +291,14 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
             ),
             "默认=完整生产参数；快速诊断=最小参数跑完整链，只用于看是否塌缩与流程是否跑通，不能用于策略形态验收。",
         ))
-        .child(feedback::section_title(
-            "复用已有训练成果（引用旧 run 产物，不复制）",
+        .child(with_help(
+            t,
+            feedback::form_row("执行阶段", stage_checkboxes(state)),
+            "勾选本次要执行的阶段，默认全选；未勾选阶段跳过。被勾选阶段依赖的未勾选产物阶段必须填写复用来源，否则启动前拒绝。",
         ))
+        .child(feedback::section_title("复用来源（未勾选阶段）"))
         .child(
-            text("勾选阶段直接复用来源 run 的产物并跳过生成，下游阶段引用其路径；来源须位于当前卡表指纹目录下且产物指纹一致。")
+            text("未勾选的产物阶段填写旧 run 目录或阶段产物路径；被勾选执行的阶段重新生成产物，不接受复用路径。来源须位于当前卡表指纹目录下且产物指纹一致。")
                 .font(t.text.label)
                 .color(t.color.muted),
         )
@@ -326,7 +329,7 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
                         )
                     })),
             ),
-            "选择已有 run 会自动带出六个阶段的产物路径并只勾选可用阶段；不同卡表指纹的 run 六个阶段都不可用。",
+            "选择已有 run 会把可用阶段设为不执行并带出产物路径；不可用阶段保持执行。不同卡表指纹的 run 六个阶段都不可用。",
         ));
     if !state.form.reuse_notice.is_empty() {
         fields = fields.child(
@@ -336,7 +339,7 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
         );
     }
     for (index, stage) in REUSE_STAGES.iter().enumerate() {
-        fields = fields.child(reuse_field_row(t, state, index, stage));
+        fields = fields.child(stage_reuse_row(t, state, index, stage));
     }
     fields = fields
         .child(form_text(
@@ -507,48 +510,64 @@ fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
     fields
 }
 
-fn reuse_field_row(t: &RattuneTokens, state: &State, index: usize, stage: &ReuseStage) -> El {
-    let field = &state.form.reuse[index];
-    let placeholder = format!("{}产物路径或旧 run 目录", stage.label);
-    let row = feedback::form_row(
-        &format!("复用 · {}", stage.label),
-        row()
-            .w_full()
-            .gap(t.space.sm)
-            .center_y()
-            .child(controls::chip(
-                if field.enabled {
-                    "复用"
-                } else {
-                    "重新生成"
-                },
-                field.enabled,
-                false,
-                move |host: &mut RattuneAppHost<State>| {
-                    let field = &mut host.state.form.reuse[index];
-                    field.enabled = !field.enabled;
-                },
-            ))
-            .child(
-                controls::text_field(
-                    &field.path,
-                    &format!("{}复用路径", stage.label),
-                    &placeholder,
-                    controls::RattuneControlSize::Compact,
-                    move |host: &mut RattuneAppHost<State>| &mut host.state.form.reuse[index].path,
-                )
-                .grow(1.0)
-                .min_w(0.0),
-            ),
-    );
-    with_help(
-        t,
-        row,
-        format!(
-            "复用=直接引用旧 run 的{}产物、不复制文件；重新生成=本次训练重新产出该阶段。路径可填旧 run 目录或阶段产物路径。",
-            stage.label
-        ),
+/// 十个阶段的执行多选组；默认全选。
+fn stage_checkboxes(state: &State) -> El {
+    let options: Vec<controls::RattuneOption> = STAGE_OPTIONS
+        .iter()
+        .enumerate()
+        .map(|(index, stage)| controls::RattuneOption::new(stage.label, index as i64))
+        .collect();
+    let selected: Vec<i64> = state
+        .form
+        .stages
+        .iter()
+        .enumerate()
+        .filter(|(_, selected)| **selected)
+        .map(|(index, _)| index as i64)
+        .collect();
+    controls::checkbox_group(
+        &options,
+        &selected,
+        None,
+        |host: &mut RattuneAppHost<State>, picks: Vec<i64>| host.state.set_stages(picks),
     )
+}
+
+fn stage_reuse_row(t: &RattuneTokens, state: &State, index: usize, stage: &ReuseStage) -> El {
+    let selected = state.stage_selected(stage.stage);
+    let placeholder = format!("{}产物路径或旧 run 目录", stage.label);
+    let label = if selected {
+        format!("{} · 执行", stage.label)
+    } else {
+        format!("复用 · {}", stage.label)
+    };
+    let content = if selected {
+        text("本次执行，重新生成产物")
+            .font(t.text.label)
+            .color(t.color.muted)
+    } else {
+        controls::text_field(
+            &state.form.reuse[index].path,
+            &format!("{}复用路径", stage.label),
+            &placeholder,
+            controls::RattuneControlSize::Compact,
+            move |host: &mut RattuneAppHost<State>| &mut host.state.form.reuse[index].path,
+        )
+        .grow(1.0)
+        .min_w(0.0)
+    };
+    let help = if selected {
+        format!(
+            "已勾选执行「{}」，本次重新生成产物；取消勾选后可填写复用来源。",
+            stage.label
+        )
+    } else {
+        format!(
+            "引用旧 run 的{}产物、不复制文件；路径可填旧 run 目录或阶段产物路径。",
+            stage.label
+        )
+    };
+    with_help(t, feedback::form_row(&label, content), help)
 }
 
 /// 表单行下方常驻说明小字，与控件列对齐。
@@ -1278,6 +1297,50 @@ mod render_tests {
         );
         runtime.click_by_role("button", "取消");
         assert!(!runtime.state.state.start_sheet);
+    }
+
+    #[test]
+    fn start_sheet_fits_narrow_width() {
+        for width in [1180.0, 900.0, 390.0] {
+            let state = State {
+                start_sheet: true,
+                ..Default::default()
+            };
+            let mut runtime = runtime_with_width(state, width);
+            runtime.frame(0.0);
+            runtime.frame(1.0 / 60.0);
+            let overflowing: Vec<String> = runtime
+                .elements()
+                .into_iter()
+                .filter(|element| {
+                    matches!(element.role, "button" | "checkbox" | "textbox" | "heading")
+                })
+                .filter(|element| element.rect[0] + element.rect[2] > width + 0.5)
+                .map(|element| {
+                    format!(
+                        "role={} label={:?} rect={:?}",
+                        element.role, element.label, element.rect
+                    )
+                })
+                .collect();
+            assert!(
+                overflowing.is_empty(),
+                "窗口宽 {width} 时启动抽屉控件横向溢出：{overflowing:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn start_sheet_toggles_stage_selection() {
+        let mut runtime = runtime(State::default());
+        runtime.frame(0.0);
+        runtime.click("start-run");
+        runtime.frame(0.0);
+        assert!(runtime.state.state.stage_selected("full-game"));
+        runtime.click_by_role("checkbox", "八人完整对局");
+        assert!(!runtime.state.state.stage_selected("full-game"));
+        runtime.click_by_role("checkbox", "八人完整对局");
+        assert!(runtime.state.state.stage_selected("full-game"));
     }
 
     #[test]

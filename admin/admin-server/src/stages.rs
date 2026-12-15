@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::model::{RunMeta, RunParams};
+use crate::model::{RunMeta, RunParams, STAGE_KEYS, StageState, StageStatus};
 use crate::run_dir::{HubPaths, read_json};
 
 /// 一个阶段的执行方式。
@@ -414,6 +414,73 @@ pub fn reuse_note(resolved: &ResolvedReuse, key: &str) -> Option<String> {
         _ => None,
     }?;
     Some(format!("复用已有产物：{}", label.display()))
+}
+
+/// 校验阶段选择：未知或重复 key、执行与复用冲突，以及勾选阶段的输入是否可用。
+///
+/// 未被任何勾选阶段需要的未勾选阶段直接跳过，不要求复用来源。
+pub fn validate_selection(params: &RunParams) -> Result<(), String> {
+    if let Some(stages) = &params.stages {
+        if stages.is_empty() {
+            return Err("至少选择一个执行阶段".to_string());
+        }
+        for (index, key) in stages.iter().enumerate() {
+            if !STAGE_KEYS.contains(&key.as_str()) {
+                return Err(format!("未知阶段：{key}"));
+            }
+            if stages[..index].contains(key) {
+                return Err(format!("阶段重复：{key}"));
+            }
+        }
+    }
+    for key in REUSABLE_STAGES {
+        if params.stage_selected(key) && params.reuse.source(key).is_some() {
+            return Err(format!(
+                "阶段「{}」同时勾选执行与复用来源：请取消其一",
+                crate::model::stage_name(key)
+            ));
+        }
+    }
+    let available = |key: &str| params.stage_selected(key) || params.reuse.source(key).is_some();
+    for (stage, input) in [
+        ("board-value", "board-pairs"),
+        ("behavior-cloning", "teacher-demos"),
+        ("behavior-cloning", "board-value"),
+        ("bc-gate", "behavior-cloning"),
+        ("recruit", "board-pairs"),
+        ("recruit", "board-value"),
+        ("full-game", "board-pairs"),
+        ("full-game", "board-value"),
+        ("full-game", "recruit"),
+        ("snapshot-eval", "full-game"),
+        ("eval", "full-game"),
+    ] {
+        if params.stage_selected(stage) && !available(input) {
+            return Err(format!(
+                "阶段「{}」需要「{}」的产物：请勾选执行或填写复用来源",
+                crate::model::stage_name(stage),
+                crate::model::stage_name(input)
+            ));
+        }
+    }
+    if params.stage_selected("recruit") && !params.stage_selected("bc-gate") {
+        return Err(format!(
+            "阶段「{}」需要勾选「{}」决定初始化权重",
+            crate::model::stage_name("recruit"),
+            crate::model::stage_name("bc-gate")
+        ));
+    }
+    Ok(())
+}
+
+/// 阶段初始状态：勾选为待执行，未勾选为跳过并写明原因；启动与续跑共用。
+pub fn initial_stage_state(key: &str, selected: bool, reuse_note: Option<String>) -> StageState {
+    let mut state = StageState::pending(key);
+    if !selected {
+        state.status = StageStatus::Skipped;
+        state.note = Some(reuse_note.unwrap_or_else(|| "未选择执行".to_string()));
+    }
+    state
 }
 
 /// 列出某个 run 的六个可复用阶段路径与可用状态，供启动表单自动带出。
@@ -1545,5 +1612,116 @@ mod tests {
         let candidates = reuse_candidates(&paths, &meta).unwrap();
         assert_eq!(candidates.len(), 6);
         assert!(candidates.iter().all(|item| !item.available));
+    }
+
+    fn selection(keys: &[&str]) -> RunParams {
+        RunParams {
+            stages: Some(keys.iter().map(|key| (*key).to_string()).collect()),
+            ..RunParams::default()
+        }
+    }
+
+    #[test]
+    fn selection_defaults_to_all_stages() {
+        let params = RunParams::default();
+        assert_eq!(
+            params.stages.as_deref(),
+            Some(crate::model::all_stages().as_slice())
+        );
+        validate_selection(&params).expect("默认全选合法");
+    }
+
+    #[test]
+    fn missing_stages_derive_from_reuse() {
+        let mut params = RunParams {
+            stages: None,
+            ..RunParams::default()
+        };
+        params.reuse.recruit = Some("/old/run".to_string());
+        assert!(!params.stage_selected("recruit"));
+        assert!(params.stage_selected("full-game"));
+        validate_selection(&params).expect("旧 run 缺 stages 时按复用推导");
+    }
+
+    #[test]
+    fn selection_allows_stages_without_dependencies() {
+        validate_selection(&selection(&["board-pairs", "teacher-demos", "report"]))
+            .expect("无依赖阶段可单独执行");
+        validate_selection(&selection(&["report"])).expect("报告可单独执行");
+    }
+
+    #[test]
+    fn selection_rejects_unknown_and_duplicate_keys() {
+        let error = validate_selection(&selection(&["board-pairs", "unknown"]))
+            .expect_err("未知阶段必须拒绝");
+        assert!(error.contains("未知阶段"), "{error}");
+        let error = validate_selection(&selection(&["board-pairs", "board-pairs"]))
+            .expect_err("重复阶段必须拒绝");
+        assert!(error.contains("重复"), "{error}");
+        let error = validate_selection(&selection(&[])).expect_err("空选择必须拒绝");
+        assert!(error.contains("至少选择"), "{error}");
+    }
+
+    #[test]
+    fn selection_rejects_execute_with_reuse_source() {
+        let mut params = selection(&["board-pairs", "report"]);
+        params.reuse.board_pairs = Some("/old/run".to_string());
+        let error = validate_selection(&params).expect_err("执行与复用互斥");
+        assert!(error.contains("棋盘对"), "{error}");
+        assert!(error.contains("同时勾选"), "{error}");
+    }
+
+    #[test]
+    fn selection_requires_upstream_inputs() {
+        let mut without_recruit = RunParams::default();
+        if let Some(stages) = &mut without_recruit.stages {
+            stages.retain(|key| key != "recruit");
+        }
+        let error = validate_selection(&without_recruit).expect_err("完整对局缺单座位构筑");
+        assert!(error.contains("单座位构筑"), "{error}");
+
+        let error = validate_selection(&selection(&[
+            "board-pairs",
+            "board-value",
+            "teacher-demos",
+            "behavior-cloning",
+            "recruit",
+            "report",
+        ]))
+        .expect_err("单座位构筑缺门槛");
+        assert!(error.contains("行为克隆门槛"), "{error}");
+
+        let error = validate_selection(&selection(&["board-value"])).expect_err("棋盘估值缺棋盘对");
+        assert!(error.contains("棋盘对"), "{error}");
+    }
+
+    #[test]
+    fn selection_accepts_reuse_as_input() {
+        let mut params = selection(&[
+            "board-value",
+            "teacher-demos",
+            "behavior-cloning",
+            "bc-gate",
+            "recruit",
+            "full-game",
+            "snapshot-eval",
+            "eval",
+            "report",
+        ]);
+        params.reuse.board_pairs = Some("/old/run".to_string());
+        validate_selection(&params).expect("复用棋盘对可满足下游输入");
+    }
+
+    #[test]
+    fn initial_state_skips_unselected_stage() {
+        let state = initial_stage_state("eval", false, None);
+        assert_eq!(state.status, StageStatus::Skipped);
+        assert_eq!(state.note.as_deref(), Some("未选择执行"));
+        let state = initial_stage_state("eval", true, None);
+        assert_eq!(state.status, StageStatus::Pending);
+        assert!(state.note.is_none());
+        let state = initial_stage_state("eval", false, Some("复用已有产物：/old".to_string()));
+        assert_eq!(state.status, StageStatus::Skipped);
+        assert_eq!(state.note.as_deref(), Some("复用已有产物：/old"));
     }
 }

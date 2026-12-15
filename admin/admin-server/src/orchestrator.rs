@@ -10,7 +10,7 @@ use std::sync::Arc;
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageState, StageStatus,
+    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageStatus,
 };
 use crate::run_dir::{
     check_artifacts, current_branch, load_meta, load_stage, load_stages, new_meta, now_string,
@@ -26,6 +26,7 @@ pub async fn start(
 ) -> Result<RunSummary, HubError> {
     let run_id = run_id.unwrap_or_else(default_run_id);
     validate_run_id(&run_id).map_err(HubError::InvalidParams)?;
+    stages::validate_selection(&params).map_err(HubError::InvalidParams)?;
     if hub
         .active
         .lock()
@@ -65,11 +66,11 @@ pub async fn start(
     let mut meta = new_meta(&hub.paths, &branch, &run_id, params);
     save_meta(&hub.paths, &meta);
     for key in STAGE_KEYS {
-        let mut state = StageState::pending(key);
-        if let Some(note) = stages::reuse_note(&reuse, key) {
-            state.status = StageStatus::Skipped;
-            state.note = Some(note);
-        }
+        let state = stages::initial_stage_state(
+            key,
+            meta.params.stage_selected(key),
+            stages::reuse_note(&reuse, key),
+        );
         save_stage(&hub.paths, &catalog_hash, &branch, &run_id, &state)
             .map_err(HubError::Internal)?;
     }
@@ -128,6 +129,7 @@ pub async fn resume(
             meta.catalog_hash
         )));
     }
+    stages::validate_selection(&meta.params).map_err(HubError::InvalidParams)?;
     if crate::process::is_alive(meta.pid) {
         return Err(HubError::AlreadyRunning(format!(
             "run {run_id} 正在运行（PID {}）",
@@ -169,14 +171,14 @@ pub async fn resume(
             ok: true,
             missing: Vec::new(),
         };
-        if let Some(note) = stages::reuse_note(&reuse, key) {
-            // 复用阶段重算状态时保持跳过，不因续跑改回待执行。
-            state.status = StageStatus::Skipped;
-            state.note = Some(note);
-        } else {
-            state.status = StageStatus::Pending;
-            state.note = None;
-        }
+        // 复用与未勾选阶段重算状态时保持跳过，不因续跑改回待执行。
+        let initial = stages::initial_stage_state(
+            key,
+            meta.params.stage_selected(key),
+            stages::reuse_note(&reuse, key),
+        );
+        state.status = initial.status;
+        state.note = initial.note;
         save_stage(&hub.paths, &catalog_hash, &branch, run_id, &state)
             .map_err(HubError::Internal)?;
     }

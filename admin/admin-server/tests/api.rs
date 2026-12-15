@@ -58,6 +58,7 @@ fn params() -> RunParams {
         resume_mode: ResumeMode::default(),
         reuse: Default::default(),
         shaping: admin_server::model::Shaping::default(),
+        stages: Some(admin_server::model::all_stages()),
     }
 }
 
@@ -135,6 +136,77 @@ async fn chain_runs_to_completion() {
             .join(hash())
             .join("develop/run-1/full-game/eval-games.jsonl")
             .is_file()
+    );
+}
+
+/// 只勾选无依赖的阶段：其余阶段跳过且不产生产物，run 正常完成。
+#[tokio::test]
+async fn stage_selection_skips_unselected_stages() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let branch = current_branch(&fixture.root).expect("读取分支");
+    let mut selected = params();
+    selected.stages = Some(
+        ["board-pairs", "teacher-demos", "report"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    orchestrator::start(hub.clone(), Some("subset".to_string()), selected)
+        .await
+        .expect("启动子集 run");
+    wait_status(&hub, &branch, "subset", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), &branch, "subset");
+    for (key, want) in [
+        ("board-pairs", StageStatus::Done),
+        ("teacher-demos", StageStatus::Done),
+        ("report", StageStatus::Done),
+        ("board-value", StageStatus::Skipped),
+        ("behavior-cloning", StageStatus::Skipped),
+        ("bc-gate", StageStatus::Skipped),
+        ("recruit", StageStatus::Skipped),
+        ("full-game", StageStatus::Skipped),
+        ("snapshot-eval", StageStatus::Skipped),
+        ("eval", StageStatus::Skipped),
+    ] {
+        let stage = stages.iter().find(|stage| stage.stage == key).unwrap();
+        assert_eq!(stage.status, want, "{key}");
+        if want == StageStatus::Skipped {
+            assert_eq!(stage.note.as_deref(), Some("未选择执行"), "{key}");
+        }
+    }
+    let run = fixture
+        .root
+        .join("ai-runs")
+        .join(hash())
+        .join("develop/subset");
+    assert!(!run.join("board-value/deploy.safetensors").exists());
+}
+
+/// 勾选阶段缺少上游产物且未复用：启动前拒绝，不创建 run 目录。
+#[tokio::test]
+async fn stage_selection_rejects_missing_input() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let mut selected = params();
+    selected.stages = Some(
+        admin_server::model::all_stages()
+            .into_iter()
+            .filter(|key| key != "recruit")
+            .collect(),
+    );
+    let error = orchestrator::start(hub.clone(), Some("missing".to_string()), selected)
+        .await
+        .expect_err("缺少单座位构筑必须拒绝");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("单座位构筑"), "{error}");
+    assert!(
+        !fixture
+            .root
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/missing")
+            .exists()
     );
 }
 
@@ -294,6 +366,12 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     reused.reuse.teacher_demos = Some(source.display().to_string());
     reused.reuse.behavior_cloning = Some(source.display().to_string());
     reused.reuse.recruit = Some(source.display().to_string());
+    reused.stages = Some(
+        ["bc-gate", "full-game", "snapshot-eval", "eval", "report"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
 
     orchestrator::start(hub.clone(), Some("reuse-run".to_string()), reused)
         .await
@@ -380,6 +458,12 @@ async fn reuse_full_game_runs_eval_and_report() {
 
     let mut reused = params();
     reused.reuse.full_game = Some(source.display().to_string());
+    reused.stages = Some(
+        admin_server::model::all_stages()
+            .into_iter()
+            .filter(|key| key != "full-game")
+            .collect(),
+    );
     orchestrator::start(hub.clone(), Some("reuse-fg".to_string()), reused)
         .await
         .expect("启动复用 run");
@@ -465,6 +549,12 @@ async fn reuse_missing_source_is_rejected_before_start() {
     let hub = hub_for(&fixture);
     let mut params = params();
     params.reuse.recruit = Some(fixture.root.join("not-exist").display().to_string());
+    params.stages = Some(
+        admin_server::model::all_stages()
+            .into_iter()
+            .filter(|key| key != "recruit")
+            .collect(),
+    );
     let error = orchestrator::start(hub, Some("bad-reuse".to_string()), params)
         .await
         .expect_err("缺失复用来源应报错");
@@ -482,6 +572,12 @@ async fn reuse_other_catalog_fingerprint_is_rejected_before_start() {
     fs::write(old.join("full-game/manifest.json"), b"{}").expect("写清单");
     let mut params = params();
     params.reuse.full_game = Some(old.display().to_string());
+    params.stages = Some(
+        admin_server::model::all_stages()
+            .into_iter()
+            .filter(|key| key != "full-game")
+            .collect(),
+    );
     let error = orchestrator::start(hub, Some("bad-catalog".to_string()), params)
         .await
         .expect_err("不同卡表指纹的复用来源应报错");
