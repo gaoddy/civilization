@@ -2,6 +2,7 @@
 //!
 //! 只读训练页状态并派发 Action，不做副作用。
 
+use crate::base::{El, col, row, text};
 use crate::rattune_ui::controls::{
     RattuneButtonContent, RattuneButtonSpec, RattuneControlSize, RattunePrimaryButtonContent,
 };
@@ -9,7 +10,6 @@ use crate::rattune_ui::feedback;
 use crate::rattune_ui::interactive::RattuneControlSpec;
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use crate::rune::{El, col, row, text};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;

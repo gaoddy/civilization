@@ -1,9 +1,9 @@
 //! 训练列表页 UI：页头、训练记录列表与启动训练入口。
 
+use crate::base::{Cx, El, col, row};
 use crate::rattune_ui::controls::{self, RattuneControlSize};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::{RattuneTokens, container, layout};
-use crate::rune::{Cx, El, col, row};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;

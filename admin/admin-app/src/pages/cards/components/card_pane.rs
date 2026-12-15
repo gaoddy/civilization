@@ -1,9 +1,9 @@
 //! 卡牌列表面板与卡牌详情；桌面控制台与手机详情层共用。
 
+use crate::base::{El, GrowthSpec, SurfaceFit, col, el, row, text};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
-use crate::rune::{El, GrowthSpec, SurfaceFit, col, el, row, text};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 

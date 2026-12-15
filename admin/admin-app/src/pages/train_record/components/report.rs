@@ -1,8 +1,8 @@
 //! 训练记录报告：数据源与角色筛选、训练曲线与各统计表。
 
+use crate::base::{El, col, row, text};
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::{RattuneTokens, controls, feedback};
-use crate::rune::{El, col, row, text};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 

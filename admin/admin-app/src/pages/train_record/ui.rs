@@ -1,8 +1,8 @@
 //! 训练记录页 UI：页头、详情/报告页签与内容。
 
+use crate::base::{Cx, El, col, row};
 use crate::rattune_ui::controls;
 use crate::rattune_ui::{RattuneTokens, container, layout};
-use crate::rune::{Cx, El, col, row};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;

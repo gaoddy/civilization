@@ -1,8 +1,8 @@
 //! 训练记录详情：进程与进度字段、阶段时间线与日志尾部。
 
+use crate::base::{El, col, row};
 use crate::rattune_ui::data::{self, RattuneColumn};
 use crate::rattune_ui::{RattuneTokens, feedback};
-use crate::rune::{El, col, row};
 use serde_json::Value;
 
 use crate::AppState;

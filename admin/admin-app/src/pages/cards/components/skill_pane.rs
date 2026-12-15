@@ -1,9 +1,9 @@
 //! 技能列表与技能详情：桌面控制台的技能页签。
 
+use crate::base::{El, GrowthSpec, col, row, text};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
-use crate::rune::{El, GrowthSpec, col, row, text};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 

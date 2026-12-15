@@ -1,9 +1,9 @@
 //! 设置页 UI：页头、服务器地址与令牌、外观与连接状态。
 
+use crate::base::{El, col, row};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::feedback::{self, RattuneTone};
 use crate::rattune_ui::{RattuneTokens, container, layout};
-use crate::rune::{El, col, row};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;

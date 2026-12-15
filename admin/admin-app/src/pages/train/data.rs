@@ -6,7 +6,7 @@ use rattune_app::RattuneAppHost;
 use serde_json::{Value, json};
 
 use crate::AppState;
-use crate::rune::{OverlayTarget, TextEdit};
+use crate::base::{OverlayTarget, TextEdit};
 use crate::state::ResumeMode;
 use crate::{api, commands};
 

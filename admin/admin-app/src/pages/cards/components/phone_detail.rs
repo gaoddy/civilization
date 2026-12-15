@@ -1,8 +1,8 @@
 //! 手机端全屏详情层：卡牌/技能详情与左缘右滑返回。
 
+use crate::base::{Drag, El, SwipeEdge, Tx, col, row, text};
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
-use crate::rune::{Drag, El, SwipeEdge, Tx, col, row, text};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 

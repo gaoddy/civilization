@@ -3,7 +3,7 @@
 use admin_app::pages::train::data::parse_reuse_options;
 use admin_app::pages::train_record::data::RunTab;
 use admin_app::state::{AppAction, AppState, Appearance, Module, Page};
-use rattune_app::rune::{Env, Runtime};
+use rattune_app::base::{Env, Runtime};
 use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 use serde_json::json;
 
