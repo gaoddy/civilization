@@ -46,6 +46,8 @@ pub struct EffectCtx {
     pub source: Option<InstanceId>,
     /// 玩家指定的目标。
     pub target: Option<InstanceId>,
+    /// 成对效果牌选定的第二个目标；普通效果为 `None`。
+    pub secondary_target: Option<InstanceId>,
     /// 事件目标（如「它」），在 `target` 缺失时使用。
     pub event_target: Option<InstanceId>,
     /// 来源是否为金色（整段效果连续执行两次）。
@@ -270,6 +272,7 @@ impl Engine {
             | Op::ChainSpread
             | Op::Eliminate
             | Op::Entangle => Vec::new(),
+            Op::QuantumChain => self.apply_recruit_quantum_chain(state, &effective),
             Op::Latent => self.apply_latent(state, effect, ctx, origin),
             Op::SevenVoyages => self.apply_seven_voyages(state, effect, ctx),
             Op::GainGold => {
@@ -849,6 +852,14 @@ impl Engine {
                     }
             )
         })
+    }
+
+    /// 该组效果是否需要玩家依次选定两个目标。
+    ///
+    /// 目前只有 [`Op::QuantumChain`] 使用成对目标；判定供出牌与视图共用，
+    /// 避免目标候选与结算口径漂移。
+    pub fn effects_require_pair(effects: &[Effect]) -> bool {
+        effects.iter().any(|effect| effect.op == Op::QuantumChain)
     }
 
     pub(crate) fn check_targets(
@@ -1850,6 +1861,7 @@ impl Engine {
                     source: Some(*source),
                     target: None,
                     event_target: Some(*target),
+                    secondary_target: None,
                     golden: *golden,
                     level_override: None,
                 };
@@ -1930,6 +1942,7 @@ impl Engine {
                 source: Some(source),
                 target: None,
                 event_target: Some(summoned),
+                secondary_target: None,
                 golden,
                 level_override: None,
             };
@@ -2157,6 +2170,7 @@ impl Engine {
                     source: None,
                     target: None,
                     event_target: None,
+                    secondary_target: None,
                     golden: false,
                     level_override: None,
                 };
@@ -2183,6 +2197,7 @@ impl Engine {
                     source: None,
                     target: None,
                     event_target: None,
+                    secondary_target: None,
                     golden: false,
                     level_override: item.level_override,
                 };
@@ -2224,6 +2239,7 @@ impl Engine {
             seat: field.seat(side),
             source: Some(id),
             target: None,
+            secondary_target: None,
             event_target,
             golden: minion.golden,
             level_override: None,
@@ -2266,6 +2282,7 @@ impl Engine {
             source: Some(id),
             target: None,
             event_target: None,
+            secondary_target: None,
             golden: minion.golden,
             level_override: None,
         };
@@ -2358,6 +2375,7 @@ impl Engine {
                 seat: field.seat(side),
                 source: Some(id),
                 target: None,
+                secondary_target: None,
                 event_target,
                 golden: minion.golden,
                 level_override: None,
@@ -3897,6 +3915,61 @@ fn select_tied_keyword_diff(
 }
 
 impl Engine {
+    /// 量子链：把成对效果牌选定的两个友方随从互相链接。
+    ///
+    /// 任一方原有的链接先解除；链接后的共享数值由
+    /// [`Engine::recompute_chains_for`] 统一重算。
+    fn apply_recruit_quantum_chain(
+        &self,
+        state: &mut GameState,
+        ctx: &EffectCtx,
+    ) -> Vec<GameEvent> {
+        let (Some(first), Some(second)) = (ctx.target, ctx.secondary_target) else {
+            return Vec::new();
+        };
+        if first == second {
+            return Vec::new();
+        }
+        let Some(player) = state.players.get_mut(usize::from(ctx.seat)) else {
+            return Vec::new();
+        };
+        let first_index = player
+            .board
+            .iter()
+            .position(|minion| minion.instance_id == first);
+        let second_index = player
+            .board
+            .iter()
+            .position(|minion| minion.instance_id == second);
+        let (Some(first_index), Some(second_index)) = (first_index, second_index) else {
+            return Vec::new();
+        };
+        if player.board[first_index].health().max(0) == 0
+            || player.board[second_index].health().max(0) == 0
+        {
+            return Vec::new();
+        }
+        for id in [first, second] {
+            let existing = player
+                .board
+                .iter()
+                .find(|minion| minion.instance_id == id)
+                .and_then(|minion| minion.chain_with);
+            if let Some(existing) = existing
+                && let Some(partner) = player
+                    .board
+                    .iter_mut()
+                    .find(|minion| minion.instance_id == existing)
+            {
+                partner.chain_with = None;
+            }
+        }
+        player.board[first_index].chain_with = Some(second);
+        player.board[second_index].chain_with = Some(first);
+        self.recompute_chains_for(state, ctx.seat);
+        Vec::new()
+    }
+
     /// 量子纠缠：攻击者与本次攻击目标建立链接；已有存活链接时不覆盖。
     fn apply_combat_entangle(
         &self,

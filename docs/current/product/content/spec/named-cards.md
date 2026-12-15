@@ -188,4 +188,5 @@
 | complementarity | B |
 | bell-inequality | B |
 | quantum-entanglement | B |
+| quantum-chain | B |
 | observer | B |

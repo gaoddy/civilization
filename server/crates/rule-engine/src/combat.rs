@@ -1045,6 +1045,7 @@ impl BattleField {
                 let golden = self.sides[side].minions[index].golden;
                 let death_minion = self.sides[side].minions[index].clone();
                 self.clear_entangle_on_death(id);
+                self.clear_chain_on_death(id);
                 self.sides[side].alive[index] = false;
                 let states = self.snapshots(catalog, &[id]);
                 self.push_action(CombatAction::Death { minion: id }, states);
@@ -1055,6 +1056,7 @@ impl BattleField {
                         source: Some(id),
                         target: None,
                         event_target: None,
+                        secondary_target: None,
                         golden,
                         level_override: None,
                     };
@@ -1798,5 +1800,25 @@ impl BattleField {
             self.sides[other_side].minions[other_index].entangled_with = None;
             self.sides[other_side].minions[other_index].entangle_stun = true;
         }
+    }
+
+    /// 量子链的离场结算：解除双向链接，并把存活方恢复为自身数值。
+    ///
+    /// 战斗快照在进入战斗前已重算过链层，战斗内不随攻防变化重算；这里在
+    /// 一方阵亡时把存活方的链层清零，等价于按当前基础层重新取高值。
+    fn clear_chain_on_death(&mut self, id: InstanceId) {
+        let Some((side, index)) = self.locate(id) else {
+            return;
+        };
+        let Some(partner) = self.sides[side].minions[index].chain_with.take() else {
+            return;
+        };
+        let Some((partner_side, partner_index)) = self.locate(partner) else {
+            return;
+        };
+        let minion = &mut self.sides[partner_side].minions[partner_index];
+        minion.chain_with = None;
+        minion.stats.attack.set_chain(0);
+        minion.stats.health.set_chain(0);
     }
 }

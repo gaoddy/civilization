@@ -12,7 +12,7 @@
 //! 有待选时只返回待选相关动作——目标待选给 `ChooseTarget`（没有候选时退化为
 //! `AbandonTarget`），发现/进化待选给 `ChooseDiscover`。
 
-use crate::effects::{EVOLVE_CHOICES, EffectCtx, TargetRef, Trigger};
+use crate::effects::{EVOLVE_CHOICES, EffectCtx, TargetRef, Trigger, Zone};
 use crate::engine::Engine;
 use crate::intent::Intent;
 use crate::recruit::{
@@ -44,6 +44,35 @@ pub fn legal_actions(engine: &Engine, state: &GameState, seat: Seat) -> Vec<Inte
                 // 放弃目标只是客户端「点错了」的撤销。留在 AI 候选里会和「不带目标出牌」
                 // 组成零成本的往返（出牌 → 放弃 → 出牌 ……），策略能在一个回合里无限
                 // 重复；只有在没有任何目标可选时，它才是离开待选的唯一出路。
+                if actions.is_empty() {
+                    actions.push(Intent::AbandonTarget);
+                }
+                actions
+            }
+            PendingChoice::PairTarget {
+                hand_card, first, ..
+            } => {
+                let ctx = EffectCtx {
+                    seat,
+                    source: None,
+                    target: None,
+                    event_target: None,
+                    secondary_target: None,
+                    golden: false,
+                    level_override: hand_card.reward_level(),
+                };
+                let mut candidates = engine.target_candidates(
+                    state,
+                    &engine.effects_of_hand(hand_card, Trigger::OnPlayEffect),
+                    &ctx,
+                    false,
+                    false,
+                );
+                candidates.retain(|target| target.zone == Zone::Board && target.id != *first);
+                let mut actions: Vec<Intent> = candidates
+                    .into_iter()
+                    .map(|target| Intent::ChooseTarget { target })
+                    .collect();
                 if actions.is_empty() {
                     actions.push(Intent::AbandonTarget);
                 }
@@ -248,6 +277,9 @@ fn pending_for(state: &GameState, seat: Seat) -> Option<&PendingChoice> {
         }
         | PendingChoice::Target {
             seat: pending_seat, ..
+        }
+        | PendingChoice::PairTarget {
+            seat: pending_seat, ..
         } => *pending_seat == seat,
     })
 }
@@ -278,6 +310,7 @@ fn pending_target_candidates(
         source: Some(source),
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: hand_card.golden(),
         level_override: None,
     };

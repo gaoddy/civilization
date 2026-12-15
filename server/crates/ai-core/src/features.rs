@@ -451,7 +451,8 @@ fn pending_seat(pending: &PendingChoice) -> Option<Seat> {
     match pending {
         PendingChoice::Discover { seat, .. }
         | PendingChoice::Evolve { seat, .. }
-        | PendingChoice::Target { seat, .. } => Some(*seat),
+        | PendingChoice::Target { seat, .. }
+        | PendingChoice::PairTarget { seat, .. } => Some(*seat),
     }
 }
 

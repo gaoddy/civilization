@@ -9904,6 +9904,22 @@
     "cost": null,
     "effects": [
       {
+        "op": "quantum_chain",
+        "params": {},
+        "selector": {
+          "kind": "target"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "quantum-chain-link",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "summon",
         "params": {
           "count": 1,

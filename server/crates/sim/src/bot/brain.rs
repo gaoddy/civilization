@@ -98,7 +98,9 @@ fn target_key(target: &TargetRef) -> String {
 /// 队首目标待选的候选是否已全部被拒绝。
 pub fn pending_targets_exhausted(view: &PlayerView, blocked: &BlockedTargets) -> bool {
     match view.self_.pending_choices.first() {
-        Some(PendingChoice::Target { candidates, .. }) => !blocked.has_unblocked_target(candidates),
+        Some(
+            PendingChoice::Target { candidates, .. } | PendingChoice::PairTarget { candidates },
+        ) => !blocked.has_unblocked_target(candidates),
         _ => true,
     }
 }
@@ -170,6 +172,13 @@ fn pending_intent(me: &PlayerViewSelf, seed: u64, blocked: &BlockedTargets) -> O
         PendingChoice::Target { candidates, .. } => Some(Intent::ChooseTarget {
             target: blocked.next_target(candidates)?.clone(),
         }),
+        // 成对目标：候选已排除第一个目标；全部被拒时放弃，避免卡住招募队列。
+        PendingChoice::PairTarget { candidates } => match blocked.next_target(candidates) {
+            Some(target) => Some(Intent::ChooseTarget {
+                target: target.clone(),
+            }),
+            None => Some(Intent::AbandonTarget),
+        },
     }
 }
 

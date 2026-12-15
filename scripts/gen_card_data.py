@@ -102,6 +102,7 @@ OP_JSON = {
     "RemoveGrowth": "remove_growth",
     "Eliminate": "eliminate",
     "Entangle": "entangle",
+    "QuantumChain": "quantum_chain",
     "CannotAttack": "cannot_attack",
     "DealDamage": "deal_damage",
     "Summon": "summon",

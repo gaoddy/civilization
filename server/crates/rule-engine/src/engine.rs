@@ -179,6 +179,7 @@ impl Engine {
             events.extend(self.roll_shop(state, seat as Seat));
         }
         self.recompute_auras(state);
+        self.recompute_chains(state);
         Ok(events)
     }
 
@@ -245,6 +246,7 @@ impl Engine {
             events.extend(self.check_triple(state, seat));
         }
         self.recompute_auras(state);
+        self.recompute_chains(state);
         for &seat in &seats {
             self.check_keyword_achievements(state, seat);
         }
@@ -306,6 +308,7 @@ impl Engine {
             self.evaluate_growth_achievements(state, seat, achievements::AchievementPhase::Recruit);
         }
         self.recompute_auras(state);
+        self.recompute_chains(state);
         Ok(events)
     }
 
@@ -318,6 +321,7 @@ impl Engine {
     ) -> Result<Outcome, Reject> {
         let outcome = recruit::apply(self, state, seat, intent)?;
         self.recompute_auras_for(state, seat);
+        self.recompute_chains_for(state, seat);
         self.check_keyword_achievements(state, seat);
         self.evaluate_growth_achievements(state, seat, achievements::AchievementPhase::Recruit);
         Ok(outcome)
@@ -457,6 +461,7 @@ impl Engine {
                 source: Some(minion.instance_id),
                 target: None,
                 event_target: None,
+                secondary_target: None,
                 golden: minion.golden,
                 level_override: None,
             };
@@ -521,6 +526,7 @@ impl Engine {
                     source: None,
                     target: None,
                     event_target: None,
+                    secondary_target: None,
                     golden: false,
                     level_override: None,
                 },
@@ -535,6 +541,7 @@ impl Engine {
                     source: Some(instance_id),
                     target: None,
                     event_target: None,
+                    secondary_target: None,
                     golden,
                     level_override: None,
                 },

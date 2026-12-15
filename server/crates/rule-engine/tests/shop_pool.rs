@@ -291,6 +291,7 @@ fn gain_minion_from_shop_does_not_deduct_pool_twice() {
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -312,6 +313,7 @@ fn ctx(seat: Seat) -> EffectCtx {
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     }

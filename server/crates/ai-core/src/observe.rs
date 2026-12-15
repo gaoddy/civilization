@@ -658,7 +658,8 @@ impl Encoder {
                 }
                 discover_count = candidates.len().min(usize::from(u8::MAX)) as u8;
             }
-            Some(PendingChoiceView::Target { candidates, .. }) => {
+            Some(PendingChoiceView::Target { candidates, .. })
+            | Some(PendingChoiceView::PairTarget { candidates }) => {
                 target_candidates = candidates.len().min(usize::from(u8::MAX)) as u8;
             }
             Some(PendingChoiceView::Evolve { .. }) | None => {}
@@ -738,7 +739,8 @@ fn pending_code(pending: Option<&PendingChoiceView>) -> u8 {
         None => 0,
         Some(PendingChoiceView::Discover { .. }) => 1,
         Some(PendingChoiceView::Evolve { .. }) => 2,
-        Some(PendingChoiceView::Target { .. }) => 3,
+        // 成对目标与单一目标共用同一待选类；动作空间仍是 `ChooseTarget`。
+        Some(PendingChoiceView::Target { .. } | PendingChoiceView::PairTarget { .. }) => 3,
     }
 }
 

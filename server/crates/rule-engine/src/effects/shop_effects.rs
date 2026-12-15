@@ -251,6 +251,7 @@ impl Engine {
                         source: Some(instance_id),
                         target: None,
                         event_target: None,
+                        secondary_target: None,
                         golden: false,
                         level_override: None,
                     },

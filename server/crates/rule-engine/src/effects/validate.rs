@@ -75,6 +75,19 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
         }
     }
 
+    // 量子链需要玩家依次选定两个友方随从，目前只从效果牌入口发起。
+    if effect.op == Op::QuantumChain {
+        if effect.trigger != Trigger::OnPlayEffect {
+            errors.push("QuantumChain 只支持 OnPlayEffect".to_string());
+        }
+        if !matches!(effect.selector, Selector::Target { .. }) {
+            errors.push("QuantumChain 必须使用 target 选择器".to_string());
+        }
+        if !matches!(effect.params, Params::QuantumChain(_)) {
+            errors.push("QuantumChain 的参数解码失败".to_string());
+        }
+    }
+
     // 群聚参数只属于光环的 ModifyStats。
     if let Params::ModifyStats(params) = &effect.params {
         let clustered = params.per_attack.is_some()

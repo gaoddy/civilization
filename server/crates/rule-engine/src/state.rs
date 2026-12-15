@@ -40,7 +40,7 @@ pub struct Modifier {
 ///
 /// 各层语义：`initial` 为基础值，`growth` 为可移除的成长增量，
 /// `permanent` 为不可移除的永久增量，`turn` 为本回合临时增量，
-/// `aura` 为光环派生增量。`current` 为当前实际值，
+/// `aura` 为光环派生增量，`chain` 为量子链派生增量。`current` 为当前实际值，
 /// 与各层之和（[`StatComponent::layers`]）的差即已受伤害。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct StatComponent {
@@ -49,6 +49,7 @@ pub struct StatComponent {
     pub permanent: i32,
     pub turn: i32,
     pub aura: i32,
+    pub chain: i32,
     pub current: i32,
 }
 
@@ -61,6 +62,7 @@ impl StatComponent {
             permanent: 0,
             turn: 0,
             aura: 0,
+            chain: 0,
             current: initial,
         }
     }
@@ -72,6 +74,7 @@ impl StatComponent {
             .saturating_add(self.permanent)
             .saturating_add(self.turn)
             .saturating_add(self.aura)
+            .saturating_add(self.chain)
     }
 
     /// 已受伤害；复生等情况下可为负。
@@ -101,6 +104,15 @@ impl StatComponent {
     pub fn set_aura(&mut self, value: i32) {
         let delta = value.saturating_sub(self.aura);
         self.aura = value;
+        self.current = self.current.saturating_add(delta);
+    }
+
+    /// 按差值把量子链层更新到 `value`，当前值同步变化。
+    ///
+    /// 与光环层一样整体重算；解除链接时把该层清零即可恢复自身数值。
+    pub fn set_chain(&mut self, value: i32) {
+        let delta = value.saturating_sub(self.chain);
+        self.chain = value;
         self.current = self.current.saturating_add(delta);
     }
 
@@ -280,6 +292,8 @@ pub struct MinionInstance {
     pub entangle_stun: bool,
     /// 波粒二象性容器在本回合选中的被持有技能；仅在持有容器时使用。
     pub duality_choice: Option<SkillId>,
+    /// 量子链：与之建立链接的友方随从实例；双向保存，任一方离场即解除。
+    pub chain_with: Option<InstanceId>,
 }
 
 impl MinionInstance {
@@ -311,6 +325,7 @@ impl MinionInstance {
             entangled_with: None,
             entangle_stun: false,
             duality_choice: None,
+            chain_with: None,
         }
     }
 
@@ -429,6 +444,10 @@ pub struct ShopSlot {
 
 /// 手牌中的一张卡。
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "随从牌持有完整状态，效果牌只有身份；手牌数量小，不为体量差引入间接层"
+)]
 pub enum HandCard {
     /// 随从牌：编号、卡牌、金色标记与全部状态都在随从实例上。
     Minion(MinionInstance),
@@ -606,6 +625,16 @@ pub enum PendingChoice {
         hand_card: HandCard,
         hand_index: u8,
         fire_ally_evolve: bool,
+    },
+    /// 成对效果牌已选定第一个目标，等待第二个目标。
+    ///
+    /// 卡牌仍留在手牌原位：放弃或超时直接丢弃待选即可，不需要退还；选定第二个
+    /// 目标后才移出手牌并结算。`first` 是第一次选定的目标实例。
+    PairTarget {
+        seat: Seat,
+        hand_card: HandCard,
+        hand_index: u8,
+        first: InstanceId,
     },
 }
 

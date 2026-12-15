@@ -301,6 +301,15 @@
             "sourceMinionId": { "type": "string", "description": "触发该待选的随从" },
             "candidates": { "type": "array", "items": { "$ref": "view.schema.json#/$defs/TargetRef" }, "description": "战吼待选的合法目标" }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "candidates"],
+          "properties": {
+            "kind": { "const": "pairTarget", "description": "固定为 pairTarget" },
+            "candidates": { "type": "array", "items": { "$ref": "view.schema.json#/$defs/TargetRef" }, "description": "成对效果牌剩余的合法目标" }
+          }
         }
       ]
     },

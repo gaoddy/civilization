@@ -85,6 +85,7 @@ fn ctx(seat: u8) -> EffectCtx {
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     }

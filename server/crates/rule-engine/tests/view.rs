@@ -326,7 +326,7 @@ fn collect_strings(seat_view: &SeatView) -> Vec<String> {
                 strings.extend(candidates.iter().cloned());
             }
             PendingChoiceView::Evolve { options } => strings.extend(options.iter().cloned()),
-            PendingChoiceView::Target { .. } => {}
+            PendingChoiceView::Target { .. } | PendingChoiceView::PairTarget { .. } => {}
         }
     }
     strings

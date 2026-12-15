@@ -486,7 +486,10 @@ func _refresh() -> void:
 			_era_transition.transition_to_era(current_shop_level - 1)
 		_last_shop_level = current_shop_level
 	var pending: Array = self_state.get("pendingChoices", [])
-	_target_pending = not pending.is_empty() and str(pending[0].get("kind", "")) == "target"
+	_target_pending = (
+		not pending.is_empty()
+		and str(pending[0].get("kind", "")) in ["target", "pairTarget"]
+	)
 	var state := _build_state(view, self_state, phase, recruited)
 	_track_shop_frozen(state)
 	_play_initial_shop_enter()
@@ -877,7 +880,10 @@ func _refresh_overlay(self_state: Dictionary, recruited: bool) -> void:
 	# 待选只在招募阶段可操作：跨回合保留的发现/进化待选不能盖在战斗演示上。
 	if _view_stale or _deadline_expired or recruited or phase != Protocol.PHASE_RECRUIT:
 		_overlay.hide_choice()
-	elif not choices.is_empty() and str(choices[0].get("kind", "")) != "target":
+	elif not choices.is_empty() and str(choices[0].get("kind", "")) in ["target", "pairTarget"]:
+		# 目标类待选由瞄准层承接，不构建候选弹层。
+		_overlay.hide_choice()
+	elif not choices.is_empty():
 		_overlay.show_choice(choices[0])
 	else:
 		# 目标待选由瞄准层承接，不再构建候选弹层。
@@ -901,11 +907,15 @@ func _refresh_aim(self_state: Dictionary, phase: String, recruited: bool) -> voi
 		or phase != Protocol.PHASE_RECRUIT
 		or not Net.is_open()
 	)
-	if not blocked and str(head.get("kind", "")) == "target":
+	var pending_kind := str(head.get("kind", ""))
+	if not blocked and pending_kind in ["target", "pairTarget"]:
 		_close_gallery()
 		_aim_skill_intent = {}
+		var hint_key := "ui.game.aim.pair" if pending_kind == "pairTarget" else ""
 		_aim.begin_pending(
-			str(head.get("sourceMinionId", "")), Array(head.get("candidates", []))
+			str(head.get("sourceMinionId", "")),
+			Array(head.get("candidates", [])),
+			hint_key
 		)
 	elif _aim.skill_active():
 		if blocked:

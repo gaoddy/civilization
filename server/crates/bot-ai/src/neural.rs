@@ -309,7 +309,8 @@ fn seat_of(choice: &PendingChoice) -> Seat {
     match choice {
         PendingChoice::Discover { seat, .. }
         | PendingChoice::Evolve { seat, .. }
-        | PendingChoice::Target { seat, .. } => *seat,
+        | PendingChoice::Target { seat, .. }
+        | PendingChoice::PairTarget { seat, .. } => *seat,
     }
 }
 

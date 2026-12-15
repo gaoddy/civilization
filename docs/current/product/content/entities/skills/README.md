@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 607 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 608 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -426,6 +426,7 @@
 | [protozoa-conditional-growth](protozoa-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为原生生物界，改为五次 | 1 |
 | [provoke-bait](provoke-bait.md) | 无 | 使一个友方随从获得 +1/+1 直到回合结束 | 1 |
 | [pythagoras-harmony](pythagoras-harmony.md) | battlecry | 战吼：使一个友方爬行纲随从获得 +2 攻击力 | 1 |
+| [quantum-chain-link](quantum-chain-link.md) | 无 | 使两个友方随从建立量子链：攻击力较低的一方共享较高一方的攻击力，生命值较低的一方共享较高一方的生命值上限；关键词、成长与光环不共享 | 1 |
 | [quantum-split](quantum-split.md) | 无 | 每当本随从击杀随从，召唤一个 4/7 的分裂副本 | 1 |
 | [quantum-superposition](quantum-superposition.md) | 无 | 你的机械随从获得护盾 | 1 |
 | [quantum-superposition-chain](quantum-superposition-chain.md) | deathrattle | 亡语：召唤两个 4/12 的量子副本 | 1 |

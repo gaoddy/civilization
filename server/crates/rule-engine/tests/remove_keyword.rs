@@ -127,6 +127,7 @@ fn removing_taunt_blocks_later_grants() {
         source: None,
         target: Some(1),
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -220,6 +221,7 @@ fn recruit_permanent_removal_persists_through_settle() {
         source: None,
         target: Some(1),
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -250,6 +252,7 @@ fn recruit_combat_duration_removal_clears_at_settle() {
         source: None,
         target: Some(1),
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };

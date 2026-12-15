@@ -264,6 +264,14 @@ fn choose_pending(
             .into_iter()
             .map(|target| Intent::ChooseTarget { target })
             .find(|intent| !blocked.contains(intent)),
+        // 成对目标只从本座位棋盘里选，并排除已经选定的第一个目标；
+        // 没有第二个合法目标时放弃，避免待选一直占住意图队列。
+        PendingChoice::PairTarget { first, .. } => own_targets(player)
+            .into_iter()
+            .filter(|target| target.zone == Zone::Board && target.id != *first)
+            .map(|target| Intent::ChooseTarget { target })
+            .find(|intent| !blocked.contains(intent))
+            .or(Some(Intent::AbandonTarget)),
     }
 }
 
@@ -355,7 +363,8 @@ fn pending_seat(pending: &PendingChoice) -> Seat {
     match pending {
         PendingChoice::Discover { seat, .. }
         | PendingChoice::Evolve { seat, .. }
-        | PendingChoice::Target { seat, .. } => *seat,
+        | PendingChoice::Target { seat, .. }
+        | PendingChoice::PairTarget { seat, .. } => *seat,
     }
 }
 
@@ -452,6 +461,7 @@ fn hero_power_use(
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -1288,6 +1298,9 @@ pub fn has_pending_choice(state: &GameState, seat: Seat) -> bool {
             seat: pending_seat, ..
         }
         | PendingChoice::Target {
+            seat: pending_seat, ..
+        }
+        | PendingChoice::PairTarget {
             seat: pending_seat, ..
         } => *pending_seat == seat,
     })

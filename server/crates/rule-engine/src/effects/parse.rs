@@ -39,6 +39,7 @@ const OPS: &[(&str, Op)] = &[
     ("RemoveGrowth", Op::RemoveGrowth),
     ("Eliminate", Op::Eliminate),
     ("Entangle", Op::Entangle),
+    ("QuantumChain", Op::QuantumChain),
     ("CannotAttack", Op::CannotAttack),
     ("DealDamage", Op::DealDamage),
     ("Summon", Op::Summon),

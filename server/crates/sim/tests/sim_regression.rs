@@ -59,14 +59,17 @@
 //!
 //! 2026-12-11 重定：新增吸收关键词并为 16 张现有卡追加吸收技能，卡池构成、
 //! 战斗结算与机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
+//!
+//! 2026-12-15 重定：新增量子链效果牌与量子链状态，卡池构成、随从哈希编码与
+//! 机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x0554_30c6_62a7_027e);
-    assert_eq!(seed7.games[0].event_hash, 0xb55a_d970_2418_0a0e);
+    assert_eq!(seed7.games[0].final_hash, 0xa0d1_40fa_556c_967b);
+    assert_eq!(seed7.games[0].event_hash, 0x756c_3154_4316_6466);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x8c4f_385c_4936_462c);
-    assert_eq!(seed11.games[0].event_hash, 0xe09d_7f84_7721_c9bc);
+    assert_eq!(seed11.games[0].final_hash, 0x0e1f_4390_7b41_1c92);
+    assert_eq!(seed11.games[0].event_hash, 0x478b_7bd6_f2bd_63dc);
 }

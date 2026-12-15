@@ -39,13 +39,18 @@ pub(crate) fn apply(
     // 超时路径不经过本函数，由 `finish_recruit` 把未消费待选视为放弃并清空。
     if let Some(index) = pending_index(state, seat) {
         match (&state.pending[index], &intent) {
-            (PendingChoice::Target { .. }, Intent::ChooseTarget { .. } | Intent::AbandonTarget) => {
-            }
+            (
+                PendingChoice::Target { .. } | PendingChoice::PairTarget { .. },
+                Intent::ChooseTarget { .. } | Intent::AbandonTarget,
+            ) => {}
             (
                 PendingChoice::Discover { .. } | PendingChoice::Evolve { .. },
                 Intent::ChooseDiscover { .. },
             ) => {}
-            (PendingChoice::Target { .. }, Intent::ChooseDiscover { .. }) => {
+            (
+                PendingChoice::Target { .. } | PendingChoice::PairTarget { .. },
+                Intent::ChooseDiscover { .. },
+            ) => {
                 return Err(Reject::new(
                     RejectCode::InvalidChoice,
                     format!("座位 {seat} 有待选目标，不能选择发现"),
@@ -60,7 +65,7 @@ pub(crate) fn apply(
                     format!("座位 {seat} 最靠前的待选不是目标选择"),
                 ));
             }
-            (PendingChoice::Target { .. }, _) => {
+            (PendingChoice::Target { .. } | PendingChoice::PairTarget { .. }, _) => {
                 return Err(Reject::new(
                     RejectCode::InvalidStage,
                     format!("座位 {seat} 有待选目标，不能执行其它招募意图"),
@@ -415,6 +420,7 @@ pub(crate) fn fire_first_refresh(
                 source: None,
                 target: None,
                 event_target: None,
+                secondary_target: None,
                 golden: false,
                 level_override: None,
             },
@@ -430,6 +436,7 @@ pub(crate) fn fire_first_refresh(
                 source: Some(instance_id),
                 target: None,
                 event_target: None,
+                secondary_target: None,
                 golden,
                 level_override: None,
             },
@@ -625,49 +632,55 @@ fn play_card(
 
     match card_type {
         CardType::Effect => {
+            let effects = engine.effects_of_hand(&hand_card, Trigger::OnPlayEffect);
             let ctx = EffectCtx {
                 seat,
                 source: None,
                 target,
                 event_target: None,
+                secondary_target: None,
                 golden: false,
                 level_override: hand_card.reward_level(),
             };
-            engine.check_targets(
-                state,
-                &engine.effects_of_hand(&hand_card, Trigger::OnPlayEffect),
-                &ctx,
-                false,
-            )?;
+            engine.check_targets(state, &effects, &ctx, false)?;
             engine.check_on_use_targets(state, &ctx)?;
 
-            let player = state
-                .players
-                .get_mut(usize::from(seat))
-                .expect("check_play_card 已保证座位存在");
-            player.hand.remove(index);
-
-            let mut events =
-                engine.fire_card(state, hand_card.card_id(), Trigger::OnPlayEffect, ctx);
-            events.extend(engine.fire(
-                state,
-                Trigger::OnUse,
-                EffectCtx {
-                    level_override: None,
+            // 成对效果牌：本次目标作为第一个目标，卡牌留在手牌等待第二次选择。
+            // 放弃或超时直接丢弃待选，不需要退还手牌。
+            if Engine::effects_require_pair(&effects) {
+                // 至少要有两个不同的友方随从可选，否则整张牌不可打出；
+                // 否则第一次选择成功后第二次必然只能放弃，AI 会反复重试。
+                let probe = EffectCtx {
+                    target: None,
                     ..ctx
-                },
-            ));
-            // 招募期没有敌方棋盘：敌方部分延迟到本回合战斗开始时结算。
-            if engine.has_enemy_on_play_effect(hand_card.card_id()) {
-                state.pending_effect_cards.push(PendingEffectCard {
+                };
+                let candidates = engine.target_candidates(state, &effects, &probe, false, false);
+                let board_targets = candidates
+                    .iter()
+                    .filter(|target| target.zone == crate::effects::Zone::Board)
+                    .count();
+                if board_targets < 2 {
+                    return Err(Reject::new(
+                        RejectCode::NoValidTarget,
+                        "成对效果牌需要至少两个友方随从",
+                    ));
+                }
+                let Some(first) = target else {
+                    return Err(Reject::new(
+                        RejectCode::NoValidTarget,
+                        "成对效果牌需要先指定第一个目标",
+                    ));
+                };
+                state.pending.push_back(PendingChoice::PairTarget {
                     seat,
-                    card_id: hand_card.card_id().to_string(),
-                    level_override: hand_card.reward_level(),
+                    hand_card,
+                    hand_index,
+                    first,
                 });
+                return Ok(Outcome::empty());
             }
-            // 效果牌可能召唤随从（含召唤物）：结算完立即做三连判定（核心规则 §6.1）。
-            events.extend(engine.check_triple(state, seat));
-            Ok(Outcome::with(events))
+
+            play_effect_card(engine, state, seat, index, &hand_card, ctx)
         }
         CardType::Minion => {
             let insert_index = check_play_position(state, seat, position)?;
@@ -691,6 +704,7 @@ fn play_card(
                 source: Some(instance_id),
                 target,
                 event_target: None,
+                secondary_target: None,
                 golden: minion.golden,
                 level_override: None,
             };
@@ -752,6 +766,7 @@ fn play_card(
                     source: Some(instance_id),
                     target,
                     event_target: None,
+                    secondary_target: None,
                     golden,
                     level_override: None,
                 },
@@ -762,6 +777,46 @@ fn play_card(
             Ok(Outcome::with(events))
         }
     }
+}
+
+/// 结算一张效果牌：移出手牌、触发 `OnPlayEffect` 与 `OnUse`、记录待补算的敌方
+/// 部分并做三连判定。
+///
+/// 调用方已完成目标与可打出预检；本函数不重复校验。
+fn play_effect_card(
+    engine: &Engine,
+    state: &mut GameState,
+    seat: Seat,
+    index: usize,
+    hand_card: &HandCard,
+    ctx: EffectCtx,
+) -> Result<Outcome, Reject> {
+    let player = state
+        .players
+        .get_mut(usize::from(seat))
+        .ok_or_else(|| Reject::new(RejectCode::NoSuchMinion, format!("座位 {seat} 不存在")))?;
+    player.hand.remove(index);
+
+    let mut events = engine.fire_card(state, hand_card.card_id(), Trigger::OnPlayEffect, ctx);
+    events.extend(engine.fire(
+        state,
+        Trigger::OnUse,
+        EffectCtx {
+            level_override: None,
+            ..ctx
+        },
+    ));
+    // 招募期没有敌方棋盘：敌方部分延迟到本回合战斗开始时结算。
+    if engine.has_enemy_on_play_effect(hand_card.card_id()) {
+        state.pending_effect_cards.push(PendingEffectCard {
+            seat,
+            card_id: hand_card.card_id().to_string(),
+            level_override: hand_card.reward_level(),
+        });
+    }
+    // 效果牌可能召唤随从（含召唤物）：结算完立即做三连判定（核心规则 §6.1）。
+    events.extend(engine.check_triple(state, seat));
+    Ok(Outcome::with(events))
 }
 
 /// `RearrangeBoard` 的只读预检：两个下标都必须落在棋盘范围内，不修改状态、
@@ -1021,6 +1076,7 @@ fn use_hero_power(
         source: None,
         target,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -1062,6 +1118,7 @@ fn use_hero_power(
             source: None,
             target,
             event_target: None,
+            secondary_target: None,
             golden: false,
             level_override: None,
         },
@@ -1169,6 +1226,7 @@ fn use_minion_ability(
         source: Some(minion),
         target,
         event_target: None,
+        secondary_target: None,
         golden,
         level_override: None,
     };
@@ -1213,6 +1271,7 @@ fn use_minion_ability(
             source: Some(minion),
             target,
             event_target: None,
+            secondary_target: None,
             golden,
             level_override: None,
         },
@@ -1287,6 +1346,9 @@ fn pending_index(state: &GameState, seat: Seat) -> Option<usize> {
         }
         | PendingChoice::Target {
             seat: pending_seat, ..
+        }
+        | PendingChoice::PairTarget {
+            seat: pending_seat, ..
         } => *pending_seat == seat,
     })
 }
@@ -1306,17 +1368,30 @@ fn choose_target(
             format!("座位 {seat} 没有待选目标"),
         )
     })?;
-    let PendingChoice::Target {
-        source,
-        hand_card,
-        fire_ally_evolve,
-        ..
-    } = state.pending[index].clone()
-    else {
-        return Err(Reject::new(
-            RejectCode::InvalidChoice,
-            format!("座位 {seat} 最靠前的待选不是目标选择"),
-        ));
+    let (source, hand_card, fire_ally_evolve) = match state.pending[index].clone() {
+        PendingChoice::Target {
+            source,
+            hand_card,
+            fire_ally_evolve,
+            ..
+        } => (source, hand_card, fire_ally_evolve),
+        PendingChoice::PairTarget {
+            hand_card,
+            hand_index,
+            first,
+            ..
+        } => {
+            check_target_zone(state, seat, Some(target))?;
+            return choose_pair_target(
+                engine, state, seat, index, target, hand_card, hand_index, first,
+            );
+        }
+        _ => {
+            return Err(Reject::new(
+                RejectCode::InvalidChoice,
+                format!("座位 {seat} 最靠前的待选不是目标选择"),
+            ));
+        }
     };
     check_target_zone(state, seat, Some(target))?;
 
@@ -1326,6 +1401,7 @@ fn choose_target(
         source: Some(source),
         target: Some(target.id),
         event_target: None,
+        secondary_target: None,
         golden: hand_card.golden(),
         level_override: None,
     };
@@ -1349,6 +1425,69 @@ fn choose_target(
     Ok(Outcome::with(events))
 }
 
+/// 成对效果牌的第二次目标选择：校验后结算整张牌。
+///
+/// 卡牌仍留在原手牌位置；两次选择都必须在效果的合法池内且互不相同，
+/// 结算时把第一个目标作为 `secondary_target` 一并交给效果。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "待选字段直接透传，拆结构只会增加噪音"
+)]
+fn choose_pair_target(
+    engine: &Engine,
+    state: &mut GameState,
+    seat: Seat,
+    pending_index: usize,
+    target: TargetRef,
+    hand_card: HandCard,
+    hand_index: u8,
+    first: InstanceId,
+) -> Result<Outcome, Reject> {
+    if target.id == first {
+        return Err(Reject::new(
+            RejectCode::InvalidChoice,
+            "成对效果牌的两个目标不能相同",
+        ));
+    }
+    check_play_card(engine, state, seat, hand_index)?;
+    let index = usize::from(hand_index);
+    let current = player(state, seat)?.hand.get(index).ok_or_else(|| {
+        Reject::new(
+            RejectCode::CardNotInHand,
+            format!("手牌下标 {hand_index} 不存在"),
+        )
+    })?;
+    if current.instance_id() != hand_card.instance_id() || current.card_id() != hand_card.card_id()
+    {
+        return Err(Reject::new(
+            RejectCode::CardNotInHand,
+            "成对效果牌已不在原手牌位置",
+        ));
+    }
+
+    let effects = engine.effects_of_hand(&hand_card, Trigger::OnPlayEffect);
+    let first_ctx = EffectCtx {
+        seat,
+        source: None,
+        target: Some(first),
+        event_target: None,
+        secondary_target: None,
+        golden: false,
+        level_override: hand_card.reward_level(),
+    };
+    engine.check_targets(state, &effects, &first_ctx, false)?;
+    let ctx = EffectCtx {
+        target: Some(target.id),
+        secondary_target: Some(first),
+        ..first_ctx
+    };
+    engine.check_targets(state, &effects, &ctx, false)?;
+    engine.check_on_use_targets(state, &ctx)?;
+
+    state.pending.remove(pending_index);
+    play_effect_card(engine, state, seat, index, &hand_card, ctx)
+}
+
 /// `AbandonTarget`：放弃队首目标待选，撤销本次出牌。
 ///
 /// 来源随从离场，入场前的原手牌按原下标退回；战吼不结算，被推迟的金色奖励、
@@ -1360,17 +1499,24 @@ fn abandon_target(state: &mut GameState, seat: Seat) -> Result<Outcome, Reject> 
             format!("座位 {seat} 没有待选目标"),
         )
     })?;
-    let PendingChoice::Target {
-        source,
-        hand_card,
-        hand_index,
-        ..
-    } = state.pending[index].clone()
-    else {
-        return Err(Reject::new(
-            RejectCode::InvalidChoice,
-            format!("座位 {seat} 最靠前的待选不是目标选择"),
-        ));
+    let (source, hand_card, hand_index) = match state.pending[index].clone() {
+        PendingChoice::Target {
+            source,
+            hand_card,
+            hand_index,
+            ..
+        } => (source, hand_card, hand_index),
+        // 成对效果牌的卡牌从未离手，丢弃待选即可完成放弃。
+        PendingChoice::PairTarget { .. } => {
+            state.pending.remove(index);
+            return Ok(Outcome::empty());
+        }
+        _ => {
+            return Err(Reject::new(
+                RejectCode::InvalidChoice,
+                format!("座位 {seat} 最靠前的待选不是目标选择"),
+            ));
+        }
     };
     let player = state
         .players
@@ -1426,7 +1572,7 @@ pub(crate) fn check_choose_discover(
                 return Err(Reject::new(RejectCode::NoSpace, "手牌已满"));
             }
         }
-        Some(PendingChoice::Target { .. }) => {
+        Some(PendingChoice::Target { .. } | PendingChoice::PairTarget { .. }) => {
             return Err(Reject::new(
                 RejectCode::InvalidChoice,
                 format!("座位 {seat} 有待选目标，不能选择发现"),
@@ -1477,7 +1623,7 @@ fn choose_discover(
                 .expect("check_choose_discover 已保证进化选项合法");
             return Ok(Outcome::empty());
         }
-        Some(PendingChoice::Target { .. }) => {
+        Some(PendingChoice::Target { .. } | PendingChoice::PairTarget { .. }) => {
             unreachable!("check_choose_discover 已拒绝目标待选")
         }
         None => unreachable!("check_choose_discover 已保证待选存在"),

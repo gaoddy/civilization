@@ -103,6 +103,7 @@ fn ctx(seat: Seat) -> EffectCtx {
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     }
@@ -646,7 +647,7 @@ fn coverage_counts_all_effect_segments() {
 
     let total: usize = coverage.values().sum();
     // 英雄主动技能各带一段 `OnActivate` 效果，效果段总数随之上升。
-    assert_eq!(total, 619, "已提交数据的全部效果段都应被统计");
+    assert_eq!(total, 620, "已提交数据的全部效果段都应被统计");
     assert_eq!(
         coverage.get(&(Trigger::OnAttack, Op::ChainSpread)),
         Some(&3)
@@ -673,6 +674,7 @@ fn coverage_counts_all_effect_segments() {
         Op::RemoveGrowth,
         Op::Eliminate,
         Op::Entangle,
+        Op::QuantumChain,
         Op::CannotAttack,
         Op::DealDamage,
         Op::Summon,
@@ -1495,6 +1497,7 @@ fn growth_by_event_target_contagion_uses_target_layers() {
         &EffectCtx {
             source: Some(1),
             event_target: Some(2),
+            secondary_target: None,
             ..ctx(0)
         },
         None,

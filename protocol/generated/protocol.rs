@@ -6209,6 +6209,27 @@ impl ::std::convert::From<&MinionStats> for MinionStats {
 ///        }
 ///      },
 ///      "additionalProperties": false
+///    },
+///    {
+///      "type": "object",
+///      "required": [
+///        "candidates",
+///        "kind"
+///      ],
+///      "properties": {
+///        "candidates": {
+///          "description": "成对效果牌剩余的合法目标",
+///          "type": "array",
+///          "items": {
+///            "$ref": "#/$defs/TargetRef"
+///          }
+///        },
+///        "kind": {
+///          "description": "固定为 pairTarget",
+///          "const": "pairTarget"
+///        }
+///      },
+///      "additionalProperties": false
 ///    }
 ///  ]
 ///}
@@ -6234,6 +6255,11 @@ pub enum PendingChoice {
         ///触发该待选的随从
         #[serde(rename = "sourceMinionId")]
         source_minion_id: ::std::string::String,
+    },
+    #[serde(rename = "pairTarget")]
+    PairTarget {
+        ///成对效果牌剩余的合法目标
+        candidates: ::std::vec::Vec<TargetRef>,
     },
 }
 impl ::std::convert::From<&Self> for PendingChoice {

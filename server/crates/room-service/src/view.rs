@@ -336,6 +336,9 @@ fn pending_to_protocol(pending: &PendingChoiceView) -> PendingChoice {
             source_minion_id: source_minion_id.to_string(),
             candidates: candidates.iter().map(target_to_protocol).collect(),
         },
+        PendingChoiceView::PairTarget { candidates } => PendingChoice::PairTarget {
+            candidates: candidates.iter().map(target_to_protocol).collect(),
+        },
     }
 }
 

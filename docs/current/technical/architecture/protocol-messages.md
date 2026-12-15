@@ -714,6 +714,8 @@
 | `分支3.kind` | object | 是 | 固定为 target |
 | `分支3.sourceMinionId` | string | 是 | 触发该待选的随从 |
 | `分支3.candidates` | array<TargetRef> | 是 | 战吼待选的合法目标 |
+| `分支4.kind` | object | 是 | 固定为 pairTarget |
+| `分支4.candidates` | array<TargetRef> | 是 | 成对效果牌剩余的合法目标 |
 
 ### PlayerView
 

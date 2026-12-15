@@ -432,6 +432,7 @@ fn aura_ctx(seat: Seat, source: Option<InstanceId>) -> EffectCtx {
         source,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     }

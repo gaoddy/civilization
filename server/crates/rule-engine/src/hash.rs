@@ -281,6 +281,19 @@ pub fn state_hash(state: &GameState) -> u64 {
                 hasher.u8(*hand_index);
                 hasher.u8(u8::from(*fire_ally_evolve));
             }
+            crate::state::PendingChoice::PairTarget {
+                seat,
+                hand_card,
+                hand_index,
+                first,
+            } => {
+                hasher.u8(3);
+                hasher.u8(*seat);
+                hasher.str(hand_card.card_id());
+                hasher.u8(u8::from(hand_card.golden()));
+                hasher.u8(*hand_index);
+                hasher.u64(*first);
+            }
         }
     }
 
@@ -475,6 +488,13 @@ fn hash_minion(hasher: &mut Hasher, minion: &MinionInstance) {
         }
         None => hasher.bool(false),
     }
+    match minion.chain_with {
+        Some(id) => {
+            hasher.bool(true);
+            hasher.u64(id);
+        }
+        None => hasher.bool(false),
+    }
 }
 
 fn hash_stat(hasher: &mut Hasher, stat: &StatComponent) {
@@ -483,6 +503,7 @@ fn hash_stat(hasher: &mut Hasher, stat: &StatComponent) {
     hasher.i32(stat.permanent);
     hasher.i32(stat.turn);
     hasher.i32(stat.aura);
+    hasher.i32(stat.chain);
     hasher.i32(stat.current);
 }
 

@@ -84,6 +84,7 @@ impl Engine {
     pub fn finish_recruit(&self, state: &mut GameState) -> Result<Vec<GameEvent>, EngineError> {
         if state.phase == Phase::Recruit {
             self.recompute_auras(state);
+            self.recompute_chains(state);
         }
         finish_recruit(state)
     }
@@ -111,6 +112,7 @@ impl Engine {
     pub fn resolve_settle(&self, state: &mut GameState) -> Result<Vec<GameEvent>, EngineError> {
         let result = resolve_settle(&self.catalog.config, state);
         self.recompute_auras(state);
+        self.recompute_chains(state);
         result
     }
 }
@@ -280,7 +282,9 @@ fn abandon_pending_targets(state: &mut GameState) {
                 hand_index,
                 ..
             } => Some((*seat, *source, hand_card.clone(), *hand_index)),
-            PendingChoice::Discover { .. } | PendingChoice::Evolve { .. } => None,
+            PendingChoice::Discover { .. }
+            | PendingChoice::Evolve { .. }
+            | PendingChoice::PairTarget { .. } => None,
         })
         .collect();
     for (seat, source, hand_card, hand_index) in targets {

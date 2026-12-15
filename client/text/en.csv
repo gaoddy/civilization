@@ -633,6 +633,7 @@ ui.gallery.stats,%s / %s
 ui.gallery.stats_labeled,ATK %s / HP %s
 ui.gallery.suggest,Suggest
 ui.gallery.toc_all,All
+ui.game.aim.pair,Choose the second minion
 ui.game.aim.skill,Choose skill target
 ui.game.aim.target,Choose a target
 ui.game.bot_name,Bot %d

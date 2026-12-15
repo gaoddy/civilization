@@ -58,6 +58,7 @@ fn target_candidates_match_engine_pool() {
         source: Some(100),
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };

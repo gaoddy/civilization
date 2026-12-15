@@ -101,7 +101,7 @@ EFFECT_TRIGGERS = {
     "OnCombatLoss", "Aura", "ConditionalAura",
 }
 EFFECT_OPS = {
-    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "CannotAttack",
+    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "QuantumChain", "CannotAttack",
     "DealDamage", "Summon", "Copy", "Discover", "RefreshShop", "AddShopSlot",
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
@@ -134,6 +134,7 @@ OP_SPEC = {
     "RemoveGrowth": (set(), {"condition", "when"}, set()),
     "Eliminate": (set(), set(), set()),
     "Entangle": (set(), {"onDeath"}, set()),
+    "QuantumChain": (set(), set(), set()),
     "CannotAttack": (set(), {"duration"}, set()),
     "DealDamage": ({"amount"}, {"when", "canKill"}, set()),
     "Summon": ({"count"}, {"token", "card", "when"}, {("token", "card")}),
@@ -187,7 +188,7 @@ KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
 EXPECT_ERA = {"prehistoric": 114,
               "primitive": 64,
               "classical": 69,
-              "feudal": 90, "industrial": 64, "modern": 184, "future": 88}
+              "feudal": 90, "industrial": 64, "modern": 185, "future": 88}
 EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 92, 6: 77, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
@@ -1613,8 +1614,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 607:
-        fail(f"技能数量 {len(skills)}，期望 607")
+    if len(skills) != 608:
+        fail(f"技能数量 {len(skills)}，期望 608")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -2008,7 +2009,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 506, "effect": 167}:
+    if counts != {"minion": 506, "effect": 168}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

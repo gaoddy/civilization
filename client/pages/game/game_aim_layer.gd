@@ -58,6 +58,8 @@ var _hovered: Dictionary = {}
 ## 当前目标候选的外圈：进入瞄准时为候选置目标态，退出时逐个清除。
 var _rim_targets: Array[SelectableRim] = []
 var _time := 0.0
+## 待选提示的文本 key；为空时按模式取默认的「选择目标」。
+var _hint_key := ""
 ## 待选/技能时的「选择目标」提示：浮在候选区上方，不接收鼠标。
 var _hint: Label = null
 
@@ -102,6 +104,7 @@ func begin_skill(source_rect: Rect2, candidates: Array) -> void:
 		return
 	_mode = Mode.SKILL
 	_style = AimMarkStyle.for_pack()
+	_hint_key = ""
 	_source_id = ""
 	_source_rect = _local_rect(source_rect)
 	_candidates = candidates.duplicate()
@@ -113,22 +116,30 @@ func begin_skill(source_rect: Rect2, candidates: Array) -> void:
 	queue_redraw()
 
 
-## 进入战吼待选瞄准：来源随从按 `minion_id` 查找；同一来源与候选重复调用不重置手势。
-func begin_pending(source_minion_id: String, candidates: Array) -> void:
+## 进入战吼/成对目标待选瞄准：来源随从按 `minion_id` 查找；同一来源与候选重复调用
+## 不重置手势。`hint_key` 为空时使用默认的「选择目标」。
+func begin_pending(source_minion_id: String, candidates: Array, hint_key := "") -> void:
 	if candidates.is_empty():
 		clear()
 		return
-	if _mode == Mode.PENDING and _source_id == source_minion_id and _candidates == candidates:
+	if (
+		_mode == Mode.PENDING
+		and _source_id == source_minion_id
+		and _candidates == candidates
+		and _hint_key == hint_key
+	):
 		_source_rect = _board_rect(source_minion_id)
 		return
 	var source := _find_control("board", source_minion_id)
 	_mode = Mode.PENDING
 	_style = AimMarkStyle.for_pack()
+	_hint_key = hint_key
 	_source_id = source_minion_id
 	_source_rect = _local_rect(source.get_global_rect()) if source != null else Rect2()
 	_candidates = candidates.duplicate()
 	_pointer = _local_point(get_global_mouse_position())
-	_pointer_valid = not ScreenProfile.is_touch()
+	# 成对目标待选没有来源随从：按下前不画弧线，避免从画布原点拉出一条线。
+	_pointer_valid = not ScreenProfile.is_touch() and source != null
 	_pressed = false
 	_touch_index = -1
 	# 触控端按下前没有指针，也要先把候选卡置为目标态；角标不依赖指针。
@@ -146,6 +157,7 @@ func clear() -> void:
 		return
 	_mode = Mode.NONE
 	_candidates.clear()
+	_hint_key = ""
 	_source_id = ""
 	_source_rect = Rect2()
 	_pointer_valid = false
@@ -403,6 +415,10 @@ func _draw() -> void:
 		return
 	# 待选/技能时先压暗非候选区，视线自然落到能点的卡上。
 	_draw_target_spotlight()
+	# 成对目标待选没有来源随从：按下前只显示候选与提示，不从原点拉弧线。
+	if _source_rect.size == Vector2.ZERO and not _pressed:
+		_sync_hint()
+		return
 	# 触控待选按下前没有指针：候选角标由候选卡自己的可选外圈常驻，本层只画来源环。
 	if not _pointer_valid:
 		if draws_pending_guide() and _source_rect.size != Vector2.ZERO:
@@ -629,7 +645,12 @@ func _sync_hint() -> void:
 	if union.size == Vector2.ZERO:
 		_hint.visible = false
 		return
-	_hint.text = tr("ui.game.aim.skill") if _mode == Mode.SKILL else tr("ui.game.aim.target")
+	if _mode == Mode.SKILL:
+		_hint.text = tr("ui.game.aim.skill")
+	elif _hint_key != "":
+		_hint.text = tr(_hint_key)
+	else:
+		_hint.text = tr("ui.game.aim.target")
 	_hint.visible = true
 	_hint.reset_size()
 	_hint.position = Vector2(

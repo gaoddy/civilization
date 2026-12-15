@@ -111,6 +111,9 @@ pub fn append_fizzling_effect_plays(
         }
         | PendingChoice::Target {
             seat: pending_seat, ..
+        }
+        | PendingChoice::PairTarget {
+            seat: pending_seat, ..
         } => *pending_seat == seat,
     });
     if pending {

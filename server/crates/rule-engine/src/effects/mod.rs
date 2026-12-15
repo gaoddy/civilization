@@ -4,6 +4,7 @@
 //! 源文档 DSL 的作者工具，不参与加载与执行。跨字段语义由 `validate` 校验。
 
 mod aura;
+mod chain;
 mod evolve;
 mod exec;
 mod parse;
@@ -63,6 +64,7 @@ pub enum Op {
     RemoveGrowth,
     Eliminate,
     Entangle,
+    QuantumChain,
     CannotAttack,
     DealDamage,
     Summon,
@@ -512,6 +514,11 @@ pub struct EntangleParams {
     pub on_death: Option<String>,
 }
 
+/// `QuantumChain` 的参数：无参数，链接双方由待选的两个目标决定。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuantumChainParams {}
+
 /// `Devour` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -682,6 +689,7 @@ pub enum Params {
     RemoveGrowth(RemoveGrowthParams),
     Eliminate(EliminateParams),
     Entangle(EntangleParams),
+    QuantumChain(QuantumChainParams),
     CannotAttack(CannotAttackParams),
     DealDamage(DealDamageParams),
     Summon(SummonParams),
@@ -927,6 +935,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::RemoveGrowth => Params::RemoveGrowth(decode(value)?),
         Op::Eliminate => Params::Eliminate(decode(value)?),
         Op::Entangle => Params::Entangle(decode(value)?),
+        Op::QuantumChain => Params::QuantumChain(decode(value)?),
         Op::CannotAttack => Params::CannotAttack(decode(value)?),
         Op::DealDamage => Params::DealDamage(decode(value)?),
         Op::Summon => Params::Summon(decode(value)?),

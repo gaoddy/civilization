@@ -309,7 +309,7 @@
 | 区域 | 战场 / 手牌 |
 | 阵营 | 己方 / 敌方 / 双方 / 自身 / 事件目标 |
 | 筛选 | 科学分类节点、玩法、玩法关联、捕食分类、寄生分类、子类、卡牌 id、类型、是否带某关键词、「其他」；可加 `!` 取反 |
-| 选取 | 玩家指定 / 随机（走种子）/ 最左侧 / 最左侧及相邻 / 攻击力最高 / 生命值最高 / 全部 / 随机 N 个 / 链式（从事件起点向右，仅 `ChainSpread`） |
+| 选取 | 玩家指定 / 玩家依次指定两个（仅 `QuantumChain`）/ 随机（走种子）/ 最左侧 / 最左侧及相邻 / 攻击力最高 / 生命值最高 / 全部 / 随机 N 个 / 链式（从事件起点向右，仅 `ChainSpread`） |
 
 ### 9.3 动作原语
 
@@ -322,6 +322,7 @@
 | 移除成长 | `RemoveGrowth {selector}` | 移除全部成长 |
 | 消灭 | `Eliminate {selector}` | 不造成伤害，直接消灭；绕过护盾与减伤，触发亡语与复生 |
 | 纠缠 | `Entangle {selector, onDeath}` | 攻击目标后与其建立链接：来源存活时目标只能攻击来源；来源死亡时目标停攻一轮 |
+| 量子链 | `QuantumChain` | 效果牌依次选定两个友方随从，二者互链：攻击力与生命值上限分别取两者当前基础层的较高值，关键词、成长层与光环不共享；任一方离场或阵亡即解除 |
 | 禁止攻击 | `CannotAttack {selector, duration}` | 本场无法攻击 |
 | 伤害 | `DealDamage {selector, amount, source}` | 经过护盾与复生 |
 | 召唤 | `Summon {selector, token 或 card, count}` | 召唤位置由 `selector` 决定；`token` 取非池卡（`in_shop_pool: false`）id，`card` 取进池卡 id |

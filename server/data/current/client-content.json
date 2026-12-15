@@ -11221,6 +11221,34 @@
       "taxon": "pythonidae"
     },
     {
+      "attack": null,
+      "aura_core": false,
+      "card_type": "effect",
+      "categories": [
+        {
+          "kind": "play",
+          "value": "mammal"
+        },
+        {
+          "kind": "play",
+          "value": "machine"
+        }
+      ],
+      "cost": 3,
+      "display_cost": 3,
+      "era": "modern",
+      "health": null,
+      "id": "quantum-chain",
+      "in_shop_pool": true,
+      "level": 4,
+      "scientist": false,
+      "skills": [
+        "quantum-chain-link"
+      ],
+      "subtype": null,
+      "taxon": "physics"
+    },
+    {
       "attack": 4,
       "aura_core": false,
       "card_type": "minion",
@@ -27570,6 +27598,22 @@
       "cost": null,
       "effects": [
         {
+          "op": "quantum_chain",
+          "params": {},
+          "selector": {
+            "kind": "target"
+          },
+          "trigger": "on_play_effect"
+        }
+      ],
+      "id": "quantum-chain-link",
+      "keyword": null,
+      "uses_per_turn": null
+    },
+    {
+      "cost": null,
+      "effects": [
+        {
           "op": "summon",
           "params": {
             "count": 1,
@@ -33912,5 +33956,5 @@
       "machine"
     ]
   },
-  "version": "dba4f17ed1d461ab"
+  "version": "ba7cf31196c42463"
 }

@@ -12,7 +12,7 @@
 
 use crate::combat;
 use crate::data::Catalog;
-use crate::effects::{EVOLVE_CHOICES, EffectCtx, Op, TargetRef, Trigger};
+use crate::effects::{EVOLVE_CHOICES, EffectCtx, Op, TargetRef, Trigger, Zone};
 use crate::engine::Engine;
 use crate::intent::RejectCode;
 use crate::recruit::{
@@ -43,6 +43,7 @@ pub(crate) fn hero_power_targets(
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: None,
     };
@@ -72,6 +73,7 @@ pub(crate) fn hand_card_targets(
         source: None,
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: false,
         level_override: hand_card.reward_level(),
     };
@@ -84,10 +86,15 @@ pub(crate) fn hand_card_targets(
     if !declared && !blocked_without_target {
         return (false, Vec::new());
     }
-    (
-        true,
-        engine.target_candidates(state, &effects, &ctx, true, false),
-    )
+    let mut candidates = engine.target_candidates(state, &effects, &ctx, true, false);
+    // 成对效果牌需要两个不同的友方随从；不足两个时整张牌不可打出。
+    if Engine::effects_require_pair(&effects) {
+        candidates.retain(|target| target.zone == Zone::Board);
+        if candidates.len() < 2 {
+            candidates.clear();
+        }
+    }
+    (true, candidates)
 }
 
 /// 棋盘随从主动技能是否需要目标，以及当前合法目标。
@@ -107,6 +114,7 @@ pub(crate) fn minion_ability_targets(
         source: Some(minion.instance_id),
         target: None,
         event_target: None,
+        secondary_target: None,
         golden: minion.golden,
         level_override: None,
     };
@@ -321,6 +329,10 @@ pub enum PendingChoiceView {
         source_minion_id: u64,
         candidates: Vec<TargetRef>,
     },
+    /// 成对效果牌的第二个目标待选；候选已排除第一个目标。
+    PairTarget {
+        candidates: Vec<TargetRef>,
+    },
 }
 
 /// 本座位各操作的可用性；`*_disabled_reason` 在可操作时为 `None`。
@@ -374,7 +386,12 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
         .pending
         .iter()
         .find(|pending| pending_seat(pending) == seat)
-        .is_some_and(|pending| matches!(pending, PendingChoice::Target { .. }));
+        .is_some_and(|pending| {
+            matches!(
+                pending,
+                PendingChoice::Target { .. } | PendingChoice::PairTarget { .. }
+            )
+        });
     let has_pending = state
         .pending
         .iter()
@@ -677,6 +694,7 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
                     source: Some(*source),
                     target: None,
                     event_target: None,
+                    secondary_target: None,
                     golden: hand_card.golden(),
                     level_override: None,
                 };
@@ -690,6 +708,31 @@ pub fn view(engine: &Engine, state: &GameState, seat: Seat) -> Option<SeatView> 
                         false,
                     ),
                 }
+            }
+            PendingChoice::PairTarget {
+                seat: pending_seat,
+                hand_card,
+                first,
+                ..
+            } => {
+                let ctx = EffectCtx {
+                    seat: *pending_seat,
+                    source: None,
+                    target: None,
+                    event_target: None,
+                    secondary_target: None,
+                    golden: false,
+                    level_override: hand_card.reward_level(),
+                };
+                let mut candidates = engine.target_candidates(
+                    state,
+                    &engine.effects_of_hand(hand_card, Trigger::OnPlayEffect),
+                    &ctx,
+                    false,
+                    false,
+                );
+                candidates.retain(|target| target.zone == Zone::Board && target.id != *first);
+                PendingChoiceView::PairTarget { candidates }
             }
         })
         .into_iter()
@@ -785,10 +828,14 @@ pub fn stats_breakdown(catalog: &Catalog, minion: &MinionInstance) -> MinionStat
         (attack.aura, health.aura),
         "光环来源之和应等于光环层聚合值"
     );
+    // 量子链派生值并入永久层展示，但来源账本不记录链；断言时扣除链层。
     debug_assert_eq!(
         source_layer_sum(&sources, StatSourceLayerView::Permanent),
-        (attack.permanent, health.permanent),
-        "永久来源之和应等于永久层聚合值"
+        (
+            attack.permanent - minion.stats.attack.chain,
+            health.permanent - minion.stats.health.chain,
+        ),
+        "永久来源之和应等于永久层聚合值（不含量子链）"
     );
     debug_assert_eq!(
         source_layer_sum(&sources, StatSourceLayerView::Turn),
@@ -914,9 +961,12 @@ fn source_layer_sum(sources: &[StatSourceView], layer: StatSourceLayerView) -> (
     )
 }
 
-/// 单项属性的分层构成；`permanent` 合并成长与其他永久增量。
+/// 单项属性的分层构成；`permanent` 合并成长、永久增量与量子链派生值。
 fn breakdown(stat: &StatComponent, current: i32) -> StatBreakdownView {
-    let permanent = stat.growth.saturating_add(stat.permanent);
+    let permanent = stat
+        .growth
+        .saturating_add(stat.permanent)
+        .saturating_add(stat.chain);
     StatBreakdownView {
         initial: stat.initial,
         permanent,
@@ -946,7 +996,8 @@ fn pending_seat(pending: &PendingChoice) -> Seat {
     match pending {
         PendingChoice::Discover { seat, .. }
         | PendingChoice::Evolve { seat, .. }
-        | PendingChoice::Target { seat, .. } => *seat,
+        | PendingChoice::Target { seat, .. }
+        | PendingChoice::PairTarget { seat, .. } => *seat,
     }
 }
 

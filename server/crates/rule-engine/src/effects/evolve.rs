@@ -172,6 +172,7 @@ impl Engine {
                 source: Some(source),
                 target: None,
                 event_target: Some(evolved),
+                secondary_target: None,
                 golden,
                 level_override: None,
             };
