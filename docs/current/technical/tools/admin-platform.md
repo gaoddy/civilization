@@ -31,6 +31,8 @@ macOS 宽度 ≥760pt 时使用左侧边栏 + 工作区；iOS 与窄窗口使用
 
 外观为「系统 / 浅色 / 深色」三档，默认跟随系统，切换即时重建界面并同步原生窗口外观；选择不持久化。
 
+客户端源码按 Rattune 仓库的应用文件规范（`docs/ai/technical/app-stack/file-convention.md`）组织：`src/components/` 放全局组件，一页一个目录 `src/pages/<page>/`（`mod.rs` 页面入口、`ui.rs` 只读状态并派发 Action、`data.rs` 页面状态与 Action），跨页数据服务与共享状态在应用根。约束检查在 `admin-app/tests/convention.rs`，随 `make admin-check` 执行。
+
 ## 3. 服务端接口
 
 训练接口与卡牌接口同级挂在 `/api` 下，统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`。训练接口见 [AI 机器人与训练](../ai-bot-training.md)。

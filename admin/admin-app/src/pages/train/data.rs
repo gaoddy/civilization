@@ -1,0 +1,975 @@
+//! 训练列表页数据：记录列表、启动训练抽屉与按阶段复用的旧数据候选。
+//!
+//! 状态字段与变更方法不对外公开；UI 只经只读访问器读取，写操作走 `dispatch`。
+
+use rattune_app::RattuneAppHost;
+use serde_json::{Value, json};
+
+use crate::AppState;
+use crate::rune::{OverlayTarget, TextEdit};
+use crate::state::ResumeMode;
+use crate::{api, commands};
+
+/// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
+pub const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
+
+/// 启动表单的参数预设。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrainPreset {
+    /// 正式训练默认值。
+    Default,
+    /// 快速诊断：能判定策略形态的最低参数，可验证是否塌缩与 argmax 行为。
+    Smoke,
+}
+
+/// 可复用训练产物的阶段；顺序与服务端阶段表一致。
+#[derive(Clone, Copy)]
+pub struct ReuseStage {
+    /// 请求体 `reuse` 的字段名。
+    key: &'static str,
+    /// 阶段 key，与服务端 `reuse-options` 响应一致。
+    stage: &'static str,
+    label: &'static str,
+}
+
+impl ReuseStage {
+    pub fn key(self) -> &'static str {
+        self.key
+    }
+
+    pub fn stage(self) -> &'static str {
+        self.stage
+    }
+
+    pub fn label(self) -> &'static str {
+        self.label
+    }
+}
+
+pub const REUSE_STAGES: [ReuseStage; 6] = [
+    ReuseStage {
+        key: "board_pairs",
+        stage: "board-pairs",
+        label: "棋盘对",
+    },
+    ReuseStage {
+        key: "board_value",
+        stage: "board-value",
+        label: "棋盘估值",
+    },
+    ReuseStage {
+        key: "teacher_demos",
+        stage: "teacher-demos",
+        label: "教师演示",
+    },
+    ReuseStage {
+        key: "behavior_cloning",
+        stage: "behavior-cloning",
+        label: "行为克隆",
+    },
+    ReuseStage {
+        key: "recruit",
+        stage: "recruit",
+        label: "单座位构筑",
+    },
+    ReuseStage {
+        key: "full_game",
+        stage: "full-game",
+        label: "八人完整对局",
+    },
+];
+
+/// 单个阶段的复用设置：产物路径；是否复用由执行阶段选择决定。
+#[derive(Default)]
+pub struct ReuseField {
+    path: TextEdit,
+}
+
+/// 服务端维护的一份旧数据：某 run 的某阶段产物。
+#[derive(Clone, PartialEq)]
+pub struct ReuseOption {
+    run_id: String,
+    created_at: String,
+    path: String,
+}
+
+impl ReuseOption {
+    pub fn run_id(&self) -> &str {
+        &self.run_id
+    }
+
+    pub fn created_at(&self) -> &str {
+        &self.created_at
+    }
+
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+}
+
+/// 某个阶段的旧数据候选；`options` 为空表示暂无可用旧数据。
+pub struct StageReuseOptions {
+    stage: String,
+    options: Vec<ReuseOption>,
+}
+
+impl StageReuseOptions {
+    pub fn stage(&self) -> &str {
+        &self.stage
+    }
+
+    pub fn options(&self) -> &[ReuseOption] {
+        &self.options
+    }
+}
+
+/// 解析 `/api/reuse-options` 响应；缺字段按空处理，不让整表失败。
+pub fn parse_reuse_options(value: &Value) -> Vec<StageReuseOptions> {
+    value
+        .get("stages")
+        .and_then(Value::as_array)
+        .map(|stages| {
+            stages
+                .iter()
+                .filter_map(|stage| {
+                    Some(StageReuseOptions {
+                        stage: stage.get("stage").and_then(Value::as_str)?.to_string(),
+                        options: stage
+                            .get("options")
+                            .and_then(Value::as_array)
+                            .map(|options| {
+                                options
+                                    .iter()
+                                    .filter_map(|option| {
+                                        Some(ReuseOption {
+                                            run_id: option
+                                                .get("run_id")
+                                                .and_then(Value::as_str)?
+                                                .to_string(),
+                                            created_at: option
+                                                .get("created_at")
+                                                .and_then(Value::as_str)
+                                                .unwrap_or_default()
+                                                .to_string(),
+                                            path: option
+                                                .get("path")
+                                                .and_then(Value::as_str)?
+                                                .to_string(),
+                                        })
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 启动表单可勾选执行的阶段；顺序与服务端阶段表一致。
+pub struct StageOption {
+    key: &'static str,
+    label: &'static str,
+}
+
+impl StageOption {
+    pub fn key(&self) -> &'static str {
+        self.key
+    }
+
+    pub fn label(&self) -> &'static str {
+        self.label
+    }
+}
+
+pub const STAGE_OPTIONS: [StageOption; 10] = [
+    StageOption {
+        key: "board-pairs",
+        label: "棋盘对",
+    },
+    StageOption {
+        key: "board-value",
+        label: "棋盘估值",
+    },
+    StageOption {
+        key: "teacher-demos",
+        label: "教师演示",
+    },
+    StageOption {
+        key: "behavior-cloning",
+        label: "行为克隆",
+    },
+    StageOption {
+        key: "bc-gate",
+        label: "行为克隆门槛",
+    },
+    StageOption {
+        key: "recruit",
+        label: "单座位构筑",
+    },
+    StageOption {
+        key: "full-game",
+        label: "八人完整对局",
+    },
+    StageOption {
+        key: "snapshot-eval",
+        label: "快照评选",
+    },
+    StageOption {
+        key: "eval",
+        label: "最终评测",
+    },
+    StageOption {
+        key: "report",
+        label: "报告",
+    },
+];
+
+/// 产物阶段在 `REUSE_STAGES` 中的下标；非产物阶段返回 `None`。
+pub fn reuse_index(stage_key: &str) -> Option<usize> {
+    REUSE_STAGES
+        .iter()
+        .position(|stage| stage.stage == stage_key)
+}
+
+/// 阶段在 `STAGE_OPTIONS` 中的下标。
+fn stage_index(stage_key: &str) -> Option<usize> {
+    STAGE_OPTIONS
+        .iter()
+        .position(|option| option.key == stage_key)
+}
+
+/// 势函数塑形口径，与服务端 `shaping` 取值一致。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapingMode {
+    Rule,
+    Enhanced,
+    Learned,
+}
+
+impl ShapingMode {
+    pub const ALL: [ShapingMode; 3] = [
+        ShapingMode::Rule,
+        ShapingMode::Enhanced,
+        ShapingMode::Learned,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Rule => "rule",
+            Self::Enhanced => "enhanced",
+            Self::Learned => "learned",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Rule => "规则型",
+            Self::Enhanced => "增强规则型",
+            Self::Learned => "学习型",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Rule => "棋盘槽卡牌规则价值的均值（默认）。",
+            Self::Enhanced => {
+                "棋盘 + 手牌 + 可购商店正价值 − 闲置金币，鼓励刷新找效果牌与花掉闲置金币。"
+            }
+            Self::Learned => "棋盘估值价值头的读数（tanh），仅建议用于消融对照。",
+        }
+    }
+}
+
+/// 启动表单的数字参数；同一个值只存一份，多个阶段共用。
+#[derive(Clone, Copy)]
+pub enum Param {
+    Games,
+    Seed,
+    DemoEpisodes,
+    DemoShardEpisodes,
+    BehaviorCloningEpochs,
+    Episodes,
+    FullGameEpisodes,
+    BatchEpisodes,
+    RecruitEvalSeeds,
+    Seeds,
+    Anchors,
+    SnapshotEvalSeeds,
+}
+
+impl Param {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Games => "棋盘对局数",
+            Self::Seed => "种子",
+            Self::DemoEpisodes => "教师演示局数",
+            Self::DemoShardEpisodes => "演示分片局数",
+            Self::BehaviorCloningEpochs => "行为克隆轮数",
+            Self::Episodes => "单座位构筑局数",
+            Self::FullGameEpisodes => "完整对局局数",
+            Self::BatchEpisodes => "每批局数",
+            Self::RecruitEvalSeeds => "构筑评测种子",
+            Self::Seeds => "最终评测种子",
+            Self::Anchors => "锚点（逗号分隔）",
+            Self::SnapshotEvalSeeds => "快照评测种子",
+        }
+    }
+
+    pub fn placeholder(self) -> &'static str {
+        match self {
+            Self::Games => "8000",
+            Self::Seed => "0",
+            Self::DemoEpisodes => "1000",
+            Self::DemoShardEpisodes => "250",
+            Self::BehaviorCloningEpochs => "20",
+            Self::Episodes => "5000",
+            Self::FullGameEpisodes => "3000",
+            Self::BatchEpisodes => "8",
+            Self::RecruitEvalSeeds => "200",
+            Self::Seeds => "2000",
+            Self::Anchors => "heuristic,weak",
+            Self::SnapshotEvalSeeds => "300",
+        }
+    }
+
+    pub fn help(self) -> &'static str {
+        match self {
+            Self::Games => "生成棋盘强弱样本对的自博弈局数；默认 8000。",
+            Self::Seed => {
+                "全局随机种子，影响数据生成、训练采样与评测的可复现性；各阶段共用同一值。"
+            }
+            Self::DemoEpisodes => "启发式教师完整对局的演示局数；默认 1000。",
+            Self::DemoShardEpisodes => "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
+            Self::BehaviorCloningEpochs => "行为克隆 epoch 上限，验证集早停可提前结束；默认 20。",
+            Self::Episodes => "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
+            Self::FullGameEpisodes => "八人完整对局 PPO 的自博弈局数；默认 3000。",
+            Self::BatchEpisodes => {
+                "每次 PPO 更新采集的对局批大小，单座位构筑与完整对局共用；默认 8。"
+            }
+            Self::RecruitEvalSeeds => "单座位构筑阶段内评测的种子数；默认 200。",
+            Self::Seeds => "最终验收评测的种子数；默认 2000。",
+            Self::Anchors => {
+                "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。"
+            }
+            Self::SnapshotEvalSeeds => "快照评选时的启发式评测种子数；默认 300。",
+        }
+    }
+}
+
+/// 启动表单的字段；只在本页内使用，写操作经 `TrainData` 与 `Action`。
+pub struct Form {
+    run_id: TextEdit,
+    seed: TextEdit,
+    games: TextEdit,
+    demo_episodes: TextEdit,
+    demo_shard_episodes: TextEdit,
+    behavior_cloning_epochs: TextEdit,
+    episodes: TextEdit,
+    full_game_episodes: TextEdit,
+    batch_episodes: TextEdit,
+    recruit_eval_seeds: TextEdit,
+    seeds: TextEdit,
+    anchors: TextEdit,
+    snapshot_eval_seeds: TextEdit,
+    ablate_features: bool,
+    resume_mode: ResumeMode,
+    /// 完整对局势函数塑形口径。
+    shaping: ShapingMode,
+    /// 十个阶段是否执行；默认全选。
+    stages: [bool; 10],
+    /// 按阶段复用已有 run 的产物；只对未启用阶段生效。
+    reuse: [ReuseField; 6],
+    /// 是否显示行级参数说明；默认收起，只在卡片说明之外按需展开。
+    help_open: bool,
+}
+
+impl Default for Form {
+    fn default() -> Self {
+        Self {
+            run_id: TextEdit::new(""),
+            seed: TextEdit::new("0"),
+            games: TextEdit::new("8000"),
+            demo_episodes: TextEdit::new("1000"),
+            demo_shard_episodes: TextEdit::new("250"),
+            behavior_cloning_epochs: TextEdit::new("20"),
+            episodes: TextEdit::new("5000"),
+            full_game_episodes: TextEdit::new("3000"),
+            batch_episodes: TextEdit::new("8"),
+            recruit_eval_seeds: TextEdit::new("200"),
+            seeds: TextEdit::new("2000"),
+            anchors: TextEdit::new("heuristic,weak"),
+            snapshot_eval_seeds: TextEdit::new("300"),
+            ablate_features: false,
+            resume_mode: ResumeMode::RestartStage,
+            shaping: ShapingMode::Rule,
+            stages: [true; 10],
+            reuse: std::array::from_fn(|_| ReuseField::default()),
+            help_open: false,
+        }
+    }
+}
+
+impl Form {
+    pub fn run_id(&self) -> &TextEdit {
+        &self.run_id
+    }
+
+    pub fn run_id_mut(&mut self) -> &mut TextEdit {
+        &mut self.run_id
+    }
+
+    pub fn field(&self, param: Param) -> &TextEdit {
+        match param {
+            Param::Games => &self.games,
+            Param::Seed => &self.seed,
+            Param::DemoEpisodes => &self.demo_episodes,
+            Param::DemoShardEpisodes => &self.demo_shard_episodes,
+            Param::BehaviorCloningEpochs => &self.behavior_cloning_epochs,
+            Param::Episodes => &self.episodes,
+            Param::FullGameEpisodes => &self.full_game_episodes,
+            Param::BatchEpisodes => &self.batch_episodes,
+            Param::RecruitEvalSeeds => &self.recruit_eval_seeds,
+            Param::Seeds => &self.seeds,
+            Param::Anchors => &self.anchors,
+            Param::SnapshotEvalSeeds => &self.snapshot_eval_seeds,
+        }
+    }
+
+    pub fn field_mut(&mut self, param: Param) -> &mut TextEdit {
+        match param {
+            Param::Games => &mut self.games,
+            Param::Seed => &mut self.seed,
+            Param::DemoEpisodes => &mut self.demo_episodes,
+            Param::DemoShardEpisodes => &mut self.demo_shard_episodes,
+            Param::BehaviorCloningEpochs => &mut self.behavior_cloning_epochs,
+            Param::Episodes => &mut self.episodes,
+            Param::FullGameEpisodes => &mut self.full_game_episodes,
+            Param::BatchEpisodes => &mut self.batch_episodes,
+            Param::RecruitEvalSeeds => &mut self.recruit_eval_seeds,
+            Param::Seeds => &mut self.seeds,
+            Param::Anchors => &mut self.anchors,
+            Param::SnapshotEvalSeeds => &mut self.snapshot_eval_seeds,
+        }
+    }
+
+    pub fn help_open(&self) -> bool {
+        self.help_open
+    }
+
+    pub fn shaping(&self) -> ShapingMode {
+        self.shaping
+    }
+
+    pub fn resume_mode(&self) -> ResumeMode {
+        self.resume_mode
+    }
+
+    pub fn ablate(&self) -> bool {
+        self.ablate_features
+    }
+}
+
+/// 训练列表页状态。
+#[derive(Default)]
+pub struct TrainData {
+    runs: Vec<Value>,
+    /// 启动训练底部抽屉是否打开。
+    start_sheet: bool,
+    form: Form,
+    /// 启动表单的旧数据候选；打开抽屉时从服务端拉取。
+    reuse_options: Vec<StageReuseOptions>,
+    /// 旧数据列表读取状态提示。
+    reuse_notice: String,
+    runs_seq: u64,
+    reuse_options_seq: u64,
+}
+
+impl TrainData {
+    pub fn runs(&self) -> &[Value] {
+        &self.runs
+    }
+
+    pub fn start_sheet_open(&self) -> bool {
+        self.start_sheet
+    }
+
+    pub fn form(&self) -> &Form {
+        &self.form
+    }
+
+    pub fn form_mut(&mut self) -> &mut Form {
+        &mut self.form
+    }
+
+    pub fn reuse_notice(&self) -> &str {
+        &self.reuse_notice
+    }
+
+    /// 某个阶段的旧数据候选；没有该阶段时为空。
+    pub fn reuse_options_for(&self, stage_key: &str) -> &[ReuseOption] {
+        self.reuse_options
+            .iter()
+            .find(|stage| stage.stage == stage_key)
+            .map(|stage| stage.options.as_slice())
+            .unwrap_or(&[])
+    }
+
+    /// 某阶段选中的旧数据路径；未选时为空串。
+    pub fn reuse_path(&self, stage_key: &str) -> &str {
+        reuse_index(stage_key)
+            .map(|index| self.form.reuse[index].path.text.trim())
+            .unwrap_or("")
+    }
+
+    /// 某阶段是否勾选执行。
+    pub fn stage_selected(&self, stage_key: &str) -> bool {
+        stage_index(stage_key)
+            .map(|index| self.form.stages[index])
+            .unwrap_or(false)
+    }
+
+    /// 打开启动训练抽屉；旧数据候选由调用方随后的动作拉取。
+    pub fn open_sheet(&mut self) {
+        self.start_sheet = true;
+    }
+
+    pub fn close_sheet(&mut self) {
+        self.start_sheet = false;
+    }
+
+    pub fn apply_runs(&mut self, runs: Vec<Value>) {
+        self.runs = runs;
+    }
+
+    /// 应用旧数据候选响应。
+    pub fn apply_reuse_options(&mut self, options: Vec<StageReuseOptions>) {
+        self.reuse_options = options;
+        self.reuse_notice.clear();
+    }
+
+    /// 旧数据候选读取失败时的提示。
+    pub fn set_reuse_notice(&mut self, notice: String) {
+        self.reuse_notice = notice;
+    }
+
+    /// 展开或收起行级参数说明。
+    pub fn toggle_help(&mut self) {
+        self.form.help_open = !self.form.help_open;
+    }
+
+    pub fn set_shaping(&mut self, shaping: ShapingMode) {
+        self.form.shaping = shaping;
+    }
+
+    pub fn set_resume_mode(&mut self, mode: ResumeMode) {
+        self.form.resume_mode = mode;
+    }
+
+    pub fn set_ablate(&mut self, enabled: bool) {
+        self.form.ablate_features = enabled;
+    }
+
+    /// 应用启动参数预设；种子、RUN_ID、消融与续跑模式保持不变。
+    pub fn apply_preset(&mut self, preset: TrainPreset) {
+        let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
+            match preset {
+                TrainPreset::Default => (
+                    "8000", "1000", "250", "20", "5000", "3000", "8", "200", "2000", "300",
+                ),
+                TrainPreset::Smoke => (
+                    "4000", "800", "200", "20", "2000", "1500", "8", "50", "200", "50",
+                ),
+            };
+        self.form.games.text = games.to_string();
+        self.form.demo_episodes.text = demos.to_string();
+        self.form.demo_shard_episodes.text = shard.to_string();
+        self.form.behavior_cloning_epochs.text = epochs.to_string();
+        self.form.episodes.text = episodes.to_string();
+        self.form.full_game_episodes.text = full.to_string();
+        self.form.batch_episodes.text = batch.to_string();
+        self.form.recruit_eval_seeds.text = recruit.to_string();
+        self.form.seeds.text = seeds.to_string();
+        self.form.snapshot_eval_seeds.text = snapshot.to_string();
+        self.form.anchors.text = "heuristic,weak".to_string();
+    }
+
+    /// 单阶段的执行勾选；与批量选择同一规则，勾回执行时清空该阶段复用路径。
+    pub fn set_stage(&mut self, stage_key: &str, selected: bool) {
+        let picks: Vec<i64> = STAGE_OPTIONS
+            .iter()
+            .enumerate()
+            .filter(|(index, option)| {
+                if option.key == stage_key {
+                    selected
+                } else {
+                    self.form.stages[*index]
+                }
+            })
+            .map(|(index, _)| index as i64)
+            .collect();
+        self.set_stages(picks);
+    }
+
+    /// 按多选组回传的下标更新阶段选择；启用时清空该阶段旧数据路径。
+    pub fn set_stages(&mut self, picks: Vec<i64>) {
+        for (index, stage) in STAGE_OPTIONS.iter().enumerate() {
+            let now = picks.contains(&(index as i64));
+            if now
+                && !self.form.stages[index]
+                && let Some(reuse) = reuse_index(stage.key)
+            {
+                self.form.reuse[reuse].path.text.clear();
+            }
+            self.form.stages[index] = now;
+        }
+    }
+
+    /// 选某阶段的旧数据；`Some` 写入路径并把该阶段设为不启用，`None` 清空。
+    pub fn select_reuse(&mut self, stage_key: &str, path: Option<String>) {
+        let Some(reuse) = reuse_index(stage_key) else {
+            return;
+        };
+        match path {
+            Some(path) => {
+                self.form.reuse[reuse].path.text = path;
+                if let Some(index) = stage_index(stage_key) {
+                    self.form.stages[index] = false;
+                }
+            }
+            None => self.form.reuse[reuse].path.text.clear(),
+        }
+    }
+
+    /// 抽屉表单变成请求体；只发送未启用且填了路径的复用项。
+    pub fn form_body(&self) -> Value {
+        let mut reuse = serde_json::Map::new();
+        for (index, stage) in REUSE_STAGES.iter().enumerate() {
+            let path = self.form.reuse[index].path.text.trim();
+            if !self.stage_selected(stage.stage) && !path.is_empty() {
+                reuse.insert(stage.key.to_string(), Value::String(path.to_string()));
+            }
+        }
+        let stages: Vec<&str> = STAGE_OPTIONS
+            .iter()
+            .zip(self.form.stages)
+            .filter(|(_, selected)| *selected)
+            .map(|(stage, _)| stage.key)
+            .collect();
+        json!({
+            "run_id": self.form.run_id.text.trim(),
+            "seed": parse_u64(&self.form.seed.text),
+            "games": parse_u32(&self.form.games.text, 8000),
+            "demo_episodes": parse_u32(&self.form.demo_episodes.text, 1000),
+            "demo_shard_episodes": parse_u32(&self.form.demo_shard_episodes.text, 250),
+            "behavior_cloning_epochs": parse_u32(&self.form.behavior_cloning_epochs.text, 20),
+            "episodes": parse_u32(&self.form.episodes.text, 5000),
+            "full_game_episodes": parse_u32(&self.form.full_game_episodes.text, 3000),
+            "batch_episodes": parse_u32(&self.form.batch_episodes.text, 8),
+            "recruit_eval_seeds": parse_u32(&self.form.recruit_eval_seeds.text, 200),
+            "seeds": parse_u32(&self.form.seeds.text, 2000),
+            "anchors": parse_anchors(&self.form.anchors.text),
+            "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
+            "ablate_features": self.form.ablate_features,
+            "resume_mode": self.form.resume_mode.as_str(),
+            "shaping": self.form.shaping.as_str(),
+            "reuse": Value::Object(reuse),
+            "stages": stages,
+        })
+    }
+}
+
+/// 训练列表页的 Action。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// 打开启动训练抽屉（并拉取旧数据候选）。
+    OpenStartSheet,
+    /// 关闭启动训练抽屉。
+    CloseStartSheet,
+    /// 打开某条训练记录。
+    SelectRun(String),
+    /// 刷新记录列表。
+    Refresh,
+    /// 展开或收起行级参数说明。
+    ToggleHelp,
+    /// 应用参数预设。
+    ApplyPreset(TrainPreset),
+    /// 单阶段执行勾选。
+    SetStage(&'static str, bool),
+    /// 批量阶段勾选（多选组回传下标）。
+    SetStages(Vec<i64>),
+    /// 选某阶段的旧数据。
+    SelectReuse(&'static str, Option<String>),
+    /// 特征消融开关。
+    SetAblate(bool),
+    /// 势函数塑形口径。
+    SetShaping(ShapingMode),
+    /// 续跑模式。
+    SetResumeMode(ResumeMode),
+    /// 用当前表单启动训练。
+    StartRun,
+}
+
+/// 训练列表页的写入口。
+pub fn dispatch(host: &mut RattuneAppHost<AppState>, action: Action) {
+    dispatch_in(&mut host.state, action);
+}
+
+/// 写入口的宿主无关形式；边缘拖动等拿不到 host 的回调走这里。
+pub fn dispatch_in(state: &mut AppState, action: Action) {
+    match action {
+        Action::OpenStartSheet => open_sheet(state),
+        Action::CloseStartSheet => state.train_mut().close_sheet(),
+        Action::SelectRun(run_id) => commands::open_run(state, run_id),
+        Action::Refresh => reload_runs(state),
+        Action::ToggleHelp => state.train_mut().toggle_help(),
+        Action::ApplyPreset(preset) => state.train_mut().apply_preset(preset),
+        Action::SetStage(key, selected) => state.train_mut().set_stage(key, selected),
+        Action::SetStages(picks) => state.train_mut().set_stages(picks),
+        Action::SelectReuse(key, path) => state.train_mut().select_reuse(key, path),
+        Action::SetAblate(enabled) => state.train_mut().set_ablate(enabled),
+        Action::SetShaping(shaping) => state.train_mut().set_shaping(shaping),
+        Action::SetResumeMode(mode) => state.train_mut().set_resume_mode(mode),
+        Action::StartRun => start_run(state),
+    }
+}
+
+/// 打开抽屉并刷新旧数据候选。
+fn open_sheet(state: &mut AppState) {
+    state.train_mut().open_sheet();
+    reload_reuse_options(state);
+}
+
+/// 按当前服务端地址拉取训练记录；过期响应按序号丢弃。
+pub fn reload_runs(state: &mut AppState) {
+    let (base, token) = (state.base(), state.effective_token());
+    state.train_mut().runs_seq += 1;
+    let seq = state.train().runs_seq;
+    let _ = state.spawn_update(move || {
+        let result = api::get(&base, &token, "/api/runs");
+        Box::new(move |state: &mut AppState| {
+            if state.train().runs_seq != seq {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    state
+                        .train_mut()
+                        .apply_runs(value.as_array().cloned().unwrap_or_default());
+                    state.set_connected(true);
+                    state.clear_error();
+                }
+                Err(error) => {
+                    state.set_connected(false);
+                    state.set_error(error);
+                }
+            }
+        })
+    });
+}
+
+/// 拉取启动表单的旧数据候选；打开抽屉时调用。
+pub fn reload_reuse_options(state: &mut AppState) {
+    let (base, token) = (state.base(), state.effective_token());
+    state.train_mut().reuse_options_seq += 1;
+    let seq = state.train().reuse_options_seq;
+    let _ = state.spawn_update(move || {
+        let result = api::get(&base, &token, "/api/reuse-options");
+        Box::new(move |state: &mut AppState| {
+            if state.train().reuse_options_seq != seq {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    let options = parse_reuse_options(&value);
+                    state.train_mut().apply_reuse_options(options);
+                }
+                Err(error) => state
+                    .train_mut()
+                    .set_reuse_notice(format!("读取旧数据列表失败：{error}")),
+            }
+        })
+    });
+}
+
+/// 用当前表单启动训练；成功后进入新 run 的记录页并收起抽屉。
+fn start_run(state: &mut AppState) {
+    let body = state.train().form_body();
+    commands::start_run(state, body);
+}
+
+/// 停机前的在途请求可能晚到；递增序号让它们的结果失效。
+pub fn invalidate(state: &mut AppState) {
+    let train = state.train_mut();
+    train.runs_seq += 1;
+    train.reuse_options_seq += 1;
+}
+
+fn parse_u32(text: &str, fallback: u32) -> u32 {
+    text.trim().parse().unwrap_or(fallback)
+}
+
+fn parse_u64(text: &str) -> u64 {
+    text.trim().parse().unwrap_or(0)
+}
+
+fn parse_anchors(text: &str) -> Vec<String> {
+    let anchors: Vec<String> = text
+        .split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .collect();
+    if anchors.is_empty() {
+        vec!["heuristic".to_string()]
+    } else {
+        anchors
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn train() -> TrainData {
+        TrainData::default()
+    }
+
+    #[test]
+    fn form_body_has_defaults() {
+        let body = train().form_body();
+        assert_eq!(body["games"], 8000);
+        assert_eq!(body["anchors"][0], "heuristic");
+        assert_eq!(body["anchors"][1], "weak");
+        assert_eq!(body["run_id"], "");
+        assert_eq!(body["shaping"], "rule");
+        assert_eq!(body["reuse"], serde_json::json!({}));
+        assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
+        assert_eq!(body["stages"][0], "board-pairs");
+        assert_eq!(body["stages"][9], "report");
+    }
+
+    #[test]
+    fn form_body_sends_selected_shaping() {
+        let mut train = train();
+        train.set_shaping(ShapingMode::Enhanced);
+        assert_eq!(train.form_body()["shaping"], "enhanced");
+    }
+
+    #[test]
+    fn form_body_sends_selected_stages_only() {
+        let mut train = train();
+        train.set_stages(vec![0, 2, 8, 9]);
+        assert_eq!(
+            train.form_body()["stages"],
+            serde_json::json!(["board-pairs", "teacher-demos", "eval", "report"])
+        );
+    }
+
+    #[test]
+    fn form_body_sends_reuse_only_for_unselected_non_empty() {
+        let mut train = train();
+        // 取消棋盘对：只有未勾选且路径非空的阶段才发送复用。
+        train.set_stages(vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        train.select_reuse("board-pairs", None);
+        train.form.reuse[0].path.text = "/old/run/board-value/pairs.jsonl".to_string();
+        train.form.reuse[2].path.text = "/old/run".to_string();
+        train.form.reuse[4].path.text = "   ".to_string();
+        let body = train.form_body();
+        assert_eq!(
+            body["reuse"]["board_pairs"],
+            "/old/run/board-value/pairs.jsonl"
+        );
+        assert!(body["reuse"].get("teacher_demos").is_none());
+        assert!(body["reuse"].get("recruit").is_none());
+    }
+
+    #[test]
+    fn reselecting_stage_clears_reuse_path() {
+        let mut train = train();
+        train.set_stages(vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        train.select_reuse("board-pairs", Some("/old/run".to_string()));
+        assert!(!train.stage_selected("board-pairs"));
+        assert_eq!(train.reuse_path("board-pairs"), "/old/run");
+        train.set_stages(vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert!(train.stage_selected("board-pairs"));
+        assert!(train.reuse_path("board-pairs").is_empty());
+    }
+
+    #[test]
+    fn selecting_old_data_unselects_stage_and_clears_on_stop() {
+        let mut train = train();
+        train.select_reuse(
+            "board-pairs",
+            Some("/old/board-value/pairs.jsonl".to_string()),
+        );
+        assert!(!train.stage_selected("board-pairs"), "选旧数据后阶段不启用");
+        let body = train.form_body();
+        assert_eq!(body["reuse"]["board_pairs"], "/old/board-value/pairs.jsonl");
+        assert!(
+            !body["stages"]
+                .as_array()
+                .is_some_and(|stages| stages.iter().any(|stage| stage == "board-pairs"))
+        );
+
+        train.select_reuse("board-pairs", None);
+        assert!(train.reuse_path("board-pairs").is_empty());
+        assert!(!train.stage_selected("board-pairs"), "不共用即跳过");
+        assert!(train.form_body()["reuse"].get("board_pairs").is_none());
+    }
+
+    #[test]
+    fn parse_reuse_options_reads_stage_candidates() {
+        let value = serde_json::json!({
+            "catalog_hash": "abc",
+            "stages": [
+                {"stage": "full-game", "name": "八人完整对局", "options": [
+                    {"run_id": "s15", "branch": "develop", "created_at": "2026-12-11 10:00:00", "path": "/a/full-game"},
+                    {"run_id": "s14", "branch": "develop", "created_at": "2026-12-10 10:00:00", "path": "/b/full-game"}
+                ]},
+                {"stage": "report", "name": "报告", "options": []}
+            ]
+        });
+        let stages = parse_reuse_options(&value);
+        assert_eq!(stages.len(), 2);
+        assert_eq!(stages[0].stage(), "full-game");
+        assert_eq!(stages[0].options().len(), 2);
+        assert_eq!(stages[0].options()[0].run_id(), "s15");
+        assert_eq!(stages[0].options()[0].path(), "/a/full-game");
+        assert!(stages[1].options().is_empty());
+        assert!(parse_reuse_options(&serde_json::json!({})).is_empty());
+    }
+
+    #[test]
+    fn smoke_preset_minimizes_params() {
+        let mut train = train();
+        train.apply_preset(TrainPreset::Smoke);
+        let body = train.form_body();
+        assert_eq!(body["games"], 4000);
+        assert_eq!(body["demo_episodes"], 800);
+        assert_eq!(body["demo_shard_episodes"], 200);
+        assert_eq!(body["behavior_cloning_epochs"], 20);
+        assert_eq!(body["episodes"], 2000);
+        assert_eq!(body["full_game_episodes"], 1500);
+        assert_eq!(body["seeds"], 200);
+        assert_eq!(body["snapshot_eval_seeds"], 50);
+        assert_eq!(body["anchors"][0], "heuristic");
+    }
+
+    #[test]
+    fn anchors_ignore_empty() {
+        assert_eq!(parse_anchors(" , "), vec!["heuristic".to_string()]);
+        assert_eq!(
+            parse_anchors("heuristic, weak"),
+            vec!["heuristic".to_string(), "weak".to_string()]
+        );
+    }
+
+    #[test]
+    fn numbers_fall_back() {
+        assert_eq!(parse_u32("x", 7), 7);
+        assert_eq!(parse_u32("12", 7), 12);
+        assert_eq!(parse_u64("9"), 9);
+    }
+}

@@ -1,0 +1,501 @@
+//! 启动训练底部抽屉：标题栏、RUN_ID 与预设、阶段卡片与参数区。
+//!
+//! 只读训练页状态并派发 Action，不做副作用。
+
+use crate::rattune_ui::controls::RattuneButtonContent;
+use crate::rattune_ui::feedback;
+use crate::rattune_ui::interactive::RattuneControlSpec;
+use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
+use crate::rune::{El, col, row, text};
+use rattune_app::RattuneAppHost;
+
+use crate::AppState;
+use crate::state::ResumeMode;
+
+use super::super::data::{
+    Action, Param, STAGE_OPTIONS, ShapingMode, StageOption, TrainPreset, dispatch, reuse_index,
+};
+
+/// 抽屉标题栏的固定文案；也用于在标题栏入口里挑选外观。
+const SHEET_TITLE: &str = "启动训练";
+const SHEET_HELP: &str = "参数说明";
+
+/// 启动训练底部抽屉：遮罩上点击关闭，抽屉内容吸收空白区按压。
+///
+/// 标题栏沿用 Rattune 顶部导航栏：左侧取消、标题居中、右侧参数说明与启动训练。
+pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
+    let content = col()
+        .w_full()
+        .gap(t.space.md)
+        .child(sheet_bar(state))
+        .child(
+            // layout::scroll() 自带 grow(1.0)，会把 flex-basis 设为 0；抽屉内容列是
+            // 自动高度，必须显式给 flex-basis，否则表单区塌成 0 高度。
+            layout::scroll()
+                .h(form_h)
+                .flex_basis(form_h)
+                .child(start_form_fields(t, state)),
+        );
+    let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
+        .on_background_press(|_host: &mut RattuneAppHost<AppState>| {});
+    feedback::overlay(popup)
+        .key("start-sheet")
+        .on_background_press(|host: &mut RattuneAppHost<AppState>| {
+            dispatch(host, Action::CloseStartSheet);
+        })
+}
+
+/// 抽屉标题栏：左取消、中标题、右「参数说明」与主按钮「启动训练」。
+fn sheet_bar(state: &AppState) -> El {
+    let help_open = state.train().form().help_open();
+    navigation::custom_top_bar(
+        SHEET_TITLE,
+        Some(navigation::RattuneTopBarAction::new(
+            "取消",
+            |host: &mut RattuneAppHost<AppState>| {
+                dispatch(host, Action::CloseStartSheet);
+            },
+        )),
+        vec![
+            navigation::RattuneTopBarAction::new(
+                SHEET_HELP,
+                |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::ToggleHelp);
+                },
+            ),
+            navigation::RattuneTopBarAction::new(
+                SHEET_TITLE,
+                |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::StartRun);
+                },
+            ),
+        ],
+        move |action| {
+            if action.label == SHEET_TITLE {
+                SheetBarFace::Primary {
+                    label: action.label.clone(),
+                }
+            } else {
+                SheetBarFace::Plain {
+                    label: action.label.clone(),
+                    active: action.label == SHEET_HELP && help_open,
+                }
+            }
+        },
+    )
+}
+
+/// 标题栏入口外观：普通文字入口按开启态着色，主操作使用主按钮。
+enum SheetBarFace {
+    Plain { label: String, active: bool },
+    Primary { label: String },
+}
+
+impl RattuneButtonContent for SheetBarFace {
+    fn render(&self, spec: &RattuneControlSpec) -> El {
+        match self {
+            Self::Primary { label } => controls::RattunePrimaryButtonContent {
+                text: label.clone(),
+                icon: None,
+                size: controls::RattuneControlSize::Compact,
+            }
+            .render(spec),
+            Self::Plain { label, active } => {
+                let t = RattuneTokens::current();
+                row()
+                    .min_h(t.size.touch)
+                    .px(t.space.sm)
+                    .center_y()
+                    .radius(t.comp.button_radius)
+                    .child(
+                        text(label.clone())
+                            .font(t.text.label)
+                            .color(if *active {
+                                t.color.accent
+                            } else {
+                                t.color.muted
+                            })
+                            .a11y_hidden(),
+                    )
+            }
+        }
+    }
+}
+
+fn start_form_fields(t: &RattuneTokens, state: &AppState) -> El {
+    let mut fields = col()
+        .w_full()
+        .gap(t.space.md)
+        .child(top_row(t, state))
+        .child(stage_list(t, state));
+    let notice = state.train().reuse_notice();
+    if !notice.is_empty() {
+        fields = fields.child(group_note(t, notice.to_string()));
+    }
+    fields
+}
+
+/// 抽屉顶部：RUN_ID 与参数预设，各占一行；阶段列表里只放阶段自己的开关与参数。
+fn top_row(t: &RattuneTokens, state: &AppState) -> El {
+    with_help(
+        t,
+        col()
+            .w_full()
+            .gap(t.space.md)
+            .child(field_row(
+                "RUN_ID",
+                controls::text_field(
+                    state.train().form().run_id(),
+                    "RUN_ID（留空自动生成）",
+                    "RUN_ID",
+                    controls::RattuneControlSize::Compact,
+                    |host: &mut RattuneAppHost<AppState>| {
+                        host.state.train_mut().form_mut().run_id_mut()
+                    },
+                ),
+            ))
+            .child(field_row(
+                "参数预设",
+                row()
+                    .gap(t.space.sm)
+                    .child(controls::chip(
+                        "默认",
+                        false,
+                        false,
+                        |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::ApplyPreset(TrainPreset::Default));
+                        },
+                    ))
+                    .child(controls::chip(
+                        "快速诊断",
+                        false,
+                        false,
+                        |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::ApplyPreset(TrainPreset::Smoke));
+                        },
+                    )),
+            )),
+        "RUN_ID 留空按时间自动生成；默认=完整生产参数，快速诊断=最小参数跑完整链，只验证流程与塌缩。",
+        state.train().form().help_open(),
+    )
+}
+
+/// 参数项一行一个：标签在左，控件占满剩余整行。
+fn field_row(label: &str, control: El) -> El {
+    feedback::form_row(label, control)
+}
+
+// ── 阶段卡片 ──────────────────────────────────────────────────────────────
+
+fn stage_list(t: &RattuneTokens, state: &AppState) -> El {
+    col().w_full().gap(t.space.sm).children(
+        STAGE_OPTIONS
+            .iter()
+            .map(|option| stage_card(t, state, option)),
+    )
+}
+
+/// 单阶段卡片：开关决定本次是否执行；执行时编辑参数，不执行时选旧数据。
+fn stage_card(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
+    let key = option.key();
+    let enabled = state.train().stage_selected(key);
+    let reused = state.train().reuse_path(key);
+    let has_reuse = !reused.is_empty();
+    let status = if enabled {
+        "本次执行"
+    } else if has_reuse {
+        "复用旧数据"
+    } else {
+        "跳过"
+    };
+    let mut card = container::card().key(format!("stage-{key}")).child(
+        row()
+            .w_full()
+            .center_y()
+            .gap(t.space.sm)
+            .child(controls::toggle(
+                option.label(),
+                enabled,
+                controls::RattuneControlSize::Compact,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetStage(key, !enabled));
+                },
+            ))
+            .child(col().grow(1.0))
+            .child(text(status).font(t.text.label).color(if enabled {
+                t.color.accent
+            } else {
+                t.color.muted
+            })),
+    );
+    if enabled {
+        card = card.child(stage_param_area(t, state, key));
+    } else if reuse_index(key).is_some() {
+        card = card.child(old_data_row(t, state, option));
+    }
+    card
+}
+
+/// 阶段参数区：每个参数一行，标签在上、控件整行，不并排。
+fn stage_param_area(t: &RattuneTokens, state: &AppState, key: &str) -> El {
+    let fields = stage_fields(key);
+    let mut column = col().w_full().gap(t.space.sm);
+    if fields.is_empty() {
+        return column.child(text("本阶段无参数").font(t.text.label).color(t.color.muted));
+    }
+    for field in fields {
+        column = column.child(match field {
+            StageField::Number(param) => param_text(t, state, *param),
+            StageField::Chips(kind) => chip_row(t, state, *kind),
+        });
+    }
+    column
+}
+
+/// 旧数据候选：只能从服务端维护的列表里选，不能手填路径。
+fn old_data_row(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
+    let key = option.key();
+    let current = state.train().reuse_path(key).to_string();
+    let mut chips = row().gap(t.space.sm).scroll_x().child(controls::chip(
+        "不共用",
+        current.is_empty(),
+        false,
+        move |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::SelectReuse(key, None)),
+    ));
+    let options = state.train().reuse_options_for(key);
+    if options.is_empty() {
+        chips = chips.child(
+            text("暂无可用旧数据")
+                .font(t.text.label)
+                .color(t.color.muted),
+        );
+    } else {
+        for candidate in options {
+            let active = current == candidate.path();
+            let path = candidate.path().to_string();
+            let label = format!(
+                "{} · {}",
+                candidate.run_id(),
+                short_date(candidate.created_at())
+            );
+            chips = chips.child(controls::chip(
+                label,
+                active,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SelectReuse(key, Some(path.clone())));
+                },
+            ));
+        }
+    }
+    row()
+        .w_full()
+        .center_y()
+        .gap(t.space.md)
+        .child(
+            col()
+                .w(t.comp.form_label_w)
+                .child(text("旧数据").font(t.text.label).color(t.color.muted)),
+        )
+        .child(col().grow(1.0).min_w(0.0).child(chips))
+}
+
+/// `2026-12-11 10:00:00` → `12-11`；格式不符时原样返回。
+fn short_date(created_at: &str) -> String {
+    created_at
+        .get(5..10)
+        .map(str::to_string)
+        .unwrap_or_else(|| created_at.to_string())
+}
+
+// ── 阶段参数表 ────────────────────────────────────────────────────────────
+
+/// 阶段内的选择参数。
+#[derive(Clone, Copy)]
+enum ChipKind {
+    Ablate,
+    Shaping,
+    Resume,
+}
+
+#[derive(Clone, Copy)]
+enum StageField {
+    Number(Param),
+    Chips(ChipKind),
+}
+
+/// 阶段用到的参数；顺序即卡片内的展示顺序。
+fn stage_fields(key: &str) -> &'static [StageField] {
+    match key {
+        "board-pairs" => &[
+            StageField::Number(Param::Games),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "board-value" => &[StageField::Number(Param::Seed)],
+        "teacher-demos" => &[
+            StageField::Number(Param::DemoEpisodes),
+            StageField::Number(Param::DemoShardEpisodes),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "behavior-cloning" => &[
+            StageField::Number(Param::BehaviorCloningEpochs),
+            StageField::Number(Param::Seed),
+        ],
+        "recruit" => &[
+            StageField::Number(Param::Episodes),
+            StageField::Number(Param::BatchEpisodes),
+            StageField::Number(Param::RecruitEvalSeeds),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+            StageField::Chips(ChipKind::Resume),
+        ],
+        "full-game" => &[
+            StageField::Number(Param::FullGameEpisodes),
+            StageField::Number(Param::BatchEpisodes),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Shaping),
+            StageField::Chips(ChipKind::Ablate),
+            StageField::Chips(ChipKind::Resume),
+        ],
+        "snapshot-eval" => &[
+            StageField::Number(Param::SnapshotEvalSeeds),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "eval" => &[
+            StageField::Number(Param::Seeds),
+            StageField::Number(Param::Anchors),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        _ => &[],
+    }
+}
+
+fn param_text(t: &RattuneTokens, state: &AppState, param: Param) -> El {
+    with_help(
+        t,
+        field_row(
+            param.label(),
+            controls::text_field(
+                state.train().form().field(param),
+                param.label(),
+                param.placeholder(),
+                controls::RattuneControlSize::Compact,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    host.state.train_mut().form_mut().field_mut(param)
+                },
+            ),
+        ),
+        param.help(),
+        state.train().form().help_open(),
+    )
+}
+
+fn chip_row(t: &RattuneTokens, state: &AppState, kind: ChipKind) -> El {
+    match kind {
+        ChipKind::Shaping => with_help(
+            t,
+            field_row("势函数（shaping）", shaping_chips(t, state)),
+            shaping_help(state),
+            state.train().form().help_open(),
+        ),
+        ChipKind::Ablate => with_help(
+            t,
+            field_row("特征消融", ablate_chips(t, state)),
+            "开启后把新增特征整组置零，贯穿数据、演示、训练与评测；各阶段共用同一开关。",
+            state.train().form().help_open(),
+        ),
+        ChipKind::Resume => with_help(
+            t,
+            field_row("续跑模式", resume_chips(t, state)),
+            "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数。",
+            state.train().form().help_open(),
+        ),
+    }
+}
+
+fn shaping_help(state: &AppState) -> String {
+    let shaping = state.train().form().shaping();
+    format!(
+        "完整对局 PPO 势函数塑形口径（--shaping {}）：{}",
+        shaping.as_str(),
+        shaping.description()
+    )
+}
+
+fn shaping_chips(t: &RattuneTokens, state: &AppState) -> El {
+    let current = state.train().form().shaping();
+    row()
+        .gap(t.space.sm)
+        .children(ShapingMode::ALL.into_iter().map(|mode| {
+            controls::chip(
+                mode.label(),
+                current == mode,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetShaping(mode));
+                },
+            )
+        }))
+}
+
+fn ablate_chips(t: &RattuneTokens, state: &AppState) -> El {
+    let current = state.train().form().ablate();
+    row()
+        .gap(t.space.sm)
+        .children(
+            [(false, "关"), (true, "开")]
+                .into_iter()
+                .map(|(value, label)| {
+                    controls::chip(
+                        label,
+                        current == value,
+                        false,
+                        move |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::SetAblate(value));
+                        },
+                    )
+                }),
+        )
+}
+
+fn resume_chips(t: &RattuneTokens, state: &AppState) -> El {
+    let current = state.train().form().resume_mode();
+    row()
+        .gap(t.space.sm)
+        .children(ResumeMode::ALL.into_iter().map(|mode| {
+            controls::chip(
+                mode.label(),
+                current == mode,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetResumeMode(mode));
+                },
+            )
+        }))
+}
+
+/// 参数项下方的说明，与控件列对齐；默认收起，由标题栏的「参数说明」开关控制。
+fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool) -> El {
+    if !show {
+        return content;
+    }
+    col().w_full().gap(2.0).child(content).child(
+        row()
+            .w_full()
+            .gap(t.space.md)
+            .child(col().w(t.comp.form_label_w))
+            .child(
+                text(help.into())
+                    .font(t.text.label)
+                    .color(t.color.muted)
+                    .grow(1.0),
+            ),
+    )
+}
+
+/// 分组说明：抽屉内的状态提示一行。
+fn group_note(t: &RattuneTokens, note: impl Into<String>) -> El {
+    text(note.into()).font(t.text.label).color(t.color.muted)
+}
