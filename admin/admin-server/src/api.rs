@@ -33,8 +33,8 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/skills", get(crate::cards::skills))
         .route("/api/skills/{id}", get(crate::cards::skill))
         .route("/api/runs", get(list_runs).post(create_run))
+        .route("/api/reuse-options", get(reuse_options))
         .route("/api/runs/{id}", get(run_detail))
-        .route("/api/runs/{id}/reuse-sources", get(run_reuse_sources))
         .route(
             "/api/runs/{id}/report",
             get(run_report).post(regenerate_report),
@@ -162,23 +162,14 @@ async fn run_detail(
     }))
 }
 
-/// `GET /api/runs/{id}/reuse-sources`：供启动表单带出各阶段复用路径。
-async fn run_reuse_sources(
-    State(hub): State<Arc<Hub>>,
-    Path(id): Path<String>,
-) -> Result<Json<Value>, HubError> {
-    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
-    let meta = load_meta(&hub.paths, &catalog_hash, &branch, &id).ok_or_else(|| {
-        HubError::NotFound(format!(
-            "run {id} 没有 run-meta.json，旧 run 只读，不能作为复用来源"
-        ))
-    })?;
-    let stages = crate::stages::reuse_candidates(&hub.paths, &meta).map_err(HubError::Internal)?;
-    Ok(Json(json!({
-        "run_id": id,
-        "branch": branch,
-        "stages": stages,
-    })))
+/// `GET /api/reuse-options`：启动表单的旧数据候选，按阶段归组。
+///
+/// 只列当前卡表指纹下产物齐备的 run；客户端不再传来源 run。
+async fn reuse_options(State(hub): State<Arc<Hub>>) -> Json<Value> {
+    Json(json!({
+        "catalog_hash": crate::catalog::current_catalog_hash(),
+        "stages": crate::stages::reuse_options(&hub.paths),
+    }))
 }
 
 #[derive(Debug, Deserialize)]

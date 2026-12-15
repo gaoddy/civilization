@@ -508,12 +508,12 @@ async fn reuse_full_game_runs_eval_and_report() {
             .is_file()
     );
 
-    // 复用来源接口：列出六个阶段路径与可用状态。
+    // 旧数据候选接口：当前卡表指纹下按阶段列出产物齐备的 run。
     let router = admin_server::api::router(hub.clone());
     let response = router
         .oneshot(
             Request::builder()
-                .uri("/api/runs/source/reuse-sources")
+                .uri("/api/reuse-options")
                 .header("authorization", "Bearer test-token")
                 .body(Body::empty())
                 .expect("请求"),
@@ -531,15 +531,39 @@ async fn reuse_full_game_runs_eval_and_report() {
     let stages = value["stages"].as_array().expect("stages 数组");
     assert_eq!(stages.len(), 6);
     assert!(
-        stages.iter().all(|stage| {
-            stage["available"].as_bool().unwrap_or(false)
-                && stage["path"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .contains("source")
-        }),
-        "来源 run 六个阶段都应可用：{value}"
+        stages.iter().all(|stage| stage["options"]
+            .as_array()
+            .is_some_and(|options| !options.is_empty())),
+        "六个阶段都应有候选：{value}"
     );
+    // 复用完整对局的新 run 只引用 source 的产物，候选里去重后只剩 source 一次。
+    let full_game = stages
+        .iter()
+        .find(|stage| stage["stage"] == "full-game")
+        .expect("完整对局阶段");
+    let options = full_game["options"].as_array().expect("候选数组");
+    assert!(
+        options.iter().all(|option| option["path"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("source")),
+        "完整对局候选只应指向 source 的产物：{value}"
+    );
+    assert_eq!(
+        options
+            .iter()
+            .filter(|option| option["run_id"] == "source")
+            .count(),
+        1,
+        "完整对局候选应只保留 source 一次：{value}"
+    );
+    let dates: Vec<&str> = options
+        .iter()
+        .filter_map(|option| option["created_at"].as_str())
+        .collect();
+    let mut sorted = dates.clone();
+    sorted.sort_by(|a, b| b.cmp(a));
+    assert_eq!(dates, sorted, "候选应按创建时间倒序：{value}");
 }
 
 /// 复用来源缺失产物时启动前直接拒绝。

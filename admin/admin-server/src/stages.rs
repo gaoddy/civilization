@@ -628,6 +628,86 @@ struct Layout {
     best: PathBuf,
 }
 
+/// 旧数据候选：某个 run 在某个阶段的可复用产物。
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct ReuseOption {
+    pub run_id: String,
+    pub branch: String,
+    pub created_at: String,
+    pub path: String,
+}
+
+/// 某个阶段的全部旧数据候选。
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct StageReuseOptions {
+    pub stage: String,
+    pub name: String,
+    pub options: Vec<ReuseOption>,
+}
+
+/// 当前卡表指纹下全部 run 的可复用产物候选，按阶段归组、创建时间倒序。
+///
+/// 只扫当前卡表指纹目录（其他指纹的产物不能复用）；读不到 `run-meta.json` 的
+/// 旧 run 跳过。单个 run 读取失败不影响其他 run。
+pub fn reuse_options(paths: &HubPaths) -> Vec<StageReuseOptions> {
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    // 每个阶段一份候选；`true` 表示产物就在该 run 自己的目录里（不是它复用的旧 run）。
+    let mut collected: Vec<Vec<(ReuseOption, bool)>> =
+        REUSABLE_STAGES.iter().map(|_| Vec::new()).collect();
+    for (hash, branch) in crate::run_dir::list_catalog_branches(paths) {
+        if hash != catalog_hash {
+            continue;
+        }
+        for run_id in crate::run_dir::list_run_ids(paths, &hash, &branch) {
+            let Some(meta) = crate::run_dir::load_meta(paths, &hash, &branch, &run_id) else {
+                continue;
+            };
+            let Ok(candidates) = reuse_candidates(paths, &meta) else {
+                continue;
+            };
+            let run_dir = paths.run_dir(&hash, &branch, &run_id);
+            for candidate in candidates.into_iter().filter(|item| item.available) {
+                let Some(index) = REUSABLE_STAGES
+                    .iter()
+                    .position(|stage| *stage == candidate.stage)
+                else {
+                    continue;
+                };
+                let own = Path::new(&candidate.path).starts_with(&run_dir);
+                collected[index].push((
+                    ReuseOption {
+                        run_id: run_id.clone(),
+                        branch: branch.clone(),
+                        created_at: meta.created_at.clone(),
+                        path: candidate.path,
+                    },
+                    own,
+                ));
+            }
+        }
+    }
+    REUSABLE_STAGES
+        .iter()
+        .enumerate()
+        .map(|(index, stage)| {
+            let mut options = std::mem::take(&mut collected[index]);
+            // 同一份产物被多个 run 引用时只保留产物所在的那个 run，按时间倒序展示。
+            options.sort_by(|a, b| {
+                b.1.cmp(&a.1)
+                    .then_with(|| b.0.created_at.cmp(&a.0.created_at))
+            });
+            let mut seen = std::collections::HashSet::new();
+            options.retain(|(option, _)| seen.insert(option.path.clone()));
+            options.sort_by(|a, b| b.0.created_at.cmp(&a.0.created_at));
+            StageReuseOptions {
+                stage: (*stage).to_string(),
+                name: crate::model::stage_name(stage).to_string(),
+                options: options.into_iter().map(|(option, _)| option).collect(),
+            }
+        })
+        .collect()
+}
+
 impl Layout {
     fn new(paths: &HubPaths, meta: &RunMeta) -> Result<Self, String> {
         let run = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);

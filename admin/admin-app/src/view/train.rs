@@ -5,7 +5,7 @@
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
-use crate::rune::{Cx, El, OverlayTarget, col, el, row, text};
+use crate::rune::{Cx, El, OverlayTarget, col, row, text};
 use serde_json::Value;
 
 use crate::state::{
@@ -267,230 +267,423 @@ fn start_sheet(state: &State, t: &RattuneTokens, form_h: f32) -> El {
 }
 
 fn start_form_fields(t: &RattuneTokens, state: &State) -> El {
-    let shaping_help = format!(
-        "完整对局 PPO 势函数塑形口径（--shaping {}）：{}",
-        state.form.shaping.as_str(),
-        state.form.shaping.description()
-    );
     let mut fields = col()
         .w_full()
-        .gap(t.space.lg)
-        .child(feedback::section_title("执行范围"))
-        .child(group_note(
-            t,
-            "勾选本次执行的阶段；未勾选的产物阶段填复用路径，留空即跳过。",
-        ))
-        .child(reuse_source_row(t, state))
-        .child(stage_rows(t, state));
+        .gap(t.space.md)
+        .child(top_row(t, state))
+        .child(stage_list(t, state));
     if !state.form.reuse_notice.is_empty() {
         fields = fields.child(group_note(t, state.form.reuse_notice.clone()));
     }
-    fields = fields
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .gap(t.space.sm)
-                .child(feedback::section_title("参数"))
-                .child(col().grow(1.0))
-                .child(controls::chip(
-                    "默认",
-                    false,
-                    false,
-                    |host: &mut RattuneAppHost<State>| {
-                        host.state.apply_preset(TrainPreset::Default)
-                    },
-                ))
-                .child(controls::chip(
-                    "快速诊断",
-                    false,
-                    false,
-                    |host: &mut RattuneAppHost<State>| host.state.apply_preset(TrainPreset::Smoke),
-                )),
-        )
-        .child(group_note(
-            t,
-            "默认即生产参数；快速诊断用最小参数跑完整链，只验证流程与塌缩，不替代验收评测。",
-        ))
-        .child(
-            // 满宽行直接横向排列会被内容撑破；两列用自适应网格，窄窗口自动回到单列。
-            row()
-                .w_full()
-                .auto_fit_columns(320.0)
-                .gap(t.space.md)
-                .child(form_text(
-                    t,
-                    state,
-                    "RUN_ID（留空自动生成）",
-                    &state.form.run_id,
-                    "RUN_ID",
-                    "本次训练的子目录名；留空按时间自动生成，产物落在 ai-runs/<卡表指纹>/<分支>/<RUN_ID>/。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "种子",
-                    &state.form.seed,
-                    "0",
-                    "全局随机种子，影响数据生成、训练采样与评测的可复现性；与评测种子池分离。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.seed,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "棋盘对局数",
-                    &state.form.games,
-                    "8000",
-                    "生成棋盘强弱样本对的自博弈局数，用于训练棋盘估值网络；默认 8000。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.games,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "教师演示局数",
-                    &state.form.demo_episodes,
-                    "1000",
-                    "启发式教师完整对局的演示局数，行为克隆模仿这些决策；默认 1000。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_episodes,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "行为克隆轮数",
-                    &state.form.behavior_cloning_epochs,
-                    "20",
-                    "在教师演示上训练的行为克隆 epoch 上限；验证集早停可提前结束；默认 20。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.behavior_cloning_epochs,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "单座位构筑局数",
-                    &state.form.episodes,
-                    "5000",
-                    "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.episodes,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "完整对局局数",
-                    &state.form.full_game_episodes,
-                    "3000",
-                    "八人完整对局 PPO 的自博弈局数，是最终策略的主训练阶段；默认 3000。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.full_game_episodes,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "最终评测种子",
-                    &state.form.seeds,
-                    "2000",
-                    "最终验收评测的种子数，每个种子含 1 个学习方与 7 个锚点座位；验收默认 2000。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.seeds,
-                )),
-        )
-        .child(with_help(
-            t,
-            feedback::form_row("势函数（shaping）", shaping_chips(t, state)),
-            &shaping_help,
-            state.form.help_open,
-        ))
-        .child(advanced_section(t, state));
     fields
 }
 
-/// 高级参数：默认收起；展开后显示分片、批大小、评测规模、锚点与续跑口径。
-fn advanced_section(t: &RattuneTokens, state: &State) -> El {
-    let section = col().w_full().gap(t.space.sm).child(
+/// 抽屉顶部：RUN_ID 与参数预设；阶段列表里只放阶段自己的开关与参数。
+fn top_row(t: &RattuneTokens, state: &State) -> El {
+    with_help(
+        t,
+        row()
+            .w_full()
+            .auto_fit_columns(300.0)
+            .gap(t.space.md)
+            .child(feedback::form_row(
+                "RUN_ID",
+                controls::text_field(
+                    &state.form.run_id,
+                    "RUN_ID（留空自动生成）",
+                    "RUN_ID",
+                    controls::RattuneControlSize::Compact,
+                    |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
+                ),
+            ))
+            .child(
+                row()
+                    .gap(t.space.sm)
+                    .center_y()
+                    .child(controls::chip(
+                        "默认",
+                        false,
+                        false,
+                        |host: &mut RattuneAppHost<State>| {
+                            host.state.apply_preset(TrainPreset::Default)
+                        },
+                    ))
+                    .child(controls::chip(
+                        "快速诊断",
+                        false,
+                        false,
+                        |host: &mut RattuneAppHost<State>| {
+                            host.state.apply_preset(TrainPreset::Smoke)
+                        },
+                    )),
+            ),
+        "RUN_ID 留空按时间自动生成；默认=完整生产参数，快速诊断=最小参数跑完整链，只验证流程与塌缩。",
+        state.form.help_open,
+    )
+}
+
+// ── 阶段卡片 ──────────────────────────────────────────────────────────────
+
+fn stage_list(t: &RattuneTokens, state: &State) -> El {
+    col().w_full().gap(t.space.sm).children(
+        STAGE_OPTIONS
+            .iter()
+            .enumerate()
+            .map(|(index, option)| stage_card(t, state, index, option)),
+    )
+}
+
+/// 单阶段卡片：开关决定本次是否执行；执行时编辑参数，不执行时选旧数据。
+fn stage_card(t: &RattuneTokens, state: &State, index: usize, option: &StageOption) -> El {
+    let enabled = state.form.stages[index];
+    let selected = reuse_index(option.key)
+        .map(|reuse| state.form.reuse[reuse].path.text.trim().to_string())
+        .filter(|path| !path.is_empty());
+    let status = if enabled {
+        "本次执行"
+    } else if selected.is_some() {
+        "复用旧数据"
+    } else {
+        "跳过"
+    };
+    let key = option.key;
+    let mut card = container::card().key(format!("stage-{key}")).child(
         row()
             .w_full()
             .center_y()
             .gap(t.space.sm)
-            .child(feedback::section_title("高级参数"))
-            .child(col().grow(1.0))
-            .child(controls::button(
-                if state.form.advanced_open {
-                    "收起"
-                } else {
-                    "展开"
-                },
+            .child(controls::toggle(
+                option.label,
+                enabled,
                 controls::RattuneControlSize::Compact,
-                |host: &mut RattuneAppHost<State>| host.state.toggle_advanced(),
-            )),
+                move |host: &mut RattuneAppHost<State>| host.state.set_stage(key, !enabled),
+            ))
+            .child(col().grow(1.0))
+            .child(text(status).font(t.text.label).color(if enabled {
+                t.color.accent
+            } else {
+                t.color.muted
+            })),
     );
-    if !state.form.advanced_open {
-        return section;
+    if enabled {
+        card = card.child(stage_param_area(t, state, option.key));
+    } else if let Some(reuse) = reuse_index(option.key) {
+        card = card.child(old_data_row(t, state, option, reuse));
     }
-    section
-        .child(group_note(
-            t,
-            "不改也能跑；影响分片、批大小、评测规模与续跑口径。",
-        ))
+    card
+}
+
+/// 阶段参数区：数字参数进两列网格，选择参数各占一行。
+fn stage_param_area(t: &RattuneTokens, state: &State, key: &str) -> El {
+    let fields = stage_fields(key);
+    let mut numbers = Vec::new();
+    let mut chips = Vec::new();
+    for field in fields {
+        match field {
+            StageField::Number(param) => numbers.push(*param),
+            StageField::Chips(kind) => chips.push(*kind),
+        }
+    }
+    let mut column = col().w_full().gap(t.space.sm);
+    if numbers.is_empty() && chips.is_empty() {
+        return column.child(text("本阶段无参数").font(t.text.label).color(t.color.muted));
+    }
+    if !numbers.is_empty() {
+        let mut grid = row().w_full().auto_fit_columns(260.0).gap(t.space.md);
+        for param in numbers {
+            grid = grid.child(param_text(t, state, param));
+        }
+        column = column.child(grid);
+    }
+    for kind in chips {
+        column = column.child(chip_row(t, state, kind));
+    }
+    column
+}
+
+/// 旧数据候选：只能从服务端维护的列表里选，不能手填路径。
+fn old_data_row(t: &RattuneTokens, state: &State, option: &StageOption, reuse: usize) -> El {
+    let current = state.form.reuse[reuse].path.text.trim().to_string();
+    let key = option.key;
+    let mut chips = row().gap(t.space.sm).scroll_x().child(controls::chip(
+        "不共用",
+        current.is_empty(),
+        false,
+        move |host: &mut RattuneAppHost<State>| host.state.select_reuse(key, None),
+    ));
+    match state
+        .reuse_options
+        .iter()
+        .find(|stage| stage.stage == option.key)
+    {
+        Some(stage) if !stage.options.is_empty() => {
+            for candidate in &stage.options {
+                let active = current == candidate.path;
+                let path = candidate.path.clone();
+                let key = option.key;
+                chips = chips.child(controls::chip(
+                    format!(
+                        "{} · {}",
+                        candidate.run_id,
+                        short_date(&candidate.created_at)
+                    ),
+                    active,
+                    false,
+                    move |host: &mut RattuneAppHost<State>| {
+                        host.state.select_reuse(key, Some(path.clone()))
+                    },
+                ));
+            }
+        }
+        _ => {
+            chips = chips.child(
+                text("暂无可用旧数据")
+                    .font(t.text.label)
+                    .color(t.color.muted),
+            );
+        }
+    }
+    row()
+        .w_full()
+        .center_y()
+        .gap(t.space.md)
         .child(
-            row()
-                .w_full()
-                .auto_fit_columns(320.0)
-                .gap(t.space.md)
-                .child(form_text(
-                    t,
-                    state,
-                    "演示分片局数",
-                    &state.form.demo_shard_episodes,
-                    "250",
-                    "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.demo_shard_episodes,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "每批局数",
-                    &state.form.batch_episodes,
-                    "8",
-                    "每次 PPO 更新采集的对局批大小；单座位构筑与完整对局共用；默认 8。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.batch_episodes,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "构筑评测种子",
-                    &state.form.recruit_eval_seeds,
-                    "200",
-                    "单座位构筑阶段评测使用的种子数，用于阶段内胜率门槛；默认 200。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.recruit_eval_seeds,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "快照评测种子",
-                    &state.form.snapshot_eval_seeds,
-                    "300",
-                    "中途快照评选最佳检查点时的启发式评测种子数；默认 300。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.snapshot_eval_seeds,
-                ))
-                .child(form_text(
-                    t,
-                    state,
-                    "锚点（逗号分隔）",
-                    &state.form.anchors,
-                    "heuristic,weak",
-                    "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。",
-                    |host: &mut RattuneAppHost<State>| &mut host.state.form.anchors,
-                )),
+            col()
+                .w(t.comp.form_label_w)
+                .child(text("旧数据").font(t.text.label).color(t.color.muted)),
         )
-        .child(with_help(
+        .child(col().grow(1.0).min_w(0.0).child(chips))
+}
+
+/// `2026-12-11 10:00:00` → `12-11`；格式不符时原样返回。
+fn short_date(created_at: &str) -> String {
+    created_at
+        .get(5..10)
+        .map(str::to_string)
+        .unwrap_or_else(|| created_at.to_string())
+}
+
+// ── 阶段参数表 ────────────────────────────────────────────────────────────
+
+/// 阶段内可编辑的数字参数；同一个值只存一份，多个阶段共用。
+#[derive(Clone, Copy)]
+enum Param {
+    Games,
+    Seed,
+    DemoEpisodes,
+    DemoShardEpisodes,
+    BehaviorCloningEpochs,
+    Episodes,
+    FullGameEpisodes,
+    BatchEpisodes,
+    RecruitEvalSeeds,
+    Seeds,
+    Anchors,
+    SnapshotEvalSeeds,
+}
+
+impl Param {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Games => "棋盘对局数",
+            Self::Seed => "种子",
+            Self::DemoEpisodes => "教师演示局数",
+            Self::DemoShardEpisodes => "演示分片局数",
+            Self::BehaviorCloningEpochs => "行为克隆轮数",
+            Self::Episodes => "单座位构筑局数",
+            Self::FullGameEpisodes => "完整对局局数",
+            Self::BatchEpisodes => "每批局数",
+            Self::RecruitEvalSeeds => "构筑评测种子",
+            Self::Seeds => "最终评测种子",
+            Self::Anchors => "锚点（逗号分隔）",
+            Self::SnapshotEvalSeeds => "快照评测种子",
+        }
+    }
+
+    fn placeholder(self) -> &'static str {
+        match self {
+            Self::Games => "8000",
+            Self::Seed => "0",
+            Self::DemoEpisodes => "1000",
+            Self::DemoShardEpisodes => "250",
+            Self::BehaviorCloningEpochs => "20",
+            Self::Episodes => "5000",
+            Self::FullGameEpisodes => "3000",
+            Self::BatchEpisodes => "8",
+            Self::RecruitEvalSeeds => "200",
+            Self::Seeds => "2000",
+            Self::Anchors => "heuristic,weak",
+            Self::SnapshotEvalSeeds => "300",
+        }
+    }
+
+    fn help(self) -> &'static str {
+        match self {
+            Self::Games => "生成棋盘强弱样本对的自博弈局数；默认 8000。",
+            Self::Seed => {
+                "全局随机种子，影响数据生成、训练采样与评测的可复现性；各阶段共用同一值。"
+            }
+            Self::DemoEpisodes => "启发式教师完整对局的演示局数；默认 1000。",
+            Self::DemoShardEpisodes => "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
+            Self::BehaviorCloningEpochs => "行为克隆 epoch 上限，验证集早停可提前结束；默认 20。",
+            Self::Episodes => "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
+            Self::FullGameEpisodes => "八人完整对局 PPO 的自博弈局数；默认 3000。",
+            Self::BatchEpisodes => {
+                "每次 PPO 更新采集的对局批大小，单座位构筑与完整对局共用；默认 8。"
+            }
+            Self::RecruitEvalSeeds => "单座位构筑阶段内评测的种子数；默认 200。",
+            Self::Seeds => "最终验收评测的种子数；默认 2000。",
+            Self::Anchors => {
+                "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。"
+            }
+            Self::SnapshotEvalSeeds => "快照评选时的启发式评测种子数；默认 300。",
+        }
+    }
+
+    fn edit(self, form: &crate::state::Form) -> &crate::rune::TextEdit {
+        match self {
+            Self::Games => &form.games,
+            Self::Seed => &form.seed,
+            Self::DemoEpisodes => &form.demo_episodes,
+            Self::DemoShardEpisodes => &form.demo_shard_episodes,
+            Self::BehaviorCloningEpochs => &form.behavior_cloning_epochs,
+            Self::Episodes => &form.episodes,
+            Self::FullGameEpisodes => &form.full_game_episodes,
+            Self::BatchEpisodes => &form.batch_episodes,
+            Self::RecruitEvalSeeds => &form.recruit_eval_seeds,
+            Self::Seeds => &form.seeds,
+            Self::Anchors => &form.anchors,
+            Self::SnapshotEvalSeeds => &form.snapshot_eval_seeds,
+        }
+    }
+
+    fn edit_mut(self, form: &mut crate::state::Form) -> &mut crate::rune::TextEdit {
+        match self {
+            Self::Games => &mut form.games,
+            Self::Seed => &mut form.seed,
+            Self::DemoEpisodes => &mut form.demo_episodes,
+            Self::DemoShardEpisodes => &mut form.demo_shard_episodes,
+            Self::BehaviorCloningEpochs => &mut form.behavior_cloning_epochs,
+            Self::Episodes => &mut form.episodes,
+            Self::FullGameEpisodes => &mut form.full_game_episodes,
+            Self::BatchEpisodes => &mut form.batch_episodes,
+            Self::RecruitEvalSeeds => &mut form.recruit_eval_seeds,
+            Self::Seeds => &mut form.seeds,
+            Self::Anchors => &mut form.anchors,
+            Self::SnapshotEvalSeeds => &mut form.snapshot_eval_seeds,
+        }
+    }
+}
+
+/// 阶段内的选择参数。
+#[derive(Clone, Copy)]
+enum ChipKind {
+    Ablate,
+    Shaping,
+    Resume,
+}
+
+#[derive(Clone, Copy)]
+enum StageField {
+    Number(Param),
+    Chips(ChipKind),
+}
+
+/// 阶段用到的参数；顺序即卡片内的展示顺序。
+fn stage_fields(key: &str) -> &'static [StageField] {
+    match key {
+        "board-pairs" => &[
+            StageField::Number(Param::Games),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "board-value" => &[StageField::Number(Param::Seed)],
+        "teacher-demos" => &[
+            StageField::Number(Param::DemoEpisodes),
+            StageField::Number(Param::DemoShardEpisodes),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "behavior-cloning" => &[
+            StageField::Number(Param::BehaviorCloningEpochs),
+            StageField::Number(Param::Seed),
+        ],
+        "recruit" => &[
+            StageField::Number(Param::Episodes),
+            StageField::Number(Param::BatchEpisodes),
+            StageField::Number(Param::RecruitEvalSeeds),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Ablate),
+            StageField::Chips(ChipKind::Resume),
+        ],
+        "full-game" => &[
+            StageField::Number(Param::FullGameEpisodes),
+            StageField::Number(Param::BatchEpisodes),
+            StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::Shaping),
+            StageField::Chips(ChipKind::Ablate),
+            StageField::Chips(ChipKind::Resume),
+        ],
+        "snapshot-eval" => &[
+            StageField::Number(Param::SnapshotEvalSeeds),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        "eval" => &[
+            StageField::Number(Param::Seeds),
+            StageField::Number(Param::Anchors),
+            StageField::Chips(ChipKind::Ablate),
+        ],
+        _ => &[],
+    }
+}
+
+fn param_text(t: &RattuneTokens, state: &State, param: Param) -> El {
+    with_help(
+        t,
+        feedback::form_row(
+            param.label(),
+            controls::text_field(
+                param.edit(&state.form),
+                param.label(),
+                param.placeholder(),
+                controls::RattuneControlSize::Compact,
+                move |host: &mut RattuneAppHost<State>| param.edit_mut(&mut host.state.form),
+            ),
+        ),
+        param.help(),
+        state.form.help_open,
+    )
+}
+
+fn chip_row(t: &RattuneTokens, state: &State, kind: ChipKind) -> El {
+    match kind {
+        ChipKind::Shaping => with_help(
+            t,
+            feedback::form_row("势函数（shaping）", shaping_chips(t, state)),
+            shaping_help(state),
+            state.form.help_open,
+        ),
+        ChipKind::Ablate => with_help(
             t,
             feedback::form_row("特征消融", ablate_chips(t, state)),
-            "开启后把新增特征整组置零，贯穿数据、演示、训练与评测，用于消融对照；默认关。",
+            "开启后把新增特征整组置零，贯穿数据、演示、训练与评测；各阶段共用同一开关。",
             state.form.help_open,
-        ))
-        .child(with_help(
+        ),
+        ChipKind::Resume => with_help(
             t,
             feedback::form_row("续跑模式", resume_chips(t, state)),
-            "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数（仅单座位构筑与完整对局支持）。",
+            "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数。",
             state.form.help_open,
-        ))
+        ),
+    }
+}
+
+fn shaping_help(state: &State) -> String {
+    format!(
+        "完整对局 PPO 势函数塑形口径（--shaping {}）：{}",
+        state.form.shaping.as_str(),
+        state.form.shaping.description()
+    )
 }
 
 fn shaping_chips(t: &RattuneTokens, state: &State) -> El {
@@ -538,85 +731,6 @@ fn resume_chips(t: &RattuneTokens, state: &State) -> El {
         }))
 }
 
-/// 分组说明：每组一行，行级说明由抽屉顶部的「参数说明」开关控制。
-fn group_note(t: &RattuneTokens, note: impl Into<String>) -> El {
-    text(note.into()).font(t.text.label).color(t.color.muted)
-}
-
-/// 复用来源：选择已有 run 会把可用阶段设为不执行并带出各阶段产物路径。
-fn reuse_source_row(t: &RattuneTokens, state: &State) -> El {
-    feedback::form_row(
-        "来源 run",
-        row()
-            .gap(t.space.sm)
-            .scroll_x()
-            .child(controls::chip(
-                "不共用",
-                state.form.reuse_source.is_none(),
-                false,
-                |host: &mut RattuneAppHost<State>| host.state.clear_reuse(),
-            ))
-            .children(state.runs.iter().map(|run| {
-                let run_id = string_of(run, "run_id");
-                let active = state.form.reuse_source.as_deref() == Some(run_id.as_str());
-                let id = run_id.clone();
-                controls::chip(
-                    run_id,
-                    active,
-                    false,
-                    move |host: &mut RattuneAppHost<State>| {
-                        host.state.select_reuse_run(id.clone());
-                    },
-                )
-            })),
-    )
-}
-
-/// 十个阶段的执行与复用行：勾选执行，未勾选的产物阶段就地填复用路径。
-fn stage_rows(t: &RattuneTokens, state: &State) -> El {
-    col().w_full().gap(t.space.sm).children(
-        STAGE_OPTIONS
-            .iter()
-            .enumerate()
-            .map(|(index, option)| stage_row(t, state, index, option)),
-    )
-}
-
-fn stage_row(t: &RattuneTokens, state: &State, index: usize, option: &StageOption) -> El {
-    let selected = state.form.stages[index];
-    let key = option.key;
-    let picked: Vec<i64> = if selected { vec![1] } else { Vec::new() };
-    let check = controls::checkbox_group(
-        &[controls::RattuneOption::new(option.label, 1)],
-        &picked,
-        None,
-        move |host: &mut RattuneAppHost<State>, picks: Vec<i64>| {
-            host.state.set_stage(key, picks.contains(&1))
-        },
-    );
-    let detail = match (selected, reuse_index(option.key)) {
-        // 勾选状态本身已经表示执行，右侧不再重复文案。
-        (true, _) => el(),
-        (false, Some(reuse)) => controls::text_field(
-            &state.form.reuse[reuse].path,
-            &format!("{}复用路径", option.label),
-            "复用路径：旧 run 目录或产物路径",
-            controls::RattuneControlSize::Compact,
-            move |host: &mut RattuneAppHost<State>| &mut host.state.form.reuse[reuse].path,
-        )
-        .grow(1.0)
-        .min_w(0.0),
-        (false, None) => text("跳过").font(t.text.label).color(t.color.muted),
-    };
-    row()
-        .w_full()
-        .gap(t.space.md)
-        .center_y()
-        .child(check)
-        .child(col().grow(1.0).min_w(0.0).child(detail))
-        .key(format!("stage-{key}"))
-}
-
 /// 表单行下方的参数说明；默认收起，由抽屉顶部的「参数说明」开关控制。
 fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool) -> El {
     if !show {
@@ -636,33 +750,9 @@ fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool
     )
 }
 
-fn form_text<F>(
-    t: &RattuneTokens,
-    state: &State,
-    label: &str,
-    edit: &crate::rune::TextEdit,
-    placeholder: &str,
-    help: &str,
-    pick: F,
-) -> El
-where
-    F: for<'a> Fn(&'a mut RattuneAppHost<State>) -> &'a mut crate::rune::TextEdit + 'static,
-{
-    with_help(
-        t,
-        feedback::form_row(
-            label,
-            controls::text_field(
-                edit,
-                label,
-                placeholder,
-                controls::RattuneControlSize::Compact,
-                pick,
-            ),
-        ),
-        help,
-        state.form.help_open,
-    )
+/// 分组说明：抽屉内的状态提示一行。
+fn group_note(t: &RattuneTokens, note: impl Into<String>) -> El {
+    text(note.into()).font(t.text.label).color(t.color.muted)
 }
 
 // ── run 详情 ──────────────────────────────────────────────────────────────
@@ -1299,7 +1389,7 @@ mod tests {
 mod render_tests {
     use super::*;
     use crate::rune::{Env, Runtime};
-    use crate::state::{Page, State};
+    use crate::state::{Page, ReuseOption, StageReuseOptions, State};
     use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 
     fn host(state: State) -> RattuneAppHost<State> {
@@ -1491,7 +1581,10 @@ mod render_tests {
                 .elements()
                 .into_iter()
                 .filter(|element| {
-                    matches!(element.role, "button" | "checkbox" | "textbox" | "heading")
+                    matches!(
+                        element.role,
+                        "button" | "checkbox" | "switch" | "textbox" | "heading"
+                    )
                 })
                 .filter(|element| element.rect[0] + element.rect[2] > width + 0.5)
                 .map(|element| {
@@ -1514,53 +1607,67 @@ mod render_tests {
         runtime.frame(0.0);
         runtime.click("start-run");
         runtime.frame(0.0);
-        assert!(runtime.state.state.stage_selected("full-game"));
-        runtime.click_by_role("checkbox", "八人完整对局");
-        assert!(!runtime.state.state.stage_selected("full-game"));
-        runtime.click_by_role("checkbox", "八人完整对局");
-        assert!(runtime.state.state.stage_selected("full-game"));
+        assert!(runtime.state.state.stage_selected("board-value"));
+        runtime.click_by_role("switch", "棋盘估值");
+        runtime.frame(0.0);
+        assert!(!runtime.state.state.stage_selected("board-value"));
+        runtime.click_by_role("switch", "棋盘估值");
+        runtime.frame(0.0);
+        assert!(runtime.state.state.stage_selected("board-value"));
     }
 
     #[test]
-    fn start_sheet_advanced_params_follow_flag() {
-        for open in [false, true] {
-            let mut state = State {
-                start_sheet: true,
-                ..Default::default()
-            };
-            state.form.advanced_open = open;
-            let mut runtime = runtime(state);
-            runtime.frame(0.0);
-            assert_eq!(
-                runtime.find_by_role("textbox", "锚点（逗号分隔）").is_ok(),
-                open,
-                "高级参数展开状态 {open} 时锚点输入框可见性与预期不符"
-            );
-            // 收起时只留展开按钮，展开时换成收起按钮。
-            let toggle = if open { "收起" } else { "展开" };
-            assert!(
-                runtime.find_by_role("button", toggle).is_ok(),
-                "缺少「{toggle}」按钮"
-            );
-        }
-    }
-
-    #[test]
-    fn start_sheet_stage_row_reveals_reuse_path() {
+    fn start_sheet_stage_card_switches_between_params_and_old_data() {
         let mut runtime = runtime(State {
             start_sheet: true,
             ..Default::default()
         });
         runtime.frame(0.0);
-        assert!(runtime.find_by_role("textbox", "棋盘估值复用路径").is_err());
-        runtime.click_by_role("checkbox", "棋盘估值");
+        // 启用时只有参数，没有旧数据行；停用后反过来。
+        assert!(runtime.find_by_role("textbox", "棋盘对局数").is_ok());
+        assert!(runtime.find_by_role("button", "不共用").is_err());
+        runtime.click_by_role("switch", "棋盘对");
         runtime.frame(0.0);
-        assert!(!runtime.state.state.stage_selected("board-value"));
-        assert!(runtime.find_by_role("textbox", "棋盘估值复用路径").is_ok());
-        runtime.click_by_role("checkbox", "棋盘估值");
+        assert!(!runtime.state.state.stage_selected("board-pairs"));
+        assert!(runtime.find_by_role("textbox", "棋盘对局数").is_err());
+        assert!(runtime.find_by_role("button", "不共用").is_ok());
+        runtime.click_by_role("switch", "棋盘对");
         runtime.frame(0.0);
-        assert!(runtime.state.state.stage_selected("board-value"));
-        assert!(runtime.find_by_role("textbox", "棋盘估值复用路径").is_err());
+        assert!(runtime.find_by_role("textbox", "棋盘对局数").is_ok());
+        assert!(runtime.find_by_role("button", "不共用").is_err());
+    }
+
+    #[test]
+    fn start_sheet_selects_old_data_from_options() {
+        let mut state = State {
+            start_sheet: true,
+            ..Default::default()
+        };
+        state.reuse_options = vec![StageReuseOptions {
+            stage: "board-pairs".to_string(),
+            options: vec![ReuseOption {
+                run_id: "s15".to_string(),
+                created_at: "2026-12-11 10:00:00".to_string(),
+                path: "/old/pairs.jsonl".to_string(),
+            }],
+        }];
+        let mut runtime = runtime(state);
+        runtime.frame(0.0);
+        // 候选只在不启用时出现。
+        assert!(runtime.find_by_role("button", "s15 · 12-11").is_err());
+        runtime.click_by_role("switch", "棋盘对");
+        runtime.frame(0.0);
+        runtime.click_by_role("button", "s15 · 12-11");
+        runtime.frame(0.0);
+        assert!(!runtime.state.state.stage_selected("board-pairs"));
+        assert_eq!(
+            runtime.state.state.form.reuse[0].path.text,
+            "/old/pairs.jsonl"
+        );
+        assert_eq!(
+            runtime.state.state.form_body()["reuse"]["board_pairs"],
+            "/old/pairs.jsonl"
+        );
     }
 
     #[test]

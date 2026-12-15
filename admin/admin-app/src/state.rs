@@ -203,7 +203,7 @@ pub enum TrainPreset {
 pub struct ReuseStage {
     /// 请求体 `reuse` 的字段名。
     pub key: &'static str,
-    /// 阶段 key，与服务端 `reuse-sources` 响应一致。
+    /// 阶段 key，与服务端 `reuse-options` 响应一致。
     pub stage: &'static str,
     pub label: &'static str,
 }
@@ -252,6 +252,64 @@ impl ReuseField {
             path: TextEdit::new(""),
         }
     }
+}
+
+/// 服务端维护的一份旧数据：某 run 的某阶段产物。
+#[derive(Clone, PartialEq)]
+pub struct ReuseOption {
+    pub run_id: String,
+    pub created_at: String,
+    pub path: String,
+}
+
+/// 某个阶段的旧数据候选；`options` 为空表示暂无可用旧数据。
+pub struct StageReuseOptions {
+    pub stage: String,
+    pub options: Vec<ReuseOption>,
+}
+
+/// 解析 `/api/reuse-options` 响应；缺字段按空处理，不让整表失败。
+fn parse_reuse_options(value: &Value) -> Vec<StageReuseOptions> {
+    value
+        .get("stages")
+        .and_then(Value::as_array)
+        .map(|stages| {
+            stages
+                .iter()
+                .filter_map(|stage| {
+                    Some(StageReuseOptions {
+                        stage: stage.get("stage").and_then(Value::as_str)?.to_string(),
+                        options: stage
+                            .get("options")
+                            .and_then(Value::as_array)
+                            .map(|options| {
+                                options
+                                    .iter()
+                                    .filter_map(|option| {
+                                        Some(ReuseOption {
+                                            run_id: option
+                                                .get("run_id")
+                                                .and_then(Value::as_str)?
+                                                .to_string(),
+                                            created_at: option
+                                                .get("created_at")
+                                                .and_then(Value::as_str)
+                                                .unwrap_or_default()
+                                                .to_string(),
+                                            path: option
+                                                .get("path")
+                                                .and_then(Value::as_str)?
+                                                .to_string(),
+                                        })
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// 启动表单可勾选执行的阶段；顺序与服务端阶段表一致。
@@ -381,15 +439,11 @@ pub struct Form {
     pub shaping: ShapingMode,
     /// 十个阶段是否执行；默认全选。
     pub stages: [bool; 10],
-    /// 按阶段复用已有 run 的产物；只对未勾选阶段生效。
+    /// 按阶段复用已有 run 的产物；只对未启用阶段生效。
     pub reuse: [ReuseField; 6],
-    /// 当前带出复用路径的来源 run；`None` 表示不共用。
-    pub reuse_source: Option<String>,
-    /// 复用来源读取状态提示。
+    /// 旧数据列表读取状态提示。
     pub reuse_notice: String,
-    /// 高级参数分组是否展开；默认收起。
-    pub advanced_open: bool,
-    /// 是否显示行级参数说明；默认收起，只在分组说明之外按需展开。
+    /// 是否显示行级参数说明；默认收起，只在卡片说明之外按需展开。
     pub help_open: bool,
 }
 
@@ -414,9 +468,7 @@ impl Default for Form {
             shaping: ShapingMode::Rule,
             stages: [true; 10],
             reuse: std::array::from_fn(|_| ReuseField::new()),
-            reuse_source: None,
             reuse_notice: String::new(),
-            advanced_open: false,
             help_open: false,
         }
     }
@@ -462,11 +514,14 @@ pub struct State {
     /// 报告角色筛选；`None` 表示全部角色。
     pub role: Option<String>,
     pub form: Form,
+    /// 启动表单的旧数据候选；打开抽屉时从服务端拉取。
+    pub reuse_options: Vec<StageReuseOptions>,
     pub last_poll: Instant,
     pub runs_seq: u64,
     pub detail_seq: u64,
     pub log_seq: u64,
     pub report_seq: u64,
+    pub reuse_options_seq: u64,
     pub action_seq: u64,
 
     // ── 卡牌模块 ──
@@ -533,11 +588,13 @@ impl Default for State {
             source: Source::Train,
             role: None,
             form: Form::default(),
+            reuse_options: Vec::new(),
             last_poll: Instant::now(),
             runs_seq: 0,
             detail_seq: 0,
             log_seq: 0,
             report_seq: 0,
+            reuse_options_seq: 0,
             action_seq: 0,
             cards_tab: CardTab::Cards,
             cards_connected_base: None,
@@ -911,9 +968,10 @@ impl State {
         }
     }
 
-    /// 打开启动训练底部抽屉。
+    /// 打开启动训练底部抽屉，并刷新旧数据候选。
     pub fn show_start_sheet(&mut self) {
         self.start_sheet = true;
+        self.reload_reuse_options();
     }
 
     /// 关闭启动训练底部抽屉。
@@ -1033,33 +1091,44 @@ impl State {
         self.reload_report();
     }
 
-    /// 选择已有 run 作为复用来源：拉取各阶段产物路径并填入表单。
-    pub fn select_reuse_run(&mut self, run_id: String) {
+    /// 拉取启动表单的旧数据候选；打开抽屉时调用。
+    pub fn reload_reuse_options(&mut self) {
         let (base, token) = (self.base(), self.effective_token());
-        self.form.reuse_source = Some(run_id.clone());
-        self.form.reuse_notice = "正在读取产物路径…".to_string();
+        self.reuse_options_seq += 1;
+        let seq = self.reuse_options_seq;
         let _ = self.spawn_update(move || {
-            let result = api::get(&base, &token, &format!("/api/runs/{run_id}/reuse-sources"));
+            let result = api::get(&base, &token, "/api/reuse-options");
             Box::new(move |state: &mut State| {
-                if state.form.reuse_source.as_deref() != Some(run_id.as_str()) {
+                if state.reuse_options_seq != seq {
                     return;
                 }
                 match result {
                     Ok(value) => {
-                        let filled = state.apply_reuse_sources(&value);
-                        state.form.reuse_notice = format!(
-                            "已带出 {filled}/{} 个阶段产物路径，对应阶段设为不执行；可取消勾选改为执行",
-                            REUSE_STAGES.len()
-                        );
-                        state.error = None;
+                        state.reuse_options = parse_reuse_options(&value);
+                        state.form.reuse_notice.clear();
                     }
                     Err(error) => {
-                        state.form.reuse_notice.clear();
-                        state.error = Some(error);
+                        state.form.reuse_notice = format!("读取旧数据列表失败：{error}");
                     }
                 }
             })
         });
+    }
+
+    /// 选某阶段的旧数据；`Some` 写入路径并把该阶段设为不启用，`None` 清空。
+    pub fn select_reuse(&mut self, key: &str, path: Option<String>) {
+        let Some(reuse) = reuse_index(key) else {
+            return;
+        };
+        match path {
+            Some(path) => {
+                self.form.reuse[reuse].path.text = path;
+                if let Some(index) = stage_index(key) {
+                    self.form.stages[index] = false;
+                }
+            }
+            None => self.form.reuse[reuse].path.text.clear(),
+        }
     }
 
     /// 某阶段是否勾选执行。
@@ -1086,17 +1155,12 @@ impl State {
         self.set_stages(picks);
     }
 
-    /// 展开或收起高级参数分组。
-    pub fn toggle_advanced(&mut self) {
-        self.form.advanced_open = !self.form.advanced_open;
-    }
-
     /// 展开或收起行级参数说明。
     pub fn toggle_help(&mut self) {
         self.form.help_open = !self.form.help_open;
     }
 
-    /// 按多选组回传的下标更新阶段选择；勾回执行时清空该阶段复用路径。
+    /// 按多选组回传的下标更新阶段选择；启用时清空该阶段旧数据路径。
     pub fn set_stages(&mut self, picks: Vec<i64>) {
         for (index, stage) in STAGE_OPTIONS.iter().enumerate() {
             let now = picks.contains(&(index as i64));
@@ -1107,53 +1171,6 @@ impl State {
                 self.form.reuse[reuse].path.text.clear();
             }
             self.form.stages[index] = now;
-        }
-    }
-
-    /// 应用 `reuse-sources` 响应：可用阶段填路径并设为不执行，其余保持执行。
-    pub fn apply_reuse_sources(&mut self, value: &Value) -> usize {
-        let stages = value
-            .get("stages")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let mut filled = 0;
-        for (index, stage) in REUSE_STAGES.iter().enumerate() {
-            let item = stages
-                .iter()
-                .find(|item| item.get("stage").and_then(Value::as_str) == Some(stage.stage));
-            let path = item
-                .and_then(|item| item.get("path"))
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            let available = item
-                .and_then(|item| item.get("available"))
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let reuse = available && !path.is_empty();
-            self.form.reuse[index].path.text = path.to_string();
-            if let Some(position) = stage_index(stage.stage) {
-                // 可复用的阶段改为不执行；不可复用的阶段保持执行。
-                self.form.stages[position] = !reuse;
-            }
-            if reuse {
-                filled += 1;
-            }
-        }
-        filled
-    }
-
-    /// 清空复用来源与全部阶段路径；六个产物阶段恢复执行。
-    pub fn clear_reuse(&mut self) {
-        self.form.reuse_source = None;
-        self.form.reuse_notice.clear();
-        for field in &mut self.form.reuse {
-            field.path.text.clear();
-        }
-        for stage in REUSE_STAGES {
-            if let Some(index) = stage_index(stage.stage) {
-                self.form.stages[index] = true;
-            }
         }
     }
 
@@ -1219,7 +1236,7 @@ impl State {
         });
     }
 
-    fn form_body(&self) -> Value {
+    pub(crate) fn form_body(&self) -> Value {
         let mut reuse = serde_json::Map::new();
         for (index, stage) in REUSE_STAGES.iter().enumerate() {
             let path = self.form.reuse[index].path.text.trim();
@@ -1346,42 +1363,51 @@ mod tests {
     }
 
     #[test]
-    fn apply_reuse_sources_fills_available_and_unselects() {
+    fn selecting_old_data_unselects_stage_and_clears_on_stop() {
         let mut state = State::default();
-        let value = serde_json::json!({
-            "run_id": "old",
-            "stages": [
-                {"stage": "board-pairs", "path": "/old/board-value/pairs.jsonl", "available": true},
-                {"stage": "board-value", "path": "/old/board-value", "available": true},
-                {"stage": "teacher-demos", "path": "/old", "available": false},
-                {"stage": "behavior-cloning", "path": "/old/behavior-cloning", "available": true},
-                {"stage": "recruit", "path": "/old/recruit", "available": true},
-                {"stage": "full-game", "path": "/old/full-game", "available": true}
-            ]
-        });
-        let filled = state.apply_reuse_sources(&value);
-        assert_eq!(filled, 5);
-        assert!(!state.stage_selected("board-pairs"));
+        state.select_reuse(
+            "board-pairs",
+            Some("/old/board-value/pairs.jsonl".to_string()),
+        );
+        assert!(!state.stage_selected("board-pairs"), "选旧数据后阶段不启用");
         assert_eq!(
             state.form.reuse[0].path.text,
             "/old/board-value/pairs.jsonl"
         );
-        assert!(state.stage_selected("teacher-demos"), "不可用阶段保持执行");
-        assert_eq!(state.form.reuse[2].path.text, "/old");
-        assert!(!state.stage_selected("full-game"));
-
-        state.clear_reuse();
+        let body = state.form_body();
+        assert_eq!(body["reuse"]["board_pairs"], "/old/board-value/pairs.jsonl");
         assert!(
-            state
-                .form
-                .reuse
-                .iter()
-                .all(|field| field.path.text.is_empty())
+            !body["stages"]
+                .as_array()
+                .is_some_and(|stages| stages.iter().any(|stage| stage == "board-pairs"))
         );
-        for stage in REUSE_STAGES {
-            assert!(state.stage_selected(stage.stage), "{}", stage.stage);
-        }
-        assert!(state.form.reuse_source.is_none());
+
+        state.select_reuse("board-pairs", None);
+        assert!(state.form.reuse[0].path.text.is_empty());
+        assert!(!state.stage_selected("board-pairs"), "不共用即跳过");
+        assert!(state.form_body()["reuse"].get("board_pairs").is_none());
+    }
+
+    #[test]
+    fn parse_reuse_options_reads_stage_candidates() {
+        let value = serde_json::json!({
+            "catalog_hash": "abc",
+            "stages": [
+                {"stage": "full-game", "name": "八人完整对局", "options": [
+                    {"run_id": "s15", "branch": "develop", "created_at": "2026-12-11 10:00:00", "path": "/a/full-game"},
+                    {"run_id": "s14", "branch": "develop", "created_at": "2026-12-10 10:00:00", "path": "/b/full-game"}
+                ]},
+                {"stage": "report", "name": "报告", "options": []}
+            ]
+        });
+        let stages = parse_reuse_options(&value);
+        assert_eq!(stages.len(), 2);
+        assert_eq!(stages[0].stage, "full-game");
+        assert_eq!(stages[0].options.len(), 2);
+        assert_eq!(stages[0].options[0].run_id, "s15");
+        assert_eq!(stages[0].options[0].path, "/a/full-game");
+        assert!(stages[1].options.is_empty());
+        assert!(parse_reuse_options(&serde_json::json!({})).is_empty());
     }
 
     #[test]
