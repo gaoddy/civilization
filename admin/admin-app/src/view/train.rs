@@ -334,8 +334,7 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
         col()
             .w_full()
             .gap(t.space.md)
-            .child(vertical_field(
-                t,
+            .child(field_row(
                 "RUN_ID",
                 controls::text_field(
                     &state.form.run_id,
@@ -345,8 +344,7 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
                     |host: &mut RattuneAppHost<State>| &mut host.state.form.run_id,
                 ),
             ))
-            .child(vertical_field(
-                t,
+            .child(field_row(
                 "参数预设",
                 row()
                     .gap(t.space.sm)
@@ -372,13 +370,9 @@ fn top_row(t: &RattuneTokens, state: &State) -> El {
     )
 }
 
-/// 参数项垂直排布：标签一行、控件一整行，不再左右分栏。
-fn vertical_field(t: &RattuneTokens, label: &str, control: El) -> El {
-    col()
-        .w_full()
-        .gap(t.space.xs)
-        .child(text(label).font(t.text.label).color(t.color.muted))
-        .child(control.w_full())
+/// 参数项一行一个：标签在左，控件占满剩余整行。
+fn field_row(label: &str, control: El) -> El {
+    feedback::form_row(label, control)
 }
 
 // ── 阶段卡片 ──────────────────────────────────────────────────────────────
@@ -687,8 +681,7 @@ fn stage_fields(key: &str) -> &'static [StageField] {
 fn param_text(t: &RattuneTokens, state: &State, param: Param) -> El {
     with_help(
         t,
-        vertical_field(
-            t,
+        field_row(
             param.label(),
             controls::text_field(
                 param.edit(&state.form),
@@ -707,19 +700,19 @@ fn chip_row(t: &RattuneTokens, state: &State, kind: ChipKind) -> El {
     match kind {
         ChipKind::Shaping => with_help(
             t,
-            vertical_field(t, "势函数（shaping）", shaping_chips(t, state)),
+            field_row("势函数（shaping）", shaping_chips(t, state)),
             shaping_help(state),
             state.form.help_open,
         ),
         ChipKind::Ablate => with_help(
             t,
-            vertical_field(t, "特征消融", ablate_chips(t, state)),
+            field_row("特征消融", ablate_chips(t, state)),
             "开启后把新增特征整组置零，贯穿数据、演示、训练与评测；各阶段共用同一开关。",
             state.form.help_open,
         ),
         ChipKind::Resume => with_help(
             t,
-            vertical_field(t, "续跑模式", resume_chips(t, state)),
+            field_row("续跑模式", resume_chips(t, state)),
             "重跑本阶段=清空该阶段目录从阶段起点重跑；阶段内续训=保留目录并从检查点补齐剩余局数。",
             state.form.help_open,
         ),
@@ -779,16 +772,23 @@ fn resume_chips(t: &RattuneTokens, state: &State) -> El {
         }))
 }
 
-/// 参数项下方的说明；默认收起，由标题栏的「参数说明」开关控制。
+/// 参数项下方的说明，与控件列对齐；默认收起，由标题栏的「参数说明」开关控制。
 fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool) -> El {
     if !show {
         return content;
     }
-    col()
-        .w_full()
-        .gap(2.0)
-        .child(content)
-        .child(text(help.into()).font(t.text.label).color(t.color.muted))
+    col().w_full().gap(2.0).child(content).child(
+        row()
+            .w_full()
+            .gap(t.space.md)
+            .child(col().w(t.comp.form_label_w))
+            .child(
+                text(help.into())
+                    .font(t.text.label)
+                    .color(t.color.muted)
+                    .grow(1.0),
+            ),
+    )
 }
 
 /// 分组说明：抽屉内的状态提示一行。
@@ -1724,7 +1724,7 @@ mod render_tests {
     }
 
     #[test]
-    fn start_sheet_params_stack_one_per_row() {
+    fn start_sheet_fields_are_one_per_row_with_label_first() {
         let mut runtime = runtime(State {
             start_sheet: true,
             ..Default::default()
@@ -1742,6 +1742,19 @@ mod render_tests {
         assert!(
             seed[1] >= games[1] + games[3],
             "同一阶段参数应各占一行：棋盘对局数 {games:?} 种子 {seed:?}"
+        );
+        // 标签在左、控件占满剩余整行：控件左缘位于标签列之后，右缘贴到行尾。
+        let row = runtime
+            .find_by_role_in("stage-board-pairs", "group", "棋盘对局数")
+            .expect("参数行")
+            .rect;
+        assert!(
+            games[0] > row[0] + 20.0,
+            "控件应在标签右侧：行 {row:?} 控件 {games:?}"
+        );
+        assert!(
+            games[0] + games[2] >= row[0] + row[2] - 1.0,
+            "控件应占满剩余宽度：行 {row:?} 控件 {games:?}"
         );
     }
 
