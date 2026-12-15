@@ -387,6 +387,10 @@ pub struct Form {
     pub reuse_source: Option<String>,
     /// 复用来源读取状态提示。
     pub reuse_notice: String,
+    /// 高级参数分组是否展开；默认收起。
+    pub advanced_open: bool,
+    /// 是否显示行级参数说明；默认收起，只在分组说明之外按需展开。
+    pub help_open: bool,
 }
 
 impl Default for Form {
@@ -412,6 +416,8 @@ impl Default for Form {
             reuse: std::array::from_fn(|_| ReuseField::new()),
             reuse_source: None,
             reuse_notice: String::new(),
+            advanced_open: false,
+            help_open: false,
         }
     }
 }
@@ -1061,6 +1067,33 @@ impl State {
         stage_index(key)
             .map(|index| self.form.stages[index])
             .unwrap_or(false)
+    }
+
+    /// 单阶段的执行勾选；与批量选择同一规则，勾回执行时清空该阶段复用路径。
+    pub fn set_stage(&mut self, key: &str, selected: bool) {
+        let picks: Vec<i64> = STAGE_OPTIONS
+            .iter()
+            .enumerate()
+            .filter(|(index, option)| {
+                if option.key == key {
+                    selected
+                } else {
+                    self.form.stages[*index]
+                }
+            })
+            .map(|(index, _)| index as i64)
+            .collect();
+        self.set_stages(picks);
+    }
+
+    /// 展开或收起高级参数分组。
+    pub fn toggle_advanced(&mut self) {
+        self.form.advanced_open = !self.form.advanced_open;
+    }
+
+    /// 展开或收起行级参数说明。
+    pub fn toggle_help(&mut self) {
+        self.form.help_open = !self.form.help_open;
     }
 
     /// 按多选组回传的下标更新阶段选择；勾回执行时清空该阶段复用路径。
