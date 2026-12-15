@@ -18,6 +18,7 @@ pub fn spawn_training(
     program: &Path,
     args: &[String],
     log_path: &Path,
+    catalog_hash: &str,
 ) -> Result<tokio::process::Child, String> {
     if let Some(parent) = log_path.parent() {
         std::fs::create_dir_all(parent).map_err(|error| format!("创建日志目录失败：{error}"))?;
@@ -34,6 +35,7 @@ pub fn spawn_training(
     let mut command = tokio::process::Command::new(program);
     command
         .args(args)
+        .env("CIVILIZATION_CATALOG_HASH", catalog_hash)
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr));

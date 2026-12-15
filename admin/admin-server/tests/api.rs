@@ -60,6 +60,10 @@ fn params() -> RunParams {
     }
 }
 
+fn hash() -> String {
+    admin_server::catalog::current_catalog_hash()
+}
+
 fn hub_for(fixture: &Fixture) -> Arc<Hub> {
     Arc::new(Hub::new(
         HubPaths::new(&fixture.root),
@@ -74,18 +78,18 @@ async fn wait_until(hub: &Hub, branch: &str, run_id: &str, predicate: impl Fn() 
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let summary = summarize(&hub.paths, branch, run_id, false);
+    let summary = summarize(&hub.paths, &hash(), branch, run_id, false);
     panic!("等待超时：{:?}", summary.status);
 }
 
 async fn wait_status(hub: &Hub, branch: &str, run_id: &str, want: RunStatus) {
     for _ in 0..400 {
-        if summarize(&hub.paths, branch, run_id, false).status == want {
+        if summarize(&hub.paths, &hash(), branch, run_id, false).status == want {
             return;
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let stages = load_stages(&hub.paths, branch, run_id);
+    let stages = load_stages(&hub.paths, &hash(), branch, run_id);
     panic!(
         "状态未到达 {want:?}：{:?}",
         stages
@@ -104,25 +108,31 @@ async fn chain_runs_to_completion() {
         .await
         .expect("启动");
     wait_status(&hub, &branch, "run-1", RunStatus::Completed).await;
-    let stages = load_stages(&hub.paths, &branch, "run-1");
+    let stages = load_stages(&hub.paths, &hash(), &branch, "run-1");
     assert!(stages.iter().all(|stage| stage.status.is_done()));
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/run-1/report.md")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/run-1/report.md")
             .is_file(),
         "报告应生成"
     );
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/run-1/full-game/train-games.jsonl")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/run-1/full-game/train-games.jsonl")
             .is_file()
     );
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/run-1/full-game/eval-games.jsonl")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/run-1/full-game/eval-games.jsonl")
             .is_file()
     );
 }
@@ -136,7 +146,7 @@ async fn stop_cancels_running_stage() {
         .await
         .expect("启动");
     wait_until(&hub, &branch, "slow-run", || {
-        load_stages(&hub.paths, &branch, "slow-run")
+        load_stages(&hub.paths, &hash(), &branch, "slow-run")
             .first()
             .map(|stage| stage.status == StageStatus::Running)
             .unwrap_or(false)
@@ -145,7 +155,9 @@ async fn stop_cancels_running_stage() {
     let summary = orchestrator::stop(&hub, "slow-run").await.expect("停止");
     assert_eq!(summary.status, RunStatus::Cancelled);
     let meta: admin_server::model::RunMeta = admin_server::run_dir::read_json(
-        &hub.paths.run_dir(&branch, "slow-run").join("run-meta.json"),
+        &hub.paths
+            .run_dir(&hash(), &branch, "slow-run")
+            .join("run-meta.json"),
     )
     .expect("读取 run-meta");
     assert!(!admin_server::process::is_alive(meta.pid));
@@ -164,14 +176,18 @@ async fn resume_skips_completed_stages() {
     let pairs_before = fs::metadata(
         fixture
             .root
-            .join("output/ai-runs/develop/run-2/board-value/pairs.jsonl"),
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/run-2/board-value/pairs.jsonl"),
     )
     .and_then(|meta| meta.modified())
     .expect("读取时间戳");
     fs::remove_file(
         fixture
             .root
-            .join("output/ai-runs/develop/run-2/board-value/deploy.safetensors"),
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/run-2/board-value/deploy.safetensors"),
     )
     .expect("删除中间产物");
 
@@ -180,7 +196,7 @@ async fn resume_skips_completed_stages() {
         .expect("续跑");
     assert!(started);
     wait_status(&hub, &branch, "run-2", RunStatus::Completed).await;
-    let stages = load_stages(&hub.paths, &branch, "run-2");
+    let stages = load_stages(&hub.paths, &hash(), &branch, "run-2");
     assert!(
         stages
             .iter()
@@ -195,7 +211,9 @@ async fn resume_skips_completed_stages() {
         fs::metadata(
             fixture
                 .root
-                .join("output/ai-runs/develop/run-2/board-value/pairs.jsonl"),
+                .join("ai-runs")
+                .join(hash())
+                .join("develop/run-2/board-value/pairs.jsonl"),
         )
         .and_then(|meta| meta.modified())
         .expect("重新读取时间戳")
@@ -264,7 +282,11 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
         .expect("启动来源 run");
     wait_status(&hub, &branch, "source", RunStatus::Completed).await;
 
-    let source = fixture.root.join("output/ai-runs/develop/source");
+    let source = fixture
+        .root
+        .join("ai-runs")
+        .join(hash())
+        .join("develop/source");
     let mut reused = params();
     reused.reuse.board_pairs = Some(source.display().to_string());
     reused.reuse.board_value = Some(source.display().to_string());
@@ -277,7 +299,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
         .expect("启动复用 run");
     wait_status(&hub, &branch, "reuse-run", RunStatus::Completed).await;
 
-    let stages = load_stages(&hub.paths, &branch, "reuse-run");
+    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-run");
     for key in [
         "board-pairs",
         "board-value",
@@ -311,7 +333,9 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/reuse-run/report.md")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/reuse-run/report.md")
             .is_file()
     );
 
@@ -320,7 +344,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
         .await
         .expect("续跑");
     assert!(!started);
-    let stages = load_stages(&hub.paths, &branch, "reuse-run");
+    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-run");
     for key in ["board-pairs", "board-value", "recruit"] {
         let stage = stages
             .iter()
@@ -341,7 +365,11 @@ async fn reuse_full_game_runs_eval_and_report() {
         .expect("启动来源 run");
     wait_status(&hub, &branch, "source", RunStatus::Completed).await;
 
-    let source = fixture.root.join("output/ai-runs/develop/source");
+    let source = fixture
+        .root
+        .join("ai-runs")
+        .join(hash())
+        .join("develop/source");
     fs::create_dir_all(source.join("full-game/snapshots/00001")).expect("创建快照目录");
     fs::write(
         source.join("full-game/snapshots/00001/deploy.safetensors"),
@@ -356,7 +384,7 @@ async fn reuse_full_game_runs_eval_and_report() {
         .expect("启动复用 run");
     wait_status(&hub, &branch, "reuse-fg", RunStatus::Completed).await;
 
-    let stages = load_stages(&hub.paths, &branch, "reuse-fg");
+    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-fg");
     let full_game = stages
         .iter()
         .find(|stage| stage.stage == "full-game")
@@ -381,13 +409,17 @@ async fn reuse_full_game_runs_eval_and_report() {
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/reuse-fg/full-game/best/deploy.safetensors")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/reuse-fg/full-game/best/deploy.safetensors")
             .is_file()
     );
     assert!(
         fixture
             .root
-            .join("output/ai-runs/develop/reuse-fg/report.md")
+            .join("ai-runs")
+            .join(hash())
+            .join("develop/reuse-fg/report.md")
             .is_file()
     );
 
@@ -437,4 +469,21 @@ async fn reuse_missing_source_is_rejected_before_start() {
         .expect_err("缺失复用来源应报错");
     assert_eq!(error.code(), "invalid_params");
     assert!(error.message().contains("复用来源无效"), "{error}");
+}
+
+#[tokio::test]
+async fn reuse_other_catalog_fingerprint_is_rejected_before_start() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let old = fixture.root.join("ai-runs/0000000000000000/develop/source");
+    fs::create_dir_all(old.join("full-game")).expect("创建旧卡表目录");
+    fs::write(old.join("full-game/deploy.safetensors"), b"ok").expect("写权重");
+    fs::write(old.join("full-game/manifest.json"), b"{}").expect("写清单");
+    let mut params = params();
+    params.reuse.full_game = Some(old.display().to_string());
+    let error = orchestrator::start(hub, Some("bad-catalog".to_string()), params)
+        .await
+        .expect_err("不同卡表指纹的复用来源应报错");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("卡表指纹"), "{error}");
 }

@@ -710,6 +710,7 @@ def write_summary(
         "validation_kind_accuracy": result.validation_kind_accuracy,
         "validation_random_baseline": result.validation_random_baseline,
         "validation_samples": result.validation_samples,
+        "catalog_hash": dataset.catalog_hash,
         "strategy_version": dataset.strategy_version,
         "hidden": config.hidden,
         "layers": config.layers,

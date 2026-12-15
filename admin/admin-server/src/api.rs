@@ -20,9 +20,7 @@ use crate::model::{
     ErrorBody, GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary,
     StageState,
 };
-use crate::run_dir::{
-    current_branch, list_run_ids, load_meta, load_stages, run_dir_status, summarize,
-};
+use crate::run_dir::{current_branch, load_meta, load_stages, locate_run, summarize};
 use crate::stats::{self, NameMap};
 
 /// 构造路由；认证中间件覆盖全部接口。
@@ -119,35 +117,24 @@ async fn list_runs(
         None => current_branch(&hub.paths.repo_root)
             .map_err(|error| HubError::Internal(format!("读取分支失败：{error}")))?,
     };
-    let runs = list_run_ids(&hub.paths, &branch)
+    let runs = crate::run_dir::list_runs_for_branch(&hub.paths, &branch)
         .into_iter()
-        .map(|run_id| {
-            let alive = load_meta(&hub.paths, &branch, &run_id)
+        .map(|(catalog_hash, run_id)| {
+            let alive = load_meta(&hub.paths, &catalog_hash, &branch, &run_id)
                 .map(|meta| crate::process::is_alive(meta.pid))
                 .unwrap_or(false);
-            summarize(&hub.paths, &branch, &run_id, alive)
+            summarize(&hub.paths, &catalog_hash, &branch, &run_id, alive)
         })
         .collect();
     Ok(Json(runs))
 }
 
-/// 在仓库全部分支目录中定位 run；返回分支名。
-fn locate(hub: &Hub, run_id: &str) -> Option<String> {
-    let branch = current_branch(&hub.paths.repo_root).ok()?;
-    if hub.paths.run_dir(&branch, run_id).is_dir() {
-        return Some(branch);
-    }
-    let entries = std::fs::read_dir(hub.paths.runs_root()).ok()?;
-    for entry in entries.flatten() {
-        let name = entry.file_name().into_string().ok()?;
-        if entry.path().join(run_id).is_dir() {
-            return Some(name);
-        }
-    }
-    None
+/// 在仓库全部卡表指纹与分支目录中定位 run；返回（卡表指纹，分支名）。
+fn locate(hub: &Hub, run_id: &str) -> Option<(String, String)> {
+    locate_run(&hub.paths, run_id)
 }
 
-fn locate_or_error(hub: &Hub, run_id: &str) -> Result<String, HubError> {
+fn locate_or_error(hub: &Hub, run_id: &str) -> Result<(String, String), HubError> {
     locate(hub, run_id).ok_or_else(|| HubError::NotFound(format!("run 不存在：{run_id}")))
 }
 
@@ -155,23 +142,23 @@ async fn run_detail(
     State(hub): State<Arc<Hub>>,
     Path(id): Path<String>,
 ) -> Result<Json<RunDetail>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
-    let meta = load_meta(&hub.paths, &branch, &id);
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
+    let meta = load_meta(&hub.paths, &catalog_hash, &branch, &id);
     let alive = meta
         .as_ref()
         .map(|meta| crate::process::is_alive(meta.pid))
         .unwrap_or(false);
-    let stages = load_stages(&hub.paths, &branch, &id);
+    let stages = load_stages(&hub.paths, &catalog_hash, &branch, &id);
     let process = meta
         .as_ref()
         .map(|meta| crate::process::probe(meta.pid))
         .unwrap_or_default();
     Ok(Json(RunDetail {
-        run: summarize(&hub.paths, &branch, &id, alive),
+        run: summarize(&hub.paths, &catalog_hash, &branch, &id, alive),
         meta,
         stages,
         process,
-        metrics: crate::report::public_metrics(&hub.paths, &branch, &id),
+        metrics: crate::report::public_metrics(&hub.paths, &catalog_hash, &branch, &id),
     }))
 }
 
@@ -180,8 +167,8 @@ async fn run_reuse_sources(
     State(hub): State<Arc<Hub>>,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
-    let meta = load_meta(&hub.paths, &branch, &id).ok_or_else(|| {
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
+    let meta = load_meta(&hub.paths, &catalog_hash, &branch, &id).ok_or_else(|| {
         HubError::NotFound(format!(
             "run {id} 没有 run-meta.json，旧 run 只读，不能作为复用来源"
         ))
@@ -217,10 +204,11 @@ async fn run_report(
     Path(id): Path<String>,
     Query(query): Query<SourceQuery>,
 ) -> Result<Json<crate::model::Report>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&query)?;
     Ok(Json(crate::report::build(
         &hub.paths,
+        &catalog_hash,
         &branch,
         &id,
         source,
@@ -234,8 +222,8 @@ async fn regenerate_report(
     headers: HeaderMap,
 ) -> Result<Json<Value>, HubError> {
     require_json(&headers)?;
-    let branch = locate_or_error(&hub, &id)?;
-    crate::report::write_markdown(&hub.paths, &branch, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
+    crate::report::write_markdown(&hub.paths, &catalog_hash, &branch, &id)?;
     Ok(Json(json!({"ok": true})))
 }
 
@@ -249,7 +237,7 @@ async fn run_log(
     Path(id): Path<String>,
     Query(query): Query<LogQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (_, branch) = locate_or_error(&hub, &id)?;
     let path = crate::log_tail::resolve_log(&hub.paths, &branch, &id);
     let lines = query.tail.unwrap_or(500).clamp(1, 5000);
     Ok(Json(json!({
@@ -271,14 +259,14 @@ async fn run_games(
     Path(id): Path<String>,
     Query(query): Query<PageQuery>,
 ) -> Result<Json<Page<GameDetail>>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&SourceQuery {
         source: query.source,
         role: query.role,
     })?;
     let path = hub
         .paths
-        .run_dir(&branch, &id)
+        .run_dir(&catalog_hash, &branch, &id)
         .join("full-game")
         .join(source.file_name());
     let details = stats::load_details(&path);
@@ -295,10 +283,16 @@ async fn run_games(
     }))
 }
 
-fn details_for(hub: &Hub, branch: &str, id: &str, source: GameSource) -> stats::DetailSet {
+fn details_for(
+    hub: &Hub,
+    catalog_hash: &str,
+    branch: &str,
+    id: &str,
+    source: GameSource,
+) -> stats::DetailSet {
     let path = hub
         .paths
-        .run_dir(branch, id)
+        .run_dir(catalog_hash, branch, id)
         .join("full-game")
         .join(source.file_name());
     stats::load_details(&path)
@@ -309,10 +303,10 @@ async fn run_heroes(
     Path(id): Path<String>,
     Query(query): Query<SourceQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&query)?;
     let names = NameMap::load(&hub.paths.repo_root);
-    let details = details_for(&hub, &branch, &id, source);
+    let details = details_for(&hub, &catalog_hash, &branch, &id, source);
     let heroes = stats::hero_stats(
         &details.games,
         query.role.as_deref().filter(|role| !role.is_empty()),
@@ -329,13 +323,13 @@ async fn run_champions(
     Path(id): Path<String>,
     Query(query): Query<LimitQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&SourceQuery {
         source: query.source,
         role: None,
     })?;
     let names = NameMap::load(&hub.paths.repo_root);
-    let details = details_for(&hub, &branch, &id, source);
+    let details = details_for(&hub, &catalog_hash, &branch, &id, source);
     let limit = query.limit.unwrap_or(100).clamp(1, 1000);
     Ok(Json(json!({
         "items": stats::champions(&details.games, &names, limit),
@@ -348,10 +342,10 @@ async fn run_champion_stats(
     Path(id): Path<String>,
     Query(query): Query<SourceQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&query)?;
     let names = NameMap::load(&hub.paths.repo_root);
-    let details = details_for(&hub, &branch, &id, source);
+    let details = details_for(&hub, &catalog_hash, &branch, &id, source);
     Ok(Json(json!({
         "items": stats::champion_stats(&details.games, &names),
         "skipped_lines": details.skipped_lines,
@@ -363,10 +357,10 @@ async fn run_card_stats(
     Path(id): Path<String>,
     Query(query): Query<SourceQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&query)?;
     let names = NameMap::load(&hub.paths.repo_root);
-    let details = details_for(&hub, &branch, &id, source);
+    let details = details_for(&hub, &catalog_hash, &branch, &id, source);
     Ok(Json(json!({
         "items": stats::card_stats(&details.games, query.role.as_deref().filter(|role| !role.is_empty()), &names),
         "skipped_lines": details.skipped_lines,
@@ -378,13 +372,13 @@ async fn run_economy(
     Path(id): Path<String>,
     Query(query): Query<PageQuery>,
 ) -> Result<Json<Value>, HubError> {
-    let branch = locate_or_error(&hub, &id)?;
+    let (catalog_hash, branch) = locate_or_error(&hub, &id)?;
     let source = source(&SourceQuery {
         source: query.source,
         role: None,
     })?;
     let names = NameMap::load(&hub.paths.repo_root);
-    let details = details_for(&hub, &branch, &id, source);
+    let details = details_for(&hub, &catalog_hash, &branch, &id, source);
     let offset = query.offset.unwrap_or(0);
     let limit = query.limit.unwrap_or(100).clamp(1, 500);
     let (items, total) = stats::economy_rows(
@@ -471,11 +465,16 @@ async fn resume_run(
 }
 
 /// 阶段状态原始值（测试与调试）。
-pub fn stages_of(hub: &Hub, branch: &str, run_id: &str) -> Vec<StageState> {
-    load_stages(&hub.paths, branch, run_id)
+pub fn stages_of(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str) -> Vec<StageState> {
+    load_stages(&hub.paths, catalog_hash, branch, run_id)
 }
 
 /// run 派生状态（测试与调试）。
-pub fn status_of(hub: &Hub, branch: &str, run_id: &str) -> crate::model::RunStatus {
-    run_dir_status(&hub.paths, branch, run_id)
+pub fn status_of(
+    hub: &Hub,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> crate::model::RunStatus {
+    crate::run_dir::run_dir_status(&hub.paths, catalog_hash, branch, run_id)
 }

@@ -17,23 +17,38 @@ use crate::run_dir::{HubPaths, load_meta, load_stages, summarize};
 use crate::stats::{self, NameMap};
 
 /// run 概览里的指标摘要。
-pub fn public_metrics(paths: &HubPaths, branch: &str, run_id: &str) -> MetricsSummary {
-    metrics_summary(paths, branch, run_id)
+pub fn public_metrics(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> MetricsSummary {
+    metrics_summary(paths, catalog_hash, branch, run_id)
 }
 
 /// 训练指标与训练明细所在的 `full-game` 目录；复用完整对局时取旧 run。
-fn train_full_game_dir(paths: &HubPaths, branch: &str, run_id: &str) -> PathBuf {
-    let run_dir = paths.run_dir(branch, run_id);
-    load_meta(paths, branch, run_id)
+fn train_full_game_dir(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> PathBuf {
+    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
+    load_meta(paths, catalog_hash, branch, run_id)
         .and_then(|meta| crate::stages::resolve_reuse(paths, &meta.params).ok())
         .and_then(|reuse| reuse.full_game)
         .unwrap_or_else(|| run_dir.join("full-game"))
 }
 
 /// 读取 `full-game/run/metrics.jsonl` 的关键曲线；锚点摘要取新 run 的评测结果。
-fn metrics_summary(paths: &HubPaths, branch: &str, run_id: &str) -> MetricsSummary {
-    let run_dir = paths.run_dir(branch, run_id);
-    let train_dir = train_full_game_dir(paths, branch, run_id);
+fn metrics_summary(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> MetricsSummary {
+    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
+    let train_dir = train_full_game_dir(paths, catalog_hash, branch, run_id);
     let path = train_dir.join("run/metrics.jsonl");
     let mut summary = MetricsSummary::default();
     let Ok(data) = fs::read_to_string(&path) else {
@@ -80,34 +95,37 @@ fn metrics_summary(paths: &HubPaths, branch: &str, run_id: &str) -> MetricsSumma
 /// 组装完整报告；`source` 为 `eval` 或 `train`。
 pub fn build(
     paths: &HubPaths,
+    catalog_hash: &str,
     branch: &str,
     run_id: &str,
     source: GameSource,
     role: Option<&str>,
 ) -> Result<Report, HubError> {
-    let run_dir = paths.run_dir(branch, run_id);
+    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
     if !run_dir.is_dir() {
         return Err(HubError::NotFound(format!("run 不存在：{run_id}")));
     }
     let names = NameMap::load(&paths.repo_root);
     let detail_path = match source {
-        GameSource::Train => train_full_game_dir(paths, branch, run_id).join(source.file_name()),
+        GameSource::Train => {
+            train_full_game_dir(paths, catalog_hash, branch, run_id).join(source.file_name())
+        }
         GameSource::Eval => run_dir.join("full-game").join(source.file_name()),
     };
     let details = stats::load_details(&detail_path);
     let games = &details.games;
-    let alive = load_meta(paths, branch, run_id)
+    let alive = load_meta(paths, catalog_hash, branch, run_id)
         .map(|meta| crate::process::is_alive(meta.pid))
         .unwrap_or(false);
-    let summary = summarize(paths, branch, run_id, alive);
-    let meta = load_meta(paths, branch, run_id);
-    let stages = load_stages(paths, branch, run_id);
+    let summary = summarize(paths, catalog_hash, branch, run_id, alive);
+    let meta = load_meta(paths, catalog_hash, branch, run_id);
+    let stages = load_stages(paths, catalog_hash, branch, run_id);
     let (economy_rows, _) = stats::economy_rows(games, None, &names, 0, 100);
     Ok(Report {
         run: summary,
         meta,
         stages: stages.clone(),
-        metrics: metrics_summary(paths, branch, run_id),
+        metrics: metrics_summary(paths, catalog_hash, branch, run_id),
         heroes: stats::hero_stats(games, role, &names),
         champion_stats: stats::champion_stats(games, &names),
         champions: stats::champions(games, &names, 100),
@@ -128,9 +146,14 @@ pub fn build(
 }
 
 /// 写 `report.md`；供 `report` 阶段与手动重新生成调用。
-pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<(), HubError> {
-    let report = build(paths, branch, run_id, GameSource::Train, None)?;
-    let run_dir = paths.run_dir(branch, run_id);
+pub fn write_markdown(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> Result<(), HubError> {
+    let report = build(paths, catalog_hash, branch, run_id, GameSource::Train, None)?;
+    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
     let mut text = String::new();
     text.push_str(&format!("# 训练报告：{run_id}\n\n"));
     text.push_str(&format!("- 分支：`{branch}`\n"));
@@ -161,7 +184,7 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
         ));
     }
 
-    write_diagnostics(&mut text, paths, branch, run_id);
+    write_diagnostics(&mut text, paths, catalog_hash, branch, run_id);
     write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
     write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
@@ -224,7 +247,9 @@ pub fn write_markdown(paths: &HubPaths, branch: &str, run_id: &str) -> Result<()
         }
     }
 
-    let path = paths.run_dir(branch, run_id).join("report.md");
+    let path = paths
+        .run_dir(catalog_hash, branch, run_id)
+        .join("report.md");
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|error| HubError::Internal(format!("创建报告目录失败：{error}")))?;
@@ -377,9 +402,15 @@ fn metrics_health(path: &Path) -> Option<(u64, u64, f64)> {
 }
 
 /// 写自动诊断：塌缩、时代推进、金币利用率、快照退化与异常值。
-fn write_diagnostics(text: &mut String, paths: &HubPaths, branch: &str, run_id: &str) {
-    let run_dir = paths.run_dir(branch, run_id);
-    let train_dir = train_full_game_dir(paths, branch, run_id);
+fn write_diagnostics(
+    text: &mut String,
+    paths: &HubPaths,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) {
+    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
+    let train_dir = train_full_game_dir(paths, catalog_hash, branch, run_id);
     let mut checks: Vec<DiagnosticCheck> = Vec::new();
 
     match metrics_health(&train_dir.join("run/metrics.jsonl")) {
@@ -662,7 +693,8 @@ mod tests {
     #[test]
     fn markdown_includes_eval_sections() {
         let paths = HubPaths::new(unique_root("eval"));
-        let run_dir = paths.run_dir("develop", "run-1");
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "develop", "run-1");
         fs::create_dir_all(run_dir.join("full-game/snapshots")).expect("创建目录");
         let final_eval = serde_json::json!({
             "seeds": 2000,
@@ -737,7 +769,7 @@ mod tests {
         )
         .expect("写快照评选");
 
-        write_markdown(&paths, "develop", "run-1").expect("生成报告");
+        write_markdown(&paths, &hash, "develop", "run-1").expect("生成报告");
 
         let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
         assert!(text.contains("## 最终评测"), "{text}");
@@ -811,7 +843,8 @@ mod tests {
     #[test]
     fn markdown_includes_four_stat_tables() {
         let paths = HubPaths::new(unique_root("stats4"));
-        let run_dir = paths.run_dir("develop", "run-1");
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "develop", "run-1");
         fs::create_dir_all(run_dir.join("full-game")).expect("创建目录");
         let lines = [
             detail_game(1, 1, 5, 5, 100, 60).to_string(),
@@ -820,7 +853,7 @@ mod tests {
         .join("\n");
         fs::write(run_dir.join("full-game/train-games.jsonl"), lines).expect("写训练明细");
 
-        write_markdown(&paths, "develop", "run-1").expect("生成报告");
+        write_markdown(&paths, &hash, "develop", "run-1").expect("生成报告");
 
         let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
         assert!(

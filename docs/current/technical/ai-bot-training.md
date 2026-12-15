@@ -132,7 +132,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
 | `AI_MODELS` | `../output/models`（相对 `server/`） | 分阶段训练产物根目录 |
-| `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `output/ai-runs/<分支>/<RUN_ID>/` |
+| `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `ai-runs/<卡表指纹>/<分支>/<RUN_ID>/`（`ai-runs/` 已加入 `.gitignore`） |
 | `SEED` | `0` | 各阶段随机种子 |
 | `GAMES` | `8000` | 棋盘对局数 |
 | `RELATION_GAMES` | `5000` | `ai-relations` 的自博弈局数 |
@@ -191,7 +191,7 @@ run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局
 
 探针口径（只改一个变量：PPO 起点换成 12-13 基线 recruit 权重，200 局 + 同一评测）已验证可分辨 0.3 级优势差异：基线 `deploy.safetensors` 重评 +0.39 ±0.30、训练出的探针策略 +0.25 ±0.29、弱上游 run −2.29 ±0.34。
 
-**深度分析报告**：`python3 scripts/ai_run_report.py output/ai-runs/<分支>/<run>` 直接读原始产物生成 `<run>/report-deep.md`，内容含阶段耗时、训练动态、最终评测、快照评选、训练/评测画像与自动诊断，不依赖 admin-server；`--out` 可改输出路径。
+**深度分析报告**：`python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<分支>/<run>` 直接读原始产物生成 `<run>/report-deep.md`，内容含阶段耗时、训练动态、最终评测、快照评选、训练/评测画像与自动诊断，不依赖 admin-server；`--out` 可改输出路径。
 
 ## 7. 产物与日志
 
@@ -207,7 +207,7 @@ output/models/full-game/best/deploy.safetensors  # 快照评选出的最佳检�
 output/models/demos.bin                          # 单阶段教师演示（全链为 demos-<n>.bin 分片）
 ```
 
-全链产物落在 `output/ai-runs/<分支>/<run>/`：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
+管理平台训练产物落在仓库根的 `ai-runs/<卡表指纹>/<分支>/<run>/`（旧 `output/ai-runs/` 目录不再识别）：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
@@ -228,7 +228,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 ```bash
 mkdir -p output/models/full-game
-cp output/ai-runs/develop/<run>/full-game/{deploy.safetensors,manifest.json} output/models/full-game/
+cp ai-runs/<卡表指纹>/develop/<run>/full-game/{deploy.safetensors,manifest.json} output/models/full-game/
 make room-review MODEL_DIR=$PWD/output/models/full-game SEEDS=2000
 BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 ```
@@ -248,7 +248,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 
-按阶段复用已有产物：启动表单可选择已有 run 带出六个阶段（棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局）的产物路径，也可手填旧 run 目录或阶段产物路径；勾选的阶段直接记为 `skipped`，备注写明复用路径，下游命令参数引用旧 run 路径，不复制文件。混合部分复用时其余阶段照常执行；复用完整对局时最终评测与快照评选仍写新 run 的 `full-game/`，训练指标与训练明细读旧 run。参数存 `run-meta.json` 的 `params.reuse`，启动与续跑前校验来源文件，缺失返回参数错误。接口 `GET /api/runs/{id}/reuse-sources` 返回各阶段路径与可用状态，方案见[训练产物按阶段复用](../../versions/v0.2/update/2026-12-15-train-artifact-reuse/technical.md)。
+按阶段复用已有产物：启动表单可选择已有 run 带出六个阶段（棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局）的产物路径，也可手填旧 run 目录或阶段产物路径；勾选的阶段直接记为 `skipped`，备注写明复用路径，下游命令参数引用旧 run 路径，不复制文件。混合部分复用时其余阶段照常执行；复用完整对局时最终评测与快照评选仍写新 run 的 `full-game/`，训练指标与训练明细读旧 run。参数存 `run-meta.json` 的 `params.reuse`，启动与续跑前校验来源文件，缺失返回参数错误。复用来源必须位于当前卡表指纹目录 `ai-runs/<当前卡表指纹>/` 下，且来源产物（`pairs.jsonl` 头部、`manifest.json`、`demos-*.bin` 元数据、`behavior-cloning.json`）的 `catalog_hash` 与当前卡表一致；不一致或缺少指纹直接返回参数错误。续跑同样要求 run 的卡表指纹与当前卡表一致。接口 `GET /api/runs/{id}/reuse-sources` 返回各阶段路径与可用状态（不同卡表指纹的来源 run 六个阶段全部不可用），方案见[训练产物按阶段复用](../../versions/v0.2/update/2026-12-15-train-artifact-reuse/technical.md)与[训练产物目录按卡表指纹分层](../../versions/v0.2/update/2026-12-15-train-catalog-fingerprint/technical.md)。
 
 1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或在管理页启动一个新 run。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：

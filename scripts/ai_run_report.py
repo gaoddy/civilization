@@ -2,7 +2,7 @@
 """从训练 run 目录的原始产物生成深度分析报告（report-deep.md）。
 
 用法：
-    python3 scripts/ai_run_report.py output/ai-runs/<分支>/<run>
+    python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<分支>/<run>
     python3 scripts/ai_run_report.py <run> --out <路径>
 
 只读 run 目录，不依赖 admin-server；分布型统计统一输出

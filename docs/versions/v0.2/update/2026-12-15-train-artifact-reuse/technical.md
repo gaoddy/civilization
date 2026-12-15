@@ -23,7 +23,7 @@
 ## 2. 来源路径解析
 
 - `RunParams` 增加 `reuse` 对象，字段为 `board_pairs`、`board_value`、`teacher_demos`、`behavior_cloning`、`recruit`、`full_game`；空字符串或缺失表示不复用。旧 `run-meta.json` 缺 `reuse` 按全部不复用处理。
-- 每个字段可填「run 目录」或该阶段的产物路径（如 `pairs.jsonl`、`deploy.safetensors`、含 `demos-*.bin` 的目录）；相对路径按仓库根解析，支持 `~/`。服务端解析后校验必需文件存在且非空，缺失返回 `invalid_params` 并指明阶段与文件。
+- 每个字段可填「run 目录」或该阶段的产物路径（如 `pairs.jsonl`、`deploy.safetensors`、含 `demos-*.bin` 的目录）；相对路径按仓库根解析，支持 `~/`。服务端解析后校验必需文件存在且非空，缺失返回 `invalid_params` 并指明阶段与文件。复用来源还必须位于当前卡表指纹目录 `ai-runs/<当前卡表指纹>/` 下且产物 `catalog_hash` 一致，见[训练产物按卡表指纹分层](../2026-12-15-train-catalog-fingerprint/technical.md)。
 - 服务端启动与续跑前都做路径解析校验，不做静默降级。
 - 行为克隆复用时，门槛读取旧 run 的 `behavior-cloning.json`，按既有的 kind/top1 规则选择行为克隆权重或棋盘估值权重作为单座位构筑的初始化。
 

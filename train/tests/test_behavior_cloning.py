@@ -442,6 +442,7 @@ def test_main_writes_deploy_and_summary(tmp_path: Path) -> None:
     assert summary["epochs"] == 8
     assert summary["samples"] == 64
     assert summary["strategy_version"] == "demo-v"
+    assert summary["catalog_hash"] == "test-catalog"
     assert np.isfinite(summary["accuracy"])
     assert np.isfinite(summary["final_loss"])
 

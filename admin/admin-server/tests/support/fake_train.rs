@@ -28,40 +28,51 @@ fn main() {
     if let Some(code) = exit_code {
         std::process::exit(code);
     }
+    let catalog_hash = std::env::var("CIVILIZATION_CATALOG_HASH").unwrap_or_default();
     match command.as_str() {
         "board-pairs" => {
             let out = PathBuf::from(value("--out").expect("board-pairs 需要 --out"));
-            touch(&out);
+            write(
+                &out,
+                format!(
+                    "{{\"kind\":\"header\",\"catalog_hash\":\"{}\"}}\n",
+                    catalog_hash
+                )
+                .as_bytes(),
+            );
             touch(&out.parent().unwrap_or(Path::new(".")).join("obs.bin"));
         }
         "train-board-value" => {
             let dir = PathBuf::from(value("--out-dir").expect("train-board-value 需要 --out-dir"));
             touch(&dir.join("board-value.json"));
+            write_manifest(&dir, &catalog_hash);
             touch(&dir.join("deploy.safetensors"));
         }
         "teacher-demos" => {
             let out = PathBuf::from(value("--out").expect("teacher-demos 需要 --out"));
-            touch(&out);
+            write_demo(&out, &catalog_hash);
         }
         "train-behavior-cloning" => {
             let out = PathBuf::from(value("--out").expect("train-behavior-cloning 需要 --out"));
             touch(&out.join("deploy.safetensors"));
-            fs::write(
-                out.join("behavior-cloning.json"),
-                br#"{"validation_kind_accuracy":0.9,"validation_top1_accuracy":0.4,"validation_random_baseline":0.043}"#,
-            )
-            .expect("写行为克隆汇总");
+            write(
+                &out.join("behavior-cloning.json"),
+                format!(
+                    "{{\"validation_kind_accuracy\":0.9,\"validation_top1_accuracy\":0.4,\"validation_random_baseline\":0.043,\"catalog_hash\":\"{catalog_hash}\"}}"
+                )
+                .as_bytes(),
+            );
         }
         "train-recruit" => {
             let dir = PathBuf::from(value("--out-dir").expect("train-recruit 需要 --out-dir"));
             touch(&dir.join("deploy.safetensors"));
             touch(&dir.join("eval.json"));
-            touch(&dir.join("manifest.json"));
+            write_manifest(&dir, &catalog_hash);
         }
         "train-full-game" => {
             let dir = PathBuf::from(value("--out-dir").expect("train-full-game 需要 --out-dir"));
             touch(&dir.join("deploy.safetensors"));
-            touch(&dir.join("manifest.json"));
+            write_manifest(&dir, &catalog_hash);
             touch(&dir.join("run/metrics.jsonl"));
             if let Some(detail) = value("--detail-out") {
                 write_detail(Path::new(&detail));
@@ -85,10 +96,32 @@ fn main() {
 }
 
 fn touch(path: &Path) {
+    write(path, b"ok");
+}
+
+fn write(path: &Path, bytes: &[u8]) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("创建目录");
     }
-    fs::write(path, b"ok").expect("写文件");
+    fs::write(path, bytes).expect("写文件");
+}
+
+fn write_manifest(dir: &Path, catalog_hash: &str) {
+    write(
+        &dir.join("manifest.json"),
+        format!("{{\"catalog_hash\":\"{catalog_hash}\"}}").as_bytes(),
+    );
+}
+
+fn write_demo(path: &Path, catalog_hash: &str) {
+    let metadata = format!(
+        "{{\"strategy_version\":\"fake\",\"catalog_hash\":\"{catalog_hash}\",\"producer\":\"fake\",\"episodes\":1}}"
+    );
+    let mut data = vec![0u8; 136];
+    data[..8].copy_from_slice(b"CIVDEMO\0");
+    data[44..52].copy_from_slice(&(metadata.len() as u64).to_le_bytes());
+    data.extend_from_slice(metadata.as_bytes());
+    write(path, &data);
 }
 
 fn write_detail(path: &Path) {

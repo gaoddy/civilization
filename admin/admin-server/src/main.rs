@@ -145,8 +145,13 @@ async fn run_once(args: &[String]) -> Result<(), String> {
     // 编排靠本进程的任务推进；`run` 必须等到终态再退出，否则只起第一阶段就中断。
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-        let current =
-            admin_server::run_dir::summarize(&hub.paths, &summary.branch, &summary.run_id, false);
+        let current = admin_server::run_dir::summarize(
+            &hub.paths,
+            &summary.catalog_hash,
+            &summary.branch,
+            &summary.run_id,
+            false,
+        );
         match current.status {
             admin_server::model::RunStatus::Completed => return Ok(()),
             admin_server::model::RunStatus::Failed => {

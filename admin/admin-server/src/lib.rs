@@ -4,6 +4,7 @@
 
 pub mod api;
 pub mod cards;
+pub mod catalog;
 pub mod error;
 pub mod face;
 pub mod log_tail;

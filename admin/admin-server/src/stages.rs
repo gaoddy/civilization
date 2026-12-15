@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::model::{RunMeta, RunParams};
-use crate::run_dir::HubPaths;
+use crate::run_dir::{HubPaths, read_json};
 
 /// 一个阶段的执行方式。
 #[derive(Debug, Clone, PartialEq)]
@@ -221,38 +221,172 @@ fn resolve_teacher_demos(repo_root: &Path, raw: &str) -> Result<Vec<PathBuf>, St
     Ok(shards)
 }
 
-/// 解析并校验 `params.reuse` 的全部来源；任一缺失返回可读错误。
+/// 校验复用来源位于当前卡表指纹目录下，且来源 run 的元信息一致。
+fn ensure_reuse_source(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    source: &Path,
+    label: &str,
+) -> Result<(), String> {
+    let runs_root = fs::canonicalize(paths.runs_root()).unwrap_or_else(|_| paths.runs_root());
+    let expected_root = runs_root.join(catalog_hash);
+    let canonical = fs::canonicalize(source)
+        .map_err(|error| format!("{label} 复用路径不可用 {}：{error}", source.display()))?;
+    let Ok(relative) = canonical.strip_prefix(&expected_root) else {
+        return Err(format!(
+            "{label} 复用来源不在当前卡表指纹 {catalog_hash} 的目录下：{}",
+            source.display()
+        ));
+    };
+    // 目录层为 `<卡表指纹>/<分支>/<run_id>/...`；来源 run 有元信息时再核对其指纹。
+    let parts: Vec<_> = relative.components().collect();
+    if parts.len() >= 2 {
+        let run_dir = expected_root.join(parts[0]).join(parts[1]);
+        let meta_path = run_dir.join("run-meta.json");
+        if meta_path.is_file()
+            && let Ok(meta) = read_json::<RunMeta>(&meta_path)
+            && !meta.catalog_hash.is_empty()
+            && meta.catalog_hash != catalog_hash
+        {
+            return Err(format!(
+                "{label} 来源 run 的卡表指纹 {} 与当前卡表 {catalog_hash} 不一致",
+                meta.catalog_hash
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn require_artifact_hash(actual: Option<&str>, expected: &str, label: &str) -> Result<(), String> {
+    match actual {
+        Some(hash) if hash == expected => Ok(()),
+        Some(hash) => Err(format!(
+            "{label} 的卡表指纹 {hash} 与当前卡表 {expected} 不一致"
+        )),
+        None => Err(format!("{label} 缺少 catalog_hash，不能用当前卡表复用")),
+    }
+}
+
+/// 读 JSON 文件里的 `catalog_hash` 字段。
+fn json_catalog_hash(path: &Path, label: &str) -> Result<String, String> {
+    let data =
+        fs::read(path).map_err(|error| format!("读取{label}失败 {}：{error}", path.display()))?;
+    let value: Value = serde_json::from_slice(&data)
+        .map_err(|error| format!("解析{label}失败 {}：{error}", path.display()))?;
+    value
+        .get("catalog_hash")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| format!("{label}缺少 catalog_hash：{}", path.display()))
+}
+
+/// 棋盘对 `pairs.jsonl` 第一行头部的 `catalog_hash`。
+fn pairs_catalog_hash(path: &Path) -> Result<String, String> {
+    use std::io::{BufRead, BufReader};
+    let file = fs::File::open(path)
+        .map_err(|error| format!("读取棋盘对失败 {}：{error}", path.display()))?;
+    let mut line = String::new();
+    BufReader::new(file)
+        .read_line(&mut line)
+        .map_err(|error| format!("读取棋盘对头部失败 {}：{error}", path.display()))?;
+    let value: Value = serde_json::from_str(&line)
+        .map_err(|error| format!("解析棋盘对头部失败 {}：{error}", path.display()))?;
+    value
+        .get("catalog_hash")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| format!("棋盘对头部缺少 catalog_hash：{}", path.display()))
+}
+
+/// 教师演示二进制文件的元数据 `catalog_hash`。
+fn demo_catalog_hash(path: &Path, label: &str) -> Result<String, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    const HEADER_LEN: u64 = 136;
+    let mut file = fs::File::open(path)
+        .map_err(|error| format!("读取{label}失败 {}：{error}", path.display()))?;
+    let mut header = [0u8; 136];
+    file.read_exact(&mut header)
+        .map_err(|error| format!("读取{label}头部失败 {}：{error}", path.display()))?;
+    if &header[..8] != b"CIVDEMO\0" {
+        return Err(format!("{label}不是有效的演示文件：{}", path.display()));
+    }
+    let metadata_len = u64::from_le_bytes(header[44..52].try_into().expect("固定长度"));
+    if metadata_len == 0 || metadata_len > 64 * 1024 * 1024 {
+        return Err(format!("{label}元数据长度无效：{}", path.display()));
+    }
+    file.seek(SeekFrom::Start(HEADER_LEN))
+        .map_err(|error| format!("定位{label}元数据失败 {}：{error}", path.display()))?;
+    let mut metadata = vec![0u8; metadata_len as usize];
+    file.read_exact(&mut metadata)
+        .map_err(|error| format!("读取{label}元数据失败 {}：{error}", path.display()))?;
+    let value: Value = serde_json::from_slice(&metadata)
+        .map_err(|error| format!("解析{label}元数据失败 {}：{error}", path.display()))?;
+    value
+        .get("catalog_hash")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| format!("{label}元数据缺少 catalog_hash：{}", path.display()))
+}
+
+/// 解析并校验 `params.reuse` 的全部来源；缺失或卡表指纹不一致都返回可读错误。
 pub fn resolve_reuse(paths: &HubPaths, params: &RunParams) -> Result<ResolvedReuse, String> {
     let repo_root = &paths.repo_root;
+    let catalog_hash = crate::catalog::current_catalog_hash();
     let mut resolved = ResolvedReuse::default();
     if let Some(raw) = params.reuse.source("board-pairs") {
-        resolved.board_pairs = Some(resolve_board_pairs(repo_root, raw)?);
+        let dir = resolve_board_pairs(repo_root, raw)?;
+        ensure_reuse_source(paths, &catalog_hash, &dir, "棋盘对")?;
+        let actual = pairs_catalog_hash(&dir.join("pairs.jsonl"))?;
+        require_artifact_hash(Some(&actual), &catalog_hash, "棋盘对")?;
+        resolved.board_pairs = Some(dir);
     }
     if let Some(raw) = params.reuse.source("board-value") {
         let dir = model_source(repo_root, raw, "board-value", "棋盘估值")?;
         require_file(&dir.join("deploy.safetensors"), "棋盘估值权重")?;
         require_file(&dir.join("board-value.json"), "棋盘估值汇总")?;
+        require_file(&dir.join("manifest.json"), "棋盘估值清单")?;
+        ensure_reuse_source(paths, &catalog_hash, &dir, "棋盘估值")?;
+        let actual = json_catalog_hash(&dir.join("manifest.json"), "棋盘估值清单")?;
+        require_artifact_hash(Some(&actual), &catalog_hash, "棋盘估值")?;
         resolved.board_value = Some(dir);
     }
     if let Some(raw) = params.reuse.source("teacher-demos") {
-        resolved.teacher_demos = Some(resolve_teacher_demos(repo_root, raw)?);
+        let shards = resolve_teacher_demos(repo_root, raw)?;
+        if let Some(dir) = shards.first().and_then(|path| path.parent()) {
+            ensure_reuse_source(paths, &catalog_hash, dir, "教师演示")?;
+        }
+        for shard in &shards {
+            let actual = demo_catalog_hash(shard, "教师演示")?;
+            require_artifact_hash(Some(&actual), &catalog_hash, "教师演示")?;
+        }
+        resolved.teacher_demos = Some(shards);
     }
     if let Some(raw) = params.reuse.source("behavior-cloning") {
         let dir = model_source(repo_root, raw, "behavior-cloning", "行为克隆")?;
         require_file(&dir.join("deploy.safetensors"), "行为克隆权重")?;
         require_file(&dir.join("behavior-cloning.json"), "行为克隆汇总")?;
+        ensure_reuse_source(paths, &catalog_hash, &dir, "行为克隆")?;
+        let actual = json_catalog_hash(&dir.join("behavior-cloning.json"), "行为克隆汇总")?;
+        require_artifact_hash(Some(&actual), &catalog_hash, "行为克隆")?;
         resolved.behavior_cloning = Some(dir);
     }
     if let Some(raw) = params.reuse.source("recruit") {
         let dir = model_source(repo_root, raw, "recruit", "单座位构筑")?;
         require_file(&dir.join("deploy.safetensors"), "单座位构筑权重")?;
         require_file(&dir.join("eval.json"), "单座位构筑评测")?;
+        require_file(&dir.join("manifest.json"), "单座位构筑清单")?;
+        ensure_reuse_source(paths, &catalog_hash, &dir, "单座位构筑")?;
+        let actual = json_catalog_hash(&dir.join("manifest.json"), "单座位构筑清单")?;
+        require_artifact_hash(Some(&actual), &catalog_hash, "单座位构筑")?;
         resolved.recruit = Some(dir);
     }
     if let Some(raw) = params.reuse.source("full-game") {
         let dir = model_source(repo_root, raw, "full-game", "八人完整对局")?;
         require_file(&dir.join("deploy.safetensors"), "八人完整对局权重")?;
         require_file(&dir.join("manifest.json"), "八人完整对局清单")?;
+        ensure_reuse_source(paths, &catalog_hash, &dir, "八人完整对局")?;
+        let actual = json_catalog_hash(&dir.join("manifest.json"), "八人完整对局清单")?;
+        require_artifact_hash(Some(&actual), &catalog_hash, "八人完整对局")?;
         resolved.full_game = Some(dir);
     }
     Ok(resolved)
@@ -280,14 +414,21 @@ pub fn reuse_note(resolved: &ResolvedReuse, key: &str) -> Option<String> {
 }
 
 /// 列出某个 run 的六个可复用阶段路径与可用状态，供启动表单自动带出。
+///
+/// 来源 run 的卡表指纹与当前卡表不一致时，六个阶段全部标为不可用。
 pub fn reuse_candidates(paths: &HubPaths, meta: &RunMeta) -> Result<Vec<ReuseCandidate>, String> {
-    let run_dir = paths.run_dir(&meta.branch, &meta.run_id);
-    let resolved = resolve_reuse(paths, &meta.params).unwrap_or_default();
+    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+    let compatible = meta.catalog_hash == crate::catalog::current_catalog_hash();
+    let resolved = if compatible {
+        resolve_reuse(paths, &meta.params).unwrap_or_default()
+    } else {
+        ResolvedReuse::default()
+    };
     let candidate = |stage: &str, path: PathBuf, available: bool| ReuseCandidate {
         stage: stage.to_string(),
         name: crate::model::stage_name(stage).to_string(),
         path: path.display().to_string(),
-        available,
+        available: compatible && available,
     };
     let mut items = Vec::with_capacity(REUSABLE_STAGES.len());
 
@@ -419,7 +560,7 @@ struct Layout {
 
 impl Layout {
     fn new(paths: &HubPaths, meta: &RunMeta) -> Result<Self, String> {
-        let run = paths.run_dir(&meta.branch, &meta.run_id);
+        let run = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
         let reuse = resolve_reuse(paths, &meta.params)?;
         let new_board_value = run.join("board-value");
         let pairs_dir = reuse
@@ -531,7 +672,7 @@ pub fn demo_shards(run: &Path, params: &RunParams) -> Vec<PathBuf> {
 /// 读取行为克隆门槛选择；`stages/bc-gate.json` 的 `note` 记录选择。
 pub fn read_gate(paths: &HubPaths, meta: &RunMeta) -> Option<GateChoice> {
     let path = paths
-        .run_dir(&meta.branch, &meta.run_id)
+        .run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id)
         .join("stages/bc-gate.json");
     let data = fs::read(path).ok()?;
     let value: Value = serde_json::from_slice(&data).ok()?;
@@ -921,7 +1062,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
-        let run = paths.run_dir("develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
         fs::create_dir_all(run.join("full-game/best")).unwrap();
         fs::write(run.join("full-game/best/deploy.safetensors"), b"x").unwrap();
         fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
@@ -944,7 +1085,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
-        let run = paths.run_dir("develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
         fs::create_dir_all(run.join("full-game/snapshots/00020")).unwrap();
         fs::write(
             run.join("full-game/snapshots/00020/deploy.safetensors"),
@@ -993,7 +1134,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = meta();
-        let stages = paths.run_dir("develop", "run-1").join("stages");
+        let stages = paths
+            .run_dir(&meta.catalog_hash, "develop", "run-1")
+            .join("stages");
         fs::create_dir_all(&stages).unwrap();
         fs::write(
             stages.join("bc-gate.json"),
@@ -1010,28 +1153,63 @@ mod tests {
         fs::write(path, b"ok").unwrap();
     }
 
-    /// 造一个来源 run 的完整产物目录。
+    fn demo_bytes(catalog_hash: &str) -> Vec<u8> {
+        let metadata = format!(
+            r#"{{"strategy_version":"test","catalog_hash":"{catalog_hash}","producer":"test","episodes":1}}"#
+        );
+        let mut data = vec![0u8; 136];
+        data[..8].copy_from_slice(b"CIVDEMO ");
+        data[44..52].copy_from_slice(&(metadata.len() as u64).to_le_bytes());
+        data.extend_from_slice(metadata.as_bytes());
+        data
+    }
+
+    /// 造一个来源 run 的完整产物目录（位于当前卡表指纹目录下）。
     fn reuse_source(root: &Path) -> PathBuf {
         let root = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let source = root.join("output/ai-runs/develop/source");
-        write_file(&source.join("board-value/pairs.jsonl"));
+        let hash = crate::catalog::current_catalog_hash();
+        let source = root.join("ai-runs").join(&hash).join("develop/source");
+        write_file_with(
+            &source.join("board-value/pairs.jsonl"),
+            format!(r#"{{"kind":"header","catalog_hash":"{hash}"}}"#).as_bytes(),
+        );
         write_file(&source.join("board-value/obs.bin"));
         write_file(&source.join("board-value/deploy.safetensors"));
         write_file(&source.join("board-value/board-value.json"));
-        write_file(&source.join("demos-0.bin"));
-        write_file(&source.join("demos-1.bin"));
+        write_file_with(
+            &source.join("board-value/manifest.json"),
+            format!(r#"{{"catalog_hash":"{hash}"}}"#).as_bytes(),
+        );
+        write_file_with(&source.join("demos-0.bin"), &demo_bytes(&hash));
+        write_file_with(&source.join("demos-1.bin"), &demo_bytes(&hash));
         write_file(&source.join("behavior-cloning/deploy.safetensors"));
-        fs::write(
-            source.join("behavior-cloning/behavior-cloning.json"),
-            br#"{"validation_kind_accuracy":0.9,"validation_top1_accuracy":0.4,"validation_random_baseline":0.043}"#,
-        )
-        .unwrap();
+        write_file_with(
+            &source.join("behavior-cloning/behavior-cloning.json"),
+            format!(
+                r#"{{"validation_kind_accuracy":0.9,"validation_top1_accuracy":0.4,"validation_random_baseline":0.043,"catalog_hash":"{hash}"}}"#
+            )
+            .as_bytes(),
+        );
         write_file(&source.join("recruit/deploy.safetensors"));
         write_file(&source.join("recruit/eval.json"));
+        write_file_with(
+            &source.join("recruit/manifest.json"),
+            format!(r#"{{"catalog_hash":"{hash}"}}"#).as_bytes(),
+        );
         write_file(&source.join("full-game/deploy.safetensors"));
-        write_file(&source.join("full-game/manifest.json"));
+        write_file_with(
+            &source.join("full-game/manifest.json"),
+            format!(r#"{{"catalog_hash":"{hash}"}}"#).as_bytes(),
+        );
         write_file(&source.join("full-game/snapshots/00010/deploy.safetensors"));
         source
+    }
+
+    fn write_file_with(path: &Path, bytes: &[u8]) {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).unwrap();
+        }
+        fs::write(path, bytes).unwrap();
     }
 
     fn reuse_meta(paths: &HubPaths, source: &Path, stages: &[&str]) -> RunMeta {
@@ -1113,7 +1291,7 @@ mod tests {
                 "behavior-cloning",
             ],
         );
-        let run = paths.run_dir("develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
 
         let init = gate_init_path(&paths, &meta, GateChoice::BehaviorCloning).unwrap();
         let StageAction::Run(args) =
@@ -1224,7 +1402,7 @@ mod tests {
         let paths = HubPaths::new(dir.path());
         let source = reuse_source(dir.path());
         let meta = reuse_meta(&paths, &source, &["full-game"]);
-        let run = paths.run_dir("develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
 
         let StageAction::Run(args) =
             stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
@@ -1287,5 +1465,54 @@ mod tests {
             .find(|item| item.stage == "board-pairs")
             .unwrap();
         assert!(!board_pairs.available, "新 run 没有本地棋盘对产物");
+    }
+
+    #[test]
+    fn resolve_reuse_rejects_other_catalog_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let old_hash = "0000000000000000";
+        let source = dir
+            .path()
+            .join("ai-runs")
+            .join(old_hash)
+            .join("develop/source");
+        write_file(&source.join("recruit/deploy.safetensors"));
+        write_file(&source.join("recruit/eval.json"));
+        write_file_with(
+            &source.join("recruit/manifest.json"),
+            format!(r#"{{"catalog_hash":"{old_hash}"}}"#).as_bytes(),
+        );
+        let mut params = RunParams::default();
+        params.reuse.recruit = Some(source.display().to_string());
+        let error = resolve_reuse(&paths, &params).unwrap_err();
+        assert!(error.contains("不在当前卡表指纹"), "{error}");
+    }
+
+    #[test]
+    fn resolve_reuse_rejects_mismatched_artifact_hash() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let source = reuse_source(dir.path());
+        // 来源目录在当前卡表下，但产物指纹被改成另一份卡表。
+        write_file_with(
+            &source.join("full-game/manifest.json"),
+            br#"{"catalog_hash":"ffffffffffffffff"}"#,
+        );
+        let mut params = RunParams::default();
+        params.reuse.full_game = Some(source.display().to_string());
+        let error = resolve_reuse(&paths, &params).unwrap_err();
+        assert!(error.contains("不一致"), "{error}");
+    }
+
+    #[test]
+    fn reject_runs_from_other_catalog_for_reuse_candidates() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let mut meta = new_meta(&paths, "develop", "run-1", RunParams::default());
+        meta.catalog_hash = "0000000000000000".to_string();
+        let candidates = reuse_candidates(&paths, &meta).unwrap();
+        assert_eq!(candidates.len(), 6);
+        assert!(candidates.iter().all(|item| !item.available));
     }
 }

@@ -26,7 +26,7 @@
 
 - `make ai-all` 全链可在 Spark 上完成：棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局、评测与报告。
 - Rust 侧的训练编排、采样、环境步进、联盟与评测逻辑不变。
-- 训练产物留在 Spark 的 `output/ai-runs/`；只回传 `deploy.safetensors` 与报告，不把完整 run 目录当作交付物。
+- 训练产物留在 Spark 的仓库根 `ai-runs/`；只回传 `deploy.safetensors` 与报告，不把完整 run 目录当作交付物。
 
 ### 兼容契约
 
