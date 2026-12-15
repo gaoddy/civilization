@@ -1,4 +1,4 @@
-//! 设置页 UI：服务端地址与令牌、本机自动拉起、外观与连接状态。
+//! 设置页 UI：页头、服务器地址与令牌、外观与连接状态。
 
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::feedback::{self, RattuneTone};
@@ -7,6 +7,7 @@ use crate::rune::{El, col, row};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
+use crate::components::page_header::page_header;
 use crate::state::Appearance;
 
 use super::data::{Action, dispatch};
@@ -19,40 +20,20 @@ const APPEARANCE_ITEMS: [(&str, &str, Appearance); 3] = [
 
 /// 设置页。
 pub fn view(state: &AppState, t: &RattuneTokens) -> El {
-    let mut page = col()
-        .w_full()
-        .grow(1.0)
-        .padding(t.size.screen_pad)
-        .gap(t.space.lg);
+    let header = page_header(
+        "设置",
+        Some("服务器连接、界面外观与运行状态"),
+        None,
+        [actions(state, t)],
+    );
+    let mut body = col().w_full().gap(t.space.lg);
     if let Some(error) = state.error() {
-        page = page.child(container::banner(
+        body = body.child(container::banner(
             error.to_string(),
             container::RattuneBannerTone::Warning,
         ));
     }
-    let mut actions =
-        row()
-            .w_full()
-            .gap(t.space.md)
-            .child(col().grow(1.0))
-            .child(controls::button(
-                "连接",
-                RattuneControlSize::Touch,
-                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Connect),
-            ));
-    if state.restarting() {
-        actions = actions.child(feedback::status("正在重启服务器…", RattuneTone::Normal, 1));
-    } else if state.can_restart() {
-        actions = actions.child(
-            controls::button(
-                "重启服务器",
-                RattuneControlSize::Touch,
-                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Restart),
-            )
-            .key("restart-server"),
-        );
-    }
-    page = page
+    body = body
         .child(feedback::section_title("服务器"))
         .child(
             container::card()
@@ -92,8 +73,7 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                                 )
                             },
                         )),
-                ))
-                .child(actions),
+                )),
         )
         .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
@@ -108,7 +88,40 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
             RattuneTone::Muted,
             2,
         ));
-    layout::scroll().child(page)
+    layout::scroll().child(
+        col().w_full().padding(t.space.xxl).child(
+            row().w_full().justify_center().child(
+                col()
+                    .w_full()
+                    .max_w(720.0)
+                    .gap(t.space.lg)
+                    .child(header)
+                    .child(body),
+            ),
+        ),
+    )
+}
+
+/// 页头操作：连接与（回环地址时的）重启服务器。
+fn actions(state: &AppState, t: &RattuneTokens) -> El {
+    let mut bar = row().gap(t.space.sm).center_y().child(controls::button(
+        "连接",
+        RattuneControlSize::Compact,
+        |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Connect),
+    ));
+    if state.restarting() {
+        bar = bar.child(feedback::status("正在重启服务器…", RattuneTone::Normal, 1));
+    } else if state.can_restart() {
+        bar = bar.child(
+            controls::button(
+                "重启服务器",
+                RattuneControlSize::Compact,
+                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Restart),
+            )
+            .key("restart-server"),
+        );
+    }
+    bar
 }
 
 fn appearance_tabs(state: &AppState, t: &RattuneTokens) -> El {

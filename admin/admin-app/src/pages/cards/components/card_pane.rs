@@ -147,14 +147,14 @@ pub fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &RattuneTok
         .py(t.space.xs)
         .child(
             text(name.to_string())
-                .font(t.text.section)
+                .font(t.text.label)
                 .color(t.color.muted)
                 .grow(1.0),
         );
     if wide {
         header = header.child(
             text(id.to_string())
-                .font(t.text.section)
+                .font(t.text.label)
                 .color(t.color.muted)
                 .w(170.0),
         );
@@ -208,7 +208,7 @@ fn card_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
                 )
                 .child(
                     text(name)
-                        .font(t.text.body)
+                        .font(t.text.emphasis)
                         .color(t.color.text)
                         .grow(1.0)
                         .max_lines(1),
@@ -385,13 +385,32 @@ pub fn detail_tabs(
         )
 }
 
-/// 卡牌概览：字段行、玩法与英雄介绍。
+/// 卡牌概览：两列字段、玩法与英雄介绍。
 pub fn card_overview(card: &Value, t: &RattuneTokens) -> El {
-    let mut body = col().w_full().gap(t.space.xs);
-    for (label, key) in CARD_FIELDS {
-        body = body.child(feedback::field_row(label, &api::display_field(card, key)));
-    }
-    body = body.child(feedback::field_row("玩法", &api::play_text(card)));
+    let (left, right) = CARD_FIELDS.split_at(5);
+    let mut body =
+        col().w_full().gap(t.space.lg).child(
+            row()
+                .w_full()
+                .gap(t.space.xl)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .gap(t.space.xs)
+                        .children(left.iter().map(|(label, key)| {
+                            feedback::field_row(label, &api::display_field(card, key))
+                        })),
+                )
+                .child(col().grow(1.0).gap(t.space.xs).children(right.iter().map(
+                    |(label, key)| feedback::field_row(label, &api::display_field(card, key)),
+                ))),
+        );
+    body = body.child(feedback::section_title("玩法")).child(
+        text(api::play_text(card))
+            .font(t.text.body)
+            .color(t.color.text)
+            .wrap_anywhere(),
+    );
     if let Some(introduction) = card.get("introduction").and_then(Value::as_str) {
         body = body.child(feedback::section_title("英雄介绍")).child(
             text(introduction.to_string())

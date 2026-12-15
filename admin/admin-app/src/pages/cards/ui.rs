@@ -2,11 +2,11 @@
 
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
-use crate::rattune_ui::feedback::{self, RattuneTone};
 use crate::rune::{Cx, El, col, row};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
+use crate::components::page_header::page_header;
 
 use super::components::card_pane::cards_page;
 use super::components::phone_layer::{Viewport, phone};
@@ -50,27 +50,39 @@ fn desktop(state: &AppState, t: &RattuneTokens) -> El {
         CardTab::Cards => cards_page(state, t, true),
         CardTab::Skills => skills_page(state, t, true),
     };
-
-    col()
-        .w_full()
-        .h_full()
-        .padding(t.space.md)
-        .gap(t.space.md)
-        .fill(t.color.bg)
-        .child(
-            row()
+    let subtitle = summary(state);
+    let header = page_header("卡牌图鉴", Some(&subtitle), None, [tabs(state)]);
+    col().w_full().grow(1.0).padding(t.space.xxl).child(
+        row().w_full().grow(1.0).justify_center().child(
+            col()
                 .w_full()
-                .justify_between()
-                .center_y()
-                .child(tabs(state, t))
-                .child(status_line(state, t, true)),
-        )
-        .child(body)
+                .max_w(1180.0)
+                .h_full()
+                .gap(t.space.lg)
+                .child(header)
+                .child(body),
+        ),
+    )
 }
 
-fn tabs(state: &AppState, t: &RattuneTokens) -> El {
+/// 页头副标题：总数与请求状态；错误时直接显示错误。
+fn summary(state: &AppState) -> String {
+    let cards = state.cards();
+    if let Some(error) = cards.error() {
+        return format!("错误：{error}");
+    }
+    let cards_count = cards
+        .card_total()
+        .map_or_else(|| "…".to_string(), |total| format!("{total} 张卡"));
+    let skills = cards
+        .skill_total()
+        .map_or_else(|| "…".to_string(), |total| format!("{total} 个技能"));
+    format!("{cards_count} · {skills}")
+}
+
+fn tabs(state: &AppState) -> El {
     row()
-        .gap(t.space.sm)
+        .gap(4.0)
         .child(
             controls::tab(
                 "卡牌",
@@ -93,26 +105,4 @@ fn tabs(state: &AppState, t: &RattuneTokens) -> El {
             )
             .key("tab-skills"),
         )
-}
-
-fn status_line(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
-    let (message, tone) = status_text(state, wide);
-    feedback::status(message, tone, 1).grow(1.0).pl(t.space.lg)
-}
-
-fn status_text(state: &AppState, wide: bool) -> (String, RattuneTone) {
-    let cards = state.cards();
-    match cards.error() {
-        Some(error) => (format!("错误：{error}"), RattuneTone::Error),
-        None if wide => (cards.status().to_string(), RattuneTone::Muted),
-        None => {
-            let cards_count = cards
-                .card_total()
-                .map_or_else(|| "…".to_string(), |total| format!("{total}卡"));
-            let skills = cards
-                .skill_total()
-                .map_or_else(|| "…".to_string(), |total| format!("{total}技"));
-            (format!("{cards_count} · {skills}"), RattuneTone::Muted)
-        }
-    }
 }

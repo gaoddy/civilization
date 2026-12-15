@@ -89,7 +89,7 @@ fn runtime_for(
 }
 
 #[test]
-fn desktop_renders_sidebar_and_card_detail() {
+fn desktop_renders_navigation_and_card_detail() {
     let rt = runtime_for(sample(), None, (1280.0, 860.0), 2.0);
     assert!(rt.find("module-cards").is_some());
     assert!(rt.find("card-adam-smith").is_some());

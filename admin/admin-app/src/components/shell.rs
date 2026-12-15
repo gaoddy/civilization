@@ -1,9 +1,11 @@
-//! 应用外壳：macOS 侧边栏 + 工作区，iOS/窄窗口为顶部模块条。
+//! 应用外壳：所有平台统一为顶部模块导航 + 工作区。
 //!
-//! 模块切换属应用级导航，组件只派发 `AppAction`，不直接改状态。
+//! 顶部条同时是自绘标题栏：从窗口顶端起排，左侧留出 macOS 窗口按钮，
+//! 空白处可拖动窗口。模块切换属应用级导航，组件只派发 `AppAction`。
 
+use crate::rattune_ui::RattuneTokens;
+use crate::rattune_ui::background::paint_surface;
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
-use crate::rattune_ui::{RattuneTokens, navigation};
 use crate::rune::{Cx, El, col, row, text};
 use rattune_app::RattuneAppHost;
 
@@ -13,118 +15,60 @@ use crate::state::{AppAction, Module};
 /// 组装应用外壳；`overlay` 是需要盖在整页之上的应用级浮层宿主。
 pub fn shell(state: &AppState, cx: &mut Cx<AppState>, overlay: Option<El>, content: El) -> El {
     let t = RattuneTokens::current();
-    let top_inset = if cfg!(target_os = "ios") {
+    // macOS 原生窗口按钮叠在自绘顶栏左侧，条内按它留出宽度；iOS 没有标题栏。
+    let leading = if cfg!(target_os = "ios") {
         0.0
     } else {
         cx.titlebar_inset()
     };
-    let mut root = if !cfg!(target_os = "ios") && cx.window_size().0 >= 760.0 {
-        row()
-            .w_full()
-            .h_full()
-            .pt(top_inset)
-            .fill(t.color.bg)
-            .child(sidebar(&t, state))
-            .child(
-                col()
-                    .grow(1.0)
-                    .h_full()
-                    .min_w(0.0)
-                    .min_h(0.0)
-                    .child(content),
-            )
-    } else {
-        col()
-            .w_full()
-            .h_full()
-            .pt(top_inset)
-            .fill(t.color.bg)
-            .child(module_bar(&t, state))
-            .child(
-                col()
-                    .w_full()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .min_h(0.0)
-                    .child(content),
-            )
-    };
+    let mut root = col()
+        .w_full()
+        .h_full()
+        .fill(t.color.bg)
+        .child(app_bar(&t, state, leading))
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_w(0.0)
+                .min_h(0.0)
+                .child(content),
+        );
     if let Some(overlay) = overlay {
         root = root.child(overlay);
     }
     root
 }
 
-fn sidebar(t: &RattuneTokens, state: &AppState) -> El {
-    let mut rail = col()
-        .w(210.0)
-        .h_full()
-        .padding(t.space.md)
-        .gap(t.space.sm)
-        .fill(t.color.bg)
-        .child(
-            text("文明战旗管理平台")
-                .font(t.text.title)
-                .color(t.color.text),
-        )
-        .child(connection_text(t, state));
+/// 顶部模块条：品牌、模块页签与连接状态；整条同时是窗口拖动区。
+fn app_bar(t: &RattuneTokens, state: &AppState, leading: f32) -> El {
+    let mut bar = row()
+        .w_full()
+        .h(t.size.tab_bar + 8.0)
+        .pl(leading.max(0.0) + t.space.lg)
+        .pr(t.space.lg)
+        .gap(t.space.lg)
+        .center_y()
+        .window_drag()
+        .role("toolbar")
+        .label("文明战旗管理平台")
+        .child(text("文明战旗").font(t.text.title).color(t.color.text));
     for module in Module::ALL {
         let active = state.module() == module;
-        rail = rail.child(
-            navigation::row_surface(active, move |host: &mut RattuneAppHost<AppState>| {
-                host.state.dispatch_app(AppAction::SwitchModule(module));
-            })
-            .role("tab")
-            .a11y_selected(active)
-            .key(format!("module-{}", module.key()))
-            .child(text(module.label()).font(t.text.body).color(if active {
-                t.color.accent
-            } else {
-                t.color.text
-            })),
+        bar = bar.child(
+            controls::tab(
+                module.label(),
+                active,
+                RattuneTabStyle::Compact,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    host.state.dispatch_app(AppAction::SwitchModule(module));
+                },
+            )
+            .key(format!("module-{}", module.key())),
         );
     }
-    rail.child(col().grow(1.0)).child(
-        text("数据分析与内容浏览")
-            .font(t.text.label)
-            .color(t.color.muted),
-    )
-}
-
-fn module_bar(t: &RattuneTokens, state: &AppState) -> El {
-    col()
-        .w_full()
-        .padding(t.space.md)
-        .gap(t.space.sm)
-        .fill(t.color.surface)
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .child(
-                    text("文明战旗管理平台")
-                        .font(t.text.title)
-                        .color(t.color.text),
-                )
-                .child(col().grow(1.0))
-                .child(connection_text(t, state)),
-        )
-        .child(controls::tab_bar(
-            RattuneTabStyle::Fill,
-            Module::ALL
-                .into_iter()
-                .map(|module| {
-                    let active = state.module() == module;
-                    controls::RattuneTabItem::new(
-                        module.label(),
-                        active,
-                        move |host: &mut RattuneAppHost<AppState>| {
-                            host.state.dispatch_app(AppAction::SwitchModule(module));
-                        },
-                    )
-                })
-                .collect(),
-        ))
+    bar = bar.child(col().grow(1.0)).child(connection_text(t, state));
+    paint_surface(bar, t)
 }
 
 fn connection_text(t: &RattuneTokens, state: &AppState) -> El {
