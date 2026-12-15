@@ -435,7 +435,10 @@ func _hide_notice() -> void:
 
 
 func _refresh() -> void:
-	_detail.reset()
+	if GameStore.view.is_empty() or not GameStore.hero_pick.is_empty():
+		_detail.reset()
+	else:
+		_detail.hide_panel()
 	# 选英雄阶段尚未进入对局视图：只刷新覆盖层，不构建首局引导或招募提示。
 	if not GameStore.hero_pick.is_empty():
 		_bind_hero_pick()

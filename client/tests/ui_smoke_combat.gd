@@ -36,6 +36,7 @@ func _ready() -> void:
 	await _check_fx_local_scaled()
 	await _check_death_fades_after_strike()
 	await _check_flash_after_card_free()
+	await _check_detail_survives_refresh()
 	await _check_fixed_slots()
 	_finish()
 
@@ -497,6 +498,62 @@ func _check_flash_after_card_free() -> void:
 		fx._flashes.is_empty() and fx._punches.is_empty(),
 		"阵亡卡释放后闪光与受击条目应被丢弃",
 	)
+	instance.queue_free()
+	await get_tree().process_frame
+	_reset_store()
+
+
+## 战斗中和战斗结束回到棋盘后，公共摘要刷新不应让卡牌详情失效。
+func _check_detail_survives_refresh() -> void:
+	var instance := await _combat_instance("2030-01-01T00:00:00Z")
+	if instance == null:
+		_reset_store()
+		return
+	var detail: Control = instance.find_child("MinionDetailPanel", true, false)
+	var combat_card := _combat_card(instance, "mi_0")
+	_expect(detail != null and combat_card != null, "战斗视图应有详情面板与随从卡")
+	if detail != null and combat_card != null:
+		await _hover(instance, combat_card, combat_card.size / 2)
+		_expect(detail.is_visible_in_tree(), "战斗卡首次悬停应显示详情")
+		var view: Dictionary = GameStore.view.duplicate(true)
+		view["players"][1]["hp"] = int(view["players"][1]["hp"]) - 1
+		GameStore.view = view
+		GameStore.view_changed.emit()
+		await get_tree().process_frame
+		await _push_motion(instance, Vector2(-40, -40))
+		await _hover(instance, combat_card, combat_card.size / 2)
+		_expect(
+			detail.is_visible_in_tree(),
+			"战斗阶段公共摘要刷新后，复用的战斗卡仍应显示详情",
+		)
+
+	GameStore.phase = Protocol.PHASE_RECRUIT
+	GameStore.turn = 4
+	var recruit: Dictionary = FixtureScript.game_view()
+	recruit["phase"] = Protocol.PHASE_RECRUIT
+	recruit["turn"] = 4
+	GameStore.view = recruit
+	_clear_combat()
+	GameStore.view_changed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var board_card: Control = instance.find_child("BoardMinion0", true, false)
+	_expect(detail != null and board_card != null, "回到招募后应有棋盘随从卡")
+	if detail != null and board_card != null:
+		await _push_motion(instance, Vector2(-40, -40))
+		await _hover(instance, board_card, board_card.size / 2)
+		_expect(detail.is_visible_in_tree(), "战斗结束后棋盘卡应立即可看详情")
+		var updated: Dictionary = GameStore.view.duplicate(true)
+		updated["players"][1]["hp"] = int(updated["players"][1]["hp"]) - 1
+		GameStore.view = updated
+		GameStore.view_changed.emit()
+		await get_tree().process_frame
+		await _push_motion(instance, Vector2(-40, -40))
+		await _hover(instance, board_card, board_card.size / 2)
+		_expect(
+			detail.is_visible_in_tree(),
+			"战斗结束后的公共摘要刷新不应丢失棋盘卡详情",
+		)
 	instance.queue_free()
 	await get_tree().process_frame
 	_reset_store()

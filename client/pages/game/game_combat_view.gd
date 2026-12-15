@@ -402,9 +402,9 @@ func _reconcile_row(row: HFlowContainer, minions: Array) -> void:
 		if panel == null:
 			panel = BoardCardFace.build_card(minion, int(minion.get("index", 0)))
 			panel.set_meta("minion_id", minion_id)
-			if detail != null:
-				detail.track(panel, {"detail_kind": "minion", "minion": minion})
 			row.add_child(panel)
+		if detail != null:
+			detail.track(panel, {"detail_kind": "minion", "minion": minion})
 		BoardCardFace.set_stats(
 			panel,
 			str(int(minion.get("attack", 0))),
