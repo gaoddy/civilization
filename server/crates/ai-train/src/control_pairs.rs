@@ -38,13 +38,14 @@ const ORDER_TRIES: usize = 4;
 /// 棋盘容量，顺序对照要求能容纳新打出的两张随从。
 const MAX_BOARD: usize = 7;
 
-/// 近期新机制涉及的商店随从：进击（19 张）与头足纲（5 张，`giant-squid` 同属进击）。
+/// 近期新机制涉及的已启用商店随从：进击（13 张）与头足纲（5 张，`giant-squid` 同属进击）。
 ///
 /// 生成时按轮转强制放入对照，保证覆盖；效果牌 `disarm`（移除关键词）需要打出流程，
-/// 不在棋盘替换对照内。
-pub const NEW_MECHANIC_MINIONS: [&str; 23] = [
+/// 不在棋盘替换对照内。只列 `enabled` 的卡：首版收缩后未启用的进击随从
+/// （`crocodile-king`、`robot-dog`、`steam-locomotive`、`viking-warrior`、`virus-king`、
+/// `war-elephant`）不在对局卡池里，强制放进对照会产出对局中不可能出现的棋盘。
+pub const NEW_MECHANIC_MINIONS: [&str; 17] = [
     "bacteria-king",
-    "crocodile-king",
     "giant-squid",
     "locust",
     "parasitic-wasp",
@@ -52,15 +53,10 @@ pub const NEW_MECHANIC_MINIONS: [&str; 23] = [
     "penguin",
     "plant-photosynthesis",
     "python",
-    "robot-dog",
     "salmon",
     "shiitake",
     "staghorn-coral",
-    "steam-locomotive",
     "trypanosome",
-    "viking-warrior",
-    "virus-king",
-    "war-elephant",
     "whale-shark",
     "cuttlefish",
     "nautilus-juvenile",
