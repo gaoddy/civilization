@@ -926,7 +926,7 @@ def stat_total_errors(doc):
 
 
 def skill_count_errors(doc, skill_map):
-    """随从技能数量上限与无技能工具卡约束。"""
+    """随从技能数量上限与无技能工具卡约束；容器技能不占数量名额。"""
     label = card_label(doc)
     skills = card_skills(doc)
     if not skills:
@@ -935,19 +935,43 @@ def skill_count_errors(doc, skill_map):
         if doc.get("taxon") in CRAFT_TOOL_TAXA:
             return []
         return [f"{label}: 无技能随从只允许造物工具卡"]
+    counted = [sid for sid in skills
+               if (skill_map.get(sid) or {}).get("kind") != "holder"]
     level = doc.get("level")
     errors = []
-    if level in (1, 2) and len(skills) > 2:
-        errors.append(f"{label}: {level} 星最多 2 个技能，实为 {len(skills)} 个")
-    elif level in (3, 4) and len(skills) > 2:
-        errors.append(f"{label}: {level} 星最多 2 个技能，实为 {len(skills)} 个")
+    if level in (1, 2) and len(counted) > 2:
+        errors.append(f"{label}: {level} 星最多 2 个技能（不含容器），实为 {len(counted)} 个")
+    elif level in (3, 4) and len(counted) > 2:
+        errors.append(f"{label}: {level} 星最多 2 个技能（不含容器），实为 {len(counted)} 个")
     elif level in (5, 6, 7):
-        if len(skills) > 3:
-            errors.append(f"{label}: {level} 星最多 3 个技能，实为 {len(skills)} 个")
-        keywords = [sid for sid in skills
+        if len(counted) > 3:
+            errors.append(f"{label}: {level} 星最多 3 个技能（不含容器），实为 {len(counted)} 个")
+        keywords = [sid for sid in counted
                     if (skill_map.get(sid) or {}).get("keyword")]
         if len(keywords) > 2:
             errors.append(f"{label}: {level} 星最多 2 个登记关键词，实为 {len(keywords)} 个")
+    return errors
+
+
+def holder_errors(cards, skill_map):
+    """容器技能只允许随从卡，必须排在首位，且至少带 2 个被持有技能。"""
+    errors = []
+    for doc in cards:
+        skills = card_skills(doc)
+        holders = [i for i, sid in enumerate(skills)
+                   if (skill_map.get(sid) or {}).get("kind") == "holder"]
+        if not holders:
+            continue
+        label = card_label(doc)
+        if doc.get("card_type") != "minion":
+            errors.append(f"{label}: 容器技能只允许随从卡")
+            continue
+        if len(holders) > 1:
+            errors.append(f"{label}: 最多 1 个容器技能，实为 {len(holders)} 个")
+        if holders[0] != 0:
+            errors.append(f"{label}: 容器技能必须排在 skills 最前")
+        if len(skills) - holders[0] - 1 < 2:
+            errors.append(f"{label}: 容器技能后至少需要 2 个被持有技能")
     return errors
 
 
@@ -1637,7 +1661,12 @@ def check_skills():
         unknown = set(skill) - set(SKILL_FIELDS) - SKILL_OPTIONAL_FIELDS - {"_file"}
         if unknown:
             fail(f"{name}: 未知字段 {sorted(unknown)}")
+        if "kind" in skill and skill["kind"] != "holder":
+            fail(f"{name}: kind 只允许 holder")
         if skill.get("kind") == "holder":
+            for field in ("template", "keyword", "cost", "uses_per_turn", "text_golden"):
+                if field in skill:
+                    fail(f"{name}: 容器技能不得有 {field}")
             text = str(skill.get("text") or "")
             skill["_rendered_text"] = text
             skill["_rendered_effects"] = "[]"
@@ -1954,6 +1983,9 @@ def check_cards(skill_map):
             fail(message)
     minions = [c for c in raw if c["card_type"] == "minion"]
     effects = [c for c in raw if c["card_type"] == "effect"]
+
+    for message in holder_errors(raw, skill_map):
+        fail(message)
 
     skillless = [c for c in minions if not card_skills(c) and c.get("in_shop_pool", False)]
     if len(skillless) != 1:

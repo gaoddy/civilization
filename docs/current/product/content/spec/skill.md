@@ -29,10 +29,11 @@
 | --- | --- | --- | --- |
 | `id` | 是 | `^[a-z][a-z0-9-]*$` | 技能命名空间内唯一；必须等于文件名 |
 | `name` | 条件必填 | 自由 | 显示名；被效果牌引用或属于主动技能的技能必填，普通随从技能可省略；运行时由文本表 `skill.<id>.name` 承载 |
+| `kind` | 否 | `holder` | 容器技能标记；容器技能不展开模板，只提供文案，数据规则见 §2.5 |
 | `keyword` | 否 | 16 个常驻关键词与 5 个专属词的英文 id（含层数：`breed N`、`assemble N`、`armor N`） | 该技能使携带者登记的关键词；赋予他人关键词的效果不填。取值见[关键词与机制](../../rules/keywords-and-mechanics.md) §1 |
-| `text` | 否 | 自由 | 文案覆盖；不填时由模板渲染，填写后优先于模板渲染。运行时由文本表 `skill.<id>.text` 承载 |
+| `text` | 条件必填 | 自由 | 文案覆盖；不填时由模板渲染，填写后优先于模板渲染；容器技能必填。运行时由文本表 `skill.<id>.text` 承载 |
 | `text_golden` | 否 | 自由 | 金色文案覆盖；不填时由模板的 `text_golden` 或按模板文案自动翻倍数字参数。运行时由文本表 `skill.<id>.text.golden` 承载，与普通文案相同时不生成该键 |
-| `template` | 是 | `模板 id(参数=值, ...)`，多个模板以 `；` 分隔 | 模板调用；参数只绑定到同一条模板。语法见 §2.1 |
+| `template` | 条件必填 | `模板 id(参数=值, ...)`，多个模板以 `；` 分隔 | 非容器技能必填；模板调用，参数只绑定到同一条模板，容器技能不得填写。语法见 §2.1 |
 | `absorb_duration` | 条件必填 | `permanent` / `combat` | 仅 `keyword: absorb` 必填；吸收得到的属性、关键词与亡语的时长 |
 | `absorb_full` | 条件必填 | `true` / `false` | 仅 `keyword: absorb` 必填；是否完全吸收 |
 | `absorb_adjacent` | 条件必填 | `true` / `false` | 仅 `keyword: absorb` 必填；是否吸收相邻友方离场 |
@@ -111,6 +112,16 @@ OnAllyKill|Decompose|self|basis=pre_kill,duration=permanent
 
 对应卡面文本分别为「分解：本随从击杀随从后，获得其原始生命值」「分解：友方随从死亡后，本回合获得其战斗开始时的生命值」「分解：友方随从击杀敌方随从后，获得其被击杀前的生命值」。
 
+### 2.5 容器技能（holder）
+
+`kind: holder` 标记容器技能：它本身不展开为效果，只提供卡面文案；携带它的卡牌在 `skills` 中把它排在最前，其后的技能是该卡的**被持有技能**。
+
+- **卡牌约束**：容器技能只允许随从卡；一张卡最多 1 个容器技能；容器技能必须排在 `skills` 第一位；容器之后至少 2 个被持有技能。
+- **字段约束**：容器技能只写 `id`、`name`、`kind`、`text`，不写 `template`、`keyword`、`cost`、`uses_per_turn`、`text_golden` 与吸收参数。
+- **技能名额**：容器技能不占[卡牌规范](card.md)的随从技能数量名额；被持有技能仍按星级上限计数，登记关键词仍受 2 个上限约束。
+- **结算**：回合开始时，手牌中的容器卡随机选择一个被持有技能作为本回合的显性技能；置入战场时只结算显性技能，其余被持有技能不结算。规则见[关键词与机制](../../rules/keywords-and-mechanics.md) §4。
+- **视图**：本回合显性技能通过 `dualitySkill` 下发，没有容器技能时为 `null`。
+
 ## 3. 引用与渲染
 
 ### 3.1 卡牌
@@ -149,21 +160,22 @@ python3 scripts/validate_docs.py
 
 技能相关校验覆盖：
 
-1. 技能文档 594 份，`id` 等于文件名且在技能命名空间内唯一；
+1. 技能文档 608 份，`id` 等于文件名且在技能命名空间内唯一；
 2. 技能属性表与 front matter 一致；
 3. 主动技能必须有 `name`，`cost` 与 `uses_per_turn` 成对出现且取值在 0–3 / 1–2 内；
 4. 每张效果牌至少引用 1 个技能；全池恰好 1 张无技能随从（`einstein-fridge`）的 `skills` 为空且 `## 效果` 为「无」；
 5. 卡牌 `## 效果` 与所引用技能 `text` 按顺序拼接的结果一致；
 6. 卡牌属性表的「技能」「关键词」行与 front matter、技能 `keyword` 一致；主动技能的属性表含「费用」「每回合次数」两行；
 7. 英雄卡恰好 51 张，每张英雄卡都有同 id 的同名随从卡且 `name` / `categories` 一致，`skills` 各自维护、不比较；英雄卡引用的技能不得登记 `keyword`，且必须符合主动/被动语义：有 `cost` 的技能只能有 `OnActivate` 触发，无 `cost` 的技能只能有光环、首次刷新、战斗开始或回合开始等被动触发；随从与效果牌不得再有 `is_hero`；卡牌不得残留旧版独立的技能字段或小节；
-8. 每个技能都有 `template` 字段；模板文档存在、参数名已声明、取值在域内、必填参数齐全；模板展开后的 DSL 按[关键词与机制](../../rules/keywords-and-mechanics.md) §9.4 校验：段数 3–4 段、触发与动作原语在白名单内、选择器合法（筛选值为英文 id、分类节点合法、玩法 id 合法）、`duration` 取值合法、参数写作 `key=value`；`timesIf` 使用「键:值:次数」；`Decompose` 必须带 `basis` 与 `duration`；`OnKill` / `OnAllyKill` 在触发白名单内；
+8. 每个非容器技能都有 `template` 字段；模板文档存在、参数名已声明、取值在域内、必填参数齐全；模板展开后的 DSL 按[关键词与机制](../../rules/keywords-and-mechanics.md) §9.4 校验：段数 3–4 段、触发与动作原语在白名单内、选择器合法（筛选值为英文 id、分类节点合法、玩法 id 合法）、`duration` 取值合法、参数写作 `key=value`；`timesIf` 使用「键:值:次数」；`Decompose` 必须带 `basis` 与 `duration`；`OnKill` / `OnAllyKill` 在触发白名单内；
 9. 技能文本的固定前缀与触发时机一致：「战吼」对应 `OnPlay`、「亡语」对应 `OnDeath`、「进击」对应 `OnAttack`、「战斗开始时」对应 `OnCombatStart`、「回合开始时」对应 `OnTurnStart`、「每回合首次刷新时」对应 `OnFirstRefresh`、「每当」对应事件类触发、「分解：」对应 `OnKill` / `OnFriendlyDeath` / `OnAllyKill`、`你的…随从获得` 句式对应 `Aura`、「若你控制」对应 `ConditionalAura`；登记 `battlecry` 的技能，其 `OnPlay` 效果不得使用敌方选择器；
 10. 卡牌分类字段按[卡牌规范](card.md) §1.1 校验：`categories` 至少 1 条 `play:`、玩法取值不含 `neutral`、条目与顺序合法、`prey:` / `host:` 只允许生物卡；`taxon` 为分类树叶子；英雄与同 id 随从的 `categories` 一致；
 11. 专属关键词按玩法与分类校验：`decompose` 仅 play 命中真菌界/细菌域、`assemble` 仅 play 命中机械（含造物六类工具卡）、`sow` 仅 play 命中植物界、`evolve` 仅生物卡；
 12. 派生小节由 `python3 scripts/render_docs.py --check` 校验：技能 `## 属性` 的派生行、技能与卡牌的 `## 效果` 无漂移；`make data-check` 已包含这一步。
 13. `OnActivate` 有两个可达入口：英雄通过 `UseHeroPower` 结算英雄卡 `skills` 中的主动技能，棋盘随从通过 `UseMinionAbility` 结算该随从卡 `skills` 中的主动技能；随从入口要求技能属于该随从卡且为主动技能。随从引用 `OnPlayEffect`（效果牌入口）仍不可达，校验器直接报错。
+14. 容器技能按 §2.5 校验：只允许随从卡、最多 1 个、必须位于 `skills` 首位、之后至少 2 个被持有技能；容器技能不得带 `template` / `keyword` / `cost` / `uses_per_turn` / `text_golden`；容器技能不占随从技能数量名额，被持有技能仍受上限约束。
 
-期望：输出包含 `随从 503 张、效果牌 165 张、技能 600 个、英雄卡 51 张，校验通过`，退出码 0；否则逐条打印违规并以退出码 1 结束。
+期望：输出包含 `随从 506 张、效果牌 168 张、技能 608 个、英雄卡 51 张，校验通过`，退出码 0；否则逐条打印违规并以退出码 1 结束。
 
 模板渲染、`effects` 解析与校验函数有独立单元测试，改动校验逻辑后运行：
 

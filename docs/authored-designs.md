@@ -11,13 +11,13 @@
 | 七下西洋 | 技能 | `seven-voyages` | `3d0aa079` | [技能](current/product/content/entities/skills/seven-voyages.md) |
 | 远洋贸易 | 技能 | `navigation-master` | `4d4ce839` | [技能](current/product/content/entities/skills/navigation-master.md) |
 
-设计要点：以航程为核心的经济英雄。启航把金币换成商店信息，七下西洋把 3 金换成一段 1–7 回合的长线收益，远洋贸易提供每回合 2 金的被动收入；三者构成「信息—投资—兑现」的节奏链。详细口径见各实体文档的 `## 设计说明`。
+设计要点：以航程为核心的经济英雄。启航每回合一次免费刷新，把信息换成节奏；七下西洋把 3 金换成一段 1–7 回合的长线收益；远洋贸易提供每回合 2 金的被动收入。三者构成「信息—投资—兑现」的节奏链。详细口径见各实体文档的 `## 设计说明`。
 
 ## 波粒二象性
 
 | 设计 | 类型 | id | 落库提交 | 实体 |
 | --- | --- | --- | --- | --- |
-| 波粒二象性 | 机制与容器技能 | `wave-particle-duality` | `23939391` | [二象性](current/product/content/entities/skills/wave-particle-duality.md) |
+| 波粒二象性 | 机制与容器技能 | `wave-particle-duality` | `23939391` | [波粒二象性](current/product/content/entities/skills/wave-particle-duality.md) |
 | 观测者 | 卡牌（机制载体） | `observer` | `23939391` | [观测者](current/product/content/entities/cards/observer.md) |
 
 设计要点：卡牌在手牌中持有多个技能，每个回合开始时随机选一个作为本回合的显性技能，置入战场时只保留选中项。观测者以[动量守恒](current/product/content/entities/skills/galileo-inertia.md)与[守势](current/product/content/entities/skills/battlecry-friendly-taunt.md)作为两个显性技能，对应观测方式决定呈现波动性或粒子性。配套技能不单列，随机制整体登记。

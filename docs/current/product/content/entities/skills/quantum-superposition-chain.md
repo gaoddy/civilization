@@ -1,11 +1,11 @@
 ---
 id: quantum-superposition-chain
-name: 波粒二象性
+name: 量子分身
 keyword: deathrattle
 template: on-death-summon(token=quantum-clone,count=2)
 ---
 
-# 波粒二象性
+# 量子分身
 
 ## 属性
 

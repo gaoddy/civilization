@@ -6280,7 +6280,7 @@
     "uses_per_turn": null
   },
   {
-    "cost": 1,
+    "cost": 0,
     "effects": [
       {
         "op": "refresh_shop",

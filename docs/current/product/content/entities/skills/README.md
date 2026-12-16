@@ -456,7 +456,7 @@
 | [salvage-machine](salvage-machine.md) | 无 | 零件回收：死亡时获得一张随机机械随从牌 | 1 |
 | [secondhand-market](secondhand-market.md) | 无 | 每当你出售随从，获得 8 金 | 1 |
 | [self-replicate](self-replicate.md) | 无 | 每当本随从击杀随从，召唤一个 5/8 的复制子体 | 1 |
-| [seven-voyages](seven-voyages.md) | 无 | 随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账。 | 0 |
+| [seven-voyages](seven-voyages.md) | 无 | 随机确定航程 n（1 至 7）。此后每个航行回合结束时按当回合战绩结算：胜利或平局取棋盘占位数与空位数中的较大者，失败取较小者，累计至航程结束；航程结束后的招募阶段开始时，累计金币一次性到账 | 0 |
 | [shadow-assassin](shadow-assassin.md) | 无 | 摧毁攻击力最低的敌方随从 | 1 |
 | [shakespeare-drama](shakespeare-drama.md) | battlecry | 战吼：使一个友方随从获得嘲讽 | 1 |
 | [shakespeare-stage](shakespeare-stage.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 1 |

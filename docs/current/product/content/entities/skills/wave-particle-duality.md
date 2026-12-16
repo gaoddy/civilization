@@ -1,11 +1,11 @@
 ---
 id: wave-particle-duality
-name: 二象性
+name: 波粒二象性
 kind: holder
 text: 波粒二象性：置入手牌后，回合开始时随机选择一个被持有技能；置入战场时只保留当回合选中的技能
 ---
 
-# 二象性
+# 波粒二象性
 
 ## 属性
 

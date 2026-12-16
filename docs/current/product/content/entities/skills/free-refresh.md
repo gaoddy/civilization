@@ -2,7 +2,7 @@
 id: free-refresh
 name: 启航
 template: activate-refresh-shop-free-again
-cost: 1
+cost: 0
 uses_per_turn: 1
 ---
 
@@ -15,7 +15,7 @@ uses_per_turn: 1
 | id | free-refresh |
 | 关键词 | 无 |
 | 模板 | activate-refresh-shop-free-again |
-| 费用 | 1 |
+| 费用 | 0 |
 | 每回合次数 | 1 |
 
 ## 效果
@@ -24,8 +24,8 @@ uses_per_turn: 1
 
 ## 设计说明
 
-定位：把 1 金换成商店信息，不产生额外随从。
-口径：本次刷新不扣刷新费，商店槽位按正常规则重抽。
+定位：每回合一次免费刷新，把信息换成节奏，不产生额外随从。
+口径：费用为 0；每回合只能使用 1 次；商店槽位按正常规则重抽，与手动刷新共用本回合首次刷新闸门。
 
 ## 科普背书
 

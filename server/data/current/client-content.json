@@ -23974,7 +23974,7 @@
       "uses_per_turn": null
     },
     {
-      "cost": 1,
+      "cost": 0,
       "effects": [
         {
           "op": "refresh_shop",
@@ -33956,5 +33956,5 @@
       "machine"
     ]
   },
-  "version": "ba7cf31196c42463"
+  "version": "dab787f32d23e26b"
 }
