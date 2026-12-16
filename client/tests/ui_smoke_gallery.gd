@@ -72,7 +72,10 @@ func _check_lobby_page() -> void:
 	_expect(instance.find_child("GalleryCategoryPanel", true, false) == null, "图鉴不应再有手机分类面板")
 	_expect(instance.find_child("GallerySubtitle", true, false) == null, "头部不应有副标题")
 	var count: Node = instance.find_child("GalleryCount", true, false)
-	_expect(count != null and count.text.contains("668"), "头部应显示结果计数 668")
+	_expect(
+		count != null and count.text.contains(str(_cards_total())),
+		"头部应显示结果计数 %d" % _cards_total(),
+	)
 	for node_name: Variant in ["GalleryEraSelect", "GalleryPlaySelect", "GalleryKindSelect"]:
 		var select := instance.find_child(node_name, true, false) as Button
 		_expect(select != null and select.text.contains("全部"), "筛选下拉缺少初始值：%s" % node_name)
@@ -117,8 +120,8 @@ func _check_lobby_page() -> void:
 				"头部控件默认不带引导流光：%s" % node_name,
 			)
 	_expect(
-		_filtered_count(instance) == 668,
-		"大厅图鉴应有 668 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_total(),
+		"大厅图鉴应有 %d 张，实际：%d" % [_cards_total(), _filtered_count(instance)],
 	)
 	var rows: Variant = instance.find_child("GalleryGridRows", true, false) as GridContainer
 	_expect(rows != null, "图鉴网格应有行容器")
@@ -155,14 +158,16 @@ func _check_filters() -> void:
 
 	await _pick(instance, "GalleryEraSelect", "Chapter1")
 	_expect(
-		_filtered_count(instance) == 114,
-		"史前章应有 114 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("prehistoric", "", ""),
+		"史前章应有 %d 张，实际：%d"
+		% [_cards_with("prehistoric", "", ""), _filtered_count(instance)],
 	)
 
 	await _pick(instance, "GalleryEraSelect", "Chapter7")
 	_expect(
-		_filtered_count(instance) == 86,
-		"未来章应有 86 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("future", "", ""),
+		"未来章应有 %d 张，实际：%d"
+		% [_cards_with("future", "", ""), _filtered_count(instance)],
 	)
 	# 未来章下没有鱼纲卡时该分类应禁用。
 	var select := instance.find_child("GalleryPlaySelect", true, false) as Button
@@ -175,19 +180,21 @@ func _check_filters() -> void:
 	if mammal != null:
 		await _push_click(instance, mammal.get_global_rect().get_center())
 	_expect(
-		_filtered_count(instance) == 19,
-		"未来 + 哺乳纲应有 19 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("future", "mammal", ""),
+		"未来 + 哺乳纲应有 %d 张，实际：%d"
+		% [_cards_with("future", "mammal", ""), _filtered_count(instance)],
 	)
 
 	await _pick(instance, "GalleryEraSelect", "ChapterAll")
 	_expect(
-		_filtered_count(instance) == 180,
-		"清除时代后应保留哺乳纲的 180 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("", "mammal", ""),
+		"清除时代后应保留哺乳纲的 %d 张，实际：%d"
+		% [_cards_with("", "mammal", ""), _filtered_count(instance)],
 	)
 	await _pick(instance, "GalleryPlaySelect", "TaxonAll")
 	_expect(
-		_filtered_count(instance) == 668,
-		"清除筛选后应恢复 668 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_total(),
+		"清除筛选后应恢复 %d 张，实际：%d" % [_cards_total(), _filtered_count(instance)],
 	)
 	await _unmount(instance)
 
@@ -199,26 +206,30 @@ func _check_categories_and_kinds() -> void:
 		return
 	await _pick(instance, "GalleryPlaySelect", "TaxonMammal")
 	_expect(
-		_filtered_count(instance) == 180,
-		"哺乳纲应有 180 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("", "mammal", ""),
+		"哺乳纲应有 %d 张，实际：%d"
+		% [_cards_with("", "mammal", ""), _filtered_count(instance)],
 	)
 
 	await _pick(instance, "GalleryKindSelect", "KindMinion")
 	_expect(
-		_filtered_count(instance) == 131,
-		"哺乳纲 + 随从应有 131 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("", "mammal", "minion"),
+		"哺乳纲 + 随从应有 %d 张，实际：%d"
+		% [_cards_with("", "mammal", "minion"), _filtered_count(instance)],
 	)
 	await _pick(instance, "GalleryKindSelect", "KindEffect")
 	_expect(
-		_filtered_count(instance) == 49,
-		"哺乳纲 + 效果应有 49 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("", "mammal", "effect"),
+		"哺乳纲 + 效果应有 %d 张，实际：%d"
+		% [_cards_with("", "mammal", "effect"), _filtered_count(instance)],
 	)
 
 	# 切换顶层分类时二级筛选回到「全部」。
 	await _pick(instance, "GalleryPlaySelect", "TaxonMammal")
 	_expect(
-		_filtered_count(instance) == 180,
-		"哺乳纲顶层应有 180 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("", "mammal", ""),
+		"哺乳纲顶层应有 %d 张，实际：%d"
+		% [_cards_with("", "mammal", ""), _filtered_count(instance)],
 	)
 	var kind_select := instance.find_child("GalleryKindSelect", true, false) as Button
 	_expect(
@@ -228,8 +239,9 @@ func _check_categories_and_kinds() -> void:
 
 	await _pick(instance, "GalleryPlaySelect", "TaxonAll")
 	_expect(
-		_filtered_count(instance) == 668,
-		"清除分类筛选后应恢复 668 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_total(),
+		"清除分类筛选后应恢复 %d 张，实际：%d"
+		% [_cards_total(), _filtered_count(instance)],
 	)
 	await _unmount(instance)
 
@@ -244,8 +256,8 @@ func _check_hero_section() -> void:
 	if mode_hero != null:
 		await _push_click(instance, mode_hero.get_global_rect().get_center())
 	_expect(
-		_filtered_count(instance) == 51,
-		"英雄视图应有 51 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _heroes_total(),
+		"英雄视图应有 %d 张，实际：%d" % [_heroes_total(), _filtered_count(instance)],
 	)
 	var era_select := instance.find_child("GalleryEraSelect", true, false) as Control
 	var kind_select := instance.find_child("GalleryKindSelect", true, false) as Control
@@ -259,13 +271,15 @@ func _check_hero_section() -> void:
 
 	await _pick(instance, "GalleryPlaySelect", "HeroCategoryMammal")
 	_expect(
-		_filtered_count(instance) == 20,
-		"英雄哺乳纲应有 20 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _heroes_with("mammal"),
+		"英雄哺乳纲应有 %d 张，实际：%d"
+		% [_heroes_with("mammal"), _filtered_count(instance)],
 	)
 	await _pick(instance, "GalleryPlaySelect", "HeroCategoryAll")
 	_expect(
-		_filtered_count(instance) == 51,
-		"英雄分类清空后应恢复 51 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _heroes_total(),
+		"英雄分类清空后应恢复 %d 张，实际：%d"
+		% [_heroes_total(), _filtered_count(instance)],
 	)
 
 	var rows: Node = instance.find_child("GalleryGridRows", true, false)
@@ -304,8 +318,9 @@ func _check_hero_section() -> void:
 	if mode_minion != null:
 		await _push_click(instance, mode_minion.get_global_rect().get_center())
 	_expect(
-		_filtered_count(instance) == 668,
-		"切回随从视图应恢复 668 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_total(),
+		"切回随从视图应恢复 %d 张，实际：%d"
+		% [_cards_total(), _filtered_count(instance)],
 	)
 	_expect(era_select != null and era_select.is_visible_in_tree(), "切回随从视图应恢复时代筛选")
 	await _unmount(instance)
@@ -318,8 +333,9 @@ func _check_mode_filters() -> void:
 		return
 	await _pick(instance, "GalleryEraSelect", "Chapter1")
 	_expect(
-		_filtered_count(instance) == 114,
-		"史前章应有 114 张，实际：%d" % _filtered_count(instance),
+		_filtered_count(instance) == _cards_with("prehistoric", "", ""),
+		"史前章应有 %d 张，实际：%d"
+		% [_cards_with("prehistoric", "", ""), _filtered_count(instance)],
 	)
 	var mode_hero := instance.find_child("ModeHero", true, false) as Button
 	var header := instance.find_child("GalleryHeader", true, false) as Control
@@ -327,7 +343,7 @@ func _check_mode_filters() -> void:
 	if mode_hero != null:
 		await _push_click(instance, mode_hero.get_global_rect().get_center())
 	_expect(
-		_filtered_count(instance) == 51,
+		_filtered_count(instance) == _heroes_total(),
 		"英雄视图不受时代筛选影响，实际：%d" % _filtered_count(instance),
 	)
 	_expect(
@@ -338,7 +354,7 @@ func _check_mode_filters() -> void:
 	if mode_minion != null:
 		await _push_click(instance, mode_minion.get_global_rect().get_center())
 	_expect(
-		_filtered_count(instance) == 114,
+		_filtered_count(instance) == _cards_with("prehistoric", "", ""),
 		"切回随从视图应保留史前筛选，实际：%d" % _filtered_count(instance),
 	)
 	await _unmount(instance)
@@ -357,7 +373,10 @@ func _check_empty_hero_pool() -> void:
 		hero != null and not hero.button_pressed,
 		"没有可用英雄时应保持随从视图",
 	)
-	_expect(gallery.call("_filtered_ids").size() == 668, "没有可用英雄时随从视图仍为 668 张")
+	_expect(
+		gallery.call("_filtered_ids").size() == _cards_total(),
+		"没有可用英雄时随从视图仍为 %d 张" % _cards_total(),
+	)
 	gallery.queue_free()
 	await get_tree().process_frame
 
@@ -1030,16 +1049,17 @@ func _check_match_overlay() -> void:
 	_expect(gallery != null, "对局图鉴缺少 CardGallery")
 	if gallery != null:
 		var ids: Array = gallery.get("_ids")
-		_expect(ids.size() == 271, "本局卡池应为 271 张，实际：%d" % ids.size())
+		var pool: Array = _match_pool_ids()
+		_expect(ids.size() == pool.size(), "本局卡池应为 %d 张，实际：%d" % [pool.size(), ids.size()])
 		_expect(ids.has("alan-turing"), "机械玩法卡应在本局卡池")
-		_expect(ids.has("airplane"), "机械玩法工具卡应在本局卡池")
+		_expect(ids.has("archimedes"), "机械玩法卡应在本局卡池")
 		_expect(not ids.has("bruce-lee"), "未启用玩法的哺乳纲卡不应在本局卡池")
 		_expect(not ids.has("ammonite-token"), "本局图鉴不应包含非池卡")
 		_expect(not ids.has("aristotle"), "未启用玩法的爬行纲卡不应在本局卡池")
 
 	_expect(
-		gallery != null and gallery.call("_filtered_ids").size() == 271,
-		"本局图鉴应筛出 271 张",
+		gallery != null and gallery.call("_filtered_ids").size() == _match_pool_ids().size(),
+		"本局图鉴应筛出 %d 张" % _match_pool_ids().size(),
 	)
 	_expect(instance.is_inside_tree(), "打开图鉴不应切换场景")
 	_expect(instance.find_child("ShopSlot0", true, false) != null, "打开图鉴不应丢失对局内容")
@@ -1066,6 +1086,53 @@ func _check_match_overlay() -> void:
 	await _push_key(instance, KEY_ESCAPE)
 	_expect(not overlay.is_visible_in_tree(), "Esc 应收起图鉴")
 	await _unmount(instance)
+
+
+## 从 CardDB 动态取数：启用内容集合决定图鉴数量，避免写死数字随内容变化过期。
+func _cards_total() -> int:
+	return CardDB.cards.size()
+
+
+func _heroes_total() -> int:
+	return CardDB.heroes.size()
+
+
+func _cards_with(era: String, play: String, kind: String) -> int:
+	var total := 0
+	for id: String in CardDB.cards:
+		var entry: Dictionary = CardDB.card(id)
+		if era != "" and str(entry.get("era", "")) != era:
+			continue
+		if kind != "" and str(entry.get("card_type", "")) != kind:
+			continue
+		if play != "" and not CardDB.play_categories(entry).has(play):
+			continue
+		total += 1
+	return total
+
+
+func _heroes_with(play: String) -> int:
+	var total := 0
+	for id: String in CardDB.heroes:
+		var entry: Dictionary = CardDB.hero(id)
+		if play == "" or CardDB.play_categories(entry).has(play):
+			total += 1
+	return total
+
+
+## 本局卡池：按夹具启用玩法复算，口径与对局图鉴覆盖层一致（进池卡且命中玩法）。
+func _match_pool_ids() -> Array:
+	var factions: Array = FixtureScript.view().get("enabledFactions", [])
+	var ids: Array = []
+	for id: String in CardDB.cards:
+		var entry: Dictionary = CardDB.card(id)
+		if not CardDB.in_shop_pool(entry):
+			continue
+		for playstyle: String in CardDB.play_categories(entry):
+			if factions.has(playstyle):
+				ids.append(id)
+				break
+	return ids
 
 
 func _mount_gallery() -> Node:

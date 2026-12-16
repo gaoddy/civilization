@@ -238,7 +238,7 @@ mod tests {
         let card = catalog
             .cards
             .values()
-            .find(|card| card.in_shop_pool && card.attack.is_some())
+            .find(|card| card.in_shop_pool && card.enabled && card.attack.is_some())
             .expect("商店随从")
             .id
             .clone();

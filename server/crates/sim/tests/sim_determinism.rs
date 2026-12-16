@@ -305,6 +305,10 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-16 第四十八次重定：战斗内永久属性（分解、复苏、吞噬等）随战斗写回
 /// 持久棋盘，后续战斗数值与机器人路径改变，20 局最终哈希按实测重定，
 /// `games[]` 明细同步重生成。
+///
+/// 2026-12-16 第四十九次重定：卡牌与英雄启用开关落地并收缩上线子集，英雄候选
+/// 取消玩法过滤，1 星份数 16→15，卡池与机器人路径改变，20 局最终哈希按实测重定，
+/// `games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

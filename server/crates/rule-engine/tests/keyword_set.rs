@@ -71,6 +71,7 @@ fn base_keywords_falls_back_for_directly_inserted_card() {
             id: "fallback-card".to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: Vec::new(),

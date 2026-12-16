@@ -868,6 +868,7 @@ fn board_value(args: &[String]) -> Result<(), String> {
         "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
+        "enabled_catalog_hash": ai_core::enabled_catalog_hash(&catalog),
         "obs_dim": ai_core::OBS_DIM,
         "hidden": cfg.hidden,
         "layers": cfg.layers,
@@ -1394,6 +1395,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
+        "enabled_catalog_hash": ai_core::enabled_catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
         "hidden": cfg.model.hidden,
         "layers": cfg.model.layers,
@@ -1965,6 +1967,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         "strategy_version": version.to_string(),
         "weights_version": ai_model::WEIGHTS_VERSION,
         "catalog_hash": ai_core::catalog_hash(&catalog),
+        "enabled_catalog_hash": ai_core::enabled_catalog_hash(&catalog),
         "obs_dim": cfg.model.obs_dim,
         "hidden": cfg.model.hidden,
         "layers": cfg.model.layers,
@@ -3242,6 +3245,7 @@ mod tests {
             .find(|card| {
                 card.card_type == rule_engine::data::CardType::Minion
                     && card.in_shop_pool
+                    && card.enabled
                     && facts
                         .get(&card.id)
                         .is_some_and(|fact| fact.value.abs() > 0.0)

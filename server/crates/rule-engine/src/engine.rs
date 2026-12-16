@@ -614,7 +614,7 @@ fn playstyle_set(playstyles: [Playstyle; 5]) -> BTreeSet<Playstyle> {
 fn build_pool(catalog: &Catalog) -> BTreeMap<String, u16> {
     let mut pool = BTreeMap::new();
     for card in catalog.cards.values() {
-        if card.card_type != CardType::Minion || !card.in_shop_pool {
+        if card.card_type != CardType::Minion || !card.in_shop_pool || !card.enabled {
             continue;
         }
         let Some(level_index) = card.level.checked_sub(1).map(usize::from) else {
@@ -625,6 +625,22 @@ fn build_pool(catalog: &Catalog) -> BTreeMap<String, u16> {
         }
     }
     pool
+}
+
+/// 容器卡入手时摇定一次显性技能；非容器卡无变化。
+pub(crate) fn roll_duality_for_minion(
+    catalog: &Catalog,
+    rng: &mut RngStreams,
+    minion: &mut MinionInstance,
+) {
+    let Some(held) = catalog.held_skills(&minion.card_id) else {
+        return;
+    };
+    if held.is_empty() {
+        return;
+    }
+    let choice = held[rng.below(Stream::Effects, held.len() as u64) as usize];
+    minion.duality_choice = Some(choice);
 }
 
 impl Engine {

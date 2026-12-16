@@ -7,7 +7,7 @@ use ai_model::Weights;
 use ai_train::env_full::FullEnv;
 use ai_train::league::{League, PolicyId};
 use rule_engine::candidates::{CANDIDATE_COUNT, SEAT_COUNT, allocate_candidates};
-use rule_engine::data::{Catalog, Playstyle, hero_in_pool};
+use rule_engine::data::{Catalog, Playstyle};
 use rule_engine::playstyles;
 use rule_engine::state::Seat;
 
@@ -149,16 +149,13 @@ fn reference_allocate(
     playstyles: &[Playstyle; 5],
     catalog: &Catalog,
 ) -> BTreeMap<Seat, Vec<String>> {
-    let enabled: BTreeSet<Playstyle> = playstyles.iter().copied().collect();
+    let _ = playstyles;
     let mut heroes: Vec<String> = catalog
         .heroes
         .values()
-        .filter(|hero| hero_in_pool(hero, &enabled))
+        .filter(|hero| hero.enabled)
         .map(|hero| hero.id.clone())
         .collect();
-    if heroes.is_empty() {
-        heroes = catalog.heroes.keys().cloned().collect();
-    }
     heroes.sort();
     reference_shuffle(&mut heroes, seed);
 

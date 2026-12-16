@@ -197,6 +197,7 @@ fn perturb(catalog: &Catalog, sample: &BoardSample, rng: &mut RandomPolicy) -> O
         .filter(|card| {
             card.card_type == CardType::Minion
                 && card.in_shop_pool
+                && card.enabled
                 && card.level == level
                 && card.id != replaced.card_id
         })

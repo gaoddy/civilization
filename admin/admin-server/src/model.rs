@@ -356,6 +356,9 @@ pub struct RunMeta {
     /// 产出与可复用范围所属的卡表指纹。
     #[serde(default)]
     pub catalog_hash: String,
+    /// 本次 run 的启用集合指纹；不参与产物目录分层，只用于分辨启用集合。
+    #[serde(default)]
+    pub enabled_catalog_hash: String,
     pub created_at: String,
     pub commit: String,
     pub repo_root: String,

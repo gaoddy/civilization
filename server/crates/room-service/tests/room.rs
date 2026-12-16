@@ -16,7 +16,7 @@ use protocol::{RoomClosedReason, ServerEnvelope, ServerMessage};
 use room_service::auth::{Session, SessionStore};
 use room_service::clock::{Clock, FixedClock};
 use room_service::room::{ROOM_INVITE_TTL_MS, RoomError, RoomRegistry, SEAT_COUNT, StartPlan};
-use rule_engine::data::{Catalog, Category, CategoryKind, HeroCard, Playstyle, hero_in_pool};
+use rule_engine::data::{Catalog, Category, CategoryKind, HeroCard, Playstyle};
 use rule_engine::state::Phase;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
@@ -87,6 +87,7 @@ fn catalog_with_generic_heroes(hero_ids: &[&str]) -> Catalog {
         .heroes
         .retain(|_, hero| keep_all || hero_ids.contains(&hero.id.as_str()));
     for hero in catalog.heroes.values_mut() {
+        hero.enabled = true;
         make_generic_hero(hero);
     }
     catalog
@@ -1057,34 +1058,31 @@ fn non_lobby_rejects_join_ready_and_leave() {
 }
 
 #[test]
-fn candidates_are_limited_to_enabled_playstyles() {
+fn candidates_only_use_enabled_heroes() {
     let (registry, room_id, _code, players) = ready_room();
-    let room = registry.room(&room_id).expect("房间存在");
-    let enabled: BTreeSet<Playstyle> = room.playstyles.iter().copied().collect();
-    assert_eq!(enabled.len(), 5, "本局应启用 5 个不同玩法");
-
     let plan = prepare(&registry, &room_id, &players[0].player_id);
     let catalog = catalog();
+    let mut seen = BTreeSet::new();
     for seat in 0..SEAT_COUNT as u8 {
         for id in plan.candidates.get(&seat).expect("每个座位都应有候选") {
             let hero = catalog.heroes.get(id).expect("候选必须是卡表中的英雄");
+            assert!(hero.enabled, "候选 {id} 必须是启用英雄");
             assert!(
-                hero_in_pool(hero, &enabled),
-                "候选 {id}（categories={:?}）不在本局启用的玩法内",
-                hero.categories
+                seen.insert(id.clone()),
+                "启用英雄恰好 32 张，候选应互不重复"
             );
         }
     }
+    assert_eq!(
+        seen.len(),
+        SEAT_COUNT * 4,
+        "8 座 × 4 张应覆盖全部 32 位启用英雄"
+    );
 }
 
 #[test]
-fn every_playstyle_yields_non_empty_candidates() {
-    // 13 个玩法都要至少在某个房间的启用集合中出现一次，且该房间的候选非空。
-    // 真实英雄数据中真菌、细菌、原生生物没有直接归属的英雄；任意 5 个玩法
-    // 的组合仍至少包含一个有英雄的玩法，因此候选始终非空。
+fn every_seed_yields_non_empty_enabled_candidates() {
     let catalog = catalog();
-    let all: BTreeSet<Playstyle> = Playstyle::ALL.into_iter().collect();
-    let mut seen = BTreeSet::new();
     for seed in 0..500 {
         let clock = FixedClock::new(1_000_000);
         let mut store = SessionStore::new();
@@ -1101,24 +1099,14 @@ fn every_playstyle_yields_non_empty_candidates() {
             let candidates = plan.candidates.get(&seat).expect("每个座位都有候选");
             assert!(
                 !candidates.is_empty(),
-                "seed {seed}、玩法 {:?} 的座位 {seat} 候选不应为空",
-                room.playstyles
+                "seed {seed} 的座位 {seat} 候选不应为空"
             );
-            let enabled: BTreeSet<Playstyle> = room.playstyles.iter().copied().collect();
             for id in candidates {
                 let hero = catalog.heroes.get(id).expect("候选必须是真实英雄卡");
-                assert!(
-                    hero_in_pool(hero, &enabled),
-                    "候选 {id} 必须命中本局启用玩法"
-                );
+                assert!(hero.enabled, "候选 {id} 必须是启用英雄");
             }
         }
-        seen.extend(room.playstyles);
-        if seen.len() == all.len() {
-            break;
-        }
     }
-    assert_eq!(seen, all, "遍历房间种子应覆盖全部 13 个玩法");
 }
 
 #[test]
@@ -1201,33 +1189,32 @@ fn pool_smaller_than_candidate_count_takes_whole_pool() {
 }
 
 #[test]
-fn empty_filtered_pool_falls_back_to_all_heroes() {
-    // 所有英雄都没有 `play:` 归属：`hero_in_pool` 不命中，过滤后池为空。
+fn disabled_heroes_are_excluded_from_candidates() {
+    // 禁用除两张外的全部英雄：候选只从这两张里取，并允许跨座位重复。
     let mut catalog = catalog();
     for hero in catalog.heroes.values_mut() {
-        hero.categories.clear();
+        hero.enabled = false;
     }
-    let all_heroes: BTreeSet<String> = catalog.heroes.keys().cloned().collect();
+    let enabled = ["adam-smith", "beethoven"];
+    for id in enabled {
+        catalog.heroes.get_mut(id).expect("英雄存在").enabled = true;
+    }
+    let expected: BTreeSet<String> = enabled.iter().map(|id| (*id).to_string()).collect();
 
     let (mut registry, room_id, _code, players) = lobby_room_with(catalog.clone());
     mark_all_ready(&mut registry, &room_id, &players);
     let plan = registry
         .prepare_start(&room_id, &players[0].player_id, &catalog)
         .expect("应能构造开局计划");
-    let mut seen = BTreeSet::new();
     for seat in 0..SEAT_COUNT as u8 {
-        let candidates = plan
-            .candidates
-            .get(&seat)
-            .expect("回退后每个座位都应有候选");
-        assert_eq!(candidates.len(), 4, "回退到全部英雄后每座位仍取 4 张");
-        for id in candidates {
-            assert!(all_heroes.contains(id), "回退候选必须来自全部英雄卡");
-            assert!(seen.insert(id.clone()), "回退后各座位候选应互不重复");
-        }
+        let candidates = plan.candidates.get(&seat).expect("每个座位都应有候选");
+        assert_eq!(candidates.len(), 2, "池小于候选上限时取整个池");
+        assert_eq!(
+            candidates.iter().cloned().collect::<BTreeSet<_>>(),
+            expected,
+            "候选应覆盖全部启用英雄"
+        );
     }
-    assert_eq!(seen.len(), 32, "8 座各 4 张，回退候选共 32 张");
-    assert!(seen.is_subset(&all_heroes), "回退候选必须来自全部英雄卡");
 }
 
 #[test]

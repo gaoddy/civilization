@@ -1,11 +1,11 @@
 //! 开局候选英雄分配。
 //!
-//! 训练与房间服务共用同一套口径：候选只取 [`hero_in_pool`] 通过的英雄，
-//! 洗牌与切段都由对局种子决定，段号即座位号。
+//! 训练与房间服务共用同一套口径：候选只取启用（`enabled`）英雄，
+//! 不再按本局玩法过滤；洗牌与切段都由对局种子决定，段号即座位号。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use crate::data::{Catalog, Playstyle, hero_in_pool};
+use crate::data::{Catalog, Playstyle};
 use crate::state::Seat;
 
 /// 满座人数。
@@ -24,17 +24,13 @@ pub fn allocate_candidates(
     playstyles: &[Playstyle; 5],
     catalog: &Catalog,
 ) -> BTreeMap<Seat, Vec<String>> {
-    let enabled: BTreeSet<Playstyle> = playstyles.iter().copied().collect();
+    let _ = playstyles;
     let mut heroes: Vec<String> = catalog
         .heroes
         .values()
-        .filter(|hero| hero_in_pool(hero, &enabled))
+        .filter(|hero| hero.enabled)
         .map(|hero| hero.id.clone())
         .collect();
-    // 产品兜底：本局玩法过滤后一张英雄都没有时，回退到全部英雄卡。
-    if heroes.is_empty() {
-        heroes = catalog.heroes.keys().cloned().collect();
-    }
     heroes.sort();
     shuffle(&mut heroes, seed);
 

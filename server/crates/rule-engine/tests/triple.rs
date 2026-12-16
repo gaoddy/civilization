@@ -998,6 +998,7 @@ fn add_effect_card(engine: &mut Engine, card_id: &str, skill: SkillId) {
             id: card_id.to_string(),
             card_type: CardType::Effect,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "biology".to_string(),
             categories: Vec::new(),
@@ -1126,6 +1127,7 @@ fn hero_power_summoned_token_forms_triple() {
         "test-hero".to_string(),
         HeroCard {
             id: "test-hero".to_string(),
+            enabled: true,
             categories: Vec::new(),
             skills: vec![skill],
         },

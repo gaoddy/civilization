@@ -104,7 +104,7 @@ fn state_aware_features_resolve_entities() {
     let card_id = catalog
         .cards
         .values()
-        .find(|card| card.in_shop_pool && card.attack.is_some())
+        .find(|card| card.in_shop_pool && card.enabled && card.attack.is_some())
         .expect("有随从卡")
         .id
         .clone();
@@ -155,7 +155,7 @@ fn discover_candidates_carry_their_card_index() {
     let candidates: Vec<String> = catalog
         .cards
         .values()
-        .filter(|card| card.in_shop_pool)
+        .filter(|card| card.in_shop_pool && card.enabled)
         .take(3)
         .map(|card| card.id.clone())
         .collect();
@@ -215,7 +215,7 @@ fn position_and_choice_features_reach_one_at_the_last_legal_value() {
         let candidates: Vec<String> = catalog
             .cards
             .values()
-            .filter(|card| card.in_shop_pool)
+            .filter(|card| card.in_shop_pool && card.enabled)
             .take(count)
             .map(|card| card.id.clone())
             .collect();

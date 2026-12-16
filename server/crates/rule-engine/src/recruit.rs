@@ -231,6 +231,11 @@ fn buy(engine: &Engine, state: &mut GameState, seat: Seat, slot: u8) -> Result<O
         .checked_sub(cost)
         .expect("check_buy 已保证金币足够");
 
+    let mut bought_minion = (card_type == CardType::Minion).then(|| {
+        let mut minion = new_pool_minion(&engine.catalog, instance_id, &card_id, false);
+        crate::engine::roll_duality_for_minion(&engine.catalog, &mut state.rng, &mut minion);
+        minion
+    });
     let player = state
         .players
         .get_mut(usize::from(seat))
@@ -241,12 +246,9 @@ fn buy(engine: &Engine, state: &mut GameState, seat: Seat, slot: u8) -> Result<O
         *shop_slot = None;
     }
     match card_type {
-        CardType::Minion => player.hand.push(HandCard::Minion(new_pool_minion(
-            &engine.catalog,
-            instance_id,
-            &card_id,
-            false,
-        ))),
+        CardType::Minion => player.hand.push(HandCard::Minion(
+            bought_minion.take().expect("随从购买已构造实例"),
+        )),
         CardType::Effect => player.hand.push(HandCard::effect(instance_id, &card_id)),
     }
 
@@ -1640,15 +1642,16 @@ fn choose_discover(
     };
     let instance_id = state.next_instance_id;
     state.next_instance_id = instance_id.saturating_add(1);
-    let player = state
-        .players
-        .get_mut(usize::from(seat))
-        .expect("check_choose_discover 已保证座位存在");
-    let minion = if charged {
+    let mut minion = if charged {
         new_pool_minion(&engine.catalog, instance_id, &card_id, false)
     } else {
         new_minion(&engine.catalog, instance_id, &card_id, false)
     };
+    crate::engine::roll_duality_for_minion(&engine.catalog, &mut state.rng, &mut minion);
+    let player = state
+        .players
+        .get_mut(usize::from(seat))
+        .expect("check_choose_discover 已保证座位存在");
     player.hand.push(HandCard::Minion(minion));
 
     let mut events = vec![GameEvent::CardDiscovered { seat, card_id }];
@@ -1896,7 +1899,7 @@ fn is_eligible(
     pool: &BTreeMap<String, u16>,
     playstyles: &BTreeSet<Playstyle>,
 ) -> bool {
-    if !card.in_shop_pool {
+    if !card.in_shop_pool || !card.enabled {
         return false;
     }
     if card.card_type == CardType::Minion && pool.get(&card.id).copied().unwrap_or(0) == 0 {

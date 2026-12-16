@@ -180,36 +180,29 @@ fn ai_choose_is_deterministic_for_seat() {
 }
 
 #[test]
-fn assign_heroes_filters_by_enabled_playstyles_and_cycles() {
-    use rule_engine::data::{Playstyle, hero_in_pool};
+fn assign_heroes_uses_enabled_heroes_in_id_order() {
+    use rule_engine::data::Playstyle;
     use std::collections::BTreeSet;
 
     let catalog = catalog();
-    // 植物玩法只有少量英雄：过滤后不足 8 张，按 id 升序循环取。
+    // 英雄候选取消玩法过滤：无论本局启用哪些玩法，只从启用英雄里按 id 升序取前 8 张。
     let plant: BTreeSet<Playstyle> = [Playstyle::Plant].into_iter().collect();
-    let heroes = sim::assign_heroes(&catalog, &plant).expect("植物玩法应有可用英雄");
+    let heroes = sim::assign_heroes(&catalog, &plant).expect("应有启用英雄");
     assert_eq!(heroes.len(), 8);
-    let ids: Vec<&str> = heroes.values().map(String::as_str).collect();
-    let mut sorted = ids.clone();
-    sorted.sort_unstable();
-    assert!(
-        sorted.windows(2).any(|pair| pair[0] == pair[1]),
-        "可用英雄不足 8 张时应循环取"
-    );
-    for id in &ids {
-        let hero = catalog.heroes.get(*id).expect("英雄卡应存在");
-        assert!(hero_in_pool(hero, &plant), "{id} 不属于植物玩法卡池");
-    }
-
-    // 哺乳玩法英雄充足：按 id 升序取前 8 张，不重复。
-    let mammal: BTreeSet<Playstyle> = [Playstyle::Mammal].into_iter().collect();
-    let heroes = sim::assign_heroes(&catalog, &mammal).expect("哺乳玩法应有可用英雄");
     let ids: Vec<&str> = heroes.values().map(String::as_str).collect();
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted, "英雄应按 id 升序分配");
     let distinct: BTreeSet<&str> = ids.iter().copied().collect();
-    assert_eq!(distinct.len(), 8, "英雄池足够时每个座位不同");
+    assert_eq!(distinct.len(), 8, "启用英雄充足时每个座位不同");
+    for id in &ids {
+        let hero = catalog.heroes.get(*id).expect("英雄卡应存在");
+        assert!(hero.enabled, "{id} 应为启用英雄");
+    }
+
+    let mammal: BTreeSet<Playstyle> = [Playstyle::Mammal].into_iter().collect();
+    let same = sim::assign_heroes(&catalog, &mammal).expect("应有启用英雄");
+    assert_eq!(same, heroes, "英雄分配不再随本局玩法变化");
 }
 
 fn sample_game_json(seed: u64) -> Value {

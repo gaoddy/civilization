@@ -1352,13 +1352,10 @@ fn write_back_combat_log(catalog: &Catalog, state: &mut GameState, log: &combat:
         if player.hand.len() < catalog.config.hand_slots {
             let instance_id = state.next_instance_id;
             state.next_instance_id = instance_id.saturating_add(1);
+            let mut minion = new_minion(catalog, instance_id, &copy.card_id, copy.golden);
+            crate::engine::roll_duality_for_minion(catalog, &mut state.rng, &mut minion);
             let player = player_mut(state, copy.seat).expect("座位存在已确认");
-            player.hand.push(HandCard::Minion(new_minion(
-                catalog,
-                instance_id,
-                &copy.card_id,
-                copy.golden,
-            )));
+            player.hand.push(HandCard::Minion(minion));
         }
     }
     for recalled in &log.hand_minions {
@@ -1372,6 +1369,7 @@ fn write_back_combat_log(catalog: &Catalog, state: &mut GameState, log: &combat:
             state.next_instance_id = instance_id.saturating_add(1);
             let mut minion = recalled.minion.clone();
             minion.instance_id = instance_id;
+            crate::engine::roll_duality_for_minion(catalog, &mut state.rng, &mut minion);
             let player = player_mut(state, recalled.seat).expect("座位存在已确认");
             player.hand.push(HandCard::Minion(minion));
         }

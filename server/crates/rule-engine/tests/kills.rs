@@ -24,6 +24,7 @@ fn mirror_as_hero(engine: &mut Engine, id: &str) {
         id.to_string(),
         HeroCard {
             id: id.to_string(),
+            enabled: true,
             categories: card.categories,
             skills: card.skills,
         },
@@ -57,6 +58,7 @@ fn add_card(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: categories_for(Playstyle::Mammal),

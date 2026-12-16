@@ -30,6 +30,7 @@ fn card(id: &str, categories: Vec<Category>) -> Card {
         id: id.to_string(),
         card_type: CardType::Minion,
         in_shop_pool: true,
+        enabled: true,
         aura_core: false,
         taxon: "hominidae".to_string(),
         categories,
@@ -190,6 +191,7 @@ fn hero_pool_covers_all_playstyles() {
 #[test]
 fn shop_roll_excludes_unenabled_playstyle() {
     let mut catalog = test_catalog();
+    catalog.cards.get_mut("agi").unwrap().enabled = true;
     add_card(&mut catalog, "on-mammal", vec![play("mammal")]);
     add_card(&mut catalog, "off-bird", vec![play("bird")]);
     let (mut engine, mut state) = setup_with(catalog, ENABLED);
@@ -326,6 +328,7 @@ fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
     ];
 
     let (mut engine, mut state) = setup_with(test_catalog(), no_fish);
+    engine.catalog.cards.get_mut("whisper").unwrap().enabled = true;
     only_first_star(&mut engine);
     state.pool.clear(); // 效果牌不占共享池；清空后随从无份数，候选只剩效果牌。
     let mut saw_mammal = false;
@@ -343,6 +346,7 @@ fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
     assert!(saw_mammal, "启用哺乳纲后对应效果牌可抽");
 
     let (mut engine, mut state) = setup_with(test_catalog(), with_fish);
+    engine.catalog.cards.get_mut("whisper").unwrap().enabled = true;
     only_first_star(&mut engine);
     state.pool.clear();
     let (mut saw_targeted, mut saw_mammal) = (false, false);
@@ -361,6 +365,7 @@ fn targeted_effect_follows_enabled_playstyle_through_shop_roll() {
 #[test]
 fn multi_play_minion_discover_uses_play_association() {
     let mut catalog = test_catalog();
+    catalog.cards.get_mut("agi").unwrap().enabled = true;
     add_card(&mut catalog, "on-mammal", vec![play("mammal")]);
     let (engine, mut state) = setup_with(
         catalog,
@@ -590,6 +595,7 @@ fn token_uses_own_playstyle_and_taxon_defaults() {
             id: "plain-token".to_string(),
             card_type: CardType::Minion,
             in_shop_pool: false,
+            enabled: false,
             aura_core: false,
             taxon: "biology".to_string(),
             categories: Vec::new(),

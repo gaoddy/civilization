@@ -348,6 +348,7 @@ impl Engine {
             .filter(|card| {
                 card.card_type == CardType::Effect
                     && card.in_shop_pool
+                    && card.enabled
                     && card_in_pool(card, &state.enabled_playstyles)
             })
             .filter(|card| !self.card_has_growth_effect(&card.id))

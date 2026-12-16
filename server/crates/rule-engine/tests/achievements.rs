@@ -36,6 +36,7 @@ fn add_skill_card(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: Vec::new(),
@@ -471,6 +472,13 @@ fn education_for_all_grants_effect_immediately_after_combat() {
 #[test]
 fn machines_roar_triggers_when_steam_engine_is_summoned_in_recruit() {
     let (mut engine, mut state) = setup(13);
+    // 启用收缩后 steam-engine 缺省不由商店发放；本用例验证成就链路，手动纳入本局卡池。
+    engine
+        .catalog
+        .cards
+        .get_mut("steam-engine")
+        .unwrap()
+        .enabled = true;
     add_skill_card(
         &mut engine.catalog,
         "summoner",
@@ -504,6 +512,12 @@ fn machines_roar_triggers_when_steam_engine_is_summoned_in_recruit() {
 #[test]
 fn machines_roar_triggers_when_steam_engine_is_summoned_in_combat() {
     let (mut engine, mut state) = setup(14);
+    engine
+        .catalog
+        .cards
+        .get_mut("steam-engine")
+        .unwrap()
+        .enabled = true;
     add_skill_card(
         &mut engine.catalog,
         "mech-bomb",

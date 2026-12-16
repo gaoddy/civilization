@@ -30,6 +30,47 @@ pub fn catalog_hash(catalog: &Catalog) -> String {
     format!("{hash:016x}")
 }
 
+/// 启用集合指纹：只哈希启用（`enabled`）的卡牌、英雄与被它们引用的技能 id。
+///
+/// 与 [`catalog_hash`] 同口径的 FNV-1a；不进产物目录分层，只写入训练 run 元数据，
+/// 用于分辨启用集合不同的 run，同时不触发重训。
+pub fn enabled_catalog_hash(catalog: &Catalog) -> String {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    let mut feed = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        hash ^= 0xff;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    for (id, card) in &catalog.cards {
+        if card.enabled {
+            feed(id.as_bytes());
+        }
+    }
+    for (id, hero) in &catalog.heroes {
+        if hero.enabled {
+            feed(id.as_bytes());
+        }
+    }
+    let mut skills: BTreeSet<&str> = BTreeSet::new();
+    for card in catalog.cards.values().filter(|card| card.enabled) {
+        for skill in &card.skills {
+            skills.insert(catalog.skill(*skill).id.as_str());
+        }
+    }
+    for hero in catalog.heroes.values().filter(|hero| hero.enabled) {
+        for skill in &hero.skills {
+            skills.insert(catalog.skill(*skill).id.as_str());
+        }
+    }
+    for id in skills {
+        feed(id.as_bytes());
+    }
+    format!("{hash:016x}")
+}
+
 /// 目录索引；找不到的 id 一律返回 `-1`。
 ///
 /// 编号按目录的 `BTreeMap` 顺序（即 id 字典序）生成，技能按被引用的 id 排序，

@@ -595,7 +595,11 @@ fn catalog_with_discover_on_play() -> Catalog {
         kind: None,
     });
     for card in catalog.cards.values_mut() {
-        if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {
+        if card.card_type == CardType::Minion
+            && card.level == 1
+            && card.in_shop_pool
+            && card.enabled
+        {
             card.skills.push(skill_id);
         }
     }
@@ -2541,7 +2545,11 @@ fn catalog_with_minion_skills() -> Catalog {
         kind: None,
     });
     for card in catalog.cards.values_mut() {
-        if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {
+        if card.card_type == CardType::Minion
+            && card.level == 1
+            && card.in_shop_pool
+            && card.enabled
+        {
             card.skills = vec![active, passive];
         }
     }
@@ -2561,7 +2569,11 @@ fn catalog_with_targeting_minion_skill() -> Catalog {
         kind: None,
     });
     for card in catalog.cards.values_mut() {
-        if card.card_type == CardType::Minion && card.level == 1 && card.in_shop_pool {
+        if card.card_type == CardType::Minion
+            && card.level == 1
+            && card.in_shop_pool
+            && card.enabled
+        {
             card.skills.push(targeting);
         }
     }

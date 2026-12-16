@@ -235,6 +235,8 @@ pub struct Card {
     pub card_type: CardType,
     /// 是否进入商店卡池、共享牌池与发现；衍生物与生成卡为 `false`（非池随从仍参与三连）。
     pub in_shop_pool: bool,
+    /// 本版本是否上线；只有 `in_shop_pool && enabled` 的卡可被获取。
+    pub enabled: bool,
     pub taxon: String,
     pub categories: Vec<Category>,
     pub subtype: Option<String>,
@@ -253,6 +255,7 @@ pub struct Card {
 pub struct HeroCard {
     pub id: String,
     pub categories: Vec<Category>,
+    pub enabled: bool,
     pub skills: Vec<SkillId>,
 }
 
@@ -267,6 +270,8 @@ struct RawCard {
     card_type: CardType,
     #[serde(default = "default_true")]
     in_shop_pool: bool,
+    #[serde(default)]
+    enabled: bool,
     taxon: String,
     categories: Vec<Category>,
     subtype: Option<String>,
@@ -288,6 +293,8 @@ struct RawHeroCard {
     /// 具名卡清单 A 档标记；英雄与同名随从各自结算。
     #[serde(default)]
     scientist: bool,
+    #[serde(default)]
+    enabled: bool,
     categories: Vec<Category>,
     skills: Vec<String>,
 }
@@ -462,6 +469,7 @@ impl Catalog {
                         id: raw.id,
                         card_type: raw.card_type,
                         in_shop_pool: raw.in_shop_pool,
+                        enabled: raw.enabled,
                         taxon: raw.taxon,
                         categories: raw.categories,
                         subtype: raw.subtype,
@@ -491,6 +499,7 @@ impl Catalog {
                     HeroCard {
                         id: raw.id,
                         categories: raw.categories,
+                        enabled: raw.enabled,
                         skills,
                     },
                 ))

@@ -275,7 +275,7 @@ fn observation_ignores_hidden_state_of_other_seats() {
     let card = catalog
         .cards
         .values()
-        .find(|card| card.in_shop_pool)
+        .find(|card| card.in_shop_pool && card.enabled)
         .expect("卡表应有可购买卡")
         .id
         .clone();
@@ -460,7 +460,7 @@ fn first_minion(catalog: &Catalog) -> String {
     catalog
         .cards
         .values()
-        .find(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+        .find(|card| card.card_type == CardType::Minion && card.in_shop_pool && card.enabled)
         .expect("卡表应有商店池随从")
         .id
         .clone()

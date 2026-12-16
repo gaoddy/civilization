@@ -65,14 +65,17 @@
 //!
 //! 2026-12-16 重定：战斗内永久属性（分解、复苏、吞噬等）随战斗写回持久棋盘，
 //! 后续战斗数值与机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
+//!
+//! 2026-12-16 重定：卡牌与英雄启用开关落地并收缩上线子集，英雄候选取消玩法过滤，
+//! 1 星份数 16→15，卡池构成与机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0xbc38_8c70_3f82_04c5);
-    assert_eq!(seed7.games[0].event_hash, 0xe388_fc14_085b_cca8);
+    assert_eq!(seed7.games[0].final_hash, 0x5c90_9755_4e56_03e1);
+    assert_eq!(seed7.games[0].event_hash, 0xe645_990f_ef75_b3a3);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0xba39_20c8_1ebc_cd8e);
-    assert_eq!(seed11.games[0].event_hash, 0xe0d9_b880_397d_a263);
+    assert_eq!(seed11.games[0].final_hash, 0x4b44_eb46_d200_395b);
+    assert_eq!(seed11.games[0].event_hash, 0xc58b_4b1f_7c00_a29d);
 }

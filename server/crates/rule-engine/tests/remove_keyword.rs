@@ -27,6 +27,7 @@ fn add_effect_minion(catalog: &mut Catalog, id: &str, effects: &str) {
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: Vec::new(),

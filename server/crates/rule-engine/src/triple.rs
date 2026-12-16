@@ -98,6 +98,9 @@ impl Engine {
         upgrade_to_golden(&self.catalog, &mut golden);
         golden.pool_copies = pool_copies;
         golden.instance_id = new_id;
+        if !hand_full {
+            crate::engine::roll_duality_for_minion(&self.catalog, &mut state.rng, &mut golden);
+        }
 
         if hand_full {
             // 兜底：金色留在基底原位置，不进手牌，因此没有「从手牌打出」这一步。
@@ -302,6 +305,7 @@ fn is_discover_candidate(
 ) -> bool {
     card.card_type == CardType::Minion
         && card.in_shop_pool
+        && card.enabled
         && card.level == level
         && card_in_pool(card, enabled_playstyles)
         && pool.get(&card.id).copied().unwrap_or(0) > 0

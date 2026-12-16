@@ -139,6 +139,7 @@ impl Engine {
             .filter(|card| {
                 card.card_type == CardType::Minion
                     && card.in_shop_pool
+                    && card.enabled
                     && card.level == star
                     && card_in_pool(card, &state.enabled_playstyles)
             })
@@ -151,14 +152,11 @@ impl Engine {
         let card_id = candidates[index].to_string();
         let instance_id = state.next_instance_id;
         state.next_instance_id = instance_id.saturating_add(1);
+        let mut minion = new_minion(&self.catalog, instance_id, &card_id, false);
+        crate::engine::roll_duality_for_minion(&self.catalog, &mut state.rng, &mut minion);
         state.players[usize::from(ctx.seat)]
             .hand
-            .push(HandCard::Minion(new_minion(
-                &self.catalog,
-                instance_id,
-                &card_id,
-                false,
-            )));
+            .push(HandCard::Minion(minion));
         self.check_triple(state, ctx.seat)
     }
 
@@ -230,12 +228,11 @@ impl Engine {
             *shop_slot = None;
         }
         match to {
-            Zone::Hand => player.hand.push(HandCard::Minion(new_pool_minion(
-                &self.catalog,
-                card_instance_id,
-                &card_id,
-                false,
-            ))),
+            Zone::Hand => {
+                let mut minion = new_pool_minion(&self.catalog, card_instance_id, &card_id, false);
+                crate::engine::roll_duality_for_minion(&self.catalog, &mut state.rng, &mut minion);
+                player.hand.push(HandCard::Minion(minion));
+            }
             Zone::Board => {
                 state.next_instance_id = instance_id.saturating_add(1);
                 // 新随从进入战场：先登记进化，再结算它自己的战吼与友方入场触发。
@@ -306,6 +303,7 @@ fn is_level_minion(
     catalog.cards.get(card_id).is_some_and(|card| {
         card.card_type == CardType::Minion
             && card.in_shop_pool
+            && card.enabled
             && card.level == star
             && card_in_pool(card, playstyles)
     })
@@ -324,6 +322,7 @@ fn first_eligible(
         .find(|card| {
             card.card_type == CardType::Minion
                 && card.in_shop_pool
+                && card.enabled
                 && card.level == star
                 && pool.get(&card.id).copied().unwrap_or(0) > 0
                 && card_in_pool(card, playstyles)

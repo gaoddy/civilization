@@ -43,6 +43,7 @@ fn add_card_with(
             id: id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: categories_for(playstyle),
@@ -956,13 +957,15 @@ fn combat_state_hash_matches_golden_baseline() {
     // 量子纠缠新增 `entangled_with` / `entangle_stun` 哈希段（默认空也写标记），金标准同步。
     // 波粒二象性新增 `duality_choice` 哈希段（默认空也写标记），金标准同步。
     // 量子链新增 `chain` 属性层与 `chain_with` 链接段，金标准同步。
+    // 卡牌启用开关落地并收缩上线子集、1 星份数 16→15 后共享牌池构成变化，金标准同步；
+    // 战斗行为不变。
     // 行为不变，任何 GameState 字段或随机流消耗顺序变化仍会使该值改变。
     let (engine, mut state) = real_combat_state();
     let outcome = engine.resolve_combat(&mut state).unwrap();
     assert_eq!(outcome.reports.len(), 2);
     assert_eq!(
         format!("{:016x}", state_hash(&state)),
-        "18d0c760e27658c8",
+        "35ff912ae3c225d2",
         "固定场景的 state_hash 金标准"
     );
 }

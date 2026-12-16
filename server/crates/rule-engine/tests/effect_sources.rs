@@ -52,6 +52,7 @@ fn add_combat_card(
             id: card_id.to_string(),
             card_type: CardType::Minion,
             in_shop_pool: true,
+            enabled: true,
             aura_core: false,
             taxon: "hominidae".to_string(),
             categories: categories_for(Playstyle::Mammal),

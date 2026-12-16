@@ -135,7 +135,7 @@ mod tests {
         let card = catalog
             .cards
             .values()
-            .find(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+            .find(|card| card.card_type == CardType::Minion && card.in_shop_pool && card.enabled)
             .expect("卡表里应有商店随从");
         MinionInstance::new(catalog, instance_id, &card.id, false)
     }
@@ -161,6 +161,7 @@ mod tests {
             .find(|card| {
                 card.card_type == CardType::Minion
                     && card.in_shop_pool
+                    && card.enabled
                     && card_has_playstyle(card, Playstyle::Machine) == machine
             })
             .expect("卡表里应有对应玩法商店随从")

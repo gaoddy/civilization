@@ -586,15 +586,12 @@ impl Engine {
         ctx: &EffectCtx,
     ) -> (Option<String>, Vec<SourcedEffect>) {
         match trigger {
-            Trigger::OnPlay | Trigger::OnPlayEffect => {
-                match ctx.source.and_then(|id| board_card_id(state, ctx.seat, id)) {
-                    Some(card_id) => (
-                        Some(card_id.clone()),
-                        self.effects_of_sourced(&card_id, trigger),
-                    ),
-                    None => (None, Vec::new()),
-                }
-            }
+            Trigger::OnPlay | Trigger::OnPlayEffect => match ctx.source {
+                Some(id) => self
+                    .board_minion_effects(state, ctx.seat, id, trigger)
+                    .unwrap_or((None, Vec::new())),
+                None => (None, Vec::new()),
+            },
             Trigger::OnActivate
             | Trigger::OnTurnStart
             | Trigger::OnFirstRefresh
@@ -603,13 +600,9 @@ impl Engine {
             | Trigger::OnSell
             | Trigger::OnCombatWin
             | Trigger::OnCombatLoss => match ctx.source {
-                Some(id) => match board_card_id(state, ctx.seat, id) {
-                    Some(card_id) => (
-                        Some(card_id.clone()),
-                        self.effects_of_sourced(&card_id, trigger),
-                    ),
-                    None => (None, Vec::new()),
-                },
+                Some(id) => self
+                    .board_minion_effects(state, ctx.seat, id, trigger)
+                    .unwrap_or((None, Vec::new())),
                 None => match state
                     .players
                     .get(usize::from(ctx.seat))
@@ -624,6 +617,27 @@ impl Engine {
             },
             _ => (None, Vec::new()),
         }
+    }
+
+    /// 棋盘随从作为来源时的卡牌与技能效果；容器卡只结算显性技能。
+    fn board_minion_effects(
+        &self,
+        state: &GameState,
+        seat: Seat,
+        id: InstanceId,
+        trigger: Trigger,
+    ) -> Option<(Option<String>, Vec<SourcedEffect>)> {
+        let minion = state
+            .players
+            .get(usize::from(seat))?
+            .board
+            .iter()
+            .find(|minion| minion.instance_id == id)?;
+        let effects = match minion.duality_choice {
+            Some(choice) => self.skill_effects_of_sourced(&self.catalog.skill(choice).id, trigger),
+            None => self.effects_of_sourced(&minion.card_id, trigger),
+        };
+        Some((Some(minion.card_id.clone()), effects))
     }
 
     /// 技能或英雄主动效果执行时的来源卡：棋盘随从优先，否则取该座位英雄卡。
@@ -1826,7 +1840,7 @@ impl Engine {
                 .catalog
                 .cards
                 .get(card_id)
-                .is_some_and(|card| card.in_shop_pool)
+                .is_some_and(|card| card.in_shop_pool && card.enabled)
         {
             return Some((card_id.clone(), true));
         }
@@ -2001,17 +2015,25 @@ impl Engine {
 
         let mut entered: Vec<String> = Vec::new();
         for mut copy in copies {
-            let player = &mut state.players[usize::from(ctx.seat)];
             match to {
                 Zone::Hand => {
-                    if player.hand.len() < hand_slots {
+                    let room = state.players[usize::from(ctx.seat)].hand.len() < hand_slots;
+                    if room {
                         let id = state.next_instance_id;
                         state.next_instance_id = id.saturating_add(1);
                         copy.instance_id = id;
-                        player.hand.push(HandCard::Minion(copy));
+                        crate::engine::roll_duality_for_minion(
+                            &self.catalog,
+                            &mut state.rng,
+                            &mut copy,
+                        );
+                        state.players[usize::from(ctx.seat)]
+                            .hand
+                            .push(HandCard::Minion(copy));
                     }
                 }
                 Zone::Board => {
+                    let player = &mut state.players[usize::from(ctx.seat)];
                     if player.board.len() < board_slots {
                         let id = state.next_instance_id;
                         state.next_instance_id = id.saturating_add(1);
@@ -3144,7 +3166,7 @@ impl Engine {
             .values()
             .filter(|card| card.card_type == CardType::Minion)
             .filter(|card| card.id != REWARD_CARD_ID)
-            .filter(|card| card.in_shop_pool)
+            .filter(|card| card.in_shop_pool && card.enabled)
             .filter(|card| {
                 play_categories(&card.categories)
                     .filter_map(Playstyle::from_id)
@@ -3294,7 +3316,7 @@ impl Engine {
             self.catalog
                 .cards
                 .get(card_id)
-                .filter(|card| card.in_shop_pool)?;
+                .filter(|card| card.in_shop_pool && card.enabled)?;
             // 池中无份时不召唤，与招募侧召唤口径一致。
             if !field.record_pool_spend(card_id) {
                 return None;

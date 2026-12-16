@@ -21,16 +21,13 @@ static func card_ids(enabled: Array) -> Array:
 	return out
 
 
-## 本局英雄候选池的卡牌 id，按 id 升序；口径与 `hero_in_pool` 一致。
-static func hero_ids(enabled: Array) -> Array:
-	var enabled_set := {}
-	for id: Variant in enabled:
-		enabled_set[str(id)] = true
+## 本局英雄候选池的卡牌 id，按 id 升序。
+##
+## 英雄候选不再按本局玩法过滤：服务端下发的英雄只含启用英雄，这里全量返回。
+static func hero_ids(_enabled: Array) -> Array:
 	var out: Array = []
 	for id: Variant in CardDB.heroes:
-		var entry: Dictionary = CardDB.heroes[id]
-		if in_pool(entry, enabled_set):
-			out.append(str(id))
+		out.append(str(id))
 	out.sort()
 	return out
 

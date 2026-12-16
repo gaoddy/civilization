@@ -136,7 +136,7 @@ static func _header_height() -> int:
 
 ## 载入卡牌集合与页面文案；重置视图、筛选并选中首张。
 ##
-## `hero_ids` 为 `null` 时取全部英雄卡；本局图鉴传入按启用法则过滤后的英雄，
+## `hero_ids` 为 `null` 时取全部启用英雄卡；本局图鉴传入启用英雄集合，
 ## 传空数组表示本局没有可用英雄（英雄视图不可进入）。
 func set_catalog(card_ids: Array, close_text: String, hero_ids: Variant = null) -> void:
 	_ids = _sorted_ids(card_ids)

@@ -77,6 +77,7 @@ impl Engine {
             .filter(|card| {
                 card.card_type == CardType::Effect
                     && card.in_shop_pool
+                    && card.enabled
                     && card_has_playstyle(card, play)
             })
             .map(|card| card.id.as_str())

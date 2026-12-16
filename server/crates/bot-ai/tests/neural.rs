@@ -195,7 +195,7 @@ fn neural_policy_returns_none_while_a_pending_is_open() {
     let minion_id = catalog
         .cards
         .values()
-        .find(|card| card.in_shop_pool && card.attack.is_some())
+        .find(|card| card.in_shop_pool && card.enabled && card.attack.is_some())
         .expect("有随从卡")
         .id
         .clone();

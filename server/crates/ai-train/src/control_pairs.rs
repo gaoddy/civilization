@@ -273,6 +273,7 @@ fn replace_one(
         .filter(|card| {
             card.card_type == CardType::Minion
                 && card.in_shop_pool
+                && card.enabled
                 && card.level == level
                 && card.id != replaced.card_id
         })
@@ -484,7 +485,7 @@ pub fn generate_control_pairs(
     let shop_minions: Vec<&String> = catalog
         .cards
         .values()
-        .filter(|card| card.card_type == CardType::Minion && card.in_shop_pool)
+        .filter(|card| card.card_type == CardType::Minion && card.in_shop_pool && card.enabled)
         .map(|card| &card.id)
         .collect();
     let mut out = Vec::new();
@@ -664,7 +665,7 @@ mod tests {
                 .get(id)
                 .unwrap_or_else(|| panic!("卡表缺少 {id}"));
             assert!(
-                card.card_type == CardType::Minion && card.in_shop_pool,
+                card.card_type == CardType::Minion && card.in_shop_pool && card.enabled,
                 "{id}"
             );
         }
