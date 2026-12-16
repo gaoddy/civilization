@@ -46,6 +46,8 @@ s11 各阶段实测：
 
 **单座位构筑**：默认 5000 局、每块 8 局，评测 200 局（种子从 `1_000_000` 起）。同一份策略快照内按块累计到 `min_update_decisions`（默认 512）才提交一次；manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`。
 
+奖励默认用真实战斗胜负（`--reward-mode combat`）：构筑结束后直接模拟一场战斗，胜 +1、负 −1。`--reward-mode value` 用棋盘估值价值头输出的胜负概率差，策略会利用估值偏差，真实胜率随更新次数下降——674 卡表 2000 局、249 次更新后从起点 0.66 掉到 0.10，同一配置改用战斗胜负为 0.72，因此只保留作对照。八人完整对局的构筑混训批同样使用战斗胜负。manifest 记录 `reward_mode`。
+
 **八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。训练采样温度 `sample_temperature`（默认 1.0）可按 `softmax(logits / T)` 缩放 logits；采样、PPO 的 log-prob 与 worker 的 `logp_new`/熵共用同一温度，重要性采样不失真。2026-12-14 的 200 局对照显示 T=0.5 会把训练分布也推向「每回合结束」的退化模式（评测 heuristic 优势 −2.29 → −3.51），所以默认保持 1.0，温度只作实验开关。退化发生在「买牌」动作上：同一权重采样时每局买 14.9 张、argmax 只买 2.2 张（`ends` 计数显示 argmax 每回合都直接结束）。根因是奖励信号不足以让策略的模式学会买牌，不是单纯的解码口径问题。
 
 快照与检查点按**局数**记账：默认每总局数 1/4 写一份联盟快照到 `full-game/snapshots/<局数>/`，检查点跟随同一间隔；`--snapshot-every` / `--checkpoint-every` 可显式覆盖。旧实现按更新次数记账，200 局的短链只有 9 次更新，`snapshot_every=20` 永远命中不了，导致没有中途快照可选。
@@ -144,6 +146,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `RECRUIT_EPISODES` / `FULL_GAME_EPISODES` | 空 | 分别覆盖两个阶段的局数 |
 | `BATCH_EPISODES` | `8` | 每次 PPO 更新采集的局数 |
 | `RECRUIT_EVAL_SEEDS` | `200` | 单座位构筑评测局数 |
+| `REWARD_MODE` | 空（`combat`） | 单座位构筑奖励口径：`combat` 真实战斗胜负 / `value` 估值价值头（仅对照，会被策略利用） |
 | `SNAPSHOT_EVAL_SEEDS` | `300` | 快照评选种子数 |
 | `SEEDS` | `2000` | `ai-eval` 种子数（`room-review` 默认 200，用同名变量区分） |
 | `ANCHOR` | 空（只跑启发式） | 评测锚点，逗号分隔；`AI_ALL_ANCHOR` 缺省 `heuristic,weak` |
