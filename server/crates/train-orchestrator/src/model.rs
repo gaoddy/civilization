@@ -856,6 +856,9 @@ pub struct RunDetail {
     pub process: ProcessInfo,
     #[serde(default)]
     pub metrics: MetricsSummary,
+    /// 训练产物所在文件系统的当前可用字节数；读取失败时为空。
+    #[serde(default)]
+    pub disk_free_bytes: Option<u64>,
 }
 
 /// 错误响应体。

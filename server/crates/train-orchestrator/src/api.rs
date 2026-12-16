@@ -150,6 +150,7 @@ async fn run_detail(
         stages,
         process,
         metrics: crate::report::public_metrics(&hub.paths, &catalog_hash, &branch, &id),
+        disk_free_bytes: crate::process::disk_free_bytes(&hub.paths.repo_root),
     }))
 }
 

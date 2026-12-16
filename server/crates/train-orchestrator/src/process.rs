@@ -126,6 +126,22 @@ pub fn probe(pid: u32) -> ProcessInfo {
     }
 }
 
+/// 读取路径所在文件系统当前可用空间（字节）；读取失败时返回空。
+pub fn disk_free_bytes(path: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stat = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+    // SAFETY: `statvfs` 只写入传入的缓冲区，`c_path` 以 NUL 结尾。
+    let result = unsafe { libc::statvfs(c_path.as_ptr(), stat.as_mut_ptr()) };
+    if result != 0 {
+        return None;
+    }
+    // SAFETY: `statvfs` 返回 0 时已初始化全部字段。
+    let stat = unsafe { stat.assume_init() };
+    let bytes = u128::from(stat.f_bavail) * u128::from(stat.f_frsize);
+    u64::try_from(bytes).ok()
+}
+
 /// 向进程组发送信号；返回是否发送成功。
 pub fn signal_group(pgid: u32, signal: libc::c_int) -> bool {
     if pgid == 0 {
@@ -160,5 +176,21 @@ async fn wait_exit(pid: u32, timeout: Duration) -> bool {
             return false;
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disk_free_bytes_reads_existing_filesystem() {
+        let free = disk_free_bytes(Path::new(".")).expect("当前目录所在文件系统可读");
+        assert!(free > 0, "可用空间应大于 0：{free}");
+    }
+
+    #[test]
+    fn disk_free_bytes_returns_none_for_missing_path() {
+        assert!(disk_free_bytes(Path::new("/definitely/missing/path")).is_none());
     }
 }

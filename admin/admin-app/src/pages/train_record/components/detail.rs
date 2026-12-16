@@ -11,8 +11,8 @@ use serde_json::Value;
 
 use crate::AppState;
 use crate::labels::{
-    format_bytes, resume_mode_label, short_datetime, stage_description, stage_label,
-    stage_status_label,
+    format_bytes, format_disk_space, resume_mode_label, short_datetime, stage_description,
+    stage_label, stage_status_label,
 };
 
 /// 详情页：左侧概要卡片与阶段时间线可滚动，右侧日志占满高度。
@@ -110,6 +110,11 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
         .and_then(Value::as_u64)
         .map(format_bytes)
         .unwrap_or_else(|| "-".to_string());
+    let disk_free = detail
+        .get("disk_free_bytes")
+        .and_then(Value::as_u64)
+        .map(format_disk_space)
+        .unwrap_or_else(|| "-".to_string());
     let progress_card = container::card(
         vstack()
             .w_full()
@@ -128,7 +133,8 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
             ))
             .child(feedback::field_row("PID", &pid))
             .child(feedback::field_row("CPU", &cpu))
-            .child(feedback::field_row("内存", &memory)),
+            .child(feedback::field_row("内存", &memory))
+            .child(feedback::field_row("磁盘剩余", &disk_free)),
     )
     .key("run-process-card");
     if RattuneSizeClass::current() == RattuneSizeClass::Compact {

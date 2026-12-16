@@ -55,6 +55,7 @@ fn running_detail_state() -> AppState {
                 "progress": {"done": 6, "total": 10}},
         "process": {"alive": true, "pid": 42, "cpu_percent": 12.5, "rss_bytes": 1048576,
                     "elapsed": "01:02:03"},
+        "disk_free_bytes": 107_374_182_400u64,
         "stages": [
             {"stage": "board-pairs", "status": "done", "started_at": "2026-12-11 10:00:00",
              "ended_at": "2026-12-11 10:10:00"},
@@ -113,6 +114,13 @@ fn running_detail_renders() {
     assert!(
         elements.iter().any(|element| element.role == "progressbar"),
         "阶段卡片应有进度条"
+    );
+    // 系统占用卡片展示当前磁盘剩余空间。
+    assert!(
+        elements
+            .iter()
+            .any(|element| element.label.as_deref() == Some("磁盘剩余")),
+        "详情页应展示磁盘剩余空间"
     );
 }
 

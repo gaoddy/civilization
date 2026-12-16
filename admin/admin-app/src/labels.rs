@@ -150,6 +150,16 @@ pub fn format_bytes(bytes: u64) -> String {
     format!("{mb:.1} MB")
 }
 
+/// 磁盘剩余空间：1 GB 及以上显示 GB，否则按 MB 显示。
+pub fn format_disk_space(bytes: u64) -> String {
+    const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
+    if bytes as f64 >= GIB {
+        format!("{:.1} GB", bytes as f64 / GIB)
+    } else {
+        format_bytes(bytes)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,6 +180,13 @@ mod tests {
         assert_eq!(short_datetime(None), "-");
         assert_eq!(short_datetime(Some("")), "-");
         assert_eq!(short_datetime(Some("not-a-time")), "not-a-time");
+    }
+
+    #[test]
+    fn disk_space_uses_gb_from_one_gib() {
+        assert_eq!(format_disk_space(107_374_182_400), "100.0 GB");
+        assert_eq!(format_disk_space(1024 * 1024 * 1024), "1.0 GB");
+        assert_eq!(format_disk_space(512 * 1024 * 1024), "512.0 MB");
     }
 
     #[test]
