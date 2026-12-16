@@ -83,7 +83,7 @@ def _write_dataset(
     *,
     obs_dim: int = 6,
     pairs: int = 8,
-    schema: int = 2,
+    schema: int = 3,
     card_count: int = 7,
     hero_count: int = 3,
     skill_count: int = 11,
