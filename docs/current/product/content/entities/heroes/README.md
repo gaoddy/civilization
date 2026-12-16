@@ -56,4 +56,4 @@
 | [温德尔·斯坦利](wendell-stanley.md) | 病毒 | stanley-crystallization；stanley-protein-aura |
 | [莱特兄弟](wright-brothers.md) | 机械 | combat-optimal-attack |
 | [张仲景](zhangzhongjing.md) | 哺乳纲 | cold-damage-treatise |
-| [郑和](zhenghe.md) | 哺乳纲 | free-refresh；seven-voyages |
+| [郑和](zhenghe.md) | 哺乳纲 | free-refresh；seven-voyages；navigation-master |
