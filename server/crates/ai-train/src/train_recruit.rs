@@ -9,16 +9,19 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use ai_core::{ActionFeatures, CardIndex};
+use ai_core::{Action, ActionFeatures, CardIndex, MAX_REARRANGE_PER_TURN};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
 use rule_engine::error::EngineError;
+use rule_engine::state::MinionInstance;
 
 use crate::board_pairs::BoardSample;
 use crate::bridge::Hello;
-use crate::env_recruit::{RecruitEnv, RewardMode, RewardShape};
+use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode, RewardShape};
 use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
+use crate::rearrange::{RearrangeGate, resulting_key};
+use crate::train_full_game::{decision_reward, prepare_candidates};
 use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
 use crate::weights_init::{copy_matching, seeded_weights};
 
@@ -445,13 +448,31 @@ impl<'a> RecruitWorker<'a> {
         let mut steps = 0usize;
         let mut turn = self.env.turn();
         let mut per_turn = 0usize;
+        // 站位防护与完整对局同口径：每回合站位预算、按结果棋盘去重、非 `End`
+        // 决策扣时间成本。没有这三道时站位零成本且可逆，策略会反复挪位置直到
+        // `DECISIONS_PER_TURN` 上限，批次被无效站位淹没（S16 实测八成以上是站位）。
+        let mut rearrange_used = 0usize;
+        let mut gate = RearrangeGate::new(self.learning_board());
         while !self.env.is_done() && steps < EPISODE_GUARD {
             if self.env.turn() != turn {
                 turn = self.env.turn();
                 per_turn = 0;
+                rearrange_used = 0;
+                gate.reset(self.learning_board());
             }
             let obs = self.env.observe();
-            let candidates = self.env.action_candidates();
+            let board = self.learning_board();
+            let candidates = prepare_candidates(
+                self.env.action_candidates(),
+                board,
+                &gate,
+                rearrange_used,
+                MAX_REARRANGE_PER_TURN,
+                true,
+            );
+            if candidates.is_empty() {
+                break;
+            }
             let features: Vec<ActionFeatures> =
                 candidates.iter().map(|(_, feature)| *feature).collect();
             let (logits, value) = forward(&self.weights, &self.model, &obs, &features)?;
@@ -459,7 +480,7 @@ impl<'a> RecruitWorker<'a> {
             let forced = if per_turn >= crate::eval::DECISIONS_PER_TURN {
                 candidates
                     .iter()
-                    .position(|(candidate, _)| matches!(candidate, ai_core::Action::End))
+                    .position(|(candidate, _)| matches!(candidate, Action::End))
             } else {
                 None
             };
@@ -467,20 +488,37 @@ impl<'a> RecruitWorker<'a> {
                 forced.unwrap_or_else(|| sample_action(&masked_probs(&logits, &mask), &mut rng));
             let logp = log_prob(&logits, &mask, choice);
             let action = candidates[choice].0.clone();
+            let is_end = matches!(action, Action::End);
+            let rearrange_key = match &action {
+                Action::Rearrange { from, to } => {
+                    Some(resulting_key(board, usize::from(*from), usize::from(*to)))
+                }
+                _ => None,
+            };
             let stepped = self.env.step(action)?;
+            if let Some(key) = rearrange_key {
+                rearrange_used += 1;
+                gate.record(key);
+            }
+            // 局回报只记战斗奖励，曲线与改动前同口径；时间成本只进训练批次。
             episode_return += stepped.reward;
             batch.obs.push(obs);
             batch.actions.push(choice);
             batch.masks.push(mask);
             batch.logps.push(logp);
             batch.values.push(value);
-            batch.rewards.push(stepped.reward);
+            batch.rewards.push(decision_reward(stepped.reward, is_end));
             batch.dones.push(stepped.done);
             batch.candidates.push(features);
             steps += 1;
             per_turn += 1;
         }
         Ok((episode_return, batch, hero))
+    }
+
+    /// 学习座位当前棋盘。
+    fn learning_board(&self) -> &[MinionInstance] {
+        &self.env.state().players[usize::from(LEARNING_SEAT)].board
     }
 }
 
@@ -968,6 +1006,74 @@ mod tests {
         for candidates in &batch.candidates {
             assert_candidates_ablated(candidates);
         }
+    }
+
+    /// 构筑采样与完整对局同口径的三道站位防护：每回合站位不超过预算、
+    /// 非 `End` 决策扣时间成本。权重把类别头偏向站位，模拟训练中刷站位的策略；
+    /// 没有防护时一回合会挪到 `DECISIONS_PER_TURN` 上限。
+    #[test]
+    fn recruit_sampling_applies_rearrange_guards() {
+        let catalog = catalog();
+        let index = CardIndex::build(&catalog);
+        let hero = catalog.heroes.keys().next().expect("英雄").clone();
+        let cfg = RecruitConfig {
+            model: ModelConfig {
+                obs_dim: ai_core::OBS_DIM,
+                card_emb: 4,
+                hidden: 8,
+                layers: 1,
+            },
+            seed: 5,
+            value_reward: false,
+            init_from_board_value: false,
+            episodes: 1,
+            ..RecruitConfig::default()
+        };
+        let distribution = vec![BoardSample {
+            hero: hero.clone(),
+            playstyles: 0,
+            turn: 0,
+            board: Vec::new(),
+        }];
+        let heroes = vec![hero];
+        let mut weights = seeded_weights(
+            &cfg.model,
+            index.card_count(),
+            index.hero_count(),
+            index.skill_count(),
+            cfg.seed,
+        );
+        let rearrange_kind = usize::from(Action::Rearrange { from: 0, to: 1 }.kind_index());
+        weights.tensors.get_mut("kind.bias").expect("类别头偏置")[rearrange_kind] = 20.0;
+        let mut worker = RecruitWorker::new(&catalog, &distribution, &heroes, None, &cfg, &weights)
+            .expect("构造单座位构筑 worker");
+        let (_, batch, _) = worker.run(0).expect("单座位构筑采样");
+
+        let end_kind = usize::from(Action::End.kind_index());
+        let mut per_turn = 0usize;
+        let mut total_rearrange = 0usize;
+        for (step, candidates) in batch.candidates.iter().enumerate() {
+            let taken = &candidates[batch.actions[step]];
+            let is_end = taken.values[end_kind] == 1.0;
+            if taken.values[rearrange_kind] == 1.0 {
+                per_turn += 1;
+                total_rearrange += 1;
+                assert!(
+                    per_turn <= MAX_REARRANGE_PER_TURN,
+                    "第 {step} 步：一回合站位 {per_turn} 次，超过预算"
+                );
+            }
+            if is_end {
+                per_turn = 0;
+            } else {
+                assert!(
+                    (batch.rewards[step] + crate::train_full_game::STEP_COST).abs() < 1e-6,
+                    "第 {step} 步非 End 决策应只扣时间成本，实际 {}",
+                    batch.rewards[step]
+                );
+            }
+        }
+        assert!(total_rearrange > 0, "偏置后应采到站位，用例才有意义");
     }
 
     #[test]

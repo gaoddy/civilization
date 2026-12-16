@@ -844,8 +844,9 @@ fn empty_batch() -> Batch {
 /// 站位预算过滤 + 结果棋盘去重，作用在候选上、不进引擎。
 ///
 /// 开关关闭时只做原有的预算过滤，顺序与数量都不变；开启时再按结果棋盘行为键
-/// 去掉同批重复与已访问结果，只保留第一个。
-fn prepare_candidates(
+/// 去掉同批重复与已访问结果，只保留第一个。单座位构筑训练（`train_recruit`）
+/// 的采样循环也走这里，两边的站位防护保持同一口径。
+pub(crate) fn prepare_candidates(
     candidates: Vec<(Action, ActionFeatures)>,
     board: &[MinionInstance],
     gate: &RearrangeGate,
