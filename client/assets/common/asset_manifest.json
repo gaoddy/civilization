@@ -2764,6 +2764,120 @@
       "display": {
         "card_face": "112x146"
       }
+    },
+    "acid-base-neutralization": {
+      "card_face": "res://assets/common/cards/faces/card_acid-base-neutralization_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bioweapon": {
+      "card_face": "res://assets/common/cards/faces/card_bioweapon_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "catalysis": {
+      "card_face": "res://assets/common/cards/faces/card_catalysis_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "complementarity": {
+      "card_face": "res://assets/common/cards/faces/card_complementarity_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "contagion-chain": {
+      "card_face": "res://assets/common/cards/faces/card_contagion-chain_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "contagion-outbreak": {
+      "card_face": "res://assets/common/cards/faces/card_contagion-outbreak_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "curse": {
+      "card_face": "res://assets/common/cards/faces/card_curse_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ecological-niche": {
+      "card_face": "res://assets/common/cards/faces/card_ecological-niche_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "frozen-seal": {
+      "card_face": "res://assets/common/cards/faces/card_frozen-seal_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "immune-response": {
+      "card_face": "res://assets/common/cards/faces/card_immune-response_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mutualism": {
+      "card_face": "res://assets/common/cards/faces/card_mutualism_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "periodic-table": {
+      "card_face": "res://assets/common/cards/faces/card_periodic-table_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-bomb": {
+      "card_face": "res://assets/common/cards/faces/card_plague-bomb_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-doctor": {
+      "card_face": "res://assets/common/cards/faces/card_plague-doctor_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-immunity": {
+      "card_face": "res://assets/common/cards/faces/card_plague-immunity_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "probability-theory": {
+      "card_face": "res://assets/common/cards/faces/card_probability-theory_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-chain": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-chain_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "terror-wave": {
+      "card_face": "res://assets/common/cards/faces/card_terror-wave_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-spread": {
+      "card_face": "res://assets/common/cards/faces/card_virus-spread_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
     }
   }
 }
