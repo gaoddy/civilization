@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
-use crate::base::{TextEdit, Tx};
+use crate::rattune_rune::{TextEdit, Tx};
 use rattune_app::{RattunePage, RattuneTabPage};
 
 use crate::api;
@@ -452,7 +452,7 @@ impl AppState {
     ) -> Result<(), String> {
         self.pending.fetch_add(1, Ordering::Relaxed);
         let tx = self.updates_tx.clone();
-        crate::base::task::spawn("admin update", move || {
+        crate::rattune_rune::task::spawn("admin update", move || {
             // 接收端随 State 销毁时（应用退出）结果无处可送；显式记录而不是静默丢弃。
             if let Err(error) = tx.send(job()) {
                 eprintln!("admin update 结果丢弃：{error}");

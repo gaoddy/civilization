@@ -1,7 +1,8 @@
 //! 手机端全屏详情层：卡牌/技能详情与左缘右滑返回。
 
-use crate::base::{Drag, El, SwipeEdge, Tx, col, row, text};
+use crate::rattune_rune::{Drag, El, SwipeEdge, Tx, text};
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
@@ -84,7 +85,7 @@ fn detail_page(state: &AppState, t: &RattuneTokens, vp: Viewport) -> El {
             },
         ));
 
-    col()
+    vstack()
         .key("detail-page")
         .w_full()
         .h(height)
@@ -102,7 +103,7 @@ fn detail_page(state: &AppState, t: &RattuneTokens, vp: Viewport) -> El {
 }
 
 fn card_phone_detail(state: &AppState, t: &RattuneTokens, inner_w: f32) -> El {
-    let mut body = col().w_full().gap(t.space.md).pb(t.space.xl);
+    let mut body = vstack().w_full().gap(t.space.md).pb(t.space.xl);
     let face_h = inner_w * 584.0 / 448.0;
     body = body.child(face_el(state, t, inner_w, face_h));
 
@@ -137,7 +138,7 @@ fn card_phone_detail(state: &AppState, t: &RattuneTokens, inner_w: f32) -> El {
 }
 
 fn skill_phone_detail(state: &AppState, t: &RattuneTokens) -> El {
-    let mut body = col().w_full().gap(t.space.md).pb(t.space.xl);
+    let mut body = vstack().w_full().gap(t.space.md).pb(t.space.xl);
     let cards = state.cards();
     if let Some(detail) = cards.skill_detail() {
         let skill = detail.get("skill").unwrap_or(detail);
@@ -166,7 +167,7 @@ fn skill_phone_detail(state: &AppState, t: &RattuneTokens) -> El {
 fn phone_card_heading(card: &Value, locale: &str, t: &RattuneTokens, skill_count: usize) -> El {
     let name = api::text_field(card, "name");
     let id = api::text_field(card, "id");
-    let mut body = col()
+    let mut body = vstack()
         .w_full()
         .gap(t.space.sm)
         .child(
@@ -188,7 +189,7 @@ fn phone_card_heading(card: &Value, locale: &str, t: &RattuneTokens, skill_count
 fn phone_skill_heading(skill: &Value, locale: &str, t: &RattuneTokens) -> El {
     let name = api::text_field(skill, "name");
     let id = api::text_field(skill, "id");
-    col()
+    vstack()
         .w_full()
         .gap(t.space.sm)
         .child(
@@ -204,7 +205,7 @@ fn phone_skill_heading(skill: &Value, locale: &str, t: &RattuneTokens) -> El {
                 .max_lines(1),
         )
         .child(
-            row()
+            hstack()
                 .gap(t.space.sm)
                 .child(controls::badge(format!(
                     "关键词 {}",

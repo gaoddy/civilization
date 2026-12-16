@@ -1,8 +1,9 @@
 //! 训练记录详情：运行概况与系统占用卡片、阶段时间线与右侧日志。
 
-use crate::base::{El, ScrollSpec, TxHandler, col, row};
+use crate::rattune_rune::{El, ScrollSpec, TxHandler};
 use crate::rattune_ui::controls::{self, RattuneControlSize};
 use crate::rattune_ui::feedback;
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use crate::rattune_ui::{RattuneSizeClass, RattuneTokens, container, layout};
 use rattune_app::RattuneAppHost;
@@ -24,7 +25,7 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
         .and_then(|meta| meta.get("params"))
         .unwrap_or(&Value::Null);
     // 概要卡片固定在左侧上方，阶段时间线单独滚动。
-    let main = col()
+    let main = vstack()
         .w_full()
         .grow(1.0)
         .min_w(0.0)
@@ -41,7 +42,7 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
     let log = log_column(t, state, compact);
     if compact {
         // 紧凑档上下排布：详情在上、日志在下，避免并排把按钮挤出窗口。
-        col()
+        vstack()
             .w_full()
             .grow(1.0)
             .min_h(0.0)
@@ -49,7 +50,7 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
             .child(main)
             .child(log)
     } else {
-        row()
+        hstack()
             .w_full()
             .grow(1.0)
             .min_h(0.0)
@@ -109,34 +110,40 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
         .and_then(Value::as_u64)
         .map(format_bytes)
         .unwrap_or_else(|| "-".to_string());
-    let progress_card = container::card()
-        .key("run-progress-card")
-        .child(feedback::field_row("当前阶段", &current_stage))
-        .child(feedback::field_row("进度", &progress))
-        .child(feedback::field_row("已用时长", elapsed))
-        .child(feedback::field_row("默认续跑", resume));
-    let process_card = container::card()
-        .key("run-process-card")
-        .child(feedback::field_row(
-            "进程",
-            if alive { "存活" } else { "未运行" },
-        ))
-        .child(feedback::field_row("PID", &pid))
-        .child(feedback::field_row("CPU", &cpu))
-        .child(feedback::field_row("内存", &memory));
+    let progress_card = container::card(
+        vstack()
+            .w_full()
+            .child(feedback::field_row("当前阶段", &current_stage))
+            .child(feedback::field_row("进度", &progress))
+            .child(feedback::field_row("已用时长", elapsed))
+            .child(feedback::field_row("默认续跑", resume)),
+    )
+    .key("run-progress-card");
+    let process_card = container::card(
+        vstack()
+            .w_full()
+            .child(feedback::field_row(
+                "进程",
+                if alive { "存活" } else { "未运行" },
+            ))
+            .child(feedback::field_row("PID", &pid))
+            .child(feedback::field_row("CPU", &cpu))
+            .child(feedback::field_row("内存", &memory)),
+    )
+    .key("run-process-card");
     if RattuneSizeClass::current() == RattuneSizeClass::Compact {
         // 紧凑档上下排列，避免两张卡片在窄屏被压得过窄。
-        col()
+        vstack()
             .w_full()
             .gap(t.space.md)
             .child(progress_card)
             .child(process_card)
     } else {
-        row()
+        hstack()
             .w_full()
             .gap(t.space.md)
-            .child(col().grow(1.0).min_w(0.0).child(progress_card))
-            .child(col().grow(1.0).min_w(0.0).child(process_card))
+            .child(vstack().grow(1.0).min_w(0.0).child(progress_card))
+            .child(vstack().grow(1.0).min_w(0.0).child(process_card))
     }
 }
 
@@ -154,7 +161,7 @@ fn stage_timeline(t: &RattuneTokens, detail: &Value, params: &Value) -> El {
         )
         .color(t.color.muted);
     }
-    col()
+    vstack()
         .w_full()
         .gap(t.space.sm)
         .children(stages.iter().map(|stage| stage_card(t, stage, params)))
@@ -173,10 +180,6 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         "failed" => t.color.danger,
         _ => t.color.muted,
     };
-    let mut card = container::card().key(format!("stage-{key}"));
-    if running {
-        card = card.border(t.comp.card_border, t.color.accent);
-    }
     let title = typography::text_with(
         stage_label(key),
         RattuneTextOptions::new().role(RattuneTextRole::Emphasis),
@@ -186,12 +189,12 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
     } else {
         t.color.text
     });
-    let mut card = card.child(
-        row()
+    let mut content = vstack().w_full().child(
+        hstack()
             .w_full()
             .center_y()
             .gap(t.space.md)
-            .child(col().grow(1.0).min_w(0.0).child(title))
+            .child(vstack().grow(1.0).min_w(0.0).child(title))
             .child(
                 typography::text_with(
                     stage_status_label(status),
@@ -202,7 +205,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
     );
     let description = stage_description(key);
     if !description.is_empty() {
-        card = card.child(
+        content = content.child(
             typography::text_with(
                 description,
                 RattuneTextOptions::new().role(RattuneTextRole::Caption),
@@ -230,7 +233,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
             text.push_str(detail);
         }
         let label = format!("{}进度", stage_label(key));
-        card = card
+        content = content
             .child(feedback::field_row("进度", &text))
             .child(feedback::progress(percent, &label));
     }
@@ -241,7 +244,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         stage_param_parts(key, params)
     };
     if parts.is_empty() {
-        card = card.child(feedback::field_row("参数", "-"));
+        content = content.child(feedback::field_row("参数", "-"));
     } else {
         let summary = parts
             .iter()
@@ -253,7 +256,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
             .map(|part| format!("{}：{}", part.name, part.help))
             .collect::<Vec<_>>()
             .join(" · ");
-        card = card
+        content = content
             .child(feedback::field_row("参数", &summary))
             .child(help_line(t, &help));
     }
@@ -262,23 +265,27 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         short_datetime(stage.get("started_at").and_then(Value::as_str)),
         short_datetime(stage.get("ended_at").and_then(Value::as_str)),
     );
-    card = card.child(feedback::field_row("时间", &time_line));
+    content = content.child(feedback::field_row("时间", &time_line));
     if let Some(note) = stage
         .get("note")
         .and_then(Value::as_str)
         .filter(|note| !note.trim().is_empty())
     {
-        card = card.child(feedback::field_row("备注", note));
+        content = content.child(feedback::field_row("备注", note));
+    }
+    let mut card = container::card(content).key(format!("stage-{key}"));
+    if running {
+        card = card.border(t.comp.card_border, t.color.accent);
     }
     card
 }
 
 /// 参数说明行：与参数值列对齐的弱化文字。
 fn help_line(t: &RattuneTokens, help: &str) -> El {
-    row()
+    hstack()
         .w_full()
         .gap(t.space.md)
-        .child(col().w(t.comp.form_label_w))
+        .child(vstack().w(t.comp.form_label_w))
         .child(
             typography::text_with(
                 help.to_string(),
@@ -302,19 +309,19 @@ fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
     .on_press(TxHandler::any(move |tx| tx.copy(copy_text.clone())));
     let column = if compact {
         // 紧凑档在详情下方占满剩余高度。
-        col().w_full().grow(1.0).min_h(0.0)
+        vstack().w_full().grow(1.0).min_h(0.0)
     } else {
-        col().w(360.0).h_full().min_h(0.0)
+        vstack().w(360.0).h_full().min_h(0.0)
     };
     column
         .gap(t.space.sm)
         .child(
-            row()
+            hstack()
                 .w_full()
                 .center_y()
                 .gap(t.space.sm)
                 .child(
-                    col()
+                    vstack()
                         .grow(1.0)
                         .min_w(0.0)
                         .child(feedback::section_title("日志尾部")),
@@ -328,7 +335,7 @@ fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
 /// 阶段边界行用主色、错误行用危险色、进度行用正文色，普通输出弱化显示。
 fn log_view(t: &RattuneTokens, logs: &str) -> El {
     let empty = logs.trim().is_empty();
-    let mut body = col().w_full().gap(t.space.xs);
+    let mut body = vstack().w_full().gap(t.space.xs);
     if empty {
         body = body.child(
             typography::text_with(
@@ -367,7 +374,7 @@ fn log_view(t: &RattuneTokens, logs: &str) -> El {
             );
         }
     }
-    col()
+    vstack()
         .role("log")
         .w_full()
         .grow(1.0)
@@ -377,7 +384,7 @@ fn log_view(t: &RattuneTokens, logs: &str) -> El {
         .border(t.comp.card_border, t.color.border)
         .padding(t.space.sm)
         .child(
-            col()
+            vstack()
                 .w_full()
                 .grow(1.0)
                 .min_h(0.0)

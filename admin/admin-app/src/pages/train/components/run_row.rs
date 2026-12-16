@@ -1,8 +1,9 @@
 //! 训练记录列表行：状态点、run 编号、阶段摘要与右侧进度。
 
-use crate::base::{El, col, row};
+use crate::rattune_rune::El;
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::feedback::{self, RattuneDotShape};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use rattune_app::RattuneAppHost;
@@ -62,14 +63,14 @@ pub fn run_row(state: &AppState, run: &Value) -> El {
     )
     .key(format!("run-{run_id}"))
     .child(
-        row()
+        hstack()
             .w_full()
             .px(t.space.md)
             .gap(t.space.md)
             .center_y()
             .child(feedback::status_dot(status, RattuneDotShape::Circle, dot))
             .child(
-                col()
+                vstack()
                     .grow(1.0)
                     .min_w(0.0)
                     .gap(t.space.xs)
@@ -89,7 +90,7 @@ pub fn run_row(state: &AppState, run: &Value) -> El {
                     ),
             )
             .child(
-                col()
+                vstack()
                     .gap(t.space.xs)
                     .child(
                         typography::text_with(

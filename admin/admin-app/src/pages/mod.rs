@@ -5,7 +5,7 @@ pub mod settings;
 pub mod train;
 pub mod train_record;
 
-use crate::base::{Cx, El};
+use crate::rattune_rune::{Cx, El};
 use crate::rattune_ui::RattuneTokens;
 
 use crate::AppState;

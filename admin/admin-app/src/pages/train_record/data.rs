@@ -7,8 +7,8 @@ use serde_json::Value;
 
 use crate::AppState;
 use crate::api;
-use crate::base::OverlayTarget;
 use crate::commands;
+use crate::rattune_rune::OverlayTarget;
 use crate::state::ResumeMode;
 
 /// 删除确认框的浮层目标；宿主挂在应用外壳上。

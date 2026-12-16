@@ -1,8 +1,9 @@
 //! 训练记录页 UI：页头、详情/报告页签与内容。
 
-use crate::base::{Cx, El, col, row};
+use crate::rattune_rune::{Cx, El};
 use crate::rattune_ui::controls;
 use crate::rattune_ui::feedback::{self, RattuneActionTone, RattuneDialogAction};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use crate::rattune_ui::{RattuneTokens, container, layout};
 use rattune_app::RattuneAppHost;
@@ -17,7 +18,7 @@ use super::data::{Action, DELETE_CONFIRM, RunTab, dispatch};
 
 /// 训练记录页：页头、页签与当前页签的内容。
 pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
-    let mut page = col().w_full().max_w(1100.0).h_full().gap(t.space.md);
+    let mut page = vstack().w_full().max_w(1100.0).h_full().gap(t.space.md);
     if let Some(error) = state.error() {
         page = page.child(container::banner(
             error.to_string(),
@@ -49,11 +50,11 @@ pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
                 .key("run-report-scroll")
                 .child(report_page(t, state)),
         });
-    col()
+    vstack()
         .w_full()
         .grow(1.0)
         .padding(t.space.xxl)
-        .child(row().w_full().grow(1.0).justify_center().child(page))
+        .child(hstack().w_full().grow(1.0).justify_center().child(page))
 }
 
 /// 页头：返回、run 编号与停止/续跑/删除操作。
@@ -76,7 +77,7 @@ fn run_actions(state: &AppState, t: &RattuneTokens) -> El {
     if state.record().delete_confirm_open() {
         delete = delete.portal(DELETE_CONFIRM, delete_confirm(state, t));
     }
-    row()
+    hstack()
         .gap(t.space.sm)
         .child(controls::button(
             "停止",

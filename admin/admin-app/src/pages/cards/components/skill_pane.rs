@@ -1,7 +1,8 @@
 //! 技能列表与技能详情：桌面控制台的技能页签。
 
-use crate::base::{El, GrowthSpec, col, row, text};
+use crate::rattune_rune::{El, GrowthSpec, text};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
 use rattune_app::RattuneAppHost;
@@ -27,7 +28,7 @@ pub fn skills_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
     )
     .key("search-skills");
 
-    let left = col()
+    let left = vstack()
         .w_full()
         .gap(t.space.sm)
         .child(list_header(wide, "名称", "id", "关键词", t))
@@ -43,11 +44,13 @@ pub fn skills_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
     };
 
     let search_row = if wide {
-        row().w_full().child(row().w(460.0).child(search.grow(1.0)))
+        hstack()
+            .w_full()
+            .child(hstack().w(460.0).child(search.grow(1.0)))
     } else {
-        row().w_full().child(search.w_full())
+        hstack().w_full().child(search.w_full())
     };
-    col()
+    vstack()
         .w_full()
         .grow(1.0)
         .gap(t.space.md)
@@ -58,7 +61,7 @@ pub fn skills_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
 /// 技能列表：虚拟行，键盘选择与滚动位置由应用按行高估算。
 fn skill_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
     let t = *t;
-    col()
+    vstack()
         .key("skill-rows")
         .w_full()
         .gap(1.0)
@@ -123,12 +126,12 @@ fn skill_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
 
 /// 技能详情面板：标题、内页签与内容。
 fn skill_detail_pane(state: &AppState, t: &RattuneTokens) -> El {
-    let mut body = col().key("skill-detail").w_full().gap(t.space.md);
+    let mut body = vstack().key("skill-detail").w_full().gap(t.space.md);
     let cards = state.cards();
     if let Some(detail) = cards.skill_detail() {
         let skill = detail.get("skill").unwrap_or(detail);
         let id = api::text_field(skill, "id");
-        let mut header = col().w_full().gap(t.space.sm).child(
+        let mut header = vstack().w_full().gap(t.space.sm).child(
             text(api::text_field(skill, "name"))
                 .font(t.text.title)
                 .color(t.color.text)
@@ -140,7 +143,7 @@ fn skill_detail_pane(state: &AppState, t: &RattuneTokens) -> El {
                 .color(t.color.muted),
         );
         header = header.child(
-            row()
+            hstack()
                 .gap(t.space.sm)
                 .child(controls::badge(format!(
                     "关键词 {}",
@@ -178,7 +181,7 @@ fn skill_detail_pane(state: &AppState, t: &RattuneTokens) -> El {
 
 /// 技能概览：文本、金色文本与引用卡牌。
 pub fn skill_overview(skill: &Value, detail: &Value, t: &RattuneTokens) -> El {
-    let mut body = col().w_full().gap(t.space.sm);
+    let mut body = vstack().w_full().gap(t.space.sm);
     let plain = api::text_field(skill, "text");
     if !plain.is_empty() {
         body = body.child(

@@ -12,10 +12,10 @@ pub mod labels;
 pub mod pages;
 pub mod state;
 
-/// 组件库与 Rune 原语都经 `rattune-app` 重导出：Rune 原语走 `base` 基础层，不直接依赖 `rune`。
-pub(crate) use rattune_app::{base, rattune_ui};
+/// 组件库与 Rune 原语都经 `rattune-app` 重导出：Rune 原语走 `rattune_rune`，不直接依赖 `rune`。
+pub(crate) use rattune_app::{rattune_rune, rattune_ui};
 
-use crate::base::{Cx, El, Key, KeyEvent, Tx, el};
+use crate::rattune_rune::{Cx, El, Key, KeyEvent, Tx, el};
 use crate::rattune_ui::RattuneTokens;
 use rattune_app::{RattuneApp, RattuneAppHost, RattunePreferences, navigation::tab_page_with};
 use state::AppState;
@@ -133,5 +133,5 @@ pub fn start() {
 )]
 #[unsafe(no_mangle)]
 pub extern "C" fn admin_app_create_view() -> *mut std::ffi::c_void {
-    crate::base::ios::view_app(rattune_app::app::<AppState>())
+    crate::rattune_rune::ios::view_app(rattune_app::app::<AppState>())
 }

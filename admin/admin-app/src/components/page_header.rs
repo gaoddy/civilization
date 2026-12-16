@@ -1,7 +1,8 @@
 //! 页面页头：展示标题、副标题与右侧操作。
 
-use crate::base::{El, col, row};
+use crate::rattune_rune::El;
 use crate::rattune_ui::RattuneTokens;
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 
 /// 页面页头：可选前置入口、大标题、可选副标题与右侧操作。
@@ -15,7 +16,7 @@ pub fn page_header(
     actions: impl IntoIterator<Item = El>,
 ) -> El {
     let t = RattuneTokens::current();
-    let mut heading = col().grow(1.0).min_w(0.0).gap(t.space.xs).child(
+    let mut heading = vstack().grow(1.0).min_w(0.0).gap(t.space.xs).child(
         typography::text_with(
             title,
             RattuneTextOptions::new().role(RattuneTextRole::Display),
@@ -32,7 +33,7 @@ pub fn page_header(
             .max_lines(2),
         );
     }
-    let mut bar = row().w_full().gap(t.space.md).center_y();
+    let mut bar = hstack().w_full().gap(t.space.md).center_y();
     if let Some(leading) = leading {
         bar = bar.child(leading);
     }

@@ -3,10 +3,11 @@
 //! 顶部条同时是自绘标题栏：从窗口顶端起排，左侧留出 macOS 窗口按钮，
 //! 空白处可拖动窗口。模块切换属应用级导航，组件只派发 `AppAction`。
 
-use crate::base::{Cx, El, col, row, text};
+use crate::rattune_rune::{Cx, El, text};
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::background::paint_surface;
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
@@ -21,13 +22,13 @@ pub fn shell(state: &AppState, cx: &mut Cx<AppState>, overlay: Option<El>, conte
     } else {
         cx.titlebar_inset()
     };
-    let mut root = col()
+    let mut root = vstack()
         .w_full()
         .h_full()
         .fill(t.color.bg)
         .child(app_bar(&t, state, leading))
         .child(
-            col()
+            vstack()
                 .w_full()
                 .grow(1.0)
                 .min_w(0.0)
@@ -42,7 +43,7 @@ pub fn shell(state: &AppState, cx: &mut Cx<AppState>, overlay: Option<El>, conte
 
 /// 顶部模块条：品牌、模块页签与连接状态；整条同时是窗口拖动区。
 fn app_bar(t: &RattuneTokens, state: &AppState, leading: f32) -> El {
-    let mut bar = row()
+    let mut bar = hstack()
         .w_full()
         .h(t.size.tab_bar + 8.0)
         .pl(leading.max(0.0) + t.space.lg)
@@ -67,7 +68,9 @@ fn app_bar(t: &RattuneTokens, state: &AppState, leading: f32) -> El {
             .key(format!("module-{}", module.key())),
         );
     }
-    bar = bar.child(col().grow(1.0)).child(connection_text(t, state));
+    bar = bar
+        .child(vstack().grow(1.0))
+        .child(connection_text(t, state));
     paint_surface(bar, t)
 }
 

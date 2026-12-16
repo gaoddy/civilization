@@ -1,7 +1,8 @@
 //! 训练记录报告：数据源与角色筛选、训练曲线与各统计表。
 
-use crate::base::{El, col, row, text};
+use crate::rattune_rune::{El, text};
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::{RattuneTokens, controls, feedback};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
@@ -20,13 +21,13 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
             "报告加载中…"
         });
     };
-    let mut page = col().w_full().gap(t.space.lg);
-    let source_row = row()
+    let mut page = vstack().w_full().gap(t.space.lg);
+    let source_row = hstack()
         .w_full()
         .gap(t.space.sm)
         .center_y()
         .child(text("数据源").font(t.text.label).color(t.color.muted))
-        .child(col().grow(1.0))
+        .child(vstack().grow(1.0))
         .child(controls::chip(
             "训练明细",
             state.record().source() == Source::Train,
@@ -47,7 +48,7 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
         .get("skipped_lines")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    let role_row = row()
+    let role_row = hstack()
         .w_full()
         .gap(t.space.sm)
         .center_y()

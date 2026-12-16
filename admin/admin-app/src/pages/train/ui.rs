@@ -1,8 +1,9 @@
 //! 训练列表页 UI：页头、训练记录列表与启动训练入口。
 
-use crate::base::{Cx, El, col, row};
+use crate::rattune_rune::{Cx, El};
 use crate::rattune_ui::controls::{self, RattuneControlSize};
 use crate::rattune_ui::feedback;
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::{RattuneTokens, container, layout};
 use rattune_app::RattuneAppHost;
 
@@ -43,7 +44,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
             start,
         ],
     );
-    let mut body = col().w_full().gap(t.space.md);
+    let mut body = vstack().w_full().gap(t.space.md);
     if let Some(error) = state.error() {
         body = body.child(container::banner(
             error.to_string(),
@@ -53,7 +54,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
     if runs.is_empty() {
         body = body.child(feedback::empty_state("暂无训练记录"));
     } else {
-        let mut list = col().w_full();
+        let mut list = vstack().w_full();
         for (index, run) in runs.iter().enumerate() {
             if index > 0 {
                 list = list.child(container::divider());
@@ -63,9 +64,9 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         body = body.child(list);
     }
     layout::scroll().child(
-        col().w_full().padding(t.space.xxl).child(
-            row().w_full().justify_center().child(
-                col()
+        vstack().w_full().padding(t.space.xxl).child(
+            hstack().w_full().justify_center().child(
+                vstack()
                     .w_full()
                     .max_w(880.0)
                     .gap(t.space.lg)

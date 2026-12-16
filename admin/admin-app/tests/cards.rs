@@ -2,7 +2,7 @@
 
 use admin_app::pages::cards::data::{self as cards, Action as CardAction, CardTab};
 use admin_app::state::{AppAction, AppState, Module};
-use rattune_app::base::{Env, Runtime};
+use rattune_app::rattune_rune::{Env, Runtime};
 use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 use serde_json::json;
 

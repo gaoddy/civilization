@@ -1,7 +1,8 @@
 //! 卡牌列表面板与卡牌详情；桌面控制台与手机详情层共用。
 
-use crate::base::{El, GrowthSpec, SurfaceFit, col, el, row, text};
+use crate::rattune_rune::{El, GrowthSpec, SurfaceFit, el, text};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
 use rattune_app::RattuneAppHost;
@@ -41,21 +42,21 @@ pub fn cards_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
 
     let chips = filter_chips(state, t);
     let toolbar = if wide {
-        row()
+        hstack()
             .w_full()
             .gap(t.space.md)
             .center_y()
             .child(search.grow(1.0))
             .child(chips)
     } else {
-        col()
+        vstack()
             .w_full()
             .gap(t.space.sm)
             .child(search.w_full())
             .child(chips)
     };
 
-    let left = col()
+    let left = vstack()
         .w_full()
         .gap(t.space.sm)
         .child(list_header(wide, "名称", "id", "费 · 攻/血", t))
@@ -70,7 +71,7 @@ pub fn cards_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
         left.h(260.0)
     };
 
-    col()
+    vstack()
         .w_full()
         .grow(1.0)
         .gap(t.space.md)
@@ -86,7 +87,7 @@ fn filter_chips(state: &AppState, t: &RattuneTokens) -> El {
     let shop = cards.shop_pool();
     let (scientist_label, scientist_next) = tri_state(scientist, "科学家");
     let (shop_label, shop_next) = tri_state(shop, "商店池");
-    row()
+    hstack()
         .gap(t.space.sm)
         .scroll_x()
         .child(controls::chip(
@@ -140,7 +141,7 @@ fn tri_state(value: Option<bool>, label: &str) -> (String, Option<bool>) {
 
 /// 列表表头：名称、id 与数值列。
 pub fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &RattuneTokens) -> El {
-    let mut header = row()
+    let mut header = hstack()
         .w_full()
         .gap(t.space.md)
         .px(t.space.md)
@@ -170,7 +171,7 @@ pub fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &RattuneTok
 /// 卡牌列表：虚拟行，键盘选择与滚动位置由应用按行高估算。
 fn card_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
     let t = *t;
-    col()
+    vstack()
         .key("card-rows")
         .w_full()
         .gap(1.0)
@@ -243,7 +244,7 @@ fn card_detail_pane(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
     let face_size = if wide { (96.0, 118.0) } else { (76.0, 94.0) };
     let face = face_el(state, t, face_size.0, face_size.1);
 
-    let mut body = col().key("card-detail").w_full().gap(t.space.md);
+    let mut body = vstack().key("card-detail").w_full().gap(t.space.md);
     let cards = state.cards();
     if let Some(detail) = cards.card_detail() {
         let card = api::detail_card(detail);
@@ -293,13 +294,13 @@ fn card_header(
     wide: bool,
 ) -> El {
     let name = api::text_field(card, "name");
-    let mut meta = col().grow(1.0).gap(t.space.sm).child(
+    let mut meta = vstack().grow(1.0).gap(t.space.sm).child(
         text(name)
             .font(t.text.title)
             .color(t.color.text)
             .max_lines(1),
     );
-    let mut info = row().gap(t.space.md).center_y();
+    let mut info = hstack().gap(t.space.md).center_y();
     if wide {
         info = info.child(
             text(id.to_string())
@@ -315,7 +316,7 @@ fn card_header(
     );
     meta = meta.child(info);
     meta = meta.child(stat_chips(card, skill_count, t));
-    row().w_full().gap(t.space.lg).child(face).child(meta)
+    hstack().w_full().gap(t.space.lg).child(face).child(meta)
 }
 
 /// 数值徽标：费用、攻击、生命、等级与技能数。
@@ -324,7 +325,7 @@ pub fn stat_chips(card: &Value, skill_count: usize, t: &RattuneTokens) -> El {
     let attack = api::display_field(card, "attack");
     let health = api::display_field(card, "health");
     let level = api::display_field(card, "level");
-    let mut chips = row().gap(t.space.sm).scroll_x();
+    let mut chips = hstack().gap(t.space.sm).scroll_x();
     for label in [
         format!("费 {cost}"),
         format!("攻 {attack}"),
@@ -348,7 +349,7 @@ pub fn detail_tabs(
         CardTab::Cards => ("技能", DetailTab::Skills, "detail-skills"),
         CardTab::Skills => ("效果", DetailTab::Skills, "detail-effects"),
     };
-    row()
+    hstack()
         .gap(t.space.sm)
         .child(
             controls::tab(
@@ -389,21 +390,21 @@ pub fn detail_tabs(
 pub fn card_overview(card: &Value, t: &RattuneTokens) -> El {
     let (left, right) = CARD_FIELDS.split_at(5);
     let mut body =
-        col().w_full().gap(t.space.lg).child(
-            row()
+        vstack().w_full().gap(t.space.lg).child(
+            hstack()
                 .w_full()
                 .gap(t.space.xl)
+                .child(vstack().grow(1.0).gap(t.space.xs).children(left.iter().map(
+                    |(label, key)| feedback::field_row(label, &api::display_field(card, key)),
+                )))
                 .child(
-                    col()
+                    vstack()
                         .grow(1.0)
                         .gap(t.space.xs)
-                        .children(left.iter().map(|(label, key)| {
+                        .children(right.iter().map(|(label, key)| {
                             feedback::field_row(label, &api::display_field(card, key))
                         })),
-                )
-                .child(col().grow(1.0).gap(t.space.xs).children(right.iter().map(
-                    |(label, key)| feedback::field_row(label, &api::display_field(card, key)),
-                ))),
+                ),
         );
     body = body.child(feedback::section_title("玩法")).child(
         text(api::play_text(card))
@@ -427,7 +428,7 @@ pub fn card_skills(skills: &[Value], t: &RattuneTokens) -> El {
     if skills.is_empty() {
         return feedback::placeholder("该卡没有技能。");
     }
-    let mut body = col().w_full().gap(t.space.sm);
+    let mut body = vstack().w_full().gap(t.space.sm);
     for skill in skills {
         body = body.child(skill_block(skill, t));
     }
@@ -436,7 +437,7 @@ pub fn card_skills(skills: &[Value], t: &RattuneTokens) -> El {
 
 /// 单个技能块：名称、id、文本、金色文本与效果。
 fn skill_block(skill: &Value, t: &RattuneTokens) -> El {
-    let mut block = col()
+    let mut block = vstack()
         .w_full()
         .gap(t.space.xs)
         .px(t.space.md)
@@ -444,7 +445,7 @@ fn skill_block(skill: &Value, t: &RattuneTokens) -> El {
         .radius(t.radius.sm)
         .fill(t.color.surface)
         .child(
-            row()
+            hstack()
                 .w_full()
                 .gap(t.space.md)
                 .child(
@@ -527,7 +528,7 @@ pub fn face_el(state: &AppState, t: &RattuneTokens, width: f32, height: f32) -> 
 }
 
 fn face_placeholder(label: &str, t: &RattuneTokens, width: f32, height: f32) -> El {
-    col()
+    vstack()
         .w(width)
         .h(height)
         .center()

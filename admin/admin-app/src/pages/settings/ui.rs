@@ -1,8 +1,9 @@
 //! 设置页 UI：页头、服务器地址与令牌、外观与连接状态。
 
-use crate::base::{El, col, row};
+use crate::rattune_rune::El;
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::feedback::{self, RattuneTone};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::{RattuneTokens, container, layout};
 use rattune_app::RattuneAppHost;
 
@@ -26,7 +27,7 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
         None,
         [actions(state, t)],
     );
-    let mut body = col().w_full().gap(t.space.lg);
+    let mut body = vstack().w_full().gap(t.space.lg);
     if let Some(error) = state.error() {
         body = body.child(container::banner(
             error.to_string(),
@@ -35,8 +36,9 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     }
     body = body
         .child(feedback::section_title("服务器"))
-        .child(
-            container::card()
+        .child(container::card(
+            vstack()
+                .w_full()
                 .child(feedback::form_row(
                     "服务器地址",
                     controls::text_field(
@@ -59,10 +61,10 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                 ))
                 .child(feedback::form_row(
                     "本机自动拉起",
-                    row()
-                        .gap(t.space.sm)
-                        .children([(true, "开"), (false, "关")].into_iter().map(
-                            |(value, label)| {
+                    hstack().gap(t.space.sm).children(
+                        [(true, "开"), (false, "关")]
+                            .into_iter()
+                            .map(|(value, label)| {
                                 controls::chip(
                                     label,
                                     state.auto_launch() == value,
@@ -71,10 +73,10 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                                         dispatch(host, Action::SetAutoLaunch(value));
                                     },
                                 )
-                            },
-                        )),
+                            }),
+                    ),
                 )),
-        )
+        ))
         .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
         .child(feedback::section_title("状态"))
@@ -89,9 +91,9 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
             2,
         ));
     layout::scroll().child(
-        col().w_full().padding(t.space.xxl).child(
-            row().w_full().justify_center().child(
-                col()
+        vstack().w_full().padding(t.space.xxl).child(
+            hstack().w_full().justify_center().child(
+                vstack()
                     .w_full()
                     .max_w(720.0)
                     .gap(t.space.lg)
@@ -104,7 +106,7 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
 
 /// 页头操作：连接与（回环地址时的）重启服务器。
 fn actions(state: &AppState, t: &RattuneTokens) -> El {
-    let mut bar = row().gap(t.space.sm).center_y().child(controls::button(
+    let mut bar = hstack().gap(t.space.sm).center_y().child(controls::button(
         "连接",
         RattuneControlSize::Compact,
         |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Connect),
@@ -125,20 +127,22 @@ fn actions(state: &AppState, t: &RattuneTokens) -> El {
 }
 
 fn appearance_tabs(state: &AppState, t: &RattuneTokens) -> El {
-    row().gap(t.space.sm).children(
-        APPEARANCE_ITEMS
-            .into_iter()
-            .map(|(key, label, appearance)| {
-                let selected = state.appearance() == appearance;
-                controls::tab(
-                    label,
-                    selected,
-                    RattuneTabStyle::Compact,
-                    move |host: &mut RattuneAppHost<AppState>| {
-                        dispatch(host, Action::SetAppearance(appearance));
-                    },
-                )
-                .key(key)
-            }),
-    )
+    hstack()
+        .gap(t.space.sm)
+        .children(
+            APPEARANCE_ITEMS
+                .into_iter()
+                .map(|(key, label, appearance)| {
+                    let selected = state.appearance() == appearance;
+                    controls::tab(
+                        label,
+                        selected,
+                        RattuneTabStyle::Compact,
+                        move |host: &mut RattuneAppHost<AppState>| {
+                            dispatch(host, Action::SetAppearance(appearance));
+                        },
+                    )
+                    .key(key)
+                }),
+        )
 }

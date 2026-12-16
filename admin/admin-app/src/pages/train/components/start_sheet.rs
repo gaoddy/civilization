@@ -2,12 +2,13 @@
 //!
 //! 只读训练页状态并派发 Action，不做副作用。
 
-use crate::base::{El, col, row, text};
+use crate::rattune_rune::{El, text};
 use crate::rattune_ui::controls::{
     RattuneButtonContent, RattuneButtonSpec, RattuneControlSize, RattunePrimaryButtonContent,
 };
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::interactive::RattuneControlSpec;
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
 use crate::rattune_ui::{RattuneTokens, container, controls, layout, navigation};
 use rattune_app::RattuneAppHost;
@@ -28,7 +29,7 @@ const SHEET_HELP: &str = "参数说明";
 ///
 /// 标题栏沿用 Rattune 顶部导航栏：左侧取消、标题居中、右侧参数说明与启动训练。
 pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
-    let content = col()
+    let content = vstack()
         .w_full()
         .gap(t.space.md)
         .child(sheet_bar(state))
@@ -56,7 +57,7 @@ fn sheet_bar(state: &AppState) -> El {
     let help_open = state.train().form().help_open();
     navigation::custom_top_bar(move || {
         let t = RattuneTokens::current();
-        row()
+        hstack()
             .w_full()
             .h_full()
             .px(t.space.md)
@@ -65,7 +66,7 @@ fn sheet_bar(state: &AppState) -> El {
             .role("toolbar")
             .label(SHEET_TITLE)
             .child(
-                row()
+                hstack()
                     .grow(1.0)
                     .min_w(0.0)
                     .h_full()
@@ -87,7 +88,7 @@ fn sheet_bar(state: &AppState) -> El {
                 .max_lines(1),
             )
             .child(
-                row()
+                hstack()
                     .grow(1.0)
                     .min_w(0.0)
                     .h_full()
@@ -155,7 +156,7 @@ struct PlainActionContent {
 impl RattuneButtonContent for PlainActionContent {
     fn render(&self, spec: &RattuneControlSpec) -> El {
         let t = RattuneTokens::current();
-        row()
+        hstack()
             .min_h(t.size.touch)
             .px(t.space.sm)
             .center_y()
@@ -174,7 +175,7 @@ impl RattuneButtonContent for PlainActionContent {
 }
 
 fn start_form_fields(t: &RattuneTokens, state: &AppState) -> El {
-    let mut fields = col()
+    let mut fields = vstack()
         .w_full()
         .gap(t.space.md)
         .child(top_row(t, state))
@@ -190,7 +191,7 @@ fn start_form_fields(t: &RattuneTokens, state: &AppState) -> El {
 fn top_row(t: &RattuneTokens, state: &AppState) -> El {
     with_help(
         t,
-        col()
+        vstack()
             .w_full()
             .gap(t.space.md)
             .child(field_row(
@@ -207,7 +208,7 @@ fn top_row(t: &RattuneTokens, state: &AppState) -> El {
             ))
             .child(field_row(
                 "参数预设",
-                row()
+                hstack()
                     .gap(t.space.sm)
                     .child(controls::chip(
                         "默认",
@@ -239,7 +240,7 @@ fn field_row(label: &str, control: El) -> El {
 // ── 阶段卡片 ──────────────────────────────────────────────────────────────
 
 fn stage_list(t: &RattuneTokens, state: &AppState) -> El {
-    col().w_full().gap(t.space.sm).children(
+    vstack().w_full().gap(t.space.sm).children(
         STAGE_OPTIONS
             .iter()
             .map(|option| stage_card(t, state, option)),
@@ -259,8 +260,8 @@ fn stage_card(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
     } else {
         "跳过"
     };
-    let mut card = container::card().key(format!("stage-{key}")).child(
-        row()
+    let mut content = vstack().w_full().child(
+        hstack()
             .w_full()
             .center_y()
             .gap(t.space.sm)
@@ -272,7 +273,7 @@ fn stage_card(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
                     dispatch(host, Action::SetStage(key, !enabled));
                 },
             ))
-            .child(col().grow(1.0))
+            .child(vstack().grow(1.0))
             .child(text(status).font(t.text.label).color(if enabled {
                 t.color.accent
             } else {
@@ -280,17 +281,17 @@ fn stage_card(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
             })),
     );
     if enabled {
-        card = card.child(stage_param_area(t, state, key));
+        content = content.child(stage_param_area(t, state, key));
     } else if reuse_index(key).is_some() {
-        card = card.child(old_data_row(t, state, option));
+        content = content.child(old_data_row(t, state, option));
     }
-    card
+    container::card(content).key(format!("stage-{key}"))
 }
 
 /// 阶段参数区：每个参数一行，标签在上、控件整行，不并排。
 fn stage_param_area(t: &RattuneTokens, state: &AppState, key: &str) -> El {
     let fields = stage_fields(key);
-    let mut column = col().w_full().gap(t.space.sm);
+    let mut column = vstack().w_full().gap(t.space.sm);
     if fields.is_empty() {
         return column.child(text("本阶段无参数").font(t.text.label).color(t.color.muted));
     }
@@ -307,7 +308,7 @@ fn stage_param_area(t: &RattuneTokens, state: &AppState, key: &str) -> El {
 fn old_data_row(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El {
     let key = option.key();
     let current = state.train().reuse_path(key).to_string();
-    let mut chips = row().gap(t.space.sm).scroll_x().child(controls::chip(
+    let mut chips = hstack().gap(t.space.sm).scroll_x().child(controls::chip(
         "不共用",
         current.is_empty(),
         false,
@@ -339,16 +340,16 @@ fn old_data_row(t: &RattuneTokens, state: &AppState, option: &StageOption) -> El
             ));
         }
     }
-    row()
+    hstack()
         .w_full()
         .center_y()
         .gap(t.space.md)
         .child(
-            col()
+            vstack()
                 .w(t.comp.form_label_w)
                 .child(text("旧数据").font(t.text.label).color(t.color.muted)),
         )
-        .child(col().grow(1.0).min_w(0.0).child(chips))
+        .child(vstack().grow(1.0).min_w(0.0).child(chips))
 }
 
 /// `2026-12-11 10:00:00` → `12-11`；格式不符时原样返回。
@@ -499,7 +500,7 @@ fn shaping_help(state: &AppState) -> String {
 
 fn shaping_chips(t: &RattuneTokens, state: &AppState) -> El {
     let current = state.train().form().shaping();
-    row()
+    hstack()
         .gap(t.space.sm)
         .children(ShapingMode::ALL.into_iter().map(|mode| {
             controls::chip(
@@ -524,7 +525,7 @@ fn reward_shape_help(state: &AppState) -> String {
 
 fn reward_shape_chips(t: &RattuneTokens, state: &AppState) -> El {
     let current = state.train().form().reward_shape();
-    row()
+    hstack()
         .gap(t.space.sm)
         .children(RewardShapeMode::ALL.into_iter().map(|mode| {
             controls::chip(
@@ -549,7 +550,7 @@ fn hero_mode_help(state: &AppState) -> String {
 
 fn hero_mode_chips(t: &RattuneTokens, state: &AppState) -> El {
     let current = state.train().form().hero_mode();
-    row()
+    hstack()
         .gap(t.space.sm)
         .children(HeroMode::ALL.into_iter().map(|mode| {
             controls::chip(
@@ -565,7 +566,7 @@ fn hero_mode_chips(t: &RattuneTokens, state: &AppState) -> El {
 
 fn ablate_chips(t: &RattuneTokens, state: &AppState) -> El {
     let current = state.train().form().ablate();
-    row()
+    hstack()
         .gap(t.space.sm)
         .children(
             [(false, "关"), (true, "开")]
@@ -585,7 +586,7 @@ fn ablate_chips(t: &RattuneTokens, state: &AppState) -> El {
 
 fn resume_chips(t: &RattuneTokens, state: &AppState) -> El {
     let current = state.train().form().resume_mode();
-    row()
+    hstack()
         .gap(t.space.sm)
         .children(ResumeMode::ALL.into_iter().map(|mode| {
             controls::chip(
@@ -604,11 +605,11 @@ fn with_help(t: &RattuneTokens, content: El, help: impl Into<String>, show: bool
     if !show {
         return content;
     }
-    col().w_full().gap(2.0).child(content).child(
-        row()
+    vstack().w_full().gap(2.0).child(content).child(
+        hstack()
             .w_full()
             .gap(t.space.md)
-            .child(col().w(t.comp.form_label_w))
+            .child(vstack().w(t.comp.form_label_w))
             .child(
                 text(help.into())
                     .font(t.text.label)

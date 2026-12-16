@@ -1,8 +1,9 @@
 //! 卡牌页 UI：宽窗口为多列控制台，窄窗口为手机壳层；方向由窗口宽度决定。
 
-use crate::base::{Cx, El, col, row};
+use crate::rattune_rune::{Cx, El};
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
@@ -52,9 +53,9 @@ fn desktop(state: &AppState, t: &RattuneTokens) -> El {
     };
     let subtitle = summary(state);
     let header = page_header("卡牌图鉴", Some(&subtitle), None, [tabs(state)]);
-    col().w_full().grow(1.0).padding(t.space.xxl).child(
-        row().w_full().grow(1.0).justify_center().child(
-            col()
+    vstack().w_full().grow(1.0).padding(t.space.xxl).child(
+        hstack().w_full().grow(1.0).justify_center().child(
+            vstack()
                 .w_full()
                 .max_w(1180.0)
                 .h_full()
@@ -81,7 +82,7 @@ fn summary(state: &AppState) -> String {
 }
 
 fn tabs(state: &AppState) -> El {
-    row()
+    hstack()
         .gap(4.0)
         .child(
             controls::tab(

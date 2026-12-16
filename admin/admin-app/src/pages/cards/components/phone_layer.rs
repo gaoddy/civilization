@@ -1,7 +1,8 @@
 //! 手机壳层：顶部搜索、筛选、状态、列表、页签与全屏详情层。
 
-use crate::base::{El, GrowthSpec, col, el, row};
+use crate::rattune_rune::{El, GrowthSpec, el};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
+use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::navigation;
 use crate::rattune_ui::{RattuneTokens, feedback, layout};
 use rattune_app::RattuneAppHost;
@@ -169,7 +170,7 @@ fn phone_list(state: &AppState, t: &RattuneTokens, cards: bool) -> El {
         "phone-skill-rows"
     };
     layout::scroll().key(scroll_key).child(
-        col()
+        vstack()
             .key(rows_key)
             .w_full()
             .gap(t.space.xs)
@@ -253,7 +254,7 @@ fn phone_card_row(cards: &CardsData, index: usize) -> El {
 }
 
 fn phone_tab_bar(state: &AppState, t: &RattuneTokens) -> El {
-    row()
+    hstack()
         .w_full()
         .h(t.size.tab_bar)
         .gap(t.space.sm)
@@ -288,7 +289,7 @@ fn phone_filter_chips(state: &AppState, t: &RattuneTokens) -> El {
     let shop = cards.shop_pool();
     let (scientist_label, scientist_next) = tri_state(scientist, "科学家");
     let (shop_label, shop_next) = tri_state(shop, "商店池");
-    row()
+    hstack()
         .w_full()
         .gap(t.space.sm)
         .scroll_x()
