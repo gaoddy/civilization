@@ -235,25 +235,8 @@ pub fn decide_resume(
             mode,
         }));
     }
-    if !stages::supports_resume(key) {
-        return Err(HubError::InvalidParams(format!(
-            "当前停在「{}」阶段，该阶段不支持阶段内续训；请选择「重跑本阶段」",
-            crate::model::stage_name(key)
-        )));
-    }
     let run_dir = paths.run_dir(catalog_hash, branch, run_id);
-    let Some((checkpoint, progress)) = stages::resume_files(&run_dir, key) else {
-        return Err(HubError::InvalidParams(format!(
-            "「{}」阶段不支持阶段内续训；请选择「重跑本阶段」",
-            crate::model::stage_name(key)
-        )));
-    };
-    if !checkpoint.is_file() || !progress.is_file() {
-        return Err(HubError::InvalidParams(format!(
-            "「{}」阶段还没有可续训的检查点或进度记录；请选择「重跑本阶段」",
-            crate::model::stage_name(key)
-        )));
-    }
+    stages::resume_ready(&run_dir, key).map_err(HubError::InvalidParams)?;
     Ok(Some(ResumeDecision {
         start,
         resume_key: Some(key.to_string()),
@@ -572,8 +555,28 @@ async fn run_stage(
             run_process(hub, catalog_hash, branch, run_id, meta, key, &args, true).await;
         }
         StageAction::RunMany(commands) => {
-            let last = commands.len().saturating_sub(1);
-            for (index, args) in commands.iter().enumerate() {
+            // 续训时跳过已经完整落盘的分片；只把剩余分片视作待执行。
+            let pending: Vec<&Vec<String>> = commands
+                .iter()
+                .filter(|args| !(resume && stage_command_output_exists(args)))
+                .collect();
+            if pending.is_empty() {
+                let artifacts = check_artifacts(&hub.paths, catalog_hash, branch, run_id, key);
+                let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+                state.exit_code = Some(0);
+                state.ended_at = Some(now_string());
+                state.artifacts = artifacts.clone();
+                state.status = if artifacts.ok {
+                    StageStatus::Done
+                } else {
+                    state.note = Some(format!("缺少产物：{}", artifacts.missing.join("、")));
+                    StageStatus::Failed
+                };
+                let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+                return;
+            }
+            let last = pending.len().saturating_sub(1);
+            for (index, args) in pending.iter().enumerate() {
                 if !run_process(
                     hub,
                     catalog_hash,
@@ -593,6 +596,14 @@ async fn run_stage(
         StageAction::BehaviorGate => run_gate(hub, catalog_hash, branch, run_id, key),
         StageAction::Report => run_report(hub, catalog_hash, branch, run_id, key),
     }
+}
+
+/// 命令是否已有完整产物（读取 `--out <路径>`）；用于教师演示续训跳过已完成分片。
+fn stage_command_output_exists(args: &[String]) -> bool {
+    args.windows(2).any(|pair| {
+        pair[0] == "--out"
+            && std::fs::metadata(&pair[1]).is_ok_and(|meta| meta.len() > 0 && meta.is_file())
+    })
 }
 
 fn run_gate(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &str) {
@@ -912,12 +923,16 @@ mod tests {
     }
 
     fn touch_checkpoint(paths: &HubPaths, catalog_hash: &str, branch: &str, run_id: &str) {
-        let (checkpoint, progress) =
-            stages::resume_files(&paths.run_dir(catalog_hash, branch, run_id), "full-game")
-                .expect("支持续训");
-        std::fs::create_dir_all(checkpoint.parent().expect("父目录")).expect("创建目录");
-        std::fs::write(&checkpoint, b"checkpoint").expect("写检查点");
-        std::fs::write(&progress, b"{\"episodes_done\":24,\"updates\":3}").expect("写进度");
+        let stage = paths
+            .run_dir(catalog_hash, branch, run_id)
+            .join("full-game/run");
+        std::fs::create_dir_all(&stage).expect("创建目录");
+        std::fs::write(stage.join("checkpoint.safetensors"), b"checkpoint").expect("写检查点");
+        std::fs::write(
+            stage.join("progress.json"),
+            b"{\"episodes_done\":24,\"updates\":3}",
+        )
+        .expect("写进度");
     }
 
     #[test]

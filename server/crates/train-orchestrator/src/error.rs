@@ -1,6 +1,8 @@
 //! 统一错误：REST 响应体固定为 `{"error": code, "message": ...}`。
 
+use axum::Json;
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum HubError {
@@ -67,5 +69,16 @@ impl std::error::Error for HubError {}
 impl From<std::io::Error> for HubError {
     fn from(error: std::io::Error) -> Self {
         Self::Internal(error.to_string())
+    }
+}
+
+impl IntoResponse for HubError {
+    fn into_response(self) -> Response {
+        let status = self.status();
+        let body = crate::model::ErrorBody {
+            error: self.code().to_string(),
+            message: self.message().to_string(),
+        };
+        (status, Json(body)).into_response()
     }
 }

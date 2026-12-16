@@ -7,9 +7,9 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
-const CARDS_JSON: &str = include_str!("../../../server/data/current/cards.json");
-const HEROES_JSON: &str = include_str!("../../../server/data/current/heroes.json");
-const SKILLS_JSON: &str = include_str!("../../../server/data/current/skills.json");
+const CARDS_JSON: &str = include_str!("../../../data/current/cards.json");
+const HEROES_JSON: &str = include_str!("../../../data/current/heroes.json");
+const SKILLS_JSON: &str = include_str!("../../../data/current/skills.json");
 
 /// 当前卡表指纹（16 位十六进制）。
 pub fn current_catalog_hash() -> String {

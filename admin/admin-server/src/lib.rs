@@ -1,52 +1,30 @@
-//! 管理平台服务端库：训练 run 目录、编排、进程、统计、报告、卡牌数据与 REST 接口。
+//! 管理平台服务端：REST 接口、卡牌数据与卡面，训练编排委托给 `train-orchestrator`。
 //!
-//! 二进制入口见 `main.rs`；本文件只负责把各模块装配成一个可测试的 `Hub`。
+//! 二进制入口见 `main.rs`；本文件只负责装配 REST 侧的 `Hub` 与状态文件。
 
 pub mod api;
 pub mod cards;
-pub mod catalog;
-pub mod error;
 pub mod face;
-pub mod log_tail;
-pub mod model;
-pub mod orchestrator;
-pub mod process;
-pub mod report;
-pub mod run_dir;
-pub mod stages;
-pub mod stats;
 
-use std::collections::HashSet;
-use std::fs::{self, OpenOptions};
+pub use train_orchestrator::{
+    Hub, HubError, catalog, error, log_tail, model, orchestrator, process, report, run_dir, stages,
+    stats,
+};
+
+use std::fs;
+use std::fs::OpenOptions;
 use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::path::Path;
 
 use serde_json::json;
 
 use crate::run_dir::HubPaths;
 
-/// 服务端共享状态。
-pub struct Hub {
-    pub paths: HubPaths,
-    pub token: String,
-    /// 本进程内正在启动或运行的 run；进程存活判断仍以 PID 为准。
-    pub active: Mutex<HashSet<String>>,
-    /// 卡面目录；未找到时 `/api/cards/{id}/face` 返回 404。
-    pub card_face_dir: Option<Arc<PathBuf>>,
-}
-
-impl Hub {
-    pub fn new(paths: HubPaths, token: String) -> Self {
-        let card_face_dir = face::resolve_dir(&paths.repo_root);
-        Self {
-            paths,
-            token,
-            active: Mutex::new(HashSet::new()),
-            card_face_dir,
-        }
-    }
+/// 构造带卡面目录的服务端状态：编排核心来自 `train-orchestrator`。
+pub fn new_hub(paths: HubPaths, token: String) -> Hub {
+    let card_face_dir = face::resolve_dir(&paths.repo_root);
+    Hub::new(paths, token).with_card_face_dir(card_face_dir)
 }
 
 /// 读取或生成访问令牌；文件权限 `0600`。

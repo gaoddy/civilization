@@ -9,6 +9,7 @@ members = [
     "crates/ai-core",
     "crates/ai-model",
     "crates/ai-train",
+    "crates/train-orchestrator",
 ]
 resolver = "3"
 

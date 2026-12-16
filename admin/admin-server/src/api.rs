@@ -8,7 +8,7 @@ use std::sync::Arc;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -17,8 +17,7 @@ use serde_json::{Value, json};
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    ErrorBody, GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary,
-    StageState,
+    GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary, StageState,
 };
 use crate::run_dir::{current_branch, load_meta, load_stages, locate_run, summarize};
 use crate::stats::{self, NameMap};
@@ -50,17 +49,6 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/runs/{id}/resume", post(resume_run))
         .with_state(hub.clone())
         .layer(middleware::from_fn_with_state(hub, authorize))
-}
-
-impl IntoResponse for HubError {
-    fn into_response(self) -> Response {
-        let status = self.status();
-        let body = ErrorBody {
-            error: self.code().to_string(),
-            message: self.message().to_string(),
-        };
-        (status, Json(body)).into_response()
-    }
 }
 
 async fn authorize(

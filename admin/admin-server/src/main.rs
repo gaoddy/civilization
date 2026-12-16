@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use admin_server::model::RunParams;
 use admin_server::run_dir::HubPaths;
 
 const USAGE: &str = "用法：
@@ -87,7 +86,7 @@ async fn serve(args: &[String]) -> Result<(), String> {
         local,
         repo_root.display()
     );
-    let hub = Arc::new(admin_server::Hub::new(paths, token));
+    let hub = Arc::new(admin_server::new_hub(paths, token));
     axum::serve(listener, admin_server::api::router(hub))
         .await
         .map_err(|error| format!("服务退出：{error}"))
@@ -119,50 +118,9 @@ async fn run_once(args: &[String]) -> Result<(), String> {
         index += 1;
     }
     let config = config.ok_or_else(|| "run 需要 --config <参数 JSON>".to_string())?;
-    let data = std::fs::read(&config)
-        .map_err(|error| format!("读取配置失败 {}：{error}", config.display()))?;
-    let mut value: serde_json::Value =
-        serde_json::from_slice(&data).map_err(|error| format!("解析配置失败：{error}"))?;
-    let run_id = match value
-        .as_object_mut()
-        .and_then(|object| object.remove("run_id"))
-    {
-        None => None,
-        Some(serde_json::Value::String(run_id)) => {
-            let run_id = run_id.trim().to_string();
-            (!run_id.is_empty()).then_some(run_id)
-        }
-        Some(_) => return Err("配置里的 run_id 必须是字符串".to_string()),
-    };
-    let params: RunParams =
-        serde_json::from_value(value).map_err(|error| format!("训练参数无效：{error}"))?;
-    let paths = HubPaths::new(&repo_root);
-    let hub = Arc::new(admin_server::Hub::new(paths, String::new()));
-    let summary = admin_server::orchestrator::start(hub.clone(), run_id, params)
-        .await
-        .map_err(|error| error.message().to_string())?;
-    println!("已启动：{}（分支 {}）", summary.run_id, summary.branch);
-    // 编排靠本进程的任务推进；`run` 必须等到终态再退出，否则只起第一阶段就中断。
-    loop {
-        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-        let current = admin_server::run_dir::summarize(
-            &hub.paths,
-            &summary.catalog_hash,
-            &summary.branch,
-            &summary.run_id,
-            false,
-        );
-        match current.status {
-            admin_server::model::RunStatus::Completed => return Ok(()),
-            admin_server::model::RunStatus::Failed => {
-                return Err(format!("训练失败：{}", summary.run_id));
-            }
-            admin_server::model::RunStatus::Cancelled => {
-                return Err(format!("训练已取消：{}", summary.run_id));
-            }
-            _ => {}
-        }
-    }
+    let summary = train_orchestrator::cli::run_config(repo_root, &config).await?;
+    println!("训练完成：{}", summary.run_id);
+    Ok(())
 }
 
 fn parse_common(

@@ -238,7 +238,7 @@ pub struct RunParams {
     /// 按阶段复用已有 run 的产物；缺省全部重新生成。
     #[serde(default)]
     pub reuse: ReuseParams,
-    /// 完整对局 PPO 的势函数塑形口径；缺省 `rule`。
+    /// 完整对局 PPO 的势函数塑形口径；缺省 `enhanced`。
     #[serde(default)]
     pub shaping: Shaping,
     /// 本次要执行的阶段 key；`None` 表示旧 run 未记录选择，按复用字段推导。

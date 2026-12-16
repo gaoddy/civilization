@@ -971,22 +971,108 @@ pub fn evaluate_gate(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, Str
     }
 }
 
-/// 支持阶段内续训的阶段。
-pub fn supports_resume(key: &str) -> bool {
-    matches!(key, "recruit" | "full-game")
-}
-
-/// 阶段续训需要的检查点与进度文件；不支持续训的阶段返回 `None`。
-pub fn resume_files(run_dir: &Path, key: &str) -> Option<(PathBuf, PathBuf)> {
-    let stage = match key {
-        "recruit" => run_dir.join("recruit").join("run"),
-        "full-game" => run_dir.join("full-game").join("run"),
-        _ => return None,
+/// 阶段内续训需要的进度与检查点；缺少时返回可读错误。
+///
+/// 全部阶段都支持阶段内续训：有检查点的阶段检查文件是否存在，纯计算阶段
+/// （`bc-gate`、`report`）直接重算，教师演示以已完成分片作为断点。
+pub fn resume_ready(run_dir: &Path, key: &str) -> Result<(), String> {
+    let stage_name = crate::model::stage_name(key);
+    let missing = |detail: &str| -> Result<(), String> {
+        Err(format!(
+            "「{stage_name}」阶段还没有可续训的{detail}；请选择「重跑本阶段」"
+        ))
     };
-    Some((
-        stage.join("checkpoint.safetensors"),
-        stage.join("progress.json"),
-    ))
+    let require = |path: PathBuf, label: &str| -> Result<(), String> {
+        if path.is_file() {
+            Ok(())
+        } else {
+            missing(label)
+        }
+    };
+    match key {
+        "board-pairs" => require(
+            run_dir.join("board-value").join("pairs-progress.json"),
+            "采样进度记录",
+        ),
+        "board-value" => {
+            require(
+                run_dir.join("board-value").join("checkpoint.safetensors"),
+                "检查点",
+            )?;
+            require(
+                run_dir.join("board-value").join("progress.json"),
+                "进度记录",
+            )
+        }
+        "teacher-demos" => {
+            let has_shard = fs::read_dir(run_dir)
+                .map(|entries| {
+                    entries.flatten().any(|entry| {
+                        let name = entry.file_name().to_string_lossy().to_string();
+                        name.starts_with("demos-")
+                            && name.ends_with(".bin")
+                            && entry.metadata().is_ok_and(|meta| meta.len() > 0)
+                    })
+                })
+                .unwrap_or(false);
+            if has_shard {
+                Ok(())
+            } else {
+                missing("演示分片")
+            }
+        }
+        "behavior-cloning" => {
+            require(
+                run_dir
+                    .join("behavior-cloning")
+                    .join("checkpoint.safetensors"),
+                "检查点",
+            )?;
+            require(
+                run_dir.join("behavior-cloning").join("progress.json"),
+                "进度记录",
+            )
+        }
+        "bc-gate" | "report" => Ok(()),
+        "recruit" => {
+            require(
+                run_dir
+                    .join("recruit")
+                    .join("run")
+                    .join("checkpoint.safetensors"),
+                "检查点",
+            )?;
+            require(
+                run_dir.join("recruit").join("run").join("progress.json"),
+                "进度记录",
+            )
+        }
+        "full-game" => {
+            require(
+                run_dir
+                    .join("full-game")
+                    .join("run")
+                    .join("checkpoint.safetensors"),
+                "检查点",
+            )?;
+            require(
+                run_dir.join("full-game").join("run").join("progress.json"),
+                "进度记录",
+            )
+        }
+        "snapshot-eval" => require(
+            run_dir
+                .join("full-game")
+                .join("snapshots")
+                .join("eval-progress.json"),
+            "评测进度记录",
+        ),
+        "eval" => require(
+            run_dir.join("full-game").join("eval-progress.json"),
+            "评测进度记录",
+        ),
+        other => Err(format!("未知阶段：{other}")),
+    }
 }
 
 /// 单座位构筑的初始化权重：按门槛选择行为克隆或棋盘估值，并解析复用来源。
@@ -1018,40 +1104,38 @@ pub fn stage_action(
         common.push("--ablate-features".to_string());
         common.push("on".to_string());
     }
-    if resume {
-        debug_assert!(
-            supports_resume(key),
-            "只有单座位构筑与八人完整对局支持续训：{key}"
-        );
-        common.push("--resume".to_string());
-    }
+    let resume_flag = |args: &mut Vec<String>| {
+        if resume {
+            args.push("--resume".into());
+        }
+    };
     let string = |path: &Path| path.display().to_string();
 
     match key {
-        "board-pairs" => Ok(StageAction::Run(with_args(
-            "board-pairs",
-            vec![
+        "board-pairs" => {
+            let mut args = vec![
                 "--out".into(),
                 string(&layout.new_board_value.join("pairs.jsonl")),
                 "--games".into(),
                 params.games.to_string(),
                 "--seed".into(),
                 params.seed.to_string(),
-            ],
-            &common,
-        ))),
-        "board-value" => Ok(StageAction::Run(with_args(
-            "train-board-value",
-            vec![
+            ];
+            resume_flag(&mut args);
+            Ok(StageAction::Run(with_args("board-pairs", args, &common)))
+        }
+        "board-value" => {
+            let mut args = vec![
                 "--pairs".into(),
                 string(&layout.pairs()),
                 "--out-dir".into(),
                 string(&layout.new_board_value),
                 "--seed".into(),
                 params.seed.to_string(),
-            ],
-            &[],
-        ))),
+            ];
+            resume_flag(&mut args);
+            Ok(StageAction::Run(with_args("train-board-value", args, &[])))
+        }
         "teacher-demos" => {
             let shards = demo_shards(&layout.run, params);
             if shards.is_empty() {
@@ -1098,6 +1182,7 @@ pub fn stage_action(
                 "--seed".into(),
                 params.seed.to_string(),
             ]);
+            resume_flag(&mut args);
             Ok(StageAction::Run(args))
         }
         "bc-gate" => Ok(StageAction::BehaviorGate),
@@ -1142,11 +1227,11 @@ pub fn stage_action(
                 args.push("--eval-every".into());
                 args.push(params.recruit_eval_every.to_string());
             }
+            resume_flag(&mut args);
             Ok(StageAction::Run(with_args("train-recruit", args, &common)))
         }
-        "full-game" => Ok(StageAction::Run(with_args(
-            "train-full-game",
-            vec![
+        "full-game" => {
+            let mut args = vec![
                 "--out-dir".into(),
                 string(&layout.full_game_out()),
                 "--seed".into(),
@@ -1165,9 +1250,14 @@ pub fn stage_action(
                 string(&layout.new_full_game.join("train-games.jsonl")),
                 "--shaping".into(),
                 params.shaping.as_str().to_string(),
-            ],
-            &common,
-        ))),
+            ];
+            resume_flag(&mut args);
+            Ok(StageAction::Run(with_args(
+                "train-full-game",
+                args,
+                &common,
+            )))
+        }
         "eval" => {
             let mut extra = vec![
                 "--dir".into(),
@@ -1186,6 +1276,7 @@ pub fn stage_action(
                 extra.push("--anchor".into());
                 extra.push(anchor.clone());
             }
+            resume_flag(&mut extra);
             Ok(StageAction::Run(with_args("eval", extra, &common)))
         }
         "snapshot-eval" => {
@@ -1206,6 +1297,7 @@ pub fn stage_action(
                 extra.push("--checkpoint".into());
                 extra.push(string(&path));
             }
+            resume_flag(&mut extra);
             Ok(StageAction::Run(with_args("eval", extra, &common)))
         }
         "report" => Ok(StageAction::Report),
@@ -1247,9 +1339,14 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
                 "deploy.safetensors",
                 "manifest.json",
                 "metrics.jsonl",
+                "checkpoint.safetensors",
+                "best.safetensors",
+                "progress.json",
+                "pairs-progress.json",
             ] {
                 remove_file(run_dir.join("board-value").join(name))?;
             }
+            remove(run_dir.join("board-value").join("pairs-batches"))?;
         }
         "teacher-demos" => {
             for entry in fs::read_dir(run_dir)
@@ -1271,10 +1368,12 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
         "eval" => {
             remove_file(run_dir.join("full-game/eval.json"))?;
             remove_file(run_dir.join("full-game/eval-games.jsonl"))?;
+            remove_file(run_dir.join("full-game/eval-progress.json"))?;
         }
         "snapshot-eval" => {
             remove_file(run_dir.join("full-game/snapshots/eval.json"))?;
             remove_file(run_dir.join("full-game/snapshots/eval-games.jsonl"))?;
+            remove_file(run_dir.join("full-game/snapshots/eval-progress.json"))?;
             remove(run_dir.join("full-game/best"))?;
         }
         "report" => remove_file(run_dir.join("report.md"))?,
@@ -1318,9 +1417,91 @@ mod tests {
             panic!("recruit 应为进程阶段");
         };
         assert!(args.iter().any(|arg| arg == "--resume"));
-        assert!(supports_resume("recruit"));
-        assert!(supports_resume("full-game"));
-        assert!(!supports_resume("behavior-cloning"));
+        // 其余可续阶段同样透传 `--resume`；教师演示以分片为断点，不传该参数。
+        for key in [
+            "board-pairs",
+            "board-value",
+            "behavior-cloning",
+            "eval",
+            "snapshot-eval",
+        ] {
+            let action = stage_action(&paths, &meta, key, None, true).unwrap();
+            let args = match action {
+                StageAction::Run(args) => args,
+                other => panic!("{key} 应为进程阶段：{other:?}"),
+            };
+            assert!(
+                args.iter().any(|arg| arg == "--resume"),
+                "{key} 续训应传 --resume"
+            );
+        }
+        let StageAction::RunMany(commands) =
+            stage_action(&paths, &meta, "teacher-demos", None, true).unwrap()
+        else {
+            panic!("teacher-demos 应为分片阶段");
+        };
+        assert!(
+            commands
+                .iter()
+                .all(|args| !args.iter().any(|arg| arg == "--resume")),
+            "教师演示续训按已有分片跳过，不传 --resume"
+        );
+    }
+
+    #[test]
+    fn resume_ready_accepts_all_stages_with_expected_markers() {
+        let dir = std::env::temp_dir().join(format!(
+            "train-orchestrator-resume-ready-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("时钟")
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).expect("创建目录");
+        // 纯计算阶段无需进度文件。
+        assert!(resume_ready(&dir, "bc-gate").is_ok());
+        assert!(resume_ready(&dir, "report").is_ok());
+        // 缺进度时给出可读错误。
+        for key in [
+            "board-pairs",
+            "board-value",
+            "teacher-demos",
+            "behavior-cloning",
+            "recruit",
+            "full-game",
+            "snapshot-eval",
+            "eval",
+        ] {
+            let error = resume_ready(&dir, key).expect_err(key);
+            assert!(error.contains("请选择「重跑本阶段」"), "{key}: {error}");
+        }
+        let touch = |rel: &str| {
+            let path = dir.join(rel);
+            fs::create_dir_all(path.parent().expect("父目录")).expect("创建父目录");
+            fs::write(&path, b"x").expect("写文件");
+        };
+        touch("board-value/pairs-progress.json");
+        assert!(resume_ready(&dir, "board-pairs").is_ok());
+        touch("board-value/checkpoint.safetensors");
+        touch("board-value/progress.json");
+        assert!(resume_ready(&dir, "board-value").is_ok());
+        touch("demos-0.bin");
+        assert!(resume_ready(&dir, "teacher-demos").is_ok());
+        touch("behavior-cloning/checkpoint.safetensors");
+        touch("behavior-cloning/progress.json");
+        assert!(resume_ready(&dir, "behavior-cloning").is_ok());
+        touch("recruit/run/checkpoint.safetensors");
+        touch("recruit/run/progress.json");
+        assert!(resume_ready(&dir, "recruit").is_ok());
+        touch("full-game/run/checkpoint.safetensors");
+        touch("full-game/run/progress.json");
+        assert!(resume_ready(&dir, "full-game").is_ok());
+        touch("full-game/snapshots/eval-progress.json");
+        assert!(resume_ready(&dir, "snapshot-eval").is_ok());
+        touch("full-game/eval-progress.json");
+        assert!(resume_ready(&dir, "eval").is_ok());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -2053,5 +2234,45 @@ mod tests {
         state.status = StageStatus::Done;
         assert!(stage_progress(&paths, &meta, "teacher-demos", &state).is_none());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn clean_stage_removes_new_resume_markers() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let board = root.join("board-value");
+        fs::create_dir_all(board.join("pairs-batches")).unwrap();
+        for name in [
+            "pairs.jsonl",
+            "board-value.json",
+            "checkpoint.safetensors",
+            "best.safetensors",
+            "progress.json",
+            "pairs-progress.json",
+        ] {
+            fs::write(board.join(name), b"x").unwrap();
+        }
+        fs::write(board.join("pairs-batches/batch-0.jsonl"), b"x").unwrap();
+        clean_stage(root, "board-value").unwrap();
+        assert!(board.join("pairs.jsonl").is_file(), "棋盘对数据应保留");
+        for name in [
+            "board-value.json",
+            "checkpoint.safetensors",
+            "best.safetensors",
+            "progress.json",
+            "pairs-progress.json",
+        ] {
+            assert!(!board.join(name).exists(), "{name} 应被清理");
+        }
+        assert!(!board.join("pairs-batches").exists(), "批次目录应被清理");
+
+        let full = root.join("full-game");
+        fs::create_dir_all(full.join("snapshots")).unwrap();
+        fs::write(full.join("eval-progress.json"), b"x").unwrap();
+        fs::write(full.join("snapshots/eval-progress.json"), b"x").unwrap();
+        clean_stage(root, "eval").unwrap();
+        assert!(!full.join("eval-progress.json").exists());
+        clean_stage(root, "snapshot-eval").unwrap();
+        assert!(!full.join("snapshots/eval-progress.json").exists());
     }
 }
