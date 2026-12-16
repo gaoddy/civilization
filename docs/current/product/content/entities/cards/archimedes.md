@@ -11,6 +11,7 @@ attack: 0
 health: 10
 skills: [archimedes-lever]
 in_shop_pool: true
+enabled: true
 ---
 
 # 阿基米德

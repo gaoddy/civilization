@@ -64,7 +64,12 @@ def build(root):
     """返回文件名到确定性 JSON 文本的映射。"""
     tables = gen_card_data.build(root)
     sections = {name: json.loads(tables[f"{name}.json"]) for name in TABLE_SECTIONS}
-    sections["cards"] = [_display_card(card) for card in sections["cards"]]
+    sections["cards"] = [
+        _display_card(card) for card in sections["cards"] if card.get("enabled", False)
+    ]
+    sections["heroes"] = [hero for hero in sections["heroes"] if hero.get("enabled", False)]
+    for entry in (*sections["cards"], *sections["heroes"]):
+        entry.pop("enabled", None)
     sections["avatars"] = _avatar_ids()
     bundle = {"version": content_version(sections), **sections}
     return {FILE: gen_card_data.dumps(bundle)}

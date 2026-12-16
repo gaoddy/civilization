@@ -11,6 +11,7 @@ attack: 8
 health: 13
 skills: [devour-4, deathrattle-summon-2-amoeba-larvae-2-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 大变形虫

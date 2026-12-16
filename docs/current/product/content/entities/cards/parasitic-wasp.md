@@ -11,6 +11,7 @@ attack: 5
 health: 4
 skills: [kill-spawn-egg, attack-target-damage-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 寄生蜂

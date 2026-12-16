@@ -11,6 +11,7 @@ attack: 6
 health: 22
 skills: [decompose-kill-original, decompose-friendly-death-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 战场吸收者

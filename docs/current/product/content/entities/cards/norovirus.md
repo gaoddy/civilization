@@ -11,6 +11,7 @@ attack: 3
 health: 6
 skills: [detonate-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 诺如病毒

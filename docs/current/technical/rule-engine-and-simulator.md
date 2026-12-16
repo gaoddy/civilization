@@ -172,7 +172,7 @@ impl Taxonomy {
 `data.rs::card_in_pool(card, enabled)` 是统一入口：
 
 - 卡牌 `categories` 中任一条 `play:` 命中启用玩法即入池；卡牌没有 `play:` 时在加载期被拒绝，不会走到这里。工具卡与效果牌同一口径——效果牌只在本局启用其任一条 `play:` 归属玩法时进商店。
-- 商店、发现候选、随机召唤、商店类效果（刷新、加槽、获得随从）与英雄候选过滤都走该入口。
+- 商店、发现候选、随机召唤、商店类效果（刷新、加槽、获得随从）与英雄候选过滤都走该入口；卡牌与英雄的版本启用（`enabled`）在池构建与候选处统一按 `in_shop_pool && enabled` 过滤，英雄候选取消玩法过滤、只取启用英雄。
 - `Discover` 可选 `playstyle`：在 `card_in_pool` 的结果上再按该玩法过滤；未声明时保持原口径（本局启用的全部玩法）。
 - 复制已有实例、显式 `Summon {card}`、复活是技能明确指定的结果，不走卡池判定。
 - 英雄卡不进商店；英雄候选由房间服务按同一入口过滤（见[房间服务与联网](room-service/README.md)）。
@@ -249,7 +249,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 
 | M0 标准 | 命令 | 证据 |
 | --- | --- | --- |
-| 卡池完整 | `make data-check`、`python3 scripts/validate_docs.py`、`make test` | 命令退出码 0；`catalog::loads_all_committed_data` 断言 668 卡（其中 50 张非池卡）/ 594 技能 / 51 英雄卡全部加载，`every_card_skill_exists`、`unknown_field_fails`、`catalog::committed_data_is_structured`；`audit_effects.py` 输出 `审计通过` |
+| 卡池完整 | `make data-check`、`python3 scripts/validate_docs.py`、`make test` | 命令退出码 0；`catalog::loads_all_committed_data` 断言 674 卡（其中 50 张非池卡）/ 608 技能 / 51 英雄卡全部加载，`every_card_skill_exists`、`unknown_field_fails`、`catalog::committed_data_is_structured`；`audit_effects.py` 输出 `审计通过` |
 | 数据一致 | `make data-check` | 重新生成后输出 `生成数据无漂移`，退出码 0 |
 | 规则覆盖 | `make test` | `server/crates/rule-engine/tests/` 与 `server/crates/sim/tests/` 的用例全部 `test result: ok`（用例清单见第 8 节）；商店池耗尽留空槽由 `recruit::reroll_with_exhausted_pool_leaves_empty_slots_and_buy_rejects` 锁定 |
 | 确定性 | `make sim-determinism` | `replay_same_log_100_times_has_same_hash` 通过：100 次重放每次退出码 0，`final_hash` 全部等于原局，事件序列哈希同样一致；重放由日志种子重新推导同一组 5 个玩法 |
@@ -284,7 +284,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 
 模拟器与确定性：
 
-- `sim::assign_heroes` 只保留 `hero_in_pool` 通过的英雄卡（遍历 `Catalog.heroes`），按 id 升序取 8 张依次分配给座位 0–7；不足 8 张时从头循环取，没有任何可用英雄时报错。
+- `sim::assign_heroes` 只保留启用的英雄卡（遍历 `Catalog.heroes` 过滤 `enabled`，不按玩法过滤），按 id 升序取 8 张依次分配给座位 0–7；不足 8 张时从头循环取，没有任何可用英雄时报错。
 - `play_game` 与 `replay` 都由日志种子调用 `playstyles::draw(seed)` 得到本局 5 个玩法，再传给 `Engine::new`；因此重放与批量运行使用同一组玩法。
 - 报表字段为 `wins_by_playstyle` / `win_rate_permille_by_playstyle`，单局日志字段为 `winner_playstyle`。
 

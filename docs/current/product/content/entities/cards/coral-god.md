@@ -12,6 +12,7 @@ health: 18
 skills: [coral-god]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 珊瑚神

@@ -12,6 +12,7 @@ health: 19
 skills: [swarm-lord-expand]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 虫群之王

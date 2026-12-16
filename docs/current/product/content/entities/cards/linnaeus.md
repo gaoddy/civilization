@@ -11,6 +11,7 @@ attack: 0
 health: 10
 skills: [linnaeus-taxonomy]
 in_shop_pool: true
+enabled: true
 ---
 
 # 林奈

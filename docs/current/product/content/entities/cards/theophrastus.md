@@ -11,6 +11,7 @@ attack: 5
 health: 7
 skills: [keyword-sow, battlecry-friendly-plant-kingdom-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 # 泰奥弗拉斯托斯
 

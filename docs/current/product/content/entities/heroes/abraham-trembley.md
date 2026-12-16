@@ -3,6 +3,7 @@ id: abraham-trembley
 name: 亚伯拉罕·特兰布莱
 categories: [play:cnidarian]
 skills: [trembley-regeneration, trembley-hydra-aura]
+enabled: true
 introduction: 瑞士博物学家，十八世纪通过切割水螅系统研究再生，证明片段可以重建完整个体，推动实验生物学发展。
 ---
 # 亚伯拉罕·特兰布莱

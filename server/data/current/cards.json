@@ -10,6 +10,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 5,
     "id": "abraham-trembley",
@@ -38,6 +39,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "acid-base-neutralization",
@@ -61,6 +63,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 6,
     "id": "adam-smith",
@@ -84,6 +87,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "adrenaline",
@@ -111,6 +115,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 21,
     "id": "agi",
@@ -138,6 +143,7 @@
       }
     ],
     "cost": 0,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "ah-q-spirit",
@@ -161,6 +167,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 3,
     "id": "airplane",
@@ -185,6 +192,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 20,
     "id": "alan-turing",
@@ -208,6 +216,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 10,
     "id": "albatross",
@@ -232,6 +241,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 10,
     "id": "alchemist",
@@ -260,6 +270,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "alternating-current",
@@ -283,6 +294,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 15,
     "id": "amber",
@@ -306,6 +318,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 15,
     "id": "ammonite",
@@ -330,6 +343,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 15,
     "id": "ammonite-behemoth",
@@ -353,6 +367,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 5,
     "id": "ammonite-token",
@@ -374,6 +389,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "amoeba",
@@ -397,6 +413,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 13,
     "id": "amoeba-colossus",
@@ -420,6 +437,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "amoeba-larva-3-3-token",
@@ -441,6 +459,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "amoeba-larva-token-1",
@@ -462,6 +481,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "amoeba-larva-token-2",
@@ -483,6 +503,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 21,
     "id": "amoeba-matriarch",
@@ -506,6 +527,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 16,
     "id": "amoeba-offspring",
@@ -529,6 +551,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 10,
     "id": "amoeba-spore",
@@ -550,6 +573,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 8,
     "id": "ancestral-beast",
@@ -573,6 +597,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 14,
     "id": "ancient-archaeopteryx",
@@ -600,6 +625,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "ancient-mimic-octopus",
@@ -623,6 +649,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "ant",
@@ -646,6 +673,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 15,
     "id": "ant-queen",
@@ -673,6 +701,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "anthrax",
@@ -697,6 +726,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "antibiotic",
@@ -720,6 +750,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 14,
     "id": "antique-merchant",
@@ -743,6 +774,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 18,
     "id": "archaea",
@@ -766,6 +798,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 9,
     "id": "archaeologist",
@@ -789,6 +822,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "archaeopteryx",
@@ -812,6 +846,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "archer",
@@ -836,6 +871,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 10,
     "id": "archimedes",
@@ -859,6 +895,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 10,
     "id": "argentavis",
@@ -883,6 +920,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 8,
     "id": "argonaut",
@@ -907,6 +945,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 10,
     "id": "aristotle",
@@ -930,6 +969,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "artificial-intelligence",
@@ -953,6 +993,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "artificial-lightning",
@@ -976,6 +1017,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 10,
     "id": "artificial-womb",
@@ -1000,6 +1042,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 7,
     "id": "aspergillus",
@@ -1024,6 +1067,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "assembly-line",
@@ -1047,6 +1091,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "atomic-bomb",
@@ -1070,6 +1115,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 13,
     "id": "auction-house",
@@ -1093,6 +1139,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "aura-destruction",
@@ -1116,6 +1163,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 9,
     "id": "auto-assembler",
@@ -1140,6 +1188,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 12,
     "id": "bacillus-anthracis",
@@ -1164,6 +1213,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "bacteria-aura",
@@ -1188,6 +1238,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "bacteria-king",
@@ -1212,6 +1263,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "bacteria-token-2",
@@ -1233,6 +1285,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 4,
     "id": "bacteria-token-4",
@@ -1254,6 +1307,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 16,
     "id": "bacteriophage",
@@ -1282,6 +1336,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "ball-lightning",
@@ -1305,6 +1360,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 4,
     "id": "ballista",
@@ -1329,6 +1385,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "bamboo-forest",
@@ -1353,6 +1410,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 13,
     "id": "banker",
@@ -1376,6 +1434,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "barbara-mcclintock",
@@ -1400,6 +1459,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 3,
     "id": "battering-ram",
@@ -1424,6 +1484,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 22,
     "id": "battlefield-absorber",
@@ -1448,6 +1509,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "bee",
@@ -1471,6 +1533,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 8,
     "id": "beethoven",
@@ -1494,6 +1557,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 7,
     "id": "beetle",
@@ -1522,6 +1586,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "bell-inequality",
@@ -1545,6 +1610,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "berserk-potion",
@@ -1568,6 +1634,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "bioweapon",
@@ -1591,6 +1658,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "bird-aura",
@@ -1614,6 +1682,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "bird-king",
@@ -1637,6 +1706,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 10,
     "id": "bisheng",
@@ -1664,6 +1734,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 9,
     "id": "black-death",
@@ -1688,6 +1759,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "black-death-plague",
@@ -1715,6 +1787,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "black-death-spread",
@@ -1738,6 +1811,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 14,
     "id": "black-market-dealer",
@@ -1761,6 +1835,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "blitzkrieg",
@@ -1784,6 +1859,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 8,
     "id": "blood-for-gold",
@@ -1807,6 +1883,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "blood-sacrifice",
@@ -1830,6 +1907,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "primitive",
     "health": null,
     "id": "bloom",
@@ -1853,6 +1931,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "blue-ringed-octopus",
@@ -1881,6 +1960,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 20,
     "id": "bohr",
@@ -1904,6 +1984,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "bond",
@@ -1927,6 +2008,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 11,
     "id": "box-jellyfish",
@@ -1951,6 +2033,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 10,
     "id": "boxer",
@@ -1979,6 +2062,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "brownian-motion",
@@ -2002,6 +2086,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 7,
     "id": "bruce-lee",
@@ -2026,6 +2111,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "business-empire",
@@ -2053,6 +2139,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 4,
     "id": "butcher",
@@ -2076,6 +2163,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 6,
     "id": "butterfly",
@@ -2100,6 +2188,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "cailun",
@@ -2127,6 +2216,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "call-to-arms",
@@ -2150,6 +2240,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "cancer-cell",
@@ -2173,6 +2264,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 3,
     "id": "cancer-proliferator",
@@ -2194,6 +2286,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "carp",
@@ -2217,6 +2310,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 2,
     "id": "carrier-pigeon",
@@ -2244,6 +2338,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "catalysis",
@@ -2267,6 +2362,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "catapult",
@@ -2290,6 +2386,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "cave-painter",
@@ -2313,6 +2410,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 6,
     "id": "cell-daughter",
@@ -2334,6 +2432,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "cell-division",
@@ -2357,6 +2456,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "cell-proliferation",
@@ -2380,6 +2480,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "cephalopod-aura",
@@ -2403,6 +2504,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "cephalopod-king",
@@ -2430,6 +2532,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "cholera",
@@ -2454,6 +2557,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 3,
     "id": "city-state-citizen",
@@ -2477,6 +2581,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "city-state-decree",
@@ -2504,6 +2609,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "civilization-leap",
@@ -2527,6 +2633,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 10,
     "id": "civilization-progress",
@@ -2550,6 +2657,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 8,
     "id": "clostridium-tetani",
@@ -2574,6 +2682,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 3,
     "id": "clownfish",
@@ -2597,6 +2706,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "cnidocyte",
@@ -2620,6 +2730,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 3,
     "id": "coal-mine-canary",
@@ -2643,6 +2754,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 6,
     "id": "cobra",
@@ -2667,6 +2779,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 8,
     "id": "coelacanth",
@@ -2691,6 +2804,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 13,
     "id": "colossal-squid",
@@ -2719,6 +2833,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 5,
     "id": "colosseum-lion",
@@ -2742,6 +2857,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "combustion",
@@ -2765,6 +2881,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 7,
     "id": "combustion-engine",
@@ -2793,6 +2910,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "complementarity",
@@ -2821,6 +2939,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 11,
     "id": "confucius",
@@ -2844,6 +2963,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "conscription-order",
@@ -2867,6 +2987,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "contagion-chain",
@@ -2890,6 +3011,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "contagion-outbreak",
@@ -2921,6 +3043,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "copy",
@@ -2944,6 +3067,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 16,
     "id": "coral-dynasty",
@@ -2967,6 +3091,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 18,
     "id": "coral-god",
@@ -2990,6 +3115,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "coral-polyp",
@@ -3013,6 +3139,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "coral-polyp-token",
@@ -3034,6 +3161,7 @@
       }
     ],
     "cost": 4,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "coral-reef",
@@ -3057,6 +3185,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "cordyceps",
@@ -3081,6 +3210,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "cordyceps-token",
@@ -3106,6 +3236,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 14,
     "id": "coronavirus",
@@ -3130,6 +3261,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 27,
     "id": "cosmic-vine",
@@ -3153,6 +3285,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 5,
     "id": "cotton",
@@ -3176,6 +3309,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 9,
     "id": "crocodile",
@@ -3200,6 +3334,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 13,
     "id": "crocodile-king",
@@ -3224,6 +3359,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 3,
     "id": "crossbowman",
@@ -3248,6 +3384,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "crow",
@@ -3272,6 +3409,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 8,
     "id": "crusader",
@@ -3296,6 +3434,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "curse",
@@ -3319,6 +3458,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 19,
     "id": "curse-source",
@@ -3342,6 +3482,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "cuttlefish",
@@ -3366,6 +3507,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "dai-fanglan",
@@ -3413,6 +3555,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 17,
     "id": "darwin",
@@ -3441,6 +3584,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 16,
     "id": "davinci",
@@ -3464,6 +3608,7 @@
       }
     ],
     "cost": 4,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "deep-sea-echo",
@@ -3487,6 +3632,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 8,
     "id": "dengue-virus",
@@ -3511,6 +3657,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "devour",
@@ -3538,6 +3685,7 @@
       }
     ],
     "cost": 0,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "dichotomy",
@@ -3561,6 +3709,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 12,
     "id": "difference-engine",
@@ -3589,6 +3738,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "disarm",
@@ -3612,6 +3762,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "primitive",
     "health": null,
     "id": "dive-formation",
@@ -3635,6 +3786,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 6,
     "id": "dmitri-ivanovsky",
@@ -3663,6 +3815,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "future",
     "health": null,
     "id": "dna-double-helix",
@@ -3690,6 +3843,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 9,
     "id": "dolly",
@@ -3714,6 +3868,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 8,
     "id": "dragonfly",
@@ -3738,6 +3893,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 14,
     "id": "dunkleosteus",
@@ -3762,6 +3918,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 12,
     "id": "dunkleosteus-king",
@@ -3785,6 +3942,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 15,
     "id": "dyson-sphere",
@@ -3809,6 +3967,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "e-coli",
@@ -3833,6 +3992,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "e-o-wilson",
@@ -3861,6 +4021,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "ebola",
@@ -3889,6 +4050,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "ecological-niche",
@@ -3912,6 +4074,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "economic-blockade",
@@ -3935,6 +4098,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "economic-crisis",
@@ -3958,6 +4122,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 17,
     "id": "economist",
@@ -3981,6 +4146,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 8,
     "id": "edison",
@@ -4004,6 +4170,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 6,
     "id": "eel",
@@ -4032,6 +4199,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 16,
     "id": "einstein",
@@ -4056,6 +4224,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 5,
     "id": "einstein-fridge",
@@ -4077,6 +4246,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "emp",
@@ -4104,6 +4274,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "empower",
@@ -4131,6 +4302,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "endgame",
@@ -4154,6 +4326,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "energy-absorption",
@@ -4177,6 +4350,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 15,
     "id": "energy-conversion",
@@ -4200,6 +4374,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "energy-drain",
@@ -4223,6 +4398,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 15,
     "id": "engineered-virus",
@@ -4247,6 +4423,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "entropy",
@@ -4278,6 +4455,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "envenom",
@@ -4301,6 +4479,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "era-arbitrage",
@@ -4324,6 +4503,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 18,
     "id": "era-leap",
@@ -4347,6 +4527,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 12,
     "id": "ergot",
@@ -4371,6 +4552,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "ernst-mayr",
@@ -4395,6 +4577,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 6,
     "id": "euclid",
@@ -4418,6 +4601,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 6,
     "id": "euglena",
@@ -4442,6 +4626,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 4,
     "id": "factory-owner",
@@ -4470,6 +4655,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 16,
     "id": "faraday",
@@ -4498,6 +4684,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "faraday-cage",
@@ -4525,6 +4712,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 26,
     "id": "fermi",
@@ -4548,6 +4736,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "fern",
@@ -4575,6 +4764,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 6,
     "id": "fierce-tiger",
@@ -4599,6 +4789,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "final-blow",
@@ -4622,6 +4813,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "financial-magic",
@@ -4645,6 +4837,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 5,
     "id": "fire-tamer",
@@ -4668,6 +4861,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "fish-aura",
@@ -4691,6 +4885,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "fish-fry-token",
@@ -4712,6 +4907,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "fish-king",
@@ -4735,6 +4931,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "fleming",
@@ -4758,6 +4955,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "flint-spearman",
@@ -4781,6 +4979,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "flock-storm",
@@ -4804,6 +5003,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 4,
     "id": "fly-agaric",
@@ -4827,6 +5027,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 5,
     "id": "flying-fish",
@@ -4851,6 +5052,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 20,
     "id": "foraminifera",
@@ -4875,6 +5077,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "frozen-seal",
@@ -4902,6 +5105,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "fruit-fly",
@@ -4925,6 +5129,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "fungus-aura",
@@ -4948,6 +5153,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "fungus-king",
@@ -4971,6 +5177,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 17,
     "id": "fungus-spore-chain",
@@ -4994,6 +5201,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 22,
     "id": "fusion-reactor",
@@ -5018,6 +5226,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 12,
     "id": "future-investment",
@@ -5041,6 +5250,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 13,
     "id": "galileo",
@@ -5064,6 +5274,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 17,
     "id": "gauss",
@@ -5087,6 +5298,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "gear",
@@ -5110,6 +5322,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "gecko",
@@ -5133,6 +5346,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 14,
     "id": "gene-modified-human",
@@ -5161,6 +5375,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "future",
     "health": null,
     "id": "gene-mutation",
@@ -5188,6 +5403,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "future",
     "health": null,
     "id": "general-relativity",
@@ -5211,6 +5427,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 13,
     "id": "giant-amoeba",
@@ -5239,6 +5456,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "giant-eagle",
@@ -5262,6 +5480,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 5,
     "id": "giant-flower",
@@ -5286,6 +5505,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 21,
     "id": "giant-jellyfish",
@@ -5314,6 +5534,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 5,
     "id": "giant-lizard",
@@ -5337,6 +5558,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 22,
     "id": "giant-mushroom",
@@ -5360,6 +5582,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 24,
     "id": "giant-sequoia",
@@ -5383,6 +5606,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 7,
     "id": "giant-squid",
@@ -5407,6 +5631,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 7,
     "id": "giardia",
@@ -5431,6 +5656,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 12,
     "id": "ginkgo",
@@ -5459,6 +5685,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "glimmer",
@@ -5482,6 +5709,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "global-catastrophe",
@@ -5505,6 +5733,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 21,
     "id": "godel",
@@ -5528,6 +5757,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 9,
     "id": "gold-mine",
@@ -5552,6 +5782,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "golden-bell-shield",
@@ -5575,6 +5806,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "golden-eagle",
@@ -5603,6 +5835,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "gravitational-wave",
@@ -5626,6 +5859,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "great-white-shark",
@@ -5654,6 +5888,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "growth",
@@ -5681,6 +5916,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 12,
     "id": "gutenberg",
@@ -5705,6 +5941,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 2,
     "id": "haikouichthys",
@@ -5728,6 +5965,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "hand-cannon-corps",
@@ -5752,6 +5990,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "hardened-carapace",
@@ -5779,6 +6018,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 26,
     "id": "heisenberg",
@@ -5803,6 +6043,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 8,
     "id": "hela-cell",
@@ -5827,6 +6068,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "hela-cell-token",
@@ -5848,6 +6090,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "herd-charge",
@@ -5871,6 +6114,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "prehistoric",
     "health": null,
     "id": "herd-migration",
@@ -5894,6 +6138,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 8,
     "id": "herodotus",
@@ -5921,6 +6166,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 11,
     "id": "hippocrates",
@@ -5948,6 +6194,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 10,
     "id": "hiv",
@@ -5972,6 +6219,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "hiv-inhibitor",
@@ -5995,6 +6243,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 14,
     "id": "hive-mind",
@@ -6022,6 +6271,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "hold-fast",
@@ -6049,6 +6299,7 @@
       }
     ],
     "cost": 0,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "hold-the-line",
@@ -6072,6 +6323,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 10,
     "id": "homer",
@@ -6095,6 +6347,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 14,
     "id": "honey-fungus",
@@ -6119,6 +6372,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "humus-outbreak",
@@ -6142,6 +6396,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "hybrid-rice",
@@ -6166,6 +6421,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "hydra",
@@ -6189,6 +6445,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "hydra-aura",
@@ -6212,6 +6469,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "hydra-king",
@@ -6235,6 +6493,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "ice-melt",
@@ -6258,6 +6517,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 22,
     "id": "immortal",
@@ -6282,6 +6542,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 18,
     "id": "immortal-jellyfish",
@@ -6310,6 +6571,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "immune-response",
@@ -6333,6 +6595,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 13,
     "id": "immunity",
@@ -6356,6 +6619,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "incubation-period",
@@ -6379,6 +6643,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "indestructible",
@@ -6402,6 +6667,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 9,
     "id": "industrial-worker",
@@ -6426,6 +6692,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "inertia",
@@ -6449,6 +6716,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 19,
     "id": "infinite-nesting-doll",
@@ -6472,6 +6740,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 21,
     "id": "infinite-vault",
@@ -6499,6 +6768,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "influenza",
@@ -6523,6 +6793,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "influenza-mutation",
@@ -6546,6 +6817,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "ink",
@@ -6569,6 +6841,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "insect-aura",
@@ -6592,6 +6865,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 21,
     "id": "insect-emperor",
@@ -6615,6 +6889,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "insect-king",
@@ -6642,6 +6917,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "inspiration",
@@ -6669,6 +6945,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "inspire",
@@ -6692,6 +6969,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 8,
     "id": "inventor",
@@ -6716,6 +6994,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "iron-shirt",
@@ -6739,6 +7018,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "jennifer-mather",
@@ -6763,6 +7043,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "jz-young",
@@ -6787,6 +7068,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 6,
     "id": "kanzi",
@@ -6810,6 +7092,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 3,
     "id": "knight",
@@ -6833,6 +7116,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 21,
     "id": "knuth",
@@ -6856,6 +7140,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "koko",
@@ -6879,6 +7164,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "komodo-dragon",
@@ -6903,6 +7189,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "lab-mouse",
@@ -6926,6 +7213,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "lactobacillus",
@@ -6974,6 +7262,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 14,
     "id": "lamarck",
@@ -6997,6 +7286,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 13,
     "id": "last-stand",
@@ -7020,6 +7310,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 17,
     "id": "lavoisier",
@@ -7043,6 +7334,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 4,
     "id": "leatherworker",
@@ -7066,6 +7358,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 6,
     "id": "leeuwenhoek",
@@ -7090,6 +7383,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 8,
     "id": "libbie-hyman",
@@ -7114,6 +7408,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "lier",
@@ -7137,6 +7432,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "life-pawn",
@@ -7160,6 +7456,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 14,
     "id": "life-reaping",
@@ -7183,6 +7480,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 16,
     "id": "life-trade",
@@ -7206,6 +7504,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "limit",
@@ -7253,6 +7552,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 10,
     "id": "linnaeus",
@@ -7276,6 +7576,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 10,
     "id": "lisshi",
@@ -7299,6 +7600,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "lizard",
@@ -7322,6 +7624,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "locust",
@@ -7346,6 +7649,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "logarithm",
@@ -7369,6 +7673,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 7,
     "id": "luban",
@@ -7393,6 +7698,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "lush-growth",
@@ -7416,6 +7722,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 17,
     "id": "luxun",
@@ -7439,6 +7746,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 3,
     "id": "macedonian-pikeman",
@@ -7462,6 +7770,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 9,
     "id": "machine-replicator",
@@ -7483,6 +7792,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "madmans-diary",
@@ -7510,6 +7820,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "malaria",
@@ -7533,6 +7844,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 6,
     "id": "mammoth",
@@ -7561,6 +7873,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "mammoth-hunter",
@@ -7584,6 +7897,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 15,
     "id": "mammoth-lord",
@@ -7607,6 +7921,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "mangrove",
@@ -7632,6 +7947,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 5,
     "id": "mantis",
@@ -7655,6 +7971,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "maria-sibylla-merian",
@@ -7683,6 +8000,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 16,
     "id": "marie-curie",
@@ -7707,6 +8025,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "market-oversight",
@@ -7730,6 +8049,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "mass-energy-equivalence",
@@ -7753,6 +8073,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "matrix",
@@ -7776,6 +8097,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 10,
     "id": "mechanical-finance",
@@ -7799,6 +8121,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 13,
     "id": "mechanical-self-replication",
@@ -7822,6 +8145,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 3,
     "id": "mechanical-trap-token",
@@ -7843,6 +8167,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 7,
     "id": "meganeura",
@@ -7867,6 +8192,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 14,
     "id": "meganeura-king",
@@ -7890,6 +8216,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 13,
     "id": "mendel",
@@ -7913,6 +8240,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 11,
     "id": "mercantilism",
@@ -7936,6 +8264,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 12,
     "id": "michelangelo",
@@ -7960,6 +8289,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 8,
     "id": "micheli",
@@ -7983,6 +8313,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 5,
     "id": "micro-nano-machine",
@@ -8004,6 +8335,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 5,
     "id": "microspore",
@@ -8025,6 +8357,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "mimic-octopus",
@@ -8048,6 +8381,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "mimicry",
@@ -8075,6 +8409,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "mitosis",
@@ -8098,6 +8433,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "molting",
@@ -8121,6 +8457,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "moon-jellyfish",
@@ -8168,6 +8505,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 16,
     "id": "morgan",
@@ -8195,6 +8533,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 14,
     "id": "moses",
@@ -8218,6 +8557,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "moss",
@@ -8241,6 +8581,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 9,
     "id": "mozi",
@@ -8264,6 +8605,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "muhammad-ali",
@@ -8288,6 +8630,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "mushroom",
@@ -8312,6 +8655,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 16,
     "id": "mushroom-king",
@@ -8335,6 +8679,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 5,
     "id": "musketeer",
@@ -8359,6 +8704,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 14,
     "id": "mutant-virus",
@@ -8382,6 +8728,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "mutation",
@@ -8405,6 +8752,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 12,
     "id": "mutation-evolution",
@@ -8432,6 +8780,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "mutualism",
@@ -8455,6 +8804,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "mycelium-network",
@@ -8478,6 +8828,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 16,
     "id": "mycelium-throne",
@@ -8501,6 +8852,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 9,
     "id": "mycobacterium-tuberculosis",
@@ -8525,6 +8877,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 15,
     "id": "nano-machine-swarm",
@@ -8549,6 +8902,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 16,
     "id": "nano-swarm",
@@ -8573,6 +8927,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 10,
     "id": "nanobot",
@@ -8597,6 +8952,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 10,
     "id": "nanomachine",
@@ -8620,6 +8976,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 20,
     "id": "nanovirus",
@@ -8644,6 +9001,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "nautilus",
@@ -8668,6 +9026,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 2,
     "id": "nautilus-juvenile",
@@ -8691,6 +9050,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 7,
     "id": "neanderthal",
@@ -8719,6 +9079,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "nerve-impulse",
@@ -8742,6 +9103,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 18,
     "id": "nesting-doll-fragment",
@@ -8765,6 +9127,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 17,
     "id": "nesting-doll-shard",
@@ -8781,6 +9144,7 @@
     "card_type": "minion",
     "categories": [],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "neutral-token-2-2",
@@ -8802,6 +9166,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 17,
     "id": "newton",
@@ -8825,6 +9190,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "niko-tinbergen",
@@ -8849,6 +9215,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 4,
     "id": "ninja",
@@ -8872,6 +9239,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 13,
     "id": "nitrogen-crop",
@@ -8896,6 +9264,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 6,
     "id": "norovirus",
@@ -8923,6 +9292,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "nourishment",
@@ -8946,6 +9316,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 20,
     "id": "nuclear-reactor",
@@ -8970,6 +9341,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 9,
     "id": "observer",
@@ -8995,6 +9367,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "ocean-current",
@@ -9018,6 +9391,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "octopus-hunter",
@@ -9042,6 +9416,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "octopus-larva",
@@ -9065,6 +9440,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "octopus-larva-token",
@@ -9086,6 +9462,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 15,
     "id": "octopus-sage",
@@ -9109,6 +9486,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 4,
     "id": "olive-tree",
@@ -9136,6 +9514,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "olympic-festival",
@@ -9163,6 +9542,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "optimism",
@@ -9186,6 +9566,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "orange",
@@ -9209,6 +9590,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 4,
     "id": "orchid",
@@ -9233,6 +9615,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 4,
     "id": "ostrich",
@@ -9257,6 +9640,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "overclock",
@@ -9280,6 +9664,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 10,
     "id": "overdraft-future",
@@ -9303,6 +9688,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "primitive",
     "health": null,
     "id": "pack-hunting",
@@ -9326,6 +9712,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "pandemic",
@@ -9349,6 +9736,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 2,
     "id": "paramecium",
@@ -9372,6 +9760,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 11,
     "id": "parasite-breeding",
@@ -9395,6 +9784,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 18,
     "id": "parasite-emperor",
@@ -9418,6 +9808,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 7,
     "id": "parasite-larva",
@@ -9439,6 +9830,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 4,
     "id": "parasitic-wasp",
@@ -9463,6 +9855,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 2,
     "id": "parasitic-wasp-egg-sac",
@@ -9484,6 +9877,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 6,
     "id": "parrot",
@@ -9508,6 +9902,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 13,
     "id": "pasteur",
@@ -9531,6 +9926,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "patent-system",
@@ -9554,6 +9950,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "patrol-mech",
@@ -9578,6 +9975,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 5,
     "id": "pea",
@@ -9601,6 +9999,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 9,
     "id": "peafowl",
@@ -9625,6 +10024,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "penguin",
@@ -9653,6 +10053,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "penicillin-purification",
@@ -9676,6 +10077,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "penicillium",
@@ -9704,6 +10106,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "periodic-table",
@@ -9727,6 +10130,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 7,
     "id": "peter-artedi",
@@ -9751,6 +10155,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "petri-dish",
@@ -9778,6 +10183,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "phage",
@@ -9805,6 +10211,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "phalanx",
@@ -9828,6 +10235,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 14,
     "id": "phoenix",
@@ -9852,6 +10260,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 2,
     "id": "phoenix-egg",
@@ -9873,6 +10282,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 20,
     "id": "phoenix-rebirth",
@@ -9897,6 +10307,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 5,
     "id": "phonograph",
@@ -9925,6 +10336,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "photoelectric-effect",
@@ -9948,6 +10360,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "photosynthesis",
@@ -9971,6 +10384,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 3,
     "id": "pikeman",
@@ -9994,6 +10408,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 10,
     "id": "pink-ape",
@@ -10017,6 +10432,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 8,
     "id": "pirate",
@@ -10040,6 +10456,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "plague-bomb",
@@ -10063,6 +10480,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "plague-doctor",
@@ -10086,6 +10504,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "plague-immunity",
@@ -10109,6 +10528,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "plague-messenger",
@@ -10132,6 +10552,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 8,
     "id": "plague-of-athens",
@@ -10155,6 +10576,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "plague-outbreak",
@@ -10178,6 +10600,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "plague-source",
@@ -10201,6 +10624,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "plague-spread",
@@ -10224,6 +10648,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 8,
     "id": "plant-photosynthesis",
@@ -10248,6 +10673,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 8,
     "id": "plasmodium",
@@ -10271,6 +10697,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 12,
     "id": "plato",
@@ -10294,6 +10721,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 12,
     "id": "plunderer",
@@ -10321,6 +10749,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 5,
     "id": "pneumococcus",
@@ -10344,6 +10773,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 5,
     "id": "portuguese-man-of-war",
@@ -10368,6 +10798,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 4,
     "id": "primitive-mechanical-golem",
@@ -10392,6 +10823,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "primordial-aura",
@@ -10415,6 +10847,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 2,
     "id": "primordial-fungus",
@@ -10438,6 +10871,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "primordial-king",
@@ -10465,6 +10899,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "printing",
@@ -10492,6 +10927,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "probability-theory",
@@ -10515,6 +10951,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "prospecting",
@@ -10538,6 +10975,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 15,
     "id": "prototaxites",
@@ -10566,6 +11004,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "provoke",
@@ -10589,6 +11028,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "pseudopod",
@@ -10612,6 +11052,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 11,
     "id": "puffball",
@@ -10636,6 +11077,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "pufferfish",
@@ -10660,6 +11102,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 3,
     "id": "pulley",
@@ -10687,6 +11130,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "purify",
@@ -10710,6 +11154,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 6,
     "id": "pythagoras",
@@ -10733,6 +11178,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 8,
     "id": "python",
@@ -10761,6 +11207,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "quantum-chain",
@@ -10784,6 +11231,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 12,
     "id": "quantum-clone",
@@ -10805,6 +11253,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 8,
     "id": "quantum-computer",
@@ -10829,6 +11278,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 14,
     "id": "quantum-entanglement",
@@ -10852,6 +11302,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 14,
     "id": "quantum-split",
@@ -10875,6 +11326,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 7,
     "id": "quantum-split-token",
@@ -10896,6 +11348,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 20,
     "id": "quantum-superimpose",
@@ -10919,6 +11372,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 18,
     "id": "quantum-superposition",
@@ -10942,6 +11396,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 16,
     "id": "quantum-uncertainty",
@@ -10966,6 +11421,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 8,
     "id": "queen-bee",
@@ -10990,6 +11446,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 13,
     "id": "quyuan",
@@ -11017,6 +11474,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 6,
     "id": "rabies",
@@ -11040,6 +11498,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "radiation-adaptation",
@@ -11063,6 +11522,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 10,
     "id": "radiolarian",
@@ -11087,6 +11547,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 7,
     "id": "railway-worker",
@@ -11114,6 +11575,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "rally",
@@ -11137,6 +11599,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "rampage-mode",
@@ -11160,6 +11623,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "rapid-charge",
@@ -11183,6 +11647,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 5,
     "id": "rearguard",
@@ -11206,6 +11671,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 3,
     "id": "rebirth-warrior-token",
@@ -11231,6 +11697,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "reborn",
@@ -11254,6 +11721,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 15,
     "id": "reborn-warrior",
@@ -11278,6 +11746,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 19,
     "id": "red-coral",
@@ -11307,6 +11776,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "refraction",
@@ -11334,6 +11804,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "refresh",
@@ -11357,6 +11828,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "regeneration",
@@ -11380,6 +11852,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 21,
     "id": "reincarnation",
@@ -11404,6 +11877,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 5,
     "id": "reincarnation-token",
@@ -11425,6 +11899,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "reptile-aura",
@@ -11448,6 +11923,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "reptile-king",
@@ -11471,6 +11947,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "resonance",
@@ -11494,6 +11971,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 16,
     "id": "resurrection-ritual",
@@ -11518,6 +11996,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "reverse-magic",
@@ -11541,6 +12020,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 3,
     "id": "revive-acolyte-token",
@@ -11562,6 +12042,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 8,
     "id": "revived-mammoth",
@@ -11590,6 +12071,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 5,
     "id": "rice-cooker",
@@ -11617,6 +12099,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "rickettsia",
@@ -11644,6 +12127,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "rinderpest",
@@ -11668,6 +12152,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 7,
     "id": "robert-hooke",
@@ -11692,6 +12177,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 7,
     "id": "robert-koch",
@@ -11715,6 +12201,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 4,
     "id": "robot-dog",
@@ -11739,6 +12226,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 13,
     "id": "robot-matriarch",
@@ -11762,6 +12250,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 7,
     "id": "rock-painter",
@@ -11785,6 +12274,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 4,
     "id": "roman-legionary",
@@ -11809,6 +12299,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 18,
     "id": "rule-breaker",
@@ -11836,6 +12327,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 20,
     "id": "rutherford",
@@ -11863,6 +12355,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 5,
     "id": "saber-toothed-tiger",
@@ -11886,6 +12379,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "sacrifice-ritual",
@@ -11913,6 +12407,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 20,
     "id": "sagan",
@@ -11936,6 +12431,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 6,
     "id": "salmon",
@@ -11960,6 +12456,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 13,
     "id": "saltwater-crocodile",
@@ -11984,6 +12481,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 16,
     "id": "sarcosuchus",
@@ -12008,6 +12506,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "classical",
     "health": null,
     "id": "scale-bulwark",
@@ -12031,6 +12530,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "schizont-token",
@@ -12052,6 +12552,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 14,
     "id": "school-leader",
@@ -12075,6 +12576,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "school-rally",
@@ -12102,6 +12604,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 26,
     "id": "schrodinger",
@@ -12126,6 +12629,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 5,
     "id": "sea-anemone",
@@ -12149,6 +12653,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 18,
     "id": "sea-turtle",
@@ -12173,6 +12678,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "seabird-token",
@@ -12194,6 +12700,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 10,
     "id": "secondhand-market",
@@ -12217,6 +12724,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "seedling",
@@ -12238,6 +12746,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 7,
     "id": "self-driving-car",
@@ -12262,6 +12771,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 15,
     "id": "self-replication",
@@ -12285,6 +12795,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 8,
     "id": "self-replicator-token",
@@ -12306,6 +12817,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 5,
     "id": "senator",
@@ -12329,6 +12841,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "shadow-assassin",
@@ -12352,6 +12865,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 7,
     "id": "shakespeare",
@@ -12376,6 +12890,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 4,
     "id": "shaman",
@@ -12399,6 +12914,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 17,
     "id": "shannon",
@@ -12422,6 +12938,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 17,
     "id": "shenkuo",
@@ -12449,6 +12966,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "shield",
@@ -12472,6 +12990,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 5,
     "id": "shiitake",
@@ -12496,6 +13015,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "siege-tower",
@@ -12520,6 +13040,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "silence-veil",
@@ -12543,6 +13064,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 10,
     "id": "simaqian",
@@ -12570,6 +13092,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "smallpox",
@@ -12593,6 +13116,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 10,
     "id": "smart-assembly-line",
@@ -12616,6 +13140,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 7,
     "id": "socrates",
@@ -12639,6 +13164,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 8,
     "id": "soft-coral",
@@ -12663,6 +13189,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 16,
     "id": "soul-collector",
@@ -12687,6 +13214,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 17,
     "id": "soul-thief",
@@ -12710,6 +13238,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "sowing-season",
@@ -12733,6 +13262,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 12,
     "id": "space-colonist",
@@ -12757,6 +13287,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 13,
     "id": "space-elevator",
@@ -12781,6 +13312,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 10,
     "id": "space-rice",
@@ -12805,6 +13337,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "spacetime-corridor",
@@ -12828,6 +13361,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "spacetime-twist",
@@ -12851,6 +13385,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "spare-parts",
@@ -12874,6 +13409,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 5,
     "id": "spartan-warrior",
@@ -12901,6 +13437,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "special-relativity",
@@ -12924,6 +13461,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 4,
     "id": "spinning-mule",
@@ -12947,6 +13485,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 11,
     "id": "spoils",
@@ -12970,6 +13509,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 10,
     "id": "spore-chain-spore",
@@ -12993,6 +13533,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "spore-dispersal",
@@ -13016,6 +13557,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "spore-token-1",
@@ -13037,6 +13579,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "spore-token-2",
@@ -13058,6 +13601,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "spore-token-3",
@@ -13079,6 +13623,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 4,
     "id": "squid",
@@ -13102,6 +13647,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 9,
     "id": "staghorn-coral",
@@ -13126,6 +13672,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 6,
     "id": "staphylococcus",
@@ -13149,6 +13696,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 16,
     "id": "starship-captain",
@@ -13173,6 +13721,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "stealth",
@@ -13196,6 +13745,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 8,
     "id": "steam-engine",
@@ -13220,6 +13770,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 7,
     "id": "steam-locomotive",
@@ -13244,6 +13795,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "steam-power",
@@ -13271,6 +13823,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "industrial",
     "health": null,
     "id": "steam-revolution",
@@ -13294,6 +13847,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "stentor",
@@ -13317,6 +13871,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 9,
     "id": "stephenson",
@@ -13340,6 +13895,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "stimulant",
@@ -13363,6 +13919,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 6,
     "id": "stone-axe-smith",
@@ -13386,6 +13943,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "stone-wheel-cart",
@@ -13409,6 +13967,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 5,
     "id": "streptococcus",
@@ -13436,6 +13995,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "summon",
@@ -13459,6 +14019,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 6,
     "id": "sunflower",
@@ -13482,6 +14043,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 14,
     "id": "super-factory",
@@ -13505,6 +14067,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 21,
     "id": "super-pathogen",
@@ -13529,6 +14092,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "super-resistant-bacteria",
@@ -13552,6 +14116,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 20,
     "id": "superbug",
@@ -13576,6 +14141,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 19,
     "id": "swarm-king",
@@ -13599,6 +14165,7 @@
       }
     ],
     "cost": 2,
+    "enabled": true,
     "era": "primitive",
     "health": null,
     "id": "swarm-outbreak",
@@ -13622,6 +14189,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "swarm-tactics",
@@ -13645,6 +14213,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 8,
     "id": "sweet-wormwood",
@@ -13673,6 +14242,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "swift",
@@ -13696,6 +14266,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 4,
     "id": "swordsman",
@@ -13719,6 +14290,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 9,
     "id": "sylvia-earle",
@@ -13743,6 +14315,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 11,
     "id": "synthetic-cell",
@@ -13767,6 +14340,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 3,
     "id": "synthetic-cell-token",
@@ -13788,6 +14362,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 8,
     "id": "telegraph",
@@ -13812,6 +14387,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 6,
     "id": "telephone",
@@ -13835,6 +14411,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "industrial",
     "health": 12,
     "id": "telephone-exchange",
@@ -13859,6 +14436,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "temporary-mutation",
@@ -13882,6 +14460,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "classical",
     "health": null,
     "id": "tentacle-entangle",
@@ -13905,6 +14484,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 5,
     "id": "tentacle-storm",
@@ -13928,6 +14508,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "tentacle-token",
@@ -13953,6 +14534,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 2,
     "id": "termite",
@@ -13976,6 +14558,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 23,
     "id": "termite-king",
@@ -14000,6 +14583,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 15,
     "id": "termite-queen",
@@ -14023,6 +14607,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 5,
     "id": "termite-soldier",
@@ -14044,6 +14629,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "termite-token",
@@ -14065,6 +14651,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 8,
     "id": "termite-worker",
@@ -14088,6 +14675,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "terror-wave",
@@ -14115,6 +14703,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 17,
     "id": "tesla",
@@ -14138,6 +14727,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "industrial",
     "health": null,
     "id": "tesla-coil",
@@ -14161,6 +14751,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 7,
     "id": "theophrastus",
@@ -14189,6 +14780,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "theory-of-evolution",
@@ -14216,6 +14808,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "feudal",
     "health": null,
     "id": "thick-carapace",
@@ -14239,6 +14832,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 20,
     "id": "time-restore",
@@ -14263,6 +14857,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "time-reversal",
@@ -14286,6 +14881,7 @@
       }
     ],
     "cost": 4,
+    "enabled": false,
     "era": "future",
     "health": null,
     "id": "time-rewind",
@@ -14309,6 +14905,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 7,
     "id": "tortoise",
@@ -14332,6 +14929,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 8,
     "id": "trade-prosperity",
@@ -14355,6 +14953,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 2,
     "id": "tribal-warrior",
@@ -14382,6 +14981,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "prehistoric",
     "health": null,
     "id": "triple-reward",
@@ -14405,6 +15005,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 7,
     "id": "truffle",
@@ -14429,6 +15030,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "trypanosome",
@@ -14457,6 +15059,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 6,
     "id": "tuberculosis",
@@ -14481,6 +15084,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 4,
     "id": "tuna",
@@ -14504,6 +15108,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 9,
     "id": "turing-machine",
@@ -14528,6 +15133,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "turritopsis",
@@ -14551,6 +15157,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 24,
     "id": "ultimate-decomposer",
@@ -14575,6 +15182,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 18,
     "id": "undying-fungus",
@@ -14599,6 +15207,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 21,
     "id": "undying-legion",
@@ -14623,6 +15232,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 14,
     "id": "unstoppable",
@@ -14646,6 +15256,7 @@
       }
     ],
     "cost": 0,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "usury",
@@ -14669,6 +15280,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 12,
     "id": "vaccine",
@@ -14692,6 +15304,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 10,
     "id": "vampire-squid",
@@ -14716,6 +15329,7 @@
       }
     ],
     "cost": 2,
+    "enabled": false,
     "era": "primitive",
     "health": null,
     "id": "venom-fang",
@@ -14739,6 +15353,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 13,
     "id": "vertical-farm",
@@ -14763,6 +15378,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 7,
     "id": "vibrio-cholerae",
@@ -14787,6 +15403,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 7,
     "id": "viking-warrior",
@@ -14811,6 +15428,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 3,
     "id": "vine",
@@ -14834,6 +15452,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 6,
     "id": "viper",
@@ -14857,6 +15476,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "virus-aura",
@@ -14880,6 +15500,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 16,
     "id": "virus-bomb",
@@ -14903,6 +15524,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 2,
     "id": "virus-clone-token",
@@ -14924,6 +15546,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 10,
     "id": "virus-economy",
@@ -14947,6 +15570,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "virus-king",
@@ -14971,6 +15595,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 15,
     "id": "virus-matriarch",
@@ -14994,6 +15619,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 4,
     "id": "virus-progenitor",
@@ -15017,6 +15643,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 9,
     "id": "virus-replicant",
@@ -15038,6 +15665,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 14,
     "id": "virus-replication",
@@ -15061,6 +15689,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 10,
     "id": "virus-replicator",
@@ -15084,6 +15713,7 @@
       }
     ],
     "cost": 3,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "virus-spread",
@@ -15107,6 +15737,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 28,
     "id": "volvox",
@@ -15131,6 +15762,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "volvox-cell-token",
@@ -15156,6 +15788,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 16,
     "id": "von-neumann",
@@ -15179,6 +15812,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "vorticella",
@@ -15206,6 +15840,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "modern",
     "health": null,
     "id": "wandering",
@@ -15229,6 +15864,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "classical",
     "health": 7,
     "id": "war-elephant",
@@ -15253,6 +15889,7 @@
       }
     ],
     "cost": 3,
+    "enabled": false,
     "era": "feudal",
     "health": null,
     "id": "war-horn",
@@ -15276,6 +15913,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 16,
     "id": "war-wealth",
@@ -15299,6 +15937,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 9,
     "id": "warhorse",
@@ -15322,6 +15961,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 15,
     "id": "warp-ship",
@@ -15346,6 +15986,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "classical",
     "health": 2,
     "id": "water-clock",
@@ -15369,6 +16010,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "water-fern",
@@ -15392,6 +16034,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "waterwheel",
@@ -15415,6 +16058,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 13,
     "id": "watt",
@@ -15438,6 +16082,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 12,
     "id": "wealth-accumulation",
@@ -15461,6 +16106,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 7,
     "id": "wendell-stanley",
@@ -15485,6 +16131,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 18,
     "id": "whale-fall",
@@ -15508,6 +16155,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 5,
     "id": "whale-shark",
@@ -15533,6 +16181,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 8,
     "id": "wheat-field",
@@ -15561,6 +16210,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "primitive",
     "health": null,
     "id": "whetstone",
@@ -15584,6 +16234,7 @@
       }
     ],
     "cost": 1,
+    "enabled": false,
     "era": "modern",
     "health": null,
     "id": "whisper",
@@ -15611,6 +16262,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 4,
     "id": "wild-boar",
@@ -15638,6 +16290,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 6,
     "id": "wild-wolf",
@@ -15661,6 +16314,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "windmill",
@@ -15685,6 +16339,7 @@
       }
     ],
     "cost": 1,
+    "enabled": true,
     "era": "prehistoric",
     "health": null,
     "id": "wing-shelter",
@@ -15708,6 +16363,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 11,
     "id": "wireless-telegraph",
@@ -15732,6 +16388,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "future",
     "health": 15,
     "id": "wise-behemoth",
@@ -15755,6 +16412,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 4,
     "id": "witch-doctor",
@@ -15782,6 +16440,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "primitive",
     "health": 6,
     "id": "wolf-pack-leader",
@@ -15805,6 +16464,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 6,
     "id": "woolly-mammoth",
@@ -15828,6 +16488,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 1,
     "id": "worker-bee-token-1",
@@ -15849,6 +16510,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "prehistoric",
     "health": 2,
     "id": "worker-bee-token-2",
@@ -15870,6 +16532,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "future",
     "health": 14,
     "id": "world-tree",
@@ -15894,6 +16557,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 10,
     "id": "wright-brothers",
@@ -15918,6 +16582,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "modern",
     "health": 7,
     "id": "xray-machine",
@@ -15942,6 +16607,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "prehistoric",
     "health": 3,
     "id": "yeast",
@@ -15970,6 +16636,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 7,
     "id": "yellow-fever",
@@ -15993,6 +16660,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 10,
     "id": "yersinia-pestis",
@@ -16017,6 +16685,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "modern",
     "health": 21,
     "id": "yuanlongping",
@@ -16044,6 +16713,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "primitive",
     "health": 11,
     "id": "zhangheng",
@@ -16067,6 +16737,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 6,
     "id": "zhangzhongjing",
@@ -16090,6 +16761,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "industrial",
     "health": 11,
     "id": "zhenghe",
@@ -16113,6 +16785,7 @@
       }
     ],
     "cost": null,
+    "enabled": true,
     "era": "feudal",
     "health": 4,
     "id": "zhugeliang",
@@ -16136,6 +16809,7 @@
       }
     ],
     "cost": null,
+    "enabled": false,
     "era": "feudal",
     "health": 16,
     "id": "zombie-king",

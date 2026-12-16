@@ -12,6 +12,7 @@ health: 12
 skills: [vaccine-immunity]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 疫苗

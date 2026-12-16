@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [growth-bloom]
 in_shop_pool: true
+enabled: true
 ---
 
 # 生长

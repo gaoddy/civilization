@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [contagion-chain]
 in_shop_pool: true
+enabled: true
 ---
 
 # 传染连锁

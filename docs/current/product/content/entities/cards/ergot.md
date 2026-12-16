@@ -11,6 +11,7 @@ attack: 6
 health: 12
 skills: [decompose-ally-kill-pre-kill, deathrattle-summon-2-spores-2-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 麦角

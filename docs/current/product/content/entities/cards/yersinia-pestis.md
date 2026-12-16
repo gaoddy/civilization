@@ -11,6 +11,7 @@ attack: 4
 health: 10
 skills: [keyword-contagion, attack-plague-chain-decay]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鼠疫耶尔森菌

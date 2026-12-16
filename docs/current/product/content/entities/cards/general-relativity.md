@@ -9,6 +9,7 @@ taxon: physics
 cost: 3
 skills: [general-relativity-gravity]
 in_shop_pool: true
+enabled: true
 ---
 
 # 广义相对论

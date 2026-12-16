@@ -11,6 +11,7 @@ attack: 7
 health: 13
 skills: [keyword-breed-7]
 in_shop_pool: true
+enabled: true
 ---
 
 # 变形虫巨族

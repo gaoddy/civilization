@@ -12,6 +12,7 @@ health: 16
 skills: [mushroom-king]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 蘑菇王

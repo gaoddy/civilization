@@ -11,6 +11,7 @@ attack: 10
 health: 8
 skills: [invention-factory]
 in_shop_pool: true
+enabled: true
 ---
 
 # 爱迪生

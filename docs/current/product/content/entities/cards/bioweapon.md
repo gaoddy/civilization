@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [activate-mass-contagion]
 in_shop_pool: true
+enabled: true
 ---
 
 # 生化武器

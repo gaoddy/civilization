@@ -11,6 +11,7 @@ attack: 2
 health: 4
 skills: [deathrattle-summon-spore-token-2, absorb-adjacent-combat]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蘑菇

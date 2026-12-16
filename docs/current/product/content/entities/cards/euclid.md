@@ -11,6 +11,7 @@ attack: 0
 health: 6
 skills: [euclid-elements]
 in_shop_pool: true
+enabled: true
 ---
 
 # 欧几里得

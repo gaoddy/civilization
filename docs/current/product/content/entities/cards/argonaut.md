@@ -11,6 +11,7 @@ attack: 5
 health: 8
 skills: [keyword-stealth, mimic-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 船蛸

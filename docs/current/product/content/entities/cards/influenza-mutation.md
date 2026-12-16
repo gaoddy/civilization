@@ -9,6 +9,7 @@ taxon: medicine
 cost: 1
 skills: [combatstart-top-attack-enemy-minus-0-minus-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 流感病毒·变异

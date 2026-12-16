@@ -12,6 +12,7 @@ health: 13
 skills: [immunity-aura]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 免疫力

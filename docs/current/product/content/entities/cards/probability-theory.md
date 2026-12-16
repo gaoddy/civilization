@@ -9,6 +9,7 @@ taxon: mathematics
 cost: 1
 skills: [probability-theory]
 in_shop_pool: true
+enabled: true
 ---
 
 # 概率论

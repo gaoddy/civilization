@@ -11,6 +11,7 @@ attack: 8
 health: 21
 skills: [exponential-contagion, attack-plague-chain-grow]
 in_shop_pool: true
+enabled: true
 ---
 
 # 超级病原体

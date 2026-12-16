@@ -9,6 +9,7 @@ era: modern
 cost: 2
 skills: [plague-immunity]
 in_shop_pool: true
+enabled: true
 ---
 
 # 瘟疫免疫

@@ -11,6 +11,7 @@ attack: 5
 health: 9
 skills: [battlecry-other-insect-growth-once, keyword-breed-1]
 in_shop_pool: true
+enabled: true
 ---
 # 爱德华·O·威尔逊
 

@@ -3,6 +3,7 @@ id: dai-fanglan
 name: 戴芳澜
 categories: [play:fungus]
 skills: [dai-fungus-archive, dai-fungus-taxonomy]
+enabled: true
 introduction: 中国真菌学奠基人，二十世纪三十年代创建真菌学研究室，主编《中国真菌总汇》，系统整理中国真菌资源与分类。
 ---
 # 戴芳澜

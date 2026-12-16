@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [plague-bomb-detonate]
 in_shop_pool: true
+enabled: true
 ---
 
 # 瘟疫炸弹

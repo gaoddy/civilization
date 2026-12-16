@@ -3,6 +3,7 @@ id: shakespeare
 name: 莎士比亚
 categories: [play:mammal]
 skills: [sonnet, copy-script]
+enabled: true
 introduction: 英国剧作家与诗人，一生创作 37 部戏剧，《哈姆雷特》《麦克白》等作品塑造了现代英语文学。
 ---
 

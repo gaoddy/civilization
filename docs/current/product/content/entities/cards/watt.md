@@ -12,6 +12,7 @@ health: 13
 skills: [watt-steam]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 瓦特

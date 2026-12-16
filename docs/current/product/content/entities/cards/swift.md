@@ -9,6 +9,7 @@ taxon: military
 cost: 1
 skills: [swift-charge]
 in_shop_pool: true
+enabled: true
 ---
 
 # 迅捷

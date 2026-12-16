@@ -11,6 +11,7 @@ attack: 12
 health: 15
 skills: [keyword-ignore-taunt, absorb-full-kill-permanent]
 in_shop_pool: true
+enabled: true
 ---
 
 # 曲率飞船

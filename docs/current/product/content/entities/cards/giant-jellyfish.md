@@ -11,6 +11,7 @@ attack: 5
 health: 21
 skills: [revive-3, keyword-armor-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 巨型水母

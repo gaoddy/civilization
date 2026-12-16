@@ -11,6 +11,7 @@ attack: 10
 health: 15
 skills: [deathrattle-summon-3-spores-3-3, decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 原杉菌

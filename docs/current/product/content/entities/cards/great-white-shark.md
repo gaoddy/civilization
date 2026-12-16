@@ -12,6 +12,7 @@ health: 9
 skills: [keyword-ignore-taunt, aura-school-fish-1]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 大白鲨

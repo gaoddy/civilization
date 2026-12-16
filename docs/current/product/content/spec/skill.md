@@ -166,7 +166,7 @@ python3 scripts/validate_docs.py
 4. 每张效果牌至少引用 1 个技能；全池恰好 1 张无技能随从（`einstein-fridge`）的 `skills` 为空且 `## 效果` 为「无」；
 5. 卡牌 `## 效果` 与所引用技能 `text` 按顺序拼接的结果一致；
 6. 卡牌属性表的「技能」「关键词」行与 front matter、技能 `keyword` 一致；主动技能的属性表含「费用」「每回合次数」两行；
-7. 英雄卡恰好 51 张，每张英雄卡都有同 id 的同名随从卡且 `name` / `categories` 一致，`skills` 各自维护、不比较；英雄卡引用的技能不得登记 `keyword`，且必须符合主动/被动语义：有 `cost` 的技能只能有 `OnActivate` 触发，无 `cost` 的技能只能有光环、首次刷新、战斗开始或回合开始等被动触发；随从与效果牌不得再有 `is_hero`；卡牌不得残留旧版独立的技能字段或小节；
+7. 英雄卡全链恰好 51 张（启用 32 张，见[卡牌规范](card.md)），每张英雄卡都有同 id 的同名随从卡且 `name` / `categories` 一致，`skills` 各自维护、不比较；英雄卡引用的技能不得登记 `keyword`，且必须符合主动/被动语义：有 `cost` 的技能只能有 `OnActivate` 触发，无 `cost` 的技能只能有光环、首次刷新、战斗开始或回合开始等被动触发；随从与效果牌不得再有 `is_hero`；卡牌不得残留旧版独立的技能字段或小节；
 8. 每个非容器技能都有 `template` 字段；模板文档存在、参数名已声明、取值在域内、必填参数齐全；模板展开后的 DSL 按[关键词与机制](../../rules/keywords-and-mechanics.md) §9.4 校验：段数 3–4 段、触发与动作原语在白名单内、选择器合法（筛选值为英文 id、分类节点合法、玩法 id 合法）、`duration` 取值合法、参数写作 `key=value`；`timesIf` 使用「键:值:次数」；`Decompose` 必须带 `basis` 与 `duration`；`OnKill` / `OnAllyKill` 在触发白名单内；
 9. 技能文本的固定前缀与触发时机一致：「战吼」对应 `OnPlay`、「亡语」对应 `OnDeath`、「进击」对应 `OnAttack`、「战斗开始时」对应 `OnCombatStart`、「回合开始时」对应 `OnTurnStart`、「每回合首次刷新时」对应 `OnFirstRefresh`、「每当」对应事件类触发、「分解：」对应 `OnKill` / `OnFriendlyDeath` / `OnAllyKill`、`你的…随从获得` 句式对应 `Aura`、「若你控制」对应 `ConditionalAura`；登记 `battlecry` 的技能，其 `OnPlay` 效果不得使用敌方选择器；
 10. 卡牌分类字段按[卡牌规范](card.md) §1.1 校验：`categories` 至少 1 条 `play:`、玩法取值不含 `neutral`、条目与顺序合法、`prey:` / `host:` 只允许生物卡；`taxon` 为分类树叶子；英雄与同 id 随从的 `categories` 一致；

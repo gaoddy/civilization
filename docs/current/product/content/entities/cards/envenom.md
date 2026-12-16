@@ -9,6 +9,7 @@ taxon: chemistry
 cost: 1
 skills: [trigger-friendly-single-poison-this-turn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 淬毒

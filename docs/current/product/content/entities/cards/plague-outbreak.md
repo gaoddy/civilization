@@ -9,6 +9,7 @@ taxon: medicine
 cost: 3
 skills: [plague-eruption]
 in_shop_pool: true
+enabled: true
 ---
 
 # 瘟疫爆发

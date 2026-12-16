@@ -66,12 +66,15 @@ CRAFT_TOOL_TAXA = {"power-energy", "transport", "weapon-siege",
                    "production-construction", "information-computing", "life-medical"}
 CATEGORY_KINDS = ("play", "prey", "host")
 CATEGORY_RANK = {"play": 0, "prey": 1, "host": 2}
-# 上线池配额：单玩法进池上限与任意 5 玩法组合的单局池区间。
+# 启用子集配额：单玩法上限、任意 5 玩法每星级随从下限与单局池报告区间。
 POOL_MINIONS_PER_PLAY_MAX = 25
 POOL_EFFECTS_PER_PLAY_MAX = 12
 POOL_MATCH_PLAYS = 5
-POOL_MATCH_MIN = 200
-POOL_MATCH_MAX = 280
+POOL_MATCH_MIN = 125
+POOL_MATCH_MAX = 175
+ENABLED_MINION_STARS_MIN = 8
+HERO_ENABLED_COUNT = 32
+HERO_GENERIC_MIN = 15
 # 专属关键词及其允许的玩法。evolve 另要求生物卡，在关键词校验里单独处理。
 KEYWORD_PLAYSTYLE = {
     "decompose": {"fungus", "bacteria"},
@@ -217,7 +220,7 @@ MINION_FIELDS = ["id", "name", "card_type", "taxon", "subtype", "level", "era",
 EFFECT_FIELDS = ["id", "name", "card_type", "level", "era", "taxon",
                  "cost"]
 HERO_REQUIRED_FIELDS = ["id", "name", "categories", "introduction"]
-HERO_OPTIONAL_FIELDS = {"skills"}
+HERO_OPTIONAL_FIELDS = {"skills", "enabled"}
 HERO_COUNT = 51
 LEGACY_HERO_FIELDS = ["hero_skill", "hero_skill_cost", "hero_skill_type",
                       "hero_skill_uses_per_turn", "hero_skill_trigger"]
@@ -1864,55 +1867,101 @@ def distribution_stats(minions):
     return stats
 
 
-def pool_policy_report(minions, effects, playstyles=PLAYSTYLE_IDS):
-    """进池配额与单局池规模报告。
+def hero_is_generic(doc, skill_map):
+    """通用英雄：技能的结构化参数不绑定任何具体玩法（play=/playstyle= 过滤）。"""
+    for skill_id in card_skills(doc):
+        skill = skill_map.get(skill_id) or {}
+        text = skill.get("_rendered_effects") or ""
+        if re.search(r"(?:^|[:;|])(?:play|playstyle)=[a-z]+", text):
+            return False
+    return True
 
-    返回 (warnings, summary)。配额按玩法逐条统计；单局池规模对任意
-    `POOL_MATCH_PLAYS` 个玩法求并集，与引擎的玩法筛选口径一致。
-    只统计 `in_shop_pool: true` 的卡。
+
+def pool_policy_report(raw, heroes, skill_map, playstyles=PLAYSTYLE_IDS):
+    """启用子集配额、星级覆盖与单局池报告。
+
+    返回 (violations, notes, summary)。卡池门禁只统计 enabled 且进池的卡牌；
+    单局池区间只作报告（notes），不计入违规。
     """
-    minion_sets = []
-    effect_sets = []
+    minions = [c for c in raw if c["card_type"] == "minion"
+               and c.get("enabled", False) and c.get("in_shop_pool", False)]
+    effects = [c for c in raw if c["card_type"] == "effect"
+               and c.get("enabled", False) and c.get("in_shop_pool", False)]
+    violations = []
+    notes = []
     counts = {play: [0, 0] for play in playstyles}
-    for cards, sets, index in ((minions, minion_sets, 0), (effects, effect_sets, 1)):
+    for cards, index in ((minions, 0), (effects, 1)):
         for card in cards:
-            if not card.get("in_shop_pool", False):
-                continue
-            plays = effective_playstyles(card)
-            sets.append(set(plays))
-            for play in plays:
+            for play in set(effective_playstyles(card)):
                 if play in counts:
                     counts[play][index] += 1
-    warnings = []
     for play in playstyles:
         minion_count, effect_count = counts[play]
         if minion_count > POOL_MINIONS_PER_PLAY_MAX:
-            warnings.append(
-                f"play:{play} 进池随从 {minion_count} 张，"
+            violations.append(
+                f"play:{play} 启用随从 {minion_count} 张，"
                 f"超过上限 {POOL_MINIONS_PER_PLAY_MAX}")
         if effect_count > POOL_EFFECTS_PER_PLAY_MAX:
-            warnings.append(
-                f"play:{play} 进池效果牌 {effect_count} 张，"
+            violations.append(
+                f"play:{play} 启用效果牌 {effect_count} 张，"
                 f"超过上限 {POOL_EFFECTS_PER_PLAY_MAX}")
+
+    worst_by_star = []
+    for level in range(1, 8):
+        level_plays = [set(effective_playstyles(card))
+                       for card in minions if card.get("level") == level]
+        worst, worst_combo = None, None
+        for combo in itertools.combinations(playstyles, POOL_MATCH_PLAYS):
+            chosen = set(combo)
+            total = sum(1 for plays in level_plays if plays & chosen)
+            if worst is None or total < worst:
+                worst, worst_combo = total, combo
+        worst = worst or 0
+        worst_by_star.append(worst)
+        if worst < ENABLED_MINION_STARS_MIN:
+            violations.append(
+                f"任意 {POOL_MATCH_PLAYS} 玩法 {level} 星启用随从最少 {worst} 张，"
+                f"低于 {ENABLED_MINION_STARS_MIN}（{','.join(worst_combo or ())}）")
+
+    minion_sets = [set(effective_playstyles(card)) for card in minions]
+    effect_sets = [set(effective_playstyles(card)) for card in effects]
     sizes = []
     for combo in itertools.combinations(playstyles, POOL_MATCH_PLAYS):
         chosen = set(combo)
         sizes.append(sum(1 for plays in minion_sets if plays & chosen)
                      + sum(1 for plays in effect_sets if plays & chosen))
-    if not sizes:
-        return warnings, "进池卡为空，跳过单局池规模统计"
-    low, high = min(sizes), max(sizes)
-    summary = (f"进池 {len(minion_sets)} 随从 / {len(effect_sets)} 效果牌；"
-               f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high}"
-               f"（中位 {statistics.median(sizes):.0f}），"
-               f"目标 {POOL_MATCH_MIN}–{POOL_MATCH_MAX}")
-    offenders = sum(1 for size in sizes if not POOL_MATCH_MIN <= size <= POOL_MATCH_MAX)
-    if offenders:
-        warnings.append(
-            f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high} 越出目标 "
-            f"{POOL_MATCH_MIN}–{POOL_MATCH_MAX}：{offenders}/{len(sizes)} 个组合")
-    return warnings, summary
+    enabled_heroes = [hero for hero in heroes if hero.get("enabled", False)]
+    if len(enabled_heroes) != HERO_ENABLED_COUNT:
+        violations.append(
+            f"启用英雄 {len(enabled_heroes)} 张，期望 {HERO_ENABLED_COUNT}")
+    generic_heroes = sum(1 for hero in enabled_heroes
+                         if hero_is_generic(hero, skill_map))
+    if generic_heroes < HERO_GENERIC_MIN:
+        violations.append(
+            f"启用通用英雄 {generic_heroes} 张，低于 {HERO_GENERIC_MIN}")
+    hero_counts = collections.Counter()
+    for hero in enabled_heroes:
+        for play in set(effective_playstyles(hero)):
+            hero_counts[play] += 1
+    missing_plays = [play for play in playstyles if hero_counts[play] == 0]
+    if missing_plays:
+        violations.append(f"启用英雄缺少玩法覆盖：{', '.join(missing_plays)}")
 
+    if not sizes:
+        return violations, notes, "启用卡为空，跳过单局池统计"
+    low, high = min(sizes), max(sizes)
+    summary = (
+        f"启用 {len(minions)} 随从 / {len(effects)} 效果牌；"
+        f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high}"
+        f"（中位 {statistics.median(sizes):.0f}），"
+        f"报告区间 {POOL_MATCH_MIN}–{POOL_MATCH_MAX}；"
+        f"每星级最少启用随从 {worst_by_star}；"
+        f"启用英雄 {len(enabled_heroes)} 张（通用 {generic_heroes} 张）")
+    if low < POOL_MATCH_MIN or high > POOL_MATCH_MAX:
+        notes.append(
+            f"任意 {POOL_MATCH_PLAYS} 玩法单局池 {low}–{high} 越出报告区间 "
+            f"{POOL_MATCH_MIN}–{POOL_MATCH_MAX}")
+    return violations, notes, summary
 
 def _skill_effects(skill):
     """技能效果：生成物里是结构化列表，校验器加载的是渲染后的 `_rendered_effects` 文本。"""
@@ -1956,6 +2005,8 @@ def check_cards(skill_map):
             fail(f"{doc['_file']}: card_type 非法 {doc['card_type']!r}")
         if "in_shop_pool" in doc and not isinstance(doc["in_shop_pool"], bool):
             fail(f"{doc['_file']}: in_shop_pool 必须是 true / false，实为 {doc['in_shop_pool']!r}")
+        if "enabled" in doc and not isinstance(doc["enabled"], bool):
+            fail(f"{doc['_file']}: enabled 必须是 true / false，实为 {doc['enabled']!r}")
         raw_skills = doc.get("skills")
         if raw_skills is not None and not isinstance(raw_skills, list):
             fail(f"{doc['_file']}: skills 必须是列表，实为 {raw_skills!r}")
@@ -2117,6 +2168,8 @@ def check_hero_cards(cards, minions, effects, skill_map):
         extra = set(doc) - allowed
         if extra:
             fail(f"{doc['_file']}: 英雄卡不得有字段 {sorted(extra)}")
+        if "enabled" in doc and not isinstance(doc["enabled"], bool):
+            fail(f"{doc['_file']}: enabled 必须是 true / false，实为 {doc['enabled']!r}")
         raw_skills = doc.get("skills")
         if raw_skills is not None and not isinstance(raw_skills, list):
             fail(f"{doc['_file']}: skills 必须是列表，实为 {raw_skills!r}")
@@ -2280,11 +2333,13 @@ def main():
         for item in errors:
             print(" -", item)
         return 1
-    pool_warnings, pool_summary = pool_policy_report(minions, effects)
+    pool_issues, pool_notes, pool_summary = pool_policy_report(raw, hero_cards, skill_map)
     print("卡池", pool_summary)
-    for message in pool_warnings:
+    for message in pool_issues:
         print("违规" if strict_pool else "警告", "-", message)
-    if strict_pool and pool_warnings:
+    for message in pool_notes:
+        print("报告", "-", message)
+    if strict_pool and pool_issues:
         return 1
     print("时代", dict(collections.Counter(c["era"] for c in raw)))
     print("玩法", playstyle_counts(minions))

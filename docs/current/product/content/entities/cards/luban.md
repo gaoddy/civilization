@@ -11,6 +11,7 @@ attack: 3
 health: 7
 skills: [luban-carpentry, luban-mechanism]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鲁班

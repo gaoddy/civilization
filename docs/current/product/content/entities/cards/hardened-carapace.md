@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [trigger-reptile-single-armor-2-this-turn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 硬化甲壳

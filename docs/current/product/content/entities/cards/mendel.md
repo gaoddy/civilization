@@ -11,6 +11,7 @@ attack: 0
 health: 13
 skills: [heredity]
 in_shop_pool: true
+enabled: true
 ---
 
 # 孟德尔

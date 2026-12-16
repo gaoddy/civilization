@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [immune-response]
 in_shop_pool: true
+enabled: true
 ---
 
 # 免疫应答

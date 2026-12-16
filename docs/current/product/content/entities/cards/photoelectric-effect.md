@@ -9,6 +9,7 @@ taxon: physics
 cost: 1
 skills: [combatstart-leftmost-damage-3]
 in_shop_pool: true
+enabled: true
 ---
 
 # 光电效应

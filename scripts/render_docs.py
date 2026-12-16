@@ -189,6 +189,106 @@ def _render_template_readme(text, templates):
     return text
 
 
+
+CARD_INDEX_HEADER = "| 卡牌 | 类型 | 玩法 | 星级 | 数值 | 效果 |"
+HERO_INDEX_HEADER = "| 英雄 | 玩法 | 技能 |"
+
+
+def _index_effect(doc, skills, renderer):
+    texts = [renderer.instance_text(skills[skill_id])
+             for skill_id in doc.get("skills", []) if skill_id in skills]
+    return ("；".join(texts) if texts else "无").replace("|", "\\|")
+
+
+def _card_index_rows(cards, skills, renderer):
+    """卡牌索引表行，按 id 升序。"""
+    rows = []
+    for doc in sorted(cards, key=lambda item: item["id"]):
+        type_label = validate_docs.enum_label("card_type", doc["card_type"])
+        plays = validate_docs.play_categories_display(doc)
+        era = validate_docs.enum_label("era", doc.get("era", ""))
+        if doc["card_type"] == "minion":
+            stats = f"攻击 {doc['attack']} / 生命 {doc['health']}"
+        else:
+            stats = f"费用 {doc['cost']}"
+        effect = _index_effect(doc, skills, renderer)
+        rows.append(
+            f"| [{doc['name']}]({doc['id']}.md) | {type_label} | {plays} "
+            f"| {doc['level']} 星 | {era} · {stats} | {effect} |")
+    return rows
+
+
+def _hero_index_rows(heroes):
+    """英雄索引表行，按 id 升序；技能列列出全部技能 id。"""
+    rows = []
+    for doc in sorted(heroes, key=lambda item: item["id"]):
+        plays = validate_docs.play_categories_display(doc)
+        skills = "；".join(doc.get("skills", [])) or "无"
+        rows.append(f"| [{doc['name']}]({doc['id']}.md) | {plays} | {skills} |")
+    return rows
+
+
+def _render_content_index(text, kind, docs, rows):
+    """重建卡牌或英雄索引表与数量说明；其余手写内容原样保留。"""
+    header = CARD_INDEX_HEADER if kind == "cards" else HERO_INDEX_HEADER
+    total = len(docs)
+    if kind == "cards":
+        pool = [doc for doc in docs if doc.get("in_shop_pool", False)]
+        non_pool = [doc for doc in docs if not doc.get("in_shop_pool", False)]
+        pool_ids = {doc["id"] for doc in pool}
+        non_pool_ids = {doc["id"] for doc in non_pool}
+        pool_rows = [row for row, doc in zip(rows, sorted(docs, key=lambda d: d["id"]))
+                     if doc["id"] in pool_ids]
+        non_pool_rows = [row for row, doc in zip(rows, sorted(docs, key=lambda d: d["id"]))
+                         if doc["id"] in non_pool_ids]
+    lines = text.split("\n")
+    rebuilt = []
+    index = 0
+    section = ""
+    table_count = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.startswith("## "):
+            section = line[3:].strip()
+        if line.strip() == header:
+            if index + 1 >= len(lines):
+                raise ValueError("内容索引缺少表头分隔行")
+            rebuilt.extend([lines[index], lines[index + 1]])
+            index += 2
+            while index < len(lines) and lines[index].startswith("|"):
+                index += 1
+            if kind == "cards":
+                rebuilt.extend(non_pool_rows if section == "非池卡" else pool_rows)
+            else:
+                rebuilt.extend(rows)
+            table_count += 1
+            continue
+        rebuilt.append(line)
+        index += 1
+    if table_count == 0:
+        raise ValueError(f"内容索引缺少表头：{kind}")
+    text = "\n".join(rebuilt)
+    if kind == "cards":
+        text, count = re.subn(
+            r"本文索引 \d+ 张卡牌实体文档（\d+ 张进池卡 \+ \d+ 张非池卡）",
+            f"本文索引 {total} 张卡牌实体文档（{len(pool)} 张进池卡 + {len(non_pool)} 张非池卡）",
+            text)
+        if count != 1:
+            raise ValueError("卡牌索引缺少数量说明")
+        text, count = re.subn(
+            r"以下 \d+ 张卡 `in_shop_pool: false`",
+            f"以下 {len(non_pool)} 张卡 `in_shop_pool: false`", text)
+        if count != 1:
+            raise ValueError("卡牌索引缺少非池卡数量说明")
+    else:
+        text, count = re.subn(r"本文索引 \d+ 张英雄卡", f"本文索引 {total} 张英雄卡", text)
+        if count != 1:
+            raise ValueError("英雄索引缺少数量说明")
+        text, count = re.subn(r"本索引的 \d+ 张英雄", f"本索引的 {total} 张英雄", text)
+        if count != 1:
+            raise ValueError("英雄索引缺少英雄数量说明")
+    return text
+
 def _render(content, keyword_labels):
     """返回 {相对路径: 渲染后文本}。"""
     content = pathlib.Path(content)
@@ -246,6 +346,16 @@ def _render_context(content, renderer, keyword_labels):
     if readme_path.exists():
         rendered["entities/skills/README.md"] = _render_readme(
             readme_path.read_text(encoding="utf-8"), skills, renderer, refs)
+    card_docs = gen_card_data.load_docs(content, "cards")
+    hero_docs = gen_card_data.load_docs(content, "heroes")
+    for kind, docs in (("cards", card_docs), ("heroes", hero_docs)):
+        readme_path = content / "entities" / kind / README
+        if not readme_path.exists():
+            continue
+        rows = (_card_index_rows(docs, skills, renderer) if kind == "cards"
+                else _hero_index_rows(docs))
+        rendered[f"entities/{kind}/README.md"] = _render_content_index(
+            readme_path.read_text(encoding="utf-8"), kind, docs, rows)
     templates = {}
     template_dir = content / "entities" / "templates"
     for path in sorted(template_dir.glob("*.md")):

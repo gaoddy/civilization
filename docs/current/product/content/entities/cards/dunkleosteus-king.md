@@ -12,6 +12,7 @@ health: 12
 skills: [dunkleosteus-multi]
 aura_core: false
 in_shop_pool: true
+enabled: true
 ---
 
 # 邓氏鱼王

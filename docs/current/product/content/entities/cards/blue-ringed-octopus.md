@@ -11,6 +11,7 @@ attack: 4
 health: 5
 skills: [keyword-poison, mimic-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蓝环章鱼

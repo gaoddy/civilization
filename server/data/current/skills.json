@@ -11073,7 +11073,7 @@
     "uses_per_turn": null
   },
   {
-    "cost": 0,
+    "cost": 2,
     "effects": [
       {
         "op": "discover",

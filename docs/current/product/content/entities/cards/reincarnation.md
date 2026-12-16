@@ -11,6 +11,7 @@ attack: 7
 health: 21
 skills: [keyword-reborn, reincarnation-death]
 in_shop_pool: true
+enabled: true
 ---
 
 # 轮回转世

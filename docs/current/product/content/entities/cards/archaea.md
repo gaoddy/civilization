@@ -12,6 +12,7 @@ health: 18
 skills: [archaea-matriarch]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 古菌

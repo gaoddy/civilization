@@ -11,6 +11,7 @@ attack: 3
 health: 3
 skills: [battlecry-friendly-fish-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 小丑鱼

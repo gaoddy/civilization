@@ -3,6 +3,7 @@ id: linnaeus
 name: 林奈
 categories: [play:mammal, play:bird, play:reptile, play:fish, play:insect, play:cephalopod, play:cnidarian]
 skills: [binomial-nomenclature, taxonomy-order]
+enabled: true
 introduction: 瑞典博物学家，1735 年《自然系统》建立双名法，为物种分类提供统一命名体系，至今仍是生物命名的基础。
 ---
 

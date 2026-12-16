@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [ecological-niche]
 in_shop_pool: true
+enabled: true
 ---
 
 # 生态位

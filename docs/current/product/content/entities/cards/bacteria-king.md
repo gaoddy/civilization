@@ -11,6 +11,7 @@ attack: 6
 health: 12
 skills: [bacteria-conditional-growth, on-death-plague-chain-flat]
 in_shop_pool: true
+enabled: true
 ---
 
 # 细菌王者

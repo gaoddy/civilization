@@ -9,6 +9,7 @@ taxon: medicine
 cost: 1
 skills: [trigger-virus-single-plus-1-plus-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 潜伏期

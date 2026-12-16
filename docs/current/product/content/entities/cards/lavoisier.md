@@ -12,6 +12,7 @@ health: 17
 skills: [aura-other-plus-0-plus-1]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 拉瓦锡

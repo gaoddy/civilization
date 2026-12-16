@@ -3,6 +3,7 @@ id: barbara-mcclintock
 name: 芭芭拉·麦克林托克
 categories: [play:plant]
 skills: [mcclintock-transposon, mcclintock-genome-aura]
+enabled: true
 introduction: 美国细胞遗传学家，通过玉米研究发现转座子，证明基因可在染色体上移动，1983 年获诺贝尔生理学或医学奖。
 ---
 # 芭芭拉·麦克林托克

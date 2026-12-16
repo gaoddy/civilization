@@ -11,6 +11,7 @@ attack: 0
 health: 21
 skills: [efficient-algorithm]
 in_shop_pool: true
+enabled: true
 ---
 
 # 高德纳

@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [combatstart-observe-attack-form, combatstart-observe-defense-form]
 in_shop_pool: true
+enabled: true
 ---
 
 # 互补原理

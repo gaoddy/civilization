@@ -11,6 +11,7 @@ attack: 2
 health: 3
 skills: [keyword-breed-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 水生蕨

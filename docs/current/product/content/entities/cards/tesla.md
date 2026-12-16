@@ -11,6 +11,7 @@ attack: 0
 health: 17
 skills: [tesla-arc]
 in_shop_pool: true
+enabled: true
 ---
 
 # 特斯拉

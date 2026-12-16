@@ -12,6 +12,7 @@ health: 10
 skills: [deathrattle-all-enemies-damage-2, aura-other-protozoa-plus-1-attack]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 放射虫

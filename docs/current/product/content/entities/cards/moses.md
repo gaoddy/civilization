@@ -11,6 +11,7 @@ attack: 0
 health: 14
 skills: [moses-covenant]
 in_shop_pool: true
+enabled: true
 ---
 
 # 摩西

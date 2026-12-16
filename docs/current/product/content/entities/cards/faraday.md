@@ -11,6 +11,7 @@ attack: 0
 health: 16
 skills: [keyword-divine-shield, faraday-cage]
 in_shop_pool: true
+enabled: true
 ---
 
 # 法拉第

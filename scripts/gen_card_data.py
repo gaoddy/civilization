@@ -33,7 +33,7 @@ CONFIG = {
     "damage_cap": 15,
     "damage_floor": 1,
     "era_costs": [4, 5, 6, 7, 8, 9],
-    "pool_counts": [16, 15, 13, 11, 9, 7, 5],
+    "pool_counts": [15, 15, 13, 11, 9, 7, 5],
     "shop_weights": [
         [100, 0, 0, 0, 0, 0, 0],
         [70, 30, 0, 0, 0, 0, 0],
@@ -441,6 +441,7 @@ def card_entry(doc, scientists=None):
         "scientist": doc["id"] in (scientists or ()),
         "card_type": doc["card_type"],
         "in_shop_pool": doc.get("in_shop_pool", False),
+        "enabled": bool(doc.get("enabled", False)),
         "categories": parse_categories(doc.get("categories")),
         "taxon": doc["taxon"],
         "subtype": doc.get("subtype"),
@@ -460,6 +461,7 @@ def hero_entry(doc, scientists=None):
         "id": doc["id"],
         "scientist": doc["id"] in (scientists or ()),
         "categories": parse_categories(doc.get("categories")),
+        "enabled": bool(doc.get("enabled", False)),
         "skills": doc.get("skills", []),
     }
 

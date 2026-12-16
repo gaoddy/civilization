@@ -11,6 +11,7 @@ attack: 6
 health: 11
 skills: [keyword-evolve, keyword-contagion]
 in_shop_pool: true
+enabled: true
 ---
 
 # 合成细胞

@@ -48,6 +48,15 @@ class GenCardDataTest(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, "scripts/gen_card_data.py", "--check"],
                          cwd=ROOT).returncode, 0)
 
+    def test_card_entry_defaults_enabled_false(self):
+        base = {"id": "x", "card_type": "minion", "taxon": "t", "level": 1,
+                "era": "primitive", "attack": 1, "health": 1}
+        self.assertIs(gen_card_data.card_entry(base)["enabled"], False)
+        self.assertIs(
+            gen_card_data.card_entry({**base, "enabled": True})["enabled"], True)
+        hero = gen_card_data.hero_entry({"id": "x", "categories": []})
+        self.assertIs(hero["enabled"], False)
+
     def test_card_entry_carries_aura_core(self):
         entry = gen_card_data.card_entry({
             "id": "x", "card_type": "minion", "taxon": "t", "level": 1,
@@ -107,24 +116,37 @@ class GenClientDataTest(unittest.TestCase):
         cards = bundle["cards"]
         skills = bundle["skills"]
         self.assertEqual(len(skills), 608)
+        self.assertEqual(len(cards), 348)
         heroes = bundle["heroes"]
-        self.assertEqual(len(heroes), 51)
+        self.assertEqual(len(heroes), 32)
         self.assertEqual([hero["id"] for hero in heroes],
                          sorted(hero["id"] for hero in heroes))
         self.assertEqual([card["id"] for card in cards], sorted(card["id"] for card in cards))
+        self.assertTrue(all("enabled" not in item for item in (*cards, *heroes)))
 
     def test_sections_match_server_tables(self):
-        """下发内容与规则数据同源：只有 cards 额外附展示费用。"""
+        """下发内容与规则数据同源：只取启用项，cards 额外附展示费用，不下发 enabled。"""
         bundle = self._bundle()
         tables = gen_card_data.build(ROOT)
-        for name in ("heroes", "skills", "taxonomy"):
-            self.assertEqual(bundle[name], json.loads(tables[f"{name}.json"]), name)
-        server_cards = json.loads(tables["cards.json"])
-        stripped = [
-            {key: value for key, value in card.items() if key != "display_cost"}
-            for card in bundle["cards"]
+
+        def client_entry(entry):
+            entry = dict(entry)
+            entry.pop("enabled", None)
+            return entry
+
+        expected_heroes = [
+            client_entry(hero) for hero in json.loads(tables["heroes.json"])
+            if hero["enabled"]
         ]
-        self.assertEqual(stripped, server_cards)
+        self.assertEqual(bundle["heroes"], expected_heroes)
+        self.assertEqual(bundle["skills"], json.loads(tables["skills.json"]))
+        self.assertEqual(bundle["taxonomy"], json.loads(tables["taxonomy.json"]))
+        expected_cards = [
+            {**client_entry(card), "display_cost": 3 if card["card_type"] == "minion"
+             else card["cost"]}
+            for card in json.loads(tables["cards.json"]) if card["enabled"]
+        ]
+        self.assertEqual(bundle["cards"], expected_cards)
 
     def test_version_is_content_hash(self):
         bundle = self._bundle()
@@ -143,16 +165,12 @@ class GenClientDataTest(unittest.TestCase):
             else:
                 self.assertIsInstance(card["display_cost"], int, card["id"])
 
-    def test_non_pool_cards_have_display_cost(self):
+    def test_client_content_only_contains_enabled_pool_cards(self):
         bundle = self._bundle()
-        non_pool = [
-            card for card in bundle["cards"]
-            if not card["in_shop_pool"] and card["card_type"] == "minion"
-        ]
-        self.assertLessEqual(
-            {"hela-cell-token", "seedling", "synthetic-cell-token"}, {c["id"] for c in non_pool})
-        for card in non_pool:
-            self.assertEqual(card["display_cost"], 3)
+        self.assertTrue(all(card["in_shop_pool"] for card in bundle["cards"]))
+        for card in bundle["cards"]:
+            if card["card_type"] == "minion":
+                self.assertEqual(card["display_cost"], 3, card["id"])
 
     def test_build_is_deterministic(self):
         self.assertEqual(gen_client_data.build(ROOT), gen_client_data.build(ROOT))

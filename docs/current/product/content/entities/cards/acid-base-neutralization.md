@@ -9,6 +9,7 @@ taxon: chemistry
 cost: 3
 skills: [acid-base-neutralization]
 in_shop_pool: true
+enabled: true
 ---
 
 # 酸碱中和

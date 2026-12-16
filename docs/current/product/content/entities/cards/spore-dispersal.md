@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [trigger-summon-2-spores-2-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 孢子扩散

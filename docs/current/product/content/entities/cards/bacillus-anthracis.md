@@ -11,6 +11,7 @@ attack: 6
 health: 12
 skills: [detonate-2, microbiology]
 in_shop_pool: true
+enabled: true
 ---
 
 # 炭疽芽孢杆菌

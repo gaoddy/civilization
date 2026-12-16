@@ -12,6 +12,7 @@ health: 10
 skills: [aristotle-classification]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 亚里士多德

@@ -11,6 +11,7 @@ attack: 2
 health: 4
 skills: [keyword-taunt]
 in_shop_pool: true
+enabled: true
 ---
 
 # 壁虎

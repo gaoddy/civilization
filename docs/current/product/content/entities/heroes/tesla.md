@@ -3,6 +3,7 @@ id: tesla
 name: 特斯拉
 categories: [play:bird, play:machine]
 skills: [alternating-current, wardenclyffe]
+enabled: true
 introduction: 塞尔维亚裔美国发明家与电气工程师，发明交流电系统与感应电动机，推动交流电成为全球输电标准。
 ---
 

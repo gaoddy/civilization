@@ -12,6 +12,7 @@ health: 8
 skills: [fungus-aura-plus-5]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 真菌光环

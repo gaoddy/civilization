@@ -9,6 +9,7 @@ taxon: literature
 cost: 1
 skills: [combatstart-top-attack-enemy-cant-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 彷徨

@@ -11,6 +11,7 @@ attack: 2
 health: 8
 skills: [plant-photosynthesis, attack-self-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 植物光合

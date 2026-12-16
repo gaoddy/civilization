@@ -11,6 +11,7 @@ attack: 0
 health: 26
 skills: [fermi-chain-reaction]
 in_shop_pool: true
+enabled: true
 ---
 
 # 费米

@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [mimicry-copy]
 in_shop_pool: true
+enabled: true
 ---
 
 # 拟态

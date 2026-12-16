@@ -11,6 +11,7 @@ attack: 2
 health: 5
 skills: [keyword-sow]
 in_shop_pool: true
+enabled: true
 ---
 
 # 棉花

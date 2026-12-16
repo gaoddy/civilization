@@ -3,6 +3,7 @@ id: galileo
 name: 伽利略
 categories: [play:mammal]
 skills: [observation, telescope-observation]
+enabled: true
 introduction: 意大利天文学家，1609 年改进望远镜并观测木星卫星，为日心说提供观测证据，被视为近代实验科学先驱。
 ---
 

@@ -12,6 +12,7 @@ health: 14
 skills: [archaeopteryx-multi]
 aura_core: false
 in_shop_pool: true
+enabled: true
 ---
 
 # 远古始祖鸟

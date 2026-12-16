@@ -12,6 +12,7 @@ health: 16
 skills: [coral-reef]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 珊瑚王朝

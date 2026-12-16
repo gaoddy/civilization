@@ -11,6 +11,7 @@ attack: 0
 health: 16
 skills: [battlecry-all-friendly-growth-once, light-speed-strike]
 in_shop_pool: true
+enabled: true
 ---
 
 # 爱因斯坦

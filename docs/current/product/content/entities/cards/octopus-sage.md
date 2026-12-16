@@ -12,6 +12,7 @@ health: 15
 skills: [octopus-sage]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 章鱼智者

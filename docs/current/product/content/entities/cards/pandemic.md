@@ -9,6 +9,7 @@ taxon: medicine
 cost: 3
 skills: [combatstart-all-enemies-damage-3]
 in_shop_pool: true
+enabled: true
 ---
 
 # 大流行

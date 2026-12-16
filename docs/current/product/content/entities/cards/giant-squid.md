@@ -12,6 +12,7 @@ health: 7
 skills: [aura-tentacle-attack, attack-target-minus-2-attack]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 深渊巨鱿

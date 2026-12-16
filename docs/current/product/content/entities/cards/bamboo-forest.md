@@ -11,6 +11,7 @@ attack: 3
 health: 4
 skills: [keyword-sow, keyword-taunt]
 in_shop_pool: true
+enabled: true
 ---
 
 # 竹林

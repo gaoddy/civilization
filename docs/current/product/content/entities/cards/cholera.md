@@ -11,6 +11,7 @@ attack: 5
 health: 8
 skills: [combatstart-all-enemies-contagion-1, keyword-contagion]
 in_shop_pool: true
+enabled: true
 ---
 
 # 霍乱

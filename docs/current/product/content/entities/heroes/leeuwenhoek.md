@@ -3,6 +3,7 @@ id: leeuwenhoek
 name: 安东尼·范·列文虎克
 categories: [play:protozoa]
 skills: [leeuwenhoek-microscope, leeuwenhoek-animalcules]
+enabled: true
 introduction: 荷兰显微镜学家，1670 年代用自制显微镜首次观察到原生生物与细菌，被后世视为微生物学的先驱。
 ---
 # 安东尼·范·列文虎克

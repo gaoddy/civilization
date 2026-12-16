@@ -3,6 +3,7 @@ id: beethoven
 name: 贝多芬
 categories: [play:mammal]
 skills: [human-growth-twice, destiny-symphony]
+enabled: true
 introduction: 德国作曲家，1808 年完成《第五交响曲》，以四音动机贯穿全曲，在失聪后仍持续创作，把古典主义推向浪漫主义。
 ---
 

@@ -12,6 +12,7 @@ health: 14
 skills: [phoenix-triple-trigger, keyword-reborn]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 凤凰

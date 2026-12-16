@@ -3,6 +3,7 @@ id: dmitri-ivanovsky
 name: 德米特里·伊万诺夫斯基
 categories: [play:virus]
 skills: [ivanovsky-tmv, combatstart-random-enemy-contagion-1]
+enabled: true
 introduction: 俄国植物学家，1892 年发现烟草花叶病的病原可通过细菌滤器，被视为病毒学研究的早期奠基者之一。
 ---
 # 德米特里·伊万诺夫斯基

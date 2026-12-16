@@ -11,6 +11,7 @@ attack: 8
 health: 21
 skills: [keyword-reborn, revive-boost-all]
 in_shop_pool: true
+enabled: true
 ---
 
 # 不死军团

@@ -11,6 +11,7 @@ attack: 6
 health: 17
 skills: [fungus-spore-chain]
 in_shop_pool: true
+enabled: true
 ---
 
 # 真菌孢子链

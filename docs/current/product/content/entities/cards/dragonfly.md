@@ -11,6 +11,7 @@ attack: 9
 health: 8
 skills: [keyword-windfury, battlecry-friendly-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蜻蜓

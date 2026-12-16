@@ -11,6 +11,7 @@ attack: 3
 health: 7
 skills: [deathrattle-all-enemies-minus-1-health, decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 曲霉

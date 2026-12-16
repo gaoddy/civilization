@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [trigger-bird-single-windfury-this-turn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 羽翼庇护

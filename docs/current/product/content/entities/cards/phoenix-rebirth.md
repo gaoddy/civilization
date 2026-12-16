@@ -11,6 +11,7 @@ attack: 9
 health: 20
 skills: [keyword-reborn, phoenix-revive-self]
 in_shop_pool: true
+enabled: true
 ---
 
 # 凤凰涅槃

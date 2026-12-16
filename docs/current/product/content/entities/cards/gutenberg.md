@@ -11,6 +11,7 @@ attack: 0
 health: 12
 skills: [gutenberg-press, gutenberg-press-finish]
 in_shop_pool: true
+enabled: true
 ---
 
 # 古腾堡

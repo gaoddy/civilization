@@ -11,6 +11,7 @@ attack: 3
 health: 4
 skills: [trigger-enemy-death-self-plus-1-plus-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 病毒始祖

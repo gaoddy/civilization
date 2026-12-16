@@ -9,6 +9,7 @@ taxon: medicine
 cost: 3
 skills: [combatstart-remove-all-human-growth]
 in_shop_pool: true
+enabled: true
 ---
 
 # 艾滋病毒·抑制剂

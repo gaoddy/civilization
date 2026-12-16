@@ -11,6 +11,7 @@ attack: 4
 health: 5
 skills: [battlecry-summon-three-tentacles]
 in_shop_pool: true
+enabled: true
 ---
 
 # 触手风暴

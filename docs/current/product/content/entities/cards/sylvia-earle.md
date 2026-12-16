@@ -11,6 +11,7 @@ attack: 6
 health: 9
 skills: [battlecry-friendly-fish-growth-once, keyword-windfury]
 in_shop_pool: true
+enabled: true
 ---
 # 西尔维娅·厄尔
 

@@ -102,6 +102,7 @@
 | `R-ENG-SRV-073` | AI 训练管理与对局报告增强 | 待确认 | v0.2 | 无 | [ai-train-dashboard.md](ai-train-dashboard.md) |
 | `R-ENG-SRV-074` | 文明战旗管理平台 | 已实现 | v0.2 | 无 | [admin-platform.md](admin-platform.md) |
 | `R-ENG-SRV-075` | 训练可执行阶段选择 | 已实现 | v0.2 | 无 | [train-stage-selection.md](train-stage-selection.md) |
+| `R-BAL-DATA-076` | 卡牌与英雄启用开关 | 已实现 | v0.1 | 无 | [card-hero-enabled.md](card-hero-enabled.md) |
 
 ## 相关文档
 

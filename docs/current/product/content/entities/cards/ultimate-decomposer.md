@@ -11,6 +11,7 @@ attack: 5
 health: 24
 skills: [decompose-friendly-death-original, decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 终极分解者

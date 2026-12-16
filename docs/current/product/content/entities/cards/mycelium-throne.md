@@ -12,6 +12,7 @@ health: 16
 skills: [mycelium-network]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 菌丝王座

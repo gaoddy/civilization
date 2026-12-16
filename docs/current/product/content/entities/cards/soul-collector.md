@@ -11,6 +11,7 @@ attack: 6
 health: 16
 skills: [decompose-friendly-death-original, decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 灵魂收集

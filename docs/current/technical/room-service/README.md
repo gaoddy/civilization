@@ -85,8 +85,8 @@ protocol/
 - 房间玩法：建房时用房间码种子调用 `rule_engine::playstyles::draw(seed_for_code(code))`，抽取 5 个玩法存入 `RoomState.playstyles`；大厅期间与断线重连保持不变。对局结束即销毁房间，不再重抽。玩法必须早于英雄候选确定，因此抽取时点在房间创建，而不是 `Engine::new`。
 - 入房：坐最小空位；同一玩家重复加入同一房间幂等。非 `Lobby` 阶段成员集合冻结，加入/准备/离开返回 `INVALID_STAGE`；`StartGame` 只在 `Lobby` 有效。
 - 补位开关：`RoomUpdate.botFill` 随房间状态广播，默认开启；`SetBotFill` 仅房主、仅 `Lobby` 可改。机器人座位只在房主开始时按空位补入，名字固定为「机器人 N」。
-- 英雄候选：等待区创建与加入时不再预分配。房主开始时 `prepare_start` 按房间码派生的种子把全部英雄卡（`Catalog.heroes`）id 升序后做确定性 Fisher–Yates 洗牌，再按座位每 4 张切给一名座位（含机器人，`CANDIDATE_COUNT`），`commit_start` 写入 `RoomState.candidates`；同一房间内各座位候选互不重复。
-- 英雄候选过滤：候选只取 `hero_in_pool` 通过的英雄卡，按本局 5 个玩法过滤；英雄 `categories` 中任一条 `play:` 命中即通过，工具卡与普通英雄同一口径。过滤后一张英雄都没有时回退到全部英雄卡（产品兜底）。
+- 英雄候选：等待区创建与加入时不再预分配。房主开始时 `prepare_start` 按房间码派生的种子把启用英雄卡 id 升序后做确定性 Fisher–Yates 洗牌，再按座位每 4 张切给一名座位（含机器人，`CANDIDATE_COUNT`），`commit_start` 写入 `RoomState.candidates`；同一房间内各座位候选互不重复。
+- 英雄候选过滤：候选只取启用（`enabled: true`）的英雄卡，不再按本局 5 个玩法过滤；启用 32 张英雄恰好满足每局 8 座 × 4 候选互不重复。
 - 候选池不足：池大小 ≥ `SEAT_COUNT * CANDIDATE_COUNT`（32）时沿用分段、房间内互不重复；不足 32 时按 `(segment * 4 + i) % len` 取 `min(4, len)` 张，允许跨玩家重复；池小于 4 时每人取整个池并至少 1 张。
 - 选英雄校验：只在 `HeroPick` 阶段接受；id 必须在英雄池 `Catalog.heroes` 中，且在本人候选内（否则 `INVALID_CHOICE`）；已确认后再选返回 `INVALID_CHOICE`，非选英雄阶段返回 `INVALID_STAGE`；全员确认后立即启动第 1 回合。
 - 候选下发：`HeroPickStarted` 只向本人下发 `candidates`；各座位只公开 `playerId`、`seat`、`displayName`、`isBot` 与 `picked`，不公开他人候选或所选英雄；`playerId` 供客户端识别本人座位，匹配局重连没有 `RoomUpdate` 时这是唯一身份来源。

@@ -11,6 +11,7 @@ attack: 2
 health: 4
 skills: [deathrattle-summon-coral-polyp]
 in_shop_pool: true
+enabled: true
 ---
 
 # 珊瑚虫

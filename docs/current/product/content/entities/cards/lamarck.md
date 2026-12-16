@@ -11,6 +11,7 @@ attack: 0
 health: 14
 skills: [biology-evolve]
 in_shop_pool: true
+enabled: true
 ---
 
 # 拉马克

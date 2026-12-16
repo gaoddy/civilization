@@ -11,6 +11,7 @@ attack: 6
 health: 11
 skills: [free-refresh]
 in_shop_pool: true
+enabled: true
 ---
 
 # 郑和

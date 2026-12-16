@@ -11,6 +11,7 @@ attack: 6
 health: 12
 skills: [protozoa-conditional-growth]
 in_shop_pool: true
+enabled: true
 ---
 
 # 原生王者

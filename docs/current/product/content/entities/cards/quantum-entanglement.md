@@ -11,6 +11,7 @@ attack: 3
 health: 14
 skills: [attack-entangle]
 in_shop_pool: true
+enabled: true
 ---
 
 # 量子纠缠

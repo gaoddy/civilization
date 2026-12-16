@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [gene-mutation-evolve]
 in_shop_pool: true
+enabled: true
 ---
 
 # 基因突变

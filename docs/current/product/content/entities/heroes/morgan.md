@@ -3,6 +3,7 @@ id: morgan
 name: 摩尔根
 categories: [play:mammal, play:bird, play:reptile, play:fish, play:insect, play:cephalopod, play:cnidarian]
 skills: [aura-biology-plus-0-plus-1, chromosome-map]
+enabled: true
 introduction: 美国遗传学家，1910 年起以果蝇实验确立染色体遗传理论，把基因定位到染色体上，为现代遗传学奠基。
 ---
 

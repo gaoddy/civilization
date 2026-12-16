@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [mutualism]
 in_shop_pool: true
+enabled: true
 ---
 
 # 共生

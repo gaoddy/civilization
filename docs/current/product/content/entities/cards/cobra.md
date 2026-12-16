@@ -11,6 +11,7 @@ attack: 3
 health: 6
 skills: [keyword-poison, keyword-taunt]
 in_shop_pool: true
+enabled: true
 ---
 
 # 眼镜蛇

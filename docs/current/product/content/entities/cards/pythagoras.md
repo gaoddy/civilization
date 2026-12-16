@@ -11,6 +11,7 @@ attack: 0
 health: 6
 skills: [pythagoras-harmony]
 in_shop_pool: true
+enabled: true
 ---
 
 # 毕达哥拉斯

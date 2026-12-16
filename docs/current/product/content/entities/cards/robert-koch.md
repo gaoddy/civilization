@@ -11,6 +11,7 @@ attack: 4
 health: 7
 skills: [combatstart-leftmost-enemy-contagion-2]
 in_shop_pool: true
+enabled: true
 ---
 # 罗伯特·科赫
 

@@ -11,6 +11,7 @@ attack: 3
 health: 8
 skills: [keyword-contagion, microbiology]
 in_shop_pool: true
+enabled: true
 ---
 
 # 破伤风梭菌

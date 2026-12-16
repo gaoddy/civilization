@@ -11,6 +11,7 @@ attack: 4
 health: 8
 skills: [keyword-armor-1, deathrattle-summon-coral-polyp]
 in_shop_pool: true
+enabled: true
 ---
 # 利比·海曼
 

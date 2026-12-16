@@ -11,6 +11,7 @@ attack: 5
 health: 7
 skills: [battlecry-friendly-fish-growth-once, keyword-ignore-taunt]
 in_shop_pool: true
+enabled: true
 ---
 # 彼得·阿特迪
 

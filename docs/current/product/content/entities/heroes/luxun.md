@@ -3,6 +3,7 @@ id: luxun
 name: 鲁迅
 categories: [play:mammal]
 skills: [shout, awakening]
+enabled: true
 introduction: 中国现代文学家，1918 年发表《狂人日记》，以小说与杂文批判旧礼教，是中国现代文学的奠基人之一。
 ---
 

@@ -11,6 +11,7 @@ attack: 4
 health: 5
 skills: [keyword-reborn, deathrattle-friendly-cnidarian-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 # 亚伯拉罕·特兰布莱
 

@@ -11,6 +11,7 @@ attack: 2
 health: 6
 skills: [deathrattle-random-enemy-minus-1-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 毒蛇

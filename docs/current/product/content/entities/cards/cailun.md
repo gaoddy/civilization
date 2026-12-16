@@ -11,6 +11,7 @@ attack: 0
 health: 8
 skills: [battlecry-friendly-mammal-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蔡伦

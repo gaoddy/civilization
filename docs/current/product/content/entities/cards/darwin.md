@@ -12,6 +12,7 @@ health: 17
 skills: [aura-biology-plus-1-plus-1, evolution-discovery]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 达尔文

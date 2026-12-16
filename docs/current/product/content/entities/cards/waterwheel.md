@@ -11,6 +11,7 @@ attack: 3
 health: 4
 skills: [keyword-assemble-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 水车

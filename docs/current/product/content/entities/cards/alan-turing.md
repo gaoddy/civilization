@@ -12,6 +12,7 @@ health: 20
 skills: [aura-mech-optimal-attack]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 艾伦·图灵

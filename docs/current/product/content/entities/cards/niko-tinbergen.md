@@ -11,6 +11,7 @@ attack: 4
 health: 7
 skills: [battlecry-friendly-bird-growth-once, keyword-windfury]
 in_shop_pool: true
+enabled: true
 ---
 # 尼古拉斯·廷伯根
 

@@ -11,6 +11,7 @@ attack: 0
 health: 16
 skills: [universal-manuscript]
 in_shop_pool: true
+enabled: true
 ---
 
 # 达·芬奇

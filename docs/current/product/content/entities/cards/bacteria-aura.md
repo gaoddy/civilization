@@ -12,6 +12,7 @@ health: 8
 skills: [bacteria-aura-plus-5, absorb-full-adjacent-permanent]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 细菌光环

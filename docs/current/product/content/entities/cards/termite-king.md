@@ -11,6 +11,7 @@ attack: 3
 health: 23
 skills: [deathrattle-summon-3-termites, keyword-breed-3]
 in_shop_pool: true
+enabled: true
 ---
 
 # 白蚁王

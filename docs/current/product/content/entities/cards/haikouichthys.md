@@ -11,6 +11,7 @@ attack: 2
 health: 2
 skills: [battlecry-friendly-fish-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 海口鱼

@@ -12,6 +12,7 @@ health: 8
 skills: [reptile-aura-plus-5]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 爬行光环

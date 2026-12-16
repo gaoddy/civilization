@@ -11,6 +11,7 @@ attack: 3
 health: 3
 skills: [deathrattle-all-enemies-minus-1-health]
 in_shop_pool: true
+enabled: true
 ---
 
 # 煤矿金丝雀

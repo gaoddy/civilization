@@ -12,6 +12,7 @@ health: 18
 skills: [parasite-emperor]
 aura_core: false
 in_shop_pool: true
+enabled: true
 ---
 
 # 寄生虫皇帝

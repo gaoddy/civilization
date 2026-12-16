@@ -11,6 +11,7 @@ attack: 3
 health: 4
 skills: [battlecry-other-insect-growth-once, deathrattle-summon-1-worker-bee]
 in_shop_pool: true
+enabled: true
 ---
 # 玛丽亚·西比拉·梅里安
 

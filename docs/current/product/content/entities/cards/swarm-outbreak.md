@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [trigger-summon-2-worker-bees]
 in_shop_pool: true
+enabled: true
 ---
 
 # 虫群爆发

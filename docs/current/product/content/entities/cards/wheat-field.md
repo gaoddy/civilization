@@ -11,6 +11,7 @@ attack: 5
 health: 8
 skills: [keyword-sow, keyword-breed-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 麦田

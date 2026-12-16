@@ -11,6 +11,7 @@ attack: 0
 health: 17
 skills: [battlecry-all-mech-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 克劳德·香农

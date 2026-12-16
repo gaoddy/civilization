@@ -11,6 +11,7 @@ attack: 5
 health: 5
 skills: [keyword-contagion]
 in_shop_pool: true
+enabled: true
 ---
 
 # 立克次体

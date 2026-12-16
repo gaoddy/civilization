@@ -3,6 +3,7 @@ id: faraday
 name: 法拉第
 categories: [play:reptile, play:machine]
 skills: [faraday-cage, electromagnetic-induction]
+enabled: true
 introduction: 英国物理学家，1831 年发现电磁感应，奠定发电机原理，把电与磁统一为可实验研究的现象。
 ---
 

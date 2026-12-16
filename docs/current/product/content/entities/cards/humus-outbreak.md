@@ -9,6 +9,7 @@ taxon: biology
 cost: 3
 skills: [humus-bloom]
 in_shop_pool: true
+enabled: true
 ---
 
 # 腐殖爆发

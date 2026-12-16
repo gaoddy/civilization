@@ -11,6 +11,7 @@ attack: 0
 health: 16
 skills: [von-neumann-architecture]
 in_shop_pool: true
+enabled: true
 ---
 
 # 冯·诺依曼

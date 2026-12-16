@@ -3,6 +3,7 @@ id: robert-koch
 name: 罗伯特·科赫
 categories: [play:bacteria]
 skills: [koch-postulates, koch-pathogen]
+enabled: true
 introduction: 德国细菌学家，分离出炭疽杆菌与结核杆菌，提出判断病原体的科赫法则，1905 年获诺贝尔生理学或医学奖。
 ---
 # 罗伯特·科赫

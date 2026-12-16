@@ -9,6 +9,7 @@ taxon: chemistry
 cost: 3
 skills: [catalysis]
 in_shop_pool: true
+enabled: true
 ---
 
 # 催化

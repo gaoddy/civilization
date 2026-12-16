@@ -12,6 +12,7 @@ health: 11
 skills: [aura-other-plus-0-plus-2]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 孔子

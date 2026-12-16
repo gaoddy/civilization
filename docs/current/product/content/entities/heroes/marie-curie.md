@@ -3,6 +3,7 @@ id: marie-curie
 name: 玛丽·居里
 categories: [play:mammal, play:machine]
 skills: [radium, radiation, polonium]
+enabled: true
 introduction: 波兰裔法国科学家，发现钋与镭，是首位两获诺贝尔奖的科学家，也是放射性研究的开创者之一。
 ---
 

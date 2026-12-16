@@ -11,6 +11,7 @@ attack: 1
 health: 3
 skills: [deathrattle-summon-spore-token-1, battlecry-fungus-growth-by-growth]
 in_shop_pool: true
+enabled: true
 ---
 
 # 酵母

@@ -11,6 +11,7 @@ attack: 5
 health: 24
 skills: [keyword-breed-10]
 in_shop_pool: true
+enabled: true
 ---
 
 # 巨杉

@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [virus-spread]
 in_shop_pool: true
+enabled: true
 ---
 
 # 病毒扩散

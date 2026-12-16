@@ -12,6 +12,7 @@ health: 12
 skills: [radiation-adaptation]
 aura_core: false
 in_shop_pool: true
+enabled: true
 ---
 
 # 辐射适应

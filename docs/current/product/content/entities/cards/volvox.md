@@ -12,6 +12,7 @@ health: 28
 skills: [deathrattle-summon-4-volvox-cells, aura-other-protozoa-plus-1-attack]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 团藻

@@ -11,6 +11,7 @@ attack: 7
 health: 10
 skills: [combat-optimal-attack, trigger-friendly-permanent-taunt]
 in_shop_pool: true
+enabled: true
 ---
 
 # 莱特兄弟

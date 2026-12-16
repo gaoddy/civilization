@@ -11,6 +11,7 @@ attack: 8
 health: 10
 skills: [deathrattle-summon-2-seabirds, battlecry-friendly-bird-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 信天翁

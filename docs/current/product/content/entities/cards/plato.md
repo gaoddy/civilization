@@ -12,6 +12,7 @@ health: 12
 skills: [plato-forms]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 柏拉图

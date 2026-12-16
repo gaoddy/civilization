@@ -9,6 +9,7 @@ taxon: military
 cost: 1
 skills: [trigger-summon-1-neutral-token-2-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 集结

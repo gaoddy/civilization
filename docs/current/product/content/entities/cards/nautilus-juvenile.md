@@ -11,6 +11,7 @@ attack: 2
 health: 2
 skills: [deathrattle-tentacle-damage]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鹦鹉螺幼体

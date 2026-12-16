@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [trigger-fish-all-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鱼群集结

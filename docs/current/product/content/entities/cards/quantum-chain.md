@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [quantum-chain-link]
 in_shop_pool: true
+enabled: true
 ---
 
 # 量子链

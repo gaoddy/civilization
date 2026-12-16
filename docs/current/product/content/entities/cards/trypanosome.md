@@ -11,6 +11,7 @@ attack: 4
 health: 5
 skills: [devour-2, attack-target-damage-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 锥虫

@@ -11,6 +11,7 @@ attack: 2
 health: 3
 skills: [deathrattle-summon-1-worker-bee]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蜜蜂

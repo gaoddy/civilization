@@ -3,6 +3,7 @@ id: jennifer-mather
 name: 珍妮弗·马瑟
 categories: [play:cephalopod]
 skills: [mather-cognition, mather-camouflage-aura]
+enabled: true
 introduction: 加拿大比较心理学家，长期研究章鱼的认知、个性与福利，推动无脊椎动物行为研究与实验伦理讨论。
 ---
 # 珍妮弗·马瑟

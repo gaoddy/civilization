@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [trigger-friendly-growth-thrice]
 in_shop_pool: true
+enabled: true
 ---
 
 # DNA双螺旋结构

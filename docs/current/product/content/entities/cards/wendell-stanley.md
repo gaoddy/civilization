@@ -11,6 +11,7 @@ attack: 5
 health: 7
 skills: [keyword-contagion, battlecry-friendly-virus-plus-1-attack]
 in_shop_pool: true
+enabled: true
 ---
 # 温德尔·斯坦利
 

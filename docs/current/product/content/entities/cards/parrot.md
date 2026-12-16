@@ -11,6 +11,7 @@ attack: 7
 health: 6
 skills: [battlecry-copy-hand-minion, attack-self-plus-2-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鹦鹉

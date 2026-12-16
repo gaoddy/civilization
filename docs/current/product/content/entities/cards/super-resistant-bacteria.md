@@ -11,6 +11,7 @@ attack: 8
 health: 12
 skills: [keyword-breed-6]
 in_shop_pool: true
+enabled: true
 ---
 
 # 超级耐药菌

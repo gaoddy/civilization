@@ -11,6 +11,7 @@ attack: 3
 health: 3
 skills: [trigger-tentacle-growth, absorb-kill-permanent]
 in_shop_pool: true
+enabled: true
 ---
 
 # 章鱼猎手

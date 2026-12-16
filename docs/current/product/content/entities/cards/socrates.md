@@ -11,6 +11,7 @@ attack: 0
 health: 7
 skills: [socratic-questioning]
 in_shop_pool: true
+enabled: true
 ---
 
 # 苏格拉底

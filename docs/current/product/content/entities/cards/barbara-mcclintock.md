@@ -11,6 +11,7 @@ attack: 6
 health: 9
 skills: [keyword-breed-1, battlecry-plant-growth-twice]
 in_shop_pool: true
+enabled: true
 ---
 # 芭芭拉·麦克林托克
 

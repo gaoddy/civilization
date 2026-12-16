@@ -11,6 +11,7 @@ attack: 8
 health: 14
 skills: [decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 生命收割

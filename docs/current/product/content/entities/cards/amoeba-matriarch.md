@@ -11,6 +11,7 @@ attack: 8
 health: 21
 skills: [amoeba-mother-chain]
 in_shop_pool: true
+enabled: true
 ---
 
 # 变形虫母体

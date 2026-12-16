@@ -3,6 +3,7 @@ id: gauss
 name: 高斯
 categories: [play:mammal]
 skills: [activate-friendly-growth-twice, normal-distribution]
+enabled: true
 introduction: 德国数学家，1801 年《算术研究》系统建立同余理论，被视为现代数论的开端，在数论、统计与电磁学均有奠基工作。
 ---
 

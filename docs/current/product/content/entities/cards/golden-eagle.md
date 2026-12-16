@@ -11,6 +11,7 @@ attack: 9
 health: 8
 skills: [dive-1, battlecry-friendly-bird-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 金雕

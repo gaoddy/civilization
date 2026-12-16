@@ -11,6 +11,7 @@ attack: 6
 health: 9
 skills: [battlecry-friendly-bird-growth-once, keyword-reborn]
 in_shop_pool: true
+enabled: true
 ---
 # 恩斯特·迈尔
 

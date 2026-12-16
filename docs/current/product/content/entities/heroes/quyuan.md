@@ -3,6 +3,7 @@ id: quyuan
 name: 屈原
 categories: [play:mammal]
 skills: [shout, lament]
+enabled: true
 introduction: 战国时期楚国诗人与政治家，《离骚》《九歌》等作品奠定楚辞传统，以香草美人寄托政治理想与家国忧思。
 ---
 

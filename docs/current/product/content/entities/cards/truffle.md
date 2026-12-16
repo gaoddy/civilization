@@ -11,6 +11,7 @@ attack: 6
 health: 7
 skills: [decompose-friendly-death-original, absorb-full-adjacent-permanent]
 in_shop_pool: true
+enabled: true
 ---
 
 # 松露

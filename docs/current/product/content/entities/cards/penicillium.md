@@ -11,6 +11,7 @@ attack: 2
 health: 3
 skills: [battlecry-friendly-fungus-growth-once, absorb-adjacent-permanent]
 in_shop_pool: true
+enabled: true
 ---
 
 # 青霉

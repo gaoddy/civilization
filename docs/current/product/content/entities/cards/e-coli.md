@@ -11,6 +11,7 @@ attack: 1
 health: 5
 skills: [deathrattle-friendly-bacteria-growth-once, absorb-adjacent-permanent]
 in_shop_pool: true
+enabled: true
 ---
 
 # 大肠杆菌

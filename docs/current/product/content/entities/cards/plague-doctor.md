@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [plague-doctor]
 in_shop_pool: true
+enabled: true
 ---
 
 # 瘟疫医生

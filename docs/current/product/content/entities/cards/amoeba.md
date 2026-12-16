@@ -11,6 +11,7 @@ attack: 1
 health: 3
 skills: [deathrattle-summon-amoeba-larva-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 变形虫

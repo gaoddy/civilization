@@ -9,6 +9,7 @@ taxon: biology
 cost: 3
 skills: [trigger-cephalopod-single-poison]
 in_shop_pool: true
+enabled: true
 ---
 
 # 触手缠绕

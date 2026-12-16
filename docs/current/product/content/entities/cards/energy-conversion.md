@@ -11,6 +11,7 @@ attack: 7
 health: 15
 skills: [decompose-kill-original]
 in_shop_pool: true
+enabled: true
 ---
 
 # 能量转换

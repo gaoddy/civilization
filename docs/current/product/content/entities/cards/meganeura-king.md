@@ -12,6 +12,7 @@ health: 14
 skills: [meganeura-multi]
 aura_core: false
 in_shop_pool: true
+enabled: true
 ---
 
 # 巨脉蜻蜓王

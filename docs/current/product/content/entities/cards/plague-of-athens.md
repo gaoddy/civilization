@@ -11,6 +11,7 @@ attack: 3
 health: 8
 skills: [deathrattle-all-enemies-contagion-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 雅典瘟疫

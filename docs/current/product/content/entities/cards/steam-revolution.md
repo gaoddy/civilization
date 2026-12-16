@@ -9,6 +9,7 @@ taxon: power-energy
 cost: 3
 skills: [steam-revolution-boost]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蒸汽革命

@@ -12,6 +12,7 @@ health: 6
 skills: [aura-school-fish-1, deathrattle-summon-fish-fry-2]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 鳗鲡

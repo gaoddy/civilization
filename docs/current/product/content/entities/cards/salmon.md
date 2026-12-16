@@ -11,6 +11,7 @@ attack: 6
 health: 6
 skills: [deathrattle-summon-fish-fry-2, attack-self-plus-2-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鲑鱼

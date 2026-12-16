@@ -11,6 +11,7 @@ attack: 6
 health: 18
 skills: [keyword-reborn, undying-fungus-death]
 in_shop_pool: true
+enabled: true
 ---
 
 # 不朽真菌

@@ -11,6 +11,7 @@ attack: 7
 health: 11
 skills: [parasite-breed-chain]
 in_shop_pool: true
+enabled: true
 ---
 
 # 寄生虫繁殖

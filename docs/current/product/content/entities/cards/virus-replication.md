@@ -11,6 +11,7 @@ attack: 7
 health: 14
 skills: [virus-copy-chain]
 in_shop_pool: true
+enabled: true
 ---
 
 # 病毒复制

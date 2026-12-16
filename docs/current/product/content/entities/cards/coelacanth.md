@@ -12,6 +12,7 @@ health: 8
 skills: [keyword-reborn, aura-school-fish-2]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 腔棘鱼

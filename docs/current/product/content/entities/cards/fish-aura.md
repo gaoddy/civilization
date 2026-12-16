@@ -12,6 +12,7 @@ health: 8
 skills: [fish-aura-plus-5]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 鱼光环

@@ -12,6 +12,7 @@ health: 14
 skills: [fish-leader]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 鱼群首领

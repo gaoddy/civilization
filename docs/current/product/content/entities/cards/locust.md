@@ -11,6 +11,7 @@ attack: 5
 health: 4
 skills: [battlecry-other-insect-growth-once, attack-self-plus-2-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蝗虫

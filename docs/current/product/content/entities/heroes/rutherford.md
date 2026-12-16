@@ -3,6 +3,7 @@ id: rutherford
 name: 卢瑟福
 categories: [play:mammal, play:machine]
 skills: [combat-random-enemy-damage-3, nuclear-split]
+enabled: true
 introduction: 新西兰裔英国物理学家，1911 年以 α 粒子散射实验提出原子核式结构模型，开创核物理研究。
 ---
 

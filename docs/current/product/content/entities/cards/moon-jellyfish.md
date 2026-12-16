@@ -11,6 +11,7 @@ attack: 1
 health: 4
 skills: [deathrattle-friendly-cnidarian-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 
 # 海月水母

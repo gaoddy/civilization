@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [trigger-cnidarian-single-poison-this-turn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 刺细胞

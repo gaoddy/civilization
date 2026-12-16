@@ -3,6 +3,7 @@ id: knuth
 name: 高德纳
 categories: [play:machine]
 skills: [efficient-algorithm, algorithm-optimization]
+enabled: true
 introduction: 美国计算机科学家，《计算机程序设计艺术》作者，奠定算法分析与结构化程序设计的基础，并创造了 TeX 排版系统。
 ---
 

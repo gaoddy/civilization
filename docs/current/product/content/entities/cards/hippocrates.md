@@ -11,6 +11,7 @@ attack: 0
 health: 11
 skills: [trigger-friendly-growth-extra-plus-0-plus-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 希波克拉底

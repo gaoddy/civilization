@@ -11,6 +11,7 @@ attack: 10
 health: 20
 skills: [detonate-2, convert-4]
 in_shop_pool: true
+enabled: true
 ---
 
 # 超级细菌

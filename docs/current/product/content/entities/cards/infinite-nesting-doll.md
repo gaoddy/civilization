@@ -11,6 +11,7 @@ attack: 10
 health: 19
 skills: [recursive-deathrattle]
 in_shop_pool: true
+enabled: true
 ---
 
 # 无限套娃

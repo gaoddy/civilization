@@ -9,6 +9,7 @@ era: feudal
 cost: 3
 skills: [curse-enemy-all]
 in_shop_pool: true
+enabled: true
 ---
 
 # 诅咒

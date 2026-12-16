@@ -11,6 +11,7 @@ attack: 3
 health: 10
 skills: [virus-economy]
 in_shop_pool: true
+enabled: true
 ---
 
 # 病毒经济

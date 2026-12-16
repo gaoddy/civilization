@@ -11,6 +11,7 @@ attack: 5
 health: 9
 skills: [battlecry-friendly-fungus-growth-thrice]
 in_shop_pool: true
+enabled: true
 ---
 # 戴芳澜
 

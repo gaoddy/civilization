@@ -11,6 +11,7 @@ attack: 4
 health: 9
 skills: [deathrattle-summon-2-coral-polyps, attack-self-armor-2]
 in_shop_pool: true
+enabled: true
 ---
 
 # 鹿角珊瑚

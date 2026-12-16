@@ -11,6 +11,7 @@ attack: 3
 health: 7
 skills: [keyword-contagion, influenza-transfection]
 in_shop_pool: true
+enabled: true
 ---
 
 # 流感病毒

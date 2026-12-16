@@ -12,6 +12,7 @@ health: 21
 skills: [aura-all-plus-0-plus-2]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 库尔特·哥德尔

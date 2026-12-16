@@ -3,6 +3,7 @@ id: einstein
 name: 爱因斯坦
 categories: [play:mammal, play:bird]
 skills: [mass-energy-equivalence, light-speed-strike, time-dilation]
+enabled: true
 introduction: 德裔物理学家，1905 年提出狭义相对论、解释光电效应并给出质能等价，重塑了时间、空间与能量的关系。
 ---
 

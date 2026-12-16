@@ -11,6 +11,7 @@ attack: 6
 health: 9
 skills: [wave-particle-duality, galileo-inertia, battlecry-friendly-taunt]
 in_shop_pool: true
+enabled: true
 ---
 
 # 观测者

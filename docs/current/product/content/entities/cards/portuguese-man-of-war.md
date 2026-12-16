@@ -11,6 +11,7 @@ attack: 3
 health: 5
 skills: [keyword-poison, keyword-armor-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 僧帽水母

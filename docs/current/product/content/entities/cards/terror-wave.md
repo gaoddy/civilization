@@ -9,6 +9,7 @@ era: modern
 cost: 3
 skills: [terror-wave]
 in_shop_pool: true
+enabled: true
 ---
 
 # 恐怖波纹

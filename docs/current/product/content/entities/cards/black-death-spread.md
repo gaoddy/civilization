@@ -9,6 +9,7 @@ taxon: medicine
 cost: 3
 skills: [black-death-seed]
 in_shop_pool: true
+enabled: true
 ---
 
 # 黑死病·播散

@@ -9,6 +9,7 @@ era: modern
 cost: 2
 skills: [ice-seal]
 in_shop_pool: true
+enabled: true
 ---
 
 # 冰封封印

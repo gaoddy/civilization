@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [trigger-friendly-plant-sow]
 in_shop_pool: true
+enabled: true
 ---
 
 # 播种季

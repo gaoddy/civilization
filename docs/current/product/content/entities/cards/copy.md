@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [trigger-copy-friendly-minion]
 in_shop_pool: true
+enabled: true
 ---
 
 # 复制

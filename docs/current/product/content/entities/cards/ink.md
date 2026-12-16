@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [combatstart-random-enemy-minus-2-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 墨汁

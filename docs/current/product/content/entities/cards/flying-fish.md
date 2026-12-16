@@ -12,6 +12,7 @@ health: 5
 skills: [keyword-ignore-taunt, aura-school-fish-2]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 飞鱼

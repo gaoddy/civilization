@@ -6,6 +6,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": true,
     "id": "abraham-trembley",
     "scientist": true,
     "skills": [
@@ -20,6 +21,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "adam-smith",
     "scientist": true,
     "skills": [
@@ -34,6 +36,7 @@
         "value": "plant"
       }
     ],
+    "enabled": true,
     "id": "barbara-mcclintock",
     "scientist": true,
     "skills": [
@@ -48,6 +51,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "beethoven",
     "scientist": true,
     "skills": [
@@ -62,6 +66,7 @@
         "value": "fungus"
       }
     ],
+    "enabled": true,
     "id": "dai-fanglan",
     "scientist": true,
     "skills": [
@@ -100,6 +105,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": true,
     "id": "darwin",
     "scientist": true,
     "skills": [
@@ -119,6 +125,7 @@
         "value": "cephalopod"
       }
     ],
+    "enabled": true,
     "id": "davinci",
     "scientist": true,
     "skills": [
@@ -133,6 +140,7 @@
         "value": "virus"
       }
     ],
+    "enabled": true,
     "id": "dmitri-ivanovsky",
     "scientist": true,
     "skills": [
@@ -147,6 +155,7 @@
         "value": "insect"
       }
     ],
+    "enabled": false,
     "id": "e-o-wilson",
     "scientist": true,
     "skills": [
@@ -161,6 +170,7 @@
         "value": "machine"
       }
     ],
+    "enabled": false,
     "id": "edison",
     "scientist": true,
     "skills": [
@@ -179,6 +189,7 @@
         "value": "bird"
       }
     ],
+    "enabled": true,
     "id": "einstein",
     "scientist": true,
     "skills": [
@@ -194,6 +205,7 @@
         "value": "bird"
       }
     ],
+    "enabled": false,
     "id": "ernst-mayr",
     "scientist": true,
     "skills": [
@@ -212,6 +224,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "faraday",
     "scientist": true,
     "skills": [
@@ -226,6 +239,7 @@
         "value": "virus"
       }
     ],
+    "enabled": false,
     "id": "fleming",
     "scientist": true,
     "skills": [
@@ -240,6 +254,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "galileo",
     "scientist": true,
     "skills": [
@@ -254,6 +269,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "gauss",
     "scientist": true,
     "skills": [
@@ -268,6 +284,7 @@
         "value": "cephalopod"
       }
     ],
+    "enabled": true,
     "id": "jennifer-mather",
     "scientist": true,
     "skills": [
@@ -282,6 +299,7 @@
         "value": "cephalopod"
       }
     ],
+    "enabled": false,
     "id": "jz-young",
     "scientist": true,
     "skills": [
@@ -296,6 +314,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "knuth",
     "scientist": true,
     "skills": [
@@ -334,6 +353,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": true,
     "id": "lamarck",
     "scientist": true,
     "skills": [
@@ -348,6 +368,7 @@
         "value": "reptile"
       }
     ],
+    "enabled": true,
     "id": "lavoisier",
     "scientist": true,
     "skills": [
@@ -362,6 +383,7 @@
         "value": "protozoa"
       }
     ],
+    "enabled": true,
     "id": "leeuwenhoek",
     "scientist": true,
     "skills": [
@@ -376,6 +398,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": false,
     "id": "libbie-hyman",
     "scientist": true,
     "skills": [
@@ -414,6 +437,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": true,
     "id": "linnaeus",
     "scientist": true,
     "skills": [
@@ -428,6 +452,7 @@
         "value": "plant"
       }
     ],
+    "enabled": false,
     "id": "lisshi",
     "scientist": true,
     "skills": [
@@ -442,6 +467,7 @@
         "value": "machine"
       }
     ],
+    "enabled": false,
     "id": "luban",
     "scientist": true,
     "skills": [
@@ -456,6 +482,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "luxun",
     "scientist": true,
     "skills": [
@@ -470,6 +497,7 @@
         "value": "insect"
       }
     ],
+    "enabled": false,
     "id": "maria-sibylla-merian",
     "scientist": true,
     "skills": [
@@ -488,6 +516,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "marie-curie",
     "scientist": true,
     "skills": [
@@ -503,6 +532,7 @@
         "value": "plant"
       }
     ],
+    "enabled": false,
     "id": "mendel",
     "scientist": true,
     "skills": [
@@ -517,6 +547,7 @@
         "value": "fungus"
       }
     ],
+    "enabled": false,
     "id": "micheli",
     "scientist": true,
     "skills": [
@@ -555,6 +586,7 @@
         "value": "cnidarian"
       }
     ],
+    "enabled": true,
     "id": "morgan",
     "scientist": true,
     "skills": [
@@ -569,6 +601,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "mozi",
     "scientist": true,
     "skills": [
@@ -583,6 +616,7 @@
         "value": "bird"
       }
     ],
+    "enabled": false,
     "id": "niko-tinbergen",
     "scientist": true,
     "skills": [
@@ -597,6 +631,7 @@
         "value": "virus"
       }
     ],
+    "enabled": false,
     "id": "pasteur",
     "scientist": true,
     "skills": [
@@ -611,6 +646,7 @@
         "value": "fish"
       }
     ],
+    "enabled": false,
     "id": "peter-artedi",
     "scientist": true,
     "skills": [
@@ -625,6 +661,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "quyuan",
     "scientist": true,
     "skills": [
@@ -639,6 +676,7 @@
         "value": "fungus"
       }
     ],
+    "enabled": false,
     "id": "robert-hooke",
     "scientist": true,
     "skills": [
@@ -653,6 +691,7 @@
         "value": "bacteria"
       }
     ],
+    "enabled": true,
     "id": "robert-koch",
     "scientist": true,
     "skills": [
@@ -671,6 +710,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "rutherford",
     "scientist": true,
     "skills": [
@@ -685,6 +725,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "shakespeare",
     "scientist": true,
     "skills": [
@@ -699,6 +740,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "shenkuo",
     "scientist": true,
     "skills": [
@@ -713,6 +755,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "simaqian",
     "scientist": true,
     "skills": [
@@ -727,6 +770,7 @@
         "value": "machine"
       }
     ],
+    "enabled": false,
     "id": "stephenson",
     "scientist": true,
     "skills": [
@@ -741,6 +785,7 @@
         "value": "fish"
       }
     ],
+    "enabled": false,
     "id": "sylvia-earle",
     "scientist": true,
     "skills": [
@@ -759,6 +804,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "tesla",
     "scientist": true,
     "skills": [
@@ -773,6 +819,7 @@
         "value": "plant"
       }
     ],
+    "enabled": false,
     "id": "theophrastus",
     "scientist": true,
     "skills": [
@@ -787,6 +834,7 @@
         "value": "virus"
       }
     ],
+    "enabled": false,
     "id": "wendell-stanley",
     "scientist": true,
     "skills": [
@@ -801,6 +849,7 @@
         "value": "machine"
       }
     ],
+    "enabled": true,
     "id": "wright-brothers",
     "scientist": true,
     "skills": [
@@ -815,6 +864,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "zhangzhongjing",
     "scientist": true,
     "skills": [
@@ -829,6 +879,7 @@
         "value": "mammal"
       }
     ],
+    "enabled": true,
     "id": "zhenghe",
     "scientist": true,
     "skills": [

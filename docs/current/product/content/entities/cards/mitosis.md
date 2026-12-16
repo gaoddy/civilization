@@ -9,6 +9,7 @@ taxon: biology
 cost: 2
 skills: [mitosis-split]
 in_shop_pool: true
+enabled: true
 ---
 
 # 有丝分裂

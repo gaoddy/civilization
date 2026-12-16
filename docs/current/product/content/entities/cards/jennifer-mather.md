@@ -11,6 +11,7 @@ attack: 6
 health: 9
 skills: [mimic-1, keyword-poison]
 in_shop_pool: true
+enabled: true
 ---
 # 珍妮弗·马瑟
 

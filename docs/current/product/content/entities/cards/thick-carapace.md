@@ -9,6 +9,7 @@ taxon: military
 cost: 1
 skills: [trigger-friendly-single-armor-2-this-turn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 厚甲

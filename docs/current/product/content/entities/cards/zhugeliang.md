@@ -11,6 +11,7 @@ attack: 6
 health: 4
 skills: [battlecry-friendly-archers-plus-2-attack]
 in_shop_pool: true
+enabled: true
 ---
 
 # 诸葛亮

@@ -9,6 +9,7 @@ taxon: chemistry
 cost: 2
 skills: [periodic-table]
 in_shop_pool: true
+enabled: true
 ---
 
 # 元素周期表

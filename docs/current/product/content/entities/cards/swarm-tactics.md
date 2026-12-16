@@ -9,6 +9,7 @@ taxon: biology
 cost: 3
 skills: [trigger-insect-all-plus-1-plus-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 蜂群战术

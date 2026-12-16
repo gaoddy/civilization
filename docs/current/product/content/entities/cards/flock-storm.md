@@ -9,6 +9,7 @@ taxon: biology
 cost: 3
 skills: [flock-storm-peck]
 in_shop_pool: true
+enabled: true
 ---
 
 # 群鸟风暴

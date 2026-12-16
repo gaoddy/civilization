@@ -9,6 +9,7 @@ taxon: biology
 cost: 1
 skills: [trigger-all-friendly-plus-0-plus-1]
 in_shop_pool: true
+enabled: true
 ---
 
 # 滋养

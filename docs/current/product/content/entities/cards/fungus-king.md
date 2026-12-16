@@ -11,6 +11,7 @@ attack: 6
 health: 12
 skills: [fungus-conditional-growth]
 in_shop_pool: true
+enabled: true
 ---
 
 # 真菌王者

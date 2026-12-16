@@ -9,6 +9,7 @@ taxon: mathematics
 cost: 0
 skills: [dichotomy-halve]
 in_shop_pool: true
+enabled: true
 ---
 
 # 二分法

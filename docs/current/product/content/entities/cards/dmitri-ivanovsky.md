@@ -11,6 +11,7 @@ attack: 3
 health: 6
 skills: [combatstart-random-enemy-contagion-1, keyword-contagion]
 in_shop_pool: true
+enabled: true
 ---
 # 德米特里·伊万诺夫斯基
 

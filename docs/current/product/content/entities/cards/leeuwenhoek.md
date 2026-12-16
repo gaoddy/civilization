@@ -11,6 +11,7 @@ attack: 3
 health: 6
 skills: [battlecry-friendly-protozoa-growth-once, deathrattle-friendly-protozoa-growth-once]
 in_shop_pool: true
+enabled: true
 ---
 # 安东尼·范·列文虎克
 

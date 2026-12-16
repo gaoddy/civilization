@@ -11,6 +11,7 @@ attack: 0
 health: 20
 skills: [battlecry-complementary-form]
 in_shop_pool: true
+enabled: true
 ---
 
 # 玻尔

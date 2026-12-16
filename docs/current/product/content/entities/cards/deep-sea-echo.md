@@ -9,6 +9,7 @@ taxon: biology
 cost: 4
 skills: [trigger-fish-all-reborn]
 in_shop_pool: true
+enabled: true
 ---
 
 # 深海回响

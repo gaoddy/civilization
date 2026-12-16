@@ -12,6 +12,7 @@ health: 6
 skills: [aura-other-protozoa-plus-1-attack, deathrattle-friendly-protozoa-growth-twice]
 aura_core: true
 in_shop_pool: true
+enabled: true
 ---
 
 # 眼虫
