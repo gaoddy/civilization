@@ -701,6 +701,27 @@ pub struct ChampionEntry {
     pub names: Vec<String>,
 }
 
+/// 最强棋盘组合里的一个随从（取自该组合最高战力的一次实例）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardComboCard {
+    pub card_id: String,
+    pub name: String,
+    pub golden: bool,
+    pub attack: i32,
+    pub health: i32,
+}
+
+/// 冠军终局棋盘的卡牌组合聚合；战力为随从攻击与生命之和。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardCombo {
+    pub cards: Vec<BoardComboCard>,
+    pub appearances: u32,
+    pub max_power: i64,
+    pub mean_power: f64,
+    pub hero_id: Option<String>,
+    pub hero_name: Option<String>,
+}
+
 /// 座位经济摘要（按角色均值）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EconomyAverage {
@@ -789,6 +810,8 @@ pub struct Report {
     pub champion_stats: Vec<ChampionCardStat>,
     #[serde(default)]
     pub champions: Vec<ChampionEntry>,
+    #[serde(default)]
+    pub board_combos: Vec<BoardCombo>,
     #[serde(default)]
     pub card_stats: Vec<CardStat>,
     #[serde(default)]

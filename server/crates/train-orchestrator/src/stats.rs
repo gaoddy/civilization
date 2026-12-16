@@ -7,8 +7,9 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::model::{
-    CardStat, ChampionCardStat, ChampionEntry, EconomyAverage, EconomyDistribution,
-    EconomyMetricStat, EconomyRow, GameDetail, HeroStat, SeatEconomy, Stats4,
+    BoardCombo, BoardComboCard, BoardMinion, CardStat, ChampionCardStat, ChampionEntry,
+    EconomyAverage, EconomyDistribution, EconomyMetricStat, EconomyRow, GameDetail, HeroStat,
+    SeatEconomy, Stats4,
 };
 
 /// 读取 JSONL；跳过解析失败的行（含最后一条写了一半的记录）。
@@ -242,6 +243,106 @@ pub fn champions(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<Cha
     entries.sort_by_key(|entry| std::cmp::Reverse(entry.seed));
     entries.truncate(limit);
     entries
+}
+
+/// 冠军终局棋盘的最强组合。
+///
+/// 只统计未截断局，按随从（`card_id`、金色）多重集归并；战力为该次棋盘
+/// 全部随从的攻击与生命之和。按最高战力降序、出现次数降序排序，代表随从
+/// 取最高战力的一次实例。
+pub fn board_combos(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<BoardCombo> {
+    struct Acc {
+        appearances: u32,
+        power_sum: i64,
+        max_power: i64,
+        best_cards: Vec<BoardComboCard>,
+        heroes: HashMap<String, u32>,
+    }
+    let mut map: HashMap<Vec<(String, bool)>, Acc> = HashMap::new();
+    for game in games {
+        if game.truncated {
+            continue;
+        }
+        let Some(champion) = game.champion_seat else {
+            continue;
+        };
+        let Some(seat) = game.seats.iter().find(|seat| seat.seat == champion) else {
+            continue;
+        };
+        if seat.board.is_empty() {
+            continue;
+        }
+        let mut board: Vec<&BoardMinion> = seat.board.iter().collect();
+        board.sort_by_key(|minion| minion.position);
+        let mut key: Vec<(String, bool)> = board
+            .iter()
+            .map(|minion| (minion.card_id.clone(), minion.golden))
+            .collect();
+        key.sort();
+        let power: i64 = board
+            .iter()
+            .map(|minion| i64::from(minion.attack) + i64::from(minion.health))
+            .sum();
+        let acc = map.entry(key).or_insert_with(|| Acc {
+            appearances: 0,
+            power_sum: 0,
+            max_power: i64::MIN,
+            best_cards: Vec::new(),
+            heroes: HashMap::new(),
+        });
+        acc.appearances += 1;
+        acc.power_sum += power;
+        if let Some(hero_id) = seat.hero_id.as_deref() {
+            *acc.heroes.entry(hero_id.to_string()).or_insert(0) += 1;
+        }
+        if power > acc.max_power {
+            acc.max_power = power;
+            acc.best_cards = board
+                .iter()
+                .map(|minion| BoardComboCard {
+                    card_id: minion.card_id.clone(),
+                    name: names.name(&minion.card_id),
+                    golden: minion.golden,
+                    attack: minion.attack,
+                    health: minion.health,
+                })
+                .collect();
+        }
+    }
+    let mut combos: Vec<(Vec<(String, bool)>, BoardCombo)> = map
+        .into_iter()
+        .map(|(key, acc)| {
+            let hero_id = acc
+                .heroes
+                .iter()
+                .max_by(|(left_id, left), (right_id, right)| {
+                    left.cmp(right).then_with(|| right_id.cmp(left_id))
+                })
+                .map(|(hero_id, _)| hero_id.clone());
+            let hero_name = hero_id.as_deref().map(|id| names.name(id));
+            let combo = BoardCombo {
+                cards: acc.best_cards,
+                appearances: acc.appearances,
+                max_power: acc.max_power,
+                mean_power: acc.power_sum as f64 / f64::from(acc.appearances),
+                hero_id,
+                hero_name,
+            };
+            (key, combo)
+        })
+        .collect();
+    combos.sort_by(|(left_key, left), (right_key, right)| {
+        right
+            .max_power
+            .cmp(&left.max_power)
+            .then_with(|| right.appearances.cmp(&left.appearances))
+            .then_with(|| left_key.cmp(right_key))
+    });
+    combos
+        .into_iter()
+        .take(limit)
+        .map(|(_, combo)| combo)
+        .collect()
 }
 
 /// 全部座位随从统计；只统计未截断局。
@@ -629,6 +730,23 @@ mod tests {
         assert_eq!(alpha.appearances, 2);
         assert!((alpha.appearance_rate - 1.0).abs() < f64::EPSILON);
         assert!((alpha.mean_attack - 10.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn board_combos_group_identical_lineups_and_rank_by_power() {
+        let games = vec![game(1, false), game(2, false), game(3, true)];
+        let combos = board_combos(&games, &NameMap::default(), 10);
+        // 两局冠军棋盘相同（alpha 10/20 + 金色 beta 4/6），截断局不计。
+        assert_eq!(combos.len(), 1, "{combos:?}");
+        let combo = &combos[0];
+        assert_eq!(combo.appearances, 2);
+        assert_eq!(combo.max_power, 40);
+        assert!((combo.mean_power - 40.0).abs() < f64::EPSILON);
+        assert_eq!(combo.hero_id.as_deref(), Some("hero-0"));
+        assert_eq!(combo.hero_name.as_deref(), Some("hero-0"));
+        assert_eq!(combo.cards.len(), 2);
+        assert_eq!(combo.cards[0].card_id, "alpha");
+        assert!(combo.cards[1].golden);
     }
 
     #[test]

@@ -201,7 +201,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
-run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。座位经济含买/卖/刷新/升时代/技能，以及新增的 `ends`、`freezes`、`unfreezes`：定位「不买牌」是结束回合太快还是被冻结等动作挤占。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
+run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。`report.md` 的「最强棋盘组合」按冠军终局棋盘的随从组合（`card_id` + 金色）归并，按最高战力（全部随从攻击与生命之和）降序输出前 20 组，给出出现次数、平均战力、常用英雄与最高战力代表随从。座位经济含买/卖/刷新/升时代/技能，以及新增的 `ends`、`freezes`、`unfreezes`：定位「不买牌」是结束回合太快还是被冻结等动作挤占。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
 
 **快速诊断预设**：管理页「启动训练」抽屉「参数」分组的「快速诊断」把参数缩到棋盘对 1000、演示 200（分片 50）、行为克隆 5 轮、构筑 500、完整对局 200、最终评测 200、快照评测 50。它用最小代价跑完整链，先看报告诊断是否命中塌缩、不升时代与金币闲置，不替代 2000 种子的验收评测。
 

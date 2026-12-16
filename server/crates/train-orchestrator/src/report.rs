@@ -129,6 +129,7 @@ pub fn build(
         heroes: stats::hero_stats(games, role, &names),
         champion_stats: stats::champion_stats(games, &names),
         champions: stats::champions(games, &names, 100),
+        board_combos: stats::board_combos(games, &names, 20),
         card_stats: stats::card_stats(games, role, &names),
         economy_averages: stats::economy_averages(games)
             .into_iter()
@@ -222,6 +223,49 @@ pub fn write_markdown(
             card.mean_health,
             card.golden_rate * 100.0
         ));
+    }
+
+    text.push_str("\n## 最强棋盘组合\n\n");
+    if report.board_combos.is_empty() {
+        text.push_str("暂无可统计的冠军终局棋盘。\n");
+    } else {
+        text.push_str(
+            "按冠军终局棋盘的随从组合归并，战力为随从攻击与生命之和；代表随从取该组合最高战力的一次实例。\n\n",
+        );
+        text.push_str(
+            "| 排名 | 组合 | 出现次数 | 最高战力 | 平均战力 | 常用英雄 | 代表随从（攻/血） |\n| --- | --- | --- | --- | --- | --- | --- |\n",
+        );
+        for (index, combo) in report.board_combos.iter().enumerate() {
+            let cards = combo
+                .cards
+                .iter()
+                .map(|card| {
+                    if card.golden {
+                        format!("{}（金色）", card.name)
+                    } else {
+                        card.name.clone()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" + ");
+            let body = combo
+                .cards
+                .iter()
+                .map(|card| format!("{} {}/{}", card.name, card.attack, card.health))
+                .collect::<Vec<_>>()
+                .join("、");
+            let hero = combo.hero_name.as_deref().unwrap_or("-");
+            text.push_str(&format!(
+                "| {} | {} | {} | {} | {:.1} | {} | {} |\n",
+                index + 1,
+                cards,
+                combo.appearances,
+                combo.max_power,
+                combo.mean_power,
+                hero,
+                body
+            ));
+        }
     }
 
     text.push_str("\n## 座位经济（按角色分布）\n\n| 角色 | 座位数 | 指标 | 最小 | 中位 | 最大 | 平均 |\n| --- | --- | --- | --- | --- | --- | --- |\n");
@@ -874,6 +918,11 @@ mod tests {
         );
         assert!(
             text.contains("|  |  | 金币利用率 | 0.60 | 0.63 | 0.67 | 0.63 |"),
+            "{text}"
+        );
+        assert!(text.contains("## 最强棋盘组合"), "{text}");
+        assert!(
+            text.contains("| 1 | m1 | 2 | 16 | 13.0 | alpha | m1 9/7 |"),
             "{text}"
         );
         assert!(text.contains("## 诊断"), "{text}");
