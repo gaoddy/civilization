@@ -29,6 +29,21 @@ def number(value) -> str:
     return "-" if value is None else str(value)
 
 
+def hero_summary(by_hero: dict) -> tuple[str, str]:
+    """返回（英雄数，holdout 中局数 ≥5 的最低胜率英雄）。"""
+    if not by_hero:
+        return "-", "-"
+    eligible = {
+        hero: result
+        for hero, result in by_hero.items()
+        if (result or {}).get("games", 0) >= 5
+    }
+    if not eligible:
+        return str(len(by_hero)), "-"
+    hero, result = min(eligible.items(), key=lambda item: item[1].get("win_rate", 0.0))
+    return str(len(by_hero)), f"{hero}:{rate(result.get('win_rate'))}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path, help="run 目录或 manifest.json")
@@ -46,15 +61,23 @@ def main() -> int:
         "holdout_ratio",
         "reward_shape",
         "combat_samples",
+        "hero_mode",
+        "heroes",
+        "worst_hero",
         "entropy",
     ]
     rows = []
     curves = []
+    loaded = []
     for run in args.runs:
         root, manifest = load_manifest(run)
+        loaded.append((root.name, manifest))
         config = manifest.get("config") or {}
         holdout = (manifest.get("eval_holdout") or {}).get("win_rate")
         train = (manifest.get("eval_train") or {}).get("win_rate")
+        hero_count, worst_hero = hero_summary(
+            (manifest.get("eval_holdout") or {}).get("by_hero") or {}
+        )
         rows.append(
             {
                 "run": root.name,
@@ -68,6 +91,9 @@ def main() -> int:
                 "holdout_ratio": number(config.get("holdout_ratio")),
                 "reward_shape": config.get("reward_shape", "-"),
                 "combat_samples": number(config.get("combat_samples")),
+                "hero_mode": config.get("hero_mode", "-"),
+                "heroes": hero_count,
+                "worst_hero": worst_hero,
                 "entropy": number(config.get("entropy")),
             }
         )
@@ -89,6 +115,23 @@ def main() -> int:
             print(
                 f"| {point.get('episodes')} | {rate(point.get('win_rate'))} "
                 f"| {rate(point.get('mean_margin'))} |"
+            )
+
+    for name, manifest in loaded:
+        by_hero = (manifest.get("eval_holdout") or {}).get("by_hero") or {}
+        print(f"\n### {name} 的分英雄 holdout（按胜率升序）\n")
+        if not by_hero:
+            print("（无分英雄统计）")
+            continue
+        print("| hero | games | win_rate | mean_margin |")
+        print("| --- | --- | --- | --- |")
+        for hero, result in sorted(
+            by_hero.items(), key=lambda item: item[1].get("win_rate", 0.0)
+        ):
+            print(
+                f"| {hero} | {result.get('games', '-')} "
+                f"| {rate(result.get('win_rate'))} "
+                f"| {rate(result.get('mean_margin'))} |"
             )
     return 0
 

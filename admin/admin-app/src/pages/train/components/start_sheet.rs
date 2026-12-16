@@ -16,7 +16,8 @@ use crate::AppState;
 use crate::state::ResumeMode;
 
 use super::super::data::{
-    Action, Param, STAGE_OPTIONS, ShapingMode, StageOption, TrainPreset, dispatch, reuse_index,
+    Action, HeroMode, Param, RewardShapeMode, STAGE_OPTIONS, ShapingMode, StageOption, TrainPreset,
+    dispatch, reuse_index,
 };
 
 /// 抽屉标题栏的固定文案；也用于在标题栏入口里挑选外观。
@@ -365,6 +366,8 @@ fn short_date(created_at: &str) -> String {
 enum ChipKind {
     Ablate,
     Shaping,
+    RewardShape,
+    HeroMode,
     Resume,
 }
 
@@ -397,7 +400,15 @@ fn stage_fields(key: &str) -> &'static [StageField] {
             StageField::Number(Param::Episodes),
             StageField::Number(Param::BatchEpisodes),
             StageField::Number(Param::RecruitEvalSeeds),
+            StageField::Number(Param::RecruitDistribution),
+            StageField::Number(Param::RecruitHoldoutPercent),
+            StageField::Number(Param::RecruitSnapshotEvery),
+            StageField::Number(Param::RecruitEvalEvery),
+            StageField::Number(Param::RecruitSnapshotEvalSeeds),
+            StageField::Number(Param::RecruitCombatSamples),
             StageField::Number(Param::Seed),
+            StageField::Chips(ChipKind::RewardShape),
+            StageField::Chips(ChipKind::HeroMode),
             StageField::Chips(ChipKind::Ablate),
             StageField::Chips(ChipKind::Resume),
         ],
@@ -450,6 +461,18 @@ fn chip_row(t: &RattuneTokens, state: &AppState, kind: ChipKind) -> El {
             shaping_help(state),
             state.train().form().help_open(),
         ),
+        ChipKind::RewardShape => with_help(
+            t,
+            field_row("构筑奖励塑形", reward_shape_chips(t, state)),
+            reward_shape_help(state),
+            state.train().form().help_open(),
+        ),
+        ChipKind::HeroMode => with_help(
+            t,
+            field_row("英雄抽样", hero_mode_chips(t, state)),
+            hero_mode_help(state),
+            state.train().form().help_open(),
+        ),
         ChipKind::Ablate => with_help(
             t,
             field_row("特征消融", ablate_chips(t, state)),
@@ -485,6 +508,56 @@ fn shaping_chips(t: &RattuneTokens, state: &AppState) -> El {
                 false,
                 move |host: &mut RattuneAppHost<AppState>| {
                     dispatch(host, Action::SetShaping(mode));
+                },
+            )
+        }))
+}
+
+fn reward_shape_help(state: &AppState) -> String {
+    let shape = state.train().form().reward_shape();
+    format!(
+        "单座位构筑 combat 奖励口径（--reward-shape {}）：{}",
+        shape.as_str(),
+        shape.description()
+    )
+}
+
+fn reward_shape_chips(t: &RattuneTokens, state: &AppState) -> El {
+    let current = state.train().form().reward_shape();
+    row()
+        .gap(t.space.sm)
+        .children(RewardShapeMode::ALL.into_iter().map(|mode| {
+            controls::chip(
+                mode.label(),
+                current == mode,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetRewardShape(mode));
+                },
+            )
+        }))
+}
+
+fn hero_mode_help(state: &AppState) -> String {
+    let mode = state.train().form().hero_mode();
+    format!(
+        "单座位构筑英雄抽样口径（--hero-mode {}）：{}",
+        mode.as_str(),
+        mode.description()
+    )
+}
+
+fn hero_mode_chips(t: &RattuneTokens, state: &AppState) -> El {
+    let current = state.train().form().hero_mode();
+    row()
+        .gap(t.space.sm)
+        .children(HeroMode::ALL.into_iter().map(|mode| {
+            controls::chip(
+                mode.label(),
+                current == mode,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetHeroMode(mode));
                 },
             )
         }))

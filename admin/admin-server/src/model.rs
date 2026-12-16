@@ -46,6 +46,56 @@ impl ResumeMode {
     }
 }
 
+/// 单座位构筑 combat 奖励塑形口径；与 `ai-train --reward-shape` 取值一致。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecruitRewardShape {
+    #[default]
+    Binary,
+    Margin,
+}
+
+impl RecruitRewardShape {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Binary => "binary",
+            Self::Margin => "margin",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Binary => "胜/负/平",
+            Self::Margin => "胜负+存活差",
+        }
+    }
+}
+
+/// 单座位构筑英雄抽样口径；与 `ai-train --hero-mode` 取值一致。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecruitHeroMode {
+    #[default]
+    Uniform,
+    Random,
+}
+
+impl RecruitHeroMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Uniform => "uniform",
+            Self::Random => "random",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Uniform => "均匀轮转",
+            Self::Random => "独立随机",
+        }
+    }
+}
+
 /// 势函数塑形口径；与 `ai-train --shaping` 取值一致。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -155,6 +205,25 @@ pub struct RunParams {
     pub batch_episodes: u32,
     #[serde(default = "default_recruit_eval_seeds")]
     pub recruit_eval_seeds: u32,
+    #[serde(default = "default_recruit_distribution")]
+    pub recruit_distribution: u32,
+    /// holdout 棋盘百分比；`0` 表示不切分。
+    #[serde(default = "default_recruit_holdout_percent")]
+    pub recruit_holdout_percent: u32,
+    /// 每多少局保存快照；`0` 表示不保存。
+    #[serde(default)]
+    pub recruit_snapshot_every: u32,
+    /// 每多少局评测并写曲线；`0` 表示只在结束时评测。
+    #[serde(default)]
+    pub recruit_eval_every: u32,
+    #[serde(default = "default_recruit_snapshot_eval_seeds")]
+    pub recruit_snapshot_eval_seeds: u32,
+    #[serde(default = "default_recruit_combat_samples")]
+    pub recruit_combat_samples: u32,
+    #[serde(default)]
+    pub recruit_reward_shape: RecruitRewardShape,
+    #[serde(default)]
+    pub recruit_hero_mode: RecruitHeroMode,
     #[serde(default = "default_seeds")]
     pub seeds: u32,
     #[serde(default = "default_anchors")]
@@ -224,6 +293,18 @@ fn default_batch_episodes() -> u32 {
 fn default_recruit_eval_seeds() -> u32 {
     200
 }
+fn default_recruit_distribution() -> u32 {
+    2000
+}
+fn default_recruit_holdout_percent() -> u32 {
+    20
+}
+fn default_recruit_snapshot_eval_seeds() -> u32 {
+    100
+}
+fn default_recruit_combat_samples() -> u32 {
+    1
+}
 fn default_seeds() -> u32 {
     2000
 }
@@ -246,6 +327,14 @@ impl Default for RunParams {
             full_game_episodes: default_full_game_episodes(),
             batch_episodes: default_batch_episodes(),
             recruit_eval_seeds: default_recruit_eval_seeds(),
+            recruit_distribution: default_recruit_distribution(),
+            recruit_holdout_percent: default_recruit_holdout_percent(),
+            recruit_snapshot_every: 0,
+            recruit_eval_every: 0,
+            recruit_snapshot_eval_seeds: default_recruit_snapshot_eval_seeds(),
+            recruit_combat_samples: default_recruit_combat_samples(),
+            recruit_reward_shape: RecruitRewardShape::default(),
+            recruit_hero_mode: RecruitHeroMode::default(),
             seeds: default_seeds(),
             anchors: default_anchors(),
             snapshot_eval_seeds: default_snapshot_eval_seeds(),

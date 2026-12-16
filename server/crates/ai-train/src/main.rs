@@ -39,7 +39,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
       ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
@@ -964,6 +964,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     let mut snapshot_eval_seeds: Option<usize> = None;
     let mut combat_samples: Option<u8> = None;
     let mut reward_shape: Option<RewardShape> = None;
+    let mut hero_mode: Option<ai_train::train_recruit::HeroMode> = None;
     let mut lr: Option<f32> = None;
     let mut entropy: Option<f32> = None;
     let mut entropy_floor_ratio: Option<f32> = None;
@@ -1091,6 +1092,15 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
                     "margin" => RewardShape::Margin,
                     other => {
                         return Err(format!("--reward-shape 只支持 binary 或 margin：{other}"));
+                    }
+                });
+            }
+            "--hero-mode" => {
+                hero_mode = Some(match value.as_str() {
+                    "uniform" => ai_train::train_recruit::HeroMode::Uniform,
+                    "random" => ai_train::train_recruit::HeroMode::Random,
+                    other => {
+                        return Err(format!("--hero-mode 只支持 uniform 或 random：{other}"));
                     }
                 });
             }
@@ -1242,6 +1252,9 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     if let Some(value) = reward_shape {
         cfg.reward_shape = value;
     }
+    if let Some(value) = hero_mode {
+        cfg.hero_mode = value;
+    }
     if let Some(value) = lr {
         cfg.ppo.lr = value;
     }
@@ -1334,6 +1347,10 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         &seeds,
         cfg.ablate_features,
     );
+    let holdout_by_hero =
+        serde_json::to_value(&holdout_report.by_hero).map_err(|error| error.to_string())?;
+    let train_by_hero =
+        serde_json::to_value(&train_report.by_hero).map_err(|error| error.to_string())?;
     let version = strategy_version(run_id, parent, cfg.seed);
     // 生效配置单独构造：字段多，内联进 manifest 的 `json!` 会超过宏递归上限。
     let config_json = serde_json::json!({
@@ -1350,6 +1367,10 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "eval_every": cfg.eval_every,
         "snapshot_eval_seeds": cfg.snapshot_eval_seeds,
         "combat_samples": cfg.combat_samples,
+        "hero_mode": match cfg.hero_mode {
+            ai_train::train_recruit::HeroMode::Uniform => "uniform",
+            ai_train::train_recruit::HeroMode::Random => "random",
+        },
         "reward_shape": match cfg.reward_shape {
             RewardShape::Binary => "binary",
             RewardShape::Margin => "margin",
@@ -1396,11 +1417,13 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
             "win_rate": holdout_report.win_rate,
             "mean_margin": holdout_report.mean_margin,
             "games": holdout_report.games,
+            "by_hero": holdout_by_hero.clone(),
         },
         "eval_train": {
             "win_rate": train_report.win_rate,
             "mean_margin": train_report.mean_margin,
             "games": train_report.games,
+            "by_hero": train_by_hero,
         },
         "gap": train_report.win_rate - holdout_report.win_rate,
         "eval_curve": output
@@ -1416,6 +1439,12 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
             .collect::<Vec<_>>(),
         "best_episodes": output.best_episodes,
         "final_holdout_win_rate": output.final_win_rate,
+        "hero_mode": match cfg.hero_mode {
+            ai_train::train_recruit::HeroMode::Uniform => "uniform",
+            ai_train::train_recruit::HeroMode::Random => "random",
+        },
+        "hero_counts": output.hero_counts,
+        "hero_episodes_per_hero": cfg.episodes / output.hero_counts.len().max(1),
         "config": config_json,
         "mean_return": output.mean_return,
         "last_metrics": {
@@ -1430,6 +1459,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "win_rate": holdout_report.win_rate,
         "mean_margin": holdout_report.mean_margin,
         "games": holdout_report.games,
+        "by_hero": holdout_by_hero,
         "seeds": seeds.len(),
         "seed_base": ai_train::eval::EVAL_SEED_BASE,
         "train_seed_start": cfg.seed,

@@ -46,7 +46,9 @@ s11 各阶段实测：
 
 **单座位构筑**：默认 5000 局、每块 8 局，评测 200 局（种子从 `1_000_000` 起）。同一份策略快照内按块累计到 `min_update_decisions`（默认 512）才提交一次；manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`。
 
-对手池 `--distribution` 默认 2000：从 pairs 两侧取去重棋盘，按采样回合（5/10/15/20）分桶洗牌后轮转抽取，各回合比例接近均匀；每局对手由该局 RNG 抽样，不再按 `episode_index % len` 轮换。英雄每 `heroes.len()` 局为一轮，轮内每个英雄恰好出现一次、轮间按 seed 洗牌，训练次数只差 0/1。
+对手池 `--distribution` 默认 2000：从 pairs 两侧取去重棋盘，按采样回合（5/10/15/20）分桶洗牌后轮转抽取，各回合比例接近均匀；每局对手由该局 RNG 抽样，不再按 `episode_index % len` 轮换。英雄默认每 `heroes.len()` 局为一轮，轮内每个英雄恰好出现一次、轮间按 seed 洗牌，训练次数只差 0/1；`--hero-mode random` 回到每局独立抽样，仅作对照。
+
+按英雄统计：训练按英雄记局数写 manifest 的 `hero_counts` 与 `hero_episodes_per_hero`；评测按学习座位英雄拆分写 `eval_holdout.by_hero` / `eval_train.by_hero`（每英雄 `games`、`win_rate`、`mean_margin`），用于发现长尾英雄与采样偏斜。
 
 `--holdout-ratio`（默认 0.20）按确定性洗牌切出 holdout 棋盘，训练只用 train 池；评测同时报 `eval_holdout`、`eval_train` 与 `gap`，holdout 不足 200 个棋盘时直接报错。`--no-split` 回到单池。
 

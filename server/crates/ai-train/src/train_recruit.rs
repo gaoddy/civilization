@@ -4,6 +4,7 @@
 //! 优势由 Rust 算好写进共享内存，参数更新由 Python/MLX worker 承担。
 //! 奖励由 `RecruitEnv` 给出（棋盘估值的棋盘强度差或战斗结果）。
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -23,6 +24,17 @@ use crate::weights_init::{copy_matching, seeded_weights};
 
 /// 单局最多推进的决策数；正常对局远小于这个上限，超过视为异常并截断。
 const EPISODE_GUARD: usize = 20_000;
+
+/// 英雄抽样口径。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HeroMode {
+    /// 每 `heroes.len()` 局一轮、轮内每个英雄恰好一次；默认。
+    #[default]
+    Uniform,
+    /// 每局独立均匀抽样；只作对照，少局数下次数会偏斜。
+    Random,
+}
 
 /// 单座位构筑训练配置。
 ///
@@ -62,6 +74,8 @@ pub struct RecruitConfig {
     pub combat_samples: u8,
     /// combat 奖励塑形口径。
     pub reward_shape: RewardShape,
+    /// 英雄抽样口径。
+    pub hero_mode: HeroMode,
 }
 
 impl Default for RecruitConfig {
@@ -88,6 +102,7 @@ impl Default for RecruitConfig {
             snapshot_eval_seeds: 100,
             combat_samples: 1,
             reward_shape: RewardShape::Binary,
+            hero_mode: HeroMode::Uniform,
         }
     }
 }
@@ -114,6 +129,7 @@ pub struct RecruitFileConfig {
     pub snapshot_eval_seeds: Option<usize>,
     pub combat_samples: Option<u8>,
     pub reward_shape: Option<RewardShape>,
+    pub hero_mode: Option<HeroMode>,
     pub lr: Option<f32>,
     pub entropy: Option<f32>,
     pub entropy_floor_ratio: Option<f32>,
@@ -167,6 +183,9 @@ impl RecruitConfig {
         }
         if let Some(value) = file.reward_shape {
             self.reward_shape = value;
+        }
+        if let Some(value) = file.hero_mode {
+            self.hero_mode = value;
         }
         if let Some(value) = file.lr {
             self.ppo.lr = value;
@@ -230,6 +249,8 @@ pub struct RecruitOutput {
     pub best_episodes: Option<usize>,
     /// 训练终点在 holdout 上的胜率；没有评测点时为 `None`。
     pub final_win_rate: Option<f32>,
+    /// 按英雄统计的训练局数。
+    pub hero_counts: BTreeMap<String, usize>,
 }
 
 /// 一个 holdout 评测点。
@@ -372,6 +393,7 @@ struct RecruitWorker<'a> {
     distribution: &'a [BoardSample],
     heroes: &'a [String],
     seed: u64,
+    hero_mode: HeroMode,
 }
 
 impl<'a> RecruitWorker<'a> {
@@ -399,14 +421,20 @@ impl<'a> RecruitWorker<'a> {
             distribution,
             heroes,
             seed: cfg.seed,
+            hero_mode: cfg.hero_mode,
         })
     }
 
-    fn run(&mut self, episode_index: usize) -> Result<(f32, Batch), RecruitError> {
+    fn run(&mut self, episode_index: usize) -> Result<(f32, Batch, String), RecruitError> {
         // 每局独立随机流：结果与线程数、调度顺序无关。
         let mut rng = RandomPolicy::new(self.seed ^ 0x51EE_D1CE ^ episode_index as u64);
         let opponent = &self.distribution[rng.below(self.distribution.len() as u64) as usize];
-        let hero = self.heroes[hero_slot(self.heroes.len(), self.seed, episode_index)].clone();
+        let hero = match self.hero_mode {
+            HeroMode::Uniform => {
+                self.heroes[hero_slot(self.heroes.len(), self.seed, episode_index)].clone()
+            }
+            HeroMode::Random => self.heroes[rng.below(self.heroes.len() as u64) as usize].clone(),
+        };
         self.env.reset(
             self.seed.wrapping_add(episode_index as u64),
             &hero,
@@ -452,7 +480,7 @@ impl<'a> RecruitWorker<'a> {
             steps += 1;
             per_turn += 1;
         }
-        Ok((episode_return, batch))
+        Ok((episode_return, batch, hero))
     }
 }
 
@@ -465,7 +493,7 @@ fn run_recruit_batch(
     cfg: &RecruitConfig,
     weights: &Weights,
     indices: &[usize],
-) -> Result<Vec<(f32, Batch)>, RecruitError> {
+) -> Result<Vec<(f32, Batch, String)>, RecruitError> {
     let threads = crate::ppo::sample_threads(cfg.sample_threads, indices.len());
     let next = AtomicUsize::new(0);
     let results = Mutex::new(Vec::with_capacity(indices.len()));
@@ -581,6 +609,15 @@ pub fn train_recruit(
         return Err(RecruitError::NoData("棋盘分布为空".to_string()));
     }
     let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
+    let per_hero = cfg.episodes / heroes.len().max(1);
+    if per_hero < 20 {
+        println!(
+            "警告：{} 局 / {} 个英雄 ≈ {} 局每英雄，覆盖偏低；建议提高 --episodes",
+            cfg.episodes,
+            heroes.len(),
+            per_hero
+        );
+    }
     if heroes.is_empty() {
         return Err(RecruitError::NoData("目录里没有英雄".to_string()));
     }
@@ -656,6 +693,7 @@ pub fn train_recruit(
     }
 
     let mut returns = Vec::with_capacity(cfg.episodes);
+    let mut hero_counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut episodes = saved_progress
         .as_ref()
         .map(|progress| progress.episodes_done)
@@ -701,9 +739,10 @@ pub fn train_recruit(
                 &snapshot,
                 &indices,
             )?;
-            for (episode_return, part) in outcomes {
+            for (episode_return, part, hero) in outcomes {
                 append_batch(&mut batch, part);
                 returns.push(episode_return);
+                *hero_counts.entry(hero).or_insert(0) += 1;
             }
             episodes += wanted;
             if batch.len() >= cfg.ppo.min_update_decisions || episodes >= cfg.episodes {
@@ -825,6 +864,7 @@ pub fn train_recruit(
         curve,
         best_episodes,
         final_win_rate,
+        hero_counts,
     })
 }
 
@@ -896,7 +936,7 @@ mod tests {
             .expect("构造单座位构筑 worker");
         assert!(worker.env.ablation(), "采样环境应开启消融");
 
-        let (_, batch) = worker.run(0).expect("单座位构筑采样");
+        let (_, batch, _) = worker.run(0).expect("单座位构筑采样");
         assert!(!batch.obs.is_empty(), "应采样到决策");
         for obs in &batch.obs {
             assert!(crate::ablation::is_ablated(obs), "单座位构筑观测应已消融");

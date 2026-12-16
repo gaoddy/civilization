@@ -994,26 +994,46 @@ pub fn stage_action(
         "bc-gate" => Ok(StageAction::BehaviorGate),
         "recruit" => {
             let init = init.ok_or_else(|| "单座位构筑缺少初始化权重".to_string())?;
-            Ok(StageAction::Run(with_args(
-                "train-recruit",
-                vec![
-                    "--out-dir".into(),
-                    string(&layout.recruit_out()),
-                    "--seed".into(),
-                    params.seed.to_string(),
-                    "--episodes".into(),
-                    params.episodes.to_string(),
-                    "--batch-episodes".into(),
-                    params.batch_episodes.to_string(),
-                    "--eval-seeds".into(),
-                    params.recruit_eval_seeds.to_string(),
-                    "--pairs".into(),
-                    string(&layout.pairs()),
-                    "--board-value".into(),
-                    string(init),
-                ],
-                &common,
-            )))
+            let mut args = vec![
+                "--out-dir".into(),
+                string(&layout.recruit_out()),
+                "--seed".into(),
+                params.seed.to_string(),
+                "--episodes".into(),
+                params.episodes.to_string(),
+                "--batch-episodes".into(),
+                params.batch_episodes.to_string(),
+                "--eval-seeds".into(),
+                params.recruit_eval_seeds.to_string(),
+                "--distribution".into(),
+                params.recruit_distribution.to_string(),
+                "--holdout-ratio".into(),
+                format!(
+                    "{:.3}",
+                    f64::from(params.recruit_holdout_percent.min(100)) / 100.0
+                ),
+                "--snapshot-eval-seeds".into(),
+                params.recruit_snapshot_eval_seeds.to_string(),
+                "--combat-samples".into(),
+                params.recruit_combat_samples.to_string(),
+                "--reward-shape".into(),
+                params.recruit_reward_shape.as_str().into(),
+                "--hero-mode".into(),
+                params.recruit_hero_mode.as_str().into(),
+                "--pairs".into(),
+                string(&layout.pairs()),
+                "--board-value".into(),
+                string(init),
+            ];
+            if params.recruit_snapshot_every > 0 {
+                args.push("--snapshot-every".into());
+                args.push(params.recruit_snapshot_every.to_string());
+            }
+            if params.recruit_eval_every > 0 {
+                args.push("--eval-every".into());
+                args.push(params.recruit_eval_every.to_string());
+            }
+            Ok(StageAction::Run(with_args("train-recruit", args, &common)))
         }
         "full-game" => Ok(StageAction::Run(with_args(
             "train-full-game",
@@ -1192,6 +1212,40 @@ mod tests {
         assert!(supports_resume("recruit"));
         assert!(supports_resume("full-game"));
         assert!(!supports_resume("behavior-cloning"));
+    }
+
+    #[test]
+    fn recruit_action_passes_experiment_params() {
+        let paths = HubPaths::new("/repo");
+        let meta = meta();
+        let init = Path::new("/repo/board-value/deploy.safetensors");
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "recruit", Some(init), false).unwrap()
+        else {
+            panic!("recruit 应为进程阶段");
+        };
+        let joined = args.join(" ");
+        for expected in [
+            "--distribution 2000",
+            "--holdout-ratio 0.200",
+            "--snapshot-eval-seeds 100",
+            "--combat-samples 1",
+            "--reward-shape binary",
+            "--hero-mode uniform",
+        ] {
+            assert!(
+                joined.contains(expected),
+                "{expected} 未传给 train-recruit：{joined}"
+            );
+        }
+        assert!(
+            !joined.contains("--snapshot-every"),
+            "0 表示关闭，不应传快照间隔"
+        );
+        assert!(
+            !joined.contains("--eval-every"),
+            "0 表示关闭，不应传评测间隔"
+        );
     }
 
     #[test]

@@ -3,6 +3,8 @@
 //! 评测只做推理（`ai_model::forward`），与训练后端无关；同一份权重、同一组种子
 //! 与同一份分布必须给出同一份报告，用于比较检查点。
 
+use std::collections::BTreeMap;
+
 use ai_core::Action;
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
@@ -13,11 +15,21 @@ use crate::env_recruit::{RecruitEnv, RewardMode};
 
 /// 评测报告：`win_rate` 是最后一回合战斗的胜率，`mean_margin` 是同一回合
 /// 奖励（胜 +1、平 0、负 −1）的均值。
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EvalReport {
     pub win_rate: f32,
     pub mean_margin: f32,
     pub games: usize,
+    /// 按学习座位英雄拆分的评测结果；键是英雄名。
+    pub by_hero: BTreeMap<String, HeroEval>,
+}
+
+/// 单个英雄的评测结果。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HeroEval {
+    pub games: usize,
+    pub win_rate: f32,
+    pub mean_margin: f32,
 }
 
 /// 单回合最多决策数；超过后强制结束招募，避免零费动作之间原地打转。
@@ -61,6 +73,7 @@ pub fn eval_recruit_with_ablation(
             win_rate: 0.0,
             mean_margin: 0.0,
             games: 0,
+            by_hero: BTreeMap::new(),
         };
     }
     eval_recruit_sharded(
@@ -96,52 +109,89 @@ fn eval_recruit_sharded(
     let seed_count = seeds.len();
     let threads = threads.max(1).min(seed_count.max(1));
     let model = ModelConfig::from_weights(weights).expect("权重应能反推结构");
-    let shard_rewards: Vec<Vec<f32>> = std::thread::scope(|scope| {
+    let shard_results: Vec<Vec<(String, f32)>> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads)
             .map(|shard| {
                 scope.spawn(move || {
                     let mut env = RecruitEnv::new(catalog, Some(weights.clone()), model);
                     env.set_ablation(ablate);
                     env.set_reward_mode(RewardMode::Combat);
-                    let mut rewards = Vec::new();
+                    let mut results = Vec::new();
                     let mut position = shard;
                     while position < seed_count {
                         let seed = seeds[position];
                         let opponent = &distribution[position % distribution.len()];
-                        rewards.push(eval_one_game(&mut env, weights, &model, seed, opponent));
+                        let reward = eval_one_game(&mut env, weights, &model, seed, opponent);
+                        results.push((opponent.hero.clone(), reward));
                         position += threads;
                     }
-                    rewards
+                    results
                 })
             })
             .collect();
         handles
             .into_iter()
             .map(|handle| match handle.join() {
-                Ok(rewards) => rewards,
+                Ok(results) => results,
                 Err(panic) => std::panic::resume_unwind(panic),
             })
             .collect()
     });
 
-    let mut slots = vec![0.0f32; seed_count];
-    for (shard, rewards) in shard_rewards.into_iter().enumerate() {
-        for (offset, reward) in rewards.into_iter().enumerate() {
-            slots[shard + offset * threads] = reward;
+    let mut slots: Vec<Option<(String, f32)>> = vec![None; seed_count];
+    for (shard, results) in shard_results.into_iter().enumerate() {
+        for (offset, result) in results.into_iter().enumerate() {
+            slots[shard + offset * threads] = Some(result);
         }
     }
+    aggregate_results(slots.into_iter().flatten())
+}
+
+/// 按局序累计全局与分英雄的胜负；浮点累计顺序与串行一致。
+fn aggregate_results(results: impl IntoIterator<Item = (String, f32)>) -> EvalReport {
+    let mut games = 0usize;
     let mut wins = 0usize;
     let mut margin = 0.0f64;
-    for reward in slots {
+    let mut by_hero: BTreeMap<String, (usize, usize, f64)> = BTreeMap::new();
+    for (hero, reward) in results {
+        games += 1;
         if reward > 0.0 {
             wins += 1;
         }
         margin += f64::from(reward);
+        let entry = by_hero.entry(hero).or_insert((0, 0, 0.0));
+        entry.0 += 1;
+        if reward > 0.0 {
+            entry.1 += 1;
+        }
+        entry.2 += f64::from(reward);
     }
+    let by_hero = by_hero
+        .into_iter()
+        .map(|(hero, (hero_games, hero_wins, hero_margin))| {
+            (
+                hero,
+                HeroEval {
+                    games: hero_games,
+                    win_rate: hero_wins as f32 / hero_games as f32,
+                    mean_margin: (hero_margin / hero_games as f64) as f32,
+                },
+            )
+        })
+        .collect();
     EvalReport {
-        win_rate: wins as f32 / seed_count as f32,
-        mean_margin: (margin / seed_count as f64) as f32,
-        games: seed_count,
+        win_rate: if games == 0 {
+            0.0
+        } else {
+            wins as f32 / games as f32
+        },
+        mean_margin: if games == 0 {
+            0.0
+        } else {
+            (margin / games as f64) as f32
+        },
+        games,
+        by_hero,
     }
 }
 
@@ -249,5 +299,33 @@ mod tests {
         let single = eval_recruit_sharded(&catalog, &weights, &distribution, &seeds, false, 1);
         let parallel = eval_recruit_sharded(&catalog, &weights, &distribution, &seeds, false, 4);
         assert_eq!(single, parallel);
+    }
+
+    #[test]
+    fn aggregate_groups_by_hero_and_keeps_global_totals() {
+        let report = aggregate_results(vec![
+            ("a".to_string(), 1.0),
+            ("b".to_string(), -1.0),
+            ("a".to_string(), 0.0),
+            ("a".to_string(), 1.0),
+        ]);
+        assert_eq!(report.games, 4);
+        assert!((report.win_rate - 0.5).abs() < 1e-6);
+        assert!((report.mean_margin - 0.25).abs() < 1e-6);
+        let a = &report.by_hero["a"];
+        assert_eq!(a.games, 3);
+        assert!((a.win_rate - 2.0 / 3.0).abs() < 1e-6);
+        assert!((a.mean_margin - 2.0 / 3.0).abs() < 1e-6);
+        let b = &report.by_hero["b"];
+        assert_eq!(b.games, 1);
+        assert!(b.win_rate.abs() < 1e-6);
+    }
+
+    #[test]
+    fn aggregate_without_games_is_zero() {
+        let report = aggregate_results(Vec::new());
+        assert_eq!(report.games, 0);
+        assert_eq!(report.win_rate, 0.0);
+        assert!(report.by_hero.is_empty());
     }
 }

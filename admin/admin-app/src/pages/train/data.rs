@@ -282,6 +282,70 @@ impl ShapingMode {
     }
 }
 
+/// 单座位构筑 combat 奖励塑形口径，与服务端 `recruit_reward_shape` 取值一致。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RewardShapeMode {
+    Binary,
+    Margin,
+}
+
+impl RewardShapeMode {
+    pub const ALL: [RewardShapeMode; 2] = [RewardShapeMode::Binary, RewardShapeMode::Margin];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Binary => "binary",
+            Self::Margin => "margin",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Binary => "胜/负/平",
+            Self::Margin => "胜负+存活差",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Binary => "胜 +1、负 −1、平 0（默认）。",
+            Self::Margin => "0.8×胜负 + 0.2×存活差/7，仍落在 [-1, 1]。",
+        }
+    }
+}
+
+/// 单座位构筑英雄抽样口径，与服务端 `recruit_hero_mode` 取值一致。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeroMode {
+    Uniform,
+    Random,
+}
+
+impl HeroMode {
+    pub const ALL: [HeroMode; 2] = [HeroMode::Uniform, HeroMode::Random];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Uniform => "uniform",
+            Self::Random => "random",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Uniform => "均匀轮转",
+            Self::Random => "独立随机",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Uniform => "每轮每个英雄恰好一次，训练次数只差 0/1（默认）。",
+            Self::Random => "每局独立均匀抽样；只作对照，少局数下次数会偏斜。",
+        }
+    }
+}
+
 /// 启动表单的数字参数；同一个值只存一份，多个阶段共用。
 #[derive(Clone, Copy)]
 pub enum Param {
@@ -294,6 +358,12 @@ pub enum Param {
     FullGameEpisodes,
     BatchEpisodes,
     RecruitEvalSeeds,
+    RecruitDistribution,
+    RecruitHoldoutPercent,
+    RecruitSnapshotEvery,
+    RecruitEvalEvery,
+    RecruitSnapshotEvalSeeds,
+    RecruitCombatSamples,
     Seeds,
     Anchors,
     SnapshotEvalSeeds,
@@ -311,6 +381,12 @@ impl Param {
             Self::FullGameEpisodes => "完整对局局数",
             Self::BatchEpisodes => "每批局数",
             Self::RecruitEvalSeeds => "构筑评测种子",
+            Self::RecruitDistribution => "构筑对手池",
+            Self::RecruitHoldoutPercent => "holdout 比例(%)",
+            Self::RecruitSnapshotEvery => "快照间隔（局）",
+            Self::RecruitEvalEvery => "评测间隔（局）",
+            Self::RecruitSnapshotEvalSeeds => "快照评测种子",
+            Self::RecruitCombatSamples => "combat 场数",
             Self::Seeds => "最终评测种子",
             Self::Anchors => "锚点（逗号分隔）",
             Self::SnapshotEvalSeeds => "快照评测种子",
@@ -328,6 +404,12 @@ impl Param {
             Self::FullGameEpisodes => "3000",
             Self::BatchEpisodes => "8",
             Self::RecruitEvalSeeds => "200",
+            Self::RecruitDistribution => "2000",
+            Self::RecruitHoldoutPercent => "20",
+            Self::RecruitSnapshotEvery => "0",
+            Self::RecruitEvalEvery => "0",
+            Self::RecruitSnapshotEvalSeeds => "100",
+            Self::RecruitCombatSamples => "1",
             Self::Seeds => "2000",
             Self::Anchors => "heuristic,weak",
             Self::SnapshotEvalSeeds => "300",
@@ -349,6 +431,12 @@ impl Param {
                 "每次 PPO 更新采集的对局批大小，单座位构筑与完整对局共用；默认 8。"
             }
             Self::RecruitEvalSeeds => "单座位构筑阶段内评测的种子数；默认 200。",
+            Self::RecruitDistribution => "单座位构筑的对手棋盘池大小；默认 2000。",
+            Self::RecruitHoldoutPercent => "切出 holdout 的棋盘百分比；0 表示不切分。",
+            Self::RecruitSnapshotEvery => "每多少局保存一次快照；0 表示不保存。",
+            Self::RecruitEvalEvery => "每多少局在 holdout 上评测并写曲线；0 表示只在结束时评测。",
+            Self::RecruitSnapshotEvalSeeds => "快照与曲线评测使用的种子数；默认 100。",
+            Self::RecruitCombatSamples => "combat 奖励每次 EndRecruit 模拟的战斗场数；1 为单场。",
             Self::Seeds => "最终验收评测的种子数；默认 2000。",
             Self::Anchors => {
                 "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。"
@@ -370,6 +458,12 @@ pub struct Form {
     full_game_episodes: TextEdit,
     batch_episodes: TextEdit,
     recruit_eval_seeds: TextEdit,
+    recruit_distribution: TextEdit,
+    recruit_holdout_percent: TextEdit,
+    recruit_snapshot_every: TextEdit,
+    recruit_eval_every: TextEdit,
+    recruit_snapshot_eval_seeds: TextEdit,
+    recruit_combat_samples: TextEdit,
     seeds: TextEdit,
     anchors: TextEdit,
     snapshot_eval_seeds: TextEdit,
@@ -377,6 +471,10 @@ pub struct Form {
     resume_mode: ResumeMode,
     /// 完整对局势函数塑形口径。
     shaping: ShapingMode,
+    /// 单座位构筑 combat 奖励塑形口径。
+    reward_shape: RewardShapeMode,
+    /// 单座位构筑英雄抽样口径。
+    hero_mode: HeroMode,
     /// 十个阶段是否执行；默认全选。
     stages: [bool; 10],
     /// 按阶段复用已有 run 的产物；只对未启用阶段生效。
@@ -398,12 +496,20 @@ impl Default for Form {
             full_game_episodes: TextEdit::new("3000"),
             batch_episodes: TextEdit::new("8"),
             recruit_eval_seeds: TextEdit::new("200"),
+            recruit_distribution: TextEdit::new("2000"),
+            recruit_holdout_percent: TextEdit::new("20"),
+            recruit_snapshot_every: TextEdit::new("0"),
+            recruit_eval_every: TextEdit::new("0"),
+            recruit_snapshot_eval_seeds: TextEdit::new("100"),
+            recruit_combat_samples: TextEdit::new("1"),
             seeds: TextEdit::new("2000"),
             anchors: TextEdit::new("heuristic,weak"),
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
             shaping: ShapingMode::Rule,
+            reward_shape: RewardShapeMode::Binary,
+            hero_mode: HeroMode::Uniform,
             stages: [true; 10],
             reuse: std::array::from_fn(|_| ReuseField::default()),
             help_open: false,
@@ -431,6 +537,12 @@ impl Form {
             Param::FullGameEpisodes => &self.full_game_episodes,
             Param::BatchEpisodes => &self.batch_episodes,
             Param::RecruitEvalSeeds => &self.recruit_eval_seeds,
+            Param::RecruitDistribution => &self.recruit_distribution,
+            Param::RecruitHoldoutPercent => &self.recruit_holdout_percent,
+            Param::RecruitSnapshotEvery => &self.recruit_snapshot_every,
+            Param::RecruitEvalEvery => &self.recruit_eval_every,
+            Param::RecruitSnapshotEvalSeeds => &self.recruit_snapshot_eval_seeds,
+            Param::RecruitCombatSamples => &self.recruit_combat_samples,
             Param::Seeds => &self.seeds,
             Param::Anchors => &self.anchors,
             Param::SnapshotEvalSeeds => &self.snapshot_eval_seeds,
@@ -448,6 +560,12 @@ impl Form {
             Param::FullGameEpisodes => &mut self.full_game_episodes,
             Param::BatchEpisodes => &mut self.batch_episodes,
             Param::RecruitEvalSeeds => &mut self.recruit_eval_seeds,
+            Param::RecruitDistribution => &mut self.recruit_distribution,
+            Param::RecruitHoldoutPercent => &mut self.recruit_holdout_percent,
+            Param::RecruitSnapshotEvery => &mut self.recruit_snapshot_every,
+            Param::RecruitEvalEvery => &mut self.recruit_eval_every,
+            Param::RecruitSnapshotEvalSeeds => &mut self.recruit_snapshot_eval_seeds,
+            Param::RecruitCombatSamples => &mut self.recruit_combat_samples,
             Param::Seeds => &mut self.seeds,
             Param::Anchors => &mut self.anchors,
             Param::SnapshotEvalSeeds => &mut self.snapshot_eval_seeds,
@@ -460,6 +578,14 @@ impl Form {
 
     pub fn shaping(&self) -> ShapingMode {
         self.shaping
+    }
+
+    pub fn reward_shape(&self) -> RewardShapeMode {
+        self.reward_shape
+    }
+
+    pub fn hero_mode(&self) -> HeroMode {
+        self.hero_mode
     }
 
     pub fn resume_mode(&self) -> ResumeMode {
@@ -561,6 +687,14 @@ impl TrainData {
 
     pub fn set_shaping(&mut self, shaping: ShapingMode) {
         self.form.shaping = shaping;
+    }
+
+    pub fn set_reward_shape(&mut self, shape: RewardShapeMode) {
+        self.form.reward_shape = shape;
+    }
+
+    pub fn set_hero_mode(&mut self, mode: HeroMode) {
+        self.form.hero_mode = mode;
     }
 
     pub fn set_resume_mode(&mut self, mode: ResumeMode) {
@@ -668,6 +802,14 @@ impl TrainData {
             "full_game_episodes": parse_u32(&self.form.full_game_episodes.text, 3000),
             "batch_episodes": parse_u32(&self.form.batch_episodes.text, 8),
             "recruit_eval_seeds": parse_u32(&self.form.recruit_eval_seeds.text, 200),
+            "recruit_distribution": parse_u32(&self.form.recruit_distribution.text, 2000),
+            "recruit_holdout_percent": parse_u32(&self.form.recruit_holdout_percent.text, 20).min(100),
+            "recruit_snapshot_every": parse_u32(&self.form.recruit_snapshot_every.text, 0),
+            "recruit_eval_every": parse_u32(&self.form.recruit_eval_every.text, 0),
+            "recruit_snapshot_eval_seeds": parse_u32(&self.form.recruit_snapshot_eval_seeds.text, 100),
+            "recruit_combat_samples": parse_u32(&self.form.recruit_combat_samples.text, 1),
+            "recruit_reward_shape": self.form.reward_shape.as_str(),
+            "recruit_hero_mode": self.form.hero_mode.as_str(),
             "seeds": parse_u32(&self.form.seeds.text, 2000),
             "anchors": parse_anchors(&self.form.anchors.text),
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
@@ -705,6 +847,10 @@ pub enum Action {
     SetAblate(bool),
     /// 势函数塑形口径。
     SetShaping(ShapingMode),
+    /// 单座位构筑 combat 奖励塑形口径。
+    SetRewardShape(RewardShapeMode),
+    /// 单座位构筑英雄抽样口径。
+    SetHeroMode(HeroMode),
     /// 续跑模式。
     SetResumeMode(ResumeMode),
     /// 用当前表单启动训练。
@@ -730,6 +876,8 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         Action::SelectReuse(key, path) => state.train_mut().select_reuse(key, path),
         Action::SetAblate(enabled) => state.train_mut().set_ablate(enabled),
         Action::SetShaping(shaping) => state.train_mut().set_shaping(shaping),
+        Action::SetRewardShape(shape) => state.train_mut().set_reward_shape(shape),
+        Action::SetHeroMode(mode) => state.train_mut().set_hero_mode(mode),
         Action::SetResumeMode(mode) => state.train_mut().set_resume_mode(mode),
         Action::StartRun => start_run(state),
     }
