@@ -84,8 +84,8 @@ s11 各阶段实测：
 
 数值与成本约束：
 
-- 站位（`Rearrange`）、刷新这类零成本可逆动作保留在候选里（真实战略动作），训练采样侧只限制每回合站位次数（`MAX_REARRANGE_PER_TURN = 2`），解码侧不限流——给解码加限流会让策略改去刷冻结商店，实测更差。
-- 学习者每个非 `End` 决策扣 `STEP_COST = 0.0005`，只进训练奖励，推理侧无配套。
+- 站位（`Rearrange`）、刷新这类零成本可逆动作保留在候选里（真实战略动作），训练采样侧（构筑与完整对局同口径）限制每回合站位次数（`MAX_REARRANGE_PER_TURN = 5`）并按结果棋盘去重，解码侧不限流——给解码加限流会让策略改去刷冻结商店，实测更差。
+- 学习者每个非 `End` 决策扣 `STEP_COST = 0.0005`（构筑与完整对局同口径），只进训练奖励，推理侧无配套。
 - `Weights::save` / `Weights::load` 拒绝非有限值；训练中逐决策校验观测、logit 与价值，逐更新校验权重；掩码 log-softmax 先减最大值再算 logsumexp，避免 f32 溢出。
 - 权重按（目录，卡表指纹）进程级共享加载，替换权重文件需重启进程。
 
@@ -173,7 +173,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
 | `SHAPING` | `rule` | 塑形来源：`rule` / `enhanced`（增强规则型）/ `learned`（仅作消融对照） |
-| `MAX_REARRANGE` | `2` | 训练采样的站位预算 |
+| `MAX_REARRANGE` | `5` | 完整对局训练采样的站位预算（构筑阶段固定用默认值） |
 | `HEURISTIC_SEATS` | `0` | 把 N 个非学习者座位固定为启发式（实验项） |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |
 | `RESUME` / `CLEAN` | 空 | 续训 / 删 `run/` 重跑 |

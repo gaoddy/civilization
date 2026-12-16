@@ -65,7 +65,7 @@ pub enum Action {
 /// 只在训练采样的候选集上过滤：评测与线上（`bot_ai::NeuralPolicy`）不加这个上限
 /// ——实测解码侧限流会把策略逼到别的空转动作上（站位用完后退到反复冻结商店），
 /// 名次反而变差。引擎规则、协议意图与人类玩家可用动作都不受影响。
-pub const MAX_REARRANGE_PER_TURN: usize = 2;
+pub const MAX_REARRANGE_PER_TURN: usize = 5;
 
 /// 训练采样时，本回合已用 `used` 次站位后该动作是否仍可作为候选。
 ///
