@@ -126,6 +126,20 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
         ),
         "暂无冠军阵容",
     ));
+    page = page.child(feedback::section_title("最强棋盘组合"));
+    page = page.child(data::table_scroll_x(
+        &[
+            RattuneColumn::new("排名", 0.5).min_width(48.0),
+            RattuneColumn::new("组合", 2.4).min_width(180.0),
+            RattuneColumn::new("出现次数", 0.7).min_width(64.0),
+            RattuneColumn::new("最高战力", 0.7).min_width(64.0),
+            RattuneColumn::new("平均战力", 0.7).min_width(64.0),
+            RattuneColumn::new("常用英雄", 1.0).min_width(80.0),
+            RattuneColumn::new("代表随从（攻/血）", 2.4).min_width(180.0),
+        ],
+        &board_combo_rows(report),
+        "暂无最强棋盘组合",
+    ));
     page = page.child(feedback::section_title("冠军阵容历史"));
     page = page.child(data::table_scroll_x(
         &[
@@ -240,6 +254,54 @@ fn numeric_rows(report: &Value, key: &str, fields: &[&str]) -> Vec<Vec<String>> 
         .unwrap_or_default()
 }
 
+/// 最强棋盘组合：按最高战力排序的冠军终局阵型聚合。
+fn board_combo_rows(report: &Value) -> Vec<Vec<String>> {
+    report["board_combos"]
+        .as_array()
+        .map(|rows| {
+            rows.iter()
+                .enumerate()
+                .map(|(index, row)| {
+                    let cards = row["cards"].as_array().cloned().unwrap_or_default();
+                    let lineup = cards
+                        .iter()
+                        .map(|card| {
+                            let name = card["name"].as_str().unwrap_or("-");
+                            if card["golden"].as_bool().unwrap_or(false) {
+                                format!("{name}（金色）")
+                            } else {
+                                name.to_string()
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" + ");
+                    let body = cards
+                        .iter()
+                        .map(|card| {
+                            format!(
+                                "{} {}/{}",
+                                card["name"].as_str().unwrap_or("-"),
+                                format_value(&card["attack"]),
+                                format_value(&card["health"])
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                        .join("、");
+                    vec![
+                        (index + 1).to_string(),
+                        lineup,
+                        format_value(&row["appearances"]),
+                        format_value(&row["max_power"]),
+                        format!("{:.1}", row["mean_power"].as_f64().unwrap_or(0.0)),
+                        row["hero_name"].as_str().unwrap_or("-").to_string(),
+                        body,
+                    ]
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// 冠军阵容历史：种子、英雄、回合、阵型。
 fn champion_rows(report: &Value) -> Vec<Vec<String>> {
     report["champions"]
@@ -279,5 +341,36 @@ mod tests {
         let report = json!({"heroes": [{"name": "甲", "games": 2, "mean_placement": 1.5, "win_rate": 1.0, "top4_rate": 1.0}]});
         let rows = numeric_rows(&report, "heroes", &["name", "games", "mean_placement"]);
         assert_eq!(rows[0], vec!["甲", "2", "1.50"]);
+    }
+
+    #[test]
+    fn board_combo_rows_format_lineups() {
+        let report = json!({
+            "board_combos": [{
+                "cards": [
+                    {"card_id": "a", "name": "甲", "golden": false, "attack": 10, "health": 20},
+                    {"card_id": "b", "name": "乙", "golden": true, "attack": 4, "health": 6}
+                ],
+                "appearances": 2,
+                "max_power": 40,
+                "mean_power": 36.5,
+                "hero_id": "hero-0",
+                "hero_name": "英雄零"
+            }]
+        });
+        let rows = board_combo_rows(&report);
+        assert_eq!(
+            rows[0],
+            vec![
+                "1",
+                "甲 + 乙（金色）",
+                "2",
+                "40",
+                "36.5",
+                "英雄零",
+                "甲 10/20、乙 4/6"
+            ]
+        );
+        assert!(board_combo_rows(&json!({})).is_empty());
     }
 }
