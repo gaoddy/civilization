@@ -405,6 +405,8 @@ struct PairLine {
 struct SampleLine {
     hero: String,
     playstyles: u16,
+    /// 采样回合；旧数据集没有该字段，schema 版本检查会先拒绝。
+    turn: u8,
     board: Vec<MinionLine>,
 }
 
@@ -428,6 +430,17 @@ pub fn read_pairs(path: &Path, catalog: &Catalog) -> Result<Vec<BoardPair>, Trai
         }
         let value: serde_json::Value = serde_json::from_str(line)?;
         if value.get("kind").and_then(|kind| kind.as_str()) == Some("header") {
+            let schema = value
+                .get("schema")
+                .and_then(|schema| schema.as_u64())
+                .unwrap_or(0);
+            if schema != u64::from(crate::DATA_SCHEMA_VERSION) {
+                return Err(TrainError::NoData(format!(
+                    "{} 的 schema 为 {schema}，当前要求 {}；请重跑 ai-board-pairs",
+                    path.display(),
+                    crate::DATA_SCHEMA_VERSION
+                )));
+            }
             continue;
         }
         let line: PairLine = serde_json::from_value(value)?;
@@ -459,6 +472,7 @@ fn sample_from_line(line: &SampleLine, catalog: &Catalog, next_id: &mut u64) -> 
     BoardSample {
         hero: line.hero.clone(),
         playstyles: line.playstyles,
+        turn: line.turn,
         board,
     }
 }
@@ -498,6 +512,7 @@ mod tests {
         BoardSample {
             hero,
             playstyles: 1,
+            turn: 0,
             board,
         }
     }

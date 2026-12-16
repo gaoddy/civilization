@@ -15,7 +15,7 @@ use rule_engine::error::EngineError;
 
 use crate::board_pairs::BoardSample;
 use crate::bridge::Hello;
-use crate::env_recruit::{RecruitEnv, RewardMode};
+use crate::env_recruit::{RecruitEnv, RewardMode, RewardShape};
 use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
 use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
@@ -50,6 +50,18 @@ pub struct RecruitConfig {
     pub resume: bool,
     /// 是否置零 R1–R6 扩展观测/候选特征（消融实验）；默认关闭。
     pub ablate_features: bool,
+    /// holdout 棋盘比例；`0` 表示不切分。
+    pub holdout_ratio: f32,
+    /// 每多少局保存一次快照；`None` 表示不保存。
+    pub snapshot_every: Option<usize>,
+    /// 每多少局评测一次并写入曲线；`None` 表示只在结束时评测。
+    pub eval_every: Option<usize>,
+    /// 快照与曲线评测使用的评测种子数。
+    pub snapshot_eval_seeds: usize,
+    /// combat 奖励每次 EndRecruit 模拟的战斗场数；1 表示单场。
+    pub combat_samples: u8,
+    /// combat 奖励塑形口径。
+    pub reward_shape: RewardShape,
 }
 
 impl Default for RecruitConfig {
@@ -70,6 +82,130 @@ impl Default for RecruitConfig {
             sample_threads: 0,
             resume: false,
             ablate_features: false,
+            holdout_ratio: 0.2,
+            snapshot_every: None,
+            eval_every: None,
+            snapshot_eval_seeds: 100,
+            combat_samples: 1,
+            reward_shape: RewardShape::Binary,
+        }
+    }
+}
+
+/// `--config` 文件里的实验参数：只覆盖给出的项，未给出的保持默认。
+///
+/// 字段与命令行参数同名；命令行显式给出的值优先于文件。
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecruitFileConfig {
+    pub episodes: Option<usize>,
+    pub batch_episodes: Option<usize>,
+    pub seed: Option<u64>,
+    /// 对手棋盘池大小；只由 `train-recruit` 子命令使用。
+    pub distribution: Option<usize>,
+    /// 评测种子数；只由 `train-recruit` 子命令使用。
+    pub eval_seeds: Option<usize>,
+    pub sample_threads: Option<usize>,
+    pub value_reward: Option<bool>,
+    pub ablate_features: Option<bool>,
+    pub holdout_ratio: Option<f32>,
+    pub snapshot_every: Option<usize>,
+    pub eval_every: Option<usize>,
+    pub snapshot_eval_seeds: Option<usize>,
+    pub combat_samples: Option<u8>,
+    pub reward_shape: Option<RewardShape>,
+    pub lr: Option<f32>,
+    pub entropy: Option<f32>,
+    pub entropy_floor_ratio: Option<f32>,
+    pub grad_clip: Option<f32>,
+    pub gamma: Option<f32>,
+    pub lambda: Option<f32>,
+    pub clip: Option<f32>,
+    pub epochs: Option<usize>,
+    pub value_clip: Option<f32>,
+    pub min_update_decisions: Option<usize>,
+    pub hidden: Option<usize>,
+    pub layers: Option<usize>,
+    pub card_emb: Option<usize>,
+}
+
+impl RecruitConfig {
+    /// 用配置文件覆盖默认值；只覆盖文件中出现的字段。
+    pub fn apply_file(&mut self, file: &RecruitFileConfig) {
+        if let Some(value) = file.episodes {
+            self.episodes = value;
+        }
+        if let Some(value) = file.batch_episodes {
+            self.batch_episodes = value;
+        }
+        if let Some(value) = file.seed {
+            self.seed = value;
+        }
+        if let Some(value) = file.sample_threads {
+            self.sample_threads = value;
+        }
+        if let Some(value) = file.value_reward {
+            self.value_reward = value;
+        }
+        if let Some(value) = file.ablate_features {
+            self.ablate_features = value;
+        }
+        if let Some(value) = file.holdout_ratio {
+            self.holdout_ratio = value;
+        }
+        if let Some(value) = file.snapshot_every {
+            self.snapshot_every = Some(value);
+        }
+        if let Some(value) = file.eval_every {
+            self.eval_every = Some(value);
+        }
+        if let Some(value) = file.snapshot_eval_seeds {
+            self.snapshot_eval_seeds = value;
+        }
+        if let Some(value) = file.combat_samples {
+            self.combat_samples = value.max(1);
+        }
+        if let Some(value) = file.reward_shape {
+            self.reward_shape = value;
+        }
+        if let Some(value) = file.lr {
+            self.ppo.lr = value;
+        }
+        if let Some(value) = file.entropy {
+            self.ppo.entropy = value;
+        }
+        if let Some(value) = file.entropy_floor_ratio {
+            self.ppo.entropy_floor_ratio = value;
+        }
+        if let Some(value) = file.grad_clip {
+            self.ppo.grad_clip = value;
+        }
+        if let Some(value) = file.gamma {
+            self.ppo.gamma = value;
+        }
+        if let Some(value) = file.lambda {
+            self.ppo.lambda = value;
+        }
+        if let Some(value) = file.clip {
+            self.ppo.clip = value;
+        }
+        if let Some(value) = file.epochs {
+            self.ppo.epochs = value;
+        }
+        if let Some(value) = file.value_clip {
+            self.ppo.value_clip = value;
+        }
+        if let Some(value) = file.min_update_decisions {
+            self.ppo.min_update_decisions = value;
+        }
+        if let Some(value) = file.hidden {
+            self.model.hidden = value;
+        }
+        if let Some(value) = file.layers {
+            self.model.layers = value;
+        }
+        if let Some(value) = file.card_emb {
+            self.model.card_emb = value;
         }
     }
 }
@@ -77,6 +213,7 @@ impl Default for RecruitConfig {
 /// 训练产物。
 #[derive(Debug)]
 pub struct RecruitOutput {
+    /// 部署权重：有 holdout 评测点时取 best，否则取训练终点。
     pub weights: Weights,
     pub episodes: usize,
     pub mean_return: f32,
@@ -87,6 +224,20 @@ pub struct RecruitOutput {
     pub rounds: usize,
     pub updates: usize,
     pub skipped_updates: usize,
+    /// 按局数记录的 holdout 评测曲线。
+    pub curve: Vec<CurvePoint>,
+    /// best 对应的局数；没有评测点时为 `None`。
+    pub best_episodes: Option<usize>,
+    /// 训练终点在 holdout 上的胜率；没有评测点时为 `None`。
+    pub final_win_rate: Option<f32>,
+}
+
+/// 一个 holdout 评测点。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CurvePoint {
+    pub episodes: usize,
+    pub win_rate: f32,
+    pub mean_margin: f32,
 }
 
 /// 单座位构筑训练错误。
@@ -194,6 +345,25 @@ pub fn validate_eval_seeds(
     Ok(())
 }
 
+/// 第 `episode_index` 局使用的英雄下标。
+///
+/// 每 `heroes_len` 局为一轮，轮内每个英雄恰好出现一次；轮间顺序由 `seed` 洗牌。
+/// 这样英雄训练次数只差 0 或 1，不会因为独立抽样在少局数下出现明显偏斜。
+fn hero_slot(heroes_len: usize, seed: u64, episode_index: usize) -> usize {
+    if heroes_len == 0 {
+        return 0;
+    }
+    let round = episode_index / heroes_len;
+    let slot = episode_index % heroes_len;
+    let mut order: Vec<usize> = (0..heroes_len).collect();
+    let mut rng = RandomPolicy::new(seed ^ 0x4852_4F45_4F53 ^ round as u64);
+    for i in (1..heroes_len).rev() {
+        let j = rng.below((i + 1) as u64) as usize;
+        order.swap(i, j);
+    }
+    order[slot]
+}
+
 /// 单座位采样 worker：独立环境、同一份权重快照与独立随机流。
 struct RecruitWorker<'a> {
     env: RecruitEnv,
@@ -220,6 +390,8 @@ impl<'a> RecruitWorker<'a> {
         } else {
             RewardMode::Combat
         });
+        env.set_reward_shape(cfg.reward_shape);
+        env.set_combat_samples(cfg.combat_samples);
         Ok(Self {
             env,
             weights: weights.clone(),
@@ -233,8 +405,8 @@ impl<'a> RecruitWorker<'a> {
     fn run(&mut self, episode_index: usize) -> Result<(f32, Batch), RecruitError> {
         // 每局独立随机流：结果与线程数、调度顺序无关。
         let mut rng = RandomPolicy::new(self.seed ^ 0x51EE_D1CE ^ episode_index as u64);
-        let opponent = &self.distribution[episode_index % self.distribution.len()];
-        let hero = self.heroes[rng.below(self.heroes.len() as u64) as usize].clone();
+        let opponent = &self.distribution[rng.below(self.distribution.len() as u64) as usize];
+        let hero = self.heroes[hero_slot(self.heroes.len(), self.seed, episode_index)].clone();
         self.env.reset(
             self.seed.wrapping_add(episode_index as u64),
             &hero,
@@ -337,6 +509,40 @@ fn run_recruit_batch(
     Ok(collected.into_iter().map(|(_, outcome)| outcome).collect())
 }
 
+/// 两次 holdout 评测之间的局数间隔；`eval_every` 与 `snapshot_every` 都给出时取较小值。
+fn eval_interval(cfg: &RecruitConfig) -> Option<usize> {
+    match (cfg.eval_every, cfg.snapshot_every) {
+        (Some(left), Some(right)) => Some(left.min(right)),
+        (left, right) => left.or(right),
+    }
+}
+
+/// 保存一份快照权重与它在 holdout 上的评测结果。
+fn save_snapshot(
+    run_dir: &Path,
+    episodes: usize,
+    weights: &Weights,
+    report: &crate::eval::EvalReport,
+) -> Result<(), RecruitError> {
+    let dir = run_dir.join("snapshots").join(episodes.to_string());
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| RecruitError::NoData(format!("创建快照目录失败：{error}")))?;
+    weights.save(&dir.join(ai_model::WEIGHTS_FILE))?;
+    let payload = serde_json::json!({
+        "episodes": episodes,
+        "win_rate": report.win_rate,
+        "mean_margin": report.mean_margin,
+        "games": report.games,
+    });
+    std::fs::write(
+        dir.join("eval.json"),
+        serde_json::to_vec_pretty(&payload)
+            .map_err(|error| RecruitError::NoData(format!("序列化快照评测失败：{error}")))?,
+    )
+    .map_err(|error| RecruitError::NoData(format!("写入快照评测失败：{error}")))?;
+    Ok(())
+}
+
 /// 单座位构筑的 hello：结构、目录计数与批次容量都来自本次配置。
 fn hello_for(cfg: &RecruitConfig, catalog: &Catalog, index: &CardIndex) -> Hello {
     let layout = production_layout();
@@ -365,6 +571,7 @@ fn hello_for(cfg: &RecruitConfig, catalog: &Catalog, index: &CardIndex) -> Hello
 pub fn train_recruit(
     catalog: &Catalog,
     distribution: &[BoardSample],
+    holdout: &[BoardSample],
     board_value: Option<&Weights>,
     cfg: &RecruitConfig,
     python: &Path,
@@ -461,6 +668,14 @@ pub fn train_recruit(
         .unwrap_or(0);
     let mut skipped_updates = 0usize;
     let sync_every = 3; // 每 3 轮同步一次权重
+    // holdout 评测曲线与 best 选择；没有 holdout 或评测种子为 0 时跳过。
+    let eval_seeds = crate::eval::eval_seeds(cfg.snapshot_eval_seeds);
+    let can_evaluate = !holdout.is_empty() && !eval_seeds.is_empty();
+    let eval_every = eval_interval(cfg);
+    let mut curve: Vec<CurvePoint> = Vec::new();
+    let mut best: Option<(usize, f32, Weights)> = None;
+    let mut next_eval = eval_every.unwrap_or(usize::MAX).max(1);
+    let mut next_snapshot = cfg.snapshot_every.unwrap_or(usize::MAX).max(1);
     while episodes < cfg.episodes {
         // 每批采样前先落进度：中断时最多重跑最后一批，不会跳过未训练的局。
         crate::progress::save(
@@ -511,6 +726,34 @@ pub fn train_recruit(
             // 临时方案：在最后 drain_pending 时汇总
             updates += 1; // 粗略计数
         }
+        if can_evaluate && episodes >= next_eval {
+            // 取最新已同步的权重；没有新更新时沿用当前权重。
+            trainer.sync_weights_if_ready()?;
+            let current = trainer.weights().clone();
+            let report = crate::eval::eval_recruit_with_ablation(
+                catalog,
+                &current,
+                holdout,
+                &eval_seeds,
+                cfg.ablate_features,
+            );
+            curve.push(CurvePoint {
+                episodes,
+                win_rate: report.win_rate,
+                mean_margin: report.mean_margin,
+            });
+            if best
+                .as_ref()
+                .is_none_or(|(_, rate, _)| report.win_rate > *rate)
+            {
+                best = Some((episodes, report.win_rate, current.clone()));
+            }
+            if episodes >= next_snapshot {
+                save_snapshot(run_dir, episodes, &current, &report)?;
+                next_snapshot = episodes.saturating_add(cfg.snapshot_every.unwrap_or(0).max(1));
+            }
+            next_eval = episodes.saturating_add(eval_every.unwrap_or(1).max(1));
+        }
     }
 
     // 等待所有待处理训练完成
@@ -539,7 +782,36 @@ pub fn train_recruit(
     } else {
         returns.iter().sum::<f32>() / returns.len() as f32
     };
-    let weights = trainer.weights().clone();
+    let final_weights = trainer.weights().clone();
+    // 终点点也评一次，让曲线覆盖最后一个局数（批次可能跨过评测间隔）。
+    if can_evaluate && curve.last().map(|point| point.episodes) != Some(episodes) {
+        let report = crate::eval::eval_recruit_with_ablation(
+            catalog,
+            &final_weights,
+            holdout,
+            &eval_seeds,
+            cfg.ablate_features,
+        );
+        curve.push(CurvePoint {
+            episodes,
+            win_rate: report.win_rate,
+            mean_margin: report.mean_margin,
+        });
+        if best
+            .as_ref()
+            .is_none_or(|(_, rate, _)| report.win_rate > *rate)
+        {
+            best = Some((episodes, report.win_rate, final_weights.clone()));
+        }
+        if episodes >= next_snapshot {
+            save_snapshot(run_dir, episodes, &final_weights, &report)?;
+        }
+    }
+    let final_win_rate = curve.last().map(|point| point.win_rate);
+    let (weights, best_episodes) = match best {
+        Some((best_episodes, _, weights)) => (weights, Some(best_episodes)),
+        None => (final_weights, None),
+    };
     trainer.shutdown()?;
     Ok(RecruitOutput {
         weights,
@@ -550,6 +822,9 @@ pub fn train_recruit(
         rounds,
         updates,
         skipped_updates,
+        curve,
+        best_episodes,
+        final_win_rate,
     })
 }
 
@@ -606,6 +881,7 @@ mod tests {
         let distribution = vec![BoardSample {
             hero: hero.clone(),
             playstyles: 0,
+            turn: 0,
             board: Vec::new(),
         }];
         let heroes = vec![hero];
@@ -675,5 +951,55 @@ mod tests {
         let error = validate_eval_seeds(crate::eval::EVAL_SEED_BASE - 1, 2, &seeds)
             .expect_err("训练种子落进评测段必须报错");
         assert!(error.contains("重叠"), "{error}");
+    }
+
+    #[test]
+    fn file_config_overrides_only_given_fields() {
+        let mut cfg = RecruitConfig::default();
+        let file: RecruitFileConfig = serde_json::from_str(
+            r#"{"episodes": 4000, "entropy": 0.02, "holdout_ratio": 0.3, "snapshot_every": 500}"#,
+        )
+        .expect("配置应能解析");
+        cfg.apply_file(&file);
+        assert_eq!(cfg.episodes, 4000);
+        assert!((cfg.ppo.entropy - 0.02).abs() < 1e-6);
+        assert!((cfg.holdout_ratio - 0.3).abs() < 1e-6);
+        assert_eq!(cfg.snapshot_every, Some(500));
+        assert_eq!(
+            cfg.batch_episodes,
+            RecruitConfig::default().batch_episodes,
+            "未给出的项保持默认"
+        );
+        assert!(!cfg.value_reward, "未给出的奖励口径保持默认");
+    }
+
+    #[test]
+    fn file_config_rejects_unknown_fields() {
+        let error = serde_json::from_str::<RecruitFileConfig>(r#"{"episode": 10}"#)
+            .expect_err("拼错字段必须报错");
+        assert!(error.to_string().contains("unknown field"), "{error}");
+    }
+
+    #[test]
+    fn hero_slots_are_uniform_per_round() {
+        let len = 7;
+        for round in 0..3 {
+            let mut counted = vec![0usize; len];
+            for slot in 0..len {
+                counted[hero_slot(len, 42, round * len + slot)] += 1;
+            }
+            assert_eq!(counted, vec![1; len], "第 {round} 轮每个英雄恰好一次");
+        }
+    }
+
+    #[test]
+    fn hero_slots_cover_all_heroes_and_vary_by_round() {
+        let len = 9;
+        let first: Vec<usize> = (0..len).map(|i| hero_slot(len, 7, i)).collect();
+        let second: Vec<usize> = (0..len).map(|i| hero_slot(len, 7, len + i)).collect();
+        assert_ne!(first, second, "轮间顺序应由 seed 洗牌改变");
+        let mut sorted = first;
+        sorted.sort();
+        assert_eq!(sorted, (0..len).collect::<Vec<_>>(), "一轮覆盖全部英雄");
     }
 }

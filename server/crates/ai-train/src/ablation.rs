@@ -511,6 +511,7 @@ mod tests {
         let opponent = crate::board_pairs::BoardSample {
             hero: hero.clone(),
             playstyles: 0,
+            turn: 0,
             board: Vec::new(),
         };
         let mut env = crate::env_recruit::RecruitEnv::new(&catalog, None, model);

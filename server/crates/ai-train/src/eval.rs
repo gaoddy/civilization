@@ -242,6 +242,7 @@ mod tests {
         let distribution = vec![BoardSample {
             hero: hero.clone(),
             playstyles: 0,
+            turn: 0,
             board: Vec::new(),
         }];
         let seeds: Vec<u64> = eval_seeds(8);

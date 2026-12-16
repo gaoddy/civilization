@@ -46,7 +46,19 @@ s11 各阶段实测：
 
 **单座位构筑**：默认 5000 局、每块 8 局，评测 200 局（种子从 `1_000_000` 起）。同一份策略快照内按块累计到 `min_update_decisions`（默认 512）才提交一次；manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`。
 
-奖励默认用真实战斗胜负（`--reward-mode combat`）：构筑结束后直接模拟一场战斗，胜 +1、负 −1。`--reward-mode value` 用棋盘估值价值头输出的胜负概率差，策略会利用估值偏差，真实胜率随更新次数下降——674 卡表 2000 局、249 次更新后从起点 0.66 掉到 0.10，同一配置改用战斗胜负为 0.72，因此只保留作对照。八人完整对局的构筑混训批同样使用战斗胜负。manifest 记录 `reward_mode`。
+对手池 `--distribution` 默认 2000：从 pairs 两侧取去重棋盘，按采样回合（5/10/15/20）分桶洗牌后轮转抽取，各回合比例接近均匀；每局对手由该局 RNG 抽样，不再按 `episode_index % len` 轮换。英雄每 `heroes.len()` 局为一轮，轮内每个英雄恰好出现一次、轮间按 seed 洗牌，训练次数只差 0/1。
+
+`--holdout-ratio`（默认 0.20）按确定性洗牌切出 holdout 棋盘，训练只用 train 池；评测同时报 `eval_holdout`、`eval_train` 与 `gap`，holdout 不足 200 个棋盘时直接报错。`--no-split` 回到单池。
+
+`--snapshot-every` / `--eval-every` 按局数保存 `run/snapshots/<局数>/` 并在 holdout 上评测，结果写该目录 `eval.json` 与 manifest 的 `eval_curve`；训练终点也会补一个评测点，最优快照复制为 `recruit/deploy.safetensors`，manifest 记 `best_episodes` 与 `final_holdout_win_rate`。一次 4000 局训练即可给出 1000/2000/4000 的曲线。
+
+奖励默认用真实战斗胜负（`--reward-mode combat`）：构筑结束后直接模拟战斗，胜 +1、负 −1。`--combat-samples K` 对同一棋盘模拟 K 场取平均降方差（默认 1）；`--reward-shape margin` 把奖励改为 `0.8×胜负 + 0.2×存活差/7`（默认 `binary`）。`--reward-mode value` 用棋盘估值价值头输出的胜负概率差，策略会利用估值偏差，真实胜率随更新次数下降——674 卡表 2000 局、249 次更新后从起点 0.66 掉到 0.10，同一配置改用战斗胜负为 0.72，因此只保留作对照。
+
+`--self-play-boards <路径>` 把 `self-play-boards` 子命令生成的棋盘混入对手池：该子命令用指定权重跑完整对局，按 5/10/15/20 回合采样各座位棋盘写 JSONL，让对手分布随当前策略变化。
+
+`--config <路径>` 用 JSON 文件给出上述实验参数（`distribution`、`holdout_ratio`、`snapshot_every`、`eval_every`、`combat_samples`、`reward_shape`、`lr`、`entropy` 等），命令行显式参数优先；生效配置写入 manifest 的 `config`。`scripts/ai_compare_runs.py` 读取多个 run 的 manifest 与曲线，输出对比表。
+
+棋盘对数据 schema 升到 3：每个样本带 `turn`，旧 pairs 文件会被拒绝，需重跑 `make ai-board-pairs` 与棋盘估值阶段。
 
 **八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。训练采样温度 `sample_temperature`（默认 1.0）可按 `softmax(logits / T)` 缩放 logits；采样、PPO 的 log-prob 与 worker 的 `logp_new`/熵共用同一温度，重要性采样不失真。2026-12-14 的 200 局对照显示 T=0.5 会把训练分布也推向「每回合结束」的退化模式（评测 heuristic 优势 −2.29 → −3.51），所以默认保持 1.0，温度只作实验开关。退化发生在「买牌」动作上：同一权重采样时每局买 14.9 张、argmax 只买 2.2 张（`ends` 计数显示 argmax 每回合都直接结束）。根因是奖励信号不足以让策略的模式学会买牌，不是单纯的解码口径问题。
 

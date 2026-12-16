@@ -37,6 +37,7 @@ pub mod rearrange;
 pub mod relations;
 #[cfg(feature = "train")]
 pub mod search_teacher;
+pub mod self_play;
 pub mod shaping;
 pub mod strategy_version;
 #[cfg(feature = "train")]
@@ -61,7 +62,7 @@ pub const TRAIN_FEATURE: &str = "train";
 ///
 /// 2：pair 行增加 `obs_a`/`obs_b` 行号，表头补齐 `obs_dim`、`samples`、
 /// `strategy_version` 与权重元数据所需的卡表计数。
-pub const DATA_SCHEMA_VERSION: u32 = 2;
+pub const DATA_SCHEMA_VERSION: u32 = 3;
 
 #[cfg(test)]
 mod tests {

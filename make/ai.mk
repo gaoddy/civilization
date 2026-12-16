@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game self-play-boards ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -22,6 +22,9 @@ AI_ALL_ANCHOR ?= heuristic,weak
 
 # 各阶段共用的随机种子。
 SEED ?= 0
+
+# 单座位构筑实验参数：全部可选，未给出的保持 Rust 默认。
+RECRUIT_TUNING := $(if $(CONFIG),--config $(CONFIG),)$(if $(DISTRIBUTION), --distribution $(DISTRIBUTION),)$(if $(HOLDOUT_RATIO), --holdout-ratio $(HOLDOUT_RATIO),)$(if $(NO_SPLIT), --no-split,)$(if $(SNAPSHOT_EVERY), --snapshot-every $(SNAPSHOT_EVERY),)$(if $(EVAL_EVERY), --eval-every $(EVAL_EVERY),)$(if $(SNAPSHOT_EVAL_SEEDS), --snapshot-eval-seeds $(SNAPSHOT_EVAL_SEEDS),)$(if $(COMBAT_SAMPLES), --combat-samples $(COMBAT_SAMPLES),)$(if $(REWARD_SHAPE), --reward-shape $(REWARD_SHAPE),)$(if $(SELF_PLAY_BOARDS), --self-play-boards $(SELF_PLAY_BOARDS),)$(if $(LR), --lr $(LR),)$(if $(ENTROPY), --entropy $(ENTROPY),)$(if $(ENTROPY_FLOOR_RATIO), --entropy-floor-ratio $(ENTROPY_FLOOR_RATIO),)$(if $(GRAD_CLIP), --grad-clip $(GRAD_CLIP),)$(if $(GAMMA), --gamma $(GAMMA),)$(if $(LAMBDA), --lambda $(LAMBDA),)$(if $(CLIP), --clip $(CLIP),)$(if $(PPO_EPOCHS), --epochs $(PPO_EPOCHS),)$(if $(VALUE_CLIP), --value-clip $(VALUE_CLIP),)$(if $(MIN_UPDATE_DECISIONS), --min-update-decisions $(MIN_UPDATE_DECISIONS),)$(if $(HIDDEN), --hidden $(HIDDEN),)$(if $(LAYERS), --layers $(LAYERS),)$(if $(CARD_EMB), --card-emb $(CARD_EMB),)
 
 # 训练编排全在 `train` feature 后，默认 workspace 测试不会编译它们，必须显式开启。
 # 参数更新由 Python/MLX worker 承担，Rust 侧不再有设备或精度开关。
@@ -104,7 +107,11 @@ train-recruit: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/recruit/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-recruit --out-dir $(AI_MODELS)/recruit --seed $(SEED) --episodes $(or $(EPISODES),5000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(RECRUIT_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(RECRUIT_INIT),--board-value $(RECRUIT_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(REWARD_MODE),--reward-mode $(REWARD_MODE),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-recruit --out-dir $(AI_MODELS)/recruit --seed $(SEED) --episodes $(or $(EPISODES),5000) --batch-episodes $(or $(BATCH_EPISODES),8) --eval-seeds $(or $(RECRUIT_EVAL_SEEDS),200) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(RECRUIT_INIT),--board-value $(RECRUIT_INIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) $(if $(REWARD_MODE),--reward-mode $(REWARD_MODE),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES)) $(RECRUIT_TUNING)
+
+# 用当前权重跑完整对局，采样棋盘；产物供 `make train-recruit SELF_PLAY_BOARDS=...` 混入对手池。
+self-play-boards:
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- self-play-boards --weights $(or $(WEIGHTS),$(AI_MODELS)/full-game) --out $(or $(OUT),output/self-play-boards.jsonl) --episodes $(or $(EPISODES),100) --seed $(SEED)
 
 train-full-game: ai-python-setup
 	@cd server && \

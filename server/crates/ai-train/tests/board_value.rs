@@ -50,6 +50,7 @@ fn board(catalog: &Catalog, hero: &str, playstyles: u16, attack: i32, health: i3
     BoardSample {
         hero: hero.to_string(),
         playstyles,
+        turn: 0,
         board,
     }
 }

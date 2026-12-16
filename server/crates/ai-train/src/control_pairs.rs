@@ -287,6 +287,7 @@ fn replace_one(
     let variant = BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
+        turn: 0,
         board,
     };
     Some((variant, pick.clone()))
@@ -311,6 +312,7 @@ fn replace_forced(
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
+        turn: 0,
         board,
     })
 }
@@ -342,6 +344,7 @@ fn disarm_one(
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
+        turn: 0,
         board,
     })
 }
@@ -402,6 +405,7 @@ fn play_in_both_orders(
         Some(BoardSample {
             hero: sample.hero.clone(),
             playstyles: sample.playstyles,
+            turn: 0,
             board: state.players.first()?.board.clone(),
         })
     };
@@ -433,6 +437,7 @@ fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardS
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
+        turn: 0,
         board,
     })
 }
@@ -585,6 +590,7 @@ pub fn generate_control_pairs(
             let with = |hero: &str| BoardSample {
                 hero: hero.to_string(),
                 playstyles: base.playstyles,
+                turn: 0,
                 board: base.board.clone(),
             };
             let (a, b) = (with(first), with(second));
@@ -731,6 +737,7 @@ mod tests {
         let sample = BoardSample {
             hero: "h".to_string(),
             playstyles: 0,
+            turn: 0,
             board: vec![knight, parrot],
         };
         let mut rng = RandomPolicy::new(1);
@@ -747,6 +754,7 @@ mod tests {
         let sample = BoardSample {
             hero: "h".to_string(),
             playstyles: 0,
+            turn: 0,
             board: vec![parrot],
         };
         let mut rng = RandomPolicy::new(1);
@@ -762,6 +770,7 @@ mod tests {
         let sample = BoardSample {
             hero: "h".to_string(),
             playstyles: 0,
+            turn: 0,
             board: vec![
                 MinionInstance::new(&catalog, 1, "parrot", false),
                 MinionInstance::new(&catalog, 2, "penguin", false),
@@ -795,6 +804,7 @@ mod tests {
                 let sample = BoardSample {
                     hero: hero.to_string(),
                     playstyles: base.playstyles,
+                    turn: 0,
                     board: base.board.clone(),
                 };
                 win_rate_with_hero(&engine, &sample, &opponents, 1)

@@ -22,6 +22,7 @@ fn main() {
         Some("relations") => relations_command(&args[1..]),
         Some("train-board-value") => board_value(&args[1..]),
         Some("train-recruit") => train_recruit(&args[1..]),
+        Some("self-play-boards") => self_play_boards(&args[1..]),
         Some("train-full-game") => train_full_game(&args[1..]),
         Some("train-behavior-cloning") => train_behavior_cloning(&args[1..]),
         Some("profile") => profile(&args[1..]),
@@ -38,7 +39,8 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
+      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -603,6 +605,7 @@ struct Header<'a> {
 struct SampleJson {
     hero: String,
     playstyles: u16,
+    turn: u8,
     board: Vec<MinionJson>,
 }
 
@@ -630,6 +633,7 @@ impl SampleJson {
         Self {
             hero: sample.hero.clone(),
             playstyles: sample.playstyles,
+            turn: sample.turn,
             board: sample
                 .board
                 .iter()
@@ -931,30 +935,56 @@ fn board_value(_args: &[String]) -> Result<(), String> {
 
 #[cfg(feature = "train")]
 fn train_recruit(args: &[String]) -> Result<(), String> {
-    use ai_train::env_recruit::RewardMode;
+    use ai_train::env_recruit::{RewardMode, RewardShape};
     use ai_train::eval::eval_recruit_with_ablation;
-    use ai_train::train_recruit::{RecruitConfig, train_recruit as train};
+    use ai_train::train_recruit::{RecruitConfig, RecruitFileConfig, train_recruit as train};
 
     reject_timing(args)?;
     let root = repo_root();
     let mut pairs_path = root.join("output/models/board-value/pairs.jsonl");
     let mut board_value_path = root.join("output/models/board-value");
     let mut out_dir = root.join("output/models/recruit");
-    let mut episodes = 1000usize;
-    let mut distribution = 200usize;
-    let mut seed = 0u64;
-    let mut eval_seed_count = 200usize;
+    let mut config_path: Option<std::path::PathBuf> = None;
+    let mut self_play_path: Option<std::path::PathBuf> = None;
+    let mut episodes: Option<usize> = None;
+    let mut distribution: Option<usize> = None;
+    let mut seed: Option<u64> = None;
+    let mut eval_seed_count: Option<usize> = None;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
     let mut batch_episodes: Option<usize> = None;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
-    let mut ablate = false;
+    let mut ablate: Option<bool> = None;
     let mut reward_mode: Option<RewardMode> = None;
+    let mut no_split = false;
+    let mut holdout_ratio: Option<f32> = None;
+    let mut snapshot_every: Option<usize> = None;
+    let mut eval_every: Option<usize> = None;
+    let mut snapshot_eval_seeds: Option<usize> = None;
+    let mut combat_samples: Option<u8> = None;
+    let mut reward_shape: Option<RewardShape> = None;
+    let mut lr: Option<f32> = None;
+    let mut entropy: Option<f32> = None;
+    let mut entropy_floor_ratio: Option<f32> = None;
+    let mut grad_clip: Option<f32> = None;
+    let mut gamma: Option<f32> = None;
+    let mut lambda: Option<f32> = None;
+    let mut clip: Option<f32> = None;
+    let mut ppo_epochs: Option<usize> = None;
+    let mut value_clip: Option<f32> = None;
+    let mut min_update_decisions: Option<usize> = None;
+    let mut hidden: Option<usize> = None;
+    let mut layers: Option<usize> = None;
+    let mut card_emb: Option<usize> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
             resume = true;
+            continue;
+        }
+        if flag == "--no-split" {
+            no_split = true;
             continue;
         }
         let value = iter
@@ -965,20 +995,28 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
             "--pairs" => pairs_path = value.into(),
             "--board-value" => board_value_path = value.into(),
             "--out-dir" => out_dir = value.into(),
+            "--config" => config_path = Some(value.into()),
+            "--self-play-boards" => self_play_path = Some(value.into()),
             "--episodes" => {
-                episodes = value
-                    .parse()
-                    .map_err(|_| format!("--episodes 不是整数：{value}"))?;
+                episodes = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--episodes 不是整数：{value}"))?,
+                );
             }
             "--distribution" => {
-                distribution = value
-                    .parse()
-                    .map_err(|_| format!("--distribution 不是整数：{value}"))?;
+                distribution = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--distribution 不是整数：{value}"))?,
+                );
             }
             "--seed" => {
-                seed = value
-                    .parse()
-                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+                seed = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--seed 不是整数：{value}"))?,
+                );
             }
             "--run-id" => run_id = Some(value),
             "--parent-version" => parent = Some(value),
@@ -990,9 +1028,11 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
                 );
             }
             "--eval-seeds" => {
-                eval_seed_count = value
-                    .parse()
-                    .map_err(|_| format!("--eval-seeds 不是整数：{value}"))?;
+                eval_seed_count = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--eval-seeds 不是整数：{value}"))?,
+                );
             }
             "--sample-threads" => {
                 sample_threads = Some(
@@ -1010,7 +1050,142 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
                     }
                 });
             }
-            "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
+            "--holdout-ratio" => {
+                holdout_ratio = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--holdout-ratio 不是小数：{value}"))?,
+                );
+            }
+            "--snapshot-every" => {
+                snapshot_every = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--snapshot-every 不是整数：{value}"))?,
+                );
+            }
+            "--eval-every" => {
+                eval_every = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--eval-every 不是整数：{value}"))?,
+                );
+            }
+            "--snapshot-eval-seeds" => {
+                snapshot_eval_seeds = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--snapshot-eval-seeds 不是整数：{value}"))?,
+                );
+            }
+            "--combat-samples" => {
+                combat_samples = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--combat-samples 不是整数：{value}"))?,
+                );
+            }
+            "--reward-shape" => {
+                reward_shape = Some(match value.as_str() {
+                    "binary" => RewardShape::Binary,
+                    "margin" => RewardShape::Margin,
+                    other => {
+                        return Err(format!("--reward-shape 只支持 binary 或 margin：{other}"));
+                    }
+                });
+            }
+            "--lr" => {
+                lr = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--lr 不是小数：{value}"))?,
+                )
+            }
+            "--entropy" => {
+                entropy = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--entropy 不是小数：{value}"))?,
+                );
+            }
+            "--entropy-floor-ratio" => {
+                entropy_floor_ratio = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--entropy-floor-ratio 不是小数：{value}"))?,
+                );
+            }
+            "--grad-clip" => {
+                grad_clip = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--grad-clip 不是小数：{value}"))?,
+                );
+            }
+            "--gamma" => {
+                gamma = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--gamma 不是小数：{value}"))?,
+                );
+            }
+            "--lambda" => {
+                lambda = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--lambda 不是小数：{value}"))?,
+                );
+            }
+            "--clip" => {
+                clip = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--clip 不是小数：{value}"))?,
+                );
+            }
+            "--epochs" => {
+                ppo_epochs = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--epochs 不是整数：{value}"))?,
+                );
+            }
+            "--value-clip" => {
+                value_clip = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--value-clip 不是小数：{value}"))?,
+                );
+            }
+            "--min-update-decisions" => {
+                min_update_decisions = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--min-update-decisions 不是整数：{value}"))?,
+                );
+            }
+            "--hidden" => {
+                hidden = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--hidden 不是整数：{value}"))?,
+                );
+            }
+            "--layers" => {
+                layers = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--layers 不是整数：{value}"))?,
+                );
+            }
+            "--card-emb" => {
+                card_emb = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--card-emb 不是整数：{value}"))?,
+                );
+            }
+            "--ablate-features" => ablate = Some(parse_ablate_flag(flag, &value)?),
             other => return Err(format!("未知参数：{other}")),
         }
     }
@@ -1020,22 +1195,118 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     let board_value =
         ai_model::Weights::load(&board_value_path).map_err(|error| error.to_string())?;
-    let pool = distribution_boards(&pairs, distribution);
-    let cfg = RecruitConfig {
-        episodes,
-        seed,
-        batch_episodes: batch_episodes.unwrap_or(RecruitConfig::default().batch_episodes),
-        sample_threads: sample_threads.unwrap_or(0),
-        resume,
-        ablate_features: ablate,
-        // 缺省用真实战斗胜负；`--reward-mode value` 回到估值奖励口径（会被策略
-        // 利用，仅作对照）。显式 combat 与缺省等价。
-        value_reward: matches!(reward_mode, Some(RewardMode::Value)),
-        ..RecruitConfig::default()
+    let mut cfg = RecruitConfig::default();
+    let mut file_cfg = RecruitFileConfig::default();
+    if let Some(path) = &config_path {
+        let text = fs::read_to_string(path)
+            .map_err(|error| format!("读取配置 {} 失败：{error}", path.display()))?;
+        file_cfg = serde_json::from_str(&text)
+            .map_err(|error| format!("解析配置 {} 失败：{error}", path.display()))?;
+        cfg.apply_file(&file_cfg);
+    }
+    // 命令行显式给出的值覆盖配置文件；未给出的保持文件或默认值。
+    if let Some(value) = episodes {
+        cfg.episodes = value;
+    }
+    if let Some(value) = seed {
+        cfg.seed = value;
+    }
+    if let Some(value) = batch_episodes {
+        cfg.batch_episodes = value;
+    }
+    if let Some(value) = sample_threads {
+        cfg.sample_threads = value;
+    }
+    if let Some(value) = ablate {
+        cfg.ablate_features = value;
+    }
+    cfg.resume = resume;
+    if let Some(value) = holdout_ratio {
+        cfg.holdout_ratio = value;
+    }
+    if no_split {
+        cfg.holdout_ratio = 0.0;
+    }
+    if let Some(value) = snapshot_every {
+        cfg.snapshot_every = Some(value);
+    }
+    if let Some(value) = eval_every {
+        cfg.eval_every = Some(value);
+    }
+    if let Some(value) = snapshot_eval_seeds {
+        cfg.snapshot_eval_seeds = value;
+    }
+    if let Some(value) = combat_samples {
+        cfg.combat_samples = value.max(1);
+    }
+    if let Some(value) = reward_shape {
+        cfg.reward_shape = value;
+    }
+    if let Some(value) = lr {
+        cfg.ppo.lr = value;
+    }
+    if let Some(value) = entropy {
+        cfg.ppo.entropy = value;
+    }
+    if let Some(value) = entropy_floor_ratio {
+        cfg.ppo.entropy_floor_ratio = value;
+    }
+    if let Some(value) = grad_clip {
+        cfg.ppo.grad_clip = value;
+    }
+    if let Some(value) = gamma {
+        cfg.ppo.gamma = value;
+    }
+    if let Some(value) = lambda {
+        cfg.ppo.lambda = value;
+    }
+    if let Some(value) = clip {
+        cfg.ppo.clip = value;
+    }
+    if let Some(value) = ppo_epochs {
+        cfg.ppo.epochs = value;
+    }
+    if let Some(value) = value_clip {
+        cfg.ppo.value_clip = value;
+    }
+    if let Some(value) = min_update_decisions {
+        cfg.ppo.min_update_decisions = value;
+    }
+    if let Some(value) = hidden {
+        cfg.model.hidden = value;
+    }
+    if let Some(value) = layers {
+        cfg.model.layers = value;
+    }
+    if let Some(value) = card_emb {
+        cfg.model.card_emb = value;
+    }
+    if let Some(mode) = reward_mode {
+        // 缺省用配置值（配置缺省为真实战斗胜负）；`value` 只作对照。
+        cfg.value_reward = matches!(mode, RewardMode::Value);
+    }
+    let distribution = distribution.or(file_cfg.distribution).unwrap_or(2000);
+    let eval_seed_count = eval_seed_count.or(file_cfg.eval_seeds).unwrap_or(200);
+    let mut pool = distribution_boards(&pairs, distribution, cfg.seed);
+    let mut self_play_count = 0usize;
+    if let Some(path) = &self_play_path {
+        let extra = ai_train::self_play::read_boards(path, &catalog)?;
+        if extra.is_empty() {
+            return Err(format!("自对弈棋盘为空：{}", path.display()));
+        }
+        self_play_count = extra.len();
+        pool.extend(extra);
+    }
+    let (train_pool, holdout_pool) = split_boards(&pool, cfg.holdout_ratio, cfg.seed)?;
+    let eval_pool = if holdout_pool.is_empty() {
+        &train_pool
+    } else {
+        &holdout_pool
     };
     let output = train(
         &catalog,
-        &pool,
+        &train_pool,
+        &holdout_pool,
         Some(&board_value),
         &cfg,
         &ai_train::bridge::python_interpreter(),
@@ -1049,8 +1320,54 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
 
     let seeds = ai_train::eval::eval_seeds(eval_seed_count);
     ai_train::train_recruit::validate_eval_seeds(cfg.seed, cfg.episodes, &seeds)?;
-    let report = eval_recruit_with_ablation(&catalog, &output.weights, &pool, &seeds, ablate);
+    let holdout_report = eval_recruit_with_ablation(
+        &catalog,
+        &output.weights,
+        eval_pool,
+        &seeds,
+        cfg.ablate_features,
+    );
+    let train_report = eval_recruit_with_ablation(
+        &catalog,
+        &output.weights,
+        &train_pool,
+        &seeds,
+        cfg.ablate_features,
+    );
     let version = strategy_version(run_id, parent, cfg.seed);
+    // 生效配置单独构造：字段多，内联进 manifest 的 `json!` 会超过宏递归上限。
+    let config_json = serde_json::json!({
+        "episodes": cfg.episodes,
+        "batch_episodes": cfg.batch_episodes,
+        "seed": cfg.seed,
+        "eval_seeds": eval_seed_count,
+        "distribution": distribution,
+        "sample_threads": cfg.sample_threads,
+        "value_reward": cfg.value_reward,
+        "ablate_features": cfg.ablate_features,
+        "holdout_ratio": cfg.holdout_ratio,
+        "snapshot_every": cfg.snapshot_every,
+        "eval_every": cfg.eval_every,
+        "snapshot_eval_seeds": cfg.snapshot_eval_seeds,
+        "combat_samples": cfg.combat_samples,
+        "reward_shape": match cfg.reward_shape {
+            RewardShape::Binary => "binary",
+            RewardShape::Margin => "margin",
+        },
+        "lr": cfg.ppo.lr,
+        "entropy": cfg.ppo.entropy,
+        "entropy_floor_ratio": cfg.ppo.entropy_floor_ratio,
+        "grad_clip": cfg.ppo.grad_clip,
+        "gamma": cfg.ppo.gamma,
+        "lambda": cfg.ppo.lambda,
+        "clip": cfg.ppo.clip,
+        "epochs": cfg.ppo.epochs,
+        "value_clip": cfg.ppo.value_clip,
+        "min_update_decisions": cfg.ppo.min_update_decisions,
+        "hidden": cfg.model.hidden,
+        "layers": cfg.model.layers,
+        "card_emb": cfg.model.card_emb,
+    });
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
         "strategy_version": version.to_string(),
@@ -1071,6 +1388,35 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "ablate_features": cfg.ablate_features,
         "reward_mode": if cfg.value_reward { "value" } else { "combat" },
         "distribution": pool.len(),
+        "self_play_boards": self_play_count,
+        "train_boards": train_pool.len(),
+        "holdout_boards": holdout_pool.len(),
+        "holdout_ratio": cfg.holdout_ratio,
+        "eval_holdout": {
+            "win_rate": holdout_report.win_rate,
+            "mean_margin": holdout_report.mean_margin,
+            "games": holdout_report.games,
+        },
+        "eval_train": {
+            "win_rate": train_report.win_rate,
+            "mean_margin": train_report.mean_margin,
+            "games": train_report.games,
+        },
+        "gap": train_report.win_rate - holdout_report.win_rate,
+        "eval_curve": output
+            .curve
+            .iter()
+            .map(|point| {
+                serde_json::json!({
+                    "episodes": point.episodes,
+                    "win_rate": point.win_rate,
+                    "mean_margin": point.mean_margin,
+                })
+            })
+            .collect::<Vec<_>>(),
+        "best_episodes": output.best_episodes,
+        "final_holdout_win_rate": output.final_win_rate,
+        "config": config_json,
         "mean_return": output.mean_return,
         "last_metrics": {
             "policy_loss": output.last_metrics.policy_loss,
@@ -1081,9 +1427,9 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     });
     let eval = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
-        "win_rate": report.win_rate,
-        "mean_margin": report.mean_margin,
-        "games": report.games,
+        "win_rate": holdout_report.win_rate,
+        "mean_margin": holdout_report.mean_margin,
+        "games": holdout_report.games,
         "seeds": seeds.len(),
         "seed_base": ai_train::eval::EVAL_SEED_BASE,
         "train_seed_start": cfg.seed,
@@ -1107,8 +1453,8 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         output.updates,
         output.skipped_updates,
         output.mean_return,
-        report.win_rate,
-        report.mean_margin
+        holdout_report.win_rate,
+        holdout_report.mean_margin
     );
     Ok(())
 }
@@ -1118,33 +1464,133 @@ fn train_recruit(_args: &[String]) -> Result<(), String> {
     Err("train-recruit 需要 --features train".to_string())
 }
 
+/// 用指定权重跑完整对局，采样棋盘写 JSONL，供 `train-recruit --self-play-boards` 使用。
+#[cfg(feature = "train")]
+fn self_play_boards(args: &[String]) -> Result<(), String> {
+    let root = repo_root();
+    let mut weights_path = root.join("output/models/full-game");
+    let mut out = root.join("output/self-play-boards.jsonl");
+    let mut episodes = 100usize;
+    let mut seed = 0u64;
+    let mut iter = args.iter();
+    while let Some(flag) = iter.next() {
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("{flag} 缺少取值"))?
+            .clone();
+        match flag.as_str() {
+            "--weights" => weights_path = value.into(),
+            "--out" => out = value.into(),
+            "--episodes" => {
+                episodes = value
+                    .parse()
+                    .map_err(|_| format!("--episodes 不是整数：{value}"))?;
+            }
+            "--seed" => {
+                seed = value
+                    .parse()
+                    .map_err(|_| format!("--seed 不是整数：{value}"))?;
+            }
+            other => return Err(format!("未知参数：{other}")),
+        }
+    }
+    let catalog = catalog();
+    let weights = ai_model::Weights::load(&weights_path).map_err(|error| error.to_string())?;
+    let boards =
+        ai_train::self_play::generate_self_play_boards(&catalog, &weights, episodes, seed)?;
+    ai_train::self_play::write_boards(&out, &boards)?;
+    println!("自对弈棋盘：{} 个样本 -> {}", boards.len(), out.display());
+    Ok(())
+}
+
+#[cfg(not(feature = "train"))]
+fn self_play_boards(_args: &[String]) -> Result<(), String> {
+    Err("self-play-boards 需要 --features train".to_string())
+}
+
 /// 从棋盘对里取冻结的对手分布：按顺序交替取两侧棋盘，跳过重复棋盘。
 ///
 /// 重复按「玩法 + 随从集合（卡、金币色、当前攻血）」判定：只在英雄或实例编号上
 /// 不同的棋盘算同一份对手，取先出现的那一份。
 #[cfg(feature = "train")]
-fn distribution_boards(pairs: &[BoardPair], wanted: usize) -> Vec<BoardSample> {
-    let mut boards = Vec::with_capacity(wanted);
+fn distribution_boards(pairs: &[BoardPair], wanted: usize, seed: u64) -> Vec<BoardSample> {
+    let mut buckets: std::collections::BTreeMap<u8, Vec<BoardSample>> =
+        std::collections::BTreeMap::new();
     let mut seen = std::collections::BTreeSet::new();
-    for (index, pair) in pairs.iter().enumerate() {
-        if boards.len() >= wanted {
-            break;
+    for pair in pairs {
+        for sample in [&pair.a, &pair.b] {
+            if sample.board.is_empty() || !seen.insert(board_key(sample)) {
+                continue;
+            }
+            buckets.entry(sample.turn).or_default().push(sample.clone());
         }
-        let sample = if index % 2 == 0 { &pair.a } else { &pair.b };
-        if sample.board.is_empty() {
-            continue;
-        }
-        if !seen.insert(board_key(sample)) {
-            continue;
-        }
-        boards.push(sample.clone());
+    }
+    let mut rng = ai_train::random_policy::RandomPolicy::new(seed ^ 0x5EED_B0A2D);
+    let mut iterators: Vec<std::vec::IntoIter<BoardSample>> = buckets
+        .into_values()
+        .map(|mut bucket| {
+            for i in (1..bucket.len()).rev() {
+                let j = rng.below((i + 1) as u64) as usize;
+                bucket.swap(i, j);
+            }
+            bucket.into_iter()
+        })
+        .collect();
+    // 按回合分桶轮转抽取：各采样回合比例接近均匀，不被文件顺序或头部偏斜主导。
+    let mut boards = Vec::with_capacity(wanted);
+    while boards.len() < wanted && !iterators.is_empty() {
+        iterators.retain_mut(|iter| match iter.next() {
+            Some(board) => {
+                boards.push(board);
+                true
+            }
+            None => false,
+        });
     }
     boards
 }
 
+/// 把对手池切成训练池与 holdout 池；切分用确定性洗牌，保证可复现。
+///
+/// `holdout_ratio = 0` 表示不切分，全部棋盘进训练池，评测也用它。
+#[cfg(feature = "train")]
+fn split_boards(
+    boards: &[BoardSample],
+    holdout_ratio: f32,
+    seed: u64,
+) -> Result<(Vec<BoardSample>, Vec<BoardSample>), String> {
+    if !(0.0..1.0).contains(&holdout_ratio) {
+        return Err(format!("holdout_ratio 必须在 [0, 1) 内：{holdout_ratio}"));
+    }
+    if holdout_ratio == 0.0 {
+        return Ok((boards.to_vec(), Vec::new()));
+    }
+    let holdout_len = ((boards.len() as f32) * holdout_ratio).round() as usize;
+    if holdout_len < 200 {
+        return Err(format!(
+            "holdout 棋盘只有 {holdout_len} 个，至少需要 200；请扩大 --distribution 或调大 --holdout-ratio"
+        ));
+    }
+    if boards.len() <= holdout_len {
+        return Err("holdout 切分后训练池为空".to_string());
+    }
+    let mut shuffled = boards.to_vec();
+    let mut rng = ai_train::random_policy::RandomPolicy::new(seed ^ 0x40D5_E7A1);
+    for i in (1..shuffled.len()).rev() {
+        let j = rng.below((i + 1) as u64) as usize;
+        shuffled.swap(i, j);
+    }
+    let holdout = shuffled[..holdout_len].to_vec();
+    let train = shuffled[holdout_len..].to_vec();
+    Ok((train, holdout))
+}
+
 /// 去重键：玩法掩码与排序后的随从 `(卡, 金币色, 攻击, 生命)`；实例编号不参与。
 #[cfg(feature = "train")]
-fn board_key(sample: &BoardSample) -> (u16, Vec<(String, bool, i32, i32)>) {
+/// 棋盘去重键：回合、玩法掩码与排序后的随从属性。
+type BoardKey = (u8, u16, Vec<(String, bool, i32, i32)>);
+
+fn board_key(sample: &BoardSample) -> BoardKey {
     let mut minions: Vec<(String, bool, i32, i32)> = sample
         .board
         .iter()
@@ -1158,7 +1604,7 @@ fn board_key(sample: &BoardSample) -> (u16, Vec<(String, bool, i32, i32)>) {
         })
         .collect();
     minions.sort();
-    (sample.playstyles, minions)
+    (sample.turn, sample.playstyles, minions)
 }
 
 #[cfg(feature = "train")]
@@ -1421,7 +1867,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
             recruit_path.display()
         );
     }
-    let pool = distribution_boards(&pairs, distribution);
+    let pool = distribution_boards(&pairs, distribution, seed);
     let cfg = FullGameConfig {
         episodes,
         recruit_mix,
@@ -1636,7 +2082,7 @@ fn profile(args: &[String]) -> Result<(), String> {
             recruit_path.display()
         );
     }
-    let pool = distribution_boards(&pairs, distribution);
+    let pool = distribution_boards(&pairs, distribution, seed);
     let cfg = FullGameConfig {
         // 跳过更新时循环会再采一批，因此局数上限留一倍余量；`max_updates`
         // 保证成功更新恰好 N 次后停止。
@@ -2557,6 +3003,7 @@ mod tests {
         BoardSample {
             hero: hero.to_string(),
             playstyles: 0,
+            turn: 0,
             board: cards
                 .iter()
                 .enumerate()
@@ -2573,7 +3020,7 @@ mod tests {
 
     /// 只在英雄与实例编号上不同的棋盘算重复；顺序保持「先到先得」，取满即止。
     #[test]
-    fn distribution_boards_dedupes_boards_differing_only_in_hero_and_instances() {
+    fn distribution_boards_dedupes_and_shuffles() {
         let catalog = catalog();
         let x = board(&catalog, "hero-a", &["adam-smith", "agi"], 1);
         let dup = board(&catalog, "hero-b", &["adam-smith", "agi"], 101);
@@ -2589,14 +3036,99 @@ mod tests {
             ),
         ];
 
-        let boards = distribution_boards(&pairs, 10);
-        let heroes: Vec<&str> = boards.iter().map(|board| board.hero.as_str()).collect();
+        let boards = distribution_boards(&pairs, 10, 0);
+        let heroes: std::collections::BTreeSet<&str> =
+            boards.iter().map(|board| board.hero.as_str()).collect();
+        let expected: std::collections::BTreeSet<&str> = [
+            "hero-a", "hero-c", "hero-d", "hero-e", "hero-f", "hero-g", "hero-h",
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(heroes, expected, "两侧棋盘都进池，重复棋盘跳过");
+        assert_eq!(distribution_boards(&pairs, 2, 0).len(), 2, "按 wanted 截断");
         assert_eq!(
-            heroes,
-            vec!["hero-a", "hero-d", "hero-f"],
-            "重复棋盘（仅英雄与实例编号不同）应被跳过"
+            distribution_boards(&pairs, 10, 0),
+            boards,
+            "同一 seed 的池顺序确定"
         );
-        assert_eq!(distribution_boards(&pairs, 2).len(), 2, "取满即止");
+    }
+
+    fn numbered_pool(catalog: &Catalog, count: usize) -> Vec<BoardSample> {
+        (0..count)
+            .map(|index| BoardSample {
+                hero: format!("hero-{index}"),
+                playstyles: index as u16,
+                turn: 0,
+                board: vec![MinionInstance::new(
+                    catalog,
+                    index as u64 + 1,
+                    "adam-smith",
+                    false,
+                )],
+            })
+            .collect()
+    }
+
+    #[test]
+    fn split_boards_is_disjoint_and_complete() {
+        let catalog = catalog();
+        let pool = numbered_pool(&catalog, 1000);
+        let (train, holdout) = split_boards(&pool, 0.2, 7).expect("切分");
+        assert_eq!(holdout.len(), 200);
+        assert_eq!(train.len(), 800);
+        let train_keys: std::collections::BTreeSet<_> = train.iter().map(board_key).collect();
+        let holdout_keys: std::collections::BTreeSet<_> = holdout.iter().map(board_key).collect();
+        assert!(train_keys.is_disjoint(&holdout_keys), "两池不得相交");
+        assert_eq!(train_keys.len() + holdout_keys.len(), 1000, "并集为全集");
+    }
+
+    #[test]
+    fn split_boards_rejects_small_holdout() {
+        let catalog = catalog();
+        let pool = numbered_pool(&catalog, 500);
+        let error = split_boards(&pool, 0.2, 0).expect_err("holdout 不足 200 必须报错");
+        assert!(error.contains("至少需要 200"), "{error}");
+    }
+
+    #[test]
+    fn split_boards_zero_ratio_keeps_all_in_train() {
+        let catalog = catalog();
+        let pool = numbered_pool(&catalog, 10);
+        let (train, holdout) = split_boards(&pool, 0.0, 0).expect("不切分");
+        assert_eq!(train.len(), 10);
+        assert!(holdout.is_empty());
+    }
+
+    #[test]
+    fn distribution_boards_balance_turns() {
+        let catalog = catalog();
+        let mut pairs = Vec::new();
+        for turn in [5u8, 10, 15, 20] {
+            for index in 0..10u16 {
+                let board = BoardSample {
+                    hero: format!("hero-{turn}-{index}"),
+                    playstyles: index,
+                    turn,
+                    board: vec![MinionInstance::new(
+                        &catalog,
+                        u64::from(index) + 1,
+                        "adam-smith",
+                        false,
+                    )],
+                };
+                pairs.push(pair(board.clone(), board));
+            }
+        }
+        let boards = distribution_boards(&pairs, 20, 0);
+        assert_eq!(boards.len(), 20);
+        let mut counted = std::collections::BTreeMap::new();
+        for board in &boards {
+            *counted.entry(board.turn).or_insert(0usize) += 1;
+        }
+        assert_eq!(counted.len(), 4, "四个快照回合都应出现");
+        for count in counted.values() {
+            assert_eq!(*count, 5, "四个回合应各取 5 个，实际 {counted:?}");
+        }
     }
 
     /// manifest 里写的棋盘估值配置必须全部显式传给 Python，不能靠两边默认值对齐。
@@ -2690,6 +3222,7 @@ mod tests {
         let sample = BoardSample {
             hero,
             playstyles: 0,
+            turn: 0,
             board: vec![
                 MinionInstance::new(&catalog, 1, &card, false),
                 MinionInstance::new(&catalog, 2, &card, false),

@@ -478,6 +478,7 @@ fn leaf_value(
     let sample = BoardSample {
         hero: hero.to_string(),
         playstyles,
+        turn: 0,
         board: player.board.clone(),
     };
     let observation = board_observation(&sample, index, facts, &engine.catalog);

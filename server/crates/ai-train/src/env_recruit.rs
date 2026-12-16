@@ -35,6 +35,17 @@ pub enum RewardMode {
     Combat,
 }
 
+/// combat 奖励的塑形口径。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RewardShape {
+    /// 胜 +1、负 −1、平 0。
+    #[default]
+    Binary,
+    /// 胜负项与存活随从差加权，仍落在 `[-1, 1]`。
+    Margin,
+}
+
 /// 一场战斗的可比对摘要。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CombatSummary {
@@ -76,6 +87,9 @@ pub struct RecruitEnv {
     model: ModelConfig,
     weights: Option<Weights>,
     reward_mode: RewardMode,
+    reward_shape: RewardShape,
+    /// combat 奖励每次 EndRecruit 模拟的战斗场数；取平均降方差。
+    combat_samples: u8,
     opponent: Option<BoardSample>,
     hero: String,
     playstyles: u16,
@@ -103,6 +117,8 @@ impl RecruitEnv {
             model,
             weights,
             reward_mode,
+            reward_shape: RewardShape::Binary,
+            combat_samples: 1,
             opponent: None,
             hero: String::new(),
             playstyles: 0,
@@ -124,6 +140,14 @@ impl RecruitEnv {
 
     pub fn set_reward_mode(&mut self, mode: RewardMode) {
         self.reward_mode = mode;
+    }
+
+    pub fn set_reward_shape(&mut self, shape: RewardShape) {
+        self.reward_shape = shape;
+    }
+
+    pub fn set_combat_samples(&mut self, samples: u8) {
+        self.combat_samples = samples.max(1);
     }
 
     /// 重置到第 1 回合招募；其余七个座位在本局内视为已出局。
@@ -243,8 +267,7 @@ impl RecruitEnv {
                 combat: None,
             });
         }
-        let log = self.fight();
-        let reward = self.reward(&log);
+        let (log, reward) = self.settle_combat();
         let turn = self.state.turn;
         if turn >= self.catalog.config.turn_limit {
             self.done = true;
@@ -280,11 +303,32 @@ impl RecruitEnv {
         &self.state
     }
 
-    fn fight(&self) -> CombatLog {
+    /// 模拟一次或多次战斗并给出奖励；combat 口径可配置多场平均降方差。
+    fn settle_combat(&self) -> (CombatLog, f32) {
+        let samples = if matches!(self.reward_mode, RewardMode::Combat) {
+            self.combat_samples.max(1)
+        } else {
+            1
+        };
+        let mut first = None;
+        let mut total = 0.0f32;
+        for attempt in 0..samples {
+            let log = self.fight_with_attempt(attempt);
+            total += self.reward(&log);
+            if first.is_none() {
+                first = Some(log);
+            }
+        }
+        (first.expect("至少模拟一场战斗"), total / f32::from(samples))
+    }
+
+    fn fight_with_attempt(&self, attempt: u8) -> CombatLog {
         let turn = self.state.turn;
-        let mut rng = RngStreams::from_seed(seed_from_u64(
-            self.episode_seed.wrapping_add(u64::from(turn)),
-        ));
+        let seed = self
+            .episode_seed
+            .wrapping_add(u64::from(turn))
+            .wrapping_add(u64::from(attempt).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut rng = RngStreams::from_seed(seed_from_u64(seed));
         let attacker: Vec<MinionInstance> =
             self.state.players[usize::from(LEARNING_SEAT)].board.clone();
         let defender: Vec<MinionInstance> = self
@@ -330,10 +374,24 @@ impl RecruitEnv {
                 }
                 _ => 0.0,
             },
-            RewardMode::Combat => match log.winner {
-                Some(seat) if seat == LEARNING_SEAT => 1.0,
-                Some(_) => -1.0,
-                None => 0.0,
+            RewardMode::Combat => match self.reward_shape {
+                RewardShape::Binary => match log.winner {
+                    Some(seat) if seat == LEARNING_SEAT => 1.0,
+                    Some(_) => -1.0,
+                    None => 0.0,
+                },
+                RewardShape::Margin => {
+                    let winner = match log.winner {
+                        Some(seat) if seat == LEARNING_SEAT => 1.0,
+                        Some(_) => -1.0,
+                        None => 0.0,
+                    };
+                    margin_reward(
+                        winner,
+                        log.attacker_survivors.len(),
+                        log.defender_survivors.len(),
+                    )
+                }
             },
         }
     }
@@ -360,6 +418,7 @@ impl RecruitEnv {
         BoardSample {
             hero: self.hero.clone(),
             playstyles: self.playstyles,
+            turn: self.state.turn,
             board: self.state.players[usize::from(LEARNING_SEAT)].board.clone(),
         }
     }
@@ -368,6 +427,12 @@ impl RecruitEnv {
 /// 价值头胜负 logit 转胜率（σ）。
 fn win_probability(logit: f32) -> f32 {
     1.0 / (1.0 + (-logit).exp())
+}
+
+/// combat 的 margin 口径：胜负项 0.8、存活差 0.2，裁剪到 `[-1, 1]`。
+fn margin_reward(winner: f32, attacker_survivors: usize, defender_survivors: usize) -> f32 {
+    let survivors = (attacker_survivors as f32 - defender_survivors as f32) / 7.0;
+    (0.8 * winner + 0.2 * survivors).clamp(-1.0, 1.0)
 }
 
 /// 单座位构筑的势函数奖励：己方与对手的胜率差，落在 `[-1, 1]`。
@@ -407,6 +472,35 @@ mod tests {
         );
     }
 
+    #[test]
+    fn margin_reward_is_bounded_and_ordered() {
+        assert!(margin_reward(1.0, 7, 0) <= 1.0);
+        assert!(margin_reward(-1.0, 0, 7) >= -1.0);
+        assert!(margin_reward(1.0, 0, 0) > 0.5, "胜局面应明显为正");
+        assert!(margin_reward(-1.0, 0, 0) < -0.5);
+        assert_eq!(margin_reward(0.0, 0, 0), 0.0, "平局且无存活差为 0");
+        assert!(margin_reward(0.0, 7, 0) > 0.0, "平局下存活多应略正");
+    }
+
+    #[test]
+    fn combat_samples_are_clamped_to_at_least_one() {
+        let catalog = catalog();
+        let model = ModelConfig {
+            obs_dim: ai_core::OBS_DIM,
+            card_emb: 4,
+            hidden: 8,
+            layers: 1,
+        };
+        let mut env = RecruitEnv::new(&catalog, None, model);
+        assert_eq!(env.combat_samples, 1);
+        env.set_combat_samples(0);
+        assert_eq!(env.combat_samples, 1);
+        env.set_combat_samples(3);
+        assert_eq!(env.combat_samples, 3);
+        env.set_reward_shape(RewardShape::Margin);
+        assert_eq!(env.reward_shape, RewardShape::Margin);
+    }
+
     fn catalog() -> Catalog {
         Catalog::from_json(
             include_str!("../../../data/current/cards.json"),
@@ -437,6 +531,7 @@ mod tests {
         BoardSample {
             hero,
             playstyles: 1,
+            turn: 0,
             board,
         }
     }

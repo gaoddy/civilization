@@ -31,11 +31,13 @@ const ATTACKER_BASE: u64 = 1;
 /// 防守方实例编号起点；与攻击方错开，保证一场模拟内编号唯一。
 const DEFENDER_BASE: u64 = 1001;
 
-/// 一份棋盘样本：英雄、本局玩法掩码与棋盘随从。
+/// 一份棋盘样本：英雄、本局玩法掩码、采样回合与棋盘随从。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoardSample {
     pub hero: String,
     pub playstyles: u16,
+    /// 采样回合（5/10/15/20）；分层采样与去重都按它区分。
+    pub turn: u8,
     pub board: Vec<MinionInstance>,
 }
 
@@ -209,6 +211,7 @@ fn perturb(catalog: &Catalog, sample: &BoardSample, rng: &mut RandomPolicy) -> O
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
+        turn: sample.turn,
         board,
     })
 }
@@ -255,6 +258,7 @@ impl TurnPolicy for RecordingPolicy {
                 self.samples.push(BoardSample {
                     hero,
                     playstyles: self.playstyles,
+                    turn: state.turn,
                     board: player.board.clone(),
                 });
             }

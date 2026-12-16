@@ -3830,6 +3830,7 @@ mod ablate_tests {
         let distribution = vec![BoardSample {
             hero: heroes[0].clone(),
             playstyles: 0,
+            turn: 0,
             board: Vec::new(),
         }];
         let shaping = NoShaping;
