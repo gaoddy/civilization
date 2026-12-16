@@ -18,7 +18,7 @@ OBS_DIM = 6
 def _write_source(root: Path, pairs: int, seed: int, catalog_hash: str = "h") -> None:
     header: dict[str, Any] = {
         "kind": "header",
-        "schema": 2,
+        "schema": 3,
         "catalog_hash": catalog_hash,
         "games": 10,
         "seed": seed,
