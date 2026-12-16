@@ -1615,11 +1615,12 @@ fn split_boards(
     Ok((train, holdout))
 }
 
-/// 去重键：玩法掩码与排序后的随从 `(卡, 金币色, 攻击, 生命)`；实例编号不参与。
-#[cfg(feature = "train")]
 /// 棋盘去重键：回合、玩法掩码与排序后的随从属性。
+#[cfg(feature = "train")]
 type BoardKey = (u8, u16, Vec<(String, bool, i32, i32)>);
 
+/// 去重键：玩法掩码与排序后的随从 `(卡, 金币色, 攻击, 生命)`；实例编号不参与。
+#[cfg(feature = "train")]
 fn board_key(sample: &BoardSample) -> BoardKey {
     let mut minions: Vec<(String, bool, i32, i32)> = sample
         .board
