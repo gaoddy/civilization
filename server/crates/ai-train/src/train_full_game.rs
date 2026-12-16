@@ -2104,10 +2104,27 @@ pub fn train_full_game(
     let mut heuristic_places: Vec<f32> = Vec::new();
     let mut heuristic_games = 0usize;
     let mut heuristic_wins = 0usize;
-    let mut episodes = saved_progress
-        .as_ref()
-        .map(|progress| progress.episodes_done)
-        .unwrap_or(0);
+    let mut episodes = match saved_progress.as_ref() {
+        None => 0,
+        Some(saved) => {
+            let start =
+                crate::progress::resume_start(saved.episodes_done, trainer.checkpoint_episodes());
+            if start.episodes < start.saved {
+                println!(
+                    "从检查点续训：进度记录 {} 局领先检查点的 {} 局，回退到检查点补跑中间 {} 局",
+                    start.saved,
+                    start.episodes,
+                    start.saved - start.episodes
+                );
+            } else if start.episodes > start.saved {
+                println!(
+                    "从检查点续训：检查点 {} 局领先进度记录的 {} 局，以检查点为准",
+                    start.episodes, start.saved
+                );
+            }
+            start.episodes
+        }
+    };
     let mut updates = saved_progress
         .as_ref()
         .map(|progress| progress.updates)
@@ -2331,6 +2348,7 @@ pub fn train_full_game(
                 // worker 用同一温度计算 log-prob 与熵，保持重要性采样一致。
                 sample_temperature: Some(cfg.sample_temperature),
                 stats: Some(round_stats.stats()),
+                episodes_done: Some(episodes),
                 timing: timing_sink.is_some(),
             };
             // 一次逻辑更新只提交一批（整批同一环境）：八人完整对局按轨迹各自算好

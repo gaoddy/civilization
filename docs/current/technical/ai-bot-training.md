@@ -226,7 +226,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 管理平台训练产物落在仓库根的 `ai-runs/<卡表指纹>/<分支>/<run>/`（旧 `output/ai-runs/` 目录不再识别）：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
-`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
+`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；metadata 的 `episodes_done` 记录存档时的已完成局数（旧检查点没有该键）。`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
 日志：`output/logs/<分支>/<run>.log`（训练管理服务端；旧 run 回退 `ai-all-<run>.log`）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
@@ -280,7 +280,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
    make ai-eval DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000 ANCHOR=heuristic,weak
    ```
 
-3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局首次运行把退火计划写入 `run/plan.json`，续训按 `step / 原始总计划` 重算，不会叠加。续训读 `run/progress.json` 的已完成局数，只补剩余局数并从原种子流继续；没有进度记录时报错，旧运行目录用重跑本阶段。换计划（如改 `EPISODES`）需新起运行目录或删 `plan.json`。续训不恢复联盟快照池，联赛从锚点重新累积。
+3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局首次运行把退火计划写入 `run/plan.json`，续训按 `step / 原始总计划` 重算，不会叠加。续训的起始局数以检查点 metadata 的 `episodes_done` 为准并与 `run/progress.json` 对齐：进度领先检查点（检查点之后训练过的批次不在已恢复状态里）时回退到检查点局数补跑中间差额，检查点领先进度时以检查点为准不重跑；旧检查点没有该元数据时按进度记录的已完成局数续训。没有进度记录时报错，旧运行目录用重跑本阶段。换计划（如改 `EPISODES`）需新起运行目录或删 `plan.json`。续训不恢复联盟快照池，联赛从锚点重新累积。
 4. **版本递增**：观测布局变化同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION`；只改权重格式递增 `WEIGHTS_VERSION`。加载端按版本与 `catalog_hash` 拒绝。
 5. **检查点选择**：只看固定种子集上的评测指标，不看训练损失或训练内胜率；优先看 `full-game/best/` 与快照对比。
 6. **验收对照**：新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于当前基线时才值得替换 `output/models/full-game`。当前同口径基线是 s11：启发式优势 +0.539 ±0.097、平均名次 4.028。

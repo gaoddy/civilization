@@ -13,9 +13,11 @@
   `run_dir/weights.safetensors`,Rust `Weights::load` 直接读取。
 - 检查点：每 N 轮把带 `model.` / `optimizer.` 前缀的检查点写到
   `run_dir/checkpoint.safetensors`;metadata `step` 是训练轮次,`optimizer.step`
-  是更新次数,两者分开记录。
-- `ready` 回报 `step`(恢复到的训练轮次)与 `optimizer_step`(恢复到的 AdamW
-  更新次数);Rust 用后者初始化 LR/熵退火进度,续训不会从 0 重启。
+  是更新次数,两者分开记录。若 `train` 消息带 `episodes_done`,检查点 metadata
+  同时记下这份局数,续训据此把进度回退到检查点位置补跑中间差额。
+- `ready` 回报 `step`(恢复到的训练轮次)、`optimizer_step`(恢复到的 AdamW
+  更新次数)与 `episodes_done`(检查点记载的已完成局数;旧检查点没有该键时为
+  `null`);Rust 用后者初始化 LR/熵退火进度,续训不会从 0 重启。
 
 Round 语义
 ==========
@@ -533,10 +535,11 @@ def _embedding_table(rows: int, dim: int) -> mx.array:
 def init_model(
     hello: Mapping[str, Any],
     run_dir: Path,
-) -> tuple[Policy, optim.Optimizer, int]:
+) -> tuple[Policy, optim.Optimizer, int, int | None]:
     """按 hello 构造模型;优先从检查点续训,其次加载初始权重。
 
-    - `run_dir/checkpoint.safetensors` 存在时恢复模型、优化器状态与训练轮次;
+    - `run_dir/checkpoint.safetensors` 存在时恢复模型、优化器状态与训练轮次,
+      并返回检查点 metadata 记录的已完成局数(旧检查点没有该键时为 `None`);
     - 否则 `run_dir/init.safetensors` 存在时加载推理布局初始权重;
     - 都没有时用固定 seed 0 随机初始化,保证同一 hello 下可复现。
     """
@@ -556,19 +559,33 @@ def init_model(
 
     checkpoint = run_dir / CHECKPOINT_FILE
     if checkpoint.is_file():
-        state, optimizer_state, step, _ = load_checkpoint(
+        state, optimizer_state, step, metadata = load_checkpoint(
             checkpoint,
             expected_weights_version=_int_field(hello, "weights_version"),
             expected_schema_version=_int_field(hello, "schema_version"),
         )
         model.update(mlx_utils.tree_unflatten(list(state.items())), strict=True)
         optimizer.state = optimizer_state
-        return model, optimizer, step
+        return model, optimizer, step, _episodes_metadata(metadata)
 
     init_weights = run_dir / INIT_WEIGHTS_FILE
     if init_weights.is_file():
         load_safetensors(model, init_weights)
-    return model, optimizer, 0
+    return model, optimizer, 0, None
+
+
+def _episodes_metadata(metadata: Mapping[str, str]) -> int | None:
+    """读检查点 metadata 的 `episodes_done`;旧检查点没有该键时返回 `None`。"""
+    raw = metadata.get("episodes_done")
+    if raw is None:
+        return None
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ValueError(f"检查点 metadata episodes_done={raw!r} 不是整数") from error
+    if value < 0:
+        raise ValueError(f"检查点 metadata episodes_done={raw!r} 不能为负")
+    return value
 
 
 def _optimizer_step(optimizer: optim.Optimizer) -> int:
@@ -608,8 +625,13 @@ def save_round_checkpoint(
     hello: Mapping[str, Any],
     round_no: int,
     every: int,
+    *,
+    episodes_done: int | None = None,
 ) -> None:
     """每 `every` 轮写一次检查点;`step` 是训练轮次,另记更新次数。
+
+    `episodes_done` 是本轮更新时已完成的训练局数,写入 metadata 供续训
+    把进度对齐到检查点;`None` 时不写该键(与旧检查点 metadata 形状一致)。
 
     round 0 不写:它发生在第一次更新之后,续训时仍会从 round 0 重放,
     没有恢复价值;周期检查点从第一个完整间隔开始。这样 `every` 取极大值
@@ -619,6 +641,8 @@ def save_round_checkpoint(
         return
     metadata = _metadata(hello, round_no)
     metadata["optimizer_step"] = str(_optimizer_step(optimizer))
+    if episodes_done is not None:
+        metadata["episodes_done"] = str(episodes_done)
     save_checkpoint(
         model,
         optimizer,
@@ -626,6 +650,16 @@ def save_round_checkpoint(
         metadata=metadata,
         path=run_dir / CHECKPOINT_FILE,
     )
+
+
+def _optional_episodes_done(message: Mapping[str, Any]) -> int | None:
+    """读 `train` 消息的可选 `episodes_done`;缺失或 null 时返回 `None`。"""
+    raw = message.get("episodes_done")
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+        raise ValueError(f"train episodes_done 必须是非负整数,实际为 {raw!r}")
+    return raw
 
 
 def _checkpoint_every(hello: Mapping[str, Any], message: Mapping[str, Any]) -> int:
@@ -660,7 +694,7 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
         metrics_path = run_dir / METRICS_FILE
         if not (run_dir / CHECKPOINT_FILE).is_file():
             metrics_path.unlink(missing_ok=True)
-        model, optimizer, start_step = init_model(hello, run_dir)
+        model, optimizer, start_step, resume_episodes = init_model(hello, run_dir)
         _check_embedding_counts(model, hello)
         config = _ppo_config(hello)
         guard = EntropyGuard(alert_ratio=config.entropy_alert_ratio)
@@ -674,6 +708,7 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
                 "type": "ready",
                 "step": start_step,
                 "optimizer_step": _optimizer_step(optimizer),
+                "episodes_done": resume_episodes,
             },
         )
         last_round: int | None = None
@@ -718,6 +753,7 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
                 hello,
                 round_no,
                 _checkpoint_every(hello, message),
+                episodes_done=_optional_episodes_done(message),
             )
             stats = message.get("stats")
             if stats is not None and not isinstance(stats, Mapping):

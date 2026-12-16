@@ -259,3 +259,80 @@ def test_round_checkpoint_skips_round_zero_and_disabled_interval(
     save_round_checkpoint(model, optimizer, tmp_path, hello, 0, huge)
     save_round_checkpoint(model, optimizer, tmp_path, hello, 1, huge)
     assert not path.exists(), "极大间隔应关闭检查点"
+
+
+def _worker_hello() -> dict[str, object]:
+    return {
+        "schema_version": 7,
+        "weights_version": 7,
+        "hidden": HIDDEN,
+        "layers": 1,
+        "card_emb": CARD_EMB,
+        "obs_dim": OBS_DIM,
+        "feature_dim": FEATURE_DIM,
+        "card_count": 8,
+        "hero_count": 16,
+        "skill_count": 8,
+        "catalog_hash": "test-catalog",
+    }
+
+
+def test_round_checkpoint_records_episodes_done(tmp_path: Path) -> None:
+    """检查点元数据记录当时已完成局数;续训据此把进度回退到检查点。"""
+    from train.checkpoint import load_checkpoint
+    from train.worker import CHECKPOINT_FILE, save_round_checkpoint
+
+    model = _model()
+    save_round_checkpoint(
+        model,
+        _optimizer(model),
+        tmp_path,
+        _worker_hello(),
+        2,
+        1,
+        episodes_done=1552,
+    )
+    _, _, step, meta = load_checkpoint(tmp_path / CHECKPOINT_FILE)
+    assert step == 2
+    assert meta["episodes_done"] == "1552"
+
+
+def test_round_checkpoint_without_episodes_keeps_old_metadata(tmp_path: Path) -> None:
+    """不传局数时不写该键;保持旧检查点的元数据形状。"""
+    from train.checkpoint import load_checkpoint
+    from train.worker import CHECKPOINT_FILE, save_round_checkpoint
+
+    model = _model()
+    save_round_checkpoint(model, _optimizer(model), tmp_path, _worker_hello(), 2, 1)
+    _, _, _, meta = load_checkpoint(tmp_path / CHECKPOINT_FILE)
+    assert "episodes_done" not in meta
+
+
+def test_init_model_reports_checkpoint_episodes_done(tmp_path: Path) -> None:
+    """续训握手必须能把检查点里的局数报给 Rust 侧。"""
+    from train.checkpoint import save_checkpoint
+    from train.worker import CHECKPOINT_FILE, init_model
+
+    hello = _worker_hello()
+    model = _model()
+    metadata = {
+        "schema_version": "7",
+        "weights_version": "7",
+        "episodes_done": "1552",
+    }
+    save_checkpoint(model, _optimizer(model), 2, metadata, tmp_path / CHECKPOINT_FILE)
+    _, _, step, episodes = init_model(hello, tmp_path)
+    assert (step, episodes) == (2, 1552)
+
+
+def test_init_model_without_episodes_metadata_returns_none(tmp_path: Path) -> None:
+    """旧检查点没有 episodes_done 时返回 None;由 Rust 侧回落旧续训行为。"""
+    from train.checkpoint import save_checkpoint
+    from train.worker import CHECKPOINT_FILE, init_model
+
+    hello = _worker_hello()
+    model = _model()
+    metadata = {"schema_version": "7", "weights_version": "7"}
+    save_checkpoint(model, _optimizer(model), 2, metadata, tmp_path / CHECKPOINT_FILE)
+    _, _, step, episodes = init_model(hello, tmp_path)
+    assert (step, episodes) == (2, None)

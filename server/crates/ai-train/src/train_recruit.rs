@@ -694,10 +694,27 @@ pub fn train_recruit(
 
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut hero_counts: BTreeMap<String, usize> = BTreeMap::new();
-    let mut episodes = saved_progress
-        .as_ref()
-        .map(|progress| progress.episodes_done)
-        .unwrap_or(0);
+    let mut episodes = match saved_progress.as_ref() {
+        None => 0,
+        Some(saved) => {
+            let start =
+                crate::progress::resume_start(saved.episodes_done, trainer.checkpoint_episodes());
+            if start.episodes < start.saved {
+                println!(
+                    "从检查点续训：进度记录 {} 局领先检查点的 {} 局，回退到检查点补跑中间 {} 局",
+                    start.saved,
+                    start.episodes,
+                    start.saved - start.episodes
+                );
+            } else if start.episodes > start.saved {
+                println!(
+                    "从检查点续训：检查点 {} 局领先进度记录的 {} 局，以检查点为准",
+                    start.episodes, start.saved
+                );
+            }
+            start.episodes
+        }
+    };
     let mut last_metrics = Metrics::default();
     let mut rounds = 0usize;
     let mut updates = saved_progress
@@ -753,7 +770,14 @@ pub fn train_recruit(
             let objective = gae_objective(&batch, &cfg.ppo);
             batch.objective = Some(objective.clone());
             // 异步提交训练，不等待完成
-            trainer.submit_async(&batch, &objective, SubmitOptions::default())?;
+            trainer.submit_async(
+                &batch,
+                &objective,
+                SubmitOptions {
+                    episodes_done: Some(episodes),
+                    ..SubmitOptions::default()
+                },
+            )?;
             // 周期性同步权重：每 sync_every 轮或最后一轮
             if rounds.is_multiple_of(sync_every) || episodes >= cfg.episodes {
                 // 阻塞等待至少一次训练完成

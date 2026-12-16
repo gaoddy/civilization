@@ -56,6 +56,8 @@ pub struct SubmitOptions {
     pub sample_temperature: Option<f32>,
     /// 本轮稳定性统计（R20）；`None` 时 worker 把四项写 `null`。
     pub stats: Option<UpdateStats>,
+    /// 本轮更新对应的已完成训练局数；worker 写进检查点 metadata，续训据此对齐进度。
+    pub episodes_done: Option<usize>,
     /// 请求 worker 返回 Python 三段耗时（R28）；只有 profile 打开。
     pub timing: bool,
 }
@@ -246,6 +248,11 @@ impl Trainer {
         self.optimizer_step
     }
 
+    /// 握手时检查点 metadata 记载的已完成局数；旧检查点或新训练为 `None`。
+    pub fn checkpoint_episodes(&self) -> Option<usize> {
+        self.worker.checkpoint_episodes()
+    }
+
     /// 当前策略权重（来自最近一次提交后的 `weights.safetensors`）。
     pub fn weights(&self) -> &Weights {
         &self.weights
@@ -323,6 +330,7 @@ impl Trainer {
                 entropy: options.entropy,
                 sample_temperature: options.sample_temperature,
                 stats: options.stats,
+                episodes_done: options.episodes_done,
                 timing: options.timing,
             })?;
             if let Some(start) = wait_started {
@@ -418,6 +426,7 @@ impl Trainer {
                 entropy: options.entropy,
                 sample_temperature: options.sample_temperature,
                 stats: options.stats,
+                episodes_done: options.episodes_done,
                 timing: options.timing,
             })?;
             self.round += 1;
@@ -907,6 +916,88 @@ mod tests {
             "起点步数被置 0 时分母只剩余本次计划，进度到终点"
         );
         resumed.shutdown().expect("停止 worker");
+    }
+
+    /// 续训握手回报检查点 metadata 的局数：旧检查点没有该键时为 `None`，
+    /// 新检查点写入后能原样读回，供上层把进度对齐到检查点。
+    #[test]
+    fn resume_reports_episodes_done_recorded_in_checkpoint() {
+        let python = real_python();
+        let dir = TempDir::new();
+        let run_dir = dir.path().join("run");
+        let hello = test_hello();
+        let layout = hello.layout();
+        let checkpoint_options = SubmitOptions {
+            checkpoint_every: Some(1),
+            episodes_done: Some(1552),
+            ..SubmitOptions::default()
+        };
+        let mut first = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            false,
+        )
+        .expect("启动训练 worker");
+        assert_eq!(
+            first.checkpoint_episodes(),
+            None,
+            "新训练没有检查点，局数为 None"
+        );
+        first
+            .submit(&batch(512), SubmitOptions::default())
+            .expect("首批");
+        first
+            .submit(
+                &batch(512),
+                SubmitOptions {
+                    episodes_done: None,
+                    ..checkpoint_options
+                },
+            )
+            .expect("第二批");
+        first.shutdown().expect("停止 worker");
+
+        let mut resumed = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            true,
+        )
+        .expect("从旧检查点续训");
+        assert_eq!(
+            resumed.checkpoint_episodes(),
+            None,
+            "旧检查点没有 episodes_done，应回报 None"
+        );
+
+        resumed
+            .submit(&batch(512), SubmitOptions::default())
+            .expect("续训首批");
+        resumed
+            .submit(&batch(512), checkpoint_options)
+            .expect("续训第二批");
+        resumed.shutdown().expect("停止 worker");
+
+        let mut again = Trainer::start(
+            &python,
+            &run_dir,
+            &hello,
+            &init_weights(&hello),
+            layout,
+            true,
+        )
+        .expect("从新检查点续训");
+        assert_eq!(
+            again.checkpoint_episodes(),
+            Some(1552),
+            "握手必须回报检查点写入的已完成局数"
+        );
+        again.shutdown().expect("停止 worker");
     }
 
     /// `submit_wait` 覆盖 Python 更新等待，`submit_transport` 只含写块与刷盘。

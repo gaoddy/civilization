@@ -66,6 +66,31 @@ pub fn save(run_dir: &Path, progress: &RunProgress) -> io::Result<()> {
     std::fs::rename(&tmp, &path)
 }
 
+/// 续训起始局数：检查点与进度记录的局数可能错开，续训以检查点状态为准。
+///
+/// - 进度记录每批采样前就前进，检查点每 N 轮才落一次，所以中断时进度可能
+///   领先检查点（检查点之后训练过的批次不在已恢复的状态里），续训要回退到
+///   检查点的局数补跑中间差额；
+/// - 反过来检查点也可能领先进度（批次训练完写检查点后还没来得及写下一条
+///   进度就中断），此时那几局已经算进检查点状态，不应重跑。
+/// - 旧检查点没有 `episodes_done` 元数据时 `checkpoint` 为 `None`，回落到
+///   进度记录的局数，保持旧续训行为。
+pub fn resume_start(saved: usize, checkpoint: Option<usize>) -> ResumeStart {
+    ResumeStart {
+        episodes: checkpoint.unwrap_or(saved),
+        saved,
+    }
+}
+
+/// 续训起始局数的计算结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResumeStart {
+    /// 本次续训起始局数。
+    pub episodes: usize,
+    /// 进度记录里的已完成局数；与 `episodes` 不同说明按检查点对齐过。
+    pub saved: usize,
+}
+
 /// 删除进度文件；不存在时视为成功。
 pub fn clear(run_dir: &Path) -> io::Result<()> {
     match std::fs::remove_file(progress_path(run_dir)) {
@@ -116,5 +141,44 @@ mod tests {
         std::fs::write(progress_path(&dir), b"{").expect("写坏文件");
         assert!(load(&dir).is_err());
         std::fs::remove_dir_all(&dir).expect("清理目录");
+    }
+
+    #[test]
+    fn resume_start_rolls_back_to_checkpoint_episodes() {
+        let start = resume_start(1552, Some(1400));
+        assert_eq!(
+            start,
+            ResumeStart {
+                episodes: 1400,
+                saved: 1552,
+            },
+            "进度领先检查点时回退到检查点补跑"
+        );
+    }
+
+    #[test]
+    fn resume_start_keeps_checkpoint_when_checkpoint_is_ahead() {
+        let start = resume_start(1544, Some(1552));
+        assert_eq!(
+            start,
+            ResumeStart {
+                episodes: 1552,
+                saved: 1544,
+            },
+            "检查点已包含这 8 局，不应重跑"
+        );
+    }
+
+    #[test]
+    fn resume_start_falls_back_to_progress_for_old_checkpoint() {
+        let start = resume_start(1552, None);
+        assert_eq!(
+            start,
+            ResumeStart {
+                episodes: 1552,
+                saved: 1552,
+            },
+            "旧检查点没有局数元数据，按进度记录续训"
+        );
     }
 }

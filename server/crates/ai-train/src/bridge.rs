@@ -659,6 +659,8 @@ pub struct TrainRequest {
     pub sample_temperature: Option<f32>,
     /// 本轮稳定性统计；`None` 时 Python 把四个字段都写 `null`。
     pub stats: Option<UpdateStats>,
+    /// 本轮更新对应的已完成训练局数；worker 写进检查点 metadata，续训据此对齐进度。
+    pub episodes_done: Option<usize>,
     /// 请求 Python 返回 forward / backward / optimizer 三段耗时；正式训练为假。
     pub timing: bool,
 }
@@ -746,6 +748,8 @@ pub struct Worker {
     start_step: u64,
     /// 握手时 worker 恢复到的优化器更新次数（新训练为 0）。
     optimizer_step: u64,
+    /// 握手时 worker 恢复的检查点记载的已完成局数；旧检查点没有该记录时为 `None`。
+    checkpoint_episodes: Option<usize>,
     stderr: Option<StderrTail>,
     /// 待处理的异步训练请求（流水线并行）。
     pending_requests: std::collections::HashMap<u64, PendingTrain>,
@@ -823,6 +827,7 @@ impl Worker {
             last_round: None,
             start_step: 0,
             optimizer_step: 0,
+            checkpoint_episodes: None,
             stderr,
             pending_requests: std::collections::HashMap::new(),
         };
@@ -834,6 +839,9 @@ impl Worker {
             Some("ready") => {
                 worker.start_step = response["step"].as_u64().unwrap_or(0);
                 worker.optimizer_step = response["optimizer_step"].as_u64().unwrap_or(0);
+                worker.checkpoint_episodes = response["episodes_done"]
+                    .as_u64()
+                    .and_then(|value| usize::try_from(value).ok());
                 Ok(worker)
             }
             Some("error") => Err(BridgeError::Worker(worker_message(&response))),
@@ -851,6 +859,11 @@ impl Worker {
     /// worker 报告的最新优化器更新次数；新训练握手后为 0。
     pub fn optimizer_step(&self) -> u64 {
         self.optimizer_step
+    }
+
+    /// 握手时检查点记载的已完成局数；旧检查点或新训练为 `None`。
+    pub fn checkpoint_episodes(&self) -> Option<usize> {
+        self.checkpoint_episodes
     }
 
     /// 尚未收到 `done` 的异步训练请求数（含 worker 正在处理的那一轮）。
@@ -875,6 +888,7 @@ impl Worker {
             last_round: None,
             start_step: 0,
             optimizer_step: 0,
+            checkpoint_episodes: None,
             stderr: None,
             pending_requests: std::collections::HashMap::new(),
         }
@@ -921,6 +935,9 @@ impl Worker {
         }
         if let Some(stats) = request.stats {
             message["stats"] = serde_json::to_value(stats)?;
+        }
+        if let Some(episodes_done) = request.episodes_done {
+            message["episodes_done"] = json!(episodes_done);
         }
         if request.timing {
             message["timing"] = json!(true);
@@ -991,6 +1008,9 @@ impl Worker {
         }
         if let Some(stats) = request.stats {
             message["stats"] = serde_json::to_value(stats)?;
+        }
+        if let Some(episodes_done) = request.episodes_done {
+            message["episodes_done"] = json!(episodes_done);
         }
         if request.timing {
             message["timing"] = json!(true);
@@ -1841,6 +1861,7 @@ mod tests {
                 entropy: None,
                 sample_temperature: None,
                 stats: None,
+                episodes_done: None,
                 timing: false,
             })
             .expect_err("必须超时");
@@ -1902,6 +1923,7 @@ mod tests {
                 entropy: None,
                 sample_temperature: None,
                 stats: None,
+                episodes_done: None,
                 timing: false,
             })
             .expect("训练一轮");
@@ -1943,6 +1965,7 @@ mod tests {
                 entropy: None,
                 sample_temperature: None,
                 stats: None,
+                episodes_done: None,
                 timing: false,
             })
             .expect_err("重复轮次必须拒绝");
