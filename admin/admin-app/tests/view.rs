@@ -88,6 +88,25 @@ fn running_detail_renders() {
         "详情内容高度塌陷：{:?}",
         timeline.rect
     );
+    // 日志在右侧并占满内容区高度，带一键复制按钮。
+    let elements = runtime.elements();
+    let log = elements
+        .iter()
+        .find(|element| element.role == "log")
+        .expect("日志面板");
+    assert!(
+        log.rect[0] > timeline.rect[0],
+        "日志应在详情内容右侧：log={:?} timeline={:?}",
+        log.rect,
+        timeline.rect
+    );
+    assert!(log.rect[3] > 400.0, "日志应占满右侧高度：{:?}", log.rect);
+    assert!(
+        elements
+            .iter()
+            .any(|element| element.role == "button" && element.label.as_deref() == Some("复制")),
+        "日志应有复制按钮"
+    );
 }
 
 #[test]

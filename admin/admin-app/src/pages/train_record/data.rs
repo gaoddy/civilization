@@ -65,6 +65,8 @@ pub struct RecordData {
     detail_seq: u64,
     log_seq: u64,
     report_seq: u64,
+    /// 日志内容有变化时置位；详情页轮询据此把日志滚动到底部跟随末尾。
+    log_scroll_pending: bool,
 }
 
 impl RecordData {
@@ -114,6 +116,7 @@ impl RecordData {
         self.role = None;
         self.delete_confirm = false;
         self.log.clear();
+        self.log_scroll_pending = false;
     }
 
     /// 返回列表时清空当前记录的数据。
@@ -122,6 +125,7 @@ impl RecordData {
         self.detail = None;
         self.report = None;
         self.log.clear();
+        self.log_scroll_pending = false;
     }
 
     /// 应用详情响应。
@@ -129,9 +133,17 @@ impl RecordData {
         self.detail = detail;
     }
 
-    /// 应用日志尾部响应。
+    /// 应用日志尾部响应；内容变化时标记一次滚动到底部。
     pub fn apply_log(&mut self, log: String) {
-        self.log = log;
+        if self.log != log {
+            self.log = log;
+            self.log_scroll_pending = true;
+        }
+    }
+
+    /// 取走待处理的滚动到底部请求。
+    pub fn take_log_scroll_pending(&mut self) -> bool {
+        std::mem::take(&mut self.log_scroll_pending)
     }
 
     /// 应用报告响应。

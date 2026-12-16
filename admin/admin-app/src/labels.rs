@@ -33,6 +33,36 @@ pub fn stage_label(key: &str) -> String {
     .to_string()
 }
 
+/// 阶段用途说明：详情页阶段时间线里的一句话解释。
+pub fn stage_description(key: &str) -> &'static str {
+    match key {
+        "board-pairs" => "启发式自对弈生成棋盘局面强弱样本对，供棋盘估值网络训练。",
+        "board-value" => "用棋盘对样本训练棋盘估值网络，并输出校准指标。",
+        "teacher-demos" => "启发式教师完整对局，导出决策演示数据并分片写成 demos-*.bin。",
+        "behavior-cloning" => "用教师演示做监督学习，为策略网络提供热启动权重。",
+        "bc-gate" => "校验行为克隆指标，决定使用行为克隆权重还是退回棋盘估值权重。",
+        "recruit" => "单座位招募与构筑环境的 PPO 训练，学习构筑期决策。",
+        "full-game" => "八人自博弈 PPO 混训，训练最终对局策略。",
+        "snapshot-eval" => "用启发式评测全部中途快照与训练终点，选出最佳检查点。",
+        "eval" => "对最佳检查点做多种子验收评测，报告名次优势与置信区间。",
+        "report" => "汇总训练与评测指标，生成 report.md。",
+        _ => "",
+    }
+}
+
+/// 从月份开始显示的时间戳：`2026-12-16 19:46:35` → `12-16 19:46:35`。
+///
+/// 缺失、空串或格式不符时返回 `-`；只去掉年份与日期前的部分。
+pub fn short_datetime(value: Option<&str>) -> String {
+    let Some(trimmed) = value.map(str::trim).filter(|value| !value.is_empty()) else {
+        return "-".to_string();
+    };
+    match trimmed.get(5..19) {
+        Some(rest) if trimmed.as_bytes().get(4) == Some(&b'-') => rest.to_string(),
+        _ => trimmed.to_string(),
+    }
+}
+
 /// 阶段状态；未知取值原样返回。
 pub fn stage_status_label(status: &str) -> String {
     match status {
@@ -106,6 +136,17 @@ mod tests {
         assert_eq!(stage_label("full-game"), "八人完整对局");
         assert_eq!(stage_status_label("done"), "完成");
         assert_eq!(status_label("completed"), "已完成");
+    }
+
+    #[test]
+    fn datetimes_start_at_the_month() {
+        assert_eq!(
+            short_datetime(Some("2026-12-16 19:46:35")),
+            "12-16 19:46:35"
+        );
+        assert_eq!(short_datetime(None), "-");
+        assert_eq!(short_datetime(Some("")), "-");
+        assert_eq!(short_datetime(Some("not-a-time")), "not-a-time");
     }
 
     #[test]

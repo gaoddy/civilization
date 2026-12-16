@@ -1,167 +1,362 @@
-//! 训练记录详情：进程与进度字段、阶段时间线与日志尾部。
+//! 训练记录详情：运行概况与系统占用卡片、阶段时间线与右侧日志。
 
-use crate::base::{El, col, row};
-use crate::rattune_ui::data::{self, RattuneColumn};
-use crate::rattune_ui::{RattuneTokens, feedback};
+use crate::base::{El, ScrollSpec, TxHandler, col, row};
+use crate::rattune_ui::controls::{self, RattuneControlSize};
+use crate::rattune_ui::feedback;
+use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
+use crate::rattune_ui::{RattuneSizeClass, RattuneTokens, container, layout};
+use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
 use crate::AppState;
-use crate::labels::{format_bytes, resume_mode_label, stage_label, stage_status_label};
+use crate::labels::{
+    format_bytes, resume_mode_label, short_datetime, stage_description, stage_label,
+    stage_status_label,
+};
 
-/// 详情页签：全部字段来自服务端返回。
+/// 详情页：左侧概要卡片与阶段时间线可滚动，右侧日志占满高度。
 pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
     let Some(detail) = state.record().detail() else {
         return feedback::empty_state("训练详情加载中…");
     };
-    let run = &detail["run"];
-    let process = &detail["process"];
-    let page = col().w_full().gap(t.space.lg);
-    // 字段行本身是满宽行，并排时用自适应网格换行；普通行不收缩，内容会把页面撑出窗口。
-    let info = row()
-        .w_full()
-        .auto_fit_columns(220.0)
-        .gap(t.space.md)
-        .child(feedback::field_row(
-            "进程",
-            if process
-                .get("alive")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                "存活"
-            } else {
-                "未运行"
-            },
-        ))
-        .child(feedback::field_row(
-            "进度",
-            &format!(
-                "{}/{}",
-                run.get("progress")
-                    .and_then(|value| value.get("done"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-                run.get("progress")
-                    .and_then(|value| value.get("total"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0)
-            ),
-        ))
-        .child(feedback::field_row(
-            "当前阶段",
-            &run.get("current_stage")
-                .and_then(Value::as_str)
-                .map(stage_label)
-                .unwrap_or_else(|| "-".to_string()),
-        ))
-        .child(feedback::field_row(
-            "PID",
-            &process
-                .get("pid")
-                .and_then(Value::as_u64)
-                .map(|pid| pid.to_string())
-                .unwrap_or_else(|| "-".to_string()),
-        ))
-        .child(feedback::field_row(
-            "CPU",
-            &process
-                .get("cpu_percent")
-                .and_then(Value::as_f64)
-                .map(|value| format!("{value:.1}%"))
-                .unwrap_or_else(|| "-".to_string()),
-        ))
-        .child(feedback::field_row(
-            "内存",
-            &process
-                .get("rss_bytes")
-                .and_then(Value::as_u64)
-                .map(format_bytes)
-                .unwrap_or_else(|| "-".to_string()),
-        ))
-        .child(feedback::field_row(
-            "已用时长",
-            process
-                .get("elapsed")
-                .and_then(Value::as_str)
-                .unwrap_or("-"),
-        ))
-        .child(feedback::field_row(
-            "默认续跑",
-            detail
-                .get("meta")
-                .and_then(|meta| meta.get("params"))
-                .and_then(|params| params.get("resume_mode"))
-                .and_then(Value::as_str)
-                .map(resume_mode_label)
-                .unwrap_or("-"),
-        ));
     let params = detail
         .get("meta")
         .and_then(|meta| meta.get("params"))
         .unwrap_or(&Value::Null);
-    let stage_rows: Vec<Vec<String>> = detail["stages"]
-        .as_array()
-        .map(|stages| {
-            stages
-                .iter()
-                .map(|stage| {
-                    let key = stage.get("stage").and_then(Value::as_str).unwrap_or("");
-                    let status = stage.get("status").and_then(Value::as_str).unwrap_or("");
-                    vec![
-                        stage_label(key),
-                        stage_status_label(status),
-                        // 跳过的阶段没有执行，不展示参数，避免与复用来源混淆。
-                        if status == "skipped" {
-                            "-".to_string()
-                        } else {
-                            stage_params(params, key)
-                        },
-                        stage
-                            .get("note")
-                            .and_then(Value::as_str)
-                            .unwrap_or("-")
-                            .to_string(),
-                        stage
-                            .get("started_at")
-                            .and_then(Value::as_str)
-                            .unwrap_or("-")
-                            .to_string(),
-                        stage
-                            .get("ended_at")
-                            .and_then(Value::as_str)
-                            .unwrap_or("-")
-                            .to_string(),
-                    ]
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let stages = data::table_scroll_x(
-        &[
-            RattuneColumn::new("阶段", 1.4).min_width(120.0),
-            RattuneColumn::new("状态", 0.8).min_width(72.0),
-            RattuneColumn::new("参数", 2.4).min_width(200.0),
-            RattuneColumn::new("备注", 2.0).min_width(160.0),
-            RattuneColumn::new("开始", 1.4).min_width(150.0),
-            RattuneColumn::new("结束", 1.4).min_width(150.0),
-        ],
-        &stage_rows,
-        "暂无阶段记录",
-    );
-    page.child(info)
+    // 概要卡片固定在左侧上方，阶段时间线单独滚动。
+    let main = col()
+        .w_full()
+        .grow(1.0)
+        .min_w(0.0)
+        .min_h(0.0)
+        .gap(t.space.md)
+        .child(summary_cards(t, detail))
         .child(feedback::section_title("阶段时间线"))
-        .child(stages)
-        .child(feedback::section_title("日志尾部"))
-        .child(data::log_panel(state.record().log(), "暂无日志", 320.0))
+        .child(
+            layout::scroll()
+                .key("run-stage-scroll")
+                .child(stage_timeline(t, detail, params)),
+        );
+    let compact = RattuneSizeClass::current() == RattuneSizeClass::Compact;
+    let log = log_column(t, state, compact);
+    if compact {
+        // 紧凑档上下排布：详情在上、日志在下，避免并排把按钮挤出窗口。
+        col()
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .gap(t.space.md)
+            .child(main)
+            .child(log)
+    } else {
+        row()
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .gap(t.space.md)
+            .child(main)
+            .child(log)
+    }
+}
+
+/// 顶部并排两张卡片：运行概况（当前阶段、进度、已用时长、默认续跑）与进程占用。
+fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
+    let run = &detail["run"];
+    let process = &detail["process"];
+    let current_stage = run
+        .get("current_stage")
+        .and_then(Value::as_str)
+        .map(stage_label)
+        .unwrap_or_else(|| "-".to_string());
+    let progress = format!(
+        "{}/{}",
+        run.get("progress")
+            .and_then(|value| value.get("done"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        run.get("progress")
+            .and_then(|value| value.get("total"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+    );
+    let elapsed = process
+        .get("elapsed")
+        .and_then(Value::as_str)
+        .unwrap_or("-");
+    let resume = detail
+        .get("meta")
+        .and_then(|meta| meta.get("params"))
+        .and_then(|params| params.get("resume_mode"))
+        .and_then(Value::as_str)
+        .map(resume_mode_label)
+        .unwrap_or("-");
+    let alive = process
+        .get("alive")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let pid = process
+        .get("pid")
+        .and_then(Value::as_u64)
+        .map(|pid| pid.to_string())
+        .unwrap_or_else(|| "-".to_string());
+    let cpu = process
+        .get("cpu_percent")
+        .and_then(Value::as_f64)
+        .map(|value| format!("{value:.1}%"))
+        .unwrap_or_else(|| "-".to_string());
+    let memory = process
+        .get("rss_bytes")
+        .and_then(Value::as_u64)
+        .map(format_bytes)
+        .unwrap_or_else(|| "-".to_string());
+    let progress_card = container::card()
+        .key("run-progress-card")
+        .child(feedback::field_row("当前阶段", &current_stage))
+        .child(feedback::field_row("进度", &progress))
+        .child(feedback::field_row("已用时长", elapsed))
+        .child(feedback::field_row("默认续跑", resume));
+    let process_card = container::card()
+        .key("run-process-card")
+        .child(feedback::field_row(
+            "进程",
+            if alive { "存活" } else { "未运行" },
+        ))
+        .child(feedback::field_row("PID", &pid))
+        .child(feedback::field_row("CPU", &cpu))
+        .child(feedback::field_row("内存", &memory));
+    if RattuneSizeClass::current() == RattuneSizeClass::Compact {
+        // 紧凑档上下排列，避免两张卡片在窄屏被压得过窄。
+        col()
+            .w_full()
+            .gap(t.space.md)
+            .child(progress_card)
+            .child(process_card)
+    } else {
+        row()
+            .w_full()
+            .gap(t.space.md)
+            .child(col().grow(1.0).min_w(0.0).child(progress_card))
+            .child(col().grow(1.0).min_w(0.0).child(process_card))
+    }
+}
+
+/// 阶段时间线：每个阶段一张卡片，运行中的阶段用主色高亮。
+fn stage_timeline(t: &RattuneTokens, detail: &Value, params: &Value) -> El {
+    let stages = detail
+        .get("stages")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    if stages.is_empty() {
+        return typography::text_with(
+            "暂无阶段记录",
+            RattuneTextOptions::new().role(RattuneTextRole::Body),
+        )
+        .color(t.color.muted);
+    }
+    col()
+        .w_full()
+        .gap(t.space.sm)
+        .children(stages.iter().map(|stage| stage_card(t, stage, params)))
+}
+
+/// 单个阶段卡片：标题行状态在右、解释、参数描述与逐项解释、开始/结束时间、备注。
+fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
+    let key = stage.get("stage").and_then(Value::as_str).unwrap_or("");
+    let status = stage.get("status").and_then(Value::as_str).unwrap_or("");
+    let running = status == "running";
+    let status_ink = match status {
+        "running" => t.color.accent,
+        "failed" => t.color.danger,
+        _ => t.color.muted,
+    };
+    let mut card = container::card().key(format!("stage-{key}"));
+    if running {
+        card = card.border(t.comp.card_border, t.color.accent);
+    }
+    let title = typography::text_with(
+        stage_label(key),
+        RattuneTextOptions::new().role(RattuneTextRole::Emphasis),
+    )
+    .color(if running {
+        t.color.accent
+    } else {
+        t.color.text
+    });
+    let mut card = card.child(
+        row()
+            .w_full()
+            .center_y()
+            .gap(t.space.md)
+            .child(col().grow(1.0).min_w(0.0).child(title))
+            .child(
+                typography::text_with(
+                    stage_status_label(status),
+                    RattuneTextOptions::new().role(RattuneTextRole::Label),
+                )
+                .color(status_ink),
+            ),
+    );
+    let description = stage_description(key);
+    if !description.is_empty() {
+        card = card.child(
+            typography::text_with(
+                description,
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.muted),
+        );
+    }
+    // 跳过的阶段没有执行，不展示参数，避免与复用来源混淆。
+    let parts = if status == "skipped" {
+        Vec::new()
+    } else {
+        stage_param_parts(key, params)
+    };
+    if parts.is_empty() {
+        card = card.child(feedback::field_row("参数", "-"));
+    } else {
+        let summary = parts
+            .iter()
+            .map(|part| part.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let help = parts
+            .iter()
+            .map(|part| format!("{}：{}", part.name, part.help))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        card = card
+            .child(feedback::field_row("参数", &summary))
+            .child(help_line(t, &help));
+    }
+    let time_line = format!(
+        "开始 {} · 结束 {}",
+        short_datetime(stage.get("started_at").and_then(Value::as_str)),
+        short_datetime(stage.get("ended_at").and_then(Value::as_str)),
+    );
+    card = card.child(feedback::field_row("时间", &time_line));
+    if let Some(note) = stage
+        .get("note")
+        .and_then(Value::as_str)
+        .filter(|note| !note.trim().is_empty())
+    {
+        card = card.child(feedback::field_row("备注", note));
+    }
+    card
+}
+
+/// 参数说明行：与参数值列对齐的弱化文字。
+fn help_line(t: &RattuneTokens, help: &str) -> El {
+    row()
+        .w_full()
+        .gap(t.space.md)
+        .child(col().w(t.comp.form_label_w))
+        .child(
+            typography::text_with(
+                help.to_string(),
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.muted)
+            .grow(1.0),
+        )
+}
+
+/// 右侧日志列：标题行带复制按钮，日志面板占满剩余高度并跟随末尾。
+fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
+    let logs = state.record().log();
+    let copy_text = logs.to_string();
+    let copy = controls::button(
+        "复制",
+        RattuneControlSize::Compact,
+        |_host: &mut RattuneAppHost<AppState>| {},
+    )
+    .key("run-log-copy")
+    .on_press(TxHandler::any(move |tx| tx.copy(copy_text.clone())));
+    let column = if compact {
+        // 紧凑档在详情下方占满剩余高度。
+        col().w_full().grow(1.0).min_h(0.0)
+    } else {
+        col().w(360.0).h_full().min_h(0.0)
+    };
+    column
+        .gap(t.space.sm)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .gap(t.space.sm)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(feedback::section_title("日志尾部")),
+                )
+                .child(copy),
+        )
+        .child(log_view(t, logs))
+}
+
+/// 日志面板：等宽字体、深色底、独立滚动并跟随末尾，文本可拖选复制。
+fn log_view(t: &RattuneTokens, logs: &str) -> El {
+    let empty = logs.trim().is_empty();
+    let body = if empty {
+        "暂无日志".to_string()
+    } else {
+        logs.to_string()
+    };
+    col()
+        .role("log")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .radius(t.comp.card_radius)
+        .fill(t.color.bg)
+        .border(t.comp.card_border, t.color.border)
+        .padding(t.space.sm)
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll(ScrollSpec::stick_bottom())
+                .key("run-log-scroll")
+                .child(
+                    typography::text_with(
+                        body,
+                        RattuneTextOptions::new()
+                            .role(RattuneTextRole::Mono)
+                            .selectable(true),
+                    )
+                    .color(t.color.muted)
+                    .max_lines(5000),
+                ),
+        )
+}
+
+/// 阶段参数的一段：命令行描述文本与它对应的解释。
+struct StageParamPart {
+    /// 解释里的参数名（训练命令的参数名）。
+    name: &'static str,
+    /// 参数描述里的片段，如 `games=8000`。
+    text: String,
+    /// 参数含义的一句话解释。
+    help: &'static str,
+}
+
+impl StageParamPart {
+    fn new(name: &'static str, text: String, help: &'static str) -> Self {
+        Self { name, text, help }
+    }
 }
 
 /// 阶段实际使用的训练参数；名称为训练命令的参数名，缺失时为 `-`。
 ///
 /// `params` 是全 run 一份的 `run-meta.params`；这里按阶段取该阶段命令真正读取的
 /// 字段，与 `admin-server` 的阶段参数拼装保持一致。
-fn stage_params(params: &Value, stage: &str) -> String {
+fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
     if !params.is_object() {
-        return "-".to_string();
+        return Vec::new();
     }
     let number = |key: &str| {
         params
@@ -189,47 +384,106 @@ fn stage_params(params: &Value, stage: &str) -> String {
         })
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "-".to_string());
-    let parts: Vec<String> = match stage {
+    let mut parts: Vec<StageParamPart> = match stage {
         "board-pairs" => vec![
-            format!("games={}", number("games")),
-            format!("seed={}", number("seed")),
+            StageParamPart::new(
+                "games",
+                format!("games={}", number("games")),
+                "棋盘自博弈局数",
+            ),
+            StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
-        "board-value" => vec![format!("seed={}", number("seed"))],
-        "teacher-demos" => vec![
-            format!("episodes={}", number("demo_episodes")),
-            format!("shard={}", number("demo_shard_episodes")),
+        "board-value" => vec![StageParamPart::new(
+            "seed",
             format!("seed={}", number("seed")),
+            "全局随机种子",
+        )],
+        "teacher-demos" => vec![
+            StageParamPart::new(
+                "episodes",
+                format!("episodes={}", number("demo_episodes")),
+                "教师完整演示局数",
+            ),
+            StageParamPart::new(
+                "shard",
+                format!("shard={}", number("demo_shard_episodes")),
+                "每个演示分片写出的局数",
+            ),
+            StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
         "behavior-cloning" => vec![
-            format!("epochs={}", number("behavior_cloning_epochs")),
-            format!("seed={}", number("seed")),
+            StageParamPart::new(
+                "epochs",
+                format!("epochs={}", number("behavior_cloning_epochs")),
+                "行为克隆 epoch 上限，验证集早停可提前结束",
+            ),
+            StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
         "recruit" => vec![
-            format!("episodes={}", number("episodes")),
-            format!("batch={}", number("batch_episodes")),
-            format!("eval_seeds={}", number("recruit_eval_seeds")),
-            format!("seed={}", number("seed")),
+            StageParamPart::new(
+                "episodes",
+                format!("episodes={}", number("episodes")),
+                "单座位构筑 PPO 对局数",
+            ),
+            StageParamPart::new(
+                "batch",
+                format!("batch={}", number("batch_episodes")),
+                "每次 PPO 更新采集的对局批大小",
+            ),
+            StageParamPart::new(
+                "eval_seeds",
+                format!("eval_seeds={}", number("recruit_eval_seeds")),
+                "构筑阶段内评测种子数",
+            ),
+            StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
         "full-game" => vec![
-            format!("episodes={}", number("full_game_episodes")),
-            format!("batch={}", number("batch_episodes")),
-            format!("shaping={}", text("shaping")),
-            format!("seed={}", number("seed")),
+            StageParamPart::new(
+                "episodes",
+                format!("episodes={}", number("full_game_episodes")),
+                "八人完整对局 PPO 自博弈局数",
+            ),
+            StageParamPart::new(
+                "batch",
+                format!("batch={}", number("batch_episodes")),
+                "每次 PPO 更新采集的对局批大小",
+            ),
+            StageParamPart::new(
+                "shaping",
+                format!("shaping={}", text("shaping")),
+                "势函数塑形口径：rule 规则型 / enhanced 增强规则型 / learned 学习型",
+            ),
+            StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
         "snapshot-eval" => vec![
-            format!("seeds={}", number("snapshot_eval_seeds")),
-            "anchor=heuristic".to_string(),
+            StageParamPart::new(
+                "seeds",
+                format!("seeds={}", number("snapshot_eval_seeds")),
+                "快照评选的启发式评测种子数",
+            ),
+            StageParamPart::new(
+                "anchor",
+                "anchor=heuristic".to_string(),
+                "以启发式策略作为评测锚点",
+            ),
         ],
         "eval" => vec![
-            format!("seeds={}", number("seeds")),
-            format!("anchors={anchors}"),
+            StageParamPart::new(
+                "seeds",
+                format!("seeds={}", number("seeds")),
+                "最终验收评测种子数",
+            ),
+            StageParamPart::new(
+                "anchors",
+                format!("anchors={anchors}"),
+                "评测对手锚点，支持 heuristic、weak 或 weights:<权重路径>",
+            ),
         ],
         _ => Vec::new(),
     };
     if parts.is_empty() {
-        return "-".to_string();
+        return parts;
     }
-    let summary = parts.join(" · ");
     // 特征消融是命令级开关，只加在参数拼装里带 `--ablate-features` 的阶段。
     let ablated = matches!(
         stage,
@@ -239,16 +493,27 @@ fn stage_params(params: &Value, stage: &str) -> String {
         .and_then(Value::as_bool)
         .unwrap_or(false);
     if ablated {
-        format!("{summary} · ablate=on")
-    } else {
-        summary
+        parts.push(StageParamPart::new(
+            "ablate",
+            "ablate=on".to_string(),
+            "特征消融开关，屏蔽部分特征做对照",
+        ));
     }
+    parts
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn summary(stage: &str, params: &Value) -> String {
+        stage_param_parts(stage, params)
+            .iter()
+            .map(|part| part.text.clone())
+            .collect::<Vec<_>>()
+            .join(" · ")
+    }
 
     #[test]
     fn stage_params_list_command_arguments() {
@@ -260,18 +525,47 @@ mod tests {
             "shaping": "enhanced", "ablate_features": true
         });
         assert_eq!(
-            stage_params(&params, "board-pairs"),
+            summary("board-pairs", &params),
             "games=8000 · seed=3 · ablate=on"
         );
         assert_eq!(
-            stage_params(&params, "full-game"),
+            summary("full-game", &params),
             "episodes=3000 · batch=8 · shaping=enhanced · seed=3 · ablate=on"
         );
         assert_eq!(
-            stage_params(&params, "eval"),
+            summary("eval", &params),
             "seeds=2000 · anchors=heuristic,weak · ablate=on"
         );
-        assert_eq!(stage_params(&params, "report"), "-");
-        assert_eq!(stage_params(&Value::Null, "recruit"), "-");
+        assert_eq!(summary("report", &params), "");
+        assert_eq!(summary("recruit", &Value::Null), "");
+    }
+
+    #[test]
+    fn every_param_part_carries_a_description() {
+        let params = json!({
+            "games": 8000, "seed": 3, "demo_episodes": 1000, "demo_shard_episodes": 250,
+            "behavior_cloning_epochs": 20, "episodes": 5000, "full_game_episodes": 3000,
+            "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
+            "snapshot_eval_seeds": 300, "anchors": ["heuristic"], "shaping": "rule",
+            "ablate_features": false
+        });
+        for stage in [
+            "board-pairs",
+            "board-value",
+            "teacher-demos",
+            "behavior-cloning",
+            "recruit",
+            "full-game",
+            "snapshot-eval",
+            "eval",
+        ] {
+            let parts = stage_param_parts(stage, &params);
+            assert!(!parts.is_empty(), "{stage} 应有参数");
+            assert!(
+                parts.iter().all(|part| !part.help.is_empty()),
+                "{stage} 的每个参数都应有解释"
+            );
+        }
+        assert!(stage_description("board-pairs").contains("棋盘"));
     }
 }

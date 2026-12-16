@@ -9,7 +9,6 @@ use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::components::page_header::page_header;
-use crate::labels::status_label;
 use crate::state::ResumeMode;
 
 use super::components::detail::detail_page;
@@ -42,18 +41,14 @@ pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
                 })
                 .collect(),
         ))
-        .child(
-            layout::scroll()
-                // 页签各自独立滚动位置；换页签时回到顶部。
-                .key(match state.record().run_tab() {
-                    RunTab::Detail => "run-detail-scroll",
-                    RunTab::Report => "run-report-scroll",
-                })
-                .child(match state.record().run_tab() {
-                    RunTab::Detail => detail_page(t, state),
-                    RunTab::Report => report_page(t, state),
-                }),
-        );
+        .child(match state.record().run_tab() {
+            // 详情页自己左右分栏：左侧滚动内容，右侧日志占满高度。
+            RunTab::Detail => detail_page(t, state),
+            // 页签各自独立滚动位置；换页签时回到顶部。
+            RunTab::Report => layout::scroll()
+                .key("run-report-scroll")
+                .child(report_page(t, state)),
+        });
     col()
         .w_full()
         .grow(1.0)
@@ -61,15 +56,14 @@ pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         .child(row().w_full().grow(1.0).justify_center().child(page))
 }
 
-/// 页头：返回、run 编号、状态与停止/续跑/删除操作。
+/// 页头：返回、run 编号与停止/续跑/删除操作。
 fn record_bar(state: &AppState, t: &RattuneTokens) -> El {
     let run_id = state.selected_run().unwrap_or_default().to_string();
-    let status = status_label(state.selected_run_status().unwrap_or(""));
     let back = controls::icon_button("‹", "返回", |host: &mut RattuneAppHost<AppState>| {
         dispatch(host, Action::Back);
     })
     .key("run-back");
-    page_header(&run_id, Some(status), Some(back), [run_actions(state, t)])
+    page_header(&run_id, None, Some(back), [run_actions(state, t)])
 }
 
 fn run_actions(state: &AppState, t: &RattuneTokens) -> El {

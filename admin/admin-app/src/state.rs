@@ -478,6 +478,14 @@ impl AppState {
     /// 每帧应用后台更新并驱动轮询；在途任务与 2 秒刷新用定时唤醒保持节奏。
     pub fn poll_updates(&mut self, tx: &mut Tx) -> bool {
         let changed = self.apply_updates();
+        // 日志更新后跟到末尾；详情未加载或不在详情页签时不消费请求。
+        if self.page() == Page::Record
+            && self.record_data.run_tab() == RunTab::Detail
+            && self.record_data.detail().is_some()
+            && self.record_data.take_log_scroll_pending()
+        {
+            tx.scroll_to_bottom_instant("run-log-scroll");
+        }
         self.tick();
         if self.pending.load(Ordering::Relaxed) > 0 {
             tx.wake_after(Duration::from_millis(16));
@@ -670,6 +678,22 @@ mod tests {
         state.dispatch_app(AppAction::SwitchModule(Module::Settings));
         assert_eq!(state.page(), Page::Settings);
         assert_eq!(state.module(), Module::Settings);
+    }
+
+    #[test]
+    fn new_log_content_requests_scroll_to_bottom() {
+        let mut state = AppState::default();
+        state.dispatch_app(AppAction::OpenRun("s15".to_string()));
+        assert!(!state.record_data.take_log_scroll_pending());
+        state.record_mut().apply_log("一".to_string());
+        assert!(state.record_data.take_log_scroll_pending());
+        state.record_mut().apply_log("一".to_string());
+        assert!(
+            !state.record_data.take_log_scroll_pending(),
+            "日志未变化时不重复请求"
+        );
+        state.record_mut().apply_log("二".to_string());
+        assert!(state.record_data.take_log_scroll_pending());
     }
 
     #[test]
