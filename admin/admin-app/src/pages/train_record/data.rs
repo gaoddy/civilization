@@ -7,8 +7,12 @@ use serde_json::Value;
 
 use crate::AppState;
 use crate::api;
+use crate::base::OverlayTarget;
 use crate::commands;
 use crate::state::ResumeMode;
+
+/// 删除确认框的浮层目标；宿主挂在应用外壳上。
+pub const DELETE_CONFIRM: OverlayTarget = OverlayTarget::new("run-delete-confirm");
 
 /// run 二级页内的页签。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -56,6 +60,8 @@ pub struct RecordData {
     source: Source,
     /// 报告角色筛选；`None` 表示全部角色。
     role: Option<String>,
+    /// 删除确认框是否打开。
+    delete_confirm: bool,
     detail_seq: u64,
     log_seq: u64,
     report_seq: u64,
@@ -86,6 +92,18 @@ impl RecordData {
         self.role.as_deref()
     }
 
+    pub fn delete_confirm_open(&self) -> bool {
+        self.delete_confirm
+    }
+
+    pub fn open_delete_confirm(&mut self) {
+        self.delete_confirm = true;
+    }
+
+    pub fn close_delete_confirm(&mut self) {
+        self.delete_confirm = false;
+    }
+
     /// 进入一条记录：落在「详情」页签，并清掉上一条记录的报告筛选。
     pub fn open(&mut self) {
         self.run_tab = RunTab::Detail;
@@ -94,11 +112,13 @@ impl RecordData {
         // 新记录的报告默认看训练明细，不沿用上一条记录的筛选。
         self.source = Source::Train;
         self.role = None;
+        self.delete_confirm = false;
         self.log.clear();
     }
 
     /// 返回列表时清空当前记录的数据。
     pub fn clear(&mut self) {
+        self.delete_confirm = false;
         self.detail = None;
         self.report = None;
         self.log.clear();
@@ -152,6 +172,12 @@ pub enum Action {
     Stop,
     /// 续跑当前 run。
     Resume(ResumeMode),
+    /// 打开删除确认框。
+    AskDelete,
+    /// 关闭删除确认框。
+    CancelDelete,
+    /// 确认删除当前 run。
+    ConfirmDelete,
     /// 返回训练记录列表。
     Back,
 }
@@ -179,6 +205,9 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         Action::Refresh => reload_current(state),
         Action::Stop => commands::stop_run(state),
         Action::Resume(mode) => commands::resume_run(state, mode),
+        Action::AskDelete => state.record_mut().open_delete_confirm(),
+        Action::CancelDelete => state.record_mut().close_delete_confirm(),
+        Action::ConfirmDelete => commands::delete_run(state),
         Action::Back => state.dispatch_app(crate::state::AppAction::CloseRun),
     }
 }

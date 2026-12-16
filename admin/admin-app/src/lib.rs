@@ -24,7 +24,7 @@ use state::AppState;
 const CJK_FONT: &[u8] =
     include_bytes!("../../../client/assets/common/fonts/NotoSansSC-Regular-subset.ttf");
 
-/// 整窗装配：应用外壳 + 页面栈；启动训练抽屉的浮层宿主挂在外壳上。
+/// 整窗装配：应用外壳 + 页面栈；启动训练抽屉与删除确认框的浮层宿主挂在外壳上。
 fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) -> El {
     let state = &host.state;
     // 模块导航由外壳的侧边栏 / 顶部模块条承担，底栏留空。
@@ -41,11 +41,21 @@ fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) 
         },
         |_host| el(),
     );
-    // 抽屉盖住侧边栏与整页内容，宿主必须挂在外壳而非页面内。
-    let overlay = state.train().start_sheet_open().then(|| {
-        el().key("train-start-sheet-host")
+    // 抽屉与确认框盖住整页内容，宿主必须挂在外壳而非页面内。
+    let overlay = if state.train().start_sheet_open() {
+        Some(("train-start-sheet-host", pages::train::data::START_SHEET))
+    } else if state.record().delete_confirm_open() {
+        Some((
+            "run-delete-confirm-host",
+            pages::train_record::data::DELETE_CONFIRM,
+        ))
+    } else {
+        None
+    }
+    .map(|(key, target)| {
+        el().key(key)
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-            .overlay_target(pages::train::data::START_SHEET)
+            .overlay_target(target)
     });
     let mut own = cx.retype::<AppState>();
     let root = components::shell::shell(state, &mut own, overlay, stacked);

@@ -616,3 +616,114 @@ async fn reuse_other_catalog_fingerprint_is_rejected_before_start() {
     assert_eq!(error.code(), "invalid_params");
     assert!(error.message().contains("卡表指纹"), "{error}");
 }
+
+fn delete_request(run_id: &str) -> Request<Body> {
+    Request::builder()
+        .uri(format!("/api/runs/{run_id}"))
+        .method("DELETE")
+        .header("authorization", "Bearer test-token")
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .expect("请求")
+}
+
+/// 删除 run：被复用时拒绝；删掉引用方后来源可删，目录与日志一并移除。
+#[tokio::test]
+async fn delete_rejects_reused_source_and_removes_run_and_log() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let router = admin_server::api::router(hub.clone());
+    let branch = current_branch(&fixture.root).expect("读取分支");
+    orchestrator::start(hub.clone(), Some("source".to_string()), params())
+        .await
+        .expect("启动来源 run");
+    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+
+    let source = hub.paths.run_dir(&hash(), &branch, "source");
+    let mut reused = params();
+    reused.reuse.board_pairs = Some(source.display().to_string());
+    reused.reuse.board_value = Some(source.display().to_string());
+    reused.reuse.teacher_demos = Some(source.display().to_string());
+    reused.reuse.behavior_cloning = Some(source.display().to_string());
+    reused.reuse.recruit = Some(source.display().to_string());
+    reused.stages = Some(
+        ["bc-gate", "full-game", "snapshot-eval", "eval", "report"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    orchestrator::start(hub.clone(), Some("reuse-run".to_string()), reused)
+        .await
+        .expect("启动复用 run");
+    wait_status(&hub, &branch, "reuse-run", RunStatus::Completed).await;
+
+    let response = router
+        .clone()
+        .oneshot(delete_request("source"))
+        .await
+        .expect("响应");
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    let body = response
+        .into_body()
+        .collect()
+        .await
+        .expect("读取体")
+        .to_bytes();
+    let text = String::from_utf8_lossy(&body);
+    assert!(
+        text.contains("\"conflict\"") && text.contains("reuse-run"),
+        "{text}"
+    );
+    assert!(source.is_dir(), "被复用的来源不应删除");
+
+    let reuse_dir = hub.paths.run_dir(&hash(), &branch, "reuse-run");
+    let reuse_log = hub.paths.log_path(&branch, "reuse-run");
+    assert!(reuse_log.is_file(), "复用 run 应有日志");
+    let response = router
+        .clone()
+        .oneshot(delete_request("reuse-run"))
+        .await
+        .expect("响应");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(!reuse_dir.exists());
+    assert!(!reuse_log.exists());
+
+    let response = router
+        .clone()
+        .oneshot(delete_request("source"))
+        .await
+        .expect("响应");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(!source.exists());
+
+    let response = router
+        .oneshot(delete_request("source"))
+        .await
+        .expect("响应");
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+/// 运行中的 run 不能删除；停止后可删。
+#[tokio::test]
+async fn delete_rejects_running_run() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let branch = current_branch(&fixture.root).expect("读取分支");
+    orchestrator::start(hub.clone(), Some("slow-run".to_string()), params())
+        .await
+        .expect("启动");
+    let error = orchestrator::delete(&hub, "slow-run").expect_err("启动中应拒绝");
+    assert_eq!(error.code(), "already_running");
+    wait_until(&hub, &branch, "slow-run", || {
+        load_stages(&hub.paths, &hash(), &branch, "slow-run")
+            .first()
+            .map(|stage| stage.status == StageStatus::Running)
+            .unwrap_or(false)
+    })
+    .await;
+    let error = orchestrator::delete(&hub, "slow-run").expect_err("运行中应拒绝");
+    assert_eq!(error.code(), "already_running");
+    orchestrator::stop(&hub, "slow-run").await.expect("停止");
+    orchestrator::delete(&hub, "slow-run").expect("停止后删除");
+    assert!(!hub.paths.run_dir(&hash(), &branch, "slow-run").exists());
+}

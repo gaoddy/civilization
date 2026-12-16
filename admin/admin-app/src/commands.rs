@@ -1,6 +1,6 @@
-//! 训练 run 的写命令：启动、停止与续跑。
+//! 训练 run 的写命令：启动、停止、续跑与删除。
 //!
-//! 三条命令都会改变训练列表与训练记录页的数据，属跨页数据服务，放应用根由页面数据调用；
+//! 这些命令都会改变训练列表与训练记录页的数据，属跨页数据服务，放应用根由页面数据调用；
 //! 结果统一写回应用根状态并刷新受影响的两页数据。
 
 use serde_json::{Value, json};
@@ -42,6 +42,41 @@ pub fn resume_run(state: &mut AppState, mode: ResumeMode) {
         json!({ "mode": mode.as_str() }),
         false,
     );
+}
+
+/// 删除当前 run；成功后回到训练记录列表。
+pub fn delete_run(state: &mut AppState) {
+    state.record_mut().close_delete_confirm();
+    let Some(run_id) = state.selected_run().map(str::to_string) else {
+        return;
+    };
+    let (base, token) = (state.base(), state.effective_token());
+    let seq = state.next_action_seq();
+    let _ = state.spawn_update(move || {
+        let result = api::delete(&base, &token, &format!("/api/runs/{run_id}"));
+        Box::new(move |state: &mut AppState| {
+            if state.action_seq() != seq {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    state.clear_error();
+                    if state.selected_run() == Some(run_id.as_str()) {
+                        state.dispatch_app(crate::state::AppAction::CloseRun);
+                    }
+                    state.set_status(
+                        value
+                            .get("message")
+                            .and_then(Value::as_str)
+                            .unwrap_or("已删除")
+                            .to_string(),
+                    );
+                    train::data::reload_runs(state);
+                }
+                Err(error) => state.set_error(error),
+            }
+        })
+    });
 }
 
 /// 发起写命令；过期响应按序号丢弃，成功后刷新记录列表与当前记录页。

@@ -638,6 +638,23 @@ mod tests {
     }
 
     #[test]
+    fn delete_confirm_opens_cancels_and_resets_on_leave() {
+        use crate::pages::train_record::data::{Action, dispatch_in};
+        let mut state = AppState::default();
+        state.dispatch_app(AppAction::OpenRun("s15".to_string()));
+        dispatch_in(&mut state, Action::AskDelete);
+        assert!(state.record().delete_confirm_open());
+        dispatch_in(&mut state, Action::CancelDelete);
+        assert!(!state.record().delete_confirm_open());
+        dispatch_in(&mut state, Action::AskDelete);
+        state.dispatch_app(AppAction::CloseRun);
+        assert!(
+            !state.record().delete_confirm_open(),
+            "离开记录页时收起确认框"
+        );
+    }
+
+    #[test]
     fn closing_a_run_returns_to_the_list() {
         let mut state = AppState::default();
         state.dispatch_app(AppAction::OpenRun("s15".to_string()));

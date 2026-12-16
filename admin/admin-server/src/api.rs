@@ -34,7 +34,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/skills/{id}", get(crate::cards::skill))
         .route("/api/runs", get(list_runs).post(create_run))
         .route("/api/reuse-options", get(reuse_options))
-        .route("/api/runs/{id}", get(run_detail))
+        .route("/api/runs/{id}", get(run_detail).delete(delete_run))
         .route(
             "/api/runs/{id}/report",
             get(run_report).post(regenerate_report),
@@ -422,6 +422,19 @@ async fn stop_run(
 ) -> Result<Json<RunSummary>, HubError> {
     require_json(&headers)?;
     Ok(Json(crate::orchestrator::stop(&hub, &id).await?))
+}
+
+async fn delete_run(
+    State(hub): State<Arc<Hub>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, HubError> {
+    require_json(&headers)?;
+    crate::orchestrator::delete(&hub, &id)?;
+    Ok(Json(json!({
+        "ok": true,
+        "message": format!("已删除 {id}"),
+    })))
 }
 
 async fn resume_run(

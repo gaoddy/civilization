@@ -637,6 +637,34 @@ pub struct ReuseOption {
     pub path: String,
 }
 
+/// 把 `target` run 目录里的产物当复用来源的其他 run，返回 `分支/run_id`。
+///
+/// 扫全部卡表指纹与分支；复用路径解析不到（来源已缺失）的不算引用。
+pub fn reuse_dependents(paths: &HubPaths, target: &Path) -> Vec<String> {
+    let target = fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
+    let mut dependents = Vec::new();
+    for (hash, branch) in crate::run_dir::list_catalog_branches(paths) {
+        for run_id in crate::run_dir::list_run_ids(paths, &hash, &branch) {
+            let run_dir = paths.run_dir(&hash, &branch, &run_id);
+            if fs::canonicalize(&run_dir).is_ok_and(|dir| dir == target) {
+                continue;
+            }
+            let Some(meta) = crate::run_dir::load_meta(paths, &hash, &branch, &run_id) else {
+                continue;
+            };
+            let refers = REUSABLE_STAGES
+                .iter()
+                .filter_map(|stage| meta.params.reuse.source(stage))
+                .filter_map(|raw| absolute_source(&paths.repo_root, raw).ok())
+                .any(|source| source.starts_with(&target));
+            if refers {
+                dependents.push(format!("{branch}/{run_id}"));
+            }
+        }
+    }
+    dependents
+}
+
 /// 某个阶段的全部旧数据候选。
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct StageReuseOptions {

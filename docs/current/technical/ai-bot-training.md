@@ -192,7 +192,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 服务端 `admin/target/release/admin-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `ADMIN_TOKEN`）。首次启动生成 32 位令牌写 `output/admin/token`（0600），并写 `output/admin/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `admin-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `admin-server serve`；远程地址只连接、不拉起。
 
-接口统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`：`GET /api/health`、`GET/POST /api/runs`、`GET /api/runs/{id}`、`POST /api/runs/{id}/stop|resume`、`GET /api/runs/{id}/report?source=eval|train&role=`、`GET /api/runs/{id}/log?tail=`、`GET /api/runs/{id}/games|heroes|champions|champion-stats|card-stats|economy`。错误体固定为 `{"error": code, "message": ...}`。
+接口统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`：`GET /api/health`、`GET/POST /api/runs`、`GET/DELETE /api/runs/{id}`、`POST /api/runs/{id}/stop|resume`、`GET /api/runs/{id}/report?source=eval|train&role=`、`GET /api/runs/{id}/log?tail=`、`GET /api/runs/{id}/games|heroes|champions|champion-stats|card-stats|economy`。错误体固定为 `{"error": code, "message": ...}`。
 
 卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
@@ -256,7 +256,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。
+训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
 
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
 

@@ -384,6 +384,10 @@ fn send(
             .post(&url)
             .header("content-type", "application/json")
             .json(&body.unwrap_or_else(|| Value::Object(Default::default()))),
+        "DELETE" => client()
+            .delete(&url)
+            .header("content-type", "application/json")
+            .json(&body.unwrap_or_else(|| Value::Object(Default::default()))),
         other => return Err(format!("不支持的请求方法：{other}")),
     };
     if !token.is_empty() {
@@ -414,6 +418,10 @@ pub fn get(base: &str, token: &str, path: &str) -> Result<Value, String> {
 
 pub fn post(base: &str, token: &str, path: &str, body: Value) -> Result<Value, String> {
     send("POST", base, token, path, Some(body))
+}
+
+pub fn delete(base: &str, token: &str, path: &str) -> Result<Value, String> {
+    send("DELETE", base, token, path, None)
 }
 
 #[cfg(test)]

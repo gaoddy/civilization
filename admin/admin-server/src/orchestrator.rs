@@ -1,4 +1,4 @@
-//! 训练编排：启动、停止与断点续跑。
+//! 训练编排：启动、停止、断点续跑与删除。
 //!
 //! 服务端只直接执行 `ai-train` 与 `uv`，不调用 make、bash 或仓库内入口脚本。
 //! 训练子进程放入独立会话，服务端退出后继续运行；服务端重启后按 `run-meta.json`
@@ -286,6 +286,60 @@ pub async fn stop(hub: &Hub, run_id: &str) -> Result<RunSummary, HubError> {
     crate::process::stop_training(meta.pid, meta.pgid).await;
     mark_active(hub, run_id, false);
     Ok(summarize(&hub.paths, &catalog_hash, &branch, run_id, false))
+}
+
+/// 删除 run：移除 run 目录与日志。
+///
+/// 运行中、启动中，或产物仍被其他 run 当复用来源时拒绝（409）。
+pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
+    validate_run_id(run_id).map_err(HubError::InvalidParams)?;
+    let Some((catalog_hash, branch)) = crate::run_dir::locate_run(&hub.paths, run_id) else {
+        return Err(HubError::NotFound(format!("run {run_id} 不存在")));
+    };
+    let starting = hub
+        .active
+        .lock()
+        .map(|active| active.contains(run_id))
+        .unwrap_or(false);
+    let alive = load_meta(&hub.paths, &catalog_hash, &branch, run_id)
+        .is_some_and(|meta| crate::process::is_alive(meta.pid));
+    if starting || alive {
+        return Err(HubError::AlreadyRunning(format!(
+            "run {run_id} 正在运行，先停止再删除"
+        )));
+    }
+    let run_dir = hub.paths.run_dir(&catalog_hash, &branch, run_id);
+    let dependents = stages::reuse_dependents(&hub.paths, &run_dir);
+    if !dependents.is_empty() {
+        return Err(HubError::Conflict(format!(
+            "run {run_id} 的产物被以下 run 复用，先删除它们：{}",
+            dependents.join("、")
+        )));
+    }
+    std::fs::remove_dir_all(&run_dir)
+        .map_err(|error| HubError::Internal(format!("删除 {} 失败：{error}", run_dir.display())))?;
+    // 日志按分支与 run_id 命名；同分支在其他卡表指纹下还有同名 run 时保留。
+    let shared = crate::run_dir::list_runs_for_branch(&hub.paths, &branch)
+        .iter()
+        .any(|(_, id)| id == run_id);
+    if !shared {
+        for log in [
+            hub.paths.log_path(&branch, run_id),
+            hub.paths.legacy_log_path(&branch, run_id),
+        ] {
+            match std::fs::remove_file(&log) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(HubError::Internal(format!(
+                        "删除日志 {} 失败：{error}",
+                        log.display()
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 fn default_run_id() -> String {

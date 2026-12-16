@@ -8,6 +8,8 @@ pub enum HubError {
     NotFound(String),
     AlreadyRunning(String),
     NotRunning(String),
+    /// 资源仍被占用或引用，当前操作无法执行。
+    Conflict(String),
     InvalidParams(String),
     SpawnFailed(String),
     Internal(String),
@@ -20,6 +22,7 @@ impl HubError {
             Self::NotFound(_) => "not_found",
             Self::AlreadyRunning(_) => "already_running",
             Self::NotRunning(_) => "not_running",
+            Self::Conflict(_) => "conflict",
             Self::InvalidParams(_) => "invalid_params",
             Self::SpawnFailed(_) => "spawn_failed",
             Self::Internal(_) => "internal",
@@ -32,6 +35,7 @@ impl HubError {
             | Self::NotFound(message)
             | Self::AlreadyRunning(message)
             | Self::NotRunning(message)
+            | Self::Conflict(message)
             | Self::InvalidParams(message)
             | Self::SpawnFailed(message)
             | Self::Internal(message) => message,
@@ -44,6 +48,7 @@ impl HubError {
             Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::AlreadyRunning(_) => StatusCode::CONFLICT,
             Self::NotRunning(_) => StatusCode::CONFLICT,
+            Self::Conflict(_) => StatusCode::CONFLICT,
             Self::InvalidParams(_) => StatusCode::BAD_REQUEST,
             Self::SpawnFailed(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
