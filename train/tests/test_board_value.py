@@ -714,3 +714,88 @@ def test_train_model_weight_decay_changes_parameter_update(tmp_path: Path) -> No
         np.testing.assert_array_equal(
             before[name], np.array(after[name]), err_msg=name
         )
+
+
+def _resume_dataset(pairs: int = 12, obs_dim: int = 4) -> Dataset:
+    """带版本 metadata 的最小棋盘对数据集,供检查点续训测试使用。"""
+    strata = [(f"h{index}", 0, f"h{index}b", 0) for index in range(pairs)]
+    return Dataset(
+        header={
+            "obs_dim": obs_dim,
+            "schema": 3,
+            "weights_version": 7,
+            "schema_version": 7,
+        },
+        obs=np.zeros((pairs * 2, obs_dim), dtype=np.float32),
+        a_wins=np.asarray(
+            [1.0 if index % 2 == 0 else 0.0 for index in range(pairs)], dtype=np.float32
+        ),
+        obs_a=np.arange(pairs * 2, dtype=np.int64)[::2],
+        obs_b=np.arange(pairs * 2, dtype=np.int64)[1::2],
+        strata=tuple(strata),
+    )
+
+
+def test_resume_continues_from_checkpoint_and_reaches_total_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """中断后从检查点续训：补满剩余步数、清理临时检查点。"""
+    import train.board_value as board_value
+
+    out = tmp_path / "out"
+    out.mkdir()
+    dataset = _resume_dataset()
+    model = _small_model(obs_dim=4)
+    real_save = board_value.save_checkpoint
+    calls = {"n": 0}
+
+    def flaky_save(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("模拟中断")
+        return real_save(*args, **kwargs)
+
+    monkeypatch.setattr(board_value, "CHECKPOINT_EVERY", 2)
+    monkeypatch.setattr(board_value, "save_checkpoint", flaky_save)
+    with pytest.raises(RuntimeError):
+        board_value.train_model(
+            model,
+            dataset,
+            steps=6,
+            batch_size=4,
+            eval_interval=1000,
+            checkpoint_dir=out,
+        )
+    assert (out / "checkpoint.safetensors").is_file()
+    assert (out / "progress.json").is_file()
+
+    monkeypatch.setattr(board_value, "save_checkpoint", real_save)
+    resumed_model = _small_model(obs_dim=4)
+    result = board_value.train_model(
+        resumed_model,
+        dataset,
+        steps=6,
+        batch_size=4,
+        eval_interval=1000,
+        resume=True,
+        checkpoint_dir=out,
+    )
+    assert result.steps == 6
+    assert not (out / "checkpoint.safetensors").exists()
+    assert not (out / "progress.json").exists()
+
+
+def test_resume_without_progress_record_errors(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    out.mkdir()
+    model = _small_model(obs_dim=4)
+    with pytest.raises(ValueError, match="没有可续训的进度记录"):
+        train_model(
+            model,
+            _resume_dataset(),
+            steps=2,
+            batch_size=4,
+            eval_interval=1000,
+            resume=True,
+            checkpoint_dir=out,
+        )

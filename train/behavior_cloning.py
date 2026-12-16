@@ -33,6 +33,7 @@ import numpy.typing as npt
 from mlx.nn.utils import value_and_grad
 from safetensors import safe_open
 
+from train.checkpoint import load_checkpoint, save_checkpoint
 from train.demos_bin import DemoDataset as DemoDataset
 from train.demos_bin import concat_demos, read_demos
 from train.model import (
@@ -62,6 +63,9 @@ WARN_DEMOS_BYTES = 4 * 1024 * 1024 * 1024
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "behavior-cloning.json"
 METRICS_FILE = "metrics.jsonl"
+CHECKPOINT_FILE = "checkpoint.safetensors"
+BEST_FILE = "best.safetensors"
+PROGRESS_FILE = "progress.json"
 
 #: 只更新这些前缀下的张量、其余(`trunk.*`、`value.*`、`hero_head.*`、`hero.emb`)保持 init 原值。
 #: `hero.emb` 同时进估值前向,由棋盘估值阶段训练;行为克隆更新它会改变估值输出。
@@ -465,6 +469,29 @@ class _ValidationTracker:
             model.update(self.best_weights)
 
 
+def _write_bc_progress(
+    path: Path,
+    epochs_done: int,
+    initial_accuracy: float,
+    initial_loss: float,
+    tracker: _ValidationTracker,
+) -> None:
+    """原子写入行为克隆进度与早停状态,供续跑恢复。"""
+    payload = {
+        "schema": 1,
+        "epochs_done": epochs_done,
+        "initial_accuracy": initial_accuracy,
+        "initial_loss": initial_loss,
+        "best_accuracy": tracker.best_accuracy,
+        "best_epoch": tracker.best_epoch,
+        "counter": tracker.counter,
+        "triggered": tracker.triggered,
+    }
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 def train_model(
     model: Policy,
     dataset: DemoDataset,
@@ -478,6 +505,8 @@ def train_model(
     patience: int = DEFAULT_PATIENCE,
     early_stopping_min_delta: float = 1e-4,
     log_path: str | Path | None = None,
+    resume: bool = False,
+    checkpoint_dir: str | Path | None = None,
 ) -> BehaviorCloningResult:
     """跑最多 `epochs` 轮交叉熵训练, 验证集早停并返回评估结果。
 
@@ -513,11 +542,41 @@ def train_model(
         train_indices = np.arange(dataset.samples, dtype=np.int64)
 
     tracker = _ValidationTracker(patience, early_stopping_min_delta)
+    checkpoint_path = Path(checkpoint_dir) / CHECKPOINT_FILE if checkpoint_dir else None
+    progress_path = Path(checkpoint_dir) / PROGRESS_FILE if checkpoint_dir else None
+    best_path = Path(checkpoint_dir) / BEST_FILE if checkpoint_dir else None
+    start_epoch = 0
+    if checkpoint_path is not None and progress_path is not None:
+        if resume:
+            if not progress_path.is_file():
+                raise ValueError(f"没有可续训的进度记录：{progress_path};请先重跑本阶段")
+            if not checkpoint_path.is_file():
+                raise ValueError(f"没有可续训的检查点：{checkpoint_path};请先重跑本阶段")
+            model_state, optimizer_state, start_epoch, _ = load_checkpoint(
+                checkpoint_path, full_coverage=False
+            )
+            model.update(mlx_utils.tree_unflatten(list(model_state.items())), strict=True)
+            optimizer.state = optimizer_state
+            saved = json.loads(progress_path.read_text(encoding="utf-8"))
+            initial_accuracy = float(saved.get("initial_accuracy", initial_accuracy))
+            initial_loss = float(saved.get("initial_loss", initial_loss))
+            tracker.best_accuracy = float(saved.get("best_accuracy", -1.0))
+            tracker.best_epoch = int(saved.get("best_epoch", 0))
+            tracker.counter = int(saved.get("counter", 0))
+            tracker.triggered = bool(saved.get("triggered", False))
+            if best_path is not None and best_path.is_file():
+                best_state, _, _, _ = load_checkpoint(best_path, full_coverage=False)
+                tracker.best_weights = mlx_utils.tree_unflatten(list(best_state.items()))
+        elif checkpoint_path.exists() or progress_path.exists():
+            raise ValueError(
+                f"产物目录已有检查点({checkpoint_path});要续训请加 --resume,或先清理该目录"
+            )
+
     handle = _open_log(log_path)
-    print(f"进度[行为克隆]：0/{epochs} 轮", flush=True)
-    completed_epochs = 0
+    print(f"进度[行为克隆]：{start_epoch}/{epochs} 轮", flush=True)
+    completed_epochs = start_epoch
     try:
-        for epoch in range(epochs):
+        for epoch in range(start_epoch, epochs) if not tracker.triggered else ():
             order = rng.permutation(train_indices.size)
             for start in range(0, int(train_indices.size), batch_size):
                 batch = [
@@ -540,7 +599,7 @@ def train_model(
                 epoch_loss = 0.0
             print(
                 f"进度[行为克隆]：{epoch + 1}/{epochs} 轮"
-                f"（loss={epoch_loss:.6f}，val_accuracy={epoch_accuracy:.4f}）",
+                f"(loss={epoch_loss:.6f},val_accuracy={epoch_accuracy:.4f})",
                 flush=True,
             )
             if handle is not None:
@@ -557,6 +616,22 @@ def train_model(
                 )
                 handle.flush()
 
+            if checkpoint_path is not None:
+                save_checkpoint(
+                    model,
+                    optimizer,
+                    step=completed_epochs,
+                    metadata={},
+                    path=checkpoint_path,
+                )
+            if progress_path is not None:
+                _write_bc_progress(
+                    progress_path,
+                    completed_epochs,
+                    initial_accuracy,
+                    initial_loss,
+                    tracker,
+                )
             if val_indices.size == 0:
                 continue
             if (epoch + 1) % eval_interval != 0 and epoch + 1 != epochs:
@@ -573,7 +648,29 @@ def train_model(
                     + "\n"
                 )
                 handle.flush()
-            if tracker.update(epoch_accuracy, epoch + 1, model):
+            improved = tracker.update(epoch_accuracy, epoch + 1, model)
+            if (
+                checkpoint_path is not None
+                and best_path is not None
+                and tracker.best_epoch == epoch + 1
+                and tracker.best_weights is not None
+            ):
+                save_checkpoint(
+                    model,
+                    optimizer,
+                    step=tracker.best_epoch,
+                    metadata={},
+                    path=best_path,
+                )
+            if progress_path is not None:
+                _write_bc_progress(
+                    progress_path,
+                    completed_epochs,
+                    initial_accuracy,
+                    initial_loss,
+                    tracker,
+                )
+            if improved:
                 tracker.restore(model)
                 if handle is not None:
                     handle.write(
@@ -593,9 +690,8 @@ def train_model(
         if handle is not None:
             handle.close()
 
-    # 计划 2.2 要求最终模型是最佳验证权重; 未触发早停时同样恢复。
-    if not tracker.triggered:
-        tracker.restore(model)
+    # 计划 2.2 要求最终模型是最佳验证权重;续训结束后同样恢复。
+    tracker.restore(model)
 
     final_metrics = evaluate_with_kind_accuracy(model, dataset)
     validation_metrics = (
@@ -603,6 +699,10 @@ def train_model(
         if val_indices.size > 0
         else final_metrics
     )
+    if checkpoint_dir is not None:
+        for leftover in (checkpoint_path, progress_path, best_path):
+            if leftover is not None:
+                leftover.unlink(missing_ok=True)
     return BehaviorCloningResult(
         epochs=completed_epochs,
         samples=dataset.samples,
@@ -749,6 +849,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DEFAULT_MAX_DEMOS_BYTES // (1024 * 1024),
         help="演示文件体积上限(MB); 默认 512",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="从 out 目录的检查点与进度记录续训,补满剩余 epoch",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -773,6 +878,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             lr=args.lr,
             seed=args.seed,
             log_path=out / METRICS_FILE,
+            resume=args.resume,
+            checkpoint_dir=out,
         )
         save_deploy(model, init_metadata, dataset, out, result)
         write_summary(config, dataset, out, result)

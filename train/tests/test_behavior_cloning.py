@@ -777,3 +777,77 @@ def test_evaluate_accuracy_matches_per_sample_argmax_with_mixed_candidate_counts
     accuracy, _ = evaluate(model, dataset)
 
     assert accuracy == pytest.approx(expected)
+
+
+def test_resume_continues_from_checkpoint_and_reaches_total_epochs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """行为克隆中断后续训：从已完成 epoch 继续,结束时清理临时检查点。"""
+    import train.behavior_cloning as behavior_cloning
+
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    out = tmp_path / "out"
+    out.mkdir()
+    _write_init(init)
+    _write_demos(demos, count=16, kinds=(1, 1, 1, 1))
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+    real_save = behavior_cloning.save_checkpoint
+    calls = {"n": 0}
+
+    def flaky_save(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("模拟中断")
+        return real_save(*args, **kwargs)
+
+    monkeypatch.setattr(behavior_cloning, "save_checkpoint", flaky_save)
+    with pytest.raises(RuntimeError):
+        behavior_cloning.train_model(
+            model,
+            dataset,
+            epochs=4,
+            batch_size=8,
+            eval_interval=1,
+            patience=10,
+            checkpoint_dir=out,
+        )
+    assert (out / "checkpoint.safetensors").is_file()
+    assert (out / "progress.json").is_file()
+
+    monkeypatch.setattr(behavior_cloning, "save_checkpoint", real_save)
+    resumed_model, _, _ = load_init(init)
+    result = behavior_cloning.train_model(
+        resumed_model,
+        dataset,
+        epochs=4,
+        batch_size=8,
+        eval_interval=1,
+        patience=10,
+        resume=True,
+        checkpoint_dir=out,
+    )
+    assert result.epochs == 4
+    assert not (out / "checkpoint.safetensors").exists()
+    assert not (out / "progress.json").exists()
+
+
+def test_resume_without_progress_record_errors(tmp_path: Path) -> None:
+    init = tmp_path / "init.safetensors"
+    demos = tmp_path / "demos.bin"
+    out = tmp_path / "out"
+    out.mkdir()
+    _write_init(init)
+    _write_demos(demos, count=8)
+    dataset = load_demos(demos)
+    model, _, _ = load_init(init)
+    with pytest.raises(ValueError, match="没有可续训的进度记录"):
+        train_model(
+            model,
+            dataset,
+            epochs=2,
+            batch_size=8,
+            checkpoint_dir=out,
+            resume=True,
+        )

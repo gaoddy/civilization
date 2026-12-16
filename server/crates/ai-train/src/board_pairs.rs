@@ -17,7 +17,8 @@ use rule_engine::engine::Engine;
 use rule_engine::intent::Intent;
 use rule_engine::playstyles;
 use rule_engine::rng::{RngStreams, seed_from_u64};
-use rule_engine::state::{GameState, MinionInstance, Seat};
+use rule_engine::state::{GameState, MinionInstance, MinionStats, Seat};
+use serde::{Deserialize, Serialize};
 use sim::{HeuristicPolicy, TurnPolicy};
 
 use crate::env::PLAYER_COUNT;
@@ -49,6 +50,65 @@ pub struct BoardPair {
     pub a_wins: bool,
 }
 
+/// 棋盘样本的持久化形态：与 `pairs.jsonl` 的样本字段一致，供分批续跑落盘。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SampleRecord {
+    pub hero: String,
+    pub playstyles: u16,
+    pub turn: u8,
+    pub board: Vec<MinionRecord>,
+}
+
+/// 随从的持久化形态。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MinionRecord {
+    pub card: String,
+    pub golden: bool,
+    pub attack: i32,
+    pub health: i32,
+}
+
+impl SampleRecord {
+    pub fn from_sample(sample: &BoardSample) -> Self {
+        Self {
+            hero: sample.hero.clone(),
+            playstyles: sample.playstyles,
+            turn: sample.turn,
+            board: sample
+                .board
+                .iter()
+                .map(|minion| MinionRecord {
+                    card: minion.card_id.clone(),
+                    golden: minion.golden,
+                    attack: minion.attack(),
+                    health: minion.health(),
+                })
+                .collect(),
+        }
+    }
+
+    /// 还原样本；随从用卡表新建后覆盖攻击与生命，与 `read_pairs` 同口径。
+    pub fn into_sample(self, catalog: &Catalog, next_id: &mut u64) -> BoardSample {
+        let board = self
+            .board
+            .into_iter()
+            .map(|minion| {
+                let mut instance =
+                    MinionInstance::new(catalog, *next_id, &minion.card, minion.golden);
+                *next_id += 1;
+                instance.stats = MinionStats::new(minion.attack, minion.health);
+                instance
+            })
+            .collect();
+        BoardSample {
+            hero: self.hero,
+            playstyles: self.playstyles,
+            turn: self.turn,
+            board,
+        }
+    }
+}
+
 /// 第 `pair_index` 对的随机种子；训练侧重新模拟同标签时使用同一推导。
 pub fn pair_seed(seed: u64, pair_index: usize) -> u64 {
     seed ^ (pair_index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
@@ -62,7 +122,7 @@ pub fn generate_pairs(catalog: &Catalog, games: usize, seed: u64) -> Vec<BoardPa
 }
 
 /// 默认采样线程数：`available_parallelism()`，取不到时 1。
-fn default_threads() -> usize {
+pub fn default_threads() -> usize {
     std::thread::available_parallelism()
         .map(std::num::NonZeroUsize::get)
         .unwrap_or(1)
@@ -79,8 +139,14 @@ fn generate_pairs_sharded(
     seed: u64,
     threads: usize,
 ) -> Vec<BoardPair> {
-    let mut pool = sample_pool(catalog, games, seed, threads);
+    let pool = sample_games(catalog, seed, 0, games, threads);
+    pair_pool(catalog, seed, pool)
+}
 
+/// 把棋盘池洗牌并两两配对，返回带胜负标签的棋盘对。
+///
+/// 与采样分开，供分批续跑在收齐全部批次后按同一随机流收尾。
+pub fn pair_pool(catalog: &Catalog, seed: u64, mut pool: Vec<BoardSample>) -> Vec<BoardPair> {
     let mut rng = RandomPolicy::new(seed ^ 0xC0FF_EE00_1234_5678);
     for index in (1..pool.len()).rev() {
         let pick = rng.below((index + 1) as u64) as usize;
@@ -109,8 +175,17 @@ fn generate_pairs_sharded(
     pairs
 }
 
-/// 按 `game % threads` 分片并行采样棋盘，各片结果按 `game` 升序合并回一个棋盘池。
-fn sample_pool(catalog: &Catalog, games: usize, seed: u64, threads: usize) -> Vec<BoardSample> {
+/// 采样第 `start..end` 局（按局号升序）的棋盘样本，等价于整段采样的连续子集。
+///
+/// 按 `game % threads` 分片并行，各片按 `game` 升序合并；结果与线程数无关。
+pub fn sample_games(
+    catalog: &Catalog,
+    seed: u64,
+    start: usize,
+    end: usize,
+    threads: usize,
+) -> Vec<BoardSample> {
+    let games = end.saturating_sub(start);
     let threads = threads.max(1).min(games.max(1));
     let shard_games: Vec<Vec<Vec<BoardSample>>> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads)
@@ -120,7 +195,7 @@ fn sample_pool(catalog: &Catalog, games: usize, seed: u64, threads: usize) -> Ve
                     let mut games_samples = Vec::new();
                     let mut game = shard;
                     while game < games {
-                        games_samples.push(sample_game(catalog, &mut engine, seed, game));
+                        games_samples.push(sample_game(catalog, &mut engine, seed, start + game));
                         game += threads;
                     }
                     games_samples
@@ -142,11 +217,7 @@ fn sample_pool(catalog: &Catalog, games: usize, seed: u64, threads: usize) -> Ve
             slots[shard + offset * threads] = samples;
         }
     }
-    let mut pool = Vec::new();
-    for samples in slots {
-        pool.extend(samples);
-    }
-    pool
+    slots.into_iter().flatten().collect()
 }
 
 /// 跑一局启发式对局，采样该局全部存活座位在快照回合的棋盘并加扰动副本。

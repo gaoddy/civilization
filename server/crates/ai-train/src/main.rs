@@ -8,7 +8,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use ai_train::DATA_SCHEMA_VERSION;
-use ai_train::board_pairs::{BoardPair, BoardSample, generate_pairs};
+use ai_train::board_pairs::{BoardPair, BoardSample};
 use rule_engine::data::Catalog;
 use serde::Serialize;
 
@@ -39,8 +39,8 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
-      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--resume] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
+      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--resume] [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -396,13 +396,22 @@ fn parse_config(text: &str) -> Result<FileConfig, String> {
 }
 
 fn board_pairs(args: &[String]) -> Result<(), String> {
+    use ai_train::pairs_batches::{
+        PAIRS_BATCH_GAMES, PairsProgress, clear, load_batches, read_progress, write_batch,
+        write_progress,
+    };
     let mut out = None;
     let mut obs_out = None;
     let mut games = 7500usize;
     let mut seed = 0u64;
     let mut ablate = false;
+    let mut resume = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
+        if flag == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = iter
             .next()
             .ok_or_else(|| format!("{flag} 缺少取值"))?
@@ -429,9 +438,71 @@ fn board_pairs(args: &[String]) -> Result<(), String> {
         Some(value) => PathBuf::from(value),
         None => default_obs_path(&out),
     };
+    let dir = out
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
+    fs::create_dir_all(&dir).map_err(|error| format!("创建目录失败：{error}"))?;
+    let total_batches = games.div_ceil(PAIRS_BATCH_GAMES);
     let catalog = catalog();
-    ai_train::progress::print_progress("棋盘对", 0, games, "局", Some("采样与配对中"));
-    let pairs = generate_pairs(&catalog, games, seed);
+
+    let mut samples: Vec<BoardSample> = Vec::new();
+    let mut done_batches = 0usize;
+    if resume {
+        let progress = read_progress(&dir)?.ok_or_else(|| {
+            format!(
+                "没有可续训的进度记录（{}）；请先清理或去掉 --resume 重跑",
+                dir.join(ai_train::pairs_batches::PROGRESS_FILE).display()
+            )
+        })?;
+        if progress.games != games || progress.seed != seed {
+            return Err(format!(
+                "进度记录参数（games={}、seed={}）与本次（games={games}、seed={seed}）不一致",
+                progress.games, progress.seed
+            ));
+        }
+        if progress.batches_done > total_batches {
+            return Err(format!(
+                "进度记录已完成 {} 批，超过总批数 {total_batches}",
+                progress.batches_done
+            ));
+        }
+        samples = load_batches(&dir, &catalog, &progress)?;
+        done_batches = progress.batches_done;
+    } else {
+        if read_progress(&dir)?.is_some() {
+            return Err(format!(
+                "产物目录已有采样进度（{}）；要续跑请加 --resume，或先清理该目录",
+                dir.join(ai_train::pairs_batches::PROGRESS_FILE).display()
+            ));
+        }
+        clear(&dir);
+    }
+
+    let threads = ai_train::board_pairs::default_threads();
+    for batch in done_batches..total_batches {
+        let start = batch * PAIRS_BATCH_GAMES;
+        let end = (start + PAIRS_BATCH_GAMES).min(games);
+        let batch_samples =
+            ai_train::board_pairs::sample_games(&catalog, seed, start, end, threads);
+        write_batch(&dir, batch, &batch_samples)?;
+        samples.extend(batch_samples);
+        write_progress(
+            &dir,
+            &PairsProgress {
+                schema: 1,
+                games,
+                seed,
+                batches_done: batch + 1,
+            },
+        )?;
+        ai_train::progress::print_progress("棋盘对", end, games, "局", Some("采样中"));
+    }
+    if done_batches == total_batches && total_batches > 0 {
+        ai_train::progress::print_progress("棋盘对", games, games, "局", Some("采样完成"));
+    }
+    let pairs = ai_train::board_pairs::pair_pool(&catalog, seed, samples);
     ai_train::progress::print_progress(
         "棋盘对",
         games,
@@ -439,7 +510,9 @@ fn board_pairs(args: &[String]) -> Result<(), String> {
         "局",
         Some(&format!("配对 {} 对，写入观测", pairs.len())),
     );
-    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
+    write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)?;
+    clear(&dir);
+    Ok(())
 }
 
 /// 配合对照数据：同一棋盘只改一处，标签是引擎结算出的胜率差。
@@ -758,8 +831,9 @@ fn board_value_python_args(
     data_dir: &Path,
     out_dir: &Path,
     cfg: &ai_train::board_value::BoardValueConfig,
+    resume: bool,
 ) -> Vec<String> {
-    vec![
+    let mut args = vec![
         "-m".to_string(),
         "train.board_value".to_string(),
         "--data".to_string(),
@@ -778,7 +852,11 @@ fn board_value_python_args(
         cfg.weight_decay.to_string(),
         "--held-out".to_string(),
         cfg.held_out.to_string(),
-    ]
+    ];
+    if resume {
+        args.push("--resume".to_string());
+    }
+    args
 }
 
 /// 目录内容哈希：FNV-1a 覆盖卡牌、英雄与技能 id。
@@ -794,8 +872,13 @@ fn board_value(args: &[String]) -> Result<(), String> {
     let mut seed = 0u64;
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
+    let mut resume = false;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
+        if flag == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = iter
             .next()
             .ok_or_else(|| format!("{flag} 缺少取值"))?
@@ -842,9 +925,26 @@ fn board_value(args: &[String]) -> Result<(), String> {
         ..BoardValueConfig::default()
     };
 
+    let checkpoint_path = out_dir.join("checkpoint.safetensors");
+    let progress_path = out_dir.join("progress.json");
+    if resume {
+        if !progress_path.is_file() || !checkpoint_path.is_file() {
+            return Err(format!(
+                "没有可续训的检查点或进度记录（{}、{}）；请先重跑本阶段",
+                checkpoint_path.display(),
+                progress_path.display()
+            ));
+        }
+    } else if checkpoint_path.exists() || progress_path.exists() {
+        return Err(format!(
+            "产物目录已有检查点（{}）；要续训请加 --resume，或先清理该目录",
+            checkpoint_path.display()
+        ));
+    }
+
     // 监督训练由 Python/MLX 承担；Rust 只读回产物做留出集校准与 manifest。
     let python = ai_train::bridge::python_interpreter();
-    let python_args = board_value_python_args(&data_dir, &out_dir, &cfg);
+    let python_args = board_value_python_args(&data_dir, &out_dir, &cfg, resume);
     let status = std::process::Command::new(&python)
         .args(&python_args)
         .env("PYTHONPATH", &root)
@@ -2638,6 +2738,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut run_id: Option<String> = None;
     let mut parent: Option<String> = None;
     let mut ablate = false;
+    let mut resume = false;
     // 评测最优检查点的复制目标；供全链把快照里最优的一份固定到标准路径。
     let mut copy_best: Option<std::path::PathBuf> = None;
     // 逐局明细输出；供训练管理服务端统计英雄名次与冠军阵容。
@@ -2646,6 +2747,10 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut explicit_checkpoints: Vec<std::path::PathBuf> = Vec::new();
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
+        if flag == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = iter
             .next()
             .ok_or_else(|| format!("{flag} 缺少取值"))?
@@ -2718,6 +2823,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     }
 
     let catalog = catalog();
+    let anchor_specs_key = anchor_specs.clone();
     let mut league = League::new(0, 0);
     let mut anchors = Vec::new();
     for spec in anchor_specs {
@@ -2766,8 +2872,56 @@ fn eval(args: &[String]) -> Result<(), String> {
         return Err(format!("{} 下没有检查点", dir.display()));
     }
 
-    let mut rows = Vec::new();
-    let mut best: Option<(f32, std::path::PathBuf)> = None;
+    let signature = serde_json::json!({
+        "seeds": seeds,
+        "learner_seats": learner_seats,
+        "anchors": anchor_specs_key,
+        "decode": decode_name,
+        "top_k": top_k,
+        "simulations": simulations,
+        "end_turn_penalty": end_turn_penalty,
+        "compare_decode": compare_decode_name,
+        "ablate_features": ablate,
+        "checkpoints": checkpoints.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
+    });
+    let progress_path = dir.join("eval-progress.json");
+    let mut completed: std::collections::BTreeMap<String, serde_json::Value> =
+        std::collections::BTreeMap::new();
+    if resume {
+        let text = fs::read_to_string(&progress_path).map_err(|error| {
+            format!(
+                "没有可续训的评测进度 {}：{error}；请先清理或去掉 --resume 重跑",
+                progress_path.display()
+            )
+        })?;
+        let saved: EvalStageProgress =
+            serde_json::from_str(&text).map_err(|error| format!("评测进度损坏：{error}"))?;
+        if saved.signature != signature {
+            return Err(format!(
+                "评测进度 {} 的参数与本次不一致；请选择重跑本阶段",
+                progress_path.display()
+            ));
+        }
+        for row in saved.rows {
+            if let Some(path) = row.get("path").and_then(|value| value.as_str()) {
+                completed.insert(path.to_string(), row);
+            }
+        }
+        if let Some(detail_path) = detail_out.as_ref() {
+            let keep: std::collections::BTreeSet<String> = completed
+                .keys()
+                .map(|key| checkpoint_label(Path::new(key)))
+                .collect();
+            trim_eval_details(detail_path, &keep)?;
+        }
+    } else if progress_path.exists() {
+        return Err(format!(
+            "评测目录已有进度 {}；要续跑请加 --resume，或先清理该目录",
+            progress_path.display()
+        ));
+    }
+
+    let mut rows: Vec<serde_json::Value> = Vec::new();
     // 每完成 10% 或每 200 局打一行；打印留在 CLI 层，评测函数本身不写 stderr。
     let progress_interval = progress_stride(seeds);
     let progress = |event: EvalProgress<'_>| {
@@ -2784,7 +2938,14 @@ fn eval(args: &[String]) -> Result<(), String> {
     };
     // 每个检查点开始时打一行 0 进度，避免复用上一阶段同标签的旧进度行。
     ai_train::progress::print_progress("评测", 0, seeds, "局", None);
-    for path in checkpoints {
+    for path in &checkpoints {
+        let path = path.clone();
+        let path_key = path.display().to_string();
+        if let Some(row) = completed.get(&path_key) {
+            println!("{}：已完成，跳过评测（续跑）", path_key);
+            rows.push(row.clone());
+            continue;
+        }
         let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
         let cfg = EvalConfig {
             // 与训练种子池（0..100_000）不相交，避免在训练过的种子上评测。
@@ -2873,13 +3034,6 @@ fn eval(args: &[String]) -> Result<(), String> {
             }
             None => None,
         };
-        let better = best
-            .as_ref()
-            .map(|(mean, _)| report.mean_placement < *mean)
-            .unwrap_or(true);
-        if better {
-            best = Some((report.mean_placement, path.clone()));
-        }
         let mut row = serde_json::json!({
             "path": path.display().to_string(),
             "report": report,
@@ -2890,13 +3044,37 @@ fn eval(args: &[String]) -> Result<(), String> {
                 "report": alt,
             });
         }
+        completed.insert(path_key, row.clone());
+        let saved_rows: Vec<serde_json::Value> = checkpoints
+            .iter()
+            .filter_map(|item| completed.get(&item.display().to_string()).cloned())
+            .collect();
+        write_eval_progress(
+            &progress_path,
+            &EvalStageProgress {
+                schema: 1,
+                signature: signature.clone(),
+                rows: saved_rows,
+            },
+        )?;
         rows.push(row);
     }
 
-    let best_path = best
-        .as_ref()
-        .map(|(_, path)| path.clone())
-        .expect("至少一个检查点");
+    let best_path = rows
+        .iter()
+        .min_by(|left, right| {
+            let left = left["report"]["mean_placement"]
+                .as_f64()
+                .unwrap_or(f64::MAX);
+            let right = right["report"]["mean_placement"]
+                .as_f64()
+                .unwrap_or(f64::MAX);
+            left.partial_cmp(&right)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .and_then(|row| row["path"].as_str())
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| "评测结果为空，无法选出最佳检查点".to_string())?;
     let version = strategy_version(run_id, parent, EVAL_SEED_BASE);
     let summary = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -2931,7 +3109,51 @@ fn eval(args: &[String]) -> Result<(), String> {
             println!("最佳检查点已复制到 {}", dest.display());
         }
     }
+    let _ = fs::remove_file(&progress_path);
     Ok(())
+}
+
+/// 评测阶段进度：已完成检查点的结果行与参数签名，供 `eval --resume` 跳过已评检查点。
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct EvalStageProgress {
+    schema: u32,
+    signature: serde_json::Value,
+    rows: Vec<serde_json::Value>,
+}
+
+fn write_eval_progress(path: &Path, progress: &EvalStageProgress) -> Result<(), String> {
+    let text =
+        serde_json::to_string(progress).map_err(|error| format!("序列化评测进度失败：{error}"))?;
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, text).map_err(|error| format!("写入 {} 失败：{error}", tmp.display()))?;
+    fs::rename(&tmp, path).map_err(|error| format!("替换 {} 失败：{error}", path.display()))
+}
+
+/// 续训时删掉未完成检查点写进明细的文件行，避免重评后出现重复局。
+fn trim_eval_details(
+    path: &Path,
+    keep_checkpoints: &std::collections::BTreeSet<String>,
+) -> Result<(), String> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(());
+    };
+    let mut kept = String::new();
+    for line in text.lines() {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let checkpoint = value
+            .get("checkpoint")
+            .and_then(|item| item.as_str())
+            .unwrap_or_default();
+        if keep_checkpoints.contains(checkpoint) {
+            kept.push_str(line);
+            kept.push('\n');
+        }
+    }
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, kept).map_err(|error| format!("写入 {} 失败：{error}", tmp.display()))?;
+    fs::rename(&tmp, path).map_err(|error| format!("替换 {} 失败：{error}", path.display()))
 }
 
 /// 基线夹具权重的固定种子。改动它会让已提交的 `tests/baseline` 夹具失效。
@@ -3185,7 +3407,7 @@ mod tests {
             seed: 3,
             ..ai_train::board_value::BoardValueConfig::default()
         };
-        let args = board_value_python_args(Path::new("data"), Path::new("out"), &cfg);
+        let args = board_value_python_args(Path::new("data"), Path::new("out"), &cfg, false);
         let joined = args.join(" ");
         for expected in [
             "--data data",
@@ -3511,5 +3733,15 @@ mod tests {
         ] {
             assert!(error.contains("--timing"), "{error}");
         }
+    }
+
+    /// 棋盘估值 `--resume` 透传给 Python 训练包；默认不传。
+    #[test]
+    fn board_value_resume_flag_passes_through_to_python() {
+        let cfg = ai_train::board_value::BoardValueConfig::default();
+        let fresh = board_value_python_args(Path::new("/data"), Path::new("/out"), &cfg, false);
+        assert!(!fresh.iter().any(|arg| arg == "--resume"));
+        let resumed = board_value_python_args(Path::new("/data"), Path::new("/out"), &cfg, true);
+        assert!(resumed.iter().any(|arg| arg == "--resume"));
     }
 }

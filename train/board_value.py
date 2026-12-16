@@ -30,6 +30,7 @@ import numpy as np
 import numpy.typing as npt
 from mlx.nn.utils import value_and_grad
 
+from train.checkpoint import load_checkpoint, save_checkpoint
 from train.model import ModelConfig, Policy, save_safetensors
 
 #: 设计固定结构(spec §5.6)。不从 CLI 读取、避免产物形状漂移。
@@ -58,6 +59,11 @@ DEFAULT_HELD_OUT = 0.2
 DEPLOY_FILE = "deploy.safetensors"
 SUMMARY_FILE = "board-value.json"
 METRICS_FILE = "metrics.jsonl"
+CHECKPOINT_FILE = "checkpoint.safetensors"
+BEST_FILE = "best.safetensors"
+PROGRESS_FILE = "progress.json"
+#: 每多少步写一次训练检查点;续跑最多重跑最后这一段。
+CHECKPOINT_EVERY = 500
 
 #: 只更新这些前缀下的张量。其余张量原样导出。
 #: `trunk_norm.*` 让主干归一化层参与训练。
@@ -360,6 +366,23 @@ class EarlyStopping:
             model.update(self.best_weights)
 
 
+def _write_progress(path: Path, steps_done: int, early_stopping: EarlyStopping) -> None:
+    """原子写入进度：早停状态与当前步数,供续跑恢复。"""
+    payload = {
+        "schema": 1,
+        "steps_done": steps_done,
+        "best_loss": None
+        if math.isinf(early_stopping.best_loss)
+        else early_stopping.best_loss,
+        "best_step": early_stopping.best_step,
+        "counter": early_stopping.counter,
+        "triggered": early_stopping.triggered,
+    }
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 # ---------------------------------------------------------------------------
 # 模型与训练
 # ---------------------------------------------------------------------------
@@ -425,6 +448,8 @@ def train_model(
     held_out: float = DEFAULT_HELD_OUT,
     early_stopping_min_delta: float = 1e-4,
     log_path: str | Path | None = None,
+    resume: bool = False,
+    checkpoint_dir: str | Path | None = None,
 ) -> TrainingResult:
     """做 `steps` 次小批量 Bradley-Terry 更新并返回留出集指标。
 
@@ -469,14 +494,64 @@ def train_model(
     # `weight_decay=0` 时与 `Adam` 等价。
     optimizer = optim.AdamW(learning_rate=lr, weight_decay=weight_decay)
     early_stopping = EarlyStopping(patience, early_stopping_min_delta)
+    checkpoint_path = Path(checkpoint_dir) / CHECKPOINT_FILE if checkpoint_dir else None
+    progress_path = Path(checkpoint_dir) / PROGRESS_FILE if checkpoint_dir else None
+    best_path = Path(checkpoint_dir) / BEST_FILE if checkpoint_dir else None
+    start_step = 0
+    expected_weights = _header_int(dataset.header, "weights_version")
+    expected_schema = _header_int(dataset.header, "schema_version")
+    checkpoint_metadata = {
+        "weights_version": str(expected_weights),
+        "schema_version": str(expected_schema),
+    }
+    if checkpoint_path is not None and progress_path is not None:
+        if resume:
+            if not progress_path.is_file():
+                raise ValueError(
+                    f"没有可续训的进度记录：{progress_path};请先重跑本阶段"
+                )
+            if not checkpoint_path.is_file():
+                raise ValueError(
+                    f"没有可续训的检查点：{checkpoint_path};请先重跑本阶段"
+                )
+            model_state, optimizer_state, start_step, _ = load_checkpoint(
+                checkpoint_path,
+                expected_weights_version=expected_weights,
+                expected_schema_version=expected_schema,
+                full_coverage=False,
+            )
+            model.update(mlx_utils.tree_unflatten(list(model_state.items())), strict=True)
+            optimizer.state = optimizer_state
+            saved = json.loads(progress_path.read_text(encoding="utf-8"))
+            best_loss = saved.get("best_loss")
+            early_stopping.best_loss = (
+                float("inf") if best_loss is None else float(best_loss)
+            )
+            early_stopping.best_step = int(saved.get("best_step", 0))
+            early_stopping.counter = int(saved.get("counter", 0))
+            early_stopping.triggered = bool(saved.get("triggered", False))
+            if best_path is not None and best_path.is_file():
+                best_state, _, _, _ = load_checkpoint(
+                    best_path,
+                    expected_weights_version=expected_weights,
+                    expected_schema_version=expected_schema,
+                    full_coverage=False,
+                )
+                early_stopping.best_weights = mlx_utils.tree_unflatten(
+                    list(best_state.items())
+                )
+        elif checkpoint_path.exists() or progress_path.exists():
+            raise ValueError(
+                f"产物目录已有检查点({checkpoint_path});要续训请加 --resume,或先清理该目录"
+            )
 
     handle = _open_log(log_path)
-    print(f"进度[棋盘估值]：0/{steps} 步", flush=True)
+    print(f"进度[棋盘估值]：{start_step}/{steps} 步", flush=True)
     final_loss = float("nan")
     final_held_out_loss = float("nan")
-    actual_steps = 0
+    actual_steps = start_step
     try:
-        for step in range(steps):
+        for step in range(start_step, steps) if not early_stopping.triggered else ():
             picked = rng.integers(
                 0, train_indices.size, size=min(batch_size, train_indices.size)
             )
@@ -499,9 +574,26 @@ def train_model(
                     {"kind": "step", "step": step + 1, "loss": final_loss},
                 )
                 print(
-                    f"进度[棋盘估值]：{step + 1}/{steps} 步（loss={final_loss:.6f}）",
+                    f"进度[棋盘估值]：{step + 1}/{steps} 步(loss={final_loss:.6f})",
                     flush=True,
                 )
+
+            if (
+                checkpoint_path is not None
+                and progress_path is not None
+                and (
+                    (step + 1) % CHECKPOINT_EVERY == 0
+                    or (step + 1) % eval_interval == 0
+                )
+            ):
+                save_checkpoint(
+                    model,
+                    optimizer,
+                    step=step + 1,
+                    metadata=checkpoint_metadata,
+                    path=checkpoint_path,
+                )
+                _write_progress(progress_path, step + 1, early_stopping)
 
             # 早停只在分层 held-out 上评估; 数据太少没有留出集时跳过。
             if held_indices.size == 0:
@@ -518,7 +610,20 @@ def train_model(
                         "held_out_loss": final_held_out_loss,
                     },
                 )
-            if early_stopping.step(final_held_out_loss, model, step + 1):
+            improved = early_stopping.step(final_held_out_loss, model, step + 1)
+            if (
+                checkpoint_path is not None
+                and best_path is not None
+                and early_stopping.best_step == step + 1
+            ):
+                save_checkpoint(
+                    model,
+                    optimizer,
+                    step=early_stopping.best_step,
+                    metadata=checkpoint_metadata,
+                    path=best_path,
+                )
+            if improved:
                 _write_log(
                     handle,
                     {
@@ -532,23 +637,29 @@ def train_model(
                 final_held_out_loss = early_stopping.best_loss
                 print(
                     f"进度[棋盘估值]：{step + 1}/{steps} 步"
-                    f"（早停，best_step={early_stopping.best_step}，"
-                    f"held_out_loss={final_held_out_loss:.6f}）",
+                    f"(早停,best_step={early_stopping.best_step},"
+                    f"held_out_loss={final_held_out_loss:.6f})",
                     flush=True,
                 )
                 break
+        if checkpoint_path is not None and progress_path is not None:
+            _write_progress(progress_path, actual_steps, early_stopping)
     finally:
         if handle is not None:
             handle.close()
 
-    # 计划 1.2 要求最终产物是 held-out 最优点; 未触发早停时同样恢复最佳步。
-    if not early_stopping.triggered and early_stopping.best_weights is not None:
+    # 计划 1.2 要求最终产物是 held-out 最优点; 续训前已早停时同样恢复最佳步。
+    if early_stopping.best_weights is not None:
         early_stopping.restore_best(model)
         final_held_out_loss = early_stopping.best_loss
     if not math.isfinite(final_held_out_loss):
         final_held_out_loss = final_loss
     probabilities = pair_probabilities(model, dataset, held_indices)
     held_labels = labels[held_indices]
+    if checkpoint_dir is not None:
+        for leftover in (checkpoint_path, progress_path, best_path):
+            if leftover is not None:
+                leftover.unlink(missing_ok=True)
     return TrainingResult(
         steps=actual_steps,
         brier=brier(probabilities, held_labels),
@@ -716,6 +827,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DEFAULT_HELD_OUT,
         help="分层留出比例, 用于早停与 Brier/ECE (默认 0.2)",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="从 out 目录的检查点与进度记录续训,补满剩余步数",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -736,6 +852,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             patience=args.patience,
             held_out=args.held_out,
             log_path=out / METRICS_FILE,
+            resume=args.resume,
+            checkpoint_dir=out,
         )
         save_deploy(model, dataset.header, out, result)
         write_summary(dataset.header, out, result)

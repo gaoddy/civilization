@@ -16,6 +16,7 @@ pub struct BehaviorCloningArgs {
     pub epochs: Option<u32>,
     pub seed: Option<u64>,
     pub max_demos_mb: Option<u64>,
+    pub resume: bool,
 }
 
 impl BehaviorCloningArgs {
@@ -45,6 +46,7 @@ impl BehaviorCloningArgs {
                 "--max-demos-mb" => {
                     parsed.max_demos_mb = Some(parse_int(args, &mut index, flag)?);
                 }
+                "--resume" => parsed.resume = true,
                 other => return Err(format!("未知参数：{other}")),
             }
         }
@@ -78,6 +80,9 @@ impl BehaviorCloningArgs {
         if let Some(limit) = self.max_demos_mb {
             args.push("--max-demos-mb".to_string());
             args.push(limit.to_string());
+        }
+        if self.resume {
+            args.push("--resume".to_string());
         }
         args
     }
@@ -128,4 +133,30 @@ fn repo_root() -> PathBuf {
         .nth(3)
         .expect("仓库根应存在")
         .to_path_buf()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `--resume` 透传给 Python 训练包；默认不传。
+    #[test]
+    fn resume_flag_passes_through_to_python() {
+        let cli: Vec<String> = vec![
+            "--demos".to_string(),
+            "a.bin".to_string(),
+            "--init".to_string(),
+            "init.safetensors".to_string(),
+            "--out".to_string(),
+            "out".to_string(),
+        ];
+        let fresh = BehaviorCloningArgs::parse(&cli).expect("解析");
+        assert!(!fresh.python_args().iter().any(|arg| arg == "--resume"));
+
+        let mut resumed = cli;
+        resumed.push("--resume".to_string());
+        let parsed = BehaviorCloningArgs::parse(&resumed).expect("解析");
+        assert!(parsed.resume);
+        assert!(parsed.python_args().iter().any(|arg| arg == "--resume"));
+    }
 }

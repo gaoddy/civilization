@@ -106,6 +106,7 @@ def load_checkpoint(
     *,
     expected_weights_version: int = WEIGHTS_VERSION,
     expected_schema_version: int = SCHEMA_VERSION,
+    full_coverage: bool = True,
 ) -> tuple[dict[str, mx.array], dict[str, Any], int, dict[str, str]]:
     """读取检查点,返回 `(model_state, optimizer_state, step, metadata)`。
 
@@ -114,6 +115,9 @@ def load_checkpoint(
     - `optimizer_state` 是嵌套状态树,可直接赋给 `optimizer.state`(含
       ``step`` / ``learning_rate`` 与各参数的 ``m`` / ``v``)。
     - `metadata` 是除 ``step`` 外的全部字符串 metadata,含版本键。
+    - `full_coverage=False` 允许只训练部分张量(如棋盘估值的价值头或行为克隆的
+      动作头)时检查点只含可训练参数的优化器状态;此时跳过「每个模型参数都有动量」
+      的完整性校验,仍校验未知优化器张量与非有限值。
 
     版本不符、缺版本键、缺张量、未知前缀或非有限值都抛 `ValueError`。
     """
@@ -144,7 +148,7 @@ def load_checkpoint(
                     f"检查点张量 {key!r} 缺少 {MODEL_PREFIX!r} / {OPTIMIZER_PREFIX!r} 前缀"
                 )
 
-    _validate_tree(model_state, optimizer_state)
+    _validate_tree(model_state, optimizer_state, full_coverage=full_coverage)
     restored_optimizer = cast(
         dict[str, Any],
         mlx_utils.tree_unflatten(list(optimizer_state.items())),
@@ -209,7 +213,10 @@ def _reject_non_finite(name: str, array: np.ndarray) -> None:
 
 
 def _validate_tree(
-    model_state: Mapping[str, mx.array], optimizer_state: Mapping[str, mx.array]
+    model_state: Mapping[str, mx.array],
+    optimizer_state: Mapping[str, mx.array],
+    *,
+    full_coverage: bool = True,
 ) -> None:
     """检查模型/优化器张量的结构一致性(AdamW 状态时做双向覆盖校验)。
 
@@ -236,6 +243,8 @@ def _validate_tree(
     missing_model = sorted((momentum | variance) - model_names)
     if missing_model:
         raise ValueError(f"检查点缺少模型张量：{missing_model}")
+    if not full_coverage:
+        return
     missing_momentum = sorted(model_names - momentum)
     missing_variance = sorted(model_names - variance)
     if missing_momentum or missing_variance:

@@ -26,6 +26,7 @@ pub mod game_detail;
 #[cfg(feature = "train")]
 pub mod golden;
 pub mod league;
+pub mod pairs_batches;
 #[cfg(feature = "train")]
 pub mod pairs_dataset;
 #[cfg(feature = "train")]
