@@ -3,8 +3,10 @@
 //! 管理平台服务端（`admin/admin-server`）只负责 REST、卡牌数据与卡面，
 //! 训练编排通过本 crate 的公共接口调用；本 crate 自带命令行入口 `train-orchestrator`。
 
+pub mod api;
 pub mod catalog;
 pub mod cli;
+pub mod client;
 pub mod error;
 pub mod log_tail;
 pub mod model;
@@ -14,6 +16,7 @@ pub mod report;
 pub mod run_dir;
 pub mod stages;
 pub mod stats;
+pub mod supervisor;
 
 pub use crate::error::HubError;
 

@@ -12,11 +12,6 @@ path = "src/lib.rs"
 name = "admin-server"
 path = "src/main.rs"
 
-# 集成测试用的可控 ai-train 替身：真实二进制，不写 shell 脚本。
-[[bin]]
-name = "admin-fake-train"
-path = "tests/support/fake_train.rs"
-
 [dependencies]
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }

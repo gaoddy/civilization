@@ -1,9 +1,9 @@
 //! `admin-server` 命令行入口。
 //!
 //! - `serve`：常驻 REST 服务，默认监听 `127.0.0.1:8790`。
-//! - `run --config <json>`：直接启动一次训练，用于脚本与调试。
+//! - `run --config <json>`：把训练提交给执行管理者后立即返回，用于脚本与调试。
 //!
-//! 训练子进程独立会话运行，本进程退出不影响训练。
+//! 训练由独立常驻的执行管理者（`train-orchestrator serve`）推进，本进程退出不影响训练。
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -119,7 +119,7 @@ async fn run_once(args: &[String]) -> Result<(), String> {
     }
     let config = config.ok_or_else(|| "run 需要 --config <参数 JSON>".to_string())?;
     let summary = train_orchestrator::cli::run_config(repo_root, &config).await?;
-    println!("训练完成：{}", summary.run_id);
+    println!("已提交：{}（分支 {}）", summary.run_id, summary.branch);
     Ok(())
 }
 

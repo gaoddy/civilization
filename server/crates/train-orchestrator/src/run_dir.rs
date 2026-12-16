@@ -35,6 +35,12 @@ impl HubPaths {
         self.repo_root.join("admin/target/release/admin-server")
     }
 
+    /// 执行管理者二进制（`server/` workspace 构建产物）。
+    pub fn train_orchestrator_bin(&self) -> PathBuf {
+        self.repo_root
+            .join("server/target/release/train-orchestrator")
+    }
+
     pub fn python(&self) -> PathBuf {
         self.repo_root.join("output/ai-venv/bin/python")
     }
@@ -90,6 +96,24 @@ impl HubPaths {
 
     pub fn lock_path(&self) -> PathBuf {
         self.state_dir().join("server.lock")
+    }
+
+    /// 执行管理者端点文件：端口、令牌与 PID。
+    pub fn supervisor_endpoint_path(&self) -> PathBuf {
+        self.state_dir().join("supervisor.json")
+    }
+
+    /// 执行管理者单实例锁。
+    pub fn supervisor_lock_path(&self) -> PathBuf {
+        self.state_dir().join("supervisor.lock")
+    }
+
+    /// 执行管理者日志（自动拉起与恢复动作）。
+    pub fn supervisor_log_path(&self) -> PathBuf {
+        self.repo_root
+            .join("output/logs")
+            .join("admin")
+            .join("supervisor.log")
     }
 }
 

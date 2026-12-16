@@ -6,6 +6,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::Hub;
 use crate::error::HubError;
@@ -323,6 +324,194 @@ pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
         }
     }
     Ok(())
+}
+
+/// 执行管理者启动时恢复未完成的 run；返回动作说明（写执行管理者日志）。
+///
+/// - 阶段仍在运行且进程存活：接续监控该进程，退出后收尾并继续后续阶段；
+/// - 进程已退出或阶段尚未开始：自动阶段内续跑，无可用续训进度时回落重跑本阶段；
+/// - 已失败、已取消、已完成或跨卡表指纹的 run 不动。
+pub async fn recover(hub: Arc<Hub>) -> Vec<String> {
+    let mut notes = Vec::new();
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    for (hash, branch) in crate::run_dir::list_catalog_branches(&hub.paths) {
+        if hash != catalog_hash {
+            continue;
+        }
+        for run_id in crate::run_dir::list_run_ids(&hub.paths, &hash, &branch) {
+            match recover_run(&hub, &hash, &branch, &run_id).await {
+                Ok(Some(note)) => notes.push(note),
+                Ok(None) => {}
+                Err(error) => notes.push(format!("run {run_id} 自动恢复失败：{}", error.message())),
+            }
+        }
+    }
+    notes
+}
+
+async fn recover_run(
+    hub: &Arc<Hub>,
+    catalog_hash: &str,
+    branch: &str,
+    run_id: &str,
+) -> Result<Option<String>, HubError> {
+    let Some(meta) = load_meta(&hub.paths, catalog_hash, branch, run_id) else {
+        return Ok(None);
+    };
+    let stages = load_stages(&hub.paths, catalog_hash, branch, run_id);
+    if stages
+        .iter()
+        .any(|stage| matches!(stage.status, StageStatus::Failed | StageStatus::Cancelled))
+    {
+        return Ok(None);
+    }
+    let Some(start) = stages.iter().position(|stage| !stage.status.is_done()) else {
+        return Ok(None);
+    };
+    if hub
+        .active
+        .lock()
+        .map(|active| active.contains(run_id))
+        .unwrap_or(false)
+    {
+        return Ok(None);
+    }
+    let key = STAGE_KEYS[start];
+    let log_path = hub.paths.log_path(branch, run_id);
+    if stages[start].status == StageStatus::Running && crate::process::is_alive(meta.pid) {
+        mark_active(hub, run_id, true);
+        append_log(
+            &log_path,
+            &format!(
+                "=== 自动恢复：接续运行中的阶段 {}（{key}，PID {}） {} ===",
+                stage_name(key),
+                meta.pid,
+                now_string()
+            ),
+        );
+        let watch_hub = hub.clone();
+        let watch_hash = catalog_hash.to_string();
+        let watch_branch = branch.to_string();
+        let watch_run = run_id.to_string();
+        let pid = meta.pid;
+        tokio::spawn(async move {
+            attach_process(watch_hub, watch_hash, watch_branch, watch_run, start, pid).await;
+        });
+        return Ok(Some(format!(
+            "接续监控 run {run_id}（阶段 {key}，PID {}）",
+            meta.pid
+        )));
+    }
+    let (started, note) = auto_resume_stage(hub, run_id).await?;
+    let note = if started {
+        note
+    } else {
+        "已完成全部阶段".to_string()
+    };
+    append_log(
+        &log_path,
+        &format!(
+            "=== 自动恢复：run {run_id} 阶段 {}（{key}）{note} {} ===",
+            stage_name(key),
+            now_string()
+        ),
+    );
+    Ok(Some(format!("自动恢复 run {run_id}：{note}")))
+}
+
+/// 先按阶段内续跑恢复；没有可续进度时回落重跑本阶段，保证链条走到终点。
+async fn auto_resume_stage(hub: &Arc<Hub>, run_id: &str) -> Result<(bool, String), HubError> {
+    match resume(hub.clone(), run_id, Some(ResumeMode::ContinueStage)).await {
+        Ok((_, started, mode)) => Ok((
+            started,
+            if started {
+                format!("阶段内续跑（{}）", mode.as_str())
+            } else {
+                String::new()
+            },
+        )),
+        Err(HubError::InvalidParams(message)) if message.contains("可续训") => {
+            let (_, started, mode) =
+                resume(hub.clone(), run_id, Some(ResumeMode::RestartStage)).await?;
+            Ok((
+                started,
+                format!("无可用续训进度，改为重跑本阶段（{}）", mode.as_str()),
+            ))
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// 挂接重启前已在运行的阶段进程：等它退出后收尾并继续后续阶段。
+#[allow(clippy::too_many_arguments, reason = "挂接监控需要 run 定位与起始阶段")]
+async fn attach_process(
+    hub: Arc<Hub>,
+    catalog_hash: String,
+    branch: String,
+    run_id: String,
+    start: usize,
+    pid: u32,
+) {
+    while crate::process::is_alive(pid) {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let key = STAGE_KEYS[start];
+    let mut state = load_stage(&hub.paths, &catalog_hash, &branch, &run_id, key);
+    let log_path = hub.paths.log_path(&branch, &run_id);
+    if state.status == StageStatus::Cancelled {
+        append_log(
+            &log_path,
+            &format!(
+                "=== 自动恢复：阶段 {}（{key}）已取消 {} ===",
+                stage_name(key),
+                now_string()
+            ),
+        );
+        mark_active(&hub, &run_id, false);
+        return;
+    }
+    let artifacts = check_artifacts(&hub.paths, &catalog_hash, &branch, &run_id, key);
+    if state.status == StageStatus::Running && artifacts.ok {
+        state.status = StageStatus::Done;
+        state.ended_at = Some(now_string());
+        state.artifacts = artifacts;
+        state.note = Some("重启后接续监控，进程已退出且产物齐全".to_string());
+        let _ = save_stage(&hub.paths, &catalog_hash, &branch, &run_id, &state);
+        append_log(
+            &log_path,
+            &format!(
+                "=== 阶段 {}（{key}）结束（重启后接续监控，产物齐全） {} ===",
+                stage_name(key),
+                now_string()
+            ),
+        );
+        run_chain(
+            hub.clone(),
+            catalog_hash,
+            branch,
+            run_id.clone(),
+            start + 1,
+            None,
+        )
+        .await;
+        mark_active(&hub, &run_id, false);
+        return;
+    }
+    mark_active(&hub, &run_id, false);
+    append_log(
+        &log_path,
+        &format!(
+            "=== 自动恢复：阶段 {}（{key}）进程已退出且产物不全，继续补跑 {} ===",
+            stage_name(key),
+            now_string()
+        ),
+    );
+    if let Err(error) = auto_resume_stage(&hub, &run_id).await {
+        append_log(
+            &log_path,
+            &format!("=== 自动恢复失败：{} {} ===", error.message(), now_string()),
+        );
+    }
 }
 
 fn default_run_id() -> String {

@@ -135,9 +135,10 @@ make ai-value-diagnostic # 价值头诊断：固定种子贪心对局，输出�
 make room-review         # 房间服务真实驱动路径复核
 
 # 训练管理（启动、监控、停止、续跑与报告）
-make admin-build           # 构建 admin-server 与 admin-app
+make admin-build           # 构建 admin-server、admin-app 与执行管理者 train-orchestrator
 make admin-server-run      # 本机启动管理平台服务端（默认 127.0.0.1:8790）
-make train-orchestrator-run CONFIG=<参数 JSON>  # 命令行按命名 run 启动训练并等待终态
+make supervisor-run        # 前台启动执行管理者（默认 127.0.0.1:8791；客户端会按需自动拉起）
+make train-orchestrator-run CONFIG=<参数 JSON>  # 命令行向执行管理者提交训练，提交后立即返回
 make admin-app-run         # 启动 macOS 客户端
 make admin-check           # admin/ workspace 的格式、clippy 与测试
 
@@ -193,9 +194,15 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 ### 训练管理
 
-训练编排拆为 `server/crates/train-orchestrator`：run 目录与阶段表、启动/停止/续跑、子进程、统计报告与 `catalog` 指纹都在该 crate，提供库接口与命令行二进制 `train-orchestrator`（`run --config <参数 JSON> [--repo-root]`、`resume --run-id <RUN_ID> [--mode restart-stage|continue-stage] [--repo-root]`，`make train-orchestrator-run CONFIG=<路径>` 为封装）；`admin-server` 只保留 REST、卡牌数据与卡面，依赖该 crate 调用编排，`admin-server run --config` 也复用同一实现。`server/` workspace 成员包含该 crate。
+训练编排位于 `server/crates/train-orchestrator`：run 目录与阶段表、启动/停止/续跑、子进程、统计报告、`catalog` 指纹与**训练任务执行管理**都在该 crate。编排 crate 提供常驻执行管理者 `train-orchestrator serve`（默认监听 `127.0.0.1:8791`，端点 `output/admin/supervisor.json`，单实例锁 `output/admin/supervisor.lock`，日志 `output/logs/admin/supervisor.log`）与命令行二进制 `train-orchestrator`（`serve`、`run --config <参数 JSON> [--repo-root]`、`resume --run-id <RUN_ID> [--mode restart-stage|continue-stage] [--repo-root]`，`make train-orchestrator-run CONFIG=<路径>` 为封装）。
 
-服务端 `admin/target/release/admin-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `ADMIN_TOKEN`）。首次启动生成 32 位令牌写 `output/admin/token`（0600），并写 `output/admin/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `admin-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `admin-server serve`；远程地址只连接、不拉起。
+- **执行责任**：所有训练操作（启动、停止、续跑、删除、进度、日志、报告、复用候选）由执行管理者独占并通过与旧 `admin-server` 相同的训练 REST 接口对外提供；阶段串联的推进任务运行在执行管理者进程内，独立于 `admin-server`、管理端客户端与命令行提交进程，任意客户端退出都不影响训练从第一阶段走到终态。
+- **自动拉起**：`admin-server` 与命令行在发现执行管理者未运行（端点缺失、PID 不在或健康检查失败）时，以独立会话拉起本仓库的 `server/target/release/train-orchestrator serve`，最多等 5 秒就绪；二进制缺失时报错提示先执行 `make admin-build`。同一仓库只允许一个实例（`flock`），并发启动以先取得锁的实例为准。
+- **启动恢复**：执行管理者启动、开始对外服务前扫描当前卡表指纹下未完成的 run（不含已失败或已取消）：阶段仍在运行且 `run-meta.json` 的 PID 存活时接续监控该进程，退出后产物齐全则收尾并继续后续阶段，产物不全则补跑；进程已退出或阶段未开始则自动按阶段内续跑恢复，缺少可续训进度时回落为重跑本阶段。恢复动作写执行管理者日志与对应 run 日志边界行（`=== 自动恢复：… ===`）。执行管理者自身被停止时不终止训练子进程，下次启动按上述流程接上。
+- **`admin-server` 与命令行分工**：`admin-server` 只保留 `GET /api/health`、`/api/cards*`、`/api/skills*` 与认证，训练路由（`/api/runs*`、`/api/reuse-options`）按原方法、路径、查询与请求体转发给执行管理者并原样返回状态码与响应体；命令行 `run`/`resume` 与 `admin-server run --config` 提交给执行管理者后立即返回，不等待终态。
+- `admin-server` 阶段卡片开关、复用来源、参数、续跑模式与「快速诊断」预设逻辑均不变，全部由执行管理者的编排逻辑处理。
+
+服务端 `admin/target/release/admin-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `ADMIN_TOKEN`）。首次启动生成 32 位令牌写 `output/admin/token`（0600），并写 `output/admin/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `admin-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `admin-server serve`；远程地址只连接、不拉起。执行管理者默认沿用同一令牌文件，端点令牌单独记录在 `supervisor.json`。
 
 接口统一要求 `Authorization: Bearer <token>`，写操作另要求 `Content-Type: application/json`：`GET /api/health`、`GET/POST /api/runs`、`GET/DELETE /api/runs/{id}`、`POST /api/runs/{id}/stop|resume`、`GET /api/runs/{id}/report?source=eval|train&role=`、`GET /api/runs/{id}/log?tail=`、`GET /api/runs/{id}/games|heroes|champions|champion-stats|card-stats|economy`。错误体固定为 `{"error": code, "message": ...}`。
 
@@ -233,7 +240,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；metadata 的 `episodes_done` 记录存档时的已完成局数（旧检查点没有该键）。`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
-日志：`output/logs/<分支>/<run>.log`（训练管理服务端；旧 run 回退 `ai-all-<run>.log`）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
+日志：`output/logs/<分支>/<run>.log`（执行管理者；旧 run 回退 `ai-all-<run>.log`）、`output/logs/admin/supervisor.log`（执行管理者自身与自动恢复）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
 ## 8. 线上接入与回退
 
@@ -261,14 +268,14 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`；运行中阶段的进度由详情接口即时计算：教师演示按 `demos-*.bin` 分片计数，其余阶段从日志尾部最后一条对应标签的进度行解析。服务端在每个阶段启动与结束时向日志追加 `=== 阶段 中文名（key）开始/结束 时间 ===` 边界行。训练子命令统一打印进度行 `进度[阶段标签]：已完成/总数 单位（说明）`（如 `进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）`、`进度[八人完整对局]：1200/3000 局（更新 150，名次 4.2，…）`、`进度[评测]：200/2000 局（锚点 heuristic）`）；Python 阶段（棋盘估值、行为克隆）每行 `flush=True`，避免重定向到文件时缓冲不落盘。日志仍写 `output/logs/<分支>/<run>.log`。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
+训练全链由训练任务执行管理者推进：`make admin-server-run` 起本机管理服务，`make admin-app-run` 起 macOS 客户端，客户端在管理页选择 RUN_ID 与各阶段参数后启动；命令行用 `make train-orchestrator-run CONFIG=<参数 JSON>` 提交。提交后执行管理者 `train-orchestrator serve` 按阶段表直接执行 `ai-train` 并推进到终态，每阶段结束写 `stages/<key>.json`；`admin-server` 与命令行只作为客户端，退出不影响训练。运行中阶段的进度由详情接口即时计算：教师演示按 `demos-*.bin` 分片计数，其余阶段从日志尾部最后一条对应标签的进度行解析。服务端在每个阶段启动与结束时向日志追加 `=== 阶段 中文名（key）开始/结束 时间 ===` 边界行。训练子命令统一打印进度行 `进度[阶段标签]：已完成/总数 单位（说明）`（如 `进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）`、`进度[八人完整对局]：1200/3000 局（更新 150，名次 4.2，…）`、`进度[评测]：200/2000 局（锚点 heuristic）`）；Python 阶段（棋盘估值、行为克隆）每行 `flush=True`，避免重定向到文件时缓冲不落盘。日志仍写 `output/logs/<分支>/<run>.log`。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
 
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
 
 - **重跑本阶段**（默认）：清空该阶段及其后的运行目录与明细，从阶段起点重跑。
 - **阶段内续训**：保留该阶段目录并给阶段命令加 `--resume`，只补剩余工作；其后阶段照常清理。全部 10 个阶段都支持：棋盘对按批次（每批 1000 局，`board-value/pairs-batches/` + `pairs-progress.json`）跳过已完成批次；棋盘估值与行为克隆按检查点（`checkpoint.safetensors`、`best.safetensors`、`progress.json`）恢复模型/优化器与早停状态；教师演示跳过已有 `demos-*.bin` 分片；单座位构筑与八人完整对局按 `run/checkpoint.safetensors` + `run/progress.json` 补剩余局数；最终评测与快照评选按 `eval-progress.json` 跳过已评检查点并合并 `eval.json`，未完成检查点的明细行在重评前清除；行为克隆门槛与报告为纯计算阶段，直接重算。缺少对应进度记录时返回参数错误并要求改用重跑。
 
-模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
+模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。`admin-server` 与命令行退出不影响训练继续推进；执行管理者自身被停止时训练子进程继续运行，下次启动自动按运行时状态恢复并接续（阶段内续跑，没有可续进度时重跑本阶段）。
 
 启动时用阶段卡片开关选择本次执行的阶段：表单是十张阶段卡片，默认全开，每张卡片内只放该阶段用到的参数；停用阶段记为 `skipped`，备注「未选择执行」，不启动子进程。被启用阶段依赖的停用产物阶段必须在旧数据列表里选一份来源，否则启动前返回参数错误并指出缺失阶段；未被任何启用阶段需要的停用阶段直接跳过，不要求来源。启用执行与使用旧数据互斥，单座位构筑必须同时启用行为克隆门槛。选择存 `run-meta.json` 的 `params.stages`，续跑沿用启动时的选择，跳过阶段保持跳过；旧 run 没有该字段时按复用字段推导。方案见[训练可执行阶段选择](../../versions/v0.2/update/2026-12-15-train-stage-selection/technical.md)。
 

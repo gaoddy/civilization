@@ -4,21 +4,22 @@
 > 服务端：`admin/admin-server`；客户端：`admin/admin-app`
 > 验收：`make admin-check`、`make admin-build`、`make admin-ios-build`
 
-开发期管理工具：把 AI 训练管理与卡牌/技能浏览合并为一个应用。服务端只在本机或本人设备间使用，`admin-server` 提供 REST、卡牌数据与卡面，不再依赖 `room-service` 的开发接口；训练编排由 `server/crates/train-orchestrator` 提供（库 + `train-orchestrator` 命令行），`admin-server` 通过依赖调用。
+开发期管理工具：把 AI 训练管理与卡牌/技能浏览合并为一个应用。服务端只在本机或本人设备间使用，`admin-server` 提供卡牌数据与卡面，不再依赖 `room-service` 的开发接口；训练编排与训练 REST 接口由 `server/crates/train-orchestrator` 的常驻执行管理者（`train-orchestrator serve`，默认 `127.0.0.1:8791`）独占，`admin-server` 只把训练路由转发给它，并在它未运行时按需自动拉起。
 
 ## 1. 启动
 
 ```sh
-make admin-build          # 构建 admin-server 与 admin-app
-make admin-server-run     # 先 release 构建 admin-server，再启动；默认 127.0.0.1:8790
-make train-orchestrator-run CONFIG=<参数 JSON>  # 命令行启动训练并等待终态
+make admin-build          # 构建 admin-server、admin-app 与执行管理者 train-orchestrator
+make admin-server-run     # 先 release 构建 admin-server 与 train-orchestrator，再启动；默认 127.0.0.1:8790
+make supervisor-run       # 前台启动执行管理者；日常由 admin-server 与命令行自动拉起
+make train-orchestrator-run CONFIG=<参数 JSON>  # 命令行向执行管理者提交训练，提交后立即返回
 make admin-server-run ADMIN_BIND=127.0.0.1:8791   # 换绑定端口
 make admin-app-run        # 先 release 构建 admin-app，再启动 macOS 客户端
 ```
 
-`ADMIN_BIND` 只影响 `admin-server-run` 的监听地址；客户端要连非默认端口时，在「设置」里改服务器地址。
+`ADMIN_BIND` 只影响 `admin-server-run` 的监听地址；客户端要连非默认端口时，在「设置」里改服务器地址。执行管理者监听地址见 `output/admin/supervisor.json`，单实例锁为 `output/admin/supervisor.lock`，自身日志写 `output/logs/admin/supervisor.log`。
 
-本机地址连接时可点「设置」页的「重启服务器」：按 endpoint 记录的 PID 结束当前 `admin-server`，再按当前地址重新拉起并自动重连，用于改完 `admin-server` 后刷新进程。只结束该 PID，训练进程在独立会话中继续运行；服务端原本未运行时等价于启动。有训练运行时拒绝重启。
+本机地址连接时可点「设置」页的「重启服务器」：按 endpoint 记录的 PID 结束当前 `admin-server`，再按当前地址重新拉起并自动重连，用于改完 `admin-server` 后刷新进程。只结束该 PID，训练由独立常驻的执行管理者继续推进；服务端原本未运行时等价于启动。有训练运行时拒绝重启。训练任务执行管理见 [训练任务执行管理](../../../versions/v0.2/update/2026-12-17-train-job-manager/technical.md)。
 
 本机服务地址为 `http://127.0.0.1:8790`。客户端首次启动自动连接本机；连接失败且开启自动拉起时启动 `admin/target/release/admin-server serve`。地址与访问令牌在「设置」模块修改，训练与卡牌共用同一组地址和 token。
 
