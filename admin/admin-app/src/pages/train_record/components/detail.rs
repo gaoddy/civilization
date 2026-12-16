@@ -160,7 +160,10 @@ fn stage_timeline(t: &RattuneTokens, detail: &Value, params: &Value) -> El {
         .children(stages.iter().map(|stage| stage_card(t, stage, params)))
 }
 
-/// 单个阶段卡片：标题行状态在右、解释、参数描述与逐项解释、开始/结束时间、备注。
+/// 日志面板显示的最大行数；接口仍取 500 行，复制按钮保留完整尾部。
+const LOG_VIEW_LINES: usize = 200;
+
+/// 单个阶段卡片：标题行状态在右、解释、运行中进度、参数描述与逐项解释、开始/结束时间、备注。
 fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
     let key = stage.get("stage").and_then(Value::as_str).unwrap_or("");
     let status = stage.get("status").and_then(Value::as_str).unwrap_or("");
@@ -206,6 +209,30 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
             )
             .color(t.color.muted),
         );
+    }
+    // 运行中阶段展示自己的进度：数值行加进度条，没有进度数据时整行不出现。
+    if running && let Some(progress) = stage.get("progress").filter(|value| value.is_object()) {
+        let done = progress.get("done").and_then(Value::as_u64).unwrap_or(0);
+        let total = progress.get("total").and_then(Value::as_u64).unwrap_or(0);
+        let unit = progress.get("unit").and_then(Value::as_str).unwrap_or("");
+        let percent = if total > 0 {
+            ((done as f64 / total as f64) * 100.0).clamp(0.0, 100.0) as f32
+        } else {
+            0.0
+        };
+        let mut text = format!("{done}/{total} {unit}（{percent:.0}%）");
+        if let Some(detail) = progress
+            .get("detail")
+            .and_then(Value::as_str)
+            .filter(|detail| !detail.trim().is_empty())
+        {
+            text.push_str(" · ");
+            text.push_str(detail);
+        }
+        let label = format!("{}进度", stage_label(key));
+        card = card
+            .child(feedback::field_row("进度", &text))
+            .child(feedback::progress(percent, &label));
     }
     // 跳过的阶段没有执行，不展示参数，避免与复用来源混淆。
     let parts = if status == "skipped" {
@@ -297,14 +324,49 @@ fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
         .child(log_view(t, logs))
 }
 
-/// 日志面板：等宽字体、深色底、独立滚动并跟随末尾，文本可拖选复制。
+/// 日志面板：等宽字体、深色底、独立滚动并跟随末尾；逐行着色并限制显示行数，
+/// 阶段边界行用主色、错误行用危险色、进度行用正文色，普通输出弱化显示。
 fn log_view(t: &RattuneTokens, logs: &str) -> El {
     let empty = logs.trim().is_empty();
-    let body = if empty {
-        "暂无日志".to_string()
+    let mut body = col().w_full().gap(t.space.xs);
+    if empty {
+        body = body.child(
+            typography::text_with(
+                "暂无日志",
+                RattuneTextOptions::new().role(RattuneTextRole::Body),
+            )
+            .color(t.color.muted),
+        );
     } else {
-        logs.to_string()
-    };
+        let lines: Vec<&str> = logs.lines().collect();
+        let start = lines.len().saturating_sub(LOG_VIEW_LINES);
+        for line in &lines[start..] {
+            let color = if line.starts_with("=== ") {
+                t.color.accent
+            } else if line.contains("错误")
+                || line.contains("失败")
+                || line.contains("panic")
+                || line.contains("Error:")
+            {
+                t.color.danger
+            } else if line.starts_with("进度[") {
+                t.color.text
+            } else {
+                t.color.muted
+            };
+            let text = if line.is_empty() { " " } else { *line };
+            body = body.child(
+                typography::text_with(
+                    text.to_string(),
+                    RattuneTextOptions::new()
+                        .role(RattuneTextRole::Mono)
+                        .selectable(true),
+                )
+                .color(color)
+                .max_lines(2),
+            );
+        }
+    }
     col()
         .role("log")
         .w_full()
@@ -321,16 +383,7 @@ fn log_view(t: &RattuneTokens, logs: &str) -> El {
                 .min_h(0.0)
                 .scroll(ScrollSpec::stick_bottom())
                 .key("run-log-scroll")
-                .child(
-                    typography::text_with(
-                        body,
-                        RattuneTextOptions::new()
-                            .role(RattuneTextRole::Mono)
-                            .selectable(true),
-                    )
-                    .color(t.color.muted)
-                    .max_lines(5000),
-                ),
+                .child(body),
         )
 }
 

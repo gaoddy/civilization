@@ -2130,6 +2130,13 @@ pub fn train_full_game(
         .as_ref()
         .map(|progress| progress.updates)
         .unwrap_or(0);
+    crate::progress::print_progress(
+        "八人完整对局",
+        episodes,
+        cfg.episodes,
+        "局",
+        Some(&format!("更新 {updates}")),
+    );
     // 已提交批次数（含被 worker 跳过的块）；同步节拍用它推进，不能用 updates。
     let mut submitted = 0usize;
     // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
@@ -2202,13 +2209,20 @@ pub fn train_full_game(
                     };
                     let heuristic =
                         heuristic_log(&heuristic_places, heuristic_wins, heuristic_games);
-                    println!(
-                        "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
+                    let detail = format!(
+                        "更新 {updates}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
                         last_metrics.policy_loss,
                         last_metrics.value_loss,
                         last_metrics.entropy,
                         last_metrics.clip_fraction,
                         last_metrics.decisions
+                    );
+                    crate::progress::print_progress(
+                        "八人完整对局",
+                        episodes,
+                        cfg.episodes,
+                        "局",
+                        Some(&detail),
                     );
                     if episodes >= next_snapshot {
                         env.league_mut().add_snapshot(trainer.weights().clone());
@@ -2392,13 +2406,20 @@ pub fn train_full_game(
             updates += 1;
             check_weights(trainer.weights(), &format!("第 {updates} 次更新"))?;
             let heuristic = heuristic_log(&heuristic_places, heuristic_wins, heuristic_games);
-            println!(
-                "更新 {updates}：局 {episodes}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
+            let detail = format!(
+                "更新 {updates}，名次 {mean_placement:.2}，策略损失 {:.4}，价值损失 {:.4}，熵 {:.3}，clip {:.2}，决策 {:.0}{heuristic}",
                 last_metrics.policy_loss,
                 last_metrics.value_loss,
                 last_metrics.entropy,
                 last_metrics.clip_fraction,
                 last_metrics.decisions
+            );
+            crate::progress::print_progress(
+                "八人完整对局",
+                episodes,
+                cfg.episodes,
+                "局",
+                Some(&detail),
             );
             if episodes >= next_snapshot {
                 env.league_mut().add_snapshot(trainer.weights().clone());

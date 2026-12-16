@@ -514,6 +514,7 @@ def train_model(
 
     tracker = _ValidationTracker(patience, early_stopping_min_delta)
     handle = _open_log(log_path)
+    print(f"进度[行为克隆]：0/{epochs} 轮", flush=True)
     completed_epochs = 0
     try:
         for epoch in range(epochs):
@@ -538,8 +539,9 @@ def train_model(
                 epoch_accuracy = 0.0
                 epoch_loss = 0.0
             print(
-                f"epoch {epoch + 1}/{epochs}：loss={epoch_loss:.6f} "
-                f"val_accuracy={epoch_accuracy:.4f}"
+                f"进度[行为克隆]：{epoch + 1}/{epochs} 轮"
+                f"（loss={epoch_loss:.6f}，val_accuracy={epoch_accuracy:.4f}）",
+                flush=True,
             )
             if handle is not None:
                 handle.write(

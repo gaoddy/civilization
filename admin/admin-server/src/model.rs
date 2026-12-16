@@ -427,6 +427,16 @@ pub struct ArtifactCheck {
     pub missing: Vec<String>,
 }
 
+/// 运行中阶段的实时进度；只出现在详情响应里，不写入 `stages/<key>.json`。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StageProgress {
+    pub done: u64,
+    pub total: u64,
+    pub unit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
 /// `stages/<key>.json`。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StageState {
@@ -439,6 +449,9 @@ pub struct StageState {
     pub exit_code: Option<i32>,
     pub artifacts: ArtifactCheck,
     pub note: Option<String>,
+    /// 阶段运行中的实时进度；由详情接口从日志或分片文件即时计算，不落盘。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<StageProgress>,
 }
 
 impl StageState {
@@ -456,6 +469,7 @@ impl StageState {
                 missing: Vec::new(),
             },
             note: None,
+            progress: None,
         }
     }
 }

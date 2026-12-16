@@ -471,6 +471,7 @@ def train_model(
     early_stopping = EarlyStopping(patience, early_stopping_min_delta)
 
     handle = _open_log(log_path)
+    print(f"进度[棋盘估值]：0/{steps} 步", flush=True)
     final_loss = float("nan")
     final_held_out_loss = float("nan")
     actual_steps = 0
@@ -496,6 +497,10 @@ def train_model(
                 _write_log(
                     handle,
                     {"kind": "step", "step": step + 1, "loss": final_loss},
+                )
+                print(
+                    f"进度[棋盘估值]：{step + 1}/{steps} 步（loss={final_loss:.6f}）",
+                    flush=True,
                 )
 
             # 早停只在分层 held-out 上评估; 数据太少没有留出集时跳过。
@@ -525,6 +530,12 @@ def train_model(
                 )
                 early_stopping.restore_best(model)
                 final_held_out_loss = early_stopping.best_loss
+                print(
+                    f"进度[棋盘估值]：{step + 1}/{steps} 步"
+                    f"（早停，best_step={early_stopping.best_step}，"
+                    f"held_out_loss={final_held_out_loss:.6f}）",
+                    flush=True,
+                )
                 break
     finally:
         if handle is not None:
@@ -736,7 +747,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"训练完成：{result.steps} 步({stop})、训练 {result.train_pairs} 对、"
         f"留出 {result.held_out_pairs} 对、brier={result.brier:.6f} "
-        f"ece={result.ece:.6f}、产物写入 {Path(args.out)}"
+        f"ece={result.ece:.6f}、产物写入 {Path(args.out)}",
+        flush=True,
     )
     return 0
 

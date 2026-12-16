@@ -430,7 +430,15 @@ fn board_pairs(args: &[String]) -> Result<(), String> {
         None => default_obs_path(&out),
     };
     let catalog = catalog();
+    ai_train::progress::print_progress("棋盘对", 0, games, "局", Some("采样与配对中"));
     let pairs = generate_pairs(&catalog, games, seed);
+    ai_train::progress::print_progress(
+        "棋盘对",
+        games,
+        games,
+        "局",
+        Some(&format!("配对 {} 对，写入观测", pairs.len())),
+    );
     write_dataset(&out, &obs_out, &catalog, games, seed, &pairs, ablate)
 }
 
@@ -657,8 +665,11 @@ fn write_dataset(
         fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
     }
     let obs_file = File::create(obs_path).map_err(|error| format!("创建文件失败：{error}"))?;
+    ai_train::progress::print_progress("棋盘对", 0, pairs.len(), "对", None);
+    let total_pairs = pairs.len().max(1);
+    let stride = (total_pairs / 10).max(1);
     let mut obs_writer = BufWriter::new(obs_file);
-    for pair in pairs {
+    for (row, pair) in pairs.iter().enumerate() {
         for sample in [&pair.a, &pair.b] {
             let mut observation =
                 ai_train::board_pairs::board_observation(sample, &index, &facts, catalog);
@@ -671,6 +682,9 @@ fn write_dataset(
                     .write_all(&value.to_le_bytes())
                     .map_err(|error| format!("写入失败：{error}"))?;
             }
+        }
+        if (row + 1) % stride == 0 || row + 1 == pairs.len() {
+            ai_train::progress::print_progress("棋盘对", row + 1, pairs.len(), "对", None);
         }
     }
     obs_writer
@@ -2759,12 +2773,17 @@ fn eval(args: &[String]) -> Result<(), String> {
     let progress = |event: EvalProgress<'_>| {
         let interval = progress_interval.min(event.total.max(1));
         if event.completed.is_multiple_of(interval) || event.completed == event.total {
-            println!(
-                "评测进度：锚点 {}，{}/{} 局",
-                event.anchor, event.completed, event.total
+            ai_train::progress::print_progress(
+                "评测",
+                event.completed,
+                event.total,
+                "局",
+                Some(&format!("锚点 {}", event.anchor)),
             );
         }
     };
+    // 每个检查点开始时打一行 0 进度，避免复用上一阶段同标签的旧进度行。
+    ai_train::progress::print_progress("评测", 0, seeds, "局", None);
     for path in checkpoints {
         let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
         let cfg = EvalConfig {

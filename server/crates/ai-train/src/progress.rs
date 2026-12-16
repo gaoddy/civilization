@@ -100,6 +100,17 @@ pub fn clear(run_dir: &Path) -> io::Result<()> {
     }
 }
 
+/// 打印统一格式的阶段进度行：`进度[阶段名]：已完成/总数 单位（说明）`。
+///
+/// 管理端按 `进度[阶段名]` 解析阶段卡片里的运行中进度；改格式要同步
+/// `admin-server` 的进度解析器。
+pub fn print_progress(stage: &str, done: usize, total: usize, unit: &str, detail: Option<&str>) {
+    match detail.filter(|text| !text.is_empty()) {
+        Some(detail) => println!("进度[{stage}]：{done}/{total} {unit}（{detail}）"),
+        None => println!("进度[{stage}]：{done}/{total} {unit}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

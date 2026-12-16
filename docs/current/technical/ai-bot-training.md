@@ -256,7 +256,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`，进度不再依赖解析日志；日志仍写 `output/logs/<分支>/<run>.log`，只作展示。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
+训练全链由管理平台服务端 `admin-server` 启动：`make admin-server-run` 起本机服务，`make admin-app-run` 起 macOS 客户端；客户端在管理页选择 RUN_ID 与各阶段参数后启动。服务端按阶段表直接执行 `ai-train`，每阶段结束写 `stages/<key>.json`；运行中阶段的进度由详情接口即时计算：教师演示按 `demos-*.bin` 分片计数，其余阶段从日志尾部最后一条对应标签的进度行解析。服务端在每个阶段启动与结束时向日志追加 `=== 阶段 中文名（key）开始/结束 时间 ===` 边界行。训练子命令统一打印进度行 `进度[阶段标签]：已完成/总数 单位（说明）`（如 `进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）`、`进度[八人完整对局]：1200/3000 局（更新 150，名次 4.2，…）`、`进度[评测]：200/2000 局（锚点 heuristic）`）；Python 阶段（棋盘估值、行为克隆）每行 `flush=True`，避免重定向到文件时缓冲不落盘。日志仍写 `output/logs/<分支>/<run>.log`。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
 
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
 

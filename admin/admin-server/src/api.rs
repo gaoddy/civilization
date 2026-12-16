@@ -148,7 +148,15 @@ async fn run_detail(
         .as_ref()
         .map(|meta| crate::process::is_alive(meta.pid))
         .unwrap_or(false);
-    let stages = load_stages(&hub.paths, &catalog_hash, &branch, &id);
+    let stages: Vec<_> = load_stages(&hub.paths, &catalog_hash, &branch, &id)
+        .into_iter()
+        .map(|mut stage| {
+            stage.progress = meta.as_ref().and_then(|meta| {
+                crate::stages::stage_progress(&hub.paths, meta, &stage.stage, &stage)
+            });
+            stage
+        })
+        .collect();
     let process = meta
         .as_ref()
         .map(|meta| crate::process::probe(meta.pid))

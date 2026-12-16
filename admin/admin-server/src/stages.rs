@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::model::{RunMeta, RunParams, STAGE_KEYS, StageState, StageStatus};
+use crate::model::{RunMeta, RunParams, STAGE_KEYS, StageProgress, StageState, StageStatus};
 use crate::run_dir::{HubPaths, read_json};
 
 /// 一个阶段的执行方式。
@@ -845,6 +845,87 @@ pub fn demo_shards(run: &Path, params: &RunParams) -> Vec<PathBuf> {
     (0..count)
         .map(|index| run.join(format!("demos-{index}.bin")))
         .collect()
+}
+
+/// 解析一行 `进度[标签]：完成/总数 单位（说明）`；说明可缺省。
+pub fn parse_progress_line(line: &str) -> Option<(&str, u64, u64, &str, Option<&str>)> {
+    let rest = line.trim().strip_prefix("进度[")?;
+    let (label, rest) = rest.split_once("]：")?;
+    let (counts, rest) = rest.split_once(' ')?;
+    let (done, total) = counts.split_once('/')?;
+    let done = done.parse().ok()?;
+    let total = total.parse().ok()?;
+    let (unit, detail) = match rest.split_once('（') {
+        Some((unit, detail)) => (unit, Some(detail.strip_suffix('）')?)),
+        None => (rest, None),
+    };
+    if label.is_empty() || unit.is_empty() {
+        return None;
+    }
+    Some((label, done, total, unit, detail))
+}
+
+/// 各阶段在进度行里使用的标签。
+fn progress_label(key: &str) -> Option<&'static str> {
+    match key {
+        "board-pairs" => Some("棋盘对"),
+        "board-value" => Some("棋盘估值"),
+        "teacher-demos" => Some("教师演示"),
+        "behavior-cloning" => Some("行为克隆"),
+        "recruit" => Some("单座位构筑"),
+        "full-game" => Some("八人完整对局"),
+        "eval" | "snapshot-eval" => Some("评测"),
+        _ => None,
+    }
+}
+
+/// 运行中阶段的实时进度：教师演示按已落盘分片计数，其余取日志里最后一条
+/// 对应标签的进度行。已完成、跳过或失败阶段返回 `None`。
+pub fn stage_progress(
+    paths: &HubPaths,
+    meta: &RunMeta,
+    key: &str,
+    state: &StageState,
+) -> Option<StageProgress> {
+    if state.status != StageStatus::Running {
+        return None;
+    }
+    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+    if key == "teacher-demos" {
+        let shards = demo_shards(&run_dir, &meta.params);
+        if shards.is_empty() {
+            return None;
+        }
+        let mut done_episodes = 0u64;
+        let mut done_shards = 0u64;
+        let shard_episodes = u64::from(meta.params.demo_shard_episodes);
+        for shard in &shards {
+            if shard.is_file() && shard.metadata().map(|info| info.len() > 0).unwrap_or(false) {
+                done_shards += 1;
+                let remaining = u64::from(meta.params.demo_episodes).saturating_sub(done_episodes);
+                done_episodes += shard_episodes.min(remaining);
+            }
+        }
+        return Some(StageProgress {
+            done: done_episodes,
+            total: u64::from(meta.params.demo_episodes),
+            unit: "局".to_string(),
+            detail: Some(format!("分片 {done_shards}/{}", shards.len())),
+        });
+    }
+    let label = progress_label(key)?;
+    let log = paths.log_path(&meta.branch, &meta.run_id);
+    let tail = crate::log_tail::tail(&log, 400);
+    tail.lines()
+        .rev()
+        .filter_map(parse_progress_line)
+        .find(|(line_label, ..)| *line_label == label)
+        .map(|(_, done, total, unit, detail)| StageProgress {
+            done,
+            total,
+            unit: unit.to_string(),
+            detail: detail.map(str::to_string),
+        })
 }
 
 /// 读取行为克隆门槛选择；`stages/bc-gate.json` 的 `note` 记录选择。
@@ -1885,5 +1966,92 @@ mod tests {
         let state = initial_stage_state("eval", false, Some("复用已有产物：/old".to_string()));
         assert_eq!(state.status, StageStatus::Skipped);
         assert_eq!(state.note.as_deref(), Some("复用已有产物：/old"));
+    }
+
+    #[test]
+    fn parses_progress_lines_with_and_without_detail() {
+        assert_eq!(
+            parse_progress_line("进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）"),
+            Some((
+                "单座位构筑",
+                1552,
+                5000,
+                "局",
+                Some("更新 194，均回报 +0.12")
+            ))
+        );
+        assert_eq!(
+            parse_progress_line("进度[棋盘对]：80/800 对"),
+            Some(("棋盘对", 80, 800, "对", None))
+        );
+        assert_eq!(
+            parse_progress_line("评测进度：锚点 heuristic，10/100 局"),
+            None
+        );
+        assert_eq!(parse_progress_line("进度[行为克隆]：3/20"), None);
+    }
+
+    #[test]
+    fn stage_progress_reads_last_matching_log_line() {
+        let root = std::env::temp_dir().join(format!(
+            "admin-stage-log-progress-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("时钟")
+                .as_nanos()
+        ));
+        let paths = HubPaths::new(&root);
+        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
+        let log = paths.log_path(&meta.branch, &meta.run_id);
+        fs::create_dir_all(log.parent().expect("日志目录")).expect("创建日志目录");
+        fs::write(
+            &log,
+            "进度[单座位构筑]：8/5000 局（更新 1）\n\
+             进度[八人完整对局]：100/3000 局（更新 5）\n\
+             进度[八人完整对局]：400/3000 局（更新 9，熵 1.2）\n",
+        )
+        .expect("写日志");
+        let mut state = initial_stage_state("full-game", true, None);
+        state.status = StageStatus::Running;
+        let progress = stage_progress(&paths, &meta, "full-game", &state).expect("应有进度");
+        assert_eq!(progress.done, 400);
+        assert_eq!(progress.total, 3000);
+        assert_eq!(progress.unit, "局");
+        assert_eq!(progress.detail.as_deref(), Some("更新 9，熵 1.2"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn teacher_demos_progress_counts_finished_shards() {
+        let root = std::env::temp_dir().join(format!(
+            "admin-stage-progress-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("时钟")
+                .as_nanos()
+        ));
+        let paths = HubPaths::new(&root);
+        let params = RunParams {
+            demo_episodes: 600,
+            demo_shard_episodes: 250,
+            ..RunParams::default()
+        };
+        let meta = new_meta(&paths, "develop", "run-1", params);
+        let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+        fs::create_dir_all(&run_dir).expect("创建 run 目录");
+        fs::write(run_dir.join("demos-0.bin"), b"data").expect("写第一片");
+        let mut state = initial_stage_state("teacher-demos", true, None);
+        state.status = StageStatus::Running;
+        let progress =
+            stage_progress(&paths, &meta, "teacher-demos", &state).expect("应有分片进度");
+        assert_eq!(progress.done, 250);
+        assert_eq!(progress.total, 600);
+        assert_eq!(progress.unit, "局");
+        assert_eq!(progress.detail.as_deref(), Some("分片 1/3"));
+        state.status = StageStatus::Done;
+        assert!(stage_progress(&paths, &meta, "teacher-demos", &state).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 }

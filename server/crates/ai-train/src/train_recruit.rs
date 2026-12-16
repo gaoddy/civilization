@@ -759,6 +759,13 @@ pub fn train_recruit(
         .as_ref()
         .map(|progress| progress.updates)
         .unwrap_or(0);
+    crate::progress::print_progress(
+        "单座位构筑",
+        episodes,
+        cfg.episodes,
+        "局",
+        Some(&format!("更新 {updates}")),
+    );
     let mut skipped_updates = 0usize;
     let sync_every = 3; // 每 3 轮同步一次权重
     // holdout 评测曲线与 best 选择；没有 holdout 或评测种子为 0 时跳过。
@@ -826,6 +833,18 @@ pub fn train_recruit(
             // 注意：此时 outcome 信息无法立即获取，统计会延后
             // 临时方案：在最后 drain_pending 时汇总
             updates += 1; // 粗略计数
+            let mean_return = if returns.is_empty() {
+                0.0
+            } else {
+                returns.iter().sum::<f32>() / returns.len() as f32
+            };
+            crate::progress::print_progress(
+                "单座位构筑",
+                episodes,
+                cfg.episodes,
+                "局",
+                Some(&format!("更新 {updates}，均回报 {mean_return:+.2}")),
+            );
         }
         if can_evaluate && episodes >= next_eval {
             // 取最新已同步的权重；没有新更新时沿用当前权重。
@@ -843,6 +862,10 @@ pub fn train_recruit(
                 win_rate: report.win_rate,
                 mean_margin: report.mean_margin,
             });
+            println!(
+                "评测：局 {episodes}，胜率 {:.2}，均差 {:+.2}",
+                report.win_rate, report.mean_margin
+            );
             if best
                 .as_ref()
                 .is_none_or(|(_, rate, _)| report.win_rate > *rate)
@@ -878,6 +901,13 @@ pub fn train_recruit(
         }
     }
 
+    crate::progress::print_progress(
+        "单座位构筑",
+        episodes,
+        cfg.episodes,
+        "局",
+        Some(&format!("更新 {updates}，跳过 {skipped_updates}")),
+    );
     let mean_return = if returns.is_empty() {
         0.0
     } else {

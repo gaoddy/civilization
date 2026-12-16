@@ -59,7 +59,9 @@ fn running_detail_state() -> AppState {
             {"stage": "board-pairs", "status": "done", "started_at": "2026-12-11 10:00:00",
              "ended_at": "2026-12-11 10:10:00"},
             {"stage": "full-game", "status": "running", "started_at": "2026-12-11 11:00:00",
-             "ended_at": null}
+             "ended_at": null,
+             "progress": {"done": 1200, "total": 3000, "unit": "局",
+                          "detail": "更新 150，熵 1.020，决策 1800"}}
         ],
         "meta": {"params": {"resume_mode": "continue"}},
         "metrics": {"series": [], "anchors": []}
@@ -106,6 +108,11 @@ fn running_detail_renders() {
             .iter()
             .any(|element| element.role == "button" && element.label.as_deref() == Some("复制")),
         "日志应有复制按钮"
+    );
+    // 运行中的阶段卡片展示自己的进度条。
+    assert!(
+        elements.iter().any(|element| element.role == "progressbar"),
+        "阶段卡片应有进度条"
     );
 }
 

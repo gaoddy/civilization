@@ -10,7 +10,7 @@ use std::sync::Arc;
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageStatus,
+    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageStatus, stage_name,
 };
 use crate::run_dir::{
     check_artifacts, current_branch, load_meta, load_stage, load_stages, new_meta, now_string,
@@ -664,7 +664,8 @@ async fn run_process(
     finalize: bool,
 ) -> bool {
     let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
-    if state.status == StageStatus::Running {
+    let fresh = state.status != StageStatus::Running;
+    if !fresh {
         // RunMany 的后续分片沿用同一个运行中状态。
     } else {
         state.status = StageStatus::Running;
@@ -675,6 +676,16 @@ async fn run_process(
         let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
     }
     let log_path = hub.paths.log_path(branch, run_id);
+    if fresh {
+        append_log(
+            &log_path,
+            &format!(
+                "=== 阶段 {}（{key}）开始 {} ===",
+                stage_name(key),
+                now_string()
+            ),
+        );
+    }
     let mut child = match crate::process::spawn_training(
         &hub.paths.ai_train_bin(),
         args,
@@ -683,6 +694,13 @@ async fn run_process(
     ) {
         Ok(child) => child,
         Err(message) => {
+            append_log(
+                &log_path,
+                &format!(
+                    "=== 阶段 {}（{key}）启动失败：{message} ===",
+                    stage_name(key)
+                ),
+            );
             fail_stage(hub, catalog_hash, branch, run_id, key, None, message);
             return false;
         }
@@ -696,10 +714,23 @@ async fn run_process(
     let status = child.wait().await;
     let cancelled =
         load_stage(&hub.paths, catalog_hash, branch, run_id, key).status == StageStatus::Cancelled;
+    let exit_code = status.as_ref().ok().and_then(|status| status.code());
+    let end_text = if cancelled {
+        "已取消".to_string()
+    } else {
+        format!("结束，退出码 {:?}", exit_code)
+    };
+    append_log(
+        &log_path,
+        &format!(
+            "=== 阶段 {}（{key}）{end_text} {} ===",
+            stage_name(key),
+            now_string()
+        ),
+    );
     if cancelled {
         return false;
     }
-    let exit_code = status.as_ref().ok().and_then(|status| status.code());
     let success = status.map(|status| status.success()).unwrap_or(false);
     if !finalize {
         if !success {
@@ -732,6 +763,21 @@ async fn run_process(
     }
     let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
     success && artifacts.ok
+}
+
+/// 向 run 日志追加一行阶段边界标记；失败不影响训练。
+fn append_log(path: &Path, line: &str) {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(file, "{line}");
+    }
 }
 
 fn has_snapshot_checkpoint(
