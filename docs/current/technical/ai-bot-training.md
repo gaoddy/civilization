@@ -30,7 +30,7 @@ s11 各阶段实测：
 
 ## 2. 训练管线
 
-全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → 快照评选 → 最终评测（best）→ 报告，由管理平台服务端 `admin-server` 按阶段表直接驱动。
+全链顺序：`ai-board-pairs` → `train-board-value` → `ai-teacher-demos` → `train-behavior-cloning` → 行为克隆门槛 → `train-recruit` → `train-full-game` → 快照评选 → 最终评测（best）→ 报告，由训练编排 crate `server/crates/train-orchestrator` 按阶段表直接驱动；管理平台服务端与命令行 `train-orchestrator` 共用这套编排。
 
 | 阶段 | 目标 | 门槛 |
 | --- | --- | --- |
@@ -57,6 +57,8 @@ s11 各阶段实测：
 奖励默认用真实战斗胜负（`--reward-mode combat`）：构筑结束后直接模拟战斗，胜 +1、负 −1。`--combat-samples K` 对同一棋盘模拟 K 场取平均降方差（默认 1）；`--reward-shape margin` 把奖励改为 `0.8×胜负 + 0.2×存活差/7`（默认 `binary`）。`--reward-mode value` 用棋盘估值价值头输出的胜负概率差，策略会利用估值偏差，真实胜率随更新次数下降——674 卡表 2000 局、249 次更新后从起点 0.66 掉到 0.10，同一配置改用战斗胜负为 0.72，因此只保留作对照。
 
 `--self-play-boards <路径>` 把 `self-play-boards` 子命令生成的棋盘混入对手池：该子命令用指定权重跑完整对局，按 5/10/15/20 回合采样各座位棋盘写 JSONL，让对手分布随当前策略变化。
+
+`--resume` 让各阶段从已有进度/检查点续跑：`board-pairs` 复用已完成批次、`train-board-value` 与 `train-behavior-cloning` 从 `checkpoint.safetensors` 与 `progress.json` 续训、`train-recruit`/`train-full-game` 补剩余局数、`eval` 跳过 `eval-progress.json` 里已完成的检查点；没有进度记录时报错，不静默从头开始。
 
 `--config <路径>` 用 JSON 文件给出上述实验参数（`distribution`、`holdout_ratio`、`snapshot_every`、`eval_every`、`combat_samples`、`reward_shape`、`lr`、`entropy` 等），命令行显式参数优先；生效配置写入 manifest 的 `config`。`scripts/ai_compare_runs.py` 读取多个 run 的 manifest 与曲线，输出对比表。
 
@@ -135,6 +137,7 @@ make room-review         # 房间服务真实驱动路径复核
 # 训练管理（启动、监控、停止、续跑与报告）
 make admin-build           # 构建 admin-server 与 admin-app
 make admin-server-run      # 本机启动管理平台服务端（默认 127.0.0.1:8790）
+make train-orchestrator-run CONFIG=<参数 JSON>  # 命令行按命名 run 启动训练并等待终态
 make admin-app-run         # 启动 macOS 客户端
 make admin-check           # admin/ workspace 的格式、clippy 与测试
 
@@ -189,6 +192,8 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 训练代码全部在 `train` feature 后：`cargo test --workspace` 与 `make lint` 默认不编译；`make check` 中 `test` 与 `ai-test` 串行执行（两者用不同 feature 构建同一测试二进制）。合并队列的 `server` 模块验证用 `make server-test-if-changed`：按改动 crate 选择测试包，只跑受影响 crate 与其依赖方，无服务端改动时跳过；AI crate 自身测试不参与合并门禁，改动 AI crate 时只测试依赖它的非 AI crate。
 
 ### 训练管理
+
+训练编排拆为 `server/crates/train-orchestrator`：run 目录与阶段表、启动/停止/续跑、子进程、统计报告与 `catalog` 指纹都在该 crate，提供库接口与命令行二进制 `train-orchestrator`（`run --config <参数 JSON> [--repo-root]`、`resume --run-id <RUN_ID> [--mode restart-stage|continue-stage] [--repo-root]`，`make train-orchestrator-run CONFIG=<路径>` 为封装）；`admin-server` 只保留 REST、卡牌数据与卡面，依赖该 crate 调用编排，`admin-server run --config` 也复用同一实现。`server/` workspace 成员包含该 crate。
 
 服务端 `admin/target/release/admin-server serve --repo-root <仓库根>` 监听 `127.0.0.1:8790`（`--bind` 可改；非回环地址必须显式给 `--token` 或 `ADMIN_TOKEN`）。首次启动生成 32 位令牌写 `output/admin/token`（0600），并写 `output/admin/endpoint.json`（端口、token、PID）；同一状态目录只允许一个实例。客户端 `admin-app` 默认连本机：地址为回环时未填令牌就读 `endpoint.json`，连接失败且开启自动拉起时会启动 `admin-server serve`；远程地址只连接、不拉起。
 
@@ -261,7 +266,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
 
 - **重跑本阶段**（默认）：清空该阶段及其后的运行目录与明细，从阶段起点重跑。
-- **阶段内续训**：保留该阶段目录并给该阶段命令加 `--resume`，只补剩余局数；其后阶段照常清理。只有单座位构筑与八人完整对局支持，停在其他阶段或缺 `run/checkpoint.safetensors`、`run/progress.json` 时返回参数错误并要求改用重跑。
+- **阶段内续训**：保留该阶段目录并给阶段命令加 `--resume`，只补剩余工作；其后阶段照常清理。全部 10 个阶段都支持：棋盘对按批次（每批 1000 局，`board-value/pairs-batches/` + `pairs-progress.json`）跳过已完成批次；棋盘估值与行为克隆按检查点（`checkpoint.safetensors`、`best.safetensors`、`progress.json`）恢复模型/优化器与早停状态；教师演示跳过已有 `demos-*.bin` 分片；单座位构筑与八人完整对局按 `run/checkpoint.safetensors` + `run/progress.json` 补剩余局数；最终评测与快照评选按 `eval-progress.json` 跳过已评检查点并合并 `eval.json`，未完成检查点的明细行在重评前清除；行为克隆门槛与报告为纯计算阶段，直接重算。缺少对应进度记录时返回参数错误并要求改用重跑。
 
 模式在创建 run 时选择并存 `run-meta.json` 的 `params.resume_mode`；手动续跑可按次覆盖，不写回。全部阶段完成时续跑只提示「无需重启」。服务端或客户端退出不影响训练进程，重启任一端后按 `run-meta.json` 的 PID 恢复监控。
 

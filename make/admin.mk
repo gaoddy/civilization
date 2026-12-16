@@ -15,7 +15,7 @@ ADMIN_IOS_PROFILE ?= $(shell ls -t "$$HOME/Library/Developer/Xcode/UserData/Prov
 ADMIN_RUSTUP_CARGO ?= $(HOME)/.cargo/bin/cargo
 ADMIN_RUSTUP_TOOLCHAIN ?= 1.99.1
 
-.PHONY: admin-build admin-server-run admin-app-run admin-check admin-ios-build admin-ios-device build-admin-release-to-iphone
+.PHONY: admin-build admin-server-run admin-app-run admin-check admin-ios-build admin-ios-device build-admin-release-to-iphone train-orchestrator-run
 
 admin-build:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server -p admin-app
@@ -35,6 +35,13 @@ admin-app-run:
 # 管理平台 workspace 的格式、静态检查与单测；合并队列按 admin/ 改动执行。
 admin-check:
 	cd $(ADMIN_DIR) && cargo fmt --check --all && cargo clippy --all-targets -- -D warnings && cargo test
+
+# 命令行启动训练：走与训练编排 crate 同一套编排，等待终态。
+# 用法：make train-orchestrator-run CONFIG=output/scratch/run.json
+train-orchestrator-run:
+	@test -n "$(CONFIG)" || { echo "用法：make train-orchestrator-run CONFIG=<参数 JSON>"; exit 1; }
+	cd $(CURDIR)/server && cargo build --release -p train-orchestrator
+	cd $(CURDIR)/server && exec ./target/release/train-orchestrator run --config $(abspath $(CONFIG)) --repo-root $(CURDIR)
 
 # 只编译并打包 iOS 产物，不签名、不安装；用于本机验证。
 admin-ios-build:
