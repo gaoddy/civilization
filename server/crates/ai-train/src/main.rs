@@ -472,18 +472,7 @@ fn control_pairs_command(args: &[String]) -> Result<(), String> {
         None => default_obs_path(&out),
     };
     let catalog = catalog();
-    let focus: Vec<String> = ai_train::control_pairs::NEW_MECHANIC_MINIONS
-        .iter()
-        .map(|id| id.to_string())
-        .collect();
-    let controls = ai_train::control_pairs::generate_control_pairs(&catalog, games, seed, &focus);
-    let missing = ai_train::control_pairs::missing_focus(&controls, &focus);
-    if !missing.is_empty() {
-        return Err(format!(
-            "新机制卡未被对照覆盖（加大 --games 重试）：{}",
-            missing.join(",")
-        ));
-    }
+    let controls = ai_train::control_pairs::generate_control_pairs(&catalog, games, seed);
     let count = |kind: ai_train::control_pairs::ControlKind| {
         controls
             .iter()

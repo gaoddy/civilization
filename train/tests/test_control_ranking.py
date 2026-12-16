@@ -164,7 +164,6 @@ def test_train_control_ranking_learns_and_reports_by_kind(tmp_path: Path) -> Non
     result = train_control_ranking(model, controls, steps=3, seed=0, batch_size=8)
     assert set(result.accuracy_by_kind) == {"replace", "reposition"}
     assert 0.0 <= result.accuracy <= 1.0
-    assert result.focus_accuracy is not None
     assert result.held_out_pairs > 0
 
 

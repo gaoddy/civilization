@@ -38,35 +38,9 @@ const ORDER_TRIES: usize = 4;
 /// 棋盘容量，顺序对照要求能容纳新打出的两张随从。
 const MAX_BOARD: usize = 7;
 
-/// 近期新机制涉及的已启用商店随从：进击（13 张）与头足纲（5 张，`giant-squid` 同属进击）。
-///
-/// 生成时按轮转强制放入对照，保证覆盖；效果牌 `disarm`（移除关键词）需要打出流程，
-/// 不在棋盘替换对照内。只列 `enabled` 的卡：首版收缩后未启用的进击随从
-/// （`crocodile-king`、`robot-dog`、`steam-locomotive`、`viking-warrior`、`virus-king`、
-/// `war-elephant`）不在对局卡池里，强制放进对照会产出对局中不可能出现的棋盘。
-pub const NEW_MECHANIC_MINIONS: [&str; 17] = [
-    "bacteria-king",
-    "giant-squid",
-    "locust",
-    "parasitic-wasp",
-    "parrot",
-    "penguin",
-    "plant-photosynthesis",
-    "python",
-    "salmon",
-    "shiitake",
-    "staghorn-coral",
-    "trypanosome",
-    "whale-shark",
-    "cuttlefish",
-    "nautilus-juvenile",
-    "octopus-hunter",
-    "tentacle-storm",
-];
-
 /// 把对照的类别、胜率差与引入的卡逐条序列化成 JSON 行，行序与 `pairs.jsonl` 的数据行一一对应。
 ///
-/// 训练侧据此做按类别加权与新机制卡子集指标。
+/// 训练侧据此做按类别加权。
 pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
     controls
         .iter()
@@ -87,19 +61,6 @@ pub fn metadata_lines(controls: &[ControlPair]) -> Vec<String> {
             })
             .to_string()
         })
-        .collect()
-}
-
-/// 返回没有被任何对照引入过的重点卡。
-pub fn missing_focus(controls: &[ControlPair], focus: &[String]) -> Vec<String> {
-    focus
-        .iter()
-        .filter(|card| {
-            !controls
-                .iter()
-                .any(|control| control.introduced_card.as_deref() == Some(card.as_str()))
-        })
-        .cloned()
         .collect()
 }
 
@@ -164,7 +125,7 @@ pub struct ControlPair {
     pub kind: ControlKind,
     /// `a` 胜率减 `b` 胜率。
     pub delta: f32,
-    /// 变体引入了哪张卡（仅 `Replace`），用于统计新机制卡的覆盖。
+    /// 变体引入了哪张卡（`Replace` 为换上的随从，`Effect` 为效果牌）。
     pub introduced_card: Option<String>,
     /// 起始基准棋盘的序号；同一基准派生的全部对照共用，切分训练集与留出集时按它分组。
     pub group: usize,
@@ -288,30 +249,6 @@ fn replace_one(
         board,
     };
     Some((variant, pick.clone()))
-}
-
-/// 随机换掉一个槽位，换上指定卡（不要求同费用）；用于覆盖重点卡。
-fn replace_forced(
-    catalog: &Catalog,
-    sample: &BoardSample,
-    card_id: &str,
-    rng: &mut RandomPolicy,
-) -> Option<BoardSample> {
-    if sample.board.is_empty() || !catalog.cards.contains_key(card_id) {
-        return None;
-    }
-    let index = rng.below(sample.board.len() as u64) as usize;
-    if sample.board[index].card_id == card_id {
-        return None;
-    }
-    let mut board = sample.board.clone();
-    board[index] = MinionInstance::new(catalog, 0, card_id, false);
-    Some(BoardSample {
-        hero: sample.hero.clone(),
-        playstyles: sample.playstyles,
-        turn: 0,
-        board,
-    })
 }
 
 /// 模拟打出效果牌 `disarm`：永久压制一张带嘲讽随从的嘲讽；没有带嘲讽的随从时返回 `None`。
@@ -461,12 +398,7 @@ fn pick_opponents<'a>(
 ///
 /// 先用 `games` 局启发式对局采出棋盘池，再对每份棋盘各出一条换牌对照与一条换站位对照。
 /// 同 `seed` 同参数输出逐位一致。
-pub fn generate_control_pairs(
-    catalog: &Catalog,
-    games: usize,
-    seed: u64,
-    focus: &[String],
-) -> Vec<ControlPair> {
+pub fn generate_control_pairs(catalog: &Catalog, games: usize, seed: u64) -> Vec<ControlPair> {
     let mut pool: Vec<BoardSample> = Vec::new();
     for pair in generate_pairs(catalog, games, seed) {
         pool.push(pair.a);
@@ -486,8 +418,6 @@ pub fn generate_control_pairs(
         .collect();
     let mut out = Vec::new();
     for (index, base) in pool.iter().enumerate() {
-        // 重点卡按基准序号轮转，每张均分尝试次数，不被少数难过阈值的卡饿死别的卡。
-        let forced_card = (!focus.is_empty()).then(|| focus[index % focus.len()].as_str());
         let opponents = pick_opponents(&pool, index, OPPONENTS, &mut rng);
         let fine_opponents = pick_opponents(&pool, index, FINE_OPPONENTS, &mut rng);
         let eval_seed = pair_seed(seed, index);
@@ -497,11 +427,6 @@ pub fn generate_control_pairs(
         let mut variants: Vec<(BoardSample, ControlKind, Option<String>)> = Vec::new();
         if let Some((variant, card)) = replace_one(catalog, base, &mut rng) {
             variants.push((variant, ControlKind::Replace, Some(card)));
-        }
-        if let Some(card) = forced_card
-            && let Some(variant) = replace_forced(catalog, base, card, &mut rng)
-        {
-            variants.push((variant, ControlKind::Replace, Some(card.to_string())));
         }
         if let Some(variant) = disarm_one(catalog, base, &mut rng) {
             variants.push((variant, ControlKind::Effect, Some("disarm".to_string())));
@@ -639,38 +564,15 @@ mod tests {
     #[test]
     fn same_seed_gives_identical_controls() {
         let catalog = catalog();
-        let focus = focus_cards();
-        let first = generate_control_pairs(&catalog, 2, 7, &focus);
-        let second = generate_control_pairs(&catalog, 2, 7, &focus);
+        let first = generate_control_pairs(&catalog, 2, 7);
+        let second = generate_control_pairs(&catalog, 2, 7);
         assert_eq!(first, second);
-    }
-
-    fn focus_cards() -> Vec<String> {
-        NEW_MECHANIC_MINIONS
-            .iter()
-            .map(|id| id.to_string())
-            .collect()
-    }
-
-    #[test]
-    fn focus_cards_exist_in_catalog_as_shop_minions() {
-        let catalog = catalog();
-        for id in NEW_MECHANIC_MINIONS {
-            let card = catalog
-                .cards
-                .get(id)
-                .unwrap_or_else(|| panic!("卡表缺少 {id}"));
-            assert!(
-                card.card_type == CardType::Minion && card.in_shop_pool && card.enabled,
-                "{id}"
-            );
-        }
     }
 
     #[test]
     fn small_change_controls_use_fine_resolution_and_threshold() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 6, 5);
         let small: Vec<&ControlPair> = controls
             .iter()
             .filter(|control| control.kind != ControlKind::Replace)
@@ -702,7 +604,7 @@ mod tests {
     #[test]
     fn labels_follow_delta_and_meet_threshold() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 2, 11, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 2, 11);
         assert!(!controls.is_empty(), "小规模也应产出对照");
         for control in &controls {
             let threshold = match control.kind {
@@ -818,7 +720,7 @@ mod tests {
     #[test]
     fn hero_controls_share_board_and_differ_only_in_hero() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 6, 5);
         let heroes: Vec<&ControlPair> = controls
             .iter()
             .filter(|control| control.kind == ControlKind::Hero)
@@ -837,7 +739,9 @@ mod tests {
     #[test]
     fn order_controls_share_cards_and_differ_only_in_order() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 6, 5, &focus_cards());
+        // 顺序对照过阈值的概率低：6 局下种子 1–4、11 都产不出，7 能产出。
+        // 随机流消耗变化（增删变体）后若本断言失败，先换种子再判断是否回归。
+        let controls = generate_control_pairs(&catalog, 6, 7);
         let orders: Vec<&ControlPair> = controls
             .iter()
             .filter(|control| control.kind == ControlKind::Order)
@@ -861,7 +765,7 @@ mod tests {
     #[test]
     fn effect_controls_record_disarm_and_drop_taunt() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 2, 5, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 2, 5);
         // release 下 171 个样本实测 disarm 的胜率差最大 8/256、中位约 1/256，
         // 达不到 FINE_MIN_DELTA，所以常态下不会产出效果牌对照，这里只校验产出时的性质。
         let effects: Vec<&ControlPair> = controls
@@ -884,7 +788,7 @@ mod tests {
     #[test]
     fn metadata_lines_align_with_controls() {
         let catalog = catalog();
-        let controls = generate_control_pairs(&catalog, 2, 11, &focus_cards());
+        let controls = generate_control_pairs(&catalog, 2, 11);
         let lines = metadata_lines(&controls);
         assert_eq!(lines.len(), controls.len());
         for (control, line) in controls.iter().zip(&lines) {

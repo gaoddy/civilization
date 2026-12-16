@@ -1,7 +1,7 @@
 """配合对照排序训练(臂 M)：读取 `control-pairs` 产物、按类别平衡后做 Bradley-Terry 排序。
 
 数据复用棋盘估值的 `pairs.jsonl` + `obs.bin`;`controls.jsonl` 与数据行一一对应、
-记录每条对照的类别(换牌/换站位)与引入的卡、用于类别加权和新机制卡子集指标。
+记录每条对照的类别(换牌/换站位)与引入的卡、用于类别加权。
 """
 
 from __future__ import annotations
@@ -34,16 +34,6 @@ from train.model import Policy
 
 CONTROLS_FILE = "controls.jsonl"
 KINDS = ("replace", "reposition", "effect", "order", "hero", "hero_recruit")
-#: 与 Rust `control_pairs::NEW_MECHANIC_MINIONS` 一致：近期新机制涉及的商店随从。
-FOCUS_CARDS = frozenset(
-    {
-        "bacteria-king", "crocodile-king", "giant-squid", "locust", "parasitic-wasp",
-        "parrot", "penguin", "plant-photosynthesis", "python", "robot-dog", "salmon",
-        "shiitake", "staghorn-coral", "steam-locomotive", "trypanosome",
-        "viking-warrior", "virus-king", "war-elephant", "whale-shark", "cuttlefish",
-        "nautilus-juvenile", "octopus-hunter", "tentacle-storm",
-    }
-)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -167,8 +157,6 @@ class ControlResult:
     #: 留出集按类别加权后的排序准确率。
     accuracy: float
     accuracy_by_kind: dict[str, float]
-    #: 留出集里引入新机制卡的对照准确率;留出集没有这类对照时为 None。
-    focus_accuracy: float | None
 
 
 def _value(model: Policy | BoardAttentionValue, obs: mx.array) -> mx.array:
@@ -288,7 +276,6 @@ def train_control_ranking(
         for kind in KINDS
         if np.any(held_kinds == kind)
     }
-    focus_mask = np.asarray([controls.introduced[i] in FOCUS_CARDS for i in held_idx], dtype=bool)
     return ControlResult(
         steps=steps,
         final_loss=final_loss,
@@ -296,9 +283,6 @@ def train_control_ranking(
         held_out_pairs=int(held_idx.size),
         accuracy=ranking_accuracy(diffs, wins, held_weights),
         accuracy_by_kind=by_kind,
-        focus_accuracy=(
-            ranking_accuracy(diffs[focus_mask], wins[focus_mask]) if focus_mask.any() else None
-        ),
     )
 
 
@@ -374,8 +358,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"训练完成：{result.steps} 步、训练 {result.train_pairs} 对、"
         f"留出 {result.held_out_pairs} 对、"
-        f"accuracy={result.accuracy:.4f} by_kind={result.accuracy_by_kind} "
-        f"focus={result.focus_accuracy}、产物写入 {args.out}"
+        f"accuracy={result.accuracy:.4f} by_kind={result.accuracy_by_kind}、"
+        f"产物写入 {args.out}"
     )
     return 0
 
