@@ -1708,9 +1708,9 @@ impl<'a> SampleWorker<'a> {
     ) -> Result<Self, FullGameError> {
         let mut recruit_env = RecruitEnv::new(catalog, board_value.cloned(), cfg.model);
         recruit_env.set_ablation(cfg.ablate_features);
-        if board_value.is_some() {
-            recruit_env.set_reward_mode(RewardMode::Value);
-        }
+        // 构筑混训批与单座位构筑默认口径一致：用真实战斗胜负。估值价值头作
+        // 奖励会被策略利用，混训批会把同样的偏差带进完整对局。
+        recruit_env.set_reward_mode(RewardMode::Combat);
         let mut full_game_env = FullEnv::new(catalog, League::new(0, 0));
         full_game_env.set_ablation(cfg.ablate_features);
         Ok(Self {

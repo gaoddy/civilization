@@ -37,6 +37,9 @@ pub struct RecruitConfig {
     pub batch_episodes: usize,
     pub seed: u64,
     /// 奖励用棋盘估值的棋盘强度差（需要棋盘估值权重）；否则直接用战斗结果。
+    ///
+    /// 默认关闭：估值价值头当奖励时策略会利用其偏差，真实胜率随更新次数下降
+    /// （674 卡表 2000 局 249 次更新后胜率 0.10；同一配置改用战斗胜负为 0.72）。
     pub value_reward: bool,
     /// 用棋盘估值权重初始化主干与价值头。
     pub init_from_board_value: bool,
@@ -62,7 +65,7 @@ impl Default for RecruitConfig {
             episodes: 1000,
             batch_episodes: 8,
             seed: 0,
-            value_reward: true,
+            value_reward: false,
             init_from_board_value: true,
             sample_threads: 0,
             resume: false,
@@ -632,6 +635,10 @@ mod tests {
         let cfg = RecruitConfig::default();
         assert_eq!(cfg.episodes, 1000);
         assert_eq!(cfg.batch_episodes, 8);
+        assert!(
+            !cfg.value_reward,
+            "默认用真实战斗胜负，估值奖励会被策略利用"
+        );
     }
 
     #[test]

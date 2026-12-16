@@ -38,7 +38,7 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 200] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--checkpoint <路径>]... [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -931,6 +931,7 @@ fn board_value(_args: &[String]) -> Result<(), String> {
 
 #[cfg(feature = "train")]
 fn train_recruit(args: &[String]) -> Result<(), String> {
+    use ai_train::env_recruit::RewardMode;
     use ai_train::eval::eval_recruit_with_ablation;
     use ai_train::train_recruit::{RecruitConfig, train_recruit as train};
 
@@ -949,6 +950,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
     let mut ablate = false;
+    let mut reward_mode: Option<RewardMode> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -999,6 +1001,15 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
                         .map_err(|_| format!("--sample-threads 不是整数：{value}"))?,
                 );
             }
+            "--reward-mode" => {
+                reward_mode = Some(match value.as_str() {
+                    "value" => RewardMode::Value,
+                    "combat" => RewardMode::Combat,
+                    other => {
+                        return Err(format!("--reward-mode 只支持 value 或 combat：{other}"));
+                    }
+                });
+            }
             "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
@@ -1017,6 +1028,9 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         sample_threads: sample_threads.unwrap_or(0),
         resume,
         ablate_features: ablate,
+        // 缺省用真实战斗胜负；`--reward-mode value` 回到估值奖励口径（会被策略
+        // 利用，仅作对照）。显式 combat 与缺省等价。
+        value_reward: matches!(reward_mode, Some(RewardMode::Value)),
         ..RecruitConfig::default()
     };
     let output = train(
@@ -1055,6 +1069,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "board_value_copied_tensors": output.board_value_copied,
         "seed": cfg.seed,
         "ablate_features": cfg.ablate_features,
+        "reward_mode": if cfg.value_reward { "value" } else { "combat" },
         "distribution": pool.len(),
         "mean_return": output.mean_return,
         "last_metrics": {
