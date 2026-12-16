@@ -273,9 +273,9 @@ impl ShapingMode {
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::Rule => "棋盘槽卡牌规则价值的均值（默认）。",
+            Self::Rule => "棋盘槽卡牌规则价值的均值（仅作对照）。",
             Self::Enhanced => {
-                "棋盘 + 手牌 + 可购商店正价值 − 闲置金币，鼓励刷新找效果牌与花掉闲置金币。"
+                "棋盘 + 手牌 + 可购商店正价值 − 闲置金币（默认），鼓励刷新找效果牌与花掉闲置金币。"
             }
             Self::Learned => "棋盘估值价值头的读数（tanh），仅建议用于消融对照。",
         }
@@ -507,7 +507,7 @@ impl Default for Form {
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
-            shaping: ShapingMode::Rule,
+            shaping: ShapingMode::Enhanced,
             reward_shape: RewardShapeMode::Binary,
             hero_mode: HeroMode::Uniform,
             stages: [true; 10],
@@ -991,7 +991,7 @@ mod tests {
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
-        assert_eq!(body["shaping"], "rule");
+        assert_eq!(body["shaping"], "enhanced");
         assert_eq!(body["reuse"], serde_json::json!({}));
         assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
         assert_eq!(body["stages"][0], "board-pairs");

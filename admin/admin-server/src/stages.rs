@@ -1288,9 +1288,9 @@ mod tests {
             .windows(2)
             .find(|pair| pair[0] == "--shaping")
             .map(|pair| pair[1].clone());
-        assert_eq!(shaping.as_deref(), Some("rule"));
+        assert_eq!(shaping.as_deref(), Some("enhanced"));
 
-        meta.params.shaping = crate::model::Shaping::Enhanced;
+        meta.params.shaping = crate::model::Shaping::Rule;
         let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
         else {
             panic!("full-game 应为进程阶段");
@@ -1299,7 +1299,7 @@ mod tests {
             .windows(2)
             .find(|pair| pair[0] == "--shaping")
             .map(|pair| pair[1].clone());
-        assert_eq!(shaping.as_deref(), Some("enhanced"));
+        assert_eq!(shaping.as_deref(), Some("rule"));
     }
 
     #[test]

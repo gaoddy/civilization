@@ -100,10 +100,10 @@ impl RecruitHeroMode {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Shaping {
-    /// 规则型：棋盘槽卡牌价值均值（默认）。
-    #[default]
+    /// 规则型：棋盘槽卡牌价值均值（仅作对照）。
     Rule,
-    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币。
+    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币（默认）。
+    #[default]
     Enhanced,
     /// 学习型：棋盘估值价值头；用于消融对照。
     Learned,

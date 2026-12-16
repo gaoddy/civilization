@@ -158,7 +158,7 @@ pub struct FullGameConfig {
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
     /// 续训只补 `run/progress.json` 记录的剩余局数；没有进度记录时报错。
     pub resume: bool,
-    /// 势函数实现；默认学习型（棋盘估值价值头），规则型供 R8 消融对照。
+    /// 势函数实现；默认增强规则型，`rule` 与 `learned` 供消融对照。
     pub shaping: ShapingKind,
     /// 分段计时日志；`Some` 时打开 R28 计时并把每轮 p50/p95 追加到该文件。
     /// 只有 `profile` 子命令设置，正式训练保持 `None`。
@@ -2025,7 +2025,7 @@ pub fn train_full_game(
     println!("势函数：{}", cfg.shaping.as_str());
     if cfg.shaping == ShapingKind::Learned {
         println!(
-            "注意：学习型塑形（tanh 价值头读数）在 S14 消融中崩坏，默认已改为 rule；保留该选项仅用于对照。"
+            "注意：学习型塑形（tanh 价值头读数）在 S14 消融中崩坏，默认已改为 enhanced；保留该选项仅用于对照。"
         );
     }
     // 特征消融只改变网络输入，打印出来便于在长日志里确认本次训练口径。
@@ -3054,7 +3054,7 @@ mod tests {
             seeds: 0..1,
             model: small_model(),
             recruit_mix: 0.0,
-            // 默认已是规则型，这里必须显式选学习型，否则两条奖励流同源。
+            // 默认是增强规则型，这里必须显式选学习型，否则两条奖励流同源。
             shaping: ShapingKind::Learned,
             ..FullGameConfig::default()
         };

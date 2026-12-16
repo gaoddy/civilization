@@ -157,16 +157,18 @@ impl Shaping for NoShaping {
 
 /// 塑形实现的选择。
 ///
-/// 默认规则型：S14 消融里学习型（tanh 价值头读数）20 次更新内崩坏
-/// （优势 +0.41，之后掉到 −3），规则型同期 +1.49 且稳定。
+/// 默认增强规则型：在棋盘均值之外奖励手牌与可购商店价值、惩罚闲置金币；
+/// 覆盖刷新找效果牌与花掉闲置金币的行为。
+/// S14 消融里学习型（tanh 价值头读数）20 次更新内崩坏
+/// （优势 +0.41，之后掉到 −3），规则型同期 +1.49 且稳定，仅作对照。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ShapingKind {
     /// 学习型：棋盘估值价值头，过 `tanh` 压到 [-1, 1]；用于消融对照。
     Learned,
-    /// 规则型：棋盘槽卡牌价值均值，默认口径。
-    #[default]
+    /// 规则型：棋盘槽卡牌价值均值，仅作对照。
     Rule,
-    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币。
+    /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币，默认口径。
+    #[default]
     Enhanced,
 }
 
@@ -382,8 +384,8 @@ mod tests {
     }
 
     #[test]
-    fn shaping_kind_defaults_to_rule_and_rejects_unknown() {
-        assert_eq!(ShapingKind::default(), ShapingKind::Rule);
+    fn shaping_kind_defaults_to_enhanced_and_rejects_unknown() {
+        assert_eq!(ShapingKind::default(), ShapingKind::Enhanced);
         assert_eq!(ShapingKind::parse("learned"), Some(ShapingKind::Learned));
         assert_eq!(ShapingKind::parse("rule"), Some(ShapingKind::Rule));
         assert_eq!(ShapingKind::parse("enhanced"), Some(ShapingKind::Enhanced));
