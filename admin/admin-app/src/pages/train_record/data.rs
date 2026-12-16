@@ -9,6 +9,7 @@ use crate::AppState;
 use crate::api;
 use crate::commands;
 use crate::rattune_rune::OverlayTarget;
+use crate::rattune_ui::data::RattuneSort;
 use crate::state::ResumeMode;
 
 /// 删除确认框的浮层目标；宿主挂在应用外壳上。
@@ -48,6 +49,59 @@ impl Source {
             Self::Eval => "eval",
         }
     }
+
+    /// 数据源可筛选的角色与文案：评测只有学习者与锚点，训练有学习者、启发式与联盟。
+    pub fn roles(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Self::Train => &[
+                ("learner", "学习者"),
+                ("heuristic", "启发式"),
+                ("league", "联盟"),
+            ],
+            Self::Eval => &[("learner", "学习者"), ("anchor", "锚点")],
+        }
+    }
+
+    pub fn supports_role(self, role: Option<&str>) -> bool {
+        match role {
+            None => true,
+            Some(role) => self.roles().iter().any(|(id, _)| *id == role),
+        }
+    }
+}
+
+/// 报告页下方的分组页签。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ReportSection {
+    #[default]
+    Heroes,
+    ChampionCards,
+    BoardCombos,
+    CardStats,
+    Economy,
+    ChampionHistory,
+}
+
+impl ReportSection {
+    pub const ALL: [ReportSection; 6] = [
+        Self::Heroes,
+        Self::ChampionCards,
+        Self::BoardCombos,
+        Self::CardStats,
+        Self::Economy,
+        Self::ChampionHistory,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Heroes => "英雄名次",
+            Self::ChampionCards => "冠军随从",
+            Self::BoardCombos => "阵容组合",
+            Self::CardStats => "随从统计",
+            Self::Economy => "座位经济",
+            Self::ChampionHistory => "冠军历史",
+        }
+    }
 }
 
 /// 训练记录页状态。
@@ -60,6 +114,12 @@ pub struct RecordData {
     source: Source,
     /// 报告角色筛选；`None` 表示全部角色。
     role: Option<String>,
+    /// 报告页下方当前分组页签。
+    report_section: ReportSection,
+    /// 训练曲线当前选中的指标下标（按指标表顺序）。
+    chart_metric: usize,
+    /// 当前分组表格的排序状态；切换分组、数据源或角色时清空。
+    report_sort: Option<RattuneSort>,
     /// 删除确认框是否打开。
     delete_confirm: bool,
     detail_seq: u64,
@@ -94,6 +154,18 @@ impl RecordData {
         self.role.as_deref()
     }
 
+    pub fn report_section(&self) -> ReportSection {
+        self.report_section
+    }
+
+    pub fn chart_metric(&self) -> usize {
+        self.chart_metric
+    }
+
+    pub fn report_sort(&self) -> Option<RattuneSort> {
+        self.report_sort
+    }
+
     pub fn delete_confirm_open(&self) -> bool {
         self.delete_confirm
     }
@@ -114,6 +186,9 @@ impl RecordData {
         // 新记录的报告默认看训练明细，不沿用上一条记录的筛选。
         self.source = Source::Train;
         self.role = None;
+        self.report_section = ReportSection::default();
+        self.chart_metric = 0;
+        self.report_sort = None;
         self.delete_confirm = false;
         self.log.clear();
         self.log_scroll_pending = false;
@@ -156,16 +231,37 @@ impl RecordData {
         self.run_tab = tab;
     }
 
-    /// 切换报告数据源；换源后旧报告作废。
+    /// 切换报告数据源；换源后旧报告作废，新源不支持的角色筛选清空。
     pub fn set_source(&mut self, source: Source) {
         self.source = source;
+        if !source.supports_role(self.role.as_deref()) {
+            self.role = None;
+        }
+        self.report_sort = None;
         self.report = None;
     }
 
     /// 按角色筛选报告；换筛选后旧报告作废。
     pub fn set_role(&mut self, role: Option<String>) {
         self.role = role;
+        self.report_sort = None;
         self.report = None;
+    }
+
+    /// 切换报告分组页签；换分组清空排序。
+    pub fn set_report_section(&mut self, section: ReportSection) {
+        self.report_section = section;
+        self.report_sort = None;
+    }
+
+    /// 切换训练曲线展示的指标。
+    pub fn set_chart_metric(&mut self, index: usize) {
+        self.chart_metric = index;
+    }
+
+    /// 更新当前分组表格的排序。
+    pub fn set_report_sort(&mut self, sort: RattuneSort) {
+        self.report_sort = Some(sort);
     }
 }
 
@@ -178,6 +274,12 @@ pub enum Action {
     SetSource(Source),
     /// 按角色筛选报告。
     SetRole(Option<String>),
+    /// 切换报告分组页签。
+    SetReportSection(ReportSection),
+    /// 切换训练曲线指标。
+    SetChartMetric(usize),
+    /// 更新当前分组表格排序。
+    SetReportSort(RattuneSort),
     /// 刷新当前页签的数据。
     Refresh,
     /// 停止当前 run。
@@ -214,6 +316,11 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
             state.record_mut().set_role(role);
             reload_report(state);
         }
+        Action::SetReportSection(section) => {
+            state.record_mut().set_report_section(section);
+        }
+        Action::SetChartMetric(index) => state.record_mut().set_chart_metric(index),
+        Action::SetReportSort(sort) => state.record_mut().set_report_sort(sort),
         Action::Refresh => reload_current(state),
         Action::Stop => commands::stop_run(state),
         Action::Resume(mode) => commands::resume_run(state, mode),

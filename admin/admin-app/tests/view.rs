@@ -147,30 +147,117 @@ fn detail_page_fits_window_width() {
     }
 }
 
-#[test]
-fn completed_report_renders() {
+/// 报告页数据：字段齐全，供渲染、交互与宽度检查使用。
+fn report_state() -> AppState {
     let mut state = AppState::default();
     state.dispatch_app(AppAction::OpenRun("s15".to_string()));
     state.record_mut().set_tab(RunTab::Report);
     state.record_mut().apply_report(Some(json!({
         "games_total": 3000,
-        "skipped_lines": 0,
-        "metrics": {"series": [
-            {"name": "entropy", "points": [{"x": 0.0, "y": 1.0}, {"x": 1.0, "y": 0.5}]}
-        ], "anchors": []},
+        "skipped_lines": 2,
+        "metrics": {
+            "series": [
+                {"name": "entropy", "points": [{"x": 0.0, "y": 1.0}, {"x": 1.0, "y": 0.5}]},
+                {"name": "rank_advantage", "points": [{"x": 0.0, "y": 0.1}, {"x": 1.0, "y": 0.6}]},
+                {"name": "decision_count", "points": [{"x": 0.0, "y": 100.0}, {"x": 1.0, "y": 200.0}]},
+                {"name": "lr", "points": [{"x": 0.0, "y": 0.0003}, {"x": 1.0, "y": 0.0002}]},
+                {"name": "grad_norm", "points": [{"x": 0.0, "y": 2.0}, {"x": 1.0, "y": 1.0}]}
+            ],
+            "anchors": [{"anchor": "heuristic", "games": 2000, "mean_placement": 4.03,
+                         "advantage": 0.539, "advantage_ci95": 0.097}]
+        },
         "heroes": [{"name": "亚当·斯密", "games": 24, "mean_placement": 4.5,
-                    "win_rate": 0.1, "top4_rate": 0.5}],
+                    "win_rate": 0.1, "top4_rate": 0.5, "champion_count": 3}],
         "champion_stats": [{"name": "火枪手", "appearance_rate": 0.2, "mean_attack": 10.0,
-                            "mean_health": 12.0, "golden_rate": 0.1}],
-        "champions": [{"seed": 7, "turn": 18, "hero_name": "达尔文",
-                       "names": ["火枪手", "学者"]}],
+                            "mean_health": 12.0, "golden_rate": 0.1, "mean_position": 2.5}],
+        "champions": [{"seed": 7, "turn": 18, "era": 5, "hero_name": "达尔文",
+                       "names": ["火枪手", "学者"],
+                       "board": [
+                           {"position": 1, "card_id": "a", "golden": false, "attack": 8,
+                            "health": 10, "keywords": []},
+                           {"position": 2, "card_id": "b", "golden": true, "attack": 4,
+                            "health": 6, "keywords": ["圣盾"]}
+                       ]}],
+        "board_combos": [{"cards": [
+                             {"card_id": "a", "name": "火枪手", "golden": false,
+                              "attack": 10, "health": 20}
+                         ],
+                         "appearances": 2, "max_power": 30, "mean_power": 28.5,
+                         "hero_name": "达尔文"}],
         "card_stats": [{"name": "火枪手", "seat_appearance_rate": 0.01,
-                        "mean_placement": 4.0, "mean_attack": 8.0, "mean_health": 9.0}],
+                        "mean_placement": 4.0, "mean_attack": 8.0, "mean_health": 9.0,
+                        "golden_rate": 0.05}],
         "economy_averages": [{"role": "learner", "seats": 10, "gold_earned": 100.0,
                               "gold_spent": 90.0, "rerolls": 20.0, "buys": 30.0,
-                              "damage_dealt": 12.0}]
+                              "sells": 8.0, "cards_played": 12.0, "era_upgrades": 2.5,
+                              "hero_power_uses": 4.0, "minion_ability_uses": 1.5,
+                              "damage_dealt": 12.0}],
+        "economy_distributions": [{"role": "learner", "seats": 10, "metrics": [
+            {"metric": "金币收入", "stats": {"min": 80.0, "median": 98.0,
+                                            "max": 120.0, "mean": 100.0}}
+        ]}]
     })));
-    render(state);
+    state
+}
+
+#[test]
+fn completed_report_renders() {
+    render(report_state());
+}
+
+#[test]
+fn report_renders_at_compact_width() {
+    let mut runtime = runtime_with_width(report_state(), 390.0);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+}
+
+#[test]
+fn report_metric_chips_switch_chart_series() {
+    let mut runtime = runtime(report_state());
+    runtime.frame(0.0);
+    runtime.click_by_role("button", "名次优势");
+    assert_eq!(runtime.state.state.record().chart_metric(), 1);
+    runtime.frame(1.0 / 60.0);
+}
+
+#[test]
+fn report_section_tabs_switch_tables_and_clear_sort() {
+    let mut runtime = runtime(report_state());
+    runtime.frame(0.0);
+    // 默认分组是英雄名次，表头可排序。
+    runtime.click_by_role("columnheader", "局数");
+    assert_eq!(
+        runtime.state.state.record().report_sort(),
+        Some(rattune_app::rattune_ui::data::RattuneSort::ascending(1))
+    );
+    runtime.click_by_role("tab", "座位经济");
+    assert_eq!(
+        runtime.state.state.record().report_section(),
+        admin_app::pages::train_record::data::ReportSection::Economy
+    );
+    assert_eq!(runtime.state.state.record().report_sort(), None);
+    runtime.frame(1.0 / 60.0);
+    // 冠军历史展示时代列与带身材关键词的阵型。
+    runtime.click_by_role("tab", "冠军历史");
+    runtime.frame(1.0 / 60.0);
+    let elements = runtime.elements();
+    assert!(
+        elements
+            .iter()
+            .any(|element| element.label.as_deref() == Some("火枪手 8/10、学者 4/6（金色） [圣盾]")),
+        "冠军阵型应带身材与关键词"
+    );
+}
+
+#[test]
+fn report_role_filter_clears_when_source_changes() {
+    let mut state = report_state();
+    state.record_mut().set_role(Some("heuristic".to_string()));
+    state
+        .record_mut()
+        .set_source(admin_app::pages::train_record::data::Source::Eval);
+    assert_eq!(state.record().role(), None, "评测数据源没有启发式角色");
 }
 
 #[test]

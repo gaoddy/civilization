@@ -63,6 +63,29 @@ pub fn short_datetime(value: Option<&str>) -> String {
     }
 }
 
+/// 座位角色文案；未知取值原样返回。
+pub fn role_label(role: &str) -> String {
+    match role {
+        "learner" => "学习者".to_string(),
+        "anchor" => "锚点".to_string(),
+        "heuristic" => "启发式".to_string(),
+        "league" => "联盟".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// 评测锚点文案；`anchor-N` 记为联盟锚点，未知取值原样返回。
+pub fn anchor_label(anchor: &str) -> String {
+    match anchor {
+        "heuristic" => "启发式".to_string(),
+        "weak_greedy" => "弱贪心".to_string(),
+        other => match other.strip_prefix("anchor-") {
+            Some(index) => format!("联盟 {index}"),
+            None => other.to_string(),
+        },
+    }
+}
+
 /// 阶段状态；未知取值原样返回。
 pub fn stage_status_label(status: &str) -> String {
     match status {
@@ -153,6 +176,17 @@ mod tests {
     fn durations_switch_format_at_an_hour() {
         assert_eq!(format_duration(59), "00:59");
         assert_eq!(format_duration(3600), "1:00:00");
+    }
+
+    #[test]
+    fn roles_and_anchors_are_translated() {
+        assert_eq!(role_label("learner"), "学习者");
+        assert_eq!(role_label("anchor"), "锚点");
+        assert_eq!(role_label("custom"), "custom");
+        assert_eq!(anchor_label("heuristic"), "启发式");
+        assert_eq!(anchor_label("weak_greedy"), "弱贪心");
+        assert_eq!(anchor_label("anchor-2"), "联盟 2");
+        assert_eq!(anchor_label("other"), "other");
     }
 
     #[test]
