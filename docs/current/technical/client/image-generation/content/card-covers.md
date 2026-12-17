@@ -69,7 +69,8 @@ Game character portrait, stylized flat vector illustration, half-body front-faci
 2. 立绘水印框由 `WM_BOX`（`886, 1452, 1016, 1535`）与采样行 `SAMPLE_Y = 1446` 固定，按首批立绘设定；新批次水印位置可能变化，执行 `make assets` 前须核对输出图右下角。
 3. 封面水印比立绘更靠右下，可贴到图片边缘。封面处理使用 `COVER_WM_BOX`（`392, 544, 452, 580`）、采样行 `COVER_SAMPLE_Y = 540` 与羽化宽度 `COVER_FEATHER = 4`；水印框越过图片的部分由脚本按边界裁剪，保证贴边像素也被完整填充。
 4. 效果牌封面按 `448x576` 生成；`make assets-covers` 取每个 `<card_id>/` 下最新的 PNG，去水印后缩放到 448×584（112:146）写入客户端卡面，清单只登记 `card_face`。早期英雄封面由立绘中心裁切派生，头像由面部区域裁切到 256×256，仍从去水印后的立绘派生。
-5. 产物路径与清单登记见 [Godot 客户端](../../client.md) §10；改图后先运行 `make assets-covers`（效果牌封面）或 `make assets`（英雄立绘），再运行 `make client-import`。
+5. 自 223 张补图批次（`scripts/effect_cover_prompts.json` 中正文为中文描述的条目）起，出图模型改用 `hy-image-3.5`：不再支持精确像素尺寸，也不再强制加水印。这批按 `aspect_ratio: 4:5`、`resolution: 2K` 出图（约 1824×2272），按卡面比例 448:584 中心裁切后缩放到 448×584，跳过去水印；prompt 主体取自卡牌文档「描述」段，风格尾句不变。这批卡面已按 448×584 直接落盘，勿再套用上一条的去水印流程。
+6. 产物路径与清单登记见 [Godot 客户端](../../client.md) §10；改图后先运行 `make assets-covers`（效果牌封面）或 `make assets`（英雄立绘），再运行 `make client-import`。
 
 ## 相关文档
 

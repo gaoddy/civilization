@@ -150,7 +150,7 @@
 | lobby-hall | content | `client/assets/common/ui/lobby/lobby_hall.png` | 1 | desktop/pad/phone | 1600×1000 | 1600×1000 | 1× | 大厅左栏，cover 铺满，主体避开左右各 10% | AI 出图 | 已生成 | [assets.md §2.4](assets.md#24-大厅主视觉) |
 | coin-icon | content | `client/assets/common/ui/icons/coin.png` | 1 | 全平台 | 256×256 | 1024×1024 | 4× | 方孔钱，透明背景，12–15px 可辨 | AI 出图 | 已生成 | [assets.md §2.6](assets.md#26-金币图标) |
 | app-icon | content | `client/icon.png` | 1 | 全平台 | 1024×1024 | SVG 渲染 | 1× | 断环、盘面与星；80% 安全区 | 程序生成 | 程序生成 | [app-icon.md](content/app-icon.md) |
-| card-cover | content | `client/assets/common/cards/faces/card_<id>_face.png` | 451 | 全平台 | 448×584 | 448×576 | 宽等比、高重采样 | 正面半身居中；卡面 112:146 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
+| card-cover | content | `client/assets/common/cards/faces/card_<id>_face.png` | 674 | 全平台 | 448×584 | 448×576 | 宽等比、高重采样 | 正面半身居中；卡面 112:146 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
 | hero-portrait | content | `client/assets/common/characters/portraits/ch_<id>_full.png` | 43 | 全平台 | 1024×1536 | 1024×1536 | 1× | 半身立绘，去水印；运行时不渲染 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
 | seller-portrait | content | `client/assets/common/characters/portraits/seller_full.png` | 1 | 全平台 | 1024×1536 | 1024×1536 | 1× | 商店售货员立绘，派生头像 | AI 出图 | 已生成 | [assets.md §3](assets.md#3-排除项) |
 | hero-avatar | content | `client/assets/common/characters/avatars/ch_<id>_ava.png` | 43 | 全平台 | 256×256 | 从立绘裁切 | 1× | 面部方形裁切 | 派生生成 | 派生生成 | [card-covers.md](content/card-covers.md) |

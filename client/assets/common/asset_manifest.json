@@ -2878,6 +2878,1344 @@
       "display": {
         "card_face": "112x146"
       }
+    },
+    "abraham-trembley": {
+      "card_face": "res://assets/common/cards/faces/card_abraham-trembley_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "adrenaline": {
+      "card_face": "res://assets/common/cards/faces/card_adrenaline_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "amber": {
+      "card_face": "res://assets/common/cards/faces/card_amber_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ammonite-behemoth": {
+      "card_face": "res://assets/common/cards/faces/card_ammonite-behemoth_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "amoeba-colossus": {
+      "card_face": "res://assets/common/cards/faces/card_amoeba-colossus_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "amoeba-matriarch": {
+      "card_face": "res://assets/common/cards/faces/card_amoeba-matriarch_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "amoeba-offspring": {
+      "card_face": "res://assets/common/cards/faces/card_amoeba-offspring_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "amoeba-spore": {
+      "card_face": "res://assets/common/cards/faces/card_amoeba-spore_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ancient-archaeopteryx": {
+      "card_face": "res://assets/common/cards/faces/card_ancient-archaeopteryx_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ant-queen": {
+      "card_face": "res://assets/common/cards/faces/card_ant-queen_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "antique-merchant": {
+      "card_face": "res://assets/common/cards/faces/card_antique-merchant_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "archaea": {
+      "card_face": "res://assets/common/cards/faces/card_archaea_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "archaeologist": {
+      "card_face": "res://assets/common/cards/faces/card_archaeologist_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "auction-house": {
+      "card_face": "res://assets/common/cards/faces/card_auction-house_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "aura-destruction": {
+      "card_face": "res://assets/common/cards/faces/card_aura-destruction_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "auto-assembler": {
+      "card_face": "res://assets/common/cards/faces/card_auto-assembler_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bacteria-aura": {
+      "card_face": "res://assets/common/cards/faces/card_bacteria-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bacteria-king": {
+      "card_face": "res://assets/common/cards/faces/card_bacteria-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "banker": {
+      "card_face": "res://assets/common/cards/faces/card_banker_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "barbara-mcclintock": {
+      "card_face": "res://assets/common/cards/faces/card_barbara-mcclintock_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "battlefield-absorber": {
+      "card_face": "res://assets/common/cards/faces/card_battlefield-absorber_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bell-inequality": {
+      "card_face": "res://assets/common/cards/faces/card_bell-inequality_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "berserk-potion": {
+      "card_face": "res://assets/common/cards/faces/card_berserk-potion_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bird-aura": {
+      "card_face": "res://assets/common/cards/faces/card_bird-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bird-king": {
+      "card_face": "res://assets/common/cards/faces/card_bird-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "black-death-plague": {
+      "card_face": "res://assets/common/cards/faces/card_black-death-plague_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "black-market-dealer": {
+      "card_face": "res://assets/common/cards/faces/card_black-market-dealer_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "blitzkrieg": {
+      "card_face": "res://assets/common/cards/faces/card_blitzkrieg_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "blood-for-gold": {
+      "card_face": "res://assets/common/cards/faces/card_blood-for-gold_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "blood-sacrifice": {
+      "card_face": "res://assets/common/cards/faces/card_blood-sacrifice_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bohr": {
+      "card_face": "res://assets/common/cards/faces/card_bohr_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "bond": {
+      "card_face": "res://assets/common/cards/faces/card_bond_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "business-empire": {
+      "card_face": "res://assets/common/cards/faces/card_business-empire_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cancer-cell": {
+      "card_face": "res://assets/common/cards/faces/card_cancer-cell_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cancer-proliferator": {
+      "card_face": "res://assets/common/cards/faces/card_cancer-proliferator_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cell-daughter": {
+      "card_face": "res://assets/common/cards/faces/card_cell-daughter_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cell-proliferation": {
+      "card_face": "res://assets/common/cards/faces/card_cell-proliferation_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cephalopod-aura": {
+      "card_face": "res://assets/common/cards/faces/card_cephalopod-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "cephalopod-king": {
+      "card_face": "res://assets/common/cards/faces/card_cephalopod-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "civilization-progress": {
+      "card_face": "res://assets/common/cards/faces/card_civilization-progress_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "combustion": {
+      "card_face": "res://assets/common/cards/faces/card_combustion_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "coral-dynasty": {
+      "card_face": "res://assets/common/cards/faces/card_coral-dynasty_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "coral-god": {
+      "card_face": "res://assets/common/cards/faces/card_coral-god_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "crocodile-king": {
+      "card_face": "res://assets/common/cards/faces/card_crocodile-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "curse-source": {
+      "card_face": "res://assets/common/cards/faces/card_curse-source_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "dai-fanglan": {
+      "card_face": "res://assets/common/cards/faces/card_dai-fanglan_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "disarm": {
+      "card_face": "res://assets/common/cards/faces/card_disarm_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "dmitri-ivanovsky": {
+      "card_face": "res://assets/common/cards/faces/card_dmitri-ivanovsky_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "dunkleosteus-king": {
+      "card_face": "res://assets/common/cards/faces/card_dunkleosteus-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "e-o-wilson": {
+      "card_face": "res://assets/common/cards/faces/card_e-o-wilson_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "economic-blockade": {
+      "card_face": "res://assets/common/cards/faces/card_economic-blockade_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "economic-crisis": {
+      "card_face": "res://assets/common/cards/faces/card_economic-crisis_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "economist": {
+      "card_face": "res://assets/common/cards/faces/card_economist_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "emp": {
+      "card_face": "res://assets/common/cards/faces/card_emp_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "energy-absorption": {
+      "card_face": "res://assets/common/cards/faces/card_energy-absorption_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "energy-conversion": {
+      "card_face": "res://assets/common/cards/faces/card_energy-conversion_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "energy-drain": {
+      "card_face": "res://assets/common/cards/faces/card_energy-drain_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "entropy": {
+      "card_face": "res://assets/common/cards/faces/card_entropy_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "era-arbitrage": {
+      "card_face": "res://assets/common/cards/faces/card_era-arbitrage_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "era-leap": {
+      "card_face": "res://assets/common/cards/faces/card_era-leap_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ernst-mayr": {
+      "card_face": "res://assets/common/cards/faces/card_ernst-mayr_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "final-blow": {
+      "card_face": "res://assets/common/cards/faces/card_final-blow_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "financial-magic": {
+      "card_face": "res://assets/common/cards/faces/card_financial-magic_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "fish-aura": {
+      "card_face": "res://assets/common/cards/faces/card_fish-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "fish-king": {
+      "card_face": "res://assets/common/cards/faces/card_fish-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "fungus-aura": {
+      "card_face": "res://assets/common/cards/faces/card_fungus-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "fungus-king": {
+      "card_face": "res://assets/common/cards/faces/card_fungus-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "fungus-spore-chain": {
+      "card_face": "res://assets/common/cards/faces/card_fungus-spore-chain_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "future-investment": {
+      "card_face": "res://assets/common/cards/faces/card_future-investment_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "giant-mushroom": {
+      "card_face": "res://assets/common/cards/faces/card_giant-mushroom_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "giant-sequoia": {
+      "card_face": "res://assets/common/cards/faces/card_giant-sequoia_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "global-catastrophe": {
+      "card_face": "res://assets/common/cards/faces/card_global-catastrophe_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "gold-mine": {
+      "card_face": "res://assets/common/cards/faces/card_gold-mine_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "golden-bell-shield": {
+      "card_face": "res://assets/common/cards/faces/card_golden-bell-shield_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "hive-mind": {
+      "card_face": "res://assets/common/cards/faces/card_hive-mind_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "hold-fast": {
+      "card_face": "res://assets/common/cards/faces/card_hold-fast_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "hydra-aura": {
+      "card_face": "res://assets/common/cards/faces/card_hydra-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "hydra-king": {
+      "card_face": "res://assets/common/cards/faces/card_hydra-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ice-melt": {
+      "card_face": "res://assets/common/cards/faces/card_ice-melt_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "immortal": {
+      "card_face": "res://assets/common/cards/faces/card_immortal_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "immunity": {
+      "card_face": "res://assets/common/cards/faces/card_immunity_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "indestructible": {
+      "card_face": "res://assets/common/cards/faces/card_indestructible_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "inertia": {
+      "card_face": "res://assets/common/cards/faces/card_inertia_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "infinite-nesting-doll": {
+      "card_face": "res://assets/common/cards/faces/card_infinite-nesting-doll_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "infinite-vault": {
+      "card_face": "res://assets/common/cards/faces/card_infinite-vault_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "insect-aura": {
+      "card_face": "res://assets/common/cards/faces/card_insect-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "insect-emperor": {
+      "card_face": "res://assets/common/cards/faces/card_insect-emperor_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "insect-king": {
+      "card_face": "res://assets/common/cards/faces/card_insect-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "iron-shirt": {
+      "card_face": "res://assets/common/cards/faces/card_iron-shirt_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "jennifer-mather": {
+      "card_face": "res://assets/common/cards/faces/card_jennifer-mather_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "jz-young": {
+      "card_face": "res://assets/common/cards/faces/card_jz-young_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "last-stand": {
+      "card_face": "res://assets/common/cards/faces/card_last-stand_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "leeuwenhoek": {
+      "card_face": "res://assets/common/cards/faces/card_leeuwenhoek_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "libbie-hyman": {
+      "card_face": "res://assets/common/cards/faces/card_libbie-hyman_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "life-pawn": {
+      "card_face": "res://assets/common/cards/faces/card_life-pawn_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "life-reaping": {
+      "card_face": "res://assets/common/cards/faces/card_life-reaping_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "life-trade": {
+      "card_face": "res://assets/common/cards/faces/card_life-trade_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "limit": {
+      "card_face": "res://assets/common/cards/faces/card_limit_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "logarithm": {
+      "card_face": "res://assets/common/cards/faces/card_logarithm_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "machine-replicator": {
+      "card_face": "res://assets/common/cards/faces/card_machine-replicator_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mammoth-lord": {
+      "card_face": "res://assets/common/cards/faces/card_mammoth-lord_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "maria-sibylla-merian": {
+      "card_face": "res://assets/common/cards/faces/card_maria-sibylla-merian_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "market-oversight": {
+      "card_face": "res://assets/common/cards/faces/card_market-oversight_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "matrix": {
+      "card_face": "res://assets/common/cards/faces/card_matrix_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mechanical-finance": {
+      "card_face": "res://assets/common/cards/faces/card_mechanical-finance_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mechanical-self-replication": {
+      "card_face": "res://assets/common/cards/faces/card_mechanical-self-replication_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mechanical-trap-token": {
+      "card_face": "res://assets/common/cards/faces/card_mechanical-trap-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "meganeura-king": {
+      "card_face": "res://assets/common/cards/faces/card_meganeura-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mercantilism": {
+      "card_face": "res://assets/common/cards/faces/card_mercantilism_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "micheli": {
+      "card_face": "res://assets/common/cards/faces/card_micheli_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "micro-nano-machine": {
+      "card_face": "res://assets/common/cards/faces/card_micro-nano-machine_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "microspore": {
+      "card_face": "res://assets/common/cards/faces/card_microspore_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mushroom-king": {
+      "card_face": "res://assets/common/cards/faces/card_mushroom-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mutant-virus": {
+      "card_face": "res://assets/common/cards/faces/card_mutant-virus_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mutation-evolution": {
+      "card_face": "res://assets/common/cards/faces/card_mutation-evolution_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "mycelium-throne": {
+      "card_face": "res://assets/common/cards/faces/card_mycelium-throne_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nano-machine-swarm": {
+      "card_face": "res://assets/common/cards/faces/card_nano-machine-swarm_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nanomachine": {
+      "card_face": "res://assets/common/cards/faces/card_nanomachine_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nautilus-juvenile": {
+      "card_face": "res://assets/common/cards/faces/card_nautilus-juvenile_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nerve-impulse": {
+      "card_face": "res://assets/common/cards/faces/card_nerve-impulse_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nesting-doll-fragment": {
+      "card_face": "res://assets/common/cards/faces/card_nesting-doll-fragment_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nesting-doll-shard": {
+      "card_face": "res://assets/common/cards/faces/card_nesting-doll-shard_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "niko-tinbergen": {
+      "card_face": "res://assets/common/cards/faces/card_niko-tinbergen_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "nuclear-reactor": {
+      "card_face": "res://assets/common/cards/faces/card_nuclear-reactor_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "observer": {
+      "card_face": "res://assets/common/cards/faces/card_observer_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "octopus-hunter": {
+      "card_face": "res://assets/common/cards/faces/card_octopus-hunter_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "octopus-sage": {
+      "card_face": "res://assets/common/cards/faces/card_octopus-sage_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "overdraft-future": {
+      "card_face": "res://assets/common/cards/faces/card_overdraft-future_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "parasite-breeding": {
+      "card_face": "res://assets/common/cards/faces/card_parasite-breeding_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "parasite-emperor": {
+      "card_face": "res://assets/common/cards/faces/card_parasite-emperor_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "parasite-larva": {
+      "card_face": "res://assets/common/cards/faces/card_parasite-larva_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "parasitic-wasp": {
+      "card_face": "res://assets/common/cards/faces/card_parasitic-wasp_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "parasitic-wasp-egg-sac": {
+      "card_face": "res://assets/common/cards/faces/card_parasitic-wasp-egg-sac_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "peter-artedi": {
+      "card_face": "res://assets/common/cards/faces/card_peter-artedi_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "phoenix": {
+      "card_face": "res://assets/common/cards/faces/card_phoenix_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "phoenix-egg": {
+      "card_face": "res://assets/common/cards/faces/card_phoenix-egg_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "phoenix-rebirth": {
+      "card_face": "res://assets/common/cards/faces/card_phoenix-rebirth_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "pirate": {
+      "card_face": "res://assets/common/cards/faces/card_pirate_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-messenger": {
+      "card_face": "res://assets/common/cards/faces/card_plague-messenger_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-source": {
+      "card_face": "res://assets/common/cards/faces/card_plague-source_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plague-spread": {
+      "card_face": "res://assets/common/cards/faces/card_plague-spread_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plant-photosynthesis": {
+      "card_face": "res://assets/common/cards/faces/card_plant-photosynthesis_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "plunderer": {
+      "card_face": "res://assets/common/cards/faces/card_plunderer_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "primordial-aura": {
+      "card_face": "res://assets/common/cards/faces/card_primordial-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "primordial-king": {
+      "card_face": "res://assets/common/cards/faces/card_primordial-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-clone": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-clone_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-entanglement": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-entanglement_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-split": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-split_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-split-token": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-split-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-superimpose": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-superimpose_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-superposition": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-superposition_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "quantum-uncertainty": {
+      "card_face": "res://assets/common/cards/faces/card_quantum-uncertainty_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "radiation-adaptation": {
+      "card_face": "res://assets/common/cards/faces/card_radiation-adaptation_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "rampage-mode": {
+      "card_face": "res://assets/common/cards/faces/card_rampage-mode_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "rapid-charge": {
+      "card_face": "res://assets/common/cards/faces/card_rapid-charge_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "rearguard": {
+      "card_face": "res://assets/common/cards/faces/card_rearguard_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "rebirth-warrior-token": {
+      "card_face": "res://assets/common/cards/faces/card_rebirth-warrior-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reborn-warrior": {
+      "card_face": "res://assets/common/cards/faces/card_reborn-warrior_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "refraction": {
+      "card_face": "res://assets/common/cards/faces/card_refraction_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reincarnation": {
+      "card_face": "res://assets/common/cards/faces/card_reincarnation_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reincarnation-token": {
+      "card_face": "res://assets/common/cards/faces/card_reincarnation-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reptile-aura": {
+      "card_face": "res://assets/common/cards/faces/card_reptile-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reptile-king": {
+      "card_face": "res://assets/common/cards/faces/card_reptile-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "resonance": {
+      "card_face": "res://assets/common/cards/faces/card_resonance_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "resurrection-ritual": {
+      "card_face": "res://assets/common/cards/faces/card_resurrection-ritual_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "reverse-magic": {
+      "card_face": "res://assets/common/cards/faces/card_reverse-magic_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "revive-acolyte-token": {
+      "card_face": "res://assets/common/cards/faces/card_revive-acolyte-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "robert-hooke": {
+      "card_face": "res://assets/common/cards/faces/card_robert-hooke_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "robert-koch": {
+      "card_face": "res://assets/common/cards/faces/card_robert-koch_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "robot-matriarch": {
+      "card_face": "res://assets/common/cards/faces/card_robot-matriarch_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "rule-breaker": {
+      "card_face": "res://assets/common/cards/faces/card_rule-breaker_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "sacrifice-ritual": {
+      "card_face": "res://assets/common/cards/faces/card_sacrifice-ritual_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "school-leader": {
+      "card_face": "res://assets/common/cards/faces/card_school-leader_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "secondhand-market": {
+      "card_face": "res://assets/common/cards/faces/card_secondhand-market_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "self-replication": {
+      "card_face": "res://assets/common/cards/faces/card_self-replication_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "self-replicator-token": {
+      "card_face": "res://assets/common/cards/faces/card_self-replicator-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "shadow-assassin": {
+      "card_face": "res://assets/common/cards/faces/card_shadow-assassin_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "silence-veil": {
+      "card_face": "res://assets/common/cards/faces/card_silence-veil_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "smart-assembly-line": {
+      "card_face": "res://assets/common/cards/faces/card_smart-assembly-line_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "soul-collector": {
+      "card_face": "res://assets/common/cards/faces/card_soul-collector_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "soul-thief": {
+      "card_face": "res://assets/common/cards/faces/card_soul-thief_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "spacetime-corridor": {
+      "card_face": "res://assets/common/cards/faces/card_spacetime-corridor_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "spacetime-twist": {
+      "card_face": "res://assets/common/cards/faces/card_spacetime-twist_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "spoils": {
+      "card_face": "res://assets/common/cards/faces/card_spoils_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "spore-chain-spore": {
+      "card_face": "res://assets/common/cards/faces/card_spore-chain-spore_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "stimulant": {
+      "card_face": "res://assets/common/cards/faces/card_stimulant_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "super-factory": {
+      "card_face": "res://assets/common/cards/faces/card_super-factory_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "super-pathogen": {
+      "card_face": "res://assets/common/cards/faces/card_super-pathogen_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "super-resistant-bacteria": {
+      "card_face": "res://assets/common/cards/faces/card_super-resistant-bacteria_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "swarm-king": {
+      "card_face": "res://assets/common/cards/faces/card_swarm-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "sylvia-earle": {
+      "card_face": "res://assets/common/cards/faces/card_sylvia-earle_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "temporary-mutation": {
+      "card_face": "res://assets/common/cards/faces/card_temporary-mutation_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "tentacle-storm": {
+      "card_face": "res://assets/common/cards/faces/card_tentacle-storm_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "tentacle-token": {
+      "card_face": "res://assets/common/cards/faces/card_tentacle-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "termite-queen": {
+      "card_face": "res://assets/common/cards/faces/card_termite-queen_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "termite-soldier": {
+      "card_face": "res://assets/common/cards/faces/card_termite-soldier_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "termite-worker": {
+      "card_face": "res://assets/common/cards/faces/card_termite-worker_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "theophrastus": {
+      "card_face": "res://assets/common/cards/faces/card_theophrastus_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "time-restore": {
+      "card_face": "res://assets/common/cards/faces/card_time-restore_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "time-reversal": {
+      "card_face": "res://assets/common/cards/faces/card_time-reversal_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "time-rewind": {
+      "card_face": "res://assets/common/cards/faces/card_time-rewind_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "trade-prosperity": {
+      "card_face": "res://assets/common/cards/faces/card_trade-prosperity_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "ultimate-decomposer": {
+      "card_face": "res://assets/common/cards/faces/card_ultimate-decomposer_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "undying-fungus": {
+      "card_face": "res://assets/common/cards/faces/card_undying-fungus_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "undying-legion": {
+      "card_face": "res://assets/common/cards/faces/card_undying-legion_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "unstoppable": {
+      "card_face": "res://assets/common/cards/faces/card_unstoppable_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "usury": {
+      "card_face": "res://assets/common/cards/faces/card_usury_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "vaccine": {
+      "card_face": "res://assets/common/cards/faces/card_vaccine_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-aura": {
+      "card_face": "res://assets/common/cards/faces/card_virus-aura_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-bomb": {
+      "card_face": "res://assets/common/cards/faces/card_virus-bomb_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-clone-token": {
+      "card_face": "res://assets/common/cards/faces/card_virus-clone-token_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-economy": {
+      "card_face": "res://assets/common/cards/faces/card_virus-economy_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-king": {
+      "card_face": "res://assets/common/cards/faces/card_virus-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-matriarch": {
+      "card_face": "res://assets/common/cards/faces/card_virus-matriarch_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-replicant": {
+      "card_face": "res://assets/common/cards/faces/card_virus-replicant_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-replication": {
+      "card_face": "res://assets/common/cards/faces/card_virus-replication_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "virus-replicator": {
+      "card_face": "res://assets/common/cards/faces/card_virus-replicator_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "war-horn": {
+      "card_face": "res://assets/common/cards/faces/card_war-horn_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "war-wealth": {
+      "card_face": "res://assets/common/cards/faces/card_war-wealth_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "wealth-accumulation": {
+      "card_face": "res://assets/common/cards/faces/card_wealth-accumulation_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "wendell-stanley": {
+      "card_face": "res://assets/common/cards/faces/card_wendell-stanley_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "whale-fall": {
+      "card_face": "res://assets/common/cards/faces/card_whale-fall_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
+    },
+    "zombie-king": {
+      "card_face": "res://assets/common/cards/faces/card_zombie-king_face.png",
+      "display": {
+        "card_face": "112x146"
+      }
     }
   }
 }
