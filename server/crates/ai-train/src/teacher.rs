@@ -11,7 +11,6 @@
 //! 且属于规划拒绝时才把意图加入 `blocked` 重规划。`EndRecruit` 遇到本座位仍有
 //! 待选时与 sim 一样走超时路径：不执行该意图，放弃待选并结束本座位。
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -19,7 +18,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use ai_core::{ACTION_FEATURE_DIM, Action, ActionFeatures, Observation};
 use rule_engine::data::Catalog;
 use rule_engine::intent::Intent;
-use rule_engine::playstyles;
 use rule_engine::state::Seat;
 
 use crate::demos_bin::{DemoBinaryWriter, DemoMetadata, FLAG_ABLATE_FEATURES};
@@ -293,8 +291,7 @@ fn export_game(
     ablate: bool,
 ) -> Result<Vec<DemoRow>, String> {
     let game_seed = sim::derive_seed(seed, game_index);
-    let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
-    let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
+    let heroes = crate::heroes::assign_heroes(catalog, game_seed)?;
     let mut env = Env::new(catalog);
     env.set_ablation(ablate);
     env.reset(game_seed, &heroes)
@@ -422,8 +419,7 @@ mod tests {
     }
 
     fn env_with_heroes(catalog: &Catalog, seed: u64) -> Env {
-        let enabled: std::collections::BTreeSet<_> = playstyles::draw(seed).into_iter().collect();
-        let heroes = sim::assign_heroes(catalog, &enabled).expect("分配英雄");
+        let heroes = crate::heroes::assign_heroes(catalog, seed).expect("分配英雄");
         let mut env = Env::new(catalog);
         env.reset(seed, &heroes).expect("开局");
         env
@@ -544,8 +540,7 @@ mod tests {
         assert_eq!(rows.len(), stats.decisions);
 
         let game_seed = sim::derive_seed(0, 0);
-        let enabled: BTreeSet<_> = playstyles::draw(game_seed).into_iter().collect();
-        let heroes = sim::assign_heroes(&catalog, &enabled).expect("分配英雄");
+        let heroes = crate::heroes::assign_heroes(&catalog, game_seed).expect("分配英雄");
         let mut env = Env::new(&catalog);
         env.reset(game_seed, &heroes).expect("开局");
         let mut index = 0usize;

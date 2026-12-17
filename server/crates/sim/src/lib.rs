@@ -228,8 +228,23 @@ pub fn play_game_with<P: TurnPolicy>(
 ) -> Result<GameLog, EngineError> {
     check_players(players)?;
     let heroes = assign_heroes(&engine.catalog, &state.enabled_playstyles)?;
+    play_game_with_heroes(engine, state, seed, players, &heroes, policy)
+}
+
+/// 与 [`play_game_with`] 相同，但由调用方指定各座位英雄。
+///
+/// 供训练数据采样覆盖全部启用英雄；英雄必须都在目录中，否则 `start_game` 报错。
+pub fn play_game_with_heroes<P: TurnPolicy>(
+    engine: &mut Engine,
+    state: &mut GameState,
+    seed: u64,
+    players: usize,
+    heroes: &BTreeMap<Seat, String>,
+    policy: &mut P,
+) -> Result<GameLog, EngineError> {
+    check_players(players)?;
     let mut event_hasher = EventHasher::new();
-    event_hasher.extend(&engine.start_game(state, &heroes)?);
+    event_hasher.extend(&engine.start_game(state, heroes)?);
     drive(engine, state, seed, policy, &mut event_hasher)
 }
 

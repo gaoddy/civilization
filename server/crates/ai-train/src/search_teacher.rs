@@ -478,7 +478,7 @@ fn leaf_value(
     let sample = BoardSample {
         hero: hero.to_string(),
         playstyles,
-        turn: 0,
+        turn: state.turn,
         board: player.board.clone(),
     };
     let observation = board_observation(&sample, index, facts, &engine.catalog);
@@ -629,8 +629,7 @@ fn run_game(
     ablate: bool,
     config: &SearchTeacherConfig,
 ) -> Result<Vec<DemoRow>, String> {
-    let enabled: BTreeSet<_> = rule_engine::playstyles::draw(seed).into_iter().collect();
-    let heroes = sim::assign_heroes(catalog, &enabled).map_err(|error| error.to_string())?;
+    let heroes = crate::heroes::assign_heroes(catalog, seed)?;
     let mut env = Env::new(catalog);
     env.set_ablation(ablate);
     env.reset(seed, &heroes)
@@ -983,7 +982,6 @@ mod tests {
     use std::path::Path;
 
     use ai_core::OBS_DIM;
-    use rule_engine::playstyles;
 
     use crate::env::Env;
     use crate::weights_init::seeded_weights;
@@ -1020,8 +1018,7 @@ mod tests {
     }
 
     fn env(catalog: &Catalog, seed: u64) -> Env {
-        let enabled: std::collections::BTreeSet<_> = playstyles::draw(seed).into_iter().collect();
-        let heroes = sim::assign_heroes(catalog, &enabled).expect("分配英雄");
+        let heroes = crate::heroes::assign_heroes(catalog, seed).expect("分配英雄");
         let mut env = Env::new(catalog);
         env.reset(seed, &heroes).expect("开局");
         env

@@ -25,6 +25,7 @@ pub mod eval_full;
 pub mod game_detail;
 #[cfg(feature = "train")]
 pub mod golden;
+pub mod heroes;
 pub mod league;
 pub mod pairs_batches;
 #[cfg(feature = "train")]

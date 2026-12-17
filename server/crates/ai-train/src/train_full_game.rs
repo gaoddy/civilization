@@ -1999,7 +1999,7 @@ pub fn train_full_game(
             "单座位构筑混训需要棋盘分布".to_string(),
         ));
     }
-    let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
+    let heroes: Vec<String> = crate::heroes::enabled_heroes(catalog);
     if heroes.is_empty() {
         return Err(FullGameError::NoData("目录里没有英雄".to_string()));
     }

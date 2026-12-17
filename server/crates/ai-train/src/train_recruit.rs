@@ -646,7 +646,7 @@ pub fn train_recruit(
     if distribution.is_empty() {
         return Err(RecruitError::NoData("棋盘分布为空".to_string()));
     }
-    let heroes: Vec<String> = catalog.heroes.keys().cloned().collect();
+    let heroes: Vec<String> = crate::heroes::enabled_heroes(catalog);
     let per_hero = cfg.episodes / heroes.len().max(1);
     if per_hero < 20 {
         println!(
