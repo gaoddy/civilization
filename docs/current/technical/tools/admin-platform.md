@@ -81,4 +81,4 @@ make admin-ios-device ADMIN_IOS_DEVICE=<udid>               # 指定设备
 - 平台只读卡牌与训练数据，不修改服务端、卡牌或训练产物。
 - 「重启服务器」只支持本机（回环）地址，iOS 与局域网连接不显示；有 `pending` / `running` 训练时拒绝重启，endpoint 记录的监听端口与当前地址不一致时也拒绝，均返回可读错误。
 - `admin/` 不参与 `make check`；用 `make admin-check` 校验，应用栈与组件在独立仓库 Rattune 内用 `make check` 校验。两者依赖同一 Rune 固定 rev，首次构建需要拉取 Rune 仓库并编译 wgpu；本机需同时 checkout Civilization 与 Rattune。
-- 升级 Rune rev 时，`admin/Cargo.toml` 的 `[patch.crates-io]` 与 Rattune 根清单的 patch 段一起改，保持同一 rev 与同一集合；只改 `rattune-app` 的 rev 会让 `parley_engine` 等仍取自旧 rev，编译在 `rune-text` 报缺失的 API。
+- Rune 不携带 vendored 包，下游清单不需要 `[patch.crates-io]`；`admin/` 不直接依赖 `rune`，Rune rev 由 Rattune 的 `rattune-rune` 统一。Rattune 更新后升 `rattune-app` 依赖并跑 `make admin-check`。

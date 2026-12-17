@@ -18,11 +18,4 @@ dbg_macro = "deny"
 todo = "warn"
 await_holding_lock = "deny"
 
-# Rune 的宿主依赖必须与 Rune 自身 pin 到同一 rev，见 Rune README「Add it」；
-# 集合与 Rattune 的 patch 段保持一致，Rune pin 更新时两处一起改。
-[patch.crates-io]
-naga = { git = "https://github.com/anomalyco/rune", rev = "7bd2e072f7b5c6da3d62fef0ad9a929fe72bba00" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7bd2e072f7b5c6da3d62fef0ad9a929fe72bba00" }
-wgpu = { git = "https://github.com/anomalyco/rune", rev = "7bd2e072f7b5c6da3d62fef0ad9a929fe72bba00" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7bd2e072f7b5c6da3d62fef0ad9a929fe72bba00" }
-winit = { git = "https://github.com/anomalyco/rune", rev = "7bd2e072f7b5c6da3d62fef0ad9a929fe72bba00" }
+# Rune 不携带 vendored 包，下游清单不需要 [patch.crates-io]；Rune rev 随 Rattune 统一。

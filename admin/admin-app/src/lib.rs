@@ -70,6 +70,8 @@ impl RattuneApp for AppState {
     const FONTS: &'static [&'static [u8]] = &[CJK_FONT];
     const FONT_FAMILIES: Option<(&'static str, &'static str)> =
         Some(("Noto Sans SC", "Noto Sans SC"));
+    /// 应用没有快捷键命令。
+    type Command = rattune_app::RattuneNoCommand;
 
     fn launch(_preferences: &RattunePreferences) -> Self {
         AppState::default()
