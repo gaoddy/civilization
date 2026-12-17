@@ -40,13 +40,13 @@ s11 各阶段实测：
 | 八人完整对局 | 8 人自博弈 + 联盟 | 2000 留出种子上平均名次比启发式锚点好 ≥ 0.3，95% 置信区间不跨 0 |
 | 房间服务复核 | 在 `GameTask` 真实驱动路径上复测 | 与八人完整对局同口径 |
 
-**棋盘估值**：`ai-board-pairs` 默认 8000 局（每局平均 20 对，约 160K 对）。训练步数上限 20,000，按 20% 分层 held-out 每 500 步评估、patience 5 早停，AdamW `weight_decay = 0.001`，lr 0.0003。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。温度校准只用于概率报告：held-out 按奇偶下标切成拟合/测量两半，拟合半求温度 `T`，门槛看 `calibration.measure.calibrated.ece`（`calibration.gate = 0.03`），`manifest.json` 顶层的 `brier`/`ece` 是 `T = 1` 的原始口径。
+**棋盘估值**：`ai-board-pairs` 默认 8000 局（每局平均 20 对，约 160K 对）。棋盘对与教师演示的英雄按局种子从启用英雄里抽取 8 个不重复分配，覆盖全部启用英雄（`sim::assign_heroes` 固定前 8 个只作模拟器确定性基线）。棋盘对按采样回合（5/10/15/20）分桶、桶内洗牌后同回合两两配对，观测写入样本真实 `turn`；标签只比较同回合棋盘，不被回合差主导。配对前先把样本归一到持久化形态（卡、金色与当前攻血），标签、观测与续跑还原同一口径。训练步数上限 20,000，按 20% 分层 held-out 每 500 步评估、patience 5 早停，AdamW `weight_decay = 0.001`，lr 0.0003。`board-value.json` 记录 `early_stopped`、`best_step` 与 `final_held_out_loss`。温度校准只用于概率报告：held-out 按奇偶下标切成拟合/测量两半，拟合半求温度 `T`，门槛看 `calibration.measure.calibrated.ece`（`calibration.gate = 0.03`），`manifest.json` 顶层的 `brier`/`ece` 是 `T = 1` 的原始口径。
 
 **行为克隆**：教师演示按 `DEMO_SHARD_EPISODES`（默认 250 局）分片写 `demos-<n>.bin`，格式 v2 为不压缩列式布局（`obs`、候选累计偏移、`chosen`、候选特征与五个索引数组分块存），Python 用 `mmap` 零拷贝读取。每条决策约 12.5 KB，1000 局约 15.3 GiB，单片约 3.8 GiB。默认 20 epoch、batch 512，20% 决策作验证集，每 2 epoch 评估、patience 5 早停。`behavior-cloning.json` 记录 `kind_accuracy`、`top1_accuracy`、`random_baseline` 与早停信息。
 
 **单座位构筑**：默认 5000 局、每块 8 局，评测 200 局（种子从 `1_000_000` 起）。同一份策略快照内按块累计到 `min_update_decisions`（默认 512）才提交一次；manifest 记录 `rounds`、`updates`、`skipped_updates`、`trained_decisions`。
 
-对手池 `--distribution` 默认 2000：从 pairs 两侧取去重棋盘，按采样回合（5/10/15/20）分桶洗牌后轮转抽取，各回合比例接近均匀；每局对手由该局 RNG 抽样，不再按 `episode_index % len` 轮换。英雄默认每 `heroes.len()` 局为一轮，轮内每个英雄恰好出现一次、轮间按 seed 洗牌，训练次数只差 0/1；`--hero-mode random` 回到每局独立抽样，仅作对照。
+对手池 `--distribution` 默认 2000：从 pairs 两侧取去重棋盘，按采样回合（5/10/15/20）分桶洗牌后轮转抽取，各回合比例接近均匀；每局对手由该局 RNG 抽样，不再按 `episode_index % len` 轮换。英雄取启用英雄列表，默认每 `heroes.len()` 局为一轮，轮内每个英雄恰好出现一次、轮间按 seed 洗牌，训练次数只差 0/1；`--hero-mode random` 回到每局独立抽样，仅作对照；构筑混训同样只从启用英雄里抽样。
 
 按英雄统计：训练按英雄记局数写 manifest 的 `hero_counts` 与 `hero_episodes_per_hero`；评测按学习座位英雄拆分写 `eval_holdout.by_hero` / `eval_train.by_hero`（每英雄 `games`、`win_rate`、`mean_margin`），用于发现长尾英雄与采样偏斜。
 
@@ -62,7 +62,7 @@ s11 各阶段实测：
 
 `--config <路径>` 用 JSON 文件给出上述实验参数（`distribution`、`holdout_ratio`、`snapshot_every`、`eval_every`、`combat_samples`、`reward_shape`、`lr`、`entropy` 等），命令行显式参数优先；生效配置写入 manifest 的 `config`。`scripts/ai_compare_runs.py` 读取多个 run 的 manifest 与曲线，输出对比表。
 
-棋盘对数据 schema 升到 3：每个样本带 `turn`，旧 pairs 文件会被拒绝，需重跑 `make ai-board-pairs` 与棋盘估值阶段。
+棋盘对数据 schema 升到 4：观测写入样本真实 `turn`，配对按采样回合分桶且只在同回合内两两配对；旧 pairs 文件会被拒绝，需重跑 `make ai-board-pairs` 与棋盘估值阶段。
 
 **八人完整对局**：默认 3000 局，每批 8 局，混入 `recruit_mix` 比例的单座位构筑批。训练采样温度 `sample_temperature`（默认 1.0）可按 `softmax(logits / T)` 缩放 logits；采样、PPO 的 log-prob 与 worker 的 `logp_new`/熵共用同一温度，重要性采样不失真。2026-12-14 的 200 局对照显示 T=0.5 会把训练分布也推向「每回合结束」的退化模式（评测 heuristic 优势 −2.29 → −3.51），所以默认保持 1.0，温度只作实验开关。退化发生在「买牌」动作上：同一权重采样时每局买 14.9 张、argmax 只买 2.2 张（`ends` 计数显示 argmax 每回合都直接结束）。根因是奖励信号不足以让策略的模式学会买牌，不是单纯的解码口径问题。
 
@@ -155,6 +155,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `ai-runs/<卡表指纹>/<分支>/<RUN_ID>/`（`ai-runs/` 已加入 `.gitignore`） |
 | `SEED` | `0` | 各阶段随机种子 |
 | `GAMES` | `8000` | 棋盘对局数 |
+| `STEPS` | 空（棋盘估值默认 `20000`） | 棋盘估值训练步数 |
 | `RELATION_GAMES` | `5000` | `ai-relations` 的自博弈局数 |
 | `DEMO_EPISODES` | `1000` | 编排队列的教师演示局数 |
 | `DEMO_SHARD_EPISODES` | `250` | 演示单片局数 |

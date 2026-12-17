@@ -19,7 +19,7 @@ def _write_controls(
     samples = pairs * 2
     header: dict[str, Any] = {
         "kind": "header",
-        "schema": 3,
+        "schema": 4,
         "catalog_hash": "test",
         "games": pairs,
         "seed": 0,

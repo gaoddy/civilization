@@ -63,7 +63,8 @@ pub const TRAIN_FEATURE: &str = "train";
 ///
 /// 2：pair 行增加 `obs_a`/`obs_b` 行号，表头补齐 `obs_dim`、`samples`、
 /// `strategy_version` 与权重元数据所需的卡表计数。
-pub const DATA_SCHEMA_VERSION: u32 = 3;
+/// 4：观测写入样本真实 `turn`，棋盘对只在同一采样回合内配对。
+pub const DATA_SCHEMA_VERSION: u32 = 4;
 
 #[cfg(test)]
 mod tests {

@@ -383,7 +383,7 @@ pub fn rollout(engine: &Engine, base: &BoardSample, hero: &str, seed: u64) -> Op
     Some(BoardSample {
         hero: hero.to_string(),
         playstyles: base.playstyles,
-        turn: 0,
+        turn: base.turn,
         board: state.players.first()?.board.clone(),
     })
 }

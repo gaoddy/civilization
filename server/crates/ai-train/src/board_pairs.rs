@@ -2,6 +2,8 @@
 //!
 //! 采样时点为第 5/10/15/20 回合招募开始，取每个存活座位当时的棋盘；
 //! 每份样本再补一份「同费用替换一张」的扰动副本，扩大卡牌覆盖。
+//! 英雄按局种子从启用英雄里抽取，覆盖全部启用英雄。
+//! 配对按采样回合分桶、桶内两两配对，标签只比较同回合棋盘。
 //! 标签用 [`rule_engine::combat::simulate`] 逐对模拟，随机流按对种子新建，
 //! 不使用对局 `state.rng`。
 
@@ -143,34 +145,45 @@ fn generate_pairs_sharded(
     pair_pool(catalog, seed, pool)
 }
 
-/// 把棋盘池洗牌并两两配对，返回带胜负标签的棋盘对。
+/// 按采样回合分桶、桶内洗牌并两两配对，返回带胜负标签的棋盘对。
 ///
-/// 与采样分开，供分批续跑在收齐全部批次后按同一随机流收尾。
-pub fn pair_pool(catalog: &Catalog, seed: u64, mut pool: Vec<BoardSample>) -> Vec<BoardPair> {
+/// 同一对只在同一回合的棋盘之间比较，避免标签被回合差主导；每桶至多一张
+/// 落单样本被丢弃。与采样分开，供分批续跑在收齐全部批次后按同一随机流收尾。
+pub fn pair_pool(catalog: &Catalog, seed: u64, pool: Vec<BoardSample>) -> Vec<BoardPair> {
     let mut rng = RandomPolicy::new(seed ^ 0xC0FF_EE00_1234_5678);
-    for index in (1..pool.len()).rev() {
-        let pick = rng.below((index + 1) as u64) as usize;
-        pool.swap(index, pick);
+    // 先按持久化形态归一：pairs.jsonl 只保存卡、金色与当前攻血，对照组与续跑还原
+    // 也走同一还原口径；不归一时标签与观测会依赖只在内存里的运行时状态。
+    let mut next_id = 1u64;
+    let mut buckets: BTreeMap<u8, Vec<BoardSample>> = BTreeMap::new();
+    for sample in pool {
+        if sample.board.is_empty() {
+            continue;
+        }
+        let canonical = SampleRecord::from_sample(&sample).into_sample(catalog, &mut next_id);
+        buckets.entry(canonical.turn).or_default().push(canonical);
     }
 
     let mut pairs = Vec::new();
-    for chunk in pool.chunks_exact(2) {
-        let (a, b) = (&chunk[0], &chunk[1]);
-        if a.board.is_empty() || b.board.is_empty() {
-            continue;
+    for mut bucket in buckets.into_values() {
+        for index in (1..bucket.len()).rev() {
+            let pick = rng.below((index + 1) as u64) as usize;
+            bucket.swap(index, pick);
         }
-        let attacker = renumber(&a.board, ATTACKER_BASE);
-        let defender = renumber(&b.board, DEFENDER_BASE);
-        let mut sim_rng = RngStreams::from_seed(seed_from_u64(pair_seed(seed, pairs.len())));
-        let log = combat::simulate(catalog, &attacker, &defender, 0, 1, 0, &mut sim_rng);
-        let Some(winner) = log.winner else {
-            continue;
-        };
-        pairs.push(BoardPair {
-            a: a.clone(),
-            b: b.clone(),
-            a_wins: winner == 0,
-        });
+        for chunk in bucket.chunks_exact(2) {
+            let (a, b) = (&chunk[0], &chunk[1]);
+            let attacker = renumber(&a.board, ATTACKER_BASE);
+            let defender = renumber(&b.board, DEFENDER_BASE);
+            let mut sim_rng = RngStreams::from_seed(seed_from_u64(pair_seed(seed, pairs.len())));
+            let log = combat::simulate(catalog, &attacker, &defender, 0, 1, 0, &mut sim_rng);
+            let Some(winner) = log.winner else {
+                continue;
+            };
+            pairs.push(BoardPair {
+                a: a.clone(),
+                b: b.clone(),
+                a_wins: winner == 0,
+            });
+        }
     }
     pairs
 }
@@ -226,9 +239,17 @@ fn sample_game(catalog: &Catalog, engine: &mut Engine, seed: u64, game: usize) -
     let drawn = playstyles::draw(game_seed);
     let playstyle_ids: Vec<String> = drawn.iter().map(|style| style.id().to_string()).collect();
     let mut state = engine.initial_state(seed_from_u64(game_seed), drawn);
+    let heroes = crate::heroes::assign_heroes(catalog, game_seed).expect("英雄分配不应失败");
     let mut policy = RecordingPolicy::new(playstyle_mask(&playstyle_ids));
-    sim::play_game_with(engine, &mut state, game_seed, PLAYER_COUNT, &mut policy)
-        .expect("启发式对局不应失败");
+    sim::play_game_with_heroes(
+        engine,
+        &mut state,
+        game_seed,
+        PLAYER_COUNT,
+        &heroes,
+        &mut policy,
+    )
+    .expect("启发式对局不应失败");
 
     let mut rng = RandomPolicy::new(game_seed ^ 0xA5A5_5A5A_1234_5678);
     let mut samples = Vec::new();
@@ -339,7 +360,8 @@ impl TurnPolicy for RecordingPolicy {
     }
 }
 
-/// 把一份棋盘样本编码成与八人完整对局相同布局的观测：只填本人英雄、玩法与棋盘槽位。
+/// 把一份棋盘样本编码成与八人完整对局相同布局的观测：填本人英雄、玩法、回合
+/// 与棋盘槽位；其余槽位留空，与在线观测同口径。
 ///
 /// 棋盘估值训练与单座位构筑奖励共用这份编码，避免两边对棋盘的口径漂移。
 pub fn board_observation(
@@ -349,7 +371,7 @@ pub fn board_observation(
     catalog: &Catalog,
 ) -> Observation {
     let mut obs = Observation {
-        turn: 0,
+        turn: sample.turn,
         phase: 1,
         hero: index.hero(&sample.hero),
         playstyles: sample.playstyles,

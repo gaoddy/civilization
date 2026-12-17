@@ -40,7 +40,7 @@ CARD_EMB = 32
 #: 观测特征之外的动作特征宽度。棋盘估值不用候选头、仅用于构造同构模型。
 FEATURE_DIM = 42
 #: Rust `ai_train::DATA_SCHEMA_VERSION`。
-DATA_SCHEMA_VERSION = 3
+DATA_SCHEMA_VERSION = 4
 
 DEFAULT_STEPS = 20_000
 DEFAULT_BATCH_SIZE = 512
@@ -162,7 +162,7 @@ def ece(probs: npt.ArrayLike, labels: npt.ArrayLike, bins: int = 10) -> float:
 def load_dataset(root: str | Path) -> Dataset:
     """读取并校验 `<root>/pairs.jsonl` 与 `<root>/obs.bin`。
 
-    `schema != 3`、`obs_dim` 与观测行长度不符、行号错位或字节数不整除时
+    `schema != 4`、`obs_dim` 与观测行长度不符、行号错位或字节数不整除时
     抛 `ValueError`、避免训练读到错位的观测。
     """
     directory = Path(root)

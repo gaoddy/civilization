@@ -49,6 +49,48 @@ fn labels_match_combat_simulation() {
 }
 
 #[test]
+fn pairs_compare_same_turn_boards_only() {
+    let catalog = catalog();
+    let pairs = generate_pairs(&catalog, 8, 2026);
+    assert!(!pairs.is_empty());
+    for (index, pair) in pairs.iter().enumerate() {
+        assert_eq!(
+            pair.a.turn, pair.b.turn,
+            "第 {index} 对跨回合配对：{} vs {}",
+            pair.a.turn, pair.b.turn
+        );
+    }
+}
+
+#[test]
+fn observation_keeps_sample_turn() {
+    let catalog = catalog();
+    let index = ai_core::CardIndex::build(&catalog);
+    let facts = ai_core::CardFacts::build(&catalog);
+    let hero = catalog
+        .heroes
+        .values()
+        .find(|hero| hero.enabled)
+        .expect("启用英雄")
+        .id
+        .clone();
+    let sample = BoardSample {
+        hero,
+        playstyles: 1,
+        turn: 15,
+        board: Vec::new(),
+    };
+    let obs = ai_train::board_pairs::board_observation(&sample, &index, &facts, &catalog);
+    assert_eq!(obs.turn, 15, "观测回合应保留样本回合");
+    let vector = obs.to_vec();
+    assert!(
+        (vector[1] - 15.0 / 20.0).abs() < 1e-6,
+        "turn 特征 = {}",
+        vector[1]
+    );
+}
+
+#[test]
 fn coverage_includes_multiple_heroes_and_playstyles() {
     let catalog = catalog();
     let pairs = generate_pairs(&catalog, 16, 7);
@@ -60,7 +102,20 @@ fn coverage_includes_multiple_heroes_and_playstyles() {
         .iter()
         .flat_map(|pair| [pair.a.playstyles, pair.b.playstyles])
         .collect();
-    assert!(heroes.len() >= 8, "英雄覆盖不足：{heroes:?}");
+    let enabled: HashSet<&str> = catalog
+        .heroes
+        .values()
+        .filter(|hero| hero.enabled)
+        .map(|hero| hero.id.as_str())
+        .collect();
+    assert!(
+        heroes.len() > 8,
+        "应覆盖超过固定前 8 个启用英雄：{heroes:?}"
+    );
+    assert!(
+        heroes.iter().all(|hero| enabled.contains(hero)),
+        "样本英雄必须是启用英雄：{heroes:?}"
+    );
     assert!(
         playstyles.len() >= 10,
         "玩法组合覆盖不足：{} 种",

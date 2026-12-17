@@ -83,7 +83,7 @@ def _write_dataset(
     *,
     obs_dim: int = 6,
     pairs: int = 8,
-    schema: int = 3,
+    schema: int = 4,
     card_count: int = 7,
     hero_count: int = 3,
     skill_count: int = 11,
@@ -722,7 +722,7 @@ def _resume_dataset(pairs: int = 12, obs_dim: int = 4) -> Dataset:
     return Dataset(
         header={
             "obs_dim": obs_dim,
-            "schema": 3,
+            "schema": 4,
             "weights_version": 7,
             "schema_version": 7,
         },

@@ -85,7 +85,7 @@ ai-teacher-demos:
 PAIRS ?= $(AI_MODELS)/board-value/pairs.jsonl
 
 train-board-value: ai-python-setup
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-board-value --pairs $(PAIRS) --out-dir $(AI_MODELS)/board-value --seed $(SEED)
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-board-value --pairs $(PAIRS) --out-dir $(AI_MODELS)/board-value --seed $(SEED)$(if $(STEPS), --steps $(STEPS),)
 
 # RECRUIT/FULL-GAME 的默认运行目录（`<out-dir>/run`）里已有检查点时，Trainer 会拒绝重跑。
 # 卡口放在 make 层，执行 cargo 前就给可操作提示：`RESUME=1` 续训，

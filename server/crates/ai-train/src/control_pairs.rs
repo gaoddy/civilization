@@ -245,7 +245,7 @@ fn replace_one(
     let variant = BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
-        turn: 0,
+        turn: sample.turn,
         board,
     };
     Some((variant, pick.clone()))
@@ -278,7 +278,7 @@ fn disarm_one(
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
-        turn: 0,
+        turn: sample.turn,
         board,
     })
 }
@@ -339,7 +339,7 @@ fn play_in_both_orders(
         Some(BoardSample {
             hero: sample.hero.clone(),
             playstyles: sample.playstyles,
-            turn: 0,
+            turn: sample.turn,
             board: state.players.first()?.board.clone(),
         })
     };
@@ -371,7 +371,7 @@ fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardS
     Some(BoardSample {
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
-        turn: 0,
+        turn: sample.turn,
         board,
     })
 }
@@ -739,9 +739,9 @@ mod tests {
     #[test]
     fn order_controls_share_cards_and_differ_only_in_order() {
         let catalog = catalog();
-        // 顺序对照过阈值的概率低：6 局下种子 1–4、11 都产不出，7 能产出。
-        // 随机流消耗变化（增删变体）后若本断言失败，先换种子再判断是否回归。
-        let controls = generate_control_pairs(&catalog, 6, 7);
+        // 顺序对照过阈值的概率低；棋盘池样本随英雄抽样与同回合配对变化后，
+        // 种子 7 不再产出，改用能产出 2 条的种子 0（重新变化随机流后先换种子再判断回归）。
+        let controls = generate_control_pairs(&catalog, 6, 0);
         let orders: Vec<&ControlPair> = controls
             .iter()
             .filter(|control| control.kind == ControlKind::Order)
