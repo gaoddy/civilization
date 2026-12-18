@@ -2,19 +2,25 @@ extends Control
 ## 登录：开发渠道走手机号 + 开发验证码；Steam 渠道自动取票登录。
 ##
 ## 两个渠道共用连接与认证消息，页面只按 `Platform.channel()` 决定展示分支。
+## 开发渠道登录过且本机令牌有效时跳过登录界面直接续登，令牌失效再回落到登录表单。
 
 ## 展示区块由 `LoginPanel` 承载；页面只保留认证流程与导航。
 var _panel: LoginPanel
+var _center: CenterContainer
+var _language_wrap: Control
+var _ui_built := false
 
 var _steam_ticket := ""
 var _steam_persona := ""
 
 var _local_failed := false
+## 启动时读取的本机续登令牌；非空表示正在跳过登录界面直接续登。
+var _auto_token := ""
 
 
 func _ready() -> void:
 	UILayout.safe_area(self, PageBackgrounds.surface("login"))
-	_build()
+	add_child(UIControls.background(PageBackgrounds.ambient("login")))
 	FrameMaterial.dress_page(self)
 
 	Net.connected.connect(_on_connected)
@@ -25,33 +31,51 @@ func _ready() -> void:
 	if GameStore.session_replaced:
 		# 被顶下线后停在登录页等用户主动重试：Steam 与调试包都不自动重登，
 		# 否则两个客户端会互相顶号。
+		_ensure_panel()
 		_show_session_replaced()
 		return
+	if not Platform.is_steam():
+		_auto_token = SessionStore.saved_token()
+		if _auto_token != "":
+			# 登录过：不显示登录界面，直接用令牌续登；失败再回落到登录表单。
+			_begin_token_login.call_deferred()
+			return
+	_ensure_panel()
 	if Platform.is_steam():
 		_begin_steam_login.call_deferred()
-	if LocalServer.enabled and LocalServer.auto_flow and _panel.login_button != null:
-		# 先订阅再延迟触发：LocalServer 的 failed 也通过 call_deferred 发出，
-		# 在延迟回调里才订阅会漏掉启动阶段的失败。
-		LocalServer.server_ready.connect(_on_local_server_ready, CONNECT_ONE_SHOT)
-		LocalServer.failed.connect(_on_local_server_failed, CONNECT_ONE_SHOT)
-		_auto_login.call_deferred()
+	_start_local_auto_flow()
 
 
-func _build() -> void:
-	add_child(UIControls.background(PageBackgrounds.ambient("login")))
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+## 登录表单与语言切换只在需要用户操作时构建；续登成功直接导航离开。
+func _ensure_panel() -> void:
+	if _ui_built:
+		return
+	_ui_built = true
+	_center = CenterContainer.new()
+	_center.name = "LoginCenter"
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_center)
 
 	_panel = LoginPanel.new(Platform.is_steam())
 	_panel.login_pressed.connect(_on_login_pressed)
 	_panel.retry_pressed.connect(_on_retry_pressed)
 	_panel.exit_pressed.connect(_on_exit_pressed)
 	_panel.name_submit_pressed.connect(_on_steam_name_submit)
-	center.add_child(_panel)
+	_center.add_child(_panel)
 
 	_build_language_switch()
+
+
+func _set_panel_visible(visible_now: bool) -> void:
+	if not _ui_built:
+		return
+	_center.visible = visible_now
+	_language_wrap.visible = visible_now
+
+
+func _reveal_panel() -> void:
+	_ensure_panel()
+	_set_panel_visible(true)
 
 
 ## 右上角语言切换：未登录也能切换；选择后由 `Locale` 重载当前页面。
@@ -68,14 +92,36 @@ func _build_language_switch() -> void:
 	language_box.name = "LanguageBox"
 	language_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	language_box.add_child(language_row)
-	var language_wrap := UIControls.margin(language_box, UITheme.space("space-lg"))
-	language_wrap.name = "LanguageWrap"
-	language_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(language_wrap)
+	_language_wrap = UIControls.margin(language_box, UITheme.space("space-lg"))
+	_language_wrap.name = "LanguageWrap"
+	_language_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_language_wrap)
 
 
 func _on_language_selected(code: String) -> void:
 	Locale.select(code)
+
+
+## 本地调试服务：服务就绪后用预填的开发账号自动提交登录。
+func _start_local_auto_flow() -> void:
+	if not LocalServer.enabled or not LocalServer.auto_flow:
+		return
+	if _panel == null or _panel.login_button == null:
+		return
+	if LocalServer.is_server_ready():
+		_on_login_pressed()
+		return
+	# 先订阅再延迟触发：LocalServer 的 failed 也通过 call_deferred 发出，
+	# 在延迟回调里才订阅会漏掉启动阶段的失败。
+	LocalServer.server_ready.connect(_on_local_server_ready, CONNECT_ONE_SHOT)
+	LocalServer.failed.connect(_on_local_server_failed, CONNECT_ONE_SHOT)
+	_auto_login.call_deferred()
+
+
+func _begin_token_login() -> void:
+	if not is_inside_tree():
+		return
+	Net.connect_to(Net.default_url())
 
 
 func _on_login_pressed() -> void:
@@ -111,6 +157,7 @@ func _on_local_server_ready() -> void:
 
 func _on_local_server_failed(reason: String) -> void:
 	_local_failed = true
+	_reveal_panel()
 	_panel.status.text = reason
 	_panel.login_button.disabled = false
 
@@ -169,6 +216,7 @@ func _on_exit_pressed() -> void:
 
 ## 失败状态只保留一个文案，并给出唯一出口：「重试」。
 func _show_steam_failure(reason: String) -> void:
+	_reveal_panel()
 	_panel.name_prompt.visible = false
 	_panel.status.text = _steam_failure_text(reason)
 	_panel.retry_button.visible = true
@@ -219,6 +267,9 @@ func _steam_failure_text(reason: String) -> String:
 
 
 func _on_connected() -> void:
+	if _auto_token != "":
+		GameStore.login_token(_auto_token)
+		return
 	if Platform.is_steam():
 		_send_steam_auth()
 		return
@@ -254,6 +305,7 @@ func _navigate_after_auth() -> void:
 
 ## 顶号提示：Steam 与调试包都只展示文案并停在登录页，登录动作等用户主动触发。
 func _show_session_replaced() -> void:
+	_reveal_panel()
 	if Platform.is_steam():
 		_show_steam_failure(Protocol.ERROR_SESSION_REPLACED)
 		return
@@ -266,14 +318,18 @@ func _show_session_replaced() -> void:
 
 ## 顶号在登录页生效：用户已在本页时直接刷新提示，不重复切场景。
 func _on_login_required() -> void:
+	_reveal_panel()
 	_show_session_replaced()
 
 
 func _on_disconnected() -> void:
 	# 顶号后的连接关闭会紧跟提示到达，不能把提示覆盖成「连接已断开」。
 	if GameStore.session_replaced:
+		_reveal_panel()
 		_show_session_replaced()
 		return
+	# 续登前连接关闭：显示登录表单，保留本机令牌供下次启动重试。
+	_reveal_panel()
 	if Platform.is_steam():
 		_show_steam_failure("network")
 		return
@@ -283,9 +339,21 @@ func _on_disconnected() -> void:
 
 func _on_error() -> void:
 	if GameStore.session_replaced:
+		_reveal_panel()
 		_show_session_replaced()
 		return
 	var code := str(GameStore.last_error.get("code", ""))
+	if _auto_token != "":
+		# 续登令牌失效或不可用：清掉本机令牌，回落到登录表单。
+		_auto_token = ""
+		SessionStore.clear_token()
+		_ensure_panel()
+		if LocalServer.enabled and LocalServer.auto_flow:
+			# 本地调试服务重启后会话必然重签，直接走预填账号自动登录，不展示表单。
+			_set_panel_visible(false)
+			_start_local_auto_flow()
+			return
+		_set_panel_visible(true)
 	if Platform.is_steam():
 		if (
 			code == Protocol.ERROR_DISPLAY_NAME_TAKEN
@@ -295,6 +363,7 @@ func _on_error() -> void:
 			return
 		_show_steam_failure(code)
 		return
+	_reveal_panel()
 	_panel.status.text = UIWording.error_text(code)
 	_panel.status.accessibility_name = UIWording.accessible_text(
 		_panel.status.text, UIWording.error_detail(code)

@@ -10,13 +10,14 @@
 
 ```
 client/
-  project.godot              # 主场景 login.tscn；autoload：Locale、ScreenProfile、WindowSizer、GameStore、CardDB、Net、Sfx、Platform、LocalServer、SystemBack
+  project.godot              # 主场景 login.tscn；autoload：Locale、Appearance、SessionStore、ScreenProfile、WindowSizer、GameStore、CardDB、Net、Sfx、Platform、LocalServer、SystemBack
   export_presets.cfg         # macOS 预设（Universal、未签名）、macOS 本地调试预设（embedded_server）、iOS 预设（开发签名）与 Android APK / AAB 预设（release 签名）
   icon.png                   # 应用图标 1024×1024；iOS 与 Android 导出按尺寸缩放生成
   icon.svg                   # 应用图标矢量源；改动图标先改此处再导出 PNG
   .gitignore                 # 忽略 .godot/ 与 *.uid
   autoload/
     locale.gd                # 界面语言解析与切换：环境变量 → 本机设置 → 系统语言；切换后刷新当前页（autoload Locale）
+    session_store.gd         # 开发渠道续登令牌持久化（user://session.cfg）；测试用 CIVILIZATION_SESSION_FILE 隔离，预览与线框用 CIVILIZATION_SESSION_DISABLED 禁用（autoload SessionStore）
     screen_profile.gd        # 设备类型、逻辑基准、内容框比例、pt→画布换算、安全区与键盘边距
     window_sizer.gd          # 桌面端启动时按屏幕可用区域 90% 设置窗口，收成 16:9 并居中；触控端跳过
     game_store.gd            # 认证、房间、PlayerView、赛后统计与引导进度的全局状态
@@ -246,7 +247,7 @@ client/
 
 | 场景 | 职责 |
 | --- | --- |
-| 登录 | 输入手机号、固定验证码 `123456` 与显示名；服务器地址由构建配置决定，页面不提供输入；认证成功后进入大厅 |
+| 登录 | 输入手机号、固定验证码 `123456` 与显示名；服务器地址由构建配置决定，页面不提供输入；认证成功后保存本机续登令牌并进入大厅；下次启动有令牌时不构建登录表单，直接发送 `AuthRequest{token}` 续登，令牌失效清除本机令牌并回落到登录表单 |
 | 大厅 | 展示本人 6 位玩家编号；创建房间成功后进入房间等待页，房主与宾客一致；接受好友邀请入房；左下角「好友」入口打开好友浮层（按编号添加、处理申请、删除好友、从最近队友回加），右下角进入卡牌图鉴；有待处理邀请时弹出邀请浮层，接受后自动入房；收到非空房间的 `RoomUpdate` 后进入房间；客户端不展示房间码，也没有手动输入入口 |
 | 房间 | 房主创建房间或等待期间重新登录也进入本页；8 座位等待区：顶部状态行（已准备进度、机器人补位开/关、座位数）与 4×2 座位矩阵（本人/已准备/未准备/空位四态；准备状态为座位左上角图标，房主可见成员右上角移除图标按钮）；邀请行列出在线好友供一键邀请（对局中/离线置灰）；底部操作栏为准备、Steam 邀请、离开、机器人补位、开始、解散与中间状态行；开始按钮按场景令牌放大；开始由房主调用 `GameStore.request_start()` 显式发送 `StartGame`，收到 `HeroPickStarted` 后进入对局页；房间页不显示房间码；收到 `RoomClosed` 后按原因提示并回大厅 |
 | 对局 | 酒馆战棋式布局：右上角浮层工具组为 `GalleryButton`、`HintButton`、`LeaveGameButton`，页面不再有顶部状态条，等待、断线/重连、错误与未发出统一用居中状态模态（`StatusModal`）显示；左栏 8 行座位（按服务端 `rank` 升序，头像、血量条，悬停详情含身份与对战记录）；中央舞台自上而下为招募组合或战斗组合、英雄行与贴底手牌。招募组合 438 高：商店操作行 84（升时代图标—84×84 售货员—刷新/冻结图标）、商店 6 槽、河道（回合数最左、金币「剩余/上限」居中、倒计时在右）、按容量棋盘；战斗组合 438 高：对手英雄行 84（与自己英雄行同组件：84×84 英雄卡 + 被动与主动技能图标同尺寸同框，主动技能置灰只读）、对手随从行、河道上下各 6（回合数最左、「战斗中」在右、不显示金币）、我方随从行。英雄行 84 高：84×84 英雄卡、全部被动与主动技能图标同一排（同尺寸同框，主动技能按视图顺序横排），淘汰后显示「已淘汰 · 观战中」；金币已移入河道，英雄行不再显示。棋盘随从卡右上角的技能角标显示费用与剩余次数，点击或按住即可发动主动技能，需要目标时复用同一瞄准层。手牌行 146 高贴底，允许被压缩且卡底可越过页面底部。十四种意图对应操作，冻结按钮按 `affordances.canUnfreeze` 发送 `FreezeShop` 或 `UnfreezeShop`；`pendingChoices` 弹层只保留发现与进化，以一排卡面或选项块呈现，点击即发 `ChooseDiscover`；战吼目标待选与需要目标的英雄技能改为瞄准层（从技能按钮或入场随从拉出弧线，松手命中候选生效，落空或 `Esc` 取消/放弃）；`GameAimLayer` 同时为需要目标的效果牌拖拽绘制同一套视觉 |

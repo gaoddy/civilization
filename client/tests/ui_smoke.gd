@@ -28,6 +28,7 @@ const SCENES := [
 
 
 func _ready() -> void:
+	SessionStore.clear_token()
 	for path: Variant in SCENES:
 		await _check_scene(path, true)
 	await _check_room_seat_grid()
@@ -4601,6 +4602,7 @@ func _check_session_replaced() -> void:
 	GameStore.token = "t0"
 	GameStore.room_id = "r0"
 	GameStore.room_code = "ABC123"
+	SessionStore.save_token("t0")
 	var notified := [false]
 	var handler := func() -> void: notified[0] = true
 	GameStore.login_required.connect(handler)
@@ -4609,6 +4611,7 @@ func _check_session_replaced() -> void:
 
 	_expect(GameStore.session_replaced, "顶号后应标记 session_replaced")
 	_expect(GameStore.token == "", "顶号应清空令牌")
+	_expect(SessionStore.saved_token() == "", "顶号应清空本机令牌")
 	_expect(GameStore.room_id == "" and GameStore.room_code == "", "顶号应清空房间")
 	_expect(notified[0], "顶号应发出 login_required")
 
@@ -4635,9 +4638,11 @@ func _check_reset_session() -> void:
 	GameStore.room_id = "r0"
 	GameStore.room_code = "ABC123"
 	GameStore.view = FixtureScript.view()
+	SessionStore.save_token("t0")
 	GameStore.reset_session()
 	_expect(GameStore.player_id == "", "reset_session 应清空 player_id")
 	_expect(GameStore.token == "", "reset_session 应清空 token")
+	_expect(SessionStore.saved_token() == "", "reset_session 应清空本机令牌")
 	_expect(GameStore.room_id == "", "reset_session 应清空 room_id")
 	_expect(GameStore.view.is_empty(), "reset_session 应清空 view")
 

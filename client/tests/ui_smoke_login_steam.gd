@@ -4,21 +4,46 @@ extends "res://tests/smoke_case.gd"
 const FakeBackend = preload("res://tests/fake_platform_backend.gd")
 const LOGIN_SCENE := "res://pages/login/login.tscn"
 
+
+## 记录发出的消息：续登断言不依赖真实服务端。
+class RecordingSocket:
+	extends RefCounted
+
+	var sent: Array = []
+
+	func get_ready_state() -> int:
+		return WebSocketPeer.STATE_OPEN
+
+	func poll() -> void:
+		pass
+
+	func get_available_packet_count() -> int:
+		return 0
+
+	func send_text(text: String) -> int:
+		sent.append(text)
+		return OK
+
+
 var _join_events: Array = []
 
 
 func _ready() -> void:
+	SessionStore.clear_token()
 	Platform.lobby_join_requested.connect(_on_lobby_join_requested)
 	_check_display_name()
 	_check_platform_url()
+	_check_token_storage()
 	await _check_account_and_achievements()
 	await _check_login_steam_failure()
 	await _check_steam_name_prompt()
 	await _check_login_steam_success()
 	await _check_lobby_transport()
 	await _check_dev_login_unchanged()
+	await _check_saved_token_autologin()
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
+	SessionStore.clear_token()
 	Net.disconnect_from_server()
 	_finish()
 
@@ -155,6 +180,7 @@ func _check_lobby_transport() -> void:
 func _check_dev_login_unchanged() -> void:
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
+	SessionStore.clear_token()
 	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
@@ -164,6 +190,97 @@ func _check_dev_login_unchanged() -> void:
 	_expect(instance.find_child("RetryButton", true, false) == null, "开发登录没有 Steam 重试按钮")
 	instance.queue_free()
 	await get_tree().process_frame
+
+
+## 开发渠道认证成功把令牌落到本机；Steam 渠道不读写本机令牌。
+func _check_token_storage() -> void:
+	Platform.clear_backend_for_test()
+	GameStore.reset_session()
+	_expect(SessionStore.saved_token() == "", "初始没有本机令牌")
+	GameStore.handle(
+		Protocol.MSG_AUTH_RESULT,
+		{
+			"playerId": "p1",
+			"playerCode": "100001",
+			"token": "tok-dev",
+			"expiresAt": "2030-01-01T00:00:00Z",
+		},
+	)
+	_expect(SessionStore.saved_token() == "tok-dev", "开发渠道认证成功保存令牌")
+	GameStore.reset_session()
+	_expect(SessionStore.saved_token() == "", "重置会话清除本机令牌")
+
+	_use_fake()
+	GameStore.handle(
+		Protocol.MSG_AUTH_RESULT,
+		{
+			"playerId": "p2",
+			"playerCode": "100002",
+			"token": "tok-steam",
+			"expiresAt": "2030-01-01T00:00:00Z",
+		},
+	)
+	_expect(SessionStore.saved_token() == "", "Steam 渠道不保存本机令牌")
+	Platform.clear_backend_for_test()
+	GameStore.reset_session()
+
+
+## 登录过：启动直接用本机令牌续登，不构建登录表单；令牌失效再回落到表单。
+func _check_saved_token_autologin() -> void:
+	Platform.clear_backend_for_test()
+	GameStore.reset_session()
+	Net.socket = null
+	SessionStore.save_token("saved-token")
+	_expect(SessionStore.saved_token() == "saved-token", "令牌可按本机配置读写")
+	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
+	if instance == null:
+		SessionStore.clear_token()
+		return
+	await get_tree().process_frame
+	_expect(instance.find_child("LoginPanel", true, false) == null, "有本机令牌时不构建登录表单")
+	_expect(instance.find_child("StatusLabel", true, false) == null, "续登中不显示登录界面")
+
+	var socket := RecordingSocket.new()
+	Net.socket = socket
+	instance._on_connected()
+	var auth := _auth_payload(socket)
+	_expect(str(auth.get("token", "")) == "saved-token", "续登发送本机令牌")
+	_expect(not auth.has("phone"), "续登不发送手机号")
+
+	GameStore.handle(
+		Protocol.MSG_ERROR,
+		{"code": Protocol.ERROR_TOKEN_EXPIRED, "messageId": "error.TOKEN_EXPIRED.invalid_token"},
+	)
+	_expect(SessionStore.saved_token() == "", "令牌失效清除本机令牌")
+	var panel: Node = instance.find_child("LoginPanel", true, false)
+	_expect(panel != null and panel.is_visible_in_tree(), "令牌失效显示登录表单")
+	var status: Node = instance.find_child("StatusLabel", true, false)
+	_expect(
+		status != null and str(status.text) == UIWording.error_text(Protocol.ERROR_TOKEN_EXPIRED),
+		"令牌失效显示过期提示",
+	)
+	var button: Node = instance.find_child("LoginButton", true, false)
+	_expect(button != null and not button.disabled, "令牌失效后可重新登录")
+
+	Net.socket = null
+	Net.disconnect_from_server()
+	instance.queue_free()
+	await get_tree().process_frame
+	GameStore.last_error = {}
+	SessionStore.clear_token()
+
+
+func _auth_payload(socket: RecordingSocket) -> Dictionary:
+	for text: Variant in socket.sent:
+		var parsed: Variant = JSON.parse_string(str(text))
+		if not (parsed is Dictionary):
+			continue
+		if str(parsed.get("type", "")) != Protocol.MSG_AUTH_REQUEST:
+			continue
+		var payload: Variant = parsed.get("payload", {})
+		if payload is Dictionary:
+			return payload
+	return {}
 
 
 func _check_steam_name_prompt() -> void:

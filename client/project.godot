@@ -21,6 +21,7 @@ config/quit_on_go_back=false
 
 Locale="*res://autoload/locale.gd"
 Appearance="*res://autoload/appearance.gd"
+SessionStore="*res://autoload/session_store.gd"
 ScreenProfile="*res://autoload/screen_profile.gd"
 WindowSizer="*res://autoload/window_sizer.gd"
 GameStore="*res://autoload/game_store.gd"

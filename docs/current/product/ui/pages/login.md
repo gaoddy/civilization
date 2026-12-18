@@ -9,6 +9,7 @@
 
 - 目的：按构建渠道完成身份认证。开发渠道使用手机号与开发验证码，Steam 渠道自动取票登录；两种渠道共用同一套连接与认证消息。
 - 入口：应用启动主场景；运行中会话失效或需要重新登录时导航回本页。
+- 登录过：开发渠道认证成功后在本机保存服务端下发的续登令牌；下次启动直接用该令牌续登，不显示登录界面，成功进入大厅、房间或对局；令牌失效（过期或被顶号）时清除本机令牌并回落到登录表单。Steam 渠道仍按 Steam 票据自动登录。
 - 出口：
   - 认证成功且已有对局视图或选英雄状态，进入对局页。
   - 认证成功且已在房间中，进入房间等待页。
@@ -49,7 +50,9 @@
 
 | 状态 | 触发 | 表现 | 出口 |
 | --- | --- | --- | --- |
-| 开发渠道初始 | 非 Steam 构建进入页面 | 显示三个输入框与「登录」按钮，等待玩家提交 | 点「登录」连接并认证 |
+| 开发渠道初始 | 非 Steam 构建进入页面且没有本机令牌 | 显示三个输入框与「登录」按钮，等待玩家提交 | 点「登录」连接并认证 |
+| 本机令牌续登 | 非 Steam 构建启动且本机有续登令牌 | 不构建登录表单，只保留页面背景；连接后发送 `AuthRequest{token}` | 成功后进入大厅/房间/对局；失败清除令牌并显示登录表单 |
+| 令牌失效回落 | 续登返回 `TOKEN_EXPIRED` 等错误，或续登前断线 | 显示登录表单，状态行显示错误原因，登录按钮可用 | 玩家重新登录；断线保留本机令牌供下次启动重试 |
 | 本地调试自动登录 | `LocalServer.enabled` 且 `auto_flow` | 本地服务就绪后自动提交预填账号 | 成功进入大厅/房间/对局，失败停留本页 |
 | 连接中 | 点击登录且连接未建立 | `StatusLabel` 显示「正在连接」与目标地址 | 连接成功后自动认证 |
 | 认证中 | 连接建立、认证消息已发 | `StatusLabel` 显示「正在认证」 | 认证结果到达后导航 |
@@ -68,11 +71,12 @@
 | 服务端地址 | `Net.default_url()`；Steam 构建按平台配置取值，缺失回落本机地址 |
 | Steam 票据与昵称 | `Platform.sign_in()`、`Platform.retry_startup()` 的返回结果 |
 | 登录状态 | `GameStore.auth_changed`、`GameStore.error_received`、`GameStore.login_required` |
+| 本机续登令牌 | `SessionStore.saved_token()`（`client/autoload/session_store.gd`，`user://session.cfg`）；认证成功写入，会话重置与令牌失效时清除 |
 | 连接状态 | `Net.connected`、`Net.disconnected` |
 | 本地调试启动 | `LocalServer.enabled`、`LocalServer.auto_flow`、`LocalServer.server_ready`、`LocalServer.failed` |
 | 错误文案 | `UIWording.error_text` / `UIWording.error_detail`；Steam 本地失败原因走 `ui.login.steam.*` |
 
-- 认证消息统一经 `GameStore.login_steam` 与 `Net.send(Protocol.MSG_AUTH_REQUEST, ...)` 发出，页面不拼协议字面量。
+- 认证消息统一经 `GameStore.login_token`、`GameStore.login_steam` 与 `Net.send(Protocol.MSG_AUTH_REQUEST, ...)` 发出，页面不拼协议字面量。
 - 顶号后连接会被主动停下：再次登录先 `Net.resume()` 再走连接回调，不自动重登。
 
 ## 5. 适配

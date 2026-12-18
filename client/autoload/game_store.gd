@@ -133,6 +133,8 @@ func handle(type: String, payload: Dictionary) -> void:
 			player_code = str(payload.get("playerCode", ""))
 			token = str(payload.get("token", ""))
 			session_replaced = false
+			if token != "" and not Platform.is_steam():
+				SessionStore.save_token(token)
 			_flush_pending_steam_invite()
 			auth_changed.emit()
 		Protocol.MSG_ACCOUNT_VIEW:
@@ -428,6 +430,14 @@ func reset_session() -> void:
 	phone_code_expires_at = ""
 	unlocked_achievements = {}
 	pending_steam_invite = ""
+	SessionStore.clear_token()
+
+
+## 令牌续登：启动自动续登与登录页共用，令牌失效由登录页清空并回到登录表单。
+func login_token(token: String) -> void:
+	if token == "":
+		return
+	Net.send(Protocol.MSG_AUTH_REQUEST, {"token": token})
 
 
 ## Steam 登录：票据只在登录时使用，续登与重连仍走令牌。
