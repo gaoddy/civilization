@@ -1,9 +1,10 @@
-//! 固定种子评测：每局 1 个学习者座位 + 7 个锚点座位，贪心策略，座位轮换。
+//! 固定种子评测：每局默认 3 个学习者座位 + 5 个锚点座位，贪心策略，座位轮换。
 //!
 //! 同一份权重、同一组种子必须逐字段复现；所有随机都从种子派生，不读时钟。
 //! 默认锚点是启发式机器人，报告学习者相对锚点的名次优势（配对差的 95% 置信区间）。
+//! 学习者座位数由 `EvalConfig::learners` 决定，`--learners 1` 复现历史的「1 学习者 + 7 锚点」口径。
 //!
-//! 多个锚点按「一个锚点一轮」评测：每轮内 7 个对手座位使用同一个锚点，种子集与
+//! 多个锚点按「一个锚点一轮」评测：每轮内所有对手座位使用同一个锚点，种子集与
 //! 学习者座位轮换完全一致。这样每个锚点的优势都只与自己的对手配对，不与别的锚点
 //! 混算；顶层 `anchor_mean`/`advantage` 取强启发式那一段（验收门槛口径不变），
 //! 实际取用的轮次由 `primary_anchor`/`primary_games` 标明。
@@ -36,6 +37,9 @@ const GUARD: usize = 200_000;
 /// 避免「在训练过的种子上评测」。
 pub use crate::eval::EVAL_SEED_BASE;
 
+/// 默认每局学习者座位数；与训练默认的势函数个数一致。
+pub const DEFAULT_LEARNERS: usize = 3;
+
 /// 评测对手锚点。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
@@ -67,6 +71,10 @@ pub struct EvalConfig {
     pub seeds: Vec<u64>,
     /// 学习者座位在 `0..learner_seats` 内轮换；默认 8（全部座位）。
     pub learner_seats: usize,
+    /// 每局的学习者座位数；默认 3，与训练默认势函数列表长度一致。
+    ///
+    /// 只在没有按座位配置策略时生效；`1` 复现历史的「1 学习者 + 7 锚点」口径。
+    pub learners: usize,
     /// 对手锚点；为空时等价于只有启发式锚点。每个锚点单独跑一轮全部种子。
     pub anchors: Vec<Anchor>,
     /// 每座位每回合的决策上限；到限回退启发式（与 `room-review` 的看门狗同义）。
@@ -75,8 +83,8 @@ pub struct EvalConfig {
     pub max_steps_per_game: usize,
     /// 学习者的解码配置；默认 `Off`，即沿用贪心 argmax。
     pub decode: bot_ai::search::SearchConfig,
-    /// 按座位覆盖策略；空表示沿用「轮换学习者 + 本轮锚点」默认。配置覆盖全部 8 个
-    /// 座位（含轮换学习者）：`current` 为被评测权重，`heuristic`/`weak_greedy`/
+    /// 按座位覆盖策略；空表示沿用「`learners` 个轮换学习者 + 本轮锚点」默认。配置覆盖全部
+    /// 8 个座位：`current` 为被评测权重，`heuristic`/`weak_greedy`/
     /// `random` 为对应对手，`league` 按联盟榜抽样（50% 当前权重，其余均匀取锚点）。
     pub seat_strategies: SeatStrategyConfig,
     /// 是否置零 R1–R6 扩展观测/候选特征；必须与训练时的开关一致。
@@ -96,6 +104,7 @@ impl Default for EvalConfig {
         Self {
             seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + 2000).collect(),
             learner_seats: SEAT_COUNT,
+            learners: DEFAULT_LEARNERS,
             anchors: Vec::new(),
             max_decisions_per_turn: 200,
             max_steps_per_game: GUARD,
@@ -124,7 +133,7 @@ pub struct AnchorReport {
     pub truncated: usize,
     /// 该锚点座位在各局的平均名次。
     ///
-    /// 这是按局配对的座位均值，不是锚点绝对强度：每局 7 个锚点座位共享同一局，
+    /// 这是按局配对的座位均值，不是锚点绝对强度：每局所有锚点座位共享同一局，
     /// 名次和恒为 `36 - 学习者名次`，对手越强本值越小，只能与同一评测里的学习者
     /// 名次比较。
     pub mean: f32,
@@ -384,23 +393,35 @@ fn resolve_seat_opponent<'a>(
     }
 }
 
-/// 按（局种子、种子下标、轮换学习者、座位策略）解析 8 个座位的本局策略。
+/// 按（局种子、种子下标、轮换范围、学习者座位数、座位策略）解析 8 个座位的本局策略。
 ///
-/// 未配置的座位沿用默认：轮换学习者座位为 `current`，其余为 `PassOpponent`。
-/// 已配置座位按策略池确定性抽取，配置优先于轮换学习者；`league` 50% 抽到当前权重，
-/// 其余均匀取联盟锚点，没有权重锚点时回落到当前权重。
+/// 没有按座位配置时沿用默认：`learners` 个学习者座位为 `current`，其余为 `PassOpponent`，
+/// 学习者座位在 `0..rotation` 内按 `(种子下标 + 偏移) mod rotation` 轮换。
+/// 已配置座位按策略池确定性抽取，配置优先于默认；此时未配置座位保持既有语义
+/// （1 个轮换学习者 + 其余 `PassOpponent`），`learners` 不生效。
+/// `league` 50% 抽到当前权重，其余均匀取联盟锚点，没有权重锚点时回落到当前权重。
 fn resolve_eval_seats(
     seed: u64,
     seed_index: usize,
-    rotating_learner: Seat,
+    rotation: usize,
+    learners: usize,
     strategies: &SeatStrategyConfig,
     anchor_count: usize,
 ) -> [EvalSeat; PLAYER_COUNT] {
+    let rotation = rotation.max(1);
+    let learners = if strategies.is_empty() {
+        learners.min(rotation)
+    } else {
+        1
+    };
+    let learner_seats: Vec<Seat> = (0..learners)
+        .map(|offset| ((seed_index + offset) % rotation) as Seat)
+        .collect();
     std::array::from_fn(|index| {
         let seat = index as Seat;
         let picked = match strategies.get(seat) {
             Some(pool) => pool.pick(&mut pool_rng(seed, seed_index, seat)),
-            None if seat == rotating_learner => SeatStrategy::Current,
+            None if learner_seats.contains(&seat) => SeatStrategy::Current,
             None => return EvalSeat::PassOpponent,
         };
         match picked {
@@ -655,6 +676,12 @@ pub fn eval_full_sharded_with_progress(
             cfg.learner_seats
         )));
     }
+    if cfg.learners == 0 || cfg.learners > cfg.learner_seats {
+        return Err(EvalError::NoData(format!(
+            "learners 应在 1..=learner_seats（{}），实际 {}",
+            cfg.learner_seats, cfg.learners
+        )));
+    }
     // 搜索解码在 bot-ai 内部自行编码观测与候选特征，没有消融入口；
     // 开启消融却走搜索会静默使用未消融特征，直接拒绝以免归因实验失真。
     if cfg.ablate_features && !matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
@@ -788,6 +815,8 @@ pub fn value_diagnostic(
     };
     let mut cfg = cfg.clone();
     cfg.record_values = true;
+    // 诊断口径是「逐步 V(s) 对最终名次」，固定每局 1 个学习者座位。
+    cfg.learners = 1;
     let learner_model = ModelConfig::from_weights(weights)?;
     let encoder = Encoder::new(
         CardIndex::build(catalog),
@@ -955,11 +984,11 @@ fn eval_game(
     anchor_label: &str,
     cfg: &EvalConfig,
 ) -> Result<GameOutcome, EvalError> {
-    let rotating_learner = (seed_index % cfg.learner_seats) as Seat;
     let seats = resolve_eval_seats(
         seed,
         seed_index,
-        rotating_learner,
+        cfg.learner_seats,
+        cfg.learners,
         &cfg.seat_strategies,
         league_opponents.len(),
     );
@@ -968,7 +997,7 @@ fn eval_game(
         .collect();
     if learner_seats.is_empty() {
         return Err(EvalError::NoData(format!(
-            "种子 {seed}（种子下标 {seed_index}）没有学习者座位：请至少配置一个 current 或 league 座位，或不要覆盖轮换学习者座位"
+            "种子 {seed}（种子下标 {seed_index}）没有学习者座位：请至少配置一个 current 或 league 座位，或不要覆盖全部座位"
         )));
     }
     let primary_learner = learner_seats[0];
@@ -1526,7 +1555,7 @@ mod tests {
     /// 按座位策略解析：默认沿用轮换学习者，配置覆盖轮换学习者并可多座位同局学习。
     #[test]
     fn seat_strategy_resolution_covers_learner_and_multi_learner() {
-        let default = resolve_eval_seats(123, 0, 0, &SeatStrategyConfig::default(), 0);
+        let default = resolve_eval_seats(123, 0, 8, 1, &SeatStrategyConfig::default(), 0);
         assert_eq!(default[0], EvalSeat::Learner);
         assert!(
             default[1..]
@@ -1540,8 +1569,8 @@ mod tests {
         config
             .apply_assignment("5=current,current")
             .expect("座位 5");
-        // 第 0 局轮换学习者是座位 0，配置覆盖为启发式；座位 2/5 固定学习。
-        let resolved = resolve_eval_seats(123, 0, 0, &config, 0);
+        // 第 0 局默认学习者是座位 0，配置覆盖为启发式；座位 2/5 固定学习。
+        let resolved = resolve_eval_seats(123, 0, 8, 1, &config, 0);
         assert_eq!(resolved[0], EvalSeat::Heuristic);
         assert_eq!(resolved[2], EvalSeat::Learner);
         assert_eq!(resolved[5], EvalSeat::Learner);
@@ -1556,14 +1585,126 @@ mod tests {
         pool.apply_assignment("3=heuristic,current")
             .expect("座位 3");
         pool.apply_assignment("4=league").expect("座位 4");
-        let first = resolve_eval_seats(7, 5, 1, &pool, 0);
-        let second = resolve_eval_seats(7, 5, 1, &pool, 0);
+        let first = resolve_eval_seats(7, 5, 8, 1, &pool, 0);
+        let second = resolve_eval_seats(7, 5, 8, 1, &pool, 0);
         assert_eq!(first, second);
         assert_eq!(
             first[4],
             EvalSeat::Learner,
             "无锚点时 league 回落到当前权重"
         );
+    }
+
+    /// 默认安排：每局 3 个学习者座位按种子下标轮换，其余 5 个是本轮锚点。
+    #[test]
+    fn default_eval_seats_rotate_three_learners() {
+        let mut per_seat = [0usize; PLAYER_COUNT];
+        for seed_index in 0..PLAYER_COUNT {
+            let seats = resolve_eval_seats(
+                123,
+                seed_index,
+                SEAT_COUNT,
+                DEFAULT_LEARNERS,
+                &SeatStrategyConfig::default(),
+                0,
+            );
+            let mut learners: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+                .filter(|seat| seats[usize::from(*seat)].is_learner())
+                .collect();
+            learners.sort_unstable();
+            let mut expected: Vec<Seat> = (0..DEFAULT_LEARNERS)
+                .map(|offset| ((seed_index + offset) % SEAT_COUNT) as Seat)
+                .collect();
+            expected.sort_unstable();
+            assert_eq!(learners, expected, "种子下标 {seed_index} 的学习者座位");
+            for seat in 0..PLAYER_COUNT as Seat {
+                if !learners.contains(&seat) {
+                    assert_eq!(seats[usize::from(seat)], EvalSeat::PassOpponent);
+                } else {
+                    per_seat[usize::from(seat)] += 1;
+                }
+            }
+        }
+        assert!(
+            per_seat.iter().all(|count| *count == DEFAULT_LEARNERS),
+            "8 局里每个座位各当 {DEFAULT_LEARNERS} 次学习者：{per_seat:?}"
+        );
+
+        // 有按座位配置时，未配置座位保持既有语义：只有 1 个轮换学习者。
+        // 轮换学习者座位被配置成非 current 时没有学习者，沿用既有行为由上层报错。
+        let mut config = SeatStrategyConfig::default();
+        config.apply_assignment("0=heuristic").expect("座位 0");
+        for seed_index in 1..PLAYER_COUNT {
+            let seats = resolve_eval_seats(123, seed_index, SEAT_COUNT, 3, &config, 0);
+            assert_eq!(seats[0], EvalSeat::Heuristic);
+            let learners: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+                .filter(|seat| seats[usize::from(*seat)].is_learner())
+                .collect();
+            assert_eq!(learners, vec![seed_index as Seat]);
+        }
+        let none = resolve_eval_seats(123, 0, SEAT_COUNT, 3, &config, 0);
+        assert!(
+            !none.iter().any(|seat| seat.is_learner()),
+            "轮换学习者被覆盖时不追加其他学习者"
+        );
+        // 学习者座位数不超过轮换范围。
+        let clipped = resolve_eval_seats(1, 0, 2, 5, &SeatStrategyConfig::default(), 0);
+        assert_eq!(clipped.iter().filter(|seat| seat.is_learner()).count(), 2);
+    }
+
+    /// 默认评测：3 个学习者座位 × 4 局，名次分布按学习者座位计数。
+    #[test]
+    fn default_eval_reports_three_learners_per_game() {
+        let report = eval_fixture_with_anchors(&[Anchor::Heuristic]);
+        assert_eq!(report.primary_games, 4);
+        assert_eq!(
+            report.placement_distribution.values().sum::<usize>(),
+            DEFAULT_LEARNERS * 4,
+            "名次分布按学习者座位计数"
+        );
+        assert!(report.advantage.is_finite() && report.anchor_mean.is_finite());
+    }
+
+    /// `--learners 1` 复现历史的「1 学习者 + 7 锚点」口径：名次分布按局计数。
+    #[test]
+    fn single_learner_reproduces_legacy_layout() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let cfg = EvalConfig {
+            seeds: (0..4).collect(),
+            learner_seats: 8,
+            learners: 1,
+            anchors: vec![Anchor::Heuristic],
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        let report = eval_full(&catalog, &learner, &league, &cfg).expect("单学习者评测");
+        assert_eq!(report.primary_games, 4);
+        assert_eq!(report.placement_distribution.values().sum::<usize>(), 4);
+    }
+
+    /// `learners` 超出 `1..=learner_seats` 时拒绝。
+    #[test]
+    fn learners_out_of_range_is_rejected() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        for learners in [0usize, 9] {
+            let cfg = EvalConfig {
+                seeds: (0..2).collect(),
+                learner_seats: 8,
+                learners,
+                anchors: vec![Anchor::Heuristic],
+                max_decisions_per_turn: 16,
+                max_steps_per_game: 200_000,
+                ..EvalConfig::default()
+            };
+            let error =
+                eval_full(&catalog, &learner, &league, &cfg).expect_err("learners 越界应报错");
+            assert!(error.to_string().contains("learners"), "{error}");
+        }
     }
 
     /// 评测全座位策略覆盖：多学习者座位取名次均值，吃鸡率/分布按学习者座位计数。

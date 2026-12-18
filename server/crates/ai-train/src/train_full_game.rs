@@ -1,10 +1,11 @@
 //! 八人完整对局训练：8 人完整对局 + 联盟自博弈，并按 `recruit_mix` 每批选择环境
 //! （整批同一环境，单座位构筑局与完整对局不再逐局混编）。
 //!
-//! 演员从单座位构筑权重初始化，critic 的价值头从棋盘估值权重初始化；学习者座位每局轮换，
-//! 其余座位由联盟抽对手（当前策略 / 快照 / 锚点 / 随机）。采样打分走
+//! 演员从单座位构筑权重初始化，critic 的价值头从棋盘估值权重初始化；每局有 N 个 `current`
+//! 座位按局轮换、各用一个势函数，其余座位由联盟抽对手（当前策略 / 快照 / 锚点 / 随机）。采样打分走
 //! `ai_model::forward`，优势按局算好后由 Python/MLX worker 更新参数。
 
+use std::collections::BTreeMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::ops::Range;
@@ -38,7 +39,7 @@ use crate::ppo::{
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
 use crate::seat_strategy::{SeatStrategy, SeatStrategyConfig, pool_rng};
-use crate::shaping::{Shaping, ShapingKind, select};
+use crate::shaping::{Shaping, ShapingKind, ShapingSet};
 use crate::timing::{Segment, Segments, elapsed_ns, percentile_pair};
 use crate::trainer::{PythonTiming, SubmitOptions, Trainer, TrainerError, production_layout};
 use crate::weights_init::seeded_weights;
@@ -159,8 +160,10 @@ pub struct FullGameConfig {
     /// 是否从 `run_dir/checkpoint.safetensors` 续训；默认关闭，已有检查点时报错。
     /// 续训只补 `run/progress.json` 记录的剩余局数；没有进度记录时报错。
     pub resume: bool,
-    /// 势函数实现；默认增强规则型，`rule` 与 `learned` 供消融对照。
-    pub shaping: ShapingKind,
+    /// 按座位的势函数列表：列表长度即默认 `current` 座位数，每个座位各用一个。
+    ///
+    /// 内置默认三项（增强规则型 / 规则型 / 学习型）；单值写法等价于只有一个 `current` 座位。
+    pub shaping: Vec<ShapingKind>,
     /// 分段计时日志；`Some` 时打开 R28 计时并把每轮 p50/p95 追加到该文件。
     /// 只有 `profile` 子命令设置，正式训练保持 `None`。
     pub timing_log: Option<PathBuf>,
@@ -213,7 +216,7 @@ impl Default for FullGameConfig {
             seed: 0,
             sample_threads: 0,
             resume: false,
-            shaping: ShapingKind::default(),
+            shaping: ShapingKind::DEFAULT_SEAT_SHAPINGS.to_vec(),
             timing_log: None,
             max_updates: None,
             worker_checkpoint_every: None,
@@ -287,6 +290,8 @@ pub struct FullGameOutput {
     pub last_metrics: Metrics,
     /// R28 计时汇总；未开启计时时为 `None`。
     pub timing: Option<TimingReport>,
+    /// 座位策略与势函数的覆盖统计。
+    pub coverage: Coverage,
 }
 
 /// 一次 profile 运行累计的 Rust 五段与 Python 三段计时。
@@ -458,17 +463,17 @@ impl RoundStatsAccumulator {
             self.heuristic_placements_sum += outcome.stats.heuristic_mean_placement;
             self.heuristic_placements_count += 1;
         }
-        let Some(place) = outcome.placement else {
+        if outcome.placement.is_none() {
             return;
-        };
-        self.learner_placements.push(f32::from(place));
-        let Some(learner) = outcome.learner else {
-            return;
-        };
-        for (index, opponent) in outcome.placements.iter().enumerate() {
-            if index != usize::from(learner)
-                && let Some(place) = opponent
-            {
+        }
+        // 学习方 = 本局全部受控座位，对手 = 其余座位；主学习者只用于逐局统计。
+        for (index, place) in outcome.placements.iter().enumerate() {
+            let Some(place) = place else {
+                continue;
+            };
+            if outcome.controlled.get(index).copied().unwrap_or(false) {
+                self.learner_placements.push(f32::from(*place));
+            } else {
                 self.opponent_placements.push(f32::from(*place));
             }
         }
@@ -1018,11 +1023,72 @@ fn finalize_terminal_trace(trace: &mut SeatTrace, reward: f32) {
     trace.recorded_done = true;
 }
 
-/// 按配置选出本轮的势函数。
+/// 按配置预建本轮的势函数集合。
 ///
 /// 生产路径的唯一入口：只从 `cfg.shaping` 取实现，避免调用点各自写死。
-fn shaping_for<'a>(cfg: &'a FullGameConfig, weights: Option<&'a Weights>) -> Box<dyn Shaping + 'a> {
-    select(cfg.shaping, weights, &cfg.model)
+///
+/// 调用方必须先通过 [`FullGameConfig::validate`]；空列表会让受控座位取不到势函数。
+fn shaping_for<'a>(cfg: &'a FullGameConfig, weights: Option<&'a Weights>) -> ShapingSet<'a> {
+    ShapingSet::new(&cfg.shaping, weights, &cfg.model)
+}
+
+/// 训练全程的座位策略与势函数覆盖：按座位计划统计的「座位局数」。
+///
+/// 统计发生在主线程生成座位计划时，截断局也计入；用于确认各策略与各势函数确实都出现过。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Coverage {
+    /// 策略名 → 座位局数；联盟座位按 `league` 记，不论本局抽到的是不是当前策略。
+    pub strategies: BTreeMap<String, usize>,
+    /// 势函数名 → 受控座位局数。
+    pub shapings: BTreeMap<String, usize>,
+    /// 受控座位局数合计。
+    pub controlled_seats: usize,
+    /// 统计覆盖的八人完整对局局数。
+    pub episodes: usize,
+}
+
+impl Coverage {
+    fn record(&mut self, plan: &FullGamePlan, shapings: &[ShapingKind]) {
+        self.episodes += 1;
+        for index in 0..PLAYER_COUNT {
+            *self
+                .strategies
+                .entry(plan.seat_strategies[index].as_str().to_string())
+                .or_default() += 1;
+            if let Some(shaping) = plan.seat_shapings[index] {
+                let name = shapings[shaping % shapings.len()].as_str();
+                *self.shapings.entry(name.to_string()).or_default() += 1;
+                self.controlled_seats += 1;
+            }
+        }
+    }
+}
+
+impl FullGameConfig {
+    /// 训练开始前的配置校验：只拦会让采样无法进行的情况。
+    pub fn validate(&self) -> Result<(), FullGameError> {
+        if self.shaping.is_empty() {
+            return Err(FullGameError::Plan(
+                "势函数列表为空：至少需要一个势函数".to_string(),
+            ));
+        }
+        if self.shaping.len() > PLAYER_COUNT {
+            return Err(FullGameError::Plan(format!(
+                "势函数个数 {} 超过上限 {PLAYER_COUNT}（8 人里最多 8 个 current 座位）",
+                self.shaping.len()
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// 势函数列表的展示串：逗号分隔，与 `--shaping` 的写法一致。
+pub fn shaping_list(kinds: &[ShapingKind]) -> String {
+    kinds
+        .iter()
+        .map(|kind| kind.as_str())
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 /// 势函数塑形项：`γΦ(s') − Φ(s)`。
@@ -1111,13 +1177,15 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
 /// 与线程数无关。
 #[derive(Debug)]
 struct FullGamePlan {
-    /// 主学习者座位：轮换学习者座位仍受当前策略控制时取它，否则取编号最小的
+    /// 主学习者座位：默认 `current` 座位里编号最小的受控座位，否则取编号最小的
     /// 受控座位，用于逐局统计与学习者角色标记。
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],
     opponents: Vec<Option<Opponent>>,
-    /// 每个座位本局解析后的策略；配置覆盖全部 8 个座位（含轮换学习者）。
+    /// 每个座位本局解析后的策略；配置覆盖全部 8 个座位（含默认 `current` 座位）。
     seat_strategies: [SeatStrategy; PLAYER_COUNT],
+    /// 每个受控座位本局使用的势函数下标；非受控座位为 `None`。
+    seat_shapings: [Option<usize>; PLAYER_COUNT],
     /// 本局受当前策略控制（采样进批次）的座位。
     controlled: [bool; PLAYER_COUNT],
     /// 本局固定为启发式对手的座位；这些座位不抽样、不进 PFSP、不采样批次。
@@ -1138,29 +1206,58 @@ fn heuristic_seats_for(learner: Seat, count: usize) -> Vec<Seat> {
     seats
 }
 
-/// 主线程抽样：每个座位的策略安排。
+/// 主线程抽样：每个座位的策略安排与受控座位的势函数。
 ///
 /// 已配置座位按策略池以（局种子、局序号、座位）确定性抽取策略，配置优先于默认安排，
-/// 覆盖全部 8 个座位（含本局轮换学习者）。未配置座位沿用默认：轮换学习者座位受
-/// 当前策略控制，其余座位里编号最大的 `heuristic_count` 个（跳过已配置座位）固定
-/// 启发式，剩下走联盟 PFSP 抽样。本局没有任何座位受当前策略控制时报错。
+/// 覆盖全部 8 个座位。
+///
+/// 没有按座位配置时沿用多 `current` 默认：第 `e` 局有 `current_count` 个 `current` 座位，
+/// 第 `k` 个是座位 `(e + k) mod 8`。有按座位配置时未配置座位保持既有语义：只有 1 个
+/// 轮换 `current` 座位 `(e mod 8)`，`current_count` 不生效。两种情况下其余未配置座位里
+/// 编号最大的 `heuristic_count` 个（跳过已配置座位）固定启发式，剩下走联盟 PFSP 抽样。
+///
+/// 受控座位的势函数下标按固定顺序分配：显式配置的 `current` 座位按座位号升序，默认
+/// `current` 座位按轮换偏移 `k`，联盟抽到当前策略的座位按座位号升序；超过 `shaping_count`
+/// 时循环取。没有显式配置时每个默认 `current` 座位固定用第 `k` 个势函数，8 局里每个座位
+/// 把每个势函数各用一遍。本局没有任何座位受当前策略控制时报错。
 fn plan_full_game_episode(
     env: &mut FullEnv,
     episode_index: usize,
     seed: u64,
     heuristic_count: usize,
+    current_count: usize,
     strategies: &SeatStrategyConfig,
+    shaping_count: usize,
 ) -> Result<FullGamePlan, FullGameError> {
     if heuristic_count > 7 {
         return Err(FullGameError::Plan(format!(
             "heuristic_seats={heuristic_count} 超过上限 7（8 人里最多 7 个对手）"
         )));
     }
-    let rotating_learner = (episode_index % PLAYER_COUNT) as Seat;
+    if current_count > PLAYER_COUNT {
+        return Err(FullGameError::Plan(format!(
+            "current 座位数 {current_count} 超过上限 {PLAYER_COUNT}"
+        )));
+    }
+    if shaping_count == 0 {
+        return Err(FullGameError::Plan(
+            "势函数列表为空：至少需要一个势函数".to_string(),
+        ));
+    }
+    // 默认 `current` 座位：按局轮换，第 `k` 个是座位 `(e + k) mod 8`；有按座位配置时
+    // 保持既有语义，只有 1 个轮换 `current` 座位。
+    let current_count = if strategies.is_empty() {
+        current_count
+    } else {
+        1
+    };
+    let default_current_seats: Vec<Seat> = (0..current_count as Seat)
+        .map(|offset| ((episode_index + usize::from(offset)) % PLAYER_COUNT) as Seat)
+        .collect();
     // 未配置策略的非学习者座位里，取编号最大的 `heuristic_count` 个作为默认启发式座位。
     let default_heuristic_seats: Vec<Seat> = {
         let mut seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
-            .filter(|seat| *seat != rotating_learner && strategies.get(*seat).is_none())
+            .filter(|seat| !default_current_seats.contains(seat) && strategies.get(*seat).is_none())
             .rev()
             .take(heuristic_count)
             .collect();
@@ -1174,7 +1271,7 @@ fn plan_full_game_episode(
     for seat in 0..PLAYER_COUNT as Seat {
         let strategy = match strategies.get(seat) {
             Some(pool) => pool.pick(&mut pool_rng(seed, episode_index, seat)),
-            None if seat == rotating_learner => SeatStrategy::Current,
+            None if default_current_seats.contains(&seat) => SeatStrategy::Current,
             None if default_heuristic_seats.contains(&seat) => SeatStrategy::Heuristic,
             None => SeatStrategy::League,
         };
@@ -1207,17 +1304,37 @@ fn plan_full_game_episode(
             }
         }
     }
-    let learner = if controlled[usize::from(rotating_learner)] {
-        rotating_learner
-    } else {
-        (0..PLAYER_COUNT as Seat)
-            .find(|seat| controlled[usize::from(*seat)])
-            .ok_or_else(|| {
-                FullGameError::Plan(format!(
-                    "第 {episode_index} 局没有任何座位受当前策略控制：请至少配置一个 current 或 league 座位，或不要覆盖全部座位"
-                ))
-            })?
-    };
+    // 受控座位的势函数下标：显式 current（座位号升序）→ 默认 current（轮换偏移）→
+    // 联盟抽到当前策略的座位（座位号升序），按顺序循环取。
+    let mut ordered: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+        .filter(|seat| controlled[usize::from(*seat)] && strategies.get(*seat).is_some())
+        .collect();
+    ordered.extend(
+        default_current_seats
+            .iter()
+            .copied()
+            .filter(|seat| controlled[usize::from(*seat)] && strategies.get(*seat).is_none()),
+    );
+    let league_current: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+        .filter(|seat| controlled[usize::from(*seat)] && !ordered.contains(seat))
+        .collect();
+    ordered.extend(league_current);
+    let mut seat_shapings = [None; PLAYER_COUNT];
+    for (position, seat) in ordered.into_iter().enumerate() {
+        seat_shapings[usize::from(seat)] = Some(position % shaping_count);
+    }
+    let learner = default_current_seats
+        .iter()
+        .copied()
+        .find(|seat| controlled[usize::from(*seat)])
+        .or_else(|| {
+            (0..PLAYER_COUNT as Seat).find(|seat| controlled[usize::from(*seat)])
+        })
+        .ok_or_else(|| {
+            FullGameError::Plan(format!(
+                "第 {episode_index} 局没有任何座位受当前策略控制：请至少配置一个 current 或 league 座位，或不要覆盖全部座位"
+            ))
+        })?;
     let heuristic_seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
         .filter(|seat| seat_strategies[usize::from(*seat)] == SeatStrategy::Heuristic)
         .collect();
@@ -1226,6 +1343,7 @@ fn plan_full_game_episode(
         seat_policies,
         opponents,
         seat_strategies,
+        seat_shapings,
         controlled,
         heuristic_seats,
     })
@@ -1233,7 +1351,7 @@ fn plan_full_game_episode(
 
 /// 跑一局八人完整对局，学习者座位轮换，其余座位按联盟对手出招。
 ///
-/// 当前策略控制的座位（显式 `current`、轮换学习者与联盟抽到 `Current` 的座位）
+/// 当前策略控制的座位（显式 `current`、默认 `current` 与联盟抽到 `Current` 的座位）
 /// 全部入批次；开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
 /// 单局入口；并行训练走 `run_full_game_episode_planned`，这里保留给单测。
 #[cfg(test)]
@@ -1247,7 +1365,7 @@ fn run_full_game_episode(
     weights: &Weights,
     model: &ModelConfig,
     filter: &dyn CandidateFilter,
-    shaping: &dyn Shaping,
+    shapings: &ShapingSet<'_>,
     gamma: f32,
     episode_index: usize,
     seed: u64,
@@ -1257,14 +1375,22 @@ fn run_full_game_episode(
     max_rearrange: usize,
     rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), FullGameError> {
-    let plan = plan_full_game_episode(env, episode_index, seed, 0, &SeatStrategyConfig::default())?;
+    let plan = plan_full_game_episode(
+        env,
+        episode_index,
+        seed,
+        0,
+        1,
+        &SeatStrategyConfig::default(),
+        shapings.len(),
+    )?;
     let (episode_return, placement, outcomes, _stats, _economy) = run_full_game_episode_planned(
         catalog,
         env,
         weights,
         model,
         filter,
-        shaping,
+        shapings,
         gamma,
         episode_index,
         seed,
@@ -1319,7 +1445,7 @@ fn run_full_game_episode_planned(
     weights: &Weights,
     model: &ModelConfig,
     filter: &dyn CandidateFilter,
-    shaping: &dyn Shaping,
+    shapings: &ShapingSet<'_>,
     gamma: f32,
     episode_index: usize,
     seed: u64,
@@ -1449,6 +1575,11 @@ fn run_full_game_episode_planned(
                 Some(resulting_key(board, usize::from(*from), usize::from(*to)))
             }
             _ => None,
+        };
+        // 受控座位用自己的势函数；计划里没有下标时退回第一个，只在测试夹具里出现。
+        let shaping = match plan.seat_shapings[index] {
+            Some(shaping_index) => shapings.get(shaping_index),
+            None => shapings.get(0),
         };
         let before = if pending.is_some() {
             // 塑形观测按实现选择口径（`shaping_observation`）：网络输入与
@@ -1657,8 +1788,9 @@ struct EpisodeOutcome {
     stats: SampleStats,
     /// 八人完整对局才有：按座位索引的最终名次（未完成时为空）。
     placements: Vec<Option<u8>>,
-    /// 八人完整对局才有：学习者座位，用于把对手名次与学习者名次分开。
-    learner: Option<Seat>,
+    /// 八人完整对局才有：按座位索引的「本局由当前策略控制」标记；用于把
+    /// 学习方名次与对手名次分开。
+    controlled: Vec<bool>,
     /// 八人完整对局才有：本局固定为启发式对手的座位。
     heuristic_seats: Vec<Seat>,
     /// 逐局明细；未配置 `detail_out` 时为 `None`。
@@ -1676,7 +1808,8 @@ struct SampleWorker<'a> {
     cfg: &'a FullGameConfig,
     /// 候选过滤器；由配置的开关在 worker 创建时固定，worker 内只读。
     filter: Box<dyn CandidateFilter>,
-    shaping: &'a dyn Shaping,
+    /// 按座位的势函数集合；worker 内只读。
+    shapings: &'a ShapingSet<'a>,
     full_game_env: FullEnv,
     recruit_env: RecruitEnv,
     weights: Weights,
@@ -1698,7 +1831,7 @@ impl<'a> SampleWorker<'a> {
         heroes: &'a [String],
         board_value: Option<&Weights>,
         cfg: &'a FullGameConfig,
-        shaping: &'a dyn Shaping,
+        shapings: &'a ShapingSet<'a>,
         weights: &Weights,
         timing_sink: Option<Arc<Mutex<Segments>>>,
     ) -> Result<Self, FullGameError> {
@@ -1715,7 +1848,7 @@ impl<'a> SampleWorker<'a> {
             heroes,
             cfg,
             filter: select_filter(cfg.candidate_prune),
-            shaping,
+            shapings,
             full_game_env,
             recruit_env,
             weights: weights.clone(),
@@ -1755,7 +1888,7 @@ impl<'a> SampleWorker<'a> {
                     outcomes: Vec::new(),
                     stats,
                     placements: Vec::new(),
-                    learner: None,
+                    controlled: Vec::new(),
                     heuristic_seats: Vec::new(),
                     details: None,
                 }
@@ -1771,7 +1904,7 @@ impl<'a> SampleWorker<'a> {
                         &self.weights,
                         &self.cfg.model,
                         self.filter.as_ref(),
-                        self.shaping,
+                        self.shapings,
                         self.cfg.ppo.gamma,
                         task.episode_index,
                         task.seed,
@@ -1808,7 +1941,7 @@ impl<'a> SampleWorker<'a> {
                     outcomes,
                     stats,
                     placements,
-                    learner: Some(plan.learner),
+                    controlled: plan.controlled.to_vec(),
                     heuristic_seats: plan.heuristic_seats.clone(),
                     details,
                 }
@@ -1841,18 +1974,16 @@ fn build_episode_detail(
         std::array::from_fn(|index| economy.get(index).cloned().unwrap_or_default());
     let placements: [Option<u8>; PLAYER_COUNT] =
         std::array::from_fn(|index| placements.get(index).copied().flatten());
-    let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|index| {
-        let seat = index as Seat;
-        if seat == plan.learner {
-            return SeatRole::Learner;
-        }
-        match plan.seat_strategies[index] {
+    // `current` 座位的轨迹进 batch，角色记为学习方；`league` 座位按计划记 league
+    // （抽到当前策略时仍属联盟抽样）。
+    let roles: [SeatRole; PLAYER_COUNT] =
+        std::array::from_fn(|index| match plan.seat_strategies[index] {
+            SeatStrategy::Current => SeatRole::Learner,
             SeatStrategy::Heuristic => SeatRole::Heuristic,
             SeatStrategy::WeakGreedy => SeatRole::WeakGreedy,
             SeatStrategy::Random => SeatRole::Random,
-            SeatStrategy::Current | SeatStrategy::League => SeatRole::League,
-        }
-    });
+            SeatStrategy::League => SeatRole::League,
+        });
     Some(build_detail(
         catalog,
         state,
@@ -1883,7 +2014,7 @@ fn run_episodes_parallel(
     heroes: &[String],
     board_value: Option<&Weights>,
     cfg: &FullGameConfig,
-    shaping: &dyn Shaping,
+    shapings: &ShapingSet<'_>,
     tasks: &[EpisodeTask],
     weights: &Weights,
     timing_sink: Option<Arc<Mutex<Segments>>>,
@@ -1902,7 +2033,7 @@ fn run_episodes_parallel(
                         heroes,
                         board_value,
                         cfg,
-                        shaping,
+                        shapings,
                         weights,
                         timing_sink.clone(),
                     )?;
@@ -1987,6 +2118,7 @@ pub fn train_full_game(
     python: &Path,
     run_dir: &Path,
 ) -> Result<FullGameOutput, FullGameError> {
+    cfg.validate()?;
     let span = cfg.seeds.end.saturating_sub(cfg.seeds.start);
     if span == 0 {
         return Err(FullGameError::NoData("种子池为空".to_string()));
@@ -2019,10 +2151,14 @@ pub fn train_full_game(
         }
     );
     // 势函数选择直接改变训练奖励口径，必须写进日志与 manifest，便于消融归因。
-    println!("势函数：{}", cfg.shaping.as_str());
-    if cfg.shaping == ShapingKind::Learned {
+    println!(
+        "势函数：{}（{} 个 current 座位各用一个）",
+        shaping_list(&cfg.shaping),
+        cfg.shaping.len()
+    );
+    if cfg.shaping.contains(&ShapingKind::Learned) {
         println!(
-            "注意：学习型塑形（tanh 价值头读数）在 S14 消融中崩坏，默认已改为 enhanced；保留该选项仅用于对照。"
+            "注意：学习型塑形（tanh 价值头读数）在 S14 消融中单独使用时崩坏；本次与其他势函数同局混用，是否拖垮整体尚无数据。"
         );
     }
     // 特征消融只改变网络输入，打印出来便于在长日志里确认本次训练口径。
@@ -2096,6 +2232,7 @@ pub fn train_full_game(
     }
 
     let mut mix = MixSampler::new(cfg.recruit_mix);
+    let mut coverage = Coverage::default();
     let mut returns = Vec::with_capacity(cfg.episodes);
     let mut placements = Vec::new();
     // 启发式座位的累计名次与学习者对它的胜率（Phase 1 A/B 用）；未启用时为空。
@@ -2245,13 +2382,19 @@ pub fn train_full_game(
             let seed = cfg.seeds.start + (episode_index as u64 % span);
             let plan = match kind {
                 EnvMix::Recruit => None,
-                EnvMix::FullGame => Some(plan_full_game_episode(
-                    &mut env,
-                    episode_index,
-                    seed,
-                    cfg.heuristic_seats,
-                    &cfg.seat_strategies,
-                )?),
+                EnvMix::FullGame => {
+                    let plan = plan_full_game_episode(
+                        &mut env,
+                        episode_index,
+                        seed,
+                        cfg.heuristic_seats,
+                        cfg.shaping.len(),
+                        &cfg.seat_strategies,
+                        cfg.shaping.len(),
+                    )?;
+                    coverage.record(&plan, &cfg.shaping);
+                    Some(plan)
+                }
             };
             tasks.push(EpisodeTask {
                 kind,
@@ -2268,7 +2411,7 @@ pub fn train_full_game(
             &heroes,
             board_value,
             cfg,
-            shaping.as_ref(),
+            &shaping,
             &tasks,
             &snapshot,
             timing_sink.clone(),
@@ -2470,6 +2613,7 @@ pub fn train_full_game(
         truncated_episodes,
         last_metrics,
         timing: timing_report,
+        coverage,
     })
 }
 
@@ -2477,7 +2621,7 @@ pub fn train_full_game(
 mod tests {
     use super::*;
     use crate::candidates::KeepAll;
-    use crate::shaping::{NoShaping, ShapingKind};
+    use crate::shaping::{ShapingKind, ShapingSet};
 
     /// 同步节拍不能被跳过块卡死：每轮提交 2 批时也要周期性触发。
     ///
@@ -2663,7 +2807,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                &NoShaping,
+                &ShapingSet::disabled(),
                 cfg.ppo.gamma,
                 episode,
                 episode as u64,
@@ -2725,7 +2869,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                &NoShaping,
+                &ShapingSet::disabled(),
                 cfg.ppo.gamma,
                 episode,
                 episode as u64,
@@ -2862,7 +3006,7 @@ mod tests {
             &weights,
             &cfg.model,
             &KeepAll,
-            &NoShaping,
+            &ShapingSet::disabled(),
             cfg.ppo.gamma,
             0,
             0,
@@ -2923,7 +3067,9 @@ mod tests {
                 index,
                 index as u64,
                 cfg.heuristic_seats,
+                cfg.shaping.len(),
                 &cfg.seat_strategies,
+                cfg.shaping.len(),
             )
             .expect("座位计划");
             tasks.push(EpisodeTask {
@@ -2939,7 +3085,7 @@ mod tests {
             &heroes,
             None,
             cfg,
-            &NoShaping,
+            &ShapingSet::disabled(),
             &tasks,
             weights,
             None,
@@ -3059,7 +3205,7 @@ mod tests {
             &weights,
             &cfg.model,
             &DropAll,
-            &NoShaping,
+            &ShapingSet::disabled(),
             cfg.ppo.gamma,
             0,
             0,
@@ -3088,12 +3234,12 @@ mod tests {
             seeds: 0..1,
             model: small_model(),
             recruit_mix: 0.0,
-            // 默认是增强规则型，这里必须显式选学习型，否则两条奖励流同源。
-            shaping: ShapingKind::Learned,
+            // 默认是三项列表，这里必须显式选单值，否则两条奖励流同源。
+            shaping: vec![ShapingKind::Learned],
             ..FullGameConfig::default()
         };
         let rule_cfg = FullGameConfig {
-            shaping: ShapingKind::Rule,
+            shaping: vec![ShapingKind::Rule],
             ..learned_cfg.clone()
         };
         let weights = initial_weights(&learned_cfg, &catalog);
@@ -3108,7 +3254,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                shaping_for(cfg, Some(&weights)).as_ref(),
+                &shaping_for(cfg, Some(&weights)),
                 cfg.ppo.gamma,
                 0,
                 0,
@@ -3582,6 +3728,31 @@ mod grpo_tests {
         rearranges: usize,
         no_op_rearranges: usize,
     ) -> EpisodeOutcome {
+        // 旧夹具只有主学习者一个受控座位。
+        let controlled = placements
+            .iter()
+            .enumerate()
+            .map(|(index, _)| Some(index as Seat) == learner)
+            .collect();
+        round_outcome_with_controlled(
+            kind,
+            placement,
+            placements,
+            controlled,
+            rearranges,
+            no_op_rearranges,
+        )
+    }
+
+    /// 指定受控座位的对局结果；用于验证多 `current` 座位的统计口径。
+    fn round_outcome_with_controlled(
+        kind: EnvMix,
+        placement: Option<u8>,
+        placements: Vec<Option<u8>>,
+        controlled: Vec<bool>,
+        rearranges: usize,
+        no_op_rearranges: usize,
+    ) -> EpisodeOutcome {
         EpisodeOutcome {
             kind,
             batch: empty_batch(),
@@ -3597,7 +3768,7 @@ mod grpo_tests {
                 heuristic_mean_placement: 0.0,
             },
             placements,
-            learner,
+            controlled,
             heuristic_seats: Vec::new(),
             details: None,
         }
@@ -3696,12 +3867,31 @@ mod grpo_tests {
         // 对手均值 13/3 − 学习者 3 = 4/3。
         assert!(close(stats.rank_advantage, 1.333_333_3), "{stats:?}");
     }
+
+    /// 多个 `current` 座位：全部受控座位算学习方，其余座位算对手。
+    #[test]
+    fn round_stats_count_every_controlled_seat_as_learner() {
+        let mut accumulator = RoundStatsAccumulator::default();
+        accumulator.observe(&round_outcome_with_controlled(
+            EnvMix::FullGame,
+            Some(3),
+            vec![Some(1), Some(3), Some(5), Some(7)],
+            vec![true, true, false, false],
+            0,
+            0,
+        ));
+        let stats = accumulator.stats();
+        // 学习方 [1, 3] 均值 2；对手 [5, 7] 均值 6；优势 6 − 2 = 4。
+        assert!(close(stats.rank_advantage, 4.0), "{stats:?}");
+        // 对手 [5, 7]：均值 6，总体方差 1，标准差 1。
+        assert!(close(stats.opponent_rank_spread, 1.0), "{stats:?}");
+    }
 }
 
 #[cfg(test)]
 mod ablate_tests {
     use super::*;
-    use crate::shaping::{LearnedShaping, NoShaping, RuleShaping};
+    use crate::shaping::{LearnedShaping, RuleShaping};
 
     fn catalog() -> Catalog {
         Catalog::from_json(
@@ -3876,14 +4066,14 @@ mod ablate_tests {
             era: 1,
             board: Vec::new(),
         }];
-        let shaping = NoShaping;
+        let shapings = ShapingSet::disabled();
         let mut worker = SampleWorker::new(
             &catalog,
             &distribution,
             &heroes,
             None,
             &cfg,
-            &shaping,
+            &shapings,
             &weights,
             None,
         )
@@ -3913,7 +4103,7 @@ mod ablate_tests {
 
         // 八人完整对局完整局走 worker 内的 full_game_env。
         let mut env = FullEnv::new(&catalog, League::new(0, 0));
-        let plan = plan_full_game_episode(&mut env, 0, 0, 0, &SeatStrategyConfig::default())
+        let plan = plan_full_game_episode(&mut env, 0, 0, 0, 1, &SeatStrategyConfig::default(), 1)
             .expect("座位计划");
         let full_game = worker
             .run(&EpisodeTask {
@@ -3961,7 +4151,9 @@ mod ablate_tests {
             0,
             0,
             disabled.heuristic_seats,
+            disabled.shaping.len(),
             &SeatStrategyConfig::default(),
+            disabled.shaping.len(),
         )
         .expect("座位计划");
         assert!(
@@ -3987,8 +4179,8 @@ mod ablate_tests {
             .apply_assignment("7=random")
             .expect("覆盖默认启发式座位");
 
-        // 第 0 局学习者是座位 0；默认启发式名额 1 应落到未被配置的座位 6。
-        let plan = plan_full_game_episode(&mut env, 0, 42, 1, &config).expect("座位计划");
+        // 第 0 局默认 current 座位是 0；默认启发式名额 1 应落到未被配置的座位 6。
+        let plan = plan_full_game_episode(&mut env, 0, 42, 1, 1, &config, 1).expect("座位计划");
         assert_eq!(plan.learner, 0);
         assert!(
             plan.controlled[0] && plan.controlled[4],
@@ -4032,7 +4224,8 @@ mod ablate_tests {
         let mut seen = std::collections::BTreeSet::new();
         for seed in 0..32u64 {
             let mut env = FullEnv::new(&catalog, League::new(9, 8));
-            let plan = plan_full_game_episode(&mut env, 0, seed, 1, &config).expect("座位计划");
+            let plan =
+                plan_full_game_episode(&mut env, 0, seed, 1, 1, &config, 1).expect("座位计划");
             seen.insert(plan.seat_strategies[5]);
         }
         assert_eq!(seen.len(), 2, "多策略候选应都能被抽到：{seen:?}");
@@ -4051,8 +4244,8 @@ mod ablate_tests {
         }
         config.apply_assignment("2=current").expect("座位 2");
         config.apply_assignment("5=current").expect("座位 5");
-        // 第 0 局轮换学习者座位是 0，被配置覆盖为启发式；主学习者落到编号最小的受控座位 2。
-        let plan = plan_full_game_episode(&mut env, 0, 42, 0, &config).expect("座位计划");
+        // 第 0 局默认 current 座位是 0，被配置覆盖为启发式；主学习者落到编号最小的受控座位 2。
+        let plan = plan_full_game_episode(&mut env, 0, 42, 0, 1, &config, 1).expect("座位计划");
         assert_eq!(plan.seat_strategies[0], SeatStrategy::Heuristic);
         assert!(!plan.controlled[0], "被配置为启发式的轮换学习者座位不学习");
         assert_eq!(plan.learner, 2, "主学习者取编号最小的受控座位");
@@ -4072,19 +4265,298 @@ mod ablate_tests {
                 .apply_assignment(&format!("{seat}=heuristic"))
                 .expect("固定启发式");
         }
-        let error = plan_full_game_episode(&mut env, 0, 42, 0, &no_learner)
+        let error = plan_full_game_episode(&mut env, 0, 42, 0, 1, &no_learner, 1)
             .expect_err("全部非学习策略应报错");
         assert!(
             error.to_string().contains("没有任何座位受当前策略控制"),
             "{error}"
         );
 
-        // 不配置时行为不变：轮换学习者座位仍受当前策略控制。
+        // 不配置时行为不变：默认 current 座位仍受当前策略控制。
         let default_plan =
-            plan_full_game_episode(&mut env, 0, 42, 0, &SeatStrategyConfig::default())
+            plan_full_game_episode(&mut env, 0, 42, 0, 1, &SeatStrategyConfig::default(), 1)
                 .expect("默认座位计划");
         assert_eq!(default_plan.learner, 0);
         assert_eq!(default_plan.seat_strategies[0], SeatStrategy::Current);
+    }
+
+    /// 默认安排：每局 N 个 `current` 座位按局轮换、各用一个势函数，其余 1 个启发式 + 联盟。
+    #[test]
+    fn default_plan_opens_one_current_seat_per_shaping_kind() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let shapings = ShapingKind::DEFAULT_SEAT_SHAPINGS;
+        let mut per_seat = vec![std::collections::BTreeSet::new(); PLAYER_COUNT];
+        for episode in 0..PLAYER_COUNT {
+            let plan = plan_full_game_episode(
+                &mut env,
+                episode,
+                episode as u64,
+                1,
+                shapings.len(),
+                &SeatStrategyConfig::default(),
+                shapings.len(),
+            )
+            .expect("座位计划");
+            let expected: Vec<Seat> = (0..shapings.len())
+                .map(|offset| ((episode + offset) % PLAYER_COUNT) as Seat)
+                .collect();
+            let mut current: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+                .filter(|seat| plan.seat_strategies[usize::from(*seat)] == SeatStrategy::Current)
+                .collect();
+            current.sort_unstable();
+            let mut expected_sorted = expected.clone();
+            expected_sorted.sort_unstable();
+            assert_eq!(
+                current, expected_sorted,
+                "第 {episode} 局的 current 座位应按局轮换"
+            );
+            assert_eq!(plan.learner, episode as Seat);
+            // 默认启发式座位：非 current 座位里编号最大的一个。
+            let heuristic = (0..PLAYER_COUNT as Seat)
+                .rev()
+                .find(|seat| !expected.contains(seat))
+                .expect("应有非 current 座位");
+            assert_eq!(plan.heuristic_seats, vec![heuristic]);
+            let league = (0..PLAYER_COUNT)
+                .filter(|seat| plan.seat_strategies[*seat] == SeatStrategy::League)
+                .count();
+            assert_eq!(league, PLAYER_COUNT - shapings.len() - 1);
+            for (offset, seat) in expected.iter().enumerate() {
+                assert_eq!(
+                    plan.seat_shapings[usize::from(*seat)],
+                    Some(offset),
+                    "第 {episode} 局座位 {seat} 应用第 {offset} 个势函数"
+                );
+                per_seat[usize::from(*seat)].insert(offset);
+            }
+            for seat in 0..PLAYER_COUNT {
+                if !plan.controlled[seat] {
+                    assert_eq!(plan.seat_shapings[seat], None, "非受控座位没有势函数");
+                }
+            }
+        }
+        for (seat, seen) in per_seat.iter().enumerate() {
+            assert_eq!(
+                seen.len(),
+                shapings.len(),
+                "座位 {seat} 应把每个势函数都用过一遍：{seen:?}"
+            );
+        }
+    }
+
+    /// 训练入口的配置校验：空势函数列表与超过 8 个势函数都拒绝；默认配置通过。
+    #[test]
+    fn config_validate_rejects_bad_shaping_list() {
+        assert!(FullGameConfig::default().validate().is_ok());
+        let empty = FullGameConfig {
+            shaping: Vec::new(),
+            ..FullGameConfig::default()
+        };
+        let error = empty.validate().expect_err("空势函数列表应报错");
+        assert!(error.to_string().contains("势函数列表为空"), "{error}");
+        let too_many = FullGameConfig {
+            shaping: vec![ShapingKind::Rule; PLAYER_COUNT + 1],
+            ..FullGameConfig::default()
+        };
+        let error = too_many.validate().expect_err("势函数超过 8 个应报错");
+        assert!(error.to_string().contains("势函数个数"), "{error}");
+    }
+
+    /// 有按座位配置时未配置座位保持既有语义：`current_count` 不生效，只有 1 个轮换 `current` 座位。
+    #[test]
+    fn explicit_seat_strategies_keep_single_rotating_current_seat() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let mut config = SeatStrategyConfig::default();
+        config.apply_assignment("7=heuristic").expect("座位 7");
+        // 轮换 current 座位不能是被配置的座位 7：那一局没有默认 current 座位，沿用既有行为。
+        for episode in 0..7usize {
+            let plan = plan_full_game_episode(&mut env, episode, episode as u64, 1, 3, &config, 3)
+                .expect("座位计划");
+            let current: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+                .filter(|seat| plan.seat_strategies[usize::from(*seat)] == SeatStrategy::Current)
+                .collect();
+            assert_eq!(
+                current,
+                vec![episode as Seat],
+                "第 {episode} 局只有轮换 current 座位"
+            );
+            assert_eq!(plan.learner, episode as Seat);
+            assert_eq!(
+                plan.seat_shapings[episode],
+                Some(0),
+                "默认 current 座位取第一个势函数"
+            );
+            // 默认启发式名额 1 落到未配置的非 current 座位里编号最大的那个；座位 7 是显式启发式。
+            let default_heuristic = (0..PLAYER_COUNT as Seat)
+                .rev()
+                .find(|seat| *seat != episode as Seat && *seat != 7)
+                .expect("应有未配置的非 current 座位");
+            assert_eq!(plan.heuristic_seats, vec![default_heuristic, 7]);
+        }
+    }
+
+    /// 势函数列表为空或 `current` 座位数超过 8 时拒绝。
+    #[test]
+    fn empty_shaping_list_and_too_many_current_seats_are_rejected() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(5, 8));
+        let empty = plan_full_game_episode(&mut env, 0, 0, 1, 3, &SeatStrategyConfig::default(), 0)
+            .expect_err("空势函数列表应报错");
+        assert!(empty.to_string().contains("势函数列表为空"), "{empty}");
+        let too_many = plan_full_game_episode(
+            &mut env,
+            0,
+            0,
+            1,
+            PLAYER_COUNT + 1,
+            &SeatStrategyConfig::default(),
+            3,
+        )
+        .expect_err("current 座位数超过 8 应报错");
+        assert!(
+            too_many.to_string().contains("current 座位数"),
+            "{too_many}"
+        );
+    }
+
+    /// 显式配置的 `current` 座位按座位号升序先取势函数，默认 `current` 座位排在后面循环取。
+    #[test]
+    fn explicit_current_seats_take_shapings_in_seat_order() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let mut config = SeatStrategyConfig::default();
+        config.apply_assignment("5=current").expect("座位 5");
+        config.apply_assignment("2=current").expect("座位 2");
+        // 第 0 局默认 current 座位是 0；显式 current 是 2 与 5。
+        let plan = plan_full_game_episode(&mut env, 0, 42, 0, 1, &config, 2).expect("座位计划");
+        assert_eq!(plan.seat_shapings[2], Some(0));
+        assert_eq!(plan.seat_shapings[5], Some(1));
+        assert_eq!(
+            plan.seat_shapings[0],
+            Some(0),
+            "第三个受控座位循环回第一个势函数"
+        );
+        // 空联盟下其余座位全部抽到当前策略，同样进 batch：排在默认 current 之后按座位号循环取。
+        let mut ordered = vec![2, 5, 0];
+        ordered.extend([1, 3, 4, 6, 7]);
+        for (position, seat) in ordered.into_iter().enumerate() {
+            assert_eq!(
+                plan.seat_shapings[seat],
+                Some(position % 2),
+                "座位 {seat} 应按顺序取第 {} 个势函数",
+                position % 2
+            );
+        }
+    }
+
+    /// 覆盖统计：默认安排下 8 局里三种策略与三种势函数都出现。
+    #[test]
+    fn coverage_counts_every_strategy_and_shaping() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let shapings = ShapingKind::DEFAULT_SEAT_SHAPINGS;
+        let mut coverage = Coverage::default();
+        for episode in 0..PLAYER_COUNT {
+            let plan = plan_full_game_episode(
+                &mut env,
+                episode,
+                episode as u64,
+                1,
+                shapings.len(),
+                &SeatStrategyConfig::default(),
+                shapings.len(),
+            )
+            .expect("座位计划");
+            coverage.record(&plan, &shapings);
+        }
+        assert_eq!(coverage.episodes, PLAYER_COUNT);
+        // 空联盟下 league 座位全部抽到当前策略，但策略仍按计划记为 league。
+        assert_eq!(
+            coverage.strategies.get("current"),
+            Some(&(shapings.len() * PLAYER_COUNT))
+        );
+        assert_eq!(coverage.strategies.get("heuristic"), Some(&PLAYER_COUNT));
+        assert_eq!(
+            coverage.strategies.get("league"),
+            Some(&((PLAYER_COUNT - shapings.len() - 1) * PLAYER_COUNT))
+        );
+        // 每个默认 current 座位每局贡献一次，8 局里每个势函数至少 8 次。
+        for kind in &shapings {
+            assert!(
+                coverage.shapings.get(kind.as_str()).copied().unwrap_or(0) >= PLAYER_COUNT,
+                "势函数 {} 至少每个座位一次：{:?}",
+                kind.as_str(),
+                coverage.shapings
+            );
+        }
+        assert_eq!(
+            coverage.controlled_seats,
+            coverage.shapings.values().sum::<usize>()
+        );
+        // 每局 7 个受控座位（8 个座位减去 1 个固定启发式）。
+        assert_eq!(coverage.controlled_seats, (PLAYER_COUNT - 1) * PLAYER_COUNT);
+    }
+
+    /// 受控座位各用自己的势函数：只换第二个座位的势函数，第一个座位的奖励流逐位不变。
+    #[test]
+    fn controlled_seats_use_their_own_shaping() {
+        let catalog = catalog();
+        let cfg = FullGameConfig {
+            seeds: 0..1,
+            model: small_model(),
+            recruit_mix: 0.0,
+            shaping: vec![ShapingKind::Rule, ShapingKind::Rule],
+            ..FullGameConfig::default()
+        };
+        let weights = initial_weights(&cfg, &catalog);
+        let rewards = |kinds: [ShapingKind; 2]| {
+            let mut env = FullEnv::new(&catalog, League::new(cfg.seed, cfg.league_size));
+            // 6 个启发式座位：受控的只有默认的两个 current 座位（0 与 1）。
+            let plan =
+                plan_full_game_episode(&mut env, 0, 0, 6, 2, &SeatStrategyConfig::default(), 2)
+                    .expect("座位计划");
+            assert!(plan.controlled[0] && plan.controlled[1]);
+            let mut rng = RandomPolicy::new(cfg.seed);
+            let mut traces: Vec<SeatTrace> = (0..PLAYER_COUNT).map(|_| SeatTrace::new()).collect();
+            run_full_game_episode_planned(
+                &catalog,
+                &mut env,
+                &weights,
+                &cfg.model,
+                &crate::candidates::KeepAll,
+                &ShapingSet::new(&kinds, None, &cfg.model),
+                cfg.ppo.gamma,
+                0,
+                0,
+                &mut rng,
+                &mut traces,
+                cfg.max_steps_per_episode,
+                cfg.max_rearrange,
+                cfg.rearrange_dedupe,
+                1.0,
+                &plan,
+                false,
+                None,
+            )
+            .expect("对局应能跑完");
+            traces
+                .iter()
+                .map(|trace| trace.batch.rewards.clone())
+                .collect::<Vec<_>>()
+        };
+        let plain = rewards([ShapingKind::Rule, ShapingKind::Rule]);
+        let mixed = rewards([ShapingKind::Rule, ShapingKind::Enhanced]);
+        assert!(
+            !plain[0].is_empty() && !plain[1].is_empty(),
+            "两个座位都应有决策"
+        );
+        assert_eq!(
+            plain[0], mixed[0],
+            "座位 0 的势函数没变，奖励流必须逐位相同"
+        );
+        assert!(plain[1] != mixed[1], "座位 1 换成增强规则型后奖励流应变化");
     }
 
     /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。
@@ -4092,7 +4564,8 @@ mod ablate_tests {
     fn heuristic_seats_over_seven_is_rejected() {
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(5, 8));
-        let result = plan_full_game_episode(&mut env, 0, 0, 8, &SeatStrategyConfig::default());
+        let result =
+            plan_full_game_episode(&mut env, 0, 0, 8, 1, &SeatStrategyConfig::default(), 1);
         let error = result.expect_err("heuristic_seats=8 应该报错");
         assert!(
             error.to_string().contains("heuristic_seats"),
@@ -4112,7 +4585,9 @@ mod ablate_tests {
                 index,
                 index as u64,
                 0,
+                1,
                 &SeatStrategyConfig::default(),
+                1,
             )
             .expect("座位计划");
             let b = plan_full_game_episode(
@@ -4120,7 +4595,9 @@ mod ablate_tests {
                 index,
                 index as u64,
                 2,
+                1,
                 &SeatStrategyConfig::default(),
+                1,
             )
             .expect("座位计划");
             assert_eq!(a.learner, b.learner);

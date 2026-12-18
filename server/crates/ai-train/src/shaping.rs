@@ -4,6 +4,9 @@
 //! 并压缩到 `[-1, 1]`；规则型取观测棋盘槽卡牌规则价值的均值（同样落在 `[-1, 1]`）；
 //! 增强型在棋盘之外加入手牌与可购商店的正价值，并扣减闲置金币惩罚。
 //!
+//! 同一局可以有多个受控座位各用一个势函数：[`ShapingSet`] 按配置列表预建各实现，
+//! 受控座位按座位计划里的下标取自己的那一个。
+//!
 //! 各实现都做尺度归一化：终局名次奖励是 `[0, 1]`，未归一化的 Φ 会让
 //! `γΦ(s') − Φ(s)` 的量级压过真实奖励，虽然不改变最优策略，但会放大方差并干扰
 //! 熵与探索。缩放是单调变换，仍是合法势函数。
@@ -189,6 +192,66 @@ impl ShapingKind {
             Self::Rule => "rule",
             Self::Enhanced => "enhanced",
         }
+    }
+
+    /// 内置默认的按座位势函数列表：每个 `current` 座位各用一个。
+    pub const DEFAULT_SEAT_SHAPINGS: [Self; 3] = [Self::Enhanced, Self::Rule, Self::Learned];
+
+    /// 解析逗号分隔的势函数列表；空串与未知取值报错，不静默回落。
+    ///
+    /// 列表长度决定默认 `current` 座位数，同一势函数可以重复写入以加权。
+    pub fn parse_list(value: &str) -> Result<Vec<Self>, String> {
+        if value.trim().is_empty() {
+            return Err("势函数列表不能为空".to_string());
+        }
+        value
+            .split(',')
+            .map(|token| {
+                let token = token.trim();
+                Self::parse(token)
+                    .ok_or_else(|| format!("势函数只支持 learned、rule 或 enhanced：{token}"))
+            })
+            .collect()
+    }
+}
+
+/// 一局里各受控座位可用的势函数集合：按配置列表预建，按下标取用。
+pub struct ShapingSet<'a> {
+    shapings: Vec<Box<dyn Shaping + 'a>>,
+}
+
+impl ShapingSet<'static> {
+    /// 不塑形：测试与计时用，势恒为 0。
+    pub fn disabled() -> Self {
+        Self {
+            shapings: vec![Box::new(NoShaping)],
+        }
+    }
+}
+
+impl<'a> ShapingSet<'a> {
+    /// 按势函数列表预建各实现；`weights` 缺失时学习型退化为不塑形。
+    pub fn new(kinds: &[ShapingKind], weights: Option<&'a Weights>, cfg: &'a ModelConfig) -> Self {
+        Self {
+            shapings: kinds
+                .iter()
+                .map(|kind| select(*kind, weights, cfg))
+                .collect(),
+        }
+    }
+
+    /// 集合里的势函数个数，即默认 `current` 座位数。
+    pub fn len(&self) -> usize {
+        self.shapings.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.shapings.is_empty()
+    }
+
+    /// 取下标对应的势函数；下标越界时按长度取模，不在采样热路径上 panic。
+    pub fn get(&self, index: usize) -> &dyn Shaping {
+        &*self.shapings[index % self.shapings.len()]
     }
 }
 
@@ -393,6 +456,52 @@ mod tests {
         assert_eq!(ShapingKind::Learned.as_str(), "learned");
         assert_eq!(ShapingKind::Rule.as_str(), "rule");
         assert_eq!(ShapingKind::Enhanced.as_str(), "enhanced");
+    }
+
+    /// 列表解析：逗号分隔、允许重复与空白；空串与未知取值报错。
+    #[test]
+    fn shaping_kind_parses_list_and_rejects_bad_input() {
+        assert_eq!(
+            ShapingKind::parse_list("enhanced,rule,learned").expect("三项列表"),
+            vec![
+                ShapingKind::Enhanced,
+                ShapingKind::Rule,
+                ShapingKind::Learned
+            ]
+        );
+        assert_eq!(
+            ShapingKind::parse_list(" rule , rule ").expect("重复与空白"),
+            vec![ShapingKind::Rule, ShapingKind::Rule]
+        );
+        assert_eq!(
+            ShapingKind::parse_list("enhanced").expect("单值兼容"),
+            vec![ShapingKind::Enhanced]
+        );
+        assert!(ShapingKind::parse_list("").is_err());
+        assert!(ShapingKind::parse_list("  ").is_err());
+        assert!(ShapingKind::parse_list("enhanced,bogus").is_err());
+        assert!(ShapingKind::parse_list("enhanced,").is_err());
+        assert_eq!(ShapingKind::DEFAULT_SEAT_SHAPINGS.len(), 3);
+    }
+
+    /// 势函数集合按列表预建：各下标取到对应实现，越界按下标取模。
+    #[test]
+    fn shaping_set_builds_every_kind_and_wraps_index() {
+        let cfg = small_cfg();
+        let weights = linear_board_value_weights(&cfg);
+        let set = ShapingSet::new(&ShapingKind::DEFAULT_SEAT_SHAPINGS, Some(&weights), &cfg);
+        assert_eq!(set.len(), 3);
+        let obs = fixture_obs();
+        let rule = RuleShaping.potential(&obs).expect("规则势");
+        let enhanced = EnhancedShaping.potential(&obs).expect("增强势");
+        assert!((set.get(1).potential(&obs).expect("下标 1") - rule).abs() < 1e-6);
+        assert!((set.get(0).potential(&obs).expect("下标 0") - enhanced).abs() < 1e-6);
+        assert!((set.get(4).potential(&obs).expect("下标 4") - rule).abs() < 1e-6);
+        assert_eq!(ShapingSet::disabled().len(), 1);
+        assert_eq!(
+            ShapingSet::disabled().get(0).potential(&obs).expect("势"),
+            0.0
+        );
     }
 
     fn enhanced_fixture() -> Observation {

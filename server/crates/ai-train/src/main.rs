@@ -40,7 +40,7 @@ fn main() {
         eprintln!("{message}");
         eprintln!(
             "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--resume] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
-      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--ablate-features on|off] [--shaping learned|rule|enhanced] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--checkpoint <路径>]... [--resume] [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--ablate-features on|off] [--shaping learned|rule|enhanced[,learned|rule|enhanced]...] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--learners 3] [--anchor heuristic|weak|weights:<路径>]... [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--checkpoint <路径>]... [--resume] [--copy-best-to <路径>] [--compare-decode greedy|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -1743,6 +1743,16 @@ fn board_key(sample: &BoardSample) -> BoardKey {
     (sample.turn, sample.playstyles, minions)
 }
 
+/// 覆盖统计的展示串：`名字=座位局数`，按名字升序。
+#[cfg(feature = "train")]
+fn coverage_line(counts: &std::collections::BTreeMap<String, usize>) -> String {
+    counts
+        .iter()
+        .map(|(name, count)| format!("{name}={count}"))
+        .collect::<Vec<_>>()
+        .join("，")
+}
+
 #[cfg(feature = "train")]
 fn train_full_game(args: &[String]) -> Result<(), String> {
     use ai_train::seat_strategy::SeatStrategyConfig;
@@ -1773,7 +1783,8 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut objective = ai_train::ppo::Objective::Ppo;
     let mut candidate_prune = false;
     let mut rearrange_dedupe = true;
-    let mut shaping = ShapingKind::default();
+    // `--shaping` 接受逗号分隔的势函数列表：列表长度即默认 current 座位数。
+    let mut shaping: Option<Vec<ShapingKind>> = None;
     let mut batch_episodes: Option<usize> = None;
     let mut heuristic_seats = 1usize;
     let mut seat_strategies = SeatStrategyConfig::default();
@@ -1945,9 +1956,10 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
                 overrides.ablate_features = Some(parse_ablate_flag(flag, &value)?);
             }
             "--shaping" => {
-                shaping = ShapingKind::parse(&value).ok_or_else(|| {
-                    format!("--shaping 只支持 learned、rule 或 enhanced：{value}")
-                })?;
+                shaping = Some(
+                    ShapingKind::parse_list(&value)
+                        .map_err(|error| format!("--shaping 无效：{error}"))?,
+                );
             }
             "--heuristic-seats" => {
                 heuristic_seats = value
@@ -2023,10 +2035,10 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         max_rearrange,
         candidate_prune,
         rearrange_dedupe,
-        shaping,
         ablate_features: settings.ablate_features,
         batch_episodes: batch_episodes.unwrap_or(FullGameConfig::default().batch_episodes),
         heuristic_seats,
+        shaping: shaping.unwrap_or_else(|| FullGameConfig::default().shaping),
         seat_strategies,
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
@@ -2094,7 +2106,13 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         "candidate_prune": cfg.candidate_prune,
         "rearrange_dedupe": cfg.rearrange_dedupe,
         "ablate_features": cfg.ablate_features,
-        "shaping": cfg.shaping.as_str(),
+        "shaping": ai_train::train_full_game::shaping_list(&cfg.shaping),
+        "coverage": {
+            "episodes": output.coverage.episodes,
+            "controlled_seats": output.coverage.controlled_seats,
+            "strategies": output.coverage.strategies,
+            "shapings": output.coverage.shapings,
+        },
         "lr": cfg.ppo.lr,
         "lr_floor": cfg.lr_floor,
         "entropy": cfg.ppo.entropy,
@@ -2129,6 +2147,13 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         output.mean_placement,
         output.mean_return,
         output.snapshots
+    );
+    println!(
+        "覆盖统计（{} 局）：策略 {}；势函数 {}；受控座位 {}",
+        output.coverage.episodes,
+        coverage_line(&output.coverage.strategies),
+        coverage_line(&output.coverage.shapings),
+        output.coverage.controlled_seats,
     );
     Ok(())
 }
@@ -2734,6 +2759,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut dir = root.join("output/models/full-game");
     let mut seeds = 2000usize;
     let mut learner_seats = 8usize;
+    // 每局学习者座位数；默认与训练默认势函数个数一致，`--learners 1` 复现旧口径。
+    let mut learners = ai_train::eval_full::DEFAULT_LEARNERS;
     let mut anchor_specs: Vec<String> = Vec::new();
     let mut seat_strategies = SeatStrategyConfig::default();
     let mut decode_name = "greedy".to_string();
@@ -2775,6 +2802,11 @@ fn eval(args: &[String]) -> Result<(), String> {
                 learner_seats = value
                     .parse()
                     .map_err(|_| format!("--learner-seats 不是整数：{value}"))?;
+            }
+            "--learners" => {
+                learners = value
+                    .parse()
+                    .map_err(|_| format!("--learners 不是整数：{value}"))?;
             }
             "--anchor" => anchor_specs.push(value),
             "--seat-strategy" => seat_strategies
@@ -2888,6 +2920,7 @@ fn eval(args: &[String]) -> Result<(), String> {
     let signature = serde_json::json!({
         "seeds": seeds,
         "learner_seats": learner_seats,
+        "learners": learners,
         "anchors": anchor_specs_key,
         "seat_strategies": seat_strategy_specs,
         "decode": decode_name,
@@ -2965,6 +2998,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             // 与训练种子池（0..100_000）不相交，避免在训练过的种子上评测。
             seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
             learner_seats,
+            learners,
             anchors: anchors.clone(),
             decode,
             seat_strategies: seat_strategies.clone(),
@@ -3097,6 +3131,7 @@ fn eval(args: &[String]) -> Result<(), String> {
         "seeds": seeds,
         "seed_base": EVAL_SEED_BASE,
         "learner_seats": learner_seats,
+        "learners": learners,
         "seat_strategies": seat_strategy_specs,
         "ablate_features": ablate,
         "decode": {
