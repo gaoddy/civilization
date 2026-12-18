@@ -309,6 +309,9 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-16 第四十九次重定：卡牌与英雄启用开关落地并收缩上线子集，英雄候选
 /// 取消玩法过滤，1 星份数 16→15，卡池与机器人路径改变，20 局最终哈希按实测重定，
 /// `games[]` 明细同步重生成。
+/// 2026-12-19 第五十次重定：新增沉默、放逐、冻结、净化四个反制机制与 15 个技能、
+/// 12 张卡牌、4 名拟定英雄，卡池构成、战斗结算与机器人路径改变，20 局最终哈希
+/// 按实测重定，`games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

@@ -68,14 +68,18 @@
 //!
 //! 2026-12-16 重定：卡牌与英雄启用开关落地并收缩上线子集，英雄候选取消玩法过滤，
 //! 1 星份数 16→15，卡池构成与机器人路径改变，两个种子的最终哈希与事件哈希同步更新。
+//!
+//! 2026-12-19 重定：新增沉默、放逐、冻结、净化四个反制机制与 15 个技能、12 张卡牌、
+//! 4 名拟定英雄，卡池构成、战斗结算与机器人路径改变，两个种子的最终哈希与事件哈希
+//! 同步更新。
 
 #[test]
 fn heuristic_hashes_are_unchanged() {
     let seed7 = sim::run_games(1, 7, 8).expect("seed 7");
-    assert_eq!(seed7.games[0].final_hash, 0x5c90_9755_4e56_03e1);
-    assert_eq!(seed7.games[0].event_hash, 0xe645_990f_ef75_b3a3);
+    assert_eq!(seed7.games[0].final_hash, 0x7121_97dc_d2f5_399d);
+    assert_eq!(seed7.games[0].event_hash, 0x94fa_11ff_65ce_b226);
 
     let seed11 = sim::run_games(1, 11, 8).expect("seed 11");
-    assert_eq!(seed11.games[0].final_hash, 0x4b44_eb46_d200_395b);
-    assert_eq!(seed11.games[0].event_hash, 0xc58b_4b1f_7c00_a29d);
+    assert_eq!(seed11.games[0].final_hash, 0x9b46_85fd_3c28_dede);
+    assert_eq!(seed11.games[0].event_hash, 0x8a3f_475f_7d6c_4a84);
 }
