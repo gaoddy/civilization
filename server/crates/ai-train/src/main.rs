@@ -3207,11 +3207,11 @@ fn trim_eval_details(
     fs::rename(&tmp, path).map_err(|error| format!("替换 {} 失败：{error}", path.display()))
 }
 
-/// 基线夹具权重的固定种子。改动它会让已提交的 `tests/baseline` 夹具失效。
+/// `baseline-export` 导出小权重用的固定种子（测试用它造一份可加载的权重）。
 #[cfg(feature = "train")]
 const BASELINE_SEED: u64 = 0;
 
-/// 基线夹具的小模型结构：hidden 32 / 2 层 / 嵌入 8，产物在百 KB 级。
+/// `baseline-export` 的小模型结构：hidden 32 / 2 层 / 嵌入 8，产物在百 KB 级。
 #[cfg(feature = "train")]
 fn baseline_model_config() -> ai_model::ModelConfig {
     ai_model::ModelConfig {
@@ -3222,9 +3222,9 @@ fn baseline_model_config() -> ai_model::ModelConfig {
     }
 }
 
-/// 导出评测基线夹具权重到 `--out <目录>/deploy.safetensors`。
+/// 导出固定种子的小权重到 `--out <目录>/deploy.safetensors`。
 ///
-/// 只生成权重，不跑评测、不写 `eval.json`；评测基线由 `ai-train eval --dir` 单独生成。
+/// 只生成权重，不跑评测；供 `eval-resume` 等集成测试造一份可加载的权重。
 #[cfg(feature = "train")]
 fn baseline_export(args: &[String]) -> Result<(), String> {
     use ai_core::CardIndex;
