@@ -1,5 +1,5 @@
 # room-service 运行镜像。构建上下文为仓库根：protocol crate 引用根 protocol/generated。
-FROM rust:1.94.1-bookworm AS builder
+FROM rust:1.99.1-bookworm AS builder
 WORKDIR /src
 COPY server/ /src/server/
 COPY protocol/ /src/protocol/

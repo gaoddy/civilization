@@ -10,7 +10,7 @@
 ```
 server/
   Cargo.toml                 # workspace：crates/rule-engine、crates/sim
-  rust-toolchain.toml        # 工具链 1.94.1，edition 2024
+  rust-toolchain.toml        # 工具链 1.99.1，edition 2024
   data/current/
     cards.json               # 生成物：随从与效果牌
     heroes.json              # 生成物：英雄卡（只含身份与技能）
