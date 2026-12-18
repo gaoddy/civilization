@@ -18,7 +18,7 @@ pub const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
 pub enum TrainPreset {
     /// 正式训练默认值。
     Default,
-    /// 快速诊断：能判定策略形态的最低参数，可验证是否塌缩与 argmax 行为。
+    /// 快速诊断：只验证流程跑通与是否塌缩的最小参数，不用于判定策略形态。
     Smoke,
 }
 
@@ -713,7 +713,7 @@ impl TrainData {
                     "8000", "1000", "250", "20", "5000", "3000", "8", "200", "2000", "300",
                 ),
                 TrainPreset::Smoke => (
-                    "4000", "800", "200", "20", "2000", "1500", "8", "50", "200", "50",
+                    "4000", "800", "200", "8", "1000", "768", "8", "50", "100", "50",
                 ),
             };
         self.form.games.text = games.to_string();
@@ -1097,10 +1097,10 @@ mod tests {
         assert_eq!(body["games"], 4000);
         assert_eq!(body["demo_episodes"], 800);
         assert_eq!(body["demo_shard_episodes"], 200);
-        assert_eq!(body["behavior_cloning_epochs"], 20);
-        assert_eq!(body["episodes"], 2000);
-        assert_eq!(body["full_game_episodes"], 1500);
-        assert_eq!(body["seeds"], 200);
+        assert_eq!(body["behavior_cloning_epochs"], 8);
+        assert_eq!(body["episodes"], 1000);
+        assert_eq!(body["full_game_episodes"], 768);
+        assert_eq!(body["seeds"], 100);
         assert_eq!(body["snapshot_eval_seeds"], 50);
         assert_eq!(body["anchors"][0], "heuristic");
     }
