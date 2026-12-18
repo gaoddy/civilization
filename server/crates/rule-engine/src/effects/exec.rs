@@ -262,9 +262,27 @@ impl Engine {
                 self.apply_devour(state, effect, &targets, ctx, origin);
                 Vec::new()
             }
+            Op::Cleanse => {
+                let duration = match &effect.params {
+                    Params::Cleanse(params) => params.duration.unwrap_or(Duration::Instant),
+                    _ => Duration::Instant,
+                };
+                for id in targets {
+                    if let Some((_, minion)) = locate_mut(state, id) {
+                        minion.contagion = 0;
+                        if duration == Duration::Combat {
+                            minion.contagion_immune = true;
+                        }
+                    }
+                }
+                Vec::new()
+            }
             // 新玩法的原语在招募阶段尚无数据使用；结算由各玩法机制任务接入。
-            // 链式传播只发生在战斗内，招募阶段落空。
-            Op::Detonate
+            // 沉默 / 冻结 / 放逐 / 链式传播只发生在战斗内，招募阶段落空。
+            Op::Silence
+            | Op::Freeze
+            | Op::Banish
+            | Op::Detonate
             | Op::Convert
             | Op::Revive
             | Op::Recall
@@ -1378,7 +1396,9 @@ impl Engine {
                     minion.breed = minion.breed.saturating_add(*count);
                 }
                 ("contagion", Some(count)) => {
-                    minion.contagion = minion.contagion.saturating_add(*count);
+                    if !minion.contagion_immune {
+                        minion.contagion = minion.contagion.saturating_add(*count);
+                    }
                 }
                 // 减伤层数保存在关键词字符串 `armor N` 中，供 `combat::armor_value` 解析；
                 // 只记录裸 `armor` 会丢失 N。同层与不同层的授予都累加到同一条
@@ -2253,6 +2273,9 @@ impl Engine {
         let Some(minion) = field.minion(id).cloned() else {
             return;
         };
+        if minion.silenced {
+            return;
+        }
         let Some((side, _)) = field.locate(id) else {
             return;
         };
@@ -2282,7 +2305,7 @@ impl Engine {
         let Some(minion) = field.minion(id).cloned() else {
             return;
         };
-        if minion.delayed_battlecry_used {
+        if minion.silenced || minion.delayed_battlecry_used {
             return;
         }
         let Some((side, _)) = field.locate(id) else {
@@ -2389,6 +2412,9 @@ impl Engine {
             let Some(minion) = field.minion(id).cloned() else {
                 continue;
             };
+            if minion.silenced {
+                continue;
+            }
             if !self.card_has_trigger(&minion.card_id, trigger) {
                 continue;
             }
@@ -2543,7 +2569,9 @@ impl Engine {
                             minion.breed = minion.breed.saturating_add(*count);
                         }
                         ("contagion", Some(count)) => {
-                            minion.contagion = minion.contagion.saturating_add(*count);
+                            if !minion.contagion_immune {
+                                minion.contagion = minion.contagion.saturating_add(*count);
+                            }
                         }
                         // 与招募期一致：`armor N` 的层数写进关键词字符串。
                         (combat::ARMOR, Some(count)) => {
@@ -2600,6 +2628,30 @@ impl Engine {
             Op::CannotAttack => {
                 for id in targets {
                     field.cannot_attack(id);
+                }
+            }
+            Op::Silence => {
+                for id in targets {
+                    field.silence(id);
+                }
+            }
+            Op::Freeze => {
+                for id in targets {
+                    field.freeze(id);
+                }
+            }
+            Op::Banish => {
+                for id in targets {
+                    field.banish(id);
+                }
+            }
+            Op::Cleanse => {
+                let duration = match &effect.params {
+                    Params::Cleanse(params) => params.duration.unwrap_or(Duration::Instant),
+                    _ => Duration::Instant,
+                };
+                for id in targets {
+                    field.cleanse(id, duration == Duration::Combat);
                 }
             }
             Op::DealDamage => {
@@ -2720,7 +2772,9 @@ impl Engine {
                 break;
             }
 
-            if let Some(minion) = field.minion_mut(id) {
+            if let Some(minion) = field.minion_mut(id)
+                && !minion.contagion_immune
+            {
                 minion.contagion = minion.contagion.saturating_add(layers);
             }
             if params.damage.is_some() {
@@ -3386,6 +3440,9 @@ impl Engine {
         trigger: Trigger,
         skip_keyword: Option<&str>,
     ) -> Vec<SourcedEffect> {
+        if minion.silenced {
+            return Vec::new();
+        }
         let mut effects = self.combat_effects_filtered(&minion.card_id, trigger, skip_keyword);
         for (skill_id, duration) in &minion.granted_skills {
             if *duration == Duration::Instant {

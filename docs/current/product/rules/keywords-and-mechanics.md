@@ -333,6 +333,10 @@
 | 纠缠 | `Entangle {selector, onDeath}` | 攻击目标后与其建立链接：来源存活时目标只能攻击来源；来源死亡时目标停攻一轮 |
 | 量子链 | `QuantumChain` | 效果牌依次选定两个友方随从，二者互链：攻击力与生命值上限分别取两者当前基础层的较高值，关键词、成长层与光环不共享；任一方离场或阵亡即解除 |
 | 禁止攻击 | `CannotAttack {selector, duration}` | 本场无法攻击 |
+| 沉默 | `Silence {selector}` | 战斗中使目标失去全部技能与关键词，属性 / 成长 / 传染层数保留；仅 `OnCombatStart`，目标为敌方 |
+| 冻结 | `Freeze {selector}` | 目标本场不能主动攻击，仍可被攻击与反击；仅 `OnCombatStart`，目标为敌方 |
+| 放逐 | `Banish {selector}` | 移出本场战斗但不进入死亡队列：不触发亡语 / 播种 / 复生 / 分解 / 吸收与击杀事件；仅 `OnPlayEffect`（敌方部分延迟）或 `OnCombatStart`，目标为敌方 |
+| 净化 | `Cleanse {selector, duration}` | 清除目标全部传染层；`duration=combat` 时本场战斗不再获得新传染；仅作用于单一阵营 |
 | 伤害 | `DealDamage {selector, amount, source}` | 经过护盾与复生 |
 | 召唤 | `Summon {selector, token 或 card, count}` | 召唤位置由 `selector` 决定；`token` 取非池卡（`in_shop_pool: false`）id，`card` 取进池卡 id |
 | 复制 | `Copy {selector, to}` | `to` 为手牌或战场 |

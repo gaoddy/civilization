@@ -57,6 +57,84 @@ pub fn validate_effect(effect: &Effect) -> Vec<String> {
         errors.push("Eliminate 只支持 OnCombatStart".to_string());
     }
 
+    // 沉默只发生在战斗开始，目标是敌方随从。
+    if effect.op == Op::Silence {
+        if effect.trigger != Trigger::OnCombatStart {
+            errors.push("Silence 只支持 OnCombatStart".to_string());
+        }
+        match &effect.selector {
+            Selector::Side {
+                side: super::Side::Enemy,
+                pick: Pick::Single | Pick::All | Pick::Random | Pick::TopAttack,
+                ..
+            } => {}
+            _ => errors.push(
+                "Silence 必须使用敌方 side 选择器（single / all / random / topAttack）".to_string(),
+            ),
+        }
+    }
+
+    // 冻结只发生在战斗开始，目标是敌方随从。
+    if effect.op == Op::Freeze {
+        if effect.trigger != Trigger::OnCombatStart {
+            errors.push("Freeze 只支持 OnCombatStart".to_string());
+        }
+        match &effect.selector {
+            Selector::Side {
+                side: super::Side::Enemy,
+                pick: Pick::Single | Pick::All | Pick::Random | Pick::Leftmost | Pick::TopAttack,
+                ..
+            } => {}
+            _ => errors.push("Freeze 必须使用敌方 side 选择器".to_string()),
+        }
+    }
+
+    // 放逐只作用于敌方随从，且不进入死亡队列。
+    if effect.op == Op::Banish {
+        match &effect.selector {
+            Selector::Side {
+                side: super::Side::Enemy,
+                pick: Pick::Single | Pick::TopAttack | Pick::TopHealth | Pick::Random | Pick::Leftmost,
+                ..
+            } => {}
+            _ => errors.push("Banish 必须使用敌方 side 选择器（single / topAttack / topHealth / random / leftmost）".to_string()),
+        }
+        if !matches!(
+            effect.trigger,
+            Trigger::OnPlayEffect | Trigger::OnCombatStart
+        ) {
+            errors.push("Banish 只支持 OnPlayEffect / OnCombatStart".to_string());
+        }
+    }
+
+    // 净化只作用于单一阵营，时长只支持即时或本场战斗。
+    if effect.op == Op::Cleanse {
+        match &effect.selector {
+            Selector::Side {
+                side: super::Side::Both,
+                ..
+            } => errors.push("Cleanse 不能同时作用于双方".to_string()),
+            Selector::Side { .. } => {}
+            _ => errors.push("Cleanse 必须使用 side 选择器".to_string()),
+        }
+        if let Params::Cleanse(params) = &effect.params {
+            match params.duration.unwrap_or(Duration::Instant) {
+                Duration::Instant | Duration::Combat => {}
+                other => errors.push(format!(
+                    "Cleanse 的 duration 只支持 instant / combat，实为 {other:?}"
+                )),
+            }
+        }
+        if !matches!(
+            effect.trigger,
+            Trigger::OnPlay | Trigger::OnPlayEffect | Trigger::OnCombatStart | Trigger::OnActivate
+        ) {
+            errors.push(
+                "Cleanse 只支持 OnPlay / OnPlayEffect / OnCombatStart / OnActivate".to_string(),
+            );
+        }
+    }
+
     // 量子纠缠只在攻击携带者时建立；目标固定为本次攻击的敌方随从。
     if effect.op == Op::Entangle {
         if effect.trigger != Trigger::OnAttack {

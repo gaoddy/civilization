@@ -1,6 +1,6 @@
 # 技能索引
 
-本文索引 v0.1 的 608 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
+本文索引 v0.1 的 623 个技能实体文档，一行一个；字段规范与校验规则见[技能规范](../../spec/skill.md)。文件名等于技能 `id`，是数据契约的一部分；技能 `id` 与卡牌 `id` 分属两个命名空间，允许同名。技能实例用 `template` 引用[技能模板](../../spec/template.md)并只写参数，卡面文本由模板渲染，特殊措辞才用 `text` 覆盖。技能按科学分类（`taxon`）、玩法（`playstyle`）与关联分类（`play` / `prey` / `host`）筛选，筛选口径见[技能规范](../../spec/skill.md) §2.2。英雄卡引用的技能不带英雄专属前缀；主动技能带 `cost` 与 `uses_per_turn`，触发式技能按文本前缀结算。表中「引用数」按卡牌（含随从与效果牌、不含英雄卡）统计，与 `validate_docs.py` 的技能引用统计一致；仅被英雄卡引用的技能显示 0。
 
 | 技能 | 关键词 | 文本 | 引用数 |
 | --- | --- | --- | --- |
@@ -68,6 +68,7 @@
 | [awakening](awakening.md) | 无 | 使你的所有随从获得 +1/+1 | 0 |
 | [bacteria-aura-plus-5](bacteria-aura-plus-5.md) | 无 | 你的细菌域随从获得 +5/+5 | 1 |
 | [bacteria-conditional-growth](bacteria-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为细菌域，改为五次 | 1 |
+| [banish-top-attack-enemy](banish-top-attack-enemy.md) | 无 | 放逐一个攻击力最高的敌方随从（不触发亡语、复生、播种、分解与吸收） | 1 |
 | [banker-cap](banker-cap.md) | 无 | 回合开始时，你的回合金币上限永久 +1 | 1 |
 | [battle-spoils](battle-spoils.md) | 无 | 战斗胜利后，获得 10 金 | 1 |
 | [battlecry-all-biology-growth-once](battlecry-all-biology-growth-once.md) | battlecry | 战吼：使你的所有动物随从获得一次成长 | 0 |
@@ -77,6 +78,7 @@
 | [battlecry-all-friendly-plus-0-plus-2](battlecry-all-friendly-plus-0-plus-2.md) | battlecry | 战吼：使你的所有随从获得 +0/+2 | 1 |
 | [battlecry-all-mech-growth-once](battlecry-all-mech-growth-once.md) | battlecry | 战吼：使你的所有机械随从获得一次成长 | 2 |
 | [battlecry-all-mech-growth-once-no-keyword](battlecry-all-mech-growth-once-no-keyword.md) | 无 | 战吼：使你的所有机械随从获得一次成长 | 1 |
+| [battlecry-cleanse-friendly-single-immunity](battlecry-cleanse-friendly-single-immunity.md) | battlecry | 战吼：清除一个友方随从的传染；本场战斗内不再获得传染 | 1 |
 | [battlecry-complementary-form](battlecry-complementary-form.md) | battlecry | 战吼：使一个友方随从同时获得嘲讽和减伤 1 | 1 |
 | [battlecry-copy-hand-minion](battlecry-copy-hand-minion.md) | battlecry | 战吼：复制一张你手牌中的随从牌 | 1 |
 | [battlecry-friendly-archers-plus-2-attack](battlecry-friendly-archers-plus-2-attack.md) | battlecry | 战吼：使你的弓箭手获得 +2 攻击力 | 1 |
@@ -127,6 +129,8 @@
 | [blitz-ignore-taunt](blitz-ignore-taunt.md) | 无 | 使你的机械随从获得无视嘲讽直到回合结束 | 1 |
 | [blood-for-gold](blood-for-gold.md) | 无 | 回合开始时，失去 2 点生命并获得 3 金 | 1 |
 | [blood-sacrifice](blood-sacrifice.md) | 无 | 摧毁一个友方随从，获得 12 金 | 1 |
+| [blum-aura](blum-aura.md) | 无 | 你的细菌域随从获得 +0/+1 | 1 |
+| [blum-banish](blum-banish.md) | 无 | 战斗开始时，放逐一个攻击力最高的敌方随从（不触发亡语、复生、播种、分解与吸收） | 0 |
 | [bond](bond.md) | 无 | 获得 15 金，分 两 回合偿还 18 金 | 1 |
 | [cancer-proliferate](cancer-proliferate.md) | 无 | 每当本随从击杀随从，召唤一个 3/3 的癌增殖体 | 1 |
 | [catalysis](catalysis.md) | 无 | 使你的机械随从获得连击直到回合结束 | 1 |
@@ -134,6 +138,8 @@
 | [cephalopod-aura-plus-5](cephalopod-aura-plus-5.md) | 无 | 你的头足纲随从获得 +5/+5 | 1 |
 | [cephalopod-conditional-growth](cephalopod-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为头足纲，改为五次 | 1 |
 | [chromosome-map](chromosome-map.md) | 无 | 使一个友方随从获得减伤 2 | 0 |
+| [chu-laser-cooling](chu-laser-cooling.md) | 无 | 战斗开始时，冻结敌方最左侧随从 | 1 |
+| [chu-slow](chu-slow.md) | 无 | 战斗开始时，使随机一个敌方随从本场无法攻击 | 0 |
 | [city-state-mobilize](city-state-mobilize.md) | 无 | 使你的所有随从获得 +1 攻击力直到回合结束 | 1 |
 | [civilization-era-gold](civilization-era-gold.md) | 无 | 每当你升级时代，你的回合金币上限永久 +1 | 1 |
 | [cnidarian-aura-plus-5](cnidarian-aura-plus-5.md) | 无 | 你的水螅纲随从获得 +5/+5 | 1 |
@@ -151,6 +157,7 @@
 | [combatstart-all-enemies-damage-4](combatstart-all-enemies-damage-4.md) | 无 | 战斗开始时，对敌方所有随从造成 4 点伤害 | 1 |
 | [combatstart-all-enemies-damage-5](combatstart-all-enemies-damage-5.md) | 无 | 战斗开始时，对敌方所有随从造成 5 点伤害 | 1 |
 | [combatstart-all-enemies-minus-1-attack](combatstart-all-enemies-minus-1-attack.md) | 无 | 战斗开始时，使敌方所有随从获得 -1 攻击力 | 1 |
+| [combatstart-cleanse-all-enemy](combatstart-cleanse-all-enemy.md) | 无 | 战斗开始时，清除敌方所有随从的传染 | 1 |
 | [combatstart-if-2-biology-self-plus-2-attack](combatstart-if-2-biology-self-plus-2-attack.md) | 无 | 战斗开始时，若你控制至少 2 个动物，获得 +2 攻击力 | 1 |
 | [combatstart-leftmost-and-adjacent-damage-2](combatstart-leftmost-and-adjacent-damage-2.md) | 无 | 战斗开始时，对敌方最左侧随从及其相邻随从造成 2 点伤害 | 1 |
 | [combatstart-leftmost-damage-3](combatstart-leftmost-damage-3.md) | 无 | 战斗开始时，对敌方最左侧随从造成 3 点伤害 | 2 |
@@ -266,6 +273,8 @@
 | [fish-leader](fish-leader.md) | battlecry | 战吼：召唤两个 1/1 的鱼苗；你的其他鱼纲随从获得 +1 攻击力 | 1 |
 | [flock-storm-peck](flock-storm-peck.md) | 无 | 战斗开始时，对攻击力最低的敌方随从造成 4 点伤害 | 1 |
 | [free-refresh](free-refresh.md) | 无 | 免费刷新一次商店 | 1 |
+| [freeze-enemy-leftmost](freeze-enemy-leftmost.md) | 无 | 战斗开始时，冻结敌方最左侧随从 | 2 |
+| [freeze-enemy-single](freeze-enemy-single.md) | 无 | 战斗开始时，随机冻结一个敌方随从 | 1 |
 | [fungus-aura-plus-5](fungus-aura-plus-5.md) | 无 | 你的真菌界随从获得 +5/+5 | 1 |
 | [fungus-conditional-growth](fungus-conditional-growth.md) | battlecry | 战吼：使一个友方随从获得一次成长；若其为真菌界，改为五次 | 1 |
 | [fungus-spore-chain](fungus-spore-chain.md) | deathrattle | 亡语：召唤一个 4/10 的孢子链孢子 | 1 |
@@ -294,6 +303,7 @@
 | [hyman-taxonomy-aura](hyman-taxonomy-aura.md) | 无 | 你的水螅纲随从获得 +1/+0 | 0 |
 | [ice-seal](ice-seal.md) | 无 | 使随机一个敌方随从本回合无法攻击 | 1 |
 | [immortal-revive](immortal-revive.md) | 无 | 复苏：以 +2/+2 复活一次 | 1 |
+| [immune-cleansing](immune-cleansing.md) | 无 | 清除你的所有随从的传染；本场战斗内不再获得传染 | 1 |
 | [immune-response](immune-response.md) | 无 | 使一个友方随从获得复生 | 1 |
 | [immunity-aura](immunity-aura.md) | 无 | 你的细菌域随从获得护盾 | 1 |
 | [inertia](inertia.md) | 无 | 使敌方所有随从本回合无法攻击 | 1 |
@@ -304,6 +314,8 @@
 | [invention-factory](invention-factory.md) | 无 | 使你的其他机械随从各获得一次成长 | 2 |
 | [invention-spark](invention-spark.md) | 无 | 每当你出售随从，获得 3 金 | 0 |
 | [ivanovsky-tmv](ivanovsky-tmv.md) | 无 | 使一个随机敌方随从获得 2 层传染 | 0 |
+| [jenner-herd-immunity](jenner-herd-immunity.md) | 无 | 战斗开始时，清除你的所有随从的传染；本场战斗内不再获得传染 | 0 |
+| [jenner-vaccination](jenner-vaccination.md) | 无 | 清除一个友方随从的传染；本场战斗内不再获得传染 | 0 |
 | [kanzi-symbol](kanzi-symbol.md) | battlecry | 战吼：使你的其他哺乳纲随从获得 +0/+1 | 1 |
 | [keyword-armor-1](keyword-armor-1.md) | armor 1 | 减伤 1：受到伤害时，减免 1 点伤害 | 11 |
 | [keyword-armor-10](keyword-armor-10.md) | armor 10 | 减伤 10：受到伤害时，减免 10 点伤害 | 0 |
@@ -331,7 +343,7 @@
 | [keyword-reborn](keyword-reborn.md) | reborn | 复生：以 1 点生命复活一次 | 18 |
 | [keyword-sow](keyword-sow.md) | sow | 播种：死亡时召唤一个 1/1 的幼苗 | 17 |
 | [keyword-stealth](keyword-stealth.md) | stealth | 潜行：无法被单体攻击与单体效果选中，造成伤害后打破 | 4 |
-| [keyword-taunt](keyword-taunt.md) | taunt | 嘲讽 | 22 |
+| [keyword-taunt](keyword-taunt.md) | taunt | 嘲讽 | 23 |
 | [keyword-windfury](keyword-windfury.md) | windfury | 连击：每回合可攻击两次 | 13 |
 | [kill-spawn-egg](kill-spawn-egg.md) | 无 | 每当本随从击杀随从，召唤一个 2/2 的寄生蜂卵囊 | 1 |
 | [koch-pathogen](koch-pathogen.md) | 无 | 战斗开始时使敌方最左侧随从获得 1 层传染 | 0 |
@@ -394,6 +406,8 @@
 | [navigation-master](navigation-master.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [nerve-impulse](nerve-impulse.md) | 无 | 使随机一个敌方随从本回合无法攻击 | 1 |
 | [newton-gravity](newton-gravity.md) | 无 | 你的其他哺乳纲随从获得 +1/+1 | 1 |
+| [noelle-neumann-pacify](noelle-neumann-pacify.md) | 无 | 战斗开始时，使随机一个敌方随从本场无法攻击 | 0 |
+| [noelle-neumann-silence](noelle-neumann-silence.md) | 无 | 战斗开始时，使敌方攻击力最高的随从失去全部技能与关键词，直到战斗结束 | 1 |
 | [normal-distribution](normal-distribution.md) | 无 | 回合开始时，获得 2 金 | 0 |
 | [nuclear-chain-reaction](nuclear-chain-reaction.md) | 无 | 战斗开始时，使你的所有随从获得等同于其成长层数的成长 | 1 |
 | [nuclear-split](nuclear-split.md) | 无 | 对一个随机敌方随从造成 12 点伤害 | 0 |
@@ -462,6 +476,7 @@
 | [shakespeare-stage](shakespeare-stage.md) | battlecry | 战吼：使你的所有随从获得一次成长 | 1 |
 | [shenkuo-insight](shenkuo-insight.md) | 无 | 战斗开始时，使敌方攻击力最高的随从获得 -0/-2 | 1 |
 | [shout](shout.md) | 无 | 使一个友方随从获得一次成长 | 19 |
+| [silence-enemy-single](silence-enemy-single.md) | 无 | 战斗开始时，使随机一个敌方随从失去全部技能与关键词，直到战斗结束 | 2 |
 | [silence-random-2](silence-random-2.md) | 无 | 使随机两个敌方随从本回合无法攻击 | 1 |
 | [simaqian-records](simaqian-records.md) | deathrattle | 亡语：使你的所有随从获得 +1/+1 | 1 |
 | [socratic-questioning](socratic-questioning.md) | battlecry | 战吼：使一个友方随从获得嘲讽；战吼：使一个友方哺乳纲随从获得 +0/+2 | 1 |

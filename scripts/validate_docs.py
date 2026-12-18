@@ -104,7 +104,7 @@ EFFECT_TRIGGERS = {
     "OnCombatLoss", "Aura", "ConditionalAura",
 }
 EFFECT_OPS = {
-    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "QuantumChain", "CannotAttack",
+    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "QuantumChain", "CannotAttack", "Silence", "Freeze", "Banish", "Cleanse",
     "DealDamage", "Summon", "Copy", "Discover", "RefreshShop", "AddShopSlot",
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
@@ -139,6 +139,10 @@ OP_SPEC = {
     "Entangle": (set(), {"onDeath"}, set()),
     "QuantumChain": (set(), set(), set()),
     "CannotAttack": (set(), {"duration"}, set()),
+    "Silence": (set(), set(), set()),
+    "Freeze": (set(), set(), set()),
+    "Banish": (set(), set(), set()),
+    "Cleanse": (set(), {"duration"}, set()),
     "DealDamage": ({"amount"}, {"when", "canKill"}, set()),
     "Summon": ({"count"}, {"token", "card", "when"}, {("token", "card")}),
     "Copy": ({"to"}, {"from", "type", "state"}, set()),
@@ -188,11 +192,11 @@ STAT_FLOOR = {level: total - 4 for level, total in REFERENCE_TOTAL.items()}
 KW_UNLOCK = {"breed": 1, "taunt": 2, "windfury": 3, "ignore_taunt": 3,
              "contagion": 3, "reborn": 4, "divine_shield": 5,
              "poison": 3, "armor": 2, "stealth": 3}
-EXPECT_ERA = {"prehistoric": 114,
+EXPECT_ERA = {"prehistoric": 115,
               "primitive": 64,
               "classical": 69,
-              "feudal": 90, "industrial": 64, "modern": 185, "future": 88}
-EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 96, 5: 92, 6: 77, 7: 37}
+              "feudal": 90, "industrial": 68, "modern": 192, "future": 88}
+EXPECT_LEVEL = {1: 78, 2: 58, 3: 68, 4: 101, 5: 93, 6: 77, 7: 37}
 SKILL_FIELDS = ["id"]
 SKILL_OPTIONAL_FIELDS = {"text", "text_golden", "template", "keyword", "cost",
                          "uses_per_turn", "name", "absorb_duration", "absorb_full",
@@ -221,7 +225,7 @@ EFFECT_FIELDS = ["id", "name", "card_type", "level", "era", "taxon",
                  "cost"]
 HERO_REQUIRED_FIELDS = ["id", "name", "categories", "introduction"]
 HERO_OPTIONAL_FIELDS = {"skills", "enabled"}
-HERO_COUNT = 51
+HERO_COUNT = 55
 LEGACY_HERO_FIELDS = ["hero_skill", "hero_skill_cost", "hero_skill_type",
                       "hero_skill_uses_per_turn", "hero_skill_trigger"]
 
@@ -1641,8 +1645,8 @@ def check_skills():
     global KEYWORD_LABELS
     KEYWORD_LABELS = keyword_labels()
     skills = load("skills", SKILL_FIELDS)
-    if len(skills) != 608:
-        fail(f"技能数量 {len(skills)}，期望 608")
+    if len(skills) != 623:
+        fail(f"技能数量 {len(skills)}，期望 623")
     dup = [v for v, n in collections.Counter(s["id"] for s in skills).items() if n > 1]
     if dup:
         fail(f"技能 id 重复: {dup}")
@@ -2092,7 +2096,7 @@ def check_cards(skill_map):
                 fail(message)
 
     counts = collections.Counter(c["card_type"] for c in raw)
-    if counts != {"minion": 506, "effect": 168}:
+    if counts != {"minion": 512, "effect": 174}:
         fail(f"卡牌类型分布不符: {dict(counts)}")
     ids = [c["id"] for c in raw]
     dup = [v for v, n in collections.Counter(ids).items() if n > 1]

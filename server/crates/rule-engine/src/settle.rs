@@ -936,6 +936,9 @@ fn clear_combat_duration(state: &mut GameState) {
             {
                 minion.cannot_attack = false;
             }
+            minion.silenced = false;
+            minion.frozen = false;
+            minion.contagion_immune = false;
         }
     }
 }

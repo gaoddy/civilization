@@ -183,7 +183,7 @@ fn hero_pool_covers_all_playstyles() {
             playstyle.id()
         );
     }
-    assert_eq!(catalog.heroes.len(), 51, "回退池为全部英雄卡");
+    assert_eq!(catalog.heroes.len(), 55, "回退池为全部英雄卡");
 }
 
 // ---------------------------------------------------------------------------

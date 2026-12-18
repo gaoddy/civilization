@@ -294,6 +294,12 @@ pub struct MinionInstance {
     pub duality_choice: Option<SkillId>,
     /// 量子链：与之建立链接的友方随从实例；双向保存，任一方离场即解除。
     pub chain_with: Option<InstanceId>,
+    /// 战斗内被沉默：全部技能与关键词失效，战斗结束清除。
+    pub silenced: bool,
+    /// 战斗内被冻结：整场不能主动攻击，仍可被攻击与反击。
+    pub frozen: bool,
+    /// 本场战斗内免疫获得新的传染层；战斗结束清除。
+    pub contagion_immune: bool,
 }
 
 impl MinionInstance {
@@ -326,6 +332,9 @@ impl MinionInstance {
             entangle_stun: false,
             duality_choice: None,
             chain_with: None,
+            silenced: false,
+            frozen: false,
+            contagion_immune: false,
         }
     }
 

@@ -66,6 +66,10 @@ pub enum Op {
     Entangle,
     QuantumChain,
     CannotAttack,
+    Silence,
+    Freeze,
+    Banish,
+    Cleanse,
     DealDamage,
     Summon,
     Copy,
@@ -394,6 +398,28 @@ pub struct CannotAttackParams {
     pub duration: Option<Duration>,
 }
 
+/// `Silence` 的参数：无参数，战斗内压制目标全部技能与关键词。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SilenceParams {}
+
+/// `Freeze` 的参数：无参数，目标整场战斗不能主动攻击。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FreezeParams {}
+
+/// `Banish` 的参数：无参数，移出战斗但不触发死亡事件。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BanishParams {}
+
+/// `Cleanse` 的参数：清除传染层；`combat` 时同时在本场战斗免疫新传染。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CleanseParams {
+    pub duration: Option<Duration>,
+}
+
 /// `DealDamage` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -691,6 +717,10 @@ pub enum Params {
     Entangle(EntangleParams),
     QuantumChain(QuantumChainParams),
     CannotAttack(CannotAttackParams),
+    Silence(SilenceParams),
+    Freeze(FreezeParams),
+    Banish(BanishParams),
+    Cleanse(CleanseParams),
     DealDamage(DealDamageParams),
     Summon(SummonParams),
     Copy(CopyParams),
@@ -937,6 +967,10 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::Entangle => Params::Entangle(decode(value)?),
         Op::QuantumChain => Params::QuantumChain(decode(value)?),
         Op::CannotAttack => Params::CannotAttack(decode(value)?),
+        Op::Silence => Params::Silence(decode(value)?),
+        Op::Freeze => Params::Freeze(decode(value)?),
+        Op::Banish => Params::Banish(decode(value)?),
+        Op::Cleanse => Params::Cleanse(decode(value)?),
         Op::DealDamage => Params::DealDamage(decode(value)?),
         Op::Summon => Params::Summon(decode(value)?),
         Op::Copy => Params::Copy(decode(value)?),

@@ -885,6 +885,31 @@
     "taxon": "hominidae"
   },
   {
+    "attack": 6,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bird"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "modern",
+    "health": 7,
+    "id": "arctic-tern",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "freeze-enemy-leftmost",
+      "keyword-taunt"
+    ],
+    "subtype": "bird",
+    "taxon": "diomedeidae"
+  },
+  {
     "attack": 15,
     "aura_core": false,
     "card_type": "minion",
@@ -3299,6 +3324,30 @@
     "taxon": "malvaceae"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 2,
+    "enabled": false,
+    "era": "modern",
+    "health": null,
+    "id": "crispr-silence",
+    "in_shop_pool": false,
+    "level": 3,
+    "scientist": false,
+    "skills": [
+      "silence-enemy-single"
+    ],
+    "subtype": null,
+    "taxon": "chemistry"
+  },
+  {
     "attack": 4,
     "aura_core": false,
     "card_type": "minion",
@@ -4698,6 +4747,34 @@
     "taxon": "physics"
   },
   {
+    "attack": 3,
+    "aura_core": true,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "industrial",
+    "health": 8,
+    "id": "ferdinand-blum",
+    "in_shop_pool": false,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "blum-aura"
+    ],
+    "subtype": "medicine",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 0,
     "aura_core": false,
     "card_type": "minion",
@@ -5065,6 +5142,34 @@
     ],
     "subtype": "protozoa",
     "taxon": "rotaliidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "enabled": false,
+    "era": "industrial",
+    "health": null,
+    "id": "formalin-fixation",
+    "in_shop_pool": false,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "banish-top-attack-enemy"
+    ],
+    "subtype": null,
+    "taxon": "chemistry"
   },
   {
     "attack": null,
@@ -6489,6 +6594,30 @@
     "categories": [
       {
         "kind": "play",
+        "value": "reptile"
+      }
+    ],
+    "cost": 2,
+    "enabled": false,
+    "era": "prehistoric",
+    "health": null,
+    "id": "ice-age",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "freeze-enemy-leftmost"
+    ],
+    "subtype": null,
+    "taxon": "earth-science"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
         "value": "mammal"
       }
     ],
@@ -6555,6 +6684,30 @@
     ],
     "subtype": "ocean",
     "taxon": "oceaniidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": 3,
+    "enabled": false,
+    "era": "modern",
+    "health": null,
+    "id": "immune-memory",
+    "in_shop_pool": false,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "immune-cleansing"
+    ],
+    "subtype": null,
+    "taxon": "medicine"
   },
   {
     "attack": null,
@@ -7008,6 +7161,30 @@
     "taxon": "sports"
   },
   {
+    "attack": 0,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "industrial",
+    "health": 13,
+    "id": "jenner",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "battlecry-cleanse-friendly-single-immunity"
+    ],
+    "subtype": "medicine",
+    "taxon": "hominidae"
+  },
+  {
     "attack": 6,
     "aura_core": false,
     "card_type": "minion",
@@ -7274,6 +7451,30 @@
     ],
     "subtype": "biology",
     "taxon": "hominidae"
+  },
+  {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": 2,
+    "enabled": false,
+    "era": "modern",
+    "health": null,
+    "id": "laser-cooling",
+    "in_shop_pool": false,
+    "level": 5,
+    "scientist": false,
+    "skills": [
+      "freeze-enemy-single"
+    ],
+    "subtype": null,
+    "taxon": "physics"
   },
   {
     "attack": 5,
@@ -7587,6 +7788,30 @@
       "battlecry-plant-growth-twice"
     ],
     "subtype": "pharmacology",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 4,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "industrial",
+    "health": 9,
+    "id": "lister",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "combatstart-cleanse-all-enemy"
+    ],
+    "subtype": "medicine",
     "taxon": "hominidae"
   },
   {
@@ -9252,6 +9477,30 @@
     ],
     "subtype": "crop",
     "taxon": "fabaceae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "modern",
+    "health": 5,
+    "id": "noelle-neumann",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "noelle-neumann-silence"
+    ],
+    "subtype": "mammal",
+    "taxon": "hominidae"
   },
   {
     "attack": 3,
@@ -13475,6 +13724,30 @@
     "taxon": "production-construction"
   },
   {
+    "attack": null,
+    "aura_core": false,
+    "card_type": "effect",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "cost": 2,
+    "enabled": false,
+    "era": "modern",
+    "health": null,
+    "id": "spiral-of-silence",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "silence-enemy-single"
+    ],
+    "subtype": null,
+    "taxon": "psychology"
+  },
+  {
     "attack": 4,
     "aura_core": false,
     "card_type": "minion",
@@ -13882,6 +14155,30 @@
       "aura-other-mech-plus-1-plus-1"
     ],
     "subtype": "engineering",
+    "taxon": "hominidae"
+  },
+  {
+    "attack": 3,
+    "aura_core": false,
+    "card_type": "minion",
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "cost": null,
+    "enabled": false,
+    "era": "modern",
+    "health": 5,
+    "id": "steven-chu",
+    "in_shop_pool": false,
+    "level": 4,
+    "scientist": false,
+    "skills": [
+      "chu-laser-cooling"
+    ],
+    "subtype": "physics",
     "taxon": "hominidae"
   },
   {

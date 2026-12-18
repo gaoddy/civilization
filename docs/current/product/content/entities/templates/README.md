@@ -1,10 +1,11 @@
 # 技能模板实体
 
-本文索引 `content/entities/templates/` 下的 253 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
+本文索引 `content/entities/templates/` 下的 267 个模板实体，一行一个；字段、参数与渲染规则见[技能模板规范](../../spec/template.md)。文件名等于模板 `id`，模板只在构建期存在，展开为 `effects` 后进入 `skills.json`。
 
 | 模板 | 类型 | 触发 | 原语 |
 | --- | --- | --- | --- |
 | [activate-cannot-attack-random](activate-cannot-attack-random.md) | effect | OnActivate | CannotAttack |
+| [activate-cleanse-friendly-single](activate-cleanse-friendly-single.md) | effect | OnActivate | Cleanse |
 | [activate-contagion-random](activate-contagion-random.md) | effect | OnActivate | GrantKeyword |
 | [activate-contagion-top-attack](activate-contagion-top-attack.md) | effect | OnActivate | GrantKeyword |
 | [activate-copy-hand-minion](activate-copy-hand-minion.md) | effect | OnActivate | Copy |
@@ -63,7 +64,11 @@
 | [aura-school-perattack](aura-school-perattack.md) | effect | Aura | ModifyStats |
 | [aura-school-perattack-duration](aura-school-perattack-duration.md) | effect | Aura | ModifyStats |
 | [aura-school-perhealth](aura-school-perhealth.md) | effect | Aura | ModifyStats |
+| [combatstart-banish-top-attack](combatstart-banish-top-attack.md) | effect | OnCombatStart | Banish |
 | [combatstart-bell-keyword-verdict](combatstart-bell-keyword-verdict.md) | effect | OnCombatStart | Eliminate |
+| [combatstart-cannot-attack-enemy-random](combatstart-cannot-attack-enemy-random.md) | effect | OnCombatStart | CannotAttack |
+| [combatstart-cleanse-all-enemy](combatstart-cleanse-all-enemy.md) | effect | OnCombatStart | Cleanse |
+| [combatstart-cleanse-all-friendly](combatstart-cleanse-all-friendly.md) | effect | OnCombatStart | Cleanse |
 | [combatstart-condition-self-attack](combatstart-condition-self-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-contagion-all](combatstart-contagion-all.md) | effect | OnCombatStart | GrantKeyword |
 | [combatstart-contagion-leftmost](combatstart-contagion-leftmost.md) | effect | OnCombatStart | GrantKeyword |
@@ -79,6 +84,9 @@
 | [combatstart-detonate](combatstart-detonate.md) | effect | OnCombatStart | Detonate |
 | [combatstart-devour](combatstart-devour.md) | effect | OnCombatStart | Devour |
 | [combatstart-dive](combatstart-dive.md) | effect | OnCombatStart | DealDamage |
+| [combatstart-freeze-enemy-all](combatstart-freeze-enemy-all.md) | effect | OnCombatStart | Freeze |
+| [combatstart-freeze-enemy-leftmost](combatstart-freeze-enemy-leftmost.md) | effect | OnCombatStart | Freeze |
+| [combatstart-freeze-enemy-single](combatstart-freeze-enemy-single.md) | effect | OnCombatStart | Freeze |
 | [combatstart-grant-taunt-top-health](combatstart-grant-taunt-top-health.md) | effect | OnCombatStart | GrantKeyword |
 | [combatstart-grant-windfury-top-attack](combatstart-grant-windfury-top-attack.md) | effect | OnCombatStart | GrantKeyword |
 | [combatstart-growth-all-by-growth](combatstart-growth-all-by-growth.md) | effect | OnCombatStart | Growth |
@@ -89,6 +97,9 @@
 | [combatstart-remove-all-taxon-growth](combatstart-remove-all-taxon-growth.md) | effect | OnCombatStart | RemoveGrowth |
 | [combatstart-remove-top-attack-growth](combatstart-remove-top-attack-growth.md) | effect | OnCombatStart | RemoveGrowth |
 | [combatstart-remove-top-attack-keyword](combatstart-remove-top-attack-keyword.md) | effect | OnCombatStart | RemoveKeyword |
+| [combatstart-silence-enemy-all](combatstart-silence-enemy-all.md) | effect | OnCombatStart | Silence |
+| [combatstart-silence-enemy-single](combatstart-silence-enemy-single.md) | effect | OnCombatStart | Silence |
+| [combatstart-silence-enemy-top-attack](combatstart-silence-enemy-top-attack.md) | effect | OnCombatStart | Silence |
 | [combatstart-stats-enemy-all-attack](combatstart-stats-enemy-all-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-stats-enemy-random-attack](combatstart-stats-enemy-random-attack.md) | effect | OnCombatStart | ModifyStats |
 | [combatstart-stats-enemy-top-health](combatstart-stats-enemy-top-health.md) | effect | OnCombatStart | ModifyStats |
@@ -176,11 +187,14 @@
 | [on-play-battlecry-stats-single-ps-health](on-play-battlecry-stats-single-ps-health.md) | effect | OnPlay | ModifyStats |
 | [on-play-battlecry-stats-single-taxon-health](on-play-battlecry-stats-single-taxon-health.md) | effect | OnPlay | ModifyStats |
 | [on-play-battlecry-summon](on-play-battlecry-summon.md) | effect | OnPlay | Summon |
+| [on-play-cleanse-friendly-single](on-play-cleanse-friendly-single.md) | effect | OnPlay | Cleanse |
 | [on-play-copy-friendly](on-play-copy-friendly.md) | effect | OnPlayEffect | Copy |
 | [on-play-copy-hand-minion](on-play-copy-hand-minion.md) | effect | OnPlayEffect | Copy |
 | [on-play-discover-playstyle](on-play-discover-playstyle.md) | effect | OnPlayEffect | Discover |
+| [on-play-effect-banish-top-attack](on-play-effect-banish-top-attack.md) | effect | OnPlayEffect | Banish |
 | [on-play-effect-cannot-attack-all](on-play-effect-cannot-attack-all.md) | effect | OnPlayEffect | CannotAttack |
 | [on-play-effect-cannot-attack-random](on-play-effect-cannot-attack-random.md) | effect | OnPlayEffect | CannotAttack |
+| [on-play-effect-cleanse-all-friendly](on-play-effect-cleanse-all-friendly.md) | effect | OnPlayEffect | Cleanse |
 | [on-play-effect-contagion-all](on-play-effect-contagion-all.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-effect-contagion-random](on-play-effect-contagion-random.md) | effect | OnPlayEffect | GrantKeyword |
 | [on-play-effect-damage-enemy-all](on-play-effect-damage-enemy-all.md) | effect | OnPlayEffect | DealDamage |

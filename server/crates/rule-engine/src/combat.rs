@@ -268,6 +268,9 @@ pub fn effective_health_with(
 /// `Instant` 授予视为不存在。未知关键词原样保留。视图与哈希需要字符串时
 /// 走 [`KeywordSet::names`]。
 pub fn keyword_set(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
+    if minion.silenced {
+        return KeywordSet::default();
+    }
     let mut result = KeywordSet::default();
     for keyword in catalog.base_keywords(&minion.card_id).names() {
         if !minion.is_keyword_revoked(&keyword) {
@@ -286,6 +289,9 @@ pub fn keyword_set(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
 ///
 /// 卡面本身就有的关键词即使同时被光环授予也保留。
 pub fn keywords_without_aura(catalog: &Catalog, minion: &MinionInstance) -> KeywordSet {
+    if minion.silenced {
+        return KeywordSet::default();
+    }
     let base = catalog.base_keywords(&minion.card_id);
     let mut result = KeywordSet::default();
     for keyword in base.names() {
@@ -345,7 +351,7 @@ pub(crate) fn armor_layer(keyword: &str) -> Option<i32> {
 ///
 /// 「连击」让随从每轮行动两次；攻击力为 0 的随从同样适用。
 fn starting_tokens(catalog: &Catalog, minion: &MinionInstance) -> u8 {
-    if minion.cannot_attack {
+    if minion.cannot_attack || minion.frozen {
         0
     } else if keyword_set(catalog, minion).contains(Keyword::Windfury) {
         2
@@ -459,6 +465,7 @@ impl SideBoard {
     fn scan_attacker(&mut self) -> Option<usize> {
         while self.pointer < self.minions.len() {
             if self.alive[self.pointer]
+                && !self.minions[self.pointer].frozen
                 && self.minions[self.pointer].stats.health.current > 0
                 && self.minions[self.pointer].attacks_left > 0
             {
@@ -967,6 +974,48 @@ impl BattleField {
         }
     }
 
+    /// 战斗内沉默：目标全部技能与关键词失效，数值与层数保留。
+    pub(crate) fn silence(&mut self, id: InstanceId) {
+        if let Some((side, index)) = self.locate(id) {
+            self.sides[side].minions[index].silenced = true;
+        }
+    }
+
+    /// 战斗内冻结：整场跳过主动攻击，仍可被攻击与反击。
+    pub(crate) fn freeze(&mut self, id: InstanceId) {
+        if let Some((side, index)) = self.locate(id) {
+            self.sides[side].minions[index].frozen = true;
+            self.sides[side].minions[index].attacks_left = 0;
+            self.sides[side].starting_tokens[index] = 0;
+        }
+    }
+
+    /// 放逐：移出战斗但不进入死亡队列，不触发任何死亡 / 离场 / 击杀事件。
+    pub(crate) fn banish(&mut self, id: InstanceId) {
+        let Some((side, index)) = self.locate(id) else {
+            return;
+        };
+        if !self.sides[side].alive[index] {
+            return;
+        }
+        self.clear_entangle_on_death(id);
+        self.clear_chain_on_death(id);
+        self.sides[side].alive[index] = false;
+        self.sides[side].minions[index].frozen = true;
+        self.sides[side].minions[index].attacks_left = 0;
+        self.sides[side].starting_tokens[index] = 0;
+    }
+
+    /// 净化：清除目标全部传染层；`combat` 时长额外在本场战斗内免疫新传染。
+    pub(crate) fn cleanse(&mut self, id: InstanceId, combat_immunity: bool) {
+        if let Some(minion) = self.minion_mut(id) {
+            minion.contagion = 0;
+            if combat_immunity {
+                minion.contagion_immune = true;
+            }
+        }
+    }
+
     /// 记录一次复制进手牌；手牌已满时返回 `false`。
     ///
     /// `side` 由调用方按来源随从的真实阵营传入。不能用 `side_of(seat)` 反推：
@@ -1419,9 +1468,14 @@ fn resolve_attack(
             1
         };
         let target = &mut field.sides[defending_side].minions[target_index];
-        target.contagion = target.contagion.saturating_add(layers);
-        let states = field.snapshots(catalog, &[target_id]);
-        field.push_action(CombatAction::ContagionApplied { target: target_id }, states);
+        let immune = target.contagion_immune;
+        if !immune {
+            target.contagion = target.contagion.saturating_add(layers);
+        }
+        if !immune {
+            let states = field.snapshots(catalog, &[target_id]);
+            field.push_action(CombatAction::ContagionApplied { target: target_id }, states);
+        }
     }
 
     // (b2) 剧毒：主伤害 > 0 且目标仍存活时补一次致死伤害。

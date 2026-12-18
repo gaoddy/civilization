@@ -9,15 +9,15 @@ use rule_engine::effects::{
 #[test]
 fn loads_all_committed_data() {
     let catalog = test_catalog();
-    assert_eq!(catalog.heroes.len(), 51);
-    assert_eq!(catalog.skills().len(), 608);
+    assert_eq!(catalog.heroes.len(), 55);
+    assert_eq!(catalog.skills().len(), 623);
     assert_eq!(
         catalog
             .cards
             .values()
             .filter(|card| !card.in_shop_pool)
             .count(),
-        50
+        62
     );
 }
 
@@ -38,7 +38,7 @@ fn loads_aura_core_flags() {
     let catalog = test_catalog();
     assert_eq!(
         catalog.cards.values().filter(|card| card.aura_core).count(),
-        70
+        71
     );
 }
 

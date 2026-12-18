@@ -1,8 +1,8 @@
 # 英雄卡索引
 
-本文索引 51 张英雄卡（v0.1 的 32 张与 v0.2 新增的 19 张），一行一张；字段规范与校验规则见[卡牌规范](../../spec/card.md) §2.1。英雄卡位于 `content/entities/heroes/`，只用于开局选英雄，不进商店、牌池、三连与发现。每张英雄卡与 `content/entities/cards/` 中同 id、同名的随从卡共享 `name` 与 `categories`，两卡分属英雄池与随从池；技能各自维护，英雄技能只能为主动或被动，不登记战吼、护盾等自身战场关键词。「玩法」为英雄的全部玩法归属，按固定玩法顺序用「、」分隔；「技能」为英雄引用的技能 id；每张英雄卡另有 40–80 字 `introduction`，正文 `## 简介` 与之一致。
+本文索引 55 张英雄卡（v0.1 的 32 张与 v0.2 新增的 23 张），一行一张；字段规范与校验规则见[卡牌规范](../../spec/card.md) §2.1。英雄卡位于 `content/entities/heroes/`，只用于开局选英雄，不进商店、牌池、三连与发现。每张英雄卡与 `content/entities/cards/` 中同 id、同名的随从卡共享 `name` 与 `categories`，两卡分属英雄池与随从池；技能各自维护，英雄技能只能为主动或被动，不登记战吼、护盾等自身战场关键词。「玩法」为英雄的全部玩法归属，按固定玩法顺序用「、」分隔；「技能」为英雄引用的技能 id；每张英雄卡另有 40–80 字 `introduction`，正文 `## 简介` 与之一致。
 
-本索引的 51 张英雄都来自具名卡清单 A 档，全部带「科学家」特性：每回合开始时获得一张自身玩法的效果牌，规则见[核心规则](../../../rules/core-rules.md) §4.5。
+本索引的 55 张英雄都来自具名卡清单 A 档，全部带「科学家」特性：每回合开始时获得一张自身玩法的效果牌，规则见[核心规则](../../../rules/core-rules.md) §4.5。
 
 | 英雄 | 玩法 | 技能 |
 | --- | --- | --- |
@@ -19,9 +19,11 @@
 | [爱因斯坦](einstein.md) | 哺乳纲、鸟纲 | mass-energy-equivalence；light-speed-strike；time-dilation |
 | [恩斯特·迈尔](ernst-mayr.md) | 鸟纲 | mayr-speciation；mayr-isolation-aura |
 | [法拉第](faraday.md) | 爬行纲、机械 | faraday-cage；electromagnetic-induction |
+| [费迪南德·布卢姆](ferdinand-blum.md) | 哺乳纲、细菌域 | blum-banish；blum-aura |
 | [弗莱明](fleming.md) | 病毒 | virus-growth-once；antibiotic-spread |
 | [伽利略](galileo.md) | 哺乳纲 | observation；telescope-observation |
 | [高斯](gauss.md) | 哺乳纲 | activate-friendly-growth-twice；normal-distribution |
+| [爱德华·詹纳](jenner.md) | 细菌域 | jenner-herd-immunity；jenner-vaccination |
 | [珍妮弗·马瑟](jennifer-mather.md) | 头足纲 | mather-cognition；mather-camouflage-aura |
 | [J. Z. 杨](jz-young.md) | 头足纲 | young-neuroanatomy；young-ganglion-aura |
 | [高德纳](knuth.md) | 机械 | efficient-algorithm；algorithm-optimization |
@@ -40,6 +42,7 @@
 | [摩尔根](morgan.md) | 哺乳纲、鸟纲、爬行纲、鱼纲、昆虫纲、头足纲、水螅纲 | aura-biology-plus-0-plus-1；chromosome-map |
 | [墨子](mozi.md) | 哺乳纲 | enemy-random-cannot-attack；universal-love |
 | [尼古拉斯·廷伯根](niko-tinbergen.md) | 鸟纲 | tinbergen-instinct；tinbergen-behavior-aura |
+| [诺尔-诺依曼](noelle-neumann.md) | 哺乳纲 | noelle-neumann-silence；noelle-neumann-pacify |
 | [巴斯德](pasteur.md) | 病毒 | microbiology；antibiotic-aura |
 | [彼得·阿特迪](peter-artedi.md) | 鱼纲 | artedi-ichthyology；artedi-fin-aura |
 | [屈原](quyuan.md) | 哺乳纲 | shout；lament |
@@ -50,6 +53,7 @@
 | [沈括](shenkuo.md) | 哺乳纲 | observation；dream-pool-essays |
 | [司马迁](simaqian.md) | 哺乳纲 | aura-all-plus-0-plus-1；historical-record |
 | [史蒂芬孙](stephenson.md) | 机械 | aura-other-mech-plus-1-plus-1；steam-engine |
+| [朱棣文](steven-chu.md) | 机械 | chu-laser-cooling；chu-slow |
 | [西尔维娅·厄尔](sylvia-earle.md) | 鱼纲 | earle-deep-sea；earle-ocean-aura |
 | [特斯拉](tesla.md) | 鸟纲、机械 | alternating-current；wardenclyffe |
 | [泰奥弗拉斯托斯](theophrastus.md) | 植物界 | theophrastus-botany；theophrastus-plant-aura |

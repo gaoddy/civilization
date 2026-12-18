@@ -1674,6 +1674,25 @@
     "cost": null,
     "effects": [
       {
+        "op": "banish",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "top_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "banish-top-attack-enemy",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "increase_gold_cap",
         "params": {
           "value": 1
@@ -1869,6 +1888,27 @@
     ],
     "id": "battlecry-all-mech-growth-once-no-keyword",
     "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cleanse",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_play"
+      }
+    ],
+    "id": "battlecry-cleanse-friendly-single-immunity",
+    "keyword": "battlecry",
     "uses_per_turn": null
   },
   {
@@ -3112,6 +3152,53 @@
     "cost": null,
     "effects": [
       {
+        "op": "modify_stats",
+        "params": {
+          "attack": 0,
+          "duration": "permanent",
+          "health": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "playstyle",
+              "value": "bacteria"
+            }
+          ],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "aura"
+      }
+    ],
+    "id": "blum-aura",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "banish",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "top_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "blum-banish",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "take_loan",
         "params": {
           "amount": 15,
@@ -3274,6 +3361,46 @@
     "id": "chromosome-map",
     "keyword": null,
     "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "freeze",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "chu-laser-cooling",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "chu-slow",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,
@@ -3657,6 +3784,25 @@
       }
     ],
     "id": "combatstart-all-enemies-minus-1-attack",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cleanse",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "combatstart-cleanse-all-enemy",
     "keyword": null,
     "uses_per_turn": null
   },
@@ -6301,6 +6447,44 @@
     "cost": null,
     "effects": [
       {
+        "op": "freeze",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "leftmost",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "freeze-enemy-leftmost",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "freeze",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "freeze-enemy-single",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "modify_stats",
         "params": {
           "attack": 5,
@@ -6973,6 +7157,27 @@
     "cost": null,
     "effects": [
       {
+        "op": "cleanse",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_play_effect"
+      }
+    ],
+    "id": "immune-cleansing",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "grant_keyword",
         "params": {
           "duration": "permanent",
@@ -7205,6 +7410,48 @@
       }
     ],
     "id": "ivanovsky-tmv",
+    "keyword": null,
+    "uses_per_turn": 1
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "cleanse",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "all",
+          "side": "friendly"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "jenner-herd-immunity",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": 1,
+    "effects": [
+      {
+        "op": "cleanse",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "single",
+          "side": "friendly"
+        },
+        "trigger": "on_activate"
+      }
+    ],
+    "id": "jenner-vaccination",
     "keyword": null,
     "uses_per_turn": 1
   },
@@ -9051,6 +9298,46 @@
     "cost": null,
     "effects": [
       {
+        "op": "cannot_attack",
+        "params": {
+          "duration": "combat"
+        },
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "noelle-neumann-pacify",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "silence",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "top_attack",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "noelle-neumann-silence",
+    "keyword": null,
+    "uses_per_turn": null
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
         "op": "gain_gold",
         "params": {
           "amount": 2
@@ -10667,6 +10954,25 @@
     "id": "shout",
     "keyword": null,
     "uses_per_turn": 2
+  },
+  {
+    "cost": null,
+    "effects": [
+      {
+        "op": "silence",
+        "params": {},
+        "selector": {
+          "filters": [],
+          "kind": "side",
+          "pick": "random",
+          "side": "enemy"
+        },
+        "trigger": "on_combat_start"
+      }
+    ],
+    "id": "silence-enemy-single",
+    "keyword": null,
+    "uses_per_turn": null
   },
   {
     "cost": null,

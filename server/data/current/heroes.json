@@ -236,6 +236,25 @@
     "categories": [
       {
         "kind": "play",
+        "value": "mammal"
+      },
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "enabled": false,
+    "id": "ferdinand-blum",
+    "scientist": false,
+    "skills": [
+      "blum-banish",
+      "blum-aura"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "virus"
       }
     ],
@@ -275,6 +294,21 @@
     "skills": [
       "activate-friendly-growth-twice",
       "normal-distribution"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "bacteria"
+      }
+    ],
+    "enabled": false,
+    "id": "jenner",
+    "scientist": false,
+    "skills": [
+      "jenner-herd-immunity",
+      "jenner-vaccination"
     ]
   },
   {
@@ -628,6 +662,21 @@
     "categories": [
       {
         "kind": "play",
+        "value": "mammal"
+      }
+    ],
+    "enabled": false,
+    "id": "noelle-neumann",
+    "scientist": false,
+    "skills": [
+      "noelle-neumann-silence",
+      "noelle-neumann-pacify"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
         "value": "virus"
       }
     ],
@@ -776,6 +825,21 @@
     "skills": [
       "aura-other-mech-plus-1-plus-1",
       "steam-engine"
+    ]
+  },
+  {
+    "categories": [
+      {
+        "kind": "play",
+        "value": "machine"
+      }
+    ],
+    "enabled": false,
+    "id": "steven-chu",
+    "scientist": false,
+    "skills": [
+      "chu-laser-cooling",
+      "chu-slow"
     ]
   },
   {
