@@ -99,7 +99,7 @@ s11 各阶段实测：
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
-- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping` 接受逗号分隔的势函数列表（`learned|rule|enhanced`，可重复），列表长度即默认 `current` 座位数，每个 `current` 座位固定用一个；内置默认 `enhanced,rule,learned`（3 个 `current` 座位）。没有按座位配置时每个默认 `current` 座位固定用第 `k` 个势函数，8 局里每个座位把每个势函数各用一遍；有显式 `--seat-strategy` 时未配置座位保持既有安排（1 个轮换 `current`），势函数列表不改变默认座位数。显式配置里为 `current` 的座位按座位号升序先取，默认 `current` 座位按轮换偏移取，联盟抽到当前策略的座位按座位号升序取，超过个数时循环。`enhanced`（增强规则型）：`Φ = 0.60·棋盘均值 + 0.15·手牌正价值均值 + 0.15·可购商店正价值均值 − 0.10·闲置金币`，闲置金币 = `(gold/10) × (1 − clamp(手牌+商店, 0, 1))`，用于奖励刷新找效果牌与消耗闲置金币。`rule` 为棋盘槽价值均值，仅作对照；`learned` 取价值头读数再过 `tanh`，只用于消融对照（S14 消融里学习型 20 次更新内崩坏，优势 +0.41 后掉到 −3，规则型同期 +1.49）。各口径的 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。管理页启动表单的「势函数（shaping）」为多选芯片（默认三项全选），保存于 `run-meta.json` 的 `params.shaping`（数组；旧 run 的单个字符串仍可读）。训练产物 `manifest.json` 的 `shaping` 写生效列表，`coverage` 记录各策略与各势函数的座位局数与受控座位局数，训练结束时打印一行覆盖统计。`make train-full-game` 不传 `SHAPING` 时不带 `--shaping`，交给内置默认。
+- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping` 接受逗号分隔的势函数列表（`learned|rule|enhanced`，可重复），列表长度即默认 `current` 座位数，每个 `current` 座位固定用一个；内置默认 `enhanced,rule,learned`（3 个 `current` 座位）。没有按座位配置时每个默认 `current` 座位固定用第 `k` 个势函数，8 局里每个座位把每个势函数各用一遍；有显式 `--seat-strategy` 时未配置座位保持既有安排（1 个轮换 `current`），势函数列表不改变默认座位数。显式配置里为 `current` 的座位按座位号升序先取，默认 `current` 座位按轮换偏移取，联盟抽到当前策略的座位按座位号升序取，超过个数时循环。`enhanced`（增强规则型）：`Φ = 0.50·棋盘均值 + 0.15·手牌正价值均值 + 0.15·可购商店正价值均值 + 0.10·时代商店等级期望 − 0.10·闲置金币`，时代商店等级期望 = `config.shop_weights[era]` 对星级 1..=7 的加权平均 `/ 7`（升时代不重抽当前商店也会抬高该势，给「花金币换未来更高星级商店」一个即时正向势差），闲置金币 = `(gold/10) × (1 − clamp(手牌+商店, 0, 1))`，用于奖励刷新找效果牌与消耗闲置金币。`rule` 为棋盘槽价值均值，仅作对照；`learned` 取价值头读数再过 `tanh`，只用于消融对照（S14 消融里学习型 20 次更新内崩坏，优势 +0.41 后掉到 −3，规则型同期 +1.49）。各口径的 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。管理页启动表单的「势函数（shaping）」为多选芯片（默认三项全选），保存于 `run-meta.json` 的 `params.shaping`（数组；旧 run 的单个字符串仍可读）。训练产物 `manifest.json` 的 `shaping` 写生效列表，`coverage` 记录各策略与各势函数的座位局数与受控座位局数，训练结束时打印一行覆盖统计。`make train-full-game` 不传 `SHAPING` 时不带 `--shaping`，交给内置默认。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
 - **数据与评测阶段并行**：棋盘对生成（`board_pairs`）、教师演示导出（`teacher`）与单座位构筑评测（`eval_recruit`）同样按样本分片（`% threads`）并行，各片自建环境、主线程按样本序合并，结果与线程数无关（`generate_pairs_is_thread_count_invariant`、`export_is_thread_count_invariant`、`eval_recruit_is_thread_count_invariant` 各对比 1/N 线程逐字段/逐字节一致）。
@@ -112,7 +112,8 @@ s11 各阶段实测：
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。
 - **搜索解码不可用**：线上真实锚点下 `rerank(top_k=2)` 比贪心差约 1 个名次（4.6975 → 5.6715），决策数少约 30%，表现为「不买、不升、草草结束回合」；结束回合罚项斜率太小，要到 2 左右才能追平，等于禁止结束回合。原因是价值头系统性看低行动后的状态。价值头标定前，神经策略显式使用 `BOT_SEARCH=off`；room-service 的 `BOT_SEARCH` 未设置时也默认 `off`，重排只在显式设置时启用。run-20261214-160606 复核：同一检查点 greedy −2.29 ±0.34、rerank −3.20 ±0.39，rerank 仍更差。
-- **对照解码**：`ai-train eval --compare-decode rerank` 会在主解码之外再跑一套解码，结果写进 `eval.json` 的 `alternate`（不写逐局明细），用于上线前比较 greedy 与 rerank；默认不跑，评测耗时不变。
+- **对照解码**：`ai-train eval --compare-decode rerank` 会在主解码之外再跑一套解码，结果写进 `eval.json` 的 `alternate`（不写逐局明细），用于上线前比较 greedy 与 rerank；默认不跑，评测耗时不变。可选 `greedy|sample|rerank|puct`。
+- **采样解码**：`ai-train eval --decode sample --sample-temperature F`（`F` 默认 `1.0`）按 `softmax(logits / F)` 采样而不是 argmax，用于观察训练分布里的尾部动作（如刷新/出售/升时代）在评测中的表现；`--compare-decode sample` 可作 `alternate` 对照。选英雄阶段仍走贪心，保证两种解码同一英雄开局、按局配对可比；采样随机流由局种子派生，同种子同配置逐字段可复现。验收口径仍默认贪心，`eval.json` 的 `decode.sample_temperature` 记录本次温度（非采样解码为 `null`）。
 - **房间复核一致性**：`make room-review` 与离线评测同种子集逐局名次一致（历史 2000 局 100%），按线上真实锚点运行；s11 尚未做房间复核。
 
 ## 6. 命令与参数
@@ -172,9 +173,9 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `SEEDS` | `2000` | `ai-eval` 种子数（`room-review` 默认 200，用同名变量区分） |
 | `ANCHOR` | 空（只跑启发式） | 评测锚点，逗号分隔；`AI_ALL_ANCHOR` 缺省 `heuristic,weak` |
 | `DIR` / `RUN` | 空 | `ai-eval` 的目录或运行目录 |
-| `DECODE` / `TOP_K` / `SIMS` / `END_TURN_PENALTY` | `greedy` / `2` / `64` / `0` | 评测解码方式 |
+| `DECODE` / `TOP_K` / `SIMS` / `END_TURN_PENALTY` | `greedy` / `2` / `64` / `0` | 评测解码方式（`greedy`、`sample`、`rerank`、`puct`） |
 | `COMPARE_DECODE` | 空（不跑） | 评测对照解码，结果写 `eval.json` 的 `alternate` |
-| `SAMPLE_TEMPERATURE` | `1.0` | 八人完整对局训练采样温度（小于 1 会放大退化模式，仅实验用） |
+| `SAMPLE_TEMPERATURE` | `1.0` | 八人完整对局训练采样温度（小于 1 会放大退化模式，仅实验用）；评测 `DECODE=sample` 时也作为采样温度 |
 | `SNAPSHOT_EVERY` / `CHECKPOINT_EVERY` | `0`（按总局数四等分） | 联盟快照 / 检查点间隔（局） |
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |

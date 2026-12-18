@@ -1028,8 +1028,12 @@ fn finalize_terminal_trace(trace: &mut SeatTrace, reward: f32) {
 /// 生产路径的唯一入口：只从 `cfg.shaping` 取实现，避免调用点各自写死。
 ///
 /// 调用方必须先通过 [`FullGameConfig::validate`]；空列表会让受控座位取不到势函数。
-fn shaping_for<'a>(cfg: &'a FullGameConfig, weights: Option<&'a Weights>) -> ShapingSet<'a> {
-    ShapingSet::new(&cfg.shaping, weights, &cfg.model)
+fn shaping_for<'a>(
+    cfg: &'a FullGameConfig,
+    weights: Option<&'a Weights>,
+    game: &'a rule_engine::data::GameConfig,
+) -> ShapingSet<'a> {
+    ShapingSet::new(&cfg.shaping, weights, &cfg.model, game)
 }
 
 /// 训练全程的座位策略与势函数覆盖：按座位计划统计的「座位局数」。
@@ -2277,7 +2281,7 @@ pub fn train_full_game(
     let mut last_metrics = Metrics::default();
     // 真实更新训练到的决策总数；异步模式下由 worker 的 `decision_count` 累计。
     let mut transitions = 0usize;
-    let shaping = shaping_for(cfg, board_value);
+    let shaping = shaping_for(cfg, board_value, &catalog.config);
     // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
     let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
         .timing_log
@@ -3254,7 +3258,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                &shaping_for(cfg, Some(&weights)),
+                &shaping_for(cfg, Some(&weights), &catalog.config),
                 cfg.ppo.gamma,
                 0,
                 0,
@@ -4526,7 +4530,7 @@ mod ablate_tests {
                 &weights,
                 &cfg.model,
                 &crate::candidates::KeepAll,
-                &ShapingSet::new(&kinds, None, &cfg.model),
+                &ShapingSet::new(&kinds, None, &cfg.model, &catalog.config),
                 cfg.ppo.gamma,
                 0,
                 0,

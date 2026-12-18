@@ -2,7 +2,7 @@
 //!
 //! 八人完整对局训练用 `γΦ(s') − Φ(s)` 塑形奖励。学习型取棋盘估值价值头的棋盘强度读数
 //! 并压缩到 `[-1, 1]`；规则型取观测棋盘槽卡牌规则价值的均值（同样落在 `[-1, 1]`）；
-//! 增强型在棋盘之外加入手牌与可购商店的正价值，并扣减闲置金币惩罚。
+//! 增强型在棋盘之外加入手牌、可购商店与当前时代的商店等级期望正价值，并扣减闲置金币惩罚。
 //!
 //! 同一局可以有多个受控座位各用一个势函数：[`ShapingSet`] 按配置列表预建各实现，
 //! 受控座位按座位计划里的下标取自己的那一个。
@@ -13,6 +13,7 @@
 
 use ai_core::Observation;
 use ai_model::{ModelConfig, ModelError, Weights, board_value};
+use rule_engine::data::GameConfig;
 
 /// 势函数：把观测映射成标量棋盘强度。
 ///
@@ -68,27 +69,62 @@ impl Shaping for RuleShaping {
     }
 }
 
-/// 增强规则型四面势的权重：棋盘 0.60、手牌 0.15、可购商店 0.15、闲置金币惩罚 0.10。
+/// 增强规则型四面势的权重：棋盘 0.50、手牌 0.15、可购商店 0.15、时代商店等级期望 0.10、
+/// 闲置金币惩罚 0.10。
 ///
 /// 绝对值之和为 1，各分量都在 `[-1, 1]` 内，因此 Φ 整个落在 `[-1, 1]`。
-pub const ENHANCED_BOARD_WEIGHT: f32 = 0.60;
+/// 「时代商店等级期望」取 `shop_weights[era]` 对星级（1..=7）的加权平均再除以 7；
+/// 升时代会立即抬高这一项，给「花金币换未来更高星级商店」一个正向势差。
+pub const ENHANCED_BOARD_WEIGHT: f32 = 0.50;
 pub const ENHANCED_HAND_WEIGHT: f32 = 0.15;
 pub const ENHANCED_SHOP_WEIGHT: f32 = 0.15;
+pub const ENHANCED_ERA_WEIGHT: f32 = 0.10;
 pub const ENHANCED_GOLD_WEIGHT: f32 = 0.10;
 
-/// 增强规则型势函数：棋盘 + 手牌 + 可购商店正价值 − 闲置金币。
+/// 增强规则型势函数：棋盘 + 手牌 + 可购商店 + 时代商店等级期望 − 闲置金币。
 ///
 /// 各分量口径：
 /// - 棋盘：棋盘槽 `value` 均值（与规则型相同）；
 /// - 手牌：手牌槽 `max(value, 0)` 均值，空格为 0；
 /// - 商店：`shop_buyable[i] * max(shop[i].value, 0)` 对全部商店槽求均值，
 ///   不可购买或空槽为 0；
+/// - 时代商店等级期望：`shop_weights[era-1]` 按星级 1..=7 加权平均后 `/ 7`，
+///   升时代不重抽当前商店也能抬高该项，给出远期商店质量的即时势差；
 /// - 闲置金币：`(gold / 10).clamp(0, 1) * (1 - clamp(手牌 + 商店, 0, 1))`。
 ///
 /// 手牌与商店的正价值抬高势，有金币却缺少可用手牌/可购牌时扣势。这样在棋盘已满、
 /// 手牌打不出、手里还有金币的局面里，刷新出更好商店会提高势；花掉金币也会减少闲置
 /// 惩罚，给「刷新找效果牌」提供正向势差。
-pub struct EnhancedShaping;
+pub struct EnhancedShaping {
+    era_shop_level: [f32; 7],
+}
+
+impl EnhancedShaping {
+    /// 按游戏配置的 `shop_weights` 预计算每个时代的商店星级期望（除以最高星级 7）。
+    pub fn new(config: &GameConfig) -> Self {
+        let mut era_shop_level = [0.0f32; 7];
+        for (index, row) in config.shop_weights.iter().enumerate() {
+            let total: f32 = row.iter().map(|weight| f32::from(*weight)).sum();
+            if total <= 0.0 {
+                continue;
+            }
+            let expected: f32 = row
+                .iter()
+                .enumerate()
+                .map(|(level, weight)| f32::from(*weight) * (level as f32 + 1.0))
+                .sum::<f32>()
+                / total;
+            era_shop_level[index] = (expected / 7.0).clamp(0.0, 1.0);
+        }
+        Self { era_shop_level }
+    }
+
+    /// 当前观测时代对应的商店等级期望读数；未知时代（0）按第一个时代处理。
+    fn era_term(&self, era: u8) -> f32 {
+        let index = usize::from(era.saturating_sub(1)).min(self.era_shop_level.len() - 1);
+        self.era_shop_level[index]
+    }
+}
 
 impl Shaping for EnhancedShaping {
     fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
@@ -98,9 +134,11 @@ impl Shaping for EnhancedShaping {
         let gold_norm = (f32::from(obs.gold) / 10.0).clamp(0.0, 1.0);
         let options = (hand + shop).clamp(0.0, 1.0);
         let idle_gold = gold_norm * (1.0 - options);
+        let era = self.era_term(obs.era);
         Ok(ENHANCED_BOARD_WEIGHT * board
             + ENHANCED_HAND_WEIGHT * hand
             + ENHANCED_SHOP_WEIGHT * shop
+            + ENHANCED_ERA_WEIGHT * era
             - ENHANCED_GOLD_WEIGHT * idle_gold)
     }
 
@@ -231,11 +269,16 @@ impl ShapingSet<'static> {
 
 impl<'a> ShapingSet<'a> {
     /// 按势函数列表预建各实现；`weights` 缺失时学习型退化为不塑形。
-    pub fn new(kinds: &[ShapingKind], weights: Option<&'a Weights>, cfg: &'a ModelConfig) -> Self {
+    pub fn new(
+        kinds: &[ShapingKind],
+        weights: Option<&'a Weights>,
+        cfg: &'a ModelConfig,
+        game: &'a GameConfig,
+    ) -> Self {
         Self {
             shapings: kinds
                 .iter()
-                .map(|kind| select(*kind, weights, cfg))
+                .map(|kind| select(*kind, weights, cfg, game))
                 .collect(),
         }
     }
@@ -257,11 +300,13 @@ impl<'a> ShapingSet<'a> {
 
 /// 按配置选一个塑形器。
 ///
-/// 学习型没有权重时返回 [`NoShaping`]；规则型与增强型不依赖权重。
+/// 学习型没有权重时返回 [`NoShaping`]；规则型不依赖权重；增强型读取
+/// `game.shop_weights` 预计算各时代的商店星级期望。
 pub fn select<'a>(
     kind: ShapingKind,
     weights: Option<&'a Weights>,
     cfg: &'a ModelConfig,
+    game: &'a GameConfig,
 ) -> Box<dyn Shaping + 'a> {
     match kind {
         ShapingKind::Learned => match weights {
@@ -269,7 +314,7 @@ pub fn select<'a>(
             None => Box::new(NoShaping),
         },
         ShapingKind::Rule => Box::new(RuleShaping),
-        ShapingKind::Enhanced => Box::new(EnhancedShaping),
+        ShapingKind::Enhanced => Box::new(EnhancedShaping::new(game)),
     }
 }
 
@@ -286,6 +331,25 @@ mod tests {
             hidden: 4,
             layers: 1,
         }
+    }
+
+    /// 真实游戏配置（内嵌 `config.json`），用于增强型势函数的时代商店等级期望。
+    fn game_config() -> GameConfig {
+        serde_json::from_str(include_str!("../../../data/current/config.json"))
+            .expect("data/current/config.json 应能解析为 GameConfig")
+    }
+
+    /// 期望某时代商店星级期望读数：按 `shop_weights` 加权平均后 `/7`。
+    fn era_level(era: u8) -> f32 {
+        let weights = game_config().shop_weights[usize::from(era) - 1];
+        let total: f32 = weights.iter().map(|weight| f32::from(*weight)).sum();
+        let expected: f32 = weights
+            .iter()
+            .enumerate()
+            .map(|(level, weight)| f32::from(*weight) * (level as f32 + 1.0))
+            .sum::<f32>()
+            / total;
+        expected / 7.0
     }
 
     /// 观测里各棋盘槽 `value` 特征的位置。
@@ -407,7 +471,8 @@ mod tests {
         let cfg = small_cfg();
         let weights = linear_board_value_weights(&cfg);
         let obs = fixture_obs();
-        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg);
+        let game = game_config();
+        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game);
         let direct = ai_model::board_value(&weights, &cfg, &obs).expect("价值头");
         assert_eq!(shaping.potential(&obs).expect("学习势"), direct.tanh());
     }
@@ -422,7 +487,8 @@ mod tests {
             slot.valid = 1.0;
             slot.value = 100.0 + index as f32;
         }
-        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg);
+        let game = game_config();
+        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game);
         let potential = shaping.potential(&obs).expect("学习势");
         assert!(
             potential.abs() <= 1.0 + 1e-6,
@@ -433,14 +499,16 @@ mod tests {
     #[test]
     fn learned_without_weights_keeps_shaping_off() {
         let cfg = small_cfg();
-        let shaping = select(ShapingKind::Learned, None, &cfg);
+        let game = game_config();
+        let shaping = select(ShapingKind::Learned, None, &cfg, &game);
         assert_eq!(shaping.potential(&fixture_obs()).expect("势"), 0.0);
     }
 
     #[test]
     fn rule_shaping_needs_no_weights() {
         let cfg = small_cfg();
-        let shaping = select(ShapingKind::Rule, None, &cfg);
+        let game = game_config();
+        let shaping = select(ShapingKind::Rule, None, &cfg, &game);
         let expected = expected_rule_potential();
         let potential = shaping.potential(&fixture_obs()).expect("规则势");
         assert!((potential - expected).abs() < 1e-6);
@@ -489,11 +557,17 @@ mod tests {
     fn shaping_set_builds_every_kind_and_wraps_index() {
         let cfg = small_cfg();
         let weights = linear_board_value_weights(&cfg);
-        let set = ShapingSet::new(&ShapingKind::DEFAULT_SEAT_SHAPINGS, Some(&weights), &cfg);
+        let game = game_config();
+        let set = ShapingSet::new(
+            &ShapingKind::DEFAULT_SEAT_SHAPINGS,
+            Some(&weights),
+            &cfg,
+            &game,
+        );
         assert_eq!(set.len(), 3);
         let obs = fixture_obs();
         let rule = RuleShaping.potential(&obs).expect("规则势");
-        let enhanced = EnhancedShaping.potential(&obs).expect("增强势");
+        let enhanced = EnhancedShaping::new(&game).potential(&obs).expect("增强势");
         assert!((set.get(1).potential(&obs).expect("下标 1") - rule).abs() < 1e-6);
         assert!((set.get(0).potential(&obs).expect("下标 0") - enhanced).abs() < 1e-6);
         assert!((set.get(4).potential(&obs).expect("下标 4") - rule).abs() < 1e-6);
@@ -505,12 +579,15 @@ mod tests {
     }
 
     fn enhanced_fixture() -> Observation {
-        let mut obs = Observation::default();
+        let mut obs = Observation {
+            gold: 4,
+            era: 1,
+            ..Observation::default()
+        };
         obs.board[0].value = 0.5;
         obs.hand[0].value = 0.8;
         obs.shop[0].value = 0.6;
         obs.shop_buyable[0] = 1.0;
-        obs.gold = 4;
         obs
     }
 
@@ -525,8 +602,11 @@ mod tests {
         let expected = ENHANCED_BOARD_WEIGHT * board
             + ENHANCED_HAND_WEIGHT * hand
             + ENHANCED_SHOP_WEIGHT * shop
+            + ENHANCED_ERA_WEIGHT * era_level(obs.era)
             - ENHANCED_GOLD_WEIGHT * idle_gold;
-        let potential = EnhancedShaping.potential(&obs).expect("增强势");
+        let potential = EnhancedShaping::new(&game_config())
+            .potential(&obs)
+            .expect("增强势");
         assert!(
             (potential - expected).abs() < 1e-6,
             "增强势应为 {expected}，实际 {potential}"
@@ -545,8 +625,12 @@ mod tests {
         let mut after = before;
         after.gold = 4;
         after.shop[0].value = 0.8;
-        let before_potential = EnhancedShaping.potential(&before).expect("刷新前势");
-        let after_potential = EnhancedShaping.potential(&after).expect("刷新后势");
+        let before_potential = EnhancedShaping::new(&game_config())
+            .potential(&before)
+            .expect("刷新前势");
+        let after_potential = EnhancedShaping::new(&game_config())
+            .potential(&after)
+            .expect("刷新后势");
         assert!(
             after_potential > before_potential,
             "刷新找到更好商店应提高势：{before_potential} -> {after_potential}"
@@ -558,8 +642,12 @@ mod tests {
         let poor = Observation::default();
         let mut rich = poor;
         rich.gold = 5;
-        let poor_potential = EnhancedShaping.potential(&poor).expect("无金币势");
-        let rich_potential = EnhancedShaping.potential(&rich).expect("闲置金币势");
+        let poor_potential = EnhancedShaping::new(&game_config())
+            .potential(&poor)
+            .expect("无金币势");
+        let rich_potential = EnhancedShaping::new(&game_config())
+            .potential(&rich)
+            .expect("闲置金币势");
         assert!(
             rich_potential < poor_potential,
             "没有可用手牌或商店时，闲置金币应扣势：{poor_potential} vs {rich_potential}"
@@ -579,8 +667,12 @@ mod tests {
         obs.shop_buyable.fill(1.0);
         let mut rich = obs;
         rich.gold = 10;
-        let poor_potential = EnhancedShaping.potential(&obs).expect("无金币势");
-        let rich_potential = EnhancedShaping.potential(&rich).expect("有金币势");
+        let poor_potential = EnhancedShaping::new(&game_config())
+            .potential(&obs)
+            .expect("无金币势");
+        let rich_potential = EnhancedShaping::new(&game_config())
+            .potential(&rich)
+            .expect("有金币势");
         assert!(
             (poor_potential - rich_potential).abs() < 1e-6,
             "商店可购选项充足时不应再扣闲置金币：{poor_potential} vs {rich_potential}"
@@ -594,13 +686,18 @@ mod tests {
             slot.value = -1.0;
         }
         low.gold = 10;
-        let low_potential = EnhancedShaping.potential(&low).expect("最低势");
+        let low_potential = EnhancedShaping::new(&game_config())
+            .potential(&low)
+            .expect("最低势");
         assert!(
             low_potential.abs() <= 1.0 + 1e-6,
             "增强势下限应在 [-1, 1]，实际 {low_potential}"
         );
 
-        let mut high = Observation::default();
+        let mut high = Observation {
+            era: 7,
+            ..Observation::default()
+        };
         for slot in &mut high.board {
             slot.value = 1.0;
         }
@@ -611,7 +708,9 @@ mod tests {
             slot.value = 1.0;
         }
         high.shop_buyable.fill(1.0);
-        let high_potential = EnhancedShaping.potential(&high).expect("最高势");
+        let high_potential = EnhancedShaping::new(&game_config())
+            .potential(&high)
+            .expect("最高势");
         assert!(
             high_potential.abs() <= 1.0 + 1e-6,
             "增强势上限应在 [-1, 1]，实际 {high_potential}"
@@ -619,9 +718,48 @@ mod tests {
     }
 
     #[test]
+    fn enhanced_shaping_rewards_higher_era() {
+        let game = game_config();
+        let shaping = EnhancedShaping::new(&game);
+        let prehistoric = shaping
+            .potential(&Observation {
+                era: 1,
+                ..Observation::default()
+            })
+            .expect("史前势");
+        let primitive = shaping
+            .potential(&Observation {
+                era: 2,
+                ..Observation::default()
+            })
+            .expect("原始势");
+        assert!(
+            primitive > prehistoric,
+            "升时代应抬高时代商店等级期望项：{prehistoric} -> {primitive}"
+        );
+        let expected_delta = ENHANCED_ERA_WEIGHT * (era_level(2) - era_level(1));
+        assert!(
+            (primitive - prehistoric - expected_delta).abs() < 1e-6,
+            "升时代势差应为 {expected_delta}，实际 {}",
+            primitive - prehistoric
+        );
+        let future = shaping
+            .potential(&Observation {
+                era: 7,
+                ..Observation::default()
+            })
+            .expect("未来势");
+        assert!(
+            future > primitive,
+            "更晚时代势应更高：{primitive} -> {future}"
+        );
+    }
+
+    #[test]
     fn enhanced_shaping_needs_no_weights_and_reads_unablated_obs() {
         let cfg = small_cfg();
-        let shaping = select(ShapingKind::Enhanced, None, &cfg);
+        let game = game_config();
+        let shaping = select(ShapingKind::Enhanced, None, &cfg, &game);
         assert!(shaping.uses_unablated_observation());
         let potential = shaping.potential(&enhanced_fixture()).expect("增强势");
         assert!(potential.is_finite());

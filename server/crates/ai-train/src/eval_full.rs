@@ -83,6 +83,12 @@ pub struct EvalConfig {
     pub max_steps_per_game: usize,
     /// 学习者的解码配置；默认 `Off`，即沿用贪心 argmax。
     pub decode: bot_ai::search::SearchConfig,
+    /// 学习者决策的采样温度；`Some(T)` 且 `decode.mode == Off` 时按
+    /// `softmax(logits / T)` 采样而不是 argmax。`None` 保持贪心，默认关闭。
+    ///
+    /// 选英雄阶段始终贪心：两种解码用同一英雄开局，按局配对可比；搜索解码
+    /// 分支也不使用该温度，只对纯策略解码生效。
+    pub sample_temperature: Option<f32>,
     /// 按座位覆盖策略；空表示沿用「`learners` 个轮换学习者 + 本轮锚点」默认。配置覆盖全部
     /// 8 个座位：`current` 为被评测权重，`heuristic`/`weak_greedy`/
     /// `random` 为对应对手，`league` 按联盟榜抽样（50% 当前权重，其余均匀取锚点）。
@@ -112,6 +118,7 @@ impl Default for EvalConfig {
                 mode: bot_ai::search::SearchMode::Off,
                 end_turn_penalty: 0.0,
             },
+            sample_temperature: None,
             seat_strategies: SeatStrategyConfig::default(),
             ablate_features: false,
             record_values: false,
@@ -1009,6 +1016,8 @@ fn eval_game(
         .as_ref()
         .map(|_| GameTracker::new(env.state()));
     let mut rng = RandomPolicy::new(seed ^ 0xE7A1_0BEE ^ u64::from(primary_learner));
+    // 采样解码用独立随机流：与随机对手共用会随座位策略改变抽样序列。
+    let mut sample_rng = RandomPolicy::new(seed ^ 0x005A_4D50_4C45 ^ u64::from(primary_learner));
 
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
@@ -1133,7 +1142,10 @@ fn eval_game(
                         value,
                     });
                 }
-                argmax(&logits)
+                match cfg.sample_temperature {
+                    Some(temperature) => sample_index(&logits, &mut sample_rng, temperature),
+                    None => argmax(&logits),
+                }
             } else {
                 let context = bot_ai::search::SearchContext {
                     weights,
@@ -1339,6 +1351,45 @@ fn shop_lacks_current_star(state: &GameState, seat: Seat, engine: &Engine) -> bo
             .get(&slot.card_id)
             .is_some_and(|card| card.level == star)
     })
+}
+
+/// 按 `softmax(logits / temperature)` 采样一个候选下标。
+///
+/// 随机流由调用方按局种子派生，保证同种子同配置逐局可复现；温度非正、非有限或
+/// 分布退化（全掩码/含 NaN）时回落 argmax。
+fn sample_index(logits: &[f32], rng: &mut RandomPolicy, temperature: f32) -> usize {
+    if logits.is_empty() {
+        return 0;
+    }
+    if !temperature.is_finite() || temperature <= 0.0 {
+        return argmax(logits);
+    }
+    let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    if !max.is_finite() {
+        return argmax(logits);
+    }
+    let mut weights = Vec::with_capacity(logits.len());
+    let mut total = 0.0f64;
+    for logit in logits {
+        let scaled = f64::from(*logit - max) / f64::from(temperature);
+        let weight = scaled.exp();
+        total += weight;
+        weights.push(weight);
+    }
+    if !total.is_finite() || total <= 0.0 {
+        return argmax(logits);
+    }
+    // `RandomPolicy::below` 的有效位宽是 32 位，按 32 位均匀数映射到 [0, 1)。
+    let uniform = (rng.below(1u64 << 32) as f64) / f64::from(1u32 << 31) / 2.0;
+    let target = uniform * total;
+    let mut cumulative = 0.0;
+    for (index, weight) in weights.iter().enumerate() {
+        cumulative += *weight;
+        if target < cumulative {
+            return index;
+        }
+    }
+    weights.len() - 1
 }
 
 fn argmax(logits: &[f32]) -> usize {
@@ -1683,6 +1734,67 @@ mod tests {
         let report = eval_full(&catalog, &learner, &league, &cfg).expect("单学习者评测");
         assert_eq!(report.primary_games, 4);
         assert_eq!(report.placement_distribution.values().sum::<usize>(), 4);
+    }
+
+    /// 采样解码：指数化概率、可复现、极低温度趋近 argmax、掩码（-inf）不会被抽中。
+    #[test]
+    fn sample_index_follows_temperature_softmax() {
+        let logits = [0.0f32, 3.0f32.ln()];
+        let mut rng = RandomPolicy::new(7);
+        let mut counts = [0usize; 2];
+        for _ in 0..4000 {
+            counts[sample_index(&logits, &mut rng, 1.0)] += 1;
+        }
+        assert!(
+            counts[1] > counts[0] * 2,
+            "3 倍优势候选应明显更常被抽中：{counts:?}"
+        );
+        let mut first_rng = RandomPolicy::new(7);
+        let first: Vec<usize> = (0..16)
+            .map(|_| sample_index(&logits, &mut first_rng, 1.0))
+            .collect();
+        let mut second_rng = RandomPolicy::new(7);
+        let second: Vec<usize> = (0..16)
+            .map(|_| sample_index(&logits, &mut second_rng, 1.0))
+            .collect();
+        assert_eq!(first, second, "同种子随机流应复现同一采样序列");
+        let mut cold = RandomPolicy::new(7);
+        for _ in 0..100 {
+            assert_eq!(
+                sample_index(&logits, &mut cold, 1e-6),
+                1,
+                "极低温度应总取 argmax"
+            );
+        }
+        let mut masked = RandomPolicy::new(9);
+        for _ in 0..100 {
+            assert_eq!(
+                sample_index(&[f32::NEG_INFINITY, 0.0], &mut masked, 1.0),
+                1,
+                "全掩码候选不应被抽中"
+            );
+        }
+    }
+
+    /// 采样解码的整局评测在同种子、同配置下必须逐字段复现。
+    #[test]
+    fn sample_decode_eval_is_deterministic() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let cfg = EvalConfig {
+            seeds: (0..3).collect(),
+            learner_seats: 8,
+            learners: 1,
+            anchors: vec![Anchor::Heuristic],
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            sample_temperature: Some(1.0),
+            ..EvalConfig::default()
+        };
+        let first = eval_full(&catalog, &learner, &league, &cfg).expect("采样评测");
+        let second = eval_full(&catalog, &learner, &league, &cfg).expect("重复采样评测");
+        assert_eq!(first, second, "同种子采样评测应逐字段一致");
     }
 
     /// `learners` 超出 `1..=learner_seats` 时拒绝。
