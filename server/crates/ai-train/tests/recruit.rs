@@ -49,6 +49,7 @@ fn board(catalog: &Catalog, hero: &str, attack: i32, health: i32) -> BoardSample
         hero: hero.to_string(),
         playstyles: 1,
         turn: 0,
+        era: 0,
         board: (0..3)
             .map(|index| {
                 let mut minion = MinionInstance::new(catalog, index + 1, &card, false);

@@ -3275,6 +3275,7 @@ mod tests {
             hero: hero.to_string(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: cards
                 .iter()
                 .enumerate()
@@ -3330,6 +3331,7 @@ mod tests {
                 hero: format!("hero-{index}"),
                 playstyles: index as u16,
                 turn: 0,
+                era: 1,
                 board: vec![MinionInstance::new(
                     catalog,
                     index as u64 + 1,
@@ -3380,6 +3382,7 @@ mod tests {
                     hero: format!("hero-{turn}-{index}"),
                     playstyles: index,
                     turn,
+                    era: 1,
                     board: vec![MinionInstance::new(
                         &catalog,
                         u64::from(index) + 1,
@@ -3495,6 +3498,7 @@ mod tests {
             hero,
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: vec![
                 MinionInstance::new(&catalog, 1, &card, false),
                 MinionInstance::new(&catalog, 2, &card, false),

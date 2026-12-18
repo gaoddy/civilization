@@ -1014,6 +1014,7 @@ mod tests {
             hero: hero.clone(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: Vec::new(),
         }];
         let heroes = vec![hero];
@@ -1063,6 +1064,7 @@ mod tests {
             hero: hero.clone(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: Vec::new(),
         }];
         let heroes = vec![hero];

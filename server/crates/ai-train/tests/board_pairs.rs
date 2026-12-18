@@ -78,6 +78,7 @@ fn observation_keeps_sample_turn() {
         hero,
         playstyles: 1,
         turn: 15,
+        era: 0,
         board: Vec::new(),
     };
     let obs = ai_train::board_pairs::board_observation(&sample, &index, &facts, &catalog);

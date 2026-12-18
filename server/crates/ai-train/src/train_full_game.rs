@@ -3863,6 +3863,7 @@ mod ablate_tests {
             hero: heroes[0].clone(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: Vec::new(),
         }];
         let shaping = NoShaping;

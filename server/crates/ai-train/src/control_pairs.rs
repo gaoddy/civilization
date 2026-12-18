@@ -246,6 +246,7 @@ fn replace_one(
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
         turn: sample.turn,
+        era: sample.era,
         board,
     };
     Some((variant, pick.clone()))
@@ -279,6 +280,7 @@ fn disarm_one(
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
         turn: sample.turn,
+        era: sample.era,
         board,
     })
 }
@@ -340,6 +342,7 @@ fn play_in_both_orders(
             hero: sample.hero.clone(),
             playstyles: sample.playstyles,
             turn: sample.turn,
+            era: sample.era,
             board: state.players.first()?.board.clone(),
         })
     };
@@ -372,6 +375,7 @@ fn swap_positions(sample: &BoardSample, rng: &mut RandomPolicy) -> Option<BoardS
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
         turn: sample.turn,
+        era: sample.era,
         board,
     })
 }
@@ -513,6 +517,7 @@ pub fn generate_control_pairs(catalog: &Catalog, games: usize, seed: u64) -> Vec
                 hero: hero.to_string(),
                 playstyles: base.playstyles,
                 turn: 0,
+                era: base.era,
                 board: base.board.clone(),
             };
             let (a, b) = (with(first), with(second));
@@ -637,6 +642,7 @@ mod tests {
             hero: "h".to_string(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: vec![knight, parrot],
         };
         let mut rng = RandomPolicy::new(1);
@@ -654,6 +660,7 @@ mod tests {
             hero: "h".to_string(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: vec![parrot],
         };
         let mut rng = RandomPolicy::new(1);
@@ -670,6 +677,7 @@ mod tests {
             hero: "h".to_string(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: vec![
                 MinionInstance::new(&catalog, 1, "parrot", false),
                 MinionInstance::new(&catalog, 2, "penguin", false),
@@ -704,6 +712,7 @@ mod tests {
                     hero: hero.to_string(),
                     playstyles: base.playstyles,
                     turn: 0,
+                    era: base.era,
                     board: base.board.clone(),
                 };
                 win_rate_with_hero(&engine, &sample, &opponents, 1)

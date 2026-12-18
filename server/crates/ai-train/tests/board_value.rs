@@ -51,6 +51,7 @@ fn board(catalog: &Catalog, hero: &str, playstyles: u16, attack: i32, health: i3
         hero: hero.to_string(),
         playstyles,
         turn: 0,
+        era: 0,
         board,
     }
 }

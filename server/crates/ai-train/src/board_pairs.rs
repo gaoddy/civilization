@@ -41,6 +41,8 @@ pub struct BoardSample {
     pub playstyles: u16,
     /// 采样回合（5/10/15/20）；分层采样与去重都按它区分。
     pub turn: u8,
+    /// 采样时的时代（0 起）；估值观测必须感知时代，否则升时代价值恒为 0。
+    pub era: u8,
     pub board: Vec<MinionInstance>,
 }
 
@@ -58,6 +60,9 @@ pub struct SampleRecord {
     pub hero: String,
     pub playstyles: u16,
     pub turn: u8,
+    /// 读取旧 pairs.jsonl 时默认 0（era 0 = 远古时代），保持向后兼容。
+    #[serde(default)]
+    pub era: u8,
     pub board: Vec<MinionRecord>,
 }
 
@@ -76,6 +81,7 @@ impl SampleRecord {
             hero: sample.hero.clone(),
             playstyles: sample.playstyles,
             turn: sample.turn,
+            era: sample.era,
             board: sample
                 .board
                 .iter()
@@ -106,6 +112,7 @@ impl SampleRecord {
             hero: self.hero,
             playstyles: self.playstyles,
             turn: self.turn,
+            era: self.era,
             board,
         }
     }
@@ -305,6 +312,7 @@ fn perturb(catalog: &Catalog, sample: &BoardSample, rng: &mut RandomPolicy) -> O
         hero: sample.hero.clone(),
         playstyles: sample.playstyles,
         turn: sample.turn,
+        era: sample.era,
         board,
     })
 }
@@ -352,6 +360,7 @@ impl TurnPolicy for RecordingPolicy {
                     hero,
                     playstyles: self.playstyles,
                     turn: state.turn,
+                    era: player.era as u8,
                     board: player.board.clone(),
                 });
             }
@@ -372,6 +381,7 @@ pub fn board_observation(
 ) -> Observation {
     let mut obs = Observation {
         turn: sample.turn,
+        era: sample.era,
         phase: 1,
         hero: index.hero(&sample.hero),
         playstyles: sample.playstyles,
@@ -450,7 +460,27 @@ mod tests {
         .expect("卡表")
     }
 
-    /// 同一局数与种子下 1 线程与多线程生成的棋盘对逐字段相等。
+    /// board_observation 必须把 sample.era 传给 obs.era，否则叶子估值里
+    /// era 恒为 0，搜索教师对升时代价值估计为 0，升时代分支永远不被选中。
+    #[test]
+    fn board_observation_carries_era() {
+        let catalog = catalog();
+        let index = CardIndex::build(&catalog);
+        let facts = CardFacts::build(&catalog);
+        let sample = BoardSample {
+            hero: "".to_string(),
+            playstyles: 0,
+            turn: 5,
+            era: 3,
+            board: vec![],
+        };
+        let obs = board_observation(&sample, &index, &facts, &catalog);
+        assert_eq!(
+            obs.era, 3,
+            "board_observation 必须透传 sample.era 到 obs.era"
+        );
+    }
+
     #[test]
     fn generate_pairs_is_thread_count_invariant() {
         let catalog = catalog();

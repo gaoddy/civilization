@@ -384,6 +384,7 @@ pub fn rollout(engine: &Engine, base: &BoardSample, hero: &str, seed: u64) -> Op
         hero: hero.to_string(),
         playstyles: base.playstyles,
         turn: base.turn,
+        era: state.players.first()?.era as u8,
         board: state.players.first()?.board.clone(),
     })
 }
@@ -482,6 +483,7 @@ mod tests {
             hero: "beethoven".to_string(),
             playstyles: 0,
             turn: 0,
+            era: 1,
             board: cards
                 .iter()
                 .enumerate()

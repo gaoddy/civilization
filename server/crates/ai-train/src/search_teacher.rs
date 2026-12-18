@@ -123,6 +123,30 @@ struct Defender {
     hand: usize,
 }
 
+/// 按调用方排好的顺序截断到 `width` 个，同时为含升时代的节点保留一个名额。
+///
+/// 回合内评分（战斗胜率）对时代无感：升时代当回合只花金币、不改善棋盘，评分必然
+/// 落后于买牌与刷新，纯按评分截断会让升时代分支永远进不了 `finals`，跨回合前瞻
+/// 因此从未评估过它。保留名额让该分支继续留在束里花掉剩余金币，再由前瞻给出
+/// 真实估值。升时代节点本身已在前 `width` 内时不额外占位。
+///
+/// 调用方需先按评分降序排好 `items`。
+fn truncate_keeping_upgrade<T>(items: &mut Vec<T>, width: usize, upgraded: impl Fn(&T) -> bool) {
+    if items.len() <= width {
+        return;
+    }
+    // 第一个含升时代节点；升时代分支每回合至多一条，取评分最高的那个。
+    let kept = items.iter().position(&upgraded);
+    if let Some(index) = kept
+        && index >= width
+        && width > 0
+    {
+        // 换到截断线内最后一个位置（评分最低的保留位），再截断。
+        items.swap(index, width - 1);
+    }
+    items.truncate(width);
+}
+
 /// 为当前座位规划整轮动作序列（以 `EndRecruit` 结尾）。
 #[allow(
     clippy::too_many_arguments,
@@ -217,9 +241,13 @@ pub(crate) fn plan_turn(
             }
         }
         next.sort_by(|a, b| b.score.total_cmp(&a.score));
-        next.truncate(config.beam_width);
+        truncate_keeping_upgrade(&mut next, config.beam_width, |item| {
+            item.actions.contains(&Action::Upgrade)
+        });
         finals.sort_by(|a, b| b.score.total_cmp(&a.score));
-        finals.truncate(MAX_FINALS);
+        truncate_keeping_upgrade(&mut finals, MAX_FINALS, |item| {
+            item.actions.contains(&Action::Upgrade)
+        });
         beam = next;
         depth += 1;
     }
@@ -232,7 +260,13 @@ pub(crate) fn plan_turn(
     let mut eval_items: Vec<FinalItem> = if config.lookahead_turns == 0 {
         std::mem::take(&mut finals)
     } else {
-        finals.into_iter().take(config.beam_width.max(1)).collect()
+        // 前瞻只评估前 beam_width 个终局节点；含升时代的节点必须在内，否则升时代
+        // 分支即使挤进 finals 也拿不到前瞻估值。
+        let mut items = finals;
+        truncate_keeping_upgrade(&mut items, config.beam_width.max(1), |item| {
+            item.actions.contains(&Action::Upgrade)
+        });
+        items
     };
     if let Some(early) = early_end
         && !eval_items
@@ -479,6 +513,7 @@ fn leaf_value(
         hero: hero.to_string(),
         playstyles,
         turn: state.turn,
+        era: player.era as u8,
         board: player.board.clone(),
     };
     let observation = board_observation(&sample, index, facts, &engine.catalog);
@@ -1310,5 +1345,47 @@ mod tests {
         )
         .expect_err("束宽为 0 必须拒绝");
         assert!(error.contains("束宽"), "{error}");
+    }
+
+    /// 截断必须为含升时代的节点保留一个名额：战斗评分对时代无感，升时代分支
+    /// 当回合必然落后于买牌/刷新，没有保留名额就永远进不了 finals，前瞻评估不到。
+    #[test]
+    fn truncate_keeps_one_upgraded_node_when_scores_rank_it_last() {
+        // 调用方已按评分降序排好；升时代节点评分最低，按纯评分截断会被淘汰。
+        let mut items = vec![(0.9_f32, false), (0.8, false), (0.7, false), (0.1, true)];
+        truncate_keeping_upgrade(&mut items, 3, |item| item.1);
+
+        assert_eq!(items.len(), 3, "截断后仍应只有 3 个节点");
+        assert!(
+            items.iter().any(|item| item.1),
+            "含升时代的节点必须保留：{items:?}"
+        );
+    }
+
+    /// 没有升时代节点时截断行为不变：纯按原顺序保留前 `width` 个。
+    #[test]
+    fn truncate_without_upgrade_keeps_top_scores() {
+        let mut items = vec![(0.9_f32, false), (0.8, false), (0.7, false)];
+        truncate_keeping_upgrade(&mut items, 2, |item| item.1);
+
+        assert_eq!(items, vec![(0.9, false), (0.8, false)]);
+    }
+
+    /// 升时代节点本就在前 `width` 内时，不应被额外名额挤掉别的节点。
+    #[test]
+    fn truncate_keeps_upgraded_node_without_extra_slot() {
+        let mut items = vec![(0.9_f32, true), (0.8, false), (0.7, false)];
+        truncate_keeping_upgrade(&mut items, 2, |item| item.1);
+
+        assert_eq!(items, vec![(0.9, true), (0.8, false)]);
+    }
+
+    /// 数量不超过 `width` 时不动任何节点。
+    #[test]
+    fn truncate_below_width_is_noop() {
+        let mut items = vec![(0.9_f32, false), (0.1, true)];
+        truncate_keeping_upgrade(&mut items, 5, |item| item.1);
+
+        assert_eq!(items, vec![(0.9, false), (0.1, true)]);
     }
 }

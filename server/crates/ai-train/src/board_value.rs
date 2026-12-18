@@ -407,6 +407,9 @@ struct SampleLine {
     playstyles: u16,
     /// 采样回合；旧数据集没有该字段，schema 版本检查会先拒绝。
     turn: u8,
+    /// 采样时代；旧数据集默认 0。
+    #[serde(default)]
+    era: u8,
     board: Vec<MinionLine>,
 }
 
@@ -473,6 +476,7 @@ fn sample_from_line(line: &SampleLine, catalog: &Catalog, next_id: &mut u64) -> 
         hero: line.hero.clone(),
         playstyles: line.playstyles,
         turn: line.turn,
+        era: line.era,
         board,
     }
 }
@@ -513,6 +517,7 @@ mod tests {
             hero,
             playstyles: 1,
             turn: 0,
+            era: 1,
             board,
         }
     }

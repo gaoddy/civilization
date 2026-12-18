@@ -29,6 +29,9 @@ struct BoardLine {
     hero: String,
     playstyles: u16,
     turn: u8,
+    /// 采样时的时代；旧数据缺省 0，向后兼容。
+    #[serde(default)]
+    era: u8,
     board: Vec<MinionLine>,
 }
 
@@ -81,6 +84,7 @@ pub fn generate_self_play_boards(
                         hero,
                         playstyles,
                         turn,
+                        era: player.era as u8,
                         board: player.board.clone(),
                     });
                 }
@@ -113,6 +117,7 @@ pub fn write_boards(path: &Path, boards: &[BoardSample]) -> Result<(), String> {
             hero: board.hero.clone(),
             playstyles: board.playstyles,
             turn: board.turn,
+            era: board.era,
             board: board
                 .board
                 .iter()
@@ -158,6 +163,7 @@ pub fn read_boards(path: &Path, catalog: &Catalog) -> Result<Vec<BoardSample>, S
             hero: parsed.hero,
             playstyles: parsed.playstyles,
             turn: parsed.turn,
+            era: parsed.era,
             board,
         });
     }
@@ -248,6 +254,7 @@ mod tests {
             hero,
             playstyles: 3,
             turn: 10,
+            era: 1,
             board: vec![minion],
         }];
         let dir = std::env::temp_dir().join("ai-train-self-play-test");

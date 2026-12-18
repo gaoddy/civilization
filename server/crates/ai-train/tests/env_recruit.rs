@@ -46,6 +46,7 @@ fn opponent_board(catalog: &Catalog) -> BoardSample {
         hero: hero_id(catalog),
         playstyles: 1,
         turn: 0,
+        era: 0,
         board,
     }
 }

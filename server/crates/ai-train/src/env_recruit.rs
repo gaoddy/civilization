@@ -419,6 +419,7 @@ impl RecruitEnv {
             hero: self.hero.clone(),
             playstyles: self.playstyles,
             turn: self.state.turn,
+            era: self.state.players[usize::from(LEARNING_SEAT)].era as u8,
             board: self.state.players[usize::from(LEARNING_SEAT)].board.clone(),
         }
     }
@@ -532,6 +533,7 @@ mod tests {
             hero,
             playstyles: 1,
             turn: 0,
+            era: 1,
             board,
         }
     }
