@@ -353,7 +353,7 @@ client/
 | `make ui-preview` | 真实窗口装载指定页面/场景并注入夹具，`FOCUS` 高亮子节点；不截图，窗口保持打开；见 §5 |
 | `make ui-preview-check` | 与 `ui-preview` 参数相同但自动退出，按 `VIEW_PREVIEW_OK` / `VIEW_PREVIEW_FAIL` 判定；只用于本机 GUI 冒烟 |
 | `make client-export PLATFORM=ios` | 按 `ENV`/`env` 写入对应环境地址（默认 `local` 写空配置）后导出 Xcode 工程，并用 `xcodebuild` 自动签名，打包 `output/client/Civilization-ios-<构建号>.ipa`；见 §9 |
-| `make client-export PLATFORM=android` | 导出 arm64 APK 到 `output/client/Civilization-android-<构建号>.apk`；签名参数从 `ANDROID_KEYSTORE_*` 环境变量读取，缺失时失败；见 §9 |
+| `make client-export PLATFORM=android` | 导出 arm64 APK 到 `output/client/Civilization-android-<构建号>.apk`；签名参数从 `ANDROID_KEYSTORE_*` 环境变量读取，缺失时失败；导出后（含复用命中）自动同步到 satori 发布目录 `https://civilization.satori.host/releases/android/`；见 §9 |
 | `make client-export PLATFORM=android AAB=1` | 导出 arm64 AAB 到 `output/client/Civilization-android-<构建号>-aab.aab`；同一 keystore 签名，走 Gradle 构建；见 §9 |
 | `make client-e2e` | 启动服务端、Godot 无头客户端与 7 个 `sim bot`，要求输出 `CLIENT_E2E_OK` |
 | `make dev-bots` | 启动服务端（监听 `0.0.0.0`，手机可直连）与 7 个机器人并打印房间码，一局结束后自动准备下一局，供开发者用客户端作为第 8 人反复联调 |
@@ -555,6 +555,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - 系统返回键与手势：autoload `SystemBack` 监听 `NOTIFICATION_WM_GO_BACK_REQUEST`，顺序为可关闭浮层（`FriendsPanel`、`GalleryFilterPanel`、`GalleryDetailLayer`）→ 当前场景 `system_back()` → 忽略。账号页执行常驻返回按钮动作，图鉴页回大厅，对局页收起图鉴覆盖层；大厅、房间、结算、登录与对局其它状态没有返回动作，返回键忽略且不退出应用。邀请弹窗、匹配排队浮层、发现 / 进化选择与状态模态有待处理业务状态，不随返回键关闭。
 - 导出预设：`Android`（APK，`gradle_build/export_format=0`，沿用导出模板的 SDK 版本）与 `Android AAB`（`export_format=1`，Gradle 构建，`minSdk 24`、`targetSdk 35`）。两者包名 `com.civilization.banner`、应用名 `Civilization`、arm64-v8a、`package/signed=true`、`screen/immersive_mode=true`、`screen/edge_to_edge=true`。
 - 签名：`make client-export PLATFORM=android` 与 `make client-export PLATFORM=android AAB=1` 只从 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_USER`、`ANDROID_KEYSTORE_PASSWORD` 读取，缺失时目标失败，不产出未签名包。`scripts/android_export.sh` 在导出期间把参数临时写入预设，退出时恢复备份；AAB 首次导出临时安装 Gradle 构建模板并在结束后删除 `client/android/`。口令不进入仓库或命令行。
+- 公网发布：APK 导出完成（复用命中同样执行）后由 `scripts/android_publish.sh` 上传到 `root@satori.host:/var/www/civilization.satori.host/releases/android/`，先传临时文件校验 sha256 再原子改名，返回地址 `https://civilization.satori.host/releases/android/<文件名>`；宿主 nginx 的 `/releases/android/` 静态目录配置见 `deploy/nginx/civilization.satori.host.conf`。AAB 只上架 Google Play 不同步；`ANDROID_PUBLISH=0` 只构建不同步，`ANDROID_PUBLISH_HOST` 与 `ANDROID_PUBLISH_DIR` 可覆盖上传目标。
 - 构建环境：两个 Android 导出路径接受 `ENV`/`env`（默认 `local`），导出期间把地址、环境与构建元数据写入 `client/generated/build_config.gd` 并在退出时恢复提交版配置；`local` 写空配置，真机按移动端回落开发机局域网地址。
 - 导出前置条件：Godot 编辑器设置 `export/android/java_sdk_path` 指向 JDK 17+，并配置 `export/android/android_sdk_path`；APK 需要 `android_release.apk` 模板，AAB 另需 `android_source.zip`。`make client-export PLATFORM=android` 不修改编辑器设置，缺失时由 Godot 报错。
 - 已知问题：`client/addons/godotsteam/godotsteam.gdextension` 声明了 Android / Linux / Windows 库，但仓库只保留 macOS 二进制；Android 产物内会出现 0 字节的 `libgodotsteam*.so` 与 `libsteam_api.so`，导出日志报无法打开对应文件。产物仍可生成，Android 端运行时的扩展加载行为未验证。

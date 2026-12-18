@@ -591,6 +591,12 @@ ANDROID_KEYSTORE_PASSWORD ?=
 ANDROID_VERSION_CODE ?=
 ANDROID_OUTPUT ?= $(CLIENT_BUILD_DIR)/android
 export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_USER ANDROID_KEYSTORE_PASSWORD ANDROID_VERSION_CODE
+# Android APK 导出后自动同步到 satori 公网发布目录，见 scripts/android_publish.sh；
+# AAB 只上架不发布，ANDROID_PUBLISH=0 可只构建不同步。
+ANDROID_PUBLISH ?= 1
+ANDROID_PUBLISH_HOST ?= root@satori.host
+ANDROID_PUBLISH_DIR ?= /var/www/civilization.satori.host/releases/android
+export ANDROID_PUBLISH ANDROID_PUBLISH_HOST ANDROID_PUBLISH_DIR
 
 client-export-android-check:
 	@$(if $(filter 0 1,$(AAB)),,$(error AAB 只能是 0 或 1，收到：$(AAB)))
@@ -602,6 +608,7 @@ client-export-android-check:
 # Android 侧载 APK（AAB=0）或商店 AAB（AAB=1）：arm64、横屏、包名 com.civilization.banner，
 # release keystore 签名。缺少任一 ANDROID_KEYSTORE_* 或 keystore 文件时直接失败，不产出未签名包。
 # AAB 的构建号带 `-aab`，与 APK 分目录、分戳记；最终产物在 output/client/。
+# APK 产物（含复用命中）导出后由 scripts/android_publish.sh 同步到 satori 发布目录。
 _client-export-android: client-export-android-check client-env-check client-export-templates client-import
 	@if [ "$(AAB)" = "1" ]; then \
 	  [ -f "$(GODOT_TEMPLATE_DIR)/android_source.zip" ] || { echo "缺少 Android 构建模板：$(GODOT_TEMPLATE_DIR)/android_source.zip" >&2; exit 1; }; \
@@ -622,20 +629,25 @@ _client-export-android: client-export-android-check client-env-check client-expo
 	if $(CLIENT_BUILD_INFO) reuse --stamp "$$stamp" --platform android --env "$$env" --id "$$id" \
 	     --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
 	     --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; then \
-	  echo "复用 Android 产物：$$artifact"; exit 0; \
+	  echo "复用 Android 产物：$$artifact"; \
+	else \
+	  $(CLIENT_BACKUP_CONFIG); \
+	  SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" BUILD_ENV="$$env" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
+	  mkdir -p "$(CLIENT_OUTPUT_DIR)"; \
+	  rm -rf "$$work" "$$artifact"; \
+	  mkdir -p "$$work"; \
+	  GODOT="$(GODOT)" GODOT_TEMPLATE_DIR="$(GODOT_TEMPLATE_DIR)" ANDROID_OUTPUT="$$work" ANDROID_ARTIFACT="$$artifact" ANDROID_VERSION_CODE="$(ANDROID_VERSION_CODE)" \
+	    bash scripts/android_export.sh "$$format"; \
+	  $(CLIENT_RESTORE_CONFIG); \
+	  test -f "$$artifact"; \
+	  $(CLIENT_BUILD_INFO) stamp --stamp "$$stamp" --platform android --env "$$env" --id "$$id" \
+	    --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
+	    --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; \
 	fi; \
-	$(CLIENT_BACKUP_CONFIG); \
-	SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" BUILD_ENV="$$env" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
-	mkdir -p "$(CLIENT_OUTPUT_DIR)"; \
-	rm -rf "$$work" "$$artifact"; \
-	mkdir -p "$$work"; \
-	GODOT="$(GODOT)" GODOT_TEMPLATE_DIR="$(GODOT_TEMPLATE_DIR)" ANDROID_OUTPUT="$$work" ANDROID_ARTIFACT="$$artifact" ANDROID_VERSION_CODE="$(ANDROID_VERSION_CODE)" \
-	  bash scripts/android_export.sh "$$format"; \
-	$(CLIENT_RESTORE_CONFIG); \
-	test -f "$$artifact"; \
-	$(CLIENT_BUILD_INFO) stamp --stamp "$$stamp" --platform android --env "$$env" --id "$$id" \
-	  --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
-	  --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; \
+	if [ "$(ANDROID_PUBLISH)" = "1" ] && [ "$$format" = "apk" ]; then \
+	  ANDROID_PUBLISH_HOST="$(ANDROID_PUBLISH_HOST)" ANDROID_PUBLISH_DIR="$(ANDROID_PUBLISH_DIR)" \
+	    bash scripts/android_publish.sh "$$artifact"; \
+	fi; \
 	echo "Android 产物：$$artifact"
 
 # 快速别名：常用设备与平台的短入口，等价于带参数的 client-run / client-export。
