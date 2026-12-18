@@ -29,9 +29,9 @@
          │  ├─ LoginModeTabs：LoginModeButton「登录」 / RegisterModeButton「注册」
          │  ├─ 分隔线
          │  ├─ 手机号（FormField，登录与注册共用，切换模式保留已输入内容）
-         │  ├─ 密码（FormField，掩码输入）
+         │  ├─ 密码（PasswordField，掩码输入 + 显示/隐藏切换，两种模式都显示）
          │  ├─ RegisterFields（注册模式显示，默认隐藏）
-         │  │  ├─ 确认密码（FormField，掩码输入）
+         │  │  ├─ 确认密码（PasswordField，掩码输入 + 显示/隐藏切换）
          │  │  ├─ 显示名（FormField，预填「玩家A」）
          │  │  └─ 密码规则提示
          │  ├─ LoginButton「登录」/「注册并登录」
@@ -51,14 +51,16 @@
 - 渠道由构建决定，两种表单互斥构建；开发渠道没有 Steam 重试与退出按钮，Steam 渠道没有手机号与密码输入框。
 - `LoginPanel` 只构建展示区块并发出 `login_pressed`、`retry_pressed`、`exit_pressed`、`name_submit_pressed`、`mode_changed`；连接、认证、顶号与导航仍由 `login.gd` 负责。
 - 节点名固定为 `LoginButton`、`StatusLabel`、`LoginModeButton`、`RegisterModeButton`、`RegisterFields`、`RetryButton`、`ExitButton`、`SteamNamePrompt`、`SteamNameField`、`SteamNameSubmitButton`。
-- 登录模式与注册模式共用手机号输入框；切换模式只切换密码确认与展示名区块、主按钮文案，并清空状态提示、保留手机号。
+- 登录模式与注册模式共用手机号与主密码输入框；切换模式只切换确认密码与展示名区块、主按钮文案，并清空状态提示、保留手机号。注册模式下可见密码与确认密码两个输入框。
+- 两个密码输入框默认掩码显示，各自带「显示 / 隐藏」按钮；点击只切换明文可见性与按钮文案，不改输入内容。
 
 ## 3. 状态清单
 
 | 状态 | 触发 | 表现 | 出口 |
 | --- | --- | --- | --- |
 | 开发渠道初始 | 非 Steam 构建进入页面且没有本机令牌 | 默认登录模式：手机号、密码与「登录」按钮，注册区块隐藏 | 切到注册或点「登录」提交 |
-| 切换注册模式 | 点 `RegisterModeButton` 或 `LoginModeButton` | 显示或隐藏确认密码与展示名，主按钮文案在「登录」「注册并登录」间切换，状态提示清空，手机号保留 | 提交注册；可随时切回登录 |
+| 切换注册模式 | 点 `RegisterModeButton` 或 `LoginModeButton` | 注册模式显示密码、确认密码与展示名，主按钮文案在「登录」「注册并登录」间切换，状态提示清空，手机号保留 | 提交注册；可随时切回登录 |
+| 查看密码 | 点密码或确认密码输入框的「显示」按钮 | 对应输入框明文显示，按钮文案变为「隐藏」；再次点击恢复掩码 | 继续输入或提交 |
 | 本地校验失败 | 提交时手机号非法、密码不合规、确认密码不一致或展示名非 2–20 字符 | 停留在当前模式，`StatusLabel` 显示对应原因，不发起连接，输入保留 | 修正后再次提交 |
 | 连接中 | 校验通过且连接未建立 | 提交与模式切换按钮禁用，`StatusLabel` 显示「正在连接」与目标地址 | 连接建立后自动发送登录或注册消息 |
 | 认证中 | 连接建立、登录或注册消息已发 | `StatusLabel` 显示「正在认证」 | 认证结果到达后导航 |

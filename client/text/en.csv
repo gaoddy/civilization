@@ -820,8 +820,10 @@ ui.login.display_name,Name
 ui.login.mode.login,Sign In
 ui.login.mode.register,Register
 ui.login.password,Password
+ui.login.password_hide,Hide
 ui.login.password_mismatch,Passwords do not match
 ui.login.password_rule,"8–32 characters, with letters and digits"
+ui.login.password_show,Show
 ui.login.phone,Phone
 ui.login.register_submit,Sign Up & Sign In
 ui.login.steam.authenticating,Verifying Steam identity...

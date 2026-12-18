@@ -206,9 +206,22 @@ func _check_dev_login_form() -> void:
 	var pwd: LineEdit = panel.password
 	var confirm: LineEdit = panel.confirm_password
 	var name_field: LineEdit = panel.display_name
+	var pwd_reveal: Button = instance.find_child("PasswordRevealButton", true, false)
+	var confirm_reveal: Button = instance.find_child("ConfirmPasswordRevealButton", true, false)
 	_expect(pwd.secret and confirm.secret, "密码输入框按掩码显示")
+	_expect(pwd_reveal != null and confirm_reveal != null, "两个密码输入框都有显示切换")
 	_expect(phone.is_visible_in_tree() and pwd.is_visible_in_tree(), "登录模式显示手机号与密码")
 	_expect(not confirm.is_visible_in_tree() and not name_field.is_visible_in_tree(), "登录模式隐藏注册字段")
+	pwd_reveal.pressed.emit()
+	_expect(
+		not pwd.secret and str(pwd_reveal.text) == tr("ui.login.password_hide"),
+		"点击显示后主密码框明文显示"
+	)
+	pwd_reveal.pressed.emit()
+	_expect(
+		pwd.secret and str(pwd_reveal.text) == tr("ui.login.password_show"),
+		"再次点击恢复掩码"
+	)
 
 	phone.text = "138 0000"
 	pwd.text = valid_pwd
@@ -227,7 +240,17 @@ func _check_dev_login_form() -> void:
 
 	instance.find_child("RegisterModeButton", true, false).pressed.emit()
 	await get_tree().process_frame
-	_expect(confirm.is_visible_in_tree() and name_field.is_visible_in_tree(), "注册模式显示确认密码与展示名")
+	_expect(
+		pwd.is_visible_in_tree() and confirm.is_visible_in_tree() and name_field.is_visible_in_tree(),
+		"注册模式显示密码、确认密码两个输入框与展示名"
+	)
+	confirm_reveal.pressed.emit()
+	_expect(
+		not confirm.secret and str(confirm_reveal.text) == tr("ui.login.password_hide"),
+		"确认密码支持查看明文"
+	)
+	confirm_reveal.pressed.emit()
+	_expect(confirm.secret, "确认密码可恢复掩码")
 	_expect(str(login_button.text) == tr("ui.login.register_submit"), "注册模式按钮文案")
 	_expect(str(status.text) == "", "切换模式清空状态提示")
 	_expect(str(phone.text) == "13900000000", "切换模式保留手机号")

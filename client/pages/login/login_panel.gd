@@ -21,7 +21,9 @@ const DISPLAY_NAME_MAX_CHARS := 20
 var status: Label
 var phone: LineEdit
 var password: LineEdit
+var password_reveal: Button
 var confirm_password: LineEdit
+var confirm_password_reveal: Button
 var display_name: LineEdit
 var login_button: Button
 var login_mode_button: Button
@@ -55,15 +57,27 @@ func _build_dev() -> void:
 	add_child(UIControls.separator())
 
 	phone = _add_field(tr("ui.login.phone"), "13900000000")
-	password = _add_secret_field(tr("ui.login.password"), "abc12345")
+	var password_field := _add_password_field(
+		self,
+		tr("ui.login.password"),
+		"abc12345",
+		"PasswordRevealButton"
+	)
+	password = password_field.edit
+	password_reveal = password_field.reveal_button
 
 	register_form = UIControls.column("space-md-plus")
 	register_form.name = "RegisterFields"
 	register_form.visible = false
 	add_child(register_form)
-	confirm_password = _add_secret_field_to(
-		register_form, tr("ui.login.confirm_password"), "abc12345"
+	var confirm_field := _add_password_field(
+		register_form,
+		tr("ui.login.confirm_password"),
+		"abc12345",
+		"ConfirmPasswordRevealButton"
 	)
+	confirm_password = confirm_field.edit
+	confirm_password_reveal = confirm_field.reveal_button
 	display_name = _add_field_to(register_form, tr("ui.login.display_name"), tr("ui.login.default_display_name"))
 	register_form.add_child(
 		UIControls.label(tr("ui.login.password_rule"), UITheme.font_size("font-body-sm"))
@@ -104,8 +118,6 @@ func set_register_mode(register: bool) -> void:
 	if _register_mode == register and _tabs_row != null:
 		return
 	_register_mode = register
-	if password != null:
-		password.get_parent().visible = not register
 	if register_form != null:
 		register_form.visible = register
 	if login_button != null:
@@ -160,16 +172,12 @@ func _add_field(title: String, value: String) -> LineEdit:
 	return field.edit
 
 
-func _add_secret_field(title: String, value: String) -> LineEdit:
-	var field := FormField.new(title, value, true)
-	add_child(field)
-	return field.edit
-
-
-func _add_secret_field_to(parent: VBoxContainer, title: String, value: String) -> LineEdit:
-	var field := FormField.new(title, value, true)
+func _add_password_field(
+	parent: VBoxContainer, title: String, value: String, reveal_name: String
+) -> PasswordField:
+	var field := PasswordField.new(title, value, reveal_name)
 	parent.add_child(field)
-	return field.edit
+	return field
 
 
 ## 昵称被占用或非法时展开：玩家输入新名字，用同一票据重发认证。

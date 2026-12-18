@@ -3224,8 +3224,10 @@ ui.login.display_name,显示名
 ui.login.mode.login,登录
 ui.login.mode.register,注册
 ui.login.password,密码
+ui.login.password_hide,隐藏
 ui.login.password_mismatch,两次输入的密码不一致
 ui.login.password_rule,密码需为 8–32 位，且同时包含字母和数字
+ui.login.password_show,显示
 ui.login.phone,手机号
 ui.login.register_submit,注册并登录
 ui.login.steam.authenticating,正在校验 Steam 身份…
