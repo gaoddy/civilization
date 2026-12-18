@@ -223,7 +223,23 @@ fn supervisor_lock_rejects_second_instance() {
     let second = supervisor::acquire_lock(&paths);
     assert!(second.is_err(), "第二次加锁应被拒绝");
     drop(first);
-    supervisor::acquire_lock(&paths).expect("释放后可再次加锁");
+    // 同进程其它测试并发 fork/exec 子进程时会短暂继承已关闭的锁 fd（CLOEXEC 在 exec 才生效），
+    // 给内核留出释放窗口后再断言可重新加锁。
+    let mut last_error = None;
+    for _ in 0..50 {
+        match supervisor::acquire_lock(&paths) {
+            Ok(file) => {
+                last_error = None;
+                drop(file);
+                break;
+            }
+            Err(error) => {
+                last_error = Some(error);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+    assert!(last_error.is_none(), "释放后可再次加锁: {last_error:?}");
 }
 
 #[tokio::test]
