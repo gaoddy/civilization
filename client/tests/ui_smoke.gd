@@ -126,7 +126,7 @@ func _check_combat_detail(instance: Node) -> void:
 		await _hover(instance, card, card.size / 2)
 		_expect(detail.is_visible_in_tree(), "战斗卡 %s 悬停应显示详情面板" % card.name)
 		_expect(detail.mouse_filter == Control.MOUSE_FILTER_IGNORE, "详情面板不应拦截鼠标")
-		var expected_skill := CardDB.display_text("bruce-lee" if row == own_row else "aristotle")
+		var expected_skill := CardDB.display_text("confucius" if row == own_row else "aristotle")
 		_expect(
 			_node_text(detail).contains(expected_skill),
 			"战斗卡 %s 的详情应显示介绍" % card.name,
@@ -161,7 +161,7 @@ func _check_detail_without_stats() -> void:
 			"缺少 stats 时应显示当前攻防：%s" % text,
 		)
 		_expect(
-			text.contains(CardDB.display_text("bruce-lee")),
+			text.contains(CardDB.display_text("confucius")),
 			"缺少 stats 时仍应显示介绍：%s" % text,
 		)
 		for absent: Variant in [
@@ -1204,7 +1204,7 @@ func _check_game_layout() -> void:
 	if layout_detail != null and board_minion != null:
 		await _hover(instance, board_minion, board_minion.size / 2)
 		_expect(
-			_node_text(layout_detail).contains(CardDB.display_text("bruce-lee")),
+			_node_text(layout_detail).contains(CardDB.display_text("confucius")),
 			"棋盘随从详情应显示介绍",
 		)
 		await _push_motion(instance, Vector2(-40, -40))
@@ -2211,7 +2211,7 @@ func _check_sfx_combat() -> void:
 	instance._process(0.32)
 	_expect(Sfx.count_cue(Sfx.CUE_CARD_ATTACK) == 1, "攻击动作应播一次攻击音效")
 	_expect(
-		_sfx_card_id(Sfx.CUE_CARD_ATTACK) == "bruce-lee",
+		_sfx_card_id(Sfx.CUE_CARD_ATTACK) == "confucius",
 		"攻击音效应挂到攻方卡牌",
 	)
 	instance._process(0.32)
@@ -4694,7 +4694,7 @@ func _check_result() -> void:
 		"combatLosses": 2,
 		"heroPowerUses": 5,
 		"board": [
-			{"cardId": "bruce-lee", "golden": true, "attack": 7, "health": 8},
+			{"cardId": "confucius", "golden": true, "attack": 7, "health": 8},
 			{"cardId": "aristotle", "golden": false, "attack": 3, "health": 4},
 		],
 	}

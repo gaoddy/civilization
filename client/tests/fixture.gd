@@ -151,7 +151,7 @@ static func game_view() -> Dictionary:
 	var view := view()
 
 	view["self"]["board"] = [
-		_minion(0, "mi_0", "bruce-lee", 3, 4, ["battlecry"]),
+		_minion(0, "mi_0", "confucius", 3, 4, ["battlecry"]),
 		_minion(1, "mi_1", "airplane", 4, 5, ["divine_shield"]),
 		_minion(2, "mi_2", "termite", 5, 3, ["contagion"]),
 		_minion(3, "mi_3", "black-death", 2, 7, []),
@@ -208,7 +208,7 @@ static func game_view() -> Dictionary:
 static func combat_result() -> Dictionary:
 	return {
 		"ownBoard": [
-			_minion(0, "mi_0", "bruce-lee", 7, 6, ["battlecry"]),
+			_minion(0, "mi_0", "confucius", 7, 6, ["battlecry"]),
 			_minion(1, "mi_1", "airplane", 8, 7, ["divine_shield"]),
 			_minion(2, "mi_2", "termite", 9, 5, ["contagion"]),
 		],
@@ -255,7 +255,7 @@ static func combat_result() -> Dictionary:
 static func combat_result_wipe() -> Dictionary:
 	return {
 		"ownBoard": [
-			_minion(0, "mi_0", "bruce-lee", 7, 6, []),
+			_minion(0, "mi_0", "confucius", 7, 6, []),
 		],
 		"opponentBoard": [
 			_minion(0, "mo_0", "aristotle", 6, 8, []),
@@ -277,7 +277,7 @@ static func combat_result_wipe() -> Dictionary:
 static func combat_result_with_reborn() -> Dictionary:
 	return {
 		"ownBoard": [
-			_minion(0, "mi_0", "bruce-lee", 7, 6, []),
+			_minion(0, "mi_0", "confucius", 7, 6, []),
 			_minion(1, "mi_1", "airplane", 8, 7, []),
 		],
 		"opponentBoard": [],
