@@ -129,7 +129,7 @@ train-full-game: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/full-game/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),3000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) --shaping $(or $(SHAPING),enhanced) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),3000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) $(if $(SHAPING),--shaping $(SHAPING),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，
@@ -187,7 +187,7 @@ ai-value-diagnostic:
 	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- value-diagnostic --dir $(or $(DIR),$(CURDIR)/output/models/full-game) --out $(or $(OUT),$(CURDIR)/output/value-diagnostic.json) --seeds $(or $(SEEDS),200) $(AI_ANCHOR_FLAGS)$(if $(THREADS),--threads $(THREADS),)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # 房间服务复核：在 `GameTask` 真实驱动路径上复测八人完整对局权重。
-# 口径与 `ai-eval` 对齐（1 学习者 + 7 启发式锚点、学习者座位轮换、贪心解码）；
+# 口径与 `ai-eval` 对齐（默认 3 学习者 + 5 启发式锚点、学习者座位轮换、贪心解码；`LEARNERS=1` 复现旧口径）；
 # 报告写 output/logs/<分支>/room_review.json。权重目录默认服务缺省 BOT_MODEL_DIR。
 # `ANCHORS=offline` 把锚点限制成 `ai-eval` 的候选口径（意图不在候选内即结束回合），
 # 用于与 `ai-eval` 基线逐项对比；默认 `full`，锚点按线上真实强度下棋。
@@ -202,7 +202,7 @@ room-review:
 		REVIEW_THREADS=$(or $(THREADS),0) REVIEW_ANCHORS=$(or $(ANCHORS),full) \
 		REVIEW_SEARCH=$(or $(DECODE),off) REVIEW_TOP_K=$(or $(TOP_K),2) \
 		REVIEW_SIMS=$(or $(SIMS),64) REVIEW_END_TURN_PENALTY=$(or $(END_TURN_PENALTY),0) \
-		REVIEW_DETERMINISM_SEEDS=$(or $(DETERMINISM_SEEDS),5) REVIEW_OUT=$(ROOM_REVIEW_LOG) \
+		REVIEW_DETERMINISM_SEEDS=$(or $(DETERMINISM_SEEDS),5) REVIEW_LEARNERS=$(or $(LEARNERS),3) REVIEW_OUT=$(ROOM_REVIEW_LOG) \
 		cargo test --release -p room-service --test room_review -- --ignored --nocapture
 
 # 行为克隆：用教师演示热启动，产出的 `deploy.safetensors` 作为 RECRUIT 的 `--board-value`。

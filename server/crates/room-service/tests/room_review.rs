@@ -1,9 +1,9 @@
 //! 房间服务复核：在 `GameTask` 真实驱动路径上复测训练产物。
 //!
-//! 口径与 `make ai-eval` 对齐：每局 1 个学习者座位 + 7 个启发式锚点，学习者座位
+//! 口径与 `make ai-eval` 对齐：每局默认 3 个学习者座位 + 5 个启发式锚点，学习者座位
 //! 按局轮换，贪心解码，评测种子从 `REVIEW_SEED_BASE`（默认 `1_000_000`）起，与训练
 //! 种子池不相交。输出平均名次、名次优势、吃鸡率、前四率、学习者决策数与延迟分位，
-//! 并在前若干种子上重跑对局校验确定性。
+//! 并在前若干种子上重跑对局校验确定性。`REVIEW_LEARNERS=1` 复现历史的「1 学习者 + 7 锚点」。
 //!
 //! 锚点默认按线上真实强度下棋（意图被拒会重规划）。`REVIEW_ANCHORS=offline`
 //! 把锚点限制成 `ai-eval` 的候选口径（`heuristic_choice`）：意图映射不进候选
@@ -46,6 +46,16 @@ const MAX_TURNS: usize = 40;
 /// 单个学习者每回合的决策上限。正常回合十几次决策就结束；超过上限说明策略在
 /// 状态间打转，记一次 `decision_cap_hits` 并交回启发式收尾，避免复核卡死。
 const MAX_LEARNER_DECISIONS_PER_TURN: u32 = 200;
+
+/// 默认每局学习者座位数；与 `ai-eval` 的 `--learners` 默认一致。
+const DEFAULT_REVIEW_LEARNERS: usize = 3;
+
+/// 本局的学习者座位：按种子下标在 8 个座位里轮换 `learners` 个。
+fn learner_seats(index: u64, learners: usize) -> Vec<Seat> {
+    (0..learners)
+        .map(|offset| ((index as usize + offset) % 8) as Seat)
+        .collect()
+}
 
 fn catalog() -> Catalog {
     Catalog::from_json(
@@ -161,15 +171,15 @@ impl LearnerStats {
 
 /// 学习者走神经策略、其余座位走启发式；按座位分派。
 struct DispatchPolicy {
-    learner_seat: Seat,
+    learners: Vec<Seat>,
     neural: Arc<NeuralPolicy>,
     heuristic: HeuristicPolicy,
     stats: Arc<LearnerStats>,
-    /// 当前回合与学习者本回合已决策次数；`GameTask` 单线程驱动。
-    turn_state: Mutex<TurnState>,
+    /// 每个学习者座位的回合与本回合已决策次数；`GameTask` 单线程驱动。
+    turn_state: Mutex<[TurnState; 8]>,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 struct TurnState {
     turn: u8,
     decisions_this_turn: u32,
@@ -204,7 +214,7 @@ impl Policy for DispatchPolicy {
         blocked: &[Intent],
         context: &DecisionContext<'_>,
     ) -> Option<Intent> {
-        if seat != self.learner_seat {
+        if !self.learners.contains(&seat) {
             // 诊断开关：`REVIEW_ANCHORS=offline` 时按 `ai-eval` 的
             // `heuristic_choice` 口径约束锚点——启发式意图必须落在候选集合内，
             // 否则回退 `End`（没有 `End` 候选时取第一个候选）。用于定位线上与
@@ -216,22 +226,27 @@ impl Policy for DispatchPolicy {
                 .heuristic
                 .plan_with_context(state, seat, engine, blocked, context);
         }
-        let mut turn_state = self.turn_state.lock().expect("回合状态锁");
-        if state.turn != turn_state.turn {
-            turn_state.turn = state.turn;
-            turn_state.decisions_this_turn = 0;
+        let index = usize::from(seat);
+        {
+            let mut states = self.turn_state.lock().expect("回合状态锁");
+            if state.turn != states[index].turn {
+                states[index] = TurnState {
+                    turn: state.turn,
+                    decisions_this_turn: 0,
+                };
+            }
         }
-        drop(turn_state);
         if !blocked.is_empty() {
             *self.stats.replans.lock().expect("重规划计数锁") += 1;
         }
-        let mut turn_state = self.turn_state.lock().expect("回合状态锁");
-        if turn_state.decisions_this_turn >= MAX_LEARNER_DECISIONS_PER_TURN {
-            self.stats.cap_hit();
-            return None;
+        {
+            let mut states = self.turn_state.lock().expect("回合状态锁");
+            if states[index].decisions_this_turn >= MAX_LEARNER_DECISIONS_PER_TURN {
+                self.stats.cap_hit();
+                return None;
+            }
+            states[index].decisions_this_turn += 1;
         }
-        turn_state.decisions_this_turn += 1;
-        drop(turn_state);
         let started = Instant::now();
         let intent = self
             .neural
@@ -253,7 +268,7 @@ impl Policy for DispatchPolicy {
         engine: &Engine,
         candidates: &[String],
     ) -> Option<String> {
-        if seat != self.learner_seat {
+        if !self.learners.contains(&seat) {
             return None;
         }
         let picked = self.neural.pick_hero(state, seat, engine, candidates)?;
@@ -289,9 +304,9 @@ fn offline_anchor_intent(
     }
 }
 
-/// 对局结果。
+/// 对局结果：各学习者座位的名次与终局排名（按玩家 id）。
 struct GameOutcome {
-    placement: Option<u8>,
+    placements: Vec<Option<u8>>,
     ranking: Option<Vec<String>>,
 }
 
@@ -315,7 +330,7 @@ fn play_combat(task: &mut GameTask) -> Vec<SeatUpdate> {
 /// 跑完一局，返回学习者名次与终局排名（按玩家 id）。
 fn run_game(
     seed: u64,
-    learner_seat: Seat,
+    learners: Vec<Seat>,
     neural: &Arc<NeuralPolicy>,
     stats: &Arc<LearnerStats>,
     catalog: &Catalog,
@@ -337,11 +352,11 @@ fn run_game(
     .expect("选英雄阶段应能构造")
     .with_room_id("room_review");
     task.set_policy(Box::new(DispatchPolicy {
-        learner_seat,
+        learners: learners.clone(),
         neural: neural.clone(),
         heuristic: HeuristicPolicy,
         stats: stats.clone(),
-        turn_state: Mutex::new(TurnState::default()),
+        turn_state: Mutex::new([TurnState::default(); 8]),
     }));
 
     assert_eq!(task.stage(), GameStage::HeroPick);
@@ -353,42 +368,47 @@ fn run_game(
         "机器人应在选英雄超时后开局"
     );
     if let Some(payload) = game_over(&updates) {
-        return finish(payload, learner_seat);
+        return finish(payload, &learners);
     }
 
     // 开局后的首回合招募：不推进时钟，让 `drive_bots` 完成第 1 回合决策；
     // 之后每轮「推进到招募截止 → 进入战斗 → 回报战斗」。
     let updates = task.tick();
     if let Some(payload) = game_over(&updates) {
-        return finish(payload, learner_seat);
+        return finish(payload, &learners);
     }
 
     for _ in 0..MAX_TURNS {
         clock.advance(150_000);
         let updates = task.tick();
         if let Some(payload) = game_over(&updates) {
-            return finish(payload, learner_seat);
+            return finish(payload, &learners);
         }
         let updates = play_combat(&mut task);
         if let Some(payload) = game_over(&updates) {
-            return finish(payload, learner_seat);
+            return finish(payload, &learners);
         }
     }
     GameOutcome {
-        placement: None,
+        placements: vec![None; learners.len()],
         ranking: None,
     }
 }
 
-fn finish(payload: protocol::server::GameOver, learner_seat: Seat) -> GameOutcome {
-    let learner_id = format!("p{learner_seat}");
-    let placement = payload
-        .ranking
+fn finish(payload: protocol::server::GameOver, learners: &[Seat]) -> GameOutcome {
+    let placements = learners
         .iter()
-        .find(|item| item.player_id == learner_id)
-        .map(|item| u8::try_from(item.place.get()).unwrap_or(u8::MAX));
+        .map(|seat| {
+            let learner_id = format!("p{seat}");
+            payload
+                .ranking
+                .iter()
+                .find(|item| item.player_id == learner_id)
+                .map(|item| u8::try_from(item.place.get()).unwrap_or(u8::MAX))
+        })
+        .collect();
     GameOutcome {
-        placement,
+        placements,
         ranking: Some(
             payload
                 .ranking
@@ -427,6 +447,9 @@ fn room_review_runs_learner_against_heuristic() {
     );
     let seeds = env_u64("REVIEW_SEEDS", 200);
     let seed_base = env_u64("REVIEW_SEED_BASE", 1_000_000);
+    let learners = usize::try_from(env_u64("REVIEW_LEARNERS", DEFAULT_REVIEW_LEARNERS as u64))
+        .unwrap_or(DEFAULT_REVIEW_LEARNERS)
+        .clamp(1, 8);
     let determinism_seeds = env_u64("REVIEW_DETERMINISM_SEEDS", 5);
     let threads = thread_count(seeds);
 
@@ -442,19 +465,24 @@ fn room_review_runs_learner_against_heuristic() {
                     if index >= seeds {
                         break;
                     }
-                    let learner_seat = (index % 8) as Seat;
-                    let outcome =
-                        run_game(seed_base + index, learner_seat, &neural, &stats, &catalog);
+                    let outcome = run_game(
+                        seed_base + index,
+                        learner_seats(index, learners),
+                        &neural,
+                        &stats,
+                        &catalog,
+                    );
                     outcomes.lock().expect("结果锁")[index as usize] = Some(outcome);
                 }
             });
         }
     });
     let mut placements = Vec::new();
-    let mut per_seed: Vec<Option<u8>> = Vec::with_capacity(seeds as usize);
+    let mut per_seed: Vec<Option<f64>> = Vec::with_capacity(seeds as usize);
     let mut advantages = Vec::new();
     let mut rankings: Vec<Vec<String>> = Vec::new();
     let mut truncated = 0u64;
+    let anchors = (8 - learners).max(1) as f64;
 
     for outcome in outcomes
         .into_inner()
@@ -462,15 +490,17 @@ fn room_review_runs_learner_against_heuristic() {
         .into_iter()
         .map(|outcome| outcome.expect("每局都应完成"))
     {
-        per_seed.push(outcome.placement);
-        match outcome.placement {
-            Some(placement) => {
-                let own = f64::from(placement);
-                placements.push(own);
-                // 八个座位名次和恒为 36；锚点平均名次 = (36 - 学习者名次) / 7。
-                advantages.push((36.0 - 8.0 * own) / 7.0);
-            }
-            None => truncated += 1,
+        let finished: Vec<u8> = outcome.placements.iter().filter_map(|seat| *seat).collect();
+        if finished.len() < outcome.placements.len() {
+            truncated += 1;
+            per_seed.push(None);
+        } else {
+            // 该局学习者座位名次均值；锚点平均名次 = (36 − 学习者名次和) / 锚点座位数。
+            let own: f64 =
+                finished.iter().map(|place| f64::from(*place)).sum::<f64>() / finished.len() as f64;
+            per_seed.push(Some(own));
+            placements.extend(finished.iter().map(|place| f64::from(*place)));
+            advantages.push((36.0 - 8.0 * own) / anchors);
         }
         if let Some(ranking) = outcome.ranking {
             rankings.push(ranking);
@@ -480,10 +510,9 @@ fn room_review_runs_learner_against_heuristic() {
     let mut deterministic = true;
     let mut determinism_mismatches = 0u64;
     for index in 0..determinism_seeds.min(seeds) {
-        let learner_seat = (index % 8) as Seat;
         let replay = run_game(
             seed_base + index,
-            learner_seat,
+            learner_seats(index, learners),
             &neural,
             &Arc::new(LearnerStats::default()),
             &catalog,
@@ -511,6 +540,7 @@ fn room_review_runs_learner_against_heuristic() {
     let ci95 = 1.96 * variance.sqrt() / (placements.len().max(1) as f64).sqrt();
     let top4 = placements.iter().filter(|value| **value <= 4.0).count();
     let wins = placements.iter().filter(|value| **value == 1.0).count();
+    let seat_count = placements.len().max(1) as f64;
 
     let mut latency = stats.latency_us.lock().expect("延迟锁").clone();
     latency.sort_unstable();
@@ -525,13 +555,15 @@ fn room_review_runs_learner_against_heuristic() {
         "seeds": seeds,
         "seed_base": seed_base,
         "threads": threads,
-        "games_finished": placements.len(),
+        "learners": learners,
+        "games_finished": per_seed.iter().filter(|value| value.is_some()).count(),
         "truncated": truncated,
+        "learner_seats_counted": placements.len(),
         "mean_placement": mean_placement,
         "placement_ci95": ci95,
         "mean_advantage": mean(&advantages),
-        "top4_rate": top4 as f64 / placements.len().max(1) as f64,
-        "win_rate": wins as f64 / placements.len().max(1) as f64,
+        "top4_rate": top4 as f64 / seat_count,
+        "win_rate": wins as f64 / seat_count,
         "placements": per_seed,
         "decisions": decisions,
         "decision_cap_hits": cap_hits,
@@ -557,4 +589,20 @@ fn room_review_runs_learner_against_heuristic() {
     }
     assert_eq!(truncated, 0, "不应出现截断对局");
     assert!(deterministic, "同种子同策略必须得到同一终局排名");
+}
+
+/// 学习者座位按种子下标轮换：8 局里每个座位各当 `learners` 次学习者。
+#[test]
+fn review_learner_seats_rotate_every_seat() {
+    let mut counts = [0usize; 8];
+    for index in 0..8u64 {
+        let seats = learner_seats(index, DEFAULT_REVIEW_LEARNERS);
+        assert_eq!(seats.len(), DEFAULT_REVIEW_LEARNERS);
+        for seat in &seats {
+            counts[usize::from(*seat)] += 1;
+        }
+    }
+    assert_eq!(counts, [DEFAULT_REVIEW_LEARNERS; 8]);
+    assert_eq!(learner_seats(6, 3), vec![6, 7, 0]);
+    assert_eq!(learner_seats(7, 1), vec![7]);
 }

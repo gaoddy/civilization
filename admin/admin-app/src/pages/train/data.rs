@@ -477,7 +477,8 @@ pub struct Form {
     ablate_features: bool,
     resume_mode: ResumeMode,
     /// 完整对局势函数塑形口径。
-    shaping: ShapingMode,
+    /// 已选势函数；每个 `current` 座位各用一个，默认全选。
+    shaping: Vec<ShapingMode>,
     /// 单座位构筑 combat 奖励塑形口径。
     reward_shape: RewardShapeMode,
     /// 单座位构筑英雄抽样口径。
@@ -515,7 +516,7 @@ impl Default for Form {
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
-            shaping: ShapingMode::Enhanced,
+            shaping: ShapingMode::ALL.to_vec(),
             reward_shape: RewardShapeMode::Binary,
             hero_mode: HeroMode::Uniform,
             stages: [true; 10],
@@ -586,8 +587,16 @@ impl Form {
         self.help_open
     }
 
-    pub fn shaping(&self) -> ShapingMode {
-        self.shaping
+    /// 已选势函数，按 [`ShapingMode::ALL`] 的顺序。
+    pub fn shapings(&self) -> Vec<ShapingMode> {
+        ShapingMode::ALL
+            .into_iter()
+            .filter(|mode| self.shaping.contains(mode))
+            .collect()
+    }
+
+    pub fn shaping_selected(&self, mode: ShapingMode) -> bool {
+        self.shaping.contains(&mode)
     }
 
     pub fn reward_shape(&self) -> RewardShapeMode {
@@ -695,8 +704,15 @@ impl TrainData {
         self.form.help_open = !self.form.help_open;
     }
 
-    pub fn set_shaping(&mut self, shaping: ShapingMode) {
-        self.form.shaping = shaping;
+    /// 切换一个势函数；至少保留一个，全不选时忽略本次操作。
+    pub fn toggle_shaping(&mut self, mode: ShapingMode) {
+        if self.form.shaping.contains(&mode) {
+            if self.form.shaping.len() > 1 {
+                self.form.shaping.retain(|selected| *selected != mode);
+            }
+        } else {
+            self.form.shaping.push(mode);
+        }
     }
 
     pub fn set_reward_shape(&mut self, shape: RewardShapeMode) {
@@ -826,7 +842,12 @@ impl TrainData {
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
-            "shaping": self.form.shaping.as_str(),
+            "shaping": self
+                .form
+                .shapings()
+                .iter()
+                .map(|mode| mode.as_str())
+                .collect::<Vec<_>>(),
             "reuse": Value::Object(reuse),
             "stages": stages,
         })
@@ -856,8 +877,8 @@ pub enum Action {
     SelectReuse(&'static str, Option<String>),
     /// 特征消融开关。
     SetAblate(bool),
-    /// 势函数塑形口径。
-    SetShaping(ShapingMode),
+    /// 势函数多选：勾选或取消一个。
+    ToggleShaping(ShapingMode),
     /// 单座位构筑 combat 奖励塑形口径。
     SetRewardShape(RewardShapeMode),
     /// 单座位构筑英雄抽样口径。
@@ -886,7 +907,7 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         Action::SetStages(picks) => state.train_mut().set_stages(picks),
         Action::SelectReuse(key, path) => state.train_mut().select_reuse(key, path),
         Action::SetAblate(enabled) => state.train_mut().set_ablate(enabled),
-        Action::SetShaping(shaping) => state.train_mut().set_shaping(shaping),
+        Action::ToggleShaping(shaping) => state.train_mut().toggle_shaping(shaping),
         Action::SetRewardShape(shape) => state.train_mut().set_reward_shape(shape),
         Action::SetHeroMode(mode) => state.train_mut().set_hero_mode(mode),
         Action::SetResumeMode(mode) => state.train_mut().set_resume_mode(mode),
@@ -1011,7 +1032,10 @@ mod tests {
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
-        assert_eq!(body["shaping"], "enhanced");
+        assert_eq!(
+            body["shaping"],
+            serde_json::json!(["rule", "enhanced", "learned"])
+        );
         assert_eq!(body["reuse"], serde_json::json!({}));
         assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
         assert_eq!(body["stages"][0], "board-pairs");
@@ -1019,10 +1043,23 @@ mod tests {
     }
 
     #[test]
-    fn form_body_sends_selected_shaping() {
+    fn form_body_sends_selected_shapings() {
         let mut train = train();
-        train.set_shaping(ShapingMode::Enhanced);
-        assert_eq!(train.form_body()["shaping"], "enhanced");
+        train.toggle_shaping(ShapingMode::Rule);
+        train.toggle_shaping(ShapingMode::Learned);
+        assert_eq!(
+            train.form_body()["shaping"],
+            serde_json::json!(["enhanced"])
+        );
+        // 全不选时保留最后一个，势函数列表不能为空。
+        train.toggle_shaping(ShapingMode::Enhanced);
+        train.toggle_shaping(ShapingMode::Enhanced);
+        assert_eq!(
+            train.form_body()["shaping"],
+            serde_json::json!(["enhanced"])
+        );
+        assert!(train.form().shaping_selected(ShapingMode::Enhanced));
+        assert!(!train.form().shaping_selected(ShapingMode::Rule));
     }
 
     #[test]

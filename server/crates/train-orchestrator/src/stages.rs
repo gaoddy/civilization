@@ -1101,6 +1101,7 @@ pub fn stage_action(
     let layout = Layout::new(paths, meta)?;
     let params = &meta.params;
     let seat_strategy_specs = crate::model::parse_seat_strategies(&params.seat_strategies)?;
+    let shaping = crate::model::parse_shapings(&params.shaping)?;
     let mut common = Vec::new();
     if params.ablate_features {
         common.push("--ablate-features".to_string());
@@ -1251,7 +1252,7 @@ pub fn stage_action(
                 "--detail-out".into(),
                 string(&layout.new_full_game.join("train-games.jsonl")),
                 "--shaping".into(),
-                params.shaping.as_str().to_string(),
+                shaping.clone(),
             ];
             for spec in &seat_strategy_specs {
                 args.push("--seat-strategy".into());
@@ -1564,9 +1565,9 @@ mod tests {
             .windows(2)
             .find(|pair| pair[0] == "--shaping")
             .map(|pair| pair[1].clone());
-        assert_eq!(shaping.as_deref(), Some("enhanced"));
+        assert_eq!(shaping.as_deref(), Some("enhanced,rule,learned"));
 
-        meta.params.shaping = crate::model::Shaping::Rule;
+        meta.params.shaping = vec![crate::model::Shaping::Rule];
         let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
         else {
             panic!("full-game 应为进程阶段");
@@ -1576,6 +1577,46 @@ mod tests {
             .find(|pair| pair[0] == "--shaping")
             .map(|pair| pair[1].clone());
         assert_eq!(shaping.as_deref(), Some("rule"));
+
+        meta.params.shaping = vec![];
+        let error =
+            stage_action(&paths, &meta, "full-game", None, false).expect_err("空势函数列表应报错");
+        assert!(error.contains("势函数列表为空"), "{error}");
+    }
+
+    /// 旧 `run-meta.json` 的单个字符串 `shaping` 仍可读，按单元素列表处理。
+    #[test]
+    fn legacy_single_shaping_string_deserializes() {
+        let legacy: RunParams = serde_json::from_value(serde_json::json!({
+            "seed": 3,
+            "shaping": "rule",
+        }))
+        .expect("旧 run-meta 应能读取");
+        assert_eq!(legacy.shaping, vec![crate::model::Shaping::Rule]);
+
+        let current: RunParams = serde_json::from_value(serde_json::json!({
+            "shaping": ["enhanced", "learned"],
+        }))
+        .expect("列表格式应能读取");
+        assert_eq!(
+            current.shaping,
+            vec![
+                crate::model::Shaping::Enhanced,
+                crate::model::Shaping::Learned
+            ]
+        );
+        assert_eq!(
+            crate::model::parse_shapings(&current.shaping).expect("规范化"),
+            "enhanced,learned"
+        );
+        assert_eq!(
+            RunParams::default().shaping,
+            vec![
+                crate::model::Shaping::Enhanced,
+                crate::model::Shaping::Rule,
+                crate::model::Shaping::Learned
+            ]
+        );
     }
 
     #[test]

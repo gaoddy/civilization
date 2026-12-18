@@ -431,12 +431,15 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
             .map(|value| value.to_string())
             .unwrap_or_else(|| "-".to_string())
     };
-    let text = |key: &str| {
-        params
-            .get(key)
-            .and_then(Value::as_str)
-            .unwrap_or("-")
-            .to_string()
+    // 势函数：当前是数组（每个 current 座位一个），旧 run 是单个字符串。
+    let shapings = match params.get("shaping") {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(","),
+        Some(Value::String(single)) => single.clone(),
+        _ => "-".to_string(),
     };
     let anchors = params
         .get("anchors")
@@ -528,8 +531,8 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
             ),
             StageParamPart::new(
                 "shaping",
-                format!("shaping={}", text("shaping")),
-                "势函数塑形口径：rule 规则型 / enhanced 增强规则型 / learned 学习型",
+                format!("shaping={shapings}"),
+                "势函数列表：选中几种就开几个 current 座位，各用一个；rule 规则型 / enhanced 增强规则型 / learned 学习型",
             ),
             StageParamPart::new(
                 "seat_strategy",
@@ -616,7 +619,7 @@ mod tests {
             "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
             "snapshot_eval_seeds": 300, "anchors": ["heuristic", "weak"],
             "seat_strategies": ["0=heuristic"],
-            "shaping": "enhanced", "ablate_features": true
+            "shaping": ["enhanced", "rule", "learned"], "ablate_features": true
         });
         assert_eq!(
             summary("board-pairs", &params),
@@ -624,7 +627,7 @@ mod tests {
         );
         assert_eq!(
             summary("full-game", &params),
-            "episodes=3000 · batch=8 · shaping=enhanced · seat_strategy=0=heuristic · seed=3 · ablate=on"
+            "episodes=3000 · batch=8 · shaping=enhanced,rule,learned · seat_strategy=0=heuristic · seed=3 · ablate=on"
         );
         assert_eq!(
             summary("eval", &params),
@@ -640,7 +643,7 @@ mod tests {
             "games": 8000, "seed": 3, "demo_episodes": 1000, "demo_shard_episodes": 250,
             "behavior_cloning_epochs": 20, "episodes": 5000, "full_game_episodes": 3000,
             "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
-            "snapshot_eval_seeds": 300, "anchors": ["heuristic"], "shaping": "rule",
+            "snapshot_eval_seeds": 300, "anchors": ["heuristic"], "shaping": "rule",  // 旧 run 的单字符串
             "ablate_features": false
         });
         for stage in [

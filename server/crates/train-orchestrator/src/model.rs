@@ -242,9 +242,14 @@ pub struct RunParams {
     /// 按阶段复用已有 run 的产物；缺省全部重新生成。
     #[serde(default)]
     pub reuse: ReuseParams,
-    /// 完整对局 PPO 的势函数塑形口径；缺省 `enhanced`。
-    #[serde(default)]
-    pub shaping: Shaping,
+    /// 势函数列表：每个 `current` 座位各用一个；与 `ai-train --shaping` 取值一致。
+    ///
+    /// 旧 `run-meta.json` 写的是单个字符串，读取时按单元素列表处理。
+    #[serde(
+        default = "default_shapings",
+        deserialize_with = "deserialize_shapings"
+    )]
+    pub shaping: Vec<Shaping>,
     /// 本次要执行的阶段 key；`None` 表示旧 run 未记录选择，按复用字段推导。
     ///
     /// 数组只表达集合，执行顺序固定按 `STAGE_KEYS`；执行与复用互斥。
@@ -318,6 +323,39 @@ fn default_anchors() -> Vec<String> {
 fn default_snapshot_eval_seeds() -> u32 {
     300
 }
+/// 默认势函数列表：与 `ai-train` 内置默认一致，每个 `current` 座位各用一个。
+fn default_shapings() -> Vec<Shaping> {
+    vec![Shaping::Enhanced, Shaping::Rule, Shaping::Learned]
+}
+
+/// 读取势函数列表：接受数组（当前格式）与单个字符串（旧 `run-meta.json`）。
+fn deserialize_shapings<'de, D>(deserializer: D) -> Result<Vec<Shaping>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(Shaping),
+        Many(Vec<Shaping>),
+    }
+    Ok(match OneOrMany::deserialize(deserializer)? {
+        OneOrMany::One(shaping) => vec![shaping],
+        OneOrMany::Many(shapings) => shapings,
+    })
+}
+
+/// 势函数列表的校验与规范化：空列表报错；返回可透传给 `ai-train --shaping` 的逗号分隔串。
+pub fn parse_shapings(shapings: &[Shaping]) -> Result<String, String> {
+    if shapings.is_empty() {
+        return Err("势函数列表为空：至少需要一个势函数".to_string());
+    }
+    Ok(shapings
+        .iter()
+        .map(|shaping| shaping.as_str())
+        .collect::<Vec<_>>()
+        .join(","))
+}
 
 impl Default for RunParams {
     fn default() -> Self {
@@ -346,7 +384,7 @@ impl Default for RunParams {
             ablate_features: false,
             resume_mode: ResumeMode::default(),
             reuse: ReuseParams::default(),
-            shaping: Shaping::default(),
+            shaping: default_shapings(),
             stages: default_stages(),
         }
     }

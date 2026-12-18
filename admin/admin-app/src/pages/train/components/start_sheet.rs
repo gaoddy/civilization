@@ -493,25 +493,42 @@ fn chip_row(t: &RattuneTokens, state: &AppState, kind: ChipKind) -> El {
 }
 
 fn shaping_help(state: &AppState) -> String {
-    let shaping = state.train().form().shaping();
+    let form = state.train().form();
+    let selected = form.shapings();
+    let detail = ShapingMode::ALL
+        .into_iter()
+        .map(|mode| {
+            let mark = if selected.contains(&mode) {
+                "✓"
+            } else {
+                "✗"
+            };
+            format!("{mark} {}：{}", mode.label(), mode.description())
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
     format!(
-        "完整对局 PPO 势函数塑形口径（--shaping {}）：{}",
-        shaping.as_str(),
-        shaping.description()
+        "完整对局 PPO 势函数（--shaping {}）：选中几种就开几个 current 座位，各用一个；至少选一种。{detail}",
+        selected
+            .iter()
+            .map(|mode| mode.as_str())
+            .collect::<Vec<_>>()
+            .join(",")
     )
 }
 
 fn shaping_chips(t: &RattuneTokens, state: &AppState) -> El {
-    let current = state.train().form().shaping();
+    let form = state.train().form();
     hstack()
         .gap(t.space.sm)
         .children(ShapingMode::ALL.into_iter().map(|mode| {
+            let selected = form.shaping_selected(mode);
             controls::chip(
                 mode.label(),
-                current == mode,
+                selected,
                 false,
                 move |host: &mut RattuneAppHost<AppState>| {
-                    dispatch(host, Action::SetShaping(mode));
+                    dispatch(host, Action::ToggleShaping(mode));
                 },
             )
         }))

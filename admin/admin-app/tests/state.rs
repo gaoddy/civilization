@@ -73,7 +73,10 @@ fn preset_keeps_the_seed_and_run_id() {
     assert_eq!(body["games"], 4000);
     assert_eq!(body["run_id"], "s16");
     assert_eq!(body["seed"], 0, "预设不动种子");
-    assert_eq!(body["shaping"], "enhanced");
+    assert_eq!(
+        body["shaping"],
+        serde_json::json!(["rule", "enhanced", "learned"])
+    );
 }
 
 #[test]

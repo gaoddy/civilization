@@ -66,7 +66,7 @@ fn params() -> RunParams {
         ablate_features: false,
         resume_mode: ResumeMode::default(),
         reuse: Default::default(),
-        shaping: train_orchestrator::model::Shaping::default(),
+        shaping: vec![train_orchestrator::model::Shaping::default()],
         stages: Some(train_orchestrator::model::all_stages()),
     }
 }
