@@ -440,6 +440,28 @@ func login_token(token: String) -> void:
 	Net.send(Protocol.MSG_AUTH_REQUEST, {"token": token})
 
 
+## 手机号 + 密码登录。
+func login_password(phone: String, password: String) -> void:
+	Net.send(
+		Protocol.MSG_AUTH_REQUEST,
+		{"phone": phone.strip_edges(), "password": password}
+	)
+
+
+## 手机号 + 密码注册：注册成功服务端直接下发认证结果，无需再次登录。
+func register_account(phone: String, password: String, display_name: String) -> void:
+	var name := display_name.strip_edges()
+	GameStore.display_name = name
+	Net.send(
+		Protocol.MSG_REGISTER_REQUEST,
+		{
+			"phone": phone.strip_edges(),
+			"password": password,
+			"displayName": name,
+		}
+	)
+
+
 ## Steam 登录：票据只在登录时使用，续登与重连仍走令牌。
 ## `override_name` 用于 Steam 首次登录时昵称被占用，玩家在登录页输入新名字后重发；
 ## 非空时优先于 Steam 个人资料名。

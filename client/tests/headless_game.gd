@@ -65,12 +65,14 @@ func _process(delta: float) -> void:
 func _on_connected() -> void:
 	if GameStore.token != "":
 		return
-	var payload := {
-		"phone": "13900000000",
-		"code": "123456",
-		"displayName": GameStore.display_name,
-	}
-	Net.send(Protocol.MSG_AUTH_REQUEST, payload)
+	Net.send(
+		Protocol.MSG_REGISTER_REQUEST,
+		{
+			"phone": "13900000000",
+			"password": "Test12345",
+			"displayName": GameStore.display_name,
+		}
+	)
 
 
 func _on_auth() -> void:

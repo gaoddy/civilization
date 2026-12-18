@@ -1,5 +1,5 @@
 extends Control
-## 登录：开发渠道走手机号 + 开发验证码；Steam 渠道自动取票登录。
+## 登录：开发渠道走手机号 + 密码登录与注册；Steam 渠道自动取票登录。
 ##
 ## 两个渠道共用连接与认证消息，页面只按 `Platform.channel()` 决定展示分支。
 ## 开发渠道登录过且本机令牌有效时跳过登录界面直接续登，令牌失效再回落到登录表单。
@@ -16,6 +16,10 @@ var _steam_persona := ""
 var _local_failed := false
 ## 启动时读取的本机续登令牌；非空表示正在跳过登录界面直接续登。
 var _auto_token := ""
+## 本次提交走注册还是登录；连接建立后按它发送对应消息。
+var _pending_register := false
+## 本地调试自动流程是否已尝试从登录回落到注册。
+var _local_auto_register_tried := false
 
 
 func _ready() -> void:
@@ -61,6 +65,7 @@ func _ensure_panel() -> void:
 	_panel.retry_pressed.connect(_on_retry_pressed)
 	_panel.exit_pressed.connect(_on_exit_pressed)
 	_panel.name_submit_pressed.connect(_on_steam_name_submit)
+	_panel.mode_changed.connect(_on_mode_changed)
 	_center.add_child(_panel)
 
 	_build_language_switch()
@@ -125,18 +130,69 @@ func _begin_token_login() -> void:
 
 
 func _on_login_pressed() -> void:
-	_panel.login_button.disabled = true
+	var register := _panel.is_register_mode()
+	if not _validate_form(register):
+		return
+	_pending_register = register
+	_panel.set_busy(true)
+	_panel.status.text = tr("ui.login.connecting") % Net.default_url()
+	_panel.status.accessibility_name = _panel.status.text
 	if GameStore.session_replaced:
 		# 顶号后连接已被主动停下：先重新拉起连接，由 `connected` 回调继续认证。
 		GameStore.session_replaced = false
 		Net.resume()
-		_panel.status.text = tr("ui.login.connecting") % Net.default_url()
 		return
-	_panel.status.text = tr("ui.login.connecting") % Net.default_url()
 	if Net.is_open():
 		_on_connected()
 	else:
 		Net.connect_to(Net.default_url())
+
+
+func _on_mode_changed(_register: bool) -> void:
+	_pending_register = _register
+
+
+## 提交前本地校验；不通过时停留在当前模式并提示原因，保留已输入内容。
+func _validate_form(register: bool) -> bool:
+	var phone_value := _panel.phone.text.strip_edges()
+	if not LoginPanel.is_valid_phone(phone_value):
+		_show_status(UIWording.error_text(Protocol.ERROR_PHONE_INVALID))
+		return false
+	var password_value := _panel.password.text
+	if not LoginPanel.is_valid_password(password_value):
+		_show_status(UIWording.error_text(Protocol.ERROR_PASSWORD_INVALID))
+		return false
+	if not register:
+		return true
+	if _panel.confirm_password.text != password_value:
+		_show_status(tr("ui.login.password_mismatch"))
+		return false
+	var name_value := _panel.display_name.text.strip_edges()
+	var name_length := name_value.length()
+	if (
+		name_length < LoginPanel.DISPLAY_NAME_MIN_CHARS
+		or name_length > LoginPanel.DISPLAY_NAME_MAX_CHARS
+	):
+		_show_status(UIWording.error_text(Protocol.ERROR_DISPLAY_NAME_INVALID))
+		return false
+	return true
+
+
+func _show_status(text: String) -> void:
+	_panel.status.text = text
+	_panel.status.accessibility_name = text
+
+
+## 按当前模式发送登录或注册消息；手机号与密码由登录表单读取。
+func _send_auth() -> void:
+	var phone_value := _panel.phone.text.strip_edges()
+	var password_value := _panel.password.text
+	_panel.status.text = tr("ui.login.authenticating")
+	_panel.status.accessibility_name = _panel.status.text
+	if _pending_register:
+		GameStore.register_account(phone_value, password_value, _panel.display_name.text)
+	else:
+		GameStore.login_password(phone_value, password_value)
 
 
 ## 调试包：本地服务就绪后用预填的开发账号自动提交登录。
@@ -147,7 +203,7 @@ func _auto_login() -> void:
 	if LocalServer.is_server_ready():
 		_on_login_pressed()
 		return
-	_panel.login_button.disabled = true
+	_panel.set_busy(true)
 	_panel.status.text = tr("ui.login.connecting") % Net.default_url()
 
 
@@ -158,8 +214,8 @@ func _on_local_server_ready() -> void:
 func _on_local_server_failed(reason: String) -> void:
 	_local_failed = true
 	_reveal_panel()
-	_panel.status.text = reason
-	_panel.login_button.disabled = false
+	_panel.set_busy(false)
+	_show_status(reason)
 
 
 ## Steam 自动登录：启动检查 → 取票 → 连接服务端 → 发认证。
@@ -273,16 +329,7 @@ func _on_connected() -> void:
 	if Platform.is_steam():
 		_send_steam_auth()
 		return
-	_panel.status.text = tr("ui.login.authenticating")
-	var payload := {
-		"phone": _panel.phone.text.strip_edges(),
-		"code": _panel.code.text.strip_edges(),
-	}
-	var display_name := _panel.display_name.text.strip_edges()
-	if display_name != "":
-		payload["displayName"] = display_name
-		GameStore.display_name = display_name
-	Net.send(Protocol.MSG_AUTH_REQUEST, payload)
+	_send_auth()
 
 
 func _on_auth_changed() -> void:
@@ -309,11 +356,12 @@ func _show_session_replaced() -> void:
 	if Platform.is_steam():
 		_show_steam_failure(Protocol.ERROR_SESSION_REPLACED)
 		return
-	_panel.status.text = UIWording.error_text(Protocol.ERROR_SESSION_REPLACED)
+	_panel.set_busy(false)
+	var replaced_text := UIWording.error_text(Protocol.ERROR_SESSION_REPLACED)
+	_panel.status.text = replaced_text
 	_panel.status.accessibility_name = UIWording.accessible_text(
-		_panel.status.text, UIWording.error_detail(Protocol.ERROR_SESSION_REPLACED)
+		replaced_text, UIWording.error_detail(Protocol.ERROR_SESSION_REPLACED)
 	)
-	_panel.login_button.disabled = false
 
 
 ## 顶号在登录页生效：用户已在本页时直接刷新提示，不重复切场景。
@@ -333,8 +381,8 @@ func _on_disconnected() -> void:
 	if Platform.is_steam():
 		_show_steam_failure("network")
 		return
-	_panel.status.text = tr("ui.login.disconnected")
-	_panel.login_button.disabled = false
+	_panel.set_busy(false)
+	_show_status(tr("ui.login.disconnected"))
 
 
 func _on_error() -> void:
@@ -363,9 +411,28 @@ func _on_error() -> void:
 			return
 		_show_steam_failure(code)
 		return
+	# 本地调试自动流程：服务端重启后内存账号丢失，首次登录失败自动改用注册。
+	if (
+		LocalServer.enabled
+		and LocalServer.auto_flow
+		and not _pending_register
+		and not _local_auto_register_tried
+		and code == Protocol.ERROR_AUTH_FAILED
+	):
+		_local_auto_register_tried = true
+		_panel.set_register_mode(true)
+		_pending_register = true
+		_send_auth()
+		return
 	_reveal_panel()
-	_panel.status.text = UIWording.error_text(code)
+	_panel.set_busy(false)
+	var error_text := UIWording.error_text(code)
+	if code == Protocol.ERROR_AUTH_FAILED:
+		# 密码登录失败统一用服务端给出的凭据错误文案，不区分未注册与密码错误。
+		var credentials_detail := UIWording.error_detail(code)
+		if credentials_detail != "":
+			error_text = credentials_detail
+	_panel.status.text = error_text
 	_panel.status.accessibility_name = UIWording.accessible_text(
-		_panel.status.text, UIWording.error_detail(code)
+		error_text, UIWording.error_detail(code)
 	)
-	_panel.login_button.disabled = false

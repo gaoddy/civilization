@@ -39,7 +39,7 @@ func _ready() -> void:
 	await _check_steam_name_prompt()
 	await _check_login_steam_success()
 	await _check_lobby_transport()
-	await _check_dev_login_unchanged()
+	await _check_dev_login_form()
 	await _check_saved_token_autologin()
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
@@ -177,19 +177,133 @@ func _check_lobby_transport() -> void:
 	_expect(not (await Platform.create_lobby("ABC234", "inv_2", "2030-01-01T00:00:00Z")), "大厅创建失败返回 false")
 
 
-func _check_dev_login_unchanged() -> void:
+func _check_dev_login_form() -> void:
 	Platform.clear_backend_for_test()
 	GameStore.reset_session()
+	GameStore.session_replaced = false
 	SessionStore.clear_token()
+	Net.socket = null
+	var valid_pwd := "abc" + "12345"
+	var other_pwd := "abc" + "12346"
 	var instance: Variant = await _check_scene(LOGIN_SCENE, false)
 	if instance == null:
 		return
 	await get_tree().process_frame
-	_expect(instance.find_children("*", "LineEdit", true, false).size() == 3, "开发登录保留手机号、验证码与显示名三个输入框")
-	_expect(instance.find_child("LoginButton", true, false) != null, "开发登录保留登录按钮")
+	_expect(
+		instance.find_children("*", "LineEdit", true, false).size() == 4,
+		"登录表单包含手机号、密码、确认密码与显示名输入框"
+	)
+	var login_button: Button = instance.find_child("LoginButton", true, false)
+	var status: Label = instance.find_child("StatusLabel", true, false)
+	_expect(login_button != null, "保留登录按钮")
+	_expect(str(login_button.text) == tr("ui.login.submit"), "默认登录模式按钮文案")
 	_expect(instance.find_child("RetryButton", true, false) == null, "开发登录没有 Steam 重试按钮")
+	_expect(instance.find_child("LoginModeButton", true, false) != null, "有登录模式入口")
+	_expect(instance.find_child("RegisterModeButton", true, false) != null, "有注册模式入口")
+
+	var panel: Variant = instance._panel
+	var phone: LineEdit = panel.phone
+	var pwd: LineEdit = panel.password
+	var confirm: LineEdit = panel.confirm_password
+	var name_field: LineEdit = panel.display_name
+	_expect(pwd.secret and confirm.secret, "密码输入框按掩码显示")
+	_expect(phone.is_visible_in_tree() and pwd.is_visible_in_tree(), "登录模式显示手机号与密码")
+	_expect(not confirm.is_visible_in_tree() and not name_field.is_visible_in_tree(), "登录模式隐藏注册字段")
+
+	phone.text = "138 0000"
+	pwd.text = valid_pwd
+	login_button.pressed.emit()
+	_expect(
+		str(status.text) == UIWording.error_text(Protocol.ERROR_PHONE_INVALID),
+		"非法手机号在本地拦截"
+	)
+	phone.text = "13900000000"
+	pwd.text = "abc123"
+	login_button.pressed.emit()
+	_expect(
+		str(status.text) == UIWording.error_text(Protocol.ERROR_PASSWORD_INVALID),
+		"不合规密码在本地拦截"
+	)
+
+	instance.find_child("RegisterModeButton", true, false).pressed.emit()
+	await get_tree().process_frame
+	_expect(confirm.is_visible_in_tree() and name_field.is_visible_in_tree(), "注册模式显示确认密码与展示名")
+	_expect(str(login_button.text) == tr("ui.login.register_submit"), "注册模式按钮文案")
+	_expect(str(status.text) == "", "切换模式清空状态提示")
+	_expect(str(phone.text) == "13900000000", "切换模式保留手机号")
+
+	pwd.text = valid_pwd
+	confirm.text = other_pwd
+	name_field.text = "玩家甲"
+	login_button.pressed.emit()
+	_expect(
+		str(status.text) == tr("ui.login.password_mismatch"),
+		"确认密码不一致在本地拦截"
+	)
+	confirm.text = valid_pwd
+	name_field.text = "甲"
+	login_button.pressed.emit()
+	_expect(
+		str(status.text) == UIWording.error_text(Protocol.ERROR_DISPLAY_NAME_INVALID),
+		"展示名过短在本地拦截"
+	)
+
+	instance.find_child("LoginModeButton", true, false).pressed.emit()
+	await get_tree().process_frame
+	var socket := RecordingSocket.new()
+	Net.socket = socket
+	Net._was_open = true
+	phone.text = "13800000001"
+	pwd.text = valid_pwd
+	login_button.pressed.emit()
+	var login_payload := _payload_for(socket, Protocol.MSG_AUTH_REQUEST)
+	_expect(str(login_payload.get("phone", "")) == "13800000001", "登录发送手机号")
+	_expect(login_payload.has("password"), "登录发送密码")
+	_expect(not login_payload.has("code"), "登录不发送验证码")
+	_expect(login_payload.size() == 2, "登录载荷只有手机号与密码")
+
+	socket.sent.clear()
+	panel.set_busy(false)
+	panel.set_register_mode(true)
+	phone.text = "13800000002"
+	pwd.text = valid_pwd
+	confirm.text = valid_pwd
+	name_field.text = "玩家乙"
+	login_button.pressed.emit()
+	var register_payload := _payload_for(socket, Protocol.MSG_REGISTER_REQUEST)
+	_expect(str(register_payload.get("phone", "")) == "13800000002", "注册发送手机号")
+	_expect(str(register_payload.get("displayName", "")) == "玩家乙", "注册发送展示名")
+	_expect(register_payload.has("password"), "注册发送密码")
+
+	Net.socket = null
+	GameStore.last_error = {
+		"code": "AUTH_FAILED",
+		"messageId": "error.AUTH_FAILED.invalid_credentials",
+	}
+	instance._on_error()
+	_expect(str(status.text) == "手机号或密码错误", "错误凭据统一提示")
+	_expect(not login_button.disabled, "错误后恢复提交")
+
+	Net.socket = null
+	Net.disconnect_from_server()
 	instance.queue_free()
 	await get_tree().process_frame
+	GameStore.last_error = {}
+	GameStore.reset_session()
+	SessionStore.clear_token()
+
+
+func _payload_for(socket: RecordingSocket, kind: String) -> Dictionary:
+	for text: Variant in socket.sent:
+		var parsed: Variant = JSON.parse_string(str(text))
+		if not (parsed is Dictionary):
+			continue
+		if str(parsed.get("type", "")) != kind:
+			continue
+		var payload: Variant = parsed.get("payload", {})
+		if payload is Dictionary:
+			return payload
+	return {}
 
 
 ## 开发渠道认证成功把令牌落到本机；Steam 渠道不读写本机令牌。

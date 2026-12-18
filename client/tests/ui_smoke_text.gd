@@ -35,7 +35,7 @@ func _ready() -> void:
 	_check(CardDB.taxon_path("does-not-exist").is_empty(), "未知分类路径")
 	_check(UIWording.enum_text("evolve", "divine_shield") == "护盾", "进化选项")
 	_check(UIWording.error_text("ROOM_NOT_FOUND") == "房间不存在", "错误码文案")
-	_check(UIWording.error_text_by_id("error.AUTH_FAILED.invalid_code") == "短信验证码错误", "错误详情")
+	_check(UIWording.error_text_by_id("error.AUTH_FAILED.invalid_credentials") == "手机号或密码错误", "错误详情")
 	_check(UIWording.error_text_by_id("error.DOES_NOT_EXIST") == "", "缺键回退为空串")
 	if _failures > 0:
 		get_tree().quit(1)

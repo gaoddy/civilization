@@ -499,7 +499,7 @@ enum.taxon.yersiniaceae,Yersiniaceae
 error.ALREADY_IN_ROOM,Already in a room
 error.ALREADY_MAX_ERA,Already at the final era
 error.AUTH_FAILED,Sign-in failed
-error.AUTH_FAILED.invalid_code,Wrong verification code
+error.AUTH_FAILED.invalid_credentials,Incorrect phone or password
 error.AUTH_RATE_LIMITED,Too many sign-in attempts. Try later.
 error.BAD_PAYLOAD,Bad request
 error.CARD_NOT_IN_HAND,Card not in hand
@@ -533,9 +533,11 @@ error.NOT_IN_ROOM,No longer in room
 error.NO_SPACE,Board or hand is full
 error.NO_SUCH_MINION,Minion not found
 error.NO_VALID_TARGET,Target required
+error.PASSWORD_INVALID,"8–32 characters, with letters and digits"
 error.PHONE_ALREADY_BOUND,Phone number already bound
 error.PHONE_CODE_UNAVAILABLE,Codes unavailable. Try later.
 error.PHONE_INVALID,Invalid phone number
+error.PHONE_TAKEN,Phone already registered
 error.QUEUE_ALREADY,Already in queue
 error.QUEUE_IN_ROOM,In a room; can't match
 error.QUEUE_NOT_JOINED,Not in queue
@@ -810,12 +812,18 @@ ui.lobby.request_sent,Friend request sent to %s
 ui.lobby.room_invite,Invite Friends
 ui.lobby.start_match,Start Match
 ui.login.authenticating,Signing in...
-ui.login.code,Code
+ui.login.confirm_password,Confirm Password
 ui.login.connecting,Connecting to %s ...
 ui.login.default_display_name,Player A
 ui.login.disconnected,Disconnected. Reconnecting...
 ui.login.display_name,Name
+ui.login.mode.login,Sign In
+ui.login.mode.register,Register
+ui.login.password,Password
+ui.login.password_mismatch,Passwords do not match
+ui.login.password_rule,"8–32 characters, with letters and digits"
 ui.login.phone,Phone
+ui.login.register_submit,Sign Up & Sign In
 ui.login.steam.authenticating,Verifying Steam identity...
 ui.login.steam.connecting,Connecting to server...
 ui.login.steam.exit,Exit Game
@@ -831,7 +839,7 @@ ui.login.steam.starting,Starting Steam...
 ui.login.steam.subtitle,Sign in automatically with Steam
 ui.login.steam.unavailable,Steam is unavailable. Try again later.
 ui.login.submit,Sign In
-ui.login.subtitle,Development sign-in; code is 123456
+ui.login.subtitle,Sign in to continue your journey
 ui.login.title,Civilization: Seven Eras
 ui.profile.back,Back
 ui.profile.empty_recent,No recent matches
