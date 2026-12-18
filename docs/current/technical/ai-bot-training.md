@@ -93,7 +93,7 @@ s11 各阶段实测：
 
 ## 4. 训练算法要点
 
-- **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2、学习率余弦退火、熵系数 0.01 → 0 线性退火；AdamW 状态跨更新保留。退火分母是名义计划步数 `episodes / batch_episodes × epochs`。
+- **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2、学习率余弦退火、熵系数 0.01 → 0 线性退火；AdamW 状态跨更新保留。退火进度按已完成局数 / 总计划局数（`episodes / 总计划局数`）计算，不按优化器步数：单批决策超过 worker 容量时会被切块成多个优化步，按名义步数做分母会让学习率在训练后段提前到下限并长期停住。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
@@ -179,7 +179,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
 | `SHAPING` | `enhanced` | 塑形来源：`enhanced`（增强规则型）/ `rule` / `learned`（仅作消融对照） |
 | `MAX_REARRANGE` | `5` | 完整对局训练采样的站位预算（构筑阶段固定用默认值） |
-| `HEURISTIC_SEATS` | `0` | 把 N 个非学习者座位固定为启发式（实验项） |
+| `HEURISTIC_SEATS` | `1` | 把 N 个非学习者座位固定为启发式；默认保留 1 个外部锚点防止自博弈整体漂移，设 `0` 可关闭 |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |
 | `RESUME` / `CLEAN` | 空 | 续训 / 删 `run/` 重跑 |
 | `AI_PROFILE_BATCH` / `ITERS` | `2` / `10000` | 分段计时每轮局数 / 微基准迭代数 |
@@ -209,7 +209,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 
 卡牌与技能接口与训练接口同级：`GET /api/cards`、`GET /api/cards/{id}`、`GET /api/cards/{id}/face`、`GET /api/skills`、`GET /api/skills/{id}`。卡牌索引支持 `q`、`card_type`、`era`、`subtype`、`taxon`、`level`、`scientist`、`in_shop_pool` 与 `play`；技能索引支持 `q`、`keyword` 与 `cost`；响应带 `version` 与 `locale`，未知 id 返回 `404`。卡面从 `CIVILIZATION_CARD_FACE_DIR` 或仓库内 `client/assets/common/cards/faces` 读取，未配置时返回 `404`。
 
-run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。`report.md` 的「最强棋盘组合」按冠军终局棋盘的随从组合（`card_id` + 金色）归并，按最高战力（全部随从攻击与生命之和）降序输出前 20 组，给出出现次数、平均战力、常用英雄与最高战力代表随从；管理页报告页同口径展示该节。座位经济含买/卖/刷新/升时代/技能，以及新增的 `ends`、`freezes`、`unfreezes`：定位「不买牌」是结束回合太快还是被冻结等动作挤占。`report.md` 的统计表统一输出最小/中位/最大/平均，并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。旧 run 没有这些文件，只读展示且不支持续跑。
+run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局明细写 `full-game/eval-games.jsonl` 与 `full-game/train-games.jsonl`，报告接口按明细聚合英雄名次、冠军阵容、随从统计与座位经济，并生成 `<run>/report.md`。`report.md` 的「最强棋盘组合」按冠军终局棋盘的随从组合（`card_id` + 金色）归并，按最高战力（全部随从攻击与生命之和）降序输出前 20 组，给出出现次数、平均战力、常用英雄与最高战力代表随从；管理页报告页同口径展示该节。座位经济含买/卖/刷新/升时代/技能，以及新增的 `ends`、`freezes`、`unfreezes`：定位「不买牌」是结束回合太快还是被冻结等动作挤占。`report.md` 的统计表统一输出最小/中位/最大/平均，英雄名次按座位角色（学习方/启发式/联盟/锚点）拆表展示；并自动带「诊断」一节：训练健康、经济动作、金币利用率、时代推进、数值异常、后期退化与验收优势。训练健康的跳过更新只作为详情展示、不单独判注意；数值异常同时扫描 `train-games.jsonl` 与 `eval-games.jsonl`，全座位最大攻击超过 1,000,000 判注意。旧 run 没有这些文件，只读展示且不支持续跑。
 
 **快速诊断预设**：管理页「启动训练」抽屉「参数」分组的「快速诊断」把参数缩到棋盘对 1000、演示 200（分片 50）、行为克隆 5 轮、构筑 500、完整对局 200、最终评测 200、快照评测 50。它用最小代价跑完整链，先看报告诊断是否命中塌缩、不升时代与金币闲置，不替代 2000 种子的验收评测。
 
@@ -239,7 +239,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 管理平台训练产物落在仓库根的 `ai-runs/<卡表指纹>/<分支>/<run>/`（旧 `output/ai-runs/` 目录不再识别）：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
-`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；metadata 的 `episodes_done` 记录存档时的已完成局数（旧检查点没有该键）。`run/plan.json` 是八人完整对局的全局退火计划，续训沿用原始计划；`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
+`run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；metadata 的 `episodes_done` 记录存档时的已完成局数（旧检查点没有该键）。`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数，退火按已完成局数 / 总计划局数自然续上。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
 日志：`output/logs/<分支>/<run>.log`（执行管理者；旧 run 回退 `ai-all-<run>.log`）、`output/logs/admin/supervisor.log`（执行管理者自身与自动恢复）、`ai_profile.log`、`ai_bench.log`、`room_review.json`。
 
@@ -293,7 +293,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
    make ai-eval DIR=$PWD/output/ai-runs/develop/<新 run>/full-game SEEDS=2000 ANCHOR=heuristic,weak
    ```
 
-3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局首次运行把退火计划写入 `run/plan.json`，续训按 `step / 原始总计划` 重算，不会叠加。续训的起始局数以检查点 metadata 的 `episodes_done` 为准并与 `run/progress.json` 对齐：进度领先检查点（检查点之后训练过的批次不在已恢复状态里）时回退到检查点局数补跑中间差额，检查点领先进度时以检查点为准不重跑；旧检查点没有该元数据时按进度记录的已完成局数续训。没有进度记录时报错，旧运行目录用重跑本阶段。换计划（如改 `EPISODES`）需新起运行目录或删 `plan.json`。续训不恢复联盟快照池，联赛从锚点重新累积。
+3. **续训**：单座位构筑每轮用固定 LR/熵；八人完整对局退火按已完成局数 / 总计划局数计算，续训时 `episodes` 从进度记录恢复，与不中断路径在同一局数处得到同一进度。续训的起始局数以检查点 metadata 的 `episodes_done` 为准并与 `run/progress.json` 对齐：进度领先检查点（检查点之后训练过的批次不在已恢复状态里）时回退到检查点局数补跑中间差额，检查点领先进度时以检查点为准不重跑；旧检查点没有该元数据时按进度记录的已完成局数续训。没有进度记录时报错，旧运行目录用重跑本阶段。换计划（如改 `EPISODES`）需新起运行目录。续训不恢复联盟快照池，联赛从锚点重新累积。
 4. **版本递增**：观测布局变化同时递增 `ai_core::SCHEMA_VERSION` 与 `ai_model::WEIGHTS_VERSION`；只改权重格式递增 `WEIGHTS_VERSION`。加载端按版本与 `catalog_hash` 拒绝。
 5. **检查点选择**：只看固定种子集上的评测指标，不看训练损失或训练内胜率；优先看 `full-game/best/` 与快照对比。
 6. **验收对照**：新 run 只有在同口径（同种子集、同锚点、同解码）上不劣于当前基线时才值得替换 `output/models/full-game`。当前同口径基线是 s11：启发式优势 +0.539 ±0.097、平均名次 4.028。

@@ -3,7 +3,7 @@
 //! 客户端只展示接口返回的结构化数据；Markdown 由服务端同一份数据生成，
 //! 不要求客户端做统计。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -189,20 +189,48 @@ pub fn write_markdown(
     write_final_eval(&mut text, &run_dir.join("full-game/eval.json"));
     write_snapshot_eval(&mut text, &run_dir.join("full-game/snapshots/eval.json"));
 
-    text.push_str("\n## 英雄名次\n\n| 英雄 | 局数 | 名次最小 | 名次中位 | 名次最大 | 平均名次 | 第一名率 | 前四率 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n");
-    for hero in report.heroes.iter().take(30) {
-        let stats = hero.placement_stats;
+    // 英雄名次按座位角色拆开：学习方、联盟与固定锚点的英雄分布与名次口径不同，
+    // 混在一张表里会把策略偏好读成英雄分配不均。
+    let train_detail_path =
+        train_full_game_dir(paths, catalog_hash, branch, run_id).join("train-games.jsonl");
+    let train_details = stats::load_details(&train_detail_path);
+    let names = NameMap::load(&paths.repo_root);
+    let roles: BTreeSet<String> = train_details
+        .games
+        .iter()
+        .flat_map(|game| game.seats.iter())
+        .map(|seat| seat.role.clone())
+        .collect();
+    let mut ordered_roles: Vec<String> = roles.into_iter().collect();
+    ordered_roles.sort_by_key(|role| (hero_role_rank(role), role.clone()));
+    text.push_str("\n## 英雄名次\n");
+    if ordered_roles.is_empty() {
+        text.push_str("\n暂无可统计的英雄名次。\n");
+    }
+    for role in ordered_roles {
+        let heroes = stats::hero_stats(&train_details.games, Some(role.as_str()), &names);
+        if heroes.is_empty() {
+            continue;
+        }
         text.push_str(&format!(
-            "| {} | {} | {:.0} | {:.1} | {:.0} | {:.2} | {:.2}% | {:.2}% |\n",
-            hero.name,
-            hero.games,
-            stats.min,
-            stats.median,
-            stats.max,
-            hero.mean_placement,
-            hero.win_rate * 100.0,
-            hero.top4_rate * 100.0
+            "\n### {}（{}）\n\n| 英雄 | 局数 | 名次最小 | 名次中位 | 名次最大 | 平均名次 | 第一名率 | 前四率 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n",
+            hero_role_label(&role),
+            role
         ));
+        for hero in heroes.iter().take(30) {
+            let stats = hero.placement_stats;
+            text.push_str(&format!(
+                "| {} | {} | {:.0} | {:.1} | {:.0} | {:.2} | {:.2}% | {:.2}% |\n",
+                hero.name,
+                hero.games,
+                stats.min,
+                stats.median,
+                stats.max,
+                hero.mean_placement,
+                hero.win_rate * 100.0,
+                hero.top4_rate * 100.0
+            ));
+        }
     }
 
     text.push_str("\n## 冠军随从\n\n| 随从 | 出现率 | 攻击最小 | 攻击中位 | 攻击最大 | 平均攻击 | 生命最小 | 生命中位 | 生命最大 | 平均生命 | 金色占比 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
@@ -421,6 +449,28 @@ fn load_eval(path: &Path) -> Option<EvalFile> {
     })
 }
 
+/// 座位角色的展示名。
+fn hero_role_label(role: &str) -> &str {
+    match role {
+        "learner" => "学习方",
+        "heuristic" => "启发式",
+        "league" => "联盟",
+        "anchor" => "锚点",
+        other => other,
+    }
+}
+
+/// 英雄名次分角色表的固定排序。
+fn hero_role_rank(role: &str) -> u8 {
+    match role {
+        "learner" => 0,
+        "heuristic" => 1,
+        "league" => 2,
+        "anchor" => 3,
+        _ => 4,
+    }
+}
+
 /// 一条自动诊断。
 struct DiagnosticCheck {
     name: &'static str,
@@ -459,10 +509,11 @@ fn write_diagnostics(
 
     match metrics_health(&train_dir.join("run/metrics.jsonl")) {
         Some((skipped, nan, truncation)) => {
-            // 跳过更新是批次不足 min_update_decisions 的正常路径，只算注意。
+            // 跳过更新是批次不足 min_update_decisions 的正常路径，只在详情里显示，
+            // 不单独判为注意；只有 NaN 或截断才需要人工关注。
             let level = if nan > 0 {
                 "失败"
-            } else if skipped > 0 || truncation > 0.0 {
+            } else if truncation > 0.0 {
                 "注意"
             } else {
                 "通过"
@@ -564,26 +615,38 @@ fn write_diagnostics(
             level,
             detail: format!("学习方升时代 {upgrade_total} 次，终局最高时代 {max_era}"),
         });
-
-        let max_attack = details
-            .games
-            .iter()
-            .flat_map(|game| game.seats.iter())
-            .flat_map(|seat| seat.board.iter())
-            .map(|minion| minion.attack)
-            .max()
-            .unwrap_or(0);
-        let level = if max_attack > 1_000_000 {
-            "注意"
-        } else {
-            "通过"
-        };
-        checks.push(DiagnosticCheck {
-            name: "数值异常",
-            level,
-            detail: format!("全座位最大攻击 {max_attack}"),
-        });
     }
+
+    let train_details = stats::load_details(&train_dir.join("train-games.jsonl"));
+    let eval_max_attack = details
+        .games
+        .iter()
+        .flat_map(|game| game.seats.iter())
+        .flat_map(|seat| seat.board.iter())
+        .map(|minion| minion.attack)
+        .max()
+        .unwrap_or(0);
+    let train_max_attack = train_details
+        .games
+        .iter()
+        .flat_map(|game| game.seats.iter())
+        .flat_map(|seat| seat.board.iter())
+        .map(|minion| minion.attack)
+        .max()
+        .unwrap_or(0);
+    let max_attack = eval_max_attack.max(train_max_attack);
+    let level = if max_attack > 1_000_000 {
+        "注意"
+    } else {
+        "通过"
+    };
+    checks.push(DiagnosticCheck {
+        name: "数值异常",
+        level,
+        detail: format!(
+            "全座位最大攻击 {max_attack}（训练 {train_max_attack}，评测 {eval_max_attack}）"
+        ),
+    });
 
     if let Some(eval) = load_eval(&run_dir.join("full-game/snapshots/eval.json"))
         && let Some(best) = eval
@@ -926,5 +989,80 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("## 诊断"), "{text}");
+    }
+
+    /// 数值异常同时扫描训练明细与评测明细，阈值保持 100 万；跳过更新不判注意。
+    #[test]
+    fn diagnostics_scan_train_attack_and_ignore_skipped_updates() {
+        let paths = HubPaths::new(unique_root("diag"));
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "develop", "run-1");
+        fs::create_dir_all(run_dir.join("full-game/run")).expect("创建目录");
+        fs::write(
+            run_dir.join("full-game/run/metrics.jsonl"),
+            r#"{"skipped_updates":6,"nan_count":0,"truncation_rate":0.0}"#,
+        )
+        .expect("写曲线");
+        fs::write(
+            run_dir.join("full-game/train-games.jsonl"),
+            detail_game(1, 1, 1_453_202, 100, 100, 50).to_string(),
+        )
+        .expect("写训练明细");
+
+        write_markdown(&paths, &hash, "develop", "run-1").expect("生成报告");
+        let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
+        assert!(
+            text.contains("| 训练健康 | 通过 | 跳过更新 6，NaN 0，最大截断率 0.000 |"),
+            "跳过更新属正常路径，不应判注意：{text}"
+        );
+        assert!(
+            text.contains("| 数值异常 | 注意 | 全座位最大攻击 1453202（训练 1453202，评测 0） |"),
+            "训练明细里的百万攻击必须被扫描到：{text}"
+        );
+    }
+
+    /// 英雄名次按座位角色拆表，学习方与联盟分开展示。
+    #[test]
+    fn markdown_splits_hero_stats_by_role() {
+        let paths = HubPaths::new(unique_root("hero-roles"));
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "develop", "run-1");
+        fs::create_dir_all(run_dir.join("full-game")).expect("创建目录");
+        let mut game = detail_game(1, 1, 5, 5, 100, 60);
+        let mut league_seat = game["seats"][0].clone();
+        league_seat["seat"] = serde_json::json!(1);
+        league_seat["role"] = serde_json::json!("league");
+        league_seat["hero_id"] = serde_json::json!("beta");
+        league_seat["placement"] = serde_json::json!(2);
+        game["seats"]
+            .as_array_mut()
+            .expect("seats 数组")
+            .push(league_seat);
+        fs::write(
+            run_dir.join("full-game/train-games.jsonl"),
+            game.to_string(),
+        )
+        .expect("写训练明细");
+
+        write_markdown(&paths, &hash, "develop", "run-1").expect("生成报告");
+        let text = fs::read_to_string(run_dir.join("report.md")).expect("读取报告");
+        assert!(text.contains("### 学习方（learner）"), "{text}");
+        assert!(text.contains("### 联盟（league）"), "{text}");
+        let learner_start = text.find("### 学习方（learner）").expect("学习方小节");
+        let league_start = text.find("### 联盟（league）").expect("联盟小节");
+        let learner_section = &text[learner_start..league_start];
+        let league_section = &text[league_start..];
+        assert!(
+            learner_section.contains("| alpha | 1 |"),
+            "学习方小节只应统计学习方英雄：{learner_section}"
+        );
+        assert!(
+            !learner_section.contains("| beta |"),
+            "学习方小节不应混入联盟英雄：{learner_section}"
+        );
+        assert!(
+            league_section.contains("| beta | 1 |"),
+            "联盟小节应统计联盟英雄：{league_section}"
+        );
     }
 }
