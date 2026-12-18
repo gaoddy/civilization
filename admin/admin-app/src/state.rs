@@ -8,12 +8,25 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use crate::rattune_rune::{TextEdit, Tx};
-use rattune_app::{RattunePage, RattuneTabPage};
+use rattune_app::{RattunePage, RattunePlatform, RattunePreferenceSpec, RattuneTabPage};
 
 use crate::api;
 use crate::pages::cards::data::CardsData;
 use crate::pages::train::data::TrainData;
 use crate::pages::train_record::data::{RecordData, RunTab};
+
+/// 偏好键：保存的服务器地址与访问令牌。
+pub const SERVER_PREFERENCE: &str = "server";
+/// 偏好键：保存的访问令牌。
+pub const TOKEN_PREFERENCE: &str = "token";
+
+/// 本机偏好里声明过的连接设置；地址缺省为空串，启动时回落到默认地址。
+pub fn preference_specs() -> Vec<RattunePreferenceSpec> {
+    vec![
+        RattunePreferenceSpec::new(SERVER_PREFERENCE, "", "saved admin server address"),
+        RattunePreferenceSpec::new(TOKEN_PREFERENCE, "", "saved admin access token"),
+    ]
+}
 
 /// 页面身份：三个模块入口加训练记录二级页。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,7 +38,8 @@ pub enum Page {
 }
 
 impl Page {
-    fn module(self) -> Module {
+    /// 页面所属的一级模块。
+    pub fn module(self) -> Module {
         match self {
             Self::Train | Self::Record => Module::Train,
             Self::Cards => Module::Cards,
@@ -172,9 +186,12 @@ pub struct AppState {
     pub(crate) pending: AtomicU32,
     /// 界面外观；三档，默认跟随系统，不持久化。
     appearance: Appearance,
-    /// 服务端地址与访问令牌。
+    /// 服务端地址与访问令牌（编辑草稿）。
     server: TextEdit,
     token: TextEdit,
+    /// 已点「保存」并写入偏好的地址与令牌；`persist` 只写这两个值。
+    saved_server: String,
+    saved_token: String,
     /// 本机地址连接失败时是否自动拉起服务端。
     auto_launch: bool,
     /// 本机重启 admin-server 期间为真，用于防重复点击并压住轮询与自动连接。
@@ -209,6 +226,8 @@ impl Default for AppState {
             appearance: Appearance::System,
             server: TextEdit::new(api::DEFAULT_BASE),
             token: TextEdit::new(""),
+            saved_server: api::DEFAULT_BASE.to_string(),
+            saved_token: String::new(),
             auto_launch: true,
             restarting: false,
             connected: false,
@@ -271,6 +290,40 @@ impl AppState {
         self.auto_launch
     }
 
+    /// 已保存的服务器地址（规范化后）。
+    pub fn saved_server(&self) -> &str {
+        &self.saved_server
+    }
+
+    /// 已保存的访问令牌。
+    pub fn saved_token(&self) -> &str {
+        &self.saved_token
+    }
+
+    /// 从偏好恢复草稿与已保存值；空地址回落到默认地址。
+    pub fn apply_preferences(&mut self, server: &str, token: &str) {
+        let server = if server.trim().is_empty() {
+            api::DEFAULT_BASE.to_string()
+        } else {
+            api::normalize_base(server)
+        };
+        self.server = TextEdit::new(server.clone());
+        self.token = TextEdit::new(token.trim());
+        self.saved_server = server;
+        self.saved_token = token.trim().to_string();
+    }
+
+    /// 把当前草稿记为已保存值；写入偏好与重连由设置页数据层完成。
+    pub fn save_connection(&mut self) {
+        self.saved_server = self.base();
+        self.saved_token = self.token.text.trim().to_string();
+    }
+
+    /// 平台是否支持本机进程管理（自动拉起与重启服务器）；仅 macOS。
+    pub fn local_server_supported(&self) -> bool {
+        rattune_app::current() == RattunePlatform::MacOs
+    }
+
     pub fn connected(&self) -> bool {
         self.connected
     }
@@ -314,9 +367,9 @@ impl AppState {
         self.restarting
     }
 
-    /// 当前地址是否支持本机重启服务器。
+    /// 当前地址是否支持本机重启服务器；仅 macOS 的回环与本机别名地址。
     pub fn can_restart(&self) -> bool {
-        api::is_loopback(&self.base())
+        self.local_server_supported() && api::is_loopback(&self.base())
     }
 
     pub fn selected_run(&self) -> Option<&str> {
@@ -501,7 +554,7 @@ impl AppState {
     /// 连接检查；本机地址失败且允许时自动拉起服务端后重试。
     pub fn connect(&mut self) {
         let (base, token) = (self.base(), self.effective_token());
-        let auto_launch = self.auto_launch;
+        let auto_launch = self.auto_launch && self.local_server_supported();
         let _ = self.spawn_update(move || {
             let mut result = api::get(&base, &token, "/api/health");
             if result.is_err() && auto_launch && api::is_loopback(&base) {

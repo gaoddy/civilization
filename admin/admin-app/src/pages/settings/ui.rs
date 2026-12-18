@@ -9,6 +9,7 @@ use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::components::page_header::page_header;
+use crate::components::shell::page_padding;
 use crate::state::Appearance;
 
 use super::data::{Action, dispatch};
@@ -36,8 +37,13 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     }
     body = body
         .child(feedback::section_title("服务器"))
-        .child(container::card(
-            vstack()
+        .child(container::card({
+            let token_placeholder = if state.local_server_supported() {
+                "留空时读取本机 endpoint.json"
+            } else {
+                "粘贴 Mac 上 admin-server 的访问令牌"
+            };
+            let mut card = vstack()
                 .w_full()
                 .child(feedback::form_row(
                     "服务器地址",
@@ -47,19 +53,22 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                         "http://mac.sgponte:8790",
                         RattuneControlSize::Compact,
                         |host: &mut RattuneAppHost<AppState>| host.state.server_mut(),
-                    ),
+                    )
+                    .key("settings-server"),
                 ))
                 .child(feedback::form_row(
                     "访问令牌",
                     controls::text_field(
                         state.token(),
                         "访问令牌",
-                        "留空时读取本机 endpoint.json",
+                        token_placeholder,
                         RattuneControlSize::Compact,
                         |host: &mut RattuneAppHost<AppState>| host.state.token_mut(),
-                    ),
-                ))
-                .child(feedback::form_row(
+                    )
+                    .key("settings-token"),
+                ));
+            if state.local_server_supported() {
+                card = card.child(feedback::form_row(
                     "本机自动拉起",
                     hstack().gap(t.space.sm).children(
                         [(true, "开"), (false, "关")]
@@ -75,8 +84,10 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                                 )
                             }),
                     ),
-                )),
-        ))
+                ));
+            }
+            card
+        }))
         .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
         .child(feedback::section_title("状态"))
@@ -91,7 +102,7 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
             2,
         ));
     layout::scroll().child(
-        vstack().w_full().padding(t.space.xxl).child(
+        vstack().w_full().padding(page_padding(t)).child(
             hstack().w_full().justify_center().child(
                 vstack()
                     .w_full()
@@ -104,13 +115,27 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     )
 }
 
-/// 页头操作：连接与（回环地址时的）重启服务器。
+/// 页头操作：保存、连接与（macOS 回环地址时的）重启服务器。
 fn actions(state: &AppState, t: &RattuneTokens) -> El {
-    let mut bar = hstack().gap(t.space.sm).center_y().child(controls::button(
-        "连接",
-        RattuneControlSize::Compact,
-        |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Connect),
-    ));
+    let mut bar = hstack()
+        .gap(t.space.sm)
+        .center_y()
+        .child(
+            controls::button(
+                "保存",
+                RattuneControlSize::Compact,
+                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Save),
+            )
+            .key("save-settings"),
+        )
+        .child(
+            controls::button(
+                "连接",
+                RattuneControlSize::Compact,
+                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Connect),
+            )
+            .key("connect-server"),
+        );
     if state.restarting() {
         bar = bar.child(feedback::status("正在重启服务器…", RattuneTone::Normal, 1));
     } else if state.can_restart() {

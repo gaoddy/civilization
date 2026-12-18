@@ -4,7 +4,7 @@ use crate::rattune_rune::{El, GrowthSpec, SurfaceFit, el, text};
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::navigation::{self, RattuneRowFrameContent, RattuneRowSpec};
-use crate::rattune_ui::{RattuneTokens, feedback, layout};
+use crate::rattune_ui::{RattuneSizeClass, RattuneTokens, feedback, layout};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
@@ -65,10 +65,10 @@ pub fn cards_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
                 .key("card-list-scroll")
                 .child(card_list(state, t, wide)),
         );
-    let left = if wide {
-        left.w(430.0).h_full()
-    } else {
-        left.h(260.0)
+    let left = match RattuneSizeClass::current() {
+        RattuneSizeClass::Compact => left.h(260.0),
+        RattuneSizeClass::Regular => left.w(280.0).h_full(),
+        RattuneSizeClass::Expanded => left.w(430.0).h_full(),
     };
 
     vstack()

@@ -5,7 +5,7 @@ use crate::rattune_ui::controls::{self, RattuneControlSize};
 use crate::rattune_ui::feedback;
 use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
-use crate::rattune_ui::{RattuneSizeClass, RattuneTokens, container, layout};
+use crate::rattune_ui::{RattuneTokens, container, layout};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
@@ -38,9 +38,9 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
                 .key("run-stage-scroll")
                 .child(stage_timeline(t, detail, params)),
         );
-    let compact = RattuneSizeClass::current() == RattuneSizeClass::Compact;
-    let log = log_column(t, state, compact);
-    if compact {
+    let stacked = rattune_app::navigation::adaptive_content_width() < 760.0;
+    let log = log_column(t, state, stacked);
+    if stacked {
         // 紧凑档上下排布：详情在上、日志在下，避免并排把按钮挤出窗口。
         vstack()
             .w_full()
@@ -137,8 +137,8 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
             .child(feedback::field_row("磁盘剩余", &disk_free)),
     )
     .key("run-process-card");
-    if RattuneSizeClass::current() == RattuneSizeClass::Compact {
-        // 紧凑档上下排列，避免两张卡片在窄屏被压得过窄。
+    if rattune_app::navigation::adaptive_content_width() < 560.0 {
+        // 窄工作区上下排列，避免两张卡片在窄屏被压得过窄。
         vstack()
             .w_full()
             .gap(t.space.md)
@@ -314,10 +314,10 @@ fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
     .key("run-log-copy")
     .on_press(TxHandler::any(move |tx| tx.copy(copy_text.clone())));
     let column = if compact {
-        // 紧凑档在详情下方占满剩余高度。
+        // 上下排布时在详情下方占满剩余高度。
         vstack().w_full().grow(1.0).min_h(0.0)
     } else {
-        vstack().w(360.0).h_full().min_h(0.0)
+        vstack().w(340.0).h_full().min_h(0.0)
     };
     column
         .gap(t.space.sm)

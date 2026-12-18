@@ -3,7 +3,6 @@
 use std::cmp::Ordering;
 
 use crate::rattune_rune::El;
-use crate::rattune_ui::RattuneSizeClass;
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries, RattuneSort};
 use crate::rattune_ui::layout::{hstack, vstack};
@@ -180,8 +179,8 @@ fn kpi_cards(t: &RattuneTokens, report: &Value) -> El {
         ),
         anchor_card(t, report),
     ];
-    if RattuneSizeClass::current() == RattuneSizeClass::Compact {
-        // 紧凑档纵向排列，避免五张卡片在窄屏被压得读不出数值。
+    if rattune_app::navigation::adaptive_content_width() < 900.0 {
+        // 工作区较窄时纵向排列，避免五张卡片被压得读不出数值。
         vstack().w_full().gap(t.space.sm).children(cards)
     } else {
         hstack().w_full().gap(t.space.md).children(

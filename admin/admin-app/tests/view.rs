@@ -551,3 +551,88 @@ fn appearance_tabs_switch_the_palette() {
     runtime.frame(1.0 / 60.0);
     assert!(runtime.state.state.appearance() == Appearance::Light);
 }
+
+#[test]
+fn adaptive_navigation_uses_sidebar_on_wide_windows() {
+    let mut runtime = runtime(AppState::default());
+    assert!(
+        runtime.find("adaptive-sidebar").is_some(),
+        "宽屏应显示侧边栏"
+    );
+    assert!(
+        runtime.find("adaptive-bottom-bar").is_none(),
+        "宽屏不显示底部导航"
+    );
+    runtime.click("module-settings");
+    runtime.frame(1.0 / 60.0);
+    assert_eq!(runtime.state.state.module(), Module::Settings);
+    assert!(
+        runtime.find("save-settings").is_some(),
+        "设置页应有保存按钮"
+    );
+}
+
+#[test]
+fn adaptive_navigation_uses_bottom_bar_on_compact_windows() {
+    let mut runtime = runtime_with_width(AppState::default(), 390.0);
+    assert!(
+        runtime.find("adaptive-bottom-bar").is_some(),
+        "紧凑屏应显示底部导航"
+    );
+    assert!(
+        runtime.find("adaptive-sidebar").is_none(),
+        "紧凑屏不显示侧边栏"
+    );
+    runtime.click("module-settings");
+    runtime.frame(1.0 / 60.0);
+    assert_eq!(runtime.state.state.module(), Module::Settings);
+    assert!(runtime.find("save-settings").is_some());
+}
+
+#[test]
+fn compact_settings_fits_the_window_width() {
+    let mut runtime = runtime_with_width(AppState::default(), 390.0);
+    runtime.click("module-settings");
+    runtime.frame(1.0 / 60.0);
+    let overflowing: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter(|element| matches!(element.role, "button" | "tab" | "textbox" | "heading"))
+        .filter(|element| element.rect[0] + element.rect[2] > 390.5)
+        .map(|element| {
+            format!(
+                "role={} label={:?} rect={:?}",
+                element.role, element.label, element.rect
+            )
+        })
+        .collect();
+    assert!(
+        overflowing.is_empty(),
+        "紧凑屏设置页控件溢出：{overflowing:#?}"
+    );
+}
+
+#[test]
+fn compact_record_header_actions_wrap_inside_the_window() {
+    let mut state = AppState::default();
+    state.dispatch_app(AppAction::OpenRun("s15".to_string()));
+    let mut runtime = runtime_with_width(state, 390.0);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+    let overflowing: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter(|element| matches!(element.role, "button" | "tab" | "textbox" | "heading"))
+        .filter(|element| element.rect[0] + element.rect[2] > 390.5)
+        .map(|element| {
+            format!(
+                "role={} label={:?} rect={:?}",
+                element.role, element.label, element.rect
+            )
+        })
+        .collect();
+    assert!(
+        overflowing.is_empty(),
+        "紧凑屏记录页页头控件溢出：{overflowing:#?}"
+    );
+}

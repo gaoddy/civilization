@@ -17,7 +17,9 @@ pub(crate) use rattune_app::{rattune_rune, rattune_ui};
 
 use crate::rattune_rune::{Cx, El, Key, KeyEvent, Tx, el};
 use crate::rattune_ui::RattuneTokens;
-use rattune_app::{RattuneApp, RattuneAppHost, RattunePreferences, navigation::tab_page_with};
+use rattune_app::{
+    RattuneApp, RattuneAppHost, RattunePreferences, navigation::adaptive_tab_page_with,
+};
 use state::AppState;
 
 /// 中文字体：与客户端共用同一份子集。
@@ -27,20 +29,15 @@ const CJK_FONT: &[u8] =
 /// 整窗装配：应用外壳 + 页面栈；启动训练抽屉与删除确认框的浮层宿主挂在外壳上。
 fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) -> El {
     let state = &host.state;
-    // 模块导航由外壳的侧边栏 / 顶部模块条承担，底栏留空。
-    let stacked = tab_page_with(
-        host,
-        state.tabs(),
-        cx,
-        |host, page, cx| {
-            // 页面按应用状态类型构建：重定型后事件处理器仍按 `AppState` 注册。
-            let mut own = cx.retype::<AppState>();
-            let element = pages::view(*page, &host.state, &mut own);
-            cx.absorb(own);
-            element
-        },
-        |_host| el(),
-    );
+    // 自适应模块导航：宽屏侧边栏加工作区，紧凑屏底部导航加页面。
+    let nav = components::shell::navigation(state);
+    let stacked = adaptive_tab_page_with(host, state.tabs(), cx, nav, |host, page, cx| {
+        // 页面按应用状态类型构建：重定型后事件处理器仍按 `AppState` 注册。
+        let mut own = cx.retype::<AppState>();
+        let element = pages::view(*page, &host.state, &mut own);
+        cx.absorb(own);
+        element
+    });
     // 抽屉与确认框盖住整页内容，宿主必须挂在外壳而非页面内。
     let overlay = if state.train().start_sheet_open() {
         Some(("train-start-sheet-host", pages::train::data::START_SHEET))
@@ -57,10 +54,7 @@ fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) 
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
             .overlay_target(target)
     });
-    let mut own = cx.retype::<AppState>();
-    let root = components::shell::shell(state, &mut own, overlay, stacked);
-    cx.absorb(own);
-    root
+    components::shell::frame(overlay, stacked)
 }
 
 impl RattuneApp for AppState {
@@ -73,8 +67,25 @@ impl RattuneApp for AppState {
     /// 应用没有快捷键命令。
     type Command = rattune_app::RattuneNoCommand;
 
-    fn launch(_preferences: &RattunePreferences) -> Self {
-        AppState::default()
+    fn preferences() -> Vec<rattune_app::RattunePreferenceSpec> {
+        state::preference_specs()
+    }
+
+    fn launch(preferences: &RattunePreferences) -> Self {
+        let mut state = AppState::default();
+        state.apply_preferences(
+            preferences
+                .get(state::SERVER_PREFERENCE)
+                .unwrap_or_default(),
+            preferences.get(state::TOKEN_PREFERENCE).unwrap_or_default(),
+        );
+        state
+    }
+
+    /// 连接设置只在设置页点「保存」时更新；退出与后台只写已保存值。
+    fn persist(&self, preferences: &mut RattunePreferences) {
+        let _ = preferences.set(state::SERVER_PREFERENCE, self.saved_server());
+        let _ = preferences.set(state::TOKEN_PREFERENCE, self.saved_token());
     }
 
     fn view(host: &RattuneAppHost<Self>, cx: &mut Cx<RattuneAppHost<Self>>) -> El {

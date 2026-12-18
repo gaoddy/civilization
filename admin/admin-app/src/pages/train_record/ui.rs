@@ -10,6 +10,7 @@ use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::components::page_header::page_header;
+use crate::components::shell::page_padding;
 use crate::state::ResumeMode;
 
 use super::components::detail::detail_page;
@@ -53,7 +54,7 @@ pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
     vstack()
         .w_full()
         .grow(1.0)
-        .padding(t.space.xxl)
+        .padding(page_padding(t))
         .child(hstack().w_full().grow(1.0).justify_center().child(page))
 }
 

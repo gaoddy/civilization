@@ -25,11 +25,23 @@ use super::super::data::{
 const SHEET_TITLE: &str = "启动训练";
 const SHEET_HELP: &str = "参数说明";
 
-/// 启动训练底部抽屉：遮罩上点击关闭，抽屉内容吸收空白区按压。
+/// 启动训练抽屉：遮罩上点击关闭，抽屉内容吸收空白区按压。
 ///
-/// 标题栏沿用 Rattune 顶部导航栏：左侧取消、标题居中、右侧参数说明与启动训练。
-pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
-    let mut content = vstack().w_full().gap(t.space.md).child(sheet_bar(state));
+/// 紧凑屏贴底占满宽度；宽屏居中并限制最大宽度。标题栏沿用 Rattune 顶部导航栏：
+/// 左侧取消、标题居中、右侧参数说明与启动训练。
+pub fn start_sheet(
+    state: &AppState,
+    t: &RattuneTokens,
+    form_h: f32,
+    compact: bool,
+    width: f32,
+) -> El {
+    let mut content = vstack().gap(t.space.md).child(sheet_bar(state));
+    content = if compact {
+        content.w_full()
+    } else {
+        content.w(width)
+    };
     // 操作失败时抽屉保持打开，错误必须显示在抽屉内；列表页的提示会被遮罩盖住。
     if let Some(error) = state.error() {
         content = content.child(vstack().w_full().px(t.space.md).child(container::banner(
@@ -45,7 +57,12 @@ pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
             .flex_basis(form_h)
             .child(start_form_fields(t, state)),
     );
-    let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
+    let position = if compact {
+        feedback::RattunePopupPosition::Bottom
+    } else {
+        feedback::RattunePopupPosition::Center
+    };
+    let popup = feedback::popup(position, content)
         .on_background_press(|_host: &mut RattuneAppHost<AppState>| {});
     feedback::overlay(popup)
         .key("start-sheet")
