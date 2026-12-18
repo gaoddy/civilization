@@ -341,7 +341,7 @@ client/
 | `make client-run PLATFORM=ios` | 导出 iOS 签名包后用 `xcrun devicectl` 安装到真机并启动；默认第一台已连接的 iPhone，`IOS_DEVICE_TYPE=ipad` 改选第一台已连接的 iPad，`IOS_DEVICE` 指定具体设备（设备名或 UDID），`IOS_LAUNCH=0` 只安装。自动选择只认真机，已启动的模拟器不参与（设备包在模拟器上无法启动） |
 | `make run-<设备>-<环境>` | `client-run` 的设备与环境别名：设备取 `desktop` / `iphone` / `ipad` / `phone` / `tablet`，环境取 `local` / `dev` / `prod`，共 15 个（如 `run-desktop-dev`、`run-iphone-local`）。设备含义同 `DEVICE`；`local` 默认内嵌本地服务，`dev` / `prod` 默认不启本地服务，并在启动前临时写入对应地址与环境、退出后恢复。`make run` 等价于不带参数的 `client-run` |
 | `make run-iphone` / `run-ipad` / `run-desktop` / `run-phone` / `run-tablet` | 旧设备别名，保留为对应 `local` 快捷入口（等价于 `run-<设备>-local`）；`run-iphone` 与 `run-ipad` 同时套用验收机尺寸 |
-| `make run-ios-<设备>-<环境>` | 同时固定 `PLATFORM=ios`、设备类型与 `ENV`：设备取 `iphone` / `ipad`，环境取 `local` / `dev` / `prod`，共 6 个（如 `run-ios-ipad-dev`）。设备类型交给脚本自动选已连接的同类型真机（不含模拟器），`IOS_DEVICE` 仍可覆盖具体设备；`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `SERVER_URLS` 表的 prod 或 `CLIENT_PROD_SERVER_URL` |
+| `make run-ios-<设备>-<环境>` | 同时固定 `PLATFORM=ios`、设备类型与 `ENV`：设备取 `iphone` / `ipad`，环境取 `local` / `dev` / `prod`，共 6 个（如 `run-ios-ipad-dev`）。`ipad` 别名默认绑定 UDID `00008132-001A45593C9A401C`（`IOS_DEVICE_IPAD` 可改），`iphone` 别名按类型自动选第一台已连接真机（不含模拟器），`IOS_DEVICE` 仍可覆盖具体设备；`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `SERVER_URLS` 表的 prod 或 `CLIENT_PROD_SERVER_URL` |
 | `make run-ios` | 旧真机别名，保留为 `run-ios-iphone-local`（默认 iPhone） |
 | `make export-macos` / `export-local` / `export-steam` / `export-ios` / `export-android` / `export-aab` | `client-export` 的平台别名，分别固定 `PLATFORM=`；`export-aab` 同时设 `AAB=1`。`make export` 等价于默认 `client-export`（macOS）。`ENV`、`SERVER_URL`、`STEAM_APP_ID` 等参数照常透传 |
 | `make export-<平台>-<环境>` | 同时固定 `PLATFORM` 与 `ENV`：平台取 `macos` / `ios` / `android`，环境取 `local` / `dev` / `prod`，共 9 个（如 `export-ios-dev`、`export-android-prod`）。`local` 写空配置，`dev` 写开发公网入口，`prod` 需要先配置 `SERVER_URLS` 表的 prod 或 `CLIENT_PROD_SERVER_URL`。Android AAB 仍用 `make export-aab ENV=…` |
@@ -545,7 +545,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - 导出前必须存在 `application/config/icon`（当前 `res://icon.png`）；缺少图标时 Godot 导出失败。图标为 AI 出图后随源提交的 `client/icon.png`，设计原则与尺寸见[应用图标](image-generation/content/app-icon.md)。
 - 签名依赖 Xcode 登录 Apple 团队账号并登记目标真机；缺少账号或描述文件时 `xcodebuild` 失败并打印签名错误，不产出未签名包。
 - 构建产物在 `output/client/build/ios/<构建号>/`，ipa 在 `output/client/`；`output/` 不提交。
-- `make client-run PLATFORM=ios` 默认取 `devicectl` 中第一台已连接（`connected`）的 iPhone，并打印所选设备名与 UDID；`IOS_DEVICE=<设备名|UDID>` 指定其他设备，`IOS_LAUNCH=0` 只安装不启动（设备锁屏或未解锁时启动失败，安装不受影响）。
+- `make client-run PLATFORM=ios` 默认取 `devicectl` 中第一台已连接（`connected`）的 iPhone，并打印所选设备名与 UDID；`make run-ios-ipad-*` 默认绑定 UDID `00008132-001A45593C9A401C`；`IOS_DEVICE=<设备名|UDID>` 指定其他设备，`IOS_LAUNCH=0` 只安装不启动（设备锁屏或未解锁时启动失败，安装不受影响）。
 - 安装要求设备已在 Xcode 中信任并开启开发者模式；没有已连接的 iPhone 时目标直接失败并列出当前设备。
 
 ### Android 端

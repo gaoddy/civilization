@@ -750,13 +750,17 @@ export-android-prod:
 	@$(MAKE) --no-print-directory client-export PLATFORM=android ENV=prod
 
 # iOS 运行别名：run-ios-<设备>-<环境>，设备取 iphone / ipad，环境取 local / dev / prod。
-# 同时固定 PLATFORM=ios、设备类型与 ENV；IOS_DEVICE 仍可指定具体设备并覆盖自动选择。
+# 同时固定 PLATFORM=ios、设备类型与 ENV；IOS_DEVICE 仍可指定具体设备并覆盖默认绑定。
+# 各设备类型的默认绑定真机（UDID 或设备名），留空时自动选第一台已连接的同类型真机。
+IOS_DEVICE_IPHONE ?=
+IOS_DEVICE_IPAD ?= 00008132-001A45593C9A401C
 CLIENT_RUN_IOS_DEVICES := iphone ipad
 
 define client_run_ios_alias
 .PHONY: run-ios-$(1)-$(2)
 run-ios-$(1)-$(2):
-	@$$(MAKE) --no-print-directory client-run PLATFORM=ios IOS_DEVICE_TYPE=$(1) ENV=$(2)
+	@$$(MAKE) --no-print-directory client-run PLATFORM=ios IOS_DEVICE_TYPE=$(1) ENV=$(2) IOS_DEVICE="$$(if $$(IOS_DEVICE),$$(IOS_DEVICE),$(3))"
 endef
 
-$(foreach device,$(CLIENT_RUN_IOS_DEVICES),$(foreach env,$(CLIENT_RUN_ENVS),$(eval $(call client_run_ios_alias,$(device),$(env)))))
+$(foreach env,$(CLIENT_RUN_ENVS),$(eval $(call client_run_ios_alias,iphone,$(env),$(IOS_DEVICE_IPHONE))))
+$(foreach env,$(CLIENT_RUN_ENVS),$(eval $(call client_run_ios_alias,ipad,$(env),$(IOS_DEVICE_IPAD))))
