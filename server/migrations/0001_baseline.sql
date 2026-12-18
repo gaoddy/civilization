@@ -7,8 +7,6 @@ CREATE SEQUENCE player_code_seq AS BIGINT START WITH 100000 MAXVALUE 999999 CYCL
 CREATE TABLE account (
     account_id TEXT PRIMARY KEY,
     phone TEXT UNIQUE,
-    -- 手机号密码登录的 Argon2id 哈希；Steam 账号与仅绑定手机号的 Steam 账号为 NULL。
-    password_hash TEXT,
     steam_id TEXT UNIQUE,
     player_code TEXT NOT NULL UNIQUE CHECK (player_code ~ '^[0-9]{6}$'),
     display_name TEXT NOT NULL UNIQUE CHECK (char_length(display_name) BETWEEN 2 AND 20),
