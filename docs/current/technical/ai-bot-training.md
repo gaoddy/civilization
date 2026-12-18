@@ -107,7 +107,7 @@ s11 各阶段实测：
 
 ## 5. 评测口径
 
-`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 3 个学习者座位 + 5 个锚点座位、贪心解码、学习者座位按种子下标轮换（可用 `--seat-strategy` 按座位覆盖，或 `--learners 1` 复现历史的 1 学习者 + 7 锚点口径）。座位数变化后 `mean_placement`、`anchor_mean` 与 `advantage` 的口径随之变化，历史 eval 数值不再直接可比；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
+`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 3 个学习者座位 + 5 个锚点座位（`--learner-seats` 小于 3 时学习者座位数随轮换范围取较小值）、贪心解码、学习者座位按种子下标轮换（可用 `--seat-strategy` 按座位覆盖，或 `--learners 1` 复现历史的 1 学习者 + 7 锚点口径）。座位数变化后 `mean_placement`、`anchor_mean` 与 `advantage` 的口径随之变化，历史 eval 数值不再直接可比；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
 
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。

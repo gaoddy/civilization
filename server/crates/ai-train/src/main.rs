@@ -2599,6 +2599,12 @@ fn era_distribution_line(counts: &std::collections::BTreeMap<String, usize>) -> 
     parts.join("，")
 }
 
+/// 未显式传 `--learners` 时的默认每局学习者座位数：与训练默认势函数个数一致，
+/// 但不超过轮换范围 `learner_seats`。
+fn default_learners(learner_seats: usize) -> usize {
+    ai_train::eval_full::DEFAULT_LEARNERS.min(learner_seats)
+}
+
 /// `value-diagnostic`：记录学习者每步 `V(s)` 与最终名次，输出价值头诊断 JSON。
 fn value_diagnostic(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{Anchor, EVAL_SEED_BASE, EvalConfig, value_diagnostic as diagnose};
@@ -2759,8 +2765,9 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut dir = root.join("output/models/full-game");
     let mut seeds = 2000usize;
     let mut learner_seats = 8usize;
-    // 每局学习者座位数；默认与训练默认势函数个数一致，`--learners 1` 复现旧口径。
-    let mut learners = ai_train::eval_full::DEFAULT_LEARNERS;
+    // 每局学习者座位数；缺省取训练默认势函数个数与 `--learner-seats` 的较小值，
+    // `--learners 1` 复现旧口径。
+    let mut learners: Option<usize> = None;
     let mut anchor_specs: Vec<String> = Vec::new();
     let mut seat_strategies = SeatStrategyConfig::default();
     let mut decode_name = "greedy".to_string();
@@ -2804,9 +2811,11 @@ fn eval(args: &[String]) -> Result<(), String> {
                     .map_err(|_| format!("--learner-seats 不是整数：{value}"))?;
             }
             "--learners" => {
-                learners = value
-                    .parse()
-                    .map_err(|_| format!("--learners 不是整数：{value}"))?;
+                learners = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--learners 不是整数：{value}"))?,
+                );
             }
             "--anchor" => anchor_specs.push(value),
             "--seat-strategy" => seat_strategies
@@ -2916,6 +2925,7 @@ fn eval(args: &[String]) -> Result<(), String> {
         return Err(format!("{} 下没有检查点", dir.display()));
     }
 
+    let learners = learners.unwrap_or_else(|| default_learners(learner_seats));
     let seat_strategy_specs = seat_strategies.to_specs();
     let signature = serde_json::json!({
         "seeds": seeds,
@@ -3277,6 +3287,15 @@ mod tests {
     use super::*;
     use rule_engine::data::Catalog;
     use rule_engine::state::MinionInstance;
+
+    /// 缺省每局学习者座位数不超过轮换范围：`--learner-seats 1` 时回到 1 个学习者。
+    #[test]
+    fn default_learners_clamps_to_learner_seats() {
+        assert_eq!(default_learners(8), ai_train::eval_full::DEFAULT_LEARNERS);
+        assert_eq!(default_learners(4), ai_train::eval_full::DEFAULT_LEARNERS);
+        assert_eq!(default_learners(3), 3);
+        assert_eq!(default_learners(1), 1);
+    }
 
     /// 进度行按「每 10% 或每 200 局」中更密的一个打，小规模评测也要有中间进度。
     #[test]

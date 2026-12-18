@@ -143,6 +143,7 @@ fn report_counts_learner_rearrange_decisions() {
     let cfg = EvalConfig {
         seeds: (0..2).collect(),
         learner_seats: 1,
+        learners: 1,
         anchors: vec![Anchor::Heuristic],
         max_decisions_per_turn: 16,
         max_steps_per_game: 200_000,
