@@ -35,6 +35,7 @@
 | [技能图标](content/skill-icons.md) | 技能图标的九宫格生成与裁切 |
 | [角标](content/corner-badges.md) | 费用/攻击/生命底盘与七个时代象形的四包拼图生成与裁切 |
 | [应用图标](content/app-icon.md) | 应用图标构图、导出与商店渠道规格 |
+| [启动画面](content/boot-splash.md) | 启动画面构图、project.godot 配置与验收 |
 
 ## 相关文档
 

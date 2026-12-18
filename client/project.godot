@@ -14,6 +14,11 @@ config/name="Civilization"
 run/main_scene="res://pages/login/login.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.png"
+; 启动画面：品牌主形与字标，深墨底与页面背景同色；不显示 Godot 默认标志。
+boot_splash/bg_color=Color(0.027451, 0.0392157, 0.0588235, 1)
+boot_splash/show_image=true
+boot_splash/image="res://boot_splash.png"
+boot_splash/use_filter=true
 ; Android 返回键默认退出应用；返回动作统一交给 SystemBack 路由，无返回动作时保持应用。
 config/quit_on_go_back=false
 

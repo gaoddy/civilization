@@ -14,6 +14,8 @@ client/
   export_presets.cfg         # macOS 预设（Universal、未签名）、macOS 本地调试预设（embedded_server）、iOS 预设（开发签名）与 Android APK / AAB 预设（release 签名）
   icon.png                   # 应用图标 1024×1024；iOS 与 Android 导出按尺寸缩放生成
   icon.svg                   # 应用图标矢量源；改动图标先改此处再导出 PNG
+  boot_splash.png            # 启动画面 640×360 透明底；Godot 启动时居中显示，背景 #070a0f
+  boot_splash.svg            # 启动画面矢量源；改动启动画面先改此处再导出 PNG，见图片生成 content/boot-splash.md
   .gitignore                 # 忽略 .godot/ 与 *.uid
   autoload/
     locale.gd                # 界面语言解析与切换：环境变量 → 本机设置 → 系统语言；切换后刷新当前页（autoload Locale）

@@ -19,9 +19,10 @@
 | 角标贴图（四包，各 10 张） | 默认包 `client/assets/common/ui/corner-badges/`；风格包 `client/assets/packs/<id>/common/ui/corner-badges/` | 每张 256×256 RGBA；`cost.png`、`attack.png`、`health.png` 与 `eras/<era>.png` 七个时代 | 卡面四角、图标按钮费用角标与棋盘技能角标；当前仍由 `CornerBadge` / `StatPlate` / `EraGlyph` 代码绘制，位图尚未接入 | 四包各自的金属方言；语义色不换：费用金、攻击铜与暗井、生命红；图为底盘与边框，数字由 Label 叠在中心 | 是（尚未接入运行时） |
 | 大厅主视觉 | `client/assets/common/ui/lobby/lobby_hall.png` | 1600×1000 RGB | 大厅页左栏 `LobbyHallImage` | 大厅的视觉主场 | 否 |
 | 应用图标 | `client/icon.png` | 1024×1024 RGB（无 alpha） | 导出图标，不进入游戏画面 | 应用与主屏图标；矢量源 `client/icon.svg` | 否 |
+| 启动画面 | `client/boot_splash.png` | 640×360 RGBA（透明底） | 应用启动时由 Godot 居中显示，铺深墨底 `#070a0f` | 以品牌主形与字标替代 Godot 默认启动标志；矢量源 `client/boot_splash.svg` | 否 |
 | 金币图标 | `client/assets/common/ui/icons/coin.png` | 256×256 RGBA | 对局页招募河道金币胶囊 `RiverGoldPill` 的 `RiverGoldCoin` | 12–15 px 下可辨认的金色圆形方孔钱 | 否（HUD 回退） |
 
-- 尺寸为像素实际尺寸；除金币图标外均为不透明 RGB，金币图标带 alpha、背景透明。
+- 尺寸为像素实际尺寸；除金币图标与启动画面外均为不透明 RGB，两者带 alpha、背景透明。
 - 页面位置只列为「使用页面 + 节点」，节点创建与铺图参数见 [纹理登记册](../textures.md) §2、§3。
 
 ### 1.1 资源包归属
@@ -197,6 +198,16 @@ Game UI icon: a single brass star-chart coin, front view, perfectly centered. Ro
 **后处理**：按 alpha > 8 求内容外接框（1024 画布上约 780×785），以框心裁 1.06 倍边长的正方形，再按面积平均（子采样 4×4、alpha 加权）降到 256×256，透明背景保持透明。
 
 **重新生成**：替换 `client/assets/common/ui/icons/coin.png` 后执行 `make asset-compress` 与 `make client-import`；验收看桌面 96×24 与手机 80×20 胶囊里的实际显示，不只看放大图。
+
+### 2.7 启动画面
+
+**资源包**：否（导出素材，不进客户端包）。
+
+**页面位置**：`project.godot` 的 `application/boot_splash/image` 指向 `res://boot_splash.png`；Godot 启动时居中显示，背景铺 `application/boot_splash/bg_color`（`#070a0f`，与页面背景同色），主场景加载后消失。
+
+**画面目的**：接替 Godot 默认启动标志，启动瞬间即传达「文明战旗」品牌：断环托星、暖铜盘面与金色字标，整体气质与登录页的深墨底 + 黄铜金一致。
+
+**出图方式**：矢量源 `client/boot_splash.svg`，渲染 640×360 透明底 PNG 覆盖 `client/boot_splash.png` 并随源提交；不叠颗粒层（透明底上会露出矩形噪点），文字已转为轮廓路径。构图与导出步骤见[启动画面](content/boot-splash.md)。
 
 ## 3. 排除项
 
