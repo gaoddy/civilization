@@ -1774,7 +1774,7 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut rearrange_dedupe = true;
     let mut shaping = ShapingKind::default();
     let mut batch_episodes: Option<usize> = None;
-    let mut heuristic_seats = 0usize;
+    let mut heuristic_seats = 1usize;
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
     let mut detail_out: Option<PathBuf> = None;
@@ -2266,13 +2266,12 @@ fn profile(args: &[String]) -> Result<(), String> {
     {
         return Err(format!("删除 {} 失败：{error}", run_weights.display()));
     }
-    // 白名单替代逐个否定断言：运行目录只允许批次、初始权重、指标文件与退火计划；
+    // 白名单替代逐个否定断言：运行目录只允许批次、初始权重与指标文件；
     // 检查点或残留权重都会在这里以文件名报出来。
-    const ALLOWED: [&str; 4] = [
+    const ALLOWED: [&str; 3] = [
         ai_train::bridge::BATCH_FILE,
         ai_train::trainer::INIT_FILE,
         "metrics.jsonl",
-        ai_train::train_full_game::PLAN_FILE,
     ];
     let entries = std::fs::read_dir(&run_dir)
         .map_err(|error| format!("读取 {} 失败：{error}", run_dir.display()))?;

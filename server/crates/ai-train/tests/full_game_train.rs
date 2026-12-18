@@ -9,7 +9,6 @@ use ai_core::CardIndex;
 use ai_model::ModelConfig;
 use ai_train::train_full_game::{
     EnvMix, FullGameConfig, MixSampler, STEP_COST, decision_reward, load_actor,
-    planned_optimizer_steps,
 };
 use ai_train::weights_init::seeded_weights;
 use rule_engine::data::Catalog;
@@ -55,11 +54,12 @@ fn missing_tensor_fails_with_clear_error() {
     );
 }
 
-/// 退火分母按「逻辑更新 × epochs」换算成优化器步数；混训按批配比后一次更新只提交一批。
+/// 退火进度按已完成局数 / 总计划局数计算，不受批次切块产生的优化器步数影响。
 #[test]
-fn planned_optimizer_steps_counts_epochs() {
-    assert_eq!(planned_optimizer_steps(10, 4), 40);
-    assert_eq!(planned_optimizer_steps(10, 0), 10, "epochs 至少按 1 算");
+fn annealing_progress_counts_episodes() {
+    assert_eq!(ai_train::ppo::annealing_progress(0, 10), 0.0);
+    assert!((ai_train::ppo::annealing_progress(5, 10) - 0.5).abs() < 1e-6);
+    assert_eq!(ai_train::ppo::annealing_progress(10, 10), 1.0);
 }
 
 /// 零成本且可逆的动作（站位、冻结、重排）要付时间成本，`End` 免费。

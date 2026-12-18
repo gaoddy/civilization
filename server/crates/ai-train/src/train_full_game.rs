@@ -33,7 +33,7 @@ use crate::league::{League, PolicyId};
 use crate::ppo::{
     Batch, BatchObjective, Metrics, Objective, PpoConfig, annealed_entropy, annealing_progress,
     cosine_lr, gae_objective, grpo_advantages, log_prob, masked_probs, monte_carlo_returns,
-    sample_action, scaled_logits, total_planned_optimizer_steps,
+    sample_action, scaled_logits,
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
@@ -171,7 +171,8 @@ pub struct FullGameConfig {
     pub worker_checkpoint_every: Option<usize>,
     /// 联赛里固定放几个启发式对手座位（从非学习者座位里取编号最大的几个）。
     ///
-    /// 默认 0，即全部座位按联盟抽样；这些座位不消耗联盟随机流，也不进 PFSP 池。
+    /// 默认 1：至少保留一个外部固定锚点，防止自博弈策略族没有参照地一起漂移；
+    /// 设 0 可关闭，全部座位按联盟抽样。这些座位不消耗联盟随机流，也不进 PFSP 池。
     pub heuristic_seats: usize,
     /// 逐局明细输出路径；`Some` 时主线程按局序追加 `train-games.jsonl`。
     pub detail_out: Option<PathBuf>,
@@ -212,7 +213,7 @@ impl Default for FullGameConfig {
             timing_log: None,
             max_updates: None,
             worker_checkpoint_every: None,
-            heuristic_seats: 0,
+            heuristic_seats: 1,
             detail_out: None,
             detail_run_id: String::new(),
         }
@@ -239,22 +240,6 @@ impl FullGameConfig {
     }
 }
 
-/// 本次会话的退火计划：以优化器步数为单位的名义预算。
-///
-/// worker 每轮做 `epochs` 次 AdamW 更新；一次逻辑更新只提交一批（整批同一环境，
-/// 不再按 `recruit_mix` 拆成两批）。批次按容量切块时一次逻辑更新会用掉更多优化步，
-/// 退火会相应提前到达下限——这是「按实际优化步退火」的预期行为。
-///
-/// 这个值只是**本次会话**的计划；续训时的全局分母由
-/// [`total_planned_optimizer_steps`] 加上检查点起点步数得到，否则续训首个
-/// 更新的进度会被算成「本次会话已完成」。
-pub fn planned_optimizer_steps(total_updates: usize, epochs: usize) -> u64 {
-    (total_updates as u64).saturating_mul(epochs.max(1) as u64)
-}
-
-/// 首次运行写入、续训读取的全局退火计划文件名。
-pub const PLAN_FILE: &str = "plan.json";
-
 /// 汇总一个同步窗口内的真实更新；跳过结果（数值为 null、`skipped=true`）不计入平均。
 ///
 /// worker 跳过更新时把四项数值写成 `null`；旧实现把它们当 0 计入分母，控制台熵与
@@ -277,63 +262,6 @@ fn average_trained(results: &[RoundResult]) -> Option<Metrics> {
         skipped: false,
         decisions: trained.iter().map(|m| m.decisions).sum(),
     })
-}
-
-/// 解析本次运行的全局退火计划。
-///
-/// 首次（非续训）运行把本次计划写入 `run/plan.json`；续训读取原始计划，使退火
-/// 始终按 `step / 原始总计划` 重算，而不是把本次会话计划再加到起点上——否则默认
-/// `make train-cX RESUME=1`（本次计划仍等于原计划）会把进度压到约一半，多次中断
-/// 续训会一直卡住。旧运行目录没有该文件时回退到「起点步数 + 本次计划」并告警。
-fn resolve_annealing_plan(
-    run_dir: &Path,
-    resume: bool,
-    start_optimizer_step: u64,
-    session_planned_steps: u64,
-) -> Result<u64, FullGameError> {
-    let path = run_dir.join(PLAN_FILE);
-    if !resume {
-        let body = serde_json::json!({ "planned_optimizer_steps": session_planned_steps });
-        let encoded = serde_json::to_vec(&body).map_err(|error| {
-            FullGameError::Io(format!("序列化 {} 失败：{error}", path.display()))
-        })?;
-        // 先写临时文件再改名，避免中断留下半截 plan.json。
-        let tmp = run_dir.join(format!("{PLAN_FILE}.tmp"));
-        std::fs::write(&tmp, encoded)
-            .and_then(|()| std::fs::rename(&tmp, &path))
-            .map_err(|error| FullGameError::Io(format!("写入 {} 失败：{error}", path.display())))?;
-        return Ok(session_planned_steps);
-    }
-    match std::fs::read_to_string(&path) {
-        Ok(text) => {
-            let value: serde_json::Value = serde_json::from_str(&text).map_err(|error| {
-                FullGameError::Io(format!("解析 {} 失败：{error}", path.display()))
-            })?;
-            value
-                .get("planned_optimizer_steps")
-                .and_then(serde_json::Value::as_u64)
-                .ok_or_else(|| {
-                    FullGameError::Io(format!(
-                        "{} 缺少 planned_optimizer_steps 或不是非负整数",
-                        path.display()
-                    ))
-                })
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let fallback =
-                total_planned_optimizer_steps(start_optimizer_step, session_planned_steps);
-            println!(
-                "续训未找到 {}：按「起点步数 {start_optimizer_step} + 本次计划 \
-                 {session_planned_steps}」计算退火分母；原始全局计划可能已丢失",
-                path.display()
-            );
-            Ok(fallback)
-        }
-        Err(error) => Err(FullGameError::Io(format!(
-            "读取 {} 失败：{error}",
-            path.display()
-        ))),
-    }
 }
 
 /// 训练产物。
@@ -1046,15 +974,12 @@ fn run_recruit_episode(
     Ok((episode_return, stats))
 }
 
-/// 学习者一步采样的完整记录：观测、动作下标、掩码、对数概率、价值与动作特征。
-type LearnerSample = (Observation, usize, Vec<bool>, f32, f32, Vec<ActionFeatures>);
-
 /// 一个受当前策略控制的座位在一局里的记账。
 struct SeatTrace {
     batch: Batch,
     episode_return: f32,
-    /// 该座位最后一次采样；对局在别人手里结束时，要用它补一条终局 transition。
-    last_sample: Option<LearnerSample>,
+    /// 该座位最后一次写入 batch 的下标；对局在别人手里结束时，就地给它补终局标记。
+    last_index: Option<usize>,
     recorded_done: bool,
 }
 
@@ -1063,10 +988,27 @@ impl SeatTrace {
         Self {
             batch: empty_batch(),
             episode_return: 0.0,
-            last_sample: None,
+            last_index: None,
             recorded_done: false,
         }
     }
+}
+
+/// 对局结束时，把尚未标终局的最后一条决策就地改写成终局 transition。
+///
+/// 同一决策不能被重复记录：前一条已经以 `done=false` 进入 batch，这里只追加
+/// 名次奖励并置 `done=true`，让 GAE 把它当成同一个动作的真实终局。
+fn finalize_terminal_trace(trace: &mut SeatTrace, reward: f32) {
+    if trace.recorded_done {
+        return;
+    }
+    let Some(row) = trace.last_index else {
+        return;
+    };
+    trace.episode_return += reward;
+    trace.batch.rewards[row] += reward;
+    trace.batch.dones[row] = true;
+    trace.recorded_done = true;
 }
 
 /// 按配置选出本轮的势函数。
@@ -1496,7 +1438,7 @@ fn run_full_game_episode_planned(
             };
             let reward = base_reward + shaping_reward(before, after, gamma, stepped.done);
             trace.recorded_done = stepped.done;
-            trace.last_sample = Some((obs, choice, mask.clone(), logp, value, features.clone()));
+            trace.last_index = Some(trace.batch.len());
             record(
                 &mut trace.batch,
                 obs,
@@ -1514,32 +1456,16 @@ fn run_full_game_episode_planned(
         steps += 1;
         per_turn[index] += 1;
     }
-    // 受控座位多半不是最后一个行动者：对局结束后必须为每个座位补一条带名次奖励的
-    // 终局 transition，否则它的轨迹永远 `done = false`，GAE 会跨局 bootstrap。
+    // 受控座位多半不是最后一个行动者：对局结束后必须为每个座位把最后一条决策
+    // 改成带名次奖励的终局 transition，否则它的轨迹永远 `done = false`，GAE
+    // 会跨局 bootstrap；但不能再重复写一条同样的决策。
     if env.is_done() {
         for (index, trace) in traces.iter_mut().enumerate() {
-            if trace.recorded_done {
-                continue;
-            }
-            let Some((obs, choice, mask, logp, value, features)) = trace.last_sample.take() else {
-                continue;
-            };
             let reward = env
                 .placement(index as Seat)
                 .map(placement_reward)
                 .unwrap_or(0.0);
-            trace.episode_return += reward;
-            record(
-                &mut trace.batch,
-                obs,
-                choice,
-                mask,
-                logp,
-                value,
-                reward,
-                true,
-                features,
-            );
+            finalize_terminal_trace(trace, reward);
         }
     }
     // PFSP 记账数据：学习座位名次优于某个对手座位就算「我们赢了它」。
@@ -2139,25 +2065,6 @@ pub fn train_full_game(
     );
     // 已提交批次数（含被 worker 跳过的块）；同步节拍用它推进，不能用 updates。
     let mut submitted = 0usize;
-    // 退火进度按 worker 报告的实际优化器步数走：续训时该计数从检查点恢复，
-    // 跳过的块不推进它，因此退火不会回到 0，也不会被跳过块虚增。
-    //
-    // 分母是首次运行写入 `run/plan.json` 的全局计划；续训直接沿用该值，不能把
-    // 本次会话计划再加到起点上，否则默认 `RESUME=1` 会把进度压到约一半。
-    // 旧运行目录没有 plan.json 时回退到「起点步数 + 本次计划」并告警。
-    let start_optimizer_step = trainer.optimizer_step();
-    let total_updates = cfg
-        .episodes
-        .saturating_sub(episodes)
-        .div_ceil(cfg.batch_episodes)
-        .max(1);
-    let session_planned_steps = planned_optimizer_steps(total_updates, cfg.ppo.epochs);
-    let total_planned_steps = resolve_annealing_plan(
-        run_dir,
-        cfg.resume,
-        start_optimizer_step,
-        session_planned_steps,
-    )?;
     let mut truncated_episodes = 0usize;
     let mut last_metrics = Metrics::default();
     // 真实更新训练到的决策总数；异步模式下由 worker 的 `decision_count` 累计。
@@ -2351,7 +2258,10 @@ pub fn train_full_game(
             batches.push(&mut recruit_batch);
         }
         if !batches.is_empty() {
-            let progress = annealing_progress(trainer.optimizer_step(), total_planned_steps);
+            // 退火按已完成局数走：批次超过 worker 容量被切块时优化器步数会多出
+            // 不少，按名义优化步数做分母会让退火提前到 floor；续训时 episodes
+            // 从进度记录恢复，与不中断路径在同一局数处得到同一进度。
+            let progress = annealing_progress(episodes as u64, cfg.episodes as u64);
             let options = SubmitOptions {
                 checkpoint_every: None,
                 lr: Some(cosine_lr(cfg.ppo.lr, cfg.lr_floor, progress)),
@@ -2511,13 +2421,6 @@ mod tests {
             }
         }
         assert_eq!(syncs, 3, "累计提交 {submitted} 批应同步 3 次");
-    }
-
-    /// 逐批选环境后一次逻辑更新只提交一批：退火分母按 `局数/批局数 × epochs`。
-    #[test]
-    fn planned_steps_counts_one_submission_per_batch() {
-        assert_eq!(planned_optimizer_steps(10, 4), 40);
-        assert_eq!(planned_optimizer_steps(125, 4), 500);
     }
 
     /// 配比器每批调用一次：10 个批次里 3 个单座位构筑批次。
@@ -2825,6 +2728,37 @@ mod tests {
                 "学习者回报不应高于终局奖励：{episode_return} vs {expected}"
             );
         }
+    }
+
+    /// 非最后行动者的末决策只就地补终局奖励与 done，不重复追加一条 transition。
+    #[test]
+    fn finalizing_terminal_trace_rewrites_last_transition_in_place() {
+        let mut trace = SeatTrace::new();
+        for step in 0..2 {
+            trace.last_index = Some(trace.batch.len());
+            record(
+                &mut trace.batch,
+                Observation::default(),
+                0,
+                vec![true],
+                -0.25,
+                0.1,
+                -0.0005 * step as f32,
+                false,
+                Vec::new(),
+            );
+        }
+        assert_eq!(trace.batch.len(), 2);
+        finalize_terminal_trace(&mut trace, 0.75);
+        assert_eq!(trace.batch.len(), 2, "不得追加重复的末决策");
+        assert_eq!(trace.batch.rewards, vec![0.0, 0.7495]);
+        assert_eq!(trace.batch.dones, vec![false, true]);
+        assert!((trace.episode_return - 0.75).abs() < 1e-6);
+        // 再次收尾必须幂等：不能把名次奖励加两遍。
+        finalize_terminal_trace(&mut trace, 0.75);
+        assert_eq!(trace.batch.len(), 2);
+        assert_eq!(trace.batch.rewards, vec![0.0, 0.7495]);
+        assert!((trace.episode_return - 0.75).abs() < 1e-6);
     }
 
     /// 空联盟里的每个座位都抽到 `Current`：它们都在用同一份策略出招，
@@ -3199,48 +3133,17 @@ mod tests {
         assert_eq!(explicit.checkpoint_stride(), 3);
     }
 
-    /// plan.json 首次写入、续训读取；旧运行缺文件时才回退到起点加本次计划。
-    #[test]
-    fn annealing_plan_prefers_original_plan_file() {
-        let dir = unique_run_dir("plan-file");
-        std::fs::create_dir_all(&dir).expect("创建测试目录");
-        assert_eq!(
-            resolve_annealing_plan(&dir, false, 0, 7).expect("首次运行写计划"),
-            7
-        );
-        let text = std::fs::read_to_string(dir.join(PLAN_FILE)).expect("plan.json 应已写入");
-        let value: serde_json::Value = serde_json::from_str(&text).expect("plan.json 是 JSON");
-        assert_eq!(value["planned_optimizer_steps"], serde_json::json!(7));
-        assert_eq!(
-            resolve_annealing_plan(&dir, true, 3, 999).expect("续训应读原始计划"),
-            7,
-            "续训必须忽略本次会话计划"
-        );
-
-        let old = unique_run_dir("plan-old");
-        std::fs::create_dir_all(&old).expect("创建测试目录");
-        assert_eq!(
-            resolve_annealing_plan(&old, true, 5, 6).expect("旧运行应回退"),
-            11,
-            "缺 plan.json 时回退到「起点步数 + 本次计划」"
-        );
-        std::fs::remove_dir_all(&dir).ok();
-        std::fs::remove_dir_all(&old).ok();
-    }
-
-    /// 默认命令带 `RESUME=1` 时，退火必须沿用首次运行写下的全局计划。
+    /// 续训退火按已完成局数计算，与不中断训练在同一局数处一致。
     ///
     /// 场景：首次跑 `episodes=4` 但在 `max_updates=2` 处停下（模拟训练到一半），
-    /// 用同一份配置续训。原始全局计划 P=4，续训首个 update 的进度应是
-    /// `start / P`，而不是「本次计划再加到起点」得到的 `start / (start + P)`。
-    /// 若 `train_full_game` 退回只用本次会话计划，这条 LR 断言会变红。
+    /// 用同一份配置续训。续训首个批次的退火进度应为 `3/4`（已完成 3 局 / 计划 4 局），
+    /// 与不中断路径在同一局数的进度一致；批次切块多出的优化器步数不影响退火。
     #[test]
-    fn resume_keeps_original_annealing_plan() {
+    fn resume_keeps_annealing_progress_by_episodes() {
         let python = real_python();
         let root = unique_run_dir("plan");
         let run_dir = root.join("run");
         let catalog = catalog();
-        // 4 局、每轮 1 局、1 epoch：首次运行的全局计划就是 4 个优化步。
         let cfg = FullGameConfig {
             episodes: 4,
             batch_episodes: 1,
@@ -3265,30 +3168,12 @@ mod tests {
         train_full_game(&catalog, &[], None, None, &cfg, &python, &run_dir)
             .expect("首次训练应跑完更新预算");
 
-        let plan_text = std::fs::read_to_string(run_dir.join("plan.json"))
-            .expect("首次运行必须写 run/plan.json");
-        let plan: serde_json::Value = serde_json::from_str(&plan_text).expect("plan.json 是 JSON");
-        assert_eq!(
-            plan["planned_optimizer_steps"],
-            serde_json::json!(4),
-            "首次运行应记录原始全局计划"
-        );
-
         let before = metrics_rows(&run_dir);
-        let start_step = before
-            .last()
-            .and_then(|row| row["step"].as_u64())
-            .expect("metrics 行应带优化器步数");
-        assert!(start_step >= 2, "检查点应至少推进两个优化步");
-        let expected = cosine_lr(cfg.ppo.lr, cfg.lr_floor, start_step as f32 / 4.0);
-        let session_only = cosine_lr(
-            cfg.ppo.lr,
-            cfg.lr_floor,
-            start_step as f32 / (start_step + 4) as f32,
-        );
-        assert_ne!(
-            expected, session_only,
-            "测试场景必须能区分原始计划与「本次计划再加起点」"
+        let first_lr = before[0]["lr"].as_f64().expect("metrics 行应带 lr") as f32;
+        let expected_first = cosine_lr(cfg.ppo.lr, cfg.lr_floor, 1.0 / 4.0);
+        assert!(
+            (first_lr - expected_first).abs() < 1e-7,
+            "首个批次按 1/4 局数进度退火：期望 {expected_first}，实际 {first_lr}"
         );
 
         let resumed_cfg = FullGameConfig {
@@ -3314,20 +3199,17 @@ mod tests {
         let after = metrics_rows(&run_dir);
         let resumed_row = after.get(before.len()).expect("续训应追加 metrics 行");
         let observed = resumed_row["lr"].as_f64().expect("metrics 行应带 lr") as f32;
+        let expected = cosine_lr(cfg.ppo.lr, cfg.lr_floor, 3.0 / 4.0);
         assert!(
             (observed - expected).abs() < 1e-7,
-            "续训首个 update 的 LR 应按原始计划 {expected}，实际 {observed}；\
-             只用本次计划会得到 {session_only}"
+            "续训首个批次按 3/4 局数进度退火：期望 {expected}，实际 {observed}"
         );
+        let final_row = after.last().expect("续训应跑到结束");
+        let final_lr = final_row["lr"].as_f64().expect("metrics 行应带 lr") as f32;
+        let expected_final = cosine_lr(cfg.ppo.lr, cfg.lr_floor, 1.0);
         assert!(
-            (observed - session_only).abs() > 1e-6,
-            "LR 不能等于只用本次会话计划的口径 {session_only}"
-        );
-        // 真实续训的数值留档：start/P、原始计划 LR 与「本次计划再加起点」LR。
-        println!(
-            "续训退火：start={start_step}, plan=4, progress={}, expected_lr={expected}, \
-             session_only_lr={session_only}, observed_lr={observed}",
-            start_step as f32 / 4.0
+            (final_lr - expected_final).abs() < 1e-7,
+            "最后一个批次到达进度 1.0：期望 {expected_final}，实际 {final_lr}"
         );
 
         std::fs::remove_dir_all(&root).ok();
@@ -3935,6 +3817,28 @@ mod ablate_tests {
         assert_eq!(heuristic_seats_for(6, 2), vec![5, 7]);
         assert_eq!(heuristic_seats_for(7, 2), vec![5, 6]);
         assert!(heuristic_seats_for(3, 0).is_empty());
+    }
+
+    /// 默认至少一个启发式锚点座位；显式设 0 / 2 仍可覆盖。
+    #[test]
+    fn default_config_keeps_one_heuristic_anchor_seat() {
+        assert_eq!(
+            FullGameConfig::default().heuristic_seats,
+            1,
+            "默认应固定一个启发式对手座位，防止自博弈整体漂移"
+        );
+        let disabled = FullGameConfig {
+            heuristic_seats: 0,
+            ..FullGameConfig::default()
+        };
+        assert_eq!(disabled.heuristic_seats, 0);
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(0, 8));
+        let plan = plan_full_game_episode(&mut env, 0, disabled.heuristic_seats).expect("座位计划");
+        assert!(
+            plan.heuristic_seats.is_empty(),
+            "显式关闭后不应有启发式座位"
+        );
     }
 
     /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。

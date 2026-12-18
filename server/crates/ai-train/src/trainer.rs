@@ -844,13 +844,9 @@ mod tests {
         trainer.shutdown().expect("停止 worker");
     }
 
-    /// 检查点保存的是累计优化器步数；续训必须把它交给全局退火分母。
-    ///
-    /// 用相同计划（本次会话再走与上次相同的步数）续训时，首个更新的进度应是
-    /// `start / (start + 本次计划)`，与不中断训练在同一全局 step 上一致；只按
-    /// 本次计划归一则会直接到 1.0。
+    /// 检查点保存的是累计优化器步数；续训必须恢复它，不能从 0 开始。
     #[test]
-    fn resume_restores_optimizer_step_for_global_annealing() {
+    fn resume_restores_optimizer_step() {
         let python = real_python();
         let dir = TempDir::new();
         let run_dir = dir.path().join("run");
@@ -903,18 +899,6 @@ mod tests {
             "续训必须恢复累计优化器步数，而不是从 0 开始"
         );
 
-        // 本次会话计划与上次相同（各 saved_step 步）；全局分母含起点步数。
-        let total = crate::ppo::total_planned_optimizer_steps(saved_step, saved_step);
-        let progress = crate::ppo::annealing_progress(resumed.optimizer_step(), total);
-        assert!(
-            (progress - 0.5).abs() < 1e-6,
-            "相同计划续训时首个更新应处于全局进度一半，实际 {progress}"
-        );
-        assert_eq!(
-            crate::ppo::annealing_progress(saved_step, saved_step),
-            1.0,
-            "起点步数被置 0 时分母只剩余本次计划，进度到终点"
-        );
         resumed.shutdown().expect("停止 worker");
     }
 
