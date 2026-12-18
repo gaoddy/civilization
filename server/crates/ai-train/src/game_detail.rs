@@ -210,6 +210,8 @@ pub enum SeatRole {
     Anchor,
     Heuristic,
     League,
+    WeakGreedy,
+    Random,
 }
 
 impl SeatRole {
@@ -219,6 +221,8 @@ impl SeatRole {
             Self::Anchor => "anchor",
             Self::Heuristic => "heuristic",
             Self::League => "league",
+            Self::WeakGreedy => "weak_greedy",
+            Self::Random => "random",
         }
     }
 }

@@ -456,6 +456,8 @@ fn hero_role_label(role: &str) -> &str {
         "heuristic" => "启发式",
         "league" => "联盟",
         "anchor" => "锚点",
+        "weak_greedy" => "弱贪心",
+        "random" => "随机",
         other => other,
     }
 }
@@ -465,9 +467,11 @@ fn hero_role_rank(role: &str) -> u8 {
     match role {
         "learner" => 0,
         "heuristic" => 1,
-        "league" => 2,
-        "anchor" => 3,
-        _ => 4,
+        "weak_greedy" => 2,
+        "league" => 3,
+        "anchor" => 4,
+        "random" => 5,
+        _ => 6,
     }
 }
 

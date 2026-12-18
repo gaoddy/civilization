@@ -38,6 +38,8 @@ pub mod rearrange;
 pub mod relations;
 #[cfg(feature = "train")]
 pub mod search_teacher;
+#[cfg(feature = "train")]
+pub mod seat_strategy;
 pub mod self_play;
 pub mod shaping;
 pub mod strategy_version;

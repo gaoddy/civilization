@@ -37,6 +37,7 @@ use crate::ppo::{
 };
 use crate::random_policy::RandomPolicy;
 use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
+use crate::seat_strategy::{SeatStrategy, SeatStrategyConfig, pool_rng};
 use crate::shaping::{Shaping, ShapingKind, select};
 use crate::timing::{Segment, Segments, elapsed_ns, percentile_pair};
 use crate::trainer::{PythonTiming, SubmitOptions, Trainer, TrainerError, production_layout};
@@ -173,7 +174,10 @@ pub struct FullGameConfig {
     ///
     /// 默认 1：至少保留一个外部固定锚点，防止自博弈策略族没有参照地一起漂移；
     /// 设 0 可关闭，全部座位按联盟抽样。这些座位不消耗联盟随机流，也不进 PFSP 池。
+    /// `seat_strategies` 显式配置过的座位不占用这个计数。
     pub heuristic_seats: usize,
+    /// 按座位覆盖对手策略；未配置的座位沿用 `heuristic_seats` + 联盟 PFSP 的默认安排。
+    pub seat_strategies: SeatStrategyConfig,
     /// 逐局明细输出路径；`Some` 时主线程按局序追加 `train-games.jsonl`。
     pub detail_out: Option<PathBuf>,
     /// 写入逐局明细的 run 标识。
@@ -214,6 +218,7 @@ impl Default for FullGameConfig {
             max_updates: None,
             worker_checkpoint_every: None,
             heuristic_seats: 1,
+            seat_strategies: SeatStrategyConfig::default(),
             detail_out: None,
             detail_run_id: String::new(),
         }
@@ -713,6 +718,8 @@ enum Opponent {
     /// 固定座位的启发式机器人：与评测锚点、线上 `BOT_POLICY=heuristic` 同一套
     /// `plan` + blocked 重试语义。
     Heuristic,
+    /// 固定座位的弱贪心机器人：与评测 `weak_greedy` 锚点同一套规则。
+    WeakGreedy,
 }
 
 fn resolve_opponent(league: &League, policy: PolicyId) -> Result<Opponent, FullGameError> {
@@ -1107,14 +1114,18 @@ struct FullGamePlan {
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],
     opponents: Vec<Option<Opponent>>,
+    /// 每个座位本局解析后的策略（学习者座位记为 `Current`，由 `learner` 单独标记）。
+    seat_strategies: [SeatStrategy; PLAYER_COUNT],
+    /// 本局受当前策略控制（采样进批次）的座位。
+    controlled: [bool; PLAYER_COUNT],
     /// 本局固定为启发式对手的座位；这些座位不抽样、不进 PFSP、不采样批次。
     heuristic_seats: Vec<Seat>,
 }
 
 /// 固定给启发式的座位：非学习者座位里编号最大的 `count` 个，升序返回。
 ///
-/// 固定座位的选择只依赖学习者座位与配置，不读任何随机流，A/B 两臂其余座位的
-/// 联盟抽样序列因此完全一致。
+/// 只保留给测试作为默认口径参照；生产路径的座位计划还会排除已配置策略的座位。
+#[cfg(test)]
 fn heuristic_seats_for(learner: Seat, count: usize) -> Vec<Seat> {
     let mut seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
         .filter(|seat| *seat != learner)
@@ -1125,11 +1136,17 @@ fn heuristic_seats_for(learner: Seat, count: usize) -> Vec<Seat> {
     seats
 }
 
-/// 主线程抽样：学习者座位与每个座位的对手策略。
+/// 主线程抽样：学习者座位与每个座位的策略安排。
+///
+/// 未在 `strategies` 里配置的座位沿用默认：非学习者座位里编号最大的
+/// `heuristic_count` 个（跳过已配置座位）固定启发式，其余走联盟 PFSP 抽样；
+/// 已配置座位按策略池以（局种子、局序号、座位）确定性抽取策略。
 fn plan_full_game_episode(
     env: &mut FullEnv,
     episode_index: usize,
+    seed: u64,
     heuristic_count: usize,
+    strategies: &SeatStrategyConfig,
 ) -> Result<FullGamePlan, FullGameError> {
     if heuristic_count > 7 {
         return Err(FullGameError::Plan(format!(
@@ -1137,26 +1154,69 @@ fn plan_full_game_episode(
         )));
     }
     let learner = (episode_index % PLAYER_COUNT) as Seat;
-    let heuristic_seats = heuristic_seats_for(learner, heuristic_count);
+    // 未配置策略的非学习者座位里，取编号最大的 `heuristic_count` 个作为默认启发式座位。
+    let default_heuristic_seats: Vec<Seat> = {
+        let mut seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+            .filter(|seat| *seat != learner && strategies.get(*seat).is_none())
+            .rev()
+            .take(heuristic_count)
+            .collect();
+        seats.reverse();
+        seats
+    };
     let mut seat_policies = [PolicyId::Current; PLAYER_COUNT];
     let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
-    for seat in heuristic_seats.iter().copied() {
-        opponents[usize::from(seat)] = Some(Opponent::Heuristic);
-    }
+    let mut seat_strategies = [SeatStrategy::League; PLAYER_COUNT];
+    let mut controlled = [false; PLAYER_COUNT];
+    seat_strategies[usize::from(learner)] = SeatStrategy::Current;
+    controlled[usize::from(learner)] = true;
     for seat in 0..PLAYER_COUNT as Seat {
-        if seat == learner || heuristic_seats.contains(&seat) {
+        if seat == learner {
             continue;
         }
-        let policy = env.sample_policy(seat);
-        seat_policies[usize::from(seat)] = policy;
-        if policy != PolicyId::Current {
-            opponents[usize::from(seat)] = Some(resolve_opponent(env.league(), policy)?);
+        let strategy = match strategies.get(seat) {
+            Some(pool) => pool.pick(&mut pool_rng(seed, episode_index, seat)),
+            None if default_heuristic_seats.contains(&seat) => SeatStrategy::Heuristic,
+            None => SeatStrategy::League,
+        };
+        seat_strategies[usize::from(seat)] = strategy;
+        match strategy {
+            SeatStrategy::Current => {
+                seat_policies[usize::from(seat)] = PolicyId::Current;
+                controlled[usize::from(seat)] = true;
+            }
+            SeatStrategy::League => {
+                let policy = env.sample_policy(seat);
+                seat_policies[usize::from(seat)] = policy;
+                if policy == PolicyId::Current {
+                    controlled[usize::from(seat)] = true;
+                } else {
+                    opponents[usize::from(seat)] = Some(resolve_opponent(env.league(), policy)?);
+                }
+            }
+            SeatStrategy::Heuristic => {
+                seat_policies[usize::from(seat)] = PolicyId::Random;
+                opponents[usize::from(seat)] = Some(Opponent::Heuristic);
+            }
+            SeatStrategy::WeakGreedy => {
+                seat_policies[usize::from(seat)] = PolicyId::Random;
+                opponents[usize::from(seat)] = Some(Opponent::WeakGreedy);
+            }
+            SeatStrategy::Random => {
+                seat_policies[usize::from(seat)] = PolicyId::Random;
+                opponents[usize::from(seat)] = Some(Opponent::Random);
+            }
         }
     }
+    let heuristic_seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+        .filter(|seat| seat_strategies[usize::from(*seat)] == SeatStrategy::Heuristic)
+        .collect();
     Ok(FullGamePlan {
         learner,
         seat_policies,
         opponents,
+        seat_strategies,
+        controlled,
         heuristic_seats,
     })
 }
@@ -1187,7 +1247,7 @@ fn run_full_game_episode(
     max_rearrange: usize,
     rearrange_dedupe: bool,
 ) -> Result<(f32, Option<u8>), FullGameError> {
-    let plan = plan_full_game_episode(env, episode_index, 0)?;
+    let plan = plan_full_game_episode(env, episode_index, seed, 0, &SeatStrategyConfig::default())?;
     let (episode_return, placement, outcomes, _stats, _economy) = run_full_game_episode_planned(
         catalog,
         env,
@@ -1268,16 +1328,7 @@ fn run_full_game_episode_planned(
     let learner = plan.learner;
     let mut detail_tracker = track_detail.then(|| GameTracker::new(env.state()));
 
-    let mut controlled = [false; PLAYER_COUNT];
-    for (seat, policy) in plan.seat_policies.iter().enumerate() {
-        // 启发式座位不采样批次；`seat_policies` 里它们的值只是占位。
-        if plan.heuristic_seats.contains(&(seat as Seat)) {
-            continue;
-        }
-        if usize::from(learner) == seat || *policy == PolicyId::Current {
-            controlled[seat] = true;
-        }
-    }
+    let controlled = plan.controlled;
     for trace in traces.iter_mut() {
         *trace = SeatTrace::new();
     }
@@ -1547,24 +1598,32 @@ fn opponent_choice(
         Opponent::Random => rng.below(candidates.len() as u64) as usize,
         // 与评测锚点、线上同语义：意图映射不进（被过滤的）候选时 blocked 重试，
         // 候选耗尽才退回 `End`。
-        Opponent::Heuristic => {
-            let actions: Vec<Action> = candidates
-                .iter()
-                .map(|(action, _)| action.clone())
-                .collect();
-            bot_ai::choose_on_candidates(
-                |blocked| bot_ai::plan(env.state(), seat, env.engine(), blocked),
-                &actions,
-            )
-            .map(|(index, _)| index)
-            .unwrap_or_else(|| {
-                candidates
-                    .iter()
-                    .position(|(action, _)| matches!(action, Action::End))
-                    .unwrap_or(0)
-            })
-        }
+        Opponent::Heuristic => choose_rule_opponent(candidates, |blocked| {
+            bot_ai::plan(env.state(), seat, env.engine(), blocked)
+        }),
+        Opponent::WeakGreedy => choose_rule_opponent(candidates, |blocked| {
+            crate::weak_greedy::choose(env.state(), seat, env.engine(), blocked)
+        }),
     })
+}
+
+/// 规则对手在候选列表里取意图；候选耗尽时退回 `End`。
+fn choose_rule_opponent(
+    candidates: &[(Action, ActionFeatures)],
+    plan: impl FnMut(&[rule_engine::intent::Intent]) -> Option<rule_engine::intent::Intent>,
+) -> usize {
+    let actions: Vec<Action> = candidates
+        .iter()
+        .map(|(action, _)| action.clone())
+        .collect();
+    bot_ai::choose_on_candidates(plan, &actions)
+        .map(|(index, _)| index)
+        .unwrap_or_else(|| {
+            candidates
+                .iter()
+                .position(|(action, _)| matches!(action, Action::End))
+                .unwrap_or(0)
+        })
 }
 
 /// 一局采样的固定输入，主线程按局序生成。
@@ -1775,11 +1834,13 @@ fn build_episode_detail(
     let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|index| {
         let seat = index as Seat;
         if seat == plan.learner {
-            SeatRole::Learner
-        } else if plan.heuristic_seats.contains(&seat) {
-            SeatRole::Heuristic
-        } else {
-            SeatRole::League
+            return SeatRole::Learner;
+        }
+        match plan.seat_strategies[index] {
+            SeatStrategy::Heuristic => SeatRole::Heuristic,
+            SeatStrategy::WeakGreedy => SeatRole::WeakGreedy,
+            SeatStrategy::Random => SeatRole::Random,
+            SeatStrategy::Current | SeatStrategy::League => SeatRole::League,
         }
     });
     Some(build_detail(
@@ -2177,7 +2238,9 @@ pub fn train_full_game(
                 EnvMix::FullGame => Some(plan_full_game_episode(
                     &mut env,
                     episode_index,
+                    seed,
                     cfg.heuristic_seats,
+                    &cfg.seat_strategies,
                 )?),
             };
             tasks.push(EpisodeTask {
@@ -2845,8 +2908,14 @@ mod tests {
         let mut env = FullEnv::new(catalog, League::new(0, 0));
         let mut tasks = Vec::with_capacity(episodes);
         for index in 0..episodes {
-            let plan =
-                plan_full_game_episode(&mut env, index, cfg.heuristic_seats).expect("座位计划");
+            let plan = plan_full_game_episode(
+                &mut env,
+                index,
+                index as u64,
+                cfg.heuristic_seats,
+                &cfg.seat_strategies,
+            )
+            .expect("座位计划");
             tasks.push(EpisodeTask {
                 kind: EnvMix::FullGame,
                 episode_index: index,
@@ -3243,6 +3312,47 @@ mod tests {
         .expect_err("缺少进度必须报错");
         assert!(error.to_string().contains("进度记录"), "{error}");
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// 配置的弱贪心/启发式座位能实际跑完对局并写进逐局明细角色。
+    #[test]
+    fn configured_seat_strategies_run_and_record_roles() {
+        let catalog = catalog();
+        let mut seat_strategies = SeatStrategyConfig::default();
+        seat_strategies
+            .apply_assignment("1=weak_greedy")
+            .expect("座位 1");
+        seat_strategies
+            .apply_assignment("2=heuristic")
+            .expect("座位 2");
+        let cfg = FullGameConfig {
+            seeds: 0..2,
+            episodes: 2,
+            batch_episodes: 2,
+            recruit_mix: 0.0,
+            model: small_model(),
+            sample_threads: 1,
+            max_steps_per_episode: 64,
+            heuristic_seats: 0,
+            seat_strategies,
+            detail_out: Some(unique_run_dir("seat-strategy-role").join("train-games.jsonl")),
+            ..FullGameConfig::default()
+        };
+        let weights = initial_weights(&cfg, &catalog);
+        let outcomes = sample_episodes(&catalog, &cfg, &weights, 2);
+        let roles: Vec<String> = outcomes
+            .iter()
+            .filter_map(|outcome| outcome.details.as_ref())
+            .flat_map(|detail| detail.seats.iter().map(|seat| seat.role.clone()))
+            .collect();
+        assert!(
+            roles.iter().any(|role| role == "weak_greedy"),
+            "配置的弱贪心座位应写入明细角色：{roles:?}"
+        );
+        assert!(
+            roles.iter().any(|role| role == "heuristic"),
+            "配置的启发式座位应写入明细角色：{roles:?}"
+        );
     }
 }
 
@@ -3792,7 +3902,8 @@ mod ablate_tests {
 
         // 八人完整对局完整局走 worker 内的 full_game_env。
         let mut env = FullEnv::new(&catalog, League::new(0, 0));
-        let plan = plan_full_game_episode(&mut env, 0, 0).expect("座位计划");
+        let plan = plan_full_game_episode(&mut env, 0, 0, 0, &SeatStrategyConfig::default())
+            .expect("座位计划");
         let full_game = worker
             .run(&EpisodeTask {
                 kind: EnvMix::FullGame,
@@ -3834,11 +3945,86 @@ mod ablate_tests {
         assert_eq!(disabled.heuristic_seats, 0);
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(0, 8));
-        let plan = plan_full_game_episode(&mut env, 0, disabled.heuristic_seats).expect("座位计划");
+        let plan = plan_full_game_episode(
+            &mut env,
+            0,
+            0,
+            disabled.heuristic_seats,
+            &SeatStrategyConfig::default(),
+        )
+        .expect("座位计划");
         assert!(
             plan.heuristic_seats.is_empty(),
             "显式关闭后不应有启发式座位"
         );
+    }
+
+    /// 座位策略覆盖：单策略固定、多策略按局抽样，且配置座位不占用默认启发式名额。
+    #[test]
+    fn seat_strategy_overrides_resolve_single_and_pool() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let mut config = SeatStrategyConfig::default();
+        config.apply_assignment("1=heuristic").expect("座位 1");
+        config.apply_assignment("2=weak_greedy").expect("座位 2");
+        config.apply_assignment("3=random").expect("座位 3");
+        config.apply_assignment("4=current").expect("座位 4");
+        config
+            .apply_assignment("5=heuristic,weak_greedy")
+            .expect("座位 5 多策略");
+        config
+            .apply_assignment("7=random")
+            .expect("覆盖默认启发式座位");
+
+        // 第 0 局学习者是座位 0；默认启发式名额 1 应落到未被配置的座位 6。
+        let plan = plan_full_game_episode(&mut env, 0, 42, 1, &config).expect("座位计划");
+        assert_eq!(plan.learner, 0);
+        assert!(
+            plan.controlled[0] && plan.controlled[4],
+            "学习者与 current 座位受控"
+        );
+        assert_eq!(plan.seat_strategies[1], SeatStrategy::Heuristic);
+        assert_eq!(plan.seat_strategies[2], SeatStrategy::WeakGreedy);
+        assert_eq!(plan.seat_strategies[3], SeatStrategy::Random);
+        assert_eq!(plan.seat_strategies[4], SeatStrategy::Current);
+        assert_eq!(plan.seat_strategies[6], SeatStrategy::Heuristic);
+        assert_eq!(plan.seat_strategies[7], SeatStrategy::Random);
+        assert!(
+            matches!(plan.opponents[1], Some(Opponent::Heuristic)),
+            "启发式座位应解析到启发式对手"
+        );
+        assert!(
+            matches!(plan.opponents[2], Some(Opponent::WeakGreedy)),
+            "弱贪心座位应解析到弱贪心对手"
+        );
+        assert!(matches!(plan.opponents[3], Some(Opponent::Random)));
+        assert!(
+            plan.opponents[4].is_none(),
+            "current 座位由当前策略控制，不应占用对手槽"
+        );
+        let expected_pool = crate::seat_strategy::SeatStrategyPool::new(vec![
+            SeatStrategy::Heuristic,
+            SeatStrategy::WeakGreedy,
+        ])
+        .expect("策略池");
+        let mut rng = pool_rng(42, 0, 5);
+        let expected = expected_pool.pick(&mut rng);
+        assert_eq!(plan.seat_strategies[5], expected);
+        assert!(plan.heuristic_seats.contains(&1) && plan.heuristic_seats.contains(&6));
+        assert_eq!(
+            plan.heuristic_seats.contains(&5),
+            expected == SeatStrategy::Heuristic,
+            "多策略抽到启发式时也应计入启发式座位"
+        );
+
+        // 换局种子后多策略池能抽到另一个候选。
+        let mut seen = std::collections::BTreeSet::new();
+        for seed in 0..32u64 {
+            let mut env = FullEnv::new(&catalog, League::new(9, 8));
+            let plan = plan_full_game_episode(&mut env, 0, seed, 1, &config).expect("座位计划");
+            seen.insert(plan.seat_strategies[5]);
+        }
+        assert_eq!(seen.len(), 2, "多策略候选应都能被抽到：{seen:?}");
     }
 
     /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。
@@ -3846,7 +4032,7 @@ mod ablate_tests {
     fn heuristic_seats_over_seven_is_rejected() {
         let catalog = catalog();
         let mut env = FullEnv::new(&catalog, League::new(5, 8));
-        let result = plan_full_game_episode(&mut env, 0, 8);
+        let result = plan_full_game_episode(&mut env, 0, 0, 8, &SeatStrategyConfig::default());
         let error = result.expect_err("heuristic_seats=8 应该报错");
         assert!(
             error.to_string().contains("heuristic_seats"),
@@ -3861,8 +4047,22 @@ mod ablate_tests {
         let mut plain = FullEnv::new(&catalog, League::new(5, 8));
         let mut with = FullEnv::new(&catalog, League::new(5, 8));
         for index in 0..PLAYER_COUNT {
-            let a = plan_full_game_episode(&mut plain, index, 0).expect("座位计划");
-            let b = plan_full_game_episode(&mut with, index, 2).expect("座位计划");
+            let a = plan_full_game_episode(
+                &mut plain,
+                index,
+                index as u64,
+                0,
+                &SeatStrategyConfig::default(),
+            )
+            .expect("座位计划");
+            let b = plan_full_game_episode(
+                &mut with,
+                index,
+                index as u64,
+                2,
+                &SeatStrategyConfig::default(),
+            )
+            .expect("座位计划");
             assert_eq!(a.learner, b.learner);
             assert_eq!(b.heuristic_seats.len(), 2);
             for seat in &b.heuristic_seats {

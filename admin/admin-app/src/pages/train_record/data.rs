@@ -56,7 +56,9 @@ impl Source {
             Self::Train => &[
                 ("learner", "学习者"),
                 ("heuristic", "启发式"),
+                ("weak_greedy", "弱贪心"),
                 ("league", "联盟"),
+                ("random", "随机"),
             ],
             Self::Eval => &[("learner", "学习者"), ("anchor", "锚点")],
         }
