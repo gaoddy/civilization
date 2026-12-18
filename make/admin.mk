@@ -17,10 +17,12 @@ ADMIN_RUSTUP_TOOLCHAIN ?= 1.99.1
 
 .PHONY: admin-build admin-server-run admin-app-run admin-check admin-ios-build admin-ios-device build-admin-release-to-iphone train-orchestrator-run supervisor-run
 
-# 训练编排由独立常驻的执行管理者（train-orchestrator serve）负责，二进制在 server/target/release。
+# 训练编排由独立常驻的执行管理者（train-orchestrator serve）负责，二进制在 server/target/release；
+# 训练阶段直接执行 release 版 ai-train（带 train 特性），启动训练前必须已构建。
 admin-build:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server -p admin-app
 	cd $(CURDIR)/server && cargo build --release -p train-orchestrator
+	cd $(CURDIR)/server && cargo build --release -p ai-train --features train
 
 # 先 release 构建，再直接用产物启动：构建失败不会带起服务，启动也不再等编译；
 # 产物路径与客户端自动拉起所用的 `admin/target/release/admin-server` 一致。
@@ -29,6 +31,7 @@ admin-build:
 admin-server-run:
 	cd $(ADMIN_DIR) && cargo build --release -p admin-server --bin admin-server
 	cd $(CURDIR)/server && cargo build --release -p train-orchestrator
+	cd $(CURDIR)/server && cargo build --release -p ai-train --features train
 	cd $(ADMIN_DIR) && exec ./target/release/admin-server serve --repo-root $(CURDIR) --bind $(ADMIN_BIND)
 
 # 与 admin-server-run 一致：先 release 构建，再直接运行产物。

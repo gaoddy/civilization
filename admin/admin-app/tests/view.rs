@@ -278,6 +278,21 @@ fn failed_run_without_report_renders() {
 }
 
 #[test]
+fn start_failure_shows_inside_sheet() {
+    let mut state = sheet_state();
+    let error = "spawn_failed：缺少 ai-train 二进制".to_string();
+    state.set_error(error.clone());
+    let mut runtime = runtime(state);
+    runtime.frame(0.0);
+    assert!(
+        runtime
+            .find_by_role_in("start-sheet", "alert", &error)
+            .is_ok(),
+        "启动失败提示应显示在抽屉内，不能被遮罩挡住"
+    );
+}
+
+#[test]
 fn list_with_start_sheet_renders() {
     render(sheet_state());
 }

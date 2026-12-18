@@ -29,18 +29,22 @@ const SHEET_HELP: &str = "参数说明";
 ///
 /// 标题栏沿用 Rattune 顶部导航栏：左侧取消、标题居中、右侧参数说明与启动训练。
 pub fn start_sheet(state: &AppState, t: &RattuneTokens, form_h: f32) -> El {
-    let content = vstack()
-        .w_full()
-        .gap(t.space.md)
-        .child(sheet_bar(state))
-        .child(
-            // layout::scroll() 自带 grow(1.0)，会把 flex-basis 设为 0；抽屉内容列是
-            // 自动高度，必须显式给 flex-basis，否则表单区塌成 0 高度。
-            layout::scroll()
-                .h(form_h)
-                .flex_basis(form_h)
-                .child(start_form_fields(t, state)),
-        );
+    let mut content = vstack().w_full().gap(t.space.md).child(sheet_bar(state));
+    // 操作失败时抽屉保持打开，错误必须显示在抽屉内；列表页的提示会被遮罩盖住。
+    if let Some(error) = state.error() {
+        content = content.child(vstack().w_full().px(t.space.md).child(container::banner(
+            error.to_string(),
+            container::RattuneBannerTone::Warning,
+        )));
+    }
+    let content = content.child(
+        // layout::scroll() 自带 grow(1.0)，会把 flex-basis 设为 0；抽屉内容列是
+        // 自动高度，必须显式给 flex-basis，否则表单区塌成 0 高度。
+        layout::scroll()
+            .h(form_h)
+            .flex_basis(form_h)
+            .child(start_form_fields(t, state)),
+    );
     let popup = feedback::popup(feedback::RattunePopupPosition::Bottom, content)
         .on_background_press(|_host: &mut RattuneAppHost<AppState>| {});
     feedback::overlay(popup)
