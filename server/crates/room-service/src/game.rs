@@ -1871,11 +1871,10 @@ impl GameTask {
             .iter()
             .map(|count| u64::from(*count))
             .sum();
-        let rejection_rate_permille = if intents_total == 0 {
-            0
-        } else {
-            rejections_total.saturating_mul(1_000) / intents_total
-        };
+        let rejection_rate_permille = rejections_total
+            .saturating_mul(1_000)
+            .checked_div(intents_total)
+            .unwrap_or(0);
         serde_json::json!({
             "service": "room-service",
             "event": "game_over",

@@ -576,9 +576,7 @@ mod tests {
         for slot in &mut obs.shop {
             slot.value = 1.0;
         }
-        for buyable in &mut obs.shop_buyable {
-            *buyable = 1.0;
-        }
+        obs.shop_buyable.fill(1.0);
         let mut rich = obs;
         rich.gold = 10;
         let poor_potential = EnhancedShaping.potential(&obs).expect("无金币势");
@@ -612,9 +610,7 @@ mod tests {
         for slot in &mut high.shop {
             slot.value = 1.0;
         }
-        for buyable in &mut high.shop_buyable {
-            *buyable = 1.0;
-        }
+        high.shop_buyable.fill(1.0);
         let high_potential = EnhancedShaping.potential(&high).expect("最高势");
         assert!(
             high_potential.abs() <= 1.0 + 1e-6,

@@ -63,9 +63,11 @@ fn add_card(catalog: &mut Catalog, id: &str, categories: Vec<Category>) {
 
 /// 只保留 1 星权重，保证商店只抽 1 星测试夹具。
 fn only_first_star(engine: &mut Engine) {
-    for row in &mut engine.catalog.config.shop_weights {
-        *row = [1, 0, 0, 0, 0, 0, 0];
-    }
+    engine
+        .catalog
+        .config
+        .shop_weights
+        .fill([1, 0, 0, 0, 0, 0, 0]);
 }
 
 fn setup_with(catalog: Catalog, playstyles: [Playstyle; 5]) -> (Engine, GameState) {

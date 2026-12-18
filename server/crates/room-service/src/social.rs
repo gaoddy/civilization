@@ -783,7 +783,7 @@ impl SocialStore {
                 })
             })
             .collect();
-        entries.sort_by(|a, b| b.sent_at_ms.cmp(&a.sent_at_ms));
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.sent_at_ms));
         entries
     }
 

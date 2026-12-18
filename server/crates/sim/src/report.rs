@@ -207,11 +207,7 @@ pub fn check_m0_batch(
 }
 
 fn divide(numerator: u64, denominator: u64) -> u64 {
-    if denominator == 0 {
-        0
-    } else {
-        numerator / denominator
-    }
+    numerator.checked_div(denominator).unwrap_or(0)
 }
 
 /// 状态哈希的十六进制形式（16 位、小写、补零）。

@@ -26,7 +26,7 @@ pub fn draw(seed: u64) -> [Playstyle; PLAYSTYLES_PER_GAME] {
         Playstyle::Fish,
         Playstyle::Insect,
     ];
-    for (slot, playstyle) in chosen.iter_mut().zip(pool.into_iter()) {
+    for (slot, playstyle) in chosen.iter_mut().zip(pool) {
         *slot = playstyle;
     }
     chosen.sort();

@@ -56,7 +56,7 @@ impl FixedClock {
     /// 在当前时间上累加 `delta` 毫秒（饱和处理，不回绕）。
     pub fn advance(&self, delta: u64) {
         self.now_ms
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |current| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |current| {
                 Some(current.saturating_add(delta))
             })
             .ok();

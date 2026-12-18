@@ -333,10 +333,10 @@ fn tick_at_deadline_auto_picks_and_starts() {
 
     for seat in 0..8_u8 {
         let list = &candidates()[&seat];
-        let expected_index = (usize::try_from(
+        let expected_index = usize::try_from(
             (SEED ^ u64::from(seat).wrapping_mul(0x9E37_79B9_7F4A_7C15)) % list.len() as u64,
         )
-        .expect("候选下标")) as usize;
+        .expect("候选下标");
         assert_eq!(
             task.seat_pick(seat),
             Some(list[expected_index].as_str()),

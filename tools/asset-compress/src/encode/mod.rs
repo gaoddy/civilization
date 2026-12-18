@@ -39,7 +39,7 @@ impl std::error::Error for EncodeError {}
 /// Godot 对这类素材是双线性放大到块边界再编码，会把边缘拉糊；这里保留锐利边缘，
 /// 与 astcenc 对非 4 倍数尺寸的内部补齐方式一致。
 pub fn pad_to_blocks(rgba: &[u8], w: u32, h: u32) -> Option<(Vec<u8>, u32, u32)> {
-    if w % 4 == 0 && h % 4 == 0 {
+    if w.is_multiple_of(4) && h.is_multiple_of(4) {
         return None;
     }
     let (pw, ph) = (w.div_ceil(4) * 4, h.div_ceil(4) * 4);

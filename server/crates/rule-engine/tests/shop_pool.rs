@@ -30,9 +30,11 @@ fn prepare_single_minion(engine: &mut Engine, state: &mut GameState, copies: u16
         })
         .map(|card| card.id.clone())
         .expect("应存在启用的 1 星随从");
-    for row in &mut engine.catalog.config.shop_weights {
-        *row = [1, 0, 0, 0, 0, 0, 0];
-    }
+    engine
+        .catalog
+        .config
+        .shop_weights
+        .fill([1, 0, 0, 0, 0, 0, 0]);
     for count in state.pool.values_mut() {
         *count = 0;
     }

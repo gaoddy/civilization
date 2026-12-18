@@ -192,8 +192,8 @@ impl Weights {
                 )));
             }
             let mut data = Vec::with_capacity(len);
-            for chunk in view.data().chunks_exact(4) {
-                data.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+            for chunk in view.data().as_chunks::<4>().0 {
+                data.push(f32::from_le_bytes(*chunk));
             }
             // 长度对得上不代表内容有效：发散训练的产物会在这里被挡住。
             if let Some(index) = data.iter().position(|value| !value.is_finite()) {

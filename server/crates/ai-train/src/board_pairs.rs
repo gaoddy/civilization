@@ -176,7 +176,7 @@ pub fn pair_pool(catalog: &Catalog, seed: u64, pool: Vec<BoardSample>) -> Vec<Bo
             let pick = rng.below((index + 1) as u64) as usize;
             bucket.swap(index, pick);
         }
-        for chunk in bucket.chunks_exact(2) {
+        for chunk in bucket.as_chunks::<2>().0 {
             let (a, b) = (&chunk[0], &chunk[1]);
             let attacker = renumber(&a.board, ATTACKER_BASE);
             let defender = renumber(&b.board, DEFENDER_BASE);
