@@ -35,6 +35,12 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
             container::RattuneBannerTone::Warning,
         ));
     }
+    if let Some(notice) = state.settings_notice() {
+        body = body.child(container::banner(
+            notice.to_string(),
+            container::RattuneBannerTone::Info,
+        ));
+    }
     body = body
         .child(feedback::section_title("服务器"))
         .child(container::card({

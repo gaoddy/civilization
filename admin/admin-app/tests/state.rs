@@ -269,11 +269,10 @@ fn saving_settings_persists_and_shows_notice() {
         serde_json::from_str(snapshot.get(PREFERENCES_KEY).expect("偏好已写入")).unwrap();
     assert_eq!(doc["values"][SERVER_PREFERENCE], "http://10.0.0.7:8790");
     assert_eq!(doc["values"][TOKEN_PREFERENCE], "abc");
-    assert_eq!(
-        host.shell
-            .notice()
-            .map(|notice| notice.message().to_string()),
-        Some("已保存".to_string())
+    assert_eq!(host.state.settings_notice(), Some("已保存"));
+    assert!(
+        host.shell.notice().is_none(),
+        "保存反馈在设置页内展示，不应占用底部全局提示条"
     );
 }
 

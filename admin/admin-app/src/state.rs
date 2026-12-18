@@ -201,6 +201,8 @@ pub struct AppState {
     auto_connect_tried: bool,
     status: String,
     error: Option<String>,
+    /// 设置页操作反馈（如「已保存」）；在设置页内展示，不使用底部全局提示条。
+    settings_notice: Option<String>,
     /// 记录页当前展示的 run；训练列表用它标出选中项。
     selected_run: Option<String>,
     last_poll: Instant,
@@ -234,6 +236,7 @@ impl Default for AppState {
             auto_connect_tried: false,
             status: "未连接".to_string(),
             error: None,
+            settings_notice: None,
             selected_run: None,
             last_poll: Instant::now(),
             action_seq: 0,
@@ -351,6 +354,15 @@ impl AppState {
 
     pub fn set_error(&mut self, error: String) {
         self.error = Some(error);
+    }
+
+    /// 设置页内的操作反馈。
+    pub fn settings_notice(&self) -> Option<&str> {
+        self.settings_notice.as_deref()
+    }
+
+    pub fn set_settings_notice(&mut self, notice: Option<String>) {
+        self.settings_notice = notice;
     }
 
     /// 写命令的下一个请求序号。

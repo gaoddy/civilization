@@ -24,7 +24,21 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
         .get("meta")
         .and_then(|meta| meta.get("params"))
         .unwrap_or(&Value::Null);
-    // 概要卡片固定在左侧上方，阶段时间线单独滚动。
+    let stacked = rattune_app::navigation::adaptive_content_width() < 760.0;
+    if stacked {
+        // 窄工作区整页滚动：概要卡片、完整阶段时间线与固定高度的日志区依次排布，
+        // 不再把剩余高度对半分给两个 grow 区，否则概要卡片会挤掉阶段时间线。
+        return layout::scroll().key("run-detail-scroll").child(
+            vstack()
+                .w_full()
+                .gap(t.space.md)
+                .child(summary_cards(t, detail))
+                .child(feedback::section_title("阶段时间线"))
+                .child(stage_timeline(t, detail, params))
+                .child(log_column(t, state, true)),
+        );
+    }
+    // 宽工作区左右分栏：左侧概要卡片与时间线独立滚动，右侧日志占满高度。
     let main = vstack()
         .w_full()
         .grow(1.0)
@@ -38,26 +52,13 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
                 .key("run-stage-scroll")
                 .child(stage_timeline(t, detail, params)),
         );
-    let stacked = rattune_app::navigation::adaptive_content_width() < 760.0;
-    let log = log_column(t, state, stacked);
-    if stacked {
-        // 紧凑档上下排布：详情在上、日志在下，避免并排把按钮挤出窗口。
-        vstack()
-            .w_full()
-            .grow(1.0)
-            .min_h(0.0)
-            .gap(t.space.md)
-            .child(main)
-            .child(log)
-    } else {
-        hstack()
-            .w_full()
-            .grow(1.0)
-            .min_h(0.0)
-            .gap(t.space.md)
-            .child(main)
-            .child(log)
-    }
+    hstack()
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .gap(t.space.md)
+        .child(main)
+        .child(log_column(t, state, false))
 }
 
 /// 顶部并排两张卡片：运行概况（当前阶段、进度、已用时长、默认续跑）与进程占用。
@@ -314,8 +315,8 @@ fn log_column(t: &RattuneTokens, state: &AppState, compact: bool) -> El {
     .key("run-log-copy")
     .on_press(TxHandler::any(move |tx| tx.copy(copy_text.clone())));
     let column = if compact {
-        // 上下排布时在详情下方占满剩余高度。
-        vstack().w_full().grow(1.0).min_h(0.0)
+        // 窄工作区在整页滚动流里给日志一个固定高度，日志面板内部继续独立滚动。
+        vstack().w_full().h(360.0).min_h(0.0)
     } else {
         vstack().w(340.0).h_full().min_h(0.0)
     };

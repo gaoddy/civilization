@@ -636,3 +636,71 @@ fn compact_record_header_actions_wrap_inside_the_window() {
         "紧凑屏记录页页头控件溢出：{overflowing:#?}"
     );
 }
+
+#[test]
+fn compact_detail_shows_stage_cards_and_log() {
+    let mut runtime = runtime_with_width(running_detail_state(), 390.0);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+    let elements = runtime.elements();
+    let scroll = elements
+        .iter()
+        .find(|element| element.key.as_deref() == Some("run-detail-scroll"))
+        .expect("窄工作区详情应使用整页滚动");
+    assert!(
+        scroll.rect[3] > 0.0,
+        "详情滚动区高度为 0：{:?}",
+        scroll.rect
+    );
+    let card = elements
+        .iter()
+        .find(|element| element.key.as_deref() == Some("stage-board-pairs"))
+        .expect("阶段卡片应在元素树中");
+    assert!(
+        card.rect[3] > 0.0,
+        "紧凑屏阶段卡片高度为 0：{:?}",
+        card.rect
+    );
+    let log = elements
+        .iter()
+        .find(|element| element.role == "log")
+        .expect("日志面板");
+    assert!(log.rect[3] > 0.0, "紧凑屏日志高度为 0：{:?}", log.rect);
+    assert!(
+        log.rect[1] >= card.rect[1] + card.rect[3] - 0.5,
+        "日志不应覆盖阶段时间线：card={:?} log={:?}",
+        card.rect,
+        log.rect
+    );
+}
+
+#[test]
+fn settings_saved_notice_stays_inside_the_page_above_bottom_nav() {
+    let mut state = AppState::default();
+    state.dispatch_app(AppAction::SwitchModule(Module::Settings));
+    state.set_settings_notice(Some("已保存".to_string()));
+    let mut runtime = runtime_with_width(state, 390.0);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+    let elements = runtime.elements();
+    let notice = elements
+        .iter()
+        .find(|element| element.label.as_deref() == Some("已保存"))
+        .expect("设置页内应显示已保存反馈");
+    let nav = elements
+        .iter()
+        .find(|element| element.key.as_deref() == Some("adaptive-bottom-bar"))
+        .expect("底部导航");
+    assert!(
+        notice.rect[1] + notice.rect[3] <= nav.rect[1] + 0.5,
+        "保存反馈不应落在底部导航下方：notice={:?} nav={:?}",
+        notice.rect,
+        nav.rect
+    );
+    assert!(
+        elements
+            .iter()
+            .all(|element| element.key.as_deref() != Some("notice")),
+        "保存反馈不使用骨架底部全局提示条"
+    );
+}

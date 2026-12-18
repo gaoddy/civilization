@@ -3,7 +3,7 @@
 //! 设置项都落在应用根共享状态里（地址与令牌同时供卡牌模块使用），本页不持有私有状态；
 //! `Action` 只把用户操作翻译成应用级动作，写入口仍是 `AppState::dispatch_app`。
 
-use rattune_app::{RattuneAppHost, RattuneNoticeTone};
+use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::state::{AppAction, Appearance};
@@ -27,7 +27,10 @@ pub enum Action {
 pub fn dispatch(host: &mut RattuneAppHost<AppState>, action: Action) {
     match action {
         Action::Save => save(host),
-        Action::Connect => host.state.dispatch_app(AppAction::Connect),
+        Action::Connect => {
+            host.state.set_settings_notice(None);
+            host.state.dispatch_app(AppAction::Connect);
+        }
         Action::Restart => host.state.dispatch_app(AppAction::Restart),
         Action::SetAppearance(appearance) => {
             host.state
@@ -44,11 +47,12 @@ fn save(host: &mut RattuneAppHost<AppState>) {
     host.state.save_connection();
     let saved = host.persist();
     if saved {
-        host.shell.set_notice("已保存", RattuneNoticeTone::Info);
+        host.state.set_settings_notice(Some("已保存".to_string()));
         host.state.clear_error();
         host.state.set_status("正在连接…".to_string());
         host.state.dispatch_app(AppAction::Connect);
     } else {
+        host.state.set_settings_notice(None);
         host.state.set_error("保存设置失败".to_string());
     }
 }
