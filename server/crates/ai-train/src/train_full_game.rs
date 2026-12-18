@@ -1111,10 +1111,12 @@ fn append_batch(target: &mut Batch, mut source: Batch) {
 /// 与线程数无关。
 #[derive(Debug)]
 struct FullGamePlan {
+    /// 主学习者座位：轮换学习者座位仍受当前策略控制时取它，否则取编号最小的
+    /// 受控座位，用于逐局统计与学习者角色标记。
     learner: Seat,
     seat_policies: [PolicyId; PLAYER_COUNT],
     opponents: Vec<Option<Opponent>>,
-    /// 每个座位本局解析后的策略（学习者座位记为 `Current`，由 `learner` 单独标记）。
+    /// 每个座位本局解析后的策略；配置覆盖全部 8 个座位（含轮换学习者）。
     seat_strategies: [SeatStrategy; PLAYER_COUNT],
     /// 本局受当前策略控制（采样进批次）的座位。
     controlled: [bool; PLAYER_COUNT],
@@ -1136,11 +1138,12 @@ fn heuristic_seats_for(learner: Seat, count: usize) -> Vec<Seat> {
     seats
 }
 
-/// 主线程抽样：学习者座位与每个座位的策略安排。
+/// 主线程抽样：每个座位的策略安排。
 ///
-/// 未在 `strategies` 里配置的座位沿用默认：非学习者座位里编号最大的
-/// `heuristic_count` 个（跳过已配置座位）固定启发式，其余走联盟 PFSP 抽样；
-/// 已配置座位按策略池以（局种子、局序号、座位）确定性抽取策略。
+/// 已配置座位按策略池以（局种子、局序号、座位）确定性抽取策略，配置优先于默认安排，
+/// 覆盖全部 8 个座位（含本局轮换学习者）。未配置座位沿用默认：轮换学习者座位受
+/// 当前策略控制，其余座位里编号最大的 `heuristic_count` 个（跳过已配置座位）固定
+/// 启发式，剩下走联盟 PFSP 抽样。本局没有任何座位受当前策略控制时报错。
 fn plan_full_game_episode(
     env: &mut FullEnv,
     episode_index: usize,
@@ -1153,11 +1156,11 @@ fn plan_full_game_episode(
             "heuristic_seats={heuristic_count} 超过上限 7（8 人里最多 7 个对手）"
         )));
     }
-    let learner = (episode_index % PLAYER_COUNT) as Seat;
+    let rotating_learner = (episode_index % PLAYER_COUNT) as Seat;
     // 未配置策略的非学习者座位里，取编号最大的 `heuristic_count` 个作为默认启发式座位。
     let default_heuristic_seats: Vec<Seat> = {
         let mut seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
-            .filter(|seat| *seat != learner && strategies.get(*seat).is_none())
+            .filter(|seat| *seat != rotating_learner && strategies.get(*seat).is_none())
             .rev()
             .take(heuristic_count)
             .collect();
@@ -1168,14 +1171,10 @@ fn plan_full_game_episode(
     let mut opponents = (0..PLAYER_COUNT).map(|_| None).collect::<Vec<_>>();
     let mut seat_strategies = [SeatStrategy::League; PLAYER_COUNT];
     let mut controlled = [false; PLAYER_COUNT];
-    seat_strategies[usize::from(learner)] = SeatStrategy::Current;
-    controlled[usize::from(learner)] = true;
     for seat in 0..PLAYER_COUNT as Seat {
-        if seat == learner {
-            continue;
-        }
         let strategy = match strategies.get(seat) {
             Some(pool) => pool.pick(&mut pool_rng(seed, episode_index, seat)),
+            None if seat == rotating_learner => SeatStrategy::Current,
             None if default_heuristic_seats.contains(&seat) => SeatStrategy::Heuristic,
             None => SeatStrategy::League,
         };
@@ -1208,6 +1207,17 @@ fn plan_full_game_episode(
             }
         }
     }
+    let learner = if controlled[usize::from(rotating_learner)] {
+        rotating_learner
+    } else {
+        (0..PLAYER_COUNT as Seat)
+            .find(|seat| controlled[usize::from(*seat)])
+            .ok_or_else(|| {
+                FullGameError::Plan(format!(
+                    "第 {episode_index} 局没有任何座位受当前策略控制：请至少配置一个 current 或 league 座位，或不要覆盖全部座位"
+                ))
+            })?
+    };
     let heuristic_seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
         .filter(|seat| seat_strategies[usize::from(*seat)] == SeatStrategy::Heuristic)
         .collect();
@@ -1223,8 +1233,8 @@ fn plan_full_game_episode(
 
 /// 跑一局八人完整对局，学习者座位轮换，其余座位按联盟对手出招。
 ///
-/// 当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入批次；
-/// 开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
+/// 当前策略控制的座位（显式 `current`、轮换学习者与联盟抽到 `Current` 的座位）
+/// 全部入批次；开着塑形时，每个受控座位的奖励再加 `γΦ(s') − Φ(s)`。
 /// 单局入口；并行训练走 `run_full_game_episode_planned`，这里保留给单测。
 #[cfg(test)]
 #[allow(
@@ -4026,6 +4036,55 @@ mod ablate_tests {
             seen.insert(plan.seat_strategies[5]);
         }
         assert_eq!(seen.len(), 2, "多策略候选应都能被抽到：{seen:?}");
+    }
+
+    /// 配置覆盖轮换学习者座位：可把学习者座位配成其他策略，也可配多个 current 座位同局学习。
+    #[test]
+    fn seat_strategy_config_covers_learner_seat() {
+        let catalog = catalog();
+        let mut env = FullEnv::new(&catalog, League::new(9, 8));
+        let mut config = SeatStrategyConfig::default();
+        for seat in [0, 1, 3, 4, 6, 7] {
+            config
+                .apply_assignment(&format!("{seat}=heuristic"))
+                .expect("固定启发式");
+        }
+        config.apply_assignment("2=current").expect("座位 2");
+        config.apply_assignment("5=current").expect("座位 5");
+        // 第 0 局轮换学习者座位是 0，被配置覆盖为启发式；主学习者落到编号最小的受控座位 2。
+        let plan = plan_full_game_episode(&mut env, 0, 42, 0, &config).expect("座位计划");
+        assert_eq!(plan.seat_strategies[0], SeatStrategy::Heuristic);
+        assert!(!plan.controlled[0], "被配置为启发式的轮换学习者座位不学习");
+        assert_eq!(plan.learner, 2, "主学习者取编号最小的受控座位");
+        assert!(
+            plan.controlled[2] && plan.controlled[5],
+            "两个 current 座位同局受控"
+        );
+        assert!(
+            (0..PLAYER_COUNT).any(|seat| plan.controlled[seat]),
+            "至少有一局受控座位"
+        );
+
+        // 全部座位固定为非学习策略时拒绝，避免整局没有训练样本。
+        let mut no_learner = SeatStrategyConfig::default();
+        for seat in 0..PLAYER_COUNT {
+            no_learner
+                .apply_assignment(&format!("{seat}=heuristic"))
+                .expect("固定启发式");
+        }
+        let error = plan_full_game_episode(&mut env, 0, 42, 0, &no_learner)
+            .expect_err("全部非学习策略应报错");
+        assert!(
+            error.to_string().contains("没有任何座位受当前策略控制"),
+            "{error}"
+        );
+
+        // 不配置时行为不变：轮换学习者座位仍受当前策略控制。
+        let default_plan =
+            plan_full_game_episode(&mut env, 0, 42, 0, &SeatStrategyConfig::default())
+                .expect("默认座位计划");
+        assert_eq!(default_plan.learner, 0);
+        assert_eq!(default_plan.seat_strategies[0], SeatStrategy::Current);
     }
 
     /// `heuristic_seats` 超过 7 时应该拒绝（8 人里最多 7 个对手）。

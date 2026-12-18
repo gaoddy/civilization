@@ -366,6 +366,7 @@ pub enum Param {
     RecruitCombatSamples,
     Seeds,
     Anchors,
+    SeatStrategies,
     SnapshotEvalSeeds,
 }
 
@@ -389,6 +390,7 @@ impl Param {
             Self::RecruitCombatSamples => "combat 场数",
             Self::Seeds => "最终评测种子",
             Self::Anchors => "锚点（逗号分隔）",
+            Self::SeatStrategies => "座位策略（分号分隔）",
             Self::SnapshotEvalSeeds => "快照评测种子",
         }
     }
@@ -412,6 +414,7 @@ impl Param {
             Self::RecruitCombatSamples => "1",
             Self::Seeds => "2000",
             Self::Anchors => "heuristic,weak",
+            Self::SeatStrategies => "0=current;1=heuristic",
             Self::SnapshotEvalSeeds => "300",
         }
     }
@@ -441,6 +444,9 @@ impl Param {
             Self::Anchors => {
                 "最终评测的对手锚点，支持 heuristic、weak 或 weights:<权重路径>；默认 heuristic,weak。"
             }
+            Self::SeatStrategies => {
+                "按座位覆盖策略，格式 座位=策略[,策略...]，多项用分号分隔（如 0=heuristic;1=weak_greedy;2=current,league）；座位 0..7，策略支持 current（当前策略/被评测权重）、league（联盟或锚点池抽样）、heuristic、weak_greedy、random；覆盖全部座位含轮换学习者，留空用默认安排。"
+            }
             Self::SnapshotEvalSeeds => "快照评选时的启发式评测种子数；默认 300。",
         }
     }
@@ -466,6 +472,7 @@ pub struct Form {
     recruit_combat_samples: TextEdit,
     seeds: TextEdit,
     anchors: TextEdit,
+    seat_strategies: TextEdit,
     snapshot_eval_seeds: TextEdit,
     ablate_features: bool,
     resume_mode: ResumeMode,
@@ -504,6 +511,7 @@ impl Default for Form {
             recruit_combat_samples: TextEdit::new("1"),
             seeds: TextEdit::new("2000"),
             anchors: TextEdit::new("heuristic,weak"),
+            seat_strategies: TextEdit::new(""),
             snapshot_eval_seeds: TextEdit::new("300"),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
@@ -545,6 +553,7 @@ impl Form {
             Param::RecruitCombatSamples => &self.recruit_combat_samples,
             Param::Seeds => &self.seeds,
             Param::Anchors => &self.anchors,
+            Param::SeatStrategies => &self.seat_strategies,
             Param::SnapshotEvalSeeds => &self.snapshot_eval_seeds,
         }
     }
@@ -568,6 +577,7 @@ impl Form {
             Param::RecruitCombatSamples => &mut self.recruit_combat_samples,
             Param::Seeds => &mut self.seeds,
             Param::Anchors => &mut self.anchors,
+            Param::SeatStrategies => &mut self.seat_strategies,
             Param::SnapshotEvalSeeds => &mut self.snapshot_eval_seeds,
         }
     }
@@ -705,7 +715,7 @@ impl TrainData {
         self.form.ablate_features = enabled;
     }
 
-    /// 应用启动参数预设；种子、RUN_ID、消融与续跑模式保持不变。
+    /// 应用启动参数预设；种子、RUN_ID、座位策略、消融与续跑模式保持不变。
     pub fn apply_preset(&mut self, preset: TrainPreset) {
         let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
             match preset {
@@ -812,6 +822,7 @@ impl TrainData {
             "recruit_hero_mode": self.form.hero_mode.as_str(),
             "seeds": parse_u32(&self.form.seeds.text, 2000),
             "anchors": parse_anchors(&self.form.anchors.text),
+            "seat_strategies": parse_seat_strategies(&self.form.seat_strategies.text),
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
@@ -976,6 +987,15 @@ fn parse_anchors(text: &str) -> Vec<String> {
     }
 }
 
+/// 把表单里的座位策略文本（分号分隔的 `座位=策略[,策略...]`）解析成服务端参数数组。
+fn parse_seat_strategies(text: &str) -> Vec<String> {
+    text.split(';')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1103,6 +1123,25 @@ mod tests {
         assert_eq!(body["seeds"], 100);
         assert_eq!(body["snapshot_eval_seeds"], 50);
         assert_eq!(body["anchors"][0], "heuristic");
+    }
+
+    #[test]
+    fn seat_strategies_parse_semicolon_separated_entries() {
+        assert_eq!(parse_seat_strategies(" "), Vec::<String>::new());
+        assert_eq!(
+            parse_seat_strategies("0=heuristic; 2=current,league ;;7=random"),
+            vec![
+                "0=heuristic".to_string(),
+                "2=current,league".to_string(),
+                "7=random".to_string(),
+            ]
+        );
+        let mut train = train();
+        train.form_mut().field_mut(Param::SeatStrategies).text = "0=heuristic".to_string();
+        assert_eq!(
+            train.form_body()["seat_strategies"],
+            serde_json::json!(["0=heuristic"])
+        );
     }
 
     #[test]

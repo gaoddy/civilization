@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, Observation, dominant_playstyle};
+use ai_core::{Action, ActionFeatures, CardIndex, Encoder, dominant_playstyle};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::{SEAT_COUNT, allocate_candidates};
 use rule_engine::data::{Catalog, Era, Playstyle};
@@ -24,8 +24,9 @@ use serde::Serialize;
 use crate::env::PLAYER_COUNT;
 use crate::env_full::FullEnv;
 use crate::game_detail::{GameDetail, GameTracker, SeatRole, build_detail};
-use crate::league::{League, PolicyId};
+use crate::league::{CURRENT_WEIGHT, League, PolicyId};
 use crate::random_policy::RandomPolicy;
+use crate::seat_strategy::{SeatStrategy, SeatStrategyConfig, pool_rng};
 use crate::value_diag::{ValueDiagnosticReport, ValueGame, ValueSample, build_report};
 
 /// 单局最多推进的决策数；超过视为异常并报错，避免评测挂死。
@@ -74,6 +75,10 @@ pub struct EvalConfig {
     pub max_steps_per_game: usize,
     /// 学习者的解码配置；默认 `Off`，即沿用贪心 argmax。
     pub decode: bot_ai::search::SearchConfig,
+    /// 按座位覆盖策略；空表示沿用「轮换学习者 + 本轮锚点」默认。配置覆盖全部 8 个
+    /// 座位（含轮换学习者）：`current` 为被评测权重，`heuristic`/`weak_greedy`/
+    /// `random` 为对应对手，`league` 按联盟榜抽样（50% 当前权重，其余均匀取锚点）。
+    pub seat_strategies: SeatStrategyConfig,
     /// 是否置零 R1–R6 扩展观测/候选特征；必须与训练时的开关一致。
     pub ablate_features: bool,
     /// 是否记录学习者每步的 `V(s)`；只用于价值头诊断，默认关闭。
@@ -98,6 +103,7 @@ impl Default for EvalConfig {
                 mode: bot_ai::search::SearchMode::Off,
                 end_turn_penalty: 0.0,
             },
+            seat_strategies: SeatStrategyConfig::default(),
             ablate_features: false,
             record_values: false,
             detail_out: None,
@@ -161,12 +167,13 @@ pub struct EvalReport {
     /// 顶层名次统计所用轮次的未截断局数，即 `mean_placement`/`ci95`/`win_rate`/
     /// `top4_rate`/`anchor_mean`/`advantage` 的分母。
     pub primary_games: usize,
-    /// 主轮次逐种子名次（`1..=8`），按 `EvalConfig::seeds` 顺序给出。
+    /// 主轮次逐种子学习者名次（每局取所有学习者座位名次均值，范围 `1..=8`），按
+    /// `EvalConfig::seeds` 顺序给出。
     ///
     /// 长度等于本轮评测的种子数；被截断的局为 `null`，因此两个检查点只要种子集合
     /// 与顺序相同，就能按位置配对相减而不会错位。配对还要求两边 `primary_anchor`
     /// 相同（同名次口径）；2000 局原始数据约 2 KB，JSON 数组约 4–8 KB。
-    pub placements: Vec<Option<u8>>,
+    pub placements: Vec<Option<f32>>,
     /// 名次分布直方图：键为名次 `1..=8`（字符串），值为该名次的局数。
     ///
     /// 取强启发式锚点轮次，只统计未截断的局（与 `mean_placement` 分母一致）。
@@ -270,6 +277,11 @@ fn resolve_opponent(league: &League, anchor: Anchor) -> Result<Opponent, EvalErr
     })
 }
 
+/// 把联盟里的权重锚点逐个解析成对手，供 `seat_strategy=league` 按座位使用。
+fn league_anchor_opponents(league: &League) -> Result<Vec<Opponent>, EvalError> {
+    league.anchors().iter().map(Opponent::weights).collect()
+}
+
 /// 锚点在候选上的选择：意图映射不进候选时 blocked 重试，候选耗尽才退回 `End`。
 ///
 /// 与 `room-service::GameTask::drive_bots` 的重试语义一致：规划函数每次收到累计
@@ -299,23 +311,6 @@ fn anchor_choice(
     picked.map(|(index, _)| index)
 }
 
-/// 锚点在英雄阶段的选择：权重锚点用自己的 `hero_head` 给候选英雄打分；
-/// 启发式/弱贪心没有英雄头，返回 `None` 表示沿用候选第一张（与线上
-/// `Policy::pick_hero` 的默认值一致）。
-fn anchor_hero_choice(
-    opponent: &Opponent,
-    obs: &Observation,
-    candidates: &[(Action, ActionFeatures)],
-) -> Result<Option<usize>, EvalError> {
-    let Opponent::Weights(boxed) = opponent else {
-        return Ok(None);
-    };
-    let (opp_weights, opp_model) = &**boxed;
-    let features: Vec<ActionFeatures> = candidates.iter().map(|(_, feature)| *feature).collect();
-    let (logits, _) = forward(opp_weights, opp_model, obs, &features)?;
-    Ok(Some(argmax(&logits)))
-}
-
 /// 候选中「结束回合」的下标；找不到时退回 0。
 fn end_index(candidates: &[(Action, ActionFeatures)]) -> usize {
     candidates
@@ -324,10 +319,116 @@ fn end_index(candidates: &[(Action, ActionFeatures)]) -> usize {
         .unwrap_or(0)
 }
 
+/// 评测中一个座位本局解析后的策略。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EvalSeat {
+    /// 被评测权重（学习者）。
+    Learner,
+    /// 本轮锚点对手（未配置的非学习者座位默认）。
+    PassOpponent,
+    /// 固定启发式。
+    Heuristic,
+    /// 固定弱贪心。
+    WeakGreedy,
+    /// 固定随机。
+    Random,
+    /// 联盟锚点池中第 `index` 个权重锚点。
+    AnchorWeights(usize),
+}
+
+impl EvalSeat {
+    fn is_learner(self) -> bool {
+        matches!(self, Self::Learner)
+    }
+
+    fn role(self) -> SeatRole {
+        match self {
+            Self::Learner => SeatRole::Learner,
+            Self::PassOpponent | Self::AnchorWeights(_) => SeatRole::Anchor,
+            Self::Heuristic => SeatRole::Heuristic,
+            Self::WeakGreedy => SeatRole::WeakGreedy,
+            Self::Random => SeatRole::Random,
+        }
+    }
+}
+
+/// 单局解析后的对手视图；`None` 表示该座位是被评测权重。
+enum ResolvedOpponent<'a> {
+    Weights(&'a (Weights, ModelConfig)),
+    Heuristic,
+    WeakGreedy,
+    Random,
+}
+
+fn resolve_seat_opponent<'a>(
+    seat: EvalSeat,
+    pass_opponent: &'a Opponent,
+    league_opponents: &'a [Opponent],
+) -> Option<ResolvedOpponent<'a>> {
+    let from_pass = match pass_opponent {
+        Opponent::Weights(boxed) => Some(ResolvedOpponent::Weights(boxed)),
+        Opponent::Heuristic => Some(ResolvedOpponent::Heuristic),
+        Opponent::WeakGreedy => Some(ResolvedOpponent::WeakGreedy),
+        Opponent::Random => Some(ResolvedOpponent::Random),
+    };
+    match seat {
+        EvalSeat::Learner => None,
+        EvalSeat::PassOpponent => from_pass,
+        EvalSeat::Heuristic => Some(ResolvedOpponent::Heuristic),
+        EvalSeat::WeakGreedy => Some(ResolvedOpponent::WeakGreedy),
+        EvalSeat::Random => Some(ResolvedOpponent::Random),
+        EvalSeat::AnchorWeights(index) => match league_opponents.get(index) {
+            Some(Opponent::Weights(boxed)) => Some(ResolvedOpponent::Weights(boxed)),
+            _ => None,
+        },
+    }
+}
+
+/// 按（局种子、种子下标、轮换学习者、座位策略）解析 8 个座位的本局策略。
+///
+/// 未配置的座位沿用默认：轮换学习者座位为 `current`，其余为 `PassOpponent`。
+/// 已配置座位按策略池确定性抽取，配置优先于轮换学习者；`league` 50% 抽到当前权重，
+/// 其余均匀取联盟锚点，没有权重锚点时回落到当前权重。
+fn resolve_eval_seats(
+    seed: u64,
+    seed_index: usize,
+    rotating_learner: Seat,
+    strategies: &SeatStrategyConfig,
+    anchor_count: usize,
+) -> [EvalSeat; PLAYER_COUNT] {
+    std::array::from_fn(|index| {
+        let seat = index as Seat;
+        let picked = match strategies.get(seat) {
+            Some(pool) => pool.pick(&mut pool_rng(seed, seed_index, seat)),
+            None if seat == rotating_learner => SeatStrategy::Current,
+            None => return EvalSeat::PassOpponent,
+        };
+        match picked {
+            SeatStrategy::Current => EvalSeat::Learner,
+            SeatStrategy::Heuristic => EvalSeat::Heuristic,
+            SeatStrategy::WeakGreedy => EvalSeat::WeakGreedy,
+            SeatStrategy::Random => EvalSeat::Random,
+            SeatStrategy::League => {
+                let mut rng = pool_rng(seed ^ 0x5EED_1EA6, seed_index, seat);
+                if anchor_count == 0 || rng.below(100) < CURRENT_WEIGHT {
+                    EvalSeat::Learner
+                } else {
+                    EvalSeat::AnchorWeights(rng.below(anchor_count as u64) as usize)
+                }
+            }
+        }
+    })
+}
+
 /// 单局评测结果；`placement` 为 `None` 表示被步数上限截断。
 struct GameOutcome {
-    placement: Option<u8>,
-    /// 同桌 7 个锚点座位的平均名次。
+    /// 本局所有学习者座位名次的均值。
+    placement: Option<f32>,
+    /// 编号最小的学习者座位名次；用于价值诊断与主导玩法统计。
+    primary_placement: Option<u8>,
+    /// 本局每个学习者座位各自的名次。
+    learner_placements: Vec<u8>,
+    /// 同桌非学习者座位的平均名次。
     anchor_mean: Option<f32>,
     decisions: usize,
     rearrange_decisions: usize,
@@ -351,9 +452,12 @@ struct GameOutcome {
 /// 一个锚点轮次的累计。
 #[derive(Default)]
 struct PassStats {
+    /// 每局学习者座位平均名次。
     placements: Vec<f32>,
-    /// 按种子序保存每局名次；截断局为 `None`，供报告做逐种子配对。
-    placement_slots: Vec<Option<u8>>,
+    /// 每个学习者座位各自的名次，用于吃鸡率/前四率/名次分布。
+    seat_placements: Vec<u8>,
+    /// 按种子序保存每局平均名次；截断局为 `None`，供报告做逐种子配对。
+    placement_slots: Vec<Option<f32>>,
     anchor_means: Vec<f32>,
     wins: usize,
     losses: usize,
@@ -379,20 +483,20 @@ impl PassStats {
             self.truncated += 1;
             return;
         };
-        let own = f32::from(placement);
-        self.placements.push(own);
+        self.placements.push(placement);
+        self.seat_placements.extend(outcome.learner_placements);
         if let Some(anchor_mean) = outcome.anchor_mean {
             self.anchor_means.push(anchor_mean);
-            if own < anchor_mean {
+            if placement < anchor_mean {
                 self.wins += 1;
-            } else if own > anchor_mean {
+            } else if placement > anchor_mean {
                 self.losses += 1;
             }
         }
         if let Some(playstyle) = outcome.dominant_playstyle {
             let bucket = self.playstyle_top4.entry(playstyle).or_insert((0, 0));
             bucket.1 += 1;
-            if placement <= 4 {
+            if outcome.primary_placement.is_some_and(|place| place <= 4) {
                 bucket.0 += 1;
             }
         }
@@ -572,6 +676,7 @@ pub fn eval_full_sharded_with_progress(
         .iter()
         .map(|anchor| resolve_opponent(league, *anchor))
         .collect::<Result<_, _>>()?;
+    let league_opponents = league_anchor_opponents(league)?;
 
     let mut passes: Vec<PassStats> = Vec::with_capacity(opponents.len());
     let total_progress = cfg.seeds.len().saturating_mul(opponents.len());
@@ -590,6 +695,7 @@ pub fn eval_full_sharded_with_progress(
             &learner_model,
             &encoder,
             opponent,
+            &league_opponents,
             &anchor_label,
             cfg,
             threads,
@@ -695,6 +801,7 @@ pub fn value_diagnostic(
         .iter()
         .map(|anchor| resolve_opponent(league, *anchor))
         .collect::<Result<_, _>>()?;
+    let league_opponents = league_anchor_opponents(league)?;
 
     let mut games = Vec::new();
     let mut truncated = 0usize;
@@ -706,6 +813,7 @@ pub fn value_diagnostic(
             &learner_model,
             &encoder,
             opponent,
+            &league_opponents,
             &anchor_label,
             &cfg,
             threads,
@@ -716,7 +824,7 @@ pub fn value_diagnostic(
                 truncated += 1;
             }
             games.push(ValueGame {
-                placement: outcome.placement,
+                placement: outcome.primary_placement,
                 samples: outcome.value_samples,
             });
         }
@@ -740,6 +848,7 @@ fn eval_pass_sharded(
     learner_model: &ModelConfig,
     encoder: &Encoder,
     opponent: &Opponent,
+    league_opponents: &[Opponent],
     anchor_label: &str,
     cfg: &EvalConfig,
     threads: usize,
@@ -761,15 +870,15 @@ fn eval_pass_sharded(
                     let mut seed_index = shard;
                     while seed_index < seed_count {
                         let seed = cfg.seeds[seed_index];
-                        let learner = (seed_index % cfg.learner_seats) as Seat;
                         match eval_game(
                             &mut env,
                             weights,
                             learner_model,
                             encoder,
                             seed,
-                            learner,
+                            seed_index,
                             opponent,
+                            league_opponents,
                             anchor_label,
                             cfg,
                         ) {
@@ -829,7 +938,7 @@ fn eval_pass_sharded(
         .collect())
 }
 
-/// 跑一局：同一轮次内 7 个对手座位都使用 `opponent`。
+/// 跑一局：按座位策略解析出学习座位与各对手；未配置座位沿用本轮 `opponent`。
 #[allow(
     clippy::too_many_arguments,
     reason = "对局评测需要环境、权重、锚点与种子等上下文"
@@ -840,11 +949,29 @@ fn eval_game(
     learner_model: &ModelConfig,
     encoder: &Encoder,
     seed: u64,
-    learner: Seat,
+    seed_index: usize,
     opponent: &Opponent,
+    league_opponents: &[Opponent],
     anchor_label: &str,
     cfg: &EvalConfig,
 ) -> Result<GameOutcome, EvalError> {
+    let rotating_learner = (seed_index % cfg.learner_seats) as Seat;
+    let seats = resolve_eval_seats(
+        seed,
+        seed_index,
+        rotating_learner,
+        &cfg.seat_strategies,
+        league_opponents.len(),
+    );
+    let learner_seats: Vec<Seat> = (0..PLAYER_COUNT as Seat)
+        .filter(|seat| seats[usize::from(*seat)].is_learner())
+        .collect();
+    if learner_seats.is_empty() {
+        return Err(EvalError::NoData(format!(
+            "种子 {seed}（种子下标 {seed_index}）没有学习者座位：请至少配置一个 current 或 league 座位，或不要覆盖轮换学习者座位"
+        )));
+    }
+    let primary_learner = learner_seats[0];
     let candidates = allocate_candidates(seed, &playstyles::draw(seed), &env.engine().catalog);
     env.reset(seed, &candidates)
         .map_err(|error| EvalError::NoData(error.0))?;
@@ -852,7 +979,7 @@ fn eval_game(
         .detail_out
         .as_ref()
         .map(|_| GameTracker::new(env.state()));
-    let mut rng = RandomPolicy::new(seed ^ 0xE7A1_0BEE ^ u64::from(learner));
+    let mut rng = RandomPolicy::new(seed ^ 0xE7A1_0BEE ^ u64::from(primary_learner));
 
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
@@ -876,17 +1003,26 @@ fn eval_game(
                     return Err(EvalError::NoData(format!("座位 {seat} 没有英雄候选")));
                 }
                 let obs = env.observe(seat);
-                let choice = if seat == learner {
-                    let features: Vec<ActionFeatures> =
-                        candidates.iter().map(|(_, feature)| *feature).collect();
-                    let (logits, value) = forward(weights, learner_model, &obs, &features)?;
-                    if cfg.record_values {
-                        value_samples.push(ValueSample { turn: 0, value });
+                let stranger =
+                    resolve_seat_opponent(seats[usize::from(seat)], opponent, league_opponents);
+                let choice = match stranger {
+                    None => {
+                        let features: Vec<ActionFeatures> =
+                            candidates.iter().map(|(_, feature)| *feature).collect();
+                        let (logits, value) = forward(weights, learner_model, &obs, &features)?;
+                        if cfg.record_values {
+                            value_samples.push(ValueSample { turn: 0, value });
+                        }
+                        argmax(&logits)
                     }
-                    argmax(&logits)
-                } else {
-                    // 权重锚点用自己的英雄头；启发式/弱贪心沿用候选第一张。
-                    anchor_hero_choice(opponent, &obs, &candidates)?.unwrap_or(0)
+                    Some(ResolvedOpponent::Weights((opp_weights, opp_model))) => {
+                        let features: Vec<ActionFeatures> =
+                            candidates.iter().map(|(_, feature)| *feature).collect();
+                        let (logits, _) = forward(opp_weights, opp_model, &obs, &features)?;
+                        argmax(&logits)
+                    }
+                    // 启发式/弱贪心/随机沿用候选第一张。
+                    Some(_) => 0,
                 };
                 let Action::PickHero { hero } = candidates[choice].0.clone() else {
                     return Err(EvalError::NoData(format!(
@@ -896,7 +1032,7 @@ fn eval_game(
                 heroes.insert(seat, hero);
                 steps += 1;
                 per_turn[usize::from(seat)] += 1;
-                if seat == learner {
+                if seats[usize::from(seat)].is_learner() {
                     decisions += 1;
                 }
             }
@@ -933,7 +1069,33 @@ fn eval_game(
                 &candidates,
             )
             .unwrap_or_else(|| end_index(&candidates))
-        } else if seat == learner {
+        } else if let Some(stranger) =
+            resolve_seat_opponent(seats[index], opponent, league_opponents)
+        {
+            match stranger {
+                ResolvedOpponent::Weights((opp_weights, opp_model)) => {
+                    let (logits, _) = forward(opp_weights, opp_model, &obs, &features)?;
+                    argmax(&logits)
+                }
+                ResolvedOpponent::Heuristic => anchor_choice(
+                    &Opponent::Heuristic,
+                    env.state(),
+                    env.engine(),
+                    seat,
+                    &candidates,
+                )
+                .unwrap_or_else(|| end_index(&candidates)),
+                ResolvedOpponent::WeakGreedy => anchor_choice(
+                    &Opponent::WeakGreedy,
+                    env.state(),
+                    env.engine(),
+                    seat,
+                    &candidates,
+                )
+                .unwrap_or_else(|| end_index(&candidates)),
+                ResolvedOpponent::Random => rng.below(features.len() as u64) as usize,
+            }
+        } else {
             if matches!(cfg.decode.mode, bot_ai::search::SearchMode::Off) {
                 let (logits, value) = forward(weights, learner_model, &obs, &features)?;
                 if cfg.record_values {
@@ -969,28 +1131,15 @@ fn eval_game(
                     }
                 }
             }
-        } else {
-            match opponent {
-                Opponent::Weights(boxed) => {
-                    let (opp_weights, opp_model) = &**boxed;
-                    let (logits, _) = forward(opp_weights, opp_model, &obs, &features)?;
-                    argmax(&logits)
-                }
-                Opponent::Heuristic | Opponent::WeakGreedy => {
-                    anchor_choice(opponent, env.state(), env.engine(), seat, &candidates)
-                        .unwrap_or_else(|| end_index(&candidates))
-                }
-                Opponent::Random => rng.below(features.len() as u64) as usize,
-            }
         };
         let action = candidates[choice].0.clone();
-        if seat == learner {
+        if seats[index].is_learner() {
             decisions += 1;
             if action.is_rearrange() {
                 rearrange_decisions += 1;
             }
             if matches!(action, Action::Reroll)
-                && shop_lacks_current_star(env.state(), learner, env.engine())
+                && shop_lacks_current_star(env.state(), seat, env.engine())
             {
                 empty_level_rerolls += 1;
             }
@@ -1006,31 +1155,51 @@ fn eval_game(
         }
         steps += 1;
         per_turn[index] += 1;
-        if max_era_turn.is_none() && env.state().players[usize::from(learner)].era == Era::Future {
+        if max_era_turn.is_none()
+            && learner_seats
+                .iter()
+                .any(|seat| env.state().players[usize::from(*seat)].era == Era::Future)
+        {
             max_era_turn = Some(env.turn());
         }
     }
 
     // 截断局没有名次：跳过该局并计数，不让一局异常把整批评测打掉。
-    let Some(placement) = env.placement(learner) else {
-        let detail =
-            build_tracked_detail(env, &mut detail_tracker, seed, learner, anchor_label, cfg);
+    let learner_placements: Vec<u8> = learner_seats
+        .iter()
+        .filter_map(|seat| env.placement(*seat))
+        .collect();
+    if learner_placements.len() < learner_seats.len() {
+        let detail = build_tracked_detail(
+            env,
+            &mut detail_tracker,
+            seed,
+            &seats,
+            primary_learner,
+            anchor_label,
+            cfg,
+            true,
+        );
         return Ok(GameOutcome {
             placement: None,
+            primary_placement: None,
+            learner_placements: Vec::new(),
             anchor_mean: None,
             decisions,
             rearrange_decisions,
             dominant_playstyle: None,
             max_era_turn,
-            final_era: env.state().players[usize::from(learner)].era as u8,
+            final_era: env.state().players[usize::from(primary_learner)].era as u8,
             empty_shop_slots_end: None,
             empty_level_rerolls,
             value_samples,
             detail,
         });
-    };
+    }
+    let placement = learner_placements.iter().sum::<u8>() as f32 / learner_placements.len() as f32;
+    let primary_placement = env.placement(primary_learner);
     let anchor_placements: Vec<f32> = (0..PLAYER_COUNT as Seat)
-        .filter(|seat| *seat != learner)
+        .filter(|seat| !seats[usize::from(*seat)].is_learner())
         .filter_map(|seat| env.placement(seat))
         .map(f32::from)
         .collect();
@@ -1039,7 +1208,12 @@ fn eval_game(
     } else {
         Some(anchor_placements.iter().sum::<f32>() / anchor_placements.len() as f32)
     };
-    let player = &env.state().players[usize::from(learner)];
+    let final_era = learner_seats
+        .iter()
+        .map(|seat| env.state().players[usize::from(*seat)].era as u8)
+        .max()
+        .unwrap_or(0);
+    let player = &env.state().players[usize::from(primary_learner)];
     // 规格 §5.5.2：结束空槽只统计存活座位。被淘汰者的商店已由
     // `return_shop_to_pool` 清空，记 `None`，不进分子分母。
     let empty_shop_slots_end = if player.eliminated {
@@ -1054,15 +1228,26 @@ fn eval_game(
         .collect();
     let dominant =
         dominant_playstyle(board_cards, encoder.facts()).map(|index| Playstyle::ALL[index].id());
-    let detail = build_tracked_detail(env, &mut detail_tracker, seed, learner, anchor_label, cfg);
+    let detail = build_tracked_detail(
+        env,
+        &mut detail_tracker,
+        seed,
+        &seats,
+        primary_learner,
+        anchor_label,
+        cfg,
+        false,
+    );
     Ok(GameOutcome {
         placement: Some(placement),
+        primary_placement,
+        learner_placements,
         anchor_mean,
         decisions,
         rearrange_decisions,
         dominant_playstyle: dominant,
         max_era_turn,
-        final_era: player.era as u8,
+        final_era,
         empty_shop_slots_end,
         empty_level_rerolls,
         value_samples,
@@ -1071,25 +1256,25 @@ fn eval_game(
 }
 
 /// 把对局累计器收尾并组装逐局明细；未开启明细时返回 `None`。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "明细组装需要对局上下文、座位策略与截断标记"
+)]
 fn build_tracked_detail(
     env: &FullEnv,
     tracker: &mut Option<GameTracker>,
     seed: u64,
-    learner: Seat,
+    seats: &[EvalSeat; PLAYER_COUNT],
+    primary_learner: Seat,
     anchor_label: &str,
     cfg: &EvalConfig,
+    truncated: bool,
 ) -> Option<GameDetail> {
     let tracker = tracker.as_mut()?;
     tracker.finish(env.state());
     let placements: [Option<u8>; PLAYER_COUNT] =
         std::array::from_fn(|seat| env.placement(seat as Seat));
-    let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|seat| {
-        if seat == usize::from(learner) {
-            SeatRole::Learner
-        } else {
-            SeatRole::Anchor
-        }
-    });
+    let roles: [SeatRole; PLAYER_COUNT] = std::array::from_fn(|seat| seats[seat].role());
     Some(build_detail(
         &env.engine().catalog,
         env.state(),
@@ -1101,11 +1286,11 @@ fn build_tracked_detail(
         cfg.detail_checkpoint.as_deref(),
         Some(anchor_label),
         seed,
-        Some(learner),
+        Some(primary_learner),
         None,
         None,
         None,
-        env.placement(learner).is_none(),
+        truncated,
     ))
 }
 
@@ -1182,13 +1367,30 @@ fn report(
         .zip(placements)
         .map(|(anchor, own)| anchor - own)
         .collect();
-    let win_rate = placements.iter().filter(|place| **place == 1.0).count() as f32 / n as f32;
-    let top4_rate = placements.iter().filter(|place| **place <= 4.0).count() as f32 / n as f32;
+    let win_rate = if primary.seat_placements.is_empty() {
+        0.0
+    } else {
+        primary
+            .seat_placements
+            .iter()
+            .filter(|place| **place == 1)
+            .count() as f32
+            / primary.seat_placements.len() as f32
+    };
+    let top4_rate = if primary.seat_placements.is_empty() {
+        0.0
+    } else {
+        primary
+            .seat_placements
+            .iter()
+            .filter(|place| **place <= 4)
+            .count() as f32
+            / primary.seat_placements.len() as f32
+    };
     let mut placement_distribution = BTreeMap::new();
-    for place in placements {
-        let rank = place.round() as u8;
-        if (1..=8).contains(&rank) {
-            *placement_distribution.entry(rank.to_string()).or_insert(0) += 1;
+    for place in &primary.seat_placements {
+        if (1..=8).contains(place) {
+            *placement_distribution.entry(place.to_string()).or_insert(0) += 1;
         }
     }
     let era_arrivals: BTreeMap<String, usize> = primary
@@ -1321,6 +1523,94 @@ mod tests {
         eval_full_sharded(&catalog, &learner, &league, &cfg, threads).expect("分片评测")
     }
 
+    /// 按座位策略解析：默认沿用轮换学习者，配置覆盖轮换学习者并可多座位同局学习。
+    #[test]
+    fn seat_strategy_resolution_covers_learner_and_multi_learner() {
+        let default = resolve_eval_seats(123, 0, 0, &SeatStrategyConfig::default(), 0);
+        assert_eq!(default[0], EvalSeat::Learner);
+        assert!(
+            default[1..]
+                .iter()
+                .all(|seat| *seat == EvalSeat::PassOpponent)
+        );
+
+        let mut config = SeatStrategyConfig::default();
+        config.apply_assignment("0=heuristic").expect("座位 0");
+        config.apply_assignment("2=current").expect("座位 2");
+        config
+            .apply_assignment("5=current,current")
+            .expect("座位 5");
+        // 第 0 局轮换学习者是座位 0，配置覆盖为启发式；座位 2/5 固定学习。
+        let resolved = resolve_eval_seats(123, 0, 0, &config, 0);
+        assert_eq!(resolved[0], EvalSeat::Heuristic);
+        assert_eq!(resolved[2], EvalSeat::Learner);
+        assert_eq!(resolved[5], EvalSeat::Learner);
+        assert_eq!(
+            resolved.iter().filter(|seat| seat.is_learner()).count(),
+            2,
+            "多座位 current 同局都算学习者"
+        );
+
+        // 多候选与联盟抽样按（种子、种子下标、座位）确定性抽取。
+        let mut pool = SeatStrategyConfig::default();
+        pool.apply_assignment("3=heuristic,current")
+            .expect("座位 3");
+        pool.apply_assignment("4=league").expect("座位 4");
+        let first = resolve_eval_seats(7, 5, 1, &pool, 0);
+        let second = resolve_eval_seats(7, 5, 1, &pool, 0);
+        assert_eq!(first, second);
+        assert_eq!(
+            first[4],
+            EvalSeat::Learner,
+            "无锚点时 league 回落到当前权重"
+        );
+    }
+
+    /// 评测全座位策略覆盖：多学习者座位取名次均值，吃鸡率/分布按学习者座位计数。
+    #[test]
+    fn eval_seat_strategies_run_with_multiple_learners() {
+        let catalog = tiny_catalog();
+        let learner = weights_for(&catalog, 11);
+        let league = League::new(0, 0);
+        let mut seat_strategies = SeatStrategyConfig::default();
+        seat_strategies
+            .apply_assignment("0=current")
+            .expect("座位 0");
+        seat_strategies
+            .apply_assignment("1=current")
+            .expect("座位 1");
+        seat_strategies
+            .apply_assignment("2=heuristic")
+            .expect("座位 2");
+        seat_strategies
+            .apply_assignment("3=weak_greedy")
+            .expect("座位 3");
+        seat_strategies
+            .apply_assignment("4=random")
+            .expect("座位 4");
+        let cfg = EvalConfig {
+            seeds: (0..4).collect(),
+            learner_seats: 8,
+            anchors: vec![Anchor::Heuristic],
+            seat_strategies,
+            max_decisions_per_turn: 16,
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        let report = eval_full(&catalog, &learner, &league, &cfg).expect("座位策略评测");
+        assert_eq!(report.primary_games, 4, "4 个种子都应完成");
+        assert_eq!(report.placements.len(), 4);
+        assert!(
+            report.placements.iter().all(Option::is_some),
+            "tiny_catalog 下不应截断"
+        );
+        assert_eq!(
+            report.placement_distribution.values().sum::<usize>(),
+            8,
+            "两个学习者座位 × 4 局，名次分布按座位计数"
+        );
+    }
+
     /// 锚点意图映射不进候选时，必须 blocked 重试，不能直接结束回合。
     ///
     /// 固定种子推进一局，找到启发式首选意图落在候选之外的座位回合，断言共享
@@ -1434,14 +1724,19 @@ mod tests {
 
         let opponent = Opponent::weights(&weights).expect("锚点权重");
         let obs = env.observe(seat);
-        assert_eq!(
-            anchor_hero_choice(&opponent, &obs, &options).expect("权重锚点选英雄"),
-            Some(1),
-            "权重锚点应选自己英雄头打分最高的候选"
-        );
-        assert_eq!(
-            anchor_hero_choice(&Opponent::Heuristic, &obs, &options).expect("启发式选英雄"),
-            None,
+        let features: Vec<ActionFeatures> = options.iter().map(|(_, feature)| *feature).collect();
+        let Some(ResolvedOpponent::Weights((opp_weights, opp_model))) =
+            resolve_seat_opponent(EvalSeat::PassOpponent, &opponent, &[])
+        else {
+            panic!("权重锚点应解析为权重对手");
+        };
+        let (logits, _) = forward(opp_weights, opp_model, &obs, &features).expect("前向");
+        assert_eq!(argmax(&logits), 1, "权重锚点应选自己英雄头打分最高的候选");
+        assert!(
+            matches!(
+                resolve_seat_opponent(EvalSeat::Heuristic, &Opponent::Heuristic, &[]),
+                Some(ResolvedOpponent::Heuristic)
+            ),
             "启发式没有英雄头，沿用候选第一张"
         );
     }
@@ -1655,7 +1950,9 @@ mod tests {
         empty_level_rerolls: usize,
     ) -> GameOutcome {
         GameOutcome {
-            placement,
+            placement: placement.map(f32::from),
+            primary_placement: placement,
+            learner_placements: placement.into_iter().collect(),
             anchor_mean,
             decisions: 0,
             rearrange_decisions: 0,
@@ -1751,7 +2048,7 @@ mod tests {
             stats.record(outcome(place, Some(4.0), None, None, Some(0), 0));
         }
         let report = report_for(&stats);
-        assert_eq!(report.placements, vec![Some(3), Some(5), Some(1)]);
+        assert_eq!(report.placements, vec![Some(3.0), Some(5.0), Some(1.0)]);
     }
 
     /// 名次分布按完成局计数：键为名次，截断局不计入，频次之和等于主轮次完成局数。
@@ -1781,7 +2078,7 @@ mod tests {
             stats.record(outcome(place, Some(4.0), None, None, Some(0), 0));
         }
         let report = report_for(&stats);
-        assert_eq!(report.placements, vec![Some(2), None, Some(6)]);
+        assert_eq!(report.placements, vec![Some(2.0), None, Some(6.0)]);
         assert_eq!(report.truncated, 1);
         assert_eq!(report.primary_games, 2, "名次均值仍只按完成局算");
     }

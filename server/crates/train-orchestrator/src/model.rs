@@ -228,6 +228,10 @@ pub struct RunParams {
     pub seeds: u32,
     #[serde(default = "default_anchors")]
     pub anchors: Vec<String>,
+    /// 按座位覆盖完整对局对手/学习策略；每项 `座位=策略[,策略...]`，座位 0..7，
+    /// 策略支持 `current`/`league`/`heuristic`/`weak_greedy`/`random`。空表示默认安排。
+    #[serde(default)]
+    pub seat_strategies: Vec<String>,
     #[serde(default = "default_snapshot_eval_seeds")]
     pub snapshot_eval_seeds: u32,
     #[serde(default)]
@@ -337,6 +341,7 @@ impl Default for RunParams {
             recruit_hero_mode: RecruitHeroMode::default(),
             seeds: default_seeds(),
             anchors: default_anchors(),
+            seat_strategies: Vec::new(),
             snapshot_eval_seeds: default_snapshot_eval_seeds(),
             ablate_features: false,
             resume_mode: ResumeMode::default(),
@@ -345,6 +350,43 @@ impl Default for RunParams {
             stages: default_stages(),
         }
     }
+}
+
+/// 校验并规范化座位策略配置：每项 `座位=策略[,策略...]`，座位 0..7，
+/// 策略只允许 `current`/`league`/`heuristic`/`weak_greedy`/`random`；返回可透传
+/// 给 `ai-train --seat-strategy` 的规范字符串。
+pub fn parse_seat_strategies(specs: &[String]) -> Result<Vec<String>, String> {
+    let mut normalized = Vec::with_capacity(specs.len());
+    for spec in specs {
+        let (seat_text, strategies_text) = spec
+            .split_once('=')
+            .ok_or_else(|| format!("座位策略需要 <座位>=<策略[,策略...]> 形式：{spec}"))?;
+        let seat: u8 = seat_text
+            .trim()
+            .parse()
+            .map_err(|_| format!("座位策略的座位不是整数：{seat_text}"))?;
+        if seat >= 8 {
+            return Err(format!("座位策略的座位超出范围 0..8：{seat}"));
+        }
+        let mut strategies = Vec::new();
+        for token in strategies_text.split(',') {
+            let token = token.trim();
+            if !matches!(
+                token,
+                "current" | "league" | "heuristic" | "weak_greedy" | "random"
+            ) {
+                return Err(format!(
+                    "未知座位策略 {token}，只支持 current、league、heuristic、weak_greedy、random"
+                ));
+            }
+            strategies.push(token.to_string());
+        }
+        if strategies.is_empty() {
+            return Err(format!("座位策略至少需要一个候选：{spec}"));
+        }
+        normalized.push(format!("{seat}={}", strategies.join(",")));
+    }
+    Ok(normalized)
 }
 
 /// 一次训练 run 的元信息，`ai-runs/<卡表指纹>/<分支>/<run_id>/run-meta.json`。

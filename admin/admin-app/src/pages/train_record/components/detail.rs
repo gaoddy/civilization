@@ -450,6 +450,18 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
         })
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "-".to_string());
+    let seat_strategies = params
+        .get("seat_strategies")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(";")
+        })
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "-".to_string());
     let mut parts: Vec<StageParamPart> = match stage {
         "board-pairs" => vec![
             StageParamPart::new(
@@ -519,6 +531,11 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
                 format!("shaping={}", text("shaping")),
                 "势函数塑形口径：rule 规则型 / enhanced 增强规则型 / learned 学习型",
             ),
+            StageParamPart::new(
+                "seat_strategy",
+                format!("seat_strategy={seat_strategies}"),
+                "按座位覆盖策略（座位=策略[,策略...]，分号分隔）；current/league/heuristic/weak_greedy/random，覆盖全部座位含轮换学习者",
+            ),
             StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
         "snapshot-eval" => vec![
@@ -532,6 +549,11 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
                 "anchor=heuristic".to_string(),
                 "以启发式策略作为评测锚点",
             ),
+            StageParamPart::new(
+                "seat_strategy",
+                format!("seat_strategy={seat_strategies}"),
+                "按座位覆盖评测策略；current 为被评测权重，league 从锚点池抽样，覆盖全部座位",
+            ),
         ],
         "eval" => vec![
             StageParamPart::new(
@@ -543,6 +565,11 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
                 "anchors",
                 format!("anchors={anchors}"),
                 "评测对手锚点，支持 heuristic、weak 或 weights:<权重路径>",
+            ),
+            StageParamPart::new(
+                "seat_strategy",
+                format!("seat_strategy={seat_strategies}"),
+                "按座位覆盖评测策略；current 为被评测权重，league 从锚点池抽样，覆盖全部座位",
             ),
         ],
         _ => Vec::new(),
@@ -588,6 +615,7 @@ mod tests {
             "behavior_cloning_epochs": 20, "episodes": 5000, "full_game_episodes": 3000,
             "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
             "snapshot_eval_seeds": 300, "anchors": ["heuristic", "weak"],
+            "seat_strategies": ["0=heuristic"],
             "shaping": "enhanced", "ablate_features": true
         });
         assert_eq!(
@@ -596,11 +624,11 @@ mod tests {
         );
         assert_eq!(
             summary("full-game", &params),
-            "episodes=3000 · batch=8 · shaping=enhanced · seed=3 · ablate=on"
+            "episodes=3000 · batch=8 · shaping=enhanced · seat_strategy=0=heuristic · seed=3 · ablate=on"
         );
         assert_eq!(
             summary("eval", &params),
-            "seeds=2000 · anchors=heuristic,weak · ablate=on"
+            "seeds=2000 · anchors=heuristic,weak · seat_strategy=0=heuristic · ablate=on"
         );
         assert_eq!(summary("report", &params), "");
         assert_eq!(summary("recruit", &Value::Null), "");

@@ -61,6 +61,7 @@ fn params() -> RunParams {
         recruit_hero_mode: train_orchestrator::model::RecruitHeroMode::Uniform,
         seeds: 1,
         anchors: vec!["heuristic".to_string()],
+        seat_strategies: vec![],
         snapshot_eval_seeds: 1,
         ablate_features: false,
         resume_mode: ResumeMode::default(),

@@ -420,6 +420,7 @@ pub fn reuse_note(resolved: &ResolvedReuse, key: &str) -> Option<String> {
 ///
 /// 未被任何勾选阶段需要的未勾选阶段直接跳过，不要求复用来源。
 pub fn validate_selection(params: &RunParams) -> Result<(), String> {
+    crate::model::parse_seat_strategies(&params.seat_strategies)?;
     if let Some(stages) = &params.stages {
         if stages.is_empty() {
             return Err("至少选择一个执行阶段".to_string());
@@ -1099,6 +1100,7 @@ pub fn stage_action(
 ) -> Result<StageAction, String> {
     let layout = Layout::new(paths, meta)?;
     let params = &meta.params;
+    let seat_strategy_specs = crate::model::parse_seat_strategies(&params.seat_strategies)?;
     let mut common = Vec::new();
     if params.ablate_features {
         common.push("--ablate-features".to_string());
@@ -1251,6 +1253,10 @@ pub fn stage_action(
                 "--shaping".into(),
                 params.shaping.as_str().to_string(),
             ];
+            for spec in &seat_strategy_specs {
+                args.push("--seat-strategy".into());
+                args.push(spec.clone());
+            }
             resume_flag(&mut args);
             Ok(StageAction::Run(with_args(
                 "train-full-game",
@@ -1276,6 +1282,10 @@ pub fn stage_action(
                 extra.push("--anchor".into());
                 extra.push(anchor.clone());
             }
+            for spec in &seat_strategy_specs {
+                extra.push("--seat-strategy".into());
+                extra.push(spec.clone());
+            }
             resume_flag(&mut extra);
             Ok(StageAction::Run(with_args("eval", extra, &common)))
         }
@@ -1292,6 +1302,10 @@ pub fn stage_action(
                 "--detail-out".into(),
                 string(&layout.snapshots.join("eval-games.jsonl")),
             ];
+            for spec in &seat_strategy_specs {
+                extra.push("--seat-strategy".into());
+                extra.push(spec.clone());
+            }
             // 显式列出快照与训练终点，避免目录扫描漏掉终点权重。
             for path in snapshot_checkpoints(&layout) {
                 extra.push("--checkpoint".into());
@@ -1577,6 +1591,41 @@ mod tests {
             args.iter().filter(|arg| *arg == "--anchor").count(),
             meta.params.anchors.len()
         );
+    }
+
+    #[test]
+    fn seat_strategies_pass_through_to_full_game_and_eval() {
+        let paths = HubPaths::new("/repo");
+        let mut meta = meta();
+        meta.params.seat_strategies = vec![
+            "1=heuristic".to_string(),
+            "2=weak_greedy,current".to_string(),
+            "7=random".to_string(),
+        ];
+        for key in ["full-game", "eval", "snapshot-eval"] {
+            let action = stage_action(&paths, &meta, key, None, false);
+            let Ok(StageAction::Run(args)) = action else {
+                panic!("{key} 应为进程阶段：{action:?}");
+            };
+            let specs: Vec<&str> = args
+                .windows(2)
+                .filter(|pair| pair[0] == "--seat-strategy")
+                .map(|pair| pair[1].as_str())
+                .collect();
+            assert_eq!(
+                specs,
+                vec!["1=heuristic", "2=weak_greedy,current", "7=random"],
+                "{key} 应透传规范化的座位策略"
+            );
+        }
+
+        meta.params.seat_strategies = vec!["8=heuristic".to_string()];
+        let error =
+            stage_action(&paths, &meta, "full-game", None, false).expect_err("越界座位应拒绝");
+        assert!(error.contains("超出范围"), "{error}");
+        meta.params.seat_strategies = vec!["0=unknown".to_string()];
+        let error = validate_selection(&meta.params).expect_err("未知策略应拒绝");
+        assert!(error.contains("未知座位策略"), "{error}");
     }
 
     #[test]

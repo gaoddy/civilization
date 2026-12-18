@@ -2,7 +2,9 @@
 //!
 //! 一个座位可以固定一个策略，也可以给一组候选策略按局确定性抽取（局种子 + 座位 + 局序号）。
 //! 没有配置的座位沿用默认安排：学习者按局轮换，`heuristic_seats` 个座位固定启发式，其余座位
-//! 走联盟 PFSP 抽样。配置只作用于非学习者座位；学习者座位始终由当前策略控制。
+//! 走联盟 PFSP 抽样。配置覆盖全部 8 个座位，显式配置优先于轮换学习者：可以把多个座位配成
+//! `current` 让同一局有多个座位同时学习，也可以把某座位配成其他策略使其轮到学习者时也不学习。
+//! 评测的座位解析沿用同一套配置：`current` 表示被评测权重，`league` 从锚点池抽样。
 
 use std::collections::BTreeMap;
 
@@ -11,10 +13,10 @@ use rule_engine::state::Seat;
 use crate::env::PLAYER_COUNT;
 use crate::random_policy::RandomPolicy;
 
-/// 一个非学习者座位在完整对局里的策略来源。
+/// 一个座位在完整对局里的策略来源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SeatStrategy {
-    /// 当前训练策略；该座位受当前策略控制并进入训练批次。
+    /// 当前策略（训练中为当前训练策略，评测中为被评测权重）；该座位受其控制。
     Current,
     /// 联盟 PFSP 抽样（当前策略 / 快照 / 锚点）；抽到当前策略时同样进入批次。
     League,
@@ -122,6 +124,22 @@ impl SeatStrategyConfig {
 
     pub fn is_empty(&self) -> bool {
         self.seats.is_empty()
+    }
+
+    /// 规范化的 `座位=策略[,策略...]` 列表，按座位升序；用于签名与展示。
+    pub fn to_specs(&self) -> Vec<String> {
+        self.seats
+            .iter()
+            .map(|(seat, pool)| {
+                let strategies = pool
+                    .strategies()
+                    .iter()
+                    .map(|strategy| strategy.as_str())
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("{seat}={strategies}")
+            })
+            .collect()
     }
 
     /// 解析 `座位=策略[,策略...]` 形式的一条配置。
