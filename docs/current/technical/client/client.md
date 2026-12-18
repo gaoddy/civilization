@@ -106,7 +106,7 @@ client/
       profile_loading_hint.gd # 加载态提示（class_name ProfileLoadingHint）
     login/
       login.tscn/.gd         # 登录：渠道认证、导航与顶号处理
-      login_panel.gd         # 登录表单区块：标题、渠道分支、输入与状态（class_name LoginPanel）
+      login_panel.gd         # 登录表单区块：标题、渠道分支、登录/注册切换、输入与状态（class_name LoginPanel）
     lobby/
       lobby.tscn/.gd         # 大厅：内容区 7:3 两栏；左栏大厅图与入口，右栏玩家卡、中部卡片与操作区
       lobby_hall_image.gd    # 大厅图：位图 cover 铺满，缺图回退下沉面板（class_name LobbyHallImage）
@@ -204,7 +204,7 @@ client/
     ui_smoke_guide.tscn/.gd  # 首局引导：默认隐藏、提示按钮打开、步骤推进、跳过、输入穿透
     ui_smoke_hero_pick.tscn/.gd # 选英雄覆盖层：候选、倒计时、座位点、确认与释放
     ui_smoke_lobby.tscn/.gd  # 大厅：两栏比例、卡片、匹配切换、建房与错误提示
-    ui_smoke_login_steam.tscn/.gd # Steam 登录：自动登录、失败重试与状态搬运
+    ui_smoke_login_steam.tscn/.gd # 登录：Steam 自动登录与失败重试、开发渠道登录/注册切换、本地校验与载荷
     ui_smoke_room_ops.tscn/.gd # 房间管理：房主移除/解散、非房主开始与解散隐藏而补位禁用、RoomClosed 回大厅、离线点击、Steam 邀请
     ui_smoke_touch.tscn/.gd  # 触控：长按详情、抬手隐藏、位移取消、手牌槽触摸复位
     ui_smoke_layout.tscn/.gd # 安全区包裹与命中尺寸；960×540、1280×800/1280×960 下六页面不越界，八人对局积分榜不滚动，手机随从卡放大而手牌与英雄卡不变
@@ -249,7 +249,7 @@ client/
 
 | 场景 | 职责 |
 | --- | --- |
-| 登录 | 输入手机号、固定验证码 `123456` 与显示名；服务器地址由构建配置决定，页面不提供输入；认证成功后保存本机续登令牌并进入大厅；下次启动有令牌时不构建登录表单，直接发送 `AuthRequest{token}` 续登，令牌失效清除本机令牌并回落到登录表单 |
+| 登录 | 非 Steam 渠道提供「登录 / 注册」分段切换：登录输入手机号与密码，注册输入手机号、密码、确认密码与展示名并直接登录；客户端先本地校验格式（手机号、密码 8–32 位含字母数字、确认密码一致、展示名 2–20 字符），服务端同样校验；服务器地址由构建配置决定，页面不提供输入；认证成功后保存本机续登令牌并进入大厅；下次启动有令牌时不构建登录表单，直接发送 `AuthRequest{token}` 续登，令牌失效清除本机令牌并回落到登录表单；Steam 渠道仍自动取票登录 |
 | 大厅 | 展示本人 6 位玩家编号；创建房间成功后进入房间等待页，房主与宾客一致；接受好友邀请入房；左下角「好友」入口打开好友浮层（按编号添加、处理申请、删除好友、从最近队友回加），右下角进入卡牌图鉴；有待处理邀请时弹出邀请浮层，接受后自动入房；收到非空房间的 `RoomUpdate` 后进入房间；客户端不展示房间码，也没有手动输入入口 |
 | 房间 | 房主创建房间或等待期间重新登录也进入本页；8 座位等待区：顶部状态行（已准备进度、机器人补位开/关、座位数）与 4×2 座位矩阵（本人/已准备/未准备/空位四态；准备状态为座位左上角图标，房主可见成员右上角移除图标按钮）；邀请行列出在线好友供一键邀请（对局中/离线置灰）；底部操作栏为准备、Steam 邀请、离开、机器人补位、开始、解散与中间状态行；开始按钮按场景令牌放大；开始由房主调用 `GameStore.request_start()` 显式发送 `StartGame`，收到 `HeroPickStarted` 后进入对局页；房间页不显示房间码；收到 `RoomClosed` 后按原因提示并回大厅 |
 | 对局 | 酒馆战棋式布局：右上角浮层工具组为 `GalleryButton`、`HintButton`、`LeaveGameButton`，页面不再有顶部状态条，等待、断线/重连、错误与未发出统一用居中状态模态（`StatusModal`）显示；左栏 8 行座位（按服务端 `rank` 升序，头像、血量条，悬停详情含身份与对战记录）；中央舞台自上而下为招募组合或战斗组合、英雄行与贴底手牌。招募组合 438 高：商店操作行 84（升时代图标—84×84 售货员—刷新/冻结图标）、商店 6 槽、河道（回合数最左、金币「剩余/上限」居中、倒计时在右）、按容量棋盘；战斗组合 438 高：对手英雄行 84（与自己英雄行同组件：84×84 英雄卡 + 被动与主动技能图标同尺寸同框，主动技能置灰只读）、对手随从行、河道上下各 6（回合数最左、「战斗中」在右、不显示金币）、我方随从行。英雄行 84 高：84×84 英雄卡、全部被动与主动技能图标同一排（同尺寸同框，主动技能按视图顺序横排），淘汰后显示「已淘汰 · 观战中」；金币已移入河道，英雄行不再显示。棋盘随从卡右上角的技能角标显示费用与剩余次数，点击或按住即可发动主动技能，需要目标时复用同一瞄准层。手牌行 146 高贴底，允许被压缩且卡底可越过页面底部。十四种意图对应操作，冻结按钮按 `affordances.canUnfreeze` 发送 `FreezeShop` 或 `UnfreezeShop`；`pendingChoices` 弹层只保留发现与进化，以一排卡面或选项块呈现，点击即发 `ChooseDiscover`；战吼目标待选与需要目标的英雄技能改为瞄准层（从技能按钮或入场随从拉出弧线，松手命中候选生效，落空或 `Esc` 取消/放弃）；`GameAimLayer` 同时为需要目标的效果牌拖拽绘制同一套视觉 |
@@ -499,7 +499,7 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 - `make client-export PLATFORM=local` 导出 `output/client/Civilization-local-<构建号>.app`，再复制 `server/target/debug/room-service` 与 `server/target/debug/sim` 到 `Contents/MacOS/` 并校验可执行；不 zip、不签名。复用判定同时看 `client/` 与 `server/` 指纹，sidecar 重建后不会复用旧包。
 - `LocalServer` autoload 的启用条件：调试包由导出特性 `embedded_server` 启用；编辑器运行由环境变量 `CIVILIZATION_LOCAL_SERVER=1` 启用（Godot 4.7.2 没有命令行注入自定义特性的参数）。sidecar 目录取 `CIVILIZATION_LOCAL_SERVER_DIR`，为空时回退到可执行文件同级目录；`make client-run LOCAL_SERVER=1` 传入 `server/target/debug`。
 - 启用后先探测 `127.0.0.1:8080`，已有进程监听则复用（不启动自己的服务端），否则启动 `room-service --listen 127.0.0.1:8080` 并等待最多 10 秒；服务端就绪后启动 `sim dev --connect ws://127.0.0.1:8080/ws --intent-seed 0`，最多 15 秒内从 stdout 读取 `ROOM_CODE=<码>`。server 与 sim 的 stdout/stderr 写入 `user://local_debug.log`。
-- 登录页在服务端就绪后用预填的开发账号（`13900000000` / `123456` / `玩家A`）自动登录；大厅拿到房间码后填入并自动加入。先到大厅后到房间码时订阅 `room_code_ready` 补发，房间码只消费一次。启动失败时状态标签显示 ASCII 失败原因（如 `server_timeout`、`sidecar_missing`），登录按钮恢复可用。
+- 登录页在服务端就绪后用预填的开发账号（`13900000000` / 开发密码 / `玩家A`）自动登录；首次登录返回 `AUTH_FAILED` 时自动改用同一凭据注册一次，其余失败展示提示。大厅拿到房间码后填入并自动加入。先到大厅后到房间码时订阅 `room_code_ready` 补发，房间码只消费一次。启动失败时状态标签显示 ASCII 失败原因（如 `server_timeout`、`sidecar_missing`），登录按钮恢复可用。
 - `CIVILIZATION_LOCAL_AUTO=0` 只关闭自动登录与自动入房，服务端与机器人仍会启动，便于手测登录/大厅流程。
 - 客户端正常退出时 `_exit_tree` 只 `OS.kill` 自己启动的 server 与 sim；复用已有服务端时不 kill。崩溃残留的 sim 进程不自动清理，避免误杀其他进程；下次启动若 8080 已被占用则直接复用。
 - 产物为 debug 构建并含调试符号，未签名，只保证本机运行；sidecar 为宿主架构（arm64），Intel Mac 需另行构建。

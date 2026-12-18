@@ -11,8 +11,7 @@
 | --- | --- | --- | --- |
 | `(根)` | oneOf | 是 | 下列分支任选其一 |
 | `分支1.phone` | string | 是 | 手机号 |
-| `分支1.code` | string | 是 | 短信验证码 |
-| `分支1.displayName` | string | 否 | 缺省由服务端生成「玩家N」 |
+| `分支1.password` | string | 是 | 登录密码，8–32 位且同时包含字母和数字 |
 | `分支2.token` | string | 是 | 上次登录返回的令牌 |
 | `分支2.displayName` | string | 否 | 缺省由服务端生成「玩家N」 |
 | `分支3.steamTicket` | string | 是 | Steam Web API 票据十六进制串 |
@@ -122,6 +121,14 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `token` | string | 是 | 一次性邀请 token |
+
+### RegisterRequest
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `phone` | string | 是 | 手机号 |
+| `password` | string | 是 | 登录密码，8–32 位且同时包含字母和数字 |
+| `displayName` | string | 是 | 展示名，去首尾空白后 2–20 个字符 |
 
 ### RequestAccount
 

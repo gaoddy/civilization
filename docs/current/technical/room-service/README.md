@@ -24,7 +24,8 @@ server/
       src/filter.rs             # 逐座位事件过滤与 CombatResult 映射
       src/view.rs               # 引擎 SeatView → 协议 PlayerView 的纯函数映射
       src/envelope.rs           # 单连接下行信封序号 SeatChannel
-      src/auth.rs               # 手机号+开发验证码 / 令牌续登 / 6 位玩家编号
+      src/auth.rs               # 手机号密码会话签发 / 令牌续登 / 6 位玩家编号
+      src/password.rs               # 密码规则、Argon2id 哈希与凭据错误构造
       src/account.rs            # 手机号 → 持久化账号身份，内存缓存 + 写穿
       src/social.rs             # 好友、申请、最近对局与房间邀请，内存缓存 + 写穿
       src/db.rs                 # PostgreSQL 连接池、基线迁移与唯一 SQL 落点
@@ -50,7 +51,7 @@ protocol/
 
 - `room-service → protocol`、`room-service → rule-engine`；`room-service` 的 dev-dependencies 含 `sim`，供 e2e 用真实机器人驱动服务端。
 - `room-service` 直连 PostgreSQL（`sqlx` 0.8），SQL 只出现在 `src/db.rs`：`account.rs` 与 `social.rs` 调用 `Db` 的方法，自己只保留内存缓存与规则。`sqlx::migrate!("../../migrations")` 在启动时执行 `server/migrations/` 下的基线迁移。
-- `sim → protocol`、`sim → rule-engine`；`sim` 不依赖 `room-service`，因此 `bot/mod.rs` 重复声明开发验证码 `DEV_SMS_CODE = "123456"`。
+- `sim → protocol`、`sim → rule-engine`；`sim` 不依赖 `room-service`，因此 `bot/mod.rs` 声明开发机器人固定密码 `DEV_PASSWORD`。
 - `rule-engine` 不依赖 `protocol`、tokio、sqlx 或任何 I/O 库；它不读时钟、不做文件 I/O，并提供自有的逐座位视图 `SeatView`（`src/view.rs`）。
 - 网络、计时与过滤全部在 `room-service`；规则判定全部在 `rule-engine`，由编译期依赖图保证引擎无副作用。
 
@@ -78,7 +79,8 @@ protocol/
 
 ## 5. 大厅流程与房间生命周期
 
-- 认证：手机号 + 开发验证码 `123456` 或令牌续登；手机号经 `AccountStore` 解析为持久化账号（`playerId`、6 位玩家编号、展示名），同一手机号重新登录恢复同一账号；`playerId`/`token` 为服务端生成的不可预测串，不暴露手机号。认证结果同时下发 6 位数字 `playerCode`，好友申请按编号定位玩家。会话有效期 24 小时（`SESSION_TTL_MS`），过期在下次访问或 `purge_expired` 时清除，M1 不跑后台清理任务；会话仍是进程内状态，不落盘。
+- 认证：`RegisterRequest{phone, password, displayName}` 注册并直接登录，`AuthRequest{phone, password}` 密码登录，`AuthRequest{token}` 令牌续登，Steam 分支按票据登录；手机号经 `AccountStore` 解析为持久化账号（`playerId`、6 位玩家编号、展示名），同一手机号重新登录恢复同一账号。密码在 `AccountStore` 锁外经 `password.rs` 的 `spawn_blocking` 做 Argon2id 校验；未注册、无密码与密码不匹配统一返回 `AUTH_FAILED`（`error.AUTH_FAILED.invalid_credentials`）。`playerId`/`token` 为服务端生成的不可预测串，不暴露手机号。认证结果同时下发 6 位数字 `playerCode`，好友申请按编号定位玩家。会话有效期 24 小时（`SESSION_TTL_MS`），过期在下次访问或 `purge_expired` 时清除，M1 不跑后台清理任务；会话仍是进程内状态，不落盘。
+- 注册：先校验手机号（`phone_code::is_valid_phone`）、密码规则与展示名，手机号已存在返回 `PHONE_TAKEN`，密码不合规返回 `PASSWORD_INVALID`，展示名冲突沿用 `DISPLAY_NAME_TAKEN` / `DISPLAY_NAME_INVALID`；建号成功后通过 `SessionStore::issue_account` 签发会话，与登录共用 `net.rs` 的 `establish_session`。
 - 单客户端登录：同一账号只保留最新一次登录签发的令牌，`SessionStore::issue` 写入新会话前先删除旧令牌；旧令牌此后再认证返回 `TOKEN_EXPIRED`。令牌续登（`AuthRequest` 的 token 分支）不经过签发，不轮换令牌，也不算新登录。
 - 顶号与接管：新登录认证成功后先按 `RoomRegistry::room_of_player` 找回账号当前房间，经 `RoomMessage::IsSeatActive` 探测座位（对局中要求未弃权，大厅要求仍有座位，500ms 超时按无效），有效则发 `RoomMessage::Reconnect`（代次为新连接的 `conn_id`）复用重连路径接管；随后向被替换的旧连接 `try_send(ControlMessage::SessionReplaced)`，旧连接下发 `SESSION_REPLACED` 后关闭。令牌续登不向旧连接发顶号通知，只替换登记。接管消息先于旧连接的 `Detach` 进入房间队列，房间内代次先更新，迟到的 `Detach` 被忽略；已弃权的座位不接管，新客户端进大厅。
 - 建房：创建者坐 0 号座位并成为房主；房间码为 6 位大写字母数字，字母表排除易混字符 `0O1I`，首个房间码 `222222`。对局种子由房间码经 FNV-1a 64 位派生（`seed_for_code`）。

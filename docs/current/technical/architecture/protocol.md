@@ -9,7 +9,7 @@
 
 - 单条 WebSocket 承载认证、大厅、房间、对局与好友消息；HTTP 只保留 `/healthz`。
 - 连接状态：`Connected` →（`AuthRequest`）→ `Authenticated` → `Closed`。连接只绑定账号；房间与对局归属是账号级的服务端状态，连接可跨房间、对局与对局结束持续存在。
-- 未认证连接 10 秒内断开；`Connected` 只接受 `AuthRequest`；同一连接只认证一次，`Reconnect` 与建房/加入只在已认证连接上处理。
+- 未认证连接 10 秒内断开；`Connected` 只接受 `AuthRequest` 与 `RegisterRequest`；同一连接只认证一次，`Reconnect` 与建房/加入只在已认证连接上处理。
 - 文本帧、UTF-8 JSON；单条 ≤ 256 KiB；不分片、不压缩。
 
 ## 2. 信封与序号
@@ -43,7 +43,7 @@
 
 ## 6. 鉴权、心跳与重连
 
-- `AuthRequest{phone, code}` 登录，`AuthRequest{token}` 免验证码；`AuthResult` 返回 `playerId`、`token`、`expiresAt`。
+- `AuthRequest{phone, password}` 密码登录，`RegisterRequest{phone, password, displayName}` 注册并直接登录，`AuthRequest{token}` 令牌续登，Steam 分支按票据登录；`AuthResult` 返回 `playerId`、`token`、`expiresAt`，注册成功与登录成功下行一致。
 - 令牌为不透明随机串，服务端只存哈希，有效期 30 天；同一账号同一时刻只保留一个有效客户端登录：新登录签发新令牌，旧令牌立即失效，旧连接收到 `SESSION_REPLACED` 后关闭。
 - 令牌续登不算新登录：同一客户端重连复用原令牌，不产生顶号提示；新登录时服务端按账号当前状态接管房间或对局。
 - 心跳使用 WebSocket ping 帧：服务端每 15 秒发送，45 秒无 pong 关闭连接（1001）；不定义应用层心跳消息。

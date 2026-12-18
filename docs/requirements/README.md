@@ -104,6 +104,7 @@
 | `R-ENG-SRV-075` | 训练可执行阶段选择 | 已实现 | v0.2 | 无 | [train-stage-selection.md](train-stage-selection.md) |
 | `R-BAL-DATA-076` | 卡牌与英雄启用开关 | 已实现 | v0.1 | 无 | [card-hero-enabled.md](card-hero-enabled.md) |
 | `R-ENG-SRV-077` | 训练任务执行管理 | 已实现 | v0.2 | 无 | [train-job-manager.md](train-job-manager.md) |
+| `R-SOC-ACCT-078` | 手机号密码注册与登录 | 已实现 | v0.2 | 无 | [phone-password-auth.md](phone-password-auth.md) |
 
 ## 相关文档
 
