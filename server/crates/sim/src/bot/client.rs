@@ -445,6 +445,8 @@ async fn leave_room(ws: &mut Ws, seq: &mut u64) -> Result<BotFinish, String> {
 }
 
 /// 认证；返回 `false` 表示收到停止信号、尚未认证完成。
+///
+/// 先尝试注册，手机号已注册时改用同一密码登录，保证机器人重连与跨进程复用同一账号。
 async fn authenticate(
     ws: &mut Ws,
     config: &BotConfig,
@@ -457,16 +459,44 @@ async fn authenticate(
         .unwrap_or_else(|| phone_for(&config.name));
     send(
         ws,
-        "AuthRequest",
+        "RegisterRequest",
         json!({
             "phone": phone,
-            "code": crate::bot::DEV_SMS_CODE,
+            "password": crate::bot::DEV_PASSWORD,
             "displayName": config.name,
         }),
         seq,
     )
     .await?;
 
+    loop {
+        let message = tokio::select! {
+            _ = wait_stop(&mut options.stop) => return Ok(false),
+            message = receive(ws) => message?,
+        };
+        let Some(message) = message else {
+            return Err("连接在认证完成前关闭".into());
+        };
+        match message {
+            ServerMessage::AuthResult(_) => return Ok(true),
+            ServerMessage::Error(error) if error.code.to_string() == "PHONE_TAKEN" => break,
+            ServerMessage::Error(error) => {
+                return Err(format!("注册失败: {} {}", error.code, error.message));
+            }
+            _ => {}
+        }
+    }
+
+    send(
+        ws,
+        "AuthRequest",
+        json!({
+            "phone": phone,
+            "password": crate::bot::DEV_PASSWORD,
+        }),
+        seq,
+    )
+    .await?;
     loop {
         let message = tokio::select! {
             _ = wait_stop(&mut options.stop) => return Ok(false),

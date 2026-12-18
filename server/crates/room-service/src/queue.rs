@@ -392,17 +392,28 @@ mod tests {
         let mut store = SessionStore::new();
         (0..count)
             .map(|index| {
-                let display_name = format!("玩家{index}").try_into().expect("展示名合法");
+                let code = 100_000 + index as u64;
+                let account = crate::Account {
+                    player_id: format!("p_test_{code}"),
+                    player_code: format!("{code:06}"),
+                    display_name: format!("玩家{index}"),
+                    display_name_changed_at_ms: None,
+                    avatar_id: String::new(),
+                    phone: Some(format!("138{code:08}")),
+                    password_hash: Some("test-hash".to_string()),
+                    steam_id: None,
+                };
+                let phone = account.phone.clone().expect("测试账号有手机号");
                 store
-                    .authenticate(
+                    .authenticate_with(
                         &AuthRequest::Variant0 {
-                            code: "123456".to_string(),
-                            display_name: Some(display_name),
-                            phone: "13800000000".to_string(),
+                            password: "Test12345".to_string(),
+                            phone,
                         },
                         &clock,
+                        Some(account),
                     )
-                    .expect("开发验证码应登录成功")
+                    .expect("已校验账号应登录成功")
             })
             .collect()
     }

@@ -514,8 +514,22 @@ fn phone_for(name: &str) -> String {
 async fn authenticate_ws(client: &mut WsClient, name: &str) -> String {
     client
         .send(
+            "RegisterRequest",
+            json!({ "phone": phone_for(name), "password": "Test12345", "displayName": name }),
+        )
+        .await;
+    loop {
+        match client.recv_room().await {
+            ServerMessage::AuthResult(result) => return result.player_id,
+            ServerMessage::Error(error) if error.code.to_string() == "PHONE_TAKEN" => break,
+            ServerMessage::Error(error) => panic!("认证失败: {} {}", error.code, error.message),
+            _ => {}
+        }
+    }
+    client
+        .send(
             "AuthRequest",
-            json!({ "phone": phone_for(name), "code": "123456", "displayName": name }),
+            json!({ "phone": phone_for(name), "password": "Test12345" }),
         )
         .await;
     loop {

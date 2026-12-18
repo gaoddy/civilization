@@ -15,6 +15,7 @@ pub mod error;
 pub mod filter;
 pub mod game;
 pub mod net;
+pub mod password;
 pub mod phone_code;
 pub mod queue;
 pub mod rating;
@@ -419,9 +420,7 @@ pub async fn serve(addr: SocketAddr, router: Router) -> Result<(), String> {
 }
 
 pub use account::{Account, AccountStore};
-pub use auth::{
-    DEV_SMS_CODE, PLAYER_CODE_END, PLAYER_CODE_START, SESSION_TTL_MS, Session, SessionStore,
-};
+pub use auth::{PLAYER_CODE_END, PLAYER_CODE_START, SESSION_TTL_MS, Session, SessionStore};
 pub use clock::{Clock, FixedClock, SystemClock};
 pub use db::Db;
 pub use envelope::SeatChannel;

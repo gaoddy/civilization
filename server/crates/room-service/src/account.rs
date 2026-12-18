@@ -43,6 +43,8 @@ pub struct Account {
     pub avatar_id: String,
     /// 已绑定的手机号；未绑定为 `None`。
     pub phone: Option<String>,
+    /// 手机号密码登录的 Argon2id 哈希；Steam 账号与仅绑定手机号的 Steam 账号为 `None`。
+    pub password_hash: Option<String>,
     /// 已绑定的 SteamID；非 Steam 账号为 `None`。
     pub steam_id: Option<String>,
 }
@@ -112,37 +114,45 @@ impl AccountStore {
         Ok(store)
     }
 
-    /// 手机号登录：按手机号取已有账号，不存在则创建。
+    /// 按手机号取账号快照；登录校验在锁外执行，避免持有账号锁做哈希计算。
+    pub fn phone_account(&self, phone: &str) -> Option<Account> {
+        self.by_phone.get(phone).cloned()
+    }
+
+    /// 手机号密码注册：手机号与展示名都不得被占用，写入密码哈希。
     ///
-    /// `display_name` 只在创建时使用；已有账号保留原展示名。新账号的展示名须为
-    /// 2–20 字符且全局唯一，否则返回对应错误码。
+    /// `display_name` 去首尾空白后须为 2–20 字符且全局唯一。
     ///
     /// # Errors
     ///
-    /// 展示名非法为 `DISPLAY_NAME_INVALID`，已被占用为 `DISPLAY_NAME_TAKEN`；
-    /// 数据库写入失败时返回 `INTERNAL_ERROR`。
-    pub async fn login(
+    /// 手机号已注册为 `PHONE_TAKEN`；展示名非法为 `DISPLAY_NAME_INVALID`，
+    /// 已被占用为 `DISPLAY_NAME_TAKEN`；数据库写入失败返回 `INTERNAL_ERROR`。
+    pub async fn register(
         &mut self,
         phone: &str,
-        display_name: Option<&str>,
+        password_hash: String,
+        display_name: &str,
         now_ms: u64,
     ) -> Result<Account, ErrorMessage> {
-        if let Some(account) = self.by_phone.get(phone) {
-            return Ok(account.clone());
+        if self.by_phone.contains_key(phone) {
+            return Err(phone_taken_error());
         }
-        let display_name = match display_name {
-            Some(name) => Some(self.validate_new_display_name(name)?),
-            None => None,
-        };
+        let display_name = self.validate_new_display_name(display_name)?;
         let Some(db) = self.db.clone() else {
-            return self.create_in_memory(Some(phone), None, display_name.as_deref());
+            return self.create_in_memory(
+                Some(phone),
+                None,
+                Some(&display_name),
+                Some(password_hash),
+            );
         };
         let outcome = db
-            .create_account(phone, display_name.as_deref(), ms_to_utc(now_ms))
+            .create_password_account(phone, &password_hash, &display_name, ms_to_utc(now_ms))
             .await
             .map_err(|err| storage_error(&err))?;
         match outcome {
             CreateAccountOutcome::Created(row) => Ok(self.cache_from_row(row)),
+            CreateAccountOutcome::PhoneTaken => Err(phone_taken_error()),
             CreateAccountOutcome::DisplayNameTaken => Err(display_name_taken_error()),
         }
     }
@@ -171,7 +181,7 @@ impl AccountStore {
             None => None,
         };
         let Some(db) = self.db.clone() else {
-            return self.create_in_memory(None, Some(steam_id), display_name.as_deref());
+            return self.create_in_memory(None, Some(steam_id), display_name.as_deref(), None);
         };
         let outcome = db
             .create_steam_account(steam_id, display_name.as_deref(), ms_to_utc(now_ms))
@@ -180,6 +190,7 @@ impl AccountStore {
         match outcome {
             CreateAccountOutcome::Created(row) => Ok(self.cache_from_row(row)),
             CreateAccountOutcome::DisplayNameTaken => Err(display_name_taken_error()),
+            CreateAccountOutcome::PhoneTaken => Err(phone_taken_error()),
         }
     }
 
@@ -421,6 +432,7 @@ impl AccountStore {
         phone: Option<&str>,
         steam_id: Option<&str>,
         display_name: Option<&str>,
+        password_hash: Option<String>,
     ) -> Result<Account, ErrorMessage> {
         let display_name = match display_name {
             Some(name) => {
@@ -444,6 +456,7 @@ impl AccountStore {
             display_name_changed_at_ms: None,
             avatar_id: String::new(),
             phone: phone.map(str::to_string),
+            password_hash,
             steam_id: steam_id.map(str::to_string),
         };
         self.cache_insert(account.clone());
@@ -474,6 +487,7 @@ impl AccountStore {
             display_name_changed_at_ms: row.display_name_changed_at.map(utc_to_ms),
             avatar_id: row.avatar_id,
             phone: row.phone,
+            password_hash: row.password_hash,
             steam_id: row.steam_id,
         };
         self.cache_insert(account.clone());
@@ -523,7 +537,23 @@ fn validate_display_name(name: &str) -> Result<String, ErrorMessage> {
 }
 
 fn display_name_taken_error() -> ErrorMessage {
-    error_message("DISPLAY_NAME_TAKEN", "展示名已被其他账号使用", false)
+    error_message_with_id(
+        "DISPLAY_NAME_TAKEN",
+        "error.DISPLAY_NAME_TAKEN",
+        &[],
+        "展示名已被其他账号使用",
+        false,
+    )
+}
+
+fn phone_taken_error() -> ErrorMessage {
+    error_message_with_id(
+        "PHONE_TAKEN",
+        "error.PHONE_TAKEN",
+        &[],
+        "该手机号已注册",
+        false,
+    )
 }
 
 /// 冷却未结束：`messageParams` 带剩余天数，供客户端直接展示。
@@ -593,7 +623,7 @@ mod tests {
     async fn achievement_unlock_is_account_level_and_idempotent() {
         let mut store = AccountStore::new();
         let account = store
-            .login("13800000001", None, 0)
+            .register("13800000001", "test-hash".to_string(), "玩家一号", 0)
             .await
             .expect("内存账号应创建成功");
         assert!(store.unlocked_achievements(&account.player_id).is_empty());
@@ -625,7 +655,7 @@ mod tests {
     async fn avatar_requires_known_id_and_updates_view() {
         let mut store = AccountStore::new();
         let account = store
-            .login("13800000002", None, 0)
+            .register("13800000002", "test-hash".to_string(), "玩家二号", 0)
             .await
             .expect("内存账号应创建成功");
         assert_eq!(
@@ -670,11 +700,11 @@ mod tests {
     async fn display_name_rename_enforces_uniqueness_and_cooldown() {
         let mut store = AccountStore::new();
         let first = store
-            .login("13800000010", Some("Ada"), 0)
+            .register("13800000010", "test-hash".to_string(), "Ada", 0)
             .await
             .expect("内存账号应创建成功");
         let second = store
-            .login("13800000011", Some("Grace"), 0)
+            .register("13800000011", "test-hash".to_string(), "Grace", 0)
             .await
             .expect("内存账号应创建成功");
 
@@ -717,7 +747,7 @@ mod tests {
     async fn display_name_same_value_is_idempotent_without_refreshing_cooldown() {
         let mut store = AccountStore::new();
         let account = store
-            .login("13800000012", Some("Ada"), 0)
+            .register("13800000012", "test-hash".to_string(), "Ada", 0)
             .await
             .expect("内存账号应创建成功");
         let first = store
@@ -738,7 +768,7 @@ mod tests {
     async fn display_name_length_is_validated() {
         let mut store = AccountStore::new();
         let account = store
-            .login("13800000013", Some("Ada"), 0)
+            .register("13800000013", "test-hash".to_string(), "Ada", 0)
             .await
             .expect("内存账号应创建成功");
         for invalid in ["A".to_string(), "一".repeat(21)] {
@@ -754,25 +784,25 @@ mod tests {
     async fn create_account_rejects_taken_name_and_default_name_skips_occupied() {
         let mut store = AccountStore::new();
         let first = store
-            .login("13800000014", Some("Ada"), 0)
+            .register("13800000014", "test-hash".to_string(), "Ada", 0)
             .await
             .expect("内存账号应创建成功");
         let error = store
-            .login("13800000015", Some("Ada"), 0)
+            .register("13800000015", "test-hash".to_string(), "Ada", 0)
             .await
             .expect_err("建号重名应被拒绝");
         assert_eq!(error.code, protocol::ErrorCode::DisplayNameTaken);
 
-        // 自定义名占用了后续默认名序号时，建号继续向后寻找空闲名。
+        // 手机号注册展示名必填；默认名「玩家N」由 Steam 首次登录生成，并跳过已占用项。
         store
-            .set_display_name(&first.player_id, "玩家2", 1)
+            .set_display_name(&first.player_id, "玩家1", 1)
             .await
             .expect("首次改名应成功");
         let next = store
-            .login("13800000016", None, 0)
+            .login_steam("steam-default", None, 0)
             .await
             .expect("默认名应能生成");
-        assert_ne!(next.display_name, "玩家2");
+        assert_eq!(next.display_name, "玩家2");
     }
 
     #[test]

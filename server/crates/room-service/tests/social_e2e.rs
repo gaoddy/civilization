@@ -107,12 +107,12 @@ impl RawClient {
         // 每个客户端用独立手机号：账号持久化后同号会复用同一账号。
         let phone = format!("139{:08}", PHONE_SEQ.fetch_add(1, Ordering::Relaxed));
         self.send(
-            "AuthRequest",
-            json!({ "phone": phone, "code": "123456", "displayName": self.name }),
+            "RegisterRequest",
+            json!({ "phone": phone, "password": "Test12345", "displayName": phone }),
         )
         .await;
         let (player_id, player_code) = self
-            .wait_for("认证", |message| match message {
+            .wait_for("注册", |message| match message {
                 ServerMessage::AuthResult(result) => {
                     Some((result.player_id.clone(), result.player_code.clone()))
                 }

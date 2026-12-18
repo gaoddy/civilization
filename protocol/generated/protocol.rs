@@ -445,19 +445,13 @@ impl ::std::convert::From<&Affordances> for Affordances {
 ///    {
 ///      "type": "object",
 ///      "required": [
-///        "code",
+///        "password",
 ///        "phone"
 ///      ],
 ///      "properties": {
-///        "code": {
-///          "description": "短信验证码",
+///        "password": {
+///          "description": "登录密码，8–32 位且同时包含字母和数字",
 ///          "type": "string"
-///        },
-///        "displayName": {
-///          "description": "缺省由服务端生成「玩家N」",
-///          "type": "string",
-///          "maxLength": 20,
-///          "minLength": 1
 ///        },
 ///        "phone": {
 ///          "description": "手机号",
@@ -514,15 +508,8 @@ impl ::std::convert::From<&Affordances> for Affordances {
 #[serde(untagged, deny_unknown_fields)]
 pub enum AuthRequest {
     Variant0 {
-        ///短信验证码
-        code: ::std::string::String,
-        ///缺省由服务端生成「玩家N」
-        #[serde(
-            rename = "displayName",
-            default,
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        display_name: ::std::option::Option<AuthRequestVariant0DisplayName>,
+        ///登录密码，8–32 位且同时包含字母和数字
+        password: ::std::string::String,
         ///手机号
         phone: ::std::string::String,
     },
@@ -553,89 +540,6 @@ pub enum AuthRequest {
 impl ::std::convert::From<&Self> for AuthRequest {
     fn from(value: &AuthRequest) -> Self {
         value.clone()
-    }
-}
-///缺省由服务端生成「玩家N」
-///
-/// <details><summary>JSON schema</summary>
-///
-/// ```json
-///{
-///  "description": "缺省由服务端生成「玩家N」",
-///  "type": "string",
-///  "maxLength": 20,
-///  "minLength": 1
-///}
-/// ```
-/// </details>
-#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[serde(transparent)]
-pub struct AuthRequestVariant0DisplayName(::std::string::String);
-impl ::std::ops::Deref for AuthRequestVariant0DisplayName {
-    type Target = ::std::string::String;
-    fn deref(&self) -> &::std::string::String {
-        &self.0
-    }
-}
-impl ::std::convert::From<AuthRequestVariant0DisplayName> for ::std::string::String {
-    fn from(value: AuthRequestVariant0DisplayName) -> Self {
-        value.0
-    }
-}
-impl ::std::convert::From<&AuthRequestVariant0DisplayName>
-for AuthRequestVariant0DisplayName {
-    fn from(value: &AuthRequestVariant0DisplayName) -> Self {
-        value.clone()
-    }
-}
-impl ::std::str::FromStr for AuthRequestVariant0DisplayName {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if value.chars().count() > 20usize {
-            return Err("longer than 20 characters".into());
-        }
-        if value.chars().count() < 1usize {
-            return Err("shorter than 1 characters".into());
-        }
-        Ok(Self(value.to_string()))
-    }
-}
-impl ::std::convert::TryFrom<&str> for AuthRequestVariant0DisplayName {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<&::std::string::String> for AuthRequestVariant0DisplayName {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for AuthRequestVariant0DisplayName {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl<'de> ::serde::Deserialize<'de> for AuthRequestVariant0DisplayName {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-    where
-        D: ::serde::Deserializer<'de>,
-    {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|e: self::error::ConversionError| {
-                <D::Error as ::serde::de::Error>::custom(e.to_string())
-            })
     }
 }
 ///缺省由服务端生成「玩家N」
@@ -2368,7 +2272,9 @@ impl ::std::convert::From<ErrorMessage> for Error {
 ///    "STEAM_UNAVAILABLE",
 ///    "STEAM_DISABLED",
 ///    "PHONE_INVALID",
+///    "PHONE_TAKEN",
 ///    "PHONE_ALREADY_BOUND",
+///    "PASSWORD_INVALID",
 ///    "PHONE_CODE_UNAVAILABLE",
 ///    "CODE_INVALID",
 ///    "CODE_EXPIRED",
@@ -2486,8 +2392,12 @@ pub enum ErrorCode {
     SteamDisabled,
     #[serde(rename = "PHONE_INVALID")]
     PhoneInvalid,
+    #[serde(rename = "PHONE_TAKEN")]
+    PhoneTaken,
     #[serde(rename = "PHONE_ALREADY_BOUND")]
     PhoneAlreadyBound,
+    #[serde(rename = "PASSWORD_INVALID")]
+    PasswordInvalid,
     #[serde(rename = "PHONE_CODE_UNAVAILABLE")]
     PhoneCodeUnavailable,
     #[serde(rename = "CODE_INVALID")]
@@ -2568,7 +2478,9 @@ impl ::std::fmt::Display for ErrorCode {
             Self::SteamUnavailable => f.write_str("STEAM_UNAVAILABLE"),
             Self::SteamDisabled => f.write_str("STEAM_DISABLED"),
             Self::PhoneInvalid => f.write_str("PHONE_INVALID"),
+            Self::PhoneTaken => f.write_str("PHONE_TAKEN"),
             Self::PhoneAlreadyBound => f.write_str("PHONE_ALREADY_BOUND"),
+            Self::PasswordInvalid => f.write_str("PASSWORD_INVALID"),
             Self::PhoneCodeUnavailable => f.write_str("PHONE_CODE_UNAVAILABLE"),
             Self::CodeInvalid => f.write_str("CODE_INVALID"),
             Self::CodeExpired => f.write_str("CODE_EXPIRED"),
@@ -2635,7 +2547,9 @@ impl ::std::str::FromStr for ErrorCode {
             "STEAM_UNAVAILABLE" => Ok(Self::SteamUnavailable),
             "STEAM_DISABLED" => Ok(Self::SteamDisabled),
             "PHONE_INVALID" => Ok(Self::PhoneInvalid),
+            "PHONE_TAKEN" => Ok(Self::PhoneTaken),
             "PHONE_ALREADY_BOUND" => Ok(Self::PhoneAlreadyBound),
+            "PASSWORD_INVALID" => Ok(Self::PasswordInvalid),
             "PHONE_CODE_UNAVAILABLE" => Ok(Self::PhoneCodeUnavailable),
             "CODE_INVALID" => Ok(Self::CodeInvalid),
             "CODE_EXPIRED" => Ok(Self::CodeExpired),
@@ -7308,6 +7222,52 @@ pub struct RedeemRoomInvite {
 }
 impl ::std::convert::From<&RedeemRoomInvite> for RedeemRoomInvite {
     fn from(value: &RedeemRoomInvite) -> Self {
+        value.clone()
+    }
+}
+///`RegisterRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "displayName",
+///    "password",
+///    "phone"
+///  ],
+///  "properties": {
+///    "displayName": {
+///      "description": "展示名，去首尾空白后 2–20 个字符",
+///      "type": "string"
+///    },
+///    "password": {
+///      "description": "登录密码，8–32 位且同时包含字母和数字",
+///      "type": "string"
+///    },
+///    "phone": {
+///      "description": "手机号",
+///      "type": "string"
+///    }
+///  },
+///  "additionalProperties": false
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterRequest {
+    ///展示名，去首尾空白后 2–20 个字符
+    #[serde(rename = "displayName")]
+    pub display_name: ::std::string::String,
+    ///登录密码，8–32 位且同时包含字母和数字
+    pub password: ::std::string::String,
+    ///手机号
+    pub phone: ::std::string::String,
+}
+impl ::std::convert::From<&RegisterRequest> for RegisterRequest {
+    fn from(value: &RegisterRequest) -> Self {
         value.clone()
     }
 }

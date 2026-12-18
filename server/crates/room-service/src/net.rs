@@ -322,6 +322,95 @@ struct SeatSender {
     generation: u64,
 }
 
+/// 认证或注册成功后的共用会话建立：登记连接、顶号、下发会话相关消息并接管房间。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "连接任务的会话状态按引用传入，避免再包一层结构"
+)]
+async fn establish_session(
+    state: &AppState,
+    conn_id: u64,
+    control_tx: &mpsc::Sender<ControlMessage>,
+    session: &mut Option<Session>,
+    out_tx: &mpsc::Sender<ServerEnvelope>,
+    direct: &mut SeatChannel,
+    floor: &SeqFloor,
+    attached_room: &mut Option<String>,
+    authorized: Session,
+    is_new_login: bool,
+) {
+    state.social.lock().await.register(
+        &authorized.player_id,
+        &authorized.player_code,
+        &authorized.display_name,
+        &authorized.avatar_id,
+    );
+    let replaced = state.connections.lock().await.insert(
+        authorized.player_id.clone(),
+        ConnectionEntry {
+            generation: conn_id,
+            control: control_tx.clone(),
+        },
+    );
+    // 新连接不继承旧连接的排队状态：客户端重连后无法恢复排队浮层，
+    // 留着会让再次入队返回 QUEUE_ALREADY。
+    state.queue.lock().await.remove(&authorized.player_id);
+    *session = Some(authorized.clone());
+    send_payload(
+        out_tx,
+        direct,
+        floor,
+        "AuthResult",
+        &authorized.auth_result(),
+    );
+    // 账号视图紧随认证结果；旧客户端按类型忽略。
+    if let Some(view) = account_view_with_rank(state, &authorized.player_id).await {
+        send_payload(out_tx, direct, floor, "AccountView", &view);
+    }
+    // 成就状态：账号级已解锁记录，按成就 id 升序；缺少 Steam
+    // 映射的历史记录不下发。非 Steam 客户端按类型忽略。
+    let unlocked = state
+        .accounts
+        .lock()
+        .await
+        .unlocked_achievements(&authorized.player_id)
+        .into_iter()
+        .filter_map(|achievement_id| {
+            let steam_api_name = state.achievements.steam_api_name(&achievement_id)?;
+            Some(AchievementStateUnlockedItem {
+                achievement_id,
+                steam_api_name: steam_api_name.to_string(),
+            })
+        })
+        .collect();
+    send_payload(
+        out_tx,
+        direct,
+        floor,
+        "AchievementState",
+        &AchievementState { unlocked },
+    );
+    // 新登录先把连接挂回账号当前房间，再踢旧连接：接管消息与
+    // 旧连接的 `Detach` 都进同一房间队列，代次先更新，迟到的
+    // `Detach` 会被忽略。
+    if is_new_login
+        && let Some(taken_over) =
+            takeover_room(state, &authorized.player_id, conn_id, out_tx, floor).await
+    {
+        *attached_room = Some(taken_over);
+    }
+    // 同一连接内重新认证不踢自己；旧连接已无法消费控制消息时
+    // 令牌已失效，由心跳超时关闭，不回滚新登录。
+    if is_new_login
+        && let Some(previous) = replaced
+        && previous.generation != conn_id
+    {
+        let _ = previous.control.try_send(ControlMessage::SessionReplaced);
+    }
+    // 本人与好友都需要看到最新的在线状态与社交视图。
+    notify_presence(state, &authorized.player_id).await;
+}
+
 async fn handle_socket(state: AppState, socket: WebSocket) {
     let (mut write, mut read) = socket.split();
     let (out_tx, mut out_rx) = mpsc::channel::<ServerEnvelope>(OUTBOUND_CAPACITY);
@@ -485,40 +574,49 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 }
-                // 手机号分支先解析持久化账号，再把身份交给会话存储签发令牌。
+                // 手机号分支在锁外校验密码哈希，再把账号交给会话存储签发令牌。
                 let account = match &request {
                     protocol::client::AuthRequest::Variant0 {
                         phone,
-                        display_name,
-                        code,
+                        password,
                     } => {
-                        if code != crate::auth::DEV_SMS_CODE {
+                        let candidate = state.accounts.lock().await.phone_account(phone);
+                        let Some(account) = candidate else {
                             send_payload(
                                 &out_tx,
                                 &mut direct,
                                 &floor,
                                 "Error",
-                                &crate::auth::invalid_code_error(),
+                                &crate::password::invalid_credentials_error(),
+                            );
+                            continue;
+                        };
+                        let Some(hash) = account.password_hash.clone() else {
+                            send_payload(
+                                &out_tx,
+                                &mut direct,
+                                &floor,
+                                "Error",
+                                &crate::password::invalid_credentials_error(),
+                            );
+                            continue;
+                        };
+                        if !crate::password::verify_password(
+                            password.as_str(),
+                            hash,
+                        )
+                        .await
+                        {
+                            send_payload(
+                                &out_tx,
+                                &mut direct,
+                                &floor,
+                                "Error",
+                                &crate::password::invalid_credentials_error(),
                             );
                             continue;
                         }
-                        let login = state
-                            .accounts
-                            .lock()
-                            .await
-                            .login(
-                                phone,
-                                display_name.as_ref().map(|name| name.as_str()),
-                                state.clock.now_ms(),
-                            )
-                            .await;
-                        match login {
-                            Ok(account) => Some(account),
-                            Err(error) => {
-                                send_payload(&out_tx, &mut direct, &floor, "Error", &error);
-                                continue;
-                            }
-                        }
+                        Some(account)
                     }
                     protocol::client::AuthRequest::Variant1 { .. } => None,
                     protocol::client::AuthRequest::Variant2 {
@@ -562,90 +660,102 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                 );
                 match result {
                     Ok(authorized) => {
-                        state.social.lock().await.register(
-                            &authorized.player_id,
-                            &authorized.player_code,
-                            &authorized.display_name,
-                            &authorized.avatar_id,
-                        );
-                        let replaced = state.connections.lock().await.insert(
-                            authorized.player_id.clone(),
-                            ConnectionEntry {
-                                generation: conn_id,
-                                control: control_tx.clone(),
-                            },
-                        );
-                        // 新连接不继承旧连接的排队状态：客户端重连后无法恢复排队浮层，
-                        // 留着会让再次入队返回 QUEUE_ALREADY。
-                        state.queue.lock().await.remove(&authorized.player_id);
-                        session = Some(authorized.clone());
-                        send_payload(
+                        establish_session(
+                            &state,
+                            conn_id,
+                            &control_tx,
+                            &mut session,
                             &out_tx,
                             &mut direct,
                             &floor,
-                            "AuthResult",
-                            &authorized.auth_result(),
-                        );
-                        // 账号视图紧随认证结果；旧客户端按类型忽略。
-                        if let Some(view) =
-                            account_view_with_rank(&state, &authorized.player_id).await
-                        {
-                            send_payload(&out_tx, &mut direct, &floor, "AccountView", &view);
-                        }
-                        // 成就状态：账号级已解锁记录，按成就 id 升序；缺少 Steam
-                        // 映射的历史记录不下发。非 Steam 客户端按类型忽略。
-                        let unlocked = state
-                            .accounts
-                            .lock()
-                            .await
-                            .unlocked_achievements(&authorized.player_id)
-                            .into_iter()
-                            .filter_map(|achievement_id| {
-                                let steam_api_name =
-                                    state.achievements.steam_api_name(&achievement_id)?;
-                                Some(AchievementStateUnlockedItem {
-                                    achievement_id,
-                                    steam_api_name: steam_api_name.to_string(),
-                                })
-                            })
-                            .collect();
-                        send_payload(
-                            &out_tx,
-                            &mut direct,
-                            &floor,
-                            "AchievementState",
-                            &AchievementState { unlocked },
-                        );
-                        // 新登录先把连接挂回账号当前房间，再踢旧连接：接管消息与
-                        // 旧连接的 `Detach` 都进同一房间队列，代次先更新，迟到的
-                        // `Detach` 会被忽略。
-                        if is_new_login
-                            && let Some(taken_over) = takeover_room(
-                                &state,
-                                &authorized.player_id,
-                                conn_id,
-                                &out_tx,
-                                &floor,
-                            )
-                            .await
-                        {
-                            attached_room = Some(taken_over);
-                        }
-                        // 同一连接内重新认证不踢自己；旧连接已无法消费控制消息时
-                        // 令牌已失效，由心跳超时关闭，不回滚新登录。
-                        if is_new_login
-                            && let Some(previous) = replaced
-                            && previous.generation != conn_id
-                        {
-                            let _ = previous
-                                .control
-                                .try_send(ControlMessage::SessionReplaced);
-                        }
-                        // 本人与好友都需要看到最新的在线状态与社交视图。
-                        notify_presence(&state, &authorized.player_id).await;
+                            &mut attached_room,
+                            authorized,
+                            is_new_login,
+                        )
+                        .await;
                     }
                     Err(error) => send_payload(&out_tx, &mut direct, &floor, "Error", &error),
                 }
+            }
+            ClientMessage::RegisterRequest(request) => {
+                // 注册成功直接登录：建号后签发会话，后续流程与密码登录一致。
+                if session.is_some() {
+                    route_error(
+                        &attached,
+                        session.as_ref(),
+                        &out_tx,
+                        &mut direct,
+                        &floor,
+                        "INVALID_STAGE",
+                        "已认证，不能重复认证",
+                    );
+                    continue;
+                }
+                if !crate::phone_code::is_valid_phone(&request.phone) {
+                    send_error(
+                        &out_tx,
+                        &mut direct,
+                        &floor,
+                        "PHONE_INVALID",
+                        "手机号格式不正确",
+                        false,
+                    );
+                    continue;
+                }
+                let password = request.password.as_str();
+                if !crate::password::validate(password) {
+                    send_payload(
+                        &out_tx,
+                        &mut direct,
+                        &floor,
+                        "Error",
+                        &crate::password::password_invalid_error(),
+                    );
+                    continue;
+                }
+                let hash = match crate::password::hash_password(password).await {
+                    Ok(hash) => hash,
+                    Err(error) => {
+                        send_payload(&out_tx, &mut direct, &floor, "Error", &error);
+                        continue;
+                    }
+                };
+                let account = match state
+                    .accounts
+                    .lock()
+                    .await
+                    .register(
+                        &request.phone,
+                        hash,
+                        request.display_name.as_str(),
+                        state.clock.now_ms(),
+                    )
+                    .await
+                {
+                    Ok(account) => account,
+                    Err(error) => {
+                        send_payload(&out_tx, &mut direct, &floor, "Error", &error);
+                        continue;
+                    }
+                };
+                let authorized = state
+                    .sessions
+                    .lock()
+                    .await
+                    .issue_account(account, state.clock.as_ref());
+                establish_session(
+                    &state,
+                    conn_id,
+                    &control_tx,
+                    &mut session,
+                    &out_tx,
+                    &mut direct,
+                    &floor,
+                    &mut attached_room,
+                    authorized,
+                    true,
+                )
+                .await;
             }
             ClientMessage::RequestAccount(_) => {
                 let Some(authorized) = session.clone() else {
@@ -1924,6 +2034,7 @@ fn map_room_message(
         }
         ClientMessage::LeaveRoom(_)
         | ClientMessage::AuthRequest(_)
+        | ClientMessage::RegisterRequest(_)
         | ClientMessage::CreateRoom(_)
         | ClientMessage::JoinRoom(_)
         | ClientMessage::JoinQueue(_)
@@ -3403,16 +3514,28 @@ mod tests {
     use crate::clock::FixedClock;
 
     fn session(store: &mut SessionStore, clock: &FixedClock, name: &str) -> Session {
+        let code = 100_000;
+        let account = crate::Account {
+            player_id: format!("p_test_{}", name),
+            player_code: format!("{code:06}"),
+            display_name: name.to_string(),
+            display_name_changed_at_ms: None,
+            avatar_id: String::new(),
+            phone: Some(format!("138{code:08}")),
+            password_hash: Some("test-hash".to_string()),
+            steam_id: None,
+        };
+        let phone = account.phone.clone().expect("测试账号有手机号");
         store
-            .authenticate(
+            .authenticate_with(
                 &AuthRequest::Variant0 {
-                    code: "123456".to_string(),
-                    display_name: Some(name.to_string().try_into().expect("展示名合法")),
-                    phone: "13800000000".to_string(),
+                    password: "Test12345".to_string(),
+                    phone,
                 },
                 clock,
+                Some(account),
             )
-            .expect("开发验证码应登录成功")
+            .expect("已校验账号应登录成功")
     }
 
     /// 构造一个大厅房间，返回房间 id 与按座位升序的 playerId。

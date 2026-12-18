@@ -11,14 +11,14 @@ use common::{RawClient, start_server, wait_room_update, wait_room_update_until};
 use protocol::{FriendUpdate, ServerMessage};
 use serde_json::json;
 
-/// 手机号 + 开发验证码登录，返回 `(player_id, player_code)`。
+/// 手机号 + 密码注册并登录，返回 `(player_id, player_code)`。
 async fn login(client: &mut RawClient, name: &str) -> (String, String) {
     client
         .send(
-            "AuthRequest",
+            "RegisterRequest",
             json!({
                 "phone": common::phone_for(name),
-                "code": "123456",
+                "password": common::TEST_PASSWORD,
                 "displayName": name,
             }),
         )
@@ -30,7 +30,7 @@ async fn login(client: &mut RawClient, name: &str) -> (String, String) {
                     return (result.player_id, result.player_code);
                 }
                 ServerMessage::Error(error) => {
-                    panic!("认证失败: {} {}", error.code, error.message);
+                    panic!("注册失败: {} {}", error.code, error.message);
                 }
                 _ => {}
             }

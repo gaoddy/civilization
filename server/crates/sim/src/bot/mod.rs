@@ -4,6 +4,5 @@ pub mod brain;
 pub mod client;
 pub mod dev;
 
-/// 开发环境固定短信验证码；与 `room-service` 的 `DEV_SMS_CODE` 保持一致。
-/// `sim` 不能依赖 `room-service`，因此在此重复声明。
-pub const DEV_SMS_CODE: &str = "123456";
+/// 开发与压测机器人的固定账号密码；满足 8–32 位且同时包含字母和数字。
+pub const DEV_PASSWORD: &str = "Test12345";

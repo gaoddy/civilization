@@ -89,19 +89,37 @@ pub fn phone_for(name: &str) -> String {
     format!("139{:08}", hash % 100_000_000)
 }
 
-/// 注册并登录，返回 `(player_id, token)`。
+/// 测试用开发密码：满足 8–32 位且同时包含字母和数字。
+pub const TEST_PASSWORD: &str = "Test12345";
+
+/// 注册并登录；手机号已注册时改用同一密码登录，返回 `(player_id, token)`。
 pub async fn authenticate(client: &mut RawClient, name: &str) -> (String, String) {
     client
         .send(
-            "AuthRequest",
-            json!({ "phone": phone_for(name), "code": "123456", "displayName": name }),
+            "RegisterRequest",
+            json!({ "phone": phone_for(name), "password": TEST_PASSWORD, "displayName": name }),
         )
         .await;
     loop {
         let (_, message) = client.recv().await.expect("认证期间连接不应关闭");
         match message {
             ServerMessage::AuthResult(result) => return (result.player_id, result.token),
-            ServerMessage::Error(error) => panic!("认证失败: {} {}", error.code, error.message),
+            ServerMessage::Error(error) if error.code.to_string() == "PHONE_TAKEN" => break,
+            ServerMessage::Error(error) => panic!("注册失败: {} {}", error.code, error.message),
+            _ => {}
+        }
+    }
+    client
+        .send(
+            "AuthRequest",
+            json!({ "phone": phone_for(name), "password": TEST_PASSWORD }),
+        )
+        .await;
+    loop {
+        let (_, message) = client.recv().await.expect("认证期间连接不应关闭");
+        match message {
+            ServerMessage::AuthResult(result) => return (result.player_id, result.token),
+            ServerMessage::Error(error) => panic!("登录失败: {} {}", error.code, error.message),
             _ => {}
         }
     }

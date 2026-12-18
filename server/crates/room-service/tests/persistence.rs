@@ -33,7 +33,7 @@ async fn seed_accounts(db: &Arc<room_service::Db>) -> Vec<(String, String)> {
     for (index, name) in ["甲一", "乙一", "丙一"].iter().enumerate() {
         let phone = format!("1370000{:04}", index);
         let account = accounts
-            .login(&phone, Some(name), NOW)
+            .register(&phone, "test-hash".to_string(), name, NOW)
             .await
             .expect("账号应能创建");
         seeded.push((account.player_id, account.player_code));
@@ -52,39 +52,40 @@ async fn account_identity_survives_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000001", Some("甲一"), NOW)
+        .register("13800000001", "persisted-hash".to_string(), "甲一", NOW)
         .await
-        .expect("首次登录应成功");
+        .expect("首次注册应成功");
     assert_eq!(account.player_code.len(), 6);
     assert!(account.player_code.chars().all(|ch| ch.is_ascii_digit()));
 
-    let again = accounts
-        .login("13800000001", Some("改名"), NOW)
+    let duplicate = accounts
+        .register("13800000001", "other-hash".to_string(), "改名", NOW)
         .await
-        .expect("同号再登录应成功");
-    assert_eq!(again.player_id, account.player_id);
-    assert_eq!(again.player_code, account.player_code);
-    assert_eq!(again.display_name, "甲一", "重新登录不覆盖已存展示名");
+        .expect_err("同号重新注册应被拒绝");
+    assert_eq!(duplicate.code, ErrorCode::PhoneTaken);
 
-    // 模拟重启：新的 AccountStore 从库重建，再按同号登录。
+    // 模拟重启：新的 AccountStore 从库重建，同号仍恢复同一账号与密码哈希。
     let mut reloaded = AccountStore::load(store.db.clone())
         .await
         .expect("重启后账号应能载入");
     let restored = reloaded
-        .login("13800000001", None, NOW)
-        .await
-        .expect("重启后同号登录应恢复账号");
+        .phone_account("13800000001")
+        .expect("重启后同号应能查到账号");
     assert_eq!(restored.player_id, account.player_id);
     assert_eq!(restored.player_code, account.player_code);
-    assert_eq!(restored.display_name, "甲一");
+    assert_eq!(restored.display_name, "甲一", "重新登录不覆盖已存展示名");
+    assert_eq!(
+        restored.password_hash.as_deref(),
+        Some("persisted-hash"),
+        "密码哈希应随账号持久化"
+    );
 
     let other = reloaded
-        .login("13800000002", None, NOW)
+        .register("13800000002", "second-hash".to_string(), "玩家2", NOW)
         .await
         .expect("新手机号应创建新账号");
     assert_ne!(other.player_id, account.player_id);
     assert_ne!(other.player_code, account.player_code);
-    assert_eq!(other.display_name, "玩家2", "默认名按持久化序号生成");
 
     store.cleanup().await;
 }
@@ -100,7 +101,7 @@ async fn achievement_unlock_survives_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000003", Some("成就"), NOW)
+        .register("13800000003", "test-hash".to_string(), "成就", NOW)
         .await
         .expect("首次登录应成功");
     assert!(
@@ -196,11 +197,17 @@ async fn bind_phone_links_identities_in_database() {
     assert!(view.phone_bound);
     assert_eq!(view.masked_phone.as_deref(), Some("138****0009"));
 
-    let phone_login = accounts
-        .login("13800000009", Some("改名"), NOW)
+    let duplicate = accounts
+        .register("13800000009", "test-hash".to_string(), "改名", NOW)
         .await
-        .expect("绑定后手机号应恢复同一账号");
-    assert_eq!(phone_login.player_id, steam.player_id);
+        .expect_err("绑定手机号后不能密码注册同一手机号");
+    assert_eq!(duplicate.code, ErrorCode::PhoneTaken);
+    assert!(
+        accounts.phone_account("13800000009").is_some_and(|found| {
+            found.player_id == steam.player_id && found.password_hash.is_none()
+        }),
+        "绑定手机号仍归属 Steam 账号且不设置密码"
+    );
 
     let idempotent = accounts
         .bind_phone(&steam.player_id, "13800000009", NOW)
@@ -215,7 +222,7 @@ async fn bind_phone_links_identities_in_database() {
     assert_eq!(wrong_phone.code, ErrorCode::PhoneAlreadyBound);
 
     let other = accounts
-        .login("13800000007", None, NOW)
+        .register("13800000007", "test-hash".to_string(), "手机玩家", NOW)
         .await
         .expect("手机号账号应创建");
     let steam_two = accounts
@@ -431,17 +438,34 @@ impl Client {
 
     async fn login(&mut self, phone: &str, name: &str) -> (String, String) {
         self.send(
-            "AuthRequest",
-            json!({ "phone": phone, "code": "123456", "displayName": name }),
+            "RegisterRequest",
+            json!({ "phone": phone, "password": "Test12345", "displayName": name }),
         )
         .await;
-        self.wait_for("认证", |message| match message {
-            ServerMessage::AuthResult(result) => {
-                Some((result.player_id.clone(), result.player_code.clone()))
+        loop {
+            match self.recv().await.expect("注册期间连接不应关闭") {
+                ServerMessage::AuthResult(result) => {
+                    return (result.player_id, result.player_code);
+                }
+                ServerMessage::Error(error) if error.code == ErrorCode::PhoneTaken => break,
+                ServerMessage::Error(error) => panic!("注册失败: {} {}", error.code, error.message),
+                _ => {}
             }
-            _ => None,
-        })
-        .await
+        }
+        self.send(
+            "AuthRequest",
+            json!({ "phone": phone, "password": "Test12345" }),
+        )
+        .await;
+        loop {
+            match self.recv().await.expect("登录期间连接不应关闭") {
+                ServerMessage::AuthResult(result) => {
+                    return (result.player_id, result.player_code);
+                }
+                ServerMessage::Error(error) => panic!("登录失败: {} {}", error.code, error.message),
+                _ => {}
+            }
+        }
     }
 
     async fn wait_friend_update(
@@ -610,7 +634,12 @@ async fn ranked_settlement_survives_restart() {
     for index in 0..8 {
         let phone = format!("1390000{index:04}");
         let account = accounts
-            .login(&phone, Some(&format!("玩家{}", index + 1)), NOW)
+            .register(
+                &phone,
+                "test-hash".to_string(),
+                &format!("玩家{}", index + 1),
+                NOW,
+            )
             .await
             .expect("账号应能创建");
         ids.push(account.player_id);
@@ -708,7 +737,7 @@ async fn avatar_survives_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000099", Some("头像"), NOW)
+        .register("13800000099", "test-hash".to_string(), "头像", NOW)
         .await
         .expect("账号应能创建");
     assert_eq!(
@@ -761,7 +790,7 @@ async fn display_name_rename_and_cooldown_survive_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000011", Some("旧名字"), NOW)
+        .register("13800000011", "test-hash".to_string(), "旧名字", NOW)
         .await
         .expect("账号应能创建");
     let view = accounts
@@ -789,7 +818,7 @@ async fn display_name_rename_and_cooldown_survive_restart() {
     );
 
     let other = accounts
-        .login("13800000012", Some("另一个"), NOW)
+        .register("13800000012", "test-hash".to_string(), "另一个", NOW)
         .await
         .expect("第二个账号应能创建");
     let taken = accounts
@@ -845,7 +874,7 @@ async fn player_suggestion_survives_restart() {
         .await
         .expect("账号应能载入");
     let account = accounts
-        .login("13800000020", Some("建议者"), NOW)
+        .register("13800000020", "test-hash".to_string(), "建议者", NOW)
         .await
         .expect("账号应能创建");
     let at = room_service::db::ms_to_utc(NOW);

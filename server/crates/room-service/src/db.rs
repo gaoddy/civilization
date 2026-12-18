@@ -32,6 +32,8 @@ pub fn utc_to_ms(at: DateTime<Utc>) -> u64 {
 pub struct StoredAccount {
     pub account_id: String,
     pub phone: Option<String>,
+    /// 手机号密码登录的 Argon2id 哈希；Steam 账号与仅绑定手机号的 Steam 账号为 None。
+    pub password_hash: Option<String>,
     pub steam_id: Option<String>,
     pub player_code: String,
     pub display_name: String,
@@ -53,11 +55,13 @@ pub enum BindPhoneOutcome {
     NotFound,
 }
 
-/// 建号结果：新建账号，或展示名已被其他账号占用（不建号）。
+/// 建号结果：新建账号、展示名已被占用或手机号已被占用（均不建号）。
 #[derive(Debug)]
 pub enum CreateAccountOutcome {
     Created(StoredAccount),
     DisplayNameTaken,
+    /// 手机号已被其他账号占用（含仅绑定手机号的 Steam 账号）。
+    PhoneTaken,
 }
 
 /// 改名结果。
@@ -304,7 +308,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn load_accounts(&self) -> DbResult<Vec<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
              FROM account ORDER BY ordinal",
         )
         .fetch_all(&self.pool)
@@ -355,7 +359,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account(&self, phone: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
              FROM account WHERE phone = $1",
         )
         .bind(phone)
@@ -370,7 +374,7 @@ impl Db {
     /// 查询失败时返回错误。
     pub async fn find_account_by_steam(&self, steam_id: &str) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
              FROM account WHERE steam_id = $1",
         )
         .bind(steam_id)
@@ -378,20 +382,67 @@ impl Db {
         .await
     }
 
-    /// 按手机号取账号，不存在则创建；默认展示名由持久化序号生成。
+    /// 手机号密码注册建号：手机号与展示名都不得被占用，写入密码哈希。
     ///
     /// # Errors
     ///
-    /// 事务或写入失败时返回错误。同号并发创建视为已存在，回查后返回；显式展示名
-    /// 已被占用时返回 [`CreateAccountOutcome::DisplayNameTaken`]。
-    pub async fn create_account(
+    /// 事务或写入失败时返回错误；展示名或手机号已被占用映射为对应结果。
+    pub async fn create_password_account(
         &self,
         phone: &str,
-        display_name: Option<&str>,
+        password_hash: &str,
+        display_name: &str,
         at: DateTime<Utc>,
     ) -> DbResult<CreateAccountOutcome> {
-        self.create_account_with_identity(Some(phone), None, display_name, at)
-            .await
+        let mut tx = self.pool.begin().await?;
+        let phone_occupied: bool =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM account WHERE phone = $1)")
+                .bind(phone)
+                .fetch_one(&mut *tx)
+                .await?;
+        if phone_occupied {
+            tx.rollback().await?;
+            return Ok(CreateAccountOutcome::PhoneTaken);
+        }
+        let name_occupied: bool =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM account WHERE display_name = $1)")
+                .bind(display_name)
+                .fetch_one(&mut *tx)
+                .await?;
+        if name_occupied {
+            tx.rollback().await?;
+            return Ok(CreateAccountOutcome::DisplayNameTaken);
+        }
+
+        let account_id = format!("p_{}", Uuid::new_v4().simple());
+        let inserted = sqlx::query_as::<_, StoredAccount>(
+            "INSERT INTO account
+                 (account_id, phone, password_hash, player_code, display_name, created_at, updated_at)
+             VALUES ($1, $2, $3, nextval('player_code_seq')::text, $4, $5, $5)
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash",
+        )
+        .bind(&account_id)
+        .bind(phone)
+        .bind(password_hash)
+        .bind(display_name)
+        .bind(at)
+        .fetch_one(&mut *tx)
+        .await;
+
+        match inserted {
+            Ok(account) => {
+                tx.commit().await?;
+                Ok(CreateAccountOutcome::Created(account))
+            }
+            Err(error) => {
+                tx.rollback().await?;
+                match unique_violation_constraint(&error) {
+                    Some("account_phone_key") => Ok(CreateAccountOutcome::PhoneTaken),
+                    Some("account_display_name_key") => Ok(CreateAccountOutcome::DisplayNameTaken),
+                    _ => Err(error),
+                }
+            }
+        }
     }
 
     /// 按 SteamID 取账号，不存在则创建；默认展示名由 `display_name_seq` 生成。
@@ -450,7 +501,7 @@ impl Db {
             "INSERT INTO account
                  (account_id, phone, steam_id, player_code, display_name, created_at, updated_at)
              VALUES ($1, $2, $3, nextval('player_code_seq')::text, $4, $5, $5)
-             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash",
         )
         .bind(&account_id)
         .bind(phone)
@@ -528,7 +579,7 @@ impl Db {
     ) -> DbResult<BindPhoneOutcome> {
         let mut tx = self.pool.begin().await?;
         let existing = sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
              FROM account WHERE account_id = $1 FOR UPDATE",
         )
         .bind(account_id)
@@ -560,7 +611,7 @@ impl Db {
 
         let updated = sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET phone = $2, updated_at = $3 WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash",
         )
         .bind(account_id)
         .bind(phone)
@@ -596,7 +647,7 @@ impl Db {
     ) -> DbResult<Option<StoredAccount>> {
         sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET avatar_id = $2, updated_at = $3 WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash",
         )
         .bind(account_id)
         .bind(avatar_id)
@@ -621,7 +672,7 @@ impl Db {
     ) -> DbResult<SetDisplayNameOutcome> {
         let mut tx = self.pool.begin().await?;
         let existing = sqlx::query_as::<_, StoredAccount>(
-            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+            "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
              FROM account WHERE account_id = $1 FOR UPDATE",
         )
         .bind(account_id)
@@ -659,7 +710,7 @@ impl Db {
         let updated = sqlx::query_as::<_, StoredAccount>(
             "UPDATE account SET display_name = $2, display_name_changed_at = $3, updated_at = $3
              WHERE account_id = $1
-             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal",
+             RETURNING account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash",
         )
         .bind(account_id)
         .bind(display_name)
@@ -1254,7 +1305,7 @@ where
     E: Executor<'e, Database = sqlx::Postgres>,
 {
     sqlx::query_as::<_, StoredAccount>(
-        "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal
+        "SELECT account_id, phone, steam_id, player_code, display_name, display_name_changed_at, avatar_id, ordinal, password_hash
          FROM account WHERE phone = $1 OR steam_id = $2
          LIMIT 1",
     )

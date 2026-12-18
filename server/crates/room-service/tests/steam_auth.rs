@@ -3,7 +3,6 @@
 mod common;
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use futures_util::{SinkExt, StreamExt};
@@ -82,10 +81,17 @@ impl WsClient {
         }
     }
 
-    /// 手机号 + 开发验证码登录。
-    async fn login_phone(&mut self, phone: &str, code: &str) -> Result<AuthResult, ErrorMessage> {
-        self.send("AuthRequest", json!({ "phone": phone, "code": code }))
-            .await;
+    /// 手机号 + 密码登录。
+    async fn login_phone(
+        &mut self,
+        phone: &str,
+        password: &str,
+    ) -> Result<AuthResult, ErrorMessage> {
+        self.send(
+            "AuthRequest",
+            json!({ "phone": phone, "password": password }),
+        )
+        .await;
         loop {
             match self.recv().await.expect("连接在认证前关闭") {
                 ServerMessage::AuthResult(result) => return Ok(result),
@@ -95,16 +101,16 @@ impl WsClient {
         }
     }
 
-    /// 手机号登录并指定展示名。
-    async fn login_phone_named(
+    /// 手机号 + 密码注册并直接登录。
+    async fn register_phone(
         &mut self,
         phone: &str,
-        code: &str,
+        password: &str,
         display_name: &str,
     ) -> Result<AuthResult, ErrorMessage> {
         self.send(
-            "AuthRequest",
-            json!({ "phone": phone, "code": code, "displayName": display_name }),
+            "RegisterRequest",
+            json!({ "phone": phone, "password": password, "displayName": display_name }),
         )
         .await;
         loop {
@@ -320,45 +326,34 @@ async fn bind_phone_links_steam_and_phone_identity() {
     assert!(view.phone_bound);
     assert_eq!(view.masked_phone.as_deref(), Some("138****0000"));
 
+    // 只有密码注册的账号能手机号登录；Steam 绑定手机号不设密码，不能密码登录，
+    // 也不影响 Steam 连接在线。
     let mut phone_client = WsClient::connect(addr).await;
-    let phone_auth = phone_client
-        .login_phone("13800000000", DEV_PHONE_CODE)
+    let error = phone_client
+        .login_phone("13800000000", "Test12345")
         .await
-        .expect("绑定后手机号应能登录同一账号");
-    assert_eq!(phone_auth.player_id, auth.player_id);
-    assert_eq!(phone_auth.player_code, auth.player_code);
-
-    // Steam 与手机号是同一账号：手机号登录把 Steam 连接顶下线，后续操作走新连接。
-    let kicked = tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            let message = client.recv().await.expect("Steam 连接在顶号提示前关闭");
-            if let ServerMessage::Error(error) = message {
-                return error;
-            }
-        }
-    })
-    .await
-    .expect("5 秒内应收到顶号提示");
-    assert_eq!(kicked.code, ErrorCode::SessionReplaced);
+        .expect_err("Steam 绑定手机号不能密码登录");
+    assert_eq!(error.code, ErrorCode::AuthFailed);
+    assert!(!error.retryable);
 
     // 同号重复绑定幂等；不同手机号被拒绝。
     clock.advance(RESEND_COOLDOWN_MS);
-    phone_client
+    client
         .request_phone_code("13800000000")
         .await
         .expect("冷却后应能再次发送");
-    let again = phone_client
+    let again = client
         .bind_phone("13800000000", DEV_PHONE_CODE)
         .await
         .expect("同号重复绑定应幂等");
     assert_eq!(again.player_id, auth.player_id);
 
     clock.advance(RESEND_COOLDOWN_MS);
-    phone_client
+    client
         .request_phone_code("13900000000")
         .await
         .expect("新手机号验证码应发送成功");
-    let error = phone_client
+    let error = client
         .bind_phone("13900000000", DEV_PHONE_CODE)
         .await
         .expect_err("已绑定账号不能换绑");
@@ -420,7 +415,7 @@ async fn bind_rejects_phone_owned_by_other_account() {
 
     let mut phone_client = WsClient::connect(addr).await;
     phone_client
-        .login_phone("13800000001", DEV_PHONE_CODE)
+        .register_phone("13800000001", "Test12345", "密码玩家")
         .await
         .expect("手机号账号应创建成功");
 
@@ -464,7 +459,7 @@ async fn steam_login_rejects_taken_display_name_without_creating_account() {
 
     let mut phone_client = WsClient::connect(addr).await;
     phone_client
-        .login_phone_named("13800000001", DEV_PHONE_CODE, "Ada")
+        .register_phone("13800000001", "Test12345", "Ada")
         .await
         .expect("手机号账号应先占用该展示名");
 

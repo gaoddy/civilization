@@ -39,19 +39,32 @@ fn catalog() -> Catalog {
     .expect("卡表应能加载")
 }
 
-/// 用固定短信码登录出一个会话。
+/// 用独立账号签发一个会话（直接驱动会话存储，不走网络）。
 fn session(store: &mut SessionStore, clock: &FixedClock, name: &str) -> Session {
-    let display_name = name.to_string().try_into().expect("展示名合法");
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT_CODE: AtomicU64 = AtomicU64::new(100_000);
+    let code = NEXT_CODE.fetch_add(1, Ordering::Relaxed);
+    let account = room_service::Account {
+        player_id: format!("p_test_{code}"),
+        player_code: format!("{code:06}"),
+        display_name: name.to_string(),
+        display_name_changed_at_ms: None,
+        avatar_id: String::new(),
+        phone: Some(format!("138{code:08}")),
+        password_hash: Some("test-hash".to_string()),
+        steam_id: None,
+    };
+    let phone = account.phone.clone().expect("测试账号有手机号");
     store
-        .authenticate(
+        .authenticate_with(
             &AuthRequest::Variant0 {
-                code: "123456".to_string(),
-                display_name: Some(display_name),
-                phone: "13800000000".to_string(),
+                password: "Test12345".to_string(),
+                phone,
             },
             clock,
+            Some(account),
         )
-        .expect("开发验证码应登录成功")
+        .expect("已校验账号应登录成功")
 }
 
 /// 建一个 8 人满座的大厅房间，返回注册表、房间 id、房间码与按座位号排列的会话。
@@ -1581,8 +1594,22 @@ fn phone_for(name: &str) -> String {
 async fn authenticate_ws(client: &mut WsClient, name: &str) -> String {
     client
         .send(
+            "RegisterRequest",
+            json!({ "phone": phone_for(name), "password": "Test12345", "displayName": name }),
+        )
+        .await;
+    loop {
+        match client.recv_room().await {
+            ServerMessage::AuthResult(result) => return result.player_id,
+            ServerMessage::Error(error) if error.code.to_string() == "PHONE_TAKEN" => break,
+            ServerMessage::Error(error) => panic!("认证失败: {} {}", error.code, error.message),
+            _ => {}
+        }
+    }
+    client
+        .send(
             "AuthRequest",
-            json!({ "phone": phone_for(name), "code": "123456", "displayName": name }),
+            json!({ "phone": phone_for(name), "password": "Test12345" }),
         )
         .await;
     loop {

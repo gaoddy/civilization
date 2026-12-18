@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 ai-core = { path = "../ai-core" }
+argon2 = "0.5"
 axum = { version = "0.8", features = ["ws"] }
 bot-ai = { path = "../bot-ai" }
 chrono = "0.4"

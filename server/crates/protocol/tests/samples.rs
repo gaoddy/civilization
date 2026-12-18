@@ -29,6 +29,7 @@ fn sample_files(dir: &Path) -> Vec<PathBuf> {
 fn client_variant(message: &ClientMessage) -> &'static str {
     match message {
         ClientMessage::AuthRequest(_) => "AuthRequest",
+        ClientMessage::RegisterRequest(_) => "RegisterRequest",
         ClientMessage::CreateRoom(_) => "CreateRoom",
         ClientMessage::JoinRoom(_) => "JoinRoom",
         ClientMessage::LeaveRoom(_) => "LeaveRoom",

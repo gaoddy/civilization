@@ -23,8 +23,9 @@ pub mod client {
         AuthRequest, BindPhone, CombatPlayed, CreateRoom, CreateRoomInvite, DissolveRoom,
         FriendRemove, FriendRequest, FriendRespond, IntentMessage, InviteToRoom, JoinQueue,
         JoinRoom, KickMember, LeaveQueue, LeaveRoom, Ready, Reconnect, RedeemRoomInvite,
-        RequestAccount, RequestLeaderboard, RequestPhoneCode, RequestProfile, RequestSnapshot,
-        RespondInvite, SelectHeroCard, SetAvatar, SetBotFill, SetDisplayName, StartGame,
+        RegisterRequest, RequestAccount, RequestLeaderboard, RequestPhoneCode, RequestProfile,
+        RequestSnapshot, RespondInvite, SelectHeroCard, SetAvatar, SetBotFill, SetDisplayName,
+        StartGame,
     };
 }
 
@@ -74,6 +75,7 @@ impl std::error::Error for ProtocolError {}
 #[derive(Debug, Clone)]
 pub enum ClientMessage {
     AuthRequest(AuthRequest),
+    RegisterRequest(RegisterRequest),
     CreateRoom(CreateRoom),
     JoinRoom(JoinRoom),
     LeaveRoom(LeaveRoom),
@@ -176,6 +178,7 @@ impl ClientEnvelope {
         let payload = || Value::Object(self.payload.clone());
         match self.type_.as_str() {
             "AuthRequest" => parse_payload(payload()).map(ClientMessage::AuthRequest),
+            "RegisterRequest" => parse_payload(payload()).map(ClientMessage::RegisterRequest),
             "CreateRoom" => parse_payload(payload()).map(ClientMessage::CreateRoom),
             "JoinRoom" => parse_payload(payload()).map(ClientMessage::JoinRoom),
             "LeaveRoom" => parse_payload(payload()).map(ClientMessage::LeaveRoom),

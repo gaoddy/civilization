@@ -1,4 +1,4 @@
-//! 会话认证：手机号 + 开发验证码登录，或令牌续登。
+//! 会话认证：手机号 + 密码登录、注册建号或令牌续登。
 //!
 //! 会话本身是进程内 `BTreeMap`，无 I/O：重启后需重新登录（同一手机号由
 //! [`crate::account::AccountStore`] 恢复同一账号）。`playerId` 与 `token` 都是服务端
@@ -16,9 +16,6 @@ use uuid::Uuid;
 use crate::account::Account;
 use crate::clock::Clock;
 use crate::error::error_message_with_id;
-
-/// 开发环境固定短信验证码。
-pub const DEV_SMS_CODE: &str = "123456";
 
 /// 会话有效期：24 小时。
 pub const SESSION_TTL_MS: u64 = 24 * 60 * 60 * 1000;
@@ -78,55 +75,16 @@ impl Session {
 }
 
 /// 进程内会话存储。
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct SessionStore {
     by_player: BTreeMap<String, Session>,
     by_token: BTreeMap<String, String>,
-    /// 已分配的玩家编号 → player_id；进程内不复用，避免好友关系指向新玩家。
-    codes: BTreeMap<String, String>,
-    /// 已创建会话的单调序号，只用于生成 `玩家N`，不因清理而回退。
-    session_ordinal: u64,
-    /// 下一个待分配的 6 位编号。
-    next_code: u64,
-}
-
-impl Default for SessionStore {
-    fn default() -> Self {
-        Self {
-            by_player: BTreeMap::new(),
-            by_token: BTreeMap::new(),
-            codes: BTreeMap::new(),
-            session_ordinal: 0,
-            next_code: PLAYER_CODE_START,
-        }
-    }
 }
 
 impl SessionStore {
     /// 创建空存储。
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// 分配一个进程内唯一的 6 位玩家编号。
-    ///
-    /// 编号从 [`PLAYER_CODE_START`] 起单调分配，回绕后跳过已占用编号；已分配的编号
-    /// 不因会话过期而回收，避免旧好友关系指向后来复用同一编号的玩家。
-    fn allocate_code(&mut self, player_id: &str) -> String {
-        for _ in 0..(PLAYER_CODE_END - PLAYER_CODE_START) {
-            let code = format!("{:06}", self.next_code);
-            self.next_code = if self.next_code + 1 >= PLAYER_CODE_END {
-                PLAYER_CODE_START
-            } else {
-                self.next_code + 1
-            };
-            if !self.codes.contains_key(&code) {
-                self.codes.insert(code.clone(), player_id.to_string());
-                return code;
-            }
-        }
-        // 90 万个编号在单进程内耗尽属于不可恢复状态；保留最后一个编号而不是崩溃。
-        format!("{:06}", self.next_code)
     }
 
     /// 认证一次请求。
@@ -147,15 +105,14 @@ impl SessionStore {
 
     /// 认证一次请求，`account` 为调用方已解析的持久化账号。
     ///
-    /// - 手机号分支：验证码等于 [`DEV_SMS_CODE`] 才成功；`display_name` 缺省时按本进程
-    ///   第几个新会话生成 `玩家N`（从 1 起）。提供了 `account` 时直接签发会话。
+    /// - 手机号分支：调用方须先校验手机号与密码并解析出账号，缺失账号即凭据错误。
     /// - 令牌分支：按令牌查到会话且未过期才成功，否则 `TOKEN_EXPIRED`。
     /// - Steam 分支：身份由调用方验票后解析为 `account`，本方法只签发会话。
     ///
     /// # Errors
     ///
-    /// 验证码错误 `AUTH_FAILED`，令牌无效或过期 `TOKEN_EXPIRED`，Steam 分支缺少已解析
-    /// 账号时 `STEAM_AUTH_FAILED`；三者都不可原样重试。
+    /// 手机号凭据错误 `AUTH_FAILED`，令牌无效或过期 `TOKEN_EXPIRED`，Steam 分支缺少
+    /// 已解析账号时 `STEAM_AUTH_FAILED`；三者都不可原样重试。
     pub fn authenticate_with(
         &mut self,
         req: &AuthRequest,
@@ -164,35 +121,13 @@ impl SessionStore {
     ) -> Result<Session, ErrorMessage> {
         match req {
             AuthRequest::Variant0 {
-                code,
-                display_name,
                 phone: _,
+                password: _,
             } => {
-                if code != DEV_SMS_CODE {
-                    return Err(invalid_code_error());
-                }
-
-                let account = match account {
-                    Some(account) => account,
-                    None => {
-                        self.session_ordinal = self.session_ordinal.saturating_add(1);
-                        let display_name = match display_name {
-                            Some(name) => String::from(name.clone()),
-                            None => format!("玩家{}", self.session_ordinal),
-                        };
-                        let player_id = format!("p_{}", Uuid::new_v4().simple());
-                        Account {
-                            player_code: self.allocate_code(&player_id),
-                            player_id,
-                            display_name,
-                            display_name_changed_at_ms: None,
-                            avatar_id: String::new(),
-                            phone: None,
-                            steam_id: None,
-                        }
-                    }
+                // 手机号与密码已由调用方在锁外校验；这里只签发会话。
+                let Some(account) = account else {
+                    return Err(crate::password::invalid_credentials_error());
                 };
-
                 Ok(self.issue(account, clock))
             }
             AuthRequest::Variant1 { token, .. } => {
@@ -227,6 +162,11 @@ impl SessionStore {
         }
     }
 
+    /// 用已解析账号签发会话（注册成功后直接登录）。
+    pub fn issue_account(&mut self, account: Account, clock: &dyn Clock) -> Session {
+        self.issue(account, clock)
+    }
+
     /// 用已解析账号签发会话；编号登记与会话表写入只在这里。
     ///
     /// 同一账号只保留最新登录签发的令牌：旧令牌在写入新会话前即从 `by_token` 移除，
@@ -235,8 +175,6 @@ impl SessionStore {
         if let Some(previous) = self.by_player.get(&account.player_id) {
             self.by_token.remove(&previous.token);
         }
-        self.codes
-            .insert(account.player_code.clone(), account.player_id.clone());
         let session = Session {
             player_id: account.player_id,
             player_code: account.player_code,
@@ -303,17 +241,6 @@ fn token_expired() -> ErrorMessage {
         "error.TOKEN_EXPIRED.invalid_token",
         &[],
         "令牌无效或已过期",
-        false,
-    )
-}
-
-/// 验证码错误的下行载荷；入口在解析账号前先用它拒绝非法验证码。
-pub(crate) fn invalid_code_error() -> ErrorMessage {
-    error_message_with_id(
-        "AUTH_FAILED",
-        "error.AUTH_FAILED.invalid_code",
-        &[],
-        "短信验证码错误",
         false,
     )
 }

@@ -3,6 +3,7 @@
   "directions": {
     "c2s": {
       "AuthRequest": "messages.schema.json#/$defs/AuthRequest",
+      "RegisterRequest": "messages.schema.json#/$defs/RegisterRequest",
       "CreateRoom": "messages.schema.json#/$defs/CreateRoom",
       "JoinRoom": "messages.schema.json#/$defs/JoinRoom",
       "LeaveRoom": "messages.schema.json#/$defs/LeaveRoom",
