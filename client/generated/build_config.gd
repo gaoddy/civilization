@@ -10,12 +10,12 @@ const SERVER_URLS := {
 }
 
 ## 构建时写入的当前环境地址；为空时使用 SERVER_URLS 中 BUILD_ENV 对应的默认值。
-const SERVER_URL := "wss://civilization.satori.host/ws"
+const SERVER_URL := ""
 const STEAM_APP_ID := 0
-const BUILD_ENV := "dev"
-const GIT_COMMIT := "a65acede"
+const BUILD_ENV := "local"
+const GIT_COMMIT := ""
 const GIT_DIRTY := false
-const BUILD_TIME := "2026-12-18T12:31:26Z"
+const BUILD_TIME := ""
 
 
 ## 当前构建实际使用的服务端地址；空字符串表示回落到平台调试地址。
