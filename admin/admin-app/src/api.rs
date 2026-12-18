@@ -28,11 +28,17 @@ fn client() -> &'static reqwest::blocking::Client {
     })
 }
 
+/// 默认服务器地址：Surge Ponte 域名，经 Ponte 转发到本机 `127.0.0.1:8790`。
+pub const DEFAULT_BASE: &str = "http://mac.sgponte:8790";
+
+/// Surge Ponte 本机别名主机名；与回环地址等价，自动读本机 endpoint 令牌。
+pub const LOCAL_ALIAS_HOST: &str = "mac.sgponte";
+
 /// 规范化服务器地址：补 `http://`、去尾部斜杠。
 pub fn normalize_base(input: &str) -> String {
     let trimmed = input.trim().trim_end_matches('/');
     if trimmed.is_empty() {
-        return "http://127.0.0.1:8790".to_string();
+        return DEFAULT_BASE.to_string();
     }
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         trimmed.to_string()
@@ -52,7 +58,7 @@ pub fn is_loopback(base: &str) -> bool {
     let Some(host) = url.host_str() else {
         return false;
     };
-    if host.eq_ignore_ascii_case("localhost") {
+    if host.eq_ignore_ascii_case("localhost") || host.eq_ignore_ascii_case(LOCAL_ALIAS_HOST) {
         return true;
     }
     host.trim_start_matches('[')
@@ -356,7 +362,12 @@ pub fn server_bind(base: &str) -> String {
     let normalized = normalize_base(base);
     let url = reqwest::Url::parse(&normalized).ok();
     let host = match url.as_ref().and_then(|url| url.host_str()) {
-        Some("localhost") => "127.0.0.1".to_string(),
+        Some(host)
+            if host.eq_ignore_ascii_case("localhost")
+                || host.eq_ignore_ascii_case(LOCAL_ALIAS_HOST) =>
+        {
+            "127.0.0.1".to_string()
+        }
         Some(host) if !host.is_empty() => {
             if host.contains(':') && !host.starts_with('[') {
                 format!("[{host}]")
@@ -432,7 +443,7 @@ mod tests {
     fn normalize_adds_scheme_and_strips_slash() {
         assert_eq!(normalize_base("127.0.0.1:8790/"), "http://127.0.0.1:8790");
         assert_eq!(normalize_base("http://x:1"), "http://x:1");
-        assert_eq!(normalize_base("  "), "http://127.0.0.1:8790");
+        assert_eq!(normalize_base("  "), DEFAULT_BASE);
     }
 
     #[test]
@@ -440,6 +451,8 @@ mod tests {
         assert_eq!(server_bind("http://127.0.0.1:8791"), "127.0.0.1:8791");
         assert_eq!(server_bind("http://localhost"), "127.0.0.1:8790");
         assert_eq!(server_bind("http://localhost:8792"), "127.0.0.1:8792");
+        assert_eq!(server_bind("http://mac.sgponte"), "127.0.0.1:8790");
+        assert_eq!(server_bind("http://mac.sgponte:8792"), "127.0.0.1:8792");
         assert_eq!(server_bind("http://[::1]:8790"), "[::1]:8790");
         assert_eq!(server_bind("http://[::1]"), "[::1]:8790");
     }
@@ -449,6 +462,8 @@ mod tests {
         assert!(is_loopback("http://127.0.0.1:8790"));
         assert!(is_loopback("http://localhost:8790"));
         assert!(is_loopback("http://[::1]:8790"));
+        assert!(is_loopback(DEFAULT_BASE));
+        assert!(is_loopback("http://MAC.SGPONTE:8790"));
         assert!(!is_loopback("http://10.0.0.2:8790"));
         assert!(!is_loopback("http://[::2]:8790"));
     }

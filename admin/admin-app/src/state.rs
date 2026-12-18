@@ -207,7 +207,7 @@ impl Default for AppState {
             updates_rx,
             pending: AtomicU32::new(0),
             appearance: Appearance::System,
-            server: TextEdit::new("http://127.0.0.1:8790"),
+            server: TextEdit::new(api::DEFAULT_BASE),
             token: TextEdit::new(""),
             auto_launch: true,
             restarting: false,

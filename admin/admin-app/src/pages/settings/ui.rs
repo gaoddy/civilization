@@ -44,7 +44,7 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
                     controls::text_field(
                         state.server(),
                         "服务器地址",
-                        "http://127.0.0.1:8790",
+                        "http://mac.sgponte:8790",
                         RattuneControlSize::Compact,
                         |host: &mut RattuneAppHost<AppState>| host.state.server_mut(),
                     ),
