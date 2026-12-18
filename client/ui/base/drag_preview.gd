@@ -6,6 +6,9 @@ extends RefCounted
 ## Viewport 在拖拽中每帧把预览控件的位置设成指针位置，直接偏移预览会被覆盖；
 ## 这里用包裹层承载被拖卡片，并按起手点 `at_position` 反向偏移。
 static func preview(card: Control, at_position: Vector2, context: Node = null) -> Control:
+	# duplicate() 的副本与源卡共享 ShaderMaterial 等材质资源；副本进树执行 `_ready`
+	# 同步材质参数会串改源卡，预览必须在接入前持有自己的材质副本。
+	_isolate_materials(card)
 	var holder := Control.new()
 	holder.name = "DragPreview"
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -17,3 +20,13 @@ static func preview(card: Control, at_position: Vector2, context: Node = null) -
 	card.position = -at_position
 	holder.add_child(card)
 	return holder
+
+
+## 预览副本的材质与源卡隔离：逐个复制子树里已挂载的材质。
+static func _isolate_materials(node: Node) -> void:
+	if node is CanvasItem:
+		var item := node as CanvasItem
+		if item.material != null:
+			item.material = item.material.duplicate()
+	for child in node.get_children():
+		_isolate_materials(child)

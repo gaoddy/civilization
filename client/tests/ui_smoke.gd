@@ -2802,8 +2802,17 @@ func _check_shop_drag_buys() -> void:
 		var captured: Array = []
 		instance.intent_sent.connect(func(intent: Dictionary) -> void: captured.append(intent))
 		var band_point := _hand_band_point(hand_row)
+		var shop_overlay := shop_card.find_child(FrameMaterial.OVERLAY_NAME, true, false) as ColorRect
+		_expect(
+			shop_overlay != null and _frame_guide(shop_overlay),
+			"可购买商店卡应带引导流光",
+		)
 		await _real_drag(instance, shop_card.get_global_rect().get_center(), band_point)
 		_expect(captured.size() == 1, "商店卡拖到手牌带空白应产生一条意图，实际 %d" % captured.size())
+		_expect(
+			shop_overlay != null and _frame_guide(shop_overlay),
+			"商店卡拖拽松手后引导流光应保持",
+		)
 		if captured.size() == 1:
 			_expect(str(captured[0].get("kind", "")) == Protocol.INTENT_BUY_MINION, "落点意图应为购买")
 			_expect(int(captured[0].get("slot", -1)) == 0, "购买意图应带槽位 0，实际 %s" % [captured])

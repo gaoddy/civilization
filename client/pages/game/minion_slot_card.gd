@@ -48,7 +48,10 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	var preview := duplicate() as Control
 	preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))
 	preview.custom_minimum_size = custom_minimum_size
-	set_drag_preview(UIDrag.preview(preview, at_position, self))
+	var rendered := UIDrag.preview(preview, at_position, self)
+	# 副本不含脚本变量（drag_allowed 回到默认值），补齐后引导流光与源卡一致。
+	preview.drag_allowed = drag_allowed
+	set_drag_preview(rendered)
 	return payload.duplicate()
 
 
