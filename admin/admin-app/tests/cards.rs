@@ -72,7 +72,7 @@ fn runtime_for(
     size: (f32, f32),
     scale: f32,
 ) -> Runtime<RattuneAppHost<AppState>> {
-    let mut host = RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()));
+    let mut host = RattuneAppHost::with_state(|| state, Box::new(RattuneMemoryStore::new()));
     host.shell.finish_launching();
     if let Some(tab) = tab {
         cards::dispatch(&mut host, CardAction::SwitchTab(tab));
@@ -105,7 +105,7 @@ fn skills_tab_renders_the_skill_detail() {
 
 #[test]
 fn phone_renders_search_and_detail_layer() {
-    let mut host = RattuneAppHost::with_state(sample(), Box::new(RattuneMemoryStore::new()));
+    let mut host = RattuneAppHost::with_state(sample, Box::new(RattuneMemoryStore::new()));
     host.shell.finish_launching();
     let mut rt = Runtime::new(
         host,

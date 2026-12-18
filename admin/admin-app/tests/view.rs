@@ -9,7 +9,7 @@ use serde_json::json;
 
 /// 把应用状态包进统一骨架的宿主；测试不写真实偏好。
 fn host(state: AppState) -> RattuneAppHost<AppState> {
-    let mut host = RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()));
+    let mut host = RattuneAppHost::with_state(|| state, Box::new(RattuneMemoryStore::new()));
     host.shell.finish_launching();
     host
 }

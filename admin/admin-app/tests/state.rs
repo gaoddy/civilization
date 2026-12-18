@@ -11,7 +11,7 @@ use rattune_app::{RattuneAppHost, RattuneMemoryStore};
 use serde_json::json;
 
 fn host(state: AppState) -> RattuneAppHost<AppState> {
-    RattuneAppHost::with_state(state, Box::new(RattuneMemoryStore::new()))
+    RattuneAppHost::with_state(|| state, Box::new(RattuneMemoryStore::new()))
 }
 
 #[test]
