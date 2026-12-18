@@ -8,6 +8,7 @@ DEPLOY_VALUES ?= deploy/helm/values.$(ENV).yaml
 DEPLOY_NAMESPACE ?= $(if $(filter prod,$(ENV)),civilization,civilization-dev)
 DEPLOY_HOST ?= $(if $(filter prod,$(ENV)),civilization.platform.internal,civilization.dev.platform.internal)
 DEPLOY_IMAGE ?= civilization-server:$(ENV)
+BOT_MODEL_DIR ?= output/models/full-game
 
 .PHONY: deploy-render deploy-lint deploy-check-env deploy-image deploy-load deploy-preflight \
 	deploy-apply deploy-rollout deploy-status deploy-smoke deploy
@@ -22,8 +23,10 @@ deploy-lint:
 	$(MAKE) deploy-render ENV=dev >/dev/null
 	$(MAKE) deploy-render ENV=prod >/dev/null
 
+# 权重目录可选：不存在时建空目录让 Dockerfile 的 COPY 成立，构建后镜像内不含空目录。
 deploy-image:
-	docker build --platform linux/amd64 -t $(DEPLOY_IMAGE) -f server/Dockerfile .
+	mkdir -p $(BOT_MODEL_DIR)
+	docker build --platform linux/amd64 -t $(DEPLOY_IMAGE) --build-arg BOT_MODEL_DIR=$(BOT_MODEL_DIR) -f server/Dockerfile .
 
 deploy-load:
 	docker save $(DEPLOY_IMAGE) | ssh $(SERVER) "ctr -n k8s.io images import -"

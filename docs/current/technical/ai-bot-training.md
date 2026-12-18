@@ -254,7 +254,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 | `BOT_SEARCH` | `rerank`（仅 `neural` 时） | `off` / `rerank` / `puct`；价值头标定前应显式设 `off` |
 | `BOT_SEARCH_TOP_K` / `BOT_SEARCH_SIMS` / `BOT_SEARCH_END_TURN_PENALTY` | `2` / `64` / `0` | 搜索解码参数 |
 
-部署侧：`server/Dockerfile` 把 `output/models/full-game` 打进镜像 `/models/full-game`（构建参数 `BOT_MODEL_DIR` 可改源目录）；`deploy/helm/values.dev.yaml` 的 `bot.policy=neural` / `bot.modelDir` 渲染为对应环境变量；`values.prod.yaml` 未设置 `bot`，生产保持启发式。
+部署侧：`server/Dockerfile` 在 `output/models/full-game` 存在时把它打进镜像 `/models/full-game`（构建参数 `BOT_MODEL_DIR` 可改源目录），目录缺失时构建不失败、镜像不含权重；`deploy/helm/values.dev.yaml` 的 `bot.policy=neural` / `bot.modelDir` 渲染为对应环境变量；`values.prod.yaml` 未设置 `bot`，生产保持启发式。
 
 接入步骤：
 

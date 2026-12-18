@@ -24,6 +24,7 @@ dev 的公网入口由 satori 宿主 nginx 终止 TLS，反代到 satori 本机 
 ## 2. 镜像
 
 - `server/Dockerfile` 多阶段构建；构建上下文为**仓库根**（`protocol` crate 引用根 `protocol/generated`）。
+- 机器人权重 `output/models/full-game` 可选：目录存在时打进镜像 `/models/full-game`（`BOT_MODEL_DIR` 可改源目录），缺失时构建照常成功且镜像内不含该目录，运行时退回启发式策略。
 - 固定按 `linux/amd64` 构建，并导入目标节点 containerd `k8s.io`：
 
 ```bash
