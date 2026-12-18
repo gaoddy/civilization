@@ -1,6 +1,6 @@
 # 增强规则型势函数
 
-> 状态：已实现（默认口径）
+> 状态：已实现；默认口径已被[多 current 座位与按座位势函数](../2026-12-18-multi-current-shaping/technical.md)取代
 > 代码：`server/crates/ai-train/src/shaping.rs`、`server/crates/ai-train/src/main.rs`
 
 `--shaping` 新增可选取值 `enhanced`（增强规则型），在原有棋盘均值之外加入手牌、可购商店与闲置金币惩罚，用于把「刷新找效果牌」「花掉闲置金币」纳入 `γΦ(s') − Φ(s)` 塑形奖励。
@@ -19,8 +19,8 @@ idle  = gold * (1 - clamp(hand + shop, 0, 1))
 
 - 权重常量见 `ENHANCED_*_WEIGHT`；绝对值之和为 1，Φ 始终落在 `[-1, 1]`。
 - `uses_unablated_observation()` 返回 `true`：读数依赖 `Slot::value`，消融臂下仍读未消融观测。
-- 默认口径为 `enhanced`；`rule` 通过 `--shaping rule` 或 `SHAPING=rule` 显式选择。
-- 管理端：`RunParams` 增加 `shaping`（`rule` / `enhanced` / `learned`，缺省 `enhanced`），完整对局阶段命令固定传 `--shaping`；客户端启动表单增加「势函数（shaping）」芯片选项与口径说明。
+- 本需求实现时默认口径为 `enhanced`；自[多 current 座位与按座位势函数](../2026-12-18-multi-current-shaping/technical.md)起，`--shaping` 接受势函数列表，内置默认为 `enhanced,rule,learned`。
+- 管理端：`RunParams` 增加 `shaping`（当时为单值，缺省 `enhanced`），完整对局阶段命令固定传 `--shaping`；客户端启动表单增加「势函数（shaping）」芯片选项与口径说明。后续该字段改为列表、芯片改为多选，见上述新需求。
 
 ## 2. 行为口径
 

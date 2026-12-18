@@ -94,12 +94,12 @@ s11 各阶段实测：
 ## 4. 训练算法要点
 
 - **PPO**：GAE 优势 + 整批归一化、策略裁剪 0.2、价值裁剪 0.2、学习率余弦退火、熵系数 0.01 → 0 线性退火；AdamW 状态跨更新保留。退火进度按已完成局数 / 总计划局数（`episodes / 总计划局数`）计算，不按优化器步数：单批决策超过 worker 容量时会被切块成多个优化步，按名义步数做分母会让学习率在训练后段提前到下限并长期停住。
-- **每座位策略配置**：`FullGameConfig.seat_strategies: SeatStrategyConfig`（CLI `--seat-strategy <座位>=<策略[,策略...]>` 可重复，编排器参数 `run-meta.json` 的 `params.seat_strategies`）按座位覆盖完整对局策略；一个座位可写单个固定策略，也可写多个候选按（局种子、局序号、座位）确定性抽取。支持 `current`（当前策略，入 batch）、`league`（联盟 PFSP 抽样）、`heuristic`、`weak_greedy`、`random`。配置覆盖全部 8 个座位（含轮换学习者），显式配置优先：可以把多个座位配成 `current` 让同一局多个座位同时学习，也可以把某座位配成非当前策略使其轮到学习者时也不学习；本局没有任何座位受当前策略控制时报错。未配置的座位保持默认安排：轮换学习者座位受当前策略控制，`heuristic_seats` 个未配置的非学习者座位固定启发式，其余座位走联盟 PFSP。逐局统计与明细 `learner` 角色取主学习者：轮换学习者座位仍受控时取它，否则取编号最小的受控座位。逐局明细的座位角色相应记为 `learner` / `heuristic` / `weak_greedy` / `random` / `league`。
-- **评测按座位策略**：`eval` 子命令沿用同一 `--seat-strategy`（最终评测与快照评选阶段由编排器透传 `params.seat_strategies`）：`current` 为被评测权重（可有多个座位同局为学习者），`heuristic`/`weak_greedy`/`random` 为对应对手，`league` 50% 抽当前权重、其余均匀取联盟锚点池（无权重锚点时回落当前权重），未配置座位沿用「轮换学习者 + 本轮锚点」；某局没有学习者座位时报错。报告里 `placements` 为该局所有学习者座位名次均值（`f32`），`win_rate`/`top4_rate`/`placement_distribution` 按各学习者座位各自名次计数；明细中学习者座位角色为 `learner`，其余按实际策略记角色。
+- **每座位策略配置**：`FullGameConfig.seat_strategies: SeatStrategyConfig`（CLI `--seat-strategy <座位>=<策略[,策略...]>` 可重复，编排器参数 `run-meta.json` 的 `params.seat_strategies`）按座位覆盖完整对局策略；一个座位可写单个固定策略，也可写多个候选按（局种子、局序号、座位）确定性抽取。支持 `current`（当前策略，入 batch）、`league`（联盟 PFSP 抽样）、`heuristic`、`weak_greedy`、`random`。配置覆盖全部 8 个座位，显式配置优先：可以把多个座位配成 `current` 让同一局多个座位同时学习，也可以把某座位配成非当前策略使其轮到默认 `current` 座位时也不学习；本局没有任何座位受当前策略控制时报错。未配置的座位保持默认安排：`shaping` 列表长度 N 个 `current` 座位按局轮换（第 `e` 局第 `k` 个是座位 `(e + k) mod 8`），`heuristic_seats` 个未配置的非 `current` 座位固定启发式，其余座位走联盟 PFSP。逐局统计与明细 `learner` 角色取主学习者：默认 `current` 座位里编号最小的受控座位。逐局明细的座位角色按本局策略记：`current` 座位记 `learner`，`heuristic` / `weak_greedy` / `random` / `league` 各记同名角色（`league` 座位抽到当前策略时仍记 `league`）。轮次统计里学习方取本局全部受控座位、对手取其余座位，`rank_advantage` 与 `opponent_rank_spread` 按此口径计算。
+- **评测按座位策略**：`eval` 子命令沿用同一 `--seat-strategy`（最终评测与快照评选阶段由编排器透传 `params.seat_strategies`）：`current` 为被评测权重（可有多个座位同局为学习者），`heuristic`/`weak_greedy`/`random` 为对应对手，`league` 50% 抽当前权重、其余均匀取联盟锚点池（无权重锚点时回落当前权重），未配置任何座位策略时默认每局 3 个学习者座位 + 5 个本轮锚点座位（`--learners K` 调整，`1` 复现历史的 1 学习者 + 7 锚点口径）；有按座位配置时未配置座位保持「1 个轮换学习者 + 本轮锚点」，`--learners` 不生效；某局没有学习者座位时报错。报告里 `placements` 为该局所有学习者座位名次均值（`f32`），`win_rate`/`top4_rate`/`placement_distribution` 按各学习者座位各自名次计数；明细中学习者座位角色为 `learner`，其余按实际策略记角色。
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
-- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping learned|rule|enhanced`，默认 `enhanced`（增强规则型）：`Φ = 0.60·棋盘均值 + 0.15·手牌正价值均值 + 0.15·可购商店正价值均值 − 0.10·闲置金币`，闲置金币 = `(gold/10) × (1 − clamp(手牌+商店, 0, 1))`，用于奖励刷新找效果牌与消耗闲置金币。`rule` 为棋盘槽价值均值，仅作对照；`learned` 取价值头读数再过 `tanh`，只用于消融对照（S14 消融里学习型 20 次更新内崩坏，优势 +0.41 后掉到 −3，规则型同期 +1.49）。各口径的 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。管理页启动表单的「势函数（shaping）」可按同一取值选择并带口径说明，保存于 `run-meta.json` 的 `params.shaping`。
+- **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping` 接受逗号分隔的势函数列表（`learned|rule|enhanced`，可重复），列表长度即默认 `current` 座位数，每个 `current` 座位固定用一个；内置默认 `enhanced,rule,learned`（3 个 `current` 座位）。没有按座位配置时每个默认 `current` 座位固定用第 `k` 个势函数，8 局里每个座位把每个势函数各用一遍；有显式 `--seat-strategy` 时未配置座位保持既有安排（1 个轮换 `current`），势函数列表不改变默认座位数。显式配置里为 `current` 的座位按座位号升序先取，默认 `current` 座位按轮换偏移取，联盟抽到当前策略的座位按座位号升序取，超过个数时循环。`enhanced`（增强规则型）：`Φ = 0.60·棋盘均值 + 0.15·手牌正价值均值 + 0.15·可购商店正价值均值 − 0.10·闲置金币`，闲置金币 = `(gold/10) × (1 − clamp(手牌+商店, 0, 1))`，用于奖励刷新找效果牌与消耗闲置金币。`rule` 为棋盘槽价值均值，仅作对照；`learned` 取价值头读数再过 `tanh`，只用于消融对照（S14 消融里学习型 20 次更新内崩坏，优势 +0.41 后掉到 −3，规则型同期 +1.49）。各口径的 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。管理页启动表单的「势函数（shaping）」为多选芯片（默认三项全选），保存于 `run-meta.json` 的 `params.shaping`（数组；旧 run 的单个字符串仍可读）。训练产物 `manifest.json` 的 `shaping` 写生效列表，`coverage` 记录各策略与各势函数的座位局数与受控座位局数，训练结束时打印一行覆盖统计。`make train-full-game` 不传 `SHAPING` 时不带 `--shaping`，交给内置默认。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
 - **数据与评测阶段并行**：棋盘对生成（`board_pairs`）、教师演示导出（`teacher`）与单座位构筑评测（`eval_recruit`）同样按样本分片（`% threads`）并行，各片自建环境、主线程按样本序合并，结果与线程数无关（`generate_pairs_is_thread_count_invariant`、`export_is_thread_count_invariant`、`eval_recruit_is_thread_count_invariant` 各对比 1/N 线程逐字段/逐字节一致）。
@@ -107,7 +107,7 @@ s11 各阶段实测：
 
 ## 5. 评测口径
 
-`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 1 个学习者座位 + 7 个锚点座位、贪心解码、座位轮换（可用 `--seat-strategy` 按座位覆盖，未提供时保持该默认）；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
+`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 3 个学习者座位 + 5 个锚点座位、贪心解码、学习者座位按种子下标轮换（可用 `--seat-strategy` 按座位覆盖，或 `--learners 1` 复现历史的 1 学习者 + 7 锚点口径）。座位数变化后 `mean_placement`、`anchor_mean` 与 `advantage` 的口径随之变化，历史 eval 数值不再直接可比；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。
 
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。
@@ -179,13 +179,13 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `SAMPLE_THREADS` | 空（自动） | 并行采样线程数 |
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
-| `SHAPING` | `enhanced` | 塑形来源：`enhanced`（增强规则型）/ `rule` / `learned`（仅作消融对照） |
+| `SHAPING` | 空（内置默认 `enhanced,rule,learned`） | 势函数列表，逗号分隔；几种就开几个 `current` 座位各用一个：`enhanced`（增强规则型）/ `rule` / `learned` |
 | `MAX_REARRANGE` | `5` | 完整对局训练采样的站位预算（构筑阶段固定用默认值） |
-| `HEURISTIC_SEATS` | `1` | 把 N 个非学习者座位固定为启发式；默认保留 1 个外部锚点防止自博弈整体漂移，设 `0` 可关闭 |
+| `HEURISTIC_SEATS` | `1` | 把 N 个非 `current` 座位固定为启发式；默认保留 1 个外部锚点防止自博弈整体漂移，设 `0` 可关闭 |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |
 | `RESUME` / `CLEAN` | 空 | 续训 / 删 `run/` 重跑 |
 | `AI_PROFILE_BATCH` / `ITERS` | `2` / `10000` | 分段计时每轮局数 / 微基准迭代数 |
-| `MODEL_DIR` / `SEEDS` / `SEED_BASE` / `THREADS` / `ANCHORS` | `output/models/full-game` / `200` / `1_000_000` / 自动 / `full` | `room-review` 参数 |
+| `MODEL_DIR` / `SEEDS` / `SEED_BASE` / `THREADS` / `ANCHORS` / `LEARNERS` | `output/models/full-game` / `200` / `1_000_000` / 自动 / `full` / `3` | `room-review` 参数；`LEARNERS` 是每局神经策略座位数 |
 
 价值头诊断（`make ai-value-diagnostic DIR=<权重目录> SEEDS=200 ANCHOR=heuristic`）只跑贪心对局，记录学习者每步 `V(s)` 与最终名次回报，报告 Pearson/Spearman、仿射标定系数与分箱校准误差，默认写 `output/value-diagnostic.json`。它不参与验收门槛：`Spearman` 接近 0 说明排序失效，应先重训 critic；排序正常但 `slope` 远离 1 或 `intercept` 远离 0 说明尺度偏差，仿射标定即可。诊断只覆盖状态级校准，不评估动作级反事实排序。
 
