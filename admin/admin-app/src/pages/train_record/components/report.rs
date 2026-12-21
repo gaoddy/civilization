@@ -688,6 +688,19 @@ fn sort_rows(rows: &mut [ReportRow], sort: Option<RattuneSort>) {
     });
 }
 
+/// 最强棋盘组合里的随从标签：可选等级（星级）前缀与金色后缀。
+fn combo_card_label(card: &Value, include_golden: bool) -> String {
+    let mut label = String::new();
+    if let Some(level) = card["level"].as_u64() {
+        label.push_str(&format!("{level}星 "));
+    }
+    label.push_str(card["name"].as_str().unwrap_or("-"));
+    if include_golden && card["golden"].as_bool().unwrap_or(false) {
+        label.push_str("（金色）");
+    }
+    label
+}
+
 /// 最强棋盘组合：按最高战力排序的冠军终局阵型聚合。
 fn board_combo_rows(report: &Value) -> (Vec<ReportColumn>, Vec<ReportRow>) {
     let columns = vec![
@@ -708,14 +721,7 @@ fn board_combo_rows(report: &Value) -> (Vec<ReportColumn>, Vec<ReportRow>) {
                     let cards = row["cards"].as_array().cloned().unwrap_or_default();
                     let lineup = cards
                         .iter()
-                        .map(|card| {
-                            let name = card["name"].as_str().unwrap_or("-");
-                            if card["golden"].as_bool().unwrap_or(false) {
-                                format!("{name}（金色）")
-                            } else {
-                                name.to_string()
-                            }
-                        })
+                        .map(|card| combo_card_label(card, true))
                         .collect::<Vec<_>>()
                         .join(" + ");
                     let body = cards
@@ -723,7 +729,7 @@ fn board_combo_rows(report: &Value) -> (Vec<ReportColumn>, Vec<ReportRow>) {
                         .map(|card| {
                             format!(
                                 "{} {}/{}",
-                                card["name"].as_str().unwrap_or("-"),
+                                combo_card_label(card, false),
                                 format_number(&card["attack"]),
                                 format_number(&card["health"])
                             )
@@ -1045,8 +1051,8 @@ mod tests {
         let report = json!({
             "board_combos": [{
                 "cards": [
-                    {"card_id": "a", "name": "甲", "golden": false, "attack": 10, "health": 20},
-                    {"card_id": "b", "name": "乙", "golden": true, "attack": 4, "health": 6}
+                    {"card_id": "a", "name": "甲", "level": 6, "golden": false, "attack": 10, "health": 20},
+                    {"card_id": "b", "name": "乙", "level": 2, "golden": true, "attack": 4, "health": 6}
                 ],
                 "appearances": 2,
                 "max_power": 40,
@@ -1061,12 +1067,12 @@ mod tests {
             rows[0].cells,
             vec![
                 "1",
-                "甲 + 乙（金色）",
+                "6星 甲 + 2星 乙（金色）",
                 "2",
                 "40",
                 "36.5",
                 "英雄零",
-                "甲 10/20、乙 4/6"
+                "6星 甲 10/20、2星 乙 4/6"
             ]
         );
         let (_, empty) = board_combo_rows(&json!({}));

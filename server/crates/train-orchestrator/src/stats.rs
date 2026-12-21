@@ -37,45 +37,20 @@ pub fn load_details(path: &Path) -> DetailSet {
     set
 }
 
-/// 卡牌 id → 中文名；缺失回退为 id。
+/// 卡牌 id → 中文名与随从等级；名称缺失回退为 id。
 #[derive(Debug, Clone, Default)]
 pub struct NameMap {
     names: HashMap<String, String>,
+    levels: HashMap<String, u8>,
 }
 
 impl NameMap {
-    /// 从 `server/data/current/client-text.json` 读取 `locales[default_locale]`。
+    /// 从 `server/data/current/client-text.json` 读取 `locales[default_locale]`，
+    /// 从 `server/data/current/cards.json` 读取随从等级（星级）。
     pub fn load(repo_root: &Path) -> Self {
-        let path = repo_root.join("server/data/current/client-text.json");
-        let Ok(data) = fs::read(&path) else {
-            return Self::default();
-        };
-        let Ok(value) = serde_json::from_slice::<Value>(&data) else {
-            return Self::default();
-        };
-        let locale = value
-            .get("default_locale")
-            .and_then(Value::as_str)
-            .unwrap_or("zh-Hans");
-        let mut names = HashMap::new();
-        if let Some(entries) = value
-            .get("locales")
-            .and_then(|locales| locales.get(locale))
-            .and_then(Value::as_object)
-        {
-            for (key, text) in entries {
-                let Some(id) = key
-                    .strip_prefix("card.")
-                    .and_then(|rest| rest.strip_suffix(".name"))
-                else {
-                    continue;
-                };
-                if let Some(text) = text.as_str() {
-                    names.insert(id.to_string(), text.to_string());
-                }
-            }
-        }
-        Self { names }
+        let names = load_names(&repo_root.join("server/data/current/client-text.json"));
+        let levels = load_levels(&repo_root.join("server/data/current/cards.json"));
+        Self { names, levels }
     }
 
     pub fn name(&self, id: &str) -> String {
@@ -84,6 +59,70 @@ impl NameMap {
             .cloned()
             .unwrap_or_else(|| id.to_string())
     }
+
+    pub fn level(&self, id: &str) -> Option<u8> {
+        self.levels.get(id).copied()
+    }
+}
+
+fn load_names(path: &Path) -> HashMap<String, String> {
+    let Ok(data) = fs::read(path) else {
+        return HashMap::new();
+    };
+    let Ok(value) = serde_json::from_slice::<Value>(&data) else {
+        return HashMap::new();
+    };
+    let locale = value
+        .get("default_locale")
+        .and_then(Value::as_str)
+        .unwrap_or("zh-Hans");
+    let mut names = HashMap::new();
+    if let Some(entries) = value
+        .get("locales")
+        .and_then(|locales| locales.get(locale))
+        .and_then(Value::as_object)
+    {
+        for (key, text) in entries {
+            let Some(id) = key
+                .strip_prefix("card.")
+                .and_then(|rest| rest.strip_suffix(".name"))
+            else {
+                continue;
+            };
+            if let Some(text) = text.as_str() {
+                names.insert(id.to_string(), text.to_string());
+            }
+        }
+    }
+    names
+}
+
+fn load_levels(path: &Path) -> HashMap<String, u8> {
+    let Ok(data) = fs::read(path) else {
+        return HashMap::new();
+    };
+    let Ok(value) = serde_json::from_slice::<Value>(&data) else {
+        return HashMap::new();
+    };
+    let mut levels = HashMap::new();
+    let Some(entries) = value.as_array() else {
+        return levels;
+    };
+    for entry in entries {
+        let Some(id) = entry.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(level) = entry
+            .get("level")
+            .and_then(Value::as_u64)
+            .and_then(|value| u8::try_from(value).ok())
+            .filter(|value| *value > 0)
+        else {
+            continue;
+        };
+        levels.insert(id.to_string(), level);
+    }
+    levels
 }
 
 fn role_matches(role: Option<&str>) -> impl Fn(&crate::model::SeatDetail) -> bool {
@@ -302,6 +341,7 @@ pub fn board_combos(games: &[GameDetail], names: &NameMap, limit: usize) -> Vec<
                 .map(|minion| BoardComboCard {
                     card_id: minion.card_id.clone(),
                     name: names.name(&minion.card_id),
+                    level: names.level(&minion.card_id),
                     golden: minion.golden,
                     attack: minion.attack,
                     health: minion.health,
@@ -772,5 +812,38 @@ mod tests {
             .expect("学习者均值");
         assert_eq!(learner.seats, 1);
         assert!((learner.gold_earned - 100.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn board_combos_carry_minion_levels() {
+        let root = std::env::temp_dir().join(format!(
+            "stats-levels-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("系统时钟")
+                .as_nanos()
+        ));
+        let current = root.join("server/data/current");
+        fs::create_dir_all(&current).expect("创建目录");
+        fs::write(
+            current.join("cards.json"),
+            r#"[{"id":"alpha","level":6},{"id":"beta","level":2}]"#,
+        )
+        .expect("写卡表");
+        fs::write(
+            current.join("client-text.json"),
+            r#"{"default_locale":"zh-Hans","locales":{"zh-Hans":{"card.alpha.name":"甲","card.beta.name":"乙"}}}"#,
+        )
+        .expect("写文本");
+        let names = NameMap::load(&root);
+        let games = vec![game(1, false)];
+        let combos = board_combos(&games, &names, 10);
+        assert_eq!(combos.len(), 1);
+        assert_eq!(combos[0].cards[0].name, "甲");
+        assert_eq!(combos[0].cards[0].level, Some(6));
+        assert_eq!(combos[0].cards[1].name, "乙");
+        assert_eq!(combos[0].cards[1].level, Some(2));
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -796,6 +796,9 @@ pub struct ChampionEntry {
 pub struct BoardComboCard {
     pub card_id: String,
     pub name: String,
+    /// 随从等级（星级，1–7）；卡表查不到时为空。
+    #[serde(default)]
+    pub level: Option<u8>,
     pub golden: bool,
     pub attack: i32,
     pub health: i32,

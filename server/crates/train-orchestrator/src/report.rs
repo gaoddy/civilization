@@ -146,6 +146,19 @@ pub fn build(
     })
 }
 
+/// 最强棋盘组合里的随从标签：可选等级（星级）前缀与金色后缀。
+fn combo_card_label(card: &crate::model::BoardComboCard, include_golden: bool) -> String {
+    let mut label = String::new();
+    if let Some(level) = card.level {
+        label.push_str(&format!("{level}星 "));
+    }
+    label.push_str(&card.name);
+    if include_golden && card.golden {
+        label.push_str("（金色）");
+    }
+    label
+}
+
 /// 写 `report.md`；供 `report` 阶段与手动重新生成调用。
 pub fn write_markdown(
     paths: &HubPaths,
@@ -258,7 +271,7 @@ pub fn write_markdown(
         text.push_str("暂无可统计的冠军终局棋盘。\n");
     } else {
         text.push_str(
-            "按冠军终局棋盘的随从组合归并，战力为随从攻击与生命之和；代表随从取该组合最高战力的一次实例。\n\n",
+            "按冠军终局棋盘的随从组合归并，战力为随从攻击与生命之和；代表随从取该组合最高战力的一次实例，随从名前的数字为等级（星级）。\n\n",
         );
         text.push_str(
             "| 排名 | 组合 | 出现次数 | 最高战力 | 平均战力 | 常用英雄 | 代表随从（攻/血） |\n| --- | --- | --- | --- | --- | --- | --- |\n",
@@ -267,19 +280,20 @@ pub fn write_markdown(
             let cards = combo
                 .cards
                 .iter()
-                .map(|card| {
-                    if card.golden {
-                        format!("{}（金色）", card.name)
-                    } else {
-                        card.name.clone()
-                    }
-                })
+                .map(|card| combo_card_label(card, true))
                 .collect::<Vec<_>>()
                 .join(" + ");
             let body = combo
                 .cards
                 .iter()
-                .map(|card| format!("{} {}/{}", card.name, card.attack, card.health))
+                .map(|card| {
+                    format!(
+                        "{} {}/{}",
+                        combo_card_label(card, false),
+                        card.attack,
+                        card.health
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join("、");
             let hero = combo.hero_name.as_deref().unwrap_or("-");
@@ -792,6 +806,26 @@ pub fn total_stages() -> usize {
 mod tests {
     use super::*;
     use crate::run_dir::HubPaths;
+
+    #[test]
+    fn combo_card_label_includes_level() {
+        let card = crate::model::BoardComboCard {
+            card_id: "m1".into(),
+            name: "甲".into(),
+            level: Some(6),
+            golden: true,
+            attack: 10,
+            health: 20,
+        };
+        assert_eq!(combo_card_label(&card, true), "6星 甲（金色）");
+        assert_eq!(combo_card_label(&card, false), "6星 甲");
+        let unknown = crate::model::BoardComboCard {
+            level: None,
+            golden: false,
+            ..card
+        };
+        assert_eq!(combo_card_label(&unknown, true), "甲");
+    }
 
     fn unique_root(tag: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()

@@ -187,7 +187,7 @@ fn report_state() -> AppState {
                             "health": 6, "keywords": ["圣盾"]}
                        ]}],
         "board_combos": [{"cards": [
-                             {"card_id": "a", "name": "火枪手", "golden": false,
+                             {"card_id": "a", "name": "火枪手", "level": 3, "golden": false,
                               "attack": 10, "health": 20}
                          ],
                          "appearances": 2, "max_power": 30, "mean_power": 28.5,
