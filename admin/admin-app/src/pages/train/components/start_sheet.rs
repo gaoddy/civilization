@@ -440,6 +440,7 @@ fn stage_fields(key: &str) -> &'static [StageField] {
             StageField::Number(Param::Seed),
             StageField::Number(Param::SeatStrategies),
             StageField::Chips(ChipKind::Shaping),
+            StageField::Number(Param::BuildGuide),
             StageField::Chips(ChipKind::Ablate),
             StageField::Chips(ChipKind::Resume),
         ],
@@ -541,6 +542,8 @@ fn shaping_help(state: &AppState) -> String {
 fn shaping_chips(t: &RattuneTokens, state: &AppState) -> El {
     let form = state.train().form();
     hstack()
+        .w_full()
+        .flex_wrap()
         .gap(t.space.sm)
         .children(ShapingMode::ALL.into_iter().map(|mode| {
             let selected = form.shaping_selected(mode);

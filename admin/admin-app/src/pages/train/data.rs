@@ -246,10 +246,19 @@ pub enum ShapingMode {
     Rule,
     Enhanced,
     Learned,
+    Guide,
 }
 
 impl ShapingMode {
-    pub const ALL: [ShapingMode; 3] = [
+    pub const ALL: [ShapingMode; 4] = [
+        ShapingMode::Rule,
+        ShapingMode::Enhanced,
+        ShapingMode::Learned,
+        ShapingMode::Guide,
+    ];
+
+    /// 默认选中的三种势函数（与后端内置默认 `enhanced,rule,learned` 一致）。
+    pub const DEFAULT: [ShapingMode; 3] = [
         ShapingMode::Rule,
         ShapingMode::Enhanced,
         ShapingMode::Learned,
@@ -260,6 +269,7 @@ impl ShapingMode {
             Self::Rule => "rule",
             Self::Enhanced => "enhanced",
             Self::Learned => "learned",
+            Self::Guide => "guide",
         }
     }
 
@@ -268,6 +278,7 @@ impl ShapingMode {
             Self::Rule => "规则型",
             Self::Enhanced => "增强规则型",
             Self::Learned => "学习型",
+            Self::Guide => "构筑指引型",
         }
     }
 
@@ -278,6 +289,9 @@ impl ShapingMode {
                 "棋盘 + 手牌 + 可购商店正价值 − 闲置金币（默认），鼓励刷新找效果牌与花掉闲置金币。"
             }
             Self::Learned => "棋盘估值价值头的读数（tanh），仅建议用于消融对照。",
+            Self::Guide => {
+                "棋盘与最强组合核心随从的匹配度 × 时代就绪度，需要同时填写构筑指引路径。"
+            }
         }
     }
 }
@@ -368,6 +382,7 @@ pub enum Param {
     Anchors,
     SeatStrategies,
     SnapshotEvalSeeds,
+    BuildGuide,
 }
 
 impl Param {
@@ -392,6 +407,7 @@ impl Param {
             Self::Anchors => "锚点（逗号分隔）",
             Self::SeatStrategies => "座位策略（分号分隔）",
             Self::SnapshotEvalSeeds => "快照评测种子",
+            Self::BuildGuide => "构筑指引路径",
         }
     }
 
@@ -416,6 +432,7 @@ impl Param {
             Self::Anchors => "heuristic,weak",
             Self::SeatStrategies => "0=current;1=heuristic",
             Self::SnapshotEvalSeeds => "300",
+            Self::BuildGuide => "output/ai-guides/build-guide.json",
         }
     }
 
@@ -448,6 +465,9 @@ impl Param {
                 "按座位覆盖策略，格式 座位=策略[,策略...]，多项用分号分隔（如 0=heuristic;1=weak_greedy;2=current,league）；座位 0..7，策略支持 current（当前策略/被评测权重）、league（联盟或锚点池抽样）、heuristic、weak_greedy、random；覆盖全部座位含轮换学习者，留空用默认安排。"
             }
             Self::SnapshotEvalSeeds => "快照评选时的启发式评测种子数；默认 300。",
+            Self::BuildGuide => {
+                "构筑指引 JSON 路径（仓库根相对或绝对），如 output/ai-guides/build-guide.json；势函数选中「构筑指引型」时必填。"
+            }
         }
     }
 }
@@ -474,6 +494,7 @@ pub struct Form {
     anchors: TextEdit,
     seat_strategies: TextEdit,
     snapshot_eval_seeds: TextEdit,
+    build_guide: TextEdit,
     ablate_features: bool,
     resume_mode: ResumeMode,
     /// 完整对局势函数塑形口径。
@@ -514,9 +535,10 @@ impl Default for Form {
             anchors: TextEdit::new("heuristic,weak"),
             seat_strategies: TextEdit::new(""),
             snapshot_eval_seeds: TextEdit::new("300"),
+            build_guide: TextEdit::new(""),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
-            shaping: ShapingMode::ALL.to_vec(),
+            shaping: ShapingMode::DEFAULT.to_vec(),
             reward_shape: RewardShapeMode::Binary,
             hero_mode: HeroMode::Uniform,
             stages: [true; 10],
@@ -556,6 +578,7 @@ impl Form {
             Param::Anchors => &self.anchors,
             Param::SeatStrategies => &self.seat_strategies,
             Param::SnapshotEvalSeeds => &self.snapshot_eval_seeds,
+            Param::BuildGuide => &self.build_guide,
         }
     }
 
@@ -580,6 +603,7 @@ impl Form {
             Param::Anchors => &mut self.anchors,
             Param::SeatStrategies => &mut self.seat_strategies,
             Param::SnapshotEvalSeeds => &mut self.snapshot_eval_seeds,
+            Param::BuildGuide => &mut self.build_guide,
         }
     }
 
@@ -811,6 +835,8 @@ impl TrainData {
                 reuse.insert(stage.key.to_string(), Value::String(path.to_string()));
             }
         }
+        let build_guide = self.form.build_guide.text.trim();
+        let build_guide = (!build_guide.is_empty()).then_some(build_guide);
         let stages: Vec<&str> = STAGE_OPTIONS
             .iter()
             .zip(self.form.stages)
@@ -840,6 +866,7 @@ impl TrainData {
             "anchors": parse_anchors(&self.form.anchors.text),
             "seat_strategies": parse_seat_strategies(&self.form.seat_strategies.text),
             "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
+            "build_guide": build_guide,
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
             "shaping": self
@@ -1036,6 +1063,7 @@ mod tests {
             body["shaping"],
             serde_json::json!(["rule", "enhanced", "learned"])
         );
+        assert_eq!(body["build_guide"], serde_json::Value::Null);
         assert_eq!(body["reuse"], serde_json::json!({}));
         assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
         assert_eq!(body["stages"][0], "board-pairs");
@@ -1060,6 +1088,21 @@ mod tests {
         );
         assert!(train.form().shaping_selected(ShapingMode::Enhanced));
         assert!(!train.form().shaping_selected(ShapingMode::Rule));
+    }
+
+    #[test]
+    fn form_body_sends_guide_shaping_and_path() {
+        let mut train = train();
+        train.toggle_shaping(ShapingMode::Learned);
+        train.toggle_shaping(ShapingMode::Guide);
+        train.form_mut().field_mut(Param::BuildGuide).text =
+            "  output/ai-guides/build-guide.json  ".to_string();
+        let body = train.form_body();
+        assert_eq!(
+            body["shaping"],
+            serde_json::json!(["rule", "enhanced", "guide"])
+        );
+        assert_eq!(body["build_guide"], "output/ai-guides/build-guide.json");
     }
 
     #[test]
