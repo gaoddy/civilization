@@ -52,7 +52,7 @@ ai-python-check:
 # 构筑指引：从逐局明细挖掘最强棋盘组合 core（带随从等级），供 train-full-game 的 guide 势函数使用。
 # 用法：make ai-build-guide INPUTS="ai-runs/.../train-games.jsonl ai-runs/.../eval-games.jsonl"
 ai-build-guide:
-	cd $(CURDIR) && PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.build_guide --cards server/data/current/cards.json --out $(or $(OUT),$(CURDIR)/output/ai-guides/build-guide.json) $(if $(MIN_SUPPORT),--min-support $(MIN_SUPPORT),)$(if $(MAX_CORE),--max-core $(MAX_CORE),)$(if $(LIMIT),--limit $(LIMIT),)$(if $(TOP_N),--top-n $(TOP_N),) $(INPUTS)
+	cd $(CURDIR) && PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.build_guide --cards server/data/current/cards.json --out $(or $(OUT),$(CURDIR)/output/ai-guides/build-guide.json) $(if $(MIN_SUPPORT),--min-support $(MIN_SUPPORT)) $(if $(MAX_CORE),--max-core $(MAX_CORE)) $(if $(LIMIT),--limit $(LIMIT)) $(if $(TOP_N),--top-n $(TOP_N)) $(INPUTS)
 
 # 商店协同关系表：用当前卡表跑启发式自博弈统计卡牌-卡牌、卡牌-英雄共现。
 # 产物随卡表提交；卡表变化后重跑，并确保 --seed 与 --games 不变时结果可复现。
