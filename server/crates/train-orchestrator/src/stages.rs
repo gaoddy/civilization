@@ -1102,6 +1102,10 @@ pub fn stage_action(
     let params = &meta.params;
     let seat_strategy_specs = crate::model::parse_seat_strategies(&params.seat_strategies)?;
     let shaping = crate::model::parse_shapings(&params.shaping)?;
+    if !params.kl_coef.is_finite() || params.kl_coef < 0.0 {
+        return Err(format!("kl_coef 必须为非负有限数：{}", params.kl_coef));
+    }
+    let reference_weights = layout.behavior_cloning.join("deploy.safetensors");
     let mut common = Vec::new();
     if params.ablate_features {
         common.push("--ablate-features".to_string());
@@ -1230,6 +1234,12 @@ pub fn stage_action(
                 args.push("--eval-every".into());
                 args.push(params.recruit_eval_every.to_string());
             }
+            if params.kl_coef > 0.0 {
+                args.push("--reference-weights".into());
+                args.push(string(&reference_weights));
+                args.push("--kl-coef".into());
+                args.push(params.kl_coef.to_string());
+            }
             resume_flag(&mut args);
             Ok(StageAction::Run(with_args("train-recruit", args, &common)))
         }
@@ -1254,6 +1264,12 @@ pub fn stage_action(
                 "--shaping".into(),
                 shaping.clone(),
             ];
+            if params.kl_coef > 0.0 {
+                args.push("--reference-weights".into());
+                args.push(string(&reference_weights));
+                args.push("--kl-coef".into());
+                args.push(params.kl_coef.to_string());
+            }
             for spec in &seat_strategy_specs {
                 args.push("--seat-strategy".into());
                 args.push(spec.clone());
@@ -1551,6 +1567,47 @@ mod tests {
             !joined.contains("--eval-every"),
             "0 表示关闭，不应传评测间隔"
         );
+    }
+
+    #[test]
+    fn kl_prior_passes_reference_and_coef() {
+        let paths = HubPaths::new("/repo");
+        let meta = meta();
+        let init = Path::new("/repo/board-value/deploy.safetensors");
+        let StageAction::Run(args) =
+            stage_action(&paths, &meta, "recruit", Some(init), false).unwrap()
+        else {
+            panic!("recruit 应为进程阶段");
+        };
+        let reference = args
+            .windows(2)
+            .find(|pair| pair[0] == "--reference-weights")
+            .map(|pair| pair[1].clone());
+        assert!(
+            reference
+                .as_deref()
+                .is_some_and(|path| path.ends_with("behavior-cloning/deploy.safetensors")),
+            "recruit 应传行为克隆参考权重：{args:?}"
+        );
+        assert!(args.windows(2).any(|pair| pair == ["--kl-coef", "1"]));
+
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        assert!(args.windows(2).any(|pair| pair == ["--kl-coef", "1"]));
+        assert!(args.windows(2).any(|pair| pair[0] == "--reference-weights"
+            && pair[1].ends_with("behavior-cloning/deploy.safetensors")));
+
+        let mut disabled = meta;
+        disabled.params.kl_coef = 0.0;
+        let StageAction::Run(args) =
+            stage_action(&paths, &disabled, "recruit", Some(init), false).unwrap()
+        else {
+            panic!("recruit 应为进程阶段");
+        };
+        assert!(!args.iter().any(|arg| arg == "--kl-coef"));
+        assert!(!args.iter().any(|arg| arg == "--reference-weights"));
     }
 
     #[test]

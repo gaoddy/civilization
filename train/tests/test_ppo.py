@@ -461,3 +461,68 @@ def test_update_reports_python_timings_when_requested() -> None:
         value = timings.get(key)
         assert isinstance(value, float), f"{key} 缺失"
         assert value >= 0.0
+
+
+# ---------------------------------------------------------------------------
+# 参考策略 KL 正则：防止 PPO 把稀有但正确的动作类别压成零概率
+# ---------------------------------------------------------------------------
+
+
+def test_ppo_loss_kl_is_zero_for_identical_reference() -> None:
+    mx.random.seed(1)
+    model = _model()
+    batch = _batch([3, 2], kinds=[[0, 1, 2], [0, 0]])
+    loss, metrics = ppo_loss(
+        model,
+        batch,
+        PpoConfig(),
+        temperature=1.0,
+        reference=model,
+        kl_coef=0.5,
+    )
+    values = _eval_metrics(loss, metrics)
+    assert values["kl"] == pytest.approx(0.0, abs=1e-6)
+    assert math.isfinite(values["loss"])
+
+
+def test_ppo_loss_kl_is_positive_and_scales_the_loss() -> None:
+    mx.random.seed(1)
+    model = _model()
+    mx.random.seed(2)
+    reference = _model()
+    batch = _batch([3, 2], kinds=[[0, 1, 2], [0, 0]])
+    cfg = PpoConfig()
+    base_loss, base_metrics = ppo_loss(model, batch, cfg)
+    kl_loss, kl_metrics = ppo_loss(
+        model, batch, cfg, temperature=1.0, reference=reference, kl_coef=0.75
+    )
+    base = _eval_metrics(base_loss, base_metrics)
+    values = _eval_metrics(kl_loss, kl_metrics)
+    assert values["kl"] > 0.0
+    # 只有 KL 项改变标量损失：policy/value/entropy 与无参考时一致。
+    assert values["policy_loss"] == pytest.approx(base["policy_loss"], rel=1e-5)
+    assert values["value_loss"] == pytest.approx(base["value_loss"], rel=1e-5)
+    assert values["entropy"] == pytest.approx(base["entropy"], rel=1e-5)
+    assert values["loss"] == pytest.approx(base["loss"] + 0.75 * values["kl"], rel=1e-4)
+
+
+def test_update_accepts_reference_policy_and_kl_coef() -> None:
+    mx.random.seed(1)
+    model = _model()
+    mx.random.seed(2)
+    reference = _model()
+    cfg = PpoConfig(min_update_decisions=1, epochs=1, lr=1e-3)
+    optimizer = optim.AdamW(learning_rate=cfg.lr)
+    batch = _batch([3, 2], kinds=[[0, 1, 2], [0, 0]])
+    metrics = update(
+        model,
+        optimizer,
+        batch,
+        cfg,
+        0.01,
+        reference=reference,
+        kl_coef=0.1,
+    )
+    assert metrics["skipped"] is False
+    assert _as_float(metrics, "nan_count") == 0.0
+    assert all(np.isfinite(array).all() for array in _params(model))

@@ -276,3 +276,13 @@ def test_validate_hello_rejects_feature_width_not_42():
     hello["feature_dim"] = 41
     with pytest.raises(ValueError, match="feature_dim"):
         validate_hello(hello)
+
+
+def test_validate_hello_accepts_kl_coef_and_rejects_negative():
+    hello = _production_hello()
+    hello["kl_coef"] = 0.05
+    validate_hello(hello)
+
+    hello["kl_coef"] = -0.1
+    with pytest.raises(ValueError, match="kl_coef"):
+        validate_hello(hello)

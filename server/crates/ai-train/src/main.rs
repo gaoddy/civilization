@@ -39,8 +39,8 @@ fn main() {
     if let Err(message) = result {
         eprintln!("{message}");
         eprintln!(
-            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--resume] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--run-id <id>] [--parent-version <id>]
-      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--ablate-features on|off] [--shaping learned|rule|enhanced[,learned|rule|enhanced]...] [--hidden N] [--layers N] [--card-emb N] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--learners 3] [--anchor heuristic|weak|weights:<路径>]... [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--checkpoint <路径>]... [--resume] [--copy-best-to <路径>] [--decode greedy|sample|rerank|puct] [--sample-temperature F] [--compare-decode greedy|sample|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
+            "用法：ai-train board-pairs --out <路径> [--obs-out <路径>] [--games 2000] [--seed 0] [--resume] [--ablate-features on|off]\n      ai-train relations --out <路径> [--games 5000] [--seed 0] [--min-samples 20] [--min-partner-samples 5]\n      ai-train train-board-value [--pairs 路径] [--out-dir 目录] [--steps 20000] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>]\n      ai-train train-recruit [--config 配置] [--pairs 路径] [--board-value 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--eval-seeds 200] [--sample-threads 0] [--distribution 2000] [--holdout-ratio F] [--no-split] [--snapshot-every N] [--eval-every N] [--snapshot-eval-seeds N] [--combat-samples K] [--reward-shape binary|margin] [--hero-mode uniform|random] [--self-play-boards 路径] [--seed 0] [--resume] [--reward-mode value|combat] [--ablate-features on|off] [--lr F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--gamma F] [--lambda F] [--clip F] [--epochs N] [--value-clip F] [--min-update-decisions N] [--hidden N] [--layers N] [--card-emb N] [--reference-weights 路径] [--kl-coef F] [--run-id <id>] [--parent-version <id>]
+      ai-train self-play-boards [--weights 路径] [--out 路径] [--episodes 100] [--seed 0]\n      ai-train train-full-game [--config 配置] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--out-dir 目录] [--episodes 1000] [--batch-episodes 8] [--sample-threads 0] [--recruit-mix 0.3] [--distribution 200] [--seed 0] [--resume] [--run-id <id>] [--parent-version <id>] [--objective ppo|grpo] [--candidate-prune on|off] [--rearrange-dedupe on|off] [--heuristic-seats N] [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--ablate-features on|off] [--shaping learned|rule|enhanced[,learned|rule|enhanced]...] [--hidden N] [--layers N] [--card-emb N] [--reference-weights 路径] [--kl-coef F] [--lr F] [--clip F] [--entropy F] [--entropy-floor-ratio F] [--grad-clip F] [--min-update-decisions N] [--sample-temperature F] [--snapshot-every N] [--checkpoint-every N]\n      ai-train profile [--updates 20] [--out-dir 目录] [--log 路径] [--pairs 路径] [--board-value 权重路径] [--recruit 权重路径] [--batch-episodes 8] [--sample-threads 0] [--distribution 200] [--seed 0]\n      ai-train eval [--dir 目录] [--seeds 2000] [--learner-seats 8] [--learners 3] [--anchor heuristic|weak|weights:<路径>]... [--seat-strategy SEAT=STRATEGY[,STRATEGY...]]... [--checkpoint <路径>]... [--resume] [--copy-best-to <路径>] [--decode greedy|sample|rerank|puct] [--sample-temperature F] [--compare-decode greedy|sample|rerank|puct] [--ablate-features on|off] [--run-id <id>] [--parent-version <id>]\n      ai-train value-diagnostic [--dir 目录] [--seeds 200] [--learner-seats 8] [--anchor heuristic|weak|weights:<路径>]... [--threads 0] [--ablate-features on|off] [--out 路径]\n      ai-train baseline-export --out 目录\n      ai-train golden-export --out 目录\n      ai-train teacher-demos --out <路径> [--episodes 20] [--episode-offset 0] [--seed 0] [--ablate-features on|off]（写二进制 demos.bin）
       ai-train search-teacher --out <路径> --board-value <目录|文件> [--episodes 20] [--seed 0] [--beam 4] [--lookahead 2] [--samples 8] [--opponents 4] [--threads 0] [--shard-episodes 0] [--ablate-features on|off]（搜索教师，写二进制 demos.bin；--shard-episodes N 每 N 局落一片 demos-<n>.bin）\n      ai-train bench [--iters 10000]"
         );
         std::process::exit(2);
@@ -1082,6 +1082,8 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
     let mut hidden: Option<usize> = None;
     let mut layers: Option<usize> = None;
     let mut card_emb: Option<usize> = None;
+    let mut reference_weights: Option<PathBuf> = None;
+    let mut kl_coef: Option<f32> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -1299,6 +1301,14 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
                         .map_err(|_| format!("--card-emb 不是整数：{value}"))?,
                 );
             }
+            "--reference-weights" => reference_weights = Some(value.into()),
+            "--kl-coef" => {
+                kl_coef = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--kl-coef 不是小数：{value}"))?,
+                );
+            }
             "--ablate-features" => ablate = Some(parse_ablate_flag(flag, &value)?),
             other => return Err(format!("未知参数：{other}")),
         }
@@ -1402,6 +1412,10 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         // 缺省用配置值（配置缺省为真实战斗胜负）；`value` 只作对照。
         cfg.value_reward = matches!(mode, RewardMode::Value);
     }
+    cfg.reference_weights = reference_weights;
+    if let Some(value) = kl_coef {
+        cfg.kl_coef = value;
+    }
     let distribution = distribution.or(file_cfg.distribution).unwrap_or(2000);
     let eval_seed_count = eval_seed_count.or(file_cfg.eval_seeds).unwrap_or(200);
     let mut pool = distribution_boards(&pairs, distribution, cfg.seed);
@@ -1492,6 +1506,7 @@ fn train_recruit(args: &[String]) -> Result<(), String> {
         "hidden": cfg.model.hidden,
         "layers": cfg.model.layers,
         "card_emb": cfg.model.card_emb,
+        "kl_coef": cfg.kl_coef,
     });
     let manifest = serde_json::json!({
         "schema": DATA_SCHEMA_VERSION,
@@ -1791,6 +1806,8 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
     let mut sample_threads: Option<usize> = None;
     let mut resume = false;
     let mut detail_out: Option<PathBuf> = None;
+    let mut reference_weights: Option<PathBuf> = None;
+    let mut kl_coef: Option<f32> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -1961,6 +1978,14 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
                         .map_err(|error| format!("--shaping 无效：{error}"))?,
                 );
             }
+            "--reference-weights" => reference_weights = Some(value.into()),
+            "--kl-coef" => {
+                kl_coef = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--kl-coef 不是小数：{value}"))?,
+                );
+            }
             "--heuristic-seats" => {
                 heuristic_seats = value
                     .parse()
@@ -2040,6 +2065,8 @@ fn train_full_game(args: &[String]) -> Result<(), String> {
         heuristic_seats,
         shaping: shaping.unwrap_or_else(|| FullGameConfig::default().shaping),
         seat_strategies,
+        reference_weights,
+        kl_coef: kl_coef.unwrap_or(0.0),
         sample_threads: sample_threads.unwrap_or(0),
         lr_floor,
         entropy_final,

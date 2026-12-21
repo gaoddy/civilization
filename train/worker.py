@@ -86,6 +86,8 @@ CHECKPOINT_FILE = "checkpoint.safetensors"
 METRICS_FILE = "metrics.jsonl"
 #: 握手给出的初始权重文件名(可选)。
 INIT_WEIGHTS_FILE = "init.safetensors"
+#: KL 正则参考策略权重文件名;`hello.kl_coef > 0` 时由 Rust 写入。
+REFERENCE_WEIGHTS_FILE = "reference.safetensors"
 #: 缺省检查点频率(轮)。
 DEFAULT_CHECKPOINT_EVERY = 20
 
@@ -271,7 +273,15 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
         isinstance(epochs, bool) or not isinstance(epochs, int) or epochs <= 0
     ):
         raise ValueError(f"epochs 必须为正整数,实际为 {epochs!r}")
-    for key in ("clip", "value_clip", "lr", "entropy", "entropy_floor_ratio", "grad_clip"):
+    for key in (
+        "clip",
+        "value_clip",
+        "lr",
+        "entropy",
+        "entropy_floor_ratio",
+        "grad_clip",
+        "kl_coef",
+    ):
         value = hello.get(key)
         if value is None:
             continue
@@ -286,6 +296,47 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
         isinstance(decisions, bool) or not isinstance(decisions, int) or decisions <= 0
     ):
         raise ValueError(f"min_update_decisions 必须为正整数,实际为 {decisions!r}")
+
+
+def _kl_coef(hello: Mapping[str, Any]) -> float:
+    """读 `hello.kl_coef`;缺省 0 表示关闭参考策略 KL 正则。"""
+    value = hello.get("kl_coef")
+    if value is None:
+        return 0.0
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"kl_coef 必须是有限数值,实际为 {value!r}")
+    number = float(value)
+    if not math.isfinite(number) or number < 0.0:
+        raise ValueError(f"kl_coef 必须是非负有限数值,实际为 {value!r}")
+    return number
+
+
+def load_reference_model(hello: Mapping[str, Any], run_dir: Path) -> Policy:
+    """加载 KL 参考策略权重;结构必须与当前训练模型完全一致。"""
+    config = ModelConfig(
+        hidden=_int_field(hello, "hidden"),
+        layers=_int_field(hello, "layers"),
+        card_emb=_int_field(hello, "card_emb"),
+        obs_dim=_int_field(hello, "obs_dim"),
+        feature_dim=_int_field(hello, "feature_dim"),
+    )
+    mx.random.seed(0)
+    model = Policy(config)
+    model.card.emb = mx.zeros(
+        (_int_field(hello, "card_count"), config.card_emb), dtype=mx.float32
+    )
+    model.hero.emb = mx.zeros(
+        (_int_field(hello, "hero_count"), config.card_emb), dtype=mx.float32
+    )
+    model.skill.emb = mx.zeros(
+        (_int_field(hello, "skill_count"), config.card_emb), dtype=mx.float32
+    )
+    path = run_dir / REFERENCE_WEIGHTS_FILE
+    if not path.is_file():
+        raise ValueError(f"kl_coef > 0 但缺少参考策略权重 {path}")
+    load_safetensors(model, path)
+    _check_embedding_counts(model, hello)
+    return model
 
 
 def _ppo_config(hello: Mapping[str, Any]) -> PpoConfig:
@@ -696,6 +747,10 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
             metrics_path.unlink(missing_ok=True)
         model, optimizer, start_step, resume_episodes = init_model(hello, run_dir)
         _check_embedding_counts(model, hello)
+        kl_coef = _kl_coef(hello)
+        reference = (
+            load_reference_model(hello, run_dir) if kl_coef > 0.0 else None
+        )
         config = _ppo_config(hello)
         guard = EntropyGuard(alert_ratio=config.entropy_alert_ratio)
         initial_entropy = config.entropy
@@ -744,6 +799,8 @@ def run(run_dir: Path, socket_path: Path | None = None) -> int:
                 guard,
                 timings,
                 temperature,
+                reference=reference,
+                kl_coef=kl_coef,
             )
             save_weights(model, run_dir, hello, round_no)
             save_round_checkpoint(

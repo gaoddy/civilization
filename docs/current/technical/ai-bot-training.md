@@ -99,6 +99,7 @@ s11 各阶段实测：
 - **全座位采样**：同一局里由当前策略控制的座位（学习者 + 联盟抽到 `Current` 的座位）全部入 batch；每条座位轨迹独立算 GAE 与 λ-回报后并入本轮批次，整批统一归一化后一次 `train_step`。
 - **混训**：每批按 `recruit_mix` 选一种环境，整批同一环境。单座位构筑局每回合奖励是 `σ(己方估值) − σ(对手估值)`（落在 `[-1, 1]`），与八人完整对局的 `[0, 1]` 名次奖励同尺度。
 - **PFSP 联盟**：当前策略固定 50%，其余按对每个对手的历史胜率高斯加权（σ = 0.25、下限 5%），从快照池（容量 32）与锚点集合抽样；胜率按快照 id 记账，淘汰时清理。
+- **行为先验类别反 KL 正则**：单座位构筑与八人完整对局 PPO 可选在损失里加动作类别边际上的反 KL `KL(q_kind || p_kind)`（`--kl-coef`；只约束 16 类动作的边际分布、不约束同类候选排序；反向 KL 避免正向 KL 在稀有类别概率趋零时梯度消失）。参考权重路径由 `--reference-weights` 给出，训练入口写到 `run_dir/reference.safetensors`，握手 `Hello.kl_coef` 非零时 Python worker 加载它；`kl_coef = 0` 关闭。编排器 `RunParams.kl_coef` 默认 `1.0`，`recruit` 与 `full-game` 阶段都传行为克隆阶段 `deploy.safetensors` 作参考，防止 PPO 在单座位战斗奖励下把行为克隆学到的刷新 / 出售 / 升时代类别压成零概率。`manifest.json` 的 `kl_coef`（recruit 也可读 `config.kl_coef`）记录生效值。
 - **势函数塑形**：每个受控座位的训练奖励加 `γΦ(s') − Φ(s)`，终局塑形恒 0。`--shaping` 接受逗号分隔的势函数列表（`learned|rule|enhanced`，可重复），列表长度即默认 `current` 座位数，每个 `current` 座位固定用一个；内置默认 `enhanced,rule,learned`（3 个 `current` 座位）。没有按座位配置时每个默认 `current` 座位固定用第 `k` 个势函数，8 局里每个座位把每个势函数各用一遍；有显式 `--seat-strategy` 时未配置座位保持既有安排（1 个轮换 `current`），势函数列表不改变默认座位数。显式配置里为 `current` 的座位按座位号升序先取，默认 `current` 座位按轮换偏移取，联盟抽到当前策略的座位按座位号升序取，超过个数时循环。`enhanced`（增强规则型）：`Φ = 0.50·棋盘均值 + 0.15·手牌正价值均值 + 0.15·可购商店正价值均值 + 0.10·时代商店等级期望 − 0.10·闲置金币`，时代商店等级期望 = `config.shop_weights[era]` 对星级 1..=7 的加权平均 `/ 7`（升时代不重抽当前商店也会抬高该势，给「花金币换未来更高星级商店」一个即时正向势差），闲置金币 = `(gold/10) × (1 − clamp(手牌+商店, 0, 1))`，用于奖励刷新找效果牌与消耗闲置金币。`rule` 为棋盘槽价值均值，仅作对照；`learned` 取价值头读数再过 `tanh`，只用于消融对照（S14 消融里学习型 20 次更新内崩坏，优势 +0.41 后掉到 −3，规则型同期 +1.49）。各口径的 `Φ` 都落在 `[-1, 1]`，与终局名次奖励 `[0, 1]` 同量级。管理页启动表单的「势函数（shaping）」为多选芯片（默认三项全选），保存于 `run-meta.json` 的 `params.shaping`（数组；旧 run 的单个字符串仍可读）。训练产物 `manifest.json` 的 `shaping` 写生效列表，`coverage` 记录各策略与各势函数的座位局数与受控座位局数，训练结束时打印一行覆盖统计。`make train-full-game` 不传 `SHAPING` 时不带 `--shaping`，交给内置默认。
 - **GRPO 开关**：`--objective grpo` 用同一开局里当前策略控制的座位轨迹成组，优势取 `(回报 − 组均值) / 组标准差`，价值目标改蒙特卡洛回报；组内只有一条轨迹时退回 GAE。默认 `ppo`。
 - **并行采样确定性**：一批内每局由 `std::thread::scope` 分给 `min(可用核数, 本批局数)` 个 worker；联盟抽样与对手解析固定在主线程；每局随机流为 `seed ^ episode_index`，合并按局序。结果与线程数、调度顺序无关（`parallel_sampling_is_thread_count_invariant` 对比 1/4 线程逐位一致）。
@@ -181,6 +182,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `AI_FEATURES` | `train` | 训练相关 cargo feature |
 | `ABLATE_FEATURES` | 空（关） | `on` 时把新增特征整组置零，贯穿数据/演示/训练/评测 |
 | `SHAPING` | 空（内置默认 `enhanced,rule,learned`） | 势函数列表，逗号分隔；几种就开几个 `current` 座位各用一个：`enhanced`（增强规则型）/ `rule` / `learned` |
+| `REFERENCE_WEIGHTS` / `KL_COEF` | 空 / 空（关闭） | 手工阶段命令可选的行为克隆参考权重与 KL 系数；编排器自动传行为克隆产物，默认系数 1.0 |
 | `MAX_REARRANGE` | `5` | 完整对局训练采样的站位预算（构筑阶段固定用默认值） |
 | `HEURISTIC_SEATS` | `1` | 把 N 个非 `current` 座位固定为启发式；默认保留 1 个外部锚点防止自博弈整体漂移，设 `0` 可关闭 |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |

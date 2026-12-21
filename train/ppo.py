@@ -278,13 +278,90 @@ def _evaluate(
     )
 
 
-def ppo_loss(
-    model: Policy, batch: PpoBatch, cfg: PpoConfig, temperature: float = 1.0
-) -> tuple[mx.array, dict[str, mx.array]]:
-    """PPO 损失：策略裁剪 + 价值裁剪 + 熵奖励。
+def _reference_kl(
+    model: Policy,
+    reference: Policy,
+    batch: PpoBatch,
+    temperature: float = 1.0,
+) -> mx.array:
+    """参考策略到当前策略的动作类别反 KL: KL(q_kind || p_kind).
 
-    优势在每次调用内按整批归一化一次(Task 8/9 应写入原始优势)。
-    返回标量损失与可 eval 的指标张量。
+    在 16 个动作类别上取边际分布, 对当前策略求导. 只约束动作类别分布而不约束
+    同类候选的排序, 让 PPO 仍可改进选牌与出牌细节. 用反 KL(参考 -> 当前)而不是
+    正向 KL(当前 -> 参考): 正向 KL 在参考有概率的稀有动作被压成零时梯度趋零,
+    阻止不了类别灭绝; 反 KL 对参考有概率的类别施加正比于参考概率的回拉梯度.
+    没有候选的决策不计入均值.
+    """
+    from train.model import ACTION_KIND_SLOTS
+
+    counts = np.diff(np.asarray(batch.offsets, dtype=np.int64))
+    active = int(np.count_nonzero(counts > 0))
+    if active == 0:
+        return mx.array(0.0, dtype=mx.float32)
+    slot_ids = mx.arange(ACTION_KIND_SLOTS, dtype=mx.int32)
+    total = mx.array(0.0, dtype=mx.float32)
+    for raw_count in np.unique(counts):
+        count = int(raw_count)
+        if count <= 0:
+            continue
+        rows = np.nonzero(counts == count)[0]
+        idx = mx.array(rows, dtype=mx.int32)
+        obs_b = mx.take(batch.obs, idx, axis=0)
+        features_b = mx.take(batch.features, idx, axis=0)[:, :count, :]
+        cards_b = mx.take(batch.cards, idx, axis=0)[:, :count].astype(mx.int32)
+        heroes_b = mx.take(batch.heroes, idx, axis=0)[:, :count].astype(mx.int32)
+        skills_b = mx.take(batch.skills, idx, axis=0)[:, :count].astype(mx.int32)
+        targets_b = mx.take(batch.targets, idx, axis=0)[:, :count].astype(mx.int32)
+        kinds_b = mx.take(batch.kinds, idx, axis=0)[:, :count].astype(mx.int32)
+        logp = model.bucket_logits(
+            obs_b,
+            features_b,
+            cards_b,
+            heroes_b,
+            skills_b,
+            targets_b,
+            kinds_b,
+            temperature,
+        )
+        ref_logp = reference.bucket_logits(
+            obs_b,
+            features_b,
+            cards_b,
+            heroes_b,
+            skills_b,
+            targets_b,
+            kinds_b,
+            temperature,
+        )
+        onehot = (kinds_b[:, :, None] == slot_ids[None, None, :]).astype(
+            mx.float32
+        )
+        p_kind = mx.sum(mx.exp(logp)[:, :, None] * onehot, axis=1)
+        q_kind = mx.stop_gradient(
+            mx.sum(mx.exp(ref_logp)[:, :, None] * onehot, axis=1)
+        )
+        safe_p = mx.maximum(p_kind, 1e-12)
+        safe_q = mx.maximum(q_kind, 1e-12)
+        terms = q_kind * (mx.log(safe_q) - mx.log(safe_p))
+        total = total + mx.sum(terms)
+    return total / float(active)
+
+
+def ppo_loss(
+    model: Policy,
+    batch: PpoBatch,
+    cfg: PpoConfig,
+    temperature: float = 1.0,
+    reference: Policy | None = None,
+    kl_coef: float = 0.0,
+) -> tuple[mx.array, dict[str, mx.array]]:
+    """PPO 损失：策略裁剪 + 价值裁剪 + 熵奖励 + 可选参考策略 KL.
+
+    优势在每次调用内按整批归一化一次(Task 8/9 应写入原始优势).
+    `kl_coef > 0` 且 `reference` 非空时在损失里加上动作类别边际上的反 KL
+    KL(q_kind || p_kind), 约束当前策略不要把参考策略有概率的稀有动作类别
+    (例如刷新 / 出售 / 升时代)压成零概率, 同时不限制同类候选的排序.
+    返回标量损失与可 eval 的指标张量.
     """
     _validate(batch)
     decisions = int(batch.obs.shape[0])
@@ -296,6 +373,7 @@ def ppo_loss(
             "value_loss": zero,
             "entropy": zero,
             "clip_fraction": zero,
+            "kl": zero,
         }
     advantages = mx.array(
         normalise_advantages(np.asarray(batch.advantages, dtype=np.float64)),
@@ -324,21 +402,35 @@ def ppo_loss(
 
     entropy_mean = mx.mean(entropies)
     clip_fraction = mx.mean((mx.abs(ratio - 1.0) > cfg.clip).astype(mx.float32))
-    loss = policy_loss + VALUE_COEF * value_loss - cfg.entropy * entropy_mean
+    kl = mx.array(0.0, dtype=mx.float32)
+    if kl_coef > 0.0 and reference is not None:
+        kl = _reference_kl(model, reference, batch, temperature)
+    loss = (
+        policy_loss
+        + VALUE_COEF * value_loss
+        - cfg.entropy * entropy_mean
+        + kl_coef * kl
+    )
     return loss, {
         "loss": loss,
         "policy_loss": policy_loss,
         "value_loss": value_loss,
         "entropy": entropy_mean,
         "clip_fraction": clip_fraction,
+        "kl": kl,
     }
 
 
 def _loss_only(
-    model: Policy, batch: PpoBatch, cfg: PpoConfig, temperature: float = 1.0
+    model: Policy,
+    batch: PpoBatch,
+    cfg: PpoConfig,
+    temperature: float = 1.0,
+    reference: Policy | None = None,
+    kl_coef: float = 0.0,
 ) -> mx.array:
     """`value_and_grad` 的标量目标。"""
-    loss, _ = ppo_loss(model, batch, cfg, temperature)
+    loss, _ = ppo_loss(model, batch, cfg, temperature, reference, kl_coef)
     return loss
 
 
@@ -433,6 +525,8 @@ def update(
     guard: EntropyGuard | None = None,
     timings: dict[str, float] | None = None,
     temperature: float = 1.0,
+    reference: Policy | None = None,
+    kl_coef: float = 0.0,
 ) -> UpdateResult:
     """跑 `cfg.epochs` 次 PPO 更新并返回指标(R14、R17-R19、R21)。
 
@@ -488,11 +582,14 @@ def update(
     if timings is not None:
         # 独立前向：只评估 loss 图,不含反传;MLX 惰性求值,必须 eval 后读钟。
         started = time.perf_counter()
-        probe_loss, _ = ppo_loss(model, batch, effective, temperature)
+        probe_loss, _ = ppo_loss(
+            model, batch, effective, temperature, reference, kl_coef
+        )
         mx.eval(probe_loss)
         timings["python_forward_us"] += (time.perf_counter() - started) * 1e6
     loss_and_grad = value_and_grad(
-        model, lambda m, b, c: _loss_only(m, b, c, temperature)
+        model,
+        lambda m, b, c: _loss_only(m, b, c, temperature, reference, kl_coef),
     )
     grad_norm = 0.0
     grad_norm_after = 0.0
@@ -563,7 +660,9 @@ def update(
         if timings is not None:
             timings["python_optimizer_us"] += (time.perf_counter() - optimizer_started) * 1e6
 
-    final_loss, metrics = ppo_loss(model, batch, effective, temperature)
+    final_loss, metrics = ppo_loss(
+        model, batch, effective, temperature, reference, kl_coef
+    )
     mx.eval(final_loss, *metrics.values())
     entropy_value = _scalar(metrics["entropy"])
     monitor.observe(entropy_value)

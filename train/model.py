@@ -450,6 +450,7 @@ class Policy(Module):
         skills: mx.array,
         targets: mx.array,
         kinds: mx.array,
+        temperature: float = 1.0,
     ) -> mx.array:
         """同一候选数的一批决策, 返回每行全部候选的 log 概率 `[B, c]`。
 
@@ -469,7 +470,15 @@ class Policy(Module):
         heroes = _resolve_heroes_batched(obs, heroes)
         hero_rows = np.all(kinds_np == PICK_HERO_KIND, axis=1)
         logp_all, _ = self._score_bucket(
-            trunk, features, cards, heroes, skills, targets, kinds, hero_rows
+            trunk,
+            features,
+            cards,
+            heroes,
+            skills,
+            targets,
+            kinds,
+            hero_rows,
+            temperature,
         )
         return logp_all
 

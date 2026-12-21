@@ -181,6 +181,10 @@ pub struct FullGameConfig {
     pub heuristic_seats: usize,
     /// 按座位覆盖对手策略；未配置的座位沿用 `heuristic_seats` + 联盟 PFSP 的默认安排。
     pub seat_strategies: SeatStrategyConfig,
+    /// KL 正则参考策略权重路径；`kl_coef > 0` 时必填。
+    pub reference_weights: Option<PathBuf>,
+    /// 相对参考策略的行为 KL 惩罚系数；`0` 表示关闭。
+    pub kl_coef: f32,
     /// 逐局明细输出路径；`Some` 时主线程按局序追加 `train-games.jsonl`。
     pub detail_out: Option<PathBuf>,
     /// 写入逐局明细的 run 标识。
@@ -222,6 +226,8 @@ impl Default for FullGameConfig {
             worker_checkpoint_every: None,
             heuristic_seats: 1,
             seat_strategies: SeatStrategyConfig::default(),
+            reference_weights: None,
+            kl_coef: 0.0,
             detail_out: None,
             detail_run_id: String::new(),
         }
@@ -2092,6 +2098,7 @@ fn hello_for(cfg: &FullGameConfig, catalog: &Catalog, index: &CardIndex) -> Hell
         entropy_floor_ratio: Some(cfg.ppo.entropy_floor_ratio),
         grad_clip: Some(cfg.ppo.grad_clip),
         min_update_decisions: Some(cfg.ppo.min_update_decisions),
+        kl_coef: (cfg.kl_coef > 0.0).then_some(cfg.kl_coef),
         ..Hello::default()
     }
 }
@@ -2226,6 +2233,21 @@ pub fn train_full_game(
         None
     };
 
+    if !cfg.kl_coef.is_finite() || cfg.kl_coef < 0.0 {
+        return Err(FullGameError::Plan(format!(
+            "kl_coef 必须为非负有限数：{}",
+            cfg.kl_coef
+        )));
+    }
+    if cfg.kl_coef > 0.0 {
+        let reference_path = cfg.reference_weights.as_ref().ok_or_else(|| {
+            FullGameError::Plan("开启 kl_coef 需要提供参考策略权重路径".to_string())
+        })?;
+        let reference = Weights::load(reference_path)?;
+        std::fs::create_dir_all(run_dir)
+            .map_err(|error| FullGameError::Io(format!("创建运行目录失败：{error}")))?;
+        reference.save(&run_dir.join(crate::trainer::REFERENCE_FILE))?;
+    }
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
     let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;

@@ -479,6 +479,10 @@ pub struct Hello {
     /// 一次更新的最小决策数；不足时跳过参数更新（R19）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_update_decisions: Option<usize>,
+    /// 行为克隆参考策略的 KL 系数；`Some(> 0)` 时 worker 读取
+    /// `run_dir/reference.safetensors` 并在 PPO 损失里加 KL 正则。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kl_coef: Option<f32>,
 }
 
 impl Default for Hello {
@@ -508,6 +512,7 @@ impl Default for Hello {
             entropy_floor_ratio: None,
             grad_clip: None,
             min_update_decisions: None,
+            kl_coef: None,
         }
     }
 }
@@ -579,12 +584,20 @@ impl Hello {
             ("value_clip", self.value_clip),
             ("lr", self.lr),
             ("entropy", self.entropy),
+            ("kl_coef", self.kl_coef),
         ] {
             if let Some(value) = value
                 && !value.is_finite()
             {
                 return Err(BridgeError::Protocol(format!("hello {field} 必须是有限值")));
             }
+        }
+        if let Some(value) = self.kl_coef
+            && value < 0.0
+        {
+            return Err(BridgeError::Protocol(format!(
+                "hello kl_coef 必须为非负数：{value}"
+            )));
         }
         check_exact("layout.obs_dim", layout.obs_dim, self.obs_dim)?;
         check_exact("layout.feature_dim", layout.feature_dim, self.feature_dim)?;

@@ -255,6 +255,12 @@ pub struct RunParams {
     /// 数组只表达集合，执行顺序固定按 `STAGE_KEYS`；执行与复用互斥。
     #[serde(default = "default_stages", skip_serializing_if = "Option::is_none")]
     pub stages: Option<Vec<String>>,
+    /// 单座位构筑与八人完整对局 PPO 相对行为克隆参考策略的 KL 惩罚系数。
+    ///
+    /// `0` 关闭；参考策略固定为行为克隆阶段产物，用于防止 PPO 把行为克隆学到的
+    /// 经济动作（刷新 / 出售 / 升时代）压成零概率。
+    #[serde(default = "default_kl_coef")]
+    pub kl_coef: f32,
 }
 
 impl RunParams {
@@ -323,6 +329,9 @@ fn default_anchors() -> Vec<String> {
 fn default_snapshot_eval_seeds() -> u32 {
     300
 }
+fn default_kl_coef() -> f32 {
+    1.0
+}
 /// 默认势函数列表：与 `ai-train` 内置默认一致，每个 `current` 座位各用一个。
 fn default_shapings() -> Vec<Shaping> {
     vec![Shaping::Enhanced, Shaping::Rule, Shaping::Learned]
@@ -386,6 +395,7 @@ impl Default for RunParams {
             reuse: ReuseParams::default(),
             shaping: default_shapings(),
             stages: default_stages(),
+            kl_coef: default_kl_coef(),
         }
     }
 }

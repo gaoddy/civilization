@@ -38,6 +38,9 @@ pub const BATCH_CANDIDATES: usize = 256;
 /// Python worker 的初始权重文件名；布局与推理权重一致。
 pub const INIT_FILE: &str = "init.safetensors";
 
+/// KL 正则参考策略的权重文件名；开启 `kl_coef` 时由训练入口写入。
+pub const REFERENCE_FILE: &str = "reference.safetensors";
+
 /// 生产批次布局。
 pub fn production_layout() -> Layout {
     Layout::production(BATCH_DECISIONS, BATCH_CANDIDATES)

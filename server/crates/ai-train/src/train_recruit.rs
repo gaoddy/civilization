@@ -5,7 +5,7 @@
 //! 奖励由 `RecruitEnv` 给出（棋盘估值的棋盘强度差或战斗结果）。
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -79,6 +79,10 @@ pub struct RecruitConfig {
     pub reward_shape: RewardShape,
     /// 英雄抽样口径。
     pub hero_mode: HeroMode,
+    /// KL 正则参考策略权重路径；`kl_coef > 0` 时必填。
+    pub reference_weights: Option<PathBuf>,
+    /// 相对参考策略的行为 KL 惩罚系数；`0` 表示关闭。
+    pub kl_coef: f32,
 }
 
 impl Default for RecruitConfig {
@@ -106,6 +110,8 @@ impl Default for RecruitConfig {
             combat_samples: 1,
             reward_shape: RewardShape::Binary,
             hero_mode: HeroMode::Uniform,
+            reference_weights: None,
+            kl_coef: 0.0,
         }
     }
 }
@@ -629,6 +635,7 @@ fn hello_for(cfg: &RecruitConfig, catalog: &Catalog, index: &CardIndex) -> Hello
         lr: Some(cfg.ppo.lr),
         entropy: Some(cfg.ppo.entropy),
         min_update_decisions: Some(cfg.ppo.min_update_decisions),
+        kl_coef: (cfg.kl_coef > 0.0).then_some(cfg.kl_coef),
         ..Hello::default()
     }
 }
@@ -721,6 +728,21 @@ pub fn train_recruit(
         None
     };
 
+    if !cfg.kl_coef.is_finite() || cfg.kl_coef < 0.0 {
+        return Err(RecruitError::NoData(format!(
+            "kl_coef 必须为非负有限数：{}",
+            cfg.kl_coef
+        )));
+    }
+    if cfg.kl_coef > 0.0 {
+        let reference_path = cfg.reference_weights.as_ref().ok_or_else(|| {
+            RecruitError::NoData("开启 kl_coef 需要提供参考策略权重路径".to_string())
+        })?;
+        let reference = Weights::load(reference_path)?;
+        std::fs::create_dir_all(run_dir)
+            .map_err(|error| RecruitError::NoData(format!("创建运行目录失败：{error}")))?;
+        reference.save(&run_dir.join(crate::trainer::REFERENCE_FILE))?;
+    }
     let hello = hello_for(cfg, catalog, &index);
     let layout = production_layout();
     let mut trainer = Trainer::start(python, run_dir, &hello, &weights, layout, cfg.resume)?;
