@@ -69,6 +69,7 @@ fn params() -> RunParams {
         shaping: vec![train_orchestrator::model::Shaping::default()],
         stages: Some(train_orchestrator::model::all_stages()),
         kl_coef: 0.0,
+        build_guide: None,
     }
 }
 

@@ -464,11 +464,11 @@ def test_update_reports_python_timings_when_requested() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 参考策略 KL 正则：防止 PPO 把稀有但正确的动作类别压成零概率
+# 参考策略经济动作类别下限：防止 PPO 把稀有但正确的动作类别压成零概率
 # ---------------------------------------------------------------------------
 
 
-def test_ppo_loss_kl_is_zero_for_identical_reference() -> None:
+def test_kind_floor_is_zero_for_identical_reference() -> None:
     mx.random.seed(1)
     model = _model()
     batch = _batch([3, 2], kinds=[[0, 1, 2], [0, 0]])
@@ -481,29 +481,58 @@ def test_ppo_loss_kl_is_zero_for_identical_reference() -> None:
         kl_coef=0.5,
     )
     values = _eval_metrics(loss, metrics)
-    assert values["kl"] == pytest.approx(0.0, abs=1e-6)
-    assert math.isfinite(values["loss"])
+    assert values["kind_floor"] == pytest.approx(0.0, abs=1e-6)
+    assert values["loss"] == pytest.approx(
+        values["policy_loss"] + 0.5 * values["value_loss"] - 0.01 * values["entropy"],
+        rel=1e-4,
+    )
 
 
-def test_ppo_loss_kl_is_positive_and_scales_the_loss() -> None:
+def test_kind_floor_is_positive_and_scales_the_loss() -> None:
+    model = _model()
+    reference = _model()
+    # 固定类别头: 当前策略把升时代(类别 3)压低, 参考策略偏好它.
+    model.kind.weight = mx.zeros_like(model.kind.weight)
+    model.kind.bias = mx.array([10.0, 10.0, 10.0, -10.0] + [0.0] * 12, dtype=mx.float32)
+    reference.kind.weight = mx.zeros_like(reference.kind.weight)
+    reference.kind.bias = mx.array(
+        [0.0, 0.0, 0.0, 10.0] + [0.0] * 12, dtype=mx.float32
+    )
+    mx.eval(model.parameters(), reference.parameters())
+    batch = _batch([3, 2], kinds=[[0, 1, 3], [0, 0]])
+    cfg = PpoConfig()
+    base_loss, base_metrics = ppo_loss(model, batch, cfg)
+    floor_loss, floor_metrics = ppo_loss(
+        model, batch, cfg, temperature=1.0, reference=reference, kl_coef=0.75
+    )
+    base = _eval_metrics(base_loss, base_metrics)
+    values = _eval_metrics(floor_loss, floor_metrics)
+    assert values["kind_floor"] > 0.0
+    # 只有下限项改变标量损失：policy/value/entropy 与无参考时一致。
+    assert values["policy_loss"] == pytest.approx(base["policy_loss"], rel=1e-5)
+    assert values["value_loss"] == pytest.approx(base["value_loss"], rel=1e-5)
+    assert values["entropy"] == pytest.approx(base["entropy"], rel=1e-5)
+    assert values["loss"] == pytest.approx(
+        base["loss"] + 0.75 * values["kind_floor"], rel=1e-4
+    )
+
+
+def test_kind_floor_ignores_non_economy_kinds() -> None:
     mx.random.seed(1)
     model = _model()
     mx.random.seed(2)
     reference = _model()
-    batch = _batch([3, 2], kinds=[[0, 1, 2], [0, 0]])
-    cfg = PpoConfig()
-    base_loss, base_metrics = ppo_loss(model, batch, cfg)
-    kl_loss, kl_metrics = ppo_loss(
-        model, batch, cfg, temperature=1.0, reference=reference, kl_coef=0.75
+    batch = _batch([3, 2], kinds=[[0, 0, 0], [0, 4]])
+    loss, metrics = ppo_loss(
+        model,
+        batch,
+        PpoConfig(),
+        temperature=1.0,
+        reference=reference,
+        kl_coef=0.5,
     )
-    base = _eval_metrics(base_loss, base_metrics)
-    values = _eval_metrics(kl_loss, kl_metrics)
-    assert values["kl"] > 0.0
-    # 只有 KL 项改变标量损失：policy/value/entropy 与无参考时一致。
-    assert values["policy_loss"] == pytest.approx(base["policy_loss"], rel=1e-5)
-    assert values["value_loss"] == pytest.approx(base["value_loss"], rel=1e-5)
-    assert values["entropy"] == pytest.approx(base["entropy"], rel=1e-5)
-    assert values["loss"] == pytest.approx(base["loss"] + 0.75 * values["kl"], rel=1e-4)
+    values = _eval_metrics(loss, metrics)
+    assert values["kind_floor"] == pytest.approx(0.0, abs=1e-6)
 
 
 def test_update_accepts_reference_policy_and_kl_coef() -> None:
@@ -525,4 +554,5 @@ def test_update_accepts_reference_policy_and_kl_coef() -> None:
     )
     assert metrics["skipped"] is False
     assert _as_float(metrics, "nan_count") == 0.0
+    assert _as_float(metrics, "kind_floor") >= 0.0
     assert all(np.isfinite(array).all() for array in _params(model))

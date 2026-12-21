@@ -278,18 +278,30 @@ def _evaluate(
     )
 
 
-def _reference_kl(
+#: 需要保底的经济动作类别编号(`ai_core::Action::kind_index`): 出售 / 刷新 / 升时代.
+ECONOMY_KINDS: tuple[int, ...] = (1, 2, 3)
+#: 类别下限相对参考概率的比例: 当前类别概率低于参考概率的该比例时才施加惩罚.
+KIND_FLOOR_RATIO = 0.05
+#: 类别绝对下限: 参考概率较高时至少保留的类别概率 (不超过参考概率本身).
+KIND_FLOOR_ABS = 0.005
+
+
+def _reference_kind_floor(
     model: Policy,
     reference: Policy,
     batch: PpoBatch,
     temperature: float = 1.0,
 ) -> mx.array:
-    """参考策略到当前策略的动作类别反 KL: KL(q_kind || p_kind).
+    """行为先验的经济动作类别下限惩罚(铰链式, 只压低到下限之前生效).
 
-    在 16 个动作类别上取边际分布, 对当前策略求导. 只约束动作类别分布而不约束
-    同类候选的排序, 让 PPO 仍可改进选牌与出牌细节. 用反 KL(参考 -> 当前)而不是
-    正向 KL(当前 -> 参考): 正向 KL 在参考有概率的稀有动作被压成零时梯度趋零,
-    阻止不了类别灭绝; 反 KL 对参考有概率的类别施加正比于参考概率的回拉梯度.
+    对每个决策取经济动作类别的边际概率 `p_kind` 与参考策略的 `q_kind`, 下限
+    `floor = min(q_kind, max(KIND_FLOOR_ABS, KIND_FLOOR_RATIO * q_kind))`: 参考
+    有概率时至少保留到该下限, 但不超过参考自身概率, 保证参考与当前一致时惩罚
+    为 0. 只在 `p_kind < floor` 时施加
+    `(q_kind + KIND_FLOOR_ABS) * log(floor / p_kind)`. 相比全 16 类反 KL:
+    - 只约束出售 / 刷新 / 升时代, 不限制买牌、出牌、结束回合等主策略类别;
+    - 类别概率高于下限时梯度为 0, 不再持续把策略拉向行为克隆分布;
+    - 概率趋零时对数项仍提供梯度, 阻止类别灭绝.
     没有候选的决策不计入均值.
     """
     from train.model import ACTION_KIND_SLOTS
@@ -299,6 +311,7 @@ def _reference_kl(
     if active == 0:
         return mx.array(0.0, dtype=mx.float32)
     slot_ids = mx.arange(ACTION_KIND_SLOTS, dtype=mx.int32)
+    selected = mx.array(ECONOMY_KINDS, dtype=mx.int32)
     total = mx.array(0.0, dtype=mx.float32)
     for raw_count in np.unique(counts):
         count = int(raw_count)
@@ -333,17 +346,24 @@ def _reference_kl(
             kinds_b,
             temperature,
         )
-        onehot = (kinds_b[:, :, None] == slot_ids[None, None, :]).astype(
-            mx.float32
-        )
-        p_kind = mx.sum(mx.exp(logp)[:, :, None] * onehot, axis=1)
-        q_kind = mx.stop_gradient(
+        onehot = (
+            kinds_b[:, :, None] == slot_ids[None, None, :]
+        ).astype(mx.float32)
+        p_all = mx.sum(mx.exp(logp)[:, :, None] * onehot, axis=1)
+        q_all = mx.stop_gradient(
             mx.sum(mx.exp(ref_logp)[:, :, None] * onehot, axis=1)
         )
-        safe_p = mx.maximum(p_kind, 1e-12)
-        safe_q = mx.maximum(q_kind, 1e-12)
-        terms = q_kind * (mx.log(safe_q) - mx.log(safe_p))
-        total = total + mx.sum(terms)
+        p_kind = mx.take(p_all, selected, axis=1)
+        q_kind = mx.take(q_all, selected, axis=1)
+        floor = mx.minimum(
+            q_kind,
+            mx.maximum(KIND_FLOOR_RATIO * q_kind, KIND_FLOOR_ABS),
+        )
+        deficit = mx.maximum(
+            mx.log(mx.maximum(floor, 1e-12)) - mx.log(mx.maximum(p_kind, 1e-12)),
+            0.0,
+        )
+        total = total + mx.sum((q_kind + KIND_FLOOR_ABS) * deficit)
     return total / float(active)
 
 
@@ -355,13 +375,13 @@ def ppo_loss(
     reference: Policy | None = None,
     kl_coef: float = 0.0,
 ) -> tuple[mx.array, dict[str, mx.array]]:
-    """PPO 损失：策略裁剪 + 价值裁剪 + 熵奖励 + 可选参考策略 KL.
+    """PPO 损失：策略裁剪 + 价值裁剪 + 熵奖励 + 可选参考策略经济动作类别下限.
 
     优势在每次调用内按整批归一化一次(Task 8/9 应写入原始优势).
-    `kl_coef > 0` 且 `reference` 非空时在损失里加上动作类别边际上的反 KL
-    KL(q_kind || p_kind), 约束当前策略不要把参考策略有概率的稀有动作类别
-    (例如刷新 / 出售 / 升时代)压成零概率, 同时不限制同类候选的排序.
-    返回标量损失与可 eval 的指标张量.
+    `kl_coef > 0` 且 `reference` 非空时在损失里加上经济动作类别的铰链式下限
+    惩罚 `kind_floor`: 当前出售/刷新/升时代类别的边际概率低于参考策略对应
+    概率的 `KIND_FLOOR_RATIO` 倍时才生效, 阻止类别灭绝且不强迫类别分布与
+    行为克隆一致. 返回标量损失与可 eval 的指标张量.
     """
     _validate(batch)
     decisions = int(batch.obs.shape[0])
@@ -373,7 +393,7 @@ def ppo_loss(
             "value_loss": zero,
             "entropy": zero,
             "clip_fraction": zero,
-            "kl": zero,
+            "kind_floor": zero,
         }
     advantages = mx.array(
         normalise_advantages(np.asarray(batch.advantages, dtype=np.float64)),
@@ -402,14 +422,14 @@ def ppo_loss(
 
     entropy_mean = mx.mean(entropies)
     clip_fraction = mx.mean((mx.abs(ratio - 1.0) > cfg.clip).astype(mx.float32))
-    kl = mx.array(0.0, dtype=mx.float32)
+    kind_floor = mx.array(0.0, dtype=mx.float32)
     if kl_coef > 0.0 and reference is not None:
-        kl = _reference_kl(model, reference, batch, temperature)
+        kind_floor = _reference_kind_floor(model, reference, batch, temperature)
     loss = (
         policy_loss
         + VALUE_COEF * value_loss
         - cfg.entropy * entropy_mean
-        + kl_coef * kl
+        + kl_coef * kind_floor
     )
     return loss, {
         "loss": loss,
@@ -417,7 +437,7 @@ def ppo_loss(
         "value_loss": value_loss,
         "entropy": entropy_mean,
         "clip_fraction": clip_fraction,
-        "kl": kl,
+        "kind_floor": kind_floor,
     }
 
 
@@ -495,6 +515,7 @@ def _update_result(
     entropy_target: float,
     entropy_coef: float,
     guard: EntropyGuard,
+    kind_floor: float | None = None,
 ) -> UpdateResult:
     """组装 `update` 的返回指标;统一键集合与 JSON 安全约定。"""
     return {
@@ -511,6 +532,7 @@ def _update_result(
         "entropy": entropy,
         "entropy_target": entropy_target,
         "entropy_coef": entropy_coef,
+        "kind_floor": kind_floor,
         "entropy_low_streak": float(guard.low_streak),
         "entropy_alarm": guard.alarm,
     }
@@ -681,4 +703,5 @@ def update(
         entropy_target=target,
         entropy_coef=target,
         guard=monitor,
+        kind_floor=_finite_or_none(_scalar(metrics["kind_floor"])),
     )

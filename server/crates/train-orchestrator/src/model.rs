@@ -107,6 +107,8 @@ pub enum Shaping {
     Enhanced,
     /// 学习型：棋盘估值价值头；用于消融对照。
     Learned,
+    /// 构筑指引型：棋盘与最强组合核心随从的匹配度（按随从等级衡量时代就绪度）。
+    Guide,
 }
 
 impl Shaping {
@@ -115,6 +117,7 @@ impl Shaping {
             "rule" => Some(Self::Rule),
             "enhanced" => Some(Self::Enhanced),
             "learned" => Some(Self::Learned),
+            "guide" => Some(Self::Guide),
             _ => None,
         }
     }
@@ -124,6 +127,7 @@ impl Shaping {
             Self::Rule => "rule",
             Self::Enhanced => "enhanced",
             Self::Learned => "learned",
+            Self::Guide => "guide",
         }
     }
 
@@ -132,6 +136,7 @@ impl Shaping {
             Self::Rule => "规则型",
             Self::Enhanced => "增强规则型",
             Self::Learned => "学习型",
+            Self::Guide => "构筑指引型",
         }
     }
 }
@@ -255,12 +260,16 @@ pub struct RunParams {
     /// 数组只表达集合，执行顺序固定按 `STAGE_KEYS`；执行与复用互斥。
     #[serde(default = "default_stages", skip_serializing_if = "Option::is_none")]
     pub stages: Option<Vec<String>>,
-    /// 单座位构筑与八人完整对局 PPO 相对行为克隆参考策略的 KL 惩罚系数。
+    /// 八人完整对局 PPO 相对行为克隆参考策略的经济动作类别下限惩罚系数。
     ///
-    /// `0` 关闭；参考策略固定为行为克隆阶段产物，用于防止 PPO 把行为克隆学到的
-    /// 经济动作（刷新 / 出售 / 升时代）压成零概率。
+    /// `0` 关闭；参考策略固定为行为克隆阶段产物，只约束出售 / 刷新 / 升时代
+    /// 类别概率不低于参考概率的固定比例，防止类别灭绝而不强迫分布对齐。
     #[serde(default = "default_kl_coef")]
     pub kl_coef: f32,
+    /// 构筑指引 JSON 路径（仓库根相对或绝对）；`full-game` 的 `shaping` 含
+    /// `guide` 时必填，由 `python -m train.build_guide` 从逐局明细生成。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build_guide: Option<String>,
 }
 
 impl RunParams {
@@ -330,7 +339,7 @@ fn default_snapshot_eval_seeds() -> u32 {
     300
 }
 fn default_kl_coef() -> f32 {
-    1.0
+    0.03
 }
 /// 默认势函数列表：与 `ai-train` 内置默认一致，每个 `current` 座位各用一个。
 fn default_shapings() -> Vec<Shaping> {
@@ -396,6 +405,7 @@ impl Default for RunParams {
             shaping: default_shapings(),
             stages: default_stages(),
             kl_coef: default_kl_coef(),
+            build_guide: None,
         }
     }
 }

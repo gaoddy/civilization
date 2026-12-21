@@ -86,7 +86,7 @@ CHECKPOINT_FILE = "checkpoint.safetensors"
 METRICS_FILE = "metrics.jsonl"
 #: 握手给出的初始权重文件名(可选)。
 INIT_WEIGHTS_FILE = "init.safetensors"
-#: KL 正则参考策略权重文件名;`hello.kl_coef > 0` 时由 Rust 写入。
+#: 经济动作类别下限参考策略权重文件名;`hello.kl_coef > 0` 时由 Rust 写入。
 REFERENCE_WEIGHTS_FILE = "reference.safetensors"
 #: 缺省检查点频率(轮)。
 DEFAULT_CHECKPOINT_EVERY = 20
@@ -299,7 +299,7 @@ def validate_hello(hello: Mapping[str, Any]) -> None:
 
 
 def _kl_coef(hello: Mapping[str, Any]) -> float:
-    """读 `hello.kl_coef`;缺省 0 表示关闭参考策略 KL 正则。"""
+    """读 `hello.kl_coef`;缺省 0 表示关闭参考策略经济动作类别下限。"""
     value = hello.get("kl_coef")
     if value is None:
         return 0.0

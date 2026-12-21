@@ -7,7 +7,7 @@
 行格式(键顺序固定,便于 diff)：
 
 ``{"kind":"update","round":..,"step":..,"lr":..,"entropy":..,
-"entropy_target":..,"grad_norm":..,"clipped":..,"skipped_updates":..,
+"entropy_target":..,"kind_floor":..,"grad_norm":..,"clipped":..,"skipped_updates":..,
 "decision_count":..,"truncation_rate":..,"no_op_rearrange_rate":..,"nan_count":..,
 "opponent_rank_spread":..,"rank_advantage":..}``
 
@@ -31,6 +31,7 @@ UPDATE_FIELDS: tuple[str, ...] = (
     "lr",
     "entropy",
     "entropy_target",
+    "kind_floor",
     "grad_norm",
     "clipped",
     "skipped_updates",
@@ -97,6 +98,7 @@ def update_row(
         "lr": _finite_number(lr),
         "entropy": _finite_number(metrics.get("entropy")),
         "entropy_target": _finite_number(metrics.get("entropy_target")),
+        "kind_floor": None if is_skipped else _finite_number(metrics.get("kind_floor")),
         # 跳过轮没有做梯度更新,R19 的占位 0 不是实测值;写 null 才不会让汇总
         # 与曲线把「没训练」误读成 grad_norm=0。
         "grad_norm": None if is_skipped else _finite_number(metrics.get("grad_norm")),

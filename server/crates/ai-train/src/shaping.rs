@@ -15,6 +15,8 @@ use ai_core::Observation;
 use ai_model::{ModelConfig, ModelError, Weights, board_value};
 use rule_engine::data::GameConfig;
 
+use crate::build_guide::BuildGuide;
+
 /// 势函数：把观测映射成标量棋盘强度。
 ///
 /// 塑形项由调用方按 `γΦ(s') − Φ(s)` 计算；终局没有后继观测，调用方不取 `Φ(s')`。
@@ -147,6 +149,24 @@ impl Shaping for EnhancedShaping {
     }
 }
 
+/// 构筑指引势函数：棋盘与最强组合核心随从的匹配度，落在 `[0, 1]`。
+///
+/// 直接读观测棋盘槽的卡牌索引与时代；指引为空时由 [`select`] 退化为
+/// [`NoShaping`]。与规则型一样读未消融观测，避免消融把卡牌索引变成零。
+pub struct GuideShaping<'a> {
+    pub guide: &'a BuildGuide,
+}
+
+impl Shaping for GuideShaping<'_> {
+    fn potential(&self, obs: &Observation) -> Result<f32, ModelError> {
+        Ok(self.guide.potential(obs))
+    }
+
+    fn uses_unablated_observation(&self) -> bool {
+        true
+    }
+}
+
 fn mean_board(obs: &Observation) -> f32 {
     if obs.board.is_empty() {
         return 0.0;
@@ -211,15 +231,18 @@ pub enum ShapingKind {
     /// 增强规则型：棋盘 + 手牌 + 可购商店 − 闲置金币，默认口径。
     #[default]
     Enhanced,
+    /// 构筑指引型：棋盘与最强组合核心随从的匹配度（按随从等级衡量时代就绪度）。
+    Guide,
 }
 
 impl ShapingKind {
-    /// 解析命令行取值；只接受 `learned` / `rule` / `enhanced`。
+    /// 解析命令行取值；只接受 `learned` / `rule` / `enhanced` / `guide`。
     pub fn parse(value: &str) -> Option<Self> {
         match value {
             "learned" => Some(Self::Learned),
             "rule" => Some(Self::Rule),
             "enhanced" => Some(Self::Enhanced),
+            "guide" => Some(Self::Guide),
             _ => None,
         }
     }
@@ -229,6 +252,7 @@ impl ShapingKind {
             Self::Learned => "learned",
             Self::Rule => "rule",
             Self::Enhanced => "enhanced",
+            Self::Guide => "guide",
         }
     }
 
@@ -246,8 +270,9 @@ impl ShapingKind {
             .split(',')
             .map(|token| {
                 let token = token.trim();
-                Self::parse(token)
-                    .ok_or_else(|| format!("势函数只支持 learned、rule 或 enhanced：{token}"))
+                Self::parse(token).ok_or_else(|| {
+                    format!("势函数只支持 learned、rule、enhanced 或 guide：{token}")
+                })
             })
             .collect()
     }
@@ -274,11 +299,12 @@ impl<'a> ShapingSet<'a> {
         weights: Option<&'a Weights>,
         cfg: &'a ModelConfig,
         game: &'a GameConfig,
+        guide: Option<&'a BuildGuide>,
     ) -> Self {
         Self {
             shapings: kinds
                 .iter()
-                .map(|kind| select(*kind, weights, cfg, game))
+                .map(|kind| select(*kind, weights, cfg, game, guide))
                 .collect(),
         }
     }
@@ -307,6 +333,7 @@ pub fn select<'a>(
     weights: Option<&'a Weights>,
     cfg: &'a ModelConfig,
     game: &'a GameConfig,
+    guide: Option<&'a BuildGuide>,
 ) -> Box<dyn Shaping + 'a> {
     match kind {
         ShapingKind::Learned => match weights {
@@ -315,6 +342,10 @@ pub fn select<'a>(
         },
         ShapingKind::Rule => Box::new(RuleShaping),
         ShapingKind::Enhanced => Box::new(EnhancedShaping::new(game)),
+        ShapingKind::Guide => match guide {
+            Some(guide) => Box::new(GuideShaping { guide }),
+            None => Box::new(NoShaping),
+        },
     }
 }
 
@@ -472,7 +503,7 @@ mod tests {
         let weights = linear_board_value_weights(&cfg);
         let obs = fixture_obs();
         let game = game_config();
-        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game);
+        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game, None);
         let direct = ai_model::board_value(&weights, &cfg, &obs).expect("价值头");
         assert_eq!(shaping.potential(&obs).expect("学习势"), direct.tanh());
     }
@@ -488,7 +519,7 @@ mod tests {
             slot.value = 100.0 + index as f32;
         }
         let game = game_config();
-        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game);
+        let shaping = select(ShapingKind::Learned, Some(&weights), &cfg, &game, None);
         let potential = shaping.potential(&obs).expect("学习势");
         assert!(
             potential.abs() <= 1.0 + 1e-6,
@@ -500,7 +531,7 @@ mod tests {
     fn learned_without_weights_keeps_shaping_off() {
         let cfg = small_cfg();
         let game = game_config();
-        let shaping = select(ShapingKind::Learned, None, &cfg, &game);
+        let shaping = select(ShapingKind::Learned, None, &cfg, &game, None);
         assert_eq!(shaping.potential(&fixture_obs()).expect("势"), 0.0);
     }
 
@@ -508,7 +539,7 @@ mod tests {
     fn rule_shaping_needs_no_weights() {
         let cfg = small_cfg();
         let game = game_config();
-        let shaping = select(ShapingKind::Rule, None, &cfg, &game);
+        let shaping = select(ShapingKind::Rule, None, &cfg, &game, None);
         let expected = expected_rule_potential();
         let potential = shaping.potential(&fixture_obs()).expect("规则势");
         assert!((potential - expected).abs() < 1e-6);
@@ -520,10 +551,12 @@ mod tests {
         assert_eq!(ShapingKind::parse("learned"), Some(ShapingKind::Learned));
         assert_eq!(ShapingKind::parse("rule"), Some(ShapingKind::Rule));
         assert_eq!(ShapingKind::parse("enhanced"), Some(ShapingKind::Enhanced));
+        assert_eq!(ShapingKind::parse("guide"), Some(ShapingKind::Guide));
         assert_eq!(ShapingKind::parse("bogus"), None);
         assert_eq!(ShapingKind::Learned.as_str(), "learned");
         assert_eq!(ShapingKind::Rule.as_str(), "rule");
         assert_eq!(ShapingKind::Enhanced.as_str(), "enhanced");
+        assert_eq!(ShapingKind::Guide.as_str(), "guide");
     }
 
     /// 列表解析：逗号分隔、允许重复与空白；空串与未知取值报错。
@@ -563,6 +596,7 @@ mod tests {
             Some(&weights),
             &cfg,
             &game,
+            None,
         );
         assert_eq!(set.len(), 3);
         let obs = fixture_obs();
@@ -759,7 +793,7 @@ mod tests {
     fn enhanced_shaping_needs_no_weights_and_reads_unablated_obs() {
         let cfg = small_cfg();
         let game = game_config();
-        let shaping = select(ShapingKind::Enhanced, None, &cfg, &game);
+        let shaping = select(ShapingKind::Enhanced, None, &cfg, &game, None);
         assert!(shaping.uses_unablated_observation());
         let potential = shaping.potential(&enhanced_fixture()).expect("增强势");
         assert!(potential.is_finite());

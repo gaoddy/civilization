@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game self-play-boards ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-build-guide ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game self-play-boards ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -48,6 +48,11 @@ ai-python-check:
 	$(AI_UV) run --locked --project train ruff check train
 	$(AI_UV) run --locked --project train ty check --project train train
 	$(AI_UV) run --locked --project train pytest -q train/tests
+
+# 构筑指引：从逐局明细挖掘最强棋盘组合 core（带随从等级），供 train-full-game 的 guide 势函数使用。
+# 用法：make ai-build-guide INPUTS="ai-runs/.../train-games.jsonl ai-runs/.../eval-games.jsonl"
+ai-build-guide:
+	cd $(CURDIR) && PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.build_guide --cards server/data/current/cards.json --out $(or $(OUT),$(CURDIR)/output/ai-guides/build-guide.json) $(if $(MIN_SUPPORT),--min-support $(MIN_SUPPORT),)$(if $(MAX_CORE),--max-core $(MAX_CORE),)$(if $(LIMIT),--limit $(LIMIT),)$(if $(TOP_N),--top-n $(TOP_N),) $(INPUTS)
 
 # 商店协同关系表：用当前卡表跑启发式自博弈统计卡牌-卡牌、卡牌-英雄共现。
 # 产物随卡表提交；卡表变化后重跑，并确保 --seed 与 --games 不变时结果可复现。
@@ -129,7 +134,7 @@ train-full-game: ai-python-setup
 	if [ -n "$(CLEAN)" ]; then \
 		rm -rf "$(AI_MODELS)/full-game/run"; \
 	fi
-	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),3000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) $(if $(SHAPING),--shaping $(SHAPING),) $(if $(REFERENCE_WEIGHTS),--reference-weights $(REFERENCE_WEIGHTS),)$(if $(KL_COEF),--kl-coef $(KL_COEF),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
+	cd server && cargo run --release -p ai-train --features $(AI_FEATURES) -- train-full-game --out-dir $(AI_MODELS)/full-game --seed $(SEED) --episodes $(or $(EPISODES),3000) --batch-episodes $(or $(BATCH_EPISODES),8) $(if $(PAIRS),--pairs $(PAIRS),) $(if $(BOARD_VALUE),--board-value $(BOARD_VALUE),) $(if $(RECRUIT),--recruit $(RECRUIT),) $(if $(SAMPLE_THREADS),--sample-threads $(SAMPLE_THREADS),) --objective $(or $(OBJECTIVE),ppo) $(if $(MAX_REARRANGE),--max-rearrange $(MAX_REARRANGE),) $(if $(HEURISTIC_SEATS),--heuristic-seats $(HEURISTIC_SEATS),) $(if $(SHAPING),--shaping $(SHAPING),) $(if $(BUILD_GUIDE),--build-guide $(BUILD_GUIDE),) $(if $(REFERENCE_WEIGHTS),--reference-weights $(REFERENCE_WEIGHTS),)$(if $(KL_COEF),--kl-coef $(KL_COEF),) $(if $(RESUME),--resume,)$(if $(ABLATE_FEATURES), --ablate-features $(ABLATE_FEATURES))
 
 # R28 分段计时：固定 20 次更新，不写模型；输出目录是缓存，每次先清掉。
 # 默认每轮 2 局：profile 只关心逐决策分段成本，20 轮已有约 2 万条决策样本，

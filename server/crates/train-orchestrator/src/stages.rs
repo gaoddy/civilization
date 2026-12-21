@@ -1234,16 +1234,19 @@ pub fn stage_action(
                 args.push("--eval-every".into());
                 args.push(params.recruit_eval_every.to_string());
             }
-            if params.kl_coef > 0.0 {
-                args.push("--reference-weights".into());
-                args.push(string(&reference_weights));
-                args.push("--kl-coef".into());
-                args.push(params.kl_coef.to_string());
-            }
             resume_flag(&mut args);
             Ok(StageAction::Run(with_args("train-recruit", args, &common)))
         }
         "full-game" => {
+            if params.shaping.contains(&crate::model::Shaping::Guide)
+                && params
+                    .build_guide
+                    .as_deref()
+                    .map(str::trim)
+                    .is_none_or(str::is_empty)
+            {
+                return Err("势函数包含 guide 时必须配置构筑指引".to_string());
+            }
             let mut args = vec![
                 "--out-dir".into(),
                 string(&layout.full_game_out()),
@@ -1269,6 +1272,22 @@ pub fn stage_action(
                 args.push(string(&reference_weights));
                 args.push("--kl-coef".into());
                 args.push(params.kl_coef.to_string());
+            }
+            if let Some(raw) = params
+                .build_guide
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+            {
+                let candidate = Path::new(raw);
+                let path = if candidate.is_absolute() {
+                    candidate.to_path_buf()
+                } else {
+                    paths.repo_root.join(candidate)
+                };
+                require_file(&path, "构筑指引")?;
+                args.push("--build-guide".into());
+                args.push(string(&path));
             }
             for spec in &seat_strategy_specs {
                 args.push("--seat-strategy".into());
@@ -1570,7 +1589,39 @@ mod tests {
     }
 
     #[test]
-    fn kl_prior_passes_reference_and_coef() {
+    fn full_game_passes_build_guide_when_configured() {
+        let dir = tempfile::tempdir().unwrap();
+        let guide = dir.path().join("build-guide.json");
+        fs::write(&guide, "{}").unwrap();
+        let paths = HubPaths::new(dir.path());
+        let params = RunParams {
+            build_guide: Some(guide.display().to_string()),
+            ..RunParams::default()
+        };
+        let meta = new_meta(&paths, "develop", "run-1", params);
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        assert!(
+            args.windows(2)
+                .any(|pair| pair[0] == "--build-guide" && pair[1] == guide.display().to_string())
+        );
+
+        let mut missing = meta.clone();
+        missing.params.build_guide = Some(dir.path().join("missing.json").display().to_string());
+        let error = stage_action(&paths, &missing, "full-game", None, false).unwrap_err();
+        assert!(error.contains("构筑指引"), "{error}");
+
+        let mut without_guide = meta;
+        without_guide.params.build_guide = None;
+        without_guide.params.shaping = vec![crate::model::Shaping::Guide];
+        let error = stage_action(&paths, &without_guide, "full-game", None, false).unwrap_err();
+        assert!(error.contains("构筑指引"), "{error}");
+    }
+
+    #[test]
+    fn kl_prior_only_applies_to_full_game() {
         let paths = HubPaths::new("/repo");
         let meta = meta();
         let init = Path::new("/repo/board-value/deploy.safetensors");
@@ -1579,32 +1630,26 @@ mod tests {
         else {
             panic!("recruit 应为进程阶段");
         };
-        let reference = args
-            .windows(2)
-            .find(|pair| pair[0] == "--reference-weights")
-            .map(|pair| pair[1].clone());
         assert!(
-            reference
-                .as_deref()
-                .is_some_and(|path| path.ends_with("behavior-cloning/deploy.safetensors")),
-            "recruit 应传行为克隆参考权重：{args:?}"
+            !args.iter().any(|arg| arg == "--kl-coef"),
+            "recruit 不加经济动作下限惩罚：{args:?}"
         );
-        assert!(args.windows(2).any(|pair| pair == ["--kl-coef", "1"]));
+        assert!(!args.iter().any(|arg| arg == "--reference-weights"));
 
         let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
         else {
             panic!("full-game 应为进程阶段");
         };
-        assert!(args.windows(2).any(|pair| pair == ["--kl-coef", "1"]));
+        assert!(args.windows(2).any(|pair| pair == ["--kl-coef", "0.03"]));
         assert!(args.windows(2).any(|pair| pair[0] == "--reference-weights"
             && pair[1].ends_with("behavior-cloning/deploy.safetensors")));
 
         let mut disabled = meta;
         disabled.params.kl_coef = 0.0;
         let StageAction::Run(args) =
-            stage_action(&paths, &disabled, "recruit", Some(init), false).unwrap()
+            stage_action(&paths, &disabled, "full-game", None, false).unwrap()
         else {
-            panic!("recruit 应为进程阶段");
+            panic!("full-game 应为进程阶段");
         };
         assert!(!args.iter().any(|arg| arg == "--kl-coef"));
         assert!(!args.iter().any(|arg| arg == "--reference-weights"));

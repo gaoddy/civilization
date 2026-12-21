@@ -1,6 +1,6 @@
 # 经济动作保守正则：PPO 对行为克隆参考策略 KL
 
-> 状态：已实现，待全链训练验证
+> 状态：已实现；已由 `2026-12-21-build-guide-shaping` 替换为保守类别下限并加入构筑指引势函数
 > 代码：`server/crates/ai-train/src/{bridge,trainer,train_recruit,train_full_game,main}.rs`、`server/crates/train-orchestrator/src/{model,stages}.rs`、`train/{model,ppo,worker}.py`、`make/ai.mk`
 
 ## 1. 背景

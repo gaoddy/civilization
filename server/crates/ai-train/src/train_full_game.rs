@@ -24,6 +24,7 @@ use rule_engine::state::{GameState, MinionInstance, Seat};
 
 use crate::board_pairs::BoardSample;
 use crate::bridge::{Hello, RoundResult, UpdateStats};
+use crate::build_guide::BuildGuide;
 use crate::candidates::{CandidateFilter, select_filter};
 use crate::env::{PLAYER_COUNT, placement_reward};
 use crate::env_full::FullEnv;
@@ -183,8 +184,10 @@ pub struct FullGameConfig {
     pub seat_strategies: SeatStrategyConfig,
     /// KL 正则参考策略权重路径；`kl_coef > 0` 时必填。
     pub reference_weights: Option<PathBuf>,
-    /// 相对参考策略的行为 KL 惩罚系数；`0` 表示关闭。
+    /// 相对参考策略的经济动作类别下限惩罚系数；`0` 表示关闭。
     pub kl_coef: f32,
+    /// 构筑指引 JSON 路径；`shaping` 含 `guide` 时必填。
+    pub build_guide: Option<PathBuf>,
     /// 逐局明细输出路径；`Some` 时主线程按局序追加 `train-games.jsonl`。
     pub detail_out: Option<PathBuf>,
     /// 写入逐局明细的 run 标识。
@@ -228,6 +231,7 @@ impl Default for FullGameConfig {
             seat_strategies: SeatStrategyConfig::default(),
             reference_weights: None,
             kl_coef: 0.0,
+            build_guide: None,
             detail_out: None,
             detail_run_id: String::new(),
         }
@@ -1038,8 +1042,9 @@ fn shaping_for<'a>(
     cfg: &'a FullGameConfig,
     weights: Option<&'a Weights>,
     game: &'a rule_engine::data::GameConfig,
+    guide: Option<&'a BuildGuide>,
 ) -> ShapingSet<'a> {
-    ShapingSet::new(&cfg.shaping, weights, &cfg.model, game)
+    ShapingSet::new(&cfg.shaping, weights, &cfg.model, game, guide)
 }
 
 /// 训练全程的座位策略与势函数覆盖：按座位计划统计的「座位局数」。
@@ -2172,6 +2177,11 @@ pub fn train_full_game(
             "注意：学习型塑形（tanh 价值头读数）在 S14 消融中单独使用时崩坏；本次与其他势函数同局混用，是否拖垮整体尚无数据。"
         );
     }
+    if cfg.shaping.contains(&ShapingKind::Guide) && cfg.build_guide.is_none() {
+        return Err(FullGameError::Plan(
+            "势函数包含 guide 时需要 --build-guide 指定构筑指引文件".to_string(),
+        ));
+    }
     // 特征消融只改变网络输入，打印出来便于在长日志里确认本次训练口径。
     println!(
         "特征消融：{}",
@@ -2182,6 +2192,20 @@ pub fn train_full_game(
         }
     );
     let index = CardIndex::build(catalog);
+    let build_guide = match cfg.build_guide.as_deref() {
+        Some(path) => Some(BuildGuide::load(path, catalog, &index).map_err(FullGameError::Plan)?),
+        None => None,
+    };
+    if let Some(guide) = build_guide.as_ref() {
+        println!(
+            "构筑指引：{} 条核心组合（{}）",
+            guide.core_count(),
+            cfg.build_guide
+                .as_ref()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default()
+        );
+    }
     let mut weights = seeded_weights(
         &cfg.model,
         index.card_count(),
@@ -2303,7 +2327,7 @@ pub fn train_full_game(
     let mut last_metrics = Metrics::default();
     // 真实更新训练到的决策总数；异步模式下由 worker 的 `decision_count` 累计。
     let mut transitions = 0usize;
-    let shaping = shaping_for(cfg, board_value, &catalog.config);
+    let shaping = shaping_for(cfg, board_value, &catalog.config, build_guide.as_ref());
     // R28：只有 profile 设置 `timing_log`；正式训练保持 None，没有额外时钟与锁。
     let timing_sink: Option<Arc<Mutex<Segments>>> = cfg
         .timing_log
@@ -3280,7 +3304,7 @@ mod tests {
                 &weights,
                 &cfg.model,
                 &KeepAll,
-                &shaping_for(cfg, Some(&weights), &catalog.config),
+                &shaping_for(cfg, Some(&weights), &catalog.config, None),
                 cfg.ppo.gamma,
                 0,
                 0,
@@ -4552,7 +4576,7 @@ mod ablate_tests {
                 &weights,
                 &cfg.model,
                 &crate::candidates::KeepAll,
-                &ShapingSet::new(&kinds, None, &cfg.model, &catalog.config),
+                &ShapingSet::new(&kinds, None, &cfg.model, &catalog.config, None),
                 cfg.ppo.gamma,
                 0,
                 0,
