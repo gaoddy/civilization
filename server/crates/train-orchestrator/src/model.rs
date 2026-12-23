@@ -234,8 +234,9 @@ pub struct RunParams {
     #[serde(default = "default_anchors")]
     pub anchors: Vec<String>,
     /// 按座位覆盖完整对局对手/学习策略；每项 `座位=策略[,策略...]`，座位 0..7，
-    /// 策略支持 `current`/`league`/`heuristic`/`weak_greedy`/`random`。空表示默认安排。
-    #[serde(default)]
+    /// 策略支持 `current`/`league`/`heuristic`/`weak_greedy`/`random`。
+    /// 默认写满 8 个座位：0..2 为 current（与默认三个势函数对应）、3 为 heuristic、4..7 为 league。
+    #[serde(default = "default_seat_strategies")]
     pub seat_strategies: Vec<String>,
     #[serde(default = "default_snapshot_eval_seeds")]
     pub snapshot_eval_seeds: u32,
@@ -335,6 +336,19 @@ fn default_seeds() -> u32 {
 fn default_anchors() -> Vec<String> {
     vec!["heuristic".to_string(), "weak".to_string()]
 }
+/// 默认座位策略：显式列满 8 个座位，座位 0..2 学当前策略、座位 3 启发式、其余走联盟。
+fn default_seat_strategies() -> Vec<String> {
+    vec![
+        "0=current".to_string(),
+        "1=current".to_string(),
+        "2=current".to_string(),
+        "3=heuristic".to_string(),
+        "4=league".to_string(),
+        "5=league".to_string(),
+        "6=league".to_string(),
+        "7=league".to_string(),
+    ]
+}
 fn default_snapshot_eval_seeds() -> u32 {
     300
 }
@@ -397,7 +411,7 @@ impl Default for RunParams {
             recruit_hero_mode: RecruitHeroMode::default(),
             seeds: default_seeds(),
             anchors: default_anchors(),
-            seat_strategies: Vec::new(),
+            seat_strategies: default_seat_strategies(),
             snapshot_eval_seeds: default_snapshot_eval_seeds(),
             ablate_features: false,
             resume_mode: ResumeMode::default(),

@@ -1708,6 +1708,29 @@ mod tests {
     }
 
     #[test]
+    fn default_seat_strategies_cover_all_eight_seats() {
+        let params = RunParams::default();
+        assert_eq!(
+            params.seat_strategies,
+            vec![
+                "0=current",
+                "1=current",
+                "2=current",
+                "3=heuristic",
+                "4=league",
+                "5=league",
+                "6=league",
+                "7=league"
+            ]
+        );
+        assert_eq!(
+            crate::model::parse_seat_strategies(&params.seat_strategies)
+                .expect("默认座位策略应合法"),
+            params.seat_strategies
+        );
+    }
+
+    #[test]
     fn eval_passes_anchors_and_detail() {
         let paths = HubPaths::new("/repo");
         let meta = meta();

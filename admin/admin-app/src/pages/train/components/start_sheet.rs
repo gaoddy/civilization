@@ -254,8 +254,10 @@ fn top_row(t: &RattuneTokens, state: &AppState) -> El {
 }
 
 /// 参数项一行一个：标签在左，控件占满剩余整行。
+///
+/// 控件允许收缩到标签列外的剩余宽度，避免长文本（如默认座位策略）把输入框撑出窄窗口。
 fn field_row(label: &str, control: El) -> El {
-    feedback::form_row(label, control)
+    feedback::form_row(label, control.min_w(0.0))
 }
 
 // ── 阶段卡片 ──────────────────────────────────────────────────────────────

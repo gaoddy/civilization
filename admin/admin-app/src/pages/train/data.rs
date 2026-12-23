@@ -361,6 +361,10 @@ impl HeroMode {
 /// 默认构筑指引路径（仓库根相对）。
 pub const DEFAULT_BUILD_GUIDE: &str = "output/ai-guides/build-guide.json";
 
+/// 默认座位策略：显式列满 8 个座位，与编排器 `RunParams` 默认值一致。
+pub const DEFAULT_SEAT_STRATEGIES: &str =
+    "0=current;1=current;2=current;3=heuristic;4=league;5=league;6=league;7=league";
+
 /// 启动表单的数字参数；同一个值只存一份，多个阶段共用。
 #[derive(Clone, Copy)]
 pub enum Param {
@@ -538,7 +542,7 @@ impl Default for Form {
             recruit_combat_samples: TextEdit::new("1"),
             seeds: TextEdit::new("2000"),
             anchors: TextEdit::new("heuristic,weak"),
-            seat_strategies: TextEdit::new(""),
+            seat_strategies: TextEdit::new(DEFAULT_SEAT_STRATEGIES),
             snapshot_eval_seeds: TextEdit::new("300"),
             build_guide: TextEdit::new(DEFAULT_BUILD_GUIDE),
             ablate_features: false,
@@ -1065,6 +1069,19 @@ mod tests {
         assert_eq!(body["full_game_episodes"], 600);
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
+        assert_eq!(
+            body["seat_strategies"],
+            serde_json::json!([
+                "0=current",
+                "1=current",
+                "2=current",
+                "3=heuristic",
+                "4=league",
+                "5=league",
+                "6=league",
+                "7=league"
+            ])
+        );
         assert_eq!(body["run_id"], "");
         assert_eq!(
             body["shaping"],
