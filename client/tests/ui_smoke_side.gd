@@ -78,7 +78,7 @@ func _check_shared_layer() -> void:
 	_expect(UITheme.metric("pill-button-height") == 32, "胶囊按钮高应为 32")
 	_expect(UITheme.metric("recruit-shop-gap") == 6, "商店到河道的间距应为 6")
 	_expect(UITheme.metric("river-gold-width") == 96, "河道金币宽应为 96")
-	_expect(UITheme.metric("river-gold-height") == 24, "河道金币高应为 24")
+	_expect(UITheme.metric("river-gold-height") == 29, "河道金币高应为 29（河道 44 的 2/3）")
 	_expect(UITheme.metric("portrait-size") == 64, "头像尺寸应为 64")
 	_expect(UITheme.font_size("font-micro") == 8, "微型字号应为 8")
 	_expect(UITheme.panel_style("bare").content_margin_left == 0, "bare 样式内容边距应为 0")

@@ -197,7 +197,7 @@ Game UI icon: a single brass star-chart coin, front view, perfectly centered. Ro
 
 **后处理**：按 alpha > 8 求内容外接框（1024 画布上约 780×785），以框心裁 1.06 倍边长的正方形，再按面积平均（子采样 4×4、alpha 加权）降到 256×256，透明背景保持透明。
 
-**重新生成**：替换 `client/assets/common/ui/icons/coin.png` 后执行 `make asset-compress` 与 `make client-import`；验收看桌面 96×24 与手机 80×20 胶囊里的实际显示，不只看放大图。
+**重新生成**：替换 `client/assets/common/ui/icons/coin.png` 后执行 `make asset-compress` 与 `make client-import`；验收看桌面 96×29 与手机 80×20 胶囊里的实际显示，不只看放大图。
 
 ### 2.7 启动画面
 

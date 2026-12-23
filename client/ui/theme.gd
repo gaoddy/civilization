@@ -204,7 +204,8 @@ const SCENARIO := {
 	# 河道最左回合数组件宽度：高度取 river-height，宽高都固定、不随文案变化。
 	"river-turn-width": 120,
 	"river-gold-width": 96,
-	"river-gold-height": 24,
+	# 金币胶囊高度取河道高度的 2/3：桌面 44 × 2/3 ≈ 29，手机 30 × 2/3 = 20。
+	"river-gold-height": 29,
 	"hero-row-height": 84,
 	"hero-meta-row-height": 24,
 	"hero-card-size": 84,
