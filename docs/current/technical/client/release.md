@@ -25,7 +25,7 @@
 
 发布凭证放在仓库外的 `~/.config/civilization/release-env.sh`。Makefile 以 `set -a` source 该文件，文件内只需普通赋值，变量会导出给 fastlane 子进程。可用 `RELEASE_ENV=<路径>` 覆盖默认位置。
 
-现有 Android keystore 配置在 `~/Library/Application Support/Civilization/keystores/release.env`，当前只含 `ANDROID_KEYSTORE_*` 三项；可在新文件中先 source 它，再补 App Store Connect、Google Play 与 Steam 变量：
+现有 Android keystore 配置在 `~/Library/Application Support/Civilization/keystores/release.env`，当前只含 `ANDROID_KEYSTORE_*` 三项；导出 APK/AAB 时仓库根 `.env`（内容同上，已忽略提交）存在则由导出目标自动加载；可在新文件中先 source 它，再补 App Store Connect、Google Play 与 Steam 变量：
 
 ```sh
 # ~/.config/civilization/release-env.sh

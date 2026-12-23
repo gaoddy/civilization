@@ -598,7 +598,8 @@ IOS_DEVICE ?=
 IOS_DEVICE_TYPE ?= iphone
 IOS_LAUNCH ?= 1
 
-# Android 签名参数只从环境变量读取：keystore 与口令不入库，也不写进命令行。
+# Android 签名参数只从环境变量读取：keystore 与口令不入库，也不写进命令行；
+# 仓库根 .env（已忽略提交）存在时由导出目标自动加载，见 _client-export-android。
 ANDROID_KEYSTORE_PATH ?=
 ANDROID_KEYSTORE_USER ?=
 ANDROID_KEYSTORE_PASSWORD ?=
@@ -630,11 +631,12 @@ _client-export-android: client-export-android-check client-env-check client-expo
 	else \
 	  [ -f "$(GODOT_TEMPLATE_DIR)/android_release.apk" ] || { echo "缺少 Android 导出模板：$(GODOT_TEMPLATE_DIR)/android_release.apk" >&2; exit 1; }; \
 	fi
-	@[ -n "$$ANDROID_KEYSTORE_PATH" ] || { echo "需要 ANDROID_KEYSTORE_PATH（release keystore 路径）" >&2; exit 1; }
-	@[ -n "$$ANDROID_KEYSTORE_USER" ] || { echo "需要 ANDROID_KEYSTORE_USER（keystore alias）" >&2; exit 1; }
-	@[ -n "$$ANDROID_KEYSTORE_PASSWORD" ] || { echo "需要 ANDROID_KEYSTORE_PASSWORD（keystore 口令）" >&2; exit 1; }
-	@[ -f "$$ANDROID_KEYSTORE_PATH" ] || { echo "Android keystore 不存在：$$ANDROID_KEYSTORE_PATH" >&2; exit 1; }
 	@set -e; \
+	if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
+	[ -n "$$ANDROID_KEYSTORE_PATH" ] || { echo "需要 ANDROID_KEYSTORE_PATH（release keystore 路径）" >&2; exit 1; }; \
+	[ -n "$$ANDROID_KEYSTORE_USER" ] || { echo "需要 ANDROID_KEYSTORE_USER（keystore alias）" >&2; exit 1; }; \
+	[ -n "$$ANDROID_KEYSTORE_PASSWORD" ] || { echo "需要 ANDROID_KEYSTORE_PASSWORD（keystore 口令）" >&2; exit 1; }; \
+	[ -f "$$ANDROID_KEYSTORE_PATH" ] || { echo "Android keystore 不存在：$$ANDROID_KEYSTORE_PATH" >&2; exit 1; }; \
 	env="$(CLIENT_ENV)"; \
 	format="$(if $(filter 1,$(AAB)),aab,apk)"; \
 	id=$$($(CLIENT_BUILD_INFO) id --env "$$env" --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),)); \
