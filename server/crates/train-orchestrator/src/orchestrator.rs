@@ -14,8 +14,8 @@ use crate::model::{
     ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageStatus, stage_name,
 };
 use crate::run_dir::{
-    check_artifacts, current_branch, load_meta, load_stage, load_stages, new_meta, now_string,
-    save_meta, save_stage, summarize, validate_run_id,
+    check_artifacts, current_branch, load_meta, load_stage, load_stages, meta_log_path, new_meta,
+    now_string, save_meta, save_stage, summarize, validate_run_id,
 };
 use crate::stages::{self, GateChoice, StageAction};
 
@@ -38,12 +38,10 @@ pub async fn start(
             "RUN_ID {run_id} 已在启动中"
         )));
     }
-    let branch = current_branch(&hub.paths.repo_root)
-        .map_err(|error| HubError::InvalidParams(format!("无法读取仓库当前分支：{error}")))?;
     let catalog_hash = crate::catalog::current_catalog_hash();
 
-    let run_dir = hub.paths.run_dir(&catalog_hash, &branch, &run_id);
-    if let Some(meta) = load_meta(&hub.paths, &catalog_hash, &branch, &run_id) {
+    let run_dir = hub.paths.run_dir(&catalog_hash, &run_id);
+    if let Some(meta) = load_meta(&hub.paths, &catalog_hash, &run_id) {
         if crate::process::is_alive(meta.pid) {
             return Err(HubError::AlreadyRunning(format!(
                 "RUN_ID {run_id} 正在运行（PID {}）",
@@ -59,12 +57,12 @@ pub async fn start(
             "RUN_ID {run_id} 的目录已存在（请换一个 RUN_ID）"
         )));
     }
-    reject_active_branch(&hub, &branch)?;
+    reject_active_run(&hub)?;
     let reuse = stages::resolve_reuse(&hub.paths, &params)
         .map_err(|message| HubError::InvalidParams(format!("复用来源无效：{message}")))?;
     preflight(&hub.paths).await?;
 
-    let mut meta = new_meta(&hub.paths, &branch, &run_id, params);
+    let mut meta = new_meta(&hub.paths, &run_id, params);
     save_meta(&hub.paths, &meta);
     for key in STAGE_KEYS {
         let state = stages::initial_stage_state(
@@ -72,28 +70,14 @@ pub async fn start(
             meta.params.stage_selected(key),
             stages::reuse_note(&reuse, key),
         );
-        save_stage(&hub.paths, &catalog_hash, &branch, &run_id, &state)
-            .map_err(HubError::Internal)?;
+        save_stage(&hub.paths, &catalog_hash, &run_id, &state).map_err(HubError::Internal)?;
     }
     meta.pid = 0;
     meta.pgid = 0;
     save_meta(&hub.paths, &meta);
     mark_active(&hub, &run_id, true);
-    spawn_runner(
-        hub.clone(),
-        catalog_hash.clone(),
-        branch.clone(),
-        run_id.clone(),
-        0,
-        None,
-    );
-    Ok(summarize(
-        &hub.paths,
-        &catalog_hash,
-        &branch,
-        &run_id,
-        false,
-    ))
+    spawn_runner(hub.clone(), catalog_hash.clone(), run_id.clone(), 0, None);
+    Ok(summarize(&hub.paths, &catalog_hash, &run_id, false))
 }
 
 /// 续跑决策：从哪个阶段开始、是否在该阶段保留目录续训、从哪个阶段起清理。
@@ -114,7 +98,7 @@ pub async fn resume(
     mode: Option<ResumeMode>,
 ) -> Result<(RunSummary, bool, ResumeMode), HubError> {
     validate_run_id(run_id).map_err(HubError::InvalidParams)?;
-    let mut meta = match load_meta_any_branch(&hub, run_id) {
+    let mut meta = match load_meta_any(&hub, run_id) {
         Some(found) => found,
         None => {
             return Err(HubError::NotFound(format!(
@@ -122,7 +106,6 @@ pub async fn resume(
             )));
         }
     };
-    let branch = meta.branch.clone();
     let catalog_hash = crate::catalog::current_catalog_hash();
     if meta.catalog_hash != catalog_hash {
         return Err(HubError::InvalidParams(format!(
@@ -145,12 +128,12 @@ pub async fn resume(
     {
         return Err(HubError::AlreadyRunning(format!("run {run_id} 已在启动中")));
     }
-    reject_active_branch(&hub, &branch)?;
+    reject_active_run(&hub)?;
 
-    let decision = decide_resume(&hub.paths, &catalog_hash, &branch, run_id, &meta, mode)?;
+    let decision = decide_resume(&hub.paths, &catalog_hash, run_id, &meta, mode)?;
     let Some(decision) = decision else {
         return Ok((
-            summarize(&hub.paths, &catalog_hash, &branch, run_id, false),
+            summarize(&hub.paths, &catalog_hash, run_id, false),
             false,
             mode.unwrap_or(meta.params.resume_mode),
         ));
@@ -159,12 +142,12 @@ pub async fn resume(
     let reuse = stages::resolve_reuse(&hub.paths, &meta.params)
         .map_err(|message| HubError::InvalidParams(format!("复用来源无效：{message}")))?;
     preflight(&hub.paths).await?;
-    let run_dir = hub.paths.run_dir(&catalog_hash, &branch, run_id);
+    let run_dir = hub.paths.run_dir(&catalog_hash, run_id);
     for key in &STAGE_KEYS[decision.clean_from..] {
         stages::clean_stage(&run_dir, key).map_err(HubError::Internal)?;
     }
     for key in &STAGE_KEYS[decision.start..] {
-        let mut state = load_stage(&hub.paths, &catalog_hash, &branch, run_id, key);
+        let mut state = load_stage(&hub.paths, &catalog_hash, run_id, key);
         state.started_at = None;
         state.ended_at = None;
         state.exit_code = None;
@@ -180,8 +163,7 @@ pub async fn resume(
         );
         state.status = initial.status;
         state.note = initial.note;
-        save_stage(&hub.paths, &catalog_hash, &branch, run_id, &state)
-            .map_err(HubError::Internal)?;
+        save_stage(&hub.paths, &catalog_hash, run_id, &state).map_err(HubError::Internal)?;
     }
     meta.restart_count = meta.restart_count.saturating_add(1);
     meta.last_restart_at = Some(now_string());
@@ -192,13 +174,12 @@ pub async fn resume(
     spawn_runner(
         hub.clone(),
         catalog_hash.clone(),
-        branch.clone(),
         run_id.to_string(),
         decision.start,
         decision.resume_key.clone(),
     );
     Ok((
-        summarize(&hub.paths, &catalog_hash, &branch, run_id, false),
+        summarize(&hub.paths, &catalog_hash, run_id, false),
         true,
         decision.mode,
     ))
@@ -209,18 +190,17 @@ pub async fn resume(
 pub fn decide_resume(
     paths: &crate::run_dir::HubPaths,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     meta: &RunMeta,
     mode: Option<ResumeMode>,
 ) -> Result<Option<ResumeDecision>, HubError> {
-    let stages = load_stages(paths, catalog_hash, branch, run_id);
+    let stages = load_stages(paths, catalog_hash, run_id);
     let start = stages.iter().position(|state| {
         if state.status == StageStatus::Skipped {
             // 跳过阶段没有产物，不因缺文件重跑。
             return false;
         }
-        let artifacts = check_artifacts(paths, catalog_hash, branch, run_id, &state.stage);
+        let artifacts = check_artifacts(paths, catalog_hash, run_id, &state.stage);
         !state.status.is_done() || !artifacts.ok
     });
     let Some(start) = start else {
@@ -236,7 +216,7 @@ pub fn decide_resume(
             mode,
         }));
     }
-    let run_dir = paths.run_dir(catalog_hash, branch, run_id);
+    let run_dir = paths.run_dir(catalog_hash, run_id);
     stages::resume_ready(&run_dir, key).map_err(HubError::InvalidParams)?;
     Ok(Some(ResumeDecision {
         start,
@@ -249,27 +229,26 @@ pub fn decide_resume(
 /// 停止 run：先标记当前阶段取消，再向进程组发信号。
 pub async fn stop(hub: &Hub, run_id: &str) -> Result<RunSummary, HubError> {
     validate_run_id(run_id).map_err(HubError::InvalidParams)?;
-    let Some(meta) = load_meta_any_branch(hub, run_id) else {
+    let Some(meta) = load_meta_any(hub, run_id) else {
         return Err(HubError::NotFound(format!("run {run_id} 不存在")));
     };
-    let branch = meta.branch.clone();
     let catalog_hash = meta.catalog_hash.clone();
     if !crate::process::is_alive(meta.pid) {
         return Err(HubError::NotRunning(format!(
             "run {run_id} 没有运行中的进程"
         )));
     }
-    let stages = load_stages(&hub.paths, &catalog_hash, &branch, run_id);
+    let stages = load_stages(&hub.paths, &catalog_hash, run_id);
     for mut stage in stages {
         if stage.status == StageStatus::Running {
             stage.status = StageStatus::Cancelled;
             stage.ended_at = Some(now_string());
-            let _ = save_stage(&hub.paths, &catalog_hash, &branch, run_id, &stage);
+            let _ = save_stage(&hub.paths, &catalog_hash, run_id, &stage);
         }
     }
     crate::process::stop_training(meta.pid, meta.pgid).await;
     mark_active(hub, run_id, false);
-    Ok(summarize(&hub.paths, &catalog_hash, &branch, run_id, false))
+    Ok(summarize(&hub.paths, &catalog_hash, run_id, false))
 }
 
 /// 删除 run：移除 run 目录与日志。
@@ -277,7 +256,7 @@ pub async fn stop(hub: &Hub, run_id: &str) -> Result<RunSummary, HubError> {
 /// 运行中、启动中，或产物仍被其他 run 当复用来源时拒绝（409）。
 pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
     validate_run_id(run_id).map_err(HubError::InvalidParams)?;
-    let Some((catalog_hash, branch)) = crate::run_dir::locate_run(&hub.paths, run_id) else {
+    let Some(catalog_hash) = crate::run_dir::locate_run(&hub.paths, run_id) else {
         return Err(HubError::NotFound(format!("run {run_id} 不存在")));
     };
     let starting = hub
@@ -285,14 +264,15 @@ pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
         .lock()
         .map(|active| active.contains(run_id))
         .unwrap_or(false);
-    let alive = load_meta(&hub.paths, &catalog_hash, &branch, run_id)
+    let alive = load_meta(&hub.paths, &catalog_hash, run_id)
         .is_some_and(|meta| crate::process::is_alive(meta.pid));
     if starting || alive {
         return Err(HubError::AlreadyRunning(format!(
             "run {run_id} 正在运行，先停止再删除"
         )));
     }
-    let run_dir = hub.paths.run_dir(&catalog_hash, &branch, run_id);
+    let run_dir = hub.paths.run_dir(&catalog_hash, run_id);
+    let meta = load_meta(&hub.paths, &catalog_hash, run_id);
     let dependents = stages::reuse_dependents(&hub.paths, &run_dir);
     if !dependents.is_empty() {
         return Err(HubError::Conflict(format!(
@@ -302,15 +282,26 @@ pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
     }
     std::fs::remove_dir_all(&run_dir)
         .map_err(|error| HubError::Internal(format!("删除 {} 失败：{error}", run_dir.display())))?;
-    // 日志按分支与 run_id 命名；同分支在其他卡表指纹下还有同名 run 时保留。
-    let shared = crate::run_dir::list_runs_for_branch(&hub.paths, &branch)
+    // 日志按分支目录与 run_id 命名；其他卡表指纹下还有同名 run 时保留。
+    let shared = crate::run_dir::list_all_runs(&hub.paths)
         .iter()
         .any(|(_, id)| id == run_id);
     if !shared {
-        for log in [
-            hub.paths.log_path(&branch, run_id),
-            hub.paths.legacy_log_path(&branch, run_id),
-        ] {
+        let logs = match &meta {
+            Some(meta) => {
+                let log = meta_log_path(&hub.paths, meta);
+                vec![log.clone(), crate::run_dir::legacy_log_for(&log, run_id)]
+            }
+            None => {
+                let branch =
+                    current_branch(&hub.paths.repo_root).unwrap_or_else(|_| "local".to_string());
+                vec![
+                    hub.paths.log_path(&branch, run_id),
+                    hub.paths.legacy_log_path(&branch, run_id),
+                ]
+            }
+        };
+        for log in logs {
             match std::fs::remove_file(&log) {
                 Ok(()) => {}
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -334,16 +325,14 @@ pub fn delete(hub: &Hub, run_id: &str) -> Result<(), HubError> {
 pub async fn recover(hub: Arc<Hub>) -> Vec<String> {
     let mut notes = Vec::new();
     let catalog_hash = crate::catalog::current_catalog_hash();
-    for (hash, branch) in crate::run_dir::list_catalog_branches(&hub.paths) {
+    for (hash, run_id) in crate::run_dir::list_all_runs(&hub.paths) {
         if hash != catalog_hash {
             continue;
         }
-        for run_id in crate::run_dir::list_run_ids(&hub.paths, &hash, &branch) {
-            match recover_run(&hub, &hash, &branch, &run_id).await {
-                Ok(Some(note)) => notes.push(note),
-                Ok(None) => {}
-                Err(error) => notes.push(format!("run {run_id} 自动恢复失败：{}", error.message())),
-            }
+        match recover_run(&hub, &hash, &run_id).await {
+            Ok(Some(note)) => notes.push(note),
+            Ok(None) => {}
+            Err(error) => notes.push(format!("run {run_id} 自动恢复失败：{}", error.message())),
         }
     }
     notes
@@ -352,13 +341,12 @@ pub async fn recover(hub: Arc<Hub>) -> Vec<String> {
 async fn recover_run(
     hub: &Arc<Hub>,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
 ) -> Result<Option<String>, HubError> {
-    let Some(meta) = load_meta(&hub.paths, catalog_hash, branch, run_id) else {
+    let Some(meta) = load_meta(&hub.paths, catalog_hash, run_id) else {
         return Ok(None);
     };
-    let stages = load_stages(&hub.paths, catalog_hash, branch, run_id);
+    let stages = load_stages(&hub.paths, catalog_hash, run_id);
     if stages
         .iter()
         .any(|stage| matches!(stage.status, StageStatus::Failed | StageStatus::Cancelled))
@@ -377,7 +365,7 @@ async fn recover_run(
         return Ok(None);
     }
     let key = STAGE_KEYS[start];
-    let log_path = hub.paths.log_path(branch, run_id);
+    let log_path = meta_log_path(&hub.paths, &meta);
     if stages[start].status == StageStatus::Running && crate::process::is_alive(meta.pid) {
         mark_active(hub, run_id, true);
         append_log(
@@ -391,11 +379,10 @@ async fn recover_run(
         );
         let watch_hub = hub.clone();
         let watch_hash = catalog_hash.to_string();
-        let watch_branch = branch.to_string();
         let watch_run = run_id.to_string();
         let pid = meta.pid;
         tokio::spawn(async move {
-            attach_process(watch_hub, watch_hash, watch_branch, watch_run, start, pid).await;
+            attach_process(watch_hub, watch_hash, watch_run, start, pid).await;
         });
         return Ok(Some(format!(
             "接续监控 run {run_id}（阶段 {key}，PID {}）",
@@ -447,7 +434,6 @@ async fn auto_resume_stage(hub: &Arc<Hub>, run_id: &str) -> Result<(bool, String
 async fn attach_process(
     hub: Arc<Hub>,
     catalog_hash: String,
-    branch: String,
     run_id: String,
     start: usize,
     pid: u32,
@@ -456,8 +442,12 @@ async fn attach_process(
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
     let key = STAGE_KEYS[start];
-    let mut state = load_stage(&hub.paths, &catalog_hash, &branch, &run_id, key);
-    let log_path = hub.paths.log_path(&branch, &run_id);
+    let mut state = load_stage(&hub.paths, &catalog_hash, &run_id, key);
+    let Some(meta) = load_meta(&hub.paths, &catalog_hash, &run_id) else {
+        mark_active(&hub, &run_id, false);
+        return;
+    };
+    let log_path = meta_log_path(&hub.paths, &meta);
     if state.status == StageStatus::Cancelled {
         append_log(
             &log_path,
@@ -470,13 +460,13 @@ async fn attach_process(
         mark_active(&hub, &run_id, false);
         return;
     }
-    let artifacts = check_artifacts(&hub.paths, &catalog_hash, &branch, &run_id, key);
+    let artifacts = check_artifacts(&hub.paths, &catalog_hash, &run_id, key);
     if state.status == StageStatus::Running && artifacts.ok {
         state.status = StageStatus::Done;
         state.ended_at = Some(now_string());
         state.artifacts = artifacts;
         state.note = Some("重启后接续监控，进程已退出且产物齐全".to_string());
-        let _ = save_stage(&hub.paths, &catalog_hash, &branch, &run_id, &state);
+        let _ = save_stage(&hub.paths, &catalog_hash, &run_id, &state);
         append_log(
             &log_path,
             &format!(
@@ -485,15 +475,7 @@ async fn attach_process(
                 now_string()
             ),
         );
-        run_chain(
-            hub.clone(),
-            catalog_hash,
-            branch,
-            run_id.clone(),
-            start + 1,
-            None,
-        )
-        .await;
+        run_chain(hub.clone(), catalog_hash, run_id.clone(), start + 1, None).await;
         mark_active(&hub, &run_id, false);
         return;
     }
@@ -528,14 +510,14 @@ fn mark_active(hub: &Hub, run_id: &str, active: bool) {
     }
 }
 
-/// 同一分支只允许一个活动 run（跨所有卡表指纹）。
-fn reject_active_branch(hub: &Hub, branch: &str) -> Result<(), HubError> {
-    for (catalog_hash, run_id) in crate::run_dir::list_runs_for_branch(&hub.paths, branch) {
-        if let Some(meta) = load_meta(&hub.paths, &catalog_hash, branch, &run_id)
+/// 同一时间只允许一个活动 run（跨所有卡表指纹）。
+fn reject_active_run(hub: &Hub) -> Result<(), HubError> {
+    for (catalog_hash, run_id) in crate::run_dir::list_all_runs(&hub.paths) {
+        if let Some(meta) = load_meta(&hub.paths, &catalog_hash, &run_id)
             && crate::process::is_alive(meta.pid)
         {
             return Err(HubError::AlreadyRunning(format!(
-                "分支 {branch} 已有运行中的训练：{run_id}"
+                "已有运行中的训练：{run_id}"
             )));
         }
         if hub
@@ -545,16 +527,16 @@ fn reject_active_branch(hub: &Hub, branch: &str) -> Result<(), HubError> {
             .unwrap_or(false)
         {
             return Err(HubError::AlreadyRunning(format!(
-                "分支 {branch} 已有启动中的训练：{run_id}"
+                "已有启动中的训练：{run_id}"
             )));
         }
     }
     Ok(())
 }
 
-fn load_meta_any_branch(hub: &Hub, run_id: &str) -> Option<RunMeta> {
-    let (catalog_hash, branch) = crate::run_dir::locate_run(&hub.paths, run_id)?;
-    load_meta(&hub.paths, &catalog_hash, &branch, run_id)
+fn load_meta_any(hub: &Hub, run_id: &str) -> Option<RunMeta> {
+    let catalog_hash = crate::run_dir::locate_run(&hub.paths, run_id)?;
+    load_meta(&hub.paths, &catalog_hash, run_id)
 }
 
 /// 启动前检查：仓库结构、`ai-train` 二进制与 Python 环境。
@@ -615,7 +597,6 @@ async fn ensure_python(paths: &crate::run_dir::HubPaths) -> Result<(), HubError>
 fn spawn_runner(
     hub: Arc<Hub>,
     catalog_hash: String,
-    branch: String,
     run_id: String,
     start: usize,
     resume_key: Option<String>,
@@ -624,7 +605,6 @@ fn spawn_runner(
         run_chain(
             hub.clone(),
             catalog_hash.clone(),
-            branch.clone(),
             run_id.clone(),
             start,
             resume_key,
@@ -638,16 +618,15 @@ fn spawn_runner(
 async fn run_chain(
     hub: Arc<Hub>,
     catalog_hash: String,
-    branch: String,
     run_id: String,
     start: usize,
     resume_key: Option<String>,
 ) {
     for key in &STAGE_KEYS[start..] {
-        let Some(meta) = load_meta(&hub.paths, &catalog_hash, &branch, &run_id) else {
+        let Some(meta) = load_meta(&hub.paths, &catalog_hash, &run_id) else {
             return;
         };
-        let state = load_stage(&hub.paths, &catalog_hash, &branch, &run_id, key);
+        let state = load_stage(&hub.paths, &catalog_hash, &run_id, key);
         if state.status.is_done() {
             continue;
         }
@@ -655,8 +634,8 @@ async fn run_chain(
             return;
         }
         let resume = resume_key.as_deref() == Some(*key);
-        run_stage(&hub, &catalog_hash, &branch, &run_id, &meta, key, resume).await;
-        let state = load_stage(&hub.paths, &catalog_hash, &branch, &run_id, key);
+        run_stage(&hub, &catalog_hash, &run_id, &meta, key, resume).await;
+        let state = load_stage(&hub.paths, &catalog_hash, &run_id, key);
         if state.status != StageStatus::Done && state.status != StageStatus::Skipped {
             return;
         }
@@ -670,26 +649,23 @@ async fn run_chain(
 async fn run_stage(
     hub: &Hub,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     meta: &RunMeta,
     key: &str,
     resume: bool,
 ) {
     if key == "bc-gate" {
-        run_gate(hub, catalog_hash, branch, run_id, key);
+        run_gate(hub, catalog_hash, run_id, key);
         return;
     }
     if key == "report" {
-        run_report(hub, catalog_hash, branch, run_id, key);
+        run_report(hub, catalog_hash, run_id, key);
         return;
     }
-    if key == "snapshot-eval" && !has_snapshot_checkpoint(&hub.paths, catalog_hash, branch, run_id)
-    {
+    if key == "snapshot-eval" && !has_snapshot_checkpoint(&hub.paths, catalog_hash, run_id) {
         skip_stage(
             hub,
             catalog_hash,
-            branch,
             run_id,
             key,
             "没有中途快照，跳过最佳快照评选",
@@ -699,19 +675,16 @@ async fn run_stage(
     if matches!(key, "eval" | "snapshot-eval") {
         // 复用完整对局时新 run 的 full-game 目录还没有创建，评测输出需要它存在。
         let dir = if key == "eval" {
-            hub.paths
-                .run_dir(catalog_hash, branch, run_id)
-                .join("full-game")
+            hub.paths.run_dir(catalog_hash, run_id).join("full-game")
         } else {
             hub.paths
-                .run_dir(catalog_hash, branch, run_id)
+                .run_dir(catalog_hash, run_id)
                 .join("full-game/snapshots")
         };
         if let Err(error) = std::fs::create_dir_all(&dir) {
             fail_stage(
                 hub,
                 catalog_hash,
-                branch,
                 run_id,
                 key,
                 None,
@@ -725,7 +698,7 @@ async fn run_stage(
         match stages::gate_init_path(&hub.paths, meta, choice) {
             Ok(path) => Some(path),
             Err(message) => {
-                fail_stage(hub, catalog_hash, branch, run_id, key, None, message);
+                fail_stage(hub, catalog_hash, run_id, key, None, message);
                 return;
             }
         }
@@ -735,13 +708,13 @@ async fn run_stage(
     let action = match stages::stage_action(&hub.paths, meta, key, init.as_deref(), resume) {
         Ok(action) => action,
         Err(message) => {
-            fail_stage(hub, catalog_hash, branch, run_id, key, None, message);
+            fail_stage(hub, catalog_hash, run_id, key, None, message);
             return;
         }
     };
     match action {
         StageAction::Run(args) => {
-            run_process(hub, catalog_hash, branch, run_id, meta, key, &args, true).await;
+            run_process(hub, catalog_hash, run_id, meta, key, &args, true).await;
         }
         StageAction::RunMany(commands) => {
             // 续训时跳过已经完整落盘的分片；只把剩余分片视作待执行。
@@ -750,8 +723,8 @@ async fn run_stage(
                 .filter(|args| !(resume && stage_command_output_exists(args)))
                 .collect();
             if pending.is_empty() {
-                let artifacts = check_artifacts(&hub.paths, catalog_hash, branch, run_id, key);
-                let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+                let artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
+                let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
                 state.exit_code = Some(0);
                 state.ended_at = Some(now_string());
                 state.artifacts = artifacts.clone();
@@ -761,29 +734,18 @@ async fn run_stage(
                     state.note = Some(format!("缺少产物：{}", artifacts.missing.join("、")));
                     StageStatus::Failed
                 };
-                let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+                let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
                 return;
             }
             let last = pending.len().saturating_sub(1);
             for (index, args) in pending.iter().enumerate() {
-                if !run_process(
-                    hub,
-                    catalog_hash,
-                    branch,
-                    run_id,
-                    meta,
-                    key,
-                    args,
-                    index == last,
-                )
-                .await
-                {
+                if !run_process(hub, catalog_hash, run_id, meta, key, args, index == last).await {
                     return;
                 }
             }
         }
-        StageAction::BehaviorGate => run_gate(hub, catalog_hash, branch, run_id, key),
-        StageAction::Report => run_report(hub, catalog_hash, branch, run_id, key),
+        StageAction::BehaviorGate => run_gate(hub, catalog_hash, run_id, key),
+        StageAction::Report => run_report(hub, catalog_hash, run_id, key),
     }
 }
 
@@ -795,46 +757,46 @@ fn stage_command_output_exists(args: &[String]) -> bool {
     })
 }
 
-fn run_gate(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &str) {
-    let Some(meta) = load_meta(&hub.paths, catalog_hash, branch, run_id) else {
+fn run_gate(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str) {
+    let Some(meta) = load_meta(&hub.paths, catalog_hash, run_id) else {
         return;
     };
-    let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
     state.status = StageStatus::Running;
     state.attempt = state.attempt.saturating_add(1);
     state.started_at = Some(now_string());
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
     match stages::evaluate_gate(&hub.paths, &meta) {
         Ok(choice) => {
             state.status = StageStatus::Done;
             state.ended_at = Some(now_string());
             state.exit_code = Some(0);
             state.note = Some(choice.as_str().to_string());
-            state.artifacts = check_artifacts(&hub.paths, catalog_hash, branch, run_id, key);
-            let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+            state.artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
+            let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
         }
         Err(message) => {
             state.status = StageStatus::Failed;
             state.ended_at = Some(now_string());
             state.note = Some(message);
-            let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+            let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
         }
     }
 }
 
-fn run_report(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &str) {
-    let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+fn run_report(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str) {
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
     state.status = StageStatus::Running;
     state.attempt = state.attempt.saturating_add(1);
     state.started_at = Some(now_string());
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
     // 报告内容包含报告阶段自身的状态：先落终态再生成，否则读到 Running
     // 且进程已退出，整份报告会被判成 Failed。
     state.status = StageStatus::Done;
     state.ended_at = Some(now_string());
     state.exit_code = Some(0);
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
-    match crate::report::write_markdown(&hub.paths, catalog_hash, branch, run_id) {
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
+    match crate::report::write_markdown(&hub.paths, catalog_hash, run_id) {
         Ok(()) => {}
         Err(error) => {
             state.status = StageStatus::Failed;
@@ -842,8 +804,8 @@ fn run_report(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &s
             state.note = Some(error.message().to_string());
         }
     }
-    state.artifacts = check_artifacts(&hub.paths, catalog_hash, branch, run_id, key);
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    state.artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
 }
 
 /// 运行一次 `ai-train`；`finalize` 为 true 时在退出后校验产物并写终态。
@@ -856,14 +818,13 @@ fn run_report(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &s
 async fn run_process(
     hub: &Hub,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     meta: &RunMeta,
     key: &str,
     args: &[String],
     finalize: bool,
 ) -> bool {
-    let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
     let fresh = state.status != StageStatus::Running;
     if !fresh {
         // RunMany 的后续分片沿用同一个运行中状态。
@@ -873,9 +834,9 @@ async fn run_process(
         state.started_at = Some(now_string());
         state.ended_at = None;
         state.exit_code = None;
-        let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+        let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
     }
-    let log_path = hub.paths.log_path(branch, run_id);
+    let log_path = meta_log_path(&hub.paths, meta);
     if fresh {
         append_log(
             &log_path,
@@ -901,19 +862,19 @@ async fn run_process(
                     stage_name(key)
                 ),
             );
-            fail_stage(hub, catalog_hash, branch, run_id, key, None, message);
+            fail_stage(hub, catalog_hash, run_id, key, None, message);
             return false;
         }
     };
     let pid = child.id().unwrap_or(0);
     let mut current_meta =
-        load_meta(&hub.paths, catalog_hash, branch, run_id).unwrap_or_else(|| meta.clone());
+        load_meta(&hub.paths, catalog_hash, run_id).unwrap_or_else(|| meta.clone());
     current_meta.pid = pid;
     current_meta.pgid = pid;
     save_meta(&hub.paths, &current_meta);
     let status = child.wait().await;
     let cancelled =
-        load_stage(&hub.paths, catalog_hash, branch, run_id, key).status == StageStatus::Cancelled;
+        load_stage(&hub.paths, catalog_hash, run_id, key).status == StageStatus::Cancelled;
     let exit_code = status.as_ref().ok().and_then(|status| status.code());
     let end_text = if cancelled {
         "已取消".to_string()
@@ -937,7 +898,6 @@ async fn run_process(
             fail_stage(
                 hub,
                 catalog_hash,
-                branch,
                 run_id,
                 key,
                 exit_code,
@@ -946,8 +906,8 @@ async fn run_process(
         }
         return success;
     }
-    let artifacts = check_artifacts(&hub.paths, catalog_hash, branch, run_id, key);
-    state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+    let artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
+    state = load_stage(&hub.paths, catalog_hash, run_id, key);
     state.exit_code = exit_code;
     state.ended_at = Some(now_string());
     state.artifacts = artifacts.clone();
@@ -961,7 +921,7 @@ async fn run_process(
             format!("缺少产物：{}", artifacts.missing.join("、"))
         });
     }
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
     success && artifacts.ok
 }
 
@@ -983,17 +943,12 @@ fn append_log(path: &Path, line: &str) {
 fn has_snapshot_checkpoint(
     paths: &crate::run_dir::HubPaths,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
 ) -> bool {
-    let full_game = load_meta(paths, catalog_hash, branch, run_id)
+    let full_game = load_meta(paths, catalog_hash, run_id)
         .and_then(|meta| stages::resolve_reuse(paths, &meta.params).ok())
         .and_then(|reuse| reuse.full_game)
-        .unwrap_or_else(|| {
-            paths
-                .run_dir(catalog_hash, branch, run_id)
-                .join("full-game")
-        });
+        .unwrap_or_else(|| paths.run_dir(catalog_hash, run_id).join("full-game"));
     let dir = full_game.join("snapshots");
     let Ok(entries) = std::fs::read_dir(dir) else {
         return false;
@@ -1003,8 +958,8 @@ fn has_snapshot_checkpoint(
         .any(|entry| entry.path().join("deploy.safetensors").is_file())
 }
 
-fn skip_stage(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &str, note: &str) {
-    let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+fn skip_stage(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str, note: &str) {
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
     state.status = StageStatus::Skipped;
     state.ended_at = Some(now_string());
     state.exit_code = Some(0);
@@ -1013,7 +968,7 @@ fn skip_stage(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &s
         ok: true,
         missing: Vec::new(),
     };
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
 }
 
 #[allow(
@@ -1023,18 +978,17 @@ fn skip_stage(hub: &Hub, catalog_hash: &str, branch: &str, run_id: &str, key: &s
 fn fail_stage(
     hub: &Hub,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     key: &str,
     exit_code: Option<i32>,
     message: String,
 ) {
-    let mut state = load_stage(&hub.paths, catalog_hash, branch, run_id, key);
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
     state.status = StageStatus::Failed;
     state.exit_code = exit_code;
     state.ended_at = Some(now_string());
     state.note = Some(message);
-    let _ = save_stage(&hub.paths, catalog_hash, branch, run_id, &state);
+    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
 }
 
 /// 供测试与状态查询：run 状态是否为终态。
@@ -1046,22 +1000,13 @@ pub fn is_terminal(status: RunStatus) -> bool {
 }
 
 /// 运行目录是否存在（供 API 校验）。
-pub fn exists(
-    paths: &crate::run_dir::HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-) -> bool {
-    paths.run_dir(catalog_hash, branch, run_id).is_dir()
+pub fn exists(paths: &crate::run_dir::HubPaths, catalog_hash: &str, run_id: &str) -> bool {
+    paths.run_dir(catalog_hash, run_id).is_dir()
 }
 
 /// 日志路径（供 API）。
-pub fn log_path(
-    paths: &crate::run_dir::HubPaths,
-    branch: &str,
-    run_id: &str,
-) -> std::path::PathBuf {
-    crate::log_tail::resolve_log(paths, branch, run_id)
+pub fn log_path(paths: &crate::run_dir::HubPaths, meta: &RunMeta) -> std::path::PathBuf {
+    crate::log_tail::resolve_log(paths, meta)
 }
 
 /// 路径存在性检查（测试辅助）。
@@ -1087,15 +1032,14 @@ mod tests {
     }
 
     /// 造一个 run：前 6 个阶段标记跳过，停在 `full-game`（failed）。
-    fn fixture(tag: &str, mode: ResumeMode) -> (HubPaths, String, RunMeta) {
+    fn fixture(tag: &str, mode: ResumeMode) -> (HubPaths, RunMeta) {
         let paths = HubPaths::new(unique_root(tag));
-        let branch = "develop".to_string();
         let run_id = "run-1".to_string();
         let params = RunParams {
             resume_mode: mode,
             ..RunParams::default()
         };
-        let meta = new_meta(&paths, &branch, &run_id, params);
+        let meta = new_meta(&paths, &run_id, params);
         save_meta(&paths, &meta);
         for (index, key) in STAGE_KEYS.iter().enumerate() {
             let mut state = StageState::pending(key);
@@ -1106,15 +1050,13 @@ mod tests {
             } else {
                 StageStatus::Pending
             };
-            save_stage(&paths, &meta.catalog_hash, &branch, &run_id, &state).expect("写入阶段");
+            save_stage(&paths, &meta.catalog_hash, &run_id, &state).expect("写入阶段");
         }
-        (paths, branch, meta)
+        (paths, meta)
     }
 
-    fn touch_checkpoint(paths: &HubPaths, catalog_hash: &str, branch: &str, run_id: &str) {
-        let stage = paths
-            .run_dir(catalog_hash, branch, run_id)
-            .join("full-game/run");
+    fn touch_checkpoint(paths: &HubPaths, catalog_hash: &str, run_id: &str) {
+        let stage = paths.run_dir(catalog_hash, run_id).join("full-game/run");
         std::fs::create_dir_all(&stage).expect("创建目录");
         std::fs::write(stage.join("checkpoint.safetensors"), b"checkpoint").expect("写检查点");
         std::fs::write(
@@ -1138,11 +1080,10 @@ mod tests {
 
     #[test]
     fn restart_mode_runs_stage_from_scratch() {
-        let (paths, branch, meta) = fixture("restart", ResumeMode::RestartStage);
+        let (paths, meta) = fixture("restart", ResumeMode::RestartStage);
         let decision = decide_resume(
             &paths,
             &meta.catalog_hash,
-            &branch,
             "run-1",
             &meta,
             Some(ResumeMode::RestartStage),
@@ -1160,12 +1101,11 @@ mod tests {
 
     #[test]
     fn continue_mode_keeps_stage_dir() {
-        let (paths, branch, meta) = fixture("continue", ResumeMode::RestartStage);
-        touch_checkpoint(&paths, &meta.catalog_hash, &branch, "run-1");
+        let (paths, meta) = fixture("continue", ResumeMode::RestartStage);
+        touch_checkpoint(&paths, &meta.catalog_hash, "run-1");
         let decision = decide_resume(
             &paths,
             &meta.catalog_hash,
-            &branch,
             "run-1",
             &meta,
             Some(ResumeMode::ContinueStage),
@@ -1180,7 +1120,7 @@ mod tests {
         );
         // 手动续跑只影响本次，不写回 run-meta 的默认模式。
         assert_eq!(
-            load_meta(&paths, &meta.catalog_hash, &branch, "run-1")
+            load_meta(&paths, &meta.catalog_hash, "run-1")
                 .expect("读取元信息")
                 .params
                 .resume_mode,
@@ -1191,9 +1131,9 @@ mod tests {
 
     #[test]
     fn continue_mode_uses_run_default_when_unspecified() {
-        let (paths, branch, meta) = fixture("default", ResumeMode::ContinueStage);
-        touch_checkpoint(&paths, &meta.catalog_hash, &branch, "run-1");
-        let decision = decide_resume(&paths, &meta.catalog_hash, &branch, "run-1", &meta, None)
+        let (paths, meta) = fixture("default", ResumeMode::ContinueStage);
+        touch_checkpoint(&paths, &meta.catalog_hash, "run-1");
+        let decision = decide_resume(&paths, &meta.catalog_hash, "run-1", &meta, None)
             .expect("续跑决策")
             .expect("有未完成阶段");
         assert_eq!(decision.mode, ResumeMode::ContinueStage);
@@ -1203,15 +1143,13 @@ mod tests {
     #[test]
     fn continue_rejects_unsupported_stage() {
         let paths = HubPaths::new(unique_root("unsupported"));
-        let branch = "develop".to_string();
         let run_id = "run-1".to_string();
-        let meta = new_meta(&paths, &branch, &run_id, RunParams::default());
+        let meta = new_meta(&paths, &run_id, RunParams::default());
         save_meta(&paths, &meta);
         // 停在第一个阶段（棋盘对），不支持续训。
         let error = decide_resume(
             &paths,
             &meta.catalog_hash,
-            &branch,
             &run_id,
             &meta,
             Some(ResumeMode::ContinueStage),
@@ -1224,9 +1162,8 @@ mod tests {
     #[test]
     fn report_stage_writes_completed_status() {
         let paths = HubPaths::new(unique_root("report"));
-        let branch = "develop".to_string();
         let run_id = "run-1".to_string();
-        let meta = new_meta(&paths, &branch, &run_id, RunParams::default());
+        let meta = new_meta(&paths, &run_id, RunParams::default());
         save_meta(&paths, &meta);
         // 报告前的阶段全部完成，报告阶段待执行（进程已退出，PID 为 0）。
         for (index, key) in STAGE_KEYS.iter().enumerate() {
@@ -1236,18 +1173,15 @@ mod tests {
                 state.ended_at = Some("2026-12-14 10:00:00".to_string());
                 state.exit_code = Some(0);
             }
-            save_stage(&paths, &meta.catalog_hash, &branch, &run_id, &state).expect("写入阶段");
+            save_stage(&paths, &meta.catalog_hash, &run_id, &state).expect("写入阶段");
         }
         let hub = Hub::new(paths.clone(), "token".to_string());
 
-        run_report(&hub, &meta.catalog_hash, &branch, &run_id, "report");
+        run_report(&hub, &meta.catalog_hash, &run_id, "report");
 
-        let markdown = std::fs::read_to_string(
-            paths
-                .run_dir(&meta.catalog_hash, &branch, &run_id)
-                .join("report.md"),
-        )
-        .expect("生成报告");
+        let markdown =
+            std::fs::read_to_string(paths.run_dir(&meta.catalog_hash, &run_id).join("report.md"))
+                .expect("生成报告");
         assert!(
             markdown.contains("- 状态：Completed，进度 10/10"),
             "报告头部应反映终态：{markdown}"
@@ -1260,11 +1194,10 @@ mod tests {
 
     #[test]
     fn continue_requires_checkpoint() {
-        let (paths, branch, meta) = fixture("no-checkpoint", ResumeMode::RestartStage);
+        let (paths, meta) = fixture("no-checkpoint", ResumeMode::RestartStage);
         let error = decide_resume(
             &paths,
             &meta.catalog_hash,
-            &branch,
             "run-1",
             &meta,
             Some(ResumeMode::ContinueStage),

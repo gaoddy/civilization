@@ -38,13 +38,14 @@ pub fn tail(path: &Path, lines: usize) -> String {
     collected[start..].join("\n")
 }
 
-/// 当前 run 的日志路径：新日志优先，旧 run 回退 `ai-all-<run_id>.log`。
-pub fn resolve_log(paths: &crate::run_dir::HubPaths, branch: &str, run_id: &str) -> PathBuf {
-    let current = paths.log_path(branch, run_id);
+/// 当前 run 的日志路径：按 `run-meta.json` 的 `log` 定位，旧 run 回退同目录的
+/// `ai-all-<run_id>.log`。
+pub fn resolve_log(paths: &crate::run_dir::HubPaths, meta: &crate::model::RunMeta) -> PathBuf {
+    let current = crate::run_dir::meta_log_path(paths, meta);
     if current.is_file() {
         return current;
     }
-    let legacy = paths.legacy_log_path(branch, run_id);
+    let legacy = crate::run_dir::legacy_log_for(&current, &meta.run_id);
     if legacy.is_file() {
         return legacy;
     }

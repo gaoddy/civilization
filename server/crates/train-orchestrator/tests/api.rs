@@ -11,7 +11,7 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 use train_orchestrator::model::{ResumeMode, RunParams, RunStatus, StageStatus};
-use train_orchestrator::run_dir::{HubPaths, current_branch, load_stages, summarize};
+use train_orchestrator::run_dir::{HubPaths, load_meta, load_stages, meta_log_path, summarize};
 use train_orchestrator::{Hub, orchestrator};
 
 struct Fixture {
@@ -84,25 +84,25 @@ fn hub_for(fixture: &Fixture) -> Arc<Hub> {
     ))
 }
 
-async fn wait_until(hub: &Hub, branch: &str, run_id: &str, predicate: impl Fn() -> bool) {
+async fn wait_until(hub: &Hub, run_id: &str, predicate: impl Fn() -> bool) {
     for _ in 0..400 {
         if predicate() {
             return;
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let summary = summarize(&hub.paths, &hash(), branch, run_id, false);
+    let summary = summarize(&hub.paths, &hash(), run_id, false);
     panic!("等待超时：{:?}", summary.status);
 }
 
-async fn wait_status(hub: &Hub, branch: &str, run_id: &str, want: RunStatus) {
+async fn wait_status(hub: &Hub, run_id: &str, want: RunStatus) {
     for _ in 0..400 {
-        if summarize(&hub.paths, &hash(), branch, run_id, false).status == want {
+        if summarize(&hub.paths, &hash(), run_id, false).status == want {
             return;
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let stages = load_stages(&hub.paths, &hash(), branch, run_id);
+    let stages = load_stages(&hub.paths, &hash(), run_id);
     panic!(
         "状态未到达 {want:?}：{:?}",
         stages
@@ -116,19 +116,18 @@ async fn wait_status(hub: &Hub, branch: &str, run_id: &str, want: RunStatus) {
 async fn chain_runs_to_completion() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("run-1".to_string()), params())
         .await
         .expect("启动");
-    wait_status(&hub, &branch, "run-1", RunStatus::Completed).await;
-    let stages = load_stages(&hub.paths, &hash(), &branch, "run-1");
+    wait_status(&hub, "run-1", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "run-1");
     assert!(stages.iter().all(|stage| stage.status.is_done()));
     assert!(
         fixture
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/run-1/report.md")
+            .join("run-1/report.md")
             .is_file(),
         "报告应生成"
     );
@@ -137,7 +136,7 @@ async fn chain_runs_to_completion() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/run-1/full-game/train-games.jsonl")
+            .join("run-1/full-game/train-games.jsonl")
             .is_file()
     );
     assert!(
@@ -145,7 +144,7 @@ async fn chain_runs_to_completion() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/run-1/full-game/eval-games.jsonl")
+            .join("run-1/full-game/eval-games.jsonl")
             .is_file()
     );
 }
@@ -155,7 +154,6 @@ async fn chain_runs_to_completion() {
 async fn stage_selection_skips_unselected_stages() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     let mut selected = params();
     selected.stages = Some(
         ["board-pairs", "teacher-demos", "report"]
@@ -166,8 +164,8 @@ async fn stage_selection_skips_unselected_stages() {
     orchestrator::start(hub.clone(), Some("subset".to_string()), selected)
         .await
         .expect("启动子集 run");
-    wait_status(&hub, &branch, "subset", RunStatus::Completed).await;
-    let stages = load_stages(&hub.paths, &hash(), &branch, "subset");
+    wait_status(&hub, "subset", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "subset");
     for (key, want) in [
         ("board-pairs", StageStatus::Done),
         ("teacher-demos", StageStatus::Done),
@@ -186,11 +184,7 @@ async fn stage_selection_skips_unselected_stages() {
             assert_eq!(stage.note.as_deref(), Some("未选择执行"), "{key}");
         }
     }
-    let run = fixture
-        .root
-        .join("ai-runs")
-        .join(hash())
-        .join("develop/subset");
+    let run = fixture.root.join("ai-runs").join(hash()).join("subset");
     assert!(!run.join("board-value/deploy.safetensors").exists());
 }
 
@@ -216,7 +210,7 @@ async fn stage_selection_rejects_missing_input() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/missing")
+            .join("missing")
             .exists()
     );
 }
@@ -225,12 +219,11 @@ async fn stage_selection_rejects_missing_input() {
 async fn stop_cancels_running_stage() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("slow-run".to_string()), params())
         .await
         .expect("启动");
-    wait_until(&hub, &branch, "slow-run", || {
-        load_stages(&hub.paths, &hash(), &branch, "slow-run")
+    wait_until(&hub, "slow-run", || {
+        load_stages(&hub.paths, &hash(), "slow-run")
             .first()
             .map(|stage| stage.status == StageStatus::Running)
             .unwrap_or(false)
@@ -239,9 +232,7 @@ async fn stop_cancels_running_stage() {
     let summary = orchestrator::stop(&hub, "slow-run").await.expect("停止");
     assert_eq!(summary.status, RunStatus::Cancelled);
     let meta: train_orchestrator::model::RunMeta = train_orchestrator::run_dir::read_json(
-        &hub.paths
-            .run_dir(&hash(), &branch, "slow-run")
-            .join("run-meta.json"),
+        &hub.paths.run_dir(&hash(), "slow-run").join("run-meta.json"),
     )
     .expect("读取 run-meta");
     assert!(!train_orchestrator::process::is_alive(meta.pid));
@@ -251,18 +242,17 @@ async fn stop_cancels_running_stage() {
 async fn resume_skips_completed_stages() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("run-2".to_string()), params())
         .await
         .expect("启动");
-    wait_status(&hub, &branch, "run-2", RunStatus::Completed).await;
+    wait_status(&hub, "run-2", RunStatus::Completed).await;
 
     let pairs_before = fs::metadata(
         fixture
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/run-2/board-value/pairs.jsonl"),
+            .join("run-2/board-value/pairs.jsonl"),
     )
     .and_then(|meta| meta.modified())
     .expect("读取时间戳");
@@ -271,7 +261,7 @@ async fn resume_skips_completed_stages() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/run-2/board-value/deploy.safetensors"),
+            .join("run-2/board-value/deploy.safetensors"),
     )
     .expect("删除中间产物");
 
@@ -279,8 +269,8 @@ async fn resume_skips_completed_stages() {
         .await
         .expect("续跑");
     assert!(started);
-    wait_status(&hub, &branch, "run-2", RunStatus::Completed).await;
-    let stages = load_stages(&hub.paths, &hash(), &branch, "run-2");
+    wait_status(&hub, "run-2", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "run-2");
     assert!(
         stages
             .iter()
@@ -297,7 +287,7 @@ async fn resume_skips_completed_stages() {
                 .root
                 .join("ai-runs")
                 .join(hash())
-                .join("develop/run-2/board-value/pairs.jsonl"),
+                .join("run-2/board-value/pairs.jsonl"),
         )
         .and_then(|meta| meta.modified())
         .expect("重新读取时间戳")
@@ -360,17 +350,12 @@ async fn api_requires_token_and_json_content_type() {
 async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("source".to_string()), params())
         .await
         .expect("启动来源 run");
-    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+    wait_status(&hub, "source", RunStatus::Completed).await;
 
-    let source = fixture
-        .root
-        .join("ai-runs")
-        .join(hash())
-        .join("develop/source");
+    let source = fixture.root.join("ai-runs").join(hash()).join("source");
     let mut reused = params();
     reused.reuse.board_pairs = Some(source.display().to_string());
     reused.reuse.board_value = Some(source.display().to_string());
@@ -387,9 +372,9 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     orchestrator::start(hub.clone(), Some("reuse-run".to_string()), reused)
         .await
         .expect("启动复用 run");
-    wait_status(&hub, &branch, "reuse-run", RunStatus::Completed).await;
+    wait_status(&hub, "reuse-run", RunStatus::Completed).await;
 
-    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-run");
+    let stages = load_stages(&hub.paths, &hash(), "reuse-run");
     for key in [
         "board-pairs",
         "board-value",
@@ -425,7 +410,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/reuse-run/report.md")
+            .join("reuse-run/report.md")
             .is_file()
     );
 
@@ -434,7 +419,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
         .await
         .expect("续跑");
     assert!(!started);
-    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-run");
+    let stages = load_stages(&hub.paths, &hash(), "reuse-run");
     for key in ["board-pairs", "board-value", "recruit"] {
         let stage = stages
             .iter()
@@ -449,17 +434,12 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
 async fn reuse_full_game_runs_eval_and_report() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("source".to_string()), params())
         .await
         .expect("启动来源 run");
-    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+    wait_status(&hub, "source", RunStatus::Completed).await;
 
-    let source = fixture
-        .root
-        .join("ai-runs")
-        .join(hash())
-        .join("develop/source");
+    let source = fixture.root.join("ai-runs").join(hash()).join("source");
     fs::create_dir_all(source.join("full-game/snapshots/00001")).expect("创建快照目录");
     fs::write(
         source.join("full-game/snapshots/00001/deploy.safetensors"),
@@ -478,9 +458,9 @@ async fn reuse_full_game_runs_eval_and_report() {
     orchestrator::start(hub.clone(), Some("reuse-fg".to_string()), reused)
         .await
         .expect("启动复用 run");
-    wait_status(&hub, &branch, "reuse-fg", RunStatus::Completed).await;
+    wait_status(&hub, "reuse-fg", RunStatus::Completed).await;
 
-    let stages = load_stages(&hub.paths, &hash(), &branch, "reuse-fg");
+    let stages = load_stages(&hub.paths, &hash(), "reuse-fg");
     let full_game = stages
         .iter()
         .find(|stage| stage.stage == "full-game")
@@ -507,7 +487,7 @@ async fn reuse_full_game_runs_eval_and_report() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/reuse-fg/full-game/best/deploy.safetensors")
+            .join("reuse-fg/full-game/best/deploy.safetensors")
             .is_file()
     );
     assert!(
@@ -515,7 +495,7 @@ async fn reuse_full_game_runs_eval_and_report() {
             .root
             .join("ai-runs")
             .join(hash())
-            .join("develop/reuse-fg/report.md")
+            .join("reuse-fg/report.md")
             .is_file()
     );
 
@@ -601,7 +581,7 @@ async fn reuse_missing_source_is_rejected_before_start() {
 async fn reuse_other_catalog_fingerprint_is_rejected_before_start() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let old = fixture.root.join("ai-runs/0000000000000000/develop/source");
+    let old = fixture.root.join("ai-runs/0000000000000000/source");
     fs::create_dir_all(old.join("full-game")).expect("创建旧卡表目录");
     fs::write(old.join("full-game/deploy.safetensors"), b"ok").expect("写权重");
     fs::write(old.join("full-game/manifest.json"), b"{}").expect("写清单");
@@ -636,13 +616,12 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
     let router = train_orchestrator::api::router(hub.clone());
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("source".to_string()), params())
         .await
         .expect("启动来源 run");
-    wait_status(&hub, &branch, "source", RunStatus::Completed).await;
+    wait_status(&hub, "source", RunStatus::Completed).await;
 
-    let source = hub.paths.run_dir(&hash(), &branch, "source");
+    let source = hub.paths.run_dir(&hash(), "source");
     let mut reused = params();
     reused.reuse.board_pairs = Some(source.display().to_string());
     reused.reuse.board_value = Some(source.display().to_string());
@@ -658,7 +637,7 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
     orchestrator::start(hub.clone(), Some("reuse-run".to_string()), reused)
         .await
         .expect("启动复用 run");
-    wait_status(&hub, &branch, "reuse-run", RunStatus::Completed).await;
+    wait_status(&hub, "reuse-run", RunStatus::Completed).await;
 
     let response = router
         .clone()
@@ -679,8 +658,9 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
     );
     assert!(source.is_dir(), "被复用的来源不应删除");
 
-    let reuse_dir = hub.paths.run_dir(&hash(), &branch, "reuse-run");
-    let reuse_log = hub.paths.log_path(&branch, "reuse-run");
+    let reuse_dir = hub.paths.run_dir(&hash(), "reuse-run");
+    let reuse_meta = load_meta(&hub.paths, &hash(), "reuse-run").expect("元信息");
+    let reuse_log = meta_log_path(&hub.paths, &reuse_meta);
     assert!(reuse_log.is_file(), "复用 run 应有日志");
     let response = router
         .clone()
@@ -711,14 +691,13 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
 async fn delete_rejects_running_run() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let branch = current_branch(&fixture.root).expect("读取分支");
     orchestrator::start(hub.clone(), Some("slow-run".to_string()), params())
         .await
         .expect("启动");
     let error = orchestrator::delete(&hub, "slow-run").expect_err("启动中应拒绝");
     assert_eq!(error.code(), "already_running");
-    wait_until(&hub, &branch, "slow-run", || {
-        load_stages(&hub.paths, &hash(), &branch, "slow-run")
+    wait_until(&hub, "slow-run", || {
+        load_stages(&hub.paths, &hash(), "slow-run")
             .first()
             .map(|stage| stage.status == StageStatus::Running)
             .unwrap_or(false)
@@ -728,5 +707,5 @@ async fn delete_rejects_running_run() {
     assert_eq!(error.code(), "already_running");
     orchestrator::stop(&hub, "slow-run").await.expect("停止");
     orchestrator::delete(&hub, "slow-run").expect("停止后删除");
-    assert!(!hub.paths.run_dir(&hash(), &branch, "slow-run").exists());
+    assert!(!hub.paths.run_dir(&hash(), "slow-run").exists());
 }

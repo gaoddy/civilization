@@ -10,8 +10,7 @@ use train_orchestrator::model::{
     RunParams, RunStatus, STAGE_KEYS, StageState, StageStatus, all_stages,
 };
 use train_orchestrator::run_dir::{
-    HubPaths, current_branch, load_meta, load_stages, new_meta, now_string, save_meta, save_stage,
-    summarize,
+    HubPaths, load_meta, load_stages, new_meta, now_string, save_meta, save_stage, summarize,
 };
 use train_orchestrator::supervisor::{self, DEFAULT_BIND};
 use train_orchestrator::{Hub, client, orchestrator};
@@ -88,11 +87,10 @@ fn hash() -> String {
 }
 
 /// 构造一个「阶段运行中但进程已退出」的 run。
-fn seed_interrupted_run(root: &Path, run_id: &str, with_progress: bool) -> String {
+fn seed_interrupted_run(root: &Path, run_id: &str, with_progress: bool) {
     let paths = HubPaths::new(root);
-    let branch = current_branch(root).expect("读取分支");
     let catalog_hash = hash();
-    let mut meta = new_meta(&paths, &branch, run_id, params());
+    let mut meta = new_meta(&paths, run_id, params());
     meta.pid = dead_pid();
     meta.pgid = meta.pid;
     save_meta(&paths, &meta);
@@ -103,16 +101,13 @@ fn seed_interrupted_run(root: &Path, run_id: &str, with_progress: bool) -> Strin
             state.attempt = 1;
             state.started_at = Some(now_string());
         }
-        save_stage(&paths, &catalog_hash, &branch, run_id, &state).expect("写阶段");
+        save_stage(&paths, &catalog_hash, run_id, &state).expect("写阶段");
     }
     if with_progress {
-        let dir = paths
-            .run_dir(&catalog_hash, &branch, run_id)
-            .join("board-value");
+        let dir = paths.run_dir(&catalog_hash, run_id).join("board-value");
         fs::create_dir_all(&dir).expect("创建进度目录");
         fs::write(dir.join("pairs-progress.json"), b"{}").expect("写进度");
     }
-    branch
 }
 
 fn dead_pid() -> u32 {
@@ -125,15 +120,15 @@ fn dead_pid() -> u32 {
     pid
 }
 
-async fn wait_status(root: &Path, branch: &str, run_id: &str, want: RunStatus) {
+async fn wait_status(root: &Path, run_id: &str, want: RunStatus) {
     for _ in 0..400 {
-        let summary = summarize(&HubPaths::new(root), &hash(), branch, run_id, false);
+        let summary = summarize(&HubPaths::new(root), &hash(), run_id, false);
         if summary.status == want {
             return;
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let stages = load_stages(&HubPaths::new(root), &hash(), branch, run_id);
+    let stages = load_stages(&HubPaths::new(root), &hash(), run_id);
     panic!(
         "状态未到达 {want:?}：{:?}",
         stages
@@ -146,23 +141,19 @@ async fn wait_status(root: &Path, branch: &str, run_id: &str, want: RunStatus) {
 #[tokio::test]
 async fn recover_continues_interrupted_stage_in_place() {
     let fixture = fixture();
-    let branch = seed_interrupted_run(&fixture.root, "run-continue", true);
+    seed_interrupted_run(&fixture.root, "run-continue", true);
     let hub = hub_for(&fixture.root);
     let notes = orchestrator::recover(hub.clone()).await;
     assert!(
         notes.iter().any(|note| note.contains("run-continue")),
         "{notes:?}"
     );
-    wait_status(&fixture.root, &branch, "run-continue", RunStatus::Completed).await;
-    let stages = load_stages(
-        &HubPaths::new(&fixture.root),
-        &hash(),
-        &branch,
-        "run-continue",
-    );
+    wait_status(&fixture.root, "run-continue", RunStatus::Completed).await;
+    let stages = load_stages(&HubPaths::new(&fixture.root), &hash(), "run-continue");
     assert!(stages.iter().all(|stage| stage.status.is_done()));
-    let log = fs::read_to_string(HubPaths::new(&fixture.root).log_path(&branch, "run-continue"))
-        .expect("读日志");
+    let paths = HubPaths::new(&fixture.root);
+    let meta = load_meta(&paths, &hash(), "run-continue").expect("元信息");
+    let log = fs::read_to_string(paths.repo_root.join(&meta.log)).expect("读日志");
     assert!(log.contains("自动恢复"), "{log}");
     assert!(log.contains("阶段内续跑"), "{log}");
 }
@@ -170,47 +161,47 @@ async fn recover_continues_interrupted_stage_in_place() {
 #[tokio::test]
 async fn recover_falls_back_to_restart_without_progress() {
     let fixture = fixture();
-    let branch = seed_interrupted_run(&fixture.root, "run-restart", false);
+    seed_interrupted_run(&fixture.root, "run-restart", false);
     let hub = hub_for(&fixture.root);
     let notes = orchestrator::recover(hub.clone()).await;
     assert!(
         notes.iter().any(|note| note.contains("重跑本阶段")),
         "{notes:?}"
     );
-    wait_status(&fixture.root, &branch, "run-restart", RunStatus::Completed).await;
+    wait_status(&fixture.root, "run-restart", RunStatus::Completed).await;
 }
 
 #[tokio::test]
 async fn recover_skips_failed_and_cancelled_runs() {
     let fixture = fixture();
     let paths = HubPaths::new(&fixture.root);
-    let branch = seed_interrupted_run(&fixture.root, "run-failed", false);
+    seed_interrupted_run(&fixture.root, "run-failed", false);
     let mut state = StageState::pending("board-pairs");
     state.status = StageStatus::Failed;
     state.note = Some("boom".to_string());
-    save_stage(&paths, &hash(), &branch, "run-failed", &state).expect("写阶段");
+    save_stage(&paths, &hash(), "run-failed", &state).expect("写阶段");
     let notes = orchestrator::recover(hub_for(&fixture.root)).await;
     assert!(notes.is_empty(), "{notes:?}");
-    let stages = load_stages(&paths, &hash(), &branch, "run-failed");
+    let stages = load_stages(&paths, &hash(), "run-failed");
     assert_eq!(stages[0].status, StageStatus::Failed);
-    let _ = load_meta(&paths, &hash(), &branch, "run-failed");
+    let _ = load_meta(&paths, &hash(), "run-failed");
 }
 
 #[tokio::test]
 async fn recover_skips_other_catalog_fingerprint() {
     let fixture = fixture();
     let paths = HubPaths::new(&fixture.root);
-    let branch = seed_interrupted_run(&fixture.root, "run-old-hash", false);
-    let mut meta = load_meta(&paths, &hash(), &branch, "run-old-hash").expect("meta");
+    seed_interrupted_run(&fixture.root, "run-old-hash", false);
+    let mut meta = load_meta(&paths, &hash(), "run-old-hash").expect("meta");
     meta.catalog_hash = "stale-hash".to_string();
-    let stale_dir = paths.run_dir("stale-hash", &branch, "run-old-hash");
+    let stale_dir = paths.run_dir("stale-hash", "run-old-hash");
     fs::create_dir_all(&stale_dir).expect("创建旧卡表目录");
     fs::write(
         stale_dir.join("run-meta.json"),
         serde_json::to_vec(&meta).expect("序列化"),
     )
     .expect("写旧卡表 meta");
-    fs::remove_dir_all(paths.run_dir(&hash(), &branch, "run-old-hash")).expect("移除当前目录");
+    fs::remove_dir_all(paths.run_dir(&hash(), "run-old-hash")).expect("移除当前目录");
     let notes = orchestrator::recover(hub_for(&fixture.root)).await;
     assert!(notes.is_empty(), "{notes:?}");
 }
@@ -279,7 +270,7 @@ async fn client_launches_supervisor_and_submits_run() {
     assert_eq!(response.status, 201);
 
     for _ in 0..400 {
-        let response = client::request(&endpoint, "GET", "/api/runs?branch=develop", None, None)
+        let response = client::request(&endpoint, "GET", "/api/runs", None, None)
             .await
             .expect("查询 runs");
         let runs: Vec<serde_json::Value> = response.json().expect("解析 runs");

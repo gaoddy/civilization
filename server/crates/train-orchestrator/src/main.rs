@@ -73,7 +73,7 @@ async fn run_command(args: &[String]) -> Result<(), String> {
     }
     let config = config.ok_or_else(|| "run 需要 --config <参数 JSON>".to_string())?;
     let summary = train_orchestrator::cli::run_config(repo_root, &config).await?;
-    println!("已提交：{}（分支 {}）", summary.run_id, summary.branch);
+    println!("已提交：{}", summary.run_id);
     Ok(())
 }
 

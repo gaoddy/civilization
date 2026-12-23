@@ -1195,8 +1195,8 @@ mod tests {
             "catalog_hash": "abc",
             "stages": [
                 {"stage": "full-game", "name": "八人完整对局", "options": [
-                    {"run_id": "s15", "branch": "develop", "created_at": "2026-12-11 10:00:00", "path": "/a/full-game"},
-                    {"run_id": "s14", "branch": "develop", "created_at": "2026-12-10 10:00:00", "path": "/b/full-game"}
+                    {"run_id": "s15", "created_at": "2026-12-11 10:00:00", "path": "/a/full-game"},
+                    {"run_id": "s14", "created_at": "2026-12-10 10:00:00", "path": "/b/full-game"}
                 ]},
                 {"stage": "report", "name": "报告", "options": []}
             ]

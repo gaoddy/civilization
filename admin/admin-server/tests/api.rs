@@ -154,7 +154,7 @@ async fn training_routes_forward_to_supervisor() {
         &router,
         request(
             "POST",
-            "/api/runs?branch=develop",
+            "/api/runs",
             Some(ADMIN_TOKEN),
             Some(r#"{"run_id":"run-1","seed":7}"#),
         ),
@@ -162,7 +162,7 @@ async fn training_routes_forward_to_supervisor() {
     .await;
     assert_eq!(status, StatusCode::CREATED);
     let value: serde_json::Value = serde_json::from_slice(&body).expect("JSON");
-    assert_eq!(value["forwarded_path"], "/api/runs?branch=develop");
+    assert_eq!(value["forwarded_path"], "/api/runs");
 
     let (status, _) = send(
         &router,
@@ -181,7 +181,7 @@ async fn training_routes_forward_to_supervisor() {
     let captured = captured.lock().unwrap().clone();
     assert_eq!(captured.len(), 3);
     assert_eq!(captured[0].method, "POST");
-    assert_eq!(captured[0].path, "/api/runs?branch=develop");
+    assert_eq!(captured[0].path, "/api/runs");
     assert!(captured[0].body.contains("\"run_id\":\"run-1\""));
     assert_eq!(captured[0].authorization, format!("Bearer {STUB_TOKEN}"));
     assert_eq!(captured[1].method, "DELETE");

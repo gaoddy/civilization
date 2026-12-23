@@ -238,7 +238,7 @@ fn ensure_reuse_source(
             source.display()
         ));
     };
-    // 目录层为 `<卡表指纹>/<分支>/<run_id>/...`；来源 run 有元信息时再核对其指纹。
+    // 目录层为 `<卡表指纹>/<run_id>/...`；来源 run 有元信息时再核对其指纹。
     let parts: Vec<_> = relative.components().collect();
     if parts.len() >= 2 {
         let run_dir = expected_root.join(parts[0]).join(parts[1]);
@@ -488,7 +488,7 @@ pub fn initial_stage_state(key: &str, selected: bool, reuse_note: Option<String>
 ///
 /// 来源 run 的卡表指纹与当前卡表不一致时，六个阶段全部标为不可用。
 pub fn reuse_candidates(paths: &HubPaths, meta: &RunMeta) -> Result<Vec<ReuseCandidate>, String> {
-    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.run_id);
     let compatible = meta.catalog_hash == crate::catalog::current_catalog_hash();
     let resolved = if compatible {
         resolve_reuse(paths, &meta.params).unwrap_or_default()
@@ -633,34 +633,31 @@ struct Layout {
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct ReuseOption {
     pub run_id: String,
-    pub branch: String,
     pub created_at: String,
     pub path: String,
 }
 
-/// 把 `target` run 目录里的产物当复用来源的其他 run，返回 `分支/run_id`。
+/// 把 `target` run 目录里的产物当复用来源的其他 run，返回其 run_id。
 ///
-/// 扫全部卡表指纹与分支；复用路径解析不到（来源已缺失）的不算引用。
+/// 扫全部卡表指纹；复用路径解析不到（来源已缺失）的不算引用。
 pub fn reuse_dependents(paths: &HubPaths, target: &Path) -> Vec<String> {
     let target = fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
     let mut dependents = Vec::new();
-    for (hash, branch) in crate::run_dir::list_catalog_branches(paths) {
-        for run_id in crate::run_dir::list_run_ids(paths, &hash, &branch) {
-            let run_dir = paths.run_dir(&hash, &branch, &run_id);
-            if fs::canonicalize(&run_dir).is_ok_and(|dir| dir == target) {
-                continue;
-            }
-            let Some(meta) = crate::run_dir::load_meta(paths, &hash, &branch, &run_id) else {
-                continue;
-            };
-            let refers = REUSABLE_STAGES
-                .iter()
-                .filter_map(|stage| meta.params.reuse.source(stage))
-                .filter_map(|raw| absolute_source(&paths.repo_root, raw).ok())
-                .any(|source| source.starts_with(&target));
-            if refers {
-                dependents.push(format!("{branch}/{run_id}"));
-            }
+    for (hash, run_id) in crate::run_dir::list_all_runs(paths) {
+        let run_dir = paths.run_dir(&hash, &run_id);
+        if fs::canonicalize(&run_dir).is_ok_and(|dir| dir == target) {
+            continue;
+        }
+        let Some(meta) = crate::run_dir::load_meta(paths, &hash, &run_id) else {
+            continue;
+        };
+        let refers = REUSABLE_STAGES
+            .iter()
+            .filter_map(|stage| meta.params.reuse.source(stage))
+            .filter_map(|raw| absolute_source(&paths.repo_root, raw).ok())
+            .any(|source| source.starts_with(&target));
+        if refers {
+            dependents.push(run_id);
         }
     }
     dependents
@@ -683,36 +680,30 @@ pub fn reuse_options(paths: &HubPaths) -> Vec<StageReuseOptions> {
     // 每个阶段一份候选；`true` 表示产物就在该 run 自己的目录里（不是它复用的旧 run）。
     let mut collected: Vec<Vec<(ReuseOption, bool)>> =
         REUSABLE_STAGES.iter().map(|_| Vec::new()).collect();
-    for (hash, branch) in crate::run_dir::list_catalog_branches(paths) {
-        if hash != catalog_hash {
+    for run_id in crate::run_dir::list_run_ids(paths, &catalog_hash) {
+        let Some(meta) = crate::run_dir::load_meta(paths, &catalog_hash, &run_id) else {
             continue;
-        }
-        for run_id in crate::run_dir::list_run_ids(paths, &hash, &branch) {
-            let Some(meta) = crate::run_dir::load_meta(paths, &hash, &branch, &run_id) else {
+        };
+        let Ok(candidates) = reuse_candidates(paths, &meta) else {
+            continue;
+        };
+        let run_dir = paths.run_dir(&catalog_hash, &run_id);
+        for candidate in candidates.into_iter().filter(|item| item.available) {
+            let Some(index) = REUSABLE_STAGES
+                .iter()
+                .position(|stage| *stage == candidate.stage)
+            else {
                 continue;
             };
-            let Ok(candidates) = reuse_candidates(paths, &meta) else {
-                continue;
-            };
-            let run_dir = paths.run_dir(&hash, &branch, &run_id);
-            for candidate in candidates.into_iter().filter(|item| item.available) {
-                let Some(index) = REUSABLE_STAGES
-                    .iter()
-                    .position(|stage| *stage == candidate.stage)
-                else {
-                    continue;
-                };
-                let own = Path::new(&candidate.path).starts_with(&run_dir);
-                collected[index].push((
-                    ReuseOption {
-                        run_id: run_id.clone(),
-                        branch: branch.clone(),
-                        created_at: meta.created_at.clone(),
-                        path: candidate.path,
-                    },
-                    own,
-                ));
-            }
+            let own = Path::new(&candidate.path).starts_with(&run_dir);
+            collected[index].push((
+                ReuseOption {
+                    run_id: run_id.clone(),
+                    created_at: meta.created_at.clone(),
+                    path: candidate.path,
+                },
+                own,
+            ));
         }
     }
     REUSABLE_STAGES
@@ -739,7 +730,7 @@ pub fn reuse_options(paths: &HubPaths) -> Vec<StageReuseOptions> {
 
 impl Layout {
     fn new(paths: &HubPaths, meta: &RunMeta) -> Result<Self, String> {
-        let run = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+        let run = paths.run_dir(&meta.catalog_hash, &meta.run_id);
         let reuse = resolve_reuse(paths, &meta.params)?;
         let new_board_value = run.join("board-value");
         let pairs_dir = reuse
@@ -891,7 +882,7 @@ pub fn stage_progress(
     if state.status != StageStatus::Running {
         return None;
     }
-    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+    let run_dir = paths.run_dir(&meta.catalog_hash, &meta.run_id);
     if key == "teacher-demos" {
         let shards = demo_shards(&run_dir, &meta.params);
         if shards.is_empty() {
@@ -915,7 +906,7 @@ pub fn stage_progress(
         });
     }
     let label = progress_label(key)?;
-    let log = paths.log_path(&meta.branch, &meta.run_id);
+    let log = crate::run_dir::meta_log_path(paths, meta);
     let tail = crate::log_tail::tail(&log, 400);
     tail.lines()
         .rev()
@@ -932,7 +923,7 @@ pub fn stage_progress(
 /// 读取行为克隆门槛选择；`stages/bc-gate.json` 的 `note` 记录选择。
 pub fn read_gate(paths: &HubPaths, meta: &RunMeta) -> Option<GateChoice> {
     let path = paths
-        .run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id)
+        .run_dir(&meta.catalog_hash, &meta.run_id)
         .join("stages/bc-gate.json");
     let data = fs::read(path).ok()?;
     let value: Value = serde_json::from_slice(&data).ok()?;
@@ -1438,12 +1429,7 @@ mod tests {
     use crate::run_dir::new_meta;
 
     fn meta() -> RunMeta {
-        new_meta(
-            &HubPaths::new("/repo"),
-            "develop",
-            "run-1",
-            RunParams::default(),
-        )
+        new_meta(&HubPaths::new("/repo"), "run-1", RunParams::default())
     }
 
     #[test]
@@ -1598,7 +1584,7 @@ mod tests {
             build_guide: Some(guide.display().to_string()),
             ..RunParams::default()
         };
-        let meta = new_meta(&paths, "develop", "run-1", params);
+        let meta = new_meta(&paths, "run-1", params);
         let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
         else {
             panic!("full-game 应为进程阶段");
@@ -1775,8 +1761,8 @@ mod tests {
     fn eval_prefers_best_checkpoint() {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
-        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
-        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
+        let meta = new_meta(&paths, "run-1", RunParams::default());
+        let run = paths.run_dir(&meta.catalog_hash, "run-1");
         fs::create_dir_all(run.join("full-game/best")).unwrap();
         fs::write(run.join("full-game/best/deploy.safetensors"), b"x").unwrap();
         fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
@@ -1798,8 +1784,8 @@ mod tests {
     fn snapshot_eval_includes_snapshots_and_final() {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
-        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
-        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
+        let meta = new_meta(&paths, "run-1", RunParams::default());
+        let run = paths.run_dir(&meta.catalog_hash, "run-1");
         fs::create_dir_all(run.join("full-game/snapshots/00020")).unwrap();
         fs::write(
             run.join("full-game/snapshots/00020/deploy.safetensors"),
@@ -1848,9 +1834,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = meta();
-        let stages = paths
-            .run_dir(&meta.catalog_hash, "develop", "run-1")
-            .join("stages");
+        let stages = paths.run_dir(&meta.catalog_hash, "run-1").join("stages");
         fs::create_dir_all(&stages).unwrap();
         fs::write(
             stages.join("bc-gate.json"),
@@ -1940,7 +1924,7 @@ mod tests {
                 other => panic!("未知阶段 {other}"),
             }
         }
-        new_meta(paths, "develop", "run-1", params)
+        new_meta(paths, "run-1", params)
     }
 
     #[test]
@@ -2005,7 +1989,7 @@ mod tests {
                 "behavior-cloning",
             ],
         );
-        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "run-1");
 
         let init = gate_init_path(&paths, &meta, GateChoice::BehaviorCloning).unwrap();
         let StageAction::Run(args) =
@@ -2116,7 +2100,7 @@ mod tests {
         let paths = HubPaths::new(dir.path());
         let source = reuse_source(dir.path());
         let meta = reuse_meta(&paths, &source, &["full-game"]);
-        let run = paths.run_dir(&meta.catalog_hash, "develop", "run-1");
+        let run = paths.run_dir(&meta.catalog_hash, "run-1");
 
         let StageAction::Run(args) =
             stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
@@ -2156,7 +2140,6 @@ mod tests {
         let source = reuse_source(dir.path());
         let meta = new_meta(
             &paths,
-            "develop",
             "run-1",
             RunParams {
                 reuse: crate::model::ReuseParams {
@@ -2223,7 +2206,7 @@ mod tests {
     fn reject_runs_from_other_catalog_for_reuse_candidates() {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
-        let mut meta = new_meta(&paths, "develop", "run-1", RunParams::default());
+        let mut meta = new_meta(&paths, "run-1", RunParams::default());
         meta.catalog_hash = "0000000000000000".to_string();
         let candidates = reuse_candidates(&paths, &meta).unwrap();
         assert_eq!(candidates.len(), 6);
@@ -2375,8 +2358,8 @@ mod tests {
                 .as_nanos()
         ));
         let paths = HubPaths::new(&root);
-        let meta = new_meta(&paths, "develop", "run-1", RunParams::default());
-        let log = paths.log_path(&meta.branch, &meta.run_id);
+        let meta = new_meta(&paths, "run-1", RunParams::default());
+        let log = crate::run_dir::meta_log_path(&paths, &meta);
         fs::create_dir_all(log.parent().expect("日志目录")).expect("创建日志目录");
         fs::write(
             &log,
@@ -2411,8 +2394,8 @@ mod tests {
             demo_shard_episodes: 250,
             ..RunParams::default()
         };
-        let meta = new_meta(&paths, "develop", "run-1", params);
-        let run_dir = paths.run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id);
+        let meta = new_meta(&paths, "run-1", params);
+        let run_dir = paths.run_dir(&meta.catalog_hash, &meta.run_id);
         fs::create_dir_all(&run_dir).expect("创建 run 目录");
         fs::write(run_dir.join("demos-0.bin"), b"data").expect("写第一片");
         let mut state = initial_stage_state("teacher-demos", true, None);

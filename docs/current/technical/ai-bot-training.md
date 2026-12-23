@@ -123,7 +123,7 @@ s11 各阶段实测：
 # 环境与检查
 make ai-python-setup     # 按 train/uv.lock 安装 Python 环境到 output/ai-venv
 make ai-python-check     # ruff + ty + pytest
-make ai-build-guide INPUTS="ai-runs/<指纹>/<分支>/<run>/full-game/train-games.jsonl ai-runs/<指纹>/<分支>/<run>/full-game/eval-games.jsonl" OUT=output/ai-guides/build-guide.json
+make ai-build-guide INPUTS="ai-runs/<指纹>/<run>/full-game/train-games.jsonl ai-runs/<指纹>/<run>/full-game/eval-games.jsonl" OUT=output/ai-guides/build-guide.json
                          # 挖掘最强棋盘组合构筑指引（带随从等级），供 --shaping ...,guide --build-guide 使用
 make ai-test             # ai-core / ai-model / ai-train 测试（--features train）
 make ai-check            # Rust format + clippy（--features train，警告即错误）
@@ -158,7 +158,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
 | `AI_MODELS` | `../output/models`（相对 `server/`） | 分阶段训练产物根目录 |
-| `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `ai-runs/<卡表指纹>/<分支>/<RUN_ID>/`（`ai-runs/` 已加入 `.gitignore`） |
+| `RUN_ID` | 空（自动生成） | 管理页启动时的子目录名，落在 `ai-runs/<卡表指纹>/<RUN_ID>/`（`ai-runs/` 已加入 `.gitignore`） |
 | `SEED` | `0` | 各阶段随机种子 |
 | `GAMES` | `8000` | 棋盘对局数 |
 | `STEPS` | 空（棋盘估值默认 `20000`） | 棋盘估值训练步数 |
@@ -231,7 +231,7 @@ run 目录新增 `run-meta.json` 与 `stages/<key>.json`；评测与训练逐局
 
 探针口径（只改一个变量：PPO 起点换成 12-13 基线 recruit 权重，200 局 + 同一评测）已验证可分辨 0.3 级优势差异：基线 `deploy.safetensors` 重评 +0.39 ±0.30、训练出的探针策略 +0.25 ±0.29、弱上游 run −2.29 ±0.34。
 
-**深度分析报告**：`python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<分支>/<run>` 直接读原始产物生成 `<run>/report-deep.md`，内容含阶段耗时、训练动态、最终评测、快照评选、训练/评测画像与自动诊断，不依赖 admin-server；`--out` 可改输出路径。
+**深度分析报告**：`python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<run>` 直接读原始产物生成 `<run>/report-deep.md`，内容含阶段耗时、训练动态、最终评测、快照评选、训练/评测画像与自动诊断，不依赖 admin-server；`--out` 可改输出路径。
 
 ## 7. 产物与日志
 
@@ -247,7 +247,7 @@ output/models/full-game/best/deploy.safetensors  # 快照评选出的最佳检�
 output/models/demos.bin                          # 单阶段教师演示（全链为 demos-<n>.bin 分片）
 ```
 
-管理平台训练产物落在仓库根的 `ai-runs/<卡表指纹>/<分支>/<run>/`（旧 `output/ai-runs/` 目录不再识别）：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
+管理平台训练产物落在仓库根的 `ai-runs/<卡表指纹>/<run>/`（旧 `output/ai-runs/` 目录不再识别）：`board-value/`、`demos-*.bin`、`behavior-cloning/`、`recruit/`、`full-game/`（含 `snapshots/`、`best/`）、`report.md`（服务端生成）与 `report-deep.md`（脚本生成）。`ai-sweep` 写 `output/ai-runs/<分支>/sweep-<时间戳>/`，`ai-curves` 写 `output/ai-curves/<分支>/`，`ai-profile` 用 `output/ai-profile/`。
 
 `run/checkpoint.safetensors` 含 `model.*` 与 `optimizer.*`，供 `--resume`；metadata 的 `episodes_done` 记录存档时的已完成局数（旧检查点没有该键）。`run/progress.json` 记录已完成局数与更新次数，续训据此只补剩余局数，退火按已完成局数 / 总计划局数自然续上。`deploy.safetensors` 是推理布局（无前缀），两者不混用。
 
@@ -268,7 +268,7 @@ output/models/demos.bin                          # 单阶段教师演示（全�
 
 ```bash
 mkdir -p output/models/full-game
-cp ai-runs/<卡表指纹>/develop/<run>/full-game/{deploy.safetensors,manifest.json} output/models/full-game/
+cp ai-runs/<卡表指纹>/<run>/full-game/{deploy.safetensors,manifest.json} output/models/full-game/
 make room-review MODEL_DIR=$PWD/output/models/full-game SEEDS=2000
 BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 ```
@@ -279,7 +279,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 ## 9. 重训流程
 
-训练全链由训练任务执行管理者推进：`make admin-server-run` 起本机管理服务，`make admin-app-run` 起 macOS 客户端，客户端在管理页选择 RUN_ID 与各阶段参数后启动；命令行用 `make train-orchestrator-run CONFIG=<参数 JSON>` 提交。提交后执行管理者 `train-orchestrator serve` 按阶段表直接执行 `ai-train` 并推进到终态，每阶段结束写 `stages/<key>.json`；`admin-server` 与命令行只作为客户端，退出不影响训练。运行中阶段的进度由详情接口即时计算：教师演示按 `demos-*.bin` 分片计数，其余阶段从日志尾部最后一条对应标签的进度行解析。服务端在每个阶段启动与结束时向日志追加 `=== 阶段 中文名（key）开始/结束 时间 ===` 边界行。训练子命令统一打印进度行 `进度[阶段标签]：已完成/总数 单位（说明）`（如 `进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）`、`进度[八人完整对局]：1200/3000 局（更新 150，名次 4.2，…）`、`进度[评测]：200/2000 局（锚点 heuristic）`）；Python 阶段（棋盘估值、行为克隆）每行 `flush=True`，避免重定向到文件时缓冲不落盘。日志仍写 `output/logs/<分支>/<run>.log`。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一分支只允许一个活动 run，同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `output/logs/<分支>/<run>.log`；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
+训练全链由训练任务执行管理者推进：`make admin-server-run` 起本机管理服务，`make admin-app-run` 起 macOS 客户端，客户端在管理页选择 RUN_ID 与各阶段参数后启动；命令行用 `make train-orchestrator-run CONFIG=<参数 JSON>` 提交。提交后执行管理者 `train-orchestrator serve` 按阶段表直接执行 `ai-train` 并推进到终态，每阶段结束写 `stages/<key>.json`；`admin-server` 与命令行只作为客户端，退出不影响训练。运行中阶段的进度由详情接口即时计算：教师演示按 `demos-*.bin` 分片计数，其余阶段从日志尾部最后一条对应标签的进度行解析。服务端在每个阶段启动与结束时向日志追加 `=== 阶段 中文名（key）开始/结束 时间 ===` 边界行。训练子命令统一打印进度行 `进度[阶段标签]：已完成/总数 单位（说明）`（如 `进度[单座位构筑]：1552/5000 局（更新 194，均回报 +0.12）`、`进度[八人完整对局]：1200/3000 局（更新 150，名次 4.2，…）`、`进度[评测]：200/2000 局（锚点 heuristic）`）；Python 阶段（棋盘估值、行为克隆）每行 `flush=True`，避免重定向到文件时缓冲不落盘。日志仍写 `output/logs/<分支>/<run>.log`。停止向训练进程组发 `SIGTERM`，10 秒未退出再 `SIGKILL`；同一时间只允许一个活动 run（跨所有卡表指纹），同一 RUN_ID 不允许并发。删除 run（`DELETE /api/runs/{id}`）移除 run 目录与 `run-meta.json` 记录的日志文件；运行中或启动中返回 `409 already_running`，产物仍被其他 run 当复用来源时返回 `409 conflict` 并列出引用方，需先删引用方。
 
 断点续跑按阶段进行：服务端读 `run-meta.json` 与全部 `stages/*.json`，找到第一个未完成或产物校验失败的阶段，从该阶段开始，已完成阶段的产物不动。续跑模式两档：
 
@@ -290,7 +290,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 
 启动时用阶段卡片开关选择本次执行的阶段：表单是十张阶段卡片，默认全开，每张卡片内只放该阶段用到的参数；停用阶段记为 `skipped`，备注「未选择执行」，不启动子进程。被启用阶段依赖的停用产物阶段必须在旧数据列表里选一份来源，否则启动前返回参数错误并指出缺失阶段；未被任何启用阶段需要的停用阶段直接跳过，不要求来源。启用执行与使用旧数据互斥，单座位构筑必须同时启用行为克隆门槛。选择存 `run-meta.json` 的 `params.stages`，续跑沿用启动时的选择，跳过阶段保持跳过；旧 run 没有该字段时按复用字段推导。方案见[训练可执行阶段选择](../../versions/v0.2/update/2026-12-15-train-stage-selection/technical.md)。
 
-按阶段复用已有产物：阶段卡片停用后，从「旧数据」列表里选一份旧产物（棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局六个产物阶段）；候选由服务端按当前卡表指纹维护，只能从列表选，不能手填路径。停用阶段记为 `skipped`，备注写明复用路径，下游命令参数引用旧 run 路径，不复制文件。混合部分复用时其余阶段照常执行；复用完整对局时最终评测与快照评选仍写新 run 的 `full-game/`，训练指标与训练明细读旧 run。参数存 `run-meta.json` 的 `params.reuse`，启动与续跑前校验来源文件，缺失返回参数错误。复用来源必须位于当前卡表指纹目录 `ai-runs/<当前卡表指纹>/` 下，且来源产物（`pairs.jsonl` 头部、`manifest.json`、`demos-*.bin` 元数据、`behavior-cloning.json`）的 `catalog_hash` 与当前卡表一致；不一致或缺少指纹直接返回参数错误。续跑同样要求 run 的卡表指纹与当前卡表一致。接口 `GET /api/reuse-options` 返回当前卡表指纹下各阶段的候选（`run_id`、分支、创建时间、产物路径），按创建时间倒序；同一份产物被多个 run 引用时只保留产物所在的 run。方案见[训练产物按阶段复用](../../versions/v0.2/update/2026-12-15-train-artifact-reuse/technical.md)、[训练产物目录按卡表指纹分层](../../versions/v0.2/update/2026-12-15-train-catalog-fingerprint/technical.md)与[启动训练改为单一阶段列表](../../versions/v0.2/update/2026-12-15-train-stage-list/technical.md)。
+按阶段复用已有产物：阶段卡片停用后，从「旧数据」列表里选一份旧产物（棋盘对、棋盘估值、教师演示、行为克隆、单座位构筑、八人完整对局六个产物阶段）；候选由服务端按当前卡表指纹维护，只能从列表选，不能手填路径。停用阶段记为 `skipped`，备注写明复用路径，下游命令参数引用旧 run 路径，不复制文件。混合部分复用时其余阶段照常执行；复用完整对局时最终评测与快照评选仍写新 run 的 `full-game/`，训练指标与训练明细读旧 run。参数存 `run-meta.json` 的 `params.reuse`，启动与续跑前校验来源文件，缺失返回参数错误。复用来源必须位于当前卡表指纹目录 `ai-runs/<当前卡表指纹>/` 下，且来源产物（`pairs.jsonl` 头部、`manifest.json`、`demos-*.bin` 元数据、`behavior-cloning.json`）的 `catalog_hash` 与当前卡表一致；不一致或缺少指纹直接返回参数错误。续跑同样要求 run 的卡表指纹与当前卡表一致。接口 `GET /api/reuse-options` 返回当前卡表指纹下各阶段的候选（`run_id`、创建时间、产物路径），按创建时间倒序；同一份产物被多个 run 引用时只保留产物所在的 run。方案见[训练产物按阶段复用](../../versions/v0.2/update/2026-12-15-train-artifact-reuse/technical.md)、[训练产物目录按卡表指纹分层](../../versions/v0.2/update/2026-12-15-train-catalog-fingerprint/technical.md)与[启动训练改为单一阶段列表](../../versions/v0.2/update/2026-12-15-train-stage-list/technical.md)。
 
 1. **卡表或规则变化**：`catalog_hash` 必变，旧棋盘对、演示、权重全部作废；从 `make ai-board-pairs` 起跑，或在管理页启动一个新 run。旧 `run/checkpoint.safetensors` 不要 `RESUME=1`，先 `CLEAN=1`。跨 run 热启动（`--pairs` / `--board-value` / `--recruit` 复用上一轮产物）在 `catalog_hash` 不一致时会被拒绝。
 2. **只改训练代码或超参**：卡表未变时可复用上一轮 `pairs.jsonl` 与部署权重做热启动，省掉棋盘估值与单座位构筑：

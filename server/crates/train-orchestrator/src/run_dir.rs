@@ -1,5 +1,6 @@
-//! 仓库、分支与 run 目录解析，以及阶段产物校验。
+//! 训练 run 目录解析，以及阶段产物校验。
 //!
+//! 训练产物布局为 `ai-runs/<卡表指纹>/<run_id>/`，不含 git 分支层；
 //! 所有路径都从 `repo_root` 显式派生；服务端不依赖当前工作目录，
 //! 也不经由 make/shell 入口脚本。
 
@@ -58,12 +59,8 @@ impl HubPaths {
         self.runs_root().join(catalog_hash)
     }
 
-    pub fn branch_runs(&self, catalog_hash: &str, branch: &str) -> PathBuf {
-        self.catalog_runs(catalog_hash).join(branch)
-    }
-
-    pub fn run_dir(&self, catalog_hash: &str, branch: &str, run_id: &str) -> PathBuf {
-        self.branch_runs(catalog_hash, branch).join(run_id)
+    pub fn run_dir(&self, catalog_hash: &str, run_id: &str) -> PathBuf {
+        self.catalog_runs(catalog_hash).join(run_id)
     }
 
     /// 日志目录按分支名把 `/` 换成 `-`，与既有 `output/logs/` 约定一致。
@@ -117,7 +114,7 @@ impl HubPaths {
     }
 }
 
-/// 取仓库当前 git 分支；detached HEAD 时回退短提交号。
+/// 取仓库当前 git 分支；detached HEAD 时回退短提交号。只用于日志目录等仓库约定。
 pub fn current_branch(repo_root: &Path) -> Result<String, String> {
     let output = std::process::Command::new("git")
         .arg("-C")
@@ -156,7 +153,7 @@ pub fn current_commit(repo_root: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// RUN_ID 只允许安全字符；分支目录由服务端解析，不接受客户端手填。
+/// RUN_ID 只允许安全字符，同时是 run 目录名。
 pub fn validate_run_id(run_id: &str) -> Result<(), String> {
     if run_id.is_empty() {
         return Err("RUN_ID 不能为空".to_string());
@@ -197,63 +194,51 @@ pub fn now_string() -> String {
 }
 
 /// 读取 run-meta；不存在时返回 `None`。
-pub fn load_meta(
-    paths: &HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-) -> Option<RunMeta> {
-    read_json(
-        &paths
-            .run_dir(catalog_hash, branch, run_id)
-            .join("run-meta.json"),
-    )
-    .ok()
+pub fn load_meta(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> Option<RunMeta> {
+    read_json(&paths.run_dir(catalog_hash, run_id).join("run-meta.json")).ok()
 }
 
 pub fn save_meta(paths: &HubPaths, meta: &RunMeta) {
     let path = paths
-        .run_dir(&meta.catalog_hash, &meta.branch, &meta.run_id)
+        .run_dir(&meta.catalog_hash, &meta.run_id)
         .join("run-meta.json");
     // 元信息写入失败意味着后续重启与监控都不可靠；调用方会把错误冒泡。
     let _ = write_json_atomic(&path, meta);
 }
 
-pub fn load_stage(
-    paths: &HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-    key: &str,
-) -> StageState {
+/// run 日志文件：`run-meta.json` 的 `log` 字段是相对仓库根的路径。
+pub fn meta_log_path(paths: &HubPaths, meta: &RunMeta) -> PathBuf {
+    paths.repo_root.join(&meta.log)
+}
+
+/// 旧 run 的日志与当前日志同目录，文件名为 `ai-all-<run_id>.log`。
+pub fn legacy_log_for(log: &Path, run_id: &str) -> PathBuf {
+    log.with_file_name(format!("ai-all-{run_id}.log"))
+}
+
+pub fn load_stage(paths: &HubPaths, catalog_hash: &str, run_id: &str, key: &str) -> StageState {
     let path = paths
-        .run_dir(catalog_hash, branch, run_id)
+        .run_dir(catalog_hash, run_id)
         .join("stages")
         .join(format!("{key}.json"));
     read_json(&path).unwrap_or_else(|_| StageState::pending(key))
 }
 
-pub fn load_stages(
-    paths: &HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-) -> Vec<StageState> {
+pub fn load_stages(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> Vec<StageState> {
     STAGE_KEYS
         .iter()
-        .map(|key| load_stage(paths, catalog_hash, branch, run_id, key))
+        .map(|key| load_stage(paths, catalog_hash, run_id, key))
         .collect()
 }
 
 pub fn save_stage(
     paths: &HubPaths,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     state: &StageState,
 ) -> Result<(), String> {
     let path = paths
-        .run_dir(catalog_hash, branch, run_id)
+        .run_dir(catalog_hash, run_id)
         .join("stages")
         .join(format!("{}.json", state.stage));
     write_json_atomic(&path, state)
@@ -263,12 +248,11 @@ pub fn save_stage(
 pub fn check_artifacts(
     paths: &HubPaths,
     catalog_hash: &str,
-    branch: &str,
     run_id: &str,
     stage: &str,
 ) -> ArtifactCheck {
-    let dir = paths.run_dir(catalog_hash, branch, run_id);
-    let meta = load_meta(paths, catalog_hash, branch, run_id);
+    let dir = paths.run_dir(catalog_hash, run_id);
+    let meta = load_meta(paths, catalog_hash, run_id);
     let mut missing = Vec::new();
 
     let mut require = |relative: &str| {
@@ -357,9 +341,9 @@ pub fn list_catalog_hashes(paths: &HubPaths) -> Vec<String> {
     hashes
 }
 
-/// 列出某卡表指纹与分支下的 run 目录。
-pub fn list_run_ids(paths: &HubPaths, catalog_hash: &str, branch: &str) -> Vec<String> {
-    let dir = paths.branch_runs(catalog_hash, branch);
+/// 列出某卡表指纹下的 run 目录。
+pub fn list_run_ids(paths: &HubPaths, catalog_hash: &str) -> Vec<String> {
+    let dir = paths.catalog_runs(catalog_hash);
     let Ok(entries) = fs::read_dir(&dir) else {
         return Vec::new();
     };
@@ -372,45 +356,22 @@ pub fn list_run_ids(paths: &HubPaths, catalog_hash: &str, branch: &str) -> Vec<S
     ids
 }
 
-/// 列出某分支在所有卡表指纹下的 run（卡表指纹，run_id）。
-pub fn list_runs_for_branch(paths: &HubPaths, branch: &str) -> Vec<(String, String)> {
+/// 列出所有卡表指纹下的 run（卡表指纹，run_id）。
+pub fn list_all_runs(paths: &HubPaths) -> Vec<(String, String)> {
     let mut runs = Vec::new();
     for catalog_hash in list_catalog_hashes(paths) {
-        for run_id in list_run_ids(paths, &catalog_hash, branch) {
+        for run_id in list_run_ids(paths, &catalog_hash) {
             runs.push((catalog_hash.clone(), run_id));
         }
     }
     runs
 }
 
-/// 列出所有卡表指纹下的（卡表指纹，分支）组合。
-pub fn list_catalog_branches(paths: &HubPaths) -> Vec<(String, String)> {
-    let mut pairs = Vec::new();
-    for catalog_hash in list_catalog_hashes(paths) {
-        let Ok(entries) = fs::read_dir(paths.catalog_runs(&catalog_hash)) else {
-            continue;
-        };
-        let mut branches: Vec<String> = entries
-            .flatten()
-            .filter(|entry| entry.path().is_dir())
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        branches.sort();
-        for branch in branches {
-            pairs.push((catalog_hash.clone(), branch));
-        }
-    }
-    pairs
-}
-
-/// 按 run_id 在所有卡表指纹与分支中定位；当前卡表优先。
-pub fn locate_run(paths: &HubPaths, run_id: &str) -> Option<(String, String)> {
-    for (catalog_hash, branch) in list_catalog_branches(paths) {
-        if paths.run_dir(&catalog_hash, &branch, run_id).is_dir() {
-            return Some((catalog_hash, branch));
-        }
-    }
-    None
+/// 按 run_id 在所有卡表指纹中定位；当前卡表优先。
+pub fn locate_run(paths: &HubPaths, run_id: &str) -> Option<String> {
+    list_catalog_hashes(paths)
+        .into_iter()
+        .find(|catalog_hash| paths.run_dir(catalog_hash, run_id).is_dir())
 }
 
 /// 由阶段状态、元信息与进程存活推导 run 状态。
@@ -447,15 +408,9 @@ pub fn derive_status(meta: Option<&RunMeta>, stages: &[StageState], alive: bool)
 }
 
 /// 汇总一条 run 摘要。
-pub fn summarize(
-    paths: &HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-    alive: bool,
-) -> RunSummary {
-    let meta = load_meta(paths, catalog_hash, branch, run_id);
-    let stages = load_stages(paths, catalog_hash, branch, run_id);
+pub fn summarize(paths: &HubPaths, catalog_hash: &str, run_id: &str, alive: bool) -> RunSummary {
+    let meta = load_meta(paths, catalog_hash, run_id);
+    let stages = load_stages(paths, catalog_hash, run_id);
     let status = derive_status(meta.as_ref(), &stages, alive);
     let done = stages.iter().filter(|stage| stage.status.is_done()).count();
     let current_stage = stages
@@ -475,7 +430,6 @@ pub fn summarize(
         .unwrap_or(0);
     RunSummary {
         run_id: run_id.to_string(),
-        branch: branch.to_string(),
         catalog_hash: catalog_hash.to_string(),
         status,
         current_stage,
@@ -490,18 +444,13 @@ pub fn summarize(
 }
 
 /// 读取 run 并推导状态（进程存活 + 阶段状态）。
-pub fn run_dir_status(
-    paths: &HubPaths,
-    catalog_hash: &str,
-    branch: &str,
-    run_id: &str,
-) -> RunStatus {
-    let meta = load_meta(paths, catalog_hash, branch, run_id);
+pub fn run_dir_status(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> RunStatus {
+    let meta = load_meta(paths, catalog_hash, run_id);
     let alive = meta
         .as_ref()
         .map(|meta| crate::process::is_alive(meta.pid))
         .unwrap_or(false);
-    let stages = load_stages(paths, catalog_hash, branch, run_id);
+    let stages = load_stages(paths, catalog_hash, run_id);
     derive_status(meta.as_ref(), &stages, alive)
 }
 
@@ -517,12 +466,14 @@ pub fn elapsed_seconds_since(started_at: &str) -> u64 {
 }
 
 /// 新 run 的元信息骨架，启动与 `run --config` 共用。
-pub fn new_meta(paths: &HubPaths, branch: &str, run_id: &str, params: RunParams) -> RunMeta {
-    let log = paths.log_path(branch, run_id);
+///
+/// 日志目录沿用仓库约定 `output/logs/<当前分支>/`；取不到分支时回退 `local`。
+pub fn new_meta(paths: &HubPaths, run_id: &str, params: RunParams) -> RunMeta {
+    let branch = current_branch(&paths.repo_root).unwrap_or_else(|_| "local".to_string());
+    let log = paths.log_path(&branch, run_id);
     RunMeta {
         schema: SCHEMA_VERSION,
         run_id: run_id.to_string(),
-        branch: branch.to_string(),
         catalog_hash: crate::catalog::current_catalog_hash(),
         enabled_catalog_hash: crate::catalog::current_enabled_catalog_hash(),
         created_at: now_string(),
@@ -560,7 +511,6 @@ mod tests {
         let meta = RunMeta {
             schema: 1,
             run_id: "r".into(),
-            branch: "develop".into(),
             catalog_hash: String::new(),
             enabled_catalog_hash: String::new(),
             created_at: now_string(),

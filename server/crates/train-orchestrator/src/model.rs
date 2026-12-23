@@ -447,12 +447,11 @@ pub fn parse_seat_strategies(specs: &[String]) -> Result<Vec<String>, String> {
     Ok(normalized)
 }
 
-/// 一次训练 run 的元信息，`ai-runs/<卡表指纹>/<分支>/<run_id>/run-meta.json`。
+/// 一次训练 run 的元信息，`ai-runs/<卡表指纹>/<run_id>/run-meta.json`。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunMeta {
     pub schema: u32,
     pub run_id: String,
-    pub branch: String,
     /// 产出与可复用范围所属的卡表指纹。
     #[serde(default)]
     pub catalog_hash: String,
@@ -591,7 +590,6 @@ pub enum RunStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunSummary {
     pub run_id: String,
-    pub branch: String,
     #[serde(default)]
     pub catalog_hash: String,
     pub status: RunStatus,

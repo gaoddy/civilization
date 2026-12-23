@@ -2,7 +2,7 @@
 """从训练 run 目录的原始产物生成深度分析报告（report-deep.md）。
 
 用法：
-    python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<分支>/<run>
+    python3 scripts/ai_run_report.py ai-runs/<卡表指纹>/<run>
     python3 scripts/ai_run_report.py <run> --out <路径>
 
 只读 run 目录，不依赖 admin-server；分布型统计统一输出
@@ -262,7 +262,7 @@ def checkpoint_name(path):
 
 def main():
     parser = argparse.ArgumentParser(description="生成训练 run 的深度分析报告")
-    parser.add_argument("run_dir", help="run 目录，例如 output/ai-runs/develop/run-20261213-054734")
+    parser.add_argument("run_dir", help="run 目录，例如 ai-runs/<卡表指纹>/run-20261213-054734")
     parser.add_argument("--out", help="输出路径；默认 <run>/report-deep.md")
     args = parser.parse_args()
 
