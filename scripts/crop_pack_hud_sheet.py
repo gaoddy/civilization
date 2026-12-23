@@ -2,7 +2,9 @@
 """把资源包 HUD 拼图裁成独立贴图。
 
 输入是 EvoLink 生成的纯绿底拼图（#00ff00），默认按 2×2 象限或左右两半切分，
-再按绿通道主导度抠 alpha、按 alpha 边界收紧，最后缩放到登记尺寸。
+再按绿通道主导度抠 alpha、按 alpha 边界收紧，最后缩放到登记尺寸。数字图集
+不走等分格直裁，而是按整行提取字形后统一字高、基线与水平居中（见
+`normalize_digits_atlas`）。
 
 用法：
     python3 scripts/crop_pack_hud_sheet.py --sheet 拼图.png --kind icons --out 输出目录
@@ -225,11 +227,22 @@ def pad_square(image: Image.Image) -> Image.Image:
 
 ## 数字图集的字符顺序：行优先，4 列 × 3 行。
 GLYPHS = "0123456789.k"
-## BMFont 基线：`digits.png` 每格 176 高，墨迹下沿约在格内 91%。
+## BMFont 基线与字宽：与 `digits.fnt` 的 base=140、xadvance=104 配套。
 GLYPH_ASCENT = 140
 GLYPH_ADVANCE = 104
 ## 归一后的 em：墨高约 0.86em，与中文回退字体同高；格子仍保留 176 像素。
 GLYPH_EM = 163
+## 数字图集归一目标：128×176 格内墨迹下沿固定落在第 149 行、字高 124，
+## 水平居中；BMFont 的 base=140 只管字体行度量，墨迹下沿按默认包既有校准
+## 落在 149。输出全部按同一基线与字高对齐，不依赖模型保持各行基线一致。
+DIGIT_BASELINE = 149
+DIGIT_HEIGHT = 124
+DIGIT_INK_THRESHOLD = 128
+DIGIT_MARGIN = 2
+DIGIT_MIN_ROW_PIXELS = 5
+DIGIT_MIN_ROW_HEIGHT = 20
+DIGIT_MIN_GLYPH_WIDTH = 8
+DIGIT_MAX_GAP = 4
 
 
 def write_bmfont(atlas_path: pathlib.Path, size: tuple[int, int], layout: dict) -> pathlib.Path:
@@ -264,26 +277,97 @@ def write_bmfont(atlas_path: pathlib.Path, size: tuple[int, int], layout: dict) 
     return path
 
 
-def crop_grid(source: Image.Image, layout: dict, out: pathlib.Path) -> int:
-    """按固定网格等分，每格缩放到统一尺寸后按行优先拼回一张图集。"""
-    columns, rows = layout["grid"]
-    cell_width, cell_height = layout["cell"]
-    file_name, size = layout["files"][0]
-    width, height = source.size
-    out.mkdir(parents=True, exist_ok=True)
-    atlas = Image.new("RGBA", size, (0, 0, 0, 0))
-    for row in range(rows):
-        for column in range(columns):
-            index = row * columns + column
-            left = round(width * column / columns)
-            right = round(width * (column + 1) / columns)
-            top = round(height * row / rows)
-            bottom = round(height * (row + 1) / rows)
-            cell = source.crop((left, top, right, bottom)).resize(
-                (cell_width, cell_height), Image.Resampling.LANCZOS
+def _runs(indices, max_gap: int) -> list[tuple[int, int]]:
+    """把一维下标序列合并成连续段，间距不超过 `max_gap` 的段合并。"""
+    if len(indices) == 0:
+        return []
+    runs: list[tuple[int, int]] = []
+    start = previous = int(indices[0])
+    for index in indices[1:]:
+        current = int(index)
+        if current > previous + max_gap + 1:
+            runs.append((start, previous))
+            start = current
+        previous = current
+    runs.append((start, previous))
+    return runs
+
+
+def normalize_digits_atlas(
+    source: Image.Image, columns: int, rows: int, cell: tuple[int, int]
+) -> Image.Image:
+    """从 4×3 拼图提取字形并归一：统一字高、基线与格内水平居中。
+
+    生成模型常让各行基线漂移、字高不一，甚至字形越出等分格线；这里不按等分
+    格位裁切，而是在整行上提取列段得到每个字形，再按目标基线和字高放进独立格。
+    """
+    rgba = np.array(source.convert("RGBA"))
+    ink = rgba[..., 3] > DIGIT_INK_THRESHOLD
+    row_runs = [
+        (top, bottom)
+        for top, bottom in _runs(
+            np.where(ink.sum(axis=1) >= DIGIT_MIN_ROW_PIXELS)[0], DIGIT_MAX_GAP
+        )
+        if bottom - top + 1 >= DIGIT_MIN_ROW_HEIGHT
+    ]
+    if len(row_runs) != rows:
+        raise ValueError(f"数字图集应有 {rows} 行字形，实际识别到 {len(row_runs)} 行")
+    if len(GLYPHS) != columns * rows:
+        raise ValueError(f"数字图集应有 {columns * rows} 个字形，GLYPHS 有 {len(GLYPHS)} 个")
+    boxes: list[tuple[int, int, int, int]] = []
+    for top, bottom in row_runs:
+        band = ink[top : bottom + 1]
+        col_runs = [
+            (left, right)
+            for left, right in _runs(np.where(band.any(axis=0))[0], DIGIT_MAX_GAP)
+            if right - left + 1 >= DIGIT_MIN_GLYPH_WIDTH
+        ]
+        if len(col_runs) != columns:
+            raise ValueError(
+                f"数字图集第 {top}-{bottom} 行应有 {columns} 个字形，实际识别到 {len(col_runs)} 个"
             )
-            atlas.alpha_composite(cell, (column * cell_width, row * cell_height))
-            print(f"cell {index} <- ({left},{top})-({right},{bottom})")
+        for left, right in col_runs:
+            ys = np.where(band[:, left : right + 1].any(axis=1))[0]
+            boxes.append((left, top + int(ys.min()), right + 1, top + int(ys.max()) + 1))
+    cell_width, cell_height = cell
+    atlas = Image.new("RGBA", (cell_width * columns, cell_height * rows), (0, 0, 0, 0))
+    digit_heights = [box[3] - box[1] for box, glyph in zip(boxes, GLYPHS) if glyph.isdigit()]
+    pack_scale = DIGIT_HEIGHT / float(np.median(digit_heights))
+    for index, (box, glyph) in enumerate(zip(boxes, GLYPHS)):
+        left, top, right, bottom = box
+        glyph_width, glyph_height = right - left, bottom - top
+        scale = pack_scale if glyph == "." else DIGIT_HEIGHT / float(glyph_height)
+        crop_left, crop_top = max(0, left - DIGIT_MARGIN), max(0, top - DIGIT_MARGIN)
+        crop_right = min(rgba.shape[1], right + DIGIT_MARGIN)
+        crop_bottom = min(rgba.shape[0], bottom + DIGIT_MARGIN)
+        crop = Image.fromarray(rgba[crop_top:crop_bottom, crop_left:crop_right])
+        scaled = crop.resize(
+            (max(1, round(crop.width * scale)), max(1, round(crop.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+        ink_left = (left - crop_left) * scale
+        ink_top = (top - crop_top) * scale
+        ink_width = glyph_width * scale
+        ink_height = glyph_height * scale
+        column, row = index % columns, index // columns
+        cell_left = column * cell_width
+        cell_top = row * cell_height
+        paste_x = cell_left + (cell_width - 1) / 2.0 - (ink_left + ink_width / 2.0) + 0.5
+        paste_y = cell_top + DIGIT_BASELINE + 1 - (ink_top + ink_height)
+        atlas.alpha_composite(scaled, (round(paste_x), round(paste_y)))
+        print(
+            f"glyph {glyph!r} <- ({left},{top})-({right},{bottom}) "
+            f"scale={scale:.3f} -> ({round(paste_x)},{round(paste_y)})"
+        )
+    return atlas
+
+
+def crop_grid(source: Image.Image, layout: dict, out: pathlib.Path) -> int:
+    """按字形归一后拼回数字图集，保证四包字高、基线与格位一致。"""
+    columns, rows = layout["grid"]
+    file_name, size = layout["files"][0]
+    out.mkdir(parents=True, exist_ok=True)
+    atlas = normalize_digits_atlas(source, columns, rows, layout["cell"])
     path = out / file_name
     atlas.save(path)
     print(f"{path} {atlas.size[0]}x{atlas.size[1]}")

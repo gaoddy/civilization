@@ -75,7 +75,7 @@ evolink download TASK_ID --output /absolute/output.png --json
 - 全部生成图一律纯绿底 `#00ff00`，包括页面背景与对局底图；主体完整落在绿幕内。`scripts/crop_pack_hud_sheet.py` 按绿通道主导度 `g - max(r, b)` 抠 alpha（容差 10–48），不要求像素值为纯绿。
 - 每条 prompt 必须写明目标成品宽×高（例如 `exactly 1280 pixels wide and 720 pixels tall`），并包含 `crop strictly to this exact pixel size without scaling or distortion`。
 - 出图后先抠绿收紧，再严格按目标尺寸裁剪；禁止缩放变形。模型不支持目标比例时用整数倍画布出图，再按目标尺寸裁剪。
-- 数字图集按 4×3 等分，不做单格 alpha 收紧，保证字号、基线与格位一致。
+- 数字图集不按 4×3 等分格位直裁：`--kind digits` 按整行提取字形后统一归一（字高 124、墨迹下沿基线 149、128×176 格内水平居中），消除生成模型的行间基线漂移、字高差异与越格字形。
 - 座位栏框与手牌卷轴是独立透明图层，不随底图重出。
 
 ## 4. 后处理
