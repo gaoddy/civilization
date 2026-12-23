@@ -93,10 +93,6 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
         .and_then(Value::as_str)
         .map(resume_mode_label)
         .unwrap_or("-");
-    let alive = process
-        .get("alive")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
     let pid = process
         .get("pid")
         .and_then(Value::as_u64)
@@ -129,10 +125,6 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
     let process_card = container::card(
         vstack()
             .w_full()
-            .child(feedback::field_row(
-                "进程",
-                if alive { "存活" } else { "未运行" },
-            ))
             .child(feedback::field_row("PID", &pid))
             .child(feedback::field_row("CPU", &cpu))
             .child(feedback::field_row("内存", &memory))
