@@ -2880,9 +2880,11 @@
       }
     },
     "abraham-trembley": {
+      "avatar": "res://assets/common/characters/avatars/ch_abraham-trembley_ava.png",
       "card_face": "res://assets/common/cards/faces/card_abraham-trembley_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "adrenaline": {
@@ -2994,9 +2996,11 @@
       }
     },
     "barbara-mcclintock": {
+      "avatar": "res://assets/common/characters/avatars/ch_barbara-mcclintock_ava.png",
       "card_face": "res://assets/common/cards/faces/card_barbara-mcclintock_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "battlefield-absorber": {
@@ -3150,9 +3154,11 @@
       }
     },
     "dai-fanglan": {
+      "avatar": "res://assets/common/characters/avatars/ch_dai-fanglan_ava.png",
       "card_face": "res://assets/common/cards/faces/card_dai-fanglan_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "disarm": {
@@ -3162,9 +3168,11 @@
       }
     },
     "dmitri-ivanovsky": {
+      "avatar": "res://assets/common/characters/avatars/ch_dmitri-ivanovsky_ava.png",
       "card_face": "res://assets/common/cards/faces/card_dmitri-ivanovsky_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "dunkleosteus-king": {
@@ -3174,9 +3182,11 @@
       }
     },
     "e-o-wilson": {
+      "avatar": "res://assets/common/characters/avatars/ch_e-o-wilson_ava.png",
       "card_face": "res://assets/common/cards/faces/card_e-o-wilson_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "economic-blockade": {
@@ -3240,9 +3250,11 @@
       }
     },
     "ernst-mayr": {
+      "avatar": "res://assets/common/characters/avatars/ch_ernst-mayr_ava.png",
       "card_face": "res://assets/common/cards/faces/card_ernst-mayr_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "final-blow": {
@@ -3414,15 +3426,19 @@
       }
     },
     "jennifer-mather": {
+      "avatar": "res://assets/common/characters/avatars/ch_jennifer-mather_ava.png",
       "card_face": "res://assets/common/cards/faces/card_jennifer-mather_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "jz-young": {
+      "avatar": "res://assets/common/characters/avatars/ch_jz-young_ava.png",
       "card_face": "res://assets/common/cards/faces/card_jz-young_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "last-stand": {
@@ -3432,15 +3448,19 @@
       }
     },
     "leeuwenhoek": {
+      "avatar": "res://assets/common/characters/avatars/ch_leeuwenhoek_ava.png",
       "card_face": "res://assets/common/cards/faces/card_leeuwenhoek_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "libbie-hyman": {
+      "avatar": "res://assets/common/characters/avatars/ch_libbie-hyman_ava.png",
       "card_face": "res://assets/common/cards/faces/card_libbie-hyman_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "life-pawn": {
@@ -3486,9 +3506,11 @@
       }
     },
     "maria-sibylla-merian": {
+      "avatar": "res://assets/common/characters/avatars/ch_maria-sibylla-merian_ava.png",
       "card_face": "res://assets/common/cards/faces/card_maria-sibylla-merian_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "market-oversight": {
@@ -3534,9 +3556,11 @@
       }
     },
     "micheli": {
+      "avatar": "res://assets/common/characters/avatars/ch_micheli_ava.png",
       "card_face": "res://assets/common/cards/faces/card_micheli_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "micro-nano-machine": {
@@ -3612,9 +3636,11 @@
       }
     },
     "niko-tinbergen": {
+      "avatar": "res://assets/common/characters/avatars/ch_niko-tinbergen_ava.png",
       "card_face": "res://assets/common/cards/faces/card_niko-tinbergen_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "nuclear-reactor": {
@@ -3678,9 +3704,11 @@
       }
     },
     "peter-artedi": {
+      "avatar": "res://assets/common/characters/avatars/ch_peter-artedi_ava.png",
       "card_face": "res://assets/common/cards/faces/card_peter-artedi_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "phoenix": {
@@ -3882,15 +3910,19 @@
       }
     },
     "robert-hooke": {
+      "avatar": "res://assets/common/characters/avatars/ch_robert-hooke_ava.png",
       "card_face": "res://assets/common/cards/faces/card_robert-hooke_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "robert-koch": {
+      "avatar": "res://assets/common/characters/avatars/ch_robert-koch_ava.png",
       "card_face": "res://assets/common/cards/faces/card_robert-koch_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "robot-matriarch": {
@@ -4020,9 +4052,11 @@
       }
     },
     "sylvia-earle": {
+      "avatar": "res://assets/common/characters/avatars/ch_sylvia-earle_ava.png",
       "card_face": "res://assets/common/cards/faces/card_sylvia-earle_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "temporary-mutation": {
@@ -4062,9 +4096,11 @@
       }
     },
     "theophrastus": {
+      "avatar": "res://assets/common/characters/avatars/ch_theophrastus_ava.png",
       "card_face": "res://assets/common/cards/faces/card_theophrastus_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "time-restore": {
@@ -4200,9 +4236,11 @@
       }
     },
     "wendell-stanley": {
+      "avatar": "res://assets/common/characters/avatars/ch_wendell-stanley_ava.png",
       "card_face": "res://assets/common/cards/faces/card_wendell-stanley_face.png",
       "display": {
-        "card_face": "112x146"
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     },
     "whale-fall": {
@@ -4215,6 +4253,86 @@
       "card_face": "res://assets/common/cards/faces/card_zombie-king_face.png",
       "display": {
         "card_face": "112x146"
+      }
+    },
+    "arctic-tern": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_arctic-tern_face.png"
+    },
+    "crispr-silence": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_crispr-silence_face.png"
+    },
+    "ferdinand-blum": {
+      "avatar": "res://assets/common/characters/avatars/ch_ferdinand-blum_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_ferdinand-blum_face.png",
+      "display": {
+        "card_face": "112x146",
+        "avatar": "22/30/38"
+      }
+    },
+    "formalin-fixation": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_formalin-fixation_face.png"
+    },
+    "ice-age": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_ice-age_face.png"
+    },
+    "immune-memory": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_immune-memory_face.png"
+    },
+    "jenner": {
+      "avatar": "res://assets/common/characters/avatars/ch_jenner_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_jenner_face.png",
+      "display": {
+        "card_face": "112x146",
+        "avatar": "22/30/38"
+      }
+    },
+    "laser-cooling": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_laser-cooling_face.png"
+    },
+    "lister": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_lister_face.png"
+    },
+    "noelle-neumann": {
+      "avatar": "res://assets/common/characters/avatars/ch_noelle-neumann_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_noelle-neumann_face.png",
+      "display": {
+        "card_face": "112x146",
+        "avatar": "22/30/38"
+      }
+    },
+    "spiral-of-silence": {
+      "display": {
+        "card_face": "112x146"
+      },
+      "card_face": "res://assets/common/cards/faces/card_spiral-of-silence_face.png"
+    },
+    "steven-chu": {
+      "avatar": "res://assets/common/characters/avatars/ch_steven-chu_ava.png",
+      "card_face": "res://assets/common/cards/faces/card_steven-chu_face.png",
+      "display": {
+        "card_face": "112x146",
+        "avatar": "22/30/38"
       }
     }
   }

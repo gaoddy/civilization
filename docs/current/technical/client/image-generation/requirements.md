@@ -151,10 +151,10 @@
 | coin-icon | content | `client/assets/common/ui/icons/coin.png` | 1 | 全平台 | 256×256 | 1024×1024 | 4× | 方孔钱，透明背景，12–15px 可辨 | AI 出图 | 已生成 | [assets.md §2.6](assets.md#26-金币图标) |
 | app-icon | content | `client/icon.png` | 1 | 全平台 | 1024×1024 | SVG 渲染 | 1× | 断环、盘面与星；80% 安全区 | 程序生成 | 程序生成 | [app-icon.md](content/app-icon.md) |
 | boot-splash | content | `client/boot_splash.png` | 1 | 全平台 | 640×360 | SVG 渲染 | 1× | 透明底；断环托星主形 + 「文明战旗」金渐变字标与英文副标 | 程序生成 | 程序生成 | [boot-splash.md](content/boot-splash.md) |
-| card-cover | content | `client/assets/common/cards/faces/card_<id>_face.png` | 674 | 全平台 | 448×584 | 448×576 | 宽等比、高重采样 | 正面半身居中；卡面 112:146 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
+| card-cover | content | `client/assets/common/cards/faces/card_<id>_face.png` | 686 | 全平台 | 448×584 | 448×576 | 宽等比、高重采样 | 正面半身居中；卡面 112:146 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
 | hero-portrait | content | `client/assets/common/characters/portraits/ch_<id>_full.png` | 43 | 全平台 | 1024×1536 | 1024×1536 | 1× | 半身立绘，去水印；运行时不渲染 | AI 出图 | 已生成 | [card-covers.md](content/card-covers.md) |
 | seller-portrait | content | `client/assets/common/characters/portraits/seller_full.png` | 1 | 全平台 | 1024×1536 | 1024×1536 | 1× | 商店售货员立绘，派生头像 | AI 出图 | 已生成 | [assets.md §3](assets.md#3-排除项) |
-| hero-avatar | content | `client/assets/common/characters/avatars/ch_<id>_ava.png` | 43 | 全平台 | 256×256 | 从立绘裁切 | 1× | 面部方形裁切 | 派生生成 | 派生生成 | [card-covers.md](content/card-covers.md) |
+| hero-avatar | content | `client/assets/common/characters/avatars/ch_<id>_ava.png` | 66 | 全平台 | 256×256 | 从立绘或卡面裁切 | 1× | 面部方形裁切 | 派生生成 | 派生生成 | [card-covers.md](content/card-covers.md) |
 | seller-avatar | content | `client/assets/common/characters/avatars/seller_ava.png` | 1 | 全平台 | 256×256 | 从售货员立绘裁切 | 1× | 商店售货员头像 | 派生生成 | 派生生成 | [assets.md §3](assets.md#3-排除项) |
 | user-avatar | content | `client/assets/common/characters/user_avatars/ua_<id>.png` | 25 | 全平台 | 256×256 | 未登记 | 1× | 账号头像，5×5 选择网格 | 未登记 | 已生成 | [assets.md §3](assets.md#3-排除项) |
 | skill-icon | content | `client/assets/common/ui/skill-icons/<id>.png` | 66 | 全平台 | 128×128 | 1024×1024 拼图 | 8× | 3×3 / 2×2 拼版，单主体徽记 | 拼图裁切 | 已生成 | [skill-icons.md](content/skill-icons.md) |
