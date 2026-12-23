@@ -83,8 +83,9 @@ fn preset_keeps_the_seed_and_run_id() {
     assert_eq!(body["seed"], 0, "预设不动种子");
     assert_eq!(
         body["shaping"],
-        serde_json::json!(["rule", "enhanced", "learned"])
+        serde_json::json!(["rule", "enhanced", "guide"])
     );
+    assert_eq!(body["build_guide"], "output/ai-guides/build-guide.json");
 }
 
 #[test]

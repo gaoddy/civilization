@@ -10,7 +10,7 @@ use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::components::page_header::page_header;
-use crate::components::shell::page_padding;
+use crate::components::shell::{content_width, page_padding};
 
 use super::components::run_row::run_row;
 use super::components::start_sheet::start_sheet;
@@ -30,7 +30,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         // 自动高度父列里塌成 0。
         let form_h = (height * 0.8 - t.size.touch * 2.0).clamp(160.0, 680.0);
         let compact = RattuneSizeClass::current() == RattuneSizeClass::Compact;
-        let width = rattune_app::navigation::adaptive_content_width().min(720.0);
+        let width = content_width().min(720.0);
         start = start.portal(START_SHEET, start_sheet(state, t, form_h, compact, width));
     }
     let runs = state.train().runs();

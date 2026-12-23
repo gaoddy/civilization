@@ -93,8 +93,8 @@ impl RattuneApp for AppState {
     }
 
     /// 界面外观由设置页选择，令牌按当前明暗取用。
-    fn tokens(&self, system_dark: bool) -> RattuneTokens {
-        RattuneTokens::new(self.appearance().resolve(system_dark))
+    fn tokens(&self, system_dark: bool) -> Option<RattuneTokens> {
+        Some(RattuneTokens::new(self.appearance().resolve(system_dark)))
     }
 
     /// 导航交给模块 Tab 页面：返回与边缘返回都走当前模块的页面栈。

@@ -12,6 +12,7 @@ use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
 use crate::AppState;
+use crate::components::shell::content_width;
 use crate::labels::{anchor_label, role_label, string_of};
 
 use super::super::data::{Action, ReportSection, Source, dispatch};
@@ -179,7 +180,7 @@ fn kpi_cards(t: &RattuneTokens, report: &Value) -> El {
         ),
         anchor_card(t, report),
     ];
-    if rattune_app::navigation::adaptive_content_width() < 900.0 {
+    if content_width() < 900.0 {
         // 工作区较窄时纵向排列，避免五张卡片被压得读不出数值。
         vstack().w_full().gap(t.space.sm).children(cards)
     } else {

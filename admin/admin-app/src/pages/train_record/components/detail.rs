@@ -10,6 +10,7 @@ use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
 use crate::AppState;
+use crate::components::shell::content_width;
 use crate::labels::{
     format_bytes, format_disk_space, resume_mode_label, short_datetime, stage_description,
     stage_label, stage_status_label,
@@ -24,7 +25,7 @@ pub fn detail_page(t: &RattuneTokens, state: &AppState) -> El {
         .get("meta")
         .and_then(|meta| meta.get("params"))
         .unwrap_or(&Value::Null);
-    let stacked = rattune_app::navigation::adaptive_content_width() < 760.0;
+    let stacked = content_width() < 760.0;
     if stacked {
         // 窄工作区整页滚动：概要卡片、完整阶段时间线与固定高度的日志区依次排布，
         // 不再把剩余高度对半分给两个 grow 区，否则概要卡片会挤掉阶段时间线。
@@ -138,7 +139,7 @@ fn summary_cards(t: &RattuneTokens, detail: &Value) -> El {
             .child(feedback::field_row("磁盘剩余", &disk_free)),
     )
     .key("run-process-card");
-    if rattune_app::navigation::adaptive_content_width() < 560.0 {
+    if content_width() < 560.0 {
         // 窄工作区上下排列，避免两张卡片在窄屏被压得过窄。
         vstack()
             .w_full()

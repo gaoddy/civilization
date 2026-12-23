@@ -9,7 +9,7 @@ use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::background::paint_window;
 use crate::rattune_ui::icons::RattuneIcon;
 use crate::rattune_ui::layout::{hstack, vstack};
-use crate::rattune_ui::navigation::RattuneSideSection;
+use crate::rattune_ui::navigation::{RattuneSideSection, RattuneSidebarState};
 use rattune_app::RattuneAppHost;
 use rattune_app::navigation::{RattuneAdaptiveNav, RattuneAdaptiveNavItem};
 
@@ -23,6 +23,11 @@ pub fn page_padding(t: &RattuneTokens) -> f32 {
         RattuneSizeClass::Regular => t.space.xl,
         RattuneSizeClass::Expanded => t.space.xxl,
     }
+}
+
+/// 当前工作区可用宽度：与 `navigation` 的侧边栏状态一致（默认展开）。
+pub fn content_width() -> f32 {
+    rattune_app::navigation::adaptive_content_width(RattuneSidebarState::expanded())
 }
 
 /// 自适应模块导航配置：品牌、模块入口与连接状态。

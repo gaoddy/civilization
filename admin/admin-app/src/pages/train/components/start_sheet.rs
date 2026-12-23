@@ -62,7 +62,7 @@ pub fn start_sheet(
     } else {
         feedback::RattunePopupPosition::Center
     };
-    let popup = feedback::popup(position, content)
+    let popup = feedback::popup(position, SHEET_TITLE, content)
         .on_background_press(|_host: &mut RattuneAppHost<AppState>| {});
     feedback::overlay(popup)
         .key("start-sheet")
