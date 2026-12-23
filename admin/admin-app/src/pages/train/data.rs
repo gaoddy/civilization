@@ -257,12 +257,10 @@ impl ShapingMode {
         ShapingMode::Guide,
     ];
 
-    /// 默认选中的三种势函数（与后端内置默认 `enhanced,rule,learned` 一致）。
-    pub const DEFAULT: [ShapingMode; 3] = [
-        ShapingMode::Rule,
-        ShapingMode::Enhanced,
-        ShapingMode::Learned,
-    ];
+    /// 默认选中的三种势函数（管理页默认预设）；后端内置默认仍为
+    /// `enhanced,rule,learned`，不强制要求构筑指引路径。
+    pub const DEFAULT: [ShapingMode; 3] =
+        [ShapingMode::Rule, ShapingMode::Enhanced, ShapingMode::Guide];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -360,6 +358,9 @@ impl HeroMode {
     }
 }
 
+/// 默认构筑指引路径（仓库根相对）。
+pub const DEFAULT_BUILD_GUIDE: &str = "output/ai-guides/build-guide.json";
+
 /// 启动表单的数字参数；同一个值只存一份，多个阶段共用。
 #[derive(Clone, Copy)]
 pub enum Param {
@@ -417,9 +418,9 @@ impl Param {
             Self::Seed => "0",
             Self::DemoEpisodes => "1000",
             Self::DemoShardEpisodes => "250",
-            Self::BehaviorCloningEpochs => "20",
+            Self::BehaviorCloningEpochs => "10",
             Self::Episodes => "5000",
-            Self::FullGameEpisodes => "3000",
+            Self::FullGameEpisodes => "600",
             Self::BatchEpisodes => "8",
             Self::RecruitEvalSeeds => "200",
             Self::RecruitDistribution => "2000",
@@ -444,9 +445,13 @@ impl Param {
             }
             Self::DemoEpisodes => "启发式教师完整对局的演示局数；默认 1000。",
             Self::DemoShardEpisodes => "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
-            Self::BehaviorCloningEpochs => "行为克隆 epoch 上限，验证集早停可提前结束；默认 20。",
+            Self::BehaviorCloningEpochs => {
+                "行为克隆 epoch 上限，验证集早停可提前结束；默认 10（前 8 轮已拿走大部分收益）。"
+            }
             Self::Episodes => "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
-            Self::FullGameEpisodes => "八人完整对局 PPO 的自博弈局数；默认 3000。",
+            Self::FullGameEpisodes => {
+                "八人完整对局 PPO 的自博弈局数；默认 600（更新累积会让策略退化，600 局是验证后的默认规模）。"
+            }
             Self::BatchEpisodes => {
                 "每次 PPO 更新采集的对局批大小，单座位构筑与完整对局共用；默认 8。"
             }
@@ -498,7 +503,7 @@ pub struct Form {
     ablate_features: bool,
     resume_mode: ResumeMode,
     /// 完整对局势函数塑形口径。
-    /// 已选势函数；每个 `current` 座位各用一个，默认全选。
+    /// 已选势函数；每个 `current` 座位各用一个，默认选规则型、增强规则型与构筑指引型。
     shaping: Vec<ShapingMode>,
     /// 单座位构筑 combat 奖励塑形口径。
     reward_shape: RewardShapeMode,
@@ -520,9 +525,9 @@ impl Default for Form {
             games: TextEdit::new("8000"),
             demo_episodes: TextEdit::new("1000"),
             demo_shard_episodes: TextEdit::new("250"),
-            behavior_cloning_epochs: TextEdit::new("20"),
+            behavior_cloning_epochs: TextEdit::new("10"),
             episodes: TextEdit::new("5000"),
-            full_game_episodes: TextEdit::new("3000"),
+            full_game_episodes: TextEdit::new("600"),
             batch_episodes: TextEdit::new("8"),
             recruit_eval_seeds: TextEdit::new("200"),
             recruit_distribution: TextEdit::new("2000"),
@@ -535,7 +540,7 @@ impl Default for Form {
             anchors: TextEdit::new("heuristic,weak"),
             seat_strategies: TextEdit::new(""),
             snapshot_eval_seeds: TextEdit::new("300"),
-            build_guide: TextEdit::new(""),
+            build_guide: TextEdit::new(DEFAULT_BUILD_GUIDE),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
             shaping: ShapingMode::DEFAULT.to_vec(),
@@ -760,7 +765,7 @@ impl TrainData {
         let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
             match preset {
                 TrainPreset::Default => (
-                    "8000", "1000", "250", "20", "5000", "3000", "8", "200", "2000", "300",
+                    "8000", "1000", "250", "10", "5000", "600", "8", "200", "2000", "300",
                 ),
                 TrainPreset::Smoke => (
                     "4000", "800", "200", "8", "1000", "768", "8", "50", "100", "50",
@@ -849,9 +854,9 @@ impl TrainData {
             "games": parse_u32(&self.form.games.text, 8000),
             "demo_episodes": parse_u32(&self.form.demo_episodes.text, 1000),
             "demo_shard_episodes": parse_u32(&self.form.demo_shard_episodes.text, 250),
-            "behavior_cloning_epochs": parse_u32(&self.form.behavior_cloning_epochs.text, 20),
+            "behavior_cloning_epochs": parse_u32(&self.form.behavior_cloning_epochs.text, 10),
             "episodes": parse_u32(&self.form.episodes.text, 5000),
-            "full_game_episodes": parse_u32(&self.form.full_game_episodes.text, 3000),
+            "full_game_episodes": parse_u32(&self.form.full_game_episodes.text, 600),
             "batch_episodes": parse_u32(&self.form.batch_episodes.text, 8),
             "recruit_eval_seeds": parse_u32(&self.form.recruit_eval_seeds.text, 200),
             "recruit_distribution": parse_u32(&self.form.recruit_distribution.text, 2000),
@@ -1056,14 +1061,16 @@ mod tests {
     fn form_body_has_defaults() {
         let body = train().form_body();
         assert_eq!(body["games"], 8000);
+        assert_eq!(body["behavior_cloning_epochs"], 10);
+        assert_eq!(body["full_game_episodes"], 600);
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
         assert_eq!(body["run_id"], "");
         assert_eq!(
             body["shaping"],
-            serde_json::json!(["rule", "enhanced", "learned"])
+            serde_json::json!(["rule", "enhanced", "guide"])
         );
-        assert_eq!(body["build_guide"], serde_json::Value::Null);
+        assert_eq!(body["build_guide"], DEFAULT_BUILD_GUIDE);
         assert_eq!(body["reuse"], serde_json::json!({}));
         assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
         assert_eq!(body["stages"][0], "board-pairs");
@@ -1073,36 +1080,51 @@ mod tests {
     #[test]
     fn form_body_sends_selected_shapings() {
         let mut train = train();
+        train.toggle_shaping(ShapingMode::Guide);
+        assert_eq!(
+            train.form_body()["shaping"],
+            serde_json::json!(["rule", "enhanced"])
+        );
         train.toggle_shaping(ShapingMode::Rule);
-        train.toggle_shaping(ShapingMode::Learned);
         assert_eq!(
             train.form_body()["shaping"],
             serde_json::json!(["enhanced"])
         );
         // 全不选时保留最后一个，势函数列表不能为空。
         train.toggle_shaping(ShapingMode::Enhanced);
-        train.toggle_shaping(ShapingMode::Enhanced);
         assert_eq!(
             train.form_body()["shaping"],
             serde_json::json!(["enhanced"])
         );
         assert!(train.form().shaping_selected(ShapingMode::Enhanced));
-        assert!(!train.form().shaping_selected(ShapingMode::Rule));
+        assert!(!train.form().shaping_selected(ShapingMode::Guide));
     }
 
     #[test]
     fn form_body_sends_guide_shaping_and_path() {
         let mut train = train();
+        // 默认已选构筑指引型并预填路径；加选学习型后仍保留。
         train.toggle_shaping(ShapingMode::Learned);
-        train.toggle_shaping(ShapingMode::Guide);
         train.form_mut().field_mut(Param::BuildGuide).text =
             "  output/ai-guides/build-guide.json  ".to_string();
         let body = train.form_body();
         assert_eq!(
             body["shaping"],
-            serde_json::json!(["rule", "enhanced", "guide"])
+            serde_json::json!(["rule", "enhanced", "learned", "guide"])
         );
         assert_eq!(body["build_guide"], "output/ai-guides/build-guide.json");
+    }
+
+    #[test]
+    fn default_preset_restores_tuned_defaults() {
+        let mut train = train();
+        train.apply_preset(TrainPreset::Smoke);
+        train.apply_preset(TrainPreset::Default);
+        let body = train.form_body();
+        assert_eq!(body["behavior_cloning_epochs"], 10);
+        assert_eq!(body["full_game_episodes"], 600);
+        assert_eq!(body["episodes"], 5000);
+        assert_eq!(body["seeds"], 2000);
     }
 
     #[test]

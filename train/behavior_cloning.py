@@ -45,7 +45,7 @@ from train.model import (
     save_safetensors,
 )
 
-DEFAULT_EPOCHS = 20
+DEFAULT_EPOCHS = 10
 DEFAULT_BATCH_SIZE = 512
 DEFAULT_LR = 3e-4
 DEFAULT_EVAL_BATCH = 512

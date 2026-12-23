@@ -303,13 +303,13 @@ fn default_demo_shard_episodes() -> u32 {
     250
 }
 fn default_behavior_cloning_epochs() -> u32 {
-    20
+    10
 }
 fn default_episodes() -> u32 {
     5000
 }
 fn default_full_game_episodes() -> u32 {
-    3000
+    600
 }
 fn default_batch_episodes() -> u32 {
     8
