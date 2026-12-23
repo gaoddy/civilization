@@ -6,10 +6,10 @@ func _ready() -> void:
 	var view: Dictionary = FixtureScript.view()
 	view["self"]["shop"] = [
 		{"index": 0, "cardId": "olympic-festival", "frozen": false},
-		{"index": 1, "cardId": "agi", "frozen": true},
-		{"index": 2, "cardId": "einstein-fridge", "frozen": false},
-		{"index": 3, "cardId": "knight", "frozen": false},
-		{"index": 4, "cardId": "adam-smith", "frozen": false},
+		{"index": 1, "cardId": "dengue-virus", "frozen": true},
+		{"index": 2, "cardId": "stephenson", "frozen": false},
+		{"index": 3, "cardId": "waterwheel", "frozen": false},
+		{"index": 4, "cardId": "edison", "frozen": false},
 		{"index": 5, "cardId": "termite", "frozen": false},
 	]
 	view["self"]["board"] = []
@@ -335,9 +335,9 @@ func _ready() -> void:
 	# 商店卡不显示介绍、名称与玩法：不建信息条底板，只保留底部两端的攻/血。
 	var shop_cases := [
 		{"slot": 0, "card_id": "olympic-festival"},
-		{"slot": 2, "card_id": "einstein-fridge"},
-		{"slot": 3, "card_id": "knight"},
-		{"slot": 4, "card_id": "adam-smith"},
+		{"slot": 2, "card_id": "stephenson"},
+		{"slot": 3, "card_id": "waterwheel"},
+		{"slot": 4, "card_id": "edison"},
 	]
 	for case: Variant in shop_cases:
 		var card: Control = recruit.find_child("ShopSlot%d" % int(case["slot"]), true, false)
@@ -360,13 +360,13 @@ func _ready() -> void:
 		)
 
 	# 图鉴卡显示玩法、不显示效果文本；信息区为紧凑高度。
-	var gallery_tile := GalleryCardTile.new("adam-smith")
+	var gallery_tile := GalleryCardTile.new("edison")
 	add_child(gallery_tile)
 	gallery_tile.size = Vector2(112, 146)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var gallery_type: Control = gallery_tile.find_child("CardType", true, false)
-	var expected_playstyle := CardText.playstyle_text(CardDB.card("adam-smith"))
+	var expected_playstyle := CardText.playstyle_text(CardDB.card("edison"))
 	_expect(
 		gallery_type != null and str(gallery_type.text) == expected_playstyle,
 		"图鉴卡应显示玩法「%s」，实际：%s"
@@ -528,13 +528,13 @@ func _ready() -> void:
 	)
 
 	# 详情分类行：科学分类完整路径、全部玩法、关联分类（仅 prey/host）。
-	var mammal_detail := _shop_detail_text("saber-toothed-tiger")
+	var mammal_detail := _shop_detail_text("wild-boar")
 	_expect(
 		mammal_detail.contains(TranslationServer.translate("ui.game.detail.taxonomy")),
 		"随从详情应显示科学分类：%s" % mammal_detail,
 	)
 	_expect(
-		mammal_detail.contains("动物界 › 脊索动物门 › 哺乳纲 › 食肉目 › 猫科"),
+		mammal_detail.contains("动物界 › 脊索动物门 › 哺乳纲 › 偶蹄目 › 猪科"),
 		"随从详情应显示完整分类路径：%s" % mammal_detail,
 	)
 	_expect(
@@ -545,7 +545,7 @@ func _ready() -> void:
 	_expect(
 		mammal_detail.contains(TranslationServer.translate("ui.game.detail.association"))
 		and mammal_detail.contains(TranslationServer.translate("ui.game.detail.prey"))
-		and mammal_detail.contains("偶蹄目"),
+		and mammal_detail.contains("植物界"),
 		"随从详情应显示捕食关联：%s" % mammal_detail,
 	)
 	_expect(
@@ -557,7 +557,7 @@ func _ready() -> void:
 		"类型行应显示卡牌类别",
 	)
 
-	var tool_detail := _shop_detail_text("airplane")
+	var tool_detail := _shop_detail_text("stone-wheel-cart")
 	_expect(
 		tool_detail.contains("造物 › 交通与运载"),
 		"造物卡应显示技术分类路径：%s" % tool_detail,
@@ -773,7 +773,7 @@ func _check_page_background_map() -> void:
 			)
 	ScreenProfile.set_device_for_test("phone")
 	_expect(
-		PageBackgrounds.surface("game").begins_with("res://assets/phone/"),
+		PageBackgrounds.surface("game").contains("/phone/ui/bg/bg_game_surface.png"),
 		"phone 对局框架应取 phone/",
 	)
 	_expect(
@@ -782,12 +782,12 @@ func _check_page_background_map() -> void:
 	)
 	ScreenProfile.set_device_for_test("tablet")
 	_expect(
-		PageBackgrounds.surface("game").begins_with("res://assets/pad/"),
+		PageBackgrounds.surface("game").contains("/pad/ui/bg/bg_game_surface.png"),
 		"iPad 对局框架应取 pad/",
 	)
 	ScreenProfile.set_device_for_test("desktop")
 	_expect(
-		PageBackgrounds.surface("game").begins_with("res://assets/desktop/"),
+		PageBackgrounds.surface("game").contains("/desktop/ui/bg/bg_game_surface.png"),
 		"桌面对局框架应取 desktop/",
 	)
 	ScreenProfile.set_device_for_test("")
