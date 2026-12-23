@@ -111,6 +111,7 @@ python3 scripts/crop_pack_hud_sheet.py --sheet <四包底板拼图.png> --kind p
 - 希腊包手机底图仍带一圈很淡的回纹角框与底部残垣；重出时按 `only the outer rim, no corner ornament` 确认四角与外缘，残框不再允许。
 - 宫阙包四角回纹作角饰保留（[0008](../../../../../decisions/0008-game-page-outer-rim.md) 允许），顶部宫殿剪影沿内缘成一条低带，均为本轮接受的方言装饰。
 - 河道条在源图中约占画面高度 22–24%（提示词要求 1/8），裁剪脚本按 alpha 收紧后仍纵向压缩；运行时河道高 44px，不影响可读性。
+- 水墨包 `turn_plate.png` 与 `gold_plate.png` 的底板在源图中只占一条窄带，四周透明边与 1–3px 边缘线让 `trim_alpha` 未能收紧；2026-12-23 已按主内容区重裁并缩放到 512×256，可见底板铺满控件高度（回合与状态块同高 44，金币取河道高度的 2/3）。重出后同样要检查可见底板是否铺满登记尺寸。
 - `china_ink` 的河道条不再强制长城：默认淡墨水面 + 两端远山雾，长城可保留。2026-12-10 已按 [hud/tasks.md](china_ink/hud/tasks.md) §4 的新 prompt 重出，成品两端为低对比城垛剪影、中段为安静水面；城垛/敌楼在源图中的位置不固定，缩放后不影响文字区。
 - `china_ink` 底图外缘由图生图加厚后裁到 70px（2816 画布），1280 下实测 33–34px；内缘有 1px 低对比亮线（绢裱唇边），属材质细节。
 - 2026-12-10 按整页参考图重做 `china_ink` 对局页组件：分区材质、座位栏框、手牌卷轴、HUD 底板/图标/指向、河道与区域提示；记录见 [pages/game/README.md](china_ink/pages/game/README.md) §6 与 [hud/tasks.md](china_ink/hud/tasks.md) §7。其余三包沿用旧资产。
