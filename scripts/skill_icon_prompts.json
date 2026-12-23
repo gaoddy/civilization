@@ -104,6 +104,35 @@
     "aura-biology-plus-1-plus-1",
     "mass-conservation"
    ]
+  },
+  {
+   "sheet": 8,
+   "ids": [
+    "trembley-regeneration",
+    "trembley-hydra-aura",
+    "mcclintock-transposon",
+    "mcclintock-genome-aura",
+    "dai-fungus-archive",
+    "dai-fungus-taxonomy",
+    "ivanovsky-tmv",
+    "combatstart-random-enemy-contagion-1",
+    "mather-cognition"
+   ]
+  },
+  {
+   "sheet": 9,
+   "ids": [
+    "mather-camouflage-aura",
+    "leeuwenhoek-microscope",
+    "leeuwenhoek-animalcules",
+    "koch-postulates"
+   ]
+  },
+  {
+   "sheet": 10,
+   "ids": [
+    "koch-pathogen"
+   ]
   }
  ],
  "skills": [
@@ -568,6 +597,104 @@
    "domain": "economics",
    "subject": "a large two-pan balance above a small stack of coins",
    "backdrop": "ochre gold fields with a diagonal band"
+  },
+  {
+   "id": "trembley-regeneration",
+   "name": "再生实验",
+   "domain": "biology",
+   "subject": "a severed hydra polyp regrowing a new head with two bold regeneration arrows",
+   "backdrop": "deep green fields with a flat pale halo"
+  },
+  {
+   "id": "trembley-hydra-aura",
+   "name": "触手环",
+   "domain": "biology",
+   "subject": "a hydra polyp inside a ring of bold tentacles with a small shield",
+   "backdrop": "green fields with short radial rays"
+  },
+  {
+   "id": "mcclintock-transposon",
+   "name": "转座子",
+   "domain": "biology",
+   "subject": "a bold corn cob with one kernel leaping away on a curved arrow",
+   "backdrop": "amber and green fields with a diagonal band"
+  },
+  {
+   "id": "mcclintock-genome-aura",
+   "name": "跳跃基因",
+   "domain": "biology",
+   "subject": "a bold DNA strand with one gene block jumping to a new spot",
+   "backdrop": "green fields with a flat halo"
+  },
+  {
+   "id": "dai-fungus-archive",
+   "name": "菌种保藏",
+   "domain": "biology",
+   "subject": "a sealed glass jar holding a cluster of mushrooms with a blank tag",
+   "backdrop": "deep teal fields with a flat halo"
+  },
+  {
+   "id": "dai-fungus-taxonomy",
+   "name": "分类学",
+   "domain": "biology",
+   "subject": "three mushrooms lined up under a bold magnifier with sorted tags",
+   "backdrop": "teal fields with a diagonal band"
+  },
+  {
+   "id": "ivanovsky-tmv",
+   "name": "烟叶花叶病",
+   "domain": "medicine",
+   "subject": "a tobacco leaf with bold mottled spots beside a tiny virus particle",
+   "backdrop": "moss green fields with a diagonal band"
+  },
+  {
+   "id": "combatstart-random-enemy-contagion-1",
+   "name": "飞沫",
+   "domain": "medicine",
+   "subject": "a spray of bold droplets flying from one dark silhouette toward another",
+   "backdrop": "deep red fields with short radial rays"
+  },
+  {
+   "id": "mather-cognition",
+   "name": "认知实验",
+   "domain": "biology",
+   "subject": "an octopus arm holding a small lit maze block inside a bold eye shape",
+   "backdrop": "purple fields with a flat halo"
+  },
+  {
+   "id": "mather-camouflage-aura",
+   "name": "伪装认知",
+   "domain": "biology",
+   "subject": "an octopus half hidden behind a patterned rock with a small shield",
+   "backdrop": "violet and teal fields with a diagonal band"
+  },
+  {
+   "id": "leeuwenhoek-microscope",
+   "name": "显微观察",
+   "domain": "biology",
+   "subject": "a brass single-lens microscope beside a tiny swimming microbe",
+   "backdrop": "sea green fields with a flat halo"
+  },
+  {
+   "id": "leeuwenhoek-animalcules",
+   "name": "微小动物",
+   "domain": "biology",
+   "subject": "two tiny bold microbes with flagella side by side",
+   "backdrop": "teal fields with short radial rays"
+  },
+  {
+   "id": "koch-postulates",
+   "name": "科赫法则",
+   "domain": "medicine",
+   "subject": "a petri dish with a bold bacteria colony and a small balance scale",
+   "backdrop": "deep green fields with a diagonal band"
+  },
+  {
+   "id": "koch-pathogen",
+   "name": "病原分离",
+   "domain": "medicine",
+   "subject": "a rod-shaped bacterium splitting away from a cluster on a bold arrow",
+   "backdrop": "green fields with a flat halo"
   }
  ]
 }
