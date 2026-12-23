@@ -16,7 +16,10 @@ const CONTENT_DIR_ENV := "CIVILIZATION_CONTENT_DIR"
 const CONTENT_FILE := "client-content.json"
 const CACHE_PATH := "user://content_cache.json"
 const CACHE_TMP_PATH := CACHE_PATH + ".tmp"
-const REQUEST_TIMEOUT_SECONDS := 8.0
+const REQUEST_TIMEOUT_SECONDS := 20.0
+## 失败后自动重试：延迟按尝试次数指数增长，封顶 30 秒。
+const RETRY_BASE_SECONDS := 2.0
+const RETRY_MAX_SECONDS := 30.0
 
 enum State { LOADING, READY, FAILED }
 
@@ -40,6 +43,8 @@ var _version := ""
 var _stale := false
 var _error := ""
 var _http: HTTPRequest = null
+var _retry_timer: Timer = null
+var _retry_attempt := 0
 var _in_flight := false
 var _net_hooked := false
 
@@ -91,7 +96,17 @@ func content_version() -> String:
 
 
 ## 请求最新内容；已有请求在途或使用本地目录时忽略。
+## 手动请求会取消待触发的自动重试并重置退避。
 func fetch() -> void:
+	if _http == null:
+		return
+	_retry_attempt = 0
+	if _retry_timer != null:
+		_retry_timer.stop()
+	_request()
+
+
+func _request() -> void:
 	if _http == null or _in_flight:
 		return
 	var headers := PackedStringArray(["Accept: application/json"])
@@ -136,6 +151,10 @@ func _setup_http() -> void:
 	_http.timeout = REQUEST_TIMEOUT_SECONDS
 	_http.request_completed.connect(_on_request_completed)
 	add_child(_http)
+	_retry_timer = Timer.new()
+	_retry_timer.one_shot = true
+	_retry_timer.timeout.connect(_on_retry_timeout)
+	add_child(_retry_timer)
 
 
 ## 连接建立后补拉一次：启动时服务端未就绪或请求失败时由这里恢复。
@@ -165,6 +184,7 @@ func _on_request_completed(
 		_state = State.READY
 		_stale = false
 		_error = ""
+		_clear_retry()
 		content_changed.emit()
 		return
 	if response_code != HTTPClient.RESPONSE_OK:
@@ -224,6 +244,7 @@ func _apply(text: String) -> bool:
 	_state = State.READY
 	_stale = false
 	_error = ""
+	_clear_retry()
 	content_changed.emit()
 	return true
 
@@ -244,8 +265,34 @@ func _fail(reason: String) -> void:
 	_stale = _state == State.READY
 	if _state != State.READY:
 		_state = State.FAILED
-	push_warning("卡牌内容不可用：%s" % reason)
+	if _stale:
+		push_warning("卡牌内容刷新失败，继续使用缓存：%s" % reason)
+	else:
+		push_warning("卡牌内容不可用：%s" % reason)
 	content_failed.emit(reason)
+	_schedule_retry()
+
+
+## 第 `attempt` 次自动重试前的等待秒数（从 0 起），指数增长并封顶。
+static func retry_delay_seconds(attempt: int) -> float:
+	return minf(RETRY_BASE_SECONDS * pow(2.0, float(attempt)), RETRY_MAX_SECONDS)
+
+
+func _schedule_retry() -> void:
+	if _http == null or _retry_timer == null:
+		return
+	_retry_timer.start(retry_delay_seconds(_retry_attempt))
+	_retry_attempt += 1
+
+
+func _on_retry_timeout() -> void:
+	_request()
+
+
+func _clear_retry() -> void:
+	_retry_attempt = 0
+	if _retry_timer != null:
+		_retry_timer.stop()
 
 
 ## 美术清单是单对象 `{version, assets}`；按 card_id 建索引。文件缺失不报错，

@@ -43,7 +43,10 @@ func _refresh() -> void:
 
 
 func _on_content_failed(reason: String) -> void:
-	push_warning("图鉴内容不可用：%s" % reason)
+	if CardDB.is_stale():
+		push_warning("图鉴内容刷新失败，继续使用缓存：%s" % reason)
+	else:
+		push_warning("图鉴内容不可用：%s" % reason)
 	_sync_status()
 
 
