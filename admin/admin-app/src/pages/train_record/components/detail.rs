@@ -218,7 +218,9 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
                 description,
                 RattuneTextOptions::new().role(RattuneTextRole::Caption),
             )
-            .color(t.color.muted),
+            .color(t.color.muted)
+            .w_full()
+            .wrap_anywhere(),
         );
     }
     // 运行中阶段展示自己的进度：数值行加进度条，没有进度数据时整行不出现。
@@ -242,7 +244,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         }
         let label = format!("{}进度", stage_label(key));
         content = content
-            .child(feedback::field_row("进度", &text))
+            .child(wrapped_field_row(t, "进度", &text))
             .child(feedback::progress(percent, &label));
     }
     // 跳过的阶段没有执行，不展示参数，避免与复用来源混淆。
@@ -252,7 +254,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         stage_param_parts(key, params)
     };
     if parts.is_empty() {
-        content = content.child(feedback::field_row("参数", "-"));
+        content = content.child(wrapped_field_row(t, "参数", "-"));
     } else {
         let summary = parts
             .iter()
@@ -265,7 +267,7 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
             .collect::<Vec<_>>()
             .join(" · ");
         content = content
-            .child(feedback::field_row("参数", &summary))
+            .child(wrapped_field_row(t, "参数", &summary))
             .child(help_line(t, &help));
     }
     let time_line = format!(
@@ -273,19 +275,47 @@ fn stage_card(t: &RattuneTokens, stage: &Value, params: &Value) -> El {
         short_datetime(stage.get("started_at").and_then(Value::as_str)),
         short_datetime(stage.get("ended_at").and_then(Value::as_str)),
     );
-    content = content.child(feedback::field_row("时间", &time_line));
+    content = content.child(wrapped_field_row(t, "时间", &time_line));
     if let Some(note) = stage
         .get("note")
         .and_then(Value::as_str)
         .filter(|note| !note.trim().is_empty())
     {
-        content = content.child(feedback::field_row("备注", note));
+        content = content.child(wrapped_field_row(t, "备注", note));
     }
     let mut card = container::card(content).key(format!("stage-{key}"));
     if running {
         card = card.border(t.comp.card_border, t.color.accent);
     }
     card
+}
+
+/// 阶段卡片里的参数行：左标签固定宽，右侧值占满剩余宽度并允许任意位置折行，
+/// 避免长参数串（如 shaping 与 seat_strategy）在卡片右侧被裁掉。
+fn wrapped_field_row(t: &RattuneTokens, label: &str, value: &str) -> El {
+    hstack()
+        .w_full()
+        .center_y()
+        .gap(t.space.md)
+        .child(
+            typography::text_with(
+                label.to_string(),
+                RattuneTextOptions::new().role(RattuneTextRole::Label),
+            )
+            .color(t.color.muted)
+            .a11y_hidden()
+            .max_lines(1)
+            .w(t.comp.form_label_w),
+        )
+        .child(
+            typography::text_with(
+                value.to_string(),
+                RattuneTextOptions::new().role(RattuneTextRole::Body),
+            )
+            .grow(1.0)
+            .min_w(0.0)
+            .wrap_anywhere(),
+        )
 }
 
 /// 参数说明行：与参数值列对齐的弱化文字。
@@ -300,7 +330,9 @@ fn help_line(t: &RattuneTokens, help: &str) -> El {
                 RattuneTextOptions::new().role(RattuneTextRole::Caption),
             )
             .color(t.color.muted)
-            .grow(1.0),
+            .grow(1.0)
+            .min_w(0.0)
+            .wrap_anywhere(),
         )
 }
 
