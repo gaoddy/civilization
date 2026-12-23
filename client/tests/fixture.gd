@@ -179,7 +179,7 @@ static func game_view() -> Dictionary:
 		{"index": 1, "playable": false, "disabledReason": "NO_SPACE"},
 	]
 
-	var heroes := ["darwin", "tesla", "edison", "newton", "adam-smith", "galileo", "faraday", "knuth"]
+	var heroes := ["darwin", "tesla", "linnaeus", "leeuwenhoek", "adam-smith", "galileo", "faraday", "knuth"]
 	var names := ["玩家A", "机器人B", "机器人C", "机器人D", "机器人E", "机器人F", "机器人G", "机器人H"]
 	var board_counts := [4, 0, 3, 2, 5, 1, 0, 2]
 	var players: Array = []

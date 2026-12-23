@@ -1319,7 +1319,7 @@ func _check_opponent_hero_row() -> void:
 	host.add_child(row)
 	await get_tree().process_frame
 
-	row.present_readonly("edison", 27, 40)
+	row.present_readonly("linnaeus", 27, 40)
 	await get_tree().process_frame
 	var portrait: Control = row.find_child("HeroCard", true, false)
 	_expect(portrait != null and portrait is GameHeroCard, "对手行应复用英雄卡组件")
@@ -1344,7 +1344,7 @@ func _check_opponent_hero_row() -> void:
 		_expect(power.disabled, "对手主动技能应置灰只读")
 		_expect(not power.uses_visible, "对手主动技能不显示剩余次数")
 		_expect(
-			power.accessibility_name.contains(CardDB.skill_name("invention-factory")),
+			power.accessibility_name.contains(CardDB.skill_name("binomial-nomenclature")),
 			"对手主动技能无障碍名应包含技能名",
 		)
 	_expect(row.find_child("HpBar", true, false) == null, "对手行不应显示血量条")
@@ -1358,7 +1358,7 @@ func _check_opponent_hero_row() -> void:
 	var compact_host: Control = await _host(Vector2(960, 540))
 	var compact_row := GameHeroRow.new()
 	compact_host.add_child(compact_row)
-	compact_row.present_readonly("edison", 27, 40)
+	compact_row.present_readonly("linnaeus", 27, 40)
 	await get_tree().process_frame
 	var compact_portrait: Control = compact_row.find_child("HeroCard", true, false)
 	_expect(compact_portrait != null, "手机档位对手应显示头像")
