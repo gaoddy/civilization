@@ -346,7 +346,9 @@ _client-export-macos: client-env-check client-export-templates client-import
 	if $(CLIENT_BUILD_INFO) reuse --stamp "$$stamp" --platform macos --env "$$env" --id "$$id" \
 	     --watch client --artifact "$$app/Contents/MacOS/Civilization" --artifact "$$zip" \
 	     --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; then \
-	  echo "复用 macOS 产物：$$zip"; exit 0; \
+	  echo "复用 macOS 产物：$$zip"; \
+	  $(CLIENT_BUILD_INFO) prune --platform macos --id "$$id"; \
+	  exit 0; \
 	fi; \
 	$(CLIENT_BACKUP_CONFIG); \
 	SERVER_URL="$(CLIENT_SERVER_URL)" STEAM_APP_ID="" BUILD_ENV="$$env" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py $(CLIENT_REQUIRE_SERVER); \
@@ -362,6 +364,7 @@ _client-export-macos: client-env-check client-export-templates client-import
 	cp "$$stamp" "$$app/Contents/Resources/build-stamp.json"; \
 	ditto -c -k --sequesterRsrc --keepParent "$$app" "$$zip"; \
 	test -f "$$zip"; \
+	$(CLIENT_BUILD_INFO) prune --platform macos --id "$$id"; \
 	echo "macOS 产物：$$zip"
 
 # 本地调试包：启用 embedded_server 特性，内嵌 room-service 与 sim，只用于本机自测。
@@ -376,7 +379,9 @@ _client-export-local: client-export-templates client-import server-build
 	     --watch client --watch server --artifact "$$app/Contents/MacOS/Civilization" \
 	     --artifact "$$app/Contents/MacOS/room-service" --artifact "$$app/Contents/MacOS/sim" \
 	     --server-url "" --godot-version "$(GODOT_VERSION)"; then \
-	  echo "复用本地调试产物：$$app"; exit 0; \
+	  echo "复用本地调试产物：$$app"; \
+	  $(CLIENT_BUILD_INFO) prune --platform local --id "$$id"; \
+	  exit 0; \
 	fi; \
 	$(CLIENT_BACKUP_CONFIG); \
 	SERVER_URL="" STEAM_APP_ID="" BUILD_ENV="local" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py; \
@@ -395,6 +400,7 @@ _client-export-local: client-export-templates client-import server-build
 	  --server-url "" --godot-version "$(GODOT_VERSION)"; \
 	mkdir -p "$$app/Contents/Resources"; \
 	cp "$$stamp" "$$app/Contents/Resources/build-stamp.json"; \
+	$(CLIENT_BUILD_INFO) prune --platform local --id "$$id"; \
 	echo "本地调试产物：$$app"
 
 # Steam 发行构建参数：SERVER_URL 必须是 wss://，STEAM_APP_ID 为 Steamworks App ID。
@@ -419,7 +425,9 @@ _client-export-steam: client-export-templates client-import
 	if $(CLIENT_BUILD_INFO) reuse --stamp "$$stamp" --platform steam --env steam --id "$$id" \
 	     --watch client --artifact "$$app/Contents/MacOS/Civilization" \
 	     --server-url "$(SERVER_URL)" --steam-app-id "$(STEAM_APP_ID)" --godot-version "$(GODOT_VERSION)"; then \
-	  echo "复用 Steam 产物：$$app"; exit 0; \
+	  echo "复用 Steam 产物：$$app"; \
+	  $(CLIENT_BUILD_INFO) prune --platform steam --output-dir "$(STEAM_OUTPUT)" --id "$$id"; \
+	  exit 0; \
 	fi; \
 	$(CLIENT_BACKUP_CONFIG); \
 	SERVER_URL="$(SERVER_URL)" STEAM_APP_ID="$(STEAM_APP_ID)" BUILD_ENV="steam" BUILD_TIME="$(CLIENT_BUILD_TIME)" $(PYTHON) scripts/gen_build_config.py --require; \
@@ -441,6 +449,7 @@ _client-export-steam: client-export-templates client-import
 	  --server-url "$(SERVER_URL)" --steam-app-id "$(STEAM_APP_ID)" --godot-version "$(GODOT_VERSION)"; \
 	mkdir -p "$$app/Contents/Resources"; \
 	cp "$$stamp" "$$app/Contents/Resources/build-stamp.json"; \
+	$(CLIENT_BUILD_INFO) prune --platform steam --output-dir "$(STEAM_OUTPUT)" --id "$$id"; \
 	echo "Steam 产物：$$app"
 
 # Steam 包签名：先签嵌套 dylib（Steam 覆盖层由 Steam 客户端注入，需关闭库校验），
@@ -554,7 +563,9 @@ _client-export-ios: client-env-check client-export-templates
 	if $(CLIENT_BUILD_INFO) reuse --stamp "$$stamp" --platform ios --env "$$env" --id "$$id" \
 	     --watch client --artifact "$$app/Info.plist" --artifact "$$ipa" \
 	     --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; then \
-	  echo "复用 iOS 产物：$$ipa"; exit 0; \
+	  echo "复用 iOS 产物：$$ipa"; \
+	  $(CLIENT_BUILD_INFO) prune --platform ios --id "$$id"; \
+	  exit 0; \
 	fi; \
 	$(CLIENT_NESTED_MAKE) --no-print-directory client-import; \
 	$(CLIENT_BACKUP_CONFIG); \
@@ -577,6 +588,7 @@ _client-export-ios: client-env-check client-export-templates
 	ditto "$$app" "$$work/Payload/Civilization.app"; \
 	ditto -c -k --sequesterRsrc --keepParent "$$work/Payload" "$$ipa"; \
 	test -f "$$ipa"; \
+	$(CLIENT_BUILD_INFO) prune --platform ios --id "$$id"; \
 	echo "iOS 产物：$$ipa"
 
 # iOS 真机开发运行：导出并签名后安装到设备并启动。
@@ -647,6 +659,7 @@ _client-export-android: client-export-android-check client-env-check client-expo
 	    --watch client --format "$$format" $(if $(ANDROID_VERSION_CODE),--android-version-code $(ANDROID_VERSION_CODE),) --artifact "$$artifact" \
 	    --server-url "$(CLIENT_SERVER_URL)" --godot-version "$(GODOT_VERSION)"; \
 	fi; \
+	$(CLIENT_BUILD_INFO) prune --platform android --format "$$format" --id "$$id"; \
 	if [ "$(ANDROID_PUBLISH)" = "1" ] && [ "$$format" = "apk" ]; then \
 	  ANDROID_PUBLISH_HOST="$(ANDROID_PUBLISH_HOST)" ANDROID_PUBLISH_DIR="$(ANDROID_PUBLISH_DIR)" \
 	    bash scripts/android_publish.sh "$$artifact"; \

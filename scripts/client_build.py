@@ -5,7 +5,8 @@
 
 - `id`：打印构建号 `<提交短号>[-dirty]-<环境>[-aab]`；
 - `stamp`：写产物戳记 JSON（提交、指纹、环境、配置与产物清单）；
-- `reuse`：比对戳记与当前源码状态，命中时退出 0 且不重复导出，否则退出 1。
+- `reuse`：比对戳记与当前源码状态，命中时退出 0 且不重复导出，否则退出 1；
+- `prune`：清理同平台同格式此前构建号的产物、戳记与中间目录，只保留当前构建号。
 
 构建号里的 dirty 取 `--watch` 路径的 `git status --porcelain` 结果；指纹把
 HEAD、status 文本与每个变更文件的大小/mtime 一起哈希，因此 dirty 工作区也能
@@ -19,11 +20,13 @@ import datetime
 import hashlib
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = 1
+PLATFORM_BUILD_DIRS = {"ios": "ios", "android": "android"}
 
 
 def _git(args: list[str], root: pathlib.Path) -> str:
@@ -223,6 +226,89 @@ def reuse_reason(
     return ""
 
 
+def _remove_path(path: pathlib.Path) -> bool:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+        return True
+    if path.exists() or path.is_symlink():
+        path.unlink()
+        return True
+    return False
+
+
+def _android_format(name: str) -> str:
+    if name.endswith(".aab"):
+        return "aab"
+    if name.endswith(".apk") or name.endswith(".apk.idsig"):
+        return "apk"
+    return ""
+
+
+def _android_id_format(build_id: str) -> str:
+    return "aab" if "-aab" in build_id else "apk"
+
+
+def _resolve(path: pathlib.Path | str, root: pathlib.Path) -> pathlib.Path:
+    target = pathlib.Path(path)
+    return target if target.is_absolute() else root / target
+
+
+def prune_previous(
+    root: pathlib.Path,
+    platform: str,
+    fmt: str,
+    keep_id: str,
+    output_dirs: list[pathlib.Path],
+    stamp_dir: pathlib.Path,
+    build_dir: pathlib.Path,
+) -> list[str]:
+    """清理同平台同格式的历史构建产物、戳记与中间目录，只保留 keep_id。"""
+    removed: list[str] = []
+    prefix = f"Civilization-{platform}-"
+    keep_prefix = f"{prefix}{keep_id}."
+
+    for output_dir in output_dirs:
+        base = _resolve(output_dir, root)
+        if not base.is_dir():
+            continue
+        for entry in sorted(base.iterdir()):
+            name = entry.name
+            if not name.startswith(prefix) or name.startswith(keep_prefix):
+                continue
+            if platform == "android" and _android_format(name) != fmt:
+                continue
+            if _remove_path(entry):
+                removed.append(_relative(root, str(entry)))
+
+    stamps_root = _resolve(stamp_dir, root)
+    if stamps_root.is_dir():
+        for entry in sorted(stamps_root.glob("*.json")):
+            try:
+                stamp = json.loads(entry.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if stamp.get("platform") != platform or (stamp.get("format") or "") != fmt:
+                continue
+            if stamp.get("build_id") == keep_id:
+                continue
+            if _remove_path(entry):
+                removed.append(_relative(root, str(entry)))
+
+    sub = PLATFORM_BUILD_DIRS.get(platform)
+    if sub:
+        work_root = _resolve(build_dir, root) / sub
+        if work_root.is_dir():
+            for entry in sorted(work_root.iterdir()):
+                if entry.name == keep_id:
+                    continue
+                if platform == "android" and _android_id_format(entry.name) != fmt:
+                    continue
+                if _remove_path(entry):
+                    removed.append(_relative(root, str(entry)))
+
+    return removed
+
+
 def _parse_app_id(raw: str) -> int:
     if not raw:
         return 0
@@ -271,9 +357,39 @@ def main(argv: list[str] | None = None) -> int:
     reuse_cmd.add_argument("--godot-version", default="")
     reuse_cmd.add_argument("--android-version-code", type=int, default=0)
 
+    prune_cmd = sub.add_parser("prune", help="清理同平台同格式的历史构建产物")
+    prune_cmd.add_argument("--root", type=pathlib.Path, default=ROOT, help="仓库根目录")
+    prune_cmd.add_argument("--platform", required=True, choices=["macos", "local", "steam", "ios", "android"])
+    prune_cmd.add_argument("--format", choices=["", "apk", "aab"], default="")
+    prune_cmd.add_argument("--id", dest="identity", required=True)
+    prune_cmd.add_argument(
+        "--output-dir", action="append", default=[], help="产物目录，可重复；默认 output/client"
+    )
+    prune_cmd.add_argument("--stamp-dir", default="output/client/stamps")
+    prune_cmd.add_argument("--build-dir", default="output/client/build")
+
     args = parser.parse_args(argv)
-    watch = args.watch or ["client"]
     root = args.root
+
+    if args.command == "prune":
+        if not args.identity:
+            print("client_build: 缺少构建号", file=sys.stderr)
+            return 2
+        output_dirs = [pathlib.Path(item) for item in (args.output_dir or ["output/client"])]
+        removed = prune_previous(
+            root,
+            args.platform,
+            args.format,
+            args.identity,
+            output_dirs,
+            pathlib.Path(args.stamp_dir),
+            pathlib.Path(args.build_dir),
+        )
+        for item in removed:
+            print(f"已清理旧构建：{item}")
+        return 0
+
+    watch = args.watch or ["client"]
 
     if args.command == "id":
         print(build_id(root, args.env, watch, args.format, args.android_version_code))

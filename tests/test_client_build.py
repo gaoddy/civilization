@@ -3,6 +3,7 @@
 
 import contextlib
 import io
+import json
 import pathlib
 import subprocess
 import sys
@@ -179,6 +180,89 @@ class ClientBuildTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertIn("缺少戳记", stderr)
+
+
+    def _touch(self, relative, content="x"):
+        target = self.root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        return target
+
+    def _write_stamp(self, name, platform, identity, fmt=""):
+        target = self._touch(
+            f"stamps/{name}",
+            json.dumps({"platform": platform, "build_id": identity, "format": fmt}),
+        )
+        return target
+
+    def _prune(self, platform, fmt="", keep="new-dev", output_dir="out"):
+        return self._run(
+            [
+                "prune",
+                "--platform",
+                platform,
+                "--format",
+                fmt,
+                "--id",
+                keep,
+                "--output-dir",
+                output_dir,
+                "--stamp-dir",
+                "stamps",
+                "--build-dir",
+                "build",
+            ]
+        )
+
+    def test_prune_keeps_only_current_platform_format(self):
+        old_ipa = self._touch("out/Civilization-ios-old-dev.ipa")
+        new_ipa = self._touch("out/Civilization-ios-new-dev.ipa")
+        old_apk = self._touch("out/Civilization-android-old-dev.apk")
+        old_idsig = self._touch("out/Civilization-android-old-dev.apk.idsig")
+        old_aab = self._touch("out/Civilization-android-old-dev-aab.aab")
+        old_stamp = self._write_stamp("ios-old.json", "ios", "old-dev")
+        new_stamp = self._write_stamp("ios-new.json", "ios", "new-dev")
+        old_android_stamp = self._write_stamp("android-old.json", "android", "old-dev", "apk")
+        old_work = self._touch("build/ios/old-dev/Civilization.xcodeproj/project.pbxproj")
+        new_work = self._touch("build/ios/new-dev/Civilization.xcodeproj/project.pbxproj")
+        old_android_work = self._touch("build/android/old-dev/out.txt")
+
+        code, _ = self._prune("ios")
+
+        self.assertEqual(code, 0)
+        self.assertFalse(old_ipa.exists())
+        self.assertTrue(new_ipa.exists())
+        self.assertFalse(old_stamp.exists())
+        self.assertTrue(new_stamp.exists())
+        self.assertFalse(old_work.exists())
+        self.assertTrue(new_work.exists())
+        self.assertTrue(old_apk.exists())
+        self.assertTrue(old_idsig.exists())
+        self.assertTrue(old_aab.exists())
+        self.assertTrue(old_android_stamp.exists())
+        self.assertTrue(old_android_work.exists())
+
+    def test_prune_android_separates_apk_and_aab(self):
+        old_apk = self._touch("out/Civilization-android-old-dev.apk")
+        old_idsig = self._touch("out/Civilization-android-old-dev.apk.idsig")
+        old_aab = self._touch("out/Civilization-android-old-dev-aab.aab")
+        new_apk = self._touch("out/Civilization-android-new-dev.apk")
+        old_apk_stamp = self._write_stamp("android-old-apk.json", "android", "old-dev", "apk")
+        old_aab_stamp = self._write_stamp("android-old-aab.json", "android", "old-dev-aab", "aab")
+        old_apk_work = self._touch("build/android/old-dev/out.txt")
+        old_aab_work = self._touch("build/android/old-dev-aab/out.txt")
+
+        code, _ = self._prune("android", fmt="apk", keep="new-dev")
+
+        self.assertEqual(code, 0)
+        self.assertFalse(old_apk.exists())
+        self.assertFalse(old_idsig.exists())
+        self.assertFalse(old_apk_stamp.exists())
+        self.assertFalse(old_apk_work.exists())
+        self.assertTrue(old_aab.exists())
+        self.assertTrue(old_aab_stamp.exists())
+        self.assertTrue(old_aab_work.exists())
+        self.assertTrue(new_apk.exists())
 
 
 if __name__ == "__main__":
