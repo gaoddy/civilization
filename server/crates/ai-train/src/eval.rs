@@ -55,7 +55,9 @@ pub fn eval_seeds(count: usize) -> Vec<u64> {
 }
 
 /// 评测缓存格式版本：结果结构或键口径变化时递增，旧缓存自动失效。
-pub const EVAL_CACHE_FORMAT_VERSION: u32 = 1;
+///
+/// 2：评测候选接入站位预算与结果棋盘去重（`rearrange::prepare_candidates`）。
+pub const EVAL_CACHE_FORMAT_VERSION: u32 = 2;
 
 fn fnv1a(bytes: &[u8], mut hash: u64) -> u64 {
     for byte in bytes {

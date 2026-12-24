@@ -19,7 +19,7 @@
 
 - 修复层次：候选文件 `rearrange.rs`（共享的候选防护），不在评测循环里加兜底判断。
 - 把 `prepare_candidates` 从 `train_full_game.rs` 移到 `rearrange.rs`，训练采样（`train_full_game`、`train_recruit`）与评测（`eval_full`、`eval`）统一调用；评测按训练默认口径传 `MAX_REARRANGE_PER_TURN` 与去重开启。
-- `eval_full`：按座位维护本回合已用站位次数与 `RearrangeGate`，回合变化时重置；候选经 `prepare_candidates` 过滤后再打分/选择，执行站位后记录次数与结果棋盘键。`eval.rs` 单座位构筑评测同样接入。
+- `eval_full`：按座位维护本回合已用站位次数与 `RearrangeGate`，回合变化时重置；候选经 `prepare_candidates` 过滤后再打分/选择，执行站位后记录次数与结果棋盘键。`eval.rs` 单座位构筑评测同样接入。`EVAL_CACHE_FORMAT_VERSION` 递增到 2，修复前算出的评测缓存自动失效。
 - 兼容：无，当前处于开发阶段。
 - 文档：`docs/current/technical/ai-bot-training.md` 更新评测侧站位防护说明；`ai-core` 的 `MAX_REARRANGE_PER_TURN` 注释同步（此前「评测解码不要加」的结论基于旧策略，早于训练结果棋盘去重）。
 
