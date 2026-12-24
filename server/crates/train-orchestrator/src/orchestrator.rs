@@ -715,14 +715,16 @@ fn validate_base_build(hub: &Hub, options: &BaseBuildOptions) -> Result<(), HubE
     }
     let source_dir = hub.paths.run_dir(&source_hash, run_id);
     let source = source_dir.display().to_string();
-    let mut check = RunParams::default();
-    check.reuse = ReuseParams {
-        board_pairs: Some(source.clone()),
-        board_value: Some(source.clone()),
-        teacher_demos: Some(source.clone()),
-        behavior_cloning: Some(source.clone()),
-        recruit: Some(source.clone()),
-        full_game: None,
+    let check = RunParams {
+        reuse: ReuseParams {
+            board_pairs: Some(source.clone()),
+            board_value: Some(source.clone()),
+            teacher_demos: Some(source.clone()),
+            behavior_cloning: Some(source.clone()),
+            recruit: Some(source.clone()),
+            full_game: None,
+        },
+        ..RunParams::default()
     };
     stages::resolve_reuse(&hub.paths, &check).map_err(|message| {
         HubError::InvalidParams(format!("来源 run 的基座产物无效：{message}"))
@@ -1283,7 +1285,7 @@ pub fn start_experiment(
 }
 
 async fn drive_experiment(hub: Arc<Hub>, mut group: ExperimentGroup, params: Vec<RunParams>) {
-    for index in 0..group.arms.len() {
+    for (index, arm_params) in params.into_iter().enumerate() {
         loop {
             if reject_active_run(&hub).is_ok() {
                 break;
@@ -1297,7 +1299,7 @@ async fn drive_experiment(hub: Arc<Hub>, mut group: ExperimentGroup, params: Vec
         let started = start_with_group(
             hub.clone(),
             Some(run_id),
-            params[index].clone(),
+            arm_params,
             Some(group.group_id.clone()),
         )
         .await;

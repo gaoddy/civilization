@@ -119,16 +119,16 @@ fn main() {
             if let Some(detail) = value("--detail-out") {
                 write_detail(Path::new(&detail));
             }
-            if let Some(dest) = value("--copy-best-to") {
-                if dest != best {
-                    if let Some(parent) = Path::new(&dest).parent() {
-                        fs::create_dir_all(parent).expect("创建目录");
-                    }
-                    if Path::new(&best).is_file() {
-                        fs::copy(&best, &dest).expect("复制最佳检查点");
-                    } else {
-                        touch(Path::new(&dest));
-                    }
+            if let Some(dest) = value("--copy-best-to")
+                && dest != best
+            {
+                if let Some(parent) = Path::new(&dest).parent() {
+                    fs::create_dir_all(parent).expect("创建目录");
+                }
+                if Path::new(&best).is_file() {
+                    fs::copy(&best, &dest).expect("复制最佳检查点");
+                } else {
+                    touch(Path::new(&dest));
                 }
             }
         }

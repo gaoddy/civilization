@@ -3017,6 +3017,7 @@ fn eval(args: &[String]) -> Result<(), String> {
 
     // 跨 run 评测缓存：key 含权重内容哈希、种子数、锚点、解码参数、
     // 座位策略与评测格式版本；纯缓存可随时清空。
+    let seat_strategy_specs = seat_strategies.to_specs();
     let catalog_hash = ai_core::catalog_hash(&catalog);
     let eval_cache_dir = eval_cache_dir.unwrap_or_else(|| {
         root.join("train-data")
@@ -3067,7 +3068,6 @@ fn eval(args: &[String]) -> Result<(), String> {
     }
 
     let learners = learners.unwrap_or_else(|| default_learners(learner_seats));
-    let seat_strategy_specs = seat_strategies.to_specs();
     let signature = serde_json::json!({
         "seeds": seeds,
         "learner_seats": learner_seats,
