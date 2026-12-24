@@ -379,6 +379,8 @@ pub enum Param {
     EvalCoarseSeeds,
     EvalScreenSeeds,
     EvalTopK,
+    FullGameInit,
+    RecruitMix,
     BuildGuide,
 }
 
@@ -406,6 +408,8 @@ impl Param {
             Self::EvalCoarseSeeds => "粗筛种子数",
             Self::EvalScreenSeeds => "复筛种子数",
             Self::EvalTopK => "复筛检查点数",
+            Self::FullGameInit => "完整对局初始化",
+            Self::RecruitMix => "构筑局占比",
             Self::BuildGuide => "构筑指引路径",
         }
     }
@@ -433,6 +437,8 @@ impl Param {
             Self::EvalCoarseSeeds => "100",
             Self::EvalScreenSeeds => "300",
             Self::EvalTopK => "2",
+            Self::FullGameInit => "recruit",
+            Self::RecruitMix => "0.3",
             Self::BuildGuide => "output/ai-guides/build-guide.json",
         }
     }
@@ -470,6 +476,10 @@ impl Param {
             Self::EvalCoarseSeeds => "全部快照与训练终点粗筛的启发式评测种子数；默认 100。",
             Self::EvalScreenSeeds => "粗筛前 k 个检查点复筛的启发式评测种子数；默认 300。",
             Self::EvalTopK => "粗筛后进入复筛的检查点数；默认 2。",
+            Self::FullGameInit => {
+                "完整对局初始化权重来源：recruit（默认）/ behavior-cloning / board-value；跳过单座位构筑时用 behavior-cloning。"
+            }
+            Self::RecruitMix => "完整对局训练里单座位构筑局占比，0 到 1；默认 0.3。",
             Self::BuildGuide => {
                 "构筑指引 JSON 路径（仓库根相对或绝对），如 output/ai-guides/build-guide.json；势函数选中「构筑指引型」时必填。"
             }
@@ -691,6 +701,8 @@ pub struct Form {
     eval_coarse_seeds: TextEdit,
     eval_screen_seeds: TextEdit,
     eval_top_k: TextEdit,
+    full_game_init: TextEdit,
+    recruit_mix: TextEdit,
     build_guide: TextEdit,
     ablate_features: bool,
     resume_mode: ResumeMode,
@@ -734,6 +746,8 @@ impl Default for Form {
             eval_coarse_seeds: TextEdit::new("100"),
             eval_screen_seeds: TextEdit::new("300"),
             eval_top_k: TextEdit::new("2"),
+            full_game_init: TextEdit::new("recruit"),
+            recruit_mix: TextEdit::new("0.3"),
             build_guide: TextEdit::new(DEFAULT_BUILD_GUIDE),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
@@ -779,6 +793,8 @@ impl Form {
             Param::EvalCoarseSeeds => &self.eval_coarse_seeds,
             Param::EvalScreenSeeds => &self.eval_screen_seeds,
             Param::EvalTopK => &self.eval_top_k,
+            Param::FullGameInit => &self.full_game_init,
+            Param::RecruitMix => &self.recruit_mix,
             Param::BuildGuide => &self.build_guide,
         }
     }
@@ -806,6 +822,8 @@ impl Form {
             Param::EvalCoarseSeeds => &mut self.eval_coarse_seeds,
             Param::EvalScreenSeeds => &mut self.eval_screen_seeds,
             Param::EvalTopK => &mut self.eval_top_k,
+            Param::FullGameInit => &mut self.full_game_init,
+            Param::RecruitMix => &mut self.recruit_mix,
             Param::BuildGuide => &mut self.build_guide,
         }
     }
@@ -1254,6 +1272,8 @@ impl TrainData {
             "eval_coarse_seeds": parse_u32(&self.form.eval_coarse_seeds.text, 100),
             "eval_screen_seeds": parse_u32(&self.form.eval_screen_seeds.text, 300),
             "eval_top_k": parse_u32(&self.form.eval_top_k.text, 2),
+            "full_game_init": full_game_init_value(&self.form.full_game_init.text),
+            "recruit_mix": parse_f64(&self.form.recruit_mix.text, 0.3),
             "build_guide": build_guide,
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
@@ -1475,6 +1495,16 @@ pub fn invalidate(state: &mut AppState) {
     train.base_seq += 1;
     train.experiment_seq += 1;
     train.reuse_options_seq += 1;
+}
+
+/// 初始化来源取值；空白回落到默认 `recruit`。
+fn full_game_init_value(text: &str) -> &str {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        "recruit"
+    } else {
+        trimmed
+    }
 }
 
 fn parse_f64(text: &str, fallback: f64) -> f64 {

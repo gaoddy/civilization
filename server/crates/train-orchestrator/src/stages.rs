@@ -395,15 +395,29 @@ pub fn resolve_reuse(paths: &HubPaths, params: &RunParams) -> Result<ResolvedReu
     Ok(resolved)
 }
 
-/// 阶段的上游输入，与 `validate_selection` 的需求表一致。
-fn stage_inputs(key: &str) -> &'static [&'static str] {
+/// 阶段的上游输入，与 `validate_selection` 的需求一致。
+///
+/// 完整对局的初始化来源决定它需要单座位构筑、行为克隆或棋盘估值；
+/// `kl_coef > 0` 时还需要行为克隆权重作参考策略。
+fn stage_inputs(key: &str, params: &RunParams) -> Vec<&'static str> {
     match key {
-        "board-value" => &["board-pairs"],
-        "behavior-cloning" => &["teacher-demos", "board-value"],
-        "recruit" => &["board-pairs", "board-value", "behavior-cloning"],
-        "full-game" => &["board-pairs", "board-value", "recruit"],
-        "eval" => &["full-game"],
-        _ => &[],
+        "board-value" => vec!["board-pairs"],
+        "behavior-cloning" => vec!["teacher-demos", "board-value"],
+        "recruit" => vec!["board-pairs", "board-value"],
+        "full-game" => {
+            let mut inputs = vec!["board-pairs", "board-value"];
+            match params.full_game_init {
+                crate::model::FullGameInit::Recruit => inputs.push("recruit"),
+                crate::model::FullGameInit::BehaviorCloning => inputs.push("behavior-cloning"),
+                crate::model::FullGameInit::BoardValue => {}
+            }
+            if params.kl_coef > 0.0 {
+                inputs.push("behavior-cloning");
+            }
+            inputs
+        }
+        "eval" => vec!["full-game"],
+        _ => Vec::new(),
     }
 }
 
@@ -416,15 +430,13 @@ fn needed_base_stages(params: &RunParams) -> Vec<&'static str> {
         .filter(|key| params.stage_selected(key))
         .collect();
     while let Some(stage) = stack.pop() {
-        for input in stage_inputs(stage) {
+        for input in stage_inputs(stage, params) {
             if params.stage_selected(input) || params.reuse.source(input).is_some() {
                 continue;
             }
-            if crate::model::BASE_STAGE_KEYS.contains(input) {
-                if !needed.contains(input) {
-                    needed.push(input);
-                    stack.push(input);
-                }
+            if crate::model::BASE_STAGE_KEYS.contains(&input) && !needed.contains(&input) {
+                needed.push(input);
+                stack.push(input);
             }
         }
     }
@@ -541,24 +553,18 @@ pub fn validate_selection(params: &RunParams) -> Result<(), String> {
             || params.reuse.source(key).is_some()
             || crate::model::BASE_STAGE_KEYS.contains(&key)
     };
-    for (stage, input) in [
-        ("board-value", "board-pairs"),
-        ("behavior-cloning", "teacher-demos"),
-        ("behavior-cloning", "board-value"),
-        ("recruit", "behavior-cloning"),
-        ("recruit", "board-pairs"),
-        ("recruit", "board-value"),
-        ("full-game", "board-pairs"),
-        ("full-game", "board-value"),
-        ("full-game", "recruit"),
-        ("eval", "full-game"),
-    ] {
-        if params.stage_selected(stage) && !available(input) {
-            return Err(format!(
-                "阶段「{}」需要「{}」的产物：请勾选执行或填写复用来源",
-                crate::model::stage_name(stage),
-                crate::model::stage_name(input)
-            ));
+    for stage in STAGE_KEYS {
+        if !params.stage_selected(stage) {
+            continue;
+        }
+        for input in stage_inputs(stage, params) {
+            if !available(input) {
+                return Err(format!(
+                    "阶段「{}」需要「{}」的产物：请勾选执行或填写复用来源",
+                    crate::model::stage_name(stage),
+                    crate::model::stage_name(input)
+                ));
+            }
         }
     }
     Ok(())
@@ -1244,10 +1250,15 @@ pub fn read_gate(paths: &HubPaths, meta: &RunMeta) -> Option<GateChoice> {
 
 /// 门槛选择：优先取行为克隆阶段收尾记录的结果；行为克隆被复用跳过时按汇总现算。
 pub fn gate_choice(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, String> {
-    match read_gate(paths, meta) {
-        Some(choice) => Ok(choice),
-        None => evaluate_gate(paths, meta),
+    if let Some(choice) = read_gate(paths, meta) {
+        return Ok(choice);
     }
+    let behavior_cloning_available = meta.params.stage_selected("behavior-cloning")
+        || meta.params.reuse.source("behavior-cloning").is_some();
+    if !behavior_cloning_available {
+        return Ok(GateChoice::BoardValue);
+    }
+    evaluate_gate(paths, meta)
 }
 
 /// 判定行为克隆门槛；读不到汇总文件时报错，避免静默选错初始化。
@@ -1552,6 +1563,21 @@ pub fn stage_action(
             {
                 return Err("势函数包含 guide 时必须配置构筑指引".to_string());
             }
+            let actor_init = match params.full_game_init {
+                crate::model::FullGameInit::Recruit => layout.recruit.join("deploy.safetensors"),
+                crate::model::FullGameInit::BehaviorCloning => {
+                    layout.behavior_cloning.join("deploy.safetensors")
+                }
+                crate::model::FullGameInit::BoardValue => {
+                    layout.board_value.join("deploy.safetensors")
+                }
+            };
+            if !params.recruit_mix.is_finite() || !(0.0..=1.0).contains(&params.recruit_mix) {
+                return Err(format!(
+                    "recruit_mix 必须在 0 到 1 之间：{}",
+                    params.recruit_mix
+                ));
+            }
             let mut args = vec![
                 "--out-dir".into(),
                 string(&layout.full_game_out()),
@@ -1566,7 +1592,9 @@ pub fn stage_action(
                 "--board-value".into(),
                 string(&layout.board_value),
                 "--recruit".into(),
-                string(&layout.recruit),
+                string(&actor_init),
+                "--recruit-mix".into(),
+                params.recruit_mix.to_string(),
                 "--detail-out".into(),
                 string(&layout.new_full_game.join("train-games.jsonl")),
                 "--shaping".into(),
@@ -2047,6 +2075,71 @@ mod tests {
         meta.params.seat_strategies = vec!["0=unknown".to_string()];
         let error = validate_selection(&meta.params).expect_err("未知策略应拒绝");
         assert!(error.contains("未知座位策略"), "{error}");
+    }
+
+    #[test]
+    fn full_game_initial_source_and_recruit_mix() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let mut meta = new_meta(&paths, "run-1", RunParams::default());
+        meta.params.full_game_init = crate::model::FullGameInit::BehaviorCloning;
+        meta.params.recruit_mix = 0.5;
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        let value = |flag: &str| {
+            args.windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| pair[1].clone())
+        };
+        assert!(
+            value("--recruit")
+                .unwrap()
+                .ends_with("/behavior-cloning/deploy.safetensors"),
+            "{args:?}"
+        );
+        assert_eq!(value("--recruit-mix").as_deref(), Some("0.5"));
+
+        meta.params.full_game_init = crate::model::FullGameInit::BoardValue;
+        meta.params.recruit_mix = 0.0;
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        let value = |flag: &str| {
+            args.windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| pair[1].clone())
+        };
+        assert!(
+            value("--recruit")
+                .unwrap()
+                .ends_with("/board-value/deploy.safetensors"),
+            "{args:?}"
+        );
+        assert_eq!(value("--recruit-mix").as_deref(), Some("0"));
+    }
+
+    #[test]
+    fn selection_allows_skipping_behavior_cloning_or_recruit() {
+        // R4：跳过单座位构筑，完整对局从行为克隆权重起跑。
+        let mut r4 = selection(&["full-game", "eval"]);
+        r4.full_game_init = crate::model::FullGameInit::BehaviorCloning;
+        r4.kl_coef = 0.0;
+        validate_selection(&r4).expect("跳过单座位构筑应合法");
+
+        // R5：跳过行为克隆，单座位构筑门槛退回棋盘估值初始化。
+        let mut r5 = selection(&["recruit", "full-game", "eval"]);
+        r5.kl_coef = 0.0;
+        validate_selection(&r5).expect("跳过行为克隆应合法");
+        let paths = HubPaths::new("/repo");
+        let meta = new_meta(&paths, "run-1", r5);
+        assert_eq!(
+            gate_choice(&paths, &meta).expect("门槛选择"),
+            GateChoice::BoardValue,
+            "无行为克隆时门槛直接选棋盘估值"
+        );
     }
 
     #[test]

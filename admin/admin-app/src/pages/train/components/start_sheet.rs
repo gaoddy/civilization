@@ -439,6 +439,8 @@ fn stage_fields(key: &str) -> &'static [StageField] {
         "full-game" => &[
             StageField::Number(Param::FullGameEpisodes),
             StageField::Number(Param::BatchEpisodes),
+            StageField::Number(Param::FullGameInit),
+            StageField::Number(Param::RecruitMix),
             StageField::Number(Param::Seed),
             StageField::Number(Param::SeatStrategies),
             StageField::Chips(ChipKind::Shaping),

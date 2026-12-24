@@ -78,6 +78,8 @@ fn params() -> RunParams {
         shaping: vec![train_orchestrator::model::Shaping::default()],
         stages: Some(train_orchestrator::model::all_stages()),
         kl_coef: 0.0,
+        full_game_init: train_orchestrator::model::FullGameInit::Recruit,
+        recruit_mix: 0.3,
         build_guide: None,
     }
 }
@@ -229,6 +231,12 @@ async fn branch_run_uses_implicit_base() {
             .find(|stage| stage.stage == key)
             .expect("基座阶段存在");
         assert_eq!(stage.status, StageStatus::Skipped, "{key} 应跳过");
+    }
+    for key in ["board-pairs", "board-value", "recruit"] {
+        let stage = stages
+            .iter()
+            .find(|stage| stage.stage == key)
+            .expect("基座阶段存在");
         assert!(
             stage
                 .note
@@ -1256,4 +1264,87 @@ async fn experiment_retry_reruns_failed_arms_only() {
     assert_eq!(group.arms[1].advantage, Some(0.0));
     assert_eq!(group.arms[0].status, "completed");
     assert_eq!(group.arms[2].status, "completed");
+}
+
+/// R4 变体臂：跳过 recruit，从行为克隆基座权重起跑。
+#[tokio::test]
+async fn branch_run_can_init_full_game_from_behavior_cloning() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    let mut branch = params();
+    branch.stages = Some(
+        ["full-game", "eval"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    branch.full_game_init = train_orchestrator::model::FullGameInit::BehaviorCloning;
+    branch.kl_coef = 0.0;
+    orchestrator::start(hub.clone(), Some("r4-variant".to_string()), branch)
+        .await
+        .expect("启动 R4 变体");
+    wait_status(&hub, "r4-variant", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "r4-variant");
+    let recruit = stages
+        .iter()
+        .find(|stage| stage.stage == "recruit")
+        .expect("单座位构筑阶段");
+    assert_eq!(recruit.status, StageStatus::Skipped);
+    assert!(
+        hub.paths
+            .run_dir(&hash(), "r4-variant")
+            .join("full-game/eval.json")
+            .is_file()
+    );
+}
+
+/// R5 变体臂：跳过行为克隆，单座位构筑由棋盘估值初始化、kl_coef 归零。
+#[tokio::test]
+async fn branch_run_can_skip_behavior_cloning() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    let mut branch = params();
+    branch.stages = Some(
+        ["recruit", "full-game", "eval"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    branch.kl_coef = 0.0;
+    orchestrator::start(hub.clone(), Some("r5-variant".to_string()), branch)
+        .await
+        .expect("启动 R5 变体");
+    wait_status(&hub, "r5-variant", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "r5-variant");
+    let bc = stages
+        .iter()
+        .find(|stage| stage.stage == "behavior-cloning")
+        .expect("行为克隆阶段");
+    assert_eq!(bc.status, StageStatus::Skipped);
+    assert!(
+        !bc.note
+            .as_deref()
+            .unwrap_or_default()
+            .contains("复用已有产物"),
+        "R5 不应取基座行为克隆：{:?}",
+        bc.note
+    );
+    assert!(
+        hub.paths
+            .run_dir(&hash(), "r5-variant")
+            .join("recruit/eval.json")
+            .is_file()
+    );
+    assert!(
+        hub.paths
+            .run_dir(&hash(), "r5-variant")
+            .join("full-game/eval.json")
+            .is_file()
+    );
 }

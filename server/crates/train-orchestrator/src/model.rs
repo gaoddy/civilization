@@ -188,6 +188,29 @@ impl ReuseParams {
     }
 }
 
+/// 八人完整对局的初始化权重来源。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FullGameInit {
+    /// 单座位构筑权重（默认）。
+    #[default]
+    Recruit,
+    /// 行为克隆权重：跳过单座位构筑，从行为克隆起跑。
+    BehaviorCloning,
+    /// 棋盘估值权重：无行为克隆与单座位构筑时的起点。
+    BoardValue,
+}
+
+impl FullGameInit {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Recruit => "recruit",
+            Self::BehaviorCloning => "behavior-cloning",
+            Self::BoardValue => "board-value",
+        }
+    }
+}
+
 /// 启动训练的参数；重启时唯一参数来源。
 ///
 /// 严格拒绝未知字段：新增参数必须同时改客户端表单与阶段拼装，
@@ -277,6 +300,12 @@ pub struct RunParams {
     /// 类别概率不低于参考概率的固定比例，防止类别灭绝而不强迫分布对齐。
     #[serde(default = "default_kl_coef")]
     pub kl_coef: f32,
+    /// 八人完整对局的初始化权重来源。
+    #[serde(default)]
+    pub full_game_init: FullGameInit,
+    /// 八人完整对局训练里单座位构筑局占比；与 `ai-train --recruit-mix` 一致。
+    #[serde(default = "default_recruit_mix")]
+    pub recruit_mix: f32,
     /// 构筑指引 JSON 路径（仓库根相对或绝对）；`full-game` 的 `shaping` 含
     /// `guide` 时必填，由 `python -m train.build_guide` 从逐局明细生成。
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -371,6 +400,9 @@ fn default_eval_top_k() -> u32 {
 fn default_kl_coef() -> f32 {
     0.03
 }
+fn default_recruit_mix() -> f32 {
+    0.3
+}
 /// 默认势函数列表：与 `ai-train` 内置默认一致，每个 `current` 座位各用一个。
 fn default_shapings() -> Vec<Shaping> {
     vec![Shaping::Enhanced, Shaping::Rule]
@@ -437,6 +469,8 @@ impl Default for RunParams {
             shaping: default_shapings(),
             stages: default_stages(),
             kl_coef: default_kl_coef(),
+            full_game_init: FullGameInit::default(),
+            recruit_mix: default_recruit_mix(),
             build_guide: None,
         }
     }
