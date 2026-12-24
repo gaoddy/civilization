@@ -663,6 +663,7 @@ func _ready() -> void:
 
 	await _check_hand_fit()
 	await _check_cover_art_inset()
+	await _check_card_shell_and_drag_preview()
 	await _check_card_frame()
 	await _check_stat_plate()
 	await _check_era_glyph()
@@ -950,6 +951,53 @@ func _check_cover_art_inset() -> void:
 		)
 	panel.queue_free()
 	await get_tree().process_frame
+
+
+## 手牌卡容器与随从卡一致：透明无边框，外圈层铺满整张卡；拖拽预览沿用内缩且不带外圈层。
+func _check_card_shell_and_drag_preview() -> void:
+	var gutter := float(UITheme.stage_metric("selectable-gutter"))
+	var cards: Array[Control] = [HandCard.new(), ShopCard.new()]
+	for card: Control in cards:
+		card.custom_minimum_size = Vector2(112, 146)
+		card.size = Vector2(112, 146)
+		card.install_rim()
+		add_child(card)
+		await get_tree().process_frame
+		var style := card.get_theme_stylebox("panel") as StyleBoxFlat
+		var rim := card.get("rim") as SelectableRim
+		_expect(
+			style != null
+			and style.bg_color.a == 0.0
+			and style.border_color.a == 0.0
+			and is_equal_approx(style.content_margin_left, gutter),
+			"%s 卡容器应无背景无边框，并只让出可选外圈空隙" % card.get_class(),
+		)
+		_expect(
+			rim != null and rim.size == card.size and rim.position == Vector2.ZERO,
+			"%s 可选外圈层应铺满整张卡容器" % card.get_class(),
+		)
+		var preview := card.duplicate() as Control
+		var holder := UIDrag.preview(preview, Vector2.ZERO, self)
+		add_child(holder)
+		await get_tree().process_frame
+		var preview_style := preview.get_theme_stylebox("panel") as StyleBoxFlat
+		_expect(
+			preview_style != null
+			and preview_style.bg_color.a == 0.0
+			and is_equal_approx(preview_style.content_margin_left, gutter),
+			"%s 拖拽预览应保持透明与同样的外圈内缩" % card.get_class(),
+		)
+		_expect(
+			preview.find_child("SelectableRimLayer", true, false) == null,
+			"%s 拖拽预览不应保留可选外圈层" % card.get_class(),
+		)
+		_expect(
+			preview.size == Vector2(112, 146),
+			"%s 拖拽预览应保持源卡尺寸，实际 %s" % [card.get_class(), preview.size],
+		)
+		holder.queue_free()
+		card.queue_free()
+		await get_tree().process_frame
 
 
 ## 英雄技能列表：逐条块状展示，无名技能不渲染标题，主动技能带费用与次数。

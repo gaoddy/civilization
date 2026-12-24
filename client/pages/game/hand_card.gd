@@ -16,7 +16,7 @@ var drag_allowed := false:
 		drag_allowed = value
 		_sync_rim()
 
-## 可选外圈；由手牌行在设置面板样式后调用 `install_rim()` 挂上。
+## 可选外圈；挂载时把面板内容向内收出空隙，外圈层铺满整个卡片容器。
 var rim: SelectableRim = null
 
 
@@ -24,9 +24,12 @@ var rim: SelectableRim = null
 func install_rim(opts: Dictionary = {}) -> SelectableRim:
 	if rim != null:
 		return rim
+	# 卡容器不画背景与描边：背景与边框只属于卡面本身，外层空隙全部留给可选外圈。
+	add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	rim = GameSelectableRim.attach_panel(self, opts)
 	_sync_rim()
 	return rim
+
 
 ## 拖拽真正开始时同步发出，供手牌槽在复制预览之前复位悬停缩放。
 signal drag_started
@@ -38,6 +41,12 @@ signal target_dropped(data: Dictionary, target: Dictionary)
 signal shop_dropped(payload: Dictionary)
 
 
+func _ready() -> void:
+	if not has_theme_stylebox_override("panel"):
+		# 未挂外圈的实例同样保持透明；拖拽预览副本沿用复制来的内缩样式。
+		add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
+
+
 func _get_drag_data(at_position: Vector2) -> Variant:
 	if not drag_allowed or payload.is_empty():
 		return null
@@ -45,6 +54,9 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	# `at_position` 是悬停放大后的局部坐标，先换算到画布再按复位后的卡片取起手点。
 	var grabbed := get_global_transform_with_canvas() * at_position
 	drag_started.emit()
+	# 起手后卡片进入拖拽态，不再显示可选外圈呼吸；拖拽结束由 `_notification` 恢复。
+	if rim != null:
+		rim.set_available(false)
 	var grab := get_global_transform_with_canvas().affine_inverse() * grabbed
 	# 需要目标的效果牌由瞄准层画弧线：不再生成跟手卡牌，原卡保留作为弧线起点。
 	if _aims_at_target():
@@ -71,6 +83,7 @@ func _aims_at_target() -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END:
 		visible = true
+		_sync_rim()
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:

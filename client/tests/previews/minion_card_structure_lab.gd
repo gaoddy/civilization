@@ -572,8 +572,9 @@ func _states_bottom_row() -> Control:
 	drag_row.add_child(_spec_cell(placeholder, "起手原位", "SlotDragSpacer 保持行宽"))
 	var source := _plain_card(SHOP_CARD_ID, {"rim_mode": "available"})
 	var preview := source.duplicate() as Control
+	UIDrag.strip_rim(preview)
 	preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))
-	drag_row.add_child(_spec_cell(preview, "拖拽预览", "duplicate() 副本减淡预览"))
+	drag_row.add_child(_spec_cell(preview, "拖拽预览", "duplicate() 副本去外圈、减淡预览"))
 	row.add_child(drag_panel)
 
 	var era_panel := _states_section(

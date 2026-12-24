@@ -41,10 +41,16 @@ func install_rim(opts: Dictionary = {}) -> SelectableRim:
 func _ready() -> void:
 	# PASS：保留本卡的拖拽起手与悬停详情，同时让落点继续冒泡到父级判定。
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	if rim == null:
-		# 未挂外圈的实例同样保持透明，不在卡面外画出面板底色与描边。
+	if not has_theme_stylebox_override("panel"):
+		# 未挂外圈的实例同样保持透明；拖拽预览副本沿用复制来的内缩样式。
 		add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	_sync_guide()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		# 拖拽结束恢复可选外圈；拖拽中源卡隐藏，外圈不保留可选态。
+		_sync_rim()
 
 
 func _get_drag_data(at_position: Vector2) -> Variant:
@@ -57,6 +63,9 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	# 副本不含脚本变量（drag_allowed 回到默认值），补齐后引导流光与源卡一致。
 	preview.drag_allowed = drag_allowed
 	set_drag_preview(rendered)
+	# 起手后卡片已进入拖拽态，不再显示可选外圈呼吸。
+	if rim != null:
+		rim.set_available(false)
 	return payload.duplicate()
 
 
