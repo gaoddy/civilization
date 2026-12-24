@@ -4,11 +4,13 @@
 //! 与同一份分布必须给出同一份报告，用于比较检查点。
 
 use std::collections::BTreeMap;
+use std::io::Read;
+use std::path::Path;
 
 use ai_core::Action;
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::board_pairs::BoardSample;
 use crate::env_recruit::{RecruitEnv, RewardMode};
@@ -49,6 +51,82 @@ pub const EVAL_SEED_BASE: u64 = 1_000_000;
 /// 从 [`EVAL_SEED_BASE`] 起生成 `count` 个连续评测种子。
 pub fn eval_seeds(count: usize) -> Vec<u64> {
     (EVAL_SEED_BASE..EVAL_SEED_BASE + count as u64).collect()
+}
+
+/// 评测缓存格式版本：结果结构或键口径变化时递增，旧缓存自动失效。
+pub const EVAL_CACHE_FORMAT_VERSION: u32 = 1;
+
+fn fnv1a(bytes: &[u8], mut hash: u64) -> u64 {
+    for byte in bytes {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    hash
+}
+
+/// 权重文件内容哈希（FNV-1a 64 位，16 位十六进制），按字节全量读取。
+pub fn weights_content_hash(path: &Path) -> Result<String, String> {
+    let mut file = std::fs::File::open(path)
+        .map_err(|error| format!("打开权重失败 {}：{error}", path.display()))?;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|error| format!("读取权重失败 {}：{error}", path.display()))?;
+        if read == 0 {
+            break;
+        }
+        hash = fnv1a(&buffer[..read], hash);
+    }
+    Ok(format!("{hash:016x}"))
+}
+
+/// 评测缓存键：格式版本、权重内容哈希与规范化评测口径一起做 FNV-1a。
+pub fn eval_cache_key(weights_hash: &str, context: &serde_json::Value) -> String {
+    let payload = serde_json::json!({
+        "format": EVAL_CACHE_FORMAT_VERSION,
+        "weights": weights_hash,
+        "context": context,
+    });
+    let bytes = serde_json::to_vec(&payload).unwrap_or_default();
+    format!("{:016x}", fnv1a(&bytes, 0xcbf2_9ce4_8422_2325))
+}
+
+/// `eval-cache/<key>.json`：单检查点的跨 run 缓存条目。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EvalCacheEntry {
+    pub schema: u32,
+    pub key: String,
+    pub weights_hash: String,
+    pub context: serde_json::Value,
+    /// 检查点评测行（与 `eval.json` 的 `checkpoints` 元素同结构）。
+    pub row: serde_json::Value,
+    /// 该检查点的逐局明细原始 JSON 行；命中时按当前 run 重写标识后写回。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub details: Vec<String>,
+}
+
+/// 读取缓存条目；缺失、损坏或版本不符都视为未命中。
+pub fn load_eval_cache(cache_dir: &Path, key: &str) -> Option<EvalCacheEntry> {
+    let path = cache_dir.join(format!("{key}.json"));
+    let data = std::fs::read(&path).ok()?;
+    let entry: EvalCacheEntry = serde_json::from_slice(&data).ok()?;
+    (entry.schema == EVAL_CACHE_FORMAT_VERSION && entry.key == key).then_some(entry)
+}
+
+/// 原子写入缓存条目。
+pub fn save_eval_cache(cache_dir: &Path, entry: &EvalCacheEntry) -> Result<(), String> {
+    std::fs::create_dir_all(cache_dir)
+        .map_err(|error| format!("创建评测缓存目录失败 {}：{error}", cache_dir.display()))?;
+    let path = cache_dir.join(format!("{}.json", entry.key));
+    let tmp = path.with_extension("json.tmp");
+    let data =
+        serde_json::to_vec_pretty(entry).map_err(|error| format!("序列化评测缓存失败：{error}"))?;
+    std::fs::write(&tmp, data)
+        .map_err(|error| format!("写入评测缓存失败 {}：{error}", tmp.display()))?;
+    std::fs::rename(&tmp, &path)
+        .map_err(|error| format!("替换评测缓存失败 {}：{error}", path.display()))
 }
 
 pub fn eval_recruit(
@@ -281,6 +359,65 @@ mod tests {
             index.skill_count(),
             seed,
         )
+    }
+
+    fn unique_cache_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "ai-train-eval-cache-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("时钟")
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).expect("创建临时目录");
+        dir
+    }
+
+    #[test]
+    fn eval_cache_key_changes_with_content_and_context() {
+        let dir = unique_cache_dir("key");
+        let left = dir.join("a.safetensors");
+        let right = dir.join("b.safetensors");
+        std::fs::write(&left, b"weights-a").unwrap();
+        std::fs::write(&right, b"weights-b").unwrap();
+        let hash = weights_content_hash(&left).unwrap();
+        assert_eq!(hash.len(), 16);
+        assert_ne!(hash, weights_content_hash(&right).unwrap());
+        assert_eq!(hash, weights_content_hash(&left).unwrap());
+
+        let context = serde_json::json!({"seeds": 100, "anchors": ["heuristic"]});
+        let key = eval_cache_key(&hash, &context);
+        assert_eq!(key, eval_cache_key(&hash, &context));
+        let other = serde_json::json!({"seeds": 300, "anchors": ["heuristic"]});
+        assert_ne!(key, eval_cache_key(&hash, &other));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn eval_cache_roundtrip_and_invalidation() {
+        let dir = unique_cache_dir("roundtrip");
+        let cache_dir = dir.join("eval-cache");
+        let entry = EvalCacheEntry {
+            schema: EVAL_CACHE_FORMAT_VERSION,
+            key: "abc".to_string(),
+            weights_hash: "w".to_string(),
+            context: serde_json::json!({"seeds": 100}),
+            row: serde_json::json!({"path": "/x", "report": {"mean_placement": 2.0}}),
+            details: vec!["{\"seed\":1}".to_string()],
+        };
+        save_eval_cache(&cache_dir, &entry).unwrap();
+        assert_eq!(load_eval_cache(&cache_dir, "abc"), Some(entry));
+        assert!(load_eval_cache(&cache_dir, "missing").is_none());
+
+        // 格式版本不符或文件损坏都视为未命中。
+        let mut stale = load_eval_cache(&cache_dir, "abc").unwrap();
+        stale.schema = EVAL_CACHE_FORMAT_VERSION + 1;
+        save_eval_cache(&cache_dir, &stale).unwrap();
+        assert!(load_eval_cache(&cache_dir, "abc").is_none());
+        std::fs::write(cache_dir.join("abc.json"), b"not json").unwrap();
+        assert!(load_eval_cache(&cache_dir, "abc").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 同一分布、同一种子集下 1 线程与多线程的评测报告逐字段相等。

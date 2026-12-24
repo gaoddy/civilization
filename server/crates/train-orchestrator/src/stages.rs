@@ -907,6 +907,8 @@ pub struct EvalTierPlan {
     pub full_game_dir: PathBuf,
     /// 最佳检查点复制目标。
     pub best_path: PathBuf,
+    /// 跨 run 评测缓存目录（`train-data/<卡表指纹>/eval-cache`）。
+    pub cache_dir: PathBuf,
 }
 
 pub fn eval_tier_plan(paths: &HubPaths, meta: &RunMeta) -> Result<EvalTierPlan, String> {
@@ -935,6 +937,7 @@ pub fn eval_tier_plan(paths: &HubPaths, meta: &RunMeta) -> Result<EvalTierPlan, 
         screen_dir: layout.screen_eval,
         full_game_dir: layout.new_full_game,
         best_path: layout.best,
+        cache_dir: paths.catalog_runs(&meta.catalog_hash).join("eval-cache"),
     })
 }
 
@@ -965,6 +968,8 @@ fn eval_extra(
         extra.push("--seat-strategy".into());
         extra.push(spec.clone());
     }
+    extra.push("--eval-cache".into());
+    extra.push(plan.cache_dir.display().to_string());
     if resume {
         extra.push("--resume".into());
     }

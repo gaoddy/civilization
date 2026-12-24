@@ -2783,6 +2783,63 @@ fn run_id_from_dir(dir: &Path) -> String {
         .unwrap_or_else(|| "unknown".to_string())
 }
 
+/// 从明细文件收集该检查点已写出的 JSON 行，供缓存条目保存。
+fn collect_checkpoint_details(
+    detail_out: Option<&Path>,
+    checkpoint: &str,
+) -> Result<Vec<String>, String> {
+    let Some(path) = detail_out else {
+        return Ok(Vec::new());
+    };
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(Vec::new());
+    };
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        if value.get("checkpoint").and_then(|item| item.as_str()) == Some(checkpoint) {
+            lines.push(line.to_string());
+        }
+    }
+    Ok(lines)
+}
+
+/// 命中缓存时把明细写回当前明细文件，run_id 与 checkpoint 改为当前值。
+fn replay_cached_details(
+    details: &[String],
+    detail_out: &Path,
+    run_id: &str,
+    checkpoint: &str,
+) -> Result<(), String> {
+    if details.is_empty() {
+        return Ok(());
+    }
+    if let Some(parent) = detail_out.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("创建明细目录失败：{error}"))?;
+    }
+    use std::io::Write;
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(detail_out)
+        .map_err(|error| format!("打开明细文件失败 {}：{error}", detail_out.display()))?;
+    for line in details {
+        let mut value: serde_json::Value =
+            serde_json::from_str(line).map_err(|error| format!("解析缓存明细失败：{error}"))?;
+        if let Some(object) = value.as_object_mut() {
+            object.insert("run_id".to_string(), serde_json::json!(run_id));
+            object.insert("checkpoint".to_string(), serde_json::json!(checkpoint));
+        }
+        let text = serde_json::to_string(&value)
+            .map_err(|error| format!("序列化缓存明细失败：{error}"))?;
+        writeln!(file, "{text}").map_err(|error| format!("写入明细失败：{error}"))?;
+    }
+    file.flush()
+        .map_err(|error| format!("刷新明细失败：{error}"))
+}
+
 fn eval(args: &[String]) -> Result<(), String> {
     use ai_train::eval_full::{
         Anchor, EVAL_SEED_BASE, EvalConfig, EvalProgress, eval_full_with_progress,
@@ -2820,6 +2877,8 @@ fn eval(args: &[String]) -> Result<(), String> {
     let mut detail_out: Option<std::path::PathBuf> = None;
     // 显式检查点；给出时只评测这些文件，不再扫描 `--dir` 下的目录。
     let mut explicit_checkpoints: Vec<std::path::PathBuf> = Vec::new();
+    // 跨 run 评测缓存目录；缺省为本卡表指纹的 `train-data/<hash>/eval-cache`。
+    let mut eval_cache_dir: Option<std::path::PathBuf> = None;
     let mut iter = args.iter();
     while let Some(flag) = iter.next() {
         if flag == "--resume" {
@@ -2883,6 +2942,7 @@ fn eval(args: &[String]) -> Result<(), String> {
             "--copy-best-to" => copy_best = Some(value.into()),
             "--checkpoint" => explicit_checkpoints.push(value.into()),
             "--detail-out" => detail_out = Some(value.into()),
+            "--eval-cache" => eval_cache_dir = Some(value.into()),
             "--ablate-features" => ablate = parse_ablate_flag(flag, &value)?,
             other => return Err(format!("未知参数：{other}")),
         }
@@ -2954,6 +3014,30 @@ fn eval(args: &[String]) -> Result<(), String> {
     if anchors.is_empty() {
         anchors.push(Anchor::Heuristic);
     }
+
+    // 跨 run 评测缓存：key 含权重内容哈希、种子数、锚点、解码参数、
+    // 座位策略与评测格式版本；纯缓存可随时清空。
+    let catalog_hash = ai_core::catalog_hash(&catalog);
+    let eval_cache_dir = eval_cache_dir.unwrap_or_else(|| {
+        root.join("train-data")
+            .join(&catalog_hash)
+            .join("eval-cache")
+    });
+    let cache_context = serde_json::json!({
+        "catalog_hash": catalog_hash,
+        "seeds": seeds,
+        "learner_seats": learner_seats,
+        "learners": learners,
+        "anchors": anchor_specs_key,
+        "seat_strategies": seat_strategy_specs,
+        "decode": decode_name,
+        "sample_temperature": sample_temperature,
+        "top_k": top_k,
+        "simulations": simulations,
+        "end_turn_penalty": end_turn_penalty,
+        "compare_decode": compare_decode_name,
+        "ablate_features": ablate,
+    });
 
     let mut checkpoints = Vec::new();
     if explicit_checkpoints.is_empty() {
@@ -3061,108 +3145,147 @@ fn eval(args: &[String]) -> Result<(), String> {
             rows.push(row.clone());
             continue;
         }
-        let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
-        let cfg = EvalConfig {
-            // 与训练种子池（0..100_000）不相交，避免在训练过的种子上评测。
-            seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
-            learner_seats,
-            learners,
-            anchors: anchors.clone(),
-            decode,
-            sample_temperature: decode_sample_temperature,
-            seat_strategies: seat_strategies.clone(),
-            ablate_features: ablate,
-            detail_out: detail_out.clone(),
-            detail_run_id: run_id.clone().unwrap_or_else(|| run_id_from_dir(&dir)),
-            detail_checkpoint: detail_out.as_ref().map(|_| checkpoint_label(&path)),
-            ..EvalConfig::default()
-        };
-        let report = eval_full_with_progress(&catalog, &weights, &league, &cfg, &progress)
-            .map_err(|error| error.to_string())?;
-        if report.primary_anchor != "heuristic" {
-            eprintln!(
-                "警告：顶层统计回退到锚点 {}（未提供强启发式锚点或其轮次全部截断），验收门槛口径不适用",
-                report.primary_anchor
-            );
-        }
-        println!(
-            "{}：{} 局，平均名次 {:.2} ±{:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}，站位 {}/{}",
-            path.display(),
-            report.games,
-            report.mean_placement,
-            report.ci95,
-            report.anchor_mean,
-            report.advantage,
-            report.advantage_ci95,
-            report.win_rate,
-            report.top4_rate,
-            report.rearrange_decisions,
-            report.decisions
-        );
-        println!(
-            "  完成 {} 局，截断 {} 局（合计 {}），主锚点 {} 计 {} 局，最高时代 {} 局",
-            report.games,
-            report.truncated,
-            report.games + report.truncated,
-            report.primary_anchor,
-            report.primary_games,
-            report.max_era_games
-        );
-        if !report.era_arrivals.is_empty() {
-            println!(
-                "  终局时代：{}",
-                era_distribution_line(&report.era_arrivals)
-            );
-        }
-        for anchor in &report.anchors {
-            println!(
-                "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}（{} 局，截断 {}）",
-                anchor.anchor,
-                anchor.mean,
-                anchor.advantage,
-                anchor.advantage_ci95,
-                anchor.wins,
-                anchor.losses,
-                anchor.games,
-                anchor.truncated
-            );
-        }
-        let alternate = match compare_decode {
-            Some(alternate_decode) => {
-                let alt_cfg = EvalConfig {
-                    decode: alternate_decode,
-                    sample_temperature: compare_sample_temperature,
-                    // 对照结果不写逐局明细，避免与主口径混在同一份 JSONL。
-                    detail_out: None,
-                    detail_checkpoint: None,
-                    ..cfg.clone()
-                };
-                let alt = eval_full_with_progress(&catalog, &weights, &league, &alt_cfg, &progress)
-                    .map_err(|error| error.to_string())?;
-                println!(
-                    "  对照解码 {}：平均名次 {:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}",
-                    compare_decode_name.as_deref().unwrap_or(""),
-                    alt.mean_placement,
-                    alt.anchor_mean,
-                    alt.advantage,
-                    alt.advantage_ci95,
-                    alt.win_rate,
-                    alt.top4_rate
-                );
-                Some(alt)
+        let weights_hash = ai_train::eval::weights_content_hash(&path)
+            .map_err(|error| format!("计算权重哈希失败：{error}"))?;
+        let cache_key = ai_train::eval::eval_cache_key(&weights_hash, &cache_context);
+        let checkpoint_label_current = checkpoint_label(&path);
+        let row = if let Some(entry) = ai_train::eval::load_eval_cache(&eval_cache_dir, &cache_key)
+        {
+            println!("{}：命中评测缓存", path_key);
+            if let Some(detail_path) = detail_out.as_ref() {
+                let detail_run_id = run_id.clone().unwrap_or_else(|| run_id_from_dir(&dir));
+                replay_cached_details(
+                    &entry.details,
+                    detail_path,
+                    &detail_run_id,
+                    &checkpoint_label_current,
+                )?;
             }
-            None => None,
-        };
-        let mut row = serde_json::json!({
-            "path": path.display().to_string(),
-            "report": report,
-        });
-        if let Some(alt) = alternate {
-            row["alternate"] = serde_json::json!({
-                "decode": compare_decode_name.clone().unwrap_or_default(),
-                "report": alt,
+            let mut row = entry.row;
+            row["path"] = serde_json::json!(path.display().to_string());
+            row
+        } else {
+            let weights = ai_model::Weights::load(&path).map_err(|error| error.to_string())?;
+            let cfg = EvalConfig {
+                // 与训练种子池（0..100_000）不相交，避免在训练过的种子上评测。
+                seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + seeds as u64).collect(),
+                learner_seats,
+                learners,
+                anchors: anchors.clone(),
+                decode,
+                sample_temperature: decode_sample_temperature,
+                seat_strategies: seat_strategies.clone(),
+                ablate_features: ablate,
+                detail_out: detail_out.clone(),
+                detail_run_id: run_id.clone().unwrap_or_else(|| run_id_from_dir(&dir)),
+                detail_checkpoint: detail_out.as_ref().map(|_| checkpoint_label(&path)),
+                ..EvalConfig::default()
+            };
+            let report = eval_full_with_progress(&catalog, &weights, &league, &cfg, &progress)
+                .map_err(|error| error.to_string())?;
+            if report.primary_anchor != "heuristic" {
+                eprintln!(
+                    "警告：顶层统计回退到锚点 {}（未提供强启发式锚点或其轮次全部截断），验收门槛口径不适用",
+                    report.primary_anchor
+                );
+            }
+            println!(
+                "{}：{} 局，平均名次 {:.2} ±{:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}，站位 {}/{}",
+                path.display(),
+                report.games,
+                report.mean_placement,
+                report.ci95,
+                report.anchor_mean,
+                report.advantage,
+                report.advantage_ci95,
+                report.win_rate,
+                report.top4_rate,
+                report.rearrange_decisions,
+                report.decisions
+            );
+            println!(
+                "  完成 {} 局，截断 {} 局（合计 {}），主锚点 {} 计 {} 局，最高时代 {} 局",
+                report.games,
+                report.truncated,
+                report.games + report.truncated,
+                report.primary_anchor,
+                report.primary_games,
+                report.max_era_games
+            );
+            if !report.era_arrivals.is_empty() {
+                println!(
+                    "  终局时代：{}",
+                    era_distribution_line(&report.era_arrivals)
+                );
+            }
+            for anchor in &report.anchors {
+                println!(
+                    "  锚点 {}：名次 {:.2}，优势 {:+.2} ±{:.2}，胜/负 {}/{}（{} 局，截断 {}）",
+                    anchor.anchor,
+                    anchor.mean,
+                    anchor.advantage,
+                    anchor.advantage_ci95,
+                    anchor.wins,
+                    anchor.losses,
+                    anchor.games,
+                    anchor.truncated
+                );
+            }
+            let alternate = match compare_decode {
+                Some(alternate_decode) => {
+                    let alt_cfg = EvalConfig {
+                        decode: alternate_decode,
+                        sample_temperature: compare_sample_temperature,
+                        // 对照结果不写逐局明细，避免与主口径混在同一份 JSONL。
+                        detail_out: None,
+                        detail_checkpoint: None,
+                        ..cfg.clone()
+                    };
+                    let alt =
+                        eval_full_with_progress(&catalog, &weights, &league, &alt_cfg, &progress)
+                            .map_err(|error| error.to_string())?;
+                    println!(
+                        "  对照解码 {}：平均名次 {:.2}，锚点 {:.2}，优势 {:+.2} ±{:.2}，吃鸡 {:.2}，前四 {:.2}",
+                        compare_decode_name.as_deref().unwrap_or(""),
+                        alt.mean_placement,
+                        alt.anchor_mean,
+                        alt.advantage,
+                        alt.advantage_ci95,
+                        alt.win_rate,
+                        alt.top4_rate
+                    );
+                    Some(alt)
+                }
+                None => None,
+            };
+            let mut row = serde_json::json!({
+                "path": path.display().to_string(),
+                "report": report,
             });
-        }
+            if let Some(alt) = alternate {
+                row["alternate"] = serde_json::json!({
+                    "decode": compare_decode_name.clone().unwrap_or_default(),
+                    "report": alt,
+                });
+            }
+            let details = if detail_out.is_some() {
+                collect_checkpoint_details(detail_out.as_deref(), &checkpoint_label_current)?
+            } else {
+                Vec::new()
+            };
+            let entry = ai_train::eval::EvalCacheEntry {
+                schema: ai_train::eval::EVAL_CACHE_FORMAT_VERSION,
+                key: cache_key,
+                weights_hash,
+                context: cache_context.clone(),
+                row: row.clone(),
+                details,
+            };
+            if let Err(error) = ai_train::eval::save_eval_cache(&eval_cache_dir, &entry) {
+                eprintln!("警告：写入评测缓存失败：{error}");
+            }
+            row
+        };
         completed.insert(path_key, row.clone());
         let saved_rows: Vec<serde_json::Value> = checkpoints
             .iter()
