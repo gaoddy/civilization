@@ -2,13 +2,16 @@
 //!
 //! 状态字段与变更方法不对外公开；UI 只经只读访问器读取，写操作走 `dispatch`。
 
+use std::collections::{HashMap, HashSet};
+
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
 use crate::AppState;
 use crate::api;
+use crate::cards_api;
 use crate::commands;
-use crate::rattune_rune::OverlayTarget;
+use crate::rattune_rune::{OverlayTarget, Pixels};
 use crate::rattune_ui::data::RattuneSort;
 use crate::state::ResumeMode;
 
@@ -106,6 +109,20 @@ impl ReportSection {
     }
 }
 
+/// 报告阵容里的卡面状态：按 `card_id` 缓存缩略图。
+pub enum CardFace {
+    Loading,
+    Missing,
+    Image(Pixels),
+}
+
+/// 缩略图上限（2 倍图），卡面在报告里按约 68×88 点展示。
+const FACE_THUMB_W: u32 = 136;
+const FACE_THUMB_H: u32 = 176;
+
+/// 每批后台拉取的卡面数量，避免大量请求挤在同一批次。
+const FACE_BATCH: usize = 8;
+
 /// 训练记录页状态。
 #[derive(Default)]
 pub struct RecordData {
@@ -124,6 +141,10 @@ pub struct RecordData {
     report_sort: Option<RattuneSort>,
     /// 删除确认框是否打开。
     delete_confirm: bool,
+    /// 报告阵容卡面缓存；进入「阵容组合」或「冠军历史」时按需补齐。
+    faces: HashMap<String, CardFace>,
+    /// 卡面缓存世代；切记录或清空时递增，丢弃在途结果。
+    face_generation: u64,
     detail_seq: u64,
     log_seq: u64,
     report_seq: u64,
@@ -172,6 +193,16 @@ impl RecordData {
         self.delete_confirm
     }
 
+    /// 指定卡牌的卡面状态；未请求时为空。
+    pub fn face(&self, card_id: &str) -> Option<&CardFace> {
+        self.faces.get(card_id)
+    }
+
+    /// 当前卡面缓存世代；后台结果按世代校验是否过期。
+    pub fn face_generation(&self) -> u64 {
+        self.face_generation
+    }
+
     pub fn open_delete_confirm(&mut self) {
         self.delete_confirm = true;
     }
@@ -194,6 +225,7 @@ impl RecordData {
         self.delete_confirm = false;
         self.log.clear();
         self.log_scroll_pending = false;
+        self.reset_faces();
     }
 
     /// 返回列表时清空当前记录的数据。
@@ -203,6 +235,36 @@ impl RecordData {
         self.report = None;
         self.log.clear();
         self.log_scroll_pending = false;
+        self.reset_faces();
+    }
+
+    /// 清空卡面并让在途结果失效。
+    fn reset_faces(&mut self) {
+        self.faces.clear();
+        self.face_generation += 1;
+    }
+
+    /// 给尚未缓存的卡面标记加载中；返回本次需要拉取的卡牌 id。
+    pub fn mark_faces_loading(&mut self, ids: &[String]) -> Vec<String> {
+        let mut fetch = Vec::new();
+        for id in ids {
+            if matches!(self.face(id), Some(CardFace::Image(_) | CardFace::Loading)) {
+                continue;
+            }
+            self.faces.insert(id.clone(), CardFace::Loading);
+            fetch.push(id.clone());
+        }
+        fetch
+    }
+
+    /// 应用一批卡面结果；世代已过期时丢弃。
+    pub fn apply_faces(&mut self, generation: u64, results: Vec<(String, CardFace)>) {
+        if self.face_generation != generation {
+            return;
+        }
+        for (id, face) in results {
+            self.faces.insert(id, face);
+        }
     }
 
     /// 应用详情响应。
@@ -320,6 +382,7 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         }
         Action::SetReportSection(section) => {
             state.record_mut().set_report_section(section);
+            ensure_faces(state);
         }
         Action::SetChartMetric(index) => state.record_mut().set_chart_metric(index),
         Action::SetReportSort(sort) => state.record_mut().set_report_sort(sort),
@@ -428,11 +491,78 @@ pub fn reload_report(state: &mut AppState) {
                 Ok(value) => {
                     state.record_mut().apply_report(Some(value));
                     state.clear_error();
+                    ensure_faces(state);
                 }
                 Err(error) => state.set_error(error),
             }
         })
     });
+}
+
+/// 为当前分组按需拉取报告里出现的卡面；只处理「阵容组合」与「冠军历史」。
+pub fn ensure_faces(state: &mut AppState) {
+    let ids = match state.record().report_section() {
+        ReportSection::BoardCombos => card_ids(state.record().report(), "board_combos", "cards"),
+        ReportSection::ChampionHistory => card_ids(state.record().report(), "champions", "board"),
+        _ => return,
+    };
+    let fetch = state.record_mut().mark_faces_loading(&ids);
+    if fetch.is_empty() {
+        return;
+    }
+    let generation = state.record().face_generation;
+    let (base, token) = (state.base(), state.effective_token());
+    for chunk in fetch.chunks(FACE_BATCH) {
+        let chunk = chunk.to_vec();
+        let (base, token) = (base.clone(), token.clone());
+        let _ = state.spawn_update(move || {
+            let results = chunk
+                .into_iter()
+                .map(|id| {
+                    let face = match cards_api::fetch_face(&base, &token, &id) {
+                        Ok(Some(bytes)) => match decode_face_thumb(&bytes) {
+                            Some(pixels) => CardFace::Image(pixels),
+                            None => CardFace::Missing,
+                        },
+                        Ok(None) | Err(_) => CardFace::Missing,
+                    };
+                    (id, face)
+                })
+                .collect();
+            Box::new(move |state: &mut AppState| {
+                state.record_mut().apply_faces(generation, results);
+            })
+        });
+    }
+}
+
+/// 收集报告里某一分组条目的 `card_id`，去重并保持出现顺序。
+fn card_ids(report: Option<&Value>, rows_key: &str, cards_key: &str) -> Vec<String> {
+    let Some(report) = report else {
+        return Vec::new();
+    };
+    let mut seen = HashSet::new();
+    let mut ids = Vec::new();
+    for row in report[rows_key].as_array().into_iter().flatten() {
+        for card in row[cards_key].as_array().into_iter().flatten() {
+            if let Some(id) = card["card_id"].as_str()
+                && !id.is_empty()
+                && seen.insert(id.to_string())
+            {
+                ids.push(id.to_string());
+            }
+        }
+    }
+    ids
+}
+
+/// 解码卡面 PNG 并缩到报告缩略图尺寸，避免缓存整张原图。
+fn decode_face_thumb(bytes: &[u8]) -> Option<Pixels> {
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).ok()?;
+    let thumb = image.thumbnail(FACE_THUMB_W, FACE_THUMB_H);
+    let rgba = thumb.to_rgba8();
+    let (width, height) = rgba.dimensions();
+    Some(Pixels::from_rgba(width, height, rgba.into_raw()))
 }
 
 /// 停机前的在途请求可能晚到；递增序号让它们的结果失效。
@@ -441,4 +571,60 @@ pub fn invalidate(state: &mut AppState) {
     record.detail_seq += 1;
     record.log_seq += 1;
     record.report_seq += 1;
+    record.reset_faces();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn mark_faces_loading_skips_cached_and_dedupes() {
+        let mut record = RecordData::default();
+        let ids = vec!["a".to_string(), "b".to_string(), "a".to_string()];
+        assert_eq!(record.mark_faces_loading(&ids), vec!["a", "b"]);
+        // 加载中的卡面不重复排队，加载完的卡面也不再请求。
+        assert!(record.mark_faces_loading(&ids).is_empty());
+        record.apply_faces(0, vec![("a".to_string(), CardFace::Missing)]);
+        assert_eq!(record.mark_faces_loading(&ids), vec!["a"]);
+        assert!(matches!(record.face("b"), Some(CardFace::Loading)));
+    }
+
+    #[test]
+    fn stale_face_results_are_dropped() {
+        let mut record = RecordData::default();
+        record.reset_faces();
+        let generation = record.face_generation;
+        record.apply_faces(generation - 1, vec![("a".to_string(), CardFace::Missing)]);
+        assert!(record.face("a").is_none());
+        record.apply_faces(generation, vec![("a".to_string(), CardFace::Missing)]);
+        assert!(matches!(record.face("a"), Some(CardFace::Missing)));
+    }
+
+    #[test]
+    fn face_thumbnail_decodes_png_and_rejects_garbage() {
+        let image = image::RgbaImage::from_pixel(10, 12, image::Rgba([255, 0, 0, 255]));
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .expect("png 编码");
+        assert!(decode_face_thumb(&png).is_some());
+        assert!(decode_face_thumb(b"not png").is_none());
+    }
+
+    #[test]
+    fn card_ids_collect_report_cards_in_order_without_duplicates() {
+        let report = json!({
+            "board_combos": [
+                {"cards": [{"card_id": "a"}, {"card_id": "b"}]},
+                {"cards": [{"card_id": "b"}, {"card_id": "c"}]}
+            ]
+        });
+        assert_eq!(
+            card_ids(Some(&report), "board_combos", "cards"),
+            vec!["a", "b", "c"]
+        );
+        assert!(card_ids(None, "board_combos", "cards").is_empty());
+    }
 }

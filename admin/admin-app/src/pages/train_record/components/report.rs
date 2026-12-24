@@ -16,6 +16,7 @@ use crate::components::shell::content_width;
 use crate::labels::{anchor_label, role_label, string_of};
 
 use super::super::data::{Action, ReportSection, Source, dispatch};
+use super::card_lineup;
 
 /// 训练曲线可切换的指标：服务端字段名与中文名。
 const CHART_METRICS: [(&str, &str); 5] = [
@@ -50,7 +51,7 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
         .child(feedback::section_title("训练曲线"))
         .child(chart_panel(t, report, metric))
         .child(section_tabs(section))
-        .child(section_body(t, report, section, sort))
+        .child(section_body(state, t, report, section, sort))
 }
 
 /// 顶部筛选：数据源、角色与有效局数；角色选项按数据源区分。
@@ -343,6 +344,7 @@ fn section_tabs(section: ReportSection) -> El {
 
 /// 当前分组的内容。
 fn section_body(
+    state: &AppState,
     t: &RattuneTokens,
     report: &Value,
     section: ReportSection,
@@ -377,10 +379,7 @@ fn section_body(
             "暂无冠军阵容",
             sort,
         ),
-        ReportSection::BoardCombos => {
-            let (columns, rows) = board_combo_rows(report);
-            render_table(&columns, rows, "暂无最强棋盘组合", sort)
-        }
+        ReportSection::BoardCombos => card_lineup::board_combos(state, t, report),
         ReportSection::CardStats => field_table(
             report,
             "card_stats",
@@ -423,10 +422,7 @@ fn section_body(
                 "经济分位（最小 / 中位 / 最大 / 平均）",
             ))
             .child(economy_distribution_table(report, sort)),
-        ReportSection::ChampionHistory => {
-            let (columns, rows) = champion_rows(report);
-            render_table(&columns, rows, "暂无冠军阵容", sort)
-        }
+        ReportSection::ChampionHistory => card_lineup::champion_history(state, t, report),
     }
 }
 
@@ -535,15 +531,6 @@ impl ReportColumn {
             flex: spec.flex,
             min_width: spec.min_width,
             sortable: true,
-        }
-    }
-
-    fn fixed(title: &'static str, flex: f32, min_width: f32) -> Self {
-        Self {
-            title,
-            flex,
-            min_width,
-            sortable: false,
         }
     }
 
@@ -689,162 +676,6 @@ fn sort_rows(rows: &mut [ReportRow], sort: Option<RattuneSort>) {
     });
 }
 
-/// 最强棋盘组合里的随从标签：可选等级（星级）前缀与金色后缀。
-fn combo_card_label(card: &Value, include_golden: bool) -> String {
-    let mut label = String::new();
-    if let Some(level) = card["level"].as_u64() {
-        label.push_str(&format!("{level}星 "));
-    }
-    label.push_str(card["name"].as_str().unwrap_or("-"));
-    if include_golden && card["golden"].as_bool().unwrap_or(false) {
-        label.push_str("（金色）");
-    }
-    label
-}
-
-/// 最强棋盘组合：按最高战力排序的冠军终局阵型聚合。
-fn board_combo_rows(report: &Value) -> (Vec<ReportColumn>, Vec<ReportRow>) {
-    let columns = vec![
-        ReportColumn::fixed("排名", 0.5, 48.0),
-        ReportColumn::sortable("组合", 2.4, 180.0),
-        ReportColumn::sortable("出现次数", 0.7, 64.0),
-        ReportColumn::sortable("最高战力", 0.7, 64.0),
-        ReportColumn::sortable("平均战力", 0.7, 64.0),
-        ReportColumn::sortable("常用英雄", 1.0, 80.0),
-        ReportColumn::sortable("代表随从（攻/血）", 2.4, 180.0),
-    ];
-    let rows = report["board_combos"]
-        .as_array()
-        .map(|rows| {
-            rows.iter()
-                .enumerate()
-                .map(|(index, row)| {
-                    let cards = row["cards"].as_array().cloned().unwrap_or_default();
-                    let lineup = cards
-                        .iter()
-                        .map(|card| combo_card_label(card, true))
-                        .collect::<Vec<_>>()
-                        .join(" + ");
-                    let body = cards
-                        .iter()
-                        .map(|card| {
-                            format!(
-                                "{} {}/{}",
-                                combo_card_label(card, false),
-                                format_number(&card["attack"]),
-                                format_number(&card["health"])
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                        .join("、");
-                    let appearances = row["appearances"].as_f64().unwrap_or(0.0);
-                    let max_power = row["max_power"].as_f64().unwrap_or(0.0);
-                    let mean_power = row["mean_power"].as_f64().unwrap_or(0.0);
-                    let hero = row["hero_name"].as_str().unwrap_or("-");
-                    let mut cells = vec![(index + 1).to_string()];
-                    let mut keys = vec![SortKey::Missing];
-                    cells.push(lineup.clone());
-                    keys.push(SortKey::Text(lineup));
-                    cells.push(format_number(&row["appearances"]));
-                    keys.push(SortKey::Num(appearances));
-                    cells.push(format_number(&row["max_power"]));
-                    keys.push(SortKey::Num(max_power));
-                    cells.push(format!("{mean_power:.1}"));
-                    keys.push(SortKey::Num(mean_power));
-                    cells.push(hero.to_string());
-                    keys.push(SortKey::Text(hero.to_string()));
-                    cells.push(body.clone());
-                    keys.push(SortKey::Text(body));
-                    ReportRow { cells, keys }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    (columns, rows)
-}
-
-/// 冠军阵容历史：种子、英雄、回合、时代与按位置排列的阵型（含身材与关键词）。
-fn champion_rows(report: &Value) -> (Vec<ReportColumn>, Vec<ReportRow>) {
-    let columns = vec![
-        ReportColumn::sortable("种子", 0.8, 60.0),
-        ReportColumn::sortable("英雄", 1.0, 80.0),
-        ReportColumn::sortable("回合", 0.5, 48.0),
-        ReportColumn::sortable("时代", 0.5, 48.0),
-        ReportColumn::sortable("阵型（位置顺序，含身材/关键词）", 4.0, 240.0),
-    ];
-    let rows = report["champions"]
-        .as_array()
-        .map(|rows| {
-            rows.iter()
-                .map(|row| {
-                    let lineup = champion_lineup(row);
-                    let (seed, seed_key) = format_cell(&row["seed"], CellFormat::Int);
-                    let (hero, hero_key) = format_cell(&row["hero_name"], CellFormat::Text);
-                    let (turn, turn_key) = format_cell(&row["turn"], CellFormat::Int);
-                    let (era, era_key) = format_cell(&row["era"], CellFormat::Int);
-                    ReportRow {
-                        cells: vec![seed, hero, turn, era, lineup.clone()],
-                        keys: vec![seed_key, hero_key, turn_key, era_key, SortKey::Text(lineup)],
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    (columns, rows)
-}
-
-/// 冠军终局阵型：按位置顺序列出随从名称、身材、金色标记与关键词。
-fn champion_lineup(row: &Value) -> String {
-    let names = row["names"].as_array();
-    if let Some(board) = row["board"].as_array().filter(|board| !board.is_empty()) {
-        let mut entries: Vec<(i64, String, &Value)> = board
-            .iter()
-            .enumerate()
-            .map(|(index, minion)| {
-                let name = names
-                    .and_then(|names| names.get(index))
-                    .and_then(Value::as_str)
-                    .or_else(|| minion["card_id"].as_str())
-                    .unwrap_or("-")
-                    .to_string();
-                let position = minion["position"].as_i64().unwrap_or(index as i64);
-                (position, name, minion)
-            })
-            .collect();
-        entries.sort_by_key(|(position, ..)| *position);
-        return entries
-            .into_iter()
-            .map(|(_, name, minion)| {
-                let attack = minion["attack"].as_i64().unwrap_or(0);
-                let health = minion["health"].as_i64().unwrap_or(0);
-                let golden = minion["golden"].as_bool().unwrap_or(false);
-                let keywords: Vec<&str> = minion["keywords"]
-                    .as_array()
-                    .map(|items| items.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
-                let mut text = format!("{name} {attack}/{health}");
-                if golden {
-                    text.push_str("（金色）");
-                }
-                if !keywords.is_empty() {
-                    text.push_str(&format!(" [{}]", keywords.join("/")));
-                }
-                text
-            })
-            .collect::<Vec<_>>()
-            .join("、");
-    }
-    names
-        .map(|names| {
-            names
-                .iter()
-                .filter_map(Value::as_str)
-                .collect::<Vec<_>>()
-                .join("、")
-        })
-        .unwrap_or_default()
-}
-
 /// 经济分位：每行一个角色的一项指标，给出最小、中位、最大与平均。
 fn economy_distribution_table(report: &Value, sort: Option<RattuneSort>) -> El {
     let columns = vec![
@@ -934,21 +765,6 @@ fn format_count(count: u64) -> String {
         out.push(ch);
     }
     out
-}
-
-/// 数值按量级取精度：整数原样，其余保留至多 4 位小数。
-fn format_number(value: &Value) -> String {
-    if let Some(integer) = value.as_u64() {
-        return integer.to_string();
-    }
-    if let Some(integer) = value.as_i64() {
-        return integer.to_string();
-    }
-    match value.as_f64() {
-        Some(number) if number.fract() == 0.0 => format!("{number:.0}"),
-        Some(number) => format!("{number}"),
-        None => "-".to_string(),
-    }
 }
 
 /// 曲线坐标值：小数量级多留几位，大数取整。
@@ -1045,69 +861,6 @@ mod tests {
         assert_eq!(cell.0, "2");
         let cell = format_cell(&row[specs[2].field], specs[2].format);
         assert_eq!(cell.0, "50.0%");
-    }
-
-    #[test]
-    fn board_combo_rows_format_lineups() {
-        let report = json!({
-            "board_combos": [{
-                "cards": [
-                    {"card_id": "a", "name": "甲", "level": 6, "golden": false, "attack": 10, "health": 20},
-                    {"card_id": "b", "name": "乙", "level": 2, "golden": true, "attack": 4, "health": 6}
-                ],
-                "appearances": 2,
-                "max_power": 40,
-                "mean_power": 36.5,
-                "hero_id": "hero-0",
-                "hero_name": "英雄零"
-            }]
-        });
-        let (columns, rows) = board_combo_rows(&report);
-        assert_eq!(columns.len(), rows[0].cells.len());
-        assert_eq!(
-            rows[0].cells,
-            vec![
-                "1",
-                "6星 甲 + 2星 乙（金色）",
-                "2",
-                "40",
-                "36.5",
-                "英雄零",
-                "6星 甲 10/20、2星 乙 4/6"
-            ]
-        );
-        let (_, empty) = board_combo_rows(&json!({}));
-        assert!(empty.is_empty());
-    }
-
-    #[test]
-    fn champion_rows_include_era_and_board_details() {
-        let report = json!({
-            "champions": [{
-                "seed": 7,
-                "turn": 18,
-                "era": 5,
-                "hero_name": "达尔文",
-                "names": ["乙", "甲"],
-                "board": [
-                    {"position": 2, "card_id": "b", "golden": true, "attack": 4, "health": 6,
-                     "keywords": ["圣盾"]},
-                    {"position": 1, "card_id": "a", "golden": false, "attack": 10, "health": 20,
-                     "keywords": []}
-                ]
-            }]
-        });
-        let (columns, rows) = champion_rows(&report);
-        assert_eq!(columns.len(), 5);
-        assert_eq!(rows[0].cells.len(), 5);
-        assert_eq!(rows[0].cells[2], "18");
-        assert_eq!(rows[0].cells[3], "5");
-        assert_eq!(rows[0].cells[4], "甲 10/20、乙 4/6（金色） [圣盾]");
-        let (_, legacy) = champion_rows(&json!({
-            "champions": [{"seed": 7, "turn": 18, "era": 5, "hero_name": "达尔文",
-                           "names": ["火枪手", "学者"]}]
-        }));
-        assert_eq!(legacy[0].cells[4], "火枪手、学者");
     }
 
     #[test]

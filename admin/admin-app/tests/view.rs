@@ -230,7 +230,7 @@ fn report_metric_chips_switch_chart_series() {
 }
 
 #[test]
-fn report_section_tabs_switch_tables_and_clear_sort() {
+fn report_section_tabs_switch_sections_and_clear_sort() {
     let mut runtime = runtime(report_state());
     runtime.frame(0.0);
     // 默认分组是英雄名次，表头可排序。
@@ -246,16 +246,86 @@ fn report_section_tabs_switch_tables_and_clear_sort() {
     );
     assert_eq!(runtime.state.state.record().report_sort(), None);
     runtime.frame(1.0 / 60.0);
-    // 冠军历史展示时代列与带身材关键词的阵型。
+    // 冠军历史直接展示卡牌：卡面/占位带卡名，下方给出身材与关键词。
     runtime.click_by_role("tab", "冠军历史");
     runtime.frame(1.0 / 60.0);
     let elements = runtime.elements();
+    let labels: Vec<&str> = elements
+        .iter()
+        .filter_map(|element| element.label.as_deref())
+        .collect();
+    assert!(
+        labels.contains(&"火枪手"),
+        "冠军阵型应展示卡名，实际标签：{labels:?}"
+    );
+    assert!(
+        labels.contains(&"学者"),
+        "冠军阵型应展示第二张卡，实际标签：{labels:?}"
+    );
+    assert!(
+        labels.contains(&"种子 7 · 达尔文 · 第 18 回合 · 时代 5"),
+        "冠军行应保留种子、英雄、回合与时代，实际标签：{labels:?}"
+    );
+    assert!(
+        labels.contains(&"8/10") && labels.contains(&"4/6"),
+        "卡牌下方应展示身材，实际标签：{labels:?}"
+    );
+    assert!(
+        labels.contains(&"金色 · 圣盾"),
+        "金色与关键词应作为卡牌标记展示，实际标签：{labels:?}"
+    );
+    // 阵容组合也用卡牌展示，保留排名、英雄与战力摘要。
+    runtime.click_by_role("tab", "阵容组合");
+    runtime.frame(1.0 / 60.0);
+    let elements = runtime.elements();
+    let labels: Vec<&str> = elements
+        .iter()
+        .filter_map(|element| element.label.as_deref())
+        .collect();
+    assert!(labels.contains(&"火枪手"), "阵容组合应展示卡名");
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("出现 2 次") && label.contains("最高战力 30")),
+        "阵容组合应保留出现次数与战力摘要，实际标签：{labels:?}"
+    );
+}
+
+#[test]
+fn report_champion_history_renders_card_faces_when_loaded() {
+    use admin_app::pages::train_record::data::{CardFace, ReportSection};
+    let mut state = report_state();
+    state
+        .record_mut()
+        .set_report_section(ReportSection::ChampionHistory);
+    let pixels = rattune_app::rattune_rune::Pixels::from_rgba(1, 1, vec![255, 255, 255, 255]);
+    let generation = state.record().face_generation();
+    state
+        .record_mut()
+        .apply_faces(generation, vec![("a".to_string(), CardFace::Image(pixels))]);
+    let mut runtime = runtime(state);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+    let elements = runtime.elements();
+    let fire_count = elements
+        .iter()
+        .filter(|element| element.label.as_deref() == Some("火枪手"))
+        .count();
+    assert_eq!(
+        fire_count, 1,
+        "已加载卡面的随从只以图片呈现卡名，不再叠加文字占位"
+    );
     assert!(
         elements
             .iter()
-            .any(|element| element.label.as_deref() == Some("火枪手 8/10、学者 4/6（金色） [圣盾]")),
-        "冠军阵型应带身材与关键词"
+            .any(|element| element.role == "image" && element.label.as_deref() == Some("火枪手")),
+        "卡面图片应带卡名作为无障碍名"
     );
+    let scholar_count = elements
+        .iter()
+        .filter(|element| element.label.as_deref() == Some("学者"))
+        .count();
+    assert_eq!(scholar_count, 2, "尚未加载卡面的随从应回落为带卡名的占位");
 }
 
 #[test]
