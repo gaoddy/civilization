@@ -33,6 +33,9 @@ docs/plan/
 .workbuddy/
 
 # Rust 构建产物
+# admin 不追踪锁文件：Rune rev 由本机 Rattune 的路径依赖决定，不进本仓库版本记录
+admin/Cargo.lock
+
 server/target/
 admin/target/
 train/target/
