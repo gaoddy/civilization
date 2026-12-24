@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 /// 磁盘与接口共用的 schema 版本。
 pub const SCHEMA_VERSION: u32 = 1;
@@ -499,6 +500,73 @@ pub struct RunMeta {
     pub restart_count: u32,
     pub last_restart_at: Option<String>,
     pub params: RunParams,
+    /// 所属实验组编号（fan-out 成员 run 的反向关联）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub experiment_group: Option<String>,
+}
+
+/// fan-out 实验组提交配置：公共参数 + 各臂覆盖参数。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExperimentConfig {
+    /// 实验组编号；缺省生成 `exp-<YYYYMMDD-HHMMSS>`。
+    #[serde(default)]
+    pub group_id: Option<String>,
+    /// 公共参数（RunParams 字段子集）；缺省按默认预设，`stages` 缺省为分支阶段 `full-game`、`eval`。
+    #[serde(default)]
+    pub common: Value,
+    /// 各臂配置，按提交顺序串行执行。
+    pub arms: Vec<ExperimentArmConfig>,
+}
+
+/// 单个实验臂的提交配置。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExperimentArmConfig {
+    /// 臂标签；缺省 `arm-<序号>`。
+    #[serde(default)]
+    pub label: Option<String>,
+    /// 只覆盖公共参数的字段。
+    #[serde(default)]
+    pub overrides: Value,
+}
+
+/// 单个实验臂的记录与结果。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExperimentArm {
+    pub run_id: String,
+    pub label: String,
+    pub overrides: Value,
+    /// `pending` / `running` / `completed` / `failed`。
+    pub status: String,
+    #[serde(default)]
+    pub advantage: Option<f64>,
+    #[serde(default)]
+    pub ci: Option<f64>,
+    #[serde(default)]
+    pub mean_placement: Option<f64>,
+    #[serde(default)]
+    pub best_snapshot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// `experiments/<group_id>.json`：实验组公共配置、各臂结果与统一评测口径。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExperimentGroup {
+    pub schema: u32,
+    pub group_id: String,
+    pub created_at: String,
+    pub catalog_hash: String,
+    pub base_fingerprint: String,
+    /// 生效后的公共参数（已合并默认预设与分支阶段缺省）。
+    pub common: Value,
+    pub arms: Vec<ExperimentArm>,
+    /// 统一评测口径：种子集、锚点、解码与座位策略。
+    pub eval: Value,
+    /// 组状态：`running` / `completed`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
 }
 
 /// 基座阶段 key：同一卡表指纹下的分支 run 隐式共享这些阶段的产物。

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::client;
-use crate::model::{BaseMeta, ResumeMode, RunSummary};
+use crate::model::{BaseMeta, ExperimentGroup, ResumeMode, RunSummary};
 use crate::orchestrator::BaseBuildOptions;
 
 /// 续跑接口响应。
@@ -41,6 +41,30 @@ pub async fn run_config(repo_root: PathBuf, config: &Path) -> Result<RunSummary,
         .json()
         .map_err(|error| error.message().to_string())?;
     Ok(summary)
+}
+
+/// 读取实验组配置 JSON 并提交给执行管理者；提交成功立即返回。
+pub async fn experiment_config(
+    repo_root: PathBuf,
+    config: &Path,
+) -> Result<ExperimentGroup, String> {
+    let data = std::fs::read(config)
+        .map_err(|error| format!("读取配置失败 {}：{error}", config.display()))?;
+    serde_json::from_slice::<serde_json::Value>(&data)
+        .map_err(|error| format!("解析配置失败：{error}"))?;
+    let endpoint = client::ensure_running(&repo_root)
+        .await
+        .map_err(|error| error.message().to_string())?;
+    let response = client::request(
+        &endpoint,
+        "POST",
+        "/api/experiments",
+        Some(&data),
+        Some("application/json"),
+    )
+    .await
+    .map_err(|error| error.message().to_string())?;
+    response.json().map_err(|error| error.message().to_string())
 }
 
 /// 本地构建基座（不经执行管理者），阻塞到结束。

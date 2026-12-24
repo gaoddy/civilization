@@ -17,8 +17,8 @@ use serde_json::{Value, json};
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    BASE_STAGE_KEYS, GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary,
-    StageState,
+    BASE_STAGE_KEYS, ExperimentConfig, ExperimentGroup, GameDetail, GameSource, Page, ResumeMode,
+    RunDetail, RunParams, RunSummary, StageState,
 };
 use crate::orchestrator::{self, BaseBuildOptions};
 use crate::run_dir::{
@@ -35,6 +35,12 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/base/build", post(build_base))
         .route("/api/base/archives/{name}", delete(delete_base_archive))
         .route("/api/runs", get(list_runs).post(create_run))
+        .route(
+            "/api/experiments",
+            get(experiments_list).post(experiment_create),
+        )
+        .route("/api/experiments/{id}", get(experiment_detail))
+        .route("/api/experiments/{id}/retry", post(experiment_retry))
         .route("/api/reuse-options", get(reuse_options))
         .route("/api/runs/{id}", get(run_detail).delete(delete_run))
         .route(
@@ -105,6 +111,43 @@ async fn list_runs(State(hub): State<Arc<Hub>>) -> Json<Vec<RunSummary>> {
         })
         .collect();
     Json(runs)
+}
+
+/// `GET /api/experiments`：当前卡表指纹下的实验组列表。
+async fn experiments_list(State(hub): State<Arc<Hub>>) -> Result<Json<Value>, HubError> {
+    let items = orchestrator::list_experiments(&hub.paths)?;
+    Ok(Json(json!({ "items": items })))
+}
+
+async fn experiment_detail(
+    State(hub): State<Arc<Hub>>,
+    Path(id): Path<String>,
+) -> Result<Json<ExperimentGroup>, HubError> {
+    orchestrator::load_experiment(&hub.paths, &id).map(Json)
+}
+
+/// `POST /api/experiments`：全臂校验通过后后台按提交顺序串行执行，立即返回 202。
+async fn experiment_create(
+    State(hub): State<Arc<Hub>>,
+    headers: HeaderMap,
+    body: Json<Value>,
+) -> Result<(StatusCode, Json<ExperimentGroup>), HubError> {
+    require_json(&headers)?;
+    let config: ExperimentConfig = serde_json::from_value(body.0)
+        .map_err(|error| HubError::InvalidParams(format!("实验组配置无效：{error}")))?;
+    let group = orchestrator::start_experiment(&hub, config)?;
+    Ok((StatusCode::ACCEPTED, Json(group)))
+}
+
+/// `POST /api/experiments/{id}/retry`：单独重跑组内失败的臂。
+async fn experiment_retry(
+    State(hub): State<Arc<Hub>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Result<(StatusCode, Json<ExperimentGroup>), HubError> {
+    require_json(&headers)?;
+    let group = orchestrator::retry_experiment(&hub, &id)?;
+    Ok((StatusCode::ACCEPTED, Json(group)))
 }
 
 /// `GET /api/base`：本卡表指纹的基座状态、元信息与历史归档。

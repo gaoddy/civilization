@@ -1054,3 +1054,206 @@ async fn base_api_status_and_background_build() {
     }
     panic!("等待基座构建超时");
 }
+
+/// 等待实验组记录进入 `completed` 终态。
+async fn wait_experiment(hub: &Hub, group_id: &str) -> train_orchestrator::model::ExperimentGroup {
+    for _ in 0..400 {
+        if let Ok(group) = orchestrator::load_experiment(&hub.paths, group_id)
+            && group.status.as_deref() == Some("completed")
+        {
+            return group;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let group = orchestrator::load_experiment(&hub.paths, group_id).ok();
+    panic!("等待实验组超时：{group:?}");
+}
+
+fn experiment_config(
+    group_id: &str,
+    arms: serde_json::Value,
+) -> train_orchestrator::model::ExperimentConfig {
+    serde_json::from_value(serde_json::json!({
+        "group_id": group_id,
+        "common": {
+            "seed": 1,
+            "demo_episodes": 2,
+            "demo_shard_episodes": 1,
+            "behavior_cloning_epochs": 1,
+            "episodes": 1,
+            "full_game_episodes": 1,
+            "batch_episodes": 1,
+            "recruit_eval_seeds": 1,
+            "recruit_distribution": 1,
+            "recruit_holdout_percent": 0,
+            "recruit_snapshot_eval_seeds": 1,
+            "recruit_combat_samples": 1,
+            "seeds": 1,
+            "anchors": ["heuristic"],
+            "eval_coarse_seeds": 1,
+            "eval_screen_seeds": 1,
+            "eval_top_k": 1,
+            "kl_coef": 0.0,
+            "shaping": ["enhanced", "rule"]
+        },
+        "arms": arms
+    }))
+    .expect("实验组配置")
+}
+
+/// fan-out 组：全臂校验后串行执行，写 experiments/<group_id>.json 与成员 run-meta 反向关联。
+#[tokio::test]
+async fn experiment_fanout_runs_arms_serially_and_records_results() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    let config = experiment_config(
+        "exp-test",
+        serde_json::json!([
+            {"label": "baseline", "overrides": {}},
+            {"label": "rule-only", "overrides": {"shaping": ["rule"]}}
+        ]),
+    );
+    let group = orchestrator::start_experiment(&hub, config).expect("启动实验组");
+    assert_eq!(group.group_id, "exp-test");
+    assert_eq!(group.arms.len(), 2);
+    assert_eq!(group.arms[0].run_id, "exp-test-a1-baseline");
+    assert_eq!(group.arms[1].run_id, "exp-test-a2-rule-only");
+    assert_eq!(group.status.as_deref(), Some("running"));
+    assert!(!group.base_fingerprint.is_empty());
+
+    let group = wait_experiment(&hub, "exp-test").await;
+    assert_eq!(group.eval["seeds"], 1);
+    assert_eq!(group.eval["anchors"], serde_json::json!(["heuristic"]));
+    assert_eq!(group.eval["decode"], "greedy");
+    assert_eq!(
+        group.common["stages"],
+        serde_json::json!(["full-game", "eval"])
+    );
+    for arm in &group.arms {
+        assert_eq!(arm.status, "completed", "{}", arm.label);
+        assert_eq!(arm.advantage, Some(0.0));
+        assert_eq!(arm.ci, Some(0.0));
+        assert_eq!(arm.mean_placement, Some(1.5));
+        assert!(
+            arm.best_snapshot
+                .as_deref()
+                .is_some_and(|path| path.ends_with("deploy.safetensors")),
+            "{:?}",
+            arm.best_snapshot
+        );
+        let meta = load_meta(&hub.paths, &hash(), &arm.run_id).expect("成员 run meta");
+        assert_eq!(meta.experiment_group.as_deref(), Some("exp-test"));
+        let eval: serde_json::Value = serde_json::from_slice(
+            &fs::read(
+                hub.paths
+                    .run_dir(&hash(), &arm.run_id)
+                    .join("full-game/eval.json"),
+            )
+            .expect("读取最终评测"),
+        )
+        .expect("解析最终评测");
+        assert!(eval["tiers"]["coarse"].is_object());
+        assert!(eval["tiers"]["screen"].is_object());
+    }
+    assert_eq!(
+        group.arms[1].overrides["shaping"],
+        serde_json::json!(["rule"])
+    );
+    assert!(
+        hub.paths
+            .catalog_runs(&hash())
+            .join("experiments/exp-test.json")
+            .is_file()
+    );
+}
+
+/// 任一臂参数无效时整体拒绝，不创建实验组与任何成员 run。
+#[tokio::test]
+async fn experiment_rejects_whole_group_when_any_arm_invalid() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    let config = experiment_config(
+        "exp-bad",
+        serde_json::json!([
+            {"label": "ok", "overrides": {}},
+            {"label": "typo", "overrides": {"not_a_param": 1}}
+        ]),
+    );
+    let error = orchestrator::start_experiment(&hub, config).expect_err("未知参数应拒绝");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("typo"), "{error}");
+    assert!(
+        !hub.paths
+            .catalog_runs(&hash())
+            .join("experiments/exp-bad.json")
+            .exists()
+    );
+    assert!(!hub.paths.run_dir(&hash(), "exp-bad-a1-ok").exists());
+
+    let config = experiment_config(
+        "exp-bad-shaping",
+        serde_json::json!([
+            {"label": "ok", "overrides": {}},
+            {"label": "empty-shaping", "overrides": {"shaping": []}}
+        ]),
+    );
+    let error = orchestrator::start_experiment(&hub, config).expect_err("空势函数应拒绝");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("势函数"), "{error}");
+}
+
+/// 单臂失败不阻塞后续臂；组结束后可只重跑失败臂。
+#[tokio::test]
+async fn experiment_retry_reruns_failed_arms_only() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    let missing_guide = fixture.root.join("missing-guide.json");
+    let config = experiment_config(
+        "exp-retry",
+        serde_json::json!([
+            {"label": "good", "overrides": {}},
+            {
+                "label": "needs-guide",
+                "overrides": {
+                    "shaping": ["guide"],
+                    "build_guide": missing_guide.display().to_string()
+                }
+            },
+            {"label": "after-failed", "overrides": {"shaping": ["rule"]}}
+        ]),
+    );
+    orchestrator::start_experiment(&hub, config).expect("启动实验组");
+    let group = wait_experiment(&hub, "exp-retry").await;
+    assert_eq!(group.arms[0].status, "completed");
+    assert_eq!(group.arms[1].status, "failed");
+    assert!(
+        group.arms[1]
+            .error
+            .as_deref()
+            .is_some_and(|error| error.contains("构筑指引")),
+        "{:?}",
+        group.arms[1].error
+    );
+    assert_eq!(group.arms[2].status, "completed", "单臂失败不应阻塞后续臂");
+
+    // 补上构筑指引后只重跑失败臂。
+    fs::write(&missing_guide, b"{}").expect("写构筑指引");
+    let started = orchestrator::retry_experiment(&hub, "exp-retry").expect("重跑失败臂");
+    assert_eq!(started.status.as_deref(), Some("running"));
+    assert_eq!(started.arms[1].status, "pending");
+    assert_eq!(started.arms[0].status, "completed");
+    let group = wait_experiment(&hub, "exp-retry").await;
+    assert_eq!(group.arms[1].status, "completed");
+    assert_eq!(group.arms[1].advantage, Some(0.0));
+    assert_eq!(group.arms[0].status, "completed");
+    assert_eq!(group.arms[2].status, "completed");
+}

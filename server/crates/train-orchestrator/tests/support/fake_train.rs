@@ -97,6 +97,7 @@ fn main() {
                         "report": {
                             "mean_placement": 1.5 + index as f64 * 0.5,
                             "advantage": 0.0,
+                            "advantage_ci95": 0.0,
                             "ci95": 0.0,
                         },
                     })

@@ -11,8 +11,9 @@ use std::time::Duration;
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    BASE_STAGE_KEYS, BaseMeta, BaseSource, ResumeMode, ReuseParams, RunMeta, RunParams, RunStatus,
-    RunSummary, STAGE_KEYS, StageState, StageStatus, stage_name,
+    BASE_STAGE_KEYS, BaseMeta, BaseSource, ExperimentArm, ExperimentConfig, ExperimentGroup,
+    ResumeMode, ReuseParams, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageState,
+    StageStatus, stage_name,
 };
 use crate::run_dir::{
     check_artifacts, current_branch, load_meta, load_stage, load_stages, meta_log_path, new_meta,
@@ -26,6 +27,16 @@ pub async fn start(
     hub: Arc<Hub>,
     run_id: Option<String>,
     params: RunParams,
+) -> Result<RunSummary, HubError> {
+    start_with_group(hub, run_id, params, None).await
+}
+
+/// 启动新 run，并把所属实验组编号写入 `run-meta.json` 的 `experiment_group`。
+pub async fn start_with_group(
+    hub: Arc<Hub>,
+    run_id: Option<String>,
+    params: RunParams,
+    experiment_group: Option<String>,
 ) -> Result<RunSummary, HubError> {
     let run_id = run_id.unwrap_or_else(default_run_id);
     validate_run_id(&run_id).map_err(HubError::InvalidParams)?;
@@ -65,6 +76,7 @@ pub async fn start(
     preflight(&hub.paths).await?;
 
     let mut meta = new_meta(&hub.paths, &run_id, params);
+    meta.experiment_group = experiment_group;
     save_meta(&hub.paths, &meta);
     for key in STAGE_KEYS {
         let state = stages::initial_stage_state(
@@ -957,6 +969,501 @@ fn promote_from_run(hub: &Hub, catalog_hash: &str, run_id: &str) -> Result<(), H
         save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state).map_err(HubError::Internal)?;
     }
     Ok(())
+}
+
+/// 实验组驱动的占用标记；同一时间只允许一个实验组在跑。
+const EXPERIMENT_ACTIVE: &str = "experiment-group";
+
+fn experiment_active(hub: &Hub) -> bool {
+    hub.active
+        .lock()
+        .map(|active| active.contains(EXPERIMENT_ACTIVE))
+        .unwrap_or(false)
+}
+
+fn claim_experiment(hub: &Hub) -> Result<(), HubError> {
+    let mut active = hub
+        .active
+        .lock()
+        .map_err(|_| HubError::Internal("实验组标记锁失败".to_string()))?;
+    if active.contains(EXPERIMENT_ACTIVE) {
+        return Err(HubError::AlreadyRunning("已有实验组在运行".to_string()));
+    }
+    active.insert(EXPERIMENT_ACTIVE.to_string());
+    Ok(())
+}
+
+struct PreparedExperiment {
+    group: ExperimentGroup,
+    params: Vec<RunParams>,
+}
+
+fn apply_params_patch(
+    target: &mut serde_json::Map<String, serde_json::Value>,
+    patch: &serde_json::Value,
+    label: &str,
+) -> Result<(), String> {
+    match patch {
+        serde_json::Value::Null => Ok(()),
+        serde_json::Value::Object(object) => {
+            for (key, value) in object {
+                target.insert(key.clone(), value.clone());
+            }
+            Ok(())
+        }
+        _ => Err(format!("{label} 必须是 JSON 对象")),
+    }
+}
+
+/// 公共参数合并默认预设，再叠加臂覆盖；未指定 `stages` 时默认分支阶段 `full-game`、`eval`。
+fn merge_experiment_params(
+    common: &serde_json::Value,
+    overrides: &serde_json::Value,
+) -> Result<RunParams, String> {
+    let mut base = serde_json::to_value(RunParams::default())
+        .map_err(|error| format!("默认参数序列化失败：{error}"))?;
+    let Some(object) = base.as_object_mut() else {
+        return Err("默认参数不是对象".to_string());
+    };
+    if common.get("stages").is_none() && overrides.get("stages").is_none() {
+        object.insert(
+            "stages".to_string(),
+            serde_json::json!(["full-game", "eval"]),
+        );
+    }
+    apply_params_patch(object, common, "common")?;
+    apply_params_patch(object, overrides, "overrides")?;
+    serde_json::from_value(base).map_err(|error| format!("参数无效：{error}"))
+}
+
+fn merge_overrides_into_common(
+    common: &serde_json::Value,
+    overrides: &serde_json::Value,
+) -> Result<RunParams, String> {
+    let mut base = common.clone();
+    let Some(object) = base.as_object_mut() else {
+        return Err("common 不是对象".to_string());
+    };
+    apply_params_patch(object, overrides, "overrides")?;
+    serde_json::from_value(base).map_err(|error| format!("参数无效：{error}"))
+}
+
+fn validate_experiment_params(params: &RunParams) -> Result<(), String> {
+    stages::validate_selection(params)?;
+    crate::model::parse_shapings(&params.shaping)?;
+    if !params.kl_coef.is_finite() || params.kl_coef < 0.0 {
+        return Err(format!("kl_coef 必须为非负有限数：{}", params.kl_coef));
+    }
+    if params.eval_coarse_seeds == 0
+        || params.eval_screen_seeds == 0
+        || params.seeds == 0
+        || params.eval_top_k == 0
+    {
+        return Err("评测种子数与复筛检查点数必须为正".to_string());
+    }
+    Ok(())
+}
+
+fn arm_slug(label: &str) -> String {
+    label
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() {
+                ch.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .trim_matches('-')
+        .chars()
+        .take(24)
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string()
+}
+
+fn base_fingerprint(
+    paths: &crate::run_dir::HubPaths,
+    catalog_hash: &str,
+) -> Result<String, String> {
+    let meta = crate::run_dir::load_base_meta(paths, catalog_hash)?;
+    let mut payload = String::new();
+    for (stage, value) in &meta.artifacts {
+        payload.push_str(stage);
+        payload.push(':');
+        payload.push_str(value);
+        payload.push('\n');
+    }
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in payload.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    Ok(format!("{hash:016x}"))
+}
+
+fn experiment_path(
+    paths: &crate::run_dir::HubPaths,
+    catalog_hash: &str,
+    group_id: &str,
+) -> std::path::PathBuf {
+    paths
+        .catalog_runs(catalog_hash)
+        .join("experiments")
+        .join(format!("{group_id}.json"))
+}
+
+fn save_experiment(hub: &Hub, group: &ExperimentGroup) -> Result<(), HubError> {
+    crate::run_dir::write_json_atomic(
+        &experiment_path(&hub.paths, &group.catalog_hash, &group.group_id),
+        group,
+    )
+    .map_err(HubError::Internal)
+}
+
+pub fn load_experiment(
+    paths: &crate::run_dir::HubPaths,
+    group_id: &str,
+) -> Result<ExperimentGroup, HubError> {
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let path = experiment_path(paths, &catalog_hash, group_id);
+    if !path.is_file() {
+        return Err(HubError::NotFound(format!("实验组不存在：{group_id}")));
+    }
+    crate::run_dir::read_json(&path)
+        .map_err(|error| HubError::Internal(format!("读取实验组失败：{error}")))
+}
+
+pub fn list_experiments(
+    paths: &crate::run_dir::HubPaths,
+) -> Result<Vec<ExperimentGroup>, HubError> {
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let dir = paths.catalog_runs(&catalog_hash).join("experiments");
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Ok(Vec::new());
+    };
+    let mut groups: Vec<ExperimentGroup> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter_map(|path| {
+            std::fs::read(&path)
+                .ok()
+                .and_then(|data| serde_json::from_slice::<ExperimentGroup>(&data).ok())
+        })
+        .collect();
+    groups.sort_by(|left, right| right.created_at.cmp(&left.created_at));
+    Ok(groups)
+}
+
+fn prepare_experiment(hub: &Hub, config: ExperimentConfig) -> Result<PreparedExperiment, HubError> {
+    if experiment_active(hub) {
+        return Err(HubError::AlreadyRunning("已有实验组在运行".to_string()));
+    }
+    if config.arms.is_empty() {
+        return Err(HubError::InvalidParams("实验组至少需要一个臂".to_string()));
+    }
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let group_id = match config
+        .group_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        Some(id) => {
+            validate_run_id(id).map_err(HubError::InvalidParams)?;
+            id.to_string()
+        }
+        None => format!("exp-{}", chrono::Local::now().format("%Y%m%d-%H%M%S")),
+    };
+    if experiment_path(&hub.paths, &catalog_hash, &group_id).exists() {
+        return Err(HubError::InvalidParams(format!("实验组 {group_id} 已存在")));
+    }
+    let base_fingerprint = base_fingerprint(&hub.paths, &catalog_hash)
+        .map_err(|message| HubError::InvalidParams(format!("基座不可用：{message}")))?;
+    let common_params = merge_experiment_params(&config.common, &serde_json::Value::Null)
+        .map_err(|message| HubError::InvalidParams(format!("实验组公共参数无效：{message}")))?;
+    validate_experiment_params(&common_params)
+        .map_err(|message| HubError::InvalidParams(format!("实验组公共参数无效：{message}")))?;
+    let common_value = serde_json::to_value(&common_params)
+        .map_err(|error| HubError::Internal(format!("序列化公共参数失败：{error}")))?;
+    let mut arms = Vec::with_capacity(config.arms.len());
+    let mut params = Vec::with_capacity(config.arms.len());
+    let mut labels = std::collections::HashSet::new();
+    for (index, arm) in config.arms.iter().enumerate() {
+        let label = arm
+            .label
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("arm-{}", index + 1));
+        if !labels.insert(label.clone()) {
+            return Err(HubError::InvalidParams(format!("实验臂标签重复：{label}")));
+        }
+        let merged =
+            merge_experiment_params(&config.common, &arm.overrides).map_err(|message| {
+                HubError::InvalidParams(format!("实验臂「{label}」参数无效：{message}"))
+            })?;
+        validate_experiment_params(&merged).map_err(|message| {
+            HubError::InvalidParams(format!("实验臂「{label}」参数无效：{message}"))
+        })?;
+        stages::resolve_reuse(&hub.paths, &merged).map_err(|message| {
+            HubError::InvalidParams(format!("实验臂「{label}」复用来源无效：{message}"))
+        })?;
+        let slug = arm_slug(&label);
+        let run_id = if slug.is_empty() {
+            format!("{group_id}-a{}", index + 1)
+        } else {
+            format!("{group_id}-a{}-{slug}", index + 1)
+        };
+        validate_run_id(&run_id).map_err(HubError::InvalidParams)?;
+        if hub.paths.run_dir(&catalog_hash, &run_id).exists() {
+            return Err(HubError::InvalidParams(format!(
+                "实验臂 run {run_id} 已存在"
+            )));
+        }
+        arms.push(ExperimentArm {
+            run_id,
+            label,
+            overrides: arm.overrides.clone(),
+            status: "pending".to_string(),
+            advantage: None,
+            ci: None,
+            mean_placement: None,
+            best_snapshot: None,
+            error: None,
+        });
+        params.push(merged);
+    }
+    let eval = serde_json::json!({
+        "seeds": common_params.seeds,
+        "coarse_seeds": common_params.eval_coarse_seeds,
+        "screen_seeds": common_params.eval_screen_seeds,
+        "top_k": common_params.eval_top_k,
+        "anchors": common_params.anchors,
+        "decode": "greedy",
+        "seat_strategies": common_params.seat_strategies,
+        "ablate_features": common_params.ablate_features,
+    });
+    let group = ExperimentGroup {
+        schema: crate::model::SCHEMA_VERSION,
+        group_id,
+        created_at: now_string(),
+        catalog_hash,
+        base_fingerprint,
+        common: common_value,
+        arms,
+        eval,
+        status: Some("running".to_string()),
+    };
+    Ok(PreparedExperiment { group, params })
+}
+
+/// 同步校验全部臂并写入实验组记录，随后后台按提交顺序串行启动子 run。
+pub fn start_experiment(
+    hub: &Arc<Hub>,
+    config: ExperimentConfig,
+) -> Result<ExperimentGroup, HubError> {
+    let prepared = prepare_experiment(hub, config)?;
+    claim_experiment(hub)?;
+    if let Err(error) = save_experiment(hub, &prepared.group) {
+        mark_active(hub, EXPERIMENT_ACTIVE, false);
+        return Err(error);
+    }
+    let hub = hub.clone();
+    let group = prepared.group.clone();
+    let params = prepared.params;
+    tokio::spawn(async move {
+        drive_experiment(hub.clone(), group, params).await;
+        mark_active(&hub, EXPERIMENT_ACTIVE, false);
+    });
+    Ok(prepared.group)
+}
+
+async fn drive_experiment(hub: Arc<Hub>, mut group: ExperimentGroup, params: Vec<RunParams>) {
+    for index in 0..group.arms.len() {
+        loop {
+            if reject_active_run(&hub).is_ok() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        let run_id = group.arms[index].run_id.clone();
+        group.arms[index].status = "running".to_string();
+        group.arms[index].error = None;
+        let _ = save_experiment(&hub, &group);
+        let started = start_with_group(
+            hub.clone(),
+            Some(run_id),
+            params[index].clone(),
+            Some(group.group_id.clone()),
+        )
+        .await;
+        match started {
+            Err(error) => {
+                group.arms[index].status = "failed".to_string();
+                group.arms[index].error = Some(error.message().to_string());
+            }
+            Ok(_) => record_arm_completion(&hub, &mut group, index).await,
+        }
+        let _ = save_experiment(&hub, &group);
+    }
+    group.status = Some("completed".to_string());
+    let _ = save_experiment(&hub, &group);
+}
+
+/// 等某臂 run 结束并把评测结果写入组记录。
+async fn record_arm_completion(hub: &Hub, group: &mut ExperimentGroup, index: usize) {
+    let run_id = group.arms[index].run_id.clone();
+    let catalog_hash = group.catalog_hash.clone();
+    loop {
+        let in_active = hub
+            .active
+            .lock()
+            .map(|active| active.contains(&run_id))
+            .unwrap_or(false);
+        let alive = load_meta(&hub.paths, &catalog_hash, &run_id)
+            .map(|meta| crate::process::is_alive(meta.pid))
+            .unwrap_or(false);
+        if !in_active && !alive {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    let meta = load_meta(&hub.paths, &catalog_hash, &run_id);
+    let stages = load_stages(&hub.paths, &catalog_hash, &run_id);
+    let status = crate::run_dir::derive_status(meta.as_ref(), &stages, false);
+    if status == RunStatus::Completed {
+        let eval_path = hub
+            .paths
+            .run_dir(&catalog_hash, &run_id)
+            .join("full-game/eval.json");
+        let value = crate::run_dir::read_json::<serde_json::Value>(&eval_path).unwrap_or_default();
+        let report = value
+            .get("checkpoints")
+            .and_then(serde_json::Value::as_array)
+            .and_then(|rows| rows.first())
+            .and_then(|row| row.get("report"));
+        group.arms[index].status = "completed".to_string();
+        group.arms[index].advantage = report
+            .and_then(|row| row.get("advantage"))
+            .and_then(serde_json::Value::as_f64);
+        group.arms[index].ci = report
+            .and_then(|row| row.get("advantage_ci95"))
+            .and_then(serde_json::Value::as_f64);
+        group.arms[index].mean_placement = report
+            .and_then(|row| row.get("mean_placement"))
+            .and_then(serde_json::Value::as_f64);
+        group.arms[index].best_snapshot = value
+            .get("best")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string);
+        group.arms[index].error = None;
+    } else {
+        group.arms[index].status = "failed".to_string();
+        let note = stages
+            .iter()
+            .find(|stage| stage.status == StageStatus::Failed)
+            .and_then(|stage| stage.note.clone())
+            .unwrap_or_else(|| format!("run 状态 {status:?}"));
+        group.arms[index].error = Some(note);
+    }
+}
+
+/// 对实验组内失败的臂按提交顺序单独重跑；已完成的臂不动。
+pub fn retry_experiment(hub: &Arc<Hub>, group_id: &str) -> Result<ExperimentGroup, HubError> {
+    validate_run_id(group_id).map_err(HubError::InvalidParams)?;
+    let mut group = load_experiment(&hub.paths, group_id)?;
+    if group.status.as_deref() == Some("running") || experiment_active(hub) {
+        return Err(HubError::AlreadyRunning("实验组正在运行".to_string()));
+    }
+    let retry: Vec<usize> = group
+        .arms
+        .iter()
+        .enumerate()
+        .filter(|(_, arm)| arm.status == "failed")
+        .map(|(index, _)| index)
+        .collect();
+    if retry.is_empty() {
+        return Err(HubError::InvalidParams("实验组没有失败的臂".to_string()));
+    }
+    claim_experiment(hub)?;
+    for index in &retry {
+        group.arms[*index].status = "pending".to_string();
+        group.arms[*index].error = None;
+    }
+    group.status = Some("running".to_string());
+    if let Err(error) = save_experiment(hub, &group) {
+        mark_active(hub, EXPERIMENT_ACTIVE, false);
+        return Err(error);
+    }
+    let arms: Vec<(usize, String, serde_json::Value)> = retry
+        .iter()
+        .map(|index| {
+            (
+                *index,
+                group.arms[*index].run_id.clone(),
+                group.arms[*index].overrides.clone(),
+            )
+        })
+        .collect();
+    let common = group.common.clone();
+    let hub = hub.clone();
+    let group_clone = group.clone();
+    tokio::spawn(async move {
+        drive_retry_experiment(hub.clone(), group_clone, common, arms).await;
+        mark_active(&hub, EXPERIMENT_ACTIVE, false);
+    });
+    Ok(group)
+}
+
+async fn drive_retry_experiment(
+    hub: Arc<Hub>,
+    mut group: ExperimentGroup,
+    common: serde_json::Value,
+    arms: Vec<(usize, String, serde_json::Value)>,
+) {
+    for (index, run_id, overrides) in arms {
+        loop {
+            if reject_active_run(&hub).is_ok() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        group.arms[index].status = "running".to_string();
+        group.arms[index].error = None;
+        let _ = save_experiment(&hub, &group);
+        let run_dir = hub.paths.run_dir(&group.catalog_hash, &run_id);
+        let started = if run_dir.join("run-meta.json").is_file() {
+            resume(hub.clone(), &run_id, Some(ResumeMode::RestartStage))
+                .await
+                .map(|_| ())
+        } else {
+            match merge_overrides_into_common(&common, &overrides) {
+                Ok(params) => start_with_group(
+                    hub.clone(),
+                    Some(run_id),
+                    params,
+                    Some(group.group_id.clone()),
+                )
+                .await
+                .map(|_| ()),
+                Err(message) => Err(HubError::InvalidParams(message)),
+            }
+        };
+        match started {
+            Err(error) => {
+                group.arms[index].status = "failed".to_string();
+                group.arms[index].error = Some(error.message().to_string());
+            }
+            Ok(()) => record_arm_completion(&hub, &mut group, index).await,
+        }
+        let _ = save_experiment(&hub, &group);
+    }
+    group.status = Some("completed".to_string());
+    let _ = save_experiment(&hub, &group);
 }
 
 fn spawn_runner(

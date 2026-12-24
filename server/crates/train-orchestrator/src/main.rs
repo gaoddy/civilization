@@ -13,6 +13,7 @@ const USAGE: &str = "用法：
   train-orchestrator serve [--bind 127.0.0.1:8791] [--token <令牌>] [--repo-root <仓库根>]
   train-orchestrator run --config <参数 JSON> [--repo-root <仓库根>]
   train-orchestrator resume --run-id <RUN_ID> [--mode restart-stage|continue-stage] [--repo-root <仓库根>]
+  train-orchestrator experiment --config <组配置 JSON> [--repo-root <仓库根>]
   train-orchestrator base-build [--from-run <RUN_ID>] [--no-archive] [--confirm] [--repo-root <仓库根>]
 
 环境变量：
@@ -39,6 +40,7 @@ async fn run(args: Vec<String>) -> Result<(), String> {
         "serve" => serve_command(&args[1..]).await,
         "run" => run_command(&args[1..]).await,
         "resume" => resume_command(&args[1..]).await,
+        "experiment" => experiment_command(&args[1..]).await,
         "base-build" => base_build_command(&args[1..]).await,
         "--help" | "-h" | "help" => {
             println!("{USAGE}");
@@ -158,6 +160,38 @@ async fn resume_command(args: &[String]) -> Result<(), String> {
     let run_id = run_id.ok_or_else(|| "resume 需要 --run-id <RUN_ID>".to_string())?;
     let response = train_orchestrator::cli::resume_run(repo_root, &run_id, mode).await?;
     println!("{}：{}", response.run.run_id, response.message);
+    Ok(())
+}
+
+async fn experiment_command(args: &[String]) -> Result<(), String> {
+    let mut config: Option<PathBuf> = None;
+    let mut repo_root = default_repo_root();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--config" => {
+                index += 1;
+                config = Some(
+                    args.get(index)
+                        .ok_or_else(|| "--config 缺少路径".to_string())?
+                        .into(),
+                );
+            }
+            "--repo-root" => {
+                index += 1;
+                repo_root = args
+                    .get(index)
+                    .ok_or_else(|| "--repo-root 缺少路径".to_string())?
+                    .into();
+            }
+            other => return Err(format!("未知参数：{other}\n{USAGE}")),
+        }
+        index += 1;
+    }
+    let config = config.ok_or_else(|| "experiment 需要 --config <组配置 JSON>".to_string())?;
+    let group = train_orchestrator::cli::experiment_config(repo_root, &config).await?;
+    let run_ids: Vec<&str> = group.arms.iter().map(|arm| arm.run_id.as_str()).collect();
+    println!("已提交实验组 {}：{}", group.group_id, run_ids.join("、"));
     Ok(())
 }
 

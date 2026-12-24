@@ -497,6 +497,7 @@ pub fn new_meta(paths: &HubPaths, run_id: &str, params: RunParams) -> RunMeta {
         restart_count: 0,
         last_restart_at: None,
         params,
+        experiment_group: None,
     }
 }
 
@@ -737,6 +738,7 @@ mod tests {
             restart_count: 0,
             last_restart_at: None,
             params: RunParams::default(),
+            experiment_group: None,
         };
         let mut stages = load_stage_states();
         assert_eq!(
