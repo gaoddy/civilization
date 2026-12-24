@@ -165,11 +165,14 @@ fn report_state() -> AppState {
         "skipped_lines": 2,
         "metrics": {
             "series": [
-                {"name": "entropy", "points": [{"x": 0.0, "y": 1.0}, {"x": 1.0, "y": 0.5}]},
-                {"name": "rank_advantage", "points": [{"x": 0.0, "y": 0.1}, {"x": 1.0, "y": 0.6}]},
-                {"name": "decision_count", "points": [{"x": 0.0, "y": 100.0}, {"x": 1.0, "y": 200.0}]},
-                {"name": "lr", "points": [{"x": 0.0, "y": 0.0003}, {"x": 1.0, "y": 0.0002}]},
-                {"name": "grad_norm", "points": [{"x": 0.0, "y": 2.0}, {"x": 1.0, "y": 1.0}]}
+                {"name": "mean_placement", "role": "learner",
+                 "points": [{"x": 1.0, "y": 4.5}, {"x": 2.0, "y": 4.0}]},
+                {"name": "mean_placement", "role": "heuristic",
+                 "points": [{"x": 1.0, "y": 5.0}, {"x": 2.0, "y": 4.8}]},
+                {"name": "top4_rate", "role": "learner",
+                 "points": [{"x": 1.0, "y": 0.4}, {"x": 2.0, "y": 0.5}]},
+                {"name": "win_rate", "role": "learner",
+                 "points": [{"x": 1.0, "y": 0.1}, {"x": 2.0, "y": 0.2}]}
             ],
             "anchors": [{"anchor": "heuristic", "games": 2000, "mean_placement": 4.03,
                          "advantage": 0.539, "advantage_ci95": 0.097}]
@@ -224,9 +227,32 @@ fn report_renders_at_compact_width() {
 fn report_metric_chips_switch_chart_series() {
     let mut runtime = runtime(report_state());
     runtime.frame(0.0);
-    runtime.click_by_role("button", "名次优势");
+    // 全部角色时每个角色一条曲线，图例与最近值都按角色列出。
+    let labels: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.label)
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("最近：学习者 4.000 · 启发式 4.800")),
+        "曲线最近值应分角色展示：{labels:#?}"
+    );
+    runtime.click_by_role("button", "前四率");
     assert_eq!(runtime.state.state.record().chart_metric(), 1);
     runtime.frame(1.0 / 60.0);
+    let labels: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.label)
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("最近：x = 2.000，学习者 = 50.0%")),
+        "比例指标应按百分比展示：{labels:#?}"
+    );
 }
 
 #[test]

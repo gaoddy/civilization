@@ -881,7 +881,7 @@ pub struct EconomyRow {
     pub economy: SeatEconomy,
 }
 
-/// 训练曲线：从 `full-game/run/metrics.jsonl` 等聚合指标读取。
+/// 报告指标：按角色从对局明细聚合的曲线与评测锚点摘要。
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MetricsSummary {
     #[serde(default)]
@@ -892,7 +892,11 @@ pub struct MetricsSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetricSeries {
+    /// 指标字段名：`mean_placement`、`top4_rate` 或 `win_rate`。
     pub name: String,
+    /// 座位角色；一条曲线对应一个角色。
+    #[serde(default)]
+    pub role: String,
     pub points: Vec<MetricPoint>,
 }
 

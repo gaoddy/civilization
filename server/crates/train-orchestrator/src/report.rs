@@ -3,7 +3,7 @@
 //! 客户端只展示接口返回的结构化数据；Markdown 由服务端同一份数据生成，
 //! 不要求客户端做统计。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -11,14 +11,24 @@ use serde_json::Value;
 
 use crate::error::HubError;
 use crate::model::{
-    GameSource, MetricPoint, MetricSeries, MetricsSummary, Report, STAGE_KEYS, Stats4, stage_name,
+    GameDetail, GameSource, MetricPoint, MetricSeries, MetricsSummary, Report, STAGE_KEYS, Stats4,
+    stage_name,
 };
 use crate::run_dir::{HubPaths, load_meta, load_stages, summarize};
 use crate::stats::{self, NameMap};
 
-/// run 概览里的指标摘要。
+/// 报告的指标曲线：客户端按固定顺序展示三个指标。
+const CURVE_METRICS: [&str; 3] = ["mean_placement", "top4_rate", "win_rate"];
+/// 曲线按对局序号分桶的目标数量；点数过多时折线图不可读。
+const CURVE_BUCKETS: usize = 20;
+
+/// 运行详情里的指标摘要：只含锚点摘要；角色曲线按明细聚合，只在报告页读取。
 pub fn public_metrics(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> MetricsSummary {
-    metrics_summary(paths, catalog_hash, run_id)
+    let run_dir = paths.run_dir(catalog_hash, run_id);
+    MetricsSummary {
+        series: Vec::new(),
+        anchors: stats::anchor_summaries(&run_dir.join("full-game/eval.json")),
+    }
 }
 
 /// 训练指标与训练明细所在的 `full-game` 目录；复用完整对局时取旧 run。
@@ -30,51 +40,85 @@ fn train_full_game_dir(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> Pa
         .unwrap_or_else(|| run_dir.join("full-game"))
 }
 
-/// 读取 `full-game/run/metrics.jsonl` 的关键曲线；锚点摘要取新 run 的评测结果。
-fn metrics_summary(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> MetricsSummary {
-    let run_dir = paths.run_dir(catalog_hash, run_id);
-    let train_dir = train_full_game_dir(paths, catalog_hash, run_id);
-    let path = train_dir.join("run/metrics.jsonl");
-    let mut summary = MetricsSummary::default();
-    let Ok(data) = fs::read_to_string(&path) else {
-        return summary;
-    };
-    let keys = [
-        "entropy",
-        "rank_advantage",
-        "decision_count",
-        "lr",
-        "grad_norm",
-    ];
-    let mut series: BTreeMap<&str, Vec<MetricPoint>> = BTreeMap::new();
-    for line in data.lines() {
-        let Ok(value) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        let x = value
-            .get("round")
-            .and_then(Value::as_f64)
-            .or_else(|| value.get("step").and_then(Value::as_f64));
-        let Some(x) = x else {
-            continue;
-        };
-        for key in keys {
-            if let Some(y) = value.get(key).and_then(Value::as_f64) {
-                series.entry(key).or_default().push(MetricPoint { x, y });
-            }
-        }
-    }
-    // 按固定优先级输出，客户端取前几条画图时优先熵与名次优势。
-    summary.series = keys
+/// 按角色从对局明细聚合曲线：每个指标每个角色一条；
+/// `role` 为空时给出全部角色的曲线。`by_episode` 为真按训练局序排序，否则按文件顺序。
+fn role_curves(games: &[GameDetail], role: Option<&str>, by_episode: bool) -> Vec<MetricSeries> {
+    // 只计有名次的座位；横轴为对局序号（训练取 episode_index，评测取文件中的第几局）。
+    let mut ordered: Vec<(u64, &GameDetail)> = games
         .iter()
-        .filter_map(|key| series.remove(key).map(|points| (*key, points)))
-        .map(|(name, points)| MetricSeries {
-            name: name.to_string(),
-            points,
+        .enumerate()
+        .filter(|(_, game)| game.seats.iter().any(|seat| seat.placement.is_some()))
+        .map(|(index, game)| {
+            let ordinal = if by_episode {
+                game.episode_index
+                    .map(|value| value + 1)
+                    .unwrap_or(index as u64 + 1)
+            } else {
+                index as u64 + 1
+            };
+            (ordinal, game)
         })
         .collect();
-    summary.anchors = stats::anchor_summaries(&run_dir.join("full-game/eval.json"));
-    summary
+    ordered.sort_by_key(|(ordinal, _)| *ordinal);
+    if ordered.is_empty() {
+        return Vec::new();
+    }
+    let roles: BTreeSet<String> = ordered
+        .iter()
+        .flat_map(|(_, game)| game.seats.iter())
+        .filter(|seat| seat.placement.is_some())
+        .map(|seat| seat.role.clone())
+        .filter(|seat_role| role.is_none_or(|selected| selected == seat_role))
+        .collect();
+    let mut ordered_roles: Vec<String> = roles.into_iter().collect();
+    ordered_roles.sort_by_key(|role| (hero_role_rank(role), role.clone()));
+    let bucket_size = ordered.len().div_ceil(CURVE_BUCKETS).max(1);
+    let mut series = Vec::new();
+    for role in ordered_roles {
+        let buckets: Vec<(f64, Vec<f64>)> = ordered
+            .chunks(bucket_size)
+            .filter_map(|chunk| {
+                let x = chunk
+                    .last()
+                    .map(|(ordinal, _)| *ordinal)
+                    .unwrap_or_default() as f64;
+                let placements: Vec<f64> = chunk
+                    .iter()
+                    .flat_map(|(_, game)| game.seats.iter())
+                    .filter(|seat| seat.role == role)
+                    .filter_map(|seat| seat.placement.map(f64::from))
+                    .collect();
+                (!placements.is_empty()).then_some((x, placements))
+            })
+            .collect();
+        if buckets.is_empty() {
+            continue;
+        }
+        for metric in CURVE_METRICS {
+            let points = buckets
+                .iter()
+                .map(|(x, placements)| {
+                    let total = placements.len() as f64;
+                    let y = match metric {
+                        "mean_placement" => placements.iter().sum::<f64>() / total,
+                        "top4_rate" => {
+                            placements.iter().filter(|value| **value <= 4.0).count() as f64 / total
+                        }
+                        _ => {
+                            placements.iter().filter(|value| **value == 1.0).count() as f64 / total
+                        }
+                    };
+                    MetricPoint { x: *x, y }
+                })
+                .collect();
+            series.push(MetricSeries {
+                name: metric.to_string(),
+                role: role.clone(),
+                points,
+            });
+        }
+    }
+    series
 }
 
 /// 组装完整报告；`source` 为 `eval` 或 `train`。
@@ -109,7 +153,10 @@ pub fn build(
         run: summary,
         meta,
         stages: stages.clone(),
-        metrics: metrics_summary(paths, catalog_hash, run_id),
+        metrics: MetricsSummary {
+            series: role_curves(games, role, source == GameSource::Train),
+            anchors: stats::anchor_summaries(&run_dir.join("full-game/eval.json")),
+        },
         heroes: stats::hero_stats(games, role, &names),
         champion_stats: stats::champion_stats(games, &names),
         champions: stats::champions(games, &names, 100),
@@ -953,6 +1000,125 @@ mod tests {
                 }
             }]
         })
+    }
+
+    /// 按角色与局序构造对局明细：每个座位给角色与名次。
+    fn role_game(episode: u64, seats: &[(&str, Option<u8>)]) -> GameDetail {
+        let base = detail_game(episode + 1, 1, 5, 5, 100, 60);
+        let template = base["seats"][0].clone();
+        let mut game = base;
+        game["seats"] = Value::Array(
+            seats
+                .iter()
+                .enumerate()
+                .map(|(index, (role, placement))| {
+                    let mut seat = template.clone();
+                    seat["seat"] = serde_json::json!(index);
+                    seat["role"] = serde_json::json!(*role);
+                    seat["placement"] = serde_json::json!(placement);
+                    seat
+                })
+                .collect(),
+        );
+        game["episode_index"] = serde_json::json!(episode);
+        serde_json::from_value(game).expect("反序列化对局明细")
+    }
+
+    #[test]
+    fn curves_aggregate_by_role_and_episode_order() {
+        // 乱序传入，按 episode_index 排序后每个角色一条曲线。
+        let games = vec![
+            role_game(2, &[("learner", Some(3)), ("heuristic", Some(6))]),
+            role_game(0, &[("learner", Some(1)), ("heuristic", Some(8))]),
+            role_game(3, &[("learner", Some(4)), ("heuristic", Some(5))]),
+            role_game(1, &[("learner", Some(2)), ("heuristic", Some(7))]),
+        ];
+        let series = role_curves(&games, None, true);
+        assert_eq!(series.len(), 6, "三个指标 × 两个角色");
+        let names: Vec<(&str, &str)> = series
+            .iter()
+            .map(|item| (item.name.as_str(), item.role.as_str()))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("mean_placement", "learner"),
+                ("top4_rate", "learner"),
+                ("win_rate", "learner"),
+                ("mean_placement", "heuristic"),
+                ("top4_rate", "heuristic"),
+                ("win_rate", "heuristic"),
+            ]
+        );
+        let learner: Vec<(f64, f64)> = series[0]
+            .points
+            .iter()
+            .map(|point| (point.x, point.y))
+            .collect();
+        assert_eq!(
+            learner,
+            vec![(1.0, 1.0), (2.0, 2.0), (3.0, 3.0), (4.0, 4.0)],
+            "学习者平均名次应按训练局序排列"
+        );
+        let learner_win: Vec<f64> = series[2].points.iter().map(|point| point.y).collect();
+        assert_eq!(learner_win, vec![1.0, 0.0, 0.0, 0.0]);
+        let heuristic_placement: Vec<f64> = series[3].points.iter().map(|point| point.y).collect();
+        assert_eq!(heuristic_placement, vec![8.0, 7.0, 6.0, 5.0]);
+
+        let only_heuristic = role_curves(&games, Some("heuristic"), true);
+        assert_eq!(only_heuristic.len(), 3);
+        assert!(only_heuristic.iter().all(|item| item.role == "heuristic"));
+        assert!(role_curves(&games, Some("league"), true).is_empty());
+    }
+
+    #[test]
+    fn curves_bucket_large_runs_into_twenty_points() {
+        let games: Vec<GameDetail> = (0..40)
+            .map(|episode| role_game(episode, &[("learner", Some((episode % 8 + 1) as u8))]))
+            .collect();
+        let series = role_curves(&games, Some("learner"), true);
+        assert_eq!(series.len(), 3);
+        assert_eq!(series[0].points.len(), 20, "40 局分 20 桶，每桶 2 局");
+        assert_eq!(series[0].points[0].x, 2.0);
+        assert_eq!(series[0].points[1].x, 4.0);
+        assert_eq!(series[0].points[19].x, 40.0);
+    }
+
+    #[test]
+    fn report_curves_follow_role_filter() {
+        let paths = HubPaths::new(unique_root("curves"));
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "run-1");
+        fs::create_dir_all(run_dir.join("full-game")).expect("创建目录");
+        let lines: Vec<String> = [
+            role_game(0, &[("learner", Some(1)), ("heuristic", Some(8))]),
+            role_game(1, &[("learner", Some(2)), ("heuristic", Some(7))]),
+        ]
+        .iter()
+        .map(|game| serde_json::to_string(game).expect("序列化明细"))
+        .collect();
+        fs::write(
+            run_dir.join("full-game/train-games.jsonl"),
+            lines.join("\n"),
+        )
+        .expect("写训练明细");
+
+        let all = build(&paths, &hash, "run-1", GameSource::Train, None).expect("生成报告");
+        assert_eq!(all.metrics.series.len(), 6);
+        let heuristic =
+            build(&paths, &hash, "run-1", GameSource::Train, Some("heuristic")).expect("生成报告");
+        assert_eq!(heuristic.metrics.series.len(), 3);
+        assert!(
+            heuristic
+                .metrics
+                .series
+                .iter()
+                .all(|item| item.role == "heuristic")
+        );
+        assert_ne!(
+            all.metrics.series[0].points[0].y, heuristic.metrics.series[0].points[0].y,
+            "角色筛选后曲线数值应改变"
+        );
     }
 
     #[test]

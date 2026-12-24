@@ -69,7 +69,9 @@ pub fn role_label(role: &str) -> String {
         "learner" => "学习者".to_string(),
         "anchor" => "锚点".to_string(),
         "heuristic" => "启发式".to_string(),
+        "weak_greedy" => "弱贪心".to_string(),
         "league" => "联盟".to_string(),
+        "random" => "随机".to_string(),
         other => other.to_string(),
     }
 }

@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use crate::rattune_rune::El;
+use crate::rattune_rune::{Color, El};
 use crate::rattune_ui::RattuneTokens;
 use crate::rattune_ui::data::{self, RattuneColumn, RattuneLineSeries, RattuneSort};
 use crate::rattune_ui::layout::{hstack, vstack};
@@ -19,13 +19,24 @@ use super::super::data::{Action, ReportSection, Source, dispatch};
 use super::card_lineup;
 
 /// 训练曲线可切换的指标：服务端字段名与中文名。
-const CHART_METRICS: [(&str, &str); 5] = [
-    ("entropy", "熵"),
-    ("rank_advantage", "名次优势"),
-    ("decision_count", "决策数"),
-    ("lr", "学习率"),
-    ("grad_norm", "梯度范数"),
+const CHART_METRICS: [(&str, &str); 3] = [
+    ("mean_placement", "平均名次"),
+    ("top4_rate", "前四率"),
+    ("win_rate", "第一名率"),
 ];
+
+/// 曲线按角色着色：深色底上可区分的固定色板，未知角色回退到弱化色。
+fn role_curve_color(role: &str) -> Color {
+    match role {
+        "learner" => Color::srgb(0x4da3ff),
+        "heuristic" => Color::srgb(0xffb454),
+        "weak_greedy" => Color::srgb(0xe8c547),
+        "league" => Color::srgb(0x7cd992),
+        "anchor" => Color::srgb(0xff6961),
+        "random" => Color::srgb(0xb48ef0),
+        _ => Color::srgb(0x98989d),
+    }
+}
 
 /// 报告页签：筛选、总览、曲线与当前分组的统计表。
 pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
@@ -130,7 +141,7 @@ fn filters(t: &RattuneTokens, report: &Value, source: Source, role: Option<&str>
                         .color(t.color.muted),
                 )
                 .child(
-                    typography::text("角色筛选作用于英雄名次、随从统计与座位经济")
+                    typography::text("角色筛选作用于训练曲线、英雄名次、随从统计与座位经济")
                         .font(t.text.caption)
                         .color(t.color.muted),
                 ),
@@ -257,39 +268,83 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
             )
         }));
     let (key, label) = CHART_METRICS[selected];
-    let points: Vec<[f32; 2]> = report["metrics"]["series"]
+    let curves: Vec<(String, Vec<[f32; 2]>)> = report["metrics"]["series"]
         .as_array()
-        .and_then(|series| {
+        .map(|series| {
             series
                 .iter()
-                .find(|item| item["name"].as_str() == Some(key))
-        })
-        .and_then(|item| item["points"].as_array())
-        .map(|points| {
-            points
-                .iter()
-                .filter_map(|point| {
-                    Some([
-                        point.get("x")?.as_f64()? as f32,
-                        point.get("y")?.as_f64()? as f32,
-                    ])
+                .filter(|item| item["name"].as_str() == Some(key))
+                .filter_map(|item| {
+                    let role = item["role"].as_str().unwrap_or_default().to_string();
+                    let points: Vec<[f32; 2]> = item["points"]
+                        .as_array()?
+                        .iter()
+                        .filter_map(|point| {
+                            Some([
+                                point.get("x")?.as_f64()? as f32,
+                                point.get("y")?.as_f64()? as f32,
+                            ])
+                        })
+                        .collect();
+                    (!points.is_empty()).then_some((role, points))
                 })
                 .collect()
         })
         .unwrap_or_default();
-    let series = vec![RattuneLineSeries {
-        label: label.to_string(),
-        color: t.color.accent,
-        points: points.clone(),
-    }];
-    let summary = match points.last() {
-        Some([x, y]) => format!(
-            "最近：x = {}，{label} = {}",
-            format_metric_value(*x),
-            format_metric_value(*y)
-        ),
-        None => "暂无数据点".to_string(),
+    let series: Vec<RattuneLineSeries> = curves
+        .iter()
+        .map(|(role, points)| RattuneLineSeries {
+            label: role_label(role),
+            color: role_curve_color(role),
+            points: points.clone(),
+        })
+        .collect();
+    let format_value = |value: f32| {
+        if key == "mean_placement" {
+            format_metric_value(value)
+        } else {
+            format_percent(f64::from(value))
+        }
     };
+    let summary = match curves.as_slice() {
+        [] => "暂无数据点".to_string(),
+        [(role, points)] => match points.last() {
+            Some([x, y]) => format!(
+                "最近：x = {}，{} = {}",
+                format_metric_value(*x),
+                role_label(role),
+                format_value(*y)
+            ),
+            None => "暂无数据点".to_string(),
+        },
+        curves => {
+            let latest: Vec<String> = curves
+                .iter()
+                .filter_map(|(role, points)| {
+                    Some(format!(
+                        "{} {}",
+                        role_label(role),
+                        format_value(points.last()?[1])
+                    ))
+                })
+                .collect();
+            format!("最近：{}", latest.join(" · "))
+        }
+    };
+    let legend = layout::scroll_x().child(hstack().gap(t.space.sm).children(curves.iter().map(
+        |(role, _)| {
+            let name = role_label(role);
+            hstack()
+                .gap(t.space.xs)
+                .center_y()
+                .child(
+                    typography::text("●")
+                        .font(t.text.label)
+                        .color(role_curve_color(role)),
+                )
+                .child(typography::text(name).font(t.text.label))
+        },
+    )));
     container::card(
         vstack()
             .w_full()
@@ -302,23 +357,13 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
                 format!("训练曲线：{label}"),
                 "该指标暂无曲线数据",
             ))
+            .child(legend)
             .child(
-                hstack()
-                    .w_full()
-                    .gap(t.space.sm)
-                    .center_y()
-                    .child(
-                        typography::text("●")
-                            .font(t.text.label)
-                            .color(t.color.accent),
-                    )
-                    .child(typography::text(label).font(t.text.label))
-                    .child(vstack().grow(1.0))
-                    .child(
-                        typography::text(summary)
-                            .font(t.text.caption)
-                            .color(t.color.muted),
-                    ),
+                hstack().w_full().child(vstack().grow(1.0)).child(
+                    typography::text(summary)
+                        .font(t.text.caption)
+                        .color(t.color.muted),
+                ),
             ),
     )
 }
