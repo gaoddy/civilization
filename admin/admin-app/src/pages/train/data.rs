@@ -643,6 +643,8 @@ impl Form {
 #[derive(Default)]
 pub struct TrainData {
     runs: Vec<Value>,
+    /// 本卡表指纹的基座状态（`GET /api/base` 响应）。
+    base: Value,
     /// 启动训练底部抽屉是否打开。
     start_sheet: bool,
     form: Form,
@@ -650,13 +652,68 @@ pub struct TrainData {
     reuse_options: Vec<StageReuseOptions>,
     /// 旧数据列表读取状态提示。
     reuse_notice: String,
+    /// 等待确认删除的基座归档名。
+    archive_confirm: Option<String>,
     runs_seq: u64,
+    base_seq: u64,
     reuse_options_seq: u64,
 }
 
 impl TrainData {
     pub fn runs(&self) -> &[Value] {
         &self.runs
+    }
+
+    pub fn base(&self) -> &Value {
+        &self.base
+    }
+
+    pub fn base_exists(&self) -> bool {
+        self.base.get("exists").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn base_building(&self) -> bool {
+        self.base.get("building").and_then(Value::as_bool) == Some(true)
+    }
+
+    /// 基座产物指纹校验结果；无基座或未知时为 `None`。
+    pub fn base_valid(&self) -> Option<bool> {
+        self.base.get("valid").and_then(Value::as_bool)
+    }
+
+    pub fn base_meta(&self) -> &Value {
+        &self.base["meta"]
+    }
+
+    /// 历史基座归档目录名，按服务端排序。
+    pub fn base_archives(&self) -> Vec<String> {
+        self.base
+            .get("archives")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn archive_confirm(&self) -> Option<&str> {
+        self.archive_confirm.as_deref()
+    }
+
+    pub fn apply_base(&mut self, base: Value) {
+        self.base = base;
+    }
+
+    pub fn ask_delete_archive(&mut self, name: String) {
+        self.archive_confirm = Some(name);
+    }
+
+    pub fn cancel_delete_archive(&mut self) {
+        self.archive_confirm = None;
     }
 
     pub fn start_sheet_open(&self) -> bool {
@@ -891,6 +948,14 @@ pub enum Action {
     SelectRun(String),
     /// 刷新记录列表。
     Refresh,
+    /// 触发构建本卡表指纹的基座。
+    BuildBase,
+    /// 询问是否删除某基座归档。
+    AskDeleteArchive(String),
+    /// 取消删除基座归档。
+    CancelDeleteArchive,
+    /// 删除基座归档。
+    ConfirmDeleteArchive,
     /// 展开或收起行级参数说明。
     ToggleHelp,
     /// 应用参数预设。
@@ -927,6 +992,14 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         Action::CloseStartSheet => state.train_mut().close_sheet(),
         Action::SelectRun(run_id) => commands::open_run(state, run_id),
         Action::Refresh => reload_runs(state),
+        Action::BuildBase => commands::build_base(state),
+        Action::AskDeleteArchive(name) => state.train_mut().ask_delete_archive(name),
+        Action::CancelDeleteArchive => state.train_mut().cancel_delete_archive(),
+        Action::ConfirmDeleteArchive => {
+            if let Some(name) = state.train_mut().archive_confirm().map(str::to_string) {
+                commands::delete_base_archive(state, name);
+            }
+        }
         Action::ToggleHelp => state.train_mut().toggle_help(),
         Action::ApplyPreset(preset) => state.train_mut().apply_preset(preset),
         Action::SetStage(key, selected) => state.train_mut().set_stage(key, selected),
@@ -947,8 +1020,9 @@ fn open_sheet(state: &mut AppState) {
     reload_reuse_options(state);
 }
 
-/// 按当前服务端地址拉取训练记录；过期响应按序号丢弃。
+/// 按当前服务端地址拉取训练记录与基座状态；过期响应按序号丢弃。
 pub fn reload_runs(state: &mut AppState) {
+    reload_base(state);
     let (base, token) = (state.base(), state.effective_token());
     state.train_mut().runs_seq += 1;
     let seq = state.train().runs_seq;
@@ -970,6 +1044,24 @@ pub fn reload_runs(state: &mut AppState) {
                     state.set_connected(false);
                     state.set_error(error);
                 }
+            }
+        })
+    });
+}
+
+/// 拉取本卡表指纹的基座状态（存在、构建中、产物指纹与归档列表）。
+pub fn reload_base(state: &mut AppState) {
+    let (base, token) = (state.base(), state.effective_token());
+    state.train_mut().base_seq += 1;
+    let seq = state.train().base_seq;
+    let _ = state.spawn_update(move || {
+        let result = api::get(&base, &token, "/api/base");
+        Box::new(move |state: &mut AppState| {
+            if state.train().base_seq != seq {
+                return;
+            }
+            if let Ok(value) = result {
+                state.train_mut().apply_base(value);
             }
         })
     });
@@ -1009,6 +1101,7 @@ fn start_run(state: &mut AppState) {
 pub fn invalidate(state: &mut AppState) {
     let train = state.train_mut();
     train.runs_seq += 1;
+    train.base_seq += 1;
     train.reuse_options_seq += 1;
 }
 
@@ -1260,6 +1353,33 @@ mod tests {
             parse_anchors("heuristic, weak"),
             vec!["heuristic".to_string(), "weak".to_string()]
         );
+    }
+
+    #[test]
+    fn base_status_accessors_and_archive_confirm() {
+        let mut train = train();
+        assert!(!train.base_exists());
+        assert!(train.base_archives().is_empty());
+        train.apply_base(json!({
+            "catalog_hash": "abc",
+            "exists": true,
+            "building": false,
+            "valid": true,
+            "meta": {"catalog_hash": "abc"},
+            "archives": ["base.old-20261224-100000"]
+        }));
+        assert!(train.base_exists());
+        assert!(!train.base_building());
+        assert_eq!(train.base_valid(), Some(true));
+        assert_eq!(train.base_meta()["catalog_hash"], "abc");
+        assert_eq!(
+            train.base_archives(),
+            vec!["base.old-20261224-100000".to_string()]
+        );
+        train.ask_delete_archive("base.old-20261224-100000".to_string());
+        assert_eq!(train.archive_confirm(), Some("base.old-20261224-100000"));
+        train.cancel_delete_archive();
+        assert!(train.archive_confirm().is_none());
     }
 
     #[test]

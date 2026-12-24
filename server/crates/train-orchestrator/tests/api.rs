@@ -835,6 +835,50 @@ async fn delete_rejects_running_run() {
     assert!(!hub.paths.run_dir(&hash(), "slow-run").exists());
 }
 
+/// 删除基座归档：非法名 400、不存在 404、正常归档删除后从列表消失。
+#[tokio::test]
+async fn base_archive_delete_endpoint() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let router = train_orchestrator::api::router(hub.clone());
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("首次构建基座");
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("重建基座");
+    let archives = base_archives(&hub.paths, &hash());
+    assert_eq!(archives.len(), 1);
+    let name = archives[0].clone();
+
+    let request = || {
+        Request::builder()
+            .uri(format!("/api/base/archives/{name}"))
+            .method("DELETE")
+            .header("authorization", "Bearer test-token")
+            .header("content-type", "application/json")
+            .body(Body::from("{}"))
+            .expect("请求")
+    };
+    let response = router.clone().oneshot(request()).await.expect("响应");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(!hub.paths.catalog_runs(&hash()).join(&name).exists());
+    assert!(base_archives(&hub.paths, &hash()).is_empty());
+
+    let response = router.clone().oneshot(request()).await.expect("响应");
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+    let request = Request::builder()
+        .uri("/api/base/archives/not-an-archive")
+        .method("DELETE")
+        .header("authorization", "Bearer test-token")
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .expect("请求");
+    let response = router.oneshot(request).await.expect("响应");
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
 fn base_build_options() -> train_orchestrator::orchestrator::BaseBuildOptions {
     train_orchestrator::orchestrator::BaseBuildOptions::default()
 }

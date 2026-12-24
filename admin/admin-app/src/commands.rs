@@ -79,6 +79,57 @@ pub fn delete_run(state: &mut AppState) {
     });
 }
 
+/// 触发构建本卡表指纹的基座；成功后刷新基座状态。
+pub fn build_base(state: &mut AppState) {
+    let (base, token) = (state.base(), state.effective_token());
+    let seq = state.next_action_seq();
+    let _ = state.spawn_update(move || {
+        let result = api::post(&base, &token, "/api/base/build", json!({}));
+        Box::new(move |state: &mut AppState| {
+            if state.action_seq() != seq {
+                return;
+            }
+            match result {
+                Ok(_) => {
+                    state.clear_error();
+                    state.set_status("已提交基座构建".to_string());
+                    train::data::reload_base(state);
+                }
+                Err(error) => state.set_error(error),
+            }
+        })
+    });
+}
+
+/// 删除基座归档；服务端会确认没有 run 引用。
+pub fn delete_base_archive(state: &mut AppState, name: String) {
+    state.train_mut().cancel_delete_archive();
+    let (base, token) = (state.base(), state.effective_token());
+    let seq = state.next_action_seq();
+    let _ = state.spawn_update(move || {
+        let result = api::delete(&base, &token, &format!("/api/base/archives/{name}"));
+        Box::new(move |state: &mut AppState| {
+            if state.action_seq() != seq {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    state.clear_error();
+                    state.set_status(
+                        value
+                            .get("message")
+                            .and_then(Value::as_str)
+                            .unwrap_or("已删除基座归档")
+                            .to_string(),
+                    );
+                    train::data::reload_base(state);
+                }
+                Err(error) => state.set_error(error),
+            }
+        })
+    });
+}
+
 /// 发起写命令；过期响应按序号丢弃，成功后刷新记录列表与当前记录页。
 fn action(state: &mut AppState, path: String, body: Value, start: bool) {
     let (base, token) = (state.base(), state.effective_token());

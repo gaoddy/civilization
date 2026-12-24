@@ -9,7 +9,7 @@ use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -33,6 +33,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/api/health", get(health))
         .route("/api/base", get(base_status))
         .route("/api/base/build", post(build_base))
+        .route("/api/base/archives/{name}", delete(delete_base_archive))
         .route("/api/runs", get(list_runs).post(create_run))
         .route("/api/reuse-options", get(reuse_options))
         .route("/api/runs/{id}", get(run_detail).delete(delete_run))
@@ -154,6 +155,36 @@ async fn build_base(
     };
     orchestrator::start_base_build(&hub, options)?;
     Ok((StatusCode::ACCEPTED, Json(json!({"started": true}))))
+}
+
+/// `DELETE /api/base/archives/{name}`：删除基座归档；仍被 run 引用时拒绝。
+async fn delete_base_archive(
+    State(hub): State<Arc<Hub>>,
+    Path(name): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, HubError> {
+    require_json(&headers)?;
+    if !name.starts_with("base.old-") || name.contains('/') || name.contains("..") {
+        return Err(HubError::InvalidParams(format!("基座归档名无效：{name}")));
+    }
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let dir = hub.paths.catalog_runs(&catalog_hash).join(&name);
+    if !dir.is_dir() {
+        return Err(HubError::NotFound(format!("基座归档不存在：{name}")));
+    }
+    let dependents = crate::stages::reuse_dependents(&hub.paths, &dir);
+    if !dependents.is_empty() {
+        return Err(HubError::Conflict(format!(
+            "基座归档 {name} 仍被 run {} 引用，不能删除",
+            dependents.join("、")
+        )));
+    }
+    std::fs::remove_dir_all(&dir)
+        .map_err(|error| HubError::Internal(format!("删除基座归档失败：{error}")))?;
+    Ok(Json(json!({
+        "ok": true,
+        "message": format!("已删除基座归档 {name}"),
+    })))
 }
 
 /// 在仓库全部卡表指纹目录中定位 run；返回卡表指纹。
