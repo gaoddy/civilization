@@ -92,3 +92,9 @@ train-data/<catalog_hash>/
 - **T09–T10**：`POST /api/experiments` 全臂校验后按提交顺序串行启动子 run，单臂失败记 `failed` 继续；`experiments/<group_id>.json` 与 `run-meta.json` 的 `experiment_group`；`POST /api/experiments/{id}/retry` 只重跑失败臂；管理页「启动实验组」表单与按优势降序的对比表（标注验收门槛）。
 - **T11–T12（代码）**：`RunParams` 新增 `full_game_init`（`recruit` 默认 / `behavior-cloning` / `board-value`）与 `recruit_mix`（默认 0.3）；无行为克隆时门槛直接选棋盘估值初始化；`kl_coef=0` 时不传参考权重。R4/R5 真实对照实验尚未运行，结论待定。
 - **基座构成偏差**：因 `bc-gate` 折进行为克隆收尾，基座实际为 5 个阶段（`board-pairs`、`board-value`、`teacher-demos`、`behavior-cloning`、`recruit`），非原方案的 6 个。
+
+## 8. 后续待办（不随本分支完成）
+
+- R4 对照实验（基线 vs 跳过 recruit 变体，`full_game_init=behavior-cloning`，可加调高 `recruit_mix` 臂）与「recruit 保留还是改为可选」结论。
+- R5 对照实验（基线 vs 跳过行为克隆、可选跳过 BC+recruit）与「BC 保留还是改为可选（含 R6 教师演示）」结论。
+- 上述实验均按技术口径：每臂 ≥2 训练种子，先 300 种子粗筛，不劣于基线再 2000 × `heuristic,weak` 验收；需真实基座与多小时训练，完成后再回写本文档与 `docs/current/technical/ai-bot-training.md`。
