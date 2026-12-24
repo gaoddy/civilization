@@ -337,7 +337,7 @@ client/
 | `make ui-wireframe` | 无头装载页面解算布局，输出 `output/wireframes/<页面>[-<设备>].{json,svg,png}`；`PAGE=<页面>`、`PAGES=<逗号列表>`、`ALL=1`、`DEVICE=desktop\|tablet\|phone`。合并门禁用 `deliver-wireframes-if-view-changed`：只改 `client/pages/<页面>/` 时只生成这些页面三档，改共享视图路径时生成全部页面 |
 | `make assets` | 按 `ASSET_MAP` 对源立绘去水印，派生头像与卡面并更新 `client/assets/common/asset_manifest.json`（保留清单内其它条目）；需安装 Pillow，见 §10 |
 | `make assets-covers` | 对 `ASSET_COVERS`（默认 `output/effect-covers/generated`，临时素材目录，处理完可删）下 `<card_id>/*.png` 去水印，缩放到 448×584 写入 `client/assets/common/cards/faces/`，只登记 `card_face` 与 `display.card_face`；需安装 Pillow，见 §10 |
-| `make sfx` | 生成 10 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |
+| `make sfx` | 生成 11 个默认合成占位音效到 `client/assets/common/audio/`；逐卡覆盖见 §11 |
 | `make font-subset` | 由全部语言文本表 + ASCII + GB2312 生成内置字体子集 `client/assets/common/fonts/NotoSansSC-Regular-subset.ttf`；见 §6 |
 | `make client-import` | 导入客户端工程，默认用 `godot --headless --path client --import`（CPU 压缩）；`CLIENT_IMPORT_GPU=1` 改走非无头导入（仅 S3TC/HDR 纹理能用 GPU 压缩），`auto` 按图形会话自动判断。PNG 纹理导入本身走线程池，见 §10 |
 | `make client-cache-copy` | 从主检出复制 `client/.godot/imported` 与源文件仍存在的 `*.import` 旁车到当前 worktree；`client-import` 已在新 worktree 首次运行时自动播种，本目标保留严格语义：在主检出执行时为空跑，主检出缺缓存时失败并提示先执行 `client-import`，见 §10 |
@@ -582,11 +582,11 @@ make ui-preview SETUP=res://tests/previews/game_rail.gd     # 无 .tscn 的组�
 
 ## 11. 音效层
 
-- 位置：`client/assets/common/audio/`。场景音效 `sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav`；卡牌默认音效 `cards/default/{buy,play,attack,death}.wav`；逐卡覆盖为 `cards/<cardId>/{buy,play,attack,death}.wav`。
+- 位置：`client/assets/common/audio/`。场景音效 `sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end,denied}.wav`；卡牌默认音效 `cards/default/{buy,play,attack,death}.wav`；逐卡覆盖为 `cards/<cardId>/{buy,play,attack,death}.wav`。
 - 播放：`Sfx` 自动加载单例，8 路播放池轮转、统一 `-6 dB`；`play_cue(cue)` 播场景音效，`play_card(cardId, cue)` 播卡牌音效。卡牌音效先查逐卡路径，缺失回落默认目录；所有路径按需加载并缓存，文件缺失时静默跳过。
-- 触发：`game.gd` 监听 `GameStore.events_received`，同批含 `TurnStarted` 播商店入场、否则 `ShopRolled` 播刷新、每条 `MinionBought` 按 `cardId` 播购入、每条 `MinionPlayed` 按 `cardId` 播置入棋盘；冻结/解冻由视图 `frozen` 变化判断，带重抽事件的批次不误判。`game_combat_view.gd` 在应用 `attack` / `death` 动作时按随从实例反查卡牌 id，播放攻击/死亡音效；战斗装载即播开始音，结果横幅首次出现时播结束音并置本场标志；演示从第一帧推进，每场开始与 `reset()` 清零结束标志。
-- 资源：当前 10 个默认音效由 `make sfx` 调用 `scripts/gen_sfx.py` 合成，作为占位素材随源提交；正式素材可直接替换同名文件。`.import` 被 `client/.gitignore` 忽略，替换后运行 `make client-import`。
-- 测试：`tests/test_client_boundary.py` 断言 `Sfx` 注册与 10 个默认资源存在；`client/tests/ui_smoke.gd` 的 `_check_sfx_events`、`_check_sfx_freeze`、`_check_sfx_combat` 断言事件到 cue 的映射、次数与卡牌 id（含购入与置入棋盘的逐卡回落），并覆盖战斗开始/结束不重复与重连也播开始音；`client/tests/ui_smoke_combat.gd` 的 `_check_combat_ignores_started_at` 覆盖过期的 `startedAt` 不影响开场与首条动作。
+- 触发：`game.gd` 监听 `GameStore.events_received`，同批含 `TurnStarted` 播商店入场、否则 `ShopRolled` 播刷新、每条 `MinionBought` 按 `cardId` 播购入、每条 `MinionPlayed` 按 `cardId` 播置入棋盘；冻结/解冻由视图 `frozen` 变化判断，带重抽事件的批次不误判。尝试拖拽不可购买的商店卡时由商店视图播放 `denied` 拒绝音效并浮出原因文案；`game_combat_view.gd` 在应用 `attack` / `death` 动作时按随从实例反查卡牌 id，播放攻击/死亡音效；战斗装载即播开始音，结果横幅首次出现时播结束音并置本场标志；演示从第一帧推进，每场开始与 `reset()` 清零结束标志。
+- 资源：当前 11 个默认音效由 `make sfx` 调用 `scripts/gen_sfx.py` 合成，作为占位素材随源提交；正式素材可直接替换同名文件。`.import` 被 `client/.gitignore` 忽略，替换后运行 `make client-import`。
+- 测试：`tests/test_client_boundary.py` 断言 `Sfx` 注册与 11 个默认资源存在；`client/tests/ui_smoke.gd` 的 `_check_sfx_events`、`_check_sfx_freeze`、`_check_sfx_combat` 断言事件到 cue 的映射、次数与卡牌 id（含购入与置入棋盘的逐卡回落），并覆盖战斗开始/结束不重复与重连也播开始音；`client/tests/ui_smoke_combat.gd` 的 `_check_combat_ignores_started_at` 覆盖过期的 `startedAt` 不影响开场与首条动作。
 
 ## 12. 代码规范
 

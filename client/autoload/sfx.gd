@@ -19,6 +19,7 @@ const CUE_CARD_BUY := "buy"
 const CUE_CARD_PLAY := "play"
 const CUE_CARD_ATTACK := "attack"
 const CUE_CARD_DEATH := "death"
+const CUE_DRAG_DENIED := "denied"
 
 const SFX_ROOT := "res://assets/common/audio/sfx/"
 const CARD_ROOT := "res://assets/common/audio/cards/"

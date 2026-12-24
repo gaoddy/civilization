@@ -28,6 +28,7 @@ class ClientBoundaryTest(unittest.TestCase):
             "sfx/shop_enter.wav",
             "sfx/combat_start.wav",
             "sfx/combat_end.wav",
+            "sfx/denied.wav",
             "cards/default/buy.wav",
             "cards/default/play.wav",
             "cards/default/attack.wav",

@@ -8,6 +8,9 @@ extends PanelContainer
 ##
 ## `guide` 打开时，可拖拽状态同步切换卡面引导流光；商店卡使用，棋盘卡保持关闭。
 
+## 已带拖拽数据但当前不可拖拽时发出：调用方据此给出拒绝反馈（提示文案、音效）。
+signal drag_denied
+
 ## 拖拽数据由调用方按场景写入：商店 {epoch, shopSlot, ...}，棋盘 {epoch, minionId, ...}。
 var payload: Dictionary = {}
 
@@ -55,6 +58,8 @@ func _notification(what: int) -> void:
 
 func _get_drag_data(at_position: Vector2) -> Variant:
 	if not drag_allowed or payload.is_empty():
+		if not payload.is_empty():
+			drag_denied.emit()
 		return null
 	var preview := duplicate() as Control
 	preview.modulate = UITheme.alpha("color-white", UITheme.opacity("preview-dim"))

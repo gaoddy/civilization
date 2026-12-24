@@ -2,7 +2,7 @@
 """生成 v0.1 默认占位音效（合成波形，可随时替换为正式素材）。
 
 输出：
-- client/assets/common/audio/sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end}.wav
+- client/assets/common/audio/sfx/{reroll,freeze,unfreeze,shop_enter,combat_start,combat_end,denied}.wav
 - client/assets/common/audio/cards/default/{buy,play,attack,death}.wav
 
 逐卡音效放在 client/assets/common/audio/cards/<card_id>/<cue>.wav，运行时优先使用；
@@ -188,6 +188,16 @@ def build() -> None:
             _at(_bell(523.25, 0.36, 0.5, decay=5.5), 0.12),
             _at(_bell(392.0, 0.62, 0.55, decay=4.0), 0.24),
             _at(_thump(110, 55, 0.3, 0.35), 0.24),
+        ),
+    )
+
+    # 操作被拒（金币不足等）：两声短促下行钝音，提示无效操作。
+    _write(
+        "sfx/denied.wav",
+        _mix(
+            _at(_sweep(320, 200, 0.12, 0.8), 0.0),
+            _at(_sweep(220, 130, 0.16, 0.7), 0.11),
+            _noise(0.05, 0.12, smooth=10, seed=17),
         ),
     )
 

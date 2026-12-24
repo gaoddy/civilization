@@ -2828,9 +2828,24 @@ func _check_shop_drag_buys() -> void:
 				_expect(str(captured[0].get("kind", "")) == Protocol.INTENT_BUY_MINION, "手牌卡落点应为购买")
 			captured.clear()
 
-		# 不可购买的槽位不能起手；拖到棋盘不产生意图。
+		# 不可购买的槽位不禁用外观、不降透明度，但不能起手；尝试拖拽给音效与原因提示。
 		_expect(not sold_out.drag_allowed, "不可购买槽位不应允许拖拽")
+		_expect(
+			is_equal_approx(sold_out.modulate.a, 1.0),
+			"不可购买槽位不应加蒙版或降透明度，实际 alpha %.2f" % sold_out.modulate.a
+		)
+		var hint: Node = instance.find_child("BuyHint", true, false)
+		Sfx.clear_log()
 		_expect(sold_out._get_drag_data(Vector2.ZERO) == null, "不可购买槽位不应交出拖拽数据")
+		_expect(
+			Sfx.count_cue(Sfx.CUE_DRAG_DENIED) == 1,
+			"尝试拖拽不可购买槽位应播一次拒绝音效"
+		)
+		_expect(
+			hint != null and hint.visible
+				and str(hint.text) == TranslationServer.translate("error.NOT_ENOUGH_GOLD"),
+			"尝试拖拽金币不足的槽位应提示「金币不足」"
+		)
 		_expect(shop_card.drag_allowed, "可购买槽位应允许拖拽")
 		await _real_drag(
 			instance, shop_card.get_global_rect().get_center(), board_panel.get_global_rect().get_center()
