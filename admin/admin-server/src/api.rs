@@ -69,7 +69,9 @@ async fn proxy_training(State(hub): State<Arc<Hub>>, request: Request) -> Respon
     let is_training = path == "/api/reuse-options"
         || path.starts_with("/api/runs")
         || path == "/api/base"
-        || path.starts_with("/api/base/");
+        || path.starts_with("/api/base/")
+        || path == "/api/experiments"
+        || path.starts_with("/api/experiments/");
     if !is_training {
         return HubError::NotFound(format!("接口不存在：{}", parts.uri.path())).into_response();
     }
