@@ -172,7 +172,13 @@ fn report_state() -> AppState {
                 {"name": "top4_rate", "role": "learner",
                  "points": [{"x": 1.0, "y": 0.4}, {"x": 2.0, "y": 0.5}]},
                 {"name": "win_rate", "role": "learner",
-                 "points": [{"x": 1.0, "y": 0.1}, {"x": 2.0, "y": 0.2}]}
+                 "points": [{"x": 1.0, "y": 0.1}, {"x": 2.0, "y": 0.2}]},
+                {"name": "entropy", "role": "",
+                 "points": [{"x": 0.0, "y": 1.2}, {"x": 1.0, "y": 0.9}]},
+                {"name": "lr", "role": "",
+                 "points": [{"x": 0.0, "y": 0.0003}, {"x": 1.0, "y": 0.0002}]},
+                {"name": "grad_norm", "role": "",
+                 "points": [{"x": 0.0, "y": 10.0}, {"x": 1.0, "y": 4.0}]}
             ],
             "anchors": [{"anchor": "heuristic", "games": 2000, "mean_placement": 4.03,
                          "advantage": 0.539, "advantage_ci95": 0.097}]
@@ -252,6 +258,39 @@ fn report_metric_chips_switch_chart_series() {
             .iter()
             .any(|label| label.contains("最近：x = 2.000，学习者 = 50.0%")),
         "比例指标应按百分比展示：{labels:#?}"
+    );
+}
+
+#[test]
+fn report_chart_switches_to_training_metrics() {
+    let mut runtime = runtime(report_state());
+    runtime.frame(0.0);
+    runtime.click_by_role("button", "熵");
+    assert_eq!(runtime.state.state.record().chart_metric(), 3);
+    runtime.frame(1.0 / 60.0);
+    let labels: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.label)
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("最近：x = 1.000，熵 = 0.9000")),
+        "训练指标应作为单条曲线展示最近值：{labels:#?}"
+    );
+    runtime.click_by_role("button", "学习率");
+    runtime.frame(1.0 / 60.0);
+    let labels: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.label)
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("最近：x = 1.000，学习率 = 0.0002")),
+        "学习率应按小数量级展示：{labels:#?}"
     );
 }
 

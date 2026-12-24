@@ -19,15 +19,20 @@ use super::super::data::{Action, ReportSection, Source, dispatch};
 use super::card_lineup;
 
 /// 训练曲线可切换的指标：服务端字段名与中文名。
-const CHART_METRICS: [(&str, &str); 3] = [
+/// 前三项按角色从对局明细聚合，后三项来自训练过程指标（`role` 为空，不随角色筛选变化）。
+const CHART_METRICS: [(&str, &str); 6] = [
     ("mean_placement", "平均名次"),
     ("top4_rate", "前四率"),
     ("win_rate", "第一名率"),
+    ("entropy", "熵"),
+    ("lr", "学习率"),
+    ("grad_norm", "梯度"),
 ];
 
-/// 曲线按角色着色：深色底上可区分的固定色板，未知角色回退到弱化色。
+/// 曲线按角色着色：深色底上可区分的固定色板；训练整体指标（无角色）用主色，未知角色回退到弱化色。
 fn role_curve_color(role: &str) -> Color {
     match role {
+        "" => Color::srgb(0x4da3ff),
         "learner" => Color::srgb(0x4da3ff),
         "heuristic" => Color::srgb(0xffb454),
         "weak_greedy" => Color::srgb(0xe8c547),
@@ -35,6 +40,15 @@ fn role_curve_color(role: &str) -> Color {
         "anchor" => Color::srgb(0xff6961),
         "random" => Color::srgb(0xb48ef0),
         _ => Color::srgb(0x98989d),
+    }
+}
+
+/// 曲线标签：有角色时用角色名，训练整体指标直接用指标名。
+fn series_label(role: &str, metric: &str) -> String {
+    if role.is_empty() {
+        metric.to_string()
+    } else {
+        role_label(role)
     }
 }
 
@@ -165,7 +179,7 @@ fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Opti
                         .color(t.color.muted),
                 )
                 .child(
-                    typography::text("角色筛选作用于训练曲线、英雄名次、随从统计与座位经济")
+                    typography::text("角色筛选作用于对局曲线（按角色拆分）、英雄名次、随从统计与座位经济；训练指标曲线不随角色筛选变化")
                         .font(t.text.caption)
                         .color(t.color.muted),
                 ),
@@ -318,17 +332,14 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
     let series: Vec<RattuneLineSeries> = curves
         .iter()
         .map(|(role, points)| RattuneLineSeries {
-            label: role_label(role),
+            label: series_label(role, label),
             color: role_curve_color(role),
             points: points.clone(),
         })
         .collect();
-    let format_value = |value: f32| {
-        if key == "mean_placement" {
-            format_metric_value(value)
-        } else {
-            format_percent(f64::from(value))
-        }
+    let format_value = |value: f32| match key {
+        "top4_rate" | "win_rate" => format_percent(f64::from(value)),
+        _ => format_metric_value(value),
     };
     let summary = match curves.as_slice() {
         [] => "暂无数据点".to_string(),
@@ -336,7 +347,7 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
             Some([x, y]) => format!(
                 "最近：x = {}，{} = {}",
                 format_metric_value(*x),
-                role_label(role),
+                series_label(role, label),
                 format_value(*y)
             ),
             None => "暂无数据点".to_string(),
@@ -347,7 +358,7 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
                 .filter_map(|(role, points)| {
                     Some(format!(
                         "{} {}",
-                        role_label(role),
+                        series_label(role, label),
                         format_value(points.last()?[1])
                     ))
                 })
@@ -357,7 +368,7 @@ fn chart_panel(t: &RattuneTokens, report: &Value, selected: usize) -> El {
     };
     let legend = layout::scroll_x().child(hstack().gap(t.space.sm).children(curves.iter().map(
         |(role, _)| {
-            let name = role_label(role);
+            let name = series_label(role, label);
             hstack()
                 .gap(t.space.xs)
                 .center_y()

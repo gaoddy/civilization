@@ -17,8 +17,10 @@ use crate::model::{
 use crate::run_dir::{HubPaths, load_meta, load_stages, summarize};
 use crate::stats::{self, NameMap};
 
-/// 报告的指标曲线：客户端按固定顺序展示三个指标。
+/// 报告的指标曲线：客户端按固定顺序展示三个对局指标。
 const CURVE_METRICS: [&str; 3] = ["mean_placement", "top4_rate", "win_rate"];
+/// 训练指标曲线：来自 `full-game/run/metrics.jsonl`，与对局明细无关，不按角色拆分。
+const TRAIN_METRICS: [&str; 3] = ["entropy", "lr", "grad_norm"];
 /// 曲线按对局序号分桶的目标数量；点数过多时折线图不可读。
 const CURVE_BUCKETS: usize = 20;
 
@@ -121,6 +123,43 @@ fn role_curves(games: &[GameDetail], role: Option<&str>, by_episode: bool) -> Ve
     series
 }
 
+/// 读取 `full-game/run/metrics.jsonl` 的训练指标曲线；`role` 留空表示训练整体指标。
+/// 文件不存在（旧 run 或未产出训练指标）时返回空。
+fn training_curves(paths: &HubPaths, catalog_hash: &str, run_id: &str) -> Vec<MetricSeries> {
+    let path = train_full_game_dir(paths, catalog_hash, run_id).join("run/metrics.jsonl");
+    let Ok(data) = fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let mut series: Vec<Vec<MetricPoint>> = vec![Vec::new(); TRAIN_METRICS.len()];
+    for line in data.lines() {
+        let Ok(value) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        let x = value
+            .get("round")
+            .and_then(Value::as_f64)
+            .or_else(|| value.get("step").and_then(Value::as_f64));
+        let Some(x) = x else {
+            continue;
+        };
+        for (index, key) in TRAIN_METRICS.iter().enumerate() {
+            if let Some(y) = value.get(*key).and_then(Value::as_f64) {
+                series[index].push(MetricPoint { x, y });
+            }
+        }
+    }
+    TRAIN_METRICS
+        .iter()
+        .zip(series)
+        .filter(|(_, points)| !points.is_empty())
+        .map(|(name, points)| MetricSeries {
+            name: (*name).to_string(),
+            role: String::new(),
+            points,
+        })
+        .collect()
+}
+
 /// 组装完整报告；`source` 为 `eval` 或 `train`。
 pub fn build(
     paths: &HubPaths,
@@ -154,7 +193,10 @@ pub fn build(
         meta,
         stages: stages.clone(),
         metrics: MetricsSummary {
-            series: role_curves(games, role, source == GameSource::Train),
+            series: role_curves(games, role, source == GameSource::Train)
+                .into_iter()
+                .chain(training_curves(paths, catalog_hash, run_id))
+                .collect(),
             anchors: stats::anchor_summaries(&run_dir.join("full-game/eval.json")),
         },
         heroes: stats::hero_stats(games, role, &names),
@@ -1118,6 +1160,59 @@ mod tests {
         assert_ne!(
             all.metrics.series[0].points[0].y, heuristic.metrics.series[0].points[0].y,
             "角色筛选后曲线数值应改变"
+        );
+    }
+
+    #[test]
+    fn report_keeps_training_metric_curves_under_role_filter() {
+        let paths = HubPaths::new(unique_root("train-curves"));
+        let hash = crate::catalog::current_catalog_hash();
+        let run_dir = paths.run_dir(&hash, "run-1");
+        fs::create_dir_all(run_dir.join("full-game/run")).expect("创建目录");
+        let lines = [
+            role_game(0, &[("learner", Some(1)), ("heuristic", Some(8))]),
+            role_game(1, &[("learner", Some(2)), ("heuristic", Some(7))]),
+        ]
+        .iter()
+        .map(|game| serde_json::to_string(game).expect("序列化明细"))
+        .collect::<Vec<_>>()
+        .join("\n");
+        fs::write(run_dir.join("full-game/train-games.jsonl"), lines).expect("写训练明细");
+        let metrics = [
+            serde_json::json!({"round": 0, "step": 1, "entropy": 1.2, "lr": 0.0003, "grad_norm": 10.0}),
+            serde_json::json!({"round": 1, "step": 2, "entropy": 0.9, "lr": 0.0002, "grad_norm": 4.0}),
+        ]
+        .iter()
+        .map(|item| item.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+        fs::write(run_dir.join("full-game/run/metrics.jsonl"), metrics).expect("写训练指标");
+
+        let report =
+            build(&paths, &hash, "run-1", GameSource::Train, Some("heuristic")).expect("生成报告");
+        let train: Vec<&MetricSeries> = report
+            .metrics
+            .series
+            .iter()
+            .filter(|item| item.role.is_empty())
+            .collect();
+        let names: Vec<&str> = train.iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(names, vec!["entropy", "lr", "grad_norm"]);
+        let entropy: Vec<(f64, f64)> = train[0]
+            .points
+            .iter()
+            .map(|point| (point.x, point.y))
+            .collect();
+        assert_eq!(entropy, vec![(0.0, 1.2), (1.0, 0.9)]);
+        assert_eq!(
+            report
+                .metrics
+                .series
+                .iter()
+                .filter(|item| item.role == "heuristic")
+                .count(),
+            3,
+            "角色筛选仍只作用于对局曲线"
         );
     }
 
