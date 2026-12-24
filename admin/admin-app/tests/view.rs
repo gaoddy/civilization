@@ -184,14 +184,14 @@ fn report_state() -> AppState {
         "champions": [{"seed": 7, "turn": 18, "era": 5, "hero_name": "达尔文",
                        "names": ["火枪手", "学者"],
                        "board": [
-                           {"position": 1, "card_id": "a", "golden": false, "attack": 8,
+                           {"position": 1, "card_id": "musketeer", "golden": false, "attack": 8,
                             "health": 10, "keywords": []},
-                           {"position": 2, "card_id": "b", "golden": true, "attack": 4,
+                           {"position": 2, "card_id": "scholar", "golden": true, "attack": 4,
                             "health": 6, "keywords": ["圣盾"]}
                        ]}],
         "board_combos": [{"cards": [
-                             {"card_id": "a", "name": "火枪手", "level": 3, "golden": false,
-                              "attack": 10, "health": 20}
+                             {"card_id": "musketeer", "name": "火枪手", "level": 3,
+                              "golden": false, "attack": 10, "health": 20}
                          ],
                          "appearances": 2, "max_power": 30, "mean_power": 28.5,
                          "hero_name": "达尔文"}],
@@ -272,7 +272,7 @@ fn report_section_tabs_switch_sections_and_clear_sort() {
     );
     assert_eq!(runtime.state.state.record().report_sort(), None);
     runtime.frame(1.0 / 60.0);
-    // 冠军历史直接展示卡牌：卡面/占位带卡名，下方给出身材与关键词。
+    // 冠军历史直接展示卡牌：卡名带英文原名与中文翻译，攻/血为卡面角落的 chip。
     runtime.click_by_role("tab", "冠军历史");
     runtime.frame(1.0 / 60.0);
     let elements = runtime.elements();
@@ -281,24 +281,63 @@ fn report_section_tabs_switch_sections_and_clear_sort() {
         .filter_map(|element| element.label.as_deref())
         .collect();
     assert!(
-        labels.contains(&"火枪手"),
-        "冠军阵型应展示卡名，实际标签：{labels:?}"
+        labels.contains(&"musketeer（火枪手）"),
+        "冠军阵型应展示英文原名与中文名，实际标签：{labels:?}"
     );
     assert!(
-        labels.contains(&"学者"),
-        "冠军阵型应展示第二张卡，实际标签：{labels:?}"
+        labels.contains(&"scholar（学者）"),
+        "冠军阵型应展示第二张卡的英文原名与中文名，实际标签：{labels:?}"
     );
     assert!(
         labels.contains(&"种子 7 · 达尔文 · 第 18 回合 · 时代 5"),
         "冠军行应保留种子、英雄、回合与时代，实际标签：{labels:?}"
     );
     assert!(
-        labels.contains(&"8/10") && labels.contains(&"4/6"),
-        "卡牌下方应展示身材，实际标签：{labels:?}"
+        labels.contains(&"攻击 8")
+            && labels.contains(&"生命 10")
+            && labels.contains(&"攻击 4")
+            && labels.contains(&"生命 6"),
+        "攻击与生命应各自作为 chip 展示，实际标签：{labels:?}"
     );
     assert!(
         labels.contains(&"金色 · 圣盾"),
         "金色与关键词应作为卡牌标记展示，实际标签：{labels:?}"
+    );
+    let card = elements
+        .iter()
+        .find(|element| {
+            element.role == "img" && element.label.as_deref() == Some("musketeer（火枪手）")
+        })
+        .expect("卡面占位");
+    let attack = elements
+        .iter()
+        .find(|element| element.label.as_deref() == Some("攻击 8"))
+        .expect("攻击 chip");
+    let health = elements
+        .iter()
+        .find(|element| element.label.as_deref() == Some("生命 10"))
+        .expect("生命 chip");
+    let card_cx = card.rect[0] + card.rect[2] / 2.0;
+    let card_cy = card.rect[1] + card.rect[3] / 2.0;
+    let attack_center = (
+        attack.rect[0] + attack.rect[2] / 2.0,
+        attack.rect[1] + attack.rect[3] / 2.0,
+    );
+    let health_center = (
+        health.rect[0] + health.rect[2] / 2.0,
+        health.rect[1] + health.rect[3] / 2.0,
+    );
+    assert!(
+        attack_center.0 < card_cx && attack_center.1 > card_cy,
+        "攻击 chip 应在卡面左下角：chip={:?} card={:?}",
+        attack.rect,
+        card.rect
+    );
+    assert!(
+        health_center.0 > card_cx && health_center.1 > card_cy,
+        "生命 chip 应在卡面右下角：chip={:?} card={:?}",
+        health.rect,
+        card.rect
     );
     // 阵容组合也用卡牌展示，保留排名、英雄与战力摘要。
     runtime.click_by_role("tab", "阵容组合");
@@ -308,7 +347,10 @@ fn report_section_tabs_switch_sections_and_clear_sort() {
         .iter()
         .filter_map(|element| element.label.as_deref())
         .collect();
-    assert!(labels.contains(&"火枪手"), "阵容组合应展示卡名");
+    assert!(
+        labels.contains(&"musketeer（火枪手）"),
+        "阵容组合应展示英文原名与中文名"
+    );
     assert!(
         labels
             .iter()
@@ -326,32 +368,32 @@ fn report_champion_history_renders_card_faces_when_loaded() {
         .set_report_section(ReportSection::ChampionHistory);
     let pixels = rattune_app::rattune_rune::Pixels::from_rgba(1, 1, vec![255, 255, 255, 255]);
     let generation = state.record().face_generation();
-    state
-        .record_mut()
-        .apply_faces(generation, vec![("a".to_string(), CardFace::Image(pixels))]);
+    state.record_mut().apply_faces(
+        generation,
+        vec![("musketeer".to_string(), CardFace::Image(pixels))],
+    );
     let mut runtime = runtime(state);
     runtime.frame(0.0);
     runtime.frame(1.0 / 60.0);
     let elements = runtime.elements();
-    let fire_count = elements
-        .iter()
-        .filter(|element| element.label.as_deref() == Some("火枪手"))
-        .count();
-    assert_eq!(
-        fire_count, 1,
-        "已加载卡面的随从只以图片呈现卡名，不再叠加文字占位"
+    assert!(
+        elements.iter().any(|element| {
+            element.role == "image" && element.label.as_deref() == Some("musketeer（火枪手）")
+        }),
+        "卡面图片应带英文原名与中文名作为无障碍名"
     );
     assert!(
-        elements
+        !elements
             .iter()
-            .any(|element| element.role == "image" && element.label.as_deref() == Some("火枪手")),
-        "卡面图片应带卡名作为无障碍名"
+            .any(|element| element.label.as_deref() == Some("火枪手")),
+        "已加载卡面的随从不再叠加纯中文占位"
     );
-    let scholar_count = elements
-        .iter()
-        .filter(|element| element.label.as_deref() == Some("学者"))
-        .count();
-    assert_eq!(scholar_count, 2, "尚未加载卡面的随从应回落为带卡名的占位");
+    assert!(
+        elements.iter().any(|element| {
+            element.role == "img" && element.label.as_deref() == Some("scholar（学者）")
+        }),
+        "尚未加载卡面的随从应回落为带卡名的占位"
+    );
 }
 
 #[test]

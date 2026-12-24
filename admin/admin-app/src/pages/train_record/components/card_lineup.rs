@@ -1,9 +1,9 @@
 //! 报告里的阵容展示：用卡面缩略图直接呈现「阵容组合」与「冠军历史」。
 
 use crate::rattune_rune::{Align, El, SurfaceFit, el};
-use crate::rattune_ui::layout::{hstack, vstack};
+use crate::rattune_ui::layout::{hstack, vstack, zstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
-use crate::rattune_ui::{RattuneTokens, container, feedback, layout};
+use crate::rattune_ui::{RattuneTokens, container, controls, feedback, layout};
 use serde_json::Value;
 
 use crate::AppState;
@@ -13,6 +13,12 @@ use super::super::data::CardFace;
 /// 卡面缩略图的展示尺寸；与数据层缩略图上限保持 2 倍关系。
 const CARD_W: f32 = 68.0;
 const CARD_H: f32 = 88.0;
+
+/// 卡牌槽位宽度：卡名带英文原名与中文翻译，比卡面略宽以保证可读。
+const TILE_W: f32 = 104.0;
+
+/// 攻/血 chip 距卡面边缘的内缩。
+const CHIP_INSET: f32 = 3.0;
 
 /// 阵容里的一张随从卡：卡面、身材与标记。
 struct CardView {
@@ -127,13 +133,15 @@ fn card_strip(state: &AppState, t: &RattuneTokens, cards: &[CardView]) -> El {
     )
 }
 
-/// 单张随从卡：卡面缩略图（缺卡面时显示卡名），下方是身材与星级/金色/关键词。
+/// 单张随从卡：卡面缩略图（缺卡面时显示卡名），左下攻击、右下生命为 chip，
+/// 卡下是「英文原名（中文名）」与星级/金色/关键词。
 fn card_tile(state: &AppState, t: &RattuneTokens, card: &CardView) -> El {
     let border = if card.golden {
         t.color.accent
     } else {
         t.color.border
     };
+    let display = display_name(&card.card_id, &card.name);
     let thumb = match state.record().face(&card.card_id) {
         Some(CardFace::Image(pixels)) => el()
             .w(CARD_W)
@@ -143,7 +151,7 @@ fn card_tile(state: &AppState, t: &RattuneTokens, card: &CardView) -> El {
             .border(1.0, border)
             .pixels_fit(pixels, SurfaceFit::Fill)
             .role("image")
-            .label(card.name.clone()),
+            .label(display.clone()),
         _ => vstack()
             .w(CARD_W)
             .h(CARD_H)
@@ -152,7 +160,7 @@ fn card_tile(state: &AppState, t: &RattuneTokens, card: &CardView) -> El {
             .fill(t.color.surface)
             .border(1.0, border)
             .role("img")
-            .label(card.name.clone())
+            .label(display.clone())
             .child(
                 typography::text(card.name.clone())
                     .font(t.text.caption)
@@ -163,23 +171,59 @@ fn card_tile(state: &AppState, t: &RattuneTokens, card: &CardView) -> El {
                     .a11y_hidden(),
             ),
     };
-    let mut meta = vstack().w(CARD_W).gap(t.space.xs).child(
-        typography::text(format!("{}/{}", card.attack, card.health))
-            .font(t.text.caption)
-            .color(t.color.text)
-            .a11y_hidden(),
-    );
+    let face = zstack()
+        .w(CARD_W)
+        .h(CARD_H)
+        .child(thumb)
+        .child(
+            controls::badge(card.attack.to_string())
+                .pin(Some(CHIP_INSET), None, None, Some(CHIP_INSET))
+                .label(format!("攻击 {}", card.attack)),
+        )
+        .child(
+            controls::badge(card.health.to_string())
+                .pin(None, None, Some(CHIP_INSET), Some(CHIP_INSET))
+                .label(format!("生命 {}", card.health)),
+        );
+    let mut tile = vstack()
+        .w(TILE_W)
+        .items_center()
+        .gap(t.space.xs)
+        .child(face)
+        .child(
+            typography::text(display)
+                .font(t.text.caption)
+                .color(t.color.text)
+                .max_lines(3)
+                .wrap_anywhere()
+                .align(Align::Center)
+                .a11y_hidden(),
+        );
     if !card.tags.is_empty() {
-        meta = meta.child(
+        tile = tile.child(
             typography::text(card.tags.join(" · "))
                 .font(t.text.caption)
                 .color(t.color.muted)
                 .max_lines(2)
                 .wrap_anywhere()
+                .align(Align::Center)
                 .a11y_hidden(),
         );
     }
-    vstack().gap(t.space.xs).child(thumb).child(meta)
+    tile
+}
+
+/// 卡牌展示名：英文原名后附中文翻译，缺翻译时只保留原名。
+fn display_name(card_id: &str, name: &str) -> String {
+    let id = card_id.trim();
+    let name = name.trim();
+    if id.is_empty() {
+        return name.to_string();
+    }
+    if name.is_empty() || name == id {
+        return id.to_string();
+    }
+    format!("{id}（{name}）")
 }
 
 /// 最强棋盘组合行数据。
@@ -334,6 +378,14 @@ fn number_text(value: &Value) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn display_name_pairs_english_id_with_chinese_name() {
+        assert_eq!(display_name("musketeer", "火枪手"), "musketeer（火枪手）");
+        assert_eq!(display_name("musketeer", ""), "musketeer");
+        assert_eq!(display_name("musketeer", "musketeer"), "musketeer");
+        assert_eq!(display_name("", "火枪手"), "火枪手");
+    }
 
     #[test]
     fn combo_rows_keep_cards_and_metrics() {
