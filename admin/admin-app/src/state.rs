@@ -8,6 +8,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use crate::rattune_rune::{TextEdit, Tx};
+use crate::rattune_ui::theme::RattunePreset;
 use rattune_app::{RattunePage, RattunePlatform, RattunePreferenceSpec, RattuneTabPage};
 
 use crate::api;
@@ -19,12 +20,22 @@ use crate::pages::train_record::data::{RecordData, RunTab};
 pub const SERVER_PREFERENCE: &str = "server";
 /// 偏好键：保存的访问令牌。
 pub const TOKEN_PREFERENCE: &str = "token";
+/// 偏好键：主题预设（`RattunePreset` 的 snake_case 名）。
+pub const THEME_PREFERENCE: &str = "theme";
+/// 偏好键：界面外观（`system` / `light` / `dark`）。
+pub const APPEARANCE_PREFERENCE: &str = "appearance";
 
-/// 本机偏好里声明过的连接设置；地址缺省为空串，启动时回落到默认地址。
+/// 本机偏好里声明过的连接与界面设置；地址缺省为空串，启动时回落到默认地址。
 pub fn preference_specs() -> Vec<RattunePreferenceSpec> {
     vec![
         RattunePreferenceSpec::new(SERVER_PREFERENCE, "", "saved admin server address"),
         RattunePreferenceSpec::new(TOKEN_PREFERENCE, "", "saved admin access token"),
+        RattunePreferenceSpec::new(THEME_PREFERENCE, "graphite", "saved admin theme preset"),
+        RattunePreferenceSpec::new(
+            APPEARANCE_PREFERENCE,
+            "system",
+            "saved admin appearance mode",
+        ),
     ]
 }
 
@@ -124,6 +135,43 @@ impl Appearance {
             Self::Dark => true,
         }
     }
+
+    /// 偏好里的取值。
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+
+    /// 从偏好恢复；未知取值回落到跟随系统。
+    #[must_use]
+    pub fn from_key(key: &str) -> Self {
+        match key.trim() {
+            "light" => Self::Light,
+            "dark" => Self::Dark,
+            _ => Self::System,
+        }
+    }
+}
+
+/// 主题预设的偏好键名；预设的 snake_case 名。
+pub fn preset_key(preset: RattunePreset) -> String {
+    serde_json::to_value(preset)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// 从偏好恢复主题预设；未知取值回落到默认预设。
+pub fn preset_from_key(key: &str) -> RattunePreset {
+    let key = key.trim();
+    RattunePreset::ALL
+        .into_iter()
+        .find(|preset| preset_key(*preset) == key)
+        .unwrap_or(RattunePreset::DEFAULT)
 }
 
 /// 续跑模式，与服务端 `resume_mode` 取值一致；启动表单与记录页共用。
@@ -168,6 +216,8 @@ pub enum AppAction {
     Restart,
     /// 切换界面外观。
     SetAppearance(Appearance),
+    /// 切换主题预设。
+    SetTheme(RattunePreset),
     /// 切换本机自动拉起。
     SetAutoLaunch(bool),
 }
@@ -184,8 +234,10 @@ pub struct AppState {
     pub(crate) updates_rx: Receiver<StateUpdate>,
     /// 在途后台任务数；大于零时继续请求下一帧。
     pub(crate) pending: AtomicU32,
-    /// 界面外观；三档，默认跟随系统，不持久化。
+    /// 界面外观；三档，默认跟随系统，切换后写入偏好。
     appearance: Appearance,
+    /// 主题预设；默认石墨，切换后写入偏好。
+    theme: RattunePreset,
     /// 服务端地址与访问令牌（编辑草稿）。
     server: TextEdit,
     token: TextEdit,
@@ -226,6 +278,7 @@ impl Default for AppState {
             updates_rx,
             pending: AtomicU32::new(0),
             appearance: Appearance::System,
+            theme: RattunePreset::DEFAULT,
             server: TextEdit::new(api::DEFAULT_BASE),
             token: TextEdit::new(""),
             saved_server: api::DEFAULT_BASE.to_string(),
@@ -289,6 +342,10 @@ impl AppState {
         self.appearance
     }
 
+    pub fn theme(&self) -> RattunePreset {
+        self.theme
+    }
+
     pub fn auto_launch(&self) -> bool {
         self.auto_launch
     }
@@ -304,7 +361,8 @@ impl AppState {
     }
 
     /// 从偏好恢复草稿与已保存值；空地址回落到默认地址。
-    pub fn apply_preferences(&mut self, server: &str, token: &str) {
+    /// 主题与外观单独恢复，未知取值回落到默认。
+    pub fn apply_preferences(&mut self, server: &str, token: &str, theme: &str, appearance: &str) {
         let server = if server.trim().is_empty() {
             api::DEFAULT_BASE.to_string()
         } else {
@@ -314,6 +372,8 @@ impl AppState {
         self.token = TextEdit::new(token.trim());
         self.saved_server = server;
         self.saved_token = token.trim().to_string();
+        self.theme = preset_from_key(theme);
+        self.appearance = Appearance::from_key(appearance);
     }
 
     /// 把当前草稿记为已保存值；写入偏好与重连由设置页数据层完成。
@@ -462,6 +522,7 @@ impl AppState {
             AppAction::Connect => self.connect(),
             AppAction::Restart => self.restart(),
             AppAction::SetAppearance(appearance) => self.set_appearance(appearance),
+            AppAction::SetTheme(theme) => self.theme = theme,
             AppAction::SetAutoLaunch(enabled) => self.auto_launch = enabled,
         }
     }
@@ -700,6 +761,18 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn theme_and_appearance_preferences_round_trip_with_fallback() {
+        let mut state = AppState::default();
+        state.apply_preferences("", "", "moon_white", "dark");
+        assert_eq!(state.theme(), RattunePreset::MoonWhite);
+        assert_eq!(state.appearance(), Appearance::Dark);
+        state.apply_preferences("", "", "unknown-theme", "weird");
+        assert_eq!(state.theme(), RattunePreset::DEFAULT);
+        assert_eq!(state.appearance(), Appearance::System);
+        assert_eq!(preset_key(RattunePreset::InkGold), "ink_gold");
+    }
 
     #[test]
     fn opening_a_run_carries_the_id_into_the_record_page() {

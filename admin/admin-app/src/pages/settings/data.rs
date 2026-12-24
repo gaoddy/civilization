@@ -6,6 +6,7 @@
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
+use crate::rattune_ui::theme::RattunePreset;
 use crate::state::{AppAction, Appearance};
 
 /// 设置页的 Action。
@@ -19,6 +20,8 @@ pub enum Action {
     Restart,
     /// 切换界面外观。
     SetAppearance(Appearance),
+    /// 切换主题预设。
+    SetTheme(RattunePreset),
     /// 切换本机自动拉起。
     SetAutoLaunch(bool),
 }
@@ -35,6 +38,11 @@ pub fn dispatch(host: &mut RattuneAppHost<AppState>, action: Action) {
         Action::SetAppearance(appearance) => {
             host.state
                 .dispatch_app(AppAction::SetAppearance(appearance));
+            let _ = host.persist();
+        }
+        Action::SetTheme(theme) => {
+            host.state.dispatch_app(AppAction::SetTheme(theme));
+            let _ = host.persist();
         }
         Action::SetAutoLaunch(enabled) => {
             host.state.dispatch_app(AppAction::SetAutoLaunch(enabled));

@@ -4,13 +4,14 @@ use crate::rattune_rune::El;
 use crate::rattune_ui::controls::{self, RattuneControlSize, RattuneTabStyle};
 use crate::rattune_ui::feedback::{self, RattuneTone};
 use crate::rattune_ui::layout::{hstack, vstack};
-use crate::rattune_ui::{RattuneTokens, container, layout};
+use crate::rattune_ui::theme::RattunePreset;
+use crate::rattune_ui::{RattuneTokens, container, layout, typography};
 use rattune_app::RattuneAppHost;
 
 use crate::AppState;
 use crate::components::page_header::page_header;
 use crate::components::shell::page_padding;
-use crate::state::Appearance;
+use crate::state::{Appearance, preset_key};
 
 use super::data::{Action, dispatch};
 
@@ -96,6 +97,17 @@ pub fn view(state: &AppState, t: &RattuneTokens) -> El {
         }))
         .child(feedback::section_title("外观"))
         .child(appearance_tabs(state, t))
+        .child(feedback::section_title("主题"))
+        .child(theme_picker(state, t))
+        .child(
+            typography::text(format!(
+                "当前主题：{} · {}",
+                state.theme().name(),
+                state.theme().summary()
+            ))
+            .font(t.text.caption)
+            .color(t.color.muted),
+        )
         .child(feedback::section_title("状态"))
         .child(feedback::status(
             state.status().to_string(),
@@ -155,6 +167,26 @@ fn actions(state: &AppState, t: &RattuneTokens) -> El {
         );
     }
     bar
+}
+
+/// 主题预设选择：二十套预设自动换行，选中即时生效并写入偏好。
+fn theme_picker(state: &AppState, t: &RattuneTokens) -> El {
+    hstack()
+        .w_full()
+        .flex_wrap()
+        .gap(t.space.sm)
+        .children(RattunePreset::ALL.into_iter().map(|preset| {
+            let selected = state.theme() == preset;
+            controls::chip(
+                preset.name(),
+                selected,
+                false,
+                move |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetTheme(preset));
+                },
+            )
+            .key(format!("theme-{}", preset_key(preset)))
+        }))
 }
 
 fn appearance_tabs(state: &AppState, t: &RattuneTokens) -> El {

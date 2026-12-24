@@ -80,23 +80,39 @@ impl RattuneApp for AppState {
                 .get(state::SERVER_PREFERENCE)
                 .unwrap_or_default(),
             preferences.get(state::TOKEN_PREFERENCE).unwrap_or_default(),
+            preferences.get(state::THEME_PREFERENCE).unwrap_or_default(),
+            preferences
+                .get(state::APPEARANCE_PREFERENCE)
+                .unwrap_or_default(),
         );
         state
     }
 
-    /// 连接设置只在设置页点「保存」时更新；退出与后台只写已保存值。
+    /// 连接设置只在设置页点「保存」时更新；外观与主题在切换时立即写入偏好。
     fn persist(&self, preferences: &mut RattunePreferences) {
         let _ = preferences.set(state::SERVER_PREFERENCE, self.saved_server());
         let _ = preferences.set(state::TOKEN_PREFERENCE, self.saved_token());
+        let _ = preferences.set(state::THEME_PREFERENCE, state::preset_key(self.theme()));
+        let _ = preferences.set(state::APPEARANCE_PREFERENCE, self.appearance().key());
     }
 
     fn view(host: &RattuneAppHost<Self>, cx: &mut Cx<RattuneAppHost<Self>>) -> El {
         view(host, cx)
     }
 
-    /// 界面外观由设置页选择，令牌按当前明暗取用。
+    /// 界面外观与主题预设由设置页选择，令牌与样式表按当前主题和明暗装配。
+    fn stylesheet(&self, system_dark: bool) -> rattune_ui::RattuneStylesheet {
+        rattune_ui::RattuneStylesheet::from_theme(
+            self.theme().theme(),
+            self.appearance().resolve(system_dark),
+        )
+    }
+
     fn tokens(&self, system_dark: bool) -> Option<RattuneTokens> {
-        Some(RattuneTokens::new(self.appearance().resolve(system_dark)))
+        Some(RattuneTokens::from_theme(
+            self.theme().theme(),
+            self.appearance().resolve(system_dark),
+        ))
     }
 
     /// 导航交给模块 Tab 页面：返回与边缘返回都走当前模块的页面栈。

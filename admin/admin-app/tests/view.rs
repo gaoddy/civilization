@@ -756,6 +756,45 @@ fn appearance_tabs_switch_the_palette() {
 }
 
 #[test]
+fn theme_picker_switches_between_rattune_presets() {
+    let mut state = AppState::default();
+    state.dispatch_app(AppAction::SwitchModule(Module::Settings));
+    let mut runtime = runtime(state);
+    runtime.frame(0.0);
+    // 二十套预设都出现在设置页，默认选中石墨。
+    let theme_chips = runtime
+        .elements()
+        .into_iter()
+        .filter(|element| {
+            element
+                .key
+                .as_deref()
+                .is_some_and(|key| key.starts_with("theme-"))
+        })
+        .count();
+    assert_eq!(theme_chips, 20, "设置页应展示全部二十套预设主题");
+    assert!(
+        runtime.find("theme-graphite").is_some(),
+        "默认主题石墨应有入口"
+    );
+    runtime.click("theme-moon_white");
+    runtime.frame(1.0 / 60.0);
+    assert_eq!(
+        runtime.state.state.theme(),
+        rattune_app::rattune_ui::theme::RattunePreset::MoonWhite
+    );
+    let labels: Vec<String> = runtime
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.label)
+        .collect();
+    assert!(
+        labels.iter().any(|label| label.contains("当前主题：月白")),
+        "应显示当前主题与简介：{labels:#?}"
+    );
+}
+
+#[test]
 fn adaptive_navigation_uses_sidebar_on_wide_windows() {
     let mut runtime = runtime(AppState::default());
     assert!(
