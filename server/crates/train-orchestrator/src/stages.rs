@@ -18,10 +18,6 @@ pub enum StageAction {
     Run(Vec<String>),
     /// 教师演示：按分片循环多次调用。
     RunMany(Vec<Vec<String>>),
-    /// 行为克隆门槛：读汇总文件判定，不启动子进程。
-    BehaviorGate,
-    /// 报告：服务端生成 `report.md`。
-    Report,
 }
 
 /// 行为克隆门槛判定结果。
@@ -447,7 +443,7 @@ pub fn validate_selection(params: &RunParams) -> Result<(), String> {
         ("board-value", "board-pairs"),
         ("behavior-cloning", "teacher-demos"),
         ("behavior-cloning", "board-value"),
-        ("bc-gate", "behavior-cloning"),
+        ("recruit", "behavior-cloning"),
         ("recruit", "board-pairs"),
         ("recruit", "board-value"),
         ("full-game", "board-pairs"),
@@ -463,13 +459,6 @@ pub fn validate_selection(params: &RunParams) -> Result<(), String> {
                 crate::model::stage_name(input)
             ));
         }
-    }
-    if params.stage_selected("recruit") && !params.stage_selected("bc-gate") {
-        return Err(format!(
-            "阶段「{}」需要勾选「{}」决定初始化权重",
-            crate::model::stage_name("recruit"),
-            crate::model::stage_name("bc-gate")
-        ));
     }
     Ok(())
 }
@@ -920,17 +909,25 @@ pub fn stage_progress(
         })
 }
 
-/// 读取行为克隆门槛选择；`stages/bc-gate.json` 的 `note` 记录选择。
+/// 读取行为克隆阶段收尾写入的门槛选择；`stages/behavior-cloning.json` 的 `gate` 记录选择。
 pub fn read_gate(paths: &HubPaths, meta: &RunMeta) -> Option<GateChoice> {
     let path = paths
         .run_dir(&meta.catalog_hash, &meta.run_id)
-        .join("stages/bc-gate.json");
+        .join("stages/behavior-cloning.json");
     let data = fs::read(path).ok()?;
     let value: Value = serde_json::from_slice(&data).ok()?;
-    match value.get("note")?.as_str()? {
+    match value.get("gate")?.as_str()? {
         "behavior-cloning" => Some(GateChoice::BehaviorCloning),
         "board-value" => Some(GateChoice::BoardValue),
         _ => None,
+    }
+}
+
+/// 门槛选择：优先取行为克隆阶段收尾记录的结果；行为克隆被复用跳过时按汇总现算。
+pub fn gate_choice(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, String> {
+    match read_gate(paths, meta) {
+        Some(choice) => Ok(choice),
+        None => evaluate_gate(paths, meta),
     }
 }
 
@@ -965,8 +962,7 @@ pub fn evaluate_gate(paths: &HubPaths, meta: &RunMeta) -> Result<GateChoice, Str
 
 /// 阶段内续训需要的进度与检查点；缺少时返回可读错误。
 ///
-/// 全部阶段都支持阶段内续训：有检查点的阶段检查文件是否存在，纯计算阶段
-/// （`bc-gate`、`report`）直接重算，教师演示以已完成分片作为断点。
+/// 全部阶段都支持阶段内续训：有检查点的阶段检查文件是否存在，教师演示以已完成分片作为断点。
 pub fn resume_ready(run_dir: &Path, key: &str) -> Result<(), String> {
     let stage_name = crate::model::stage_name(key);
     let missing = |detail: &str| -> Result<(), String> {
@@ -1025,7 +1021,6 @@ pub fn resume_ready(run_dir: &Path, key: &str) -> Result<(), String> {
                 "进度记录",
             )
         }
-        "bc-gate" | "report" => Ok(()),
         "recruit" => {
             require(
                 run_dir
@@ -1183,7 +1178,6 @@ pub fn stage_action(
             resume_flag(&mut args);
             Ok(StageAction::Run(args))
         }
-        "bc-gate" => Ok(StageAction::BehaviorGate),
         "recruit" => {
             let init = init.ok_or_else(|| "单座位构筑缺少初始化权重".to_string())?;
             let mut args = vec![
@@ -1341,7 +1335,6 @@ pub fn stage_action(
             resume_flag(&mut extra);
             Ok(StageAction::Run(with_args("eval", extra, &common)))
         }
-        "report" => Ok(StageAction::Report),
         other => Err(format!("未知阶段：{other}")),
     }
 }
@@ -1401,7 +1394,6 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
             }
         }
         "behavior-cloning" => remove(run_dir.join("behavior-cloning"))?,
-        "bc-gate" => remove_file(run_dir.join("stages/bc-gate.json"))?,
         "recruit" => remove(run_dir.join("recruit"))?,
         "full-game" => {
             remove(run_dir.join("full-game"))?;
@@ -1410,6 +1402,7 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
             remove_file(run_dir.join("full-game/eval.json"))?;
             remove_file(run_dir.join("full-game/eval-games.jsonl"))?;
             remove_file(run_dir.join("full-game/eval-progress.json"))?;
+            remove_file(run_dir.join("report.md"))?;
         }
         "snapshot-eval" => {
             remove_file(run_dir.join("full-game/snapshots/eval.json"))?;
@@ -1417,7 +1410,6 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
             remove_file(run_dir.join("full-game/snapshots/eval-progress.json"))?;
             remove(run_dir.join("full-game/best"))?;
         }
-        "report" => remove_file(run_dir.join("report.md"))?,
         _ => {}
     }
     Ok(())
@@ -1495,9 +1487,6 @@ mod tests {
                 .as_nanos()
         ));
         fs::create_dir_all(&dir).expect("创建目录");
-        // 纯计算阶段无需进度文件。
-        assert!(resume_ready(&dir, "bc-gate").is_ok());
-        assert!(resume_ready(&dir, "report").is_ok());
         // 缺进度时给出可读错误。
         for key in [
             "board-pairs",
@@ -1849,15 +1838,15 @@ mod tests {
     }
 
     #[test]
-    fn gate_reads_note() {
+    fn gate_reads_recorded_choice() {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = meta();
         let stages = paths.run_dir(&meta.catalog_hash, "run-1").join("stages");
         fs::create_dir_all(&stages).unwrap();
         fs::write(
-            stages.join("bc-gate.json"),
-            br#"{"schema":1,"stage":"bc-gate","status":"done","note":"board-value"}"#,
+            stages.join("behavior-cloning.json"),
+            br#"{"schema":1,"stage":"behavior-cloning","status":"done","gate":"board-value"}"#,
         )
         .unwrap();
         assert_eq!(read_gate(&paths, &meta), Some(GateChoice::BoardValue));
@@ -2263,9 +2252,9 @@ mod tests {
 
     #[test]
     fn selection_allows_stages_without_dependencies() {
-        validate_selection(&selection(&["board-pairs", "teacher-demos", "report"]))
+        validate_selection(&selection(&["board-pairs", "teacher-demos"]))
             .expect("无依赖阶段可单独执行");
-        validate_selection(&selection(&["report"])).expect("报告可单独执行");
+        validate_selection(&selection(&["board-pairs"])).expect("棋盘对可单独执行");
     }
 
     #[test]
@@ -2282,7 +2271,7 @@ mod tests {
 
     #[test]
     fn selection_rejects_execute_with_reuse_source() {
-        let mut params = selection(&["board-pairs", "report"]);
+        let mut params = selection(&["board-pairs", "teacher-demos"]);
         params.reuse.board_pairs = Some("/old/run".to_string());
         let error = validate_selection(&params).expect_err("执行与复用互斥");
         assert!(error.contains("棋盘对"), "{error}");
@@ -2302,12 +2291,10 @@ mod tests {
             "board-pairs",
             "board-value",
             "teacher-demos",
-            "behavior-cloning",
             "recruit",
-            "report",
         ]))
-        .expect_err("单座位构筑缺门槛");
-        assert!(error.contains("行为克隆门槛"), "{error}");
+        .expect_err("单座位构筑缺行为克隆");
+        assert!(error.contains("行为克隆"), "{error}");
 
         let error = validate_selection(&selection(&["board-value"])).expect_err("棋盘估值缺棋盘对");
         assert!(error.contains("棋盘对"), "{error}");
@@ -2319,12 +2306,10 @@ mod tests {
             "board-value",
             "teacher-demos",
             "behavior-cloning",
-            "bc-gate",
             "recruit",
             "full-game",
             "snapshot-eval",
             "eval",
-            "report",
         ]);
         params.reuse.board_pairs = Some("/old/run".to_string());
         validate_selection(&params).expect("复用棋盘对可满足下游输入");

@@ -485,17 +485,17 @@ pub struct RunMeta {
 }
 
 /// 阶段列表的顺序与 key 固定；key 同时是 `stages/<key>.json` 的文件名。
-pub const STAGE_KEYS: [&str; 10] = [
+///
+/// 行为克隆门槛折进行为克隆阶段收尾，报告折进评测阶段收尾，不单列阶段。
+pub const STAGE_KEYS: [&str; 8] = [
     "board-pairs",
     "board-value",
     "teacher-demos",
     "behavior-cloning",
-    "bc-gate",
     "recruit",
     "full-game",
     "snapshot-eval",
     "eval",
-    "report",
 ];
 
 /// 阶段中文名，用于客户端与报告展示。
@@ -505,12 +505,10 @@ pub fn stage_name(key: &str) -> &'static str {
         "board-value" => "棋盘估值",
         "teacher-demos" => "教师演示",
         "behavior-cloning" => "行为克隆",
-        "bc-gate" => "行为克隆门槛",
         "recruit" => "单座位构筑",
         "full-game" => "八人完整对局",
         "eval" => "最终评测",
         "snapshot-eval" => "快照评选",
-        "report" => "报告",
         _ => "未知阶段",
     }
 }
@@ -562,6 +560,9 @@ pub struct StageState {
     pub exit_code: Option<i32>,
     pub artifacts: ArtifactCheck,
     pub note: Option<String>,
+    /// 行为克隆阶段收尾写入的门槛判定：`behavior-cloning` 或 `board-value`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate: Option<String>,
     /// 阶段运行中的实时进度；由详情接口从日志或分片文件即时计算，不落盘。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<StageProgress>,
@@ -582,6 +583,7 @@ impl StageState {
                 missing: Vec::new(),
             },
             note: None,
+            gate: None,
             progress: None,
         }
     }

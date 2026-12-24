@@ -244,7 +244,7 @@ pub fn save_stage(
     write_json_atomic(&path, state)
 }
 
-/// 判断该阶段产物是否齐全；`bc-gate` 只看自己的状态文件。
+/// 判断该阶段产物是否齐全。
 pub fn check_artifacts(
     paths: &HubPaths,
     catalog_hash: &str,
@@ -290,9 +290,6 @@ pub fn check_artifacts(
             require("behavior-cloning/behavior-cloning.json");
             require("behavior-cloning/deploy.safetensors");
         }
-        "bc-gate" => {
-            require("stages/bc-gate.json");
-        }
         "recruit" => {
             require("recruit/eval.json");
             require("recruit/deploy.safetensors");
@@ -308,9 +305,6 @@ pub fn check_artifacts(
         "snapshot-eval" => {
             require("full-game/snapshots/eval.json");
             require("full-game/best/deploy.safetensors");
-        }
-        "report" => {
-            require("report.md");
         }
         _ => missing.push(format!("未知阶段：{stage}")),
     }

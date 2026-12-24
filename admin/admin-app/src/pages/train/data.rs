@@ -183,7 +183,7 @@ impl StageOption {
     }
 }
 
-pub const STAGE_OPTIONS: [StageOption; 10] = [
+pub const STAGE_OPTIONS: [StageOption; 8] = [
     StageOption {
         key: "board-pairs",
         label: "棋盘对",
@@ -201,10 +201,6 @@ pub const STAGE_OPTIONS: [StageOption; 10] = [
         label: "行为克隆",
     },
     StageOption {
-        key: "bc-gate",
-        label: "行为克隆门槛",
-    },
-    StageOption {
         key: "recruit",
         label: "单座位构筑",
     },
@@ -219,10 +215,6 @@ pub const STAGE_OPTIONS: [StageOption; 10] = [
     StageOption {
         key: "eval",
         label: "最终评测",
-    },
-    StageOption {
-        key: "report",
-        label: "报告",
     },
 ];
 
@@ -511,8 +503,8 @@ pub struct Form {
     reward_shape: RewardShapeMode,
     /// 单座位构筑英雄抽样口径。
     hero_mode: HeroMode,
-    /// 十个阶段是否执行；默认全选。
-    stages: [bool; 10],
+    /// 八个阶段是否执行；默认全选。
+    stages: [bool; 8],
     /// 按阶段复用已有 run 的产物；只对未启用阶段生效。
     reuse: [ReuseField; 6],
     /// 是否显示行级参数说明；默认收起，只在卡片说明之外按需展开。
@@ -548,7 +540,7 @@ impl Default for Form {
             shaping: ShapingMode::DEFAULT.to_vec(),
             reward_shape: RewardShapeMode::Binary,
             hero_mode: HeroMode::Uniform,
-            stages: [true; 10],
+            stages: [true; 8],
             reuse: std::array::from_fn(|_| ReuseField::default()),
             help_open: false,
         }
@@ -1087,9 +1079,9 @@ mod tests {
         );
         assert_eq!(body["build_guide"], DEFAULT_BUILD_GUIDE);
         assert_eq!(body["reuse"], serde_json::json!({}));
-        assert_eq!(body["stages"].as_array().map(Vec::len), Some(10));
+        assert_eq!(body["stages"].as_array().map(Vec::len), Some(8));
         assert_eq!(body["stages"][0], "board-pairs");
-        assert_eq!(body["stages"][9], "report");
+        assert_eq!(body["stages"][7], "eval");
     }
 
     #[test]
@@ -1145,10 +1137,10 @@ mod tests {
     #[test]
     fn form_body_sends_selected_stages_only() {
         let mut train = train();
-        train.set_stages(vec![0, 2, 8, 9]);
+        train.set_stages(vec![0, 2, 7]);
         assert_eq!(
             train.form_body()["stages"],
-            serde_json::json!(["board-pairs", "teacher-demos", "eval", "report"])
+            serde_json::json!(["board-pairs", "teacher-demos", "eval"])
         );
     }
 

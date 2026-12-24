@@ -22,12 +22,10 @@ pub fn stage_label(key: &str) -> String {
         "board-value" => "棋盘估值",
         "teacher-demos" => "教师演示",
         "behavior-cloning" => "行为克隆",
-        "bc-gate" => "行为克隆门槛",
         "recruit" => "单座位构筑",
         "full-game" => "八人完整对局",
         "eval" => "最终评测",
         "snapshot-eval" => "快照评选",
-        "report" => "报告",
         other => other,
     }
     .to_string()
@@ -39,13 +37,13 @@ pub fn stage_description(key: &str) -> &'static str {
         "board-pairs" => "启发式自对弈生成棋盘局面强弱样本对，供棋盘估值网络训练。",
         "board-value" => "用棋盘对样本训练棋盘估值网络，并输出校准指标。",
         "teacher-demos" => "启发式教师完整对局，导出决策演示数据并分片写成 demos-*.bin。",
-        "behavior-cloning" => "用教师演示做监督学习，为策略网络提供热启动权重。",
-        "bc-gate" => "校验行为克隆指标，决定使用行为克隆权重还是退回棋盘估值权重。",
+        "behavior-cloning" => {
+            "用教师演示做监督学习，为策略网络提供热启动权重；收尾按指标判定是否采用行为克隆权重。"
+        }
         "recruit" => "单座位招募与构筑环境的 PPO 训练，学习构筑期决策。",
         "full-game" => "八人自博弈 PPO 混训，训练最终对局策略。",
         "snapshot-eval" => "用启发式评测全部中途快照与训练终点，选出最佳检查点。",
-        "eval" => "对最佳检查点做多种子验收评测，报告名次优势与置信区间。",
-        "report" => "汇总训练与评测指标，生成 report.md。",
+        "eval" => "对最佳检查点做多种子验收评测，报告名次优势与置信区间，并生成 report.md。",
         _ => "",
     }
 }

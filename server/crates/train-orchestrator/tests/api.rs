@@ -156,7 +156,7 @@ async fn stage_selection_skips_unselected_stages() {
     let hub = hub_for(&fixture);
     let mut selected = params();
     selected.stages = Some(
-        ["board-pairs", "teacher-demos", "report"]
+        ["board-pairs", "teacher-demos"]
             .into_iter()
             .map(str::to_string)
             .collect(),
@@ -169,10 +169,8 @@ async fn stage_selection_skips_unselected_stages() {
     for (key, want) in [
         ("board-pairs", StageStatus::Done),
         ("teacher-demos", StageStatus::Done),
-        ("report", StageStatus::Done),
         ("board-value", StageStatus::Skipped),
         ("behavior-cloning", StageStatus::Skipped),
-        ("bc-gate", StageStatus::Skipped),
         ("recruit", StageStatus::Skipped),
         ("full-game", StageStatus::Skipped),
         ("snapshot-eval", StageStatus::Skipped),
@@ -363,7 +361,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     reused.reuse.behavior_cloning = Some(source.display().to_string());
     reused.reuse.recruit = Some(source.display().to_string());
     reused.stages = Some(
-        ["bc-gate", "full-game", "snapshot-eval", "eval", "report"]
+        ["full-game", "snapshot-eval", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),
@@ -629,7 +627,7 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
     reused.reuse.behavior_cloning = Some(source.display().to_string());
     reused.reuse.recruit = Some(source.display().to_string());
     reused.stages = Some(
-        ["bc-gate", "full-game", "snapshot-eval", "eval", "report"]
+        ["full-game", "snapshot-eval", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),

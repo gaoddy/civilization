@@ -17,7 +17,7 @@ use crate::run_dir::{
     check_artifacts, current_branch, load_meta, load_stage, load_stages, meta_log_path, new_meta,
     now_string, save_meta, save_stage, summarize, validate_run_id,
 };
-use crate::stages::{self, GateChoice, StageAction};
+use crate::stages::{self, StageAction};
 
 /// 启动新 run；返回启动后的摘要。
 pub async fn start(
@@ -163,6 +163,7 @@ pub async fn resume(
         );
         state.status = initial.status;
         state.note = initial.note;
+        state.gate = None;
         save_stage(&hub.paths, &catalog_hash, run_id, &state).map_err(HubError::Internal)?;
     }
     meta.restart_count = meta.restart_count.saturating_add(1);
@@ -639,6 +640,19 @@ async fn run_chain(
         if state.status != StageStatus::Done && state.status != StageStatus::Skipped {
             return;
         }
+        // 门槛判定在行为克隆收尾完成，报告在最终评测收尾生成。
+        if *key == "behavior-cloning"
+            && state.status == StageStatus::Done
+            && !record_gate(&hub, &catalog_hash, &run_id, &meta)
+        {
+            return;
+        }
+        if *key == "eval"
+            && state.status == StageStatus::Done
+            && !write_report(&hub, &catalog_hash, &run_id)
+        {
+            return;
+        }
     }
 }
 
@@ -654,14 +668,6 @@ async fn run_stage(
     key: &str,
     resume: bool,
 ) {
-    if key == "bc-gate" {
-        run_gate(hub, catalog_hash, run_id, key);
-        return;
-    }
-    if key == "report" {
-        run_report(hub, catalog_hash, run_id, key);
-        return;
-    }
     if key == "snapshot-eval" && !has_snapshot_checkpoint(&hub.paths, catalog_hash, run_id) {
         skip_stage(
             hub,
@@ -694,9 +700,14 @@ async fn run_stage(
         }
     }
     let init = if key == "recruit" {
-        let choice = stages::read_gate(&hub.paths, meta).unwrap_or(GateChoice::BoardValue);
-        match stages::gate_init_path(&hub.paths, meta, choice) {
-            Ok(path) => Some(path),
+        match stages::gate_choice(&hub.paths, meta) {
+            Ok(choice) => match stages::gate_init_path(&hub.paths, meta, choice) {
+                Ok(path) => Some(path),
+                Err(message) => {
+                    fail_stage(hub, catalog_hash, run_id, key, None, message);
+                    return;
+                }
+            },
             Err(message) => {
                 fail_stage(hub, catalog_hash, run_id, key, None, message);
                 return;
@@ -744,8 +755,6 @@ async fn run_stage(
                 }
             }
         }
-        StageAction::BehaviorGate => run_gate(hub, catalog_hash, run_id, key),
-        StageAction::Report => run_report(hub, catalog_hash, run_id, key),
     }
 }
 
@@ -757,55 +766,35 @@ fn stage_command_output_exists(args: &[String]) -> bool {
     })
 }
 
-fn run_gate(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str) {
-    let Some(meta) = load_meta(&hub.paths, catalog_hash, run_id) else {
-        return;
-    };
-    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
-    state.status = StageStatus::Running;
-    state.attempt = state.attempt.saturating_add(1);
-    state.started_at = Some(now_string());
-    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
-    match stages::evaluate_gate(&hub.paths, &meta) {
+fn record_gate(hub: &Hub, catalog_hash: &str, run_id: &str, meta: &RunMeta) -> bool {
+    let mut state = load_stage(&hub.paths, catalog_hash, run_id, "behavior-cloning");
+    match stages::evaluate_gate(&hub.paths, meta) {
         Ok(choice) => {
-            state.status = StageStatus::Done;
-            state.ended_at = Some(now_string());
-            state.exit_code = Some(0);
-            state.note = Some(choice.as_str().to_string());
-            state.artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
+            state.gate = Some(choice.as_str().to_string());
             let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
+            true
         }
         Err(message) => {
             state.status = StageStatus::Failed;
             state.ended_at = Some(now_string());
             state.note = Some(message);
             let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
+            false
         }
     }
 }
 
-fn run_report(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str) {
-    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
-    state.status = StageStatus::Running;
-    state.attempt = state.attempt.saturating_add(1);
-    state.started_at = Some(now_string());
-    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
-    // 报告内容包含报告阶段自身的状态：先落终态再生成，否则读到 Running
-    // 且进程已退出，整份报告会被判成 Failed。
-    state.status = StageStatus::Done;
-    state.ended_at = Some(now_string());
-    state.exit_code = Some(0);
-    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
+fn write_report(hub: &Hub, catalog_hash: &str, run_id: &str) -> bool {
     match crate::report::write_markdown(&hub.paths, catalog_hash, run_id) {
-        Ok(()) => {}
+        Ok(()) => true,
         Err(error) => {
+            let mut state = load_stage(&hub.paths, catalog_hash, run_id, "eval");
             state.status = StageStatus::Failed;
-            state.exit_code = None;
             state.note = Some(error.message().to_string());
+            let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
+            false
         }
     }
-    state.artifacts = check_artifacts(&hub.paths, catalog_hash, run_id, key);
-    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
 }
 
 /// 运行一次 `ai-train`；`finalize` 为 true 时在退出后校验产物并写终态。
@@ -1031,7 +1020,7 @@ mod tests {
         ))
     }
 
-    /// 造一个 run：前 6 个阶段标记跳过，停在 `full-game`（failed）。
+    /// 造一个 run：前 5 个阶段标记跳过，停在 `full-game`（failed）。
     fn fixture(tag: &str, mode: ResumeMode) -> (HubPaths, RunMeta) {
         let paths = HubPaths::new(unique_root(tag));
         let run_id = "run-1".to_string();
@@ -1043,9 +1032,9 @@ mod tests {
         save_meta(&paths, &meta);
         for (index, key) in STAGE_KEYS.iter().enumerate() {
             let mut state = StageState::pending(key);
-            state.status = if index < 6 {
+            state.status = if index < 5 {
                 StageStatus::Skipped
-            } else if index == 6 {
+            } else if index == 5 {
                 StageStatus::Failed
             } else {
                 StageStatus::Pending
@@ -1160,35 +1149,33 @@ mod tests {
     }
 
     #[test]
-    fn report_stage_writes_completed_status() {
+    fn eval_stage_writes_report_after_completion() {
         let paths = HubPaths::new(unique_root("report"));
         let run_id = "run-1".to_string();
         let meta = new_meta(&paths, &run_id, RunParams::default());
         save_meta(&paths, &meta);
-        // 报告前的阶段全部完成，报告阶段待执行（进程已退出，PID 为 0）。
-        for (index, key) in STAGE_KEYS.iter().enumerate() {
+        // 全部阶段已完成（进程已退出，PID 为 0）；报告在最终评测收尾生成。
+        for key in STAGE_KEYS {
             let mut state = StageState::pending(key);
-            if index + 1 < STAGE_KEYS.len() {
-                state.status = StageStatus::Done;
-                state.ended_at = Some("2026-12-14 10:00:00".to_string());
-                state.exit_code = Some(0);
-            }
+            state.status = StageStatus::Done;
+            state.ended_at = Some("2026-12-14 10:00:00".to_string());
+            state.exit_code = Some(0);
             save_stage(&paths, &meta.catalog_hash, &run_id, &state).expect("写入阶段");
         }
         let hub = Hub::new(paths.clone(), "token".to_string());
 
-        run_report(&hub, &meta.catalog_hash, &run_id, "report");
+        assert!(write_report(&hub, &meta.catalog_hash, &run_id));
 
         let markdown =
             std::fs::read_to_string(paths.run_dir(&meta.catalog_hash, &run_id).join("report.md"))
                 .expect("生成报告");
         assert!(
-            markdown.contains("- 状态：Completed，进度 10/10"),
+            markdown.contains("- 状态：Completed，进度 8/8"),
             "报告头部应反映终态：{markdown}"
         );
         assert!(
-            markdown.contains("| 报告 | Done |"),
-            "报告阶段应为已完成：{markdown}"
+            markdown.contains("| 最终评测 | Done |"),
+            "评测阶段应为已完成：{markdown}"
         );
     }
 
