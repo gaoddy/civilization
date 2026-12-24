@@ -12,6 +12,8 @@ use crate::{api, commands};
 
 /// 启动训练底部抽屉的宿主层；宿主挂在应用外壳上，未打开时没有内容。
 pub const START_SHEET: OverlayTarget = OverlayTarget::new("train-start-sheet");
+/// 实验组启动抽屉的宿主层。
+pub const EXPERIMENT_SHEET: OverlayTarget = OverlayTarget::new("train-experiment-sheet");
 
 /// 启动表单的参数预设。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -475,6 +477,196 @@ impl Param {
     }
 }
 
+/// 实验臂表单行：标签与覆盖参数（留空继承公共参数）。
+pub struct ExperimentArmForm {
+    label: TextEdit,
+    shaping: TextEdit,
+    kl_coef: TextEdit,
+    full_game_episodes: TextEdit,
+}
+
+impl ExperimentArmForm {
+    pub fn label(&self) -> &TextEdit {
+        &self.label
+    }
+
+    pub fn label_mut(&mut self) -> &mut TextEdit {
+        &mut self.label
+    }
+
+    pub fn shaping(&self) -> &TextEdit {
+        &self.shaping
+    }
+
+    pub fn shaping_mut(&mut self) -> &mut TextEdit {
+        &mut self.shaping
+    }
+
+    pub fn kl_coef(&self) -> &TextEdit {
+        &self.kl_coef
+    }
+
+    pub fn kl_coef_mut(&mut self) -> &mut TextEdit {
+        &mut self.kl_coef
+    }
+
+    pub fn full_game_episodes(&self) -> &TextEdit {
+        &self.full_game_episodes
+    }
+
+    pub fn full_game_episodes_mut(&mut self) -> &mut TextEdit {
+        &mut self.full_game_episodes
+    }
+}
+
+/// 实验组表单：公共参数与各臂覆盖行。
+pub struct ExperimentForm {
+    group_id: TextEdit,
+    shaping: TextEdit,
+    full_game_episodes: TextEdit,
+    seeds: TextEdit,
+    kl_coef: TextEdit,
+    arms: Vec<ExperimentArmForm>,
+}
+
+impl ExperimentForm {
+    pub fn group_id(&self) -> &TextEdit {
+        &self.group_id
+    }
+
+    pub fn group_id_mut(&mut self) -> &mut TextEdit {
+        &mut self.group_id
+    }
+
+    pub fn shaping(&self) -> &TextEdit {
+        &self.shaping
+    }
+
+    pub fn shaping_mut(&mut self) -> &mut TextEdit {
+        &mut self.shaping
+    }
+
+    pub fn full_game_episodes(&self) -> &TextEdit {
+        &self.full_game_episodes
+    }
+
+    pub fn full_game_episodes_mut(&mut self) -> &mut TextEdit {
+        &mut self.full_game_episodes
+    }
+
+    pub fn seeds(&self) -> &TextEdit {
+        &self.seeds
+    }
+
+    pub fn seeds_mut(&mut self) -> &mut TextEdit {
+        &mut self.seeds
+    }
+
+    pub fn kl_coef(&self) -> &TextEdit {
+        &self.kl_coef
+    }
+
+    pub fn kl_coef_mut(&mut self) -> &mut TextEdit {
+        &mut self.kl_coef
+    }
+
+    pub fn arms(&self) -> &[ExperimentArmForm] {
+        &self.arms
+    }
+
+    pub fn arm(&self, index: usize) -> &ExperimentArmForm {
+        &self.arms[index]
+    }
+
+    pub fn arm_mut(&mut self, index: usize) -> &mut ExperimentArmForm {
+        &mut self.arms[index]
+    }
+}
+
+impl Default for ExperimentForm {
+    fn default() -> Self {
+        Self {
+            group_id: TextEdit::new(""),
+            shaping: TextEdit::new("enhanced,rule"),
+            full_game_episodes: TextEdit::new("600"),
+            seeds: TextEdit::new("2000"),
+            kl_coef: TextEdit::new("0.03"),
+            arms: vec![
+                ExperimentArmForm::new("baseline"),
+                ExperimentArmForm::new("variant"),
+            ],
+        }
+    }
+}
+
+impl ExperimentArmForm {
+    fn new(label: &str) -> Self {
+        Self {
+            label: TextEdit::new(label),
+            shaping: TextEdit::new(""),
+            kl_coef: TextEdit::new(""),
+            full_game_episodes: TextEdit::new(""),
+        }
+    }
+}
+
+/// 把逗号分隔的势函数文本拆成数组；空串返回 `None`（不覆盖）。
+fn shaping_tokens(text: &str) -> Option<Vec<String>> {
+    let tokens: Vec<String> = text
+        .split(',')
+        .map(str::trim)
+        .filter(|token| !token.is_empty())
+        .map(str::to_string)
+        .collect();
+    (!tokens.is_empty()).then_some(tokens)
+}
+
+/// 实验组对比表的排序：按优势降序，缺失优势排最后。
+pub fn experiment_arms_sorted(group: &Value) -> Vec<&Value> {
+    let mut arms: Vec<&Value> = group
+        .get("arms")
+        .and_then(Value::as_array)
+        .map(|arms| arms.iter().collect())
+        .unwrap_or_default();
+    arms.sort_by(|left, right| {
+        let advantage = |arm: &&Value| {
+            arm.get("advantage")
+                .and_then(Value::as_f64)
+                .unwrap_or(f64::NEG_INFINITY)
+        };
+        advantage(right)
+            .partial_cmp(&advantage(left))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    arms
+}
+
+/// 验收门槛：启发式优势 ≥ +0.3 且 95% 置信区间不跨 0。
+pub fn arm_passes_gate(advantage: Option<f64>, ci: Option<f64>) -> bool {
+    matches!((advantage, ci), (Some(advantage), Some(ci)) if advantage >= 0.3 && advantage - ci > 0.0)
+}
+
+/// 实验臂覆盖参数摘要：`字段=值` 以 ` · ` 连接。
+pub fn overrides_summary(overrides: &Value) -> String {
+    let Some(object) = overrides.as_object() else {
+        return "-".to_string();
+    };
+    if object.is_empty() {
+        return "继承公共参数".to_string();
+    }
+    object
+        .iter()
+        .map(|(key, value)| {
+            let text = match value {
+                Value::String(text) => text.clone(),
+                other => other.to_string(),
+            };
+            format!("{key}={text}")
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
 /// 启动表单的字段；只在本页内使用，写操作经 `TrainData` 与 `Action`。
 pub struct Form {
     run_id: TextEdit,
@@ -666,8 +858,14 @@ pub struct TrainData {
     reuse_notice: String,
     /// 等待确认删除的基座归档名。
     archive_confirm: Option<String>,
+    /// 当前卡表指纹下的实验组记录（含各臂结果）。
+    experiments: Vec<Value>,
+    /// 实验组启动抽屉是否打开。
+    experiment_sheet: bool,
+    experiment_form: ExperimentForm,
     runs_seq: u64,
     base_seq: u64,
+    experiment_seq: u64,
     reuse_options_seq: u64,
 }
 
@@ -718,6 +916,112 @@ impl TrainData {
 
     pub fn apply_base(&mut self, base: Value) {
         self.base = base;
+    }
+
+    /// 当前卡表指纹下的实验组记录，按创建时间倒序。
+    pub fn experiments(&self) -> &[Value] {
+        &self.experiments
+    }
+
+    pub fn experiment_sheet_open(&self) -> bool {
+        self.experiment_sheet
+    }
+
+    pub fn experiment_form(&self) -> &ExperimentForm {
+        &self.experiment_form
+    }
+
+    pub fn experiment_form_mut(&mut self) -> &mut ExperimentForm {
+        &mut self.experiment_form
+    }
+
+    pub fn open_experiment_sheet(&mut self) {
+        self.experiment_sheet = true;
+    }
+
+    pub fn close_experiment_sheet(&mut self) {
+        self.experiment_sheet = false;
+    }
+
+    pub fn add_experiment_arm(&mut self) {
+        let index = self.experiment_form.arms.len() + 1;
+        self.experiment_form
+            .arms
+            .push(ExperimentArmForm::new(&format!("arm-{index}")));
+    }
+
+    /// 删除一臂；至少保留一臂。
+    pub fn remove_experiment_arm(&mut self, index: usize) {
+        if self.experiment_form.arms.len() > 1 && index < self.experiment_form.arms.len() {
+            self.experiment_form.arms.remove(index);
+        }
+    }
+
+    /// 实验臂数量。
+    pub fn experiment_arm_count(&self) -> usize {
+        self.experiment_form.arms.len()
+    }
+
+    pub fn apply_experiments(&mut self, experiments: Vec<Value>) {
+        self.experiments = experiments;
+    }
+
+    /// 组装提交给 `/api/experiments` 的组配置：公共参数 + 各臂覆盖。
+    pub fn experiment_body(&self) -> Value {
+        let form = &self.experiment_form;
+        let mut common = serde_json::Map::new();
+        if let Some(shaping) = shaping_tokens(&form.shaping.text) {
+            common.insert("shaping".to_string(), json!(shaping));
+        }
+        common.insert(
+            "full_game_episodes".to_string(),
+            json!(parse_u32(&form.full_game_episodes.text, 600)),
+        );
+        common.insert(
+            "seeds".to_string(),
+            json!(parse_u32(&form.seeds.text, 2000)),
+        );
+        common.insert(
+            "kl_coef".to_string(),
+            json!(parse_f64(&form.kl_coef.text, 0.03)),
+        );
+        let arms: Vec<Value> = form
+            .arms
+            .iter()
+            .map(|arm| {
+                let mut overrides = serde_json::Map::new();
+                if let Some(shaping) = shaping_tokens(&arm.shaping.text) {
+                    overrides.insert("shaping".to_string(), json!(shaping));
+                }
+                if !arm.kl_coef.text.trim().is_empty() {
+                    overrides.insert(
+                        "kl_coef".to_string(),
+                        json!(parse_f64(&arm.kl_coef.text, 0.03)),
+                    );
+                }
+                if !arm.full_game_episodes.text.trim().is_empty() {
+                    overrides.insert(
+                        "full_game_episodes".to_string(),
+                        json!(parse_u32(&arm.full_game_episodes.text, 600)),
+                    );
+                }
+                let mut entry = serde_json::Map::new();
+                let label = arm.label.text.trim();
+                if !label.is_empty() {
+                    entry.insert("label".to_string(), json!(label));
+                }
+                entry.insert("overrides".to_string(), Value::Object(overrides));
+                Value::Object(entry)
+            })
+            .collect();
+        let mut body = serde_json::Map::new();
+        let group_id = form.group_id.text.trim();
+        if !group_id.is_empty() {
+            body.insert("group_id".to_string(), json!(group_id));
+        }
+        body.insert("common".to_string(), Value::Object(common));
+        body.insert("arms".to_string(), json!(arms));
+        Value::Object(body)
     }
 
     pub fn ask_delete_archive(&mut self, name: String) {
@@ -976,6 +1280,16 @@ pub enum Action {
     SelectRun(String),
     /// 刷新记录列表。
     Refresh,
+    /// 打开实验组启动抽屉。
+    OpenExperimentSheet,
+    /// 关闭实验组启动抽屉。
+    CloseExperimentSheet,
+    /// 增加一臂。
+    AddExperimentArm,
+    /// 删除一臂。
+    RemoveExperimentArm(usize),
+    /// 提交实验组。
+    StartExperiment,
     /// 触发构建本卡表指纹的基座。
     BuildBase,
     /// 询问是否删除某基座归档。
@@ -1020,6 +1334,11 @@ pub fn dispatch_in(state: &mut AppState, action: Action) {
         Action::CloseStartSheet => state.train_mut().close_sheet(),
         Action::SelectRun(run_id) => commands::open_run(state, run_id),
         Action::Refresh => reload_runs(state),
+        Action::OpenExperimentSheet => state.train_mut().open_experiment_sheet(),
+        Action::CloseExperimentSheet => state.train_mut().close_experiment_sheet(),
+        Action::AddExperimentArm => state.train_mut().add_experiment_arm(),
+        Action::RemoveExperimentArm(index) => state.train_mut().remove_experiment_arm(index),
+        Action::StartExperiment => commands::start_experiment(state),
         Action::BuildBase => commands::build_base(state),
         Action::AskDeleteArchive(name) => state.train_mut().ask_delete_archive(name),
         Action::CancelDeleteArchive => state.train_mut().cancel_delete_archive(),
@@ -1051,6 +1370,7 @@ fn open_sheet(state: &mut AppState) {
 /// 按当前服务端地址拉取训练记录与基座状态；过期响应按序号丢弃。
 pub fn reload_runs(state: &mut AppState) {
     reload_base(state);
+    reload_experiments(state);
     let (base, token) = (state.base(), state.effective_token());
     state.train_mut().runs_seq += 1;
     let seq = state.train().runs_seq;
@@ -1095,6 +1415,29 @@ pub fn reload_base(state: &mut AppState) {
     });
 }
 
+/// 拉取当前卡表指纹下的实验组记录。
+pub fn reload_experiments(state: &mut AppState) {
+    let (base, token) = (state.base(), state.effective_token());
+    state.train_mut().experiment_seq += 1;
+    let seq = state.train().experiment_seq;
+    let _ = state.spawn_update(move || {
+        let result = api::get(&base, &token, "/api/experiments");
+        Box::new(move |state: &mut AppState| {
+            if state.train().experiment_seq != seq {
+                return;
+            }
+            if let Ok(value) = result {
+                let items = value
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                state.train_mut().apply_experiments(items);
+            }
+        })
+    });
+}
+
 /// 拉取启动表单的旧数据候选；打开抽屉时调用。
 pub fn reload_reuse_options(state: &mut AppState) {
     let (base, token) = (state.base(), state.effective_token());
@@ -1130,7 +1473,12 @@ pub fn invalidate(state: &mut AppState) {
     let train = state.train_mut();
     train.runs_seq += 1;
     train.base_seq += 1;
+    train.experiment_seq += 1;
     train.reuse_options_seq += 1;
+}
+
+fn parse_f64(text: &str, fallback: f64) -> f64 {
+    text.trim().parse().unwrap_or(fallback)
 }
 
 fn parse_u32(text: &str, fallback: u32) -> u32 {
@@ -1417,5 +1765,76 @@ mod tests {
         assert_eq!(parse_u32("x", 7), 7);
         assert_eq!(parse_u32("12", 7), 12);
         assert_eq!(parse_u64("9"), 9);
+        assert_eq!(parse_f64("x", 1.5), 1.5);
+        assert_eq!(parse_f64("0.4", 1.5), 0.4);
+    }
+
+    #[test]
+    fn experiment_body_builds_common_and_arm_overrides() {
+        let mut train = train();
+        train.open_experiment_sheet();
+        assert!(train.experiment_sheet_open());
+        let body = train.experiment_body();
+        assert_eq!(
+            body["common"],
+            json!({
+                "shaping": ["enhanced", "rule"],
+                "full_game_episodes": 600,
+                "seeds": 2000,
+                "kl_coef": 0.03
+            })
+        );
+        assert_eq!(body["arms"].as_array().map(Vec::len), Some(2));
+        assert_eq!(body["arms"][0]["label"], "baseline");
+        assert_eq!(body["arms"][0]["overrides"], json!({}));
+
+        train.experiment_form_mut().group_id_mut().text = " exp-demo ".to_string();
+        let form = train.experiment_form_mut();
+        form.arm_mut(1).shaping_mut().text = "rule".to_string();
+        form.arm_mut(1).kl_coef_mut().text = "0.01".to_string();
+        form.arm_mut(1).full_game_episodes_mut().text = "300".to_string();
+        let body = train.experiment_body();
+        assert_eq!(body["group_id"], "exp-demo");
+        assert_eq!(
+            body["arms"][1]["overrides"],
+            json!({
+                "shaping": ["rule"],
+                "kl_coef": 0.01,
+                "full_game_episodes": 300
+            })
+        );
+        train.add_experiment_arm();
+        assert_eq!(train.experiment_arm_count(), 3);
+        assert_eq!(train.experiment_form().arm(2).label().text, "arm-3");
+        train.remove_experiment_arm(2);
+        train.remove_experiment_arm(1);
+        train.remove_experiment_arm(0);
+        assert_eq!(train.experiment_arm_count(), 1, "至少保留一臂");
+    }
+
+    #[test]
+    fn experiment_arms_sort_desc_and_gate_marks_pass() {
+        let group = json!({
+            "arms": [
+                {"label": "low", "advantage": 0.10, "ci": 0.05},
+                {"label": "pending", "advantage": null, "ci": null},
+                {"label": "high", "advantage": 0.42, "ci": 0.11}
+            ]
+        });
+        let sorted = experiment_arms_sorted(&group);
+        let labels: Vec<&str> = sorted
+            .iter()
+            .map(|arm| arm["label"].as_str().unwrap_or(""))
+            .collect();
+        assert_eq!(labels, vec!["high", "low", "pending"]);
+        assert!(arm_passes_gate(Some(0.42), Some(0.11)));
+        assert!(!arm_passes_gate(Some(0.29), Some(0.05)), "优势未达 +0.3");
+        assert!(!arm_passes_gate(Some(0.35), Some(0.40)), "置信区间跨 0");
+        assert!(!arm_passes_gate(None, None));
+        assert_eq!(overrides_summary(&json!({})), "继承公共参数");
+        assert_eq!(
+            overrides_summary(&json!({"shaping": ["rule"], "kl_coef": 0.0})),
+            "kl_coef=0.0 · shaping=[\"rule\"]"
+        );
     }
 }

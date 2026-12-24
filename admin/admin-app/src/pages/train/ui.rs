@@ -15,9 +15,13 @@ use crate::components::page_header::page_header;
 use crate::components::shell::{content_width, page_padding};
 use crate::labels::short_datetime;
 
+use super::components::experiment_sheet::experiment_sheet;
 use super::components::run_row::run_row;
 use super::components::start_sheet::start_sheet;
-use super::data::{Action, START_SHEET, dispatch};
+use super::data::{
+    Action, EXPERIMENT_SHEET, START_SHEET, arm_passes_gate, dispatch, experiment_arms_sorted,
+    overrides_summary,
+};
 
 /// 训练列表页：页头、基座状态、记录列表与启动抽屉。
 pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
@@ -36,6 +40,22 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         let width = content_width().min(720.0);
         start = start.portal(START_SHEET, start_sheet(state, t, form_h, compact, width));
     }
+    let mut experiment = controls::button(
+        "启动实验组",
+        RattuneControlSize::Compact,
+        |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::OpenExperimentSheet),
+    )
+    .key("start-experiment");
+    if state.train().experiment_sheet_open() {
+        let (_, height) = cx.window_size();
+        let form_h = (height * 0.8 - t.size.touch * 2.0).clamp(160.0, 680.0);
+        let compact = RattuneSizeClass::current() == RattuneSizeClass::Compact;
+        let width = content_width().min(600.0);
+        experiment = experiment.portal(
+            EXPERIMENT_SHEET,
+            experiment_sheet(state, t, form_h, compact, width),
+        );
+    }
     let runs = state.train().runs();
     let subtitle = format!("{} 条记录 · 按开始时间倒序", runs.len());
     let header = page_header(
@@ -48,6 +68,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
                 RattuneControlSize::Compact,
                 |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::Refresh),
             ),
+            experiment,
             start,
         ],
     );
@@ -59,6 +80,9 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
         );
     }
     body = body.child(base_section(state, t));
+    if let Some(section) = experiment_section(state, t) {
+        body = body.child(section);
+    }
     if runs.is_empty() {
         body = body.child(feedback::empty_state("暂无训练记录").key("runs-empty"));
     } else {
@@ -83,6 +107,191 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
             ),
         ),
     )
+}
+
+/// 实验组对比区：每个实验组一张卡片，臂按优势降序并标注验收门槛。
+fn experiment_section(state: &AppState, t: &RattuneTokens) -> Option<El> {
+    let experiments = state.train().experiments();
+    if experiments.is_empty() {
+        return None;
+    }
+    let mut column = vstack().w_full().gap(t.space.md);
+    for (index, group) in experiments.iter().enumerate() {
+        if index > 0 {
+            column = column.child(container::divider().key(format!("exp-divider-{index}")));
+        }
+        column = column.child(experiment_card(group, t));
+    }
+    Some(
+        container::card(
+            vstack()
+                .w_full()
+                .gap(t.space.sm)
+                .child(
+                    typography::text_with(
+                        "实验组对比",
+                        RattuneTextOptions::new().role(RattuneTextRole::Emphasis),
+                    )
+                    .key("experiments-title"),
+                )
+                .child(column),
+        )
+        .key("experiments-card"),
+    )
+}
+
+fn experiment_card(group: &Value, t: &RattuneTokens) -> El {
+    let group_id = group.get("group_id").and_then(Value::as_str).unwrap_or("-");
+    let status = match group.get("status").and_then(Value::as_str) {
+        Some("running") => "运行中",
+        Some("completed") => "已完成",
+        _ => "未知",
+    };
+    let created = short_datetime(group.get("created_at").and_then(Value::as_str));
+    let base = group
+        .get("base_fingerprint")
+        .and_then(Value::as_str)
+        .unwrap_or("-");
+    let mut card = vstack()
+        .w_full()
+        .gap(t.space.xs)
+        .child(
+            hstack()
+                .w_full()
+                .gap(t.space.sm)
+                .center_y()
+                .child(
+                    typography::text_with(
+                        group_id,
+                        RattuneTextOptions::new().role(RattuneTextRole::Emphasis),
+                    )
+                    .grow(1.0)
+                    .key("experiment-group-id"),
+                )
+                .child(
+                    typography::text_with(
+                        status,
+                        RattuneTextOptions::new().role(RattuneTextRole::Caption),
+                    )
+                    .color(if status == "运行中" {
+                        t.color.accent
+                    } else {
+                        t.color.muted
+                    })
+                    .key("experiment-group-status"),
+                ),
+        )
+        .child(
+            typography::text_with(
+                format!("创建 {created} · 基座 {base}"),
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.muted)
+            .key("experiment-group-meta"),
+        );
+    for arm in experiment_arms_sorted(group) {
+        card = card.child(arm_row(arm, t));
+    }
+    card.key(format!("experiment-{group_id}"))
+}
+
+fn arm_row(arm: &Value, t: &RattuneTokens) -> El {
+    let label = arm.get("label").and_then(Value::as_str).unwrap_or("-");
+    let status = arm.get("status").and_then(Value::as_str).unwrap_or("");
+    let status_text = match status {
+        "pending" => "等待",
+        "running" => "运行中",
+        "completed" => "已完成",
+        "failed" => "失败",
+        _ => "未知",
+    };
+    let advantage = arm.get("advantage").and_then(Value::as_f64);
+    let ci = arm.get("ci").and_then(Value::as_f64);
+    let placement = arm.get("mean_placement").and_then(Value::as_f64);
+    let best = arm
+        .get("best_snapshot")
+        .and_then(Value::as_str)
+        .unwrap_or("-");
+    let passed = arm_passes_gate(advantage, ci);
+    let gate_text = if status == "completed" {
+        if passed { "达标" } else { "未达标" }
+    } else {
+        "-"
+    };
+    let metrics = match advantage {
+        Some(advantage) => format!(
+            "优势 {advantage:+.2} ±{} · 平均名次 {}",
+            ci.map(|value| format!("{value:.2}"))
+                .unwrap_or_else(|| "-".to_string()),
+            placement
+                .map(|value| format!("{value:.2}"))
+                .unwrap_or_else(|| "-".to_string()),
+        ),
+        None => "优势 - · 平均名次 -".to_string(),
+    };
+    let overrides = overrides_summary(arm.get("overrides").unwrap_or(&Value::Null));
+    vstack()
+        .w_full()
+        .gap(t.space.xs)
+        .child(
+            hstack()
+                .w_full()
+                .gap(t.space.sm)
+                .center_y()
+                .child(
+                    typography::text_with(
+                        label.to_string(),
+                        RattuneTextOptions::new().role(RattuneTextRole::Body),
+                    )
+                    .grow(1.0)
+                    .key("arm-label"),
+                )
+                .child(
+                    typography::text_with(
+                        status_text,
+                        RattuneTextOptions::new().role(RattuneTextRole::Caption),
+                    )
+                    .color(t.color.muted)
+                    .key("arm-status"),
+                )
+                .child(
+                    typography::text_with(
+                        gate_text,
+                        RattuneTextOptions::new().role(RattuneTextRole::Caption),
+                    )
+                    .color(if passed {
+                        t.color.accent
+                    } else {
+                        t.color.muted
+                    })
+                    .key("arm-gate"),
+                ),
+        )
+        .child(
+            typography::text_with(
+                metrics,
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.text)
+            .key("arm-metrics"),
+        )
+        .child(
+            typography::text_with(
+                format!("参数 {overrides}"),
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.muted)
+            .key("arm-overrides"),
+        )
+        .child(
+            typography::text_with(
+                format!("最佳快照 {best}"),
+                RattuneTextOptions::new().role(RattuneTextRole::Caption),
+            )
+            .color(t.color.muted)
+            .key("arm-best"),
+        )
+        .key(format!("arm-{label}"))
 }
 
 /// 基座卡片：状态、元信息、产物指纹与历史归档。

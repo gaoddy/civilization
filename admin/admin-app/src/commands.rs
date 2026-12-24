@@ -79,6 +79,32 @@ pub fn delete_run(state: &mut AppState) {
     });
 }
 
+/// 提交实验组配置；成功后关闭抽屉并刷新实验组与 run 列表。
+pub fn start_experiment(state: &mut AppState) {
+    let body = state.train().experiment_body();
+    let (base, token) = (state.base(), state.effective_token());
+    let seq = state.next_action_seq();
+    let _ = state.spawn_update(move || {
+        let result = api::post(&base, &token, "/api/experiments", body);
+        Box::new(move |state: &mut AppState| {
+            if state.action_seq() != seq {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    state.clear_error();
+                    state.train_mut().close_experiment_sheet();
+                    let group_id = value.get("group_id").and_then(Value::as_str).unwrap_or("");
+                    state.set_status(format!("已提交实验组 {group_id}"));
+                    train::data::reload_experiments(state);
+                    train::data::reload_runs(state);
+                }
+                Err(error) => state.set_error(error),
+            }
+        })
+    });
+}
+
 /// 触发构建本卡表指纹的基座；成功后刷新基座状态。
 pub fn build_base(state: &mut AppState) {
     let (base, token) = (state.base(), state.effective_token());

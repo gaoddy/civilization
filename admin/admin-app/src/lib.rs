@@ -42,6 +42,11 @@ fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) 
     // 宿主随弹层同帧挂载，若继承默认入场淡入会把整个遮罩与弹层一起淡入。
     let overlay = if state.train().start_sheet_open() {
         Some(("train-start-sheet-host", pages::train::data::START_SHEET))
+    } else if state.train().experiment_sheet_open() {
+        Some((
+            "train-experiment-sheet-host",
+            pages::train::data::EXPERIMENT_SHEET,
+        ))
     } else if state.record().delete_confirm_open() {
         Some((
             "run-delete-confirm-host",
