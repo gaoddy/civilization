@@ -2841,10 +2841,20 @@ func _check_shop_drag_buys() -> void:
 			Sfx.count_cue(Sfx.CUE_DRAG_DENIED) == 1,
 			"尝试拖拽不可购买槽位应播一次拒绝音效"
 		)
+		var river: Node = instance.find_child("RecruitRiver", true, false)
 		_expect(
 			hint != null and hint.visible
 				and str(hint.text) == TranslationServer.translate("error.NOT_ENOUGH_GOLD"),
 			"尝试拖拽金币不足的槽位应提示「金币不足」"
+		)
+		_expect(
+			hint != null and river != null and river.is_ancestor_of(hint),
+			"不可购买提示应显示在河道内"
+		)
+		var gold_tile: Control = instance.find_child("RecruitGoldTile", true, false) as Control
+		_expect(
+			gold_tile != null and not gold_tile.visible,
+			"提示期间河道金币胶囊应让位"
 		)
 		_expect(shop_card.drag_allowed, "可购买槽位应允许拖拽")
 		await _real_drag(

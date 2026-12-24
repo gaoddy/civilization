@@ -12,11 +12,11 @@ signal upgrade_pressed
 signal freeze_pressed
 signal sell_dropped(payload: Dictionary)
 signal sell_hover(hovering: bool, refund: int)
+## 尝试拖拽不可购买的商店卡：带上原因文案 key 对应错误码，由招募组合转给河道展示。
+signal buy_denied(reason: String)
 
 ## 售货员立绘资源；文件缺失时 GamePortrait 回退首字色块。
 const SELLER_ART := "res://assets/common/characters/avatars/seller_ava.png"
-## 不可购买提示的停留时长（秒）；新的拖拽拒绝会重新计时。
-const BUY_HINT_SECONDS := 1.4
 
 ## 卡片详情登记入口，由对局页注入；独立实例化时可为 null。
 var detail: DetailLayer = null
@@ -27,8 +27,6 @@ var _freeze_button: GameIconButton
 var _shop_panel: SellDrop
 var _shop_row: MinionSlotRow
 var _sell_hint: Label
-var _buy_hint: Label
-var _buy_hint_timer: Timer
 
 
 ## 舞台内小间距：iPhone 基准下再收紧一档。
@@ -118,24 +116,6 @@ func _init() -> void:
 	_sell_hint.visible = false
 	_shop_panel.stack.add_child(_sell_hint)
 
-	var hint_center := CenterContainer.new()
-	hint_center.name = "BuyHintCenter"
-	hint_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hint_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shop_panel.stack.add_child(hint_center)
-	_buy_hint = UIControls.pill_label("", "danger", "font-body-sm")
-	_buy_hint.name = "BuyHint"
-	_buy_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_buy_hint.visible = false
-	hint_center.add_child(_buy_hint)
-
-	_buy_hint_timer = Timer.new()
-	_buy_hint_timer.name = "BuyHintTimer"
-	_buy_hint_timer.one_shot = true
-	_buy_hint_timer.wait_time = BUY_HINT_SECONDS
-	_buy_hint_timer.timeout.connect(func() -> void: _buy_hint.visible = false)
-	add_child(_buy_hint_timer)
-
 
 ## 商店车道控件：页面级车道背景按它的矩形取位。
 func shop_lane() -> Control:
@@ -182,8 +162,6 @@ func refresh(state: GameUiState) -> void:
 	_shop_panel.enabled = state.can_play
 	if not _shop_panel.enabled:
 		_sell_hint.visible = false
-	_buy_hint.visible = false
-	_buy_hint_timer.stop()
 
 
 ## 出售悬停提示由页面回调转入：松手返还金额来自拖拽数据。
@@ -282,8 +260,5 @@ func _find_by_index(items: Array, index: int) -> Dictionary:
 func _on_drag_denied(card: ShopCard) -> void:
 	Sfx.play_cue(Sfx.CUE_DRAG_DENIED)
 	var reason: Variant = card.payload.get("disabledReason")
-	if reason == null or str(reason) == "":
-		return
-	_buy_hint.text = UIWording.error_text(str(reason))
-	_buy_hint.visible = true
-	_buy_hint_timer.start()
+	if reason != null and str(reason) != "":
+		buy_denied.emit(str(reason))

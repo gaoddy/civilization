@@ -51,6 +51,7 @@ func _init() -> void:
 
 	_river = GameRiver.new(GameRiver.Mode.RECRUIT)
 	_river.end_recruit_pressed.connect(func() -> void: end_recruit_pressed.emit())
+	_shop.buy_denied.connect(_river.show_buy_hint)
 	add_child(_river)
 
 	add_child(_gap("RecruitRiverGap", _stage_gap()))

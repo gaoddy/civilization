@@ -11,6 +11,9 @@ enum Mode { RECRUIT, COMBAT }
 
 signal end_recruit_pressed
 
+## 不可购买提示的停留时长（秒）；新的拖拽拒绝会重新计时。
+const BUY_HINT_SECONDS := 1.4
+
 var mode := Mode.RECRUIT
 
 var _turn_text := ""
@@ -24,6 +27,9 @@ var _end_enabled := false
 var _turn_badge: GameTurnBadge = null
 var _status: GameStatus = null
 var _gold_pill: RiverGoldPill = null
+var _hint_label: Label = null
+var _hint_timer: Timer = null
+var _gold_visible := true
 
 
 func _init(river_mode := Mode.RECRUIT) -> void:
@@ -59,6 +65,24 @@ func _build_recruit(layout: Control) -> void:
 	_center_gold_pill(_gold_pill)
 	layout.add_child(_gold_pill)
 
+	# 不可购买提示落在河道中央，与金币胶囊同位；提示期间金币胶囊让位。
+	var hint_center := CenterContainer.new()
+	hint_center.name = "BuyHintCenter"
+	hint_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hint_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(hint_center)
+	_hint_label = UIControls.pill_label("", "danger", "font-body-sm")
+	_hint_label.name = "BuyHint"
+	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_label.visible = false
+	hint_center.add_child(_hint_label)
+	_hint_timer = Timer.new()
+	_hint_timer.name = "BuyHintTimer"
+	_hint_timer.one_shot = true
+	_hint_timer.wait_time = BUY_HINT_SECONDS
+	_hint_timer.timeout.connect(hide_buy_hint)
+	add_child(_hint_timer)
+
 
 func _build_combat(layout: Control) -> void:
 	_turn_badge = GameTurnBadge.new("CombatTurnBadge", "CombatTurnLabel")
@@ -88,6 +112,7 @@ func _process(_delta: float) -> void:
 
 
 func refresh(state: GameUiState) -> void:
+	hide_buy_hint()
 	# `MSG_PHASE_CHANGED` 先更新 `GameStore.deadline`，此时 `view.phaseDeadline`
 	# 仍是上一阶段的旧值；因此以 `GameStore.deadline` 为准，视图字段仅作回退。
 	_phase = state.phase
@@ -108,7 +133,35 @@ func _refresh_gold(state: GameUiState) -> void:
 	# 旧视图缺 `goldCap` 时回退剩余值，避免显示「N/0」。
 	var cap := int(state.self_state.get("goldCap", gold))
 	_gold_pill.set_amount(gold, cap)
-	_gold_pill.visible = not state.self_eliminated()
+	_gold_visible = not state.self_eliminated()
+	_sync_gold_visibility()
+
+
+## 河道中央浮出不可购买原因；期间金币胶囊让位，超时后自动恢复。
+func show_buy_hint(reason: String) -> void:
+	if _hint_label == null:
+		return
+	_hint_label.text = UIWording.error_text(reason)
+	_hint_label.visible = true
+	_sync_gold_visibility()
+	_hint_timer.start()
+
+
+## 收起不可购买原因并恢复金币胶囊。
+func hide_buy_hint() -> void:
+	if _hint_label == null:
+		return
+	_hint_label.visible = false
+	if _hint_timer != null:
+		_hint_timer.stop()
+	_sync_gold_visibility()
+
+
+func _sync_gold_visibility() -> void:
+	if _gold_pill == null:
+		return
+	var hint_visible := _hint_label != null and _hint_label.visible
+	_gold_pill.visible = _gold_visible and not hint_visible
 
 
 func _refresh_recruit(state: GameUiState) -> void:
