@@ -71,7 +71,7 @@ func _build_recruit(layout: Control) -> void:
 	hint_center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hint_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(hint_center)
-	_hint_label = UIControls.pill_label("", "danger", "font-body-sm")
+	_hint_label = UIControls.pill_label("", "danger", "font-body")
 	_hint_label.name = "BuyHint"
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.visible = false
