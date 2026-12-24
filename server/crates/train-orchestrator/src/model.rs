@@ -3,6 +3,8 @@
 //! 这些类型同时是磁盘格式（`run-meta.json`、`stages/*.json`、`*-games.jsonl`）
 //! 与 REST 响应的契约；字段改名会破坏旧 run 的只读展示。
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// 磁盘与接口共用的 schema 版本。
@@ -483,6 +485,60 @@ pub struct RunMeta {
     pub last_restart_at: Option<String>,
     pub params: RunParams,
 }
+
+/// 基座阶段 key：同一卡表指纹下的分支 run 隐式共享这些阶段的产物。
+pub const BASE_STAGE_KEYS: [&str; 5] = [
+    "board-pairs",
+    "board-value",
+    "teacher-demos",
+    "behavior-cloning",
+    "recruit",
+];
+
+/// 基座来源：显式构建，或从已完成 run 提升。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum BaseSource {
+    /// `base-build` 直接生成。
+    Build,
+    /// `base-build --from-run <run_id>` 从已完成 run 提升。
+    FromRun { run_id: String },
+}
+
+/// `train-data/<卡表指纹>/base/base-meta.json`：基座元信息与产物哈希。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BaseMeta {
+    pub schema: u32,
+    pub catalog_hash: String,
+    pub created_at: String,
+    pub source: BaseSource,
+    /// 基座阶段参数（默认预设）。
+    pub params: RunParams,
+    /// 阶段 key → 产物指纹。
+    pub artifacts: BTreeMap<String, String>,
+}
+
+impl BaseMeta {
+    pub fn new(
+        catalog_hash: impl Into<String>,
+        created_at: impl Into<String>,
+        source: BaseSource,
+        params: RunParams,
+        artifacts: BTreeMap<String, String>,
+    ) -> Self {
+        Self {
+            schema: SCHEMA_VERSION,
+            catalog_hash: catalog_hash.into(),
+            created_at: created_at.into(),
+            source,
+            params,
+            artifacts,
+        }
+    }
+}
+
+/// 保留名：基座、评测缓存、实验组与指引目录，不作为 run 目录也不允许用作 run_id。
+pub const RESERVED_DIRS: [&str; 4] = ["base", "eval-cache", "experiments", "guides"];
 
 /// 阶段列表的顺序与 key 固定；key 同时是 `stages/<key>.json` 的文件名。
 ///

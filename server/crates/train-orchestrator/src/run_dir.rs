@@ -8,8 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::model::{
-    ArtifactCheck, RunMeta, RunParams, RunStatus, RunSummary, SCHEMA_VERSION, STAGE_KEYS,
-    StageState, StageStatus,
+    ArtifactCheck, BaseMeta, RESERVED_DIRS, RunMeta, RunParams, RunStatus, RunSummary,
+    SCHEMA_VERSION, STAGE_KEYS, StageState, StageStatus,
 };
 
 /// 服务端本机状态目录；token、端点与单实例锁都放在这里。
@@ -61,6 +61,15 @@ impl HubPaths {
 
     pub fn run_dir(&self, catalog_hash: &str, run_id: &str) -> PathBuf {
         self.catalog_runs(catalog_hash).join(run_id)
+    }
+
+    /// 本卡表指纹的共享基座目录。
+    pub fn base_dir(&self, catalog_hash: &str) -> PathBuf {
+        self.catalog_runs(catalog_hash).join("base")
+    }
+
+    pub fn base_meta_path(&self, catalog_hash: &str) -> PathBuf {
+        self.base_dir(catalog_hash).join("base-meta.json")
     }
 
     /// 日志目录按分支名把 `/` 换成 `-`，与既有 `output/logs/` 约定一致。
@@ -169,6 +178,9 @@ pub fn validate_run_id(run_id: &str) -> Result<(), String> {
     }
     if run_id == "." || run_id == ".." {
         return Err("RUN_ID 不合法".to_string());
+    }
+    if RESERVED_DIRS.contains(&run_id) {
+        return Err(format!("RUN_ID 不能使用保留名：{run_id}"));
     }
     Ok(())
 }
@@ -345,6 +357,7 @@ pub fn list_run_ids(paths: &HubPaths, catalog_hash: &str) -> Vec<String> {
         .flatten()
         .filter(|entry| entry.path().is_dir())
         .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !RESERVED_DIRS.contains(&name.as_str()))
         .collect();
     ids.sort();
     ids
@@ -361,8 +374,11 @@ pub fn list_all_runs(paths: &HubPaths) -> Vec<(String, String)> {
     runs
 }
 
-/// 按 run_id 在所有卡表指纹中定位；当前卡表优先。
+/// 按 run_id 在所有卡表指纹中定位；当前卡表优先，保留名不算 run。
 pub fn locate_run(paths: &HubPaths, run_id: &str) -> Option<String> {
+    if RESERVED_DIRS.contains(&run_id) {
+        return None;
+    }
     list_catalog_hashes(paths)
         .into_iter()
         .find(|catalog_hash| paths.run_dir(catalog_hash, run_id).is_dir())
@@ -487,6 +503,131 @@ pub fn new_meta(paths: &HubPaths, run_id: &str, params: RunParams) -> RunMeta {
     }
 }
 
+/// 某阶段产物在 `root` 下的文件清单（相对路径与大小）。
+fn stage_product_files(root: &Path, stage: &str) -> Result<Vec<(String, Option<u64>)>, String> {
+    let fixed: &[&str] = match stage {
+        "board-pairs" => &["board-value/pairs.jsonl", "board-value/obs.bin"],
+        "board-value" => &[
+            "board-value/board-value.json",
+            "board-value/deploy.safetensors",
+            "board-value/manifest.json",
+        ],
+        "teacher-demos" => &[],
+        "behavior-cloning" => &[
+            "behavior-cloning/behavior-cloning.json",
+            "behavior-cloning/deploy.safetensors",
+        ],
+        "recruit" => &[
+            "recruit/eval.json",
+            "recruit/deploy.safetensors",
+            "recruit/manifest.json",
+        ],
+        other => return Err(format!("未知基座阶段：{other}")),
+    };
+    let mut names: Vec<String> = fixed.iter().map(|name| (*name).to_string()).collect();
+    if stage == "teacher-demos"
+        && let Ok(entries) = fs::read_dir(root)
+    {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with("demos-") && name.ends_with(".bin") {
+                names.push(name);
+            }
+        }
+    }
+    names.sort();
+    let files = names
+        .into_iter()
+        .map(|name| {
+            let len = fs::metadata(root.join(&name))
+                .ok()
+                .filter(|meta| meta.is_file())
+                .map(|meta| meta.len());
+            (name, len)
+        })
+        .collect();
+    Ok(files)
+}
+
+fn fnv_feed(hash: &mut u64, bytes: &[u8]) {
+    for byte in bytes {
+        *hash ^= u64::from(*byte);
+        *hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+}
+
+/// 阶段产物指纹：排序后的相对路径与文件大小做 FNV-1a 64 位哈希。
+///
+/// 只读元数据，不读大文件内容；缺失的文件以 `missing` 标记参与哈希。
+pub fn stage_fingerprint(root: &Path, stage: &str) -> Result<String, String> {
+    let files = stage_product_files(root, stage)?;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for (name, len) in files {
+        fnv_feed(&mut hash, name.as_bytes());
+        fnv_feed(&mut hash, b"\0");
+        match len {
+            Some(len) => fnv_feed(&mut hash, len.to_string().as_bytes()),
+            None => fnv_feed(&mut hash, b"missing"),
+        }
+        fnv_feed(&mut hash, b"\n");
+    }
+    Ok(format!("{hash:016x}"))
+}
+
+fn base_missing_message(catalog_hash: &str) -> String {
+    format!(
+        "卡表指纹 {catalog_hash} 还没有基座（缺少 base/base-meta.json）：请先运行 base-build 或 make base-build 构建基座"
+    )
+}
+
+/// 读取基座元信息；缺失时给出先建基座的提示。
+pub fn load_base_meta(paths: &HubPaths, catalog_hash: &str) -> Result<BaseMeta, String> {
+    let path = paths.base_meta_path(catalog_hash);
+    if !path.is_file() {
+        return Err(base_missing_message(catalog_hash));
+    }
+    read_json(&path).map_err(|error| format!("读取基座元信息失败：{error}"))
+}
+
+pub fn save_base_meta(paths: &HubPaths, catalog_hash: &str, meta: &BaseMeta) -> Result<(), String> {
+    write_json_atomic(&paths.base_meta_path(catalog_hash), meta)
+}
+
+/// 校验基座存在且卡表指纹一致。
+pub fn validate_base(paths: &HubPaths, catalog_hash: &str) -> Result<BaseMeta, String> {
+    let meta = load_base_meta(paths, catalog_hash)?;
+    if meta.catalog_hash != catalog_hash {
+        return Err(format!(
+            "基座的卡表指纹 {} 与当前卡表 {catalog_hash} 不一致，请重新构建基座",
+            meta.catalog_hash
+        ));
+    }
+    Ok(meta)
+}
+
+/// 校验某基座阶段产物与 `base-meta.json` 记录的指纹一致。
+pub fn validate_base_stage(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    stage: &str,
+) -> Result<(), String> {
+    let meta = validate_base(paths, catalog_hash)?;
+    let expected = meta.artifacts.get(stage).ok_or_else(|| {
+        format!(
+            "基座元信息缺少阶段「{}」的产物指纹",
+            crate::model::stage_name(stage)
+        )
+    })?;
+    let actual = stage_fingerprint(&paths.base_dir(catalog_hash), stage)?;
+    if &actual != expected {
+        return Err(format!(
+            "基座阶段「{}」产物指纹不一致（记录 {expected}，实际 {actual}）：请重建基座",
+            crate::model::stage_name(stage)
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -498,6 +639,69 @@ mod tests {
         assert!(validate_run_id("a/b").is_err());
         assert!(validate_run_id("").is_err());
         assert!(validate_run_id("..").is_err());
+    }
+
+    #[test]
+    fn reserved_names_are_not_runs() {
+        for name in RESERVED_DIRS {
+            let error = validate_run_id(name).expect_err("保留名不可用作 run_id");
+            assert!(error.contains("保留名"), "{name}: {error}");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let hash = "0000000000000000";
+        for name in RESERVED_DIRS {
+            fs::create_dir_all(paths.catalog_runs(hash).join(name)).unwrap();
+        }
+        fs::create_dir_all(paths.run_dir(hash, "run-1")).unwrap();
+        assert_eq!(list_run_ids(&paths, hash), vec!["run-1".to_string()]);
+    }
+
+    #[test]
+    fn stage_fingerprint_tracks_file_sizes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("board-value")).unwrap();
+        fs::write(root.join("board-value/pairs.jsonl"), b"abc").unwrap();
+        fs::write(root.join("board-value/obs.bin"), b"x").unwrap();
+        let before = stage_fingerprint(root, "board-pairs").unwrap();
+        fs::write(root.join("board-value/obs.bin"), b"xy").unwrap();
+        let after = stage_fingerprint(root, "board-pairs").unwrap();
+        assert_ne!(before, after);
+        assert!(stage_fingerprint(root, "unknown").is_err());
+    }
+
+    #[test]
+    fn base_meta_roundtrip_and_validation() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
+        let hash = "0000000000000000";
+        let error = validate_base(&paths, hash).expect_err("缺基座应报错");
+        assert!(error.contains("base-build"), "{error}");
+
+        let base = paths.base_dir(hash);
+        fs::create_dir_all(base.join("board-value")).unwrap();
+        fs::write(base.join("board-value/pairs.jsonl"), b"abc").unwrap();
+        fs::write(base.join("board-value/obs.bin"), b"x").unwrap();
+        let mut artifacts = std::collections::BTreeMap::new();
+        artifacts.insert(
+            "board-pairs".to_string(),
+            stage_fingerprint(&base, "board-pairs").unwrap(),
+        );
+        let meta = BaseMeta::new(
+            hash,
+            now_string(),
+            crate::model::BaseSource::Build,
+            RunParams::default(),
+            artifacts,
+        );
+        save_base_meta(&paths, hash, &meta).unwrap();
+        let loaded = validate_base(&paths, hash).unwrap();
+        assert_eq!(loaded, meta);
+        validate_base_stage(&paths, hash, "board-pairs").expect("指纹一致");
+        fs::write(base.join("board-value/obs.bin"), b"changed").unwrap();
+        let error = validate_base_stage(&paths, hash, "board-pairs").expect_err("指纹变化应报错");
+        assert!(error.contains("指纹不一致"), "{error}");
     }
 
     #[test]

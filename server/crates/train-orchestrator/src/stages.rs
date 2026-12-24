@@ -388,7 +388,105 @@ pub fn resolve_reuse(paths: &HubPaths, params: &RunParams) -> Result<ResolvedReu
         require_artifact_hash(Some(&actual), &catalog_hash, "八人完整对局")?;
         resolved.full_game = Some(dir);
     }
+    // 未勾选执行且被下游需要的基座阶段隐式共享本指纹基座。
+    for stage in needed_base_stages(params) {
+        resolve_base_stage(paths, &catalog_hash, stage, &mut resolved)?;
+    }
     Ok(resolved)
+}
+
+/// 阶段的上游输入，与 `validate_selection` 的需求表一致。
+fn stage_inputs(key: &str) -> &'static [&'static str] {
+    match key {
+        "board-value" => &["board-pairs"],
+        "behavior-cloning" => &["teacher-demos", "board-value"],
+        "recruit" => &["board-pairs", "board-value", "behavior-cloning"],
+        "full-game" => &["board-pairs", "board-value", "recruit"],
+        "snapshot-eval" | "eval" => &["full-game"],
+        _ => &[],
+    }
+}
+
+/// 未勾选执行、也未显式复用，但被已选阶段（传递）依赖的基座阶段。
+fn needed_base_stages(params: &RunParams) -> Vec<&'static str> {
+    let mut needed: Vec<&'static str> = Vec::new();
+    let mut stack: Vec<&str> = STAGE_KEYS
+        .iter()
+        .copied()
+        .filter(|key| params.stage_selected(key))
+        .collect();
+    while let Some(stage) = stack.pop() {
+        for input in stage_inputs(stage) {
+            if params.stage_selected(input) || params.reuse.source(input).is_some() {
+                continue;
+            }
+            if crate::model::BASE_STAGE_KEYS.contains(input) {
+                if !needed.contains(input) {
+                    needed.push(input);
+                    stack.push(input);
+                }
+            }
+        }
+    }
+    needed
+}
+
+/// 从 `train-data/<卡表指纹>/base/` 解析单个基座阶段，校验基座元信息与产物指纹。
+fn resolve_base_stage(
+    paths: &HubPaths,
+    catalog_hash: &str,
+    stage: &str,
+    resolved: &mut ResolvedReuse,
+) -> Result<(), String> {
+    crate::run_dir::validate_base_stage(paths, catalog_hash, stage)?;
+    let base = paths.base_dir(catalog_hash);
+    match stage {
+        "board-pairs" => {
+            let dir = base.join("board-value");
+            require_file(&dir.join("pairs.jsonl"), "基座棋盘对 pairs.jsonl")?;
+            require_file(&dir.join("obs.bin"), "基座棋盘对 obs.bin")?;
+            resolved.board_pairs = Some(dir);
+        }
+        "board-value" => {
+            let dir = base.join("board-value");
+            require_file(&dir.join("deploy.safetensors"), "基座棋盘估值权重")?;
+            require_file(&dir.join("board-value.json"), "基座棋盘估值汇总")?;
+            require_file(&dir.join("manifest.json"), "基座棋盘估值清单")?;
+            resolved.board_value = Some(dir);
+        }
+        "teacher-demos" => {
+            let mut shards: Vec<PathBuf> = fs::read_dir(&base)
+                .map_err(|error| format!("读取基座目录失败 {}：{error}", base.display()))?
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.file_name()
+                        .and_then(|name| name.to_str())
+                        .is_some_and(|name| name.starts_with("demos-") && name.ends_with(".bin"))
+                })
+                .collect();
+            shards.sort();
+            if shards.is_empty() {
+                return Err(format!("基座缺少教师演示分片：{}", base.display()));
+            }
+            resolved.teacher_demos = Some(shards);
+        }
+        "behavior-cloning" => {
+            let dir = base.join("behavior-cloning");
+            require_file(&dir.join("deploy.safetensors"), "基座行为克隆权重")?;
+            require_file(&dir.join("behavior-cloning.json"), "基座行为克隆汇总")?;
+            resolved.behavior_cloning = Some(dir);
+        }
+        "recruit" => {
+            let dir = base.join("recruit");
+            require_file(&dir.join("deploy.safetensors"), "基座单座位构筑权重")?;
+            require_file(&dir.join("eval.json"), "基座单座位构筑评测")?;
+            require_file(&dir.join("manifest.json"), "基座单座位构筑清单")?;
+            resolved.recruit = Some(dir);
+        }
+        other => return Err(format!("未知基座阶段：{other}")),
+    }
+    Ok(())
 }
 
 /// 复用阶段的备注文案；未复用返回 `None`。
@@ -438,7 +536,11 @@ pub fn validate_selection(params: &RunParams) -> Result<(), String> {
             ));
         }
     }
-    let available = |key: &str| params.stage_selected(key) || params.reuse.source(key).is_some();
+    let available = |key: &str| {
+        params.stage_selected(key)
+            || params.reuse.source(key).is_some()
+            || crate::model::BASE_STAGE_KEYS.contains(&key)
+    };
     for (stage, input) in [
         ("board-value", "board-pairs"),
         ("behavior-cloning", "teacher-demos"),
@@ -2280,24 +2382,19 @@ mod tests {
 
     #[test]
     fn selection_requires_upstream_inputs() {
-        let mut without_recruit = RunParams::default();
-        if let Some(stages) = &mut without_recruit.stages {
-            stages.retain(|key| key != "recruit");
-        }
-        let error = validate_selection(&without_recruit).expect_err("完整对局缺单座位构筑");
-        assert!(error.contains("单座位构筑"), "{error}");
+        let error = validate_selection(&selection(&["eval"])).expect_err("最终评测缺完整对局");
+        assert!(error.contains("八人完整对局"), "{error}");
 
-        let error = validate_selection(&selection(&[
+        // 基座阶段未勾选时隐式从基座复用，不再要求显式勾选。
+        validate_selection(&selection(&[
             "board-pairs",
             "board-value",
             "teacher-demos",
             "recruit",
         ]))
-        .expect_err("单座位构筑缺行为克隆");
-        assert!(error.contains("行为克隆"), "{error}");
+        .expect("单座位构筑可从基座取行为克隆");
 
-        let error = validate_selection(&selection(&["board-value"])).expect_err("棋盘估值缺棋盘对");
-        assert!(error.contains("棋盘对"), "{error}");
+        validate_selection(&selection(&["board-value"])).expect("棋盘估值可从基座取棋盘对");
     }
 
     #[test]

@@ -1,8 +1,9 @@
 //! 训练管理服务端集成测试：真实 `axum::Router`、真实子进程与可控 `ai-train` 替身。
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,8 +11,12 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
-use train_orchestrator::model::{ResumeMode, RunParams, RunStatus, StageStatus};
-use train_orchestrator::run_dir::{HubPaths, load_meta, load_stages, meta_log_path, summarize};
+use train_orchestrator::model::{
+    BASE_STAGE_KEYS, BaseMeta, BaseSource, ResumeMode, RunParams, RunStatus, StageStatus,
+};
+use train_orchestrator::run_dir::{
+    HubPaths, load_meta, load_stages, meta_log_path, save_base_meta, stage_fingerprint, summarize,
+};
 use train_orchestrator::{Hub, orchestrator};
 
 struct Fixture {
@@ -149,6 +154,126 @@ async fn chain_runs_to_completion() {
     );
 }
 
+/// 把来源 run 的基座产物复制到 `base/` 并写 `base-meta.json`。
+fn promote_base(fixture: &Fixture, source: &Path) -> HubPaths {
+    let hash = hash();
+    let paths = HubPaths::new(&fixture.root);
+    let base = paths.base_dir(&hash);
+    for rel in [
+        "board-value/pairs.jsonl",
+        "board-value/obs.bin",
+        "board-value/board-value.json",
+        "board-value/deploy.safetensors",
+        "board-value/manifest.json",
+        "demos-0.bin",
+        "demos-1.bin",
+        "behavior-cloning/behavior-cloning.json",
+        "behavior-cloning/deploy.safetensors",
+        "recruit/eval.json",
+        "recruit/deploy.safetensors",
+        "recruit/manifest.json",
+    ] {
+        let target = base.join(rel);
+        fs::create_dir_all(target.parent().expect("父目录")).expect("创建基座目录");
+        fs::copy(source.join(rel), &target).expect("复制基座产物");
+    }
+    let mut artifacts = BTreeMap::new();
+    for stage in BASE_STAGE_KEYS {
+        artifacts.insert(
+            stage.to_string(),
+            stage_fingerprint(&base, stage).expect("基座指纹"),
+        );
+    }
+    let meta = BaseMeta::new(
+        hash.clone(),
+        "2026-12-24 10:00:00",
+        BaseSource::Build,
+        params(),
+        artifacts,
+    );
+    save_base_meta(&paths, &hash, &meta).expect("写基座元信息");
+    paths
+}
+
+/// 分支 run 隐式共享基座：未勾选的基座阶段从 `base/` 取，run-meta 不记基座引用。
+#[tokio::test]
+async fn branch_run_uses_implicit_base() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::start(hub.clone(), Some("source".to_string()), params())
+        .await
+        .expect("启动来源 run");
+    wait_status(&hub, "source", RunStatus::Completed).await;
+    let source = fixture.root.join("train-data").join(hash()).join("source");
+    promote_base(&fixture, &source);
+
+    let mut branch = params();
+    branch.stages = Some(
+        ["full-game", "snapshot-eval", "eval"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    orchestrator::start(hub.clone(), Some("branch".to_string()), branch)
+        .await
+        .expect("分支 run 应使用基座启动");
+    wait_status(&hub, "branch", RunStatus::Completed).await;
+    let stages = load_stages(&hub.paths, &hash(), "branch");
+    for key in BASE_STAGE_KEYS {
+        let stage = stages
+            .iter()
+            .find(|stage| stage.stage == key)
+            .expect("基座阶段存在");
+        assert_eq!(stage.status, StageStatus::Skipped, "{key} 应跳过");
+        assert!(
+            stage
+                .note
+                .as_deref()
+                .unwrap_or_default()
+                .contains("复用已有产物"),
+            "{key} 备注应写明复用基座：{:?}",
+            stage.note
+        );
+    }
+    let meta: serde_json::Value = serde_json::from_slice(
+        &fs::read(hub.paths.run_dir(&hash(), "branch").join("run-meta.json"))
+            .expect("读取 run-meta"),
+    )
+    .expect("解析 run-meta");
+    assert!(
+        meta.get("base_id").is_none(),
+        "run-meta 不应写基座引用：{meta}"
+    );
+}
+
+/// 缺少基座时分支 run 启动前拒绝，并提示先建基座。
+#[tokio::test]
+async fn branch_run_without_base_is_rejected() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let mut branch = params();
+    branch.stages = Some(
+        ["full-game", "snapshot-eval", "eval"]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+    );
+    let error = orchestrator::start(hub.clone(), Some("no-base".to_string()), branch)
+        .await
+        .expect_err("缺基座必须拒绝");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("基座"), "{error}");
+    assert!(error.message().contains("base-build"), "{error}");
+    assert!(
+        !fixture
+            .root
+            .join("train-data")
+            .join(hash())
+            .join("no-base")
+            .exists()
+    );
+}
+
 /// 只勾选无依赖的阶段：其余阶段跳过且不产生产物，run 正常完成。
 #[tokio::test]
 async fn stage_selection_skips_unselected_stages() {
@@ -195,14 +320,14 @@ async fn stage_selection_rejects_missing_input() {
     selected.stages = Some(
         train_orchestrator::model::all_stages()
             .into_iter()
-            .filter(|key| key != "recruit")
+            .filter(|key| key != "full-game")
             .collect(),
     );
     let error = orchestrator::start(hub.clone(), Some("missing".to_string()), selected)
         .await
-        .expect_err("缺少单座位构筑必须拒绝");
+        .expect_err("缺少完整对局必须拒绝");
     assert_eq!(error.code(), "invalid_params");
-    assert!(error.message().contains("单座位构筑"), "{error}");
+    assert!(error.message().contains("八人完整对局"), "{error}");
     assert!(
         !fixture
             .root
