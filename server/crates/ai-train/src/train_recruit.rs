@@ -20,8 +20,8 @@ use crate::bridge::Hello;
 use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode, RewardShape};
 use crate::ppo::{Batch, Metrics, PpoConfig, gae_objective, log_prob, masked_probs, sample_action};
 use crate::random_policy::RandomPolicy;
-use crate::rearrange::{RearrangeGate, resulting_key};
-use crate::train_full_game::{decision_reward, prepare_candidates};
+use crate::rearrange::{RearrangeGate, prepare_candidates, resulting_key};
+use crate::train_full_game::decision_reward;
 use crate::trainer::{SubmitOptions, Trainer, TrainerError, production_layout};
 use crate::weights_init::{copy_matching, seeded_weights};
 

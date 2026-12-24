@@ -38,7 +38,7 @@ use crate::ppo::{
     sample_action, scaled_logits,
 };
 use crate::random_policy::RandomPolicy;
-use crate::rearrange::{RearrangeGate, board_key, keep_flags, resulting_key};
+use crate::rearrange::{RearrangeGate, board_key, prepare_candidates, resulting_key};
 use crate::seat_strategy::{SeatStrategy, SeatStrategyConfig, pool_rng};
 use crate::shaping::{Shaping, ShapingKind, ShapingSet};
 use crate::timing::{Segment, Segments, elapsed_ns, percentile_pair};
@@ -789,38 +789,6 @@ fn empty_batch() -> Batch {
         candidates: Vec::new(),
         objective: None,
     }
-}
-
-/// 站位预算过滤 + 结果棋盘去重，作用在候选上、不进引擎。
-///
-/// 开关关闭时只做原有的预算过滤，顺序与数量都不变；开启时再按结果棋盘行为键
-/// 去掉同批重复与已访问结果，只保留第一个。单座位构筑训练（`train_recruit`）
-/// 的采样循环也走这里，两边的站位防护保持同一口径。
-pub(crate) fn prepare_candidates(
-    candidates: Vec<(Action, ActionFeatures)>,
-    board: &[MinionInstance],
-    gate: &RearrangeGate,
-    used: usize,
-    max_rearrange: usize,
-    dedupe: bool,
-) -> Vec<(Action, ActionFeatures)> {
-    let candidates: Vec<(Action, ActionFeatures)> = candidates
-        .into_iter()
-        .filter(|(action, _)| ai_core::rearrange_within_limit(action, used, max_rearrange))
-        .collect();
-    if !dedupe {
-        return candidates;
-    }
-    let actions: Vec<Action> = candidates
-        .iter()
-        .map(|(action, _)| action.clone())
-        .collect();
-    let keep = keep_flags(&actions, board, gate);
-    candidates
-        .into_iter()
-        .zip(keep)
-        .filter_map(|(candidate, keep)| keep.then_some(candidate))
-        .collect()
 }
 
 /// 决策输入与打分结果必须是有限值。

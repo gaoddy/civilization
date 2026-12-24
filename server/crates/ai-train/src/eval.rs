@@ -7,13 +7,14 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::Path;
 
-use ai_core::Action;
+use ai_core::{Action, MAX_REARRANGE_PER_TURN};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::data::Catalog;
 use serde::{Deserialize, Serialize};
 
 use crate::board_pairs::BoardSample;
-use crate::env_recruit::{RecruitEnv, RewardMode};
+use crate::env_recruit::{LEARNING_SEAT, RecruitEnv, RewardMode};
+use crate::rearrange::{RearrangeGate, prepare_candidates, resulting_key};
 
 /// 评测报告：`win_rate` 是最后一回合战斗的胜率，`mean_margin` 是同一回合
 /// 奖励（胜 +1、平 0、负 −1）的均值。
@@ -287,12 +288,25 @@ fn eval_one_game(
     let mut steps = 0usize;
     let mut turn = env.turn();
     let mut per_turn = 0usize;
+    let mut rearrange_used = 0usize;
+    let board = &env.state().players[usize::from(LEARNING_SEAT)].board;
+    let mut gate = RearrangeGate::new(board);
     while !env.is_done() && steps < STEP_GUARD {
         if env.turn() != turn {
             turn = env.turn();
             per_turn = 0;
+            rearrange_used = 0;
+            gate.reset(&env.state().players[usize::from(LEARNING_SEAT)].board);
         }
-        let candidates = env.action_candidates();
+        // 与训练采样同一口径的站位防护，避免贪心解码在无进展站位之间空转。
+        let candidates = prepare_candidates(
+            env.action_candidates(),
+            &env.state().players[usize::from(LEARNING_SEAT)].board,
+            &gate,
+            rearrange_used,
+            MAX_REARRANGE_PER_TURN,
+            true,
+        );
         let features: Vec<_> = candidates.iter().map(|(_, feature)| *feature).collect();
         let (logits, _) = forward(weights, model, &env.observe(), &features).expect("评测前向");
         let forced = if per_turn >= DECISIONS_PER_TURN {
@@ -304,7 +318,22 @@ fn eval_one_game(
         };
         let best = forced.unwrap_or_else(|| argmax(&logits));
         let action = candidates[best].0.clone();
+        let rearrange_key = match &action {
+            Action::Rearrange { from, to } => Some(resulting_key(
+                &env.state().players[usize::from(LEARNING_SEAT)].board,
+                usize::from(*from),
+                usize::from(*to),
+            )),
+            _ => None,
+        };
+        let is_rearrange = action.is_rearrange();
         let stepped = env.step(action).expect("贪心动作应是合法动作");
+        if is_rearrange {
+            rearrange_used += 1;
+        }
+        if let Some(key) = rearrange_key {
+            gate.record(key);
+        }
         if stepped.combat.is_some() {
             last_reward = stepped.reward;
         }

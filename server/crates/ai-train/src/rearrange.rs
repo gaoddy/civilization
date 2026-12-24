@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use ai_core::Action;
+use ai_core::{Action, ActionFeatures};
 use rule_engine::effects::Duration;
 use rule_engine::state::MinionInstance;
 
@@ -172,6 +172,39 @@ pub fn filter_rearrange(
         .into_iter()
         .zip(flags)
         .filter_map(|(action, keep)| keep.then_some(action))
+        .collect()
+}
+
+/// 站位预算过滤 + 结果棋盘去重，作用在候选上、不进引擎。
+///
+/// 训练采样、完整对局评测与单座位构筑评测共用这道防护：只允许本回合未用尽的
+/// 站位预算，并按结果棋盘行为键去掉同批重复与已访问结果，避免贪心解码在
+/// 「换过去再换回来」的无进展站位之间空转。开关关闭时只做预算过滤，顺序与
+/// 数量不变。
+pub fn prepare_candidates(
+    candidates: Vec<(Action, ActionFeatures)>,
+    board: &[MinionInstance],
+    gate: &RearrangeGate,
+    used: usize,
+    max_rearrange: usize,
+    dedupe: bool,
+) -> Vec<(Action, ActionFeatures)> {
+    let candidates: Vec<(Action, ActionFeatures)> = candidates
+        .into_iter()
+        .filter(|(action, _)| ai_core::rearrange_within_limit(action, used, max_rearrange))
+        .collect();
+    if !dedupe {
+        return candidates;
+    }
+    let actions: Vec<Action> = candidates
+        .iter()
+        .map(|(action, _)| action.clone())
+        .collect();
+    let keep = keep_flags(&actions, board, gate);
+    candidates
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(candidate, keep)| keep.then_some(candidate))
         .collect()
 }
 

@@ -13,7 +13,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use ai_core::{Action, ActionFeatures, CardIndex, Encoder, dominant_playstyle};
+use ai_core::{
+    Action, ActionFeatures, CardIndex, Encoder, MAX_REARRANGE_PER_TURN, dominant_playstyle,
+};
 use ai_model::{ModelConfig, Weights, forward};
 use rule_engine::candidates::{SEAT_COUNT, allocate_candidates};
 use rule_engine::data::{Catalog, Era, Playstyle};
@@ -27,6 +29,7 @@ use crate::env_full::FullEnv;
 use crate::game_detail::{GameDetail, GameTracker, SeatRole, build_detail};
 use crate::league::{CURRENT_WEIGHT, League, PolicyId};
 use crate::random_policy::RandomPolicy;
+use crate::rearrange::{RearrangeGate, prepare_candidates, resulting_key};
 use crate::seat_strategy::{SeatStrategy, SeatStrategyConfig, pool_rng};
 use crate::value_diag::{ValueDiagnosticReport, ValueGame, ValueSample, build_report};
 
@@ -1021,6 +1024,14 @@ fn eval_game(
 
     let mut turn = env.turn();
     let mut per_turn = vec![0usize; PLAYER_COUNT];
+    let mut rearrange_used = vec![0usize; PLAYER_COUNT];
+    // 每个座位一份站位记录；回合开始（全员同时）按各自棋盘重置。
+    let mut gates: Vec<RearrangeGate> = env
+        .state()
+        .players
+        .iter()
+        .map(|player| RearrangeGate::new(&player.board))
+        .collect();
     let mut steps = 0usize;
     let mut decisions = 0usize;
     let mut rearrange_decisions = 0usize;
@@ -1087,10 +1098,23 @@ fn eval_game(
         if env.turn() != turn {
             turn = env.turn();
             per_turn = vec![0usize; PLAYER_COUNT];
+            rearrange_used = vec![0usize; PLAYER_COUNT];
+            for (gate, player) in gates.iter_mut().zip(env.state().players.iter()) {
+                gate.reset(&player.board);
+            }
         }
         let index = usize::from(seat);
         let obs = env.observe(seat);
-        let candidates = env.action_candidates(seat);
+        // 站位防护与训练采样同一口径：预算上限 + 结果棋盘去重，避免贪心解码在
+        // 「换过去再换回来」的无进展站位之间空转。
+        let candidates = prepare_candidates(
+            env.action_candidates(seat),
+            &env.state().players[index].board,
+            &gates[index],
+            rearrange_used[index],
+            MAX_REARRANGE_PER_TURN,
+            true,
+        );
         if candidates.is_empty() {
             break;
         }
@@ -1174,9 +1198,19 @@ fn eval_game(
             }
         };
         let action = candidates[choice].0.clone();
+        // 只在动作真实执行时记结果键；候选已按预算过滤，选中站位即未用尽预算。
+        let rearrange_key = match &action {
+            Action::Rearrange { from, to } => Some(resulting_key(
+                &env.state().players[index].board,
+                usize::from(*from),
+                usize::from(*to),
+            )),
+            _ => None,
+        };
+        let is_rearrange = action.is_rearrange();
         if seats[index].is_learner() {
             decisions += 1;
-            if action.is_rearrange() {
+            if is_rearrange {
                 rearrange_decisions += 1;
             }
             if matches!(action, Action::Reroll)
@@ -1191,6 +1225,12 @@ fn eval_game(
         }
         env.step(action)
             .map_err(|error| EvalError::NoData(error.0))?;
+        if is_rearrange {
+            rearrange_used[index] += 1;
+        }
+        if let Some(key) = rearrange_key {
+            gates[index].record(key);
+        }
         if let (Some(tracker), Some(action)) = (detail_tracker.as_mut(), tracked_action.as_ref()) {
             tracker.record_action(seat, action, env.turn());
         }
@@ -1714,6 +1754,52 @@ mod tests {
             "名次分布按学习者座位计数"
         );
         assert!(report.advantage.is_finite() && report.anchor_mean.is_finite());
+    }
+
+    /// 偏执站位的贪心策略不能把评测拖进无进展循环：候选须与训练同样受回合
+    /// 站位预算与结果棋盘去重约束，不能每回合一路挪到看门狗。
+    #[test]
+    fn greedy_rearrange_policy_stays_within_turn_budget() {
+        let mut catalog = tiny_catalog();
+        catalog.config.turn_limit = 6;
+        let mut learner = weights_for(&catalog, 7);
+        let bias = learner.tensors.get_mut("kind.bias").expect("kind.bias");
+        let kind = |index: u8| usize::from(index);
+        // 有站位可挪就挪；没有站位时打牌、买牌，最后才结束回合，保证棋盘上有随从。
+        bias[kind(Action::Rearrange { from: 0, to: 0 }.kind_index())] = 1_000.0;
+        bias[kind(
+            Action::PlayCard {
+                hand: 0,
+                position: None,
+                target: None,
+            }
+            .kind_index(),
+        )] = 900.0;
+        bias[kind(Action::Buy { slot: 0 }.kind_index())] = 800.0;
+        bias[kind(Action::End.kind_index())] = -1_000.0;
+        let league = League::new(0, 0);
+        let cfg = EvalConfig {
+            seeds: (EVAL_SEED_BASE..EVAL_SEED_BASE + 2).collect(),
+            learner_seats: 8,
+            learners: 1,
+            anchors: vec![Anchor::Heuristic],
+            max_steps_per_game: 200_000,
+            ..EvalConfig::default()
+        };
+        let report = eval_full(&catalog, &learner, &league, &cfg).expect("站位偏好评测");
+        assert_eq!(report.games, 2);
+        assert!(report.rearrange_decisions > 0, "夹具应选出站位动作");
+        // 每局最多 6 个招募回合、每回合最多 5 次站位。
+        assert!(
+            report.rearrange_decisions <= ai_core::MAX_REARRANGE_PER_TURN * 6 * 2,
+            "站位决策 {} 超出 6 回合 × 2 局的上限",
+            report.rearrange_decisions
+        );
+        assert!(
+            report.decisions <= 40 * 6 * 2,
+            "决策数 {} 超出每回合余量",
+            report.decisions
+        );
     }
 
     /// `--learners 1` 复现历史的「1 学习者 + 7 锚点」口径：名次分布按局计数。
