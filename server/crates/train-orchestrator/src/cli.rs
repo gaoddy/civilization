@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::client;
-use crate::model::{ResumeMode, RunSummary};
+use crate::model::{BaseMeta, ResumeMode, RunSummary};
+use crate::orchestrator::BaseBuildOptions;
 
 /// 续跑接口响应。
 #[derive(Debug, Clone, Deserialize)]
@@ -40,6 +41,20 @@ pub async fn run_config(repo_root: PathBuf, config: &Path) -> Result<RunSummary,
         .json()
         .map_err(|error| error.message().to_string())?;
     Ok(summary)
+}
+
+/// 本地构建基座（不经执行管理者），阻塞到结束。
+pub async fn base_build_local(
+    repo_root: PathBuf,
+    options: BaseBuildOptions,
+) -> Result<BaseMeta, String> {
+    let hub = std::sync::Arc::new(crate::Hub::new(
+        crate::run_dir::HubPaths::new(repo_root),
+        String::new(),
+    ));
+    crate::orchestrator::base_build(hub, options)
+        .await
+        .map_err(|error| error.message().to_string())
 }
 
 /// 按 run_id 提交续跑；提交成功立即返回。

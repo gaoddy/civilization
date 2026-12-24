@@ -504,7 +504,10 @@ pub fn new_meta(paths: &HubPaths, run_id: &str, params: RunParams) -> RunMeta {
 }
 
 /// 某阶段产物在 `root` 下的文件清单（相对路径与大小）。
-fn stage_product_files(root: &Path, stage: &str) -> Result<Vec<(String, Option<u64>)>, String> {
+pub(crate) fn stage_product_files(
+    root: &Path,
+    stage: &str,
+) -> Result<Vec<(String, Option<u64>)>, String> {
     let fixed: &[&str] = match stage {
         "board-pairs" => &["board-value/pairs.jsonl", "board-value/obs.bin"],
         "board-value" => &[
@@ -603,6 +606,22 @@ pub fn validate_base(paths: &HubPaths, catalog_hash: &str) -> Result<BaseMeta, S
         ));
     }
     Ok(meta)
+}
+
+/// 历史基座归档目录名（`base.old-<YYYYMMDD-HHMMSS>`），按名称排序。
+pub fn base_archives(paths: &HubPaths, catalog_hash: &str) -> Vec<String> {
+    let dir = paths.catalog_runs(catalog_hash);
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| name.starts_with("base.old-"))
+        .collect();
+    names.sort();
+    names
 }
 
 /// 校验某基座阶段产物与 `base-meta.json` 记录的指纹一致。

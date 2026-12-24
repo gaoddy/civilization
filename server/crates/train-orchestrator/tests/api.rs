@@ -12,10 +12,12 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 use train_orchestrator::model::{
-    BASE_STAGE_KEYS, BaseMeta, BaseSource, ResumeMode, RunParams, RunStatus, StageStatus,
+    BASE_STAGE_KEYS, BaseMeta, BaseSource, ResumeMode, RunParams, RunStatus, StageState,
+    StageStatus,
 };
 use train_orchestrator::run_dir::{
-    HubPaths, load_meta, load_stages, meta_log_path, save_base_meta, stage_fingerprint, summarize,
+    HubPaths, base_archives, load_meta, load_stages, meta_log_path, new_meta, save_base_meta,
+    save_meta, save_stage, stage_fingerprint, summarize, validate_base_stage,
 };
 use train_orchestrator::{Hub, orchestrator};
 
@@ -831,4 +833,187 @@ async fn delete_rejects_running_run() {
     orchestrator::stop(&hub, "slow-run").await.expect("停止");
     orchestrator::delete(&hub, "slow-run").expect("停止后删除");
     assert!(!hub.paths.run_dir(&hash(), "slow-run").exists());
+}
+
+fn base_build_options() -> train_orchestrator::orchestrator::BaseBuildOptions {
+    train_orchestrator::orchestrator::BaseBuildOptions::default()
+}
+
+/// `base_build` 直接生成基座五阶段产物与 `base-meta.json`。
+#[tokio::test]
+async fn base_build_runs_all_base_stages() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let meta = orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("构建基座");
+    assert_eq!(meta.catalog_hash, hash());
+    assert_eq!(meta.source, BaseSource::Build);
+    assert_eq!(meta.artifacts.len(), BASE_STAGE_KEYS.len());
+    let base = hub.paths.base_dir(&hash());
+    assert!(base.join("base-meta.json").is_file());
+    for (key, value) in &meta.artifacts {
+        assert!(!value.is_empty(), "{key}");
+        assert!(base.join("stages").join(format!("{key}.json")).is_file());
+        validate_base_stage(&hub.paths, &hash(), key).expect("指纹一致");
+    }
+    let gate: serde_json::Value = serde_json::from_slice(
+        &fs::read(base.join("stages/behavior-cloning.json")).expect("读取门槛状态"),
+    )
+    .expect("解析门槛状态");
+    assert_eq!(gate["gate"], "behavior-cloning");
+}
+
+/// `base-build --from-run` 硬链接基座产物；非默认参数来源需显式确认。
+#[tokio::test]
+async fn base_build_from_run_links_and_requires_confirm() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::start(hub.clone(), Some("source".to_string()), params())
+        .await
+        .expect("启动来源 run");
+    wait_status(&hub, "source", RunStatus::Completed).await;
+
+    let options = train_orchestrator::orchestrator::BaseBuildOptions {
+        from_run: Some("source".to_string()),
+        ..Default::default()
+    };
+    let error = orchestrator::base_build(hub.clone(), options.clone())
+        .await
+        .expect_err("非默认参数需要确认");
+    assert_eq!(error.code(), "invalid_params");
+    assert!(error.message().contains("确认"), "{error}");
+
+    let confirmed = train_orchestrator::orchestrator::BaseBuildOptions {
+        confirm: true,
+        ..options
+    };
+    let meta = orchestrator::base_build(hub.clone(), confirmed)
+        .await
+        .expect("提升基座");
+    assert_eq!(
+        meta.source,
+        BaseSource::FromRun {
+            run_id: "source".to_string()
+        }
+    );
+    let source = hub.paths.run_dir(&hash(), "source");
+    let base = hub.paths.base_dir(&hash());
+    use std::os::unix::fs::MetadataExt;
+    let from_ino = fs::metadata(source.join("recruit/deploy.safetensors"))
+        .expect("来源权重")
+        .ino();
+    let to_ino = fs::metadata(base.join("recruit/deploy.safetensors"))
+        .expect("基座权重")
+        .ino();
+    assert_eq!(from_ino, to_ino, "基座产物应硬链接到来源 run");
+    for key in BASE_STAGE_KEYS {
+        validate_base_stage(&hub.paths, &hash(), key).expect("指纹一致");
+    }
+}
+
+/// 重建基座前旧 `base/` 归档为 `base.old-*`；`--no-archive` 不归档；
+/// 存在未完成 run 时拒绝重建。
+#[tokio::test]
+async fn base_rebuild_archives_and_rejects_unfinished_runs() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("首次构建基座");
+
+    // 造一条未完成的 run，阻止重建。
+    let pending_id = "pending-run";
+    let meta = new_meta(&hub.paths, pending_id, RunParams::default());
+    let run_dir = hub.paths.run_dir(&hash(), pending_id);
+    fs::create_dir_all(run_dir.join("stages")).expect("创建 run 目录");
+    save_meta(&hub.paths, &meta);
+    save_stage(
+        &hub.paths,
+        &hash(),
+        pending_id,
+        &StageState::pending("board-pairs"),
+    )
+    .expect("写入待执行阶段");
+    let error = orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect_err("未完成 run 应拒绝重建");
+    assert!(error.message().contains("未完成 run"), "{error}");
+    fs::remove_dir_all(&run_dir).expect("清理未完成 run");
+
+    orchestrator::base_build(hub.clone(), base_build_options())
+        .await
+        .expect("重建基座");
+    let archives = base_archives(&hub.paths, &hash());
+    assert_eq!(archives.len(), 1, "旧基座应归档");
+    assert!(archives[0].starts_with("base.old-"));
+
+    let no_archive = train_orchestrator::orchestrator::BaseBuildOptions {
+        no_archive: true,
+        ..Default::default()
+    };
+    orchestrator::base_build(hub.clone(), no_archive)
+        .await
+        .expect("跳过归档重建");
+    assert_eq!(
+        base_archives(&hub.paths, &hash()).len(),
+        1,
+        "no-archive 不应新增归档"
+    );
+}
+
+/// 基座 HTTP 接口：状态查询与后台构建。
+#[tokio::test]
+async fn base_api_status_and_background_build() {
+    let fixture = fixture();
+    let hub = hub_for(&fixture);
+    let router = train_orchestrator::api::router(hub.clone());
+    let request = Request::builder()
+        .uri("/api/base")
+        .header("authorization", "Bearer test-token")
+        .body(Body::empty())
+        .expect("请求");
+    let response = router.clone().oneshot(request).await.expect("响应");
+    let body = response
+        .into_body()
+        .collect()
+        .await
+        .expect("读取体")
+        .to_bytes();
+    let value: serde_json::Value = serde_json::from_slice(&body).expect("解析");
+    assert_eq!(value["exists"], false);
+    assert_eq!(value["building"], false);
+
+    let request = Request::builder()
+        .uri("/api/base/build")
+        .method("POST")
+        .header("authorization", "Bearer test-token")
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .expect("请求");
+    let response = router.clone().oneshot(request).await.expect("响应");
+    assert_eq!(response.status(), StatusCode::ACCEPTED);
+
+    for _ in 0..400 {
+        let request = Request::builder()
+            .uri("/api/base")
+            .header("authorization", "Bearer test-token")
+            .body(Body::empty())
+            .expect("请求");
+        let response = router.clone().oneshot(request).await.expect("响应");
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .expect("读取体")
+            .to_bytes();
+        let value: serde_json::Value = serde_json::from_slice(&body).expect("解析");
+        if value["exists"] == true && value["building"] == false {
+            assert_eq!(value["valid"], true);
+            assert_eq!(value["meta"]["catalog_hash"], hash());
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("等待基座构建超时");
 }

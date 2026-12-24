@@ -17,15 +17,22 @@ use serde_json::{Value, json};
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary, StageState,
+    BASE_STAGE_KEYS, GameDetail, GameSource, Page, ResumeMode, RunDetail, RunParams, RunSummary,
+    StageState,
 };
-use crate::run_dir::{current_branch, load_meta, load_stages, locate_run, summarize};
+use crate::orchestrator::{self, BaseBuildOptions};
+use crate::run_dir::{
+    base_archives, current_branch, load_base_meta, load_meta, load_stages, locate_run, summarize,
+    validate_base_stage,
+};
 use crate::stats::{self, NameMap};
 
 /// 构造训练路由；认证中间件覆盖全部接口。
 pub fn router(hub: Arc<Hub>) -> Router {
     Router::new()
         .route("/api/health", get(health))
+        .route("/api/base", get(base_status))
+        .route("/api/base/build", post(build_base))
         .route("/api/runs", get(list_runs).post(create_run))
         .route("/api/reuse-options", get(reuse_options))
         .route("/api/runs/{id}", get(run_detail).delete(delete_run))
@@ -97,6 +104,56 @@ async fn list_runs(State(hub): State<Arc<Hub>>) -> Json<Vec<RunSummary>> {
         })
         .collect();
     Json(runs)
+}
+
+/// `GET /api/base`：本卡表指纹的基座状态、元信息与历史归档。
+async fn base_status(State(hub): State<Arc<Hub>>) -> Json<Value> {
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let meta = load_base_meta(&hub.paths, &catalog_hash).ok();
+    let exists = hub.paths.base_meta_path(&catalog_hash).is_file();
+    let valid = exists.then(|| {
+        BASE_STAGE_KEYS
+            .iter()
+            .all(|key| validate_base_stage(&hub.paths, &catalog_hash, key).is_ok())
+    });
+    Json(json!({
+        "catalog_hash": catalog_hash,
+        "exists": exists,
+        "building": orchestrator::base_building(&hub),
+        "valid": valid,
+        "meta": meta,
+        "archives": base_archives(&hub.paths, &catalog_hash),
+    }))
+}
+
+/// `POST /api/base/build`：校验后后台构建基座，立即返回 202。
+async fn build_base(
+    State(hub): State<Arc<Hub>>,
+    headers: HeaderMap,
+    body: Json<Value>,
+) -> Result<(StatusCode, Json<Value>), HubError> {
+    require_json(&headers)?;
+    let value = body.0;
+    let from_run = match value.get("from_run") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(run_id)) => Some(run_id.trim().to_string()),
+        Some(_) => {
+            return Err(HubError::InvalidParams("from_run 必须是字符串".to_string()));
+        }
+    };
+    let options = BaseBuildOptions {
+        from_run,
+        no_archive: value
+            .get("no_archive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        confirm: value
+            .get("confirm")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    };
+    orchestrator::start_base_build(&hub, options)?;
+    Ok((StatusCode::ACCEPTED, Json(json!({"started": true}))))
 }
 
 /// 在仓库全部卡表指纹目录中定位 run；返回卡表指纹。

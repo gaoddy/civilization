@@ -1,4 +1,4 @@
-.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-build-guide ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game self-play-boards ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review
+.PHONY: ai-test ai-check ai-python-setup ai-python-check ai-build-guide ai-board-pairs ai-relations ai-teacher-demos train-board-value train-recruit train-full-game self-play-boards ai-profile ai-no-ablate ai-sweep ai-curves ai-eval ai-value-diagnostic ai-bench train-behavior-cloning room-review base-build
 
 # Python/MLX 训练栈的独立环境，放在 gitignore 的 output/ 缓存目录；
 # 路径用绝对路径，避免 target 的执行目录影响到 venv 落点。
@@ -38,6 +38,11 @@ ai-test: ai-python-setup
 # 与 `make lint` 同一口径（格式 + clippy 全目标 + 警告即错误），feature 同样要显式开启。
 ai-check:
 	cd server && cargo fmt --check && cargo clippy -p ai-train --features $(AI_FEATURES) --all-targets -- -D warnings
+
+# 构建本卡表指纹的共享基座（board-pairs 到 recruit），写 train-data/<hash>/base/。
+# FROM_RUN=<run_id> 从已完成 run 提升；NO_ARCHIVE=1 重建时跳过归档旧基座；CONFIRM=1 确认非默认参数来源。
+base-build:
+	cd server && cargo run --release -p train-orchestrator -- base-build $(if $(FROM_RUN),--from-run $(FROM_RUN),)$(if $(NO_ARCHIVE),--no-archive,)$(if $(CONFIRM),--confirm,)
 
 # Python 训练环境：按 train/uv.lock 固定安装到 output/ai-venv（--frozen 不允许改锁）。
 ai-python-setup:

@@ -11,11 +11,13 @@ use std::time::Duration;
 use crate::Hub;
 use crate::error::HubError;
 use crate::model::{
-    ResumeMode, RunMeta, RunParams, RunStatus, RunSummary, STAGE_KEYS, StageStatus, stage_name,
+    BASE_STAGE_KEYS, BaseMeta, BaseSource, ResumeMode, ReuseParams, RunMeta, RunParams, RunStatus,
+    RunSummary, STAGE_KEYS, StageState, StageStatus, stage_name,
 };
 use crate::run_dir::{
     check_artifacts, current_branch, load_meta, load_stage, load_stages, meta_log_path, new_meta,
-    now_string, save_meta, save_stage, summarize, validate_run_id,
+    now_string, save_base_meta, save_meta, save_stage, stage_fingerprint, summarize,
+    validate_base_stage, validate_run_id,
 };
 use crate::stages::{self, StageAction};
 
@@ -591,6 +593,368 @@ async fn ensure_python(paths: &crate::run_dir::HubPaths) -> Result<(), HubError>
             "uv sync 后仍缺少 Python 解释器 {}",
             python.display()
         )));
+    }
+    Ok(())
+}
+
+/// 基座阶段在 `run_dir` 里的目录名固定为保留名 `base`。
+const BASE_RUN_ID: &str = "base";
+
+/// `base-build` 选项。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BaseBuildOptions {
+    /// 从已完成的 run 提升基座（`--from-run <run_id>`）。
+    pub from_run: Option<String>,
+    /// 重建时跳过把旧 `base/` 归档为 `base.old-*`。
+    pub no_archive: bool,
+    /// 来源 run 的参数与默认预设不同时显式确认。
+    pub confirm: bool,
+}
+
+/// 正在构建基座（由执行管理者或本地命令占位）。
+pub fn base_building(hub: &Hub) -> bool {
+    hub.active
+        .lock()
+        .map(|active| active.contains(BASE_RUN_ID))
+        .unwrap_or(false)
+}
+
+/// 同步校验并占用构建标记，随后在后台执行；调用方立即返回。
+pub fn start_base_build(hub: &Arc<Hub>, options: BaseBuildOptions) -> Result<(), HubError> {
+    validate_base_build(hub, &options)?;
+    claim_base_build(hub)?;
+    let hub = hub.clone();
+    tokio::spawn(async move {
+        if let Err(error) = execute_base_build(&hub, options).await {
+            let log = hub.paths.supervisor_log_path();
+            append_log(
+                &log,
+                &format!("=== 基座构建失败：{} {} ===", error.message(), now_string()),
+            );
+        }
+        mark_active(&hub, BASE_RUN_ID, false);
+    });
+    Ok(())
+}
+
+/// 同步构建基座（本地 CLI 用）。
+pub async fn base_build(hub: Arc<Hub>, options: BaseBuildOptions) -> Result<BaseMeta, HubError> {
+    validate_base_build(&hub, &options)?;
+    claim_base_build(&hub)?;
+    let result = execute_base_build(&hub, options).await;
+    mark_active(&hub, BASE_RUN_ID, false);
+    result
+}
+
+fn claim_base_build(hub: &Hub) -> Result<(), HubError> {
+    let mut active = hub
+        .active
+        .lock()
+        .map_err(|_| HubError::Internal("构建标记锁失败".to_string()))?;
+    if active.contains(BASE_RUN_ID) {
+        return Err(HubError::AlreadyRunning("正在构建基座".to_string()));
+    }
+    active.insert(BASE_RUN_ID.to_string());
+    Ok(())
+}
+
+/// 校验基座构建前置条件（不含实际执行）。
+fn validate_base_build(hub: &Hub, options: &BaseBuildOptions) -> Result<(), HubError> {
+    if base_building(hub) {
+        return Err(HubError::AlreadyRunning("正在构建基座".to_string()));
+    }
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    if hub.paths.base_meta_path(&catalog_hash).is_file() {
+        ensure_no_unfinished_runs(&hub.paths)?;
+    }
+    reject_active_run(hub)?;
+    let Some(run_id) = &options.from_run else {
+        return Ok(());
+    };
+    let run_id = run_id.trim();
+    validate_run_id(run_id).map_err(HubError::InvalidParams)?;
+    let Some(source_hash) = crate::run_dir::locate_run(&hub.paths, run_id) else {
+        return Err(HubError::InvalidParams(format!(
+            "来源 run 不存在：{run_id}"
+        )));
+    };
+    if source_hash != catalog_hash {
+        return Err(HubError::InvalidParams(format!(
+            "来源 run {run_id} 的卡表指纹 {source_hash} 与当前卡表 {catalog_hash} 不一致"
+        )));
+    }
+    let Some(meta) = load_meta(&hub.paths, &source_hash, run_id) else {
+        return Err(HubError::InvalidParams(format!(
+            "来源 run {run_id} 缺少 run-meta.json，不能提升基座"
+        )));
+    };
+    let alive = crate::process::is_alive(meta.pid);
+    let stages = load_stages(&hub.paths, &source_hash, run_id);
+    let status = crate::run_dir::derive_status(Some(&meta), &stages, alive);
+    if status != RunStatus::Completed {
+        return Err(HubError::InvalidParams(format!(
+            "只能从已完成的 run 提升基座：{run_id} 状态为 {status:?}"
+        )));
+    }
+    if meta.params != RunParams::default() && !options.confirm {
+        return Err(HubError::InvalidParams(format!(
+            "来源 run {run_id} 的参数与默认预设不同，需显式确认（--confirm）后才能提升基座"
+        )));
+    }
+    let source_dir = hub.paths.run_dir(&source_hash, run_id);
+    let source = source_dir.display().to_string();
+    let mut check = RunParams::default();
+    check.reuse = ReuseParams {
+        board_pairs: Some(source.clone()),
+        board_value: Some(source.clone()),
+        teacher_demos: Some(source.clone()),
+        behavior_cloning: Some(source.clone()),
+        recruit: Some(source.clone()),
+        full_game: None,
+    };
+    stages::resolve_reuse(&hub.paths, &check).map_err(|message| {
+        HubError::InvalidParams(format!("来源 run 的基座产物无效：{message}"))
+    })?;
+    Ok(())
+}
+
+/// 重建基座前要求所有 run 都已结束，避免改写仍在续跑的 run 的输入。
+fn ensure_no_unfinished_runs(paths: &crate::run_dir::HubPaths) -> Result<(), HubError> {
+    for (catalog_hash, run_id) in crate::run_dir::list_all_runs(paths) {
+        let Some(meta) = load_meta(paths, &catalog_hash, &run_id) else {
+            continue;
+        };
+        let alive = crate::process::is_alive(meta.pid);
+        let stages = load_stages(paths, &catalog_hash, &run_id);
+        let status = crate::run_dir::derive_status(Some(&meta), &stages, alive);
+        if !matches!(status, RunStatus::Completed) {
+            return Err(HubError::InvalidParams(format!(
+                "重建基座被拒绝：存在未完成 run {run_id}，请先完成或删除后再重建"
+            )));
+        }
+    }
+    Ok(())
+}
+
+async fn execute_base_build(hub: &Hub, options: BaseBuildOptions) -> Result<BaseMeta, HubError> {
+    let catalog_hash = crate::catalog::current_catalog_hash();
+    let base = hub.paths.base_dir(&catalog_hash);
+    let (source, params, from_run) = match &options.from_run {
+        Some(run_id) => {
+            let run_id = run_id.trim().to_string();
+            let meta = load_meta(&hub.paths, &catalog_hash, &run_id)
+                .ok_or_else(|| HubError::InvalidParams(format!("来源 run 不存在：{run_id}")))?;
+            (
+                BaseSource::FromRun {
+                    run_id: run_id.clone(),
+                },
+                meta.params.clone(),
+                Some(run_id),
+            )
+        }
+        None => {
+            preflight(&hub.paths).await?;
+            (BaseSource::Build, RunParams::default(), None)
+        }
+    };
+
+    if base.exists() {
+        if options.no_archive {
+            std::fs::remove_dir_all(&base).map_err(|error| {
+                HubError::Internal(format!("清理旧基座失败 {}：{error}", base.display()))
+            })?;
+        } else {
+            let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+            let catalog_dir = hub.paths.catalog_runs(&catalog_hash);
+            let mut target = catalog_dir.join(format!("base.old-{stamp}"));
+            let mut index = 2;
+            while target.exists() {
+                target = catalog_dir.join(format!("base.old-{stamp}-{index}"));
+                index += 1;
+            }
+            std::fs::rename(&base, &target).map_err(|error| {
+                HubError::Internal(format!("归档旧基座失败 {}：{error}", target.display()))
+            })?;
+        }
+    }
+    std::fs::create_dir_all(base.join("stages"))
+        .map_err(|error| HubError::Internal(format!("创建基座目录失败：{error}")))?;
+    // 阶段执行与产物校验按 run 布局定位（run_id 为保留名 `base`），
+    // 临时写一份 run-meta 供教师演示分片校验读取参数，结束后删除。
+    save_meta(
+        &hub.paths,
+        &new_meta(&hub.paths, BASE_RUN_ID, params.clone()),
+    );
+    let outcome = async {
+        match from_run {
+            Some(run_id) => promote_from_run(hub, &catalog_hash, &run_id)?,
+            None => build_base_stages(hub, &catalog_hash, &params).await?,
+        }
+        let mut artifacts = std::collections::BTreeMap::new();
+        for key in BASE_STAGE_KEYS {
+            let fingerprint = stage_fingerprint(&base, key).map_err(HubError::Internal)?;
+            artifacts.insert(key.to_string(), fingerprint);
+        }
+        let meta = BaseMeta::new(
+            catalog_hash.clone(),
+            now_string(),
+            source,
+            params,
+            artifacts,
+        );
+        save_base_meta(&hub.paths, &catalog_hash, &meta).map_err(HubError::Internal)?;
+        for key in BASE_STAGE_KEYS {
+            validate_base_stage(&hub.paths, &catalog_hash, key).map_err(HubError::Internal)?;
+        }
+        Ok(meta)
+    }
+    .await;
+    let _ = std::fs::remove_file(base.join("run-meta.json"));
+    outcome
+}
+
+/// 依次执行基座阶段，产物写到 `base/`；任一步失败即停。
+async fn build_base_stages(
+    hub: &Hub,
+    catalog_hash: &str,
+    params: &RunParams,
+) -> Result<(), HubError> {
+    let meta = new_meta(&hub.paths, BASE_RUN_ID, params.clone());
+    for key in BASE_STAGE_KEYS {
+        let init = if key == "recruit" {
+            let choice = stages::gate_choice(&hub.paths, &meta).map_err(HubError::Internal)?;
+            Some(stages::gate_init_path(&hub.paths, &meta, choice).map_err(HubError::Internal)?)
+        } else {
+            None
+        };
+        let action = stages::stage_action(&hub.paths, &meta, key, init.as_deref(), false)
+            .map_err(HubError::Internal)?;
+        let commands: Vec<Vec<String>> = match action {
+            StageAction::Run(args) => vec![args],
+            StageAction::RunMany(list) => list,
+        };
+        let mut state = StageState::pending(key);
+        state.status = StageStatus::Running;
+        state.attempt = 1;
+        state.started_at = Some(now_string());
+        save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state).map_err(HubError::Internal)?;
+        let mut exit_code = None;
+        let mut failure = None;
+        for args in &commands {
+            match run_base_command(&hub.paths, &meta, args).await {
+                Ok(code) if code == Some(0) => exit_code = code,
+                Ok(code) => {
+                    exit_code = code;
+                    failure = Some(format!("进程退出码 {code:?}"));
+                    break;
+                }
+                Err(message) => {
+                    failure = Some(message);
+                    break;
+                }
+            }
+        }
+        let artifacts = check_artifacts(&hub.paths, catalog_hash, BASE_RUN_ID, key);
+        state.exit_code = exit_code;
+        state.ended_at = Some(now_string());
+        state.artifacts = artifacts.clone();
+        if failure.is_none() && artifacts.ok {
+            state.status = StageStatus::Done;
+            save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state)
+                .map_err(HubError::Internal)?;
+            if key == "behavior-cloning" {
+                let choice =
+                    stages::evaluate_gate(&hub.paths, &meta).map_err(HubError::Internal)?;
+                state.gate = Some(choice.as_str().to_string());
+                save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state)
+                    .map_err(HubError::Internal)?;
+            }
+        } else {
+            let note =
+                failure.unwrap_or_else(|| format!("缺少产物：{}", artifacts.missing.join("、")));
+            state.status = StageStatus::Failed;
+            state.note = Some(note.clone());
+            save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state)
+                .map_err(HubError::Internal)?;
+            return Err(HubError::Internal(format!(
+                "基座阶段「{}」失败：{note}",
+                stage_name(key)
+            )));
+        }
+    }
+    Ok(())
+}
+
+async fn run_base_command(
+    paths: &crate::run_dir::HubPaths,
+    meta: &RunMeta,
+    args: &[String],
+) -> Result<Option<i32>, String> {
+    let log_path = meta_log_path(paths, meta);
+    append_log(
+        &log_path,
+        &format!("=== 基座阶段开始 {}（{}） ===", meta.run_id, now_string()),
+    );
+    let mut child =
+        crate::process::spawn_training(&paths.ai_train_bin(), args, &log_path, &meta.catalog_hash)?;
+    let status = child
+        .wait()
+        .await
+        .map_err(|error| format!("等待基座阶段进程失败：{error}"))?;
+    append_log(
+        &log_path,
+        &format!(
+            "=== 基座阶段结束，退出码 {:?} {} ===",
+            status.code(),
+            now_string()
+        ),
+    );
+    Ok(status.code())
+}
+
+/// 从已完成 run 硬链接（失败回退复制）基座阶段产物，并写入各基座阶段状态。
+fn promote_from_run(hub: &Hub, catalog_hash: &str, run_id: &str) -> Result<(), HubError> {
+    let source_dir = hub.paths.run_dir(catalog_hash, run_id);
+    let base = hub.paths.base_dir(catalog_hash);
+    for key in BASE_STAGE_KEYS {
+        let files = crate::run_dir::stage_product_files(&source_dir, key)
+            .map_err(HubError::InvalidParams)?;
+        for (name, len) in files {
+            if len.is_none() {
+                return Err(HubError::InvalidParams(format!(
+                    "来源 run {run_id} 缺少阶段「{}」产物：{name}",
+                    stage_name(key)
+                )));
+            }
+            let from = source_dir.join(&name);
+            let to = base.join(&name);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|error| HubError::Internal(format!("创建基座目录失败：{error}")))?;
+            }
+            if std::fs::hard_link(&from, &to).is_err() {
+                std::fs::copy(&from, &to).map_err(|error| {
+                    HubError::Internal(format!("复制基座产物失败 {}：{error}", to.display()))
+                })?;
+            }
+        }
+    }
+    let gate_meta = new_meta(&hub.paths, BASE_RUN_ID, RunParams::default());
+    for key in BASE_STAGE_KEYS {
+        let mut state = StageState::pending(key);
+        state.status = StageStatus::Done;
+        state.attempt = 1;
+        state.started_at = Some(now_string());
+        state.ended_at = Some(now_string());
+        state.exit_code = Some(0);
+        state.artifacts = check_artifacts(&hub.paths, catalog_hash, BASE_RUN_ID, key);
+        state.note = Some(format!("从 run {run_id} 提升"));
+        if key == "behavior-cloning" {
+            let choice =
+                stages::evaluate_gate(&hub.paths, &gate_meta).map_err(HubError::Internal)?;
+            state.gate = Some(choice.as_str().to_string());
+        }
+        save_stage(&hub.paths, catalog_hash, BASE_RUN_ID, &state).map_err(HubError::Internal)?;
     }
     Ok(())
 }
