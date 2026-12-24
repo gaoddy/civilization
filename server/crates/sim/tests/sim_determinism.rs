@@ -312,6 +312,9 @@ fn same_seed_reproduces_event_sequence_hash() {
 /// 2026-12-19 第五十次重定：新增沉默、放逐、冻结、净化四个反制机制与 15 个技能、
 /// 12 张卡牌、4 名拟定英雄，卡池构成、战斗结算与机器人路径改变，20 局最终哈希
 /// 按实测重定，`games[]` 明细同步重生成。
+///
+/// 2026-12-24 第五十一次重定：贝多芬「命运交响曲」改为只加成己方哺乳纲随从，
+/// 机器人买牌与战斗路径改变，20 局最终哈希按实测重定，`games[]` 明细同步重生成。
 #[test]
 fn batch_final_hashes_match_golden_baseline() {
     let golden: Value = serde_json::from_str(include_str!("golden/seed-1-games-20.json"))

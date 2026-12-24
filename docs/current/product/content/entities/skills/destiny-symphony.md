@@ -1,7 +1,7 @@
 ---
 id: destiny-symphony
 name: 命运交响曲
-template: activate-stats-all-both(attack=5,health=5)
+template: activate-stats-all-playstyle-both(playstyle=mammal,attack=5,health=5)
 cost: 3
 uses_per_turn: 1
 ---
@@ -14,13 +14,13 @@ uses_per_turn: 1
 | --- | --- |
 | id | destiny-symphony |
 | 关键词 | 无 |
-| 模板 | activate-stats-all-both |
+| 模板 | activate-stats-all-playstyle-both |
 | 费用 | 3 |
 | 每回合次数 | 1 |
 
 ## 效果
 
-使你的所有随从获得 +5/+5
+使你的哺乳纲随从获得 +5/+5
 
 ## 科普背书
 

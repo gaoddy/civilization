@@ -1944,8 +1944,8 @@ skill.decompose-friendly-death-original.text,分解：友方随从死亡后，�
 skill.decompose-kill-original.name,降解
 skill.decompose-kill-original.text,分解：本随从击杀随从后，获得其原始生命值
 skill.destiny-symphony.name,命运交响曲
-skill.destiny-symphony.text,使你的所有随从获得 +5/+5
-skill.destiny-symphony.text.golden,使你的所有随从获得 +10/+10
+skill.destiny-symphony.text,使你的哺乳纲随从获得 +5/+5
+skill.destiny-symphony.text.golden,使你的哺乳纲随从获得 +10/+10
 skill.detonate-2.name,终末消毒
 skill.detonate-2.text,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 2 点伤害
 skill.detonate-2.text.golden,引爆：战斗开始时，移除一个敌方随从的全部传染层，每层造成 4 点伤害

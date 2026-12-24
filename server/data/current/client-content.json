@@ -15001,7 +15001,12 @@
             "health": 5
           },
           "selector": {
-            "filters": [],
+            "filters": [
+              {
+                "key": "playstyle",
+                "value": "mammal"
+              }
+            ],
             "kind": "side",
             "pick": "all",
             "side": "friendly"
@@ -26030,5 +26035,5 @@
       "machine"
     ]
   },
-  "version": "f16e777f31c9c8fa"
+  "version": "66b35f091c98eed0"
 }
