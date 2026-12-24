@@ -44,9 +44,10 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
     let source = record.source();
     let role = record.role();
     // 筛选条始终留在顶部：切换筛选时旧报告保留到新结果到达，页面不会塌陷跳动。
-    let page = vstack().w_full().gap(t.space.lg).child(
-        filters(t, record.report(), source, role, record.report_loading()).key("report-filters"),
-    );
+    let page = vstack()
+        .w_full()
+        .gap(t.space.lg)
+        .child(filters(t, record.report(), source, role).key("report-filters"));
     let Some(report) = record.report() else {
         return page.child(feedback::empty_state(if state.error().is_some() {
             "报告加载失败"
@@ -66,13 +67,7 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
 }
 
 /// 顶部筛选：数据源、角色与有效局数；角色选项按数据源区分。
-fn filters(
-    t: &RattuneTokens,
-    report: Option<&Value>,
-    source: Source,
-    role: Option<&str>,
-    loading: bool,
-) -> El {
+fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Option<&str>) -> El {
     let source_row = hstack()
         .gap(t.space.sm)
         .center_y()
@@ -152,14 +147,12 @@ fn filters(
         // 报告作废重拉期间保留同一行文案，筛选条高度不变，避免整条晃动。
         None => "报告加载中…".to_string(),
     };
-    let summary = if loading && report.is_some() {
-        format!("{summary} · 更新中…")
-    } else {
-        summary
-    };
+    // 筛选条内换源会增删角色芯片：关掉该子树的变化过渡，芯片同帧替换，
+    // 不出现旧芯片淡出与新芯片淡入叠在一起的晃动。
     vstack()
         .w_full()
         .gap(t.space.sm)
+        .instant_changes()
         .child(layout::scroll_x().child(source_row))
         .child(layout::scroll_x().child(role_row))
         .child(

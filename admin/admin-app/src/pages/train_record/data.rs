@@ -129,8 +129,6 @@ pub struct RecordData {
     detail: Option<Value>,
     log: String,
     report: Option<Value>,
-    /// 正在按当前数据源与角色重新拉取报告；旧报告保留到新结果到达，避免页面塌陷。
-    report_loading: bool,
     run_tab: RunTab,
     source: Source,
     /// 报告角色筛选；`None` 表示全部角色。
@@ -165,10 +163,6 @@ impl RecordData {
 
     pub fn report(&self) -> Option<&Value> {
         self.report.as_ref()
-    }
-
-    pub fn report_loading(&self) -> bool {
-        self.report_loading
     }
 
     pub fn run_tab(&self) -> RunTab {
@@ -222,7 +216,6 @@ impl RecordData {
         self.run_tab = RunTab::Detail;
         self.detail = None;
         self.report = None;
-        self.report_loading = false;
         // 新记录的报告默认看训练明细，不沿用上一条记录的筛选。
         self.source = Source::Train;
         self.role = None;
@@ -240,7 +233,6 @@ impl RecordData {
         self.delete_confirm = false;
         self.detail = None;
         self.report = None;
-        self.report_loading = false;
         self.log.clear();
         self.log_scroll_pending = false;
         self.reset_faces();
@@ -296,12 +288,6 @@ impl RecordData {
     /// 应用报告响应。
     pub fn apply_report(&mut self, report: Option<Value>) {
         self.report = report;
-        self.report_loading = false;
-    }
-
-    /// 标记报告正在重拉。
-    pub fn set_report_loading(&mut self, loading: bool) {
-        self.report_loading = loading;
     }
 
     /// 切换页签；内容由调用方按新页签拉取。
@@ -316,14 +302,12 @@ impl RecordData {
             self.role = None;
         }
         self.report_sort = None;
-        self.report_loading = true;
     }
 
     /// 按角色筛选报告；旧报告保留到新结果到达。
     pub fn set_role(&mut self, role: Option<String>) {
         self.role = role;
         self.report_sort = None;
-        self.report_loading = true;
     }
 
     /// 切换报告分组页签；换分组清空排序。
@@ -489,7 +473,6 @@ pub fn reload_report(state: &mut AppState) {
         state.record().source().as_str(),
         state.record().role().unwrap_or_default().to_string(),
     );
-    state.record_mut().set_report_loading(true);
     state.record_mut().report_seq += 1;
     let seq = state.record().report_seq;
     let _ = state.spawn_update(move || {
@@ -508,10 +491,7 @@ pub fn reload_report(state: &mut AppState) {
                     state.clear_error();
                     ensure_faces(state);
                 }
-                Err(error) => {
-                    state.record_mut().set_report_loading(false);
-                    state.set_error(error);
-                }
+                Err(error) => state.set_error(error),
             }
         })
     });
