@@ -475,11 +475,11 @@ def test_main_accepts_multiple_demo_files(tmp_path: Path) -> None:
 
 
 def test_behavior_cloning_defaults_follow_foundation_plan() -> None:
-    """默认 10 epoch(前 8 轮已拿走大部分收益)、batch 512、20% 验证集。
+    """默认 8 epoch、batch 512、20% 验证集。
 
     每 2 epoch 评估、patience 5。
     """
-    assert DEFAULT_EPOCHS == 10
+    assert DEFAULT_EPOCHS == 8
     assert DEFAULT_BATCH_SIZE == 512
     assert pytest.approx(DEFAULT_VALIDATION_SPLIT) == 0.2
     assert DEFAULT_EVAL_INTERVAL == 2

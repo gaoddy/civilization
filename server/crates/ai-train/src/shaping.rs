@@ -257,7 +257,7 @@ impl ShapingKind {
     }
 
     /// 内置默认的按座位势函数列表：每个 `current` 座位各用一个。
-    pub const DEFAULT_SEAT_SHAPINGS: [Self; 3] = [Self::Enhanced, Self::Rule, Self::Learned];
+    pub const DEFAULT_SEAT_SHAPINGS: [Self; 2] = [Self::Enhanced, Self::Rule];
 
     /// 解析逗号分隔的势函数列表；空串与未知取值报错，不静默回落。
     ///
@@ -582,7 +582,7 @@ mod tests {
         assert!(ShapingKind::parse_list("  ").is_err());
         assert!(ShapingKind::parse_list("enhanced,bogus").is_err());
         assert!(ShapingKind::parse_list("enhanced,").is_err());
-        assert_eq!(ShapingKind::DEFAULT_SEAT_SHAPINGS.len(), 3);
+        assert_eq!(ShapingKind::DEFAULT_SEAT_SHAPINGS.len(), 2);
     }
 
     /// 势函数集合按列表预建：各下标取到对应实现，越界按下标取模。
@@ -598,13 +598,13 @@ mod tests {
             &game,
             None,
         );
-        assert_eq!(set.len(), 3);
+        assert_eq!(set.len(), 2);
         let obs = fixture_obs();
         let rule = RuleShaping.potential(&obs).expect("规则势");
         let enhanced = EnhancedShaping::new(&game).potential(&obs).expect("增强势");
         assert!((set.get(1).potential(&obs).expect("下标 1") - rule).abs() < 1e-6);
         assert!((set.get(0).potential(&obs).expect("下标 0") - enhanced).abs() < 1e-6);
-        assert!((set.get(4).potential(&obs).expect("下标 4") - rule).abs() < 1e-6);
+        assert!((set.get(4).potential(&obs).expect("下标 4") - enhanced).abs() < 1e-6);
         assert_eq!(ShapingSet::disabled().len(), 1);
         assert_eq!(
             ShapingSet::disabled().get(0).potential(&obs).expect("势"),

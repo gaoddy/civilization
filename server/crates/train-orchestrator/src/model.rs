@@ -304,7 +304,7 @@ fn default_demo_shard_episodes() -> u32 {
     250
 }
 fn default_behavior_cloning_epochs() -> u32 {
-    10
+    8
 }
 fn default_episodes() -> u32 {
     5000
@@ -357,7 +357,7 @@ fn default_kl_coef() -> f32 {
 }
 /// 默认势函数列表：与 `ai-train` 内置默认一致，每个 `current` 座位各用一个。
 fn default_shapings() -> Vec<Shaping> {
-    vec![Shaping::Enhanced, Shaping::Rule, Shaping::Learned]
+    vec![Shaping::Enhanced, Shaping::Rule]
 }
 
 /// 读取势函数列表：接受数组（当前格式）与单个字符串（旧 `run-meta.json`）。

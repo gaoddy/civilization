@@ -422,7 +422,7 @@ impl Param {
             Self::Seed => "0",
             Self::DemoEpisodes => "1000",
             Self::DemoShardEpisodes => "250",
-            Self::BehaviorCloningEpochs => "10",
+            Self::BehaviorCloningEpochs => "8",
             Self::Episodes => "5000",
             Self::FullGameEpisodes => "600",
             Self::BatchEpisodes => "8",
@@ -449,9 +449,7 @@ impl Param {
             }
             Self::DemoEpisodes => "启发式教师完整对局的演示局数；默认 1000。",
             Self::DemoShardEpisodes => "教师演示按该局数分片写出 demos-<n>.bin；默认每片 250 局。",
-            Self::BehaviorCloningEpochs => {
-                "行为克隆 epoch 上限，验证集早停可提前结束；默认 10（前 8 轮已拿走大部分收益）。"
-            }
+            Self::BehaviorCloningEpochs => "行为克隆 epoch 上限，验证集早停可提前结束；默认 8。",
             Self::Episodes => "单座位招募/构筑阶段的 PPO 对局数；默认 5000。",
             Self::FullGameEpisodes => {
                 "八人完整对局 PPO 的自博弈局数；默认 600（更新累积会让策略退化，600 局是验证后的默认规模）。"
@@ -529,7 +527,7 @@ impl Default for Form {
             games: TextEdit::new("8000"),
             demo_episodes: TextEdit::new("1000"),
             demo_shard_episodes: TextEdit::new("250"),
-            behavior_cloning_epochs: TextEdit::new("10"),
+            behavior_cloning_epochs: TextEdit::new("8"),
             episodes: TextEdit::new("5000"),
             full_game_episodes: TextEdit::new("600"),
             batch_episodes: TextEdit::new("8"),
@@ -769,7 +767,7 @@ impl TrainData {
         let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
             match preset {
                 TrainPreset::Default => (
-                    "8000", "1000", "250", "10", "5000", "600", "8", "200", "2000", "300",
+                    "8000", "1000", "250", "8", "5000", "600", "8", "200", "2000", "300",
                 ),
                 TrainPreset::Smoke => (
                     "4000", "800", "200", "8", "1000", "768", "8", "50", "100", "50",
@@ -858,7 +856,7 @@ impl TrainData {
             "games": parse_u32(&self.form.games.text, 8000),
             "demo_episodes": parse_u32(&self.form.demo_episodes.text, 1000),
             "demo_shard_episodes": parse_u32(&self.form.demo_shard_episodes.text, 250),
-            "behavior_cloning_epochs": parse_u32(&self.form.behavior_cloning_epochs.text, 10),
+            "behavior_cloning_epochs": parse_u32(&self.form.behavior_cloning_epochs.text, 8),
             "episodes": parse_u32(&self.form.episodes.text, 5000),
             "full_game_episodes": parse_u32(&self.form.full_game_episodes.text, 600),
             "batch_episodes": parse_u32(&self.form.batch_episodes.text, 8),
@@ -1065,7 +1063,7 @@ mod tests {
     fn form_body_has_defaults() {
         let body = train().form_body();
         assert_eq!(body["games"], 8000);
-        assert_eq!(body["behavior_cloning_epochs"], 10);
+        assert_eq!(body["behavior_cloning_epochs"], 8);
         assert_eq!(body["full_game_episodes"], 600);
         assert_eq!(body["anchors"][0], "heuristic");
         assert_eq!(body["anchors"][1], "weak");
@@ -1138,7 +1136,7 @@ mod tests {
         train.apply_preset(TrainPreset::Smoke);
         train.apply_preset(TrainPreset::Default);
         let body = train.form_body();
-        assert_eq!(body["behavior_cloning_epochs"], 10);
+        assert_eq!(body["behavior_cloning_epochs"], 8);
         assert_eq!(body["full_game_episodes"], 600);
         assert_eq!(body["episodes"], 5000);
         assert_eq!(body["seeds"], 2000);

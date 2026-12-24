@@ -1653,7 +1653,7 @@ mod tests {
             .windows(2)
             .find(|pair| pair[0] == "--shaping")
             .map(|pair| pair[1].clone());
-        assert_eq!(shaping.as_deref(), Some("enhanced,rule,learned"));
+        assert_eq!(shaping.as_deref(), Some("enhanced,rule"));
 
         meta.params.shaping = vec![crate::model::Shaping::Rule];
         let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
@@ -1699,11 +1699,7 @@ mod tests {
         );
         assert_eq!(
             RunParams::default().shaping,
-            vec![
-                crate::model::Shaping::Enhanced,
-                crate::model::Shaping::Rule,
-                crate::model::Shaping::Learned
-            ]
+            vec![crate::model::Shaping::Enhanced, crate::model::Shaping::Rule]
         );
     }
 
