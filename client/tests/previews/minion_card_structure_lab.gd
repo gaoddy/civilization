@@ -25,7 +25,8 @@ const ERA_IDS := ["prehistoric", "primitive", "classical", "feudal", "industrial
 
 const TREE_TEXT := """BoardCard (PanelContainer) · MinionSlotCard   拖拽 / 预览 / 外圈
 ├─ CardFace (Control) · meta: card_id / era / golden
-│  ├─ Cover (Panel) + CoverArt (TextureRect) | CoverMark (Label)
+│  ├─ Cover (Panel · 圆角裁切)
+│  │  └─ CoverArt (TextureRect)               无美术时改为 CoverMark (Label)
 │  ├─ StealthVeil (Panel)                     仅潜行
 │  ├─ AttackPlate / HealthPlate (StatPlate)   → CardAttack / CardHealth
 │  ├─ CardFrame (自绘) + FrameMaterialHolder → FrameMaterial (Shader)
@@ -288,7 +289,7 @@ func _assembly_tile(step: int, api_name: String, caption: String) -> Control:
 
 	var holder: Control
 	if step < 4:
-		var panel := UIControls.card_panel("raised-flush")
+		var panel := UIControls.card_panel("bare")
 		panel.custom_minimum_size = Vector2(
 			UITheme.stage_metric("minion-card-width"),
 			UITheme.stage_metric("minion-card-height"),
@@ -296,7 +297,6 @@ func _assembly_tile(step: int, api_name: String, caption: String) -> Control:
 		holder = panel
 	else:
 		var outer := BoardCard.new()
-		outer.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
 		outer.custom_minimum_size = Vector2(
 			UITheme.stage_metric("minion-card-width"),
 			UITheme.stage_metric("minion-card-height"),
@@ -661,7 +661,7 @@ func _card_size() -> Vector2:
 ## opts：golden / stealth / frozen / dim / cost / rim_mode。
 func _plain_card(card_id: String, opts: Dictionary) -> Control:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	panel.custom_minimum_size = _card_size()
 	var rim_mode := str(opts.get("rim_mode", ""))
 	if rim_mode != "":
@@ -706,7 +706,6 @@ func _apply_rim_mode(rim: SelectableRim, mode: String) -> void:
 
 func _guide_specimen() -> Control:
 	var panel := ShopCard.new()
-	panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
 	panel.custom_minimum_size = _card_size()
 	panel.install_rim()
 	var entry := CardDB.card(SHOP_CARD_ID)
@@ -797,7 +796,6 @@ func _mount_card(layer: Control, card: Control) -> void:
 func _build_shop_card() -> Control:
 	var panel := ShopCard.new()
 	panel.name = "ShopCard"
-	panel.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
 	panel.custom_minimum_size = Vector2(
 		UITheme.stage_metric("minion-card-width"),
 		UITheme.stage_metric("minion-card-height"),

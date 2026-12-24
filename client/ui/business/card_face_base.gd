@@ -31,8 +31,8 @@ static func create_face(card_id: String, show_desc: bool, hero := false) -> Cont
 	var entry := CardDB.hero(card_id) if hero else CardDB.card(card_id)
 	# 时代随卡面走：FrameMaterial 只读这份 meta，不再回查卡表。
 	face_node.set_meta("era", str(entry.get("era", "")))
-	# 封面用带圆角的面板而不是色块：卡面容器只留 1px 描边，方形色块会盖住
-	# 卡片四角的圆弧。
+	# 封面用带圆角的面板：圆角绘制同时作为子节点的裁切遮罩，
+	# 美术的方形四角随封面圆角裁掉，不会露出圆角边框外。
 	var cover := Panel.new()
 	cover.name = "Cover"
 	var cover_style := StyleBoxFlat.new()
@@ -40,12 +40,13 @@ static func create_face(card_id: String, show_desc: bool, hero := false) -> Cont
 	cover_style.set_corner_radius_all(UITheme.radius("radius-md"))
 	cover_style.set_content_margin_all(0)
 	cover.add_theme_stylebox_override("panel", cover_style)
+	cover.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face_node.add_child(cover)
 
-	# 有美术资源时在其上叠卡面纹理；无图或加载失败保留上面的纯色封面回退。
-	# 美术本身是方图，向内收几像素后四角落在卡片圆角内，不需要额外的圆角裁剪。
+	# 有美术资源时铺在封面面板上并由封面圆角裁切；无图或加载失败保留纯色封面回退。
+	# 美术向内收几像素，让立绘不贴到框体描边上。
 	var cover_path := CardDB.art_path(card_id, "card_face")
 	if cover_path != "" and ResourceLoader.exists(cover_path):
 		var art := ResourceLoader.load(cover_path) as Texture2D
@@ -61,10 +62,10 @@ static func create_face(card_id: String, show_desc: bool, hero := false) -> Cont
 			cover_art.offset_right = -UITheme.stage_metric("card-cover-inset")
 			cover_art.offset_bottom = -UITheme.stage_metric("card-cover-inset")
 			cover_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			face_node.add_child(cover_art)
+			cover.add_child(cover_art)
 
 	# 有卡面纹理时不叠首字水印，避免与立绘重叠。
-	var has_cover_art := face_node.get_node_or_null("CoverArt") != null
+	var has_cover_art := cover.get_node_or_null("CoverArt") != null
 	if not has_cover_art:
 		var desc_text := _desc_text(card_id, hero) if show_desc else ""
 		var info_height := UITheme.stage_metric(

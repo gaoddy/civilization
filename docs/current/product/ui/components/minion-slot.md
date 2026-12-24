@@ -19,6 +19,7 @@
 ## 外观与尺寸
 
 - 面板静息样式取 `UITheme.panel_style("bare")`，高度固定为 `minion-card-height`；售出一类悬停态由子类覆盖样式。
+- `MinionSlotCard` 自身不画背景与边框：卡面与边框只由 `CardFaceBase` 的子层承担；挂上可选外圈后卡面按 `selectable-gutter` 内缩，外圈层铺满整个卡片容器，空隙透出页面背景。
 - 卡行统一 `ALIGNMENT_CENTER`、`SIZE_SHRINK_CENTER`、水平与垂直间距取 `space-md`；行宽按槽位数显式给出，避免流式容器按单卡计算导致换行。
 - 卡片尺寸由调用方按 `minion-card-width` / `minion-card-height` 设置，组件不改尺寸。
 

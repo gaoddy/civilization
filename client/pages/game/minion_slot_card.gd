@@ -23,7 +23,7 @@ var guide := false:
 		guide = value
 		_sync_guide()
 
-## 可选外圈；由构建方在设置面板样式后调用 `install_rim()` 挂上。
+## 可选外圈；挂载时把面板内容向内收出空隙，外圈层铺满整个卡片容器。
 var rim: SelectableRim = null
 
 
@@ -31,6 +31,8 @@ var rim: SelectableRim = null
 func install_rim(opts: Dictionary = {}) -> SelectableRim:
 	if rim != null:
 		return rim
+	# 卡容器不画背景与描边：背景与边框只属于卡面本身，外层空隙全部留给可选外圈。
+	add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	rim = GameSelectableRim.attach_panel(self, opts)
 	_sync_rim()
 	return rim
@@ -39,6 +41,9 @@ func install_rim(opts: Dictionary = {}) -> SelectableRim:
 func _ready() -> void:
 	# PASS：保留本卡的拖拽起手与悬停详情，同时让落点继续冒泡到父级判定。
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	if rim == null:
+		# 未挂外圈的实例同样保持透明，不在卡面外画出面板底色与描边。
+		add_theme_stylebox_override("panel", UITheme.panel_style("bare"))
 	_sync_guide()
 
 

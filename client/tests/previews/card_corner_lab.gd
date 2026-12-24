@@ -210,7 +210,7 @@ static func _specimen(
 	cell.name = "Cell_%d_%s" % [state, card_id]
 	cell.add_theme_constant_override("separation", 3)
 
-	var holder := UIControls.card_panel("raised-flush")
+	var holder := UIControls.card_panel("bare")
 	holder.custom_minimum_size = Vector2(width, height)
 	cell.add_child(holder)
 

@@ -82,15 +82,30 @@ func _ready() -> void:
 				"卡面封面应带卡片圆角",
 			)
 		var face_node := (open_card as Control).get_child(0) as Control
-		# 卡面让出 1px 描边与可选外圈的空隙，外框占位不变。
-		var face_inset := 1.0 + float(UITheme.stage_metric("selectable-gutter"))
+		# 卡容器自身不画背景与描边，卡面只让出可选外圈的空隙，外圈层铺满整张卡片。
+		var card_style := (open_card as Control).get_theme_stylebox("panel") as StyleBoxFlat
+		var gutter := float(UITheme.stage_metric("selectable-gutter"))
+		_expect(
+			card_style != null
+			and card_style.bg_color.a == 0.0
+			and card_style.border_color.a == 0.0
+			and is_equal_approx(card_style.content_margin_left, gutter),
+			"随从卡容器应无背景无边框，并只让出可选外圈空隙",
+		)
+		var card_rim := (open_card as Control).get("rim") as SelectableRim
+		_expect(
+			card_rim != null
+			and card_rim.size == (open_card as Control).size
+			and card_rim.position == Vector2.ZERO,
+			"可选外圈层应铺满整张随从卡容器",
+		)
 		var face_size := Vector2(
-			UITheme.stage_metric("minion-card-width") - face_inset * 2.0,
-			UITheme.stage_metric("minion-card-height") - face_inset * 2.0,
+			UITheme.stage_metric("minion-card-width") - gutter * 2.0,
+			UITheme.stage_metric("minion-card-height") - gutter * 2.0,
 		)
 		_expect(
 			face_node != null and face_node.size == face_size,
-			"卡面应铺满 1px 描边与可选外圈以内的区域，期望 %s，实际 %s"
+			"卡面应铺满可选外圈以内的区域，期望 %s，实际 %s"
 			% [str(face_size), str(face_node.size if face_node != null else Vector2.ZERO)],
 		)
 		if cost != null and era != null:
@@ -522,7 +537,6 @@ func _ready() -> void:
 	aim_host.add_child(aim)
 	var target_card := ShopCard.new()
 	target_card.name = "AimRimTarget"
-	target_card.add_theme_stylebox_override("panel", UITheme.panel_style("raised-flush"))
 	target_card.install_rim()
 	target_card.set_meta("target_zone", "shop")
 	target_card.set_meta("target_id", "rim-target")
@@ -904,7 +918,7 @@ func _hand_probe_card(width: int, height: int) -> PanelContainer:
 	return panel
 
 
-## 有卡面美术时，方形美术向内收，四角落在卡片圆角以内。
+## 有卡面美术时，方形美术向内收并由封面圆角裁切，四角不露在框外。
 func _check_cover_art_inset() -> void:
 	if CardDB.art_path("zhenghe", "card_face") == "":
 		return
@@ -918,8 +932,14 @@ func _check_cover_art_inset() -> void:
 	var cover := panel.find_child("Cover", true, false)
 	var art := panel.find_child("CoverArt", true, false) as TextureRect
 	_expect(cover is Panel, "有美术的卡面封面仍应是圆角面板")
+	_expect(
+		cover is Panel
+		and (cover as Panel).clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW,
+		"封面圆角应裁切美术子节点，避免方形四角露在边框外",
+	)
 	_expect(art != null, "有卡面美术时应创建 CoverArt")
 	if art != null:
+		_expect(art.get_parent() == cover, "卡面美术应挂在封面下随圆角裁切")
 		_expect(
 			art.offset_left == UITheme.metric("card-cover-inset")
 			and art.offset_top == UITheme.metric("card-cover-inset")
