@@ -55,10 +55,7 @@ fn record_nav_bar(state: &AppState, t: &RattuneTokens) -> El {
         RattuneTextOptions::new().role(RattuneTextRole::Title),
     )
     .max_lines(1);
-    let back = controls::icon_button("‹", "返回", |host: &mut RattuneAppHost<AppState>| {
-        dispatch(host, Action::Back);
-    })
-    .key("run-back");
+    let back = back_action();
     let leading = hstack()
         .grow(1.0)
         .min_w(0.0)
@@ -101,6 +98,63 @@ fn record_nav_bar(state: &AppState, t: &RattuneTokens) -> El {
     .key("record-top-bar")
 }
 
+/// 顶部导航栏的返回按钮：沿用 Rattune 顶部栏入口的内核与内容，图标加「返回」。
+fn back_action() -> El {
+    let action =
+        navigation::RattuneTopBarAction::new("返回", |host: &mut RattuneAppHost<AppState>| {
+            dispatch(host, Action::Back)
+        })
+        .icon(crate::rattune_ui::icons::RattuneIcon::CHEVRON_LEFT);
+    let content = navigation::RattuneTopBarActionContent {
+        label: action.label.clone(),
+        icon: action.icon.clone(),
+    };
+    crate::rattune_ui::interactive::control_shell(
+        "button",
+        &action.label,
+        &crate::rattune_ui::interactive::RattuneControlSpec {
+            disabled: action.disabled,
+            selected: false,
+        },
+        crate::rattune_ui::interactive::RattuneControlState::None,
+        Some(action.on_press),
+        &content,
+    )
+    .key("run-back")
+}
+
+/// 紧凑分段内容：沿用分段控件的底色与选中态，但按紧凑控件高度与正文标签字号，
+/// 不占触控尺寸，避免在顶部导航栏里显得过大。
+struct CompactSegmentContent {
+    label: String,
+}
+
+impl controls::RattuneSegmentedContent for CompactSegmentContent {
+    fn render(&self, spec: &controls::RattuneSegmentedSpec) -> El {
+        let t = RattuneTokens::current();
+        typography::text_with(
+            self.label.clone(),
+            RattuneTextOptions::new().role(RattuneTextRole::Label),
+        )
+        .color(if spec.selected {
+            t.color.accent
+        } else {
+            t.color.muted
+        })
+        .w_full()
+        .min_h(t.size.control)
+        .center()
+        .align(crate::rattune_rune::Align::Center)
+        .align_y(crate::rattune_rune::Align::Center)
+        .radius(t.radius.sm)
+        .fill(if spec.selected {
+            t.color.surface
+        } else {
+            t.color.bg
+        })
+    }
+}
+
 /// 详情/报告切换：分段控件，选中当前页签。
 fn tab_switch(state: &AppState) -> El {
     let tabs = RunTab::ALL;
@@ -112,11 +166,14 @@ fn tab_switch(state: &AppState) -> El {
         .iter()
         .map(|tab| controls::RattuneSegmentOption::new(tab.label()))
         .collect();
-    hstack().w(220.0).child(
-        controls::segmented(
+    hstack().w(180.0).child(
+        controls::custom_segmented(
             &options,
             selected,
             "记录视图",
+            |option| CompactSegmentContent {
+                label: option.label.clone(),
+            },
             move |host: &mut RattuneAppHost<AppState>, index| {
                 dispatch(host, Action::OpenTab(RunTab::ALL[index]));
             },

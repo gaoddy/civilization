@@ -43,11 +43,10 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
     let record = state.record();
     let source = record.source();
     let role = record.role();
-    // 筛选条始终留在顶部：切换筛选时报告会短暂作废，不能连筛选条一起消失再出现。
-    let page = vstack()
-        .w_full()
-        .gap(t.space.lg)
-        .child(filters(t, record.report(), source, role).key("report-filters"));
+    // 筛选条始终留在顶部：切换筛选时旧报告保留到新结果到达，页面不会塌陷跳动。
+    let page = vstack().w_full().gap(t.space.lg).child(
+        filters(t, record.report(), source, role, record.report_loading()).key("report-filters"),
+    );
     let Some(report) = record.report() else {
         return page.child(feedback::empty_state(if state.error().is_some() {
             "报告加载失败"
@@ -67,7 +66,13 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
 }
 
 /// 顶部筛选：数据源、角色与有效局数；角色选项按数据源区分。
-fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Option<&str>) -> El {
+fn filters(
+    t: &RattuneTokens,
+    report: Option<&Value>,
+    source: Source,
+    role: Option<&str>,
+    loading: bool,
+) -> El {
     let source_row = hstack()
         .gap(t.space.sm)
         .center_y()
@@ -76,18 +81,28 @@ fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Opti
                 .font(t.text.label)
                 .color(t.color.muted),
         )
-        .child(controls::chip(
-            "训练明细",
-            source == Source::Train,
-            false,
-            |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::SetSource(Source::Train)),
-        ))
-        .child(controls::chip(
-            "评测明细",
-            source == Source::Eval,
-            false,
-            |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::SetSource(Source::Eval)),
-        ));
+        .child(
+            controls::chip(
+                "训练明细",
+                source == Source::Train,
+                false,
+                |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetSource(Source::Train))
+                },
+            )
+            .key("report-source-train"),
+        )
+        .child(
+            controls::chip(
+                "评测明细",
+                source == Source::Eval,
+                false,
+                |host: &mut RattuneAppHost<AppState>| {
+                    dispatch(host, Action::SetSource(Source::Eval))
+                },
+            )
+            .key("report-source-eval"),
+        );
     let role_row = hstack()
         .gap(t.space.sm)
         .center_y()
@@ -96,12 +111,15 @@ fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Opti
                 .font(t.text.label)
                 .color(t.color.muted),
         )
-        .child(controls::chip(
-            "全部",
-            role.is_none(),
-            false,
-            |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::SetRole(None)),
-        ))
+        .child(
+            controls::chip(
+                "全部",
+                role.is_none(),
+                false,
+                |host: &mut RattuneAppHost<AppState>| dispatch(host, Action::SetRole(None)),
+            )
+            .key("report-role-all"),
+        )
         .children(source.roles().iter().map(|(id, label)| {
             let value = (*id).to_string();
             let selected = role == Some(*id);
@@ -113,6 +131,7 @@ fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Opti
                     dispatch(host, Action::SetRole(Some(value.clone())));
                 },
             )
+            .key(format!("report-role-{id}"))
         }));
     let summary = match report {
         Some(report) => {
@@ -132,6 +151,11 @@ fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Opti
         }
         // 报告作废重拉期间保留同一行文案，筛选条高度不变，避免整条晃动。
         None => "报告加载中…".to_string(),
+    };
+    let summary = if loading && report.is_some() {
+        format!("{summary} · 更新中…")
+    } else {
+        summary
     };
     vstack()
         .w_full()
