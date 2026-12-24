@@ -240,8 +240,15 @@ pub struct RunParams {
     /// 默认写满 8 个座位：0..2 为 current（与默认三个势函数对应）、3 为 heuristic、4..7 为 league。
     #[serde(default = "default_seat_strategies")]
     pub seat_strategies: Vec<String>,
-    #[serde(default = "default_snapshot_eval_seeds")]
-    pub snapshot_eval_seeds: u32,
+    /// 评测粗筛种子数：全部快照与训练终点先用该种子做启发式评测。
+    #[serde(default = "default_eval_coarse_seeds")]
+    pub eval_coarse_seeds: u32,
+    /// 评测复筛种子数：粗筛前 k 个检查点用该种子复评。
+    #[serde(default = "default_eval_screen_seeds")]
+    pub eval_screen_seeds: u32,
+    /// 粗筛后进入复筛的检查点数。
+    #[serde(default = "default_eval_top_k")]
+    pub eval_top_k: u32,
     #[serde(default)]
     pub ablate_features: bool,
     /// 中断后默认使用的续跑模式；手动续跑可以为本次覆盖，不写回。
@@ -351,8 +358,14 @@ fn default_seat_strategies() -> Vec<String> {
         "7=league".to_string(),
     ]
 }
-fn default_snapshot_eval_seeds() -> u32 {
+fn default_eval_coarse_seeds() -> u32 {
+    100
+}
+fn default_eval_screen_seeds() -> u32 {
     300
+}
+fn default_eval_top_k() -> u32 {
+    2
 }
 fn default_kl_coef() -> f32 {
     0.03
@@ -414,7 +427,9 @@ impl Default for RunParams {
             seeds: default_seeds(),
             anchors: default_anchors(),
             seat_strategies: default_seat_strategies(),
-            snapshot_eval_seeds: default_snapshot_eval_seeds(),
+            eval_coarse_seeds: default_eval_coarse_seeds(),
+            eval_screen_seeds: default_eval_screen_seeds(),
+            eval_top_k: default_eval_top_k(),
             ablate_features: false,
             resume_mode: ResumeMode::default(),
             reuse: ReuseParams::default(),
@@ -542,15 +557,15 @@ pub const RESERVED_DIRS: [&str; 4] = ["base", "eval-cache", "experiments", "guid
 
 /// 阶段列表的顺序与 key 固定；key 同时是 `stages/<key>.json` 的文件名。
 ///
-/// 行为克隆门槛折进行为克隆阶段收尾，报告折进评测阶段收尾，不单列阶段。
-pub const STAGE_KEYS: [&str; 8] = [
+/// 行为克隆门槛折进行为克隆阶段收尾，报告折进评测阶段收尾，
+/// 快照粗筛与最终验收合并进单个分级评测阶段。
+pub const STAGE_KEYS: [&str; 7] = [
     "board-pairs",
     "board-value",
     "teacher-demos",
     "behavior-cloning",
     "recruit",
     "full-game",
-    "snapshot-eval",
     "eval",
 ];
 
@@ -564,7 +579,6 @@ pub fn stage_name(key: &str) -> &'static str {
         "recruit" => "单座位构筑",
         "full-game" => "八人完整对局",
         "eval" => "最终评测",
-        "snapshot-eval" => "快照评选",
         _ => "未知阶段",
     }
 }

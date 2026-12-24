@@ -25,7 +25,6 @@ pub fn stage_label(key: &str) -> String {
         "recruit" => "单座位构筑",
         "full-game" => "八人完整对局",
         "eval" => "最终评测",
-        "snapshot-eval" => "快照评选",
         other => other,
     }
     .to_string()
@@ -42,8 +41,7 @@ pub fn stage_description(key: &str) -> &'static str {
         }
         "recruit" => "单座位招募与构筑环境的 PPO 训练，学习构筑期决策。",
         "full-game" => "八人自博弈 PPO 混训，训练最终对局策略。",
-        "snapshot-eval" => "用启发式评测全部中途快照与训练终点，选出最佳检查点。",
-        "eval" => "对最佳检查点做多种子验收评测，报告名次优势与置信区间，并生成 report.md。",
+        "eval" => "分级评测：全快照粗筛 → 前 k 复筛选出最佳检查点 → 多种子验收并生成 report.md。",
         _ => "",
     }
 }

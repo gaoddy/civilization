@@ -567,24 +567,22 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
             ),
             StageParamPart::new("seed", format!("seed={}", number("seed")), "全局随机种子"),
         ],
-        "snapshot-eval" => vec![
-            StageParamPart::new(
-                "seeds",
-                format!("seeds={}", number("snapshot_eval_seeds")),
-                "快照评选的启发式评测种子数",
-            ),
-            StageParamPart::new(
-                "anchor",
-                "anchor=heuristic".to_string(),
-                "以启发式策略作为评测锚点",
-            ),
-            StageParamPart::new(
-                "seat_strategy",
-                format!("seat_strategy={seat_strategies}"),
-                "按座位覆盖评测策略；current 为被评测权重，league 从锚点池抽样，覆盖全部座位",
-            ),
-        ],
         "eval" => vec![
+            StageParamPart::new(
+                "coarse_seeds",
+                format!("coarse_seeds={}", number("eval_coarse_seeds")),
+                "全部快照与训练终点粗筛的启发式评测种子数",
+            ),
+            StageParamPart::new(
+                "screen_seeds",
+                format!("screen_seeds={}", number("eval_screen_seeds")),
+                "复筛检查点的启发式评测种子数",
+            ),
+            StageParamPart::new(
+                "top_k",
+                format!("top_k={}", number("eval_top_k")),
+                "粗筛后进入复筛的检查点数",
+            ),
             StageParamPart::new(
                 "seeds",
                 format!("seeds={}", number("seeds")),
@@ -609,7 +607,7 @@ fn stage_param_parts(stage: &str, params: &Value) -> Vec<StageParamPart> {
     // 特征消融是命令级开关，只加在参数拼装里带 `--ablate-features` 的阶段。
     let ablated = matches!(
         stage,
-        "board-pairs" | "teacher-demos" | "recruit" | "full-game" | "eval" | "snapshot-eval"
+        "board-pairs" | "teacher-demos" | "recruit" | "full-game" | "eval"
     ) && params
         .get("ablate_features")
         .and_then(Value::as_bool)
@@ -643,7 +641,8 @@ mod tests {
             "games": 8000, "seed": 3, "demo_episodes": 1000, "demo_shard_episodes": 250,
             "behavior_cloning_epochs": 20, "episodes": 5000, "full_game_episodes": 3000,
             "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
-            "snapshot_eval_seeds": 300, "anchors": ["heuristic", "weak"],
+            "eval_coarse_seeds": 100, "eval_screen_seeds": 300, "eval_top_k": 2,
+            "anchors": ["heuristic", "weak"],
             "seat_strategies": ["0=heuristic"],
             "shaping": ["enhanced", "rule", "learned"], "ablate_features": true
         });
@@ -657,7 +656,7 @@ mod tests {
         );
         assert_eq!(
             summary("eval", &params),
-            "seeds=2000 · anchors=heuristic,weak · seat_strategy=0=heuristic · ablate=on"
+            "coarse_seeds=100 · screen_seeds=300 · top_k=2 · seeds=2000 · anchors=heuristic,weak · seat_strategy=0=heuristic · ablate=on"
         );
         assert_eq!(summary("report", &params), "");
         assert_eq!(summary("recruit", &Value::Null), "");
@@ -669,7 +668,8 @@ mod tests {
             "games": 8000, "seed": 3, "demo_episodes": 1000, "demo_shard_episodes": 250,
             "behavior_cloning_epochs": 20, "episodes": 5000, "full_game_episodes": 3000,
             "batch_episodes": 8, "recruit_eval_seeds": 200, "seeds": 2000,
-            "snapshot_eval_seeds": 300, "anchors": ["heuristic"], "shaping": "rule",  // 旧 run 的单字符串
+            "eval_coarse_seeds": 100, "eval_screen_seeds": 300, "eval_top_k": 2,
+            "anchors": ["heuristic"], "shaping": "rule",  // 旧 run 的单字符串
             "ablate_features": false
         });
         for stage in [
@@ -679,7 +679,6 @@ mod tests {
             "behavior-cloning",
             "recruit",
             "full-game",
-            "snapshot-eval",
             "eval",
         ] {
             let parts = stage_param_parts(stage, &params);

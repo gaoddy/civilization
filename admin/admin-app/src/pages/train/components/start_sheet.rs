@@ -446,12 +446,10 @@ fn stage_fields(key: &str) -> &'static [StageField] {
             StageField::Chips(ChipKind::Ablate),
             StageField::Chips(ChipKind::Resume),
         ],
-        "snapshot-eval" => &[
-            StageField::Number(Param::SnapshotEvalSeeds),
-            StageField::Number(Param::SeatStrategies),
-            StageField::Chips(ChipKind::Ablate),
-        ],
         "eval" => &[
+            StageField::Number(Param::EvalCoarseSeeds),
+            StageField::Number(Param::EvalScreenSeeds),
+            StageField::Number(Param::EvalTopK),
             StageField::Number(Param::Seeds),
             StageField::Number(Param::Anchors),
             StageField::Number(Param::SeatStrategies),

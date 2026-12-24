@@ -1032,36 +1032,9 @@ async fn run_stage(
     key: &str,
     resume: bool,
 ) {
-    if key == "snapshot-eval" && !has_snapshot_checkpoint(&hub.paths, catalog_hash, run_id) {
-        skip_stage(
-            hub,
-            catalog_hash,
-            run_id,
-            key,
-            "没有中途快照，跳过最佳快照评选",
-        );
+    if key == "eval" {
+        run_eval_stage(hub, catalog_hash, run_id, meta, resume).await;
         return;
-    }
-    if matches!(key, "eval" | "snapshot-eval") {
-        // 复用完整对局时新 run 的 full-game 目录还没有创建，评测输出需要它存在。
-        let dir = if key == "eval" {
-            hub.paths.run_dir(catalog_hash, run_id).join("full-game")
-        } else {
-            hub.paths
-                .run_dir(catalog_hash, run_id)
-                .join("full-game/snapshots")
-        };
-        if let Err(error) = std::fs::create_dir_all(&dir) {
-            fail_stage(
-                hub,
-                catalog_hash,
-                run_id,
-                key,
-                None,
-                format!("创建目录失败 {}：{error}", dir.display()),
-            );
-            return;
-        }
     }
     let init = if key == "recruit" {
         match stages::gate_choice(&hub.paths, meta) {
@@ -1158,6 +1131,86 @@ fn write_report(hub: &Hub, catalog_hash: &str, run_id: &str) -> bool {
             let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
             false
         }
+    }
+}
+
+/// 分级评测：全快照粗筛 → 前 k 复筛 → best 最终验收，结果并入 `eval.json`。
+async fn run_eval_stage(hub: &Hub, catalog_hash: &str, run_id: &str, meta: &RunMeta, resume: bool) {
+    let key = "eval";
+    let plan = match stages::eval_tier_plan(&hub.paths, meta) {
+        Ok(plan) => plan,
+        Err(message) => {
+            fail_stage(hub, catalog_hash, run_id, key, None, message);
+            return;
+        }
+    };
+    for dir in [&plan.snapshots_dir, &plan.screen_dir, &plan.full_game_dir] {
+        if let Err(error) = std::fs::create_dir_all(dir) {
+            fail_stage(
+                hub,
+                catalog_hash,
+                run_id,
+                key,
+                None,
+                format!("创建目录失败 {}：{error}", dir.display()),
+            );
+            return;
+        }
+    }
+    // 粗筛：全部快照与训练终点，启发式。
+    let coarse_resume = resume && plan.snapshots_dir.join("eval-progress.json").is_file();
+    let coarse_args = stages::coarse_eval_command(&plan, coarse_resume);
+    if !run_process(hub, catalog_hash, run_id, meta, key, &coarse_args, false).await {
+        return;
+    }
+    let coarse_json = plan.snapshots_dir.join("eval.json");
+    let selected = match stages::top_eval_checkpoints(&coarse_json, plan.top_k) {
+        Ok(paths) => paths,
+        Err(message) => {
+            fail_stage(hub, catalog_hash, run_id, key, None, message);
+            return;
+        }
+    };
+    // 复筛：粗筛前 k 个检查点，选出 best 并复制到标准路径。
+    let screen_resume = resume && plan.screen_dir.join("eval-progress.json").is_file();
+    let screen_args = stages::screen_eval_command(&plan, &selected, screen_resume);
+    if !run_process(hub, catalog_hash, run_id, meta, key, &screen_args, false).await {
+        return;
+    }
+    let screen_json = plan.screen_dir.join("eval.json");
+    let best = match stages::best_eval_checkpoint(&screen_json) {
+        Ok(path) => path,
+        Err(message) => {
+            fail_stage(hub, catalog_hash, run_id, key, None, message);
+            return;
+        }
+    };
+    if !best.is_file() {
+        fail_stage(
+            hub,
+            catalog_hash,
+            run_id,
+            key,
+            None,
+            format!("复筛最佳检查点不存在：{}", best.display()),
+        );
+        return;
+    }
+    // 最终验收：best 检查点跑全部锚点与验收种子数，写逐局明细。
+    let final_resume = resume && plan.full_game_dir.join("eval-progress.json").is_file();
+    let final_args = stages::final_eval_command(&plan, &best, final_resume);
+    if !run_process(hub, catalog_hash, run_id, meta, key, &final_args, true).await {
+        return;
+    }
+    let final_json = plan.full_game_dir.join("eval.json");
+    if let Err(message) = stages::attach_eval_tiers(
+        &final_json,
+        &coarse_json,
+        &screen_json,
+        plan.top_k,
+        &selected,
+    ) {
+        fail_stage(hub, catalog_hash, run_id, key, None, message);
     }
 }
 
@@ -1291,37 +1344,6 @@ fn append_log(path: &Path, line: &str) {
     {
         let _ = writeln!(file, "{line}");
     }
-}
-
-fn has_snapshot_checkpoint(
-    paths: &crate::run_dir::HubPaths,
-    catalog_hash: &str,
-    run_id: &str,
-) -> bool {
-    let full_game = load_meta(paths, catalog_hash, run_id)
-        .and_then(|meta| stages::resolve_reuse(paths, &meta.params).ok())
-        .and_then(|reuse| reuse.full_game)
-        .unwrap_or_else(|| paths.run_dir(catalog_hash, run_id).join("full-game"));
-    let dir = full_game.join("snapshots");
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    entries
-        .flatten()
-        .any(|entry| entry.path().join("deploy.safetensors").is_file())
-}
-
-fn skip_stage(hub: &Hub, catalog_hash: &str, run_id: &str, key: &str, note: &str) {
-    let mut state = load_stage(&hub.paths, catalog_hash, run_id, key);
-    state.status = StageStatus::Skipped;
-    state.ended_at = Some(now_string());
-    state.exit_code = Some(0);
-    state.note = Some(note.to_string());
-    state.artifacts = crate::model::ArtifactCheck {
-        ok: true,
-        missing: Vec::new(),
-    };
-    let _ = save_stage(&hub.paths, catalog_hash, run_id, &state);
 }
 
 #[allow(
@@ -1534,7 +1556,7 @@ mod tests {
             std::fs::read_to_string(paths.run_dir(&meta.catalog_hash, &run_id).join("report.md"))
                 .expect("生成报告");
         assert!(
-            markdown.contains("- 状态：Completed，进度 8/8"),
+            markdown.contains("- 状态：Completed，进度 7/7"),
             "报告头部应反映终态：{markdown}"
         );
         assert!(

@@ -80,12 +80,55 @@ fn main() {
         }
         "eval" => {
             let dir = PathBuf::from(value("--dir").expect("eval 需要 --dir"));
-            touch(&dir.join("eval.json"));
+            let seeds: u64 = value("--seeds")
+                .and_then(|text| text.parse().ok())
+                .unwrap_or(1);
+            let checkpoints: Vec<String> = args
+                .windows(2)
+                .filter(|pair| pair[0] == "--checkpoint")
+                .map(|pair| pair[1].clone())
+                .collect();
+            let rows: Vec<serde_json::Value> = checkpoints
+                .iter()
+                .enumerate()
+                .map(|(index, path)| {
+                    serde_json::json!({
+                        "path": path,
+                        "report": {
+                            "mean_placement": 1.5 + index as f64 * 0.5,
+                            "advantage": 0.0,
+                            "ci95": 0.0,
+                        },
+                    })
+                })
+                .collect();
+            let best = checkpoints.first().cloned().unwrap_or_default();
+            let summary = serde_json::json!({
+                "schema": 1,
+                "seeds": seeds,
+                "checkpoints": rows,
+                "best": best,
+            });
+            write(
+                &dir.join("eval.json"),
+                serde_json::to_vec_pretty(&summary)
+                    .expect("序列化假评测结果")
+                    .as_slice(),
+            );
             if let Some(detail) = value("--detail-out") {
                 write_detail(Path::new(&detail));
             }
-            if let Some(best) = value("--copy-best-to") {
-                touch(Path::new(&best));
+            if let Some(dest) = value("--copy-best-to") {
+                if dest != best {
+                    if let Some(parent) = Path::new(&dest).parent() {
+                        fs::create_dir_all(parent).expect("创建目录");
+                    }
+                    if Path::new(&best).is_file() {
+                        fs::copy(&best, &dest).expect("复制最佳检查点");
+                    } else {
+                        touch(Path::new(&dest));
+                    }
+                }
             }
         }
         other => {

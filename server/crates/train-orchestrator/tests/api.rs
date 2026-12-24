@@ -69,7 +69,9 @@ fn params() -> RunParams {
         seeds: 1,
         anchors: vec!["heuristic".to_string()],
         seat_strategies: vec![],
-        snapshot_eval_seeds: 1,
+        eval_coarse_seeds: 1,
+        eval_screen_seeds: 1,
+        eval_top_k: 2,
         ablate_features: false,
         resume_mode: ResumeMode::default(),
         reuse: Default::default(),
@@ -211,7 +213,7 @@ async fn branch_run_uses_implicit_base() {
 
     let mut branch = params();
     branch.stages = Some(
-        ["full-game", "snapshot-eval", "eval"]
+        ["full-game", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),
@@ -255,7 +257,7 @@ async fn branch_run_without_base_is_rejected() {
     let hub = hub_for(&fixture);
     let mut branch = params();
     branch.stages = Some(
-        ["full-game", "snapshot-eval", "eval"]
+        ["full-game", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),
@@ -300,7 +302,6 @@ async fn stage_selection_skips_unselected_stages() {
         ("behavior-cloning", StageStatus::Skipped),
         ("recruit", StageStatus::Skipped),
         ("full-game", StageStatus::Skipped),
-        ("snapshot-eval", StageStatus::Skipped),
         ("eval", StageStatus::Skipped),
     ] {
         let stage = stages.iter().find(|stage| stage.stage == key).unwrap();
@@ -488,7 +489,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     reused.reuse.behavior_cloning = Some(source.display().to_string());
     reused.reuse.recruit = Some(source.display().to_string());
     reused.stages = Some(
-        ["full-game", "snapshot-eval", "eval"]
+        ["full-game", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),
@@ -591,14 +592,6 @@ async fn reuse_full_game_runs_eval_and_report() {
         .find(|stage| stage.stage == "full-game")
         .expect("完整对局阶段");
     assert_eq!(full_game.status, StageStatus::Skipped);
-    assert!(
-        stages
-            .iter()
-            .find(|stage| stage.stage == "snapshot-eval")
-            .expect("快照评选")
-            .status
-            == StageStatus::Done
-    );
     assert!(
         stages
             .iter()
@@ -754,7 +747,7 @@ async fn delete_rejects_reused_source_and_removes_run_and_log() {
     reused.reuse.behavior_cloning = Some(source.display().to_string());
     reused.reuse.recruit = Some(source.display().to_string());
     reused.stages = Some(
-        ["full-game", "snapshot-eval", "eval"]
+        ["full-game", "eval"]
             .into_iter()
             .map(str::to_string)
             .collect(),

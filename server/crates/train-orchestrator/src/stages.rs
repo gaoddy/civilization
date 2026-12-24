@@ -402,7 +402,7 @@ fn stage_inputs(key: &str) -> &'static [&'static str] {
         "behavior-cloning" => &["teacher-demos", "board-value"],
         "recruit" => &["board-pairs", "board-value", "behavior-cloning"],
         "full-game" => &["board-pairs", "board-value", "recruit"],
-        "snapshot-eval" | "eval" => &["full-game"],
+        "eval" => &["full-game"],
         _ => &[],
     }
 }
@@ -551,7 +551,6 @@ pub fn validate_selection(params: &RunParams) -> Result<(), String> {
         ("full-game", "board-pairs"),
         ("full-game", "board-value"),
         ("full-game", "recruit"),
-        ("snapshot-eval", "full-game"),
         ("eval", "full-game"),
     ] {
         if params.stage_selected(stage) && !available(input) {
@@ -714,8 +713,10 @@ struct Layout {
     new_full_game: PathBuf,
     /// 快照评选与最终评测读取检查点的完整对局目录（复用来源或新 run）。
     full_game: PathBuf,
-    /// 快照评选输出目录，固定在新 run。
+    /// 粗筛输出目录，固定在新 run。
     snapshots: PathBuf,
+    /// 复筛输出目录，固定在新 run。
+    screen_eval: PathBuf,
     /// 最佳检查点固定复制到新 run。
     best: PathBuf,
 }
@@ -847,6 +848,7 @@ impl Layout {
             .clone()
             .unwrap_or_else(|| new_full_game.clone());
         let snapshots = new_full_game.join("snapshots");
+        let screen_eval = new_full_game.join("screen-eval");
         let best = new_full_game.join("best/deploy.safetensors");
         Ok(Self {
             run,
@@ -859,6 +861,7 @@ impl Layout {
             new_full_game,
             full_game,
             snapshots,
+            screen_eval,
             best,
         })
     }
@@ -884,32 +887,241 @@ impl Layout {
     }
 }
 
-/// 验收评测的检查点：best 优先，缺失时回落到训练终点（完整对局复用时取旧 run）。
-fn eval_checkpoints(layout: &Layout) -> Vec<PathBuf> {
-    if layout.best.is_file() {
-        return vec![layout.best.clone()];
-    }
-    let final_weights = layout.full_game.join("deploy.safetensors");
-    if final_weights.is_file() {
-        vec![final_weights]
-    } else {
-        Vec::new()
-    }
+/// 评测分级计划：全快照粗筛 → 前 k 复筛 → best 最终验收。
+#[derive(Debug, Clone)]
+pub struct EvalTierPlan {
+    pub coarse_seeds: u32,
+    pub screen_seeds: u32,
+    pub top_k: usize,
+    pub final_seeds: u32,
+    pub anchors: Vec<String>,
+    pub seat_strategy_specs: Vec<String>,
+    pub common: Vec<String>,
+    /// 粗筛候选：全部中途快照与训练终点（显式列出）。
+    pub coarse_checkpoints: Vec<PathBuf>,
+    /// 粗筛输出目录（`eval.json` 落这里）。
+    pub snapshots_dir: PathBuf,
+    /// 复筛输出目录。
+    pub screen_dir: PathBuf,
+    /// 最终验收输出目录（`eval.json` 落这里）。
+    pub full_game_dir: PathBuf,
+    /// 最佳检查点复制目标。
+    pub best_path: PathBuf,
 }
 
-/// 快照评选候选：各快照目录下的权重，外加训练终点（完整对局复用时取旧 run）。
+pub fn eval_tier_plan(paths: &HubPaths, meta: &RunMeta) -> Result<EvalTierPlan, String> {
+    let layout = Layout::new(paths, meta)?;
+    let params = &meta.params;
+    let seat_strategy_specs = crate::model::parse_seat_strategies(&params.seat_strategies)?;
+    let mut common = Vec::new();
+    if params.ablate_features {
+        common.push("--ablate-features".to_string());
+        common.push("on".to_string());
+    }
+    let coarse_checkpoints = snapshot_checkpoints(&layout);
+    if coarse_checkpoints.is_empty() {
+        return Err("没有可用于评测的检查点（快照与训练终点都不存在）".to_string());
+    }
+    Ok(EvalTierPlan {
+        coarse_seeds: params.eval_coarse_seeds,
+        screen_seeds: params.eval_screen_seeds,
+        top_k: params.eval_top_k.max(1) as usize,
+        final_seeds: params.seeds,
+        anchors: params.anchors.clone(),
+        seat_strategy_specs,
+        common,
+        coarse_checkpoints,
+        snapshots_dir: layout.snapshots,
+        screen_dir: layout.screen_eval,
+        full_game_dir: layout.new_full_game,
+        best_path: layout.best,
+    })
+}
+
+fn eval_extra(
+    dir: &Path,
+    seeds: u32,
+    anchors: &[String],
+    checkpoints: &[PathBuf],
+    plan: &EvalTierPlan,
+    resume: bool,
+) -> Vec<String> {
+    let string = |path: &Path| path.display().to_string();
+    let mut extra = vec![
+        "--dir".into(),
+        string(dir),
+        "--seeds".into(),
+        seeds.to_string(),
+    ];
+    for anchor in anchors {
+        extra.push("--anchor".into());
+        extra.push(anchor.clone());
+    }
+    for path in checkpoints {
+        extra.push("--checkpoint".into());
+        extra.push(string(path));
+    }
+    for spec in &plan.seat_strategy_specs {
+        extra.push("--seat-strategy".into());
+        extra.push(spec.clone());
+    }
+    if resume {
+        extra.push("--resume".into());
+    }
+    extra
+}
+
+/// 粗筛命令：全部快照与训练终点，100 种子启发式。
+pub fn coarse_eval_command(plan: &EvalTierPlan, resume: bool) -> Vec<String> {
+    let anchors = vec!["heuristic".to_string()];
+    let extra = eval_extra(
+        &plan.snapshots_dir,
+        plan.coarse_seeds,
+        &anchors,
+        &plan.coarse_checkpoints,
+        plan,
+        resume,
+    );
+    with_args("eval", extra, &plan.common)
+}
+
+/// 复筛命令：粗筛前 k 个检查点，300 种子启发式，选出 best 并复制。
+pub fn screen_eval_command(
+    plan: &EvalTierPlan,
+    checkpoints: &[PathBuf],
+    resume: bool,
+) -> Vec<String> {
+    let anchors = vec!["heuristic".to_string()];
+    let mut extra = eval_extra(
+        &plan.screen_dir,
+        plan.screen_seeds,
+        &anchors,
+        checkpoints,
+        plan,
+        resume,
+    );
+    extra.push("--copy-best-to".into());
+    extra.push(plan.best_path.display().to_string());
+    with_args("eval", extra, &plan.common)
+}
+
+/// 最终验收命令：best 检查点，2000 种子 × 全部锚点，写逐局明细。
+pub fn final_eval_command(plan: &EvalTierPlan, checkpoint: &Path, resume: bool) -> Vec<String> {
+    let mut extra = eval_extra(
+        &plan.full_game_dir,
+        plan.final_seeds,
+        &plan.anchors,
+        &[checkpoint.to_path_buf()],
+        plan,
+        resume,
+    );
+    extra.push("--detail-out".into());
+    extra.push(
+        plan.full_game_dir
+            .join("eval-games.jsonl")
+            .display()
+            .to_string(),
+    );
+    with_args("eval", extra, &plan.common)
+}
+
+fn eval_checkpoint_rows(eval_json: &Path) -> Result<Vec<Value>, String> {
+    let data = read_json::<Value>(eval_json)?;
+    data.get("checkpoints")
+        .and_then(Value::as_array)
+        .cloned()
+        .ok_or_else(|| format!("评测输出缺少 checkpoints：{}", eval_json.display()))
+}
+
+/// 从评测输出按平均名次升序取前 `top_k` 个检查点。
+pub fn top_eval_checkpoints(eval_json: &Path, top_k: usize) -> Result<Vec<PathBuf>, String> {
+    let rows = eval_checkpoint_rows(eval_json)?;
+    let mut ranked: Vec<(f64, PathBuf)> = rows
+        .iter()
+        .filter_map(|row| {
+            let path = PathBuf::from(row.get("path")?.as_str()?);
+            let placement = row
+                .get("report")
+                .and_then(|report| report.get("mean_placement"))
+                .and_then(Value::as_f64)
+                .unwrap_or(f64::MAX);
+            Some((placement, path))
+        })
+        .collect();
+    if ranked.is_empty() {
+        return Err(format!("评测输出里没有检查点结果：{}", eval_json.display()));
+    }
+    ranked.sort_by(|left, right| {
+        left.0
+            .partial_cmp(&right.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    Ok(ranked
+        .into_iter()
+        .take(top_k.max(1))
+        .map(|(_, path)| path)
+        .collect())
+}
+
+/// 从评测输出取最佳检查点（优先 `best` 字段，其次平均名次最低）。
+pub fn best_eval_checkpoint(eval_json: &Path) -> Result<PathBuf, String> {
+    let data = read_json::<Value>(eval_json)?;
+    if let Some(best) = data.get("best").and_then(Value::as_str) {
+        return Ok(PathBuf::from(best));
+    }
+    top_eval_checkpoints(eval_json, 1)?
+        .pop()
+        .ok_or_else(|| format!("评测输出没有最佳检查点：{}", eval_json.display()))
+}
+
+/// 把粗筛与复筛结果并入最终 `eval.json` 的 `tiers` 字段。
+pub fn attach_eval_tiers(
+    final_eval: &Path,
+    coarse_eval: &Path,
+    screen_eval: &Path,
+    top_k: usize,
+    selected: &[PathBuf],
+) -> Result<(), String> {
+    let mut value = read_json::<Value>(final_eval)?;
+    let coarse = read_json::<Value>(coarse_eval)?;
+    let screen = read_json::<Value>(screen_eval)?;
+    let tier = |doc: &Value| {
+        serde_json::json!({
+            "seeds": doc.get("seeds").cloned().unwrap_or(Value::Null),
+            "checkpoints": doc
+                .get("checkpoints")
+                .cloned()
+                .unwrap_or_else(|| Value::Array(Vec::new())),
+            "best": doc.get("best").cloned().unwrap_or(Value::Null),
+        })
+    };
+    let mut coarse_tier = tier(&coarse);
+    coarse_tier["top_k"] = serde_json::json!(top_k);
+    coarse_tier["selected"] = serde_json::json!(
+        selected
+            .iter()
+            .map(|path| path.display().to_string())
+            .collect::<Vec<_>>()
+    );
+    value["tiers"] = serde_json::json!({
+        "coarse": coarse_tier,
+        "screen": tier(&screen),
+    });
+    crate::run_dir::write_json_atomic(final_eval, &value)
+}
+
+/// 粗筛候选：各快照目录下的权重，外加训练终点（完整对局复用时取旧 run）。
 fn snapshot_checkpoints(layout: &Layout) -> Vec<PathBuf> {
     let mut checkpoints = Vec::new();
     let snapshots = layout.full_game.join("snapshots");
-    let Ok(entries) = fs::read_dir(&snapshots) else {
-        return checkpoints;
-    };
-    let mut dirs: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
-    dirs.sort();
-    for dir in dirs {
-        let candidate = dir.join("deploy.safetensors");
-        if candidate.is_file() {
-            checkpoints.push(candidate);
+    if let Ok(entries) = fs::read_dir(&snapshots) {
+        let mut dirs: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+        dirs.sort();
+        for dir in dirs {
+            let candidate = dir.join("deploy.safetensors");
+            if candidate.is_file() {
+                checkpoints.push(candidate);
+            }
         }
     }
     let final_weights = layout.full_game.join("deploy.safetensors");
@@ -957,7 +1169,7 @@ fn progress_label(key: &str) -> Option<&'static str> {
         "behavior-cloning" => Some("行为克隆"),
         "recruit" => Some("单座位构筑"),
         "full-game" => Some("八人完整对局"),
-        "eval" | "snapshot-eval" => Some("评测"),
+        "eval" => Some("评测"),
         _ => None,
     }
 }
@@ -1149,17 +1361,18 @@ pub fn resume_ready(run_dir: &Path, key: &str) -> Result<(), String> {
                 "进度记录",
             )
         }
-        "snapshot-eval" => require(
-            run_dir
-                .join("full-game")
-                .join("snapshots")
-                .join("eval-progress.json"),
-            "评测进度记录",
-        ),
-        "eval" => require(
-            run_dir.join("full-game").join("eval-progress.json"),
-            "评测进度记录",
-        ),
+        "eval" => {
+            let markers = [
+                run_dir.join("full-game/eval-progress.json"),
+                run_dir.join("full-game/screen-eval/eval-progress.json"),
+                run_dir.join("full-game/snapshots/eval-progress.json"),
+            ];
+            if markers.iter().any(|path| path.is_file()) {
+                Ok(())
+            } else {
+                missing("评测进度记录")
+            }
+        }
         other => Err(format!("未知阶段：{other}")),
     }
 }
@@ -1387,56 +1600,6 @@ pub fn stage_action(
                 &common,
             )))
         }
-        "eval" => {
-            let mut extra = vec![
-                "--dir".into(),
-                string(&layout.new_full_game),
-                "--seeds".into(),
-                params.seeds.to_string(),
-                "--detail-out".into(),
-                string(&layout.new_full_game.join("eval-games.jsonl")),
-            ];
-            // 验收评测只跑 best 检查点：best 由快照评选选出，早于本阶段。
-            for path in eval_checkpoints(&layout) {
-                extra.push("--checkpoint".into());
-                extra.push(string(&path));
-            }
-            for anchor in &params.anchors {
-                extra.push("--anchor".into());
-                extra.push(anchor.clone());
-            }
-            for spec in &seat_strategy_specs {
-                extra.push("--seat-strategy".into());
-                extra.push(spec.clone());
-            }
-            resume_flag(&mut extra);
-            Ok(StageAction::Run(with_args("eval", extra, &common)))
-        }
-        "snapshot-eval" => {
-            let mut extra = vec![
-                "--dir".into(),
-                string(&layout.snapshots),
-                "--seeds".into(),
-                params.snapshot_eval_seeds.to_string(),
-                "--anchor".into(),
-                "heuristic".into(),
-                "--copy-best-to".into(),
-                string(&layout.best),
-                "--detail-out".into(),
-                string(&layout.snapshots.join("eval-games.jsonl")),
-            ];
-            for spec in &seat_strategy_specs {
-                extra.push("--seat-strategy".into());
-                extra.push(spec.clone());
-            }
-            // 显式列出快照与训练终点，避免目录扫描漏掉终点权重。
-            for path in snapshot_checkpoints(&layout) {
-                extra.push("--checkpoint".into());
-                extra.push(string(&path));
-            }
-            resume_flag(&mut extra);
-            Ok(StageAction::Run(with_args("eval", extra, &common)))
-        }
         other => Err(format!("未知阶段：{other}")),
     }
 }
@@ -1504,13 +1667,12 @@ pub fn clean_stage(run_dir: &Path, key: &str) -> Result<(), String> {
             remove_file(run_dir.join("full-game/eval.json"))?;
             remove_file(run_dir.join("full-game/eval-games.jsonl"))?;
             remove_file(run_dir.join("full-game/eval-progress.json"))?;
-            remove_file(run_dir.join("report.md"))?;
-        }
-        "snapshot-eval" => {
+            remove(run_dir.join("full-game/screen-eval"))?;
             remove_file(run_dir.join("full-game/snapshots/eval.json"))?;
             remove_file(run_dir.join("full-game/snapshots/eval-games.jsonl"))?;
             remove_file(run_dir.join("full-game/snapshots/eval-progress.json"))?;
             remove(run_dir.join("full-game/best"))?;
+            remove_file(run_dir.join("report.md"))?;
         }
         _ => {}
     }
@@ -1548,13 +1710,7 @@ mod tests {
         };
         assert!(args.iter().any(|arg| arg == "--resume"));
         // 其余可续阶段同样透传 `--resume`；教师演示以分片为断点，不传该参数。
-        for key in [
-            "board-pairs",
-            "board-value",
-            "behavior-cloning",
-            "eval",
-            "snapshot-eval",
-        ] {
+        for key in ["board-pairs", "board-value", "behavior-cloning"] {
             let action = stage_action(&paths, &meta, key, None, true).unwrap();
             let args = match action {
                 StageAction::Run(args) => args,
@@ -1597,7 +1753,6 @@ mod tests {
             "behavior-cloning",
             "recruit",
             "full-game",
-            "snapshot-eval",
             "eval",
         ] {
             let error = resume_ready(&dir, key).expect_err(key);
@@ -1625,8 +1780,6 @@ mod tests {
         touch("full-game/run/progress.json");
         assert!(resume_ready(&dir, "full-game").is_ok());
         touch("full-game/snapshots/eval-progress.json");
-        assert!(resume_ready(&dir, "snapshot-eval").is_ok());
-        touch("full-game/eval-progress.json");
         assert!(resume_ready(&dir, "eval").is_ok());
         let _ = fs::remove_dir_all(&dir);
     }
@@ -1819,12 +1972,14 @@ mod tests {
 
     #[test]
     fn eval_passes_anchors_and_detail() {
-        let paths = HubPaths::new("/repo");
+        let dir = tempfile::tempdir().unwrap();
+        let paths = HubPaths::new(dir.path());
         let meta = meta();
-        let StageAction::Run(args) = stage_action(&paths, &meta, "eval", None, false).unwrap()
-        else {
-            panic!("eval 应为进程阶段");
-        };
+        let run = paths.run_dir(&meta.catalog_hash, "run-1");
+        fs::create_dir_all(run.join("full-game")).unwrap();
+        fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
+        let plan = eval_tier_plan(&paths, &meta).unwrap();
+        let args = final_eval_command(&plan, &plan.best_path, false);
         assert!(args.iter().any(|arg| arg == "--detail-out"));
         assert_eq!(
             args.iter().filter(|arg| *arg == "--anchor").count(),
@@ -1841,12 +1996,34 @@ mod tests {
             "2=weak_greedy,current".to_string(),
             "7=random".to_string(),
         ];
-        for key in ["full-game", "eval", "snapshot-eval"] {
-            let action = stage_action(&paths, &meta, key, None, false);
-            let Ok(StageAction::Run(args)) = action else {
-                panic!("{key} 应为进程阶段：{action:?}");
-            };
-            let specs: Vec<&str> = args
+        let StageAction::Run(args) = stage_action(&paths, &meta, "full-game", None, false).unwrap()
+        else {
+            panic!("full-game 应为进程阶段");
+        };
+        let specs: Vec<&str> = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--seat-strategy")
+            .map(|pair| pair[1].as_str())
+            .collect();
+        assert_eq!(
+            specs,
+            vec!["1=heuristic", "2=weak_greedy,current", "7=random"],
+            "full-game 应透传规范化的座位策略"
+        );
+
+        // 评测分级三段命令同样透传座位策略。
+        let dir = tempfile::tempdir().unwrap();
+        let eval_paths = HubPaths::new(dir.path());
+        let run = eval_paths.run_dir(&meta.catalog_hash, "run-1");
+        fs::create_dir_all(run.join("full-game")).unwrap();
+        fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
+        let plan = eval_tier_plan(&eval_paths, &meta).unwrap();
+        for command in [
+            coarse_eval_command(&plan, false),
+            screen_eval_command(&plan, &plan.coarse_checkpoints, false),
+            final_eval_command(&plan, &plan.best_path, false),
+        ] {
+            let specs: Vec<&str> = command
                 .windows(2)
                 .filter(|pair| pair[0] == "--seat-strategy")
                 .map(|pair| pair[1].as_str())
@@ -1854,7 +2031,7 @@ mod tests {
             assert_eq!(
                 specs,
                 vec!["1=heuristic", "2=weak_greedy,current", "7=random"],
-                "{key} 应透传规范化的座位策略"
+                "评测命令应透传规范化的座位策略"
             );
         }
 
@@ -1868,30 +2045,7 @@ mod tests {
     }
 
     #[test]
-    fn eval_prefers_best_checkpoint() {
-        let dir = tempfile::tempdir().unwrap();
-        let paths = HubPaths::new(dir.path());
-        let meta = new_meta(&paths, "run-1", RunParams::default());
-        let run = paths.run_dir(&meta.catalog_hash, "run-1");
-        fs::create_dir_all(run.join("full-game/best")).unwrap();
-        fs::write(run.join("full-game/best/deploy.safetensors"), b"x").unwrap();
-        fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
-
-        let StageAction::Run(args) = stage_action(&paths, &meta, "eval", None, false).unwrap()
-        else {
-            panic!("eval 应为进程阶段");
-        };
-        let checkpoints: Vec<&String> = args
-            .windows(2)
-            .filter(|pair| pair[0] == "--checkpoint")
-            .map(|pair| &pair[1])
-            .collect();
-        assert_eq!(checkpoints.len(), 1);
-        assert!(checkpoints[0].ends_with("full-game/best/deploy.safetensors"));
-    }
-
-    #[test]
-    fn snapshot_eval_includes_snapshots_and_final() {
+    fn eval_tiers_plan_and_commands() {
         let dir = tempfile::tempdir().unwrap();
         let paths = HubPaths::new(dir.path());
         let meta = new_meta(&paths, "run-1", RunParams::default());
@@ -1904,26 +2058,158 @@ mod tests {
         .unwrap();
         fs::write(run.join("full-game/deploy.safetensors"), b"y").unwrap();
 
-        let StageAction::Run(args) =
-            stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
-        else {
-            panic!("snapshot-eval 应为进程阶段");
-        };
-        let checkpoints: Vec<&String> = args
-            .windows(2)
-            .filter(|pair| pair[0] == "--checkpoint")
-            .map(|pair| &pair[1])
+        let plan = eval_tier_plan(&paths, &meta).unwrap();
+        let coarse: Vec<String> = plan
+            .coarse_checkpoints
+            .iter()
+            .map(|path| path.display().to_string())
             .collect();
-        assert_eq!(checkpoints.len(), 2);
+        assert_eq!(coarse.len(), 2);
         assert!(
-            checkpoints
+            coarse
                 .iter()
                 .any(|path| path.ends_with("snapshots/00020/deploy.safetensors"))
         );
         assert!(
-            checkpoints
+            coarse
                 .iter()
                 .any(|path| path.ends_with("full-game/deploy.safetensors"))
+        );
+        assert_eq!(plan.coarse_seeds, 100);
+        assert_eq!(plan.screen_seeds, 300);
+        assert_eq!(plan.top_k, 2);
+        assert_eq!(plan.final_seeds, 2000);
+
+        let coarse_args = coarse_eval_command(&plan, false);
+        assert_eq!(coarse_args.first().map(String::as_str), Some("eval"));
+        let value = |args: &[String], flag: &str| {
+            args.windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| pair[1].clone())
+        };
+        assert_eq!(
+            value(&coarse_args, "--dir"),
+            Some(plan.snapshots_dir.display().to_string())
+        );
+        assert_eq!(value(&coarse_args, "--seeds").as_deref(), Some("100"));
+        assert_eq!(
+            value(&coarse_args, "--anchor").as_deref(),
+            Some("heuristic")
+        );
+        assert_eq!(
+            coarse_args
+                .windows(2)
+                .filter(|pair| pair[0] == "--checkpoint")
+                .count(),
+            2
+        );
+        assert!(!coarse_args.iter().any(|arg| arg == "--resume"));
+
+        let selected = vec![plan.coarse_checkpoints[0].clone()];
+        let screen_args = screen_eval_command(&plan, &selected, true);
+        assert_eq!(
+            value(&screen_args, "--dir"),
+            Some(plan.screen_dir.display().to_string())
+        );
+        assert_eq!(value(&screen_args, "--seeds").as_deref(), Some("300"));
+        assert_eq!(
+            value(&screen_args, "--copy-best-to"),
+            Some(plan.best_path.display().to_string())
+        );
+        assert!(screen_args.iter().any(|arg| arg == "--resume"));
+
+        let final_args = final_eval_command(&plan, &plan.best_path, false);
+        assert_eq!(
+            value(&final_args, "--dir"),
+            Some(plan.full_game_dir.display().to_string())
+        );
+        assert_eq!(value(&final_args, "--seeds").as_deref(), Some("2000"));
+        let anchors: Vec<&str> = final_args
+            .windows(2)
+            .filter(|pair| pair[0] == "--anchor")
+            .map(|pair| pair[1].as_str())
+            .collect();
+        assert_eq!(anchors, vec!["heuristic", "weak"]);
+        assert_eq!(
+            value(&final_args, "--checkpoint"),
+            Some(plan.best_path.display().to_string())
+        );
+        assert!(value(&final_args, "--detail-out").is_some());
+    }
+
+    #[test]
+    fn eval_tier_selection_and_merge() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let coarse = root.join("snapshots/eval.json");
+        fs::create_dir_all(coarse.parent().unwrap()).unwrap();
+        fs::write(
+            &coarse,
+            serde_json::to_vec(&serde_json::json!({
+                "seeds": 100,
+                "checkpoints": [
+                    {"path": "/a/snapshots/00020/deploy.safetensors", "report": {"mean_placement": 3.2}},
+                    {"path": "/a/snapshots/00040/deploy.safetensors", "report": {"mean_placement": 2.1}},
+                    {"path": "/a/full-game/deploy.safetensors", "report": {"mean_placement": 2.6}}
+                ],
+                "best": "/a/snapshots/00040/deploy.safetensors"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let top = top_eval_checkpoints(&coarse, 2).unwrap();
+        assert_eq!(
+            top,
+            vec![
+                PathBuf::from("/a/snapshots/00040/deploy.safetensors"),
+                PathBuf::from("/a/full-game/deploy.safetensors"),
+            ]
+        );
+        assert_eq!(
+            best_eval_checkpoint(&coarse).unwrap(),
+            PathBuf::from("/a/snapshots/00040/deploy.safetensors")
+        );
+
+        let screen = root.join("screen-eval/eval.json");
+        fs::create_dir_all(screen.parent().unwrap()).unwrap();
+        fs::write(
+            &screen,
+            serde_json::to_vec(&serde_json::json!({
+                "seeds": 300,
+                "checkpoints": [{"path": "/a/snapshots/00040/deploy.safetensors", "report": {"mean_placement": 2.0}}],
+                "best": "/a/snapshots/00040/deploy.safetensors"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let final_eval = root.join("full-game/eval.json");
+        fs::create_dir_all(final_eval.parent().unwrap()).unwrap();
+        fs::write(
+            &final_eval,
+            serde_json::to_vec(&serde_json::json!({
+                "seeds": 2000,
+                "checkpoints": [{"path": "/a/snapshots/00040/deploy.safetensors", "report": {"mean_placement": 2.0}}],
+                "best": "/a/snapshots/00040/deploy.safetensors"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        attach_eval_tiers(&final_eval, &coarse, &screen, 2, &top).unwrap();
+        let merged: Value = read_json(&final_eval).unwrap();
+        assert_eq!(merged["seeds"], 2000);
+        assert_eq!(merged["tiers"]["coarse"]["seeds"], 100);
+        assert_eq!(merged["tiers"]["coarse"]["top_k"], 2);
+        assert_eq!(
+            merged["tiers"]["coarse"]["selected"],
+            serde_json::json!([
+                "/a/snapshots/00040/deploy.safetensors",
+                "/a/full-game/deploy.safetensors"
+            ])
+        );
+        assert_eq!(merged["tiers"]["screen"]["seeds"], 300);
+        assert_eq!(
+            merged["tiers"]["screen"]["best"],
+            "/a/snapshots/00040/deploy.safetensors"
         );
     }
 
@@ -2212,20 +2498,30 @@ mod tests {
         let meta = reuse_meta(&paths, &source, &["full-game"]);
         let run = paths.run_dir(&meta.catalog_hash, "run-1");
 
-        let StageAction::Run(args) =
-            stage_action(&paths, &meta, "snapshot-eval", None, false).unwrap()
-        else {
-            panic!("snapshot-eval 应为进程阶段");
-        };
-        let checkpoints: Vec<&String> = args
-            .windows(2)
-            .filter(|pair| pair[0] == "--checkpoint")
-            .map(|pair| &pair[1])
-            .collect();
-        assert_eq!(checkpoints.len(), 2);
-        assert!(checkpoints.iter().all(|path| path.contains("source/")));
+        let plan = eval_tier_plan(&paths, &meta).unwrap();
+        assert_eq!(plan.coarse_checkpoints.len(), 2);
+        assert!(
+            plan.coarse_checkpoints
+                .iter()
+                .all(|path| path.display().to_string().contains("source/"))
+        );
+        assert_eq!(plan.snapshots_dir, run.join("full-game/snapshots"));
         assert_eq!(
-            args.windows(2)
+            plan.best_path,
+            run.join("full-game/best/deploy.safetensors")
+        );
+        let coarse = coarse_eval_command(&plan, false);
+        assert_eq!(
+            coarse
+                .windows(2)
+                .find(|pair| pair[0] == "--dir")
+                .map(|pair| pair[1].clone()),
+            Some(run.join("full-game/snapshots").display().to_string())
+        );
+        let screen = screen_eval_command(&plan, &plan.coarse_checkpoints, false);
+        assert_eq!(
+            screen
+                .windows(2)
                 .find(|pair| pair[0] == "--copy-best-to")
                 .map(|pair| pair[1].clone()),
             Some(
@@ -2234,12 +2530,6 @@ mod tests {
                     .to_string()
             ),
             "最佳检查点复制到新 run"
-        );
-        assert_eq!(
-            args.windows(2)
-                .find(|pair| pair[0] == "--dir")
-                .map(|pair| pair[1].clone()),
-            Some(run.join("full-game/snapshots").display().to_string())
         );
     }
 
@@ -2405,7 +2695,6 @@ mod tests {
             "behavior-cloning",
             "recruit",
             "full-game",
-            "snapshot-eval",
             "eval",
         ]);
         params.reuse.board_pairs = Some("/old/run".to_string());
@@ -2544,11 +2833,17 @@ mod tests {
 
         let full = root.join("full-game");
         fs::create_dir_all(full.join("snapshots")).unwrap();
+        fs::create_dir_all(full.join("screen-eval")).unwrap();
+        fs::create_dir_all(full.join("best")).unwrap();
         fs::write(full.join("eval-progress.json"), b"x").unwrap();
         fs::write(full.join("snapshots/eval-progress.json"), b"x").unwrap();
+        fs::write(full.join("screen-eval/eval.json"), b"x").unwrap();
+        fs::write(root.join("report.md"), b"x").unwrap();
         clean_stage(root, "eval").unwrap();
         assert!(!full.join("eval-progress.json").exists());
-        clean_stage(root, "snapshot-eval").unwrap();
         assert!(!full.join("snapshots/eval-progress.json").exists());
+        assert!(!full.join("screen-eval").exists());
+        assert!(!full.join("best").exists());
+        assert!(!root.join("report.md").exists());
     }
 }

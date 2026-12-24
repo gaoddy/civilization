@@ -183,7 +183,7 @@ impl StageOption {
     }
 }
 
-pub const STAGE_OPTIONS: [StageOption; 8] = [
+pub const STAGE_OPTIONS: [StageOption; 7] = [
     StageOption {
         key: "board-pairs",
         label: "棋盘对",
@@ -207,10 +207,6 @@ pub const STAGE_OPTIONS: [StageOption; 8] = [
     StageOption {
         key: "full-game",
         label: "八人完整对局",
-    },
-    StageOption {
-        key: "snapshot-eval",
-        label: "快照评选",
     },
     StageOption {
         key: "eval",
@@ -378,7 +374,9 @@ pub enum Param {
     Seeds,
     Anchors,
     SeatStrategies,
-    SnapshotEvalSeeds,
+    EvalCoarseSeeds,
+    EvalScreenSeeds,
+    EvalTopK,
     BuildGuide,
 }
 
@@ -403,7 +401,9 @@ impl Param {
             Self::Seeds => "最终评测种子",
             Self::Anchors => "锚点（逗号分隔）",
             Self::SeatStrategies => "座位策略（分号分隔）",
-            Self::SnapshotEvalSeeds => "快照评测种子",
+            Self::EvalCoarseSeeds => "粗筛种子数",
+            Self::EvalScreenSeeds => "复筛种子数",
+            Self::EvalTopK => "复筛检查点数",
             Self::BuildGuide => "构筑指引路径",
         }
     }
@@ -428,7 +428,9 @@ impl Param {
             Self::Seeds => "2000",
             Self::Anchors => "heuristic,weak",
             Self::SeatStrategies => "0=current;1=heuristic",
-            Self::SnapshotEvalSeeds => "300",
+            Self::EvalCoarseSeeds => "100",
+            Self::EvalScreenSeeds => "300",
+            Self::EvalTopK => "2",
             Self::BuildGuide => "output/ai-guides/build-guide.json",
         }
     }
@@ -463,7 +465,9 @@ impl Param {
             Self::SeatStrategies => {
                 "按座位覆盖策略，格式 座位=策略[,策略...]，多项用分号分隔（如 0=heuristic;1=weak_greedy;2=current,league）；座位 0..7，策略支持 current（当前策略/被评测权重）、league（联盟或锚点池抽样）、heuristic、weak_greedy、random；覆盖全部座位含轮换学习者，留空用默认安排。"
             }
-            Self::SnapshotEvalSeeds => "快照评选时的启发式评测种子数；默认 300。",
+            Self::EvalCoarseSeeds => "全部快照与训练终点粗筛的启发式评测种子数；默认 100。",
+            Self::EvalScreenSeeds => "粗筛前 k 个检查点复筛的启发式评测种子数；默认 300。",
+            Self::EvalTopK => "粗筛后进入复筛的检查点数；默认 2。",
             Self::BuildGuide => {
                 "构筑指引 JSON 路径（仓库根相对或绝对），如 output/ai-guides/build-guide.json；势函数选中「构筑指引型」时必填。"
             }
@@ -492,7 +496,9 @@ pub struct Form {
     seeds: TextEdit,
     anchors: TextEdit,
     seat_strategies: TextEdit,
-    snapshot_eval_seeds: TextEdit,
+    eval_coarse_seeds: TextEdit,
+    eval_screen_seeds: TextEdit,
+    eval_top_k: TextEdit,
     build_guide: TextEdit,
     ablate_features: bool,
     resume_mode: ResumeMode,
@@ -503,8 +509,8 @@ pub struct Form {
     reward_shape: RewardShapeMode,
     /// 单座位构筑英雄抽样口径。
     hero_mode: HeroMode,
-    /// 八个阶段是否执行；默认全选。
-    stages: [bool; 8],
+    /// 七个阶段是否执行；默认全选。
+    stages: [bool; 7],
     /// 按阶段复用已有 run 的产物；只对未启用阶段生效。
     reuse: [ReuseField; 6],
     /// 是否显示行级参数说明；默认收起，只在卡片说明之外按需展开。
@@ -533,14 +539,16 @@ impl Default for Form {
             seeds: TextEdit::new("2000"),
             anchors: TextEdit::new("heuristic,weak"),
             seat_strategies: TextEdit::new(DEFAULT_SEAT_STRATEGIES),
-            snapshot_eval_seeds: TextEdit::new("300"),
+            eval_coarse_seeds: TextEdit::new("100"),
+            eval_screen_seeds: TextEdit::new("300"),
+            eval_top_k: TextEdit::new("2"),
             build_guide: TextEdit::new(DEFAULT_BUILD_GUIDE),
             ablate_features: false,
             resume_mode: ResumeMode::RestartStage,
             shaping: ShapingMode::DEFAULT.to_vec(),
             reward_shape: RewardShapeMode::Binary,
             hero_mode: HeroMode::Uniform,
-            stages: [true; 8],
+            stages: [true; 7],
             reuse: std::array::from_fn(|_| ReuseField::default()),
             help_open: false,
         }
@@ -576,7 +584,9 @@ impl Form {
             Param::Seeds => &self.seeds,
             Param::Anchors => &self.anchors,
             Param::SeatStrategies => &self.seat_strategies,
-            Param::SnapshotEvalSeeds => &self.snapshot_eval_seeds,
+            Param::EvalCoarseSeeds => &self.eval_coarse_seeds,
+            Param::EvalScreenSeeds => &self.eval_screen_seeds,
+            Param::EvalTopK => &self.eval_top_k,
             Param::BuildGuide => &self.build_guide,
         }
     }
@@ -601,7 +611,9 @@ impl Form {
             Param::Seeds => &mut self.seeds,
             Param::Anchors => &mut self.anchors,
             Param::SeatStrategies => &mut self.seat_strategies,
-            Param::SnapshotEvalSeeds => &mut self.snapshot_eval_seeds,
+            Param::EvalCoarseSeeds => &mut self.eval_coarse_seeds,
+            Param::EvalScreenSeeds => &mut self.eval_screen_seeds,
+            Param::EvalTopK => &mut self.eval_top_k,
             Param::BuildGuide => &mut self.build_guide,
         }
     }
@@ -813,15 +825,27 @@ impl TrainData {
 
     /// 应用启动参数预设；种子、RUN_ID、座位策略、消融与续跑模式保持不变。
     pub fn apply_preset(&mut self, preset: TrainPreset) {
-        let (games, demos, shard, epochs, episodes, full, batch, recruit, seeds, snapshot) =
-            match preset {
-                TrainPreset::Default => (
-                    "8000", "1000", "250", "8", "5000", "600", "8", "200", "2000", "300",
-                ),
-                TrainPreset::Smoke => (
-                    "4000", "800", "200", "8", "1000", "768", "8", "50", "100", "50",
-                ),
-            };
+        let (
+            games,
+            demos,
+            shard,
+            epochs,
+            episodes,
+            full,
+            batch,
+            recruit,
+            seeds,
+            coarse,
+            screen,
+            top_k,
+        ) = match preset {
+            TrainPreset::Default => (
+                "8000", "1000", "250", "8", "5000", "600", "8", "200", "2000", "100", "300", "2",
+            ),
+            TrainPreset::Smoke => (
+                "4000", "800", "200", "8", "1000", "768", "8", "50", "100", "50", "50", "2",
+            ),
+        };
         self.form.games.text = games.to_string();
         self.form.demo_episodes.text = demos.to_string();
         self.form.demo_shard_episodes.text = shard.to_string();
@@ -831,7 +855,9 @@ impl TrainData {
         self.form.batch_episodes.text = batch.to_string();
         self.form.recruit_eval_seeds.text = recruit.to_string();
         self.form.seeds.text = seeds.to_string();
-        self.form.snapshot_eval_seeds.text = snapshot.to_string();
+        self.form.eval_coarse_seeds.text = coarse.to_string();
+        self.form.eval_screen_seeds.text = screen.to_string();
+        self.form.eval_top_k.text = top_k.to_string();
         self.form.anchors.text = "heuristic,weak".to_string();
     }
 
@@ -921,7 +947,9 @@ impl TrainData {
             "seeds": parse_u32(&self.form.seeds.text, 2000),
             "anchors": parse_anchors(&self.form.anchors.text),
             "seat_strategies": parse_seat_strategies(&self.form.seat_strategies.text),
-            "snapshot_eval_seeds": parse_u32(&self.form.snapshot_eval_seeds.text, 300),
+            "eval_coarse_seeds": parse_u32(&self.form.eval_coarse_seeds.text, 100),
+            "eval_screen_seeds": parse_u32(&self.form.eval_screen_seeds.text, 300),
+            "eval_top_k": parse_u32(&self.form.eval_top_k.text, 2),
             "build_guide": build_guide,
             "ablate_features": self.form.ablate_features,
             "resume_mode": self.form.resume_mode.as_str(),
@@ -1172,9 +1200,9 @@ mod tests {
         );
         assert_eq!(body["build_guide"], DEFAULT_BUILD_GUIDE);
         assert_eq!(body["reuse"], serde_json::json!({}));
-        assert_eq!(body["stages"].as_array().map(Vec::len), Some(8));
+        assert_eq!(body["stages"].as_array().map(Vec::len), Some(7));
         assert_eq!(body["stages"][0], "board-pairs");
-        assert_eq!(body["stages"][7], "eval");
+        assert_eq!(body["stages"][6], "eval");
     }
 
     #[test]
@@ -1230,7 +1258,7 @@ mod tests {
     #[test]
     fn form_body_sends_selected_stages_only() {
         let mut train = train();
-        train.set_stages(vec![0, 2, 7]);
+        train.set_stages(vec![0, 2, 6]);
         assert_eq!(
             train.form_body()["stages"],
             serde_json::json!(["board-pairs", "teacher-demos", "eval"])
@@ -1323,7 +1351,9 @@ mod tests {
         assert_eq!(body["episodes"], 1000);
         assert_eq!(body["full_game_episodes"], 768);
         assert_eq!(body["seeds"], 100);
-        assert_eq!(body["snapshot_eval_seeds"], 50);
+        assert_eq!(body["eval_coarse_seeds"], 50);
+        assert_eq!(body["eval_screen_seeds"], 50);
+        assert_eq!(body["eval_top_k"], 2);
         assert_eq!(body["anchors"][0], "heuristic");
     }
 

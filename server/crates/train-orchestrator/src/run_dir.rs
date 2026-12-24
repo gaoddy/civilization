@@ -313,9 +313,6 @@ pub fn check_artifacts(
         }
         "eval" => {
             require("full-game/eval.json");
-        }
-        "snapshot-eval" => {
-            require("full-game/snapshots/eval.json");
             require("full-game/best/deploy.safetensors");
         }
         _ => missing.push(format!("未知阶段：{stage}")),

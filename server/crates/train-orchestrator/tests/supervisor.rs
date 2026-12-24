@@ -72,7 +72,9 @@ fn params_with_stages(stages: Vec<String>) -> RunParams {
         "recruit_combat_samples": 1,
         "seeds": 1,
         "anchors": ["heuristic"],
-        "snapshot_eval_seeds": 1,
+        "eval_coarse_seeds": 1,
+        "eval_screen_seeds": 1,
+        "eval_top_k": 2,
         "stages": stages,
     });
     serde_json::from_value(value.take()).expect("参数")
