@@ -45,9 +45,9 @@
 
 - `AuthRequest{phone, password}` 密码登录，`RegisterRequest{phone, password, displayName}` 注册并直接登录，`AuthRequest{token}` 令牌续登，Steam 分支按票据登录；`AuthResult` 返回 `playerId`、`token`、`expiresAt`，注册成功与登录成功下行一致。
 - 令牌为不透明随机串，服务端只存哈希，有效期 30 天；同一账号同一时刻只保留一个有效客户端登录：新登录签发新令牌，旧令牌立即失效，旧连接收到 `SESSION_REPLACED` 后关闭。
-- 令牌续登不算新登录：同一客户端重连复用原令牌，不产生顶号提示；新登录时服务端按账号当前状态接管房间或对局。
+- 令牌续登不算新登录：同一客户端重连复用原令牌，不产生顶号提示；认证成功后（含令牌续登）服务端都按账号当前状态接管房间或对局，客户端重启续登也直接回到原房间或对局。
 - 心跳使用 WebSocket ping 帧：服务端每 15 秒发送，45 秒无 pong 关闭连接（1001）；不定义应用层心跳消息。
-- 重连：先认证，再 `Reconnect{roomId, lastSeq}`，服务端直接返回 `Snapshot`，不补发历史事件。
+- 重连：先认证，再 `Reconnect{roomId, lastSeq}`，服务端直接返回 `Snapshot`，不补发历史事件；认证时已按账号当前状态接管并下发了房间状态，补发的同房间 `Reconnect` 按幂等忽略。
 - 断线 30 秒后座位标记为离线，不做托管；重连规则见[联网与技术架构](network-architecture.md) §6.3。
 
 ## 7. 背压、限流与消息上限

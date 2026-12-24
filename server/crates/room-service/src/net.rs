@@ -390,12 +390,11 @@ async fn establish_session(
         "AchievementState",
         &AchievementState { unlocked },
     );
-    // 新登录先把连接挂回账号当前房间，再踢旧连接：接管消息与
+    // 认证成功（含令牌续登）先把连接挂回账号当前房间，再踢旧连接：接管消息与
     // 旧连接的 `Detach` 都进同一房间队列，代次先更新，迟到的
     // `Detach` 会被忽略。
-    if is_new_login
-        && let Some(taken_over) =
-            takeover_room(state, &authorized.player_id, conn_id, out_tx, floor).await
+    if let Some(taken_over) =
+        takeover_room(state, &authorized.player_id, conn_id, out_tx, floor).await
     {
         *attached_room = Some(taken_over);
     }
@@ -509,7 +508,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
             None => None,
         };
         // 只有本连接是该房间的下行登记者时才允许操作与房间内路由；同一账号的
-        // 第二条连接（令牌续登）只读注册表，不得串用第一条连接的大厅/对局状态。
+        // 其他连接（未接管）只读注册表，不得串用第一条连接的大厅/对局状态。
         let attached = room
             .clone()
             .filter(|(room_id, _)| attached_room.as_deref() == Some(room_id.as_str()));
@@ -976,7 +975,7 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                         &out_tx,
                         &mut direct,
                         &floor,
-                        "INVALID_STAGE",
+                        "ALREADY_IN_ROOM",
                         "已在房间中",
                     );
                     continue;
@@ -1408,17 +1407,20 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
                     );
                     continue;
                 };
-                // 本连接已经挂接房间时不再接受重连；新连接认证后没有挂接标记，
-                // 由 `roomId` 从 hub 找回房间 task。
-                if attached.is_some() {
+                // 认证时已按账号当前状态接管并下发房间状态；同一房间的补发
+                // `Reconnect` 按幂等忽略，挂接其他房间则拒绝。
+                if let Some((attached_room_id, _)) = &attached {
+                    if attached_room_id == &request.room_id {
+                        continue;
+                    }
                     route_error(
                         &attached,
                         session.as_ref(),
                         &out_tx,
                         &mut direct,
                         &floor,
-                        "INVALID_STAGE",
-                        "当前连接已在房间中",
+                        "ALREADY_IN_ROOM",
+                        "当前连接已在其他房间中",
                     );
                     continue;
                 }
@@ -1914,7 +1916,7 @@ async fn current_room(
     Some((room_id, handle.tx.clone()))
 }
 
-/// 新登录接管账号当前房间：座位仍有效时按重连路径绑定新连接。
+/// 认证成功后接管账号当前房间：座位仍有效时按重连路径绑定当前连接。
 ///
 /// 账号不在房间、座位已弃权或探测超时都返回 `None`，新客户端按正常流程进大厅；
 /// 返回接管到的房间 id，连接只据此记录"本连接已挂接"的会话标记。

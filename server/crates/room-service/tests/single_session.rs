@@ -157,3 +157,79 @@ async fn token_relogin_does_not_kick_previous_connection() {
     .await;
     assert!(quiet.is_err(), "旧连接应保持在线，不被顶号或关闭");
 }
+
+/// 令牌续登同样按账号当前状态接管：重启后的客户端回到原等待房间，不等同顶号。
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn token_relogin_takes_over_waiting_room() {
+    let addr = common::start_server().await;
+
+    let mut host = RawClient::connect(addr).await;
+    let (player_id, token) = authenticate(&mut host, "solo-token-room").await;
+    host.send("CreateRoom", json!({})).await;
+    let created = wait_room_update(&mut host).await;
+    assert_eq!(created.players.len(), 1, "建房后应只有房主一个座位");
+
+    // 模拟客户端关闭后重新启动：旧连接断开，新连接用同一令牌续登。
+    drop(host);
+    let mut next = RawClient::connect(addr).await;
+    let next_id = authenticate_with_token(&mut next, &token).await;
+    assert_eq!(next_id, player_id, "续登应复用同一账号");
+
+    let taken = wait_room_update(&mut next).await;
+    assert_eq!(taken.room_id, created.room_id, "续登应接管仍在等待的房间");
+    assert_eq!(taken.code, created.code, "房间码保持不变");
+    assert!(
+        taken.players.iter().any(|player| player.is_host),
+        "接管视图应保留房主身份"
+    );
+
+    // 客户端重连后仍会补发 Reconnect：已挂接同一房间时幂等，不应报错。
+    next.send(
+        "Reconnect",
+        json!({ "roomId": created.room_id, "lastSeq": 0 }),
+    )
+    .await;
+    next.send("SetBotFill", json!({ "enabled": false })).await;
+    let updated = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            match next.recv_room().await.expect("等待房间更新时连接关闭") {
+                (_, ServerMessage::RoomUpdate(update)) if !update.bot_fill => return update,
+                (_, ServerMessage::Error(error)) => {
+                    panic!("重复 Reconnect 不应报错：{} {}", error.code, error.message)
+                }
+                _ => {}
+            }
+        }
+    })
+    .await
+    .expect("10 秒内应收到补位关闭后的 RoomUpdate");
+    assert_eq!(
+        updated.room_id, created.room_id,
+        "接管后的连接应可继续操作房间"
+    );
+}
+
+/// 已在房间中再次建房返回 ALREADY_IN_ROOM，而不是泛化的 INVALID_STAGE。
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn create_room_while_in_room_returns_already_in_room() {
+    let addr = common::start_server().await;
+
+    let mut host = RawClient::connect(addr).await;
+    let _ = authenticate(&mut host, "solo-create-twice").await;
+    host.send("CreateRoom", json!({})).await;
+    let _ = wait_room_update(&mut host).await;
+
+    host.send("CreateRoom", json!({})).await;
+    let error = wait_error(&mut host).await;
+    assert_eq!(
+        error.code,
+        ErrorCode::AlreadyInRoom,
+        "已在房间中再建房应返回 ALREADY_IN_ROOM，实际 {} / {}",
+        error.code,
+        error.message
+    );
+    assert_eq!(
+        error.message_id, "error.ALREADY_IN_ROOM",
+        "错误文案 id 应指向「已在房间中」"
+    );
+}

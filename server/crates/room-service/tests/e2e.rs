@@ -403,13 +403,7 @@ async fn reconnect_with_token_returns_snapshot() {
     let player_id = authenticate_with_token(&mut reconnected, &host_token).await;
     assert_eq!(player_id, host_player_id, "token 续登应拿到同一 player_id");
 
-    reconnected
-        .send(
-            "Reconnect",
-            json!({ "roomId": fixture.room_id, "lastSeq": 0 }),
-        )
-        .await;
-
+    // 令牌续登认证成功即接管当前对局，无需客户端再补发 Reconnect。
     let (_, message) = tokio::time::timeout(Duration::from_secs(5), reconnected.recv_room())
         .await
         .expect("重连应在 5 秒内返回快照")
@@ -447,7 +441,15 @@ async fn joined_connection_errors_use_room_seq() {
         .expect("应收到 Error")
         .expect("连接不应关闭");
     match message {
-        ServerMessage::Error(error) => assert_eq!(error.code, ErrorCode::InvalidStage),
+        ServerMessage::Error(error) => {
+            assert_eq!(
+                error.code,
+                ErrorCode::AlreadyInRoom,
+                "已在房间中再建房应返回 ALREADY_IN_ROOM，实际 {} / {}",
+                error.code,
+                error.message
+            );
+        }
         other => panic!("期望 Error，实际 {other:?}"),
     }
     assert!(
@@ -502,14 +504,12 @@ async fn stale_disconnect_does_not_release_reconnected_seat() {
     let mut old = RawClient::connect(addr).await;
     let (player_id, token) = authenticate(&mut old, "reconn-seat").await;
     old.send("CreateRoom", json!({})).await;
-    let room = wait_room_update(&mut old).await;
+    let _ = wait_room_update(&mut old).await;
 
-    // 新连接用 token 重连同一房间、同一座位：房间 task 登记新代次。
+    // 新连接用 token 重连同一房间、同一座位：认证接管时房间 task 登记新代次。
     let mut new = RawClient::connect(addr).await;
     let new_player_id = authenticate_with_token(&mut new, &token).await;
     assert_eq!(new_player_id, player_id, "重连应复用同一 player_id");
-    new.send("Reconnect", json!({ "roomId": room.room_id, "lastSeq": 0 }))
-        .await;
     let reconnected = wait_room_update(&mut new).await;
     assert_eq!(reconnected.players.len(), 1);
 
@@ -678,12 +678,10 @@ async fn lobby_disconnect_keeps_seat_within_grace() {
     let after = wait_room_update(&mut host).await;
     assert_eq!(after.players.len(), 2, "宽限期内座位必须保留");
 
-    // 宽限期内用 token 重连：回到同一座位，座位号不变。
+    // 宽限期内用 token 重连：认证接管即回到同一座位，座位号不变。
     let mut back = RawClient::connect(addr).await;
     let back_id = authenticate_with_token(&mut back, &guest_token).await;
     assert_eq!(back_id, guest_id, "重连应复用同一 player_id");
-    back.send("Reconnect", json!({ "roomId": room.room_id, "lastSeq": 0 }))
-        .await;
     let restored = wait_room_update(&mut back).await;
     assert_eq!(restored.players.len(), 2, "重连应回到同一房间");
     let restored_seat = restored
@@ -816,15 +814,9 @@ async fn mid_game_disconnect_is_recorded_in_registry() {
     let token = fixture.identities[7].1.clone();
     let mut reconnected = RawClient::connect(addr).await;
     authenticate_with_token(&mut reconnected, &token).await;
-    reconnected
-        .send(
-            "Reconnect",
-            json!({ "roomId": fixture.room_id, "lastSeq": 0 }),
-        )
-        .await;
     let _ = tokio::time::timeout(Duration::from_secs(5), reconnected.recv_room())
         .await
-        .expect("重连应在 5 秒内收到消息");
+        .expect("认证接管应在 5 秒内收到消息");
 
     let cleared = {
         let rooms = state.rooms.lock().await;

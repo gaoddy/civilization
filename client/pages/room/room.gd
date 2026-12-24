@@ -382,8 +382,8 @@ func _on_error() -> void:
 			return
 	# 请求被拒时没有新的 RoomUpdate：先按当前状态重算按钮，否则会一直停在禁用。
 	_sync_state()
-	# 错误文案最后写入，并在下一次房间状态变化前保持；明细写入无障碍名。
-	_actions.status.text = UIWording.error_text(code)
+	# 错误文案最后写入，并在下一次房间状态变化前保持；优先服务端细分文案，缺省回退错误码文案。
+	_actions.status.text = UIWording.error_detail(code)
 	_actions.status.accessibility_name = UIWording.accessible_text(
 		_actions.status.text, UIWording.error_detail(code)
 	)

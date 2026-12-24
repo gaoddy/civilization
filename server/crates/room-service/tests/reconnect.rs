@@ -723,8 +723,6 @@ async fn reconnect_during_pick_returns_hero_pick() {
     let mut back = RawClient::connect(addr).await;
     let back_id = authenticate_with_token(&mut back, &target_token).await;
     assert_eq!(back_id, target_id, "重连应复用同一 player_id");
-    back.send("Reconnect", json!({ "roomId": room.room_id, "lastSeq": 0 }))
-        .await;
 
     let pick = wait_hero_pick(&mut back).await;
     assert_eq!(pick.players.len(), 8, "重连视图应含 8 个座位");
@@ -768,8 +766,6 @@ async fn reconnect_after_start_returns_snapshot() {
     let mut back = RawClient::connect(addr).await;
     let back_id = authenticate_with_token(&mut back, &target_token).await;
     assert_eq!(back_id, target_id, "重连应复用同一 player_id");
-    back.send("Reconnect", json!({ "roomId": room.room_id, "lastSeq": 0 }))
-        .await;
 
     let snapshot = tokio::time::timeout(Duration::from_secs(10), async {
         loop {

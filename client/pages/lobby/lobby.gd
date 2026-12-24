@@ -327,7 +327,7 @@ func _on_error() -> void:
 	if UINavigation.error_route(code) == UINavigation.ROUTE_LOBBY:
 		GameStore.reset_room()
 	_apply_mode()
-	_notice.show_notice(tr("ui.lobby.notice_title"), UIWording.error_text(code))
+	_notice.show_notice(tr("ui.lobby.notice_title"), UIWording.error_detail(code))
 
 
 ## 被移出或房间解散后回到大厅：在提示弹窗里展示原因，读后清空。

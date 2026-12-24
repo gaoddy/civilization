@@ -414,6 +414,19 @@ func _check_error(lobby: Node) -> void:
 	GameStore.error_received.emit()
 	await get_tree().process_frame
 	_expect(notice != null and notice.visible, "服务端错误应弹出提示")
+	# 服务端给出细分 messageId 时按它显示文案，而不是泛化的错误码文案。
+	GameStore.last_error = {
+		"code": Protocol.ERROR_INVALID_STAGE,
+		"messageId": "error.ALREADY_IN_ROOM",
+	}
+	GameStore.error_received.emit()
+	await get_tree().process_frame
+	var body := notice.find_child("NoticeBody", true, false) as Label
+	_expect(
+		body != null and body.text == TranslationServer.translate("error.ALREADY_IN_ROOM"),
+		"错误提示应优先展示服务端 messageId 对应文案，实际：%s"
+		% ("<null>" if body == null else body.text),
+	)
 
 
 ## 装载时已处于排队：计时器子节点在父节点 `_enter_tree` 之后才进树，
