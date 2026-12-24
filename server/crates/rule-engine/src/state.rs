@@ -126,6 +126,11 @@ impl StatComponent {
         self.add_growth(self.growth.saturating_neg());
     }
 
+    /// 移除永久增量；成长增量不受影响。
+    pub fn remove_permanent(&mut self) {
+        self.add_permanent(self.permanent.saturating_neg());
+    }
+
     /// 按差值把基础值更新到 `value`，当前值同步变化。
     pub fn set_initial(&mut self, value: i32) {
         let delta = value.saturating_sub(self.initial);
@@ -413,6 +418,12 @@ impl MinionInstance {
     pub fn remove_growth_sources(&mut self) {
         self.stat_sources
             .retain(|source| source.layer != StatSourceLayer::Growth);
+    }
+
+    /// 移除永久层来源；成长层不受影响。
+    pub fn remove_permanent_sources(&mut self) {
+        self.stat_sources
+            .retain(|source| source.layer != StatSourceLayer::Permanent);
     }
 
     /// 移除本回合临时来源。

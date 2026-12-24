@@ -37,6 +37,7 @@ const OPS: &[(&str, Op)] = &[
     ("GrantKeyword", Op::GrantKeyword),
     ("RemoveKeyword", Op::RemoveKeyword),
     ("RemoveGrowth", Op::RemoveGrowth),
+    ("RemovePermanent", Op::RemovePermanent),
     ("Eliminate", Op::Eliminate),
     ("Entangle", Op::Entangle),
     ("QuantumChain", Op::QuantumChain),

@@ -104,7 +104,7 @@ EFFECT_TRIGGERS = {
     "OnCombatLoss", "Aura", "ConditionalAura",
 }
 EFFECT_OPS = {
-    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "Eliminate", "Entangle", "QuantumChain", "CannotAttack", "Silence", "Freeze", "Banish", "Cleanse",
+    "Growth", "ModifyStats", "GrantKeyword", "RemoveKeyword", "RemoveGrowth", "RemovePermanent", "Eliminate", "Entangle", "QuantumChain", "CannotAttack", "Silence", "Freeze", "Banish", "Cleanse",
     "DealDamage", "Summon", "Copy", "Discover", "RefreshShop", "AddShopSlot",
     "GainMinion", "Decompose", "Mimic", "Devour", "Detonate", "Convert", "Revive",
     "Recall", "Salvage", "Latent", "SevenVoyages", "GrantMinion",
@@ -135,6 +135,7 @@ OP_SPEC = {
     "GrantKeyword": ({"keyword"}, {"value", "duration", "condition", "when"}, set()),
     "RemoveKeyword": ({"keyword"}, {"duration"}, set()),
     "RemoveGrowth": (set(), {"condition", "when"}, set()),
+    "RemovePermanent": (set(), {"condition", "when"}, set()),
     "Eliminate": (set(), set(), set()),
     "Entangle": (set(), {"onDeath"}, set()),
     "QuantumChain": (set(), set(), set()),

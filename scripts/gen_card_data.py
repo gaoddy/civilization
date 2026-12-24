@@ -100,6 +100,7 @@ OP_JSON = {
     "GrantKeyword": "grant_keyword",
     "RemoveKeyword": "remove_keyword",
     "RemoveGrowth": "remove_growth",
+    "RemovePermanent": "remove_permanent",
     "Eliminate": "eliminate",
     "Entangle": "entangle",
     "QuantumChain": "quantum_chain",

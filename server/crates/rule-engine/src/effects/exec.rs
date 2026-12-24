@@ -222,6 +222,16 @@ impl Engine {
                 }
                 Vec::new()
             }
+            Op::RemovePermanent => {
+                for id in targets {
+                    if let Some((_, minion)) = locate_mut(state, id) {
+                        minion.stats.attack.remove_permanent();
+                        minion.stats.health.remove_permanent();
+                        minion.remove_permanent_sources();
+                    }
+                }
+                Vec::new()
+            }
             Op::CannotAttack => {
                 // 卡面「本场无法攻击」是唯一写法；省略 duration 时按 `Combat` 处理，
                 // 否则 `Instant` 标记将永远没有清除时点。
@@ -2604,6 +2614,11 @@ impl Engine {
             Op::RemoveGrowth => {
                 for id in targets {
                     field.remove_growth(id);
+                }
+            }
+            Op::RemovePermanent => {
+                for id in targets {
+                    field.remove_permanent(id);
                 }
             }
             Op::Eliminate => {

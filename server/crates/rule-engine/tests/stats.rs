@@ -45,6 +45,17 @@ fn remove_growth_keeps_permanent() {
 }
 
 #[test]
+fn remove_permanent_keeps_growth() {
+    let mut stat = StatComponent::new(2);
+    stat.add_growth(3);
+    stat.add_permanent(2);
+    stat.remove_permanent();
+    assert_eq!(stat.growth, 3);
+    assert_eq!(stat.permanent, 0);
+    assert_eq!(stat.current, 5);
+}
+
+#[test]
 fn clear_turn_keeps_permanent() {
     let mut stat = StatComponent::new(2);
     stat.add_turn(-3);

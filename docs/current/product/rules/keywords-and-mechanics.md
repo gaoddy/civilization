@@ -329,6 +329,7 @@
 | 赋予关键词 | `GrantKeyword {selector, keyword, value, duration}` | 含赋予繁衍 N、传染层数 |
 | 移除关键词 | `RemoveKeyword {selector, keyword, duration}` | 压制同一关键词的全部来源；`duration` 为 `permanent` / `combat` |
 | 移除成长 | `RemoveGrowth {selector}` | 移除全部成长 |
+| 移除永久属性 | `RemovePermanent {selector}` | 移除全部永久属性增量（`permanent` 层），成长、光环与临时层不受影响 |
 | 消灭 | `Eliminate {selector}` | 不造成伤害，直接消灭；绕过护盾与减伤，触发亡语与复生 |
 | 纠缠 | `Entangle {selector, onDeath}` | 攻击目标后与其建立链接：来源存活时目标只能攻击来源；来源死亡时目标停攻一轮 |
 | 量子链 | `QuantumChain` | 效果牌依次选定两个友方随从，二者互链：攻击力与生命值上限分别取两者当前基础层的较高值，关键词、成长层与光环不共享；任一方离场或阵亡即解除 |

@@ -306,6 +306,33 @@ fn remove_growth_reduces_growth_count() {
 }
 
 #[test]
+fn remove_permanent_clears_permanent_layer_only() {
+    let (engine, mut state) = setup(11);
+    place(&engine.catalog, &mut state, 0, 1, "wild-boar");
+    state.players[0].board[0].stats.attack.add_growth(2);
+    state.players[0].board[0].stats.health.add_growth(2);
+    state.players[0].board[0].stats.attack.add_permanent(5);
+    state.players[0].board[0].stats.health.add_permanent(5);
+    state.players[0].board[0].stats.attack.add_turn(1);
+    state.players[0].board[0].stats.health.add_turn(1);
+
+    engine.apply_op(
+        &mut state,
+        &effect("OnPlay|RemovePermanent|friendly:all"),
+        &ctx(0),
+        None,
+    );
+
+    let minion = board_minion(&state, 0, 0);
+    assert_eq!(minion.stats.attack.permanent, 0);
+    assert_eq!(minion.stats.health.permanent, 0);
+    assert_eq!(minion.stats.attack.growth, 2);
+    assert_eq!(minion.stats.health.growth, 2);
+    assert_eq!(minion.stats.attack.turn, 1);
+    assert_eq!(minion.stats.health.turn, 1);
+}
+
+#[test]
 fn cannot_attack_blocks_attacks() {
     let (engine, mut state) = setup(11);
     place(&engine.catalog, &mut state, 0, 1, "wild-boar");
@@ -673,6 +700,7 @@ fn coverage_counts_all_effect_segments() {
         Op::GrantKeyword,
         Op::RemoveKeyword,
         Op::RemoveGrowth,
+        Op::RemovePermanent,
         Op::Eliminate,
         Op::Entangle,
         Op::QuantumChain,

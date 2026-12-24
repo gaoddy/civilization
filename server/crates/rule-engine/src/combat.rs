@@ -873,6 +873,17 @@ impl BattleField {
         minion.remove_growth_sources();
     }
 
+    /// 移除全部永久增量，同时扣减当前生命并清空永久层来源。
+    pub(crate) fn remove_permanent(&mut self, id: InstanceId) {
+        let Some(minion) = self.minion_mut(id) else {
+            return;
+        };
+        // 永久增量对攻防各记一层；`remove_permanent` 会按生命层增量同步扣减 `current`。
+        minion.stats.attack.remove_permanent();
+        minion.stats.health.remove_permanent();
+        minion.remove_permanent_sources();
+    }
+
     /// 唯一的战斗掉血入口：只写 `stats.health.current`。
     ///
     /// 写入前先减去目标当前 `armor N` 之和，再按 `can_kill` 夹取；

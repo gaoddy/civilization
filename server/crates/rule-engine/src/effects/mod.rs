@@ -62,6 +62,7 @@ pub enum Op {
     GrantKeyword,
     RemoveKeyword,
     RemoveGrowth,
+    RemovePermanent,
     Eliminate,
     Entangle,
     QuantumChain,
@@ -391,6 +392,14 @@ pub struct RemoveGrowthParams {
     pub when: Option<Filter>,
 }
 
+/// `RemovePermanent` 的参数。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemovePermanentParams {
+    pub condition: Option<Condition>,
+    pub when: Option<Filter>,
+}
+
 /// `CannotAttack` 的参数。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -713,6 +722,7 @@ pub enum Params {
     GrantKeyword(GrantKeywordParams),
     RemoveKeyword(RemoveKeywordParams),
     RemoveGrowth(RemoveGrowthParams),
+    RemovePermanent(RemovePermanentParams),
     Eliminate(EliminateParams),
     Entangle(EntangleParams),
     QuantumChain(QuantumChainParams),
@@ -873,6 +883,7 @@ impl Params {
             Params::ModifyStats(p) => p.condition.as_ref(),
             Params::GrantKeyword(p) => p.condition.as_ref(),
             Params::RemoveGrowth(p) => p.condition.as_ref(),
+            Params::RemovePermanent(p) => p.condition.as_ref(),
             Params::Decompose(p) => p.condition.as_ref(),
             Params::GainGold(p) => p.condition.as_ref(),
             Params::IncreaseGoldCap(p) => p.condition.as_ref(),
@@ -887,6 +898,7 @@ impl Params {
             Params::ModifyStats(p) => p.when.as_ref(),
             Params::GrantKeyword(p) => p.when.as_ref(),
             Params::RemoveGrowth(p) => p.when.as_ref(),
+            Params::RemovePermanent(p) => p.when.as_ref(),
             Params::DealDamage(p) => p.when.as_ref(),
             Params::Summon(p) => p.when.as_ref(),
             Params::Decompose(p) => p.when.as_ref(),
@@ -963,6 +975,7 @@ fn decode_params(op: Op, params: Option<serde_json::Value>) -> Result<Params, St
         Op::GrantKeyword => Params::GrantKeyword(decode(value)?),
         Op::RemoveKeyword => Params::RemoveKeyword(decode(value)?),
         Op::RemoveGrowth => Params::RemoveGrowth(decode(value)?),
+        Op::RemovePermanent => Params::RemovePermanent(decode(value)?),
         Op::Eliminate => Params::Eliminate(decode(value)?),
         Op::Entangle => Params::Entangle(decode(value)?),
         Op::QuantumChain => Params::QuantumChain(decode(value)?),

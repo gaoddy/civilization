@@ -318,13 +318,13 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 | --- | --- |
 | `initial` | 初始值：卡面攻防，金色翻倍；生产路径下仅在三连升金时变化 |
 | `growth` | 成长来源的永久加成；`RemoveGrowth` 只清这一层 |
-| `permanent` | 其他永久加成（`duration=permanent` 的修正）；传染的永久减血也记在这里 |
+| `permanent` | 其他永久加成（`duration=permanent` 的修正）；传染的永久减血也记在这里；`RemovePermanent` 只清这一层 |
 | `turn` | 本回合/本场临时效果（`duration=combat` 的修正）；进入 Settle 时清除 |
 | `aura` | 光环派生值；只存在于战斗与视图的折叠副本，不写回持久实例 |
 | `current` | 当前量；战斗判定与视图读取的当前数值 |
 
 - **`current` 是唯一真相，各层只是构成。**「层和等于 `current`」不是不变量：受击与复生会让二者偏离，`damage()` 返回 `层和 - current`。
-- 变更一律走方法，分量与 `current` 同步：`add_growth` / `add_permanent` / `add_turn` / `set_aura` / `clear_turn` / `remove_growth` / `set_initial`。`apply_damage` 只扣 `current`，`revive_to` 只写 `current`；除这三者外没有直接写 `current` 的公开入口。
+- 变更一律走方法，分量与 `current` 同步：`add_growth` / `add_permanent` / `add_turn` / `set_aura` / `clear_turn` / `remove_growth` / `remove_permanent` / `set_initial`。`apply_damage` 只扣 `current`，`revive_to` 只写 `current`；除这三者外没有直接写 `current` 的公开入口。
 - `StatComponent` 的字段保持 `pub`：集成测试与 `room-service` 需要直接读取各层，视图也要逐项复制。因此「不直接写 `current`」靠约定与评审保证，不是类型约束；新增代码只能经上面列出的方法改动分量。
 - 初始值在 `MinionInstance::new` 时解析：按卡牌 id 取 `catalog.cards` 的攻防（池内卡与非池卡同一口径），金色 ×2。
 - 读取口 `attack()` / `health()` 返回 `max(0, current)`；各层照常累积。战斗内部死亡判定直接用原始 `stats.health.current <= 0`，不经过非负夹紧。
@@ -333,7 +333,7 @@ M0 确定性 AI（`sim/src/ai.rs`）针对效果牌补充三条规则：
 **来源账本与下发：**
 
 - `MinionInstance` 额外维护 `stat_sources: Vec<StatSource>` 展示账本，条目为 `{ layer, origin, attack, health }`。`StatSourceLayer` 为 `Growth` / `Permanent` / `Turn` / `Aura`；`StatSourceOrigin` 为卡牌 `Card { card_id, skill_id }` 或系统 `System(StatSystemSource)`，后者取 `Evolve` / `Breed` / `Contagion` / `Revive` / `Recall` / `CombatGrowth` / `AuraFloor` / `Unknown`。
-- 所有写数值的入口在写入分量后调用 `record_stat_source`：按 `(layer, origin)` 合并、攻防分别累加，攻防双 0 时不记录。`remove_growth_sources`、`clear_turn_sources`、`replace_aura_sources` 与 `remove_growth`、`clear_turn`、`set_aura(0)` 成对调用，保证账本跟随分量清理。
+- 所有写数值的入口在写入分量后调用 `record_stat_source`：按 `(layer, origin)` 合并、攻防分别累加，攻防双 0 时不记录。`remove_growth_sources`、`remove_permanent_sources`、`clear_turn_sources`、`replace_aura_sources` 与 `remove_growth`、`remove_permanent`、`clear_turn`、`set_aura(0)` 成对调用，保证账本跟随分量清理。
 - 账本只服务展示，聚合层已完整表达数值语义，`hash.rs` 不编码来源，`state_hash` 不受来源顺序影响；来源在视图层显式排序，重放与确定性不受影响。
 - 视图 `MinionStatsView.sources` 由 `view::stat_source_views` 生成：`Growth` 与 `Permanent` 合并为 `Permanent` 层，同 `(kind, card_id, skill_id)` 再求和；攻防双 0 的来源不输出，某层聚合值为 0 时整层来源都不输出；排序为层序 `Aura → Permanent → Turn`，层内按 `|attack| + |health|` 降序，再按 `card_id`、`skill_id`、`kind` 升序。`kind` 升序取 `StatSourceKindView` 的枚举声明序（`Card` → `Evolve` → `Breed` → `Contagion` → `Revive` → `Recall` → `CombatGrowth` → `AuraFloor` → `Unknown`），不是字符串字典序。`stats_breakdown` 用 `debug_assert_eq!` 断言每层来源和等于对应聚合层。
 - 协议 `MinionStats.sources` 为必填数组，元素 `MinionStatSource` 字段为 `layer` / `kind` / `cardId` / `skillId` / `attack` / `health`；`layer` 枚举 `aura` / `permanent` / `turn`，`kind` 枚举 `card` / `evolve` / `breed` / `contagion` / `revive` / `recall` / `combat_growth` / `aura_floor` / `unknown`，`cardId` / `skillId` 为 `string | null`，攻防可为负。`room-service::view::to_protocol` 逐项映射，战斗报告的 `board_minion_from` 复用同一映射。

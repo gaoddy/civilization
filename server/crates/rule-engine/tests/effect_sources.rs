@@ -501,6 +501,75 @@ fn combat_remove_growth_clears_growth_sources() {
     );
 }
 
+#[test]
+fn permanent_sources_clear_on_remove_permanent() {
+    let (mut engine, mut state) = setup(5);
+    place(&engine.catalog, &mut state, 0, 10, "saber-toothed-tiger");
+    add_effect_card(
+        &mut engine,
+        "buffer",
+        &[(
+            "buffer-skill",
+            "OnPlay|ModifyStats|friendly:all|attack=2,health=2,duration=permanent",
+        )],
+    );
+    add_effect_card(
+        &mut engine,
+        "stripper",
+        &[("stripper-skill", "OnPlay|RemovePermanent|friendly:all")],
+    );
+
+    engine.fire_card(&mut state, "buffer", Trigger::OnPlay, ctx());
+    assert!(
+        state.players[0].board[0]
+            .stat_sources
+            .iter()
+            .any(|source| source.layer == StatSourceLayer::Permanent)
+    );
+
+    engine.fire_card(&mut state, "stripper", Trigger::OnPlay, ctx());
+    assert!(
+        !state.players[0].board[0]
+            .stat_sources
+            .iter()
+            .any(|source| source.layer == StatSourceLayer::Permanent)
+    );
+}
+
+#[test]
+fn combat_remove_permanent_clears_permanent_sources() {
+    let (mut engine, _state) = setup_with_gold(31);
+    add_combat_card(
+        &mut engine,
+        "stripper",
+        1,
+        10,
+        &[("stripper-skill", "OnCombatStart|RemovePermanent|self")],
+    );
+    add_combat_card(&mut engine, "brute", 0, 100, &[]);
+
+    let mut stripped = minion(&engine.catalog, 1, "stripper");
+    stripped.stats.attack.add_permanent(5);
+    stripped.stats.health.add_permanent(5);
+    stripped.record_stat_source(StatSourceLayer::Permanent, card_origin("prior"), 5, 5);
+    stripped.stats.attack.add_growth(1);
+    stripped.stats.health.add_growth(1);
+
+    let log = battle(&engine, &[stripped], &[minion(&engine.catalog, 2, "brute")]);
+
+    let result = final_minion(&log, 1);
+    assert_eq!(result.stats.attack.permanent, 0);
+    assert_eq!(result.stats.health.permanent, 0);
+    assert_eq!(result.stats.attack.growth, 1);
+    assert!(
+        result
+            .stat_sources
+            .iter()
+            .all(|source| source.layer != StatSourceLayer::Permanent),
+        "移除永久增量后永久层来源也必须清空"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // 复制：清临时层与光环来源
 // ---------------------------------------------------------------------------
