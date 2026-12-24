@@ -461,7 +461,7 @@ pub fn parse_seat_strategies(specs: &[String]) -> Result<Vec<String>, String> {
     Ok(normalized)
 }
 
-/// 一次训练 run 的元信息，`ai-runs/<卡表指纹>/<run_id>/run-meta.json`。
+/// 一次训练 run 的元信息，`train-data/<卡表指纹>/<run_id>/run-meta.json`。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunMeta {
     pub schema: u32,

@@ -11,7 +11,7 @@ AI_MODELS ?= ../output/models
 # 一次重训的全部产物目录：board-value/behavior-cloning/recruit/full-game 与 report.md 落在同一个 run 下。
 # 用绝对路径，避免 Rust 目标 `cd server` 后把缺省路径落到 output/models。
 # `:=` 立即展开，保证同一次 make 内各阶段引用的是同一个目录。
-AI_RUN := $(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
+AI_RUN := $(CURDIR)/output/train-data/$(OUTPUT_LOG_BRANCH)/$(or $(RUN_ID),$(shell date +%Y%m%d-%H%M%S))
 
 # `$(or ...)` 无法表达带逗号的缺省值，锚点默认单独给。
 # 独立的 `make ai-eval` 保持改前行为（不传 `--anchor`，由 Rust 只跑启发式）；
@@ -50,7 +50,7 @@ ai-python-check:
 	$(AI_UV) run --locked --project train pytest -q train/tests
 
 # 构筑指引：从逐局明细挖掘最强棋盘组合 core（带随从等级），供 train-full-game 的 guide 势函数使用。
-# 用法：make ai-build-guide INPUTS="ai-runs/.../train-games.jsonl ai-runs/.../eval-games.jsonl"
+# 用法：make ai-build-guide INPUTS="train-data/.../train-games.jsonl train-data/.../eval-games.jsonl"
 ai-build-guide:
 	cd $(CURDIR) && PYTHONPATH=$(CURDIR) $(AI_UV) run --locked --project train python -m train.build_guide --cards server/data/current/cards.json --out $(or $(OUT),$(CURDIR)/output/ai-guides/build-guide.json) $(if $(MIN_SUPPORT),--min-support $(MIN_SUPPORT)) $(if $(MAX_CORE),--max-core $(MAX_CORE)) $(if $(LIMIT),--limit $(LIMIT)) $(if $(TOP_N),--top-n $(TOP_N)) $(INPUTS)
 
@@ -160,7 +160,7 @@ AI_SWEEP_CONFIGS := $(filter-out %-ablate-on.toml %-ablate-off.toml,$(wildcard $
 SWEEP_CONFIGS := $(if $(SWEEP),$(SWEEP),$(AI_SWEEP_CONFIGS))
 ai-sweep: ai-python-setup
 	@set -e; \
-	root=$(CURDIR)/output/ai-runs/$(OUTPUT_LOG_BRANCH); \
+	root=$(CURDIR)/output/train-data/$(OUTPUT_LOG_BRANCH); \
 	sweep=$$root/sweep-$$(date +%Y%m%d-%H%M%S); \
 	mkdir -p $$sweep; \
 	summary=$$sweep/summary.tsv; \

@@ -773,7 +773,7 @@ impl Worker {
     ///
     /// `layout` 是调用方实际用于 `DoubleBuffer` 的布局，与 hello 交叉校验，
     /// 避免握手通过、读写槽位却错位。`PYTHONPATH` 固定为仓库根。socket 放在
-    /// 系统临时目录：`output/ai-runs/<分支>/sweep-...` 这类长路径会超过
+    /// 系统临时目录：`output/train-data/<分支>/sweep-...` 这类长路径会超过
     /// macOS 的 104 字节 UDS 上限，而训练产物仍留在 run_dir。握手失败、版本
     /// 不符或子进程退出都直接返回错误，不会留下一个看似可用但未握手的 worker。
     pub fn spawn(
@@ -1349,7 +1349,7 @@ mod tests {
     #[test]
     fn worker_socket_path_stays_within_unix_limit() {
         let run_dir = Path::new(
-            "output/ai-runs/feature-ai-train-python-stack/sweep-20261128-034232/full-game-baseline/run",
+            "output/train-data/feature-ai-train-python-stack/sweep-20261128-034232/full-game-baseline/run",
         );
         let socket = socket_path_for(run_dir);
         assert!(

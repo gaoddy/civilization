@@ -125,7 +125,7 @@ async fn chain_runs_to_completion() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("run-1/report.md")
             .is_file(),
@@ -134,7 +134,7 @@ async fn chain_runs_to_completion() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("run-1/full-game/train-games.jsonl")
             .is_file()
@@ -142,7 +142,7 @@ async fn chain_runs_to_completion() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("run-1/full-game/eval-games.jsonl")
             .is_file()
@@ -182,7 +182,7 @@ async fn stage_selection_skips_unselected_stages() {
             assert_eq!(stage.note.as_deref(), Some("未选择执行"), "{key}");
         }
     }
-    let run = fixture.root.join("ai-runs").join(hash()).join("subset");
+    let run = fixture.root.join("train-data").join(hash()).join("subset");
     assert!(!run.join("board-value/deploy.safetensors").exists());
 }
 
@@ -206,7 +206,7 @@ async fn stage_selection_rejects_missing_input() {
     assert!(
         !fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("missing")
             .exists()
@@ -248,7 +248,7 @@ async fn resume_skips_completed_stages() {
     let pairs_before = fs::metadata(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("run-2/board-value/pairs.jsonl"),
     )
@@ -257,7 +257,7 @@ async fn resume_skips_completed_stages() {
     fs::remove_file(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("run-2/board-value/deploy.safetensors"),
     )
@@ -283,7 +283,7 @@ async fn resume_skips_completed_stages() {
         fs::metadata(
             fixture
                 .root
-                .join("ai-runs")
+                .join("train-data")
                 .join(hash())
                 .join("run-2/board-value/pairs.jsonl"),
         )
@@ -353,7 +353,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
         .expect("启动来源 run");
     wait_status(&hub, "source", RunStatus::Completed).await;
 
-    let source = fixture.root.join("ai-runs").join(hash()).join("source");
+    let source = fixture.root.join("train-data").join(hash()).join("source");
     let mut reused = params();
     reused.reuse.board_pairs = Some(source.display().to_string());
     reused.reuse.board_value = Some(source.display().to_string());
@@ -406,7 +406,7 @@ async fn reuse_skips_source_stages_and_keeps_them_on_resume() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("reuse-run/report.md")
             .is_file()
@@ -437,7 +437,7 @@ async fn reuse_full_game_runs_eval_and_report() {
         .expect("启动来源 run");
     wait_status(&hub, "source", RunStatus::Completed).await;
 
-    let source = fixture.root.join("ai-runs").join(hash()).join("source");
+    let source = fixture.root.join("train-data").join(hash()).join("source");
     fs::create_dir_all(source.join("full-game/snapshots/00001")).expect("创建快照目录");
     fs::write(
         source.join("full-game/snapshots/00001/deploy.safetensors"),
@@ -483,7 +483,7 @@ async fn reuse_full_game_runs_eval_and_report() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("reuse-fg/full-game/best/deploy.safetensors")
             .is_file()
@@ -491,7 +491,7 @@ async fn reuse_full_game_runs_eval_and_report() {
     assert!(
         fixture
             .root
-            .join("ai-runs")
+            .join("train-data")
             .join(hash())
             .join("reuse-fg/report.md")
             .is_file()
@@ -579,7 +579,7 @@ async fn reuse_missing_source_is_rejected_before_start() {
 async fn reuse_other_catalog_fingerprint_is_rejected_before_start() {
     let fixture = fixture();
     let hub = hub_for(&fixture);
-    let old = fixture.root.join("ai-runs/0000000000000000/source");
+    let old = fixture.root.join("train-data/0000000000000000/source");
     fs::create_dir_all(old.join("full-game")).expect("创建旧卡表目录");
     fs::write(old.join("full-game/deploy.safetensors"), b"ok").expect("写权重");
     fs::write(old.join("full-game/manifest.json"), b"{}").expect("写清单");

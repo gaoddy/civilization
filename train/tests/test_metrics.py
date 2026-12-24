@@ -150,10 +150,10 @@ def test_render_svg_tolerates_missing_curve_fields() -> None:
 
 def test_run_id_for_uses_run_directory_name() -> None:
     assert (
-        run_id_for("output/ai-runs/dev/sweep-1/full-game-baseline/run/metrics.jsonl")
+        run_id_for("output/train-data/dev/sweep-1/full-game-baseline/run/metrics.jsonl")
         == "full-game-baseline"
     )
-    assert run_id_for("output/ai-runs/dev/seed-0/metrics.jsonl") == "seed-0"
+    assert run_id_for("output/train-data/dev/seed-0/metrics.jsonl") == "seed-0"
 
 
 def test_summary_uses_last_trained_row_not_skipped_tail(tmp_path: Path) -> None:
@@ -189,7 +189,7 @@ def test_summary_uses_last_trained_row_not_skipped_tail(tmp_path: Path) -> None:
 
 
 def test_resolve_metrics_path_prefers_newest_same_name_run(tmp_path: Path) -> None:
-    base = tmp_path / "output" / "ai-runs" / "dev"
+    base = tmp_path / "output" / "train-data" / "dev"
     old = base / "sweep-1" / "full-game-baseline" / "run" / "metrics.jsonl"
     new = base / "sweep-2" / "full-game-baseline" / "run" / "metrics.jsonl"
     for path in (old, new):

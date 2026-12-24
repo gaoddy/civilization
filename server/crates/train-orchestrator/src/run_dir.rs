@@ -1,6 +1,6 @@
 //! 训练 run 目录解析，以及阶段产物校验。
 //!
-//! 训练产物布局为 `ai-runs/<卡表指纹>/<run_id>/`，不含 git 分支层；
+//! 训练产物布局为 `train-data/<卡表指纹>/<run_id>/`，不含 git 分支层；
 //! 所有路径都从 `repo_root` 显式派生；服务端不依赖当前工作目录，
 //! 也不经由 make/shell 入口脚本。
 
@@ -50,9 +50,9 @@ impl HubPaths {
         self.repo_root.join("train")
     }
 
-    /// 训练产物根目录：仓库根下的 `ai-runs/`（整体加入 `.gitignore`）。
+    /// 训练产物根目录：仓库根下的 `train-data/`（整体加入 `.gitignore`）。
     pub fn runs_root(&self) -> PathBuf {
-        self.repo_root.join("ai-runs")
+        self.repo_root.join("train-data")
     }
 
     pub fn catalog_runs(&self, catalog_hash: &str) -> PathBuf {

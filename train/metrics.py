@@ -257,7 +257,7 @@ def resolve_metrics_path(value: str | Path, branch: str, root: Path) -> Path:
     direct = _run_dir_metrics(candidate)
     if direct is not None:
         return direct
-    base = root / "output" / "ai-runs" / branch
+    base = root / "output" / "train-data" / branch
     named = _run_dir_metrics(base / candidate)
     if named is not None:
         return named
@@ -348,7 +348,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     curves.add_argument("--metrics", required=True, help="metrics.jsonl、运行目录或 run-id")
     curves.add_argument("--out", help="SVG 输出路径;与 --out-dir 二选一")
     curves.add_argument("--out-dir", help="SVG 输出目录,文件名按 run-id 生成")
-    curves.add_argument("--branch", default="", help="分支名;run-id 时用于定位 ai-runs")
+    curves.add_argument("--branch", default="", help="分支名;run-id 时用于定位 train-data")
     summary = subparsers.add_parser("summary", help="输出一行 TSV 汇总")
     summary.add_argument("--run-dir", required=True)
     summary.add_argument("--config", required=True)

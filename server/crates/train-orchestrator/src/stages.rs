@@ -1874,7 +1874,7 @@ mod tests {
     fn reuse_source(root: &Path) -> PathBuf {
         let root = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let hash = crate::catalog::current_catalog_hash();
-        let source = root.join("ai-runs").join(&hash).join("develop/source");
+        let source = root.join("train-data").join(&hash).join("develop/source");
         write_file_with(
             &source.join("board-value/pairs.jsonl"),
             format!(r#"{{"kind":"header","catalog_hash":"{hash}"}}"#).as_bytes(),
@@ -2179,7 +2179,7 @@ mod tests {
         let old_hash = "0000000000000000";
         let source = dir
             .path()
-            .join("ai-runs")
+            .join("train-data")
             .join(old_hash)
             .join("develop/source");
         write_file(&source.join("recruit/deploy.safetensors"));

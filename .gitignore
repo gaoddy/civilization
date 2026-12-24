@@ -18,7 +18,7 @@ venv/
 output/
 
 # 训练产物（按卡表指纹/分支/run 落盘，可重新生成，不进仓库）
-ai-runs/
+train-data/
 
 # Steam 开发用 App ID（只在本机存在，不进 depot）
 steam_appid.txt
