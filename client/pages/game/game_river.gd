@@ -71,10 +71,17 @@ func _build_recruit(layout: Control) -> void:
 	hint_center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hint_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(hint_center)
-	_hint_label = UIControls.pill_label("", "danger", "font-body")
+	_hint_label = UIControls.pill_label("", "danger", "font-title")
 	_hint_label.name = "BuyHint"
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.visible = false
+	var hint_box := _hint_label.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+	if hint_box != null:
+		hint_box.content_margin_left = UITheme.space("space-2xl")
+		hint_box.content_margin_right = UITheme.space("space-2xl")
+		hint_box.content_margin_top = UITheme.space("space-xs")
+		hint_box.content_margin_bottom = UITheme.space("space-xs")
+		_hint_label.add_theme_stylebox_override("normal", hint_box)
 	hint_center.add_child(_hint_label)
 	_hint_timer = Timer.new()
 	_hint_timer.name = "BuyHintTimer"
