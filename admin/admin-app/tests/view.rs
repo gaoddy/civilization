@@ -511,6 +511,25 @@ fn start_button_opens_and_cancels_sheet() {
 }
 
 #[test]
+fn start_sheet_mask_and_dialog_mount_without_fade() {
+    let mut runtime = runtime(AppState::default());
+    runtime.frame(0.0);
+    runtime.click("start-run");
+    let mask = runtime
+        .elements()
+        .into_iter()
+        .find(|element| element.role == "presentation")
+        .expect("遮罩层");
+    assert_eq!(mask.opacity, 1.0, "遮罩应在点击后的首帧完整显示，不做淡入");
+    let dialog = runtime
+        .elements()
+        .into_iter()
+        .find(|element| element.role == "dialog")
+        .expect("抽屉为对话层");
+    assert_eq!(dialog.opacity, 1.0, "抽屉内容应与遮罩同帧完整显示");
+}
+
+#[test]
 fn start_sheet_fits_narrow_width() {
     for width in [1180.0, 900.0, 390.0] {
         let mut runtime = runtime_with_width(sheet_state(), width);

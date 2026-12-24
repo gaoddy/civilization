@@ -39,6 +39,7 @@ fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) 
         element
     });
     // 抽屉与确认框盖住整页内容，宿主必须挂在外壳而非页面内。
+    // 宿主随弹层同帧挂载，若继承默认入场淡入会把整个遮罩与弹层一起淡入。
     let overlay = if state.train().start_sheet_open() {
         Some(("train-start-sheet-host", pages::train::data::START_SHEET))
     } else if state.record().delete_confirm_open() {
@@ -53,6 +54,7 @@ fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) 
         el().key(key)
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
             .overlay_target(target)
+            .instant_entrances()
     });
     components::shell::frame(overlay, stacked)
 }
