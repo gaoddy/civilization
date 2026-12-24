@@ -40,25 +40,26 @@ fn role_curve_color(role: &str) -> Color {
 
 /// 报告页签：筛选、总览、曲线与当前分组的统计表。
 pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
-    let Some(report) = state.record().report() else {
-        return feedback::empty_state(if state.error().is_some() {
-            "报告加载失败"
-        } else {
-            "报告加载中…"
-        });
-    };
     let record = state.record();
     let source = record.source();
     let role = record.role();
+    // 筛选条始终留在顶部：切换筛选时报告会短暂作废，不能连筛选条一起消失再出现。
+    let page = vstack()
+        .w_full()
+        .gap(t.space.lg)
+        .child(filters(t, record.report(), source, role).key("report-filters"));
+    let Some(report) = record.report() else {
+        return page.child(feedback::empty_state(if state.error().is_some() {
+            "报告加载失败"
+        } else {
+            "报告加载中…"
+        }));
+    };
     let section = record.report_section();
     let metric = record.chart_metric().min(CHART_METRICS.len() - 1);
     let sort = record.report_sort();
 
-    vstack()
-        .w_full()
-        .gap(t.space.lg)
-        .child(filters(t, report, source, role))
-        .child(kpi_cards(t, report))
+    page.child(kpi_cards(t, report))
         .child(feedback::section_title("训练曲线"))
         .child(chart_panel(t, report, metric))
         .child(section_tabs(section))
@@ -66,7 +67,7 @@ pub fn report_page(t: &RattuneTokens, state: &AppState) -> El {
 }
 
 /// 顶部筛选：数据源、角色与有效局数；角色选项按数据源区分。
-fn filters(t: &RattuneTokens, report: &Value, source: Source, role: Option<&str>) -> El {
+fn filters(t: &RattuneTokens, report: Option<&Value>, source: Source, role: Option<&str>) -> El {
     let source_row = hstack()
         .gap(t.space.sm)
         .center_y()
@@ -113,19 +114,25 @@ fn filters(t: &RattuneTokens, report: &Value, source: Source, role: Option<&str>
                 },
             )
         }));
-    let games = report
-        .get("games_total")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let skipped = report
-        .get("skipped_lines")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let summary = format!(
-        "有效 {} 局（跳过坏行 {}）",
-        format_count(games),
-        format_count(skipped)
-    );
+    let summary = match report {
+        Some(report) => {
+            let games = report
+                .get("games_total")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let skipped = report
+                .get("skipped_lines")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            format!(
+                "有效 {} 局（跳过坏行 {}）",
+                format_count(games),
+                format_count(skipped)
+            )
+        }
+        // 报告作废重拉期间保留同一行文案，筛选条高度不变，避免整条晃动。
+        None => "报告加载中…".to_string(),
+    };
     vstack()
         .w_full()
         .gap(t.space.sm)

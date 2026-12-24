@@ -669,8 +669,15 @@ fn record_row_opens_detail_and_report_tabs() {
     runtime.click("run-s15");
     assert_eq!(runtime.state.state.page(), Page::Record);
     assert_eq!(runtime.state.state.record().run_tab(), RunTab::Detail);
-    runtime.click_by_role("tab", "报告");
+    assert!(runtime.find_by_role("button", "停止").is_ok());
+    assert!(runtime.find_by_role("button", "重跑本阶段").is_ok());
+    assert!(runtime.find_by_role("button", "从检查点续训").is_ok());
+    runtime.click_by_role("radio", "报告");
     assert_eq!(runtime.state.state.record().run_tab(), RunTab::Report);
+    assert!(runtime.find_by_role("button", "停止").is_err());
+    assert!(runtime.find_by_role("button", "重跑本阶段").is_err());
+    assert!(runtime.find_by_role("button", "从检查点续训").is_err());
+    assert!(runtime.find_by_role("button", "删除").is_ok());
     runtime.click("run-back");
     assert_eq!(runtime.state.state.page(), Page::Train);
 }
