@@ -492,6 +492,23 @@ func _ready() -> void:
 	rim.set_target(true)
 	await get_tree().process_frame
 	_expect(rim.target, "可选外圈应记录目标态")
+	var cleared_box := rim_host.get_theme_stylebox("panel") as StyleBoxFlat
+	_expect(
+		cleared_box != null
+		and cleared_box.bg_color.a == 0.0
+		and cleared_box.border_color.a == 0.0
+		and is_equal_approx(cleared_box.content_margin_left, 1.0 + gutter),
+		"目标态应清空面板底色与描边并保留内容内缩",
+	)
+	rim.set_target(false)
+	await get_tree().process_frame
+	var restored_box := rim_host.get_theme_stylebox("panel") as StyleBoxFlat
+	_expect(
+		restored_box != null
+		and restored_box.bg_color == UITheme.panel_style("raised-flush").bg_color
+		and restored_box.border_color.a > 0.0,
+		"退出目标态应还原面板底色与描边",
+	)
 	rim_host.queue_free()
 	await get_tree().process_frame
 

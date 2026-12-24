@@ -35,12 +35,17 @@ var target := false
 var hovered := false
 ## 瞄准层接管指针时，宿主自身收不到悬停信号，由瞄准层直接给出目标悬停态。
 var target_hovered := false
+## 目标态时把宿主面板底色与描边临时透明：外圈空隙透出页面背景，只留外圈描边与四角角标。
+## 由 `attach_panel()` 开启；退出目标态后还原挂接时捕获的面板样式。
+var clear_panel_on_target := false
 
 var _host: Control = null
 var _holder: Node2D = null
 var _time := 0.0
 ## 外圈样式盒复用：可选态每个候选逐帧呼吸，避免每帧新建 StyleBoxFlat。
 var _ring_box: StyleBoxFlat = null
+## 进入目标态前宿主的面板样式；退出目标态时原样写回。
+var _panel_style: StyleBoxFlat = null
 
 
 ## 给 `host` 挂一层可选外圈；重复调用返回已有实例，不叠加多份。
@@ -100,6 +105,7 @@ static func attach_panel(host: Control, opts: Dictionary = {}) -> SelectableRim:
 	var rim := attach(host, opts)
 	if rim != null:
 		inset_panel(host, rim.gutter)
+		rim.clear_panel_on_target = true
 	return rim
 
 
@@ -127,8 +133,28 @@ func set_target(value: bool) -> void:
 	target = value
 	if not value:
 		target_hovered = false
+	_sync_target_panel()
 	_sync_process()
 	queue_redraw()
+
+
+## 目标态清空宿主面板的底色与描边，退出时还原；面板内容边距不变，布局不受影响。
+func _sync_target_panel() -> void:
+	if not clear_panel_on_target or _host == null or not is_instance_valid(_host):
+		return
+	if target:
+		if _panel_style == null:
+			var style := _host.get_theme_stylebox("panel")
+			if not (style is StyleBoxFlat):
+				return
+			_panel_style = style as StyleBoxFlat
+		var clear := _panel_style.duplicate() as StyleBoxFlat
+		clear.bg_color = UITheme.color("color-transparent")
+		clear.border_color = UITheme.color("color-transparent")
+		_host.add_theme_stylebox_override("panel", clear)
+	elif _panel_style != null:
+		_host.add_theme_stylebox_override("panel", _panel_style)
+		_panel_style = null
 
 
 ## 目标悬停：与宿主自身的悬停分开记录，瞄准层接管指针时仍能表达命中。
