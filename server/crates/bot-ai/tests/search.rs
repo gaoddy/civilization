@@ -125,6 +125,7 @@ fn context<'a>(
         encoder,
         engine,
         history,
+        rearrange: None,
     }
 }
 

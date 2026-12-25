@@ -88,7 +88,7 @@ s11 各阶段实测：
 
 数值与成本约束：
 
-- 站位（`Rearrange`）、刷新这类零成本可逆动作保留在候选里（真实战略动作），训练采样侧（构筑与完整对局同口径）与离线评测（`eval_full`、`eval`）共用同一道防护：每回合最多 `MAX_REARRANGE_PER_TURN = 5` 次站位，并按结果棋盘行为键去掉同批重复与已访问结果（`rearrange::prepare_candidates`），避免贪心解码在「换过去再换回来」的无进展站位之间空转；线上 `bot-ai` 解码暂未接入这道过滤。
+- 站位（`Rearrange`）、刷新这类零成本可逆动作保留在候选里（真实战略动作），训练采样侧（构筑与完整对局同口径）与离线评测（`eval_full`、`eval`）共用同一道防护：每回合最多 `MAX_REARRANGE_PER_TURN = 5` 次站位，并按结果棋盘行为键去掉同批重复与已访问结果（`ai_core::rearrange::prepare_candidates`），避免贪心解码在「换过去再换回来」的无进展站位之间空转；线上 `bot-ai` 神经解码（贪心与搜索）同样经 `RearrangeGuard` 过滤候选，由房间服务按座位、按回合维护已用次数与已访问结果棋盘（`GameTask::drive_bots`）。
 - 学习者每个非 `End` 决策扣 `STEP_COST = 0.0005`（构筑与完整对局同口径），只进训练奖励，推理侧无配套。
 - `Weights::save` / `Weights::load` 拒绝非有限值；训练中逐决策校验观测、logit 与价值，逐更新校验权重；掩码 log-softmax 先减最大值再算 logsumexp，避免 f32 溢出。
 - 权重按（目录，卡表指纹）进程级共享加载，替换权重文件需重启进程。
@@ -110,7 +110,7 @@ s11 各阶段实测：
 
 ## 5. 评测口径
 
-`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 3 个学习者座位 + 5 个锚点座位（`--learner-seats` 小于 3 时学习者座位数随轮换范围取较小值）、贪心解码、学习者座位按种子下标轮换（可用 `--seat-strategy` 按座位覆盖，或 `--learners 1` 复现历史的 1 学习者 + 7 锚点口径）。座位数变化后 `mean_placement`、`anchor_mean` 与 `advantage` 的口径随之变化，历史 eval 数值不再直接可比；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。评测的候选在打分前经过与训练相同的站位防护（每回合 `MAX_REARRANGE_PER_TURN` 次 + 结果棋盘去重），否则训练从未见过的重复站位会让贪心解码每回合撞到 200 次决策看门狗。
+`make ai-eval` 的口径即验收口径（编排队列的最终评测只评 `full-game/best/deploy.safetensors`，best 缺失时回落到训练终点）：默认每局 3 个学习者座位 + 5 个锚点座位（`--learner-seats` 小于 3 时学习者座位数随轮换范围取较小值）、贪心解码、学习者座位按种子下标轮换（可用 `--seat-strategy` 按座位覆盖，或 `--learners 1` 复现历史的 1 学习者 + 7 锚点口径）。座位数变化后 `mean_placement`、`anchor_mean` 与 `advantage` 的口径随之变化，历史 eval 数值不再直接可比；报告平均名次、锚点平均名次、按局配对的名次优势（`anchor_mean − mean_placement`）及 95% 置信区间、`placement_distribution`、`decisions` 与 `rearrange_decisions`，每个检查点另写逐种子 `placements`、`era_arrivals` 与 `max_era_games`。单局超过 `max_steps_per_game` 记为截断，跳过并计数。评测的候选在打分前经过与训练相同的站位防护（每回合 `MAX_REARRANGE_PER_TURN` 次 + 结果棋盘去重），否则训练从未见过的重复站位会让贪心解码每回合撞到 200 次决策看门狗；线上解码接入同一份防护。
 
 - 锚点自 2026-12-01 起与线上同口径：选英雄、被拒意图带 `blocked` 重规划、每回合 200 决策上限。旧口径（映射失败直接结束回合）会让锚点约 10% 的决策提前回合结束，高估神经策略；旧数值不可与当前口径比较。`room-review ANCHORS=offline` 仅为复现旧口径保留。
 - 评测结果与线程数、调度顺序无关；同一次评测的多个检查点共享种子与座位轮换，可按位置配对比较。
@@ -190,7 +190,7 @@ make ai-bench            # release 微基准，stdout 一行 JSON
 | `SHAPING` | 空（内置默认 `enhanced,rule,learned`） | 势函数列表，逗号分隔；几种就开几个 `current` 座位各用一个：`enhanced`（增强规则型）/ `rule` / `learned` / `guide`（需配 `BUILD_GUIDE`） |
 | `BUILD_GUIDE` | 空 | 手工阶段命令的构筑指引 JSON 路径；编排器 `full-game` 从 `RunParams.build_guide` 透传 |
 | `REFERENCE_WEIGHTS` / `KL_COEF` | 空 / 空（关闭） | 手工阶段命令可选的行为克隆参考权重与类别下限系数；编排器只在 `full-game` 自动传行为克隆产物，默认系数 0.03 |
-| `MAX_REARRANGE` | `5` | 完整对局训练采样与离线评测的站位预算（构筑阶段固定用默认值） |
+| `MAX_REARRANGE` | `5` | 完整对局训练采样、离线评测与线上解码的站位预算（构筑阶段固定用默认值） |
 | `HEURISTIC_SEATS` | `1` | 把 N 个非 `current` 座位固定为启发式；默认保留 1 个外部锚点防止自博弈整体漂移，设 `0` 可关闭 |
 | `OBJECTIVE` | `ppo` | `ppo` / `grpo` |
 | `RESUME` / `CLEAN` | 空 | 续训 / 删 `run/` 重跑 |
@@ -326,7 +326,7 @@ BOT_POLICY=neural BOT_MODEL_DIR=output/models/full-game make dev-bots
 - **搜索解码不可用**：`rerank` 明显劣于贪心，根因是价值头对回合中状态系统性低估；修复方向是价值头标定（回合中状态的训练样本与目标）。线上 `BOT_SEARCH` 缺省仍是 `rerank`，神经策略必须显式 `off`。
 - **无可用神经权重**：`output/models` 里是旧卡表的 s9-fix 权重，被 `catalog_hash` 校验拒绝；s11 产物未经房间复核，尚未接入。
 - **后续规划**：迁移到单台 DGX Spark 的调研与技术方案见 `docs/requirements/ai-train-dgx-spark.md` 与 `docs/versions/v0.2/update/2026-12-05-ai-train-dgx-spark/technical.md`。
-- **已否决方向（一句话）**：特征整组置零的实验只有方向意义、未据此改产品；棋盘槽位自注意力对照未达合入判据，保持 MLP 主干；「加大结束回合罚项」更差，已放弃；「给解码加站位限流」早先实测更差，2026-12-25 复评时训练已加入结果棋盘去重，评测侧按训练同口径过滤后 a1 权重优势 +2.22 → +2.87、耗时降约 6 倍，改为离线评测启用，线上解码仍未接入（见 [bugfix](../../versions/v0.2/bugfix/2026-12-25-eval-rearrange-loop/bugfix.md)）。
+- **已否决方向（一句话）**：特征整组置零的实验只有方向意义、未据此改产品；棋盘槽位自注意力对照未达合入判据，保持 MLP 主干；「加大结束回合罚项」更差，已放弃；「给解码加站位限流」早先实测更差，2026-12-25 复评时训练已加入结果棋盘去重，评测侧按训练同口径过滤后 a1 权重优势 +2.22 → +2.87、耗时降约 6 倍，改为训练、离线评测与线上解码统一启用（见 [bugfix](../../versions/v0.2/bugfix/2026-12-25-eval-rearrange-loop/bugfix.md)）。
 
 ## 11. 卡牌协同关系与商店策略
 

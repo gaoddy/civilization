@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod features;
 pub mod history;
 pub mod observe;
+pub mod rearrange;
 pub mod value;
 
 pub use action::{

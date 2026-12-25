@@ -202,6 +202,7 @@ impl Policy for DispatchPolicy {
             blocked,
             &DecisionContext {
                 history: &ai_core::History::new(),
+                rearrange: None,
             },
         )
     }

@@ -299,6 +299,9 @@ pub struct GameTask {
     /// 只存在 `GameTask` 上，不写入 [`GameState`]，因此不影响 `state_hash` 与
     /// 确定性重放；与训练环境 `ai-train::env::Env` 同口径。
     histories: [ai_core::History; SEAT_COUNT],
+    /// 各座位本回合站位防护状态与所属回合号；回合变化时重置。
+    /// 只存在 `GameTask` 上，不写入 `GameState`，不影响确定性重放。
+    bot_rearrange: [Option<(u8, ai_core::rearrange::RearrangeGuard)>; SEAT_COUNT],
     /// 卡牌索引：把棋盘上的卡 id 编成 History 使用的整数索引。
     card_index: ai_core::CardIndex,
     /// 机器人策略；默认启发式，可按环境变量换成神经策略。
@@ -525,6 +528,7 @@ impl GameTask {
             combat_participants: [false; SEAT_COUNT],
             combat_log: Vec::new(),
             histories: std::array::from_fn(|_| ai_core::History::new()),
+            bot_rearrange: std::array::from_fn(|_| None),
             card_index,
             policy: Box::new(bot_ai::HeuristicPolicy),
             departed: BTreeSet::new(),
@@ -625,6 +629,7 @@ impl GameTask {
             combat_participants: [false; SEAT_COUNT],
             combat_log: Vec::new(),
             histories: std::array::from_fn(|_| ai_core::History::new()),
+            bot_rearrange: std::array::from_fn(|_| None),
             card_index,
             policy: Box::new(bot_ai::HeuristicPolicy),
             departed: BTreeSet::new(),
@@ -1167,11 +1172,17 @@ impl GameTask {
             if self.state.players[index].eliminated || self.state.players[index].recruit_done {
                 continue;
             }
+            let turn = self.state.turn;
+            let mut guard = match self.bot_rearrange[index].take() {
+                Some((stored_turn, guard)) if stored_turn == turn => guard,
+                _ => ai_core::rearrange::RearrangeGuard::new(&self.state.players[index].board),
+            };
             let mut blocked: Vec<EngineIntent> = Vec::new();
             let mut replans = 0usize;
             loop {
                 let context = bot_ai::DecisionContext {
                     history: &self.histories[index],
+                    rearrange: Some(&guard),
                 };
                 // 神经策略推理失败或拒绝决策时回退启发式；启发式也返回 `None` 才停手。
                 let intent = self
@@ -1185,8 +1196,21 @@ impl GameTask {
                 if ends && bot_ai::has_pending_choice(&self.state, seat) {
                     break;
                 }
+                let rearrange_key = match &intent {
+                    EngineIntent::RearrangeBoard { from, to } => {
+                        Some(ai_core::rearrange::resulting_key(
+                            &self.state.players[index].board,
+                            usize::from(*from),
+                            usize::from(*to),
+                        ))
+                    }
+                    _ => None,
+                };
                 match self.engine.apply(&mut self.state, seat, intent.clone()) {
                     Ok(outcome) => {
+                        if let Some(key) = rearrange_key {
+                            guard.record_key(key);
+                        }
                         blocked.clear();
                         replans = 0;
                         acted = true;
@@ -1215,6 +1239,7 @@ impl GameTask {
                     }
                 }
             }
+            self.bot_rearrange[index] = Some((turn, guard));
         }
         if !acted {
             return Vec::new();

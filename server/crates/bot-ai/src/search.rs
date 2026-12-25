@@ -14,6 +14,7 @@
 //! 取其中价值最高者」等价；预算为 1 时即 top-1 重排。再深一层需要真实展开
 //! 回合内后续决策，留到价值头标定之后再接。
 
+use ai_core::rearrange::RearrangeGuard;
 use ai_core::{Encoder, History};
 use ai_model::{ModelConfig, Weights, board_value, forward};
 use rule_engine::engine::Engine;
@@ -67,6 +68,7 @@ pub struct SearchContext<'a> {
     pub encoder: &'a Encoder,
     pub engine: &'a Engine,
     pub history: &'a History,
+    pub rearrange: Option<&'a RearrangeGuard>,
 }
 
 /// 给该座位选一条意图；非招募阶段、候选为空或推理失败都返回 `None`。
@@ -89,7 +91,8 @@ pub fn choose(
     }
     let seat_view = view(engine, state, seat)?;
     let obs = encoder.encode(&seat_view, history);
-    let (intents, features) = crate::candidates::collect(engine, state, seat, blocked, encoder);
+    let (intents, features) =
+        crate::candidates::collect(engine, state, seat, blocked, encoder, ctx.rearrange);
     if features.is_empty() {
         return None;
     }

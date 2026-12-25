@@ -1177,6 +1177,8 @@ fn eval_game(
                     encoder,
                     engine: env.engine(),
                     history: env.history(seat),
+                    // 候选已由 `prepare_candidates` 按训练口径过滤，这里不重复过滤。
+                    rearrange: None,
                 };
                 match bot_ai::search::choose(&context, env.state(), seat, &[], &cfg.decode) {
                     Some(intent) => candidates

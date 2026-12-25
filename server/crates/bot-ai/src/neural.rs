@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use ai_core::rearrange::RearrangeGuard;
 use ai_core::{Action, ActionFeatures, CardFacts, CardIndex, Encoder, History};
 use ai_model::{ModelConfig, ModelError, WEIGHTS_FILE, Weights, forward};
 use rule_engine::data::Catalog;
@@ -193,6 +194,7 @@ impl NeuralPolicy {
         engine: &Engine,
         blocked: &[Intent],
         history: &History,
+        rearrange: Option<&RearrangeGuard>,
     ) -> Option<Intent> {
         if state.phase != Phase::Recruit {
             return None;
@@ -204,13 +206,14 @@ impl NeuralPolicy {
                 encoder: &self.encoder,
                 engine,
                 history,
+                rearrange,
             };
             return search_choose(&context, state, seat, blocked, &self.search);
         }
         let seat_view = view(engine, state, seat)?;
         let obs = self.encoder.encode(&seat_view, history);
         let (intents, features) =
-            crate::candidates::collect(engine, state, seat, blocked, &self.encoder);
+            crate::candidates::collect(engine, state, seat, blocked, &self.encoder, rearrange);
         if features.is_empty() {
             // 有待选时引擎拒绝 `EndRecruit`（也拒绝与待选类型不匹配的选择）：这里
             // 猜任何一个意图都会被拒，交给上层按超时放弃。
@@ -255,7 +258,7 @@ impl Policy for NeuralPolicy {
         engine: &Engine,
         blocked: &[Intent],
     ) -> Option<Intent> {
-        self.plan_inner(state, seat, engine, blocked, &History::new())
+        self.plan_inner(state, seat, engine, blocked, &History::new(), None)
     }
 
     fn plan_with_context(
@@ -266,7 +269,14 @@ impl Policy for NeuralPolicy {
         blocked: &[Intent],
         context: &DecisionContext<'_>,
     ) -> Option<Intent> {
-        self.plan_inner(state, seat, engine, blocked, context.history)
+        self.plan_inner(
+            state,
+            seat,
+            engine,
+            blocked,
+            context.history,
+            context.rearrange,
+        )
     }
 
     /// 选英雄走独立头（设计 D2）：整批 `PickHero` 由 `forward` 分派到 `hero_head.*`。

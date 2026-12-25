@@ -23,6 +23,9 @@ pub mod search;
 pub struct DecisionContext<'a> {
     /// 本人座位亲眼见过的对手棋盘，槽位按对手座位索引。
     pub history: &'a History,
+    /// 本回合站位防护状态；`None` 表示不做站位过滤（保持旧口径）。
+    /// 由驱动循环（房间服务 / 评测）按座位维护，动作成功执行后更新。
+    pub rearrange: Option<&'a ai_core::rearrange::RearrangeGuard>,
 }
 
 /// 策略抽象：房间服务按同一接口切换启发式与神经策略。
