@@ -169,7 +169,7 @@ fn actions(state: &AppState, t: &RattuneTokens) -> El {
     bar
 }
 
-/// 主题预设选择：二十套预设自动换行，选中即时生效并写入偏好。
+/// 主题预设选择：全部预设自动换行，选中即时生效并写入偏好。
 fn theme_picker(state: &AppState, t: &RattuneTokens) -> El {
     hstack()
         .w_full()
