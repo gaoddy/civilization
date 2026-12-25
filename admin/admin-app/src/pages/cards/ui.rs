@@ -1,6 +1,6 @@
 //! 卡牌页 UI：宽窗口为多列控制台，窄窗口为手机壳层；方向由窗口宽度决定。
 
-use crate::rattune_rune::{Cx, El};
+use crate::rattune_rune::El;
 use crate::rattune_ui::controls::{self, RattuneTabStyle};
 use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::{RattuneSizeClass, RattuneTokens, RattuneViewport};
@@ -16,7 +16,7 @@ use super::components::skill_pane::skills_page;
 use super::data::{Action, CardTab, dispatch};
 
 /// 卡牌页：常规及以上宽度用桌面控制台，紧凑宽度用手机壳层。
-pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
+pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     // 安全区由应用骨架在内容外统一内缩，页面不再自己处理。
     if RattuneSizeClass::current() != RattuneSizeClass::Compact {
         desktop(state, t)

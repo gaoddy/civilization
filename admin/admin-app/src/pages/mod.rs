@@ -5,19 +5,19 @@ pub mod settings;
 pub mod train;
 pub mod train_record;
 
-use crate::rattune_rune::{Cx, El};
+use crate::rattune_rune::El;
 use crate::rattune_ui::RattuneTokens;
 
 use crate::AppState;
 use crate::state::Page;
 
 /// 按页面身份构建视图；页面栈与二级页都由路由决定。
-pub fn view(page: Page, state: &AppState, cx: &mut Cx<AppState>) -> El {
+pub fn view(page: Page, state: &AppState) -> El {
     let t = RattuneTokens::current();
     match page {
-        Page::Train => train::view(state, cx, &t),
-        Page::Record => train_record::view(state, cx, &t),
-        Page::Cards => cards::view(state, cx, &t),
+        Page::Train => train::view(state, &t),
+        Page::Record => train_record::view(state, &t),
+        Page::Cards => cards::view(state, &t),
         Page::Settings => settings::view(state, &t),
     }
 }

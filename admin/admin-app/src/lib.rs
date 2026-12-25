@@ -17,9 +17,7 @@ pub(crate) use rattune_app::{rattune_rune, rattune_ui};
 
 use crate::rattune_rune::{Cx, El, Key, KeyEvent, Tx, el};
 use crate::rattune_ui::RattuneTokens;
-use rattune_app::{
-    RattuneApp, RattuneAppHost, RattunePreferences, navigation::adaptive_tab_page_with,
-};
+use rattune_app::{RattuneApp, RattuneAppHost, RattunePreferences, navigation::adaptive_tab_page};
 use state::AppState;
 
 /// 中文字体：与客户端共用同一份子集。
@@ -27,16 +25,12 @@ const CJK_FONT: &[u8] =
     include_bytes!("../../../client/assets/common/fonts/NotoSansSC-Regular-subset.ttf");
 
 /// 整窗装配：应用外壳 + 页面栈；启动训练抽屉与删除确认框的浮层宿主挂在外壳上。
-fn view(host: &RattuneAppHost<AppState>, cx: &mut Cx<RattuneAppHost<AppState>>) -> El {
+fn view(host: &RattuneAppHost<AppState>, _cx: &mut Cx<RattuneAppHost<AppState>>) -> El {
     let state = &host.state;
     // 自适应模块导航：宽屏侧边栏加工作区，紧凑屏底部导航加页面。
     let nav = components::shell::navigation(state);
-    let stacked = adaptive_tab_page_with(host, state.tabs(), cx, nav, |host, page, cx| {
-        // 页面按应用状态类型构建：重定型后事件处理器仍按 `AppState` 注册。
-        let mut own = cx.retype::<AppState>();
-        let element = pages::view(*page, &host.state, &mut own);
-        cx.absorb(own);
-        element
+    let stacked = adaptive_tab_page(host, state.tabs(), nav, |host, page| {
+        pages::view(*page, &host.state)
     });
     // 抽屉与确认框盖住整页内容，宿主必须挂在外壳而非页面内。
     // 宿主随弹层同帧挂载，若继承默认入场淡入会把整个遮罩与弹层一起淡入。

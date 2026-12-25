@@ -1,12 +1,12 @@
 //! 训练列表页 UI：页头、基座状态、训练记录列表与启动训练入口。
 
-use crate::rattune_rune::{Cx, El};
+use crate::rattune_rune::El;
 use crate::rattune_ui::RattuneSizeClass;
 use crate::rattune_ui::controls::{self, RattuneControlSize};
 use crate::rattune_ui::feedback::{self, RattuneDotShape};
 use crate::rattune_ui::layout::{hstack, vstack};
 use crate::rattune_ui::typography::{self, RattuneTextOptions, RattuneTextRole};
-use crate::rattune_ui::{RattuneTokens, container, layout};
+use crate::rattune_ui::{RattuneTokens, RattuneViewport, container, layout};
 use rattune_app::RattuneAppHost;
 use serde_json::Value;
 
@@ -24,7 +24,7 @@ use super::data::{
 };
 
 /// 训练列表页：页头、基座状态、记录列表与启动抽屉。
-pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
+pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     let mut start = controls::button(
         "启动训练",
         RattuneControlSize::Compact,
@@ -32,7 +32,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
     )
     .key("start-run");
     if state.train().start_sheet_open() {
-        let (_, height) = cx.window_size();
+        let height = RattuneViewport::current().height;
         // 抽屉总高约为窗口的八成；表单区给确定高度，滚动区才不会在没有剩余空间的
         // 自动高度父列里塌成 0。
         let form_h = (height * 0.8 - t.size.touch * 2.0).clamp(160.0, 680.0);
@@ -47,7 +47,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
     )
     .key("start-experiment");
     if state.train().experiment_sheet_open() {
-        let (_, height) = cx.window_size();
+        let height = RattuneViewport::current().height;
         let form_h = (height * 0.8 - t.size.touch * 2.0).clamp(160.0, 680.0);
         let compact = RattuneSizeClass::current() == RattuneSizeClass::Compact;
         let width = content_width().min(600.0);

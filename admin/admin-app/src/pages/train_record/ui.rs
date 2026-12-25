@@ -1,6 +1,6 @@
 //! 训练记录页 UI：顶部导航栏（返回、run 编号、详情/报告切换与操作）与内容。
 
-use crate::rattune_rune::{Cx, El};
+use crate::rattune_rune::El;
 use crate::rattune_ui::controls;
 use crate::rattune_ui::feedback::{self, RattuneActionTone, RattuneDialogAction};
 use crate::rattune_ui::layout::{hstack, vstack};
@@ -18,7 +18,7 @@ use super::components::report::report_page;
 use super::data::{Action, DELETE_CONFIRM, RunTab, dispatch};
 
 /// 训练记录页：顶部导航栏与当前页签的内容。
-pub fn view(state: &AppState, _cx: &mut Cx<AppState>, t: &RattuneTokens) -> El {
+pub fn view(state: &AppState, t: &RattuneTokens) -> El {
     let mut page = vstack().w_full().max_w(1100.0).h_full().gap(t.space.md);
     if let Some(error) = state.error() {
         page = page.child(container::banner(
@@ -116,7 +116,7 @@ fn back_action() -> El {
             disabled: action.disabled,
             selected: false,
         },
-        crate::rattune_ui::interactive::RattuneControlState::None,
+        crate::rattune_ui::interactive::RattuneControlState::NONE,
         Some(action.on_press),
         &content,
     )
