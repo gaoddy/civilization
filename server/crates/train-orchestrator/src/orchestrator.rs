@@ -350,7 +350,99 @@ pub async fn recover(hub: Arc<Hub>) -> Vec<String> {
             Err(error) => notes.push(format!("run {run_id} 自动恢复失败：{}", error.message())),
         }
     }
+    recover_experiment_groups(&hub, &mut notes).await;
     notes
+}
+
+/// 恢复状态仍为 `running` 的实验组：单臂 run 已由 [`recover_run`] 处理，
+/// 这里补上实验组驱动本身（旧 supervisor 被杀后驱动线程不会自己回来）。
+///
+/// - 全部臂已是终态（`completed` / `failed`）：只把组状态收尾为 `completed`；
+/// - 仍有未完成臂：重新占用实验组并顺序继续剩余臂，已有 run 目录的臂交给
+///   [`recover_run`] 接续/补跑，没有 run 目录的臂按原公共参数与覆盖重新提交。
+async fn recover_experiment_groups(hub: &Arc<Hub>, notes: &mut Vec<String>) {
+    let Ok(groups) = list_experiments(&hub.paths) else {
+        return;
+    };
+    for mut group in groups {
+        if group.status.as_deref() != Some("running") {
+            continue;
+        }
+        if group
+            .arms
+            .iter()
+            .all(|arm| matches!(arm.status.as_str(), "completed" | "failed"))
+        {
+            group.status = Some("completed".to_string());
+            let _ = save_experiment(hub, &group);
+            notes.push(format!(
+                "实验组 {} 全部臂已终态，收尾为 completed",
+                group.group_id
+            ));
+            continue;
+        }
+        if let Err(error) = claim_experiment(hub) {
+            notes.push(format!(
+                "实验组 {} 自动恢复失败：{}",
+                group.group_id,
+                error.message()
+            ));
+            continue;
+        }
+        notes.push(format!("自动恢复实验组 {}（继续未完成臂）", group.group_id));
+        let hub = hub.clone();
+        tokio::spawn(async move {
+            resume_experiment(hub.clone(), group).await;
+            mark_active(&hub, EXPERIMENT_ACTIVE, false);
+        });
+    }
+}
+
+async fn resume_experiment(hub: Arc<Hub>, mut group: ExperimentGroup) {
+    let common = group.common.clone();
+    for index in 0..group.arms.len() {
+        if matches!(group.arms[index].status.as_str(), "completed" | "failed") {
+            continue;
+        }
+        let run_id = group.arms[index].run_id.clone();
+        group.arms[index].status = "running".to_string();
+        group.arms[index].error = None;
+        let _ = save_experiment(&hub, &group);
+        let run_dir = hub.paths.run_dir(&group.catalog_hash, &run_id);
+        let started = if run_dir.join("run-meta.json").is_file() {
+            recover_run(&hub, &group.catalog_hash, &run_id)
+                .await
+                .map(|_| ())
+        } else {
+            loop {
+                if reject_active_run(&hub).is_ok() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+            match merge_overrides_into_common(&common, &group.arms[index].overrides) {
+                Ok(params) => start_with_group(
+                    hub.clone(),
+                    Some(run_id),
+                    params,
+                    Some(group.group_id.clone()),
+                )
+                .await
+                .map(|_| ()),
+                Err(message) => Err(HubError::InvalidParams(message)),
+            }
+        };
+        match started {
+            Err(error) => {
+                group.arms[index].status = "failed".to_string();
+                group.arms[index].error = Some(error.message().to_string());
+            }
+            Ok(()) => record_arm_completion(&hub, &mut group, index).await,
+        }
+        let _ = save_experiment(&hub, &group);
+    }
+    group.status = Some("completed".to_string());
+    let _ = save_experiment(&hub, &group);
 }
 
 async fn recover_run(
@@ -2087,5 +2179,55 @@ mod tests {
         .expect_err("缺少检查点必须报错");
         assert_eq!(error.code(), "invalid_params");
         assert!(error.message().contains("检查点"), "{error}");
+    }
+
+    /// 全部臂已终态但组状态仍是 running 时，恢复逻辑要把它收尾为 completed，
+    /// 不再占用实验组席位。
+    #[tokio::test]
+    async fn recover_finalizes_experiment_with_terminal_arms() {
+        let root = unique_root("recover-experiment");
+        let paths = HubPaths::new(&root);
+        let hub = Arc::new(Hub::new(paths.clone(), "token".to_string()));
+        let catalog_hash = crate::catalog::current_catalog_hash();
+        let group = ExperimentGroup {
+            schema: crate::model::SCHEMA_VERSION,
+            group_id: "exp-terminal".to_string(),
+            created_at: "2026-12-26 00:00:00".to_string(),
+            catalog_hash: catalog_hash.clone(),
+            base_fingerprint: "base".to_string(),
+            common: serde_json::json!({}),
+            arms: vec![
+                ExperimentArm {
+                    run_id: "arm-1".to_string(),
+                    label: "a".to_string(),
+                    overrides: serde_json::json!({}),
+                    status: "completed".to_string(),
+                    advantage: Some(1.0),
+                    ci: Some(0.1),
+                    mean_placement: Some(4.0),
+                    best_snapshot: None,
+                    error: None,
+                },
+                ExperimentArm {
+                    run_id: "arm-2".to_string(),
+                    label: "b".to_string(),
+                    overrides: serde_json::json!({}),
+                    status: "failed".to_string(),
+                    advantage: None,
+                    ci: None,
+                    mean_placement: None,
+                    best_snapshot: None,
+                    error: Some("boom".to_string()),
+                },
+            ],
+            eval: serde_json::json!({}),
+            status: Some("running".to_string()),
+        };
+        save_experiment(&hub, &group).expect("写入实验组");
+        let mut notes = Vec::new();
+        recover_experiment_groups(&hub, &mut notes).await;
+        let saved = load_experiment(&hub.paths, "exp-terminal").expect("读取实验组");
+        assert_eq!(saved.status.as_deref(), Some("completed"));
+        assert!(!experiment_active(&hub), "终态组不应占用实验组席位");
     }
 }
