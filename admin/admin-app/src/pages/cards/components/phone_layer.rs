@@ -158,7 +158,7 @@ fn phone_list(state: &AppState, t: &RattuneTokens, cards: bool) -> El {
         return feedback::empty_state(message);
     }
 
-    let t = *t;
+    let t = t.clone();
     let scroll_key = if cards {
         "phone-card-scroll"
     } else {

@@ -60,7 +60,7 @@ pub fn skills_page(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
 
 /// 技能列表：虚拟行，键盘选择与滚动位置由应用按行高估算。
 fn skill_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
-    let t = *t;
+    let t = t.clone();
     vstack()
         .key("skill-rows")
         .w_full()

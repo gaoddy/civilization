@@ -170,7 +170,7 @@ pub fn list_header(wide: bool, name: &str, id: &str, stats: &str, t: &RattuneTok
 
 /// 卡牌列表：虚拟行，键盘选择与滚动位置由应用按行高估算。
 fn card_list(state: &AppState, t: &RattuneTokens, wide: bool) -> El {
-    let t = *t;
+    let t = t.clone();
     vstack()
         .key("card-rows")
         .w_full()
